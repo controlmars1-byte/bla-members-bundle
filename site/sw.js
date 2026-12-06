@@ -38,7 +38,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (/\\/assets\\/[^/]+-[A-Za-z0-9_-]{6,}\\.(?:js|css)$/i.test(url.pathname) || /\\/icons\\//.test(url.pathname)) {
+  if (/\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.(?:js|css)$/i.test(url.pathname) || /\/icons\//.test(url.pathname)) {
     event.respondWith(
       caches.match(request).then((cached) => cached || fetch(request).then((response) => {
         if (response.ok) {
