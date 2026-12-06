@@ -39,3 +39,49 @@ html[data-mb-style="f"] .mb-tab.is-on {
   box-shadow: 0 0 0 1px rgba(255,255,255,.10) inset;
 }
 .wh-backdrop { background: rgba(2,6,23,.44) !important; }
+
+
+/* Black Label Ai: mobile readability, responsive layout and accessible controls */
+:root {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+body { min-width: 320px; }
+:where(button, a, input, select, textarea, summary) { -webkit-tap-highlight-color: transparent; }
+:where(button, a, input, select, textarea) { touch-action: manipulation; }
+:where(button, a, [role="button"], input, select, textarea) { scroll-margin-block: 12px; }
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #b8a1ff;
+  outline-offset: 3px;
+}
+.mb-tabbar {
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+}
+.wh-backdrop {
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+.wh-sheet {
+  max-height: min(88dvh, 760px);
+  overscroll-behavior: contain;
+}
+@media (max-width: 600px) {
+  .mb-box { min-width: 0; }
+  .mb-tab { min-width: 44px; min-height: 44px; font-size: 12px; }
+  .mb-box-t, .mb-small, .mb-table th { font-size: max(12px, 1em); }
+  .wh-sheet { width: 100%; max-height: 90dvh; border-radius: 18px 18px 14px 14px; }
+  .wh-x { min-width: 44px; min-height: 44px; }
+}
+@media (min-width: 601px) and (max-width: 1024px) {
+  .mb-box { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
