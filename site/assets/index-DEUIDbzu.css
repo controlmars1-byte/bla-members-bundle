@@ -96,3 +96,33 @@ html[data-mb-style="d"] .mbk-chip.is-l5-neutral {
   border-color: #d97706 !important;
   border-width: 2px !important;
 }
+
+
+/* Game-by-game accordion: keep the matchup visible and let each game expand independently. */
+.aw-game { min-width: 0; }
+.aw-game > .rt-game {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+.aw-game > .rt-game::-webkit-details-marker { display: none; }
+.aw-game > .rt-game::after {
+  content: "+";
+  flex: 0 0 auto;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--accent, #f59e0b);
+}
+.aw-game[open] > .rt-game::after { content: "−"; }
+.aw-game > .rt-game:focus-visible {
+  outline: 2px solid var(--accent, #f59e0b);
+  outline-offset: 3px;
+}
+.aw-game[open] > .rt-grid { padding-top: 10px; }
