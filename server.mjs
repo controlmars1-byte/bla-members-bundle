@@ -1,0 +1,1076 @@
+import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);
+
+// render/server.ts
+import http from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// render/blobs-shim.ts
+import { gunzipSync } from "node:zlib";
+function loadSeed() {
+  const raw = process.env.DATA_SEED;
+  if (!raw) return null;
+  try {
+    const s2 = JSON.parse(gunzipSync(Buffer.from(raw, "base64")).toString("utf8"));
+    return s2 && typeof s2 === "object" && s2.kv && s2.career ? s2 : null;
+  } catch {
+    return null;
+  }
+}
+var seed = loadSeed();
+var mem = new Map(Object.entries(seed?.kv ?? {}));
+var seedLoaded = () => !!seed;
+function getStore(_o) {
+  return {
+    get: async (k, _opts) => mem.has(k) ? structuredClone(mem.get(k)) : null,
+    setJSON: async (k, v) => {
+      mem.set(k, structuredClone(v));
+    }
+  };
+}
+
+// src/data/sizing.ts
+var UNIT_PCT = 0.02;
+var round2 = (n) => Math.round(n * 100) / 100;
+var isOpenResult = (r) => r === "PENDING";
+var isSettledResult = (r) => !!r && /^(WON|WIN|LOST|LOSS|VOID)$/i.test(r);
+function bankrollOf(start, bets) {
+  return round2(start + bets.filter((b) => isSettledResult(b.result)).reduce((s2, b) => s2 + (b.pnl ?? 0), 0));
+}
+function openStakeOf(bets) {
+  return round2(bets.filter((b) => isOpenResult(b.result)).reduce((s2, b) => s2 + (b.stake ?? 0), 0));
+}
+function availableOf(bankroll, openStake) {
+  return round2(Math.max(0, bankroll - openStake));
+}
+function nextUnitOf(available, pct = UNIT_PCT) {
+  return round2(Math.max(0, available) * pct);
+}
+function sizingFor(start, bets, pct = UNIT_PCT) {
+  const bankroll = bankrollOf(start, bets);
+  const openStake = openStakeOf(bets);
+  const available = availableOf(bankroll, openStake);
+  return { bankroll, openStake, available, unit: nextUnitOf(available, pct), pct };
+}
+
+// src/shared/pnl.ts
+var r2 = (n) => Math.round(n * 100) / 100;
+var WON = /^(WON|WIN)$/i;
+var LOST = /^(LOST|LOSS)$/i;
+var VOID = /^(VOID|PUSH|CANCELLED)$/i;
+function recordOf(bets) {
+  let won = 0, lost = 0, vd = 0, pending = 0, staked = 0, pnl = 0;
+  for (const b of bets) {
+    const res = b.result ?? "PENDING";
+    if (WON.test(res)) {
+      won++;
+      staked += b.stake ?? 0;
+      pnl += b.pnl ?? 0;
+    } else if (LOST.test(res)) {
+      lost++;
+      staked += b.stake ?? 0;
+      pnl += b.pnl ?? -(b.stake ?? 0);
+    } else if (VOID.test(res)) vd++;
+    else pending++;
+  }
+  const decided = won + lost;
+  return { bets: bets.filter((b) => !/^CANCELLED$/i.test(b.result ?? "")).length, won, lost, void: vd, pending, strike: decided ? r2(won / decided * 100) : null, staked: r2(staked), pnl: r2(pnl), roi: staked > 0 ? r2(pnl / staked * 100) : null };
+}
+function pnlFor(result, stake, odds) {
+  if (result === "LOST") return -r2(stake);
+  if (result === "VOID") return 0;
+  return odds !== null && odds > 1 ? r2(stake * (odds - 1)) : null;
+}
+function progressOf(start, startDate, bets, today) {
+  const settled = bets.filter((b) => WON.test(b.result ?? "") || LOST.test(b.result ?? "") || VOID.test(b.result ?? "")).map((b) => ({ when: (b.settledAt ?? b.date ?? startDate).slice(0, 10), pnl: b.pnl ?? (LOST.test(b.result ?? "") ? -(b.stake ?? 0) : 0) })).sort((a, b) => a.when.localeCompare(b.when));
+  const points = [{ date: startDate, bankroll: r2(start), pnl: 0 }];
+  let cum = 0;
+  for (const s2 of settled) {
+    cum = r2(cum + s2.pnl);
+    points.push({ date: s2.when, bankroll: r2(start + cum), pnl: cum });
+  }
+  const days = Math.max(1, Math.floor((Date.parse(today + "T00:00:00Z") - Date.parse(startDate + "T00:00:00Z")) / 864e5) + 1);
+  return { start: r2(start), startDate, current: r2(start + cum), pnl: cum, growthPct: start > 0 ? r2(cum / start * 100) : 0, daysActive: isNaN(days) ? 1 : days, points };
+}
+var melbourneToday = (d = /* @__PURE__ */ new Date()) => d.toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
+
+// src/shared/members.ts
+var MEMBER_START_BANKROLL = 2e4;
+var MEMBER_BOXES = [
+  { id: "picks", title: "Today's daily props" },
+  { id: "research", title: "Research Terminal" },
+  { id: "ai-watching", title: "Ai Watching" },
+  { id: "bankroll", title: "Bankroll manager" },
+  { id: "multi-builder", title: "Multi Builder" },
+  { id: "mybets", title: "My bets" },
+  { id: "bot", title: "Black Label Ai" },
+  { id: "progress", title: "My progress since start" },
+  { id: "scoreboard", title: "Live scoreboard" },
+  { id: "watch", title: "Watch NBA live" },
+  { id: "tv", title: "TV mode" },
+  { id: "how-it-works", title: "How it works" }
+];
+var BOX_IDS = MEMBER_BOXES.map((b) => b.id);
+function isTwoMadeMarket(...parts) {
+  const t = parts.filter(Boolean).join(" ").toLowerCase();
+  return /\b(2pm|two[\s-]?made|two[\s-]?pointers? made|twos? made)\b/.test(t);
+}
+function bookieForMarket(market, explicit, line) {
+  if (isTwoMadeMarket(market, line)) return "Dabble";
+  return explicit?.trim() || void 0;
+}
+var PALETTES = ["violet", "blue", "emerald", "gold"];
+var STYLES = ["f", "e", "a", "c", "d"];
+
+// src/shared/multis.ts
+var MULTI_MIN_LEGS = 2;
+var MULTI_MAX_LEGS = 12;
+var MULTI_MAX_ENTRIES = 500;
+var r22 = (n) => Math.round(n * 100) / 100;
+var clean = (v, max) => typeof v === "string" ? v.replace(/[<>\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, max) : "";
+var num = (v) => typeof v === "number" && isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && isFinite(Number(v)) ? Number(v) : null;
+var ymd = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) ? v : null;
+var LEG_RESULTS = ["WON", "LOST", "VOID"];
+var RESULTS = ["PENDING", "WON", "LOST", "VOID"];
+function combinedOdds(legs) {
+  const live = legs.filter((l) => l.result !== "VOID");
+  if (!live.length) return null;
+  return r22(live.reduce((p, l) => p * l.odds, 1));
+}
+function settleOdds(m) {
+  return m.customOdds ? m.odds : combinedOdds(m.legs);
+}
+function multiPnl(m) {
+  if (m.result === "PENDING") return null;
+  if (m.result === "LOST") return -r22(m.stake);
+  if (m.result === "VOID") return 0;
+  const o = settleOdds(m);
+  return o !== null && o > 1 ? r22(m.stake * (o - 1)) : null;
+}
+function multiStats(list) {
+  let won = 0, lost = 0, vd = 0, open = 0, staked = 0, pnl = 0;
+  for (const m of list) {
+    if (m.result === "WON") {
+      won++;
+      staked += m.stake;
+      pnl += m.pnl ?? 0;
+    } else if (m.result === "LOST") {
+      lost++;
+      staked += m.stake;
+      pnl += m.pnl ?? -m.stake;
+    } else if (m.result === "VOID") vd++;
+    else open++;
+  }
+  const decided = won + lost;
+  return { total: list.length, open, settled: won + lost + vd, won, lost, void: vd, staked: r22(staked), pnl: r22(pnl), winRate: decided ? r22(won / decided * 100) : null, roi: staked > 0 ? r22(pnl / staked * 100) : null };
+}
+function buildMulti(body2, existing, nowIso, today, newId) {
+  let legs;
+  if (body2.legs !== void 0 || !existing) {
+    if (!Array.isArray(body2.legs)) return { ok: false, error: "Add the legs of your multi" };
+    if (body2.legs.length < MULTI_MIN_LEGS) return { ok: false, error: `A multi needs at least ${MULTI_MIN_LEGS} legs` };
+    if (body2.legs.length > MULTI_MAX_LEGS) return { ok: false, error: `Up to ${MULTI_MAX_LEGS} legs per multi` };
+    legs = [];
+    for (const raw of body2.legs) {
+      if (!raw || typeof raw !== "object") return { ok: false, error: "Each leg needs a player, market and odds" };
+      const L = raw;
+      const player = clean(L.player, 80), market = clean(L.market, 40), line = clean(L.line, 20);
+      const odds2 = num(L.odds);
+      if (!player || !market) return { ok: false, error: "Each leg needs a player and a market" };
+      if (odds2 === null || !(odds2 > 1) || odds2 > 1e3) return { ok: false, error: "Each leg needs decimal odds above 1.00, for example 1.85" };
+      const leg = { player, market, odds: r22(odds2) };
+      if (line) leg.line = line;
+      if (L.result !== void 0 && L.result !== null && L.result !== "" && L.result !== "PENDING") {
+        if (typeof L.result !== "string" || !LEG_RESULTS.includes(L.result)) return { ok: false, error: "A leg result must be Won, Lost or Void" };
+        leg.result = L.result;
+      }
+      legs.push(leg);
+    }
+  } else legs = existing.legs;
+  const stake = body2.stake !== void 0 || !existing ? num(body2.stake) : existing.stake;
+  if (stake === null || !(stake > 0) || stake > 1e6) return { ok: false, error: "Enter your stake: more than A$0 and at most A$1,000,000" };
+  let odds;
+  let customOdds = false;
+  const oddsIn = body2.comboOdds !== void 0 ? body2.comboOdds : void 0;
+  if (oddsIn !== void 0 && oddsIn !== null && oddsIn !== "") {
+    const o = num(oddsIn);
+    if (o === null || !(o > 1) || o > 1e5) return { ok: false, error: "Combined odds must be above 1.00" };
+    odds = r22(o);
+    customOdds = true;
+  } else if (oddsIn === void 0 && existing?.customOdds && body2.legs === void 0) {
+    odds = existing.odds;
+    customOdds = true;
+  } else {
+    const c2 = combinedOdds(legs) ?? combinedOdds(legs.map((l) => ({ odds: l.odds })));
+    if (c2 === null) return { ok: false, error: "Add odds to your legs" };
+    odds = c2;
+  }
+  let bookie;
+  if (body2.bookie !== void 0) bookie = clean(body2.bookie, 40) || void 0;
+  else bookie = existing?.bookie;
+  if (!bookie && legs.some((l) => bookieForMarket(l.market, null, l.line) === "Dabble")) bookie = "Dabble";
+  const date = body2.date !== void 0 ? ymd(body2.date) : existing?.date ?? today;
+  if (!date) return { ok: false, error: "Date must be yyyy-mm-dd" };
+  if (date > new Date(Date.parse(today + "T00:00:00Z") + 864e5).toISOString().slice(0, 10)) return { ok: false, error: "Date cannot be in the future" };
+  let result;
+  if (body2.result !== void 0) {
+    if (typeof body2.result !== "string" || !RESULTS.includes(body2.result)) return { ok: false, error: "Result must be Open, Won, Lost or Void" };
+    result = body2.result;
+  } else result = existing?.result ?? "PENDING";
+  if (result === "WON" && legs.some((l) => l.result === "LOST")) return { ok: false, error: "A multi with a lost leg cannot be marked Won" };
+  if (result === "LOST" && legs.every((l) => l.result === "WON" || l.result === "VOID")) return { ok: false, error: "Every leg is marked Won or Void, so the multi cannot be Lost" };
+  const draft = { odds, customOdds, legs, stake: r22(stake), result };
+  const pnl = multiPnl(draft);
+  if (result === "WON" && pnl === null) return { ok: false, error: "At least one leg must still count to mark the multi Won" };
+  const multi = {
+    id: existing?.id ?? newId(),
+    date,
+    createdAt: existing?.createdAt ?? nowIso,
+    updatedAt: nowIso,
+    legs,
+    odds,
+    stake: r22(stake),
+    result,
+    pnl,
+    settledAt: result === "PENDING" ? null : existing && existing.result === result && existing.settledAt ? existing.settledAt : nowIso
+  };
+  if (customOdds) multi.customOdds = true;
+  if (bookie) multi.bookie = bookie;
+  return { ok: true, multi };
+}
+
+// netlify/functions/_core/multis.ts
+var key = (id) => `multis/${encodeURIComponent(id)}`;
+var json = (status, body2) => new Response(JSON.stringify(body2), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+var fail = (status, error) => json(status, { error });
+var newestFirst = (l) => [...l].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+var view = (l) => ({ multis: newestFirst(l), stats: multiStats(l) });
+async function handleMultis(req, route, user, kv2, now, today) {
+  const m = req.method.toUpperCase();
+  const idPart = route.replace(/^multis\/?/, "");
+  const rec = await kv2.get(key(user.id)) ?? { v: 1, multis: [] };
+  const list = Array.isArray(rec.multis) ? rec.multis : [];
+  const body2 = async () => {
+    try {
+      const b = await req.json();
+      return b && typeof b === "object" && !Array.isArray(b) ? b : {};
+    } catch {
+      return {};
+    }
+  };
+  const save = (next2) => kv2.set(key(user.id), { v: 1, multis: next2 });
+  const newId = () => "M" + now.getTime().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
+  if (!idPart) {
+    if (m === "GET") return json(200, view(list));
+    if (m !== "POST") return fail(405, "GET or POST");
+    if (list.length >= MULTI_MAX_ENTRIES) return fail(400, "You have reached the limit of saved multis. Delete some old ones first.");
+    const built2 = buildMulti(await body2(), null, now.toISOString(), today, newId);
+    if (!built2.ok) return fail(400, built2.error);
+    const next2 = [...list, built2.multi];
+    await save(next2);
+    return json(201, { multi: built2.multi, ...view(next2) });
+  }
+  if (!/^[A-Za-z0-9]{1,24}$/.test(idPart)) return fail(404, "No such multi in your history");
+  const cur = list.find((x) => x.id === idPart);
+  if (!cur) return fail(404, "No such multi in your history");
+  if (m === "DELETE") {
+    const next2 = list.filter((x) => x !== cur);
+    await save(next2);
+    return json(200, { deleted: idPart, ...view(next2) });
+  }
+  if (m !== "PUT" && m !== "PATCH") return fail(405, "PUT, PATCH or DELETE");
+  const built = buildMulti(await body2(), cur, now.toISOString(), today, newId);
+  if (!built.ok) return fail(400, built.error);
+  const next = list.map((x) => x === cur ? built.multi : x);
+  await save(next);
+  return json(200, { multi: built.multi, ...view(next) });
+}
+
+// src/shared/watchList.ts
+var GAME_OVER_AFTER_MS = 3.5 * 3600 * 1e3;
+function tipIsOver(tipAEDT, now) {
+  const t = Date.parse(tipAEDT);
+  return Number.isNaN(t) || now.getTime() - t > GAME_OVER_AFTER_MS;
+}
+var upcomingOnly = (rows, now) => rows.filter((r) => !tipIsOver(r.tipAEDT, now));
+
+// netlify/functions/_core/watchList.ts
+var METHOD = /outlier|props\.?\s?cash|propscash|paper|\bunits?\b|\bgreen\b|\bamber\b|grade|check|stage|h2h|head.to.head|matchup|shot.?chart|hit.?rate|\bl5\b|\bl10\b|espn|nba\.com|reference|statmuse|analytix|threshold/i;
+var s = (v, max) => typeof v === "string" && v.trim() && v.length <= max ? v.trim() : null;
+function memberWatchList(raw, now) {
+  const rows = raw && typeof raw === "object" && Array.isArray(raw.rows) ? raw.rows : [];
+  const out = [];
+  for (const r0 of rows.slice(0, 60)) {
+    if (!r0 || typeof r0 !== "object") continue;
+    const r = r0;
+    const row = { id: s(r.id, 120), player: s(r.player, 80), team: s(r.team, 60), game: s(r.game, 60), tip: s(r.tip, 60), tipAEDT: s(r.tipAEDT, 40), market: s(r.market, 60), line: s(r.line, 20) };
+    if (!row.id || !row.player || !row.game || !row.tip || !row.tipAEDT || !row.market || !row.line) continue;
+    if (METHOD.test(`${row.player} ${row.team ?? ""} ${row.game} ${row.market} ${row.line}`)) continue;
+    out.push({ ...row, team: row.team ?? "" });
+  }
+  return upcomingOnly(out, now);
+}
+
+// netlify/functions/_core/api.ts
+var K = { research: "research/latest", greens: "research/greens", picks: "picks/all", vis: "admin/visibility", members: "members/index", member: (id) => `members/${id}` };
+var json2 = (status, body2) => new Response(JSON.stringify(body2), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+var deny = (status, error) => json2(status, { error });
+var isAdmin = (u) => !!u && u.roles.includes("admin");
+var r23 = (n) => Math.round(n * 100) / 100;
+var money = (n) => `A$${n.toLocaleString("en-AU", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+var pctLabel = (p) => `${r23(p * 100)}%`;
+function sizingView(m) {
+  const s2 = sizingFor(m.settings.startBankroll, m.entries.map((e) => ({ stake: e.stake, result: e.result, pnl: e.pnl })), m.settings.unitPct);
+  return { ...s2, label: `Next bet 1u = ${money(s2.unit)} (${pctLabel(s2.pct)} of available ${money(s2.available)})` };
+}
+function careerAsMember(bot, me) {
+  const entries = bot.bets.filter((b) => !/^CANCELLED$/i.test(b.result ?? "")).map((b) => ({
+    trackId: b.id,
+    source: "manual",
+    pickId: null,
+    version: null,
+    label: b.legs.join(" + "),
+    legs: b.legs,
+    stake: b.stake ?? 0,
+    odds: b.odds,
+    bookie: b.bookie ?? null,
+    placedAt: `${b.date}T00:00:00+11:00`,
+    date: b.date,
+    result: b.result === "WON" || b.result === "WIN" || b.result === "LOST" || b.result === "LOSS" || b.result === "VOID" || b.result === "PENDING" ? b.result : "PENDING",
+    pnl: b.pnl,
+    settledAt: null,
+    settledBy: null
+  }));
+  return { ...me, settings: { startBankroll: bot.startBankroll, startDate: bot.startDate, unitPct: 0.02 }, entries };
+}
+var joinDateOf = (m) => melbourneToday(new Date(m.createdAt));
+function botView(ledger, from, today) {
+  const bets = ledger.bets.filter((b) => !/^CANCELLED$/i.test(b.result ?? ""));
+  const inWin = bets.filter((b) => from === null || b.date >= from);
+  const before = bets.filter((b) => from !== null && b.date < from);
+  const startAtWindow = r23(ledger.startBankroll + recordOf(before).pnl);
+  const winStart = from === null || from < ledger.startDate ? ledger.startDate : from;
+  const s2 = sizingFor(ledger.startBankroll, bets.map((b) => ({ stake: b.stake, result: b.result, pnl: b.pnl })));
+  const all = recordOf(bets);
+  return {
+    record: recordOf(inWin),
+    progress: progressOf(startAtWindow, winStart, inWin, today),
+    allTime: { pnl: all.pnl, roi: all.roi, since: ledger.startDate },
+    unit: s2.unit,
+    unitLabel: `Next bet 1u = ${money(s2.unit)} (2% of available ${money(s2.available)})`,
+    history: inWin.map((b) => ({ id: b.id, date: b.date, legs: b.legs, odds: b.odds, stake: b.stake, result: b.result ?? "PENDING", pnl: b.pnl })),
+    historyFrom: from
+  };
+}
+async function memberOf(kv2, u, now) {
+  const m = await kv2.get(K.member(u.id));
+  if (m) return m.settings ? m : { ...m, settings: { startBankroll: m.start ?? MEMBER_START_BANKROLL, startDate: melbourneToday(new Date(m.createdAt)), unitPct: 0.02 } };
+  const fresh = { id: u.id, email: u.email, settings: { startBankroll: MEMBER_START_BANKROLL, startDate: melbourneToday(now), unitPct: 0.02 }, entries: [], createdAt: now.toISOString() };
+  await kv2.set(K.member(u.id), fresh);
+  const idx = await kv2.get(K.members) ?? [];
+  if (!idx.includes(u.id)) await kv2.set(K.members, [...idx, u.id]);
+  return fresh;
+}
+function pickExtras(b) {
+  const out = {};
+  const player = str(b.player, 80);
+  if (player) out.player = player;
+  const market = str(b.market, 80);
+  if (market) out.market = market;
+  const line = str(b.line, 20);
+  if (line) out.line = line;
+  const tip = str(b.tip, 40);
+  if (tip) out.tip = tip;
+  const bookmaker = str(b.bookmaker, 40);
+  if (bookmaker) out.bookmaker = bookmaker;
+  const twoMadeFromFields = isTwoMadeMarket(str(b.market, 80), str(b.line, 40));
+  const priceReadAt = str(b.priceReadAt, 40);
+  if (priceReadAt) out.priceReadAt = priceReadAt;
+  if (b.stakeUnits !== void 0 && b.stakeUnits !== null && b.stakeUnits !== "") {
+    const stake = num2(b.stakeUnits);
+    if (stake === null || stake <= 0 || stake > 10) return deny(400, "stakeUnits must be a positive number up to 10");
+    out.stakeUnits = stake;
+  }
+  const combinedLabel = str(b.combinedLabel, 160);
+  if (combinedLabel) out.combinedLabel = combinedLabel;
+  const tag = str(b.tag, 40);
+  if (tag) out.tag = tag;
+  if (b.officialLegs !== void 0) {
+    if (!Array.isArray(b.officialLegs) || !b.officialLegs.length) return deny(400, "officialLegs must be a non-empty list");
+    const legs = [];
+    for (const raw of b.officialLegs.slice(0, 8)) {
+      if (!raw || typeof raw !== "object") return deny(400, "each official leg must be an object");
+      const L = raw;
+      const player2 = str(L.player, 80);
+      const market2 = str(L.market, 80);
+      const line2 = str(L.line, 40);
+      const odds = num2(L.odds);
+      const when = str(L.priceReadAt, 40);
+      if (!player2 || !market2 || !line2 || odds === null || odds <= 1 || !when) return deny(400, "each official leg needs player, market, line, odds over 1, and priceReadAt");
+      const leg = { player: player2, market: market2, line: line2, odds, priceReadAt: when };
+      const reason = str(L.reason, 300);
+      if (reason) leg.reason = reason;
+      if (Array.isArray(L.recentL5) && L.recentL5.length) {
+        const recent = L.recentL5.map((n) => num2(n)).filter((n) => n !== null);
+        if (recent.length) leg.recentL5 = recent;
+      }
+      const ratesIn = L.rates;
+      if (ratesIn && typeof ratesIn === "object") {
+        const rates = {};
+        for (const k of ["l5", "l10", "l20"]) {
+          const r = ratesIn[k];
+          if (!r || typeof r !== "object") continue;
+          const hit = num2(r.hit);
+          const of = num2(r.of);
+          const pct = num2(r.pct);
+          if (hit === null || of === null || pct === null || of <= 0) return deny(400, "hit rates need hit, of and pct");
+          rates[k] = { hit, of, pct };
+        }
+        if (Object.keys(rates).length) leg.rates = rates;
+      }
+      legs.push(leg);
+    }
+    out.officialLegs = legs;
+  }
+  const twoMade = out.officialLegs?.length ? out.officialLegs.every((leg) => isTwoMadeMarket(leg.market, leg.line)) : twoMadeFromFields;
+  if (twoMade) out.bookmaker = bookieForMarket(out.officialLegs?.[0]?.market ?? str(b.market, 80), out.bookmaker, out.officialLegs?.[0]?.line ?? str(b.line, 40)) ?? "Dabble";
+  return out;
+}
+function latestPicks(all) {
+  const best = /* @__PURE__ */ new Map();
+  for (const p of all) {
+    const b = best.get(p.id);
+    if (!b || p.version > b.version) best.set(p.id, p);
+  }
+  return [...best.values()].sort((a, b) => a.published_at.localeCompare(b.published_at));
+}
+var publicPick = (p) => ({ ...p, published_by: "" });
+function visibleBoxes(vis, admin) {
+  return admin ? MEMBER_BOXES.map((b) => ({ id: b.id, title: b.title, hidden: !!vis[b.id] })) : MEMBER_BOXES.filter((b) => !vis[b.id]).map((b) => ({ id: b.id, title: b.title }));
+}
+var shown = (vis, admin, id) => admin || !vis[id];
+async function body(req) {
+  try {
+    const b = await req.json();
+    return b && typeof b === "object" && !Array.isArray(b) ? b : {};
+  } catch (e) {
+    return {};
+  }
+}
+var str = (v, max = 300) => typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
+var num2 = (v) => typeof v === "number" && isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && isFinite(Number(v)) ? Number(v) : null;
+var ymd2 = (v) => {
+  const s2 = str(v, 10);
+  return s2 && /^\d{4}-\d{2}-\d{2}$/.test(s2) && !isNaN(Date.parse(s2)) ? s2 : null;
+};
+var NBA_SCOREBOARD = "https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json";
+var nbaBox = (id) => `https://cdn.nba.com/static/json/liveData/boxscore/boxscore_${id}.json`;
+async function handle(req, deps) {
+  const { user, kv: kv2 } = deps;
+  const now = (deps.now ?? (() => /* @__PURE__ */ new Date()))();
+  const today = melbourneToday(now);
+  const url = new URL(req.url);
+  const route = url.pathname.replace(/^\/(\.netlify\/functions\/api|api)\/?/, "").replace(/\/+$/, "");
+  const m = req.method.toUpperCase();
+  if (!user || !user.id) return deny(401, "Sign in required");
+  const admin = isAdmin(user);
+  const vis = await kv2.get(K.vis) ?? {};
+  if (route === "multis" || route.startsWith("multis/")) {
+    if (!shown(vis, admin, "multi-builder") && !shown(vis, admin, "mybets")) return deny(403, "Not available");
+    return handleMultis(req, route, user, kv2, now, today);
+  }
+  switch (route) {
+    case "home": {
+      if (m !== "GET") return deny(405, "GET only");
+      const me = await memberOf(kv2, user, now);
+      const out = { role: admin ? "admin" : "member", user: { id: user.id, email: user.email }, boxes: visibleBoxes(vis, admin), prefs: me.prefs ?? {} };
+      const official = admin && deps.bot ? careerAsMember(deps.bot, me) : me;
+      if (shown(vis, admin, "bankroll")) {
+        out.settings = official.settings;
+        out.sizing = sizingView(official);
+      }
+      if (shown(vis, admin, "picks")) out.picks = latestPicks(await kv2.get(K.picks) ?? []).map((p) => admin ? p : publicPick(p));
+      if (shown(vis, admin, "mybets") || shown(vis, admin, "progress")) out.entries = official.entries;
+      if (shown(vis, admin, "bot") && deps.bot) out.bot = botView(deps.bot, admin ? null : joinDateOf(me), today);
+      return json2(200, out);
+    }
+    case "bot": {
+      if (m !== "GET") return deny(405, "GET only");
+      if (!shown(vis, admin, "bot")) return deny(403, "Not available");
+      if (!deps.bot) return deny(404, "No bot ledger");
+      const me = await memberOf(kv2, user, now);
+      const from = admin ? ymd2(url.searchParams.get("from")) : joinDateOf(me);
+      return json2(200, botView(deps.bot, from, today));
+    }
+    case "research": {
+      if (m !== "GET") return deny(405, "GET only");
+      if (!shown(vis, admin, "research") && !shown(vis, admin, "ai-watching")) return deny(403, "Not available");
+      const doc = await kv2.get(K.research);
+      return json2(200, { research: doc && typeof doc === "object" ? doc : null });
+    }
+    case "watchlist": {
+      if (m !== "GET") return deny(405, "GET only");
+      if (!shown(vis, admin, "ai-watching")) return deny(403, "Not available");
+      return json2(200, { rows: memberWatchList(await kv2.get(K.greens), now) });
+    }
+    case "me": {
+      if (m !== "GET") return deny(405, "GET only");
+      const me = await memberOf(kv2, user, now);
+      return json2(200, { id: me.id, email: me.email, settings: me.settings, joined: joinDateOf(me), sizing: sizingView(me), entries: me.entries });
+    }
+    case "member": {
+      if (m !== "GET") return deny(405, "GET only");
+      const id = url.searchParams.get("id") ?? "";
+      if (!admin && id !== user.id) return deny(403, "Not your record");
+      const rec = await kv2.get(K.member(id));
+      if (!rec) return deny(404, "No such member");
+      return json2(200, { ...rec, sizing: sizingView(rec) });
+    }
+    case "admin/members": {
+      if (!admin) return deny(403, "Admins only");
+      const ids = await kv2.get(K.members) ?? [];
+      const rows = [];
+      for (const id of ids) {
+        const r = await kv2.get(K.member(id));
+        if (r) {
+          const rec = r.settings ? r : await memberOf(kv2, { id: r.id, email: r.email, roles: [] }, now);
+          rows.push({ id: rec.id, email: rec.email, joined: joinDateOf(rec), settings: rec.settings, sizing: sizingView(rec), record: recordOf(rec.entries), entries: rec.entries });
+        }
+      }
+      return json2(200, { members: rows });
+    }
+    case "visibility": {
+      if (m === "GET") return admin ? json2(200, { visibility: vis }) : deny(403, "Admins only");
+      if (m !== "PUT" && m !== "POST") return deny(405, "GET or PUT");
+      if (!admin) return deny(403, "Admins only");
+      const b = await body(req);
+      const box = str(b.box, 40);
+      if (!box || !BOX_IDS.includes(box) || typeof b.hidden !== "boolean") return deny(400, "box and hidden required");
+      const next = { ...vis, [box]: b.hidden };
+      await kv2.set(K.vis, next);
+      return json2(200, { visibility: next });
+    }
+    case "prefs": {
+      if (m !== "PUT" && m !== "POST") return deny(405, "PUT only");
+      const b = await body(req);
+      const me = await memberOf(kv2, user, now);
+      const prefs = { ...me.prefs ?? {} };
+      if (b.style !== void 0) {
+        if (!STYLES.includes(String(b.style))) return deny(400, "Unknown style");
+        prefs.style = b.style;
+      }
+      if (b.palette !== void 0) {
+        if (!PALETTES.includes(String(b.palette))) return deny(400, "Unknown palette");
+        prefs.palette = b.palette;
+      }
+      if (b.name !== void 0) {
+        const n = typeof b.name === "string" ? b.name.replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40) : "";
+        if (n) prefs.name = n;
+        else delete prefs.name;
+      }
+      await kv2.set(K.member(user.id), { ...me, prefs });
+      return json2(200, { prefs });
+    }
+    case "settings": {
+      if (m !== "PUT" && m !== "POST") return deny(405, "PUT only");
+      if (!shown(vis, admin, "bankroll")) return deny(403, "Not available");
+      const b = await body(req);
+      const me = await memberOf(kv2, user, now);
+      const startBankroll = num2(b.startBankroll) ?? me.settings.startBankroll;
+      const startDate = b.startDate === void 0 ? me.settings.startDate : ymd2(b.startDate);
+      const unitPct = num2(b.unitPct) ?? me.settings.unitPct;
+      if (startBankroll < 10 || startBankroll > 1e7) return deny(400, "Starting bankroll must be A$10 to A$10,000,000");
+      if (!startDate) return deny(400, "Start date must be yyyy-mm-dd");
+      if (unitPct < 1e-3 || unitPct > 0.1) return deny(400, "Unit % must be between 0.1% and 10%");
+      const settings = { startBankroll: r23(startBankroll), startDate, unitPct };
+      const next = { ...me, settings };
+      await kv2.set(K.member(user.id), next);
+      return json2(200, { settings, sizing: sizingView(next) });
+    }
+    case "picks": {
+      if (m === "GET") {
+        if (!shown(vis, admin, "picks")) return json2(200, { picks: [] });
+        const all2 = await kv2.get(K.picks) ?? [];
+        return json2(200, { picks: admin && url.searchParams.get("history") === "1" ? all2 : latestPicks(all2).map((p) => admin ? p : publicPick(p)) });
+      }
+      if (m === "PUT" || m === "PATCH" || m === "DELETE") return deny(405, "Published picks are immutable. Publish a correction as a new version.");
+      if (m !== "POST") return deny(405, "GET or POST");
+      if (!admin) return deny(403, "Admins only");
+      const b = await body(req);
+      const all = await kv2.get(K.picks) ?? [];
+      const legs = Array.isArray(b.legs) ? b.legs.map((l) => str(l, 160)).filter((l) => !!l).slice(0, 8) : [];
+      const game = str(b.game, 20);
+      const date = ymd2(b.date);
+      if (!legs.length || !game || !date) return deny(400, "game, date (yyyy-mm-dd) and legs required");
+      let id;
+      let version;
+      let supersedes = null;
+      const corr = str(b.correctionOf, 20);
+      if (corr) {
+        const prev = all.filter((p) => p.id === corr);
+        if (!prev.length) return deny(404, "No such pick to correct");
+        id = corr;
+        supersedes = Math.max(...prev.map((p) => p.version));
+        version = supersedes + 1;
+      } else {
+        if (b.id !== void 0 || b.version !== void 0) return deny(409, "Picks cannot be re-published or overwritten; use correctionOf");
+        id = "PUB-" + String(new Set(all.map((p) => p.id)).size + 1).padStart(3, "0");
+        version = 1;
+      }
+      if (all.some((p) => p.id === id && p.version === version)) return deny(409, "That pick version already exists");
+      const odds = num2(b.odds);
+      const l10 = num2(b.l10);
+      if (b.l10 !== void 0 && b.l10 !== null && b.l10 !== "" && (l10 === null || l10 < 0 || l10 > 100)) return deny(400, "L10 hit % must be 0 to 100");
+      const extras = pickExtras(b);
+      if (extras instanceof Response) return extras;
+      const pick = { id, version, published_at: now.toISOString(), published_by: user.id, game, date, legs, odds: odds !== null && odds > 1 ? odds : null, l10: l10 === null ? null : Math.round(l10), note: str(b.note, 300), supersedes, ...extras };
+      await kv2.set(K.picks, [...all, pick]);
+      return json2(201, { pick });
+    }
+    case "bets": {
+      if (m !== "POST") return deny(405, "POST only");
+      if (!shown(vis, admin, "mybets")) return deny(403, "Not available");
+      const b = await body(req);
+      const me = await memberOf(kv2, user, now);
+      const sizing = sizingView(me);
+      const pickId = str(b.pickId, 20);
+      let label;
+      let legs;
+      let pick;
+      if (pickId) {
+        pick = latestPicks(await kv2.get(K.picks) ?? []).find((p) => p.id === pickId);
+        if (!pick || !shown(vis, admin, "picks")) return deny(404, "No such published prop");
+        legs = pick.legs;
+        label = `${pick.id} \xB7 ${pick.game}`;
+      } else {
+        legs = Array.isArray(b.legs) ? b.legs.map((l) => str(l, 160)).filter((l) => !!l).slice(0, 8) : [];
+        label = str(b.label, 80) ?? legs[0] ?? "";
+        if (!label) return deny(400, "Describe the bet (label or legs)");
+      }
+      const stake = num2(b.stake) ?? sizing.unit;
+      if (!(stake > 0) || stake > sizing.available) return deny(400, `Stake must be more than A$0 and at most your available ${money(sizing.available)}`);
+      const oddsIn = num2(b.odds);
+      const odds = oddsIn !== null && oddsIn > 1 ? r23(oddsIn) : pick?.odds ?? null;
+      const entry = {
+        trackId: "T" + (me.entries.length + 1),
+        source: pick ? "pick" : "manual",
+        pickId: pick?.id ?? null,
+        version: pick?.version ?? null,
+        label,
+        legs,
+        stake: r23(stake),
+        odds,
+        bookie: str(b.bookie, 40),
+        placedAt: now.toISOString(),
+        date: ymd2(b.date) ?? today,
+        result: "PENDING",
+        pnl: null,
+        settledAt: null,
+        settledBy: null
+      };
+      const next = { ...me, entries: [...me.entries, entry] };
+      await kv2.set(K.member(user.id), next);
+      return json2(201, { entry, sizing: sizingView(next) });
+    }
+    case "settle": {
+      if (m !== "POST") return deny(405, "POST only");
+      const b = await body(req);
+      const trackId = str(b.trackId, 20);
+      const result = str(b.result, 8);
+      if (!result || !/^(WON|LOST|VOID)$/.test(result)) return deny(400, "result must be WON, LOST or VOID");
+      const me = await memberOf(kv2, user, now);
+      const e = me.entries.find((x) => x.trackId === trackId);
+      if (!e) return deny(404, "No such bet in your record");
+      if (e.result !== "PENDING") return deny(409, "Already settled");
+      const pnl = pnlFor(result, e.stake, e.odds);
+      if (pnl === null) return deny(400, "Odds unknown: add odds before settling as WON");
+      const by = b.auto === true ? "auto" : "manual";
+      const next = { ...me, entries: me.entries.map((x) => x === e ? { ...x, result, pnl, settledAt: now.toISOString(), settledBy: by } : x) };
+      await kv2.set(K.member(user.id), next);
+      return json2(200, { sizing: sizingView(next) });
+    }
+    case "nba": {
+      if (m !== "GET") return deny(405, "GET only");
+      const feed = url.searchParams.get("feed");
+      const gid = url.searchParams.get("gameId") ?? "";
+      const target = feed === "scoreboard" ? NBA_SCOREBOARD : feed === "boxscore" && /^\d{10}$/.test(gid) ? nbaBox(gid) : null;
+      if (!target) return deny(400, "feed=scoreboard or feed=boxscore&gameId=##########");
+      if (!deps.fetchJson) return deny(404, "Proxy unavailable");
+      try {
+        return json2(200, await deps.fetchJson(target));
+      } catch (e) {
+        return json2(502, { error: "NBA feed unavailable" });
+      }
+    }
+    default:
+      return deny(404, "Not found");
+  }
+}
+
+// netlify/functions/_core/testLogin.ts
+var TEST_MEMBER_SUB = "user_BLATESTER1";
+var MAX_ATTEMPTS = 5;
+var WINDOW_SEC = 15 * 60;
+var enc = new TextEncoder();
+var unb64u = (s2) => {
+  const p = s2.replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(p + "=".repeat((4 - p.length % 4) % 4));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+};
+var sameBytes = (a, b) => {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+  return d === 0;
+};
+function safeEqStr(a, b) {
+  const ba = enc.encode(a), bb = enc.encode(b);
+  const n = Math.max(ba.length, bb.length, 1);
+  const pa = new Uint8Array(n);
+  pa.set(ba);
+  const pb = new Uint8Array(n);
+  pb.set(bb);
+  let d = ba.length ^ bb.length;
+  for (let i = 0; i < n; i++) d |= pa[i] ^ pb[i];
+  return d === 0;
+}
+async function derive(password, salt, iterations) {
+  const key2 = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, key2, 256));
+}
+async function verifyPassword(password, encoded) {
+  const m = /^pbkdf2-sha256\$(\d{4,7})\$([A-Za-z0-9_-]{8,128})\$([A-Za-z0-9_-]{20,128})$/.exec(encoded);
+  if (!m) return false;
+  const iterations = Number(m[1]);
+  if (iterations < 1e4 || iterations > 2e6) return false;
+  const salt = unb64u(m[2]);
+  const expected = unb64u(m[3]);
+  if (salt.length < 8 || expected.length < 16) return false;
+  const got = await derive(password, salt, iterations);
+  return sameBytes(got, expected);
+}
+var buckets = /* @__PURE__ */ new Map();
+function clientKey(req) {
+  const nf = req.headers.get("x-nf-client-connection-ip");
+  if (nf && nf.trim()) return nf.trim().slice(0, 80);
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) return xff.split(",")[0].trim().slice(0, 80);
+  return "unknown";
+}
+function limited(key2, nowSec) {
+  const b = buckets.get(key2);
+  if (!b || b.resetAt <= nowSec) return false;
+  return b.count >= MAX_ATTEMPTS;
+}
+function fail2(key2, nowSec) {
+  const b = buckets.get(key2);
+  if (!b || b.resetAt <= nowSec) buckets.set(key2, { count: 1, resetAt: nowSec + WINDOW_SEC });
+  else b.count += 1;
+}
+function clear(key2) {
+  buckets.delete(key2);
+}
+var json3 = (status, body2, cookie) => {
+  const headers = { "content-type": "application/json", "cache-control": "no-store" };
+  if (cookie) headers["set-cookie"] = cookie;
+  return new Response(JSON.stringify(body2), { status, headers });
+};
+async function handleTestLogin(req, cfg, nowSec) {
+  if (req.method !== "POST") return json3(405, { error: "POST only" });
+  if (!sameOrigin(req, cfg)) return json3(403, { error: "bad origin" });
+  const user = (cfg.testMemberUser || "").trim();
+  const encoded = (cfg.testMemberPasswordHash || "").trim();
+  if (!user || !encoded || !cfg.sessionSecret || cfg.sessionSecret.length < 32) return json3(404, { error: "not found" });
+  const ip = clientKey(req);
+  if (limited(ip, nowSec)) return json3(429, { error: "too many attempts" });
+  const b = await req.json().catch(() => null);
+  const username = b && typeof b.username === "string" ? b.username.trim() : "";
+  const password = b && typeof b.password === "string" ? b.password : "";
+  if (!username || !password || password.length > 200 || username.length > 80) {
+    fail2(ip, nowSec);
+    return json3(401, { error: "sign_in_failed" });
+  }
+  const userOk = safeEqStr(username.toLowerCase(), user.toLowerCase());
+  const passOk = await verifyPassword(password, encoded);
+  if (!userOk || !passOk) {
+    fail2(ip, nowSec);
+    return json3(401, { error: "sign_in_failed" });
+  }
+  clear(ip);
+  const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
+  const data = {
+    sub: TEST_MEMBER_SUB,
+    username: user,
+    name: null,
+    email: null,
+    roles: ["member"],
+    iat: nowSec,
+    exp: nowSec + ttl
+  };
+  return json3(200, { ok: true, roles: ["member"] }, setCookie(await signSession(data, cfg.sessionSecret), ttl));
+}
+
+// netlify/functions/_core/whop.ts
+var COOKIE2 = "bl_session";
+var DEFAULT_TTL = 6 * 3600;
+var enc2 = new TextEncoder();
+var USER_ID = /^user_[A-Za-z0-9]{4,40}$/;
+var b64u = (bytes) => {
+  let s2 = "";
+  for (const b of bytes) s2 += String.fromCharCode(b);
+  return btoa(s2).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+var unb64u2 = (s2) => {
+  const p = s2.replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(p + "=".repeat((4 - p.length % 4) % 4));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+};
+async function hmac(secret, data) {
+  const key2 = await crypto.subtle.importKey("raw", enc2.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key2, enc2.encode(data)));
+}
+var sameBytes2 = (a, b) => {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+  return d === 0;
+};
+async function signSession(data, secret) {
+  if (!secret || secret.length < 32) throw new Error("session secret missing");
+  const body2 = b64u(enc2.encode(JSON.stringify(data)));
+  return body2 + "." + b64u(await hmac(secret, body2));
+}
+async function verifySession(token, secret, nowSec) {
+  if (!token || !secret || secret.length < 32) return null;
+  const m = /^([A-Za-z0-9_-]{10,4000})\.([A-Za-z0-9_-]{43})$/.exec(token);
+  if (!m) return null;
+  try {
+    if (!sameBytes2(unb64u2(m[2]), await hmac(secret, m[1]))) return null;
+    const d = JSON.parse(new TextDecoder().decode(unb64u2(m[1])));
+    if (!d || typeof d.sub !== "string" || !USER_ID.test(d.sub) || !Array.isArray(d.roles)) return null;
+    if (typeof d.exp !== "number" || d.exp <= nowSec) return null;
+    return d;
+  } catch {
+    return null;
+  }
+}
+function readCookie(req, name) {
+  const h = req.headers.get("cookie") || "";
+  for (const part of h.split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return null;
+}
+var setCookie = (token, maxAge) => `${COOKIE2}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+var clearCookie = () => `${COOKIE2}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+function decide(cfg, r) {
+  if (!r || !r.user || typeof r.user.id !== "string" || !USER_ID.test(r.user.id)) return { ok: false, reason: "bad_identity" };
+  if (r.has_access !== true || r.access_level !== "customer" && r.access_level !== "admin") return { ok: false, reason: "no_membership" };
+  const admin = r.access_level === "admin" && cfg.adminIds.includes(r.user.id);
+  return { ok: true, roles: admin ? ["admin", "member"] : ["member"] };
+}
+async function exchangeCode(cfg, code, verifier, f) {
+  const res = await f(cfg.tokenUrl || "https://api.whop.com/oauth/token", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ grant_type: "authorization_code", code, redirect_uri: cfg.redirectUri, client_id: cfg.clientId, code_verifier: verifier })
+  });
+  if (!res.ok) return null;
+  const t = await res.json().catch(() => null);
+  return t && typeof t.access_token === "string" && t.access_token.length > 10 ? t.access_token : null;
+}
+async function bridgeCheck(cfg, accessToken, f) {
+  const res = await f(cfg.bridgeUrl, { method: "POST", headers: { authorization: "Bearer " + accessToken, accept: "application/json" } });
+  if (!res.ok) return null;
+  return await res.json().catch(() => null);
+}
+var json4 = (status, body2, cookie) => {
+  const headers = { "content-type": "application/json", "cache-control": "no-store" };
+  if (cookie) headers["set-cookie"] = cookie;
+  return new Response(JSON.stringify(body2), { status, headers });
+};
+function sameOrigin(req, cfg) {
+  if (req.method === "GET" || req.method === "HEAD") return true;
+  return req.headers.get("origin") === cfg.origin;
+}
+async function authRoute(req, route, cfg, f, nowSec) {
+  if (route === "session") {
+    const s2 = await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec);
+    return s2 ? json4(200, { id: "whop:" + s2.sub, username: s2.username, name: s2.name, email: s2.email, roles: s2.roles, exp: s2.exp }) : json4(401, { error: "signed out" });
+  }
+  if (route === "auth/logout") {
+    if (req.method !== "POST") return json4(405, { error: "POST only" });
+    if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
+    return json4(200, { ok: true }, clearCookie());
+  }
+  if (route === "auth/whop") {
+    if (req.method !== "POST") return json4(405, { error: "POST only" });
+    if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
+    if (!cfg.sessionSecret || cfg.sessionSecret.length < 32 || !cfg.clientId) return json4(503, { error: "sign-in not configured" });
+    const b = await req.json().catch(() => null);
+    const code = b && typeof b.code === "string" ? b.code : "";
+    const verifier = b && typeof b.code_verifier === "string" ? b.code_verifier : "";
+    if (!/^[A-Za-z0-9._~-]{8,512}$/.test(code) || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) return json4(400, { error: "bad request" });
+    let token = null;
+    try {
+      token = await exchangeCode(cfg, code, verifier, f);
+    } catch {
+      token = null;
+    }
+    if (!token) return json4(401, { error: "whop_sign_in_failed" }, clearCookie());
+    let r = null;
+    try {
+      r = await bridgeCheck(cfg, token, f);
+    } catch {
+      r = null;
+    }
+    if (!r) return json4(502, { error: "membership_check_failed" }, clearCookie());
+    const d = decide(cfg, r);
+    if (!d.ok) return json4(403, { error: d.reason }, clearCookie());
+    const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
+    const data = { sub: r.user.id, username: r.user.username ?? null, name: r.user.name ?? null, email: r.user.email ?? null, roles: d.roles, iat: nowSec, exp: nowSec + ttl };
+    return json4(200, { ok: true, roles: d.roles }, setCookie(await signSession(data, cfg.sessionSecret), ttl));
+  }
+  if (route === "auth/test-login") return handleTestLogin(req, cfg, nowSec);
+  return null;
+}
+async function userFrom(req, cfg, nowSec) {
+  const s2 = await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec);
+  if (!s2) return null;
+  return { id: "whop:" + s2.sub, email: s2.email ?? (s2.username ? "@" + s2.username : null), roles: s2.roles };
+}
+function configFromEnv(env) {
+  const origin = (env("SITE_ORIGIN") || "").replace(/\/+$/, "");
+  return {
+    clientId: env("WHOP_CLIENT_ID") || "",
+    origin,
+    redirectUri: env("WHOP_REDIRECT_URI") || origin + "/auth/callback",
+    bridgeUrl: env("WHOP_BRIDGE_URL") || "https://blacklabelai.whop.site/api/bl/access",
+    adminIds: (env("ADMIN_WHOP_USER_IDS") || "").split(",").map((s2) => s2.trim()).filter(Boolean),
+    sessionSecret: env("SESSION_SECRET") || "",
+    sessionTtlSec: Number(env("SESSION_TTL_SEC")) || DEFAULT_TTL,
+    testMemberUser: (env("TEST_MEMBER_USER") || "").trim(),
+    testMemberPasswordHash: (env("TEST_MEMBER_PASSWORD_HASH") || "").trim()
+  };
+}
+
+// render/career-shim.ts
+var c = loadSeed()?.career ?? { startDate: "2026-12-06", startBankroll: 100, bets: [] };
+var career_shim_default = c;
+
+// netlify/functions-whop/api.mts
+var BOT = { startDate: career_shim_default.startDate ?? "2026-12-06", startBankroll: career_shim_default.startBankroll ?? 100, bets: career_shim_default.bets.map((b) => ({ id: b.id, date: b.date, legs: b.legs, odds: b.odds, stake: b.stake, result: b.result, pnl: b.pnl, bookie: b.bookie })) };
+var kv = () => {
+  const s2 = getStore({ name: "black-label-members", consistency: "strong" });
+  return {
+    get: async (k) => await s2.get(k, { type: "json" }),
+    set: async (k, v) => {
+      await s2.setJSON(k, v);
+    }
+  };
+};
+var api_default = async (req, _ctx) => {
+  const cfg = configFromEnv((k) => Netlify.env.get(k));
+  const now = Math.floor(Date.now() / 1e3);
+  const route = new URL(req.url).pathname.replace(/^\/(\.netlify\/functions\/api|api)\/?/, "").replace(/\/+$/, "");
+  const auth = await authRoute(req, route, cfg, fetch, now);
+  if (auth) return auth;
+  if (!sameOrigin(req, cfg)) return new Response(JSON.stringify({ error: "bad origin" }), { status: 403, headers: { "content-type": "application/json" } });
+  return handle(req, {
+    user: await userFrom(req, cfg, now),
+    kv: kv(),
+    bot: BOT,
+    fetchJson: async (url) => {
+      const r = await fetch(url, { headers: { accept: "application/json" } });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      if (!/json/.test(r.headers.get("content-type") || "")) throw new Error("not json");
+      return r.json();
+    }
+  });
+};
+
+// render/server.ts
+globalThis.Netlify = { env: { get: (k) => process.env[k] } };
+var ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), process.env.SITE_DIR || "site");
+var TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4", ".txt": "text/plain" };
+var SEC = { "x-frame-options": "DENY", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" };
+async function api(req, res) {
+  if (!seedLoaded()) {
+    res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end('{"error":"data_unavailable"}');
+    return;
+  }
+  const chunks = [];
+  for await (const c2 of req) chunks.push(c2);
+  const proto = String(req.headers["x-forwarded-proto"] || "http").split(",")[0];
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "localhost");
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(req.headers)) if (v !== void 0) headers.set(k, Array.isArray(v) ? v.join(", ") : v);
+  const method = req.method || "GET";
+  const r = new Request(`${proto}://${host}${req.url}`, { method, headers, body: method === "GET" || method === "HEAD" ? void 0 : Buffer.concat(chunks) });
+  let out;
+  try {
+    out = await api_default(r, {});
+  } catch {
+    out = new Response('{"error":"server_error"}', { status: 500, headers: { "content-type": "application/json" } });
+  }
+  const h = {};
+  out.headers.forEach((v, k) => {
+    if (k !== "set-cookie") h[k] = v;
+  });
+  const sc = out.headers.getSetCookie();
+  if (sc.length) h["set-cookie"] = sc;
+  res.writeHead(out.status, h);
+  res.end(Buffer.from(await out.arrayBuffer()));
+}
+async function serveStatic(pathname, res, head) {
+  let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
+  let file = path.join(ROOT, p);
+  if (!file.startsWith(ROOT)) {
+    res.writeHead(403);
+    res.end();
+    return;
+  }
+  let ok = false;
+  try {
+    ok = (await stat(file)).isFile();
+  } catch {
+    ok = false;
+  }
+  if (!ok) {
+    if (path.extname(p)) {
+      res.writeHead(404, { "content-type": "text/plain", ...SEC });
+      res.end("not found");
+      return;
+    }
+    file = path.join(ROOT, "index.html");
+  }
+  const ext = path.extname(file).toLowerCase();
+  const cache = p.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache";
+  const body2 = await readFile(file);
+  res.writeHead(200, { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": cache, ...SEC });
+  res.end(head ? void 0 : body2);
+}
+http.createServer((req, res) => {
+  const u = new URL(req.url || "/", "http://x");
+  const done = (e) => {
+    if (!res.headersSent) res.writeHead(500, { "content-type": "text/plain" });
+    res.end("error");
+  };
+  if (u.pathname === "/api" || u.pathname.startsWith("/api/")) {
+    api(req, res).catch(done);
+    return;
+  }
+  if (/^\/admin/.test(u.pathname)) {
+    res.writeHead(302, { location: "/" });
+    res.end();
+    return;
+  }
+  serveStatic(u.pathname, res, req.method === "HEAD").catch(done);
+}).listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)")));
