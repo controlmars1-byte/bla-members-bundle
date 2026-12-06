@@ -99,6 +99,7 @@ var melbourneToday = (d = /* @__PURE__ */ new Date()) => d.toLocaleDateString("e
 var MEMBER_START_BANKROLL = 2e4;
 var MEMBER_BOXES = [
   { id: "research", title: "Research Terminal" },
+  { id: "live-alerts", title: "Live Alerts" },
   { id: "ai-watching", title: "Ai Watching" },
   { id: "bankroll", title: "Bankroll manager" },
   { id: "multi-builder", title: "Multi Builder" },
