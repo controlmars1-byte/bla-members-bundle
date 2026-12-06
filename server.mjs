@@ -98,13 +98,13 @@ var melbourneToday = (d = /* @__PURE__ */ new Date()) => d.toLocaleDateString("e
 // src/shared/members.ts
 var MEMBER_START_BANKROLL = 2e4;
 var MEMBER_BOXES = [
+  { id: "progress", title: "My progress since start" },
+  { id: "bot", title: "Black Label" },
   { id: "research", title: "Research Terminal" },
   { id: "live-alerts", title: "Live Alerts" },
   { id: "ai-watching", title: "Ai Watching" },
   { id: "multi-builder", title: "Multi Builder" },
   { id: "mybets", title: "My bets" },
-  { id: "bot", title: "Black Label" },
-  { id: "progress", title: "My progress since start" },
   { id: "scoreboard", title: "Live scoreboard" },
   { id: "watch", title: "Watch NBA live" },
   { id: "tv", title: "TV mode" },
