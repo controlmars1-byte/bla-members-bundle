@@ -101,7 +101,6 @@ var MEMBER_BOXES = [
   { id: "research", title: "Research Terminal" },
   { id: "live-alerts", title: "Live Alerts" },
   { id: "ai-watching", title: "Ai Watching" },
-  { id: "bankroll", title: "Bankroll manager" },
   { id: "multi-builder", title: "Multi Builder" },
   { id: "mybets", title: "My bets" },
   { id: "bot", title: "Black Label" },
@@ -109,7 +108,8 @@ var MEMBER_BOXES = [
   { id: "scoreboard", title: "Live scoreboard" },
   { id: "watch", title: "Watch NBA live" },
   { id: "tv", title: "TV mode" },
-  { id: "how-it-works", title: "How it works" }
+  { id: "how-it-works", title: "How it works" },
+  { id: "bankroll", title: "Bankroll manager" }
 ];
 var BOX_IDS = MEMBER_BOXES.map((b) => b.id);
 function isTwoMadeMarket(...parts) {
