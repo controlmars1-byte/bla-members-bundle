@@ -121,7 +121,7 @@ function bookieForMarket(market, explicit, line) {
   return explicit?.trim() || void 0;
 }
 var PALETTES = ["violet", "blue", "emerald", "gold"];
-var STYLES = ["f", "e", "a", "c", "d"];
+var STYLES = ["f", "c", "d"];
 
 // src/shared/multis.ts
 var MULTI_MIN_LEGS = 2;
