@@ -98,7 +98,6 @@ var melbourneToday = (d = /* @__PURE__ */ new Date()) => d.toLocaleDateString("e
 // src/shared/members.ts
 var MEMBER_START_BANKROLL = 2e4;
 var MEMBER_BOXES = [
-  { id: "picks", title: "Today's daily props" },
   { id: "research", title: "Research Terminal" },
   { id: "ai-watching", title: "Ai Watching" },
   { id: "bankroll", title: "Bankroll manager" },
@@ -445,7 +444,12 @@ function latestPicks(all) {
   }
   return [...best.values()].sort((a, b) => a.published_at.localeCompare(b.published_at));
 }
-var publicPick = (p) => ({ ...p, published_by: "" });
+function publicResearch(doc) {
+  if (!doc || typeof doc !== "object" || Array.isArray(doc)) return doc;
+  const out = { ...doc };
+  delete out.officialPick;
+  return out;
+}
 function visibleBoxes(vis, admin) {
   return admin ? MEMBER_BOXES.map((b) => ({ id: b.id, title: b.title, hidden: !!vis[b.id] })) : MEMBER_BOXES.filter((b) => !vis[b.id]).map((b) => ({ id: b.id, title: b.title }));
 }
@@ -490,7 +494,6 @@ async function handle(req, deps) {
         out.settings = official.settings;
         out.sizing = sizingView(official);
       }
-      if (shown(vis, admin, "picks")) out.picks = latestPicks(await kv2.get(K.picks) ?? []).map((p) => admin ? p : publicPick(p));
       if (shown(vis, admin, "mybets") || shown(vis, admin, "progress")) out.entries = official.entries;
       if (shown(vis, admin, "bot") && deps.bot) out.bot = botView(deps.bot, admin ? null : joinDateOf(me), today);
       return json2(200, out);
@@ -507,7 +510,7 @@ async function handle(req, deps) {
       if (m !== "GET") return deny(405, "GET only");
       if (!shown(vis, admin, "research") && !shown(vis, admin, "ai-watching")) return deny(403, "Not available");
       const doc = await kv2.get(K.research);
-      return json2(200, { research: doc && typeof doc === "object" ? doc : null });
+      return json2(200, { research: doc && typeof doc === "object" ? publicResearch(doc) : null });
     }
     case "watchlist": {
       if (m !== "GET") return deny(405, "GET only");
@@ -590,9 +593,9 @@ async function handle(req, deps) {
     }
     case "picks": {
       if (m === "GET") {
-        if (!shown(vis, admin, "picks")) return json2(200, { picks: [] });
+        if (!admin) return json2(200, { picks: [] });
         const all2 = await kv2.get(K.picks) ?? [];
-        return json2(200, { picks: admin && url.searchParams.get("history") === "1" ? all2 : latestPicks(all2).map((p) => admin ? p : publicPick(p)) });
+        return json2(200, { picks: url.searchParams.get("history") === "1" ? all2 : latestPicks(all2) });
       }
       if (m === "PUT" || m === "PATCH" || m === "DELETE") return deny(405, "Published picks are immutable. Publish a correction as a new version.");
       if (m !== "POST") return deny(405, "GET or POST");
@@ -639,8 +642,9 @@ async function handle(req, deps) {
       let legs;
       let pick;
       if (pickId) {
+        if (!admin) return deny(404, "No such published prop");
         pick = latestPicks(await kv2.get(K.picks) ?? []).find((p) => p.id === pickId);
-        if (!pick || !shown(vis, admin, "picks")) return deny(404, "No such published prop");
+        if (!pick) return deny(404, "No such published prop");
         legs = pick.legs;
         label = `${pick.id} \xB7 ${pick.game}`;
       } else {
