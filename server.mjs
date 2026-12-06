@@ -715,6 +715,17 @@ async function handle(req, deps) {
 
 // netlify/functions/_core/testLogin.ts
 var TEST_MEMBER_SUB = "user_BLATESTER1";
+var TEST_MEMBER_SUB_2 = "user_BLAMEMBER2";
+function listTestMemberAccounts(cfg) {
+  const out = [];
+  const u1 = (cfg.testMemberUser || "").trim();
+  const h1 = (cfg.testMemberPasswordHash || "").trim();
+  if (u1 && h1) out.push({ user: u1, hash: h1, sub: TEST_MEMBER_SUB });
+  const u2 = (cfg.testMemberUser2 || "").trim();
+  const h2 = (cfg.testMemberPasswordHash2 || "").trim();
+  if (u2 && h2) out.push({ user: u2, hash: h2, sub: TEST_MEMBER_SUB_2 });
+  return out;
+}
 var MAX_ATTEMPTS = 5;
 var WINDOW_SEC = 15 * 60;
 var enc = new TextEncoder();
@@ -786,31 +797,31 @@ var json3 = (status, body2, cookie) => {
 async function handleTestLogin(req, cfg, nowSec) {
   if (req.method !== "POST") return json3(405, { error: "POST only" });
   if (!sameOrigin(req, cfg)) return json3(403, { error: "bad origin" });
-  const user = (cfg.testMemberUser || "").trim();
-  const encoded = (cfg.testMemberPasswordHash || "").trim();
-  if (!user || !encoded || !cfg.sessionSecret || cfg.sessionSecret.length < 32) return json3(404, { error: "not found" });
+  const accounts = listTestMemberAccounts(cfg);
+  if (!accounts.length || !cfg.sessionSecret || cfg.sessionSecret.length < 32) return json3(404, { error: "not found" });
   const ip = clientKey(req);
   if (limited(ip, nowSec)) return json3(429, { error: "too many attempts" });
   const b = await req.json().catch(() => null);
   const username = b && typeof b.username === "string" ? b.username.trim() : "";
   const password = b && typeof b.password === "string" ? b.password : "";
-  if (!username || !password || password.length > 200 || username.length > 80) {
+  if (!username || !password || password.length > 200 || username.length > 254) {
     fail2(ip, nowSec);
     return json3(401, { error: "sign_in_failed" });
   }
-  const userOk = safeEqStr(username.toLowerCase(), user.toLowerCase());
-  const passOk = await verifyPassword(password, encoded);
-  if (!userOk || !passOk) {
+  const matched = accounts.find((a) => safeEqStr(username.toLowerCase(), a.user.toLowerCase()));
+  const passOk = await verifyPassword(password, matched?.hash ?? accounts[0].hash);
+  if (!matched || !passOk) {
     fail2(ip, nowSec);
     return json3(401, { error: "sign_in_failed" });
   }
   clear(ip);
   const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
+  const email = matched.user.includes("@") ? matched.user : null;
   const data = {
-    sub: TEST_MEMBER_SUB,
-    username: user,
+    sub: matched.sub,
+    username: matched.user,
     name: null,
-    email: null,
+    email,
     roles: ["member"],
     iat: nowSec,
     exp: nowSec + ttl
@@ -961,7 +972,9 @@ function configFromEnv(env) {
     sessionSecret: env("SESSION_SECRET") || "",
     sessionTtlSec: Number(env("SESSION_TTL_SEC")) || DEFAULT_TTL,
     testMemberUser: (env("TEST_MEMBER_USER") || "").trim(),
-    testMemberPasswordHash: (env("TEST_MEMBER_PASSWORD_HASH") || "").trim()
+    testMemberPasswordHash: (env("TEST_MEMBER_PASSWORD_HASH") || "").trim(),
+    testMemberUser2: (env("TEST_MEMBER_USER_2") || "").trim(),
+    testMemberPasswordHash2: (env("TEST_MEMBER_PASSWORD_HASH_2") || "").trim()
   };
 }
 
