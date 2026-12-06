@@ -104,7 +104,7 @@ var MEMBER_BOXES = [
   { id: "bankroll", title: "Bankroll manager" },
   { id: "multi-builder", title: "Multi Builder" },
   { id: "mybets", title: "My bets" },
-  { id: "bot", title: "Black Label Ai" },
+  { id: "bot", title: "Black Label" },
   { id: "progress", title: "My progress since start" },
   { id: "scoreboard", title: "Live scoreboard" },
   { id: "watch", title: "Watch NBA live" },
