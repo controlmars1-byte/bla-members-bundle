@@ -96,7 +96,8 @@ function progressOf(start, startDate, bets, today) {
 var melbourneToday = (d = /* @__PURE__ */ new Date()) => d.toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
 
 // src/shared/members.ts
-var MEMBER_START_BANKROLL = 2e4;
+var MEMBER_START_BANKROLL = 500;
+var LEGACY_MEMBER_START_AUD = 2e4;
 var MEMBER_BOXES = [
   { id: "progress", title: "My progress since start" },
   { id: "bot", title: "Black Label" },
@@ -318,11 +319,19 @@ var json2 = (status, body2) => new Response(JSON.stringify(body2), { status, hea
 var deny = (status, error) => json2(status, { error });
 var isAdmin = (u) => !!u && u.roles.includes("admin");
 var r23 = (n) => Math.round(n * 100) / 100;
-var money = (n) => `A$${n.toLocaleString("en-AU", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+var money = (n, cur) => `${cur === "AUD" ? "A$" : "US$"}${n.toLocaleString("en-AU", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 var pctLabel = (p) => `${r23(p * 100)}%`;
+function blaMemberCur(m) {
+  const st = m && m.settings;
+  if (!st || st.currency) return m;
+  if (st.startBankroll === LEGACY_MEMBER_START_AUD && !(m.entries || []).length) return { ...m, settings: { ...st, startBankroll: MEMBER_START_BANKROLL, currency: "USD" } };
+  return { ...m, settings: { ...st, currency: "AUD" } };
+}
 function sizingView(m) {
+  m = blaMemberCur(m);
+  const cur = m.settings.currency === "AUD" ? "AUD" : "USD";
   const s2 = sizingFor(m.settings.startBankroll, m.entries.map((e) => ({ stake: e.stake, result: e.result, pnl: e.pnl })), m.settings.unitPct);
-  return { ...s2, label: `Next bet 1u = ${money(s2.unit)} (${pctLabel(s2.pct)} of available ${money(s2.available)})` };
+  return { ...s2, currency: cur, label: `Next bet 1u = ${money(s2.unit, cur)} (${pctLabel(s2.pct)} of available ${money(s2.available, cur)})` };
 }
 function careerAsMember(bot, me) {
   const entries = bot.bets.filter((b) => !/^CANCELLED$/i.test(b.result ?? "")).map((b) => ({
@@ -342,7 +351,7 @@ function careerAsMember(bot, me) {
     settledAt: null,
     settledBy: null
   }));
-  return { ...me, settings: { startBankroll: bot.startBankroll, startDate: bot.startDate, unitPct: 0.02 }, entries };
+  return { ...me, settings: { startBankroll: bot.startBankroll, startDate: bot.startDate, unitPct: 0.02, currency: "AUD" }, entries };
 }
 var joinDateOf = (m) => melbourneToday(new Date(m.createdAt));
 function botView(ledger, from, today) {
@@ -358,15 +367,20 @@ function botView(ledger, from, today) {
     progress: progressOf(startAtWindow, winStart, inWin, today),
     allTime: { pnl: all.pnl, roi: all.roi, since: ledger.startDate },
     unit: s2.unit,
-    unitLabel: `Next bet 1u = ${money(s2.unit)} (2% of available ${money(s2.available)})`,
+    unitLabel: `Next bet 1u = ${money(s2.unit, "AUD")} (2% of available ${money(s2.available, "AUD")})`,
     history: inWin.map((b) => ({ id: b.id, date: b.date, legs: b.legs, odds: b.odds, stake: b.stake, result: b.result ?? "PENDING", pnl: b.pnl })),
     historyFrom: from
   };
 }
 async function memberOf(kv2, u, now) {
   const m = await kv2.get(K.member(u.id));
-  if (m) return m.settings ? m : { ...m, settings: { startBankroll: m.start ?? MEMBER_START_BANKROLL, startDate: melbourneToday(new Date(m.createdAt)), unitPct: 0.02 } };
-  const fresh = { id: u.id, email: u.email, settings: { startBankroll: MEMBER_START_BANKROLL, startDate: melbourneToday(now), unitPct: 0.02 }, entries: [], createdAt: now.toISOString() };
+  if (m) {
+    const base = m.settings ? m : { ...m, settings: { startBankroll: m.start ?? LEGACY_MEMBER_START_AUD, startDate: melbourneToday(new Date(m.createdAt)), unitPct: 0.02 } };
+    const mm = blaMemberCur(base);
+    if (mm !== base) await kv2.set(K.member(u.id), mm);
+    return mm;
+  }
+  const fresh = { id: u.id, email: u.email, settings: { startBankroll: MEMBER_START_BANKROLL, startDate: melbourneToday(now), unitPct: 0.02, currency: "USD" }, entries: [], createdAt: now.toISOString() };
   await kv2.set(K.member(u.id), fresh);
   const idx = await kv2.get(K.members) ?? [];
   if (!idx.includes(u.id)) await kv2.set(K.members, [...idx, u.id]);
@@ -584,10 +598,10 @@ async function handle(req, deps) {
       const startBankroll = num2(b.startBankroll) ?? me.settings.startBankroll;
       const startDate = b.startDate === void 0 ? me.settings.startDate : ymd2(b.startDate);
       const unitPct = num2(b.unitPct) ?? me.settings.unitPct;
-      if (startBankroll < 10 || startBankroll > 1e7) return deny(400, "Starting bankroll must be A$10 to A$10,000,000");
+      if (startBankroll < 10 || startBankroll > 1e7) return deny(400, me.settings.currency === "AUD" ? "Starting bankroll must be A$10 to A$10,000,000" : "Starting bankroll must be US$10 to US$10,000,000");
       if (!startDate) return deny(400, "Start date must be yyyy-mm-dd");
       if (unitPct < 1e-3 || unitPct > 0.1) return deny(400, "Unit % must be between 0.1% and 10%");
-      const settings = { startBankroll: r23(startBankroll), startDate, unitPct };
+      const settings = { startBankroll: r23(startBankroll), startDate, unitPct, currency: me.settings.currency === "AUD" ? "AUD" : "USD" };
       const next = { ...me, settings };
       await kv2.set(K.member(user.id), next);
       return json2(200, { settings, sizing: sizingView(next) });
@@ -654,7 +668,7 @@ async function handle(req, deps) {
         if (!label) return deny(400, "Describe the bet (label or legs)");
       }
       const stake = num2(b.stake) ?? sizing.unit;
-      if (!(stake > 0) || stake > sizing.available) return deny(400, `Stake must be more than A$0 and at most your available ${money(sizing.available)}`);
+      if (!(stake > 0) || stake > sizing.available) return deny(400, `Stake must be more than ${sizing.currency === "AUD" ? "A$" : "US$"}0 and at most your available ${money(sizing.available, sizing.currency)}`);
       const oddsIn = num2(b.odds);
       const odds = oddsIn !== null && oddsIn > 1 ? r23(oddsIn) : pick?.odds ?? null;
       const entry = {
