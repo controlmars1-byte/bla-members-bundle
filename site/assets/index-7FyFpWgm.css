@@ -190,3 +190,12 @@ html[data-mb-style="d"] .bm-wd-err { color: #b91c1c; }
 
 /* My bets inside Progress */
 .bla-pmy { margin-top: 18px; }
+
+/* TV: Ai and Mine labels (border only), leg colours: orange in play, grey before tip */
+.bla-who { display: inline-block; margin-left: .5em; padding: 0 .45em; border: 1px solid currentColor; border-radius: 999px; font-size: .78em; font-weight: 800; letter-spacing: .04em; line-height: 1.35; vertical-align: middle; background: transparent; white-space: nowrap; }
+.bla-who.is-ai { color: #22d3ee; }
+.bla-who.is-mine { color: #a3e635; }
+.bla-who.is-both { color: #e2e8f0; }
+html[data-tv-style="d"] .bla-who.is-ai { color: #0e7490; }
+html[data-tv-style="d"] .bla-who.is-mine { color: #4d7c0f; }
+html[data-tv-style="d"] .bla-who.is-both { color: #334155; }
