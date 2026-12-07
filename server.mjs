@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 // render/blobs-shim.ts
 import { gunzipSync } from "node:zlib";
+import { readFileSync as blaReadFileSync, writeFileSync as blaWriteFileSync, renameSync as blaRenameSync, statSync as blaStatSync } from "node:fs";
 function loadSeed() {
   const raw = process.env.DATA_SEED;
   if (!raw) return null;
@@ -21,11 +22,70 @@ function loadSeed() {
 var seed = loadSeed();
 var mem = new Map(Object.entries(seed?.kv ?? {}));
 var seedLoaded = () => !!seed;
+// Permanent storage (Tiffany approved storage, 7 Dec 2026). Dormant until a Render disk is mounted at
+// BLA_DATA_DIR (default /var/data). Only keys the app writes are saved; seed-only data is never saved.
+var BLA_DATA_DIR = process.env.BLA_DATA_DIR || "/var/data";
+var BLA_DATA_FILE = path.join(BLA_DATA_DIR, "bla-members-kv.json");
+var blaDiskOn = (() => {
+  try {
+    return blaStatSync(BLA_DATA_DIR).isDirectory();
+  } catch {
+    return false;
+  }
+})();
+var blaWritten = new Map();
+var blaSavedAt = null;
+var blaSaveTimer = null;
+if (blaDiskOn && seed) {
+  try {
+    const saved = JSON.parse(blaReadFileSync(BLA_DATA_FILE, "utf8"));
+    if (saved && saved.kv && typeof saved.kv === "object") for (const [k, v] of Object.entries(saved.kv)) {
+      mem.set(k, v);
+      blaWritten.set(k, v);
+    }
+    blaSavedAt = saved && saved.savedAt || null;
+    console.log(`members storage: loaded ${blaWritten.size} saved keys`);
+  } catch (e) {
+    if (!e || e.code !== "ENOENT") console.error("members storage: could not read saved data:", e && e.message);
+  }
+}
+function blaSaveNow() {
+  if (!blaDiskOn) return;
+  try {
+    const at = (/* @__PURE__ */ new Date()).toISOString();
+    const tmp = BLA_DATA_FILE + ".tmp";
+    blaWriteFileSync(tmp, JSON.stringify({ v: 1, savedAt: at, kv: Object.fromEntries(blaWritten) }));
+    blaRenameSync(tmp, BLA_DATA_FILE);
+    blaSavedAt = at;
+  } catch (e) {
+    console.error("members storage: save failed:", e && e.message);
+  }
+}
+function blaSaveSoon() {
+  if (!blaDiskOn) return;
+  if (blaSaveTimer) clearTimeout(blaSaveTimer);
+  blaSaveTimer = setTimeout(() => {
+    blaSaveTimer = null;
+    blaSaveNow();
+  }, 200);
+}
+var blaStorage = () => ({ permanent: blaDiskOn, savedAt: blaSavedAt });
+if (blaDiskOn) for (const sig of ["SIGTERM", "SIGINT"]) process.once(sig, () => {
+  if (blaSaveTimer) {
+    clearTimeout(blaSaveTimer);
+    blaSaveNow();
+  }
+  process.exit(0);
+});
 function getStore(_o) {
   return {
     get: async (k, _opts) => mem.has(k) ? structuredClone(mem.get(k)) : null,
     setJSON: async (k, v) => {
       mem.set(k, structuredClone(v));
+      if (blaDiskOn) {
+        blaWritten.set(k, structuredClone(v));
+        blaSaveSoon();
+      }
     }
   };
 }
@@ -314,7 +374,32 @@ function memberWatchList(raw, now) {
 }
 
 // netlify/functions/_core/api.ts
-var K = { research: "research/latest", greens: "research/greens", picks: "picks/all", vis: "admin/visibility", members: "members/index", member: (id) => `members/${id}` };
+var K = { research: "research/latest", greens: "research/greens", picks: "picks/all", vis: "admin/visibility", members: "members/index", member: (id) => `members/${id}`, content: "admin/content", betEdits: "admin/bet-edits", aiHidden: "admin/ai-hidden", audit: "admin/audit" };
+// Admin editor helpers (7 Dec 2026). Bet edits change only how the Bot record shows a bet; the seed is untouched.
+function blaApplyBetEdits(bot, edits) {
+  if (!edits || typeof edits !== "object" || !Object.keys(edits).length) return bot;
+  const bets = [];
+  for (const b of bot.bets) {
+    const e = edits[b.id];
+    if (!e) {
+      bets.push(b);
+      continue;
+    }
+    if (e.removed) continue;
+    const n = { ...b };
+    for (const f of ["result", "odds", "stake", "pnl"]) if (e[f] !== void 0) n[f] = e[f];
+    bets.push(n);
+  }
+  return { ...bot, bets };
+}
+var blaContentOf = (c) => ({ announcement: c && typeof c.announcement === "string" ? c.announcement : "", greeting: c && typeof c.greeting === "string" ? c.greeting : "" });
+var blaIdList = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 300) : [];
+var blaCleanText = (v, max) => typeof v === "string" ? v.replace(/[<>]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "";
+async function blaAudit(kv2, user, action, detail) {
+  const log = await kv2.get(K.audit) ?? [];
+  log.push({ at: (/* @__PURE__ */ new Date()).toISOString(), by: user.email || user.id, action, detail: String(detail || "").slice(0, 300) });
+  await kv2.set(K.audit, log.slice(-200));
+}
 var json2 = (status, body2) => new Response(JSON.stringify(body2), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 var deny = (status, error) => json2(status, { error });
 var isAdmin = (u) => !!u && u.roles.includes("admin");
@@ -495,6 +580,8 @@ async function handle(req, deps) {
   if (!user || !user.id) return deny(401, "Sign in required");
   const admin = isAdmin(user);
   const vis = await kv2.get(K.vis) ?? {};
+  const betEdits = await kv2.get(K.betEdits) ?? {};
+  if (deps.bot) deps = { ...deps, botRaw: deps.bot, bot: blaApplyBetEdits(deps.bot, betEdits) };
   if (route === "multis" || route.startsWith("multis/")) {
     if (!shown(vis, admin, "multi-builder") && !shown(vis, admin, "mybets")) return deny(403, "Not available");
     return handleMultis(req, route, user, kv2, now, today);
@@ -511,6 +598,9 @@ async function handle(req, deps) {
       }
       if (shown(vis, admin, "mybets") || shown(vis, admin, "progress")) out.entries = official.entries;
       if (shown(vis, admin, "bot") && deps.bot) out.bot = botView(deps.bot, admin ? null : joinDateOf(me), today);
+      out.content = blaContentOf(await kv2.get(K.content));
+      out.aiHidden = blaIdList(await kv2.get(K.aiHidden));
+      if (admin) out.storage = blaStorage();
       return json2(200, out);
     }
     case "bot": {
@@ -557,6 +647,69 @@ async function handle(req, deps) {
         }
       }
       return json2(200, { members: rows });
+    }
+    case "admin/edits": {
+      if (!admin) return deny(403, "Admins only");
+      if (m !== "GET") return deny(405, "GET only");
+      const audit = await kv2.get(K.audit) ?? [];
+      return json2(200, { content: blaContentOf(await kv2.get(K.content)), betEdits, bets: deps.botRaw ? deps.botRaw.bets : [], aiHidden: blaIdList(await kv2.get(K.aiHidden)), audit: audit.slice(-15).reverse(), storage: blaStorage() });
+    }
+    case "admin/content": {
+      if (!admin) return deny(403, "Admins only");
+      if (m !== "PUT" && m !== "POST") return deny(405, "PUT only");
+      const b = await body(req);
+      const next = { announcement: blaCleanText(b.announcement, 300), greeting: blaCleanText(b.greeting, 40) };
+      await kv2.set(K.content, next);
+      await blaAudit(kv2, user, "Site text saved", (next.announcement ? "banner on" : "no banner") + (next.greeting ? `, greeting "${next.greeting}"` : ", greeting Hey mate"));
+      return json2(200, { content: next, storage: blaStorage() });
+    }
+    case "admin/bet-edit": {
+      if (!admin) return deny(403, "Admins only");
+      if (m !== "PUT" && m !== "POST") return deny(405, "PUT only");
+      const b = await body(req);
+      const id = str(b.id, 40);
+      const raw = id && deps.botRaw ? deps.botRaw.bets.find((x) => x.id === id) : null;
+      if (!raw) return deny(404, "No such bet");
+      const next = { ...betEdits };
+      if (b.reset === true) delete next[id];
+      else if (b.removed === true) next[id] = { removed: true };
+      else {
+        const e = {};
+        if (b.result !== void 0) {
+          const r = String(b.result).toUpperCase();
+          if (!["PENDING", "WON", "LOST", "VOID"].includes(r)) return deny(400, "Result must be Pending, Won, Lost or Void");
+          e.result = r;
+        }
+        for (const f of ["odds", "stake", "pnl"]) {
+          if (b[f] === void 0) continue;
+          if (b[f] === null || b[f] === "") {
+            e[f] = null;
+            continue;
+          }
+          const n = num2(b[f]);
+          if (n === null) return deny(400, `${f === "pnl" ? "P&L" : f[0].toUpperCase() + f.slice(1)} must be a number`);
+          if (f === "odds" && (n < 1.01 || n > 1e3)) return deny(400, "Odds must be 1.01 to 1000");
+          if (f === "stake" && (n < 0 || n > 1e6)) return deny(400, "Stake must be 0 to 1,000,000");
+          if (f === "pnl" && Math.abs(n) > 1e6) return deny(400, "P&L is out of range");
+          e[f] = Math.round(n * 100) / 100;
+        }
+        next[id] = e;
+      }
+      await kv2.set(K.betEdits, next);
+      await blaAudit(kv2, user, b.reset === true ? "Bet restored" : next[id].removed ? "Bet removed" : "Bet edited", id + (next[id] && !next[id].removed ? " " + Object.entries(next[id]).map(([k, v]) => `${k} ${v === null ? "blank" : v}`).join(", ") : ""));
+      return json2(200, { betEdits: next, storage: blaStorage() });
+    }
+    case "admin/ai-hidden": {
+      if (!admin) return deny(403, "Admins only");
+      if (m !== "PUT" && m !== "POST") return deny(405, "PUT only");
+      const b = await body(req);
+      const id = typeof b.id === "string" && /^[\w.-]{1,120}$/.test(b.id) ? b.id : null;
+      if (!id || typeof b.hidden !== "boolean") return deny(400, "id and hidden required");
+      const cur = blaIdList(await kv2.get(K.aiHidden));
+      const next = b.hidden ? [...new Set([...cur, id])].slice(-300) : cur.filter((x) => x !== id);
+      await kv2.set(K.aiHidden, next);
+      await blaAudit(kv2, user, b.hidden ? "Ai bet hidden" : "Ai bet shown", id);
+      return json2(200, { aiHidden: next, storage: blaStorage() });
     }
     case "visibility": {
       if (m === "GET") return admin ? json2(200, { visibility: vis }) : deny(403, "Admins only");
@@ -1116,4 +1269,4 @@ http.createServer((req, res) => {
     return;
   }
   serveStatic(u.pathname, res, req.method === "HEAD").catch(done);
-}).listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)")));
+}).listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" : "")));

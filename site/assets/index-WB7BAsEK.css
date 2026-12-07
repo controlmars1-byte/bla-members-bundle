@@ -295,3 +295,40 @@ html.tv-skin[data-tv-style=d] .bla-nb-t, html.tv-skin[data-tv-style=d] .bla-lead
 .tfb-card:has(> details.tfb-why):hover { border-color: rgba(103, 232, 249, .45); }
 .tfb-why summary:after { content: " \25BE"; }
 .tfb-why[open] summary:after { content: " \25B4"; }
+
+/* Release C: announcement banner (members) */
+.bla-announce { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(34, 211, 238, .45); background: rgba(34, 211, 238, .1);
+  color: var(--mb-text, #e2e8f0); font-size: 14.5px; font-weight: 600; line-height: 1.45; white-space: pre-line; }
+html[data-mb-style=d] .bla-announce { background: #ecfeff; border-color: #67e8f9; color: #0f172a; }
+
+/* Release C: admin Edit tab */
+.bla-edit { display: grid; gap: 16px; }
+.bla-edit-store { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; color: var(--mb-text, #e2e8f0); }
+.bla-edit-store.is-on { background: rgba(22, 163, 74, .12); border: 1px solid rgba(22, 163, 74, .45); }
+.bla-edit-store.is-off { background: rgba(245, 158, 11, .12); border: 1px solid rgba(245, 158, 11, .5); }
+.bla-edit-ok { margin: 0; font-size: 13.5px; font-weight: 700; color: #4ade80; }
+html[data-mb-style=d] .bla-edit-ok { color: #15803d; }
+.bla-edit-sec { display: grid; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid var(--mb-line, rgba(148, 163, 184, .25)); background: var(--mb-glass-2, transparent); }
+.bla-edit-sec h4 { margin: 0; font-size: 15px; }
+.bla-edit label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 700; color: var(--mb-muted, #94a3b8); }
+.bla-edit input, .bla-edit select, .bla-edit textarea { box-sizing: border-box; width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--mb-line, rgba(148, 163, 184, .35)); background: rgba(15, 23, 42, .55); color: var(--mb-text, #f1f5f9); font: inherit; font-size: 14px; }
+.bla-edit textarea { resize: vertical; }
+html[data-mb-style=d] .bla-edit input, html[data-mb-style=d] .bla-edit select, html[data-mb-style=d] .bla-edit textarea { background: #fff; color: #0f172a; }
+.bla-btn { min-height: 40px; padding: 8px 14px; border-radius: 10px; border: 1px solid #22d3ee; background: #22d3ee; color: #04121a; font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+.bla-btn.is-ghost { background: transparent; color: var(--mb-text, #e2e8f0); border-color: var(--mb-line, rgba(148, 163, 184, .45)); }
+.bla-btn.is-danger { color: #f87171; border-color: rgba(248, 113, 113, .55); }
+html[data-mb-style=d] .bla-btn.is-danger { color: #b91c1c; }
+.bla-btn:disabled { opacity: .6; cursor: default; }
+.bla-edit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bla-edit-bet { display: grid; gap: 8px; padding: 10px 0 2px; border-top: 1px solid var(--mb-line, rgba(148, 163, 184, .2)); }
+.bla-edit-bet-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13.5px; }
+.bla-edit-legs { color: var(--mb-muted, #94a3b8); }
+.bla-edit-tag { padding: 1px 8px; border-radius: 999px; background: rgba(245, 158, 11, .18); color: #fbbf24; font-size: 11.5px; font-style: normal; font-weight: 800; }
+html[data-mb-style=d] .bla-edit-tag { color: #b45309; }
+.bla-edit-bet.is-removed .bla-edit-bet-h > :not(.bla-edit-tag) { text-decoration: line-through; opacity: .7; }
+.bla-edit-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 600px) { .bla-edit-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.bla-edit-ai { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0 0; border-top: 1px solid var(--mb-line, rgba(148, 163, 184, .2)); font-size: 13.5px; }
+.bla-edit-ai.is-hidden > span { opacity: .6; }
+.bla-edit-log { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: var(--mb-muted, #94a3b8); font-size: 12.5px; }
