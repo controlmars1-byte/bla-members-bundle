@@ -1005,7 +1005,10 @@ var career_shim_default = c;
 // netlify/functions-whop/api.mts
 // Career bets removed at Tiffany's request (7 Dec 2026): C003 should never have been listed.
 var BLA_REMOVED_BETS = /* @__PURE__ */ new Set(["C003"]);
-var BOT = { startDate: career_shim_default.startDate ?? "2026-12-06", startBankroll: career_shim_default.startBankroll ?? 100, bets: career_shim_default.bets.filter((b) => !BLA_REMOVED_BETS.has(b.id)).map((b) => ({ id: b.id, date: b.date, legs: b.legs, odds: b.odds, stake: b.stake, result: b.result, pnl: b.pnl, bookie: b.bookie })) };
+// Results Tiffany confirmed (7 Dec 2026, 21:16). C002 matches the ESPN final boxes (Kessler 11 REB, Wagner PR 44); its price was never captured,
+// so its P&L stays blank until the odds are entered. C004: 1.92 at 1.50 = +0.96. Applied only while the seed still says PENDING.
+var BLA_RESULT_OVERRIDES = { C002: { result: "WON" }, C004: { result: "WON", pnl: 0.96 } };
+var BOT = { startDate: career_shim_default.startDate ?? "2026-12-06", startBankroll: career_shim_default.startBankroll ?? 100, bets: career_shim_default.bets.filter((b) => !BLA_REMOVED_BETS.has(b.id)).map((b) => { const o = BLA_RESULT_OVERRIDES[b.id]; return o && /^PENDING$/i.test(b.result ?? "") ? { ...b, ...o } : b; }).map((b) => ({ id: b.id, date: b.date, legs: b.legs, odds: b.odds, stake: b.stake, result: b.result, pnl: b.pnl, bookie: b.bookie })) };
 var kv = () => {
   const s2 = getStore({ name: "black-label-members", consistency: "strong" });
   return {
