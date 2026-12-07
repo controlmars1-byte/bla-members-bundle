@@ -168,3 +168,17 @@ html[data-mb-style="d"] .mb-pp-safe-label { color: #0e7490; }
 html[data-mb-style="d"] .mb-table td.mb-pos { color: #166534; }
 html[data-mb-style="d"] .mb-table td.mb-neg { color: #b91c1c; }
 html[data-mb-style="d"] .mb-table td.mb-pend { color: #92400e; }
+
+/* Withdraw card: bankroll + P&L / P&L only / bankroll only */
+.bm-wd { margin-bottom: 14px; }
+.bm-wd-src { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.bm-wd-src .bm-btn { min-height: 44px; }
+.bm-wd-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 520px) { .bm-wd-kpis { grid-template-columns: 1fr 1fr; } .bm-wd-kpis .bm-kpi-hot { grid-column: 1 / -1; } }
+.bm-wd-form { margin-top: 12px; }
+.bm-wd-form input { min-height: 44px; width: 10rem; }
+.bm-wd-err { color: #f87171; }
+html[data-mb-style="d"] .bm-wd-err { color: #b91c1c; }
+.bm-wd-kpis .bm-kpi b { font-size: clamp(16px, 5vw, 22px); white-space: nowrap; overflow-wrap: normal; }
+.bm-wd-src { display: grid; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .bm-wd-src { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
