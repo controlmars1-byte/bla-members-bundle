@@ -989,7 +989,9 @@ var c = loadSeed()?.career ?? { startDate: "2026-12-06", startBankroll: 100, bet
 var career_shim_default = c;
 
 // netlify/functions-whop/api.mts
-var BOT = { startDate: career_shim_default.startDate ?? "2026-12-06", startBankroll: career_shim_default.startBankroll ?? 100, bets: career_shim_default.bets.map((b) => ({ id: b.id, date: b.date, legs: b.legs, odds: b.odds, stake: b.stake, result: b.result, pnl: b.pnl, bookie: b.bookie })) };
+// Career bets removed at Tiffany's request (7 Dec 2026): C003 should never have been listed.
+var BLA_REMOVED_BETS = /* @__PURE__ */ new Set(["C003"]);
+var BOT = { startDate: career_shim_default.startDate ?? "2026-12-06", startBankroll: career_shim_default.startBankroll ?? 100, bets: career_shim_default.bets.filter((b) => !BLA_REMOVED_BETS.has(b.id)).map((b) => ({ id: b.id, date: b.date, legs: b.legs, odds: b.odds, stake: b.stake, result: b.result, pnl: b.pnl, bookie: b.bookie })) };
 var kv = () => {
   const s2 = getStore({ name: "black-label-members", consistency: "strong" });
   return {
