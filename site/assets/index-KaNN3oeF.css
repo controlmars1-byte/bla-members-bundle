@@ -209,3 +209,7 @@ html[data-mb-style="d"] .tfb-chip.is-neg { background: transparent; color: #b91c
 .l2-none { color: #cbd5e1; }
 /* Phones: the ADMIN pill is hidden so the header fits and the tab bar stays on screen */
 @media (max-width: 480px) { .mb-top .mb-role.is-admin { display: none; } }
+
+/* Ladder stat tiles: two per row on phones, numbers never split across lines */
+.lad-stat b { white-space: nowrap; }
+@media (max-width: 480px) { .lad-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
