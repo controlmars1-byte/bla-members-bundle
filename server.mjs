@@ -98,13 +98,13 @@ var melbourneToday = (d = /* @__PURE__ */ new Date()) => d.toLocaleDateString("e
 // src/shared/members.ts
 var MEMBER_START_BANKROLL = 2e4;
 var MEMBER_BOXES = [
+  { id: "progress", title: "My progress since start" },
+  { id: "bot", title: "Black Label" },
   { id: "research", title: "Research Terminal" },
-  { id: "live-alerts", title: "Live Alerts" },
-  { id: "ai-watching", title: "Ai Watching" },
+  { id: "live-alerts", title: "Ai Watching" },
+  { id: "ai-watching", title: "Watch list" },
   { id: "multi-builder", title: "Multi Builder" },
   { id: "mybets", title: "My bets" },
-  { id: "bot", title: "Black Label" },
-  { id: "progress", title: "My progress since start" },
   { id: "scoreboard", title: "Live scoreboard" },
   { id: "watch", title: "Watch NBA live" },
   { id: "tv", title: "TV mode" },
@@ -121,7 +121,7 @@ function bookieForMarket(market, explicit, line) {
   return explicit?.trim() || void 0;
 }
 var PALETTES = ["violet", "blue", "emerald", "gold"];
-var STYLES = ["f", "e", "a", "c", "d"];
+var STYLES = ["f", "c", "d"];
 
 // src/shared/multis.ts
 var MULTI_MIN_LEGS = 2;
