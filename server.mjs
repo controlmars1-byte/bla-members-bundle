@@ -374,7 +374,7 @@ function memberWatchList(raw, now) {
 }
 
 // netlify/functions/_core/api.ts
-var K = { research: "research/latest", greens: "research/greens", picks: "picks/all", vis: "admin/visibility", members: "members/index", member: (id) => `members/${id}`, content: "admin/content", betEdits: "admin/bet-edits", aiHidden: "admin/ai-hidden", audit: "admin/audit" };
+var K = { research: "research/latest", greens: "research/greens", picks: "picks/all", vis: "admin/visibility", members: "members/index", member: (id) => `members/${id}`, content: "admin/content", betEdits: "admin/bet-edits", aiHidden: "admin/ai-hidden", audit: "admin/audit", rocket: (id) => `rocket/${id}`, rocketVer: (id) => `rocket/verified/${id}` };
 // Admin editor helpers (7 Dec 2026). Bet edits change only how the Bot record shows a bet; the seed is untouched.
 function blaApplyBetEdits(bot, edits) {
   if (!edits || typeof edits !== "object" || !Object.keys(edits).length) return bot;
@@ -395,6 +395,43 @@ function blaApplyBetEdits(bot, edits) {
 var blaContentOf = (c) => ({ announcement: c && typeof c.announcement === "string" ? c.announcement : "", greeting: c && typeof c.greeting === "string" ? c.greeting : "" });
 var blaIdList = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 300) : [];
 var blaCleanText = (v, max) => typeof v === "string" ? v.replace(/[<>]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "";
+// Rocket Ladder Challenge (7 Dec 2026, test branch).
+var BLA_ROCKET_LEVELS = 10;
+var blaLocks = /* @__PURE__ */ new Map();
+function blaLocked(key, fn) {
+  const run = (blaLocks.get(key) || Promise.resolve()).then(fn, fn);
+  const tail = run.catch(() => {
+  });
+  blaLocks.set(key, tail);
+  tail.then(() => {
+    if (blaLocks.get(key) === tail) blaLocks.delete(key);
+  });
+  return run;
+}
+var blaRocketLevelsOf = (rk) => rk && Array.isArray(rk.levels) ? rk.levels : [];
+function blaRocketQualifying(levels, entries, ver) {
+  const used = new Set(levels.map((l) => l.slip && l.slip.trackId));
+  const days = new Set(levels.map((l) => l.slip && l.slip.date));
+  const ok = (entries || []).filter((e) => e && e.result === "WON" && ver && ver[e.trackId] && !used.has(e.trackId) && !days.has(e.date));
+  ok.sort((x, y) => String(x.date).localeCompare(String(y.date)) || String(x.settledAt || "").localeCompare(String(y.settledAt || "")) || String(x.trackId).localeCompare(String(y.trackId)));
+  const e = ok[0];
+  return e ? { trackId: e.trackId, label: e.label, legs: e.legs, date: e.date, odds: e.odds, stake: e.stake, settledAt: e.settledAt, verifiedAt: ver[e.trackId].at } : null;
+}
+function blaRocketWaiting(levels, entries, ver) {
+  const used = new Set(levels.map((l) => l.slip && l.slip.trackId));
+  const days = new Set(levels.map((l) => l.slip && l.slip.date));
+  const wins = (entries || []).filter((e) => e && e.result === "WON" && !used.has(e.trackId));
+  if (!wins.length) return "no_win";
+  if (wins.some((e) => !ver || !ver[e.trackId])) return "unverified";
+  return wins.some((e) => !days.has(e.date)) ? "unverified" : "same_day";
+}
+function blaRocketView(rk, entries, ver) {
+  const levels = blaRocketLevelsOf(rk);
+  const done = Math.min(levels.length, BLA_ROCKET_LEVELS);
+  const complete = done >= BLA_ROCKET_LEVELS;
+  const qualifying = complete || !blaDiskOn ? null : blaRocketQualifying(levels, entries, ver);
+  return { total: BLA_ROCKET_LEVELS, done, levels, startedAt: rk && rk.startedAt || null, completedAt: rk && rk.completedAt || null, qualifying, waiting: complete || qualifying ? null : !blaDiskOn ? "storage_off" : blaRocketWaiting(levels, entries, ver), permanent: blaDiskOn, verification: "admin" };
+}
 async function blaAudit(kv2, user, action, detail) {
   const log = await kv2.get(K.audit) ?? [];
   log.push({ at: (/* @__PURE__ */ new Date()).toISOString(), by: user.email || user.id, action, detail: String(detail || "").slice(0, 300) });
@@ -647,6 +684,74 @@ async function handle(req, deps) {
         }
       }
       return json2(200, { members: rows });
+    }
+    case "rocket": {
+      if (m !== "GET") return deny(405, "GET only");
+      const me = await memberOf(kv2, user, now);
+      return json2(200, blaRocketView(await kv2.get(K.rocket(user.id)), me.entries, await kv2.get(K.rocketVer(user.id)) ?? {}));
+    }
+    case "rocket/advance": {
+      if (m !== "POST") return deny(405, "POST only");
+      if (!blaDiskOn) return deny(409, "Launches are paused until permanent storage is switched on");
+      const b = await body(req);
+      const want = str(b.trackId, 20);
+      return blaLocked("rocket:" + user.id, async () => {
+        const me = await memberOf(kv2, user, now);
+        const rk = await kv2.get(K.rocket(user.id));
+        const ver = await kv2.get(K.rocketVer(user.id)) ?? {};
+        const levels = blaRocketLevelsOf(rk);
+        if (levels.length >= BLA_ROCKET_LEVELS) return deny(409, "The challenge is already complete");
+        const q = blaRocketQualifying(levels, me.entries, ver);
+        if (!q) return deny(409, "Waiting for a verified result");
+        if (!want || want !== q.trackId) return deny(409, "That slip can't launch this level. Refresh to see your qualifying slip.");
+        const level = levels.length + 1;
+        const at = now.toISOString();
+        const next = { v: 1, startedAt: rk && rk.startedAt || at, levels: [...levels, { level, at, slip: { trackId: q.trackId, label: q.label, date: q.date, odds: q.odds } }], completedAt: level >= BLA_ROCKET_LEVELS ? at : null };
+        await kv2.set(K.rocket(user.id), next);
+        await blaAudit(kv2, user, "Rocket Ladder level " + level, `slip ${q.trackId} (${q.date})`);
+        return json2(200, blaRocketView(next, me.entries, ver));
+      });
+    }
+    case "admin/rocket": {
+      if (!admin) return deny(403, "Admins only");
+      if (m !== "GET") return deny(405, "GET only");
+      const ids = await kv2.get(K.members) ?? [];
+      const rows = [];
+      for (const id of ids) {
+        const r = await kv2.get(K.member(id));
+        if (!r) continue;
+        const ver = await kv2.get(K.rocketVer(id)) ?? {};
+        const levels = blaRocketLevelsOf(await kv2.get(K.rocket(id)));
+        const usedBy = new Map(levels.map((l) => [l.slip && l.slip.trackId, l.level]));
+        const wins = (Array.isArray(r.entries) ? r.entries : []).filter((e) => e.result === "WON").map((e) => ({ trackId: e.trackId, label: e.label, legs: e.legs, date: e.date, odds: e.odds, stake: e.stake, pnl: e.pnl, settledAt: e.settledAt, settledBy: e.settledBy, verified: ver[e.trackId] || null, level: usedBy.get(e.trackId) || null }));
+        if (wins.length || levels.length) rows.push({ id, email: r.email || null, done: levels.length, wins });
+      }
+      return json2(200, { members: rows, total: BLA_ROCKET_LEVELS, permanent: blaDiskOn });
+    }
+    case "admin/verify-slip": {
+      if (!admin) return deny(403, "Admins only");
+      if (m !== "PUT" && m !== "POST") return deny(405, "PUT only");
+      const b = await body(req);
+      const id = str(b.memberId, 80);
+      const trackId = str(b.trackId, 20);
+      if (!id || !trackId || typeof b.verified !== "boolean") return deny(400, "memberId, trackId and verified required");
+      if (!blaDiskOn) return deny(409, "Verifying needs permanent storage. Switch on the Render disk first.");
+      return blaLocked("rocket:" + id, async () => {
+        const r = await kv2.get(K.member(id));
+        const e = r && Array.isArray(r.entries) ? r.entries.find((x) => x.trackId === trackId) : null;
+        if (!e) return deny(404, "No such slip");
+        const ver = { ...await kv2.get(K.rocketVer(id)) ?? {} };
+        if (b.verified) {
+          if (e.result !== "WON") return deny(409, "Only a settled winning slip can be verified");
+          ver[trackId] = { by: user.email || user.id, at: now.toISOString() };
+        } else {
+          if (blaRocketLevelsOf(await kv2.get(K.rocket(id))).some((l) => l.slip && l.slip.trackId === trackId)) return deny(409, "This slip already launched a level, so it stays verified");
+          delete ver[trackId];
+        }
+        await kv2.set(K.rocketVer(id), ver);
+        await blaAudit(kv2, user, b.verified ? "Win verified" : "Verification removed", `${r.email || id} ${trackId}: ${e.label}`);
+        return json2(200, { ok: true, verified: ver[trackId] || null });
+      });
     }
     case "admin/edits": {
       if (!admin) return deny(403, "Admins only");
