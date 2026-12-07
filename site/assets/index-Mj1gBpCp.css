@@ -141,3 +141,30 @@ html[data-mb-style="d"] .mb-box .mb-kpi {
   border: 1px solid rgba(15, 23, 42, .10);
 }
 html[data-mb-style="d"] .mb-box-art img { opacity: .12; }
+
+/* UX polish 1: tap targets, Glass label contrast, one empty-state message in Progress */
+.tfb-why summary { min-height: 44px; display: flex; align-items: center; }
+.mb-tv-pill { min-height: 44px; display: inline-flex; align-items: center; }
+html[data-mb-style="d"] .mb-pp-safe-label { color: #0e7490; }
+.mb-twocol:has(> [data-testid="my-bankroll-chart"].mb-chart-empty) > [data-testid="my-pnl-chart"].mb-chart-empty { display: none; }
+.mb-twocol:has(> [data-testid="my-bankroll-chart"].mb-chart-empty):has(> [data-testid="my-pnl-chart"].mb-chart-empty) > [data-testid="my-bankroll-chart"] { grid-column: 1 / -1; }
+
+/* Bet results: won = green border + light green shade, lost = red, pending = amber border, void = grey */
+@media (max-width: 639.98px) {
+  .mb-table tr[data-result], .bm-table tr[data-result] { border: 2px solid transparent; }
+  .mb-table tr[data-result="won"], .bm-table tr[data-result="won"] { border-color: #16a34a; background: rgba(22, 163, 74, .14); }
+  .mb-table tr[data-result="lost"], .bm-table tr[data-result="lost"] { border-color: #dc2626; background: rgba(220, 38, 38, .12); }
+  .mb-table tr[data-result="pending"], .bm-table tr[data-result="pending"] { border-color: rgba(217, 119, 6, .8); }
+  .mb-table tr[data-result="void"], .bm-table tr[data-result="void"] { border-color: rgba(148, 163, 184, .7); }
+  html[data-mb-style="d"] .mb-table tr[data-result="pending"], html[data-mb-style="d"] .mb-table tr[data-result="void"] { background: rgba(15, 23, 42, .04); }
+}
+@media (min-width: 640px) {
+  .mb-table tr[data-result="won"] > td, .bm-table tr[data-result="won"] > td { background: rgba(22, 163, 74, .12); }
+  .mb-table tr[data-result="lost"] > td, .bm-table tr[data-result="lost"] > td { background: rgba(220, 38, 38, .10); }
+  .mb-table tr[data-result="won"] > td:first-child, .bm-table tr[data-result="won"] > td:first-child { box-shadow: inset 3px 0 0 #16a34a; }
+  .mb-table tr[data-result="lost"] > td:first-child, .bm-table tr[data-result="lost"] > td:first-child { box-shadow: inset 3px 0 0 #dc2626; }
+  .mb-table tr[data-result="pending"] > td:first-child, .bm-table tr[data-result="pending"] > td:first-child { box-shadow: inset 3px 0 0 #d97706; }
+}
+html[data-mb-style="d"] .mb-table td.mb-pos { color: #166534; }
+html[data-mb-style="d"] .mb-table td.mb-neg { color: #b91c1c; }
+html[data-mb-style="d"] .mb-table td.mb-pend { color: #92400e; }
