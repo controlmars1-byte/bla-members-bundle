@@ -374,7 +374,7 @@ function memberWatchList(raw, now) {
 }
 
 // netlify/functions/_core/api.ts
-var K = { research: "research/latest", greens: "research/greens", picks: "picks/all", vis: "admin/visibility", members: "members/index", member: (id) => `members/${id}`, content: "admin/content", betEdits: "admin/bet-edits", aiHidden: "admin/ai-hidden", audit: "admin/audit", rocket: (id) => `rocket/${id}`, rocketVer: (id) => `rocket/verified/${id}` };
+var K = { research: "research/latest", greens: "research/greens", picks: "picks/all", vis: "admin/visibility", members: "members/index", member: (id) => `members/${id}`, content: "admin/content", betEdits: "admin/bet-edits", aiHidden: "admin/ai-hidden", audit: "admin/audit", rocket: (id) => `rocket/${id}`, rocketVer: (id) => `rocket/verified/${id}`, forum: "forum/v1", profile: (id) => `profile/${id}`, usernames: "profile/usernames", notify: (id) => `notify/${id}` };
 // Admin editor helpers (7 Dec 2026). Bet edits change only how the Bot record shows a bet; the seed is untouched.
 function blaApplyBetEdits(bot, edits) {
   if (!edits || typeof edits !== "object" || !Object.keys(edits).length) return bot;
@@ -431,6 +431,162 @@ function blaRocketView(rk, entries, ver) {
   const complete = done >= BLA_ROCKET_LEVELS;
   const qualifying = complete || !blaDiskOn ? null : blaRocketQualifying(levels, entries, ver);
   return { total: BLA_ROCKET_LEVELS, done, levels, startedAt: rk && rk.startedAt || null, completedAt: rk && rk.completedAt || null, qualifying, waiting: complete || qualifying ? null : !blaDiskOn ? "storage_off" : blaRocketWaiting(levels, entries, ver), permanent: blaDiskOn, verification: "admin" };
+}
+// Forums, alerts and the Master Bot steam feed (8 Dec 2026 brief, sections 1, 2, 6 and 7).
+// Members post, reply, like and report; the server checks every rule. Admins remove and restore.
+var BLA_FORUMS = { lines: { tags: ["steam", "sharp", "move", "injury"] }, pickem: {}, middling: {}, ladder: {} };
+var BLA_REGIONS = ["au", "us", "uk", "ca", "nz", "global"];
+var BLA_PICKEM_BOOKS = ["PrizePicks", "Underdog", "Pick6", "Betr", "Other"];
+var BLA_VENUES = ["Kalshi", "Novig", "Polymarket", "ProphetX", "Other"];
+var BLA_NOTIFY_KINDS = ["steam", "sharp", "middling", "pickem", "ladder", "live"];
+var BLA_REPORT_REASONS = ["spam", "off-topic", "abuse", "illegal", "other"];
+var BLA_RESERVED_NAMES = /^(admin|administrator|mod|mods|moderator|support|staff|team|official|system|root|help|blacklabel|black_label|blacklabelai|masterbot|master_bot|grok|bot)$/i;
+var BLA_FORUM_MAX = 600, BLA_REPLY_MAX = 200;
+var blaRates = /* @__PURE__ */ new Map();
+function blaRateOk(key, max, windowMs, nowMs) {
+  if (blaRates.size > 2e4) blaRates.clear();
+  const arr = (blaRates.get(key) || []).filter((t) => nowMs - t < windowMs);
+  const ok = arr.length < max;
+  if (ok) arr.push(nowMs);
+  blaRates.set(key, arr);
+  return ok;
+}
+var blaText = (v, max) => typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f​-‏‪-‮⁦-⁩﻿]/g, "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "";
+var blaLine = (v, max) => blaText(typeof v === "number" && isFinite(v) ? String(v) : v, 4e3).replace(/\s+/g, " ").slice(0, max).trim();
+function blaLink(v) {
+  const s = blaLine(v, 300);
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    return (u.protocol === "https:" || u.protocol === "http:") && !u.username && !u.password && u.hostname.includes(".") ? u.href : false;
+  } catch (e) {
+    return false;
+  }
+}
+function blaOdds(v) {
+  const s = String(v == null ? "" : v).trim().replace(/\s/g, "").replace(/[−–—]/g, "-");
+  if (!s) return null;
+  if (/^[+-]\d+(\.\d+)?$/.test(s) || /^\d{3,}$/.test(s)) {
+    const n = Number(s);
+    if (!isFinite(n) || Math.abs(n) < 100) return null;
+    return n > 0 ? 1 + n / 100 : 1 + 100 / Math.abs(n);
+  }
+  const d = Number(s);
+  return isFinite(d) && d > 1 && d < 1001 ? d : null;
+}
+var blaR = (n, dp) => Math.round(n * 10 ** dp) / 10 ** dp;
+function blaForumInput(b, f) {
+  const d = b && b.data && typeof b.data === "object" ? b.data : {};
+  const out = { title: blaLine(b.title, 100), body: blaText(b.body, 2e3), link: null, region: null, tags: [], data: {} };
+  const link = blaLink(b.link);
+  if (link === false) return { error: "Links must be a full web address starting with https://" };
+  out.link = link;
+  if (f === "lines") {
+    out.region = BLA_REGIONS.includes(b.region) ? b.region : null;
+    if (!out.region) return { error: "Pick a region" };
+    out.tags = [...new Set((Array.isArray(b.tags) ? b.tags : []).filter((t) => BLA_FORUMS.lines.tags.includes(t)))];
+    const prices = [];
+    for (const r of (Array.isArray(d.prices) ? d.prices : []).slice(0, 8)) {
+      const book = blaLine(r && r.book, 30), price = blaLine(r && r.price, 12);
+      if (!book && !price) continue;
+      const dec = blaOdds(price);
+      if (!book || !dec) return { error: "Check the book and price on each odds line" + (book ? " (" + book + ")" : "") };
+      prices.push({ book, price, dec: blaR(dec, 4) });
+    }
+    out.data = { market: blaLine(d.market, 120), prices };
+    if (out.tags.includes("sharp")) {
+      const s2 = d.sharp && typeof d.sharp === "object" ? d.sharp : {};
+      const venue = BLA_VENUES.includes(s2.venue) ? s2.venue : null, whale = blaOdds(s2.whalePrice), mine = blaOdds(s2.yourPrice);
+      if (!venue || !whale || !mine) return { error: "Sharp money posts need where the whales bet, their price and your price" };
+      if (!(mine > whale + 1e-9)) return { error: "Only post sharp money when your price is better than what the whales got" };
+      out.data.sharp = { venue, whalePrice: blaLine(s2.whalePrice, 12), yourPrice: blaLine(s2.yourPrice, 12), whaleDec: blaR(whale, 4), yourDec: blaR(mine, 4) };
+    }
+    if (!out.title) out.title = out.data.market;
+  } else if (f === "pickem") {
+    const book = BLA_PICKEM_BOOKS.includes(d.book) ? d.book : null, legs = num2(d.legs), payout = num2(d.payout), req2 = num2(d.requiredHit), edge = num2(d.edge);
+    if (!book) return { error: "Pick the app: PrizePicks, Underdog, Pick6, Betr or Other" };
+    if (!(Number.isInteger(legs) && legs >= 2 && legs <= 8)) return { error: "Legs must be a whole number from 2 to 8" };
+    if (payout != null && !(payout > 1 && payout <= 1e3)) return { error: "Check the payout multiplier (for example 3 for 3x)" };
+    const hit = payout != null ? Math.pow(1 / payout, 1 / legs) * 100 : req2;
+    if (hit == null || !(hit > 0 && hit < 100)) return { error: "Add the payout multiplier or the hit rate each leg needs" };
+    if (edge == null || !(edge > -100 && edge <= 500)) return { error: "Add your current edge %" };
+    out.data = { book, legs, payout: payout != null ? blaR(payout, 2) : null, requiredHit: blaR(hit, 1), edge: blaR(edge, 1) };
+  } else if (f === "middling") {
+    const o = d.over && typeof d.over === "object" ? d.over : {}, u = d.under && typeof d.under === "object" ? d.under : {};
+    const ol = num2(o.line), ul = num2(u.line), od = blaOdds(o.price), ud = blaOdds(u.price);
+    if (ol == null || ul == null || !od || !ud) return { error: "Add both lines and both prices" };
+    if (!(ul > ol)) return { error: "The under line must be higher than the over line" };
+    out.data = { market: blaLine(d.market, 120), over: { line: ol, price: blaLine(o.price, 12), dec: blaR(od, 4), book: blaLine(o.book, 30) }, under: { line: ul, price: blaLine(u.price, 12), dec: blaR(ud, 4), book: blaLine(u.book, 30) } };
+    if (!out.title) out.title = (out.data.market ? out.data.market + ": " : "") + `over ${ol} / under ${ul}`;
+  }
+  out.title = out.title.slice(0, 100);
+  if (out.title.length < 3) return { error: "Add a title of at least 3 characters" };
+  return { ok: out };
+}
+function blaKinds(t) {
+  if (t.forum === "lines") {
+    const tg = t.tags || [], k = [];
+    if (!tg.length || tg.some((x) => x !== "sharp")) k.push("steam");
+    if (tg.includes("sharp")) k.push("sharp");
+    return k;
+  }
+  return BLA_NOTIFY_KINDS.includes(t.forum) ? [t.forum] : [];
+}
+async function blaNames(kv2, ids) {
+  const map = /* @__PURE__ */ new Map();
+  for (const id of new Set(ids)) {
+    const p = await kv2.get(K.profile(id));
+    map.set(id, p && p.username ? "@" + p.username : "Member");
+  }
+  return (id) => map.get(id) || "Member";
+}
+function blaThreadOut(t, me, admin, name, full) {
+  const live = t.replies.filter((r) => !r.removed);
+  const o = { id: t.id, forum: t.forum, title: t.title, body: full ? t.body : t.body.slice(0, 280), more: !full && t.body.length > 280, link: t.link, region: t.region, tags: t.tags, data: t.data, at: t.at, by: name(t.by), staff: !!t.staff, mine: t.by === me, likes: t.likes.length, liked: t.likes.includes(me), replies: live.length, removed: t.removed ? t.removed.who : null };
+  if (admin) o.reports = (t.reports || []).length;
+  if (full) o.replyList = t.replies.map((r) => r.removed && !admin ? { id: r.id, at: r.at, removed: r.removed.who } : { id: r.id, body: r.body, at: r.at, by: name(r.by), staff: !!r.staff, mine: r.by === me, likes: r.likes.length, liked: r.likes.includes(me), removed: r.removed ? r.removed.who : null, ...admin ? { reports: (r.reports || []).length } : {} });
+  return o;
+}
+function blaFindTarget(doc, b) {
+  const t = doc.threads.find((x) => x.id === b.id);
+  if (!t) return {};
+  return { t, target: b.replyId ? t.replies.find((r) => r.id === b.replyId) : t };
+}
+async function blaNotifView(kv2, userId) {
+  const p = await kv2.get(K.notify(userId)) ?? {};
+  const on = p.on || {}, since = p.since || {}, prefs = {};
+  for (const k of BLA_NOTIFY_KINDS) prefs[k] = !!on[k];
+  const doc = await kv2.get(K.forum) ?? { threads: [] };
+  const items = [];
+  for (const t of doc.threads) {
+    if (t.removed || t.by === userId) continue;
+    const kinds = blaKinds(t).filter((k) => prefs[k] && since[k] && String(t.at) >= since[k]);
+    if (!kinds.length) continue;
+    items.push({ id: t.id, forum: t.forum, kind: kinds[0], title: t.title, at: t.at, unread: !p.seenAt || String(t.at) > p.seenAt, ...(t.tags || []).includes("steam") ? { priority: "high" } : {} });
+  }
+  items.sort((x, y) => String(y.at).localeCompare(String(x.at)));
+  return { prefs, items: items.slice(0, 30), unread: items.filter((i) => i.unread).length };
+}
+function blaFeedToken() {
+  try {
+    return String(typeof process !== "undefined" && process.env && process.env.BLA_BOT_FEED_TOKEN || "").trim();
+  } catch (e) {
+    return "";
+  }
+}
+function blaSteamAlerts(doc, now) {
+  const since = now.getTime() - 3 * 864e5;
+  return doc.threads.filter((t) => t.forum === "lines" && !t.removed && (t.tags || []).includes("steam") && Date.parse(t.at) >= since).sort((x, y) => String(y.at).localeCompare(String(x.at))).slice(0, 50).map((t) => ({ id: t.id, priority: "high", kind: "steam", at: t.at, region: t.region, tags: t.tags, title: t.title, market: t.data && t.data.market || null, prices: (t.data && t.data.prices || []).map((p) => ({ book: p.book, price: p.price })), notes: t.body.slice(0, 500), link: t.link, likes: t.likes.length }));
+}
+async function blaBotFeed(req, kv2, now) {
+  if (req.method !== "GET") return deny(405, "GET only");
+  const want = blaFeedToken();
+  if (want.length < 24) return deny(404, "Not enabled");
+  const h = req.headers.get("authorization") || "";
+  const got = /^Bearer\s+/i.test(h) ? h.replace(/^Bearer\s+/i, "").trim() : "";
+  if (!got || !safeEqStr(got, want)) return deny(401, "Bad token");
+  const doc = await kv2.get(K.forum) ?? { threads: [] };
+  return json2(200, { generatedAt: now.toISOString(), note: "High-priority steam alerts from the Black Label Line comparing forum, newest first. Only act while the price still beats where the market moved.", alerts: blaSteamAlerts(doc, now) });
 }
 async function blaAudit(kv2, user, action, detail) {
   const log = await kv2.get(K.audit) ?? [];
@@ -614,6 +770,7 @@ async function handle(req, deps) {
   const url = new URL(req.url);
   const route = url.pathname.replace(/^\/(\.netlify\/functions\/api|api)\/?/, "").replace(/\/+$/, "");
   const m = req.method.toUpperCase();
+  if (route === "bot/feed") return blaBotFeed(req, kv2, now);
   if (!user || !user.id) return deny(401, "Sign in required");
   const admin = isAdmin(user);
   const vis = await kv2.get(K.vis) ?? {};
@@ -684,6 +841,179 @@ async function handle(req, deps) {
         }
       }
       return json2(200, { members: rows });
+    }
+    case "forum": {
+      if (m !== "GET") return deny(405, "GET only");
+      const f = url.searchParams.get("f") || "lines";
+      if (!BLA_FORUMS[f]) return deny(404, "No such forum");
+      const sort = url.searchParams.get("sort") === "liked" ? "liked" : "new";
+      const region = url.searchParams.get("region"), tag = url.searchParams.get("tag");
+      const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
+      let list = doc.threads.filter((t) => t.forum === f && (admin || !t.removed));
+      if (f === "lines" && BLA_REGIONS.includes(region)) list = list.filter((t) => t.region === region);
+      if (f === "lines" && BLA_FORUMS.lines.tags.includes(tag)) list = list.filter((t) => (t.tags || []).includes(tag));
+      list = list.slice().sort(sort === "liked" ? (x, y) => y.likes.length - x.likes.length || String(y.at).localeCompare(String(x.at)) : (x, y) => String(y.at).localeCompare(String(x.at))).slice(0, 100);
+      const name = await blaNames(kv2, list.map((t) => t.by));
+      const prof = await kv2.get(K.profile(user.id));
+      return json2(200, { forum: f, sort, threads: list.map((t) => blaThreadOut(t, user.id, admin, name, false)), me: { username: prof && prof.username || null, admin }, permanent: blaDiskOn });
+    }
+    case "forum/thread": {
+      if (m !== "GET") return deny(405, "GET only");
+      const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
+      const t = doc.threads.find((x) => x.id === url.searchParams.get("id"));
+      if (!t || t.removed && !admin) return deny(404, "Post not found");
+      const name = await blaNames(kv2, [t.by, ...t.replies.map((r) => r.by)]);
+      return json2(200, { thread: blaThreadOut(t, user.id, admin, name, true) });
+    }
+    case "forum/post": {
+      if (m !== "POST") return deny(405, "POST only");
+      const b = await body(req);
+      const f = typeof b.forum === "string" && BLA_FORUMS[b.forum] ? b.forum : null;
+      if (!f) return deny(400, "Pick a forum");
+      const prof = await kv2.get(K.profile(user.id));
+      if (!prof || !prof.username) return deny(409, "Choose a username before you post");
+      const v = blaForumInput(b, f);
+      if (v.error) return deny(400, v.error);
+      const nowMs = now.getTime();
+      if (!blaRateOk("fpost:" + user.id, 6, 36e5, nowMs) || !blaRateOk("fpostd:" + user.id, 30, 864e5, nowMs)) return deny(429, "You're posting too often. Try again later.");
+      return blaLocked("forum", async () => {
+        const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
+        if (doc.threads.some((t) => t.by === user.id && !t.removed && t.forum === f && t.title.toLowerCase() === v.ok.title.toLowerCase() && nowMs - Date.parse(t.at) < 18e5)) return deny(409, "You already posted that");
+        const seq = (doc.seq || 0) + 1;
+        const t = { id: "t" + seq, forum: f, ...v.ok, by: user.id, staff: admin, at: now.toISOString(), likes: [], replies: [], reports: [], removed: null };
+        let threads = [...doc.threads, t];
+        if (threads.length > BLA_FORUM_MAX) threads = threads.sort((x, y) => String(x.at).localeCompare(String(y.at))).slice(threads.length - BLA_FORUM_MAX);
+        await kv2.set(K.forum, { ...doc, seq, threads });
+        return json2(200, { thread: blaThreadOut(t, user.id, admin, await blaNames(kv2, [user.id]), true) });
+      });
+    }
+    case "forum/reply": {
+      if (m !== "POST") return deny(405, "POST only");
+      const b = await body(req);
+      const prof = await kv2.get(K.profile(user.id));
+      if (!prof || !prof.username) return deny(409, "Choose a username before you reply");
+      const text = blaText(b.body, 1e3);
+      if (text.length < 2) return deny(400, "Write a reply first");
+      const nowMs = now.getTime();
+      if (!blaRateOk("freply:" + user.id, 30, 36e5, nowMs)) return deny(429, "You're replying too often. Try again later.");
+      return blaLocked("forum", async () => {
+        const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
+        const t = doc.threads.find((x) => x.id === b.id);
+        if (!t || t.removed) return deny(404, "Post not found");
+        if (t.replies.length >= BLA_REPLY_MAX) return deny(409, "This thread is full. Start a new post.");
+        const last = [...t.replies].reverse().find((r) => r.by === user.id);
+        if (last && !last.removed && last.body === text && nowMs - Date.parse(last.at) < 6e5) return deny(409, "You already replied with that");
+        const seq = (doc.seq || 0) + 1;
+        t.replies.push({ id: "r" + seq, body: text, by: user.id, staff: admin, at: now.toISOString(), likes: [], reports: [], removed: null });
+        await kv2.set(K.forum, { ...doc, seq });
+        return json2(200, { thread: blaThreadOut(t, user.id, admin, await blaNames(kv2, [t.by, ...t.replies.map((r) => r.by)]), true) });
+      });
+    }
+    case "forum/like": {
+      if (m !== "POST") return deny(405, "POST only");
+      const b = await body(req);
+      if (!blaRateOk("flike:" + user.id, 240, 36e5, now.getTime())) return deny(429, "Slow down a little");
+      return blaLocked("forum", async () => {
+        const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
+        const { t, target } = blaFindTarget(doc, b);
+        if (!t || t.removed || !target || target.removed) return deny(404, "Post not found");
+        if (target.by === user.id) return deny(409, "You can't like your own post");
+        const i = target.likes.indexOf(user.id);
+        if (i >= 0) target.likes.splice(i, 1);
+        else target.likes.push(user.id);
+        await kv2.set(K.forum, doc);
+        return json2(200, { likes: target.likes.length, liked: i < 0 });
+      });
+    }
+    case "forum/report": {
+      if (m !== "POST") return deny(405, "POST only");
+      const b = await body(req);
+      const reason = BLA_REPORT_REASONS.includes(b.reason) ? b.reason : "other";
+      if (!blaRateOk("freport:" + user.id, 20, 36e5, now.getTime())) return deny(429, "Too many reports. Try again later.");
+      return blaLocked("forum", async () => {
+        const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
+        const { t, target } = blaFindTarget(doc, b);
+        if (!t || !target) return deny(404, "Post not found");
+        if (target.by === user.id) return deny(409, "You can't report your own post");
+        target.reports = target.reports || [];
+        if (!target.reports.some((r) => r.by === user.id)) target.reports.push({ by: user.id, reason, at: now.toISOString() });
+        await kv2.set(K.forum, doc);
+        return json2(200, { ok: true });
+      });
+    }
+    case "forum/remove": {
+      if (m !== "POST") return deny(405, "POST only");
+      const b = await body(req);
+      const restore = b.restore === true;
+      return blaLocked("forum", async () => {
+        const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
+        const { t, target } = blaFindTarget(doc, b);
+        if (!t || !target) return deny(404, "Post not found");
+        const own = target.by === user.id;
+        if (!admin && !own) return deny(403, "Only the author or a moderator can remove this");
+        if (restore && !admin) return deny(403, "Only moderators can restore posts");
+        target.removed = restore ? null : { who: own ? "author" : "mod", by: user.id, at: now.toISOString() };
+        await kv2.set(K.forum, doc);
+        if (!own) await blaAudit(kv2, user, restore ? "Forum restore" : "Forum remove", `${t.id}${b.replyId ? "/" + b.replyId : ""}: ${String(target.title || target.body || "").slice(0, 80)}`);
+        return json2(200, { ok: true });
+      });
+    }
+    case "profile": {
+      if (m === "GET") {
+        const p = await kv2.get(K.profile(user.id));
+        return json2(200, { username: p && p.username || null, admin });
+      }
+      if (m !== "PUT") return deny(405, "GET or PUT");
+      const b = await body(req);
+      const name = typeof b.username === "string" ? b.username.trim().replace(/^@/, "") : "";
+      if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) return deny(400, "Usernames are 3 to 20 letters, numbers or _");
+      if (BLA_RESERVED_NAMES.test(name)) return deny(400, "That username is reserved. Try another.");
+      return blaLocked("usernames", async () => {
+        const idx = await kv2.get(K.usernames) ?? {};
+        const low = name.toLowerCase();
+        if (idx[low] && idx[low] !== user.id) return deny(409, "That username is taken. Try another.");
+        const p = await kv2.get(K.profile(user.id)) ?? {};
+        if (p.username && p.username === name) return json2(200, { username: name, admin });
+        if (!blaRateOk("uname:" + user.id, 5, 864e5, now.getTime())) return deny(429, "Too many username changes today");
+        const old = p.username ? p.username.toLowerCase() : null;
+        const next = { ...idx, [low]: user.id };
+        if (old && old !== low && next[old] === user.id) delete next[old];
+        await kv2.set(K.usernames, next);
+        await kv2.set(K.profile(user.id), { ...p, username: name, setAt: now.toISOString() });
+        return json2(200, { username: name, admin });
+      });
+    }
+    case "notifications": {
+      if (m !== "GET") return deny(405, "GET only");
+      return json2(200, await blaNotifView(kv2, user.id));
+    }
+    case "notifications/prefs": {
+      if (m !== "PUT") return deny(405, "PUT only");
+      const b = await body(req);
+      return blaLocked("notify:" + user.id, async () => {
+        const p = await kv2.get(K.notify(user.id)) ?? {};
+        const on = { ...p.on || {} }, since = { ...p.since || {} };
+        for (const k of BLA_NOTIFY_KINDS) if (typeof b[k] === "boolean") {
+          if (b[k] && !on[k]) since[k] = now.toISOString();
+          on[k] = b[k];
+        }
+        await kv2.set(K.notify(user.id), { ...p, on, since });
+        return json2(200, await blaNotifView(kv2, user.id));
+      });
+    }
+    case "notifications/seen": {
+      if (m !== "POST") return deny(405, "POST only");
+      return blaLocked("notify:" + user.id, async () => {
+        const p = await kv2.get(K.notify(user.id)) ?? {};
+        await kv2.set(K.notify(user.id), { ...p, seenAt: now.toISOString() });
+        return json2(200, await blaNotifView(kv2, user.id));
+      });
+    }
+    case "admin/bot-inbox": {
+      if (!admin) return deny(403, "Admins only");
+      if (m !== "GET") return deny(405, "GET only");
+      const doc = await kv2.get(K.forum) ?? { threads: [] };
+      return json2(200, { alerts: blaSteamAlerts(doc, now), feedOn: blaFeedToken().length >= 24 });
     }
     case "rocket": {
       if (m !== "GET") return deny(405, "GET only");
