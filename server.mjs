@@ -374,7 +374,7 @@ function memberWatchList(raw, now) {
 }
 
 // netlify/functions/_core/api.ts
-var K = { research: "research/latest", greens: "research/greens", picks: "picks/all", vis: "admin/visibility", members: "members/index", member: (id) => `members/${id}`, content: "admin/content", betEdits: "admin/bet-edits", aiHidden: "admin/ai-hidden", audit: "admin/audit", rocket: (id) => `rocket/${id}`, rocketVer: (id) => `rocket/verified/${id}`, forum: "forum/v1", profile: (id) => `profile/${id}`, usernames: "profile/usernames", notify: (id) => `notify/${id}` };
+var K = { research: "research/latest", greens: "research/greens", picks: "picks/all", vis: "admin/visibility", members: "members/index", member: (id) => `members/${id}`, content: "admin/content", betEdits: "admin/bet-edits", aiHidden: "admin/ai-hidden", audit: "admin/audit", rocket: (id) => `rocket/${id}`, rocketVer: (id) => `rocket/verified/${id}`, forum: "forum/v1", profile: (id) => `profile/${id}`, usernames: "profile/usernames", notify: (id) => `notify/${id}`, chat: "chat/live", chatMod: "chat/mod" };
 // Admin editor helpers (7 Dec 2026). Bet edits change only how the Bot record shows a bet; the seed is untouched.
 function blaApplyBetEdits(bot, edits) {
   if (!edits || typeof edits !== "object" || !Object.keys(edits).length) return bot;
@@ -564,6 +564,13 @@ async function blaNotifView(kv2, userId) {
     if (!kinds.length) continue;
     items.push({ id: t.id, forum: t.forum, kind: kinds[0], title: t.title, at: t.at, unread: !p.seenAt || String(t.at) > p.seenAt, ...(t.tags || []).includes("steam") ? { priority: "high" } : {} });
   }
+  if (prefs.live && since.live) {
+    const chat = await kv2.get(K.chat) ?? { msgs: [] };
+    for (const c of chat.msgs) {
+      if (c.removed || c.by === userId || String(c.at) < since.live || Date.now() - Date.parse(c.at) > 108e5) continue;
+      items.push({ id: "c" + c.id, forum: "live", kind: "live", title: c.game.label + ": " + c.text.slice(0, 80), at: c.at, unread: !p.seenAt || String(c.at) > p.seenAt });
+    }
+  }
   items.sort((x, y) => String(y.at).localeCompare(String(x.at)));
   return { prefs, items: items.slice(0, 30), unread: items.filter((i) => i.unread).length };
 }
@@ -587,6 +594,52 @@ async function blaBotFeed(req, kv2, now) {
   if (!got || !safeEqStr(got, want)) return deny(401, "Bad token");
   const doc = await kv2.get(K.forum) ?? { threads: [] };
   return json2(200, { generatedAt: now.toISOString(), note: "High-priority steam alerts from the Black Label Line comparing forum, newest first. Only act while the price still beats where the market moved.", alerts: blaSteamAlerts(doc, now) });
+}
+// Live +EV chat (8 Dec 2026 brief, section 3): live opportunities only, moderated.
+// Messages need a game the official NBA scoreboard shows in play; the score and clock are stamped by the server.
+var BLA_CHAT_KINDS = { lag: "Lagging line", timeout: "Timeout", break: "Break", score: "Score change" };
+var BLA_TRI = { GS: "GSW", NO: "NOP", NY: "NYK", SA: "SAS", UTAH: "UTA", WSH: "WAS", PHO: "PHX", BRK: "BKN", CHO: "CHA" };
+var blaTri = (v) => {
+  const s2 = String(v || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+  return BLA_TRI[s2] || s2;
+};
+var blaChatWaiters = /* @__PURE__ */ new Set();
+var blaChatWake = () => {
+  for (const f of [...blaChatWaiters]) f();
+};
+var blaLiveCache = { at: 0, games: null };
+async function blaLiveGames(deps, nowMs) {
+  if (blaLiveCache.games && nowMs - blaLiveCache.at < 2e4) return blaLiveCache.games;
+  if (!deps.fetchJson) return null;
+  try {
+    const src = typeof process !== "undefined" && process.env && process.env.BLA_NBA_SCOREBOARD_URL || NBA_SCOREBOARD;
+    const j = await deps.fetchJson(src);
+    const list = j && j.scoreboard && Array.isArray(j.scoreboard.games) ? j.scoreboard.games : [];
+    const games = list.map((g) => ({ away: blaTri(g.awayTeam && g.awayTeam.teamTricode), home: blaTri(g.homeTeam && g.homeTeam.teamTricode), status: g.gameStatus, clock: String(g.gameStatusText || "").trim().slice(0, 30), awayScore: g.awayTeam ? g.awayTeam.score : null, homeScore: g.homeTeam ? g.homeTeam.score : null }));
+    blaLiveCache = { at: nowMs, games };
+    return games;
+  } catch (e) {
+    return null;
+  }
+}
+var blaChatOut = (c, me, admin) => ({ id: c.id, at: c.at, kind: c.kind, text: c.text, name: c.name, staff: !!c.staff, mine: c.by === me, game: c.game, ...admin ? { by: c.by } : {} });
+var blaAedt = (iso) => {
+  try {
+    return new Date(iso).toLocaleTimeString("en-AU", { timeZone: "Australia/Sydney", hour: "numeric", minute: "2-digit" });
+  } catch (e) {
+    return "";
+  }
+};
+var blaAedtDay = (iso) => {
+  try {
+    return new Date(iso).toLocaleString("en-AU", { timeZone: "Australia/Sydney", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  } catch (e) {
+    return "";
+  }
+};
+function blaChatBan(mod, kind, id, nowMs) {
+  const v = mod && mod[kind] && mod[kind][id];
+  return v && Date.parse(v.until) > nowMs ? v.until : null;
 }
 async function blaAudit(kv2, user, action, detail) {
   const log = await kv2.get(K.audit) ?? [];
@@ -1014,6 +1067,121 @@ async function handle(req, deps) {
       if (m !== "GET") return deny(405, "GET only");
       const doc = await kv2.get(K.forum) ?? { threads: [] };
       return json2(200, { alerts: blaSteamAlerts(doc, now), feedOn: blaFeedToken().length >= 24 });
+    }
+    case "live-chat": {
+      const nowMs = now.getTime();
+      const mod = await kv2.get(K.chatMod) ?? { muted: {}, kicked: {} };
+      const kicked = admin ? null : blaChatBan(mod, "kicked", user.id, nowMs);
+      if (kicked) return json2(403, { error: "A moderator removed you from the live chat until " + blaAedtDay(kicked) + " AEDT.", until: kicked });
+      const mutedUntil = admin ? null : blaChatBan(mod, "muted", user.id, nowMs);
+      if (m === "GET") {
+        const after = Math.max(0, Math.floor(num2(url.searchParams.get("after")) || 0));
+        const pick = async () => {
+          const doc2 = await kv2.get(K.chat) ?? { seq: 0, msgs: [] };
+          const fresh2 = doc2.msgs.filter((c) => c.id > after && !c.removed);
+          return { doc: doc2, fresh: after ? fresh2 : fresh2.slice(-60) };
+        };
+        let { doc, fresh } = await pick();
+        if (url.searchParams.get("wait") === "1" && !fresh.length) {
+          await new Promise((res) => {
+            const done = () => {
+              clearTimeout(t);
+              blaChatWaiters.delete(done);
+              res();
+            };
+            const t = setTimeout(done, 25e3);
+            blaChatWaiters.add(done);
+          });
+          ({ doc, fresh } = await pick());
+        }
+        const prof = await kv2.get(K.profile(user.id));
+        const games = await blaLiveGames(deps, Date.now());
+        const out = { seq: doc.seq || 0, msgs: fresh.map((c) => blaChatOut(c, user.id, admin)), removed: doc.msgs.filter((c) => c.removed && Date.now() - Date.parse(c.removed.at) < 18e5).map((c) => c.id), me: { username: prof && prof.username || null, admin, mutedUntil }, live: games ? games.filter((g) => g.status === 2) : null };
+        if (admin) {
+          const mods = [];
+          for (const type of ["muted", "kicked"]) for (const [id, v] of Object.entries(mod[type] || {})) if (Date.parse(v.until) > Date.now()) mods.push({ memberId: id, name: v.name, type, until: v.until });
+          out.mods = mods;
+        }
+        return json2(200, out);
+      }
+      if (m !== "POST") return deny(405, "GET or POST");
+      const b = await body(req);
+      const prof = await kv2.get(K.profile(user.id));
+      if (!prof || !prof.username) return deny(409, "Choose a username before you chat");
+      if (mutedUntil) return deny(403, "You're muted until " + blaAedt(mutedUntil) + " AEDT.");
+      const text = blaLine(b.text, 280);
+      if (text.length < 6) return deny(400, "Say what the opportunity is (at least 6 characters)");
+      if (/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|au|io|bet|gg|ly|me)\b)/i.test(text)) return deny(400, "Links aren't allowed in the live chat");
+      const kind = Object.prototype.hasOwnProperty.call(BLA_CHAT_KINDS, b.kind) ? b.kind : null;
+      if (!kind) return deny(400, "Pick what's happening: lagging line, timeout, break or score change");
+      const g0 = b.game && typeof b.game === "object" ? b.game : {};
+      const away = blaTri(g0.away), home = blaTri(g0.home);
+      if (!away || !home) return deny(400, "Pick the live game");
+      const games = await blaLiveGames(deps, nowMs);
+      let snap;
+      if (games) {
+        const g = games.find((x) => x.status === 2 && x.away === away && x.home === home);
+        if (!g) return deny(409, "That game isn't live right now. The chat is only for games in play.");
+        snap = { label: away + " @ " + home, score: (g.awayScore ?? "–") + "–" + (g.homeScore ?? "–"), clock: g.clock };
+      } else {
+        if (g0.state !== "in") return deny(409, "That game isn't live right now. The chat is only for games in play.");
+        snap = { label: away + " @ " + home, score: blaLine(g0.score, 12), clock: blaLine(g0.clock, 30) };
+      }
+      if (!blaRateOk("chat:" + user.id, 1, 2e4, nowMs)) return deny(429, "One message every 20 seconds. Try again in a moment.");
+      if (!blaRateOk("chath:" + user.id, 20, 36e5, nowMs)) return deny(429, "You've reached the live chat limit for this hour");
+      const norm = text.toLowerCase().replace(/[^a-z0-9]+/g, "");
+      return blaLocked("chat", async () => {
+        const doc = await kv2.get(K.chat) ?? { seq: 0, msgs: [] };
+        if (doc.msgs.some((c) => !c.removed && nowMs - Date.parse(c.at) < 9e5 && c.norm === norm)) return deny(409, "That's already been posted. No repeats.");
+        const seq = (doc.seq || 0) + 1;
+        const c = { id: seq, at: now.toISOString(), by: user.id, name: "@" + prof.username, staff: admin, kind, game: snap, text, norm, removed: null };
+        await kv2.set(K.chat, { seq, msgs: [...doc.msgs, c].slice(-300) });
+        blaChatWake();
+        return json2(200, { msg: blaChatOut(c, user.id, admin), seq });
+      });
+    }
+    case "live-chat/mod": {
+      if (!admin) return deny(403, "Moderators only");
+      if (m !== "POST") return deny(405, "POST only");
+      const b = await body(req);
+      const nowMs = now.getTime();
+      return blaLocked("chat", async () => {
+        const doc = await kv2.get(K.chat) ?? { seq: 0, msgs: [] };
+        const mod = await kv2.get(K.chatMod) ?? { muted: {}, kicked: {} };
+        mod.muted = mod.muted || {};
+        mod.kicked = mod.kicked || {};
+        if (b.action === "lift") {
+          const id = typeof b.memberId === "string" ? b.memberId : "";
+          const name = (mod.muted[id] || mod.kicked[id] || {}).name || id;
+          delete mod.muted[id];
+          delete mod.kicked[id];
+          await kv2.set(K.chatMod, mod);
+          await blaAudit(kv2, user, "Live chat: lift", name);
+          return json2(200, { ok: true });
+        }
+        const c = doc.msgs.find((x) => x.id === num2(b.msgId));
+        if (!c) return deny(404, "Message not found");
+        if (b.action === "remove") {
+          c.removed = { by: user.id, at: now.toISOString() };
+          await kv2.set(K.chat, doc);
+          blaChatWake();
+          await blaAudit(kv2, user, "Live chat: remove message", `${c.name}: ${c.text.slice(0, 80)}`);
+          return json2(200, { ok: true });
+        }
+        if (c.by === user.id) return deny(409, "You can't mute or remove yourself");
+        if (b.action === "mute") {
+          const mins = [15, 60, 1440].includes(num2(b.minutes)) ? num2(b.minutes) : 15;
+          mod.muted[c.by] = { until: new Date(nowMs + mins * 6e4).toISOString(), name: c.name };
+        } else if (b.action === "kick") {
+          mod.kicked[c.by] = { until: new Date(nowMs + 864e5).toISOString(), name: c.name };
+          for (const x of doc.msgs) if (x.by === c.by && !x.removed && nowMs - Date.parse(x.at) < 36e5) x.removed = { by: user.id, at: now.toISOString() };
+          await kv2.set(K.chat, doc);
+        } else return deny(400, "Unknown action");
+        await kv2.set(K.chatMod, mod);
+        blaChatWake();
+        await blaAudit(kv2, user, b.action === "kick" ? "Live chat: remove member for 24h" : "Live chat: mute", c.name);
+        return json2(200, { ok: true });
+      });
     }
     case "rocket": {
       if (m !== "GET") return deny(405, "GET only");
