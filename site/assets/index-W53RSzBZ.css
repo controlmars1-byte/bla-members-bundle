@@ -126,3 +126,18 @@ html[data-mb-style="d"] .mbk-chip.is-l5-neutral {
   outline-offset: 3px;
 }
 .aw-game[open] > .rt-grid { padding-top: 10px; }
+
+
+/* Glass (light) style on phones: the card-art veil was near-black for every style, which hid Glass's dark text.
+   Use a light veil for Glass so text stays readable, and keep light form controls. */
+html[data-mb-style="d"] { color-scheme: light; }
+html[data-mb-style="d"] .mb-box-art:after {
+  background:
+    linear-gradient(to left, rgba(255,255,255,.16), rgba(255,255,255,.82) 58%, rgba(255,255,255,.95)),
+    linear-gradient(to bottom, rgba(255,255,255,.18), rgba(255,255,255,.86) 78%);
+}
+html[data-mb-style="d"] .mb-box .mb-kpi {
+  background: rgba(241, 245, 249, .92);
+  border: 1px solid rgba(15, 23, 42, .10);
+}
+html[data-mb-style="d"] .mb-box-art img { opacity: .12; }
