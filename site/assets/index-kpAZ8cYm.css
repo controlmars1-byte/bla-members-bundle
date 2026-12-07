@@ -213,3 +213,6 @@ html[data-mb-style="d"] .tfb-chip.is-neg { background: transparent; color: #b91c
 /* Ladder stat tiles: two per row on phones, numbers never split across lines */
 .lad-stat b { white-space: nowrap; }
 @media (max-width: 480px) { .lad-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Admin only: 100% chips with no odds (hidden from members) */
+.mbk-chip.bla-no-odds { border-style: dashed !important; opacity: .75; }
