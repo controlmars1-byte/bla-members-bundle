@@ -586,3 +586,12 @@ html[data-mb-style=d] .lr-pre { background: #f1f5f9; color: #0f172a; }
 /* Rocket Ladder: a lost ladder day */
 .rk-lv.is-lost .rk-num { border-color: #f87171; color: #fecaca; box-shadow: 0 0 0 3px rgba(248, 113, 113, .22); }
 .rk-lv.is-lost .rk-state, .rk-lv.is-lost .rk-ic { color: #fca5a5; }
+
+/* My bets: a published prop handed to the form */
+.bla-pick-chip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--mb-line, rgba(148, 163, 184, .35)); font-size: 14px; }
+.bla-pick-chip b { margin-right: 2px; }
+.bla-pick-chip button { min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+/* Rocket Ladder: idle engine plume in the level's flame colour */
+.rk-rocket.is-lit::after { height: 34px; opacity: .95; }
+.rk:not(.is-calm):not(.is-ignite) .rk-rocket.is-lit::after { animation: rk-plume .16s ease-in-out infinite alternate; }
