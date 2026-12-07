@@ -182,3 +182,7 @@ html[data-mb-style="d"] .bm-wd-err { color: #b91c1c; }
 .bm-wd-kpis .bm-kpi b { font-size: clamp(16px, 5vw, 22px); white-space: nowrap; overflow-wrap: normal; }
 .bm-wd-src { display: grid; grid-template-columns: 1fr; }
 @media (min-width: 640px) { .bm-wd-src { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Today's props + 100% hit rate props on one page */
+.mb-subhead { margin: 22px 0 6px; padding-top: 16px; border-top: 1px solid var(--mb-line, rgba(148,163,184,.25)); font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--mb-muted, #cbd5e1); }
+.mb-subhead + [data-testid="hundred-hit"] .hh-title { display: none; }
