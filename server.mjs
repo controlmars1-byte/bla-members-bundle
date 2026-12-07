@@ -716,6 +716,7 @@ async function handle(req, deps) {
 // netlify/functions/_core/testLogin.ts
 var TEST_MEMBER_SUB = "user_BLATESTER1";
 var TEST_MEMBER_SUB_2 = "user_BLAMEMBER2";
+var TEST_MEMBER_SUB_3 = "user_BLAMEMBER3";
 function listTestMemberAccounts(cfg) {
   const out = [];
   const u1 = (cfg.testMemberUser || "").trim();
@@ -724,6 +725,9 @@ function listTestMemberAccounts(cfg) {
   const u2 = (cfg.testMemberUser2 || "").trim();
   const h2 = (cfg.testMemberPasswordHash2 || "").trim();
   if (u2 && h2) out.push({ user: u2, hash: h2, sub: TEST_MEMBER_SUB_2 });
+  const u3 = (cfg.testMemberUser3 || "").trim();
+  const h3 = (cfg.testMemberPasswordHash3 || "").trim();
+  if (u3 && h3) out.push({ user: u3, hash: h3, sub: TEST_MEMBER_SUB_3 });
   return out;
 }
 var MAX_ATTEMPTS = 5;
@@ -974,7 +978,9 @@ function configFromEnv(env) {
     testMemberUser: (env("TEST_MEMBER_USER") || "").trim(),
     testMemberPasswordHash: (env("TEST_MEMBER_PASSWORD_HASH") || "").trim(),
     testMemberUser2: (env("TEST_MEMBER_USER_2") || "").trim(),
-    testMemberPasswordHash2: (env("TEST_MEMBER_PASSWORD_HASH_2") || "").trim()
+    testMemberPasswordHash2: (env("TEST_MEMBER_PASSWORD_HASH_2") || "").trim(),
+    testMemberUser3: (env("TEST_MEMBER_USER_3") || "").trim(),
+    testMemberPasswordHash3: (env("TEST_MEMBER_PASSWORD_HASH_3") || "").trim()
   };
 }
 
