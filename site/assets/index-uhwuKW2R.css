@@ -199,3 +199,13 @@ html[data-mb-style="d"] .bm-wd-err { color: #b91c1c; }
 html[data-tv-style="d"] .bla-who.is-ai { color: #0e7490; }
 html[data-tv-style="d"] .bla-who.is-mine { color: #4d7c0f; }
 html[data-tv-style="d"] .bla-who.is-both { color: #334155; }
+
+/* AI bet cards: no bookie names (design brief) */
+.tfb-book { display: none !important; }
+/* Grade chips C/D/F: red border and text, no fill */
+.tfb-chip.is-neg { background: transparent; color: #fca5a5; border-color: #ef444480; font-weight: 700; }
+html[data-mb-style="d"] .tfb-chip.is-neg { background: transparent; color: #b91c1c; border-color: #b91c1c66; }
+/* TV: readable "No games on right now" on dark styles */
+.l2-none { color: #cbd5e1; }
+/* Phones: the ADMIN pill is hidden so the header fits and the tab bar stays on screen */
+@media (max-width: 480px) { .mb-top .mb-role.is-admin { display: none; } }
