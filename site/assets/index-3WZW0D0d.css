@@ -216,3 +216,6 @@ html[data-mb-style="d"] .tfb-chip.is-neg { background: transparent; color: #b91c
 
 /* Admin only: 100% chips with no odds (hidden from members) */
 .mbk-chip.bla-no-odds { border-style: dashed !important; opacity: .75; }
+
+/* Last 5 games list: small green dot = good matchup (grade A or B+) */
+.mbk-chip .bla-mu { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 2px rgba(22, 163, 74, .25); margin: 0 0 1px 7px; vertical-align: middle; }
