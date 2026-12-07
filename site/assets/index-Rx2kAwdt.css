@@ -332,3 +332,11 @@ html[data-mb-style=d] .bla-edit-tag { color: #b45309; }
 .bla-edit-ai { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0 0; border-top: 1px solid var(--mb-line, rgba(148, 163, 184, .2)); font-size: 13.5px; }
 .bla-edit-ai.is-hidden > span { opacity: .6; }
 .bla-edit-log { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: var(--mb-muted, #94a3b8); font-size: 12.5px; }
+
+/* TV toolbar: never clip the layout or text-size buttons; wrap to a second row when the window is narrow */
+.tv-frame .tv-controls { flex-wrap: wrap; row-gap: .5vh; }
+.tv-frame .tv-pick, .tv-frame .tv-size { flex: none; }
+@media (max-width: 2100px) { .tv-frame .tv-cadence { display: none; } }
+html.tv .tv-frame .tv-fs-btn { padding-left: .8vw; padding-right: .8vw; }
+html.tv .tv-frame .tv-controls .tv-legs-chip { font-size: 1.35vh; }
+@media (max-width: 2100px) { .tv-frame .tv-controls > * { margin-right: .45vw; } }
