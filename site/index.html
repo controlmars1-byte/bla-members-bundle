@@ -18,19 +18,19 @@
         try {
           var q = new URLSearchParams(location.search).get('style');
           var s = q || localStorage.getItem('npb.mb.style') || 'f';
-          if (!/^[acdef]$/.test(s)) s = 'f';
+          if (!/^[cdf]$/.test(s)) s = 'f';
           var pq = new URLSearchParams(location.search).get('palette');
           var pl = pq || localStorage.getItem('npb.mb.palette') || 'violet';
           if (!/^(violet|blue|emerald|gold)$/.test(pl)) pl = 'violet';
           document.documentElement.setAttribute('data-mb-palette', pl);
           document.documentElement.setAttribute('data-mb-style', s);
-          document.documentElement.setAttribute('data-theme', (s === 'e' || s === 'd') ? 'light' : 'oled');
+          document.documentElement.setAttribute('data-theme', s === 'd' ? 'light' : 'oled');
         } catch (e) { document.documentElement.setAttribute('data-mb-style', 'f'); document.documentElement.setAttribute('data-mb-palette', 'violet'); document.documentElement.setAttribute('data-theme', 'oled'); }
       })();
     </script>
     <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); }); }</script>
-    <script type="module" crossorigin src="/assets/index-cFCyXMW4.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-DEUIDbzu.css">
+    <script type="module" crossorigin src="/assets/index-DxQwRK9y.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-wQgXotsL.css">
   </head>
   <body>
     <div id="root"></div>
