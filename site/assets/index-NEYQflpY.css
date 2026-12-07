@@ -582,3 +582,7 @@ html[data-mb-style=d] .lr-pre { background: #f1f5f9; color: #0f172a; }
   .bt-sides { gap: 8px; }
   .bt-side .bt-o b { font-size: 15px; }
 }
+
+/* Rocket Ladder: a lost ladder day */
+.rk-lv.is-lost .rk-num { border-color: #f87171; color: #fecaca; box-shadow: 0 0 0 3px rgba(248, 113, 113, .22); }
+.rk-lv.is-lost .rk-state, .rk-lv.is-lost .rk-ic { color: #fca5a5; }
