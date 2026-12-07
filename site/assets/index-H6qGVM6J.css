@@ -87,15 +87,16 @@ body { min-width: 320px; }
 }
 
 
-/* Last-five prop form: 4-5/5 green, 3/5 grey, 0-2/5 red (border only). */
-.mbk-chip.is-l5-neutral {
-  border-color: #94a3b8 !important;
-  border-width: 2px !important;
-}
-html[data-mb-style="d"] .mbk-chip.is-l5-neutral {
-  border-color: #64748b !important;
-  border-width: 2px !important;
-}
+/* Last-five prop form: 4-5/5 green, 3/5 orange, 0-2/5 red. Border on chips, font on the fraction, never a fill. */
+.mbk-chip.is-l5-neutral { border-color: #f97316 !important; border-width: 2px !important; }
+html[data-mb-style="d"] .mbk-chip.is-l5-neutral { border-color: #ea580c !important; border-width: 2px !important; }
+.mbk-chip .mbk-l5 { background: transparent; font-size: 12px; margin: 0 6px 0 0; padding: 0; }
+.mbk-chip.is-l5-good .mbk-l5 { color: #4ade80; }
+.mbk-chip.is-l5-neutral .mbk-l5 { color: #fb923c; }
+.mbk-chip.is-l5-poor .mbk-l5 { color: #f87171; }
+html[data-mb-style="d"] .mbk-chip.is-l5-good .mbk-l5 { color: #15803d; }
+html[data-mb-style="d"] .mbk-chip.is-l5-neutral .mbk-l5 { color: #c2410c; }
+html[data-mb-style="d"] .mbk-chip.is-l5-poor .mbk-l5 { color: #b91c1c; }
 
 
 /* Game-by-game accordion: keep the matchup visible and let each game expand independently. */
@@ -186,3 +187,6 @@ html[data-mb-style="d"] .bm-wd-err { color: #b91c1c; }
 /* Today's props + 100% hit rate props on one page */
 .mb-subhead { margin: 22px 0 6px; padding-top: 16px; border-top: 1px solid var(--mb-line, rgba(148,163,184,.25)); font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--mb-muted, #cbd5e1); }
 .mb-subhead + [data-testid="hundred-hit"] .hh-title { display: none; }
+
+/* My bets inside Progress */
+.bla-pmy { margin-top: 18px; }
