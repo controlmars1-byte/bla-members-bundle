@@ -595,3 +595,24 @@ html[data-mb-style=d] .lr-pre { background: #f1f5f9; color: #0f172a; }
 /* Rocket Ladder: idle engine plume in the level's flame colour */
 .rk-rocket.is-lit::after { height: 34px; opacity: .95; }
 .rk:not(.is-calm):not(.is-ignite) .rk-rocket.is-lit::after { animation: rk-plume .16s ease-in-out infinite alternate; }
+
+/* Rocket Ladder: the rocket's hull sits centred on its level's line (on the pad at level 0) */
+.rk-rocket.is-lv { transform: translateY(calc((var(--rk-pos) * var(--rk-row) - var(--rk-row) * .63 - 16px) * -1)); }
+.rk-rocket.is-lit::after { height: 26px; }
+/* Rocket Ladder: each level's props, in small text beside the level */
+.rk-lv { grid-template-columns: 44px minmax(110px, 1fr) minmax(0, max-content) 24px; }
+.rk-legs { position: relative; display: grid; justify-items: end; align-content: center; gap: 1px; min-width: 0; font-size: 12px; font-weight: 600; line-height: 1.2; text-align: right; color: var(--rk-signal); }
+.rk-leg { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rk-lv.is-next .rk-legs { color: #7dd3fc; }
+.rk-lv.is-lost .rk-legs { color: #fca5a5; }
+.rk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 560px) {
+  .rk-lv { grid-template-columns: 36px minmax(0, 1fr) 20px; grid-template-rows: auto auto; align-content: center; column-gap: 10px; row-gap: 1px; }
+  .rk-lv > .rk-num { grid-column: 1; grid-row: 1 / span 2; }
+  .rk-lv > .rk-lvb { grid-column: 2; grid-row: 1; }
+  .rk-lv > .rk-legs { grid-column: 2; grid-row: 2; justify-items: start; text-align: left; font-size: 10.5px; line-height: 1.15; gap: 0; }
+  .rk-lv > .rk-ic { grid-column: 3; grid-row: 1 / span 2; }
+  .rk-lv > .rk-legs:empty { display: none; }
+  .rk-name { line-height: 1.1; }
+  .rk-state { line-height: 1.15; }
+}
