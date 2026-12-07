@@ -641,6 +641,13 @@ function blaChatBan(mod, kind, id, nowMs) {
   const v = mod && mod[kind] && mod[kind][id];
   return v && Date.parse(v.until) > nowMs ? v.until : null;
 }
+async function blaIsNew(kv2, user, nowMs) {
+  if (!blaDiskOn || isAdmin(user)) return false;
+  const rec = await kv2.get(K.member(user.id));
+  const t = rec ? Date.parse(rec.createdAt) : NaN;
+  return !isFinite(t) || nowMs - t < 3 * 864e5;
+}
+var BLA_URLISH = /(https?:\/\/|www\.)/i;
 async function blaAudit(kv2, user, action, detail) {
   const log = await kv2.get(K.audit) ?? [];
   log.push({ at: (/* @__PURE__ */ new Date()).toISOString(), by: user.email || user.id, action, detail: String(detail || "").slice(0, 300) });
@@ -826,6 +833,13 @@ async function handle(req, deps) {
   if (route === "bot/feed") return blaBotFeed(req, kv2, now);
   if (!user || !user.id) return deny(401, "Sign in required");
   const admin = isAdmin(user);
+  if (!admin && !user.roles.includes("member")) {
+    if (!user.roles.includes("community")) return deny(403, "No access");
+    const readable = m === "GET" && ["home", "forum", "forum/thread", "live-chat", "notifications", "profile"].includes(route);
+    const own = route === "notifications/prefs" && m === "PUT" || route === "notifications/seen" && m === "POST";
+    if (!readable && !own) return deny(403, "Free accounts are read-only. Join Black Label AI to post, reply, like, enter competitions and see the props.");
+    if (route === "home") return json2(200, { role: "community", community: true, user: { id: user.id, email: user.email }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
+  }
   const vis = await kv2.get(K.vis) ?? {};
   const betEdits = await kv2.get(K.betEdits) ?? {};
   if (deps.bot) deps = { ...deps, botRaw: deps.bot, bot: blaApplyBetEdits(deps.bot, betEdits) };
@@ -928,7 +942,9 @@ async function handle(req, deps) {
       const v = blaForumInput(b, f);
       if (v.error) return deny(400, v.error);
       const nowMs = now.getTime();
-      if (!blaRateOk("fpost:" + user.id, 6, 36e5, nowMs) || !blaRateOk("fpostd:" + user.id, 30, 864e5, nowMs)) return deny(429, "You're posting too often. Try again later.");
+      const fresh = await blaIsNew(kv2, user, nowMs);
+      if (fresh && (v.ok.link || BLA_URLISH.test(v.ok.body))) return deny(400, "New accounts can't post links for their first 3 days.");
+      if (!blaRateOk("fpost:" + user.id, fresh ? 2 : 6, 36e5, nowMs) || !blaRateOk("fpostd:" + user.id, fresh ? 5 : 30, 864e5, nowMs)) return deny(429, fresh ? "New accounts can post twice an hour and 5 times a day for their first 3 days." : "You're posting too often. Try again later.");
       return blaLocked("forum", async () => {
         const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
         if (doc.threads.some((t) => t.by === user.id && !t.removed && t.forum === f && t.title.toLowerCase() === v.ok.title.toLowerCase() && nowMs - Date.parse(t.at) < 18e5)) return deny(409, "You already posted that");
@@ -948,7 +964,9 @@ async function handle(req, deps) {
       const text = blaText(b.body, 1e3);
       if (text.length < 2) return deny(400, "Write a reply first");
       const nowMs = now.getTime();
-      if (!blaRateOk("freply:" + user.id, 30, 36e5, nowMs)) return deny(429, "You're replying too often. Try again later.");
+      const fresh = await blaIsNew(kv2, user, nowMs);
+      if (fresh && BLA_URLISH.test(text)) return deny(400, "New accounts can't post links for their first 3 days.");
+      if (!blaRateOk("freply:" + user.id, fresh ? 10 : 30, 36e5, nowMs)) return deny(429, fresh ? "New accounts can reply 10 times an hour for their first 3 days." : "You're replying too often. Try again later.");
       return blaLocked("forum", async () => {
         const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
         const t = doc.threads.find((x) => x.id === b.id);
@@ -1014,7 +1032,7 @@ async function handle(req, deps) {
     case "profile": {
       if (m === "GET") {
         const p = await kv2.get(K.profile(user.id));
-        return json2(200, { username: p && p.username || null, admin });
+        return json2(200, { username: p && p.username || null, admin, readOnly: !admin && !user.roles.includes("member") });
       }
       if (m !== "PUT") return deny(405, "GET or PUT");
       const b = await body(req);
@@ -1096,7 +1114,7 @@ async function handle(req, deps) {
         }
         const prof = await kv2.get(K.profile(user.id));
         const games = await blaLiveGames(deps, Date.now());
-        const out = { seq: doc.seq || 0, msgs: fresh.map((c) => blaChatOut(c, user.id, admin)), removed: doc.msgs.filter((c) => c.removed && Date.now() - Date.parse(c.removed.at) < 18e5).map((c) => c.id), me: { username: prof && prof.username || null, admin, mutedUntil }, live: games ? games.filter((g) => g.status === 2) : null };
+        const out = { seq: doc.seq || 0, msgs: fresh.map((c) => blaChatOut(c, user.id, admin)), removed: doc.msgs.filter((c) => c.removed && Date.now() - Date.parse(c.removed.at) < 18e5).map((c) => c.id), me: { username: prof && prof.username || null, admin, mutedUntil, readOnly: !admin && !user.roles.includes("member") }, live: games ? games.filter((g) => g.status === 2) : null };
         if (admin) {
           const mods = [];
           for (const type of ["muted", "kicked"]) for (const [id, v] of Object.entries(mod[type] || {})) if (Date.parse(v.until) > Date.now()) mods.push({ memberId: id, name: v.name, type, until: v.until });
@@ -1127,8 +1145,9 @@ async function handle(req, deps) {
         if (g0.state !== "in") return deny(409, "That game isn't live right now. The chat is only for games in play.");
         snap = { label: away + " @ " + home, score: blaLine(g0.score, 12), clock: blaLine(g0.clock, 30) };
       }
-      if (!blaRateOk("chat:" + user.id, 1, 2e4, nowMs)) return deny(429, "One message every 20 seconds. Try again in a moment.");
-      if (!blaRateOk("chath:" + user.id, 20, 36e5, nowMs)) return deny(429, "You've reached the live chat limit for this hour");
+      const fresh = await blaIsNew(kv2, user, nowMs);
+      if (!blaRateOk("chat:" + user.id, 1, fresh ? 6e4 : 2e4, nowMs)) return deny(429, fresh ? "New accounts can send one message a minute for their first 3 days." : "One message every 20 seconds. Try again in a moment.");
+      if (!blaRateOk("chath:" + user.id, fresh ? 10 : 20, 36e5, nowMs)) return deny(429, "You've reached the live chat limit for this hour");
       const norm = text.toLowerCase().replace(/[^a-z0-9]+/g, "");
       return blaLocked("chat", async () => {
         const doc = await kv2.get(K.chat) ?? { seq: 0, msgs: [] };
@@ -1498,6 +1517,9 @@ function listTestMemberAccounts(cfg) {
   const u3 = (cfg.testMemberUser3 || "").trim();
   const h3 = (cfg.testMemberPasswordHash3 || "").trim();
   if (u3 && h3) out.push({ user: u3, hash: h3, sub: TEST_MEMBER_SUB_3 });
+  const uc = (cfg.testCommunityUser || "").trim();
+  const hc = (cfg.testCommunityPasswordHash || "").trim();
+  if (uc && hc) out.push({ user: uc, hash: hc, sub: "user_BLAFREEREADER", community: true });
   return out;
 }
 var MAX_ATTEMPTS = 5;
@@ -1600,7 +1622,8 @@ async function handleTestLogin(req, cfg, nowSec) {
     iat: nowSec,
     exp: nowSec + ttl
   };
-  return json3(200, { ok: true, roles: ["member"] }, setCookie(await signSession(data, cfg.sessionSecret), ttl));
+  if (matched.community) data.roles = ["community"];
+  return json3(200, { ok: true, roles: data.roles }, setCookie(await signSession(data, cfg.sessionSecret), ttl));
 }
 
 // netlify/functions/_core/whop.ts
@@ -1721,7 +1744,16 @@ async function authRoute(req, route, cfg, f, nowSec) {
       r = null;
     }
     if (!r) return json4(502, { error: "membership_check_failed" }, clearCookie());
-    const d = decide(cfg, r);
+    let d = decide(cfg, r);
+    if (!d.ok && d.reason === "no_membership" && cfg.freeBridgeUrl) {
+      let r2 = null;
+      try {
+        r2 = await bridgeCheck({ ...cfg, bridgeUrl: cfg.freeBridgeUrl }, token, f);
+      } catch {
+        r2 = null;
+      }
+      if (r2 && r2.has_access === true && r2.user && r2.user.id === r.user.id) d = { ok: true, roles: ["community"] };
+    }
     if (!d.ok) return json4(403, { error: d.reason }, clearCookie());
     const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
     const data = { sub: r.user.id, username: r.user.username ?? null, name: r.user.name ?? null, email: r.user.email ?? null, roles: d.roles, iat: nowSec, exp: nowSec + ttl };
@@ -1750,7 +1782,10 @@ function configFromEnv(env) {
     testMemberUser2: (env("TEST_MEMBER_USER_2") || "").trim(),
     testMemberPasswordHash2: (env("TEST_MEMBER_PASSWORD_HASH_2") || "").trim(),
     testMemberUser3: (env("TEST_MEMBER_USER_3") || "").trim(),
-    testMemberPasswordHash3: (env("TEST_MEMBER_PASSWORD_HASH_3") || "").trim()
+    testMemberPasswordHash3: (env("TEST_MEMBER_PASSWORD_HASH_3") || "").trim(),
+    freeBridgeUrl: (env("WHOP_FREE_BRIDGE_URL") || "").trim(),
+    testCommunityUser: (env("TEST_COMMUNITY_USER") || "").trim(),
+    testCommunityPasswordHash: (env("TEST_COMMUNITY_PASSWORD_HASH") || "").trim()
   };
 }
 

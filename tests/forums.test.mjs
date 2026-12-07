@@ -57,7 +57,7 @@ test("forum rules, likes, replies, moderation, alerts and the bot feed", async (
       assert.equal((await s.api(pilot, "profile", "PUT", { username: "tester_1" })).status, 409, "taken, ignoring case");
       assert.equal((await s.api(pilot, "profile", "PUT", { username: "Pilot_9" })).status, 200);
       assert.equal((await s.api(boss, "profile", "PUT", { username: "BossMod" })).status, 200);
-      assert.deepEqual((await s.api(boss, "profile")).json, { username: "BossMod", admin: true });
+      assert.deepEqual((await s.api(boss, "profile")).json, { username: "BossMod", admin: true, readOnly: false });
       assert.equal((await s.api(me, "profile", "PUT", { username: "Tester_2" })).status, 200, "rename frees the old name");
       assert.equal((await s.api(pilot, "profile", "PUT", { username: "Tester_1" })).status, 200);
       assert.equal((await s.api(pilot, "profile", "PUT", { username: "Pilot_9" })).status, 200);
