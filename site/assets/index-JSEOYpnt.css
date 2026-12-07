@@ -87,13 +87,13 @@ body { min-width: 320px; }
 }
 
 
-/* Last-five prop form: 3/5 is amber; 0-2/5 remains red; 4-5/5 remains green. */
+/* Last-five prop form: 4-5/5 green, 3/5 grey, 0-2/5 red (border only). */
 .mbk-chip.is-l5-neutral {
-  border-color: #f59e0b !important;
+  border-color: #94a3b8 !important;
   border-width: 2px !important;
 }
 html[data-mb-style="d"] .mbk-chip.is-l5-neutral {
-  border-color: #d97706 !important;
+  border-color: #64748b !important;
   border-width: 2px !important;
 }
 
