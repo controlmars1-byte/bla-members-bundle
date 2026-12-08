@@ -82,8 +82,8 @@ function lcTemplateSync(uow,entry,nowIso,latestLegs){
 }
 function lcSyncMissed(entry,today,nowIso){
   if(entry.status!=="active")return false;
-  if(today>=entry.deadlineDate){entry.status="expired";entry.expiredAt=nowIso;entry.endReason="12-day window expired";return true;}
   if(lcCurrentAttempt(entry))return false;
+  if(today>=entry.deadlineDate){entry.status="expired";entry.expiredAt=nowIso;entry.endReason="12-day window expired";return true;}
   const through=entry.skipThroughDate||entry.lastActivityDate||entry.startDate;
   const first=lcAddDays(through,1),missed=lcDayDiff(first,today);
   if(missed<=0)return false;
@@ -171,7 +171,7 @@ function lcEntryOut(entry,nowMs){
   const legsFuture=attempt&&(attempt.legs||[]).some(l=>Date.parse(l.tipUTC)>nowMs);
   const daysLeft=Math.max(0,lcDayDiff(today,entry.deadlineDate));
   return {
-    id:entry.id,templateId:entry.templateId,sourceType:entry.sourceType,sourceName:entry.sourceName||null,isCreator:!!entry.isCreator,
+    id:entry.id,templateId:entry.templateId,sourceType:entry.sourceType,sourceName:entry.sourceName||null,name:entry.name||"Member Ladder",createdAt:entry.createdAt,isCreator:!!entry.isCreator,
     entryCoins:bltTok(entry.entryC),rolloverCoins:bltTok(entry.rolloverC),payoutCoins:entry.payoutC===undefined?null:bltTok(entry.payoutC),
     currentLevel:entry.currentLevel,levelName:LC_LEVEL_NAMES[Math.min(LC_LEVEL_COUNT-1,Math.max(0,entry.currentLevel-1))],
     skipDays:entry.skipDays,daysLeft,startDate:entry.startDate,deadlineDate:entry.deadlineDate,lastActivityDate:entry.lastActivityDate,
@@ -207,8 +207,8 @@ async function lcDirectory(kv2,deps,nowMs){
   return {memberLadders,top3Ladders,aiLadders,listedSelections,marketSelections,scheduleAvailable:Array.isArray(games)};
 }
 async function lcRequestId(b){const v=typeof b.requestId==="string"?b.requestId.trim():"";return /^[A-Za-z0-9_-]{8,80}$/.test(v)?v:null;}
-async function lcCreate(req,user,kv2,deps,now,sourceType){
-  const b=await body(req),requestId=await lcRequestId(b);
+async function lcCreate(req,user,kv2,deps,now){
+  const b=await body(req),requestId=await lcRequestId(b),sourceType=b.sourceType==="top3"?"top3":"member";
   if(!requestId)return deny(400,"A unique request ID is required to prevent duplicate entry charges.");
   const resolved=await lcResolveLegs(b.legs,kv2,deps,now.getTime());
   if(resolved.error)return deny(400,resolved.error);
@@ -362,7 +362,7 @@ async function lcRoute(req,route,m,user,admin,kv2,deps,now,url){
     }
     if(route==="ladders/create"){
       if(m!=="POST")return deny(405,"POST only");
-      const b=await body(req);return lcCreate(req,user,kv2,fetchDeps,now,b.sourceType==="top3"?"top3":"member");
+      return lcCreate(req,user,kv2,fetchDeps,now);
     }
     if(route==="ladders/follow"){
       if(m!=="POST")return deny(405,"POST only");
