@@ -14,6 +14,17 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec — ChatGPT: deploy latest main only (Tiffany instruction)
+- Before every manual Render deployment, fetch the current latest commit SHA on GitHub `main`.
+- Trigger a deployment of the service's latest commit on `main` only. Never select, pin, or redeploy an older commit SHA.
+- After triggering, monitor the Render deploy until it reaches `live`.
+- Verify the deployed commit SHA reported by Render exactly matches the latest `main` SHA fetched immediately before triggering. If main advances during the deployment, do not report the deployment as current; trigger a fresh deploy of the then-latest main commit and verify again.
+- Only after the live deployment SHA matches latest main may the deployment be recorded as complete in these notes.
+- If deployment fails, follow the existing rollback procedure; never roll back over newer main changes. Re-check latest main before any recovery deploy.
+- Tiffany reports the 5X Twin Engines change independently went live after the previous test redeploy; treat that as the current production state and do not overwrite it with an older commit.
+- Signed: ChatGPT
+
+
 ### 9 Dec 01:xx — ChatGPT: requested production redeploy
 - Tiffany requested “deploy”. No feature merge or production code change had occurred; this was a manual redeploy of the existing `main` commit only.
 - Render service: `bla-members-backup` (`srv-dcafpdt9el5s73992lh0`).
