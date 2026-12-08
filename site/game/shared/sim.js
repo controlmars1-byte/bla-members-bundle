@@ -56,7 +56,7 @@ export function stepPlayer(p, input, t) {
       targetVz = PLAYER.diveSpeed; targetVx = input.x * PLAYER.strafeSpeed * 0.35;
     } else {
       targetVx = input.x * PLAYER.strafeSpeed;
-      targetVz = Math.max(0, input.forward) * PLAYER.baseSpeed; // no reversing (keeps server sim simple)
+      targetVz = PLAYER.baseSpeed; // auto-run: always moving forward (LOLBeans-style); player only steers + jumps
     }
   }
   const air = p.grounded ? 1 : 0.6;

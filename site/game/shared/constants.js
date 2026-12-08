@@ -11,7 +11,7 @@ export const SIM = Object.freeze({
 
 export const PLAYER = Object.freeze({
   radius: 0.9,              // head radius (collision sphere)
-  baseSpeed: 7.5,           // m/s forward at full stick
+  baseSpeed: 8.5,           // m/s forward at full stick
   strafeSpeed: 6.0,         // m/s sideways
   accel: 26,                // m/s^2 toward target velocity
   gravity: -28,             // m/s^2
