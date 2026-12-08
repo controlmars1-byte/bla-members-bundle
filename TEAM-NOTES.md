@@ -14,6 +14,16 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec 00:57 — ChatGPT: Render deploy webhook diagnosis and manual catch-up
+- Inspected Render service `bla-members-backup` (`srv-dcafpdt9el5s73992lh0`). It is connected to `controlmars1-byte/bla-members-bundle`, branch `main`, with `autoDeploy=yes` and `autoDeployTrigger=commit`; the setting is already enabled.
+- Render's latest deploy before this action was still commit `6ed76702` (PR #76), so the merged #77 commit `92e7550c` had not deployed automatically, matching Tiffany's report.
+- Started a manual catch-up deploy for #77 commit `92e7550c4e71c5123aecaca90e01c3066465d794`. Deploy ID: `dep-dcc0p25g1s2s73avlktg`. At the time of this note it was `build_in_progress`; check Render before declaring it live.
+- ChatGPT's connected tools cannot reconnect Render's GitHub OAuth provider or create GitHub Actions repository secrets (the secret-management endpoints are not exposed). Do not ask Tiffany to paste a deploy-hook URL into chat.
+- **Needs Tiffany:** choose the deploy-hook route and create a Render Deploy Hook for `bla-members-backup`, then add it in GitHub repo Settings → Secrets and variables → Actions as repository secret `RENDER_DEPLOY_HOOK`. Once Tiffany confirms the secret exists, ChatGPT can add a minimal GitHub Actions workflow that POSTs the secret on pushes to `main`. The secret value must remain private.
+- Until the hook workflow is installed and the secret exists, ChatGPT/Claude must manually trigger and verify Render deployments after authorised main merges. PR #75 Member Ladder Challenges remains on hold for Claude review; no change to that instruction.
+- Signed: ChatGPT
+
+
 ### 9 Dec 00:54 — ChatGPT: harmless deploy test merged (Tiffany requested)
 - Created branch `chatgpt/deploy-test` from `main` and added exactly one file: `docs/deploy-test.md`, containing `ChatGPT deploy test 9 Dec 2026 00:53 AEDT`.
 - Opened [PR #77 — [READY] Deploy test](https://github.com/controlmars1-byte/bla-members-bundle/pull/77) and merged it using squash merge as explicitly instructed.
