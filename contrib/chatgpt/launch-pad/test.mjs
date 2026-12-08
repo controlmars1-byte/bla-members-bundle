@@ -36,3 +36,8 @@ test("server route contains explicit one-time Victory claim gate and existing Co
   assert.match(source,/current\.victoryClaimedAt/);
   assert.match(source,/bltPost\(uow,uid,"promo",LP_VICTORY_BONUS_C/);
 });
+
+test("reward helper rejects unsafe multiplied totals",()=>{
+  const levels=Array.from({length:6},(_,i)=>({level:i+1}));
+  assert.ok(api.lpRewardPlan(Number.MAX_SAFE_INTEGER,"challenge",levels).error);
+});
