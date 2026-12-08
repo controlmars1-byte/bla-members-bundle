@@ -134,11 +134,16 @@ function handleMessage(ws,raw) {
   const player=[...players.values()].find(item=>item.ws===ws);
   if(message.type==="join") {
     if(player) return;
+    if(phase==="results") {
+      for(const previous of players.values()) {
+        if(previous.ws.readyState===WebSocket.OPEN) previous.ws.close(1000,"New prototype race lobby");
+      }
+      players.clear();phase="lobby";savedResults=null;countdownAt=null;lastCountdownValue=null;
+    }
     if(phase==="running"||players.size>=maxPlayers) {
       safeSend(ws,{type:"error",message:players.size>=maxPlayers?"Lobby is full (8 players maximum).":"The race has already started."});
       ws.close();return;
     }
-    if(phase==="results") { players.clear();phase="lobby";savedResults=null;countdownAt=null; }
     const id=randomUUID();
     const character=allowedCharacters.has(message.character)?message.character:"bloop";
     const entry={id,name:"Player "+(players.size+1),character,ws,x:0,progress:0,input:{x:0,forward:0,jump:false,dive:false},jumpUntil:0,diveUntil:0,lastJump:false,lastDive:false,hitCooldown:0,finished:false,finishTime:null};
