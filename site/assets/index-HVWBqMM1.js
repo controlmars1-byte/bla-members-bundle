@@ -333,16 +333,24 @@ function blaKelly(){
     a.jsx("p",{className:"bt-small",children:"Example: a 3% edge at -110 is 3.3% full Kelly, so ¼ Kelly is about 0.8% of bankroll."}));
 }
 function blaMiddleCalc(){
-  const[ol,setOl]=S.useState("12.5"),[oo,setOo]=S.useState("-110"),[ul,setUl]=S.useState("13.5"),[uo,setUo]=S.useState("-110"),[st,setSt]=S.useState("100");
+  const[ol,setOl]=S.useState("12.5"),[oo,setOo]=S.useState("-110"),[ul,setUl]=S.useState("13.5"),[uo,setUo]=S.useState("-110"),[st,setSt]=S.useState("100"),[subject,setSubject]=S.useState(""),[overBook,setOverBook]=S.useState(""),[underBook,setUnderBook]=S.useState(""),[psBusy,setPsBusy]=S.useState(!1),[psMsg,setPsMsg]=S.useState("");
   const L1=blaNum(ol),L2=blaNum(ul),d1=blaDec(oo),d2=blaDec(uo),k=blaNum(st),ok=L1!=null&&L2!=null&&L2>L1&&!!d1&&!!d2&&k>0;
   const both=ok?k*(d1-1)+k*(d2-1):0,oWin=ok?k*(d1-1)-k:0,uWin=ok?k*(d2-1)-k:0;
+  const badPsLines=ok&&(L1<0||L2<0||!Number.isInteger(L1*2)||!Number.isInteger(L2*2)||(!Number.isInteger(L1)&&!Number.isInteger(L2)));
+  const psMissing=[!subject.trim()?"subject/matchup":null,!overBook.trim()?"Over bookmaker":null,!underBook.trim()?"Under bookmaker":null,badPsLines?"non-negative half-point lines (with at least one whole line)":null,ok&&(d1>50||d2>50)?"decimal odds no higher than 50.00":null].filter(Boolean);
+  const psValid=ok&&psMissing.length===0;
+  const addToPending=async()=>{if(psBusy||!psValid)return;setPsBusy(true);setPsMsg("");try{await blaPsAddMiddle({subject:subject.trim(),over:{line:L1,price:oo,dec:d1,book:overBook.trim()},under:{line:L2,price:uo,dec:d2,book:underBook.trim()}});setPsMsg("Added to Pending Slips.");window.dispatchEvent(new CustomEvent("bla:ps-changed"));}catch(e){setPsMsg(e&&e.message?e.message:"Could not add this middle.");}finally{setPsBusy(false);}};
   const lo=ok?Math.floor(L1)+1:0,hi=ok?Math.ceil(L2)-1:0,zone=!ok?"":lo>hi?"No whole-number result lands between these lines.":lo===hi?"exactly "+lo:lo+" to "+hi;
   return blaTvH("section",{className:"bt-card","data-testid":"tool-middle","aria-labelledby":"bt-mid-h"},
     a.jsx("h3",{id:"bt-mid-h",children:"Middle calculator"}),
     a.jsx("p",{className:"bt-p",children:"Bet the over at one number and the under at a higher number. If the result lands between them, both bets win."}),
     blaTvH("div",{className:"bt-in2"},a.jsx(blaField,{label:"Over line",value:ol,onChange:setOl}),a.jsx(blaField,{label:"Over odds",value:oo,onChange:setOo}),a.jsx(blaField,{label:"Under line",value:ul,onChange:setUl}),a.jsx(blaField,{label:"Under odds",value:uo,onChange:setUo})),a.jsx(blaHint,{}),
     a.jsx(blaField,{label:"Stake on each side",value:st,onChange:setSt}),
+    blaTvH("div",{className:"bt-in3"},a.jsx(blaField,{label:"Subject / matchup",value:subject,onChange:setSubject}),a.jsx(blaField,{label:"Over bookmaker",value:overBook,onChange:setOverBook}),a.jsx(blaField,{label:"Under bookmaker",value:underBook,onChange:setUnderBook})),
     ok?blaTvH("div",{className:"bt-outs","aria-live":"polite"},a.jsx(blaOut,{label:"Middle hits ("+zone+")",value:blaMoney(both),big:!0,tone:"good"}),a.jsx(blaOut,{label:"Only the over wins",value:blaMoney(oWin),tone:oWin<0?"bad":"good"}),a.jsx(blaOut,{label:"Only the under wins",value:blaMoney(uWin),tone:uWin<0?"bad":"good"})):a.jsx("p",{className:"bt-err",role:"status",children:"The under line must be higher than the over line, with odds and a stake."}),
+    ok?a.jsx("button",{type:"button",className:"bt-btn",disabled:psBusy||!psValid,onClick:addToPending,children:psBusy?"Adding…":"Add to Pending"}):null,
+    ok&&psMissing.length?a.jsx("p",{className:"bt-small",children:"Enter "+psMissing.join(", ")+" to enable Add to Pending."}):null,
+    psMsg?a.jsx("p",{className:"ps-add-msg",role:"status",children:psMsg}):null,
     ok&&!blaComm.v?a.jsx("button",{type:"button",className:"mh-send","data-testid":"send-to-hub",onClick:()=>{blaMhDraft.v={ol,oo,ul,uo,st};blaSetGo("middling")},children:"Send to Middling Hub"}):null,
     a.jsx("p",{className:"bt-small",children:"Example: over 12.5 and under 13.5 at -110, $100 each. A result of 13 wins both (+$181.82); anything else loses $9.09."}));
 }
@@ -471,7 +479,7 @@ function blaThreadView({id,me,onChanged,onName}){
       blaTvH("div",{className:"fm-meta"},a.jsx("b",{children:r.by}),r.staff?a.jsx("span",{className:"fm-staff",children:"Black Label"}):null,a.jsx("span",{children:blaAgo(r.at)}),r.removed?a.jsx("span",{className:"fm-flag",children:r.removed==="mod"?"Removed by a moderator":"Deleted by the author"}):null,me.admin&&r.reports?a.jsx("span",{className:"fm-flag",children:r.reports+" report"+(r.reports===1?"":"s")}):null),
       a.jsx("p",{className:"fm-body",children:r.body}),
       blaTvH("div",{className:"fm-actions"},a.jsx(blaLikeBtn,{id,replyId:r.id,likes:r.likes,liked:r.liked,mine:r.mine,ro:me.ro}),a.jsx(blaReportBtn,{id,replyId:r.id,mine:r.mine||me.ro}),a.jsx(blaRemoveBtn,{id,replyId:r.id,mine:r.mine,admin:me.admin,removed:r.removed,onDone:load})))},r.id))}):a.jsx("p",{className:"fm-small",children:"No replies yet."}),
-    t.removed?null:me.ro?a.jsx("p",{className:"fm-small",children:"Replies are for members."}):me.username?a.jsxs("form",{className:"fm-replyf",onSubmit:send,children:[a.jsx("label",{className:"fm-sr",htmlFor:"fm-r-"+id,children:"Your reply"}),a.jsx("textarea",{id:"fm-r-"+id,className:"bt-in",rows:2,maxLength:1e3,value:txt,placeholder:"Write a reply",onChange:e=>setTxt(e.target.value)}),rerr?a.jsx("p",{className:"bt-warn",role:"alert",children:rerr}):null,a.jsx("button",{type:"submit",className:"bt-btn","data-testid":"forum-reply-send",disabled:busy||txt.trim().length<2,children:busy?"Sending…":"Reply"})]}):onName?a.jsx(blaUsernameForm,{onDone:onName}):a.jsx("p",{className:"fm-small",children:"Choose a username with New post to reply."}));
+    (t.moderationStatus||"approved")==="approved"?(t.removed?null:me.ro?a.jsx("p",{className:"fm-small",children:"Replies are for members."}):me.username?a.jsxs("form",{className:"fm-replyf",onSubmit:send,children:[a.jsx("label",{className:"fm-sr",htmlFor:"fm-r-"+id,children:"Your reply"}),a.jsx("textarea",{id:"fm-r-"+id,className:"bt-in",rows:2,maxLength:1e3,value:txt,placeholder:"Write a reply",onChange:e=>setTxt(e.target.value)}),rerr?a.jsx("p",{className:"bt-warn",role:"alert",children:rerr}):null,a.jsx("button",{type:"submit",className:"bt-btn","data-testid":"forum-reply-send",disabled:busy||txt.trim().length<2,children:busy?"Sending…":"Reply"})]}):onName?a.jsx(blaUsernameForm,{onDone:onName}):a.jsx("p",{className:"fm-small",children:"Choose a username with New post to reply."})):a.jsx("p",{className:"fm-moderation",children:t.moderationStatus==="rejected"?"Replies are closed on rejected posts.":"Replies open after approval."}));
 }
 function blaThreadCard({t,me,open,onToggle,onChanged,onName}){
   const ref=S.useRef(null),steam=(t.tags||[]).includes("steam");
@@ -557,7 +565,7 @@ function blaPsPanel() {
   const [data,setData]=S.useState({pending:[],approved:[]}), [busy,setBusy]=S.useState(""), [err,setErr]=S.useState("");
   const [units,setUnits]=S.useState({});
   const load=()=>Te("ps/pending","GET").then(x=>setData({pending:x.pending||[],approved:x.approved||[]})).catch(e=>setErr(e.message||"Could not load slips."));
-  S.useEffect(()=>{load();},[]);
+  S.useEffect(()=>{load();const changed=()=>load();window.addEventListener("bla:ps-changed",changed);return()=>window.removeEventListener("bla:ps-changed",changed);},[]);
   const approve=async(s)=>{
     setBusy(s.id);setErr("");
     const payload={id:s.id,sizing:"unit",units:Number(units[s.id]||1)};
