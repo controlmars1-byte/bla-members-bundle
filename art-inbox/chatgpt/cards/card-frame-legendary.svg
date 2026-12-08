@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1050" viewBox="0 0 750 1050" role="img" aria-label="LEGENDARY collectible card frame">
+<defs>
+ <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0D58C"/><stop offset=".48" stop-color="#D8B45A"/><stop offset="1" stop-color="#17191F"/></linearGradient>
+ <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17191F" stop-opacity=".94"/><stop offset="1" stop-color="#08090C" stop-opacity=".98"/></linearGradient>
+ <pattern id="grain" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M0 28 28 0" stroke="#D8B45A" stroke-opacity=".12" stroke-width="1"/></pattern>
+</defs>
+<rect x="10" y="10" width="730" height="1030" rx="42" fill="#090A0C" fill-opacity=".12" stroke="url(#edge)" stroke-width="18"/>
+<rect x="28" y="28" width="694" height="994" rx="31" fill="none" stroke="#D8B45A" stroke-opacity=".62" stroke-width="3"/>
+<path d="M50 160V62Q50 50 62 50H176M574 50H688Q700 50 700 62V160M50 890V988Q50 1000 62 1000H176M574 1000H688Q700 1000 700 988V890" fill="none" stroke="#F0D58C" stroke-width="8" stroke-linecap="round"/>
+<rect x="55" y="190" width="640" height="650" rx="18" fill="url(#grain)" opacity=".5"/>
+<rect x="64" y="200" width="622" height="630" rx="14" fill="none" stroke="#D8B45A" stroke-opacity=".34" stroke-width="2" stroke-dasharray="8 12"/>
+<path d="M76 220h38M76 220v38M674 220h-38M674 220v38M76 810h38M76 810v-38M674 810h-38M674 810v-38" fill="none" stroke="#F0D58C" stroke-width="5"/>
+<path d="M260 105h230" stroke="#D8B45A" stroke-width="2" opacity=".65"/>
+<circle cx="375" cy="105" r="42" fill="#090A0C" stroke="url(#edge)" stroke-width="6"/>
+<path d="M346 120 340 86 359 101 375 76 392 101 410 86 404 120Z" fill="#F0D58C" stroke="#D8B45A" stroke-width="3" stroke-linejoin="round"/>
+<path d="M354 124h42" stroke="#D8B45A" stroke-width="5" stroke-linecap="round"/>
+<path d="M80 872h590" stroke="#D8B45A" stroke-opacity=".8" stroke-width="3"/>
+<path d="M80 882h590" stroke="#F0D58C" stroke-opacity=".25" stroke-width="1"/>
+<rect x="64" y="900" width="622" height="92" rx="18" fill="url(#plate)" stroke="#D8B45A" stroke-width="3"/>
+<path d="M90 923h90M570 923h90" stroke="#F0D58C" stroke-width="3" stroke-linecap="round"/>
+<circle cx="375" cy="946" r="18" fill="none" stroke="#D8B45A" stroke-width="3"/>
+<path d="M363 946q12-17 24 0q-12 17-24 0M375 928v36" fill="none" stroke="#F0D58C" stroke-width="2"/>
+<path d="M42 270V780M708 270V780" stroke="#D8B45A" stroke-opacity=".18" stroke-width="2"/>
+<path d="M110 170l16-16 16 16-16 16ZM624 170l16-16 16 16-16 16Z" fill="#D8B45A" opacity=".7"/>
+<path d="M110 865l16-16 16 16-16 16ZM624 865l16-16 16 16-16 16Z" fill="#D8B45A" opacity=".7"/>
+</svg>
