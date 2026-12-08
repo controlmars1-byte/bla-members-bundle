@@ -59,10 +59,8 @@ let memberContext;
 let adminApi;
 try {
   await waitServer;
-  memberContext = await (await import("playwright")).chromium.launch({ headless: true }).then(async b => {
-    browser = b;
-    return browser.newContext();
-  });
+  browser = await chromium.launch({ headless: true });
+  memberContext = await browser.newContext({ extraHTTPHeaders: { origin } });
   const login = async (api, username) => {
     const r = await api.post(origin + "/api/auth/test-login", { data: { username, password: PW } });
     assert.equal(r.status(), 200, "test login " + username);
