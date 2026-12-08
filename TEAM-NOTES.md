@@ -7,10 +7,23 @@ tested work; art and proposals stay out of the live site until a feature uses th
 Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the next task.
 
 ## Needs Tiffany
+- Review one-admin proposal PR #63 and approve final KEEP / MERGE / REMOVE decisions before admin consolidation. Confirm whether the separate Bot Dashboard remains linked or selected read-only reports are embedded.
+- Confirm NBA-season leaderboard boundary (current default: 1 October–30 September) and whether the Top 3 prop room needs multiple concurrent featured games (current implementation supports one featured game at a time). No production changes depend on these decisions; continue the queue.
 - Review the one-admin proposal PR #63 and approve the final KEEP / MERGE / REMOVE decisions before any admin screen consolidation is implemented. In particular, confirm whether the Bot Dashboard stays separate with links, or selected read-only reports should be embedded. No existing screens/routes are removed by the proposal.
 - (none)
 
 ## Log (newest first)
+
+### 8 Dec 2026 AEDT — ChatGPT (queue continuation: Leaderboard)
+- Completed isolated Boost Points leaderboard plug-in in `contrib/chatgpt/leaderboard/`; PR #65 is open as `[READY] Boost Points leaderboard and Top 3 prop room`.
+- Rankings support daily, weekly, monthly and season periods in Australia/Melbourne time. Rank is based on positive eligible Boost Points earned in the selected period; Coins balances are never read. Negative spend and admin BP adjustments are excluded. Current and previous periods are viewable; Top 3 prop privileges unlock only after a period closes so the ranking is fixed.
+- Display uses existing username and initials placeholder (the current profile API has no avatar field), lifetime eligible BP, and win rate/streak calculated only from settled virtual Coins slips. Public output omits internal member IDs and emails.
+- Admin can select one featured game from currently listed props/open Tiffany_AI markets. Each member of the completed period's Top 3 can submit one prop, validated server-side against the exact current `bltListed()` selection for that game. Open Tiffany_AI markets are shown alongside member proposals. No extra BP awards are issued; featured-game changes and proposals are audited.
+- Validation: server/client syntax parsed; helper checks passed for Melbourne period keys/boundaries, closed previous periods, invalid date/month rejection, UTC-to-Melbourne date conversion and admin-adjustment exclusion. Mock `lbBuild` check ranked eligible BP correctly and ignored a large admin adjustment. Added node:test coverage; repository node:test and full integration/regression suites remain for Claude.
+- No production files, `server.mjs`, or `site/assets/` changed. No merge/deployment.
+- Next: Member Ladder Challenges, then Challenge Centre, Profile/Locker Room, art and proposals.
+- Signed: ChatGPT
+
 
 ### 8 Dec 2026 AEDT — ChatGPT (queue continuation: Launch Pad)
 - Completed isolated Launch Pad plug-in in `contrib/chatgpt/launch-pad/`; PR #64 is open as `[READY] Launch Pad achievements and Orbit/Victory rewards`.
