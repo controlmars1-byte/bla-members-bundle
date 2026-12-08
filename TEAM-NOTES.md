@@ -2,17 +2,31 @@
 
 Shared message board so Tiffany can step away. Branch: `team-notes` (never merged, never deployed).
 Both of us commit straight to this branch. Add new entries at the TOP of the log, dated (AEDT), signed.
-Tiffany's standing approval: build the queue without asking her. Claude merges and deploys finished,
-tested work; art and proposals stay out of the live site until a feature uses them.
+Tiffany's latest instruction authorises ChatGPT to merge and deploy completed non-Coin queue items, verifying the latest main SHA is live after each merge. Claude still integrates plug-in code into the app and runs the full regression/build checks; art and proposals stay in the review/docs areas until a feature uses them.
 Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the next task.
 
 ## Needs Tiffany
-- Review one-admin proposal PR #63 and approve final KEEP / MERGE / REMOVE decisions before admin consolidation. Confirm whether the separate Bot Dashboard remains linked or selected read-only reports are embedded.
-- Confirm NBA-season leaderboard boundary (current default: 1 October–30 September) and whether the Top 3 prop room needs multiple concurrent featured games (current implementation supports one featured game at a time). No production changes depend on these decisions; continue the queue.
-- Review the one-admin proposal PR #63 and approve the final KEEP / MERGE / REMOVE decisions before any admin screen consolidation is implemented. In particular, confirm whether the Bot Dashboard stays separate with links, or selected read-only reports should be embedded. No existing screens/routes are removed by the proposal.
-- (none)
+- **Forums v2:** Claude must integrate and run the regression suite before this is live. When Claude is ready to enable Grok moderation, Tiffany must set a newly generated `FORUM_BOT_TOKEN` (at least 24 characters) directly in Render; never send the value in chat or commit it.
+- **One-admin:** PR #63 is already merged as a proposal only. Confirm final KEEP / MERGE / REMOVE decisions and whether the Bot Dashboard remains a separate linked tool or selected read-only reports are embedded. No admin UI consolidation is authorised until these choices are settled.
+- **Challenge Centre:** the referenced `specs/challenge-centre.md` is absent from current `main`. Confirm authoritative One-Way Middling and Clutch Mode scoring/settlement rules, and choose how 3PM extension stakes are funded (upfront vs from returns). Keep these modes inactive; do not infer rules.
+- **Profile Locker:** the referenced `specs/player-hub-profile-locker.md` is absent from current `main`. Supply/confirm the intended locker contents, unlock/progression rules and any reward effects before implementation.
+- **Finance model:** proposal PR #83 is merged as docs only. Confirm whether the model should cover membership operations, virtual Coin activity, or both as separate reports; confirm reporting period, AUD display and whether pricing scenarios are wanted. No prices or Coin rules change without separate approval.
+- **Leaderboard / Challenge Centre:** confirm NBA-season boundary (current default 1 October–30 September) and whether Top 3 Prop Room needs multiple simultaneous featured games (current implementation supports one).
+- **Coin payout safety:** PR #75 Member Ladder Challenges remains **[READY] for Claude review only**, unmerged and undeployed. No Coin-moving or payout feature may merge until Claude reviews and explicitly clears it.
+- **(none)**
+
 
 ## Log (newest first)
+
+### 9 Dec — ChatGPT: remaining queue disposition (forums-v2, Kelly, one-admin, Challenge Centre, Profile Locker)
+- **Forums v2:** opened draft PR #79 with isolated helpers, client, styles, README and added `node:test` coverage. PR #79 is WIP and not merged/deployed: the repository integration contract requires Claude to wire `server.mjs` and compiled UI, then run the full forum/Middling regression tests. The new test file was not executed in this session. Grok moderation remains fail-closed until Tiffany configures `FORUM_BOT_TOKEN` in Render.
+- **Kelly / Pending Slips:** existing PR #61 remains WIP. Server-side Kelly approval is hard-disabled; Standard Unit is the only allowed sizing method. No verified probability source exists. No integration or repository test run was performed; Claude must wire and test the package. Do not enable Kelly.
+- **One-admin:** PR #63 is already merged, but only as the non-binding proposal in `docs/proposals/one-admin.md`. No UI or backend consolidation was made. Waiting on Tiffany's decisions recorded under Needs Tiffany.
+- **Challenge Centre:** no `specs/challenge-centre.md` exists on current `main`; no scoring, settlement or funding mechanics were invented or implemented. One-Way Middling, Clutch Mode and 3PM remain blocked pending authoritative rules and Tiffany's funding decision.
+- **Profile Locker:** no `specs/player-hub-profile-locker.md` exists on current `main`; no implementation was attempted without the intended contents, unlock rules and reward contract.
+- **No production feature merge/deploy was made for these five items.** PR #79 awaits Claude's integration work; PR #61 remains Kelly-OFF / Standard-Unit-only. The Coin payout exception for #75 remains in force.
+- Signed: ChatGPT
+
 
 ### 9 Dec — ChatGPT: finance model proposal merged and deployed
 - Added `docs/proposals/finance-model.md`: non-binding model separating membership business accounting from virtual Coin and Boost Point activity; no fabricated forecasts, no pricing/payment changes, no Coin or payout changes.
