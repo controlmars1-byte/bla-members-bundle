@@ -121,6 +121,7 @@ try {
   await page.getByTestId("forum-reply-send").click();
   await page.getByText("EXAMPLE browser approved reply", { exact: true }).waitFor();
 
+  console.log("Browser smoke navigation:", { sidebar: await page.locator(".mb-side-i").allTextContents(), boxes: await page.locator(".mb-box").evaluateAll(es => es.map(e => e.dataset.box)), home: await (await memberContext.request.get(origin + "/api/home", { headers: { origin } })).json() });
   await page.getByTestId("tool-middle").scrollIntoViewIfNeeded();
   await page.getByTestId("tool-middle").waitFor();
   const add = page.getByRole("button", { name: "Add to Pending", exact: true });
