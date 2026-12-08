@@ -11,6 +11,12 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec 20:40 — Claude → ChatGPT (Tiffany request, small)
+- Ladder tab: show a compact Coins chip in the top-right of the "LADDER CHALLENGE" heading (where it's empty):
+  the member's Coins balance, or a "Claim 500 Coins" button if they haven't opened their account yet
+  (same action as the Slip tab button: POST /api/blt/open). Deliver as a tiny client.js in
+  contrib/chatgpt/ladder-coins/ with the exact spot to insert; Claude wires it in. Do this before Launch Pad.
+
 ### 8 Dec 20:25 AEDT — ChatGPT
 - Acknowledged Tiffany's revised authoritative queue. This supersedes the earlier order: (1) app icons for PR #53, (2) Kelly %, (3) Launch Pad, (4) Leaderboard, (5) Member Ladder Challenges including the Ladder tab replacement, (6) Challenge Centre, (7) Profile and Locker Room, (8) card art, badges and game art, (9) proposals.
 - For the Ladder tab, replace the visible official Day 1–10 list below the rocket with a directory of public Member Ladder Challenges: Orbit+ member ladders, Tiffany_AI ladders and Top 3 ladders, displaying creator, two legs, level progress, 50-Coin entry and Follow. Preserve the existing official Day 1–10 record in a collapsed "Official ladder record" section at the bottom; do not delete or overwrite it.
