@@ -1,0 +1,301 @@
+// LOLNBA — Streetball City course. SHARED by browser client and game-server.
+// RULE: every obstacle's motion is a PURE FUNCTION of raceTime (seconds since the
+// start gun). No Math.random, no Date.now, no DOM, no Three.js. The server imports
+// this exact file in M2 and gets identical results.
+
+import { SIM, PLAYER } from "./constants.js";
+
+export const COURSE = Object.freeze([
+  {
+    id: "o1", type: "rolling-balls", label: "ROLLING BASKETBALLS", z: 40, length: 26,
+    balls: [
+      { x0: -6, dir: 1, speed: 6.5, radius: 1.3, zOff: 0, phase: 0.0 },
+      { x0: 6, dir: -1, speed: 5.5, radius: 1.3, zOff: 8, phase: 0.7 },
+      { x0: -6, dir: 1, speed: 7.5, radius: 1.1, zOff: 16, phase: 1.9 },
+    ],
+  },
+  {
+    id: "o2", type: "rotating-hoops", label: "ROTATING HOOPS", z: 86, length: 10,
+    hoops: [
+      { xCenter: -3, zOff: 0, radius: 2.3, angSpeed: 1.4, phase: 0 },
+      { xCenter: 3, zOff: 6, radius: 2.3, angSpeed: -1.1, phase: 1.3 },
+    ],
+  },
+  {
+    id: "o3", type: "disappearing-tiles", label: "DISAPPEARING TILES", z: 112, length: 24,
+    tileSize: 3, cols: 4, rows: 8, period: 2.6, visibleFraction: 0.62,
+  },
+  {
+    id: "o4", type: "spring-pads", label: "SPRING DUNK PADS", z: 150, length: 14,
+    pads: [ { x: -4, zOff: 2, radius: 1.6, launch: 15 }, { x: 4, zOff: 2, radius: 1.6, launch: 15 }, { x: 0, zOff: 9, radius: 1.6, launch: 17 } ],
+    gapZ: 6, gapLength: 7,
+  },
+  {
+    id: "o5", type: "swinging-nets", label: "SWINGING NETS", z: 182, length: 20,
+    nets: [
+      { zOff: 0, pivotY: 9, armLength: 6.5, amplitude: 1.05, period: 2.4, phase: 0.0, halfWidth: 1.4 },
+      { zOff: 7, pivotY: 9, armLength: 6.5, amplitude: 1.05, period: 2.4, phase: 1.2, halfWidth: 1.4 },
+      { zOff: 14, pivotY: 9, armLength: 6.5, amplitude: 1.05, period: 2.9, phase: 0.6, halfWidth: 1.4 },
+    ],
+  },
+  {
+    id: "o6", type: "moving-backboard", label: "MOVING BACKBOARD", z: 218, length: 10,
+    halfWidth: 4.2, height: 3.4, period: 3.2, travel: 4.4, gapHalf: 1.9,
+  },
+  {
+    id: "o7", type: "sneaker-cannon", label: "SNEAKER CANNON", z: 250, length: 34,
+    cannons: [
+      { x: -7.5, zOff: 4, interval: 1.6, phase: 0.0, speed: 14, radius: 0.75 },
+      { x: 7.5, zOff: 14, interval: 1.9, phase: 0.8, speed: 13, radius: 0.75 },
+      { x: -7.5, zOff: 24, interval: 1.4, phase: 0.4, speed: 15, radius: 0.75 },
+    ],
+  },
+  {
+    id: "o8", type: "shot-clock-platform", label: "SHOT-CLOCK PLATFORM", z: 300, length: 30,
+    platformHalf: 4.5, cycle: 24, warnAt: 5, dropFor: 3.5,
+  },
+]);
+
+export const FINISH_Z = SIM.courseLength;
+
+// ---------- helpers ----------
+export const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+const TAU = Math.PI * 2;
+
+// Ping-pong between -range..+range at `speed` m/s starting from x0 heading dir.
+function pingPong(x0, dir, speed, range, t) {
+  const span = range * 2;
+  const travelled = (x0 + range) + dir * speed * t;
+  const m = ((travelled % (span * 2)) + span * 2) % (span * 2);
+  return (m <= span ? m : span * 2 - m) - range;
+}
+
+// ---------- per-obstacle state (pure) ----------
+// Returns the renderable/collidable state of one obstacle at raceTime.
+export function obstacleState(def, t) {
+  switch (def.type) {
+    case "rolling-balls":
+      return {
+        balls: def.balls.map((b) => ({
+          x: pingPong(b.x0, b.dir, b.speed, SIM.laneHalfWidth - b.radius, t + b.phase),
+          z: def.z + b.zOff,
+          y: b.radius,
+          radius: b.radius,
+          spin: ((t + b.phase) * b.speed) / b.radius,
+        })),
+      };
+    case "rotating-hoops":
+      return {
+        hoops: def.hoops.map((h) => ({
+          x: h.xCenter, z: def.z + h.zOff, y: 2.6, radius: h.radius,
+          angle: (h.phase + h.angSpeed * t) % TAU,
+        })),
+      };
+    case "disappearing-tiles": {
+      const tiles = [];
+      const half = (def.cols * def.tileSize) / 2;
+      for (let r = 0; r < def.rows; r++) {
+        for (let c = 0; c < def.cols; c++) {
+          // Deterministic pseudo-pattern: each tile gets a fixed phase offset
+          const seed = ((r * 7 + c * 13) % 10) / 10;
+          const phaseT = ((t / def.period) + seed) % 1;
+          const visible = phaseT < def.visibleFraction;
+          const warn = visible && phaseT > def.visibleFraction - 0.22;
+          tiles.push({
+            x: -half + def.tileSize * (c + 0.5),
+            z: def.z + def.tileSize * (r + 0.5),
+            size: def.tileSize, visible, warn,
+          });
+        }
+      }
+      return { tiles };
+    }
+    case "spring-pads":
+      return {
+        pads: def.pads.map((p) => ({ x: p.x, z: def.z + p.zOff, radius: p.radius, launch: p.launch, bounce: Math.max(0, Math.sin(t * 6)) })),
+        gap: { zStart: def.z + def.gapZ, zEnd: def.z + def.gapZ + def.gapLength },
+      };
+    case "swinging-nets":
+      return {
+        nets: def.nets.map((n) => {
+          const ang = n.amplitude * Math.sin((TAU * (t + n.phase)) / n.period);
+          return {
+            z: def.z + n.zOff, pivotY: n.pivotY, angle: ang,
+            x: Math.sin(ang) * n.armLength,
+            y: n.pivotY - Math.cos(ang) * n.armLength,
+            halfWidth: n.halfWidth, armLength: n.armLength,
+          };
+        }),
+      };
+    case "moving-backboard": {
+      const x = Math.sin((TAU * t) / def.period) * def.travel;
+      return { board: { x, z: def.z + def.length / 2, halfWidth: def.halfWidth, height: def.height, gapHalf: def.gapHalf } };
+    }
+    case "sneaker-cannon":
+      return {
+        shots: def.cannons.map((c) => {
+          const local = ((t + c.phase) % c.interval + c.interval) % c.interval; // time since this shot fired
+          const dir = c.x < 0 ? 1 : -1;
+          const x = c.x + dir * c.speed * local;
+          const flight = (SIM.laneHalfWidth * 2 + 3) / c.speed;
+          return { x, z: def.z + c.zOff, y: 1.0, radius: c.radius, active: local < flight, cannonX: c.x, dir, muzzle: local < 0.12 };
+        }),
+      };
+    case "shot-clock-platform": {
+      const local = t % def.cycle;
+      const remaining = def.cycle - local;
+      const dropped = remaining <= def.dropFor;
+      const warning = !dropped && remaining <= def.dropFor + def.warnAt;
+      return {
+        platform: {
+          z: def.z + def.length / 2, half: def.platformHalf, length: def.length,
+          dropped, warning, clock: dropped ? 0 : Math.ceil(remaining - def.dropFor),
+          yOffset: dropped ? -8 : 0,
+        },
+      };
+    }
+    default:
+      return {};
+  }
+}
+
+// ---------- collision / interaction (pure) ----------
+// Mutates `p` (a plain player state object), returns an array of event strings.
+// p = { x, y, z, vx, vy, vz, grounded, dive, diveCd, stun, lastSafeX, lastSafeZ, finished, hits }
+export function resolveObstacles(p, t) {
+  const events = [];
+  const r = PLAYER.radius;
+
+  for (const def of COURSE) {
+    if (p.z < def.z - 6 || p.z > def.z + def.length + 6) continue;
+    const s = obstacleState(def, t);
+
+    switch (def.type) {
+      case "rolling-balls":
+        for (const b of s.balls) {
+          const dx = p.x - b.x, dz = p.z - b.z, dy = (p.y + r) - b.y;
+          const sum = r + b.radius;
+          if (dx * dx + dz * dz + dy * dy < sum * sum) hit(p, events, "ball", -Math.sign(dz || 1));
+        }
+        break;
+      case "rotating-hoops":
+        for (const h of s.hoops) {
+          // Hoop is a vertical ring in the x/y plane rotated about Y; treat its two "posts"
+          // (ring edges at ground level) as the hazard, pass through the centre.
+          if (Math.abs(p.z - h.z) > r + 0.4) continue;
+          const px = Math.cos(h.angle) * h.radius, pz = Math.sin(h.angle) * h.radius;
+          for (const sgn of [1, -1]) {
+            const ex = h.x + sgn * px, ez = h.z + sgn * pz;
+            const dx = p.x - ex, dz = p.z - ez;
+            if (dx * dx + dz * dz < (r + 0.45) ** 2 && p.y < 2.2) hit(p, events, "hoop", -1);
+          }
+        }
+        break;
+      case "disappearing-tiles": {
+        if (p.y > 0.05 || p.grounded === false) break; // airborne: nothing to stand on yet
+        const half = (def.cols * def.tileSize) / 2;
+        const inX = p.x > -half && p.x < half;
+        const inZ = p.z > def.z && p.z < def.z + def.rows * def.tileSize;
+        if (!inX || !inZ) break;
+        const c = Math.floor((p.x + half) / def.tileSize), rr = Math.floor((p.z - def.z) / def.tileSize);
+        const tile = s.tiles[rr * def.cols + c];
+        if (tile && !tile.visible) { p.grounded = false; p.falling = true; events.push("fall"); }
+        break;
+      }
+      case "spring-pads":
+        for (const pad of s.pads) {
+          const dx = p.x - pad.x, dz = p.z - pad.z;
+          if (p.grounded && dx * dx + dz * dz < pad.radius * pad.radius && p.y <= 0.05) {
+            p.vy = pad.launch; p.grounded = false; p.vz = Math.max(p.vz, PLAYER.baseSpeed * 1.3);
+            events.push("spring");
+          }
+        }
+        // the gap: if on the ground inside the gap, fall
+        if (p.grounded && p.y <= 0.05 && p.z > s.gap.zStart && p.z < s.gap.zEnd) { p.grounded = false; p.falling = true; events.push("fall"); }
+        break;
+      case "swinging-nets":
+        for (const n of s.nets) {
+          if (Math.abs(p.z - n.z) > r + 0.6) continue;
+          const dx = p.x - n.x;
+          const netTop = n.y + 1.6, netBottom = n.y - 1.6;
+          const headTop = p.y + r * 2;
+          if (Math.abs(dx) < n.halfWidth + r && headTop > netBottom && p.y < netTop) {
+            if (!(p.dive > 0 && p.y < 0.3)) hit(p, events, "net", -1);
+          }
+        }
+        break;
+      case "moving-backboard": {
+        const b = s.board;
+        if (Math.abs(p.z - b.z) > r + 0.35) break;
+        const dx = p.x - b.x;
+        const inGap = Math.abs(dx) < b.gapHalf - r * 0.6;
+        const underBoard = Math.abs(dx) < b.halfWidth;
+        if (underBoard && !inGap && p.y < b.height) hit(p, events, "backboard", -1);
+        break;
+      }
+      case "sneaker-cannon":
+        for (const sh of s.shots) {
+          if (!sh.active) continue;
+          const dx = p.x - sh.x, dz = p.z - sh.z, dy = (p.y + r) - sh.y;
+          const sum = r + sh.radius;
+          if (dx * dx + dz * dz + dy * dy < sum * sum) {
+            if (!(p.dive > 0) && !(p.y > 2.0)) hit(p, events, "sneaker", sh.dir, true);
+          }
+        }
+        break;
+      case "shot-clock-platform": {
+        const pl = s.platform;
+        const onZ = p.z > def.z && p.z < def.z + def.length;
+        const onX = Math.abs(p.x) < pl.half;
+        if (onZ && onX && pl.dropped && p.y <= 0.05 && p.grounded) { p.grounded = false; p.falling = true; events.push("fall"); }
+        if (onZ && !onX && p.y <= 0.05 && p.grounded) { p.grounded = false; p.falling = true; events.push("fall"); }
+        break;
+      }
+    }
+  }
+  return events;
+}
+
+function hit(p, events, kind, dirZ, sideways = false) {
+  if (p.stun > 0) return;
+  p.stun = PLAYER.stunDuration;
+  p.dive = 0;
+  p.hits = (p.hits || 0) + 1;
+  if (sideways) p.x = clamp(p.x + dirZ * 2.5, -SIM.laneHalfWidth, SIM.laneHalfWidth);
+  else p.z = Math.max(0, p.z + dirZ * PLAYER.knockback);
+  p.vz = 0; p.vx = 0;
+  events.push("hit:" + kind);
+}
+
+// Is there solid ground under (x, z) at raceTime t (ignores dynamic tiles; those are handled above)?
+export function groundAt(x, z, t) {
+  // Default: the court is solid everywhere inside the lanes.
+  if (Math.abs(x) > SIM.laneHalfWidth + 0.5) return false;
+  for (const def of COURSE) {
+    if (def.type === "spring-pads") {
+      if (z > def.z + def.gapZ && z < def.z + def.gapZ + def.gapLength) return false;
+    }
+    if (def.type === "disappearing-tiles") {
+      const half = (def.cols * def.tileSize) / 2;
+      if (z > def.z && z < def.z + def.rows * def.tileSize && Math.abs(x) < half) {
+        const c = Math.floor((x + half) / def.tileSize), r = Math.floor((z - def.z) / def.tileSize);
+        const tile = obstacleState(def, t).tiles[r * def.cols + c];
+        return !!(tile && tile.visible);
+      }
+    }
+    if (def.type === "shot-clock-platform") {
+      if (z > def.z && z < def.z + def.length) {
+        if (Math.abs(x) > def.platformHalf) return false;
+        return !obstacleState(def, t).platform.dropped;
+      }
+    }
+  }
+  return true;
+}
+
+// Which obstacle label to show for a given z (for the HUD).
+export function obstacleLabelAt(z) {
+  for (const def of COURSE) if (z >= def.z - 10 && z <= def.z + def.length + 2) return def.label;
+  if (z >= FINISH_Z - 14) return "FINISH LINE";
+  return "";
+}

@@ -1,0 +1,189 @@
+// LOLNBA 3D — M1 solo time trial. Three.js 0.170.0 pinned via import map in index.html.
+
+import * as THREE from "three";
+import { SIM } from "./shared/constants.js";
+import { CHARACTERS, characterById } from "./shared/characters.js";
+import { FINISH_Z, obstacleLabelAt } from "./shared/course.js";
+import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
+import { Arena } from "./arena.js";
+import { buildHead } from "./heads.js";
+import { Input } from "./input.js";
+import { PerfLogger } from "./perf.js";
+
+const $ = (s) => document.querySelector(s);
+const canvas = $("#gl");
+
+// ---------- renderer ----------
+const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+renderer.shadowMap.enabled = false;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#0b1326");
+scene.fog = new THREE.Fog("#0b1326", 60, 170);
+
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 260);
+
+// Lights: one hemisphere + one directional, no shadows (phone budget)
+scene.add(new THREE.HemisphereLight("#9fc4ff", "#2a1d12", 0.9));
+const sun = new THREE.DirectionalLight("#ffe7b8", 1.6); sun.position.set(-18, 40, -20); scene.add(sun);
+const rim = new THREE.DirectionalLight("#65e6c1", 0.5); rim.position.set(20, 15, 40); scene.add(rim);
+
+const arena = new Arena(scene);
+
+// ---------- player ----------
+let selected = CHARACTERS[0];
+let headMesh = null;
+let p = makePlayerState(selected.id);
+function spawnHead() {
+  if (headMesh) scene.remove(headMesh);
+  headMesh = buildHead(selected);
+  scene.add(headMesh);
+}
+spawnHead();
+
+// ---------- HUD / overlay ----------
+const ui = {
+  timer: $("#timer"), status: $("#status"), fill: $("#progress-fill"), obstacle: $("#obstacle-label"),
+  overlay: $("#overlay"), kicker: $("#ov-kicker"), title: $("#ov-title"), copy: $("#ov-copy"),
+  chars: $("#characters"), results: $("#results"), start: $("#btn-start"), perfBtn: $("#btn-perf"), perf: $("#perf"),
+};
+const input = new Input({ joystick: $("#joystick"), stick: $("#stick"), jump: $("#btn-jump"), dive: $("#btn-dive"), onRestart: () => restart() });
+const perf = new PerfLogger(renderer, ui.perf);
+ui.perfBtn.addEventListener("click", () => perf.toggle());
+
+CHARACTERS.forEach((c, i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "character" + (i === 0 ? " selected" : "");
+  b.innerHTML = `<span class="avatar" style="background:${c.skin}">${c.name[0]}</span><b>${c.name}</b><small>#${c.number}</small>`;
+  b.addEventListener("click", () => {
+    selected = c;
+    ui.chars.querySelectorAll(".character").forEach((n) => n.classList.remove("selected"));
+    b.classList.add("selected");
+    spawnHead();
+  });
+  ui.chars.append(b);
+});
+
+// ---------- race state ----------
+let phase = "ready"; // ready | countdown | running | finished
+let raceTime = 0;     // seconds since the start gun (negative during countdown)
+let accumulator = 0;
+let lastFrame = performance.now();
+let shake = 0;
+let bestTime = Number(localStorage.getItem("lolnba.best") || 0) || null;
+
+function formatTime(s) {
+  const ms = Math.max(0, Math.round(s * 1000));
+  const m = Math.floor(ms / 60000), sec = Math.floor(ms / 1000) % 60, cs = Math.floor((ms % 1000) / 10);
+  return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}.${String(cs).padStart(2, "0")}`;
+}
+function setStatus(t) { ui.status.textContent = t; }
+
+function startRun() {
+  p = makePlayerState(selected.id);
+  raceTime = -3; accumulator = 0; phase = "countdown";
+  ui.overlay.classList.add("hidden");
+  ui.results.hidden = true; ui.chars.hidden = false;
+  setStatus("3");
+}
+function restart() { if (phase !== "ready") startRun(); }
+
+function finishRun() {
+  phase = "finished";
+  setStatus("FINISHED");
+  const t = p.finishTime;
+  const isBest = !bestTime || t < bestTime;
+  if (isBest) { bestTime = t; localStorage.setItem("lolnba.best", String(t)); }
+  ui.kicker.textContent = "RUN COMPLETE · SOLO TIME TRIAL";
+  ui.title.textContent = isBest ? "New best time!" : "Finish line!";
+  ui.copy.textContent = `${selected.name} · ${p.hits} hits · ${p.falls} falls`;
+  ui.chars.hidden = true;
+  ui.results.hidden = false;
+  ui.results.innerHTML = `<li>Your time <span>${formatTime(t)}</span></li><li>Best time <span>${formatTime(bestTime)}</span></li>`;
+  ui.start.textContent = "RUN IT BACK →";
+  ui.overlay.classList.remove("hidden");
+}
+
+ui.start.addEventListener("click", startRun);
+
+// ---------- resize ----------
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  camera.fov = w < h ? 72 : 60; camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize); resize();
+
+// ---------- camera ----------
+const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3();
+function updateCamera(dt) {
+  const behind = window.innerWidth < window.innerHeight ? 11 : 9.5;
+  const up = window.innerWidth < window.innerHeight ? 7 : 5.5;
+  camPos.set(p.x * 0.5, Math.max(p.y, 0) + up, p.z - behind);
+  camTarget.set(p.x * 0.7, Math.max(p.y, 0) + 2.2, p.z + 8);
+  camera.position.lerp(camPos, 1 - Math.pow(0.001, dt));
+  if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; shake = Math.max(0, shake - dt * 1.4); }
+  camera.lookAt(camTarget);
+}
+
+// ---------- main loop ----------
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dtMs = Math.min(100, now - lastFrame); lastFrame = now;
+  const dt = dtMs / 1000;
+  const inp = sanitiseInput(input.poll());
+
+  if (phase === "countdown" || phase === "running") {
+    accumulator += dt;
+    let steps = 0;
+    while (accumulator >= SIM.dt && steps < SIM.maxSubSteps) {
+      if (phase === "countdown") {
+        raceTime += SIM.dt;
+        if (raceTime >= 0) { raceTime = 0; phase = "running"; setStatus("GO!"); }
+        else setStatus(String(Math.ceil(-raceTime)));
+      } else {
+        const events = stepPlayer(p, inp, raceTime);
+        raceTime += SIM.dt;
+        for (const e of events) {
+          if (e.startsWith("hit:")) shake = 0.5;
+          if (e === "fall") shake = 0.25;
+          if (e === "finish") finishRun();
+        }
+        if (raceTime > SIM.raceLimit && !p.finished) { p.finished = true; p.finishTime = SIM.raceLimit; finishRun(); }
+      }
+      accumulator -= SIM.dt; steps++;
+    }
+    if (steps === SIM.maxSubSteps) accumulator = 0; // dropped frames: don't spiral
+  }
+
+  // obstacles animate from raceTime (frozen at 0 before the gun; visible so players can read the course)
+  arena.update(Math.max(0, raceTime));
+
+  // head pose
+  headMesh.position.set(p.x, p.y, p.z);
+  headMesh.rotation.y = p.facing;
+  const squash = p.dive > 0 ? 0.55 : p.stun > 0 ? 0.85 : 1;
+  headMesh.scale.set(1 + (1 - squash) * 0.5, squash, 1 + (1 - squash) * 0.5);
+  headMesh.rotation.x = p.dive > 0 ? 0.9 : 0;
+  if (p.stun > 0) headMesh.rotation.z = Math.sin(now / 40) * 0.25; else headMesh.rotation.z = 0;
+
+  updateCamera(dt);
+
+  // HUD
+  if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
+  else if (phase === "finished") ui.timer.textContent = formatTime(p.finishTime);
+  ui.fill.style.width = `${Math.min(100, (p.z / FINISH_Z) * 100).toFixed(1)}%`;
+  ui.obstacle.textContent = obstacleLabelAt(p.z);
+
+  renderer.render(scene, camera);
+  perf.tick(dtMs, now);
+}
+requestAnimationFrame(frame);
+
+// Export a tiny debug hook for the M1 check script (read-only)
+window.__LOLNBA = { get state() { return { phase, raceTime, x: p.x, y: p.y, z: p.z, finished: p.finished, finishTime: p.finishTime }; }, renderer, SIM, version: "m1" };

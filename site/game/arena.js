@@ -1,0 +1,272 @@
+// LOLNBA — Streetball City arena + obstacle meshes. Rendering only: positions come
+// from shared/course.js obstacleState(def, raceTime) each frame.
+
+import * as THREE from "three";
+import { SIM } from "./shared/constants.js";
+import { COURSE, FINISH_Z, obstacleState } from "./shared/course.js";
+
+const M = {
+  court: new THREE.MeshStandardMaterial({ color: "#2f6f8f", roughness: 0.9 }),
+  courtLine: new THREE.MeshStandardMaterial({ color: "#eaf2ff", roughness: 0.8 }),
+  wall: new THREE.MeshStandardMaterial({ color: "#1b2740", roughness: 0.95 }),
+  building: new THREE.MeshStandardMaterial({ color: "#141c2e", roughness: 1 }),
+  window: new THREE.MeshStandardMaterial({ color: "#f7c948", emissive: "#f7c948", emissiveIntensity: 0.6 }),
+  ball: new THREE.MeshStandardMaterial({ color: "#e8742c", roughness: 0.7 }),
+  ballLine: new THREE.MeshStandardMaterial({ color: "#2a1a10", roughness: 0.7 }),
+  hoop: new THREE.MeshStandardMaterial({ color: "#ff6a2a", roughness: 0.4, metalness: 0.3 }),
+  tile: new THREE.MeshStandardMaterial({ color: "#3f8fb3", roughness: 0.8 }),
+  tileWarn: new THREE.MeshStandardMaterial({ color: "#ffb347", emissive: "#ff7a00", emissiveIntensity: 0.5 }),
+  pad: new THREE.MeshStandardMaterial({ color: "#65e6c1", emissive: "#2bb591", emissiveIntensity: 0.4 }),
+  net: new THREE.MeshStandardMaterial({ color: "#f4f6fb", roughness: 0.9, transparent: true, opacity: 0.85 }),
+  rope: new THREE.MeshStandardMaterial({ color: "#8a7a5a", roughness: 1 }),
+  board: new THREE.MeshStandardMaterial({ color: "#f3f6ff", roughness: 0.5 }),
+  boardTrim: new THREE.MeshStandardMaterial({ color: "#ff3b3b" }),
+  cannon: new THREE.MeshStandardMaterial({ color: "#2b2f3a", roughness: 0.5, metalness: 0.5 }),
+  sneaker: new THREE.MeshStandardMaterial({ color: "#ff3d7f", roughness: 0.6 }),
+  platform: new THREE.MeshStandardMaterial({ color: "#c9a24a", roughness: 0.7 }),
+  platformWarn: new THREE.MeshStandardMaterial({ color: "#ff5252", emissive: "#ff2020", emissiveIntensity: 0.7 }),
+  clock: new THREE.MeshStandardMaterial({ color: "#0b0f1a", emissive: "#ff3b3b", emissiveIntensity: 1 }),
+  finish: new THREE.MeshStandardMaterial({ color: "#f7c948", emissive: "#f7c948", emissiveIntensity: 0.4 }),
+  void: new THREE.MeshBasicMaterial({ color: "#05070d" }),
+};
+
+export class Arena {
+  constructor(scene) {
+    this.scene = scene;
+    this.dynamic = []; // { def, update(state) }
+    this.buildStatic();
+    this.buildObstacles();
+  }
+
+  buildStatic() {
+    const s = this.scene;
+    const W = SIM.laneHalfWidth * 2 + 2;
+    const L = FINISH_Z + 40;
+
+    // Court floor in segments (gaps for spring-pad hole, tile zone and shot-clock zone handled by their own meshes)
+    const segments = [];
+    let z0 = -20;
+    for (const def of COURSE) {
+      if (def.type === "spring-pads") { segments.push([z0, def.z + def.gapZ]); z0 = def.z + def.gapZ + def.gapLength; }
+      if (def.type === "disappearing-tiles") { segments.push([z0, def.z]); z0 = def.z + def.rows * def.tileSize; }
+      if (def.type === "shot-clock-platform") { segments.push([z0, def.z]); z0 = def.z + def.length; }
+    }
+    segments.push([z0, L]);
+    const floorGeo = new THREE.BoxGeometry(1, 0.5, 1);
+    const floors = new THREE.InstancedMesh(floorGeo, M.court, segments.length);
+    const m4 = new THREE.Matrix4();
+    segments.forEach(([a, b], i) => {
+      m4.compose(new THREE.Vector3(0, -0.25, (a + b) / 2), new THREE.Quaternion(), new THREE.Vector3(W, 1, Math.max(0.01, b - a)));
+      floors.setMatrixAt(i, m4);
+    });
+    s.add(floors);
+
+    // Void floor far below (so falling looks like falling)
+    const voidPlane = new THREE.Mesh(new THREE.PlaneGeometry(400, 800), M.void);
+    voidPlane.rotation.x = -Math.PI / 2; voidPlane.position.set(0, -40, L / 2); s.add(voidPlane);
+
+    // Court lines: centre line + edge lines every 20 m (instanced)
+    const lineCount = Math.floor(L / 20) + 2;
+    const lines = new THREE.InstancedMesh(new THREE.BoxGeometry(W - 0.6, 0.02, 0.18), M.courtLine, lineCount + 2);
+    for (let i = 0; i < lineCount; i++) { m4.compose(new THREE.Vector3(0, 0.01, -20 + i * 20), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)); lines.setMatrixAt(i, m4); }
+    for (let i = 0; i < 2; i++) { m4.compose(new THREE.Vector3((i ? 1 : -1) * (SIM.laneHalfWidth + 0.5), 0.01, L / 2), new THREE.Quaternion(), new THREE.Vector3(0.18 / (W - 0.6), 1, L / 0.18)); lines.setMatrixAt(lineCount + i, m4); }
+    s.add(lines);
+
+    // Side walls (low rails)
+    const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.9, 1), M.wall, 2);
+    for (let i = 0; i < 2; i++) { m4.compose(new THREE.Vector3((i ? 1 : -1) * (SIM.laneHalfWidth + 1.2), 0.45, L / 2 - 10), new THREE.Quaternion(), new THREE.Vector3(1, 1, L + 20)); rails.setMatrixAt(i, m4); }
+    s.add(rails);
+
+    // Skyline: instanced buildings on both sides, deterministic layout
+    const bCount = 60;
+    const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.building, bCount);
+    const windows = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.5, 0.1), M.window, bCount * 6);
+    let wi = 0;
+    for (let i = 0; i < bCount; i++) {
+      const side = i % 2 ? 1 : -1;
+      const z = -20 + (i >> 1) * ((L + 30) / (bCount / 2));
+      const h = 10 + ((i * 37) % 23);
+      const w = 8 + ((i * 11) % 7);
+      const x = side * (SIM.laneHalfWidth + 12 + ((i * 5) % 9));
+      m4.compose(new THREE.Vector3(x, h / 2, z), new THREE.Quaternion(), new THREE.Vector3(w, h, w));
+      buildings.setMatrixAt(i, m4);
+      for (let k = 0; k < 6; k++) {
+        const wy = 2 + ((k * 7 + i) % Math.max(1, Math.floor(h - 3)));
+        const wz = z + ((k * 3 + i) % Math.max(1, Math.floor(w - 1))) - w / 2 + 0.5;
+        m4.compose(new THREE.Vector3(x - side * (w / 2 + 0.06), wy, wz), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
+        windows.setMatrixAt(wi++, m4);
+      }
+    }
+    s.add(buildings); s.add(windows);
+
+    // Start gate + finish line
+    const finish = new THREE.Mesh(new THREE.BoxGeometry(W, 0.05, 1.2), M.finish); finish.position.set(0, 0.03, FINISH_Z); s.add(finish);
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(SIM.laneHalfWidth + 0.5, 0.35, 8, 24, Math.PI), M.hoop);
+    arch.position.set(0, 0.2, FINISH_Z); s.add(arch);
+  }
+
+  buildObstacles() {
+    for (const def of COURSE) {
+      switch (def.type) {
+        case "rolling-balls": this.addRollingBalls(def); break;
+        case "rotating-hoops": this.addHoops(def); break;
+        case "disappearing-tiles": this.addTiles(def); break;
+        case "spring-pads": this.addPads(def); break;
+        case "swinging-nets": this.addNets(def); break;
+        case "moving-backboard": this.addBackboard(def); break;
+        case "sneaker-cannon": this.addCannons(def); break;
+        case "shot-clock-platform": this.addPlatform(def); break;
+      }
+    }
+  }
+
+  addRollingBalls(def) {
+    const n = def.balls.length;
+    const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), M.ball, n);
+    const seams = new THREE.InstancedMesh(new THREE.TorusGeometry(1.0, 0.04, 4, 20), M.ballLine, n * 2);
+    this.scene.add(balls, seams);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    this.dynamic.push({ def, update: (st) => {
+      st.balls.forEach((b, i) => {
+        e.set(0, 0, -b.spin * Math.sign(b.x - (def.balls[i].x0)) || 0); q.setFromEuler(e);
+        m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, new THREE.Vector3(b.radius, b.radius, b.radius));
+        balls.setMatrixAt(i, m4);
+        seams.setMatrixAt(i * 2, m4);
+        e.set(Math.PI / 2, b.spin, 0); q.setFromEuler(e);
+        m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, new THREE.Vector3(b.radius, b.radius, b.radius));
+        seams.setMatrixAt(i * 2 + 1, m4);
+      });
+      balls.instanceMatrix.needsUpdate = true; seams.instanceMatrix.needsUpdate = true;
+    } });
+  }
+
+  addHoops(def) {
+    const n = def.hoops.length;
+    const rings = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.12, 8, 28), M.hoop, n);
+    const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.15, 1, 8), M.cannon, n);
+    this.scene.add(rings, posts);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    def.hoops.forEach((h, i) => {
+      m4.compose(new THREE.Vector3(h.xCenter, 1.3, def.z + h.zOff), new THREE.Quaternion(), new THREE.Vector3(1, 2.6, 1));
+      posts.setMatrixAt(i, m4);
+    });
+    this.dynamic.push({ def, update: (st) => {
+      st.hoops.forEach((h, i) => {
+        e.set(0, h.angle, 0); q.setFromEuler(e);
+        m4.compose(new THREE.Vector3(h.x, h.y, h.z), q, new THREE.Vector3(h.radius, h.radius, h.radius));
+        rings.setMatrixAt(i, m4);
+      });
+      rings.instanceMatrix.needsUpdate = true;
+    } });
+  }
+
+  addTiles(def) {
+    const n = def.cols * def.rows;
+    const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.4, 1), M.tile, n);
+    const warns = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.4, 1), M.tileWarn, n);
+    this.scene.add(tiles, warns);
+    const m4 = new THREE.Matrix4(), hide = new THREE.Matrix4().makeScale(0, 0, 0);
+    this.dynamic.push({ def, update: (st) => {
+      st.tiles.forEach((t, i) => {
+        if (!t.visible) { tiles.setMatrixAt(i, hide); warns.setMatrixAt(i, hide); return; }
+        m4.compose(new THREE.Vector3(t.x, -0.2, t.z), new THREE.Quaternion(), new THREE.Vector3(t.size * 0.94, 1, t.size * 0.94));
+        if (t.warn) { warns.setMatrixAt(i, m4); tiles.setMatrixAt(i, hide); } else { tiles.setMatrixAt(i, m4); warns.setMatrixAt(i, hide); }
+      });
+      tiles.instanceMatrix.needsUpdate = true; warns.instanceMatrix.needsUpdate = true;
+    } });
+  }
+
+  addPads(def) {
+    const n = def.pads.length;
+    const pads = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 0.3, 20), M.pad, n);
+    this.scene.add(pads);
+    const m4 = new THREE.Matrix4();
+    this.dynamic.push({ def, update: (st) => {
+      st.pads.forEach((p, i) => {
+        m4.compose(new THREE.Vector3(p.x, 0.15 + p.bounce * 0.12, p.z), new THREE.Quaternion(), new THREE.Vector3(p.radius, 1 + p.bounce * 0.5, p.radius));
+        pads.setMatrixAt(i, m4);
+      });
+      pads.instanceMatrix.needsUpdate = true;
+    } });
+  }
+
+  addNets(def) {
+    const n = def.nets.length;
+    const ropes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 6), M.rope, n);
+    const nets = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 3.2, 10, 1, true), M.net, n);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(SIM.laneHalfWidth * 2 + 3, 0.4, def.length + 2), M.cannon);
+    beam.position.set(0, def.nets[0].pivotY + 0.2, def.z + def.length / 2);
+    this.scene.add(ropes, nets, beam);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    this.dynamic.push({ def, update: (st) => {
+      st.nets.forEach((nt, i) => {
+        e.set(0, 0, -nt.angle); q.setFromEuler(e);
+        // rope from pivot to net centre
+        const mx = nt.x / 2, my = (nt.pivotY + nt.y) / 2;
+        m4.compose(new THREE.Vector3(mx, my, nt.z), q, new THREE.Vector3(1, nt.armLength, 1));
+        ropes.setMatrixAt(i, m4);
+        m4.compose(new THREE.Vector3(nt.x, nt.y, nt.z), q, new THREE.Vector3(nt.halfWidth, 1, nt.halfWidth));
+        nets.setMatrixAt(i, m4);
+      });
+      ropes.instanceMatrix.needsUpdate = true; nets.instanceMatrix.needsUpdate = true;
+    } });
+  }
+
+  addBackboard(def) {
+    const board = new THREE.Group();
+    const left = new THREE.Mesh(new THREE.BoxGeometry(1, def.height, 0.3), M.board);
+    const right = left.clone();
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(def.halfWidth * 2, 0.2, 0.34), M.boardTrim); trim.position.y = def.height / 2;
+    const w = def.halfWidth - def.gapHalf;
+    left.scale.x = w; left.position.set(-(def.gapHalf + w / 2), def.height / 2, 0);
+    right.scale.x = w; right.position.set(def.gapHalf + w / 2, def.height / 2, 0);
+    board.add(left, right, trim);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(SIM.laneHalfWidth * 2 + 4, 0.25, 0.25), M.cannon); rail.position.set(0, def.height + 0.3, def.z + def.length / 2);
+    this.scene.add(board, rail);
+    this.dynamic.push({ def, update: (st) => { board.position.set(st.board.x, 0, st.board.z); } });
+  }
+
+  addCannons(def) {
+    const n = def.cannons.length;
+    const barrels = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.9, 1.1, 2.4, 12), M.cannon, n);
+    const shots = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.7, 2.0), M.sneaker, n);
+    this.scene.add(barrels, shots);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    const hide = new THREE.Matrix4().makeScale(0, 0, 0);
+    def.cannons.forEach((c, i) => {
+      e.set(0, 0, c.x < 0 ? -Math.PI / 2 : Math.PI / 2); q.setFromEuler(e);
+      m4.compose(new THREE.Vector3(c.x, 1.0, def.z + c.zOff), q, new THREE.Vector3(1, 1, 1));
+      barrels.setMatrixAt(i, m4);
+    });
+    this.dynamic.push({ def, update: (st) => {
+      st.shots.forEach((sh, i) => {
+        if (!sh.active) { shots.setMatrixAt(i, hide); return; }
+        e.set(0, sh.dir > 0 ? Math.PI / 2 : -Math.PI / 2, Math.sin(sh.x * 2) * 0.3); q.setFromEuler(e);
+        m4.compose(new THREE.Vector3(sh.x, sh.y, sh.z), q, new THREE.Vector3(1, 1, 1));
+        shots.setMatrixAt(i, m4);
+      });
+      shots.instanceMatrix.needsUpdate = true;
+    } });
+  }
+
+  addPlatform(def) {
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(def.platformHalf * 2, 0.5, def.length), M.platform);
+    plat.position.set(0, -0.25, def.z + def.length / 2);
+    const clock = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, 0.3), M.clock);
+    clock.position.set(0, 5.5, def.z + def.length + 2);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 5.5, 8), M.cannon);
+    pole.position.set(0, 2.75, def.z + def.length + 2);
+    this.scene.add(plat, clock, pole);
+    this.dynamic.push({ def, update: (st) => {
+      const p = st.platform;
+      plat.position.y = -0.25 + p.yOffset;
+      plat.material = p.warning ? M.platformWarn : M.platform;
+      M.clock.emissiveIntensity = p.dropped ? 0.1 : p.warning ? 0.6 + 0.6 * Math.abs(Math.sin(performance.now() / 120)) : 1;
+    } });
+  }
+
+  // Called once per rendered frame with the authoritative race time.
+  update(raceTime) {
+    for (const d of this.dynamic) d.update(obstacleState(d.def, raceTime));
+  }
+}
