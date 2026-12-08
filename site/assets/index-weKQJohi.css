@@ -753,3 +753,20 @@ html[data-mb-style=d] .fm-tag.is-break { color: #6d28d9; }
 .rk-pnlbox span { font-family: Orbitron, sans-serif; font-size: 11px; letter-spacing: .14em; color: #94a3b8; }
 .rk-pnlbox b { font-family: Orbitron, sans-serif; font-size: 24px; color: #3dff9a; font-variant-numeric: tabular-nums; }
 .rk-pnlbox small { font-size: 12.5px; color: #cbd5e1; }
+
+/* ===== Settings tab ===== */
+.bla-set-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.bla-set-i { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--mb-line, rgba(148, 163, 184, .3)); background: rgba(2, 6, 23, .45); color: var(--mb-text, #f1f5f9); font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; transition: border-color .2s, background .2s; }
+.bla-set-i:hover { border-color: rgba(34, 211, 238, .6); background: rgba(34, 211, 238, .08); }
+.bla-set-i svg { flex: none; color: #67e8f9; }
+.bla-set-back { justify-self: start; min-height: 36px; margin: 0 0 6px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--mb-line, rgba(148, 163, 184, .35)); background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.bla-set-i:focus-visible, .bla-set-back:focus-visible { outline: 3px solid #22d3ee; outline-offset: 2px; }
+html[data-mb-style=d] .bla-set-i { background: rgba(255, 255, 255, .7); }
+html[data-mb-style=d] .bla-set-i svg { color: #0e7490; }
+@media (max-width: 600px) { .bla-set-grid { grid-template-columns: 1fr 1fr; } .bla-set-i { min-height: 76px; flex-direction: column; justify-content: center; text-align: center; gap: 8px; font-size: 14px; } }
+
+/* ===== TV game tiles: logos only ===== */
+.l1-chip-t.is-logos { gap: .5vw; justify-content: center; }
+.l1-chip-t.is-logos .l1-chip-logo { width: 3.4vh; height: 3.4vh; margin: 0; padding: .2vh; box-sizing: border-box; }
+.l1-chip-t.is-logos .tvx-logo-fb { display: inline-grid; place-items: center; background: #f8fafc; color: #0f172a; font-size: 1.1vh; font-weight: 800; }
+.l3-g-head { gap: .6vw; }
