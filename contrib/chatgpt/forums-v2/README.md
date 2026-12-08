@@ -7,7 +7,9 @@
 - `server.js` — moderation, visibility, Top/New sorting, ladder-post validation and token-auth helpers.
 - `client.js` — Top/New toggle, moderation controls and Ladder structured-post renderer.
 - `styles.css` — moderation and Ladder-card styling.
-- `test.mjs` — helper and source-contract tests.
+- `test.mjs` — node:test coverage for legacy compatibility, pending/rejected visibility, interaction gates, Top/New sorting, Ladder validation, bot-token fail-closed behaviour and absence of reward writes.
+
+Run locally with `node --test contrib/chatgpt/forums-v2/test.mjs`. This contribution has not yet been run in the repository runtime; Claude must run it and the full forum regression suite during integration.
 
 ## Behaviour
 - Every new post in Line Comparing, +EV Pick'em, Middling and Ladder is created as `moderationStatus:"pending"`.
