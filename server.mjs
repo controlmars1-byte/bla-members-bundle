@@ -1246,6 +1246,30 @@ function bltLegs(raw, games, nowMs) {
   }
   return { legs };
 }
+// Selections members may bet: Today's props (research.props, overs) and Ai Watching (research.alerts, "Over 24.5" style lines).
+function bltListed(doc) {
+  const out = [], add = (player, market, side, lineNum, odds, game) => {
+    const mk = bltMarket(market), dec = blaOdds(odds);
+    if (player && mk && (side === "over" || side === "under") && lineNum !== null && dec && dec >= 1.01) out.push({ key: bltName(player), market: mk, side, lineNum: Math.round(lineNum * 10) / 10, odds: r22(dec), game: game || null });
+  };
+  for (const r of doc && Array.isArray(doc.props) ? doc.props : []) if (r && typeof r === "object") add(r.player, r.market || r.prop, r.side === "under" ? "under" : "over", num(r.line), r.odds, r.game);
+  for (const r of doc && Array.isArray(doc.alerts) ? doc.alerts : []) {
+    if (!r || typeof r !== "object") continue;
+    const m2 = String(r.line || "").match(/^\s*(over|under|o|u)\s*([0-9]+(?:\.[0-9]+)?)/i);
+    if (m2) add(r.player, r.prop || r.market, /^u/i.test(m2[1]) ? "under" : "over", Number(m2[2]), r.odds, r.game);
+    else add(r.player, r.prop || r.market, r.side === "under" ? "under" : "over", num(r.line), r.odds, r.game);
+  }
+  return out;
+}
+function bltOnlyListed(legs, listed) {
+  for (const l of legs) {
+    if (l.marketId) continue;
+    const x = listed.find((y) => y.key === bltName(l.player) && y.market === l.market && y.side === l.side && Math.abs(y.lineNum - l.lineNum) < 1e-6);
+    if (!x) return { error: `${l.player}: only selections shown in Ai Watching or Today's props can be bet against Tiffany_AI` };
+    l.odds = x.odds;
+  }
+  return null;
+}
 function bltNewSlip(uid, legs, stakeC, nowMs) {
   const odds = r22(legs.reduce((p, l) => p * l.odds, 1));
   return { id: bltId("S", nowMs), uid, createdAt: new Date(nowMs).toISOString(), kind: legs.length > 1 ? "parlay" : "single", legs, odds, stakeC, potentialC: Math.round(stakeC * odds), status: "open", payoutC: null, settledAt: null, settleCount: 0 };
@@ -1345,6 +1369,10 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
       }
       const v = bltLegs(b.legs, games, nowMs);
       if (v.error) return deny(400, v.error);
+      if (!asAi) {
+        const bad = bltOnlyListed(v.legs, bltListed(await kv2.get(K.research)));
+        if (bad) return deny(400, bad.error);
+      }
       if (mode === "multi" && v.legs.length < 2) return deny(400, "A multi needs at least 2 legs");
       const groups = mode === "singles" ? v.legs.map((l) => [l]) : [v.legs];
       for (const g of groups) if (r22(g.reduce((p, l) => p * l.odds, 1)) > BLT_MAX_ODDS) return deny(400, `Combined odds can't be above ${BLT_MAX_ODDS}`);

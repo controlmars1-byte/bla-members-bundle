@@ -17,7 +17,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PW = "local-test-only";
 const b64u = (b) => Buffer.from(b).toString("base64url");
 const hash = (pw) => { const salt = randomBytes(16); return `pbkdf2-sha256$100000$${b64u(salt)}$${b64u(pbkdf2Sync(pw, salt, 100000, 32, "sha256"))}`; };
-const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
+// Today's props / Ai Watching as published research (EXAMPLE prices): members can only bet what's listed.
+const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: { "research/latest": {
+  props: [{ player: "Brandin Podziemski", market: "PTS", line: 9.5, odds: "1.18", game: "GSW @ NOP" }, { player: "Giannis Antetokounmpo", market: "2PM", line: 8.5, odds: "1.30", game: "MIA @ IND" }, { player: "Zion Williamson", market: "PTS", line: 19.5, odds: "1.90", game: "GSW @ NOP" }, { player: "Pascal Siakam", market: "REB", line: 6, odds: "2.00", game: "MIA @ IND" }],
+  alerts: [{ player: "Steph Curry", prop: "3PM", line: "Over 3.5", odds: "1.50", game: "GSW @ NOP" }] } } };
 const work = mkdtempSync(join(tmpdir(), "bla-blt-"));
 const src = readFileSync(join(ROOT, "server.mjs"), "utf8");
 const roleLine = '    roles: ["member"],\n    iat: nowSec,';
@@ -243,5 +246,19 @@ test("balances and slips survive a restart with permanent storage", async () => 
     const boss2 = await s.login("boss@example.com");
     assert.equal((await s.api(boss2, "blt/admin/settle", "POST", {})).json.result.settled, 1);
     assert.equal((await s.api(me2, "blt")).json.slips[0].status, "lost");
+  } finally { await s.stop(); }
+});
+test("members can only bet selections shown in Ai Watching or Today's props, at the listed price", async () => {
+  resetFeed();
+  const s = await startServer();
+  try {
+    const me = await s.login("tester@example.com"), boss = await s.login("boss@example.com");
+    await s.api(boss, "blt/admin/config", "PUT", { enabled: true, startBalance: 1000 });
+    await s.api(me, "blt/open", "POST", {});
+    const off = await s.api(me, "blt/slips", "POST", { mode: "singles", stake: 5, legs: [leg("Brandin Podziemski", "PTS", 12.5, 1.9, "GSW @ NOP")] });
+    assert.equal(off.status, 400); assert.match(off.json.error, /only selections shown in Ai Watching or Today's props/);
+    const ok = await s.api(me, "blt/slips", "POST", { mode: "singles", stake: 5, legs: [{ ...POD, odds: 3 }] });
+    assert.equal(ok.status, 201); assert.equal(ok.json.placed[0].odds, 1.18, "the listed price, not the member's");
+    assert.equal((await s.api(me, "blt/slips", "POST", { mode: "singles", stake: 5, legs: [leg("Steph Curry", "3PM", 3.5, 1.5, "GSW @ NOP")] })).status, 201, "Ai Watching line");
   } finally { await s.stop(); }
 });
