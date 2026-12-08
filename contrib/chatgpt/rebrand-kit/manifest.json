@@ -111,6 +111,27 @@
       "category": "brand",
       "notes": "Original COURT KINGZ rebrand contribution asset.",
       "tool": "ChatGPT vector design and generated raster exports"
+    },
+    {
+      "file": "logo/court-kingz-app-logo.svg",
+      "title": "Court Kingz App Logo",
+      "category": "logo",
+      "notes": "Vector recreation of the approved crown-over-basketball app mark on black.",
+      "tool": "ChatGPT-authored SVG vector"
+    },
+    {
+      "file": "logo/court-kingz-app-logo-on-black.svg",
+      "title": "Court Kingz App Logo on Black",
+      "category": "logo",
+      "notes": "Black-background vector variant of the approved crown-over-basketball app mark.",
+      "tool": "ChatGPT-authored SVG vector"
+    },
+    {
+      "file": "icons/ck-favicon.svg",
+      "title": "Court Kingz Favicon",
+      "category": "icons",
+      "notes": "Scalable favicon using the crown-over-basketball mark.",
+      "tool": "ChatGPT-authored SVG vector"
     }
   ]
 }
