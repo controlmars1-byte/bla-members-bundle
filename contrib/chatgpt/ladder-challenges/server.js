@@ -133,8 +133,8 @@ async function lcSettleAll(kv2,deps,nowMs){
                   const acct=await uow.get(BK.acct(entry.uid));
                   if(!acct||!Number.isSafeInteger(acct.balanceC+next)){entry.status="payout_review";entry.reviewReason="Final payout exceeds the safe account-balance range.";entry.payoutC=next;}
                   else{
-                    await bltPost(uow,entry.uid,"win",next,nowIso,{ref:"member-ladder:payout:"+entry.id,audit:{by:"system",source:"Member Ladder Challenge",reason:"Completed all ten levels; virtual Coins payout"}});
-                    entry.status="completed";entry.payoutC=next;entry.paidAt=nowIso;entry.completedAt=nowIso;
+                    try{await bltPost(uow,entry.uid,"win",next,nowIso,{ref:"member-ladder:payout:"+entry.id,audit:{by:"system",source:"Member Ladder Challenge",reason:"Completed all ten levels; virtual Coins payout"}});entry.status="completed";entry.payoutC=next;entry.paidAt=nowIso;entry.completedAt=nowIso;}
+                    catch(e){entry.status="payout_review";entry.reviewReason="Coins ledger payout could not be posted: "+(e&&e.message||"unknown error");entry.payoutC=next;}
                   }
                 }
               }
@@ -238,7 +238,7 @@ async function lcCreate(req,user,kv2,deps,now){
     uow.put(lcRequestsKey(user.id),requests);uow.put(LC_ENTRIES_KEY,refs);uow.put(LC_TEMPLATES_KEY,templates);uow.put(lcEntryKey(user.id,entryId),entry);
     await uow.commit();
     await blaAudit(kv2,user,"Member Ladder created",name+" · "+bltTok(entryC)+" virtual Coins");
-    return json2(201,{ok:true,entry:lcEntryOut(entry,nowMs),entryCost:bltTok(entryC)});
+    return json2(201,{ok:true,entry:lcEntryOut(entry,nowMs),entryCost:bltTok(entry.entryC)});
   }));
 }
 async function lcFollow(req,user,kv2,deps,now){
