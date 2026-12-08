@@ -99,7 +99,7 @@ try {
   await page.goto(origin, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Forums", exact: true }).first().click();
   await page.getByTestId("forums").waitFor();
-  await page.getByRole("button", { name: "Ladder Challenge", exact: true }).click();
+  await page.getByTestId("forums").getByRole("button", { name: "Ladder Challenge", exact: true }).click();
 
   const openThread = async id => {
     const card = page.locator(`[data-testid="forum-thread"][data-id="${id}"]`);
