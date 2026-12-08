@@ -926,6 +926,11 @@ var BK = { cfg: "blt/config", members: "blt/members", open: "blt/open", acct: (u
 var BLT_LOCK = "blt";
 var BLT_MAX_LEGS = 8, BLT_LEG_MAX_ODDS = 50, BLT_MAX_ODDS = 1e3, BLT_MAX_START_C = 1e8, BLT_MAX_GRANT_C = 1e8;
 var BLT_SETTLER = "AI settler";
+// Tiffany_AI (Prompts 2 and 4): as bookmaker she posts priced markets with a liability cap; as competitor she has her
+// own token account, placed through the same rules as members (tip-off lock, balance, settlement). Her bankroll is a
+// normal account; the book's results are reported from the slips, never mixed into her bankroll.
+var BLT_AI_UID = "ai:tiffany", BLT_AI_NAME = "Tiffany_AI";
+BK.markets = "blt/markets";
 var BLT_MARKETS = [["PTS", /^(PTS|POINTS?)$/], ["REB", /^(REB|REBS|REBOUNDS?)$/], ["AST", /^(AST|ASTS|ASSISTS?)$/], ["PRA", /^(PRA|P\+R\+A|PTS\+REB\+AST)$/], ["PA", /^(PA|AP|P\+A|A\+P|PTS\+AST)$/], ["PR", /^(PR|RP|P\+R|R\+P|PTS\+REB)$/], ["RA", /^(RA|AR|R\+A|A\+R|REB\+AST)$/], ["STL", /^(STL|STEALS?)$/], ["BLK", /^(BLK|BLOCKS?)$/], ["3PM", /^(3PM|3PT|3PTM|THREES)$/], ["2PM", /^(2PM|TWOS)$/], ["DD", /^(DD|DOUBLE-?DOUBLE)$/]];
 var BLT_MARKET_NAMES = { PTS: "Points", REB: "Rebounds", AST: "Assists", PRA: "Pts + Reb + Ast", PA: "Pts + Ast", PR: "Pts + Reb", RA: "Reb + Ast", STL: "Steals", BLK: "Blocks", "3PM": "Threes made", "2PM": "Twos made", DD: "Double-double" };
 class BltErr extends Error {
@@ -1188,6 +1193,7 @@ function bltPeriodStart(period, nowMs) {
 var bltSlipOut = (s2) => ({ id: s2.id, kind: s2.kind, createdAt: s2.createdAt, odds: s2.odds, stake: bltTok(s2.stakeC), potential: bltTok(s2.potentialC), profit: bltTok(s2.potentialC - s2.stakeC), status: s2.status, payout: s2.payoutC === null || s2.payoutC === void 0 ? null : bltTok(s2.payoutC), settledOdds: s2.settledOdds || null, settledAt: s2.settledAt || null, hold: !!s2.hold, by: s2.settlement ? s2.settlement.by : null, legs: s2.legs.map((l) => ({ player: l.player, market: l.market, marketName: BLT_MARKET_NAMES[l.market] || l.market, side: l.side, lineNum: l.lineNum, odds: l.odds, game: l.game, tipUTC: l.tipUTC, result: l.result || null, stat: l.stat === void 0 ? null : l.stat, why: l.why || null })) });
 var bltStatsOut = (st) => ({ staked: bltTok(st.stakedOpenC), open: st.openCount, potential: bltTok(st.potentialC), earned: bltTok(st.earnedC), lost: bltTok(st.lostC), net: bltTok(st.netC), won: st.won, lostCount: st.lost, void: st.voids, winPct: st.winPct, roi: st.roi });
 async function bltNameOf(kv2, uid) {
+  if (uid === BLT_AI_UID) return BLT_AI_NAME;
   const p = await kv2.get(K.profile(uid));
   return p && p.username || "Member " + String(uid).slice(-4);
 }
@@ -1236,7 +1242,7 @@ function bltLegs(raw, games, nowMs) {
     const line = Math.round(lineNum * 10) / 10, k = `${bltName(player)}|${g.gameId}|${market}|${side}|${line}`;
     if (seen.has(k)) return { error: `${player}: the same leg is in the slip twice` };
     seen.add(k);
-    legs.push({ player, market, side, lineNum: line, odds: r22(odds), gameId: g.gameId, game: `${g.away} @ ${g.home}`, tipUTC: g.tipUTC, result: null, stat: null });
+    legs.push({ player, market, side, lineNum: line, odds: r22(odds), gameId: g.gameId, game: `${g.away} @ ${g.home}`, tipUTC: g.tipUTC, result: null, stat: null, ...L.marketId ? { marketId: String(L.marketId) } : {} });
   }
   return { legs };
 }
@@ -1266,7 +1272,25 @@ async function bltMemberView(kv2, user, cfg, nowMs, fetchJson) {
   } catch (e) {
     games = null;
   }
-  return { enabled: cfg.enabled, startBalance: bltTok(cfg.startBalanceC), account: bltAcctOut(acct), stats: bltStatsOut(st), rank: all && all.me ? all.me.rank : null, ranked: all ? all.total : 0, slips: [...slips].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 80).map(bltSlipOut), games, markets: BLT_MARKET_NAMES, settler: { at: bltLast.at, error: bltLast.error ? "The NBA feed could not be read on the last check" : null }, limits: { maxLegs: BLT_MAX_LEGS, legMaxOdds: BLT_LEG_MAX_ODDS, maxOdds: BLT_MAX_ODDS } };
+  const mk = (await kv2.get(BK.markets) ?? []).filter((x) => x.status === "open" && Date.parse(x.tipUTC) > nowMs).map(bltMarketOut);
+  return { offers: mk, enabled: cfg.enabled, startBalance: bltTok(cfg.startBalanceC), account: bltAcctOut(acct), stats: bltStatsOut(st), rank: all && all.me ? all.me.rank : null, ranked: all ? all.total : 0, slips: [...slips].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 80).map(bltSlipOut), games, markets: BLT_MARKET_NAMES, settler: { at: bltLast.at, error: bltLast.error ? "The NBA feed could not be read on the last check" : null }, limits: { maxLegs: BLT_MAX_LEGS, legMaxOdds: BLT_LEG_MAX_ODDS, maxOdds: BLT_MAX_ODDS } };
+}
+var bltMarketOut = (x) => ({ id: x.id, player: x.player, market: x.market, marketName: BLT_MARKET_NAMES[x.market] || x.market, side: x.side, lineNum: x.lineNum, odds: x.odds, game: x.game, tipUTC: x.tipUTC, source: x.source });
+async function bltBook(kv2) {
+  const markets = await kv2.get(BK.markets) ?? [], uids = await kv2.get(BK.members) ?? [], by = {};
+  for (const x of markets) by[x.id] = { stakesC: 0, liabilityC: 0, houseC: 0, slips: 0 };
+  for (const u of uids) for (const sl of u === BLT_AI_UID ? [] : await kv2.get(BK.slips(u)) ?? []) {
+    const ids = [...new Set(sl.legs.map((l) => l.marketId).filter((id) => id && by[id]))];
+    for (const id of ids) {
+      const r = by[id];
+      r.slips++;
+      r.stakesC += sl.stakeC;
+      if (sl.status === "open") r.liabilityC += sl.potentialC - sl.stakeC;
+      else if (sl.status === "lost") r.houseC += sl.stakeC;
+      else if (sl.status === "won") r.houseC -= sl.payoutC - sl.stakeC;
+    }
+  }
+  return markets.map((x) => ({ ...bltMarketOut(x), status: x.status, maxLiability: bltTok(x.maxLiabilityC), slips: by[x.id].slips, stakes: bltTok(by[x.id].stakesC), liability: bltTok(by[x.id].liabilityC), house: bltTok(by[x.id].houseC) }));
 }
 async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
   const nowMs = now.getTime(), nowIso = now.toISOString(), fetchJson = deps.fetchJson || bltFetch;
@@ -1295,11 +1319,21 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
       if (refused) return refused;
       return json2(201, { ...await bltMemberView(kv2, user, cfg, nowMs, fetchJson), admin });
     }
-    if (route === "blt/slips") {
+    if (route === "blt/slips" || route === "blt/admin/ai-slip") {
       if (m !== "POST") return deny(405, "POST only");
+      const asAi = route === "blt/admin/ai-slip";
+      if (asAi && !admin) return deny(403, "Admins only");
+      const uid = asAi ? BLT_AI_UID : user.id;
       if (!cfg.enabled) return deny(409, "BL Tokens hasn't opened yet");
-      if (!blaRateOk("blt:" + user.id, 40, 36e5, nowMs)) return deny(429, "That's a lot of slips. Try again in a while.");
+      if (!blaRateOk("blt:" + uid, 40, 36e5, nowMs)) return deny(429, "That's a lot of slips. Try again in a while.");
       const b = await body(req);
+      const allMk = await kv2.get(BK.markets) ?? [];
+      if (Array.isArray(b.legs)) b.legs = b.legs.map((L) => {
+        if (!L || !L.marketId) return L;
+        const x = allMk.find((y) => y.id === String(L.marketId));
+        return x && x.status === "open" ? { marketId: x.id, player: x.player, market: x.market, side: x.side, lineNum: x.lineNum, odds: x.odds, game: x.game } : { bad: true };
+      });
+      if (Array.isArray(b.legs) && b.legs.some((L) => L && L.bad)) return deny(409, "That market is closed");
       const mode = b.mode === "singles" ? "singles" : "multi";
       const stake = num(b.stake), stakeC = stake === null ? NaN : Math.round(stake * 100);
       if (!Number.isInteger(stakeC) || stakeC < 100 || Math.abs(stake * 100 - stakeC) > 1e-6) return deny(400, "Stake at least 1 BL Token, in steps of 0.01");
@@ -1316,19 +1350,32 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
       for (const g of groups) if (r22(g.reduce((p, l) => p * l.odds, 1)) > BLT_MAX_ODDS) return deny(400, `Combined odds can't be above ${BLT_MAX_ODDS}`);
       return await blaLocked(BLT_LOCK, async () => {
         const uow = bltUow(kv2);
-        const acct = await uow.get(BK.acct(user.id));
-        if (!acct) return deny(409, "Open your BL Tokens account first");
+        const acct = await uow.get(BK.acct(uid));
+        if (!acct) return deny(409, asAi ? "Open Tiffany_AI's account first" : "Open your BL Tokens account first");
         if (acct.frozen) return deny(403, "Your BL Tokens account is frozen" + (acct.frozenReason ? ": " + acct.frozenReason : ""));
         if (acct.balanceC < stakeC * groups.length) return deny(409, `Not enough BL Tokens: ${groups.length > 1 ? groups.length + " singles at " : ""}${bltTok(stakeC).toFixed(2)} needs ${bltTok(stakeC * groups.length).toFixed(2)}, you have ${bltTok(acct.balanceC).toFixed(2)}`);
-        const slips = await uow.get(BK.slips(user.id), () => []), open = await uow.get(BK.open, () => []), made = [];
+        const slips = await uow.get(BK.slips(uid), () => []), open = await uow.get(BK.open, () => []), made = [];
+        const mkIds = [...new Set(groups.flat().map((l) => l.marketId).filter(Boolean))];
+        if (mkIds.length && !asAi) {
+          const extra = {};
+          for (const g of groups) {
+            const odds = r22(g.reduce((p, l) => p * l.odds, 1));
+            for (const id of new Set(g.map((l) => l.marketId).filter(Boolean))) extra[id] = (extra[id] || 0) + Math.round(stakeC * odds) - stakeC;
+          }
+          const book = await bltBook(kv2);
+          for (const id of mkIds) {
+            const r = book.find((x) => x.id === id), cap = allMk.find((x) => x.id === id).maxLiabilityC;
+            if (Math.round(r.liability * 100) + extra[id] > cap) return deny(409, `Tiffany_AI's book is full on ${r.player} ${r.marketName}. Try a smaller stake.`);
+          }
+        }
         for (const g of groups) {
-          const slip = bltNewSlip(user.id, g, stakeC, nowMs);
-          await bltPost(uow, user.id, "stake", -stakeC, nowIso, { slipId: slip.id, ref: "stake:" + slip.id, audit: { by: bltWho(user), source: "member" } });
+          const slip = bltNewSlip(uid, g, stakeC, nowMs);
+          await bltPost(uow, uid, "stake", -stakeC, nowIso, { slipId: slip.id, ref: "stake:" + slip.id, audit: { by: bltWho(user), source: asAi ? "Tiffany_AI" : "member" } });
           slips.push(slip);
-          open.push({ uid: user.id, slipId: slip.id, games: [...new Set(slip.legs.map((l) => l.gameId))], at: nowIso });
+          open.push({ uid, slipId: slip.id, games: [...new Set(slip.legs.map((l) => l.gameId))], at: nowIso });
           made.push(slip);
         }
-        uow.put(BK.slips(user.id), slips);
+        uow.put(BK.slips(uid), slips);
         uow.put(BK.open, open);
         await uow.commit();
         return json2(201, { placed: made.map(bltSlipOut), balance: bltTok(acct.balanceC) });
@@ -1362,6 +1409,63 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
       await kv2.set(BK.cfg, next);
       await blaAudit(kv2, user, "blt.config", `enabled ${next.enabled}, start ${bltTok(next.startBalanceC)}`);
       return json2(200, { config: bltCfgOut(await bltCfg(kv2)) });
+    }
+    if (route === "blt/admin/book") {
+      if (m !== "GET") return deny(405, "GET only");
+      const ai = await kv2.get(BK.acct(BLT_AI_UID));
+      return json2(200, { markets: await bltBook(kv2), ai: ai ? { ...bltAcctOut(ai), stats: bltStatsOut(bltStatsOf(await kv2.get(BK.slips(BLT_AI_UID)) ?? [], null)), slips: (await kv2.get(BK.slips(BLT_AI_UID)) ?? []).slice(-30).reverse().map(bltSlipOut) } : null });
+    }
+    if (route === "blt/admin/ai-open") {
+      if (m !== "POST") return deny(405, "POST only");
+      const refused = await blaLocked(BLT_LOCK, async () => {
+        const uow = bltUow(kv2);
+        if (await uow.get(BK.acct(BLT_AI_UID))) return deny(409, "Tiffany_AI's account is already open");
+        await bltOpenAccount(uow, BLT_AI_UID, cfg, nowIso, { ai: true });
+        await uow.commit();
+        return null;
+      });
+      if (refused) return refused;
+      await blaAudit(kv2, user, "blt.ai-open", `start ${bltTok(cfg.startBalanceC)}`);
+      return json2(201, { ok: true });
+    }
+    if (route === "blt/admin/market") {
+      if (m !== "POST") return deny(405, "POST only");
+      const b = await body(req);
+      let games;
+      try {
+        games = await bltGames(fetchJson, nowMs);
+      } catch (e) {
+        return deny(503, "Can't read the NBA schedule right now");
+      }
+      const v = bltLegs([b], games, nowMs);
+      if (v.error) return deny(400, v.error);
+      const source = clean(b.source, 120), cap = num(b.maxLiability), capC = cap === null ? NaN : Math.round(cap * 100);
+      if (source.length < 3) return deny(400, "Say where the price comes from (bookmaker and time), so no price is made up");
+      if (!Number.isInteger(capC) || capC < 100 || capC > BLT_MAX_GRANT_C) return deny(400, "Set the most Tiffany_AI can lose on this market (at least 1 token)");
+      const x = { id: bltId("K", nowMs), ...v.legs[0], source, maxLiabilityC: capC, status: "open", createdAt: nowIso, by: bltWho(user) };
+      delete x.result;
+      delete x.stat;
+      await blaLocked(BLT_LOCK, async () => {
+        const list = await kv2.get(BK.markets) ?? [];
+        list.push(x);
+        await kv2.set(BK.markets, list.slice(-300));
+      });
+      await blaAudit(kv2, user, "blt.market", `${x.player} ${x.market} ${x.side} ${x.lineNum} @ ${x.odds} (${source})`);
+      return json2(201, { market: bltMarketOut(x) });
+    }
+    if (route === "blt/admin/market-close") {
+      if (m !== "POST") return deny(405, "POST only");
+      const b = await body(req);
+      const ok = await blaLocked(BLT_LOCK, async () => {
+        const list = await kv2.get(BK.markets) ?? [], x = list.find((y) => y.id === String(b.id || ""));
+        if (!x) return false;
+        x.status = "closed";
+        await kv2.set(BK.markets, list);
+        return true;
+      });
+      if (!ok) return deny(404, "No such market");
+      await blaAudit(kv2, user, "blt.market-close", String(b.id));
+      return json2(200, { ok: true });
     }
     if (route === "blt/admin/settle") {
       if (m !== "POST") return deny(405, "POST only");
