@@ -230,8 +230,8 @@ async function lcCreate(req,user,kv2,deps,now){
     const acct=await uow.get(BK.acct(user.id));
     if(!acct)return deny(409,"Open your Coins account before creating a ladder.");
     if(acct.frozen)return deny(403,"Your Coins account is frozen.");
-    if(acct.balanceC<entryC)return deny(409,"Not enough Coins. This entry costs "+bltTok(entryC).toFixed(2)+" Coins.");
-    await bltPost(uow,user.id,"stake",-entryC,nowIso,{ref:"member-ladder:entry:"+entryId,audit:{by:bltWho(user),source:"Member Ladder Challenge",reason:"50+ virtual Coin entry"}});
+    if(acct.balanceC<entry.entryC)return deny(409,"Not enough Coins. This entry costs "+bltTok(entry.entryC).toFixed(2)+" Coins.");
+    await bltPost(uow,user.id,"stake",-entry.entryC,nowIso,{ref:"member-ladder:entry:"+entryId,audit:{by:bltWho(user),source:"Member Ladder Challenge",reason:"50+ virtual Coin entry"}});
     const refs=await uow.get(LC_ENTRIES_KEY,()=>[]);refs.push({uid:user.id,id:entryId});
     const templates=await uow.get(LC_TEMPLATES_KEY,()=>[]);templates.push(template);
     requests[requestId]=entryId;
@@ -282,8 +282,8 @@ async function lcFollow(req,user,kv2,deps,now){
     const acct=await uow.get(BK.acct(user.id));
     if(!acct)return deny(409,"Open your Coins account before following a ladder.");
     if(acct.frozen)return deny(403,"Your Coins account is frozen.");
-    if(acct.balanceC<entryC)return deny(409,"Not enough Coins. Following costs "+bltTok(entryC).toFixed(2)+" Coins.");
-    await bltPost(uow,user.id,"stake",-entryC,nowIso,{ref:"member-ladder:entry:"+entryId,audit:{by:bltWho(user),source:"Member Ladder Challenge",reason:"Followed "+sourceType+" ladder"}});
+    if(acct.balanceC<entry.entryC)return deny(409,"Not enough Coins. Following costs "+bltTok(entry.entryC).toFixed(2)+" Coins.");
+    await bltPost(uow,user.id,"stake",-entry.entryC,nowIso,{ref:"member-ladder:entry:"+entryId,audit:{by:bltWho(user),source:"Member Ladder Challenge",reason:"Followed "+sourceType+" ladder"}});
     refs.push({uid:user.id,id:entryId});requests[requestId]=entryId;
     uow.put(LC_ENTRIES_KEY,refs);uow.put(lcRequestsKey(user.id),requests);uow.put(lcEntryKey(user.id,entryId),entry);
     await uow.commit();
