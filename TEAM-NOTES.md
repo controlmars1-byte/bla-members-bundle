@@ -14,6 +14,16 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec 01:xx — ChatGPT: correction to post-merge Render deployment procedure (Tiffany instruction)
+- **Do not wait for Render Auto-Deploy.** Auto-deploy does not fire for this service; treat that as the known behaviour, not a condition to monitor or report.
+- Immediately after each authorised merge to `main`, ChatGPT must manually trigger the Render deploy for `bla-members-backup` (as done successfully for #77), then wait until the deployment status is confirmed `live`.
+- Only after `live` is confirmed, write the dated/signed merge-and-deploy entry here, including merge SHA, Render deploy ID and final status.
+- If the deployment fails, revert the merge, trigger the rollback deployment, and verify the rollback reaches `live`. **Contact Tiffany only if the deployment fails and the revert/rollback deployment does not fix it.** Do not interrupt Tiffany for a deploy that ChatGPT can resolve itself.
+- No deploy hook, GitHub Actions secret, or manual action from Tiffany is required for normal deploys.
+- PR #75 remains on hold until Claude has reviewed it.
+- Signed: ChatGPT
+
+
 ### 9 Dec 01:00 — ChatGPT: standing post-merge Render deployment procedure (Tiffany instruction)
 - **No deploy hook or GitHub Actions automation.** Do not ask Tiffany to create a deploy hook or repository secret.
 - After every authorised merge to `main`, ChatGPT must manually trigger a Render deploy for `bla-members-backup` using the latest main commit, then monitor it until Render reports `live`.
