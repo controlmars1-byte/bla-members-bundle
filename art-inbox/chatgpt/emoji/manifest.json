@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "category": "achievement-badges",
+  "tool": "Original hand-authored SVG",
+  "notes": "Display-only achievement concepts; no Coin rewards, payouts, player likenesses or team marks.",
+  "assets": [
+    {
+      "file": "badge-first-bucket.svg",
+      "title": "badge first bucket",
+      "category": "badge",
+      "notes": "256x256 vector achievement icon; visual status only, no reward wiring."
+    },
+    {
+      "file": "badge-hot-streak.svg",
+      "title": "badge hot streak",
+      "category": "badge",
+      "notes": "256x256 vector achievement icon; visual status only, no reward wiring."
+    },
+    {
+      "file": "badge-clutch-finisher.svg",
+      "title": "badge clutch finisher",
+      "category": "badge",
+      "notes": "256x256 vector achievement icon; visual status only, no reward wiring."
+    },
+    {
+      "file": "badge-deep-range.svg",
+      "title": "badge deep range",
+      "category": "badge",
+      "notes": "256x256 vector achievement icon; visual status only, no reward wiring."
+    },
+    {
+      "file": "badge-lockdown.svg",
+      "title": "badge lockdown",
+      "category": "badge",
+      "notes": "256x256 vector achievement icon; visual status only, no reward wiring."
+    },
+    {
+      "file": "badge-captain.svg",
+      "title": "badge captain",
+      "category": "badge",
+      "notes": "256x256 vector achievement icon; visual status only, no reward wiring."
+    },
+    {
+      "file": "badge-game-changer.svg",
+      "title": "badge game changer",
+      "category": "badge",
+      "notes": "256x256 vector achievement icon; visual status only, no reward wiring."
+    },
+    {
+      "file": "badge-crown-keeper.svg",
+      "title": "badge crown keeper",
+      "category": "badge",
+      "notes": "256x256 vector achievement icon; visual status only, no reward wiring."
+    }
+  ]
+}
