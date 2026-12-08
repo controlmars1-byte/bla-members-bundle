@@ -934,3 +934,7 @@ html:not([data-mb-style=d]) .aw-rate.is-poor { color: #fca5a5; }
 .mh .is-up { color: #4ade80; }
 .mh .is-down { color: #f87171; }
 @media (max-width: 520px) { .mh-me { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.mh-prev { display: grid; gap: 3px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(0, 255, 0, .35); background: rgba(0, 255, 0, .05); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.mh-prev .is-up { color: #4ade80; }
+.mh-prev .is-down { color: #f87171; }

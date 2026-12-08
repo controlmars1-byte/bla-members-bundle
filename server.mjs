@@ -1947,7 +1947,8 @@ function mhInput(b, games, nowMs) {
   if (ol == null || ul == null || !od || !ud) return { error: "Add both lines and both prices" };
   if (ol < 0 || ul > 1e3) return { error: "Lines must be between 0 and 1000" };
   if (!(od >= 1.01 && od <= 50 && ud >= 1.01 && ud <= 50)) return { error: "Prices must be between 1.01 and 50.00" };
-  if (!(ul > ol)) return { error: "The under line must be higher than the over line" };
+  if (!(ul > ol)) return { error: "Under line must be higher than the Over line." };
+  if (!Number.isInteger(ol * 2) || !Number.isInteger(ul * 2)) return { error: "Lines must be whole numbers or end in .5, as alternate lines do." };
   if (Math.floor(ol) + 1 > Math.ceil(ul) - 1) return { error: "That isn't a middle: no whole-number result wins both bets" };
   const ob = blaLine(o.book, 30), ub = blaLine(u.book, 30);
   if (!ob || !ub) return { error: "Name the sportsbook for each side" };
