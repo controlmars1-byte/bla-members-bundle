@@ -163,7 +163,7 @@ function blaLadderChallenges({admin=false}){
     a.jsxs("details",{className:"lc-official-record",children:[
       a.jsx("summary",{children:"OFFICIAL ROCKET LADDER RECORD"}),
       a.jsx("p",{children:"Your original official Rocket Ladder history is preserved separately from Member Ladder Challenges."}),
-      official.length?a.jsx("ol",{children:official.map((x,i)=>a.jsxs("li",{children:[a.jsx("b",{children:"Level "+x.level}),a.jsx("span",{children:x.date||x.at?showTime(x.date||x.at):"Date not recorded"})]},i))}):a.jsx("p",{children:"No official Rocket Ladder wins are recorded yet."})
+      official.length?a.jsx("ol",{children:official.map((x,i)=>a.jsxs("li",{children:[a.jsx("b",{children:"Level "+x.level}),a.jsx("span",{children:(x.label||"Verified win")+(x.odds?" · "+Number(x.odds).toFixed(2)+"x":"")+(x.date?" · "+x.date:"")})]},i))}):a.jsx("p",{children:"No official Rocket Ladder wins are recorded yet."})
     ]}),
     admin?a.jsxs("section",{className:"lc-admin",children:[
       a.jsx("h3",{children:"ADMIN · ENTRY PRICE"}),
