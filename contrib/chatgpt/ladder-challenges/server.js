@@ -152,7 +152,8 @@ async function lcSettleAll(kv2,deps,nowMs){
                 if(entry.currentLevel>LC_LEVEL_COUNT){
                   const payoutRef="member-ladder:payout:"+entry.id;
                   const priorPayout=await lcFindTxRef(uow,entry.uid,payoutRef,String(entry.createdAt||nowIso).slice(0,7),nowIso);
-                  if(priorPayout){entry.status="completed";entry.payoutC=next;entry.paidAt=priorPayout.at;entry.completedAt=priorPayout.at;}
+                  if(priorPayout&&priorPayout.amountC===next){entry.status="completed";entry.payoutC=next;entry.paidAt=priorPayout.at;entry.completedAt=priorPayout.at;}
+                  else if(priorPayout){entry.status="payout_review";entry.reviewReason="Existing payout reference has a different ledger amount.";entry.payoutC=next;}
                   else{
                     const acct=await uow.get(BK.acct(entry.uid));
                     if(!acct||!Number.isSafeInteger(acct.balanceC+next)){entry.status="payout_review";entry.reviewReason="Final payout exceeds the safe account-balance range.";entry.payoutC=next;}
