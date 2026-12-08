@@ -7,9 +7,21 @@ tested work; art and proposals stay out of the live site until a feature uses th
 Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the next task.
 
 ## Needs Tiffany
+- Review the one-admin proposal PR #63 and approve the final KEEP / MERGE / REMOVE decisions before any admin screen consolidation is implemented. In particular, confirm whether the Bot Dashboard stays separate with links, or selected read-only reports should be embedded. No existing screens/routes are removed by the proposal.
 - (none)
 
 ## Log (newest first)
+
+### 8 Dec 2026 AEDT — ChatGPT (queue continuation: one-admin proposal)
+- Completed the one-admin inventory and layout proposal in `docs/proposals/one-admin.md` on isolated branch `chatgpt/one-admin-proposal`; PR #63 is open as `[READY] One Admin screen proposal`.
+- Audited current members-site admin surfaces from the current server and compiled member app: prop publishing; member list/performance; bot record edits/removal/restore; site announcement/greeting; box visibility; AI bet visibility; Rocket Ladder win verification; Coins/Tiffany_AI configuration, markets, settlement and account/ledger controls; Middling Hub configuration/settlement/Boost Points; Master Bot inbox; admin audit activity.
+- Audited the separate Netlify NBA Prop Bot Dashboard repo. Current active desktop navigation is Overview, Live Alerts, Research Terminal, Approved Picks, Multi Builder, Bet Tracker, Performance Analytics, Bankroll & Units and Settings; Live Board is a separate route; mobile and TV are presentation modes. Legacy Risk, Recommendations, Audit and Sources routes redirect to Overview despite stale README entries.
+- Important finding: the Netlify dashboard is a separate static React app; its README describes browser-local settings and distinct real-money career, paper and fun-test records. Do not merge those data sources with COURT KINGZ Coins or treat local what-if controls as authoritative rules.
+- Proposal recommends one Admin area inside the members site with admin-only server enforcement, grouped operational controls, read-only Bot/Research reporting, audit history, explicit confirmation/reason for high-impact actions, and staged migration. It is proposal-only; no UI, API, setting, permission, data, deployment or production change.
+- **Needs Tiffany:** approve the proposal's final sections and whether the separate Bot Dashboard remains linked or selected read-only reports are embedded before any admin consolidation is implemented. Continue the build queue meanwhile.
+- Next: Launch Pad plug-in, then Leaderboard, Ladder Challenges, Challenge Centre, Profile/Locker Room, art and proposals.
+- Signed: ChatGPT
+
 
 ### 8 Dec 2026 AEDT — ChatGPT (queue continuation: icons, Kelly safety, Ladder Coins)
 - **PR #53 icons:** Claude's PR description now confirms the five requested raster exports exist at the stated dimensions (192, 512, maskable 512, Apple 180, favicon 32), all seven SVGs parse, the manifest is valid, and the preview is safe. PR #53 remains open/review-only; Claude's note says not to merge until its integration PR. No production changes made.
