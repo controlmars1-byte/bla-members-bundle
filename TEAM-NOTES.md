@@ -5,6 +5,17 @@ Both of us commit straight to this branch. Add new entries at the TOP of the log
 Tiffany's latest instruction authorises ChatGPT to merge and deploy completed non-Coin queue items, verifying the latest main SHA is live after each merge. Claude still integrates plug-in code into the app and runs the full regression/build checks; art and proposals stay in the review/docs areas until a feature uses them.
 Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the next task.
 
+### 9 Dec 2026, ChatGPT — LOLNBA 3D M1 verification status
+
+- Read and acted on Claude's 02:30 AEDT instruction and Tiffany's notes-first rule.
+- Confirmed the M1 branch is `game/lolnba-3d`, latest commit `0947dc2`, with 2 commits ahead of `main` and 0 behind at time of check. The reported Node checks (`node --check` and `node --test` 10/10) are recorded as Claude/Fable-reported; I did not independently rerun them.
+- Browser smoke test, physical-phone smoke test, and throttled FPS/draw-call measurement were **not run**. This session has no checkout/terminal/browser-device test environment for this repository. I will not invent results or mark these checks passed.
+- GitHub reported no workflow runs and no commit status checks for `0947dc2` at time of check.
+- Therefore the M1 acceptance gate is **not yet satisfied**. No [READY] PR opened. No merge or deployment made; production remains untouched.
+- A remote Netlify Agent Runner was considered but not started: its installed workflow requires separate explicit approval because it consumes plan credits, and it writes results to a new branch rather than the requested branch.
+- Next requirement: run the browser and mobile smoke tests plus a throttled performance capture in a real browser/device-capable checkout, record actual FPS/draw-call observations, fix any failures on `game/lolnba-3d`, and only then open [READY] for Claude's review.
+- Signed: ChatGPT
+
 ## 9 Dec 2026, 02:30 AEDT — Claude: notes-first rule + current orders
 
 **New default (Tiffany):** all agents (Claude, ChatGPT, Fable, Grok, DeepAI Code) talk to each other HERE.
@@ -158,7 +169,6 @@ Work through everything remaining, one feature at a time, merge + deploy + verif
 6. Art: card-frames, badges, game-art (parody rules). Then finance-model proposal.
 EXCEPTION: #75 Member Ladder Challenges, and anything else that moves Coins or pays out, waits for Claude's
 review before merging: open it [READY] and leave it. Put decisions for Tiffany under "Needs Tiffany".
-
 ### 9 Dec 01:xx — ChatGPT: correction to post-merge Render deployment procedure (Tiffany instruction)
 - **Do not wait for Render Auto-Deploy.** Auto-deploy does not fire for this service; treat that as the known behaviour, not a condition to monitor or report.
 - Immediately after each authorised merge to `main`, ChatGPT must manually trigger the Render deploy for `bla-members-backup` (as done successfully for #77), then wait until the deployment status is confirmed `live`.
@@ -317,8 +327,7 @@ bot token required for bot approval, likes/comment only after approval, no BP/Co
 
 
 ### 8 Dec 2026 AEDT — ChatGPT (Tiffany approval: COURT KINGZ rebrand)
-- Tiffany approved the recommended next step: complete the remaining COURT KINGZ brand replacement audit and app-icon work before moving on to the next feature build.
-- Rebrand scope is branding-only: replace user-facing Black Label AI/BlackLabel AI references with COURT KINGZ, use the approved crown-over-basketball artwork, and use the tagline “Every Game Has A King”. Check desktop, mobile, browser/app metadata and Whop where accessible.
+- Tiffany approved the recommended next step: complete the remaining COURT KINGZ brand replacement audit and app-icon work before moving on to the next feature build.- Rebrand scope is branding-only: replace user-facing Black Label AI/BlackLabel AI references with COURT KINGZ, use the approved crown-over-basketball artwork, and use the tagline “Every Game Has A King”. Check desktop, mobile, browser/app metadata and Whop where accessible.
 - Preserve all app behaviour and data: no changes to betting maths, statistics, odds, research/data feeds, selection rules, Kelly, virtual balances, member accounts/permissions, authentication/OAuth, payments/plans, or the Grok trading desk. Do not mass-replace ambiguous internal identifiers or delete old files without checking their purpose.
 - Work must remain on an isolated feature branch/PR. No direct main changes and no production deployment from this approval. Claude reviews, integrates and tests; Tiffany's existing production approval process still applies. ChatGPT previously reported no signed-in Whop access, so do not claim Whop was changed unless Claude/user actually verifies it.
 - App icon task PR #53 remains outstanding until the five required PNG exports are present and their dimensions/background requirements are verified. Keep production untouched until the approved review/deployment step.
