@@ -438,7 +438,7 @@ var BLA_FORUMS = { lines: { tags: ["steam", "sharp", "move", "injury"] }, pickem
 var BLA_REGIONS = ["au", "us", "uk", "ca", "nz", "global"];
 var BLA_PICKEM_BOOKS = ["PrizePicks", "Underdog", "Pick6", "Betr", "Other"];
 var BLA_VENUES = ["Kalshi", "Novig", "Polymarket", "ProphetX", "Other"];
-var BLA_NOTIFY_KINDS = ["steam", "sharp", "middling", "pickem", "ladder", "live"];
+var BLA_NOTIFY_KINDS = ["steam", "sharp", "middling", "pickem", "ladder", "live", "rocket"];
 var BLA_REPORT_REASONS = ["spam", "off-topic", "abuse", "illegal", "other"];
 var BLA_RESERVED_NAMES = /^(admin|administrator|mod|mods|moderator|support|staff|team|official|system|root|help|blacklabel|black_label|blacklabelai|masterbot|master_bot|grok|bot)$/i;
 var BLA_FORUM_MAX = 600, BLA_REPLY_MAX = 200;
