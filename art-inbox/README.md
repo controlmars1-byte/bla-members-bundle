@@ -12,8 +12,9 @@ Nothing in this folder is shown on the live site. Claude checks each piece and c
   - `other/`: anything else (logo ideas, banners, backgrounds)
 
 ## Rules (from Tiffany, mandatory)
-- **Original work only.** No real NBA players' names, nicknames, faces or likenesses, no NBA or team names/logos,
-  no copied trading-card designs, no other brands. Inspired-by is fine; recognisable is not.
+- **COURT KINGZ parody characters are allowed.** Use funny cartoon caricatures inspired by broad basketball-player vibes (exaggerated signature-style hairstyles, beards, headbands, poses and celebrations), but do not make them identifiable as specific real players. Names must be invented and riff on a playstyle/vibe; never use real names, close puns/misspellings or real nicknames. Teams, jersey numbers and colours must be made up. No NBA/team logos, real sponsor or shoe brands, photos, realistic faces, traced faces or copied trading-card designs.
+- Every card and game screen showing parody characters must carry: “Parody characters. Not affiliated with or endorsed by the NBA or any player.”
+- Original non-player-inspired artwork remains welcome; no other brands.
 - No text baked into art unless it's COURT KINGZ / "Every Game Has A King".
 - Work on your own branch (`chatgpt/<task>` or `gemini/<task>`) and open a pull request. Never push to main.
 
