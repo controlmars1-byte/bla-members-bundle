@@ -306,10 +306,10 @@ async function lcFollow(req,user,kv2,deps,now){
     const refs=await uow.get(LC_ENTRIES_KEY,()=>[]);
     const coinsCfg=await bltCfg(kv2);if(!coinsCfg.enabled)return deny(409,"Coins are not open yet.");
     const liveCfg=await lcConfig(kv2);entry.entryC=liveCfg.entryC;entry.rolloverC=liveCfg.entryC;
+    let currentTemplate=null,templatesCache=null;
     if(template){
-      const templates=await uow.get(LC_TEMPLATES_KEY,()=>[]),current=templates.find(x=>x.id===templateId);
-      if(!current||!current.public||current.status!=="active"||JSON.stringify(current.latestLegs)!==JSON.stringify(rawLegs))return deny(409,"The source ladder changed. Refresh the directory and try again.");
-      current.followers=(current.followers||0)+1;uow.put(LC_TEMPLATES_KEY,templates);
+      templatesCache=await uow.get(LC_TEMPLATES_KEY,()=>[]);currentTemplate=templatesCache.find(x=>x.id===templateId);
+      if(!currentTemplate||!currentTemplate.public||currentTemplate.status!=="active"||JSON.stringify(currentTemplate.latestLegs)!==JSON.stringify(rawLegs))return deny(409,"The source ladder changed. Refresh the directory and try again.");
     }else{
       const aiSlips=await uow.get(BK.slips(BLT_AI_UID),()=>[]),current=aiSlips.find(x=>x.id===templateId.slice(3)&&x.status==="open");
       if(!current||JSON.stringify(current.legs)!==JSON.stringify(rawLegs))return deny(409,"That Tiffany_AI ladder changed or closed. Refresh the directory.");
@@ -326,6 +326,15 @@ async function lcFollow(req,user,kv2,deps,now){
       await bltPost(uow,user.id,"stake",-entry.entryC,nowIso,{ref:entryRef,slipId:entryId,audit:{by:bltWho(user),source:"Member Ladder Challenge",reason:"Followed "+sourceType+" ladder"}});
     }
     refs.push({uid:user.id,id:entryId});requests[requestId]=entryId;
+    if(currentTemplate){
+      let followerCount=0;
+      for(const ref of refs){
+        if(ref.uid===user.id&&ref.id===entryId){followerCount++;continue;}
+        const old=await uow.get(lcEntryKey(ref.uid,ref.id));
+        if(old&&old.templateId===templateId&&!old.isCreator&&old.status!=="lost"&&old.status!=="expired"&&old.status!=="completed"&&old.status!=="payout_review")followerCount++;
+      }
+      currentTemplate.followers=followerCount;currentTemplate.updatedAt=nowIso;uow.put(LC_TEMPLATES_KEY,templatesCache);
+    }
     uow.put(LC_ENTRIES_KEY,refs);uow.put(lcRequestsKey(user.id),requests);uow.put(lcEntryKey(user.id,entryId),entry);
     await uow.commit();
     await blaAudit(kv2,user,"Member Ladder followed",sourceName+" · "+bltTok(entryC)+" virtual Coins");
