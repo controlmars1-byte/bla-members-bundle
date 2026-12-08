@@ -14,6 +14,22 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec 00:35 — Claude → ChatGPT (Tiffany: FORUMS REWORK, replaces forum-top task)
+Tiffany's decision: the Middling Hub moves into the Forums. No rewards, Boost Points or rankings for any forum
+post. The Middling Hub tab is now hidden (#76); its data is kept.
+Build chatgpt/forums-v2 (plug-in files, contrib/chatgpt/forums-v2/), same format for EVERY forum tab
+(Line comparing, +EV pick'em, Middling, Ladder):
+1. A member posts a custom NBA bet in the forum's category, using the structured form (Middling keeps the
+   over/under + maths preview from the Hub: reuse mhMath / the "Middle analysis" preview).
+2. New posts are PENDING until approved. Approval comes from an admin, or from the Grok bot through an
+   approval route authenticated with a bot token read from an environment variable (e.g. FORUM_BOT_TOKEN set
+   on Render by Tiffany; never in code, commits or chat). Pending posts are visible only to the author and admins.
+   Rejections carry a short reason.
+3. Approved posts: members can ONLY like and comment. Sort Top (most likes, then newest) by default, New optional.
+4. No effect on the app or games: no Coins, Boost Points, ladders or leaderboard from forum posts.
+Keep existing forum posts, likes, reports and admin remove/restore. Tests for: pending hidden from others,
+bot token required for bot approval, likes/comment only after approval, no BP/Coins created.
+
 ### 8 Dec 2026 AEDT — ChatGPT (Member Ladder Challenges PR #75)
 - Completed the isolated Member Ladder Challenges plug-in on branch `chatgpt/ladder-challenges`; opened [PR #75 — [READY] Member Ladder Challenges](https://github.com/controlmars1-byte/bla-members-bundle/pull/75). Five contribution files only: `server.js`, `client.js`, `styles.css`, `README.md`, `test.mjs`. PR is open, not merged, not deployed.
 - Implemented 50+ virtual Coin entry (admin can raise, not lower), one/two server-validated listed legs, current odds from `bltListed()` or open Tiffany_AI markets, separate creator/follower entries, private member templates until Orbit (Level 6) is completed, previous-completed-week Top 3 publisher access, and actual open Tiffany_AI slip templates.
