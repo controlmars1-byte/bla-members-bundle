@@ -80,7 +80,7 @@ Paste `client.js` alongside the existing forum components, before `blaThreadView
 5. In `blaThreadView`, insert the same moderation component after the thread body. Render the reply form only when `t.moderationStatus === "approved"`; otherwise show “Replies open after approval.”
 6. In `blaForumData({t})`, before the final `return null`, add:
    `if (t.forum === "ladder" && d.player) return a.jsx(blaForumLadderData, {data:d});`
-7. In `blaForumCompose`, add Ladder fields to state: `ladderPlayer`, `ladderMarket`, `ladderSide`, `ladderLine`, `ladderOdds`, `ladderLevel`, `ladderGame`. In submit, when `f === "ladder"`, send those values in `b.data`. Add a `f === "ladder"` form branch with player, market, Over/Under, line, odds, level 1–10 and optional game inputs. Keep the existing Middling over/under form and its Middle analysis preview intact.
+7. In `blaForumCompose`, add Ladder fields to state: `ladderPlayer:"", ladderMarket:"", ladderSide:"over", ladderLine:"", ladderOdds:"", ladderLevel:"1", ladderGame:""`. In submit, when `f === "ladder"`, send `b.data={player:st.ladderPlayer,market:st.ladderMarket,side:st.ladderSide,line:st.ladderLine,odds:st.ladderOdds,level:st.ladderLevel,game:st.ladderGame}`. Add the form branch `f === "ladder" ? a.jsx(blaForumLadderFields,{st,set}) : null`. Keep the existing Middling over/under form and its Middle analysis preview intact.
 8. Change the composer submit label to **Submit for approval**. The post success callback must show the pending message above, not imply publication.
 
 Append `styles.css` to the existing stylesheet.
