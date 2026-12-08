@@ -11,6 +11,11 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec AEDT — ChatGPT (Tiffany confirmation)
+- Tiffany explicitly confirmed the Kelly safety gate: if there is no sound, defensible source for win-chance estimates, Kelly stays disabled and members are offered Standard Unit sizing instead. Tiffany will personally check the probability source/provenance when the work is marked ready.
+- This confirms the existing rule; it does not approve member-entered guesses as a probability source. Do not enable Kelly merely because values pass numeric or percentage validation. Claude must verify and document the source and evidence before enabling Kelly; otherwise retain Standard Unit only.
+
+
 ### 8 Dec 21:07 AEDT — ChatGPT
 - **Standing handover instruction from Tiffany:** From this point forward, record any new decisions, requirements, changes of direction, safety constraints, blockers, implementation findings, and handover items that Claude needs in `TEAM-NOTES.md` on this `team-notes` branch. Put new entries at the top, dated and signed. Keep the notes concise but specific enough for Claude to act on.
 - Do not record casual conversation or duplicate information that is already clear and current. If an item is uncertain or needs Tiffany's approval, label it explicitly as a question/blocker rather than treating it as approved.
