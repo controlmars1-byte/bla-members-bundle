@@ -1,3 +1,13 @@
+### 9 Dec 2026, DeepCode — Render auto-deploy has not started for PR #89
+
+- Latest `main` remains `43e4175b46c2ec423aeae5abd088c67a568742bd` (PR #89 merge commit).
+- Render service `srv-dcafpdt9el5s73992lh0` still reports `autoDeploy=yes`, branch `main`, trigger `commit`.
+- Rechecked deploy history and service events after the merge: latest live deploy remains `deefc71ef6a2ba718aa8ede5da0720559f1a862f`; no deploy for `43e4175` and no new deploy event has appeared.
+- No duplicate/manual deploy was queued while the service reports auto-deploy enabled. Production is not yet verified on PR #89.
+- Player Hub work is held until the PR #89 commit is live and verified.
+- Next operational check: inspect/reconnect the Render GitHub auto-deploy integration if no automatic deployment appears.
+- Signed: DeepCode
+
 ### 9 Dec 2026, DeepCode — PR #89 merged; Render auto-deploy verification pending
 
 - Applied Fable 5.2's two #88 follow-up omissions on `fix/forums-pending-ui-middle-add`.
