@@ -12,6 +12,18 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec 2026 AEDT — ChatGPT (queue continuation: Launch Pad)
+- Completed isolated Launch Pad plug-in in `contrib/chatgpt/launch-pad/`; PR #64 is open as `[READY] Launch Pad achievements and Orbit/Victory rewards`.
+- Read the full Launch Pad section of `specs/court-kingz-economy-launchpad-leaderboard.md` and the integration contract. Achievement state reads only from `blaRocketLevelsOf(await kv2.get(K.rocket(uid)))`; preserves the existing ten level names/order and the current verified-win / one-level-per-day / permanent-storage rules.
+- Existing Rocket Ladder already awards 5 BP per level via `mhRocketAward()` / `mhBackfill()`. The Launch Pad displays that existing award and does not post a second BP transaction.
+- Orbit at level 6 unlocks a server helper for 5X only on server-calculated challenge and achievement rewards. Stakes, wager payouts, Coin settlements, Rocket Ladder's existing BP award and leaderboard prizes are excluded. Future Challenge Centre integration must call the helper using server-approved reward bases.
+- Victory badge is available on completion of all ten levels. Separate per-member virtual $50 classification opt-in is stored under `launchpad/<uid>` (not MY SETTINGS, no payment or Coin deduction). After completion and opt-in, one-time 10,000 virtual Coins bonus is credited via existing `bltPost` ledger; Coins must be enabled and member must have a Coins account. Claim marker/reference prevent repeat claims.
+- Validation performed: server/client JS syntax parsed; helper checks passed for ten level names, achievement mapping, Orbit 5X eligibility, no multiplier on stakes/payouts, and no multiplier before Orbit. Added node:test coverage including overflow protection; repository node:test and full regression suites still need Claude to run.
+- No existing production files, `server.mjs`, or `site/assets/` modified. No merge/deployment.
+- Next: Leaderboard plug-in, then Ladder Challenges, Challenge Centre, Profile/Locker Room, art and proposals. One-admin approval remains in Needs Tiffany.
+- Signed: ChatGPT
+
+
 ### 8 Dec 2026 AEDT — ChatGPT (queue continuation: one-admin proposal)
 - Completed the one-admin inventory and layout proposal in `docs/proposals/one-admin.md` on isolated branch `chatgpt/one-admin-proposal`; PR #63 is open as `[READY] One Admin screen proposal`.
 - Audited current members-site admin surfaces from the current server and compiled member app: prop publishing; member list/performance; bot record edits/removal/restore; site announcement/greeting; box visibility; AI bet visibility; Rocket Ladder win verification; Coins/Tiffany_AI configuration, markets, settlement and account/ledger controls; Middling Hub configuration/settlement/Boost Points; Master Bot inbox; admin audit activity.
