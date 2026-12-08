@@ -467,7 +467,7 @@ function blaThreadCard({t,me,open,onToggle,onChanged,onName}){
   const ref=S.useRef(null),steam=(t.tags||[]).includes("steam");
   S.useEffect(()=>{open&&ref.current&&ref.current.scrollIntoView({block:"nearest"})},[open]);
   return a.jsxs("article",{ref,className:"fm-card fm-t"+(steam?" is-steam":"")+(t.removed?" is-removed":""),"data-testid":"forum-thread","data-id":t.id,children:[
-    blaTvH("div",{className:"fm-meta"},a.jsx("b",{children:t.by}),t.staff?a.jsx("span",{className:"fm-staff",children:"Black Label"}):null,t.region?a.jsx("span",{children:BLA_REGION_NAMES[t.region]||t.region}):null,a.jsx("span",{children:blaAgo(t.at)}),t.removed?a.jsx("span",{className:"fm-flag",children:t.removed==="mod"?"Removed by a moderator":"Deleted by the author"}):null,me.admin&&t.reports?a.jsx("span",{className:"fm-flag",children:t.reports+" report"+(t.reports===1?"":"s")}):null),
+    blaTvH("div",{className:"fm-meta"},a.jsx("b",{children:t.by}),t.staff?a.jsx("span",{className:"fm-staff",children:"Black Label"}):null,a.jsx("span",{children:blaAgo(t.at)}),t.removed?a.jsx("span",{className:"fm-flag",children:t.removed==="mod"?"Removed by a moderator":"Deleted by the author"}):null,me.admin&&t.reports?a.jsx("span",{className:"fm-flag",children:t.reports+" report"+(t.reports===1?"":"s")}):null),
     (t.tags||[]).length?a.jsx("ul",{className:"fm-tags","aria-label":"Tags",children:t.tags.map(g=>a.jsx("li",{className:"fm-tag is-"+g,children:g==="steam"?"Steam chasing · high priority":BLA_TAG_NAMES[g]||g},g))}):null,
     a.jsx("h3",{className:"fm-h",children:a.jsx("button",{type:"button",className:"fm-title","aria-expanded":open,onClick:onToggle,children:t.title})}),
     a.jsx(blaForumData,{t}),
@@ -492,7 +492,7 @@ function blaForumCompose({forum:f,onDone,onCancel}){
   const ol=blaNum(st.ol),ul=blaNum(st.ul),od=blaDec(st.op),ud=blaDec(st.up),mid=f==="middling"&&ol!=null&&ul!=null&&ul>ol&&od&&ud?{both:100*(od-1)+100*(ud-1),o:100*(od-1)-100,u:100*(ud-1)-100,lo:Math.floor(ol)+1,hi:Math.ceil(ul)-1}:null;
   const submit=async e=>{e.preventDefault();if(busy)return;setErr("");
     const b={forum:f,title:st.title,body:st.body,link:st.link};
-    if(f==="lines"){b.region=st.region;b.tags=st.tags;b.data={market:st.market,prices:st.prices.filter(p=>p.book.trim()||p.price.trim())};if(sharp)b.data.sharp={venue:st.venue,whalePrice:st.whalePrice,yourPrice:st.yourPrice}}
+    if(f==="lines"){b.tags=st.tags;b.data={market:st.market,prices:st.prices.filter(p=>p.book.trim()||p.price.trim())};if(sharp)b.data.sharp={venue:st.venue,whalePrice:st.whalePrice,yourPrice:st.yourPrice}}
     else if(f==="pickem")b.data={book:st.book,legs:L,payout:P,requiredHit:P?null:blaNum(st.requiredHit),edge:blaNum(st.edge)};
     else if(f==="middling")b.data={market:st.market,over:{line:ol,price:st.op,book:st.ob},under:{line:ul,price:st.up,book:st.ub}};
     setBusy(!0);try{const r=await Te("forum/post","POST",b);onDone(r.thread)}catch(x){setErr($a(x))}finally{setBusy(!1)}};
@@ -503,7 +503,7 @@ function blaForumCompose({forum:f,onDone,onCancel}){
   return a.jsxs("form",{className:"fm-card fm-compose","data-testid":"forum-compose","aria-label":"New post",onSubmit:submit,children:[
     a.jsx("h3",{children:"New post: "+((BLA_FORUM_LIST.find(x=>x[0]===f)||[])[1]||"forum")}),
     f==="lines"?blaTvH(a.Fragment,{},
-      a.jsxs("div",{className:"fm-grid",children:[sel("Region","region",Object.keys(BLA_REGION_NAMES).map(k=>[k,BLA_REGION_NAMES[k]]),"Choose"),fld("Market","market",{ph:"e.g. Jokić points over 25.5",wide:!0})]}),
+      a.jsxs("div",{className:"fm-grid",children:[fld("Market","market",{ph:"e.g. Jokić points over 25.5",wide:!0})]}),
       a.jsxs("fieldset",{className:"fm-fs",children:[a.jsx("legend",{children:"Tags"}),a.jsx("div",{className:"fm-chips",children:Object.keys(BLA_TAG_NAMES).map(g=>a.jsx("button",{type:"button",className:"fm-chip"+(tagOn(g)?" is-on":""),"aria-pressed":tagOn(g),onClick:()=>togTag(g),children:BLA_TAG_NAMES[g]},g))}),tagOn("steam")?a.jsx("p",{className:"fm-small",children:"Steam posts go to the Master Bot as high-priority alerts."}):null]}),
       a.jsxs("fieldset",{className:"fm-fs",children:[a.jsx("legend",{children:"Odds screen"}),a.jsx("p",{className:"fm-small",children:"The prices you can see right now, one book per line. "+BLA_ODDS_HINT}),
         ...st.prices.map((p,i)=>a.jsxs("div",{className:"fm-price",children:[a.jsx("input",{className:"bt-in","aria-label":"Book "+(i+1),placeholder:"Book",maxLength:30,value:p.book,onChange:e=>setPrice(i,"book",e.target.value)}),a.jsx("input",{className:"bt-in","aria-label":"Price "+(i+1),placeholder:"Price",maxLength:12,inputMode:"decimal",value:p.price,onChange:e=>setPrice(i,"price",e.target.value)})]},i)),
@@ -578,7 +578,7 @@ function blaForums(){
         a.jsx("div",{className:"fm-follow",role:"group","aria-label":"Alerts for this forum",children:kinds.map(k=>a.jsxs("label",{className:"fm-switch",children:[a.jsx("input",{type:"checkbox",checked:!!prefs[k],disabled:!nf,"data-kind":k,onChange:()=>follow(k)}),a.jsx("span",{children:"Alert me: "+BLA_NF_NAMES[k].toLowerCase()})]},k))})),
       view==="lines"&&tag==="sharp"?a.jsx("p",{className:"fm-legal",role:"note",children:BLA_SHARP_NOTE}):null,
       blaTvH("div",{className:"fm-bar"},
-        view==="lines"?a.jsxs("div",{className:"fm-chips",role:"group","aria-label":"Region",children:[chip(region,setRegion,"","All regions"),...Object.keys(BLA_REGION_NAMES).map(k=>chip(region,setRegion,k,BLA_REGION_NAMES[k]))]}):null,
+        
         view==="lines"?a.jsxs("div",{className:"fm-chips",role:"group","aria-label":"Tag",children:[chip(tag,setTag,"","All posts"),...Object.keys(BLA_TAG_NAMES).map(k=>chip(tag,setTag,k,BLA_TAG_NAMES[k]))]}):null,
         a.jsxs("div",{className:"fm-row",children:[a.jsx("div",{className:"bt-seg",role:"group","aria-label":"Sort",children:[["new","Newest"],["liked","Most liked"]].map(([v,l])=>a.jsx("button",{type:"button",className:"bt-segb"+(sort===v?" is-on":""),"aria-pressed":sort===v,onClick:()=>setSort(v),children:l},v))}),ro?null:a.jsx("button",{type:"button",className:"bt-btn","data-testid":"forum-new","aria-expanded":!!mode,onClick:()=>{setFlash("");setMode(mode?"":"post")},children:mode?"Close":"New post"})]})),
       mode?myName?a.jsx(blaForumCompose,{forum:view,onCancel:()=>setMode(""),onDone:()=>{setMode("");setFlash("Posted.");setOpenId(null);setSort("new");reload()}},view):me?a.jsx(blaUsernameForm,{onDone:u=>setMe({...me,username:u})}):null:null,

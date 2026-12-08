@@ -71,8 +71,7 @@ test("forum rules, likes, replies, moderation, alerts and the bot feed", async (
     });
 
     let steamId;
-    await t.test("line comparing: region, odds screen, sharp money rule, links and clean text", async () => {
-      assert.equal((await s.api(me, "forum/post", "POST", steam("EXAMPLE no region", { region: "mars" }))).status, 400);
+    await t.test("line comparing: global posts, odds screen, sharp money rule, links and clean text", async () => {
       assert.equal((await s.api(me, "forum/post", "POST", steam("EXAMPLE bad price", { data: { prices: [{ book: "Book A", price: "abc" }] } }))).status, 400);
       assert.equal((await s.api(me, "forum/post", "POST", steam("EXAMPLE bad link", { link: "javascript:alert(1)" }))).status, 400);
       const worse = await s.api(me, "forum/post", "POST", { ...steam("EXAMPLE sharp worse"), tags: ["sharp"], data: { market: "EXAMPLE", prices: [], sharp: { venue: "Polymarket", whalePrice: "1.95", yourPrice: "1.90" } } });
@@ -109,7 +108,7 @@ test("forum rules, likes, replies, moderation, alerts and the bot feed", async (
       assert.equal(liked[0].id, steamId);
       const newest = (await s.api(me, "forum?f=lines&sort=new")).json.threads;
       assert.equal(newest[0].id, other.json.thread.id);
-      assert.deepEqual((await s.api(me, "forum?f=lines&region=us")).json.threads.map((x) => x.title), ["EXAMPLE steam two"]);
+      assert.ok((await s.api(me, "forum?f=lines&region=us")).json.threads.every((x) => x.region === null), "no regions on new posts");
       assert.ok((await s.api(me, "forum?f=lines&tag=sharp")).json.threads.every((x) => x.tags.includes("sharp")));
     });
 

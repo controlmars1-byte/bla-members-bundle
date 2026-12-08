@@ -482,8 +482,7 @@ function blaForumInput(b, f) {
   if (link === false) return { error: "Links must be a full web address starting with https://" };
   out.link = link;
   if (f === "lines") {
-    out.region = BLA_REGIONS.includes(b.region) ? b.region : null;
-    if (!out.region) return { error: "Pick a region" };
+    out.region = null;
     out.tags = [...new Set((Array.isArray(b.tags) ? b.tags : []).filter((t) => BLA_FORUMS.lines.tags.includes(t)))];
     const prices = [];
     for (const r of (Array.isArray(d.prices) ? d.prices : []).slice(0, 8)) {
