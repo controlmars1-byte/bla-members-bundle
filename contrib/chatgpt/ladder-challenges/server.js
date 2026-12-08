@@ -200,7 +200,7 @@ function lcEntryOut(entry,nowMs){
     entryCoins:bltTok(entry.entryC),rolloverCoins:bltTok(entry.rolloverC),payoutCoins:entry.payoutC===undefined?null:bltTok(entry.payoutC),
     currentLevel:entry.currentLevel,levelName:LC_LEVEL_NAMES[Math.min(LC_LEVEL_COUNT-1,Math.max(0,entry.currentLevel-1))],
     skipDays:entry.skipDays,daysLeft,startDate:entry.startDate,deadlineDate:entry.deadlineDate,lastActivityDate:entry.lastActivityDate,
-    status:entry.status,endReason:entry.endReason||null,paidAt:entry.paidAt||null,
+    status:entry.status,endReason:entry.endReason||null,reviewReason:entry.reviewReason||null,paidAt:entry.paidAt||null,
     canSelect:entry.status==="active"&&!attempt&&entry.currentLevel<=LC_LEVEL_COUNT&&today>entry.lastActivityDate&&today<entry.deadlineDate,
     canEdit:entry.status==="active"&&!!attempt&&!editUsed&&!!legsFuture,editUsedToday:editUsed,
     attempts:(entry.attempts||[]).map(a=>({id:a.id,level:a.level,levelName:LC_LEVEL_NAMES[a.level-1],attemptNo:a.attemptNo,day:a.day,status:a.status,createdAt:a.createdAt,settledAt:a.settledAt||null,originalLegs:(a.originalLegs||[]).map(lcSafeLeg),legs:(a.legs||[]).map(lcSafeLeg),editHistory:(a.editHistory||[]).map(h=>({at:h.at,previousLegs:(h.previousLegs||[]).map(lcSafeLeg),newLegs:(h.newLegs||[]).map(lcSafeLeg)}))}))
