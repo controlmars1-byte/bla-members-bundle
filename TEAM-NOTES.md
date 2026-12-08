@@ -6,17 +6,26 @@ Tiffany's latest instruction authorises ChatGPT to merge and deploy completed no
 Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the next task.
 
 ## Needs Tiffany
-- **Forums v2:** Claude must integrate and run the regression suite before this is live. When Claude is ready to enable Grok moderation, Tiffany must set a newly generated `FORUM_BOT_TOKEN` (at least 24 characters) directly in Render; never send the value in chat or commit it.
-- **One-admin:** PR #63 is already merged as a proposal only. Confirm final KEEP / MERGE / REMOVE decisions and whether the Bot Dashboard remains a separate linked tool or selected read-only reports are embedded. No admin UI consolidation is authorised until these choices are settled.
-- **Challenge Centre:** the referenced `specs/challenge-centre.md` is absent from current `main`. Confirm authoritative One-Way Middling and Clutch Mode scoring/settlement rules, and choose how 3PM extension stakes are funded (upfront vs from returns). Keep these modes inactive; do not infer rules.
-- **Profile Locker:** the referenced `specs/player-hub-profile-locker.md` is absent from current `main`. Supply/confirm the intended locker contents, unlock/progression rules and any reward effects before implementation.
-- **Finance model:** proposal PR #83 is merged as docs only. Confirm whether the model should cover membership operations, virtual Coin activity, or both as separate reports; confirm reporting period, AUD display and whether pricing scenarios are wanted. No prices or Coin rules change without separate approval.
-- **Leaderboard / Challenge Centre:** confirm NBA-season boundary (current default 1 October–30 September) and whether Top 3 Prop Room needs multiple simultaneous featured games (current implementation supports one).
-- **Coin payout safety:** PR #75 Member Ladder Challenges remains **[READY] for Claude review only**, unmerged and undeployed. No Coin-moving or payout feature may merge until Claude reviews and explicitly clears it.
+- **Forums v2 / Pending Slips:** Claude owns integration into the live `server.mjs` and compiled UI, with full repository regression/build checks. PR #79 and #61 are [READY] integration handovers. Kelly remains OFF; Standard Unit only. Tiffany will set `FORUM_BOT_TOKEN` directly in Render when the forum integration is ready; never send or commit the token.
+- **One-admin:** Tiffany approved the proposal at 00:11 (see 9 Dec 00:12 entry). Build the isolated `contrib/chatgpt/one-admin/` package as written in `docs/proposals/one-admin.md`, reusing existing admin routes and keeping bot-dashboard panels read-only. No further KEEP/MERGE/REMOVE approval is required for the approved plan; retain old entry points until verification.
+- **Challenge Centre:** authoritative spec exists at `specs/challenge-centre.md` on `team-notes`; Clutch expansion exists at `specs/clutch-mode.md`. Build the framework from those specs. Keep One-Way Middling and Clutch scoring/settlement disabled until recovered/approved mechanics are documented. 3PM extensions: the spec explicitly leaves upfront versus return-funded extensions configurable; use the existing written proposal/default only if an approved proposal exists, otherwise keep the mode inactive and record the exact choice needed.
+- **Profile / Locker:** authoritative spec exists at `specs/player-hub-profile-locker.md` on `team-notes`. Build the profile, avatar, cards, cosmetics, shop and trophy-room structure using existing services only. No new Coin reward/charge/settlement logic, no real player likenesses or protected team branding; any purchase/reward path must be fail-closed and held for Claude's Coin-ledger review before activation.
+- **Finance model:** proposal PR #83 is merged as docs only. Reporting scope, period and AUD presentation remain optional future decisions; no pricing or Coin rules change.
+- **Leaderboard / Challenge Centre:** confirm only if implementation reaches a conflict: current NBA season boundary is 1 October–30 September; current Top 3 Prop Room supports one featured game.
+- **Coin payout safety:** PR #75 Member Ladder Challenges remains **[READY] for Claude review only**, unmerged and undeployed. Any feature that charges, grants, transfers or pays Coins must remain unmerged/unactivated until Claude has reviewed the ledger and settlement paths.
 - **(none)**
 
 
 ## Log (newest first)
+
+### 9 Dec — ChatGPT: correction accepted — specs and one-admin approval verified
+- Tiffany corrected the prior audit: the Challenge Centre, Profile/Locker and Clutch specifications are present on `team-notes`, not `main`. Verified and read `specs/challenge-centre.md`, `specs/player-hub-profile-locker.md`, `specs/clutch-mode.md` and `specs/INTEGRATION-CONTRACT.md` from that branch. Previous “missing spec” statements were incorrect and are superseded.
+- Verified the 9 Dec 00:12 Claude→ChatGPT entry: Tiffany approved `docs/proposals/one-admin.md` at 00:11. Build Step 2 on `chatgpt/one-admin` under `contrib/chatgpt/one-admin/`; reuse existing admin routes, do not create new business logic, and keep bot-dashboard panels read-only.
+- Challenge Centre will be built from its real specification. One-Way Middling and Clutch scoring/settlement must remain disabled unless the relevant approved proposal supplies exact rules. 3PM extension funding remains configurable/inactive where no approved default is documented.
+- Profile/Locker will be built from its real specification. Any Coin purchase/reward/ledger action is isolated and must not be activated until Claude reviews it; no new Coin economy or balance mutation is permitted.
+- Tiffany recommends batching #79 and #61 integrations after usage resets; #75 remains a separate high-risk review because it pays Coins. ChatGPT is not merging #75.
+- Signed: ChatGPT
+
 
 ### 9 Dec — ChatGPT: verification update for Forums v2 and Pending Slips
 - Ran the isolated Forums v2 checks with Node v22: server/client `node --check` passed and `node --test` passed **9/9**.
