@@ -13,6 +13,21 @@ function blaForumLadderData({data}){
     d.game?a.jsxs("div",{children:[a.jsx("dt",{children:"Game"}),a.jsx("dd",{children:d.game})]}):null
   ]});
 }
+function blaForumLadderFields({st,set}){
+  const field=(label,key,placeholder,opts={})=>a.jsxs("label",{className:"fm-f",children:[
+    a.jsx("span",{children:label}),
+    a.jsx("input",{className:"bt-in",type:opts.type||"text",value:st[key],maxLength:opts.max||80,min:opts.min,max:opts.maxNum,step:opts.step,inputMode:opts.mode||void 0,placeholder,onChange:e=>set(key,e.target.value),"data-field":key})
+  ]});
+  return a.jsxs("div",{className:"fm-grid fm-ladder-form",children:[
+    field("Player","ladderPlayer","e.g. Jokić",{max:60}),
+    field("Market","ladderMarket","e.g. points, rebounds, 3PM",{max:60}),
+    a.jsxs("label",{className:"fm-f",children:[a.jsx("span",{children:"Side"}),a.jsxs("select",{className:"bt-in",value:st.ladderSide,onChange:e=>set("ladderSide",e.target.value),"data-field":"ladderSide",children:[a.jsx("option",{value:"over",children:"Over"}),a.jsx("option",{value:"under",children:"Under"})]})]}),
+    field("Line","ladderLine","e.g. 25.5",{max:12,mode:"decimal"}),
+    field("Odds (decimal or American)","ladderOdds","e.g. 1.91 or -110",{max:12}),
+    field("Ladder level (1–10)","ladderLevel","1–10",{type:"number",min:1,maxNum:10,step:1}),
+    field("Game (optional)","ladderGame","e.g. DEN @ LAL",{max:80})
+  ]});
+}
 function blaForumModeration({t,admin=false,onChanged}){
   const [busy,setBusy]=S.useState(false),[error,setError]=S.useState("");
   const status=t&&t.moderationStatus||"approved";
