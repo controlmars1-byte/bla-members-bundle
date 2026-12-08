@@ -48,7 +48,7 @@ This module depends on the preceding Leaderboard plug-in's `lbBuild()` and `lbPe
 2. Top 3 publishing eligibility is based on the previous completed **week**. Confirm whether Top 3 should instead be based on season/month or any completed leaderboard period.
 3. If every leg in a level is void, that level consumes one of the two skip days and keeps the rollover unchanged. If one leg wins and another voids, only the winning leg's odds multiply the rollover (matches current BLT parlay settlement).
 4. Picks may come from either `bltListed()` or an open Tiffany_AI market; each uses the exact odds stored by that source. Confirm if all payout odds must instead be sourced exclusively from Tiffany_AI market prices.
-5. One active featured template can be followed at a time per member. Re-entry after loss/expiry is allowed for the configured entry fee.
+5. The server enforces one active entry per member per template; a member may follow different templates concurrently. Re-entry after loss/expiry is allowed for the configured entry fee. Confirm whether Tiffany wants a stricter one-active-follow limit across all templates.
 
 ## Safety / regression checks required from Claude
 - Run `node --test contrib/chatgpt/ladder-challenges/test.mjs` and the full repository test/build suite.
