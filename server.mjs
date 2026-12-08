@@ -1917,7 +1917,10 @@ async function bpHistory(kv2, uid, limit) {
   return { balance: a.balance, earned: a.earned, spent: a.spent, tx: out.slice(0, limit) };
 }
 // +5 for each Rocket Ladder level, posted once per launching slip. Never blocks or changes the launch itself.
+// Tiffany 9 Dec: Rocket Ladder Boost Points start at level 5 (levels 1-4 earn none).
+var MH_ROCKET_MIN_LEVEL = Number(process.env.BLA_MH_ROCKET_MIN_LEVEL) || 5;
 async function mhRocketAward(kv2, uid, trackId, level, nowIso) {
+  if (!(level >= MH_ROCKET_MIN_LEVEL)) return;
   try {
     await blaLocked(MH_LOCK, async () => {
       const uow = mhUow(kv2);
@@ -1937,7 +1940,7 @@ async function mhBackfill(kv2, nowIso) {
     let n = 0;
     for (const id of await kv2.get(K.members) ?? []) {
       for (const l of blaRocketLevelsOf(await kv2.get(K.rocket(id)))) {
-        if (l.slip && l.slip.trackId && await bpPost(uow, id, MH_ROCKET_BP, "rocket", nowIso, { ref: "rocket:" + l.slip.trackId, reason: `Rocket Ladder level ${l.level} (verified win)` })) n++;
+        if (l.level >= MH_ROCKET_MIN_LEVEL && l.slip && l.slip.trackId && await bpPost(uow, id, MH_ROCKET_BP, "rocket", nowIso, { ref: "rocket:" + l.slip.trackId, reason: `Rocket Ladder level ${l.level} (verified win)` })) n++;
       }
     }
     uow.put(MHK.backfill, { at: nowIso, awards: n });
