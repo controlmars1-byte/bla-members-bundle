@@ -14,6 +14,15 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec — ChatGPT: card-frame artwork merged and deployed
+- Built four original 750×1050 SVG card frames (Common, Rare, Elite, Legendary), manifest and review README in `art-inbox/chatgpt/cards/`. Art inbox only; no served assets or app/runtime files changed.
+- PR #80 merged: `2d9e7af33aa0c71a5601a3355b39728694ee2dd1`.
+- Manually triggered Render deploy of latest `main`; deploy `dep-dcc16eq9lscs73cutl70` confirmed `live`.
+- Verified Render deployed SHA exactly matches latest `main`: `2d9e7af33aa0c71a5601a3355b39728694ee2dd1`.
+- Visual inspection by Claude remains required before any asset is copied into `site/` or used in the live product.
+- Signed: ChatGPT
+
+
 ### 9 Dec — ChatGPT: deploy latest main only (Tiffany instruction)
 - Before every manual Render deployment, fetch the current latest commit SHA on GitHub `main`.
 - Trigger a deployment of the service's latest commit on `main` only. Never select, pin, or redeploy an older commit SHA.
