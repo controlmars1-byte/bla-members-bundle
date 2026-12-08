@@ -185,7 +185,7 @@ async function lcDirectory(kv2,deps,nowMs){
   const templates=await kv2.get(LC_TEMPLATES_KEY)||[],memberLadders=[],top3Ladders=[];
   for(const t of templates){
     if(!t.public||t.status!=="active"||!Array.isArray(t.latestLegs)||!t.latestLegs.length||t.latestLegs.some(l=>Date.parse(l.tipUTC)<=nowMs))continue;
-    const item={id:t.id,sourceType:t.sourceType,creator:await bltNameOf(kv2,t.creatorUid),currentLevel:t.currentLevel,progress:Math.max(0,t.currentLevel-1),followers:t.followers||0,legs:t.latestLegs.map(lcSafeLeg),createdAt:t.createdAt};
+    const item={id:t.id,name:t.name||"Member Ladder",sourceType:t.sourceType,creator:await bltNameOf(kv2,t.creatorUid),currentLevel:t.currentLevel,progress:Math.max(0,t.currentLevel-1),followers:t.followers||0,legs:t.latestLegs.map(lcSafeLeg),createdAt:t.createdAt};
     if(t.sourceType==="top3")top3Ladders.push(item);else memberLadders.push(item);
   }
   const aiSlips=await kv2.get(BK.slips(BLT_AI_UID))||[],aiLadders=[];
