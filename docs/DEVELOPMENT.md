@@ -31,7 +31,7 @@ Last updated: 9 Dec 2026, 10:30 AEDT (DeepCode). Keep this file current: update 
 | Branch / PR | Owner | Status |
 |---|---|---|
 | main | — | Live: existing member features, Forums v2 + Pending Slips (#88), Middling Hub, PostgreSQL storage and LOLNBA M1 test page. Render deploy SHA must match latest `main`. |
-| feat/blt-listed, PR #49 | Claude | Bets against Tiffany_AI only from listed selections. Waiting for Tiffany's yes |
+| feat/blt-listed, PR #49 | Historical | Old selection-only proposal; current status is tracked in `TEAM-NOTES.md`. |
 | game/lolnba-prototype | ChatGPT | Parked until the Fable stage. Untested |
 | game/lolnba-grok | Grok | Parked game work, separate |
 | chatgpt/<task> | ChatGPT | One branch per task, from the latest main |
