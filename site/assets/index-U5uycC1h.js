@@ -1021,13 +1021,13 @@ function blaLaunchPad() {
     ]}),
     data.orbitUnlocked
       ? a.jsxs("div",{className:"lp-orbit is-unlocked","data-testid":"lp-orbit",children:[
-          a.jsx("b",{children:"🪐 ORBIT UNLOCKED · 5X BOOST"}),
+          a.jsx("b",{children:"⚡ TWIN ENGINES UNLOCKED · 5X BOOST"}),
           a.jsx("p",{children:"Eligible server-calculated challenge and achievement rewards receive a 5X multiplier. Stakes, bet payouts, Coin settlements and the existing Rocket Ladder Boost Point award are never multiplied."}),
           a.jsx("small",{children:"Example: a 10 BP eligible challenge reward becomes 50 BP."})
         ]})
       : a.jsxs("div",{className:"lp-orbit","data-testid":"lp-orbit",children:[
-          a.jsx("b",{children:"🪐 ORBIT · 5X BOOST LOCKED"}),
-          a.jsx("p",{children:"Complete level 6 to unlock 5X on eligible challenge and achievement rewards."})
+          a.jsx("b",{children:"⚡ TWIN ENGINES · 5X BOOST LOCKED"}),
+          a.jsx("p",{children:"Complete level 5 to unlock 5X on eligible challenge and achievement rewards."})
         ]}),
     a.jsx("div",{className:"lp-grid",children:data.achievements.map(item=>a.jsxs("article",{className:"lp-card is-"+item.status,"data-level":item.level,children:[
       a.jsxs("div",{className:"lp-card-top",children:[

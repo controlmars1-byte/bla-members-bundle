@@ -2546,7 +2546,7 @@ function lpRewardPlan(baseAmount, rewardKind, levels) {
   const base = Number(baseAmount);
   if (!Number.isSafeInteger(base) || base < 0) return { error:"Reward base must be a non-negative server-calculated integer." };
   const eligible = rewardKind === "challenge" || rewardKind === "achievement";
-  const orbit = Array.isArray(levels) && levels.length >= 6;
+  const orbit = Array.isArray(levels) && levels.length >= 5; // 5X unlocks at Twin Engines (level 5), Tiffany 9 Dec
   const multiplier = eligible && orbit ? 5 : 1;
   const total = base * multiplier;
   if (!Number.isSafeInteger(total)) return { error:"Boosted reward exceeds the safe integer limit." };
@@ -2563,7 +2563,7 @@ async function lpRoute(req, route, m, user, admin, kv2, deps, now, url) {
       const rewardPreview = lpRewardPlan(10,"challenge",levels);
       return json2(200,{
         achievements:lpAchievementData(levels), done, total:LP_LEVELS.length, progressPct:Math.round(done/LP_LEVELS.length*100),
-        orbitUnlocked:levels.length>=6, rewardMultiplier:levels.length>=6?5:1, rewardPreview,
+        orbitUnlocked:levels.length>=5, rewardMultiplier:levels.length>=5?5:1, rewardPreview,
         victoryComplete:done>=LP_LEVELS.length, victoryClass50OptIn:!!state.victoryClass50OptInAt,
         victoryClass50OptInAt:state.victoryClass50OptInAt||null, victoryClaimedAt:state.victoryClaimedAt||null,
         victoryBonusCoins:10000, bonusEligible:done>=LP_LEVELS.length&&!!state.victoryClass50OptInAt&&!state.victoryClaimedAt
