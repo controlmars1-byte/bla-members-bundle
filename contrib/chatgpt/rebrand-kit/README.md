@@ -4,6 +4,10 @@ Original, review-only brand assets for the COURT KINGZ members site. These files
 
 ## Contents
 
+- `logo/court-kingz-app-logo.svg` — crown-over-basketball master mark, black canvas.
+- `logo/court-kingz-app-logo-on-black.svg` — black-background variant.
+- `icons/ck-favicon.svg` — scalable crown-over-basketball favicon.
+
 - `logo/court-kingz-wordmark.svg` — gold wordmark with a geometric crown.
 - `logo/court-kingz-wordmark-dark.svg` — gold wordmark for dark surfaces.
 - `logo/court-kingz-wordmark-light.svg` — black wordmark for light surfaces.
@@ -18,6 +22,10 @@ Original, review-only brand assets for the COURT KINGZ members site. These files
 - `copy.md` — current-to-proposed brand copy map and preservation notes.
 - `preview.html` — self-contained visual approval sheet.
 - `manifest.json` — inventory for this contribution folder.
+
+## Raster icon status
+
+The original crown-only PNG exports remain in `icons/app-icon-*.png`; they have not yet been replaced with crown-over-basketball raster exports. The `ck-*` PNG size variants are still outstanding and must be generated from the new SVG master before this kit is marked ready.
 
 ## Design direction
 
