@@ -1357,6 +1357,10 @@ async function handle(req, deps) {
         if (!PALETTES.includes(String(b.palette))) return deny(400, "Unknown palette");
         prefs.palette = b.palette;
       }
+      if (b.odds !== void 0) {
+        if (b.odds !== "dec" && b.odds !== "us") return deny(400, "Odds format must be dec or us");
+        prefs.odds = b.odds;
+      }
       if (b.name !== void 0) {
         const n = typeof b.name === "string" ? b.name.replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40) : "";
         if (n) prefs.name = n;
