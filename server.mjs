@@ -648,6 +648,577 @@ async function blaIsNew(kv2, user, nowMs) {
   return !isFinite(t) || nowMs - t < 3 * 864e5;
 }
 var BLA_URLISH = /(https?:\/\/|www\.)/i;
+// ===== BL Tokens (Prompts 1 and 5, Tiffany, 8 Dec 2026; feature branch) =====
+// A closed-loop play currency. Tokens have no cash value: they can't be bought, sold or withdrawn, and no
+// bet is placed anywhere. Every balance change is a ledger entry that records the previous and new balance.
+// All writes run under one lock and are committed together, so a settlement posts once and no balance can
+// go below zero. Amounts are stored as whole hundredths of a token ("C" = cents of a token).
+// Slips settle from the official NBA box score with fixed rules (bltLegResult): over wins when the stat is
+// above the line, under wins when it is below, an exact tie or a player who did not play is void, and a
+// multi is paid at the product of its winning legs' odds (void legs drop out). Gross return = stake x odds.
+var BK = { cfg: "blt/config", members: "blt/members", open: "blt/open", acct: (u) => `blt/acct/${u}`, tx: (u, mo) => `blt/tx/${u}/${mo}`, slips: (u) => `blt/slips/${u}` };
+var BLT_LOCK = "blt";
+var BLT_MAX_LEGS = 8, BLT_LEG_MAX_ODDS = 50, BLT_MAX_ODDS = 1e3, BLT_MAX_START_C = 1e8, BLT_MAX_GRANT_C = 1e8;
+var BLT_SETTLER = "AI settler";
+var BLT_MARKETS = [["PTS", /^(PTS|POINTS?)$/], ["REB", /^(REB|REBS|REBOUNDS?)$/], ["AST", /^(AST|ASTS|ASSISTS?)$/], ["PRA", /^(PRA|P\+R\+A|PTS\+REB\+AST)$/], ["PA", /^(PA|AP|P\+A|A\+P|PTS\+AST)$/], ["PR", /^(PR|RP|P\+R|R\+P|PTS\+REB)$/], ["RA", /^(RA|AR|R\+A|A\+R|REB\+AST)$/], ["STL", /^(STL|STEALS?)$/], ["BLK", /^(BLK|BLOCKS?)$/], ["3PM", /^(3PM|3PT|3PTM|THREES)$/], ["2PM", /^(2PM|TWOS)$/], ["DD", /^(DD|DOUBLE-?DOUBLE)$/]];
+var BLT_MARKET_NAMES = { PTS: "Points", REB: "Rebounds", AST: "Assists", PRA: "Pts + Reb + Ast", PA: "Pts + Ast", PR: "Pts + Reb", RA: "Reb + Ast", STL: "Steals", BLK: "Blocks", "3PM": "Threes made", "2PM": "Twos made", DD: "Double-double" };
+class BltErr extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+var bltSeq = 0;
+var bltId = (p, nowMs) => p + nowMs.toString(36).toUpperCase() + (++bltSeq % 1296).toString(36).toUpperCase().padStart(2, "0") + Math.random().toString(36).slice(2, 5).toUpperCase();
+var bltTok = (c) => Math.round(c) / 100;
+var bltMarket = (v) => {
+  const t = String(v || "").toUpperCase().replace(/\s+/g, "");
+  for (const [c, re] of BLT_MARKETS) if (re.test(t)) return c;
+  return null;
+};
+var bltName = (v) => String(v || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, "").replace(/[^a-z]/g, "");
+// One unit of work: reads are cached, writes are staged and committed together with no I/O in between.
+function bltUow(kv2) {
+  const cache = new Map(), dirty = new Set();
+  return {
+    async get(k, dflt) {
+      if (!cache.has(k)) {
+        const v = await kv2.get(k);
+        cache.set(k, v ?? (typeof dflt === "function" ? dflt() : dflt ?? null));
+      }
+      return cache.get(k);
+    },
+    put(k, v) {
+      cache.set(k, v);
+      dirty.add(k);
+    },
+    async commit() {
+      await Promise.all([...dirty].map((k) => kv2.set(k, cache.get(k))));
+      dirty.clear();
+    }
+  };
+}
+async function bltCfg(kv2) {
+  const c = await kv2.get(BK.cfg);
+  return { enabled: !!(c && c.enabled), startBalanceC: c && Number.isInteger(c.startBalanceC) ? c.startBalanceC : 0, updatedAt: c && c.updatedAt || null, updatedBy: c && c.updatedBy || null };
+}
+// The only way a balance changes. Refuses anything that would take it below zero.
+async function bltPost(uow, uid, type, amountC, nowIso, info) {
+  if (!Number.isInteger(amountC)) throw new BltErr(400, "Amounts are in hundredths of a token");
+  const a = await uow.get(BK.acct(uid));
+  if (!a) throw new BltErr(404, "No BL Tokens account for that member");
+  const prevC = a.balanceC, newC = prevC + amountC;
+  if (newC < 0) throw new BltErr(409, type === "stake" ? "Not enough BL Tokens for that stake" : "That would take the balance below zero");
+  const mo = nowIso.slice(0, 7);
+  const list = await uow.get(BK.tx(uid, mo), () => []);
+  if (info.ref && list.some((t) => t.ref === info.ref)) throw new BltErr(409, "Already posted: " + info.ref);
+  const tx = { id: bltId("T", Date.parse(nowIso)), uid, type, amountC, prevC, newC, slipId: info.slipId || null, at: nowIso, ref: info.ref || null, audit: info.audit || { by: "system" } };
+  list.push(tx);
+  uow.put(BK.tx(uid, mo), list);
+  a.balanceC = newC;
+  if (!a.months.includes(mo)) a.months.push(mo);
+  if (type === "promo") a.promoC += amountC;
+  if (type === "adjust") a.adjustC += amountC;
+  uow.put(BK.acct(uid), a);
+  return tx;
+}
+// ---- NBA feeds (server side, cached) ----
+var bltGamesCache = { at: 0, games: null };
+async function bltGames(fetchJson, nowMs) {
+  if (bltGamesCache.games && nowMs - bltGamesCache.at < 2e4 && !process.env.BLA_BLT_NO_CACHE) return bltGamesCache.games;
+  const src = process.env.BLA_NBA_SCOREBOARD_URL || NBA_SCOREBOARD;
+  const j = await fetchJson(src);
+  const list = j && j.scoreboard && Array.isArray(j.scoreboard.games) ? j.scoreboard.games : null;
+  if (!list) throw new Error("scoreboard unreadable");
+  const games = list.map((g) => ({ gameId: String(g.gameId || ""), away: blaTri(g.awayTeam && g.awayTeam.teamTricode), home: blaTri(g.homeTeam && g.homeTeam.teamTricode), status: Number(g.gameStatus) || 0, tipUTC: String(g.gameTimeUTC || ""), text: String(g.gameStatusText || "").trim().slice(0, 30) })).filter((g) => /^\d{10}$/.test(g.gameId) && g.away && g.home);
+  bltGamesCache = { at: nowMs, games };
+  return games;
+}
+var bltBoxCache = /* @__PURE__ */ new Map();
+async function bltBox(fetchJson, gameId, nowMs) {
+  const c = bltBoxCache.get(gameId);
+  if (c && nowMs - c.at < (Number(c.game.gameStatus) === 3 ? 6e5 : 45e3) && !process.env.BLA_BLT_NO_CACHE) return c.game;
+  const tpl = process.env.BLA_NBA_BOX_URL;
+  const j = await fetchJson(tpl ? tpl.replace("{id}", gameId) : nbaBox(gameId));
+  const game = j && j.game && typeof j.game === "object" ? j.game : null;
+  if (game && String(game.gameId || gameId) === gameId) bltBoxCache.set(gameId, { at: nowMs, game });
+  return game;
+}
+var bltFetch = async (url) => {
+  const r = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8e3) });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+};
+function bltGameFor(v, games) {
+  const m = String(v || "").toUpperCase().match(/\b([A-Z]{2,4})\s*(?:@|\bAT\b|\bVS\b\.?|\bV\b\.?)\s*([A-Z]{2,4})\b/);
+  if (!m) return null;
+  const x = blaTri(m[1]), y = blaTri(m[2]);
+  return games.find((g) => g.away === x && g.home === y) || games.find((g) => g.away === y && g.home === x) || null;
+}
+// ---- settlement rules ----
+function bltPlayer(box, name) {
+  const all = [...box.homeTeam && Array.isArray(box.homeTeam.players) ? box.homeTeam.players : [], ...box.awayTeam && Array.isArray(box.awayTeam.players) ? box.awayTeam.players : []];
+  const want = bltName(name);
+  if (!want) return null;
+  const full = (p) => bltName(p.name || `${p.firstName || ""} ${p.familyName || ""}`);
+  let hits = all.filter((p) => full(p) === want);
+  if (hits.length === 1) return hits[0];
+  if (hits.length > 1) return null;
+  const parts = String(name).trim().split(/\s+/), first = bltName(parts[0]).slice(0, 1), last = bltName(parts.slice(1).join(" "));
+  if (!first || !last) return null;
+  hits = all.filter((p) => bltName(p.familyName) === last && bltName(p.firstName).slice(0, 1) === first);
+  return hits.length === 1 ? hits[0] : null;
+}
+function bltStat(market, st) {
+  const n = (k) => Number(st && st[k]) || 0;
+  const pts = n("points"), reb = n("reboundsTotal"), ast = n("assists");
+  switch (market) {
+    case "PTS": return pts;
+    case "REB": return reb;
+    case "AST": return ast;
+    case "STL": return n("steals");
+    case "BLK": return n("blocks");
+    case "3PM": return n("threePointersMade");
+    case "2PM": return st && st.twoPointersMade !== void 0 ? n("twoPointersMade") : n("fieldGoalsMade") - n("threePointersMade");
+    case "PRA": return pts + reb + ast;
+    case "PA": return pts + ast;
+    case "PR": return pts + reb;
+    case "RA": return reb + ast;
+    case "DD": return [pts, reb, ast, n("steals"), n("blocks")].filter((x) => x >= 10).length >= 2 ? 1 : 0;
+  }
+  return null;
+}
+function bltLegResult(leg, box) {
+  if (!box || Number(box.gameStatus) !== 3) return null;
+  const p = bltPlayer(box, leg.player);
+  if (!p) return { result: "VOID", why: "Not in the final box score" };
+  if (String(p.played) !== "1") return { result: "VOID", why: "Did not play" };
+  const stat = bltStat(leg.market, p.statistics);
+  if (stat === null) return { result: "VOID", why: "Market not settled" };
+  if (stat === leg.lineNum) return { result: "VOID", stat, why: "Push: exactly on the line" };
+  return { result: (leg.side === "under" ? stat < leg.lineNum : stat > leg.lineNum) ? "WON" : "LOST", stat };
+}
+function bltDecide(results) {
+  if (results.some((r) => r && r.result === "LOST")) return "LOST";
+  if (results.some((r) => !r)) return null;
+  return results.every((r) => r.result === "VOID") ? "VOID" : "WON";
+}
+async function bltApplySettlement(uow, slip, results, outcome, nowIso, audit) {
+  if (slip.status !== "open") throw new BltErr(409, "That slip is already settled");
+  const n = (slip.settleCount || 0) + 1, ref = `settle:${slip.id}:${n}`;
+  slip.legs = slip.legs.map((l, i) => ({ ...l, result: results[i] ? results[i].result : null, stat: results[i] && results[i].stat !== void 0 ? results[i].stat : null, why: results[i] && results[i].why || null }));
+  let tx;
+  if (outcome === "WON") {
+    const odds = r22(slip.legs.filter((l) => l.result === "WON").reduce((p, l) => p * l.odds, 1));
+    const gross = Math.round(slip.stakeC * odds);
+    tx = await bltPost(uow, slip.uid, "win", gross, nowIso, { slipId: slip.id, ref, audit });
+    slip.settledOdds = odds;
+    slip.payoutC = gross;
+  } else if (outcome === "VOID") {
+    tx = await bltPost(uow, slip.uid, "void", slip.stakeC, nowIso, { slipId: slip.id, ref, audit });
+    slip.settledOdds = 1;
+    slip.payoutC = slip.stakeC;
+  } else {
+    tx = await bltPost(uow, slip.uid, "loss", 0, nowIso, { slipId: slip.id, ref, audit });
+    slip.payoutC = 0;
+  }
+  slip.status = outcome.toLowerCase();
+  slip.settleCount = n;
+  slip.settledAt = nowIso;
+  slip.settlement = { ref, txId: tx.id, at: nowIso, by: audit.by, source: audit.source || null, reason: audit.reason || null };
+  delete slip.hold;
+}
+var bltLast = { at: null, settled: 0, checked: 0, error: null };
+var bltRunning = null, bltRanAt = 0;
+function bltSettleSoon(kv2, fetchJson, nowMs, force) {
+  if (bltRunning) return bltRunning;
+  if (!force && nowMs - bltRanAt < 6e4) return Promise.resolve(null);
+  bltRanAt = nowMs;
+  bltRunning = bltSettle(kv2, fetchJson, nowMs).catch((e) => {
+    bltLast = { ...bltLast, error: String(e && e.message || e).slice(0, 120) };
+    console.error("blt settle:", e && e.message);
+    return null;
+  }).finally(() => {
+    bltRunning = null;
+  });
+  return bltRunning;
+}
+async function bltSettle(kv2, fetchJson, nowMs) {
+  const open = await kv2.get(BK.open) ?? [];
+  const ids = [...new Set(open.flatMap((o) => Array.isArray(o.games) ? o.games : []))];
+  const boxes = {};
+  for (const id of ids) {
+    try {
+      boxes[id] = await bltBox(fetchJson, id, nowMs);
+    } catch (e) {
+      boxes[id] = null;
+    }
+  }
+  const out = await blaLocked(BLT_LOCK, async () => {
+    const uow = bltUow(kv2), nowIso = new Date(nowMs).toISOString();
+    const cur = await uow.get(BK.open, () => []), keep = [];
+    let settled = 0;
+    for (const o of cur) {
+      const slips = await uow.get(BK.slips(o.uid), () => []);
+      const slip = slips.find((x) => x.id === o.slipId);
+      if (!slip || slip.status !== "open") continue;
+      if (slip.hold) {
+        keep.push(o);
+        continue;
+      }
+      const results = slip.legs.map((l) => bltLegResult(l, boxes[l.gameId]));
+      const outcome = bltDecide(results);
+      if (!outcome) {
+        keep.push(o);
+        continue;
+      }
+      await bltApplySettlement(uow, slip, results, outcome, nowIso, { by: BLT_SETTLER, source: "Official NBA box score" });
+      uow.put(BK.slips(o.uid), slips);
+      settled++;
+    }
+    uow.put(BK.open, keep);
+    await uow.commit();
+    return { settled, checked: cur.length };
+  });
+  bltLast = { at: new Date(nowMs).toISOString(), settled: out.settled, checked: out.checked, error: null };
+  return out;
+}
+// ---- reading ----
+function bltStatsOf(slips, since) {
+  let stakedOpenC = 0, openCount = 0, potentialC = 0, earnedC = 0, lostC = 0, won = 0, lost = 0, voids = 0, settledStakeC = 0;
+  for (const s2 of slips) {
+    if (s2.status === "open") {
+      stakedOpenC += s2.stakeC;
+      openCount++;
+      potentialC += s2.potentialC;
+      continue;
+    }
+    if (since && !(String(s2.settledAt) >= since)) continue;
+    if (s2.status === "won") {
+      won++;
+      earnedC += s2.payoutC - s2.stakeC;
+      settledStakeC += s2.stakeC;
+    } else if (s2.status === "lost") {
+      lost++;
+      lostC += s2.stakeC;
+      settledStakeC += s2.stakeC;
+    } else if (s2.status === "void") voids++;
+  }
+  const netC = earnedC - lostC;
+  return { stakedOpenC, openCount, potentialC, earnedC, lostC, netC, won, lost, voids, settledStakeC, winPct: won + lost ? r22(won / (won + lost) * 100) : null, roi: settledStakeC ? r22(netC / settledStakeC * 100) : null };
+}
+function bltSydOffsetMin(ms) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Australia/Sydney", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(ms / 1e3) * 1e3) / 6e4);
+}
+// Weeks start Monday and months on the 1st, both at midnight Sydney time.
+function bltPeriodStart(period, nowMs) {
+  if (period !== "week" && period !== "month") return null;
+  const local = new Date(nowMs + bltSydOffsetMin(nowMs) * 6e4);
+  const day = period === "month" ? 1 : local.getUTCDate() - (local.getUTCDay() + 6) % 7;
+  const wall = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), day);
+  return new Date(wall - bltSydOffsetMin(wall - 11 * 36e5) * 6e4).toISOString();
+}
+var bltSlipOut = (s2) => ({ id: s2.id, kind: s2.kind, createdAt: s2.createdAt, odds: s2.odds, stake: bltTok(s2.stakeC), potential: bltTok(s2.potentialC), profit: bltTok(s2.potentialC - s2.stakeC), status: s2.status, payout: s2.payoutC === null || s2.payoutC === void 0 ? null : bltTok(s2.payoutC), settledOdds: s2.settledOdds || null, settledAt: s2.settledAt || null, hold: !!s2.hold, by: s2.settlement ? s2.settlement.by : null, legs: s2.legs.map((l) => ({ player: l.player, market: l.market, marketName: BLT_MARKET_NAMES[l.market] || l.market, side: l.side, lineNum: l.lineNum, odds: l.odds, game: l.game, tipUTC: l.tipUTC, result: l.result || null, stat: l.stat === void 0 ? null : l.stat, why: l.why || null })) });
+var bltStatsOut = (st) => ({ staked: bltTok(st.stakedOpenC), open: st.openCount, potential: bltTok(st.potentialC), earned: bltTok(st.earnedC), lost: bltTok(st.lostC), net: bltTok(st.netC), won: st.won, lostCount: st.lost, void: st.voids, winPct: st.winPct, roi: st.roi });
+async function bltNameOf(kv2, uid) {
+  const p = await kv2.get(K.profile(uid));
+  return p && p.username || "Member " + String(uid).slice(-4);
+}
+async function bltLeaders(kv2, period, nowMs, meUid, withIds) {
+  const since = bltPeriodStart(period, nowMs);
+  const uids = await kv2.get(BK.members) ?? [];
+  const rows = [];
+  for (const u of uids) {
+    const acct = await kv2.get(BK.acct(u));
+    if (!acct) continue;
+    const st = bltStatsOf(await kv2.get(BK.slips(u)) ?? [], since);
+    if (!(st.won + st.lost)) continue;
+    rows.push({ uid: u, name: await bltNameOf(kv2, u), netC: st.netC, roi: st.roi, winPct: st.winPct, settled: st.won + st.lost, ai: !!acct.ai, createdAt: acct.createdAt });
+  }
+  rows.sort((a, b) => b.netC - a.netC || (b.roi ?? -1e9) - (a.roi ?? -1e9) || (b.winPct ?? -1) - (a.winPct ?? -1) || String(a.createdAt).localeCompare(String(b.createdAt)));
+  const out = rows.map((r, i) => ({ rank: i + 1, name: r.name, net: bltTok(r.netC), roi: r.roi, winPct: r.winPct, settled: r.settled, ai: r.ai, me: r.uid === meUid, ...withIds ? { uid: r.uid } : {} }));
+  return { period, since, total: out.length, rows: out.slice(0, 10), me: out.find((r) => r.me) || null };
+}
+async function bltAllTx(kv2, acct, limit) {
+  const out = [];
+  for (const mo of [...acct.months].sort().reverse()) {
+    const list = await kv2.get(BK.tx(acct.uid, mo)) ?? [];
+    for (let i = list.length - 1; i >= 0; i--) out.push(list[i]);
+    if (out.length >= limit) break;
+  }
+  return out.slice(0, limit);
+}
+var bltTxOut = (t) => ({ id: t.id, type: t.type, amount: bltTok(t.amountC), prev: bltTok(t.prevC), next: bltTok(t.newC), slipId: t.slipId, at: t.at, ref: t.ref, by: t.audit && t.audit.by || null, reason: t.audit && t.audit.reason || null, reverses: t.reverses || null, reversedBy: t.reversedBy || null });
+// ---- placing ----
+function bltLegs(raw, games, nowMs) {
+  if (!Array.isArray(raw) || !raw.length) return { error: "Add at least one leg" };
+  if (raw.length > BLT_MAX_LEGS) return { error: `Up to ${BLT_MAX_LEGS} legs per slip` };
+  const legs = [], seen = /* @__PURE__ */ new Set();
+  for (const L of raw) {
+    if (!L || typeof L !== "object") return { error: "Each leg needs a player, market, line and odds" };
+    const player = clean(L.player, 60), market = bltMarket(L.market), lineNum = num(L.lineNum), odds = num(L.odds);
+    const side = L.side === void 0 || L.side === "over" ? "over" : L.side === "under" ? "under" : null;
+    if (player.length < 3) return { error: "Each leg needs a player" };
+    if (!market) return { error: `${player}: that market can't be settled automatically yet` };
+    if (!side) return { error: `${player}: side must be over or under` };
+    if (lineNum === null || lineNum < 0 || lineNum > 150) return { error: `${player}: the line must be between 0 and 150` };
+    if (odds === null || odds < 1.01 || odds > BLT_LEG_MAX_ODDS) return { error: `${player}: odds must be between 1.01 and ${BLT_LEG_MAX_ODDS}.00` };
+    const g = bltGameFor(L.game, games);
+    if (!g) return { error: `${player}: that game isn't on today's NBA schedule` };
+    if (g.status !== 1 || !(Date.parse(g.tipUTC) > nowMs)) return { error: `${player}: ${g.away} @ ${g.home} has started. Slips lock at tip-off.` };
+    const line = Math.round(lineNum * 10) / 10, k = `${bltName(player)}|${g.gameId}|${market}|${side}|${line}`;
+    if (seen.has(k)) return { error: `${player}: the same leg is in the slip twice` };
+    seen.add(k);
+    legs.push({ player, market, side, lineNum: line, odds: r22(odds), gameId: g.gameId, game: `${g.away} @ ${g.home}`, tipUTC: g.tipUTC, result: null, stat: null });
+  }
+  return { legs };
+}
+function bltNewSlip(uid, legs, stakeC, nowMs) {
+  const odds = r22(legs.reduce((p, l) => p * l.odds, 1));
+  return { id: bltId("S", nowMs), uid, createdAt: new Date(nowMs).toISOString(), kind: legs.length > 1 ? "parlay" : "single", legs, odds, stakeC, potentialC: Math.round(stakeC * odds), status: "open", payoutC: null, settledAt: null, settleCount: 0 };
+}
+async function bltOpenAccount(uow, uid, cfg, nowIso, extra) {
+  const a = { uid, createdAt: nowIso, balanceC: 0, frozen: false, months: [], promoC: 0, adjustC: 0, startC: cfg.startBalanceC, ...extra || {} };
+  uow.put(BK.acct(uid), a);
+  const members = await uow.get(BK.members, () => []);
+  if (!members.includes(uid)) members.push(uid);
+  uow.put(BK.members, members);
+  if (cfg.startBalanceC > 0) await bltPost(uow, uid, "start", cfg.startBalanceC, nowIso, { ref: "start:" + uid, audit: { by: "system", reason: "Starting balance" } });
+  return a;
+}
+var bltAcctOut = (a) => a ? { balance: bltTok(a.balanceC), frozen: !!a.frozen, frozenReason: a.frozen ? a.frozenReason || null : null, promo: bltTok(a.promoC), adjust: bltTok(a.adjustC), createdAt: a.createdAt } : null;
+var bltCfgOut = (c) => ({ enabled: c.enabled, startBalance: bltTok(c.startBalanceC), updatedAt: c.updatedAt, updatedBy: c.updatedBy });
+var bltWho = (user) => user.email || user.id;
+async function bltMemberView(kv2, user, cfg, nowMs, fetchJson) {
+  const acct = await kv2.get(BK.acct(user.id)), slips = await kv2.get(BK.slips(user.id)) ?? [];
+  const st = bltStatsOf(slips, null);
+  const all = acct ? await bltLeaders(kv2, "all", nowMs, user.id, false) : null;
+  let games = [];
+  try {
+    games = (await bltGames(fetchJson, nowMs)).filter((g) => g.status === 1 && Date.parse(g.tipUTC) > nowMs).map((g) => ({ game: `${g.away} @ ${g.home}`, tipUTC: g.tipUTC }));
+  } catch (e) {
+    games = null;
+  }
+  return { enabled: cfg.enabled, startBalance: bltTok(cfg.startBalanceC), account: bltAcctOut(acct), stats: bltStatsOut(st), rank: all && all.me ? all.me.rank : null, ranked: all ? all.total : 0, slips: [...slips].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 80).map(bltSlipOut), games, markets: BLT_MARKET_NAMES, settler: { at: bltLast.at, error: bltLast.error ? "The NBA feed could not be read on the last check" : null }, limits: { maxLegs: BLT_MAX_LEGS, legMaxOdds: BLT_LEG_MAX_ODDS, maxOdds: BLT_MAX_ODDS } };
+}
+async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
+  const nowMs = now.getTime(), nowIso = now.toISOString(), fetchJson = deps.fetchJson || bltFetch;
+  try {
+    const cfg = await bltCfg(kv2);
+    if (route === "blt") {
+      if (m !== "GET") return deny(405, "GET only");
+      await bltSettleSoon(kv2, fetchJson, nowMs, false);
+      return json2(200, { ...await bltMemberView(kv2, user, cfg, nowMs, fetchJson), admin });
+    }
+    if (route === "blt/board") {
+      if (m !== "GET") return deny(405, "GET only");
+      const p = url.searchParams.get("period");
+      return json2(200, await bltLeaders(kv2, p === "week" || p === "month" ? p : "all", nowMs, user.id, false));
+    }
+    if (route === "blt/open") {
+      if (m !== "POST") return deny(405, "POST only");
+      if (!cfg.enabled) return deny(409, "BL Tokens hasn't opened yet");
+      const refused = await blaLocked(BLT_LOCK, async () => {
+        const uow = bltUow(kv2);
+        if (await uow.get(BK.acct(user.id))) return deny(409, "Your BL Tokens account is already open");
+        await bltOpenAccount(uow, user.id, cfg, nowIso);
+        await uow.commit();
+        return null;
+      });
+      if (refused) return refused;
+      return json2(201, { ...await bltMemberView(kv2, user, cfg, nowMs, fetchJson), admin });
+    }
+    if (route === "blt/slips") {
+      if (m !== "POST") return deny(405, "POST only");
+      if (!cfg.enabled) return deny(409, "BL Tokens hasn't opened yet");
+      if (!blaRateOk("blt:" + user.id, 40, 36e5, nowMs)) return deny(429, "That's a lot of slips. Try again in a while.");
+      const b = await body(req);
+      const mode = b.mode === "singles" ? "singles" : "multi";
+      const stake = num(b.stake), stakeC = stake === null ? NaN : Math.round(stake * 100);
+      if (!Number.isInteger(stakeC) || stakeC < 100 || Math.abs(stake * 100 - stakeC) > 1e-6) return deny(400, "Stake at least 1 BL Token, in steps of 0.01");
+      let games;
+      try {
+        games = await bltGames(fetchJson, nowMs);
+      } catch (e) {
+        return deny(503, "Can't read the NBA schedule right now, so tip-off can't be checked. Try again shortly.");
+      }
+      const v = bltLegs(b.legs, games, nowMs);
+      if (v.error) return deny(400, v.error);
+      if (mode === "multi" && v.legs.length < 2) return deny(400, "A multi needs at least 2 legs");
+      const groups = mode === "singles" ? v.legs.map((l) => [l]) : [v.legs];
+      for (const g of groups) if (r22(g.reduce((p, l) => p * l.odds, 1)) > BLT_MAX_ODDS) return deny(400, `Combined odds can't be above ${BLT_MAX_ODDS}`);
+      return await blaLocked(BLT_LOCK, async () => {
+        const uow = bltUow(kv2);
+        const acct = await uow.get(BK.acct(user.id));
+        if (!acct) return deny(409, "Open your BL Tokens account first");
+        if (acct.frozen) return deny(403, "Your BL Tokens account is frozen" + (acct.frozenReason ? ": " + acct.frozenReason : ""));
+        if (acct.balanceC < stakeC * groups.length) return deny(409, `Not enough BL Tokens: ${groups.length > 1 ? groups.length + " singles at " : ""}${bltTok(stakeC).toFixed(2)} needs ${bltTok(stakeC * groups.length).toFixed(2)}, you have ${bltTok(acct.balanceC).toFixed(2)}`);
+        const slips = await uow.get(BK.slips(user.id), () => []), open = await uow.get(BK.open, () => []), made = [];
+        for (const g of groups) {
+          const slip = bltNewSlip(user.id, g, stakeC, nowMs);
+          await bltPost(uow, user.id, "stake", -stakeC, nowIso, { slipId: slip.id, ref: "stake:" + slip.id, audit: { by: bltWho(user), source: "member" } });
+          slips.push(slip);
+          open.push({ uid: user.id, slipId: slip.id, games: [...new Set(slip.legs.map((l) => l.gameId))], at: nowIso });
+          made.push(slip);
+        }
+        uow.put(BK.slips(user.id), slips);
+        uow.put(BK.open, open);
+        await uow.commit();
+        return json2(201, { placed: made.map(bltSlipOut), balance: bltTok(acct.balanceC) });
+      });
+    }
+    if (!route.startsWith("blt/admin")) return deny(404, "Not found");
+    if (!admin) return deny(403, "Admins only");
+    if (route === "blt/admin") {
+      if (m !== "GET") return deny(405, "GET only");
+      const uids = await kv2.get(BK.members) ?? [], accounts = [];
+      for (const u of uids) {
+        const a = await kv2.get(BK.acct(u));
+        if (!a) continue;
+        const st = bltStatsOf(await kv2.get(BK.slips(u)) ?? [], null);
+        accounts.push({ uid: u, name: await bltNameOf(kv2, u), balance: bltTok(a.balanceC), net: bltTok(st.netC), open: st.openCount, frozen: !!a.frozen, ai: !!a.ai, createdAt: a.createdAt });
+      }
+      return json2(200, { config: bltCfgOut(cfg), accounts, openSlips: (await kv2.get(BK.open) ?? []).length, settler: bltLast });
+    }
+    if (route === "blt/admin/config") {
+      if (m !== "PUT") return deny(405, "PUT only");
+      const b = await body(req);
+      const next = { ...await kv2.get(BK.cfg) ?? {}, enabled: cfg.enabled, startBalanceC: cfg.startBalanceC };
+      if (b.enabled !== void 0) next.enabled = b.enabled === true;
+      if (b.startBalance !== void 0) {
+        const v = num(b.startBalance), c = v === null ? NaN : Math.round(v * 100);
+        if (!Number.isInteger(c) || c < 0 || c > BLT_MAX_START_C) return deny(400, "Starting balance must be between 0 and 1,000,000 tokens");
+        next.startBalanceC = c;
+      }
+      next.updatedAt = nowIso;
+      next.updatedBy = bltWho(user);
+      await kv2.set(BK.cfg, next);
+      await blaAudit(kv2, user, "blt.config", `enabled ${next.enabled}, start ${bltTok(next.startBalanceC)}`);
+      return json2(200, { config: bltCfgOut(await bltCfg(kv2)) });
+    }
+    if (route === "blt/admin/settle") {
+      if (m !== "POST") return deny(405, "POST only");
+      const r = await bltSettleSoon(kv2, fetchJson, nowMs, true);
+      return json2(200, { result: r, settler: bltLast });
+    }
+    if (route === "blt/admin/member") {
+      if (m !== "GET") return deny(405, "GET only");
+      const uid = String(url.searchParams.get("uid") || "");
+      const a = await kv2.get(BK.acct(uid));
+      if (!a) return deny(404, "No BL Tokens account for that member");
+      const slips = await kv2.get(BK.slips(uid)) ?? [];
+      return json2(200, { uid, name: await bltNameOf(kv2, uid), account: bltAcctOut(a), stats: bltStatsOut(bltStatsOf(slips, null)), txs: (await bltAllTx(kv2, a, 400)).map(bltTxOut), slips: [...slips].sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt))).slice(0, 200).map(bltSlipOut) });
+    }
+    if (m !== "POST") return deny(405, "POST only");
+    const b = await body(req);
+    const uid = typeof b.uid === "string" ? b.uid.slice(0, 80) : "";
+    const reason = clean(b.reason !== void 0 ? b.reason : b.note, 200);
+    const who = bltWho(user);
+    return await blaLocked(BLT_LOCK, async () => {
+      const uow = bltUow(kv2);
+      const acct = await uow.get(BK.acct(uid));
+      if (!acct) return deny(404, "No BL Tokens account for that member");
+      if (route === "blt/admin/promo" || route === "blt/admin/adjust") {
+        const promo = route === "blt/admin/promo", v = num(b.amount), c = v === null ? NaN : Math.round(v * 100);
+        if (!Number.isInteger(c) || c === 0 || Math.abs(c) > BLT_MAX_GRANT_C || promo && c < 0) return deny(400, promo ? "Promo amount must be above 0" : "Adjustment must be a non-zero amount");
+        if (reason.length < 4) return deny(400, promo ? "Add a note for the promo" : "Give a reason for the adjustment");
+        const tx = await bltPost(uow, uid, promo ? "promo" : "adjust", c, nowIso, { audit: { by: who, reason, source: "admin" } });
+        await uow.commit();
+        await blaAudit(kv2, user, promo ? "blt.promo" : "blt.adjust", `${uid} ${bltTok(c)}: ${reason}`);
+        return json2(200, { tx: bltTxOut(tx), account: bltAcctOut(acct) });
+      }
+      if (route === "blt/admin/freeze") {
+        const frozen = b.frozen === true;
+        if (frozen && reason.length < 4) return deny(400, "Give a reason for freezing the account");
+        acct.frozen = frozen;
+        acct.frozenReason = frozen ? reason : null;
+        acct.frozenAt = frozen ? nowIso : null;
+        acct.frozenBy = frozen ? who : null;
+        uow.put(BK.acct(uid), acct);
+        await uow.commit();
+        await blaAudit(kv2, user, frozen ? "blt.freeze" : "blt.unfreeze", `${uid}${reason ? ": " + reason : ""}`);
+        return json2(200, { account: bltAcctOut(acct) });
+      }
+      if (route === "blt/admin/reverse") {
+        if (reason.length < 4) return deny(400, "Give a reason for the reversal");
+        const txId = String(b.txId || "");
+        let found = null, foundMo = null;
+        for (const mo of acct.months) {
+          const list = await uow.get(BK.tx(uid, mo), () => []);
+          const t = list.find((x) => x.id === txId);
+          if (t) {
+            found = t;
+            foundMo = mo;
+            break;
+          }
+        }
+        if (!found) return deny(404, "No such transaction for that member");
+        if (found.reversedBy) return deny(409, "That transaction is already reversed");
+        if (!["win", "void", "loss", "promo", "adjust", "start"].includes(found.type)) return deny(400, found.type === "stake" ? "Void the slip instead of reversing its stake" : "That transaction can't be reversed");
+        const rev = await bltPost(uow, uid, "reversal", -found.amountC, nowIso, { slipId: found.slipId, ref: "reverse:" + found.id, audit: { by: who, reason, source: "admin" } });
+        rev.reverses = found.id;
+        found.reversedBy = rev.id;
+        const list = await uow.get(BK.tx(uid, foundMo));
+        uow.put(BK.tx(uid, foundMo), list);
+        if (found.type === "promo") acct.promoC -= found.amountC;
+        if (found.type === "adjust") acct.adjustC -= found.amountC;
+        uow.put(BK.acct(uid), acct);
+        if (["win", "void", "loss"].includes(found.type) && found.slipId) {
+          const slips = await uow.get(BK.slips(uid), () => []);
+          const slip = slips.find((x) => x.id === found.slipId);
+          if (slip && slip.settlement && slip.settlement.txId === found.id) {
+            slip.history = [...slip.history || [], { reversed: slip.settlement, status: slip.status, payoutC: slip.payoutC, at: nowIso, by: who, reason }];
+            slip.status = "open";
+            slip.hold = true;
+            slip.payoutC = null;
+            slip.settledAt = null;
+            slip.settledOdds = null;
+            slip.settlement = null;
+            slip.legs = slip.legs.map((l) => ({ ...l, result: null, stat: null, why: null }));
+            uow.put(BK.slips(uid), slips);
+            const open = await uow.get(BK.open, () => []);
+            if (!open.some((o) => o.slipId === slip.id)) open.push({ uid, slipId: slip.id, games: [...new Set(slip.legs.map((l) => l.gameId))], at: nowIso });
+            uow.put(BK.open, open);
+          }
+        }
+        await uow.commit();
+        await blaAudit(kv2, user, "blt.reverse", `${uid} ${found.id} (${found.type} ${bltTok(found.amountC)}): ${reason}`);
+        return json2(200, { tx: bltTxOut(rev), account: bltAcctOut(acct) });
+      }
+      if (route === "blt/admin/void" || route === "blt/admin/rerun") {
+        const slips = await uow.get(BK.slips(uid), () => []);
+        const slip = slips.find((x) => x.id === String(b.slipId || ""));
+        if (!slip) return deny(404, "No such slip for that member");
+        if (slip.status !== "open") return deny(409, "Only open slips can be changed. Reverse the settlement first.");
+        if (route === "blt/admin/rerun") {
+          delete slip.hold;
+          uow.put(BK.slips(uid), slips);
+          await uow.commit();
+          await blaAudit(kv2, user, "blt.rerun", `${uid} ${slip.id}`);
+          return json2(200, { slip: bltSlipOut(slip) });
+        }
+        if (reason.length < 4) return deny(400, "Give a reason for voiding the slip");
+        await bltApplySettlement(uow, slip, slip.legs.map(() => ({ result: "VOID", why: "Voided by Black Label" })), "VOID", nowIso, { by: who, source: "admin", reason });
+        uow.put(BK.slips(uid), slips);
+        uow.put(BK.open, (await uow.get(BK.open, () => [])).filter((o) => o.slipId !== slip.id));
+        await uow.commit();
+        await blaAudit(kv2, user, "blt.void", `${uid} ${slip.id}: ${reason}`);
+        return json2(200, { slip: bltSlipOut(slip), account: bltAcctOut(acct) });
+      }
+      return deny(404, "Not found");
+    });
+  } catch (e) {
+    if (e instanceof BltErr) return deny(e.status, e.message);
+    throw e;
+  }
+}
+if (!process.env.BLA_BLT_NO_TIMER) {
+  const t = setInterval(() => {
+    bltSettleSoon(kv(), bltFetch, Date.now(), false);
+  }, 12e4);
+  if (t.unref) t.unref();
+}
 async function blaAudit(kv2, user, action, detail) {
   const log = await kv2.get(K.audit) ?? [];
   log.push({ at: (/* @__PURE__ */ new Date()).toISOString(), by: user.email || user.id, action, detail: String(detail || "").slice(0, 300) });
@@ -846,6 +1417,10 @@ async function handle(req, deps) {
   if (route === "multis" || route.startsWith("multis/")) {
     if (!shown(vis, admin, "multi-builder") && !shown(vis, admin, "mybets")) return deny(403, "Not available");
     return handleMultis(req, route, user, kv2, now, today);
+  }
+  if (route === "blt" || route.startsWith("blt/")) {
+    if (!shown(vis, admin, "slip")) return deny(403, "Not available");
+    return bltRoute(req, route, m, user, admin, kv2, deps, now, url);
   }
   switch (route) {
     case "home": {
