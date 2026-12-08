@@ -408,7 +408,7 @@ async function lcRoute(req,route,m,user,admin,kv2,deps,now,url){
         for(const ref of refs)if(ref.uid===user.id){const entry=await kv2.get(lcEntryKey(user.id,ref.id));if(entry)mine.push(lcEntryOut(entry,nowMs));}
         mine.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
         const officialLevels=blaRocketLevelsOf(await kv2.get(K.rocket(user.id)));
-        const officialRecord=officialLevels.map(x=>({level:x.level,date:x.slip&&x.slip.date||x.at||null,at:x.at||null}));
+        const officialRecord=officialLevels.map((x,i)=>({level:i+1,date:x.date||x.slip&&x.slip.date||null,label:x.label||x.slip&&x.slip.label||null,odds:x.odds||x.slip&&x.slip.odds||null,stake:x.stake||x.slip&&x.slip.stake||null,settledAt:x.settledAt||x.slip&&x.slip.settledAt||null,verifiedAt:x.verifiedAt||x.slip&&x.slip.verifiedAt||null,legs:(x.legs||x.slip&&x.slip.legs||[]).map(l=>({player:l.player,market:l.market,side:l.side,lineNum:l.lineNum,odds:l.odds,game:l.game}))}));
         return json2(200,{entries:mine,officialRecord,entryCost:bltTok(cfg.entryC),minEntry:50,coinsEnabled:(await bltCfg(kv2)).enabled});
       }
       const directory=await lcDirectory(kv2,fetchDeps,nowMs);
