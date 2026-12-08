@@ -265,7 +265,7 @@ async function lcCreate(req,user,kv2,deps,now){
       if(acct.balanceC<entry.entryC)return deny(409,"Not enough Coins. This entry costs "+bltTok(entry.entryC).toFixed(2)+" Coins.");
       await bltPost(uow,user.id,"stake",-entry.entryC,nowIso,{ref:entryRef,slipId:entryId,audit:{by:bltWho(user),source:"Member Ladder Challenge",reason:"50+ virtual Coin entry"}});
     }
-    const refs=await uow.get(LC_ENTRIES_KEY,()=>[]);refs.push({uid:user.id,id:entryId});
+    const refs=await uow.get(LC_ENTRIES_KEY,()=>[]);if(!refs.some(r=>r.uid===user.id&&r.id===entryId))refs.push({uid:user.id,id:entryId});
     const templates=await uow.get(LC_TEMPLATES_KEY,()=>[]);if(!templates.some(x=>x.id===templateId))templates.push(template);
     requests[requestId]=entryId;
     uow.put(lcRequestsKey(user.id),requests);uow.put(LC_ENTRIES_KEY,refs);uow.put(LC_TEMPLATES_KEY,templates);uow.put(lcEntryKey(user.id,entryId),entry);
@@ -325,7 +325,7 @@ async function lcFollow(req,user,kv2,deps,now){
       if(acct.balanceC<entry.entryC)return deny(409,"Not enough Coins. Following costs "+bltTok(entry.entryC).toFixed(2)+" Coins.");
       await bltPost(uow,user.id,"stake",-entry.entryC,nowIso,{ref:entryRef,slipId:entryId,audit:{by:bltWho(user),source:"Member Ladder Challenge",reason:"Followed "+sourceType+" ladder"}});
     }
-    refs.push({uid:user.id,id:entryId});requests[requestId]=entryId;
+    if(!refs.some(r=>r.uid===user.id&&r.id===entryId))refs.push({uid:user.id,id:entryId});requests[requestId]=entryId;
     if(currentTemplate){
       let followerCount=0;
       for(const ref of refs){
