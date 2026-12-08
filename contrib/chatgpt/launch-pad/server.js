@@ -12,7 +12,7 @@ var LP_LEVELS = [
   { name:"Elite", description:"Enter the Elite tier at level nine.", badge:"👑" },
   { name:"Victory", description:"Complete all ten existing Rocket Ladder levels.", badge:"🏆" }
 ];
-var LP_BP_PER_LEVEL = 5;
+var LP_BP_PER_LEVEL = typeof MH_ROCKET_BP === "number" ? MH_ROCKET_BP : 5;
 var LP_VICTORY_BONUS_C = 1000000; // 10,000 Coins, stored in hundredths.
 function lpAchievementData(levels) {
   const done = Math.min(Array.isArray(levels) ? levels.length : 0, LP_LEVELS.length);
@@ -36,7 +36,9 @@ function lpRewardPlan(baseAmount, rewardKind, levels) {
   const eligible = rewardKind === "challenge" || rewardKind === "achievement";
   const orbit = Array.isArray(levels) && levels.length >= 6;
   const multiplier = eligible && orbit ? 5 : 1;
-  return { base, rewardKind, eligible, orbitUnlocked:orbit, multiplier, total:base * multiplier };
+  const total = base * multiplier;
+  if (!Number.isSafeInteger(total)) return { error:"Boosted reward exceeds the safe integer limit." };
+  return { base, rewardKind, eligible, orbitUnlocked:orbit, multiplier, total };
 }
 async function lpRoute(req, route, m, user, admin, kv2, deps, now, url) {
   const uid = user.id, nowMs = now ? now.getTime() : Date.now(), nowIso = new Date(nowMs).toISOString();
