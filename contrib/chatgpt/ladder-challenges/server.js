@@ -325,6 +325,7 @@ async function lcEdit(req,user,kv2,deps,now){
     const raw=Array.isArray(b.legs)?b.legs:[];
     if(raw.length<1||raw.length>LC_MAX_LEGS)return deny(400,"Choose one or two legs.");
     const locked=attempt.legs.filter(l=>Date.parse(l.tipUTC)<=nowMs);
+    if(!attempt.legs.some(l=>Date.parse(l.tipUTC)>nowMs))return deny(409,"All selections have locked at tip-off. No further edits are allowed.");
     const next=[];
     for(const item of raw){
       const same=locked.find(l=>lcLegIdentity(l)===lcLegIdentity({...item,player:item.player||item.key,gameId:item.gameId||item.gameId}));
