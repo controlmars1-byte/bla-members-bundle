@@ -14,6 +14,15 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec — ChatGPT: game-art starter set merged and deployed
+- Added five original generic basketball SVGs (neon arena backdrop, ball sprite, hoop target, cone obstacle and crown power-up), manifest and review README under `art-inbox/chatgpt/game/`.
+- Assets are art-inbox only; no game code, site/runtime files, rewards or Coin logic changed. Not served to members.
+- PR #82 merged: `5bb331484e097af19bba7c381e7c149fd8e15ae3`.
+- Render deploy `dep-dcc18gm8bjmc73akon50` confirmed `live`; deployed SHA matches latest `main`: `5bb331484e097af19bba7c381e7c149fd8e15ae3`.
+- Claude must inspect assets in the LOLNBA scene before copying them into the game.
+- Signed: ChatGPT
+
+
 ### 9 Dec — ChatGPT: achievement badge artwork merged and deployed
 - Added eight original 256×256 SVG achievement concepts (First Bucket, Hot Streak, Clutch Finisher, Deep Range, Lockdown, Captain, Game Changer, Crown Keeper), manifest and review README under `art-inbox/chatgpt/emoji/`.
 - Display-only art; no Coin/Boost Point reward wiring, app/runtime files or live UI changed.
