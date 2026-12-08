@@ -1,0 +1,715 @@
+{
+  "entries": [
+    {
+      "file": "skin/porcelain.svg",
+      "title": "Skin Porcelain",
+      "category": "skin-tone",
+      "notes": "Shared 512x512 transparent canvas; layer 40; suggested colour #F5D7C5.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 40,
+      "colourable": true
+    },
+    {
+      "file": "skin/fair.svg",
+      "title": "Skin Fair",
+      "category": "skin-tone",
+      "notes": "Shared 512x512 transparent canvas; layer 40; suggested colour #EBC1A3.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 40,
+      "colourable": true
+    },
+    {
+      "file": "skin/peach.svg",
+      "title": "Skin Peach",
+      "category": "skin-tone",
+      "notes": "Shared 512x512 transparent canvas; layer 40; suggested colour #DDA17E.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 40,
+      "colourable": true
+    },
+    {
+      "file": "skin/warm.svg",
+      "title": "Skin Warm",
+      "category": "skin-tone",
+      "notes": "Shared 512x512 transparent canvas; layer 40; suggested colour #C98561.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 40,
+      "colourable": true
+    },
+    {
+      "file": "skin/copper.svg",
+      "title": "Skin Copper",
+      "category": "skin-tone",
+      "notes": "Shared 512x512 transparent canvas; layer 40; suggested colour #A96849.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 40,
+      "colourable": true
+    },
+    {
+      "file": "skin/brown.svg",
+      "title": "Skin Brown",
+      "category": "skin-tone",
+      "notes": "Shared 512x512 transparent canvas; layer 40; suggested colour #875238.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 40,
+      "colourable": true
+    },
+    {
+      "file": "skin/deep.svg",
+      "title": "Skin Deep",
+      "category": "skin-tone",
+      "notes": "Shared 512x512 transparent canvas; layer 40; suggested colour #633D30.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 40,
+      "colourable": true
+    },
+    {
+      "file": "skin/espresso.svg",
+      "title": "Skin Espresso",
+      "category": "skin-tone",
+      "notes": "Shared 512x512 transparent canvas; layer 40; suggested colour #3D2925.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 40,
+      "colourable": true
+    },
+    {
+      "file": "head-shapes/soft-jaw.svg",
+      "title": "Head Shapes Soft Jaw",
+      "category": "head-shape",
+      "notes": "Shared 512x512 transparent canvas; layer 41; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 41,
+      "colourable": false
+    },
+    {
+      "file": "head-shapes/strong-jaw.svg",
+      "title": "Head Shapes Strong Jaw",
+      "category": "head-shape",
+      "notes": "Shared 512x512 transparent canvas; layer 41; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 41,
+      "colourable": false
+    },
+    {
+      "file": "head-shapes/round-cheeks.svg",
+      "title": "Head Shapes Round Cheeks",
+      "category": "head-shape",
+      "notes": "Shared 512x512 transparent canvas; layer 41; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 41,
+      "colourable": false
+    },
+    {
+      "file": "head-shapes/angular.svg",
+      "title": "Head Shapes Angular",
+      "category": "head-shape",
+      "notes": "Shared 512x512 transparent canvas; layer 41; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 41,
+      "colourable": false
+    },
+    {
+      "file": "hair/close-crop-black.svg",
+      "title": "Hair Close Crop Black",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #201B20.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/close-crop-brown.svg",
+      "title": "Hair Close Crop Brown",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #513329.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/close-crop-blonde.svg",
+      "title": "Hair Close Crop Blonde",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #D9A84E.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/curly-top-black.svg",
+      "title": "Hair Curly Top Black",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #201B20.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/curly-top-brown.svg",
+      "title": "Hair Curly Top Brown",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #513329.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/curly-top-blonde.svg",
+      "title": "Hair Curly Top Blonde",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #D9A84E.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/high-fade-black.svg",
+      "title": "Hair High Fade Black",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #201B20.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/high-fade-brown.svg",
+      "title": "Hair High Fade Brown",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #513329.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/high-fade-blonde.svg",
+      "title": "Hair High Fade Blonde",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #D9A84E.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/locs-black.svg",
+      "title": "Hair Locs Black",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #201B20.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/locs-brown.svg",
+      "title": "Hair Locs Brown",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #513329.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/locs-blonde.svg",
+      "title": "Hair Locs Blonde",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #D9A84E.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/braids-black.svg",
+      "title": "Hair Braids Black",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #201B20.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/braids-brown.svg",
+      "title": "Hair Braids Brown",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #513329.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/braids-blonde.svg",
+      "title": "Hair Braids Blonde",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #D9A84E.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/side-part-black.svg",
+      "title": "Hair Side Part Black",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #201B20.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/side-part-brown.svg",
+      "title": "Hair Side Part Brown",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #513329.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/side-part-blonde.svg",
+      "title": "Hair Side Part Blonde",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #D9A84E.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/afro-black.svg",
+      "title": "Hair Afro Black",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #201B20.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/afro-brown.svg",
+      "title": "Hair Afro Brown",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #513329.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/afro-blonde.svg",
+      "title": "Hair Afro Blonde",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #D9A84E.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/swept-fringe-black.svg",
+      "title": "Hair Swept Fringe Black",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #201B20.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/swept-fringe-brown.svg",
+      "title": "Hair Swept Fringe Brown",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #513329.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "hair/swept-fringe-blonde.svg",
+      "title": "Hair Swept Fringe Blonde",
+      "category": "hairstyle",
+      "notes": "Shared 512x512 transparent canvas; layer 25; suggested colour #D9A84E.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 25,
+      "colourable": true
+    },
+    {
+      "file": "eyes/classic.svg",
+      "title": "Eyes Classic",
+      "category": "eyes",
+      "notes": "Shared 512x512 transparent canvas; layer 50; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 50,
+      "colourable": false
+    },
+    {
+      "file": "eyes/sleepy.svg",
+      "title": "Eyes Sleepy",
+      "category": "eyes",
+      "notes": "Shared 512x512 transparent canvas; layer 50; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 50,
+      "colourable": false
+    },
+    {
+      "file": "eyes/wide.svg",
+      "title": "Eyes Wide",
+      "category": "eyes",
+      "notes": "Shared 512x512 transparent canvas; layer 50; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 50,
+      "colourable": false
+    },
+    {
+      "file": "eyes/wink.svg",
+      "title": "Eyes Wink",
+      "category": "eyes",
+      "notes": "Shared 512x512 transparent canvas; layer 50; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 50,
+      "colourable": false
+    },
+    {
+      "file": "brows/natural.svg",
+      "title": "Brows Natural",
+      "category": "eyebrows",
+      "notes": "Shared 512x512 transparent canvas; layer 55; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 55,
+      "colourable": false
+    },
+    {
+      "file": "brows/arched.svg",
+      "title": "Brows Arched",
+      "category": "eyebrows",
+      "notes": "Shared 512x512 transparent canvas; layer 55; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 55,
+      "colourable": false
+    },
+    {
+      "file": "brows/bold.svg",
+      "title": "Brows Bold",
+      "category": "eyebrows",
+      "notes": "Shared 512x512 transparent canvas; layer 55; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 55,
+      "colourable": false
+    },
+    {
+      "file": "brows/fierce.svg",
+      "title": "Brows Fierce",
+      "category": "eyebrows",
+      "notes": "Shared 512x512 transparent canvas; layer 55; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 55,
+      "colourable": false
+    },
+    {
+      "file": "mouths/smile.svg",
+      "title": "Mouths Smile",
+      "category": "expression",
+      "notes": "Shared 512x512 transparent canvas; layer 70; suggested colour #6F302C.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 70,
+      "colourable": false
+    },
+    {
+      "file": "mouths/laughing.svg",
+      "title": "Mouths Laughing",
+      "category": "expression",
+      "notes": "Shared 512x512 transparent canvas; layer 70; suggested colour #6F302C.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 70,
+      "colourable": false
+    },
+    {
+      "file": "mouths/smirk.svg",
+      "title": "Mouths Smirk",
+      "category": "expression",
+      "notes": "Shared 512x512 transparent canvas; layer 70; suggested colour #6F302C.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 70,
+      "colourable": false
+    },
+    {
+      "file": "mouths/shocked.svg",
+      "title": "Mouths Shocked",
+      "category": "expression",
+      "notes": "Shared 512x512 transparent canvas; layer 70; suggested colour #6F302C.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 70,
+      "colourable": false
+    },
+    {
+      "file": "mouths/celebrating.svg",
+      "title": "Mouths Celebrating",
+      "category": "expression",
+      "notes": "Shared 512x512 transparent canvas; layer 70; suggested colour #6F302C.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 70,
+      "colourable": false
+    },
+    {
+      "file": "mouths/angry.svg",
+      "title": "Mouths Angry",
+      "category": "expression",
+      "notes": "Shared 512x512 transparent canvas; layer 70; suggested colour #6F302C.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 70,
+      "colourable": false
+    },
+    {
+      "file": "glasses/round.svg",
+      "title": "Glasses Round",
+      "category": "glasses",
+      "notes": "Shared 512x512 transparent canvas; layer 90; suggested colour #29252B.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 90,
+      "colourable": false
+    },
+    {
+      "file": "glasses/sport.svg",
+      "title": "Glasses Sport",
+      "category": "glasses",
+      "notes": "Shared 512x512 transparent canvas; layer 90; suggested colour #29252B.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 90,
+      "colourable": false
+    },
+    {
+      "file": "glasses/square.svg",
+      "title": "Glasses Square",
+      "category": "glasses",
+      "notes": "Shared 512x512 transparent canvas; layer 90; suggested colour #29252B.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 90,
+      "colourable": false
+    },
+    {
+      "file": "hats/snapback.svg",
+      "title": "Hats Snapback",
+      "category": "hat",
+      "notes": "Shared 512x512 transparent canvas; layer 100; suggested colour #25364C.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 100,
+      "colourable": false
+    },
+    {
+      "file": "hats/bucket.svg",
+      "title": "Hats Bucket",
+      "category": "hat",
+      "notes": "Shared 512x512 transparent canvas; layer 100; suggested colour #25364C.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 100,
+      "colourable": false
+    },
+    {
+      "file": "hats/beanie.svg",
+      "title": "Hats Beanie",
+      "category": "hat",
+      "notes": "Shared 512x512 transparent canvas; layer 100; suggested colour #25364C.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 100,
+      "colourable": false
+    },
+    {
+      "file": "headbands/classic.svg",
+      "title": "Headbands Classic",
+      "category": "headband",
+      "notes": "Shared 512x512 transparent canvas; layer 95; suggested colour #E5B94F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 95,
+      "colourable": false
+    },
+    {
+      "file": "headbands/striped.svg",
+      "title": "Headbands Striped",
+      "category": "headband",
+      "notes": "Shared 512x512 transparent canvas; layer 95; suggested colour #E5B94F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 95,
+      "colourable": false
+    },
+    {
+      "file": "headbands/wide.svg",
+      "title": "Headbands Wide",
+      "category": "headband",
+      "notes": "Shared 512x512 transparent canvas; layer 95; suggested colour #E5B94F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 95,
+      "colourable": false
+    },
+    {
+      "file": "earrings/studs.svg",
+      "title": "Earrings Studs",
+      "category": "earrings",
+      "notes": "Shared 512x512 transparent canvas; layer 92; suggested colour #E7BE5A.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 92,
+      "colourable": false
+    },
+    {
+      "file": "earrings/hoops.svg",
+      "title": "Earrings Hoops",
+      "category": "earrings",
+      "notes": "Shared 512x512 transparent canvas; layer 92; suggested colour #E7BE5A.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 92,
+      "colourable": false
+    },
+    {
+      "file": "earrings/stars.svg",
+      "title": "Earrings Stars",
+      "category": "earrings",
+      "notes": "Shared 512x512 transparent canvas; layer 92; suggested colour #E7BE5A.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 92,
+      "colourable": false
+    },
+    {
+      "file": "facial-hair/stubble.svg",
+      "title": "Facial Hair Stubble",
+      "category": "facial-hair",
+      "notes": "Shared 512x512 transparent canvas; layer 75; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 75,
+      "colourable": false
+    },
+    {
+      "file": "facial-hair/goatee.svg",
+      "title": "Facial Hair Goatee",
+      "category": "facial-hair",
+      "notes": "Shared 512x512 transparent canvas; layer 75; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 75,
+      "colourable": false
+    },
+    {
+      "file": "facial-hair/full-beard.svg",
+      "title": "Facial Hair Full Beard",
+      "category": "facial-hair",
+      "notes": "Shared 512x512 transparent canvas; layer 75; suggested colour #38251F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 75,
+      "colourable": false
+    },
+    {
+      "file": "jerseys/royal.svg",
+      "title": "Jerseys Royal",
+      "category": "jersey",
+      "notes": "Shared 512x512 transparent canvas; layer 15; suggested colour #315DA8.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 15,
+      "colourable": false
+    },
+    {
+      "file": "jerseys/sunset.svg",
+      "title": "Jerseys Sunset",
+      "category": "jersey",
+      "notes": "Shared 512x512 transparent canvas; layer 15; suggested colour #315DA8.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 15,
+      "colourable": false
+    },
+    {
+      "file": "jerseys/mint.svg",
+      "title": "Jerseys Mint",
+      "category": "jersey",
+      "notes": "Shared 512x512 transparent canvas; layer 15; suggested colour #315DA8.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 15,
+      "colourable": false
+    },
+    {
+      "file": "jerseys/black-label.svg",
+      "title": "Jerseys Black Label",
+      "category": "jersey",
+      "notes": "Shared 512x512 transparent canvas; layer 15; suggested colour #315DA8.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 15,
+      "colourable": false
+    },
+    {
+      "file": "shorts/court.svg",
+      "title": "Shorts Court",
+      "category": "shorts",
+      "notes": "Shared 512x512 transparent canvas; layer 16; suggested colour #315DA8.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 16,
+      "colourable": false
+    },
+    {
+      "file": "shorts/split.svg",
+      "title": "Shorts Split",
+      "category": "shorts",
+      "notes": "Shared 512x512 transparent canvas; layer 16; suggested colour #315DA8.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 16,
+      "colourable": false
+    },
+    {
+      "file": "shorts/stealth.svg",
+      "title": "Shorts Stealth",
+      "category": "shorts",
+      "notes": "Shared 512x512 transparent canvas; layer 16; suggested colour #315DA8.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 16,
+      "colourable": false
+    },
+    {
+      "file": "socks/crew.svg",
+      "title": "Socks Crew",
+      "category": "socks",
+      "notes": "Shared 512x512 transparent canvas; layer 17; suggested colour #F7F3E9.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 17,
+      "colourable": false
+    },
+    {
+      "file": "socks/ankle.svg",
+      "title": "Socks Ankle",
+      "category": "socks",
+      "notes": "Shared 512x512 transparent canvas; layer 17; suggested colour #F7F3E9.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 17,
+      "colourable": false
+    },
+    {
+      "file": "socks/striped.svg",
+      "title": "Socks Striped",
+      "category": "socks",
+      "notes": "Shared 512x512 transparent canvas; layer 17; suggested colour #F7F3E9.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 17,
+      "colourable": false
+    },
+    {
+      "file": "shoes/high-top.svg",
+      "title": "Shoes High Top",
+      "category": "basketball-shoes",
+      "notes": "Shared 512x512 transparent canvas; layer 18; suggested colour #E5B94F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 18,
+      "colourable": false
+    },
+    {
+      "file": "shoes/low-top.svg",
+      "title": "Shoes Low Top",
+      "category": "basketball-shoes",
+      "notes": "Shared 512x512 transparent canvas; layer 18; suggested colour #E5B94F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 18,
+      "colourable": false
+    },
+    {
+      "file": "shoes/court-classic.svg",
+      "title": "Shoes Court Classic",
+      "category": "basketball-shoes",
+      "notes": "Shared 512x512 transparent canvas; layer 18; suggested colour #E5B94F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 18,
+      "colourable": false
+    },
+    {
+      "file": "shoes/neon.svg",
+      "title": "Shoes Neon",
+      "category": "basketball-shoes",
+      "notes": "Shared 512x512 transparent canvas; layer 18; suggested colour #E5B94F.",
+      "tool": "Original SVG artwork authored for COURT KINGZ",
+      "layer": 18,
+      "colourable": false
+    }
+  ]
+}
