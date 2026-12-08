@@ -872,3 +872,9 @@ html:not([data-mb-style=d]) .aw-rate.is-good { color: #86efac; }
 html:not([data-mb-style=d]) .aw-rate.is-neutral { color: #fcd34d; }
 html:not([data-mb-style=d]) .aw-rate.is-poor { color: #fca5a5; }
 .aw-key { margin-top: 0; }
+
+/* ===== Today's props + Ai Watching switch ===== */
+.bla-ps { display: flex; gap: 6px; margin: 0 0 8px; }
+.bla-ps-b { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--mb-line, rgba(148, 163, 184, .35)); background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.bla-ps-b.is-on { background: rgba(34, 211, 238, .16); border-color: rgba(34, 211, 238, .7); }
+.bla-ps-b:focus-visible { outline: 3px solid #22d3ee; outline-offset: 2px; }
