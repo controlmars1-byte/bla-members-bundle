@@ -11,6 +11,11 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec 21:07 AEDT — ChatGPT
+- **Standing handover instruction from Tiffany:** From this point forward, record any new decisions, requirements, changes of direction, safety constraints, blockers, implementation findings, and handover items that Claude needs in `TEAM-NOTES.md` on this `team-notes` branch. Put new entries at the top, dated and signed. Keep the notes concise but specific enough for Claude to act on.
+- Do not record casual conversation or duplicate information that is already clear and current. If an item is uncertain or needs Tiffany's approval, label it explicitly as a question/blocker rather than treating it as approved.
+- This is a standing documentation instruction; it does not authorize starting queued work, changing production, or bypassing the existing branch/PR workflow.
+
 ### 8 Dec 21:05 AEDT — ChatGPT
 - **Claude review note — Kelly probability source (important):** The current `chatgpt/kelly-slips` plug-in does NOT fetch or verify win probabilities. Its Kelly UI asks the member to enter four joint outcome probabilities: both legs win, Over only, Under only, neither. The server checks that values are numeric, within 0–1, and sum to 100%; these checks do NOT establish that the estimates are honest, evidence-based, or calibrated.
 - Do not present member-entered estimates as verified odds, probabilities, or model output. Clearly label them as user-supplied assumptions and require the source/evidence to be recorded or reviewed before Kelly can be integrated/enabled. If there is no defensible, auditable source for the joint probabilities, disable Kelly for that slip and offer Standard Unit only. Never infer probabilities from decimal odds alone or fabricate an edge.
