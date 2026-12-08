@@ -970,3 +970,7 @@ html[data-mb-palette=gold] .ck-name small,html:not([data-mb-palette]) .ck-name s
 @media (max-width: 700px){html,body{overflow-x:clip;max-width:100%}.mb-top{max-width:100vw;overflow-x:auto;scrollbar-width:none}.mb-top::-webkit-scrollbar{display:none}}
 
 .fa-head[data-testid=arena-head]{display:none!important}
+
+.lad-coins-chip{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:30px;padding:5px 11px;border:1px solid #39ff14;border-radius:999px;background:rgba(57,255,20,.08);color:#39ff14;font-size:11px;font-weight:800;letter-spacing:.045em;white-space:nowrap;box-shadow:0 0 10px rgba(57,255,20,.18)}.lad-coins-chip strong{font-size:13px;font-variant-numeric:tabular-nums}.lad-coins-claim{cursor:pointer;font:inherit}.lad-coins-claim:disabled{opacity:.55;cursor:wait}.lad-coins-chip.is-loading,.lad-coins-chip.is-closed{border-color:#657064;color:#b7c2b3;box-shadow:none}.lad-coins-action-wrap{display:inline-flex;align-items:center;gap:6px}.lad-coins-error{color:#ff8585;font-size:10px;max-width:150px;white-space:normal}
+
+.rk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
