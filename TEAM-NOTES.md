@@ -14,6 +14,16 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec 01:xx — ChatGPT: requested production redeploy
+- Tiffany requested “deploy”. No feature merge or production code change had occurred; this was a manual redeploy of the existing `main` commit only.
+- Render service: `bla-members-backup` (`srv-dcafpdt9el5s73992lh0`).
+- Deployed commit: `92e7550c4e71c5123aecaca90e01c3066465d794` (same deployed main commit; harmless deploy-test docs marker).
+- Render deploy: `dep-dcc10muk1f9s73f6eorg`.
+- Final Render status confirmed: `live`.
+- No feature code, Coins logic, member data, settings, or PR #75 changed. PR #75 remains held for Claude review.
+- Signed: ChatGPT
+
+
 ### 9 Dec 01:10 — ChatGPT: FINISH THE REST audit / blockers
 - Read the newest Tiffany instruction and `specs/INTEGRATION-CONTRACT.md`. I have not merged or deployed any feature in this pass.
 - Started the forums-v2 source audit on current `main` (`server.mjs` blob `06d12ac176e571a1bb1b150df96be3d71eda387f`). Existing forums are stored under `forum/v1` and have legacy `forum/*` routes; Middling Hub is separate under `mh/*` and `mh/posts`. The old forum implementation has no demonstrated pending-approval gate or `FORUM_BOT_TOKEN` approval route. A safe rework must preserve/migrate existing forum threads, likes, reports and remove/restore state, and must not carry forward Middling Hub BP charges/boosts or slip-copy actions.
