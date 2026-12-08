@@ -1039,7 +1039,7 @@ function blaLaunchPad() {
       a.jsx("p",{children:item.description}),
       a.jsxs("div",{className:"lp-card-foot",children:[
         item.level>=5?a.jsx("span",{children:"🏆 "+item.boostPoints+" Boost Points"}):null,
-        item.achievedAt?a.jsx("time",{dateTime:item.achievedAt,children:"Achieved "+date(item.achievedAt)}):a.jsx("span",{children:"Not yet achieved"})
+        item.achievedAt?a.jsx("time",{dateTime:item.achievedAt,children:"Achieved "+date(item.achievedAt)}):null
       ]})
     ]},item.level))}),
     a.jsxs("div",{className:"lp-victory","data-testid":"lp-victory",children:[
