@@ -226,6 +226,7 @@ async function lcCreate(req,user,kv2,deps,now){
       const old=await uow.get(lcEntryKey(user.id,requests[requestId]));
       return old?json2(200,{ok:true,duplicate:true,entry:lcEntryOut(old,nowMs)}):deny(409,"That request was already processed.");
     }
+    const coinsCfg=await bltCfg(kv2);if(!coinsCfg.enabled)return deny(409,"Coins are not open yet.");
     const liveCfg=await lcConfig(kv2);entry.entryC=liveCfg.entryC;entry.rolloverC=liveCfg.entryC;template.latestLegs=resolved.legs.map(l=>({...l}));
     const acct=await uow.get(BK.acct(user.id));
     if(!acct)return deny(409,"Open your Coins account before creating a ladder.");
@@ -270,6 +271,7 @@ async function lcFollow(req,user,kv2,deps,now){
     }
     const refs=await uow.get(LC_ENTRIES_KEY,()=>[]);
     for(const ref of refs){if(ref.uid!==user.id)continue;const old=await uow.get(lcEntryKey(user.id,ref.id));if(old&&old.templateId===templateId&&old.status==="active")return deny(409,"You already have an active entry for this ladder.");}
+    const coinsCfg=await bltCfg(kv2);if(!coinsCfg.enabled)return deny(409,"Coins are not open yet.");
     const liveCfg=await lcConfig(kv2);entry.entryC=liveCfg.entryC;entry.rolloverC=liveCfg.entryC;
     if(template){
       const templates=await uow.get(LC_TEMPLATES_KEY,()=>[]),current=templates.find(x=>x.id===templateId);
