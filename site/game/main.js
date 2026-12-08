@@ -51,7 +51,7 @@ const ui = {
   overlay: $("#overlay"), kicker: $("#ov-kicker"), title: $("#ov-title"), copy: $("#ov-copy"),
   chars: $("#characters"), results: $("#results"), start: $("#btn-start"), perfBtn: $("#btn-perf"), perf: $("#perf"),
 };
-const input = new Input({ joystick: $("#joystick"), stick: $("#stick"), jump: $("#btn-jump"), dive: $("#btn-dive"), onRestart: () => restart() });
+const input = new Input({ joystick: $("#joystick"), stick: $("#stick"), jump: $("#btn-jump"), dive: $("#btn-dive"), canvas: canvas, onRestart: () => restart() });
 const perf = new PerfLogger(renderer, ui.perf);
 ui.perfBtn.addEventListener("click", () => perf.toggle());
 
