@@ -46,5 +46,5 @@ test("Kelly refuses a non-positive edge",()=>{
 });
 
 test("Kelly approval is hard-disabled until a verified probability source is implemented",()=>{
-  assert.match(source,/sizing === "kelly"[\\s\\S]{0,220}Kelly is currently disabled/);
+  assert.ok(source.includes('if (sizing === "kelly") return deny(403, "Kelly is currently disabled:'));
 });
