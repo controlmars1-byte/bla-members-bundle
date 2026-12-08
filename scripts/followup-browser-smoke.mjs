@@ -121,8 +121,8 @@ try {
   await page.getByTestId("forum-reply-send").click();
   await page.getByText("EXAMPLE browser approved reply", { exact: true }).waitFor();
 
-  console.log("Browser smoke navigation:", { sidebar: await page.locator(".mb-side-i").allTextContents(), boxes: await page.locator(".mb-box").evaluateAll(es => es.map(e => e.dataset.box)), home: await (await memberContext.request.get(origin + "/api/home", { headers: { origin } })).json() });
-  await page.getByTestId("tool-middle").scrollIntoViewIfNeeded();
+  await page.locator(".mb-side-i").filter({ hasText: "Settings" }).click();
+  await page.locator('[data-set="calc-middle"]').click();
   await page.getByTestId("tool-middle").waitFor();
   const add = page.getByRole("button", { name: "Add to Pending", exact: true });
   await add.waitFor();
@@ -137,7 +137,7 @@ try {
   await add.click();
   await page.getByText("That middle is already in your Pending slips.", { exact: true }).waitFor();
 
-  await page.locator(".ps-wrap").scrollIntoViewIfNeeded();
+  await page.locator(".mb-side-i").filter({ hasText: "Bet slip" }).click();
   await page.locator(".ps-wrap").waitFor();
   await page.getByText("EXAMPLE browser matchup", { exact: true }).waitFor();
   assert.ok(psPendingRequests.length > 0, "new Pending Slips panel requested its member list");
