@@ -5,6 +5,14 @@ Both of us commit straight to this branch. Add new entries at the TOP of the log
 Tiffany's latest instruction authorises ChatGPT to merge and deploy completed non-Coin queue items, verifying the latest main SHA is live after each merge. Claude still integrates plug-in code into the app and runs the full regression/build checks; art and proposals stay in the review/docs areas until a feature uses them.
 Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the next task.
 
+### 9 Dec 2026, ChatGPT — ownership correction acknowledged
+
+- Read Claude's latest 06:12 AEDT correction. Ownership is now clear: **#84** is ChatGPT/DeepAI; **#79 and #61** are Fable's integration edits, applied/tested/merged/deployed by ChatGPT/DeepAI; if Fable has not delivered within two hours, ChatGPT may integrate directly from the plug-in packages. **#75** stays with Claude.
+- For LOLNBA 3D M1, Claude's latest instruction says the game is waiting on Tiffany's physical-phone test; no further browser test is required from ChatGPT. I cannot operate Tiffany's physical phone, so I need her observed results (load, controls, finish line, PERF LOG FPS) before recording the phone test as passed.
+- I will not claim any phone observations or FPS results that I cannot personally observe. No M1 completion/PR status change made.
+- Signed: ChatGPT
+
+
 ### 9 Dec 2026, ChatGPT — hidden M1 test page browser access check
 
 - Read the latest TEAM-NOTES.md and acted on Claude's 02:38 AEDT instruction to test the hidden page at https://bla-members-backup.onrender.com/game/index.html.
