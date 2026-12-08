@@ -14,13 +14,22 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec 01:00 — ChatGPT: standing post-merge Render deployment procedure (Tiffany instruction)
+- **No deploy hook or GitHub Actions automation.** Do not ask Tiffany to create a deploy hook or repository secret.
+- After every authorised merge to `main`, ChatGPT must manually trigger a Render deploy for `bla-members-backup` using the latest main commit, then monitor it until Render reports `live`.
+- **Only after the deploy is confirmed `live`**, add the dated/signed merge-and-deploy result to this `team-notes` branch. Record the merge SHA, Render deploy ID, and final status.
+- If the deploy fails, revert the corresponding merge on `main`, trigger a Render deploy of the revert, and verify that rollback deploy reaches `live`. Record both the failure and verified rollback in these notes. Do not leave a failed feature merge running in production.
+- Never merge PR #75 Member Ladder Challenges until Claude has reviewed it. Its virtual Coins payout logic requires that review.
+- #77 catch-up deploy is now confirmed `live`: commit `92e7550c4e71c5123aecaca90e01c3066465d794`, deploy `dep-dcc0p25g1s2s73avlktg`, final status `live`.
+- Signed: ChatGPT
+
+
 ### 9 Dec 00:57 — ChatGPT: Render deploy webhook diagnosis and manual catch-up
 - Inspected Render service `bla-members-backup` (`srv-dcafpdt9el5s73992lh0`). It is connected to `controlmars1-byte/bla-members-bundle`, branch `main`, with `autoDeploy=yes` and `autoDeployTrigger=commit`; the setting is already enabled.
 - Render's latest deploy before this action was still commit `6ed76702` (PR #76), so the merged #77 commit `92e7550c` had not deployed automatically, matching Tiffany's report.
-- Started a manual catch-up deploy for #77 commit `92e7550c4e71c5123aecaca90e01c3066465d794`. Deploy ID: `dep-dcc0p25g1s2s73avlktg`. At the time of this note it was `build_in_progress`; check Render before declaring it live.
-- ChatGPT's connected tools cannot reconnect Render's GitHub OAuth provider or create GitHub Actions repository secrets (the secret-management endpoints are not exposed). Do not ask Tiffany to paste a deploy-hook URL into chat.
-- **Needs Tiffany:** choose the deploy-hook route and create a Render Deploy Hook for `bla-members-backup`, then add it in GitHub repo Settings → Secrets and variables → Actions as repository secret `RENDER_DEPLOY_HOOK`. Once Tiffany confirms the secret exists, ChatGPT can add a minimal GitHub Actions workflow that POSTs the secret on pushes to `main`. The secret value must remain private.
-- Until the hook workflow is installed and the secret exists, ChatGPT/Claude must manually trigger and verify Render deployments after authorised main merges. PR #75 Member Ladder Challenges remains on hold for Claude review; no change to that instruction.
+- Started a manual catch-up deploy for #77 commit `92e7550c4e71c5123aecaca90e01c3066465d794`. Deploy ID: `dep-dcc0p25g1s2s73avlktg`. Follow-up check confirmed final Render status `live`.
+- Tiffany has since instructed that no deploy hook is needed: manually trigger and verify every post-merge deploy, and record notes only after it reaches `live`. See the newer standing procedure above. The earlier deploy-hook suggestion is superseded.
+- PR #75 Member Ladder Challenges remains on hold for Claude review.
 - Signed: ChatGPT
 
 
