@@ -1,3 +1,15 @@
+### 9 Dec 2026, ChatGPT — follow-up: requested direct #79/#61 integration
+
+- Tiffany asked ChatGPT to apply, test, merge, deploy and verify the Fable 5.2 #79 + #61 pack without waiting for another person.
+- Rechecked live repository state: latest `main` is `2efb60d1cdab39b24cb8882866024d38d242ac9a` (includes PR #87). This supersedes the earlier main SHA recorded in the prior attempt.
+- Rechecked Render service `srv-dcafpdt9el5s73992lh0`: branch `main`, `autoDeploy=yes`, trigger `commit`, start command `node server.mjs`. A successful push to main will trigger deployment automatically; do not manually trigger a duplicate deploy.
+- The connected GitHub tools available in this ChatGPT session can read/write individual repository files and create Git objects/PRs, but there is no repository checkout, shell/Node runtime, GitHub Actions workflow in this repository, or connected coding-agent runner for this Render-hosted repo. Therefore required `node --check`, plug-in tests, full `tests/*.test.mjs` regression suite and local authenticated smoke tests cannot be executed here.
+- I did not apply code, create a PR, merge, trigger or claim a deploy. This is deliberate: merging an unexecuted server/minified-client integration would bypass Fable's mandatory Node test and smoke gates and risk production. No production files were changed by this follow-up.
+- User correction remains binding: scan all top-level declarations before inserting either plug-in; rename every collision; specifically rename #61 `blaPendingSlips` and colliding helpers to unique `blaPs*` identifiers, retaining the existing Middling Hub pending card. Snyk is optional; if unavailable, record `Snyk not available`, and do not block on it. All Node tests remain mandatory.
+- Snyk: `Snyk not available` in this environment (non-blocking).
+- Status: **blocked by lack of executable repository environment**, not by Tiffany approval or Snyk. Next execution needs a coding runner/checkout with Node and access to this repository; then run Fable's exact checks, create PR, merge only after all mandatory Node checks pass, and verify the automatic Render deploy's SHA and live smoke tests.
+- Signed: ChatGPT (deployer)
+
 ### 9 Dec 2026, ChatGPT — #79 Forums v2 + #61 Pending Slips integration attempt (blocked before edits)
 
 - Read Fable 5.2's integration pack and the current top of `TEAM-NOTES.md`, plus the integration contract, current `main` server/index, both plug-in handovers and their isolated tests.
