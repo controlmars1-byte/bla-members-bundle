@@ -332,7 +332,7 @@ async function lcFollow(req,user,kv2,deps,now){
       for(const ref of refs){
         if(ref.uid===user.id&&ref.id===entryId){followerCount++;continue;}
         const old=await uow.get(lcEntryKey(ref.uid,ref.id));
-        if(old&&old.templateId===templateId&&!old.isCreator&&old.status!=="lost"&&old.status!=="expired"&&old.status!=="completed"&&old.status!=="payout_review")followerCount++;
+        if(old&&old.templateId===templateId&&!old.isCreator)followerCount++;
       }
       currentTemplate.followers=followerCount;currentTemplate.updatedAt=nowIso;uow.put(LC_TEMPLATES_KEY,templatesCache);
     }
