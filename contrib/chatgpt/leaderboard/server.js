@@ -98,6 +98,7 @@ async function lbRoute(req,route,m,user,admin,kv2,deps,now,url) {
     const info=lbPeriodInfo(period,nowMs,requestedKey);
     if(!info)return deny(400,"Invalid leaderboard period or period key.");
     const rows=await lbBuild(kv2,info), top3=rows.slice(0,3);
+    const publicRows=rows.map(({uid,...row})=>row);
     const featured=await kv2.get(LB_FEATURED_KEY)||null;
     const listed=bltListed(await kv2.get(K.research)||[]);
     const markets=await kv2.get(BK.markets)||[];
@@ -108,7 +109,7 @@ async function lbRoute(req,route,m,user,admin,kv2,deps,now,url) {
     const names=await blaNames(kv2,stored.map(x=>x.uid));
     const proposals=stored.map(x=>({id:x.id,member:names(x.uid),selection:x.selection,createdAt:x.createdAt}));
     const canPropose=info.closed&&!!featured&&top3.some(x=>x.uid===user.id);
-    return json2(200,{period:info.period,periodKey:info.key,periodLabel:info.label,periodStart:info.startDate,periodEnd:info.endDate,closed:info.closed,rows,top3:top3.map(x=>({...x,uid:undefined})),featuredGame:featured,availableGames,availableSelections:selections,tiffanyMarkets,proposals,canPropose,admin:!!admin,rankingBasis:"positive Boost Points earned in the selected period; Coins are never used"});
+    return json2(200,{period:info.period,periodKey:info.key,periodLabel:info.label,periodStart:info.startDate,periodEnd:info.endDate,closed:info.closed,rows:publicRows,top3:publicRows.slice(0,3),featuredGame:featured,availableGames,availableSelections:selections,tiffanyMarkets,proposals,canPropose,admin:!!admin,rankingBasis:"positive Boost Points earned in the selected period; Coins are never used"});
   }
   if(m!=="POST")return deny(405,"POST only");
   if(route==="lb/featured"){
