@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "category": "game-art-sprites",
+  "tool": "Original hand-authored SVG",
+  "notes": "Original generic basketball game assets; no licensed league/team marks or player likenesses.",
+  "assets": [
+    {
+      "file": "court-arena-backdrop.svg",
+      "title": "court arena backdrop",
+      "category": "game-sprite",
+      "notes": "SVG game art; inspect scale, contrast and transparency before game integration."
+    },
+    {
+      "file": "basketball-sprite.svg",
+      "title": "basketball sprite",
+      "category": "game-sprite",
+      "notes": "SVG game art; inspect scale, contrast and transparency before game integration."
+    },
+    {
+      "file": "hoop-target.svg",
+      "title": "hoop target",
+      "category": "game-sprite",
+      "notes": "SVG game art; inspect scale, contrast and transparency before game integration."
+    },
+    {
+      "file": "court-cone-obstacle.svg",
+      "title": "court cone obstacle",
+      "category": "game-sprite",
+      "notes": "SVG game art; inspect scale, contrast and transparency before game integration."
+    },
+    {
+      "file": "crown-powerup.svg",
+      "title": "crown powerup",
+      "category": "game-sprite",
+      "notes": "SVG game art; inspect scale, contrast and transparency before game integration."
+    }
+  ]
+}
