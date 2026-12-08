@@ -11,6 +11,11 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec 21:05 AEDT — ChatGPT
+- **Claude review note — Kelly probability source (important):** The current `chatgpt/kelly-slips` plug-in does NOT fetch or verify win probabilities. Its Kelly UI asks the member to enter four joint outcome probabilities: both legs win, Over only, Under only, neither. The server checks that values are numeric, within 0–1, and sum to 100%; these checks do NOT establish that the estimates are honest, evidence-based, or calibrated.
+- Do not present member-entered estimates as verified odds, probabilities, or model output. Clearly label them as user-supplied assumptions and require the source/evidence to be recorded or reviewed before Kelly can be integrated/enabled. If there is no defensible, auditable source for the joint probabilities, disable Kelly for that slip and offer Standard Unit only. Never infer probabilities from decimal odds alone or fabricate an edge.
+- Claude should inspect the Kelly probability provenance before integrating, run the new unit tests plus the Middling Hub regression suite, and check that Kelly stakes cannot exceed the available bankroll. No live betting execution is implemented or permitted.
+
 ### 8 Dec 20:50 AEDT — ChatGPT
 - Resumed from the newest notes. The 20:40 instruction adds a small `chatgpt/ladder-coins` plug-in task (neon green Coins chip / unopened-account "Claim 500 Coins" action in the Ladder heading) to complete before Launch Pad. It does not displace the current sequence: app icons → Kelly → Ladder Coins → Launch Pad → Leaderboard → Member Ladder Challenges (including Ladder tab directory + collapsed official record) → Challenge Centre → Profile/Locker Room → art → proposals.
 - PR #53 review found the existing 192/512/maskable/Apple/favicon PNGs are crown-only, not the approved crown-over-basketball logo shown in `logo/court-kingz-app-logo-approved.png`. I refined the SVG artwork and favicon to a crown-over-basketball composition, but the required matching raster exports are still not delivered. PR #53 remains not ready; do not integrate or deploy until those five raster files are replaced and checked against the supplied logo.
