@@ -1,6 +1,7 @@
 // COURT KINGZ Member Ladder Challenges.
 function blaLadderChallenges({admin=false}){
   const [dir,setDir]=S.useState(null),[mine,setMine]=S.useState([]),[official,setOfficial]=S.useState([]),[error,setError]=S.useState(""),[busy,setBusy]=S.useState("");
+  const busyRef=S.useRef(false);
   const [name,setName]=S.useState(""),[createLegs,setCreateLegs]=S.useState(["",""]);
   const [selecting,setSelecting]=S.useState(""),[selectLegs,setSelectLegs]=S.useState(["",""]);
   const [editing,setEditing]=S.useState(""),[editLegs,setEditLegs]=S.useState(["",""]);
@@ -15,11 +16,12 @@ function blaLadderChallenges({admin=false}){
   const reqId=()=>typeof crypto!=="undefined"&&crypto.randomUUID?crypto.randomUUID():"req_"+Date.now()+"_"+Math.random().toString(36).slice(2,12);
   const sourceLabel=t=>t==="tiffany_ai"?"TIFFANY_AI":t==="top3"?"TOP THREE MEMBER":"MEMBER CREATED";
   const showTime=t=>{try{return new Date(t).toLocaleString("en-AU",{timeZone:"Australia/Melbourne",weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});}catch(e){return t||"";}};
-  const request=async(path,payload,success)=>{
-    setBusy(path);setError("");
+  const request=async(path,payload)=>{
+    if(busyRef.current)return false;
+    busyRef.current=true;setBusy(path);setError("");
     try{await Te(path,"POST",payload);setSelecting("");setEditing("");await load();return true;}
     catch(e){setError(e&&e.message||"That action could not be completed.");return false;}
-    finally{setBusy("");}
+    finally{busyRef.current=false;setBusy("");}
   };
   const chooseOptions=(values,setter,index,value)=>setter(v=>{const n=v.slice();n[index]=value;return n;});
   const selectedObjects=values=>values.filter(Boolean).map(k=>opts.find(x=>optionKey(x)===k)).filter(Boolean);
