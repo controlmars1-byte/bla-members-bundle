@@ -914,7 +914,7 @@ async function blaIsNew(kv2, user, nowMs) {
   return !isFinite(t) || nowMs - t < 3 * 864e5;
 }
 var BLA_URLISH = /(https?:\/\/|www\.)/i;
-// ===== BL Tokens (Prompts 1 and 5, Tiffany, 8 Dec 2026; feature branch) =====
+// ===== Coins (Prompts 1 and 5, Tiffany, 8 Dec 2026; feature branch) =====
 // A closed-loop play currency. Tokens have no cash value: they can't be bought, sold or withdrawn, and no
 // bet is placed anywhere. Every balance change is a ledger entry that records the previous and new balance.
 // All writes run under one lock and are committed together, so a settlement posts once and no balance can
@@ -977,9 +977,9 @@ async function bltCfg(kv2) {
 async function bltPost(uow, uid, type, amountC, nowIso, info) {
   if (!Number.isInteger(amountC)) throw new BltErr(400, "Amounts are in hundredths of a token");
   const a = await uow.get(BK.acct(uid));
-  if (!a) throw new BltErr(404, "No BL Tokens account for that member");
+  if (!a) throw new BltErr(404, "No Coins account for that member");
   const prevC = a.balanceC, newC = prevC + amountC;
-  if (newC < 0) throw new BltErr(409, type === "stake" ? "Not enough BL Tokens for that stake" : "That would take the balance below zero");
+  if (newC < 0) throw new BltErr(409, type === "stake" ? "Not enough Coins for that stake" : "That would take the balance below zero");
   const mo = nowIso.slice(0, 7);
   const list = await uow.get(BK.tx(uid, mo), () => []);
   if (info.ref && list.some((t) => t.ref === info.ref)) throw new BltErr(409, "Already posted: " + info.ref);
@@ -1286,6 +1286,19 @@ async function bltOpenAccount(uow, uid, cfg, nowIso, extra) {
 var bltAcctOut = (a) => a ? { balance: bltTok(a.balanceC), frozen: !!a.frozen, frozenReason: a.frozen ? a.frozenReason || null : null, promo: bltTok(a.promoC), adjust: bltTok(a.adjustC), createdAt: a.createdAt } : null;
 var bltCfgOut = (c) => ({ enabled: c.enabled, startBalance: bltTok(c.startBalanceC), updatedAt: c.updatedAt, updatedBy: c.updatedBy });
 var bltWho = (user) => user.email || user.id;
+// Wallet totals for the member's own view. Earned = starting, promo, winning and positive adjustment credits;
+// spent = stakes, less stakes handed back by voids. Display only: the ledger itself is unchanged.
+async function bltWallet(kv2, acct) {
+  if (!acct) return null;
+  const all = await bltAllTx(kv2, acct, 5e3);
+  let earnedC = 0, spentC = 0;
+  for (const t of all) {
+    if (t.type === "start" || t.type === "promo" || t.type === "win" || t.type === "adjust" && t.amountC > 0) earnedC += t.amountC;
+    else if (t.type === "stake") spentC -= t.amountC;
+    else if (t.type === "void") spentC -= t.amountC;
+  }
+  return { earned: bltTok(earnedC), spent: bltTok(Math.max(0, spentC)), recent: all.slice(0, 8).map((t) => ({ id: t.id, type: t.type, amount: bltTok(t.amountC), next: bltTok(t.newC), at: t.at })) };
+}
 async function bltMemberView(kv2, user, cfg, nowMs, fetchJson) {
   const acct = await kv2.get(BK.acct(user.id)), slips = await kv2.get(BK.slips(user.id)) ?? [];
   const st = bltStatsOf(slips, null);
@@ -1297,7 +1310,7 @@ async function bltMemberView(kv2, user, cfg, nowMs, fetchJson) {
     games = null;
   }
   const mk = (await kv2.get(BK.markets) ?? []).filter((x) => x.status === "open" && Date.parse(x.tipUTC) > nowMs).map(bltMarketOut);
-  return { offers: mk, enabled: cfg.enabled, startBalance: bltTok(cfg.startBalanceC), account: bltAcctOut(acct), stats: bltStatsOut(st), rank: all && all.me ? all.me.rank : null, ranked: all ? all.total : 0, slips: [...slips].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 80).map(bltSlipOut), games, markets: BLT_MARKET_NAMES, settler: { at: bltLast.at, error: bltLast.error ? "The NBA feed could not be read on the last check" : null }, limits: { maxLegs: BLT_MAX_LEGS, legMaxOdds: BLT_LEG_MAX_ODDS, maxOdds: BLT_MAX_ODDS } };
+  return { offers: mk, enabled: cfg.enabled, startBalance: bltTok(cfg.startBalanceC), account: bltAcctOut(acct), wallet: await bltWallet(kv2, acct), stats: bltStatsOut(st), rank: all && all.me ? all.me.rank : null, ranked: all ? all.total : 0, slips: [...slips].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 80).map(bltSlipOut), games, markets: BLT_MARKET_NAMES, settler: { at: bltLast.at, error: bltLast.error ? "The NBA feed could not be read on the last check" : null }, limits: { maxLegs: BLT_MAX_LEGS, legMaxOdds: BLT_LEG_MAX_ODDS, maxOdds: BLT_MAX_ODDS } };
 }
 var bltMarketOut = (x) => ({ id: x.id, player: x.player, market: x.market, marketName: BLT_MARKET_NAMES[x.market] || x.market, side: x.side, lineNum: x.lineNum, odds: x.odds, game: x.game, tipUTC: x.tipUTC, source: x.source });
 async function bltBook(kv2) {
@@ -1332,10 +1345,10 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
     }
     if (route === "blt/open") {
       if (m !== "POST") return deny(405, "POST only");
-      if (!cfg.enabled) return deny(409, "BL Tokens hasn't opened yet");
+      if (!cfg.enabled) return deny(409, "Coins hasn't opened yet");
       const refused = await blaLocked(BLT_LOCK, async () => {
         const uow = bltUow(kv2);
-        if (await uow.get(BK.acct(user.id))) return deny(409, "Your BL Tokens account is already open");
+        if (await uow.get(BK.acct(user.id))) return deny(409, "Your Coins account is already open");
         await bltOpenAccount(uow, user.id, cfg, nowIso);
         await uow.commit();
         return null;
@@ -1348,7 +1361,7 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
       const asAi = route === "blt/admin/ai-slip";
       if (asAi && !admin) return deny(403, "Admins only");
       const uid = asAi ? BLT_AI_UID : user.id;
-      if (!cfg.enabled) return deny(409, "BL Tokens hasn't opened yet");
+      if (!cfg.enabled) return deny(409, "Coins hasn't opened yet");
       if (!blaRateOk("blt:" + uid, 40, 36e5, nowMs)) return deny(429, "That's a lot of slips. Try again in a while.");
       const b = await body(req);
       const allMk = await kv2.get(BK.markets) ?? [];
@@ -1360,7 +1373,7 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
       if (Array.isArray(b.legs) && b.legs.some((L) => L && L.bad)) return deny(409, "That market is closed");
       const mode = b.mode === "singles" ? "singles" : "multi";
       const stake = num(b.stake), stakeC = stake === null ? NaN : Math.round(stake * 100);
-      if (!Number.isInteger(stakeC) || stakeC < 100 || Math.abs(stake * 100 - stakeC) > 1e-6) return deny(400, "Stake at least 1 BL Token, in steps of 0.01");
+      if (!Number.isInteger(stakeC) || stakeC < 100 || Math.abs(stake * 100 - stakeC) > 1e-6) return deny(400, "Stake at least 1 Coin, in steps of 0.01");
       let games;
       try {
         games = await bltGames(fetchJson, nowMs);
@@ -1379,9 +1392,9 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
       return await blaLocked(BLT_LOCK, async () => {
         const uow = bltUow(kv2);
         const acct = await uow.get(BK.acct(uid));
-        if (!acct) return deny(409, asAi ? "Open Tiffany_AI's account first" : "Open your BL Tokens account first");
-        if (acct.frozen) return deny(403, "Your BL Tokens account is frozen" + (acct.frozenReason ? ": " + acct.frozenReason : ""));
-        if (acct.balanceC < stakeC * groups.length) return deny(409, `Not enough BL Tokens: ${groups.length > 1 ? groups.length + " singles at " : ""}${bltTok(stakeC).toFixed(2)} needs ${bltTok(stakeC * groups.length).toFixed(2)}, you have ${bltTok(acct.balanceC).toFixed(2)}`);
+        if (!acct) return deny(409, asAi ? "Open Tiffany_AI's account first" : "Open your Coins account first");
+        if (acct.frozen) return deny(403, "Your Coins account is frozen" + (acct.frozenReason ? ": " + acct.frozenReason : ""));
+        if (acct.balanceC < stakeC * groups.length) return deny(409, `Not enough Coins: ${groups.length > 1 ? groups.length + " singles at " : ""}${bltTok(stakeC).toFixed(2)} needs ${bltTok(stakeC * groups.length).toFixed(2)}, you have ${bltTok(acct.balanceC).toFixed(2)}`);
         const slips = await uow.get(BK.slips(uid), () => []), open = await uow.get(BK.open, () => []), made = [];
         const mkIds = [...new Set(groups.flat().map((l) => l.marketId).filter(Boolean))];
         if (mkIds.length && !asAi) {
@@ -1504,7 +1517,7 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
       if (m !== "GET") return deny(405, "GET only");
       const uid = String(url.searchParams.get("uid") || "");
       const a = await kv2.get(BK.acct(uid));
-      if (!a) return deny(404, "No BL Tokens account for that member");
+      if (!a) return deny(404, "No Coins account for that member");
       const slips = await kv2.get(BK.slips(uid)) ?? [];
       return json2(200, { uid, name: await bltNameOf(kv2, uid), account: bltAcctOut(a), stats: bltStatsOut(bltStatsOf(slips, null)), txs: (await bltAllTx(kv2, a, 400)).map(bltTxOut), slips: [...slips].sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt))).slice(0, 200).map(bltSlipOut) });
     }
@@ -1516,7 +1529,7 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
     return await blaLocked(BLT_LOCK, async () => {
       const uow = bltUow(kv2);
       const acct = await uow.get(BK.acct(uid));
-      if (!acct) return deny(404, "No BL Tokens account for that member");
+      if (!acct) return deny(404, "No Coins account for that member");
       if (route === "blt/admin/promo" || route === "blt/admin/adjust") {
         const promo = route === "blt/admin/promo", v = num(b.amount), c = v === null ? NaN : Math.round(v * 100);
         if (!Number.isInteger(c) || c === 0 || Math.abs(c) > BLT_MAX_GRANT_C || promo && c < 0) return deny(400, promo ? "Promo amount must be above 0" : "Adjustment must be a non-zero amount");
@@ -1798,7 +1811,7 @@ var nbaBox = (id) => `https://cdn.nba.com/static/json/liveData/boxscore/boxscore
 // Posting: only the Top 3 of the Middling Rank Ladder can publish, and each post costs 2 Boost Points. While fewer than
 // 3 members are ranked (cfg.open "auto"), members past their first 3 days can post too, so the Hub can get started.
 // Admins can always post, free, and are never ranked.
-// Boost Points are their own ledger, separate from BL Tokens: +5 for each Rocket Ladder level (a verified win, read from
+// Boost Points are their own ledger, separate from Coins: +5 for each Rocket Ladder level (a verified win, read from
 // the Rocket Ladder without changing its rules) and +10/+5/+3 for the weekly Top 3 at Sunday midnight Sydney time; spent
 // on posts (2) and on boosting someone else's middle (admin-set, default 1). A balance never goes below zero, every
 // change is a ledger entry with the previous and new balance, and an award with the same reference posts only once.

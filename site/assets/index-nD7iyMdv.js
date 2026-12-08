@@ -648,8 +648,8 @@ function blaOd(v){const d=Number(v);if(!isFinite(d)||d<=1)return"";if(!blaOddsUS
 function blaOdX(v){const t=blaOd(v);return blaOddsUS||!t?t:t+"x"}
 function blaOddsHome(h){const v=h&&h.prefs&&h.prefs.odds;if(v==="us"||v==="dec"){blaOddsUS=v==="us";try{localStorage.setItem("bla.odds",v)}catch(e){}}return h}
 function blaOddsSetting(){const[busy,setBusy]=S.useState(!1),cur=blaOddsUS?"us":"dec",set=async v=>{if(v===cur||busy)return;setBusy(!0);try{await Te("prefs","PUT",{odds:v})}catch(e){}try{localStorage.setItem("bla.odds",v)}catch(e){}location.reload()};return a.jsxs(a.Fragment,{children:[a.jsx("h3",{className:"mb-set-h",children:"Odds format"}),a.jsx("div",{className:"mb-styles mb-set-styles",role:"radiogroup","aria-label":"Odds format","data-testid":"settings-odds",children:[["dec","Decimal (1.91)"],["us","American (-110)"]].map(([v,l])=>a.jsx("button",{type:"button",role:"radio","aria-checked":cur===v,disabled:busy,className:`mb-style-btn${cur===v?" is-on":""}`,"data-odds":v,onClick:()=>set(v),children:l},v))})]})}
-/* ===== BL Tokens (Prompts 1 and 5, Tiffany, 8 Dec 2026; feature branch) =====
-   Play tokens with no cash value, staked on the legs already in the member's Bet slip. The server keeps the
+/* ===== Coins (Prompts 1 and 5, Tiffany, 8 Dec 2026; feature branch) =====
+   Play Coins with no cash value, staked on the legs already in the member's Bet slip. The server keeps the
    ledger and settles every slip from the official NBA box score; this page only shows it and sends requests. */
 const blaTkF=v=>(Number(v)||0).toLocaleString("en-AU",{minimumFractionDigits:2,maximumFractionDigits:2});
 const blaTkS=v=>(v>0?"+":v<0?"−":"")+blaTkF(Math.abs(v));
@@ -681,7 +681,7 @@ function blaTkBoard(){
   return a.jsxs("div",{className:"blt-board","data-testid":"blt-board",children:[
     a.jsx("div",{className:"blt-chips",role:"group","aria-label":"Leaderboard period",children:[["week","This week"],["month","This month"],["all","All time"]].map(([k,l])=>a.jsx("button",{type:"button",className:`blt-chipbtn${p===k?" is-on":""}`,"aria-pressed":p===k,onClick:()=>setP(k),children:l},k))}),
     err?a.jsx("p",{className:"bt-err",children:err}):!b?a.jsx("p",{className:"blt-small",children:"Loading…"}):!b.rows.length?a.jsx("p",{className:"blt-small","data-testid":"blt-board-empty",children:p==="all"?"Nobody has a settled slip yet.":`No slips have settled ${p==="week"?"this week":"this month"} yet.`}):a.jsxs("div",{className:"blt-tablewrap",children:[a.jsxs("table",{className:"blt-table",children:[a.jsx("thead",{children:a.jsxs("tr",{children:[a.jsx("th",{scope:"col",children:"#"}),a.jsx("th",{scope:"col",children:"Member"}),a.jsx("th",{scope:"col",children:"Net PNL"}),a.jsx("th",{scope:"col",children:"ROI"}),a.jsx("th",{scope:"col",children:"Win %"}),a.jsx("th",{scope:"col",children:"Settled"})]})}),a.jsxs("tbody",{children:[b.rows.map(row),b.me&&!b.rows.some(r=>r.me)?row(b.me):null]})]})]}),
-    a.jsx("p",{className:"blt-small",children:"Ranked by net PNL from settled slips, then ROI. Promo tokens never count. Weeks start Monday and months on the 1st, midnight Sydney time."})]})
+    a.jsx("p",{className:"blt-small",children:"Ranked by net PNL from settled slips, then ROI. Promo Coins never count. Weeks start Monday and months on the 1st, midnight Sydney time."})]})
 }
 function blaTkMember({uid,onDone}){
   const[d,setD]=S.useState(null),[err,setErr]=S.useState(""),[msg,setMsg]=S.useState(""),[reason,setReason]=S.useState(""),[amt,setAmt]=S.useState(""),[busy,setBusy]=S.useState(!1);
@@ -691,7 +691,7 @@ function blaTkMember({uid,onDone}){
   if(!d)return a.jsx("p",{className:err?"bt-err":"blt-small",children:err||"Loading…"});
   const A=d.account;
   return a.jsxs("div",{className:"blt-member","data-testid":"blt-member",children:[
-    a.jsxs("div",{className:"blt-row",children:[a.jsxs("b",{children:[d.name," · ",blaTkF(A.balance)," BLT"]}),a.jsx("button",{type:"button",className:"mb-btn is-ghost",onClick:onDone.bind(null,!0),children:"Close"})]}),
+    a.jsxs("div",{className:"blt-row",children:[a.jsxs("b",{children:[d.name," · ",blaTkF(A.balance)," Coins"]}),a.jsx("button",{type:"button",className:"mb-btn is-ghost",onClick:onDone.bind(null,!0),children:"Close"})]}),
     a.jsx("p",{className:"blt-small",children:`Net PNL ${blaTkS(d.stats.net)} · promo ${blaTkF(A.promo)} · adjustments ${blaTkS(A.adjust)}`+(A.frozen?` · frozen: ${A.frozenReason||""}`:"")}),
     a.jsxs("div",{className:"blt-form",children:[
       a.jsxs("label",{className:"bt-f",children:["Reason (needed for every change)",a.jsx("input",{className:"bt-in",value:reason,maxLength:200,onChange:e=>setReason(e.target.value),"data-testid":"blt-reason"})]}),
@@ -714,7 +714,7 @@ function blaTkAdmin({onChange}){
   if(!d)return a.jsx("p",{className:err?"bt-err":"blt-small",children:err||"Loading…"});
   return a.jsxs("div",{className:"blt-admin","data-testid":"blt-admin",children:[
     a.jsxs("div",{className:"blt-form",children:[
-      a.jsxs("label",{className:"blt-switch",children:[a.jsx("input",{type:"checkbox",checked:en,onChange:e=>setEn(e.target.checked),"data-testid":"blt-enabled"}),"BL Tokens open to members"]}),
+      a.jsxs("label",{className:"blt-switch",children:[a.jsx("input",{type:"checkbox",checked:en,onChange:e=>setEn(e.target.checked),"data-testid":"blt-enabled"}),"Coins open to members"]}),
       a.jsxs("label",{className:"bt-f",children:["Starting balance (BLT, for new accounts)",a.jsx("input",{className:"bt-in",inputMode:"decimal",value:start,onChange:e=>setStart(e.target.value),"data-testid":"blt-start"})]})]}),
     a.jsxs("div",{className:"blt-actions",children:[
       a.jsx("button",{type:"button",className:"mb-btn",disabled:busy,"data-testid":"blt-save-config",onClick:()=>run(()=>Te("blt/admin/config","PUT",{enabled:en,startBalance:Number(start)}),"Settings saved."),children:"Save settings"}),
@@ -761,35 +761,50 @@ function blaTfAdmin({games}){
     a.jsx("h4",{className:"blt-sub",children:"Tiffany_AI as a competitor"}),
     !d?null:d.ai?a.jsx("p",{className:"blt-small","data-testid":"blt-tf-ai",children:`Her bankroll ${blaTkF(d.ai.balance)} · net PNL ${blaTkS(d.ai.stats.net)} · ${d.ai.stats.won} won, ${d.ai.stats.lostCount} lost · open ${d.ai.stats.open}. She shows on the leaderboard with an AI label. Her bankroll is separate from the book's result.`}):a.jsx("button",{type:"button",className:"mb-btn is-ghost",disabled:busy,"data-testid":"blt-tf-open",onClick:()=>run(()=>Te("blt/admin/ai-open","POST",{}),"Tiffany_AI's account is open."),children:"Open Tiffany_AI's account"})]})
 }
+/* ===== Coins wallet (COURT KINGZ spec d6437a91 part 1): balance, lifetime earned, spent, recent activity. Server-checked; read only here. ===== */
+const BLA_TX_NAMES={start:"Starting Coins",promo:"Promo Coins",adjust:"Adjustment",stake:"Stake",win:"Winning slip",void:"Void, stake back",loss:"Settled: lost",reversal:"Correction"};
+function blaWallet({d}){
+  const w=d.wallet||{},bal=d.account.balance,[shown,setShown]=S.useState(bal),ref=S.useRef(bal);
+  S.useEffect(()=>{const from=ref.current,to=bal;ref.current=bal;if(from===to)return;let n=0;const t=setInterval(()=>{n++;setShown(from+(to-from)*Math.min(1,n/20));if(n>=20)clearInterval(t)},25);return()=>clearInterval(t)},[bal]);
+  return a.jsxs("div",{className:"blt-wallet","data-testid":"coins-wallet",children:[
+    a.jsx("span",{className:"blt-wallet-h",children:"🪙 My COURT KINGZ wallet"}),
+    a.jsxs("b",{className:"blt-wallet-bal","data-testid":"blt-balance",children:[blaTkF(shown)," Coins"]}),
+    a.jsxs("dl",{className:"blt-wallet-nums",children:[
+      a.jsxs("div",{children:[a.jsx("dt",{children:"🏆 Lifetime earned"}),a.jsx("dd",{children:blaTkF(w.earned||0)})]}),
+      a.jsxs("div",{children:[a.jsx("dt",{children:"🛍️ Coins spent"}),a.jsx("dd",{children:blaTkF(w.spent||0)})]}),
+      a.jsxs("div",{children:[a.jsx("dt",{children:"💰 Available"}),a.jsx("dd",{children:blaTkF(bal)})]})]}),
+    w.recent&&w.recent.length?a.jsxs("details",{className:"blt-wallet-tx",children:[a.jsx("summary",{children:"Recent Coins activity"}),a.jsx("ul",{children:w.recent.map(t=>a.jsxs("li",{children:[a.jsx("span",{children:BLA_TX_NAMES[t.type]||t.type}),a.jsx("b",{className:t.amount>0?"is-up":t.amount<0?"is-down":"",children:blaTkS(t.amount)}),a.jsx("small",{children:"Balance "+blaTkF(t.next)+" · "+new Date(t.at).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})})]},t.id))})]}):null,
+    a.jsx("p",{className:"blt-small",children:"Coins are play money for COURT KINGZ games. They can't be cashed out."})]});
+}
 function blaTokens(){
   const st=Ql(),ticked=st.legs.filter(l=>l.ticked);
   const[d,setD]=S.useState(null),[err,setErr]=S.useState(""),[msg,setMsg]=S.useState(""),[busy,setBusy]=S.useState(""),[stake,setStake]=S.useState("10"),[tab,setTab]=S.useState("open");
   const load=S.useCallback(async()=>{try{setD(await Te("blt"));setErr("")}catch(e){setErr(blaTkErr(e))}},[]);
   S.useEffect(()=>{load();const t=setInterval(load,9e4);return()=>clearInterval(t)},[load]);
   const open=async()=>{setBusy("open");setErr("");try{setD(await Te("blt/open","POST",{}))}catch(e){setErr(blaTkErr(e))}setBusy("")};
-  const place=async mode=>{const v=blaTkStake(stake);if(v===null){setErr("Stake at least 1 BL Token, in steps of 0.01.");return}setBusy(mode);setErr("");setMsg("");try{const r=await Te("blt/slips","POST",{mode,stake:v,legs:ticked.map(l=>({player:l.player,market:l.market,side:l.side,lineNum:l.lineNum,odds:l.odds,game:l.game}))});setMsg((r.placed.length>1?`Staked ${r.placed.length} singles.`:"Token slip placed.")+` Balance ${blaTkF(r.balance)} BLT. Your legs stay in the slip, so you can still save them to My bets.`);setTab("open");await load()}catch(e){setErr(blaTkErr(e))}setBusy("")};
-  const head=a.jsxs("header",{className:"blt-h",children:[a.jsxs("div",{children:[a.jsx("h3",{className:"blt-title",children:"BL Tokens"}),a.jsx("p",{className:"blt-small",children:"Play tokens with no cash value. Stake them on the legs in your slip; every slip settles automatically from the official NBA box score."})]}),d&&d.account?a.jsxs("div",{className:"blt-bal","data-testid":"blt-balance",children:[a.jsx("span",{children:"Balance"}),a.jsxs("b",{className:"kpi",children:[blaTkF(d.account.balance)," BLT"]})]}):null]});
-  if(!d)return a.jsxs("section",{className:"blt","data-testid":"blt",children:[head,a.jsx("p",{className:err?"bt-err":"blt-small",children:err||"Loading BL Tokens…"})]});
+  const place=async mode=>{const v=blaTkStake(stake);if(v===null){setErr("Stake at least 1 Coin, in steps of 0.01.");return}setBusy(mode);setErr("");setMsg("");try{const r=await Te("blt/slips","POST",{mode,stake:v,legs:ticked.map(l=>({player:l.player,market:l.market,side:l.side,lineNum:l.lineNum,odds:l.odds,game:l.game}))});setMsg((r.placed.length>1?`Staked ${r.placed.length} singles.`:"Coin slip placed.")+` Balance ${blaTkF(r.balance)} Coins. Your legs stay in the slip, so you can still save them to My bets.`);setTab("open");await load()}catch(e){setErr(blaTkErr(e))}setBusy("")};
+  const head0=a.jsxs("header",{className:"blt-h",children:[a.jsxs("div",{children:[a.jsx("h3",{className:"blt-title",children:"Coins"}),a.jsx("p",{className:"blt-small",children:"Play Coins with no cash value. Stake them on the legs in your slip; every slip settles automatically from the official NBA box score."})]}),null]}),wal=d&&d.account?a.jsx(blaWallet,{d}):null;const head=a.jsxs(a.Fragment,{children:[head0,wal]});
+  if(!d)return a.jsxs("section",{className:"blt","data-testid":"blt",children:[head,a.jsx("p",{className:err?"bt-err":"blt-small",children:err||"Loading Coins…"})]});
   const A=d.account,T=d.stats,v=blaTkStake(stake),n=ticked.length,mOdds=n?Math.round(ticked.reduce((p,l)=>p*Number(l.odds),1)*100)/100:null,openSlips=d.slips.filter(s=>s.status==="open"),done=d.slips.filter(s=>s.status!=="open");
   const tabs=[["open",`Open (${openSlips.length})`],["settled",`Settled (${done.length})`],["board","Leaderboard"],...d.admin?[["admin","Admin"]]:[]];
   const ret=o=>v===null?"–":blaTkF(Math.round(v*100*o)/100),cur=!A&&d.admin?"admin":tab;
   return a.jsxs("section",{className:"blt","data-testid":"blt",children:[head,
-    !d.enabled?a.jsx("p",{className:"bt-tip","data-testid":"blt-soon",children:"BL Tokens opens soon. Your Bet slip works as normal in the meantime."}):!A?a.jsxs("div",{className:"blt-claim",children:[a.jsx("p",{children:d.startBalance>0?`Every member starts with ${blaTkF(d.startBalance)} BL Tokens. They're for play only and can't be bought or cashed out.`:"Open your BL Tokens account to start. Tokens are for play only and can't be bought or cashed out."}),a.jsx("button",{type:"button",className:"mb-btn","data-testid":"blt-open",disabled:busy==="open",onClick:open,children:d.startBalance>0?`Claim ${blaTkF(d.startBalance)} BL Tokens`:"Open my account"})]}):a.jsxs(a.Fragment,{children:[
-      A.frozen?a.jsx("p",{className:"bt-warn",role:"status",children:`Your BL Tokens account is frozen${A.frozenReason?": "+A.frozenReason:""}. Open slips still settle.`}):null,
+    !d.enabled?a.jsx("p",{className:"bt-tip","data-testid":"blt-soon",children:"Coins opens soon. Your Bet slip works as normal in the meantime."}):!A?a.jsxs("div",{className:"blt-claim",children:[a.jsx("p",{children:d.startBalance>0?`Every member starts with ${blaTkF(d.startBalance)} Coins. They're for play only and can't be bought or cashed out.`:"Open your Coins account to start. Coins are for play only and can't be bought or cashed out."}),a.jsx("button",{type:"button",className:"mb-btn","data-testid":"blt-open",disabled:busy==="open",onClick:open,children:d.startBalance>0?`Claim ${blaTkF(d.startBalance)} Coins`:"Open my account"})]}):a.jsxs(a.Fragment,{children:[
+      A.frozen?a.jsx("p",{className:"bt-warn",role:"status",children:`Your Coins account is frozen${A.frozenReason?": "+A.frozenReason:""}. Open slips still settle.`}):null,
       a.jsx("dl",{className:"blt-stats","data-testid":"blt-stats",children:[["Staked",blaTkF(T.staked)],["Pending",`${T.open} · returns ${blaTkF(T.potential)}`],["Earned",blaTkS(T.earned)],["Lost",T.lost?"−"+blaTkF(T.lost):"0.00"],["Net PNL",blaTkS(T.net),T.net>0?"is-up":T.net<0?"is-down":""],["Win %",T.winPct===null?"–":T.winPct+"%"],["ROI",T.roi===null?"–":T.roi+"%"],["Rank",d.rank?`${d.rank} of ${d.ranked}`:"Not ranked yet"]].map(([k,val,c])=>a.jsxs("div",{className:"blt-stat",children:[a.jsx("dt",{children:k}),a.jsx("dd",{className:`kpi ${c||""}`,children:val})]},k))}),
-      A.promo?a.jsx("p",{className:"blt-small",children:`Includes ${blaTkF(A.promo)} promo tokens, which never count towards PNL.`}):null,
+      A.promo?a.jsx("p",{className:"blt-small",children:`Includes ${blaTkF(A.promo)} promo Coins, which never count towards PNL.`}):null,
       a.jsxs("div",{className:"blt-stake","data-testid":"blt-stake",children:[
-        a.jsx("h4",{className:"blt-sub",children:"Stake BL Tokens on your slip"}),
-        n===0?a.jsx("p",{className:"blt-small","data-testid":"blt-stake-empty",children:"Tick legs in your slip above, then stake BL Tokens on them here. Slips lock at tip-off."}):a.jsxs(a.Fragment,{children:[
+        a.jsx("h4",{className:"blt-sub",children:"Stake Coins on your slip"}),
+        n===0?a.jsx("p",{className:"blt-small","data-testid":"blt-stake-empty",children:"Tick legs in your slip above, then stake Coins on them here. Slips lock at tip-off."}):a.jsxs(a.Fragment,{children:[
           a.jsx("ul",{className:"blt-legs is-compact",children:ticked.map(l=>a.jsxs("li",{children:[a.jsxs("span",{className:"blt-leg-n",children:[a.jsx("b",{children:l.player})," ",blaTkLine(l)," ",l.market]}),a.jsxs("span",{className:"blt-leg-m",children:[l.game," · ",blaTkOdds(l.odds)]})]},l.key))}),
           a.jsxs("div",{className:"blt-form",children:[a.jsxs("label",{className:"bt-f",children:["Stake (BLT)",a.jsx("input",{className:"bt-in",inputMode:"decimal",value:stake,onChange:e=>setStake(e.target.value),"data-testid":"blt-stake-input","aria-invalid":v===null})]}),
-            a.jsxs("div",{className:"blt-quote","data-testid":"blt-quote",children:[n>1?a.jsxs("p",{children:[a.jsx("b",{children:`${n}-leg multi at ${blaTkOdds(mOdds)}`}),` returns ${ret(mOdds)} BLT, profit ${v===null?"–":blaTkS(Math.round(v*100*mOdds)/100-v)}`]}):null,a.jsx("p",{children:n>1?`Or ${n} singles: ${v===null?"–":blaTkF(v*n)} BLT staked in total, returns ${ticked.map(l=>ret(Number(l.odds))).join(" / ")} if each wins`:`Single at ${blaTkOdds(ticked[0].odds)} returns ${ret(Number(ticked[0].odds))} BLT, profit ${v===null?"–":blaTkS(Math.round(v*100*Number(ticked[0].odds))/100-v)}`})]})]}),
+            a.jsxs("div",{className:"blt-quote","data-testid":"blt-quote",children:[n>1?a.jsxs("p",{children:[a.jsx("b",{children:`${n}-leg multi at ${blaTkOdds(mOdds)}`}),` returns ${ret(mOdds)} Coins, profit ${v===null?"–":blaTkS(Math.round(v*100*mOdds)/100-v)}`]}):null,a.jsx("p",{children:n>1?`Or ${n} singles: ${v===null?"–":blaTkF(v*n)} Coins staked in total, returns ${ticked.map(l=>ret(Number(l.odds))).join(" / ")} if each wins`:`Single at ${blaTkOdds(ticked[0].odds)} returns ${ret(Number(ticked[0].odds))} Coins, profit ${v===null?"–":blaTkS(Math.round(v*100*Number(ticked[0].odds))/100-v)}`})]})]}),
           a.jsxs("div",{className:"blt-actions",children:[n>1?a.jsx("button",{type:"button",className:"mb-btn","data-testid":"blt-place-multi",disabled:!!busy||v===null||A.frozen,onClick:()=>place("multi"),children:busy==="multi"?"Placing…":`Stake ${v===null?"":blaTkF(v)+" "}on the multi`}):null,a.jsx("button",{type:"button",className:n>1?"mb-btn is-ghost":"mb-btn","data-testid":"blt-place-singles",disabled:!!busy||v===null||A.frozen,onClick:()=>place("singles"),children:busy==="singles"?"Placing…":n>1?`Stake ${v===null?"":blaTkF(v)+" "}on each single`:`Stake ${v===null?"":blaTkF(v)+" "}on this single`})]})]})]}),
       msg?a.jsx("p",{className:"mb-msg",role:"status","data-testid":"blt-msg",children:msg}):null,a.jsx(blaTfBoard,{offers:d.offers,frozen:A.frozen,onDone:load})]}),
     err?a.jsx("p",{className:"bt-err",role:"alert","data-testid":"blt-err",children:err}):null,
     d.enabled&&A||d.admin?a.jsxs(a.Fragment,{children:[
-      a.jsx("div",{className:"blt-chips is-tabs",role:"tablist","aria-label":"BL Tokens",children:tabs.filter(([k])=>A||k==="admin").map(([k,l])=>a.jsx("button",{type:"button",role:"tab","aria-selected":cur===k,className:`blt-chipbtn${cur===k?" is-on":""}`,"data-tab":k,onClick:()=>setTab(k),children:l},k))}),
-      cur==="admin"&&d.admin?a.jsxs(a.Fragment,{children:[a.jsx(blaTkAdmin,{onChange:load}),a.jsx(blaTfAdmin,{games:d.games})]}):!A?null:cur==="board"?a.jsx(blaTkBoard,{}):a.jsx("ul",{className:"blt-slips","data-testid":"blt-slips",children:(cur==="open"?openSlips:done).length?(cur==="open"?openSlips:done).map(s=>a.jsx(blaTkSlip,{s},s.id)):a.jsx("li",{className:"blt-small",children:cur==="open"?"No open token slips.":"No settled token slips yet."})})]}):null]})
+      a.jsx("div",{className:"blt-chips is-tabs",role:"tablist","aria-label":"Coins",children:tabs.filter(([k])=>A||k==="admin").map(([k,l])=>a.jsx("button",{type:"button",role:"tab","aria-selected":cur===k,className:`blt-chipbtn${cur===k?" is-on":""}`,"data-tab":k,onClick:()=>setTab(k),children:l},k))}),
+      cur==="admin"&&d.admin?a.jsxs(a.Fragment,{children:[a.jsx(blaTkAdmin,{onChange:load}),a.jsx(blaTfAdmin,{games:d.games})]}):!A?null:cur==="board"?a.jsx(blaTkBoard,{}):a.jsx("ul",{className:"blt-slips","data-testid":"blt-slips",children:(cur==="open"?openSlips:done).length?(cur==="open"?openSlips:done).map(s=>a.jsx(blaTkSlip,{s},s.id)):a.jsx("li",{className:"blt-small",children:cur==="open"?"No open Coin slips.":"No settled Coin slips yet."})})]}):null]})
 }
 /* ===== Middling Hub (old Prompt 6 task 1): community middles, the Middling Rank Ladder and Boost Points. Everything is stored and checked on the server; nothing here places a bet. ===== */
 var blaMhDraft={v:null};
@@ -891,7 +906,7 @@ function blaMhLadder({d}){
 function blaMhPoints({d}){
   const[h,setH]=S.useState(null);S.useEffect(()=>{Te("mh/bp").then(setH,()=>setH({tx:[]}))},[]);
   return a.jsxs("div",{className:"mh-points","data-testid":"mh-points",children:[
-    a.jsx("p",{className:"blt-small",children:"Earn +"+d.cfg.rocket+" for each Rocket Ladder level and +"+d.cfg.weekly.join(" / +")+" for a weekly Top 3 finish. Spend "+d.cfg.postCost+" to publish a middle"+(d.cfg.boostCost?" and "+d.cfg.boostCost+" to boost someone's middle":"")+". Boost Points can't be bought, sold or swapped for BL Tokens."}),
+    a.jsx("p",{className:"blt-small",children:"Earn +"+d.cfg.rocket+" for each Rocket Ladder level and +"+d.cfg.weekly.join(" / +")+" for a weekly Top 3 finish. Spend "+d.cfg.postCost+" to publish a middle"+(d.cfg.boostCost?" and "+d.cfg.boostCost+" to boost someone's middle":"")+". Boost Points can't be bought, sold or swapped for Coins."}),
     !h?a.jsx("p",{className:"blt-small",children:"Loading..."}):h.tx.length?a.jsx("ul",{className:"mh-tx",children:h.tx.map(t=>a.jsxs("li",{children:[a.jsx("span",{children:t.reason}),a.jsx("b",{className:t.amount>0?"is-up":"is-down",children:(t.amount>0?"+":"−")+Math.abs(t.amount)}),a.jsx("small",{children:"Balance "+t.next+" · "+blaAgo(t.at)})]},t.id))}):a.jsx("p",{className:"blt-small",children:"No Boost Points yet."})]});
 }
 function blaMhAdmin({onChange}){
