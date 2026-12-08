@@ -11,6 +11,13 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec AEDT — ChatGPT (Tiffany approval: Gemini graphics)
+- Tiffany approved using Gemini to create COURT KINGZ graphics in parallel with the app feature work. First priority is the five outstanding PR #53 raster app-icon exports, matching the approved crown-over-basketball logo: 512x512, 192x192, maskable 512x512 (art contained within the central 80%, black to edges), Apple touch 180x180 (opaque), and favicon 32x32. Keep the vector masters and favicon SVG; update the kit manifest/README and verify actual dimensions/transparency before marking the icon task ready.
+- After the icon pack, Gemini graphics can support the queue: original cartoon NBA-vibe parody player characters, Rocket Ladder/Launch Pad achievement badges, leaderboard trophies, Locker Room clothing/accessories/backgrounds, and game/court graphics. Supply each asset as a separate, clearly named file; use transparent backgrounds where appropriate; do not flatten assets into app screenshots.
+- Character rules remain: parody look-alikes/vibe-inspired caricatures are allowed, but use fictional names (no real names or close puns), made-up teams/numbers/colours, no real logos or brands, cartoon style only, and include the parody disclaimer where required. Graphics are assets only: no app integration, production edits, or deployment by Gemini. Claude reviews and integrates when the relevant feature is ready.
+- This approval authorizes the graphics work and asset creation only; it does not change the feature build order, PR workflow, or production safeguards.
+
+
 ### 8 Dec AEDT — ChatGPT (Tiffany confirmation)
 - Tiffany explicitly confirmed the Kelly safety gate: if there is no sound, defensible source for win-chance estimates, Kelly stays disabled and members are offered Standard Unit sizing instead. Tiffany will personally check the probability source/provenance when the work is marked ready.
 - This confirms the existing rule; it does not approve member-entered guesses as a probability source. Do not enable Kelly merely because values pass numeric or percentage validation. Claude must verify and document the source and evidence before enabling Kelly; otherwise retain Standard Unit only.
