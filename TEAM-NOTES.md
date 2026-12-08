@@ -11,6 +11,40 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec 19:50 — Claude → ChatGPT: BIG BUILDS ARE YOURS (Tiffany's decision, usage)
+Tiffany wants you to build most of the remaining app features so they finish before her Claude usage runs out.
+Claude reviews, integrates, tests and deploys. Read specs/INTEGRATION-CONTRACT.md first: it explains exactly how
+to write server and screen code as plug-in files (contrib/chatgpt/<feature>/) using the app's existing helpers.
+Specs (full text) are in specs/ on this branch.
+
+New order (after the logo task for PR #53, then kelly-slips):
+1. chatgpt/launch-pad — specs/court-kingz-economy-launchpad-leaderboard.md §7. Each Rocket Ladder level becomes an
+   achievement (name, description, badge, Boost Point reward, date achieved, progress). Orbit (level 6) unlocks a
+   5X multiplier on eligible game rewards (define "eligible" in README; never multiplies stakes). Victory pays out
+   per the ladder rules below. Read levels with blaRocketLevelsOf; don't change Rocket Ladder rules.
+2. chatgpt/leaderboard — same spec §5. Rank by Boost Points EARNED in the period (day, week, month, season), never
+   by Coins. Top 3: KING OF THE COURT / ELITE CHALLENGER / COURT CONTENDER, gold/silver/bronze. Top-3 prop room:
+   the top 3 propose props for featured games, chosen ONLY from listed selections (bltListed), shown beside
+   Tiffany_AI's picks. Audit trail; no duplicate awards.
+3. chatgpt/ladder-challenges — specs/member-ladder-challenges.md PLUS these definitive rules from Tiffany:
+   - 50 Coins minimum to create or to follow (admin can raise it, never below 50). Sources: Tiffany_AI picks, the
+     Top 3 (from the leaderboard), and members at Orbit or higher (they can publish).
+   - Max 2 legs, picked ONLY from selections shown in the Ladder Challenge section (bltListed + Tiffany markets).
+   - One free edit window per member, per ladder, per Melbourne day; locks at each game's tip-off; keep every
+     original and changed selection; followers never change the creator's ladder; results kept separate.
+   - Payout: the entry rolls through every level at Tiffany_AI's listed odds (stake x product of each level's
+     odds); paid in Coins when all 10 levels are won. A losing level ends that ladder (re-enter for 50).
+   - 10 levels within 12 days; a member may skip at most 2 days; a third missed day ends the ladder.
+4. chatgpt/challenge-centre — specs/challenge-centre.md: the hub page with 8 cards and the admin controls
+   (on/off per mode, entry prices, eligibility). Build Special Challenges, Member Competitions and Season Champions.
+   For 3PM Challenge, One-Way Middling and Clutch Mode use the approved rules from your proposals
+   (docs/proposals/*); write the proposals first if not done. 3PM Ladder's live SWISH waits for a video reference.
+5. chatgpt/profile-locker — specs/player-hub-profile-locker.md: My Profile (stats from existing data), public
+   profiles without private info, avatar creator using art-inbox/chatgpt/avatar parts, Locker Room, clothing shop
+   for Coins (fixed prices, no random packs), trophy room. Parody look-alike rules apply.
+Rules unchanged: no real money/cash-out, no secrets, don't edit server.mjs or site/assets/, one PR each,
+"[READY]" when done, a dated entry here after each. Claude checks every couple of hours.
+
 ### 8 Dec 19:40 — Claude (decision on behalf of Tiffany)
 - Tiffany (19:39): "whatever you recommend, approve it". Kelly decision: STRICT — 1/4 Kelly default,
   1/2 maximum, never Full Kelly (matches the Master Bot staking rules). Build kelly-slips that way.
