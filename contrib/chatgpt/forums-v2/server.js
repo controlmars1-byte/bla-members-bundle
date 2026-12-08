@@ -8,7 +8,12 @@ function f2CanSee(thread,userId,admin){
 function f2CanInteract(thread){
   return f2Status(thread)==="approved";
 }
-function f2SortForumThreads(list,requestedSort,userId,admin){
+function f2ThreadModerationOut(thread,me,admin){
+  const status=f2Status(thread),out={moderationStatus:status};
+  if((admin||thread.by===me)&&status==="rejected")out.rejectionReason=thread.rejectionReason||"No reason supplied.";
+  return out;
+}
+function f2SortForumThreads(list,requestedSort,admin){
   const sort=requestedSort==="new"?"new":"top";
   const order=arr=>arr.slice().sort(sort==="top"
     ?(x,y)=>(y.likes||[]).length-(x.likes||[]).length||String(y.at).localeCompare(String(x.at))
@@ -60,7 +65,8 @@ async function f2ModerateApply(b,kv2,now,actorId,actorUser){
     }
     await kv2.set(K.forum,doc);
     const auditUser=actorUser||{id:"grok-bot",email:"grok-bot"};
-    await blaAudit(kv2,auditUser,action==="approve"?"Forum approval":"Forum rejection",id+(reason?" · "+reason:""));
+    try{await blaAudit(kv2,auditUser,action==="approve"?"Forum approval":"Forum rejection",id+(reason?" · "+reason:""));}
+    catch(e){console.error("forum moderation audit failed",e&&e.message);}
     return json2(200,{ok:true,id,status:t.moderationStatus,rejectionReason:t.rejectionReason||null});
   });
 }
