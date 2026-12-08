@@ -742,6 +742,92 @@ function blaOdds(v) {
   return isFinite(d) && d > 1 && d < 1001 ? d : null;
 }
 var blaR = (n, dp) => Math.round(n * 10 ** dp) / 10 ** dp;
+// COURT KINGZ Forums V2 helpers. Existing forum storage, likes, reports and replies are preserved.
+function f2Status(thread){
+  return thread&&thread.moderationStatus?thread.moderationStatus:"approved";
+}
+function f2CanSee(thread,userId,admin){
+  return !!thread&&(f2Status(thread)==="approved"||!!admin||thread.by===userId);
+}
+function f2CanInteract(thread){
+  return f2Status(thread)==="approved";
+}
+function f2ThreadModerationOut(thread,me,admin){
+  const status=f2Status(thread),out={moderationStatus:status};
+  if((admin||thread.by===me)&&status==="rejected")out.rejectionReason=thread.rejectionReason||"No reason supplied.";
+  return out;
+}
+function f2SortForumThreads(list,requestedSort,admin){
+  const sort=requestedSort==="new"?"new":"top";
+  const order=arr=>arr.slice().sort(sort==="top"
+    ?(x,y)=>(y.likes||[]).length-(x.likes||[]).length||String(y.at).localeCompare(String(x.at))
+    :(x,y)=>String(y.at).localeCompare(String(x.at)));
+  const approved=list.filter(t=>f2Status(t)==="approved");
+  const privateRows=list.filter(t=>f2Status(t)!=="approved");
+  const recent=arr=>arr.slice().sort((x,y)=>String(y.at).localeCompare(String(x.at)));
+  const threads=admin?[...recent(privateRows),...order(approved)]:[...order(approved),...recent(privateRows)];
+  return {sort,threads:threads.slice(0,100)};
+}
+function f2LadderData(d){
+  const player=blaLine(d&&d.player,60),market=blaLine(d&&d.market,60);
+  const side=d&&d.side==="over"?"over":d&&d.side==="under"?"under":null;
+  const line=num2(d&&d.line),odds=blaOdds(d&&d.odds),level=num2(d&&d.level),game=blaLine(d&&d.game,80);
+  if(!player||!market||!side||line===null||!odds||!Number.isInteger(level)||level<1||level>10){
+    return {error:"Ladder posts need a player, market, Over/Under, line, decimal/American odds and a level from 1 to 10."};
+  }
+  return {data:{player,market,side,line,price:blaLine(d.odds,12),dec:blaR(odds,4),level,game}};
+}
+function f2BotTokenFromEnv(){
+  try{return String(typeof process!=="undefined"&&process.env&&process.env.FORUM_BOT_TOKEN||"").trim();}
+  catch(e){return "";}
+}
+function f2BotTokenFromRequest(req){
+  const h=req.headers.get("authorization")||"";
+  const bearer=/^Bearer\s+/i.test(h)?h.replace(/^Bearer\s+/i,"").trim():"";
+  return bearer||String(req.headers.get("x-forum-bot-token")||"").trim();
+}
+function f2BotTokenValid(req){
+  const expected=f2BotTokenFromEnv(),supplied=f2BotTokenFromRequest(req);
+  return expected.length>=24&&!!supplied&&safeEqStr(supplied,expected);
+}
+async function f2ModerateApply(b,kv2,now,actorId,actorUser){
+  const id=blaLine(b&&b.id,30),action=b&&b.action;
+  if(!/^t\d+$/.test(id))return deny(400,"A valid forum post ID is required.");
+  if(action!=="approve"&&action!=="reject")return deny(400,"Action must be approve or reject.");
+  const reason=action==="reject"?blaText(b.reason,160):"";
+  if(action==="reject"&&reason.length<3)return deny(400,"Add a short rejection reason (3–160 characters).");
+  return blaLocked("forum",async()=>{
+    const doc=await kv2.get(K.forum)??{seq:0,threads:[]};
+    const t=doc.threads.find(x=>x.id===id);
+    if(!t)return deny(404,"Pending forum post not found.");
+    if(f2Status(t)!=="pending")return deny(409,"Only pending forum posts can be approved or rejected.");
+    if(action==="approve"){
+      t.moderationStatus="approved";t.approvedAt=now.toISOString();t.approvedBy=actorId;
+      t.rejectionReason=null;t.rejectedAt=null;t.rejectedBy=null;
+    }else{
+      t.moderationStatus="rejected";t.rejectedAt=now.toISOString();t.rejectedBy=actorId;t.rejectionReason=reason;
+    }
+    await kv2.set(K.forum,doc);
+    const auditUser=actorUser||{id:"grok-bot",email:"grok-bot"};
+    try{await blaAudit(kv2,auditUser,action==="approve"?"Forum approval":"Forum rejection",id+(reason?" · "+reason:""));}
+    catch(e){console.error("forum moderation audit failed",e&&e.message);}
+    return json2(200,{ok:true,id,status:t.moderationStatus,rejectionReason:t.rejectionReason||null});
+  });
+}
+async function f2AdminModerate(req,kv2,now,user,action){
+  if(req.method!=="POST")return deny(405,"POST only");
+  const b=await body(req);
+  return f2ModerateApply({...b,action},kv2,now,user.id,user);
+}
+async function f2BotModerate(req,kv2,now){
+  if(req.method!=="POST")return deny(405,"POST only");
+  const expected=f2BotTokenFromEnv();
+  if(expected.length<24)return deny(503,"Bot moderation is not configured. Set FORUM_BOT_TOKEN in Render.");
+  if(!f2BotTokenValid(req))return deny(401,"Invalid forum bot token.");
+  const b=await body(req);
+  return f2ModerateApply(b,kv2,now,"grok-bot",null);
+}
+
 function blaForumInput(b, f) {
   const d = b && b.data && typeof b.data === "object" ? b.data : {};
   const out = { title: blaLine(b.title, 100), body: blaText(b.body, 2e3), link: null, region: null, tags: [], data: {} };
@@ -777,6 +863,11 @@ function blaForumInput(b, f) {
     if (hit == null || !(hit > 0 && hit < 100)) return { error: "Add the payout multiplier or the hit rate each leg needs" };
     if (edge == null || !(edge > -100 && edge <= 500)) return { error: "Add your current edge %" };
     out.data = { book, legs, payout: payout != null ? blaR(payout, 2) : null, requiredHit: blaR(hit, 1), edge: blaR(edge, 1) };
+  } else if (f === "ladder") {
+    const result = f2LadderData(d);
+    if (result.error) return result;
+    out.data = result.data;
+    if (!out.title) out.title = `${result.data.player} ${result.data.side === "under" ? "Under" : "Over"} ${result.data.line} ${result.data.market}`;
   } else if (f === "middling") {
     const o = d.over && typeof d.over === "object" ? d.over : {}, u = d.under && typeof d.under === "object" ? d.under : {};
     const ol = num2(o.line), ul = num2(u.line), od = blaOdds(o.price), ud = blaOdds(u.price);
@@ -790,6 +881,7 @@ function blaForumInput(b, f) {
   return { ok: out };
 }
 function blaKinds(t) {
+  if (!f2CanInteract(t)) return [];
   if (t.forum === "lines") {
     const tg = t.tags || [], k = [];
     if (!tg.length || tg.some((x) => x !== "sharp")) k.push("steam");
@@ -809,6 +901,7 @@ async function blaNames(kv2, ids) {
 function blaThreadOut(t, me, admin, name, full) {
   const live = t.replies.filter((r) => !r.removed);
   const o = { id: t.id, forum: t.forum, title: t.title, body: full ? t.body : t.body.slice(0, 280), more: !full && t.body.length > 280, link: t.link, region: t.region, tags: t.tags, data: t.data, at: t.at, by: name(t.by), staff: !!t.staff, mine: t.by === me, likes: t.likes.length, liked: t.likes.includes(me), replies: live.length, removed: t.removed ? t.removed.who : null };
+  Object.assign(o, f2ThreadModerationOut(t, me, admin));
   if (admin) o.reports = (t.reports || []).length;
   if (full) o.replyList = t.replies.map((r) => r.removed && !admin ? { id: r.id, at: r.at, removed: r.removed.who } : { id: r.id, body: r.body, at: r.at, by: name(r.by), staff: !!r.staff, mine: r.by === me, likes: r.likes.length, liked: r.likes.includes(me), removed: r.removed ? r.removed.who : null, ...admin ? { reports: (r.reports || []).length } : {} });
   return o;
@@ -825,7 +918,7 @@ async function blaNotifView(kv2, userId) {
   const doc = await kv2.get(K.forum) ?? { threads: [] };
   const items = [];
   for (const t of doc.threads) {
-    if (t.removed || t.by === userId) continue;
+    if (t.removed || t.by === userId || f2Status(t) !== "approved") continue;
     const kinds = blaKinds(t).filter((k) => prefs[k] && since[k] && String(t.at) >= since[k]);
     if (!kinds.length) continue;
     items.push({ id: t.id, forum: t.forum, kind: kinds[0], title: t.title, at: t.at, unread: !p.seenAt || String(t.at) > p.seenAt, ...(t.tags || []).includes("steam") ? { priority: "high" } : {} });
@@ -849,7 +942,7 @@ function blaFeedToken() {
 }
 function blaSteamAlerts(doc, now) {
   const since = now.getTime() - 3 * 864e5;
-  return doc.threads.filter((t) => t.forum === "lines" && !t.removed && (t.tags || []).includes("steam") && Date.parse(t.at) >= since).sort((x, y) => String(y.at).localeCompare(String(x.at))).slice(0, 50).map((t) => ({ id: t.id, priority: "high", kind: "steam", at: t.at, region: t.region, tags: t.tags, title: t.title, market: t.data && t.data.market || null, prices: (t.data && t.data.prices || []).map((p) => ({ book: p.book, price: p.price })), notes: t.body.slice(0, 500), link: t.link, likes: t.likes.length }));
+  return doc.threads.filter((t) => t.forum === "lines" && !t.removed && f2Status(t) === "approved" && (t.tags || []).includes("steam") && Date.parse(t.at) >= since).sort((x, y) => String(y.at).localeCompare(String(x.at))).slice(0, 50).map((t) => ({ id: t.id, priority: "high", kind: "steam", at: t.at, region: t.region, tags: t.tags, title: t.title, market: t.data && t.data.market || null, prices: (t.data && t.data.prices || []).map((p) => ({ book: p.book, price: p.price })), notes: t.body.slice(0, 500), link: t.link, likes: t.likes.length }));
 }
 async function blaBotFeed(req, kv2, now) {
   if (req.method !== "GET") return deny(405, "GET only");
@@ -2552,6 +2645,140 @@ function lpRewardPlan(baseAmount, rewardKind, levels) {
   if (!Number.isSafeInteger(total)) return { error:"Boosted reward exceeds the safe integer limit." };
   return { base, rewardKind, eligible, orbitUnlocked:orbit, multiplier, total };
 }
+// COURT KINGZ Kelly + Pending Slips plug-in. Paste into server.mjs; do not import.
+var PS_LOCK = "ps";
+function psValidateMiddle(b, nowMs) {
+  const sport = str(b.sport, 24) || "NBA", competition = str(b.competition, 48) || sport;
+  const subject = clean(b.subject || b.matchup, 120), market = clean(b.market, 80);
+  const readLeg = (x) => {
+    if (!x || typeof x !== "object") return null;
+    const line = num2(x.line), dec = num2(x.dec ?? x.odds);
+    const book = clean(x.book || x.bookmaker, 48);
+    if (line === null || line < 0 || !Number.isInteger(line * 2) || dec === null || dec <= 1 || dec > 50 || !book) return null;
+    return { line, price: str(x.price, 16) || String(dec), dec, book };
+  };
+  const over = readLeg(b.over), under = readLeg(b.under);
+  if (!subject || !over || !under) return { error: "Add a matchup, valid whole or half-point lines, decimal odds over 1.00, and both bookmakers." };
+  if (under.line <= over.line) return { error: "The Under line must be higher than the Over line." };
+  if (!Number.isInteger(over.line) && !Number.isInteger(under.line)) return { error: "At least one line must be a whole number for a valid middle." };
+  let game = null;
+  if (b.game && typeof b.game === "object") {
+    const tipUTC = str(b.game.tipUTC, 40), label = clean(b.game.label, 100);
+    const tip = Date.parse(tipUTC);
+    if (!label || !Number.isFinite(tip)) return { error: "The linked game needs a valid label and tip-off time." };
+    if (tip <= nowMs) return { error: "This game has already started." };
+    game = { label, tipUTC: new Date(tip).toISOString() };
+  }
+  return { value: { sport, competition, subject, market, game, over, under } };
+}
+function psKellyPlan(slip, bankroll, outcomes, fraction) {
+  const f = num2(fraction), br = num2(bankroll);
+  if (br === null || br <= 0 || f === null || f <= 0 || f > 0.5) return { error: "Kelly is limited to 1/2, with 1/4 as the default." };
+  if (!Array.isArray(outcomes) || outcomes.length !== 4) return { error: "Enter all four joint middle outcome probabilities to estimate Kelly." };
+  const ps = outcomes.map(num2);
+  if (ps.some((x) => x === null || x < 0 || x > 1) || Math.abs(ps.reduce((a,b)=>a+b,0)-1) > 0.001) return { error: "Joint outcome probabilities must be between 0 and 1 and add to 100%." };
+  const o = slip.over.dec, u = slip.under.dec;
+  // Outcome order: both win, Over only, Under only, neither. Stakes are equal on both legs.
+  const netPerDollar = [o + u - 2, o - 2, u - 2, -2];
+  let best = 0, bestGrowth = 0;
+  for (let n=1;n<=1000;n++) {
+    const exposure=n/1000, side=exposure/2;
+    let growth=0, valid=true;
+    for(let i=0;i<4;i++){ const wealth=1+side*netPerDollar[i]; if(wealth<=0){valid=false;break;} growth+=ps[i]*Math.log(wealth); }
+    if(valid && growth>bestGrowth){bestGrowth=growth;best=exposure;}
+  }
+  if (best <= 0 || bestGrowth <= 1e-10) return { error: "The supplied joint probabilities show no positive Kelly edge. Use Standard Unit sizing." };
+  const exposure=best*f, each=br*exposure/2;
+  return { fullKellyExposure: best, selectedExposure: exposure, stakePerSide: Math.round(each*100)/100, totalStake: Math.round(each*200)/100, fraction:f, method:"joint-outcome fractional Kelly estimate" };
+}
+async function psRoute(req, route, m, user, admin, kv2, deps, now, url) {
+  const uid=user.id, nowMs=now ? now.getTime() : Date.now(), nowIso=new Date(nowMs).toISOString();
+  try {
+    if (route === "ps/pending") {
+      if(m!=="GET") return deny(405,"GET only");
+      const list=await kv2.get(PSK(uid)) ?? [];
+      return json2(200,{pending:list.filter(x=>x.status==="pending").reverse(),approved:list.filter(x=>x.status==="approved").reverse()});
+    }
+    if(m!=="POST") return deny(405,"POST only");
+    const b=await body(req);
+    if(route==="ps/add") {
+      const v=psValidateMiddle(b,nowMs); if(v.error) return deny(400,v.error);
+      if(!blaRateOk("psadd:"+uid,12,36e5,nowMs)) return deny(429,"Too many slips added. Try again later.");
+      return blaLocked("ps:"+uid,async()=>{
+        const list=await kv2.get(PSK(uid)) ?? [];
+        const dup=list.some(x=>x.status==="pending" && x.from==="Middle Calculator" && x.subject===v.value.subject && x.over.line===v.value.over.line && x.under.line===v.value.under.line && x.over.dec===v.value.over.dec && x.under.dec===v.value.under.dec);
+        if(dup) return deny(409,"That middle is already in your Pending slips.");
+        const slip={id:bltId("P",nowMs),postId:null,from:"Middle Calculator",createdAt:nowIso,status:"pending",...v.value,stakePerSide:null};
+        list.push(slip); await kv2.set(PSK(uid),list.slice(-100));
+        return json2(201,{ok:true,slip});
+      });
+    }
+    if(route==="ps/edit" || route==="ps/revise") {
+      const id=str(b.id,40), v=psValidateMiddle(b,nowMs);
+      if(v.error) return deny(400,v.error);
+      return blaLocked("ps:"+uid,async()=>{
+        const list=await kv2.get(PSK(uid)) ?? [], original=list.find(x=>x.id===id);
+        if(!original || !["pending","approved"].includes(original.status)) return deny(404,"That slip is no longer available.");
+        if(original.game && Date.parse(original.game.tipUTC)<=nowMs) return deny(409,"This slip is locked because the game has started.");
+        if(route==="ps/edit" && original.status!=="pending") return deny(409,"Approved slips cannot be edited; create a fresh revision.");
+        if(route==="ps/revise" && original.status!=="approved") return deny(409,"Only an approved slip can be revised.");
+        const snapshot={...original};
+        const history=[...(original.history||[]),{at:nowIso,action:route==="ps/revise"?"revision-created":"pending-edited",snapshot}].slice(-50);
+        if(route==="ps/edit") {
+          Object.assign(original,v.value,{history,updatedAt:nowIso});
+          await kv2.set(PSK(uid),list);
+          return json2(200,{ok:true,slip:original});
+        }
+        const revised={...v.value,id:bltId("P",nowMs),postId:original.postId,from:original.from,createdAt:nowIso,status:"pending",stakePerSide:null,revisionOf:original.id,version:(original.version||1)+1,history};
+        list.push(revised); await kv2.set(PSK(uid),list.slice(-100));
+        await blaAudit(kv2,user,"Pending slip revision created",original.id+" -> "+revised.id);
+        return json2(201,{ok:true,slip:revised});
+      });
+    }
+    if(route==="ps/approve") {
+      const id=str(b.id,40), sizing=str(b.sizing,12);
+      if(!id || !["unit","kelly"].includes(sizing)) return deny(400,"Choose a pending slip and a valid sizing method.");
+      if (sizing === "kelly") return deny(403, "Kelly is currently disabled: no verified, defensible probability source is configured. Use Standard Unit sizing.");
+      return blaLocked("ps:"+uid,async()=>{
+        const list=await kv2.get(PSK(uid)) ?? [], slip=list.find(x=>x.id===id);
+        if(!slip || slip.status!=="pending") return deny(404,"That pending slip is no longer available.");
+        if(slip.game && Date.parse(slip.game.tipUTC)<=nowMs) return deny(409,"This slip is locked because the game has started.");
+        const member=await memberOf(kv2,user,now), view=sizingView(member);
+        let stakes;
+        if(sizing==="unit") {
+          const units=num2(b.units ?? 1), unit=num2(view.unit);
+          if(units===null || units<=0 || units>10 || unit===null || unit<=0) return deny(400,"Your saved Standard Unit or unit count is invalid.");
+          const each=Math.round(unit*units*100)/100, total=Math.round(each*200)/100;
+          if(total>view.available) return deny(400,"That Standard Unit stake exceeds your available bankroll.");
+          stakes={over:each,under:each,total,method:"unit",units,unit,bankrollSnapshot:view.available};
+        } else {
+          const bankroll=num2(view.available), fraction=num2(b.fraction ?? 0.25);
+          const plan=psKellyPlan(slip,bankroll,b.outcomes,fraction);
+          if(plan.error) return deny(400,plan.error);
+          if(plan.totalStake>view.available) return deny(400,"The Kelly estimate exceeds your available bankroll.");
+          stakes={over:plan.stakePerSide,under:plan.stakePerSide,total:plan.totalStake,method:"kelly",...plan,bankrollSnapshot:bankroll,outcomes:b.outcomes};
+        }
+        slip.status="approved"; slip.approvedAt=nowIso; slip.approval={...stakes,by:uid};
+        await kv2.set(PSK(uid),list);
+        await blaAudit(kv2,user,"Pending middle approved",`${slip.subject}; ${sizing}; total ${stakes.total}`);
+        return json2(200,{ok:true,slip});
+      });
+    }
+    if(route==="ps/remove") {
+      const id=str(b.id,40);
+      return blaLocked("ps:"+uid,async()=>{
+        const list=await kv2.get(PSK(uid)) ?? [], slip=list.find(x=>x.id===id && x.status==="pending");
+        if(!slip) return deny(404,"That pending slip is no longer available.");
+        slip.status="removed"; slip.removedAt=nowIso; await kv2.set(PSK(uid),list);
+        return json2(200,{ok:true});
+      });
+    }
+    return deny(404,"Unknown Pending Slips route.");
+  } catch(e) {
+    console.error("ps route:",e&&e.message);
+    return deny(500,"Pending Slips could not be saved. No bet was placed.");
+  }
+}
 async function lpRoute(req, route, m, user, admin, kv2, deps, now, url) {
   const uid = user.id, nowMs = now ? now.getTime() : Date.now(), nowIso = new Date(nowMs).toISOString();
   try {
@@ -2771,6 +2998,7 @@ async function handle(req, deps) {
   const route = url.pathname.replace(/^\/(\.netlify\/functions\/api|api)\/?/, "").replace(/\/+$/, "");
   const m = req.method.toUpperCase();
   if (route === "bot/feed") return blaBotFeed(req, kv2, now);
+  if (route === "forum/bot-moderate") return f2BotModerate(req, kv2, now);
   if (!user || !user.id) return deny(401, "Sign in required");
   const admin = isAdmin(user);
   if (!admin && !user.roles.includes("member")) {
@@ -2793,6 +3021,7 @@ async function handle(req, deps) {
   }
   if (route === "mh" || route.startsWith("mh/")) return mhRoute(req, route, m, user, admin, kv2, deps, now, url);
   if (route === "lp" || route.startsWith("lp/")) return lpRoute(req, route, m, user, admin, kv2, deps, now, url);
+  if (route === "ps" || route.startsWith("ps/")) return psRoute(req, route, m, user, admin, kv2, deps, now, url);
   if (route === "lb" || route.startsWith("lb/")) return lbRoute(req, route, m, user, admin, kv2, deps, now, url);
   switch (route) {
     case "home": {
@@ -2860,22 +3089,32 @@ async function handle(req, deps) {
       if (m !== "GET") return deny(405, "GET only");
       const f = url.searchParams.get("f") || "lines";
       if (!BLA_FORUMS[f]) return deny(404, "No such forum");
-      const sort = url.searchParams.get("sort") === "liked" ? "liked" : "new";
+      const requestedSort = url.searchParams.get("sort");
       const region = url.searchParams.get("region"), tag = url.searchParams.get("tag");
       const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
       let list = doc.threads.filter((t) => t.forum === f && (admin || !t.removed));
       if (f === "lines" && BLA_REGIONS.includes(region)) list = list.filter((t) => t.region === region);
       if (f === "lines" && BLA_FORUMS.lines.tags.includes(tag)) list = list.filter((t) => (t.tags || []).includes(tag));
-      list = list.slice().sort(sort === "liked" ? (x, y) => y.likes.length - x.likes.length || String(y.at).localeCompare(String(x.at)) : (x, y) => String(y.at).localeCompare(String(x.at))).slice(0, 100);
+      list = list.filter((t) => f2CanSee(t, user.id, admin));
+      const sorted = f2SortForumThreads(list, requestedSort, admin);
+      const sort = sorted.sort;
+      list = sorted.threads;
       const name = await blaNames(kv2, list.map((t) => t.by));
       const prof = await kv2.get(K.profile(user.id));
       return json2(200, { forum: f, sort, threads: list.map((t) => blaThreadOut(t, user.id, admin, name, false)), me: { username: prof && prof.username || null, admin }, permanent: blaDiskOn });
     }
+    case "forum/approve":
+      if (!admin) return deny(403, "Admins only");
+      return f2AdminModerate(req, kv2, now, user, "approve");
+    case "forum/reject":
+      if (!admin) return deny(403, "Admins only");
+      return f2AdminModerate(req, kv2, now, user, "reject");
     case "forum/thread": {
       if (m !== "GET") return deny(405, "GET only");
       const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
       const t = doc.threads.find((x) => x.id === url.searchParams.get("id"));
       if (!t || t.removed && !admin) return deny(404, "Post not found");
+      if (!f2CanSee(t, user.id, admin)) return deny(404, "Post not found");
       const name = await blaNames(kv2, [t.by, ...t.replies.map((r) => r.by)]);
       return json2(200, { thread: blaThreadOut(t, user.id, admin, name, true) });
     }
@@ -2896,7 +3135,7 @@ async function handle(req, deps) {
         const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
         if (doc.threads.some((t) => t.by === user.id && !t.removed && t.forum === f && t.title.toLowerCase() === v.ok.title.toLowerCase() && nowMs - Date.parse(t.at) < 18e5)) return deny(409, "You already posted that");
         const seq = (doc.seq || 0) + 1;
-        const t = { id: "t" + seq, forum: f, ...v.ok, by: user.id, staff: admin, at: now.toISOString(), likes: [], replies: [], reports: [], removed: null };
+        const t = { id: "t" + seq, forum: f, ...v.ok, by: user.id, staff: admin, at: now.toISOString(), likes: [], replies: [], reports: [], removed: null, moderationStatus: "pending", approvedAt: null, approvedBy: null, rejectedAt: null, rejectedBy: null, rejectionReason: null };
         let threads = [...doc.threads, t];
         if (threads.length > BLA_FORUM_MAX) threads = threads.sort((x, y) => String(x.at).localeCompare(String(y.at))).slice(threads.length - BLA_FORUM_MAX);
         await kv2.set(K.forum, { ...doc, seq, threads });
@@ -2918,6 +3157,7 @@ async function handle(req, deps) {
         const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
         const t = doc.threads.find((x) => x.id === b.id);
         if (!t || t.removed) return deny(404, "Post not found");
+        if (!f2CanInteract(t)) return deny(409, "Replies open after approval.");
         if (t.replies.length >= BLA_REPLY_MAX) return deny(409, "This thread is full. Start a new post.");
         const last = [...t.replies].reverse().find((r) => r.by === user.id);
         if (last && !last.removed && last.body === text && nowMs - Date.parse(last.at) < 6e5) return deny(409, "You already replied with that");
@@ -2935,6 +3175,7 @@ async function handle(req, deps) {
         const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
         const { t, target } = blaFindTarget(doc, b);
         if (!t || t.removed || !target || target.removed) return deny(404, "Post not found");
+        if (!f2CanInteract(t)) return deny(409, "Likes open after approval.");
         if (target.by === user.id) return deny(409, "You can't like your own post");
         const i = target.likes.indexOf(user.id);
         if (i >= 0) target.likes.splice(i, 1);
@@ -2952,6 +3193,7 @@ async function handle(req, deps) {
         const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
         const { t, target } = blaFindTarget(doc, b);
         if (!t || !target) return deny(404, "Post not found");
+        if (!f2CanInteract(t)) return deny(409, "Only approved posts can be reported.");
         if (target.by === user.id) return deny(409, "You can't report your own post");
         target.reports = target.reports || [];
         if (!target.reports.some((r) => r.by === user.id)) target.reports.push({ by: user.id, reason, at: now.toISOString() });
