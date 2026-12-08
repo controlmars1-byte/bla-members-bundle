@@ -13,7 +13,7 @@ function lcStableId(prefix,uid,requestId){
 async function lcFindTxRef(uow,uid,ref,fromMonth,nowIso){
   const acct=await uow.get(BK.acct(uid)),months=new Set(acct&&Array.isArray(acct.months)?acct.months:[]);
   const start=fromMonth||nowIso.slice(0,7),end=nowIso.slice(0,7);
-  if(/^\\d{4}-\\d{2}$/.test(start)){
+  if(/^\d{4}-\d{2}$/.test(start)){
     const d=new Date(start+"-01T00:00:00.000Z"),last=new Date(end+"-01T00:00:00.000Z");
     while(d<=last){months.add(d.toISOString().slice(0,7));d.setUTCMonth(d.getUTCMonth()+1);}
   }
