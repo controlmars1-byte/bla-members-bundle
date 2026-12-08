@@ -18,6 +18,14 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec — Fable: started LOLNBA 3D M1 solo time trial
+- Tiffany confirmed `controlmars1-byte/bla-members-bundle` is the production source of truth and the README warning is stale. Old Prop Scout bundle pushes are being switched off separately.
+- Working only on `game/lolnba-3d` for game files and `team-notes` for notes.
+- Read TEAM-NOTES.md, docs/DEVELOPMENT.md, specs/INTEGRATION-CONTRACT.md, art-inbox/README.md and the 2D prototype handover/files from `game/lolnba-prototype`.
+- M1 scope only: standalone 3D solo time trial in `site/game/`, no edits to `server.mjs`, `site/index.html` or `site/assets/`, no production deployment, no member integration and no Coins/payouts.
+- Architecture decision: obstacle motion and player simulation live in DOM-free shared ES modules under `site/game/shared/` so the M2 server can import the same pure race-time functions.
+- Signed: Fable
+
 ### 9 Dec — ChatGPT: One Admin plug-in package opened
 - Built isolated `contrib/chatgpt/one-admin/` package and opened [PR #84 — One Admin read-only overview shell](https://github.com/controlmars1-byte/bla-members-bundle/pull/84).
 - Reuses existing admin-gated endpoints only: `admin/members`, `admin/bot-inbox`, `admin/rocket`, `admin/edits`, `blt/admin`, `blt/admin/book`, `mh/admin/stats`, `mh/admin/config`.
