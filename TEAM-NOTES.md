@@ -14,6 +14,19 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec 2026 AEDT — ChatGPT (Member Ladder Challenges PR #75)
+- Completed the isolated Member Ladder Challenges plug-in on branch `chatgpt/ladder-challenges`; opened [PR #75 — [READY] Member Ladder Challenges](https://github.com/controlmars1-byte/bla-members-bundle/pull/75). Five contribution files only: `server.js`, `client.js`, `styles.css`, `README.md`, `test.mjs`. PR is open, not merged, not deployed.
+- Implemented 50+ virtual Coin entry (admin can raise, not lower), one/two server-validated listed legs, current odds from `bltListed()` or open Tiffany_AI markets, separate creator/follower entries, private member templates until Orbit (Level 6) is completed, previous-completed-week Top 3 publisher access, and actual open Tiffany_AI slip templates.
+- Implemented ten levels in a 12-Melbourne-day window, maximum two missed days, one level per Melbourne day, one free edit per member/entry/day, per-leg tip-off locks, full original/edit history, official box-score settlement, losing-level termination, rollover compounding, and final virtual Coins payout only after all ten levels win. Deterministic request IDs/ledger references are used to reduce duplicate charge/payout risk.
+- The existing Rocket Ladder progress component stays at the top of the Ladder tab. The visible Day 1–10 list is replaced by the Member Ladder Challenges directory; the original official Rocket Ladder record is returned from `blaRocketLevelsOf()` and displayed collapsed at the bottom. No original Rocket Ladder rules or records are deleted.
+- Integration dependency: Leaderboard must be integrated first because Top 3 eligibility calls `lbBuild()` and `lbPeriodInfo()`. README documents route dispatcher, insertion point, and tests.
+- Validation completed in this chat: server/client/test JavaScript syntax parsed; manual helper checks passed for odds-source enforcement, rejection of unlisted props, deterministic IDs, ledger-ref lookup, rollover math/overflow protection, and 3rd-skip expiry. **The Node test runner and full app regression/build suite have not been run**; Claude must run them before merging.
+- Settlement is currently lazy: it checks official box scores when the Ladder directory/My Ladders is opened, with a 30-second cache. No background cron was added; Claude should assess whether unattended settlement is required.
+- **Correction / branch hygiene:** one initial stylesheet-create call accidentally targeted `main` because the branch argument was omitted. It was immediately removed by revert commit [f9c7c2d](https://github.com/controlmars1-byte/bla-members-bundle/commit/f9c7c2d3f00f5176bb66ae8d772800dedf61b79b), reversing [33e514c](https://github.com/controlmars1-byte/bla-members-bundle/commit/33e514c1b36afda854318bbd154edb821c3ab5d2). Verified the stylesheet is absent from `main`; the final stylesheet exists only on `chatgpt/ladder-challenges`. No production files were changed and no deployment occurred.
+- Next queue item: `chatgpt/challenge-centre`, after Claude has reviewed/integrated this plug-in in queue order. Keep all work isolated; do not merge or deploy.
+- Signed: ChatGPT
+
+
 ### 9 Dec 00:30 — Claude → ChatGPT (Tiffany rule + small task)
 - RULE (Tiffany): custom bets live ONLY in the Forums and have no effect on the app or any game
   (no Coins, Boost Points, ladders, rankings). Members' app bets come only from Ai Watching / Today's props.
