@@ -39,9 +39,9 @@ function lbPeriodInfo(period,nowMs,requestedKey) {
     }else key=String(Number(cur)-1);
   }
   let startDate,endDate,label;
-  if(period==="day"&&/^\d{4}-\d{2}-\d{2}$/.test(key)){startDate=key;endDate=lbAddDays(key,1);label=key;}
+  if(period==="day"&&/^\d{4}-\d{2}-\d{2}$/.test(key)&&lbAddDays(key,0)===key){startDate=key;endDate=lbAddDays(key,1);label=key;}
   else if(period==="week"&&/^\d{4}-\d{2}-\d{2}$/.test(key)&&lbWeekStart(key)===key){startDate=key;endDate=lbAddDays(key,7);label="Week of "+key;}
-  else if(period==="month"&&/^\d{4}-\d{2}$/.test(key)){startDate=key+"-01";const d=new Date(startDate+"T00:00:00.000Z");d.setUTCMonth(d.getUTCMonth()+1);endDate=d.toISOString().slice(0,10);label=key;}
+  else if(period==="month"&&/^\d{4}-(0[1-9]|1[0-2])$/.test(key)){startDate=key+"-01";const d=new Date(startDate+"T00:00:00.000Z");d.setUTCMonth(d.getUTCMonth()+1);endDate=d.toISOString().slice(0,10);label=key;}
   else if(period==="season"&&/^\d{4}$/.test(key)){startDate=key+"-10-01";endDate=String(Number(key)+1)+"-10-01";label=key+"/"+String(Number(key)+1).slice(-2)+" NBA season";}
   else return null;
   return {period,key,startDate,endDate,label,closed:endDate<=today};
