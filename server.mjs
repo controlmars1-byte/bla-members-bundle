@@ -26,17 +26,18 @@ var seedLoaded = () => !!seed;
 // BLA_DATA_DIR (default /var/data). Only keys the app writes are saved; seed-only data is never saved.
 var BLA_DATA_DIR = process.env.BLA_DATA_DIR || "/var/data";
 var BLA_DATA_FILE = path.join(BLA_DATA_DIR, "bla-members-kv.json");
-var blaDiskOn = (() => {
+var blaFileOn = (() => {
   try {
     return blaStatSync(BLA_DATA_DIR).isDirectory();
   } catch {
     return false;
   }
 })();
+var blaDiskOn = blaFileOn;
 var blaWritten = new Map();
 var blaSavedAt = null;
 var blaSaveTimer = null;
-if (blaDiskOn && seed) {
+if (blaFileOn && seed) {
   try {
     const saved = JSON.parse(blaReadFileSync(BLA_DATA_FILE, "utf8"));
     if (saved && saved.kv && typeof saved.kv === "object") for (const [k, v] of Object.entries(saved.kv)) {
@@ -50,7 +51,7 @@ if (blaDiskOn && seed) {
   }
 }
 function blaSaveNow() {
-  if (!blaDiskOn) return;
+  if (!blaFileOn) return;
   try {
     const at = (/* @__PURE__ */ new Date()).toISOString();
     const tmp = BLA_DATA_FILE + ".tmp";
@@ -62,15 +63,15 @@ function blaSaveNow() {
   }
 }
 function blaSaveSoon() {
-  if (!blaDiskOn) return;
+  if (!blaFileOn) return;
   if (blaSaveTimer) clearTimeout(blaSaveTimer);
   blaSaveTimer = setTimeout(() => {
     blaSaveTimer = null;
     blaSaveNow();
   }, 200);
 }
-var blaStorage = () => ({ permanent: blaDiskOn, savedAt: blaSavedAt });
-if (blaDiskOn) for (const sig of ["SIGTERM", "SIGINT"]) process.once(sig, () => {
+var blaStorage = () => ({ permanent: blaDiskOn, savedAt: blaDbOn ? blaDbSavedAt : blaSavedAt, database: blaDbOn, error: blaDbError ? "The last database save failed; it will retry" : null });
+if (blaFileOn) for (const sig of ["SIGTERM", "SIGINT"]) process.once(sig, () => {
   if (blaSaveTimer) {
     clearTimeout(blaSaveTimer);
     blaSaveNow();
@@ -85,9 +86,275 @@ function getStore(_o) {
       if (blaDiskOn) {
         blaWritten.set(k, structuredClone(v));
         blaSaveSoon();
+        blaDbQueue(k);
       }
     }
   };
+}
+
+// Permanent storage in PostgreSQL (Tiffany approved, 8 Dec 2026, 13:51). Switched on by DATABASE_URL.
+// The app keeps working from memory as before; every key the app writes is also saved to one table
+// (bla_kv: key, value jsonb), in a transaction, within about 200 ms, and everything saved is loaded back
+// at start-up before the server takes requests. Seed-only data is never saved. A small built-in client
+// is used (no extra packages): startup, SCRAM-SHA-256 / md5 / password auth, TLS when asked, and
+// parameterised queries through the extended protocol, so values are never pasted into SQL.
+import { connect as blaNetConnect } from "node:net";
+import { connect as blaTlsConnect } from "node:tls";
+import { createHash as blaHash, createHmac as blaHmac, pbkdf2Sync as blaPbkdf2, randomBytes as blaRand } from "node:crypto";
+class BlaPg {
+  constructor(url) {
+    const u = new URL(url);
+    this.cfg = { host: u.hostname, port: Number(u.port) || 5432, user: decodeURIComponent(u.username), password: decodeURIComponent(u.password), database: decodeURIComponent(u.pathname.slice(1)) || decodeURIComponent(u.username), ssl: u.searchParams.get("sslmode") === "require" || u.searchParams.get("ssl") === "true" || /\.render\.com$/.test(u.hostname) };
+    this.buf = Buffer.alloc(0);
+    this.waiters = [];
+    this.chain = Promise.resolve();
+  }
+  async open() {
+    let sock = await new Promise((res, rej) => {
+      const s = blaNetConnect(this.cfg.port, this.cfg.host, () => res(s));
+      s.once("error", rej);
+      s.setTimeout(15e3, () => s.destroy(new Error("database connect timeout")));
+    });
+    sock.setTimeout(0);
+    if (this.cfg.ssl) {
+      const req = Buffer.alloc(8);
+      req.writeInt32BE(8, 0);
+      req.writeInt32BE(80877103, 4);
+      sock.write(req);
+      const ok = await new Promise((res, rej) => {
+        sock.once("data", (d) => res(d[0] === 83));
+        sock.once("error", rej);
+      });
+      if (!ok) throw new Error("database refused TLS");
+      sock = await new Promise((res, rej) => {
+        const t = blaTlsConnect({ socket: sock, servername: this.cfg.host, rejectUnauthorized: false }, () => res(t));
+        t.once("error", rej);
+      });
+    }
+    this.sock = sock;
+    sock.on("data", (d) => {
+      this.buf = Buffer.concat([this.buf, d]);
+      this.pump();
+    });
+    sock.on("error", (e) => this.fail(e));
+    sock.on("close", () => this.fail(new Error("database connection closed")));
+    const params = Buffer.from(`user\0${this.cfg.user}\0database\0${this.cfg.database}\0client_encoding\0UTF8\0\0`);
+    const start = Buffer.alloc(8);
+    start.writeInt32BE(8 + params.length, 0);
+    start.writeInt32BE(196608, 4);
+    sock.write(Buffer.concat([start, params]));
+    await this.auth();
+  }
+  fail(e) {
+    this.dead = e;
+    for (const w of this.waiters.splice(0)) w.rej(e);
+  }
+  pump() {
+    while (this.buf.length >= 5) {
+      const len = this.buf.readInt32BE(1);
+      if (this.buf.length < len + 1) return;
+      const msg = { type: String.fromCharCode(this.buf[0]), body: this.buf.subarray(5, len + 1) };
+      this.buf = this.buf.subarray(len + 1);
+      if (msg.type === "N" || msg.type === "S" || msg.type === "K" || msg.type === "A") continue;
+      const w = this.waiters.shift();
+      if (w) w.res(msg);
+      else (this.early = this.early || []).push(msg);
+    }
+  }
+  next() {
+    if (this.early && this.early.length) return Promise.resolve(this.early.shift());
+    if (this.dead) return Promise.reject(this.dead);
+    return new Promise((res, rej) => this.waiters.push({ res, rej }));
+  }
+  send(type, body) {
+    const head = Buffer.alloc(5);
+    head.write(type, 0);
+    head.writeInt32BE(body.length + 4, 1);
+    this.sock.write(Buffer.concat([head, body]));
+  }
+  static err(body) {
+    const f = {};
+    let i = 0;
+    while (i < body.length && body[i] !== 0) {
+      const code = String.fromCharCode(body[i]);
+      const end = body.indexOf(0, i + 1);
+      f[code] = body.toString("utf8", i + 1, end);
+      i = end + 1;
+    }
+    return new Error("database: " + (f.M || "error") + (f.C ? " (" + f.C + ")" : ""));
+  }
+  async auth() {
+    let nonce, first, salted, authMsg;
+    for (; ; ) {
+      const m = await this.next();
+      if (m.type === "E") throw BlaPg.err(m.body);
+      if (m.type === "Z") return;
+      if (m.type !== "R") continue;
+      const code = m.body.readInt32BE(0);
+      if (code === 0) continue;
+      if (code === 3) this.send("p", Buffer.from(this.cfg.password + "\0"));
+      else if (code === 5) {
+        const salt = m.body.subarray(4, 8);
+        const inner = blaHash("md5").update(this.cfg.password + this.cfg.user).digest("hex");
+        this.send("p", Buffer.from("md5" + blaHash("md5").update(Buffer.concat([Buffer.from(inner), salt])).digest("hex") + "\0"));
+      } else if (code === 10) {
+        nonce = blaRand(18).toString("base64");
+        first = "n=*,r=" + nonce;
+        const mech = Buffer.from("SCRAM-SHA-256\0"), msg = Buffer.from("n,," + first), len = Buffer.alloc(4);
+        len.writeInt32BE(msg.length, 0);
+        this.send("p", Buffer.concat([mech, len, msg]));
+      } else if (code === 11) {
+        const srv = m.body.subarray(4).toString();
+        const a2 = Object.fromEntries(srv.split(",").map((kv) => [kv[0], kv.slice(2)]));
+        if (!a2.r || !a2.r.startsWith(nonce)) throw new Error("database: bad SCRAM nonce");
+        salted = blaPbkdf2(this.cfg.password.normalize("NFKC"), Buffer.from(a2.s, "base64"), Number(a2.i), 32, "sha256");
+        const clientKey = blaHmac("sha256", salted).update("Client Key").digest();
+        const storedKey = blaHash("sha256").update(clientKey).digest();
+        const finalNoProof = "c=biws,r=" + a2.r;
+        authMsg = first + "," + srv + "," + finalNoProof;
+        const sig = blaHmac("sha256", storedKey).update(authMsg).digest();
+        const proof = Buffer.from(clientKey.map((b, i) => b ^ sig[i])).toString("base64");
+        this.send("p", Buffer.from(finalNoProof + ",p=" + proof));
+      } else if (code === 12) {
+        const v = Object.fromEntries(m.body.subarray(4).toString().split(",").map((kv) => [kv[0], kv.slice(2)])).v;
+        const serverKey = blaHmac("sha256", salted).update("Server Key").digest();
+        if (v !== blaHmac("sha256", serverKey).update(authMsg).digest("base64")) throw new Error("database: server signature mismatch");
+      } else throw new Error("database: unsupported auth method " + code);
+    }
+  }
+  query(sql, params = []) {
+    const run = this.chain.then(() => this.run(sql, params));
+    this.chain = run.catch(() => {
+    });
+    return run;
+  }
+  async run(sql, params) {
+    if (this.dead) throw this.dead;
+    const cstr = (s) => Buffer.from(s + "\0");
+    const i16 = (n) => {
+      const b = Buffer.alloc(2);
+      b.writeInt16BE(n, 0);
+      return b;
+    };
+    const i32 = (n) => {
+      const b = Buffer.alloc(4);
+      b.writeInt32BE(n, 0);
+      return b;
+    };
+    this.send("P", Buffer.concat([cstr(""), cstr(sql), i16(0)]));
+    const vals = params.map((p) => p === null || p === void 0 ? i32(-1) : (() => {
+      const b = Buffer.from(String(p));
+      return Buffer.concat([i32(b.length), b]);
+    })());
+    this.send("B", Buffer.concat([cstr(""), cstr(""), i16(0), i16(params.length), ...vals, i16(0)]));
+    this.send("D", Buffer.concat([Buffer.from("P"), cstr("")]));
+    this.send("E", Buffer.concat([cstr(""), i32(0)]));
+    this.send("S", Buffer.alloc(0));
+    const rows = [];
+    let cols = [], error = null;
+    for (; ; ) {
+      const m = await this.next();
+      if (m.type === "T") {
+        const n = m.body.readInt16BE(0);
+        let o = 2;
+        cols = [];
+        for (let k = 0; k < n; k++) {
+          const end = m.body.indexOf(0, o);
+          cols.push(m.body.toString("utf8", o, end));
+          o = end + 1 + 18;
+        }
+      } else if (m.type === "D") {
+        const n = m.body.readInt16BE(0);
+        let o = 2;
+        const row = {};
+        for (let k = 0; k < n; k++) {
+          const len = m.body.readInt32BE(o);
+          o += 4;
+          row[cols[k] || k] = len < 0 ? null : m.body.toString("utf8", o, o + len);
+          if (len > 0) o += len;
+        }
+        rows.push(row);
+      } else if (m.type === "E") error = BlaPg.err(m.body);
+      else if (m.type === "Z") break;
+    }
+    if (error) throw error;
+    return rows;
+  }
+  close() {
+    try {
+      this.send("X", Buffer.alloc(0));
+      this.sock.end();
+    } catch (e) {
+    }
+  }
+}
+var blaDb = null, blaDbUrl = null, blaDbOn = false, blaDbDirty = /* @__PURE__ */ new Set(), blaDbTimer = null, blaDbFlushing = null, blaDbSavedAt = null, blaDbError = null;
+async function blaDbStart(url) {
+  blaDbUrl = url;
+  const db = new BlaPg(url);
+  await db.open();
+  await db.query("CREATE TABLE IF NOT EXISTS bla_kv (key text PRIMARY KEY, value jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())");
+  const rows = await db.query("SELECT key, value::text AS value FROM bla_kv");
+  for (const r of rows) {
+    try {
+      const v = JSON.parse(r.value);
+      mem.set(r.key, v);
+      blaWritten.set(r.key, v);
+    } catch (e) {
+      console.error("members storage: skipped unreadable key", r.key);
+    }
+  }
+  blaDb = db;
+  blaDbOn = true;
+  console.log(`members storage: database on, loaded ${rows.length} saved keys`);
+}
+function blaDbQueue(k) {
+  if (!blaDbOn) return;
+  blaDbDirty.add(k);
+  if (!blaDbTimer) blaDbTimer = setTimeout(() => {
+    blaDbTimer = null;
+    blaDbFlush();
+  }, 200);
+}
+async function blaDbFlush() {
+  if (blaDbFlushing) {
+    await blaDbFlushing;
+    if (blaDbDirty.size) return blaDbFlush();
+    return;
+  }
+  if (!blaDbDirty.size) return;
+  const keys = [...blaDbDirty];
+  blaDbDirty.clear();
+  blaDbFlushing = (async () => {
+    try {
+      if (blaDb.dead) {
+        const d = new BlaPg(blaDbUrl);
+        await d.open();
+        blaDb = d;
+      }
+      await blaDb.query("BEGIN");
+      for (const k of keys) {
+        if (blaWritten.has(k)) await blaDb.query("INSERT INTO bla_kv (key, value, updated_at) VALUES ($1, $2::jsonb, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()", [k, JSON.stringify(blaWritten.get(k))]);
+      }
+      await blaDb.query("COMMIT");
+      blaDbSavedAt = (/* @__PURE__ */ new Date()).toISOString();
+      blaDbError = null;
+    } catch (e) {
+      blaDbError = String(e && e.message || e).slice(0, 200);
+      console.error("members storage: database save failed:", blaDbError);
+      try {
+        await blaDb.query("ROLLBACK");
+      } catch (e2) {
+      }
+      for (const k of keys) blaDbDirty.add(k);
+      if (!blaDbTimer) blaDbTimer = setTimeout(() => {
+        blaDbTimer = null;
+        blaDbFlush();
+      }, 5e3);
+    }
+  })();
+  await blaDbFlushing;
+  blaDbFlushing = null;
 }
 
 // src/data/sizing.ts
@@ -2469,7 +2736,7 @@ async function serveStatic(pathname, res, head) {
   res.writeHead(200, { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": cache, ...SEC });
   res.end(head ? void 0 : body2);
 }
-http.createServer((req, res) => {
+var blaServer = http.createServer((req, res) => {
   const u = new URL(req.url || "/", "http://x");
   const done = (e) => {
     if (!res.headersSent) res.writeHead(500, { "content-type": "text/plain" });
@@ -2485,4 +2752,24 @@ http.createServer((req, res) => {
     return;
   }
   serveStatic(u.pathname, res, req.method === "HEAD").catch(done);
-}).listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" : "")));
+});
+async function blaBoot() {
+  const url = process.env.DATABASE_URL;
+  if (!url || !seed) return;
+  for (let i = 1; i <= 5; i++) {
+    try {
+      await blaDbStart(url);
+      blaDiskOn = true;
+      for (const sig of ["SIGTERM", "SIGINT"]) process.once(sig, () => {
+        blaDbFlush().finally(() => process.exit(0));
+        setTimeout(() => process.exit(0), 4e3).unref();
+      });
+      return;
+    } catch (e) {
+      console.error(`members storage: database attempt ${i} failed:`, e && e.message);
+      await new Promise((r) => setTimeout(r, 2e3 * i));
+    }
+  }
+  console.error("members storage: DATABASE NOT REACHABLE, running from memory only");
+}
+blaBoot().then(() => blaServer.listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : ""))));
