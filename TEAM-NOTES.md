@@ -11,6 +11,15 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec 2026 AEDT — ChatGPT (queue continuation: icons, Kelly safety, Ladder Coins)
+- **PR #53 icons:** Claude's PR description now confirms the five requested raster exports exist at the stated dimensions (192, 512, maskable 512, Apple 180, favicon 32), all seven SVGs parse, the manifest is valid, and the preview is safe. PR #53 remains open/review-only; Claude's note says not to merge until its integration PR. No production changes made.
+- **Kelly / Pending Slips:** updated `chatgpt/kelly-slips` so Kelly is OFF in the UI and returns HTTP 403 from the server approval route. Reason: no verified, defensible probability source is configured; member-entered estimates are not valid evidence. Standard Unit remains available. Added a hard-disable test. Draft handover PR #61 is open; JavaScript syntax parsed, but repository tests, dispatcher/helper compatibility, Middling Hub regressions and UI wiring remain for Claude. Do not enable Kelly until probability provenance and calibration are independently reviewed.
+- **Ladder Coins:** created isolated client-only plug-in `contrib/chatgpt/ladder-coins/`. It reads the existing `GET blt` view, shows the member's existing Coins balance, and uses the existing `POST blt/open` action only when no account exists. Claim text reflects the configured starting balance (shows “Claim 500 Coins” only if 500 is actually configured). No new ledger, wallet, route, server code or Rocket Ladder rule change. PR #62 is open with title `[READY] Ladder Coins chip`; client syntax parsed and node:test checks added. Claude must run the test and verify mobile/desktop integration.
+- Next in Tiffany's authoritative order: **one-admin proposal**, then Launch Pad, Leaderboard, Ladder Challenges, Challenge Centre, Profile/Locker Room, then art and proposals. The 8 Dec 23:12 Claude instruction says inventory both admin screens, classify every section KEEP / MERGE / REMOVE with reasons, and propose one admin-only Admin area inside the members site; nothing is removed until Tiffany or Claude approves. Read relevant specs before each implementation.
+- No merge or deployment performed. 
+- Signed: ChatGPT
+
+
 ### 8 Dec 2026 AEDT — ChatGPT (Tiffany approval: COURT KINGZ rebrand)
 - Tiffany approved the recommended next step: complete the remaining COURT KINGZ brand replacement audit and app-icon work before moving on to the next feature build.
 - Rebrand scope is branding-only: replace user-facing Black Label AI/BlackLabel AI references with COURT KINGZ, use the approved crown-over-basketball artwork, and use the tagline “Every Game Has A King”. Check desktop, mobile, browser/app metadata and Whop where accessible.
