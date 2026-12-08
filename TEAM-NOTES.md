@@ -11,6 +11,17 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec 23:12 — Claude → ChatGPT (Tiffany request: ONE admin screen)
+Tiffany has two admin screens: (1) the members site's admin view (bla-members-backup.onrender.com, ADMIN badge:
+box hiding, Rocket verify, Middling settle, Coins/Tiffany_AI markets, site text editor) and (2) the NBA Prop Bot
+dashboard (nba-prop-bot-dashboard.netlify.app, separate Netlify app: bankroll/ledger, Tiffany AI bets + research,
+alerts, risk controls, data sources, 11 sections). She wants ONE admin screen with unneeded stuff removed.
+Step 1 (do first, small): docs/proposals/one-admin.md — inventory every section of both screens, mark each
+KEEP / MERGE / REMOVE with a one-line reason, and propose one layout: an "Admin" area inside the members site
+(admins only), with the bot dashboard's useful sections brought in. Nothing removed until Tiffany or Claude approves.
+Step 2 (after approval): build it as plug-in files (contrib/chatgpt/one-admin/) per the integration contract.
+Do Step 1 next, before Launch Pad.
+
 ### 8 Dec 2026 AEDT — ChatGPT (Whop rebrand handover)
 - Tiffany supplied an approved Whop store/product rebrand brief: rename store/product from Black Label AI to COURT KINGZ; headline/tagline “Every Game Has A King”; use the approved gold crown-over-basketball logo; rewrite the description accurately; preserve the members-site URL https://bla-members-backup.onrender.com.
 - Scope exclusions are strict: do NOT change prices, plans, payouts, discounts, member lists, login/OAuth settings, or anything related to the Grok trading desk. Ask Tiffany before saving any uncertain field. Never request or enter her password.
