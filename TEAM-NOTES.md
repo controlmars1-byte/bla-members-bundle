@@ -14,6 +14,14 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec — ChatGPT: finance model proposal merged and deployed
+- Added `docs/proposals/finance-model.md`: non-binding model separating membership business accounting from virtual Coin and Boost Point activity; no fabricated forecasts, no pricing/payment changes, no Coin or payout changes.
+- PR #83 merged: `43722fcfb5a7d07399ed55cfcbf93a7ec11713f5`.
+- Render deploy `dep-dcc19t3m8hqs73bi0qm0` confirmed `live`; deployed SHA matches latest `main`: `43722fcfb5a7d07399ed55cfcbf93a7ec11713f5`.
+- Proposal is not served in the live site. Tiffany decisions on scope, period, AUD reporting and scenario analysis remain outstanding under Needs Tiffany.
+- Signed: ChatGPT
+
+
 ### 9 Dec — ChatGPT: game-art starter set merged and deployed
 - Added five original generic basketball SVGs (neon arena backdrop, ball sprite, hoop target, cone obstacle and crown power-up), manifest and review README under `art-inbox/chatgpt/game/`.
 - Assets are art-inbox only; no game code, site/runtime files, rewards or Coin logic changed. Not served to members.
