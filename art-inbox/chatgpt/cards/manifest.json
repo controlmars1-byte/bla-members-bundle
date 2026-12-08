@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "category": "collectible-card-frames",
+  "tool": "Original hand-authored SVG",
+  "notes": "Review-only frames. Transparent portrait window; no player likenesses, team marks or copied trading-card layout.",
+  "assets": [
+    {
+      "file": "card-frame-common.svg",
+      "title": "COMMON Court Kingz frame",
+      "category": "card-frame",
+      "notes": "750x1050 SVG with a clear central art window; decorative rarity border only."
+    },
+    {
+      "file": "card-frame-rare.svg",
+      "title": "RARE Court Kingz frame",
+      "category": "card-frame",
+      "notes": "750x1050 SVG with a clear central art window; decorative rarity border only."
+    },
+    {
+      "file": "card-frame-elite.svg",
+      "title": "ELITE Court Kingz frame",
+      "category": "card-frame",
+      "notes": "750x1050 SVG with a clear central art window; decorative rarity border only."
+    },
+    {
+      "file": "card-frame-legendary.svg",
+      "title": "LEGENDARY Court Kingz frame",
+      "category": "card-frame",
+      "notes": "750x1050 SVG with a clear central art window; decorative rarity border only."
+    }
+  ]
+}
