@@ -30,6 +30,7 @@ const env0 = { DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("
   TEST_MEMBER_USER: "tester@example.com", TEST_MEMBER_PASSWORD_HASH: hash(PW), TEST_MEMBER_USER_2: "boss@example.com", TEST_MEMBER_PASSWORD_HASH_2: hash(PW),
   TEST_MEMBER_USER_3: "pilot@example.com", TEST_MEMBER_PASSWORD_HASH_3: hash(PW) };
 
+const LAD = { player: "EXAMPLE Player", market: "Points", side: "over", line: 20.5, odds: "1.90", level: 1, game: "EXAMPLE game" };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 async function startServer(extra = {}) {
   const port = await freePort(); const origin = `http://localhost:${port}`;
@@ -37,9 +38,21 @@ async function startServer(extra = {}) {
   await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("server did not start")), 15000); child.stdout.on("data", (d) => { if (String(d).includes("members server up")) { clearTimeout(t); res(); } }); child.once("exit", (c) => rej(new Error("server exited " + c))); });
   const login = async (user) => { const r = await fetch(origin + "/api/auth/test-login", { method: "POST", headers: { "content-type": "application/json", origin }, body: JSON.stringify({ username: user, password: PW }) }); assert.equal(r.status, 200, "login " + user); return r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; "); };
   const api = async (cookie, path, method = "GET", body) => { const r = await fetch(origin + "/api/" + path, { method, headers: { ...(cookie ? { cookie } : {}), origin, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, json: await r.json().catch(() => null) }; };
+  // Forums v2: new posts start pending. These legacy tests cover post behaviour after approval,
+  // so an admin approves each successful post here. tests/forums-v2.test.mjs covers the pending flow.
+  const api0 = api; let bossCookie = null;
+  const apiA = async (cookie, path, method = "GET", body) => {
+    const r = await api0(cookie, path, method, body);
+    if (path === "forum/post" && r.status === 200 && r.json && r.json.thread) {
+      bossCookie = bossCookie || await login("boss@example.com");
+      const a = await api0(bossCookie, "forum/approve", "POST", { id: r.json.thread.id });
+      assert.equal(a.status, 200, "auto-approve");
+    }
+    return r;
+  };
   const raw = (path, headers = {}) => fetch(origin + "/api/" + path, { headers }).then(async (r) => ({ status: r.status, json: await r.json().catch(() => null) }));
   const stop = () => new Promise((res) => { child.once("exit", res); child.kill("SIGTERM"); });
-  return { login, api, raw, stop };
+  return { login, api: apiA, raw, stop };
 }
 const steam = (title, extra = {}) => ({ forum: "lines", region: "au", tags: ["steam"], title, body: "EXAMPLE note", data: { market: "EXAMPLE points over 25.5", prices: [{ book: "Book A", price: "1.90" }, { book: "Book B", price: "-120" }] }, ...extra });
 
@@ -162,9 +175,9 @@ test("forum rules, likes, replies, moderation, alerts and the bot feed", async (
 
     await t.test("posting limits", async () => {
       const codes = [];
-      for (let i = 0; i < 6; i++) codes.push((await s.api(boss, "forum/post", "POST", { forum: "ladder", title: "EXAMPLE ladder post " + i })).status);
+      for (let i = 0; i < 6; i++) codes.push((await s.api(boss, "forum/post", "POST", { forum: "ladder", title: "EXAMPLE ladder post " + i, data: LAD })).status);
       assert.deepEqual(codes.slice(0, 6), [200, 200, 200, 200, 200, 200]);
-      assert.equal((await s.api(boss, "forum/post", "POST", { forum: "ladder", title: "EXAMPLE ladder post 7" })).status, 429);
+      assert.equal((await s.api(boss, "forum/post", "POST", { forum: "ladder", title: "EXAMPLE ladder post 7", data: LAD })).status, 429);
     });
   } finally { await s.stop(); }
 });
@@ -175,7 +188,7 @@ test("the bot feed stays off without a token, and posts survive a restart when s
   const me = await s.login("tester@example.com");
   assert.equal((await s.raw("bot/feed", { authorization: "Bearer " + TOKEN })).status, 404);
   assert.equal((await s.api(me, "profile", "PUT", { username: "Keeper" })).status, 200);
-  assert.equal((await s.api(me, "forum/post", "POST", { forum: "ladder", title: "EXAMPLE kept post" })).status, 200);
+  assert.equal((await s.api(me, "forum/post", "POST", { forum: "ladder", title: "EXAMPLE kept post", data: LAD })).status, 200);
   assert.equal((await s.api(me, "forum?f=ladder")).json.permanent, true);
   await s.stop();
   s = await startServer({ BLA_DATA_DIR: dir });

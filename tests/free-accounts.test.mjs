@@ -26,6 +26,7 @@ symlinkSync(join(ROOT, "site"), join(work, "site"));
 const env0 = { DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"), SESSION_SECRET: randomBytes(36).toString("base64url"),
   TEST_MEMBER_USER: "tester@example.com", TEST_MEMBER_PASSWORD_HASH: hash(PW), TEST_MEMBER_USER_2: "boss@example.com", TEST_MEMBER_PASSWORD_HASH_2: hash(PW),
   TEST_MEMBER_USER_3: "pilot@example.com", TEST_MEMBER_PASSWORD_HASH_3: hash(PW), TEST_COMMUNITY_USER: "free@example.com", TEST_COMMUNITY_PASSWORD_HASH: hash(PW) };
+const LAD = { player: "EXAMPLE Player", market: "Points", side: "over", line: 20.5, odds: "1.90", level: 1, game: "EXAMPLE game" };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 async function startServer(extra = {}) {
   const port = await freePort(); const origin = `http://localhost:${port}`;
@@ -59,16 +60,17 @@ test("free accounts read the forums and nothing else", async (t) => {
     });
     await t.test("forums and chat are read-only", async () => {
       assert.equal((await s.api(me, "profile", "PUT", { username: "Tester_1" })).status, 200);
-      const post = await s.api(me, "forum/post", "POST", { forum: "ladder", title: "EXAMPLE member post" });
+      const post = await s.api(me, "forum/post", "POST", { forum: "ladder", data: LAD, title: "EXAMPLE member post" });
       assert.equal(post.status, 200);
       const id = post.json.thread.id;
-      assert.equal((await s.api(f, "forum?f=ladder")).json.threads[0].title, "EXAMPLE member post");
-      assert.equal((await s.api(f, "forum/thread?id=" + id)).status, 200);
+      // Forums v2: a new post is pending, so other accounts can't see it until an admin approves it.
+      assert.equal((await s.api(f, "forum?f=ladder")).json.threads.length, 0);
+      assert.equal((await s.api(f, "forum/thread?id=" + id)).status, 404);
       assert.equal((await s.api(f, "profile")).json.readOnly, true);
       assert.equal((await s.api(me, "profile")).json.readOnly, false);
       const chat = await s.api(f, "live-chat");
       assert.equal(chat.status, 200); assert.equal(chat.json.me.readOnly, true);
-      for (const [p, b] of [["profile", { username: "Freebie" }], ["forum/post", { forum: "ladder", title: "EXAMPLE free post" }], ["forum/reply", { id, body: "EXAMPLE free reply" }], ["forum/like", { id }], ["forum/report", { id }], ["forum/remove", { id }], ["live-chat", { text: "EXAMPLE free chat", kind: "lag", game: { away: "MIA", home: "IND", state: "in" } }]]) {
+      for (const [p, b] of [["profile", { username: "Freebie" }], ["forum/post", { forum: "ladder", data: LAD, title: "EXAMPLE free post" }], ["forum/reply", { id, body: "EXAMPLE free reply" }], ["forum/like", { id }], ["forum/report", { id }], ["forum/remove", { id }], ["live-chat", { text: "EXAMPLE free chat", kind: "lag", game: { away: "MIA", home: "IND", state: "in" } }]]) {
         const r = await s.api(f, p, p === "profile" ? "PUT" : "POST", b);
         assert.equal(r.status, 403, p); assert.match(r.json.error, /read-only/);
       }
@@ -87,11 +89,11 @@ test("new accounts get tighter limits once storage is permanent", async () => {
     const me = (await s.login("tester@example.com")).cookie;
     await s.api(me, "home");
     assert.equal((await s.api(me, "profile", "PUT", { username: "Newbie_1" })).status, 200);
-    const link = await s.api(me, "forum/post", "POST", { forum: "ladder", title: "EXAMPLE with a link", link: "https://example.com/x.png" });
+    const link = await s.api(me, "forum/post", "POST", { forum: "ladder", data: LAD, title: "EXAMPLE with a link", link: "https://example.com/x.png" });
     assert.equal(link.status, 400); assert.match(link.json.error, /New accounts can't post links/);
-    assert.equal((await s.api(me, "forum/post", "POST", { forum: "ladder", title: "EXAMPLE new post one" })).status, 200);
-    assert.equal((await s.api(me, "forum/post", "POST", { forum: "ladder", title: "EXAMPLE new post two" })).status, 200);
-    const third = await s.api(me, "forum/post", "POST", { forum: "ladder", title: "EXAMPLE new post three" });
+    assert.equal((await s.api(me, "forum/post", "POST", { forum: "ladder", data: LAD, title: "EXAMPLE new post one" })).status, 200);
+    assert.equal((await s.api(me, "forum/post", "POST", { forum: "ladder", data: LAD, title: "EXAMPLE new post two" })).status, 200);
+    const third = await s.api(me, "forum/post", "POST", { forum: "ladder", data: LAD, title: "EXAMPLE new post three" });
     assert.equal(third.status, 429); assert.match(third.json.error, /twice an hour/);
   } finally { await s.stop(); }
   s = await startServer();
@@ -99,6 +101,6 @@ test("new accounts get tighter limits once storage is permanent", async () => {
     const me = (await s.login("tester@example.com")).cookie;
     await s.api(me, "home");
     assert.equal((await s.api(me, "profile", "PUT", { username: "Newbie_2" })).status, 200);
-    assert.equal((await s.api(me, "forum/post", "POST", { forum: "ladder", title: "EXAMPLE link without storage", link: "https://example.com/x.png" })).status, 200, "no storage: no new-account limits");
+    assert.equal((await s.api(me, "forum/post", "POST", { forum: "ladder", data: LAD, title: "EXAMPLE link without storage", link: "https://example.com/x.png" })).status, 200, "no storage: no new-account limits");
   } finally { await s.stop(); }
 });
