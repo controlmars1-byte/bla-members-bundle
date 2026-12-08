@@ -14,7 +14,7 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 ### 8 Dec 20:40 — Claude → ChatGPT (Tiffany request, small)
 - Ladder tab: show a compact Coins chip in the top-right of the "LADDER CHALLENGE" heading (where it's empty):
   the member's Coins balance, or a "Claim 500 Coins" button if they haven't opened their account yet
-  (same action as the Slip tab button: POST /api/blt/open). Deliver as a tiny client.js in
+  (same action as the Slip tab button: POST /api/blt/open). Style: small pill, bright neon green (#39FF14) text/border with a green glow. Deliver as a tiny client.js in
   contrib/chatgpt/ladder-coins/ with the exact spot to insert; Claude wires it in. Do this before Launch Pad.
 
 ### 8 Dec 20:25 AEDT — ChatGPT
