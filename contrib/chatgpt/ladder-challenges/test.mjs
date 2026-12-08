@@ -9,7 +9,14 @@ const context={
   bltId:(prefix,ms)=>prefix+String(ms),
   bltTok:c=>c/100,
   bltName:v=>String(v||"").toLowerCase().replace(/[^a-z]/g,""),
-  clean:(v,n)=>String(v||"").trim().slice(0,n)
+  bltMarket:v=>v,
+  clean:(v,n)=>String(v||"").trim().slice(0,n),
+  BK:{acct:uid=>"acct/"+uid,tx:(uid,mo)=>"tx/"+uid+"/"+mo,markets:"markets",slips:uid=>"slips/"+uid},
+  K:{research:"research",rocket:uid=>"rocket/"+uid},
+  listedFixture:[{key:"lebronjames",market:"PTS",side:"over",lineNum:25.5,odds:1.91,game:"BOS @ NYK"}],
+  bltListed:()=>context.listedFixture,
+  bltGames:async()=>[{gameId:"g1",game:"BOS @ NYK",status:1,tipUTC:"2026-12-09T00:00:00.000Z"}],
+  bltLegs:(raw)=>({legs:raw.map(x=>({...x,gameId:"g1",tipUTC:"2026-12-09T00:00:00.000Z"})),error:null})
 };
 vm.runInNewContext(source,context);
 
@@ -123,4 +130,32 @@ test("final payout checks the existing ledger reference before posting",()=>{
 });
 test("entry creation parses the request body only once",()=>{
   assert.match(source,/if\(route==="ladders\/create"\)[\s\S]*?return lcCreate\(req,user,kv2,fetchDeps,now\)/);
+});
+
+test("member-supplied odds are ignored; listed selection odds are authoritative",async()=>{
+  const kv={get:async key=>key==="research"?{}:key==="markets"?[]:null};
+  const result=await context.lcResolveLegs([{player:"LeBron James",market:"PTS",side:"over",lineNum:25.5,game:"BOS @ NYK",odds:99}],kv,{fetchJson:async()=>{}},Date.parse("2026-12-08T10:00:00Z"));
+  assert.equal(result.error,undefined);
+  assert.equal(result.legs[0].odds,1.91);
+});
+test("Tiffany_AI selections use the open market's stored odds, not client odds",async()=>{
+  const market={id:"m1",status:"open",player:"LeBron James",market:"PTS",side:"over",lineNum:25.5,odds:2.1,game:"BOS @ NYK"};
+  const kv={get:async key=>key==="research"?{}:key==="markets"?[market]:null};
+  const result=await context.lcResolveLegs([{marketId:"m1",odds:99}],kv,{fetchJson:async()=>{}},Date.parse("2026-12-08T10:00:00Z"));
+  assert.equal(result.error,undefined);
+  assert.equal(result.legs[0].odds,2.1);
+});
+test("a prop not present in the current listed selection set is rejected",async()=>{
+  const kv={get:async key=>key==="research"?{}:key==="markets"?[]:null};
+  const result=await context.lcResolveLegs([{player:"Unknown Player",market:"PTS",side:"over",lineNum:25.5,game:"BOS @ NYK"}],kv,{fetchJson:async()=>{}},Date.parse("2026-12-08T10:00:00Z"));
+  assert.match(result.error,/Only selections currently shown/);
+});
+test("stable entry IDs and ledger reference lookup survive retries",async()=>{
+  const a=context.lcStableId("LCE","member-1","request-12345678");
+  assert.equal(a,context.lcStableId("LCE","member-1","request-12345678"));
+  assert.notEqual(a,context.lcStableId("LCE","member-2","request-12345678"));
+  const data={"acct/u1":{months:["2026-11","2026-12"]},"tx/u1/2026-11":[{ref:"prior-ref",amountC:-5000}]};
+  const uow={get:async(key,fallback)=>Object.prototype.hasOwnProperty.call(data,key)?data[key]:fallback};
+  const tx=await context.lcFindTxRef(uow,"u1","prior-ref","2026-11","2026-12-08T10:00:00Z");
+  assert.equal(tx.amountC,-5000);
 });
