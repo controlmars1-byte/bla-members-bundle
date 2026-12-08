@@ -5,6 +5,26 @@ var LC_LEVEL_NAMES=["Starter","Ignition","Blue Flame","Reinforced Hull","Twin En
 var lcSettleRunning=null, lcSettleAt=0;
 var lcEntryKey=(uid,id)=>"lc/entry/"+uid+"/"+id;
 var lcRequestsKey=(uid)=>"lc/requests/"+uid;
+function lcStableId(prefix,uid,requestId){
+  const input=String(uid)+"|"+String(requestId);let a=2166136261,b=2246822519;
+  for(let i=0;i<input.length;i++){const c=input.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,3266489917);}
+  return prefix+(a>>>0).toString(36).toUpperCase()+(b>>>0).toString(36).toUpperCase();
+}
+async function lcFindTxRef(uow,uid,ref,fromMonth,nowIso){
+  const acct=await uow.get(BK.acct(uid)),months=new Set(acct&&Array.isArray(acct.months)?acct.months:[]);
+  const start=fromMonth||nowIso.slice(0,7),end=nowIso.slice(0,7);
+  if(/^\\d{4}-\\d{2}$/.test(start)){
+    const d=new Date(start+"-01T00:00:00.000Z"),last=new Date(end+"-01T00:00:00.000Z");
+    while(d<=last){months.add(d.toISOString().slice(0,7));d.setUTCMonth(d.getUTCMonth()+1);}
+  }
+  months.add(end);
+  for(const mo of [...months].sort()){
+    const txs=await uow.get(BK.tx(uid,mo),()=>[]);
+    const found=txs.find(t=>t.ref===ref);
+    if(found)return found;
+  }
+  return null;
+}
 function lcMelDate(value){
   const d=value instanceof Date?value:new Date(value);
   if(!Number.isFinite(d.getTime()))return null;
@@ -216,7 +236,7 @@ async function lcCreate(req,user,kv2,deps,now){
   const isTop3=sourceType==="top3";
   if(isTop3&&!await lcIsTop3(kv2,user.id,nowMs))return deny(403,"Only a member in the previous completed week's Top 3 can publish a Top 3 ladder.");
   const name=clean(b.name,40)||((await bltNameOf(kv2,user.id))+"'s Ladder");
-  const templateId=bltId("LCT",nowMs),entryId=bltId("LCE",nowMs);
+  const templateId=lcStableId("LCT",user.id,requestId),entryId=lcStableId("LCE",user.id,requestId);
   const attempt=lcMakeAttempt(1,resolved.legs,nowIso,today);
   const entry={id:entryId,uid:user.id,templateId,sourceType:isTop3?"top3":"member",sourceUid:user.id,sourceName:await bltNameOf(kv2,user.id),isCreator:true,name,createdAt:nowIso,startDate:today,deadlineDate:lcAddDays(today,LC_MAX_DAYS),lastActivityDate:today,skipThroughDate:today,skipDays:0,currentLevel:1,entryC,rolloverC:entryC,status:"active",attempts:[attempt],editDates:[],requestId};
   const template={id:templateId,sourceType:entry.sourceType,creatorUid:user.id,name,createdAt:nowIso,updatedAt:nowIso,public:isTop3,publicSince:isTop3?nowIso:null,status:"active",currentLevel:1,latestLegs:resolved.legs.map(l=>({...l})),followers:0,creatorEntryId:entryId};
@@ -226,15 +246,22 @@ async function lcCreate(req,user,kv2,deps,now){
       const old=await uow.get(lcEntryKey(user.id,requests[requestId]));
       return old?json2(200,{ok:true,duplicate:true,entry:lcEntryOut(old,nowMs)}):deny(409,"That request was already processed.");
     }
+    const existingEntry=await uow.get(lcEntryKey(user.id,entryId));
+    if(existingEntry){requests[requestId]=entryId;uow.put(lcRequestsKey(user.id),requests);await uow.commit();return json2(200,{ok:true,duplicate:true,entry:lcEntryOut(existingEntry,nowMs)});}
     const coinsCfg=await bltCfg(kv2);if(!coinsCfg.enabled)return deny(409,"Coins are not open yet.");
     const liveCfg=await lcConfig(kv2);entry.entryC=liveCfg.entryC;entry.rolloverC=liveCfg.entryC;template.latestLegs=resolved.legs.map(l=>({...l}));
     const acct=await uow.get(BK.acct(user.id));
     if(!acct)return deny(409,"Open your Coins account before creating a ladder.");
     if(acct.frozen)return deny(403,"Your Coins account is frozen.");
-    if(acct.balanceC<entry.entryC)return deny(409,"Not enough Coins. This entry costs "+bltTok(entry.entryC).toFixed(2)+" Coins.");
-    await bltPost(uow,user.id,"stake",-entry.entryC,nowIso,{ref:"member-ladder:entry:"+entryId,audit:{by:bltWho(user),source:"Member Ladder Challenge",reason:"50+ virtual Coin entry"}});
+    const entryRef="member-ladder:entry:"+user.id+":"+requestId;
+    const priorTx=await lcFindTxRef(uow,user.id,entryRef,nowIso.slice(0,7),nowIso);
+    if(priorTx){if(priorTx.amountC>=0)return deny(409,"That request has an incompatible ledger reference.");entry.entryC=Math.abs(priorTx.amountC);entry.rolloverC=entry.entryC;}
+    else{
+      if(acct.balanceC<entry.entryC)return deny(409,"Not enough Coins. This entry costs "+bltTok(entry.entryC).toFixed(2)+" Coins.");
+      await bltPost(uow,user.id,"stake",-entry.entryC,nowIso,{ref:entryRef,slipId:entryId,audit:{by:bltWho(user),source:"Member Ladder Challenge",reason:"50+ virtual Coin entry"}});
+    }
     const refs=await uow.get(LC_ENTRIES_KEY,()=>[]);refs.push({uid:user.id,id:entryId});
-    const templates=await uow.get(LC_TEMPLATES_KEY,()=>[]);templates.push(template);
+    const templates=await uow.get(LC_TEMPLATES_KEY,()=>[]);if(!templates.some(x=>x.id===templateId))templates.push(template);
     requests[requestId]=entryId;
     uow.put(lcRequestsKey(user.id),requests);uow.put(LC_ENTRIES_KEY,refs);uow.put(LC_TEMPLATES_KEY,templates);uow.put(lcEntryKey(user.id,entryId),entry);
     await uow.commit();
@@ -261,7 +288,7 @@ async function lcFollow(req,user,kv2,deps,now){
   const resolved=await lcResolveLegs(rawLegs,kv2,deps,now.getTime());
   if(resolved.error)return deny(409,"The source ladder's current selections are no longer available. "+resolved.error);
   const cfg=await lcConfig(kv2),entryC=cfg.entryC,nowMs=now.getTime(),nowIso=now.toISOString(),today=lcMelDate(now);
-  const entryId=bltId("LCE",nowMs),attempt=lcMakeAttempt(1,resolved.legs,nowIso,today);
+  const entryId=lcStableId("LCE",user.id,requestId),attempt=lcMakeAttempt(1,resolved.legs,nowIso,today);
   const entry={id:entryId,uid:user.id,templateId,sourceType,sourceUid,sourceName,isCreator:false,name:sourceType==="tiffany_ai"?"Tiffany_AI Ladder":(template&&template.name)||"Member Ladder",createdAt:nowIso,startDate:today,deadlineDate:lcAddDays(today,LC_MAX_DAYS),lastActivityDate:today,skipThroughDate:today,skipDays:0,currentLevel:1,entryC,rolloverC:entryC,status:"active",attempts:[attempt],editDates:[],requestId};
   return blaLocked(LC_LOCK,async()=>blaLocked(BLT_LOCK,async()=>{
     const uow=bltUow(kv2),requests=await uow.get(lcRequestsKey(user.id),()=>({}));
@@ -269,8 +296,9 @@ async function lcFollow(req,user,kv2,deps,now){
       const old=await uow.get(lcEntryKey(user.id,requests[requestId]));
       return old?json2(200,{ok:true,duplicate:true,entry:lcEntryOut(old,nowMs)}):deny(409,"That request was already processed.");
     }
+    const existingEntry=await uow.get(lcEntryKey(user.id,entryId));
+    if(existingEntry){requests[requestId]=entryId;uow.put(lcRequestsKey(user.id),requests);await uow.commit();return json2(200,{ok:true,duplicate:true,entry:lcEntryOut(existingEntry,nowMs)});}
     const refs=await uow.get(LC_ENTRIES_KEY,()=>[]);
-    for(const ref of refs){if(ref.uid!==user.id)continue;const old=await uow.get(lcEntryKey(user.id,ref.id));if(old&&old.templateId===templateId&&old.status==="active")return deny(409,"You already have an active entry for this ladder.");}
     const coinsCfg=await bltCfg(kv2);if(!coinsCfg.enabled)return deny(409,"Coins are not open yet.");
     const liveCfg=await lcConfig(kv2);entry.entryC=liveCfg.entryC;entry.rolloverC=liveCfg.entryC;
     if(template){
@@ -284,8 +312,14 @@ async function lcFollow(req,user,kv2,deps,now){
     const acct=await uow.get(BK.acct(user.id));
     if(!acct)return deny(409,"Open your Coins account before following a ladder.");
     if(acct.frozen)return deny(403,"Your Coins account is frozen.");
-    if(acct.balanceC<entry.entryC)return deny(409,"Not enough Coins. Following costs "+bltTok(entry.entryC).toFixed(2)+" Coins.");
-    await bltPost(uow,user.id,"stake",-entry.entryC,nowIso,{ref:"member-ladder:entry:"+entryId,audit:{by:bltWho(user),source:"Member Ladder Challenge",reason:"Followed "+sourceType+" ladder"}});
+    const entryRef="member-ladder:entry:"+user.id+":"+requestId;
+    const priorTx=await lcFindTxRef(uow,user.id,entryRef,nowIso.slice(0,7),nowIso);
+    if(priorTx){if(priorTx.amountC>=0)return deny(409,"That request has an incompatible ledger reference.");entry.entryC=Math.abs(priorTx.amountC);entry.rolloverC=entry.entryC;}
+    else{
+      for(const ref of refs){if(ref.uid!==user.id)continue;const old=await uow.get(lcEntryKey(user.id,ref.id));if(old&&old.templateId===templateId&&old.status==="active")return deny(409,"You already have an active entry for this ladder.");}
+      if(acct.balanceC<entry.entryC)return deny(409,"Not enough Coins. Following costs "+bltTok(entry.entryC).toFixed(2)+" Coins.");
+      await bltPost(uow,user.id,"stake",-entry.entryC,nowIso,{ref:entryRef,slipId:entryId,audit:{by:bltWho(user),source:"Member Ladder Challenge",reason:"Followed "+sourceType+" ladder"}});
+    }
     refs.push({uid:user.id,id:entryId});requests[requestId]=entryId;
     uow.put(LC_ENTRIES_KEY,refs);uow.put(lcRequestsKey(user.id),requests);uow.put(lcEntryKey(user.id,entryId),entry);
     await uow.commit();
