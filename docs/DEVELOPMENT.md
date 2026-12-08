@@ -24,7 +24,7 @@ Last updated: 8 Dec 2026, 18:45 AEDT (Claude). Keep this file current: update it
 5. Coins / BL Tokens are virtual: no real-money betting, deposits, cash-out or paid random packs. Coin purchases stay switched off until the payment and legal review.
 6. Never invent stats, odds or results. Example data must be labelled EXAMPLE and stay out of main.
 7. Bets against Tiffany_AI only from Ai Watching, Today's props or her posted markets. Custom lines only in the forum and Middling Hub.
-8. Original characters only: no real NBA player names, nicknames, faces, team names or logos without licences.
+8. Parody look-alikes are allowed in COURT KINGZ style, as cartoon caricatures inspired by broad NBA-player vibes: exaggerated hairstyles, beards, headbands, poses and celebrations. Use funny invented names that riff on a playstyle or vibe (for example, “The Kitchen Sniper”, “Area 51”, “The Royal Dunker”), never real names, close puns/misspellings of real names or real nicknames. Use made-up teams, jersey numbers and colours. No NBA or team logos, real sponsor or shoe brands, photos, realistic faces or traced faces. Keep the characters clearly cartoon and not identifiable as specific real players. Every card and game screen showing them must carry: “Parody characters. Not affiliated with or endorsed by the NBA or any player.”
 9. Mobile first; test phone and desktop.
 
 ## Branches and PRs
