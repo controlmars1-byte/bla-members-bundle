@@ -1764,6 +1764,707 @@ var ymd2 = (v) => {
 };
 var NBA_SCOREBOARD = "https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json";
 var nbaBox = (id) => `https://cdn.nba.com/static/json/liveData/boxscore/boxscore_${id}.json`;
+// ===== Middling Hub (old Prompt 6 task 1, Tiffany, 8 Dec 2026; feature branch) =====
+// Members share over/under middles, like, comment, follow and boost them, and copy a post into their own
+// Pending slips. Nothing here places or records a bet.
+// Posting: only the Top 3 of the Middling Rank Ladder can publish, and each post costs 2 Boost Points. While fewer than
+// 3 members are ranked (cfg.open "auto"), members past their first 3 days can post too, so the Hub can get started.
+// Admins can always post, free, and are never ranked.
+// Boost Points are their own ledger, separate from BL Tokens: +5 for each Rocket Ladder level (a verified win, read from
+// the Rocket Ladder without changing its rules) and +10/+5/+3 for the weekly Top 3 at Sunday midnight Sydney time; spent
+// on posts (2) and on boosting someone else's middle (admin-set, default 1). A balance never goes below zero, every
+// change is a ledger entry with the previous and new balance, and an award with the same reference posts only once.
+// Ranking score = verified hit rate 30% + average AI Middle Score 25% + likes 20% + views 10% + consistency 10%
+// + verification 5%, each on a 0-100 scale (likes and views relative to the best ranked member). A member needs
+// cfg.minSettled verified results to be ranked. A Top 3 member who doesn't publish for 7 days loses 50 points for a week.
+// AI Middle Score (0-100, for Tiffany to confirm): half from the window (whole-number results that win both bets; 5 or
+// more = full marks), half from what a miss costs at equal stakes (nothing = full marks, 10% of the total stake = zero).
+var MHK = { cfg: "mh/config", posts: "mh/posts", post: (id) => `mh/post/${id}`, follows: (u) => `mh/follows/${u}`, weeks: "mh/weeks", week: (k) => `mh/week/${k}`, pen: "mh/penalties", backfill: "mh/backfill-rocket" };
+var BPK = { acct: (u) => `bp/acct/${u}`, tx: (u, mo) => `bp/tx/${u}/${mo}`, members: "bp/members" };
+var PSK = (u) => `ps/${u}`;
+var MH_LOCK = "mh", MH_POST_BP = 2, MH_ROCKET_BP = 5, MH_WEEK_BP = [10, 5, 3], MH_IDLE_POINTS = 50, MH_PAGE = 20, MH_MAX_POSTS = 2e3, MH_DAY = 864e5;
+var MH_W = { hit: 0.3, ai: 0.25, likes: 0.2, views: 0.1, consistency: 0.1, verification: 0.05 };
+var MH_SPORTS = ["NBA", "WNBA", "NFL", "AFL", "NRL", "MLB", "NHL", "Soccer", "Tennis", "Other"];
+var MH_LEVELS = { admin: "Admin", elite: "Top 3 Elite", contributor: "Contributor", novice: "Novice" };
+var MH_SETTLER = "AI settler";
+var mhNowMs = (now) => process.env.BLA_MH_TEST_NOW ? Date.parse(process.env.BLA_MH_TEST_NOW) : now ? now.getTime() : Date.now();
+async function mhCfg(kv2) {
+  const c = await kv2.get(MHK.cfg) ?? {};
+  const int = (v, lo, hi, d) => Number.isInteger(v) && v >= lo && v <= hi ? v : d;
+  return { open: c.open === "top3" ? "top3" : "auto", boostCost: int(c.boostCost, 0, 10, 1), minSettled: int(c.minSettled, 1, 20, 3), updatedAt: c.updatedAt || null, updatedBy: c.updatedBy || null };
+}
+// A unit of work that writes its keys in order and puts every written key back if any write fails, so a failed
+// publish never keeps the Boost Points it took.
+function mhUow(kv2) {
+  const cache = new Map(), orig = new Map(), dirty = [];
+  return {
+    async get(k, dflt) {
+      if (!cache.has(k)) {
+        const v = await kv2.get(k);
+        orig.set(k, v === void 0 || v === null ? null : structuredClone(v));
+        cache.set(k, v ?? (typeof dflt === "function" ? dflt() : dflt ?? null));
+      }
+      return cache.get(k);
+    },
+    put(k, v) {
+      cache.set(k, v);
+      if (!dirty.includes(k)) dirty.push(k);
+    },
+    async commit() {
+      const done = [];
+      try {
+        for (const k of dirty) {
+          if (process.env.BLA_MH_TEST_FAIL && k.startsWith(process.env.BLA_MH_TEST_FAIL)) throw new Error("test: write refused for " + k);
+          await kv2.set(k, cache.get(k));
+          done.push(k);
+        }
+      } catch (e) {
+        for (const k of done.reverse()) {
+          try {
+            await kv2.set(k, orig.has(k) ? orig.get(k) : null);
+          } catch (e2) {
+            console.error("mh rollback:", k, e2 && e2.message);
+          }
+        }
+        throw e;
+      }
+      dirty.length = 0;
+    }
+  };
+}
+// ---- Boost Points ledger ----
+async function bpAcct(uow, uid, nowIso) {
+  let a = await uow.get(BPK.acct(uid));
+  if (!a) {
+    a = { uid, balance: 0, earned: 0, spent: 0, refs: [], months: [], createdAt: nowIso };
+    uow.put(BPK.acct(uid), a);
+    const list = await uow.get(BPK.members, () => []);
+    if (!list.includes(uid)) {
+      list.push(uid);
+      uow.put(BPK.members, list);
+    }
+  }
+  return a;
+}
+// The only way a Boost Point balance changes. An award whose reference was already posted returns null.
+async function bpPost(uow, uid, amount, type, nowIso, info) {
+  if (!Number.isInteger(amount) || amount === 0) throw new BltErr(400, "Boost Points move in whole numbers");
+  const a = await bpAcct(uow, uid, nowIso);
+  if (info.ref && a.refs.includes(info.ref)) return null;
+  const prev = a.balance, next = prev + amount;
+  if (next < 0) throw new BltErr(409, `You need ${-amount} Boost Point${-amount === 1 ? "" : "s"} to ${info.what || "do that"}.`);
+  const mo = nowIso.slice(0, 7), list = await uow.get(BPK.tx(uid, mo), () => []);
+  const tx = { id: bltId("B", Date.parse(nowIso)), uid, amount, type, reason: info.reason || type, ref: info.ref || null, postId: info.postId || null, prev, next, at: nowIso, by: info.by || "system" };
+  list.push(tx);
+  uow.put(BPK.tx(uid, mo), list);
+  a.balance = next;
+  if (amount > 0) a.earned += amount;
+  else a.spent -= amount;
+  if (info.ref) a.refs.push(info.ref);
+  if (!a.months.includes(mo)) a.months.push(mo);
+  uow.put(BPK.acct(uid), a);
+  return tx;
+}
+async function bpHistory(kv2, uid, limit) {
+  const a = await kv2.get(BPK.acct(uid));
+  if (!a) return { balance: 0, earned: 0, spent: 0, tx: [] };
+  const out = [];
+  for (const mo of [...a.months].sort().reverse()) {
+    for (const t of [...await kv2.get(BPK.tx(uid, mo)) ?? []].reverse()) out.push({ id: t.id, amount: t.amount, type: t.type, reason: t.reason, prev: t.prev, next: t.next, at: t.at });
+    if (out.length >= limit) break;
+  }
+  return { balance: a.balance, earned: a.earned, spent: a.spent, tx: out.slice(0, limit) };
+}
+// +5 for each Rocket Ladder level, posted once per launching slip. Never blocks or changes the launch itself.
+async function mhRocketAward(kv2, uid, trackId, level, nowIso) {
+  try {
+    await blaLocked(MH_LOCK, async () => {
+      const uow = mhUow(kv2);
+      await bpPost(uow, uid, MH_ROCKET_BP, "rocket", nowIso, { ref: "rocket:" + trackId, reason: `Rocket Ladder level ${level} (verified win)` });
+      await uow.commit();
+    });
+  } catch (e) {
+    console.error("mh rocket award:", e && e.message);
+  }
+}
+// Levels launched before the Hub existed earn their points once, the first time the Hub is opened.
+async function mhBackfill(kv2, nowIso) {
+  if (await kv2.get(MHK.backfill)) return;
+  await blaLocked(MH_LOCK, async () => {
+    if (await kv2.get(MHK.backfill)) return;
+    const uow = mhUow(kv2);
+    let n = 0;
+    for (const id of await kv2.get(K.members) ?? []) {
+      for (const l of blaRocketLevelsOf(await kv2.get(K.rocket(id)))) {
+        if (l.slip && l.slip.trackId && await bpPost(uow, id, MH_ROCKET_BP, "rocket", nowIso, { ref: "rocket:" + l.slip.trackId, reason: `Rocket Ladder level ${l.level} (verified win)` })) n++;
+      }
+    }
+    uow.put(MHK.backfill, { at: nowIso, awards: n });
+    await uow.commit();
+  });
+}
+// ---- middle maths (same formulas as the Middle calculator, plus pushes) ----
+function mhWindow(p) {
+  const lo = Math.floor(p.over.line) + 1, hi = Math.ceil(p.under.line) - 1;
+  return { lo, hi, width: hi >= lo ? hi - lo + 1 : 0, label: hi < lo ? "none" : lo === hi ? String(lo) : `${lo} to ${hi}` };
+}
+function mhMath(p) {
+  const k = p.stake || 100, d1 = p.over.dec, d2 = p.under.dec, w = mhWindow(p);
+  const out = { per: k, supplied: !!p.stake, exposure: r22(2 * k), payoutBoth: r22(k * d1 + k * d2), both: r22(k * (d1 - 1) + k * (d2 - 1)), overOnly: r22(k * (d1 - 1) - k), underOnly: r22(k * (d2 - 1) - k), overPush: null, underPush: null, window: w.label, width: w.width };
+  if (Number.isInteger(p.over.line)) out.overPush = r22(k * (d2 - 1));
+  if (Number.isInteger(p.under.line)) out.underPush = r22(k * (d1 - 1));
+  return out;
+}
+function mhAiScore(p) {
+  const m = mhMath({ ...p, stake: 100 }), windowPart = Math.min(m.width, 5) / 5 * 100;
+  const lossPct = Math.max(0, -Math.min(m.overOnly, m.underOnly)) / 200 * 100, pricePart = Math.max(0, 100 - lossPct * 10);
+  return { score: blaR(windowPart * 0.5 + pricePart * 0.5, 1), windowPart: blaR(windowPart, 1), pricePart: blaR(pricePart, 1), missCostPct: blaR(lossPct, 2) };
+}
+function mhOutcome(p, v) {
+  const m = mhMath(p);
+  if (v > p.over.line && v < p.under.line) return { outcome: "hit", side: "both", net: m.both };
+  if (v <= p.over.line) return v === p.over.line ? { outcome: "miss", side: "over-push", net: m.overPush } : { outcome: "miss", side: "under", net: m.underOnly };
+  return v === p.under.line ? { outcome: "miss", side: "under-push", net: m.underPush } : { outcome: "miss", side: "over", net: m.overOnly };
+}
+function mhApplyResult(p, value, isVoid, who, nowIso) {
+  if (isVoid) {
+    p.status = "void";
+    p.result = { value: null, outcome: "void", side: null, net: 0, at: nowIso, by: who.by, source: who.source || null, why: who.why || null, verified: true };
+  } else {
+    const o = mhOutcome(p, value);
+    p.status = o.outcome;
+    p.result = { value, outcome: o.outcome, side: o.side, net: o.net, at: nowIso, by: who.by, source: who.source || null, why: null, verified: true };
+  }
+  delete p.needsAdmin;
+}
+function mhInput(b, games, nowMs) {
+  const sport = MH_SPORTS.includes(b.sport) ? b.sport : null;
+  if (!sport) return { error: "Pick the sport" };
+  const o = b.over && typeof b.over === "object" ? b.over : {}, u = b.under && typeof b.under === "object" ? b.under : {};
+  const subject = blaLine(b.subject, 80), marketRaw = blaLine(b.market, 40), competition = blaLine(b.competition, 40) || sport;
+  if (subject.length < 3) return { error: "Add the player or matchup" };
+  const ol = num2(o.line), ul = num2(u.line), od = blaOdds(o.price), ud = blaOdds(u.price);
+  if (ol == null || ul == null || !od || !ud) return { error: "Add both lines and both prices" };
+  if (ol < 0 || ul > 1e3) return { error: "Lines must be between 0 and 1000" };
+  if (!(od >= 1.01 && od <= 50 && ud >= 1.01 && ud <= 50)) return { error: "Prices must be between 1.01 and 50.00" };
+  if (!(ul > ol)) return { error: "The under line must be higher than the over line" };
+  if (Math.floor(ol) + 1 > Math.ceil(ul) - 1) return { error: "That isn't a middle: no whole-number result wins both bets" };
+  const ob = blaLine(o.book, 30), ub = blaLine(u.book, 30);
+  if (!ob || !ub) return { error: "Name the sportsbook for each side" };
+  let stake = null;
+  if (b.stake !== void 0 && b.stake !== null && b.stake !== "") {
+    stake = num2(b.stake);
+    if (stake === null || !(stake > 0 && stake <= 1e6)) return { error: "Stake per side must be more than 0" };
+    stake = r22(stake);
+  }
+  const mkt = bltMarket(marketRaw);
+  let game = null;
+  if (sport === "NBA" && b.game) {
+    const g = bltGameFor(b.game, games || []);
+    if (!g) return { error: "That game isn't on today's NBA schedule" };
+    if (g.status !== 1 || !(Date.parse(g.tipUTC) > nowMs)) return { error: `${g.away} @ ${g.home} has started. Middles lock at tip-off.` };
+    if (!mkt) return { error: "Pick a player market so the box score can settle it, or post it without a game" };
+    game = { gameId: g.gameId, label: `${g.away} @ ${g.home}`, tipUTC: g.tipUTC };
+  }
+  const market = mkt ? BLT_MARKET_NAMES[mkt] : marketRaw;
+  if (!market) return { error: "Add the market (for example Points)" };
+  return { ok: { sport, competition, subject, market, mkt: game ? mkt : null, game, over: { line: ol, price: blaLine(String(o.price), 12), dec: blaR(od, 4), book: ob }, under: { line: ul, price: blaLine(String(u.price), 12), dec: blaR(ud, 4), book: ub }, stake } };
+}
+async function mhAllPosts(kv2) {
+  const out = [];
+  for (const id of (await kv2.get(MHK.posts) ?? []).slice(-MH_MAX_POSTS)) {
+    const p = await kv2.get(MHK.post(id));
+    if (p) out.push(p);
+  }
+  return out;
+}
+// ---- the Middling Rank Ladder ----
+// cutoffMs set (weekly snapshot): only posts made and results settled before it count. Likes and views have no
+// timestamps, so the snapshot uses the counts at the time it runs.
+function mhPenActive(pen, uid, ref) {
+  const x = pen && pen[uid];
+  return x && Date.parse(x.from) <= ref && ref < Date.parse(x.until) ? x : null;
+}
+function mhRank(posts, cfg, pen, nowMs, cutoffMs) {
+  const by = /* @__PURE__ */ new Map(), cut = cutoffMs || Infinity, ref = Math.min(nowMs, cut);
+  for (const p of posts) {
+    const at = Date.parse(p.createdAt);
+    if (p.removed || p.admin || !(at < cut)) continue;
+    let r = by.get(p.uid);
+    if (!r) by.set(p.uid, r = { uid: p.uid, posts: 0, aiSum: 0, likes: 0, views: 0, hits: 0, settled: 0, due: 0, weeks: /* @__PURE__ */ new Set(), firstAt: at, lastAt: at });
+    r.posts++;
+    r.aiSum += mhAiScore(p).score;
+    r.likes += p.likes.length;
+    r.views += p.views.n;
+    r.firstAt = Math.min(r.firstAt, at);
+    r.lastAt = Math.max(r.lastAt, at);
+    const wk = Math.floor((ref - at) / (7 * MH_DAY));
+    if (wk >= 0 && wk < 4) r.weeks.add(wk);
+    const done = p.result && Date.parse(p.result.at) < cut;
+    if (done && p.result.verified && (p.status === "hit" || p.status === "miss")) {
+      r.settled++;
+      if (p.status === "hit") r.hits++;
+    } else if (!done && ref - at > 3 * MH_DAY) r.due++;
+  }
+  const all = [...by.values()], ranked = all.filter((r) => r.settled >= cfg.minSettled);
+  const maxL = Math.max(0, ...ranked.map((r) => r.likes)), maxV = Math.max(0, ...ranked.map((r) => r.views));
+  for (const r of all) {
+    r.hitRate = r.settled ? r.hits / r.settled * 100 : 0;
+    r.ai = r.posts ? r.aiSum / r.posts : 0;
+    r.likesN = maxL ? Math.min(100, r.likes / maxL * 100) : 0;
+    r.viewsN = maxV ? Math.min(100, r.views / maxV * 100) : 0;
+    r.consistency = r.weeks.size / 4 * 100;
+    r.verification = r.settled + r.due ? r.settled / (r.settled + r.due) * 100 : 100;
+    r.score = MH_W.hit * r.hitRate + MH_W.ai * r.ai + MH_W.likes * r.likesN + MH_W.views * r.viewsN + MH_W.consistency * r.consistency + MH_W.verification * r.verification;
+    const pe = mhPenActive(pen, r.uid, ref);
+    r.penalty = pe ? pe.points : 0;
+    r.points = blaR(r.score - r.penalty, 1);
+    r.rank = null;
+  }
+  ranked.sort((x, y) => y.points - x.points || y.settled - x.settled || x.firstAt - y.firstAt || (x.uid < y.uid ? -1 : 1));
+  ranked.forEach((r, i) => r.rank = i + 1);
+  return { rows: ranked, byUid: by };
+}
+var mhRowSnap = (r) => ({ uid: r.uid, rank: r.rank, points: r.points, score: blaR(r.score, 1), penalty: r.penalty, hitRate: blaR(r.hitRate, 1), ai: blaR(r.ai, 1), likes: r.likes, views: r.views, posts: r.posts, settled: r.settled, hits: r.hits });
+// ---- weekly Top 3 rewards and the inactivity rule, every Sunday at midnight Sydney time ----
+var mhWeekKey = (cutoffMs) => new Date(cutoffMs - 1).toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+var mhWeekRanAt = 0, mhWeekRunning = null;
+function mhWeeklySoon(kv2, nowMs, force) {
+  if (mhWeekRunning) return mhWeekRunning;
+  if (!force && nowMs - mhWeekRanAt < 6e4) return Promise.resolve(null);
+  mhWeekRanAt = nowMs;
+  mhWeekRunning = mhWeekly(kv2, nowMs).catch((e) => {
+    console.error("mh weekly:", e && e.message);
+    return null;
+  }).finally(() => {
+    mhWeekRunning = null;
+  });
+  return mhWeekRunning;
+}
+async function mhWeekly(kv2, nowMs) {
+  const cutoff = Date.parse(bltPeriodStart("week", nowMs)), key = mhWeekKey(cutoff);
+  if ((await kv2.get(MHK.weeks) ?? []).includes(key)) return null;
+  return blaLocked(MH_LOCK, async () => {
+    const uow = mhUow(kv2), nowIso = new Date(nowMs).toISOString();
+    const weeks = await uow.get(MHK.weeks, () => []);
+    if (weeks.includes(key)) return null;
+    const cfg = await mhCfg(kv2), posts = await mhAllPosts(kv2), pen = await uow.get(MHK.pen, () => ({}));
+    const prevKey = weeks[weeks.length - 1], prev = prevKey ? await kv2.get(MHK.week(prevKey)) : null;
+    const penalties = [];
+    for (const r of prev && Array.isArray(prev.rows) ? prev.rows.filter((x) => x.rank <= 3) : []) {
+      const last = Math.max(0, ...posts.filter((p) => p.uid === r.uid && !p.removed && Date.parse(p.createdAt) < cutoff).map((p) => Date.parse(p.createdAt)));
+      if (cutoff - last >= 7 * MH_DAY) {
+        pen[r.uid] = { points: MH_IDLE_POINTS, week: key, from: new Date(cutoff).toISOString(), until: new Date(cutoff + 7 * MH_DAY).toISOString() };
+        penalties.push({ uid: r.uid, points: -MH_IDLE_POINTS });
+      }
+    }
+    for (const u of Object.keys(pen)) if (Date.parse(pen[u].until) < nowMs - 30 * MH_DAY) delete pen[u];
+    uow.put(MHK.pen, pen);
+    const rows = mhRank(posts, cfg, pen, nowMs, cutoff).rows, rewards = [];
+    for (let i = 0; i < 3 && i < rows.length; i++) {
+      const tx = await bpPost(uow, rows[i].uid, MH_WEEK_BP[i], "weekly", nowIso, { ref: `week:${key}:${i + 1}`, reason: `Weekly Middling Top 3: #${i + 1}, week ending ${key}` });
+      if (tx) rewards.push({ uid: rows[i].uid, rank: i + 1, bp: MH_WEEK_BP[i] });
+    }
+    uow.put(MHK.week(key), { key, cutoff: new Date(cutoff).toISOString(), at: nowIso, rows: rows.slice(0, 100).map(mhRowSnap), rewards, penalties });
+    weeks.push(key);
+    uow.put(MHK.weeks, weeks.slice(-104));
+    await uow.commit();
+    return key;
+  });
+}
+// ---- settling NBA middles from the official box score ----
+var mhSetRanAt = 0, mhSetRunning = null;
+function mhSettleSoon(kv2, fetchJson, nowMs, force) {
+  if (mhSetRunning) return mhSetRunning;
+  if (!force && nowMs - mhSetRanAt < 6e4) return Promise.resolve(null);
+  mhSetRanAt = nowMs;
+  mhSetRunning = mhSettle(kv2, fetchJson, nowMs).catch((e) => {
+    console.error("mh settle:", e && e.message);
+    return null;
+  }).finally(() => {
+    mhSetRunning = null;
+  });
+  return mhSetRunning;
+}
+async function mhSettle(kv2, fetchJson, nowMs) {
+  const due = (await mhAllPosts(kv2)).filter((p) => p.status === "open" && !p.removed && p.game && p.mkt);
+  if (!due.length) return { settled: 0 };
+  const boxes = {};
+  for (const p of due) {
+    if (p.game.gameId in boxes) continue;
+    try {
+      boxes[p.game.gameId] = await bltBox(fetchJson, p.game.gameId, nowMs);
+    } catch (e) {
+      boxes[p.game.gameId] = null;
+    }
+  }
+  return blaLocked(MH_LOCK, async () => {
+    const uow = mhUow(kv2), nowIso = new Date(nowMs).toISOString(), who = { by: MH_SETTLER, source: "Official NBA box score" };
+    let settled = 0;
+    for (const d of due) {
+      const p = await uow.get(MHK.post(d.id)), box = boxes[d.game.gameId];
+      if (!p || p.status !== "open" || p.removed || !box || Number(box.gameStatus) !== 3) continue;
+      const pl = bltPlayer(box, p.subject);
+      if (!pl) {
+        if (!p.needsAdmin) {
+          p.needsAdmin = "Player not found in the final box score. Settle it by hand.";
+          uow.put(MHK.post(p.id), p);
+        }
+        continue;
+      }
+      if (String(pl.played) !== "1") mhApplyResult(p, null, true, { ...who, why: "Did not play" }, nowIso);
+      else {
+        const v = bltStat(p.mkt, pl.statistics);
+        if (v === null) continue;
+        mhApplyResult(p, v, false, who, nowIso);
+      }
+      uow.put(MHK.post(p.id), p);
+      settled++;
+    }
+    await uow.commit();
+    return { settled };
+  });
+}
+// ---- reading ----
+function mhCanPost(admin, level, rank, rankedCount, cfg, bal) {
+  if (admin) return { ok: true, free: true };
+  const top3 = !!rank && rank <= 3, boot = cfg.open === "auto" && rankedCount < 3;
+  if (!top3 && !boot) return { ok: false, why: "Earn Top 3 Rank to post this middle." };
+  if (!top3 && level === "novice") return { ok: false, why: "New members can post a middle after their first 3 days." };
+  if (bal < MH_POST_BP) return { ok: false, why: `You need ${MH_POST_BP} Boost Points to publish this middle.` };
+  return { ok: true, boot: !top3 };
+}
+async function mhLevelOf(kv2, user, admin, rk, nowMs) {
+  const row = rk.byUid.get(user.id), rank = row && row.rank || null;
+  if (admin) return { level: "admin", rank };
+  if (rank && rank <= 3) return { level: "elite", rank };
+  return { level: await blaIsNew(kv2, user, nowMs) ? "novice" : "contributor", rank };
+}
+function mhPostOut(p, me, admin, name, rk, follows) {
+  const row = rk.byUid.get(p.uid), rank = !p.admin && row && row.rank || null, live = p.comments.filter((c) => !c.removed);
+  return {
+    id: p.id, author: name(p.uid), authorRank: rank, top3: !!rank && rank <= 3, rank1: rank === 1, admin: !!p.admin, mine: p.uid === me, following: follows.includes(p.uid),
+    at: p.createdAt, sport: p.sport, competition: p.competition, subject: p.subject, market: p.market, game: p.game ? { label: p.game.label, tipUTC: p.game.tipUTC } : null, auto: !!(p.game && p.mkt),
+    over: p.over, under: p.under, stake: p.stake, math: mhMath(p), ai: mhAiScore(p), status: p.status,
+    result: p.result ? { value: p.result.value, outcome: p.result.outcome, side: p.result.side, net: p.result.net, at: p.result.at, by: p.result.by, source: p.result.source, why: p.result.why } : null,
+    views: p.views.n, likes: p.likes.length, liked: p.likes.includes(me), boosts: p.boosts.length, boosted: p.boosts.some((x) => x.uid === me),
+    comments: live.slice(-30).map((c) => ({ id: c.id, author: name(c.uid), text: c.text, at: c.at, mine: c.uid === me })), commentCount: live.length,
+    ...admin ? { needsAdmin: p.needsAdmin || null, removed: p.removed || null } : {}
+  };
+}
+var mhRowOut = (r, name, lastRank, me) => ({ rank: r.rank, name: name(r.uid), mine: r.uid === me, points: r.points, penalty: r.penalty, hitRate: blaR(r.hitRate, 1), ai: blaR(r.ai, 1), posts: r.posts, settled: r.settled, hits: r.hits, likes: r.likes, views: r.views, move: lastRank.has(r.uid) ? lastRank.get(r.uid) - r.rank : null });
+async function mhView(kv2, user, admin, nowMs, url) {
+  const cfg = await mhCfg(kv2), posts = await mhAllPosts(kv2), pen = await kv2.get(MHK.pen) ?? {};
+  const rk = mhRank(posts, cfg, pen, nowMs, null);
+  const weeks = await kv2.get(MHK.weeks) ?? [], last = weeks.length ? await kv2.get(MHK.week(weeks[weeks.length - 1])) : null;
+  const lastRows = last && Array.isArray(last.rows) ? last.rows : [], lastRank = new Map(lastRows.map((r) => [r.uid, r.rank]));
+  const follows = await kv2.get(MHK.follows(user.id)) ?? [];
+  const fq = url.searchParams.get("f"), f = fq === "following" || fq === "mine" ? fq : "all", before = url.searchParams.get("before");
+  let list = posts.filter((p) => admin || !p.removed).reverse();
+  if (f === "following") list = list.filter((p) => follows.includes(p.uid));
+  if (f === "mine") list = list.filter((p) => p.uid === user.id);
+  if (before) {
+    const i = list.findIndex((p) => p.id === before);
+    if (i >= 0) list = list.slice(i + 1);
+  }
+  const page = list.slice(0, MH_PAGE);
+  const name = await blaNames(kv2, [...page.flatMap((p) => [p.uid, ...p.comments.map((c) => c.uid)]), ...rk.rows.slice(0, 20).map((r) => r.uid), ...lastRows.slice(0, 3).map((r) => r.uid)]);
+  const { level, rank } = await mhLevelOf(kv2, user, admin, rk, nowMs);
+  const acct = await kv2.get(BPK.acct(user.id)), mine = rk.byUid.get(user.id), pe = mhPenActive(pen, user.id, nowMs);
+  return {
+    cfg: { open: cfg.open, boostCost: cfg.boostCost, minSettled: cfg.minSettled, postCost: MH_POST_BP, weekly: MH_WEEK_BP, rocket: MH_ROCKET_BP },
+    me: {
+      level, levelName: MH_LEVELS[level], rank, points: mine && mine.rank ? mine.points : null, weekRank: lastRank.get(user.id) || null,
+      bp: { balance: acct ? acct.balance : 0, earned: acct ? acct.earned : 0, spent: acct ? acct.spent : 0 },
+      canPost: mhCanPost(admin, level, rank, rk.rows.length, cfg, acct ? acct.balance : 0), canComment: level !== "novice", canBoost: level !== "novice" && level !== "admin",
+      stats: { posts: mine ? mine.posts : 0, settled: mine ? mine.settled : 0, hits: mine ? mine.hits : 0, hitRate: mine && mine.settled ? blaR(mine.hitRate, 1) : null, likes: mine ? mine.likes : 0 },
+      need: rank || admin ? 0 : Math.max(0, cfg.minSettled - (mine ? mine.settled : 0)), penalty: pe ? { points: pe.points, until: pe.until } : null
+    },
+    ladder: rk.rows.slice(0, 20).map((r) => mhRowOut(r, name, lastRank, user.id)), ranked: rk.rows.length,
+    lastWeek: last ? { key: last.key, top3: lastRows.filter((r) => r.rank <= 3).map((r) => ({ rank: r.rank, name: name(r.uid), points: r.points, mine: r.uid === user.id })) } : null,
+    filter: f, feed: page.map((p) => mhPostOut(p, user.id, admin, name, rk, follows)), more: list.length > MH_PAGE, admin
+  };
+}
+async function mhStats(kv2, nowMs) {
+  const cfg = await mhCfg(kv2), posts = await mhAllPosts(kv2), live = posts.filter((p) => !p.removed), recent = /* @__PURE__ */ new Set(), wk = 7 * MH_DAY;
+  for (const p of live) {
+    if (nowMs - Date.parse(p.createdAt) < wk) recent.add(p.uid);
+    for (const c of p.comments) if (!c.removed && nowMs - Date.parse(c.at) < wk) recent.add(c.uid);
+    for (const x of p.boosts) if (nowMs - Date.parse(x.at) < wk) recent.add(x.uid);
+  }
+  const settled = live.filter((p) => p.result && p.result.verified && (p.status === "hit" || p.status === "miss"));
+  let issued = 0, spent = 0;
+  for (const u of await kv2.get(BPK.members) ?? []) {
+    const a = await kv2.get(BPK.acct(u));
+    if (a) {
+      issued += a.earned;
+      spent += a.spent;
+    }
+  }
+  const rk = mhRank(posts, cfg, await kv2.get(MHK.pen) ?? {}, nowMs, null);
+  const weeks = await kv2.get(MHK.weeks) ?? [], last = weeks.length ? await kv2.get(MHK.week(weeks[weeks.length - 1])) : null;
+  const lastRows = last && Array.isArray(last.rows) ? last.rows : [], lastRank = new Map(lastRows.map((r) => [r.uid, r.rank]));
+  const name = await blaNames(kv2, [...rk.rows.slice(0, 10).map((r) => r.uid), ...lastRows.slice(0, 3).map((r) => r.uid)]);
+  return {
+    published: live.length, removed: posts.length - live.length, open: live.filter((p) => p.status === "open").length, needsAdmin: live.filter((p) => p.needsAdmin && p.status === "open").length,
+    activeContributors: recent.size, likes: live.reduce((n, p) => n + p.likes.length, 0), views: live.reduce((n, p) => n + p.views.n, 0),
+    settled: settled.length, hitRate: settled.length ? blaR(settled.filter((p) => p.status === "hit").length / settled.length * 100, 1) : null, bpIssued: issued, bpSpent: spent,
+    weeklyTop3: lastRows.filter((r) => r.rank <= 3).map((r) => ({ rank: r.rank, name: name(r.uid), points: r.points })), lastWeek: last ? last.key : null,
+    changes: rk.rows.slice(0, 10).map((r) => mhRowOut(r, name, lastRank, null)), cfg
+  };
+}
+async function mhMemberByEmail(kv2, email) {
+  const want = String(email || "").trim().toLowerCase();
+  if (!want) return null;
+  for (const id of await kv2.get(K.members) ?? []) {
+    const r = await kv2.get(K.member(id));
+    if (r && String(r.email || "").toLowerCase() === want) return { id, email: r.email };
+  }
+  return null;
+}
+async function mhRoute(req, route, m, user, admin, kv2, deps, now, url) {
+  const nowMs = mhNowMs(now), nowIso = new Date(nowMs).toISOString(), fetchJson = deps.fetchJson || bltFetch, uid = user.id;
+  try {
+    if (route === "mh") {
+      if (m !== "GET") return deny(405, "GET only");
+      await mhBackfill(kv2, nowIso);
+      mhSettleSoon(kv2, fetchJson, nowMs, false);
+      await mhWeeklySoon(kv2, nowMs, false);
+      return json2(200, await mhView(kv2, user, admin, nowMs, url));
+    }
+    if (route === "mh/games") {
+      if (m !== "GET") return deny(405, "GET only");
+      try {
+        const games = (await bltGames(fetchJson, nowMs)).filter((g) => g.status === 1 && Date.parse(g.tipUTC) > nowMs).map((g) => ({ game: `${g.away} @ ${g.home}`, tipUTC: g.tipUTC }));
+        return json2(200, { games, markets: Object.entries(BLT_MARKET_NAMES).filter(([k]) => k !== "DD").map(([code, name]) => ({ code, name })) });
+      } catch (e) {
+        return json2(200, { games: [], markets: [], error: "Today's NBA schedule isn't available right now." });
+      }
+    }
+    if (route === "mh/bp") {
+      if (m !== "GET") return deny(405, "GET only");
+      return json2(200, await bpHistory(kv2, uid, 60));
+    }
+    if (route === "mh/pending") {
+      if (m !== "GET") return deny(405, "GET only");
+      const list = await kv2.get(PSK(uid)) ?? [];
+      return json2(200, { slips: list.filter((x) => x.status === "pending").reverse() });
+    }
+    if (route === "mh/admin/stats" || route === "mh/admin/config" && m === "GET") {
+      if (!admin) return deny(403, "Admins only");
+      return json2(200, route === "mh/admin/stats" ? await mhStats(kv2, nowMs) : await mhCfg(kv2));
+    }
+    if (m !== "POST" && m !== "PUT") return deny(405, "POST only");
+    const b = await body(req);
+    if (route === "mh/post") {
+      let games = null;
+      if (b.sport === "NBA" && b.game) {
+        try {
+          games = await bltGames(fetchJson, nowMs);
+        } catch (e) {
+          return deny(503, "Today's NBA schedule isn't available right now. Try again, or post without linking a game.");
+        }
+      }
+      const v = mhInput(b, games, nowMs);
+      if (v.error) return deny(400, v.error);
+      if (!blaRateOk("mhpost:" + uid, 6, 36e5, nowMs)) return deny(429, "That's a lot of middles. Try again in a while.");
+      return blaLocked(MH_LOCK, async () => {
+        const cfg = await mhCfg(kv2), posts = await mhAllPosts(kv2), rk = mhRank(posts, cfg, await kv2.get(MHK.pen) ?? {}, nowMs, null);
+        const { level, rank } = await mhLevelOf(kv2, user, admin, rk, nowMs), acct = await kv2.get(BPK.acct(uid));
+        const can = mhCanPost(admin, level, rank, rk.rows.length, cfg, acct ? acct.balance : 0);
+        if (!can.ok) return deny(403, can.why);
+        const dupKey = `${v.ok.subject.toLowerCase()}|${v.ok.over.line}|${v.ok.over.dec}|${v.ok.under.line}|${v.ok.under.dec}`;
+        if (posts.some((p) => p.uid === uid && !p.removed && p.dupKey === dupKey && nowMs - Date.parse(p.createdAt) < MH_DAY)) return deny(409, "You've already posted this middle today.");
+        const uow = mhUow(kv2), id = bltId("M", nowMs);
+        const post = { id, uid, admin: !!admin, ...v.ok, status: "open", result: null, likes: [], views: { n: 0, seen: {} }, comments: [], boosts: [], createdAt: nowIso, dupKey, cost: admin ? 0 : MH_POST_BP, bpTx: null };
+        if (!admin) post.bpTx = (await bpPost(uow, uid, -MH_POST_BP, "publish", nowIso, { ref: "publish:" + id, postId: id, reason: "Published a middle", what: "publish this middle" })).id;
+        uow.put(MHK.post(id), post);
+        const ids = await uow.get(MHK.posts, () => []);
+        ids.push(id);
+        uow.put(MHK.posts, ids.slice(-MH_MAX_POSTS));
+        try {
+          await uow.commit();
+        } catch (e) {
+          console.error("mh publish:", e && e.message);
+          return deny(500, "Publishing failed, so nothing was posted and your Boost Points were put back. Try again.");
+        }
+        if (admin) await blaAudit(kv2, user, "Middling Hub: admin post", `${v.ok.subject}: over ${v.ok.over.line} / under ${v.ok.under.line}`);
+        const a2 = await kv2.get(BPK.acct(uid));
+        return json2(201, { ok: true, id, balance: a2 ? a2.balance : 0 });
+      });
+    }
+    const pid = str(b.id, 40) || str(b.postId, 40);
+    if (route === "mh/like") {
+      if (!blaRateOk("mhlike:" + uid, 60, 6e4, nowMs)) return deny(429, "Slow down a little.");
+      const on = b.on !== false;
+      return blaLocked(MH_LOCK, async () => {
+        const p = pid && await kv2.get(MHK.post(pid));
+        if (!p || p.removed) return deny(404, "That middle has been removed");
+        if (p.uid === uid) return deny(409, "You can't like your own middle");
+        const i = p.likes.indexOf(uid);
+        if (on && i < 0) p.likes.push(uid);
+        else if (!on && i >= 0) p.likes.splice(i, 1);
+        else return json2(200, { likes: p.likes.length, liked: on });
+        await kv2.set(MHK.post(pid), p);
+        return json2(200, { likes: p.likes.length, liked: on });
+      });
+    }
+    if (route === "mh/view") {
+      const ids = Array.isArray(b.ids) ? b.ids.filter((x) => typeof x === "string" && x.length <= 40).slice(0, MH_PAGE) : [];
+      if (!ids.length || !blaRateOk("mhview:" + uid, 30, 6e4, nowMs)) return json2(200, { counted: 0 });
+      return blaLocked(MH_LOCK, async () => {
+        let n = 0;
+        for (const id of ids) {
+          const p = await kv2.get(MHK.post(id));
+          if (!p || p.removed || p.uid === uid || p.views.seen[uid]) continue;
+          p.views.seen[uid] = nowIso;
+          p.views.n++;
+          n++;
+          await kv2.set(MHK.post(id), p);
+        }
+        return json2(200, { counted: n });
+      });
+    }
+    if (route === "mh/comment") {
+      if (!admin && await blaIsNew(kv2, user, nowMs)) return deny(403, "New members can comment after their first 3 days.");
+      if (!blaRateOk("mhcom:" + uid, 20, 6e5, nowMs)) return deny(429, "That's a lot of comments. Try again in a few minutes.");
+      const text = clean(b.text, 500);
+      if (text.length < 2) return deny(400, "Write a comment first");
+      return blaLocked(MH_LOCK, async () => {
+        const p = pid && await kv2.get(MHK.post(pid));
+        if (!p || p.removed) return deny(404, "That middle has been removed");
+        if (p.comments.some((c) => c.uid === uid && !c.removed && c.text === text)) return deny(409, "You've already said that");
+        p.comments.push({ id: bltId("C", nowMs), uid, text, at: nowIso });
+        if (p.comments.length > 300) p.comments = p.comments.slice(-300);
+        await kv2.set(MHK.post(pid), p);
+        return json2(201, { ok: true, comments: p.comments.filter((c) => !c.removed).length });
+      });
+    }
+    if (route === "mh/boost") {
+      if (admin) return deny(403, "Admins don't have Boost Points");
+      if (await blaIsNew(kv2, user, nowMs)) return deny(403, "New members can boost after their first 3 days.");
+      return blaLocked(MH_LOCK, async () => {
+        const cfg = await mhCfg(kv2), uow = mhUow(kv2), p = pid && await uow.get(MHK.post(pid));
+        if (!p || p.removed) return deny(404, "That middle has been removed");
+        if (p.uid === uid) return deny(409, "You can't boost your own middle");
+        if (p.boosts.some((x) => x.uid === uid)) return deny(409, "You've already boosted this middle");
+        if (cfg.boostCost > 0) await bpPost(uow, uid, -cfg.boostCost, "boost", nowIso, { ref: "boost:" + pid, postId: pid, reason: "Boosted a middle", what: "boost this middle" });
+        p.boosts.push({ uid, at: nowIso, cost: cfg.boostCost });
+        uow.put(MHK.post(pid), p);
+        await uow.commit();
+        const a2 = await kv2.get(BPK.acct(uid));
+        return json2(200, { ok: true, boosts: p.boosts.length, balance: a2 ? a2.balance : 0 });
+      });
+    }
+    if (route === "mh/follow") {
+      const on = b.on !== false;
+      return blaLocked(MH_LOCK, async () => {
+        const p = pid && await kv2.get(MHK.post(pid));
+        if (!p) return deny(404, "That middle has been removed");
+        if (p.uid === uid) return deny(409, "That's your own middle");
+        const list = await kv2.get(MHK.follows(uid)) ?? [], i = list.indexOf(p.uid);
+        if (on && i < 0) list.push(p.uid);
+        if (!on && i >= 0) list.splice(i, 1);
+        await kv2.set(MHK.follows(uid), list.slice(-500));
+        return json2(200, { following: on });
+      });
+    }
+    if (route === "mh/slip") {
+      return blaLocked("ps:" + uid, async () => {
+        const p = pid && await kv2.get(MHK.post(pid));
+        if (!p || p.removed) return deny(404, "That middle has been removed");
+        const list = await kv2.get(PSK(uid)) ?? [];
+        if (list.some((x) => x.postId === pid && x.status === "pending")) return deny(409, "That middle is already in your Pending slips");
+        list.push({ id: bltId("P", nowMs), postId: pid, from: "Middling Hub", createdAt: nowIso, status: "pending", sport: p.sport, competition: p.competition, subject: p.subject, market: p.market, game: p.game ? { label: p.game.label, tipUTC: p.game.tipUTC } : null, over: { ...p.over }, under: { ...p.under }, stakePerSide: p.stake || null });
+        await kv2.set(PSK(uid), list.slice(-100));
+        return json2(201, { ok: true, pending: list.filter((x) => x.status === "pending").length });
+      });
+    }
+    if (route === "mh/pending/remove") {
+      return blaLocked("ps:" + uid, async () => {
+        const list = await kv2.get(PSK(uid)) ?? [], x = list.find((s2) => s2.id === pid && s2.status === "pending");
+        if (!x) return deny(404, "That pending slip is gone");
+        x.status = "removed";
+        x.removedAt = nowIso;
+        await kv2.set(PSK(uid), list);
+        return json2(200, { ok: true });
+      });
+    }
+    if (!route.startsWith("mh/admin/")) return deny(404, "Not found");
+    if (!admin) return deny(403, "Admins only");
+    if (route === "mh/admin/settle") {
+      const isVoid = b.void === true, value = num2(b.value);
+      if (!isVoid && value === null) return deny(400, "Enter the final result, or void it");
+      return blaLocked(MH_LOCK, async () => {
+        const p = pid && await kv2.get(MHK.post(pid));
+        if (!p || p.removed) return deny(404, "That middle has been removed");
+        const was = p.status;
+        mhApplyResult(p, value, isVoid, { by: user.email || user.id, source: "Admin", why: isVoid ? clean(b.reason, 120) || "Voided by an admin" : null }, nowIso);
+        await kv2.set(MHK.post(pid), p);
+        await blaAudit(kv2, user, "Middling Hub: settle", `${p.subject} over ${p.over.line} / under ${p.under.line}: ${isVoid ? "void" : value + " = " + p.status}${was !== "open" ? " (was " + was + ")" : ""}`);
+        return json2(200, { ok: true, status: p.status, result: p.result });
+      });
+    }
+    if (route === "mh/admin/remove") {
+      return blaLocked(MH_LOCK, async () => {
+        const p = pid && await kv2.get(MHK.post(pid));
+        if (!p) return deny(404, "No such middle");
+        if (b.restore === true) delete p.removed;
+        else p.removed = { by: user.email || user.id, at: nowIso, reason: clean(b.reason, 120) || null };
+        await kv2.set(MHK.post(pid), p);
+        await blaAudit(kv2, user, b.restore === true ? "Middling Hub: restore post" : "Middling Hub: remove post", `${p.subject}: over ${p.over.line} / under ${p.under.line}`);
+        return json2(200, { ok: true, removed: p.removed || null });
+      });
+    }
+    if (route === "mh/admin/config") {
+      const cur = await mhCfg(kv2), next = { ...cur };
+      if (b.open !== void 0) {
+        if (b.open !== "auto" && b.open !== "top3") return deny(400, "open must be auto or top3");
+        next.open = b.open;
+      }
+      if (b.boostCost !== void 0) {
+        if (!(Number.isInteger(b.boostCost) && b.boostCost >= 0 && b.boostCost <= 10)) return deny(400, "Boost cost is a whole number from 0 to 10");
+        next.boostCost = b.boostCost;
+      }
+      if (b.minSettled !== void 0) {
+        if (!(Number.isInteger(b.minSettled) && b.minSettled >= 1 && b.minSettled <= 20)) return deny(400, "Results needed to rank is a whole number from 1 to 20");
+        next.minSettled = b.minSettled;
+      }
+      next.updatedAt = nowIso;
+      next.updatedBy = user.email || user.id;
+      await kv2.set(MHK.cfg, next);
+      await blaAudit(kv2, user, "Middling Hub settings", `posting ${next.open}, boost ${next.boostCost} BP, rank after ${next.minSettled} results`);
+      return json2(200, next);
+    }
+    if (route === "mh/admin/bp") {
+      const amount = num2(b.amount), reason = clean(b.reason, 120);
+      if (!(Number.isInteger(amount) && amount !== 0 && Math.abs(amount) <= 100)) return deny(400, "Amount is a whole number from -100 to 100, not 0");
+      if (reason.length < 3) return deny(400, "Give a reason, for the ledger");
+      const mem = await mhMemberByEmail(kv2, b.email);
+      if (!mem) return deny(404, "No member with that email");
+      return blaLocked(MH_LOCK, async () => {
+        const uow = mhUow(kv2), tx = await bpPost(uow, mem.id, amount, "adjust", nowIso, { ref: "adjust:" + bltId("A", nowMs), reason: "Admin: " + reason, by: user.email || user.id, what: "take that many" });
+        await uow.commit();
+        await blaAudit(kv2, user, "Boost Points adjusted", `${mem.email}: ${amount > 0 ? "+" : ""}${amount} (${reason})`);
+        return json2(200, { ok: true, balance: tx.next });
+      });
+    }
+    if (route === "mh/admin/week-run") return json2(200, { ran: await mhWeeklySoon(kv2, nowMs, true) });
+    if (route === "mh/admin/settle-run") return json2(200, await mhSettleSoon(kv2, fetchJson, nowMs, true) || { settled: 0 });
+    return deny(404, "Not found");
+  } catch (e) {
+    if (e instanceof BltErr) return deny(e.status, e.message);
+    throw e;
+  }
+}
+if (!process.env.BLA_BLT_NO_TIMER) {
+  const t = setInterval(() => {
+    const k = kv(), n = Date.now();
+    mhSettleSoon(k, bltFetch, n, false);
+    mhWeeklySoon(k, n, false);
+  }, 3e5);
+  if (t.unref) t.unref();
+}
 async function handle(req, deps) {
   const { user, kv: kv2 } = deps;
   const now = (deps.now ?? (() => /* @__PURE__ */ new Date()))();
@@ -1792,6 +2493,7 @@ async function handle(req, deps) {
     if (!shown(vis, admin, "slip")) return deny(403, "Not available");
     return bltRoute(req, route, m, user, admin, kv2, deps, now, url);
   }
+  if (route === "mh" || route.startsWith("mh/")) return mhRoute(req, route, m, user, admin, kv2, deps, now, url);
   switch (route) {
     case "home": {
       if (m !== "GET") return deny(405, "GET only");
@@ -2171,6 +2873,7 @@ async function handle(req, deps) {
         const next = { v: 1, startedAt: rk && rk.startedAt || at, levels: [...levels, { level, at, slip: { trackId: q.trackId, label: q.label, date: q.date, odds: q.odds } }], completedAt: level >= BLA_ROCKET_LEVELS ? at : null };
         await kv2.set(K.rocket(user.id), next);
         await blaAudit(kv2, user, "Rocket Ladder level " + level, `slip ${q.trackId} (${q.date})`);
+        await mhRocketAward(kv2, user.id, q.trackId, level, at);
         return json2(200, blaRocketView(next, me.entries, ver));
       });
     }
