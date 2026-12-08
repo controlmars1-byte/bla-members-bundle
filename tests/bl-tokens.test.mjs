@@ -260,5 +260,7 @@ test("members can only bet selections shown in Ai Watching or Today's props, at 
     const ok = await s.api(me, "blt/slips", "POST", { mode: "singles", stake: 5, legs: [{ ...POD, odds: 3 }] });
     assert.equal(ok.status, 201); assert.equal(ok.json.placed[0].odds, 1.18, "the listed price, not the member's");
     assert.equal((await s.api(me, "blt/slips", "POST", { mode: "singles", stake: 5, legs: [leg("Steph Curry", "3PM", 3.5, 1.5, "GSW @ NOP")] })).status, 201, "Ai Watching line");
+    const w = (await s.api(me, "blt")).json.wallet;
+    assert.equal(w.earned, 1000); assert.equal(w.spent, 10); assert.equal(w.recent[0].type, "stake"); assert.equal(w.recent[0].next, 990);
   } finally { await s.stop(); }
 });
