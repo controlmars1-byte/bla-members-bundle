@@ -1,0 +1,120 @@
+// LOLNBA — player simulation step. SHARED by client (M1 solo, M3 prediction) and
+// game-server (M2 authority). Fixed timestep, deterministic for the same inputs.
+
+import { SIM, PLAYER } from "./constants.js";
+import { resolveObstacles, groundAt, clamp, FINISH_Z } from "./course.js";
+
+export function makePlayerState(characterId) {
+  return {
+    characterId,
+    x: 0, y: 0, z: 0,
+    vx: 0, vy: 0, vz: 0,
+    grounded: true, falling: false,
+    dive: 0, diveCd: 0, stun: 0,
+    jumpHeld: false, diveHeld: false,
+    lastSafeX: 0, lastSafeZ: 0,
+    finished: false, finishTime: null,
+    hits: 0, falls: 0,
+    facing: 0,
+  };
+}
+
+export function sanitiseInput(raw) {
+  const f = (v) => (Number.isFinite(v) ? clamp(v, -1, 1) : 0);
+  return { x: f(raw?.x), forward: f(raw?.forward), jump: raw?.jump === true, dive: raw?.dive === true };
+}
+
+// Advances p by one SIM.dt using `input`. `t` is raceTime at the START of the step.
+// Returns an array of events for feedback (sfx/camera shake/HUD).
+export function stepPlayer(p, input, t) {
+  if (p.finished) return [];
+  const dt = SIM.dt;
+  const events = [];
+
+  if (p.stun > 0) p.stun = Math.max(0, p.stun - dt);
+  if (p.diveCd > 0) p.diveCd = Math.max(0, p.diveCd - dt);
+
+  const canAct = p.stun <= 0 && !p.falling;
+
+  // ----- dive -----
+  if (canAct && input.dive && !p.diveHeld && p.diveCd <= 0 && p.grounded) {
+    p.dive = PLAYER.diveDuration; p.diveCd = PLAYER.diveCooldown; events.push("dive");
+  }
+  p.diveHeld = input.dive;
+  if (p.dive > 0) p.dive = Math.max(0, p.dive - dt);
+
+  // ----- jump -----
+  if (canAct && input.jump && !p.jumpHeld && p.grounded && p.dive <= 0) {
+    p.vy = PLAYER.jumpVelocity; p.grounded = false; events.push("jump");
+  }
+  p.jumpHeld = input.jump;
+
+  // ----- horizontal -----
+  let targetVx = 0, targetVz = 0;
+  if (canAct) {
+    if (p.dive > 0) {
+      targetVz = PLAYER.diveSpeed; targetVx = input.x * PLAYER.strafeSpeed * 0.35;
+    } else {
+      targetVx = input.x * PLAYER.strafeSpeed;
+      targetVz = Math.max(0, input.forward) * PLAYER.baseSpeed; // no reversing (keeps server sim simple)
+    }
+  }
+  const air = p.grounded ? 1 : 0.6;
+  p.vx += clamp(targetVx - p.vx, -PLAYER.accel * dt * air, PLAYER.accel * dt * air);
+  p.vz += clamp(targetVz - p.vz, -PLAYER.accel * dt * air, PLAYER.accel * dt * air);
+
+  // ----- vertical -----
+  p.vy += PLAYER.gravity * dt;
+  p.x = clamp(p.x + p.vx * dt, -SIM.laneHalfWidth, SIM.laneHalfWidth);
+  p.z = Math.max(0, p.z + p.vz * dt);
+  p.y += p.vy * dt;
+
+  if (Math.abs(p.vx) > 0.2 || Math.abs(p.vz) > 0.2) p.facing = Math.atan2(p.vx, p.vz);
+
+  // ----- ground -----
+  if (!p.falling) {
+    const solid = groundAt(p.x, p.z, t);
+    if (p.y <= 0) {
+      if (solid) {
+        if (!p.grounded) events.push("land");
+        p.y = 0; p.vy = 0; p.grounded = true;
+      } else {
+        p.grounded = false; p.falling = true; events.push("fall");
+      }
+    } else {
+      p.grounded = false;
+    }
+    if (p.grounded && solid && p.stun <= 0) { p.lastSafeX = p.x; p.lastSafeZ = p.z; }
+  }
+
+  // ----- obstacles -----
+  if (!p.falling) {
+    for (const e of resolveObstacles(p, t)) {
+      events.push(e);
+      if (e === "fall") p.falling = true;
+    }
+  }
+
+  // ----- falling / respawn -----
+  if (p.falling) {
+    p.vx = 0; p.vz = 0;
+    if (p.y < PLAYER.fallY) {
+      p.falls += 1;
+      p.x = p.lastSafeX; p.z = Math.max(0, p.lastSafeZ - 3); p.y = PLAYER.respawnHeight;
+      p.vy = 0; p.falling = false; p.grounded = false; p.stun = 0.4;
+      events.push("respawn");
+    }
+  }
+
+  // ----- finish -----
+  if (p.z >= FINISH_Z && !p.finished) {
+    p.finished = true; p.finishTime = t + dt; p.z = FINISH_Z; p.vx = 0; p.vz = 0;
+    events.push("finish");
+  }
+  return events;
+}
+
+// Server-side sanity (used in M2): the furthest a player can legally move in one step.
+export function maxStepDistance() {
+  return PLAYER.maxSpeed * SIM.dt * 1.5;
+}
