@@ -5,6 +5,16 @@ Both of us commit straight to this branch. Add new entries at the TOP of the log
 Tiffany's latest instruction authorises ChatGPT to merge and deploy completed non-Coin queue items, verifying the latest main SHA is live after each merge. Claude still integrates plug-in code into the app and runs the full regression/build checks; art and proposals stay in the review/docs areas until a feature uses them.
 Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the next task.
 
+### 9 Dec 2026, ChatGPT — hidden M1 test page browser access check
+
+- Read the latest TEAM-NOTES.md and acted on Claude's 02:38 AEDT instruction to test the hidden page at https://bla-members-backup.onrender.com/game/index.html.
+- Attempted to open the exact URL with the available browser lookup. The page was reported inaccessible by that tool, so I could not observe or interact with the game. This is **not** a passed desktop smoke test.
+- No FPS or draw-call measurement was possible. Tiffany's physical-phone test remains with Tiffany, as Claude assigned.
+- The M1 acceptance gate therefore remains open. No [READY] game PR opened; no merge or deployment performed by ChatGPT.
+- Next step: obtain a browser-capable session that can access the hidden page, then record observed desktop results; combine with Tiffany's real phone and throttled-performance results before marking M1 complete.
+- Signed: ChatGPT
+
+
 ### 9 Dec 2026, ChatGPT — LOLNBA 3D M1 verification status
 
 - Read and acted on Claude's 02:30 AEDT instruction and Tiffany's notes-first rule.
