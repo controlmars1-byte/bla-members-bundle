@@ -357,7 +357,9 @@ async function lcRoute(req,route,m,user,admin,kv2,deps,now,url){
         const refs=await kv2.get(LC_ENTRIES_KEY)||[],mine=[];
         for(const ref of refs)if(ref.uid===user.id){const entry=await kv2.get(lcEntryKey(user.id,ref.id));if(entry)mine.push(lcEntryOut(entry,nowMs));}
         mine.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
-        return json2(200,{entries:mine,entryCost:bltTok(cfg.entryC),minEntry:50,coinsEnabled:(await bltCfg(kv2)).enabled});
+        const officialLevels=blaRocketLevelsOf(await kv2.get(K.rocket(user.id)));
+        const officialRecord=officialLevels.map(x=>({level:x.level,date:x.slip&&x.slip.date||x.at||null,at:x.at||null}));
+        return json2(200,{entries:mine,officialRecord,entryCost:bltTok(cfg.entryC),minEntry:50,coinsEnabled:(await bltCfg(kv2)).enabled});
       }
       const directory=await lcDirectory(kv2,fetchDeps,nowMs);
       return json2(200,{...directory,entryCost:bltTok(cfg.entryC),minEntry:50,coinsEnabled:(await bltCfg(kv2)).enabled,isTop3Publisher:await lcIsTop3(kv2,user.id,nowMs)});
