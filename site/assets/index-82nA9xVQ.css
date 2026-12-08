@@ -962,3 +962,7 @@ html:not([data-mb-style=d]) .aw-rate.is-poor { color: #fca5a5; }
 /* COURT KINGZ gold glow with the gold palette */
 html[data-mb-palette=gold],html:not([data-mb-palette]){--glow: 216,180,90}
 html[data-mb-palette=gold] .ck-name small,html:not([data-mb-palette]) .ck-name small{color:#D8B45A}
+
+.bla-ps{position:relative;z-index:2}
+.bla-ps-b{opacity:1!important;color:#f5f7ff!important;background:rgba(15,18,28,.92)!important;border-color:rgba(216,180,90,.55)!important}
+.bla-ps-b.is-on{background:rgba(216,180,90,.22)!important;border-color:#D8B45A!important;color:#fff!important}
