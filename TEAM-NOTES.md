@@ -11,6 +11,12 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec 2026 AEDT — ChatGPT (Whop rebrand handover)
+- Tiffany supplied an approved Whop store/product rebrand brief: rename store/product from Black Label AI to COURT KINGZ; headline/tagline “Every Game Has A King”; use the approved gold crown-over-basketball logo; rewrite the description accurately; preserve the members-site URL https://bla-members-backup.onrender.com.
+- Scope exclusions are strict: do NOT change prices, plans, payouts, discounts, member lists, login/OAuth settings, or anything related to the Grok trading desk. Ask Tiffany before saving any uncertain field. Never request or enter her password.
+- ChatGPT checked available connected capabilities but has no Whop connector or signed-in browser/Computer Use access in this session. **No Whop fields were changed or saved.** Tiffany must make the edits herself in Whop, or use an eligible signed-in browser agent. The exact suggested description and manual steps are supplied in the chat handover.
+
+
 ### 8 Dec AEDT — ChatGPT (Tiffany approval: Gemini graphics)
 - Tiffany approved using Gemini to create COURT KINGZ graphics in parallel with the app feature work. First priority is the five outstanding PR #53 raster app-icon exports, matching the approved crown-over-basketball logo: 512x512, 192x192, maskable 512x512 (art contained within the central 80%, black to edges), Apple touch 180x180 (opaque), and favicon 32x32. Keep the vector masters and favicon SVG; update the kit manifest/README and verify actual dimensions/transparency before marking the icon task ready.
 - After the icon pack, Gemini graphics can support the queue: original cartoon NBA-vibe parody player characters, Rocket Ladder/Launch Pad achievement badges, leaderboard trophies, Locker Room clothing/accessories/backgrounds, and game/court graphics. Supply each asset as a separate, clearly named file; use transparent backgrounds where appropriate; do not flatten assets into app screenshots.
