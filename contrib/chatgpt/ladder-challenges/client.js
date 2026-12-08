@@ -1,12 +1,12 @@
 // COURT KINGZ Member Ladder Challenges.
 function blaLadderChallenges({admin=false}){
   const [dir,setDir]=S.useState(null),[mine,setMine]=S.useState([]),[error,setError]=S.useState(""),[busy,setBusy]=S.useState("");
-  const [name,setName]=S.useState(""),[createSource,setCreateSource]=S.useState("member"),[createLegs,setCreateLegs]=S.useState(["",""]);
+  const [name,setName]=S.useState(""),[createLegs,setCreateLegs]=S.useState(["",""]);
   const [selecting,setSelecting]=S.useState(""),[selectLegs,setSelectLegs]=S.useState(["",""]);
   const [editing,setEditing]=S.useState(""),[editLegs,setEditLegs]=S.useState(["",""]);
   const [adminEntry,setAdminEntry]=S.useState("50");
   const load=async()=>{
-    try{const [d,m]=await Promise.all([Te("ladders","GET"),Te("ladders/mine","GET")]);setDir(d);setMine(m.entries||[]);setError("");}
+    try{const [d,m]=await Promise.all([Te("ladders","GET"),Te("ladders/mine","GET")]);setDir(d);setMine(m.entries||[]);setAdminEntry(String(d.entryCost||50));setError("");}
     catch(e){setError(e&&e.message||"Member Ladders could not load.");}
   };
   S.useEffect(()=>{load();},[]);
@@ -17,8 +17,8 @@ function blaLadderChallenges({admin=false}){
   const showTime=t=>{try{return new Date(t).toLocaleString("en-AU",{timeZone:"Australia/Melbourne",weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});}catch(e){return t||"";}};
   const request=async(path,payload,success)=>{
     setBusy(path);setError("");
-    try{await Te(path,"POST",payload);setSelecting("");setEditing("");await load();}
-    catch(e){setError(e&&e.message||"That action could not be completed.");}
+    try{await Te(path,"POST",payload);setSelecting("");setEditing("");await load();return true;}
+    catch(e){setError(e&&e.message||"That action could not be completed.");return false;}
     finally{setBusy("");}
   };
   const chooseOptions=(values,setter,index,value)=>setter(v=>{const n=v.slice();n[index]=value;return n;});
@@ -28,9 +28,8 @@ function blaLadderChallenges({admin=false}){
     if(!legs.length||legs.length>2){setError("Choose one or two currently listed props.");return;}
     const fee=Number(dir&&dir.entryCost||50);
     if(typeof window!=="undefined"&&!window.confirm("Create this "+(type==="top3"?"Top 3":"member")+" ladder for "+fee+" virtual Coins? The entry fee is charged once."))return;
-    setCreateSource(type);
-    await request("ladders/create",{name,sourceType:type,legs,requestId:reqId()});
-    setName("");setCreateLegs(["",""]);
+    const ok=await request("ladders/create",{name,sourceType:type,legs,requestId:reqId()});
+    if(ok){setName("");setCreateLegs(["",""]);}
   };
   const follow=async(templateId,label)=>{
     const fee=Number(dir&&dir.entryCost||50);
@@ -67,7 +66,7 @@ function blaLadderChallenges({admin=false}){
     return a.jsxs("label",{className:"lc-select-row",children:[
       a.jsx("span",{children:"LEG "+(i+1)+(isLocked?" · LOCKED":"")}),
       a.jsx("select",{value:values[i]||"",disabled:isLocked,onChange:e=>chooseOptions(values,setter,i,e.target.value),children:[
-        a.jsx("option",{value:"",children:isLocked?"Locked at tip-off":"Choose an available player prop"}),
+        isLocked?a.jsx("option",{value:"locked:"+i,children:"Locked at tip-off"}):a.jsx("option",{value:"",children:"Choose an available player prop"}),
         ...(isLocked?[]:opts.map(x=>a.jsx("option",{value:optionKey(x),children:x.player+" · "+(x.side==="under"?"Under":"Over")+" "+x.lineNum+" "+x.market+" @ "+Number(x.odds).toFixed(2)+" · "+x.game},optionKey(x))))
       ]})
     ]},"leg-"+i);
@@ -111,7 +110,7 @@ function blaLadderChallenges({admin=false}){
         const attempt=[...(entry.attempts||[])].reverse().find(x=>x.level===entry.currentLevel&&x.status==="open");
         const label=entry.status==="completed"?"COMPLETED":entry.status==="lost"?"LOST":entry.status==="expired"?"EXPIRED":entry.status==="payout_review"?"PAYOUT REVIEW":"ACTIVE";
         return a.jsxs("article",{className:"lc-entry",children:[
-          a.jsxs("header",{className:"lc-entry-head",children:[a.jsxs("div",{children:[a.jsx("b",{children:entry.name}),a.jsx("small",{children:sourceLabel(entry.sourceType)+" · "+(entry.sourceName||"You")})]}),a.jsx("span",{className:"lc-state lc-"+entry.status,children:label})]}),
+          a.jsxs("header",{className:"lc-entry-head",children:[a.jsxs("div",{children:[a.jsx("b",{children:entry.name}),a.jsx("small",{children:(entry.isCreator?"CREATED BY YOU":"FOLLOWED")+" · "+sourceLabel(entry.sourceType)+" · "+(entry.sourceName||"You")})]}),a.jsx("span",{className:"lc-state lc-"+entry.status,children:label})]}),
           a.jsxs("div",{className:"lc-entry-stats",children:[
             a.jsxs("span",{children:["LEVEL ",Math.min(10,entry.currentLevel-1),"/10"]}),
             a.jsxs("span",{children:["ROLLOVER ",blaTkF(entry.rolloverCoins)]}),
