@@ -121,7 +121,7 @@ try {
   await page.getByTestId("forum-reply-send").click();
   await page.getByText("EXAMPLE browser approved reply", { exact: true }).waitFor();
 
-  await page.getByRole("button", { name: /^(Tools|Betting tools)$/ }).first().click();
+  await page.getByTestId("tool-middle").scrollIntoViewIfNeeded();
   await page.getByTestId("tool-middle").waitFor();
   const add = page.getByRole("button", { name: "Add to Pending", exact: true });
   await add.waitFor();
@@ -136,7 +136,7 @@ try {
   await add.click();
   await page.getByText("That middle is already in your Pending slips.", { exact: true }).waitFor();
 
-  await page.getByRole("button", { name: /^(Slip|Bet slip)$/ }).first().click();
+  await page.locator(".ps-wrap").scrollIntoViewIfNeeded();
   await page.locator(".ps-wrap").waitFor();
   await page.getByText("EXAMPLE browser matchup", { exact: true }).waitFor();
   assert.ok(psPendingRequests.length > 0, "new Pending Slips panel requested its member list");
