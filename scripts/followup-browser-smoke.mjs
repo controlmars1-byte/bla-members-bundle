@@ -121,7 +121,7 @@ try {
   await page.getByTestId("forum-reply-send").click();
   await page.getByText("EXAMPLE browser approved reply", { exact: true }).waitFor();
 
-  await page.getByRole("button", { name: "Tools", exact: true }).first().click();
+  await page.getByRole("button", { name: /^(Tools|Betting tools)$/ }).first().click();
   await page.getByTestId("tool-middle").waitFor();
   const add = page.getByRole("button", { name: "Add to Pending", exact: true });
   await add.waitFor();
