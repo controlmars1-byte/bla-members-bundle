@@ -52,3 +52,33 @@ test("public leaderboard rows remove internal member IDs",()=>{
   assert.match(source,/const publicRows=rows\.map\(\(\{uid,\.\.\.row\}\)=>row\)/);
   assert.match(source,/rows:publicRows/);
 });
+
+test("invalid calendar dates and months are rejected",()=>{
+  assert.equal(api.lbPeriodInfo("day",now,"2026-02-31"),null);
+  assert.equal(api.lbPeriodInfo("month",now,"2026-13"),null);
+});
+test("ranking sums positive eligible BP only and never uses Coins balances",async()=>{
+  const context={
+    BPK:{members:"bp/members",acct:u=>"bp/acct/"+u,tx:(u,mo)=>"bp/tx/"+u+"/"+mo},
+    BK:{slips:u=>"blt/slips/"+u},
+    K:{profile:u=>"profile/"+u},
+    blaNames:async(kv,ids)=>id=>id==="u1"?"@king":"@queen"
+  };
+  vm.runInNewContext(source,context);
+  const store={
+    "bp/members":["u1","u2"],
+    "bp/acct/u1":{months:["2026-12"],balance:999999},
+    "bp/acct/u2":{months:["2026-12"],balance:1},
+    "bp/tx/u1/2026-12":[{amount:5,type:"rocket",at:"2026-12-08T12:00:00Z"},{amount:100,type:"adjust",at:"2026-12-08T12:00:00Z"}],
+    "bp/tx/u2/2026-12":[{amount:10,type:"weekly",at:"2026-12-08T12:00:00Z"}],
+    "profile/u1":{username:"king"},"profile/u2":{username:"queen"},
+    "blt/slips/u1":[],"blt/slips/u2":[]
+  };
+  const kv={get:async key=>store[key]??null};
+  const info={startDate:"2026-12-08",endDate:"2026-12-09"};
+  const rows=await context.lbBuild(kv,info);
+  assert.equal(rows[0].username,"queen");
+  assert.equal(rows[0].points,10);
+  assert.equal(rows[1].username,"king");
+  assert.equal(rows[1].points,5);
+});
