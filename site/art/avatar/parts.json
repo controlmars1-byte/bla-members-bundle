@@ -1,0 +1,582 @@
+{
+  "schemaVersion": 1,
+  "title": "COURT KINGZ Original Avatar Parts",
+  "canvas": {
+    "width": 512,
+    "height": 512,
+    "viewBox": "0 0 512 512",
+    "transparent": true
+  },
+  "coordinateSystem": "Every SVG uses the same 512x512 viewBox. Stack in ascending layerOrder; items at the same layerOrder are alternatives unless otherwise noted.",
+  "usage": {
+    "colourToken": "currentColor",
+    "layering": "Place each SVG as a full-canvas transparent layer. Apply defaultColour as the CSS color/currentColor value.",
+    "recommendedDefaults": [
+      "skin/warm",
+      "head-shapes/soft-jaw",
+      "eyes/classic",
+      "brows/natural",
+      "mouths/smile",
+      "hair/curly-top-black",
+      "jerseys/royal",
+      "shorts/court",
+      "socks/crew",
+      "shoes/high-top"
+    ]
+  },
+  "parts": [
+    {
+      "id": "skin-porcelain",
+      "category": "skin-tone",
+      "file": "skin/porcelain.svg",
+      "layerOrder": 40,
+      "defaultColour": "#F5D7C5"
+    },
+    {
+      "id": "skin-fair",
+      "category": "skin-tone",
+      "file": "skin/fair.svg",
+      "layerOrder": 40,
+      "defaultColour": "#EBC1A3"
+    },
+    {
+      "id": "skin-peach",
+      "category": "skin-tone",
+      "file": "skin/peach.svg",
+      "layerOrder": 40,
+      "defaultColour": "#DDA17E"
+    },
+    {
+      "id": "skin-warm",
+      "category": "skin-tone",
+      "file": "skin/warm.svg",
+      "layerOrder": 40,
+      "defaultColour": "#C98561"
+    },
+    {
+      "id": "skin-copper",
+      "category": "skin-tone",
+      "file": "skin/copper.svg",
+      "layerOrder": 40,
+      "defaultColour": "#A96849"
+    },
+    {
+      "id": "skin-brown",
+      "category": "skin-tone",
+      "file": "skin/brown.svg",
+      "layerOrder": 40,
+      "defaultColour": "#875238"
+    },
+    {
+      "id": "skin-deep",
+      "category": "skin-tone",
+      "file": "skin/deep.svg",
+      "layerOrder": 40,
+      "defaultColour": "#633D30"
+    },
+    {
+      "id": "skin-espresso",
+      "category": "skin-tone",
+      "file": "skin/espresso.svg",
+      "layerOrder": 40,
+      "defaultColour": "#3D2925"
+    },
+    {
+      "id": "head-shapes-soft-jaw",
+      "category": "head-shape",
+      "file": "head-shapes/soft-jaw.svg",
+      "layerOrder": 41,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "head-shapes-strong-jaw",
+      "category": "head-shape",
+      "file": "head-shapes/strong-jaw.svg",
+      "layerOrder": 41,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "head-shapes-round-cheeks",
+      "category": "head-shape",
+      "file": "head-shapes/round-cheeks.svg",
+      "layerOrder": 41,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "head-shapes-angular",
+      "category": "head-shape",
+      "file": "head-shapes/angular.svg",
+      "layerOrder": 41,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "hair-close-crop-black",
+      "category": "hairstyle",
+      "file": "hair/close-crop-black.svg",
+      "layerOrder": 25,
+      "defaultColour": "#201B20"
+    },
+    {
+      "id": "hair-close-crop-brown",
+      "category": "hairstyle",
+      "file": "hair/close-crop-brown.svg",
+      "layerOrder": 25,
+      "defaultColour": "#513329"
+    },
+    {
+      "id": "hair-close-crop-blonde",
+      "category": "hairstyle",
+      "file": "hair/close-crop-blonde.svg",
+      "layerOrder": 25,
+      "defaultColour": "#D9A84E"
+    },
+    {
+      "id": "hair-curly-top-black",
+      "category": "hairstyle",
+      "file": "hair/curly-top-black.svg",
+      "layerOrder": 25,
+      "defaultColour": "#201B20"
+    },
+    {
+      "id": "hair-curly-top-brown",
+      "category": "hairstyle",
+      "file": "hair/curly-top-brown.svg",
+      "layerOrder": 25,
+      "defaultColour": "#513329"
+    },
+    {
+      "id": "hair-curly-top-blonde",
+      "category": "hairstyle",
+      "file": "hair/curly-top-blonde.svg",
+      "layerOrder": 25,
+      "defaultColour": "#D9A84E"
+    },
+    {
+      "id": "hair-high-fade-black",
+      "category": "hairstyle",
+      "file": "hair/high-fade-black.svg",
+      "layerOrder": 25,
+      "defaultColour": "#201B20"
+    },
+    {
+      "id": "hair-high-fade-brown",
+      "category": "hairstyle",
+      "file": "hair/high-fade-brown.svg",
+      "layerOrder": 25,
+      "defaultColour": "#513329"
+    },
+    {
+      "id": "hair-high-fade-blonde",
+      "category": "hairstyle",
+      "file": "hair/high-fade-blonde.svg",
+      "layerOrder": 25,
+      "defaultColour": "#D9A84E"
+    },
+    {
+      "id": "hair-locs-black",
+      "category": "hairstyle",
+      "file": "hair/locs-black.svg",
+      "layerOrder": 25,
+      "defaultColour": "#201B20"
+    },
+    {
+      "id": "hair-locs-brown",
+      "category": "hairstyle",
+      "file": "hair/locs-brown.svg",
+      "layerOrder": 25,
+      "defaultColour": "#513329"
+    },
+    {
+      "id": "hair-locs-blonde",
+      "category": "hairstyle",
+      "file": "hair/locs-blonde.svg",
+      "layerOrder": 25,
+      "defaultColour": "#D9A84E"
+    },
+    {
+      "id": "hair-braids-black",
+      "category": "hairstyle",
+      "file": "hair/braids-black.svg",
+      "layerOrder": 25,
+      "defaultColour": "#201B20"
+    },
+    {
+      "id": "hair-braids-brown",
+      "category": "hairstyle",
+      "file": "hair/braids-brown.svg",
+      "layerOrder": 25,
+      "defaultColour": "#513329"
+    },
+    {
+      "id": "hair-braids-blonde",
+      "category": "hairstyle",
+      "file": "hair/braids-blonde.svg",
+      "layerOrder": 25,
+      "defaultColour": "#D9A84E"
+    },
+    {
+      "id": "hair-side-part-black",
+      "category": "hairstyle",
+      "file": "hair/side-part-black.svg",
+      "layerOrder": 25,
+      "defaultColour": "#201B20"
+    },
+    {
+      "id": "hair-side-part-brown",
+      "category": "hairstyle",
+      "file": "hair/side-part-brown.svg",
+      "layerOrder": 25,
+      "defaultColour": "#513329"
+    },
+    {
+      "id": "hair-side-part-blonde",
+      "category": "hairstyle",
+      "file": "hair/side-part-blonde.svg",
+      "layerOrder": 25,
+      "defaultColour": "#D9A84E"
+    },
+    {
+      "id": "hair-afro-black",
+      "category": "hairstyle",
+      "file": "hair/afro-black.svg",
+      "layerOrder": 25,
+      "defaultColour": "#201B20"
+    },
+    {
+      "id": "hair-afro-brown",
+      "category": "hairstyle",
+      "file": "hair/afro-brown.svg",
+      "layerOrder": 25,
+      "defaultColour": "#513329"
+    },
+    {
+      "id": "hair-afro-blonde",
+      "category": "hairstyle",
+      "file": "hair/afro-blonde.svg",
+      "layerOrder": 25,
+      "defaultColour": "#D9A84E"
+    },
+    {
+      "id": "hair-swept-fringe-black",
+      "category": "hairstyle",
+      "file": "hair/swept-fringe-black.svg",
+      "layerOrder": 25,
+      "defaultColour": "#201B20"
+    },
+    {
+      "id": "hair-swept-fringe-brown",
+      "category": "hairstyle",
+      "file": "hair/swept-fringe-brown.svg",
+      "layerOrder": 25,
+      "defaultColour": "#513329"
+    },
+    {
+      "id": "hair-swept-fringe-blonde",
+      "category": "hairstyle",
+      "file": "hair/swept-fringe-blonde.svg",
+      "layerOrder": 25,
+      "defaultColour": "#D9A84E"
+    },
+    {
+      "id": "eyes-classic",
+      "category": "eyes",
+      "file": "eyes/classic.svg",
+      "layerOrder": 50,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "eyes-sleepy",
+      "category": "eyes",
+      "file": "eyes/sleepy.svg",
+      "layerOrder": 50,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "eyes-wide",
+      "category": "eyes",
+      "file": "eyes/wide.svg",
+      "layerOrder": 50,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "eyes-wink",
+      "category": "eyes",
+      "file": "eyes/wink.svg",
+      "layerOrder": 50,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "brows-natural",
+      "category": "eyebrows",
+      "file": "brows/natural.svg",
+      "layerOrder": 55,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "brows-arched",
+      "category": "eyebrows",
+      "file": "brows/arched.svg",
+      "layerOrder": 55,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "brows-bold",
+      "category": "eyebrows",
+      "file": "brows/bold.svg",
+      "layerOrder": 55,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "brows-fierce",
+      "category": "eyebrows",
+      "file": "brows/fierce.svg",
+      "layerOrder": 55,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "mouths-smile",
+      "category": "expression",
+      "file": "mouths/smile.svg",
+      "layerOrder": 70,
+      "defaultColour": "#6F302C"
+    },
+    {
+      "id": "mouths-laughing",
+      "category": "expression",
+      "file": "mouths/laughing.svg",
+      "layerOrder": 70,
+      "defaultColour": "#6F302C"
+    },
+    {
+      "id": "mouths-smirk",
+      "category": "expression",
+      "file": "mouths/smirk.svg",
+      "layerOrder": 70,
+      "defaultColour": "#6F302C"
+    },
+    {
+      "id": "mouths-shocked",
+      "category": "expression",
+      "file": "mouths/shocked.svg",
+      "layerOrder": 70,
+      "defaultColour": "#6F302C"
+    },
+    {
+      "id": "mouths-celebrating",
+      "category": "expression",
+      "file": "mouths/celebrating.svg",
+      "layerOrder": 70,
+      "defaultColour": "#6F302C"
+    },
+    {
+      "id": "mouths-angry",
+      "category": "expression",
+      "file": "mouths/angry.svg",
+      "layerOrder": 70,
+      "defaultColour": "#6F302C"
+    },
+    {
+      "id": "glasses-round",
+      "category": "glasses",
+      "file": "glasses/round.svg",
+      "layerOrder": 90,
+      "defaultColour": "#29252B"
+    },
+    {
+      "id": "glasses-sport",
+      "category": "glasses",
+      "file": "glasses/sport.svg",
+      "layerOrder": 90,
+      "defaultColour": "#29252B"
+    },
+    {
+      "id": "glasses-square",
+      "category": "glasses",
+      "file": "glasses/square.svg",
+      "layerOrder": 90,
+      "defaultColour": "#29252B"
+    },
+    {
+      "id": "hats-snapback",
+      "category": "hat",
+      "file": "hats/snapback.svg",
+      "layerOrder": 100,
+      "defaultColour": "#25364C"
+    },
+    {
+      "id": "hats-bucket",
+      "category": "hat",
+      "file": "hats/bucket.svg",
+      "layerOrder": 100,
+      "defaultColour": "#25364C"
+    },
+    {
+      "id": "hats-beanie",
+      "category": "hat",
+      "file": "hats/beanie.svg",
+      "layerOrder": 100,
+      "defaultColour": "#25364C"
+    },
+    {
+      "id": "headbands-classic",
+      "category": "headband",
+      "file": "headbands/classic.svg",
+      "layerOrder": 95,
+      "defaultColour": "#E5B94F"
+    },
+    {
+      "id": "headbands-striped",
+      "category": "headband",
+      "file": "headbands/striped.svg",
+      "layerOrder": 95,
+      "defaultColour": "#E5B94F"
+    },
+    {
+      "id": "headbands-wide",
+      "category": "headband",
+      "file": "headbands/wide.svg",
+      "layerOrder": 95,
+      "defaultColour": "#E5B94F"
+    },
+    {
+      "id": "earrings-studs",
+      "category": "earrings",
+      "file": "earrings/studs.svg",
+      "layerOrder": 92,
+      "defaultColour": "#E7BE5A"
+    },
+    {
+      "id": "earrings-hoops",
+      "category": "earrings",
+      "file": "earrings/hoops.svg",
+      "layerOrder": 92,
+      "defaultColour": "#E7BE5A"
+    },
+    {
+      "id": "earrings-stars",
+      "category": "earrings",
+      "file": "earrings/stars.svg",
+      "layerOrder": 92,
+      "defaultColour": "#E7BE5A"
+    },
+    {
+      "id": "facial-hair-stubble",
+      "category": "facial-hair",
+      "file": "facial-hair/stubble.svg",
+      "layerOrder": 75,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "facial-hair-goatee",
+      "category": "facial-hair",
+      "file": "facial-hair/goatee.svg",
+      "layerOrder": 75,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "facial-hair-full-beard",
+      "category": "facial-hair",
+      "file": "facial-hair/full-beard.svg",
+      "layerOrder": 75,
+      "defaultColour": "#38251F"
+    },
+    {
+      "id": "jerseys-royal",
+      "category": "jersey",
+      "file": "jerseys/royal.svg",
+      "layerOrder": 15,
+      "defaultColour": "#315DA8"
+    },
+    {
+      "id": "jerseys-sunset",
+      "category": "jersey",
+      "file": "jerseys/sunset.svg",
+      "layerOrder": 15,
+      "defaultColour": "#315DA8"
+    },
+    {
+      "id": "jerseys-mint",
+      "category": "jersey",
+      "file": "jerseys/mint.svg",
+      "layerOrder": 15,
+      "defaultColour": "#315DA8"
+    },
+    {
+      "id": "jerseys-black-label",
+      "category": "jersey",
+      "file": "jerseys/black-label.svg",
+      "layerOrder": 15,
+      "defaultColour": "#315DA8"
+    },
+    {
+      "id": "shorts-court",
+      "category": "shorts",
+      "file": "shorts/court.svg",
+      "layerOrder": 16,
+      "defaultColour": "#315DA8"
+    },
+    {
+      "id": "shorts-split",
+      "category": "shorts",
+      "file": "shorts/split.svg",
+      "layerOrder": 16,
+      "defaultColour": "#315DA8"
+    },
+    {
+      "id": "shorts-stealth",
+      "category": "shorts",
+      "file": "shorts/stealth.svg",
+      "layerOrder": 16,
+      "defaultColour": "#315DA8"
+    },
+    {
+      "id": "socks-crew",
+      "category": "socks",
+      "file": "socks/crew.svg",
+      "layerOrder": 17,
+      "defaultColour": "#F7F3E9"
+    },
+    {
+      "id": "socks-ankle",
+      "category": "socks",
+      "file": "socks/ankle.svg",
+      "layerOrder": 17,
+      "defaultColour": "#F7F3E9"
+    },
+    {
+      "id": "socks-striped",
+      "category": "socks",
+      "file": "socks/striped.svg",
+      "layerOrder": 17,
+      "defaultColour": "#F7F3E9"
+    },
+    {
+      "id": "shoes-high-top",
+      "category": "basketball-shoes",
+      "file": "shoes/high-top.svg",
+      "layerOrder": 18,
+      "defaultColour": "#E5B94F"
+    },
+    {
+      "id": "shoes-low-top",
+      "category": "basketball-shoes",
+      "file": "shoes/low-top.svg",
+      "layerOrder": 18,
+      "defaultColour": "#E5B94F"
+    },
+    {
+      "id": "shoes-court-classic",
+      "category": "basketball-shoes",
+      "file": "shoes/court-classic.svg",
+      "layerOrder": 18,
+      "defaultColour": "#E5B94F"
+    },
+    {
+      "id": "shoes-neon",
+      "category": "basketball-shoes",
+      "file": "shoes/neon.svg",
+      "layerOrder": 18,
+      "defaultColour": "#E5B94F"
+    }
+  ]
+}
