@@ -2521,7 +2521,7 @@ async function handle(req, deps) {
     if (!user.roles.includes("community")) return deny(403, "No access");
     const readable = m === "GET" && ["home", "forum", "forum/thread", "live-chat", "notifications", "profile"].includes(route);
     const own = route === "notifications/prefs" && m === "PUT" || route === "notifications/seen" && m === "POST";
-    if (!readable && !own) return deny(403, "Free accounts are read-only. Join Black Label AI to post, reply, like, enter competitions and see the props.");
+    if (!readable && !own) return deny(403, "Free accounts are read-only. Join COURT KINGZ to post, reply, like, enter competitions and see the props.");
     if (route === "home") return json2(200, { role: "community", community: true, user: { id: user.id, email: user.email }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
   }
   const vis = await kv2.get(K.vis) ?? {};
