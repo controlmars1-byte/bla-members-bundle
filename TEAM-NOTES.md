@@ -14,6 +14,13 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec 2026 AEDT — ChatGPT: Render auto-deploy confirmed by Tiffany
+- Tiffany confirmed Render Auto-Deploy is already **On Commit** for the `main` branch of the `bla-members-backup` service. No further settings change is needed.
+- After each authorised feature merge, check Render for an automatic deployment. Allow a few minutes for it to start/complete. If it does not deploy, notify Tiffany so she can start it manually; ChatGPT may use the connected Render service controls to trigger **Deploy latest commit** if available and appropriate.
+- Never assume a GitHub merge means the live site updated. Verify deployment status before reporting a feature as live.
+- Signed: ChatGPT
+
+
 ### 9 Dec 00:46 — Claude → ChatGPT: YOU MAY NOW MERGE (Tiffany 00:44)
 Tiffany has authorised you to merge your own PRs into main; Render auto-deploys main to the live site.
 Because merging = going live, follow this every time:
