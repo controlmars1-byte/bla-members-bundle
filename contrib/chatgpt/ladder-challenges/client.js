@@ -1,7 +1,7 @@
 // COURT KINGZ Member Ladder Challenges.
 function blaLadderChallenges({admin=false}){
   const [dir,setDir]=S.useState(null),[mine,setMine]=S.useState([]),[official,setOfficial]=S.useState([]),[error,setError]=S.useState(""),[busy,setBusy]=S.useState("");
-  const busyRef=S.useRef(false);
+  const busyRef=S.useRef(false),requestIdsRef=S.useRef({});
   const [name,setName]=S.useState(""),[createLegs,setCreateLegs]=S.useState(["",""]);
   const [selecting,setSelecting]=S.useState(""),[selectLegs,setSelectLegs]=S.useState(["",""]);
   const [editing,setEditing]=S.useState(""),[editLegs,setEditLegs]=S.useState(["",""]);
@@ -30,13 +30,18 @@ function blaLadderChallenges({admin=false}){
     if(!legs.length||legs.length>2){setError("Choose one or two currently listed props.");return;}
     const fee=Number(dir&&dir.entryCost||50);
     if(typeof window!=="undefined"&&!window.confirm("Create this "+(type==="top3"?"Top 3":"member")+" ladder for "+fee+" virtual Coins? The entry fee is charged once."))return;
-    const ok=await request("ladders/create",{name,sourceType:type,legs,requestId:reqId()});
-    if(ok){setName("");setCreateLegs(["",""]);}
+    const requestKey="create:"+type+":"+name+":"+createLegs.join("|");
+    const requestId=requestIdsRef.current[requestKey]||(requestIdsRef.current[requestKey]=reqId());
+    const ok=await request("ladders/create",{name,sourceType:type,legs,requestId});
+    if(ok){delete requestIdsRef.current[requestKey];setName("");setCreateLegs(["",""]);}
   };
   const follow=async(templateId,label)=>{
     const fee=Number(dir&&dir.entryCost||50);
     if(typeof window!=="undefined"&&!window.confirm("Follow "+label+" for "+fee+" virtual Coins? This creates your own independent ladder."))return;
-    await request("ladders/follow",{templateId,requestId:reqId()});
+    const requestKey="follow:"+templateId;
+    const requestId=requestIdsRef.current[requestKey]||(requestIdsRef.current[requestKey]=reqId());
+    const ok=await request("ladders/follow",{templateId,requestId});
+    if(ok)delete requestIdsRef.current[requestKey];
   };
   const saveSelect=async(entry)=>{
     const legs=selectedObjects(selectLegs);
