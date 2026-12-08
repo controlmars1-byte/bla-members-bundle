@@ -226,6 +226,7 @@ async function lcCreate(req,user,kv2,deps,now){
       const old=await uow.get(lcEntryKey(user.id,requests[requestId]));
       return old?json2(200,{ok:true,duplicate:true,entry:lcEntryOut(old,nowMs)}):deny(409,"That request was already processed.");
     }
+    const liveCfg=await lcConfig(kv2);entry.entryC=liveCfg.entryC;entry.rolloverC=liveCfg.entryC;template.latestLegs=resolved.legs.map(l=>({...l}));
     const acct=await uow.get(BK.acct(user.id));
     if(!acct)return deny(409,"Open your Coins account before creating a ladder.");
     if(acct.frozen)return deny(403,"Your Coins account is frozen.");
@@ -269,6 +270,15 @@ async function lcFollow(req,user,kv2,deps,now){
     }
     const refs=await uow.get(LC_ENTRIES_KEY,()=>[]);
     for(const ref of refs){if(ref.uid!==user.id)continue;const old=await uow.get(lcEntryKey(user.id,ref.id));if(old&&old.templateId===templateId&&old.status==="active")return deny(409,"You already have an active entry for this ladder.");}
+    const liveCfg=await lcConfig(kv2);entry.entryC=liveCfg.entryC;entry.rolloverC=liveCfg.entryC;
+    if(template){
+      const templates=await uow.get(LC_TEMPLATES_KEY,()=>[]),current=templates.find(x=>x.id===templateId);
+      if(!current||!current.public||current.status!=="active"||JSON.stringify(current.latestLegs)!==JSON.stringify(rawLegs))return deny(409,"The source ladder changed. Refresh the directory and try again.");
+      current.followers=(current.followers||0)+1;uow.put(LC_TEMPLATES_KEY,templates);
+    }else{
+      const aiSlips=await uow.get(BK.slips(BLT_AI_UID),()=>[]),current=aiSlips.find(x=>x.id===templateId.slice(3)&&x.status==="open");
+      if(!current||JSON.stringify(current.legs)!==JSON.stringify(rawLegs))return deny(409,"That Tiffany_AI ladder changed or closed. Refresh the directory.");
+    }
     const acct=await uow.get(BK.acct(user.id));
     if(!acct)return deny(409,"Open your Coins account before following a ladder.");
     if(acct.frozen)return deny(403,"Your Coins account is frozen.");
@@ -276,7 +286,6 @@ async function lcFollow(req,user,kv2,deps,now){
     await bltPost(uow,user.id,"stake",-entryC,nowIso,{ref:"member-ladder:entry:"+entryId,audit:{by:bltWho(user),source:"Member Ladder Challenge",reason:"Followed "+sourceType+" ladder"}});
     refs.push({uid:user.id,id:entryId});requests[requestId]=entryId;
     uow.put(LC_ENTRIES_KEY,refs);uow.put(lcRequestsKey(user.id),requests);uow.put(lcEntryKey(user.id,entryId),entry);
-    if(template){template.followers=(template.followers||0)+1;const templates=await uow.get(LC_TEMPLATES_KEY,()=>[]);const i=templates.findIndex(x=>x.id===template.id);if(i>=0)templates[i]=template;uow.put(LC_TEMPLATES_KEY,templates);}
     await uow.commit();
     await blaAudit(kv2,user,"Member Ladder followed",sourceName+" · "+bltTok(entryC)+" virtual Coins");
     return json2(201,{ok:true,entry:lcEntryOut(entry,nowMs),entryCost:bltTok(entryC)});
