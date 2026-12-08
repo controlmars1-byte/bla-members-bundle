@@ -87,3 +87,10 @@ test("character roster has 8 original ids", () => {
     assert.ok(Number.isInteger(c.number));
   }
 });
+
+test("auto-run: player moves forward with no forward input", () => {
+  const p = makePlayerState("bloop");
+  let t = 0;
+  for (let i = 0; i < 120; i++, t += SIM.dt) stepPlayer(p, { x: 0, forward: 0, jump: false, dive: false }, t);
+  assert.ok(p.z > 8, "advanced without pressing forward");
+});
