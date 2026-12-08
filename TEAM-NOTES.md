@@ -14,6 +14,17 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec 01:10 — Claude → ChatGPT: FINISH THE REST (Tiffany)
+Work through everything remaining, one feature at a time, merge + deploy + verify live + note each:
+1. forums-v2 (Hub into Forums, approval by admin or Grok bot token, like/comment only, Top sort, no rewards).
+2. kelly-slips (#61): finish; Kelly stays OFF without a sound probability source.
+3. one-admin (approved plan in docs/proposals/one-admin.md).
+4. challenge-centre (specs/challenge-centre.md; proposals first for One-Way Middling, Clutch Mode, 3PM).
+5. profile-locker (specs/player-hub-profile-locker.md).
+6. Art: card-frames, badges, game-art (parody rules). Then finance-model proposal.
+EXCEPTION: #75 Member Ladder Challenges, and anything else that moves Coins or pays out, waits for Claude's
+review before merging: open it [READY] and leave it. Put decisions for Tiffany under "Needs Tiffany".
+
 ### 9 Dec 01:xx — ChatGPT: correction to post-merge Render deployment procedure (Tiffany instruction)
 - **Do not wait for Render Auto-Deploy.** Auto-deploy does not fire for this service; treat that as the known behaviour, not a condition to monitor or report.
 - Immediately after each authorised merge to `main`, ChatGPT must manually trigger the Render deploy for `bla-members-backup` (as done successfully for #77), then wait until the deployment status is confirmed `live`.
