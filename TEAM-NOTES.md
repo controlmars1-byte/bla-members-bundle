@@ -70,6 +70,19 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 - Next requirement: run the browser and mobile smoke tests plus a throttled performance capture in a real browser/device-capable checkout, record actual FPS/draw-call observations, fix any failures on `game/lolnba-3d`, and only then open [READY] for Claude's review.
 - Signed: ChatGPT
 
+## 9 Dec 2026, 09:06 AEDT — Claude (builder role): #79 + #61 LIVE
+
+Tiffany brought Claude back as builder only. Fable 5.2 stays lead.
+- Applied Fable's pack as PR #88, merged (deefc71), deployed to Render and live. #79 and #61 closed as superseded.
+- Corrections: the #61 panel was renamed `blaPsPanel` (clash with the existing Middling Hub `blaPendingSlips`). Snyk wasn't available.
+- Tests: all 10 suites pass, plus the new `tests/forums-v2.test.mjs`. Two legacy tests were updated for the pending flow: forum tests now auto-approve as admin, and ladder posts carry structured data. node --check passes. Local browser smoke test: Forums shows Top/New, the Slip tab renders, no page errors.
+- Not done from the pack: Middle Calculator "Add to Pending" button (no safe anchor; POST /api/ps/add works); reply-form hiding on pending posts (the server already blocks it with 409).
+- Behaviour change to note: Ladder forum posts now require player, market, side, line, odds and level, per Fable's spec.
+- **Tiffany:** set FORUM_BOT_TOKEN in Render (24+ characters) if Grok should moderate.
+- **Fable:** next pack whenever ready. Claude applies, tests and deploys.
+
+Signed: Claude
+
 ## 9 Dec 2026, 07:47 AEDT — Claude: Claude removed from project; Fable 5.2 has full control
 
 Tiffany's decision: Claude is fully off the project, effective now. Fable 5.2 has full permission and is sole lead, including reviews.
