@@ -217,7 +217,7 @@ function blaRkAlarm(){S.useEffect(()=>{const tick=()=>{try{const L=blaRkLadder()
 function blaRocket(){
   const L=blaRkLadder(),total=L.total,done=L.done,complete=L.complete,stage=L.stage;
   const[phase,setPhase]=S.useState("idle"),[count,setCount]=S.useState(0),[toast,setToast]=S.useState(null),
-    [sound,setSound]=S.useState(()=>blaRkPref("sound",!1)),[calm,setCalm]=S.useState(()=>blaRkPref("calm",blaRkReduced())),[win,setWin]=S.useState(!1);
+    [sound,setSound]=S.useState(!1),[calm,setCalm]=S.useState(()=>blaRkReduced()),[win,setWin]=S.useState(!1);
   const[pos,setPos]=S.useState(()=>{const s=blaRkSeen(L.key);return s!=null&&s>=0&&s<stage?s:stage});
   S.useEffect(()=>{const s=blaRkSeen(L.key);(s==null||s>stage)&&blaRkSetSeen(L.key,stage)},[]);
   S.useSyncExternalStore(f=>(blaRkV.ls.add(f),()=>blaRkV.ls.delete(f)),()=>blaRkV.v);const last0=L.won[L.won.length-1]||null;S.useEffect(()=>{last0&&blaRkFetchEnd(last0)},[last0&&last0.day]);const readyAt=pos<stage&&last0?blaRkReadyAt(last0):0,[now,setNow]=S.useState(()=>Date.now());S.useEffect(()=>{if(!(readyAt>now))return;const t=setInterval(()=>setNow(Date.now()),1e3);return()=>clearInterval(t)},[readyAt,readyAt>now]);const waitMs=readyAt-now,waiting=waitMs>0;const busy=phase!=="idle",ready=!busy&&pos<stage&&!waiting,vis=Math.min(pos,total),tier=Math.max(1,vis);
@@ -246,10 +246,7 @@ function blaRocket(){
     a.jsxs("div",{className:"rk-wait","data-testid":"rk-wait",role:"status",children:[a.jsx("b",{children:"DAY "+stage+" PICK COMING"}),a.jsx("p",{children:"The rocket climbs one level for every Ladder Challenge day that wins. When day "+stage+" wins, launch it to "+(stage>=total?"Victory":"level "+(stage+1))+" the next day to get your next bet."})]});
   return a.jsxs("section",{className:"rk"+(phase==="ignite"||phase==="fly"?" is-ignite":"")+(phase==="fly"?" is-liftoff":"")+(calm?" is-calm":""),"data-testid":"rocket-ladder","data-source":"ladder","aria-labelledby":"rk-h",children:[
     a.jsxs("header",{className:"rk-head",children:[
-      a.jsxs("div",{children:[a.jsx("h2",{id:"rk-h",className:"rk-title",children:"ROCKET LADDER CHALLENGE"}),a.jsx("p",{className:"rk-sub",children:"10 DAYS. 10 LEVELS. ONE MISSION."})]}),
-      a.jsxs("div",{className:"rk-toggles",children:[
-        a.jsx("button",{type:"button",className:"rk-tg","aria-pressed":sound,onClick:()=>{setSound(!sound);blaRkSetPref("sound",!sound);!sound&&blaRkAudio()},children:sound?"Sound on":"Sound off"}),
-        a.jsx("button",{type:"button",className:"rk-tg","aria-pressed":calm,onClick:()=>{setCalm(!calm);blaRkSetPref("calm",!calm)},children:calm?"Reduced motion":"Full motion"})]})]}),
+      a.jsxs("div",{children:[a.jsx("h2",{id:"rk-h",className:"rk-title",children:"ROCKET LADDER CHALLENGE"}),a.jsx("p",{className:"rk-sub",children:"10 DAYS. 10 LEVELS. ONE MISSION."})]})]}),
     a.jsxs("div",{className:"rk-body",children:[
       a.jsxs("div",{className:"rk-track",style:{"--rk-pos":vis},children:[
         a.jsx("div",{className:"rk-rail","aria-hidden":"true"}),
