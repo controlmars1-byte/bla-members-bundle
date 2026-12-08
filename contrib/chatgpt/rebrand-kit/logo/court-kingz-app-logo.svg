@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="COURT KINGZ crown over basketball mark">
+  <rect width="512" height="512" fill="#050505"/>
+  <path fill="#F4D77A" d="M62 104 145 160 185 42 255 132 326 42 367 160 450 104 421 247 91 247Z"/>
+  <path fill="#050505" d="m111 151 43 28 30-83 54 71 17-18 17 18 54-71 30 83 43-28-15 67H126Z"/>
+  <path fill="#E9BD31" d="M92 232h328l-8 27H100Z"/>
+  <path fill="#E8A900" d="M112 264 Q256 236 400 264 L421 353 Q420 429 256 478 Q92 429 91 353Z"/>
+  <path fill="#F2B900" d="M128 276 Q256 253 384 276 L397 350 Q396 411 256 455 Q116 411 115 350Z"/>
+  <g fill="none" stroke="#080808" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 265v198"/>
+    <path d="M112 321 Q178 345 256 345 Q334 345 400 321"/>
+    <path d="M155 269 Q196 315 196 366 Q196 416 160 443"/>
+    <path d="M357 269 Q316 315 316 366 Q316 416 352 443"/>
+  </g>
+  <path fill="#080808" d="M105 354q54 34 151 34t151-34l-8 25q-56 35-143 35t-143-35Z"/>
+</svg>
