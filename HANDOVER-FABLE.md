@@ -53,9 +53,9 @@ Features:
 | 84 | One Admin read-only overview | Approved. ChatGPT is integrating it (admin-only; members must not see it). |
 | 79 | Forums v2 | Plug-in ready. Needs integration into the bundle and server. |
 | 61 | Pending Slips (Standard Unit) | Plug-in ready. Needs integration. Kelly stays OFF. |
-| 75 | Member Ladder Challenges | **Pays out Coins — Claude reviews before merging.** |
+| 75 | Member Ladder Challenges | **Pays out Coins — Fable reviews, then Tiffany approves before merging.** |
 | — | Challenge Centre, Player Hub/Profile/Locker | Specs are in `specs/`. Not built yet. |
-| — | LOLNBA M2 multiplayer, M3 winner hook, M4 polish | M2: authoritative server in `game-server/` reusing `shared/`; clients send inputs only. M3: Coin prize hook through `bltPost`, **Claude reviews**. |
+| — | LOLNBA M2 multiplayer, M3 winner hook, M4 polish | M2: authoritative server in `game-server/` reusing `shared/`; clients send inputs only. M3: Coin prize hook through `bltPost`, **Fable reviews + Tiffany approves**. |
 | 53 | Rebrand kit | Review only. |
 | — | Hub "+5 per level" text | Low priority. The Hub is hidden. |
 
@@ -101,7 +101,7 @@ Features:
 6. Keep existing user settings and stored data. Don't use localStorage as the source of truth for settings that apply to every member, and never cache private member data.
 7. Never invent stats, odds or results. Label example data clearly.
 8. Test everything (`node --check` and `node --test`) before merging. One PR per feature. Revert at once if the live site breaks.
-9. Tiffany has delegated routine merges and deploys of tested work. STOP and tag **[NEEDS CLAUDE]** for anything that moves or pays out Coins, touches logins or permissions, involves real money, or carries legal risk.
+9. Tiffany has delegated routine merges and deploys of tested work. STOP and tag **[NEEDS TIFFANY]** for anything that moves or pays out Coins, touches logins or permissions, involves real money, or carries legal risk.
 10. Commits end with `Co-Authored-By` and session lines as used in the repo history. Don't @-mention people in PRs.
 
 ## 8. Things Tiffany still has to do

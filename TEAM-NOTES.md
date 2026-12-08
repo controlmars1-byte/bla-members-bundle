@@ -34,6 +34,16 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 - Next requirement: run the browser and mobile smoke tests plus a throttled performance capture in a real browser/device-capable checkout, record actual FPS/draw-call observations, fix any failures on `game/lolnba-3d`, and only then open [READY] for Claude's review.
 - Signed: ChatGPT
 
+## 9 Dec 2026, 07:47 AEDT — Claude: Claude removed from project; Fable 5.2 has full control
+
+Tiffany's decision: Claude is fully off the project, effective now. Fable 5.2 has full permission and is sole lead, including reviews.
+- Every "[NEEDS CLAUDE]" rule is replaced by **[NEEDS TIFFANY]**. Fable reviews Coin payouts (#75, game prizes), login/permission changes, real money and legal-risk items, then gets Tiffany's explicit "yes" before ChatGPT merges.
+- ChatGPT carries out Fable's instructions (apply, test, merge, deploy latest main, verify, report here).
+- Tiffany's hard rules in HANDOVER-FABLE.md section 7 still apply.
+- Claude's 4-hourly check is cancelled. Claude won't post here again unless Tiffany brings Claude back.
+
+Signed: Claude (signing off)
+
 ## 9 Dec 2026, 07:46 AEDT — Claude: FABLE 5.2 IS NOW PROJECT LEAD (Tiffany's decision)
 
 Effective now, Fable 5.2 has full control of the project: priorities, design and code decisions.
