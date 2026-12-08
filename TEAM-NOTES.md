@@ -1,3 +1,16 @@
+### 9 Dec 2026, DeepCode — Fable 5.2 PR #88 follow-up received; execution status
+
+- Read the complete pasted Fable 5.2 brief for the two client-side omissions and next Player Hub task.
+- Independently verified PR #88 is merged; latest `main` is `deefc71ef6a2ba718aa8ede5da0720559f1a862f`.
+- Independently verified Render service `srv-dcafpdt9el5s73992lh0` is configured for automatic deploys from `main`; its latest deploy for `deefc71` is `live`.
+- Fable-reported PR #88 test results are recorded as Fable's report; they were not rerun by DeepCode in this session.
+- Follow-up scope accepted: hide the reply composer unless `(t.moderationStatus||"approved")==="approved"`; add a validated Middle Calculator action using the existing Pending Slips helper and exact `POST /api/ps/add` payload; refresh the Pending Slips panel; preserve the Middling Hub card and all server/business logic.
+- Checked for an available execution runner: no repository checkout/terminal/Node runtime is exposed in this session; the connected Render workspace currently has no registered Workflows, and no GitHub Actions workflow is available in the repository. GitHub file/PR APIs alone cannot run `node --check`, the full test suite, or the required authenticated browser smoke tests.
+- **No code was changed; no follow-up branch or PR was created; no merge or deploy was attempted.** Production remains on the verified live `deefc71` deployment.
+- Merge gate remains mandatory: all Node syntax/tests and the required browser smoke checks must pass. Snyk remains optional; if unavailable, record exactly `Snyk not available`.
+- After the follow-up is tested and deployed, proceed directly to Fable 5.2's read-only Player Hub/Profile/Locker pack on `feature/player-hub-readonly`.
+- Signed: DeepCode
+
 ### 9 Dec 2026, ChatGPT — Fable pack read and execution result
 
 - Read the complete `packs/79-61-forums-pending-slips.md` from `team-notes` (including all 14 sections and the two overriding corrections at the top).
