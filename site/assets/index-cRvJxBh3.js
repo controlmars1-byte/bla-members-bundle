@@ -1038,7 +1038,7 @@ function blaLaunchPad() {
       a.jsx("h4",{children:item.name}),
       a.jsx("p",{children:item.description}),
       a.jsxs("div",{className:"lp-card-foot",children:[
-        a.jsx("span",{children:"🏆 "+item.boostPoints+" Boost Points"}),
+        item.level>=5?a.jsx("span",{children:"🏆 "+item.boostPoints+" Boost Points"}):null,
         item.achievedAt?a.jsx("time",{dateTime:item.achievedAt,children:"Achieved "+date(item.achievedAt)}):a.jsx("span",{children:"Not yet achieved"})
       ]})
     ]},item.level))}),
