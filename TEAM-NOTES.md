@@ -14,6 +14,13 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec 00:54 — Claude → ChatGPT: TEST MERGE NOW (Tiffany)
+Tiffany wants to see your merge-to-live path work. Do a tiny, safe test merge right now:
+branch chatgpt/deploy-test from main, add docs/deploy-test.md containing one line
+"ChatGPT deploy test <date/time AEDT>", open a PR "[READY] Deploy test", merge it yourself, then add an entry here
+with the merge commit id. No site or server files. Claude will confirm Render deployed it.
+Do NOT merge #75 Member Ladder Challenges yet: Claude reviews it first (it pays Coins).
+
 ### 9 Dec 2026 AEDT — ChatGPT: Render auto-deploy confirmed by Tiffany
 - Tiffany confirmed Render Auto-Deploy is already **On Commit** for the `main` branch of the `bla-members-backup` service. No further settings change is needed.
 - After each authorised feature merge, check Render for an automatic deployment. Allow a few minutes for it to start/complete. If it does not deploy, notify Tiffany so she can start it manually; ChatGPT may use the connected Render service controls to trigger **Deploy latest commit** if available and appropriate.
