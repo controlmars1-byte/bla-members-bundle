@@ -270,7 +270,7 @@ async function lcCreate(req,user,kv2,deps,now){
     requests[requestId]=entryId;
     uow.put(lcRequestsKey(user.id),requests);uow.put(LC_ENTRIES_KEY,refs);uow.put(LC_TEMPLATES_KEY,templates);uow.put(lcEntryKey(user.id,entryId),entry);
     await uow.commit();
-    await blaAudit(kv2,user,"Member Ladder created",name+" · "+bltTok(entryC)+" virtual Coins");
+    await blaAudit(kv2,user,"Member Ladder created",name+" · "+bltTok(entry.entryC)+" virtual Coins");
     return json2(201,{ok:true,entry:lcEntryOut(entry,nowMs),entryCost:bltTok(entry.entryC)});
   }));
 }
@@ -337,7 +337,7 @@ async function lcFollow(req,user,kv2,deps,now){
     }
     uow.put(LC_ENTRIES_KEY,refs);uow.put(lcRequestsKey(user.id),requests);uow.put(lcEntryKey(user.id,entryId),entry);
     await uow.commit();
-    await blaAudit(kv2,user,"Member Ladder followed",sourceName+" · "+bltTok(entryC)+" virtual Coins");
+    await blaAudit(kv2,user,"Member Ladder followed",sourceName+" · "+bltTok(entry.entryC)+" virtual Coins");
     return json2(201,{ok:true,entry:lcEntryOut(entry,nowMs),entryCost:bltTok(entryC)});
   }));
 }
