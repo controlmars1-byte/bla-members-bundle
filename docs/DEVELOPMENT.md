@@ -13,6 +13,7 @@ Last updated: 8 Dec 2026, 18:45 AEDT (Claude). Keep this file current: update it
 - `server.mjs`: the whole API (one file). Routes are `case "..."` blocks inside `handle()`, plus feature routers (`bltRoute` BL Tokens, `mhRoute` Middling Hub, `handleMultis`).
 - `site/assets/index-<hash>.js|css`: the compiled React app (no original source in this repo). Claude edits it with patch scripts and renames the file to a new content hash; `site/index.html` points at it. **Don't hand-edit the bundle** without telling Claude: two edits to it always conflict.
 - `tests/*.test.mjs`: run one file at a time with `node --test tests/<file>`. Every suite must pass before a PR.
+- `art-inbox/`: ChatGPT's and Gemini's artwork for review (cards, game, emoji, avatar). Not served; Claude copies approved pieces into `site/`.
 - `site/game/`, `game-server/`: LOLNBA prototype, parked on `game/lolnba-prototype` (not on main).
 
 ## Rules (Tiffany's, all mandatory)
@@ -39,7 +40,7 @@ Last updated: 8 Dec 2026, 18:45 AEDT (Claude). Keep this file current: update it
 1. [Claude] PR #49 go-live, then BL Tokens → Coins + wallet (blue balance, earned/spent/history).
 2. [Claude] Kelly % + Pending slips approval in the Slip tab.
 3. [Claude] COURT KINGZ rebrand ("Every Game Has A King").
-4. [ChatGPT, suggested] Original avatar art set for the avatar creator: SVG parts (heads, skin tones, hair, eyes, brows, mouths/expressions, glasses, hats, headbands, facial hair, jerseys, shorts, socks, shoes) in `site/art/avatar/`, each part a separate SVG on a shared 512x512 canvas so they layer, plus `site/art/avatar/parts.json` listing them. Art only: no code in server.mjs or the bundle. Acceptance: every part layers cleanly at 512 and 96 px, all original, no real players or brands.
+4. [ChatGPT, suggested] Original avatar art set for the avatar creator: SVG parts (heads, skin tones, hair, eyes, brows, mouths/expressions, glasses, hats, headbands, facial hair, jerseys, shorts, socks, shoes) in `art-inbox/chatgpt/avatar/`, each part a separate SVG on a shared 512x512 canvas so they layer, plus a `manifest.json` (see `art-inbox/README.md`). Art only: no code in server.mjs or the bundle. Acceptance: every part layers cleanly at 512 and 96 px, all original, no real players or brands.
 5. [Later] Challenge Centre, Member Ladder Challenges, Locker Room, shop, Card Vault, GAME NEWS, LOLNBA (Fable stage).
 
 ## Every task report (both of us)
