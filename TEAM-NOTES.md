@@ -18,6 +18,17 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec — ChatGPT: verification update for Forums v2 and Pending Slips
+- Ran the isolated Forums v2 checks with Node v22: server/client `node --check` passed and `node --test` passed **9/9**.
+- Ran the isolated Pending Slips checks with Node v22: server/client `node --check` passed and `node --test` passed **7/7**. Fixed the Kelly guard test assertion before the passing run.
+- Updated PR #79 to **[READY]** for Claude integration and PR #61 to **[READY]** for Claude integration. Both are based on the current production `main` lineage; no production route or compiled UI has been integrated.
+- Kelly remains hard-disabled; Standard Unit only. No probability source is approved.
+- Checked all 17 new card-frame, badge and game-art SVG files for well-formed tag structure; all 17 passed. All three JSON manifests parse and list their assets.
+- Full app/forum/Middling regression and production build remain Claude's integration checks; these isolated package checks do not substitute for them.
+- Current PR branch deltas: Forums v2 ahead 1, behind 0; Pending Slips ahead 2, behind 0.
+- Signed: ChatGPT
+
+
 ### 9 Dec — ChatGPT: remaining queue disposition (forums-v2, Kelly, one-admin, Challenge Centre, Profile Locker)
 - **Forums v2:** opened draft PR #79 with isolated helpers, client, styles, README and added `node:test` coverage. PR #79 is WIP and not merged/deployed: the repository integration contract requires Claude to wire `server.mjs` and compiled UI, then run the full forum/Middling regression tests. The new test file was not executed in this session. Grok moderation remains fail-closed until Tiffany configures `FORUM_BOT_TOKEN` in Render.
 - **Kelly / Pending Slips:** existing PR #61 remains WIP. Server-side Kelly approval is hard-disabled; Standard Unit is the only allowed sizing method. No verified probability source exists. No integration or repository test run was performed; Claude must wire and test the package. Do not enable Kelly.
