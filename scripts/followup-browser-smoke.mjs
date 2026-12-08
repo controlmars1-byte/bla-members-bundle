@@ -62,7 +62,7 @@ try {
   browser = await chromium.launch({ headless: true });
   memberContext = await browser.newContext({ extraHTTPHeaders: { origin } });
   const login = async (api, username) => {
-    const r = await api.post(origin + "/api/auth/test-login", { data: { username, password: PW } });
+    const r = await api.post(origin + "/api/auth/test-login", { headers: { origin }, data: { username, password: PW } });
     assert.equal(r.status(), 200, "test login " + username);
   };
   await login(memberContext.request, "tester@example.com");
@@ -71,21 +71,21 @@ try {
   const pilotApi = await request.newContext({ extraHTTPHeaders: { origin } });
   await login(pilotApi, "pilot@example.com");
   for (const [api, username] of [[memberContext.request, "Tester_1"], [adminApi, "Boss_1"], [pilotApi, "Pilot_1"]]) {
-    const r = await api.put(origin + "/api/profile", { data: { username } });
+    const r = await api.put(origin + "/api/profile", { headers: { origin }, data: { username } });
     assert.equal(r.status(), 200, "set test username " + username);
   }
 
   const ladderData = { player: "EXAMPLE Player", market: "Points", side: "over", line: 20.5, odds: "1.90", level: 1, game: "EXAMPLE game" };
   const makePost = async title => {
-    const r = await memberContext.request.post(origin + "/api/forum/post", { data: { forum: "ladder", title, data: ladderData } });
+    const r = await memberContext.request.post(origin + "/api/forum/post", { headers: { origin }, data: { forum: "ladder", title, data: ladderData } });
     assert.equal(r.status(), 200, "create forum post");
     return (await r.json()).thread.id;
   };
   const pendingId = await makePost("EXAMPLE browser pending");
   const rejectedId = await makePost("EXAMPLE browser rejected");
   const approvedId = await makePost("EXAMPLE browser approved");
-  assert.equal((await adminApi.post(origin + "/api/forum/reject", { data: { id: rejectedId, reason: "EXAMPLE browser rejection" } })).status(), 200);
-  assert.equal((await adminApi.post(origin + "/api/forum/approve", { data: { id: approvedId } })).status(), 200);
+  assert.equal((await adminApi.post(origin + "/api/forum/reject", { headers: { origin }, data: { id: rejectedId, reason: "EXAMPLE browser rejection" } })).status(), 200);
+  assert.equal((await adminApi.post(origin + "/api/forum/approve", { headers: { origin }, data: { id: approvedId } })).status(), 200);
 
   const page = await memberContext.newPage();
   const pageErrors = [];
