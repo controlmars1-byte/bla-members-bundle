@@ -109,3 +109,18 @@ test("the original official Rocket Ladder record is still returned separately",(
   assert.match(source,/blaRocketLevelsOf\(await kv2\.get\(K\.rocket\(user\.id\)\)\)/);
   assert.match(source,/officialRecord/);
 });
+
+test("entry IDs and ledger references are deterministic for retry-safe charges",()=>{
+  assert.match(source,/function lcStableId/);
+  assert.match(source,/lcStableId\("LCE",user\.id,requestId\)/);
+  assert.match(source,/member-ladder:entry:"\+user\.id\+":"\+requestId/);
+  assert.match(source,/lcFindTxRef\(uow,user\.id,entryRef/);
+});
+test("final payout checks the existing ledger reference before posting",()=>{
+  assert.match(source,/const priorPayout=await lcFindTxRef/);
+  assert.match(source,/member-ladder:payout:/);
+  assert.match(source,/slipId:entry\.id/);
+});
+test("entry creation parses the request body only once",()=>{
+  assert.match(source,/if\(route==="ladders\/create"\)[\s\S]*?return lcCreate\(req,user,kv2,fetchDeps,now\)/);
+});
