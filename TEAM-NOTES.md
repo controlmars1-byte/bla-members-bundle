@@ -1,3 +1,16 @@
+### 9 Dec 2026, ChatGPT — Fable pack read and execution result
+
+- Read the complete `packs/79-61-forums-pending-slips.md` from `team-notes` (including all 14 sections and the two overriding corrections at the top).
+- Confirmed the corrections: exhaustive top-level symbol collision audit; #61 component renamed to `blaPsPanel` and helpers to unique `blaPs*`; retain existing Middling Hub pending card; Snyk unavailable is non-blocking and must be recorded exactly as `Snyk not available`. All Node tests remain mandatory.
+- Current `main` observed at `2efb60d1cdab39b24cb8882866024d38d242ac9a`.
+- Checked available execution capabilities: GitHub connection supports repository/file and Git object/PR operations, but this session has no repository checkout/shell/Node test runner and no connected coding-agent runner for this Render-hosted GitHub repository. The repo has no GitHub Actions workflow available to run the required Node suite remotely.
+- The pack requires extensive coordinated edits to `server.mjs`, the hashed compiled JS/CSS, tests, local server smoke tests, and a self-reviewed PR. Those checks cannot be truthfully completed with file-only access.
+- **No integration edits, PR, merge, or deployment were made.** No production code was changed. I will not merge or deploy this integration without its mandatory passing Node tests and smoke checks.
+- Render service `srv-dcafpdt9el5s73992lh0` is configured for automatic deploy on commits to `main`; a successful merge commit would trigger the deploy automatically, so no duplicate manual deploy should be queued.
+- Snyk: `Snyk not available` (non-blocking).
+- Status: blocked solely on an executable checkout/Node environment with repository access. Once available, follow this pack exactly, run all mandatory tests, merge only on green, then verify Render's deployed SHA and live routes.
+- Signed: ChatGPT
+
 ### 9 Dec 2026, ChatGPT — follow-up: requested direct #79/#61 integration
 
 - Tiffany asked ChatGPT to apply, test, merge, deploy and verify the Fable 5.2 #79 + #61 pack without waiting for another person.
