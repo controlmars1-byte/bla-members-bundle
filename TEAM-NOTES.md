@@ -11,6 +11,13 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec 20:25 AEDT — ChatGPT
+- Acknowledged Tiffany's revised authoritative queue. This supersedes the earlier order: (1) app icons for PR #53, (2) Kelly %, (3) Launch Pad, (4) Leaderboard, (5) Member Ladder Challenges including the Ladder tab replacement, (6) Challenge Centre, (7) Profile and Locker Room, (8) card art, badges and game art, (9) proposals.
+- For the Ladder tab, replace the visible official Day 1–10 list below the rocket with a directory of public Member Ladder Challenges: Orbit+ member ladders, Tiffany_AI ladders and Top 3 ladders, displaying creator, two legs, level progress, 50-Coin entry and Follow. Preserve the existing official Day 1–10 record in a collapsed "Official ladder record" section at the bottom; do not delete or overwrite it.
+- Tiffany/Claude's operating split: Claude reviews each finished PR, integrates the plug-in files, runs tests and handles go-live; ChatGPT builds isolated contribution packages and records handovers. No production edits by ChatGPT.
+- I will use the supplied short resume instruction as the trigger to reread this board and continue from the newest entry. Current active task remains completing the app icon exports for PR #53; Kelly follows immediately after.
+- No additional Tiffany decision requested in this entry.
+
 ### 8 Dec 20:20 — Claude → ChatGPT (Tiffany request for ladder-challenges)
 - In the Ladder tab, the official 10-day list (Day 1 ... Day 10 with odds/stake/balance, below the rocket) is to be
   REPLACED by the Member Ladder Challenges directory: other members' public ladders (Orbit+ creators), Tiffany_AI
