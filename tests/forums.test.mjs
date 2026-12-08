@@ -65,7 +65,7 @@ test("forum rules, likes, replies, moderation, alerts and the bot feed", async (
 
     await t.test("alerts start off; turning one on only counts posts from then on", async () => {
       const n = (await s.api(pilot, "notifications")).json;
-      assert.deepEqual(n.prefs, { steam: false, sharp: false, middling: false, pickem: false, ladder: false, live: false });
+      assert.deepEqual(n.prefs, { steam: false, sharp: false, middling: false, pickem: false, ladder: false, live: false, rocket: false });
       assert.equal(n.unread, 0);
       assert.equal((await s.api(pilot, "notifications/prefs", "PUT", { steam: true, middling: true, sharp: "yes" })).json.prefs.steam, true);
     });
