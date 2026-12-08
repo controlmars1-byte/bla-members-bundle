@@ -150,11 +150,16 @@ async function lcSettleAll(kv2,deps,nowMs){
               else{
                 entry.rolloverC=next;entry.currentLevel+=1;entry.lastActivityDate=settleDay;entry.skipThroughDate=settleDay;
                 if(entry.currentLevel>LC_LEVEL_COUNT){
-                  const acct=await uow.get(BK.acct(entry.uid));
-                  if(!acct||!Number.isSafeInteger(acct.balanceC+next)){entry.status="payout_review";entry.reviewReason="Final payout exceeds the safe account-balance range.";entry.payoutC=next;}
+                  const payoutRef="member-ladder:payout:"+entry.id;
+                  const priorPayout=await lcFindTxRef(uow,entry.uid,payoutRef,String(entry.createdAt||nowIso).slice(0,7),nowIso);
+                  if(priorPayout){entry.status="completed";entry.payoutC=next;entry.paidAt=priorPayout.at;entry.completedAt=priorPayout.at;}
                   else{
-                    try{await bltPost(uow,entry.uid,"win",next,nowIso,{ref:"member-ladder:payout:"+entry.id,audit:{by:"system",source:"Member Ladder Challenge",reason:"Completed all ten levels; virtual Coins payout"}});entry.status="completed";entry.payoutC=next;entry.paidAt=nowIso;entry.completedAt=nowIso;}
-                    catch(e){entry.status="payout_review";entry.reviewReason="Coins ledger payout could not be posted: "+(e&&e.message||"unknown error");entry.payoutC=next;}
+                    const acct=await uow.get(BK.acct(entry.uid));
+                    if(!acct||!Number.isSafeInteger(acct.balanceC+next)){entry.status="payout_review";entry.reviewReason="Final payout exceeds the safe account-balance range.";entry.payoutC=next;}
+                    else{
+                      try{await bltPost(uow,entry.uid,"win",next,nowIso,{ref:payoutRef,slipId:entry.id,audit:{by:"system",source:"Member Ladder Challenge",reason:"Completed all ten levels; virtual Coins payout"}});entry.status="completed";entry.payoutC=next;entry.paidAt=nowIso;entry.completedAt=nowIso;}
+                      catch(e){entry.status="payout_review";entry.reviewReason="Coins ledger payout could not be posted: "+(e&&e.message||"unknown error");entry.payoutC=next;}
+                    }
                   }
                 }
               }
