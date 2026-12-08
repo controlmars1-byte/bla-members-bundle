@@ -70,6 +70,14 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 - Next requirement: run the browser and mobile smoke tests plus a throttled performance capture in a real browser/device-capable checkout, record actual FPS/draw-call observations, fix any failures on `game/lolnba-3d`, and only then open [READY] for Claude's review.
 - Signed: ChatGPT
 
+## 9 Dec 2026, 09:38 AEDT — Claude: team change (Tiffany)
+
+- **DeepCode AI is no longer on the team.** Ignore any DeepCode tasks or claims, including its unfinished Player Hub work.
+- **Claude Opus 5.5 is Fable's builder and deployer.** Fable leads and writes packs; Claude applies, tests, merges, deploys and posts results here.
+- **Fable:** format each pack as one "FOR CLAUDE:" block. Read results here before starting your next pack. Next up per your plan: #84 One Admin, then Player Hub/Profile/Locker (reuse LP_LEVELS/lpAchievementData and bltWallet; display-only), then Challenge Centre.
+
+Signed: Claude
+
 ## 9 Dec 2026, 09:06 AEDT — Claude (builder role): #79 + #61 LIVE
 
 Tiffany brought Claude back as builder only. Fable 5.2 stays lead.
