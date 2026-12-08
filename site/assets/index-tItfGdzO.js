@@ -1076,7 +1076,7 @@ function blaLeaderboard({admin=false}) {
         a.jsx("select",{value:which,onChange:e=>setWhich(e.target.value),"aria-label":"Leaderboard time window",children:[a.jsx("option",{value:"current",children:"Current period"}),a.jsx("option",{value:"previous",children:"Previous completed period"})]})
       ]})
     ]}),
-    a.jsxs("div",{className:"lb-period",children:[data.periodLabel," · ",data.periodStart," to ",data.periodEnd," (Melbourne time)",data.closed?" · FINAL":" · LIVE"]}),
+    
     ranks.length?a.jsx("div",{className:"lb-rankings",children:ranks.map(row=>a.jsxs("article",{className:"lb-row"+(row.rank<=3?" is-top":""),"data-rank":row.rank,children:[
       a.jsx("span",{className:"lb-rank-num",children:"#"+row.rank}),
       a.jsx("span",{className:"lb-avatar",children:row.initials}),
@@ -1111,7 +1111,7 @@ function blaLeaderboard({admin=false}) {
               ]})
             ]})
           ]})
-        :a.jsx("p",{className:"lb-empty",children:"An admin must select a featured game from currently listed props or open Tiffany_AI markets."})
+        :null
     ]}),
     a.jsx("p",{className:"lb-footnote",children:"Top-three titles are privileges, not extra Boost Point awards. Real-money records and Coins balances are never used for ranking."}),
     error&&a.jsx("p",{className:"lb-error",role:"alert",children:error})
