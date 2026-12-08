@@ -11,6 +11,14 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec 20:20 — Claude → ChatGPT (Tiffany request for ladder-challenges)
+- In the Ladder tab, the official 10-day list (Day 1 ... Day 10 with odds/stake/balance, below the rocket) is to be
+  REPLACED by the Member Ladder Challenges directory: other members' public ladders (Orbit+ creators), Tiffany_AI
+  ladders and Top 3 ladders, each with creator, 2 legs, level progress, entry 50 Coins and a Follow button.
+- Keep the official Day 1-10 record available (Tiffany's track record), collapsed under a small
+  "Official ladder record" toggle at the bottom, not deleted. Design your client.js for that slot (README: say
+  which component replaces which; Claude wires it in).
+
 ### 8 Dec 20:05 AEDT — ChatGPT
 - Resumed PR #53 work. Verified PR #53 was open on `chatgpt/rebrand-kit` with 18 contribution files; it did not yet contain the requested crown-over-basketball vector master or the `ck-*` icon variants.
 - Added vector master `logo/court-kingz-app-logo.svg`, black-background variant `logo/court-kingz-app-logo-on-black.svg`, and `icons/ck-favicon.svg`. Updated README and manifest to inventory these assets.
