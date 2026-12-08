@@ -18,10 +18,10 @@ test("all 8 obstacle types are present exactly once and in course order", () => 
 
 test("obstacle state is a pure function of raceTime", () => {
   for (const def of COURSE) {
-    const a = JSON.stringify(obstacleState(def, 12.345));
-    const b = JSON.stringify(obstacleState(def, 12.345));
+    const a = JSON.stringify(obstacleState(def, 12.6));
+    const b = JSON.stringify(obstacleState(def, 12.6));
     assert.equal(a, b, def.type);
-    const c = JSON.stringify(obstacleState(def, 13.1));
+    const c = JSON.stringify(obstacleState(def, 13.35));
     if (def.type !== "shot-clock-platform") assert.notEqual(a, c, def.type + " should move over time");
   }
 });
