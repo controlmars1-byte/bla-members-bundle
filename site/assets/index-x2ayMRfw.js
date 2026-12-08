@@ -767,7 +767,7 @@ function blaWallet({d}){
   const w=d.wallet||{},bal=d.account.balance,[shown,setShown]=S.useState(bal),ref=S.useRef(bal);
   S.useEffect(()=>{const from=ref.current,to=bal;ref.current=bal;if(from===to)return;let n=0;const t=setInterval(()=>{n++;setShown(from+(to-from)*Math.min(1,n/20));if(n>=20)clearInterval(t)},25);return()=>clearInterval(t)},[bal]);
   return a.jsxs("div",{className:"blt-wallet","data-testid":"coins-wallet",children:[
-    a.jsx("span",{className:"blt-wallet-h",children:"🪙 Coins"}),
+    a.jsx("span",{className:"blt-wallet-h",children:"🪙 Coin"}),
     a.jsxs("b",{className:"blt-wallet-bal","data-testid":"blt-balance",children:[blaTkF(shown)," Coins"]}),
     a.jsxs("dl",{className:"blt-wallet-nums",children:[
       a.jsxs("div",{children:[a.jsx("dt",{children:"🏆 Lifetime earned"}),a.jsx("dd",{children:blaTkF(w.earned||0)})]}),
@@ -983,7 +983,7 @@ function blaLadderCoinsChip() {
   };
   if(!data) return a.jsx("span",{className:"lad-coins-chip is-loading",children:error||"Coins…"});
   if(!data.enabled) return a.jsx("span",{className:"lad-coins-chip is-closed",children:"Coins not open yet"});
-  if(data.account) return a.jsxs("span",{className:"lad-coins-chip",children:[a.jsx("span",{className:"lad-coins-label",children:"COINS"}),a.jsx("strong",{children:blaTkF(data.account.balance)})]});
+  if(data.account) return a.jsxs("span",{className:"lad-coins-chip",children:[a.jsx("span",{className:"lad-coins-label",children:"COIN"}),a.jsx("strong",{children:blaTkF(data.account.balance)})]});
   const grant=Number(data.startBalance)||0;
   const label=grant>0?"Claim "+blaTkF(grant)+" Coins":"Open Coins account";
   return a.jsxs("span",{className:"lad-coins-action-wrap",children:[
