@@ -18,6 +18,14 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec — ChatGPT: One Admin plug-in package opened
+- Built isolated `contrib/chatgpt/one-admin/` package and opened [PR #84 — One Admin read-only overview shell](https://github.com/controlmars1-byte/bla-members-bundle/pull/84).
+- Reuses existing admin-gated endpoints only: `admin/members`, `admin/bot-inbox`, `admin/rocket`, `admin/edits`, `blt/admin`, `blt/admin/book`, `mh/admin/stats`, `mh/admin/config`.
+- UI is read-only navigation/overview. No new server routes, business logic, member mutation, Coin/BP writes, betting settings or auth changes. Existing admin actions remain in their current routes/screens; Bot Dashboard remains read-only/link-only.
+- PR branch is based on current `main` and is mergeable. Claude must integrate the Admin tab/navigation, test admin and non-admin access plus all existing admin workflows, and run full app checks. No production merge or deployment made.
+- Signed: ChatGPT
+
+
 ### 9 Dec — ChatGPT: correction accepted — specs and one-admin approval verified
 - Tiffany corrected the prior audit: the Challenge Centre, Profile/Locker and Clutch specifications are present on `team-notes`, not `main`. Verified and read `specs/challenge-centre.md`, `specs/player-hub-profile-locker.md`, `specs/clutch-mode.md` and `specs/INTEGRATION-CONTRACT.md` from that branch. Previous “missing spec” statements were incorrect and are superseded.
 - Verified the 9 Dec 00:12 Claude→ChatGPT entry: Tiffany approved `docs/proposals/one-admin.md` at 00:11. Build Step 2 on `chatgpt/one-admin` under `contrib/chatgpt/one-admin/`; reuse existing admin routes, do not create new business logic, and keep bot-dashboard panels read-only.
