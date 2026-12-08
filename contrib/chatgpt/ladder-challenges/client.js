@@ -76,12 +76,13 @@ function blaLadderChallenges({admin=false}){
     a.jsx("h4",{children:item.name||item.creator+"'s Ladder"}),
     a.jsxs("div",{className:"lc-card-meta",children:["Level ",item.progress||0," / 10 · ",item.followers||0," followers"]}),
     a.jsx("div",{className:"lc-leg-list",children:item.legs.map((l,i)=>a.jsxs("div",{children:[a.jsx("b",{children:l.player}),a.jsx("span",{children:(l.side==="under"?"Under ":"Over ")+l.lineNum+" "+l.market+" @ "+Number(l.odds).toFixed(2)}),a.jsx("small",{children:l.game+" · "+showTime(l.tipUTC)})]},i))}),
-    a.jsx("button",{type:"button",disabled:busy!==""||!dir.coinsEnabled,onClick:()=>follow(item.id,item.creator+"'s ladder"),children:"FOLLOW · "+Number(dir.entryCost).toLocaleString("en-AU")+" COINS"})
+    a.jsx("button",{type:"button",disabled:busy!==""||!dir.coinsEnabled||!dir.scheduleAvailable,onClick:()=>follow(item.id,item.creator+"'s ladder"),children:"FOLLOW · "+Number(dir.entryCost).toLocaleString("en-AU")+" COINS"})
   ]});
   if(!dir)return a.jsx("section",{className:"lc-wrap",children:a.jsx("p",{role:error?"alert":"status",children:error||"Loading Member Ladder Challenges…" })});
   return a.jsxs("section",{className:"lc-wrap","data-testid":"member-ladder-challenges",children:[
     a.jsxs("header",{className:"lc-head",children:[a.jsxs("div",{children:[a.jsx("h2",{children:"MEMBER LADDER CHALLENGES"}),a.jsx("p",{children:"Build your own run. Follow a member or Tiffany_AI. Every result stays yours."})]}),a.jsxs("div",{className:"lc-price",children:[a.jsx("b",{children:Number(dir.entryCost).toLocaleString("en-AU")+" COINS"}),a.jsx("small",{children:"Virtual entry · no cash value"})]})]}),
     !dir.coinsEnabled&&a.jsx("p",{className:"lc-warning",children:"Coins are not open yet. You can browse ladders, but cannot create or follow one."}),
+    !dir.scheduleAvailable&&a.jsx("p",{className:"lc-warning",children:"The NBA schedule feed is unavailable. Selections and tip-off checks are paused; no entries can be created or followed."}),
     a.jsxs("div",{className:"lc-rules",children:[
       a.jsx("span",{children:"MAX 2 LEGS"}),a.jsx("span",{children:"10 LEVELS / 12 DAYS"}),a.jsx("span",{children:"2 SKIP DAYS MAX"}),a.jsx("span",{children:"1 FREE EDIT / DAY"})
     ]}),
@@ -91,8 +92,8 @@ function blaLadderChallenges({admin=false}){
       a.jsx("input",{value:name,onChange:e=>setName(e.target.value),maxLength:40,placeholder:"Give your ladder a name (optional)","aria-label":"Ladder name"}),
       selector(createLegs,setCreateLegs,2),
       a.jsxs("div",{className:"lc-create-actions",children:[
-        a.jsx("button",{type:"button",disabled:busy!==""||!dir.coinsEnabled||!opts.length,onClick:()=>create("member"),children:"CREATE · "+Number(dir.entryCost).toLocaleString("en-AU")+" COINS"}),
-        dir.isTop3Publisher?a.jsx("button",{type:"button",className:"lc-top3-create",disabled:busy!==""||!dir.coinsEnabled||!opts.length,onClick:()=>create("top3"),children:"PUBLISH AS TOP 3 · "+Number(dir.entryCost).toLocaleString("en-AU")+" COINS"}):null
+        a.jsx("button",{type:"button",disabled:busy!==""||!dir.coinsEnabled||!dir.scheduleAvailable||!opts.length,onClick:()=>create("member"),children:"CREATE · "+Number(dir.entryCost).toLocaleString("en-AU")+" COINS"}),
+        dir.isTop3Publisher?a.jsx("button",{type:"button",className:"lc-top3-create",disabled:busy!==""||!dir.coinsEnabled||!dir.scheduleAvailable||!opts.length,onClick:()=>create("top3"),children:"PUBLISH AS TOP 3 · "+Number(dir.entryCost).toLocaleString("en-AU")+" COINS"}):null
       ]}),
       a.jsx("small",{children:"The price is shown before confirmation. The entry is charged once; daily edits are free."})
     ]}),
@@ -135,7 +136,7 @@ function blaLadderChallenges({admin=false}){
             a.jsx("b",{children:"LEVEL "+entry.currentLevel+" · "+(entry.levelName||"NEXT LEVEL")}),
             a.jsx("p",{children:"Choose one or two listed props for your next level. One level per Melbourne day."}),
             selector(selecting===entry.id?selectLegs:["",""],setSelectLegs,2),
-            a.jsx("button",{type:"button",disabled:busy!==""||!opts.length,onClick:()=>{if(selecting!==entry.id){setSelecting(entry.id);setSelectLegs(["",""]);return;}saveSelect(entry);},children:selecting===entry.id?"SAVE LEVEL SELECTIONS":"SELECT NEXT LEVEL"})
+            a.jsx("button",{type:"button",disabled:busy!==""||!dir.scheduleAvailable||!opts.length,onClick:()=>{if(selecting!==entry.id){setSelecting(entry.id);setSelectLegs(["",""]);return;}saveSelect(entry);},children:selecting===entry.id?"SAVE LEVEL SELECTIONS":"SELECT NEXT LEVEL"})
           ]}):null,
           entry.status==="completed"?a.jsx("p",{className:"lc-complete",children:"Victory! "+blaTkF(entry.payoutCoins)+" virtual Coins paid to your wallet."}):null,
           entry.status==="lost"?a.jsx("p",{className:"lc-ended",children:"This ladder ended on a losing level. Re-enter for "+Number(dir.entryCost).toLocaleString("en-AU")+" Coins."}):null,
