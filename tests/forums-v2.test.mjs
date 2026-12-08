@@ -74,6 +74,27 @@ test("Forums v2: pending posts, admin approval, likes after approval, bot token,
     assert.equal((await s.api(boss, "forum/approve", "POST", { id })).status, 200);
     assert.equal((await s.api(pilot, "forum?f=ladder")).json.threads.length, 1, "visible after approval");
     assert.equal((await s.api(pilot, "forum/like", "POST", { id })).status, 200);
+    assert.equal((await s.api(pilot, "forum/reply", "POST", { id, body: "EXAMPLE approved reply" })).status, 200, "approved threads accept replies");
+
+    const rejected = await s.api(me, "forum/post", "POST", { forum: "ladder", title: "EXAMPLE rejected post", data: LAD });
+    assert.equal(rejected.status, 200);
+    const rejectedId = rejected.json.thread.id;
+    assert.equal((await s.api(boss, "forum/reject", "POST", { id: rejectedId, reason: "EXAMPLE moderation rejection" })).status, 200);
+    const rejectedThread = await s.api(me, "forum/thread?id=" + rejectedId);
+    assert.equal(rejectedThread.json.thread.moderationStatus, "rejected");
+    assert.equal((await s.api(me, "forum/reply", "POST", { id: rejectedId, body: "EXAMPLE rejected reply" })).status, 409);
+    assert.equal((await s.api(pilot, "forum/thread?id=" + rejectedId)).status, 404, "rejected posts remain private");
+
+    const middle = { subject: "EXAMPLE matchup", over: { line: 12.5, price: "-110", dec: 1.91, book: "Sportsbet" }, under: { line: 13, price: "-110", dec: 1.91, book: "Bet365" } };
+    const added = await s.api(me, "ps/add", "POST", middle);
+    assert.equal(added.status, 201);
+    assert.equal(added.json.slip.status, "pending");
+    assert.equal(added.json.slip.stakePerSide, null, "calculator add does not set a stake");
+    assert.equal((await s.api(me, "ps/pending")).json.pending.length, 1);
+    assert.equal((await s.api(pilot, "ps/pending")).json.pending.length, 0, "pending slips are member-isolated");
+    assert.equal((await s.api(me, "ps/add", "POST", middle)).status, 409, "duplicate middle is blocked");
+    assert.equal((await s.api(me, "ps/add", "POST", { ...middle, over: { ...middle.over, line: 13.5 }, under: { ...middle.under, line: 12.5 } })).status, 400, "reversed lines fail");
+    assert.equal((await s.api(me, "ps/add", "POST", { ...middle, over: { ...middle.over, line: 12.5 }, under: { ...middle.under, line: 13.5 } })).status, 400, "two half-point lines fail");
     const ps = await s.api(me, "ps/approve", "POST", { id: "nope", sizing: "kelly" });
     assert.equal(ps.status, 403, "Kelly stays off");
     assert.equal((await s.api(me, "ps/pending")).status, 200);

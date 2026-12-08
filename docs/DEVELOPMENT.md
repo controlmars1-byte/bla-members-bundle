@@ -1,47 +1,48 @@
-# COURT KINGZ members site — team handover (Claude coordinates, ChatGPT builds, Tiffany approves)
+# COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 8 Dec 2026, 18:45 AEDT (Claude). Keep this file current: update it in the same PR as your change.
+Last updated: 9 Dec 2026, 10:30 AEDT (DeepCode). Keep this file current: update it in the same PR as your change.
 
 ## Where things are
 - Repo: `controlmars1-byte/bla-members-bundle`. Production branch: `main`.
-- Live site: https://bla-members-backup.onrender.com (Render web service, Singapore). Auto-deploy is off: Claude triggers each deploy after Tiffany approves.
+- Live site: https://bla-members-backup.onrender.com (Render web service, Singapore). Render auto-deploy is on for commits to `main`; a merge triggers deployment. Verify the deployed SHA and live smoke checks. Do not queue a duplicate manual deploy after a successful merge.
 - Storage: Render PostgreSQL (`DATABASE_URL` on the service, table `bla_kv`). Never print or commit it.
 - The old README says this bundle must not be deployed live. That is out of date: this repo IS the live members site.
 - Separate project, never touched from here: the Grok crypto trading desk.
 
 ## How the code is laid out
 - `server.mjs`: the whole API (one file). Routes are `case "..."` blocks inside `handle()`, plus feature routers (`bltRoute` BL Tokens, `mhRoute` Middling Hub, `handleMultis`).
-- `site/assets/index-<hash>.js|css`: the compiled React app (no original source in this repo). Claude edits it with patch scripts and renames the file to a new content hash; `site/index.html` points at it. **Don't hand-edit the bundle** without telling Claude: two edits to it always conflict.
-- `tests/*.test.mjs`: run one file at a time with `node --test tests/<file>`. Every suite must pass before a PR.
-- `art-inbox/`: ChatGPT's and Gemini's artwork for review (cards, game, emoji, avatar). Not served; Claude copies approved pieces into `site/`.
+- `site/assets/index-<hash>.js|css`: the compiled React app (no original source in this repo). DeepCode uses unique, count-checked anchors for targeted edits, computes new content hashes, and updates `site/index.html`. Do not rebuild or make unanchored replacements.
+- `tests/*.test.mjs`: run every file separately with `node --test tests/<file>`. The `.github/workflows/court-kingz-node-checks.yml` workflow runs syntax checks, all server suites, game tests and the authenticated browser smoke test on feature pushes and PRs.
+- `art-inbox/`: ChatGPT's and Gemini's artwork for review (cards, game, emoji, avatar). Not served; DeepCode copies only approved pieces into `site/`.
 - `site/game/`, `game-server/`: LOLNBA prototype, parked on `game/lolnba-prototype` (not on main).
 
 ## Rules (Tiffany's, all mandatory)
-1. Feature branch + pull request for everything. Never push to `main`, never merge, never deploy: Tiffany approves, Claude merges and deploys.
+1. Use a feature branch + pull request for every code change; never push directly to `main`. DeepCode reviews the diff, runs all mandatory Node tests and browser smoke checks, merges routine work only when green, then verifies Render's deployed SHA. Tiffany is asked only for decisions that require owner approval; no untested merge or deploy.
 2. Don't rebuild, don't replace working features with mockups, don't delete working features.
 3. Don't change betting maths, stats, odds, research logic, data feeds, selection rules, balances or Admin/Member/free-account permissions without Tiffany's approval.
 4. No secrets, tokens or passwords in code, commits or chat. Don't use credentials from old chats.
 5. Coins / BL Tokens are virtual: no real-money betting, deposits, cash-out or paid random packs. Coin purchases stay switched off until the payment and legal review.
 6. Never invent stats, odds or results. Example data must be labelled EXAMPLE and stay out of main.
 7. Bets against Tiffany_AI only from Ai Watching, Today's props or her posted markets. Custom lines only in the forum and Middling Hub.
-8. Original characters only: no real NBA player names, nicknames, faces, team names or logos without licences.
+8. COURT KINGZ parody look-alikes are allowed in the approved cartoon style (big heads and exaggerated signature styling), but use no real names, close puns, real nicknames, logos, brands, photos or realism. Include the legal line: “Parody characters. Not affiliated with or endorsed by the NBA or any player.”
 9. Mobile first; test phone and desktop.
 
 ## Branches and PRs
 | Branch / PR | Owner | Status |
 |---|---|---|
-| main | — | Live: odds setting, Settings tab, BL Tokens (off until opened), Tiffany_AI, global forum, rocket launch gate, PostgreSQL storage, Middling Hub (#47, #48) |
-| feat/blt-listed, PR #49 | Claude | Bets against Tiffany_AI only from listed selections. Waiting for Tiffany's yes |
+| main | — | Live: existing member features, Forums v2 + Pending Slips (#88), Middling Hub, PostgreSQL storage and LOLNBA M1 test page. Render deploy SHA must match latest `main`. |
+| feat/blt-listed, PR #49 | Historical | Old selection-only proposal; current status is tracked in `TEAM-NOTES.md`. |
 | game/lolnba-prototype | ChatGPT | Parked until the Fable stage. Untested |
 | game/lolnba-grok | Grok | Parked game work, separate |
 | chatgpt/<task> | ChatGPT | One branch per task, from the latest main |
 
-## Task queue (owner in brackets)
-1. [Claude] PR #49 go-live, then BL Tokens → Coins + wallet (blue balance, earned/spent/history).
-2. [Claude] Kelly % + Pending slips approval in the Slip tab.
-3. [Claude] COURT KINGZ rebrand ("Every Game Has A King").
-4. [ChatGPT, suggested] Original avatar art set for the avatar creator: SVG parts (heads, skin tones, hair, eyes, brows, mouths/expressions, glasses, hats, headbands, facial hair, jerseys, shorts, socks, shoes) in `art-inbox/chatgpt/avatar/`, each part a separate SVG on a shared 512x512 canvas so they layer, plus a `manifest.json` (see `art-inbox/README.md`). Art only: no code in server.mjs or the bundle. Acceptance: every part layers cleanly at 512 and 96 px, all original, no real players or brands.
-5. [Later] Challenge Centre, Member Ladder Challenges, Locker Room, shop, Card Vault, GAME NEWS, LOLNBA (Fable stage).
+## Current ownership and release workflow
+
+- **Fable 5.2:** specification and code-pack lead. Fable's latest pack and the current top of `TEAM-NOTES.md` are the implementation source of truth.
+- **DeepCode (ChatGPT):** owns integration, regression tests, PR creation/review, routine merge, Render deployment verification, rollback and TEAM-NOTES result entries. Claude is no longer part of this workflow.
+- **Tiffany:** owner decisions only (for example Coins/rewards, payments, legal policy, account permissions or material product changes). Routine, tested non-Coin work does not wait for a separate merge/deploy handoff.
+- **Release gate:** all required Node tests and relevant browser smoke checks must pass. Snyk is optional; if unavailable, record exactly `Snyk not available`. After merge, wait for Render to report the latest `main` SHA as live and verify the live feature.
+- **Shared status:** use the `team-notes` branch for dated, signed handover entries. Never merge or deploy `team-notes`.
 
 ## Every task report (both of us)
 Objective · branch · files changed · tests run and results · what's unfinished · anything needing Tiffany's decision.
