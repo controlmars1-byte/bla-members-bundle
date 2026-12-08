@@ -146,6 +146,7 @@ function blaLadderChallenges({admin=false}){
             a.jsx("button",{type:"button",disabled:busy!==""||!dir.scheduleAvailable||!opts.length,onClick:()=>{if(selecting!==entry.id){setSelecting(entry.id);setSelectLegs(["",""]);return;}saveSelect(entry);},children:selecting===entry.id?"SAVE LEVEL SELECTIONS":"SELECT NEXT LEVEL"})
           ]}):null,
           entry.status==="completed"?a.jsx("p",{className:"lc-complete",children:"Victory! "+blaTkF(entry.payoutCoins)+" virtual Coins paid to your wallet."}):null,
+          entry.status==="payout_review"?a.jsx("p",{className:"lc-ended",children:"Your ten-level run completed, but the virtual Coin payout needs admin review: "+(entry.reviewReason||"Please contact an admin.")}):null,
           entry.status==="lost"?a.jsx("p",{className:"lc-ended",children:"This ladder ended on a losing level. Re-enter for "+Number(dir.entryCost).toLocaleString("en-AU")+" Coins."}):null,
           entry.status==="expired"?a.jsx("p",{className:"lc-ended",children:"This ladder expired after the 12-day window or third missed day."}):null,
           a.jsx("details",{className:"lc-history",children:[
