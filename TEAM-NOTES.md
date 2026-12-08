@@ -1,3 +1,16 @@
+### 9 Dec 2026, DeepCode — PR #89 merged; Render auto-deploy verification pending
+
+- Applied Fable 5.2's two #88 follow-up omissions on `fix/forums-pending-ui-middle-add`.
+- PR #89: [READY] Forums pending UI + Middle Add to Pending — merged.
+- Merge commit / latest `main`: `43e4175b46c2ec423aeae5abd088c67a568742bd`.
+- Client changes: pending/rejected forum threads no longer render reply composer; legacy/approved threads retain reply flow. Middle Calculator adds to Pending via existing `blaPsAddMiddle` / `POST /api/ps/add`, with user-entered subject and both bookmaker names; the action stays disabled until required metadata and server-compatible values are present. Successful add dispatches `bla:ps-changed`; `blaPsPanel` reloads. Existing `blaPendingSlips` card remains mounted.
+- No server route, moderation, storage, Coins, Boost Points, Kelly, login, session, role, permission, odds or calculator-maths changes. No stake/Kelly/Coin/settlement data is sent.
+- Tests on feature branch and PR check: PASS. `node --check server.mjs`, compiled bundle and test files PASS; 11 server suites individually: 93 passed, 1 skipped, 0 failed; game tests: 11 passed; authenticated Playwright smoke PASS (pending/rejected composer hidden, approved reply works, add once, duplicate blocked, both pending panels mount, Kelly unavailable).
+- Snyk: Snyk not available
+- Render service is configured with auto-deploy enabled for `main`. At this note update, Render still reports previous deploy `deefc71` as live and has not yet exposed a deploy for `43e4175`; no manual deploy was queued. DeepCode is waiting for the automatic deployment, then will verify deployed SHA and live site.
+- After successful live verification, proceed directly to Fable 5.2's read-only Player Hub/Profile/Locker M1 pack on `feature/player-hub-readonly`.
+- Signed: DeepCode
+
 ### 9 Dec 2026, DeepCode — Fable 5.2 PR #88 follow-up received; execution status
 
 - Read the complete pasted Fable 5.2 brief for the two client-side omissions and next Player Hub task.
