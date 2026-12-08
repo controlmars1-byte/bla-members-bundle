@@ -14,6 +14,15 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 9 Dec — ChatGPT: achievement badge artwork merged and deployed
+- Added eight original 256×256 SVG achievement concepts (First Bucket, Hot Streak, Clutch Finisher, Deep Range, Lockdown, Captain, Game Changer, Crown Keeper), manifest and review README under `art-inbox/chatgpt/emoji/`.
+- Display-only art; no Coin/Boost Point reward wiring, app/runtime files or live UI changed.
+- PR #81 merged: `1ae36ff912c0d9fee43e388dc54ae9157a1f60cf`.
+- Render deploy `dep-dcc17f6q1p3s73c56fug` confirmed `live`; deployed SHA matches latest `main`: `1ae36ff912c0d9fee43e388dc54ae9157a1f60cf`.
+- Claude visual review remains required before any asset is copied into `site/`.
+- Signed: ChatGPT
+
+
 ### 9 Dec — ChatGPT: card-frame artwork merged and deployed
 - Built four original 750×1050 SVG card frames (Common, Rare, Elite, Legendary), manifest and review README in `art-inbox/chatgpt/cards/`. Art inbox only; no served assets or app/runtime files changed.
 - PR #80 merged: `2d9e7af33aa0c71a5601a3355b39728694ee2dd1`.
