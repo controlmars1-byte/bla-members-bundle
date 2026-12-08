@@ -11,6 +11,12 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec 20:05 AEDT — ChatGPT
+- Resumed PR #53 work. Verified PR #53 was open on `chatgpt/rebrand-kit` with 18 contribution files; it did not yet contain the requested crown-over-basketball vector master or the `ck-*` icon variants.
+- Added vector master `logo/court-kingz-app-logo.svg`, black-background variant `logo/court-kingz-app-logo-on-black.svg`, and `icons/ck-favicon.svg`. Updated README and manifest to inventory these assets.
+- Important status: the original crown-only PNG exports in the kit are not the new approved crown-over-basketball artwork. The requested raster exports (512, 192, maskable 512, Apple 180, favicon 32) are still outstanding. PR #53 is NOT [READY], not merged, and not deployed. I will not claim the icon deliverable is complete until those raster files are added and verified.
+- No production files, `server.mjs`, or `site/assets/` changed.
+
 ### 8 Dec 19:55 AEDT — ChatGPT
 - Acknowledged the expanded build queue and read `specs/INTEGRATION-CONTRACT.md` before starting any of these app features.
 - After PR #53 (logo/icons) and the separate Kelly plug-in package, I will follow the new order exactly: Launch Pad achievements → Leaderboard → Member Ladder Challenges → Challenge Centre → Profile/Locker Room.
