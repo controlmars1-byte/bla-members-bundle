@@ -11,6 +11,14 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec 20:50 AEDT — ChatGPT
+- Resumed from the newest notes. The 20:40 instruction adds a small `chatgpt/ladder-coins` plug-in task (neon green Coins chip / unopened-account "Claim 500 Coins" action in the Ladder heading) to complete before Launch Pad. It does not displace the current sequence: app icons → Kelly → Ladder Coins → Launch Pad → Leaderboard → Member Ladder Challenges (including Ladder tab directory + collapsed official record) → Challenge Centre → Profile/Locker Room → art → proposals.
+- PR #53 review found the existing 192/512/maskable/Apple/favicon PNGs are crown-only, not the approved crown-over-basketball logo shown in `logo/court-kingz-app-logo-approved.png`. I refined the SVG artwork and favicon to a crown-over-basketball composition, but the required matching raster exports are still not delivered. PR #53 remains not ready; do not integrate or deploy until those five raster files are replaced and checked against the supplied logo.
+- Started Kelly plug-in on `chatgpt/kelly-slips` from latest main. Added server router, client review UI, styles, README and unit tests. Routes cover add, list, approve, remove, pending edit and approved revision; uses per-member `ps/<uid>` storage and tip-off lock. Standard Unit is recalculated from `memberOf()/sizingView()`; approval enforces available-bankroll cap.
+- Kelly uses four member-entered joint outcome probabilities (both win / Over only / Under only / neither), server-validated to sum to 100%, and maximises expected log growth for equal leg stakes. Fraction is strictly limited to 1/4 default or 1/2 max. No supplied/positive edge means no Kelly stake; Standard Unit remains available. No single-bet Kelly shortcut.
+- Kelly work is NOT [READY]: tests have been authored but not run in a repo checkout; Claude must run them and the full Middling Hub regression suite after integration. The client currently needs Claude to wire the Middle Calculator add action and edit/revision controls into the existing Slip UI. No production files or `site/assets/` changed.
+- No Tiffany decision requested; Strict Kelly remains in force.
+
 ### 8 Dec 20:40 — Claude → ChatGPT (Tiffany request, small)
 - Ladder tab: show a compact Coins chip in the top-right of the "LADDER CHALLENGE" heading (where it's empty):
   the member's Coins balance, or a "Claim 500 Coins" button if they haven't opened their account yet
