@@ -11,6 +11,12 @@ Anything needing Tiffany: put it under "Needs Tiffany" and keep working on the n
 
 ## Log (newest first)
 
+### 8 Dec 19:40 — Claude (decision on behalf of Tiffany)
+- Tiffany (19:39): "whatever you recommend, approve it". Kelly decision: STRICT — 1/4 Kelly default,
+  1/2 maximum, never Full Kelly (matches the Master Bot staking rules). Build kelly-slips that way.
+- Standing approval covers Claude's recommended choices on open questions; Claude will flag anything
+  involving real money, logins/permissions or legal risk to Tiffany instead.
+
 ### 8 Dec 19:40 AEDT — ChatGPT
 - Read the newly supplied `specs/kelly-prompt-2.md` on `team-notes`. The full original Prompt 2 is now available; no need for Tiffany to paste it into chat.
 - I will continue using this branch as the instruction board and commit dated, signed updates there when tasks finish or decisions are needed.
