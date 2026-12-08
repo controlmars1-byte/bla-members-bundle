@@ -10,6 +10,7 @@ export class Input {
     this.stickEl = opts.stick;
     this.jumpEl = opts.jump;
     this.diveEl = opts.dive;
+    this.canvasEl = opts.canvas || null;
     this.touchJump = false;
     this.touchDive = false;
     this.bind();
@@ -56,6 +57,38 @@ export class Input {
     };
     hold(this.jumpEl, "touchJump");
     hold(this.diveEl, "touchDive");
+
+    // One-hand gestures on the game canvas: tap = jump, drag left/right = steer,
+    // quick swipe down = dive. Floating anchor so a reversal changes direction at once.
+    const cv = opts_canvas(this);
+    if (cv) {
+      const RANGE = 42; // px of thumb travel for full steer
+      this.g = { id: null, anchorX: 0, startX: 0, startY: 0, t0: 0, moved: false, steer: 0 };
+      const pulse = (key) => { this[key] = true; setTimeout(() => { this[key] = false; }, 120); };
+      cv.addEventListener("pointerdown", (e) => {
+        if (this.g.id !== null) { pulse("touchJump"); return; } // second finger tap also jumps
+        cv.setPointerCapture(e.pointerId);
+        Object.assign(this.g, { id: e.pointerId, anchorX: e.clientX, startX: e.clientX, startY: e.clientY, t0: performance.now(), moved: false, steer: 0 });
+      });
+      cv.addEventListener("pointermove", (e) => {
+        if (e.pointerId !== this.g.id) return;
+        const g = this.g;
+        if (Math.abs(e.clientX - g.startX) > 10) g.moved = true;
+        // anchor follows the thumb so it never sits more than RANGE away (instant reversals)
+        if (e.clientX - g.anchorX > RANGE) g.anchorX = e.clientX - RANGE;
+        if (g.anchorX - e.clientX > RANGE) g.anchorX = e.clientX + RANGE;
+        const d = (e.clientX - g.anchorX) / RANGE;
+        g.steer = Math.abs(d) < 0.15 ? 0 : Math.max(-1, Math.min(1, d));
+      });
+      const up = (e) => {
+        if (e.pointerId !== this.g.id) return;
+        const g = this.g, dt = performance.now() - g.t0, dy = e.clientY - g.startY;
+        if (!g.moved && dy > 45 && dt < 350) pulse("touchDive");
+        else if (!g.moved && Math.abs(dy) < 14 && dt < 300) pulse("touchJump");
+        g.id = null; g.steer = 0;
+      };
+      cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+    }
   }
 
   moveJoy(px, py, radius) {
@@ -82,6 +115,7 @@ export class Input {
       const jy = Math.abs(this.joy.dy) < dz ? 0 : -this.joy.dy;
       if (jx !== 0 || jy !== 0) { x = jx; forward = jy; }
     }
+    if (this.g && this.g.id !== null && this.g.steer !== 0) x = this.g.steer;
     this.state.x = Math.max(-1, Math.min(1, x));
     this.state.forward = Math.max(-1, Math.min(1, forward));
     this.state.jump = k.has(" ") || this.touchJump;
@@ -89,3 +123,5 @@ export class Input {
     return this.state;
   }
 }
+
+function opts_canvas(self) { return self.canvasEl; }
