@@ -1,12 +1,12 @@
 // COURT KINGZ Member Ladder Challenges.
 function blaLadderChallenges({admin=false}){
-  const [dir,setDir]=S.useState(null),[mine,setMine]=S.useState([]),[error,setError]=S.useState(""),[busy,setBusy]=S.useState("");
+  const [dir,setDir]=S.useState(null),[mine,setMine]=S.useState([]),[official,setOfficial]=S.useState([]),[error,setError]=S.useState(""),[busy,setBusy]=S.useState("");
   const [name,setName]=S.useState(""),[createLegs,setCreateLegs]=S.useState(["",""]);
   const [selecting,setSelecting]=S.useState(""),[selectLegs,setSelectLegs]=S.useState(["",""]);
   const [editing,setEditing]=S.useState(""),[editLegs,setEditLegs]=S.useState(["",""]);
   const [adminEntry,setAdminEntry]=S.useState("50");
   const load=async()=>{
-    try{const [d,m]=await Promise.all([Te("ladders","GET"),Te("ladders/mine","GET")]);setDir(d);setMine(m.entries||[]);setAdminEntry(String(d.entryCost||50));setError("");}
+    try{const [d,m]=await Promise.all([Te("ladders","GET"),Te("ladders/mine","GET")]);setDir(d);setMine(m.entries||[]);setOfficial(m.officialRecord||[]);setAdminEntry(String(d.entryCost||50));setError("");}
     catch(e){setError(e&&e.message||"Member Ladders could not load.");}
   };
   S.useEffect(()=>{load();},[]);
@@ -150,6 +150,11 @@ function blaLadderChallenges({admin=false}){
           ]})
         ]},entry.id);
       }):a.jsx("p",{children:"You haven't created or followed a ladder yet."})
+    ]}),
+    a.jsxs("details",{className:"lc-official-record",children:[
+      a.jsx("summary",{children:"OFFICIAL ROCKET LADDER RECORD"}),
+      a.jsx("p",{children:"Your original official Rocket Ladder history is preserved separately from Member Ladder Challenges."}),
+      official.length?a.jsx("ol",{children:official.map((x,i)=>a.jsxs("li",{children:[a.jsx("b",{children:"Level "+x.level}),a.jsx("span",{children:x.date||x.at?showTime(x.date||x.at):"Date not recorded"})]},i))}):a.jsx("p",{children:"No official Rocket Ladder wins are recorded yet."})
     ]}),
     admin?a.jsxs("section",{className:"lc-admin",children:[
       a.jsx("h3",{children:"ADMIN · ENTRY PRICE"}),
