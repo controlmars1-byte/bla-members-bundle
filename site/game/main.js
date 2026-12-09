@@ -14,6 +14,7 @@ import { makeRocketFlames, makeRocketRunway, presentRocketFlames } from "./graph
 import { rocketRampRise } from "./shared/rocket-mode.js";
 import { createHeadAssets } from "./graphics/head-assets.js";
 import { Input } from "./input.js";
+import { makeGhostPractice } from "./ghost-practice.js";
 import { loadSteeringPreference, saveSteeringPreference } from "./steering.js";
 import { PerfLogger } from "./perf.js";
 import { makeRacePresentation, recordRacePresentationEvent, ribbonPose, deathPose } from "./presentation.js";
@@ -111,10 +112,12 @@ function formatTime(s) {
   return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}.${String(cs).padStart(2, "0")}`;
 }
 function setStatus(t) { ui.status.textContent = t; }
+const ghostPractice = makeGhostPractice({ THREE, scene, settings: steeringControl.closest(".control-settings"), formatTime });
 
 function startRun() {
   raceAudio.unlock(); countdown.reset();
-  p = makePlayerState(selected.id, crypto.getRandomValues(new Uint32Array(1))[0]);
+  p = makePlayerState(selected.id, ghostPractice.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]);
+  ghostPractice.begin(p);
   presentation = makeRacePresentation();
   raceTime = -3; accumulator = 0; phase = "countdown";
   ui.overlay.classList.add("hidden");
@@ -128,14 +131,16 @@ function finishRun(dnf = false) {
   recordRacePresentationEvent(presentation, "finish", raceTime);
   setStatus(dnf ? "DNF" : "FINISHED");
   const t = dnf ? SIM.raceLimit : p.finishTime;
-  const isBest = !dnf && (!bestTime || t < bestTime);
-  if (isBest) { bestTime = t; try { localStorage.setItem(COURSE_RECORD_KEY, String(t)); } catch {} }
-  ui.kicker.textContent = "RUN COMPLETE · SOLO TIME TRIAL";
+  const practice = ghostPractice.finish(Math.round(raceTime / SIM.dt), p, dnf);
+  const isBest = practice ? practice.isBest : !dnf && (!bestTime || t < bestTime);
+  if (isBest && !practice) { bestTime = t; try { localStorage.setItem(COURSE_RECORD_KEY, String(t)); } catch {} }
+  ui.kicker.textContent = practice ? "RUN COMPLETE · GHOST PRACTICE" : "RUN COMPLETE · SOLO TIME TRIAL";
   ui.title.textContent = dnf ? "Time ran out" : isBest ? "New best time!" : "Finish line!";
   ui.copy.textContent = `${selected.name} · ${p.hits} hits · ${p.falls} falls`;
   ui.chars.hidden = true;
   ui.results.hidden = dnf;
-  ui.results.innerHTML = `<li>Your time <span>${formatTime(t)}</span></li><li>Best time <span>${formatTime(bestTime)}</span></li>`;
+  const shownBest = practice ? practice.time : bestTime;
+  ui.results.innerHTML = `<li>Your time <span>${formatTime(t)}</span></li><li>${practice ? "Local ghost best" : "Best time"} <span>${shownBest == null ? "—" : formatTime(shownBest)}</span></li>`;
   ui.start.textContent = "RUN IT BACK →";
   ui.overlay.classList.remove("hidden");
 }
@@ -204,6 +209,7 @@ function frame(now) {
         const events = stepPlayer(p, inp, raceTime);
         frameAudioEvents.push(...events);
         raceTime += SIM.dt;
+        if (ghostPractice.active) ghostPractice.sample(Math.round(raceTime / SIM.dt), p, events.includes("respawn"));
         for (const e of events) {
           if (recordRacePresentationEvent(presentation, e, raceTime)) { snapCamera = true; shake = 0; }
           if (e.startsWith("hit:")) shake = reducedMotion.matches ? 0 : 0.5;
@@ -262,6 +268,7 @@ function frame(now) {
   ui.fill.style.width = `${Math.min(100, (p.z / FINISH_Z) * 100).toFixed(1)}%`;
   ui.obstacle.textContent = p.courtLiftId ? "COURT LIFT · WAIT" : p.purpleFlight ? "PURPLE PAD · AIM AT THE BACKBOARD" : purpleTicks ? "BANK SHOT · BONUS BOOST" : p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z);
 
+  ghostPractice.render(worldTime / SIM.dt, p, phase === "running");
   renderer.render(scene, camera);
   perf.tick(dtMs, now);
 }
