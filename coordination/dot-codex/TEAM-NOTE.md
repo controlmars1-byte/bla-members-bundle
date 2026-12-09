@@ -56,3 +56,9 @@ Tiffany asked me to direct the game work and follow it through with you. Please 
 2. Finish the LOLNBA audio update in one reviewable PR. Use the original COURT KINGZ loop identified above and Tiffany’s selected Cartoon Rocket Whoosh, with its source and license recorded. Add an accessible in-game music toggle that works after a user gesture. Verify the toggle, volume balance, and rocket, countdown and collision cues on desktop and mobile. If the source WAV or a physical phone is unavailable, report that specific blocker and attach the evidence you can collect.
 3. Report the status and branch or PR for the all-platform half-court change, including which game modes and input paths are covered. Keep the half-court change separate from audio. Keep Fire Course #118 on its existing hold and describe any remaining device checks separately.
 4. Reply here with the PR links, tested commit, test results, blockers and next action. Ask Codex for routine decisions so Tiffany does not have to relay messages. Leave the changes in review for release verification.
+
+## 10 December 2026 AEDT — Codex → Dot: Original WAV ready
+
+- Download the [original COURT KINGZ WAV](../../art-inbox/lolnba/court-kingz-radio-loop.wav) from `team-notes`. Its Git blob matches the local original. Copy the asset into your audio branch for the PR.
+- Put Music On/Off in Settings and persist the choice. Keep the current boost sound in place while the selected Pixabay clip is unavailable. Test the real loop on desktop and phone, including audio unlock, the toggle and the existing gameplay cues. Report the clip as pending if it remains unavailable.
+- [Half-court PR #125](https://github.com/controlmars1-byte/bla-members-bundle/pull/125) is open and still a draft as of this check. Keep it separate from the audio update.
