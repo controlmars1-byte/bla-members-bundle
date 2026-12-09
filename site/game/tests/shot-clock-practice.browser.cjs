@@ -60,13 +60,33 @@ async function run() {
       }
       assert.equal(await page.locator("#score").textContent(),"3 / 3");
       assert.equal(await page.locator("#feedback").textContent(),"Challenge passed!");
+      const mixedScore=page.locator("#practice-score");
+      const baseScore=await mixedScore.textContent();
+      assert.match(baseScore,/Styles 1 \/ 3 · Difficulty 2/);
+      await tap(start);
+      const style=page.locator("#style");
+      const shoot=async()=>{
+        if(touch) await tap(launch);
+        else { await page.locator("#court").focus(); await page.keyboard.press("Space"); }
+      };
+      await style.selectOption("bank");
+      await shoot();await step(90);
+      await style.selectOption("swish");
+      await shoot();await step(90);
+      await style.selectOption("crossover");
+      await shoot();await press("right");await step(17);await release("right");
+      await press("left");await step(9);await release("left");
+      await step(72);
+      assert.equal(await page.locator("#score").textContent(),"3 / 3");
+      assert.match(await mixedScore.textContent(),/Styles 3 \/ 3 · Difficulty 6/);
+      assert.equal(await page.locator("#feedback").textContent(),"Challenge passed!");
       await tap(start);
       await step(1444);
       assert.equal(await page.locator("#feedback").textContent(),"Shot clock expired. Try again?");
       assert.equal(await t.textContent(),"0.0");
       assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage)),[]);
       assert.deepEqual(errors,[]);
-      console.log(mode+": three baskets, restart, timeout, no storage writes, zero page errors");
+      console.log(mode+": repeated Bank and mixed styles, restart, timeout, no storage writes, zero page errors");
       await context.close();
     }
   } finally {

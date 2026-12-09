@@ -16,7 +16,8 @@ h1{margin:0;font-size:clamp(26px,6vw,42px)}p{margin:6px 0 12px;color:#dccee8}
 canvas{display:block;background:#241936;width:100%;height:clamp(190px,38vh,320px);border-radius:12px;box-shadow:inset 0 0 0 1px #785893}
 .controls{display:grid;grid-template-columns:1fr 1.4fr 1fr;margin:12px 0}
 button{touch-action:none;min-height:52px;font:800 15px system-ui;color:#fff;background:#3b285b;border:1px solid #926aba;border-radius:10px}
-button:focus-visible,a:focus-visible{outline:3px solid #b8ffdc;outline-offset:3px}
+select{min-height:40px;max-width:100%;color:#fff;background:#322248;border:1px solid #926aba;border-radius:8px;padding:0 8px}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #b8ffdc;outline-offset:3px}
 #shoot{background:#6631ac}#start{padding:0 15px}button:disabled{opacity:.42}
 #feedback{min-height:1.5em;margin:8px 0}small{color:#d4c1e4}
 </style>
@@ -26,8 +27,15 @@ button:focus-visible,a:focus-visible{outline:3px solid #b8ffdc;outline-offset:3p
 <a href="./index.html">← Back to Streetball City</a>
 <p class="tag">COURT KINGZ · TRAINING FACILITY</p>
 <h1>Shot Clock Practice</h1>
-<p>Bank three shots in 24 seconds. Guide the kart toward the rim after it hits the backboard.</p>
+<p>Make three baskets in 24 seconds. Repeat a shot to finish, or mix styles for a higher practice score.</p>
 <div class="hud"><span id="time" aria-label="Seconds remaining">24.0</span><span id="score">0 / 3</span><button type="button" id="start">Start drill</button></div>
+<p id="practice-score" aria-live="off">Styles 0 / 3 · Difficulty 0 · Practice score 0</p>
+<label for="style">Shot style </label><select id="style">
+<option value="swish">Swish · Difficulty 1</option>
+<option value="bank" selected>Bank · Difficulty 2</option>
+<option value="crossover">Crossover · Difficulty 3</option>
+</select>
+<p id="style-help">Bank off the backboard and guide the kart through the rim.</p>
 <canvas id="court" tabindex="-1" aria-label="Half-court with a purple launch pad, rim, and kart"></canvas>
 <div class="controls" aria-label="Shot controls">
 <button type="button" id="left" aria-label="Steer left">← Left</button>
