@@ -2,6 +2,7 @@
 // game-server (M2 authority). Fixed timestep, deterministic for the same inputs.
 
 import { SIM, PLAYER } from "./constants.js";
+import { ROCKET_TRIGGER_Z, ROCKET_TICKS, ROCKET_FORWARD_SPEED, ROCKET_LAUNCH_SPEED, ROCKET_RAMP, rocketForwardLimit, hitsRocketBlock } from "./rocket-mode.js";
 import { resolveObstacles, groundAt, clamp, FINISH_Z, START_SPAWN, HALFWAY_CHECKPOINT } from "./course.js";
 
 export function makePlayerState(characterId) {
@@ -13,6 +14,7 @@ export function makePlayerState(characterId) {
     dive: 0, diveCd: 0, stun: 0,
     jumpHeld: false, diveHeld: false,
     checkpointReached: false,
+    rocketUsed: false, rocketTicks: 0,
     finished: false, finishTime: null,
     hits: 0, falls: 0,
     facing: 0,
@@ -43,6 +45,7 @@ export function stepPlayer(p, input, t) {
   if (p.diveCd > 0) p.diveCd = Math.max(0, p.diveCd - dt);
 
   const canAct = p.stun <= 0 && !p.falling;
+  const boosting = p.rocketTicks > 0 && !p.falling;
 
   // ----- dive -----
   if (canAct && input.dive && !p.diveHeld && p.diveCd <= 0 && p.grounded) {
@@ -67,9 +70,12 @@ export function stepPlayer(p, input, t) {
       targetVz = PLAYER.baseSpeed; // auto-run: always moving forward (LOLBeans-style); player only steers + jumps
     }
   }
+  if (canAct && boosting) targetVz = ROCKET_FORWARD_SPEED;
   const air = p.grounded ? 1 : 0.6;
   p.vx += clamp(targetVx - p.vx, -PLAYER.accel * dt * air, PLAYER.accel * dt * air);
   p.vz += clamp(targetVz - p.vz, -PLAYER.accel * dt * air, PLAYER.accel * dt * air);
+  // Also cover the natural return to base speed if steering changes as the boost ends.
+  if (p.vz ** 2 + p.vx ** 2 > PLAYER.maxSpeed ** 2) p.vz = rocketForwardLimit(p.vx);
 
   // ----- vertical -----
   p.vy += PLAYER.gravity * dt;
@@ -117,6 +123,34 @@ export function stepPlayer(p, input, t) {
     events.push("checkpoint");
   }
 
+  // These bumpers sit on the Shot-Clock deck. Treat a solid landing as a
+  // normal hit, but leave the course's original platform/drop checks untouched.
+  if (!p.falling && p.stun <= 0 && hitsRocketBlock(p) && groundAt(p.x, p.z, t)) {
+    p.stun = PLAYER.stunDuration;
+    p.dive = 0;
+    p.hits += 1;
+    p.z = Math.max(0, p.z - PLAYER.knockback);
+    p.vx = 0; p.vz = 0;
+    events.push("hit:rocket-block");
+  }
+
+  // Fire only after the platform/obstacle checks on this crossing. A dropped
+  // platform or a fall cancels the boost without restoring an already-used charge.
+  if (p.falling) {
+    p.rocketTicks = 0;
+  } else if (boosting) {
+    p.rocketTicks -= 1;
+  } else if (!p.rocketUsed && previousZ < ROCKET_TRIGGER_Z && p.z >= ROCKET_TRIGGER_Z) {
+    p.rocketUsed = true;
+    p.rocketTicks = ROCKET_TICKS;
+    p.vz = rocketForwardLimit(p.vx);
+    // The launch is part of the boost, not an extra jump input or invulnerability.
+    p.y = Math.max(p.y, ROCKET_RAMP.height);
+    p.vy = Math.max(p.vy, ROCKET_LAUNCH_SPEED);
+    p.grounded = false;
+    events.push("rocket");
+  }
+
   // ----- falling / respawn -----
   if (p.falling) {
     p.vx = 0; p.vz = 0;
@@ -131,7 +165,7 @@ export function stepPlayer(p, input, t) {
 
   // ----- finish -----
   if (p.z >= FINISH_Z && !p.finished) {
-    p.finished = true; p.finishTime = t + dt; p.z = FINISH_Z; p.vx = 0; p.vz = 0;
+    p.finished = true; p.finishTime = t + dt; p.z = FINISH_Z; p.vx = 0; p.vz = 0; p.rocketTicks = 0;
     events.push("finish");
   }
   return events;

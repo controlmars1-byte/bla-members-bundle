@@ -14,6 +14,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--white);overflow:
 .hud-clock{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 #timer{font-variant-numeric:tabular-nums;color:var(--gold);font-size:22px;font-weight:900;text-shadow:0 2px 8px #0009}
 .status{font-size:9px;letter-spacing:1.4px;color:#c4cee0;font-weight:800}
+.rocket-mode{margin-top:2px;padding:4px 7px;border:1px solid #ffcb77;border-radius:5px;background:#261208;color:#ffdb91;font-size:11px;line-height:1.15;letter-spacing:1px;white-space:nowrap}
+.rocket-mode[hidden]{display:none}
 .hud-mid{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .progress{height:6px;border-radius:4px;background:#ffffff22;overflow:hidden}
 #progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--gold));transition:width .12s linear}
