@@ -1,5 +1,13 @@
-// Cosmetic art for one Shot-Clock deck. No geometry participates in collisions.
+// Cosmetic art for ordinary Shot-Clock decks. No geometry participates in collisions.
+import { ROCKET_PLATFORM_ID } from "../shared/rocket-mode.js";
+
+// The existing purple bank-shot feature is intentionally tied to this deck.
+
 export const HALF_COURT_PLATFORM_ID = "d4-o8";
+
+export function usesHalfCourtArt(def) {
+  return def.type === "shot-clock-platform" && def.id !== ROCKET_PLATFORM_ID;
+}
 
 export function halfCourtPlan({ platformHalf, length }) {
   const x = platformHalf - .45, near=.55, far=length-.6, hoopZ=far-2.1;
