@@ -31,6 +31,17 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--white);overflow:
 .action:active{transform:translateY(3px);box-shadow:none}
 body.has-mouse .touch{display:none}
 
+/* Original grey fall/recovery cover, distinct from the results overlay. */
+.benched{position:absolute;inset:0;z-index:2;display:grid;align-content:center;justify-items:center;gap:8px;pointer-events:none;background:#23262bcc;color:#fff;text-align:center;padding:18px}
+.benched[hidden]{display:none}
+.benched strong{font-size:clamp(3rem,12vw,7rem);font-weight:1000;line-height:1;letter-spacing:.08em;text-shadow:0 2px 12px #000}
+.benched-kicker{font-size:11px;font-weight:900;letter-spacing:.36em}
+.benched-copy{font-size:13px;color:#f2f3f4}
+.benched-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#app[data-death="falling"] #gl{filter:grayscale(1) brightness(.65)}
+#app[data-death="recovering"] .benched,#app[data-death="revealing"] .benched{background:#23262b}
+@media(prefers-reduced-motion:reduce){#app[data-death="falling"] #gl{filter:none} .benched strong{text-shadow:none}}
+
 /* Overlay */
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#09101ccc,#09101c88 40%,#09101ccc);padding:16px;overflow:auto}
 .overlay.hidden{display:none}
