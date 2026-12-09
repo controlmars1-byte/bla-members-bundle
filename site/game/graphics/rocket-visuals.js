@@ -20,7 +20,15 @@ export function makeRocketFlames() {
   return effect;
 }
 
-export function presentRocketFlames(effect, ticks, reduceMotion, springBoost = false) {
+const standardExhaust=["#ffb345","#ff8729"].map(v=>new THREE.Color(v));
+const perfectExhaust=["#c4ff9e","#44ff77"].map(v=>new THREE.Color(v));
+export function presentRocketFlames(effect, ticks, reduceMotion, springBoost = false, perfect = false) {
+  if (effect.userData.perfect !== perfect) {
+    effect.userData.perfect=perfect;
+    const mesh=effect.children[0];
+    (perfect?perfectExhaust:standardExhaust).forEach((color,i)=>mesh.setColorAt(i,color));
+    mesh.instanceColor.needsUpdate=true;
+  }
   effect.visible = ticks > 0;
   // A static short exhaust in reduced motion. No flashes or camera changes.
   if (effect.visible) {

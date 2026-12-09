@@ -25,3 +25,25 @@ test("side bridges and a dropped deck cannot trigger the purple pad",()=>{
  assert.ok(!stepPlayer(dropped,idle,deck.cycle-deck.dropFor+.1).includes("purple-launch"));
  assert.equal(dropped.falling,true);
 });
+
+test("a timed Jump makes the scored shot green without changing its speed or duration",()=>{
+ const a=setup(),b=setup();
+ for(let i=0;i<50;i++){
+  const t=i*SIM.dt;
+  stepPlayer(a,{...idle,jump:a.purpleFlight?.tick===35},t);
+  stepPlayer(b,idle,t);
+ }
+ assert.equal(a.purplePerfect,true);assert.equal(b.purplePerfect,false);
+ assert.equal(a.purpleDashTicks,b.purpleDashTicks);
+ assert.equal(a.vz,b.vz);assert.equal(a.z,b.z);
+});
+test("an early press or a miss earns no Perfect Release",()=>{
+ const early=setup(),miss=setup();
+ for(let i=0;i<50;i++){
+   const t=i*SIM.dt;
+   stepPlayer(early,{...idle,jump:early.purpleFlight?.tick===4||early.purpleFlight?.tick===35},t);
+   stepPlayer(miss,{...idle,jump:miss.purpleFlight?.tick===35,x:miss.purpleFlight?.banked?1:0},t);
+ }
+ assert.equal(early.purplePerfect,false);
+ assert.equal(miss.purplePerfect,false);
+});
