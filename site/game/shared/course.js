@@ -4,6 +4,7 @@
 // this exact file in M2 and gets identical results.
 
 import { SIM, PLAYER } from "./constants.js";
+import { ROCKET_PLATFORM_ID, ROCKET_PLATFORM_Z, ROCKET_PLATFORM_LENGTH } from "./rocket-mode.js";
 
 const BASKETBALL_OBSTACLES = Object.freeze([
   {
@@ -82,11 +83,17 @@ export const COURSE = Object.freeze(patterns.flatMap((pattern, district) =>
       // rather than being forced to arrive at a specific cycle phase.
       def.platformHalf = 8.6;
       def.bridgeStart = 9.45;
+      if (def.id === ROCKET_PLATFORM_ID) {
+        def.z = ROCKET_PLATFORM_Z;
+        def.length = ROCKET_PLATFORM_LENGTH;
+        def.label = "ROCKET RAMP · SIDE BRIDGES OPEN";
+      }
     }
     return Object.freeze(def);
   }),
 ));
 
+export const ROCKET_PLATFORM = COURSE.find(o => o.id === ROCKET_PLATFORM_ID);
 export const FINISH_Z = SIM.courseLength;
 export const COURSE_RECORD_KEY = "lolnba.best.streetball-3840";
 export const START_SPAWN = Object.freeze({ x: 0, z: 0 });
