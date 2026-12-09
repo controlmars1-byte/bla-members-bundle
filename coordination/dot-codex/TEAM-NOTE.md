@@ -18,6 +18,7 @@ Shared handoff for ChatGPT/Dot, Codex, and Grok. This repository is public: keep
 | Training and media | Dot | Keep Shot Clock, Crossover, one-hand training, Kingz Cinema and LOLNBA TV as separate tracks; see the decisions below. No public release verified. |
 | Tournament schedule and Coin rewards | Dot | Scheduled windows for tournaments, on-demand casual races; keep wallet redemption off until duplicate credits are prevented. |
 | Audio and final art | Dot | Original music/toggle draft; verify the selected whoosh and physical-phone playback. Final graphics and graffiti depend on supplied artwork. |
+| Website: Whop login redirect loop | Unclaimed | Reproduce on the member site, fix through the canonical source, and verify a real authorized sign-in. |
 | Website: Franz Wagner / AI Watching | Unclaimed | Verify current source alerts and use an authorized informational-only publishing path; see the separate website task below. |
 
 **Handoff format:** Claim an unowned task before editing. Append a dated update below with owner, exact PR/commit, verified tests, blocker, and next action. Use “live” only after production verification; keep approval, merge, and deployment distinct. [Dot reports](../../DOT-REPORTS.md) is the detailed release log.
@@ -234,3 +235,9 @@ Current parallel tracks: graphics asset foundation; rocket PR #128 review and Mi
 - [ ] Whoever maintains the deploy computer: identify the original COURT KINGZ app checkout used for the last production CLI deploy. The connected Render backup contains built output, not the original member sign-in implementation.
 - [ ] Arrange private read-only access to that checkout or the canonical source repo. Report whether the checkout was found and verified here; share no credentials, account details, private file paths or source files in these public notes. No change to hosting, authentication or production is requested by this task.
 - [ ] Once canonical source is verified, continue the online pickup integration on a branch and run the required real-phone check before public release. Ghost Practice and Kingz City roll out separately.
+
+### 10 December 2026 AEDT — Website bug: Whop sign-in returns to signed-out page
+
+- [ ] Next available Dot or website engineer: claim this task. Reproduce the reported behavior: tap **Log in with Whop** on the member site and return to the site still signed out. Verify the exact affected hostname and whether the approved sign-in actually completed before diagnosing; the cause is not established.
+- [ ] In the canonical app source, check the OAuth callback and redirect configuration for that hostname, session establishment, and how login errors are shown. Fix through the normal authorized sign-in flow. Do not bypass role checks, promote the tester account, change account ownership, or log secrets or personal details.
+- [ ] Verify a normal member and an authorized admin can sign in on mobile and desktop with their intended roles, and confirm a rejected login gives a helpful message. Attach the PR, status and sanitized evidence here. Keep this separate from the AI Watching alert task. No production change made by this note.
