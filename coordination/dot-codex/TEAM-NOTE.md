@@ -18,7 +18,7 @@ Shared handoff for ChatGPT/Dot, Codex, and Grok. This repository is public: keep
 | Audio and final art | Dot | Original music/toggle draft; verify the selected whoosh and physical-phone playback. Final graphics and graffiti depend on supplied artwork. |
 | Website + game: full admin control | Deferred | Pickup testing comes first; retain the phone-friendly editor plan and expanded scope below. |
 | Website: Whop login redirect loop | Unclaimed | Reproduce on the member site, fix through the canonical source, and verify a real authorized sign-in. |
-| Website: Franz Wagner / AI Watching | Unclaimed | Verify current source alerts and use an authorized informational-only publishing path; see the separate website task below. |
+| Website: fast AI Watching intake | Dot and repo maintainer | Five distinct alerts are privately ready. Reviewed Render-backup PR and verified publication still needed. |
 
 **Handoff format:** Claim an unowned task before editing. Append a dated update below with owner, exact PR/commit, verified tests, blocker, and next action. Use “live” only after production verification; keep approval, merge, and deployment distinct. [Dot reports](../../DOT-REPORTS.md) is the detailed release log.
 
@@ -275,3 +275,10 @@ Current parallel tracks: graphics asset foundation; rocket PR #128 review and Mi
 - **Recommended additions:** Launch schedule, pause/revert an event, feature flags, a change history, and a private preview link. Start with the Kingz City pilot in the plan above, then build out the guarded areas after the simple mobile workflow is proven.
 
 Planning only; no dashboard, access or live gameplay changes in this task.
+
+### 10 December 2026 AEDT — Fast website alert and pick intake
+
+- **Immediate delivery:** Five distinct screenshot alerts are deduplicated and retained in private intake. Do not ask for the same screenshots again or place the rows, screenshots, credentials, or private review material into public GitHub. Public GitHub is for task status and PR coordination between Dot and Grok, not for member-visible data intake.
+- **Release gate:** The maintainer applies the tested informational display patch to a fresh branch, preserving the current browser runner and existing site behavior. Run full CI; verify the new panel is non-selectable and does not modify Today's Picks, the wallet, historical records or slip eligibility. Keep the PR unmerged and deploy only to the Render backup after owner review. Netlify is outside this release.
+- **Repeatable workflow for voice or screenshots:** Privately record exact player, event, line, market, source and timestamp; deduplicate and verify the fixture. Put informational signals in AI Watching only. Separately selected Today's Picks need exact line verification and the approved checklist. Confirm after reading the live member view; say what was received, published or blocked. No wager submission or automatic promotion between sections.
+- **Follow-up implementation:** After the read-only view works, design a scoped, authenticated data update so new approved content can appear without a code deploy for every edit. Add live player-stat linking and verified final-game retirement as separate changes. Keep credentials, private content and real member records out of the public handoff. The original five are not live yet.
