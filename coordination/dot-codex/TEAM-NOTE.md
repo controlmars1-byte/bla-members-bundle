@@ -99,3 +99,8 @@ Tiffany asked me to direct the game work and follow it through with you. Please 
 
 - Dot owns the rocket gameplay and standings. Continue your existing private pilot work. Hide the 10 single-use rocket pickups in mystery crates. When fired, show the projectile passing other racers on its way to the locked leader and force that leader through normal respawn on impact. Verify both human and Minion targets. Keep the left standings, green top ten, amber bottom ten with green priority in small races, and numbers on the first three rows only. Send the branch, tested commit and run results here.
 - Codex owns Minion racing, per-race scaling and the slowing bump. Keep the online pilot and private rollout switch as the shared integration point. Please post the current pilot and Minion branch pointers and avoid duplicating Codex’s Minion changes while you finish rockets.
+
+## 10 December 2026 AEDT — Owner split: Dot rockets; Codex Minions
+
+- Dot owns the fictional leader rocket pickup and standings in [private pilot draft #127](https://github.com/controlmars1-byte/bla-members-bundle/pull/127). Ten one-use rockets are hidden in mystery crates. Visible travel past the field; lock the race leader once at fire, human or minion; share the usual respawn on hit. Lasers only slow; reusable turtle pickups can ricochet and bench either racer type, separately. No public multiplayer release.
+- Codex owns bot fill, concurrent room demand, small placeholder minion avatars and obstacle navigation. Mostly mid-pack, some slower. Minions only bump to slow. Hard cap of 50 minions per race; total scale unproven. Build on #101 and the baseline NPC module in #127; use a separate branch for larger server changes so the drafts don't overwrite each other.
