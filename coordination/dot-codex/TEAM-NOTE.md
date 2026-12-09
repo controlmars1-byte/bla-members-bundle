@@ -16,6 +16,7 @@ Shared handoff for ChatGPT/Dot, Codex, and Grok. This repository is public: keep
 | Training and media | Dot | Keep Shot Clock, Crossover, one-hand training, Kingz Cinema and LOLNBA TV as separate tracks; see the decisions below. No public release verified. |
 | Tournament schedule and Coin rewards | Dot | Scheduled windows for tournaments, on-demand casual races; keep wallet redemption off until duplicate credits are prevented. |
 | Audio and final art | Dot | Original music/toggle draft; verify the selected whoosh and physical-phone playback. Final graphics and graffiti depend on supplied artwork. |
+| Website + game: everyday admin editor | Unclaimed | Start with a phone-friendly Kingz City editor; reuse it for other graphics and site content. Plan below. |
 | Website: Whop login redirect loop | Unclaimed | Reproduce on the member site, fix through the canonical source, and verify a real authorized sign-in. |
 | Website: Franz Wagner / AI Watching | Unclaimed | Verify current source alerts and use an authorized informational-only publishing path; see the separate website task below. |
 
@@ -247,3 +248,19 @@ Current parallel tracks: graphics asset foundation; rocket PR #128 review and Mi
 - **Drafts, not live:** the one-week Ghost Practice New tag is not yet enabled; the separate centered save toast is #166. Shot Clock variety #151, Crossover #158, And One #162, Watch Recent Finals #155, and touch cancellation #160 remain separate drafts. Audio and Coins are unchanged.
 - **Pickup bundle remains held:** #150 and #161 passed a full shared 3D software-browser race in #165, including pickups in seven districts, with item hit precedence covered by #163. Still needs canonical member-source integration and at least one passing physical-phone run before public release. No online pickup or wallet change shipped.
 - **Website tasks remain separate:** Whop sign-in redirect loop and AI Watching alert publishing are open. This release does not change the website's sign-in, access, picks or alerts.
+
+### 10 December 2026 AEDT — Plan: everyday editing in the admin dashboard
+
+**Goal:** Let the owner make everyday updates from a phone without GitHub or a developer. Add one **Content & Game** section to the existing admin dashboard; do not build a second sign-in system.
+
+| Phase | Owner can edit | First delivery |
+| --- | --- | --- |
+| 1. Kingz City pilot | Backgrounds, artwork, card covers, names, descriptions, accent colours, and Coming Soon labels. | One prefilled form with image upload/crop, mobile and desktop previews, and the option to restore the original look. Keep a destination locked until its feature is ready; no arbitrary URLs or scripts. |
+| 2. Game and website content | Approved graphics and audio for rooms, tracks, characters, notices and menus; website banners, page copy and links. | Reusable media library with file-size/type limits, image alt text, live text contrast checks, safe links and previews. Keep graphics separate from collisions and game rules. |
+| 3. Controlled game tuning | A small list of proven settings, such as practice difficulty and presentation timing. | Give each setting a safe range, test it in a private play session, and publish it with a version. Apply race-affecting settings only to new races; never change a running race. Code changes still needed for new mechanics, scoring authority, physics, multiplayer behavior and anti-cheat. |
+
+**Everyday flow:** Choose a page or game area → make edits → **Save Draft** → **Preview** on phone or desktop → **Publish**. Live changes only on Publish. Show what's live, what changed, and who published it. **Undo / Restore last version** should be one clear action. Keep last-known-good defaults if a file is missing, and warn if someone else has published since the draft was opened. No deploy needed for content-only updates after the editor exists.
+
+**Boundaries:** Use the existing verified owner/admin login. Validate and authorize changes on the server, store uploads and saved versions outside the public code repository, and log publish/restore actions. Keep access roles, member data, Coins, betting controls and protected gameplay logic out of the everyday editor. AI Watching publishing and the Whop login repair remain separate tasks. Canonical website source access and working admin sign-in are prerequisites for a live editor; prototype the flow with placeholders in the meantime.
+
+**First acceptance test:** From a phone, the owner swaps a Kingz City image and title, previews without changing live, publishes, and restores the earlier version without code or redeploy. A normal member cannot edit or publish, and Ghost Practice and Training still open normally. This is a plan only; no dashboard or live settings changed.
