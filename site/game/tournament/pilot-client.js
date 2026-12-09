@@ -67,9 +67,20 @@ function draw(view, room) {
     ctx.ellipse(px(p.x), pz(p.z), p.radius * 9, 4, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+  for (const box of room.crates ?? []) {
+    const x=px(box.x),z=pz(box.z);
+    ctx.fillStyle="#241d49";ctx.fillRect(x-7,z-7,14,14);
+    ctx.fillStyle="#ffd966";ctx.font="bold 12px system-ui";ctx.fillText("?",x-3,z+4);
+  }
+  for (const rocket of room.rockets ?? []) {
+    const x=px(rocket.x),z=pz(rocket.z);
+    ctx.strokeStyle="#ff9326";ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(x,z);ctx.lineTo(x+(px(rocket.from.x)-x)*.18,z+(pz(rocket.from.z)-z)*.18);ctx.stroke();
+    ctx.fillStyle="#fff2ca";ctx.beginPath();ctx.arc(x,z,4,0,2*Math.PI);ctx.fill();
+  }
   for (const racer of room.racers) {
     const m = room.roster.find(x => x.id === racer.id);
-    if (!m || racer.dnf) continue;
+    if ((!m && !racer.minion) || racer.dnf) continue;
     ctx.fillStyle = racer.minion ? "#76dbce" : colourFor(view, m);
     ctx.strokeStyle = racer.id === view.self.id ? "#fff" : "#111";
     ctx.beginPath();
@@ -78,7 +89,7 @@ function draw(view, room) {
     ctx.stroke();
     ctx.fillStyle = "#0d1628";
     ctx.font = "bold 13px system-ui";
-    ctx.fillText(m.alias, px(racer.x) + 11, pz(racer.z) - 4);
+    if (m) ctx.fillText(m.alias, px(racer.x) + 11, pz(racer.z) - 4);
   }
 }
 function render(view) {
@@ -117,6 +128,11 @@ function render(view) {
     item.setAttribute("aria-label",item.textContent+(group?", "+group:""));
     return item;
   }));
+  const fire=el("fire-rocket");
+  fire.hidden=room.phase!=="race" || me.role!=="racer";
+  fire.disabled=!room.hasRocket;
+  const warning=(room.rockets??[]).some(r=>r.target===view.self.id)?"Leader rocket locked on!":"";
+  if(el("rocket-warning").textContent!==warning) el("rocket-warning").textContent=warning;
   const voted = lastVote === room.id + ":" + room.round?.number;
   el("vote").hidden = !(me.role === "spectator" && room.phase === "race" && view.serverNow < room.round.voteClosesAt);
   el("vote-button").disabled = voted;
@@ -185,6 +201,17 @@ el("again").addEventListener("click", async () => {
   try { render(await request("queue", {})); } catch (err) { report(err); }
 });
 
+let rocketRequest=false;
+async function shootLeader() {
+  if (!state?.room?.round || !state.room.hasRocket || rocketRequest) return;
+  try {
+    rocketRequest=true;
+    const r=await request("fire-rocket",{round:state.room.round.number});
+    if (!r.fired) el("error").textContent="No leader target available. Your rocket is still held.";
+  } catch(err){report(err);}
+  finally {rocketRequest=false;}
+}
+el("fire-rocket").addEventListener("click",shootLeader);
 function sendInput() {
   const room = state?.room;
   const me = room?.roster.find(m => m.id === state.self.id);
@@ -197,6 +224,7 @@ function sendInput() {
 }
 for (const kind of ["keydown", "keyup"]) addEventListener(kind, e => {
   if (e.target.matches?.("input,select,button,textarea")) return;
+  if (kind==="keydown" && !e.repeat && e.key.toLowerCase()==="e") { e.preventDefault(); void shootLeader(); return; }
   const key = recognised.get(e.key.toLowerCase());
   if (!key) return;
   e.preventDefault();
