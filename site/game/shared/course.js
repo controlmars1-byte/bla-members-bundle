@@ -5,7 +5,7 @@
 
 import { SIM, PLAYER } from "./constants.js";
 
-export const COURSE = Object.freeze([
+const BASKETBALL_OBSTACLES = Object.freeze([
   {
     id: "o1", type: "rolling-balls", label: "WARM-UP · TRY EITHER SIDELINE", z: 40, length: 26,
     safeEdge: 1.7, // Leave readable sideline routes in the opening hurdle.
@@ -25,6 +25,7 @@ export const COURSE = Object.freeze([
   {
     id: "o3", type: "disappearing-tiles", label: "LAVA LEFT · CROSS RIGHT", z: 112, length: 24,
     tileSize: 3, cols: 8, rows: 8, period: 2.6, visibleFraction: 0.62,
+    stableRightApproach: true,
     lavaCells: Object.freeze([7, 15]), // first two rows at x=+10.5 (screen-left from the chase camera)
   },
   {
@@ -58,13 +59,40 @@ export const COURSE = Object.freeze([
   },
 ]);
 
+// Ten districts on one continuous court: no lap reset, no theme swaps mid-level.
+export const DISTRICT_LENGTH = 384;
+export const DISTRICT_NAMES = Object.freeze([
+  "Warm-up Court", "Rim Row", "Sneaker Alley", "Glass District", "The Paint",
+  "Half-Court Rise", "Net Yard", "Baseline Bend", "Full-Court Press", "King's Run",
+]);
+const patterns = [
+  "01234567", "01537264", "60314257", "50231647", "13024657",
+  "03256417", "40621357", "56024137", "67450312", "01425637",
+];
+const slots = [32, 74, 116, 158, 200, 242, 284, 326];
+export const COURSE = Object.freeze(patterns.flatMap((pattern, district) =>
+  Array.from(pattern, (index, slot) => {
+    const original = BASKETBALL_OBSTACLES[Number(index)];
+    const def = { ...original, id: `d${district + 1}-${original.id}`,
+      z: district * DISTRICT_LENGTH + slots[slot] };
+    // Early warnings stay readable at the higher speed without accelerating the moving hazards.
+    if (district && def.type === "rolling-balls") def.label = "ROLLING BASKETBALLS · SIDELINES OPEN";
+    if (def.type === "shot-clock-platform") {
+      // Rails visually fence off the outside edges; grounded racers can take a solid side route
+      // rather than being forced to arrive at a specific cycle phase.
+      def.platformHalf = 8.6;
+      def.bridgeStart = 9.45;
+    }
+    return Object.freeze(def);
+  }),
+));
+
 export const FINISH_Z = SIM.courseLength;
+export const COURSE_RECORD_KEY = "lolnba.best.streetball-3840";
 export const START_SPAWN = Object.freeze({ x: 0, z: 0 });
-// Keep the ribbon on the court between the spring gap (ends at 163) and the first net (at 182).
-// Spawn just behind it so a retry has some runway before that first net.
 export const HALFWAY_CHECKPOINT = Object.freeze({
-  ribbonZ: 175,
-  spawn: Object.freeze({ x: 0, z: 173 }),
+  ribbonZ: FINISH_Z / 2,
+  spawn: Object.freeze({ x: 0, z: FINISH_Z / 2 - 2 }),
 });
 
 // Conservative, time-independent check: reserve the whole hazard segment plus the physics
@@ -132,12 +160,13 @@ export function obstacleState(def, t) {
           const seed = (((seedIndex % 10) + 10) % 10) / 10;
           const phaseT = ((t / def.period) + seed) % 1;
           const lava = def.lavaCells?.includes(r * def.cols + c) ?? false;
-          const visible = lava || phaseT < def.visibleFraction;
-          const warn = !lava && visible && phaseT > def.visibleFraction - 0.22;
+          const stable = c === 0 && def.stableRightApproach;
+          const visible = stable || lava || phaseT < def.visibleFraction;
+          const warn = !stable && !lava && visible && phaseT > def.visibleFraction - 0.22;
           tiles.push({
             x: -half + def.tileSize * (c + 0.5),
             z: def.z + def.tileSize * (r + 0.5),
-            size: def.tileSize, visible, warn, lava,
+            size: def.tileSize, visible: !!visible, warn: !!warn, lava,
           });
         }
       }
@@ -286,7 +315,7 @@ export function resolveObstacles(p, t) {
         const onZ = p.z > def.z && p.z < def.z + def.length;
         const onX = Math.abs(p.x) < pl.half;
         if (onZ && onX && pl.dropped && p.y <= 0.05 && p.grounded) { p.grounded = false; p.falling = true; events.push("fall"); }
-        if (onZ && !onX && p.y <= 0.05 && p.grounded) { p.grounded = false; p.falling = true; events.push("fall"); }
+        if (onZ && !onX && Math.abs(p.x) < def.bridgeStart && p.y <= 0.05 && p.grounded) { p.grounded = false; p.falling = true; events.push("fall"); }
         break;
       }
     }
@@ -323,7 +352,7 @@ export function groundAt(x, z, t) {
     }
     if (def.type === "shot-clock-platform") {
       if (z > def.z && z < def.z + def.length) {
-        if (Math.abs(x) >= def.platformHalf) return false;
+        if (Math.abs(x) >= def.platformHalf) return Math.abs(x) >= def.bridgeStart;
         return !obstacleState(def, t).platform.dropped;
       }
     }
@@ -332,8 +361,13 @@ export function groundAt(x, z, t) {
 }
 
 // Which obstacle label to show for a given z (for the HUD).
+export function districtLabelAt(z) {
+  const index = Math.min(DISTRICT_NAMES.length - 1, Math.floor(Math.max(0, z) / DISTRICT_LENGTH));
+  return `SECTOR ${index + 1} / ${DISTRICT_NAMES.length} · ${DISTRICT_NAMES[index].toUpperCase()}`;
+}
+
 export function obstacleLabelAt(z) {
-  for (const def of COURSE) if (z >= def.z - 10 && z <= def.z + def.length + 2) return def.label;
+  for (const def of COURSE) if (z >= def.z - 31 && z <= def.z + def.length + 2) return def.label;
   if (z >= FINISH_Z - 14) return "FINISH LINE";
   return "";
 }

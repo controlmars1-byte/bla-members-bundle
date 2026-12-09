@@ -78,7 +78,8 @@ test("falling into the spring gap or a missing tile before the ribbon returns to
   drop(p, spring.z + spring.gapZ + 2, 0, 4.1);
   assert.deepEqual({ x: p.x, z: p.z }, START_SPAWN);
   assert.equal(p.checkpointReached, false);
-  drop(p, 114, -4.5, 2.2);
+  const tiles = COURSE.find(o => o.type === "disappearing-tiles");
+  drop(p, tiles.z + 1.5, -4.5, 2.2);
   assert.deepEqual({ x: p.x, z: p.z }, START_SPAWN);
   assert.equal(p.falls, 2);
 });
@@ -86,12 +87,13 @@ test("falling into the spring gap or a missing tile before the ribbon returns to
 test("the dropped shot-clock platform returns to the same safe checkpoint after each fall", () => {
   const p = makePlayerState("bloop");
   assert.ok(reachRibbon(p).includes("checkpoint"));
-  drop(p, 309, 0, 23);
+  const platform = COURSE.find(o => o.type === "shot-clock-platform" && o.z > C.ribbonZ);
+  drop(p, platform.z + 9, 0, 23);
   assert.deepEqual({ x: p.x, z: p.z }, C.spawn);
   assert.equal(p.checkpointReached, true);
   assert.equal(p.dive, 0);
   assert.ok(!reachRibbon(p, 24).includes("checkpoint"));
-  drop(p, 309, 0, 47);
+  drop(p, platform.z + 9, 0, 47);
   assert.deepEqual({ x: p.x, z: p.z }, C.spawn);
   assert.equal(p.falls, 2);
 });

@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { PLAYER, SIM } from "./shared/constants.js";
 import { CHARACTERS, characterById } from "./shared/characters.js";
-import { FINISH_Z, obstacleLabelAt } from "./shared/course.js";
+import { COURSE_RECORD_KEY, FINISH_Z, districtLabelAt, obstacleLabelAt } from "./shared/course.js";
 import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
 import { Arena } from "./arena.js";
 import { buildHead } from "./heads.js";
@@ -90,7 +90,7 @@ let presentation = makeRacePresentation();
 let deathStage = "hidden";
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let bestTime = null;
-try { bestTime = Number(localStorage.getItem("lolnba.best") || 0) || null; } catch {}
+try { bestTime = Number(localStorage.getItem(COURSE_RECORD_KEY) || 0) || null; } catch {}
 
 function formatTime(s) {
   const ms = Math.max(0, Math.round(s * 1000));
@@ -109,18 +109,18 @@ function startRun() {
 }
 function restart() { if (phase !== "ready") startRun(); }
 
-function finishRun() {
+function finishRun(dnf = false) {
   phase = "finished";
   recordRacePresentationEvent(presentation, "finish", raceTime);
-  setStatus("FINISHED");
-  const t = p.finishTime;
-  const isBest = !bestTime || t < bestTime;
-  if (isBest) { bestTime = t; try { localStorage.setItem("lolnba.best", String(t)); } catch {} }
+  setStatus(dnf ? "DNF" : "FINISHED");
+  const t = dnf ? SIM.raceLimit : p.finishTime;
+  const isBest = !dnf && (!bestTime || t < bestTime);
+  if (isBest) { bestTime = t; try { localStorage.setItem(COURSE_RECORD_KEY, String(t)); } catch {} }
   ui.kicker.textContent = "RUN COMPLETE · SOLO TIME TRIAL";
-  ui.title.textContent = isBest ? "New best time!" : "Finish line!";
+  ui.title.textContent = dnf ? "Time ran out" : isBest ? "New best time!" : "Finish line!";
   ui.copy.textContent = `${selected.name} · ${p.hits} hits · ${p.falls} falls`;
   ui.chars.hidden = true;
-  ui.results.hidden = false;
+  ui.results.hidden = dnf;
   ui.results.innerHTML = `<li>Your time <span>${formatTime(t)}</span></li><li>Best time <span>${formatTime(bestTime)}</span></li>`;
   ui.start.textContent = "RUN IT BACK →";
   ui.overlay.classList.remove("hidden");
@@ -143,7 +143,7 @@ function updateCamera(dt, snap = false) {
   const behind = window.innerWidth < window.innerHeight ? 14 : 12;
   const up = window.innerWidth < window.innerHeight ? 9 : 7.5;
   camPos.set(p.x * 0.65, Math.max(p.y, 0) + up, p.z - behind);
-  camTarget.set(p.x * 0.78, Math.max(p.y, 0) + 2.2, p.z + 8);
+  camTarget.set(p.x * 0.78, Math.max(p.y, 0) + 2.2, p.z + 15);
   if (snap) camera.position.copy(camPos);
   else camera.position.lerp(camPos, 1 - Math.pow(0.001, dt));
   if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; shake = Math.max(0, shake - dt * 1.4); }
@@ -194,15 +194,19 @@ function frame(now) {
           if (e === "fall") shake = reducedMotion.matches ? 0 : 0.25;
           if (e === "finish") finishRun();
         }
-        if (raceTime > SIM.raceLimit && !p.finished) { p.finished = true; p.finishTime = SIM.raceLimit; finishRun(); }
+        if (raceTime >= SIM.raceLimit && !p.finished) {
+          p.finished = true;
+          finishRun(true);
+        }
       }
       accumulator -= SIM.dt; steps++;
+      if (phase === "finished") { accumulator = 0; break; }
     }
     if (steps === SIM.maxSubSteps) accumulator = 0; // dropped frames: don't spiral
   }
 
   // obstacles animate from raceTime (frozen at 0 before the gun; visible so players can read the course)
-  arena.update(Math.max(0, raceTime));
+  arena.update(Math.max(0, raceTime), p.z);
 
   // head pose
   headMesh.position.set(p.x, p.y, p.z);
@@ -217,9 +221,9 @@ function frame(now) {
 
   // HUD
   if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
-  else if (phase === "finished") ui.timer.textContent = formatTime(p.finishTime);
+  else if (phase === "finished") ui.timer.textContent = formatTime(p.finishTime ?? SIM.raceLimit);
   ui.fill.style.width = `${Math.min(100, (p.z / FINISH_Z) * 100).toFixed(1)}%`;
-  ui.obstacle.textContent = obstacleLabelAt(p.z);
+  ui.obstacle.textContent = obstacleLabelAt(p.z) || districtLabelAt(p.z);
 
   renderer.render(scene, camera);
   perf.tick(dtMs, now);

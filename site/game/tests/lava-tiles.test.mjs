@@ -9,7 +9,7 @@ const noInput = { x: 0, forward: 0, jump: false, dive: false };
 
 test("exactly the first two screen-left tiles are lava; all other tile timings/lane geometry remain identical", () => {
   assert.deepEqual(obstacleState(def, 0).tiles.filter(t => t.lava).map(({x,z,size}) => ({x,z,size})), [
-    {x:10.5,z:113.5,size:3}, {x:10.5,z:116.5,size:3},
+    {x:10.5,z:def.z + 1.5,size:3}, {x:10.5,z:def.z + 4.5,size:3},
   ]);
   const baseline = { ...def, lavaCells: [] };
   for (let frame=0;frame<5*60;frame++) {
@@ -23,7 +23,7 @@ test("exactly the first two screen-left tiles are lava; all other tile timings/l
 });
 
 test("each hot slab resets on grounded contact; the approach and space above the flames do not", () => {
-  for (const z of [113.5,116.5]) {
+  for (const z of [def.z + 1.5, def.z + 4.5]) {
     const p=Object.assign(makePlayerState("bloop"),{x:10.5,z});
     const events=stepPlayer(p,noInput,0);
     assert.ok(events.includes("fall"));
@@ -41,25 +41,25 @@ test("each hot slab resets on grounded contact; the approach and space above the
       assert.deepEqual(resolveObstacles(other,visibleTime),[]);
     }
   }
-  const air=Object.assign(makePlayerState("bloop"), {x:10.5,z:115.4,y:1.4,grounded:false});
+  const air=Object.assign(makePlayerState("bloop"), {x:10.5,z:def.z + 3.4,y:1.4,grounded:false});
   assert.deepEqual(stepPlayer(air,noInput,0),[]);
   const advance=Object.assign(makePlayerState("bloop"), {x:10.5,z:def.z-1.15});
   assert.deepEqual(stepPlayer(advance,noInput,0),[]);
 });
 
-test("a timed jump clears the left lava, and a timed rightmost-lane route still crosses the entire section", () => {
-  const jump=Object.assign(makePlayerState("bloop"),{x:10.5,z:111,vz:PLAYER.baseSpeed});
-  for(let i=0;i<60 && jump.z<=118;i++) {
+test("a jump clears the left lava, and the marked far-right route crosses the entire section", () => {
+  const jump=Object.assign(makePlayerState("bloop"),{x:10.5,z:def.z - 1,vz:PLAYER.baseSpeed});
+  for(let i=0;i<60 && jump.z<=def.z + 6;i++) {
     const e=stepPlayer(jump,{...noInput,jump:i===0},i*SIM.dt);
     assert.ok(!e.includes("fall"));
   }
-  assert.ok(jump.z>118);
+  assert.ok(jump.z>def.z + 6);
 
-  const right=Object.assign(makePlayerState("bloop"),{x:-4.5,z:104,vz:PLAYER.baseSpeed});
-  for(let i=0;i<300 && right.z<138;i++) {
-    const e=stepPlayer(right,{...noInput,jump:right.grounded&&right.z>109.4&&right.z<136&&i%12===0},0.2+i*SIM.dt);
+  const right=Object.assign(makePlayerState("bloop"),{x:-10.5,z:def.z - 8,vz:PLAYER.baseSpeed});
+  for(let i=0;i<300 && right.z<def.z+def.length+2;i++) {
+    const e=stepPlayer(right,noInput,0.2+i*SIM.dt);
     assert.ok(!e.includes("fall"));
   }
-  assert.ok(right.z>=138);
-  assert.equal(right.x,-4.5);
+  assert.ok(right.z>=def.z+def.length+2);
+  assert.equal(right.x,-10.5);
 });
