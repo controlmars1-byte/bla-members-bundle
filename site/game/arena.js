@@ -4,31 +4,33 @@
 import * as THREE from "three";
 import { SIM } from "./shared/constants.js";
 import { COURSE, FINISH_Z, HALFWAY_CHECKPOINT, obstacleState } from "./shared/course.js";
+import { NIGHT, coursePaint, heatRimGeometry, paintGeometry } from "./graphics/night-court-art.js";
 
 const M = {
-  court: new THREE.MeshStandardMaterial({ color: "#2f6f8f", roughness: 0.9 }),
-  courtLine: new THREE.MeshStandardMaterial({ color: "#eaf2ff", roughness: 0.8 }),
-  wall: new THREE.MeshStandardMaterial({ color: "#1b2740", roughness: 0.95 }),
-  building: new THREE.MeshStandardMaterial({ color: "#141c2e", roughness: 1 }),
-  window: new THREE.MeshStandardMaterial({ color: "#f7c948", emissive: "#f7c948", emissiveIntensity: 0.6 }),
-  ball: new THREE.MeshStandardMaterial({ color: "#e8742c", roughness: 0.7 }),
-  ballLine: new THREE.MeshStandardMaterial({ color: "#2a1a10", roughness: 0.7 }),
+  court: new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.12 }),
+  paint: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+  hotRim: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.44, metalness: 0.14, emissive: "#cc3e17", emissiveIntensity: 0.24 }),
+  wall: new THREE.MeshStandardMaterial({ color: "#27354e", roughness: 0.95 }),
+  building: new THREE.MeshStandardMaterial({ color: "#202c42", roughness: 1 }),
+  window: new THREE.MeshStandardMaterial({ color: "#caaa72", emissive: "#c19657", emissiveIntensity: 0.18 }),
+  ball: new THREE.MeshStandardMaterial({ roughness: 0.72 }),
+  ballLine: new THREE.MeshStandardMaterial({ color: NIGHT.seams, roughness: 0.8 }),
   hoop: new THREE.MeshStandardMaterial({ color: "#ff6a2a", roughness: 0.4, metalness: 0.3 }),
-  tile: new THREE.MeshStandardMaterial({ color: "#3f8fb3", roughness: 0.8 }),
-  tileWarn: new THREE.MeshStandardMaterial({ color: "#ffb347", emissive: "#ff7a00", emissiveIntensity: 0.5 }),
-  pad: new THREE.MeshStandardMaterial({ color: "#65e6c1", emissive: "#2bb591", emissiveIntensity: 0.4 }),
+  tile: new THREE.MeshStandardMaterial({ color: "#58778d", roughness: 0.8 }),
+  tileWarn: new THREE.MeshStandardMaterial({ color: "#ffbd56", emissive: "#ff7a00", emissiveIntensity: 0.55 }),
+  pad: new THREE.MeshStandardMaterial({ color: NIGHT.cyan, emissive: "#19a8cb", emissiveIntensity: 0.55 }),
   net: new THREE.MeshStandardMaterial({ color: "#f4f6fb", roughness: 0.9, transparent: true, opacity: 0.85 }),
   rope: new THREE.MeshStandardMaterial({ color: "#8a7a5a", roughness: 1 }),
   board: new THREE.MeshStandardMaterial({ color: "#f3f6ff", roughness: 0.5 }),
   boardTrim: new THREE.MeshStandardMaterial({ color: "#ff3b3b" }),
   cannon: new THREE.MeshStandardMaterial({ color: "#2b2f3a", roughness: 0.5, metalness: 0.5 }),
   sneaker: new THREE.MeshStandardMaterial({ color: "#ff3d7f", roughness: 0.6 }),
-  platform: new THREE.MeshStandardMaterial({ color: "#c9a24a", roughness: 0.7 }),
+  platform: new THREE.MeshStandardMaterial({ color: "#ae8d55", roughness: 0.7 }),
   platformWarn: new THREE.MeshStandardMaterial({ color: "#ff5252", emissive: "#ff2020", emissiveIntensity: 0.7 }),
   clock: new THREE.MeshStandardMaterial({ color: "#0b0f1a", emissive: "#ff3b3b", emissiveIntensity: 1 }),
   checkpointRibbon: new THREE.MeshStandardMaterial({ color: "#ed213c", emissive: "#be112a", emissiveIntensity: 0.35 }),
   finishRibbon: new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.8 }),
-  void: new THREE.MeshBasicMaterial({ color: "#05070d" }),
+  void: new THREE.MeshBasicMaterial({ color: "#050a15" }),
 };
 
 export class Arena {
@@ -53,12 +55,23 @@ export class Arena {
       if (def.type === "shot-clock-platform") { segments.push([z0, def.z]); z0 = def.z + def.length; }
     }
     segments.push([z0, L]);
+    // Subtle longitudinal floor planks, all in one instanced batch. They stop at every timed floor and gap.
     const floorGeo = new THREE.BoxGeometry(1, 0.5, 1);
-    const floors = new THREE.InstancedMesh(floorGeo, M.court, segments.length);
-    const m4 = new THREE.Matrix4();
+    const strips = [
+      [-0.5, -0.39, NIGHT.foundation], [-0.39, -0.26, NIGHT.lane],
+      [-0.26, 0.26, NIGHT.deck], [0.26, 0.39, NIGHT.lane], [0.39, 0.5, NIGHT.foundation],
+    ];
+    const floors = new THREE.InstancedMesh(floorGeo, M.court, segments.length * strips.length);
+    floors.name = "Night court deck";
+    const m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), tint = new THREE.Color();
     segments.forEach(([a, b], i) => {
-      m4.compose(new THREE.Vector3(0, -0.25, (a + b) / 2), new THREE.Quaternion(), new THREE.Vector3(W, 1, Math.max(0.01, b - a)));
-      floors.setMatrixAt(i, m4);
+      strips.forEach(([x0, x1, color], j) => {
+        const index = i * strips.length + j;
+        m4.compose(new THREE.Vector3(W * (x0 + x1) / 2, -0.25, (a + b) / 2), q0,
+          new THREE.Vector3(W * (x1 - x0), 1, Math.max(0.01, b - a)));
+        floors.setMatrixAt(index, m4);
+        floors.setColorAt(index, tint.set(color));
+      });
     });
     s.add(floors);
 
@@ -66,12 +79,14 @@ export class Arena {
     const voidPlane = new THREE.Mesh(new THREE.PlaneGeometry(400, 800), M.void);
     voidPlane.rotation.x = -Math.PI / 2; voidPlane.position.set(0, -40, L / 2); s.add(voidPlane);
 
-    // Court lines: centre line + edge lines every 20 m (instanced)
-    const lineCount = Math.floor(L / 20) + 2;
-    const lines = new THREE.InstancedMesh(new THREE.BoxGeometry(W - 0.6, 0.02, 0.18), M.courtLine, lineCount + 2);
-    for (let i = 0; i < lineCount; i++) { m4.compose(new THREE.Vector3(0, 0.01, -20 + i * 20), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)); lines.setMatrixAt(i, m4); }
-    for (let i = 0; i < 2; i++) { m4.compose(new THREE.Vector3((i ? 1 : -1) * (SIM.laneHalfWidth + 0.5), 0.01, L / 2), new THREE.Quaternion(), new THREE.Vector3(0.18 / (W - 0.6), 1, L / 0.18)); lines.setMatrixAt(lineCount + i, m4); }
-    s.add(lines);
+    const paint = new THREE.Mesh(paintGeometry(THREE, coursePaint(segments, {
+      halfWidth: SIM.laneHalfWidth,
+      warmUp: COURSE.find((def) => def.type === "rolling-balls"),
+      spring: COURSE.find((def) => def.type === "spring-pads"),
+      finishZ: FINISH_Z,
+    })), M.paint);
+    paint.name = "Gold crown and cyan course cues";
+    s.add(paint);
 
     // Side walls (low rails)
     const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.9, 1), M.wall, 2);
@@ -91,11 +106,13 @@ export class Arena {
       const x = side * (SIM.laneHalfWidth + 12 + ((i * 5) % 9));
       m4.compose(new THREE.Vector3(x, h / 2, z), new THREE.Quaternion(), new THREE.Vector3(w, h, w));
       buildings.setMatrixAt(i, m4);
+      buildings.setColorAt(i, tint.set(["#a2acc8", "#d8deed", "#93aad0", "#c7d6f1"][i % 4]));
       for (let k = 0; k < 6; k++) {
         const wy = 2 + ((k * 7 + i) % Math.max(1, Math.floor(h - 3)));
         const wz = z + ((k * 3 + i) % Math.max(1, Math.floor(w - 1))) - w / 2 + 0.5;
         m4.compose(new THREE.Vector3(x - side * (w / 2 + 0.06), wy, wz), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
-        windows.setMatrixAt(wi++, m4);
+        windows.setMatrixAt(wi, m4);
+        windows.setColorAt(wi++, tint.set((i + k) % 5 === 0 ? "#778caa" : "#d3bf9b"));
       }
     }
     s.add(buildings); s.add(windows);
@@ -157,7 +174,11 @@ export class Arena {
   addRollingBalls(def) {
     const n = def.balls.length;
     const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), M.ball, n);
-    const seams = new THREE.InstancedMesh(new THREE.TorusGeometry(1.0, 0.04, 4, 20), M.ballLine, n * 2);
+    const seams = new THREE.InstancedMesh(new THREE.TorusGeometry(1.0, 0.052, 4, 20), M.ballLine, n * 2);
+    balls.name = "Warm-up basketball shells";
+    seams.name = "Warm-up basketball seams";
+    const tint = new THREE.Color();
+    for (let i = 0; i < n; i++) balls.setColorAt(i, tint.set(NIGHT.ballShells[i % NIGHT.ballShells.length]));
     this.scene.add(balls, seams);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     this.dynamic.push({ def, update: (st) => {
@@ -176,7 +197,8 @@ export class Arena {
 
   addHoops(def) {
     const n = def.hoops.length;
-    const rings = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.12, 8, 28), M.hoop, n);
+    const rings = new THREE.InstancedMesh(heatRimGeometry(THREE), M.hotRim, n);
+    rings.name = "Hot-arc rotating hoops";
     const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.15, 1, 8), M.cannon, n);
     this.scene.add(rings, posts);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
