@@ -6,7 +6,7 @@ For a release, record the tested revision, tests passed or failed, pull request,
 
 ## 9 December 2026 — Member notification preferences
 
-- [PR #96](https://github.com/controlmars1-byte/bla-members-bundle/pull/96) adds independent Settings opt-ins for AI Watching, Today’s Bets and Rocket Ladder updates. Syntax, 98 Node tests and desktop/mobile browser checks passed; one optional database test skipped. The branch is awaiting production approval. No production change. Alerts use the existing site bell and optional device delivery while the site is open; no closed-site push.
+- [PR #96](https://github.com/controlmars1-byte/bla-members-bundle/pull/96) adds independent Settings opt-ins for AI Watching, Today’s Bets and Rocket Ladder updates. Syntax, 98 Node tests and desktop/mobile browser checks passed; one optional database test skipped. Owner approved the release. [CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48257094464); merge `5cf5381` is [live on Render](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dccgnaec6qcc73dmtdp0). Production served byte-identical tested assets and refused signed-out API access. Signed-in controls passed locally; the production member session expired before a signed-in recheck. Alerts use the existing site bell and optional device delivery while the site is open; no closed-site push.
 
 ## 9 December 2026 — Rocket Ladder Day 3 result
 
