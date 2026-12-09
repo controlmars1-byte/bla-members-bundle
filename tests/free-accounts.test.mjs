@@ -79,6 +79,10 @@ test("free accounts read the forums and nothing else", async (t) => {
       assert.equal((await s.api(f, "notifications")).status, 200);
       assert.equal((await s.api(f, "notifications/prefs", "PUT", { ladder: true })).json.prefs.ladder, true);
       assert.equal((await s.api(f, "notifications/seen", "POST", {})).status, 200);
+      const attempt = (await s.api(f, "notifications/prefs", "PUT", {"ai-watching":true,"today-bets":true,"rocket-challenge":true})).json;
+      assert.equal(attempt.topicPrefs, undefined);
+      assert.equal(attempt.memberScope, undefined);
+      assert.equal(attempt.prefs.ladder, true);
     });
   } finally { await s.stop(); }
 });
