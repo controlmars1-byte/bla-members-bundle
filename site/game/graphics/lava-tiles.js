@@ -33,3 +33,29 @@ export function lavaTileGeometry() {
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   return geometry;
 }
+
+// Low-poly fire sprites made from two crossed opaque meshes. The flame
+// conforms to its tile footprint and adds no lights or collision geometry.
+export function tileFlameGeometry() {
+  const positions = [], colors = [];
+  const ember = new THREE.Color("#a42516"), orange = new THREE.Color("#f85b1b");
+  const gold = new THREE.Color("#ffbd49"), core = new THREE.Color("#fff1ae");
+  const outline = [
+    [-.43, 0, ember], [-.48, .27, orange], [-.29, .67, gold],
+    [-.19, .46, orange], [-.04, 1, gold], [.22, .55, gold],
+    [.33, .72, orange], [.51, .26, orange], [.44, 0, ember],
+  ];
+  for (const yaw of [0, Math.PI / 2]) {
+    const v = ([x, y, c]) => {
+      positions.push(x * Math.cos(yaw), y, x * Math.sin(yaw));
+      colors.push(c.r, c.g, c.b);
+    };
+    for (let n = 0; n < outline.length - 1; n++) {
+      v(outline[n]); v(outline[n + 1]); v([.02, .24, core]);
+    }
+    v(outline.at(-1)); v(outline[0]); v([.02, .24, core]);
+  }
+  return new THREE.BufferGeometry()
+    .setAttribute("position", new THREE.Float32BufferAttribute(positions, 3))
+    .setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+}
