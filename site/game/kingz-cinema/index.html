@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Kingz Cinema | Local highlight preview</title>
+  <link rel="stylesheet" href="./cinema.css">
+  <script type="module" src="./preview.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <p class="eyebrow">COURT KINGZ / REPLAY LAB</p>
+      <h1>Kingz Cinema</h1>
+      <p>See the moments that shaped a race. This preview shows event highlights, not video.</p>
+    </header>
+    <section aria-labelledby="open-title" class="panel source">
+      <h2 id="open-title">Choose a replay</h2>
+      <p>Open a replay JSON from this device, or try the built-in sample. Nothing is uploaded or saved.</p>
+      <div class="actions">
+        <button type="button" id="sample">Try sample replay</button>
+        <label for="replay-file">Open local replay JSON</label>
+        <input id="replay-file" type="file" accept=".json,application/json">
+        <button type="button" id="clear" class="quiet" hidden>Clear preview</button>
+      </div>
+      <p id="status" class="status" role="status">No replay selected.</p>
+    </section>
+    <div id="results" hidden>
+      <div class="caption">
+        <p id="source-tag" class="tag"></p>
+        <p id="race-info"></p>
+      </div>
+      <div class="results">
+        <section class="panel" aria-labelledby="highlight-title">
+          <h2 id="highlight-title">Highlight cards</h2>
+          <p id="empty-highlights" hidden>No highlights in this replay.</p>
+          <ol id="highlights" class="items"></ol>
+        </section>
+        <section class="panel" aria-labelledby="timeline-title">
+          <h2 id="timeline-title">Race timeline</h2>
+          <p id="timeline-count"></p>
+          <p id="empty-timeline" hidden>No public events in this replay.</p>
+          <ol id="timeline" class="items timeline" tabindex="0" aria-labelledby="timeline-title"></ol>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
