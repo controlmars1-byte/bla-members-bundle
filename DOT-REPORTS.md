@@ -4,6 +4,11 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 10 December 2026 AEDT — Spring Dunk Pads released
+
+- Owner approved [#120](https://github.com/controlmars1-byte/bla-members-bundle/pull/120) only. [GitHub CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48391635952); merged as `ac33143aec51c7c8242e8361d846d70e6a3584cf`. Render deploy `dep-dccr5cjrjlhs73a0inl0` is live; public game entry and seven JS assets were byte-identical to the tested snapshot.
+- Red traps, green 1.75-second shortcut and rear rocket exhaust are live. Disappearing Tiles #119 and Fire Course #118 were not merged or deployed. Physical-phone performance still unverified.
+
 ## 10 December 2026 AEDT — Level 1 tile and spring pad follow-up
 
 - **Disappearing Tiles [#119](https://github.com/controlmars1-byte/bla-members-bundle/pull/119)**, `7740f2c`: first crossing has center and right green lanes; all later crossings retain the right lane only. Visual flames rise in open gaps and original lava cells. Desktop and phone-sized Chromium verified the center line; local suite 58 passed, 2 skipped; [GitHub CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48390649258).
