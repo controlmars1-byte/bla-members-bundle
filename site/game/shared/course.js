@@ -139,6 +139,18 @@ function pingPong(x0, dir, speed, range, t) {
 
 // ---------- per-obstacle state (pure) ----------
 // Returns the renderable/collidable state of one obstacle at raceTime.
+function courtLiftOffset(def, remaining) {
+  const ease = x => x*x*(3-2*x);
+  const phase = Math.min((def.dropFor-remaining)/.65, remaining/.65, 1);
+  return -8*ease(clamp(phase,0,1));
+}
+
+const COURT_LIFT_DEFS = COURSE.filter(d=>d.type==="shot-clock-platform"&&d.id!==ROCKET_PLATFORM_ID);
+export function courtLiftAt(x,z,t) {
+  const def=COURT_LIFT_DEFS.find(d=>Math.abs(x)<d.platformHalf&&z>d.z&&z<d.z+d.length);
+  return def ? {id:def.id,...obstacleState(def,t).platform} : null;
+}
+
 export function obstacleState(def, t, padSeed = null) {
   switch (def.type) {
     case "rolling-balls":
@@ -226,7 +238,7 @@ export function obstacleState(def, t, padSeed = null) {
         platform: {
           z: def.z + def.length / 2, half: def.platformHalf, length: def.length,
           dropped, warning, clock: dropped ? 0 : Math.ceil(remaining - def.dropFor),
-          yOffset: dropped ? -8 : 0,
+          yOffset: !dropped ? 0 : def.id === ROCKET_PLATFORM_ID ? -8 : courtLiftOffset(def, remaining),
         },
       };
     }

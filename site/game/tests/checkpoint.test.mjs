@@ -84,18 +84,25 @@ test("falling into the spring gap or a missing tile before the ribbon returns to
   assert.equal(p.falls, 2);
 });
 
-test("the dropped shot-clock platform returns to the same safe checkpoint after each fall", () => {
+test("a lowered half-court holds the kart without benching or resetting the checkpoint", () => {
   const p = makePlayerState("bloop");
   assert.ok(reachRibbon(p).includes("checkpoint"));
-  const platform = COURSE.find(o => o.type === "shot-clock-platform" && o.z > C.ribbonZ);
-  drop(p, platform.z + 9, 0, 23);
-  assert.deepEqual({ x: p.x, z: p.z }, C.spawn);
-  assert.equal(p.checkpointReached, true);
-  assert.equal(p.dive, 0);
-  assert.ok(!reachRibbon(p, 24).includes("checkpoint"));
-  drop(p, platform.z + 9, 0, 47);
-  assert.deepEqual({ x: p.x, z: p.z }, C.spawn);
-  assert.equal(p.falls, 2);
+  const deck=COURSE.find(o=>o.type==="shot-clock-platform"&&o.z>C.ribbonZ);
+  Object.assign(p,{x:0,y:0,z:deck.z+9,vx:0,vy:0,vz:PLAYER.baseSpeed,grounded:true});
+  const t=deck.cycle-deck.dropFor;
+  assert.deepEqual(stepPlayer(p,IDLE,t+.02),["court-lift-wait"]);
+  const heldAt=p.z;
+  for(let i=2;i<deck.dropFor*60;i++){
+    const e=stepPlayer(p,{...IDLE,x:1,jump:true},t+i*SIM.dt);
+    assert.equal(p.z,heldAt);
+    assert.ok(!e.includes("fall")&&!e.includes("respawn"));
+  }
+  assert.equal(p.falls,0);
+  assert.equal(p.checkpointReached,true);
+  assert.deepEqual(stepPlayer(p,IDLE,deck.cycle),["court-lift-up"]);
+  assert.equal(p.y,0);assert.equal(p.courtLiftId,null);
+  stepPlayer(p,IDLE,deck.cycle+SIM.dt);
+  assert.ok(p.z>heldAt);
 });
 
 test("the finish still fires once at the same finish plane", () => {

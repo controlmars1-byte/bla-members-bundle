@@ -35,7 +35,7 @@ export function makeShotClockHalfCourt(THREE, def, laneHalfWidth) {
   const walnut=makeMat(0x493021), warning=makeMat(0x722d2f), fenceMat=new THREE.LineBasicMaterial({color:0x9b9fac});
   const rimMat=makeMat(0xff7836), glass=makeMat(0x7c95a9);
   const floor=new THREE.Group();floor.name="Dropping half-court paint";floor.position.z=def.z;
-  const fixed=new THREE.Group();fixed.name="Fixed outside fences and basketball hoop";fixed.position.z=def.z;
+  const fixed=new THREE.Group();fixed.name="Fixed outside fences";fixed.position.z=def.z;
   const put=(g,geo,m,x,y,z,name)=>{
     const obj=new THREE.Mesh(geo,m);obj.position.set(x,y,z);obj.name=name;g.add(obj);return obj;
   };
@@ -54,17 +54,17 @@ export function makeShotClockHalfCourt(THREE, def, laneHalfWidth) {
   }
   put(floor,new THREE.BufferGeometry().setAttribute("position",new THREE.Float32BufferAttribute(positions,3)),paint,0,0,0,"Inner and outer half-court arcs");
   const poleZ=def.length+1.2, boardZ=plan.hoopZ+.95;
-  put(fixed,new THREE.CylinderGeometry(.13,.2,3.65,8),dark,0,1.825,poleZ,"Centered hoop support pole");
-  put(fixed,new THREE.BoxGeometry(.16,.16,poleZ-boardZ),dark,0,3.55,(poleZ+boardZ)/2,"Backboard support arm");
-  put(fixed,new THREE.BoxGeometry(2.6,1.45,.13),white,0,3.68,boardZ,"Basketball backboard");
-  put(fixed,new THREE.BoxGeometry(2.39,1.24,.03),glass,0,3.68,boardZ-.08,"Backboard inset");
+  put(floor,new THREE.CylinderGeometry(.13,.2,3.65,8),dark,0,1.825,poleZ,"Centered hoop support pole");
+  put(floor,new THREE.BoxGeometry(.16,.16,poleZ-boardZ),dark,0,3.55,(poleZ+boardZ)/2,"Backboard support arm");
+  put(floor,new THREE.BoxGeometry(2.6,1.45,.13),white,0,3.68,boardZ,"Basketball backboard");
+  put(floor,new THREE.BoxGeometry(2.39,1.24,.03),glass,0,3.68,boardZ-.08,"Backboard inset");
   const target=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position",new THREE.Float32BufferAttribute([
     -.46,3.29,boardZ-.10,.46,3.29,boardZ-.10,.46,3.29,boardZ-.10,.46,3.86,boardZ-.10,
     .46,3.86,boardZ-.10,-.46,3.86,boardZ-.10,-.46,3.86,boardZ-.10,-.46,3.29,boardZ-.10,
-  ],3)),new THREE.LineBasicMaterial({color:0xfff6d9}));fixed.add(target);
-  const rim=put(fixed,new THREE.TorusGeometry(.48,.052,6,20),rimMat,0,3.08,plan.hoopZ,"Basketball rim");
+  ],3)),new THREE.LineBasicMaterial({color:0xfff6d9}));floor.add(target);
+  const rim=put(floor,new THREE.TorusGeometry(.48,.052,6,20),rimMat,0,3.08,plan.hoopZ,"Basketball rim");
   rim.rotation.x=-Math.PI/2;
-  const net=put(fixed,new THREE.CylinderGeometry(.43,.26,.44,10,1,true),new THREE.MeshBasicMaterial({color:0xfff6de,wireframe:true,transparent:true,opacity:.75}),0,2.82,plan.hoopZ,"Basketball net");
+  const net=put(floor,new THREE.CylinderGeometry(.43,.26,.44,10,1,true),new THREE.MeshBasicMaterial({color:0xfff6de,wireframe:true,transparent:true,opacity:.75}),0,2.82,plan.hoopZ,"Basketball net");
   const art=[];
   const seg=(x,y,z,xx,yy,zz)=>art.push(x,y,z,xx,yy,zz);
   for(const side of [-1,1]){

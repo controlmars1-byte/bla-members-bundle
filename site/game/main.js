@@ -260,7 +260,7 @@ function frame(now) {
   if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
   else if (phase === "finished") ui.timer.textContent = formatTime(p.finishTime ?? SIM.raceLimit);
   ui.fill.style.width = `${Math.min(100, (p.z / FINISH_Z) * 100).toFixed(1)}%`;
-  ui.obstacle.textContent = p.purpleFlight ? "PURPLE PAD · AIM AT THE BACKBOARD" : purpleTicks ? "BANK SHOT · BONUS BOOST" : p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z);
+  ui.obstacle.textContent = p.courtLiftId ? "COURT LIFT · WAIT" : p.purpleFlight ? "PURPLE PAD · AIM AT THE BACKBOARD" : purpleTicks ? "BANK SHOT · BONUS BOOST" : p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z);
 
   renderer.render(scene, camera);
   perf.tick(dtMs, now);

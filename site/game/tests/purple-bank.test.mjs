@@ -23,5 +23,6 @@ test("side bridges and a dropped deck cannot trigger the purple pad",()=>{
  assert.ok(!stepPlayer(p,idle,0).includes("purple-launch"));
  const dropped=setup();
  assert.ok(!stepPlayer(dropped,idle,deck.cycle-deck.dropFor+.1).includes("purple-launch"));
- assert.equal(dropped.falling,true);
+ assert.equal(dropped.falling,false);
+ assert.equal(dropped.courtLiftId,deck.id);
 });

@@ -6,14 +6,14 @@ import { tryPurpleLaunch, advancePurpleFlight, PURPLE_DASH_SPEED } from "./purpl
 import { SIM, PLAYER } from "./constants.js";
 import { ROCKET_TRIGGER_Z, ROCKET_TICKS, ROCKET_FORWARD_SPEED, ROCKET_LAUNCH_SPEED,
   ROCKET_RAMP, rocketForwardLimit, hitsRocketBlock } from "./rocket-mode.js";
-import { resolveObstacles, groundAt, clamp, FINISH_Z, START_SPAWN, HALFWAY_CHECKPOINT, ROCKET_PLATFORM } from "./course.js";
+import { resolveObstacles, groundAt, courtLiftAt, clamp, FINISH_Z, START_SPAWN, HALFWAY_CHECKPOINT, ROCKET_PLATFORM } from "./course.js";
 
 export function makePlayerState(characterId, padSeed = null) {
   return {
     characterId, padSeed, springShortcut: null, purpleFlight: null, purpleDashTicks: 0, purpleUsed: false,
     x: START_SPAWN.x, y: 0, z: START_SPAWN.z,
     vx: 0, vy: 0, vz: 0,
-    grounded: true, falling: false,
+    grounded: true, falling: false, courtLiftId: null,
     dive: 0, diveCd: 0, stun: 0,
     jumpHeld: false, diveHeld: false,
     checkpointReached: false,
@@ -43,6 +43,19 @@ export function stepPlayer(p, input, t) {
   const dt = SIM.dt;
   const events = [];
   const previousX = p.x, previousY = p.y, previousZ = p.z;
+
+  if (p.courtLiftId) {
+    const lift=courtLiftAt(p.x,p.z,t);
+    if (lift?.id===p.courtLiftId && lift.dropped) {
+      rideCourtLift(p,lift,dt);
+      return events;
+    }
+    p.courtLiftId=null;
+    p.y=0;p.vy=0;p.grounded=true;
+    p.jumpHeld=input.jump;p.diveHeld=input.dive;
+    events.push("court-lift-up");
+    return events;
+  }
 
   if (p.purpleFlight) {
     const e = advancePurpleFlight(p, input);
@@ -106,6 +119,12 @@ export function stepPlayer(p, input, t) {
 
   // ----- ground -----
   if (!p.falling) {
+    const lift=p.y<=0 ? courtLiftAt(p.x,p.z,t) : null;
+    if (lift?.dropped) {
+      p.courtLiftId=lift.id;
+      rideCourtLift(p,lift,dt);
+      return events.concat("court-lift-wait");
+    }
     const solid = groundAt(p.x, p.z, t);
     if (p.y <= 0) {
       // The precise touchdown and endpoint must both be supported. Don't
@@ -214,6 +233,13 @@ export function stepPlayer(p, input, t) {
 }
 
 // Server-side sanity (used in M2): the furthest a player can legally move in one step.
+function rideCourtLift(p,lift,dt) {
+  p.vx=0;p.vz=0;p.dive=0;p.grounded=false;
+  p.vy=Math.max(-18,p.vy+PLAYER.gravity*dt);
+  p.y=Math.max(lift.yOffset,Math.min(0,p.y+p.vy*dt));
+  if (p.y===lift.yOffset) p.vy=0;
+}
+
 export function maxStepDistance(rocketActive = false) {
   return (rocketActive ? ROCKET_FORWARD_SPEED : PLAYER.maxSpeed) * SIM.dt * 1.5;
 }
