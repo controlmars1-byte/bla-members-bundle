@@ -6,6 +6,8 @@ For a release, record the tested revision, tests passed or failed, pull request,
 
 ## 9 December 2026 — lolNBA feature handoff for Codex
 
+**Level 1 release verified live:** [PR #112](https://github.com/controlmars1-byte/bla-members-bundle/pull/112), [CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48269113467), merge `b60e366` on [Render](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dcchpth42hec73dfgkhg). 60 local game/art tests passed independently; desktop and emulated mobile verified launch and bypass before rollout. All ten changed public game assets matched the tested revision. No authentic real-phone playthrough or multiplayer capacity claimed.
+
 **Level 1 first.** Basketball/Streetball City is the only level in the current release. Do not start integrating soccer or hockey into this release. Keep member access, payments, and site-wide Coins or betting logic out of game work.
 
 - **Currently live:** solo browser time trial via the flaming-basketball `lolNBA` member tab; touch auto-run, tap to jump, swipe to steer, flick down to dive, with keyboard support and persistent standard/inverted steering; eight selectable placeholder heads with replaceable GLB slots; Black & Gold karts and night court; progressively lower jump height; 24 m playable court; rolling balls, rotating flaming hoops, timed tiles with two screen-left lava hazards, spring pads, swinging nets, moving backboards, sneaker cannons and the Shot-Clock Platform. Flame art itself does not collide; touching the hoop does. Falls go via BENCHED to safe start before halfway or safe checkpoint afterward. Breakable halfway ribbon, checkered finish and a timer/personal best.
