@@ -58,6 +58,31 @@ export const COURSE = Object.freeze([
 ]);
 
 export const FINISH_Z = SIM.courseLength;
+export const START_SPAWN = Object.freeze({ x: 0, z: 0 });
+// Keep the ribbon on the court between the spring gap (ends at 163) and the first net (at 182).
+// Spawn just behind it so a retry has some runway before that first net.
+export const HALFWAY_CHECKPOINT = Object.freeze({
+  ribbonZ: 175,
+  spawn: Object.freeze({ x: 0, z: 173 }),
+});
+
+// Conservative, time-independent check: reserve the whole hazard segment plus the physics
+// sweep margin used by resolveObstacles. Ground that is safe only at some times is not a spawn.
+export function isSafeRespawnPoint({ x, z }, obstacles = COURSE) {
+  const margin = 6 + PLAYER.radius;
+  return Number.isFinite(x) && Number.isFinite(z)
+    && Math.abs(x) <= SIM.laneHalfWidth - PLAYER.radius
+    && z >= 0 && z < FINISH_Z
+    && obstacles.every((o) => Number.isFinite(o.z) && Number.isFinite(o.length) && o.length >= 0
+      && (z < o.z - margin || z > o.z + o.length + margin));
+}
+
+// Invalid course edits should fail explicitly instead of stranding players on a timed floor.
+if (!isSafeRespawnPoint(START_SPAWN)
+  || !isSafeRespawnPoint(HALFWAY_CHECKPOINT.spawn)
+  || !isSafeRespawnPoint({ x: 0, z: HALFWAY_CHECKPOINT.ribbonZ })) {
+  throw new Error("LOLNBA: move the start/checkpoint away from course hazards");
+}
 
 // ---------- helpers ----------
 export const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -165,7 +190,7 @@ export function obstacleState(def, t) {
 
 // ---------- collision / interaction (pure) ----------
 // Mutates `p` (a plain player state object), returns an array of event strings.
-// p = { x, y, z, vx, vy, vz, grounded, dive, diveCd, stun, lastSafeX, lastSafeZ, finished, hits }
+// p = { x, y, z, vx, vy, vz, grounded, dive, diveCd, stun, finished, hits }
 export function resolveObstacles(p, t) {
   const events = [];
   const r = PLAYER.radius;
@@ -271,7 +296,7 @@ function hit(p, events, kind, dirZ, sideways = false) {
   events.push("hit:" + kind);
 }
 
-// Is there solid ground under (x, z) at raceTime t (ignores dynamic tiles; those are handled above)?
+// Is there solid ground under (x, z) at raceTime t, including timed surfaces?
 export function groundAt(x, z, t) {
   // Default: the court is solid everywhere inside the lanes.
   if (Math.abs(x) > SIM.laneHalfWidth + 0.5) return false;

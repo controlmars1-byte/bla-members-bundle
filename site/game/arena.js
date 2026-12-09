@@ -3,7 +3,7 @@
 
 import * as THREE from "three";
 import { SIM } from "./shared/constants.js";
-import { COURSE, FINISH_Z, obstacleState } from "./shared/course.js";
+import { COURSE, FINISH_Z, HALFWAY_CHECKPOINT, obstacleState } from "./shared/course.js";
 
 const M = {
   court: new THREE.MeshStandardMaterial({ color: "#2f6f8f", roughness: 0.9 }),
@@ -26,7 +26,8 @@ const M = {
   platform: new THREE.MeshStandardMaterial({ color: "#c9a24a", roughness: 0.7 }),
   platformWarn: new THREE.MeshStandardMaterial({ color: "#ff5252", emissive: "#ff2020", emissiveIntensity: 0.7 }),
   clock: new THREE.MeshStandardMaterial({ color: "#0b0f1a", emissive: "#ff3b3b", emissiveIntensity: 1 }),
-  finish: new THREE.MeshStandardMaterial({ color: "#f7c948", emissive: "#f7c948", emissiveIntensity: 0.4 }),
+  checkpointRibbon: new THREE.MeshStandardMaterial({ color: "#ed213c", emissive: "#be112a", emissiveIntensity: 0.35 }),
+  finishRibbon: new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.8 }),
   void: new THREE.MeshBasicMaterial({ color: "#05070d" }),
 };
 
@@ -99,8 +100,37 @@ export class Arena {
     }
     s.add(buildings); s.add(windows);
 
-    // Start gate + finish line
-    const finish = new THREE.Mesh(new THREE.BoxGeometry(W, 0.05, 1.2), M.finish); finish.position.set(0, 0.03, FINISH_Z); s.add(finish);
+
+    // Full-width red ribbon, visually separate from the finish. No physics collider.
+    const checkpoint = new THREE.Group();
+    checkpoint.name = "Halfway checkpoint";
+    checkpoint.position.z = HALFWAY_CHECKPOINT.ribbonZ;
+    const poleGeometry = new THREE.BoxGeometry(0.15, 2.6, 0.15);
+    for (const side of [-1, 1]) {
+      const pole = new THREE.Mesh(poleGeometry, M.wall);
+      pole.position.set(side * W / 2, 1.3, 0);
+      checkpoint.add(pole);
+    }
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(W, 0.27, 0.08), M.checkpointRibbon);
+    ribbon.name = "Checkpoint ribbon";
+    ribbon.position.y = 1.65;
+    checkpoint.add(ribbon);
+    s.add(checkpoint);
+
+    // High-contrast grey/white checker strip on the court and overhead ribbon.
+    const columns = 14, rows = 2, cellWidth = W / columns;
+    const light = new THREE.Color("#f4f7ff"), dark = new THREE.Color("#626775");
+    const finish = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.finishRibbon, columns * rows * 2);
+    finish.name = "Checkered finish ribbon";
+    for (let row = 0; row < rows; row++) for (let col = 0; col < columns; col++) {
+      const i = row * columns + col, x = -W / 2 + (col + 0.5) * cellWidth;
+      const color = (row + col) % 2 ? dark : light;
+      m4.compose(new THREE.Vector3(x, 0.03, FINISH_Z + (row - 0.5) * 0.6), new THREE.Quaternion(), new THREE.Vector3(cellWidth, 0.05, 0.6));
+      finish.setMatrixAt(i, m4); finish.setColorAt(i, color);
+      m4.compose(new THREE.Vector3(x, 4.5 + row * 0.24, FINISH_Z), new THREE.Quaternion(), new THREE.Vector3(cellWidth, 0.24, 0.08));
+      finish.setMatrixAt(i + columns * rows, m4); finish.setColorAt(i + columns * rows, color);
+    }
+    s.add(finish);
     const arch = new THREE.Mesh(new THREE.TorusGeometry(SIM.laneHalfWidth + 0.5, 0.35, 8, 24, Math.PI), M.hoop);
     arch.position.set(0, 0.2, FINISH_Z); s.add(arch);
   }

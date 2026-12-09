@@ -2,17 +2,17 @@
 // game-server (M2 authority). Fixed timestep, deterministic for the same inputs.
 
 import { SIM, PLAYER } from "./constants.js";
-import { resolveObstacles, groundAt, clamp, FINISH_Z } from "./course.js";
+import { resolveObstacles, groundAt, clamp, FINISH_Z, START_SPAWN, HALFWAY_CHECKPOINT } from "./course.js";
 
 export function makePlayerState(characterId) {
   return {
     characterId,
-    x: 0, y: 0, z: 0,
+    x: START_SPAWN.x, y: 0, z: START_SPAWN.z,
     vx: 0, vy: 0, vz: 0,
     grounded: true, falling: false,
     dive: 0, diveCd: 0, stun: 0,
     jumpHeld: false, diveHeld: false,
-    lastSafeX: 0, lastSafeZ: 0,
+    checkpointReached: false,
     finished: false, finishTime: null,
     hits: 0, falls: 0,
     facing: 0,
@@ -37,6 +37,7 @@ export function stepPlayer(p, input, t) {
   if (p.finished) return [];
   const dt = SIM.dt;
   const events = [];
+  const previousZ = p.z;
 
   if (p.stun > 0) p.stun = Math.max(0, p.stun - dt);
   if (p.diveCd > 0) p.diveCd = Math.max(0, p.diveCd - dt);
@@ -91,7 +92,6 @@ export function stepPlayer(p, input, t) {
     } else {
       p.grounded = false;
     }
-    if (p.grounded && solid && p.stun <= 0) { p.lastSafeX = p.x; p.lastSafeZ = p.z; }
   }
 
   // ----- obstacles -----
@@ -102,13 +102,21 @@ export function stepPlayer(p, input, t) {
     }
   }
 
+  // Crossing this full-width gate counts whether running or jumping. Falling, restarting,
+  // re-crossing it and spawning behind it must not award a second checkpoint.
+  if (!p.falling && !p.checkpointReached && previousZ < HALFWAY_CHECKPOINT.ribbonZ && p.z >= HALFWAY_CHECKPOINT.ribbonZ) {
+    p.checkpointReached = true;
+    events.push("checkpoint");
+  }
+
   // ----- falling / respawn -----
   if (p.falling) {
     p.vx = 0; p.vz = 0;
     if (p.y < PLAYER.fallY) {
       p.falls += 1;
-      p.x = p.lastSafeX; p.z = Math.max(0, p.lastSafeZ - 3); p.y = PLAYER.respawnHeight;
-      p.vy = 0; p.falling = false; p.grounded = false; p.stun = 0.4;
+      const spawn = p.checkpointReached ? HALFWAY_CHECKPOINT.spawn : START_SPAWN;
+      p.x = spawn.x; p.z = spawn.z; p.y = PLAYER.respawnHeight;
+      p.vy = 0; p.dive = 0; p.falling = false; p.grounded = false; p.stun = 0.4;
       events.push("respawn");
     }
   }
