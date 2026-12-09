@@ -38,7 +38,7 @@ test("the opening basketballs speed up in order while both sideline routes stay 
   assert.ok(def.balls[0].speed < def.balls[1].speed && def.balls[1].speed < def.balls[2].speed);
   for (let t = 0; t < 60; t += 0.05) {
     for (const b of obstacleState(def, t).balls) {
-      for (const x of [-5.6, 5.6]) {
+      for (const x of [-1, 1].map(side => side * (SIM.laneHalfWidth - 0.4))) {
         assert.ok(Math.abs(x - b.x) > PLAYER.radius + b.radius, "sideline clearance at t=" + t);
       }
     }

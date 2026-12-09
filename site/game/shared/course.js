@@ -24,12 +24,12 @@ export const COURSE = Object.freeze([
   },
   {
     id: "o3", type: "disappearing-tiles", label: "LAVA LEFT · CROSS RIGHT", z: 112, length: 24,
-    tileSize: 3, cols: 4, rows: 8, period: 2.6, visibleFraction: 0.62,
-    lavaCells: Object.freeze([3, 7]), // first two rows at x=+4.5 (screen-left from the chase camera)
+    tileSize: 3, cols: 8, rows: 8, period: 2.6, visibleFraction: 0.62,
+    lavaCells: Object.freeze([7, 15]), // first two rows at x=+10.5 (screen-left from the chase camera)
   },
   {
     id: "o4", type: "spring-pads", label: "SPRING DUNK PADS", z: 150, length: 14,
-    pads: [ { x: -4, zOff: 2, radius: 1.6, launch: 15 }, { x: 4, zOff: 2, radius: 1.6, launch: 15 }, { x: 0, zOff: 9, radius: 1.6, launch: 17 } ],
+    pads: [-8, -4, 4, 8].map(x => ({ x, zOff: 4.75, radius: 1.6, launch: 15 })).concat({ x: 0, zOff: 9, radius: 1.6, launch: 17 }),
     gapZ: 6, gapLength: 7,
   },
   {
@@ -47,14 +47,14 @@ export const COURSE = Object.freeze([
   {
     id: "o7", type: "sneaker-cannon", label: "SNEAKER CANNON", z: 250, length: 34,
     cannons: [
-      { x: -7.5, zOff: 4, interval: 1.6, phase: 0.0, speed: 14, radius: 0.75 },
-      { x: 7.5, zOff: 14, interval: 1.9, phase: 0.8, speed: 13, radius: 0.75 },
-      { x: -7.5, zOff: 24, interval: 1.4, phase: 0.4, speed: 15, radius: 0.75 },
+      { x: -(SIM.laneHalfWidth + 1.5), zOff: 4, interval: 2.15, phase: 0.0, speed: 14, radius: 0.75 },
+      { x: SIM.laneHalfWidth + 1.5, zOff: 14, interval: 2.35, phase: 0.8, speed: 13, radius: 0.75 },
+      { x: -(SIM.laneHalfWidth + 1.5), zOff: 24, interval: 2.05, phase: 0.4, speed: 15, radius: 0.75 },
     ],
   },
   {
     id: "o8", type: "shot-clock-platform", label: "SHOT-CLOCK PLATFORM", z: 300, length: 30,
-    platformHalf: 4.5, cycle: 24, warnAt: 5, dropFor: 3.5,
+    platformHalf: 10.5, cycle: 24, warnAt: 5, dropFor: 3.5,
   },
 ]);
 
@@ -127,7 +127,9 @@ export function obstacleState(def, t) {
       for (let r = 0; r < def.rows; r++) {
         for (let c = 0; c < def.cols; c++) {
           // Deterministic pseudo-pattern: each tile gets a fixed phase offset
-          const seed = ((r * 7 + c * 13) % 10) / 10;
+          // Keep the cadence on the original four middle columns; fan it out to the new lanes.
+          const seedIndex = r * 7 + (c - (def.cols - 4) / 2) * 13;
+          const seed = (((seedIndex % 10) + 10) % 10) / 10;
           const phaseT = ((t / def.period) + seed) % 1;
           const lava = def.lavaCells?.includes(r * def.cols + c) ?? false;
           const visible = lava || phaseT < def.visibleFraction;
@@ -226,15 +228,14 @@ export function resolveObstacles(p, t) {
       case "disappearing-tiles": {
         if (p.y > 0.05 || p.grounded === false) break; // airborne: nothing to stand on yet
         const half = (def.cols * def.tileSize) / 2;
-        const inX = p.x > -half && p.x <= half;
+        const inX = Math.abs(p.x) <= half;
         const inZ = p.z > def.z && p.z < def.z + def.rows * def.tileSize;
         if (!inX || !inZ) break;
         const c = Math.min(def.cols - 1, Math.floor((p.x + half) / def.tileSize));
         const rr = Math.floor((p.z - def.z) / def.tileSize);
         const tile = s.tiles[rr * def.cols + c];
-        // A jump above the slab is safe. At the exact outer edge preserve the old
-        // thin solid ledge for non-lava rows, but touching a lava tile edge burns.
-        if (tile && (tile.lava || (!tile.visible && p.x < half))) {
+        // A jump above the slab is safe; grounding on a hot or absent slab is not.
+        if (tile && (tile.lava || !tile.visible)) {
           p.grounded = false; p.falling = true; events.push("fall");
         }
         break;
@@ -314,15 +315,15 @@ export function groundAt(x, z, t) {
     }
     if (def.type === "disappearing-tiles") {
       const half = (def.cols * def.tileSize) / 2;
-      if (z > def.z && z < def.z + def.rows * def.tileSize && Math.abs(x) < half) {
-        const c = Math.floor((x + half) / def.tileSize), r = Math.floor((z - def.z) / def.tileSize);
+      if (z > def.z && z < def.z + def.rows * def.tileSize && Math.abs(x) <= half) {
+        const c = Math.min(def.cols - 1, Math.floor((x + half) / def.tileSize)), r = Math.floor((z - def.z) / def.tileSize);
         const tile = obstacleState(def, t).tiles[r * def.cols + c];
         return !!(tile && tile.visible);
       }
     }
     if (def.type === "shot-clock-platform") {
       if (z > def.z && z < def.z + def.length) {
-        if (Math.abs(x) > def.platformHalf) return false;
+        if (Math.abs(x) >= def.platformHalf) return false;
         return !obstacleState(def, t).platform.dropped;
       }
     }
