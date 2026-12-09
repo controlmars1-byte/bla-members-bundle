@@ -7,6 +7,10 @@ For a release, record the tested revision, tests passed or failed, pull request,
 ## 9 December 2026 — Coordination setup and TV Mode
 
 - **Complete:** Established the [Dot inbox](DOT-INBOX.md) and this report log on `team-notes` alongside [team notes](TEAM-NOTES.md) and the [integration contract](specs/INTEGRATION-CONTRACT.md).
-- **TV Mode release:** [PR #92](https://github.com/controlmars1-byte/bla-members-bundle/pull/92) tracks the member visibility fix. The release owner will record the test, deploy, and production results when verified.
+- **Coordination:** Hourly Dot inbox checks are scheduled. General team-notes reporting is separate.
+- **TV Mode released:** [PR #92](https://github.com/controlmars1-byte/bla-members-bundle/pull/92), merge `fce506abb974b326f806b69fb471d366271c4cf7`, [Render deploy `dep-dccdgfgae00c739c58cg`](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dccdgfgae00c739c58cg) live at 3:26 pm AEDT. The obsolete admin setting could hide TV Mode from members. The release ignores that flag and removes only the TV switch, both in the UI and at the visibility endpoint.
+- **Files:** `server.mjs`, `site/index.html`, `site/assets/index-26758be78c.js`, `tests/free-accounts.test.mjs`.
+- **Verification:** [GitHub CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48227976010) green. Local Node suites: 105 passed, 0 failed, 1 PostgreSQL integration test skipped for lack of a throwaway database. Local browser tests passed for member (desktop and mobile), admin, free account and signed-out access. Snyk not available.
+- **Production:** Signed-in member entry and TV Mode link verified, with the scoreboard, player trackers and shot chart visible. No-cookie session and member APIs returned HTTP 401, and production served the tested bundle byte-for-byte. Refresh latency is separate and unmeasured.
 
 This repository is public. Do not include credentials, personal or member data, private research, or sensitive security findings.
