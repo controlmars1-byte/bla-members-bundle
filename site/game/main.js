@@ -144,7 +144,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dtMs = Math.min(100, now - lastFrame); lastFrame = now;
   const dt = dtMs / 1000;
-  const inp = sanitiseInput(input.poll());
+  const inp = sanitiseInput(input.poll(dt));
 
   if (phase === "countdown" || phase === "running") {
     accumulator += dt;

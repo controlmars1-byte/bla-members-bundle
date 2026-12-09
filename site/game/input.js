@@ -15,7 +15,7 @@ export class Input {
     this.canvasEl = opts.canvas || null;
     this.steeringControl = opts.steeringControl;
     this.setSteeringMode(opts.steeringMode);
-    this.swipe = { steer: 0, until: 0 };
+    this.swipe = { steer: 0, remaining: 0 };
     this.touchJump = false;
     this.touchDive = false;
     this.bind();
@@ -35,7 +35,7 @@ export class Input {
       document.body.classList.add("has-mouse");
     });
     window.addEventListener("keyup", (e) => this.keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
-    window.addEventListener("blur", () => this.keys.clear());
+    window.addEventListener("blur", () => { this.keys.clear(); this.swipe.remaining = 0; });
     window.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") document.body.classList.add("has-mouse"); }, { once: true });
     window.addEventListener("touchstart", () => document.body.classList.remove("has-mouse"), { once: true, passive: true });
 
@@ -73,13 +73,13 @@ export class Input {
     const cv = opts_canvas(this);
     if (cv) {
       const RANGE = 42; // px of thumb travel for full steer
-      this.g = { id: null, anchorX: 0, startX: 0, startY: 0, t0: 0, moved: false, steer: 0 };
+      this.g = { id: null, anchorX: 0, startX: 0, startY: 0, t0: 0, eventStart: 0, moved: false, steer: 0 };
       const pulse = (key) => { this[key] = true; setTimeout(() => { this[key] = false; }, 120); };
       cv.addEventListener("pointerdown", (e) => {
-        this.swipe.until = 0;
+        this.swipe.remaining = 0;
         if (this.g.id !== null) { pulse("touchJump"); return; } // second finger tap also jumps
         cv.setPointerCapture(e.pointerId);
-        Object.assign(this.g, { id: e.pointerId, anchorX: e.clientX, startX: e.clientX, startY: e.clientY, t0: performance.now(), moved: false, steer: 0 });
+        Object.assign(this.g, { id: e.pointerId, anchorX: e.clientX, startX: e.clientX, startY: e.clientY, t0: performance.now(), eventStart: e.timeStamp, moved: false, steer: 0 });
       });
       cv.addEventListener("pointermove", (e) => {
         if (e.pointerId !== this.g.id) return;
@@ -96,11 +96,11 @@ export class Input {
         const g = this.g, dt = performance.now() - g.t0, dy = e.clientY - g.startY;
         if (!g.moved && dy > 45 && dt < 350) pulse("touchDive");
         else if (!g.moved && Math.abs(dy) < 14 && dt < 300) pulse("touchJump");
-        else if (e.type === "pointerup" && dt < 200) {
+        else if (e.type === "pointerup" && e.timeStamp - g.eventStart < 280) {
           // Preserve a quick horizontal swipe long enough for the simulation to sample it.
           const dx = e.clientX - g.startX;
           if (Math.abs(dx) >= 18 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-            this.swipe = { steer: Math.max(-1, Math.min(1, dx / RANGE)), until: performance.now() + 140 };
+            this.swipe = { steer: Math.max(-1, Math.min(1, dx / RANGE)), remaining: 0.18 };
           }
         }
         g.id = null; g.steer = 0;
@@ -119,7 +119,7 @@ export class Input {
   }
 
   // Call once per frame
-  poll() {
+  poll(frameTime = 1 / 60) {
     const k = this.keys;
     let x = 0, forward = 0;
     if (k.has("a") || k.has("ArrowLeft")) x -= 1;
@@ -134,7 +134,11 @@ export class Input {
       if (jx !== 0 || jy !== 0) { x = jx; forward = jy; }
     }
     if (this.g && this.g.id !== null && this.g.steer !== 0) x = this.g.steer;
-    else if (this.swipe.until > performance.now()) x = this.swipe.steer;
+    else if (this.swipe.remaining > 0) {
+      x = this.swipe.steer;
+      // Spend the pulse as frames run, not while the browser is between frames.
+      this.swipe.remaining = Math.max(0, this.swipe.remaining - frameTime);
+    }
     this.state.x = worldSteerFor(x, this.steeringMode);
     this.state.forward = Math.max(-1, Math.min(1, forward));
     this.state.jump = k.has(" ") || this.touchJump;
