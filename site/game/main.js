@@ -1,13 +1,14 @@
 // LOLNBA 3D — M1 solo time trial. Three.js 0.170.0 pinned via import map in index.html.
 
 import * as THREE from "three";
-import { SIM } from "./shared/constants.js";
+import { PLAYER, SIM } from "./shared/constants.js";
 import { CHARACTERS, characterById } from "./shared/characters.js";
 import { FINISH_Z, obstacleLabelAt } from "./shared/course.js";
 import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
 import { Arena } from "./arena.js";
 import { buildHead } from "./heads.js";
 import { Input } from "./input.js";
+import { loadSteeringPreference, saveSteeringPreference } from "./steering.js";
 import { PerfLogger } from "./perf.js";
 
 const $ = (s) => document.querySelector(s);
@@ -51,7 +52,13 @@ const ui = {
   overlay: $("#overlay"), kicker: $("#ov-kicker"), title: $("#ov-title"), copy: $("#ov-copy"),
   chars: $("#characters"), results: $("#results"), start: $("#btn-start"), perfBtn: $("#btn-perf"), perf: $("#perf"),
 };
-const input = new Input({ joystick: $("#joystick"), stick: $("#stick"), jump: $("#btn-jump"), dive: $("#btn-dive"), canvas: canvas, onRestart: () => restart() });
+const steeringControl = $("#steering-mode");
+steeringControl.value = loadSteeringPreference();
+const input = new Input({ joystick: $("#joystick"), stick: $("#stick"), jump: $("#btn-jump"), dive: $("#btn-dive"), canvas, steeringControl, steeringMode: steeringControl.value, onRestart: () => restart() });
+steeringControl.addEventListener("change", () => {
+  steeringControl.value = saveSteeringPreference(steeringControl.value);
+  input.setSteeringMode(steeringControl.value);
+});
 const perf = new PerfLogger(renderer, ui.perf);
 ui.perfBtn.addEventListener("click", () => perf.toggle());
 
@@ -74,7 +81,8 @@ let raceTime = 0;     // seconds since the start gun (negative during countdown)
 let accumulator = 0;
 let lastFrame = performance.now();
 let shake = 0;
-let bestTime = Number(localStorage.getItem("lolnba.best") || 0) || null;
+let bestTime = null;
+try { bestTime = Number(localStorage.getItem("lolnba.best") || 0) || null; } catch {}
 
 function formatTime(s) {
   const ms = Math.max(0, Math.round(s * 1000));
@@ -97,7 +105,7 @@ function finishRun() {
   setStatus("FINISHED");
   const t = p.finishTime;
   const isBest = !bestTime || t < bestTime;
-  if (isBest) { bestTime = t; localStorage.setItem("lolnba.best", String(t)); }
+  if (isBest) { bestTime = t; try { localStorage.setItem("lolnba.best", String(t)); } catch {} }
   ui.kicker.textContent = "RUN COMPLETE · SOLO TIME TRIAL";
   ui.title.textContent = isBest ? "New best time!" : "Finish line!";
   ui.copy.textContent = `${selected.name} · ${p.hits} hits · ${p.falls} falls`;
@@ -136,7 +144,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dtMs = Math.min(100, now - lastFrame); lastFrame = now;
   const dt = dtMs / 1000;
-  const inp = sanitiseInput(input.poll());
+  const inp = sanitiseInput(input.poll(dt));
 
   if (phase === "countdown" || phase === "running") {
     accumulator += dt;
@@ -186,4 +194,12 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Export a tiny debug hook for the M1 check script (read-only)
-window.__LOLNBA = { get state() { return { phase, raceTime, x: p.x, y: p.y, z: p.z, finished: p.finished, finishTime: p.finishTime }; }, renderer, SIM, version: "m1" };
+const debugProjection = new THREE.Vector3();
+window.__LOLNBA = {
+  get state() {
+    // Project the rendered avatar's centre using the same camera as the frame.
+    const screenX = (debugProjection.set(0, PLAYER.radius, 0).applyMatrix4(headMesh.matrixWorld).project(camera).x + 1) * canvas.clientWidth / 2;
+    return { phase, raceTime, x: p.x, y: p.y, z: p.z, screenX, finished: p.finished, finishTime: p.finishTime };
+  },
+  renderer, SIM, version: "m1",
+};
