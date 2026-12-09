@@ -17,14 +17,14 @@ test("players can steer into two new outside lanes on each side", () => {
 
 test("the full tile crossing is playable and the original middle cadence holds", () => {
   const tiles = COURSE.find(o => o.type === "disappearing-tiles");
-  const original = { ...tiles, cols: 4, lavaCells: [] };
+  const original = { ...tiles, cols: 4, lavaCells: [], stableRightApproach: false };
   assert.equal(tiles.cols * tiles.tileSize, SIM.laneHalfWidth * 2);
   for (let i = 0; i < 150; i++) {
     const t = i * SIM.dt;
     const state = obstacleState(tiles, t).tiles;
     assert.deepEqual(state.filter(a => Math.abs(a.x) < 6), obstacleState(original, t).tiles);
     for (const side of [-1, 1]) {
-      const outer = state.find(a => a.x === side * 10.5 && a.z === 119.5);
+      const outer = state.find(a => a.x === side * 10.5 && a.z === tiles.z + 7.5);
       assert.equal(groundAt(side * SIM.laneHalfWidth, outer.z, t), outer.visible);
     }
   }
@@ -44,7 +44,8 @@ test("wider spring and shot-clock approaches still have real gaps and drop timin
     assert.ok(p.z > spring.z + spring.gapZ + spring.gapLength);
     assert.equal(groundAt(side * 8, platform.z + 10, 0), true);
     assert.equal(groundAt(side * 8, platform.z + 10, platform.cycle - 1), false);
-    assert.equal(groundAt(side * 11, platform.z + 10, 0), false);
+    assert.equal(groundAt(side * 9, platform.z + 10, 0), false);
+    assert.equal(groundAt(side * 11, platform.z + 10, platform.cycle - 1), true);
   }
 });
 

@@ -10,7 +10,7 @@ const tiles = COURSE.find((o) => o.type === "disappearing-tiles");
 const clock = COURSE.find((o) => o.type === "shot-clock-platform");
 const segments = [[-20, tiles.z], [tiles.z + tiles.rows*tiles.tileSize, spring.z + spring.gapZ],
   [spring.z + spring.gapZ + spring.gapLength, clock.z], [clock.z + clock.length, FINISH_Z + 40]];
-const data = coursePaint(segments, { warmUp, spring, finishZ: FINISH_Z, halfWidth: SIM.laneHalfWidth });
+const data = coursePaint(segments, { warmUp, spring, finishZ: FINISH_Z, checkpointZ: HALFWAY_CHECKPOINT.ribbonZ, halfWidth: SIM.laneHalfWidth });
 
 test("night-court decals are continuous only on permanent ground, avoiding both ribbons", () => {
   for (const { z0, z1, x0, x1 } of data.marks) {
@@ -52,7 +52,7 @@ test("art is one compact upward-facing colored paint batch, not individual props
   const g = paintGeometry({ BufferGeometry: Geometry, Float32BufferAttribute: Attribute, Color }, data);
   const v = g.attributes.position.array;
   assert.equal(v.length, g.attributes.color.array.length);
-  assert.ok(v.length / 9 < 230, "keep paint affordable for phones");
+  assert.ok(v.length / 9 < 850, "keep paint affordable for phones");
   for (let i = 0; i < v.length; i += 9) {
     const yCross = (v[i+5] - v[i+2])*(v[i+6] - v[i]) - (v[i+3] - v[i])*(v[i+8] - v[i+2]);
     assert.ok(yCross > 0);

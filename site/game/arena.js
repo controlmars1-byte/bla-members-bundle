@@ -38,6 +38,7 @@ export class Arena {
   constructor(scene) {
     this.scene = scene;
     this.dynamic = []; // { def, update(state) }
+    this.obstacleGroups = [];
     this.buildStatic();
     this.buildObstacles();
   }
@@ -77,14 +78,14 @@ export class Arena {
     s.add(floors);
 
     // Void floor far below (so falling looks like falling)
-    const voidPlane = new THREE.Mesh(new THREE.PlaneGeometry(400, 800), M.void);
+    const voidPlane = new THREE.Mesh(new THREE.PlaneGeometry(400, L + 240), M.void);
     voidPlane.rotation.x = -Math.PI / 2; voidPlane.position.set(0, -40, L / 2); s.add(voidPlane);
 
     const paint = new THREE.Mesh(paintGeometry(THREE, coursePaint(segments, {
       halfWidth: SIM.laneHalfWidth,
       warmUp: COURSE.find((def) => def.type === "rolling-balls"),
       spring: COURSE.find((def) => def.type === "spring-pads"),
-      finishZ: FINISH_Z,
+      finishZ: FINISH_Z, checkpointZ: HALFWAY_CHECKPOINT.ribbonZ,
     })), M.paint);
     paint.name = "Gold crown and cyan course cues";
     s.add(paint);
@@ -95,7 +96,7 @@ export class Arena {
     s.add(rails);
 
     // Skyline: instanced buildings on both sides, deterministic layout
-    const bCount = 60;
+    const bCount = Math.ceil(L / 24) * 2;
     const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.building, bCount);
     const windows = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.5, 0.1), M.window, bCount * 6);
     let wi = 0;
@@ -158,7 +159,11 @@ export class Arena {
   }
 
   buildObstacles() {
+    const root = this.scene;
     for (const def of COURSE) {
+      const group = new THREE.Group(); root.add(group);
+      this.obstacleGroups.push({ def, group });
+      this.scene = group;
       switch (def.type) {
         case "rolling-balls": this.addRollingBalls(def); break;
         case "rotating-hoops": this.addHoops(def); break;
@@ -170,6 +175,7 @@ export class Arena {
         case "shot-clock-platform": this.addPlatform(def); break;
       }
     }
+    this.scene = root;
   }
 
   addRollingBalls(def) {
@@ -226,6 +232,8 @@ export class Arena {
     const n = def.cols * def.rows;
     const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.4, 1), M.tile, n);
     const warns = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.4, 1), M.tileWarn, n);
+    const tint = new THREE.Color();
+    for (let i = 0; i < n; i++) tiles.setColorAt(i, tint.set(i % def.cols === 0 ? "#84ffce" : "#ffffff"));
     this.scene.add(tiles, warns);
     const m4 = new THREE.Matrix4(), hide = new THREE.Matrix4().makeScale(0, 0, 0);
     const lava = obstacleState(def, 0).tiles.filter((t) => t.lava);
@@ -335,6 +343,12 @@ export class Arena {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 5.5, 8), M.cannon);
     pole.position.set(0, 2.75, def.z + def.length + 2);
     this.scene.add(plat, clock, pole);
+    for (const side of [-1, 1]) {
+      const width = SIM.laneHalfWidth + 1 - def.bridgeStart;
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(width, 0.5, def.length), M.court);
+      bridge.position.set(side * (def.bridgeStart + width / 2), -0.25, def.z + def.length / 2);
+      this.scene.add(bridge);
+    }
     this.dynamic.push({ def, update: (st) => {
       const p = st.platform;
       plat.position.y = -0.25 + p.yOffset;
@@ -357,7 +371,9 @@ export class Arena {
   }
 
   // Called once per rendered frame with the authoritative race time.
-  update(raceTime) {
-    for (const d of this.dynamic) d.update(obstacleState(d.def, raceTime), raceTime);
+  update(raceTime, playerZ = 0) {
+    const nearby = (def) => def.z < playerZ + 260 && def.z + def.length > playerZ - 35;
+    for (const { def, group } of this.obstacleGroups) group.visible = nearby(def);
+    for (const d of this.dynamic) if (nearby(d.def)) d.update(obstacleState(d.def, raceTime), raceTime);
   }
 }

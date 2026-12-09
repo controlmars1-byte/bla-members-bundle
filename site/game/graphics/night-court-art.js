@@ -20,7 +20,7 @@ const CROWN_PATH = Object.freeze([
   [0.56, 0.2], [1.54, 0.77], [1.2, -0.53], [-1.2, -0.53],
 ]);
 
-export function coursePaint(segments, { halfWidth, warmUp, finishZ, spring }) {
+export function coursePaint(segments, { halfWidth, warmUp, finishZ, spring, checkpointZ }) {
   const marks = [];
   const add = (x0, x1, z0, z1, color, y = 0.012) => {
     if (x1 > x0 && z1 > z0) marks.push({ x0, x1, z0, z1, color, y });
@@ -33,8 +33,8 @@ export function coursePaint(segments, { halfWidth, warmUp, finishZ, spring }) {
     }
   }
   // Subtle transverse marks only on solid floor; never paint a line into a gap.
-  for (let z = 20; z < finishZ; z += 20) {
-    if (!solidAt(z - 0.07, z + 0.07) || Math.abs(z - finishZ) < 3) continue;
+  for (let z = 20; z < finishZ; z += 32) {
+    if (!solidAt(z - 0.07, z + 0.07) || Math.abs(z - finishZ) < 3 || Math.abs(z - checkpointZ) < 3) continue;
     for (const sign of [-1, 1]) {
       const x = sign * (halfWidth - 0.8);
       add(x - 0.6, x + 0.6, z - 0.07, z + 0.07, NIGHT.gold);
