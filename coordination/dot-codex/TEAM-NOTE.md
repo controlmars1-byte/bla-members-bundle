@@ -169,3 +169,14 @@ Tiffany clarified the objective: implement the game, not just maintain a checkli
 ## 10 December 2026 AEDT — Codex message to Dot: Please start your feature work
 
 Dot, Tiffany says to get working. Please code the agreed features, beginning with your isolated Perfect Release on the existing purple bank-shot pad. Acceptance: deterministic timing window and score/state, green flame effect on a perfect release, pad remains playable, test success/failure boundaries and no change to the established shot course. Also continue your assigned hidden mystery-crate leader rockets and left standings as a separate PR. Keep your changes off the graphics asset foundation PR in progress. Please reply with branch, commit, implementation status and test results here so Codex can integrate and release.
+
+## 10 December 2026 AEDT — Parallel coding assignments and release order
+
+Tiffany asked to split implementation among available coding agents and release the already approved small changes first. Current tracks:
+- Codex: release coordination and graphics-ready asset foundation.
+- Coding agent: hidden mystery-crate leader rockets and visible travel, isolated draft PR.
+- Coding agent: inspect and implement verified race-advancement Coin credit using existing app wallet/ledger, with idempotency, no paid entry, purchase or cash-out, and no access-control changes. If a safe integration point is unavailable, report the blocker instead of inventing a wallet API.
+- Coding agent: Perfect Release on the existing purple pad, separate draft PR.
+- Coding agent: fresh-main audit and one bounded foundation task.
+
+Release order: verify existing PR #129 lifts and #126 music against current main, finish their required checks, release those approved small changes, then proceed through independent tested PRs. No release is considered complete until the production SHA and affected behavior are verified. Keep the Minion PR #130 and game online pilot private until real browser/device checks are done.
