@@ -4,6 +4,11 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 10 December 2026 AEDT — Hoop-only visual review
+
+- Updated [PR #115](https://github.com/controlmars1-byte/bla-members-bundle/pull/115) to `6abb87f` on the current spring-pad and Disappearing Tiles baseline. This replaces the hoop spikes with lighter decorative flames while preserving hoop physics, hazards, and both live changes. Full Fire Course #118 is not included.
+- 64 local tests passed; 2 skipped, 0 failed. Both full scripted routes finished at desktop and phone sizes without hits, falls or shader errors. The longer rocket route still used all 90 boost ticks, and the outside route never boosted. WebGL was software-backed; no physical-device timing claim. Not merged or deployed.
+
 ## 10 December 2026 AEDT — Disappearing Tiles released
 
 - Owner approved [#119](https://github.com/controlmars1-byte/bla-members-bundle/pull/119) separately. Integrated with #120 at `e74afb2`; 61 local tests passed, two skipped, no failures. Desktop and phone-sized Chromium checked the two-lane opening and single-lane later crossing, and confirmed red/green spring pads still work. [GitHub CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48394477051).
