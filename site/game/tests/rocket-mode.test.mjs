@@ -37,9 +37,9 @@ test("only the final Shot-Clock center ramp launches; previous clocks and the pe
   assert.equal(bypass.rocketUsed, false);
 });
 
-test("full 90-tick slingshot accelerates 29.1 to 39 m/s, clears racks, lands on the platform, and finishes normally", () => {
+test("full 90-tick slingshot accelerates 30.95 to 39 m/s, clears racks, lands on the platform, and finishes normally", () => {
   const p = crossing();
-  assert.equal(PLAYER.baseSpeed, 29.1);
+  assert.equal(PLAYER.baseSpeed, 30.95);
   assert.equal(PLAYER.diveSpeed, 33);
   assert.equal(ROCKET_FORWARD_SPEED, 39);
   assert.equal(maxStepDistance(true) / maxStepDistance(), 39/33);

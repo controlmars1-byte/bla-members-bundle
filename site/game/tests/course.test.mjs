@@ -124,10 +124,10 @@ function simulateJump(z) {
   assert.fail("jump did not land");
 }
 
-test("normal forward pace is triple, with controllable strafe and bounded dive", () => {
+test("normal forward pace reaches 30.95 m/s, with controllable strafe and bounded dive", () => {
   const p = makePlayerState("bloop");
   for (let i = 0; i < 60; i++) stepPlayer(p, { x: 1, forward: 0, jump: false, dive: false }, i * SIM.dt);
-  assert.ok(Math.abs(p.vz / 9.7 - 3) < 1e-10);
+  assert.ok(Math.abs(p.vz - 30.95) < 1e-10);
   assert.equal(p.vx, 12);
   assert.ok(p.z > 23 && p.z < 25);
   stepPlayer(p, { x: 0, forward: 0, jump: false, dive: true }, 1);
