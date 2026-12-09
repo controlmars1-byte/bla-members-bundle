@@ -52,7 +52,7 @@ for(const past of [false,true]) {
   });
 }
 
-test("a swept, genuine basketball rack hit cancels the active boost and retains its one-shot flag",()=>{
+test("an actual final blocker flame hit cancels the active boost and retains its one-shot flag",()=>{
   const rack=ROCKET_BLOCKS[0];
   const p=Object.assign(makePlayerState("bloop"),{x:rack.x,z:rack.z,
     checkpointReached:true,rocketTicks:16,rocketUsed:true,stun:0.2});

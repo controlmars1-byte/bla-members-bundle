@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { COURSE, HALFWAY_CHECKPOINT, START_SPAWN, obstacleState, resolveObstacles } from "../shared/course.js";
+import { flameVolumes } from "../shared/flame-hazards.js";
 import { SIM, PLAYER } from "../shared/constants.js";
 import { makePlayerState, stepPlayer } from "../shared/sim.js";
 
@@ -8,9 +9,10 @@ const hoop = COURSE.find((o) => o.type === "rotating-hoops");
 const zero = { x: 0, forward: 0, jump: false, dive: false };
 const pose = obstacleState(hoop, 0).hoops[0]; // facing straight on at t=0
 const ringEdge = pose.x + pose.radius;
+const core = flameVolumes(hoop,obstacleState(hoop,0))[0];
 
-test("the real rim tube boundary resets, not nearby decorative flame colour", () => {
-  const contactEdge = PLAYER.radius + pose.radius * 0.12;
+test("the opaque hot rim resets, not a nearby decorative halo", () => {
+  const contactEdge = PLAYER.radius + core.tubeRadius;
   const near = Object.assign(makePlayerState("bloop"), { x: ringEdge + contactEdge + 0.06, y: pose.y - PLAYER.radius, z: pose.z, grounded: false });
   assert.deepEqual(resolveObstacles(near, 0), []);
   assert.ok(near.x - PLAYER.radius < pose.x + pose.radius * 1.28, "head overlaps visual flame reach");
@@ -36,7 +38,7 @@ test("a rotated rim registers top, bottom and either edge; the open centre and a
   const open = place(0,0);
   assert.deepEqual(resolveObstacles(open,time),[]);
   assert.deepEqual(stepPlayer(open,zero,time),[]);
-  const tubeDistance = PLAYER.radius + h.radius * 0.12;
+  const tubeDistance = PLAYER.radius + flameVolumes(hoop,obstacleState(hoop,time))[0].tubeRadius;
   assert.deepEqual(resolveObstacles(place(h.radius,0,tubeDistance-0.05),time),["hit:hoop"]);
   assert.deepEqual(resolveObstacles(place(h.radius,0,tubeDistance+0.05),time),[]);
 });

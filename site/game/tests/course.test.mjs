@@ -35,7 +35,7 @@ test("rolling balls stay inside the lane", () => {
 test("the opening basketballs speed up in order while both sideline routes stay clear", () => {
   const def = COURSE[0];
   assert.equal(def.type, "rolling-balls");
-  assert.equal(obstacleLabelAt(def.z - 5), "WARM-UP · TRY EITHER SIDELINE");
+  assert.equal(obstacleLabelAt(def.z - 5), "FIREBALLS · SIDELINES OPEN");
   assert.ok(def.balls[0].speed < def.balls[1].speed && def.balls[1].speed < def.balls[2].speed);
   for (let t = 0; t < 60; t += 0.05) {
     for (const b of obstacleState(def, t).balls) {

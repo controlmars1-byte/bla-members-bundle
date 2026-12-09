@@ -2,10 +2,12 @@
 // from shared/course.js obstacleState(def, raceTime) each frame.
 
 import * as THREE from "three";
+import { makeContactFireMaterial } from "./graphics/contact-fire.js";
+import { hoopFlameGeometry, hoopFlameTime, makeHoopFlameMaterial } from "./graphics/hoop-fire.js";
 import { lavaTileGeometry } from "./graphics/lava-tiles.js";
 import { SIM } from "./shared/constants.js";
 import { COURSE, FINISH_Z, HALFWAY_CHECKPOINT, obstacleState } from "./shared/course.js";
-import { NIGHT, coursePaint, flameTongueGeometry, heatRimGeometry, makeFlameMaterial, paintGeometry } from "./graphics/night-court-art.js";
+import { NIGHT, coursePaint, heatRimGeometry, paintGeometry } from "./graphics/night-court-art.js";
 
 const M = {
   court: new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.12 }),
@@ -39,6 +41,15 @@ export class Arena {
     this.scene = scene;
     this.dynamic = []; // { def, update(state) }
     this.obstacleGroups = [];
+    this.reducedContactMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+    this.contactFireTime = { value: hoopFlameTime(0, this.reducedContactMotion?.matches) };
+    // Share one material per collider type between all ten districts.
+    this.contactMaterials = {
+      ball: makeContactFireMaterial(M.ball, this.contactFireTime, "ball"),
+      net: makeContactFireMaterial(M.net, this.contactFireTime, "net"),
+      board: makeContactFireMaterial(M.board, this.contactFireTime, "board"),
+      shoe: makeContactFireMaterial(M.sneaker, this.contactFireTime, "shoe"),
+    };
     this.buildStatic();
     this.buildObstacles();
   }
@@ -180,7 +191,7 @@ export class Arena {
 
   addRollingBalls(def) {
     const n = def.balls.length;
-    const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), M.ball, n);
+    const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), this.contactMaterials.ball, n);
     const seams = new THREE.InstancedMesh(new THREE.TorusGeometry(1.0, 0.052, 4, 20), M.ballLine, n * 2);
     balls.name = "Warm-up basketball shells";
     seams.name = "Warm-up basketball seams";
@@ -206,8 +217,9 @@ export class Arena {
     const n = def.hoops.length;
     const rings = new THREE.InstancedMesh(heatRimGeometry(THREE), M.hotRim, n);
     rings.name = "Hot-arc rotating hoops";
-    const time = { value: 0 };
-    const flames = new THREE.InstancedMesh(flameTongueGeometry(THREE), makeFlameMaterial(THREE, time), n);
+    const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const time = { value: hoopFlameTime(0, reducedMotion?.matches) };
+    const flames = new THREE.InstancedMesh(hoopFlameGeometry(THREE), makeHoopFlameMaterial(THREE, time), n);
     flames.name = "Decorative rotating hoop flames";
     const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.15, 1, 8), M.cannon, n);
     this.scene.add(rings, posts, flames);
@@ -217,7 +229,7 @@ export class Arena {
       posts.setMatrixAt(i, m4);
     });
     this.dynamic.push({ def, update: (st, raceTime) => {
-      time.value = raceTime;
+      time.value = hoopFlameTime(raceTime, reducedMotion?.matches);
       st.hoops.forEach((h, i) => {
         e.set(0, h.angle, 0); q.setFromEuler(e);
         m4.compose(new THREE.Vector3(h.x, h.y, h.z), q, new THREE.Vector3(h.radius, h.radius, h.radius));
@@ -279,7 +291,7 @@ export class Arena {
   addNets(def) {
     const n = def.nets.length;
     const ropes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 6), M.rope, n);
-    const nets = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 3.2, 10, 1, true), M.net, n);
+    const nets = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 3.2, 10, 1, true), this.contactMaterials.net, n);
     const beam = new THREE.Mesh(new THREE.BoxGeometry(SIM.laneHalfWidth * 2 + 3, 0.4, def.length + 2), M.cannon);
     beam.position.set(0, def.nets[0].pivotY + 0.2, def.z + def.length / 2);
     this.scene.add(ropes, nets, beam);
@@ -300,7 +312,7 @@ export class Arena {
 
   addBackboard(def) {
     const board = new THREE.Group();
-    const left = new THREE.Mesh(new THREE.BoxGeometry(1, def.height, 0.3), M.board);
+    const left = new THREE.Mesh(new THREE.BoxGeometry(1, def.height, 0.3), this.contactMaterials.board);
     const right = left.clone();
     const trim = new THREE.Mesh(new THREE.BoxGeometry(def.halfWidth * 2, 0.2, 0.34), M.boardTrim); trim.position.y = def.height / 2;
     const w = def.halfWidth - def.gapHalf;
@@ -315,7 +327,7 @@ export class Arena {
   addCannons(def) {
     const n = def.cannons.length;
     const barrels = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.9, 1.1, 2.4, 12), M.cannon, n);
-    const shots = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.7, 2.0), M.sneaker, n);
+    const shots = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.7, 2.0), this.contactMaterials.shoe, n);
     this.scene.add(barrels, shots);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     const hide = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -372,6 +384,7 @@ export class Arena {
 
   // Called once per rendered frame with the authoritative race time.
   update(raceTime, playerZ = 0) {
+    this.contactFireTime.value = hoopFlameTime(raceTime, this.reducedContactMotion?.matches);
     const nearby = (def) => def.z < playerZ + 260 && def.z + def.length > playerZ - 35;
     for (const { def, group } of this.obstacleGroups) group.visible = nearby(def);
     for (const d of this.dynamic) if (nearby(d.def)) d.update(obstacleState(d.def, raceTime), raceTime);

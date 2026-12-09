@@ -1,5 +1,6 @@
 // Two low-poly exhaust cones in one draw. No light, particle loop or extra assets.
 import * as THREE from "three";
+import { makeContactFireMaterial } from "./contact-fire.js";
 import { ROCKET_BLOCKS, ROCKET_RAMP } from "../shared/rocket-mode.js";
 
 export function makeRocketFlames() {
@@ -26,7 +27,7 @@ export function presentRocketFlames(effect, ticks, reduceMotion) {
   if (effect.visible) effect.scale.z = reduceMotion ? 0.75 : 1 + 0.18 * Math.sin(ticks * 0.52);
 }
 
-export function makeRocketRunway(platformHalf) {
+export function makeRocketRunway(platformHalf, contactFireTime = { value: 0 }) {
   const runway = new THREE.Group();
   runway.name = "Shot-clock launch ramp and court bumpers";
   const { start, crest, end, height } = ROCKET_RAMP;
@@ -59,9 +60,11 @@ export function makeRocketRunway(platformHalf) {
   // Original low basketball training racks; keep their visible tops at
   // the collision height. One instanced batch each for the balls and seams.
   const rackPaint = new THREE.MeshStandardMaterial({ color: "#713824", roughness: 0.82 });
-  const rackTrim = new THREE.MeshStandardMaterial({ color: "#ffe29d", roughness: 0.72 });
+  const rackTrim = makeContactFireMaterial(new THREE.MeshStandardMaterial({ color: "#ffe29d", roughness: 0.72 }),
+    contactFireTime, "rack");
   const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7),
-    new THREE.MeshStandardMaterial({ color: "#eb6e21", roughness: 0.74 }), ROCKET_BLOCKS.length * 3);
+    makeContactFireMaterial(new THREE.MeshStandardMaterial({ color: "#eb6e21", roughness: 0.74 }),
+      contactFireTime, "ball"), ROCKET_BLOCKS.length * 3);
   const seams = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.026, 3, 18),
     new THREE.MeshStandardMaterial({ color: "#2e1710", roughness: 0.9 }), ROCKET_BLOCKS.length * 6);
   const marker = new THREE.Object3D();

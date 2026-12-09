@@ -5,10 +5,11 @@
 
 import { SIM, PLAYER } from "./constants.js";
 import { ROCKET_PLATFORM_ID, ROCKET_PLATFORM_Z, ROCKET_PLATFORM_LENGTH } from "./rocket-mode.js";
+import { flameVolumes, touchesFlameVolume } from "./flame-hazards.js";
 
 const BASKETBALL_OBSTACLES = Object.freeze([
   {
-    id: "o1", type: "rolling-balls", label: "WARM-UP · TRY EITHER SIDELINE", z: 40, length: 26,
+    id: "o1", type: "rolling-balls", label: "FIREBALLS · SIDELINES OPEN", z: 40, length: 26,
     safeEdge: 1.7, // Leave readable sideline routes in the opening hurdle.
     balls: [
       { x0: -6, dir: 1, speed: 4.4, radius: 1.3, zOff: 0, phase: 0.0 },
@@ -17,7 +18,7 @@ const BASKETBALL_OBSTACLES = Object.freeze([
     ],
   },
   {
-    id: "o2", type: "rotating-hoops", label: "ROTATING HOOPS", z: 86, length: 10,
+    id: "o2", type: "rotating-hoops", label: "FIRE RINGS · CLEAR THE RIM", z: 86, length: 10,
     hoops: [
       { xCenter: -3, zOff: 0, radius: 2.3, angSpeed: 1.4, phase: 0 },
       { xCenter: 3, zOff: 6, radius: 2.3, angSpeed: -1.1, phase: 1.3 },
@@ -35,7 +36,7 @@ const BASKETBALL_OBSTACLES = Object.freeze([
     gapZ: 6, gapLength: 7,
   },
   {
-    id: "o5", type: "swinging-nets", label: "SWINGING NETS", z: 182, length: 20,
+    id: "o5", type: "swinging-nets", label: "SWINGING FIRE · DIVE LOW", z: 182, length: 20,
     nets: [
       { zOff: 0, pivotY: 9, armLength: 6.5, amplitude: 1.05, period: 2.4, phase: 0.0, halfWidth: 1.4 },
       { zOff: 7, pivotY: 9, armLength: 6.5, amplitude: 1.05, period: 2.4, phase: 1.2, halfWidth: 1.4 },
@@ -43,11 +44,11 @@ const BASKETBALL_OBSTACLES = Object.freeze([
     ],
   },
   {
-    id: "o6", type: "moving-backboard", label: "MOVING BACKBOARD", z: 218, length: 10,
+    id: "o6", type: "moving-backboard", label: "FIRE WALL · AIM FOR THE GAP", z: 218, length: 10,
     halfWidth: 4.2, height: 3.4, period: 3.2, travel: 4.4, gapHalf: 1.9,
   },
   {
-    id: "o7", type: "sneaker-cannon", label: "SNEAKER CANNON", z: 250, length: 34,
+    id: "o7", type: "sneaker-cannon", label: "FIREBURSTS · DIVE LOW", z: 250, length: 34,
     cannons: [
       { x: -(SIM.laneHalfWidth + 1.5), zOff: 4, interval: 2.15, phase: 0.0, speed: 14, radius: 0.75 },
       { x: SIM.laneHalfWidth + 1.5, zOff: 14, interval: 2.35, phase: 0.8, speed: 13, radius: 0.75 },
@@ -77,7 +78,7 @@ export const COURSE = Object.freeze(patterns.flatMap((pattern, district) =>
     const def = { ...original, id: `d${district + 1}-${original.id}`,
       z: district * DISTRICT_LENGTH + slots[slot] };
     // Early warnings stay readable at the higher speed without accelerating the moving hazards.
-    if (district && def.type === "rolling-balls") def.label = "ROLLING BASKETBALLS · SIDELINES OPEN";
+    if (district && def.type === "rolling-balls") def.label = "FIREBALLS · SIDELINES OPEN";
     if (def.type === "shot-clock-platform") {
       // Rails visually fence off the outside edges; grounded racers can take a solid side route
       // rather than being forced to arrive at a specific cycle phase.
@@ -233,7 +234,6 @@ export function obstacleState(def, t) {
 // p = { x, y, z, vx, vy, vz, grounded, dive, diveCd, stun, finished, hits }
 export function resolveObstacles(p, t) {
   const events = [];
-  const r = PLAYER.radius;
 
   for (const def of COURSE) {
     if (p.z < def.z - 6 || p.z > def.z + def.length + 6) continue;
@@ -241,26 +241,16 @@ export function resolveObstacles(p, t) {
 
     switch (def.type) {
       case "rolling-balls":
-        for (const b of s.balls) {
-          const dx = p.x - b.x, dz = p.z - b.z, dy = (p.y + r) - b.y;
-          const sum = r + b.radius;
-          if (dx * dx + dz * dz + dy * dy < sum * sum) return events.concat("hit:ball");
-        }
-        break;
       case "rotating-hoops":
-        for (const h of s.hoops) {
-          // Invert the rendered ring's yaw, then find the distance from the
-          // player sphere's centre to the circular tube centreline in that plane.
-          // The matching mesh is TorusGeometry(1, 0.12, ...) scaled by h.radius.
-          const dx = p.x - h.x, dz = p.z - h.z;
-          const dy = p.y + r - h.y;
-          const cos = Math.cos(h.angle), sin = Math.sin(h.angle);
-          const along = dx * cos - dz * sin;
-          const normal = dx * sin + dz * cos;
-          const radial = Math.hypot(along, dy) - h.radius;
-          if (radial * radial + normal * normal < (r + 0.12 * h.radius) ** 2) return events.concat("hit:hoop");
-        }
+      case "swinging-nets":
+      case "moving-backboard":
+      case "sneaker-cannon": {
+        // These art forms are hidden by fire in Level 1. Do not leave any
+        // unmarked body collider where the runner only sees a clear gap.
+        const contact = flameVolumes(def,s).find(v => touchesFlameVolume(p,v));
+        if (contact) return events.concat("hit:" + contact.kind);
         break;
+      }
       case "disappearing-tiles": {
         if (p.y > 0.05 || p.grounded === false) break; // airborne: nothing to stand on yet
         const half = (def.cols * def.tileSize) / 2;
@@ -287,36 +277,6 @@ export function resolveObstacles(p, t) {
         // the gap: if on the ground inside the gap, fall
         if (p.grounded && p.y <= 0.05 && p.z > s.gap.zStart && p.z < s.gap.zEnd) { p.grounded = false; p.falling = true; events.push("fall"); }
         break;
-      case "swinging-nets":
-        for (const n of s.nets) {
-          if (Math.abs(p.z - n.z) > r + 0.6) continue;
-          const dx = p.x - n.x;
-          const netTop = n.y + 1.6, netBottom = n.y - 1.6;
-          const headTop = p.y + r * 2;
-          if (Math.abs(dx) < n.halfWidth + r && headTop > netBottom && p.y < netTop) {
-            if (!(p.dive > 0 && p.y < 0.3)) return events.concat("hit:net");
-          }
-        }
-        break;
-      case "moving-backboard": {
-        const b = s.board;
-        if (Math.abs(p.z - b.z) > r + 0.35) break;
-        const dx = p.x - b.x;
-        const inGap = Math.abs(dx) < b.gapHalf - r * 0.6;
-        const underBoard = Math.abs(dx) < b.halfWidth;
-        if (underBoard && !inGap && p.y < b.height) return events.concat("hit:backboard");
-        break;
-      }
-      case "sneaker-cannon":
-        for (const sh of s.shots) {
-          if (!sh.active) continue;
-          const dx = p.x - sh.x, dz = p.z - sh.z, dy = (p.y + r) - sh.y;
-          const sum = r + sh.radius;
-          if (dx * dx + dz * dz + dy * dy < sum * sum) {
-            if (!(p.dive > 0) && !(p.y > 2.0)) return events.concat("hit:sneaker");
-          }
-        }
-        break;
       case "shot-clock-platform": {
         const pl = s.platform;
         const onZ = p.z > def.z && p.z < def.z + def.length;
@@ -329,7 +289,6 @@ export function resolveObstacles(p, t) {
   }
   return events;
 }
-
 
 // Is there solid ground under (x, z) at raceTime t, including timed surfaces?
 export function groundAt(x, z, t) {
