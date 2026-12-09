@@ -8,6 +8,7 @@ import { SIM } from "../shared/constants.js";
 import { makePlayerState, sanitiseInput, stepPlayer } from "../shared/sim.js";
 import { AVATAR_WINDOW_MS, TournamentError, TournamentLobbies } from "./rooms.js";
 import { humanStandings } from "./race-ranking.js";
+import { makeLeaderPickupRound, ROCKET_PICKUP_LIMIT } from "./leader-pickup.js";
 import { minionCount, stepBumpedRacer, stepMinion, tryMinionBump } from "./minion-race.js";
 
 export const PILOT_CAPACITY = 8;
@@ -28,6 +29,8 @@ export function createPilot({
   roundMs = minionsEnabled ? 180_000 : 45_000,
   disconnectMs = 5_000,
   intermissionMs = 3_000,
+  leaderPickups = true,
+  pickupLane = id => [-3.5, 3.5, 0][(id-1)%3],
 } = {}) {
   if (!Number.isInteger(capacity) || capacity < 2 || capacity > PILOT_CAPACITY) deny("BAD_PILOT_CAP");
   if (!Number.isInteger(finishZ) || finishZ < 24 || finishZ > FINISH_Z ||
@@ -53,10 +56,25 @@ export function createPilot({
     return p;
   }
 
+  const safeCrateSites = [];
+  for(let z=3;z<finishZ-3;z+=1.75) if(isSafeRespawnPoint({x:0,z}))safeCrateSites.push(z);
+  const measuredCrates = leaderPickups ?
+    Array.from({length:Math.min(ROCKET_PICKUP_LIMIT,safeCrateSites.length)},(_,i)=>{
+      const id=i+1;
+      const z=safeCrateSites[Math.floor((i+.5)*safeCrateSites.length/Math.min(ROCKET_PICKUP_LIMIT,safeCrateSites.length))];
+      return {id,x:pickupLane(id),z};
+    }) : [];
+  const racersIn = ctx => [...ctx.racers].map(([id,v],seat)=>({ ...v, id, seat, bot: !!v.minion }));
   function startRace(ctx) {
     const out = lobbies.startRound(ctx.roomId);
     ctx.round = out.round.number;
     ctx.tick = 0;
+    ctx.leaderPickups = leaderPickups ? makeLeaderPickupRound({bench(target) {
+      target.sim.falling = true;
+      target.sim.grounded = false;
+      target.sim.vy = 0;
+    }}) : null;
+
     ctx.racers = new Map(out.roster.filter(m => m.role === "racer")
       .map(m => [m.id, { sim: makePlayerState(m.avatar), input: ZERO, dnf: false }]));
     if (!minionsEnabled) return;
@@ -91,9 +109,18 @@ export function createPilot({
       for (const [id, player] of ctx.racers) {
         const p = player.sim;
         if (p.finished || player.dnf) continue;
+        const before = p.z;
         if (player.minion) stepMinion(p, tick, player);
         else if (minionsEnabled) stepBumpedRacer(player, player.input, tick);
         else stepPlayer(p, player.input, seconds);
+        if (!player.minion && ctx.leaderPickups && !p.finished && !p.falling && p.grounded) {
+          for (const c of measuredCrates) {
+            if (before<c.z && p.z>=c.z && Math.abs(p.x-c.x)<1.4) {
+              ctx.leaderPickups.collect({id,...player},c.id);
+            }
+          }
+        }
+
         if ((p.finished || p.z >= finishZ) && !p.falling) {
           p.z = finishZ;
           p.vx = 0;
@@ -110,6 +137,7 @@ export function createPilot({
           if (!human.dnf && tryMinionBump(bot, human, tick)) break;
         }
       }
+      ctx.leaderPickups?.resolve(racersIn(ctx), ctx.tick);
       if (humans.every(p => p.dnf || p.sim.finished)) break;
     }
     if (t >= round.endsAt || humans.every(p => p.dnf || p.sim.finished)) {
@@ -211,10 +239,15 @@ export function createPilot({
       lobbies.voteForHazard(roomId, raw.round, p.id, raw.hazard);
       return state(token);
     }
-    if (action !== "input") deny("UNKNOWN_ACTION");
     const room = lobbies.snapshot(roomId);
     const player = rooms.get(roomId)?.racers.get(p.id);
     if (room.phase !== "race" || room.round.number !== raw.round || !player || player.dnf || player.sim.finished) deny("NOT_RACING");
+    if (action === "fire-rocket") {
+      const ctx=rooms.get(roomId);
+      const fired=ctx.leaderPickups?.fire({id:p.id,...player},racersIn(ctx),ctx.tick);
+      return { fired:Boolean(fired) };
+    }
+    if (action !== "input") deny("UNKNOWN_ACTION");
     if (!Number.isSafeInteger(raw.seq) || raw.seq <= p.lastSeq) deny("STALE_INPUT");
     const seconds = Math.floor(now() / 1000);
     if (p.inputWindow !== seconds) { p.inputWindow = seconds; p.inputCount = 0; }
@@ -252,6 +285,9 @@ export function createPilot({
     view.room = { id: room.id, phase: room.phase, lockAt: room.lockAt, roster, racers, hazards, standings,
       round: room.round ? { number: room.round.number, final: room.round.final, startedAt: room.round.startedAt,
         endsAt: room.round.endsAt, voteClosesAt: room.round.voteClosesAt } : null,
+      crates:room.phase==="race"&&ctx.leaderPickups ? measuredCrates.filter(c=>ctx.leaderPickups.available(c.id)) : [],
+      rockets:room.phase==="race" ? ctx.leaderPickups?.visible(racersIn(ctx),ctx.tick) ?? [] : [],
+      hasRocket:room.phase==="race" && !!ctx.leaderPickups?.has(p.id),
       votes: allowedHazards,
       result: room.results.at(-1) ?? null,
     };
