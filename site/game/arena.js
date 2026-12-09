@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { SIM } from "./shared/constants.js";
 import { COURSE, FINISH_Z, HALFWAY_CHECKPOINT, obstacleState } from "./shared/course.js";
-import { NIGHT, coursePaint, heatRimGeometry, paintGeometry } from "./graphics/night-court-art.js";
+import { NIGHT, coursePaint, flameTongueGeometry, heatRimGeometry, makeFlameMaterial, paintGeometry } from "./graphics/night-court-art.js";
 
 const M = {
   court: new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.12 }),
@@ -199,20 +199,25 @@ export class Arena {
     const n = def.hoops.length;
     const rings = new THREE.InstancedMesh(heatRimGeometry(THREE), M.hotRim, n);
     rings.name = "Hot-arc rotating hoops";
+    const time = { value: 0 };
+    const flames = new THREE.InstancedMesh(flameTongueGeometry(THREE), makeFlameMaterial(THREE, time), n);
+    flames.name = "Decorative rotating hoop flames";
     const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.15, 1, 8), M.cannon, n);
-    this.scene.add(rings, posts);
+    this.scene.add(rings, posts, flames);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     def.hoops.forEach((h, i) => {
       m4.compose(new THREE.Vector3(h.xCenter, 1.3, def.z + h.zOff), new THREE.Quaternion(), new THREE.Vector3(1, 2.6, 1));
       posts.setMatrixAt(i, m4);
     });
-    this.dynamic.push({ def, update: (st) => {
+    this.dynamic.push({ def, update: (st, raceTime) => {
+      time.value = raceTime;
       st.hoops.forEach((h, i) => {
         e.set(0, h.angle, 0); q.setFromEuler(e);
         m4.compose(new THREE.Vector3(h.x, h.y, h.z), q, new THREE.Vector3(h.radius, h.radius, h.radius));
         rings.setMatrixAt(i, m4);
+        flames.setMatrixAt(i, m4);
       });
-      rings.instanceMatrix.needsUpdate = true;
+      rings.instanceMatrix.needsUpdate = true; flames.instanceMatrix.needsUpdate = true;
     } });
   }
 
@@ -336,6 +341,6 @@ export class Arena {
 
   // Called once per rendered frame with the authoritative race time.
   update(raceTime) {
-    for (const d of this.dynamic) d.update(obstacleState(d.def, raceTime));
+    for (const d of this.dynamic) d.update(obstacleState(d.def, raceTime), raceTime);
   }
 }

@@ -151,7 +151,7 @@ test("the centre jump can still clear the spring-pad gap", () => {
   assert.ok(simulateJump(gapStart - 0.4).z > gapStart + spring.gapLength);
 });
 
-test("fixed legal inputs reach the finish through the full faster course", () => {
+test("fixed legal inputs take the open hoop lane and finish the full course without a fall", () => {
   const p = makePlayerState("bloop");
   // Seeded test driver only: the actual course/simulation remain deterministic and RNG-free.
   let seed = 332;
@@ -159,10 +159,13 @@ test("fixed legal inputs reach the finish through the full faster course", () =>
   const tileLane = [-4.5, -1.5, 1.5, 4.5][Math.floor(roll() * 4)];
   const cadence = 5 + Math.floor(roll() * 18);
   let target = 0;
-  let finishes = 0;
+  let finishes = 0, hoopHits = 0;
   for (let i = 0; i * SIM.dt < SIM.raceLimit && !p.finished; i++) {
     let jump = false, dive = false;
-    if (p.z >= 100 && p.z < 138) {
+    if (p.z >= 71 && p.z < 100) {
+      // Aim through the visible left rim centre during this timed run, clear of the right rim.
+      target = -3;
+    } else if (p.z >= 100 && p.z < 138) {
       target = tileLane;
       jump = p.grounded && p.z >= 109.5 && i % cadence === 0;
     } else if ((p.z >= 139 && p.z < 176) || p.z >= 290) {
@@ -176,9 +179,11 @@ test("fixed legal inputs reach the finish through the full faster course", () =>
     const x = Math.abs(target - p.x) < 0.15 ? 0 : Math.sign(target - p.x);
     const events = stepPlayer(p, { x, forward: 0, jump, dive }, i * SIM.dt);
     finishes += events.filter(e => e === "finish").length;
+    hoopHits += events.filter(e => e === "hit:hoop").length;
   }
   assert.equal(finishes, 1);
   assert.equal(p.z, FINISH_Z);
   assert.equal(p.falls, 0);
+  assert.equal(hoopHits, 0);
   assert.ok(p.finishTime < SIM.raceLimit);
 });

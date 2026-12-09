@@ -216,7 +216,8 @@ export function resolveObstacles(p, t) {
           for (const sgn of [1, -1]) {
             const ex = h.x + sgn * px, ez = h.z + sgn * pz;
             const dx = p.x - ex, dz = p.z - ez;
-            if (dx * dx + dz * dz < (r + 0.45) ** 2 && p.y < 2.2) hit(p, events, "hoop", -1);
+            // The original ring-post collision alone resets the run. Decorative flames are render-only.
+            if (dx * dx + dz * dz < (r + 0.45) ** 2 && p.y < 2.2) return events.concat("hoop-contact");
           }
         }
         break;
