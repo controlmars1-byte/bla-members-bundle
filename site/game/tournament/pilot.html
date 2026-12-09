@@ -22,7 +22,10 @@
     <p id="clock"></p>
     <div id="avatars"><label>Pick your head <select id="avatar"></select></label></div>
     <ul id="roster" aria-label="Racers"></ul>
-    <canvas id="court" width="680" height="260" aria-label="Live race position, top down"></canvas>
+    <div class="race-floor">
+      <ul id="race-standings" aria-label="Human race standings" hidden></ul>
+      <canvas id="court" width="680" height="260" aria-label="Live race position, top down"></canvas>
+    </div>
     <p>Use A/D or the arrow keys to steer, Space to jump, and Shift to dive. The server advances everyone forward.</p>
     <div id="touch" aria-label="Race controls">
       <button type="button" data-control="left">← Left</button><button type="button" data-control="right">Right →</button>

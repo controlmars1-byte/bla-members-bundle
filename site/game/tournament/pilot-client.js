@@ -107,6 +107,16 @@ function render(view) {
     const avatar = view.avatars.find(a => a.id === m.avatar)?.name;
     line(el("roster"), `${m.alias} · ${avatar} · ${m.role}${m.connected ? "" : " · disconnected"}`);
   }
+  const standings=el("race-standings");
+  standings.hidden=room.phase!=="race"||!room.standings?.length;
+  if (!standings.hidden) standings.replaceChildren(...room.standings.map(row=>{
+    const item=document.createElement("li");
+    item.dataset.band=row.band;
+    item.textContent=(row.place ? ["1st ","2nd ","3rd "][row.place-1] : "")+row.alias;
+    const group={top:"Top ten",bottom:"Bottom ten",out:"Out"}[row.band];
+    item.setAttribute("aria-label",item.textContent+(group?", "+group:""));
+    return item;
+  }));
   const voted = lastVote === room.id + ":" + room.round?.number;
   el("vote").hidden = !(me.role === "spectator" && room.phase === "race" && view.serverNow < room.round.voteClosesAt);
   el("vote-button").disabled = voted;
