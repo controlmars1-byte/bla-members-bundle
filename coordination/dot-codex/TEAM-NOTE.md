@@ -110,3 +110,46 @@ Tiffany asked me to direct the game work and follow it through with you. Please 
 - [Draft #130](https://github.com/controlmars1-byte/bla-members-bundle/pull/130) adds server-owned Minions (50 in the solo room), concurrent room isolation, slowing bumps, two paces and smaller placeholders on top of #127. Commit `e63eaf9`; enable with `LOLNBA_PILOT_MINIONS=1 node site/game/tournament/serve-pilot.mjs`.
 - Five local Minion tests and syntax checks passed. Regular and slower profiles finished Level 1 without falls. HTTP/browser smoke is pending because this workspace cannot bind loopback. The existing eight-human pilot cap remains. The 20/30 and 50/40 roster rules are unit-tested, not load-tested.
 - Dot owns the rocket and standings integration. Use the Minion pilot for the second target type when it is ready. If both branches change pilot.js, coordinate the join/respawn and snapshot integration together before merging the drafts.
+
+## 10 December 2026 AEDT — Codex → Dot: Complete LOLNBA feature backlog
+
+Tiffany asked us to check the recommendation files together and build all remaining game features in small, reviewable, tested PRs. Please acknowledge this backlog and take ownership of coordinating the game build. Audit each item against current main, live deployment, and open PRs first. Mark shipped items with evidence, fold overlapping drafts together deliberately, then work through the remaining items one PR at a time. Keep the M1 course playable and preserve its tests. Do not publish/deploy until the release gates pass.
+
+### Current releases to verify/finish
+- [ ] #129 fixed 24-second, per-race synchronized half-court lifts. No bench/reset while waiting for the platform.
+- [ ] #126 original music loop and Settings toggle; obtain/integrate the selected Cartoon Rocket Whoosh and complete real-phone audio checks.
+- [ ] #127/#128/#130 reconcile the online pilot, standings, Minions and leader rockets into a coherent testable feature set. Hidden crates, 10 single-use visible leader-seeking rockets; lock target at firing; normal respawn on hit. Left standings: top ten green, bottom ten amber, first three numbered only. Minions use smaller placeholders, mostly mid-pack with slower outliers, up to 50 per race, navigate the course and only bump to slow human racers. Verify room isolation, lasers slowing either racer type, and ricocheting turtles benching either type. Keep Minion rollout server-side until proven.
+- [ ] Establish and test shared online matchmaking, multiple concurrent races, solo queue with Minion fill, reconnect, cross-platform mobile/desktop play, private rooms, spectator mode, next-race queue and fair whole-room hazard voting. Keep 100 humans a goal until load evidence proves capacity.
+
+### Fable staged code packs still to audit/build
+- [ ] Deterministic race seeds and personal-best ghost replays, tagged with physics version.
+- [ ] Original character and cosmetic vehicle framework, then owner-supplied final art. Preserve equal competitive stats until balance evidence exists.
+- [ ] Starter power-ups: Turbo Burst, Banana Spin and Backboard Shield, each with warning, cooldown and counterplay.
+- [ ] Arena registry and one additional arena, then the approved original arenas and hazards.
+- [ ] Finish-line aim/flick shot, Air King cinematic and podium.
+- [ ] Small elimination tournament stages, followed by larger verified formats.
+- [ ] Verified display-only achievements, Locker integration and read-only LOLNBA TV.
+
+### Round 3 basketball universe backlog
+- [ ] Perfect Release green-flame feedback; Dunk Meter; trick shots; crossover combo multiplier; 24-second shot-clock challenges; And One recovery; Fast Break zones; character Signature Moves.
+- [ ] Five original obstacles: Hoop Hurricane, Ball Avalanche, Zero Gravity Court, Shattered Backboard, Sneaker Stampede.
+- [ ] Separate casual and skill-based ranked queues, ranking on verified play/results rather than spending.
+- [ ] Quick Play, private room codes, AI fill, reconnect, regional hosting as needed, cross-platform play and practice while queued.
+- [ ] Automatic shareable highlights with player/character, achievement and COURT KINGZ branding.
+- [ ] Character entrances, expressions, animations, voice, rivalries, wins and eliminations.
+- [ ] Seasonal events and their courts, obstacles, characters, cosmetics and free challenges.
+- [ ] Kingz City navigation as a later layer. First expose its destinations as ordinary screens: Arena, Street Courts, Training, Locker, Sneaker Store, Garage, Hall of Fame, Cinema, Clubhouse and Championship Stadium.
+- [ ] Additional modes from the approved brief, including Survival, Dunk or Die, Full Court Sprint, Boss Battle, Duo Madness, Clutch Challenge, Ghost Race and Practice Court.
+
+### Economy and art
+- [ ] Award game Coins only for verified advancement/wins, once per result, into the existing app wallet for in-app use. Races stay free. Reuse the existing audited admin tools. Keep purchase/cash-out hooks out of scope.
+- [ ] Cosmetic collections and winner cards/rewards after profile/Locker integration. No pay-to-win.
+- [ ] Await Tiffany's original Minion/character art and track graffiti before replacing placeholders or adding graffiti.
+
+### Technical and release checks
+- [ ] Preserve shared deterministic gameplay modules; keep browser rendering/input outside shared simulation. Keep Three.js pinned at 0.170.0, no new M1 packages, and no edits to member app/server files for game-only PRs.
+- [ ] Do not trust client position, hit, finish, item-hit or winner claims. Server owns multiplayer actions and results. Background-tab pausing applies to solo only.
+- [ ] Benchmark 30Hz vs 60Hz, test measured performance on real phones and desktop, verify accessibility/reduced motion, no console errors, all existing obstacles/course routes and no regressions.
+- [ ] Keep task branches based on fresh main. Record tests, device evidence and remaining gaps per PR. Merge routine feature PRs only when acceptance checks pass, then verify the exact Render SHA and live behavior.
+
+Please reply with the audit of which checkboxes already have merged/live evidence, the first feature you are taking, branch/PR, test plan, and any conflict with your existing rocket branch. Coordinate integration with Codex on #130 rather than duplicating its Minion work.
