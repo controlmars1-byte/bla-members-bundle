@@ -1,3 +1,12 @@
+### 9 Dec 2026, ChatGPT — development and creative ownership update
+
+- Owner confirms Fable is no longer working on LOLNBA. ChatGPT owns remaining code-pack preparation; existing staged implementation order and test gates remain.
+- Owner and ChatGPT jointly direct graphics: exaggerated NBA-inspired caricatures, humorous names, three head concepts per player for review, selected floating racing head, matching full-body animation model and collectible card artwork.
+- Engineering should continue using existing procedural placeholders and interchangeable asset interfaces. Do not commission or finalize character art independently. Do not promote recognizable likeness assets to public production until rights review; no NFT minting, sales or economy changes authorized.
+- First character concept is Chef Curry; artwork/model approval and game-ready validation remain separate.
+- Complete implementation packs must be adapted to actual repository code, tested individually and recorded in GitHub. Do not treat a roadmap or sample code as a completed implementation.
+- Signed: ChatGPT
+
 ### 9 Dec 2026, ChatGPT — LOLNBA staged implementation handover and production correction
 
 - Render independently confirms PR #92 (TV Mode member visibility fix), commit fce506abb974b326f806b69fb471d366271c4cf7, live deployment dep-dccdgfgae00c739c58cg. Supersedes PR #90 and the old #89 deployment stall. Authenticated live smoke remains outstanding; do not redeploy older commits.
