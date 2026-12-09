@@ -143,15 +143,17 @@ test("dropped deck at crossing stops launch, and genuine landing on a newly drop
 
 test("clean 3.84 km run reaches the final ramp and real finish after at least two minutes", () => {
   const p = makePlayerState("bloop");
-  let checkpoints = 0, finishes = 0, rockets = 0, hitsBeforeFinal = null;
+  let checkpoints = 0, finishes = 0, rockets = 0;
   const previousSpring = COURSE.filter(o=>o.type==="spring-pads").at(-1);
+  const sneakers = COURSE.filter(o=>o.type==="sneaker-cannon");
   for (let i = 0; i * SIM.dt < SIM.raceLimit && !p.finished; i++) {
     const spring = COURSE.find(o=>o.type==="spring-pads" && p.z>=o.z-18 && p.z<o.z+o.gapZ);
     const lane = p.z >= previousSpring.z + previousSpring.gapZ + previousSpring.gapLength + 2 ? 0 : -11.65;
     const x = Math.abs(p.x-lane) < 0.13 ? 0 : Math.sign(lane-p.x);
     const jump = !!spring && p.grounded && p.z >= spring.z - 3;
-    if (hitsBeforeFinal === null && p.z >= deck.z) hitsBeforeFinal = p.hits;
-    const events = stepPlayer(p, {...IDLE, x, jump}, i * SIM.dt);
+    const nearSneakers = sneakers.some(o=>p.z>=o.z-4 && p.z<o.z+o.length+1);
+    const dive = nearSneakers && p.grounded && !spring && p.diveCd < 0.01 && i % 12 === 0;
+    const events = stepPlayer(p, {...IDLE, x, jump, dive}, i * SIM.dt);
     checkpoints += events.filter(e=>e==="checkpoint").length;
     finishes += events.filter(e=>e==="finish").length;
     rockets += events.filter(e=>e==="rocket").length;
@@ -160,8 +162,7 @@ test("clean 3.84 km run reaches the final ramp and real finish after at least tw
   assert.equal(rockets, 1);
   assert.equal(finishes, 1);
   assert.equal(p.falls, 0);
-  assert.notEqual(hitsBeforeFinal, null);
-  assert.equal(p.hits, hitsBeforeFinal, "no hits on the final Shot-Clock deck");
+  assert.equal(p.hits, 0, "genuine projectile and rack contacts were all avoided");
   assert.equal(p.z, FINISH_Z);
   assert.ok(p.finishTime >= 120 && p.finishTime < 150, p.finishTime);
 });

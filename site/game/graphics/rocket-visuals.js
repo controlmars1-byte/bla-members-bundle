@@ -1,6 +1,6 @@
 // Two low-poly exhaust cones in one draw. No light, particle loop or extra assets.
 import * as THREE from "three";
-import { ROCKET_BLOCKS, ROCKET_RAMP } from "../shared/rocket-mode.js";
+import { ROCKET_RAMP } from "../shared/rocket-mode.js";
 
 export function makeRocketFlames() {
   const effect = new THREE.Group();
@@ -28,7 +28,7 @@ export function presentRocketFlames(effect, ticks, reduceMotion) {
 
 export function makeRocketRunway(platformHalf) {
   const runway = new THREE.Group();
-  runway.name = "Shot-clock launch ramp and court bumpers";
+  runway.name = "Shot-clock launch ramp";
   const { start, crest, end, height } = ROCKET_RAMP;
   const halfWidth = platformHalf - 0.12;
   const base = 0.025;
@@ -56,36 +56,5 @@ export function makeRocketRunway(platformHalf) {
   arrow.setAttribute("position", new THREE.Float32BufferAttribute(paint, 3));
   runway.add(new THREE.Mesh(arrow, stripe));
 
-  // Original low basketball training racks; keep their visible tops at
-  // the collision height. One instanced batch each for the balls and seams.
-  const rackPaint = new THREE.MeshStandardMaterial({ color: "#713824", roughness: 0.82 });
-  const rackTrim = new THREE.MeshStandardMaterial({ color: "#ffe29d", roughness: 0.72 });
-  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7),
-    new THREE.MeshStandardMaterial({ color: "#eb6e21", roughness: 0.74 }), ROCKET_BLOCKS.length * 3);
-  const seams = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.026, 3, 18),
-    new THREE.MeshStandardMaterial({ color: "#2e1710", roughness: 0.9 }), ROCKET_BLOCKS.length * 6);
-  const marker = new THREE.Object3D();
-  let i = 0;
-  for (const b of ROCKET_BLOCKS) {
-    const rack = new THREE.Mesh(new THREE.BoxGeometry(b.halfWidth * 2, 0.16, b.halfDepth * 2), rackPaint);
-    rack.position.set(b.x, 0.08, b.z);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(b.halfWidth * 2.02, 0.041, b.halfDepth * 2.03), rackTrim);
-    trim.position.set(b.x, 0.141, b.z);
-    runway.add(rack, trim);
-    const r = (b.height - 0.16) / 2;
-    for (const lane of [-0.6, 0, 0.6]) {
-      marker.position.set(b.x + lane * b.halfWidth, b.height - r, b.z);
-      marker.scale.setScalar(r);
-      marker.rotation.set(0, 0, 0);
-      marker.updateMatrix();
-      balls.setMatrixAt(i, marker.matrix);
-      seams.setMatrixAt(i * 2, marker.matrix);
-      marker.rotation.y = Math.PI / 2;
-      marker.updateMatrix();
-      seams.setMatrixAt(i * 2 + 1, marker.matrix);
-      i++;
-    }
-  }
-  runway.add(balls, seams);
   return runway;
 }

@@ -2,30 +2,26 @@
 // from shared/course.js obstacleState(def, raceTime) each frame.
 
 import * as THREE from "three";
+import { buildBoundaryFurnaces, buildFireRouteCues, createFireCoreBatches, inFireVisualRange } from "./graphics/flame-world.js";
+import { hoopFlameTime } from "./graphics/hoop-fire.js";
 import { lavaTileGeometry } from "./graphics/lava-tiles.js";
 import { SIM } from "./shared/constants.js";
-import { COURSE, FINISH_Z, HALFWAY_CHECKPOINT, obstacleState } from "./shared/course.js";
-import { NIGHT, coursePaint, flameTongueGeometry, heatRimGeometry, makeFlameMaterial, paintGeometry } from "./graphics/night-court-art.js";
+import { COURSE, FINISH_Z, HALFWAY_CHECKPOINT, ROCKET_PLATFORM, obstacleState } from "./shared/course.js";
+import { flameVolumes, rocketRackFlameVolumes } from "./shared/flame-hazards.js";
+import { NIGHT, coursePaint, paintGeometry } from "./graphics/night-court-art.js";
 
 const M = {
   court: new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.12 }),
   paint: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
-  hotRim: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.44, metalness: 0.14, emissive: "#cc3e17", emissiveIntensity: 0.24 }),
   wall: new THREE.MeshStandardMaterial({ color: "#27354e", roughness: 0.95 }),
   building: new THREE.MeshStandardMaterial({ color: "#202c42", roughness: 1 }),
   window: new THREE.MeshStandardMaterial({ color: "#caaa72", emissive: "#c19657", emissiveIntensity: 0.18 }),
-  ball: new THREE.MeshStandardMaterial({ roughness: 0.72 }),
-  ballLine: new THREE.MeshStandardMaterial({ color: NIGHT.seams, roughness: 0.8 }),
   hoop: new THREE.MeshStandardMaterial({ color: "#ff6a2a", roughness: 0.4, metalness: 0.3 }),
   tile: new THREE.MeshStandardMaterial({ color: "#58778d", roughness: 0.8 }),
   tileWarn: new THREE.MeshStandardMaterial({ color: "#ffbd56", emissive: "#ff7a00", emissiveIntensity: 0.55 }),
   pad: new THREE.MeshStandardMaterial({ color: NIGHT.cyan, emissive: "#19a8cb", emissiveIntensity: 0.55 }),
-  net: new THREE.MeshStandardMaterial({ color: "#f4f6fb", roughness: 0.9, transparent: true, opacity: 0.85 }),
-  rope: new THREE.MeshStandardMaterial({ color: "#8a7a5a", roughness: 1 }),
-  board: new THREE.MeshStandardMaterial({ color: "#f3f6ff", roughness: 0.5 }),
-  boardTrim: new THREE.MeshStandardMaterial({ color: "#ff3b3b" }),
   cannon: new THREE.MeshStandardMaterial({ color: "#2b2f3a", roughness: 0.5, metalness: 0.5 }),
-  sneaker: new THREE.MeshStandardMaterial({ color: "#ff3d7f", roughness: 0.6 }),
+  bridge: new THREE.MeshStandardMaterial({ color: "#285568", roughness: 0.9 }),
   platform: new THREE.MeshStandardMaterial({ color: "#ae8d55", roughness: 0.7 }),
   platformWarn: new THREE.MeshStandardMaterial({ color: "#ff5252", emissive: "#ff2020", emissiveIntensity: 0.7 }),
   clock: new THREE.MeshStandardMaterial({ color: "#0b0f1a", emissive: "#ff3b3b", emissiveIntensity: 1 }),
@@ -39,12 +35,18 @@ export class Arena {
     this.scene = scene;
     this.dynamic = []; // { def, update(state) }
     this.obstacleGroups = [];
+    this.reducedFlameMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+    this.flameCoreTime = { value: hoopFlameTime(0, this.reducedFlameMotion?.matches) };
+    this.fireCores = createFireCoreBatches(THREE, scene, this.flameCoreTime);
+    this.rackCores = rocketRackFlameVolumes();
     this.buildStatic();
     this.buildObstacles();
   }
 
   buildStatic() {
     const s = this.scene;
+    if (s.background?.isColor) s.background.set("#130d17");
+    s.fog?.color.set("#130d17");
     const W = SIM.laneHalfWidth * 2 + 2;
     const L = FINISH_Z + 40;
 
@@ -83,17 +85,17 @@ export class Arena {
 
     const paint = new THREE.Mesh(paintGeometry(THREE, coursePaint(segments, {
       halfWidth: SIM.laneHalfWidth,
-      warmUp: COURSE.find((def) => def.type === "rolling-balls"),
+      warmUps: COURSE.filter((def) => def.type === "rolling-balls"),
       spring: COURSE.find((def) => def.type === "spring-pads"),
       finishZ: FINISH_Z, checkpointZ: HALFWAY_CHECKPOINT.ribbonZ,
     })), M.paint);
     paint.name = "Gold crown and cyan course cues";
-    s.add(paint);
+    s.add(paint, buildFireRouteCues(THREE, COURSE, segments, SIM.laneHalfWidth));
 
     // Side walls (low rails)
     const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.9, 1), M.wall, 2);
     for (let i = 0; i < 2; i++) { m4.compose(new THREE.Vector3((i ? 1 : -1) * (SIM.laneHalfWidth + 1.2), 0.45, L / 2 - 10), new THREE.Quaternion(), new THREE.Vector3(1, 1, L + 20)); rails.setMatrixAt(i, m4); }
-    s.add(rails);
+    s.add(rails, buildBoundaryFurnaces(THREE, SIM.laneHalfWidth, FINISH_Z, HALFWAY_CHECKPOINT.ribbonZ));
 
     // Skyline: instanced buildings on both sides, deterministic layout
     const bCount = Math.ceil(L / 24) * 2;
@@ -165,67 +167,13 @@ export class Arena {
       this.obstacleGroups.push({ def, group });
       this.scene = group;
       switch (def.type) {
-        case "rolling-balls": this.addRollingBalls(def); break;
-        case "rotating-hoops": this.addHoops(def); break;
         case "disappearing-tiles": this.addTiles(def); break;
         case "spring-pads": this.addPads(def); break;
-        case "swinging-nets": this.addNets(def); break;
-        case "moving-backboard": this.addBackboard(def); break;
-        case "sneaker-cannon": this.addCannons(def); break;
         case "shot-clock-platform": this.addPlatform(def); break;
+        default: this.dynamic.push({ def }); break; // moving flame-only hazards
       }
     }
     this.scene = root;
-  }
-
-  addRollingBalls(def) {
-    const n = def.balls.length;
-    const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), M.ball, n);
-    const seams = new THREE.InstancedMesh(new THREE.TorusGeometry(1.0, 0.052, 4, 20), M.ballLine, n * 2);
-    balls.name = "Warm-up basketball shells";
-    seams.name = "Warm-up basketball seams";
-    const tint = new THREE.Color();
-    for (let i = 0; i < n; i++) balls.setColorAt(i, tint.set(NIGHT.ballShells[i % NIGHT.ballShells.length]));
-    this.scene.add(balls, seams);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-    this.dynamic.push({ def, update: (st) => {
-      st.balls.forEach((b, i) => {
-        e.set(0, 0, -b.spin * Math.sign(b.x - (def.balls[i].x0)) || 0); q.setFromEuler(e);
-        m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, new THREE.Vector3(b.radius, b.radius, b.radius));
-        balls.setMatrixAt(i, m4);
-        seams.setMatrixAt(i * 2, m4);
-        e.set(Math.PI / 2, b.spin, 0); q.setFromEuler(e);
-        m4.compose(new THREE.Vector3(b.x, b.y, b.z), q, new THREE.Vector3(b.radius, b.radius, b.radius));
-        seams.setMatrixAt(i * 2 + 1, m4);
-      });
-      balls.instanceMatrix.needsUpdate = true; seams.instanceMatrix.needsUpdate = true;
-    } });
-  }
-
-  addHoops(def) {
-    const n = def.hoops.length;
-    const rings = new THREE.InstancedMesh(heatRimGeometry(THREE), M.hotRim, n);
-    rings.name = "Hot-arc rotating hoops";
-    const time = { value: 0 };
-    const flames = new THREE.InstancedMesh(flameTongueGeometry(THREE), makeFlameMaterial(THREE, time), n);
-    flames.name = "Decorative rotating hoop flames";
-    const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.15, 1, 8), M.cannon, n);
-    this.scene.add(rings, posts, flames);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-    def.hoops.forEach((h, i) => {
-      m4.compose(new THREE.Vector3(h.xCenter, 1.3, def.z + h.zOff), new THREE.Quaternion(), new THREE.Vector3(1, 2.6, 1));
-      posts.setMatrixAt(i, m4);
-    });
-    this.dynamic.push({ def, update: (st, raceTime) => {
-      time.value = raceTime;
-      st.hoops.forEach((h, i) => {
-        e.set(0, h.angle, 0); q.setFromEuler(e);
-        m4.compose(new THREE.Vector3(h.x, h.y, h.z), q, new THREE.Vector3(h.radius, h.radius, h.radius));
-        rings.setMatrixAt(i, m4);
-        flames.setMatrixAt(i, m4);
-      });
-      rings.instanceMatrix.needsUpdate = true; flames.instanceMatrix.needsUpdate = true;
-    } });
   }
 
   addTiles(def) {
@@ -276,65 +224,6 @@ export class Arena {
     } });
   }
 
-  addNets(def) {
-    const n = def.nets.length;
-    const ropes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 6), M.rope, n);
-    const nets = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 3.2, 10, 1, true), M.net, n);
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(SIM.laneHalfWidth * 2 + 3, 0.4, def.length + 2), M.cannon);
-    beam.position.set(0, def.nets[0].pivotY + 0.2, def.z + def.length / 2);
-    this.scene.add(ropes, nets, beam);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-    this.dynamic.push({ def, update: (st) => {
-      st.nets.forEach((nt, i) => {
-        e.set(0, 0, -nt.angle); q.setFromEuler(e);
-        // rope from pivot to net centre
-        const mx = nt.x / 2, my = (nt.pivotY + nt.y) / 2;
-        m4.compose(new THREE.Vector3(mx, my, nt.z), q, new THREE.Vector3(1, nt.armLength, 1));
-        ropes.setMatrixAt(i, m4);
-        m4.compose(new THREE.Vector3(nt.x, nt.y, nt.z), q, new THREE.Vector3(nt.halfWidth, 1, nt.halfWidth));
-        nets.setMatrixAt(i, m4);
-      });
-      ropes.instanceMatrix.needsUpdate = true; nets.instanceMatrix.needsUpdate = true;
-    } });
-  }
-
-  addBackboard(def) {
-    const board = new THREE.Group();
-    const left = new THREE.Mesh(new THREE.BoxGeometry(1, def.height, 0.3), M.board);
-    const right = left.clone();
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(def.halfWidth * 2, 0.2, 0.34), M.boardTrim); trim.position.y = def.height / 2;
-    const w = def.halfWidth - def.gapHalf;
-    left.scale.x = w; left.position.set(-(def.gapHalf + w / 2), def.height / 2, 0);
-    right.scale.x = w; right.position.set(def.gapHalf + w / 2, def.height / 2, 0);
-    board.add(left, right, trim);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(SIM.laneHalfWidth * 2 + 4, 0.25, 0.25), M.cannon); rail.position.set(0, def.height + 0.3, def.z + def.length / 2);
-    this.scene.add(board, rail);
-    this.dynamic.push({ def, update: (st) => { board.position.set(st.board.x, 0, st.board.z); } });
-  }
-
-  addCannons(def) {
-    const n = def.cannons.length;
-    const barrels = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.9, 1.1, 2.4, 12), M.cannon, n);
-    const shots = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.7, 2.0), M.sneaker, n);
-    this.scene.add(barrels, shots);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-    const hide = new THREE.Matrix4().makeScale(0, 0, 0);
-    def.cannons.forEach((c, i) => {
-      e.set(0, 0, c.x < 0 ? -Math.PI / 2 : Math.PI / 2); q.setFromEuler(e);
-      m4.compose(new THREE.Vector3(c.x, 1.0, def.z + c.zOff), q, new THREE.Vector3(1, 1, 1));
-      barrels.setMatrixAt(i, m4);
-    });
-    this.dynamic.push({ def, update: (st) => {
-      st.shots.forEach((sh, i) => {
-        if (!sh.active) { shots.setMatrixAt(i, hide); return; }
-        e.set(0, sh.dir > 0 ? Math.PI / 2 : -Math.PI / 2, Math.sin(sh.x * 2) * 0.3); q.setFromEuler(e);
-        m4.compose(new THREE.Vector3(sh.x, sh.y, sh.z), q, new THREE.Vector3(1, 1, 1));
-        shots.setMatrixAt(i, m4);
-      });
-      shots.instanceMatrix.needsUpdate = true;
-    } });
-  }
-
   addPlatform(def) {
     const plat = new THREE.Mesh(new THREE.BoxGeometry(def.platformHalf * 2, 0.5, def.length), M.platform);
     plat.position.set(0, -0.25, def.z + def.length / 2);
@@ -345,7 +234,7 @@ export class Arena {
     this.scene.add(plat, clock, pole);
     for (const side of [-1, 1]) {
       const width = SIM.laneHalfWidth + 1 - def.bridgeStart;
-      const bridge = new THREE.Mesh(new THREE.BoxGeometry(width, 0.5, def.length), M.court);
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(width, 0.5, def.length), M.bridge);
       bridge.position.set(side * (def.bridgeStart + width / 2), -0.25, def.z + def.length / 2);
       this.scene.add(bridge);
     }
@@ -372,8 +261,23 @@ export class Arena {
 
   // Called once per rendered frame with the authoritative race time.
   update(raceTime, playerZ = 0) {
+    this.flameCoreTime.value = hoopFlameTime(raceTime, this.reducedFlameMotion?.matches);
     const nearby = (def) => def.z < playerZ + 260 && def.z + def.length > playerZ - 35;
     for (const { def, group } of this.obstacleGroups) group.visible = nearby(def);
-    for (const d of this.dynamic) if (nearby(d.def)) d.update(obstacleState(d.def, raceTime), raceTime);
+    this.fireCores.begin();
+    for (const { def, update } of this.dynamic) {
+      if (!nearby(def)) continue;
+      const state = obstacleState(def, raceTime);
+      update?.(state, raceTime);
+      for (const volume of flameVolumes(def, state)) {
+        if (inFireVisualRange(volume, playerZ)) this.fireCores.add(volume);
+      }
+      if (def === ROCKET_PLATFORM && !state.platform.dropped) {
+        for (const volume of this.rackCores) {
+          if (inFireVisualRange(volume, playerZ)) this.fireCores.add(volume);
+        }
+      }
+    }
+    this.fireCores.present();
   }
 }

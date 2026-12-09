@@ -3,7 +3,8 @@
 
 import { SIM, PLAYER } from "./constants.js";
 import { ROCKET_TRIGGER_Z, ROCKET_TICKS, ROCKET_FORWARD_SPEED, ROCKET_LAUNCH_SPEED,
-  ROCKET_RAMP, rocketForwardLimit, hitsRocketBlock } from "./rocket-mode.js";
+  ROCKET_RAMP, rocketForwardLimit } from "./rocket-mode.js";
+import { rocketRackFlameVolumes, touchesFlameVolume } from "./flame-hazards.js";
 import { resolveObstacles, groundAt, clamp, FINISH_Z, START_SPAWN, HALFWAY_CHECKPOINT, ROCKET_PLATFORM } from "./course.js";
 
 export function makePlayerState(characterId) {
@@ -32,6 +33,17 @@ export function sanitiseInput(raw) {
 export function jumpVelocityAt(z) {
   const progress = clamp(z / FINISH_Z, 0, 1);
   return PLAYER.jumpStartVelocity + progress * (PLAYER.jumpEndVelocity - PLAYER.jumpStartVelocity);
+}
+
+function failOnContact(p, events, hit) {
+  // Keep the old view at the point of impact and let the existing fall path
+  // pick the safe spawn. This is not a new race: keep time, checkpoint and one-shot rocket eligibility.
+  p.hits += 1;
+  p.falling = true;
+  p.grounded = false;
+  p.dive = 0;
+  p.vy = Math.min(0, p.vy);
+  events.push(hit, "fall");
 }
 
 // Advances p by one SIM.dt using `input`. `t` is raceTime at the START of the step.
@@ -110,12 +122,9 @@ export function stepPlayer(p, input, t) {
   // ----- obstacles -----
   if (!p.falling) {
     for (const e of resolveObstacles(p, t)) {
-      if (e === "hoop-contact") {
-        // No knockback: keep the old view at the contact point and use the same
-        // BENCHED/fall progression, safe spawn selection and race clock as water.
-        p.hits += 1;
-        p.falling = true; p.grounded = false; p.dive = 0; p.vy = Math.min(0, p.vy);
-        events.push("hit:hoop", "fall");
+      if (e.startsWith("hit:")) {
+        failOnContact(p, events, e);
+        break;
       } else {
         events.push(e);
         if (e === "fall") p.falling = true;
@@ -130,15 +139,10 @@ export function stepPlayer(p, input, t) {
     events.push("checkpoint");
   }
 
-  // These basketball racks sit on the final Shot-Clock deck. Its usual
+  // These flame cores sit on the final Shot-Clock deck. Its usual
   // ground and drop checks run first; bypass bridges are separate from the ramp.
-  if (!p.falling && p.stun <= 0 && hitsRocketBlock(previousX, previousY, previousZ, p) && groundAt(p.x, p.z, t)) {
-    p.stun = PLAYER.stunDuration;
-    p.dive = 0;
-    p.hits += 1;
-    p.z = Math.max(0, p.z - PLAYER.knockback);
-    p.vx = 0; p.vz = 0;
-    events.push("hit:rocket-block");
+  if (!p.falling && rocketRackFlameVolumes().some(v => touchesFlameVolume(p,v)) && groundAt(p.x, p.z, t)) {
+    failOnContact(p, events, "hit:rocket-block");
   }
 
   if (p.falling) {

@@ -20,7 +20,7 @@ const CROWN_PATH = Object.freeze([
   [0.56, 0.2], [1.54, 0.77], [1.2, -0.53], [-1.2, -0.53],
 ]);
 
-export function coursePaint(segments, { halfWidth, warmUp, finishZ, spring, checkpointZ }) {
+export function coursePaint(segments, { halfWidth, warmUp, warmUps = warmUp ? [warmUp] : [], finishZ, spring, checkpointZ }) {
   const marks = [];
   const add = (x0, x1, z0, z1, color, y = 0.012) => {
     if (x1 > x0 && z1 > z0) marks.push({ x0, x1, z0, z1, color, y });
@@ -41,13 +41,14 @@ export function coursePaint(segments, { halfWidth, warmUp, finishZ, spring, chec
     }
   }
   // Keep the cue inside the already-reserved safe corridor, not the rolling path.
-  // Only paint it through the actual warm-up; other sidelines are not guaranteed safe.
-  if (warmUp?.safeEdge > 1.25 && solidAt(warmUp.z - 7, warmUp.z + warmUp.length)) {
-    const lo = halfWidth - Math.min(0.72, warmUp.safeEdge - 1.03);
+  // Only paint it through ball flame zones; other sidelines are not guaranteed safe.
+  for (const zone of warmUps) {
+    if (!(zone.safeEdge > 1.25) || !solidAt(zone.z - 7, zone.z + zone.length)) continue;
+    const lo = halfWidth - Math.min(0.72, zone.safeEdge - 1.03);
     for (const sign of [-1, 1]) {
       const x0 = sign === 1 ? lo : -halfWidth + 0.05;
       const x1 = sign === 1 ? halfWidth - 0.05 : -lo;
-      const a = warmUp.z - 7, b = warmUp.z + warmUp.length;
+      const a = zone.z - 7, b = zone.z + zone.length;
       add(x0, x1, a, b, NIGHT.safeLane, 0.018);
       for (let z = a + 0.42; z < b - 0.3; z += 2.1) {
         add(x0 + 0.035, x1 - 0.035, z, z + 0.28, NIGHT.cyan, 0.023);
@@ -105,70 +106,4 @@ export function heatRimGeometry(THREE) {
   }
   g.setAttribute("color", new THREE.Float32BufferAttribute(palette, 3));
   return g;
-}
-
-// One instanced mesh for all flames, not particles or individual lights. Each
-// tongue uses crossed opaque shapes so it reads from either chase-camera angle.
-export function flameTongueGeometry(THREE) {
-  const vertices = [], colors = [], phases = [], weights = [];
-  const base = new THREE.Color("#cc3b25"), ember = new THREE.Color("#ff551c");
-  const gold = new THREE.Color("#ffae42"), pale = new THREE.Color("#fff2a5");
-  function vertex(p, color, phase) {
-    vertices.push(p[0], p[1], p[2]); colors.push(color.r, color.g, color.b);
-    phases.push(phase); weights.push(p[3]);
-  }
-  for (let i = 0; i < 20; i++) {
-    const angle = i / 20 * Math.PI * 2;
-    const c = Math.cos(angle), s = Math.sin(angle);
-    if (s < -0.36) continue; // no tongues poking through the floor
-    const phase = i * 2.39996;
-    const height = 0.22 + 0.14 * (0.5 + 0.5 * Math.sin(phase));
-    const width = 0.052 + 0.029 * (0.5 + 0.5 * Math.cos(phase));
-    const lean = (i % 2 ? 1 : -1) * width * 0.78;
-    for (let plane = 0; plane < 2; plane++) {
-      const point = (radial, lateral, weight) => [c * radial - (plane ? 0 : s * lateral),
-        s * radial + (plane ? 0 : c * lateral), plane ? lateral * 0.8 : 0.019, weight];
-      const root = [point(1.055, -width * 0.65, 0), point(1.055, width * 0.65, 0)];
-      const mid = [point(1.14, -width, 0.2), point(1.15, width, 0.28)];
-      const bend = [point(1.12 + height * 0.4, -width * 0.45 + lean, 0.58),
-        point(1.16 + height * 0.48, width * 0.32 + lean, 0.78)];
-      const tip = point(1.06 + height, lean * 2.05, 1);
-      const core = point(1.135 + height * 0.22, lean * 0.32, 0.54);
-      const tri = (a, ac, b, bc, c, cc) => { vertex(a, ac, phase); vertex(b, bc, phase); vertex(c, cc, phase); };
-      tri(root[0], base, root[1], base, core, pale);
-      tri(root[1], base, mid[1], ember, core, pale);
-      tri(mid[1], ember, bend[1], gold, core, pale);
-      tri(bend[1], gold, tip, gold, core, pale);
-      tri(tip, gold, bend[0], ember, core, pale);
-      tri(bend[0], ember, mid[0], ember, core, pale);
-      tri(mid[0], ember, root[0], base, core, pale);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  g.setAttribute("flamePhase", new THREE.Float32BufferAttribute(phases, 1));
-  g.setAttribute("flameWeight", new THREE.Float32BufferAttribute(weights, 1));
-  g.computeBoundingSphere();
-  g.boundingSphere.radius += 0.08; // include the animated tip sway
-  return g;
-}
-
-export function makeFlameMaterial(THREE, time) {
-  const material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.flameTime = time;
-    shader.vertexShader = shader.vertexShader.replace("#include <common>",
-      `#include <common>
-       attribute float flamePhase;
-       attribute float flameWeight;
-       uniform float flameTime;`);
-    shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>",
-      `#include <begin_vertex>
-       vec2 radial = normalize(position.xy);
-       float flutter = sin(flameTime * 7.5 + flamePhase);
-       transformed.xy += radial * (flutter * 0.05 * flameWeight);
-       transformed.z += sin(flameTime * 5.0 + flamePhase) * 0.045 * flameWeight;`);
-  };
-  return material;
 }
