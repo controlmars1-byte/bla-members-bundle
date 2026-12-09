@@ -20,10 +20,10 @@ export function minionCount(humans, capacity = ONLINE_RACE_TARGET) {
 
 // A first "steady" difficulty: read the course, then use the same inputs
 // and physics as a player. No position or checkpoint writes.
-export function minionInput(p, tick) {
+export function minionInput(p, tick, laneOffset = 0) {
   const bridge = spring.find(o => p.z >= o.z - 18 && p.z < o.z + o.gapZ);
   const inCannons = sneakers.some(o => p.z >= o.z - 4 && p.z < o.z + o.length + 1);
-  const delta = -11.65 - p.x;
+  const delta = -11.65 + laneOffset - p.x;
   return {
     x: Math.abs(delta) < .13 ? 0 : Math.sign(delta),
     jump: Boolean(bridge && p.grounded && p.z >= bridge.z - 3),
@@ -31,8 +31,11 @@ export function minionInput(p, tick) {
   };
 }
 
-export function stepMinion(p, tick) {
-  return stepPlayer(p, minionInput(p, tick), tick * SIM.dt);
+export function stepMinion(p, tick, { slower = false, laneOffset = 0 } = {}) {
+  if (slower && p.grounded && !p.rocketTicks && !p.purpleDashTicks) {
+    p.vz = Math.min(p.vz, PLAYER.baseSpeed * .92);
+  }
+  return stepPlayer(p, minionInput(p, tick, laneOffset), tick * SIM.dt);
 }
 
 // Server-only contact decision. Never choose a target from a client-supplied

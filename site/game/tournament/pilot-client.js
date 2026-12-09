@@ -70,10 +70,10 @@ function draw(view, room) {
   for (const racer of room.racers) {
     const m = room.roster.find(x => x.id === racer.id);
     if (!m || racer.dnf) continue;
-    ctx.fillStyle = colourFor(view, m);
+    ctx.fillStyle = racer.minion ? "#76dbce" : colourFor(view, m);
     ctx.strokeStyle = racer.id === view.self.id ? "#fff" : "#111";
     ctx.beginPath();
-    ctx.arc(px(racer.x), pz(racer.z) - racer.y * 3, 7, 0, Math.PI * 2);
+    ctx.arc(px(racer.x), pz(racer.z) - racer.y * 3, racer.minion ? 4 : 7, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = "#0d1628";
