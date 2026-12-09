@@ -1,0 +1,29 @@
+# Owner-only Android pickup preview
+
+QA-only branch stacked on #165 (`a4eb35f65e75646cac3e60869666118297b52ecd`) with the exact #161 3D runtime (`b6b2a2453e47d92fd90b522f6acd52ca99c4b2dd`). The gateway ignores the member app, keeps the test pilot bound to 127.0.0.1 on an ephemeral port, and enables the full 3.84 km course, Minions, turtles, lasers and leader rockets through the runtime's existing options. One real phone is enough; do not auto-join synthetic test clients. The existing game displays **PRIVATE FULL-LENGTH PLAYTEST**, and JavaScript/WebGL can fall back to the gated 2D renderer.
+
+## Separate ephemeral service, never a member app deploy
+
+Run in a single separate Node web service named `lolnba-qa-<unique-stub>`, from this draft branch at the reviewed commit. In Render use the free instance type if available without charge, disable auto-deploy, leave health checks at the default TCP check (no HTTP health route), and use only Render HTTPS in front of `PORT`. Do not copy a production preview environment or attach production env groups, data seeds, disks, tokens, member accounts, wallets, secrets, or data. Never run the root `server.mjs`; the gateway does not depend on it.
+
+- Build: `node --test site/game/qa-preview/owner-preview.test.mjs` (Node 22+; no package install required).
+- Start: `node site/game/qa-preview/owner-preview.mjs`.
+- Set `LOLNBA_QA_ONLY=1`.
+- Set `LOLNBA_QA_UNLOCK_CODE` to 32 bytes from a cryptographic generator, encoded as 43 unpadded base64url characters. Enter it in the QA-only service's secret settings. Never place the value in a command line, CI, debug output, PR, shell history, screenshot, or shared conversation.
+- Set `LOLNBA_QA_EXPIRES_UTC` to the selected future ISO timestamp in UTC, within four hours of startup. Lifetime cannot extend past this fixed expiry; the owner cookie expires at the earlier of one hour after unlock or service expiry.
+- Optionally set `LOLNBA_QA_HTTPS_ORIGIN` to the exact QA HTTPS origin (no trailing slash, path or port); otherwise use Render's `RENDER_EXTERNAL_URL`. Both must use a distinct `lolnba-qa-*` host. Forwarded-host/origin headers are never trusted. The plain internal hop is the provider-to-application or gateway-to-loopback hop, never the owner-facing route.
+
+Only a sterile unlock page is accessible without the capability. The secret goes in the URL fragment and never in an HTTP request URL; the page clears that fragment before a same-origin HTTPS POST. The verified owner receives the one-time private capability via an existing verified one-to-one channel only, never a public PR, group, shared inbox, or preview bot. Anyone who obtains it before first use could redeem it; this is not member-identity authentication. Do not consume the owner's link for smoke testing: use synthetic credentials/local tests or rotate after your hosting probe. Wrong codes are limited to six attempts per minute across the preview. The signed Secure/HttpOnly/SameSite=Strict cookie is host-only, never forwarded, and cannot grant member access. The pilot's separate per-racer bearer token is still required for its session API.
+
+A credential is redeemable once **per process**. A restart drops existing cookies and clears that use tracker; before a restart or redeploy rotate the owner key and reissue one new private link, or retire the service. Keep only one instance and do not enable automatic restarts/redeploys with the same owner code. Expiry stops the process and is also checked per request. Suspend/remove the QA service after the owner's check.
+
+[Render web service behavior](https://render.com/docs/web-services) and [Render private services](https://render.com/docs/private-services) are separate: a private service's internal host cannot be opened directly by a phone, and a normal QA Web Service relies on this gateway and the platform HTTPS edge.
+
+## Verify before sending the private link
+
+1. Request `/3d`, `/pilot.js`, `/game/arena.js` and `/api/state` from an incognito Android tab without a cookie. Confirm no game bytes and no open health/debug route. Check HTTPS and the exact public host.
+2. Send the verified owner the single-use capability with route `/qa-unlock` and the secret as its URL fragment via private one-to-one delivery with link analytics/previews disabled. Owner opens in Chrome Android; don't forward or copy it elsewhere. The wrapper strips the fragment and redirects to 3D after success. If Android opens an ephemeral app browser that loses the cookie, stop and rotate the code before retrying in Chrome.
+3. A QA alias only: join alone and leave the race running through the 13-second avatar/lobby window. Expect full course and 50 Minions, no sign-in, credits, wagers, or public matchmaking. Check touch steering, single tap jump, steering-hold + second-thumb double tap after an earned pickup, three item types, and 2D fallback if WebGL fails. Note device/Chrome version, visual smoothness, and losses of touch control or WebGL context without sending identity/device identifiers.
+4. Record pass/fail only and take down the QA sandbox after the session. No performance approval until a real phone actually runs it.
+
+No shared Preview environment linking or production resources. If no QA service can be provisioned, from the verified developer computer use a trusted connected Android with USB debugging manually authorized by the owner. Run `node --input-type=module -e 'import { startPilotServer } from "./site/game/tournament/serve-pilot.mjs"; await startPilotServer({port:3071,minionsEnabled:true,leaderPickups:true,raceItems:true});'`, then `adb reverse tcp:3071 tcp:3071`, and open `http://127.0.0.1:3071/3d` on Android. Remove with `adb reverse --remove tcp:3071` after the test. Do not bind the pilot to a LAN interface or use an ungated public tunnel.
