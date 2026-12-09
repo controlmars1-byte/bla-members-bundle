@@ -90,3 +90,7 @@ button:focus-visible,select:focus-visible{outline:2px solid white;outline-offset
 
 /* One-hand play: gestures on the canvas replace on-screen controls */
 .touch{display:none!important}
+
+#race-countdown {position:fixed;inset:0;display:grid;place-items:center;z-index:12;pointer-events:none;font-size:clamp(5.25rem,22vw,13rem);font-weight:950;font-variant-numeric:tabular-nums;letter-spacing:.025em;color:#ffcd64;text-shadow:0 .06em .03em #321d08,.02em .02em 0 #101727,0 0 .27em #000;line-height:1}
+#race-countdown[hidden]{display:none}
+#race-countdown.race-go{color:#a7ffb7}
