@@ -4,6 +4,12 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 10 December 2026 AEDT — Half-court, purple bank-shot and pace reviews
+
+- [#121](https://github.com/controlmars1-byte/bla-members-bundle/pull/121) adds the half-court markings, board/rim/net and decorative outer fences only at the screenshot’s Shot-Clock Platform. 66 local tests passed, 2 skipped. Desktop and phone-sized browser checks drove both bypasses while the center deck dropped.
+- [#122](https://github.com/controlmars1-byte/bla-members-bundle/pull/122), stacked on #121, adds an optional purple pad and one-second exhaust boost only after a successful bank through the hoop. 68 local tests passed, 2 skipped, and both browser sizes showed a successful bank and boost. Final Rocket Mode is separate.
+- [#123](https://github.com/controlmars1-byte/bla-members-bundle/pull/123) tests solo base speed 30.95 m/s, keeping boost peaks and old personal-best data intact. Four scripted browser runs completed with no hits/falls in 2:03.40 rocket / 2:03.75 bypass. 64 local tests passed, 2 skipped. Local combined check with #121/#122: 68 passed, 2 skipped. These are reviews, not deployments or device timing tests.
+
 ## 10 December 2026 AEDT — Hoop-only fire is live
 
 - Owner approved #115 only. [CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48396556011). Render deploy `dep-dccrgqfb9u1s739u0g30` is live on `6a2c17dff634029873e02688c3bb3cc3f86fc4bd`; four public assets matched the tested build. Decorative hoops only; tile flames and spring pads remain live. #118 and bots were not deployed.
