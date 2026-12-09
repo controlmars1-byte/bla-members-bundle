@@ -11,3 +11,8 @@ From the repository root run `node site/game/tournament/serve-pilot.mjs` and ope
 - Hold Down and double-click the course on desktop. On mobile, keep one thumb steering (hold a steering button or drag the canvas) and double-tap the course with a second thumb. A standalone tap jumps. Jump remains a separate button for the short purple-pad timing cue. These controls affect the private 3D pilot only.
 - The rack reads server-owned item slots and indicates which item will fire; switch items if carrying two. Other racers see distinct held-item icons after collection, not before. A visible mystery crate does not reveal its rocket before collection. Shot visuals follow the same server snapshots, and clients cannot supply targets.
 - This route intentionally never shows a public launch announcement. The production announcement belongs to the verifiable release of the full bundle. Existing public HTML, solo controls, Render service, reward wallet and matchmaking routing are untouched.
+
+QA commands (run from the repository root):
+
+- `node --test site/game/tests/pilot-3d.test.mjs` verifies static routing/CSP, strict origin, input classification and server-owned item inventory.
+- `node site/game/tests/pilot-3d.browser.mjs` runs optional Chromium desktop and mobile-size graphics/gesture tests. This tests software WebGL and synthetic mobile pointer input, not physical-device performance. Playwright Chromium must be available; see the script header for offline assets and browser overrides.
