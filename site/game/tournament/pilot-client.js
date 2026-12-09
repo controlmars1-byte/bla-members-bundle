@@ -1,3 +1,4 @@
+let use3d=false, canvasSteer=0, canvasJump=false, rackChoice=null;
 // Visualization and inputs only: the dev server runs every step.
 const el = id => document.getElementById(id);
 const tokenKey = "lolnba-local-pilot-token";
@@ -163,10 +164,10 @@ function render(view) {
     return item;
   }));
   const fire=el("fire-rocket");
-  fire.hidden=room.phase!=="race" || me.role!=="racer";
+  fire.hidden=use3d || room.phase!=="race" || me.role!=="racer";
   fire.disabled=!room.hasRocket;
   const fireItem=el("fire-item");
-  fireItem.hidden=room.phase!=="race" || me.role!=="racer";
+  fireItem.hidden=use3d || room.phase!=="race" || me.role!=="racer";
   fireItem.disabled=!room.heldItem || itemRequest;
   fireItem.textContent=room.heldItem ? `Fire ${room.heldItem} (Q)` : "No kart item held";
   el("purple-release").textContent=room.purpleRelease?"RELEASE NOW · JUMP":room.purpleFlight?"Watch the board…":"";
@@ -183,7 +184,16 @@ function render(view) {
     line(el("results"), `${result.rank}. ${alias} · ${(result.tick / 60).toFixed(2)} s`);
   }
   for (const id of room.result?.dnf ?? []) line(el("results"), `${room.roster.find(m => m.id === id)?.alias ?? "Racer"} · DNF`);
-  draw(view, room);
+  if (!use3d) draw(view, room);
+  else {
+    const choices=[...(room.heldItem?[room.heldItem]:[]),...(room.hasRocket?["rocket"]:[])];
+    if(!choices.includes(rackChoice))rackChoice=choices[0]??null;
+    el("rack").hidden=room.phase!=="race"||me.role!=="racer";
+    const label=rackChoice ? "Ready: "+rackChoice+(choices.length===2?" · "+choices.join(" + "):"") : "No race item held";
+    if(el("rack-summary").textContent!==label) el("rack-summary").textContent=label;
+    el("rack-next").hidden=choices.length<2;
+  }
+  document.dispatchEvent(new CustomEvent("lolnba-pilot-state",{detail:view}));
   const currentRound = room.round ? room.id + ":" + room.round.number : null;
   if (currentRound !== inputRound) {
     inputRound = currentRound;
@@ -268,14 +278,14 @@ function sendInput() {
   if (!room?.round || me?.role !== "racer" || room.racers.find(p => p.id === me.id)?.finished) return;
   const held = new Set([...keys, ...pointers.values()]);
   // Chase view/course sketch both put world -X on the player's right.
-  const x = Number(held.has("left")) - Number(held.has("right"));
-  request("input", { round: room.round.number, seq: ++seq, x, jump: held.has("jump"), dive: held.has("dive") })
+  const x = canvasSteer || Number(held.has("left")) - Number(held.has("right"));
+  request("input", { round: room.round.number, seq: ++seq, x, jump: held.has("jump") || canvasJump, dive: held.has("dive") })
     .catch(e => { if (!["STALE_INPUT", "NOT_RACING"].includes(e.message)) report(e); });
 }
 for (const kind of ["keydown", "keyup"]) addEventListener(kind, e => {
   if (e.target.matches?.("input,select,button,textarea")) return;
-  if (kind==="keydown" && !e.repeat && e.key.toLowerCase()==="e") { e.preventDefault(); void shootLeader(); return; }
-  if (kind==="keydown" && !e.repeat && e.key.toLowerCase()==="q") { e.preventDefault(); void shootItem(); return; }
+  if (!use3d && kind==="keydown" && !e.repeat && e.key.toLowerCase()==="e") { e.preventDefault(); void shootLeader(); return; }
+  if (!use3d && kind==="keydown" && !e.repeat && e.key.toLowerCase()==="q") { e.preventDefault(); void shootItem(); return; }
   const key = recognised.get(e.key.toLowerCase());
   if (!key) return;
   e.preventDefault();
@@ -294,7 +304,39 @@ for (const button of el("touch").querySelectorAll("button")) {
   });
 }
 addEventListener("blur", () => {
-  if (keys.size || pointers.size) { keys.clear(); pointers.clear(); sendInput(); }
+  if (keys.size || pointers.size || canvasSteer || canvasJump) {
+    keys.clear(); pointers.clear();canvasSteer=0;canvasJump=false;sendInput();
+  }
 });
 addEventListener("pagehide", () => { stopped = true; });
 if (token) poll();
+
+if (document.body.hasAttribute("data-3d")) {
+  let sentAt=-Infinity, pulse;
+  el("rack-next").addEventListener("click",()=>{
+    if(state?.room?.heldItem&&state.room.hasRocket) {
+      rackChoice=rackChoice==="rocket"?state.room.heldItem:"rocket";
+      render(state);
+    }
+  });
+  document.addEventListener("lolnba-pilot-3d-ready",e=>{
+    use3d=!!e.detail;
+    if(!use3d){canvasSteer=0;canvasJump=false;clearTimeout(pulse);sendInput();el("rack").hidden=true;}
+    if(state?.room)render(state);
+  });
+  document.addEventListener("lolnba-pilot-3d-control",e=>{
+    if(!use3d||state?.room?.phase!=="race")return;
+    const msg=e.detail;
+    if(msg.kind==="aim") {
+      const next=Math.round(Math.max(-1,Math.min(1,msg.x))*8)/8;
+      if(next===canvasSteer||next&&performance.now()-sentAt<43)return;
+      canvasSteer=next;sentAt=performance.now();sendInput();
+    } else if(msg.kind==="jump") {
+      clearTimeout(pulse);canvasJump=true;sendInput();
+      pulse=setTimeout(()=>{canvasJump=false;sendInput();},90);
+    } else if(msg.kind==="fire") {
+      if(rackChoice==="rocket")void shootLeader();
+      else if(rackChoice)void shootItem();
+    }
+  });
+}

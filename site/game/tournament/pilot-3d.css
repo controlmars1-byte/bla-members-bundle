@@ -1,0 +1,6 @@
+body[data-3d] #court3d{touch-action:none;user-select:none;aspect-ratio:1.7;background:#0b1326;min-height:250px}
+body[data-3d] #court3d[hidden],body[data-3d] #court[hidden],body[data-3d] [hidden]{display:none}
+body[data-3d] #three-status{color:#b3d9ff}
+body[data-3d] a{color:#9edaff}
+@media (max-width:490px){body[data-3d] main{padding:8px}
+body[data-3d] #court3d{aspect-ratio:1.18}}

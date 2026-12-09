@@ -348,7 +348,12 @@ export function createPilot({
         connected: !!session && t - session.lastSeen < disconnectMs };
     });
     const racers = [...ctx.racers].map(([id, v]) => ({ id, x: v.sim.x, y: v.sim.y, z: v.sim.z,
-      finished: v.sim.finished, dnf: v.dnf, perfectBoost: !!(v.sim.purplePerfect && v.sim.purpleDashTicks), ...(v.minion ? { minion: true, alias: v.alias } : {}) }));
+      finished: v.sim.finished, dnf: v.dnf, falling: v.sim.falling, facing: v.sim.facing,
+      rampGrounded: v.sim.grounded, rocketMode: !!v.sim.rocketTicks,
+      armed: room.phase==="race"&&!v.dnf&&!v.sim.finished ? [
+        ctx.arcadeItems?.held(id),ctx.leaderPickups?.has(id)?"rocket":null
+      ].filter(Boolean) : [],
+      perfectBoost: !!(v.sim.purplePerfect && v.sim.purpleDashTicks), ...(v.minion ? { minion: true, alias: v.alias } : {}) }));
     const standings = humanStandings(roster.flatMap((m, seat) => {
       const v = ctx.racers.get(m.id);
       return v ? [{ ...m, seat, sim:v.sim, dnf:v.dnf }] : [];
@@ -359,7 +364,7 @@ export function createPilot({
     });
     const items = room.phase === "race" && ctx.arcadeItems?.visible(ctx.tick);
     const mine = ctx.racers.get(p.id)?.sim;
-    view.room = { id: room.id, phase: room.phase, lockAt: room.lockAt, roster, racers, hazards, standings,
+    view.room = { id: room.id, phase: room.phase, lockAt: room.lockAt, tick: ctx.tick, roster, racers, hazards, standings,
       round: room.round ? { number: room.round.number, final: room.round.final, startedAt: room.round.startedAt,
         endsAt: room.round.endsAt, voteClosesAt: room.round.voteClosesAt } : null,
       crates:room.phase==="race"&&ctx.leaderPickups ? measuredCrates.filter(c=>ctx.leaderPickups.available(c.id)) : [],

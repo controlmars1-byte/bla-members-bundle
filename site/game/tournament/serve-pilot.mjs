@@ -1,16 +1,29 @@
 // Local-only, opt-in development process. Never start from production server.mjs.
 import http from "node:http";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { TournamentError } from "./rooms.js";
 import { createPilot } from "./pilot.js";
 
 const HOST = "127.0.0.1";
+const importMap = '{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}';
+const importMapHash = createHash("sha256").update(importMap).digest("base64");
+const threeCsp = " https://cdn.jsdelivr.net/npm/three@0.170.0/build/ 'sha256-"+importMapHash+"'";
 const assets = new Map([
+  ["/3d", ["pilot-3d.html", "text/html; charset=utf-8"]],
+  ["/pilot-3d.css", ["pilot-3d.css", "text/css; charset=utf-8"]],
   ["/", ["pilot.html", "text/html; charset=utf-8"]],
   ["/pilot.js", ["pilot-client.js", "text/javascript; charset=utf-8"]],
   ["/pilot.css", ["pilot.css", "text/css; charset=utf-8"]],
 ]);
+// An asset allowlist, not a static filesystem route. Never serve room logic,
+ // sessions, tests, or an arbitrary `/game/*` file from this process.
+for(const path of ["arena.js","tournament/pilot-3d.js","tournament/pilot-gestures.js",
+    "graphics/shot-clock-half-court.js","graphics/hoop-fire.js","graphics/lava-tiles.js","graphics/night-court-art.js",
+    "shared/constants.js","shared/course.js","shared/rocket-mode.js","shared/spring-pad-roles.js","shared/purple-bank.js"]) {
+  assets.set("/game/"+path,["../"+path,"text/javascript; charset=utf-8"]);
+}
 const statusFor = error => {
   const c = error.code;
   if (c === "SESSION_REQUIRED") return 401;
@@ -58,7 +71,8 @@ export async function startPilotServer({ port = 0, autoTick = true, ...pilotOpti
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
-    res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'"+
+      (req.url==="/3d"?threeCsp:"")+"; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     try {
       if (req.headers.host !== origin.slice("http://".length)) fail("BAD_ORIGIN");
       const { pathname, search } = new URL(req.url, origin);
