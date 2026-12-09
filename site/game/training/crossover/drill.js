@@ -5,13 +5,21 @@ export const GATE_COUNT = 8;
 const FIRST_GATE = 60;
 const GAP = 52;
 const TARGET = 0.68;
-const HALF_GATE = 0.18;
+export const CROSSOVER_TIERS = Object.freeze([
+  Object.freeze({ name: "Street Basics", chainTarget: 3, halfGate: 0.18 }),
+  Object.freeze({ name: "Crosscourt", chainTarget: 4, halfGate: 0.14 }),
+  Object.freeze({ name: "Kingz Handles", chainTarget: 5, halfGate: 0.11 }),
+]);
 const MIN_TRAVEL = 0.56;
 const SPEED_PER_TICK = 3.1 / STEP_HZ;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const centerFor = (gate) => gate % 2 === 0 ? -TARGET : TARGET;
 
-export function createCrossoverDrill() {
+export function createCrossoverDrill(tier = 1) {
+  if (!Number.isInteger(tier) || tier < 1 || tier > CROSSOVER_TIERS.length) {
+    throw new RangeError("Unknown Crossover training tier");
+  }
+  const settings = CROSSOVER_TIERS[tier - 1];
   const combo = createCrossoverCombo({ tickRate: STEP_HZ });
   let tick = 0;
   let gate = 0;
@@ -27,6 +35,12 @@ export function createCrossoverDrill() {
     const remaining = done ? 0 : FIRST_GATE + gate * GAP - tick;
     return {
       done,
+      tier,
+      tierName: settings.name,
+      halfGate: settings.halfGate,
+      chainTarget: settings.chainTarget,
+      targetMet: best >= settings.chainTarget,
+      nextUnlocked: tier < CROSSOVER_TIERS.length && best >= settings.chainTarget,
       gate,
       clears,
       best,
@@ -46,7 +60,7 @@ export function createCrossoverDrill() {
     if (tick === FIRST_GATE + gate * GAP) {
       const target = centerFor(gate);
       const direction = target < 0 ? "left" : "right";
-      const withinGate = Math.abs(x - target) <= HALF_GATE;
+      const withinGate = Math.abs(x - target) <= settings.halfGate;
       const traveledSideways = (x - lastGateX) * Math.sign(target) >= MIN_TRAVEL;
       if (withinGate && traveledSideways) {
         result = "clear";
