@@ -16,7 +16,7 @@ Shared handoff for ChatGPT/Dot, Codex, and Grok. This repository is public: keep
 | Training and media | Dot | Keep Shot Clock, Crossover, one-hand training, Kingz Cinema and LOLNBA TV as separate tracks; see the decisions below. No public release verified. |
 | Tournament schedule and Coin rewards | Dot | Scheduled windows for tournaments, on-demand casual races; keep wallet redemption off until duplicate credits are prevented. |
 | Audio and final art | Dot | Original music/toggle draft; verify the selected whoosh and physical-phone playback. Final graphics and graffiti depend on supplied artwork. |
-| Website + game: everyday admin editor | Unclaimed | Start with a phone-friendly Kingz City editor; reuse it for other graphics and site content. Plan below. |
+| Website + game: full admin control | Deferred | Pickup testing comes first; retain the phone-friendly editor plan and expanded scope below. |
 | Website: Whop login redirect loop | Unclaimed | Reproduce on the member site, fix through the canonical source, and verify a real authorized sign-in. |
 | Website: Franz Wagner / AI Watching | Unclaimed | Verify current source alerts and use an authorized informational-only publishing path; see the separate website task below. |
 
@@ -264,3 +264,14 @@ Current parallel tracks: graphics asset foundation; rocket PR #128 review and Mi
 **Boundaries:** Use the existing verified owner/admin login. Validate and authorize changes on the server, store uploads and saved versions outside the public code repository, and log publish/restore actions. Keep access roles, member data, Coins, betting controls and protected gameplay logic out of the everyday editor. AI Watching publishing and the Whop login repair remain separate tasks. Canonical website source access and working admin sign-in are prerequisites for a live editor; prototype the flow with placeholders in the meantime.
 
 **First acceptance test:** From a phone, the owner swaps a Kingz City image and title, previews without changing live, publishes, and restores the earlier version without code or redeploy. A normal member cannot edit or publish, and Ghost Practice and Training still open normally. This is a plan only; no dashboard or live settings changed.
+
+#### Priority and expanded owner controls (deferred)
+
+**Rough order:** Finish pickup integration and test first, including a passing real-phone run. Do not divert this release to dashboard work. Keep the broader dashboard as a later project, after canonical source access and authorized admin sign-in are working.
+
+- **Quick edits:** Visuals, audio, layout, copy, avatars, character art, cards and card catalogue. Use the same phone-friendly draft, preview, publish and restore workflow for the website and game.
+- **Game adjustments:** Safe tuning for items and availability, hazard placement/behavior, practice difficulty and room rules. Test in a private session or staging, check course fairness and performance, and apply a published version only to new races. Core code and live race state are not editable as free-form fields.
+- **Players and events:** Role-appropriate player moderation (not identity or privilege overrides), avatar and card availability, competition schedules, eligibility rules, event announcements, results and reward previews. Prize/winnings configuration belongs in a separate restricted workflow: recorded approval, verified results, duplicate prevention, audit and rollback planning. Do not change settlement, Coins, betting, payment, or access controls as part of the everyday editor.
+- **Recommended additions:** Launch schedule, pause/revert an event, feature flags, a change history, and a private preview link. Start with the Kingz City pilot in the plan above, then build out the guarded areas after the simple mobile workflow is proven.
+
+Planning only; no dashboard, access or live gameplay changes in this task.
