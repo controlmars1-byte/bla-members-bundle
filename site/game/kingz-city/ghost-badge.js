@@ -1,8 +1,8 @@
 // Set only after both the menu and Ghost Practice are verified on the actual
 // public build. Use the UTC verification timestamp from Date#toISOString.
-// Null intentionally means hidden in all environments. No preview URL can
-// opt in via query parameters, local storage, or a clock based on first visit.
-export const VERIFIED_PUBLIC_LIVE_AT = null;
+// Initial public rollout: Render deploy dep-dcctssa9lscs73bmm14g (715f3f8).
+// Preview URLs cannot opt in via query parameters or local storage.
+export const VERIFIED_PUBLIC_LIVE_AT = "2026-12-09T23:04:40.878Z";
 export const PUBLIC_ORIGIN = "https://bla-members-backup.onrender.com";
 export const NEW_BANNER_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const pathnames = new Set(["/game/kingz-city/", "/game/kingz-city/index.html"]);
