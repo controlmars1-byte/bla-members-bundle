@@ -13,14 +13,25 @@ export function pickRaceCue(events) {
   return null;
 }
 
-export function makeRaceAudio() {
-  let context;
+export function makeRaceAudio({ rocketUrl } = {}) {
+  let context, rocketBuffer, loadingRocket;
+  function loadRocket() {
+    if (!rocketUrl || loadingRocket || rocketBuffer || !context) return;
+    loadingRocket = true;
+    void fetch(rocketUrl).then((r) => {
+      if (!r.ok) throw new Error("Sound unavailable");
+      return r.arrayBuffer();
+    }).then((bytes) => context.decodeAudioData(bytes))
+      .then((buffer) => { rocketBuffer = buffer; }).catch(() => {})
+      .finally(() => { loadingRocket = false; });
+  }
   return {
     unlock(){
       try {
         const Audio = window.AudioContext ?? window.webkitAudioContext;
         if(!Audio)return;
         context ??= new Audio();
+        loadRocket();
         if(context.state!=="running")void context.resume().catch(()=>{});
       }catch{/* audio unavailable; the race still starts */}
     },
@@ -29,6 +40,15 @@ export function makeRaceAudio() {
       if(!cue)return;
       try{
         if(context?.state!=="running")return;
+        if (name === "rocket" && rocketBuffer) {
+          const signal = context.createBufferSource(), gain = context.createGain();
+          signal.buffer = rocketBuffer;
+          gain.gain.value = .72;
+          signal.connect(gain); gain.connect(context.destination);
+          signal.addEventListener("ended", () => { signal.disconnect(); gain.disconnect(); }, { once: true });
+          signal.start();
+          return;
+        }
         const start=context.currentTime,gain=context.createGain(),signal=context.createOscillator();
         gain.gain.setValueAtTime(.0001,start);
         gain.gain.exponentialRampToValueAtTime(cue.volume,start+.016);
