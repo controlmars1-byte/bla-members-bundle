@@ -6,8 +6,9 @@ import { CHARACTERS } from "../shared/characters.js";
 import { COURSE, FINISH_Z, isSafeRespawnPoint, obstacleState } from "../shared/course.js";
 import { SIM } from "../shared/constants.js";
 import { makePlayerState, sanitiseInput, stepPlayer } from "../shared/sim.js";
-import { TournamentError, TournamentLobbies } from "./rooms.js";
+import { AVATAR_WINDOW_MS, TournamentError, TournamentLobbies } from "./rooms.js";
 import { humanStandings } from "./race-ranking.js";
+import { minionCount, stepBumpedRacer, stepMinion, tryMinionBump } from "./minion-race.js";
 
 export const PILOT_CAPACITY = 8;
 export const PILOT_FINISH_Z = 104;
@@ -22,8 +23,9 @@ const MAX_CATCHUP_TICKS = 240;
 export function createPilot({
   now = () => Math.floor(performance.now()),
   capacity = PILOT_CAPACITY,
-  finishZ = PILOT_FINISH_Z,
-  roundMs = 45_000,
+  minionsEnabled = false,
+  finishZ = minionsEnabled ? FINISH_Z : PILOT_FINISH_Z,
+  roundMs = minionsEnabled ? 180_000 : 45_000,
   disconnectMs = 5_000,
   intermissionMs = 3_000,
 } = {}) {
@@ -37,7 +39,8 @@ export function createPilot({
   // recording its result just because wall-clock time advanced in that loop.
   let frameTime;
   const lobbies = new TournamentLobbies({ now: () => frameTime ?? now(), capacity, maxQueued: 48,
-    roundMs, voteMs: Math.min(10_000, roundMs), hazards: allowedHazards });
+    roundMs, voteMs: Math.min(10_000, roundMs), hazards: allowedHazards,
+    nextLobbyMs: minionsEnabled ? AVATAR_WINDOW_MS : undefined });
   const rooms = new Map();
   const sessions = new Map();
   const tokens = new Map();
@@ -56,12 +59,22 @@ export function createPilot({
     ctx.tick = 0;
     ctx.racers = new Map(out.roster.filter(m => m.role === "racer")
       .map(m => [m.id, { sim: makePlayerState(m.avatar), input: ZERO, dnf: false }]));
+    if (!minionsEnabled) return;
+    const count = minionCount(ctx.racers.size);
+    for (let i = 0; i < count; i++) {
+      const id = `${ctx.roomId}-minion-${i + 1}`;
+      const laneOffset = ((i % 5) - 2) * .1;
+      const sim = makePlayerState("bloop");
+      sim.x += laneOffset;
+      ctx.racers.set(id, { sim, minion: true, slower: i % 5 === 4, laneOffset,
+        alias: `Minion ${i + 1}`, dnf: false });
+    }
   }
 
   function raceTick(ctx, room, t) {
     const round = room.round;
     for (const [id, player] of ctx.racers) {
-      if (player.sim.finished || player.dnf) continue;
+      if (player.minion || player.sim.finished || player.dnf) continue;
       const member = sessions.get(id);
       if (!member || t - member.lastSeen >= disconnectMs) {
         player.dnf = true;
@@ -69,13 +82,18 @@ export function createPilot({
       }
     }
     const target = Math.min(ctx.tick + MAX_CATCHUP_TICKS, Math.floor((t - round.startedAt) * 60 / 1000));
+    const humans = [...ctx.racers.values()].filter(p => !p.minion);
+    const minions = [...ctx.racers.values()].filter(p => p.minion);
     while (ctx.tick < target && t < round.endsAt) {
-      const seconds = ctx.tick * SIM.dt;
+      const tick = ctx.tick;
+      const seconds = tick * SIM.dt;
       ctx.tick++;
       for (const [id, player] of ctx.racers) {
         const p = player.sim;
         if (p.finished || player.dnf) continue;
-        stepPlayer(p, player.input, seconds);
+        if (player.minion) stepMinion(p, tick, player);
+        else if (minionsEnabled) stepBumpedRacer(player, player.input, tick);
+        else stepPlayer(p, player.input, seconds);
         if ((p.finished || p.z >= finishZ) && !p.falling) {
           p.z = finishZ;
           p.vx = 0;
@@ -84,12 +102,17 @@ export function createPilot({
           p.finishTime = ctx.tick * SIM.dt;
           // Authoritative physics crossed the marker. We never accept a
           // position, finish, elapsed time, or timestamp from the browser.
-          lobbies.recordVerifiedFinish(room.id, round.number, id, ctx.tick);
+          if (!player.minion) lobbies.recordVerifiedFinish(room.id, round.number, id, ctx.tick);
         }
       }
-      if ([...ctx.racers.values()].every(p => p.dnf || p.sim.finished)) break;
+      for (const bot of minions) {
+        for (const human of humans) {
+          if (!human.dnf && tryMinionBump(bot, human, tick)) break;
+        }
+      }
+      if (humans.every(p => p.dnf || p.sim.finished)) break;
     }
-    if (t >= round.endsAt || [...ctx.racers.values()].every(p => p.dnf || p.sim.finished)) {
+    if (t >= round.endsAt || humans.every(p => p.dnf || p.sim.finished)) {
       lobbies.closeRound(room.id, round.number);
       const after = lobbies.snapshot(room.id);
       if (after.phase === "between") ctx.continueAt = t + intermissionMs;
@@ -105,7 +128,7 @@ export function createPilot({
       }
     }
     const queue = lobbies.queueStatus();
-    if (queue.waiting >= 2 && t >= queue.nextLobbyEligibleAt) {
+    if (queue.waiting >= (minionsEnabled ? 1 : 2) && t >= queue.nextLobbyEligibleAt) {
       const room = lobbies.openNextLobby();
       rooms.set(room.id, { roomId: room.id, racers: new Map(), tick: 0, round: 0 });
       for (const m of room.roster) {
@@ -217,7 +240,7 @@ export function createPilot({
         connected: !!session && t - session.lastSeen < disconnectMs };
     });
     const racers = [...ctx.racers].map(([id, v]) => ({ id, x: v.sim.x, y: v.sim.y, z: v.sim.z,
-      finished: v.sim.finished, dnf: v.dnf }));
+      finished: v.sim.finished, dnf: v.dnf, ...(v.minion ? { minion: true, alias: v.alias } : {}) }));
     const standings = humanStandings(roster.flatMap((m, seat) => {
       const v = ctx.racers.get(m.id);
       return v ? [{ ...m, seat, sim:v.sim, dnf:v.dnf }] : [];

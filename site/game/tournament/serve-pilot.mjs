@@ -104,6 +104,6 @@ export async function startPilotServer({ port = 0, autoTick = true, ...pilotOpti
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = process.argv[2] ? Number(process.argv[2]) : 3071;
-  const handle = await startPilotServer({ port });
+  const handle = await startPilotServer({ port, minionsEnabled: process.env.LOLNBA_PILOT_MINIONS === "1" });
   console.log(`Local lolNBA pilot: ${handle.origin}/ (only this computer)`);
 }

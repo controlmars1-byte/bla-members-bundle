@@ -39,6 +39,7 @@ export class TournamentLobbies {
   #maxQueued;
   #roundMs;
   #voteMs;
+  #nextLobbyMs;
   #cuts;
   #hazards;
   #roomSeq = 0;
@@ -54,6 +55,7 @@ export class TournamentLobbies {
     maxQueued = TARGET_CAPACITY * 10,
     roundMs = 120_000,
     voteMs = 10_000,
+    nextLobbyMs = NEXT_LOBBY_MS,
     cuts = STANDARD_CUTS,
     hazards = DEFAULT_HAZARDS,
   } = {}) {
@@ -69,7 +71,9 @@ export class TournamentLobbies {
     this.#capacity = capacity;
     this.#maxQueued = maxQueued;
     this.#roundMs = roundMs;
+    requireThat(int(nextLobbyMs, AVATAR_WINDOW_MS, NEXT_LOBBY_MS), "BAD_LOBBY_INTERVAL");
     this.#voteMs = voteMs;
+    this.#nextLobbyMs = nextLobbyMs;
     this.#cuts = [...cuts];
     this.#hazards = [...hazards];
   }
@@ -132,7 +136,7 @@ export class TournamentLobbies {
       lockAt: now + AVATAR_WINDOW_MS, roster: new Map(), round: null,
       results: [], podium: [],
     };
-    this.#eligibleAt = now + NEXT_LOBBY_MS;
+    this.#eligibleAt = now + this.#nextLobbyMs;
     this.#rooms.set(room.id, room);
     this.#fill(room);
     return this.snapshot(room.id);
