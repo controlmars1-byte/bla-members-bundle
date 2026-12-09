@@ -38,7 +38,7 @@ const sun = new THREE.DirectionalLight("#ffe7b8", 1.6); sun.position.set(-18, 40
 const rim = new THREE.DirectionalLight("#65e6c1", 0.5); rim.position.set(20, 15, 40); scene.add(rim);
 
 const arena = new Arena(scene);
-const rocketRunway = makeRocketRunway(ROCKET_PLATFORM.platformHalf);
+const rocketRunway = makeRocketRunway(ROCKET_PLATFORM.platformHalf, arena.contactFireTime);
 rocketRunway.visible = false;
 scene.add(rocketRunway);
 
