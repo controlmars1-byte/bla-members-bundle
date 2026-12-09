@@ -1,6 +1,7 @@
 // LOLNBA 3D — M1 solo time trial. Three.js 0.170.0 pinned via import map in index.html.
 
 import * as THREE from "three";
+import { FinishFlairPanel } from "./shot/panel.js";
 import { PLAYER, SIM } from "./shared/constants.js";
 import { CHARACTERS, characterById } from "./shared/characters.js";
 import { FINISH_Z, obstacleLabelAt } from "./shared/course.js";
@@ -57,6 +58,7 @@ const ui = {
   overlay: $("#overlay"), kicker: $("#ov-kicker"), title: $("#ov-title"), copy: $("#ov-copy"),
   chars: $("#characters"), results: $("#results"), start: $("#btn-start"), perfBtn: $("#btn-perf"), perf: $("#perf"),
 };
+const finishFlair = new FinishFlairPanel($("#finish-flair"));
 const steeringControl = $("#steering-mode");
 steeringControl.value = loadSteeringPreference();
 const input = new Input({ joystick: $("#joystick"), stick: $("#stick"), jump: $("#btn-jump"), dive: $("#btn-dive"), canvas, steeringControl, steeringMode: steeringControl.value, onRestart: () => restart() });
@@ -100,6 +102,7 @@ function formatTime(s) {
 function setStatus(t) { ui.status.textContent = t; }
 
 function startRun() {
+  finishFlair.clear();
   p = makePlayerState(selected.id);
   presentation = makeRacePresentation();
   raceTime = -3; accumulator = 0; phase = "countdown";
@@ -109,7 +112,7 @@ function startRun() {
 }
 function restart() { if (phase !== "ready") startRun(); }
 
-function finishRun() {
+function finishRun(eligibleForFlair = false) {
   phase = "finished";
   recordRacePresentationEvent(presentation, "finish", raceTime);
   setStatus("FINISHED");
@@ -124,6 +127,7 @@ function finishRun() {
   ui.results.innerHTML = `<li>Your time <span>${formatTime(t)}</span></li><li>Best time <span>${formatTime(bestTime)}</span></li>`;
   ui.start.textContent = "RUN IT BACK →";
   ui.overlay.classList.remove("hidden");
+  if (eligibleForFlair) finishFlair.offer(selected);
 }
 
 ui.start.addEventListener("click", startRun);
@@ -192,7 +196,7 @@ function frame(now) {
           if (recordRacePresentationEvent(presentation, e, raceTime)) { snapCamera = true; shake = 0; }
           if (e.startsWith("hit:")) shake = reducedMotion.matches ? 0 : 0.5;
           if (e === "fall") shake = reducedMotion.matches ? 0 : 0.25;
-          if (e === "finish") finishRun();
+          if (e === "finish") finishRun(true);
         }
         if (raceTime > SIM.raceLimit && !p.finished) { p.finished = true; p.finishTime = SIM.raceLimit; finishRun(); }
       }
@@ -200,6 +204,8 @@ function frame(now) {
     }
     if (steps === SIM.maxSubSteps) accumulator = 0; // dropped frames: don't spiral
   }
+
+  if (phase === "finished") finishFlair.step(dt);
 
   // obstacles animate from raceTime (frozen at 0 before the gun; visible so players can read the course)
   arena.update(Math.max(0, raceTime));
