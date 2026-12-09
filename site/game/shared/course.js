@@ -25,7 +25,7 @@ const BASKETBALL_OBSTACLES = Object.freeze([
     ],
   },
   {
-    id: "o3", type: "disappearing-tiles", label: "LAVA LEFT · CROSS RIGHT", z: 112, length: 24,
+    id: "o3", type: "disappearing-tiles", label: "DISAPPEARING TILES · CROSS RIGHT", z: 112, length: 24,
     tileSize: 3, cols: 8, rows: 8, period: 2.6, visibleFraction: 0.62,
     stableRightApproach: true,
     lavaCells: Object.freeze([7, 15]), // first two rows at x=+10.5 (screen-left from the chase camera)
@@ -77,6 +77,10 @@ export const COURSE = Object.freeze(patterns.flatMap((pattern, district) =>
     const original = BASKETBALL_OBSTACLES[Number(index)];
     const def = { ...original, id: `d${district + 1}-${original.id}`,
       z: district * DISTRICT_LENGTH + slots[slot] };
+    if (district === 0 && def.type === "disappearing-tiles") {
+      def.centerSafeWidth = def.tileSize;
+      def.label = "DISAPPEARING TILES · CENTER OR RIGHT";
+    }
     // Early warnings stay readable at the higher speed without accelerating the moving hazards.
     if (district && def.type === "rolling-balls") def.label = "ROLLING BASKETBALLS · SIDELINES OPEN";
     if (def.type === "shot-clock-platform") {
@@ -269,7 +273,7 @@ export function resolveObstacles(p, t) {
         const half = (def.cols * def.tileSize) / 2;
         const inX = Math.abs(p.x) <= half;
         const inZ = p.z > def.z && p.z < def.z + def.rows * def.tileSize;
-        if (!inX || !inZ) break;
+        if (!inX || !inZ || isOnTileCenterStrip(def, p.x)) break;
         const c = Math.min(def.cols - 1, Math.floor((p.x + half) / def.tileSize));
         const rr = Math.floor((p.z - def.z) / def.tileSize);
         const tile = s.tiles[rr * def.cols + c];
@@ -346,6 +350,10 @@ function hit(p, events, kind, dirZ, sideways = false) {
   events.push("hit:" + kind);
 }
 
+function isOnTileCenterStrip(def, x) {
+  return def.centerSafeWidth > 0 && Math.abs(x) <= def.centerSafeWidth / 2;
+}
+
 // Is there solid ground under (x, z) at raceTime t, including timed surfaces?
 export function groundAt(x, z, t) {
   // Default: the court is solid everywhere inside the lanes.
@@ -357,6 +365,7 @@ export function groundAt(x, z, t) {
     if (def.type === "disappearing-tiles") {
       const half = (def.cols * def.tileSize) / 2;
       if (z > def.z && z < def.z + def.rows * def.tileSize && Math.abs(x) <= half) {
+        if (isOnTileCenterStrip(def, x)) return true;
         const c = Math.min(def.cols - 1, Math.floor((x + half) / def.tileSize)), r = Math.floor((z - def.z) / def.tileSize);
         const tile = obstacleState(def, t).tiles[r * def.cols + c];
         return !!(tile && tile.visible);
