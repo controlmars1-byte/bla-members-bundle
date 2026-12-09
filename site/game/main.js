@@ -228,6 +228,7 @@ function frame(now) {
   headMesh.rotation.y = p.facing;
   const squash = p.dive > 0 ? 0.55 : p.stun > 0 ? 0.85 : 1;
   headMesh.scale.set(1 + (1 - squash) * 0.5, squash, 1 + (1 - squash) * 0.5);
+  if (p.purpleFlight?.banked) headMesh.scale.multiplyScalar(0.45);
   headMesh.rotation.x = p.dive > 0 ? 0.9 : 0;
   if (p.stun > 0) headMesh.rotation.z = Math.sin(now / 40) * 0.25; else headMesh.rotation.z = 0;
 
@@ -235,8 +236,9 @@ function frame(now) {
   renderRacePresentation();
 
   const rocketTicks = phase === "running" ? p.rocketTicks : 0;
+  const purpleTicks = phase === "running" ? p.purpleDashTicks : 0;
   const springTicks = phase === "running" && p.springShortcut ? SPRING_SHORTCUT_TICKS - p.springShortcut.tick : 0;
-  presentRocketFlames(rocketFlames, rocketTicks || springTicks, reducedMotion.matches, springTicks > 0);
+  presentRocketFlames(rocketFlames, rocketTicks || springTicks || purpleTicks, reducedMotion.matches, springTicks > 0);
   const rocketActive = rocketTicks > 0;
   if (ui.rocket.hidden === rocketActive) {
     ui.rocket.hidden = !rocketActive;
@@ -247,7 +249,7 @@ function frame(now) {
   if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
   else if (phase === "finished") ui.timer.textContent = formatTime(p.finishTime ?? SIM.raceLimit);
   ui.fill.style.width = `${Math.min(100, (p.z / FINISH_Z) * 100).toFixed(1)}%`;
-  ui.obstacle.textContent = p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z);
+  ui.obstacle.textContent = p.purpleFlight ? "PURPLE PAD · AIM AT THE BACKBOARD" : purpleTicks ? "BANK SHOT · BONUS BOOST" : p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z);
 
   renderer.render(scene, camera);
   perf.tick(dtMs, now);
@@ -261,7 +263,7 @@ window.__LOLNBA = {
     // Project the rendered avatar's centre using the same camera as the frame.
     const screenX = (debugProjection.set(0, PLAYER.radius, 0).applyMatrix4(headMesh.matrixWorld).project(camera).x + 1) * canvas.clientWidth / 2;
     return { phase, raceTime, x: p.x, y: p.y, z: p.z, screenX, finished: p.finished, finishTime: p.finishTime,
-      rocketTicks: p.rocketTicks, springShortcutTicks: p.springShortcut ? SPRING_SHORTCUT_TICKS - p.springShortcut.tick : 0, rocketFlameVisible: rocketFlames.visible,
+      rocketTicks: p.rocketTicks, purpleFlight: !!p.purpleFlight, purpleDash: p.purpleDashTicks, springShortcutTicks: p.springShortcut ? SPRING_SHORTCUT_TICKS - p.springShortcut.tick : 0, rocketFlameVisible: rocketFlames.visible,
       checkpointReached: p.checkpointReached, ribbonVisible: arena.checkpointRibbons.some(({ mesh }) => mesh.visible), deathStage };
   },
   renderer, SIM, version: "m1",

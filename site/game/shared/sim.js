@@ -2,6 +2,7 @@
 // game-server (M2 authority). Fixed timestep, deterministic for the same inputs.
 
 import { advanceSpringShortcut, makeSpringShortcut, SPRING_SHORTCUT_INITIAL_SPEED } from "./spring-shortcut.js";
+import { tryPurpleLaunch, advancePurpleFlight, PURPLE_DASH_SPEED } from "./purple-bank.js";
 import { SIM, PLAYER } from "./constants.js";
 import { ROCKET_TRIGGER_Z, ROCKET_TICKS, ROCKET_FORWARD_SPEED, ROCKET_LAUNCH_SPEED,
   ROCKET_RAMP, rocketForwardLimit, hitsRocketBlock } from "./rocket-mode.js";
@@ -9,7 +10,7 @@ import { resolveObstacles, groundAt, clamp, FINISH_Z, START_SPAWN, HALFWAY_CHECK
 
 export function makePlayerState(characterId, padSeed = null) {
   return {
-    characterId, padSeed, springShortcut: null,
+    characterId, padSeed, springShortcut: null, purpleFlight: null, purpleDashTicks: 0, purpleUsed: false,
     x: START_SPAWN.x, y: 0, z: START_SPAWN.z,
     vx: 0, vy: 0, vz: 0,
     grounded: true, falling: false,
@@ -42,6 +43,11 @@ export function stepPlayer(p, input, t) {
   const dt = SIM.dt;
   const events = [];
   const previousX = p.x, previousY = p.y, previousZ = p.z;
+
+  if (p.purpleFlight) {
+    const e = advancePurpleFlight(p, input);
+    return e ? [e] : [];
+  }
 
   if (p.springShortcut) {
     const landed = advanceSpringShortcut(p);
@@ -83,11 +89,12 @@ export function stepPlayer(p, input, t) {
     }
   }
   if (canAct && boosting) targetVz = ROCKET_FORWARD_SPEED;
+  if (canAct && !boosting && p.purpleDashTicks>0) targetVz = PURPLE_DASH_SPEED;
   const air = p.grounded ? 1 : 0.6;
   p.vx += clamp(targetVx - p.vx, -PLAYER.accel * dt * air, PLAYER.accel * dt * air);
   p.vz += clamp(targetVz - p.vz, -PLAYER.accel * dt * air, PLAYER.accel * dt * air);
   if (boosting) p.vz = Math.min(p.vz, rocketForwardLimit(p.vx));
-  else if (p.vz > PLAYER.maxSpeed && p.rocketUsed) p.vz = PLAYER.maxSpeed;
+  else if (!p.purpleDashTicks && p.vz > PLAYER.maxSpeed && p.rocketUsed) p.vz = PLAYER.maxSpeed;
 
   // ----- vertical -----
   p.vy += PLAYER.gravity * dt;
@@ -117,6 +124,8 @@ export function stepPlayer(p, input, t) {
       p.grounded = false;
     }
   }
+
+  if (!p.falling && tryPurpleLaunch(p,t)) return events.concat("purple-launch");
 
   // ----- obstacles -----
   if (!p.falling) {
@@ -180,6 +189,9 @@ export function stepPlayer(p, input, t) {
       events.push("rocket");
     }
   }
+
+  if (p.falling) p.purpleDashTicks=0;
+  else if (p.purpleDashTicks>0) p.purpleDashTicks--;
 
   // ----- falling / respawn -----
   if (p.falling) {

@@ -2,6 +2,7 @@
 // from shared/course.js obstacleState(def, raceTime) each frame.
 
 import * as THREE from "three";
+import { PURPLE_PAD_Z, PURPLE_PAD_RADIUS } from "./shared/purple-bank.js";
 import { HALF_COURT_PLATFORM_ID, makeShotClockHalfCourt } from "./graphics/shot-clock-half-court.js";
 import { hoopFlameGeometry, hoopFlameTime, makeHoopFlameMaterial } from "./graphics/hoop-fire.js";
 import { lavaTileGeometry, tileFlameGeometry } from "./graphics/lava-tiles.js";
@@ -392,7 +393,15 @@ export class Arena {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 5.5, 8), M.cannon);
     pole.position.set(0, 2.75, def.z + def.length + 2);
     const halfCourt = def.id === HALF_COURT_PLATFORM_ID ? makeShotClockHalfCourt(THREE, def, SIM.laneHalfWidth) : null;
-    if (halfCourt) this.scene.add(plat, halfCourt.floor, halfCourt.fixed);
+    if (halfCourt) {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(PURPLE_PAD_RADIUS, PURPLE_PAD_RADIUS, .073, 24),
+        new THREE.MeshBasicMaterial({color:0xba75ff, toneMapped:false}));
+      pad.name="Purple bank-shot launch pad";pad.position.set(0,.047,PURPLE_PAD_Z-def.z);
+      const mark = new THREE.Mesh(new THREE.RingGeometry(.67,.77,24),new THREE.MeshBasicMaterial({color:0xf2dcff,side:THREE.DoubleSide,toneMapped:false}));
+      mark.rotation.x=-Math.PI/2;mark.position.y=.041;pad.add(mark);
+      halfCourt.floor.add(pad);
+      this.scene.add(plat, halfCourt.floor, halfCourt.fixed);
+    }
     else this.scene.add(plat, clock, pole);
     for (const side of [-1, 1]) {
       const width = SIM.laneHalfWidth + 1 - def.bridgeStart;
