@@ -11,6 +11,8 @@ Shared handoff for ChatGPT/Dot, Codex, and Grok. This repository is public: keep
 | Work | Lead | Next step / release gate |
 | --- | --- | --- |
 | Ghost Practice | Dot | [#156](https://github.com/controlmars1-byte/bla-members-bundle/pull/156) merged and CI green; verify the matching public Render rollout. |
+| Kingz City and starter practice | Dot | [#164](https://github.com/controlmars1-byte/bla-members-bundle/pull/164) merged and CI green; verify the public link and navigation on Render. |
+| Original app source access | Unclaimed | Identify the checkout used for the production CLI deploy and arrange private read-only access; see handoff below. |
 | Perfect Release + race pickups | Dot | [#150](https://github.com/controlmars1-byte/bla-members-bundle/pull/150) is a local-test draft; finish the 3D race integration and pass full-track, multiplayer and real-phone checks. Release the whole bundle immediately after those pass, not #131 alone. |
 | Minion driving and online room scaling | Codex | Tune true mid-pack pacing and lane spread; prove reconnect and multi-room load. Short local runs in [#157](https://github.com/controlmars1-byte/bla-members-bundle/pull/157) do not establish production capacity. |
 | Training and media | Dot | Keep Shot Clock, Crossover, one-hand training, Kingz Cinema and LOLNBA TV as separate tracks; see the decisions below. No public release verified. |
@@ -226,3 +228,9 @@ Current parallel tracks: graphics asset foundation; rocket PR #128 review and Mi
 - **Training and arcade mechanics:** Shot Clock rewards speed plus shot variety; trick shots reward style plus difficulty, with no farming style points by repeating the same shot. Crossover tiers unlock on verified combos, not elapsed time. The one-hand starter tutorial is an optional steer/jump/dive sequence drill in the Training Facility, no pass/fail or unlock gate. These are not public releases.
 - **Replays and TV:** Ghost Practice releases separately and automatically saves a personal best at the finish; ordinary race records stay separate. #156 merged after checks, public rollout not yet verified. Kingz Cinema starts with manual saves only, no auto-saving or public sharing. LOLNBA TV starts with **Watch Recent Finals**, no automatic highlights. List only approved, completed finals with at least five unique verified humans who actually raced; no spectators or bots counted. This is a listing rule, not a tournament start requirement.
 - **Keep separate:** Fixed 24-second half-court lifts are already live, timed per room, no bench/reset for riders waiting on the lift, side bypasses and final rocket ramp unchanged. Coin redemption into the app wallet remains off until duplicate-credit protection is proven; no cash-out. Graffiti and final character art wait for owner-supplied assets. Game source protection remains final work.
+
+### 10 December 2026 AEDT — Release blocker: locate the app source checkout
+
+- [ ] Whoever maintains the deploy computer: identify the original COURT KINGZ app checkout used for the last production CLI deploy. The connected Render backup contains built output, not the original member sign-in implementation.
+- [ ] Arrange private read-only access to that checkout or the canonical source repo. Report whether the checkout was found and verified here; share no credentials, account details, private file paths or source files in these public notes. No change to hosting, authentication or production is requested by this task.
+- [ ] Once canonical source is verified, continue the online pickup integration on a branch and run the required real-phone check before public release. Ghost Practice and Kingz City roll out separately.
