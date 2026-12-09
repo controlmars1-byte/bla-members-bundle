@@ -100,7 +100,7 @@ export const COURSE = Object.freeze(patterns.flatMap((pattern, district) =>
 
 export const ROCKET_PLATFORM = COURSE.find(o => o.id === ROCKET_PLATFORM_ID);
 export const FINISH_Z = SIM.courseLength;
-export const COURSE_RECORD_KEY = "lolnba.best.streetball-3840-spring-v1";
+export const COURSE_RECORD_KEY = "lolnba.best.streetball-3840-spring-fast-v1";
 export const START_SPAWN = Object.freeze({ x: 0, z: 0 });
 export const HALFWAY_CHECKPOINT = Object.freeze({
   ribbonZ: FINISH_Z / 2,

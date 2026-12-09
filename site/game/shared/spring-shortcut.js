@@ -2,7 +2,7 @@ import { SIM, PLAYER } from "./constants.js";
 import { COURSE, FINISH_Z, isSafeRespawnPoint } from "./course.js";
 
 export const SPRING_SHORTCUT_TICKS = 105; // 1.75 seconds at 60 Hz.
-export const SPRING_SHORTCUT_INITIAL_SPEED = PLAYER.baseSpeed * 10;
+export const SPRING_SHORTCUT_INITIAL_SPEED = 291 // keep the tested spring-pad peak; normal pace only;
 
 export function makeSpringShortcut(id, x, z) {
   const index = COURSE.findIndex(o => o.id === id && o.type === "spring-pads");

@@ -39,9 +39,9 @@ test("red contact triggers the ordinary safe respawn before and after halfway; b
   }
 });
 
-test("every green launch lasts 1.75 seconds, starts at 10x, lands safely after at most two hazards, and preserves the final ramp", () => {
+test("every green launch lasts 1.75 seconds, starts at the original peak, lands safely after at most two hazards, and preserves the final ramp", () => {
   assert.equal(SPRING_SHORTCUT_TICKS*SIM.dt,1.75);
-  assert.equal(SPRING_SHORTCUT_INITIAL_SPEED,PLAYER.baseSpeed*10);
+  assert.equal(SPRING_SHORTCUT_INITIAL_SPEED,291);
   for (const def of sets) for(const seed of [1,11,101,2001]) {
     const pad=obstacleState(def,0,seed).pads.find(p=>p.role==="green");
     const p=place(pad,seed,def.z>HALFWAY_CHECKPOINT.ribbonZ);

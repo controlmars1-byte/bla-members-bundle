@@ -11,13 +11,13 @@ export const SIM = Object.freeze({
 
 export const PLAYER = Object.freeze({
   radius: 0.9,              // head radius (collision sphere)
-  baseSpeed: 29.1,           // m/s forward during auto-run
+  baseSpeed: 30.95,           // m/s forward during auto-run
   strafeSpeed: 12,         // m/s sideways
   accel: 76,                // m/s^2 toward target velocity
   gravity: -28,             // m/s^2
   jumpStartVelocity: 12.3,  // m/s on the starting stretch
   jumpEndVelocity: 9.5,     // m/s near the finish
-  springPadForwardSpeed: 29.1, // launch maintains race pace
+  springPadForwardSpeed: 30.95, // launch maintains race pace
   diveSpeed: 33,            // m/s forward burst during a dive
   diveDuration: 0.42,       // seconds
   diveCooldown: 0.9,        // seconds
