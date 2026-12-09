@@ -19,7 +19,7 @@ test("reduced motion removes the checkpoint ribbon without animating", () => {
   assert.deepEqual(ribbonPose(view, 0, true), { visible: false });
 });
 
-test("WASTED shows the fall, covers the safe respawn, then reveals play", () => {
+test("BENCHED shows the fall, covers the safe respawn, then reveals play", () => {
   const view = makeRacePresentation();
   assert.deepEqual(deathPose(view, 0, false), { phase: "hidden", opacity: 0 });
   assert.equal(recordRacePresentationEvent(view, "fall", 4), false);
@@ -33,7 +33,7 @@ test("WASTED shows the fall, covers the safe respawn, then reveals play", () => 
   assert.deepEqual(deathPose(view, 5.1, false), { phase: "hidden", opacity: 0 });
 });
 
-test("reduced motion has a static WASTED hold and no reveal animation", () => {
+test("reduced motion has a static BENCHED hold and no reveal animation", () => {
   const view = makeRacePresentation();
   recordRacePresentationEvent(view, "fall", 4);
   recordRacePresentationEvent(view, "respawn", 5);

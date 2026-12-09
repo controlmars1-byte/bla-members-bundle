@@ -60,7 +60,7 @@ spawnHead();
 
 // ---------- HUD / overlay ----------
 const ui = {
-  app: $("#app"), wasted: $("#wasted"), wastedStatus: $("#wasted-status"),
+  app: $("#app"), benched: $("#benched"), benchedStatus: $("#benched-status"),
   reel: $("#finish-reel"), reelTime: $("#reel-time"), reelLabel: $("#reel-time-label"), reelSkip: $("#reel-skip"),
   rocket: $("#rocket-mode"), rocketStatus: $("#rocket-status"),
   timer: $("#timer"), status: $("#status"), fill: $("#progress-fill"), obstacle: $("#obstacle-label"),
@@ -114,7 +114,6 @@ function setStatus(t) { ui.status.textContent = t; }
 function startRun() {
   clearFinishReel();
   finishFlair.clear();
-  ui.wastedStatus.textContent = "";
   p = makePlayerState(selected.id);
   presentation = makeRacePresentation();
   raceTime = -3; accumulator = 0; phase = "countdown";
@@ -210,15 +209,15 @@ function renderRacePresentation() {
     deathStage = visual.phase;
     if (deathStage === "hidden") {
       delete ui.app.dataset.death;
-      ui.wasted.hidden = true;
+      ui.benched.hidden = true;
+      ui.benchedStatus.textContent = "";
     } else {
       ui.app.dataset.death = deathStage;
-      ui.wasted.hidden = false;
-      if (deathStage === "falling") ui.wastedStatus.textContent = "Wasted. Resetting to safe court.";
-      if (deathStage === "recovering") ui.wastedStatus.textContent = "Back on safe court.";
+      ui.benched.hidden = false;
+      ui.benchedStatus.textContent = deathStage === "falling" ? "Benched. Resetting on safe court." : "Back on court.";
     }
   }
-  if (!ui.wasted.hidden) ui.wasted.style.opacity = String(visual.opacity);
+  if (!ui.benched.hidden) ui.benched.style.opacity = String(visual.opacity);
 }
 
 // ---------- main loop ----------
@@ -288,7 +287,7 @@ function frame(now) {
   }
 
   // HUD
-  if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(deathStage !== "hidden" ? "WASTED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
+  if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
   else if (phase === "finished") ui.timer.textContent = formatTime(p.finishTime ?? SIM.raceLimit);
   ui.fill.style.width = `${Math.min(100, (p.z / FINISH_Z) * 100).toFixed(1)}%`;
   ui.obstacle.textContent = obstacleLabelAt(p.z) || districtLabelAt(p.z);
