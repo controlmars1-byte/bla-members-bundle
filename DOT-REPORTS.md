@@ -4,6 +4,11 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 9 December 2026 — lolNBA court and hazards
+
+- [PR #103](https://github.com/controlmars1-byte/bla-members-bundle/pull/103) and [PR #108](https://github.com/controlmars1-byte/bla-members-bundle/pull/108) were deployed together on `1b3677f`. The night court and visual-only hoop flames went live along with two grounded-contact lava tiles on screen-left. Both CI runs passed, 48 combined local checks passed, and six production files matched the tested release.
+- [PR #109](https://github.com/controlmars1-byte/bla-members-bundle/pull/109) doubled the playable width from 12 m to 24 m and widened the crossings. All 52 local checks and [GitHub CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48266242008) passed. Keyboard and emulated phone touch entered the new outer lanes. The [live Render deployment](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dcchi1mc6qcc73dp7n0g) is on `c050036`; six public files matched the tested build. This did not enable multiplayer or ship Rocket Mode.
+
 ## 9 December 2026 — LOLNBA checkpoint and visuals
 
 - [PR #99](https://github.com/controlmars1-byte/bla-members-bundle/pull/99) is [live](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dcch3fm8bjmc73fj4ob0) on `55914d9`. It adds a breakable red halfway checkpoint, collision-safe respawns, a BENCHED transition and a checkered finish. [CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48260827801); 30 local checks passed and five live game files matched the tested revision. Physical-phone playthrough remains open.
