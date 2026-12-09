@@ -19,7 +19,8 @@ export function makeLeaderPickupRound({ bench, showLock = () => {} }) {
       const leader = activeLeader(racers);
       if (!leader || !racer || racer.bot || racer.dnf || racer.sim.finished || racer.sim.falling ||
           leader.id===racer.id || incoming.has(leader.id) || !held.delete(racer.id)) return null;
-      const hit = { shooter:racer.id, target:leader.id, at:tick+WARNING_TICKS };
+      const hit = { shooter:racer.id, target:leader.id, firedAt:tick,
+        from:{x:racer.sim.x ?? 0,z:racer.sim.z}, at:tick+WARNING_TICKS };
       incoming.set(hit.target, hit);
       showLock({...hit});
       return {...hit};
@@ -33,6 +34,19 @@ export function makeLeaderPickupRound({ bench, showLock = () => {} }) {
           bench(target, "leader-rocket");
         }
       }
+    },
+    has: (id) => held.has(id),
+    available: (id) => remaining.has(id),
+    visible(racers, tick) {
+      const byId=new Map(racers.map(r=>[r.id,r.sim]));
+      return Array.from(incoming.values()).flatMap(hit => {
+        const target=byId.get(hit.target);
+        if (!target || target.finished) return [];
+        const k=Math.min(1,Math.max(0,(tick-hit.firedAt)/(hit.at-hit.firedAt)));
+        return [{ target:hit.target, from:{...hit.from},
+          x:hit.from.x+((target.x ?? 0)-hit.from.x)*k,
+          z:hit.from.z+(target.z-hit.from.z)*k }];
+      });
     },
     remaining: () => remaining.size,
   };

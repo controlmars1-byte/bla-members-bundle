@@ -76,7 +76,7 @@ export async function startPilotServer({ port = 0, autoTick = true, ...pilotOpti
       }
       const token = /^Bearer ([A-Za-z0-9_-]{32})$/.exec(req.headers.authorization || "")?.[1];
       if (req.method === "GET" && pathname === "/api/state") return json(res, 200, pilot.state(token));
-      const action = new Map([["/api/avatar", "avatar"], ["/api/input", "input"], ["/api/queue", "queue"], ["/api/vote", "vote"]]).get(pathname);
+      const action = new Map([["/api/avatar", "avatar"], ["/api/input", "input"], ["/api/queue", "queue"], ["/api/vote", "vote"], ["/api/fire-rocket", "fire-rocket"]]).get(pathname);
       if (req.method === "POST" && action) return json(res, 200, pilot.apply(token, action, await jsonBody(req)));
       fail("UNKNOWN_ROUTE");
     } catch (e) {
@@ -107,3 +107,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const handle = await startPilotServer({ port });
   console.log(`Local lolNBA pilot: ${handle.origin}/ (only this computer)`);
 }
+
