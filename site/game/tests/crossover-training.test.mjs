@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GATE_COUNT, STEP_HZ, createCrossoverDrill, createSteeringInput } from "../training/crossover/drill.js";
+import { CROSSOVER_TIERS, GATE_COUNT, STEP_HZ, createCrossoverDrill, createSteeringInput } from "../training/crossover/drill.js";
 import { mountCrossoverDrill } from "../training/crossover/screen.js";
 
 test("lateral movement through all eight alternating gates builds but does not exceed ×2", () => {
@@ -130,4 +130,63 @@ test("page loop, keys and touch gate inputs update the HUD, pause safely and res
   assert.equal(text("progress"), "0 / 8");
   assert.equal(byId("left").disabled, false);
   assert.equal(byId("gate").hidden, false);
+});
+
+test("unlock conditions count verified consecutive dodges, not elapsed time or total clears", () => {
+  const replay = (tier, waitRatio, skipOdds) => {
+    const drill = createCrossoverDrill(tier);
+    let state = drill.view();
+    let unlocking = null;
+    for (let tick = 0; tick < 600 && !state.done; tick += 1) {
+      const aim = skipOdds && state.gate % 2 ? 0 : state.target;
+      const delta = aim - state.x;
+      state = drill.step(state.approach >= waitRatio && Math.abs(delta) > 0.03 ? Math.sign(delta) : 0);
+      if (state.targetMet && !unlocking) unlocking = state;
+    }
+    return { state, unlocking };
+  };
+  for (const wait of [0, 0.35]) {
+    for (let tier = 1; tier <= CROSSOVER_TIERS.length; tier += 1) {
+      const { state, unlocking } = replay(tier, wait, false);
+      assert.equal(unlocking.clears, CROSSOVER_TIERS[tier - 1].chainTarget);
+      assert.equal(unlocking.done, false);
+      assert.equal(unlocking.nextUnlocked, tier < CROSSOVER_TIERS.length);
+      assert.equal(state.targetMet, true);
+    }
+  }
+  const brokenRun = replay(1, 0, true);
+  assert.equal(brokenRun.state.clears, 4);
+  assert.equal(brokenRun.state.best, 1);
+  assert.equal(brokenRun.state.nextUnlocked, false);
+  assert.equal(brokenRun.unlocking, null);
+  assert.throws(() => createCrossoverDrill(4), RangeError);
+});
+
+test("the page cannot open the next tier until its chain is earned", () => {
+  const { win, frame, byId } = harness();
+  const text = (id) => byId(id).textContent;
+  const steerThenWait = (code, moving, waiting) => {
+    win.emit("keydown", { code });
+    frame(moving);
+    win.emit("keyup", { code });
+    frame(waiting);
+  };
+  byId("start").emit("click");
+  frame(1);
+  assert.match(text("tier"), /Tier 1/);
+  assert.equal(byId("next").hidden, true);
+  byId("next").emit("click");
+  assert.match(text("tier"), /Tier 1/);
+  steerThenWait("ArrowLeft", 13, 47);
+  steerThenWait("ArrowRight", 26, 26);
+  assert.equal(byId("next").disabled, true);
+  steerThenWait("ArrowLeft", 26, 26);
+  assert.equal(text("chain"), "3");
+  assert.match(text("goal"), /Tier 2 unlocked/);
+  assert.equal(byId("next").disabled, false);
+  byId("next").emit("click");
+  assert.match(text("tier"), /Tier 2/);
+  assert.equal(text("chain"), "0");
+  assert.match(text("goal"), /chain of 4/);
+  assert.equal(byId("next").hidden, true);
 });
