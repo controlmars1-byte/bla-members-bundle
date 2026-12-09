@@ -3,10 +3,12 @@
 import * as THREE from "three";
 import { PLAYER, SIM } from "./shared/constants.js";
 import { CHARACTERS, characterById } from "./shared/characters.js";
-import { FINISH_Z, obstacleLabelAt } from "./shared/course.js";
+import { COURSE, FINISH_Z, obstacleLabelAt, obstacleState } from "./shared/course.js";
 import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
 import { Arena } from "./arena.js";
 import { buildHead } from "./heads.js";
+import { makeRocketFlames, makeRocketRunway, presentRocketFlames } from "./graphics/rocket-visuals.js";
+import { rocketRampRise } from "./shared/rocket-mode.js";
 import { createHeadAssets } from "./graphics/head-assets.js";
 import { Input } from "./input.js";
 import { loadSteeringPreference, saveSteeringPreference } from "./steering.js";
@@ -36,15 +38,20 @@ const sun = new THREE.DirectionalLight("#ffe7b8", 1.6); sun.position.set(-18, 40
 const rim = new THREE.DirectionalLight("#65e6c1", 0.5); rim.position.set(20, 15, 40); scene.add(rim);
 
 const arena = new Arena(scene);
+const rocketPlatform = COURSE.find(o => o.type === "shot-clock-platform");
+const rocketRunway = makeRocketRunway(rocketPlatform.platformHalf);
+scene.add(rocketRunway);
 
 // ---------- player ----------
 let selected = CHARACTERS[0];
 let headMesh = null;
+const rocketFlames = makeRocketFlames();
 const attachHeadAsset = createHeadAssets({ THREE });
 let p = makePlayerState(selected.id);
 function spawnHead() {
   if (headMesh) scene.remove(headMesh);
   headMesh = buildHead(selected);
+  headMesh.add(rocketFlames);
   scene.add(headMesh);
   void attachHeadAsset(selected.id, headMesh, (rig) => rig === headMesh);
 }
@@ -53,6 +60,7 @@ spawnHead();
 // ---------- HUD / overlay ----------
 const ui = {
   app: $("#app"), benched: $("#benched"), benchedStatus: $("#benched-status"),
+  rocket: $("#rocket-mode"), rocketStatus: $("#rocket-status"),
   timer: $("#timer"), status: $("#status"), fill: $("#progress-fill"), obstacle: $("#obstacle-label"),
   overlay: $("#overlay"), kicker: $("#ov-kicker"), title: $("#ov-title"), copy: $("#ov-copy"),
   chars: $("#characters"), results: $("#results"), start: $("#btn-start"), perfBtn: $("#btn-perf"), perf: $("#perf"),
@@ -202,10 +210,14 @@ function frame(now) {
   }
 
   // obstacles animate from raceTime (frozen at 0 before the gun; visible so players can read the course)
-  arena.update(Math.max(0, raceTime));
+  const worldTime = Math.max(0, raceTime);
+  arena.update(worldTime);
+  const { dropped, yOffset } = obstacleState(rocketPlatform, worldTime).platform;
+  rocketRunway.position.y = yOffset;
 
   // head pose
-  headMesh.position.set(p.x, p.y, p.z);
+  const rise = p.grounded && !dropped && Math.abs(p.x) < rocketPlatform.platformHalf ? rocketRampRise(p.z) : 0;
+  headMesh.position.set(p.x, p.y + rise, p.z);
   headMesh.rotation.y = p.facing;
   const squash = p.dive > 0 ? 0.55 : p.stun > 0 ? 0.85 : 1;
   headMesh.scale.set(1 + (1 - squash) * 0.5, squash, 1 + (1 - squash) * 0.5);
@@ -214,6 +226,14 @@ function frame(now) {
 
   updateCamera(dt, snapCamera);
   renderRacePresentation();
+
+  const rocketTicks = phase === "running" ? p.rocketTicks : 0;
+  presentRocketFlames(rocketFlames, rocketTicks, reducedMotion.matches);
+  const rocketActive = rocketTicks > 0;
+  if (ui.rocket.hidden === rocketActive) {
+    ui.rocket.hidden = !rocketActive;
+    ui.rocketStatus.textContent = rocketActive ? "Rocket Mode: speed boost." : "";
+  }
 
   // HUD
   if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
@@ -233,6 +253,7 @@ window.__LOLNBA = {
     // Project the rendered avatar's centre using the same camera as the frame.
     const screenX = (debugProjection.set(0, PLAYER.radius, 0).applyMatrix4(headMesh.matrixWorld).project(camera).x + 1) * canvas.clientWidth / 2;
     return { phase, raceTime, x: p.x, y: p.y, z: p.z, screenX, finished: p.finished, finishTime: p.finishTime,
+      rocketTicks: p.rocketTicks, rocketFlameVisible: rocketFlames.visible,
       checkpointReached: p.checkpointReached, ribbonVisible: arena.checkpointRibbons.some(({ mesh }) => mesh.visible), deathStage };
   },
   renderer, SIM, version: "m1",
