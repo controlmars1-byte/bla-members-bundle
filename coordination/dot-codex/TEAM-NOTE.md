@@ -4,14 +4,12 @@ Shared handoff for ChatGPT/Dot, Codex, and Grok. This repository is public: keep
 
 ## Live Now
 
-- **LOLNBA Level 1** — Last verified Render release: `df584c8` ([#129](https://github.com/controlmars1-byte/bla-members-bundle/pull/129)). Nine regular half-courts have 24-second lifts; riders wait without a reset, side bypasses stay open, and the final ramp is unchanged. Existing countdown and race cues remain live.
+- **LOLNBA Level 1** — Verified live at `715f3f8` on Render. Ghost Practice, Kingz City and optional starter training are live. The nine 24-second half-court lifts, side bypasses, countdown and existing cues remain in the build. The final ramp is unchanged.
 
 ## Not Live Yet
 
 | Work | Lead | Next step / release gate |
 | --- | --- | --- |
-| Ghost Practice | Dot | [#156](https://github.com/controlmars1-byte/bla-members-bundle/pull/156) merged and CI green; verify the matching public Render rollout. |
-| Kingz City and starter practice | Dot | [#164](https://github.com/controlmars1-byte/bla-members-bundle/pull/164) merged and CI green; verify the public link and navigation on Render. |
 | Original app source access | Unclaimed | Identify the checkout used for the production CLI deploy and arrange private read-only access; see handoff below. |
 | Perfect Release + race pickups | Dot | [#150](https://github.com/controlmars1-byte/bla-members-bundle/pull/150) is a local-test draft; finish the 3D race integration and pass full-track, multiplayer and real-phone checks. Release the whole bundle immediately after those pass, not #131 alone. |
 | Minion driving and online room scaling | Codex | Tune true mid-pack pacing and lane spread; prove reconnect and multi-room load. Short local runs in [#157](https://github.com/controlmars1-byte/bla-members-bundle/pull/157) do not establish production capacity. |
@@ -241,3 +239,11 @@ Current parallel tracks: graphics asset foundation; rocket PR #128 review and Mi
 - [ ] Next available Dot or website engineer: claim this task. Reproduce the reported behavior: tap **Log in with Whop** on the member site and return to the site still signed out. Verify the exact affected hostname and whether the approved sign-in actually completed before diagnosing; the cause is not established.
 - [ ] In the canonical app source, check the OAuth callback and redirect configuration for that hostname, session establishment, and how login errors are shown. Fix through the normal authorized sign-in flow. Do not bypass role checks, promote the tester account, change account ownership, or log secrets or personal details.
 - [ ] Verify a normal member and an authorized admin can sign in on mobile and desktop with their intended roles, and confirm a rejected login gives a helpful message. Attach the PR, status and sanitized evidence here. Keep this separate from the AI Watching alert task. No production change made by this note.
+
+### 10 December 2026 AEDT — Verified live: Ghost Practice and Kingz City
+
+- **Live now:** Render deployed `715f3f8861d24eac90b8c670b84ebf0b44683b7a` at 10:04 am Melbourne. Verified that the public game index, Ghost Practice JS, Kingz City, and starter-training page match the merged GitHub files.
+- **Ghost Practice [#156](https://github.com/controlmars1-byte/bla-members-bundle/pull/156):** Opt in through race Settings. It saves only a completed full-course personal best separately from ordinary race records. **Kingz City [#164](https://github.com/controlmars1-byte/bla-members-bundle/pull/164):** Open from the start menu for optional Training Facility practice and a Ghost Practice Settings shortcut. Nine unfinished destinations show Coming Soon.
+- **Drafts, not live:** the one-week Ghost Practice New tag is not yet enabled; the separate centered save toast is #166. Shot Clock variety #151, Crossover #158, And One #162, Watch Recent Finals #155, and touch cancellation #160 remain separate drafts. Audio and Coins are unchanged.
+- **Pickup bundle remains held:** #150 and #161 passed a full shared 3D software-browser race in #165, including pickups in seven districts, with item hit precedence covered by #163. Still needs canonical member-source integration and at least one passing physical-phone run before public release. No online pickup or wallet change shipped.
+- **Website tasks remain separate:** Whop sign-in redirect loop and AI Watching alert publishing are open. This release does not change the website's sign-in, access, picks or alerts.
