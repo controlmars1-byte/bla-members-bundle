@@ -204,3 +204,12 @@ site/game/tests/course.test.mjs
 | FPS logged | Implemented; throttled mobile result not run here |
 | Draw calls logged | Implemented; throttled mobile result not run here |
 | Server-authority-ready obstacle motion | Implemented in shared pure module |
+
+
+## Graphics asset pipeline
+
+Stable art slots live in `graphics/asset-registry.js`. Each reviewed model slot has an ID, a procedural fallback, and a mobile byte/triangle/mesh budget. Empty model slots keep the existing procedural game art active. Models should be original, self-contained GLB files prepared in `art-inbox/lolnba/<asset>/` with a source note. Review the art in the inbox, then copy the approved GLB into `site/game/graphics/` and set its manifest `model` path. Never load directly from an inbox or external URL.
+
+Character head GLBs use the existing `graphics/head-assets.js` loader, which validates same-origin, bounded, static GLB content and keeps the procedural head visible on any load failure. Three.js remains pinned to 0.170.0. Vehicle, arena and prop registry slots are prepared for follow-up loaders and retain their procedural fallback until integration.
+
+Keep mobile assets within the per-slot budgets. Prefer a single mesh where practical, baked textures, no external buffer/image URLs, no runtime shadows on replacement heads, and test total draw calls and frame rate on a real phone before raising any budget. Animation-ready character assets should keep consistent forward/up axes and a documented rig; the current head replacement slot accepts static geometry only.
