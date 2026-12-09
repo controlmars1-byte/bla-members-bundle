@@ -706,6 +706,7 @@ var BLA_REGIONS = ["au", "us", "uk", "ca", "nz", "global"];
 var BLA_PICKEM_BOOKS = ["PrizePicks", "Underdog", "Pick6", "Betr", "Other"];
 var BLA_VENUES = ["Kalshi", "Novig", "Polymarket", "ProphetX", "Other"];
 var BLA_NOTIFY_KINDS = ["steam", "sharp", "middling", "pickem", "ladder", "live", "rocket"];
+var BLA_MEMBER_NOTIFY_KINDS = ["ai-watching", "today-bets", "rocket-challenge"];
 var BLA_REPORT_REASONS = ["spam", "off-topic", "abuse", "illegal", "other"];
 var BLA_RESERVED_NAMES = /^(admin|administrator|mod|mods|moderator|support|staff|team|official|system|root|help|blacklabel|black_label|blacklabelai|masterbot|master_bot|grok|bot)$/i;
 var BLA_FORUM_MAX = 600, BLA_REPLY_MAX = 200;
@@ -911,7 +912,7 @@ function blaFindTarget(doc, b) {
   if (!t) return {};
   return { t, target: b.replyId ? t.replies.find((r) => r.id === b.replyId) : t };
 }
-async function blaNotifView(kv2, userId) {
+async function blaNotifView(kv2, userId, memberTopics = false) {
   const p = await kv2.get(K.notify(userId)) ?? {};
   const on = p.on || {}, since = p.since || {}, prefs = {};
   for (const k of BLA_NOTIFY_KINDS) prefs[k] = !!on[k];
@@ -931,7 +932,17 @@ async function blaNotifView(kv2, userId) {
     }
   }
   items.sort((x, y) => String(y.at).localeCompare(String(x.at)));
-  return { prefs, items: items.slice(0, 30), unread: items.filter((i) => i.unread).length };
+  const out = { prefs, items: items.slice(0, 30), unread: items.filter((i) => i.unread).length };
+  if (memberTopics) {
+    out.topicSince = {};
+    out.topicPrefs = {};
+    for (const k of BLA_MEMBER_NOTIFY_KINDS) {
+      out.topicPrefs[k] = !!on[k];
+      if (out.topicPrefs[k] && since[k]) out.topicSince[k] = since[k];
+    }
+    out.memberScope = blaHmac("sha256", process.env.SESSION_SECRET || "").update("notify:" + userId).digest("base64url");
+  }
+  return out;
 }
 function blaFeedToken() {
   try {
@@ -3246,7 +3257,7 @@ async function handle(req, deps) {
     }
     case "notifications": {
       if (m !== "GET") return deny(405, "GET only");
-      return json2(200, await blaNotifView(kv2, user.id));
+      return json2(200, await blaNotifView(kv2, user.id, admin || user.roles.includes("member")));
     }
     case "notifications/prefs": {
       if (m !== "PUT") return deny(405, "PUT only");
@@ -3254,12 +3265,12 @@ async function handle(req, deps) {
       return blaLocked("notify:" + user.id, async () => {
         const p = await kv2.get(K.notify(user.id)) ?? {};
         const on = { ...p.on || {} }, since = { ...p.since || {} };
-        for (const k of BLA_NOTIFY_KINDS) if (typeof b[k] === "boolean") {
+        for (const k of admin || user.roles.includes("member") ? [...BLA_NOTIFY_KINDS, ...BLA_MEMBER_NOTIFY_KINDS] : BLA_NOTIFY_KINDS) if (typeof b[k] === "boolean") {
           if (b[k] && !on[k]) since[k] = now.toISOString();
           on[k] = b[k];
         }
         await kv2.set(K.notify(user.id), { ...p, on, since });
-        return json2(200, await blaNotifView(kv2, user.id));
+        return json2(200, await blaNotifView(kv2, user.id, admin || user.roles.includes("member")));
       });
     }
     case "notifications/seen": {
@@ -3267,7 +3278,7 @@ async function handle(req, deps) {
       return blaLocked("notify:" + user.id, async () => {
         const p = await kv2.get(K.notify(user.id)) ?? {};
         await kv2.set(K.notify(user.id), { ...p, seenAt: now.toISOString() });
-        return json2(200, await blaNotifView(kv2, user.id));
+        return json2(200, await blaNotifView(kv2, user.id, admin || user.roles.includes("member")));
       });
     }
     case "admin/bot-inbox": {

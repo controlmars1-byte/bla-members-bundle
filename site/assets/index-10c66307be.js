@@ -1,3 +1,4 @@
+import { memberTopics as blaMemberTopics, refreshMemberAlerts as blaRefreshMemberAlerts } from "./member-notification-topics.js";
 function Ug(e,t){for(var n=0;n<t.length;n++){const s=t[n];if(typeof s!="string"&&!Array.isArray(s)){for(const r in s)if(r!=="default"&&!(r in e)){const l=Object.getOwnPropertyDescriptor(s,r);l&&Object.defineProperty(e,r,l.get?l:{enumerable:!0,get:()=>s[r]})}}}return Object.freeze(Object.defineProperty(e,Symbol.toStringTag,{value:"Module"}))}(function(){const t=document.createElement("link").relList;if(t&&t.supports&&t.supports("modulepreload"))return;for(const r of document.querySelectorAll('link[rel="modulepreload"]'))s(r);new MutationObserver(r=>{for(const l of r)if(l.type==="childList")for(const i of l.addedNodes)i.tagName==="LINK"&&i.rel==="modulepreload"&&s(i)}).observe(document,{childList:!0,subtree:!0});function n(r){const l={};return r.integrity&&(l.integrity=r.integrity),r.referrerPolicy&&(l.referrerPolicy=r.referrerPolicy),r.crossOrigin==="use-credentials"?l.credentials="include":r.crossOrigin==="anonymous"?l.credentials="omit":l.credentials="same-origin",l}function s(r){if(r.ep)return;r.ep=!0;const l=n(r);fetch(r.href,l)}})();function Fg(e){return e&&e.__esModule&&Object.prototype.hasOwnProperty.call(e,"default")?e.default:e}var Bp={exports:{}},Al={},Cp={exports:{}},F={};/**
  * @license React
  * react.production.min.js
@@ -398,15 +399,76 @@ function blaSigned(v){return(v<0?"−":"+")+blaMoney(Math.abs(v))}
 function blaHost(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return"link"}}
 function blaForumIcon({size:z=18,...p}){return a.jsxs("svg",{xmlns:"http://www.w3.org/2000/svg",width:z,height:z,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",...p,children:[a.jsx("path",{d:"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"}),a.jsx("path",{d:"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"})]})}
 /* Alerts: one shared copy, refreshed every minute while the page is visible. */
-var blaNf={d:null,ls:new Set(),t:0,seen:new Set(),first:!0};
+var blaNf={d:null,raw:null,ls:new Set(),t:0,seen:new Set(),first:!0,seq:0,scope:null,member:{}};
+function blaNfLoadMember(scope){try{return JSON.parse(localStorage.getItem("ck.member-notify."+scope)||"{}")||{}}catch{return{}}}
+function blaNfStoreMember(){if(blaNf.scope)try{localStorage.setItem("ck.member-notify."+blaNf.scope,JSON.stringify(blaNf.member))}catch{}}
+function blaNfCombine(){
+  const d=blaNf.raw;if(!d)return;
+  const local=[];
+  for(const [k,v] of Object.entries(blaNf.member))if(d.topicSince?.[k]===v.since)local.push(...(v.inbox||[]));
+  const items=[...(d.items||[]),...local].sort((a,b)=>b.at.localeCompare(a.at)).slice(0,30);
+  blaNf.d={...d,prefs:{...d.prefs,...d.topicPrefs},items,unread:(d.unread||0)+local.filter(i=>i.unread).length};
+}
+function blaNfAccept(d){
+  const scope=d.memberScope||null;
+  if(blaNf.scope!==scope){blaNf.scope=scope;blaNf.member=scope?blaNfLoadMember(scope):{}}
+  blaNf.raw=d;blaNfCombine();blaNfEmit();
+}
+function blaNfWatchingKey(x){
+  if(!x||x.adminOnly||!x.player||!x.tipAEDT||!x.game||!x.market||x.line==null)return "";
+  const parts=[x.tipAEDT,x.game,x.player,x.market,x.line].map(v=>String(v).toLowerCase().replace(/\s+/g," ").trim());
+  return JSON.stringify(parts);
+}
+async function blaNfSnapshots(topics){
+  const out={},now=new Date();
+  if(topics["ai-watching"]){
+    const [greens,research]=await Promise.allSettled([Te("watchlist"),Te("research")]);
+    // If an endpoint temporarily fails, don't replace a sound baseline with an incomplete one.
+    if(greens.status==="fulfilled"&&research.status==="fulfilled"){
+      const rows=greens.value.rows||[], candidates=(research.value.research??kl)?.candidates||[];
+      out["ai-watching"]=[...rows,...candidates.filter(c=>c.verdict==="watching")].filter(c=>c.tipAEDT&&Date.parse(c.tipAEDT)>now.getTime()).map(blaNfWatchingKey);
+    }
+  }
+  if(topics["today-bets"]&&blaTab.ids.includes("bot")){
+    const today=blaTodayAEDT(now);
+    out["today-bets"]=blaAiSlips().filter(x=>x.date===today&&Number.isFinite(x.odds)&&x.odds>1&&!x.id.startsWith("Ai · Ladder day ")).map(x=>JSON.stringify([x.date,x.id,x.legs]));
+  }
+  if(topics["rocket-challenge"]){
+    const L=blaRkLadder();
+    out["rocket-challenge"]=L.t.rows.filter(r=>r.entry&&(r.status==="won"||r.status==="lost"||r.entry.statResult==="HIT"||r.status==="pending"&&!blaRkHide(r.day))).map(r=>JSON.stringify([L.key,r.day,r.status,r.entry.statResult||""]));
+  }
+  return out;
+}
+function blaNfOwnRead(){for(const x of Object.values(blaNf.member))for(const i of x.inbox||[])i.unread=false;blaNfStoreMember();blaNfCombine();blaNfEmit()}
+function blaNfOpen(it){
+  if(Object.hasOwn(blaMemberTopics,it.kind)){const target=blaMemberTopics[it.kind].tab;blaTabSet(target==="ai-watching"&&!blaTab.ids.includes(target)?"live-alerts":target);window.scrollTo({top:0,behavior:"auto"})}
+  else blaForumGo({forum:it.forum,thread:it.id});
+}
 function blaNfEmit(){blaNf.ls.forEach(f=>f())}
-async function blaNfLoad(){if(blaNf.off)return;try{const d=await Te("notifications"),items=d.items||[],fresh=items.filter(i=>i.unread&&!blaNf.seen.has(i.id));items.forEach(i=>blaNf.seen.add(i.id));!blaNf.first&&fresh.length&&blaNfShow(fresh);blaNf.first=!1;blaNf.d=d;blaNfEmit()}catch(e){e&&(e.status===401||e.status===403)&&(blaNf.off=!0)}}
+async function blaNfLoad(){
+  if(blaNf.off)return;
+  const seq=++blaNf.seq;
+  try{
+    const d=await Te("notifications");if(seq!==blaNf.seq)return;
+    blaNfAccept(d);
+    const items=d.items||[],fresh=items.filter(i=>i.unread&&!blaNf.seen.has(i.id));
+    items.forEach(i=>blaNf.seen.add(i.id));
+    if(!blaNf.first&&fresh.length)blaNfShow(fresh);
+    blaNf.first=!1;
+    if(!d.memberScope)return;
+    const topics=d.topicSince||{};
+    const snapshots=await blaNfSnapshots(topics);if(seq!==blaNf.seq)return;
+    const result=blaRefreshMemberAlerts(blaNf.member,topics,snapshots,new Date().toISOString());
+    blaNf.member=result.next;blaNfStoreMember();blaNfCombine();blaNfEmit();
+    if(result.fresh.length)blaNfShow(result.fresh);
+  }catch(e){if(seq===blaNf.seq&&e&&(e.status===401||e.status===403)){blaNf.off=!0;blaNf.raw=null;blaNf.d=null;blaNf.scope=null;blaNf.member={};blaNfEmit()}}
+}
 function blaNfStart(){if(blaNf.t)return;blaNf.t=1;blaNfLoad();setInterval(()=>{document.visibilityState==="visible"&&blaNfLoad()},6e4);document.addEventListener("visibilitychange",()=>{document.visibilityState==="visible"&&blaNfLoad()})}
 function blaUseNf(){S.useEffect(()=>{blaNfStart()},[]);return S.useSyncExternalStore(f=>(blaNf.ls.add(f),()=>{blaNf.ls.delete(f)}),()=>blaNf.d,()=>blaNf.d)}
-function blaNfSeen(){return Te("notifications/seen","POST",{}).then(d=>{blaNf.d=d;blaNfEmit()},()=>{})}
-async function blaNfPref(k,v){const prev=blaNf.d;if(prev){blaNf.d={...prev,prefs:{...prev.prefs,[k]:v}};blaNfEmit()}try{blaNf.d=await Te("notifications/prefs","PUT",{[k]:v});blaNfEmit()}catch(e){blaNf.d=prev;blaNfEmit();throw e}}
+function blaNfSeen(){blaNfOwnRead();const seq=blaNf.seq;return Te("notifications/seen","POST",{}).then(d=>{if(seq===blaNf.seq)blaNfAccept(d)},()=>{})}
+async function blaNfPref(k,v){++blaNf.seq;const d=await Te("notifications/prefs","PUT",{[k]:v});++blaNf.seq;blaNfAccept(d);await blaNfLoad()}
 function blaNfDevOn(){try{return localStorage.getItem("bla.nf.device")==="1"&&typeof Notification!="undefined"&&Notification.permission==="granted"}catch(e){return!1}}
-async function blaNfShow(items){if(!blaNfDevOn())return;const it=items[0],title=(it.priority==="high"?"Steam alert: ":"New post: ")+it.title,opts={body:(BLA_NF_NAMES[it.kind]||"Forums")+(items.length>1?" and "+(items.length-1)+" more":""),tag:"bla-forum"};try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration("/bla-notify/");if(r){await r.showNotification(title,opts);return}new Notification(title,opts)}catch(e){}}
+async function blaNfShow(items){if(!blaNfDevOn())return;const it=items[0],title=Object.hasOwn(blaMemberTopics,it.kind)?it.title:(it.priority==="high"?"Steam alert: ":"New post: ")+it.title,opts={body:(blaMemberTopics[it.kind]?.label||BLA_NF_NAMES[it.kind]||"Forums")+(items.length>1?" and "+(items.length-1)+" more":""),tag:Object.hasOwn(blaMemberTopics,it.kind)?"ck-"+it.kind:"bla-forum"};try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration("/bla-notify/");if(r){await r.showNotification(title,opts);return}new Notification(title,opts)}catch(e){}}
 async function blaNfDevice(on){try{if(!on){localStorage.setItem("bla.nf.device","0");return""}if(typeof Notification=="undefined")return"This browser can't show alerts.";try{navigator.serviceWorker&&await navigator.serviceWorker.register("/bla-notify-sw.js",{scope:"/bla-notify/"})}catch(e){}const p=await Notification.requestPermission();if(p!=="granted")return"Alerts are blocked for this site. Allow notifications in your browser settings, then try again.";localStorage.setItem("bla.nf.device","1");return""}catch(e){return"This browser can't show alerts."}}
 function blaNfBadge(){const d=blaUseNf(),n=d&&d.unread||0;return n?a.jsx("b",{className:"mb-slip-badge","data-testid":"forum-badge","aria-label":n+" unread forum alert"+(n===1?"":"s"),children:n>9?"9+":n}):null}
 var blaForumNav={want:null,ls:new Set()};
@@ -415,10 +477,10 @@ function blaBellForum({onClose:x}){
   const d=blaUseNf(),items=d&&d.items||[],on=!!(d&&d.prefs&&Object.keys(d.prefs).some(k=>d.prefs[k]));
   const seen=S.useRef(!1),mark=()=>{if(seen.current)return;seen.current=!0;blaNfSeen()};
   S.useEffect(()=>{if(!(d&&d.unread))return;const t=setTimeout(mark,1500);return()=>clearTimeout(t)},[d&&d.unread]);
-  const open=w=>{d&&d.unread&&mark();x&&x();blaForumGo(w)};
+  const open=it=>{d&&d.unread&&mark();x&&x();blaNfOpen(it)};
   return blaTvH("div",{className:"bla-bell-f","data-testid":"bell-forums"},
-    a.jsx("b",{className:"bla-bell-h",children:"Forums"}),
-    !d?a.jsx("p",{className:"fa-pop-p",children:"Loading forum alerts…"}):!on?a.jsx("p",{className:"fa-pop-p",children:"You're not following any forums yet."}):items.length?a.jsx("ul",{className:"bla-bell-l",children:items.slice(0,5).map(it=>a.jsx("li",{children:a.jsxs("button",{type:"button",className:"bla-bell-i"+(it.unread?" is-unread":""),onClick:()=>open({forum:it.forum,thread:it.id}),children:[a.jsx("span",{children:(it.priority==="high"?"Steam: ":"")+it.title}),a.jsx("small",{children:(BLA_NF_NAMES[it.kind]||"Forums")+" · "+blaAgo(it.at)})]})},it.id))}):a.jsx("p",{className:"fa-pop-p",children:"Nothing new in the forums you follow."}),
+    a.jsx("b",{className:"bla-bell-h",children:"Notifications"}),
+    !d?a.jsx("p",{className:"fa-pop-p",children:"Loading alerts…"}):!on?a.jsx("p",{className:"fa-pop-p",children:"You’re not following any topics yet."}):items.length?a.jsx("ul",{className:"bla-bell-l",children:items.slice(0,5).map(it=>a.jsx("li",{children:a.jsxs("button",{type:"button",className:"bla-bell-i"+(it.unread?" is-unread":""),onClick:()=>open(it),children:[a.jsx("span",{children:(it.priority==="high"?"Steam: ":"")+it.title}),a.jsx("small",{children:(blaMemberTopics[it.kind]?.label||BLA_NF_NAMES[it.kind]||"Forums")+" · "+blaAgo(it.at)})]})},it.id))}):a.jsx("p",{className:"fa-pop-p",children:"Nothing new in the topics you follow."}),
     a.jsx("button",{type:"button",className:"bla-linkbtn",onClick:()=>{d&&d.unread&&mark();x&&x();blaNotifyGo()},children:on?"All alerts and settings":"Choose what to follow"}));
 }
 function blaLikeBtn({id,replyId,likes,liked,mine,ro}){
@@ -655,12 +717,12 @@ function blaForumAlerts(){
   const toggle=async k=>{setB(k);setErr("");try{await blaNfPref(k,!prefs[k])}catch(e){setErr($a(e))}finally{setB("")}};
   const device=async()=>{setErr("");const m=await blaNfDevice(!dev);m?setErr(m):setDev(!dev)};
   return blaTvH("div",{className:"fm-alerts","data-testid":"forum-alerts"},
-    blaTvH("section",{className:"fm-card"},a.jsx("h3",{children:"What to follow"}),a.jsx("p",{className:"fm-small",children:"Everything starts switched off. New posts in what you follow show here and on the bell."}),
-      a.jsx("ul",{className:"fm-switches",children:BLA_NF_KINDS.filter(k=>k!=="live"||BLA_LIVE_CHAT).map(k=>a.jsx("li",{children:a.jsxs("label",{className:"fm-switch",children:[a.jsx("input",{type:"checkbox",checked:!!prefs[k],disabled:!d,"data-kind":k,onChange:()=>toggle(k)}),a.jsx("span",{children:BLA_NF_NAMES[k]})]})},k))}),
+    blaTvH("section",{className:"fm-card"},a.jsx("h3",{children:"What to follow"}),a.jsx("p",{className:"fm-small",children:"New topics are off by default. Follow each one separately. Updates show here and in the bell. Device alerts work while COURT KINGZ is open."}),
+      a.jsx("ul",{className:"fm-switches",children:[...(d?.memberScope ? Object.keys(blaMemberTopics) : []),...BLA_NF_KINDS.filter(k=>k!=="live"||BLA_LIVE_CHAT)].map(k=>a.jsx("li",{children:a.jsxs("label",{className:"fm-switch",children:[a.jsx("input",{type:"checkbox",checked:!!prefs[k],disabled:!d||!!b,"data-kind":k,onChange:()=>toggle(k)}),a.jsx("span",{children:blaMemberTopics[k]?.label||BLA_NF_NAMES[k]})]})},k))}),
       a.jsx("button",{type:"button",className:"bt-btn is-ghost",onClick:device,children:dev?"Stop alerts on this device":"Also alert me on this device while Black Label is open"}),
       err?a.jsx("p",{className:"bt-warn",role:"alert",children:err}):null),
     blaTvH("section",{className:"fm-card"},blaTvH("div",{className:"fm-row"},a.jsx("h3",{children:"Latest alerts"}),d&&d.unread?a.jsx("button",{type:"button",className:"bla-linkbtn",onClick:blaNfSeen,children:"Mark all as read"}):null),
-      d&&d.items&&d.items.length?a.jsx("ul",{className:"fm-inbox",children:d.items.map(it=>a.jsx("li",{children:a.jsxs("button",{type:"button",className:"bla-bell-i"+(it.unread?" is-unread":""),onClick:()=>{it.unread&&blaNfSeen();blaForumGo({forum:it.forum,thread:it.id})},children:[a.jsx("span",{children:(it.priority==="high"?"Steam: ":"")+it.title}),a.jsx("small",{children:(BLA_NF_NAMES[it.kind]||"Forums")+" · "+blaAgo(it.at)})]})},it.id))}):a.jsx("p",{className:"fm-small",children:"No alerts yet."})));
+      d&&d.items&&d.items.length?a.jsx("ul",{className:"fm-inbox",children:d.items.map(it=>a.jsx("li",{children:a.jsxs("button",{type:"button",className:"bla-bell-i"+(it.unread?" is-unread":""),onClick:()=>{it.unread&&blaNfSeen();blaNfOpen(it)},children:[a.jsx("span",{children:(it.priority==="high"?"Steam: ":"")+it.title}),a.jsx("small",{children:(blaMemberTopics[it.kind]?.label||BLA_NF_NAMES[it.kind]||"Forums")+" · "+blaAgo(it.at)})]})},it.id))}):a.jsx("p",{className:"fm-small",children:"No alerts yet."})));
 }
 function blaBotInbox(){
   const[d,setD]=S.useState(null),[err,setErr]=S.useState(""),[copied,setCopied]=S.useState(!1);
