@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COURT KINGZ • And One rules fixture</title>
+<style>
+  body { background: #151211; color: #fff1db; font: 16px system-ui; max-width: 38rem; margin: 2rem auto; padding: 0 1rem; }
+  button { background: #ffd076; color: #211809; padding: .7rem; margin: .15rem; border-radius: .35rem; font: inherit; border: 0; }
+  button:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+  output { display: block; min-height: 2rem; margin: 1rem 0; }
+</style>
+</head>
+<body>
+<h1>And One</h1>
+<p>Training rules fixture. These buttons simulate verified game events. Nothing connects to the game, rankings or wallet.</p>
+<button data-action="good" type="button">Clean recovery + trick</button>
+<button data-action="duplicate" type="button">Replay the same events</button>
+<button data-action="late" type="button">Trick too late</button>
+<button data-action="bench" type="button">Bench before trick</button>
+<output id="result" aria-live="polite">Choose a sequence.</output>
+<script type="module">
+  import { createAndOneTraining } from "../../shared/and-one-training.js";
+  const hit = { id: 1, kind: "contact", source: "opponent-bump" };
+  const recover = { id: 2, kind: "control-restored", contactId: 1 };
+  const trick = { id: 3, kind: "trick-landed" };
+  const result = document.getElementById("result");
+  for (const button of document.querySelectorAll("[data-action]")) {
+    button.addEventListener("click", () => {
+      const drill = createAndOneTraining({ tickRate: 60 });
+      const action = button.dataset.action;
+      drill.step(0, [hit]);
+      drill.step(24, [recover]);
+      if (action === "bench") drill.step(40, [{ id: 3, kind: "bench" }]);
+      const scored = drill.step(action === "late" ? 150 : 72, [action === "bench" ? { ...trick, id: 4 } : trick]);
+      const latest = action === "duplicate" ? drill.step(73, [hit, recover, trick]) : scored;
+      result.textContent = latest.trainingCount === 1
+        ? action === "duplicate" ? "AND ONE ×1 — replay ignored." : "AND ONE ×1 — recovery and trick verified."
+        : "No And One credit.";
+    });
+  }
+</script>
+</body>
+</html>
