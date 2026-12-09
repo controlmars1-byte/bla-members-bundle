@@ -55,7 +55,10 @@ body.has-mouse .touch{display:none}
 .primary:active{transform:translateY(2px);box-shadow:none}
 .hint{font-size:10px;color:#8291aa;letter-spacing:.6px;margin:14px 0 4px}
 .legal{font-size:9px;color:#6f7d94;margin:0}
-button:focus-visible{outline:2px solid white;outline-offset:3px}
+.control-settings{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;margin-top:16px;font-size:12px;font-weight:800}
+.control-settings select{min-height:38px;color:var(--white);background:#27364d;border:1px solid #536383;border-radius:8px;font:inherit;padding:4px 10px}
+.control-settings p{flex-basis:100%;margin:0;color:#aab6cb;font-size:10px;font-weight:500}
+button:focus-visible,select:focus-visible{outline:2px solid white;outline-offset:3px}
 
 @media(max-width:480px){
   .card h1{font-size:24px}

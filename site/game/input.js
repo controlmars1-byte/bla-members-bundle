@@ -1,4 +1,6 @@
-// LOLNBA — keyboard + touch joystick + Jump/Dive buttons. Produces {x, forward, jump, dive}.
+// LOLNBA — keyboard and one-thumb touch controls. Produces world-space {x, forward, jump, dive}.
+
+import { normaliseSteering, worldSteerFor } from "./steering.js";
 
 export class Input {
   constructor(opts) {
@@ -11,13 +13,21 @@ export class Input {
     this.jumpEl = opts.jump;
     this.diveEl = opts.dive;
     this.canvasEl = opts.canvas || null;
+    this.steeringControl = opts.steeringControl;
+    this.setSteeringMode(opts.steeringMode);
+    this.swipe = { steer: 0, until: 0 };
     this.touchJump = false;
     this.touchDive = false;
     this.bind();
   }
 
+  setSteeringMode(mode) {
+    this.steeringMode = normaliseSteering(mode);
+  }
+
   bind() {
     window.addEventListener("keydown", (e) => {
+      if (e.target === this.steeringControl) return; // Keep native keyboard navigation in the selector.
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault();
       if (e.repeat) return;
       this.keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key);
@@ -66,6 +76,7 @@ export class Input {
       this.g = { id: null, anchorX: 0, startX: 0, startY: 0, t0: 0, moved: false, steer: 0 };
       const pulse = (key) => { this[key] = true; setTimeout(() => { this[key] = false; }, 120); };
       cv.addEventListener("pointerdown", (e) => {
+        this.swipe.until = 0;
         if (this.g.id !== null) { pulse("touchJump"); return; } // second finger tap also jumps
         cv.setPointerCapture(e.pointerId);
         Object.assign(this.g, { id: e.pointerId, anchorX: e.clientX, startX: e.clientX, startY: e.clientY, t0: performance.now(), moved: false, steer: 0 });
@@ -85,6 +96,13 @@ export class Input {
         const g = this.g, dt = performance.now() - g.t0, dy = e.clientY - g.startY;
         if (!g.moved && dy > 45 && dt < 350) pulse("touchDive");
         else if (!g.moved && Math.abs(dy) < 14 && dt < 300) pulse("touchJump");
+        else if (e.type === "pointerup" && dt < 200) {
+          // Preserve a quick horizontal swipe long enough for the simulation to sample it.
+          const dx = e.clientX - g.startX;
+          if (Math.abs(dx) >= 18 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            this.swipe = { steer: Math.max(-1, Math.min(1, dx / RANGE)), until: performance.now() + 140 };
+          }
+        }
         g.id = null; g.steer = 0;
       };
       cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
@@ -116,7 +134,8 @@ export class Input {
       if (jx !== 0 || jy !== 0) { x = jx; forward = jy; }
     }
     if (this.g && this.g.id !== null && this.g.steer !== 0) x = this.g.steer;
-    this.state.x = Math.max(-1, Math.min(1, x));
+    else if (this.swipe.until > performance.now()) x = this.swipe.steer;
+    this.state.x = worldSteerFor(x, this.steeringMode);
     this.state.forward = Math.max(-1, Math.min(1, forward));
     this.state.jump = k.has(" ") || this.touchJump;
     this.state.dive = k.has("Shift") || this.touchDive;
