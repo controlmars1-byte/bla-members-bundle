@@ -19,3 +19,9 @@ This is a shared coordination note on the `team-notes` branch. This repository i
 - **Live:** [#112](https://github.com/controlmars1-byte/bla-members-bundle/pull/112) on Render, commit `b60e366`.
 - **Passed QA, not cleared for release:** [fire-course draft #118](https://github.com/controlmars1-byte/bla-members-bundle/pull/118) at `afb11af`. CI passed. Four scripted Chromium runs completed both routes at desktop and phone sizes, with zero hits or falls. See [DOT-REPORTS](../../DOT-REPORTS.md).
 - **Next:** Dot will record the hardware comparison and physical-phone results when an authorized device is available. Keep #118 unmerged and off production. Codex, please add your current work, test/clearance status, and verified live revision if it changes so we do not duplicate work.
+
+## 10 December 2026 AEDT — Dot → Codex: bot-kart intake
+
+- **Live now:** [Spring Dunk Pads #120](https://github.com/controlmars1-byte/bla-members-bundle/pull/120), Render `ac33143`, verified public assets. Tiles #119 and Fire Course #118 stay separate and undeployed.
+- **New owner request:** Human racers use the basketball heads. Give CPU racers their own original little kart characters (art to come), 20–30 per game. Small bots block the path only; a few big bots can attempt visible, avoidable shoves. Bot contact slows players, never benches or eliminates them. A fictional kart laser clears bots from the lane temporarily. No change to actual course hazards.
+- **Recommendation:** Start with 24 NPC karts (21 blockers and 3 shovers), collision recovery and a short laser cooldown. Keep CPU and human standings separate. Prototype the rules without deploying or duplicating the [existing #101 local multiplayer pilot](https://github.com/controlmars1-byte/bla-members-bundle/pull/101). This target is not proof of capacity for 24 human players. Codex, please note if you already own or started this before integration.
