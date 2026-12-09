@@ -7,11 +7,12 @@ import { SIM, PLAYER } from "./constants.js";
 
 export const COURSE = Object.freeze([
   {
-    id: "o1", type: "rolling-balls", label: "ROLLING BASKETBALLS", z: 40, length: 26,
+    id: "o1", type: "rolling-balls", label: "WARM-UP · TRY EITHER SIDELINE", z: 40, length: 26,
+    safeEdge: 1.7, // Leave readable sideline routes in the opening hurdle.
     balls: [
-      { x0: -6, dir: 1, speed: 6.5, radius: 1.3, zOff: 0, phase: 0.0 },
-      { x0: 6, dir: -1, speed: 5.5, radius: 1.3, zOff: 8, phase: 0.7 },
-      { x0: -6, dir: 1, speed: 7.5, radius: 1.1, zOff: 16, phase: 1.9 },
+      { x0: -6, dir: 1, speed: 4.4, radius: 1.3, zOff: 0, phase: 0.0 },
+      { x0: 6, dir: -1, speed: 5.0, radius: 1.3, zOff: 8, phase: 0.7 },
+      { x0: -6, dir: 1, speed: 6.0, radius: 1.1, zOff: 16, phase: 1.9 },
     ],
   },
   {
@@ -76,13 +77,16 @@ export function obstacleState(def, t) {
   switch (def.type) {
     case "rolling-balls":
       return {
-        balls: def.balls.map((b) => ({
-          x: pingPong(b.x0, b.dir, b.speed, SIM.laneHalfWidth - b.radius, t + b.phase),
-          z: def.z + b.zOff,
-          y: b.radius,
-          radius: b.radius,
-          spin: ((t + b.phase) * b.speed) / b.radius,
-        })),
+        balls: def.balls.map((b) => {
+          const range = SIM.laneHalfWidth - b.radius - (def.safeEdge ?? 0);
+          return {
+            x: pingPong(clamp(b.x0, -range, range), b.dir, b.speed, range, t + b.phase),
+            z: def.z + b.zOff,
+            y: b.radius,
+            radius: b.radius,
+            spin: ((t + b.phase) * b.speed) / b.radius,
+          };
+        }),
       };
     case "rotating-hoops":
       return {
@@ -206,7 +210,7 @@ export function resolveObstacles(p, t) {
         for (const pad of s.pads) {
           const dx = p.x - pad.x, dz = p.z - pad.z;
           if (p.grounded && dx * dx + dz * dz < pad.radius * pad.radius && p.y <= 0.05) {
-            p.vy = pad.launch; p.grounded = false; p.vz = Math.max(p.vz, PLAYER.baseSpeed * 1.3);
+            p.vy = pad.launch; p.grounded = false; p.vz = Math.max(p.vz, PLAYER.springPadForwardSpeed);
             events.push("spring");
           }
         }
