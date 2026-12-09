@@ -4,6 +4,11 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 9 December 2026 — Local multiplayer reconnect passed
+
+- Existing [draft #101](https://github.com/controlmars1-byte/bla-members-bundle/pull/101), head `250518ba`, now includes the loopback-only two-browser pilot. Two isolated Chromium sessions joined the 13-second lobby, chose avatars, and received the same authoritative start and deadline. One browser lost network mid-race and reloaded; it returned with the same identity, race and server progress, and both saw identical unique server-calculated placements. Server rejected client position and finish claims. 65 game tests passed, two optional asset tests were skipped, and none failed. This did not ship a public lobby, full-length multiplayer or validate 80-player concurrency.
+- The local acceptance gate passed. Grayscale WASTED and the Air King finish presentation are now in progress on a separate branch; additional controls, hazards and heads remain queued.
+
 ## 9 December 2026 — lolNBA multiplayer pilot gate and Round 3 backlog
 
 - **In progress:** Extend the 13-second avatar-lock and tournament draft [#101](https://github.com/controlmars1-byte/bla-members-bundle/pull/101). First acceptance is two separate browser clients joining one loopback-only lobby, choosing avatars, starting together on the server clock, reconnecting during the same race without duplicated identity/progress, and reaching a finish scored by the server. Client inputs only; clients cannot declare positions or finishes. The local pilot is not production, not a full-length multiplayer rollout, and not proof of 80-player capacity.
