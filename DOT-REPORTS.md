@@ -4,6 +4,11 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 10 December 2026 AEDT — Disappearing Tiles released
+
+- Owner approved [#119](https://github.com/controlmars1-byte/bla-members-bundle/pull/119) separately. Integrated with #120 at `e74afb2`; 61 local tests passed, two skipped, no failures. Desktop and phone-sized Chromium checked the two-lane opening and single-lane later crossing, and confirmed red/green spring pads still work. [GitHub CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48394477051).
+- Production merge `053348edf382af90b6a9284f29a645731c3d918a`; Render `dep-dccrc0uq1p3s738t8pt0` live. Public game entry and five runtime files matched the tested snapshot. Real-phone playthrough pending. #118 and the bot playtest did not deploy to production.
+
 ## 10 December 2026 AEDT — Spring Dunk Pads released
 
 - Owner approved [#120](https://github.com/controlmars1-byte/bla-members-bundle/pull/120) only. [GitHub CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48391635952); merged as `ac33143aec51c7c8242e8361d846d70e6a3584cf`. Render deploy `dep-dccr5cjrjlhs73a0inl0` is live; public game entry and seven JS assets were byte-identical to the tested snapshot.
