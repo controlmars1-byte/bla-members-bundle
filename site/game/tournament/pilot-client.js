@@ -122,7 +122,7 @@ function render(view) {
   const currentRound = room.round ? room.id + ":" + room.round.number : null;
   if (currentRound !== inputRound) {
     inputRound = currentRound;
-    if (room.round && (keys.size || pointers.size)) sendInput();
+    if (room.round) sendInput(); // On reload, release stale controls using the latest server sequence.
   }
 }
 

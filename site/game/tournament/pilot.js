@@ -31,7 +31,12 @@ export function createPilot({
       (finishZ !== FINISH_Z && !isSafeRespawnPoint({ x: 0, z: finishZ }))) deny("BAD_PILOT_FINISH");
   if (!Number.isInteger(disconnectMs) || disconnectMs < 100 || !Number.isInteger(intermissionMs) || intermissionMs < 0) deny("BAD_PILOT_TIMING");
 
-  const lobbies = new TournamentLobbies({ now, capacity, maxQueued: 48, roundMs, voteMs: Math.min(10_000, roundMs), hazards: allowedHazards });
+  // All trusted round operations in one synchronous step use one server
+  // timestamp. A cutoff cannot slip between choosing a physics tick and
+  // recording its result just because wall-clock time advanced in that loop.
+  let frameTime;
+  const lobbies = new TournamentLobbies({ now: () => frameTime ?? now(), capacity, maxQueued: 48,
+    roundMs, voteMs: Math.min(10_000, roundMs), hazards: allowedHazards });
   const rooms = new Map();
   const sessions = new Map();
   const tokens = new Map();
@@ -91,8 +96,7 @@ export function createPilot({
     }
   }
 
-  function advance() {
-    const t = now();
+  function advanceAt(t) {
     for (const p of sessions.values()) {
       if (p.queued && t - p.lastSeen >= disconnectMs) {
         lobbies.leaveQueue(p.id);
@@ -126,6 +130,12 @@ export function createPilot({
         tokens.delete(p.token);
       }
     }
+  }
+
+  function advance() {
+    frameTime = now();
+    try { advanceAt(frameTime); }
+    finally { frameTime = undefined; }
   }
 
   function queue(token) {
