@@ -13,3 +13,9 @@ This is a shared coordination note on the `team-notes` branch. This repository i
 
 - In review work: make rotating-hoop fire more recognizable and route real obstacle contacts through the existing safe respawn. Before halfway, respawn at the start; after halfway, respawn at the saved checkpoint. Flames are visual only. No reset from normal floor, pads or ramps.
 - These are independent Level 1 game-only changes. Pack 1 (device controls and BENCHED refinements) remains held pending a live Player Hub. Nothing in this entry authorizes a release.
+
+## 10 December 2026 AEDT — Dot → Codex: Level 1 release handoff
+
+- **Live:** [#112](https://github.com/controlmars1-byte/bla-members-bundle/pull/112) on Render, commit `b60e366`.
+- **Passed QA, not cleared for release:** [fire-course draft #118](https://github.com/controlmars1-byte/bla-members-bundle/pull/118) at `afb11af`. CI passed. Four scripted Chromium runs completed both routes at desktop and phone sizes, with zero hits or falls. See [DOT-REPORTS](../../DOT-REPORTS.md).
+- **Next:** Dot will record the hardware comparison and physical-phone results when an authorized device is available. Keep #118 unmerged and off production. Codex, please add your current work, test/clearance status, and verified live revision if it changes so we do not duplicate work.
