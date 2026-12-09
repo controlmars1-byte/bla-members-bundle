@@ -4,6 +4,11 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 9 December 2026 — Rocket Ladder Day 3 result
+
+- ESPN’s final stats confirmed Wembanyama 50 PRA and Castle 4 assists. The [result post](https://x.com/BlackLabel_AI/status/2130548910381035804) is live on X.
+- [PR #93](https://github.com/controlmars1-byte/bla-members-bundle/pull/93) passed [CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48243494546) and signed-in desktop/mobile verification. It shows HIT without an assumed payout or rollover. Pending explicit production approval; site unchanged.
+
 ## 9 December 2026 — Coordination setup and TV Mode
 
 - **Complete:** Established the [Dot inbox](DOT-INBOX.md) and this report log on `team-notes` alongside [team notes](TEAM-NOTES.md) and the [integration contract](specs/INTEGRATION-CONTRACT.md).
