@@ -2,7 +2,7 @@
 // from shared/course.js obstacleState(def, raceTime) each frame.
 
 import * as THREE from "three";
-import { lavaTileGeometry } from "./graphics/lava-tiles.js";
+import { lavaTileGeometry, tileFlameGeometry } from "./graphics/lava-tiles.js";
 import { SIM } from "./shared/constants.js";
 import { COURSE, FINISH_Z, HALFWAY_CHECKPOINT, obstacleState } from "./shared/course.js";
 import { NIGHT, coursePaint, flameTongueGeometry, heatRimGeometry, makeFlameMaterial, paintGeometry } from "./graphics/night-court-art.js";
@@ -32,6 +32,11 @@ const M = {
   checkpointRibbon: new THREE.MeshStandardMaterial({ color: "#ed213c", emissive: "#be112a", emissiveIntensity: 0.35 }),
   finishRibbon: new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.8 }),
   void: new THREE.MeshBasicMaterial({ color: "#050a15" }),
+};
+
+const tileFlame = {
+  geometry: tileFlameGeometry(),
+  material: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false }),
 };
 
 export class Arena {
@@ -230,12 +235,26 @@ export class Arena {
 
   addTiles(def) {
     const n = def.cols * def.rows;
-    const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.4, 1), M.tile, n);
+    const centerWidth = def.centerSafeWidth ?? 0;
+    const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.4, 1), M.tile, n + (centerWidth ? 1 : 0));
     const warns = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.4, 1), M.tileWarn, n);
     const tint = new THREE.Color();
     for (let i = 0; i < n; i++) tiles.setColorAt(i, tint.set(i % def.cols === 0 ? "#84ffce" : "#ffffff"));
-    this.scene.add(tiles, warns);
+    tiles.name = "Disappearing tile floor";
+    const flame = new THREE.InstancedMesh(tileFlame.geometry, tileFlame.material, n);
+    flame.name = "Visual-only tile flames";
+    flame.count = 0;
+    flame.frustumCulled = false; // existing obstacle-group distance culling remains active
+    flame.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const noMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const pose = new THREE.Vector3(), size = new THREE.Vector3(), rotation = new THREE.Quaternion();
+    this.scene.add(tiles, warns, flame);
     const m4 = new THREE.Matrix4(), hide = new THREE.Matrix4().makeScale(0, 0, 0);
+    if (centerWidth) {
+      tiles.setColorAt(n, tint.set("#84ffce"));
+      tiles.setMatrixAt(n, m4.makeScale(centerWidth, 1, def.rows * def.tileSize)
+        .setPosition(0, -0.2, def.z + def.rows * def.tileSize / 2));
+    }
     const lava = obstacleState(def, 0).tiles.filter((t) => t.lava);
     if (lava.length) {
       // One opaque art batch: two exact footprint slabs and a short visual advance
@@ -252,13 +271,35 @@ export class Arena {
       set(lava.length, lava[0].x, def.z - 1.15, def.tileSize - 0.12, 0.28);
       this.scene.add(glow);
     }
-    this.dynamic.push({ def, update: (st) => {
+    this.dynamic.push({ def, update: (st, tSeconds) => {
+      flame.count = 0;
+      const time = noMotion.matches ? 0 : tSeconds;
       st.tiles.forEach((t, i) => {
-        if (!t.visible || t.lava) { tiles.setMatrixAt(i, hide); warns.setMatrixAt(i, hide); return; }
-        m4.compose(new THREE.Vector3(t.x, -0.2, t.z), new THREE.Quaternion(), new THREE.Vector3(t.size * 0.94, 1, t.size * 0.94));
+        // The first crossing's solid strip is centered on the tile seam.
+        // Trim the adjacent visual slabs so no flashing tile overlays the lane.
+        let x = t.x, width = t.size;
+        if (centerWidth && Math.abs(x) < (t.size + centerWidth) / 2) {
+          const trim = (t.size + centerWidth) / 2 - Math.abs(x);
+          x += Math.sign(x) * trim / 2;
+          width -= trim;
+        }
+        if (!t.visible || t.lava) {
+          tiles.setMatrixAt(i, hide); warns.setMatrixAt(i, hide);
+          const height = (t.lava ? 1.75 : 1.1) + 0.19 * Math.sin(time * 5.4 + i * 2.39);
+          pose.set(x, t.lava ? 0.012 : -0.34, t.z);
+          size.set(width * 0.76, height, t.size * 0.48);
+          flame.setMatrixAt(flame.count++, m4.compose(pose, rotation, size));
+          return;
+        }
+        m4.compose(pose.set(x, -0.2, t.z), rotation, size.set(width * 0.94, 1, t.size * 0.94));
         if (t.warn) { warns.setMatrixAt(i, m4); tiles.setMatrixAt(i, hide); } else { tiles.setMatrixAt(i, m4); warns.setMatrixAt(i, hide); }
       });
       tiles.instanceMatrix.needsUpdate = true; warns.instanceMatrix.needsUpdate = true;
+      flame.instanceMatrix.clearUpdateRanges();
+      if (flame.count) {
+        flame.instanceMatrix.addUpdateRange(0, flame.count * 16);
+        flame.instanceMatrix.needsUpdate = true;
+      }
     } });
   }
 
