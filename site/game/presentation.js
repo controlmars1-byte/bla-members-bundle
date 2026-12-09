@@ -45,3 +45,13 @@ export function deathPose(state, raceTime, reduceMotion) {
   if (reduceMotion || elapsed >= DEATH_HOLD_SECONDS + DEATH_REVEAL_SECONDS) return NO_DEATH;
   return { phase: "revealing", opacity: Math.min(1, 1 - (elapsed - DEATH_HOLD_SECONDS) / DEATH_REVEAL_SECONDS) };
 }
+
+// Wall-clock playback after the race timer has stopped. No game state is owned here.
+export const FINISH_REEL_MS = 4200;
+
+export function finishReelPlan(finishTime, dnf, reduceMotion) {
+  if (dnf || !Number.isFinite(finishTime) || finishTime <= 0) return null;
+  return reduceMotion
+    ? { motion: "still", dismissAfter: null, action: "View results" }
+    : { motion: "reel", dismissAfter: FINISH_REEL_MS, action: "Skip to results" };
+}

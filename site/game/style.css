@@ -33,16 +33,17 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--white);overflow:
 .action:active{transform:translateY(3px);box-shadow:none}
 body.has-mouse .touch{display:none}
 
-/* Original grey fall/recovery cover, distinct from the results overlay. */
-.benched{position:absolute;inset:0;z-index:2;display:grid;align-content:center;justify-items:center;gap:8px;pointer-events:none;background:#23262bcc;color:#fff;text-align:center;padding:18px}
-.benched[hidden]{display:none}
-.benched strong{font-size:clamp(3rem,12vw,7rem);font-weight:1000;line-height:1;letter-spacing:.08em;text-shadow:0 2px 12px #000}
-.benched-kicker{font-size:11px;font-weight:900;letter-spacing:.36em}
-.benched-copy{font-size:13px;color:#f2f3f4}
+/* Grayscale courtside signal. An opaque hold masks the camera snap to safe court. */
+.wasted{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:18px;pointer-events:none;background:#080a0c8c;color:#fff;text-align:center}
+.wasted[hidden]{display:none}
+.wasted-scoreboard{width:min(530px,100%);display:grid;gap:8px;padding:16px 12px 19px;border-block:3px double #e7e9eb;background:#101215f0;box-shadow:0 14px 48px #000c}
+.wasted-scoreboard strong{font-size:clamp(2.55rem,13vw,6.8rem);font-weight:1000;line-height:.97;letter-spacing:.025em;text-transform:uppercase}
+.wasted-kicker{font-size:10px;font-weight:900;letter-spacing:.24em}
+.wasted-copy{font-size:13px;color:#e2e4e6}
 .benched-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#app[data-death="falling"] #gl{filter:grayscale(1) brightness(.65)}
-#app[data-death="recovering"] .benched,#app[data-death="revealing"] .benched{background:#23262b}
-@media(prefers-reduced-motion:reduce){#app[data-death="falling"] #gl{filter:none} .benched strong{text-shadow:none}}
+#app[data-death="falling"] :is(#gl,#hud){filter:grayscale(1) brightness(.67)}
+#app[data-death="recovering"] .wasted,#app[data-death="revealing"] .wasted{background:#111316}
+@media(prefers-reduced-motion:reduce){#app[data-death="falling"] :is(#gl,#hud){filter:none}.wasted{background:#111316}}
 
 /* Overlay */
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#09101ccc,#09101c88 40%,#09101ccc);padding:16px;overflow:auto}
@@ -90,3 +91,28 @@ button:focus-visible,select:focus-visible{outline:2px solid white;outline-offset
 
 /* One-hand play: gestures on the canvas replace on-screen controls */
 .touch{display:none!important}
+
+/* Original championship end reel. Native modal keeps all keyboard focus inside. */
+.finish-reel{padding:0;margin:auto;width:min(760px,calc(100% - 28px));max-height:calc(100% - 28px);border:1px solid #f5c4519e;border-radius:18px;background:#080c14;color:#fff8e6;box-shadow:0 20px 88px #000}
+.finish-reel::backdrop{background:#080c14e8}
+.reel-card{display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.reel-main{position:relative;z-index:1;background:linear-gradient(155deg,#182335,#080c14 82%);padding:clamp(16px,4vw,30px);align-content:center}
+.reel-kicker{color:#f5c451;font-size:11px;font-weight:900;letter-spacing:.16em;margin:0 0 10px}
+.reel-kicker span{display:block;color:#9db1c6;font-size:9px;letter-spacing:.2em;margin-top:5px}
+.reel-main h2{font-size:clamp(2.4rem,10vw,5rem);line-height:.86;margin:0;letter-spacing:-.07em;font-weight:1000}
+#reel-caption{max-width:28ch;line-height:1.45;font-size:.83rem;color:#c2cede;margin:13px 0}
+.reel-record{width:max-content;max-width:100%;padding:7px 13px;background:#080c14;border:1px solid #22d3ee80;border-left:3px solid #22d3ee;margin:0}
+.reel-record span{display:block;color:#bfcad8;text-transform:uppercase;font:800 9px/1.3 system-ui;letter-spacing:.12em}
+.reel-record output{color:#f5c451;font-size:clamp(1.38rem,4vw,2rem);font-weight:900;font-variant-numeric:tabular-nums}
+.reel-art{display:block;width:100%;height:100%;min-width:0;max-height:350px;background:#080c14;overflow:hidden}
+.reel-footer{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#101827;border-top:1px solid #f5c45156;padding:7px 13px;font-size:.59rem;font-weight:900;letter-spacing:.16em;color:#e2c788}
+.reel-footer button{min-height:44px;border:1px solid #f5c451;border-radius:6px;background:#f5c451;color:#101827;font:900 .76rem system-ui;padding:8px 14px;cursor:pointer}
+.reel-footer button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+.finish-reel[data-motion="reel"][open] .air-king-art{transform-box:fill-box;transform-origin:center;animation:air-king-dunk 1.38s cubic-bezier(.2,.65,.29,1) both}
+.finish-reel[data-motion="reel"][open] .air-arc{animation:air-king-arc 1.0s .18s ease-out both}
+.finish-reel[data-motion="reel"][open] .air-ball{animation:air-king-ball 1.54s ease-in-out both}
+@keyframes air-king-ball{0%{transform:translate(-85px,62px);opacity:.18}58%{transform:translate(-13px,-25px);opacity:1}77%{transform:translate(9px,9px);opacity:1}100%{transform:translate(13px,65px);opacity:0}}
+@keyframes air-king-dunk{0%{transform:translate(-55px,75px) scale(.73);opacity:.18}61%{transform:translate(16px,-22px) scale(1.02);opacity:1}100%{transform:translate(0) scale(1);opacity:1}}
+@keyframes air-king-arc{from{opacity:0;transform:translate(-20px,20px)}to{opacity:1;transform:translate(0)}}
+@media(max-width:570px){.reel-card{grid-template-columns:1fr}.reel-art{grid-row:1;max-height:min(27vh,220px)}.reel-main{padding:13px 16px}.reel-footer{padding:6px 10px}}
+@media(prefers-reduced-motion:reduce){.finish-reel[data-motion][open] .air-king-art,.finish-reel[data-motion][open] .air-arc,.finish-reel[data-motion][open] .air-ball{animation:none}}

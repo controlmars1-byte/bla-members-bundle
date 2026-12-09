@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeRacePresentation, recordRacePresentationEvent, ribbonPose, deathPose } from "../presentation.js";
+import { makeRacePresentation, recordRacePresentationEvent, ribbonPose, deathPose, finishReelPlan, FINISH_REEL_MS } from "../presentation.js";
 
 test("checkpoint presentation splits once, hides the ribbon, and resets on replay", () => {
   const view = makeRacePresentation();
@@ -19,7 +19,7 @@ test("reduced motion removes the checkpoint ribbon without animating", () => {
   assert.deepEqual(ribbonPose(view, 0, true), { visible: false });
 });
 
-test("BENCHED shows the fall, covers the safe respawn, then reveals play", () => {
+test("WASTED shows the fall, covers the safe respawn, then reveals play", () => {
   const view = makeRacePresentation();
   assert.deepEqual(deathPose(view, 0, false), { phase: "hidden", opacity: 0 });
   assert.equal(recordRacePresentationEvent(view, "fall", 4), false);
@@ -33,7 +33,7 @@ test("BENCHED shows the fall, covers the safe respawn, then reveals play", () =>
   assert.deepEqual(deathPose(view, 5.1, false), { phase: "hidden", opacity: 0 });
 });
 
-test("reduced motion has a static BENCHED hold and no reveal animation", () => {
+test("reduced motion has a static WASTED hold and no reveal animation", () => {
   const view = makeRacePresentation();
   recordRacePresentationEvent(view, "fall", 4);
   recordRacePresentationEvent(view, "respawn", 5);
@@ -52,4 +52,22 @@ test("a new fall is independent, finish clears the cover, and effects do not tou
   recordRacePresentationEvent(view, "finish", 4);
   assert.deepEqual(deathPose(view, 4, false), { phase: "hidden", opacity: 0 });
   assert.deepEqual(ribbonPose(view, 4, false), { visible: false });
+});
+
+test("only a timed successful finish gets the optional reel", () => {
+  for (const time of [null, undefined, NaN, Infinity, 0, -1]) {
+    assert.equal(finishReelPlan(time, false, false), null);
+  }
+  assert.equal(finishReelPlan(240, true, false), null);
+  assert.equal(finishReelPlan(240, true, true), null);
+  assert.deepEqual(finishReelPlan(131.255, false, false), {
+    motion: "reel", dismissAfter: FINISH_REEL_MS, action: "Skip to results",
+  });
+  assert.ok(FINISH_REEL_MS >= 4000 && FINISH_REEL_MS < 5000);
+});
+
+test("reduced motion presents the whole caption and needs no timed animation", () => {
+  assert.deepEqual(finishReelPlan(138.025, false, true), {
+    motion: "still", dismissAfter: null, action: "View results",
+  });
 });

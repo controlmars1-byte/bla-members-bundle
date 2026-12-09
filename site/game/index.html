@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#090d17">
   <title>LOLNBA — Streetball City</title>
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./shot/panel.css">
   <script type="importmap">
   {
     "imports": {
@@ -47,12 +48,63 @@
     </div>
 
     <!-- Read-only fall/respawn feedback, separate from controls and the results sheet. -->
-    <div id="benched" class="benched" hidden aria-hidden="true">
-      <span class="benched-kicker">COURT KINGZ</span>
-      <strong>BENCHED</strong>
-      <span class="benched-copy">Back on court in a moment</span>
+    <div id="wasted" class="wasted" hidden aria-hidden="true">
+      <div class="wasted-scoreboard">
+        <span class="wasted-kicker">COURT KINGZ / OFF COURT</span>
+        <strong>WASTED</strong>
+        <span class="wasted-copy">Resetting to safe court</span>
+      </div>
     </div>
-    <span id="benched-status" class="benched-sr" role="status" aria-live="polite" aria-atomic="true"></span>
+    <span id="wasted-status" class="benched-sr" role="status" aria-live="polite" aria-atomic="true"></span>
+
+    <dialog id="finish-reel" class="finish-reel" aria-labelledby="reel-title" aria-describedby="reel-caption">
+      <div class="reel-card">
+        <div class="reel-main">
+          <p class="reel-kicker">COURT KINGZ <span>01 / STREETBALL CITY</span></p>
+          <h2 id="reel-title">AIR KING</h2>
+          <p id="reel-caption">Streetball City’s rooftop legend throws down a two-hand salute. You finished the run.</p>
+          <p class="reel-record"><span id="reel-time-label">Official run time</span><output id="reel-time">00:00.00</output></p>
+        </div>
+        <svg class="reel-art" viewBox="0 0 410 274" aria-hidden="true" focusable="false">
+          <defs>
+            <radialGradient id="reel-glow"><stop stop-color="#245470"/><stop offset="1" stop-color="#080c14"/></radialGradient>
+            <pattern id="reel-grid" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#90b8c7" opacity=".26"/></pattern>
+          </defs>
+          <path fill="url(#reel-glow)" d="M0 0h410v274H0z"/>
+          <path fill="url(#reel-grid)" d="M0 0h410v274H0z"/>
+          <path fill="#f5c451" opacity=".19" d="m10 274 218-246-105 246Zm183 0L307 6l-40 268Z"/>
+          <path d="M0 248h410m-351 26 192-76m81 76-65-81" fill="none" stroke="#688293" opacity=".5"/>
+          <g class="air-arc" fill="none" stroke-linecap="round">
+            <path d="M66 205Q60 99 172 100Q223 102 269 64" stroke="#22d3ee" stroke-width="3" stroke-dasharray="9 11"/>
+            <path d="M92 179Q112 128 184 114" stroke="#f5c451" stroke-width="2"/>
+          </g>
+          <!-- Air King: fictional helmeted court mascot, a two-handed dunk; original vector paths. -->
+          <g class="air-king-art" stroke="#080c14" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m155 165-63 20-25 32 23 15 32-27 57-7m8-26-2 35-34 8 4 22 53-7 10-44" fill="none" stroke="#22d3ee" stroke-width="26"/>
+            <path d="m155 165-63 20-25 32 23 15 32-27 57-7m8-26-2 35-34 8 4 22 53-7 10-44" fill="none" stroke="#101827" stroke-width="19"/>
+            <path d="m64 206 24 17-1 13-31 2-16-13zm89 8-16 6-2 17 26 6 21-7-7-21z" fill="#f5c451" stroke-width="5"/>
+            <path d="m209 137 35-22 24-38m-85 58 3-37 54-37" fill="none" stroke-width="18"/>
+            <path d="m209 137 35-22 24-38m-85 58 3-37 54-37" fill="none" stroke="#edb77a" stroke-width="12"/>
+            <path d="m174 128 36-4 13 31-38 44-41-31z" fill="#182335" stroke-width="5"/>
+            <path d="m179 154 8 5 16-23-1 20 12-4-26 26z" fill="#f5c451" stroke-width="1"/>
+            <path d="M170 107q8-20 33-17l14 15-4 22-15 15-24-7-11-14z" fill="#0b1725" stroke-width="5"/>
+            <path d="m170 113 15-9 25 4-4 9-20 7-16-4z" fill="#22d3ee" stroke-width="3"/>
+            <path d="m169 103 2-17 13 7 9-14 10 13 12-5-4 17z" fill="#f5c451" stroke-width="3"/>
+          </g>
+          <g class="air-ball" stroke="#080c14" stroke-linecap="round">
+            <circle cx="289" cy="65" r="15" fill="#ed8a30" stroke-width="3"/>
+            <path d="m279 54 21 21m-25-7q13 4 18-15m-7 24q3-13 17-15" fill="none" stroke-width="2"/>
+          </g>
+          <g class="air-hoop" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m293 42 69-13v66l-69 11z" fill="#17263b" stroke="#d4e9ee" stroke-width="3"/>
+            <path d="m307 58 32-6v29l-32 6z" stroke="#22d3ee" stroke-width="2"/>
+            <path d="m269 79 11 28 30 4 15-28m-48 13 34 7m-25-20 8 25m15-23-9 24" stroke="#d4e9ee" stroke-width="2"/>
+            <ellipse cx="298" cy="82" rx="31" ry="6" fill="none" stroke="#f5c451" stroke-width="4"/>
+          </g>
+        </svg>
+        <div class="reel-footer"><span>EVERY GAME HAS A KING</span><button type="button" id="reel-skip" autofocus>Skip to results</button></div>
+      </div>
+    </dialog>
 
     <!-- Start / results overlay -->
     <div id="overlay" class="overlay">
@@ -62,6 +114,7 @@
         <p class="copy" id="ov-copy">You run automatically. One thumb: tap to jump, slide left/right to steer, flick down to dive.</p>
         <div id="characters" class="characters"></div>
         <ol id="results" class="results" hidden></ol>
+        <section id="finish-flair" class="finish-flair" aria-labelledby="finish-flair-title" hidden></section>
         <div class="buttons">
           <button id="btn-start" class="primary" type="button">START RUN →</button>
           <button id="btn-perf" class="secondary" type="button">PERF LOG</button>
