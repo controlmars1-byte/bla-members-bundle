@@ -265,7 +265,7 @@ function frame(now) {
   const releaseOpen=purpleReleaseIsOpen(p.purpleFlight);
   const perfect=Boolean(purpleTicks&&p.purplePerfect);
   ui.obstacle.classList.toggle("perfect-release",releaseOpen||perfect);
-  ui.obstacle.textContent = releaseOpen ? "RELEASE NOW · JUMP" : p.purpleFlight ? "AIM · TAP JUMP ON GREEN" : perfect ? "PERFECT RELEASE" : purpleTicks ? "BANK SHOT · BONUS BOOST" : p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z);
+  ui.obstacle.textContent = p.courtLiftId ? "COURT LIFT · WAIT" : releaseOpen ? "RELEASE NOW · JUMP" : p.purpleFlight ? "AIM · TAP JUMP ON GREEN" : perfect ? "PERFECT RELEASE" : purpleTicks ? "BANK SHOT · BONUS BOOST" : p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z);
 
   renderer.render(scene, camera);
   perf.tick(dtMs, now);
