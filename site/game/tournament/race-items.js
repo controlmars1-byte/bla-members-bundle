@@ -1,0 +1,88 @@
+// Fictional kart-race pickups. Round-local server state only.
+const WIDTH = 12;
+const LASER_TICKS = 72;
+const PICKUP_COOLDOWN = 300;
+const BALL_STEP = 0.95;
+const MAX_TURTLE_TICKS = 180;
+const TURTLE_RADIUS = 1.15;
+const active = r => r && !r.dnf && !r.sim.finished && !r.sim.falling;
+const types = new Set(["laser", "turtle"]);
+
+export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites }) {
+  const charges = new Map(), turtles = [], beams = [];
+  const pads = sites.map(p => ({ ...p, readyTick: 0 }));
+  function collect(r, previousZ, tick) {
+    if (!active(r) || r.bot || !r.sim.grounded || charges.has(r.id)) return false;
+    const box = pads.find(p => p.readyTick <= tick && types.has(p.kind) &&
+      previousZ < p.z && p.z <= r.sim.z && Math.abs(r.sim.x-p.x) < 1.35);
+    if (!box) return false;
+    box.readyTick = tick + PICKUP_COOLDOWN;
+    charges.set(r.id, box.kind);
+    return true;
+  }
+  function fire(shooter, racers, kind, tick) {
+    if (!active(shooter) || shooter.bot || !types.has(kind) || charges.get(shooter.id) !== kind) return false;
+    if (kind === "laser") {
+      const { x, y, z } = shooter.sim;
+      const target = racers.filter(r => active(r) && r.id !== shooter.id &&
+        r.sim.z > z && r.sim.z-z <= 26 && Math.abs(r.sim.x-x) < 2 &&
+        Math.abs(r.sim.y-y) < 1.4).sort((a,b) => a.sim.z-b.sim.z || a.id.localeCompare(b.id))[0];
+      if (!target) return false;
+      slow(target, tick+LASER_TICKS);
+      beams.push({ x,z,toX:target.sim.x,toZ:target.sim.z,expires:tick+7 });
+    } else {
+      turtles.push({ owner: shooter.id, x: shooter.sim.x, z: shooter.sim.z+0.5,
+        dx: shooter.input.x < 0 ? -BALL_STEP : BALL_STEP, dz: BALL_STEP,
+        expires: tick + MAX_TURTLE_TICKS, bounces: 0 });
+    }
+    charges.delete(shooter.id);
+    return true;
+  }
+  function traceHit(a, b, owner, racers) {
+    const dx=b.x-a.x, dz=b.z-a.z, len=dx*dx+dz*dz;
+    let first=null, firstT=Infinity;
+    for (const racer of racers) {
+      if (!active(racer) || racer.id === owner || Math.abs(racer.sim.y)>1.25) continue;
+      const rx=a.x-racer.sim.x, rz=a.z-racer.sim.z;
+      const c=rx*rx+rz*rz-TURTLE_RADIUS*TURTLE_RADIUS;
+      const dot=rx*dx+rz*dz;
+      const disc=dot*dot-len*c;
+      const t=c<=0?0:len>0&&disc>=0?(-dot-Math.sqrt(disc))/len:Infinity;
+      if (t >= 0 && t <= 1 && (t < firstT || t === firstT && racer.id < first.id)) {
+        first=racer;firstT=t;
+      }
+    }
+    return first;
+  }
+  function advance(racers, tick) {
+    for(let i=beams.length-1;i>=0;i--) if(tick>=beams[i].expires) beams.splice(i,1);
+    for (let i=turtles.length-1;i>=0;i--) {
+      const p=turtles[i];
+      if (tick >= p.expires || p.z >= finishZ) { turtles.splice(i,1);continue; }
+      let from={x:p.x,z:p.z};
+      const portion=Math.min(1,(finishZ-p.z)/p.dz);
+      let to={x:p.x+p.dx*portion,z:p.z+p.dz*portion};
+      let hit;
+      if (Math.abs(to.x)>halfWidth) {
+        const wall=Math.sign(to.x)*halfWidth;
+        const wallPoint={x:wall,z:p.z+((wall-p.x)/p.dx)*p.dz};
+        hit=traceHit(from,wallPoint,p.owner,racers);
+        to.x=2*wall-to.x;
+        from=wallPoint;
+        p.dx=-p.dx;p.bounces++;
+      }
+      hit ||= traceHit(from,to,p.owner,racers);
+      if (hit) { turtles.splice(i,1);bench(hit,"turtle");continue; }
+      Object.assign(p,to);
+    }
+  }
+  return {
+    collect, fire, advance,
+    held: id => charges.get(id) ?? null,
+    visible: tick => ({
+      pads: pads.filter(p => p.readyTick <= tick).map(({x,z,kind})=>({x,z,kind})),
+      turtles: turtles.map(({x,z,bounces})=>({x,z,bounces})),
+      beams: beams.map(({x,z,toX,toZ}) => ({x,z,toX,toZ})),
+    }),
+  };
+}
