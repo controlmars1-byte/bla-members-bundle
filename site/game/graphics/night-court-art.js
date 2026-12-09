@@ -20,7 +20,7 @@ const CROWN_PATH = Object.freeze([
   [0.56, 0.2], [1.54, 0.77], [1.2, -0.53], [-1.2, -0.53],
 ]);
 
-export function coursePaint(segments, { halfWidth, warmUp, finishZ, spring, checkpointZ }) {
+export function coursePaint(segments, { halfWidth, warmUp, warmUps = warmUp ? [warmUp] : [], finishZ, spring, checkpointZ }) {
   const marks = [];
   const add = (x0, x1, z0, z1, color, y = 0.012) => {
     if (x1 > x0 && z1 > z0) marks.push({ x0, x1, z0, z1, color, y });
@@ -41,13 +41,14 @@ export function coursePaint(segments, { halfWidth, warmUp, finishZ, spring, chec
     }
   }
   // Keep the cue inside the already-reserved safe corridor, not the rolling path.
-  // Only paint it through the actual warm-up; other sidelines are not guaranteed safe.
-  if (warmUp?.safeEdge > 1.25 && solidAt(warmUp.z - 7, warmUp.z + warmUp.length)) {
-    const lo = halfWidth - Math.min(0.72, warmUp.safeEdge - 1.03);
+  // Only paint it through ball flame zones; other sidelines are not guaranteed safe.
+  for (const zone of warmUps) {
+    if (!(zone.safeEdge > 1.25) || !solidAt(zone.z - 7, zone.z + zone.length)) continue;
+    const lo = halfWidth - Math.min(0.72, zone.safeEdge - 1.03);
     for (const sign of [-1, 1]) {
       const x0 = sign === 1 ? lo : -halfWidth + 0.05;
       const x1 = sign === 1 ? halfWidth - 0.05 : -lo;
-      const a = warmUp.z - 7, b = warmUp.z + warmUp.length;
+      const a = zone.z - 7, b = zone.z + zone.length;
       add(x0, x1, a, b, NIGHT.safeLane, 0.018);
       for (let z = a + 0.42; z < b - 0.3; z += 2.1) {
         add(x0 + 0.035, x1 - 0.035, z, z + 0.28, NIGHT.cyan, 0.023);
