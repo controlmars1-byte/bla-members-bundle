@@ -180,3 +180,9 @@ Tiffany asked to split implementation among available coding agents and release 
 - Coding agent: fresh-main audit and one bounded foundation task.
 
 Release order: verify existing PR #129 lifts and #126 music against current main, finish their required checks, release those approved small changes, then proceed through independent tested PRs. No release is considered complete until the production SHA and affected behavior are verified. Keep the Minion PR #130 and game online pilot private until real browser/device checks are done.
+
+## 10 December 2026 AEDT — Tournament format decision and parallel queue
+
+Tiffany asked for the work to be split across independent coding tracks, with completed agents moved to the next pending task. Use rolling brackets for the normal tournament queue: start a bracket when ready players are available, fill remaining seats with a bounded number of Minions, and avoid indefinite waits. Reserve scheduled start times for seasonal/special events. Keep race capacity evidence separate from design targets.
+
+Current parallel tracks: graphics asset foundation; rocket PR #128 review and Minion-target validation; lasers/turtle server-authoritative integration; Kingz City ordinary menu foundation; Coin reward safeguards/integration discovery. Perfect Release is a separate task. As each track finishes, move that worker onto the next pending backlog task, such as ghost replay, matchmaking/reconnect, tournament bracket implementation, highlights, or device QA. Shared coordination required where PRs touch pilot.js. Drafts must remain unmerged until integrated tests pass.
