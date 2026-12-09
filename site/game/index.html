@@ -44,6 +44,14 @@
       </div>
     </div>
 
+    <!-- Read-only fall/respawn feedback, separate from controls and the results sheet. -->
+    <div id="benched" class="benched" hidden aria-hidden="true">
+      <span class="benched-kicker">COURT KINGZ</span>
+      <strong>BENCHED</strong>
+      <span class="benched-copy">Back on court in a moment</span>
+    </div>
+    <span id="benched-status" class="benched-sr" role="status" aria-live="polite" aria-atomic="true"></span>
+
     <!-- Start / results overlay -->
     <div id="overlay" class="overlay">
       <div class="card">
@@ -55,6 +63,14 @@
         <div class="buttons">
           <button id="btn-start" class="primary" type="button">START RUN →</button>
           <button id="btn-perf" class="secondary" type="button">PERF LOG</button>
+        </div>
+        <div class="control-settings" role="group" aria-label="Game settings">
+          <label for="steering-mode">Steering</label>
+          <select id="steering-mode" aria-describedby="steering-hint">
+            <option value="standard" selected>Standard</option>
+            <option value="inverted">Inverted</option>
+          </select>
+          <p id="steering-hint">Standard follows the screen direction. Inverted reverses left and right.</p>
         </div>
         <p class="hint">You run automatically. Steer left/right (A/D or arrows) · SPACE jump · SHIFT dive · R restart</p>
         <p class="legal">Parody characters. Not affiliated with or endorsed by the NBA or any player.</p>

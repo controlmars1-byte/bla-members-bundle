@@ -111,10 +111,14 @@ export class Arena {
       pole.position.set(side * W / 2, 1.3, 0);
       checkpoint.add(pole);
     }
-    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(W, 0.27, 0.08), M.checkpointRibbon);
-    ribbon.name = "Checkpoint ribbon";
-    ribbon.position.y = 1.65;
-    checkpoint.add(ribbon);
+    const ribbonGeometry = new THREE.BoxGeometry(W / 2, 0.27, 0.08);
+    this.checkpointRibbons = [-1, 1].map((side) => {
+      const mesh = new THREE.Mesh(ribbonGeometry, M.checkpointRibbon);
+      mesh.name = side < 0 ? "Checkpoint ribbon left" : "Checkpoint ribbon right";
+      mesh.position.set(side * W / 4, 1.65, 0);
+      checkpoint.add(mesh);
+      return { side, mesh, homeX: side * W / 4 };
+    });
     s.add(checkpoint);
 
     // High-contrast grey/white checker strip on the court and overhead ribbon.
@@ -293,6 +297,19 @@ export class Arena {
       plat.material = p.warning ? M.platformWarn : M.platform;
       M.clock.emissiveIntensity = p.dropped ? 0.1 : p.warning ? 0.6 + 0.6 * Math.abs(Math.sin(performance.now() / 120)) : 1;
     } });
+  }
+
+  // Visual only: the shared simulation separately owns crossing and respawn state.
+  presentCheckpoint(pose) {
+    if (this.lastRibbonPose === pose) return;
+    this.lastRibbonPose = pose;
+    for (const { side, mesh, homeX } of this.checkpointRibbons) {
+      mesh.visible = pose.visible;
+      if (pose.visible) {
+        mesh.position.set(homeX + side * pose.spread, 1.65 - pose.drop, pose.spread * 0.08);
+        mesh.rotation.z = side * pose.tilt;
+      }
+    }
   }
 
   // Called once per rendered frame with the authoritative race time.

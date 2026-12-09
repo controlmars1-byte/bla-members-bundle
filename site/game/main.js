@@ -1,14 +1,16 @@
 // LOLNBA 3D — M1 solo time trial. Three.js 0.170.0 pinned via import map in index.html.
 
 import * as THREE from "three";
-import { SIM } from "./shared/constants.js";
+import { PLAYER, SIM } from "./shared/constants.js";
 import { CHARACTERS, characterById } from "./shared/characters.js";
 import { FINISH_Z, obstacleLabelAt } from "./shared/course.js";
 import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
 import { Arena } from "./arena.js";
 import { buildHead } from "./heads.js";
 import { Input } from "./input.js";
+import { loadSteeringPreference, saveSteeringPreference } from "./steering.js";
 import { PerfLogger } from "./perf.js";
+import { makeRacePresentation, recordRacePresentationEvent, ribbonPose, deathPose } from "./presentation.js";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#gl");
@@ -47,11 +49,18 @@ spawnHead();
 
 // ---------- HUD / overlay ----------
 const ui = {
+  app: $("#app"), benched: $("#benched"), benchedStatus: $("#benched-status"),
   timer: $("#timer"), status: $("#status"), fill: $("#progress-fill"), obstacle: $("#obstacle-label"),
   overlay: $("#overlay"), kicker: $("#ov-kicker"), title: $("#ov-title"), copy: $("#ov-copy"),
   chars: $("#characters"), results: $("#results"), start: $("#btn-start"), perfBtn: $("#btn-perf"), perf: $("#perf"),
 };
-const input = new Input({ joystick: $("#joystick"), stick: $("#stick"), jump: $("#btn-jump"), dive: $("#btn-dive"), canvas: canvas, onRestart: () => restart() });
+const steeringControl = $("#steering-mode");
+steeringControl.value = loadSteeringPreference();
+const input = new Input({ joystick: $("#joystick"), stick: $("#stick"), jump: $("#btn-jump"), dive: $("#btn-dive"), canvas, steeringControl, steeringMode: steeringControl.value, onRestart: () => restart() });
+steeringControl.addEventListener("change", () => {
+  steeringControl.value = saveSteeringPreference(steeringControl.value);
+  input.setSteeringMode(steeringControl.value);
+});
 const perf = new PerfLogger(renderer, ui.perf);
 ui.perfBtn.addEventListener("click", () => perf.toggle());
 
@@ -74,7 +83,11 @@ let raceTime = 0;     // seconds since the start gun (negative during countdown)
 let accumulator = 0;
 let lastFrame = performance.now();
 let shake = 0;
-let bestTime = Number(localStorage.getItem("lolnba.best") || 0) || null;
+let presentation = makeRacePresentation();
+let deathStage = "hidden";
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let bestTime = null;
+try { bestTime = Number(localStorage.getItem("lolnba.best") || 0) || null; } catch {}
 
 function formatTime(s) {
   const ms = Math.max(0, Math.round(s * 1000));
@@ -85,6 +98,7 @@ function setStatus(t) { ui.status.textContent = t; }
 
 function startRun() {
   p = makePlayerState(selected.id);
+  presentation = makeRacePresentation();
   raceTime = -3; accumulator = 0; phase = "countdown";
   ui.overlay.classList.add("hidden");
   ui.results.hidden = true; ui.chars.hidden = false;
@@ -94,10 +108,11 @@ function restart() { if (phase !== "ready") startRun(); }
 
 function finishRun() {
   phase = "finished";
+  recordRacePresentationEvent(presentation, "finish", raceTime);
   setStatus("FINISHED");
   const t = p.finishTime;
   const isBest = !bestTime || t < bestTime;
-  if (isBest) { bestTime = t; localStorage.setItem("lolnba.best", String(t)); }
+  if (isBest) { bestTime = t; try { localStorage.setItem("lolnba.best", String(t)); } catch {} }
   ui.kicker.textContent = "RUN COMPLETE · SOLO TIME TRIAL";
   ui.title.textContent = isBest ? "New best time!" : "Finish line!";
   ui.copy.textContent = `${selected.name} · ${p.hits} hits · ${p.falls} falls`;
@@ -121,14 +136,34 @@ window.addEventListener("resize", resize); resize();
 
 // ---------- camera ----------
 const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3();
-function updateCamera(dt) {
+function updateCamera(dt, snap = false) {
   const behind = window.innerWidth < window.innerHeight ? 11 : 9.5;
   const up = window.innerWidth < window.innerHeight ? 7 : 5.5;
   camPos.set(p.x * 0.5, Math.max(p.y, 0) + up, p.z - behind);
   camTarget.set(p.x * 0.7, Math.max(p.y, 0) + 2.2, p.z + 8);
-  camera.position.lerp(camPos, 1 - Math.pow(0.001, dt));
+  if (snap) camera.position.copy(camPos);
+  else camera.position.lerp(camPos, 1 - Math.pow(0.001, dt));
   if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; shake = Math.max(0, shake - dt * 1.4); }
   camera.lookAt(camTarget);
+}
+
+function renderRacePresentation() {
+  const reduce = reducedMotion.matches;
+  arena.presentCheckpoint(ribbonPose(presentation, raceTime, reduce));
+  const visual = deathPose(presentation, raceTime, reduce);
+  if (deathStage !== visual.phase) {
+    deathStage = visual.phase;
+    if (deathStage === "hidden") {
+      delete ui.app.dataset.death;
+      ui.benched.hidden = true;
+      ui.benchedStatus.textContent = "";
+    } else {
+      ui.app.dataset.death = deathStage;
+      ui.benched.hidden = false;
+      ui.benchedStatus.textContent = deathStage === "falling" ? "Benched. Resetting on safe court." : "Back on court.";
+    }
+  }
+  if (!ui.benched.hidden) ui.benched.style.opacity = String(visual.opacity);
 }
 
 // ---------- main loop ----------
@@ -136,7 +171,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dtMs = Math.min(100, now - lastFrame); lastFrame = now;
   const dt = dtMs / 1000;
-  const inp = sanitiseInput(input.poll());
+  const inp = sanitiseInput(input.poll(dt));
+  let snapCamera = false;
 
   if (phase === "countdown" || phase === "running") {
     accumulator += dt;
@@ -150,8 +186,9 @@ function frame(now) {
         const events = stepPlayer(p, inp, raceTime);
         raceTime += SIM.dt;
         for (const e of events) {
-          if (e.startsWith("hit:")) shake = 0.5;
-          if (e === "fall") shake = 0.25;
+          if (recordRacePresentationEvent(presentation, e, raceTime)) { snapCamera = true; shake = 0; }
+          if (e.startsWith("hit:")) shake = reducedMotion.matches ? 0 : 0.5;
+          if (e === "fall") shake = reducedMotion.matches ? 0 : 0.25;
           if (e === "finish") finishRun();
         }
         if (raceTime > SIM.raceLimit && !p.finished) { p.finished = true; p.finishTime = SIM.raceLimit; finishRun(); }
@@ -172,10 +209,11 @@ function frame(now) {
   headMesh.rotation.x = p.dive > 0 ? 0.9 : 0;
   if (p.stun > 0) headMesh.rotation.z = Math.sin(now / 40) * 0.25; else headMesh.rotation.z = 0;
 
-  updateCamera(dt);
+  updateCamera(dt, snapCamera);
+  renderRacePresentation();
 
   // HUD
-  if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
+  if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
   else if (phase === "finished") ui.timer.textContent = formatTime(p.finishTime);
   ui.fill.style.width = `${Math.min(100, (p.z / FINISH_Z) * 100).toFixed(1)}%`;
   ui.obstacle.textContent = obstacleLabelAt(p.z);
@@ -186,4 +224,13 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Export a tiny debug hook for the M1 check script (read-only)
-window.__LOLNBA = { get state() { return { phase, raceTime, x: p.x, y: p.y, z: p.z, finished: p.finished, finishTime: p.finishTime }; }, renderer, SIM, version: "m1" };
+const debugProjection = new THREE.Vector3();
+window.__LOLNBA = {
+  get state() {
+    // Project the rendered avatar's centre using the same camera as the frame.
+    const screenX = (debugProjection.set(0, PLAYER.radius, 0).applyMatrix4(headMesh.matrixWorld).project(camera).x + 1) * canvas.clientWidth / 2;
+    return { phase, raceTime, x: p.x, y: p.y, z: p.z, screenX, finished: p.finished, finishTime: p.finishTime,
+      checkpointReached: p.checkpointReached, ribbonVisible: arena.checkpointRibbons.some(({ mesh }) => mesh.visible), deathStage };
+  },
+  renderer, SIM, version: "m1",
+};
