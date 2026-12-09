@@ -2,6 +2,7 @@
 // from shared/course.js obstacleState(def, raceTime) each frame.
 
 import * as THREE from "three";
+import { lavaTileGeometry } from "./graphics/lava-tiles.js";
 import { SIM } from "./shared/constants.js";
 import { COURSE, FINISH_Z, HALFWAY_CHECKPOINT, obstacleState } from "./shared/course.js";
 import { NIGHT, coursePaint, flameTongueGeometry, heatRimGeometry, makeFlameMaterial, paintGeometry } from "./graphics/night-court-art.js";
@@ -227,9 +228,25 @@ export class Arena {
     const warns = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.4, 1), M.tileWarn, n);
     this.scene.add(tiles, warns);
     const m4 = new THREE.Matrix4(), hide = new THREE.Matrix4().makeScale(0, 0, 0);
+    const lava = obstacleState(def, 0).tiles.filter((t) => t.lava);
+    if (lava.length) {
+      // One opaque art batch: two exact footprint slabs and a short visual advance
+      // warning stripe on the safe approach. The stripe is never collision geometry.
+      const glow = new THREE.InstancedMesh(lavaTileGeometry(),
+        new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), lava.length + 1);
+      glow.name = "Left lava tiles and approach warning";
+      const q = new THREE.Quaternion();
+      const set = (i, x, z, w, d) => {
+        m4.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(w, 1, d));
+        glow.setMatrixAt(i, m4);
+      };
+      lava.forEach((t, i) => set(i, t.x, t.z, t.size, t.size));
+      set(lava.length, lava[0].x, def.z - 1.15, def.tileSize - 0.12, 0.28);
+      this.scene.add(glow);
+    }
     this.dynamic.push({ def, update: (st) => {
       st.tiles.forEach((t, i) => {
-        if (!t.visible) { tiles.setMatrixAt(i, hide); warns.setMatrixAt(i, hide); return; }
+        if (!t.visible || t.lava) { tiles.setMatrixAt(i, hide); warns.setMatrixAt(i, hide); return; }
         m4.compose(new THREE.Vector3(t.x, -0.2, t.z), new THREE.Quaternion(), new THREE.Vector3(t.size * 0.94, 1, t.size * 0.94));
         if (t.warn) { warns.setMatrixAt(i, m4); tiles.setMatrixAt(i, hide); } else { tiles.setMatrixAt(i, m4); warns.setMatrixAt(i, hide); }
       });
