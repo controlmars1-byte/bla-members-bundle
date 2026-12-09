@@ -4,6 +4,13 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 9 December 2026 — Owner’s revised game code-pack order
+
+- Gate first: production Render matches GitHub `main` at `b60e366`; no mismatch or redeploy required. The live member sign-in page loaded. The published build’s authenticated CI smoke passed Forums and Slip in the test environment; live signed-in views are not yet reverified. A read-only Player Hub implementation was not found in the deployed tree or existing repository PRs and remains pending.
+- **Pack 1 (held until the gate is cleared):** Controls, safe checkpoints, and original grayscale BENCHED, not WASTED. Branch directly from the verified main. Test all settings across reload; mirror touch layout only for left-handed mode; reduced motion must suppress camera shake; disabled haptics must prevent vibration. Run a real fall and safe respawn both before and after halfway before merge.
+- **Pack 6:** Keep [Air King #113](https://github.com/controlmars1-byte/bla-members-bundle/pull/113) open but parked, separate from BENCHED. Playing or skipping must preserve recorded finish and best times; DNF must not show the cinematic. Do not merge the obsolete standalone finish-shot #107 separately.
+- **Pack 7:** The local two-browser reconnect result stands. Validate eight-player reconnect and performance before any larger competitive rollout; 80-player capacity is untested. Paid features or Coin rewards remain outside these packs.
+
 ## 9 December 2026 — Local multiplayer reconnect passed
 
 - Existing [draft #101](https://github.com/controlmars1-byte/bla-members-bundle/pull/101), head `250518ba`, now includes the loopback-only two-browser pilot. Two isolated Chromium sessions joined the 13-second lobby, chose avatars, and received the same authoritative start and deadline. One browser lost network mid-race and reloaded; it returned with the same identity, race and server progress, and both saw identical unique server-calculated placements. Server rejected client position and finish claims. 65 game tests passed, two optional asset tests were skipped, and none failed. This did not ship a public lobby, full-length multiplayer or validate 80-player concurrency.
