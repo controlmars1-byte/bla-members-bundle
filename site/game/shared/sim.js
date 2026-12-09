@@ -1,14 +1,15 @@
 // LOLNBA — player simulation step. SHARED by client (M1 solo, M3 prediction) and
 // game-server (M2 authority). Fixed timestep, deterministic for the same inputs.
 
+import { advanceSpringShortcut, makeSpringShortcut, SPRING_SHORTCUT_INITIAL_SPEED } from "./spring-shortcut.js";
 import { SIM, PLAYER } from "./constants.js";
 import { ROCKET_TRIGGER_Z, ROCKET_TICKS, ROCKET_FORWARD_SPEED, ROCKET_LAUNCH_SPEED,
   ROCKET_RAMP, rocketForwardLimit, hitsRocketBlock } from "./rocket-mode.js";
 import { resolveObstacles, groundAt, clamp, FINISH_Z, START_SPAWN, HALFWAY_CHECKPOINT, ROCKET_PLATFORM } from "./course.js";
 
-export function makePlayerState(characterId) {
+export function makePlayerState(characterId, padSeed = null) {
   return {
-    characterId,
+    characterId, padSeed, springShortcut: null,
     x: START_SPAWN.x, y: 0, z: START_SPAWN.z,
     vx: 0, vy: 0, vz: 0,
     grounded: true, falling: false,
@@ -41,6 +42,16 @@ export function stepPlayer(p, input, t) {
   const dt = SIM.dt;
   const events = [];
   const previousX = p.x, previousY = p.y, previousZ = p.z;
+
+  if (p.springShortcut) {
+    const landed = advanceSpringShortcut(p);
+    if (!p.checkpointReached && previousZ < HALFWAY_CHECKPOINT.ribbonZ && p.z >= HALFWAY_CHECKPOINT.ribbonZ) {
+      p.checkpointReached = true;
+      events.push("checkpoint");
+    }
+    if (landed) events.push("land");
+    return events;
+  }
 
   if (p.stun > 0) p.stun = Math.max(0, p.stun - dt);
   if (p.diveCd > 0) p.diveCd = Math.max(0, p.diveCd - dt);
@@ -110,12 +121,24 @@ export function stepPlayer(p, input, t) {
   // ----- obstacles -----
   if (!p.falling) {
     for (const e of resolveObstacles(p, t)) {
-      if (e === "hoop-contact") {
+      if (e === "hoop-contact" || e === "red-pad-contact") {
         // No knockback: keep the old view at the contact point and use the same
         // BENCHED/fall progression, safe spawn selection and race clock as water.
         p.hits += 1;
         p.falling = true; p.grounded = false; p.dive = 0; p.vy = Math.min(0, p.vy);
-        events.push("hit:hoop", "fall");
+        events.push(e === "red-pad-contact" ? "hit:red-pad" : "hit:hoop", "fall");
+      } else if (e.startsWith("green-pad:")) {
+        const id = e.slice("green-pad:".length);
+        const route = makeSpringShortcut(id, p.x, p.z);
+        if (route) {
+          p.springShortcut = route;
+          p.vz = SPRING_SHORTCUT_INITIAL_SPEED; p.vy = 0; p.vx = 0;
+          p.grounded = false; p.dive = 0;
+          events.push("spring-shortcut");
+        } else {
+          p.vy = 15; p.grounded = false;
+          events.push("spring");
+        }
       } else {
         events.push(e);
         if (e === "fall") p.falling = true;
