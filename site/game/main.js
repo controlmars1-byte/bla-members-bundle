@@ -1,6 +1,7 @@
 // LOLNBA 3D — M1 solo time trial. Three.js 0.170.0 pinned via import map in index.html.
 
 import * as THREE from "three";
+import { FinishFlairPanel } from "./shot/panel.js";
 import { PLAYER, SIM } from "./shared/constants.js";
 import { CHARACTERS, characterById } from "./shared/characters.js";
 import { COURSE_RECORD_KEY, FINISH_Z, districtLabelAt, obstacleLabelAt, ROCKET_PLATFORM, obstacleState } from "./shared/course.js";
@@ -13,7 +14,7 @@ import { createHeadAssets } from "./graphics/head-assets.js";
 import { Input } from "./input.js";
 import { loadSteeringPreference, saveSteeringPreference } from "./steering.js";
 import { PerfLogger } from "./perf.js";
-import { makeRacePresentation, recordRacePresentationEvent, ribbonPose, deathPose } from "./presentation.js";
+import { makeRacePresentation, recordRacePresentationEvent, ribbonPose, deathPose, finishReelPlan } from "./presentation.js";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#gl");
@@ -60,11 +61,13 @@ spawnHead();
 // ---------- HUD / overlay ----------
 const ui = {
   app: $("#app"), benched: $("#benched"), benchedStatus: $("#benched-status"),
+  reel: $("#finish-reel"), reelTime: $("#reel-time"), reelLabel: $("#reel-time-label"), reelSkip: $("#reel-skip"),
   rocket: $("#rocket-mode"), rocketStatus: $("#rocket-status"),
   timer: $("#timer"), status: $("#status"), fill: $("#progress-fill"), obstacle: $("#obstacle-label"),
   overlay: $("#overlay"), kicker: $("#ov-kicker"), title: $("#ov-title"), copy: $("#ov-copy"),
   chars: $("#characters"), results: $("#results"), start: $("#btn-start"), perfBtn: $("#btn-perf"), perf: $("#perf"),
 };
+const finishFlair = new FinishFlairPanel($("#finish-flair"));
 const steeringControl = $("#steering-mode");
 steeringControl.value = loadSteeringPreference();
 const input = new Input({ joystick: $("#joystick"), stick: $("#stick"), jump: $("#btn-jump"), dive: $("#btn-dive"), canvas, steeringControl, steeringMode: steeringControl.value, onRestart: () => restart() });
@@ -97,6 +100,7 @@ let shake = 0;
 let presentation = makeRacePresentation();
 let deathStage = "hidden";
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let reelTimer = null;
 let bestTime = null;
 try { bestTime = Number(localStorage.getItem(COURSE_RECORD_KEY) || 0) || null; } catch {}
 
@@ -108,6 +112,8 @@ function formatTime(s) {
 function setStatus(t) { ui.status.textContent = t; }
 
 function startRun() {
+  clearFinishReel();
+  finishFlair.clear();
   p = makePlayerState(selected.id);
   presentation = makeRacePresentation();
   raceTime = -3; accumulator = 0; phase = "countdown";
@@ -131,9 +137,46 @@ function finishRun(dnf = false) {
   ui.results.hidden = dnf;
   ui.results.innerHTML = `<li>Your time <span>${formatTime(t)}</span></li><li>Best time <span>${formatTime(bestTime)}</span></li>`;
   ui.start.textContent = "RUN IT BACK →";
-  ui.overlay.classList.remove("hidden");
+  const plan = finishReelPlan(t, dnf, reducedMotion.matches);
+  if (plan) finishFlair.offer(selected);
+  if (plan && typeof ui.reel.showModal === "function") {
+    ui.reel.dataset.motion = plan.motion;
+    ui.reelLabel.textContent = isBest ? "New best time" : "Official run time";
+    ui.reelTime.textContent = formatTime(t);
+    ui.reelSkip.textContent = plan.action;
+    ui.reel.showModal();
+    if (plan.dismissAfter !== null) reelTimer = window.setTimeout(revealResults, plan.dismissAfter);
+  } else revealResults();
 }
 
+function clearFinishReel() {
+  window.clearTimeout(reelTimer);
+  reelTimer = null;
+  if (ui.reel.open) ui.reel.close();
+}
+
+function revealResults() {
+  clearFinishReel();
+  ui.overlay.classList.remove("hidden");
+  ui.start.focus();
+}
+
+// Preserve native Space activation for these focused buttons, rather than a race jump.
+for (const button of [ui.reelSkip, ui.start]) button.addEventListener("keydown", (event) => {
+  if (event.key === " ") event.stopPropagation();
+});
+ui.reelSkip.addEventListener("click", revealResults);
+ui.reel.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  revealResults();
+});
+reducedMotion.addEventListener("change", ({ matches }) => {
+  if (!matches || !ui.reel.open) return;
+  window.clearTimeout(reelTimer);
+  reelTimer = null;
+  ui.reel.dataset.motion = "still";
+  ui.reelSkip.textContent = "View results";
+});
 ui.start.addEventListener("click", startRun);
 
 // ---------- resize ----------
@@ -212,6 +255,8 @@ function frame(now) {
     }
     if (steps === SIM.maxSubSteps) accumulator = 0; // dropped frames: don't spiral
   }
+
+  if (phase === "finished" && !ui.reel.open) finishFlair.step(dt);
 
   // obstacles animate from raceTime (frozen at 0 before the gun; visible so players can read the course)
   const worldTime = Math.max(0, raceTime);
