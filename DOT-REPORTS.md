@@ -4,6 +4,12 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 10 December 2026 AEDT — Level 1 tile and spring pad follow-up
+
+- **Disappearing Tiles [#119](https://github.com/controlmars1-byte/bla-members-bundle/pull/119)**, `7740f2c`: first crossing has center and right green lanes; all later crossings retain the right lane only. Visual flames rise in open gaps and original lava cells. Desktop and phone-sized Chromium verified the center line; local suite 58 passed, 2 skipped; [GitHub CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48390649258).
+- **Spring Dunk Pads [#120](https://github.com/controlmars1-byte/bla-members-bundle/pull/120)**, `2392afc`: each set has one red trap and one green shortcut, seeded per run and stable after a fall. Green starts at ten times the normal speed and tapers over a 1.75 s flight, clears up to two upcoming hazards, and shows rear exhaust until landing. Both browser sizes checked pad colors, red respawns and green flight/exhaust; local suite 58 passed, 2 skipped. Real-device play and frame timing unverified.
+- Both are separate drafts on the live Level 1 baseline. No production changes, no merge approval; #118 remains held independently. Avoid parallel edits to the shared course and arena until review determines merge order.
+
 ## 10 December 2026 AEDT — CK-DOT-20261209-01: Full browser route verification
 
 - **Four start-to-finish browser checks passed** on [draft #118](https://github.com/controlmars1-byte/bla-members-bundle/pull/118), head `afb11afb3d9954dc5405c7a0432cbb2f3c1a5282`. Verified all 20 changed file blobs. At both 1130×750 desktop and 390×740 phone-sized viewports, the rocket route finished in **2:10.62** and the outside bypass in **2:11.08** (game clock). All covered 3,840 m, crossed the checkpoint once, and had **zero hits, zero falls, and no browser/shader errors**. Rocket mode triggered once for 90 ticks (1.50 s), with its HUD and flames visible. The bypass never triggered the boost. The deck did not drop during these particular full bypass runs; the passing dropped-deck regression is a separate fixture.
