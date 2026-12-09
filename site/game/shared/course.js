@@ -206,7 +206,7 @@ export function resolveObstacles(p, t) {
         for (const pad of s.pads) {
           const dx = p.x - pad.x, dz = p.z - pad.z;
           if (p.grounded && dx * dx + dz * dz < pad.radius * pad.radius && p.y <= 0.05) {
-            p.vy = pad.launch; p.grounded = false; p.vz = Math.max(p.vz, PLAYER.baseSpeed * 1.3);
+            p.vy = pad.launch; p.grounded = false; p.vz = Math.max(p.vz, PLAYER.springPadForwardSpeed);
             events.push("spring");
           }
         }

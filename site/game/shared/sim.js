@@ -24,6 +24,13 @@ export function sanitiseInput(raw) {
   return { x: f(raw?.x), forward: f(raw?.forward), jump: raw?.jump === true, dive: raw?.dive === true };
 }
 
+// M1 is one continuous course. Progressively reduce the jump assist across it,
+// rather than adding difficulty steps. Measure it once, at takeoff.
+export function jumpVelocityAt(z) {
+  const progress = clamp(z / FINISH_Z, 0, 1);
+  return PLAYER.jumpStartVelocity + progress * (PLAYER.jumpEndVelocity - PLAYER.jumpStartVelocity);
+}
+
 // Advances p by one SIM.dt using `input`. `t` is raceTime at the START of the step.
 // Returns an array of events for feedback (sfx/camera shake/HUD).
 export function stepPlayer(p, input, t) {
@@ -45,7 +52,7 @@ export function stepPlayer(p, input, t) {
 
   // ----- jump -----
   if (canAct && input.jump && !p.jumpHeld && p.grounded && p.dive <= 0) {
-    p.vy = PLAYER.jumpVelocity; p.grounded = false; events.push("jump");
+    p.vy = jumpVelocityAt(p.z); p.grounded = false; events.push("jump");
   }
   p.jumpHeld = input.jump;
 

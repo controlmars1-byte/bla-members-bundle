@@ -5,8 +5,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { COURSE, obstacleState, groundAt, resolveObstacles, FINISH_Z } from "../shared/course.js";
-import { makePlayerState, stepPlayer, sanitiseInput } from "../shared/sim.js";
-import { SIM, OBSTACLE_TYPES } from "../shared/constants.js";
+import { jumpVelocityAt, makePlayerState, stepPlayer, sanitiseInput } from "../shared/sim.js";
+import { SIM, PLAYER, OBSTACLE_TYPES } from "../shared/constants.js";
 import { CHARACTERS } from "../shared/characters.js";
 
 test("all 8 obstacle types are present exactly once and in course order", () => {
@@ -57,7 +57,7 @@ test("input sanitiser clamps bad values and booleans", () => {
   assert.deepEqual(sanitiseInput({ x: Number.NaN, forward: Infinity, jump: 1, dive: false }), { x: 0, forward: 0, jump: false, dive: false });
 });
 
-test("player jumps, lands and can finish with deterministic stepping", () => {
+test("player jumps, lands and advances with deterministic stepping", () => {
   const p = makePlayerState("bloop");
   stepPlayer(p, { x: 0, forward: 1, jump: true, dive: false }, 0);
   assert.ok(p.y >= 0);
@@ -93,4 +93,78 @@ test("auto-run: player moves forward with no forward input", () => {
   let t = 0;
   for (let i = 0; i < 120; i++, t += SIM.dt) stepPlayer(p, { x: 0, forward: 0, jump: false, dive: false }, t);
   assert.ok(p.z > 8, "advanced without pressing forward");
+});
+
+function simulateJump(z) {
+  const p = makePlayerState("bloop");
+  p.z = z;
+  p.vz = PLAYER.baseSpeed;
+  let apex = 0;
+  for (let i = 0; i < 60; i++) {
+    const events = stepPlayer(p, { x: 0, forward: 0, jump: i === 0, dive: false }, i * SIM.dt);
+    apex = Math.max(apex, p.y);
+    assert.equal(p.falling, false, "jump fell at z=" + p.z);
+    if (events.includes("land")) return { apex, z: p.z };
+  }
+  assert.fail("jump did not land");
+}
+
+test("forward pace is faster without altering lateral or dive targets", () => {
+  const p = makePlayerState("bloop");
+  for (let i = 0; i < 120; i++) stepPlayer(p, { x: 1, forward: 0, jump: false, dive: false }, i * SIM.dt);
+  assert.equal(p.vz, 9.7);
+  assert.equal(p.vx, 6);
+  assert.ok(p.z > 17.6 && p.z < 17.8);
+  stepPlayer(p, { x: 0, forward: 0, jump: false, dive: true }, 2);
+  assert.ok(p.vz > PLAYER.baseSpeed);
+  assert.equal(PLAYER.diveSpeed, 13);
+  assert.equal(PLAYER.springPadForwardSpeed, 11.05);
+});
+
+test("jumps start high and ease down continuously and safely toward the finish", () => {
+  const [early, middle, late] = [0, 170, 340].map(z => simulateJump(z).apex);
+  assert.ok(early > 2.5 && early < 2.7, "early apex");
+  assert.ok(middle > 2 && middle < 2.2, "middle apex");
+  assert.ok(late > 1.5 && late < 1.7, "late apex");
+  for (let z = 1; z <= FINISH_Z; z++) assert.ok(jumpVelocityAt(z) < jumpVelocityAt(z - 1));
+  assert.equal(jumpVelocityAt(-1), jumpVelocityAt(0));
+  assert.equal(jumpVelocityAt(FINISH_Z + 1), jumpVelocityAt(FINISH_Z));
+});
+
+test("the centre jump can still clear the spring-pad gap", () => {
+  const spring = COURSE.find(d => d.type === "spring-pads");
+  const gapStart = spring.z + spring.gapZ;
+  assert.ok(simulateJump(gapStart - 0.4).z > gapStart + spring.gapLength);
+});
+
+test("fixed legal inputs reach the finish through the full faster course", () => {
+  const p = makePlayerState("bloop");
+  // Seeded test driver only: the actual course/simulation remain deterministic and RNG-free.
+  let seed = 332;
+  const roll = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2**32;
+  const tileLane = [-4.5, -1.5, 1.5, 4.5][Math.floor(roll() * 4)];
+  const cadence = 5 + Math.floor(roll() * 18);
+  let target = 0;
+  let finishes = 0;
+  for (let i = 0; i * SIM.dt < SIM.raceLimit && !p.finished; i++) {
+    let jump = false, dive = false;
+    if (p.z >= 100 && p.z < 138) {
+      target = tileLane;
+      jump = p.grounded && p.z >= 109.5 && i % cadence === 0;
+    } else if ((p.z >= 139 && p.z < 176) || p.z >= 290) {
+      target = 0;
+      jump = (p.z >= 155.5 && p.z < 156) || (p.z >= 300 && p.z < 330 && i % cadence === 0);
+    } else if (i % cadence === 0) {
+      target = roll() * 10 - 5;
+      jump = roll() < 0.24;
+      dive = roll() < 0.1;
+    }
+    const x = Math.abs(target - p.x) < 0.15 ? 0 : Math.sign(target - p.x);
+    const events = stepPlayer(p, { x, forward: 0, jump, dive }, i * SIM.dt);
+    finishes += events.filter(e => e === "finish").length;
+  }
+  assert.equal(finishes, 1);
+  assert.equal(p.z, FINISH_Z);
+  assert.equal(p.falls, 0);
+  assert.ok(p.finishTime < SIM.raceLimit);
 });
