@@ -4,6 +4,13 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 9 December 2026, 10 pm AEDT — CK-DOT-20261209-01: Level 1 fire-course review
+
+- **In review, not deployed.** The integrated candidate is [draft #118](https://github.com/controlmars1-byte/bla-members-bundle/pull/118) at `afb11afb3d9954dc5405c7a0432cbb2f3c1a5282`, superseding #117 for this review. All 20 changed files in the local test snapshot matched the remote commit. [GitHub Node checks passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48282320711). Local rerun: 72 passed, 4 skipped, 0 failed.
+- **Gameplay:** Earlier browser checks verified visible danger-fire contact resets to start and to the saved halfway spawn after the checkpoint, without resetting the clock. Both the rocket line and outside bypass finished in full simulation. These are not two full browser runs at each viewport.
+- **Performance remains open:** At fixed course points versus live source `b60e366`, Chromium with software WebGL drew fewer calls (34→25 at the basketballs and 34→26 at the backboard) but generally drew more triangles and ran slower. On the phone-sized view the basketball sample went from 17.1 to 5.8 FPS. These short samples are a regression signal, not real-device FPS. Profile the fire effects and repeat on hardware before release.
+- **Private preview:** A loopback copy loaded the Chef GLB, drew with WebGL, toggled Inspect and started a run in both desktop and phone-sized browser contexts. No hosted playthrough or physical phone verification. Private asset and link not shared here. No merge or deployment.
+
 ## 9 December 2026 — Signed-in production check for Player Hub gate
 
 - **Production verified:** Render deploy `dep-dcchpth42hec73dfgkhg` on `b60e36668537d9b092ef97246d381242a444e65a`, as expected. Authorized signed-in test member could open Forums (categories and empty state loaded without an error) and Slip (Pending Slips and Approved Slips loaded). Read-only checks; no posts, slips, saved selections or settings changed.
