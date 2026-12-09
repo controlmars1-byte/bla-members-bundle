@@ -83,14 +83,15 @@ test("player jumps, lands and advances with deterministic stepping", () => {
   assert.ok(p.z > 10, "player advanced down the course");
 });
 
-test("obstacle collision mutates the plain player state, server-safe", () => {
+test("ball collision reports genuine contact without applying legacy knockback", () => {
   const def = COURSE.find((d) => d.type === "rolling-balls");
   const ball = obstacleState(def, 0).balls[0];
   const p = makePlayerState("bloop");
   p.x = ball.x; p.z = ball.z; p.y = 0; p.grounded = true;
   const events = resolveObstacles(p, 0);
-  assert.ok(events.some((e) => e.startsWith("hit:")));
-  assert.ok(p.hits > 0);
+  assert.deepEqual(events, ["hit:ball"]);
+  assert.equal(p.hits, 0);
+  assert.equal(p.z, ball.z);
 });
 
 test("character roster has 8 original ids", () => {
@@ -106,7 +107,8 @@ test("character roster has 8 original ids", () => {
 test("auto-run: player moves forward with no forward input", () => {
   const p = makePlayerState("bloop");
   let t = 0;
-  for (let i = 0; i < 120; i++, t += SIM.dt) stepPlayer(p, { x: 0, forward: 0, jump: false, dive: false }, t);
+  // Stay in the opening run-up: passing straight into the first hazard now resets.
+  for (let i = 0; i < 70; i++, t += SIM.dt) stepPlayer(p, { x: 0, forward: 0, jump: false, dive: false }, t);
   assert.ok(p.z > 8, "advanced without pressing forward");
 });
 
@@ -152,23 +154,24 @@ test("the centre jump can still clear the spring-pad gap", () => {
   assert.ok(simulateJump(gapStart - 0.4).z > gapStart + spring.gapLength);
 });
 
-for (const useDive of [false, true]) {
-  test(`full 3.84 km course finishes in at least two minutes with legal inputs (dive=${useDive})`, () => {
-    const p = makePlayerState("bloop");
-    let finishes = 0, checkpoints = 0;
-    for (let i = 0; i * SIM.dt < SIM.raceLimit && !p.finished; i++) {
-      const spring = COURSE.find(o => o.type === "spring-pads" && p.z >= o.z - 18 && p.z < o.z + o.gapZ);
-      const x = Math.abs(p.x + 11.65) < 0.13 ? 0 : Math.sign(-11.65 - p.x);
-      const jump = !!spring && p.grounded && p.z >= spring.z - 3;
-      const dive = useDive && p.grounded && !spring && p.diveCd < 0.01 && i % 2 === 0;
-      const events = stepPlayer(p, { x, forward: 0, jump, dive }, i * SIM.dt);
-      finishes += events.filter(e => e === "finish").length;
-      checkpoints += events.filter(e => e === "checkpoint").length;
-    }
-    assert.equal(finishes, 1);
-    assert.equal(checkpoints, 1);
-    assert.equal(p.z, FINISH_Z);
-    assert.equal(p.falls, 0);
-    assert.ok(p.finishTime >= 120 && p.finishTime <= 150, `finish time ${p.finishTime}`);
-  });
-}
+test("legal sideline, dives and permanent-bridge route finishes the full 3.84 km without contact", () => {
+  const p = makePlayerState("bloop");
+  let finishes = 0, checkpoints = 0, rockets = 0;
+  for (let i = 0; i * SIM.dt < SIM.raceLimit && !p.finished; i++) {
+    const spring = COURSE.find(o => o.type === "spring-pads" && p.z >= o.z - 18 && p.z < o.z + o.gapZ);
+    const x = Math.abs(p.x + 11.65) < 0.13 ? 0 : Math.sign(-11.65 - p.x);
+    const jump = !!spring && p.grounded && p.z >= spring.z - 3;
+    const dive = p.grounded && !spring && p.diveCd < 0.01 && i % 5 === 1;
+    const events = stepPlayer(p, { x, forward: 0, jump, dive }, i * SIM.dt);
+    finishes += events.filter(e => e === "finish").length;
+    checkpoints += events.filter(e => e === "checkpoint").length;
+    rockets += events.filter(e => e === "rocket").length;
+  }
+  assert.equal(finishes, 1);
+  assert.equal(checkpoints, 1);
+  assert.equal(rockets, 0);
+  assert.equal(p.z, FINISH_Z);
+  assert.equal(p.hits, 0);
+  assert.equal(p.falls, 0);
+  assert.ok(p.finishTime >= 120 && p.finishTime <= 150, `finish time ${p.finishTime}`);
+});

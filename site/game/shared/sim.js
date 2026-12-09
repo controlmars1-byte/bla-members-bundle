@@ -34,6 +34,17 @@ export function jumpVelocityAt(z) {
   return PLAYER.jumpStartVelocity + progress * (PLAYER.jumpEndVelocity - PLAYER.jumpStartVelocity);
 }
 
+function failOnContact(p, events, hit) {
+  // Keep the old view at the point of impact and let the existing fall path
+  // pick the safe spawn. This is not a new race: keep time, checkpoint and one-shot rocket eligibility.
+  p.hits += 1;
+  p.falling = true;
+  p.grounded = false;
+  p.dive = 0;
+  p.vy = Math.min(0, p.vy);
+  events.push(hit, "fall");
+}
+
 // Advances p by one SIM.dt using `input`. `t` is raceTime at the START of the step.
 // Returns an array of events for feedback (sfx/camera shake/HUD).
 export function stepPlayer(p, input, t) {
@@ -110,12 +121,9 @@ export function stepPlayer(p, input, t) {
   // ----- obstacles -----
   if (!p.falling) {
     for (const e of resolveObstacles(p, t)) {
-      if (e === "hoop-contact") {
-        // No knockback: keep the old view at the contact point and use the same
-        // BENCHED/fall progression, safe spawn selection and race clock as water.
-        p.hits += 1;
-        p.falling = true; p.grounded = false; p.dive = 0; p.vy = Math.min(0, p.vy);
-        events.push("hit:hoop", "fall");
+      if (e.startsWith("hit:")) {
+        failOnContact(p, events, e);
+        break;
       } else {
         events.push(e);
         if (e === "fall") p.falling = true;
@@ -132,13 +140,8 @@ export function stepPlayer(p, input, t) {
 
   // These basketball racks sit on the final Shot-Clock deck. Its usual
   // ground and drop checks run first; bypass bridges are separate from the ramp.
-  if (!p.falling && p.stun <= 0 && hitsRocketBlock(previousX, previousY, previousZ, p) && groundAt(p.x, p.z, t)) {
-    p.stun = PLAYER.stunDuration;
-    p.dive = 0;
-    p.hits += 1;
-    p.z = Math.max(0, p.z - PLAYER.knockback);
-    p.vx = 0; p.vz = 0;
-    events.push("hit:rocket-block");
+  if (!p.falling && hitsRocketBlock(previousX, previousY, previousZ, p) && groundAt(p.x, p.z, t)) {
+    failOnContact(p, events, "hit:rocket-block");
   }
 
   if (p.falling) {
