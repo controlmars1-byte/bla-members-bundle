@@ -7,7 +7,8 @@ For a release, record the tested revision, tests passed or failed, pull request,
 ## 9 December 2026 — LOLNBA checkpoint and visuals
 
 - [PR #99](https://github.com/controlmars1-byte/bla-members-bundle/pull/99) is [live](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dcch3fm8bjmc73fj4ob0) on `55914d9`. It adds a breakable red halfway checkpoint, collision-safe respawns, a BENCHED transition and a checkered finish. [CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48260827801); 30 local checks passed and five live game files matched the tested revision. Physical-phone playthrough remains open.
-- [PR #102](https://github.com/controlmars1-byte/bla-members-bundle/pull/102) is a tested, unmerged visual pass for original basketball karts. Customer avatar-head assets are not integrated. Work on the optional website Black & Gold style and game court art is separate and has not shipped.
+- [PR #102](https://github.com/controlmars1-byte/bla-members-bundle/pull/102) and [PR #104](https://github.com/controlmars1-byte/bla-members-bundle/pull/104) are [live as one release](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dcch976c6qcc73dof4p0) on `431e20d`. The original karts and eight optional GLB head slots passed 39 local checks and desktop/emulated touch before release; five live game files matched the approved source. All real slots are empty and existing heads remain until submitted artwork is integrated.
+- [PR #106](https://github.com/controlmars1-byte/bla-members-bundle/pull/106) is an optional Black & Gold Slip/Coins style, not deployed. CI, browser layout and wallet workflow checks passed. Court art and hoop work are separate.
 
 ## 9 December 2026 — LOLNBA steering and member entry
 
