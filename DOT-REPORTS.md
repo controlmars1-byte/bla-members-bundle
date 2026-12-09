@@ -4,6 +4,12 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 10 December 2026 AEDT — CK-DOT-20261209-01: Full browser route verification
+
+- **Four start-to-finish browser checks passed** on [draft #118](https://github.com/controlmars1-byte/bla-members-bundle/pull/118), head `afb11afb3d9954dc5405c7a0432cbb2f3c1a5282`. Verified all 20 changed file blobs. At both 1130×750 desktop and 390×740 phone-sized viewports, the rocket route finished in **2:10.62** and the outside bypass in **2:11.08** (game clock). All covered 3,840 m, crossed the checkpoint once, and had **zero hits, zero falls, and no browser/shader errors**. Rocket mode triggered once for 90 ticks (1.50 s), with its HUD and flames visible. The bypass never triggered the boost. The deck did not drop during these particular full bypass runs; the passing dropped-deck regression is a separate fixture.
+- **Method and limits:** Headless Chromium with SwiftShader, deterministic scripted steering/jump/dive and a controlled simulation clock; actual game loop, sampled WebGL renders, HUD and result screen. These are automated browser route checks, not manual input, every-frame captures, physical-phone playthroughs or valid FPS measurements. Local game suite: 72 passed, 4 skipped, 0 failed.
+- **Hardware comparison blocked:** Only the cloud runner was connected, with no accessible GPU device or physical phone; Chromium reported software rendering. The previous software-WebGL slowdown remains an open signal, not real-device FPS. Keep the draft off production until same-device baseline-vs-draft frame timing is captured on available hardware. No source change, merge, or deployment.
+
 ## 9 December 2026, 10 pm AEDT — CK-DOT-20261209-01: Level 1 fire-course review
 
 - **In review, not deployed.** The integrated candidate is [draft #118](https://github.com/controlmars1-byte/bla-members-bundle/pull/118) at `afb11afb3d9954dc5405c7a0432cbb2f3c1a5282`, superseding #117 for this review. All 20 changed files in the local test snapshot matched the remote commit. [GitHub Node checks passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48282320711). Local rerun: 72 passed, 4 skipped, 0 failed.
