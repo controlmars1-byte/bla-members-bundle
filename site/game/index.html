@@ -67,6 +67,7 @@
           <button id="btn-perf" class="secondary" type="button">PERF LOG</button>
         </div>
         <div class="control-settings" role="group" aria-label="Game settings">
+          <button id="music-toggle" type="button" aria-label="Background music" aria-pressed="false" hidden>♫ Music off</button>
           <label for="steering-mode">Steering</label>
           <select id="steering-mode" aria-describedby="steering-hint">
             <option value="standard" selected>Standard</option>
@@ -80,6 +81,7 @@
     </div>
   </div>
   <div id="race-countdown" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+  <audio id="race-music" preload="none"></audio>
   <script type="module" src="./main.js"></script>
 </body>
 </html>

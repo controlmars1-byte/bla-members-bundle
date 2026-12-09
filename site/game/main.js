@@ -18,6 +18,9 @@ import { loadSteeringPreference, saveSteeringPreference } from "./steering.js";
 import { PerfLogger } from "./perf.js";
 import { makeRacePresentation, recordRacePresentationEvent, ribbonPose, deathPose } from "./presentation.js";
 
+import { bindRaceMusic } from "./graphics/race-music.js";
+import { RACE_AUDIO_ASSETS } from "./graphics/race-audio-assets.js";
+
 const $ = (s) => document.querySelector(s);
 const canvas = $("#gl");
 
@@ -68,7 +71,13 @@ const ui = {
   overlay: $("#overlay"), kicker: $("#ov-kicker"), title: $("#ov-title"), copy: $("#ov-copy"),
   chars: $("#characters"), results: $("#results"), start: $("#btn-start"), perfBtn: $("#btn-perf"), perf: $("#perf"),
 };
-const raceAudio = makeRaceAudio();
+const raceAudio = makeRaceAudio({ rocketUrl: RACE_AUDIO_ASSETS.rocket });
+const musicAudio = $("#race-music");
+if (RACE_AUDIO_ASSETS.music) musicAudio.src = RACE_AUDIO_ASSETS.music;
+const raceMusic = bindRaceMusic({
+  button: $("#music-toggle"), audio: musicAudio, document,
+  storage: () => window.localStorage, available: Boolean(RACE_AUDIO_ASSETS.music),
+});
 const countdown = createCountdownPresenter($("#race-countdown"), () => raceAudio.play("go"));
 const steeringControl = $("#steering-mode");
 steeringControl.value = loadSteeringPreference();
@@ -113,7 +122,7 @@ function formatTime(s) {
 function setStatus(t) { ui.status.textContent = t; }
 
 function startRun() {
-  raceAudio.unlock(); countdown.reset();
+  raceAudio.unlock(); raceMusic.start(); countdown.reset();
   p = makePlayerState(selected.id, crypto.getRandomValues(new Uint32Array(1))[0]);
   presentation = makeRacePresentation();
   raceTime = -3; accumulator = 0; phase = "countdown";
@@ -124,7 +133,7 @@ function startRun() {
 function restart() { if (phase !== "ready") startRun(); }
 
 function finishRun(dnf = false) {
-  phase = "finished";
+  phase = "finished"; raceMusic.stop();
   recordRacePresentationEvent(presentation, "finish", raceTime);
   setStatus(dnf ? "DNF" : "FINISHED");
   const t = dnf ? SIM.raceLimit : p.finishTime;

@@ -94,3 +94,7 @@ button:focus-visible,select:focus-visible{outline:2px solid white;outline-offset
 #race-countdown {position:fixed;inset:0;display:grid;place-items:center;z-index:12;pointer-events:none;font-size:clamp(5.25rem,22vw,13rem);font-weight:950;font-variant-numeric:tabular-nums;letter-spacing:.025em;color:#ffcd64;text-shadow:0 .06em .03em #321d08,.02em .02em 0 #101727,0 0 .27em #000;line-height:1}
 #race-countdown[hidden]{display:none}
 #race-countdown.race-go{color:#a7ffb7}
+
+#music-toggle{min-height:44px;padding:0 10px;border:1px solid #536383;border-radius:10px;background:#182236;color:#fff;font:700 12px system-ui;touch-action:manipulation}
+#music-toggle[aria-pressed="true"]{border-color:#f5c765;color:#f5c765}
+#music-toggle:focus-visible{outline:2px solid #fff;outline-offset:2px}
