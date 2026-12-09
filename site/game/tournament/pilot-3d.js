@@ -55,10 +55,11 @@ function release(e) {
   const validTap=p=>e.type==="pointerup"&&e.timeStamp-p.at<=250&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<=13;
   if(secondary?.id===e.pointerId) {
     const p=secondary;secondary=null;
-    if(validTap(p))classifier.tap({at:e.timeStamp,steer:steering()===p.ref?p.ref:null,immediate:!!latest?.room?.purpleRelease});
+    if(e.type!=="pointerup")classifier.clear();
+    else if(validTap(p))classifier.tap({at:e.timeStamp,steer:steering()===p.ref?p.ref:null,immediate:!!latest?.room?.purpleRelease});
   }
   if(primary?.id===e.pointerId) {
-    const p=primary;primary=null;classifier.clear();control("aim",0);
+    const p=primary;primary=null;secondary=null;classifier.clear();control("aim",0);
     if(!p.moving&&validTap(p))classifier.tap({at:e.timeStamp,immediate:true});
   }
 }

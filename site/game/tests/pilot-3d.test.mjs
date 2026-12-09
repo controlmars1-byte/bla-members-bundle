@@ -13,6 +13,10 @@ test("the 3D loopback route allows only reviewed client assets and pins Three.js
  try {
    const r=await fetch(s.origin+"/3d");
    assert.equal(r.status,200);
+   assert.equal(r.headers.get("referrer-policy"),"same-origin");
+   const refusal=await fetch(s.origin+"/api/join",{method:"POST",
+     headers:{"Content-Type":"application/json",Origin:"null"},body:'{"alias":"Untrusted"}'});
+   assert.equal(refusal.status,403);
    const html=await r.text(), csp=r.headers.get("content-security-policy");
    const map=html.match(/<script type="importmap">([^<]+)<\/script>/)[1];
    assert.ok(csp.includes("'sha256-"+createHash("sha256").update(map).digest("base64")+"'"));

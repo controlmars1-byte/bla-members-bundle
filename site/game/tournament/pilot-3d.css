@@ -4,3 +4,8 @@ body[data-3d] #three-status{color:#b3d9ff}
 body[data-3d] a{color:#9edaff}
 @media (max-width:490px){body[data-3d] main{padding:8px}
 body[data-3d] #court3d{aspect-ratio:1.18}}
+@media (pointer:coarse){
+ body[data-3d] main{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+ body[data-3d] #match[data-phase="race"] #roster{display:none}
+ body[data-3d] #match[data-phase="race"] #touch{position:fixed;z-index:2;left:0;right:0;bottom:0;justify-content:center;background:#0d1628e6;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+}

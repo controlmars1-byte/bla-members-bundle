@@ -134,6 +134,7 @@ function render(view) {
   el("join").hidden = true;
   const room = view.room;
   el("match").hidden = !room;
+  if(document.body.hasAttribute("data-3d"))el("match").dataset.phase=room?.phase??"";
   if (!room) {
     el("status").textContent = view.self.queued ? "Waiting for the next private race…" : "Session is not queued.";
     if (!view.self.queued) el("join").hidden = false;
