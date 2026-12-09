@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Watch Recent Finals | LOLNBA TV</title>
+  <link rel="stylesheet" href="./tv.css">
+  <script type="module" src="./recent-finals.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <p class="eyebrow">COURT KINGZ / LOLNBA TV</p>
+      <h1>Watch Recent Finals</h1>
+      <p>Full finals approved for public viewing. Pick a match to watch.</p>
+    </header>
+    <section aria-labelledby="finals-heading" class="panel">
+      <h2 id="finals-heading">Recent finals</h2>
+      <p role="status" id="status">Loading recent finals…</p>
+      <ol id="finals"></ol>
+    </section>
+    <section id="player" class="panel" aria-labelledby="now-playing" hidden>
+      <h2 id="now-playing" tabindex="-1"></h2>
+      <video id="final-video" controls preload="none" playsinline></video>
+      <p id="video-status" role="status"></p>
+      <button id="close-player" type="button">Close player</button>
+    </section>
+  </main>
+</body>
+</html>
