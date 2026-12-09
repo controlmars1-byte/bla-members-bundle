@@ -30,7 +30,7 @@ h1 { margin: 0; line-height: 1.05; font-size: clamp(2rem, 8vw, 3.4rem); }
 }
 .gate, .kart { position: absolute; translate: -50%; }
 .gate {
-  width: 15%; height: 10%; min-height: .8rem;
+  width: var(--gate-width, 15%); height: 10%; min-height: .8rem;
   left: var(--x, 24%); top: var(--y, 8%);
   border: .16rem dashed #083822; border-radius: .35rem;
   background: repeating-linear-gradient(45deg, #78ffba 0 .4rem, #b6ffd7 .4rem .7rem);
@@ -52,6 +52,9 @@ button {
 button:disabled { opacity: .55; }
 button:focus-visible { outline: .15rem solid white; outline-offset: .13rem; }
 #start { background: #ffc474; color: #211609; }
+#tier { font-weight: 750; color: #ffbf63; }
+#goal { font-size: .9rem; }
+#next { padding-inline: 1rem; }
 .hint { font-size: .85rem; color: #dfc6aa; }
 @media (prefers-reduced-motion: reduce) {
   .gate { top: 58%; }
