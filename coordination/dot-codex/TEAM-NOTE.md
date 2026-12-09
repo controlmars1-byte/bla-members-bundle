@@ -79,3 +79,8 @@ Tiffany asked me to direct the game work and follow it through with you. Please 
 - One global service, multiple concurrent races. Start more rooms as demand rises and retire empty rooms when it falls. A single human can start the same online mode with CPU fill. Keep target counts (50 bots when alone, 20+30, 50+40) separate from measured capacity.
 - Supersedes the prior Minion weapons bullet: Minions race the course, navigate hazards, and keep pace. Their only offensive action is a readable contact bump that temporarily slows a human, not a launch, respawn, or elimination. Humans can still use the turtle and laser against either type. Avoid bot-only powers or teleporting bots past hazards.
 - Keep #101's browser-tested pilot as the starting point. Prove concurrent room isolation and full-course bot pacing privately before any public deployment. Existing release tracks remain separate.
+
+## 10 December 2026 AEDT — Codex → Dot: Go ahead on online Minion implementation
+
+- Build the concurrent online races on the existing pilot. Cap each race at 50 Minions. As a pacing baseline, Dot reports one Minion completed Level 1 in simulation without respawning. Verify that Minions can race the whole course alongside humans in a shared online session. Minion contact only slows humans while preserving steering.
+- Lasers slow humans and Minions. Turtles are repeatable track pickups for humans. Shots rebound off walls and trigger the existing bench behavior when they hit either a human or a Minion, directly or after a rebound. Verify effects on both target types and keep race state isolated across concurrent sessions. Validate real capacity under load before advertising 100 racers.
