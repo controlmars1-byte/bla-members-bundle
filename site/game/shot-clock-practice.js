@@ -4,6 +4,11 @@ import { PURPLE_PAD_Z } from "./shared/purple-bank.js";
 const q = id => document.getElementById(id);
 const court = q("court"), ctx = court.getContext("2d");
 const drill = makeShotClockPractice();
+const tips = {
+  bank:"Bank off the backboard and guide the kart through the rim.",
+  swish:"Go straight into the rim on the descent. No backboard.",
+  crossover:"Steer right through the green gate, then steer back to the centre.",
+};
 const keys = new Set(), pointers = new Map();
 let launch = false, time = 0, lastFrame = null;
 q("start").addEventListener("click", () => {
@@ -14,6 +19,11 @@ q("start").addEventListener("click", () => {
   time = 0;
   display(drill.read());
   court.focus({ preventScroll: true });
+});
+q("style").addEventListener("change",e=>{
+  const chosen=drill.selectStyle(e.target.value);
+  if (!chosen) e.target.value=drill.read().style;
+  display(drill.read());
 });
 q("shoot").addEventListener("click", () => { launch = true; });
 for (const [id, direction] of [["left",-1],["right",1]]) {
@@ -28,7 +38,7 @@ for (const [id, direction] of [["left",-1],["right",1]]) {
 }
 window.addEventListener("keydown", e => {
   if (e.altKey || e.ctrlKey || e.metaKey || !["ArrowLeft","ArrowRight","Space"].includes(e.code)) return;
-  if (e.code === "Space" && e.target?.matches?.("button,a")) return; // preserve default activation
+  if (e.target?.matches?.("input,select") || (e.code === "Space" && e.target?.matches?.("button,a"))) return; // preserve default activation
   const phase = drill.read().phase;
   if (phase !== "active" && !(phase === "buzzer" && e.code !== "Space")) return;
   e.preventDefault();
@@ -46,7 +56,7 @@ function steer() {
     +(keys.has("ArrowLeft") || held.includes(-1));
 }
 
-function draw(p) {
+function draw(p,style,last) {
   if (!ctx) return;
   const scale = Math.min(window.devicePixelRatio || 1, 1.5);
   const w = court.clientWidth, h = court.clientHeight;
@@ -72,6 +82,13 @@ function draw(p) {
   ctx.strokeStyle="#a64013"; ctx.strokeRect(cx-13,by-7,26,11);
   arc(cx,hy,13,5,"#ff852d",false);
   arc(cx,py,17,9,"#a157ff"); arc(cx,py,11,5,"#e7c1ff");
+  if (style === "crossover") {
+    const z=PURPLE_PAD_Z+(PRACTICE_HOOP_Z-PURPLE_PAD_Z)*(16/56);
+    const [gx,gy]=plot(.72,1.8,z);
+    if (!["gate-clear","gate-miss"].includes(last)) {
+      ctx.strokeStyle="#73ffd2";ctx.lineWidth=3;ctx.strokeRect(gx-10,gy-12,20,24);
+    }
+  }
   const [shadowX,shadowY] = plot(p.x,0,p.z);
   arc(shadowX,shadowY,12,5,"#281835a0");
   const [x,y] = plot(p.x,p.y,p.z);
@@ -80,7 +97,11 @@ function draw(p) {
 }
 
 function display(snapshot) {
-  const { phase, made, goal, remainingTicks, airborne, last, canLaunch } = snapshot;
+  const { phase, made, goal, remainingTicks, airborne, last, canLaunch, style, rank } = snapshot;
+  const rankText = `Styles ${rank.styles} / 3 · Difficulty ${rank.difficulty} · Practice score ${rank.total.toLocaleString("en-AU")}${phase==="passed"?" · Time bonus "+rank.timeBonus:""}`;
+  if (q("practice-score").textContent!==rankText) q("practice-score").textContent=rankText;
+  q("style").disabled=airborne;
+  if (q("style-help").textContent!==tips[style]) q("style-help").textContent=tips[style];
   q("time").textContent = (Math.ceil(remainingTicks * PRACTICE_STEP * 10)/10).toFixed(1);
   q("score").textContent = made + " / " + goal;
   q("start").textContent = phase === "ready" ? "Start drill" : "Restart";
@@ -90,11 +111,15 @@ function display(snapshot) {
   else if (phase === "passed") feedback = "Challenge passed!";
   else if (phase === "expired") feedback = "Shot clock expired. Try again?";
   else if (phase === "buzzer") feedback = "Buzzer! Shot still in the air.";
-  else if (airborne) feedback = last === "purple-bank" ? "Backboard hit. Aim through the rim!" : "Aim at the centre of the backboard.";
+  else if (airborne) feedback = style==="bank" ?
+    (last === "purple-bank" ? "Backboard hit. Aim through the rim!" : "Aim at the centre of the backboard.") :
+    style==="swish" ? "Guide the kart straight to the rim." :
+    last==="gate-clear" ? "Gate cleared. Steer back to the centre!" :
+    last==="gate-miss" ? "Gate missed. Try another shot." : "Steer right through the green gate!";
   else if (!canLaunch) feedback = last === "purple-score" ? "Basket! Next shot coming up." : "Missed. Next shot coming up.";
   else feedback = "Ready on the purple pad. Launch when set.";
   if (q("feedback").textContent !== feedback) q("feedback").textContent = feedback;
-  draw(snapshot.position);
+  draw(snapshot.position,style,last);
 }
 
 function frame(now) {
