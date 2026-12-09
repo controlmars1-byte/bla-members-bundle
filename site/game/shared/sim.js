@@ -2,17 +2,20 @@
 // game-server (M2 authority). Fixed timestep, deterministic for the same inputs.
 
 import { SIM, PLAYER } from "./constants.js";
-import { resolveObstacles, groundAt, clamp, FINISH_Z } from "./course.js";
+import { ROCKET_TRIGGER_Z, ROCKET_TICKS, ROCKET_FORWARD_SPEED, ROCKET_LAUNCH_SPEED,
+  ROCKET_RAMP, rocketForwardLimit, hitsRocketBlock } from "./rocket-mode.js";
+import { resolveObstacles, groundAt, clamp, FINISH_Z, START_SPAWN, HALFWAY_CHECKPOINT, ROCKET_PLATFORM } from "./course.js";
 
 export function makePlayerState(characterId) {
   return {
     characterId,
-    x: 0, y: 0, z: 0,
+    x: START_SPAWN.x, y: 0, z: START_SPAWN.z,
     vx: 0, vy: 0, vz: 0,
     grounded: true, falling: false,
     dive: 0, diveCd: 0, stun: 0,
     jumpHeld: false, diveHeld: false,
-    lastSafeX: 0, lastSafeZ: 0,
+    checkpointReached: false,
+    rocketUsed: false, rocketTicks: 0,
     finished: false, finishTime: null,
     hits: 0, falls: 0,
     facing: 0,
@@ -37,11 +40,13 @@ export function stepPlayer(p, input, t) {
   if (p.finished) return [];
   const dt = SIM.dt;
   const events = [];
+  const previousX = p.x, previousY = p.y, previousZ = p.z;
 
   if (p.stun > 0) p.stun = Math.max(0, p.stun - dt);
   if (p.diveCd > 0) p.diveCd = Math.max(0, p.diveCd - dt);
 
   const canAct = p.stun <= 0 && !p.falling;
+  const boosting = p.rocketTicks > 0 && !p.falling;
 
   // ----- dive -----
   if (canAct && input.dive && !p.diveHeld && p.diveCd <= 0 && p.grounded) {
@@ -66,9 +71,12 @@ export function stepPlayer(p, input, t) {
       targetVz = PLAYER.baseSpeed; // auto-run: always moving forward (LOLBeans-style); player only steers + jumps
     }
   }
+  if (canAct && boosting) targetVz = ROCKET_FORWARD_SPEED;
   const air = p.grounded ? 1 : 0.6;
   p.vx += clamp(targetVx - p.vx, -PLAYER.accel * dt * air, PLAYER.accel * dt * air);
   p.vz += clamp(targetVz - p.vz, -PLAYER.accel * dt * air, PLAYER.accel * dt * air);
+  if (boosting) p.vz = Math.min(p.vz, rocketForwardLimit(p.vx));
+  else if (p.vz > PLAYER.maxSpeed && p.rocketUsed) p.vz = PLAYER.maxSpeed;
 
   // ----- vertical -----
   p.vy += PLAYER.gravity * dt;
@@ -82,7 +90,13 @@ export function stepPlayer(p, input, t) {
   if (!p.falling) {
     const solid = groundAt(p.x, p.z, t);
     if (p.y <= 0) {
-      if (solid) {
+      // The precise touchdown and endpoint must both be supported. Don't
+      // skip a drop if the kart crosses a deck edge in the landing tick.
+      const touchdown = boosting && !p.grounded && previousY > 0
+        ? previousY / (previousY - p.y) : 1;
+      if (solid && (touchdown === 1 || groundAt(
+        previousX + touchdown * (p.x - previousX), previousZ + touchdown * (p.z - previousZ), t,
+      ))) {
         if (!p.grounded) events.push("land");
         p.y = 0; p.vy = 0; p.grounded = true;
       } else {
@@ -91,14 +105,56 @@ export function stepPlayer(p, input, t) {
     } else {
       p.grounded = false;
     }
-    if (p.grounded && solid && p.stun <= 0) { p.lastSafeX = p.x; p.lastSafeZ = p.z; }
   }
 
   // ----- obstacles -----
   if (!p.falling) {
     for (const e of resolveObstacles(p, t)) {
-      events.push(e);
-      if (e === "fall") p.falling = true;
+      if (e === "hoop-contact") {
+        // No knockback: keep the old view at the contact point and use the same
+        // BENCHED/fall progression, safe spawn selection and race clock as water.
+        p.hits += 1;
+        p.falling = true; p.grounded = false; p.dive = 0; p.vy = Math.min(0, p.vy);
+        events.push("hit:hoop", "fall");
+      } else {
+        events.push(e);
+        if (e === "fall") p.falling = true;
+      }
+    }
+  }
+
+  // Crossing this full-width gate counts whether running or jumping. Falling, restarting,
+  // re-crossing it and spawning behind it must not award a second checkpoint.
+  if (!p.falling && !p.checkpointReached && previousZ < HALFWAY_CHECKPOINT.ribbonZ && p.z >= HALFWAY_CHECKPOINT.ribbonZ) {
+    p.checkpointReached = true;
+    events.push("checkpoint");
+  }
+
+  // These basketball racks sit on the final Shot-Clock deck. Its usual
+  // ground and drop checks run first; bypass bridges are separate from the ramp.
+  if (!p.falling && p.stun <= 0 && hitsRocketBlock(previousX, previousY, previousZ, p) && groundAt(p.x, p.z, t)) {
+    p.stun = PLAYER.stunDuration;
+    p.dive = 0;
+    p.hits += 1;
+    p.z = Math.max(0, p.z - PLAYER.knockback);
+    p.vx = 0; p.vz = 0;
+    events.push("hit:rocket-block");
+  }
+
+  if (p.falling) {
+    p.rocketTicks = 0;
+  } else if (boosting) {
+    p.rocketTicks -= 1;
+  } else if (!p.rocketUsed && previousZ < ROCKET_TRIGGER_Z && p.z >= ROCKET_TRIGGER_Z) {
+    const crossedAtX = previousX + (p.x - previousX) * (ROCKET_TRIGGER_Z - previousZ) / (p.z - previousZ);
+    if (Math.abs(crossedAtX) < ROCKET_PLATFORM.platformHalf && groundAt(crossedAtX, ROCKET_TRIGGER_Z, t)) {
+      p.rocketUsed = true;
+      p.rocketTicks = ROCKET_TICKS;
+      p.vz = rocketForwardLimit(p.vx);
+      p.y = Math.max(p.y, ROCKET_RAMP.height);
+      p.vy = Math.max(p.vy, ROCKET_LAUNCH_SPEED);
+      p.grounded = false;
+      events.push("rocket");
     }
   }
 
@@ -107,21 +163,22 @@ export function stepPlayer(p, input, t) {
     p.vx = 0; p.vz = 0;
     if (p.y < PLAYER.fallY) {
       p.falls += 1;
-      p.x = p.lastSafeX; p.z = Math.max(0, p.lastSafeZ - 3); p.y = PLAYER.respawnHeight;
-      p.vy = 0; p.falling = false; p.grounded = false; p.stun = 0.4;
+      const spawn = p.checkpointReached ? HALFWAY_CHECKPOINT.spawn : START_SPAWN;
+      p.x = spawn.x; p.z = spawn.z; p.y = PLAYER.respawnHeight;
+      p.vy = 0; p.dive = 0; p.falling = false; p.grounded = false; p.stun = 0.4;
       events.push("respawn");
     }
   }
 
   // ----- finish -----
   if (p.z >= FINISH_Z && !p.finished) {
-    p.finished = true; p.finishTime = t + dt; p.z = FINISH_Z; p.vx = 0; p.vz = 0;
+    p.finished = true; p.finishTime = t + dt; p.z = FINISH_Z; p.vx = 0; p.vz = 0; p.rocketTicks = 0;
     events.push("finish");
   }
   return events;
 }
 
 // Server-side sanity (used in M2): the furthest a player can legally move in one step.
-export function maxStepDistance() {
-  return PLAYER.maxSpeed * SIM.dt * 1.5;
+export function maxStepDistance(rocketActive = false) {
+  return (rocketActive ? ROCKET_FORWARD_SPEED : PLAYER.maxSpeed) * SIM.dt * 1.5;
 }

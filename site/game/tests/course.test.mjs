@@ -4,14 +4,15 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { COURSE, obstacleState, obstacleLabelAt, groundAt, resolveObstacles, FINISH_Z } from "../shared/course.js";
+import { COURSE, obstacleState, obstacleLabelAt, groundAt, resolveObstacles, FINISH_Z, DISTRICT_LENGTH, DISTRICT_NAMES } from "../shared/course.js";
 import { jumpVelocityAt, makePlayerState, stepPlayer, sanitiseInput } from "../shared/sim.js";
 import { SIM, PLAYER, OBSTACLE_TYPES } from "../shared/constants.js";
 import { CHARACTERS } from "../shared/characters.js";
 
-test("all 8 obstacle types are present exactly once and in course order", () => {
-  const types = COURSE.map((d) => d.type);
-  assert.deepEqual([...types].sort(), [...OBSTACLE_TYPES].sort());
+test("ten distinct districts each have the eight basketball obstacles in course order", () => {
+  const orders = DISTRICT_NAMES.map((_, i) => COURSE.filter(d => Math.floor(d.z / DISTRICT_LENGTH) === i).map(d => d.type));
+  assert.equal(new Set(orders.map(o => o.join(","))).size, DISTRICT_NAMES.length);
+  for (const types of orders) assert.deepEqual([...types].sort(), [...OBSTACLE_TYPES].sort());
   for (let i = 1; i < COURSE.length; i++) assert.ok(COURSE[i].z > COURSE[i - 1].z + COURSE[i - 1].length, `obstacle ${i} overlaps previous`);
   assert.ok(COURSE.at(-1).z + COURSE.at(-1).length < FINISH_Z);
 });
@@ -38,7 +39,7 @@ test("the opening basketballs speed up in order while both sideline routes stay 
   assert.ok(def.balls[0].speed < def.balls[1].speed && def.balls[1].speed < def.balls[2].speed);
   for (let t = 0; t < 60; t += 0.05) {
     for (const b of obstacleState(def, t).balls) {
-      for (const x of [-5.6, 5.6]) {
+      for (const x of [-1, 1].map(side => side * (SIM.laneHalfWidth - 0.4))) {
         assert.ok(Math.abs(x - b.x) > PLAYER.radius + b.radius, "sideline clearance at t=" + t);
       }
     }
@@ -123,20 +124,20 @@ function simulateJump(z) {
   assert.fail("jump did not land");
 }
 
-test("forward pace is faster without altering lateral or dive targets", () => {
+test("normal forward pace is triple, with controllable strafe and bounded dive", () => {
   const p = makePlayerState("bloop");
-  for (let i = 0; i < 120; i++) stepPlayer(p, { x: 1, forward: 0, jump: false, dive: false }, i * SIM.dt);
-  assert.equal(p.vz, 9.7);
-  assert.equal(p.vx, 6);
-  assert.ok(p.z > 17.6 && p.z < 17.8);
-  stepPlayer(p, { x: 0, forward: 0, jump: false, dive: true }, 2);
+  for (let i = 0; i < 60; i++) stepPlayer(p, { x: 1, forward: 0, jump: false, dive: false }, i * SIM.dt);
+  assert.ok(Math.abs(p.vz / 9.7 - 3) < 1e-10);
+  assert.equal(p.vx, 12);
+  assert.ok(p.z > 23 && p.z < 25);
+  stepPlayer(p, { x: 0, forward: 0, jump: false, dive: true }, 1);
   assert.ok(p.vz > PLAYER.baseSpeed);
-  assert.equal(PLAYER.diveSpeed, 13);
-  assert.equal(PLAYER.springPadForwardSpeed, 11.05);
+  assert.equal(PLAYER.diveSpeed, 33);
+  assert.equal(PLAYER.springPadForwardSpeed, PLAYER.baseSpeed);
 });
 
 test("jumps start high and ease down continuously and safely toward the finish", () => {
-  const [early, middle, late] = [0, 170, 340].map(z => simulateJump(z).apex);
+  const [early, middle, late] = [0, FINISH_Z / 2 - 30, FINISH_Z - 33].map(z => simulateJump(z).apex);
   assert.ok(early > 2.5 && early < 2.7, "early apex");
   assert.ok(middle > 2 && middle < 2.2, "middle apex");
   assert.ok(late > 1.5 && late < 1.7, "late apex");
@@ -151,34 +152,23 @@ test("the centre jump can still clear the spring-pad gap", () => {
   assert.ok(simulateJump(gapStart - 0.4).z > gapStart + spring.gapLength);
 });
 
-test("fixed legal inputs reach the finish through the full faster course", () => {
-  const p = makePlayerState("bloop");
-  // Seeded test driver only: the actual course/simulation remain deterministic and RNG-free.
-  let seed = 332;
-  const roll = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2**32;
-  const tileLane = [-4.5, -1.5, 1.5, 4.5][Math.floor(roll() * 4)];
-  const cadence = 5 + Math.floor(roll() * 18);
-  let target = 0;
-  let finishes = 0;
-  for (let i = 0; i * SIM.dt < SIM.raceLimit && !p.finished; i++) {
-    let jump = false, dive = false;
-    if (p.z >= 100 && p.z < 138) {
-      target = tileLane;
-      jump = p.grounded && p.z >= 109.5 && i % cadence === 0;
-    } else if ((p.z >= 139 && p.z < 176) || p.z >= 290) {
-      target = 0;
-      jump = (p.z >= 155.5 && p.z < 156) || (p.z >= 300 && p.z < 330 && i % cadence === 0);
-    } else if (i % cadence === 0) {
-      target = roll() * 10 - 5;
-      jump = roll() < 0.24;
-      dive = roll() < 0.1;
+for (const useDive of [false, true]) {
+  test(`full 3.84 km course finishes in at least two minutes with legal inputs (dive=${useDive})`, () => {
+    const p = makePlayerState("bloop");
+    let finishes = 0, checkpoints = 0;
+    for (let i = 0; i * SIM.dt < SIM.raceLimit && !p.finished; i++) {
+      const spring = COURSE.find(o => o.type === "spring-pads" && p.z >= o.z - 18 && p.z < o.z + o.gapZ);
+      const x = Math.abs(p.x + 11.65) < 0.13 ? 0 : Math.sign(-11.65 - p.x);
+      const jump = !!spring && p.grounded && p.z >= spring.z - 3;
+      const dive = useDive && p.grounded && !spring && p.diveCd < 0.01 && i % 2 === 0;
+      const events = stepPlayer(p, { x, forward: 0, jump, dive }, i * SIM.dt);
+      finishes += events.filter(e => e === "finish").length;
+      checkpoints += events.filter(e => e === "checkpoint").length;
     }
-    const x = Math.abs(target - p.x) < 0.15 ? 0 : Math.sign(target - p.x);
-    const events = stepPlayer(p, { x, forward: 0, jump, dive }, i * SIM.dt);
-    finishes += events.filter(e => e === "finish").length;
-  }
-  assert.equal(finishes, 1);
-  assert.equal(p.z, FINISH_Z);
-  assert.equal(p.falls, 0);
-  assert.ok(p.finishTime < SIM.raceLimit);
-});
+    assert.equal(finishes, 1);
+    assert.equal(checkpoints, 1);
+    assert.equal(p.z, FINISH_Z);
+    assert.equal(p.falls, 0);
+    assert.ok(p.finishTime >= 120 && p.finishTime <= 150, `finish time ${p.finishTime}`);
+  });
+}

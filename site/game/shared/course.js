@@ -4,8 +4,9 @@
 // this exact file in M2 and gets identical results.
 
 import { SIM, PLAYER } from "./constants.js";
+import { ROCKET_PLATFORM_ID, ROCKET_PLATFORM_Z, ROCKET_PLATFORM_LENGTH } from "./rocket-mode.js";
 
-export const COURSE = Object.freeze([
+const BASKETBALL_OBSTACLES = Object.freeze([
   {
     id: "o1", type: "rolling-balls", label: "WARM-UP · TRY EITHER SIDELINE", z: 40, length: 26,
     safeEdge: 1.7, // Leave readable sideline routes in the opening hurdle.
@@ -23,12 +24,14 @@ export const COURSE = Object.freeze([
     ],
   },
   {
-    id: "o3", type: "disappearing-tiles", label: "DISAPPEARING TILES", z: 112, length: 24,
-    tileSize: 3, cols: 4, rows: 8, period: 2.6, visibleFraction: 0.62,
+    id: "o3", type: "disappearing-tiles", label: "LAVA LEFT · CROSS RIGHT", z: 112, length: 24,
+    tileSize: 3, cols: 8, rows: 8, period: 2.6, visibleFraction: 0.62,
+    stableRightApproach: true,
+    lavaCells: Object.freeze([7, 15]), // first two rows at x=+10.5 (screen-left from the chase camera)
   },
   {
     id: "o4", type: "spring-pads", label: "SPRING DUNK PADS", z: 150, length: 14,
-    pads: [ { x: -4, zOff: 2, radius: 1.6, launch: 15 }, { x: 4, zOff: 2, radius: 1.6, launch: 15 }, { x: 0, zOff: 9, radius: 1.6, launch: 17 } ],
+    pads: [-8, -4, 4, 8].map(x => ({ x, zOff: 4.75, radius: 1.6, launch: 15 })).concat({ x: 0, zOff: 9, radius: 1.6, launch: 17 }),
     gapZ: 6, gapLength: 7,
   },
   {
@@ -46,18 +49,76 @@ export const COURSE = Object.freeze([
   {
     id: "o7", type: "sneaker-cannon", label: "SNEAKER CANNON", z: 250, length: 34,
     cannons: [
-      { x: -7.5, zOff: 4, interval: 1.6, phase: 0.0, speed: 14, radius: 0.75 },
-      { x: 7.5, zOff: 14, interval: 1.9, phase: 0.8, speed: 13, radius: 0.75 },
-      { x: -7.5, zOff: 24, interval: 1.4, phase: 0.4, speed: 15, radius: 0.75 },
+      { x: -(SIM.laneHalfWidth + 1.5), zOff: 4, interval: 2.15, phase: 0.0, speed: 14, radius: 0.75 },
+      { x: SIM.laneHalfWidth + 1.5, zOff: 14, interval: 2.35, phase: 0.8, speed: 13, radius: 0.75 },
+      { x: -(SIM.laneHalfWidth + 1.5), zOff: 24, interval: 2.05, phase: 0.4, speed: 15, radius: 0.75 },
     ],
   },
   {
     id: "o8", type: "shot-clock-platform", label: "SHOT-CLOCK PLATFORM", z: 300, length: 30,
-    platformHalf: 4.5, cycle: 24, warnAt: 5, dropFor: 3.5,
+    platformHalf: 10.5, cycle: 24, warnAt: 5, dropFor: 3.5,
   },
 ]);
 
+// Ten districts on one continuous court: no lap reset, no theme swaps mid-level.
+export const DISTRICT_LENGTH = 384;
+export const DISTRICT_NAMES = Object.freeze([
+  "Warm-up Court", "Rim Row", "Sneaker Alley", "Glass District", "The Paint",
+  "Half-Court Rise", "Net Yard", "Baseline Bend", "Full-Court Press", "King's Run",
+]);
+const patterns = [
+  "01234567", "01537264", "60314257", "50231647", "13024657",
+  "03256417", "40621357", "56024137", "67450312", "01425637",
+];
+const slots = [32, 74, 116, 158, 200, 242, 284, 326];
+export const COURSE = Object.freeze(patterns.flatMap((pattern, district) =>
+  Array.from(pattern, (index, slot) => {
+    const original = BASKETBALL_OBSTACLES[Number(index)];
+    const def = { ...original, id: `d${district + 1}-${original.id}`,
+      z: district * DISTRICT_LENGTH + slots[slot] };
+    // Early warnings stay readable at the higher speed without accelerating the moving hazards.
+    if (district && def.type === "rolling-balls") def.label = "ROLLING BASKETBALLS · SIDELINES OPEN";
+    if (def.type === "shot-clock-platform") {
+      // Rails visually fence off the outside edges; grounded racers can take a solid side route
+      // rather than being forced to arrive at a specific cycle phase.
+      def.platformHalf = 8.6;
+      def.bridgeStart = 9.45;
+      if (def.id === ROCKET_PLATFORM_ID) {
+        def.z = ROCKET_PLATFORM_Z;
+        def.length = ROCKET_PLATFORM_LENGTH;
+        def.label = "ROCKET RAMP · SIDE BRIDGES OPEN";
+      }
+    }
+    return Object.freeze(def);
+  }),
+));
+
+export const ROCKET_PLATFORM = COURSE.find(o => o.id === ROCKET_PLATFORM_ID);
 export const FINISH_Z = SIM.courseLength;
+export const COURSE_RECORD_KEY = "lolnba.best.streetball-3840";
+export const START_SPAWN = Object.freeze({ x: 0, z: 0 });
+export const HALFWAY_CHECKPOINT = Object.freeze({
+  ribbonZ: FINISH_Z / 2,
+  spawn: Object.freeze({ x: 0, z: FINISH_Z / 2 - 2 }),
+});
+
+// Conservative, time-independent check: reserve the whole hazard segment plus the physics
+// sweep margin used by resolveObstacles. Ground that is safe only at some times is not a spawn.
+export function isSafeRespawnPoint({ x, z }, obstacles = COURSE) {
+  const margin = 6 + PLAYER.radius;
+  return Number.isFinite(x) && Number.isFinite(z)
+    && Math.abs(x) <= SIM.laneHalfWidth - PLAYER.radius
+    && z >= 0 && z < FINISH_Z
+    && obstacles.every((o) => Number.isFinite(o.z) && Number.isFinite(o.length) && o.length >= 0
+      && (z < o.z - margin || z > o.z + o.length + margin));
+}
+
+// Invalid course edits should fail explicitly instead of stranding players on a timed floor.
+if (!isSafeRespawnPoint(START_SPAWN)
+  || !isSafeRespawnPoint(HALFWAY_CHECKPOINT.spawn)
+  || !isSafeRespawnPoint({ x: 0, z: HALFWAY_CHECKPOINT.ribbonZ })) {
+  throw new Error("LOLNBA: move the start/checkpoint away from course hazards");
+}
 
 // ---------- helpers ----------
 export const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -101,14 +162,18 @@ export function obstacleState(def, t) {
       for (let r = 0; r < def.rows; r++) {
         for (let c = 0; c < def.cols; c++) {
           // Deterministic pseudo-pattern: each tile gets a fixed phase offset
-          const seed = ((r * 7 + c * 13) % 10) / 10;
+          // Keep the cadence on the original four middle columns; fan it out to the new lanes.
+          const seedIndex = r * 7 + (c - (def.cols - 4) / 2) * 13;
+          const seed = (((seedIndex % 10) + 10) % 10) / 10;
           const phaseT = ((t / def.period) + seed) % 1;
-          const visible = phaseT < def.visibleFraction;
-          const warn = visible && phaseT > def.visibleFraction - 0.22;
+          const lava = def.lavaCells?.includes(r * def.cols + c) ?? false;
+          const stable = c === 0 && def.stableRightApproach;
+          const visible = stable || lava || phaseT < def.visibleFraction;
+          const warn = !stable && !lava && visible && phaseT > def.visibleFraction - 0.22;
           tiles.push({
             x: -half + def.tileSize * (c + 0.5),
             z: def.z + def.tileSize * (r + 0.5),
-            size: def.tileSize, visible, warn,
+            size: def.tileSize, visible: !!visible, warn: !!warn, lava,
           });
         }
       }
@@ -165,7 +230,7 @@ export function obstacleState(def, t) {
 
 // ---------- collision / interaction (pure) ----------
 // Mutates `p` (a plain player state object), returns an array of event strings.
-// p = { x, y, z, vx, vy, vz, grounded, dive, diveCd, stun, lastSafeX, lastSafeZ, finished, hits }
+// p = { x, y, z, vx, vy, vz, grounded, dive, diveCd, stun, finished, hits }
 export function resolveObstacles(p, t) {
   const events = [];
   const r = PLAYER.radius;
@@ -191,19 +256,24 @@ export function resolveObstacles(p, t) {
           for (const sgn of [1, -1]) {
             const ex = h.x + sgn * px, ez = h.z + sgn * pz;
             const dx = p.x - ex, dz = p.z - ez;
-            if (dx * dx + dz * dz < (r + 0.45) ** 2 && p.y < 2.2) hit(p, events, "hoop", -1);
+            // The original ring-post collision alone resets the run. Decorative flames are render-only.
+            if (dx * dx + dz * dz < (r + 0.45) ** 2 && p.y < 2.2) return events.concat("hoop-contact");
           }
         }
         break;
       case "disappearing-tiles": {
         if (p.y > 0.05 || p.grounded === false) break; // airborne: nothing to stand on yet
         const half = (def.cols * def.tileSize) / 2;
-        const inX = p.x > -half && p.x < half;
+        const inX = Math.abs(p.x) <= half;
         const inZ = p.z > def.z && p.z < def.z + def.rows * def.tileSize;
         if (!inX || !inZ) break;
-        const c = Math.floor((p.x + half) / def.tileSize), rr = Math.floor((p.z - def.z) / def.tileSize);
+        const c = Math.min(def.cols - 1, Math.floor((p.x + half) / def.tileSize));
+        const rr = Math.floor((p.z - def.z) / def.tileSize);
         const tile = s.tiles[rr * def.cols + c];
-        if (tile && !tile.visible) { p.grounded = false; p.falling = true; events.push("fall"); }
+        // A jump above the slab is safe; grounding on a hot or absent slab is not.
+        if (tile && (tile.lava || !tile.visible)) {
+          p.grounded = false; p.falling = true; events.push("fall");
+        }
         break;
       }
       case "spring-pads":
@@ -252,7 +322,7 @@ export function resolveObstacles(p, t) {
         const onZ = p.z > def.z && p.z < def.z + def.length;
         const onX = Math.abs(p.x) < pl.half;
         if (onZ && onX && pl.dropped && p.y <= 0.05 && p.grounded) { p.grounded = false; p.falling = true; events.push("fall"); }
-        if (onZ && !onX && p.y <= 0.05 && p.grounded) { p.grounded = false; p.falling = true; events.push("fall"); }
+        if (onZ && !onX && Math.abs(p.x) < def.bridgeStart && p.y <= 0.05 && p.grounded) { p.grounded = false; p.falling = true; events.push("fall"); }
         break;
       }
     }
@@ -271,7 +341,7 @@ function hit(p, events, kind, dirZ, sideways = false) {
   events.push("hit:" + kind);
 }
 
-// Is there solid ground under (x, z) at raceTime t (ignores dynamic tiles; those are handled above)?
+// Is there solid ground under (x, z) at raceTime t, including timed surfaces?
 export function groundAt(x, z, t) {
   // Default: the court is solid everywhere inside the lanes.
   if (Math.abs(x) > SIM.laneHalfWidth + 0.5) return false;
@@ -281,15 +351,15 @@ export function groundAt(x, z, t) {
     }
     if (def.type === "disappearing-tiles") {
       const half = (def.cols * def.tileSize) / 2;
-      if (z > def.z && z < def.z + def.rows * def.tileSize && Math.abs(x) < half) {
-        const c = Math.floor((x + half) / def.tileSize), r = Math.floor((z - def.z) / def.tileSize);
+      if (z > def.z && z < def.z + def.rows * def.tileSize && Math.abs(x) <= half) {
+        const c = Math.min(def.cols - 1, Math.floor((x + half) / def.tileSize)), r = Math.floor((z - def.z) / def.tileSize);
         const tile = obstacleState(def, t).tiles[r * def.cols + c];
         return !!(tile && tile.visible);
       }
     }
     if (def.type === "shot-clock-platform") {
       if (z > def.z && z < def.z + def.length) {
-        if (Math.abs(x) > def.platformHalf) return false;
+        if (Math.abs(x) >= def.platformHalf) return Math.abs(x) >= def.bridgeStart;
         return !obstacleState(def, t).platform.dropped;
       }
     }
@@ -298,8 +368,13 @@ export function groundAt(x, z, t) {
 }
 
 // Which obstacle label to show for a given z (for the HUD).
+export function districtLabelAt(z) {
+  const index = Math.min(DISTRICT_NAMES.length - 1, Math.floor(Math.max(0, z) / DISTRICT_LENGTH));
+  return `SECTOR ${index + 1} / ${DISTRICT_NAMES.length} · ${DISTRICT_NAMES[index].toUpperCase()}`;
+}
+
 export function obstacleLabelAt(z) {
-  for (const def of COURSE) if (z >= def.z - 10 && z <= def.z + def.length + 2) return def.label;
+  for (const def of COURSE) if (z >= def.z - 31 && z <= def.z + def.length + 2) return def.label;
   if (z >= FINISH_Z - 14) return "FINISH LINE";
   return "";
 }

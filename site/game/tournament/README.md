@@ -65,3 +65,51 @@ Run the prototype tests:
 ```sh
 node --test site/game/tests/tournament.test.mjs
 ```
+
+## Local browser pilot
+
+This separate development process is deliberately not imported by the site,
+standalone game, or production server. It binds only to `127.0.0.1`,
+requires no dependencies to run, and never signs in to COURT KINGZ:
+
+```sh
+node site/game/tournament/serve-pilot.mjs
+```
+
+Open `http://127.0.0.1:3071/` independently in two tabs or browser profiles
+on that computer; don't duplicate a tab after joining, because a duplicate
+may share the same session token. Join under two short racer names. The
+second racer starts the 13-second avatar window, both browsers see the same
+server start, and the lobby supports up to eight experimental seats.
+Use the left/right keys or on-screen buttons, Space to jump and Shift to dive.
+The original shared physics runs on the server at fixed 60 Hz; browsers only
+display snapshots and send control inputs. This is a short 104 m warm-up
+sprint on the start of the current course, **not** the 3D solo game.
+Spectator votes are counted but do not create gameplay hazards in this
+pilot.
+
+A short disconnect/reload keeps the seat, avatar, position and shared clock
+via an opaque per-tab session token. The default reconnect grace is five
+seconds. Missing that deadline records one DNF; returning after it does not
+restart a race or create a second place. A new lobby is eligible two minutes
+after the prior one opened, once two connected pilots are queued. Closing this
+local server discards queues, results and session tokens. There are no
+cross-device connections, public accounts, payouts, or persistence.
+
+```sh
+node --test site/game/tests/tournament*.test.mjs
+# Optional actual two-context Chromium smoke; playwright must already be present:
+node site/game/tournament/smoke-browser.mjs
+```
+
+If Playwright lives outside the repo, set `PILOT_PLAYWRIGHT_MODULE` to its
+absolute `index.mjs`; if relying on an existing Chromium binary, optionally
+set `PILOT_CHROMIUM`. The smoke checks same-start timestamp, visible
+avatar lock, actual independent avatar movement, one browser's network
+interruption and mid-race reconnection without resetting state, and the
+same unique authoritative placements on both browsers.
+
+This is a local HTTP/JSON pilot, not a public network protocol or an
+80-concurrent-player capacity test. The separate core tests still cover the
+80 **logical** slots and full tournament cuts. Finishing a pilot race gives
+no reward and never changes production.

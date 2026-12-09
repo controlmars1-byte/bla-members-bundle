@@ -1,0 +1,211 @@
+// Visualization and inputs only: the dev server runs every step.
+const el = id => document.getElementById(id);
+const tokenKey = "lolnba-local-pilot-token";
+const keys = new Set();
+const pointers = new Map();
+const recognised = new Map([
+  ["arrowleft", "left"], ["a", "left"], ["arrowright", "right"], ["d", "right"],
+  [" ", "jump"], ["shift", "dive"],
+]);
+const labels = {
+  BAD_ALIAS: "Use 1–18 letters, numbers, spaces, underscores or dashes.",
+  ROSTER_LOCKED: "Avatar selection is closed.",
+  ALREADY_VOTED: "Your vote for this round was already counted.",
+  VOTE_CLOSED: "The spectator vote has closed.",
+  QUEUE_FULL: "The local queue is full.",
+};
+let token = sessionStorage.getItem(tokenKey);
+let state;
+let seq = 0;
+let inputRound;
+let lastVote;
+let stopped = false;
+let reconnecting = false;
+const canvas = el("court");
+const ctx = canvas.getContext("2d");
+const colourFor = (view, member) => view.avatars.find(a => a.id === member.avatar)?.colour || "#ccc";
+
+async function request(path, payload) {
+  const response = await fetch("/api/" + path, {
+    method: payload ? "POST" : "GET",
+    headers: {
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+      ...(payload ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(payload ? { body: JSON.stringify(payload) } : {}),
+  });
+  const out = await response.json();
+  if (!response.ok) throw new Error(out.error || "NETWORK_ERROR");
+  return out;
+}
+function option(value, text) {
+  const node = document.createElement("option");
+  node.value = value;
+  node.textContent = text;
+  return node;
+}
+function line(parent, text) {
+  const node = document.createElement("li");
+  node.textContent = text;
+  parent.append(node);
+}
+function report(e) { el("error").textContent = labels[e.message] || "Pilot request refused: " + e.message; }
+
+function draw(view, room) {
+  const w = canvas.width, h = canvas.height;
+  const px = x => w / 2 - x * (w - 48) / 24;
+  const pz = z => h - 22 - z * (h - 44) / view.rules.finishZ;
+  ctx.fillStyle = "#bf8754";
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = "#eee5d8";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(px(12), pz(view.rules.finishZ), px(-12) - px(12), pz(0) - pz(view.rules.finishZ));
+  ctx.strokeRect(px(12), pz(view.rules.finishZ), px(-12) - px(12), 3);
+  for (const p of room.hazards) {
+    ctx.fillStyle = p.type === "rolling-balls" ? "#a83c1f" : "#fbfbff";
+    ctx.beginPath();
+    ctx.ellipse(px(p.x), pz(p.z), p.radius * 9, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const racer of room.racers) {
+    const m = room.roster.find(x => x.id === racer.id);
+    if (!m || racer.dnf) continue;
+    ctx.fillStyle = colourFor(view, m);
+    ctx.strokeStyle = racer.id === view.self.id ? "#fff" : "#111";
+    ctx.beginPath();
+    ctx.arc(px(racer.x), pz(racer.z) - racer.y * 3, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#0d1628";
+    ctx.font = "bold 13px system-ui";
+    ctx.fillText(m.alias, px(racer.x) + 11, pz(racer.z) - 4);
+  }
+}
+function render(view) {
+  if (state && view.serverNow < state.serverNow) return;
+  state = view;
+  seq = Math.max(seq, view.self.lastInputSeq);
+  el("join").hidden = true;
+  const room = view.room;
+  el("match").hidden = !room;
+  if (!room) {
+    el("status").textContent = view.self.queued ? "Waiting for a second local racer…" : "Session is not queued.";
+    if (!view.self.queued) el("join").hidden = false;
+    return;
+  }
+  const me = room.roster.find(m => m.id === view.self.id);
+  el("status").textContent = view.self.queued ? "Queued for the next lobby" : "Connected as " + me.alias;
+  el("room-title").textContent = room.phase === "lobby" ? "Avatar lobby" : room.phase === "race"
+    ? "Round " + room.round.number + (room.round.final ? " · final" : "") : room.phase === "between" ? "Next round soon" : "Match complete";
+  const remaining = Math.max(0, Math.ceil(((room.phase === "lobby" ? room.lockAt : room.round?.endsAt ?? view.serverNow) - view.serverNow) / 1000));
+  el("clock").textContent = room.phase === "lobby" ? "Avatar lock in " + remaining + " s" : room.phase === "race" ? remaining + " s left" : "";
+  el("avatars").hidden = room.phase !== "lobby";
+  if (!el("avatar").options.length) for (const a of view.avatars) el("avatar").append(option(a.id, a.name));
+  if (document.activeElement !== el("avatar")) el("avatar").value = me.avatar;
+  el("roster").replaceChildren();
+  for (const m of room.roster) {
+    const avatar = view.avatars.find(a => a.id === m.avatar)?.name;
+    line(el("roster"), `${m.alias} · ${avatar} · ${m.role}${m.connected ? "" : " · disconnected"}`);
+  }
+  const voted = lastVote === room.id + ":" + room.round?.number;
+  el("vote").hidden = !(me.role === "spectator" && room.phase === "race" && view.serverNow < room.round.voteClosesAt);
+  el("vote-button").disabled = voted;
+  if (!el("hazard").options.length) for (const h of room.votes) el("hazard").append(option(h, h.replaceAll("-", " ")));
+  el("again").hidden = !(["spectator", "podium"].includes(me.role) && !view.self.queued);
+  el("results").replaceChildren();
+  for (const result of room.result?.placements ?? []) {
+    const alias = room.roster.find(m => m.id === result.id)?.alias ?? "Racer";
+    line(el("results"), `${result.rank}. ${alias} · ${(result.tick / 60).toFixed(2)} s`);
+  }
+  for (const id of room.result?.dnf ?? []) line(el("results"), `${room.roster.find(m => m.id === id)?.alias ?? "Racer"} · DNF`);
+  draw(view, room);
+  const currentRound = room.round ? room.id + ":" + room.round.number : null;
+  if (currentRound !== inputRound) {
+    inputRound = currentRound;
+    if (room.round && (keys.size || pointers.size)) sendInput();
+  }
+}
+
+async function poll() {
+  if (!token || stopped) return;
+  try {
+    const view = await request("state");
+    if (reconnecting) { reconnecting = false; el("error").textContent = ""; }
+    render(view);
+  } catch (e) {
+    if (e.message === "SESSION_REQUIRED") {
+      sessionStorage.removeItem(tokenKey);
+      token = null;
+      state = null;
+      el("join").hidden = false;
+      el("match").hidden = true;
+      el("status").textContent = "Local session expired. Join again.";
+    } else {
+      reconnecting = true;
+      el("error").textContent = "Connection interrupted. Trying to return to the same race…";
+    }
+  }
+  if (token && !stopped) setTimeout(poll, 75);
+}
+
+el("join").addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    if (token) render(await request("queue", {}));
+    else {
+      const joined = await request("join", { alias: el("alias").value });
+      token = joined.token;
+      sessionStorage.setItem(tokenKey, token);
+      render(joined.state);
+      poll();
+    }
+  } catch (err) { report(err); }
+});
+el("avatar").addEventListener("change", async e => {
+  try { render(await request("avatar", { avatar: e.target.value })); } catch (err) { report(err); }
+});
+el("vote-button").addEventListener("click", async () => {
+  try {
+    const r = await request("vote", { round: state.room.round.number, hazard: el("hazard").value });
+    lastVote = r.room.id + ":" + r.room.round.number;
+    render(r);
+  } catch (err) { report(err); }
+});
+el("again").addEventListener("click", async () => {
+  try { render(await request("queue", {})); } catch (err) { report(err); }
+});
+
+function sendInput() {
+  const room = state?.room;
+  const me = room?.roster.find(m => m.id === state.self.id);
+  if (!room?.round || me?.role !== "racer" || room.racers.find(p => p.id === me.id)?.finished) return;
+  const held = new Set([...keys, ...pointers.values()]);
+  // Chase view/course sketch both put world -X on the player's right.
+  const x = Number(held.has("left")) - Number(held.has("right"));
+  request("input", { round: room.round.number, seq: ++seq, x, jump: held.has("jump"), dive: held.has("dive") })
+    .catch(e => { if (!["STALE_INPUT", "NOT_RACING"].includes(e.message)) report(e); });
+}
+for (const kind of ["keydown", "keyup"]) addEventListener(kind, e => {
+  if (e.target.matches?.("input,select,button,textarea")) return;
+  const key = recognised.get(e.key.toLowerCase());
+  if (!key) return;
+  e.preventDefault();
+  const was = keys.has(key);
+  if (kind === "keydown") keys.add(key); else keys.delete(key);
+  if (was !== keys.has(key)) sendInput();
+});
+for (const button of el("touch").querySelectorAll("button")) {
+  button.addEventListener("pointerdown", e => {
+    button.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, button.dataset.control);
+    sendInput();
+  });
+  for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(event, e => {
+    if (pointers.delete(e.pointerId)) sendInput();
+  });
+}
+addEventListener("blur", () => {
+  if (keys.size || pointers.size) { keys.clear(); pointers.clear(); sendInput(); }
+});
+addEventListener("pagehide", () => { stopped = true; });
+if (token) poll();

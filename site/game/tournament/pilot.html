@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/pilot.css">
+  <title>lolNBA · Local multiplayer pilot</title>
+</head>
+<body>
+<main>
+  <h1>lolNBA <small>LOCAL MULTIPLAYER PILOT</small></h1>
+  <p>Authoritative warm-up sprint. Open this page in two separate browser tabs or profiles. There is no public matchmaking.</p>
+  <form id="join">
+    <label>Racer name <input id="alias" maxlength="18" required autocomplete="off" placeholder="e.g. West Sideline"></label>
+    <button type="submit">Join local queue</button>
+  </form>
+  <p id="status" role="status">Not connected</p>
+  <p id="error" role="alert"></p>
+  <section id="match" hidden>
+    <h2 id="room-title">Lobby</h2>
+    <p id="clock"></p>
+    <div id="avatars"><label>Pick your head <select id="avatar"></select></label></div>
+    <ul id="roster" aria-label="Racers"></ul>
+    <canvas id="court" width="680" height="260" aria-label="Live race position, top down"></canvas>
+    <p>Use A/D or the arrow keys to steer, Space to jump, and Shift to dive. The server advances everyone forward.</p>
+    <div id="touch" aria-label="Race controls">
+      <button type="button" data-control="left">← Left</button><button type="button" data-control="right">Right →</button>
+      <button type="button" data-control="jump">Jump</button><button type="button" data-control="dive">Dive</button>
+    </div>
+    <div id="vote" hidden><label>Spectator vote <select id="hazard"></select></label><button id="vote-button" type="button">Vote</button></div>
+    <button id="again" type="button" hidden>Queue for next lobby</button>
+    <h3>Round results</h3>
+    <ol id="results" aria-label="Round results"></ol>
+  </section>
+</main>
+<script type="module" src="/pilot.js"></script>
+</body>
+</html>

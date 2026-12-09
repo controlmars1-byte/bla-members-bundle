@@ -14,6 +14,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--white);overflow:
 .hud-clock{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 #timer{font-variant-numeric:tabular-nums;color:var(--gold);font-size:22px;font-weight:900;text-shadow:0 2px 8px #0009}
 .status{font-size:9px;letter-spacing:1.4px;color:#c4cee0;font-weight:800}
+.rocket-mode{margin-top:2px;padding:4px 7px;border:1px solid #ffcb77;border-radius:5px;background:#261208;color:#ffdb91;font-size:11px;line-height:1.15;letter-spacing:1px;white-space:nowrap}
+.rocket-mode[hidden]{display:none}
 .hud-mid{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .progress{height:6px;border-radius:4px;background:#ffffff22;overflow:hidden}
 #progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--gold));transition:width .12s linear}
@@ -30,6 +32,17 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--white);overflow:
 .action.dive{background:#ff9c61;box-shadow:0 5px 0 #ba5c32}
 .action:active{transform:translateY(3px);box-shadow:none}
 body.has-mouse .touch{display:none}
+
+/* Original grey fall/recovery cover, distinct from the results overlay. */
+.benched{position:absolute;inset:0;z-index:2;display:grid;align-content:center;justify-items:center;gap:8px;pointer-events:none;background:#23262bcc;color:#fff;text-align:center;padding:18px}
+.benched[hidden]{display:none}
+.benched strong{font-size:clamp(3rem,12vw,7rem);font-weight:1000;line-height:1;letter-spacing:.08em;text-shadow:0 2px 12px #000}
+.benched-kicker{font-size:11px;font-weight:900;letter-spacing:.36em}
+.benched-copy{font-size:13px;color:#f2f3f4}
+.benched-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#app[data-death="falling"] #gl{filter:grayscale(1) brightness(.65)}
+#app[data-death="recovering"] .benched,#app[data-death="revealing"] .benched{background:#23262b}
+@media(prefers-reduced-motion:reduce){#app[data-death="falling"] #gl{filter:none} .benched strong{text-shadow:none}}
 
 /* Overlay */
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#09101ccc,#09101c88 40%,#09101ccc);padding:16px;overflow:auto}
@@ -55,7 +68,10 @@ body.has-mouse .touch{display:none}
 .primary:active{transform:translateY(2px);box-shadow:none}
 .hint{font-size:10px;color:#8291aa;letter-spacing:.6px;margin:14px 0 4px}
 .legal{font-size:9px;color:#6f7d94;margin:0}
-button:focus-visible{outline:2px solid white;outline-offset:3px}
+.control-settings{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;margin-top:16px;font-size:12px;font-weight:800}
+.control-settings select{min-height:38px;color:var(--white);background:#27364d;border:1px solid #536383;border-radius:8px;font:inherit;padding:4px 10px}
+.control-settings p{flex-basis:100%;margin:0;color:#aab6cb;font-size:10px;font-weight:500}
+button:focus-visible,select:focus-visible{outline:2px solid white;outline-offset:3px}
 
 @media(max-width:480px){
   .card h1{font-size:24px}
