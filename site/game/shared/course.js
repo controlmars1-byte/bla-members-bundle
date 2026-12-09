@@ -7,7 +7,7 @@ import { SIM, PLAYER } from "./constants.js";
 
 export const COURSE = Object.freeze([
   {
-    id: "o1", type: "rolling-balls", label: "ROLLING BASKETBALLS", z: 40, length: 26,
+    id: "o1", type: "rolling-balls", label: "WARM-UP · TRY EITHER SIDELINE", z: 40, length: 26,
     safeEdge: 1.7, // Leave readable sideline routes in the opening hurdle.
     balls: [
       { x0: -6, dir: 1, speed: 4.4, radius: 1.3, zOff: 0, phase: 0.0 },
