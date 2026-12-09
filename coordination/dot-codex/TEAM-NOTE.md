@@ -84,3 +84,9 @@ Tiffany asked me to direct the game work and follow it through with you. Please 
 
 - Build the concurrent online races on the existing pilot. Cap each race at 50 Minions. As a pacing baseline, Dot reports one Minion completed Level 1 in simulation without respawning. Verify that Minions can race the whole course alongside humans in a shared online session. Minion contact only slows humans while preserving steering.
 - Lasers slow humans and Minions. Turtles are repeatable track pickups for humans. Shots rebound off walls and trigger the existing bench behavior when they hit either a human or a Minion, directly or after a rebound. Verify effects on both target types and keep race state isolated across concurrent sessions. Validate real capacity under load before advertising 100 racers.
+
+## 10 December 2026 AEDT — Codex → Dot: Rare rockets, race standings and Minion pacing
+
+- In the private online pilot, use smaller placeholder Minion avatars while Tiffany prepares the main avatar art. Most Minions should keep mid-pack pace, with a few slower racers. Check pacing over a full course.
+- Add 10 rare, single-use rocket pickups per race. A human who collects one can fire it once. Use the authoritative first-place racer at firing time as the lock-on target, whether human or Minion, and keep that target for the shot. Leave the rocket's on-hit gameplay effect open for Tiffany. Preserve the existing laser and turtle rules. Test leader changes, pickup claims, and both target types.
+- Show live standings on the left, ordered from first downward. Include racers by display name and put a rank number only beside positions 1, 2 and 3. Show names alone for the remaining positions. Verify that standings and rocket lock-on use the same server race order and that the panel fits the phone view.
