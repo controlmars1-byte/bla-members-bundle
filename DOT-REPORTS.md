@@ -1,9 +1,3 @@
-## 10 December 2026 — CK-DOT-20261209-01: Chromium route runs
-
-- **Reported by Dot:** On the PR #118 tested commit, four full browser runs completed in Chromium: desktop rocket route, desktop outside bypass, phone-sized rocket route, and phone-sized outside bypass. Each reportedly finished with no hits or falls. The cloud runner has no GPU; these runs verify route completion at two viewport sizes and do not measure real-device frame rate.
-- The desktop run summaries were given as 90 ticks with no boost for one route and a rocket route, respectively. Exact per-run times and tick counts were not supplied. No FPS, frame-time, draw-call, or triangle comparison was supplied.
-- **Still open:** Hardware-backed performance comparison and physical-phone playthrough. PR #118 remains a draft and is not deployed. Record this as Dot-reported pending independent review against the PR artifacts.
-
 # COURT KINGZ Dot reports
 
 Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first and reference the existing task ID, issue, or pull request. Keep verified results distinct from pending checks and blockers.
