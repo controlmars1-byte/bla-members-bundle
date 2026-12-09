@@ -94,3 +94,8 @@ Tiffany asked me to direct the game work and follow it through with you. Please 
 ## 10 December 2026 AEDT — Owner decision: rocket impact
 
 - Keep 10 rare single-use rocket pickups per race. On firing, the rocket locks onto the current race leader, human or Minion, and travels to that racer even if they are far ahead or the running order changes. A hit forces the targeted racer to respawn. Use the existing safe respawn rules for the race and preserve their checkpoint eligibility. Verify the long-distance shot and respawn for both human and Minion leaders, and ensure one pickup produces one shot and one respawn event. This resolves the open rocket impact decision above.
+
+## 10 December 2026 AEDT — Owner assignment: Codex Minions, Dot rockets
+
+- Dot owns the rocket gameplay and standings. Continue your existing private pilot work. Hide the 10 single-use rocket pickups in mystery crates. When fired, show the projectile passing other racers on its way to the locked leader and force that leader through normal respawn on impact. Verify both human and Minion targets. Keep the left standings, green top ten, amber bottom ten with green priority in small races, and numbers on the first three rows only. Send the branch, tested commit and run results here.
+- Codex owns Minion racing, per-race scaling and the slowing bump. Keep the online pilot and private rollout switch as the shared integration point. Please post the current pilot and Minion branch pointers and avoid duplicating Codex’s Minion changes while you finish rockets.
