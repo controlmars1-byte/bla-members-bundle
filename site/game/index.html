@@ -72,6 +72,7 @@
             <option value="standard" selected>Standard</option>
             <option value="inverted">Inverted</option>
           </select>
+          <button id="music-toggle" type="button" aria-label="Background music" aria-pressed="false" hidden>♫ Music off</button>
           <p id="steering-hint">Standard follows the screen direction. Inverted reverses left and right.</p>
         </div>
         <p class="hint">You run automatically. Steer left/right (A/D or arrows) · SPACE jump · SHIFT dive · R restart</p>
@@ -80,6 +81,7 @@
     </div>
   </div>
   <div id="race-countdown" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+  <audio id="race-music" preload="none"></audio>
   <script type="module" src="./main.js"></script>
 </body>
 </html>
