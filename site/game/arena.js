@@ -2,6 +2,7 @@
 // from shared/course.js obstacleState(def, raceTime) each frame.
 
 import * as THREE from "three";
+import { HALF_COURT_PLATFORM_ID, makeShotClockHalfCourt } from "./graphics/shot-clock-half-court.js";
 import { hoopFlameGeometry, hoopFlameTime, makeHoopFlameMaterial } from "./graphics/hoop-fire.js";
 import { lavaTileGeometry, tileFlameGeometry } from "./graphics/lava-tiles.js";
 import { SIM } from "./shared/constants.js";
@@ -27,6 +28,7 @@ const M = {
   boardTrim: new THREE.MeshStandardMaterial({ color: "#ff3b3b" }),
   cannon: new THREE.MeshStandardMaterial({ color: "#2b2f3a", roughness: 0.5, metalness: 0.5 }),
   sneaker: new THREE.MeshStandardMaterial({ color: "#ff3d7f", roughness: 0.6 }),
+  halfCourtBridge: new THREE.MeshBasicMaterial({ color: "#294554", toneMapped: false }),
   platform: new THREE.MeshStandardMaterial({ color: "#ae8d55", roughness: 0.7 }),
   platformWarn: new THREE.MeshStandardMaterial({ color: "#ff5252", emissive: "#ff2020", emissiveIntensity: 0.7 }),
   clock: new THREE.MeshStandardMaterial({ color: "#0b0f1a", emissive: "#ff3b3b", emissiveIntensity: 1 }),
@@ -389,10 +391,12 @@ export class Arena {
     clock.position.set(0, 5.5, def.z + def.length + 2);
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 5.5, 8), M.cannon);
     pole.position.set(0, 2.75, def.z + def.length + 2);
-    this.scene.add(plat, clock, pole);
+    const halfCourt = def.id === HALF_COURT_PLATFORM_ID ? makeShotClockHalfCourt(THREE, def, SIM.laneHalfWidth) : null;
+    if (halfCourt) this.scene.add(plat, halfCourt.floor, halfCourt.fixed);
+    else this.scene.add(plat, clock, pole);
     for (const side of [-1, 1]) {
       const width = SIM.laneHalfWidth + 1 - def.bridgeStart;
-      const bridge = new THREE.Mesh(new THREE.BoxGeometry(width, 0.5, def.length), M.court);
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(width, 0.5, def.length), halfCourt ? M.halfCourtBridge : M.court);
       bridge.position.set(side * (def.bridgeStart + width / 2), -0.25, def.z + def.length / 2);
       this.scene.add(bridge);
     }
@@ -400,7 +404,8 @@ export class Arena {
       const p = st.platform;
       plat.position.y = -0.25 + p.yOffset;
       plat.material = p.warning ? M.platformWarn : M.platform;
-      M.clock.emissiveIntensity = p.dropped ? 0.1 : p.warning ? 0.6 + 0.6 * Math.abs(Math.sin(performance.now() / 120)) : 1;
+      if (halfCourt) halfCourt.update(p);
+      else M.clock.emissiveIntensity = p.dropped ? 0.1 : p.warning ? 0.6 + 0.6 * Math.abs(Math.sin(performance.now() / 120)) : 1;
     } });
   }
 
