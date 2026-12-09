@@ -1,0 +1,7 @@
+# Unified private Level 1 playtest
+
+From the repository root run `node site/game/tournament/serve-pilot.mjs` and open `http://127.0.0.1:3071/` on that computer. The server binds loopback only. Open a second profile for another human; the default fills the field with minions. This 2D view runs full 3.84 km shared course physics, not the public 3D game.
+
+- Ten districts: one mystery rocket crate per district (ten finite one-shot pickups), six rotating-lane laser sites and fifty turtle sites. Laser and turtle pads return on a five-second server cooldown. Crates do not return. The laser slows a human or minion; a turtle bounces and can bench either; a leader rocket retains the target selected at launch. Players race without wallet or tournament reward effects.
+- A/D or arrow keys steer, Space/JUMP jumps, Shift dives, Q fires a laser/turtle and E fires a rocket. The small purple pad gives an optional bank shot and one timed Jump attempt; no physics advantage from Perfect Release versus the ordinary scored shot. Mobile-sized touch buttons are available. Keyboard shortcuts and buttons in this QA pilot are not a claim of parity with production double-tap firing.
+- Local tests use injected clock/finish/spawn settings where needed. Do not change the CLI defaults or expose it as a public deployment. Production 3D session routing, mobile gesture parity, load verification and real desktop/phone playtests remain unverified.
