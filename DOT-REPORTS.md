@@ -4,6 +4,12 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 9 December 2026 — LOLNBA steering and member entry
+
+- [PR #98](https://github.com/controlmars1-byte/bla-members-bundle/pull/98) is [live](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dccgvstbedkc73e69h00) on `cadbf2e`. Verified deployed steering files against the tested revision; rendered direction, preference storage and gesture tests passed locally. Real-phone gameplay not independently checked.
+- [PR #100](https://github.com/controlmars1-byte/bla-members-bundle/pull/100) is [live](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dcch0ts0916s73foftd0) on `c3d40d3`, adding the flaming-basketball `lolNBA` tab between Bot and Slip. Tested signed-in desktop and mobile layouts, navigation/back, notifications, admin, community and guest locally; tested bundle bytes and game route verified in production. No signed-in production tab recheck.
+- [PR #101](https://github.com/controlmars1-byte/bla-members-bundle/pull/101) is a draft tournament rules prototype. Passing an 80-slot simulation is not playable multiplayer or capacity verification.
+
 ## 9 December 2026 — LOLNBA gameplay preview
 
 - [PR #97](https://github.com/controlmars1-byte/bla-members-bundle/pull/97) is live on [Render](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dccgskgae00c739moecg), merge `bc7ed3c`. [CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48258571394); 16 game tests, desktop and emulated touch passed before release. [Live preview](https://bla-members-backup.onrender.com/game/index.html) served the tested game files byte-for-byte. Running pace increased 14%, jump height tapers through the course, and the first hurdle has a safe sideline. Physical-phone test remains pending. Steering preferences, checkpoint and site navigation work are separate.
