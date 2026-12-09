@@ -80,6 +80,17 @@ export function playtestPickupSites(finishZ, pickupLane = id => [-3.5, 3.5, 0][(
   return {crates,items};
 }
 
+// Authoritative item impacts interrupt scripted travel before the shared
+// fall logic runs. The normal simulation still owns fall timing and spawn.
+export function benchRaceItemTarget({ sim }) {
+  sim.courtLiftId = null;
+  sim.springShortcut = null;
+  sim.purpleFlight = null;
+  sim.falling = true;
+  sim.grounded = false;
+  sim.vy = 0;
+}
+
 export function createPilot({
   now = () => Math.floor(performance.now()),
   capacity = PILOT_CAPACITY,
@@ -125,12 +136,7 @@ export function createPilot({
     const out = lobbies.startRound(ctx.roomId);
     ctx.round = out.round.number;
     ctx.tick = 0;
-    const bench = target => {
-      target.sim.purpleFlight = null;
-      target.sim.falling = true;
-      target.sim.grounded = false;
-      target.sim.vy = 0;
-    };
+    const bench = benchRaceItemTarget;
     ctx.leaderPickups = leaderPickups ? makeLeaderPickupRound({bench}) : null;
     ctx.arcadeItems = raceItems ? makeRaceItems({sites:itemSites, finishZ, bench, slow(target, until) {
       const v=ctx.racers.get(target.id);
