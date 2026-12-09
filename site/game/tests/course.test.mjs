@@ -31,6 +31,19 @@ test("rolling balls stay inside the lane", () => {
   for (let t = 0; t < 60; t += 0.05) for (const b of obstacleState(def, t).balls) assert.ok(Math.abs(b.x) <= SIM.laneHalfWidth - b.radius + 1e-9);
 });
 
+test("the opening basketballs speed up in order while both sideline routes stay clear", () => {
+  const def = COURSE[0];
+  assert.equal(def.type, "rolling-balls");
+  assert.ok(def.balls[0].speed < def.balls[1].speed && def.balls[1].speed < def.balls[2].speed);
+  for (let t = 0; t < 60; t += 0.05) {
+    for (const b of obstacleState(def, t).balls) {
+      for (const x of [-5.6, 5.6]) {
+        assert.ok(Math.abs(x - b.x) > PLAYER.radius + b.radius, "sideline clearance at t=" + t);
+      }
+    }
+  }
+});
+
 test("disappearing tiles: some visible and some hidden at any time", () => {
   const def = COURSE.find((d) => d.type === "disappearing-tiles");
   for (let t = 0; t < 12; t += 0.5) {
