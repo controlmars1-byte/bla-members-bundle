@@ -1,3 +1,5 @@
+import {readFile} from "node:fs/promises";
+import {Script} from "node:vm";
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -44,4 +46,9 @@ test("Perfect Release consumes a timed jump via the room’s authoritative input
  for(let i=0;i<90&&v.room.purpleFlight;i++){ms+=17;v=pilot.state(a.token);}
  assert.equal(v.room.purpleFlight,false);
  assert.equal(v.room.racers.find(r=>r.id===a.state.self.id).perfectBoost,true);
+});
+
+test("the browser player module has no malformed or duplicate declarations",async()=>{
+ const client=await readFile(new URL("../tournament/pilot-client.js",import.meta.url));
+ assert.doesNotThrow(()=>new Script(String(client)));
 });

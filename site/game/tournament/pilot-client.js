@@ -108,12 +108,6 @@ function draw(view, room) {
     ctx.strokeStyle="#61efff";ctx.lineWidth=3;ctx.beginPath();
     ctx.moveTo(px(beam.x),pz(beam.z));ctx.lineTo(px(beam.toX),pz(beam.toZ));ctx.stroke();
   }
-  for (const rocket of room.rockets ?? []) {
-    const x=px(rocket.x),z=pz(rocket.z);
-    ctx.strokeStyle="#ff9326";ctx.lineWidth=3;ctx.beginPath();
-    ctx.moveTo(x,z);ctx.lineTo(x+(px(rocket.from.x)-x)*.18,z+(pz(rocket.from.z)-z)*.18);ctx.stroke();
-    ctx.fillStyle="#fff2ca";ctx.beginPath();ctx.arc(x,z,4,0,2*Math.PI);ctx.fill();
-  }
   for (const racer of room.racers) {
     if(!visible(racer.z))continue;
     const m = room.roster.find(x => x.id === racer.id);
@@ -175,9 +169,6 @@ function render(view) {
   fireItem.hidden=room.phase!=="race" || me.role!=="racer";
   fireItem.disabled=!room.heldItem || itemRequest;
   fireItem.textContent=room.heldItem ? `Fire ${room.heldItem} (Q)` : "No kart item held";
-  const fire=el("fire-rocket");
-  fire.hidden=room.phase!=="race" || me.role!=="racer";
-  fire.disabled=!room.hasRocket;
   el("purple-release").textContent=room.purpleRelease?"RELEASE NOW · JUMP":room.purpleFlight?"Watch the board…":"";
   const warning=(room.rockets??[]).some(r=>r.target===view.self.id)?"Leader rocket locked on!":"";
   if(el("rocket-warning").textContent!==warning) el("rocket-warning").textContent=warning;
@@ -271,17 +262,6 @@ async function shootItem() {
   finally {itemRequest=false;}
 }
 el("fire-item").addEventListener("click",shootItem);
-let rocketRequest=false;
-async function shootLeader() {
-  if (!state?.room?.round || !state.room.hasRocket || rocketRequest) return;
-  try {
-    rocketRequest=true;
-    const r=await request("fire-rocket",{round:state.room.round.number});
-    if (!r.fired) el("error").textContent="No leader target available. Your rocket is still held.";
-  } catch(err){report(err);}
-  finally {rocketRequest=false;}
-}
-el("fire-rocket").addEventListener("click",shootLeader);
 function sendInput() {
   const room = state?.room;
   const me = room?.roster.find(m => m.id === state.self.id);
