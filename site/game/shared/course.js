@@ -244,21 +244,21 @@ export function resolveObstacles(p, t) {
         for (const b of s.balls) {
           const dx = p.x - b.x, dz = p.z - b.z, dy = (p.y + r) - b.y;
           const sum = r + b.radius;
-          if (dx * dx + dz * dz + dy * dy < sum * sum) hit(p, events, "ball", -Math.sign(dz || 1));
+          if (dx * dx + dz * dz + dy * dy < sum * sum) return events.concat("hit:ball");
         }
         break;
       case "rotating-hoops":
         for (const h of s.hoops) {
-          // Hoop is a vertical ring in the x/y plane rotated about Y; treat its two "posts"
-          // (ring edges at ground level) as the hazard, pass through the centre.
-          if (Math.abs(p.z - h.z) > r + 0.4) continue;
-          const px = Math.cos(h.angle) * h.radius, pz = Math.sin(h.angle) * h.radius;
-          for (const sgn of [1, -1]) {
-            const ex = h.x + sgn * px, ez = h.z + sgn * pz;
-            const dx = p.x - ex, dz = p.z - ez;
-            // The original ring-post collision alone resets the run. Decorative flames are render-only.
-            if (dx * dx + dz * dz < (r + 0.45) ** 2 && p.y < 2.2) return events.concat("hoop-contact");
-          }
+          // Invert the rendered ring's yaw, then find the distance from the
+          // player sphere's centre to the circular tube centreline in that plane.
+          // The matching mesh is TorusGeometry(1, 0.12, ...) scaled by h.radius.
+          const dx = p.x - h.x, dz = p.z - h.z;
+          const dy = p.y + r - h.y;
+          const cos = Math.cos(h.angle), sin = Math.sin(h.angle);
+          const along = dx * cos - dz * sin;
+          const normal = dx * sin + dz * cos;
+          const radial = Math.hypot(along, dy) - h.radius;
+          if (radial * radial + normal * normal < (r + 0.12 * h.radius) ** 2) return events.concat("hit:hoop");
         }
         break;
       case "disappearing-tiles": {
@@ -294,7 +294,7 @@ export function resolveObstacles(p, t) {
           const netTop = n.y + 1.6, netBottom = n.y - 1.6;
           const headTop = p.y + r * 2;
           if (Math.abs(dx) < n.halfWidth + r && headTop > netBottom && p.y < netTop) {
-            if (!(p.dive > 0 && p.y < 0.3)) hit(p, events, "net", -1);
+            if (!(p.dive > 0 && p.y < 0.3)) return events.concat("hit:net");
           }
         }
         break;
@@ -304,7 +304,7 @@ export function resolveObstacles(p, t) {
         const dx = p.x - b.x;
         const inGap = Math.abs(dx) < b.gapHalf - r * 0.6;
         const underBoard = Math.abs(dx) < b.halfWidth;
-        if (underBoard && !inGap && p.y < b.height) hit(p, events, "backboard", -1);
+        if (underBoard && !inGap && p.y < b.height) return events.concat("hit:backboard");
         break;
       }
       case "sneaker-cannon":
@@ -313,7 +313,7 @@ export function resolveObstacles(p, t) {
           const dx = p.x - sh.x, dz = p.z - sh.z, dy = (p.y + r) - sh.y;
           const sum = r + sh.radius;
           if (dx * dx + dz * dz + dy * dy < sum * sum) {
-            if (!(p.dive > 0) && !(p.y > 2.0)) hit(p, events, "sneaker", sh.dir, true);
+            if (!(p.dive > 0) && !(p.y > 2.0)) return events.concat("hit:sneaker");
           }
         }
         break;
@@ -330,16 +330,6 @@ export function resolveObstacles(p, t) {
   return events;
 }
 
-function hit(p, events, kind, dirZ, sideways = false) {
-  if (p.stun > 0) return;
-  p.stun = PLAYER.stunDuration;
-  p.dive = 0;
-  p.hits = (p.hits || 0) + 1;
-  if (sideways) p.x = clamp(p.x + dirZ * 2.5, -SIM.laneHalfWidth, SIM.laneHalfWidth);
-  else p.z = Math.max(0, p.z + dirZ * PLAYER.knockback);
-  p.vz = 0; p.vx = 0;
-  events.push("hit:" + kind);
-}
 
 // Is there solid ground under (x, z) at raceTime t, including timed surfaces?
 export function groundAt(x, z, t) {
