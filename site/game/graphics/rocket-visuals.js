@@ -20,10 +20,13 @@ export function makeRocketFlames() {
   return effect;
 }
 
-export function presentRocketFlames(effect, ticks, reduceMotion) {
+export function presentRocketFlames(effect, ticks, reduceMotion, springBoost = false) {
   effect.visible = ticks > 0;
   // A static short exhaust in reduced motion. No flashes or camera changes.
-  if (effect.visible) effect.scale.z = reduceMotion ? 0.75 : 1 + 0.18 * Math.sin(ticks * 0.52);
+  if (effect.visible) {
+    const plume = reduceMotion ? 0.75 : 1 + 0.18 * Math.sin(ticks * 0.52);
+    effect.scale.z = plume * (springBoost ? 2.45 : 1);
+  }
 }
 
 export function makeRocketRunway(platformHalf) {

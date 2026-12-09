@@ -264,15 +264,19 @@ export class Arena {
 
   addPads(def) {
     const n = def.pads.length;
-    const pads = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 0.3, 20), M.pad, n);
+    const pads = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 0.3, 20), new THREE.MeshBasicMaterial({ toneMapped: false }), n);
+    pads.name = "Spring Dunk Pads";
     this.scene.add(pads);
+    const colors = { blue: new THREE.Color("#70e8ff"), red: new THREE.Color("#ff454d"), green: new THREE.Color("#62ff92") };
     const m4 = new THREE.Matrix4();
     this.dynamic.push({ def, update: (st) => {
       st.pads.forEach((p, i) => {
         m4.compose(new THREE.Vector3(p.x, 0.15 + p.bounce * 0.12, p.z), new THREE.Quaternion(), new THREE.Vector3(p.radius, 1 + p.bounce * 0.5, p.radius));
         pads.setMatrixAt(i, m4);
+        pads.setColorAt(i, colors[p.role]);
       });
       pads.instanceMatrix.needsUpdate = true;
+      pads.instanceColor.needsUpdate = true;
     } });
   }
 
@@ -371,9 +375,9 @@ export class Arena {
   }
 
   // Called once per rendered frame with the authoritative race time.
-  update(raceTime, playerZ = 0) {
+  update(raceTime, playerZ = 0, padSeed = null) {
     const nearby = (def) => def.z < playerZ + 260 && def.z + def.length > playerZ - 35;
     for (const { def, group } of this.obstacleGroups) group.visible = nearby(def);
-    for (const d of this.dynamic) if (nearby(d.def)) d.update(obstacleState(d.def, raceTime), raceTime);
+    for (const d of this.dynamic) if (nearby(d.def)) d.update(obstacleState(d.def, raceTime, padSeed), raceTime);
   }
 }
