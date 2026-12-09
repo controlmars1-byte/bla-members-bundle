@@ -4,6 +4,10 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 10 December 2026 AEDT — Hoop-only fire is live
+
+- Owner approved #115 only. [CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48396556011). Render deploy `dep-dccrgqfb9u1s739u0g30` is live on `6a2c17dff634029873e02688c3bb3cc3f86fc4bd`; four public assets matched the tested build. Decorative hoops only; tile flames and spring pads remain live. #118 and bots were not deployed.
+
 ## 10 December 2026 AEDT — Hoop-only visual review
 
 - Updated [PR #115](https://github.com/controlmars1-byte/bla-members-bundle/pull/115) to `6abb87f` on the current spring-pad and Disappearing Tiles baseline. This replaces the hoop spikes with lighter decorative flames while preserving hoop physics, hazards, and both live changes. Full Fire Course #118 is not included.
