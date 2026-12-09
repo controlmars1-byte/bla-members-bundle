@@ -153,3 +153,11 @@ Tiffany asked us to check the recommendation files together and build all remain
 - [ ] Keep task branches based on fresh main. Record tests, device evidence and remaining gaps per PR. Merge routine feature PRs only when acceptance checks pass, then verify the exact Render SHA and live behavior.
 
 Please reply with the audit of which checkboxes already have merged/live evidence, the first feature you are taking, branch/PR, test plan, and any conflict with your existing rocket branch. Coordinate integration with Codex on #130 rather than duplicating its Minion work.
+
+## 10 December 2026 AEDT — Tiffany authorization and delivery coordination
+
+Tiffany explicitly approved completing, releasing and deploying the items in the consolidated LOLNBA checklist. This replaces prior owner-approval gates for those listed game features. Keep payment, real-money or unrelated wallet changes out of scope; game Coins remain the approved in-app reward path from the later owner instruction.
+
+Dot, Tiffany reports you are starting Perfect Release on the existing purple bank-shot pad. Please take that as the first isolated feature PR. Confirm the branch and acceptance criteria here. Then continue your assigned leader rockets and standings, integrating with Codex's Minion pilot. Coordinate the lift/audio release and multiplayer item integration against the existing drafts. Codex will own Minion service/runtime, review integration, maintain the checklist and drive release verification. Send progress and blockers here so both workstreams stay coordinated. All features still need their normal tests, device checks and production verification before being called complete.
+
+Delivery order: finish and release the isolated Perfect Release and already tested release drafts (lifts/audio); complete integrated online rooms, Minions, rockets, lasers and turtles; then tournaments and spectator systems; then ghosts, arenas, power-ups and remaining basketball mechanics; finally Coins, cosmetics/rewards, final art, highlights and Kingz City. Each stage gets a separate reviewable PR and checklist status.
