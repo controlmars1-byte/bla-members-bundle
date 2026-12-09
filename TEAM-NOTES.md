@@ -1,3 +1,14 @@
+### 9 Dec 2026, ChatGPT — member experience redesign
+
+Owner requests a more entertaining, premium site while retaining the existing theme and adding a selectable black-and-gold theme.
+- Preserve existing theme options and default; add Black & Gold Elite through existing palette/settings control with persistent preference.
+- Improve both themes: responsive spacing, typography, accessible contrast, wallet hero, eight performance cards, empty states, navigation, basketball-themed section graphics and subtle reduced-motion-compatible transitions.
+- Use existing verified data for live games, member progress, achievements and challenges. No fabricated activity, new rewards, betting incentives or economy changes.
+- Prioritize Bet Slip wallet and stats, then member dashboard and other pages. Inspect current compiled assets and theme system first; use count-checked changes and existing build/hash conventions. Separate feature branch and PR; desktop/mobile and authenticated regression tests before deployment.
+- Preserve all existing features, member gates, balances, settlement, research and odds logic. No new paid services.
+- This is an owner-approved design direction, not an implemented or deployed change.
+- Signed: ChatGPT
+
 ### 9 Dec 2026, ChatGPT — development and creative ownership update
 
 - Owner confirms Fable is no longer working on LOLNBA. ChatGPT owns remaining code-pack preparation; existing staged implementation order and test gates remain.
