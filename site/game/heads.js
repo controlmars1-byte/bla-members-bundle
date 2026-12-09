@@ -1,8 +1,9 @@
 // LOLNBA — builds the oversized cartoon head for each character out of primitives.
 // Original, exaggerated features only. One Group per player; materials are shared
-// per character so 8 players still cost few draw calls.
+// per character; each court kart adds one merged, reusable mesh.
 
 import * as THREE from "three";
+import { buildCourtKart } from "./graphics/court-kart.js";
 
 const matCache = new Map();
 function mat(color, rough = 0.6) {
@@ -20,8 +21,6 @@ const geo = {
   brow: new THREE.BoxGeometry(0.5, 0.1, 0.12),
   mouth: new THREE.TorusGeometry(0.42, 0.07, 6, 14, Math.PI),
   nose: new THREE.SphereGeometry(0.14, 8, 6),
-  body: new THREE.CapsuleGeometry(0.42, 0.55, 4, 10),
-  shoe: new THREE.BoxGeometry(0.42, 0.22, 0.72),
   hairBox: new THREE.BoxGeometry(1.2, 0.5, 1.3),
   spike: new THREE.ConeGeometry(0.16, 0.6, 6),
   bun: new THREE.SphereGeometry(0.38, 10, 8),
@@ -36,16 +35,14 @@ export function buildHead(ch) {
   const skin = mat(ch.skin);
   const accent = mat(ch.accent);
 
-  // body (tiny, under the giant head)
-  const body = new THREE.Mesh(geo.body, accent); body.position.y = 0.6; g.add(body);
-  const shoeL = new THREE.Mesh(geo.shoe, WHITE()); shoeL.position.set(-0.25, 0.11, 0.1); g.add(shoeL);
-  const shoeR = shoeL.clone(); shoeR.position.x = 0.25; g.add(shoeR);
+  // Original basketball kart; origin and head pivot stay on the existing rig.
+  g.add(buildCourtKart(ch));
 
   // head
   const headScaleY = ch.feature === "tall-head" ? 1.35 : 1;
   const head = new THREE.Mesh(geo.head, skin);
   head.scale.set(1, headScaleY, 1);
-  head.position.y = 1.0 + headScaleY; // sit on body
+  head.position.y = 1.0 + headScaleY; // unchanged anchor above the kart cockpit
   g.add(head);
   const H = head.position.y;
 
@@ -80,9 +77,6 @@ export function buildHead(ch) {
     case "headband": { const b = new THREE.Mesh(geo.band, accent); b.rotation.x = Math.PI / 2; b.position.set(0, H + 0.45, 0); g.add(b); break; }
     default: break; // bald
   }
-
-  // jersey number: a small accent plate on the back of the body (no text geometry to keep draw calls low)
-  const plate = new THREE.Mesh(geo.brow, WHITE()); plate.scale.set(0.8, 2.5, 1); plate.position.set(0, 0.7, -0.4); g.add(plate);
 
   g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
   g.userData.headY = H;
