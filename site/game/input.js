@@ -91,6 +91,10 @@ export class Input {
         const d = (e.clientX - g.anchorX) / RANGE;
         g.steer = Math.abs(d) < 0.15 ? 0 : Math.max(-1, Math.min(1, d));
       });
+      const clearCanvasGesture = (e) => {
+        if (e.pointerId !== this.g.id) return;
+        this.g.id = null; this.g.steer = 0;
+      };
       const up = (e) => {
         if (e.pointerId !== this.g.id) return;
         const g = this.g, dt = performance.now() - g.t0, dy = e.clientY - g.startY;
@@ -103,9 +107,12 @@ export class Input {
             this.swipe = { steer: Math.max(-1, Math.min(1, dx / RANGE)), remaining: 0.18 };
           }
         }
-        g.id = null; g.steer = 0;
+        clearCanvasGesture(e);
       };
-      cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+      cv.addEventListener("pointerup", up);
+      // The browser can abort a touch for scrolling or OS gestures; it did not complete a tap/swipe.
+      cv.addEventListener("pointercancel", clearCanvasGesture);
+      cv.addEventListener("lostpointercapture", clearCanvasGesture);
     }
   }
 
