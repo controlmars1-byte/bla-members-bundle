@@ -7,6 +7,7 @@ import { COURSE, FINISH_Z, isSafeRespawnPoint, obstacleState } from "../shared/c
 import { SIM } from "../shared/constants.js";
 import { makePlayerState, sanitiseInput, stepPlayer } from "../shared/sim.js";
 import { TournamentError, TournamentLobbies } from "./rooms.js";
+import { humanStandings } from "./race-ranking.js";
 
 export const PILOT_CAPACITY = 8;
 export const PILOT_FINISH_Z = 104;
@@ -217,11 +218,15 @@ export function createPilot({
     });
     const racers = [...ctx.racers].map(([id, v]) => ({ id, x: v.sim.x, y: v.sim.y, z: v.sim.z,
       finished: v.sim.finished, dnf: v.dnf }));
+    const standings = humanStandings(roster.flatMap((m, seat) => {
+      const v = ctx.racers.get(m.id);
+      return v ? [{ ...m, seat, sim:v.sim, dnf:v.dnf }] : [];
+    }));
     const hazards = displayedObstacles.flatMap(o => {
       const v = obstacleState(o, ctx.tick * SIM.dt);
       return (v.balls || v.hoops || []).map(h => ({ z: h.z, x: h.x, radius: h.radius, type: o.type }));
     });
-    view.room = { id: room.id, phase: room.phase, lockAt: room.lockAt, roster, racers, hazards,
+    view.room = { id: room.id, phase: room.phase, lockAt: room.lockAt, roster, racers, hazards, standings,
       round: room.round ? { number: room.round.number, final: room.round.final, startedAt: room.round.startedAt,
         endsAt: room.round.endsAt, voteClosesAt: room.round.voteClosesAt } : null,
       votes: allowedHazards,
