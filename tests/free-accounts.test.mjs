@@ -104,3 +104,33 @@ test("new accounts get tighter limits once storage is permanent", async () => {
     assert.equal((await s.api(me, "forum/post", "POST", { forum: "ladder", data: LAD, title: "EXAMPLE link without storage", link: "https://example.com/x.png" })).status, 200, "no storage: no new-account limits");
   } finally { await s.stop(); }
 });
+
+test("TV Mode cannot be hidden from members; other controls and access stay unchanged", async () => {
+  const visibility = { tv: true, progress: true };
+  const dataSeed = gzipSync(Buffer.from(JSON.stringify({
+    ...seed, kv: { "admin/visibility": visibility }
+  }))).toString("base64");
+  const s = await startServer({ DATA_SEED: dataSeed });
+  try {
+    const member = (await s.login("tester@example.com")).cookie;
+    const admin = await s.login("boss@example.com");
+    const community = (await s.login("free@example.com")).cookie;
+    assert.ok(admin.roles.includes("admin"));
+    const hasBox = async (cookie, id) => (await s.api(cookie, "home")).json.boxes.some((box) => box.id === id);
+    assert.equal(await hasBox(member, "tv"), true, "old stored hide flag must not block members");
+    assert.equal(await hasBox(member, "progress"), false, "respect other stored hide flags");
+    assert.equal(await hasBox(community, "tv"), false);
+    assert.equal((await s.api("", "home")).status, 401);
+    assert.equal((await s.api(member, "visibility", "PUT", { box: "progress", hidden: false })).status, 403);
+
+    const adminHome = (await s.api(admin.cookie, "home")).json;
+    assert.equal(adminHome.boxes.find((box) => box.id === "tv")?.hidden, false);
+    assert.deepEqual((await s.api(admin.cookie, "visibility")).json.visibility, { progress: true });
+    for (const method of ["PUT", "POST"]) {
+      assert.equal((await s.api(admin.cookie, "visibility", method, { box: "tv", hidden: true })).status, 400);
+    }
+    assert.equal((await s.api(admin.cookie, "visibility", "PUT", { box: "progress", hidden: false })).status, 200);
+    assert.equal(await hasBox(member, "progress"), true);
+    assert.equal(await hasBox(member, "tv"), true);
+  } finally { await s.stop(); }
+});
