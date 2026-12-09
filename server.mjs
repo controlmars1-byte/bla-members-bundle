@@ -439,7 +439,7 @@ var MEMBER_BOXES = [
   { id: "how-it-works", title: "How it works" },
   { id: "bankroll", title: "Bankroll manager" }
 ];
-var BOX_IDS = MEMBER_BOXES.map((b) => b.id);
+var TOGGLABLE_BOX_IDS = MEMBER_BOXES.map((b) => b.id).filter((id) => id !== "tv");
 function isTwoMadeMarket(...parts) {
   const t = parts.filter(Boolean).join(" ").toLowerCase();
   return /\b(2pm|two[\s-]?made|two[\s-]?pointers? made|twos? made)\b/.test(t);
@@ -3008,7 +3008,8 @@ async function handle(req, deps) {
     if (!readable && !own) return deny(403, "Free accounts are read-only. Join COURT KINGZ to post, reply, like, enter competitions and see the props.");
     if (route === "home") return json2(200, { role: "community", community: true, user: { id: user.id, email: user.email }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
   }
-  const vis = await kv2.get(K.vis) ?? {};
+  // TV Mode is always available to members; ignore the retired legacy hide flag.
+  const { tv: _legacyTvVisibility, ...vis } = await kv2.get(K.vis) ?? {};
   const betEdits = await kv2.get(K.betEdits) ?? {};
   if (deps.bot) deps = { ...deps, botRaw: deps.bot, bot: blaApplyBetEdits(deps.bot, betEdits) };
   if (route === "multis" || route.startsWith("multis/")) {
@@ -3529,7 +3530,7 @@ async function handle(req, deps) {
       if (!admin) return deny(403, "Admins only");
       const b = await body(req);
       const box = str(b.box, 40);
-      if (!box || !BOX_IDS.includes(box) || typeof b.hidden !== "boolean") return deny(400, "box and hidden required");
+      if (!box || !TOGGLABLE_BOX_IDS.includes(box) || typeof b.hidden !== "boolean") return deny(400, "box and hidden required");
       const next = { ...vis, [box]: b.hidden };
       await kv2.set(K.vis, next);
       return json2(200, { visibility: next });
