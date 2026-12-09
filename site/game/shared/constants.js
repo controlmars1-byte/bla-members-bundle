@@ -5,7 +5,7 @@ export const SIM = Object.freeze({
   dt: 1 / 60,               // fixed simulation step (seconds)
   maxSubSteps: 6,           // client catch-up cap per frame
   courseLength: 360,        // metres along +Z from start line to finish line
-  laneHalfWidth: 6,         // playable half-width in metres (x in [-6, 6])
+  laneHalfWidth: 12,        // 24 m playable court (x in [-12, 12])
   raceLimit: 120,           // seconds; DNF after this
 });
 

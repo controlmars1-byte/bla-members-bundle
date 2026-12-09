@@ -140,10 +140,10 @@ window.addEventListener("resize", resize); resize();
 // ---------- camera ----------
 const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3();
 function updateCamera(dt, snap = false) {
-  const behind = window.innerWidth < window.innerHeight ? 11 : 9.5;
-  const up = window.innerWidth < window.innerHeight ? 7 : 5.5;
-  camPos.set(p.x * 0.5, Math.max(p.y, 0) + up, p.z - behind);
-  camTarget.set(p.x * 0.7, Math.max(p.y, 0) + 2.2, p.z + 8);
+  const behind = window.innerWidth < window.innerHeight ? 14 : 12;
+  const up = window.innerWidth < window.innerHeight ? 9 : 7.5;
+  camPos.set(p.x * 0.65, Math.max(p.y, 0) + up, p.z - behind);
+  camTarget.set(p.x * 0.78, Math.max(p.y, 0) + 2.2, p.z + 8);
   if (snap) camera.position.copy(camPos);
   else camera.position.lerp(camPos, 1 - Math.pow(0.001, dt));
   if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; shake = Math.max(0, shake - dt * 1.4); }
