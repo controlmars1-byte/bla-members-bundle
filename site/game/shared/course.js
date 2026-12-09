@@ -23,8 +23,9 @@ export const COURSE = Object.freeze([
     ],
   },
   {
-    id: "o3", type: "disappearing-tiles", label: "DISAPPEARING TILES", z: 112, length: 24,
+    id: "o3", type: "disappearing-tiles", label: "LAVA LEFT · CROSS RIGHT", z: 112, length: 24,
     tileSize: 3, cols: 4, rows: 8, period: 2.6, visibleFraction: 0.62,
+    lavaCells: Object.freeze([3, 7]), // first two rows at x=+4.5 (screen-left from the chase camera)
   },
   {
     id: "o4", type: "spring-pads", label: "SPRING DUNK PADS", z: 150, length: 14,
@@ -128,12 +129,13 @@ export function obstacleState(def, t) {
           // Deterministic pseudo-pattern: each tile gets a fixed phase offset
           const seed = ((r * 7 + c * 13) % 10) / 10;
           const phaseT = ((t / def.period) + seed) % 1;
-          const visible = phaseT < def.visibleFraction;
-          const warn = visible && phaseT > def.visibleFraction - 0.22;
+          const lava = def.lavaCells?.includes(r * def.cols + c) ?? false;
+          const visible = lava || phaseT < def.visibleFraction;
+          const warn = !lava && visible && phaseT > def.visibleFraction - 0.22;
           tiles.push({
             x: -half + def.tileSize * (c + 0.5),
             z: def.z + def.tileSize * (r + 0.5),
-            size: def.tileSize, visible, warn,
+            size: def.tileSize, visible, warn, lava,
           });
         }
       }
@@ -223,12 +225,17 @@ export function resolveObstacles(p, t) {
       case "disappearing-tiles": {
         if (p.y > 0.05 || p.grounded === false) break; // airborne: nothing to stand on yet
         const half = (def.cols * def.tileSize) / 2;
-        const inX = p.x > -half && p.x < half;
+        const inX = p.x > -half && p.x <= half;
         const inZ = p.z > def.z && p.z < def.z + def.rows * def.tileSize;
         if (!inX || !inZ) break;
-        const c = Math.floor((p.x + half) / def.tileSize), rr = Math.floor((p.z - def.z) / def.tileSize);
+        const c = Math.min(def.cols - 1, Math.floor((p.x + half) / def.tileSize));
+        const rr = Math.floor((p.z - def.z) / def.tileSize);
         const tile = s.tiles[rr * def.cols + c];
-        if (tile && !tile.visible) { p.grounded = false; p.falling = true; events.push("fall"); }
+        // A jump above the slab is safe. At the exact outer edge preserve the old
+        // thin solid ledge for non-lava rows, but touching a lava tile edge burns.
+        if (tile && (tile.lava || (!tile.visible && p.x < half))) {
+          p.grounded = false; p.falling = true; events.push("fall");
+        }
         break;
       }
       case "spring-pads":
