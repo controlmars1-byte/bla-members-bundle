@@ -4,6 +4,10 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 10 December 2026 AEDT — Faster karts released
+
+- Owner approved [#123](https://github.com/controlmars1-byte/bla-members-bundle/pull/123). [CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48399684268). Render deploy `dep-dccronuc6qcc73fqr100` is live at `bb497dc94b98565786b073035610f8266e13b6cc`; three public runtime files matched the tested build. Normal solo pace: 30.95 m/s. Boost peaks are unchanged. No half-court, purple pad or bot changes in this release.
+
 ## 10 December 2026 AEDT — Half-court, purple bank-shot and pace reviews
 
 - [#121](https://github.com/controlmars1-byte/bla-members-bundle/pull/121) adds the half-court markings, board/rim/net and decorative outer fences only at the screenshot’s Shot-Clock Platform. 66 local tests passed, 2 skipped. Desktop and phone-sized browser checks drove both bypasses while the center deck dropped.
