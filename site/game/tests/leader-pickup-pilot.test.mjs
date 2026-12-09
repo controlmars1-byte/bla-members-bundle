@@ -22,3 +22,19 @@ test("10 mystery crates, shared flight position, and leader respawn in one race"
  for(let i=0;i<100;i++){time+=16;s.advance();if(s.state(a.token).room.racers.find(r=>r.id===a.state.self.id).z<targetZ/2)reset=true;}
  assert.ok(reset);
 });
+
+test("rocket retains its fired leader target after the standings change",()=>{
+ let time=0;
+ const pilot=createPilot({now:()=>time,pickupLane:()=>0,disconnectMs:90_000});
+ const lead=pilot.join("First"),launcher=pilot.join("Second");
+ time=14_000;pilot.advance();
+ const round=pilot.state(launcher.token).room.round.number;
+ pilot.apply(lead.token,"input",{round,seq:1,x:1,dive:true});
+ for(let i=0;i<110;i++){time+=16;pilot.advance();}
+ assert.ok(pilot.state(launcher.token).room.hasRocket);
+ assert.equal(pilot.apply(launcher.token,"fire-rocket",{round}).fired,true);
+ const target=pilot.state(launcher.token).room.rockets[0].target;
+ pilot.apply(lead.token,"input",{round,seq:2,x:-1,dive:true});
+ for(let i=0;i<20;i++){time+=16;pilot.advance();}
+ assert.equal(pilot.state(launcher.token).room.rockets[0].target,target);
+});
