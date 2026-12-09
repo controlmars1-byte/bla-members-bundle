@@ -2,10 +2,11 @@
 // from shared/course.js obstacleState(def, raceTime) each frame.
 
 import * as THREE from "three";
+import { hoopFlameGeometry, hoopFlameTime, makeHoopFlameMaterial } from "./graphics/hoop-fire.js";
 import { lavaTileGeometry } from "./graphics/lava-tiles.js";
 import { SIM } from "./shared/constants.js";
 import { COURSE, FINISH_Z, HALFWAY_CHECKPOINT, obstacleState } from "./shared/course.js";
-import { NIGHT, coursePaint, flameTongueGeometry, heatRimGeometry, makeFlameMaterial, paintGeometry } from "./graphics/night-court-art.js";
+import { NIGHT, coursePaint, heatRimGeometry, paintGeometry } from "./graphics/night-court-art.js";
 
 const M = {
   court: new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.12 }),
@@ -206,8 +207,9 @@ export class Arena {
     const n = def.hoops.length;
     const rings = new THREE.InstancedMesh(heatRimGeometry(THREE), M.hotRim, n);
     rings.name = "Hot-arc rotating hoops";
-    const time = { value: 0 };
-    const flames = new THREE.InstancedMesh(flameTongueGeometry(THREE), makeFlameMaterial(THREE, time), n);
+    const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const time = { value: hoopFlameTime(0, reducedMotion?.matches) };
+    const flames = new THREE.InstancedMesh(hoopFlameGeometry(THREE), makeHoopFlameMaterial(THREE, time), n);
     flames.name = "Decorative rotating hoop flames";
     const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.15, 1, 8), M.cannon, n);
     this.scene.add(rings, posts, flames);
@@ -217,7 +219,7 @@ export class Arena {
       posts.setMatrixAt(i, m4);
     });
     this.dynamic.push({ def, update: (st, raceTime) => {
-      time.value = raceTime;
+      time.value = hoopFlameTime(raceTime, reducedMotion?.matches);
       st.hoops.forEach((h, i) => {
         e.set(0, h.angle, 0); q.setFromEuler(e);
         m4.compose(new THREE.Vector3(h.x, h.y, h.z), q, new THREE.Vector3(h.radius, h.radius, h.radius));
