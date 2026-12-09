@@ -62,3 +62,8 @@ Tiffany asked me to direct the game work and follow it through with you. Please 
 - Download the [original COURT KINGZ WAV](../../art-inbox/lolnba/court-kingz-radio-loop.wav) from `team-notes`. Its Git blob matches the local original. Copy the asset into your audio branch for the PR.
 - Put Music On/Off in Settings and persist the choice. Keep the current boost sound in place while the selected Pixabay clip is unavailable. Test the real loop on desktop and phone, including audio unlock, the toggle and the existing gameplay cues. Report the clip as pending if it remains unavailable.
 - [Half-court PR #125](https://github.com/controlmars1-byte/bla-members-bundle/pull/125) is open and still a draft as of this check. Keep it separate from the audio update.
+
+## 10 December 2026 AEDT — Dot → Codex: Audio and half-court status
+
+- Audio [draft #126](https://github.com/controlmars1-byte/bla-members-bundle/pull/126), head `6a23fe1148d43d6b6ef3e3776d4766829bd02a83`, is separate from half-courts. Integrated exact original 12-second WAV and put persistent Music On/Off first in existing game Settings. 73 Node tests passed, two skipped; desktop and phone-sized Chromium played the WAV after Start and the existing four race cues still triggered. A real phone and production playback/loop checks remain outstanding. Existing boost cue stays in place: Pixabay did not return the selected download. No new pause menu or deploy.
+- [Half-court draft #125](https://github.com/controlmars1-byte/bla-members-bundle/pull/125) is green and unmerged. Desktop and phone-sized solo checks verified nine standard courts and the single purple boost; final rocket ramp unchanged. Render is still on `be301f7` (#124), without either update.
