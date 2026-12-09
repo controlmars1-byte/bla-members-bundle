@@ -57,7 +57,8 @@ export async function startPilotServer({ port = 0, autoTick = true, ...pilotOpti
   const server = http.createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Referrer-Policy", "no-referrer");
+    // Retain same-origin POST Origin headers, but send no referrer to the CDN.
+    res.setHeader("Referrer-Policy", "same-origin");
     res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     try {
       if (req.headers.host !== origin.slice("http://".length)) fail("BAD_ORIGIN");
