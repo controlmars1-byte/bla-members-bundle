@@ -7,7 +7,7 @@ For a release, record the tested revision, tests passed or failed, pull request,
 ## 9 December 2026 — Rocket Ladder Day 3 result
 
 - ESPN’s final stats confirmed Wembanyama 50 PRA and Castle 4 assists. The [result post](https://x.com/BlackLabel_AI/status/2130548910381035804) is live on X.
-- [PR #93](https://github.com/controlmars1-byte/bla-members-bundle/pull/93) passed [CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48243494546) and signed-in desktop/mobile verification. It shows HIT without an assumed payout or rollover. Pending explicit production approval; site unchanged.
+- [PR #93](https://github.com/controlmars1-byte/bla-members-bundle/pull/93) passed [CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48243494546). [Render](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dccf9vh42hec73d82j3g) is live on `356776a`; signed-in Rocket Ladder shows Day 3 HIT without a payout or rollover. The Tiffany AI Today list hid the card after tip-off. [PR #94](https://github.com/controlmars1-byte/bla-members-bundle/pull/94) adds the finished card to Tiffany AI results and passed postgame desktop/mobile verification; its production approval is pending.
 
 ## 9 December 2026 — Coordination setup and TV Mode
 
