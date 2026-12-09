@@ -1,6 +1,7 @@
 // LOLNBA 3D — M1 solo time trial. Three.js 0.170.0 pinned via import map in index.html.
 
 import * as THREE from "three";
+import { SPRING_SHORTCUT_TICKS } from "./shared/spring-shortcut.js";
 import { PLAYER, SIM } from "./shared/constants.js";
 import { CHARACTERS, characterById } from "./shared/characters.js";
 import { COURSE_RECORD_KEY, FINISH_Z, districtLabelAt, obstacleLabelAt, ROCKET_PLATFORM, obstacleState } from "./shared/course.js";
@@ -108,7 +109,7 @@ function formatTime(s) {
 function setStatus(t) { ui.status.textContent = t; }
 
 function startRun() {
-  p = makePlayerState(selected.id);
+  p = makePlayerState(selected.id, crypto.getRandomValues(new Uint32Array(1))[0]);
   presentation = makeRacePresentation();
   raceTime = -3; accumulator = 0; phase = "countdown";
   ui.overlay.classList.add("hidden");
@@ -215,7 +216,7 @@ function frame(now) {
 
   // obstacles animate from raceTime (frozen at 0 before the gun; visible so players can read the course)
   const worldTime = Math.max(0, raceTime);
-  arena.update(worldTime, p.z);
+  arena.update(worldTime, p.z, p.padSeed);
   rocketRunway.visible = Math.abs(p.z - ROCKET_PLATFORM.z) < 150;
   const rocketDeck = rocketRunway.visible ? obstacleState(ROCKET_PLATFORM, worldTime).platform : null;
   if (rocketDeck) rocketRunway.position.y = rocketDeck.yOffset;
@@ -234,7 +235,8 @@ function frame(now) {
   renderRacePresentation();
 
   const rocketTicks = phase === "running" ? p.rocketTicks : 0;
-  presentRocketFlames(rocketFlames, rocketTicks, reducedMotion.matches);
+  const springTicks = phase === "running" && p.springShortcut ? SPRING_SHORTCUT_TICKS - p.springShortcut.tick : 0;
+  presentRocketFlames(rocketFlames, rocketTicks || springTicks, reducedMotion.matches, springTicks > 0);
   const rocketActive = rocketTicks > 0;
   if (ui.rocket.hidden === rocketActive) {
     ui.rocket.hidden = !rocketActive;
@@ -245,7 +247,7 @@ function frame(now) {
   if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
   else if (phase === "finished") ui.timer.textContent = formatTime(p.finishTime ?? SIM.raceLimit);
   ui.fill.style.width = `${Math.min(100, (p.z / FINISH_Z) * 100).toFixed(1)}%`;
-  ui.obstacle.textContent = obstacleLabelAt(p.z) || districtLabelAt(p.z);
+  ui.obstacle.textContent = p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z);
 
   renderer.render(scene, camera);
   perf.tick(dtMs, now);
@@ -259,7 +261,7 @@ window.__LOLNBA = {
     // Project the rendered avatar's centre using the same camera as the frame.
     const screenX = (debugProjection.set(0, PLAYER.radius, 0).applyMatrix4(headMesh.matrixWorld).project(camera).x + 1) * canvas.clientWidth / 2;
     return { phase, raceTime, x: p.x, y: p.y, z: p.z, screenX, finished: p.finished, finishTime: p.finishTime,
-      rocketTicks: p.rocketTicks, rocketFlameVisible: rocketFlames.visible,
+      rocketTicks: p.rocketTicks, springShortcutTicks: p.springShortcut ? SPRING_SHORTCUT_TICKS - p.springShortcut.tick : 0, rocketFlameVisible: rocketFlames.visible,
       checkpointReached: p.checkpointReached, ribbonVisible: arena.checkpointRibbons.some(({ mesh }) => mesh.visible), deathStage };
   },
   renderer, SIM, version: "m1",

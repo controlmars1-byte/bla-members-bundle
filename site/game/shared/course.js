@@ -1,3 +1,4 @@
+import { springPadRoles } from "./spring-pad-roles.js";
 // LOLNBA — Streetball City course. SHARED by browser client and game-server.
 // RULE: every obstacle's motion is a PURE FUNCTION of raceTime (seconds since the
 // start gun). No Math.random, no Date.now, no DOM, no Three.js. The server imports
@@ -30,7 +31,7 @@ const BASKETBALL_OBSTACLES = Object.freeze([
     lavaCells: Object.freeze([7, 15]), // first two rows at x=+10.5 (screen-left from the chase camera)
   },
   {
-    id: "o4", type: "spring-pads", label: "SPRING DUNK PADS", z: 150, length: 14,
+    id: "o4", type: "spring-pads", label: "SPRING DUNK PADS · RED TRAP · GREEN SHORTCUT", z: 150, length: 14,
     pads: [-8, -4, 4, 8].map(x => ({ x, zOff: 4.75, radius: 1.6, launch: 15 })).concat({ x: 0, zOff: 9, radius: 1.6, launch: 17 }),
     gapZ: 6, gapLength: 7,
   },
@@ -99,7 +100,7 @@ export const COURSE = Object.freeze(patterns.flatMap((pattern, district) =>
 
 export const ROCKET_PLATFORM = COURSE.find(o => o.id === ROCKET_PLATFORM_ID);
 export const FINISH_Z = SIM.courseLength;
-export const COURSE_RECORD_KEY = "lolnba.best.streetball-3840";
+export const COURSE_RECORD_KEY = "lolnba.best.streetball-3840-spring-v1";
 export const START_SPAWN = Object.freeze({ x: 0, z: 0 });
 export const HALFWAY_CHECKPOINT = Object.freeze({
   ribbonZ: FINISH_Z / 2,
@@ -138,7 +139,7 @@ function pingPong(x0, dir, speed, range, t) {
 
 // ---------- per-obstacle state (pure) ----------
 // Returns the renderable/collidable state of one obstacle at raceTime.
-export function obstacleState(def, t) {
+export function obstacleState(def, t, padSeed = null) {
   switch (def.type) {
     case "rolling-balls":
       return {
@@ -183,11 +184,13 @@ export function obstacleState(def, t) {
       }
       return { tiles };
     }
-    case "spring-pads":
+    case "spring-pads": {
+      const roles = springPadRoles(padSeed, def.z, def.pads.length);
       return {
-        pads: def.pads.map((p) => ({ x: p.x, z: def.z + p.zOff, radius: p.radius, launch: p.launch, bounce: Math.max(0, Math.sin(t * 6)) })),
+        pads: def.pads.map((p, i) => ({ role: i === roles.red ? "red" : i === roles.green ? "green" : "blue", x: p.x, z: def.z + p.zOff, radius: p.radius, launch: p.launch, bounce: Math.max(0, Math.sin(t * 6)) })),
         gap: { zStart: def.z + def.gapZ, zEnd: def.z + def.gapZ + def.gapLength },
       };
+    }
     case "swinging-nets":
       return {
         nets: def.nets.map((n) => {
@@ -241,7 +244,7 @@ export function resolveObstacles(p, t) {
 
   for (const def of COURSE) {
     if (p.z < def.z - 6 || p.z > def.z + def.length + 6) continue;
-    const s = obstacleState(def, t);
+    const s = obstacleState(def, t, p.padSeed);
 
     switch (def.type) {
       case "rolling-balls":
@@ -284,6 +287,8 @@ export function resolveObstacles(p, t) {
         for (const pad of s.pads) {
           const dx = p.x - pad.x, dz = p.z - pad.z;
           if (p.grounded && dx * dx + dz * dz < pad.radius * pad.radius && p.y <= 0.05) {
+            if (pad.role === "red") return events.concat("red-pad-contact");
+            if (pad.role === "green") return events.concat("green-pad:" + def.id);
             p.vy = pad.launch; p.grounded = false; p.vz = Math.max(p.vz, PLAYER.springPadForwardSpeed);
             events.push("spring");
           }
