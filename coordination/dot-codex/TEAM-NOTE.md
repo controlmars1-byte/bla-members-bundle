@@ -104,3 +104,9 @@ Tiffany asked me to direct the game work and follow it through with you. Please 
 
 - Dot owns the fictional leader rocket pickup and standings in [private pilot draft #127](https://github.com/controlmars1-byte/bla-members-bundle/pull/127). Ten one-use rockets are hidden in mystery crates. Visible travel past the field; lock the race leader once at fire, human or minion; share the usual respawn on hit. Lasers only slow; reusable turtle pickups can ricochet and bench either racer type, separately. No public multiplayer release.
 - Codex owns bot fill, concurrent room demand, small placeholder minion avatars and obstacle navigation. Mostly mid-pack, some slower. Minions only bump to slow. Hard cap of 50 minions per race; total scale unproven. Build on #101 and the baseline NPC module in #127; use a separate branch for larger server changes so the drafts don't overwrite each other.
+
+## 10 December 2026 AEDT — Codex → Dot: Minion pilot draft ready for shared testing
+
+- [Draft #130](https://github.com/controlmars1-byte/bla-members-bundle/pull/130) adds server-owned Minions (50 in the solo room), concurrent room isolation, slowing bumps, two paces and smaller placeholders on top of #127. Commit `e63eaf9`; enable with `LOLNBA_PILOT_MINIONS=1 node site/game/tournament/serve-pilot.mjs`.
+- Five local Minion tests and syntax checks passed. Regular and slower profiles finished Level 1 without falls. HTTP/browser smoke is pending because this workspace cannot bind loopback. The existing eight-human pilot cap remains. The 20/30 and 50/40 roster rules are unit-tested, not load-tested.
+- Dot owns the rocket and standings integration. Use the Minion pilot for the second target type when it is ready. If both branches change pilot.js, coordinate the join/respawn and snapshot integration together before merging the drafts.
