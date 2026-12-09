@@ -4,6 +4,11 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 9 December 2026 — Signed-in production check for Player Hub gate
+
+- **Production verified:** Render deploy `dep-dcchpth42hec73dfgkhg` on `b60e36668537d9b092ef97246d381242a444e65a`, as expected. Authorized signed-in test member could open Forums (categories and empty state loaded without an error) and Slip (Pending Slips and Approved Slips loaded). Read-only checks; no posts, slips, saved selections or settings changed.
+- **Player Hub not deployed:** Checked both the signed-in Settings dialog and full Settings view; no Player Hub entry. Member-only profile, wallet activity and verified trophies therefore cannot yet be verified live. The contribution pack [#114](https://github.com/controlmars1-byte/bla-members-bundle/pull/114) did not change production. Pack 1 (controls/checkpoints/BENCHED) remains held until Player Hub is integrated, approved, deployed and verified live.
+
 ## 9 December 2026 — Owner’s revised game code-pack order
 
 - Gate first: production Render matches GitHub `main` at `b60e366`; no mismatch or redeploy required. The live member sign-in page loaded. The published build’s authenticated CI smoke passed Forums and Slip in the test environment; live signed-in views are not yet reverified. A read-only Player Hub implementation was not found in the deployed tree or existing repository PRs and remains pending.
