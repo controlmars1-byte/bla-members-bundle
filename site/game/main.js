@@ -1,6 +1,8 @@
 // LOLNBA 3D — M1 solo time trial. Three.js 0.170.0 pinned via import map in index.html.
 
 import * as THREE from "three";
+import { createCountdownPresenter } from "./shared/race-countdown.js";
+import { makeRaceAudio, pickRaceCue } from "./graphics/race-audio.js";
 import { SPRING_SHORTCUT_TICKS } from "./shared/spring-shortcut.js";
 import { PLAYER, SIM } from "./shared/constants.js";
 import { CHARACTERS, characterById } from "./shared/characters.js";
@@ -66,6 +68,8 @@ const ui = {
   overlay: $("#overlay"), kicker: $("#ov-kicker"), title: $("#ov-title"), copy: $("#ov-copy"),
   chars: $("#characters"), results: $("#results"), start: $("#btn-start"), perfBtn: $("#btn-perf"), perf: $("#perf"),
 };
+const raceAudio = makeRaceAudio();
+const countdown = createCountdownPresenter($("#race-countdown"), () => raceAudio.play("go"));
 const steeringControl = $("#steering-mode");
 steeringControl.value = loadSteeringPreference();
 const input = new Input({ joystick: $("#joystick"), stick: $("#stick"), jump: $("#btn-jump"), dive: $("#btn-dive"), canvas, steeringControl, steeringMode: steeringControl.value, onRestart: () => restart() });
@@ -109,6 +113,7 @@ function formatTime(s) {
 function setStatus(t) { ui.status.textContent = t; }
 
 function startRun() {
+  raceAudio.unlock(); countdown.reset();
   p = makePlayerState(selected.id, crypto.getRandomValues(new Uint32Array(1))[0]);
   presentation = makeRacePresentation();
   raceTime = -3; accumulator = 0; phase = "countdown";
@@ -185,6 +190,7 @@ function frame(now) {
   const dt = dtMs / 1000;
   const inp = sanitiseInput(input.poll(dt));
   let snapCamera = false;
+  const frameAudioEvents = [];
 
   if (phase === "countdown" || phase === "running") {
     accumulator += dt;
@@ -196,6 +202,7 @@ function frame(now) {
         else setStatus(String(Math.ceil(-raceTime)));
       } else {
         const events = stepPlayer(p, inp, raceTime);
+        frameAudioEvents.push(...events);
         raceTime += SIM.dt;
         for (const e of events) {
           if (recordRacePresentationEvent(presentation, e, raceTime)) { snapCamera = true; shake = 0; }
@@ -244,6 +251,10 @@ function frame(now) {
     ui.rocket.hidden = !rocketActive;
     ui.rocketStatus.textContent = rocketActive ? "Rocket Mode: speed boost." : "";
   }
+
+  const raceCue = pickRaceCue(frameAudioEvents);
+  if (raceCue) raceAudio.play(raceCue);
+  countdown.update(phase, raceTime);
 
   // HUD
   if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
