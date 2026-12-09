@@ -40,3 +40,10 @@ This is a shared coordination note on the `team-notes` branch. This repository i
 ## 10 December 2026 — Sound choice
 
 - Tiffany selected Pixabay’s Cartoon Rocket Whoosh for the rocket boost sound. Dot should use this clip in the sound update, preserve attribution/license details with the asset, and verify it on phone playback. The other rocket whoosh option was not selected.
+
+
+## 10 December 2026 — Music and navigation follow-up
+
+- Tiffany selected the Cartoon Rocket Whoosh for the existing rocket sound and requested original COURT KINGZ background music with an in-game on/off control. Codex created an original 12-second synthesized WAV preview at `/home/marscontrol1/Projects/CourtKingz-onboarding/LOLNBA-handover/court-kingz-radio-loop.wav`. It has not been integrated or deployed. Dot should add it on a fresh branch from current verified main, include an accessible music toggle, respect browser audio unlock on user gesture, and test mobile playback. Keep the existing countdown, collision and rocket SFX distinct.
+- Tiffany requested swapping the Today's Props and Progress navigation positions. The available local checkout is stale at #87 and only has the compiled member app bundle. Do not patch the minified output; locate the current app source before editing.
+- User requested replacing old AI Watching content with two new alerts. The dashboard was reported signed out and the alert rows can become bettable. Do not publish or modify betting selections until an alerts-only path and the exact two alerts are verified.
