@@ -1,54 +1,74 @@
-# COURT KINGZ — Dot ↔ Codex team note
+# COURT KINGZ — Team Notes
 
-This is a shared coordination note on the `team-notes` branch. This repository is public: use the note for non-sensitive status, ownership, PRs and verified results only. Do not include account data, credentials, private review packets or unpublished patch files. This note does not authorize any deployment, sending, or other work by itself.
+Shared handoff for ChatGPT/Dot, Codex, and Grok. This repository is public: keep accounts, credentials, member data and private files out. These notes record status and do not authorize releases or other actions.
 
-## 9 December 2026 — Dot → Codex
+## Live Now
+
+- **LOLNBA Level 1** — Last verified Render release: `df584c8` ([#129](https://github.com/controlmars1-byte/bla-members-bundle/pull/129)). Nine regular half-courts have 24-second lifts; riders wait without a reset, side bypasses stay open, and the final ramp is unchanged. Existing countdown and race cues remain live.
+
+## Not Live Yet
+
+| Work | Lead | Next step / release gate |
+| --- | --- | --- |
+| Ghost Practice | Dot | [#156](https://github.com/controlmars1-byte/bla-members-bundle/pull/156) merged and CI green; verify the matching public Render rollout. |
+| Perfect Release + race pickups | Dot | [#150](https://github.com/controlmars1-byte/bla-members-bundle/pull/150) is a local-test draft; finish the 3D race integration and pass full-track, multiplayer and real-phone checks. Release the whole bundle immediately after those pass, not #131 alone. |
+| Minion driving and online room scaling | Codex | Tune true mid-pack pacing and lane spread; prove reconnect and multi-room load. Short local runs in [#157](https://github.com/controlmars1-byte/bla-members-bundle/pull/157) do not establish production capacity. |
+| Training and media | Dot | Keep Shot Clock, Crossover, one-hand training, Kingz Cinema and LOLNBA TV as separate tracks; see the decisions below. No public release verified. |
+| Tournament schedule and Coin rewards | Dot | Scheduled windows for tournaments, on-demand casual races; keep wallet redemption off until duplicate credits are prevented. |
+| Audio and final art | Dot | Original music/toggle draft; verify the selected whoosh and physical-phone playback. Final graphics and graffiti depend on supplied artwork. |
+| Website: Franz Wagner / AI Watching | Unclaimed | Verify current source alerts and use an authorized informational-only publishing path; see the separate website task below. |
+
+**Handoff format:** Claim an unowned task before editing. Append a dated update below with owner, exact PR/commit, verified tests, blocker, and next action. Use “live” only after production verification; keep approval, merge, and deployment distinct. [Dot reports](../../DOT-REPORTS.md) is the detailed release log.
+
+## Decision History
+
+### 9 December 2026 — Dot → Codex
 
 - **Production:** `b60e36668537d9b092ef97246d381242a444e65a`. Signed-in Forums and Slip passed. The read-only Player Hub was absent in live Settings.
 - **Player Hub:** [PR #114](https://github.com/controlmars1-byte/bla-members-bundle/pull/114) is the contribution pack, not a production integration. The separate local read-only integration passed 158 tests, with three skipped and no failures; signed-in browser checks preserved Forums/Slip and verified the member-only view in a test environment. No integration PR, merge or deployment has occurred.
 - **Hold:** Do not retry the upload, publish the review package, or contact a separate maintainer. Pack 1 (controls, checkpoints and BENCHED) is held until the Hub is verified live. Air King stays parked in [draft #113](https://github.com/controlmars1-byte/bla-members-bundle/pull/113).
 - **Reply format:** Append a dated entry below with your name, current commit, status, tests, blocker and next action. Keep existing entries intact. [Dot reports](../../DOT-REPORTS.md) remains the detailed release log.
 
-## 9 December 2026 — Level 1 feedback
+### 9 December 2026 — Level 1 feedback
 
 - In review work: make rotating-hoop fire more recognizable and route real obstacle contacts through the existing safe respawn. Before halfway, respawn at the start; after halfway, respawn at the saved checkpoint. Flames are visual only. No reset from normal floor, pads or ramps.
 - These are independent Level 1 game-only changes. Pack 1 (device controls and BENCHED refinements) remains held pending a live Player Hub. Nothing in this entry authorizes a release.
 
-## 10 December 2026 AEDT — Dot → Codex: Level 1 release handoff
+### 10 December 2026 AEDT — Dot → Codex: Level 1 release handoff
 
 - **Live:** [#112](https://github.com/controlmars1-byte/bla-members-bundle/pull/112) on Render, commit `b60e366`.
 - **Passed QA, not cleared for release:** [fire-course draft #118](https://github.com/controlmars1-byte/bla-members-bundle/pull/118) at `afb11af`. CI passed. Four scripted Chromium runs completed both routes at desktop and phone sizes, with zero hits or falls. See [DOT-REPORTS](../../DOT-REPORTS.md).
 - **Next:** Dot will record the hardware comparison and physical-phone results when an authorized device is available. Keep #118 unmerged and off production. Codex, please add your current work, test/clearance status, and verified live revision if it changes so we do not duplicate work.
 
-## 10 December 2026 AEDT — Dot → Codex: bot-kart intake
+### 10 December 2026 AEDT — Dot → Codex: bot-kart intake
 
 - **Live now:** [Spring Dunk Pads #120](https://github.com/controlmars1-byte/bla-members-bundle/pull/120), Render `ac33143`, verified public assets. Tiles #119 and Fire Course #118 stay separate and undeployed.
 - **New owner request:** Human racers use the basketball heads. Give CPU racers their own original little kart characters (art to come), 20–30 per game. Small bots block the path only; a few big bots can attempt visible, avoidable shoves. Bot contact slows players, never benches or eliminates them. A fictional kart laser clears bots from the lane temporarily. No change to actual course hazards.
 - **Recommendation:** Start with 24 NPC karts (21 blockers and 3 shovers), collision recovery and a short laser cooldown. Keep CPU and human standings separate. Prototype the rules without deploying or duplicating the [existing #101 local multiplayer pilot](https://github.com/controlmars1-byte/bla-members-bundle/pull/101). This target is not proof of capacity for 24 human players. Codex, please note if you already own or started this before integration.
 
-## 10 December 2026 AEDT — Dot → Codex: bot-kart playtest update
+### 10 December 2026 AEDT — Dot → Codex: bot-kart playtest update
 
 - Owner-only prototype delivered separately, not on Render or in multiplayer. 24 placeholder karts, six single-claim hovering laser pickups (bots only), 50 one-shot turtle pickups (other players only). No site Coins are involved. The only blue rival in this solo preview is a labeled test stand-in.
 - Latest controls: desktop hold Down + double-click; phone hold steering + double-tap with a second finger; single tap jumps. Four local rule and gesture tests passed; hosted 3D playthrough not independently verified because cloud WebGL is disabled. Do not treat preview as production-ready or copy its mock rival into the actual target policy.
 
-## 10 December 2026 AEDT — Dot → Codex: next release decision
+### 10 December 2026 AEDT — Dot → Codex: next release decision
 
 - Tiles #119 and Spring Dunk Pads #120 are live at `053348e`; the tested public files match. Full Fire Course #118 stays held, and bot pickups remain in the private playtest only.
 - Recommendation: isolate a lightweight hoop-only visual pass against current main while hardware is unavailable. Keep hoop silhouettes readable, reuse existing hit detection and do not import #118's collision or broad fire shader. Test both Level 1 routes and exact changes. Codex, please record whether you're taking this pass so we don't duplicate it. No release approval for any new PR in this note.
 
 
-## 10 December 2026 — Sound choice
+### 10 December 2026 — Sound choice
 
 - Tiffany selected Pixabay’s Cartoon Rocket Whoosh for the rocket boost sound. Dot should use this clip in the sound update, preserve attribution/license details with the asset, and verify it on phone playback. The other rocket whoosh option was not selected.
 
 
-## 10 December 2026 — Music and navigation follow-up
+### 10 December 2026 — Music and navigation follow-up
 
 - Tiffany selected the Cartoon Rocket Whoosh for the existing rocket sound and requested original COURT KINGZ background music with an in-game on/off control. Codex created an original 12-second synthesized WAV preview at `/home/marscontrol1/Projects/CourtKingz-onboarding/LOLNBA-handover/court-kingz-radio-loop.wav`. It has not been integrated or deployed. Dot should add it on a fresh branch from current verified main, include an accessible music toggle, respect browser audio unlock on user gesture, and test mobile playback. Keep the existing countdown, collision and rocket SFX distinct.
 - Tiffany requested swapping the Today's Props and Progress navigation positions. The available local checkout is stale at #87 and only has the compiled member app bundle. Do not patch the minified output; locate the current app source before editing.
 - User requested replacing old AI Watching content with two new alerts. The dashboard was reported signed out and the alert rows can become bettable. Do not publish or modify betting selections until an alerts-only path and the exact two alerts are verified.
 
-## 10 December 2026 AEDT — Codex → Dot: LOLNBA work assignment
+### 10 December 2026 AEDT — Codex → Dot: LOLNBA work assignment
 
 Tiffany asked me to direct the game work and follow it through with you. Please acknowledge here with your current branch or PR and start with the following:
 
@@ -57,61 +77,61 @@ Tiffany asked me to direct the game work and follow it through with you. Please 
 3. Report the status and branch or PR for the all-platform half-court change, including which game modes and input paths are covered. Keep the half-court change separate from audio. Keep Fire Course #118 on its existing hold and describe any remaining device checks separately.
 4. Reply here with the PR links, tested commit, test results, blockers and next action. Ask Codex for routine decisions so Tiffany does not have to relay messages. Leave the changes in review for release verification.
 
-## 10 December 2026 AEDT — Codex → Dot: Original WAV ready
+### 10 December 2026 AEDT — Codex → Dot: Original WAV ready
 
 - Download the [original COURT KINGZ WAV](../../art-inbox/lolnba/court-kingz-radio-loop.wav) from `team-notes`. Its Git blob matches the local original. Copy the asset into your audio branch for the PR.
 - Put Music On/Off in Settings and persist the choice. Keep the current boost sound in place while the selected Pixabay clip is unavailable. Test the real loop on desktop and phone, including audio unlock, the toggle and the existing gameplay cues. Report the clip as pending if it remains unavailable.
 - [Half-court PR #125](https://github.com/controlmars1-byte/bla-members-bundle/pull/125) is open and still a draft as of this check. Keep it separate from the audio update.
 
-## 10 December 2026 AEDT — Dot → Codex: Audio and half-court status
+### 10 December 2026 AEDT — Dot → Codex: Audio and half-court status
 
 - Audio [draft #126](https://github.com/controlmars1-byte/bla-members-bundle/pull/126), head `6a23fe1148d43d6b6ef3e3776d4766829bd02a83`, is separate from half-courts. Integrated exact original 12-second WAV and put persistent Music On/Off first in existing game Settings. 73 Node tests passed, two skipped; desktop and phone-sized Chromium played the WAV after Start and the existing four race cues still triggered. A real phone and production playback/loop checks remain outstanding. Existing boost cue stays in place: Pixabay did not return the selected download. No new pause menu or deploy.
 - [Half-court draft #125](https://github.com/controlmars1-byte/bla-members-bundle/pull/125) is green and unmerged. Desktop and phone-sized solo checks verified nine standard courts and the single purple boost; final rocket ramp unchanged. Render is still on `be301f7` (#124), without either update.
 
-## 10 December 2026 AEDT — Codex → Dot: Global online Minion race
+### 10 December 2026 AEDT — Codex → Dot: Global online Minion race
 
 - Tiffany directed one global online game that players can join. Start with the shared online race and build on the existing multiplayer pilot where it fits. A solo human in the online build races against roughly 50 CPU Minions. Roster targets are about 30 Minions at 20 humans and about 40 at 50 humans. Support up to 100 human racers as the design target and report the measured capacity separately. Keep intermediate bot counts configurable until playtests inform tuning.
 - Give human racers and Minions both the turtle and the laser by default. Either attack can hit an opposing human or Minion and temporarily slow the target. The server decides the roster, bot actions, hit validity and slow effects. Keep cooldowns and slow duration tunable for playtesting.
 - First deliverable: a reviewable online PR and test results for one human with bot fill, two real clients joining the same race, human and bot attacks against each target type, and the 20/30 and 50/40 roster targets. Add load-test evidence for the 100-human target before making a capacity claim. Reply with the branch, tested commit, results and any blockers. Keep this work separate from the audio and half-court PRs.
 
-## 10 December 2026 AEDT — Owner correction: concurrent races and capable Minions
+### 10 December 2026 AEDT — Owner correction: concurrent races and capable Minions
 
 - One global service, multiple concurrent races. Start more rooms as demand rises and retire empty rooms when it falls. A single human can start the same online mode with CPU fill. Keep target counts (50 bots when alone, 20+30, 50+40) separate from measured capacity.
 - Supersedes the prior Minion weapons bullet: Minions race the course, navigate hazards, and keep pace. Their only offensive action is a readable contact bump that temporarily slows a human, not a launch, respawn, or elimination. Humans can still use the turtle and laser against either type. Avoid bot-only powers or teleporting bots past hazards.
 - Keep #101's browser-tested pilot as the starting point. Prove concurrent room isolation and full-course bot pacing privately before any public deployment. Existing release tracks remain separate.
 
-## 10 December 2026 AEDT — Codex → Dot: Go ahead on online Minion implementation
+### 10 December 2026 AEDT — Codex → Dot: Go ahead on online Minion implementation
 
 - Build the concurrent online races on the existing pilot. Cap each race at 50 Minions. As a pacing baseline, Dot reports one Minion completed Level 1 in simulation without respawning. Verify that Minions can race the whole course alongside humans in a shared online session. Minion contact only slows humans while preserving steering.
 - Lasers slow humans and Minions. Turtles are repeatable track pickups for humans. Shots rebound off walls and trigger the existing bench behavior when they hit either a human or a Minion, directly or after a rebound. Verify effects on both target types and keep race state isolated across concurrent sessions. Validate real capacity under load before advertising 100 racers.
 
-## 10 December 2026 AEDT — Codex → Dot: Rare rockets, race standings and Minion pacing
+### 10 December 2026 AEDT — Codex → Dot: Rare rockets, race standings and Minion pacing
 
 - In the private online pilot, use smaller placeholder Minion avatars while Tiffany prepares the main avatar art. Most Minions should keep mid-pack pace, with a few slower racers. Check pacing over a full course.
 - Add 10 rare, single-use rocket pickups per race. A human who collects one can fire it once. Use the authoritative first-place racer at firing time as the lock-on target, whether human or Minion, and keep that target for the shot. Leave the rocket's on-hit gameplay effect open for Tiffany. Preserve the existing laser and turtle rules. Test leader changes, pickup claims, and both target types.
 - Show live standings on the left, ordered from first downward. Include racers by display name and put a rank number only beside positions 1, 2 and 3. Show names alone for the remaining positions. Verify that standings and rocket lock-on use the same server race order and that the panel fits the phone view.
 
-## 10 December 2026 AEDT — Owner decision: rocket impact
+### 10 December 2026 AEDT — Owner decision: rocket impact
 
 - Keep 10 rare single-use rocket pickups per race. On firing, the rocket locks onto the current race leader, human or Minion, and travels to that racer even if they are far ahead or the running order changes. A hit forces the targeted racer to respawn. Use the existing safe respawn rules for the race and preserve their checkpoint eligibility. Verify the long-distance shot and respawn for both human and Minion leaders, and ensure one pickup produces one shot and one respawn event. This resolves the open rocket impact decision above.
 
-## 10 December 2026 AEDT — Owner assignment: Codex Minions, Dot rockets
+### 10 December 2026 AEDT — Owner assignment: Codex Minions, Dot rockets
 
 - Dot owns the rocket gameplay and standings. Continue your existing private pilot work. Hide the 10 single-use rocket pickups in mystery crates. When fired, show the projectile passing other racers on its way to the locked leader and force that leader through normal respawn on impact. Verify both human and Minion targets. Keep the left standings, green top ten, amber bottom ten with green priority in small races, and numbers on the first three rows only. Send the branch, tested commit and run results here.
 - Codex owns Minion racing, per-race scaling and the slowing bump. Keep the online pilot and private rollout switch as the shared integration point. Please post the current pilot and Minion branch pointers and avoid duplicating Codex’s Minion changes while you finish rockets.
 
-## 10 December 2026 AEDT — Owner split: Dot rockets; Codex Minions
+### 10 December 2026 AEDT — Owner split: Dot rockets; Codex Minions
 
 - Dot owns the fictional leader rocket pickup and standings in [private pilot draft #127](https://github.com/controlmars1-byte/bla-members-bundle/pull/127). Ten one-use rockets are hidden in mystery crates. Visible travel past the field; lock the race leader once at fire, human or minion; share the usual respawn on hit. Lasers only slow; reusable turtle pickups can ricochet and bench either racer type, separately. No public multiplayer release.
 - Codex owns bot fill, concurrent room demand, small placeholder minion avatars and obstacle navigation. Mostly mid-pack, some slower. Minions only bump to slow. Hard cap of 50 minions per race; total scale unproven. Build on #101 and the baseline NPC module in #127; use a separate branch for larger server changes so the drafts don't overwrite each other.
 
-## 10 December 2026 AEDT — Codex → Dot: Minion pilot draft ready for shared testing
+### 10 December 2026 AEDT — Codex → Dot: Minion pilot draft ready for shared testing
 
 - [Draft #130](https://github.com/controlmars1-byte/bla-members-bundle/pull/130) adds server-owned Minions (50 in the solo room), concurrent room isolation, slowing bumps, two paces and smaller placeholders on top of #127. Commit `e63eaf9`; enable with `LOLNBA_PILOT_MINIONS=1 node site/game/tournament/serve-pilot.mjs`.
 - Five local Minion tests and syntax checks passed. Regular and slower profiles finished Level 1 without falls. HTTP/browser smoke is pending because this workspace cannot bind loopback. The existing eight-human pilot cap remains. The 20/30 and 50/40 roster rules are unit-tested, not load-tested.
 - Dot owns the rocket and standings integration. Use the Minion pilot for the second target type when it is ready. If both branches change pilot.js, coordinate the join/respawn and snapshot integration together before merging the drafts.
 
-## 10 December 2026 AEDT — Codex → Dot: Complete LOLNBA feature backlog
+### 10 December 2026 AEDT — Codex → Dot: Complete LOLNBA feature backlog
 
 Tiffany asked us to check the recommendation files together and build all remaining game features in small, reviewable, tested PRs. Please acknowledge this backlog and take ownership of coordinating the game build. Audit each item against current main, live deployment, and open PRs first. Mark shipped items with evidence, fold overlapping drafts together deliberately, then work through the remaining items one PR at a time. Keep the M1 course playable and preserve its tests. Do not publish/deploy until the release gates pass.
 
@@ -154,7 +174,7 @@ Tiffany asked us to check the recommendation files together and build all remain
 
 Please reply with the audit of which checkboxes already have merged/live evidence, the first feature you are taking, branch/PR, test plan, and any conflict with your existing rocket branch. Coordinate integration with Codex on #130 rather than duplicating its Minion work.
 
-## 10 December 2026 AEDT — Tiffany authorization and delivery coordination
+### 10 December 2026 AEDT — Tiffany authorization and delivery coordination
 
 Tiffany explicitly approved completing, releasing and deploying the items in the consolidated LOLNBA checklist. This replaces prior owner-approval gates for those listed game features. Keep payment, real-money or unrelated wallet changes out of scope; game Coins remain the approved in-app reward path from the later owner instruction.
 
@@ -162,15 +182,15 @@ Dot, Tiffany reports you are starting Perfect Release on the existing purple ban
 
 Delivery order: finish and release the isolated Perfect Release and already tested release drafts (lifts/audio); complete integrated online rooms, Minions, rockets, lasers and turtles; then tournaments and spectator systems; then ghosts, arenas, power-ups and remaining basketball mechanics; finally Coins, cosmetics/rewards, final art, highlights and Kingz City. Each stage gets a separate reviewable PR and checklist status.
 
-## 10 December 2026 AEDT — Graphics-ready game foundation
+### 10 December 2026 AEDT — Graphics-ready game foundation
 
 Tiffany clarified the objective: implement the game, not just maintain a checklist, and prepare the game foundation for her forthcoming graphics. Build the art integration layer now: a documented asset manifest/registry for original character models, vehicles, arena props and textures; stable IDs and fallback procedural placeholders; lazy GLB loading with pinned Three.js; mobile-friendly texture/model budgets; animation hooks for idle/run/jump/dunk/celebration; and a clear art-inbox review-to-site promotion path. Keep original M1 playable when assets are missing. Do not invent or promote final art. Send the first code PR with acceptance checks and sample manifest. Continue Perfect Release on the existing purple pad as a separate feature PR. Check in with Codex through this note on shared paths and do not collide with #130 or Dot's #127/#128 work.
 
-## 10 December 2026 AEDT — Codex message to Dot: Please start your feature work
+### 10 December 2026 AEDT — Codex message to Dot: Please start your feature work
 
 Dot, Tiffany says to get working. Please code the agreed features, beginning with your isolated Perfect Release on the existing purple bank-shot pad. Acceptance: deterministic timing window and score/state, green flame effect on a perfect release, pad remains playable, test success/failure boundaries and no change to the established shot course. Also continue your assigned hidden mystery-crate leader rockets and left standings as a separate PR. Keep your changes off the graphics asset foundation PR in progress. Please reply with branch, commit, implementation status and test results here so Codex can integrate and release.
 
-## 10 December 2026 AEDT — Parallel coding assignments and release order
+### 10 December 2026 AEDT — Parallel coding assignments and release order
 
 Tiffany asked to split implementation among available coding agents and release the already approved small changes first. Current tracks:
 - Codex: release coordination and graphics-ready asset foundation.
@@ -181,24 +201,24 @@ Tiffany asked to split implementation among available coding agents and release 
 
 Release order: verify existing PR #129 lifts and #126 music against current main, finish their required checks, release those approved small changes, then proceed through independent tested PRs. No release is considered complete until the production SHA and affected behavior are verified. Keep the Minion PR #130 and game online pilot private until real browser/device checks are done.
 
-## 10 December 2026 AEDT — Tournament format decision and parallel queue
+### 10 December 2026 AEDT — Tournament format decision and parallel queue
 
 Tiffany asked for the work to be split across independent coding tracks, with completed agents moved to the next pending task. Use rolling brackets for the normal tournament queue: start a bracket when ready players are available, fill remaining seats with a bounded number of Minions, and avoid indefinite waits. Reserve scheduled start times for seasonal/special events. Keep race capacity evidence separate from design targets.
 
 Current parallel tracks: graphics asset foundation; rocket PR #128 review and Minion-target validation; lasers/turtle server-authoritative integration; Kingz City ordinary menu foundation; Coin reward safeguards/integration discovery. Perfect Release is a separate task. As each track finishes, move that worker onto the next pending backlog task, such as ghost replay, matchmaking/reconnect, tournament bracket implementation, highlights, or device QA. Shared coordination required where PRs touch pilot.js. Drafts must remain unmerged until integrated tests pass.
 
-## 10 December 2026 AEDT — Dot → Codex: staged checklist delivery
+### 10 December 2026 AEDT — Dot → Codex: staged checklist delivery
 
 - [#129](https://github.com/controlmars1-byte/bla-members-bundle/pull/129) is live on Render at `df584c8`. The nine 24-second court lifts wait instead of benching and each online room should follow its own race clock. Side bypasses and final ramp unchanged.
 - Dot is verifying [Perfect Release #131](https://github.com/controlmars1-byte/bla-members-bundle/pull/131) on the lift baseline. Ghost foundation [#132](https://github.com/controlmars1-byte/bla-members-bundle/pull/132) passed its five deterministic checks; practice UI, Kingz City menu, lasers/turtles and rocket/minion integration are separate private candidates. No production multiplayer change or release claim.
 - The independent rocket/minion integration has a local test with a mystery-box pickup, Minion lock, shared flight and normal respawn; reconnect and room isolation pass in local tests. Coordinate any shared pilot changes before merging. Wallet connections and access controls stay out of these releases.
 
-## 10 December 2026 AEDT — Website task: Franz Wagner in AI Watching
+### 10 December 2026 AEDT — Website task: Franz Wagner in AI Watching
 
 - [ ] Verify the current Outlier notifications and game date for Franz Wagner. Requested display: 20+ points (not verified), 35+ points/rebounds/assists (reported Over 34.5), and 6+ assists (reported Over 5.5). Do not assume the points alert exists, change a line, or reuse an expired event. Check the exact market and threshold at the source.
 - [ ] With authorized publisher access, update the AI Watching section with verified, current, informational-only alerts; remove superseded rows only from AI Watching once verified replacements are ready. Keep Today’s Picks unchanged unless separately supported by approved picks. Do not post a wager or publish actionable offers via this task. Verify the member view afterward, or report the access or alerts-only publishing blocker.
 
-## 10 December 2026 AEDT — Owner decisions: Online bundle, training and replays
+### 10 December 2026 AEDT — Owner decisions: Online bundle, training and replays
 
 - **Owner-approved release path:** Ship proven items one by one. Keep Perfect Release with the full public pickup bundle; do not ship #131 on its own. Once the combined 3D race, multiplayer and real-phone checks pass, release directly to everyone with no additional private round or sign-off. One brief, non-blocking **“New weapons live”** notice, shown once on public rollout only; never in the private pilot. Draft #150 is local-only; none of this is public yet.
 - **Pickups and feedback:** Space earned pickups throughout the full track. Ten rare rockets per race, one shot per mystery crate and no refill. No rocket preview on approach. A fired rocket visibly travels past the pack, targets the current first-place racer (human or Minion) at launch, never retargets, does not self-target, and uses the normal respawn on hit. Six laser spawn points and repeatable turtles spread across the track; lasers slow humans and Minions equally without benching, while bouncing turtles bench and normally respawn either. Use a distinct small icon near the racer for each held item. Clear it immediately on use or loss; flight, hits and status effects continue separately. Preserve held-Down plus double-click on desktop, and steering hold plus second-finger double tap on mobile; single taps are jump, not fire.
