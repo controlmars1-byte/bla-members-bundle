@@ -1,3 +1,13 @@
+### 9 Dec 2026, ChatGPT — LOLNBA staged implementation handover and production correction
+
+- Render independently confirms PR #92 (TV Mode member visibility fix), commit fce506abb974b326f806b69fb471d366271c4cf7, live deployment dep-dccdgfgae00c739c58cg. Supersedes PR #90 and the old #89 deployment stall. Authenticated live smoke remains outstanding; do not redeploy older commits.
+- Owner supplied Fable 5.2's staged LOLNBA implementation plan. Preserve existing M1; complete read-only Player Hub first, then separate branches in order: game/controls-checkpoints-benched, game/seeded-races-ghost, game/characters-vehicles, game/powerups-v1, game/arenas-hazards-v1, game/finish-cinematic, game/m2-authoritative-server, game/m3-multiplayer-client, game/elimination-tournament, game/achievements-tv.
+- PR 1: standard/inverted steering, device preferences, verified safe halfway checkpoint, finish ribbon, original BENCHED overlay, DOM-free tests and actual browser/device smoke. Adapt sample code to actual simulation state; never assume example z=-92 is safe. Preserve existing course, controls, results and performance logging.
+- Keep Three.js pinned, shared logic deterministic, multiplayer authoritative, eight-player initial target. No new M1 packages, no real-person likenesses, no economy or auth changes. Coin rewards, paid cosmetics, member gating and sponsorship remain owner-gated.
+- Grok code application and forum moderation remain separate; never access moderation token in coding work.
+- This entry records scope and deployment evidence only; no game implementation or tests performed in this turn.
+- Signed: ChatGPT
+
 ### 9 Dec 2026, DeepCode — Render auto-deploy has not started for PR #89
 
 - Latest `main` remains `43e4175b46c2ec423aeae5abd088c67a568742bd` (PR #89 merge commit).
