@@ -3,7 +3,8 @@
 import * as THREE from "three";
 import { PLAYER, SIM } from "./shared/constants.js";
 import { CHARACTERS, characterById } from "./shared/characters.js";
-import { COURSE_RECORD_KEY, FINISH_Z, districtLabelAt, obstacleLabelAt, ROCKET_PLATFORM, obstacleState } from "./shared/course.js";
+import { FINISH_Z, districtLabelAt, obstacleLabelAt, ROCKET_PLATFORM, obstacleState } from "./shared/course.js";
+import { readCourseRecord, recordCourseFinish } from "./shared/course-record.js";
 import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
 import { Arena } from "./arena.js";
 import { buildHead } from "./heads.js";
@@ -97,8 +98,7 @@ let shake = 0;
 let presentation = makeRacePresentation();
 let deathStage = "hidden";
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-let bestTime = null;
-try { bestTime = Number(localStorage.getItem(COURSE_RECORD_KEY) || 0) || null; } catch {}
+let bestTime = readCourseRecord();
 
 function formatTime(s) {
   const ms = Math.max(0, Math.round(s * 1000));
@@ -122,8 +122,9 @@ function finishRun(dnf = false) {
   recordRacePresentationEvent(presentation, "finish", raceTime);
   setStatus(dnf ? "DNF" : "FINISHED");
   const t = dnf ? SIM.raceLimit : p.finishTime;
-  const isBest = !dnf && (!bestTime || t < bestTime);
-  if (isBest) { bestTime = t; try { localStorage.setItem(COURSE_RECORD_KEY, String(t)); } catch {} }
+  const result = recordCourseFinish(bestTime, t, dnf);
+  const { isBest } = result;
+  bestTime = result.bestTime;
   ui.kicker.textContent = "RUN COMPLETE · SOLO TIME TRIAL";
   ui.title.textContent = dnf ? "Time ran out" : isBest ? "New best time!" : "Finish line!";
   ui.copy.textContent = `${selected.name} · ${p.hits} hits · ${p.falls} falls`;
