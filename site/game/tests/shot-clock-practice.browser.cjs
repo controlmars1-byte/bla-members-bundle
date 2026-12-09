@@ -1,0 +1,77 @@
+// Optional desktop and touch-emulation smoke; not a physical-phone signoff.
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const http = require("node:http");
+const assert = require("node:assert/strict");
+
+async function run() {
+  const base = path.resolve(__dirname, "..");
+  const server=http.createServer(async(req,res)=>{
+    try {
+      const file=path.resolve(base, "."+new URL(req.url,"http://localhost").pathname);
+      if (!file.startsWith(base + path.sep)) throw new Error("Not found");
+      res.writeHead(200,{"Content-Type":file.endsWith(".html")?"text/html":"text/javascript"});
+      res.end(await fs.readFile(file));
+    } catch { if (!res.headersSent) res.writeHead(404); res.end(); }
+  });
+  await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
+  let browser;
+  try {
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,
+      args:["--disable-dev-shm-usage"]});
+    for (const [mode,viewport] of [["desktop",{width:1100,height:750}],["touch",{width:390,height:720}]]) {
+      const touch=mode==="touch";
+      const context=await browser.newContext({viewport,isMobile:touch,hasTouch:touch});
+      await context.addInitScript(()=>{
+        let frames=[], now;
+        window.requestAnimationFrame = fn => { frames.push(fn); };
+        window.stepCourt=n=>{
+          now??=performance.now();
+          for(let i=0;i<n;i++){ const f=frames;frames=[];now+=1000/60;for (const fn of f) fn(now); }
+        };
+      });
+      const page=await context.newPage(), errors=[];
+      page.on("pageerror",e=>errors.push(e.message));
+      await page.goto("http://127.0.0.1:"+server.address().port+"/shot-clock.html");
+      const start=page.locator("#start"), launch=page.locator("#shoot"), t=page.locator("#time");
+      const step=n=>page.evaluate(n=>window.stepCourt(n),n);
+      const client=touch?await context.newCDPSession(page):null;
+      const tap=el=>touch?el.tap():el.click();
+      const press=async dir=>{
+        if (!touch) return page.keyboard.down(dir==="left"?"ArrowLeft":"ArrowRight");
+        const {x,y,width,height}=await page.locator("#"+dir).boundingBox();
+        await client.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:x+width/2,y:y+height/2}]});
+      };
+      const release=dir=>touch?client.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]})
+        :page.keyboard.up(dir==="left"?"ArrowLeft":"ArrowRight");
+      await tap(start);
+      await step(3);
+      assert.match(await t.textContent(),/^2[34]\./);
+      if (touch) await tap(launch); else await page.keyboard.press("Space");
+      await step(88);
+      assert.equal(await page.locator("#score").textContent(),"1 / 3");
+      for (const dir of ["left","right"]) {
+        if (touch) await tap(launch); else await page.keyboard.press("Space");
+        await press(dir);
+        await step(8);
+        await release(dir);
+        await step(80);
+      }
+      assert.equal(await page.locator("#score").textContent(),"3 / 3");
+      assert.equal(await page.locator("#feedback").textContent(),"Challenge passed!");
+      await tap(start);
+      await step(1444);
+      assert.equal(await page.locator("#feedback").textContent(),"Shot clock expired. Try again?");
+      assert.equal(await t.textContent(),"0.0");
+      assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage)),[]);
+      assert.deepEqual(errors,[]);
+      console.log(mode+": three baskets, restart, timeout, no storage writes, zero page errors");
+      await context.close();
+    }
+  } finally {
+    if (browser) await browser.close();
+    await new Promise(ok=>server.close(ok));
+  }
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});
