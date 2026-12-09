@@ -97,8 +97,16 @@ export function stepPlayer(p, input, t) {
   // ----- obstacles -----
   if (!p.falling) {
     for (const e of resolveObstacles(p, t)) {
-      events.push(e);
-      if (e === "fall") p.falling = true;
+      if (e === "hoop-contact") {
+        // No knockback: keep the old view at the contact point and use the same
+        // BENCHED/fall progression, safe spawn selection and race clock as water.
+        p.hits += 1;
+        p.falling = true; p.grounded = false; p.dive = 0; p.vy = Math.min(0, p.vy);
+        events.push("hit:hoop", "fall");
+      } else {
+        events.push(e);
+        if (e === "fall") p.falling = true;
+      }
     }
   }
 

@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { COURSE, HALFWAY_CHECKPOINT, START_SPAWN, obstacleState, resolveObstacles } from "../shared/course.js";
+import { SIM, PLAYER } from "../shared/constants.js";
+import { makePlayerState, stepPlayer } from "../shared/sim.js";
+
+const hoop = COURSE.find((o) => o.type === "rotating-hoops");
+const zero = { x: 0, forward: 0, jump: false, dive: false };
+const pose = obstacleState(hoop, 0).hoops[0]; // facing straight on at t=0
+const ringEdge = pose.x + pose.radius;
+
+test("the unchanged ring-post boundary resets on actual contact, not on nearby flame colour", () => {
+  const contactEdge = PLAYER.radius + 0.45;
+  const near = Object.assign(makePlayerState("bloop"), { x: ringEdge + contactEdge + 0.06, y: 1.6, z: pose.z, grounded: false });
+  assert.deepEqual(resolveObstacles(near, 0), []);
+  assert.ok(near.x - PLAYER.radius < pose.x + pose.radius * 1.28, "head overlaps visual flame reach");
+  assert.ok(Math.abs(near.y + PLAYER.radius - pose.y) < 0.2, "head is at the flame height");
+  assert.deepEqual(stepPlayer(near, zero, 0), []);
+  assert.equal(near.falling, false);
+  const actual = Object.assign(makePlayerState("bloop"), { x: ringEdge + contactEdge - 0.06, y: 1.6, z: pose.z, grounded: false });
+  assert.deepEqual(resolveObstacles(actual, 0), ["hoop-contact"]);
+  assert.deepEqual(stepPlayer(actual, zero, 0), ["hit:hoop", "fall"]);
+  assert.equal(actual.falling, true);
+});
+
+for (const [checkpointReached, spawn] of [[false, START_SPAWN], [true, HALFWAY_CHECKPOINT.spawn]]) {
+  test("hoop contact uses the BENCHED pipeline and respawns at the " +
+    (checkpointReached ? "saved checkpoint" : "starting deck"), () => {
+    // All current hoops precede halfway; use a saved-checkpoint contact fixture for the latter path.
+    const p = Object.assign(makePlayerState("bloop"), { x: ringEdge, z: pose.z, checkpointReached, stun: 0.2 });
+    const events = stepPlayer(p, zero, 0);
+    assert.deepEqual(events, ["hit:hoop", "fall"]);
+    assert.equal(p.hits, 1);
+    assert.equal(p.falls, 0);
+    assert.equal(p.falling, true);
+    assert.equal(p.z, pose.z, "no old knockback; retain correct fall view");
+    for (let i = 1; !events.includes("respawn") && i < 60; i++) events.push(...stepPlayer(p, zero, i * SIM.dt));
+    assert.deepEqual(events, ["hit:hoop", "fall", "respawn"]);
+    assert.equal(p.falls, 1);
+    assert.equal(p.checkpointReached, checkpointReached);
+    assert.deepEqual({ x: p.x, y: p.y, z: p.z }, { x: spawn.x, y: PLAYER.respawnHeight, z: spawn.z });
+  });
+}
