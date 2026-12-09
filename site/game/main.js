@@ -7,6 +7,7 @@ import { FINISH_Z, obstacleLabelAt } from "./shared/course.js";
 import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
 import { Arena } from "./arena.js";
 import { buildHead } from "./heads.js";
+import { createHeadAssets } from "./graphics/head-assets.js";
 import { Input } from "./input.js";
 import { loadSteeringPreference, saveSteeringPreference } from "./steering.js";
 import { PerfLogger } from "./perf.js";
@@ -39,11 +40,13 @@ const arena = new Arena(scene);
 // ---------- player ----------
 let selected = CHARACTERS[0];
 let headMesh = null;
+const attachHeadAsset = createHeadAssets({ THREE });
 let p = makePlayerState(selected.id);
 function spawnHead() {
   if (headMesh) scene.remove(headMesh);
   headMesh = buildHead(selected);
   scene.add(headMesh);
+  void attachHeadAsset(selected.id, headMesh, (rig) => rig === headMesh);
 }
 spawnHead();
 
