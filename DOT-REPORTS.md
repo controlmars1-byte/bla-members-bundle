@@ -4,6 +4,10 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 9 December 2026 — Member notification preferences
+
+- [PR #96](https://github.com/controlmars1-byte/bla-members-bundle/pull/96) adds independent Settings opt-ins for AI Watching, Today’s Bets and Rocket Ladder updates. Syntax, 98 Node tests and desktop/mobile browser checks passed; one optional database test skipped. The branch is awaiting production approval. No production change. Alerts use the existing site bell and optional device delivery while the site is open; no closed-site push.
+
 ## 9 December 2026 — Rocket Ladder Day 3 result
 
 - ESPN’s final stats confirmed Wembanyama 50 PRA and Castle 4 assists. The [result post](https://x.com/BlackLabel_AI/status/2130548910381035804) is live on X.
