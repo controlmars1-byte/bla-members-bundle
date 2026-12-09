@@ -4,11 +4,13 @@ import { randomBytes } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { CHARACTERS } from "../shared/characters.js";
 import { COURSE, FINISH_Z, isSafeRespawnPoint, obstacleState } from "../shared/course.js";
-import { SIM } from "../shared/constants.js";
+import { PLAYER, SIM } from "../shared/constants.js";
 import { makePlayerState, sanitiseInput, stepPlayer } from "../shared/sim.js";
 import { TournamentError, TournamentLobbies } from "./rooms.js";
 import { humanStandings } from "./race-ranking.js";
 import { makeLeaderPickupRound, ROCKET_PICKUP_LIMIT } from "./leader-pickup.js";
+
+import { makeRaceItems } from "./race-items.js";
 
 export const PILOT_CAPACITY = 8;
 export const PILOT_FINISH_Z = 104;
@@ -28,6 +30,7 @@ export function createPilot({
   disconnectMs = 5_000,
   intermissionMs = 3_000,
   leaderPickups = true,
+  raceItems = true,
   pickupLane = id => [-3.5, 3.5, 0][(id-1)%3],
 } = {}) {
   if (!Number.isInteger(capacity) || capacity < 2 || capacity > PILOT_CAPACITY) deny("BAD_PILOT_CAP");
@@ -61,16 +64,28 @@ export function createPilot({
       const z=safeCrateSites[Math.floor((i+.5)*safeCrateSites.length/Math.min(ROCKET_PICKUP_LIMIT,safeCrateSites.length))];
       return {id,x:pickupLane(id),z};
     }) : [];
+  const itemSites = raceItems ? safeCrateSites
+    .filter(z => !measuredCrates.some(c => Math.abs(c.z-z)<.8))
+    .filter((_, i) => i%4===0).map((z, i) => ({
+      z, x: [-3,3,0][i%3], kind: i%2 ? "turtle" : "laser",
+    })) : [];
   const racersIn = ctx => [...ctx.racers].map(([id,v])=>({id,...v}));
   function startRace(ctx) {
     const out = lobbies.startRound(ctx.roomId);
     ctx.round = out.round.number;
     ctx.tick = 0;
-    ctx.leaderPickups = leaderPickups ? makeLeaderPickupRound({bench(target) {
+    const bench = target => {
       target.sim.falling = true;
       target.sim.grounded = false;
       target.sim.vy = 0;
-    }}) : null;
+    };
+    ctx.leaderPickups = leaderPickups ? makeLeaderPickupRound({bench}) : null;
+    ctx.arcadeItems = raceItems ? makeRaceItems({sites:itemSites,finishZ,bench,
+      slow(target, until) {
+        const v=ctx.racers.get(target.id);
+        if(v) v.slowUntil=Math.max(v.slowUntil ?? 0,until);
+      },
+    }) : null;
     ctx.racers = new Map(out.roster.filter(m => m.role === "racer")
       .map(m => [m.id, { sim: makePlayerState(m.avatar), input: ZERO, dnf: false }]));
   }
@@ -93,7 +108,10 @@ export function createPilot({
         const p = player.sim;
         if (p.finished || player.dnf) continue;
         const before=p.z;
+        if (player.slowUntil > ctx.tick) p.vz = Math.min(p.vz, PLAYER.baseSpeed*.56);
         stepPlayer(p, player.input, seconds);
+        if(p.falling) player.slowUntil=0;
+        ctx.arcadeItems?.collect({id,...player},before,ctx.tick);
         if (ctx.leaderPickups && !p.finished && !p.falling && p.grounded) {
           for (const c of measuredCrates) {
             if (before<c.z && p.z>=c.z && Math.abs(p.x-c.x)<1.4) {
@@ -112,6 +130,7 @@ export function createPilot({
           lobbies.recordVerifiedFinish(room.id, round.number, id, ctx.tick);
         }
       }
+      ctx.arcadeItems?.advance(racersIn(ctx),ctx.tick);
       ctx.leaderPickups?.resolve(racersIn(ctx),ctx.tick);
       if ([...ctx.racers.values()].every(p => p.dnf || p.sim.finished)) break;
     }
@@ -217,6 +236,10 @@ export function createPilot({
     const room = lobbies.snapshot(roomId);
     const player = rooms.get(roomId)?.racers.get(p.id);
     if (room.phase !== "race" || room.round.number !== raw.round || !player || player.dnf || player.sim.finished) deny("NOT_RACING");
+    if (action === "fire-item") {
+      const ctx=rooms.get(roomId);
+      return { fired: Boolean(ctx.arcadeItems?.fire({id:p.id,...player},racersIn(ctx),raw.kind,ctx.tick)) };
+    }
     if (action === "fire-rocket") {
       const ctx=rooms.get(roomId);
       const fired=ctx.leaderPickups?.fire({id:p.id,...player},racersIn(ctx),ctx.tick);
@@ -257,12 +280,16 @@ export function createPilot({
       const v = obstacleState(o, ctx.tick * SIM.dt);
       return (v.balls || v.hoops || []).map(h => ({ z: h.z, x: h.x, radius: h.radius, type: o.type }));
     });
+    const items = room.phase === "race" ? ctx.arcadeItems?.visible(ctx.tick) : null;
     view.room = { id: room.id, phase: room.phase, lockAt: room.lockAt, roster, racers, hazards, standings,
       round: room.round ? { number: room.round.number, final: room.round.final, startedAt: room.round.startedAt,
         endsAt: room.round.endsAt, voteClosesAt: room.round.voteClosesAt } : null,
       crates:room.phase==="race"&&ctx.leaderPickups ? measuredCrates.filter(c=>ctx.leaderPickups.available(c.id)) : [],
       rockets:room.phase==="race" ? ctx.leaderPickups?.visible(racersIn(ctx),ctx.tick) ?? [] : [],
       hasRocket:room.phase==="race" && !!ctx.leaderPickups?.has(p.id),
+      itemPads:items?.pads ?? [], turtles:items?.turtles ?? [],
+      itemBeams:items?.beams ?? [],
+      heldItem:items ? ctx.arcadeItems.held(p.id) : null,
       votes: allowedHazards,
       result: room.results.at(-1) ?? null,
     };

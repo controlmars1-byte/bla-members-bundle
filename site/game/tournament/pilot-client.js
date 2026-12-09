@@ -72,6 +72,20 @@ function draw(view, room) {
     ctx.fillStyle="#241d49";ctx.fillRect(x-7,z-7,14,14);
     ctx.fillStyle="#ffd966";ctx.font="bold 12px system-ui";ctx.fillText("?",x-3,z+4);
   }
+  for (const pad of room.itemPads ?? []) {
+    const x=px(pad.x),z=pz(pad.z);
+    ctx.fillStyle=pad.kind==="laser"?"#075b7d":"#1d6532";
+    ctx.fillRect(x-6,z-6,12,12);
+    ctx.fillStyle="#fff";ctx.font="bold 10px system-ui";ctx.fillText(pad.kind==="laser"?"L":"T",x-3,z+3);
+  }
+  for (const turtle of room.turtles ?? []) {
+    ctx.fillStyle="#21823b";ctx.strokeStyle="#ffe9a5";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(px(turtle.x),pz(turtle.z),5,0,2*Math.PI);ctx.fill();ctx.stroke();
+  }
+  for (const beam of room.itemBeams ?? []) {
+    ctx.strokeStyle="#61efff";ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(px(beam.x),pz(beam.z));ctx.lineTo(px(beam.toX),pz(beam.toZ));ctx.stroke();
+  }
   for (const rocket of room.rockets ?? []) {
     const x=px(rocket.x),z=pz(rocket.z);
     ctx.strokeStyle="#ff9326";ctx.lineWidth=3;ctx.beginPath();
@@ -128,6 +142,10 @@ function render(view) {
     item.setAttribute("aria-label",item.textContent+(group?", "+group:""));
     return item;
   }));
+  const fireItem=el("fire-item");
+  fireItem.hidden=room.phase!=="race" || me.role!=="racer";
+  fireItem.disabled=!room.heldItem || itemRequest;
+  fireItem.textContent=room.heldItem ? `Fire ${room.heldItem} (Q)` : "No kart item held";
   const fire=el("fire-rocket");
   fire.hidden=room.phase!=="race" || me.role!=="racer";
   fire.disabled=!room.hasRocket;
@@ -201,6 +219,17 @@ el("again").addEventListener("click", async () => {
   try { render(await request("queue", {})); } catch (err) { report(err); }
 });
 
+let itemRequest=false;
+async function shootItem() {
+  if (!state?.room?.round || !state.room.heldItem || itemRequest) return;
+  try {
+    itemRequest=true;
+    const r=await request("fire-item",{round:state.room.round.number,kind:state.room.heldItem});
+    if (!r.fired) el("error").textContent="No kart in range. Your item is still held.";
+  } catch(err){report(err);}
+  finally {itemRequest=false;}
+}
+el("fire-item").addEventListener("click",shootItem);
 let rocketRequest=false;
 async function shootLeader() {
   if (!state?.room?.round || !state.room.hasRocket || rocketRequest) return;
@@ -224,6 +253,7 @@ function sendInput() {
 }
 for (const kind of ["keydown", "keyup"]) addEventListener(kind, e => {
   if (e.target.matches?.("input,select,button,textarea")) return;
+  if (kind==="keydown" && !e.repeat && e.key.toLowerCase()==="q") { e.preventDefault(); void shootItem(); return; }
   if (kind==="keydown" && !e.repeat && e.key.toLowerCase()==="e") { e.preventDefault(); void shootLeader(); return; }
   const key = recognised.get(e.key.toLowerCase());
   if (!key) return;
