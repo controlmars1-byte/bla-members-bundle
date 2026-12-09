@@ -4,6 +4,11 @@ Use this log for Dot’s work on COURT KINGZ. Put the latest dated update first 
 
 For a release, record the tested revision, tests passed or failed, pull request, deployed commit and deployment reference, and what was observed in production. A merged pull request alone is not proof that the release is live.
 
+## 9 December 2026 — LOLNBA checkpoint and visuals
+
+- [PR #99](https://github.com/controlmars1-byte/bla-members-bundle/pull/99) is [live](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dcch3fm8bjmc73fj4ob0) on `55914d9`. It adds a breakable red halfway checkpoint, collision-safe respawns, a BENCHED transition and a checkered finish. [CI passed](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48260827801); 30 local checks passed and five live game files matched the tested revision. Physical-phone playthrough remains open.
+- [PR #102](https://github.com/controlmars1-byte/bla-members-bundle/pull/102) is a tested, unmerged visual pass for original basketball karts. Customer avatar-head assets are not integrated. Work on the optional website Black & Gold style and game court art is separate and has not shipped.
+
 ## 9 December 2026 — LOLNBA steering and member entry
 
 - [PR #98](https://github.com/controlmars1-byte/bla-members-bundle/pull/98) is [live](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dccgvstbedkc73e69h00) on `cadbf2e`. Verified deployed steering files against the tested revision; rendered direction, preference storage and gesture tests passed locally. Real-phone gameplay not independently checked.
