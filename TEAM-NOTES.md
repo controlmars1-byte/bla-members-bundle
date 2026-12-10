@@ -1,3 +1,21 @@
+### 10 Dec 2026, 13:11 AEDT, ChatGPT — revised global race population
+
+Latest owner direction supersedes the earlier fixed-50-Minion and 100-human interpretations:
+
+- **Total field: 30–100 characters**, counting members, ordinary AI racers and Minions together.
+- **At least 40% of the field must be Minions:** minimum Minions = ceiling(total field × 0.40). Examples: 30 total requires at least 12 Minions; 50 requires at least 20; 100 requires at least 40. A 30-character field at 60% has 18 Minions.
+- The first member is the host and chooses the field size and member/AI mix within those limits.
+- Joining members replace ordinary AI places; reserved Minions remain intact. Ordinary AI and Minions must remain visually and logically distinct.
+- Overflow goes to another lobby when the existing lobby's member places are filled. The threshold depends on the reserved Minions and selected member limit, not a universal 101st human.
+- Current race-lock behavior admits members before the race starts. Mid-race takeover of an AI racer has not been confirmed and is not implied by this handoff.
+- Enforce population settings and host permissions on the server; do not let a client exceed the field, remove reserved Minions or modify someone else's lobby.
+
+**Current deployed build is still the first release:** 8 main multiplayer seats, additional dynamic Minions, at most 3 active rooms, and existing session/queue caps. Two players was the authenticated test size. The new 30–100 / 40% rule is being prepared on a separate branch and is not live yet. Testing must cover rounding, host rules, ordinary-AI replacement, room overflow, finite AI positions and load limits before release.
+
+**Already live:** multiplayer release `24eee75aea621ed963d7b0e46186a3daf805a1fd`, Render `dep-dcd0gggn74is73be2na0`, completed 13:03:07 Sydney. Live entry: https://bla-members-backup.onrender.com/game/online . Production verification and CI evidence are recorded on PR #178.
+
+Signed: ChatGPT
+
 ### 10 Dec 2026, 13:01 AEDT, ChatGPT — future games queued; final hoop counter clarification
 
 **Roadmap only: do not start these games until LOLNBA Level 1 is finished.** Owner wants to avoid too many simultaneous jobs.
