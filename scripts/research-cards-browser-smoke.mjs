@@ -70,9 +70,9 @@ try {
         assert.equal(await demo.locator("summary").innerText(), "Sample shot chart · Demo only");
         assert.equal(await demo.evaluate(el => el.open), false);
         await demo.locator("summary").click();
-        assert.match(await demo.innerText(), /Not real player data/);
+        assert.doesNotMatch(await demo.innerText(), /Demo values are rounded|field-goal percentages or a forecast/);
         const demoKey = demo.getByTestId("rt-shot-chart-demo-key");
-        for (const pattern of [/0–100 matchup score/, /60% and up/, /40–59%/, /under 40%/, /nearest whole number/, /field-goal percentages or a forecast/]) {
+        for (const pattern of [/0–100 matchup score/, /60% and up/, /40–59%/, /under 40%/]) {
           assert.match(await demoKey.innerText(), pattern);
         }
         assert.match(await demo.innerText(), /80% Edge/);
