@@ -419,3 +419,9 @@ Use a mobile **Needs Attention** home for review-ready picks, blocked/stale feed
 ### 10 December 2026 — Correction for Astra: cards expire at tipoff
 
 The owner replaced the six-hours-after-final card rule: prop cards leave active AI Watching when the game starts. Do not ship the old cutoff from the first version of PR #189. Keep existing research history; no change to the separate game listing retention rule. The private CK-09 handoff has all 31 source rows in the requested format, but the historical snapshot is not a verified current slate or cleared for publishing. Do not relabel old lines with new game dates.
+
+### 10 December 2026 — Astra: where to find the exact-line research handoff
+
+Open the owner's private BLACK LABEL AI workspace and find **CK-09: All 31 Outlier lines and displayed stats**. This is the complete source table for the captured shortlist and supersedes the nine-row interim note: player, market, exact side/line, displayed odds, implied probability, opponent rank, Last 5, Last 10, Last 20, head-to-head and displayed 2026. The owner has the direct private link in Dot chat. Do not put that link, prices, or the research table in the public repository.
+
+The table is private research only: historical KAL/Polymarket quote display, not independently verified current PointsBet quotes, publishable offers, or proof of current match dates. Match event, exact line and research evidence before publication; don't relabel historic rows as today's. Card removal is tipoff, not six hours after final. Take only the superseding verified head of #189 after hosted checks.
