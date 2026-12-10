@@ -58,6 +58,8 @@ async function requestBody(req) {
 
 function gamePage(source, guest = false) {
   return source
+    .replace('</head>', guest ? '<link rel="stylesheet" href="/game/guest-ui/shell.css"><script type="module" src="/game/guest-ui/shell.js"></script></head>' : '</head>')
+    .replace('width=device-width, initial-scale=1', guest ? 'width=device-width, initial-scale=1, viewport-fit=cover' : 'width=device-width, initial-scale=1')
     .replace("<body data-3d>", guest ? '<body data-3d data-guest-race>' : '<body data-3d data-member-race data-population-settings>')
     .replace('<meta name="robots" content="noindex">', "")
     .replace('href="/pilot.css"', 'href="/game/tournament/pilot.css"')
