@@ -1,0 +1,261 @@
+// Headless browser verification against the actual server and static foundation.
+// EXAMPLE fixtures exist only in this test and intercept only the local NBA proxy.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { randomBytes } from 'node:crypto';
+import { createServer } from 'node:net';
+import { chromium } from 'playwright';
+
+const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const scratch=mkdtempSync(join(tmpdir(),'court-kingz-foundations-smoke-'));
+const port=await new Promise((resolvePort,reject)=>{
+  const socket=createServer();socket.once('error',reject);
+  socket.listen(0,'127.0.0.1',()=>{const selected=socket.address().port;socket.close(error=>error ? reject(error) : resolvePort(selected));});
+});
+const origin=`http://127.0.0.1:${port}`;
+const artifactDir=process.env.ARTIFACT_DIR ? resolve(process.env.ARTIFACT_DIR) : null;
+if(artifactDir) mkdirSync(artifactDir,{recursive:true});
+// Do not inherit production database URLs, sessions, account credentials or tokens.
+const server=spawn(process.execPath,['server.mjs'],{cwd:ROOT,env:{
+  PATH:process.env.PATH || '', NODE_ENV:'test', PORT:String(port), SITE_ORIGIN:origin,
+  SESSION_SECRET:randomBytes(48).toString('base64url'),
+  DATA_SEED:gzipSync(Buffer.from(JSON.stringify({career:{startDate:'2026-01-01',startBankroll:0,bets:[]},kv:{}}))).toString('base64'),
+  BLA_DATA_DIR:scratch,BLA_BLT_NO_TIMER:'1'
+},stdio:['ignore','pipe','pipe']});
+let log='';
+const ready=new Promise((resolveReady,reject)=>{
+  const timer=setTimeout(()=>reject(new Error(`Server startup timed out. ${log}`)),15000);
+  const record=data=>{log=(log+String(data)).slice(-6000);if(log.includes('members server up')){clearTimeout(timer);resolveReady();}};
+  server.stdout.on('data',record);server.stderr.on('data',record);
+  server.once('error',error=>{clearTimeout(timer);reject(error);});
+  server.once('exit',code=>{clearTimeout(timer);reject(new Error(`Server exited (${code}). ${log}`));});
+});
+
+const GAME='0022600101', PLAYER='123456';
+const scoreboard={scoreboard:{gameDate:'2026-12-10',games:[{gameId:GAME,gameStatus:2,gameStatusText:'EXAMPLE live game',gameTimeUTC:'2026-12-10T00:00:00Z',homeTeam:{teamTricode:'EXH',teamName:'EXAMPLE Home',teamCity:'EXAMPLE',score:20},awayTeam:{teamTricode:'EXA',teamName:'EXAMPLE Away',teamCity:'EXAMPLE',score:19}}]}};
+const box=count=>({game:{gameId:GAME,gameStatus:2,gameStatusText:'EXAMPLE live game',homeTeam:{teamTricode:'EXH',score:20,players:[{personId:Number(PLAYER),name:'EXAMPLE Test Player',firstName:'EXAMPLE',familyName:'Test Player',played:'1',statistics:{threePointersMade:count}}]},awayTeam:{teamTricode:'EXA',score:19,players:[]}}});
+
+const assertNoOverflow=async(page,label)=>{
+  const widths=await page.evaluate(()=>({body:document.body.scrollWidth,root:document.documentElement.scrollWidth,viewport:window.innerWidth}));
+  assert.ok(widths.body<=widths.viewport+1 && widths.root<=widths.viewport+1,`${label} horizontal overflow: ${JSON.stringify(widths)}`);
+};
+const capture=async(page,name)=>{if(artifactDir) await page.screenshot({path:join(artifactDir,`${name}.png`),fullPage:true});};
+const openRoute=async(page,hash,readySelector)=>{
+  await page.goto(`${origin}/foundations/index.html${hash ? '#'+hash : ''}`,{waitUntil:'domcontentloaded'});
+  await page.locator(readySelector).waitFor();
+};
+
+let browser;
+try {
+  await ready;
+  browser=await chromium.launch({headless:true});
+  for(const profile of [{name:'desktop',viewport:{width:1440,height:1000},isMobile:false,hasTouch:false},{name:'mobile',viewport:{width:390,height:844},isMobile:true,hasTouch:true}]){
+    const context=await browser.newContext({viewport:profile.viewport,isMobile:profile.isMobile,hasTouch:profile.hasTouch,reducedMotion:'reduce'});
+    const errors=[],unexpectedRequests=[],unexpectedConsole=[];
+    const page=await context.newPage();
+    page.setDefaultTimeout(12000);
+    page.on('pageerror',error=>errors.push(error.message));
+    page.on('console',message=>{
+      if(message.type()!=='error') return;
+      const expectedNbaFailure=message.location().url.startsWith(`${origin}/api/nba`) && /(?:401|403|502)/.test(message.text());
+      const optionalFavicon=message.location().url===`${origin}/favicon.ico` && /404/.test(message.text());
+      if(!expectedNbaFailure && !optionalFavicon) unexpectedConsole.push(message.text());
+    });
+    await context.route(url=>url.origin!==origin,async route=>{unexpectedRequests.push(route.request().url());await route.abort();});
+    await context.addInitScript(()=>{
+      window.__foundationSpeechCalls=0;
+      window.__foundationAudioContexts=0;
+      if('speechSynthesis' in window){
+        const original=window.speechSynthesis.speak.bind(window.speechSynthesis);
+        window.speechSynthesis.speak=(...args)=>{window.__foundationSpeechCalls++;return original(...args);};
+      }
+      for(const key of ['AudioContext','webkitAudioContext']){
+        if(typeof window[key]==='function') window[key]=new Proxy(window[key],{construct(target,args,newTarget){window.__foundationAudioContexts++;return Reflect.construct(target,args,newTarget);}});
+      }
+    });
+    try {
+      await openRoute(page,'','.ckch');
+      assert.equal(await page.locator('[data-mode]').count(),8,'all eight catalog modes are present');
+      await page.locator('[data-category="community"]').click();
+      assert.equal(await page.locator('[data-mode]').count(),1,'community filter isolates its mode');
+      await page.locator('[data-category="all"]').click();
+      await page.getByRole('searchbox',{name:'Search challenges'}).fill('One-Way');
+      assert.equal(await page.locator('[data-mode]').count(),1,'search narrows catalog');
+      await page.getByRole('searchbox',{name:'Search challenges'}).fill('');
+      assert.equal(await page.locator('[data-mode]').count(),8);
+      await assertNoOverflow(page,`${profile.name} catalog`);await capture(page,`${profile.name}-challenges`);
+      await page.locator('[data-mode="one-way"]').click();
+      await page.locator('a[href="#one-way-middling"]').click();
+      await page.locator('.ml-ladder').waitFor();
+      assert.equal(await page.locator('.ml-details dd').first().textContent(),'—','no invented completed legs');
+      assert.equal(await page.getByRole('button',{name:'Join round when available'}).isDisabled(),true);
+      await assertNoOverflow(page,`${profile.name} One-Way`);await capture(page,`${profile.name}-one-way`);
+
+      await openRoute(page,'trophy-room','.tr-museum');
+      assert.equal(await page.locator('[data-tr-slot]').count(),10,'ten reserved Legendary displays');
+      assert.equal(await page.locator('.tr-display-state').filter({hasText:'Locked'}).count(),10);
+      assert.equal(await page.locator('.tr-tour').isHidden(),true,'tour is opt-in');
+      assert.equal(await page.evaluate(()=>window.__foundationSpeechCalls),0,'no autoplay narration');
+      assert.equal(await page.locator('[data-tr-consent]').isChecked(),false,'ceremony consent defaults off');
+      assert.equal(await page.getByRole('button',{name:'Play award ceremony'}).isDisabled(),true);
+      await page.locator('[data-tr-slot="01"]').click();
+      await page.locator('[data-tr-dialog][open]').waitFor();
+      await page.getByRole('button',{name:'Close card details',exact:true}).click();
+      assert.equal(await page.locator('[data-tr-dialog]').isVisible(),false);
+      await page.getByRole('button',{name:/Ask Tiffany to tour/}).click();
+      assert.equal(await page.locator('.tr-tour').isVisible(),true);
+      assert.equal(await page.evaluate(()=>window.__foundationSpeechCalls),0,'opening captions does not autoplay');
+      await assertNoOverflow(page,`${profile.name} Trophy Room`);await capture(page,`${profile.name}-trophy-room`);
+
+      await openRoute(page,'creator-studio','.ck-creator-form');
+      await page.locator('#art-title').fill('EXAMPLE Original Hoop');
+      await page.locator('#artist-name').fill('EXAMPLE Artist');
+      await page.locator('#art-category').selectOption('card');
+      await page.locator('#art-description').fill('EXAMPLE local draft used only by automated browser verification.');
+      await page.locator('input[name="rights"]').check();
+      await page.getByRole('button',{name:'Save draft on this device'}).click();
+      await page.locator('[data-draft-status]').filter({hasText:'Saved on this device'}).waitFor();
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.locator('[data-draft-status]').filter({hasText:'Draft restored'}).waitFor();
+      assert.equal(await page.locator('#art-title').inputValue(),'EXAMPLE Original Hoop');
+      assert.equal(await page.locator('#artist-name').inputValue(),'EXAMPLE Artist');
+      assert.equal(await page.locator('input[name="rights"]').isChecked(),true);
+      await assertNoOverflow(page,`${profile.name} Creator Studio`);await capture(page,`${profile.name}-creator-studio`);
+
+      await openRoute(page,'settings','[data-unit-form]');
+      assert.equal(await page.locator('[aria-label="Three-step challenge guide"] article').count(),3,'three-step in-app guide is present');
+      await page.locator('#virtual-unit-size').fill('10');
+      await page.locator('#virtual-unit-count').fill('2');
+      assert.equal(await page.locator('[data-unit-result]').textContent(),'20 virtual Coins planned','virtual-unit planning calculation');
+      assert.ok((await page.locator('#challenge-guide-prompt').inputValue()).includes('read-only explanation'),'copyable explanation prompt is present');
+      assert.equal(await page.getByRole('button',{name:'Copy explanation prompt'}).isVisible(),true);
+      await assertNoOverflow(page,`${profile.name} Settings`);await capture(page,`${profile.name}-settings`);
+
+      // Real unauthenticated API first: no mocked login and no personal entry.
+      await openRoute(page,'three-point-made','[data-hoop-game]');
+      await page.waitForFunction(()=>/sign in|unavailable/i.test(document.querySelector('[data-hoop-feed-status]')?.textContent || ''));
+      assert.equal(await page.locator('[data-hoop-count]').textContent(),'—','unauthorised feed cannot manufacture a count');
+      assert.equal(await page.locator('[data-hoop-counter]').count(),1,'one large made-three counter');
+      assert.equal(await page.locator('[data-hoop-sound]').getAttribute('aria-pressed'),'false','sound is opt-in');
+      assert.equal(await page.evaluate(()=>window.__foundationAudioContexts),0,'no audio starts without explicit consent');
+      assert.equal(await page.locator('[data-hoop-swish-total]').getAttribute('data-hoop-swish-total'),'0');
+      assert.equal(await page.locator('.is-threshold-reached,.is-entry-success').count(),0,'no entry success without an accepted record');
+
+      // The EXAMPLE data below never leaves this test route or becomes app data.
+      let fixtureCount=2;
+      let fixtureOffline=false;
+      let boxRequests=0;
+      await context.route(url=>url.origin===origin && url.pathname==='/api/nba',async route=>{
+        const url=new URL(route.request().url());
+        if(url.searchParams.get('feed')==='scoreboard') return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(scoreboard)});
+        if(url.searchParams.get('feed')==='boxscore' && url.searchParams.get('gameId')===GAME){
+          boxRequests++;
+          return route.fulfill({status:fixtureOffline ? 502 : 200,contentType:'application/json',body:JSON.stringify(fixtureOffline ? {error:'EXAMPLE simulated outage'} : box(fixtureCount))});
+        }
+        unexpectedRequests.push(route.request().url());
+        return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'Unexpected EXAMPLE test request'})});
+      });
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.locator(`select[data-hoop-player] option[value="${PLAYER}"]`).waitFor({state:'attached'});
+      assert.equal(await page.locator('[data-hoop-game]').inputValue(),GAME,'live game selected from actual scoreboard shape');
+      assert.equal(await page.locator('[data-hoop-player]').inputValue(),'','player is not chosen arbitrarily');
+      await page.locator('[data-hoop-player]').selectOption(PLAYER);
+      await page.waitForFunction(()=>document.querySelector('[data-hoop-count]')?.textContent==='2');
+      assert.equal(await page.locator('[data-hoop-swish-total]').getAttribute('data-hoop-swish-total'),'0','baseline does not replay older makes');
+      assert.equal(await page.locator('.is-threshold-reached,.is-entry-success').count(),0,'view selection creates no accepted entry');
+
+      const refreshBox=async()=>{
+        const response=page.waitForResponse(r=>{const url=new URL(r.url());return url.origin===origin && url.pathname==='/api/nba' && url.searchParams.get('feed')==='boxscore' && url.searchParams.get('gameId')===GAME;});
+        await page.locator('[data-hoop-refresh]').click();
+        await response;
+        await page.waitForFunction(()=>document.querySelector('[data-hoop-refresh]')?.disabled===false);
+      };
+      fixtureCount=3;
+      await refreshBox();
+      await page.waitForFunction(()=>document.querySelector('[data-hoop-count]')?.textContent==='3');
+      assert.equal(await page.locator('[data-hoop-swish-total]').getAttribute('data-hoop-swish-total'),'0','read-only count increases cannot celebrate without an accepted entry');
+      assert.equal(await page.locator('[data-hoop-counter].is-entry-success').count(),0,'unaccepted counter stays neutral');
+      await refreshBox();
+      assert.equal(await page.locator('[data-hoop-swish-total]').getAttribute('data-hoop-swish-total'),'0','same read-only count does not produce a swish');
+      fixtureCount=1;
+      await refreshBox();
+      assert.equal(await page.locator('[data-hoop-count]').textContent(),'1','provider correction changes the shown count');
+      assert.equal(await page.locator('[data-hoop-swish-total]').getAttribute('data-hoop-swish-total'),'0','correction does not replay a swish');
+      assert.equal(await page.locator('.is-threshold-reached,.is-entry-success').count(),0);
+      fixtureOffline=true;
+      await refreshBox();
+      await page.waitForFunction(()=>/unavailable/i.test(document.querySelector('[data-hoop-feed-status]')?.textContent || ''));
+      assert.equal(await page.locator('[data-hoop-count]').textContent(),'1','outage retains last known total');
+      fixtureOffline=false;fixtureCount=4;
+      await refreshBox();
+      assert.equal(await page.locator('[data-hoop-count]').textContent(),'4');
+      assert.equal(await page.locator('[data-hoop-swish-total]').getAttribute('data-hoop-swish-total'),'0','reconnect syncs without historical celebration flood');
+      assert.ok(boxRequests>=5,'real renderer requested the box-score proxy repeatedly');
+      await assertNoOverflow(page,`${profile.name} hoop`);await capture(page,`${profile.name}-three-point-made`);
+      await page.locator('a.ckhoop-back').click();
+      await page.locator('.ckch').waitFor();
+      assert.equal(await page.locator('[data-mode]').count(),8,'return navigation restores all challenge modes');
+
+      // Test the existing module's future entry-adapter contract directly. No entry
+      // endpoint is invented, and no acceptance data is added to the served app.
+      await openRoute(page,'home','.ck-home-hero');
+      const mountAccepted=async line=>{
+        await page.evaluate(async config=>{
+          window.__foundationTestCleanup?.();
+          const {mountLiveHoop}=await import('./live-hoop.js');
+          window.__foundationTestCleanup=mountLiveHoop(document.querySelector('#main-content'),config);
+        },{memberId:'EXAMPLE-member',verifiedEntry:{entryId:'EXAMPLE-accepted-entry',memberId:'EXAMPLE-member',gameId:GAME,playerId:PLAYER,source:'server',verified:true,accepted:true,status:'accepted',line,operator:'over',goal:7}});
+      };
+      fixtureCount=4;
+      await mountAccepted(4.5);
+      await page.waitForFunction(()=>document.querySelector('[data-hoop-count]')?.textContent==='4' && /5 made threes/.test(document.querySelector('[data-hoop-threshold]')?.textContent || ''));
+      assert.equal(await page.locator('.is-threshold-reached,.is-entry-success').count(),0,'Over4.5 has not succeeded at four');
+      assert.equal(await page.locator('[data-hoop-swish-total]').getAttribute('data-hoop-swish-total'),'0','accepted-entry baseline does not replay earlier makes');
+      assert.equal(await page.locator('[data-hoop-counter]').count(),1,'accepted view retains one large counter');
+      assert.equal(await page.locator('[data-hoop-counter].is-entry-success').count(),0,'counter remains neutral below accepted line');
+      assert.equal(await page.locator('.ckhoop-marker').count(),0,'no row of little per-make circles');
+      assert.equal(await page.locator('[data-hoop-goal]').textContent(),'7');
+      fixtureCount=5;await refreshBox();
+      assert.equal(await page.locator('[data-hoop-entry-state].is-threshold-reached').count(),1,'Over4.5 succeeds at five');
+      assert.equal(await page.locator('[data-hoop-counter].is-entry-success').count(),1,'large counter turns green at this member’s accepted threshold');
+      assert.equal(await page.locator('[data-hoop-swish-total]').getAttribute('data-hoop-swish-total'),'1','fresh qualifying count produces one swish');
+      await refreshBox();
+      assert.equal(await page.locator('[data-hoop-swish-total]').getAttribute('data-hoop-swish-total'),'1','duplicate qualifying count does not repeat its swish');
+      assert.equal(await page.locator('[data-hoop-progress]').textContent(),'5 / 7','personal hit does not complete overall goal');
+      assert.equal(await page.locator('[data-hoop-progress-note]').textContent(),'Made threes toward the round goal');
+      fixtureCount=4;await refreshBox();
+      assert.equal(await page.locator('.is-threshold-reached,.is-entry-success').count(),0,'provider correction retracts green target state');
+      fixtureCount=3;
+      await mountAccepted(3.5);
+      await page.waitForFunction(()=>document.querySelector('[data-hoop-count]')?.textContent==='3' && /4 made threes/.test(document.querySelector('[data-hoop-threshold]')?.textContent || ''));
+      assert.equal(await page.locator('.is-threshold-reached,.is-entry-success').count(),0,'Over3.5 has not succeeded at three');
+      fixtureCount=4;await refreshBox();
+      assert.equal(await page.locator('[data-hoop-entry-state].is-threshold-reached').count(),1,'Over3.5 succeeds at four');
+      assert.equal(await page.locator('[data-hoop-counter].is-entry-success').count(),1);
+      assert.equal(await page.locator('[data-hoop-swish-total]').getAttribute('data-hoop-swish-total'),'1','different accepted line celebrates its own first qualifying count');
+      assert.equal(await page.locator('[data-hoop-progress]').textContent(),'4 / 7');
+      await assertNoOverflow(page,`${profile.name} personal-entry hoop`);
+      await capture(page,`${profile.name}-entry-threshold`);
+      assert.equal(await page.locator('[data-hoop-sound]').getAttribute('aria-pressed'),'false');
+      assert.equal(await page.evaluate(()=>window.__foundationAudioContexts),0,'qualifying makes remain silent without opt-in');
+      await page.evaluate(()=>{window.__foundationTestCleanup?.();window.__foundationTestCleanup=null;});
+      assert.deepEqual(errors,[],`${profile.name} uncaught page errors`);
+      assert.deepEqual(unexpectedConsole,[],`${profile.name} unexpected browser console errors`);
+      assert.deepEqual(unexpectedRequests,[],`${profile.name} unexpected network requests`);
+    } finally {
+      await context.close();
+    }
+  }
+  console.log('Foundations browser smoke PASS: desktop/mobile navigation, catalog, One-Way pending ladder, quiet Trophy Room, local Creator draft, and verified-count hoop.');
+} finally {
+  if(browser) await browser.close().catch(()=>{});
+  server.kill('SIGTERM');
+  await new Promise(resolveExit=>{if(server.exitCode!==null)return resolveExit();const timeout=setTimeout(()=>{server.kill('SIGKILL');resolveExit();},3000);server.once('exit',()=>{clearTimeout(timeout);resolveExit();});});
+  rmSync(scratch,{recursive:true,force:true});
+}

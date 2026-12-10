@@ -154,3 +154,7 @@ try {
   if (adminApi) await adminApi.dispose().catch(() => {});
   child.kill("SIGTERM");
 }
+
+// Run the additive website foundations against their own isolated server.
+// Keeping this in the existing browser gate also checks future main merges.
+await import("./foundations-browser-smoke.mjs");

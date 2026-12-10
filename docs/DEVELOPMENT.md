@@ -2,6 +2,14 @@
 
 Last updated: 9 Dec 2026, 10:30 AEDT (DeepCode). Keep this file current: update it in the same PR as your change.
 
+## Website foundation addition — 10 Dec 2026 (ChatGPT)
+
+The owner authorized an additive minimum website layout with replaceable artwork. `site/foundations/` contains the Challenge Centre, live 3PM hoop, One-Way Middling ladder layout, futuristic Trophy Room, local Creator Studio draft and Avatar Garage. The existing compiled members app remains in place; normal-flow links in `site/index.html` open the additions. See `docs/foundations/BUILD-HANDOFF.md` for routes, current adapters and remaining rules.
+
+The live hoop uses the existing authenticated NBA proxy for aggregate counts. A member's accepted line controls green success markers independently from the round goal. No accepted-entry or approved-round API is invented: those fields remain pending until connected to authoritative records. The foundation does not place or settle entries, change balances, issue cards or activate paid features. One-Way ladder progress waits for confirmed legs.
+
+The existing browser smoke now also runs `scripts/foundations-browser-smoke.mjs` for desktop and phone routes, live-count changes and entry rendering. `tests/three-point-foundation.test.mjs` is discovered by the normal server-suite loop. Browser fixture data is isolated from served application files. Use PR checks and Render's deployed SHA as release evidence.
+
 ## Where things are
 - Repo: `controlmars1-byte/bla-members-bundle`. Production branch: `main`.
 - Live site: https://bla-members-backup.onrender.com (Render web service, Singapore). Render auto-deploy is on for commits to `main`; a merge triggers deployment. Verify the deployed SHA and live smoke checks. Do not queue a duplicate manual deploy after a successful merge.
