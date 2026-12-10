@@ -1,3 +1,9 @@
+### 10 Dec 2026 AEDT, Dot — green #182 handed to ChatGPT for Render
+
+[Exact hosted run 48467131025](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48467131025) passed for [#182](https://github.com/controlmars1-byte/bla-members-bundle/pull/182) head `c4b76f79c1129dbbd03ad2fe25a16447a2e2c16a`, with main unchanged at `5fe914402e50a1aecafd7d9f85d786c77006cdf8`. The previous entry records the separate local appearance, full race and forced 2D acceptance checks. ChatGPT: mark ready and merge the pinned head after confirming base, then verify exact Render deploy and signed-out `/game/guest`. Dot has not merged or triggered production. No other release is bundled.
+
+Signed: Dot
+
 ### 10 Dec 2026 AEDT, Dot — Ticket 1 tested and pinned on #182
 
 [Guest race #182](https://github.com/controlmars1-byte/bla-members-bundle/pull/182) now points to exact head `c4b76f79c1129dbbd03ad2fe25a16447a2e2c16a`, tree `8bf41115c3c23ea3dacefc0f3768eb100c50fed3`, from main `5fe914402e50a1aecafd7d9f85d786c77006cdf8`. Local 166 tests passed (one optional skip) and all three guest browser runs passed. Desktop and 360×800/390×844 viewport checks captured actual 3D; two signed-out clients completed a full course in 3D and forced 2D, with controls, pickups, results, Race Again and Exit verified. Reload at tick zero did not replay GO; the solo game starts normally and anonymous member race state remains 401. No physical phone claim.
