@@ -15,7 +15,7 @@ export function blockLolnbaInternals(normalizedPath) {
   return !clientAssets.has(name.slice("game/tournament/".length));
 }
 const MAX_BODY = 2048;
-const MAX_SESSIONS = 64;
+const MAX_SESSIONS = 256;
 const IDLE_MS = 300_000;
 const fail = reason => { throw new TournamentError(reason); };
 const statusFor = reason => ({
@@ -57,7 +57,7 @@ async function requestBody(req) {
 
 function gamePage(source) {
   return source
-    .replace("<body data-3d>", '<body data-3d data-member-race>')
+    .replace("<body data-3d>", '<body data-3d data-member-race data-population-settings>')
     .replace('<meta name="robots" content="noindex">', "")
     .replace('href="/pilot.css"', 'href="/game/tournament/pilot.css"')
     .replace('href="/pilot-3d.css"', 'href="/game/tournament/pilot-3d.css"')
@@ -79,7 +79,7 @@ function gamePage(source) {
  */
 export function createLolnbaRoute({ origin, verifyMember, readPage = () => readFile(
   new URL("./site/game/tournament/pilot-3d.html", import.meta.url), "utf8"),
-  makeRace = () => createPilot({ minionsEnabled: true, fillMultiplayerSeats: true, maxActiveRooms: 3 }),
+  makeRace = () => createPilot({ minionsEnabled: true, fillMultiplayerSeats: true, populationSettings: true, maxActiveRooms: 3 }),
   now = Date.now, autoTick = true } = {}) {
   const members = new Map();
   let race, ticker, broken = false;
@@ -137,7 +137,7 @@ export function createLolnbaRoute({ origin, verifyMember, readPage = () => readF
           }
         }
         if (members.size >= MAX_SESSIONS) fail("PILOT_FULL");
-        const result = race.join(body.alias);
+        const result = race.join(body.alias, body.population);
         members.set(member, { token: result.token, touched: stamp });
         return json(res, 201, result);
       }

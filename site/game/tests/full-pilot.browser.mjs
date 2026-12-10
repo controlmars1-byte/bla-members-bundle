@@ -58,6 +58,7 @@ try {
   const v=await op(0,"state");
   let rocketViaBrowser=false;
   const trace=await runFullPilotRace({ids,lockAt:v.room.lockAt,setClock:t=>{ms=t;},
+    expectedMinions:productionRoute?12:49,expectedAIRacers:productionRoute?16:0,
     read:k=>op(k,"state"),apply:op,
     milestone:async waypoint=>{
       for(const page of screens) {
@@ -65,8 +66,8 @@ try {
         assert.equal(await page.locator("#court3d").isVisible(),true);
         assert.equal(await page.locator("#court").isVisible(),false);
         if(productionRoute) {
-          assert.equal((await page.locator("#roster li").allTextContents()).filter(s=>s.startsWith("AI Racer ")).length,6);
-          assert.match(await page.locator("#ai-legend").innerText(),/6 gold AI racers/);
+          assert.equal((await page.locator("#roster li").allTextContents()).filter(s=>s.startsWith("AI Racer ")).length,16);
+          assert.match(await page.locator("#ai-legend").innerText(),/16 gold AI racers/);
         }
       }
       seen.push(waypoint.district);

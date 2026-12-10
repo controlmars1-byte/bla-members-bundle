@@ -1,6 +1,7 @@
 // Server-authoritative tournament domain prototype. Do not run trusted commands
 // directly from a remote client; see README.md for the adapter boundary.
 import { CHARACTERS } from "../shared/characters.js";
+import { normalizeRacePopulation, racePopulationView } from "./race-population.js";
 
 export const TARGET_CAPACITY = 80;
 export const AVATAR_WINDOW_MS = 13_000;
@@ -36,6 +37,8 @@ export class TournamentLobbies {
   #now;
   #last = -1;
   #capacity;
+  #populationSettings;
+  #queuedPopulations = new Map();
   #maxQueued;
   #roundMs;
   #voteMs;
@@ -52,6 +55,7 @@ export class TournamentLobbies {
   constructor({
     now,
     capacity = TARGET_CAPACITY,
+    populationSettings = false,
     maxQueued = TARGET_CAPACITY * 10,
     roundMs = 120_000,
     voteMs = 10_000,
@@ -60,6 +64,7 @@ export class TournamentLobbies {
     hazards = DEFAULT_HAZARDS,
   } = {}) {
     requireThat(typeof now === "function", "SERVER_CLOCK_REQUIRED");
+    requireThat(typeof populationSettings === "boolean", "BAD_POPULATION");
     requireThat(int(capacity, 1, TARGET_CAPACITY) && int(maxQueued, 1, 10_000), "BAD_CAPACITY");
     requireThat(int(roundMs, 1, 3_600_000) && int(voteMs, 1, roundMs), "BAD_ROUND_WINDOW");
     requireThat(Array.isArray(cuts) && cuts.length >= 1 && cuts.at(-1) === 3 &&
@@ -69,6 +74,7 @@ export class TournamentLobbies {
       new Set(hazards).size === hazards.length, "BAD_HAZARD_CATALOG");
     this.#now = now;
     this.#capacity = capacity;
+    this.#populationSettings = populationSettings;
     this.#maxQueued = maxQueued;
     this.#roundMs = roundMs;
     requireThat(int(nextLobbyMs, AVATAR_WINDOW_MS, NEXT_LOBBY_MS), "BAD_LOBBY_INTERVAL");
@@ -95,21 +101,28 @@ export class TournamentLobbies {
   }
   #fill(room) {
     for (const [id, joinedAt] of this.#queue) {
-      if (room.roster.size >= this.#capacity) break;
+      if (room.roster.size >= (room.population?.memberLimit ?? this.#capacity)) break;
       this.#queue.delete(id);
+      this.#queuedPopulations.delete(id);
       const member = { id, joinedAt, seat: room.roster.size, avatar: AVATARS[0], role: "lobby" };
       room.roster.set(id, member);
       this.#active.set(id, room.id);
     }
   }
 
-  join(id) {
+  join(id, population) {
     const now = this.#time();
     requireThat(typeof id === "string" && STR.test(id), "BAD_IDENTITY");
     const current = this.#active.get(id);
     if (current) return { state: "admitted", roomId: current };
     if (!this.#queue.has(id)) {
       requireThat(this.#queue.size < this.#maxQueued, "QUEUE_FULL");
+      if (this.#populationSettings) {
+        let settings;
+        try { settings = normalizeRacePopulation(population); }
+        catch { throw new TournamentError("BAD_POPULATION"); }
+        this.#queuedPopulations.set(id, settings);
+      }
       this.#queue.set(id, now);
     }
     const open = this.#rooms.get("room-" + this.#roomSeq);
@@ -120,21 +133,30 @@ export class TournamentLobbies {
   }
 
   leaveQueue(id) {
+    this.#queuedPopulations.delete(id);
     return this.#queue.delete(id);
   }
 
   queueStatus() {
-    return { waiting: this.#queue.size, nextLobbyEligibleAt: this.#eligibleAt };
+    const latest = this.#rooms.get("room-" + this.#roomSeq);
+    // A full population lobby can spill into another lobby immediately. The
+    // server controller still enforces its independent active-room limit.
+    const overflow = this.#populationSettings && latest?.phase === "lobby" &&
+      latest.roster.size >= latest.population.memberLimit;
+    return { waiting: this.#queue.size,
+      nextLobbyEligibleAt: overflow ? latest.openedAt : this.#eligibleAt };
   }
 
   openNextLobby() {
     const now = this.#time();
-    requireThat(now >= this.#eligibleAt, "NEXT_LOBBY_TOO_EARLY");
+    requireThat(now >= this.queueStatus().nextLobbyEligibleAt, "NEXT_LOBBY_TOO_EARLY");
     requireThat(this.#queue.size > 0, "EMPTY_QUEUE");
+    const hostId = this.#queue.keys().next().value;
     const room = {
       id: "room-" + ++this.#roomSeq, phase: "lobby", openedAt: now,
       lockAt: now + AVATAR_WINDOW_MS, roster: new Map(), round: null,
       results: [], podium: [],
+      ...(this.#populationSettings ? { hostId, population: this.#queuedPopulations.get(hostId), racingMembers: 0 } : {}),
     };
     this.#eligibleAt = now + this.#nextLobbyMs;
     this.#rooms.set(room.id, room);
@@ -162,6 +184,7 @@ export class TournamentLobbies {
     const racers = [...room.roster.values()]
       .filter(m => m.role === (fromLobby ? "lobby" : "qualified"));
     requireThat(racers.length > 0, "NO_RACERS");
+    if (this.#populationSettings) room.racingMembers = racers.length;
     for (const m of racers) m.role = "racer";
     const number = room.results.length + 1;
     const cutIndex = room.results.length;
@@ -274,7 +297,9 @@ export class TournamentLobbies {
     const room = this.#match(roomId);
     const r = room.round;
     return structuredClone({
-      id: room.id, phase: room.phase, capacity: this.#capacity,
+      id: room.id, phase: room.phase, capacity: room.population?.memberLimit ?? this.#capacity,
+      ...(this.#populationSettings ? { hostId: room.hostId,
+        population: racePopulationView(room.population, room.phase === "lobby" ? room.roster.size : room.racingMembers) } : {}),
       openedAt: room.openedAt, lockAt: room.lockAt,
       roster: [...room.roster.values()], results: room.results, podium: room.podium,
       round: r ? { number: r.number, final: r.final, qualify: r.qualify, startedAt: r.startedAt,

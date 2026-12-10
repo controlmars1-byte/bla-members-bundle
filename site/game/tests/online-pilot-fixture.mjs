@@ -8,7 +8,7 @@ import { createPilot } from "../tournament/pilot.js";
 export async function onlinePilotFixture(now) {
   let origin;
   const route = createLolnbaRoute({origin:()=>origin, now, autoTick:false,
-    makeRace:()=>createPilot({now,minionsEnabled:true,fillMultiplayerSeats:true}),
+    makeRace:()=>createPilot({now,minionsEnabled:true,fillMultiplayerSeats:true,populationSettings:true,maxActiveRooms:3}),
     verifyMember:async req=>{
       const m=/^qa-seat=(one|two)$/.exec(req.headers.cookie||"");
       return m ? "qa-member-"+m[1] : null;

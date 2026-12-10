@@ -86,9 +86,22 @@ try {
     await p.getByRole("link",{name:"ONLINE RACE"}).click();
     await p.waitForURL(origin+"/game/online");
     await p.waitForFunction(()=>document.querySelector("#three-status")?.textContent.includes("authoritative"));
+    await p.locator('#population-settings').waitFor();
+    assert.equal(await p.locator('#population-field').inputValue(), '30');
+    if (!mobile) {
+      await p.locator('#population-field').fill('100');
+      assert.equal(await p.locator('#population-minions').inputValue(), '40');
+      assert.equal(await p.locator('#population-members').inputValue(), '60');
+    }
     await p.locator("#alias").fill(mobile?"Mobile racer":"Desktop racer");
     await p.getByRole("button",{name:"Join online race"}).click();
     await p.waitForFunction(()=>window.raceQA?.room?.lockAt);
+    await p.locator('#population-summary').waitFor();
+    assert.equal(await p.locator('#population-total-count').innerText(), '100');
+    assert.equal(await p.locator('#population-minion-count').innerText(), '40');
+    assert.match(await p.locator('#population-ratio').innerText(), /40 of 100 racers are Minions \(40%\)/);
+    assert.match(await p.locator('#population-host').innerText(), mobile ? /Desktop racer.*Lobby host/ : /You are the lobby host/);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'population controls fit the viewport');
     assert.doesNotMatch(await p.locator("#roster").innerText(),/PrivateTester|private@example/);
     pages.push({p,cookie,token:await p.evaluate(()=>sessionStorage.getItem("lolnba-member-race-token"))});
   }
@@ -102,8 +115,10 @@ try {
     const result=await p.evaluate(()=>({id:window.raceQA.room.id,
       ai:window.raceQA.room.racers.filter(k=>k.aiRacer).map(k=>k.alias),
       bots:window.raceQA.room.racers.filter(k=>k.minion).length,real:window.raceQA.room.roster.length}));
-    assert.equal(result.real,2); assert.equal(result.ai.length,6);
-    assert.equal(result.bots,49);
+    assert.equal(result.real,2); assert.equal(result.ai.length,58);
+    assert.equal(result.bots,40);
+    assert.equal(await p.locator('#population-member-count').innerText(), '2 / 60 places');
+    assert.equal(await p.locator('#population-ai-count').innerText(), '58');
     assert.match(result.ai[0],/^AI Racer /);
     if (p === desktop.p) await p.keyboard.press("Space");
     else await p.locator('[data-control="jump"]').tap();
@@ -111,7 +126,7 @@ try {
   }
   assert.equal(await desktop.p.evaluate(()=>window.raceQA.room.id),await mobile.p.evaluate(()=>window.raceQA.room.id));
   assert.deepEqual(failures,[]);
-  console.log("Render game route: solo/Ghost/Shot Clock navigation; membership guard and private files; desktop and touch 3D joined same live race; 2 members, 6 AI racers, 49 Minions; both controls sent input.");
+  console.log("Render game route: solo/Ghost/Shot Clock navigation; membership guard and private files; host population preferences; desktop and touch 3D joined same live race; 2 members, 58 AI racers, 40 Minions in a 100-character field; both controls sent input.");
 } finally {
   await browser?.close();
   if (child.exitCode === null) {child.kill();await once(child,"exit");}
