@@ -22,7 +22,7 @@ test('wrong line, fixture orientation, date, expired and non-points never qualif
 });
 test('unknown, mismatched or ambiguous fixture and team fail closed',()=>{
  for(const p of [{...player,team:{id:7,abbreviation:'OTHER'}},{...player,last_name:'Different'}])assert.equal(resolveBdlCard(card,target,{games:[g],players:[p]},now),null);
- for(const edit of [{date:'2026-12-11'},{status_state:'final'},{postponed:true},{datetime:'2026-12-11T23:00:00Z'},{visitor_team:{...g.visitor_team,abbreviation:'NYK'}}])assert.equal(resolveBdlCard(card,target,{games:[{...g,...edit}],players:[player]},now),null);
+ for(const edit of [{date:'2026-12-12'},{status_state:'final'},{postponed:true},{datetime:'2026-12-11T23:00:00Z'},{visitor_team:{...g.visitor_team,abbreviation:'NYK'}}])assert.equal(resolveBdlCard(card,target,{games:[{...g,...edit}],players:[player]},now),null);
  assert.equal(resolveBdlCard(card,target,{games:[g,g],players:[player]},now),null);
  assert.equal(resolveBdlCard(card,target,{games:[g],players:[player,{...player,id:11}]},now),null);
 });
@@ -49,7 +49,8 @@ test('only unique eligible card triggers read-only provider queries; degraded re
  const calls=[];
  const result=await enrichSingleBdlPointsCard(cards,target,async(path,params)=>{
    calls.push(path);
-   if(path==='/v1/games')return [g]; if(path==='/v1/players')return [player];
+   if(path==='/v1/games'){assert.deepEqual(params.dates,['2026-12-10','2026-12-11']);return [g];}
+   if(path==='/v1/players'){assert.deepEqual(params,{first_name:'Anthony',last_name:'Davis'});return [player];}
    assert.deepEqual(params.player_ids,[10]);return rows;
  },now);
  assert.equal(result[0],other);assert.deepEqual(result[1],{...card,exactSplits:{l5:{hit:4,of:5},l10:{hit:8,of:10}}});
@@ -57,4 +58,14 @@ test('only unique eligible card triggers read-only provider queries; degraded re
  const dup=[card,{...card,id:'duplicate'}];
  assert.equal(await enrichSingleBdlPointsCard(dup,target,async()=>assert.fail('must not query'),now),dup);
  assert.equal(await enrichSingleBdlPointsCard(cards,target,async()=>{throw Error('fixture outage')},now),cards);
+});
+
+test('adjacent provider date requires the very same exact scheduled fixture and tip',()=>{
+ assert.ok(resolveBdlCard(card,target,{games:[{...g,date:'2026-12-11'}],players:[player]},now));
+ assert.equal(resolveBdlCard(card,target,{games:[{...g,date:'2026-12-11',datetime:'2026-12-11T01:00:00Z'}],players:[player]},now),null);
+});
+test('diagnostic stages contain no private provider payload',async()=>{
+ const why=[];const cards=[card];
+ assert.equal(await enrichSingleBdlPointsCard(cards,target,async path=>path==='/v1/games'?[g]:[],now,x=>why.push(x)),cards);
+ assert.deepEqual(why,['player-search-empty']);
 });
