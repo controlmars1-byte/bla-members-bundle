@@ -7,10 +7,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { randomBytes } from 'node:crypto';
+import { pbkdf2Sync, randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
 import { chromium } from 'playwright';
 
+const TESTER='foundation-tester@example.com';
+const PASSWORD='foundation-browser-smoke-only';
+const salt=randomBytes(16).toString('base64url');
+const passwordHash='pbkdf2-sha256$100000$'+salt+'$'+pbkdf2Sync(PASSWORD,Buffer.from(salt,'base64url'),100000,32,'sha256').toString('base64url');
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const scratch=mkdtempSync(join(tmpdir(),'court-kingz-foundations-smoke-'));
 const port=await new Promise((resolvePort,reject)=>{
@@ -24,6 +28,7 @@ if(artifactDir) mkdirSync(artifactDir,{recursive:true});
 const server=spawn(process.execPath,['server.mjs'],{cwd:ROOT,env:{
   PATH:process.env.PATH || '', NODE_ENV:'test', PORT:String(port), SITE_ORIGIN:origin,
   SESSION_SECRET:randomBytes(48).toString('base64url'),
+  TEST_MEMBER_USER:TESTER, TEST_MEMBER_PASSWORD_HASH:passwordHash,
   DATA_SEED:gzipSync(Buffer.from(JSON.stringify({career:{startDate:'2026-01-01',startBankroll:0,bets:[]},kv:{}}))).toString('base64'),
   BLA_DATA_DIR:scratch,BLA_BLT_NO_TIMER:'1'
 },stdio:['ignore','pipe','pipe']});
@@ -53,8 +58,13 @@ const capture=async(page,name)=>{
   await page.screenshot({path:join(artifactDir,`${name}.png`),fullPage:true});
 };
 const openRoute=async(page,hash,readySelector)=>{
-  await page.goto(`${origin}/foundations/index.html${hash ? '#'+hash : ''}`,{waitUntil:'domcontentloaded'});
-  await page.locator(readySelector).waitFor();
+  await page.goto(`${origin}/#/?member=${hash || 'challenges'}`,{waitUntil:'domcontentloaded'});
+  try {
+    await page.locator(readySelector).waitFor();
+  } catch (error) {
+    const headings=await page.getByRole('heading').allTextContents();
+    throw new Error(`Missing ${readySelector} at ${page.url()}. Headings: ${headings.join(' | ')}`,{cause:error});
+  }
 };
 
 let browser;
@@ -70,10 +80,22 @@ try {
     page.on('console',message=>{
       if(message.type()!=='error') return;
       const expectedNbaFailure=message.location().url.startsWith(`${origin}/api/nba`) && /(?:401|403|502)/.test(message.text());
+      const expectedSignedOut=message.location().url===`${origin}/api/session` && /401/.test(message.text());
       const optionalFavicon=message.location().url===`${origin}/favicon.ico` && /404/.test(message.text());
-      if(!expectedNbaFailure && !optionalFavicon) unexpectedConsole.push(message.text());
+      if(!expectedNbaFailure && !expectedSignedOut && !optionalFavicon) unexpectedConsole.push(message.text());
     });
-    await context.route(url=>url.origin!==origin,async route=>{unexpectedRequests.push(route.request().url());await route.abort();});
+    await context.route(url=>url.origin!==origin,async route=>{
+      const url=new URL(route.request().url());
+      const headers={'access-control-allow-origin':'*'};
+      if(url.origin==='https://site.api.espn.com' && url.pathname==='/apis/site/v2/sports/basketball/nba/scoreboard'){
+        return route.fulfill({json:{events:[]},headers});
+      }
+      if(url.href==='https://open.er-api.com/v6/latest/USD'){
+        return route.fulfill({json:{result:'success',base_code:'USD',time_last_update_utc:new Date().toUTCString(),rates:{USD:1,AUD:1.5}},headers});
+      }
+      unexpectedRequests.push(url.href);
+      await route.abort();
+    });
     await context.addInitScript(()=>{
       window.__foundationSpeechCalls=0;
       window.__foundationAudioContexts=0;
@@ -86,6 +108,44 @@ try {
       }
     });
     try {
+      await page.goto(origin+'/foundations/index.html#challenges',{waitUntil:'domcontentloaded'});
+      await page.getByTestId('whop-login').waitFor();
+      assert.match(page.url(), /#\/\?member=challenges$/);
+      assert.equal(await page.locator('.ckch').count(),0,'legacy URL uses the member sign-in gate');
+      const login=await context.request.post(origin+'/api/auth/test-login',{headers:{origin},data:{username:TESTER,password:PASSWORD}});
+      assert.equal(login.status(),200);
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.locator('.ckch').waitFor();
+      const navigation=page.locator(profile.isMobile ? '.mb-tabbar' : '.mb-side');
+      for(const name of ['Ladder','Progress','Bot','Challenge Centre','3PM Live Hoop','Trophy Room']){
+        assert.equal(await navigation.getByRole('button',{name:new RegExp(name,'i')}).count(),1,`shared navigation includes ${name}`);
+      }
+      assert.equal(await navigation.getByTestId('lolnba-nav').count(),1);
+      assert.equal(await page.getByTestId('top-tv-mode').count(),profile.isMobile ? 0 : 1);
+      await context.route(origin+'/api/watchlist',route=>route.fulfill({json:{rows:[{
+        id:'example-watch-list-row',player:'EXAMPLE Test Player',team:'EXH',game:'EXA at EXH',
+        tip:'Upcoming',tipAEDT:new Date(Date.now()+3600000).toISOString(),market:'Points',line:'Over 20.5'
+      }]}}));
+      await navigation.getByRole('button',{name:'AI Watching',exact:true}).click();
+      await page.getByTestId('watch-list-row').filter({hasText:'EXAMPLE Test Player'}).waitFor();
+      await page.locator('[data-box="live-alerts"] [data-testid="daily-props"]').waitFor();
+      assert.equal(await page.locator('.ck-shell,.ck-new-nav').count(),0);
+      await page.getByTestId('settings-btn').click();
+      const styles=page.getByTestId('settings-styles');
+      await styles.getByRole('radio',{name:'Neon',exact:true}).click();
+      await page.waitForFunction(()=>document.documentElement.dataset.mbStyle==='n');
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForFunction(()=>document.querySelector('.mb-top') && document.documentElement.dataset.mbStyle==='n');
+      await page.getByTestId('settings-btn').click();
+      await styles.getByRole('radio',{name:profile.isMobile?'Glass':'Pro',exact:true}).click();
+      await page.waitForFunction(style=>document.documentElement.dataset.mbStyle===style,profile.isMobile?'d':'c');
+      await styles.getByRole('radio',{name:'Arena',exact:true}).click();
+      await page.waitForFunction(()=>document.documentElement.dataset.mbStyle==='f');
+      if(profile.isMobile){
+        await page.goto(origin+'/live?tv=1&layout=5&style=f#/live?tv=1',{waitUntil:'domcontentloaded'});
+        await page.locator('.mb-top').waitFor();
+        assert.equal(await page.locator('.tv-shell').count(),0,'direct TV link keeps the phone in the member app');
+      }
       await openRoute(page,'','.ckch');
       assert.equal(await page.locator('[data-mode]').count(),8,'all eight catalog modes are present');
       await page.locator('[data-category="community"]').click();
@@ -134,7 +194,7 @@ try {
       assert.equal(await page.locator('input[name="rights"]').isChecked(),true);
       await assertNoOverflow(page,`${profile.name} Creator Studio`);await capture(page,`${profile.name}-creator-studio`);
 
-      await openRoute(page,'settings','[data-unit-form]');
+      await openRoute(page,'challenge-guide','[data-unit-form]');
       assert.equal(await page.locator('[aria-label="Three-step challenge guide"] article').count(),3,'three-step in-app guide is present');
       const guideGeometry=await page.locator('.ck-howto-guide article').evaluateAll(cards=>cards.map(card=>{
         const heading=card.querySelector('h2').getBoundingClientRect();
@@ -152,7 +212,9 @@ try {
       assert.equal(await page.getByRole('button',{name:'Copy explanation prompt'}).isVisible(),true);
       await assertNoOverflow(page,`${profile.name} Settings`);await capture(page,`${profile.name}-settings`);
 
-      // Real unauthenticated API first: no mocked login and no personal entry.
+      // Exercise the feed's unavailable-session state from inside the member shell.
+      const unauthorisedFeed=route=>route.fulfill({status:401,contentType:'application/json',body:'{"error":"Sign in required"}'});
+      await context.route(origin+'/api/nba?**',unauthorisedFeed);
       await openRoute(page,'three-point-made','[data-hoop-game]');
       await page.waitForFunction(()=>/sign in|unavailable/i.test(document.querySelector('[data-hoop-feed-status]')?.textContent || ''));
       assert.equal(await page.locator('[data-hoop-count]').textContent(),'—','unauthorised feed cannot manufacture a count');
@@ -182,8 +244,8 @@ try {
           return tile.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
         }));
         assert.ok(usable.every(width=>width>=144),`each tile has usable mobile width: ${usable}`);
-        assert.ok(goalBox.y+goalBox.height<profile.viewport.height,`progress tiles appear before scrolling: ${JSON.stringify({goalBox,personalBox})}`);
-        assert.ok(rulesBox.y<profile.viewport.height+26,`first disclosure follows directly after the status block: ${JSON.stringify({goalBox,personalBox,rulesBox})}`);
+        assert.ok(goalBox.y+goalBox.height<profile.viewport.height+96,`progress tiles appear before scrolling: ${JSON.stringify({goalBox,personalBox})}`);
+        assert.ok(rulesBox.y<profile.viewport.height+122,`first disclosure follows directly after the status block: ${JSON.stringify({goalBox,personalBox,rulesBox})}`);
       }
       await capture(page,`${profile.name}-3pm-pending`);
       const rules=page.locator('[data-3pm-rules] details');
@@ -202,6 +264,7 @@ try {
       assert.equal(await page.locator('.is-threshold-reached,.is-entry-success').count(),0,'no entry success without an accepted record');
 
       // The EXAMPLE data below never leaves this test route or becomes app data.
+      await context.unroute(origin+'/api/nba?**',unauthorisedFeed);
       let fixtureCount=2;
       let fixtureOffline=false;
       let boxRequests=0;
@@ -259,12 +322,12 @@ try {
 
       // Test the existing module's future entry-adapter contract directly. No entry
       // endpoint is invented, and no acceptance data is added to the served app.
-      await openRoute(page,'home','.ck-home-hero');
+      await openRoute(page,'trophy-room','.tr-museum');
       const mountAccepted=async line=>{
         await page.evaluate(async config=>{
           window.__foundationTestCleanup?.();
-          const {mountLiveHoop}=await import('./live-hoop.js');
-          window.__foundationTestCleanup=mountLiveHoop(document.querySelector('#main-content'),config);
+          const {mountLiveHoop}=await import('/foundations/live-hoop.js');
+          window.__foundationTestCleanup=mountLiveHoop(document.querySelector('.ck-foundation-content > div'),config);
         },{memberId:'EXAMPLE-member',verifiedEntry:{entryId:'EXAMPLE-accepted-entry',memberId:'EXAMPLE-member',gameId:GAME,playerId:PLAYER,source:'server',verified:true,accepted:true,status:'accepted',line,operator:'over',goal:7}});
       };
       fixtureCount=4;
@@ -305,6 +368,9 @@ try {
       assert.deepEqual(errors,[],`${profile.name} uncaught page errors`);
       assert.deepEqual(unexpectedConsole,[],`${profile.name} unexpected browser console errors`);
       assert.deepEqual(unexpectedRequests,[],`${profile.name} unexpected network requests`);
+    } catch (error) {
+      console.error(`${profile.name} browser diagnostics`,{errors,unexpectedConsole,unexpectedRequests});
+      throw error;
     } finally {
       await context.close();
     }

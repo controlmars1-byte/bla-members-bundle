@@ -18,7 +18,7 @@
         try {
           var q = new URLSearchParams(location.search).get('style');
           var s = q || localStorage.getItem('npb.mb.style') || 'f';
-          if (!/^[cdf]$/.test(s)) s = 'f';
+          if (!/^[cdfn]$/.test(s)) s = 'f';
           var pq = new URLSearchParams(location.search).get('palette');
           var pl = pq || localStorage.getItem('npb.mb.palette') || 'violet';
           if (!/^(violet|blue|emerald|gold)$/.test(pl)) pl = 'violet';
@@ -29,13 +29,18 @@
       })();
     </script>
     <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); }); }</script>
-    <script type="module" crossorigin src="/assets/index-fc2e6e90b7.js"></script>
+    <script type="module" crossorigin src="/assets/index-faa3f7341c.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-W7tjwyKc.css">
     <link rel="stylesheet" href="/assets/ck-black-gold-7f2c5d230c.css" />
-    <link rel="stylesheet" href="/foundations/entry-nav.css">
+    <link rel="stylesheet" href="/foundations/styles.css">
+    <link rel="stylesheet" href="/foundations/challenges.css">
+    <link rel="stylesheet" href="/foundations/trophy-room.css">
+    <link rel="stylesheet" href="/foundations/live-hoop.css">
+    <link rel="stylesheet" href="/foundations/middling-ladder.css">
+    <link rel="stylesheet" href="/foundations/appearance.css">
+    <link rel="stylesheet" href="/foundations/member-neon.css">
   </head>
   <body>
-    <nav class="ck-new-nav" aria-label="New COURT KINGZ features"><span>YOUR CLUBHOUSE</span><a href="/foundations/index.html#challenges">Challenge Centre</a><a href="/foundations/index.html#three-point-made">3PM Live Hoop</a><a href="/foundations/index.html#trophy-room">Trophy Room</a></nav>
     <div id="root"></div>
   </body>
 </html>

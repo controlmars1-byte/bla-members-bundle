@@ -1,0 +1,32 @@
+html[data-mb-style="n"] .mb-shell {
+  --mb-bg: #090b13;
+  --mb-text: #f5f7ff;
+  --mb-muted: #b8c6dc;
+  --mb-dim: #a3b0c2;
+  --mb-line: #4e6382;
+  --mb-glass: #111625;
+  --mb-glass-2: #1b2337;
+  --mb-acc: #72edff;
+  --mb-acc-ink: #b4f6ff;
+  --mb-acc-soft: #17253a;
+}
+
+html[data-mb-style="n"] :is(.mb-top, .mb-side, .mb-tabbar) {
+  background: #0c101b;
+  border-color: var(--mb-line);
+}
+
+html[data-mb-style="n"] :is(.mb-side-i, .mb-tab).is-on {
+  color: var(--mb-acc);
+  background: var(--mb-acc-soft);
+  box-shadow: inset 0 -2px #ff9bd8;
+}
+
+html[data-mb-style="n"] .mb-box {
+  background: var(--mb-glass);
+  border-color: var(--mb-line);
+}
+
+html[data-mb-style="n"] .mb-brand .ck-name {
+  color: var(--mb-text);
+}
