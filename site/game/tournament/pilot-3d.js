@@ -1,12 +1,16 @@
 import { fireGestures } from "./pilot-gestures.js";
+import { makeRacePlayback } from "../shared/race-playback.js";
 
 const el=id=>document.getElementById(id);
 const emit=(name,detail)=>document.dispatchEvent(new CustomEvent("lolnba-pilot-"+name,{detail}));
 const control=(kind,x)=>emit("3d-control",{kind,x});
 const cv=el("court3d");
 const fullscreenGuest=document.body.hasAttribute("data-guest-race");
-let latest, active=false;
-document.addEventListener("lolnba-pilot-state",e=>{latest=e.detail;});
+let latest, active=false, playback;
+document.addEventListener("lolnba-pilot-state",e=>{
+  latest=e.detail;
+  playback?.push(latest,performance.now());
+});
 
 const aim=()=>latest?.room?.phase==="race";
 const classifier=fireGestures({jump:()=>control("jump"),fire:()=>control("fire")});
@@ -75,6 +79,8 @@ async function mount() {
     import("three"),import("../arena.js"),import("../shared/constants.js"),
     import("../shared/course.js"),import("../shared/rocket-mode.js"),
   ]);
+  playback=makeRacePlayback(SIM.dt*1000);
+  if(latest)playback.push(latest,performance.now());
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const scene=new THREE.Scene();
   scene.background=new THREE.Color(0x0b1326);
@@ -101,7 +107,40 @@ async function mount() {
   // Miniatures are carried inventory from the server, never inferred from nearby boxes.
   const rackAssets={laser:[orb,laser],turtle:[shellGeo,turtle],rocket:[cone,lockedRocket]};
   const from=new THREE.Vector3(), to=new THREE.Vector3(), delta=new THREE.Vector3(), camGoal=new THREE.Vector3();
-  let currentRoom=null, obs=null, sizeW=0,sizeH=0,idleRendered=false;
+  // Same proxy meshes, materials, transforms and colours as the individual
+  // karts, submitted in at most four draws for the whole AI/Minion field.
+  const BOT_CAPACITY=100;
+  const batch=(geometry,material)=>{
+    const mesh=new THREE.InstancedMesh(geometry,material,BOT_CAPACITY);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled=false;
+    mesh.count=0; mesh.visible=false;
+    scene.add(mesh);
+    return mesh;
+  };
+  const botDecks=batch(deck,deckMat), aiHeads=batch(head,aiMat), minionHeads=batch(head,botMat), botExhausts=batch(flameGeo,flame);
+  const botBatches=[botDecks,aiHeads,minionHeads,botExhausts];
+  const botTransform=new THREE.Object3D(), botFollow=new THREE.Vector3(), botMatrix=new THREE.Matrix4();
+  const deckOffset=new THREE.Matrix4().makeTranslation(0,.27,0);
+  const headOffset=new THREE.Matrix4().makeTranslation(0,.99,0);
+  const exhaustOffset=new THREE.Matrix4().makeTranslation(0,.36,-1.68);
+  function addBotBatch(r,time,old,k,follow){
+    placeRacer(r,botTransform,time,old,k);
+    botTransform.scale.setScalar(r.minion?.67:1);
+    botTransform.updateMatrix();
+    if(follow) botFollow.copy(botTransform.position);
+    const put=(mesh,offset)=>mesh.setMatrixAt(mesh.count++,botMatrix.multiplyMatrices(botTransform.matrix,offset));
+    put(botDecks,deckOffset);
+    put(r.minion?minionHeads:aiHeads,headOffset);
+    if(r.perfectBoost) put(botExhausts,exhaustOffset);
+  }
+  function finishBotBatches(){
+    for(const mesh of botBatches){
+      mesh.visible=mesh.count>0;
+      if(mesh.visible) mesh.instanceMatrix.needsUpdate=true;
+    }
+  }
+  let currentRoom=null, idleView=null, idleColours=null, idleAvatars=null, sizeW=0,sizeH=0,idleRendered=false;
   function reset(map){for(const o of map.values()){scene.remove(o);o.userData.ownMat?.dispose();}map.clear();}
   function visible(map,key,make){
     let obj=map.get(key);
@@ -126,7 +165,7 @@ async function mount() {
     if(r.minion)rig.scale.setScalar(.67);
     return rig;
   }
-  function pose(r,o,time,old,k) {
+  function placeRacer(r,o,time,old,k) {
     const blend=old&&!r.falling&&!old.falling&&Math.abs(old.z-r.z)<12;
     const x=blend?THREE.MathUtils.lerp(old.x,r.x,k):r.x, y=blend?THREE.MathUtils.lerp(old.y,r.y,k):r.y;
     const z=blend?THREE.MathUtils.lerp(old.z,r.z,k):r.z;
@@ -135,6 +174,9 @@ async function mount() {
       && z>=rocket.z&&z<rocket.z+rocket.length&&!course.obstacleState(rocket,time).platform.dropped;
     o.position.set(x,y+(ramp?rocketRampRise(z):0),z);
     o.rotation.y=r.facing||0;
+  }
+  function pose(r,o,time,old,k) {
+    placeRacer(r,o,time,old,k);
     o.userData.exhaust.visible=r.perfectBoost;
     for(const sign of o.userData.rack.children) {
       const index=r.armed.indexOf(sign.name);sign.visible=index>=0;sign.position.x=index*.56;
@@ -143,7 +185,8 @@ async function mount() {
   function frame(now) {
     if(!active)return;
     requestAnimationFrame(frame);
-    const view=latest, room=view?.room;
+    const timed=latest?.room?.phase==="race"?playback.sample(now,reduced.matches):null;
+    const view=timed?.current.view??latest, room=view?.room;
     if((!room&&!fullscreenGuest)||!cv.clientWidth||!cv.clientHeight)return;
     const resized=cv.clientWidth!==sizeW||cv.clientHeight!==sizeH;
     if(resized){
@@ -152,27 +195,44 @@ async function mount() {
       camera.updateProjectionMatrix();
     }
     if(!room){
-      if(!idleRendered||resized){arena.update(0,0);renderer.render(scene,camera);idleRendered=true;}
+      if(!idleRendered||resized){
+        for(const mesh of botBatches){mesh.count=0;mesh.visible=false;}
+        arena.update(0,0);renderer.render(scene,camera);idleRendered=true;
+      }
       return;
     }
     idleRendered=false;
     const identity=room.id+":"+room.round?.number;
-    if(currentRoom!==identity){currentRoom=identity;reset(racers);reset(items);reset(effects);obs=null;}
-    if(obs?.view!==view)obs={view,prior:obs?.view,at:now};
-    const k=reduced.matches?1:Math.min(1,(now-obs.at)/75);
-    const svrTime=room.tick*SIM.dt;
-    const self=room.racers.find(p=>p.id===view.self.id)||room.racers.find(p=>!p.dnf);
+    if(currentRoom!==identity){currentRoom=identity;reset(racers);reset(items);reset(effects);idleView=null;}
+    if(!timed&&idleView!==view){
+      idleView=view;
+      idleColours=new Map(view.avatars.map(a=>[a.id,a.colour]));
+      idleAvatars=new Map(room.roster.map(m=>[m.id,m.avatar]));
+    }
+    const k=timed?.k??1;
+    const svrTime=timed ? timed.ms/1000 : room.tick*SIM.dt;
+    const self=timed?.current.racers.get(view.self.id)??room.racers.find(p=>p.id===view.self.id)??room.racers.find(p=>!p.dnf);
     const localZ=self?.z??0;
     const inView=z=>z>localZ-30&&z<localZ+155;
     arena.update(svrTime,localZ);
     hidden(racers);hidden(items);hidden(effects);
-    const carMap=new Map((obs.prior?.room?.racers??[]).map(r=>[r.id,r]));
-    const classes=new Map(room.roster.map(m=>[m.id,m.avatar]));
+    const colourMap=timed?.current.colours??idleColours;
+    const avatarMap=timed?.current.avatarIds??idleAvatars;
+    for(const mesh of botBatches)mesh.count=0;
+    let followBot=false;
     for(const r of room.racers){
       if(r.dnf||!inView(r.z))continue;
-      const colour=view.avatars.find(a=>a.id===classes.get(r.id))?.colour??0xb8ddff;
-      pose(r,visible(racers,r.id,()=>newRacer(r,colour)),svrTime,carMap.get(r.id),k);
+      const old=timed?.prior?.racers.get(r.id);
+      if((r.minion||r.aiRacer)&&!r.armed.length&&botDecks.count<BOT_CAPACITY){
+        const follow=r.id===self?.id;
+        addBotBatch(r,svrTime,old,k,follow);
+        followBot ||= follow;
+        continue;
+      }
+      const colour=colourMap.get(avatarMap.get(r.id))??0xb8ddff;
+      pose(r,visible(racers,r.id,()=>newRacer(r,colour)),svrTime,old,k);
     }
+    finishBotBatches();
     for(const p of room.crates) {
       if(!inView(p.z))continue;
       const o=visible(items,"rocket-crate-"+p.id,()=>{
@@ -190,10 +250,10 @@ async function mount() {
     }
     room.rockets.forEach((r)=>{
       if(!inView(r.z))return;
-      const prev=obs.prior?.room?.rockets.find(p=>p.target===r.target);
+      const prev=timed?.prior?.rockets.get(r.target);
       const x=prev?THREE.MathUtils.lerp(prev.x,r.x,k):r.x,z=prev?THREE.MathUtils.lerp(prev.z,r.z,k):r.z;
       const o=visible(effects,"rocket:"+r.target,()=>new THREE.Mesh(cone,lockedRocket));
-      const target=room.racers.find(p=>p.id===r.target);
+      const target=timed?.current.racers.get(r.target)??room.racers.find(p=>p.id===r.target);
       o.position.set(x,1.8,z);
       delta.set((target?.x??x)-x,0,(target?.z??z+1)-z);
       if(delta.lengthSq()>0)o.quaternion.setFromUnitVectors(yAxis,delta.normalize());
@@ -210,7 +270,7 @@ async function mount() {
       o.position.copy(from).lerp(to,.5);o.scale.y=delta.length();
       if(o.scale.y>0)o.quaternion.setFromUnitVectors(yAxis,delta.normalize());
     });
-    const selfPose=self&&racers.get(self.id)?.position;
+    const selfPose=self&&(followBot?botFollow:racers.get(self.id)?.position);
     if(selfPose) {
       camGoal.set(selfPose.x*.72,Math.max(0,selfPose.y)+6.6,selfPose.z-11.5);
       if(camera.position.distanceTo(camGoal)>25)camera.position.copy(camGoal);

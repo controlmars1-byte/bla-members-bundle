@@ -21,7 +21,7 @@ const assets = new Map([
  // sessions, tests, or an arbitrary `/game/*` file from this process.
 for(const path of ["arena.js","tournament/pilot-3d.js","tournament/pilot-gestures.js",
     "graphics/shot-clock-half-court.js","graphics/hoop-fire.js","graphics/lava-tiles.js","graphics/night-court-art.js",
-    "shared/constants.js","shared/course.js","shared/rocket-mode.js","shared/spring-pad-roles.js","shared/purple-bank.js"]) {
+    "shared/constants.js","shared/course.js","shared/race-playback.js","shared/rocket-mode.js","shared/spring-pad-roles.js","shared/purple-bank.js"]) {
   assets.set("/game/"+path,["../"+path,"text/javascript; charset=utf-8"]);
 }
 const statusFor = error => {
