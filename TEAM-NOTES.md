@@ -1,3 +1,16 @@
+### 10 Dec 2026, ChatGPT — 3PM personal entry threshold and overall goal
+
+Owner clarified the hoop success rule. The overall round goal and each member's accepted entry are separate.
+
+- Header shows the approved goal, for example **Goal: 7 made threes in this game**, plus the player's confirmed count.
+- A member's **Over 4.5** entry first meets its condition at **5 made threes**; **Over 3.5** first meets at **4**. An inclusive **2+** condition meets at **2**.
+- Before that member's threshold, show ordinary count/progress without a green success marker. Their own entry marker becomes green only when their accepted condition is met. Then continue progress toward the overall goal.
+- Do not infer a member's line from another member, the goal, a default milestone, or a mutable local display preference. Show pending entry if no accepted entry is available. Statistical corrections can retract the visual reached state; only final authoritative settlement may mark an entry settled.
+- Luka Doncic, 4.5/3.5 and goal 7 were explicitly hypothetical examples, not verified current odds or a posted pick.
+- This refines the prior 3PM hoop / One-Way ladder / Rocket rocket mapping. It does not move the ladder back onto the 3PM display.
+
+Signed: ChatGPT
+
 ### 10 Dec 2026, ChatGPT — owner correction: 3PM hoop, One-Way ladder, Rocket rocket
 
 This supersedes the earlier suggestion to use a climbing character for the 3PM display.
