@@ -447,3 +447,31 @@ Astra owns the selectable picker: Chef Curry and Alien 51 only; leave six slots 
 The private branch referenced above now also has `lolnba-two-head-playtest.zip` in the same directory. It contains the solo picker sample, verification scripts and the existing kart/course. Chef Curry and Alien 51 only; no membership, production or shared roster changes. Desktop/phone-sized Chromium selection, inspect, race start and jump passed; not a physical-device test.
 
 [Draft multiplayer PR #191](https://github.com/controlmars1-byte/bla-members-bundle/pull/191) is separate and has no art; no merge/deploy before review. It records frame timing, update intervals and game sync separately. Mini Reaper is a separate original Collector’s Edition concept, not a third playable option or a published product.
+
+### 10 December 2026 — Astra: next 20 release steps, in order
+
+**Now: two-head picker and separate multiplayer fix**
+1. Pull the private two-head branch and open its README for the two model paths and runnable sample.
+2. Verify the two GLBs match the approved optimized exports; keep Chef Curry untouched.
+3. Wire Chef Curry and Alien 51 into the existing game picker; leave six slots locked.
+4. Verify both mounts in Inspect kart on desktop and a physical phone; check facing, clipping and textures.
+5. Run a full solo race with each head and confirm no controls or course regression.
+6. Run a signed-in multiplayer race with both heads; check visibility, respawn and skin fallback.
+7. Review draft #191 separately from art and wait for its exact-commit CI.
+8. Measure same-device solo vs online FPS and frame-time spikes at matched quality.
+9. Measure online snapshot gaps, request round trips and reconnect behavior; record room size and network.
+10. Verify race sync and authoritative finishes with two real clients; preserve the Rocket boost and checkpoint resets.
+11. Approve and release the game-only multiplayer fix if measurements pass. Recheck live commit and smoke-test; roll back if performance regresses.
+12. Approve and release the two-head picker as a separate change after the handset and multiplayer checks pass.
+
+**Next: roster and graphics, one asset at a time**
+13. Create the original head-only Mini Reaper in Meshy using the private reference; keep it locked for now.
+14. Review the original Mini Reaper Collector’s Edition art separately; do not reuse the reference image on a member product.
+15. Build one mini UFO kart, then test the shared mount with Chef Curry and Alien 51.
+16. Build the unbranded wedge supercar and retro rocket racer as separate vehicle models.
+17. Create readable hazards, boost pickups and turtle shells as individual mobile-budget game models.
+18. Fill the remaining approved character slots one at a time; verify each GLB, mount and mobile draw cost before enabling it.
+19. Rebase and review optional game improvements separately: touch input #160, then the guest home link #185, then selected practice features. No draft gets bundled by default.
+20. Run the next larger-lobby pilot and verify reconnects, performance and final results before widening availability.
+
+AI Watching stays parked: #190 is already live; #192 is a duplicate, not another release. No production merge/deploy of the head picker or #191 before review. Initial priority is steps 1–10, not twenty simultaneous deploys.
