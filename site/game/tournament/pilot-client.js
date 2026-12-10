@@ -56,6 +56,16 @@ function line(parent, text) {
   node.textContent = text;
   parent.append(node);
 }
+// Snapshot polling is independent of DOM churn. Preserve list nodes, focus
+// and screen reader stability unless the data that the list presents changes.
+const renderedLists = new WeakMap();
+function changedList(node, rows, make) {
+  const signature = JSON.stringify(rows);
+  if (renderedLists.get(node) === signature) return;
+  renderedLists.set(node, signature);
+  node.replaceChildren();
+  for (const row of rows) make(node, row);
+}
 function report(e) { el("error").textContent = labels[e.message] || "Pilot request refused: " + e.message; }
 
 const populationSettings = el("population-settings");
@@ -220,31 +230,30 @@ function render(view) {
   el("avatars").hidden = room.phase !== "lobby";
   if (!el("avatar").options.length) for (const a of view.avatars) el("avatar").append(option(a.id, a.name));
   if (document.activeElement !== el("avatar")) el("avatar").value = me.avatar;
-  el("roster").replaceChildren();
   const ais = room.racers.filter(r => r.aiRacer);
-  for (const r of ais) line(el("roster"), r.alias);
   const legend = el("ai-legend");
   if (legend) {
     legend.hidden = room.phase !== "race" || !ais.length;
     const label = ais.length + (ais.length === 1 ? " gold AI racer" : " gold AI racers") + " · Small teal karts are Minions";
     if (legend.textContent !== label) legend.textContent = label;
   }
-  if (room.phase === "lobby" && room.aiSeats > 0)
-    line(el("roster"), "AI racers will fill empty seats when the race starts.");
+  const names = ais.map(r=>r.alias);
+  if (room.phase === "lobby" && room.aiSeats > 0) names.push("AI racers will fill empty seats when the race starts.");
   for (const m of room.roster) {
     const avatar = view.avatars.find(a => a.id === m.avatar)?.name;
-    line(el("roster"), `${m.alias} · ${avatar} · ${m.role}${m.id === room.hostId ? " · Host" : ""}${m.connected ? "" : " · disconnected"}`);
+    names.push(`${m.alias} · ${avatar} · ${m.role}${m.id === room.hostId ? " · Host" : ""}${m.connected ? "" : " · disconnected"}`);
   }
+  changedList(el("roster"), names, line);
   const standings=el("race-standings");
   standings.hidden=room.phase!=="race"||!room.standings?.length;
-  if (!standings.hidden) standings.replaceChildren(...room.standings.map(row=>{
+  if (!standings.hidden) changedList(standings,room.standings.map(row=>[row.place,row.alias,row.band]),(parent,[place,alias,band])=>{
     const item=document.createElement("li");
-    item.dataset.band=row.band;
-    item.textContent=(row.place ? ["1st ","2nd ","3rd "][row.place-1] : "")+row.alias;
-    const group={top:"Top ten",bottom:"Bottom ten",out:"Out"}[row.band];
+    item.dataset.band=band;
+    item.textContent=(place ? ["1st ","2nd ","3rd "][place-1] : "")+alias;
+    const group={top:"Top ten",bottom:"Bottom ten",out:"Out"}[band];
     item.setAttribute("aria-label",item.textContent+(group?", "+group:""));
-    return item;
-  }));
+    parent.append(item);
+  });
   const fire=el("fire-rocket");
   fire.hidden=use3d || room.phase!=="race" || me.role!=="racer";
   fire.disabled=!room.hasRocket;
@@ -260,12 +269,12 @@ function render(view) {
   el("vote-button").disabled = voted;
   if (!el("hazard").options.length) for (const h of room.votes) el("hazard").append(option(h, h.replaceAll("-", " ")));
   el("again").hidden = !(["spectator", "podium"].includes(me.role) && !view.self.queued);
-  el("results").replaceChildren();
-  for (const result of room.result?.placements ?? []) {
-    const alias = room.roster.find(m => m.id === result.id)?.alias ?? "Racer";
-    line(el("results"), `${result.rank}. ${alias} · ${(result.tick / 60).toFixed(2)} s`);
-  }
-  for (const id of room.result?.dnf ?? []) line(el("results"), `${room.roster.find(m => m.id === id)?.alias ?? "Racer"} · DNF`);
+  const results=(room.result?.placements??[]).map(result=>{
+    const alias=room.roster.find(m=>m.id===result.id)?.alias??"Racer";
+    return `${result.rank}. ${alias} · ${(result.tick/60).toFixed(2)} s`;
+  });
+  for(const id of room.result?.dnf??[]) results.push(`${room.roster.find(m=>m.id===id)?.alias??"Racer"} · DNF`);
+  changedList(el("results"),results,line);
   if (!use3d) draw(view, room);
   else {
     const choices=[...(room.heldItem?[room.heldItem]:[]),...(room.hasRocket?["rocket"]:[])];
@@ -283,8 +292,12 @@ function render(view) {
   }
 }
 
+// Static development serves this same client at /pilot.js; keep it
+// dependency-free so both private and hosted routes run it unchanged.
+const remainingPollDelay = elapsed => Math.max(16, 75 - Math.max(0, Number.isFinite(elapsed) ? elapsed : 0));
 async function poll() {
   if (!token || stopped) return;
+  const started=performance.now();
   try {
     const view = await request("state");
     if (reconnecting) { reconnecting = false; el("error").textContent = ""; }
@@ -303,7 +316,7 @@ async function poll() {
       el("error").textContent = "Connection interrupted. Trying to return to the same race…";
     }
   }
-  if (token && !stopped) setTimeout(poll, 75);
+  if (token && !stopped) setTimeout(poll, remainingPollDelay(performance.now()-started));
 }
 
 el("join").addEventListener("submit", async e => {
