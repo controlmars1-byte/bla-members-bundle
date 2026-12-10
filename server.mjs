@@ -1974,14 +1974,16 @@ function ckWithBdlBatch(row) {
   return ckBdlBatch ? ckBdlBatch.apply(row, ckBdlBatch.cards.get(row.id)) : row;
 }
 async function ckRunBdlBatch(store, key) {
-  const [{ createBdlCountsQuery }, { collectVerifiedCards, applyVerifiedDisplay }] = await Promise.all([
-    import("./bdl-card-counts.mjs"), import("./bdl-active-research.mjs")
+  const [{ createBdlCountsQuery }, { collectVerifiedCards, applyVerifiedDisplay }, { refreshStatSnapshot }] = await Promise.all([
+    import("./bdl-card-counts.mjs"), import("./bdl-active-research.mjs"), import("./bdl-display-snapshot.mjs")
   ]);
   const now = new Date();
   const active = await ckResearchCards(store, now);
-  const result = await collectVerifiedCards(active, createBdlCountsQuery(key), now.getTime());
-  ckBdlBatch = { apply: applyVerifiedDisplay, cards: result.cards };
-  return result.summary;
+  return refreshStatSnapshot({
+    store, rows: active, durable: blaDbOn,
+    refresh: () => collectVerifiedCards(active, createBdlCountsQuery(key), now.getTime()),
+    install: cards => { ckBdlBatch = { apply: applyVerifiedDisplay, cards }; }
+  });
 }
 function ckWithBdlPilot(row) {
   const p = ckBdlPilot;
