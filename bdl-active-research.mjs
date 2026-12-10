@@ -30,8 +30,12 @@ function selectFixture(c,games){
   return id(g.id)&&id(g.home_team.id)&&id(g.visitor_team.id)&&g.home_team.id!==g.visitor_team.id&&
     Number.isSafeInteger(g.season)&&g.status_state==='scheduled'&&g.postponed!==true&&!g.postseason?g:null;
 }
+// A card can omit accents. Still require a unique name and the verified fixture team.
+const rosterNameKey = name => safeName(name).normalize('NFD').replace(/\p{M}+/gu,'').toLowerCase();
+const tracked = new Map([['scottie barnes','barnes'],['giannis antetokounmpo','giannis'],['alperen sengun','sengun'],['donovan mitchell','donovan']]);
 function selectPlayer(c,g,x){
-  const matches=x.filter(p=>safeName([p?.first_name,p?.last_name].join(' ')).toLowerCase()===c.name.toLowerCase());
+  const name=rosterNameKey(c.name);
+  const matches=x.filter(p=>rosterNameKey([p?.first_name,p?.last_name].join(' '))===name);
   if(matches.length!==1)return null;
   const p=matches[0],team=p?.team;
   return id(p?.id)&&[g.home_team,g.visitor_team].some(t=>t.id===team?.id&&t.abbreviation===team?.abbreviation)?p:null;
@@ -90,23 +94,30 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
     }
     return cache.get(k);
   };
+  const focus=Object.fromEntries([...tracked.values()].map(k=>[k,{cards:0,parsed:0,fixture:0,roster:0,history:0,l5:0,l10:0,h2h:0,season:0,gradeOnCard:0}]));
+  const tally=(row,key)=>{const k=tracked.get(rosterNameKey(row?.player));if(k)focus[k][key]++;};
+  const result=()=>({cards:output,summary:{inspected,fixtures,histories,windows,ready:output.size,focus}});
   const possible=[];
   for(const row of eligible){
+    tally(row,'cards');
+    if(typeof row?.matchupGrade==='string'&&/^[ABC][+-]?$/.test(row.matchupGrade))tally(row,'gradeOnCard');
     const c=parseActiveCard(row,now);
     if(!c||seen.get(row.id)!==1)continue;
-    possible.push({row,c});
+    tally(row,'parsed');possible.push({row,c});
   }
   inspected=possible.length;
-  if(!inspected)return {cards:output,summary:{inspected,fixtures,histories,windows,ready:0}};
+  if(!inspected)return result();
   let games, roster;
   const dates=[...new Set(possible.flatMap(x=>x.c.dates))].sort();
-  try{games=await read('/v1/games',{dates});}catch{return {cards:output,summary:{inspected,fixtures,histories,windows,ready:0}};}
+  try{games=await read('/v1/games',{dates});}catch{return result();}
   const scheduled=possible.map(x=>({...x,game:selectFixture(x.c,games)})).filter(x=>x.game);
   fixtures=scheduled.length;
+  for(const {row} of scheduled)tally(row,'fixture');
   const team_ids=[...new Set(scheduled.flatMap(x=>[x.game.home_team.id,x.game.visitor_team.id]))].sort((a,b)=>a-b);
-  if(!team_ids.length)return {cards:output,summary:{inspected,fixtures,histories,windows,ready:0}};
-  try{roster=await read('/v1/players/active',{team_ids});}catch{return {cards:output,summary:{inspected,fixtures,histories,windows,ready:0}};}
+  if(!team_ids.length)return result();
+  try{roster=await read('/v1/players/active',{team_ids});}catch{return result();}
   const matched=scheduled.map(x=>({...x,player:selectPlayer(x.c,x.game,roster)})).filter(x=>x.player);
+  for(const {row} of matched)tally(row,'roster');
   const groups=new Map();
   for(const x of matched){const k=x.game.season+':'+x.game.date;(groups.get(k)??groups.set(k,[]).get(k)).push(x);}
   const feeds=new Map();
@@ -125,7 +136,7 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
     const b={playerId:player.id,teamId,opponentId,gameId:game.id,date:game.date,tip:c.tip,
       market:row.market,season:game.season,threshold:c.threshold,side:c.side};
     const logs=feeds.get(game.season+':'+game.date+':'+player.id);
-    if(!logs?.length)return;histories++;
+    if(!logs?.length)return;histories++;tally(row,'history');
     const confirmed=await removeVerifiedAbsence(logs,b,player,read);
     const normalized=confirmed.map(r=>r.game?.postponed==null&&r.game?.status_state==='final'?
       {...r,game:{...r.game,postponed:false}}:r);
@@ -144,7 +155,12 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
     if(!fields.exactSplits&&fields.seasonPct===undefined&&fields.h2h===undefined)return;
     windows++;
     const e={fingerprint:cardFingerprint(row),fields};
-    if(applyVerifiedDisplay(row,e,now)!==row)output.set(row.id,e);
+    const display=applyVerifiedDisplay(row,e,now);
+    if(display.exactSplits?.l5)tally(row,'l5');
+    if(display.exactSplits?.l10)tally(row,'l10');
+    if(Number.isFinite(display.h2h)||display.exactSplits?.h2h)tally(row,'h2h');
+    if(Number.isFinite(display.seasonPct))tally(row,'season');
+    if(display!==row)output.set(row.id,e);
   };
   const worker=async()=>{while(index<matched.length){const a=matched[index++];try{await one(a);}catch{ /* preserve old card */ }}};
   await Promise.all(Array.from({length:Math.max(1,Math.min(2,workerCount))},worker));
@@ -156,5 +172,5 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
       .then(result=>console.log('BALLDONTLIE AI Watching chart sample: '+JSON.stringify(result)))
       .catch(()=>console.log('BALLDONTLIE AI Watching chart sample: unavailable'));
   }
-  return {cards:output,summary:{inspected,fixtures,histories,windows,ready:output.size}};
+  return result();
 }

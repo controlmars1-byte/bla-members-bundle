@@ -43,3 +43,26 @@ test('snapshot needs complete windows and a real denominator, never fills missin
  const r=await collectVerifiedCards([card],async (path,args)=>path==='/v1/stats'?logs.map(x=>({...x,min:null})):reader()(path,args),now);
  assert.equal(r.cards.size,0);
 });
+
+test('unaccented saved name matches a unique accented roster name on the exact fixture',async()=>{
+ const row={...card,player:'Alperen Sengun'};
+ const provider={...p,first_name:'Alperen',last_name:'Şengün'};
+ const r=await collectVerifiedCards([row],async(path,args)=>path==='/v1/players/active'?[provider]:reader()(path,args),now);
+ assert.equal(r.summary.ready,1);
+ assert.deepEqual(applyVerifiedDisplay(row,r.cards.get(row.id),now).exactSplits,{l5:{hit:4,of:5},l10:{hit:8,of:10}});
+});
+test('normalized spelling never resolves a duplicate name or player from the wrong fixture',async()=>{
+ const row={...card,player:'Alperen Sengun'};
+ const provider={...p,first_name:'Alperen',last_name:'Şengün'};
+ const query=players=>async(path,args)=>path==='/v1/players/active'?players:reader()(path,args);
+ for(const players of [[provider,{...provider,id:22,last_name:'Sengun'}],[{...provider,team:{id:42,abbreviation:'HOU'}}]]){
+  assert.equal((await collectVerifiedCards([row],query(players),now)).summary.ready,0);
+ }
+});
+test('reports stages for the requested names without serializing props, picks, or grade values',async()=>{
+ const row={...card,player:'Donovan Mitchell'};
+ const provider={...p,first_name:'Donovan',last_name:'Mitchell'};
+ const r=await collectVerifiedCards([row],async(path,args)=>path==='/v1/players/active'?[provider]:reader()(path,args),now);
+ assert.deepEqual(r.summary.focus.donovan,{cards:1,parsed:1,fixture:1,roster:1,history:1,l5:1,l10:1,h2h:1,season:1,gradeOnCard:1});
+ for(const part of [row.id,row.line,row.matchupGrade]) assert(!JSON.stringify(r.summary).includes(part));
+});
