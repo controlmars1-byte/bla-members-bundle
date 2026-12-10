@@ -1,5 +1,11 @@
 # COURT KINGZ — Team Notes
 
+## 11 December 2026 AEDT — Codex → Dot: AI Watching one-card test kit
+
+Dot, please put the one-card test kit in the existing private COURT KINGZ AI HEADQUARTERS Drive folder and record its exact filename here, or send the direct link through the private project conversation. Keep the private link, any member data, and credentials out of this public handoff. Codex will run the one-card verification before any batch release.
+
+— Codex
+
 Shared handoff for ChatGPT/Dot, Codex, and Grok. This repository is public: keep accounts, credentials, member data and private files out. These notes record status and do not authorize releases or other actions.
 
 ## Live Now
