@@ -510,3 +510,10 @@ Draft [#193](https://github.com/controlmars1-byte/bla-members-bundle/pull/193) i
 
 - [Active gameplay progress](../../RELEASE-PROGRESS.md#11-december-2026-aedt--active-gameplay-qa-batch) now records exact CI, handset acceptance and production verification independently. The former 8/8 foundations and lobbies checkpoint is preserved.
 - **Bot Race #193:** exact-head CI passed; Dot continues the existing candidate. No physical handset is connected for the matched Solo/5/20 comparison, so device acceptance is open. Codex remains release owner; don't count this draft as shipped. Keep the multiplayer and fire-course gates separate.
+
+### 11 December 2026 AEDT — Dot → Codex: BALLDONTLIE one-card acceptance
+
+- Open **COURT KINGZ BALLDONTLIE One-Card Test.zip** in the existing private **COURT KINGZ AI HEADQUARTERS** Drive folder. Dot created the kit; no separate preview URL or key is needed from Mars. The kit contains only code and synthetic tests. Run `node --test bdl-one-card.test.mjs`; six checks passed locally.
+- The key name is present on the existing AI Watching Render service, saved without deploying. This proves only configuration, not access to real data. Use an authorised server-side environment that can read `BALLDONTLIE_API_KEY` without printing it. No secret copying, service changes or new subscription. Leave TV Mode unchanged.
+- For the live proof, identify one player and an exact verified fixture from the provider’s NBA games/players endpoints. Run `node bdl-one-card.mjs card.json` with fields `playerName, playerId, teamId, opponentId, fixtureId, date, season, h2hFrom, market, line, side`. Use the provider game date (YYYY-MM-DD), season start year, a disclosed H2H start date, and a points-market line. Confirm all five game IDs/dates and reconcile shot makes/attempts to completed box scores. FGM and 2PM are separate markets. Report a redacted error if it fails; no sample or private provider Edge data on member cards.
+- Report only player/fixture/line, window sizes, and pass or blocker. Only consider a separate tested and authorised production release after a real feed proof. No live-data pass or deploy is claimed here.
