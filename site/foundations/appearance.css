@@ -1,5 +1,27 @@
+@scope (.ck-foundation-content) {
+  :scope {
+    --ck-bg: var(--mb-bg, #101418);
+    --ck-panel: var(--mb-glass-2, #181e23);
+    --ck-text: var(--mb-text, #f1eee5);
+    --ck-muted: var(--mb-muted, #a3b0c2);
+    --ck-line: var(--mb-line, #30383e);
+    --ck-gold: var(--mb-acc, #22d3ee);
+    --ck-cyan: var(--mb-acc-ink, #a5f3fc);
+    --ck-ink: #071018;
+    --ck-accent-hover: #b4f6ff;
+    --ck-chrome: #0c101b;
+    --ck-field: #0b1324;
+    --ck-muted-panel: #1b2337;
+    --ck-stage: linear-gradient(145deg,#171d33,#0b101c 70%);
+    --ck-accent-surface: #17253a;
+    --ck-warning: #f9ca91;
+    --ck-error: #ffb3ae;
+    --ck-success: #85d6a8;
+    --ck-success-bg: #13291f;
+    --ck-stale-bg: #1c262c;
+  }
 /* Local visual preferences for the authored Clubhouse. No member app/game selectors. */
-:root {
+:scope[data-ck-appearance='neon'] {
   --ck-bg: #090b13;
   --ck-panel: #111625;
   --ck-line: #4e6382;
@@ -20,7 +42,7 @@
   --ck-success-bg: #13291f;
   --ck-stale-bg: #1c262c;
 }
-:root[data-ck-appearance="glass"] {
+:scope[data-ck-appearance="glass"] {
   color-scheme: light;
   --ck-bg: #f4f7fb;
   --ck-panel: #fffc;
@@ -43,7 +65,7 @@
   --ck-stale-bg: #e9edf2;
   background-image: radial-gradient(ellipse at 85% 5%,#e5edf7,transparent 66%);
 }
-:root[data-ck-appearance="pro"] {
+:scope[data-ck-appearance="pro"] {
   --ck-bg: #0c0c0c;
   --ck-panel: #161616;
   --ck-line: #737373;
@@ -95,10 +117,10 @@
 .ck-creator-form input[type=file]::file-selector-button { background: var(--ck-muted-panel); border-color: var(--ck-line); }
 .ck-creator-form .ck-field-error { color: var(--ck-error); }
 .ck-howto-prompt:focus-visible { outline-color: var(--ck-gold); }
-:root[data-ck-appearance="glass"] :is(.ck-panel,.ck-topbar,.ckch-mode,.ckch-detail) {
+:scope[data-ck-appearance="glass"] :is(.ck-panel,.ck-topbar,.ckch-mode,.ckch-detail) {
   backdrop-filter: blur(13px) saturate(1.1);
 }
-:root[data-ck-appearance="pro"] .ck-shell { box-shadow: none; }
+:scope[data-ck-appearance="pro"] .ck-shell { box-shadow: none; }
 
 .ckch {
   --ch-bg: var(--ck-bg); --ch-panel: var(--ck-panel); --ch-soft: var(--ck-muted-panel);
@@ -165,4 +187,6 @@
 :is(.ml-character-label strong,.ml-card dd) { color: var(--ck-text); }
 :is(.ml-status,.ml-ladder,.ml-card dl>div,.ml-how li>span) { border-color: var(--ck-line); }
 :is(.ml-ladder i,.ml-floor,.ml-light) { background: var(--ck-line); }
-:root[data-ck-appearance="pro"] .ml-character { filter: grayscale(1); }
+:scope[data-ck-appearance="pro"] .ml-character { filter: grayscale(1); }
+
+}

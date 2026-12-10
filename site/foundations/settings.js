@@ -14,7 +14,7 @@ Challenge records:
 Virtual Coins per unit:
 [Enter your planning amount]`;
 
-export function mountSettings(container, { notify } = {}) {
+export function mountSettings(container, { notify, showAppearance = true } = {}) {
   container.innerHTML = `<header class="ck-view-heading"><p class="ck-eyebrow">SETTINGS / HOW TO</p><h1>Know your challenge.</h1><p>Three steps to follow Tiffany's in-app challenges and understand virtual units.</p><span class="ck-chip">Planning guide · No account changes</span></header>
     <section class="ck-panel ck-appearance" aria-labelledby="ck-appearance-title">
       <p class="ck-eyebrow">CLUBHOUSE SETTINGS</p><h2 id="ck-appearance-title">Appearance</h2>
@@ -38,6 +38,7 @@ export function mountSettings(container, { notify } = {}) {
   const themeOptions = container.querySelector('[data-appearance-options]');
   const themeStatus = container.querySelector('[data-appearance-status]');
   const root = container.ownerDocument.documentElement;
+  if (!showAppearance) themeOptions.closest('.ck-appearance').hidden = true;
   themeOptions.querySelector(`input[value="${currentAppearance(root)}"]`).checked = true;
   const themeChange = event => {
     if (event.target.name !== 'ck-appearance' || !event.target.checked) return;

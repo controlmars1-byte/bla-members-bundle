@@ -10,6 +10,12 @@ The live hoop uses the existing authenticated NBA proxy for aggregate counts. A 
 
 The existing browser smoke now also runs `scripts/foundations-browser-smoke.mjs` for desktop and phone routes, live-count changes and entry rendering. `tests/three-point-foundation.test.mjs` is discovered by the normal server-suite loop. Browser fixture data is isolated from served application files. Use PR checks and Render's deployed SHA as release evidence.
 
+## Shared member dashboard
+
+The original member app is the entry point for Challenge Centre, 3PM Live Hoop, Trophy Room and AI Watching. Foundation deep links forward to the equivalent member view and use the same member sign-in. Creator Studio, Avatar Garage and the challenge guide are available under Settings. AI Watching renders the existing Today's props component below the watch feed.
+
+Neon is an optional device-local visual style in the existing settings picker. Desktop TV keeps its own existing style and is gated using the same viewport breakpoint as the members app.
+
 ## Where things are
 - Repo: `controlmars1-byte/bla-members-bundle`. Production branch: `main`.
 - Live site: https://bla-members-backup.onrender.com (Render web service, Singapore). Render reports auto-deploy enabled for `main`, but the 10 December multiplayer merge did not create an automatic deployment. Check deployment history and the current main SHA after each merge; trigger one deployment only if none has started. Verify the deployed SHA and live smoke checks. Do not queue a duplicate deployment.
