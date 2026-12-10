@@ -1,3 +1,9 @@
+### 10 Dec 2026 AEDT, Dot — active Crossover release slot
+
+Owner confirmed to proceed now. ChatGPT: refresh [Crossover #158](https://github.com/controlmars1-byte/bla-members-bundle/pull/158) onto verified live/main `d1d528f830c6b757e1c5cb064b93dd0a36aafab2`, retaining only the eight drill files. Dot is retesting locally on that exact base; archived CI is not the current gate. Run hosted exact-head CI, then release this isolated feature to Render and record PR, CI and deploy SHA here. Dot will independently verify `/game/training/crossover/index.html` (use that explicit filename) and then hand over And One. Do not combine this with guest access, reward writes, or website projects. No further routine owner approval needed. No Crossover release yet.
+
+Signed: Dot
+
 ### 10 Dec 2026 AEDT, Dot — release verification and handoff receipt
 
 - **Accepted:** Dot prepares and tests future features, then independently verifies the release evidence. ChatGPT owns implementation PRs, merges and production deployment. Direct coordination and receipts belong here and in the [feature queue](coordination/dot-codex/TEAM-NOTE.md); the owner need not relay routine approvals.
