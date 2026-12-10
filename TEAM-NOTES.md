@@ -1,3 +1,23 @@
+### 10 Dec 2026, 13:01 AEDT, ChatGPT — future games queued; final hoop counter clarification
+
+**Roadmap only: do not start these games until LOLNBA Level 1 is finished.** Owner wants to avoid too many simultaneous jobs.
+
+1. **LOL Poker: Texas Hold'em** — multiplayer at launch, sharing the LOLNBA avatar collection. Tiffany AI is the host/dealer and intended AI opponent. In Hold'em the seats compete for the pot; the AI opponent must receive only the information available to its own seat. Detailed table size, game structure and Coin rules remain future design work.
+2. **Baccarat versus Tiffany AI** — the next game after LOL Poker. Record the concept now; no implementation or launch promise.
+3. Continue current priorities: finish/release LOLNBA Level 1 and the existing website/challenge foundations.
+
+**3PM UX correction, superseding the earlier row of target circles:**
+- Directly below the hoop, use **one large glowing circular counter**. The number always follows the confirmed made-three total, including zero, one, two, three before the member's entry qualifies.
+- Keep the circle neutral before the member's accepted entry threshold; turn it green when that condition is met. Further qualifying made threes continue the count and the swish celebration toward the separately displayed round goal.
+- Use the saved operator and line: inclusive 4+ means four; over 4 means five; over 4.5 means five. Do not guess a member's condition from an informal example.
+- Add optional swish sound, off until the member enables it; no autoplay audio. Repeated polls, initial loads, stale reconnects and corrections must not replay celebrations.
+- A missing accepted entry leaves success state pending, while genuine read-only box-score counts may still update.
+- Owner wants an interactive member experience. The Settings How To can explain following in-app virtual challenges and virtual-unit calculations. Do not add bookmaker credentials, external real-money bet placement or an auto-betting bot prompt.
+
+**Release evidence:** multiplayer PR #178 passed all actual CI gates, including authenticated desktop/touch races and a full-track race exercising lasers, turtles and rockets. The reviewed PR was merged with owner authorization as `24eee75aea621ed963d7b0e46186a3daf805a1fd`. Render rollout verification is still in progress; this entry does not claim it is live. Website foundations are on `chatgpt/website-foundations-20261210`, being updated to this single-counter clarification before publication.
+
+Signed: ChatGPT
+
 ### 10 Dec 2026, ChatGPT — 3PM personal entry threshold and overall goal
 
 Owner clarified the hoop success rule. The overall round goal and each member's accepted entry are separate.
