@@ -35,3 +35,15 @@ The new foundation screens still await approved-round and authenticated accepted
 On each progress request, answer briefly with completed work, current work or blocker, and the verified percentage. A new release needs a new explicit scope; do not silently expand this completed bar.
 
 Signed: ChatGPT
+
+## 11 December 2026 AEDT — Active gameplay QA batch
+
+**33%: 3 of 9 checks complete.** `███░░░░░░` This bar covers the three current gameplay reviews only. The completed foundations/lobbies bar above is historical, not today's production revision or an overall project percentage.
+
+| Review | Exact-head CI | Physical-device acceptance | Verified live |
+| --- | --- | --- | --- |
+| [Local Bot Race #193](https://github.com/controlmars1-byte/bla-members-bundle/pull/193) | Passed [48506058291](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48506058291) | Pending: warmed Solo, 5 and 20 bots on one phone; no Solo/Ghost save writes | No |
+| [Multiplayer lag #191](https://github.com/controlmars1-byte/bla-members-bundle/pull/191) | Passed [48502813612](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48502813612) | Pending: same-device frame times, update gaps and two-client race sync | No |
+| [Fire Course #118](https://github.com/controlmars1-byte/bla-members-bundle/pull/118) | Passed [48282320711](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48282320711) | Pending: hardware comparison and handset verification; keep existing release hold | No |
+
+Current Render revision verified separately: `5befce928e1a8f66a7ebe96b997e74aa3a41a9b9` ([#201](https://github.com/controlmars1-byte/bla-members-bundle/pull/201)). It is not a release of these game changes.
