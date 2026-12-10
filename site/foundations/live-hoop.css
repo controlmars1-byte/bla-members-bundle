@@ -6,3 +6,73 @@
 @media(prefers-reduced-motion:reduce){.ckhoop *{animation:none!important;transition:none!important}.ckhoop-ball,.ckhoop-splash,.ckhoop-make-label{display:none}}
 
 .ckhoop-sound-bar{display:flex;align-items:center;gap:15px;padding:18px 0;border-bottom:1px solid var(--hoop-line)}.ckhoop-sound-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:44px;flex-shrink:0;padding:11px 15px;border:1px solid #65756f;border-radius:4px;color:var(--hoop-muted);background:transparent;font:inherit;font-size:10px;cursor:pointer}.ckhoop-sound-toggle[aria-pressed=true]{border-color:var(--hoop-gold);color:var(--hoop-gold);background:#d2b57d0b}.ckhoop-sound-toggle:disabled{cursor:not-allowed;opacity:.65}.ckhoop-sound-bar p{font-size:9px;color:var(--hoop-muted);line-height:1.7;margin:0;max-width:340px}@media(max-width:540px){.ckhoop-sound-bar{align-items:flex-start;flex-direction:column;gap:11px}.ckhoop-sound-bar p{max-width:none}}
+
+/* Status-first 3PM panel. All styles are scoped to this experience. */
+.ckhoop.ckhoop-status-first{width:min(100%,860px)}
+.ckhoop-status-first .ckhoop-heading{margin-bottom:9px;gap:8px;align-items:flex-start;flex-direction:row;padding:4px 0 0}
+.ckhoop-status-first .ckhoop-heading h1{font-size:clamp(28px,5.4vw,46px);line-height:1.05;margin:2px 0 5px}
+.ckhoop-status-first .ckhoop-heading p{margin-bottom:0}
+.ckhoop-status-first .ckhoop-heading>div{min-width:0}
+.ckhoop-status-first .ckhoop-heading .ckhoop-back{padding:4px 0;align-self:flex-start;white-space:nowrap}
+.ckhoop-status-first .ck3pm-stage,.ckhoop-status-first .ck3pm-tile{background:var(--hoop-panel);border:1px solid var(--hoop-line);border-radius:10px;padding:12px}
+.ckhoop-status-first .ck3pm-stage,.ckhoop-status-first .ckhoop-court,.ckhoop-status-first .ck3pm-tiles{margin-bottom:9px}
+.ckhoop-status-first .ck3pm-status-title{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ckhoop-status-first .ck3pm-status-chip{border:1px solid var(--hoop-line);border-radius:999px;color:var(--hoop-gold);font-size:10px;font-weight:750;padding:4px 9px;letter-spacing:.08em;text-transform:uppercase}
+.ckhoop-status-first .ck3pm-stage h2{margin:2px 0 3px;font-size:20px;line-height:1.2}
+.ckhoop-status-first .ck3pm-stage p:not(.ckhoop-eyebrow){font-size:12px;margin:0 0 7px}
+.ckhoop-status-first .ck3pm-data{border-top:1px solid var(--hoop-line);padding-top:7px;display:flex;gap:4px 9px;flex-wrap:wrap;align-items:center;font-size:11px}
+.ckhoop-status-first .ck3pm-data span,.ckhoop-status-first .ck3pm-data small{color:var(--hoop-muted)}
+.ckhoop-status-first .ck3pm-data small{width:100%}
+.ckhoop-status-first .ckhoop-court{border-radius:10px}
+.ckhoop-status-first .ckhoop-court-top{padding:7px 10px}
+.ckhoop-status-first .ckhoop-hoop-scene{height:129px}
+.ckhoop-status-first .ckhoop-backboard{top:13px;width:105px;height:55px}
+.ckhoop-status-first .ckhoop-backboard>span{height:24px;width:43px}
+.ckhoop-status-first .ckhoop-rim{top:59px;width:62px;height:16px}
+.ckhoop-status-first .ckhoop-net{top:69px;width:48px;height:38px}
+.ckhoop-status-first .ckhoop-floor{bottom:7px;width:min(260px,88%);height:27px}
+.ckhoop-status-first .ckhoop-hoop-scene.is-swish .ckhoop-ball{animation-name:ckhoop-compact-swish}
+@keyframes ckhoop-compact-swish{0%{opacity:0;transform:translate(65px,-12px) scale(.7)}10%{opacity:1}35%{transform:translate(0,53px) scale(1)}55%{transform:translate(0,75px) scale(.85)}100%{opacity:0;transform:translate(0,111px) scale(.65)}}
+.ckhoop-status-first .ckhoop-counter{gap:5px;padding:0 8px 9px}
+.ckhoop-status-first .ckhoop-count-circle{width:100px;height:100px;gap:4px;text-align:center}
+.ckhoop-status-first .ckhoop-count-circle>strong{font-size:42px}
+.ckhoop-status-first .ckhoop-count-circle>span{max-width:81px;line-height:1.22}
+.ckhoop-status-first .ckhoop-counter>small{font-size:10px}
+.ckhoop-status-first .ck3pm-tiles{display:grid;grid-template-columns:repeat(2,minmax(144px,1fr));gap:8px}
+.ckhoop-status-first .ck3pm-tile{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.ckhoop-status-first .ck3pm-tile h2{font-size:11px;letter-spacing:.07em;margin:0;color:var(--hoop-muted)}
+.ckhoop-status-first .ck3pm-tile>strong{font-size:16px;line-height:1.14}
+.ckhoop-status-first .ck3pm-tile span,.ckhoop-status-first .ck3pm-tile p{font-size:11px;margin:0}
+.ckhoop-status-first .ckhoop-entry-state{display:flex;gap:5px;align-items:baseline;font-size:11px;padding:4px 6px;margin:0}
+.ckhoop-status-first .ck3pm-tile[data-personal-state=success]{border-color:var(--hoop-green)}
+.ckhoop-status-first .ckhoop-refresh{width:100%;min-height:44px;margin:0 0 11px}
+.ckhoop-status-first .ck3pm-detail-grid{display:grid;grid-template-columns:1fr;gap:13px}
+.ckhoop-status-first .ckhoop-controls{display:block}
+@media(min-width:768px){.ckhoop-status-first .ck3pm-detail-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:380px){.ckhoop-status-first .ckhoop-hoop-scene{height:113px}.ckhoop-status-first .ckhoop-count-circle{width:92px;height:92px}.ckhoop-status-first .ck3pm-tile{padding:7px}}
+@media(max-width:332px){.ckhoop-status-first .ck3pm-tiles{grid-template-columns:1fr}}
+
+/* 3PM-only visual kinship: dark violet feature card, quiet navy sections, angular title. */
+@font-face{
+  font-family:CK3PMDisplay;
+  src:url("../assets/orbitron-latin-700-normal-4jsRXGGJ.woff2") format("woff2");
+  font-style:normal;font-weight:700;font-display:swap;
+}
+.ckhoop-status-first .ckhoop-heading h1{
+  font-family:CK3PMDisplay,system-ui,sans-serif;font-weight:700;
+  font-size:clamp(22px,5.8vw,39px);letter-spacing:.016em;text-transform:uppercase;
+}
+.ckhoop-status-first .ckhoop-heading .ckhoop-back{gap:6px}
+.ckhoop-status-first .ck3pm-stage{
+  border:1px solid var(--hoop-line);border-radius:16px;
+  background:var(--ck-stage,var(--hoop-panel));
+}
+.ckhoop-status-first .ck3pm-tile{border-radius:12px}
+.ckhoop-status-first .ckhoop-court{
+  border-radius:14px;border-color:var(--hoop-line);
+  background:var(--ck-stage,var(--hoop-panel));
+}
+.ckhoop-status-first .ck3pm-status-chip{
+  background:var(--ck-accent-surface,var(--hoop-panel));color:var(--hoop-text);border-color:var(--hoop-line);
+}
+.ckhoop-status-first .ckhoop-refresh{border-radius:9px}

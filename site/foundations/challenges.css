@@ -11,3 +11,18 @@
 @media(prefers-reduced-motion:reduce){.ckch-mode{transition:none}}
 
 .ckch-open-experience{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;margin:0 0 20px;border:1px solid var(--ch-gold);background:var(--ch-gold);color:#1c2117;border-radius:7px;text-decoration:none;font-size:12px;font-weight:700;min-height:48px}.ckch-open-experience:hover{background:#f4de9c}.ckch-open-experience:focus-visible{outline:3px solid var(--ch-gold);outline-offset:4px}
+
+/* Shared between the 3PM catalog detail and the Live Hoop. */
+[data-3pm-rules]{display:grid;gap:5px}
+[data-3pm-rules] > .ck3pm-disclosure{margin:0;color:var(--hoop-text,var(--ck-text,#f1eee5));background:var(--hoop-panel,var(--ck-panel,#192024));border:1px solid var(--hoop-line,var(--ck-line,#354046));border-radius:7px}
+[data-3pm-rules] > .ck3pm-disclosure > summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;gap:8px;padding:6px 9px;list-style:none;cursor:pointer;font-weight:650;font-size:12px}
+[data-3pm-rules] > .ck3pm-disclosure > summary::-webkit-details-marker{display:none}
+[data-3pm-rules] > .ck3pm-disclosure > summary:focus-visible{outline:2px solid var(--hoop-gold,var(--ck-gold,#d2b57d));outline-offset:2px}
+[data-3pm-rules] .ck3pm-chevron{display:inline-block;font-size:17px;transform:rotate(90deg)}
+[data-3pm-rules] > .ck3pm-disclosure[open] .ck3pm-chevron{transform:rotate(-90deg)}
+[data-3pm-rules] .ck3pm-disclosure-body{padding:2px 9px 9px}
+[data-3pm-rules] .ck3pm-disclosure-body p{font-size:12px}
+[data-3pm-rules] .ck3pm-disclosure-body .ckch-exposure,[data-3pm-rules] .ck3pm-disclosure-body .ckch-funding{margin:5px 0}
+[data-3pm-rules] .ck3pm-disclosure-body .ckch-grade-bands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-3pm-rules] .ck3pm-disclosure-body table{width:100%;max-width:100%;table-layout:fixed;overflow-wrap:anywhere}
+[data-3pm-rules] .ck3pm-disclosure-body table th:first-child{width:73%}

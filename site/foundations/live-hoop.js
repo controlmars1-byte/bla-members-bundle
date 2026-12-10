@@ -1,3 +1,5 @@
+import { renderThreePmRules } from "./challenges.js";
+import { buildThreePmViewState } from "./three-pm-view-state.js";
 import {
   createLiveThreePointState,
   readNbaThreePointSnapshot,
@@ -52,10 +54,34 @@ export function mountLiveHoop(container, { notify, verifiedEntry = null, memberI
   const playingSounds = new Set();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  container.innerHTML = `<section class="ckhoop" aria-labelledby="ckhoop-title"><header class="ckhoop-heading"><div><p class="ckhoop-eyebrow">THREE-POINT MADE</p><h1 id="ckhoop-title">Every three.<br><em>Watch it drop.</em></h1><p>Follow the made-three count. Your round goal and your accepted entry line are shown separately.</p></div><a class="ckhoop-back" href="#challenges">All challenges <span aria-hidden="true">↗</span></a></header>
-    <div class="ckhoop-score-strip"><div><p>ROUND GOAL</p><strong data-hoop-goal>—</strong><span>made threes</span><small data-hoop-goal-note>Awaiting an approved round</small></div><div class="ckhoop-score-progress"><p>ROUND PROGRESS</p><strong data-hoop-progress>— / —</strong><span data-hoop-progress-note>Select a game and player</span></div><div class="ckhoop-entry-strip"><p>YOUR ACCEPTED ENTRY</p><strong data-hoop-entry>Awaiting accepted entry</strong><span data-hoop-threshold>Each member’s entry line is separate.</span><small data-hoop-entry-note>Read-only tracking · no challenge entry is placed</small></div></div>
-    <div class="ckhoop-layout"><div class="ckhoop-main"><section class="ckhoop-court" aria-label="Live basketball hoop display"><div class="ckhoop-court-top"><span class="ckhoop-player-name" data-hoop-player-name>Select a player</span><span class="ckhoop-feed-badge" data-hoop-badge>Connecting</span></div><div class="ckhoop-hoop-scene" aria-hidden="true"><div class="ckhoop-backboard"><span></span></div><div class="ckhoop-rim"></div><div class="ckhoop-net"></div><div class="ckhoop-ball"></div><div class="ckhoop-splash"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ckhoop-floor"></div><span class="ckhoop-make-label" data-hoop-make-label></span></div><div class="ckhoop-counter"><div class="ckhoop-count-circle" data-hoop-counter role="group" aria-label="Made-three counter"><strong data-hoop-count>—</strong><span>MADE THREES</span></div><small data-hoop-count-label>Waiting for a verified box score</small><p class="ckhoop-count-rule" data-hoop-count-rule>Counter tracking only · accepted entry pending</p></div></section><div class="ckhoop-sound-bar"><button type="button" class="ckhoop-sound-toggle" data-hoop-sound aria-pressed="false">Swish sound: off</button><p data-hoop-sound-note>Optional sound, only for new counts that qualify for your accepted entry.</p></div><p class="ckhoop-provenance">NBA box-score observations. The counter follows every confirmed total. Swishes and green splashes mark fresh qualifying increases for your accepted entry; this feed does not provide individual shot events. Initial loads and reconnections sync silently.</p></div>
-    <aside class="ckhoop-controls"><section class="ckhoop-panel"><p class="ckhoop-eyebrow">FOLLOW THE GAME</p><h2>Choose your view.</h2><label for="ckhoop-game">Game<select id="ckhoop-game" disabled><option value="">Loading available games…</option></select></label><label for="ckhoop-player">Player<select id="ckhoop-player" disabled><option value="">Choose a game first</option></select></label><p class="ckhoop-selection-note">Changing the view does not create or change a challenge entry.</p><div class="ckhoop-feed-status" data-hoop-feed-status role="status" aria-live="polite">Checking the authenticated NBA feed…</div><a class="ckhoop-signin" href="../index.html" data-hoop-signin hidden>Return to members sign-in <span aria-hidden="true">↗</span></a><button type="button" class="ckhoop-refresh" data-hoop-refresh>Check for updates <span aria-hidden="true">↻</span></button><p class="ckhoop-updated" data-hoop-updated>Not checked yet</p></section><section class="ckhoop-panel ckhoop-entry-panel"><p class="ckhoop-eyebrow">YOUR ENTRY, YOUR LINE</p><h2>Progress is personal.</h2><p>A player’s total is shared. Whether it reaches your accepted entry depends on the line recorded for your entry.</p><div class="ckhoop-entry-state" data-hoop-entry-state>Awaiting an authenticated accepted entry</div><p class="ckhoop-small">The circle turns green only with a verified entry and a fresh qualifying count. This screen does not settle entries or award Coins.</p></section></aside></div><p class="ckhoop-sr" data-hoop-announcement role="status" aria-live="polite"></p></section>`;
+  container.innerHTML = `<section class="ckhoop ckhoop-status-first" aria-labelledby="ckhoop-title">
+    <header class="ckhoop-heading"><div><p class="ckhoop-eyebrow">THREE-POINT MADE</p><h1 id="ckhoop-title">3PM Challenge</h1><p>Read-only tracking · no challenge entry is placed</p></div><a class="ckhoop-back" href="#challenges">All challenges <span aria-hidden="true">↗</span></a></header>
+    <section class="ck3pm-stage" aria-label="Round and data status">
+      <div class="ck3pm-status-title"><p class="ckhoop-eyebrow">CURRENT ROUND</p><span class="ck3pm-status-chip" data-round-status="pending">Pending</span></div>
+      <h2 data-round-title>No open round confirmed</h2><p data-round-copy>Approved selections and entry details will appear when a round is ready.</p>
+      <div class="ck3pm-data"><span>DATA STATUS</span><strong data-hoop-badge>Waiting for verified round data</strong><small data-last-confirmed hidden></small></div>
+    </section>
+    <section class="ckhoop-court" aria-label="Live basketball hoop display">
+      <div class="ckhoop-court-top"><span class="ckhoop-player-name" data-hoop-player-name>Select a player</span></div>
+      <div class="ckhoop-hoop-scene" aria-hidden="true"><div class="ckhoop-backboard"><span></span></div><div class="ckhoop-rim"></div><div class="ckhoop-net"></div><div class="ckhoop-ball"></div><div class="ckhoop-splash"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ckhoop-floor"></div><span class="ckhoop-make-label" data-hoop-make-label></span></div>
+      <div class="ckhoop-counter"><div class="ckhoop-count-circle" data-hoop-counter role="group" aria-label="Made-three counter"><strong data-hoop-count>—</strong><span>CONFIRMED MADE THREES</span></div><small data-hoop-count-label>No verified made-three count yet</small></div>
+    </section>
+    <div class="ck3pm-tiles">
+      <section class="ck3pm-tile" data-round-goal-tile aria-labelledby="ck3pm-goal"><h2 id="ck3pm-goal">OVERALL GOAL</h2><strong data-hoop-goal>—</strong><p data-hoop-goal-note>Round-wide target not connected</p></section>
+      <section class="ck3pm-tile" data-personal-state="pending" aria-labelledby="ck3pm-personal"><h2 id="ck3pm-personal">MY PROGRESS</h2><strong data-hoop-entry>No accepted entry</strong><span data-hoop-threshold hidden></span><div class="ckhoop-entry-state" data-hoop-entry-state role="status" aria-live="polite"><span data-personal-icon aria-hidden="true">○</span><span data-personal-label>Waiting for your accepted entry</span></div></section>
+    </div>
+    <button type="button" class="ckhoop-refresh" data-hoop-refresh>Check for updates <span aria-hidden="true">↻</span></button>
+    <div class="ck3pm-detail-grid">
+      <div class="ck3pm-rules-list">${renderThreePmRules()}</div>
+      <aside class="ckhoop-controls">
+        <section class="ckhoop-panel"><p class="ckhoop-eyebrow">FOLLOW THE GAME</p><h2>Choose your view.</h2><label for="ckhoop-game">Game<select id="ckhoop-game" disabled><option value="">Loading available games…</option></select></label><label for="ckhoop-player">Player<select id="ckhoop-player" disabled><option value="">Choose a game first</option></select></label><p class="ckhoop-selection-note">Changing the view does not create or change a challenge entry.</p><p class="ckhoop-small">Each member’s entry line is separate.</p><div class="ckhoop-feed-status" data-hoop-feed-status role="status" aria-live="polite">Checking the authenticated NBA feed…</div><a class="ckhoop-signin" href="../index.html" data-hoop-signin hidden>Return to members sign-in <span aria-hidden="true">↗</span></a><p class="ckhoop-updated" data-hoop-updated>Not checked yet</p></section>
+        <div class="ckhoop-sound-bar"><button type="button" class="ckhoop-sound-toggle" data-hoop-sound aria-pressed="false">Swish sound: off</button><p data-hoop-sound-note>Optional sound, only for new counts that qualify for your accepted entry.</p></div>
+        <p class="ckhoop-small">The circle turns green only with a verified entry and a fresh qualifying count. This screen does not settle entries or award Coins.</p>
+        <p class="ckhoop-provenance">NBA box-score observations. The counter follows every confirmed total. Swishes and green splashes mark fresh qualifying increases for your accepted entry; this feed does not provide individual shot events. Initial loads and reconnections sync silently.</p>
+      </aside>
+    </div>
+    <p class="ckhoop-sr" data-hoop-announcement role="status" aria-live="polite"></p>
+  </section>`;
 
   const el = selector => container.querySelector(selector);
   const gameSelect = el('#ckhoop-game');
@@ -179,33 +205,55 @@ export function mountLiveHoop(container, { notify, verifiedEntry = null, memberI
     const progress = state ? evaluateEntryProgress(state, activeEntry, { memberId, goal: activeEntry ? configuredGoal : null }) : null;
     const ready = Boolean(progress?.entryReady);
     const parsedLine = ready ? parseEntryThreshold(activeEntry) : null;
-    const goal = ready ? configuredGoal : null;
-    const count = state?.count ?? null;
-    const threshold = ready ? progress.threshold : null;
+    const view = buildThreePmViewState({
+      authenticated,
+      round: { confirmed: ready, goal: ready ? configuredGoal : null },
+      feed: {
+        ...feed, count: state?.count, verified: state?.lastReceivedAt != null,
+        unavailable: Boolean(feedProblem), signIn: authBlocked, paused: document.hidden,
+      },
+      entryProgress: progress,
+      lastConfirmedAt: state?.lastReceivedAt,
+    });
+    const count = view.count, threshold = ready ? progress.threshold : null;
     const currentPlayer = players.find(player => player.id === selectedPlayer);
+    const chip = el('[data-round-status]');
+    chip.dataset.roundStatus = view.roundStatus;
+    chip.textContent = view.roundStatusLabel;
+    el('[data-round-title]').textContent = view.roundTitle;
+    el('[data-round-copy]').textContent = view.roundCopy;
+    badge.textContent = view.dataStatus;
+    badge.dataset.status = feed.stale || feedProblem ? 'stale' : feed.status;
+    const last = el('[data-last-confirmed]');
+    last.hidden = view.lastConfirmedAt === null;
+    if (!last.hidden) {
+      const time = new Intl.DateTimeFormat('en-AU', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(view.lastConfirmedAt);
+      last.textContent = `Last verified ${time}`;
+      el('[data-hoop-updated]').textContent = `Last checked ${time}`;
+    }
     el('[data-hoop-player-name]').textContent = currentPlayer?.name || (selectedPlayer ? 'Selected player' : 'Select a player');
     el('[data-hoop-count]').textContent = count === null ? '—' : String(count);
-    countCircle.classList.toggle('is-entry-success', ready && progress.hit === true && !feed.stale);
-    countCircle.classList.toggle('is-stale', Boolean(feed.stale));
-    el('[data-hoop-count-label]').textContent = count === null ? 'Waiting for a verified box score' : feed.stale ? 'Last known total · feed delayed' : state.gameStatus === 3 ? 'Final box-score total' : 'Current box-score total';
-    el('[data-hoop-goal]').textContent = goal === null ? '—' : String(goal);
-    el('[data-hoop-goal-note]').textContent = goal === null ? 'Awaiting an approved round' : 'Goal from the accepted round';
-    el('[data-hoop-progress]').textContent = `${count === null ? '—' : count} / ${goal === null ? '—' : goal}`;
-    el('[data-hoop-progress-note]').textContent = goal === null ? 'Round goal is not connected' : feed.stale ? 'Last known progress · check pending' : count === null ? 'Waiting for a verified count' : progress.goalReached === true ? 'Round goal reached in the observed count' : 'Made threes toward the round goal';
-    el('[data-hoop-entry]').textContent = ready ? `${parsedLine.operator === 'at-least' ? 'At least' : 'Over'} ${parsedLine.line}` : 'Awaiting accepted entry';
-    el('[data-hoop-threshold]').textContent = ready ? `Your first qualifying count is ${threshold} made threes.` : 'Each member’s entry line is separate.';
-    el('[data-hoop-entry-note]').textContent = ready ? 'Accepted line from the server · display only' : 'Read-only tracking · no challenge entry is placed';
+    countCircle.classList.toggle('is-entry-success', view.success);
+    countCircle.classList.toggle('is-stale', view.stale);
+    el('[data-hoop-count-label]').textContent = view.countNote;
+    el('[data-hoop-goal]').textContent = view.goal === null ? '—' : String(view.goal);
+    el('[data-hoop-goal-note]').textContent = view.goalNote;
+    el('[data-hoop-entry]').textContent = ready ? `${parsedLine.operator === 'at-least' ? 'At least' : 'Over'} ${parsedLine.line}` : 'No accepted entry';
+    const thresholdText = el('[data-hoop-threshold]');
+    thresholdText.textContent = ready ? `Your first qualifying count is ${threshold} made threes.` : '';
+    thresholdText.hidden = !ready;
+    el('[data-personal-state]').dataset.personalState = view.personalState;
     const entryState = el('[data-hoop-entry-state]');
-    entryState.classList.toggle('is-threshold-reached', ready && progress.hit === true && !feed.stale);
-    entryState.textContent = !ready ? 'Awaiting an authenticated accepted entry' : feed.stale ? 'Entry progress paused until a fresh count arrives' : count === null ? 'Entry ready · awaiting a verified count' : progress.hit === true ? `Your entry threshold is reached at ${count} made threes` : `${Math.max(0, threshold - count)} more made ${threshold - count === 1 ? 'three' : 'threes'} to your accepted line`;
-    el('[data-hoop-count-rule]').textContent = !ready ? 'Counter tracking only · accepted entry pending' : feed.stale ? 'Last known count · entry colour paused until a fresh check' : `Your circle turns green at ${threshold} made threes. The round goal remains ${goal === null ? 'pending' : goal}.`;
-    if (state?.lastReceivedAt) el('[data-hoop-updated]').textContent = `Last checked ${new Intl.DateTimeFormat('en-AU', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(state.lastReceivedAt)}`;
-    if (document.hidden) badge.textContent = 'Paused';
-    else if (authBlocked) badge.textContent = 'Sign-in needed';
-    else if (feedProblem) badge.textContent = 'Feed unavailable';
-    else if (feed.stale) badge.textContent = 'Feed delayed';
-    else badge.textContent = feed.status === 'live' ? 'Live count' : feed.status === 'final' ? 'Final' : feed.status === 'upcoming' ? 'Upcoming' : selectedPlayer ? 'Awaiting count' : 'Select player';
-    badge.dataset.status = feed.stale || feedProblem ? 'stale' : feed.status;
+    entryState.classList.toggle('is-threshold-reached', view.success);
+    const label = view.personalState === 'signed-out' ? 'Sign in to see your accepted entry' :
+      view.personalState === 'pending' ? 'Waiting for your accepted entry' :
+      view.personalState === 'unavailable' ? 'Entry ready · waiting for a fresh verified count' :
+      view.success ? `Your entry threshold is reached at ${count} made threes` :
+      `${Math.max(0, threshold - count)} more made ${threshold - count === 1 ? 'three' : 'threes'} to your accepted line`;
+    const personalLabel = el('[data-personal-label]');
+    const personalIcon = el('[data-personal-icon]');
+    if (personalLabel.textContent !== label) personalLabel.textContent = label;
+    if (personalIcon.textContent !== (view.success ? '✓' : '○')) personalIcon.textContent = view.success ? '✓' : '○';
   }
 
   function updateGameOptions() {
