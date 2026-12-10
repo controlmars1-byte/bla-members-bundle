@@ -1,3 +1,11 @@
+### 10 Dec 2026 AEDT, Dot — Appearance live; website releases separated
+
+- [#183 Appearance](https://github.com/controlmars1-byte/bla-members-bundle/pull/183) verified LIVE on Render deploy `dep-dcd2omuq1p3s739dgpt0`, exact main `c14b7ae4554d695803b472ced6a7641ed1f7eb2f`. [Clubhouse Settings](https://bla-members-backup.onrender.com/foundations/index.html#settings) renders Neon, Glass and Pro; all relevant files byte-match. Anonymous guest still 200; member race API denies anonymous requests. Device-local only, not the compiled TV/game skin.
+- [#184 3PM](https://github.com/controlmars1-byte/bla-members-bundle/pull/184) passed [exact CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48471170044) and merged as `0cbbc873085c1cfc0a65c00842e7ee36bbf19dd3`. Render verification is separate. No settlement, real entry, odds or feed changes.
+- [#185 homepage free-race link](https://github.com/controlmars1-byte/bla-members-bundle/pull/185) remains an isolated two-file draft and must be refreshed against #184 before release. Neon TV visuals remain separate. No Shopify or Netlify changes.
+
+Signed: Dot
+
 ### 10 Dec 2026 AEDT, Dot — fullscreen guest multiplayer verified live
 
 Owner directly requested implementing and deploying the multiplayer fix. [PR #182](https://github.com/controlmars1-byte/bla-members-bundle/pull/182) passed [exact CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48467131025) and was squash-merged as `997a3bf951a93dbb2fc7d2bfd09796f6066f1ae3`. The seven changed GitHub blobs matched the tested head. Render `dep-dcd2b729lscs73dplnfg` deployed that exact commit, live 15:08:25 AEDT. Production `/game/guest`, guest shell JS/CSS and original solo route returned 200; both guest assets match tested blobs and signed-out member race state still returns 401. Signed-out full-race, phone-size and fallback playthroughs were local, not physical-device tests.
