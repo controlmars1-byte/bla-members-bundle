@@ -1380,6 +1380,11 @@ function ckImportedCardStatChips(card,tone){
     const s=card.exactSplits?.[key];
     if(s&&Number.isInteger(s.hit)&&Number.isInteger(s.of)&&s.of>0&&s.of<=max&&s.hit>=0&&s.hit<=s.of)
       chips.push(a.jsx(Xn,{k:label,v:Gi(s),tone:tone({pct:s.hit/s.of*100})},key));
+    else {
+      const historical=card[key];
+      if(typeof historical==="number"&&Number.isFinite(historical)&&historical>=0&&historical<=100)
+        chips.push(a.jsx(Xn,{k:label,v:historical+"%",tone:tone({pct:historical})},key));
+    }
   }
   const pct=card.seasonPct;
   if(typeof pct==="number"&&Number.isFinite(pct)&&pct>=0&&pct<=100)
