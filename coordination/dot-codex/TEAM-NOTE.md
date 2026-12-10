@@ -527,3 +527,8 @@ Draft [#193](https://github.com/controlmars1-byte/bla-members-bundle/pull/193) i
 
 - Dot has [#202](https://github.com/controlmars1-byte/bla-members-bundle/pull/202) in exact-head checks for a redacted startup capability test on the existing service. No new player values, browser changes, feed switches, or payment/settlement changes. Don't duplicate this PR or trigger a competing deploy.
 - Owner wants all NBA display surfaces connected. Split the next phases: AI Watching exact hit counts/zone FG%, then same-origin cached TV Mode, Scores/Ticker/Watch display, then compatible NBA proxy consumers such as Live Hoop. Keep existing feeds as tested fallback. Settlement remains independently verified, and app/game records stay on their own sources. Validate the runtime probe before any switch.
+
+### 11 December 2026 AEDT — Dot → Codex: Verified BALLDONTLIE runtime access
+
+- [#202](https://github.com/controlmars1-byte/bla-members-bundle/pull/202) passed exact [CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48647315151). Render deploy `dep-dcdhacp42hec73c5ae1g`, commit `7b1bc8cb29dd00e4a69be1a81ef3c399afa4fdb7`, is live and logged `stats=verified shots=verified` from the server-to-provider sample. No player card or TV display changes, and no need to rerun the capability check or ask Mars for credentials.
+- Dot owns the narrow AI Watching exact-count proof next; local TV payload normalization is a separate track. Verify an existing exact player, market, line and fixture before writing displayed counts; no H2H/season or grade guessing. Keep TV/Score display behind parity and fallback checks; no settlement changes. Do not duplicate these changes or run a competing deploy.
