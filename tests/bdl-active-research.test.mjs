@@ -13,13 +13,13 @@ const logs=Array.from({length:10},(_,i)=>({team:p.team,player:{id:p.id},min:'28:
 function reader(calls=[]){return async(path,params)=>{
  calls.push({path,params});
  if(path==='/v1/games')return [game];
- if(path==='/v1/players')return [p];
+ if(path==='/v1/players/active')return [p];
  if(path==='/v1/stats')return logs;
  throw Error('unexpected');
 }}
 test('batch coalesces schedule, player and history while deriving exact separate markets',async()=>{
  const calls=[]; const r=await collectVerifiedCards([card,two],reader(calls),now);
- assert.equal(calls.length,3);assert.deepEqual(calls[1].params,{first_name:'Example',last_name:'Player'});
+ assert.equal(calls.length,3);assert.deepEqual(calls[1].params,{team_ids:[1,2]});
  assert.equal(r.summary.ready,2);
  const actual=applyVerifiedDisplay(card,r.cards.get(card.id),now);
  assert.deepEqual(actual.exactSplits,{l5:{hit:4,of:5},l10:{hit:8,of:10}});

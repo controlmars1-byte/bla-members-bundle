@@ -90,23 +90,43 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
     }
     return cache.get(k);
   };
-  const one=async row=>{
+  const possible=[];
+  for(const row of eligible){
     const c=parseActiveCard(row,now);
-    if(!c||seen.get(row.id)!==1)return;
-    inspected++;
-    const game=selectFixture(c, await read('/v1/games',{dates:c.dates}));
-    if(!game)return;fixtures++;
-    const [first_name,...tail]=c.name.split(' ');
-    const player=selectPlayer(c,game,await read('/v1/players',{first_name,last_name:tail.join(' ')}));
-    if(!player)return;
+    if(!c||seen.get(row.id)!==1)continue;
+    possible.push({row,c});
+  }
+  inspected=possible.length;
+  if(!inspected)return {cards:output,summary:{inspected,fixtures,histories,windows,ready:0}};
+  let games, roster;
+  const dates=[...new Set(possible.flatMap(x=>x.c.dates))].sort();
+  try{games=await read('/v1/games',{dates});}catch{return {cards:output,summary:{inspected,fixtures,histories,windows,ready:0}};}
+  const scheduled=possible.map(x=>({...x,game:selectFixture(x.c,games)})).filter(x=>x.game);
+  fixtures=scheduled.length;
+  const team_ids=[...new Set(scheduled.flatMap(x=>[x.game.home_team.id,x.game.visitor_team.id]))].sort((a,b)=>a-b);
+  if(!team_ids.length)return {cards:output,summary:{inspected,fixtures,histories,windows,ready:0}};
+  try{roster=await read('/v1/players/active',{team_ids});}catch{return {cards:output,summary:{inspected,fixtures,histories,windows,ready:0}};}
+  const matched=scheduled.map(x=>({...x,player:selectPlayer(x.c,x.game,roster)})).filter(x=>x.player);
+  const groups=new Map();
+  for(const x of matched){const k=x.game.season+':'+x.game.date;(groups.get(k)??groups.set(k,[]).get(k)).push(x);}
+  const feeds=new Map();
+  for(const [k,xs] of groups){
+    const ids=[...new Set(xs.map(x=>x.player.id))].sort((a,b)=>a-b);
+    for(let j=0;j<ids.length;j+=8){
+      const player_ids=ids.slice(j,j+8), s=xs[0].game;
+      try{
+        const log=await read('/v1/stats',{player_ids,seasons:[s.season],end_date:s.date});
+        for(const i of player_ids)feeds.set(k+':'+i,log.filter(x=>x?.player?.id===i));
+      }catch{ /* do not use partial paginated feeds */ }
+    }
+  }
+  const one=async ({row,game,player,c})=>{
     const teamId=player.team.id,opponentId=teamId===game.home_team.id?game.visitor_team.id:game.home_team.id;
     const b={playerId:player.id,teamId,opponentId,gameId:game.id,date:game.date,tip:c.tip,
       market:row.market,season:game.season,threshold:c.threshold,side:c.side};
-    const logs=await read('/v1/stats',{player_ids:[player.id],seasons:[game.season],end_date:game.date});
-    if(!logs.length)return;histories++;
+    const logs=feeds.get(game.season+':'+game.date+':'+player.id);
+    if(!logs?.length)return;histories++;
     const confirmed=await removeVerifiedAbsence(logs,b,player,read);
-    // Completed game state positively establishes that it was not postponed.
-    // Unknown status and unknown participation still fail closed.
     const normalized=confirmed.map(r=>r.game?.postponed==null&&r.game?.status_state==='final'?
       {...r,game:{...r.game,postponed:false}}:r);
     const evidence=derivePropEvidence(b,normalized,{rowsComplete:true,seasonComplete:true,h2hComplete:true,h2hFrom:game.season+'-07-01'});
@@ -116,7 +136,7 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
     const e={fingerprint:cardFingerprint(row),fields};
     if(applyVerifiedDisplay(row,e,now)!==row)output.set(row.id,e);
   };
-  const worker=async()=>{while(index<eligible.length){const a=eligible[index++];try{await one(a);}catch{ /* preserve old card */ }}};
+  const worker=async()=>{while(index<matched.length){const a=matched[index++];try{await one(a);}catch{ /* preserve old card */ }}};
   await Promise.all(Array.from({length:Math.max(1,Math.min(2,workerCount))},worker));
   return {cards:output,summary:{inspected,fixtures,histories,windows,ready:output.size}};
 }
