@@ -1968,6 +1968,27 @@ async function ckImportCardBatch(store) {
     console.error("research cards: import rejected; existing data retained");
   }
 }
+let ckBdlPilot = null;
+function ckWithBdlPilot(row) {
+  const p = ckBdlPilot;
+  if (!p || !["id","player","game","market","line","tipAEDT"].every(key => row[key] === p.card[key])) return row;
+  return { ...row, l5: p.l5.hit * 20, l10: p.l10.hit * 10, exactSplits: { ...row.exactSplits, l5: p.l5, l10: p.l10 } };
+}
+async function ckRunBdlPilot(store, key) {
+  const now = new Date();
+  const rows = await ckResearchCards(store, now);
+  const { enrichSingleBdlPointsCard, createBdlCountsQuery } = await import("./bdl-card-counts.mjs");
+  const target = { player: "Anthony Davis", game: "IND @ WAS", line: "Over 19.5",
+    tipUTC: "2026-12-11T00:00:00Z", providerDate: "2026-12-10", season: 2026 };
+  const out = await enrichSingleBdlPointsCard(rows, target, createBdlCountsQuery(key), now);
+  if (out === rows) return "no-exact-complete-provider-match";
+  const i = out.findIndex((row, index) => row !== rows[index]);
+  if (i < 0 || Date.parse(out[i].tipAEDT) <= Date.now()) return "no-active-matching-card";
+  const card = rows[i], l5 = ckExactCardSplit(out[i].exactSplits?.l5,5), l10 = ckExactCardSplit(out[i].exactSplits?.l10,10);
+  if (l5?.of !== 5 || l10?.of !== 10) return "no-complete-pregame-windows";
+  ckBdlPilot = { card, l5, l10 };
+  return "verified l5=" + l5.hit + "/5 l10=" + l10.hit + "/10";
+}
 async function ckResearchCards(store, now, includeExpired = false) {
   const history = await store.get(CK_CARD_BATCHES) || { batches: [] };
   const edits = await store.get(CK_CARD_EDITS) || {};
@@ -1978,7 +1999,7 @@ async function ckResearchCards(store, now, includeExpired = false) {
       if (row) { const shotChart=ckBuildMemberShotChart(raw.shotChartInputs,row); cards.set(row.id, { ...row, ...(edits[row.id] || {}), ...(shotChart?{shotChart}:{}) }); }
     }
   }
-  return [...cards.values()].filter(row => includeExpired || Date.parse(row.tipAEDT) > now.getTime());
+  return [...cards.values()].filter(row => includeExpired || Date.parse(row.tipAEDT) > now.getTime()).map(row => includeExpired ? row : ckWithBdlPilot(row));
 }
 function visibleBoxes(vis, admin) {
   return admin ? MEMBER_BOXES.map((b) => ({ id: b.id, title: b.title, hidden: !!vis[b.id] })) : MEMBER_BOXES.filter((b) => !vis[b.id]).map((b) => ({ id: b.id, title: b.title }));
@@ -4278,6 +4299,11 @@ blaBoot().then(async () => {
       .then(({ probeBdl }) => probeBdl(process.env.BALLDONTLIE_API_KEY))
       .then(({ stats, shots }) => console.log("BALLDONTLIE feed check: stats=" + stats + " shots=" + shots))
       .catch(() => console.log("BALLDONTLIE feed check: unavailable"));
+  }
+  if (seedLoaded() && process.env.BALLDONTLIE_API_KEY && process.env.NODE_ENV !== "test") {
+    void ckRunBdlPilot(kv(), process.env.BALLDONTLIE_API_KEY)
+      .then(result => console.log("BALLDONTLIE AI Watching pilot: " + result))
+      .catch(() => console.log("BALLDONTLIE AI Watching pilot: unavailable"));
   }
   blaServer.listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : "")));
 });
