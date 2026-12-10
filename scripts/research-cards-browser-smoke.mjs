@@ -24,7 +24,7 @@ const origin = `http://127.0.0.1:${port}`, tipAEDT = new Date(Date.now() + 36000
 const card = (id, player, values = {}) => ({ id, player, game: "EXA @ EXH", market: "Points", line: "Over 19.5", tip: "EXAMPLE upcoming game", tipAEDT, odds: null, verificationNote: "EXAMPLE stats awaiting verification", ...values });
 const batch = { batchId: "example-browser", rows: [
   card("example-rates", "EXAMPLE Rates", { l5: 100, l10: 80, l20: 75, exactSplits: { l5: { hit: 5, of: 5 }, l10: { hit: 8, of: 10 } }, seasonPct: 68.5, matchupGrade: "B+" }),
-  card("example-h2h", "EXAMPLE H2H", { l5: 80, l10: 70, l20: 60, h2h: 100, h2hSample: 1, exactSplits: { h2h: { hit: 1, of: 1 } } }),
+  card("example-h2h", "EXAMPLE H2H", { l5: 80, l10: 70, l20: 60, h2h: 100, h2hSample: 1, exactSplits: { h2h: { hit: 1, of: 1 } }, matchupGrade: "A-" }),
   card("example-pending", "EXAMPLE Pending", { l5: 80, h2h: 100, h2hSample: 2, exactSplits: { l5: { hit: 6, of: 5 }, l10: { hit: 8, of: 11 } }, seasonPct: 101, matchupGrade: "Unknown" }),
   card("example-expired", "EXAMPLE Expired", { tipAEDT: new Date(Date.now() - 3600000).toISOString() })
 ] };
@@ -74,13 +74,16 @@ try {
         assert.match(await rates.getAttribute("class"), /^rt-card is-watching$/);
         for (const selector of [".rt-h", ".rt-sub", ".rt-prop", ".rt-chips"]) assert.ok(await rates.locator(selector).count() > 0, "same original card structure: " + selector);
         const chips = await rates.locator(".rt-chip").allTextContents();
-        assert.deepEqual(chips, ["L55/5", "L108/10", "2026–2768.5%", "MatchupB+"]);
+        assert.deepEqual(chips, ["L55/5", "L108/10", "2026–2768.5%", "MatchupB"]);
         assert.doesNotMatch(await rates.innerText(), /\bH2H\b|\bL20\b|20\/20/);
         assert.equal(await rates.getByText("Pending verification", { exact: true }).count(), 0);
         assert.equal(await rates.locator(".rt-reason").count(), 0, "imported verification prose stays off member cards");
         assert.doesNotMatch(await rates.innerText(), /EXAMPLE stats awaiting verification/);
         const h2h = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE H2H", exact: true }) });
         assert.ok((await h2h.locator(".rt-chip").allTextContents()).includes("H2H1/1"));
+        assert.equal(await rates.getByTestId("rt-matchup-grade").getAttribute("class"), "rt-chip rt-matchup-b");
+        assert.equal(await h2h.getByTestId("rt-matchup-grade").innerText().then(t => t.replace(/\s+/g, "")), "MatchupA");
+        assert.equal(await h2h.getByTestId("rt-matchup-grade").getAttribute("class"), "rt-chip rt-matchup-a");
         const pending = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE Pending", exact: true }) });
         assert.equal(await pending.locator(".rt-chip").count(), 0, "missing rates never turn into 0% data");
         assert.equal(await pending.getByText("Pending verification", { exact: true }).count(), 0);
@@ -99,7 +102,7 @@ try {
           await rates.getByLabel("Decimal odds", { exact: true }).fill("");
           await rates.getByRole("button", { name: "Save odds", exact: true }).click();
           await rates.getByRole("button", { name: "Add odds", exact: true }).waitFor();
-          assert.deepEqual(await rates.locator(".rt-chip").allTextContents(), ["L55/5", "L108/10", "2026–2768.5%", "MatchupB+"]);
+          assert.deepEqual(await rates.locator(".rt-chip").allTextContents(), ["L55/5", "L108/10", "2026–2768.5%", "MatchupB"]);
         }
         const size = await page.evaluate(() => ({ width: innerWidth, body: document.body.scrollWidth, root: document.documentElement.scrollWidth }));
         assert.ok(size.body <= size.width + 1 && size.root <= size.width + 1, "no horizontal overflow: " + JSON.stringify(size));
