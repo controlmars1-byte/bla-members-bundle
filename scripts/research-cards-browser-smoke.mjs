@@ -76,14 +76,15 @@ try {
         const chips = await rates.locator(".rt-chip").allTextContents();
         assert.deepEqual(chips, ["L5100%", "L1080%", "L2075%"]);
         assert.doesNotMatch(await rates.innerText(), /\bH2H\b|8\/10|20\/20/);
-        await rates.getByText("Pending verification", { exact: true }).waitFor();
+        assert.equal(await rates.getByText("Pending verification", { exact: true }).count(), 0);
         assert.equal(await rates.locator(".rt-reason").count(), 0, "imported verification prose stays off member cards");
         assert.doesNotMatch(await rates.innerText(), /EXAMPLE stats awaiting verification/);
         const h2h = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE H2H", exact: true }) });
         assert.ok((await h2h.locator(".rt-chip").allTextContents()).includes("H2H100%"));
         const pending = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE Pending", exact: true }) });
         assert.equal(await pending.locator(".rt-chip").count(), 0, "missing rates never turn into 0% data");
-        assert.equal(await pending.getByText("Pending verification", { exact: true }).count(), 1);
+        assert.equal(await pending.getByText("Pending verification", { exact: true }).count(), 0);
+        assert.equal(await pending.locator("[data-testid=rt-verdict]").count(), 0, "imported research does not acquire a replacement approval badge");
         assert.equal(await rates.getByRole("button", { name: "Add odds", exact: true }).count(), admin ? 1 : 0);
         if (admin) {
           await rates.getByRole("button", { name: "Add odds", exact: true }).click();
