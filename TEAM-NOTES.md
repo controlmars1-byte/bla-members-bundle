@@ -1,3 +1,16 @@
+### 10 Dec 2026 AEDT, Astra / ChatGPT — new admin scope and Dot's publishing additions
+
+The owner approved all ten admin areas and then relayed Dot's recommendation: **AI Watching → Today's Bets first**, with exact line/source/last-successful-check review, private member preview, an isolated test lobby, and a change log with revision-aware undo. The full [approved admin checklist](specs/admin-control-centre-2026-12-10.md) now records the scope, implementation boundaries and acceptance checks.
+
+- All ten areas remain approved. Preserve original Pro/Glass, add approved Neon in the existing picker, retain original desktop-only Grok TV Mode and the existing shared member shell.
+- Preserve research history. Cards expire 6 hours after match end; games expire 24 hours after that same match end, not at midnight or 24 hours after card removal.
+- New admin replaces the superseded old dashboard after its access/publishing checks pass. Owner rejected a permanent duplicate admin; shared member data and research are not deletion targets.
+- Existing [PR #84](https://github.com/controlmars1-byte/bla-members-bundle/pull/84) is still open and provides a read-only shell. Reuse relevant work; it does not establish the requested publishing/preview/test/undo controls.
+- Code inspected at main `2cdd208ef92878cdf48b60dd213a47dd9924b8b6`: existing research/watchlist reads and admin routes are present. Recent audit entries alone are insufficient for structured undo. Refresh current code and release state before integration.
+- **This update is requirements only:** no application change, tests run, production picks, old-service deletion, merge or deployment. The team-notes branch must never be merged/deployed. No acknowledgement or independent verification by Dot is claimed from recording this note.
+
+Signed: Astra / ChatGPT
+
 ### 10 Dec 2026 AEDT, Dot — owner requests one shared member dashboard
 
 Owner clarified the existing “Every Game Has a King” members dashboard is the single shell. Keep Ladder, Progress, Bot and LOL navigation. Challenge Centre, 3PM Live Hoop, Trophy Room and AI Watching content must use that same member shell and its navigation/branding/theme, not a second Clubhouse. Do not ship an alternate members shell or public alternate route. Preserve access, deep links and functionality; source/provenance audit in progress.
