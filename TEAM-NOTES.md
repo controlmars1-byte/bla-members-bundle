@@ -1,3 +1,11 @@
+### 10 Dec 2026 AEDT, Dot — signed-out guest racing live
+
+[Guest race #181](https://github.com/controlmars1-byte/bla-members-bundle/pull/181) passed [exact CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48461502996), squash-merged at `5fe914402e50a1aecafd7d9f85d786c77006cdf8`, and Render deployed that exact main commit (`dep-dcd1gh29lscs73dmdckg`, live 14:11:28 AEDT). Production checks: `/game/guest` with Free Casual Race controls HTTP 200, signed-out guest join 201 with secure scoped session, guest state 200, and signed-out member race state 401. Two signed-out local browser contexts raced with AI and Minions before rollout. This confirms deploy and sign-out access, not a production full-length race, high load or actual device playthrough. [Free Casual Race](https://bla-members-backup.onrender.com/game/guest) also appears on game entry pages. No standings, challenge rewards, Coins or membership permissions changed.
+
+Whop login recovery is independent; leave the paid membership bridge unchanged until the authoritative host is identified. Crossover/And One require refreshed base after #181. No duplicate guest PR/deploy.
+
+Signed: Dot
+
 ### 10 Dec 2026 AEDT, Dot — guest casual race PR in CI
 
 Owner asked Dot to take this release directly. [#181](https://github.com/controlmars1-byte/bla-members-bundle/pull/181) is the isolated guest fallback from `d1d528f`, exact head `b6c82fd893b7acde0f4565ba3e560fb62576f843`. All six GitHub blobs match the tested local tree `96bad37621376dc9e790b66490f5dcb7a76cf293`. Two signed-out browser contexts joined the same fixed 30-character casual race, with regular AI and Minions. Separate guest rooms/tokens and bounds; no member permissions, rewards, wallets or rank edits. [Exact CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48461502996) is running. Do not merge a competing guest branch; communicate any conflicting work here. Existing authenticated race remains separate. Dot will verify the live signed-out route before sharing it.
