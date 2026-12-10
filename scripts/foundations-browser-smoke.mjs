@@ -71,8 +71,14 @@ let browser;
 try {
   await ready;
   browser=await chromium.launch({headless:true});
+  const scheduledTip=new Date(Date.now()+3600000).toISOString();
+  const esportsStatus={period:0,displayClock:'0:00',type:{name:'STATUS_SCHEDULED',state:'pre',completed:false,shortDetail:'Scheduled'}};
+  const watchEvent={id:'900700001',date:scheduledTip,status:esportsStatus,competitions:[{
+    competitors:[{homeAway:'away',team:{id:'991',abbreviation:'EXA'}},{homeAway:'home',team:{id:'992',abbreviation:'EXH'}}]
+  }]};
   for(const profile of [{name:'desktop',viewport:{width:1440,height:1000},isMobile:false,hasTouch:false},{name:'mobile',viewport:{width:390,height:844},isMobile:true,hasTouch:true}]){
     const context=await browser.newContext({viewport:profile.viewport,isMobile:profile.isMobile,hasTouch:profile.hasTouch,reducedMotion:'reduce'});
+    let watchLive=false;
     const errors=[],unexpectedRequests=[],unexpectedConsole=[];
     const page=await context.newPage();
     page.setDefaultTimeout(12000);
@@ -88,7 +94,10 @@ try {
       const url=new URL(route.request().url());
       const headers={'access-control-allow-origin':'*'};
       if(url.origin==='https://site.api.espn.com' && url.pathname==='/apis/site/v2/sports/basketball/nba/scoreboard'){
-        return route.fulfill({json:{events:[]},headers});
+        return route.fulfill({json:{events:[watchLive ? {...watchEvent,status:{...esportsStatus,period:1,type:{name:'STATUS_IN_PROGRESS',state:'in',completed:false,shortDetail:'In progress'}}} : watchEvent]},headers});
+      }
+      if(url.origin==='https://site.api.espn.com' && url.pathname==='/apis/site/v2/sports/basketball/nba/summary' && url.searchParams.get('event')===watchEvent.id){
+        return route.fulfill({json:{plays:[],boxscore:{players:[],teams:[]}},headers});
       }
       if(url.href==='https://open.er-api.com/v6/latest/USD'){
         return route.fulfill({json:{result:'success',base_code:'USD',time_last_update_utc:new Date().toUTCString(),rates:{USD:1,AUD:1.5}},headers});
@@ -124,11 +133,23 @@ try {
       assert.equal(await page.getByTestId('top-tv-mode').count(),profile.isMobile ? 0 : 1);
       await context.route(origin+'/api/watchlist',route=>route.fulfill({json:{rows:[{
         id:'example-watch-list-row',player:'EXAMPLE Test Player',team:'EXH',game:'EXA at EXH',
-        tip:'Upcoming',tipAEDT:new Date(Date.now()+3600000).toISOString(),market:'Points',line:'Over 20.5'
+        tip:'Upcoming',tipAEDT:scheduledTip,market:'Points',line:'Over 20.5'
       }]}}));
       await navigation.getByRole('button',{name:'AI Watching',exact:true}).click();
       await page.getByTestId('watch-list-row').filter({hasText:'EXAMPLE Test Player'}).waitFor();
-      await page.locator('[data-box="live-alerts"] [data-testid="daily-props"]').waitFor();
+      const activeWatch=page.locator('[data-box="live-alerts"]');
+      await activeWatch.getByTestId('live-alerts-empty').getByText(/No verified pregame alerts/).waitFor();
+      assert.equal(await activeWatch.getByTestId('live-alert').count(),0,'archived/unverified alert rows cannot appear active');
+      await activeWatch.getByTestId('daily-props').waitFor();
+      const propsBefore=await activeWatch.getByTestId('daily-props').innerText();
+      const watched=activeWatch.getByTestId('watch-list-row').filter({hasText:'EXAMPLE Test Player'});
+      const liveFeed=page.waitForResponse(r=>r.url().includes('/nba/scoreboard')&&r.request().method()==='GET');
+      watchLive=true;
+      await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+      await liveFeed;
+      await watched.waitFor({state:'detached'});
+      assert.equal(await activeWatch.getByTestId('daily-props').innerText(),propsBefore,'start only removes the active research card');
+      assert.ok(await page.evaluate(()=>fetch('/api/watchlist').then(r=>r.json()).then(j=>j.rows.some(row=>row.id==='example-watch-list-row'))),'the research record remains in its read-only source');
       assert.equal(await page.locator('.ck-shell,.ck-new-nav').count(),0);
       await page.getByTestId('settings-btn').click();
       const styles=page.getByTestId('settings-styles');
