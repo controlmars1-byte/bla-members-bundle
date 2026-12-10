@@ -28,7 +28,8 @@ export function eligibleExistingCard(card,target,now){
 export function resolveBdlCard(card,target,{games,players}={},now){
   if(!eligibleExistingCard(card,target,now)||!Array.isArray(games)||!Array.isArray(players))return null;
   const [away,home]=matchup(card.game).split('@');
-  const exactGames=games.filter(g=>g?.date===target.providerDate&&
+  const dates=new Set([target.providerDate,new Date(timestamp(target.tipUTC)).toISOString().slice(0,10)]);
+  const exactGames=games.filter(g=>dates.has(g?.date)&&
     g.visitor_team?.abbreviation===away&&g.home_team?.abbreviation===home&&
     timestamp(g.datetime)===timestamp(target.tipUTC));
   if(exactGames.length!==1)return null;
@@ -96,24 +97,29 @@ export function overlayBdlCardCounts(card,splits){
 }
 
 /** query(path, params) -> paginated data[]; use the server's private provider client and cache. */
-export async function enrichSingleBdlPointsCard(cards,target,query,now){
+export async function enrichSingleBdlPointsCard(cards,target,query,now,report=(code)=>console.log('BALLDONTLIE AI Watching lookup: '+code)){
   if(!Array.isArray(cards)||typeof query!=='function')return cards;
   const matches=cards.map((c,i)=>eligibleExistingCard(c,target,now)?i:-1).filter(i=>i!==-1);
-  if(matches.length!==1)return cards;
+  if(matches.length!==1){report(matches.length?'ambiguous-card':'no-eligible-card');return cards;}
   const i=matches[0], card=cards[i];
   try{
+    const [first_name,...tail]=target.player.trim().split(/\s+/),last_name=tail.join(' ');
+    if(!last_name){report('unrecognised-name');return cards;}
+    const dates=[...new Set([target.providerDate,new Date(timestamp(target.tipUTC)).toISOString().slice(0,10)])];
     const [games,players]=await Promise.all([
-      query('/v1/games',{dates:[target.providerDate]}),
-      query('/v1/players',{search:target.player}),
+      query('/v1/games',{dates}),
+      query('/v1/players',{first_name,last_name}),
     ]);
+    if(!games?.length){report('fixture-day-empty');return cards;}
+    if(!players?.length){report('player-search-empty');return cards;}
     const binding=resolveBdlCard(card,target,{games,players},now);
-    if(!binding)return cards;
+    if(!binding){report('fixture-or-roster-mismatch');return cards;}
     const logs=await query('/v1/stats',{player_ids:[binding.playerId],seasons:[binding.season],
-      postseason:false,end_date:binding.date});
+      end_date:binding.date});
     const enriched=overlayBdlCardCounts(card,pointsSplitsFromBdl(binding,logs));
-    if(enriched===card)return cards;
+    if(enriched===card){report('no-complete-game-windows');return cards;}
     const out=cards.slice();out[i]=enriched;return out;
-  }catch{return cards;}
+  }catch{report('provider-read-failed');return cards;}
 }
 
 export function createBdlCountsQuery(key, request = fetch) {
