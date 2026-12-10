@@ -9,8 +9,8 @@
   <script type="importmap">
   {
     "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
     }
   }
   </script>
@@ -26,6 +26,7 @@
         <div class="hud-clock">
           <span id="timer">00:00.00</span>
           <span id="status" class="status">READY</span>
+          <span id="local-bot-place" class="local-bot-place" hidden></span>
           <strong id="rocket-mode" class="rocket-mode" hidden>ROCKET MODE</strong>
           <span id="rocket-status" class="benched-sr" role="status" aria-live="polite"></span>
         </div>
@@ -62,6 +63,22 @@
         <p class="copy" id="ov-copy">You run automatically. One thumb: tap to jump, slide left/right to steer, flick down to dive.</p>
         <div id="characters" class="characters"></div>
         <ol id="results" class="results" hidden></ol>
+        <div class="local-bot-settings">
+          <label for="local-race-mode">Race mode</label>
+          <select id="local-race-mode" aria-describedby="local-bot-note">
+            <option value="solo" selected>Solo Time Trial</option>
+            <option value="bots">Local Bot Race</option>
+          </select>
+          <div id="local-bot-settings-count" hidden>
+            <label for="local-bot-count">Bot racers</label>
+            <select id="local-bot-count">
+              <option value="5" selected>5 bots</option>
+              <option value="10">10 bots</option>
+              <option value="20">20 bots</option>
+            </select>
+          </div>
+          <p id="local-bot-note">Local Bot Race is you versus computer racers on the same course. It does not use multiplayer or save a Solo time.</p>
+        </div>
         <div class="buttons">
           <button id="btn-start" class="primary" type="button">START RUN →</button>
           <button id="btn-perf" class="secondary" type="button">PERF LOG</button>
