@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { makeRacePlayback, racerPoseMode } from "../shared/race-playback.js";
+import { makeRacePlayback, racerPoseMode, raceChaseBlend } from "../shared/race-playback.js";
 
 const STEP = 1000 / 60;
 const frame = (tick, {round=1, id="a", phase="race", held=[], z=tick/2}={}) => ({
@@ -139,4 +139,18 @@ test("a burst of backlogged ticks cannot evict the active lower bound and jump t
   for(let tick=12;tick<=72;tick+=6)p.push(frame(tick),150+tick);
   const next=p.sample(220);
   assert.ok(next.ms-first.ms<57,next.ms-first.ms);
+});
+
+test("online camera converges by elapsed time rather than render frame count",()=>{
+  const settle=(hz, blend=raceChaseBlend)=>{
+    let z=0;
+    for(let n=0;n<hz/2;n++)z+=(10-z)*blend(1000/hz);
+    return z;
+  };
+  assert.equal(raceChaseBlend(1000/60),.25);
+  assert.ok(Math.abs(settle(60)-settle(20))<1e-9);
+  assert.ok(settle(20)>settle(20,()=>.25)+.5);
+  assert.equal(raceChaseBlend(Infinity),0);
+  assert.equal(raceChaseBlend(-1),0);
+  assert.equal(raceChaseBlend(600),raceChaseBlend(100));
 });
