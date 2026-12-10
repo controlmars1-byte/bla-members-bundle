@@ -31,6 +31,6 @@ export function verifyOwnOpeningLine({gameId,playerId,propType,vendor,tipAt}, op
   const rows=matching.map(x=>({ownOpeningLine:lineNumber(x.line_value), openedAt:time(x.opened_at)}));
   if(rows.some(x=>!Number.isFinite(x.ownOpeningLine)||!Number.isFinite(x.openedAt))) return null;
   const pre=rows.filter(x=>x.openedAt<tipAt).sort((a,b)=>a.openedAt-b.openedAt);
-  if(!pre.length||pre.some(x=>x.openedAt===pre[0].openedAt&&x.ownOpeningLine!==pre[0].ownOpeningLine)) return null;
+  if(!pre.length||pre.some(x=>x.ownOpeningLine!==pre[0].ownOpeningLine)) return null;
   return {...pre[0],lineVerified:true};
 }

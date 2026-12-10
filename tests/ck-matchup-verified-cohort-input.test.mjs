@@ -19,4 +19,6 @@ test('own line requires the correct game, player, market, source and opens befor
  assert.equal(verifyOwnOpeningLine(l,[line]).ownOpeningLine,14.5);
  for(const x of [{game_id:91},{player_id:2},{vendor:'different'},{prop_type:'rebounds'},{market:{type:'milestone'}},{opened_at:dt},{line_value:''}]) assert.equal(verifyOwnOpeningLine(l,[{...line,...x}]),null);
  assert.equal(verifyOwnOpeningLine(l,[line,{...line,line_value:'12.5'}]),null);
+ assert.equal(verifyOwnOpeningLine(l,[line,{...line,line_value:'12.5',opened_at:'2026-12-10T18:00:00Z'}]),null);
+ assert.equal(verifyOwnOpeningLine(l,[line,{...line,opened_at:'2026-12-10T18:00:00Z'}]).ownOpeningLine,14.5);
 });
