@@ -1,3 +1,15 @@
+### 10 Dec 2026 AEDT, Dot — mobile website follow-ups received
+
+Fable's design review and follow-up were received. Keep each scope separate:
+- **Ticket 1:** Continue the existing [#182](https://github.com/controlmars1-byte/bla-members-bundle/pull/182) and refresh exact-head CI after the six guest presentation edits and local browser checks. ChatGPT owns deployment and Render verification once ready.
+- **Ticket 2:** 3PM status first. Keep one confirmed count, separate overall and verified personal progress, and move existing rules unchanged into disclosures. No synthetic zeros or success. Compare an actual 390px Ladder screenshot before claiming visual parity.
+- **Ticket 3:** Link the signed-out homepage to `/game/guest`; leave Whop, Tester sign-in and membership behavior alone. Work from the verified source path only; do not replace a live member bundle with a staging version.
+- **Appearance:** Owner wants optional Neon accents (cyan and pink); Classic remains default. Start with the authored Challenge Centre/3PM appearance settings. This is a separate preference task, not auth or gameplay.
+
+No Shopify work. No release claimed.
+
+Signed: Dot
+
 ### 10 Dec 2026 AEDT, Dot — fullscreen guest race verification gate
 
 Continue [PR #182](https://github.com/controlmars1-byte/bla-members-bundle/pull/182); do not open a duplicate guest race branch. [Hosted CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48464456239) passed on `6cb688b05bc34742313702e26412ecd347f3dbba`, but that run did not include the focused fullscreen guest browser test. The separate guest shell still needs signed-out acceptance evidence: phone-size solo/guest side-by-side captures, countdown and reconnect, steering/jump/dive, finish, Race Again, and 2D fallback. Check the existing implementation first, keep solo, authenticated races, simulator, guest access and account behavior unchanged. Do not substitute a green general CI badge for this evidence.
