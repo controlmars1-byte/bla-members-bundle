@@ -1,0 +1,113 @@
+// Synthetic research cards on an isolated server, using the actual member UI.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+import { pbkdf2Sync, randomBytes } from "node:crypto";
+import { createServer } from "node:net";
+import { chromium } from "playwright";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const work = mkdtempSync(join(tmpdir(), "ck-research-browser-"));
+const password = "research-browser-only";
+const hash = () => { const salt = randomBytes(16); return `pbkdf2-sha256$100000$${salt.toString("base64url")}$${pbkdf2Sync(password, salt, 100000, 32, "sha256").toString("base64url")}`; };
+const source = readFileSync(join(ROOT, "server.mjs"), "utf8"), anchor = '    roles: ["member"],\n    iat: nowSec,';
+assert.equal(source.split(anchor).length, 2);
+writeFileSync(join(work, "server.mjs"), source.replace(anchor, '    roles: matched.user.startsWith("boss") ? ["admin", "member"] : ["member"],\n    iat: nowSec,'));
+symlinkSync(join(ROOT, "site"), join(work, "site"));
+symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
+const port = await new Promise(resolvePort => { const server = createServer(); server.listen(0, "127.0.0.1", () => { const port = server.address().port; server.close(() => resolvePort(port)); }); });
+const origin = `http://127.0.0.1:${port}`, tipAEDT = new Date(Date.now() + 3600000).toISOString();
+const card = (id, player, values = {}) => ({ id, player, game: "EXA @ EXH", market: "Points", line: "Over 19.5", tip: "EXAMPLE upcoming game", tipAEDT, odds: null, verificationNote: "EXAMPLE stats awaiting verification", ...values });
+const batch = { batchId: "example-browser", rows: [
+  card("example-rates", "EXAMPLE Rates", { l5: 100, l10: 80, l20: 75 }),
+  card("example-h2h", "EXAMPLE H2H", { l5: 80, l10: 70, l20: 60, h2h: 100, h2hSample: 1 }),
+  card("example-pending", "EXAMPLE Pending"),
+  card("example-expired", "EXAMPLE Expired", { tipAEDT: new Date(Date.now() - 3600000).toISOString() })
+] };
+const seed = { career: { startDate: "2026-01-01", startBankroll: 100, bets: [] }, kv: {} };
+const child = spawn(process.execPath, ["server.mjs"], { cwd: work, env: {
+  PATH: process.env.PATH || "", NODE_ENV: "test", PORT: String(port), SITE_ORIGIN: origin,
+  SESSION_SECRET: randomBytes(48).toString("base64url"), DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
+  TEST_MEMBER_USER: "member@example.com", TEST_MEMBER_PASSWORD_HASH: hash(), TEST_MEMBER_USER_2: "boss@example.com", TEST_MEMBER_PASSWORD_HASH_2: hash(),
+  BLA_AI_WATCHING_CARDS: JSON.stringify(batch), BLA_DATA_DIR: work, BLA_BLT_NO_TIMER: "1"
+}, stdio: ["ignore", "pipe", "pipe"] });
+let output = "";
+const ready = new Promise((resolveReady, reject) => { const timer = setTimeout(() => reject(new Error("server did not start: " + output)), 15000); const read = data => { output += String(data); if (output.includes("members server up")) { clearTimeout(timer); resolveReady(); } }; child.stdout.on("data", read); child.stderr.on("data", read); child.once("exit", code => { clearTimeout(timer); reject(new Error("server exited " + code + ": " + output)); }); });
+const artifactDir = process.env.ARTIFACT_DIR ? resolve(process.env.ARTIFACT_DIR) : null;
+if (artifactDir) mkdirSync(artifactDir, { recursive: true });
+let browser;
+try {
+  await ready;
+  browser = await chromium.launch({ headless: true, executablePath: process.env.PILOT_CHROMIUM_PATH || undefined });
+  for (const profile of [
+    { name: "desktop", viewport: { width: 1440, height: 1000 }, isMobile: false, hasTouch: false },
+    { name: "phone", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+  ]) {
+    for (const admin of [false, true]) {
+      const context = await browser.newContext({ viewport: profile.viewport, isMobile: profile.isMobile, hasTouch: profile.hasTouch, reducedMotion: "reduce" });
+      const errors = [], page = await context.newPage();
+      page.setDefaultTimeout(12000); page.on("pageerror", error => errors.push(error.message));
+      await context.route(url => url.origin !== origin, route => {
+        const url = new URL(route.request().url());
+        return route.fulfill({ json: url.hostname === "open.er-api.com" ? { result: "success", rates: { USD: 1, AUD: 1.5 } } : { events: [], boxscore: { players: [], teams: [] } }, headers: { "access-control-allow-origin": "*" } });
+      });
+      await context.route(origin + "/api/nba*", route => route.fulfill({ json: { scoreboard: { games: [] }, game: null } }));
+      try {
+        const response = await context.request.post(origin + "/api/auth/test-login", { headers: { origin }, data: { username: admin ? "boss@example.com" : "member@example.com", password } });
+        assert.equal(response.status(), 200);
+        await page.goto(origin, { waitUntil: "domcontentloaded" });
+        const nav = page.locator(profile.isMobile ? ".mb-tabbar" : ".mb-side");
+        await nav.getByRole("button", { name: "AI Watching", exact: true }).click();
+        const area = page.locator('[data-box="live-alerts"]');
+        const group = area.getByTestId("aw-game").filter({ hasText: "EXA @ EXH" });
+        await group.locator("summary").click();
+        const cards = group.getByTestId("rt-card");
+        await cards.first().waitFor();
+        assert.equal(await cards.count(), 3);
+        assert.equal(await area.getByText("EXAMPLE Expired", { exact: true }).count(), 0);
+        assert.equal(await area.getByTestId("live-alerts-empty").count(), 0, "no contradictory empty alert beside available cards");
+        const rates = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE Rates", exact: true }) });
+        assert.match(await rates.getAttribute("class"), /^rt-card is-watching$/);
+        for (const selector of [".rt-h", ".rt-sub", ".rt-prop", ".rt-chips"]) assert.ok(await rates.locator(selector).count() > 0, "same original card structure: " + selector);
+        const chips = await rates.locator(".rt-chip").allTextContents();
+        assert.deepEqual(chips, ["L5100%", "L1080%", "L2075%"]);
+        assert.doesNotMatch(await rates.innerText(), /\bH2H\b|8\/10|20\/20/);
+        await rates.getByText("Pending verification", { exact: true }).waitFor();
+        const h2h = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE H2H", exact: true }) });
+        assert.ok((await h2h.locator(".rt-chip").allTextContents()).includes("H2H100%"));
+        const pending = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE Pending", exact: true }) });
+        assert.equal(await pending.locator(".rt-chip").count(), 0, "missing rates never turn into 0% data");
+        assert.equal(await pending.getByText("Pending verification", { exact: true }).count(), 1);
+        assert.equal(await rates.getByRole("button", { name: "Add odds", exact: true }).count(), admin ? 1 : 0);
+        if (admin) {
+          await rates.getByRole("button", { name: "Add odds", exact: true }).click();
+          await rates.getByLabel("Decimal odds", { exact: true }).fill("1.91");
+          await rates.getByLabel("Bookmaker", { exact: true }).fill("EXAMPLE Book");
+          await rates.getByRole("button", { name: "Save odds", exact: true }).click();
+          await rates.getByRole("button", { name: "Edit odds", exact: true }).waitFor();
+          assert.ok((await rates.locator(".rt-chip").allTextContents()).includes("EXAMPLE Book1.91"));
+          const saved = await context.request.get(origin + "/api/research");
+          assert.equal((await saved.json()).research.testerCards.find(c => c.id === "example-rates").odds, 1.91);
+          await rates.getByRole("button", { name: "Edit odds", exact: true }).click();
+          await rates.getByLabel("Decimal odds", { exact: true }).fill("");
+          await rates.getByRole("button", { name: "Save odds", exact: true }).click();
+          await rates.getByRole("button", { name: "Add odds", exact: true }).waitFor();
+          assert.deepEqual(await rates.locator(".rt-chip").allTextContents(), ["L5100%", "L1080%", "L2075%"]);
+        }
+        const size = await page.evaluate(() => ({ width: innerWidth, body: document.body.scrollWidth, root: document.documentElement.scrollWidth }));
+        assert.ok(size.body <= size.width + 1 && size.root <= size.width + 1, "no horizontal overflow: " + JSON.stringify(size));
+        assert.equal(await page.locator(".ck-shell,.ck-new-nav").count(), 0, "original shared member shell");
+        assert.deepEqual(errors, [], "no uncaught browser errors");
+        if (artifactDir) await page.screenshot({ path: join(artifactDir, `research-${profile.name}-${admin ? "admin" : "member"}.png`), fullPage: true });
+        console.log(`Research cards PASS: ${profile.name}, ${admin ? "admin" : "member"}, original card layout, percentage chips, optional H2H, blank odds, ${admin ? "save/clear price verified" : "no edit control"}.`);
+      } finally { await context.close(); }
+    }
+  }
+} finally {
+  if (browser) await browser.close();
+  child.kill("SIGTERM");
+}

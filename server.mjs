@@ -1889,6 +1889,59 @@ function publicResearch(doc) {
   delete out.officialPick;
   return out;
 }
+// Owner-published research cards are kept outside the public code bundle.
+// Import batches append to their own history; existing research and bets are untouched.
+const CK_CARD_BATCHES = "research/card-batches/v1";
+const CK_CARD_EDITS = "research/card-edits/v1";
+function ckCardText(value, max) {
+  return typeof value === "string" ? value.replace(/[<>]/g, "").trim().slice(0, max) : "";
+}
+function ckCardPercent(value) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100 ? Math.round(value * 10) / 10 : null;
+}
+function ckCardRow(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const id = ckCardText(raw.id, 100), player = ckCardText(raw.player, 80), game = ckCardText(raw.game, 60);
+  const market = ckCardText(raw.market, 60), line = ckCardText(raw.line, 30), tipAEDT = ckCardText(raw.tipAEDT, 40);
+  if (!id || !player || !game || !market || !line || !Number.isFinite(Date.parse(tipAEDT))) return null;
+  const h2h = ckCardPercent(raw.h2h);
+  return { id, player, game, market, line, tipAEDT,
+    tip: ckCardText(raw.tip, 60), l5: ckCardPercent(raw.l5), l10: ckCardPercent(raw.l10), l20: ckCardPercent(raw.l20),
+    ...(h2h !== null ? { h2h, ...(Number.isInteger(raw.h2hSample) && raw.h2hSample > 0 ? { h2hSample: raw.h2hSample } : {}) } : {}),
+    odds: null, bookmaker: null, priceReadAt: null,
+    verificationStatus: "pending", verificationNote: ckCardText(raw.verificationNote, 300) || "Stats awaiting verification"
+  };
+}
+async function ckImportCardBatch(store) {
+  const raw = process.env.BLA_AI_WATCHING_CARDS;
+  if (!raw) return;
+  try {
+    if (raw.length > 200000) throw new Error("batch too large");
+    const source = JSON.parse(raw), batchId = ckCardText(source.batchId, 100);
+    if (!batchId || !Array.isArray(source.rows) || !source.rows.length || source.rows.length > 100) throw new Error("invalid batch");
+    const rows = source.rows.map(ckCardRow);
+    if (rows.some(row => !row) || new Set(rows.map(row => row.id)).size !== rows.length) throw new Error("invalid rows");
+    const history = await store.get(CK_CARD_BATCHES) || { batches: [] };
+    const batches = Array.isArray(history.batches) ? history.batches : [];
+    if (batches.some(batch => batch.batchId === batchId)) return;
+    await store.set(CK_CARD_BATCHES, { batches: [...batches, { batchId, importedAt: new Date().toISOString(), rows }] });
+    console.log(`research cards: imported ${rows.length} cards`);
+  } catch (error) {
+    console.error("research cards: import rejected; existing data retained");
+  }
+}
+async function ckResearchCards(store, now, includeExpired = false) {
+  const history = await store.get(CK_CARD_BATCHES) || { batches: [] };
+  const edits = await store.get(CK_CARD_EDITS) || {};
+  const cards = new Map();
+  for (const batch of Array.isArray(history.batches) ? history.batches : []) {
+    for (const raw of Array.isArray(batch.rows) ? batch.rows : []) {
+      const row = ckCardRow(raw);
+      if (row) cards.set(row.id, { ...row, ...(edits[row.id] || {}) });
+    }
+  }
+  return [...cards.values()].filter(row => includeExpired || Date.parse(row.tipAEDT) > now.getTime());
+}
 function visibleBoxes(vis, admin) {
   return admin ? MEMBER_BOXES.map((b) => ({ id: b.id, title: b.title, hidden: !!vis[b.id] })) : MEMBER_BOXES.filter((b) => !vis[b.id]).map((b) => ({ id: b.id, title: b.title }));
 }
@@ -3064,7 +3117,30 @@ async function handle(req, deps) {
       if (m !== "GET") return deny(405, "GET only");
       if (!shown(vis, admin, "research") && !shown(vis, admin, "ai-watching")) return deny(403, "Not available");
       const doc = await kv2.get(K.research);
-      return json2(200, { research: doc && typeof doc === "object" ? publicResearch(doc) : null });
+      const testerCards = await ckResearchCards(kv2, now);
+      const published = doc && typeof doc === "object" ? publicResearch(doc) : null;
+      return json2(200, { research: testerCards.length ? { ...(published || {}), testerCards } : published });
+    }
+    case "admin/research-card": {
+      if (!admin) return deny(403, "Admins only");
+      if (m !== "PUT") return deny(405, "PUT only");
+      const b = await body(req), id = ckCardText(b.id, 100);
+      const cards = await ckResearchCards(kv2, now, true);
+      const card = cards.find(row => row.id === id);
+      if (!card) return deny(404, "No such research card");
+      if (b.odds === undefined) return deny(400, "odds required; use null to clear");
+      const odds = b.odds === null || b.odds === "" ? null : num2(b.odds);
+      if (b.odds !== null && b.odds !== "" && (odds === null || odds < 1.01 || odds > 1000)) return deny(400, "Odds must be decimal 1.01 to 1000");
+      const bookmaker = ckCardText(b.bookmaker, 60) || null;
+      const priceReadAt = ckCardText(b.priceReadAt, 40) || null;
+      if (odds !== null && (!bookmaker || !priceReadAt || !Number.isFinite(Date.parse(priceReadAt)) || Date.parse(priceReadAt) > now.getTime() + 60000)) return deny(400, "A price needs its bookmaker and checked time");
+      return blaLocked("research-card-edits", async () => {
+        const previous = await kv2.get(CK_CARD_EDITS) || {};
+        const edit = { odds, bookmaker: odds === null ? null : bookmaker, priceReadAt: odds === null ? null : priceReadAt };
+        await kv2.set(CK_CARD_EDITS, { ...previous, [id]: edit });
+        await blaAudit(kv2, user, "research.price", `${id}: ${odds === null ? "price cleared" : "price updated"}`);
+        return json2(200, { card: { ...card, ...edit } });
+      });
     }
     case "watchlist": {
       if (m !== "GET") return deny(405, "GET only");
@@ -4157,4 +4233,7 @@ async function blaBoot() {
   }
   console.error("members storage: DATABASE NOT REACHABLE, running from memory only");
 }
-blaBoot().then(() => blaServer.listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : ""))));
+blaBoot().then(async () => {
+  if (seedLoaded()) await ckImportCardBatch(kv());
+  blaServer.listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : "")));
+});

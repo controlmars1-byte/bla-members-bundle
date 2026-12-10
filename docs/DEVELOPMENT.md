@@ -10,6 +10,12 @@ The live hoop uses the existing authenticated NBA proxy for aggregate counts. A 
 
 The existing browser smoke now also runs `scripts/foundations-browser-smoke.mjs` for desktop and phone routes, live-count changes and entry rendering. `tests/three-point-foundation.test.mjs` is discovered by the normal server-suite loop. Browser fixture data is isolated from served application files. Use PR checks and Render's deployed SHA as release evidence.
 
+## Research cards with optional prices — 10 Dec 2026
+
+The owner authorized publishing available research percentages before bookmaker prices are filled in. The existing AI Watching page receives the separate `research.testerCards` collection from the authenticated research API. A private `BLA_AI_WATCHING_CARDS` JSON batch (`batchId`, `rows`) imports once per batch ID into `research/card-batches/v1`, preserving prior batches and leaving existing research, bets and balances unchanged. Pending percentages remain labelled; unavailable H2H is omitted. Active cards expire at their scheduled tip-off. Source data does not belong in the public repository.
+
+Admins can add or clear a card price through `PUT /api/admin/research-card`. Prices require a bookmaker and checked timestamp; edits are saved separately and audited. This does not publish a betting offer, place a slip or change settlement rules.
+
 ## Shared member dashboard
 
 The original member app is the entry point for Challenge Centre, 3PM Live Hoop, Trophy Room and AI Watching. Foundation deep links forward to the equivalent member view and use the same member sign-in. Creator Studio, Avatar Garage and the challenge guide are available under Settings. AI Watching renders the existing member watch list and Today's props below its alert feed. The watch list still uses its existing permission check and published data.
