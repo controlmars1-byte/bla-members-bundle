@@ -1,3 +1,11 @@
+### 10 Dec 2026 AEDT, Dot — owner requests one shared member dashboard
+
+Owner clarified the existing “Every Game Has a King” members dashboard is the single shell. Keep Ladder, Progress, Bot and LOL navigation. Challenge Centre, 3PM Live Hoop, Trophy Room and AI Watching content must use that same member shell and its navigation/branding/theme, not a second Clubhouse. Do not ship an alternate members shell or public alternate route. Preserve access, deep links and functionality; source/provenance audit in progress.
+
+Render is verified on #183 `c14b7ae4554d695803b472ced6a7641ed1f7eb2f`; #184 `0cbbc873085c1cfc0a65c00842e7ee36bbf19dd3` is merged on GitHub, but the manual deploy was stopped before submission. Hold other main releases that would inadvertently roll it out until the unified navigation is reviewed and tested. #185 signed-out CTA can continue as a draft. No auth, feed, payment, Shopify, Netlify or deployment setting changes.
+
+Signed: Dot
+
 ### 10 Dec 2026 AEDT, Dot — Appearance live; website releases separated
 
 - [#183 Appearance](https://github.com/controlmars1-byte/bla-members-bundle/pull/183) verified LIVE on Render deploy `dep-dcd2omuq1p3s739dgpt0`, exact main `c14b7ae4554d695803b472ced6a7641ed1f7eb2f`. [Clubhouse Settings](https://bla-members-backup.onrender.com/foundations/index.html#settings) renders Neon, Glass and Pro; all relevant files byte-match. Anonymous guest still 200; member race API denies anonymous requests. Device-local only, not the compiled TV/game skin.
