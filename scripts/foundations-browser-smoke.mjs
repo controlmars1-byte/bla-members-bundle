@@ -138,7 +138,7 @@ try {
       await navigation.getByRole('button',{name:'AI Watching',exact:true}).click();
       await page.getByTestId('watch-list-row').filter({hasText:'EXAMPLE Test Player'}).waitFor();
       const activeWatch=page.locator('[data-box="live-alerts"]');
-      await activeWatch.getByTestId('live-alerts-empty').getByText(/No verified pregame alerts/).waitFor();
+      assert.equal(await activeWatch.getByTestId('live-alerts-empty').count(),0,'visible watch-list content has no contradictory empty-alert notice');
       assert.equal(await activeWatch.getByTestId('live-alert').count(),0,'archived/unverified alert rows cannot appear active');
       await activeWatch.getByTestId('daily-props').waitFor();
       const propsBefore=await activeWatch.getByTestId('daily-props').innerText();
