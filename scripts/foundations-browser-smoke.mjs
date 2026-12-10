@@ -44,7 +44,14 @@ const assertNoOverflow=async(page,label)=>{
   const widths=await page.evaluate(()=>({body:document.body.scrollWidth,root:document.documentElement.scrollWidth,viewport:window.innerWidth}));
   assert.ok(widths.body<=widths.viewport+1 && widths.root<=widths.viewport+1,`${label} horizontal overflow: ${JSON.stringify(widths)}`);
 };
-const capture=async(page,name)=>{if(artifactDir) await page.screenshot({path:join(artifactDir,`${name}.png`),fullPage:true});};
+const capture=async(page,name)=>{
+  if(!artifactDir) return;
+  // Keep the current controls and keyboard focus intact; reset only the scroll
+  // position so sticky headers appear at the top of a full-page screenshot.
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.waitForFunction(()=>window.scrollY===0);
+  await page.screenshot({path:join(artifactDir,`${name}.png`),fullPage:true});
+};
 const openRoute=async(page,hash,readySelector)=>{
   await page.goto(`${origin}/foundations/index.html${hash ? '#'+hash : ''}`,{waitUntil:'domcontentloaded'});
   await page.locator(readySelector).waitFor();
@@ -129,6 +136,15 @@ try {
 
       await openRoute(page,'settings','[data-unit-form]');
       assert.equal(await page.locator('[aria-label="Three-step challenge guide"] article').count(),3,'three-step in-app guide is present');
+      const guideGeometry=await page.locator('.ck-howto-guide article').evaluateAll(cards=>cards.map(card=>{
+        const heading=card.querySelector('h2').getBoundingClientRect();
+        const paragraph=card.querySelector('p').getBoundingClientRect();
+        return {headingBottom:heading.bottom,paragraphTop:paragraph.top};
+      }));
+      assert.equal(guideGeometry.length,3);
+      for(const [index,geometry] of guideGeometry.entries()){
+        assert.ok(geometry.paragraphTop>=geometry.headingBottom-1,`${profile.name} Settings guide ${index+1} paragraph overlaps its heading: ${JSON.stringify(geometry)}`);
+      }
       await page.locator('#virtual-unit-size').fill('10');
       await page.locator('#virtual-unit-count').fill('2');
       assert.equal(await page.locator('[data-unit-result]').textContent(),'20 virtual Coins planned','virtual-unit planning calculation');

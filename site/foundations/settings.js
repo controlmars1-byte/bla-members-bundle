@@ -14,7 +14,7 @@ Virtual Coins per unit:
 
 export function mountSettings(container, { notify } = {}) {
   container.innerHTML = `<header class="ck-view-heading"><p class="ck-eyebrow">SETTINGS / HOW TO</p><h1>Know your challenge.</h1><p>Three steps to follow Tiffany's in-app challenges and understand virtual units.</p><span class="ck-chip">Planning guide · No account changes</span></header>
-    <section class="ck-feature-grid" aria-label="Three-step challenge guide">
+    <section class="ck-feature-grid ck-howto-guide" aria-label="Three-step challenge guide">
       <article class="ck-feature-card"><span class="ck-feature-index">01 / READ THE ROUND</span><h2>Choose your view.</h2><p>Open a posted COURT-KINGZ challenge. Check the player, game, overall goal and your own accepted entry. A preview is still waiting for a live round.</p><a class="ck-inline-link" href="#challenges">Open the Challenge Centre ↗</a></article>
       <article class="ck-feature-card"><span class="ck-feature-index">02 / UNDERSTAND UNITS</span><h2>Make the numbers clear.</h2><p>A unit is a planning size. Multiply virtual Coins per unit by the published number of units. This calculator does not spend Coins or enter a challenge.</p><a class="ck-inline-link" href="#settings" data-focus-calculator>Use the virtual-unit calculator ↓</a></article>
       <article class="ck-feature-card"><span class="ck-feature-index">03 / FOLLOW THE GAME</span><h2>Watch your progress.</h2><p>The made-three counter updates even before your entry qualifies. Its green state follows your accepted line; the round goal is shown separately. Final results need confirmation.</p><a class="ck-inline-link" href="#three-point-made">Open the live hoop ↗</a></article>
