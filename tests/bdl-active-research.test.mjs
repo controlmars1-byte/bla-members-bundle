@@ -40,7 +40,7 @@ test('no duplicate, unmatched or unauthorised data becomes a live display change
  const odd={...card,market:'Unknown',line:'15+'};assert.equal(parseActiveCard(odd,now),null);
 });
 test('snapshot needs complete windows and a real denominator, never fills missing with zeros',async()=>{
- const r=await collectVerifiedCards([card],async (path,args)=>path==='/v1/stats'?logs.map(x=>({...x,min:null})):reader()(path,args),now);
+ const r=await collectVerifiedCards([card],async (path,args)=>path==='/v1/stats'?logs.map(x=>({...x,min:null,pts:0,ast:0})):reader()(path,args),now);
  assert.equal(r.cards.size,0);
 });
 
@@ -65,4 +65,13 @@ test('reports stages for the requested names without serializing props, picks, o
  const r=await collectVerifiedCards([row],async(path,args)=>path==='/v1/players/active'?[provider]:reader()(path,args),now);
  assert.deepEqual(r.summary.focus.donovan,{cards:1,parsed:1,fixture:1,roster:1,history:1,l5:1,l10:1,h2h:1,season:1,gradeOnCard:1});
  for(const part of [row.id,row.line,row.matchupGrade]) assert(!JSON.stringify(r.summary).includes(part));
+});
+test('tracked aliases keep exact fixture and report dates without exposing a market or line',async()=>{
+ const row={...card,player:'Michael Porter Jr'};
+ const provider={...p,first_name:'Michael',last_name:'Porter Jr.'};
+ const examples=logs.map(x=>x.game.id===10?{...x,min:null,pts:0,ast:0}:x);
+ const r=await collectVerifiedCards([row],async(path,args)=>path==='/v1/players/active'?[provider]:path==='/v1/stats'?examples:reader()(path,args),now);
+ assert.equal(r.summary.focus.porter.roster,1);
+ assert.deepEqual(r.summary.gaps.porter['l5:participation-unverified'],{count:1,days:[examples[9].game.date]});
+ assert(!JSON.stringify(r.summary.gaps).includes(row.line));
 });

@@ -12,12 +12,16 @@ const id = x=>Number.isSafeInteger(x)&&x>0;
 const day = s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().startsWith(s);
 const played = m=>typeof m==='string'&&/^\d{1,3}(?::[0-5]\d)?$/.test(m)&&m.split(':').some(x=>Number(x)>0);
 const stat = x=>Number.isSafeInteger(x)&&x>=0;
+// The provider's minutes can be absent or rounded to zero. A positive in-play
+// event proves participation; a zero or blank never proves that a player sat out.
+const recordedPlay = r=>played(r?.min)||((r?.min==null||r.min===''||r.min==='0')&&['fga','fgm','oreb','dreb','reb','ast','stl','blk'].some(k=>stat(r?.[k])&&r[k]>0));
+
 
 /**
  * Uses exact fixture resolver binding plus market. Caller must attest complete pagination,
  * season coverage, and explicit inclusive H2H coverage as applicable. No provider IO here.
  */
-export function derivePropEvidence(b,rows,{rowsComplete=false,seasonComplete=false,h2hComplete=false,h2hFrom=null}={}){
+export function derivePropEvidence(b,rows,{rowsComplete=false,seasonComplete=false,h2hComplete=false,h2hFrom=null,onMissing=()=>{}}={}){
   const market=normalizePropMarket(b?.market);
   if(!market||!rowsComplete||!Array.isArray(rows)||![b.playerId,b.teamId,b.opponentId,b.gameId].every(id)||
     b.teamId===b.opponentId||!day(b.date)||!Number.isFinite(b.tip)||!Number.isSafeInteger(b.season)||
@@ -42,17 +46,22 @@ export function derivePropEvidence(b,rows,{rowsComplete=false,seasonComplete=fal
   const current=history.filter(r=>r.game.season===b.season);
   const opposition=h2h?history.filter(r=>r.game.date>=h2hFrom&&r.team.id!==b.opponentId&&
     [r.game.home_team_id,r.game.visitor_team_id].includes(b.opponentId)):[];
-  const split=(xs,required)=>{
-    if(!xs.length||(required&&xs.length!==required)||new Set(xs.map(r=>r.game.date)).size!==xs.length||
-      xs.some(r=>!played(r.min)||K[market].some(k=>!stat(r[k]))))return null;
+  const split=(xs,required,window)=>{
+    if(!xs.length||(required&&xs.length!==required)){onMissing(window,'short-sample');return null;}
+    if(new Set(xs.map(r=>r.game.date)).size!==xs.length){onMissing(window,'ambiguous-date');return null;}
+    const blockers=xs.filter(r=>!recordedPlay(r)||K[market].some(k=>!stat(r[k])));
+    if(blockers.length){
+      for(const r of blockers.slice(0,6))onMissing(window,!recordedPlay(r)?'participation-unverified':'stat-absent',r.game.date);
+      return null;
+    }
     const v=xs.map(r=>K[market].reduce((sum,k)=>sum+r[k],0));
     if(!v.every(stat))return null;
     const sample=v.length,pushes=v.filter(s=>s===b.threshold).length,of=sample-pushes;
     const hit=v.filter(s=>b.side==='over'?s>b.threshold:s<b.threshold).length;
     return {hit,of,sample,pushes,pct:of?Math.round(hit/of*1000)/10:null};
   };
-  return {source:'balldontlie',market,last5:split(current.slice(0,5),5),last10:split(current.slice(0,10),10),
-    season:seasonComplete?split(current):null,headToHead:h2h?split(opposition):null};
+  return {source:'balldontlie',market,last5:split(current.slice(0,5),5,"l5"),last10:split(current.slice(0,10),10,"l10"),
+    season:seasonComplete?split(current,0,"season"):null,headToHead:h2h?split(opposition,0,"h2h"):null};
 }
 
 /** Display fields only. Counts use decisions as denominator; sample metadata retains pushes. */
