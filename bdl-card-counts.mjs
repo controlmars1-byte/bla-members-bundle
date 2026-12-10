@@ -141,8 +141,33 @@ export async function enrichSingleBdlPointsCard(cards,target,query,now,report=(c
   }catch{report('provider-read-failed');return cards;}
 }
 
-export function createBdlCountsQuery(key, request = fetch) {
-  const allowed = new Set(['/v1/games','/v1/players','/v1/stats']);
+// Shared among the first-card check and the whole-slate reader. The initial
+// quiet period leaves room for the separate two-request startup health check.
+export function createBdlRateGate({now=()=>Date.now(),wait=(ms)=>new Promise(resolve=>setTimeout(resolve,ms)),
+  gapMs=15500,startDelayMs=20000}={}) {
+  let last=Promise.resolve(), next=now()+startDelayMs;
+  return fn=>{
+    const execute=async()=>{
+      for(let n=0;n<3;n++){
+        const delay=next-now();if(delay>0)await wait(delay);
+        next=now()+gapMs;
+        const response=await fn();
+        if(response.status!==429||n===2)return response;
+        const raw=response.headers?.get?.('retry-after');
+        const sec=typeof raw==='string'&&/^\d+$/.test(raw)?Number(raw)*1000:0;
+        const date=typeof raw==='string'&&!/^\d+$/.test(raw)?Date.parse(raw)-now():0;
+        const cooldown=Math.max(61000,Number.isFinite(sec)?sec:0,Number.isFinite(date)?date:0);
+        next=Math.max(next,now()+cooldown);
+        if(cooldown>120000)return response;
+      }
+    };
+    const out=last.then(execute);last=out.catch(()=>{});return out;
+  };
+}
+const countsRateGate=createBdlRateGate();
+
+export function createBdlCountsQuery(key, request = fetch, rateGate=countsRateGate) {
+  const allowed = new Set(['/v1/games','/v1/players','/v1/players/active','/v1/stats']);
   return async (path, params) => {
     if (!allowed.has(path) || typeof key !== 'string' || !key.trim()) throw Error('feed query unavailable');
     const rows = [], seen = new Set();
@@ -155,7 +180,7 @@ export function createBdlCountsQuery(key, request = fetch) {
       }
       u.searchParams.set('per_page','100');
       if (cursor != null) u.searchParams.set('cursor', String(cursor));
-      const r = await request(u,{headers:{Authorization:key.trim()},redirect:'error',signal:AbortSignal.timeout(8000)});
+      const r = await rateGate(()=>request(u,{headers:{Authorization:key.trim()},redirect:'error',signal:AbortSignal.timeout(8000)}));
       if(!r.ok)throw Error('feed query unavailable');
       const j=await r.json();
       if(!Array.isArray(j?.data))throw Error('unrecognised feed payload');
