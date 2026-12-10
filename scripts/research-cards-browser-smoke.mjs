@@ -28,6 +28,7 @@ const batch = { batchId: "example-browser", rows: [
   card("example-h2h", "EXAMPLE H2H", { l5: 80, l10: 70, l20: 60, h2h: 100, h2hSample: 1, exactSplits: { h2h: { hit: 1, of: 1 } }, matchupGrade: "A-" }),
   card("example-pending", "EXAMPLE Pending", { l5: 80, h2h: 100, h2hSample: 2, exactSplits: { l5: { hit: 6, of: 5 }, l10: { hit: 8, of: 11 } }, seasonPct: 101, matchupGrade: "Unknown" }),
   card("example-no-data", "EXAMPLE No data", {market:"Assists",shotChartInputs:{...shotInputs,player:"EXAMPLE No data"}}),
+  card("example-low-grade", "EXAMPLE Low grade", {matchupGrade:"D+"}),
   card("example-expired", "EXAMPLE Expired", { tipAEDT: new Date(Date.now() - 3600000).toISOString() })
 ] };
 const seed = { career: { startDate: "2026-01-01", startBankroll: 100, bets: [] }, kv: {} };
@@ -70,14 +71,19 @@ try {
         assert.equal(await demo.evaluate(el => el.open), false);
         await demo.locator("summary").click();
         assert.match(await demo.innerText(), /Not real player data/);
-        assert.match(await demo.innerText(), /80%/);
+        const demoKey = demo.getByTestId("rt-shot-chart-demo-key");
+        for (const pattern of [/0–100 matchup score/, /60% and up/, /40–59%/, /under 40%/, /nearest whole number/, /field-goal percentages or a forecast/]) {
+          assert.match(await demoKey.innerText(), pattern);
+        }
+        assert.match(await demo.innerText(), /80% Edge/);
+        assert.match(await demo.getByTestId("rt-shot-chart-last5").innerText(), /% Edge$/);
         assert.equal(await area.getByTestId("rt-card").getByTestId("rt-shot-chart-demo").count(), 0);
         await demo.locator("summary").click();
         const group = area.getByTestId("aw-game").filter({ hasText: "EXA @ EXH" });
         await group.locator(":scope > summary").click();
         const cards = group.getByTestId("rt-card");
         await cards.first().waitFor();
-        assert.equal(await cards.count(), 4);
+        assert.equal(await cards.count(), 5);
         assert.equal(await area.getByText("EXAMPLE Expired", { exact: true }).count(), 0);
         assert.equal(await area.getByTestId("live-alerts-empty").count(), 0, "no contradictory empty alert beside available cards");
         const rates = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE Rates", exact: true }) });
@@ -89,6 +95,7 @@ try {
         await chart.locator("summary").click();
         assert.equal(await chart.getByTestId("rt-shot-chart-last5").innerText(),"Last 5 at the rim: 70%");
         assert.match(await chart.innerText(),/80%/);
+        assert.doesNotMatch(await chart.innerText(),/% Edge|What you’re looking at/);
         const chips = await rates.locator(".rt-chip").allTextContents();
         assert.deepEqual(chips, ["L55/5", "L108/10", "2026–2768.5%", "MatchupB"]);
         assert.doesNotMatch(await rates.innerText(), /\bL20\b|20\/20/);
@@ -100,6 +107,9 @@ try {
         assert.equal(await rates.getByTestId("rt-matchup-grade").getAttribute("class"), "rt-chip rt-matchup-b");
         assert.equal(await h2h.getByTestId("rt-matchup-grade").innerText().then(t => t.replace(/\s+/g, "")), "MatchupA");
         assert.equal(await h2h.getByTestId("rt-matchup-grade").getAttribute("class"), "rt-chip rt-matchup-a");
+        const lower = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE Low grade", exact: true }) }).getByTestId("rt-matchup-grade");
+        assert.equal((await lower.innerText()).replace(/\s+/g,""), "MatchupC");
+        assert.equal(await lower.getAttribute("data-tone"), "red");
         const pending = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE Pending", exact: true }) });
         assert.deepEqual(await pending.locator(".rt-chip").allTextContents(), ["L580%", "H2H100%"], "legacy percentage fallback does not invent 4/5 or a H2H denominator");
         const noStats = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE No data", exact: true }) });

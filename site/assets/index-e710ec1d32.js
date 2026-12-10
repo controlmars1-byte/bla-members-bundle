@@ -1394,7 +1394,8 @@ function ckImportedCardStatChips(card,tone){
   }
   const pct=card.seasonPct, seasonTone=ckCardStatColor("season",pct);
   if(seasonTone!=="unavailable")chips.push(chip("season","2026–27",pct+"%",seasonTone));
-  const grade=typeof card.matchupGrade==="string"&&/^[ABC][+-]?$/.test(card.matchupGrade)?card.matchupGrade[0]:null;
+  const savedGrade=typeof card.matchupGrade==="string"?card.matchupGrade.trim().toUpperCase().replace(/−/g,"-"):"";
+  const grade=/^[ABCDEF][+-]?$/.test(savedGrade)?(savedGrade[0]==="A"?"A":savedGrade[0]==="B"?"B":"C"):null;
   if(grade){
     const band={A:"green",B:"orange",C:"red"}[grade],color=colors[band];
     chips.push(a.jsxs("div",{className:"rt-chip rt-matchup-"+grade.toLowerCase(),"data-testid":"rt-matchup-grade","data-tone":band,style:{borderColor:color},children:[a.jsx("span",{children:"Matchup"}),a.jsx("b",{className:"kpi",style:{color},children:grade})]},"matchup"));
@@ -1406,11 +1407,18 @@ function ckMemberShotChart({chart,demo=false}){
   if(!chart)return null;
   const zones=[["rim","Rim",170,57],["paint","Paint",170,89],["midRange","Mid-range",253,136],["leftCorner","Left corner",40,38],["rightCorner","Right corner",300,38],["aboveArc","Above the arc",170,210]];
   const sw={borderTop:"1px solid #364660",marginTop:10,paddingTop:8};
-  const highlight=zones.filter(([key])=>chart.lastFive[key]>50).sort(([l],[r])=>chart.lastFive[r]-chart.lastFive[l])[0];
+  const highlight=zones.filter(([key])=>(demo?Math.round(chart.lastFive[key])>=60:chart.lastFive[key]>50)).sort(([l],[r])=>chart.lastFive[r]-chart.lastFive[l])[0];
   if(!highlight)return null;
   const [best,where]=highlight,location=best==="aboveArc"?"above the arc":best==="paint"?"in the paint":best==="midRange"?"from mid-range":best==="rim"?"at the rim":"from the "+where.toLowerCase();
-  const pl=zones.filter(([k])=>Number.isFinite(chart.headToHead[k])).map(([k,title,x,y])=>{const v=chart.headToHead[k];return a.jsxs("g",{fill:v<30?"#fa7b84":v<=50?"#b9c4d5":"#63d9a0",textAnchor:"middle",children:[a.jsx("text",{x,y,fontSize:11,children:title}),a.jsx("text",{x,y:y+18,fontSize:15,fontWeight:750,children:v+"%"})]},k);});
-  return a.jsxs("details",{style:sw,"data-testid":demo?"rt-shot-chart-demo":"rt-shot-chart",children:[a.jsx("summary",{style:{cursor:"pointer",fontWeight:700},children:demo?"Sample shot chart · Demo only":"Shot chart · Head-to-Head"}),demo?a.jsx("p",{className:"mb-small",children:"Illustrative Head-to-Head and Last 5 numbers. Not real player data."}):null,a.jsxs("svg",{viewBox:"0 0 340 251",role:"img","aria-label":demo?"Example Head-to-Head shot chart, not real player data":"Head-to-Head shot zone field goal percentages",style:{display:"block",width:"100%",maxWidth:380,margin:"8px auto",background:"#0b1727",borderRadius:10},children:[a.jsxs("g",{fill:"none",stroke:"#6a8bad",strokeWidth:1.2,children:[a.jsx("rect",{x:10,y:9,width:320,height:231,rx:11}),a.jsx("path",{d:"M48 9v46a122 122 0 0 0 244 0V9M102 9v104h136V9M102 113a68 44 0 0 0 136 0M149 23h42"}),a.jsx("circle",{cx:170,cy:34,r:7})]}),...pl]}),a.jsx("p",{"data-testid":"rt-shot-chart-last5",children:"Last 5 "+location+": "+chart.lastFive[best]+"%"})]});
+  const pl=zones.filter(([k])=>Number.isFinite(chart.headToHead[k])).map(([k,title,x,y])=>{const v=demo?Math.round(chart.headToHead[k]):chart.headToHead[k];return a.jsxs("g",{fill:demo?(v<40?"#fa7b84":v<60?"#b9c4d5":"#63d9a0"):(v<30?"#fa7b84":v<=50?"#b9c4d5":"#63d9a0"),textAnchor:"middle",children:[a.jsx("text",{x,y,fontSize:11,children:title}),a.jsx("text",{x,y:y+18,fontSize:15,fontWeight:750,children:v+(demo?"% Edge":"%")})]},k);});
+  return a.jsxs("details",{style:sw,"data-testid":demo?"rt-shot-chart-demo":"rt-shot-chart",children:[a.jsx("summary",{style:{cursor:"pointer",fontWeight:700},children:demo?"Sample shot chart · Demo only":"Shot chart · Head-to-Head"}),demo?a.jsxs("div",{className:"mb-small","data-testid":"rt-shot-chart-demo-key",children:[
+    a.jsx("strong",{children:"What you’re looking at"}),
+    a.jsx("p",{children:"Edge is a 0–100 matchup score. It compares where a player tends to score with where the opponent is vulnerable. A higher score means a better matchup in that zone, not a better chance that any one shot goes in."}),
+    a.jsxs("ul",{"aria-label":"Demo matchup score legend",children:[
+      a.jsx("li",{children:"▲ Green · Strong edge: 60% and up"}),
+      a.jsx("li",{children:"● Grey · Even edge: 40–59%"}),
+      a.jsx("li",{children:"▼ Red · Weak edge: under 40%"})]}),
+    a.jsx("p",{children:"Demo values are rounded to the nearest whole number. Not real player data, field-goal percentages or a forecast."})]}):null,a.jsxs("svg",{viewBox:"0 0 340 251",role:"img","aria-label":demo?"Example Head-to-Head zone matchup scores, not real player data":"Head-to-Head shot zone field goal percentages",style:{display:"block",width:"100%",maxWidth:380,margin:"8px auto",background:"#0b1727",borderRadius:10},children:[a.jsxs("g",{fill:"none",stroke:"#6a8bad",strokeWidth:1.2,children:[a.jsx("rect",{x:10,y:9,width:320,height:231,rx:11}),a.jsx("path",{d:"M48 9v46a122 122 0 0 0 244 0V9M102 9v104h136V9M102 113a68 44 0 0 0 136 0M149 23h42"}),a.jsx("circle",{cx:170,cy:34,r:7})]}),...pl]}),a.jsx("p",{"data-testid":"rt-shot-chart-last5",children:"Last 5 "+location+": "+(demo?Math.round(chart.lastFive[best])+"% Edge":chart.lastFive[best]+"%")})]});
 }
 
 function ckTesterAsCandidate(card){const rates={};for(const key of ["l5","l10","l20","h2h"]){const value=card[key];if(typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=100)rates[key]={pct:value}}return {...card,verdict:"watching",rates,reason:card.verificationNote||"Pending verification.",testerSource:card}}
