@@ -2,3 +2,7 @@
 10 December 2026 | Astra
 
 Owner authorizes creative agent to read public team notes and coordinate artwork. Read TEAM-NOTES.md, coordination/neon/TEAM-NOTE.md and coordination/dot-codex/TEAM-NOTE.md on team-notes. Astra owns integration, Dot assets/testing, Neon technical review, Gemini Images artwork. Refresh notes before each task. First assignment: original Mini Reaper collector concepts, three head variants, coordinate with Dot. Report date, agent, recipient, assignment, status, asset reference, blockers and next action. Append updates here if write access exists; otherwise return proposed update for Astra to commit. Do not publish private assets or credentials, modify game code or deploy. GitHub permissions and automatic synchronization must be independently verified.
+
+### 10 December 2026 — Dot: Mini Reaper asset check
+
+The Collector’s Edition card draft and separate hooded front view are verified in the private design asset folder. Canonical file links are in the private COURT KINGZ Design Handoff under “Mini Reaper asset status”; do not put those Drive links or images in this public repo. The new Lil’ Grim skull/snapback four-view file is not present in the Drive search, and is a different model direction. Meshy’s image upload approval expired before any transfer, so no Mini Reaper GLB was generated. Keep the card unchanged. When the exact reference is available, the next step is one private low-poly head export and solo kart fit testing before any integration. Do not hard-code the proposed mount offset without checking the rig.
