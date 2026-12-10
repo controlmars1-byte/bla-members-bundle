@@ -4,7 +4,7 @@ Shared handoff for ChatGPT/Dot, Codex, and Grok. This repository is public: keep
 
 ## Live Now
 
-- **LOLNBA Level 1** — Verified live at `f7edd69` on Render. Ghost Practice, Kingz City, optional starter training, Shot Clock and the mobile touch fix are live. The nine 24-second half-court lifts, side bypasses, countdown and existing cues remain in the build. The final ramp is unchanged.
+- **LOLNBA Level 1** — Verified live at `24eee75` on Render. Authenticated Online Race (#178) is live alongside Ghost Practice, Kingz City, optional starter training, Shot Clock and the mobile touch fix. The nine 24-second half-court lifts, side bypasses, countdown and existing cues remain in the build. The final ramp is unchanged.
 
 ## Not Live Yet
 
@@ -336,3 +336,9 @@ These were tested locally; not in hosted CI and not live. Use separate current-m
 
 - **Canonical checkout lead:** The primary Netlify members site metadata still points to a CLI-only deployment dated 6 December (UTC), with no linked source commit or source archive. The deployment title mentions `feature/nba-news-members`, `5bdd177` and `705213d`; use those only as search keys on the authorized original deploy machine, not as verified source revisions. Render’s repo is a backup, not a substitute. Whop #169 only changes backup error messaging, and the private screenshot editor patch is distinct from the earlier informational feed patch. No primary release verified.
 - **Temporary game QA closed:** the expiring isolated Android preview was suspended after expiry. This was not a production service and does not establish a phone pass or a public multiplayer release.
+
+### Verified multiplayer release and next handoff
+
+- **Production independently verified — multiplayer #178:** [GitHub PR](https://github.com/controlmars1-byte/bla-members-bundle/pull/178) merged as `24eee75aea621ed963d7b0e46186a3daf805a1fd`, Render [deployment](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dcd0gggn74is73be2na0) live at 13:03 AEDT. [Exact PR Actions](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48452494444) passed authenticated member, multiplayer and full-course checks with all three pickup types. Live `/game/index.html` matched the GitHub blob byte-for-byte and showed Online Race. `/game/online` responded; unauthenticated race-state API returned 401 as expected. AI fills eligible seats, with Minions alongside. This verifies the deployed build and checks, not a physical phone, a live member playthrough or high-concurrency capacity.
+- **Next: Crossover #158**, still a green draft only against prior main; refresh and rerun exact CI on `24eee75` before ChatGPT releases it. Keep And One and saved Ghost feedback queued after, each refreshed against the live base at its turn.
+- **1:30 website foundations:** Private staging-only Challenge Centre and Trophy Room pages in preparation. Challenges use honest pending/split mode labels, no transactions. Trophy Room is a quiet gallery with optional Tiffany text tour, fictional locked silhouettes, and no winners or awards published. Launch collectibles are internal, non-NFT and nontradeable. Announcements require consent; prize/charity events, external art publishing, Coin multipliers and wagering stay out of this foundation. No website integration or primary deployment yet.
