@@ -12,7 +12,7 @@ The existing browser smoke now also runs `scripts/foundations-browser-smoke.mjs`
 
 ## Shared member dashboard
 
-The original member app is the entry point for Challenge Centre, 3PM Live Hoop, Trophy Room and AI Watching. Foundation deep links forward to the equivalent member view and use the same member sign-in. Creator Studio, Avatar Garage and the challenge guide are available under Settings. AI Watching renders the existing Today's props component below the watch feed.
+The original member app is the entry point for Challenge Centre, 3PM Live Hoop, Trophy Room and AI Watching. Foundation deep links forward to the equivalent member view and use the same member sign-in. Creator Studio, Avatar Garage and the challenge guide are available under Settings. AI Watching renders the existing member watch list and Today's props below its alert feed. The watch list still uses its existing permission check and published data.
 
 Neon is an optional device-local visual style in the existing settings picker. Desktop TV keeps its own existing style and is gated using the same viewport breakpoint as the members app.
 

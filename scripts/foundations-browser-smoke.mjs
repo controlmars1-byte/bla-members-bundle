@@ -84,7 +84,18 @@ try {
       const optionalFavicon=message.location().url===`${origin}/favicon.ico` && /404/.test(message.text());
       if(!expectedNbaFailure && !expectedSignedOut && !optionalFavicon) unexpectedConsole.push(message.text());
     });
-    await context.route(url=>url.origin!==origin,async route=>{unexpectedRequests.push(route.request().url());await route.abort();});
+    await context.route(url=>url.origin!==origin,async route=>{
+      const url=new URL(route.request().url());
+      const headers={'access-control-allow-origin':'*'};
+      if(url.origin==='https://site.api.espn.com' && url.pathname==='/apis/site/v2/sports/basketball/nba/scoreboard'){
+        return route.fulfill({json:{events:[]},headers});
+      }
+      if(url.href==='https://open.er-api.com/v6/latest/USD'){
+        return route.fulfill({json:{result:'success',base_code:'USD',time_last_update_utc:new Date().toUTCString(),rates:{USD:1,AUD:1.5}},headers});
+      }
+      unexpectedRequests.push(url.href);
+      await route.abort();
+    });
     await context.addInitScript(()=>{
       window.__foundationSpeechCalls=0;
       window.__foundationAudioContexts=0;
@@ -111,7 +122,12 @@ try {
       }
       assert.equal(await navigation.getByTestId('lolnba-nav').count(),1);
       assert.equal(await page.getByTestId('top-tv-mode').count(),profile.isMobile ? 0 : 1);
+      await context.route(origin+'/api/watchlist',route=>route.fulfill({json:{rows:[{
+        id:'example-watch-list-row',player:'EXAMPLE Test Player',team:'EXH',game:'EXA at EXH',
+        tip:'Upcoming',tipAEDT:new Date(Date.now()+3600000).toISOString(),market:'Points',line:'Over 20.5'
+      }]}}));
       await navigation.getByRole('button',{name:'AI Watching',exact:true}).click();
+      await page.getByTestId('watch-list-row').filter({hasText:'EXAMPLE Test Player'}).waitFor();
       await page.locator('[data-box="live-alerts"] [data-testid="daily-props"]').waitFor();
       assert.equal(await page.locator('.ck-shell,.ck-new-nav').count(),0);
       await page.getByTestId('settings-btn').click();
