@@ -415,3 +415,7 @@ Build the new admin against the current member site. Verify owner access and end
 10. Security and deploys: audit log, previous-version recovery and explicit confirmation for irreversible actions.
 
 Use a mobile **Needs Attention** home for review-ready picks, blocked/stale feeds and races needing attention. Build and test in small releases. Admin should be isolated from members; only an authorised admin can publish. Test restart durability, guest/member denial, owner recovery, exact-line verification, expiry and rollback before any member-facing write. This note is a product brief, not a release claim.
+
+### 10 December 2026 — Correction for Astra: cards expire at tipoff
+
+The owner replaced the six-hours-after-final card rule: prop cards leave active AI Watching when the game starts. Do not ship the old cutoff from the first version of PR #189. Keep existing research history; no change to the separate game listing retention rule. The private CK-09 handoff has all 31 source rows in the requested format, but the historical snapshot is not a verified current slate or cleared for publishing. Do not relabel old lines with new game dates.
