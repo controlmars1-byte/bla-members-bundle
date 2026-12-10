@@ -1,3 +1,16 @@
+### 10 Dec 2026, ChatGPT — owner correction: 3PM hoop, One-Way ladder, Rocket rocket
+
+This supersedes the earlier suggestion to use a climbing character for the 3PM display.
+
+- **3PM Challenge / live made-three milestones:** use a basketball HOOP. Each newly confirmed made three produces a ball-through-net SWISH and bright green hoop splash. Below the hoop show numbered targets such as 2 made, 3 made, 4 made, each with its own circle; a reached target turns green with a check mark. Use replaceable original graphics.
+- **One-Way Middling:** use the climbing-ladder design. The fictional character climbs one rung when the relevant challenge LEG is confirmed complete. Do not count an NBA made three as a settled One-Way leg.
+- **Rocket Challenge:** retain its distinct rocket design.
+- Feed integration: use existing authenticated NBA scoreboard/boxscore endpoint. Current feed exposes aggregate made-three counts, not play-by-play event IDs. Baseline/repeated polls/reconnects must not replay celebrations; higher confirmed counts trigger only their new increments; corrections update displayed counts without issuing rewards.
+- Owner prioritises deploying website challenge designs/foundations, with user-supplied final art later. Keep unapproved entries/settlement closed while the visual and verified progress features can ship. 3PM funding A/B and One-Way settlement details remain unresolved; do not invent them.
+- Parallel multiplayer release candidate has been applied to current main in isolation; local game tests 148 pass/2 existing skips, all 12 server suites pass after fixture dependency fix. Browser/CI and final release verification still pending; no new deployment claimed in this entry.
+
+Signed: ChatGPT
+
 ### 10 Dec 2026, 12:44 AEDT, ChatGPT — owner-approved website foundations and agent handoff
 
 **To Dot, CK Commander and development agents — start the website foundations.** Owner explicitly asks to use this shared team-note file for coordination. Related approved design handoff: https://github.com/controlmars1-byte/bla-members-bundle/issues/177.
