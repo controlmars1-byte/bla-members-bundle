@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { createLolnbaGuestRoute } from "./lolnba-guest-route.mjs";
 import { createPilot } from "./site/game/tournament/pilot.js";
 import { TournamentError } from "./site/game/tournament/rooms.js";
 
@@ -55,21 +56,24 @@ async function requestBody(req) {
   } catch { fail("BAD_BODY"); }
 }
 
-function gamePage(source) {
+function gamePage(source, guest = false) {
   return source
-    .replace("<body data-3d>", '<body data-3d data-member-race data-population-settings>')
+    .replace("<body data-3d>", guest ? '<body data-3d data-guest-race>' : '<body data-3d data-member-race data-population-settings>')
     .replace('<meta name="robots" content="noindex">', "")
     .replace('href="/pilot.css"', 'href="/game/tournament/pilot.css"')
     .replace('href="/pilot-3d.css"', 'href="/game/tournament/pilot-3d.css"')
     .replace('src="/pilot.js"', 'src="/game/tournament/pilot-client.js"')
-    .replace("Local multiplayer pilot", "Online Race")
-    .replace("PRIVATE FULL-LENGTH PLAYTEST", "ONLINE RACE")
+    .replace("Local multiplayer pilot", guest ? "Free Casual Race" : "Online Race")
+    .replace("PRIVATE FULL-LENGTH PLAYTEST", guest ? "FREE CASUAL RACE" : "ONLINE RACE")
     .replace("Join with minions, or open two browser profiles for human opponents. Nothing here is public matchmaking.",
-      "Members get first choice of multiplayer seats. Clearly marked AI Racers fill empty seats when the race starts, alongside the smaller Minions.")
+      guest ? "Choose your avatar before the race starts. Race other guests, AI Racers and Minions. No membership, official rankings, or rewards." :
+        "Members get first choice of multiplayer seats. Clearly marked AI Racers fill empty seats when the race starts, alongside the smaller Minions.")
     .replace('<p><a href="/">Open the 2D playtest</a></p>',
-      '<p><a href="/game/index.html">Back to solo play</a> · <a href="/">Member sign-in</a></p><p id="new-pickups" role="status" hidden>New weapons live</p>')
+      guest ? '<p><a href="/game/index.html">Back to solo play</a> · <a href="/game/online">Member race</a></p>' :
+        '<p><a href="/game/index.html">Back to solo play</a> · <a href="/game/guest">Free casual race</a> · <a href="/">Member sign-in</a></p><p id="new-pickups" role="status" hidden>New weapons live</p>')
     .replace('<ul id="roster" aria-label="Racers"></ul>', '<ul id="roster" aria-label="Racers"></ul><small id="ai-legend" hidden></small>')
-    .replace("Join local queue", "Join online race");
+    .replace(/<label>Racer name .*?<\/label>/, label => guest ? '<input id="alias" type="hidden" value="Guest">' : label)
+    .replace("Join local queue", guest ? "Join free casual race" : "Join online race");
 }
 
 /**
@@ -82,6 +86,7 @@ export function createLolnbaRoute({ origin, verifyMember, readPage = () => readF
   makeRace = () => createPilot({ minionsEnabled: true, fillMultiplayerSeats: true, populationSettings: true, maxActiveRooms: 3 }),
   now = Date.now, autoTick = true } = {}) {
   const members = new Map();
+  const guest = createLolnbaGuestRoute({origin, now, readPage: async () => gamePage(await readPage(),true), autoTick});
   let race, ticker, broken = false;
   const getRace = () => {
     if (broken) fail("GAME_UNAVAILABLE");
@@ -98,6 +103,7 @@ export function createLolnbaRoute({ origin, verifyMember, readPage = () => readF
     return race;
   };
   async function handle(req, res, url) {
+    if (guest.matches(url.pathname)) return guest.handle(req,res,url);
     try {
       const method = req.method || "GET";
       if (url.search) fail("UNKNOWN_ROUTE");
@@ -155,8 +161,8 @@ export function createLolnbaRoute({ origin, verifyMember, readPage = () => readF
     }
   }
   return {
-    matches: pathname => pathname === GAME_ONLINE || pathname.startsWith(API),
+    matches: pathname => pathname === GAME_ONLINE || pathname.startsWith(API) || guest.matches(pathname),
     handle,
-    close: () => { if (ticker) clearInterval(ticker); },
+    close: () => { if (ticker) clearInterval(ticker); guest.close(); },
   };
 }

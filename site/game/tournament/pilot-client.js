@@ -2,9 +2,10 @@ let use3d=false, canvasSteer=0, canvasJump=false, rackChoice=null;
 // Visualization and inputs only: the dev server runs every step.
 const el = id => document.getElementById(id);
 const isMemberRace = document.body.hasAttribute("data-member-race");
+const isGuestRace = document.body.hasAttribute("data-guest-race");
 const hasPopulationSettings = isMemberRace && document.body.hasAttribute("data-population-settings");
-const tokenKey = isMemberRace ? "lolnba-member-race-token" : "lolnba-local-pilot-token";
-const apiPrefix = isMemberRace ? "/game/online/api/" : "/api/";
+const tokenKey = isGuestRace ? "lolnba-guest-race-token" : isMemberRace ? "lolnba-member-race-token" : "lolnba-local-pilot-token";
+const apiPrefix = isGuestRace ? "/game/guest/api/" : isMemberRace ? "/game/online/api/" : "/api/";
 const keys = new Set();
 const pointers = new Map();
 const recognised = new Map([
@@ -255,7 +256,7 @@ function render(view) {
   const warning=(room.rockets??[]).some(r=>r.target===view.self.id)?"Leader rocket locked on!":"";
   if(el("rocket-warning").textContent!==warning) el("rocket-warning").textContent=warning;
   const voted = lastVote === room.id + ":" + room.round?.number;
-  el("vote").hidden = !(me.role === "spectator" && room.phase === "race" && view.serverNow < room.round.voteClosesAt);
+  el("vote").hidden = isGuestRace || !(me.role === "spectator" && room.phase === "race" && view.serverNow < room.round.voteClosesAt);
   el("vote-button").disabled = voted;
   if (!el("hazard").options.length) for (const h of room.votes) el("hazard").append(option(h, h.replaceAll("-", " ")));
   el("again").hidden = !(["spectator", "podium"].includes(me.role) && !view.self.queued);
@@ -307,6 +308,9 @@ async function poll() {
 
 el("join").addEventListener("submit", async e => {
   e.preventDefault();
+  const submit = e.submitter;
+  if (isGuestRace && submit?.disabled) return;
+  if (isGuestRace && submit) submit.disabled=true;
   try {
     if (token) render(await request("queue", {}));
     else {
@@ -329,6 +333,7 @@ el("join").addEventListener("submit", async e => {
       poll();
     }
   } catch (err) { report(err); }
+  finally { if (isGuestRace && submit) submit.disabled=false; }
 });
 el("avatar").addEventListener("change", async e => {
   try { render(await request("avatar", { avatar: e.target.value })); } catch (err) { report(err); }
