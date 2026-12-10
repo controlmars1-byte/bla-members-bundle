@@ -4,6 +4,7 @@ const el=id=>document.getElementById(id);
 const emit=(name,detail)=>document.dispatchEvent(new CustomEvent("lolnba-pilot-"+name,{detail}));
 const control=(kind,x)=>emit("3d-control",{kind,x});
 const cv=el("court3d");
+const fullscreenGuest=document.body.hasAttribute("data-guest-race");
 let latest, active=false;
 document.addEventListener("lolnba-pilot-state",e=>{latest=e.detail;});
 
@@ -80,7 +81,7 @@ async function mount() {
   scene.fog=new THREE.Fog(0x0b1326,65,155);
   const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:"high-performance"});
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,fullscreenGuest?1.25:1.5));
   const camera=new THREE.PerspectiveCamera(68,1,.1,200);
   camera.position.set(0,6,-12);camera.lookAt(0,2,18);
   scene.add(new THREE.HemisphereLight(0x9fc4ff,0x2a1d12,1.2));
@@ -100,7 +101,7 @@ async function mount() {
   // Miniatures are carried inventory from the server, never inferred from nearby boxes.
   const rackAssets={laser:[orb,laser],turtle:[shellGeo,turtle],rocket:[cone,lockedRocket]};
   const from=new THREE.Vector3(), to=new THREE.Vector3(), delta=new THREE.Vector3(), camGoal=new THREE.Vector3();
-  let currentRoom=null, obs=null, sizeW=0,sizeH=0;
+  let currentRoom=null, obs=null, sizeW=0,sizeH=0,idleRendered=false;
   function reset(map){for(const o of map.values()){scene.remove(o);o.userData.ownMat?.dispose();}map.clear();}
   function visible(map,key,make){
     let obj=map.get(key);
@@ -143,8 +144,18 @@ async function mount() {
     if(!active)return;
     requestAnimationFrame(frame);
     const view=latest, room=view?.room;
-    if(!room||!cv.clientWidth||!cv.clientHeight)return;
-    if(cv.clientWidth!==sizeW||cv.clientHeight!==sizeH){sizeW=cv.clientWidth;sizeH=cv.clientHeight;renderer.setSize(sizeW,sizeH,false);camera.aspect=sizeW/sizeH;camera.updateProjectionMatrix();}
+    if((!room&&!fullscreenGuest)||!cv.clientWidth||!cv.clientHeight)return;
+    const resized=cv.clientWidth!==sizeW||cv.clientHeight!==sizeH;
+    if(resized){
+      sizeW=cv.clientWidth;sizeH=cv.clientHeight;renderer.setSize(sizeW,sizeH,false);camera.aspect=sizeW/sizeH;
+      if(fullscreenGuest)camera.fov=sizeW<720?72:60;
+      camera.updateProjectionMatrix();
+    }
+    if(!room){
+      if(!idleRendered||resized){arena.update(0,0);renderer.render(scene,camera);idleRendered=true;}
+      return;
+    }
+    idleRendered=false;
     const identity=room.id+":"+room.round?.number;
     if(currentRoom!==identity){currentRoom=identity;reset(racers);reset(items);reset(effects);obs=null;}
     if(obs?.view!==view)obs={view,prior:obs?.view,at:now};
