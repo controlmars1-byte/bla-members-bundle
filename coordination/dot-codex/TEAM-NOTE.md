@@ -393,3 +393,25 @@ These were tested locally; not in hosted CI and not live. Use separate current-m
 
 - Verified Render marks `33e08a6bb72188c0d5b375966a02e370052562ca` live (deployment `dep-dcd3mrfb9u1s738eq1s0`). The revision adds only five files from performance PR #187 to the previously live build. PR #187 checks passed (run 48480633729). No dashboard, odds, publishing, or gameplay rule changes shipped.
 - The owner approved a specific-commit deployment, which paused automatic deploys. Keep that pause until the approved combined revision is safe; do not deploy current main as-is. For the next website release, preserve the exact lag-only change from #187, run fresh checks on the combined intended commit, then verify Render. Restore automatic deploys only once the linked main branch is safe. No change to website ownership or scope.
+
+### 10 December 2026 — New Court Kingz admin: owner-approved product brief for Astra
+
+Build the new admin against the current member site. Verify owner access and end-to-end operation before replacing the old admin. Do not retire the old service while the new one is unverified, and do not change member-site access or data as part of a control-panel rebuild.
+
+**First release: AI Watching → Today’s Bets.** A phone-friendly review queue with the player, market, exact line, odds, implied probability, positional rank, Last 5/10/20, H2H, 2026–27, source and last-checked time. One click promotes an eligible record after review; block stale or unverified records, deduplicate exact lines, support bulk review and unpublish with history. Show the expiry/scheduling queue. Active cards expire six hours after verified game end, game listings after 24 hours, never by midnight; preserve research history. Keep editorial publishing separate from placing wagers or changes to wallets and settled results.
+
+**Second release: Rules Studio and corrections.** Version editable research thresholds, permitted markets, expiry and event-entry rules. Preview pass/fail changes on a saved slate or test fixtures before publishing. Add a correction desk that keeps the original line/result and replacement side by side. Do not silently rewrite what members saw or their existing records.
+
+**Approved modules and controls**
+1. AI Watching and Today’s Bets: review, publish, schedule, expiry, correction, and feature-specific pause when feed health is bad.
+2. Games: challenges, schedules, prizes, leaderboard snapshots and reset previews; stop new lobby entries while active races finish; test changes in a private lobby.
+3. Members: support lookup, subscriptions, bans, refunds and roles with minimum access. Diagnose without impersonating; provide verified owner recovery and separate confirmations for sensitive actions.
+4. Site editor: menus, banners, wording and navigation with draft, preview as member/guest, publish and undo.
+5. Themes: preserve existing Pro and Glass; Gemini Neon through the existing global picker, with preview.
+6. TV: keep the original desktop-only TV experience; no redesign in this admin release.
+7. Sports health: freshness, outages and actionable alerts, with per-feature pauses rather than dropping the site.
+8. Agent overview: tasks, results and failures without blanket production credentials.
+9. Revenue and marketing: membership, promotions, referrals and reporting, subject to normal payment and permission checks.
+10. Security and deploys: audit log, previous-version recovery and explicit confirmation for irreversible actions.
+
+Use a mobile **Needs Attention** home for review-ready picks, blocked/stale feeds and races needing attention. Build and test in small releases. Admin should be isolated from members; only an authorised admin can publish. Test restart durability, guest/member denial, owner recovery, exact-line verification, expiry and rollback before any member-facing write. This note is a product brief, not a release claim.
