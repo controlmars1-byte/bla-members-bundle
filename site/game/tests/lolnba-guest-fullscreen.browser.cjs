@@ -23,9 +23,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
    browser=await chromium.launch({headless:true,executablePath:process.env.PILOT_CHROMIUM_PATH||undefined,
      args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
    const entries=[],errors=[];
-   for(const kind of ["desktop","touch","fallback"]){
-      const mobile=kind==="touch",fallback=kind==="fallback";
-      const viewport=mobile?{width:390,height:760}:{width:1130,height:750};
+   for(const kind of ["desktop","touch360","touch390"]){
+      const mobile=kind.startsWith("touch"),fallback=false;
+      const viewport=kind==="touch360"?{width:360,height:800}:mobile?{width:390,height:844}:{width:1440,height:900};
       const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,reducedMotion:mobile?"reduce":"no-preference"});
       if(vendor||fallback)await ctx.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
         route=>fallback?route.abort():route.fulfill({status:200,body:vendor,contentType:"text/javascript"}));
@@ -34,7 +34,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
         addEventListener("DOMContentLoaded",()=>{
           const observer=new MutationObserver(()=>{
              const cue=document.querySelector("#guest-countdown");
-             if(cue&&!cue.hidden&&cue.textContent&&window.qaGuestCues.at(-1)!==cue.textContent)window.qaGuestCues.push(cue.textContent);
+             if(cue&&!cue.hidden&&cue.textContent&&window.qaGuestCues.at(-1)?.value!==cue.textContent){
+                const box=cue.getBoundingClientRect();
+                window.qaGuestCues.push({value:cue.textContent,top:box.top,viewport:innerHeight});
+             }
           });
           observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden"],characterData:true});
         });
@@ -54,16 +57,31 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
       const start=page.getByRole("button",{name:"Join free casual race"});
       assert.match(await start.innerText(),/START RUN/);
       assert.equal(await page.getByRole("link",{name:"Exit guest race to solo play"}).isVisible(),true);
-      if(fallback)assert.match(await page.locator("#three-status").innerText(),/same race is shown in 2D/);
+      assert.doesNotMatch(await page.locator("main").innerText(),/private playtest|not connected/i);
+      assert.equal(await page.locator("#guest-connection").isVisible(),false);
+      let release;
+      const held=new Promise(resolve=>{release=resolve;});
+      await page.route("**/game/guest/api/join",async route=>{await held;await route.continue();});
+      const response=page.waitForResponse(r=>r.url().endsWith("/game/guest/api/join"));
       await click(start);
+      assert.equal(await page.locator("#guest-connection").innerText(),"Connecting…");
+      release();
+      assert.equal((await response).status(),201);
       await page.waitForFunction(()=>document.querySelector("main")?.dataset.guestPhase==="lobby");
       assert.equal(await page.getByRole("heading",{name:"Pick your head"}).isVisible(),true);
       assert.match(await page.locator("#guest-lobby-clock").innerText(),/Race starts in/);
       assert.match(await page.locator("#guest-avatar-note").innerText(),/starts automatically/);
+      assert.equal(await page.locator("#guest-connection").innerText(),"Joined");
+      const dims=await page.locator(".guest-card").evaluate(e=>({h:e.clientHeight,scroll:e.scrollHeight}));
+      assert.ok(dims.scroll-dims.h<=1,JSON.stringify(dims));
+      if(mobile)assert.equal(await page.locator("#guest-avatar-tiles").evaluate(e=>e.scrollWidth>e.clientWidth),true);
       assert.equal(await page.getByText("Guests",{exact:true}).isVisible(),true);
       assert.match(await page.locator("#guest-field-note").innerText(),/Guests fill open AI Racer places/);
       assert.equal(await page.locator("#population-room-note").isVisible(),false);
-      await page.locator("#avatar").selectOption({index:fallback?3:mobile?2:1});
+      const tileIndex=mobile?6:2;
+      const tile=page.locator("#guest-avatar-tiles button").nth(tileIndex);
+      await click(tile);
+      await page.waitForFunction(i=>document.querySelectorAll("#guest-avatar-tiles button")[i]?.getAttribute("aria-pressed")==="true",tileIndex);
       entries.push({page,mobile,fallback,viewport});
    }
    const roomIds=[];
@@ -74,8 +92,21 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
       assert.equal(await page.locator("#roster").isVisible(),false);
       assert.equal(await page.getByRole("link",{name:"Exit guest race to solo play"}).isVisible(),true);
       assert.notEqual(await page.locator("#guest-timer").innerText(),"00:00.00");
-      const cue=await page.evaluate(()=>window.qaGuestCues);
-      assert.ok(cue.includes("GO!")&&cue.some(c=>["3","2","1"].includes(c)),JSON.stringify(cue));
+      const cues=await page.evaluate(()=>window.qaGuestCues);
+      assert.ok(cues.some(c=>c.value==="GO!")&&cues.some(c=>["3","2","1"].includes(c.value)),JSON.stringify(cues));
+      assert.ok(cues.every(c=>c.top>=c.viewport*.59),JSON.stringify(cues));
+      await page.locator("#guest-controls summary").click();
+      assert.equal(await page.locator(".guest-touch-help").isVisible(),mobile);
+      assert.equal(await page.locator(".guest-key-help").isVisible(),!mobile);
+      await page.locator("#guest-controls summary").click();
+      const tick=await page.evaluate(()=>window.qaGuest.room.tick);
+      await page.getByRole("button",{name:"Open race menu"}).click();
+      assert.equal(await page.getByRole("dialog").isVisible(),true);
+      assert.equal(await page.getByRole("dialog").getByRole("link",{name:"EXIT"}).isVisible(),true);
+      await page.waitForFunction(n=>window.qaGuest.room.tick>n+4,tick);
+      await page.getByRole("button",{name:"RESUME"}).click();
+      assert.equal(await page.getByRole("dialog").isVisible(),false);
+      assert.equal(await page.evaluate(()=>document.activeElement.id),"court3d","Resume puts focus on the court for the next jump");
       const view=await page.evaluate(()=>window.qaGuest);
       roomIds.push(view.room.id);
       assert.equal(view.room.roster.length,3);
@@ -85,8 +116,20 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
         const left=await page.locator('[data-control="left"]').boundingBox();
         const jump=await page.locator('[data-control="jump"]').boundingBox();
         assert.ok(left.x<30&&jump.x>viewport.width*.57&&left.height>=44&&jump.height>=44);
-        await page.locator('[data-control="jump"]').tap();
-      }else await page.keyboard.press("Space");
+      }
+      const inputs=[
+        ["left","ArrowLeft",v=>v.x===1],["right","ArrowRight",v=>v.x===-1],
+        ["jump","Space",v=>v.jump===true],["dive","Shift",v=>v.dive===true],
+      ];
+      for(const [control,key,match] of inputs){
+        const accepted=page.waitForResponse(r=>{
+          if(!r.url().endsWith("/game/guest/api/input"))return false;
+          return match(r.request().postDataJSON()||{});
+        });
+        if(mobile)await page.locator('[data-control="'+control+'"]').tap();
+        else await page.keyboard.press(key);
+        assert.equal((await accepted).status(),200);
+      }
       await page.waitForFunction(()=>window.qaGuest.self.lastInputSeq>0);
    }
    assert.equal(new Set(roomIds).size,1);
@@ -95,7 +138,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
       await page.getByRole("link",{name:"Exit guest race to solo play"}).click();
       await page.waitForURL(origin+"/game/index.html");
    }
-   console.log("actual route: desktop/touch full viewport before and after start; avatar lobby then visible countdown / GO, fast HUD and ergonomic touch; 3D/2D same signed-out authoritative race and working exit");
+   console.log("actual route: 1440×900, 360×800, 390×844; full viewport, real Connecting/Joined, single-screen horizontal avatars, low countdown, appropriate controls, visual menu leaves server ticking, signed-out Exit");
  }finally{
    await browser?.close();
    if(child.exitCode===null){child.kill();await once(child,"exit");}
