@@ -1969,6 +1969,20 @@ async function ckImportCardBatch(store) {
   }
 }
 let ckBdlPilot = null;
+let ckBdlBatch = null;
+function ckWithBdlBatch(row) {
+  return ckBdlBatch ? ckBdlBatch.apply(row, ckBdlBatch.cards.get(row.id)) : row;
+}
+async function ckRunBdlBatch(store, key) {
+  const [{ createBdlCountsQuery }, { collectVerifiedCards, applyVerifiedDisplay }] = await Promise.all([
+    import("./bdl-card-counts.mjs"), import("./bdl-active-research.mjs")
+  ]);
+  const now = new Date();
+  const active = await ckResearchCards(store, now);
+  const result = await collectVerifiedCards(active, createBdlCountsQuery(key), now.getTime());
+  ckBdlBatch = { apply: applyVerifiedDisplay, cards: result.cards };
+  return result.summary;
+}
 function ckWithBdlPilot(row) {
   const p = ckBdlPilot;
   if (!p || !["id","player","game","market","line","tipAEDT"].every(key => row[key] === p.card[key])) return row;
@@ -1999,7 +2013,7 @@ async function ckResearchCards(store, now, includeExpired = false) {
       if (row) { const shotChart=ckBuildMemberShotChart(raw.shotChartInputs,row); cards.set(row.id, { ...row, ...(edits[row.id] || {}), ...(shotChart?{shotChart}:{}) }); }
     }
   }
-  return [...cards.values()].filter(row => includeExpired || Date.parse(row.tipAEDT) > now.getTime()).map(row => includeExpired ? row : ckWithBdlPilot(row));
+  return [...cards.values()].filter(row => includeExpired || Date.parse(row.tipAEDT) > now.getTime()).map(row => includeExpired ? row : ckWithBdlPilot(ckWithBdlBatch(row)));
 }
 function visibleBoxes(vis, admin) {
   return admin ? MEMBER_BOXES.map((b) => ({ id: b.id, title: b.title, hidden: !!vis[b.id] })) : MEMBER_BOXES.filter((b) => !vis[b.id]).map((b) => ({ id: b.id, title: b.title }));
@@ -4304,6 +4318,9 @@ blaBoot().then(async () => {
     void ckRunBdlPilot(kv(), process.env.BALLDONTLIE_API_KEY)
       .then(result => console.log("BALLDONTLIE AI Watching pilot: " + result))
       .catch(() => console.log("BALLDONTLIE AI Watching pilot: unavailable"));
+    void ckRunBdlBatch(kv(), process.env.BALLDONTLIE_API_KEY)
+      .then(result => console.log("BALLDONTLIE AI Watching batch: " + JSON.stringify(result)))
+      .catch(() => console.log("BALLDONTLIE AI Watching batch: unavailable"));
   }
   blaServer.listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : "")));
 });
