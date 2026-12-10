@@ -1,7 +1,7 @@
 const K = {pts:['pts'],reb:['reb'],ast:['ast'],fg3m:['fg3m'],fgm:['fgm'],pra:['pts','reb','ast'],pa:['pts','ast'],pr:['pts','reb']};
 const aliases = new Map(Object.entries({
 points:'pts',pts:'pts',rebounds:'reb',reb:'reb',assists:'ast',ast:'ast',
-'3pm':'fg3m',threesmade:'fg3m',threepointersmade:'fg3m',threepointmakes:'fg3m','3pointmakes':'fg3m','3pointersmade':'fg3m',
+'3pm':'fg3m',threes:'fg3m',threepointers:'fg3m','3pointers':'fg3m','3ptmade':'fg3m',threesmade:'fg3m',threepointersmade:'fg3m',threepointmakes:'fg3m','3pointmakes':'fg3m','3pointersmade':'fg3m',
 fgm:'fgm',fieldgoalsmade:'fgm',fieldgoalmade:'fgm',fieldgoalmakes:'fgm',
 pra:'pra',par:'pra',ptsrebast:'pra',pointsreboundsassists:'pra',pointsreboundsandassists:'pra',
 pa:'pa',ptsast:'pa',pointsassists:'pa',pointsandassists:'pa',pr:'pr',ptsreb:'pr',pointsrebounds:'pr',pointsandrebounds:'pr',

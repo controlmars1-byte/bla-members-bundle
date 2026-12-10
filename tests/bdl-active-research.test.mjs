@@ -94,3 +94,12 @@ test('an official absence can unblock exact last five and ten without counting a
  assert.equal(missing.summary.officialAbsences,0);
  assert.equal(missing.cards.get(row.id)?.fields?.exactSplits,undefined);
 });
+
+test('explicit three-point line suffix matches market and does not infer milestone direction',()=>{
+ const three={...card,market:'Threes',line:'Over 2.5 three-pointers'};
+ assert.equal(parseActiveCard(three,now)?.market,'fg3m');
+ assert.equal(parseActiveCard(three,now)?.threshold,2.5);
+ assert.equal(parseActiveCard({...three,line:'Over 2.5 assists'},now),null);
+ assert.equal(parseActiveCard({...three,line:'3+'},now),null);
+ assert.equal(parseActiveCard({...card,line:'Over 19.5 points'},now)?.market,'pts');
+});
