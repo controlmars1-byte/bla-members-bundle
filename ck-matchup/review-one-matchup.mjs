@@ -39,5 +39,6 @@ export async function reviewOneMatchup({opponentId,position,side,market,vendor,g
     }
   }catch{return no('opening-feed-unavailable');}
   const result=gradeComparedMatchup({games:games.map(g=>g.gameId),opponentId,market,side,position,preGameLineSource:'verified-opening-lines'},rows);
-  return result?{available:true,grade:result.grade,l5:result.l5,l10:result.l10}:no('insufficient-scored-comparables');
+  const estimatedComparisons=rows.filter(r=>r.benchmarkKind==='estimated-median').length;
+  return result?{available:true,grade:result.grade,l5:result.l5,l10:result.l10,estimatedComparisons,estimated:estimatedComparisons>0}:no('insufficient-scored-comparables');
 }

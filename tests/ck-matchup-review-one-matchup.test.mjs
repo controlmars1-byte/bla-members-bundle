@@ -15,7 +15,7 @@ test('reads each comparable own line without candidate threshold or any write',a
    const g=games.find(x=>x.gameId===q.game_id);
    return [{...q,vendor:'test',market:{type:'over_under'},line_value:q.game_id===14?'18.5':'14.5',opened_at:new Date(g.tipAt-120000).toISOString()}];
  }});
- assert.equal(calls.length,10);assert.equal(r.grade,'A');assert.equal(r.l5.close,1);
+ assert.equal(calls.length,10);assert.equal(r.grade,'A');assert.equal(r.l5.close,1);assert.equal(r.estimated,false);
 });
 test('stops before provider requests when there is no verified slot or role',async()=>{
  let calls=0;
@@ -23,4 +23,13 @@ test('stops before provider requests when there is no verified slot or role',asy
  assert.equal((await reviewOneMatchup({...args,read,confirmedProjections:[]})).reason,'unverified-lineup-slot');
  assert.equal((await reviewOneMatchup({...args,read,selectComparable:()=>undefined})).reason,'unverified-comparison-role');
  assert.equal(calls,0);
+});
+
+test('reports estimate when a comparison uses the median of verified variants',async()=>{
+ const r=await reviewOneMatchup({...args,read:(p,q)=>{
+   const g=games.find(x=>x.gameId===q.game_id);
+   const line={...q,vendor:'test',market:{type:'over_under'},line_value:'14.5',opened_at:new Date(g.tipAt-120000).toISOString()};
+   return q.game_id===10?[line,{...line,line_value:'16.5'}]:[line];
+ }});
+ assert.equal(r.estimated,true);assert.equal(r.estimatedComparisons,1);
 });

@@ -31,6 +31,12 @@ export function verifyOwnOpeningLine({gameId,playerId,propType,vendor,tipAt}, op
   const rows=matching.map(x=>({ownOpeningLine:lineNumber(x.line_value), openedAt:time(x.opened_at)}));
   if(rows.some(x=>!Number.isFinite(x.ownOpeningLine)||!Number.isFinite(x.openedAt))) return null;
   const pre=rows.filter(x=>x.openedAt<tipAt).sort((a,b)=>a.openedAt-b.openedAt);
-  if(!pre.length||pre.some(x=>x.ownOpeningLine!==pre[0].ownOpeningLine)) return null;
-  return {...pre[0],lineVerified:true};
+  if(!pre.length) return null;
+  // Use distinct pre-tip lines from the exact market, player, game and vendor.
+  // The median of the supplied lines is a benchmark, not a real offered line.
+  const lines=[...new Set(pre.map(x=>x.ownOpeningLine))].sort((a,b)=>a-b);
+  const i=Math.floor(lines.length/2);
+  if(lines.length===1)return {...pre[0],lineVerified:true,benchmarkKind:'single-verified-line'};
+  const ownOpeningLine=lines.length%2?lines[i]:(lines[i-1]+lines[i])/2;
+  return {ownOpeningLine,openedAt:pre.at(-1).openedAt,lineVerified:true,benchmarkKind:'estimated-median'};
 }
