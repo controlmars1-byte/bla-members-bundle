@@ -1394,7 +1394,8 @@ function ckImportedCardStatChips(card,tone){
   }
   const pct=card.seasonPct, seasonTone=ckCardStatColor("season",pct);
   if(seasonTone!=="unavailable")chips.push(chip("season","2026–27",pct+"%",seasonTone));
-  const grade=typeof card.matchupGrade==="string"&&/^[ABC][+-]?$/.test(card.matchupGrade)?card.matchupGrade[0]:null;
+  const savedGrade=typeof card.matchupGrade==="string"?card.matchupGrade.trim().toUpperCase().replace(/−/g,"-"):"";
+  const grade=/^[ABCDEF][+-]?$/.test(savedGrade)?(savedGrade[0]==="A"?"A":savedGrade[0]==="B"?"B":"C"):null;
   if(grade){
     const band={A:"green",B:"orange",C:"red"}[grade],color=colors[band];
     chips.push(a.jsxs("div",{className:"rt-chip rt-matchup-"+grade.toLowerCase(),"data-testid":"rt-matchup-grade","data-tone":band,style:{borderColor:color},children:[a.jsx("span",{children:"Matchup"}),a.jsx("b",{className:"kpi",style:{color},children:grade})]},"matchup"));
