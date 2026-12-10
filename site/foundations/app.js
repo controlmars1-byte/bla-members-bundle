@@ -127,6 +127,25 @@ export function setMemberContent(page) {
   history.replaceState(history.state, '', '#/' + (search ? '?' + search : ''));
 }
 
+const pendingMemberContentKey = 'ck.member.deep-link';
+const directLink = currentMemberContent();
+if (directLink) {
+  try { sessionStorage.setItem(pendingMemberContentKey, directLink); } catch {}
+}
+
+export function resumeMemberContent() {
+  let pending;
+  try {
+    pending = sessionStorage.getItem(pendingMemberContentKey);
+    sessionStorage.removeItem(pendingMemberContentKey);
+  } catch {}
+  const current = currentMemberContent();
+  if (current) return current;
+  if (!Object.hasOwn(memberContentLabels, pending)) return null;
+  setMemberContent(pending);
+  return pending;
+}
+
 export function mountMemberContent(container, page, navigate) {
   const content = document.createElement('div');
   const status = document.createElement('p');

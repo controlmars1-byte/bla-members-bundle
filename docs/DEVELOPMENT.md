@@ -4,7 +4,7 @@ Last updated: 10 Dec 2026 (ChatGPT). Keep this file current: update it in the sa
 
 ## Website foundation addition — 10 Dec 2026 (ChatGPT)
 
-The owner authorized an additive minimum website layout with replaceable artwork. `site/foundations/` contains the Challenge Centre, live 3PM hoop, One-Way Middling ladder layout, futuristic Trophy Room, local Creator Studio draft and Avatar Garage. The existing compiled members app remains in place; normal-flow links in `site/index.html` open the additions. See `docs/foundations/BUILD-HANDOFF.md` for routes, current adapters and remaining rules.
+The owner authorized an additive minimum website layout with replaceable artwork. `site/foundations/` contains the Challenge Centre, live 3PM hoop, One-Way Middling ladder layout, futuristic Trophy Room, local Creator Studio draft and Avatar Garage. The existing compiled members app remains in place and mounts these screens through its own navigation. See `docs/foundations/BUILD-HANDOFF.md` for routes, current adapters and remaining rules.
 
 The live hoop uses the existing authenticated NBA proxy for aggregate counts. A member's accepted line controls green success markers independently from the round goal. No accepted-entry or approved-round API is invented: those fields remain pending until connected to authoritative records. The foundation does not place or settle entries, change balances, issue cards or activate paid features. One-Way ladder progress waits for confirmed legs.
 

@@ -59,7 +59,12 @@ const capture=async(page,name)=>{
 };
 const openRoute=async(page,hash,readySelector)=>{
   await page.goto(`${origin}/#/?member=${hash || 'challenges'}`,{waitUntil:'domcontentloaded'});
-  await page.locator(readySelector).waitFor();
+  try {
+    await page.locator(readySelector).waitFor();
+  } catch (error) {
+    const headings=await page.getByRole('heading').allTextContents();
+    throw new Error(`Missing ${readySelector} at ${page.url()}. Headings: ${headings.join(' | ')}`,{cause:error});
+  }
 };
 
 let browser;
@@ -98,7 +103,8 @@ try {
       assert.equal(await page.locator('.ckch').count(),0,'legacy URL uses the member sign-in gate');
       const login=await context.request.post(origin+'/api/auth/test-login',{headers:{origin},data:{username:TESTER,password:PASSWORD}});
       assert.equal(login.status(),200);
-      await openRoute(page,'','.ckch');
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.locator('.ckch').waitFor();
       const navigation=page.locator(profile.isMobile ? '.mb-tabbar' : '.mb-side');
       for(const name of ['Ladder','Progress','Bot','Challenge Centre','3PM Live Hoop','Trophy Room']){
         assert.equal(await navigation.getByRole('button',{name:new RegExp(name,'i')}).count(),1,`shared navigation includes ${name}`);
@@ -346,6 +352,9 @@ try {
       assert.deepEqual(errors,[],`${profile.name} uncaught page errors`);
       assert.deepEqual(unexpectedConsole,[],`${profile.name} unexpected browser console errors`);
       assert.deepEqual(unexpectedRequests,[],`${profile.name} unexpected network requests`);
+    } catch (error) {
+      console.error(`${profile.name} browser diagnostics`,{errors,unexpectedConsole,unexpectedRequests});
+      throw error;
     } finally {
       await context.close();
     }
