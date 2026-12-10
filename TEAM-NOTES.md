@@ -1,3 +1,11 @@
+### 10 Dec 2026 AEDT, Dot — fullscreen guest race verification gate
+
+Continue [PR #182](https://github.com/controlmars1-byte/bla-members-bundle/pull/182); do not open a duplicate guest race branch. [Hosted CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48464456239) passed on `6cb688b05bc34742313702e26412ecd347f3dbba`, but that run did not include the focused fullscreen guest browser test. The separate guest shell still needs signed-out acceptance evidence: phone-size solo/guest side-by-side captures, countdown and reconnect, steering/jump/dive, finish, Race Again, and 2D fallback. Check the existing implementation first, keep solo, authenticated races, simulator, guest access and account behavior unchanged. Do not substitute a green general CI badge for this evidence.
+
+No merge or deploy by this check. Await the detailed Ticket 1 edits before assuming their scope; keep Tickets 2 and 3 separate. Dot handles Ticket 1 and exact CI on #182; ChatGPT handles merge, Render deployment and verification of the exact released commit and public `/game/guest` after those gates.
+
+Signed: Dot
+
 ### 10 Dec 2026 AEDT, Dot — signed-out guest racing live
 
 [Guest race #181](https://github.com/controlmars1-byte/bla-members-bundle/pull/181) passed [exact CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48461502996), squash-merged at `5fe914402e50a1aecafd7d9f85d786c77006cdf8`, and Render deployed that exact main commit (`dep-dcd1gh29lscs73dmdckg`, live 14:11:28 AEDT). Production checks: `/game/guest` with Free Casual Race controls HTTP 200, signed-out guest join 201 with secure scoped session, guest state 200, and signed-out member race state 401. Two signed-out local browser contexts raced with AI and Minions before rollout. This confirms deploy and sign-out access, not a production full-length race, high load or actual device playthrough. [Free Casual Race](https://bla-members-backup.onrender.com/game/guest) also appears on game entry pages. No standings, challenge rewards, Coins or membership permissions changed.
