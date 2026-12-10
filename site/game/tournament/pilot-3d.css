@@ -2,8 +2,24 @@ body[data-3d] #court3d{touch-action:none;user-select:none;aspect-ratio:1.7;backg
 body[data-3d] #court3d[hidden],body[data-3d] #court[hidden],body[data-3d] [hidden]{display:none}
 body[data-3d] #three-status{color:#b3d9ff}
 body[data-3d] a{color:#9edaff}
+body[data-3d] #population-settings,body[data-3d] #population-summary{margin:16px 0;padding:14px;border:1px solid #54739a;border-radius:12px;background:#14213a}
+body[data-3d] #population-settings legend{padding:0 7px;font-weight:700}
+body[data-3d] #population-settings p,body[data-3d] #population-summary p{margin:8px 0 0}
+body[data-3d] .population-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+body[data-3d] .population-inputs label{display:flex;flex-direction:column;gap:5px}
+body[data-3d] .population-inputs input{box-sizing:border-box;width:100%;min-width:0}
+body[data-3d] .population-hint{font-size:.86rem;color:#b9cadf}
+body[data-3d] #population-preview,body[data-3d] #population-ratio{color:#8de8d7;font-weight:600}
+body[data-3d] .population-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+body[data-3d] .population-heading h3{margin:0}
+body[data-3d] #population-host{padding:3px 9px;border:1px solid #aa8445;border-radius:20px;color:#ffcf85;font-size:.8rem}
+body[data-3d] .population-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 8px}
+body[data-3d] .population-totals dt{font-size:.8rem;color:#b9cadf}
+body[data-3d] .population-totals dd{margin:3px 0 0;font-weight:700;overflow-wrap:anywhere}
 @media (max-width:490px){body[data-3d] main{padding:8px}
-body[data-3d] #court3d{aspect-ratio:1.18}}
+body[data-3d] #court3d{aspect-ratio:1.18}
+body[data-3d] .population-inputs{grid-template-columns:1fr}
+body[data-3d] .population-totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (pointer:coarse){
  body[data-3d] main{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
  body[data-3d] #match[data-phase="race"] #roster{display:none}

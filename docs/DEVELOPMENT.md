@@ -1,6 +1,6 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 9 Dec 2026, 10:30 AEDT (DeepCode). Keep this file current: update it in the same PR as your change.
+Last updated: 10 Dec 2026 (ChatGPT). Keep this file current: update it in the same PR as your change.
 
 ## Website foundation addition — 10 Dec 2026 (ChatGPT)
 
@@ -12,7 +12,7 @@ The existing browser smoke now also runs `scripts/foundations-browser-smoke.mjs`
 
 ## Where things are
 - Repo: `controlmars1-byte/bla-members-bundle`. Production branch: `main`.
-- Live site: https://bla-members-backup.onrender.com (Render web service, Singapore). Render auto-deploy is on for commits to `main`; a merge triggers deployment. Verify the deployed SHA and live smoke checks. Do not queue a duplicate manual deploy after a successful merge.
+- Live site: https://bla-members-backup.onrender.com (Render web service, Singapore). Render reports auto-deploy enabled for `main`, but the 10 December multiplayer merge did not create an automatic deployment. Check deployment history and the current main SHA after each merge; trigger one deployment only if none has started. Verify the deployed SHA and live smoke checks. Do not queue a duplicate deployment.
 - Storage: Render PostgreSQL (`DATABASE_URL` on the service, table `bla_kv`). Never print or commit it.
 - The old README says this bundle must not be deployed live. That is out of date: this repo IS the live members site.
 - Separate project, never touched from here: the Grok crypto trading desk.
@@ -60,3 +60,13 @@ Objective · branch · files changed · tests run and results · what's unfinish
 The release candidate adds `/game/online` to the existing Render entry point. The solo page links to Online Race. The route uses existing member sessions, member-bound reconnect tokens, bounded rooms/sessions and server-authoritative race inputs, inventory and results. Human members have first access to eight seats; clearly named AI Racers fill only vacant seats at lock. Smaller Minions remain separate. Laser, ricocheting turtle and leader-targeting rocket pickups run in the authoritative simulation. No wallet, odds or reward settlement changes.
 
 The process-local race service requires the current single serving instance; deployment restarts active races. Existing server test fixtures include the new route module. CI runs all server suites, authenticated member-site smoke, authenticated multiplayer desktop/touch smoke, a full-track two-viewer online race with earned weapons, and game regressions with pinned Three 0.170.0. Physical-phone performance is not established by emulated touch tests. Release and live verification results belong in TEAM-NOTES.
+
+## 10 Dec 2026 — configurable global race populations
+
+The owner-approved population update allows 30–100 total characters per online race, counting human members, ordinary AI Racers and Minions. At least 40% of the field, rounded up, must remain Minions. The default is 30 total, 12 Minions and up to 18 members. A 100-character field with 40 Minions supports at most 60 members. The first joining member opens the lobby and supplies its immutable field size, Minion count and member limit. Members joining before the roster lock occupy ordinary AI places; reserved Minions are never replaced. Lower member limits reserve additional ordinary AI places.
+
+The online lobby displays the authoritative total, member count and limit, AI Racer count, Minion count and percentage, plus the host. Preferences apply when opening a new lobby; joining an existing lobby keeps that host's settings. The private development pilot retains its original behavior unless population settings are explicitly enabled.
+
+Overflow opens another lobby within the existing three-active-room limit. Later arrivals queue, and the 13-second roster lock still applies; this update does not introduce mid-race bot takeover. Sessions are bounded at 256 in population mode and the waiting queue at 48. The single-process, single-instance requirement still applies; these are bounded rooms, not an autoscaling global service.
+
+Validation includes population normalization and boundary tests, an authenticated HTTP test routing 121 members across three 100-character rooms (60, 60 and 1 human members), reserved-Minions and room/token isolation assertions, and finite server simulation output. Browser gates exercise two authenticated desktop/touch clients in a 100-character field, plus a full-track race with all three weapon types using the 30-character default. Record their actual CI results before merging. Local timing measurements and emulated touch checks do not establish Render capacity or physical-device performance.

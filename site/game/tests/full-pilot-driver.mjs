@@ -26,7 +26,8 @@ const padKey=p=>p.kind+":"+p.z;
 // Uses normal clients, normal 60Hz physics, normal course and normal spawn.
 // The harness sets only clock; drive commands could be sent by real players.
 export async function runFullPilotRace({ids,lockAt,setClock,read,apply,milestone=async()=>{},
-  requestShot=async(kind,round)=>apply(0,fireAction(kind),{kind,round}), readOtherOnMilestones=true}) {
+  requestShot=async(kind,round)=>apply(0,fireAction(kind),{kind,round}), readOtherOnMilestones=true,
+  expectedMinions=49, expectedAIRacers=0}) {
   setClock(lockAt-10);
   await read(0);await read(1);
   setClock(lockAt);
@@ -41,7 +42,9 @@ export async function runFullPilotRace({ids,lockAt,setClock,read,apply,milestone
   ids.forEach(id=>checkEmpty(first(entry.room,id)));
   assert.equal(entry.room.crates.length,10);
   assert.equal(entry.room.itemPads.length,56);
-  assert.equal(entry.room.racers.filter(r=>r.minion).length,49);
+  assert.equal(entry.room.racers.filter(r=>r.minion).length,expectedMinions);
+  assert.equal(entry.room.racers.filter(r=>r.aiRacer).length,expectedAIRacers);
+  assert.equal(entry.room.racers.length,ids.length+expectedMinions+expectedAIRacers);
   for(const kind of ["rocket","laser","turtle"]){
     assert.deepEqual(await apply(0,fireAction(kind),{round,kind}),{fired:false},"no shot before earning it");
   }

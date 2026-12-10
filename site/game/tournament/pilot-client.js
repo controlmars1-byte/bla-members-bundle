@@ -2,6 +2,7 @@ let use3d=false, canvasSteer=0, canvasJump=false, rackChoice=null;
 // Visualization and inputs only: the dev server runs every step.
 const el = id => document.getElementById(id);
 const isMemberRace = document.body.hasAttribute("data-member-race");
+const hasPopulationSettings = isMemberRace && document.body.hasAttribute("data-population-settings");
 const tokenKey = isMemberRace ? "lolnba-member-race-token" : "lolnba-local-pilot-token";
 const apiPrefix = isMemberRace ? "/game/online/api/" : "/api/";
 const keys = new Set();
@@ -17,6 +18,7 @@ const labels = {
   ALREADY_VOTED: "Your vote for this round was already counted.",
   VOTE_CLOSED: "The spectator vote has closed.",
   QUEUE_FULL: "The queue is full.",
+  BAD_POPULATION: "Choose 30–100 total racers, at least 40% Minions, and at least one member place within the remaining field.",
 };
 let token = sessionStorage.getItem(tokenKey);
 let state;
@@ -54,6 +56,70 @@ function line(parent, text) {
   parent.append(node);
 }
 function report(e) { el("error").textContent = labels[e.message] || "Pilot request refused: " + e.message; }
+
+const populationSettings = el("population-settings");
+const percentLabel = value => new Intl.NumberFormat("en-AU", { maximumFractionDigits: 1 }).format(value);
+function populationChoice() {
+  const fieldSize = el("population-field").valueAsNumber;
+  const minions = el("population-minions").valueAsNumber;
+  const memberLimit = el("population-members").valueAsNumber;
+  if (![fieldSize, minions, memberLimit].every(Number.isSafeInteger)
+    || fieldSize < 30 || fieldSize > 100
+    || minions < Math.ceil(fieldSize * .4) || minions >= fieldSize
+    || memberLimit < 1 || memberLimit > fieldSize - minions) throw new Error("BAD_POPULATION");
+  return { fieldSize, minions, memberLimit };
+}
+function previewPopulation(changed) {
+  const field = el("population-field"), minion = el("population-minions"), member = el("population-members");
+  const fieldSize = field.valueAsNumber;
+  const previousLimit = Number(member.max);
+  if (Number.isSafeInteger(fieldSize) && fieldSize >= 30 && fieldSize <= 100) {
+    minion.min = String(Math.ceil(fieldSize * .4));
+    minion.max = String(fieldSize - 1);
+    if (changed === "field" && Number.isSafeInteger(minion.valueAsNumber))
+      minion.value = String(Math.min(fieldSize - 1, Math.max(Number(minion.min), minion.valueAsNumber)));
+    const minions = minion.valueAsNumber;
+    if (Number.isSafeInteger(minions) && minions >= Number(minion.min) && minions < fieldSize) {
+      member.max = String(fieldSize - minions);
+      if (changed && (member.valueAsNumber === previousLimit || member.valueAsNumber > Number(member.max)))
+        member.value = member.max;
+    }
+  }
+  try {
+    const { fieldSize, minions, memberLimit } = populationChoice();
+    el("population-preview").textContent = `${fieldSize} racers · ${minions} Minions (${percentLabel(minions / fieldSize * 100)}%) · up to ${memberLimit} members`;
+  } catch {
+    el("population-preview").textContent = labels.BAD_POPULATION;
+  }
+}
+if (populationSettings) {
+  populationSettings.hidden = !hasPopulationSettings;
+  // Hidden private-pilot preferences never participate in form validation.
+  populationSettings.disabled = !hasPopulationSettings;
+  if (hasPopulationSettings) {
+    for (const [id, changed] of [["population-field", "field"], ["population-minions", "minions"], ["population-members", "members"]])
+      el(id).addEventListener("input", () => previewPopulation(changed));
+    previewPopulation();
+  }
+}
+function renderPopulation(view, room) {
+  const summary = el("population-summary"), population = room?.population;
+  if (!summary) return;
+  summary.hidden = !population;
+  if (!population) return;
+  const put = (id, value) => { const node = el(id); if (node.textContent !== value) node.textContent = value; };
+  put("population-total-count", String(population.fieldSize));
+  put("population-member-count", `${population.members} / ${population.memberLimit} places`);
+  put("population-ai-count", String(population.aiRacers));
+  put("population-minion-count", String(population.minions));
+  put("population-ratio", `${population.minions} of ${population.fieldSize} racers are Minions (${percentLabel(population.minionPercent)}%).`);
+  put("population-room-note", room.phase === "lobby"
+    ? "This lobby's field settings are fixed. Members replace ordinary AI places until the roster locks; Minion places stay reserved."
+    : "Roster locked. This field follows the host's lobby settings.");
+  const host = room.roster.find(member => member.id === room.hostId);
+  el("population-host").hidden = !host;
+  if (host) put("population-host", room.hostId === view.self.id ? "You are the lobby host" : `${host.alias} · Lobby host`);
+}
 
 function draw(view, room) {
   const w = canvas.width, h = canvas.height;
@@ -137,6 +203,7 @@ function render(view) {
   el("join").hidden = true;
   const room = view.room;
   el("match").hidden = !room;
+  renderPopulation(view, room);
   if(document.body.hasAttribute("data-3d"))el("match").dataset.phase=room?.phase??"";
   if (!room) {
     el("status").textContent = view.self.queued ? "Waiting for the next race…" : "Session is not queued.";
@@ -165,7 +232,7 @@ function render(view) {
     line(el("roster"), "AI racers will fill empty seats when the race starts.");
   for (const m of room.roster) {
     const avatar = view.avatars.find(a => a.id === m.avatar)?.name;
-    line(el("roster"), `${m.alias} · ${avatar} · ${m.role}${m.connected ? "" : " · disconnected"}`);
+    line(el("roster"), `${m.alias} · ${avatar} · ${m.role}${m.id === room.hostId ? " · Host" : ""}${m.connected ? "" : " · disconnected"}`);
   }
   const standings=el("race-standings");
   standings.hidden=room.phase!=="race"||!room.standings?.length;
@@ -243,7 +310,8 @@ el("join").addEventListener("submit", async e => {
   try {
     if (token) render(await request("queue", {}));
     else {
-      const joined = await request("join", { alias: el("alias").value });
+      const joined = await request("join", { alias: el("alias").value,
+        ...(hasPopulationSettings && populationSettings ? { population: populationChoice() } : {}) });
       token = joined.token;
       sessionStorage.setItem(tokenKey, token);
       render(joined.state);

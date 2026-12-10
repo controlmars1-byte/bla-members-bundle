@@ -12,6 +12,7 @@ import { AVATAR_WINDOW_MS, TournamentError, TournamentLobbies } from "./rooms.js
 import { humanStandings } from "./race-ranking.js";
 import { makeLeaderPickupRound, ROCKET_PICKUP_LIMIT } from "./leader-pickup.js";
 import { minionCount, stepBumpedRacer, stepMinion, tryMinionBump } from "./minion-race.js";
+import { normalizeRacePopulation, POPULATION_BOUNDS, POPULATION_DEFAULTS } from "./race-population.js";
 
 export const PILOT_CAPACITY = 8;
 export const PILOT_FINISH_Z = 104;
@@ -20,6 +21,8 @@ const names = new Map(CHARACTERS.map(c => [c.id, { id: c.id, name: c.name, colou
 const allowedHazards = Object.freeze(["traveling-call", "free-throw-arms"]);
 const deny = code => { throw new TournamentError(code); };
 const SESSION_LIMIT = 64;
+const POPULATION_SESSION_LIMIT = 256;
+const AI_LANE_OFFSETS = Object.freeze([-1.8, 1.8, -2.8, 2.8, -0.9, 0.9, 0]);
 const RETAIN_MS = 300_000;
 const MAX_CATCHUP_TICKS = 240;
 
@@ -94,11 +97,12 @@ export function benchRaceItemTarget({ sim }) {
 export function createPilot({
   now = () => Math.floor(performance.now()),
   capacity = PILOT_CAPACITY,
-  minionsEnabled = false,
-  fillMultiplayerSeats = false,
+  populationSettings = false,
+  minionsEnabled = populationSettings,
+  fillMultiplayerSeats = populationSettings,
   maxActiveRooms = 64,
-  finishZ = minionsEnabled ? FINISH_Z : PILOT_FINISH_Z,
-  roundMs = minionsEnabled ? 180_000 : 45_000,
+  finishZ = minionsEnabled || populationSettings ? FINISH_Z : PILOT_FINISH_Z,
+  roundMs = minionsEnabled || populationSettings ? 180_000 : 45_000,
   disconnectMs = 5_000,
   intermissionMs = 3_000,
   leaderPickups = true,
@@ -106,6 +110,11 @@ export function createPilot({
   spawnAt,
   pickupLane = id => [-3.5, 3.5, 0][(id-1)%3],
 } = {}) {
+  if (typeof populationSettings !== "boolean") deny("BAD_POPULATION");
+  // Population mode guarantees its entire configured field even if a caller
+  // still supplies the legacy bot flags explicitly.
+  minionsEnabled ||= populationSettings;
+  fillMultiplayerSeats ||= populationSettings;
   if (!Number.isInteger(maxActiveRooms) || maxActiveRooms < 1 || maxActiveRooms > 64) deny("BAD_PILOT_ROOM_CAP");
   if (!Number.isInteger(capacity) || capacity < 2 || capacity > PILOT_CAPACITY) deny("BAD_PILOT_CAP");
   if (!Number.isInteger(finishZ) || finishZ < 24 || finishZ > FINISH_Z ||
@@ -116,7 +125,7 @@ export function createPilot({
   // timestamp. A cutoff cannot slip between choosing a physics tick and
   // recording its result just because wall-clock time advanced in that loop.
   let frameTime;
-  const lobbies = new TournamentLobbies({ now: () => frameTime ?? now(), capacity, maxQueued: 48,
+  const lobbies = new TournamentLobbies({ now: () => frameTime ?? now(), capacity, populationSettings, maxQueued: 48,
     roundMs, voteMs: Math.min(10_000, roundMs), hazards: allowedHazards,
     nextLobbyMs: minionsEnabled ? AVATAR_WINDOW_MS : undefined });
   const rooms = new Map();
@@ -153,9 +162,10 @@ export function createPilot({
     // by bots while humans can still join. No bot has a session or qualification.
     const humanCount = ctx.racers.size;
     if (fillMultiplayerSeats) {
-      for (let i = 0; i < capacity - humanCount; i++) {
+      const aiCount = populationSettings ? out.population.fieldSize - out.population.minions - humanCount : capacity - humanCount;
+      for (let i = 0; i < aiCount; i++) {
         const id = `${ctx.roomId}-ai-${i + 1}`;
-        const laneOffset = [-1.8, 1.8, -2.8, 2.8, -0.9, 0.9, 0][i];
+        const laneOffset = AI_LANE_OFFSETS[i % AI_LANE_OFFSETS.length];
         const sim = makePlayerState("bloop");
         sim.x += laneOffset;
         ctx.racers.set(id, { sim, aiRacer: true, slower: i % 4 === 3, laneOffset,
@@ -163,7 +173,7 @@ export function createPilot({
       }
     }
     if (!minionsEnabled) return;
-    const count = minionCount(humanCount);
+    const count = populationSettings ? out.population.minions : minionCount(humanCount);
     for (let i = 0; i < count; i++) {
       const id = `${ctx.roomId}-minion-${i + 1}`;
       const laneOffset = ((i % 5) - 2) * .1;
@@ -249,9 +259,8 @@ export function createPilot({
         p.queued = false;
       }
     }
-    const queue = lobbies.queueStatus();
-    const enough = queue.waiting >= (minionsEnabled ? 1 : 2);
-    if (enough && t >= queue.nextLobbyEligibleAt
+    let queue = lobbies.queueStatus();
+    while (queue.waiting >= (minionsEnabled ? 1 : 2) && t >= queue.nextLobbyEligibleAt
         && [...rooms.values()].filter(room => room.retireAt === undefined).length < maxActiveRooms) {
       const room = lobbies.openNextLobby();
       rooms.set(room.id, { roomId: room.id, racers: new Map(), tick: 0, round: 0 });
@@ -260,6 +269,7 @@ export function createPilot({
         p.viewRoom = room.id;
         p.queued = false;
       }
+      queue = lobbies.queueStatus();
     }
     for (const [id, ctx] of rooms) {
       const room = lobbies.snapshot(id);
@@ -289,21 +299,27 @@ export function createPilot({
   function queue(token) {
     advance();
     const p = touch(token);
-    const result = lobbies.join(p.id);
+    const result = lobbies.join(p.id, p.population);
     p.queued = result.state === "queued";
     if (result.state === "admitted") p.viewRoom = result.roomId;
     advance();
     return state(token);
   }
 
-  function join(rawAlias) {
+  function join(rawAlias, preferences) {
     advance();
-    if (sessions.size >= SESSION_LIMIT) deny("PILOT_FULL");
+    if (sessions.size >= (populationSettings ? POPULATION_SESSION_LIMIT : SESSION_LIMIT)) deny("PILOT_FULL");
     const alias = String(rawAlias ?? "").trim();
     if (!/^[A-Za-z0-9 _-]{1,18}$/.test(alias)) deny("BAD_ALIAS");
+    let population;
+    if (populationSettings) {
+      try { population = normalizeRacePopulation(preferences); }
+      catch { deny("BAD_POPULATION"); }
+    }
     const id = "p-" + randomBytes(6).toString("hex");
     const token = randomBytes(24).toString("base64url");
     const p = { id, token, alias, lastSeen: now(), lastSeq: 0, queued: false, viewRoom: null,
+      ...(populationSettings ? { population } : {}),
       inputWindow: -1, inputCount: 0, mutationWindow: -1, mutationCount: 0 };
     sessions.set(id, p);
     tokens.set(token, p);
@@ -363,9 +379,12 @@ export function createPilot({
     const t = now();
     const nextLobbyEligibleAt = lobbies.queueStatus().nextLobbyEligibleAt;
     const view = { serverNow: t, self: { id: p.id, queued: p.queued, lastInputSeq: p.lastSeq },
-      rules: { capacity, finishZ, fullLength: finishZ === FINISH_Z }, avatars: [...names.values()], nextLobbyEligibleAt, room: null };
+      rules: { capacity: populationSettings ? POPULATION_DEFAULTS.memberLimit : capacity, finishZ, fullLength: finishZ === FINISH_Z,
+        ...(populationSettings ? { populationSettings: true, populationBounds: { ...POPULATION_BOUNDS },
+          populationDefaults: { ...POPULATION_DEFAULTS } } : {}) }, avatars: [...names.values()], nextLobbyEligibleAt, room: null };
     if (!p.viewRoom) return view;
     const room = lobbies.snapshot(p.viewRoom);
+    if (populationSettings) view.rules.capacity = room.population.memberLimit;
     const ctx = rooms.get(room.id);
     const roster = room.roster.map(member => {
       const session = sessions.get(member.id);
@@ -390,8 +409,9 @@ export function createPilot({
     const items = room.phase === "race" && ctx.arcadeItems?.visible(ctx.tick);
     const mine = ctx.racers.get(p.id)?.sim;
     view.room = { id: room.id, phase: room.phase, lockAt: room.lockAt, tick: ctx.tick, roster, racers, hazards, standings,
+      ...(populationSettings ? { hostId: room.hostId, population: room.population } : {}),
       ...(fillMultiplayerSeats ? { aiSeats: room.phase === "lobby"
-        ? capacity - roster.length : racers.filter(r => r.aiRacer).length } : {}),
+        ? populationSettings ? room.population.aiRacers : capacity - roster.length : racers.filter(r => r.aiRacer).length } : {}),
       round: room.round ? { number: room.round.number, final: room.round.final, startedAt: room.round.startedAt,
         endsAt: room.round.endsAt, voteClosesAt: room.round.voteClosesAt } : null,
       crates:room.phase==="race"&&ctx.leaderPickups ? measuredCrates.filter(c=>ctx.leaderPickups.available(c.id)) : [],

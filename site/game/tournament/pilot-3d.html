@@ -17,6 +17,17 @@
   <p><a href="/">Open the 2D playtest</a></p>
   <form id="join">
     <label>Racer name <input id="alias" maxlength="18" required autocomplete="off" placeholder="e.g. West Sideline"></label>
+    <fieldset id="population-settings" hidden aria-describedby="population-help">
+      <legend>Preferred new lobby</legend>
+      <p id="population-help">Choose the field for a new lobby. If you join an existing lobby, its host's settings apply. At least 40% of every field are Minions.</p>
+      <div class="population-inputs">
+        <label>Total racers <input id="population-field" type="number" min="30" max="100" step="1" value="30" required inputmode="numeric"></label>
+        <label>Minions <input id="population-minions" type="number" min="12" max="29" step="1" value="12" required inputmode="numeric"></label>
+        <label>Member places <input id="population-members" type="number" min="1" max="18" step="1" value="18" required inputmode="numeric"></label>
+      </div>
+      <p id="population-preview" aria-live="polite">30 racers · 12 Minions (40%) · up to 18 members</p>
+      <p class="population-hint">Members take ordinary AI places before the roster locks. Minion places stay reserved.</p>
+    </fieldset>
     <button type="submit">Join local queue</button>
   </form>
   <p id="status" role="status">Not connected</p>
@@ -24,6 +35,17 @@
   <section id="match" hidden>
     <h2 id="room-title">Lobby</h2>
     <p id="clock"></p><p id="course-progress"></p><p id="purple-release" role="status"></p>
+    <section id="population-summary" hidden aria-labelledby="population-title">
+      <div class="population-heading"><h3 id="population-title">Race field</h3><span id="population-host" hidden></span></div>
+      <dl class="population-totals">
+        <div><dt>Total racers</dt><dd id="population-total-count"></dd></div>
+        <div><dt>Members</dt><dd id="population-member-count"></dd></div>
+        <div><dt>AI racers</dt><dd id="population-ai-count"></dd></div>
+        <div><dt>Minions</dt><dd id="population-minion-count"></dd></div>
+      </dl>
+      <p id="population-ratio" aria-live="polite"></p>
+      <p id="population-room-note" class="population-hint"></p>
+    </section>
     <div id="avatars"><label>Pick your head <select id="avatar"></select></label></div>
     <ul id="roster" aria-label="Racers"></ul>
     <div class="race-floor">
