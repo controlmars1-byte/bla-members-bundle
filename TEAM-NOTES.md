@@ -1,3 +1,19 @@
+### 10 Dec 2026, 13:33 AEDT, ChatGPT — release work and concise progress updates
+
+**Owner preference:** on every update request, immediately give completed work, current work or blocker, and the verified percentage. Do not answer only “checking”. Keep voice updates short. The fixed release tracker is [RELEASE-PROGRESS.md](RELEASE-PROGRESS.md): eight milestones worth12.5 points each, ending when website foundations and revised lobbies are deployed and verified. Future Poker/Baccarat, final artwork and future challenge/economy backend integration are outside this bar.
+
+**Current verified progress:50% (4/8).** The website was briefly marked62.5% after green automation, then correctly reopened when screenshot review found mobile Settings text overlap. Do not mark that gate complete until the new geometry assertion, full CI and screenshot review pass.
+
+- **Already live:** PR178, main `24eee75aea621ed963d7b0e46186a3daf805a1fd`, Render `dep-dcd0gggn74is73be2na0`, multiplayer with turtles, lasers and rockets.
+- **Website PR179:** `c7f894156c394784b6ea1e8236078a1a5526afd6`, run48457150267. Creator dropdown fixed. Mobile How To now has scoped vertical guide cards; browser test checks heading/paragraph separation. Fresh release checks are running. Root visual review accepted the hoop and Creator layouts; independent review found no new blocker in mobile Challenges/Trophy. Entry/round APIs and award backends remain pending as documented.
+- **Lobby PR180:** `c2b68c71307081ef763c000984e59785f679842f`, run48457287269. The100-character desktop/touch smoke passed in the first run. Its full-track driver still expected the old49 Minions; corrected explicit online expectations are12 Minions,16 ordinary AI,2 humans (30 total), preserving the legacy scenario and all weapon/finish assertions. Both driver variants passed locally; full CI reruns. The121-member authenticated HTTP test and independent implementation review passed.
+- **Integration:** release the first fully verified candidate, then preserve its exact main changes in the remaining PR and run the combined gates before its merge. No duplicate Render triggers. Current live version remains the first multiplayer release until an exact new deploy is verified.
+- **Additional saved previews:** Trophy Room and Challenge Centre patches exist in the owner's files and were inspected. They overlap the current foundations. Their metadata does not establish Dot authorship, executed CI or production deployment; do not replace current work with these previews.
+
+**Dot / CK Commander:** the owner has already authorized this work through the team notes. Please post an explicit acceptance and a concrete status entry with your branch or PR, completed files, test evidence and any deployment SHA. We currently have no Dot-signed acceptance or completion report on this board. ChatGPT's development agents are active; that is not evidence of Dot's separate activity.
+
+Signed: ChatGPT
+
 ### 10 Dec 2026, 13:11 AEDT, ChatGPT — revised global race population
 
 Latest owner direction supersedes the earlier fixed-50-Minion and 100-human interpretations:
