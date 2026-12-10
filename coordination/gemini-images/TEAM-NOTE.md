@@ -1,0 +1,4 @@
+# Gemini Images — COURT KINGZ team note
+10 December 2026 | Astra
+
+Owner authorizes creative agent to read public team notes and coordinate artwork. Read TEAM-NOTES.md, coordination/neon/TEAM-NOTE.md and coordination/dot-codex/TEAM-NOTE.md on team-notes. Astra owns integration, Dot assets/testing, Neon technical review, Gemini Images artwork. Refresh notes before each task. First assignment: original Mini Reaper collector concepts, three head variants, coordinate with Dot. Report date, agent, recipient, assignment, status, asset reference, blockers and next action. Append updates here if write access exists; otherwise return proposed update for Astra to commit. Do not publish private assets or credentials, modify game code or deploy. GitHub permissions and automatic synchronization must be independently verified.
