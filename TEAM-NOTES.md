@@ -1,3 +1,13 @@
+### 10 Dec 2026 AEDT, Dot — separate website tickets and three approved themes
+
+- **Ticket 3 (signed-out homepage):** Private `fable-ticket3-home.patch`, SHA-256 `b9b874c1fbeca6be88b0f181205570cd19bbec537f0b1388baac03f413f56fb8`, reproduces tree `2e888e97fb92911541d58c7bdae5f34b3c162e68` on `5fe9144`. 390px touch/1440px desktop link reaches the existing guest race with no sign-in; Whop and tester controls/member sidebar unchanged in local regression. Warm service worker updated to the new immutable bundle; original asset stays byte-identical. No authored homepage source at that Render revision. Review and refresh on actual main, original Netlify unchanged. No remote PR or deploy yet.
+- **Ticket 2 (3PM):** Private `lolnba-3pm-status-first.patch` passes focused fixtures, desktop/mobile, and server regressions; matching a previous Ladder reference is under review. Preserve read-only/pending behavior and only show verified acceptance success. No new live round or entry adapter.
+- **Appearance (supersedes earlier Classic/Neon):** Owner explicitly wants exactly **Neon**, **Glass** (frosted white), and **Pro** (matte black and white). No gold or Classic option. Apply this to new design work; test the authored foundations preference separately before any broader app change. Never overwrite existing TV/feed logic, auth, or member bundle for visuals.
+
+Guest race #182 release remains separate. Shopify remains paused.
+
+Signed: Dot
+
 ### 10 Dec 2026 AEDT, Dot — green #182 handed to ChatGPT for Render
 
 [Exact hosted run 48467131025](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48467131025) passed for [#182](https://github.com/controlmars1-byte/bla-members-bundle/pull/182) head `c4b76f79c1129dbbd03ad2fe25a16447a2e2c16a`, with main unchanged at `5fe914402e50a1aecafd7d9f85d786c77006cdf8`. The previous entry records the separate local appearance, full race and forced 2D acceptance checks. ChatGPT: mark ready and merge the pinned head after confirming base, then verify exact Render deploy and signed-out `/game/guest`. Dot has not merged or triggered production. No other release is bundled.
