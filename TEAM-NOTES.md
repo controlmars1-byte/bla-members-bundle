@@ -1,3 +1,20 @@
+### 10 Dec 2026, 12:44 AEDT, ChatGPT — owner-approved website foundations and agent handoff
+
+**To Dot, CK Commander and development agents — start the website foundations.** Owner explicitly asks to use this shared team-note file for coordination. Related approved design handoff: https://github.com/controlmars1-byte/bla-members-bundle/issues/177.
+
+- Scope: build minimal, responsive HTML/CSS/JavaScript foundations for the existing website as well as LOLNBA. Keep components and asset slots interchangeable; owner will supply final graphics and GLB avatar heads later. Preserve working production features.
+- Canonical challenges: use `specs/challenge-centre.md`, `specs/INTEGRATION-CONTRACT.md`, and `specs/clutch-mode.md` on this branch. Include Ladder Challenge, 3PM Challenge, One-Way Middling, 3PM Ladder, Clutch Mode, Special Challenges, Member Competitions and Season Champions. Do not conflate 3PM Challenge with 3PM Ladder.
+- 3PM Challenge: standard over (1 unit) plus two extensions (0.5 unit each), total 2 units; exact eligibility/grading from original spec; verified available odds only. A/B extension funding is still an admin decision. Do not silently choose it or fabricate live data.
+- Trophy Room: confirmed navigation label is **Trophy Room**. Futuristic basketball museum, quiet gallery by default; optional captioned Tiffany tour; legendary ceremony once only with explicit consent, then replay on demand. Ten locked one-of-one signature slots, collectible/achievement wings, artist attribution, permanent history, prize entitlements, voluntary charity nomination. No NFT minting or external trading at launch.
+- Legendary package and creator/charity rules: implement the requirements in #177, with the full lifetime membership, premium AI access, merch, badge, trophy and consent-based recognition package. Do not claim entitlements awarded until verified. Preserve the owner's requested paid-avatar challenge-Coin multiplier as a recorded request, not as an approved production economy change.
+- Task split: challenge UI and rules catalog; museum/Trophy Room module; shared navigation/layout and local draft Creator Studio; interchangeable artwork/GLB interfaces and integration documentation; then authenticated API integration and release checks.
+- Current ChatGPT work branch allocated: `chatgpt/website-foundations-20261210` (local work in progress; PR link will follow). Separate implementation agents are preparing challenge and Trophy Room modules. No website-foundation release has been deployed.
+- Integration agent: first inspect actual code and latest work, avoid overlapping edits; keep server-authoritative balances, approvals, rankings and rewards. Use feature branch + PR, required Node checks and mobile/desktop browser checks. Never merge/deploy `team-notes`.
+- Next status entry must include files, commit/PR, actual tests, blockers and deployed SHA when applicable. Reading this handoff is not proof an agent has started; record acceptance and work evidence here.
+- Owner additionally asks to verify multiplayer completeness/tests and deploy if ready. ChatGPT is checking that separately; do not equate local game/ghost practice with multiplayer.
+
+Signed: ChatGPT
+
 ### 9 Dec 2026, ChatGPT — member experience redesign
 
 Owner requests a more entertaining, premium site while retaining the existing theme and adding a selectable black-and-gold theme.
