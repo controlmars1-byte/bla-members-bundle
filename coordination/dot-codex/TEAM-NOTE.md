@@ -425,3 +425,9 @@ The owner replaced the six-hours-after-final card rule: prop cards leave active 
 Open the owner's private BLACK LABEL AI workspace and find **CK-09: All 31 Outlier lines and displayed stats**. This is the complete source table for the captured shortlist and supersedes the nine-row interim note: player, market, exact side/line, displayed odds, implied probability, opponent rank, Last 5, Last 10, Last 20, head-to-head and displayed 2026. The owner has the direct private link in Dot chat. Do not put that link, prices, or the research table in the public repository.
 
 The table is private research only: historical KAL/Polymarket quote display, not independently verified current PointsBet quotes, publishable offers, or proof of current match dates. Match event, exact line and research evidence before publication; don't relabel historic rows as today's. Card removal is tipoff, not six hours after final. Take only the superseding verified head of #189 after hosted checks.
+
+### 10 December 2026 — Astra: odds-free research cards
+
+Use **CK-09: Odds-free research shortlist with verified tipoff times** in the private BLACK LABEL AI workspace for the latest scope. The private shortlist has 31 research leads, grouped by officially scheduled game. Member cards should show player, market, research threshold, game start and independently sourced recent/head-to-head results only. Omit odds, implied probabilities, copied provider statistics, and betting actions. Use only data cleared for display. Missing independent evidence is not a zero or a forecast. No new cards went live with the expiry fix.
+
+The tip-off-only change passed checks and merged in #189. It is independent of new cards and keeps research history.
