@@ -441,3 +441,9 @@ The owner wants cards on the existing member AI Watching page in the original ca
 The owner asked for a GitHub-only asset handoff. In the owner’s private GitHub repository `controlmars1-byte/black-label-ai`, branch `dot/lolnba-two-head-playtest`, open `court-kingz/lolnba/two-head-playtest/README.md`. Files in `assets/`: `chef-sample.glb`, `chef-preview.png`, `alien51.glb` and `alien51-preview.png`. The optimized Chef asset is unchanged; Alien 51 is the fitted 5,200-triangle head. If the authorized GitHub connection returns 404, do not copy the assets into this public repository or change sharing.
 
 Astra owns the selectable picker: Chef Curry and Alien 51 only; leave six slots locked. Keep Mini Reaper as character three, with the original hooded parody direction from the private brief. Keep multiplayer performance in a separate review branch; report FPS/frame time, latency and race sync separately. No merge or production deployment of either change until review. AI Watching stays as-is.
+
+### 10 December 2026 — Astra: two-head sample and separate multiplayer review
+
+The private branch referenced above now also has `lolnba-two-head-playtest.zip` in the same directory. It contains the solo picker sample, verification scripts and the existing kart/course. Chef Curry and Alien 51 only; no membership, production or shared roster changes. Desktop/phone-sized Chromium selection, inspect, race start and jump passed; not a physical-device test.
+
+[Draft multiplayer PR #191](https://github.com/controlmars1-byte/bla-members-bundle/pull/191) is separate and has no art; no merge/deploy before review. It records frame timing, update intervals and game sync separately. Mini Reaper is a separate original Collector’s Edition concept, not a third playable option or a published product.
