@@ -1,0 +1,122 @@
+// Enrich only pre-existing AI Watching cards. Credentials remain server-side.
+// No new odds, matchup grades, chart eligibility, posts, or persistent writes.
+import { derivePropEvidence, normalizePropMarket, propSummaryForCard } from './bdl-prop-stats.mjs';
+
+const code = x => typeof x==='string' && /^[A-Z]{2,3}$/.test(x);
+const id = x => Number.isSafeInteger(x)&&x>0;
+const safeName = x=>typeof x==='string'?x.normalize('NFC').trim().replace(/\s+/g,' '):'';
+const safeMatch = new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
+const utcDay = t=>new Date(t).toISOString().slice(0,10);
+function easternDay(t){
+  const m=Object.fromEntries(safeMatch.formatToParts(t).map(x=>[x.type,x.value]));
+  return m.year+'-'+m.month+'-'+m.day;
+}
+export const cardFingerprint = c=>JSON.stringify([c?.id,c?.player,c?.game,c?.market,c?.line,c?.tipAEDT]);
+export function parseActiveCard(row,now){
+  const name=safeName(row?.player), cols=name.split(' '),market=normalizePropMarket(row?.market);
+  const t=typeof row?.tipAEDT==='string'&&/(?:Z|[+-]\d\d:\d\d)$/.test(row.tipAEDT)?Date.parse(row.tipAEDT):NaN;
+  const fixture=typeof row?.game==='string'?row.game.trim().toUpperCase().match(/^([A-Z]{2,3})\s*(?:@|AT)\s*([A-Z]{2,3})$/):null;
+  const prop=typeof row?.line==='string'?row.line.toLowerCase().trim().match(/^(over|under|o|u)\s*(\d{1,3}(?:\.[05])?)(?:\s+(?:points|pts))?$/):null;
+  if(typeof row?.id!=='string'||!row.id||!market||cols.length<2||name.length>80||!Number.isFinite(t)||t<=now||
+     !fixture||!code(fixture[1])||!code(fixture[2])||fixture[1]===fixture[2]||!prop)return null;
+  return {name,market,tip:t,away:fixture[1],home:fixture[2],side:/^o/.test(prop[1])?'over':'under',threshold:Number(prop[2]),dates:[...new Set([easternDay(t),utcDay(t)])]};
+}
+
+function selectFixture(c,games){
+  const hits=games.filter(g=>c.dates.includes(g?.date)&&g?.home_team?.abbreviation===c.home&&
+    g?.visitor_team?.abbreviation===c.away&&Date.parse(g?.datetime)===c.tip);
+  if(hits.length!==1)return null;
+  const g=hits[0];
+  return id(g.id)&&id(g.home_team.id)&&id(g.visitor_team.id)&&g.home_team.id!==g.visitor_team.id&&
+    Number.isSafeInteger(g.season)&&g.status_state==='scheduled'&&g.postponed!==true&&!g.postseason?g:null;
+}
+function selectPlayer(c,g,x){
+  const matches=x.filter(p=>safeName([p?.first_name,p?.last_name].join(' ')).toLowerCase()===c.name.toLowerCase());
+  if(matches.length!==1)return null;
+  const p=matches[0],team=p?.team;
+  return id(p?.id)&&[g.home_team,g.visitor_team].some(t=>t.id===team?.id&&t.abbreviation===team?.abbreviation)?p:null;
+}
+
+// Official NBA injury report: 2026-11-28 ORL at WAS, Davis was Out.
+// This allows only the confirmed matching zero-minute, zero-stat row to be skipped.
+async function removeVerifiedAbsence(rows,b,player,query){
+  const date='2026-11-28';
+  if(safeName([player.first_name,player.last_name].join(' '))!=='Anthony Davis'||b.season!==2026||
+     !rows.some(r=>r?.game?.date===date&&r.pts===0&&[0,'0','0:00'].includes(r.min)))return rows;
+  const found=(await query('/v1/games',{dates:[date]})).filter(g=>g?.date===date&&g?.home_team?.id===b.teamId&&
+    g?.home_team?.abbreviation==='WAS'&&g?.visitor_team?.abbreviation==='ORL'&&
+    (g.status_state==='final'||g.status==='Final')&&id(g.id));
+  if(found.length!==1)return rows;
+  return rows.filter(r=>!(r.game?.id===found[0].id&&r.pts===0&&[0,'0','0:00'].includes(r.min)&&
+    ['reb','ast','fg3m','fgm'].every(k=>r[k]==null||r[k]===0)));
+}
+
+export function applyVerifiedDisplay(row,entry,now=Date.now()){
+  if(!entry||entry.fingerprint!==cardFingerprint(row)||!(Date.parse(row.tipAEDT)>now))return row;
+  const summary=entry.fields, exactSplits={...row.exactSplits};const out={...row};
+  let changed=false;
+  for(const [k,m] of [['l5',5],['l10',10]]){
+    const d=summary.exactSplits?.[k],w=summary.statSamples?.[k];
+    if(!d||w?.games!==m||!Number.isInteger(d.hit)||!Number.isInteger(d.of)||d.hit<0||
+       d.of<1||d.of>m||d.hit>d.of||w.pushes!==m-d.of)continue;
+    if(exactSplits[k]?.of===m&&exactSplits[k]?.hit!==d.hit)continue; // don't silently replace a conflicting exact count
+    exactSplits[k]={hit:d.hit,of:d.of};
+    out[k]=Math.round(1000*d.hit/d.of)/10;changed=true;
+  }
+  if(changed)out.exactSplits=exactSplits;
+  for(const [k,s] of [['seasonPct','seasonSample'],['h2h','h2hSample']]){
+    const n=summary[k], sample=summary[s];
+    if(Number.isFinite(n)&&n>=0&&n<=100&&id(sample)){
+      if(k==='h2h'){if(out.exactSplits?.h2h)continue;out.h2hSample=sample;}
+      out[k]=n;changed=true;
+    }
+  }
+  return changed?out:row;
+}
+
+export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCount=2}={}){
+  // Read during boot, independent of page visits. Each lookup key is coalesced.
+  const eligible=Array.isArray(cards)?cards.slice(0,Math.min(60,maxCards)):[];
+  const seen=new Map(), cache=new Map(), output=new Map();
+  let inspected=0, fixtures=0, histories=0, windows=0, index=0, requests=0;
+  for(const c of eligible)seen.set(c?.id,1+(seen.get(c?.id)??0));
+  const read=(path,params)=>{
+    const k=JSON.stringify([path,params]);
+    if(!cache.has(k)){
+      if(++requests>160)throw Error('research lookup budget exhausted');
+      cache.set(k,Promise.resolve().then(()=>query(path,params)).then(x=>{
+        if(!Array.isArray(x))throw Error('provider result unavailable');return x;
+      }));
+    }
+    return cache.get(k);
+  };
+  const one=async row=>{
+    const c=parseActiveCard(row,now);
+    if(!c||seen.get(row.id)!==1)return;
+    inspected++;
+    const game=selectFixture(c, await read('/v1/games',{dates:c.dates}));
+    if(!game)return;fixtures++;
+    const [first_name,...tail]=c.name.split(' ');
+    const player=selectPlayer(c,game,await read('/v1/players',{first_name,last_name:tail.join(' ')}));
+    if(!player)return;
+    const teamId=player.team.id,opponentId=teamId===game.home_team.id?game.visitor_team.id:game.home_team.id;
+    const b={playerId:player.id,teamId,opponentId,gameId:game.id,date:game.date,tip:c.tip,
+      market:row.market,season:game.season,threshold:c.threshold,side:c.side};
+    const logs=await read('/v1/stats',{player_ids:[player.id],seasons:[game.season],end_date:game.date});
+    if(!logs.length)return;histories++;
+    const confirmed=await removeVerifiedAbsence(logs,b,player,read);
+    // Completed game state positively establishes that it was not postponed.
+    // Unknown status and unknown participation still fail closed.
+    const normalized=confirmed.map(r=>r.game?.postponed==null&&r.game?.status_state==='final'?
+      {...r,game:{...r.game,postponed:false}}:r);
+    const evidence=derivePropEvidence(b,normalized,{rowsComplete:true,seasonComplete:true,h2hComplete:true,h2hFrom:game.season+'-07-01'});
+    const fields=propSummaryForCard(evidence);
+    if(!fields.exactSplits&&fields.seasonPct===undefined&&fields.h2h===undefined)return;
+    windows++;
+    const e={fingerprint:cardFingerprint(row),fields};
+    if(applyVerifiedDisplay(row,e,now)!==row)output.set(row.id,e);
+  };
+  const worker=async()=>{while(index<eligible.length){const a=eligible[index++];try{await one(a);}catch{ /* preserve old card */ }}};
+  await Promise.all(Array.from({length:Math.max(1,Math.min(2,workerCount))},worker));
+  return {cards:output,summary:{inspected,fixtures,histories,windows,ready:output.size}};
+}
