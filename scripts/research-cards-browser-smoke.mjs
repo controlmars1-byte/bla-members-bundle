@@ -68,7 +68,7 @@ try {
         await group.locator("summary").click();
         const cards = group.getByTestId("rt-card");
         await cards.first().waitFor();
-        assert.equal(await cards.count(), 3);
+        assert.equal(await cards.count(), 4);
         assert.equal(await area.getByText("EXAMPLE Expired", { exact: true }).count(), 0);
         assert.equal(await area.getByTestId("live-alerts-empty").count(), 0, "no contradictory empty alert beside available cards");
         const rates = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE Rates", exact: true }) });
