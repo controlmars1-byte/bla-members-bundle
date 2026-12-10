@@ -1971,18 +1971,23 @@ async function ckImportCardBatch(store) {
 let ckBdlPilot = null;
 let ckBdlBatch = null;
 function ckWithBdlBatch(row) {
-  return ckBdlBatch ? ckBdlBatch.apply(row, ckBdlBatch.cards.get(row.id)) : row;
+  if(!ckBdlBatch)return row;
+  const entry=ckBdlBatch.cards.get(row.id),out=ckBdlBatch.apply(row,entry);
+  return !out.shotChart&&entry?.memberShotChart&&entry.fingerprint===ckBdlBatch.fingerprint(row)&&Date.parse(row.tipAEDT)>Date.now()
+    ? {...out,shotChart:entry.memberShotChart} : out;
 }
 async function ckRunBdlBatch(store, key) {
-  const [{ createBdlCountsQuery }, { collectVerifiedCards, applyVerifiedDisplay }, { refreshStatSnapshot }] = await Promise.all([
+  const [{ createBdlCountsQuery }, { collectVerifiedCards, applyVerifiedDisplay, cardFingerprint }, { refreshStatSnapshot }] = await Promise.all([
     import("./bdl-card-counts.mjs"), import("./bdl-active-research.mjs"), import("./bdl-display-snapshot.mjs")
   ]);
   const now = new Date();
   const active = await ckResearchCards(store, now);
   return refreshStatSnapshot({
     store, rows: active, durable: blaDbOn,
-    refresh: () => collectVerifiedCards(active, createBdlCountsQuery(key), now.getTime()),
-    install: cards => { ckBdlBatch = { apply: applyVerifiedDisplay, cards }; }
+    refresh: () => collectVerifiedCards(active, createBdlCountsQuery(key), now.getTime(), {
+      approveMemberChart: process.env.BLA_MEMBER_SHOT_SOURCE_ID === "balldontlie" ? ckBuildMemberShotChart : null
+    }),
+    install: cards => { ckBdlBatch = { apply: applyVerifiedDisplay, cards, fingerprint: cardFingerprint }; }
   });
 }
 function ckWithBdlPilot(row) {

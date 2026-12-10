@@ -78,7 +78,7 @@ export function applyVerifiedDisplay(row,entry,now=Date.now()){
   return changed?out:row;
 }
 
-export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCount=2}={}){
+export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCount=2,approveMemberChart=null}={}){
   // Read during boot, independent of page visits. Each lookup key is coalesced.
   const eligible=Array.isArray(cards)?cards.slice(0,Math.min(60,maxCards)):[];
   const seen=new Map(), cache=new Map(), output=new Map(), candidates=[];
@@ -168,7 +168,17 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
     const c=candidates.sort((x,y)=>Date.parse(x.card.tipAEDT)-Date.parse(y.card.tipAEDT)||
       x.card.id.localeCompare(y.card.id))[0];
     // Fire after the stats are ready; an unavailable chart can't delay the cards.
-    void Promise.resolve().then(()=>query.readOneChartShadow(c))
+    const accept=typeof approveMemberChart==='function'?inputs=>{
+      const fingerprint=cardFingerprint(c.card);
+      if(!(Date.parse(c.card.tipAEDT)>Date.now())||c.card.shotChart)return;
+      const e=output.get(c.card.id);
+      if(e?.fingerprint!==fingerprint)return;
+      const shotChart=approveMemberChart(inputs,c.card);
+      if(!shotChart)return;
+      output.set(c.card.id,{...e,memberShotChart:shotChart});
+      console.log('BALLDONTLIE AI Watching member chart: verified-overlay');
+    }:undefined;
+    void Promise.resolve().then(()=>query.readOneChartShadow(c,accept))
       .then(result=>console.log('BALLDONTLIE AI Watching chart sample: '+JSON.stringify(result)))
       .catch(()=>console.log('BALLDONTLIE AI Watching chart sample: unavailable'));
   }

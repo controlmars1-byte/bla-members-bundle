@@ -194,11 +194,11 @@ export function createBdlCountsQuery(key, request = fetch, rateGate=countsRateGa
   };
   // Read-only backend comparison for one verified candidate. Results are not
   // exposed to member APIs or persisted. Reuses the same global vendor gate.
-  query.readOneChartShadow=async context=>{
+  query.readOneChartShadow=async (context,acceptVerifiedInputs)=>{
     const {createShadowShotQuery,readApprovedChartCandidate}=await import('./bdl-chart-shadow.mjs');
     const deadline=Math.min(Date.parse(context.card.tipAEDT)-Date.now(),180000);
     if(deadline<30000)return {eligible:false,reason:'tip-too-near'};
-    return readApprovedChartCandidate(context,createShadowShotQuery(key,{deadlineMs:deadline,request,gate:rateGate}));
+    return readApprovedChartCandidate(context,createShadowShotQuery(key,{deadlineMs:deadline,request,gate:rateGate}),acceptVerifiedInputs);
   };
   return query;
 }
