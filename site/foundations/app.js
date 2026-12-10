@@ -1,6 +1,9 @@
 import { AVATAR_SLOTS, reviewedImageUrl } from './assets.js';
 import { mountTrophyRoom } from './trophy-room.js';
 import { mountSettings } from './settings.js';
+import { restoreAppearance } from './appearance.js';
+
+restoreAppearance(document.documentElement);
 
 const main = document.querySelector('#main-content');
 const sidebar = document.querySelector('.ck-sidebar');
