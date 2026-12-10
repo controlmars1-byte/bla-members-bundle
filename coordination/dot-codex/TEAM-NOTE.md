@@ -475,3 +475,7 @@ The private branch referenced above now also has `lolnba-two-head-playtest.zip` 
 20. Run the next larger-lobby pilot and verify reconnects, performance and final results before widening availability.
 
 AI Watching stays parked: #190 is already live; #192 is a duplicate, not another release. No production merge/deploy of the head picker or #191 before review. Initial priority is steps 1–10, not twenty simultaneous deploys.
+
+### 10 December 2026 — New first gameplay priority: local Bot Race
+
+Owner clarified the desired new mode: start from the original lolNBA Solo Level 1 Streetball City presentation, which already feels right. Add a separate **Bot Race** with exactly one human and a selectable number of locally simulated AI racers. No online rooms, matchmaking or other humans; reuse the existing solo renderer, kart, course, controls and shared simulation. Keep ordinary Solo Time Trial and online multiplayer unchanged. Bot race results must not overwrite solo records or call the online server. Test bounded bot counts and phone frame times before any release. Dot is testing a standalone candidate so Astra has one sample to review, not a second production release. This does not merge or replace draft #191, and does not change AI Watching.
