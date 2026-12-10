@@ -49,3 +49,8 @@ test('prior final games, no Cup final, zero-minute ambiguity or duplicate game',
  assert.equal(run(b,rows.map(r=>r.game.id===12?{...r,min:'0:00'}:r)).last5,null);
  assert.equal(run(b,rows.map(r=>r.game.id===12?{...r,game:{...r.game,status_state:'in_progress'}}:r)),null);
 });
+test('actual play may resolve missing or whole-zero minutes, but zero stats tell us nothing',()=>{
+ assert.deepEqual(run(b,rows.map(r=>({...r,min:null}))).last5,{hit:5,of:5,sample:5,pushes:0,pct:100});
+ assert.equal(run(b,rows.map(r=>({...r,min:'0'}))).last10.hit,7);
+ assert.equal(run(b,rows.map(r=>r.game.id===12?{...r,min:null,pts:0,reb:0,ast:0,fg3m:0,fgm:0}:r)).last5,null);
+});

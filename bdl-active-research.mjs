@@ -31,8 +31,8 @@ function selectFixture(c,games){
     Number.isSafeInteger(g.season)&&g.status_state==='scheduled'&&g.postponed!==true&&!g.postseason?g:null;
 }
 // A card can omit accents. Still require a unique name and the verified fixture team.
-const rosterNameKey = name => safeName(name).normalize('NFD').replace(/\p{M}+/gu,'').toLowerCase();
-const tracked = new Map([['scottie barnes','barnes'],['giannis antetokounmpo','giannis'],['alperen sengun','sengun'],['donovan mitchell','donovan']]);
+const rosterNameKey = name => safeName(name).normalize('NFD').replace(/\p{M}+/gu,'').toLowerCase().replace(/\b(jr|sr)\.$/,'$1');
+const tracked = new Map([['scottie barnes','barnes'],['giannis antetokounmpo','giannis'],['alperen sengun','sengun'],['donovan mitchell','donovan'],['michael porter jr','porter'],['james harden','harden'],['rj barrett','barrett'],['zion williamson','zion'],['davion mitchell','davion'],['yaxel lendeborg','lendeborg'],['joel embiid','embiid']]);
 function selectPlayer(c,g,x){
   const name=rosterNameKey(c.name);
   const matches=x.filter(p=>rosterNameKey([p?.first_name,p?.last_name].join(' '))===name);
@@ -96,7 +96,14 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
   };
   const focus=Object.fromEntries([...tracked.values()].map(k=>[k,{cards:0,parsed:0,fixture:0,roster:0,history:0,l5:0,l10:0,h2h:0,season:0,gradeOnCard:0}]));
   const tally=(row,key)=>{const k=tracked.get(rosterNameKey(row?.player));if(k)focus[k][key]++;};
-  const result=()=>({cards:output,summary:{inspected,fixtures,histories,windows,ready:output.size,focus}});
+  const gaps={};
+  const rememberGap=(row,window,reason,d)=>{
+    const k=tracked.get(rosterNameKey(row.player));if(!k)return;
+    const x=gaps[k]??={};const name=window+':'+reason;
+    const r=x[name]??={count:0,days:[]};r.count++;
+    if(typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&r.days.length<6&&!r.days.includes(d))r.days.push(d);
+  };
+  const result=()=>({cards:output,summary:{inspected,fixtures,histories,windows,ready:output.size,focus,gaps}});
   const possible=[];
   for(const row of eligible){
     tally(row,'cards');
@@ -141,7 +148,7 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
     const normalized=confirmed.map(r=>r.game?.postponed==null&&r.game?.status_state==='final'?
       {...r,game:{...r.game,postponed:false}}:r);
     const fromDate=game.season+'-07-01';
-    const evidence=derivePropEvidence(b,normalized,{rowsComplete:true,seasonComplete:true,h2hComplete:true,h2hFrom:fromDate});
+    const evidence=derivePropEvidence(b,normalized,{rowsComplete:true,seasonComplete:true,h2hComplete:true,h2hFrom:fromDate,onMissing:(w,r,d)=>rememberGap(row,w,r,d)});
     if(typeof query.readOneChartShadow==='function'&&['pts','pra','pa','pr'].includes(c.market)&&evidence?.last5&&evidence.headToHead){
       const eligibleRows=normalized.filter(r=>r?.game?.postseason!==true&&r?.game?.postponed!==true&&
         !['preseason','playoffs','playin'].includes(r?.game?.season_type)&&r?.game?.ist_stage!=='Championship');
