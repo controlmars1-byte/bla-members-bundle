@@ -1,19 +1,20 @@
 // Presentation only. The authoritative room snapshot and all player inputs
 // remain unchanged, and positions never extrapolate past a recorded snapshot.
-const INITIAL_INTERVAL_MS = 75;
 const MAX_SAMPLES = 8;
-const MIN_BUFFER = 92;
-const MAX_BUFFER = 240;
+const MIN_BUFFER = 145;
+const MAX_BUFFER = 325;
+const NETWORK_RESERVE = 65;
+const MAX_FRAME_STEP = 50;
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 
 export function makeRacePlayback(stepMs) {
   let samples = [];
   let identity = null;
-  let interval, jitter, cursor, lastFrame, lastCadence;
+  let cushion, receiveOffset, cursor, lastFrame;
   const reset = () => {
     samples = [];
-    identity = null; interval = INITIAL_INTERVAL_MS; jitter = 0;
-    cursor = null; lastFrame = null; lastCadence = null;
+    identity = null; cushion = MIN_BUFFER; receiveOffset = 0;
+    cursor = null; lastFrame = null;
   };
   reset();
 
@@ -41,23 +42,30 @@ export function makeRacePlayback(stepMs) {
       samples[samples.length - 1] = next;
       return true;
     }
-    if (previous) {
-      const observed = clamp(receivedAt - previous.receivedAt, 32, 350);
-      const delta = Math.abs(observed - (lastCadence ?? observed));
-      interval += (observed - interval) * .25;
-      jitter += (delta - jitter) * .22;
-      lastCadence = observed;
-    }
     samples.push(next);
-    if (samples.length > MAX_SAMPLES) samples.shift();
+    if (samples.length > MAX_SAMPLES) {
+      // Keep the active lower bound during a burst of queued replies.
+      if (cursor !== null && samples[0].serverAt <= cursor && cursor < samples[1].serverAt) samples.splice(1,1);
+      else samples.shift();
+    }
+    const offsets = samples.map(s => s.receivedAt - s.serverAt).sort((a,b) => a-b);
+    // Estimate arrival clock from multiple observations, not the last packet.
+    // Lower-quartile offset rejects positive spikes without anchoring forever
+    // to a lucky early packet or assuming the server always ticks at 60 Hz.
+    const observedOffset = offsets[Math.floor((offsets.length-1)*.25)];
+    receiveOffset = previous ? receiveOffset + clamp(observedOffset-receiveOffset,-30,30)*.65 : observedOffset;
+    const gaps = samples.slice(1).map((s,i) => s.receivedAt-samples[i].receivedAt).sort((a,b) => a-b);
+    if (gaps.length) {
+      const reserve = clamp(gaps[Math.floor(gaps.length*.75)]+45,MIN_BUFFER,MAX_BUFFER);
+      cushion += (reserve-cushion)*(reserve>cushion ? .55 : .16);
+    }
     return true;
   }
 
   function sample(now, immediate = false) {
     const first = samples[0], newest = samples.at(-1);
     if (!newest || !Number.isFinite(now)) return null;
-    const cushion = clamp(interval * 1.2 + jitter * .95, MIN_BUFFER, MAX_BUFFER);
-    const target = clamp(newest.serverAt + Math.max(0, now - newest.receivedAt) - cushion, first.serverAt, newest.serverAt);
+    const target = clamp(now - receiveOffset - cushion, first.serverAt, newest.serverAt);
     if (immediate) {
       // Reduced motion retains the site's existing direct-pose behavior.
       cursor = newest.serverAt; lastFrame = now;
@@ -65,10 +73,15 @@ export function makeRacePlayback(stepMs) {
       cursor = Math.max(cursor ?? first.serverAt, target);
       lastFrame = now;
     } else {
-      const dt = clamp(now - lastFrame, 0, 100);
-      const rate = clamp(1 + (target - cursor - dt) / 180, .72, 1.22);
-      // Don't drain the observed buffer during startup or late packets.
-      cursor = Math.max(cursor, Math.min(cursor + dt * rate, target + 12, newest.serverAt));
+      const dt = clamp(now - lastFrame, 0, MAX_FRAME_STEP);
+      const reserve = newest.serverAt - cursor;
+      const tracking = clamp(1 + (target - cursor - dt) / 240,.60,1.12);
+      // Slow down before the known frontier rather than repeatedly arriving
+      // at it early and freezing. A long outage still settles on a real pose.
+      const nearEdge = clamp(reserve/NETWORK_RESERVE,0,1);
+      const delta = dt*Math.min(tracking,nearEdge*1.25);
+      const next = Math.max(cursor,Math.min(cursor+delta,target+18,newest.serverAt));
+      cursor = reserve<.5 && target>=newest.serverAt ? newest.serverAt : next;
       lastFrame = now;
     }
     cursor = clamp(cursor, first.serverAt, newest.serverAt);
@@ -81,4 +94,13 @@ export function makeRacePlayback(stepMs) {
     return { current: newest, prior: null, k: 1, ms: newest.serverAt };
   }
   return { push, sample, reset };
+}
+
+// Auto-run has no ordinary backward movement. Preserve actual knockback and
+// the fall-to-respawn cut, but don't mistake a large legal forward interval
+// (late polls or a spring shortcut) for a teleport. Only show the new pose
+// after the replay clock reaches its authoritative tick.
+export function racerPoseMode(prior, current, progress) {
+  if (!prior || progress >= 1) return "current";
+  return prior.falling && !current.falling || current.z < prior.z ? "prior" : "blend";
 }

@@ -1,5 +1,5 @@
 import { fireGestures } from "./pilot-gestures.js";
-import { makeRacePlayback } from "../shared/race-playback.js";
+import { makeRacePlayback, racerPoseMode } from "../shared/race-playback.js";
 
 const el=id=>document.getElementById(id);
 const emit=(name,detail)=>document.dispatchEvent(new CustomEvent("lolnba-pilot-"+name,{detail}));
@@ -166,14 +166,15 @@ async function mount() {
     return rig;
   }
   function placeRacer(r,o,time,old,k) {
-    const blend=old&&!r.falling&&!old.falling&&Math.abs(old.z-r.z)<12;
-    const x=blend?THREE.MathUtils.lerp(old.x,r.x,k):r.x, y=blend?THREE.MathUtils.lerp(old.y,r.y,k):r.y;
-    const z=blend?THREE.MathUtils.lerp(old.z,r.z,k):r.z;
+    const mode=racerPoseMode(old,r,k);
+    const blend=mode==="blend", source=mode==="prior"?old:r;
+    const x=blend?THREE.MathUtils.lerp(old.x,r.x,k):source.x, y=blend?THREE.MathUtils.lerp(old.y,r.y,k):source.y;
+    const z=blend?THREE.MathUtils.lerp(old.z,r.z,k):source.z;
     const rocket=course.ROCKET_PLATFORM;
-    const ramp=r.rampGrounded&&Math.abs(x)<rocket.platformHalf
+    const ramp=(blend&&k<1?old:source).rampGrounded&&Math.abs(x)<rocket.platformHalf
       && z>=rocket.z&&z<rocket.z+rocket.length&&!course.obstacleState(rocket,time).platform.dropped;
     o.position.set(x,y+(ramp?rocketRampRise(z):0),z);
-    o.rotation.y=r.facing||0;
+    o.rotation.y=(blend?THREE.MathUtils.lerp(old.facing||0,r.facing||0,k):source.facing)||0;
   }
   function pose(r,o,time,old,k) {
     placeRacer(r,o,time,old,k);
@@ -212,7 +213,9 @@ async function mount() {
     const k=timed?.k??1;
     const svrTime=timed ? timed.ms/1000 : room.tick*SIM.dt;
     const self=timed?.current.racers.get(view.self.id)??room.racers.find(p=>p.id===view.self.id)??room.racers.find(p=>!p.dnf);
-    const localZ=self?.z??0;
+    const oldSelf=timed?.prior?.racers.get(self?.id);
+    const selfMode=self&&racerPoseMode(oldSelf,self,k);
+    const localZ=selfMode==="prior"?oldSelf.z:selfMode==="blend"?THREE.MathUtils.lerp(oldSelf.z,self.z,k):self?.z??0;
     const inView=z=>z>localZ-30&&z<localZ+155;
     arena.update(svrTime,localZ);
     hidden(racers);hidden(items);hidden(effects);
@@ -221,8 +224,8 @@ async function mount() {
     for(const mesh of botBatches)mesh.count=0;
     let followBot=false;
     for(const r of room.racers){
-      if(r.dnf||!inView(r.z))continue;
       const old=timed?.prior?.racers.get(r.id);
+      if(r.dnf||!inView(r.z)&&!(old&&inView(old.z)))continue;
       if((r.minion||r.aiRacer)&&!r.armed.length&&botDecks.count<BOT_CAPACITY){
         const follow=r.id===self?.id;
         addBotBatch(r,svrTime,old,k,follow);
