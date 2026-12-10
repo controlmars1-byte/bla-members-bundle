@@ -70,13 +70,14 @@ try {
         assert.equal(await demo.locator("summary").innerText(), "Sample shot chart · Demo only");
         assert.equal(await demo.evaluate(el => el.open), false);
         await demo.locator("summary").click();
-        assert.match(await demo.innerText(), /Not real player data/);
+        assert.doesNotMatch(await demo.innerText(), /Demo values are rounded|field-goal percentages or a forecast/);
         const demoKey = demo.getByTestId("rt-shot-chart-demo-key");
-        for (const pattern of [/0–100 matchup score/, /60% and up/, /40–59%/, /under 40%/, /nearest whole number/, /field-goal percentages or a forecast/]) {
+        for (const pattern of [/Higher scores mean a stronger matchup in that zone/, /Green · Strong edge: 60\+ and up/, /40–59\+/, /under 40\+/]) {
           assert.match(await demoKey.innerText(), pattern);
         }
-        assert.match(await demo.innerText(), /80% Edge/);
-        assert.match(await demo.getByTestId("rt-shot-chart-last5").innerText(), /% Edge$/);
+        assert.match(await demo.innerText(), /80\+/);
+        assert.doesNotMatch(await demo.innerText(), /\d%/);
+        assert.match(await demo.getByTestId("rt-shot-chart-last5").innerText(), /\+$/);
         assert.equal(await area.getByTestId("rt-card").getByTestId("rt-shot-chart-demo").count(), 0);
         await demo.locator("summary").click();
         const group = area.getByTestId("aw-game").filter({ hasText: "EXA @ EXH" });
@@ -96,7 +97,7 @@ try {
         await chart.locator("summary").click();
         assert.equal(await chart.getByTestId("rt-shot-chart-last5").innerText(),"Last 5 at the rim: 70%");
         assert.match(await chart.innerText(),/80%/);
-        assert.doesNotMatch(await chart.innerText(),/% Edge|What you’re looking at/);
+        assert.doesNotMatch(await chart.innerText(),/How to read it|80\+/);
         const chips = await rates.locator(".rt-chip").allTextContents();
         assert.deepEqual(chips, ["L55/5", "L108/10", "2026–2768.5%", "MatchupB"]);
         assert.doesNotMatch(await rates.innerText(), /\bL20\b|20\/20/);
