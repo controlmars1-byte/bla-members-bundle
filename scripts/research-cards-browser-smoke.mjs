@@ -65,6 +65,14 @@ try {
         const nav = page.locator(profile.isMobile ? ".mb-tabbar" : ".mb-side");
         await nav.getByRole("button", { name: "AI Watching", exact: true }).click();
         const area = page.locator('[data-box="live-alerts"]');
+        const demo = area.getByTestId("rt-shot-chart-demo");
+        assert.equal(await demo.locator("summary").innerText(), "Sample shot chart · Demo only");
+        assert.equal(await demo.evaluate(el => el.open), false);
+        await demo.locator("summary").click();
+        assert.match(await demo.innerText(), /Not real player data/);
+        assert.match(await demo.innerText(), /80%/);
+        assert.equal(await area.getByTestId("rt-card").getByTestId("rt-shot-chart-demo").count(), 0);
+        await demo.locator("summary").click();
         const group = area.getByTestId("aw-game").filter({ hasText: "EXA @ EXH" });
         await group.locator(":scope > summary").click();
         const cards = group.getByTestId("rt-card");
