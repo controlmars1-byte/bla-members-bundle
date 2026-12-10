@@ -26,6 +26,7 @@ const batch = { batchId: "example-browser", rows: [
   card("example-rates", "EXAMPLE Rates", { l5: 100, l10: 80, l20: 75, exactSplits: { l5: { hit: 5, of: 5 }, l10: { hit: 8, of: 10 } }, seasonPct: 68.5, matchupGrade: "B+" }),
   card("example-h2h", "EXAMPLE H2H", { l5: 80, l10: 70, l20: 60, h2h: 100, h2hSample: 1, exactSplits: { h2h: { hit: 1, of: 1 } }, matchupGrade: "A-" }),
   card("example-pending", "EXAMPLE Pending", { l5: 80, h2h: 100, h2hSample: 2, exactSplits: { l5: { hit: 6, of: 5 }, l10: { hit: 8, of: 11 } }, seasonPct: 101, matchupGrade: "Unknown" }),
+  card("example-no-data", "EXAMPLE No data"),
   card("example-expired", "EXAMPLE Expired", { tipAEDT: new Date(Date.now() - 3600000).toISOString() })
 ] };
 const seed = { career: { startDate: "2026-01-01", startBankroll: 100, bets: [] }, kv: {} };
@@ -85,7 +86,9 @@ try {
         assert.equal(await h2h.getByTestId("rt-matchup-grade").innerText().then(t => t.replace(/\s+/g, "")), "MatchupA");
         assert.equal(await h2h.getByTestId("rt-matchup-grade").getAttribute("class"), "rt-chip rt-matchup-a");
         const pending = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE Pending", exact: true }) });
-        assert.equal(await pending.locator(".rt-chip").count(), 0, "missing rates never turn into 0% data");
+        assert.deepEqual(await pending.locator(".rt-chip").allTextContents(), ["L580%", "H2H100%"], "legacy percentage fallback does not invent 4/5 or a H2H denominator");
+        const noStats = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE No data", exact: true }) });
+        assert.equal(await noStats.locator(".rt-chip").count(), 0, "missing rates never turn into 0% data");
         assert.equal(await pending.getByText("Pending verification", { exact: true }).count(), 0);
         assert.equal(await pending.locator("[data-testid=rt-verdict]").count(), 0, "imported research does not acquire a replacement approval badge");
         assert.equal(await rates.getByRole("button", { name: "Add odds", exact: true }).count(), admin ? 1 : 0);
