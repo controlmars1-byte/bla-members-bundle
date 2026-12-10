@@ -1410,16 +1410,16 @@ function ckMemberShotChart({chart,demo=false}){
   const highlight=zones.filter(([key])=>(demo?Math.round(chart.lastFive[key])>=60:chart.lastFive[key]>50)).sort(([l],[r])=>chart.lastFive[r]-chart.lastFive[l])[0];
   if(!highlight)return null;
   const [best,where]=highlight,location=best==="aboveArc"?"above the arc":best==="paint"?"in the paint":best==="midRange"?"from mid-range":best==="rim"?"at the rim":"from the "+where.toLowerCase();
-  const shown=(v)=>demo?Math.round(v)+"+":v>=90?"90%+":v+"%";
+  const shown=(v)=>String(demo?Math.round(v):Math.min(90,Math.round(v)))+"+";
   const pl=zones.filter(([k])=>Number.isFinite(chart.headToHead[k])&&(demo||chart.headToHead[k]>50)).map(([k,title,x,y])=>{const v=demo?Math.round(chart.headToHead[k]):chart.headToHead[k];return a.jsxs("g",{fill:demo?(v<40?"#fa7b84":v<60?"#b9c4d5":"#63d9a0"):(v<30?"#fa7b84":v<=50?"#b9c4d5":"#63d9a0"),textAnchor:"middle",children:[a.jsx("text",{x,y,fontSize:11,children:title}),a.jsx("text",{x,y:y+18,fontSize:15,fontWeight:750,children:shown(v)})]},k);});
   if(!demo&&!pl.length)return null;
-  return a.jsxs("details",{style:sw,"data-testid":demo?"rt-shot-chart-demo":"rt-shot-chart",children:[a.jsx("summary",{style:{cursor:"pointer",fontWeight:700},children:demo?"Sample shot chart · Demo only":"Shot chart · Head-to-Head · Zone FG%"}),demo?a.jsxs("div",{className:"mb-small","data-testid":"rt-shot-chart-demo-key",children:[
+  return a.jsxs("details",{style:sw,"data-testid":demo?"rt-shot-chart-demo":"rt-shot-chart",children:[a.jsx("summary",{style:{cursor:"pointer",fontWeight:700},children:demo?"Sample shot chart · Demo only":"Shot chart · Head-to-Head"}),demo?a.jsxs("div",{className:"mb-small","data-testid":"rt-shot-chart-demo-key",children:[
     a.jsx("strong",{children:"How to read it"}),
     a.jsx("p",{children:"Higher scores mean a stronger matchup in that zone."}),
     a.jsxs("ul",{"aria-label":"Demo matchup score legend",children:[
       a.jsx("li",{children:"Green · Strong edge: 60+ and up"}),
       a.jsx("li",{children:"● Grey · Even edge: 40–59+"}),
-      a.jsx("li",{children:"▼ Red · Weak edge: under 40+"})]})]}):null,a.jsxs("svg",{viewBox:"0 0 340 251",role:"img","aria-label":demo?"Example Head-to-Head zone matchup scores, not real player data":"Green Head-to-Head shot zones. 90%+ means at least 90 percent.",style:{display:"block",width:"100%",maxWidth:380,margin:"8px auto",background:"#0b1727",borderRadius:10},children:[a.jsxs("g",{fill:"none",stroke:"#6a8bad",strokeWidth:1.2,children:[a.jsx("rect",{x:10,y:9,width:320,height:231,rx:11}),a.jsx("path",{d:"M48 9v46a122 122 0 0 0 244 0V9M102 9v104h136V9M102 113a68 44 0 0 0 136 0M149 23h42"}),a.jsx("circle",{cx:170,cy:34,r:7})]}),...pl]}),a.jsx("p",{"data-testid":"rt-shot-chart-last5",children:"Last 5 "+location+": "+shown(chart.lastFive[best])})]});
+      a.jsx("li",{children:"▼ Red · Weak edge: under 40+"})]})]}):null,a.jsxs("svg",{viewBox:"0 0 340 251",role:"img","aria-label":demo?"Example Head-to-Head zone matchup scores, not real player data":"Green Head-to-Head shooting zones. The scale is capped at 90 plus.",style:{display:"block",width:"100%",maxWidth:380,margin:"8px auto",background:"#0b1727",borderRadius:10},children:[a.jsxs("g",{fill:"none",stroke:"#6a8bad",strokeWidth:1.2,children:[a.jsx("rect",{x:10,y:9,width:320,height:231,rx:11}),a.jsx("path",{d:"M48 9v46a122 122 0 0 0 244 0V9M102 9v104h136V9M102 113a68 44 0 0 0 136 0M149 23h42"}),a.jsx("circle",{cx:170,cy:34,r:7})]}),...pl]}),a.jsx("p",{"data-testid":"rt-shot-chart-last5",children:"Last 5 "+location+": "+shown(chart.lastFive[best])})]});
 }
 
 function ckTesterAsCandidate(card){const rates={};for(const key of ["l5","l10","l20","h2h"]){const value=card[key];if(typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=100)rates[key]={pct:value}}return {...card,verdict:"watching",rates,reason:card.verificationNote||"Pending verification.",testerSource:card}}
