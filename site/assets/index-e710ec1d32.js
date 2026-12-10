@@ -1384,8 +1384,11 @@ function ckImportedCardStatChips(card,tone){
   const pct=card.seasonPct;
   if(typeof pct==="number"&&Number.isFinite(pct)&&pct>=0&&pct<=100)
     chips.push(a.jsx(Xn,{k:"2026–27",v:pct+"%",tone:tone({pct})},"season"));
-  if(typeof card.matchupGrade==="string"&&/^[ABCDF][+-]?$/.test(card.matchupGrade))
-    chips.push(a.jsx(Xn,{k:"Matchup",v:card.matchupGrade},"matchup"));
+  const grade=typeof card.matchupGrade==="string"&&/^[ABC][+-]?$/.test(card.matchupGrade)?card.matchupGrade[0]:null;
+  if(grade){
+    const color={A:"#63d9a0",B:"#f3a64d",C:"#fa7b84"}[grade];
+    chips.push(a.jsxs("div",{className:"rt-chip rt-matchup-"+grade.toLowerCase(),"data-testid":"rt-matchup-grade",style:{borderColor:color},children:[a.jsx("span",{children:"Matchup"}),a.jsx("b",{className:"kpi",style:{color},children:grade})]},"matchup"));
+  }
   return chips;
 }
 function ckTesterAsCandidate(card){const rates={};for(const key of ["l5","l10","l20","h2h"]){const value=card[key];if(typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=100)rates[key]={pct:value}}return {...card,verdict:"watching",rates,reason:card.verificationNote||"Pending verification.",testerSource:card}}
