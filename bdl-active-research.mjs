@@ -1,6 +1,7 @@
 // Enrich only pre-existing AI Watching cards. Credentials remain server-side.
 // No new odds, matchup grades, chart eligibility, posts, or persistent writes.
 import { derivePropEvidence, normalizePropMarket, propSummaryForCard } from './bdl-prop-stats.mjs';
+import { readOneCkMatchupGrade } from './bdl-matchup-grade.mjs';
 
 const code = x => typeof x==='string' && /^[A-Z]{2,3}$/.test(x);
 const id = x => Number.isSafeInteger(x)&&x>0;
@@ -75,13 +76,17 @@ export function applyVerifiedDisplay(row,entry,now=Date.now()){
       out[k]=n;changed=true;
     }
   }
+  const m=summary.ownMatchup;
+  if(!out.matchupGrade&&m?.method==='court-kingz-similar-role-v1'&&/^[ABC]$/.test(m.grade)){
+    out.matchupGrade=m.grade;changed=true;
+  }
   return changed?out:row;
 }
 
-export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCount=2}={}){
+export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCount=2,enableMatchupPilot=true,clock=()=>Date.now()}={}){
   // Read during boot, independent of page visits. Each lookup key is coalesced.
   const eligible=Array.isArray(cards)?cards.slice(0,Math.min(60,maxCards)):[];
-  const seen=new Map(), cache=new Map(), output=new Map(), candidates=[];
+  const seen=new Map(), cache=new Map(), output=new Map(), candidates=[], matchupCandidates=[];
   let inspected=0, fixtures=0, histories=0, windows=0, index=0, requests=0;
   for(const c of eligible)seen.set(c?.id,1+(seen.get(c?.id)??0));
   const read=(path,params)=>{
@@ -151,6 +156,11 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
         coverage:{complete:true,scope:'same-season',endpoint:'/v1/stats',period:0,playerId:player.id,
           season:game.season,fromDate,throughDate:game.date}});
     }
+    if(enableMatchupPilot&&evidence?.last10&&!row.matchupGrade&&
+       typeof player.position==='string'&&/^(G|PG|SG|F|SF|PF|C)$/.test(player.position.trim().toUpperCase())&&
+       tracked.has(rosterNameKey(row.player))){
+      matchupCandidates.push({row,b:{...b,position:player.position},normalized});
+    }
     const fields=propSummaryForCard(evidence);
     if(!fields.exactSplits&&fields.seasonPct===undefined&&fields.h2h===undefined)return;
     windows++;
@@ -164,13 +174,28 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
   };
   const worker=async()=>{while(index<matched.length){const a=matched[index++];try{await one(a);}catch{ /* preserve old card */ }}};
   await Promise.all(Array.from({length:Math.max(1,Math.min(2,workerCount))},worker));
+  let chartRead=Promise.resolve();
   if(candidates.length){
     const c=candidates.sort((x,y)=>Date.parse(x.card.tipAEDT)-Date.parse(y.card.tipAEDT)||
       x.card.id.localeCompare(y.card.id))[0];
     // Fire after the stats are ready; an unavailable chart can't delay the cards.
-    void Promise.resolve().then(()=>query.readOneChartShadow(c))
+    chartRead=Promise.resolve().then(()=>query.readOneChartShadow(c))
       .then(result=>console.log('BALLDONTLIE AI Watching chart sample: '+JSON.stringify(result)))
       .catch(()=>console.log('BALLDONTLIE AI Watching chart sample: unavailable'));
+  }
+  if(matchupCandidates.length){
+    const chosen=matchupCandidates.sort((a,b)=>a.b.tip-b.b.tip||a.row.id.localeCompare(b.row.id))[0];
+    // Reuse the existing paced reader. Publish no result after this fixture tips.
+    void chartRead.then(async()=>{
+      if(clock()>=chosen.b.tip)return;
+      const m=await readOneCkMatchupGrade(chosen.b,chosen.normalized,read);
+      if(!m||clock()>=chosen.b.tip){
+        console.log('COURT KINGZ AI Watching matchup pilot: insufficient-proof');return;
+      }
+      const entry=output.get(chosen.row.id);
+      output.set(chosen.row.id,{fingerprint:cardFingerprint(chosen.row),fields:{...entry?.fields,ownMatchup:m}});
+      console.log('COURT KINGZ AI Watching matchup pilot: '+JSON.stringify({status:'verified-overlay',grade:m.grade,comparableGames5:m.l5.games,comparableGames10:m.l10.games}));
+    }).catch(()=>console.log('COURT KINGZ AI Watching matchup pilot: unavailable'));
   }
   return result();
 }

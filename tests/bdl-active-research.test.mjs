@@ -66,3 +66,33 @@ test('reports stages for the requested names without serializing props, picks, o
  assert.deepEqual(r.summary.focus.donovan,{cards:1,parsed:1,fixture:1,roster:1,history:1,l5:1,l10:1,h2h:1,season:1,gradeOnCard:1});
  for(const part of [row.id,row.line,row.matchupGrade]) assert(!JSON.stringify(r.summary).includes(part));
 });
+test('an independently calculated matchup grade only fills the matching card with a blank grade',async()=>{
+ const first={...card,matchupGrade:undefined};
+ const r=await collectVerifiedCards([first],reader(),now);
+ const e=r.cards.get(first.id);
+ e.fields.ownMatchup={method:'court-kingz-similar-role-v1',grade:'B'};
+ assert.equal(applyVerifiedDisplay(first,e,now).matchupGrade,'B');
+ assert.equal(applyVerifiedDisplay({...first,matchupGrade:'A-'},e,now).matchupGrade,'A-');
+ assert.equal(applyVerifiedDisplay({...first,line:'Over 29.5'},e,now).matchupGrade,undefined);
+ e.fields.ownMatchup={method:'unknown',grade:'A'};
+ assert.equal(applyVerifiedDisplay(first,e,now).matchupGrade,undefined);
+});
+test('one bounded pilot publishes only after a verified cohort without holding up stats',async()=>{
+ const row={...card,id:'barnes-example',player:'Scottie Barnes',matchupGrade:undefined};
+ const other={...row,id:'later-line',line:'Over 20.5'};
+ const player={...p,first_name:'Scottie',last_name:'Barnes',position:'F'};
+ const withRole=r=>({...r,min:'32:00',fga:17,fta:6,turnover:2,ast:6});
+ const historical=logs.map(withRole);
+ const schedule=logs.map(r=>({...r.game,home_team:{id:2},visitor_team:{id:3},postponed:false}));
+ const display=await collectVerifiedCards([row,other],async(path,args)=>{
+   if(path==='/v1/games'&&args.team_ids)return schedule;
+   if(path==='/v1/players/active')return [player];
+   if(path==='/v1/stats'&&args.player_ids)return historical;
+   if(path==='/v1/stats'&&args.game_ids)return historical.flatMap(r=>[21,22].map(id=>({...r,player:{id,position:'F'},team:{id:3},pts:25})));
+   return reader()(path,args);
+ },now,{clock:()=>now});
+ assert.equal(display.summary.ready,2);
+ await new Promise(setImmediate);
+ assert.equal(applyVerifiedDisplay(row,display.cards.get(row.id),now).matchupGrade,'A');
+ assert.equal(applyVerifiedDisplay(other,display.cards.get(other.id),now).matchupGrade,undefined);
+});
