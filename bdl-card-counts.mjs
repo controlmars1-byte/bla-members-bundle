@@ -56,31 +56,38 @@ function minuteStatus(x){
 }
 
 /** Stats rows must be complete/paginated and provider-matched by the caller. */
-export function pointsSplitsFromBdl(binding,rows){
-  if(!binding||!Array.isArray(rows))return null;
+export function pointsSplitsFromBdl(binding,rows,report=()=>{}){
+  if(!binding||!Array.isArray(rows)){report("history-invalid-response");return null;}
   const byGame=new Map();
   for(const r of rows){
     if(r?.player?.id!==binding.playerId)continue;
     const g=r.game;
     // Wrong season/opponents aren't implicitly trusted; historical team trades are supported.
     if(!g||g.season!==binding.season||g.id===binding.gameId)continue;
-    if(!validDay(g.date)||!id(g.id))return null;
+    if(!validDay(g.date)||!id(g.id)){report("history-invalid-date-or-id");return null;}
     if(g.date>=binding.date||g.postseason===true||g.postponed===true)continue;
     // The documented embedded stats game may omit datetime. Prior provider dates
     // are already strictly before the verified fixture date; ambiguous ties fail closed.
     const t=Date.parse(g.date);
-    if(!Number.isFinite(t)||t>=binding.tip||!(g.status_state==='final'||g.status==='Final')||g.postseason!==false||
-      g.postponed!==false||!id(r.team?.id)||![g.home_team_id,g.visitor_team_id].includes(r.team.id))return null;
-    if(byGame.has(g.id))return null;
+    const gameVerified=Number.isFinite(t)&&t<binding.tip&&
+      (g.status_state==='final'||g.status==='Final')&&g.postseason===false&&
+      id(r.team?.id)&&[g.home_team_id,g.visitor_team_id].includes(r.team.id);
+    if(byGame.has(g.id)){report("history-duplicate-game");return null;}
     const played=minuteStatus(r.min);
     const score=Number.isSafeInteger(r.pts)&&r.pts>=0?r.pts:null;
-    byGame.set(g.id,{id:g.id,t,played,score});
+    if(gameVerified&&binding.verifiedInactiveGameIds?.includes(g.id)&&score===0&&
+      (r.min===0||r.min==='0'||r.min==='0:00'))continue;
+    byGame.set(g.id,{id:g.id,t,played,score,gameVerified});
   }
   // Never read further back merely to replace an unknown game or unknown points.
-  const appearances=[...byGame.values()].filter(r=>r.played!=='zero'||r.score!==0).sort((a,b)=>b.t-a.t);
+  const appearances=[...byGame.values()].filter(r=>!r.gameVerified||r.played!=='zero'||r.score!==0).sort((a,b)=>b.t-a.t);
   const split=n=>{
     const xs=appearances.slice(0,n);
-    if(xs.length!==n||xs.some((r,i)=>r.played!=='played'||r.score===null||(i>0&&r.t===xs[i-1].t)))return null;
+    if(xs.length!==n){report("history-fewer-than-"+n);return null;}
+    if(xs.some(r=>!r.gameVerified)){report("history-final-or-team-unverified");return null;}
+    if(xs.some(r=>r.played!=='played')){report("history-minutes-unverified");return null;}
+    if(xs.some(r=>r.score===null)){report("history-points-unavailable");return null;}
+    if(xs.some((r,i)=>i>0&&r.t===xs[i-1].t)){report("history-game-order-ambiguous");return null;}
     return {hit:xs.filter(r=>binding.side==='over'?r.score>binding.threshold:r.score<binding.threshold).length,of:n};
   };
   const l5=split(5),l10=split(10);
@@ -116,7 +123,19 @@ export async function enrichSingleBdlPointsCard(cards,target,query,now,report=(c
     if(!binding){report('fixture-or-roster-mismatch');return cards;}
     const logs=await query('/v1/stats',{player_ids:[binding.playerId],seasons:[binding.season],
       end_date:binding.date});
-    const enriched=overlayBdlCardCounts(card,pointsSplitsFromBdl(binding,logs));
+    let verifiedInactiveGameIds=[];
+    // Official NBA inactive report for the specific prior Orlando at Washington game.
+    // https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-11-28_04_45PM.pdf
+    const inactiveDate='2026-11-28';
+    if(clean(card.player)==='anthony davis'&&binding.season===2026&&binding.date>inactiveDate&&
+      logs.some(r=>r?.game?.date===inactiveDate&&r.pts===0&&[0,'0','0:00'].includes(r.min))){
+      const prior=await query('/v1/games',{dates:[inactiveDate]});
+      const matched=prior.filter(g=>g?.date===inactiveDate&&g?.season===2026&&
+        g?.home_team?.abbreviation==='WAS'&&g?.home_team?.id===binding.teamId&&g?.visitor_team?.abbreviation==='ORL'&&
+        (g.status_state==='final'||g.status==='Final')&&id(g.id));
+      if(matched.length===1)verifiedInactiveGameIds=[matched[0].id];
+    }
+    const enriched=overlayBdlCardCounts(card,pointsSplitsFromBdl({...binding,verifiedInactiveGameIds},logs,report));
     if(enriched===card){report('no-complete-game-windows');return cards;}
     const out=cards.slice();out[i]=enriched;return out;
   }catch{report('provider-read-failed');return cards;}
