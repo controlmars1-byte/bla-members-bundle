@@ -49,6 +49,8 @@ jobs:
           npm install --no-save playwright three@0.170.0
           npx playwright install --with-deps chromium
       - name: Run authenticated browser smoke
+        env:
+          ARTIFACT_DIR: artifacts/foundations
         run: node scripts/followup-browser-smoke.mjs
       - name: Run authenticated multiplayer browser smoke
         env:
@@ -70,3 +72,10 @@ jobs:
           else
             echo "No site/game tests present"
           fi
+      - name: Save foundation browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: foundation-browser-screenshots
+          path: artifacts/foundations
+          if-no-files-found: ignore
