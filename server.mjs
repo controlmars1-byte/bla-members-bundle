@@ -1899,15 +1899,31 @@ function ckCardText(value, max) {
 function ckCardPercent(value) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100 ? Math.round(value * 10) / 10 : null;
 }
+function ckExactCardSplit(value, limit) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const { hit, of } = value;
+  return Number.isInteger(hit) && Number.isInteger(of) && of > 0 && of <= limit && hit >= 0 && hit <= of
+    ? { hit, of } : null;
+}
 function ckCardRow(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const id = ckCardText(raw.id, 100), player = ckCardText(raw.player, 80), game = ckCardText(raw.game, 60);
   const market = ckCardText(raw.market, 60), line = ckCardText(raw.line, 30), tipAEDT = ckCardText(raw.tipAEDT, 40);
   if (!id || !player || !game || !market || !line || !Number.isFinite(Date.parse(tipAEDT))) return null;
   const h2h = ckCardPercent(raw.h2h);
+  const exactSplits = {};
+  for (const [key, cap] of [["l5", 5], ["l10", 10], ["h2h", 500]]) {
+    const counts = ckExactCardSplit(raw.exactSplits?.[key], cap);
+    if (counts) exactSplits[key] = counts;
+  }
+  const seasonPct = ckCardPercent(raw.seasonPct);
+  const grade = typeof raw.matchupGrade === "string" ? raw.matchupGrade.trim().toUpperCase() : "";
   return { id, player, game, market, line, tipAEDT,
     tip: ckCardText(raw.tip, 60), l5: ckCardPercent(raw.l5), l10: ckCardPercent(raw.l10), l20: ckCardPercent(raw.l20),
     ...(h2h !== null ? { h2h, ...(Number.isInteger(raw.h2hSample) && raw.h2hSample > 0 ? { h2hSample: raw.h2hSample } : {}) } : {}),
+    ...(Object.keys(exactSplits).length ? { exactSplits } : {}),
+    ...(seasonPct !== null ? { seasonPct } : {}),
+    ...(/^[ABCDF][+-]?$/.test(grade) ? { matchupGrade: grade } : {}),
     odds: null, bookmaker: null, priceReadAt: null,
     verificationStatus: "pending", verificationNote: ckCardText(raw.verificationNote, 300) || "Stats awaiting verification"
   };
