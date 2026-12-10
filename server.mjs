@@ -1905,6 +1905,28 @@ function ckExactCardSplit(value, limit) {
   return Number.isInteger(hit) && Number.isInteger(of) && of > 0 && of <= limit && hit >= 0 && hit <= of
     ? { hit, of } : null;
 }
+
+const CK_SHOT_ZONES = ["rim", "paint", "midRange", "leftCorner", "rightCorner", "aboveArc"];
+function ckShotPercent(made,attempted) {
+  if (!Number.isInteger(made)||!Number.isInteger(attempted)||made<0||attempted<1||attempted>10000||made>attempted) return null;
+  const whole=Math.floor(made*100/attempted);
+  return whole===79?80:Math.floor(whole/10)*10;
+}
+function ckBuildMemberShotChart(raw,card,approvedSource=process.env.BLA_MEMBER_SHOT_SOURCE_ID) {
+  const market=card?.market?.toLowerCase().replace(/[^a-z]/g,"");
+  if(!/^(alt)?(points|pra|pa|pr|ptsrebast|ptsast|ptsreb|pointsreboundsassists|pointsassists|pointsrebounds)$/.test(market??""))return null;
+  if(!approvedSource||!raw||raw.sourceId!==approvedSource||!/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(approvedSource)||/props.?cash|outlier/i.test(approvedSource)||raw.metric!=="court_zone_fg_v1"||raw.player!==card.player||raw.game!==card.game)return null;
+  const result={};
+  for(const window of ["lastFive","headToHead"]){
+    const current=raw[window];if(!current||!Number.isInteger(current.games)||current.games<1||current.games>(window==="lastFive"?5:100))return null;
+    const values={};
+    for(const zone of CK_SHOT_ZONES){const r=current.zones?.[zone];if(!r||r.attempted===0)continue;const value=ckShotPercent(r.made,r.attempted);if(value===null)return null;values[zone]=value;}
+    if(!Object.values(values).some(n=>n>50))return null;
+    result[window]=values;
+  }
+  return result;
+}
+
 function ckCardRow(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const id = ckCardText(raw.id, 100), player = ckCardText(raw.player, 80), game = ckCardText(raw.game, 60);
@@ -1935,7 +1957,7 @@ async function ckImportCardBatch(store) {
     if (raw.length > 200000) throw new Error("batch too large");
     const source = JSON.parse(raw), batchId = ckCardText(source.batchId, 100);
     if (!batchId || !Array.isArray(source.rows) || !source.rows.length || source.rows.length > 100) throw new Error("invalid batch");
-    const rows = source.rows.map(ckCardRow);
+    const rows = source.rows.map(raw => { const row=ckCardRow(raw); if(!row)return row; return ckBuildMemberShotChart(raw.shotChartInputs,row)?{...row,shotChartInputs:raw.shotChartInputs}:row; });
     if (rows.some(row => !row) || new Set(rows.map(row => row.id)).size !== rows.length) throw new Error("invalid rows");
     const history = await store.get(CK_CARD_BATCHES) || { batches: [] };
     const batches = Array.isArray(history.batches) ? history.batches : [];
@@ -1953,7 +1975,7 @@ async function ckResearchCards(store, now, includeExpired = false) {
   for (const batch of Array.isArray(history.batches) ? history.batches : []) {
     for (const raw of Array.isArray(batch.rows) ? batch.rows : []) {
       const row = ckCardRow(raw);
-      if (row) cards.set(row.id, { ...row, ...(edits[row.id] || {}) });
+      if (row) { const shotChart=ckBuildMemberShotChart(raw.shotChartInputs,row); cards.set(row.id, { ...row, ...(edits[row.id] || {}), ...(shotChart?{shotChart}:{}) }); }
     }
   }
   return [...cards.values()].filter(row => includeExpired || Date.parse(row.tipAEDT) > now.getTime());

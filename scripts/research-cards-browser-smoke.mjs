@@ -22,11 +22,12 @@ symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const port = await new Promise(resolvePort => { const server = createServer(); server.listen(0, "127.0.0.1", () => { const port = server.address().port; server.close(() => resolvePort(port)); }); });
 const origin = `http://127.0.0.1:${port}`, tipAEDT = new Date(Date.now() + 3600000).toISOString();
 const card = (id, player, values = {}) => ({ id, player, game: "EXA @ EXH", market: "Points", line: "Over 19.5", tip: "EXAMPLE upcoming game", tipAEDT, odds: null, verificationNote: "EXAMPLE stats awaiting verification", ...values });
+const shotInputs={sourceId:"fixture-basketball",metric:"court_zone_fg_v1",player:"EXAMPLE Rates",game:"EXA @ EXH",lastFive:{games:5,zones:{rim:{made:7,attempted:10}}},headToHead:{games:2,zones:{rim:{made:8,attempted:10},paint:{made:2,attempted:10}}}};
 const batch = { batchId: "example-browser", rows: [
-  card("example-rates", "EXAMPLE Rates", { l5: 100, l10: 80, l20: 75, exactSplits: { l5: { hit: 5, of: 5 }, l10: { hit: 8, of: 10 } }, seasonPct: 68.5, matchupGrade: "B+" }),
+  card("example-rates", "EXAMPLE Rates", { l5: 100, l10: 80, l20: 75, exactSplits: { l5: { hit: 5, of: 5 }, l10: { hit: 8, of: 10 } }, seasonPct: 68.5, matchupGrade: "B+", shotChartInputs:shotInputs }),
   card("example-h2h", "EXAMPLE H2H", { l5: 80, l10: 70, l20: 60, h2h: 100, h2hSample: 1, exactSplits: { h2h: { hit: 1, of: 1 } }, matchupGrade: "A-" }),
   card("example-pending", "EXAMPLE Pending", { l5: 80, h2h: 100, h2hSample: 2, exactSplits: { l5: { hit: 6, of: 5 }, l10: { hit: 8, of: 11 } }, seasonPct: 101, matchupGrade: "Unknown" }),
-  card("example-no-data", "EXAMPLE No data"),
+  card("example-no-data", "EXAMPLE No data", {market:"Assists",shotChartInputs:{...shotInputs,player:"EXAMPLE No data"}}),
   card("example-expired", "EXAMPLE Expired", { tipAEDT: new Date(Date.now() - 3600000).toISOString() })
 ] };
 const seed = { career: { startDate: "2026-01-01", startBankroll: 100, bets: [] }, kv: {} };
@@ -34,7 +35,7 @@ const child = spawn(process.execPath, ["server.mjs"], { cwd: work, env: {
   PATH: process.env.PATH || "", NODE_ENV: "test", PORT: String(port), SITE_ORIGIN: origin,
   SESSION_SECRET: randomBytes(48).toString("base64url"), DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   TEST_MEMBER_USER: "member@example.com", TEST_MEMBER_PASSWORD_HASH: hash(), TEST_MEMBER_USER_2: "boss@example.com", TEST_MEMBER_PASSWORD_HASH_2: hash(),
-  BLA_AI_WATCHING_CARDS: JSON.stringify(batch), BLA_DATA_DIR: work, BLA_BLT_NO_TIMER: "1"
+  BLA_AI_WATCHING_CARDS: JSON.stringify(batch), BLA_MEMBER_SHOT_SOURCE_ID:"fixture-basketball", BLA_DATA_DIR: work, BLA_BLT_NO_TIMER: "1"
 }, stdio: ["ignore", "pipe", "pipe"] });
 let output = "";
 const ready = new Promise((resolveReady, reject) => { const timer = setTimeout(() => reject(new Error("server did not start: " + output)), 15000); const read = data => { output += String(data); if (output.includes("members server up")) { clearTimeout(timer); resolveReady(); } }; child.stdout.on("data", read); child.stderr.on("data", read); child.once("exit", code => { clearTimeout(timer); reject(new Error("server exited " + code + ": " + output)); }); });
@@ -65,7 +66,7 @@ try {
         await nav.getByRole("button", { name: "AI Watching", exact: true }).click();
         const area = page.locator('[data-box="live-alerts"]');
         const group = area.getByTestId("aw-game").filter({ hasText: "EXA @ EXH" });
-        await group.locator("summary").click();
+        await group.locator(":scope > summary").click();
         const cards = group.getByTestId("rt-card");
         await cards.first().waitFor();
         assert.equal(await cards.count(), 4);
@@ -74,6 +75,12 @@ try {
         const rates = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE Rates", exact: true }) });
         assert.match(await rates.getAttribute("class"), /^rt-card is-watching$/);
         for (const selector of [".rt-h", ".rt-sub", ".rt-prop", ".rt-chips"]) assert.ok(await rates.locator(selector).count() > 0, "same original card structure: " + selector);
+        const chart=rates.getByTestId("rt-shot-chart");
+        assert.equal(await chart.count(),1);
+        assert.equal(await cards.getByTestId("rt-shot-chart").count(),1);
+        await chart.locator("summary").click();
+        assert.equal(await chart.getByTestId("rt-shot-chart-last5").innerText(),"Last 5 at the rim: 70%");
+        assert.match(await chart.innerText(),/80%/);
         const chips = await rates.locator(".rt-chip").allTextContents();
         assert.deepEqual(chips, ["L55/5", "L108/10", "2026–2768.5%", "MatchupB"]);
         assert.doesNotMatch(await rates.innerText(), /\bL20\b|20\/20/);
@@ -81,7 +88,7 @@ try {
         assert.equal(await rates.locator(".rt-reason").count(), 0, "imported verification prose stays off member cards");
         assert.doesNotMatch(await rates.innerText(), /EXAMPLE stats awaiting verification/);
         const h2h = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE H2H", exact: true }) });
-        assert.ok((await h2h.locator(".rt-chip").allTextContents()).includes("H2H1/1"));
+        assert.ok((await h2h.locator(".rt-chip").allTextContents()).includes("H2H100%"));
         assert.equal(await rates.getByTestId("rt-matchup-grade").getAttribute("class"), "rt-chip rt-matchup-b");
         assert.equal(await h2h.getByTestId("rt-matchup-grade").innerText().then(t => t.replace(/\s+/g, "")), "MatchupA");
         assert.equal(await h2h.getByTestId("rt-matchup-grade").getAttribute("class"), "rt-chip rt-matchup-a");
