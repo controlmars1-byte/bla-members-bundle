@@ -23,6 +23,7 @@ const roleLine = '    roles: ["member"],\n    iat: nowSec,';
 assert.equal(src.split(roleLine).length, 2, "test-login role line not found");
 writeFileSync(join(work, "server.mjs"), src.replace(roleLine, '    roles: matched.user.startsWith("boss") ? ["admin", "member"] : ["member"],\n    iat: nowSec,'));
 symlinkSync(join(ROOT, "site"), join(work, "site"));
+symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 
 const freePort = () => new Promise(resolve => {
   const s = createServer();
