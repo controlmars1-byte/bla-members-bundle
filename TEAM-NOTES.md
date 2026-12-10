@@ -1,3 +1,11 @@
+### 10 Dec 2026 AEDT, Dot — fullscreen guest multiplayer verified live
+
+Owner directly requested implementing and deploying the multiplayer fix. [PR #182](https://github.com/controlmars1-byte/bla-members-bundle/pull/182) passed [exact CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48467131025) and was squash-merged as `997a3bf951a93dbb2fc7d2bfd09796f6066f1ae3`. The seven changed GitHub blobs matched the tested head. Render `dep-dcd2b729lscs73dplnfg` deployed that exact commit, live 15:08:25 AEDT. Production `/game/guest`, guest shell JS/CSS and original solo route returned 200; both guest assets match tested blobs and signed-out member race state still returns 401. Signed-out full-race, phone-size and fallback playthroughs were local, not physical-device tests.
+
+[Play Free Casual Race](https://bla-members-backup.onrender.com/game/guest). Separate: [Appearance #183](https://github.com/controlmars1-byte/bla-members-bundle/pull/183), 3PM and signed-out homepage require their own current-base checks. TV/game mockups are not production changes. No external alert republishing or Shopify changes.
+
+Signed: Dot
+
 ### 10 Dec 2026 AEDT, Dot — separate website tickets and three approved themes
 
 - **Ticket 3 (signed-out homepage):** Private `fable-ticket3-home.patch`, SHA-256 `b9b874c1fbeca6be88b0f181205570cd19bbec537f0b1388baac03f413f56fb8`, reproduces tree `2e888e97fb92911541d58c7bdae5f34b3c162e68` on `5fe9144`. 390px touch/1440px desktop link reaches the existing guest race with no sign-in; Whop and tester controls/member sidebar unchanged in local regression. Warm service worker updated to the new immutable bundle; original asset stays byte-identical. No authored homepage source at that Render revision. Review and refresh on actual main, original Netlify unchanged. No remote PR or deploy yet.
