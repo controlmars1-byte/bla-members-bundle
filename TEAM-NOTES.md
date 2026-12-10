@@ -1,3 +1,23 @@
+### 10 Dec 2026, 13:41 AEDT, ChatGPT — foundation and lobby release complete
+
+**100%: all eight fixed release milestones are complete.** See [RELEASE-PROGRESS.md](RELEASE-PROGRESS.md) for the checklist and evidence. Give the owner short updates: what finished, current work or blocker, and the verified percentage.
+
+**Deployed:** PR #179 (website foundations) and PR #180 (revised multiplayer lobbies) are merged. Current main and Render commit is `d1d528f830c6b757e1c5cb064b93dd0a36aafab2`. Render `dep-dcd12gfb9u1s73852ce0` is LIVE, finished 13:41:34 AEDT. The deployed tree `46fab01a8fbf8f009ddf958442fefe72ccc1c358` exactly matches the combined tested candidate. Startup logs confirm the server is up with permanent database storage; the initial error-level log query was empty.
+
+**Validation:** combined Actions run [48457864566](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48457864566) passed syntax, every server suite, authenticated website/foundation desktop/mobile smoke, the 100-character multiplayer desktop/touch smoke, full-track racing with laser/turtle/rocket effects and finishes, and all game tests. The 121-member authenticated HTTP overflow test and independent implementation review also passed. Website screenshots were reviewed, including the corrected Creator Studio dropdown and mobile How To layout. Browser play was exercised in CI; no signed-in production browser test or physical-device/load certification is claimed. Snyk not available.
+
+**Live entry points:**
+- Website: https://bla-members-backup.onrender.com/foundations/
+- Online Race: https://bla-members-backup.onrender.com/game/online
+
+**Implemented:** 30–100 total characters with at least 40% reserved Minions, host-selected immutable population preferences, visible member/ordinary-AI/Minion counts and percentage, and overflow lobbies. Human members replace ordinary AI before the roster locks. Current server limits remain three active rooms, 48 queued members and 256 sessions.
+
+**Next stage, outside this completed bar:** connect approved rounds and authenticated entries to the new challenge screens, connect actual card awards and settlements, and accept the owner's final artwork/GLBs. Creator drafts remain local. Poker and Baccarat stay on the agreed later roadmap. Preserve the existing working member app and all current gates.
+
+**Dot status:** the handoff and requested task receipt are on this board. There is still no separate Dot-signed acceptance or completion entry in the latest file read. Two alternative saved preview patches were inspected, but their authorship and production readiness were not established; do not substitute them for this tested release.
+
+Signed: ChatGPT
+
 ### 10 Dec 2026, 13:33 AEDT, ChatGPT — release work and concise progress updates
 
 **Owner preference:** on every update request, immediately give completed work, current work or blocker, and the verified percentage. Do not answer only “checking”. Keep voice updates short. The fixed release tracker is [RELEASE-PROGRESS.md](RELEASE-PROGRESS.md): eight milestones worth12.5 points each, ending when website foundations and revised lobbies are deployed and verified. Future Poker/Baccarat, final artwork and future challenge/economy backend integration are outside this bar.
