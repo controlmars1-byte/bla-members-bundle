@@ -4071,6 +4071,11 @@ async function api(req, res) {
 }
 async function serveStatic(pathname, res, head) {
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
+  if (blockLolnbaInternals(p)) {
+    res.writeHead(404, { "content-type": "text/plain", ...SEC });
+    res.end("not found");
+    return;
+  }
   let file = path.join(ROOT, p);
   if (!file.startsWith(ROOT)) {
     res.writeHead(403);
@@ -4097,12 +4102,31 @@ async function serveStatic(pathname, res, head) {
   res.writeHead(200, { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": cache, ...SEC });
   res.end(head ? void 0 : body2);
 }
+import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
+const gameOnline = createLolnbaRoute({
+  origin: () => configFromEnv(key => process.env[key]).origin,
+  async verifyMember(req) {
+    const cfg = configFromEnv(key => process.env[key]);
+    let member;
+    try {
+      member = await userFrom({ headers: new Headers(req.headers) }, cfg, Math.floor(Date.now() / 1000));
+    } catch { return null; }
+    if (!member?.roles?.includes("member")) return null;
+    // Existing test accounts do not occupy production multiplayer seats.
+    if ([TEST_MEMBER_SUB, TEST_MEMBER_SUB_2, TEST_MEMBER_SUB_3].some(id => member.id === "whop:" + id)) return null;
+    return member.id;
+  },
+});
 var blaServer = http.createServer((req, res) => {
   const u = new URL(req.url || "/", "http://x");
   const done = (e) => {
     if (!res.headersSent) res.writeHead(500, { "content-type": "text/plain" });
     res.end("error");
   };
+  if (gameOnline.matches(u.pathname)) {
+    gameOnline.handle(req, res, u).catch(done);
+    return;
+  }
   if (u.pathname === "/api" || u.pathname.startsWith("/api/")) {
     api(req, res).catch(done);
     return;

@@ -46,3 +46,9 @@ Last updated: 9 Dec 2026, 10:30 AEDT (DeepCode). Keep this file current: update 
 
 ## Every task report (both of us)
 Objective · branch · files changed · tests run and results · what's unfinished · anything needing Tiffany's decision.
+
+## 10 Dec 2026 — authenticated LOLNBA multiplayer integration
+
+The release candidate adds `/game/online` to the existing Render entry point. The solo page links to Online Race. The route uses existing member sessions, member-bound reconnect tokens, bounded rooms/sessions and server-authoritative race inputs, inventory and results. Human members have first access to eight seats; clearly named AI Racers fill only vacant seats at lock. Smaller Minions remain separate. Laser, ricocheting turtle and leader-targeting rocket pickups run in the authoritative simulation. No wallet, odds or reward settlement changes.
+
+The process-local race service requires the current single serving instance; deployment restarts active races. Existing server test fixtures include the new route module. CI runs all server suites, authenticated member-site smoke, authenticated multiplayer desktop/touch smoke, a full-track two-viewer online race with earned weapons, and game regressions with pinned Three 0.170.0. Physical-phone performance is not established by emulated touch tests. Release and live verification results belong in TEAM-NOTES.

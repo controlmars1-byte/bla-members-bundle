@@ -1,0 +1,368 @@
+let use3d=false, canvasSteer=0, canvasJump=false, rackChoice=null;
+// Visualization and inputs only: the dev server runs every step.
+const el = id => document.getElementById(id);
+const isMemberRace = document.body.hasAttribute("data-member-race");
+const tokenKey = isMemberRace ? "lolnba-member-race-token" : "lolnba-local-pilot-token";
+const apiPrefix = isMemberRace ? "/game/online/api/" : "/api/";
+const keys = new Set();
+const pointers = new Map();
+const recognised = new Map([
+  ["arrowleft", "left"], ["a", "left"], ["arrowright", "right"], ["d", "right"],
+  [" ", "jump"], ["shift", "dive"],
+]);
+const labels = {
+  MEMBERSHIP_REQUIRED: "Sign in through the member site to join an online race.",
+  BAD_ALIAS: "Use 1–18 letters, numbers, spaces, underscores or dashes.",
+  ROSTER_LOCKED: "Avatar selection is closed.",
+  ALREADY_VOTED: "Your vote for this round was already counted.",
+  VOTE_CLOSED: "The spectator vote has closed.",
+  QUEUE_FULL: "The queue is full.",
+};
+let token = sessionStorage.getItem(tokenKey);
+let state;
+let seq = 0;
+let inputRound;
+let lastVote;
+let stopped = false;
+let reconnecting = false;
+const canvas = el("court");
+const ctx = canvas.getContext("2d");
+const colourFor = (view, member) => view.avatars.find(a => a.id === member.avatar)?.colour || "#ccc";
+
+async function request(path, payload) {
+  const response = await fetch(apiPrefix + path, {
+    method: payload ? "POST" : "GET",
+    headers: {
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+      ...(payload ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(payload ? { body: JSON.stringify(payload) } : {}),
+  });
+  const out = await response.json();
+  if (!response.ok) throw new Error(out.error || "NETWORK_ERROR");
+  return out;
+}
+function option(value, text) {
+  const node = document.createElement("option");
+  node.value = value;
+  node.textContent = text;
+  return node;
+}
+function line(parent, text) {
+  const node = document.createElement("li");
+  node.textContent = text;
+  parent.append(node);
+}
+function report(e) { el("error").textContent = labels[e.message] || "Pilot request refused: " + e.message; }
+
+function draw(view, room) {
+  const w = canvas.width, h = canvas.height;
+  const px = x => w / 2 - x * (w - 48) / 24;
+  const me=room.racers.find(r=>r.id===view.self.id);
+  const extent=Math.min(145,view.rules.finishZ);
+  const lo=Math.max(0,Math.min(view.rules.finishZ-extent,(me?.z??0)-25)),hi=lo+extent;
+  const pz = z => h - 22 - (z-lo)*(h-44)/extent;
+  const visible = z => z >= lo-5 && z <= hi+5;
+  el("course-progress").textContent=view.rules.fullLength && me
+    ? `District ${Math.min(10,1+Math.floor(me.z/384))}/10 · ${Math.floor(me.z)} / ${view.rules.finishZ} m` : "";
+  ctx.fillStyle = "#bf8754";
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = "#eee5d8";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(px(12), pz(hi), px(-12) - px(12), pz(lo) - pz(hi));
+  if (hi===view.rules.finishZ) ctx.strokeRect(px(12), pz(view.rules.finishZ), px(-12) - px(12), 3);
+  if (room.purplePad && visible(room.purplePad.z)) {
+    const x=px(room.purplePad.x),z=pz(room.purplePad.z);
+    ctx.fillStyle="#642193";ctx.beginPath();ctx.arc(x,z,8,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#f2c2ff";ctx.stroke();
+  }
+  for (const p of room.hazards) {
+    if(!visible(p.z))continue;
+    ctx.fillStyle = p.type === "rolling-balls" ? "#a83c1f" : "#fbfbff";
+    ctx.beginPath();
+    ctx.ellipse(px(p.x), pz(p.z), p.radius * 9, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const box of room.crates ?? []) {
+    if(!visible(box.z))continue;
+    const x=px(box.x),z=pz(box.z);
+    ctx.fillStyle="#241d49";ctx.fillRect(x-7,z-7,14,14);
+    ctx.fillStyle="#ffd966";ctx.font="bold 12px system-ui";ctx.fillText("?",x-3,z+4);
+  }
+  for (const rocket of room.rockets ?? []) {
+    if(!visible(rocket.z))continue;
+    const x=px(rocket.x),z=pz(rocket.z);
+    ctx.strokeStyle="#ff9326";ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(x,z);ctx.lineTo(x+(px(rocket.from.x)-x)*.18,z+(pz(rocket.from.z)-z)*.18);ctx.stroke();
+    ctx.fillStyle="#fff2ca";ctx.beginPath();ctx.arc(x,z,4,0,2*Math.PI);ctx.fill();
+  }
+  for (const pad of room.itemPads ?? []) {
+    if(!visible(pad.z))continue;
+    const x=px(pad.x),z=pz(pad.z);
+    ctx.fillStyle=pad.kind==="laser"?"#075b7d":"#1d6532";
+    ctx.fillRect(x-6,z-6,12,12);
+    ctx.fillStyle="#fff";ctx.font="bold 10px system-ui";ctx.fillText(pad.kind==="laser"?"L":"T",x-3,z+3);
+  }
+  for (const turtle of room.turtles ?? []) {
+    if(!visible(turtle.z))continue;
+    ctx.fillStyle="#21823b";ctx.strokeStyle="#ffe9a5";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(px(turtle.x),pz(turtle.z),5,0,2*Math.PI);ctx.fill();ctx.stroke();
+  }
+  for (const beam of room.itemBeams ?? []) {
+    ctx.strokeStyle="#61efff";ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(px(beam.x),pz(beam.z));ctx.lineTo(px(beam.toX),pz(beam.toZ));ctx.stroke();
+  }
+  for (const racer of room.racers) {
+    if(!visible(racer.z))continue;
+    const m = room.roster.find(x => x.id === racer.id);
+    if ((!m && !racer.minion && !racer.aiRacer) || racer.dnf) continue;
+    if (racer.perfectBoost) {
+      ctx.fillStyle="#50ff73";ctx.beginPath();ctx.ellipse(px(racer.x),pz(racer.z)+8,5,13,0,0,Math.PI*2);ctx.fill();
+    }
+    ctx.fillStyle = racer.minion ? "#76dbce" : racer.aiRacer ? "#ffc267" : colourFor(view, m);
+    ctx.strokeStyle = racer.id === view.self.id ? "#fff" : "#111";
+    ctx.beginPath();
+    ctx.arc(px(racer.x), pz(racer.z) - racer.y * 3, racer.minion ? 4 : 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#0d1628";
+    ctx.font = "bold 13px system-ui";
+    if (m) ctx.fillText(m.alias, px(racer.x) + 11, pz(racer.z) - 4);
+  }
+}
+function render(view) {
+  if (state && view.serverNow < state.serverNow) return;
+  state = view;
+  seq = Math.max(seq, view.self.lastInputSeq);
+  el("join").hidden = true;
+  const room = view.room;
+  el("match").hidden = !room;
+  if(document.body.hasAttribute("data-3d"))el("match").dataset.phase=room?.phase??"";
+  if (!room) {
+    el("status").textContent = view.self.queued ? "Waiting for the next race…" : "Session is not queued.";
+    if (!view.self.queued) el("join").hidden = false;
+    return;
+  }
+  const me = room.roster.find(m => m.id === view.self.id);
+  el("status").textContent = view.self.queued ? "Queued for the next lobby" : "Connected as " + me.alias;
+  el("room-title").textContent = room.phase === "lobby" ? "Avatar lobby" : room.phase === "race"
+    ? "Round " + room.round.number + (room.round.final ? " · final" : "") : room.phase === "between" ? "Next round soon" : "Match complete";
+  const remaining = Math.max(0, Math.ceil(((room.phase === "lobby" ? room.lockAt : room.round?.endsAt ?? view.serverNow) - view.serverNow) / 1000));
+  el("clock").textContent = room.phase === "lobby" ? "Avatar lock in " + remaining + " s" : room.phase === "race" ? remaining + " s left" : "";
+  el("avatars").hidden = room.phase !== "lobby";
+  if (!el("avatar").options.length) for (const a of view.avatars) el("avatar").append(option(a.id, a.name));
+  if (document.activeElement !== el("avatar")) el("avatar").value = me.avatar;
+  el("roster").replaceChildren();
+  const ais = room.racers.filter(r => r.aiRacer);
+  for (const r of ais) line(el("roster"), r.alias);
+  const legend = el("ai-legend");
+  if (legend) {
+    legend.hidden = room.phase !== "race" || !ais.length;
+    const label = ais.length + (ais.length === 1 ? " gold AI racer" : " gold AI racers") + " · Small teal karts are Minions";
+    if (legend.textContent !== label) legend.textContent = label;
+  }
+  if (room.phase === "lobby" && room.aiSeats > 0)
+    line(el("roster"), "AI racers will fill empty seats when the race starts.");
+  for (const m of room.roster) {
+    const avatar = view.avatars.find(a => a.id === m.avatar)?.name;
+    line(el("roster"), `${m.alias} · ${avatar} · ${m.role}${m.connected ? "" : " · disconnected"}`);
+  }
+  const standings=el("race-standings");
+  standings.hidden=room.phase!=="race"||!room.standings?.length;
+  if (!standings.hidden) standings.replaceChildren(...room.standings.map(row=>{
+    const item=document.createElement("li");
+    item.dataset.band=row.band;
+    item.textContent=(row.place ? ["1st ","2nd ","3rd "][row.place-1] : "")+row.alias;
+    const group={top:"Top ten",bottom:"Bottom ten",out:"Out"}[row.band];
+    item.setAttribute("aria-label",item.textContent+(group?", "+group:""));
+    return item;
+  }));
+  const fire=el("fire-rocket");
+  fire.hidden=use3d || room.phase!=="race" || me.role!=="racer";
+  fire.disabled=!room.hasRocket;
+  const fireItem=el("fire-item");
+  fireItem.hidden=use3d || room.phase!=="race" || me.role!=="racer";
+  fireItem.disabled=!room.heldItem || itemRequest;
+  fireItem.textContent=room.heldItem ? `Fire ${room.heldItem} (Q)` : "No kart item held";
+  el("purple-release").textContent=room.purpleRelease?"RELEASE NOW · JUMP":room.purpleFlight?"Watch the board…":"";
+  const warning=(room.rockets??[]).some(r=>r.target===view.self.id)?"Leader rocket locked on!":"";
+  if(el("rocket-warning").textContent!==warning) el("rocket-warning").textContent=warning;
+  const voted = lastVote === room.id + ":" + room.round?.number;
+  el("vote").hidden = !(me.role === "spectator" && room.phase === "race" && view.serverNow < room.round.voteClosesAt);
+  el("vote-button").disabled = voted;
+  if (!el("hazard").options.length) for (const h of room.votes) el("hazard").append(option(h, h.replaceAll("-", " ")));
+  el("again").hidden = !(["spectator", "podium"].includes(me.role) && !view.self.queued);
+  el("results").replaceChildren();
+  for (const result of room.result?.placements ?? []) {
+    const alias = room.roster.find(m => m.id === result.id)?.alias ?? "Racer";
+    line(el("results"), `${result.rank}. ${alias} · ${(result.tick / 60).toFixed(2)} s`);
+  }
+  for (const id of room.result?.dnf ?? []) line(el("results"), `${room.roster.find(m => m.id === id)?.alias ?? "Racer"} · DNF`);
+  if (!use3d) draw(view, room);
+  else {
+    const choices=[...(room.heldItem?[room.heldItem]:[]),...(room.hasRocket?["rocket"]:[])];
+    if(!choices.includes(rackChoice))rackChoice=choices[0]??null;
+    el("rack").hidden=room.phase!=="race"||me.role!=="racer";
+    const label=rackChoice ? "Ready: "+rackChoice+(choices.length===2?" · "+choices.join(" + "):"") : "No race item held";
+    if(el("rack-summary").textContent!==label) el("rack-summary").textContent=label;
+    el("rack-next").hidden=choices.length<2;
+  }
+  document.dispatchEvent(new CustomEvent("lolnba-pilot-state",{detail:view}));
+  const currentRound = room.round ? room.id + ":" + room.round.number : null;
+  if (currentRound !== inputRound) {
+    inputRound = currentRound;
+    if (room.round) sendInput(); // On reload, release stale controls using the latest server sequence.
+  }
+}
+
+async function poll() {
+  if (!token || stopped) return;
+  try {
+    const view = await request("state");
+    if (reconnecting) { reconnecting = false; el("error").textContent = ""; }
+    render(view);
+  } catch (e) {
+    if (["SESSION_REQUIRED", "MEMBERSHIP_REQUIRED"].includes(e.message)) {
+      sessionStorage.removeItem(tokenKey);
+      token = null;
+      state = null;
+      el("join").hidden = false;
+      el("match").hidden = true;
+      el("status").textContent = "Race session expired. Join again.";
+      if (e.message === "MEMBERSHIP_REQUIRED") report(e);
+    } else {
+      reconnecting = true;
+      el("error").textContent = "Connection interrupted. Trying to return to the same race…";
+    }
+  }
+  if (token && !stopped) setTimeout(poll, 75);
+}
+
+el("join").addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    if (token) render(await request("queue", {}));
+    else {
+      const joined = await request("join", { alias: el("alias").value });
+      token = joined.token;
+      sessionStorage.setItem(tokenKey, token);
+      render(joined.state);
+      const banner = el("new-pickups");
+      if (isMemberRace && banner) {
+        try {
+          const key = "lolnba-pickup-launch-seen";
+          if (!localStorage.getItem(key)) {
+            localStorage.setItem(key, "1");
+            banner.hidden = false;
+            setTimeout(() => { banner.hidden = true; }, 3000);
+          }
+        } catch { /* A disabled store must not affect joining the game. */ }
+      }
+      poll();
+    }
+  } catch (err) { report(err); }
+});
+el("avatar").addEventListener("change", async e => {
+  try { render(await request("avatar", { avatar: e.target.value })); } catch (err) { report(err); }
+});
+el("vote-button").addEventListener("click", async () => {
+  try {
+    const r = await request("vote", { round: state.room.round.number, hazard: el("hazard").value });
+    lastVote = r.room.id + ":" + r.room.round.number;
+    render(r);
+  } catch (err) { report(err); }
+});
+el("again").addEventListener("click", async () => {
+  try { render(await request("queue", {})); } catch (err) { report(err); }
+});
+
+let rocketRequest=false;
+async function shootLeader() {
+  if (!state?.room?.round || !state.room.hasRocket || rocketRequest) return;
+  try {
+    rocketRequest=true;
+    const r=await request("fire-rocket",{round:state.room.round.number});
+    if (!r.fired) el("error").textContent="No leader target available. Your rocket is still held.";
+  } catch(err){report(err);}
+  finally {rocketRequest=false;}
+}
+el("fire-rocket").addEventListener("click",shootLeader);
+let itemRequest=false;
+async function shootItem() {
+  if (!state?.room?.round || !state.room.heldItem || itemRequest) return;
+  try {
+    itemRequest=true;
+    const r=await request("fire-item",{round:state.room.round.number,kind:state.room.heldItem});
+    if (!r.fired) el("error").textContent="No kart in range. Your item is still held.";
+  } catch(err){report(err);}
+  finally {itemRequest=false;}
+}
+el("fire-item").addEventListener("click",shootItem);
+function sendInput() {
+  const room = state?.room;
+  const me = room?.roster.find(m => m.id === state.self.id);
+  if (!room?.round || me?.role !== "racer" || room.racers.find(p => p.id === me.id)?.finished) return;
+  const held = new Set([...keys, ...pointers.values()]);
+  // Chase view/course sketch both put world -X on the player's right.
+  const x = canvasSteer || Number(held.has("left")) - Number(held.has("right"));
+  request("input", { round: room.round.number, seq: ++seq, x, jump: held.has("jump") || canvasJump, dive: held.has("dive") })
+    .catch(e => { if (!["STALE_INPUT", "NOT_RACING"].includes(e.message)) report(e); });
+}
+for (const kind of ["keydown", "keyup"]) addEventListener(kind, e => {
+  if (e.target.matches?.("input,select,button,textarea")) return;
+  if (!use3d && kind==="keydown" && !e.repeat && e.key.toLowerCase()==="e") { e.preventDefault(); void shootLeader(); return; }
+  if (!use3d && kind==="keydown" && !e.repeat && e.key.toLowerCase()==="q") { e.preventDefault(); void shootItem(); return; }
+  const key = recognised.get(e.key.toLowerCase());
+  if (!key) return;
+  e.preventDefault();
+  const was = keys.has(key);
+  if (kind === "keydown") keys.add(key); else keys.delete(key);
+  if (was !== keys.has(key)) sendInput();
+});
+for (const button of el("touch").querySelectorAll("button")) {
+  button.addEventListener("pointerdown", e => {
+    button.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, button.dataset.control);
+    sendInput();
+  });
+  for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(event, e => {
+    if (pointers.delete(e.pointerId)) sendInput();
+  });
+}
+addEventListener("blur", () => {
+  if (keys.size || pointers.size || canvasSteer || canvasJump) {
+    keys.clear(); pointers.clear();canvasSteer=0;canvasJump=false;sendInput();
+  }
+});
+addEventListener("pagehide", () => { stopped = true; });
+if (token) poll();
+
+if (document.body.hasAttribute("data-3d")) {
+  let sentAt=-Infinity, pulse;
+  el("rack-next").addEventListener("click",()=>{
+    if(state?.room?.heldItem&&state.room.hasRocket) {
+      rackChoice=rackChoice==="rocket"?state.room.heldItem:"rocket";
+      render(state);
+    }
+  });
+  document.addEventListener("lolnba-pilot-3d-ready",e=>{
+    use3d=!!e.detail;
+    if(!use3d){canvasSteer=0;canvasJump=false;clearTimeout(pulse);sendInput();el("rack").hidden=true;}
+    if(state?.room)render(state);
+  });
+  document.addEventListener("lolnba-pilot-3d-control",e=>{
+    if(!use3d||state?.room?.phase!=="race")return;
+    const msg=e.detail;
+    if(msg.kind==="aim") {
+      const next=Math.round(Math.max(-1,Math.min(1,msg.x))*8)/8;
+      if(next===canvasSteer||next&&performance.now()-sentAt<43)return;
+      canvasSteer=next;sentAt=performance.now();sendInput();
+    } else if(msg.kind==="jump") {
+      clearTimeout(pulse);canvasJump=true;sendInput();
+      pulse=setTimeout(()=>{canvasJump=false;sendInput();},90);
+    } else if(msg.kind==="fire") {
+      if(rackChoice==="rocket")void shootLeader();
+      else if(rackChoice)void shootItem();
+    }
+  });
+}
