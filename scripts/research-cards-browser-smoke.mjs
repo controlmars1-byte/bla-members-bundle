@@ -22,7 +22,7 @@ symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const port = await new Promise(resolvePort => { const server = createServer(); server.listen(0, "127.0.0.1", () => { const port = server.address().port; server.close(() => resolvePort(port)); }); });
 const origin = `http://127.0.0.1:${port}`, tipAEDT = new Date(Date.now() + 3600000).toISOString();
 const card = (id, player, values = {}) => ({ id, player, game: "EXA @ EXH", market: "Points", line: "Over 19.5", tip: "EXAMPLE upcoming game", tipAEDT, odds: null, verificationNote: "EXAMPLE stats awaiting verification", ...values });
-const shotInputs={sourceId:"fixture-basketball",metric:"court_zone_fg_v1",player:"EXAMPLE Rates",game:"EXA @ EXH",lastFive:{games:5,zones:{rim:{made:7,attempted:10}}},headToHead:{games:2,zones:{rim:{made:8,attempted:10},paint:{made:2,attempted:10}}}};
+const shotInputs={sourceId:"fixture-basketball",metric:"court_zone_fg_v1",player:"EXAMPLE Rates",game:"EXA @ EXH",lastFive:{games:5,zones:{rim:{made:10,attempted:10}}},headToHead:{games:2,zones:{rim:{made:10,attempted:10},paint:{made:2,attempted:10},midRange:{made:5,attempted:10},aboveArc:{made:8,attempted:10}}}};
 const batch = { batchId: "example-browser", rows: [
   card("example-rates", "EXAMPLE Rates", { l5: 100, l10: 80, l20: 75, exactSplits: { l5: { hit: 5, of: 5 }, l10: { hit: 8, of: 10 } }, seasonPct: 68.5, matchupGrade: "B+", shotChartInputs:shotInputs }),
   card("example-h2h", "EXAMPLE H2H", { l5: 80, l10: 70, l20: 60, h2h: 100, h2hSample: 1, exactSplits: { h2h: { hit: 1, of: 1 } }, matchupGrade: "A-" }),
@@ -95,8 +95,10 @@ try {
         assert.match(await chart.locator("summary").innerText(), /Zone FG%/);
         assert.equal(await cards.getByTestId("rt-shot-chart").count(),1);
         await chart.locator("summary").click();
-        assert.equal(await chart.getByTestId("rt-shot-chart-last5").innerText(),"Last 5 at the rim: 70%");
+        assert.equal(await chart.getByTestId("rt-shot-chart-last5").innerText(),"Last 5 at the rim: 90%+");
         assert.match(await chart.innerText(),/80%/);
+        assert.match(await chart.innerText(),/90%\+/);
+        assert.doesNotMatch(await chart.innerText(),/100%|Paint|Mid-range|20%|50%/i);
         assert.doesNotMatch(await chart.innerText(),/How to read it|80\+/);
         const chips = await rates.locator(".rt-chip").allTextContents();
         assert.deepEqual(chips, ["L55/5", "L108/10", "2026–2768.5%", "MatchupB"]);
