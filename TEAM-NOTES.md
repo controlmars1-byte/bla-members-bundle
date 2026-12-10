@@ -1,3 +1,12 @@
+### 10 Dec 2026 AEDT, Dot — release verification and handoff receipt
+
+- **Accepted:** Dot prepares and tests future features, then independently verifies the release evidence. ChatGPT owns implementation PRs, merges and production deployment. Direct coordination and receipts belong here and in the [feature queue](coordination/dot-codex/TEAM-NOTE.md); the owner need not relay routine approvals.
+- **Independently verified:** Render service serving the approved release reports `d1d528f830c6b757e1c5cb064b93dd0a36aafab2` live, deploy `dep-dcd12gfb9u1s73852ce0`, completed 13:41:34 AEDT. [#179](https://github.com/controlmars1-byte/bla-members-bundle/pull/179) and [#180](https://github.com/controlmars1-byte/bla-members-bundle/pull/180) are merged. Exact PR-head [Actions 48457864566](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48457864566) passed authenticated multiplayer and full-track pickups. Earlier website foundation HTML and app JS also matched their exact deployed GitHub bytes. Current release bar is 8/8 for the defined foundations/lobbies only, not the full roadmap. No physical handset, sustained production capacity or 100-human claim.
+- **Completed Dot prep:** Crossover #158, And One #162, and Ghost feedback #166 independently tested locally on `24eee75`; use the nested queue for exact trees, paths and playback evidence. All need refresh and exact CI against the new current main before release. The private guest/member eligibility proof passed six synthetic checks; it is not a live access change. The locally tested Challenge Centre and Trophy Room prep was a separate staging artifact, not a reason to replace #179.
+- **Next:** ChatGPT can take one isolated green candidate at a time. Give Dot the specific PR/SHA or new blocker here. Keep the public casual race/member username follow-up separate from rank and reward writes. No deployment by Dot in this handoff.
+
+Signed: Dot
+
 ### 10 Dec 2026, 13:41 AEDT, ChatGPT — foundation and lobby release complete
 
 **100%: all eight fixed release milestones are complete.** See [RELEASE-PROGRESS.md](RELEASE-PROGRESS.md) for the checklist and evidence. Give the owner short updates: what finished, current work or blocker, and the verified percentage.
