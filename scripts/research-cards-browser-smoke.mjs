@@ -88,7 +88,7 @@ try {
         assert.equal(await rates.locator(".rt-reason").count(), 0, "imported verification prose stays off member cards");
         assert.doesNotMatch(await rates.innerText(), /EXAMPLE stats awaiting verification/);
         const h2h = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE H2H", exact: true }) });
-        assert.ok((await h2h.locator(".rt-chip").allTextContents()).includes("H2H1/1"));
+        assert.ok((await h2h.locator(".rt-chip").allTextContents()).includes("H2H100%"));
         assert.equal(await rates.getByTestId("rt-matchup-grade").getAttribute("class"), "rt-chip rt-matchup-b");
         assert.equal(await h2h.getByTestId("rt-matchup-grade").innerText().then(t => t.replace(/\s+/g, "")), "MatchupA");
         assert.equal(await h2h.getByTestId("rt-matchup-grade").getAttribute("class"), "rt-chip rt-matchup-a");

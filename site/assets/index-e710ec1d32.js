@@ -1390,7 +1390,7 @@ function ckImportedCardStatChips(card,tone){
     const hasPct=typeof historical==="number"&&Number.isFinite(historical)&&historical>=0&&historical<=100;
     const pct=hasCounts?s.hit/s.of*100:hasPct?historical:null;
     const band=key==="h2h"&&pct!==null?(tone({pct})==="is-good"?"green":"red"):ckCardStatColor(key,pct);
-    if(hasCounts||hasPct)chips.push(chip(key,label,hasCounts?Gi(s):historical+"%",band));
+    if(hasCounts||hasPct)chips.push(chip(key,label,hasCounts?(key==="h2h"?Math.round(pct*10)/10+"%":Gi(s)):historical+"%",band));
   }
   const pct=card.seasonPct, seasonTone=ckCardStatColor("season",pct);
   if(seasonTone!=="unavailable")chips.push(chip("season","2026–27",pct+"%",seasonTone));
