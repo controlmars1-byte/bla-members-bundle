@@ -98,7 +98,7 @@ export function createShadowShotQuery(key,{deadlineMs,maxAttempts,now=Date.now,r
   return Object.assign(query,{summary:()=>({attempts,http})});
 }
 /** Strict single object; never reports card, raw stats, zone values, IDs or keys. */
-export async function readApprovedChartCandidate(context,query){
+export async function readApprovedChartCandidate(context,query,acceptVerifiedInputs){
   if(!context||Array.isArray(context)||typeof query!=="function"||
     context.approvedSourceId!==SHADOW_SOURCE.source)
     return report("source-not-approved");
@@ -113,6 +113,7 @@ export async function readApprovedChartCandidate(context,query){
     const info=typeof query.summary==="function"?query.summary():{};
     const attempts=Number.isSafeInteger(info.attempts)&&info.attempts>=0&&info.attempts<=12?
       info.attempts:Math.min(12,result.requests);
+    if(result.eligible===true&&result.shotChartInputs&&typeof acceptVerifiedInputs==="function")acceptVerifiedInputs(result.shotChartInputs);
     return report(result.reason,attempts,[200,401,403,429].includes(info.http)?info.http:null,result.eligible===true);
   }catch{return report("shadow-unavailable");}
 }

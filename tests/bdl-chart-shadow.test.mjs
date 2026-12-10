@@ -70,7 +70,14 @@ test("one complete matching candidate reports only redacted safe metadata, not r
   const context={card,target,coverage,rows,approvedSourceId:"balldontlie"};
   const query=async(p)=>p.startsWith("/v1/games/")?{data:games.get(Number(p.split("/").at(-1)))}:
     {data:shots,meta:{}};
-  const r=await readApprovedChartCandidate(context,query);
+  let verified;
+  const r=await readApprovedChartCandidate(context,query,x=>{verified=x;});
+  assert.equal(verified?.sourceId,"balldontlie");
+  assert.equal(verified?.lastFive?.games,5);
+  assert.deepEqual(verified?.headToHead?.zones?.rim,{made:1,attempted:1});
+  let refused=false;
+  await readApprovedChartCandidate({...context,approvedSourceId:"props.cash"},query,()=>{refused=true;});
+  assert.equal(refused,false);
   assert.deepEqual(r,{phase:"shadow-only",source:"balldontlie",eligible:true,reason:"both-windows-green",requests:6,http:null});
   assert.doesNotMatch(JSON.stringify(r),/Private|not-a-public-id|Restricted|shotChart|made/);
   assert.equal((await readApprovedChartCandidate([context],query)).reason,"source-not-approved");
