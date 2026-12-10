@@ -18,3 +18,14 @@ test('verified official game-specific appearance is omitted only for exact sourc
  ])assert.equal(excludeProvenNbaAbsences([x],p,q).length,1);
  assert(officialNbaAbsences.every(e=>e.source.startsWith('https://statsdmz.nba.com/pdfs/')));
 });
+
+test('Barrett Detroit Cup box score is exact and never suppresses positive minutes',()=>{
+ const p={id:40,first_name:'RJ',last_name:'Barrett'};
+ const game={...g,id:91,date:'2026-11-20',home_team:{id:8,abbreviation:'DET'},
+   visitor_team:{id:28,abbreviation:'TOR'},season_type:'ist'};
+ const b={min:null,pts:0,player:p,team:{id:28},game:{...game,home_team_id:8,visitor_team_id:28}};
+ assert.deepEqual(requestedAbsenceDates([{player:p,rows:[b]}]),['2026-11-20']);
+ assert.deepEqual(excludeProvenNbaAbsences([b],p,[game]),[]);
+ assert.equal(excludeProvenNbaAbsences([{...b,min:'1:00'}],p,[game]).length,1);
+ assert.equal(excludeProvenNbaAbsences([b],p,[{...game,home_team:{id:8,abbreviation:'CHI'}}]).length,1);
+});
