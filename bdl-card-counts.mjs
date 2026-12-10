@@ -165,10 +165,11 @@ export function createBdlRateGate({now=()=>Date.now(),wait=(ms)=>new Promise(res
   };
 }
 const countsRateGate=createBdlRateGate();
+export const runOnBdlRateGate=fn=>countsRateGate(fn);
 
 export function createBdlCountsQuery(key, request = fetch, rateGate=countsRateGate) {
   const allowed = new Set(['/v1/games','/v1/players','/v1/players/active','/v1/stats']);
-  return async (path, params) => {
+  const query=async (path, params) => {
     if (!allowed.has(path) || typeof key !== 'string' || !key.trim()) throw Error('feed query unavailable');
     const rows = [], seen = new Set();
     let cursor;
@@ -191,4 +192,13 @@ export function createBdlCountsQuery(key, request = fetch, rateGate=countsRateGa
     }
     throw Error('incomplete feed result');
   };
+  // Read-only backend comparison for one verified candidate. Results are not
+  // exposed to member APIs or persisted. Reuses the same global vendor gate.
+  query.readOneChartShadow=async context=>{
+    const {createShadowShotQuery,readApprovedChartCandidate}=await import('./bdl-chart-shadow.mjs');
+    const deadline=Math.min(Date.parse(context.card.tipAEDT)-Date.now(),180000);
+    if(deadline<30000)return {eligible:false,reason:'tip-too-near'};
+    return readApprovedChartCandidate(context,createShadowShotQuery(key,{deadlineMs:deadline,request,gate:rateGate}));
+  };
+  return query;
 }

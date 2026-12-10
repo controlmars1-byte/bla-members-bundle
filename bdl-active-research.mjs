@@ -77,7 +77,7 @@ export function applyVerifiedDisplay(row,entry,now=Date.now()){
 export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCount=2}={}){
   // Read during boot, independent of page visits. Each lookup key is coalesced.
   const eligible=Array.isArray(cards)?cards.slice(0,Math.min(60,maxCards)):[];
-  const seen=new Map(), cache=new Map(), output=new Map();
+  const seen=new Map(), cache=new Map(), output=new Map(), candidates=[];
   let inspected=0, fixtures=0, histories=0, windows=0, index=0, requests=0;
   for(const c of eligible)seen.set(c?.id,1+(seen.get(c?.id)??0));
   const read=(path,params)=>{
@@ -129,7 +129,17 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
     const confirmed=await removeVerifiedAbsence(logs,b,player,read);
     const normalized=confirmed.map(r=>r.game?.postponed==null&&r.game?.status_state==='final'?
       {...r,game:{...r.game,postponed:false}}:r);
-    const evidence=derivePropEvidence(b,normalized,{rowsComplete:true,seasonComplete:true,h2hComplete:true,h2hFrom:game.season+'-07-01'});
+    const fromDate=game.season+'-07-01';
+    const evidence=derivePropEvidence(b,normalized,{rowsComplete:true,seasonComplete:true,h2hComplete:true,h2hFrom:fromDate});
+    if(typeof query.readOneChartShadow==='function'&&['pts','pra','pa','pr'].includes(c.market)&&evidence?.last5&&evidence.headToHead){
+      const eligibleRows=normalized.filter(r=>r?.game?.postseason!==true&&r?.game?.postponed!==true&&
+        !['preseason','playoffs','playin'].includes(r?.game?.season_type)&&r?.game?.ist_stage!=='Championship');
+      candidates.push({card:row,approvedSourceId:'balldontlie',rows:eligibleRows,
+        target:{...b,verified:true,cardId:row.id,player:row.player,game:row.game,tipAt:new Date(c.tip).toISOString(),
+          providerDate:game.date,homeTeamId:game.home_team.id,awayTeamId:game.visitor_team.id},
+        coverage:{complete:true,scope:'same-season',endpoint:'/v1/stats',period:0,playerId:player.id,
+          season:game.season,fromDate,throughDate:game.date}});
+    }
     const fields=propSummaryForCard(evidence);
     if(!fields.exactSplits&&fields.seasonPct===undefined&&fields.h2h===undefined)return;
     windows++;
@@ -138,5 +148,13 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
   };
   const worker=async()=>{while(index<matched.length){const a=matched[index++];try{await one(a);}catch{ /* preserve old card */ }}};
   await Promise.all(Array.from({length:Math.max(1,Math.min(2,workerCount))},worker));
+  if(candidates.length){
+    const c=candidates.sort((x,y)=>Date.parse(x.card.tipAEDT)-Date.parse(y.card.tipAEDT)||
+      x.card.id.localeCompare(y.card.id))[0];
+    // Fire after the stats are ready; an unavailable chart can't delay the cards.
+    void Promise.resolve().then(()=>query.readOneChartShadow(c))
+      .then(result=>console.log('BALLDONTLIE AI Watching chart sample: '+JSON.stringify(result)))
+      .catch(()=>console.log('BALLDONTLIE AI Watching chart sample: unavailable'));
+  }
   return {cards:output,summary:{inspected,fixtures,histories,windows,ready:output.size}};
 }
