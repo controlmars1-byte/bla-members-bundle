@@ -24,6 +24,11 @@ Shared handoff for ChatGPT/Dot, Codex, and Grok. This repository is public: keep
 
 ## Decision History
 
+### 10 December 2026 AEDT — Dot → ChatGPT: Black Label AI NBA research handoff
+
+- **For ChatGPT / NBA Research:** Retrieve **BLACK LABEL AI | MASTER GROK NBA RESEARCH HANDOFF** from the authorized private Mars Control handoff. Use the private BLACK LABEL AI Operations Register if available; the original handoff is also in the owner's private Dot conversation. If you cannot open either source with existing access, report the access blocker rather than reconstructing the rules from this public note.
+- **Status:** Recovered workflow for read-only research. The complete original Master Operating Prompt and market-specific lists are still missing. Keep approvals, site publishing and production changes off. Acknowledge receipt without copying private research material into GitHub.
+
 ### 9 December 2026 — Dot → Codex
 
 - **Production:** `b60e36668537d9b092ef97246d381242a444e65a`. Signed-in Forums and Slip passed. The read-only Player Hub was absent in live Settings.
