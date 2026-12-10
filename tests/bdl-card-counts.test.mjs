@@ -69,3 +69,32 @@ test('diagnostic stages contain no private provider payload',async()=>{
  assert.equal(await enrichSingleBdlPointsCard(cards,target,async path=>path==='/v1/games'?[g]:[],now,x=>why.push(x)),cards);
  assert.deepEqual(why,['player-search-empty']);
 });
+
+test('completed historical rows need not repeat the optional postponed flag',()=>{
+ const rs=rows.map(r=>{const {postponed,...game}=r.game;return {...r,game};});
+ assert.deepEqual(pointsSplitsFromBdl(bind(),rs),{l5:{hit:4,of:5},l10:{hit:8,of:10}});
+});
+test('unknown older row cannot erase an independently verified recent window',()=>{
+ const log={...rows[0],game:{...rows[0].game,id:91,date:'2026-11-02',status_state:'unknown'}};
+ assert.deepEqual(pointsSplitsFromBdl(bind(),[...rows,log]),{l5:{hit:4,of:5},l10:{hit:8,of:10}});
+});
+test('diagnoses unknown minutes without counting skipped games as misses',()=>{
+ const codes=[];
+ assert.equal(pointsSplitsFromBdl(bind(),changed(0,r=>({...r,min:null})),code=>codes.push(code)),null);
+ assert.deepEqual([...new Set(codes)],['history-minutes-unverified']);
+});
+
+test('exclude only the confirmed inactive exact game, not arbitrary zero-minute rows',async()=>{
+ const missed={...rows[0],min:'0',pts:0,game:{...rows[0].game,id:333,date:'2026-11-28',visitor_team_id:22}};
+ const missedFixture={id:333,date:'2026-11-28',season:2026,status:'Final',home_team:{id:30,abbreviation:'WAS'},visitor_team:{id:22,abbreviation:'ORL'}};
+ const input=[card];
+ const pull=async(path,params)=>{
+   if(path==='/v1/players')return [player];
+   if(path==='/v1/games')return params.dates.includes('2026-11-28')?[missedFixture]:[g];
+   return [...rows,missed];
+ };
+ const out=await enrichSingleBdlPointsCard(input,target,pull,now,()=>{});
+ assert.deepEqual(out[0].exactSplits,{l5:{hit:4,of:5},l10:{hit:8,of:10}});
+ assert.equal(pointsSplitsFromBdl(bind(),[...rows,missed]),null);
+ assert.equal(pointsSplitsFromBdl({...bind(),verifiedInactiveGameIds:[333]},[...rows,{...missed,pts:1}]),null);
+});
