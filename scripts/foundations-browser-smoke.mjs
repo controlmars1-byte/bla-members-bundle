@@ -157,6 +157,45 @@ try {
       await page.waitForFunction(()=>/sign in|unavailable/i.test(document.querySelector('[data-hoop-feed-status]')?.textContent || ''));
       assert.equal(await page.locator('[data-hoop-count]').textContent(),'—','unauthorised feed cannot manufacture a count');
       assert.equal(await page.locator('[data-hoop-counter]').count(),1,'one large made-three counter');
+      assert.equal(await page.locator('[data-round-status]').textContent(),'Pending');
+      assert.equal(await page.locator('[data-round-goal-tile] [data-hoop-goal]').textContent(),'—');
+      assert.equal(await page.locator('[data-personal-state]').getAttribute('data-personal-state'),'signed-out');
+      const ordered=await page.evaluate(()=>{
+        const first=document.querySelector('.ck3pm-disclosure');
+        const goal=document.querySelector('[data-round-goal-tile]');
+        const state=document.querySelector('[data-personal-state]');
+        const counter=document.querySelector('[data-hoop-counter]');
+        const heading=document.querySelector('[data-round-status]');
+        return (heading.compareDocumentPosition(counter)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+          (counter.compareDocumentPosition(goal)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+          (goal.compareDocumentPosition(state)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+          (state.compareDocumentPosition(first)&Node.DOCUMENT_POSITION_FOLLOWING);
+      });
+      assert.ok(ordered,'status, one counter and both tiles precede 3PM rules');
+      if (profile.isMobile) {
+        const [goalBox, personalBox, rulesBox]=await Promise.all([
+          page.locator('[data-round-goal-tile]').boundingBox(),page.locator('[data-personal-state]').boundingBox(),
+          page.locator('[data-3pm-rules] summary').first().boundingBox(),
+        ]);
+        const usable=await page.locator('.ck3pm-tile').evaluateAll(tiles=>tiles.map(tile=>{
+          const css=getComputedStyle(tile);
+          return tile.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+        }));
+        assert.ok(usable.every(width=>width>=144),`each tile has usable mobile width: ${usable}`);
+        assert.ok(goalBox.y+goalBox.height<profile.viewport.height,`progress tiles appear before scrolling: ${JSON.stringify({goalBox,personalBox})}`);
+        assert.ok(rulesBox.y<profile.viewport.height+26,`first disclosure follows directly after the status block: ${JSON.stringify({goalBox,personalBox,rulesBox})}`);
+      }
+      await capture(page,`${profile.name}-3pm-pending`);
+      const rules=page.locator('[data-3pm-rules] details');
+      assert.equal(await rules.count(),8);
+      assert.equal(await page.locator('[data-3pm-rules] details[open]').count(),0);
+      const summary=rules.first().locator('summary');
+      const bounds=await summary.boundingBox();
+      assert.ok(bounds.height>=44,'rules remain easy to tap');
+      await summary.press('Enter');
+      assert.equal(await page.locator('[data-3pm-rules] details[open]').count(),1);
+      await summary.press('Space');
+      assert.equal(await page.locator('[data-3pm-rules] details[open]').count(),0);
       assert.equal(await page.locator('[data-hoop-sound]').getAttribute('aria-pressed'),'false','sound is opt-in');
       assert.equal(await page.evaluate(()=>window.__foundationAudioContexts),0,'no audio starts without explicit consent');
       assert.equal(await page.locator('[data-hoop-swish-total]').getAttribute('data-hoop-swish-total'),'0');
@@ -239,12 +278,14 @@ try {
       assert.equal(await page.locator('[data-hoop-goal]').textContent(),'7');
       fixtureCount=5;await refreshBox();
       assert.equal(await page.locator('[data-hoop-entry-state].is-threshold-reached').count(),1,'Over4.5 succeeds at five');
+      assert.equal(await page.locator('[data-personal-state]').getAttribute('data-personal-state'),'success');
+      assert.equal(await page.locator('[data-personal-icon]').textContent(),'✓');
       assert.equal(await page.locator('[data-hoop-counter].is-entry-success').count(),1,'large counter turns green at this member’s accepted threshold');
       assert.equal(await page.locator('[data-hoop-swish-total]').getAttribute('data-hoop-swish-total'),'1','fresh qualifying count produces one swish');
       await refreshBox();
       assert.equal(await page.locator('[data-hoop-swish-total]').getAttribute('data-hoop-swish-total'),'1','duplicate qualifying count does not repeat its swish');
-      assert.equal(await page.locator('[data-hoop-progress]').textContent(),'5 / 7','personal hit does not complete overall goal');
-      assert.equal(await page.locator('[data-hoop-progress-note]').textContent(),'Made threes toward the round goal');
+      assert.equal(await page.locator('[data-hoop-goal]').textContent(),'7','personal hit does not change the overall goal');
+      assert.equal(await page.locator('[data-hoop-goal-note]').textContent(),'Made threes toward the round goal');
       fixtureCount=4;await refreshBox();
       assert.equal(await page.locator('.is-threshold-reached,.is-entry-success').count(),0,'provider correction retracts green target state');
       fixtureCount=3;
@@ -255,7 +296,7 @@ try {
       assert.equal(await page.locator('[data-hoop-entry-state].is-threshold-reached').count(),1,'Over3.5 succeeds at four');
       assert.equal(await page.locator('[data-hoop-counter].is-entry-success').count(),1);
       assert.equal(await page.locator('[data-hoop-swish-total]').getAttribute('data-hoop-swish-total'),'1','different accepted line celebrates its own first qualifying count');
-      assert.equal(await page.locator('[data-hoop-progress]').textContent(),'4 / 7');
+      assert.equal(await page.locator('[data-hoop-goal]').textContent(),'7');
       await assertNoOverflow(page,`${profile.name} personal-entry hoop`);
       await capture(page,`${profile.name}-entry-threshold`);
       assert.equal(await page.locator('[data-hoop-sound]').getAttribute('aria-pressed'),'false');
