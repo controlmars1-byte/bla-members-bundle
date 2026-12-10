@@ -77,6 +77,8 @@ try {
         assert.deepEqual(chips, ["L5100%", "L1080%", "L2075%"]);
         assert.doesNotMatch(await rates.innerText(), /\bH2H\b|8\/10|20\/20/);
         await rates.getByText("Pending verification", { exact: true }).waitFor();
+        assert.equal(await rates.locator(".rt-reason").count(), 0, "imported verification prose stays off member cards");
+        assert.doesNotMatch(await rates.innerText(), /EXAMPLE stats awaiting verification/);
         const h2h = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE H2H", exact: true }) });
         assert.ok((await h2h.locator(".rt-chip").allTextContents()).includes("H2H100%"));
         const pending = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE Pending", exact: true }) });
