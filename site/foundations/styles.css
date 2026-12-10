@@ -294,3 +294,19 @@
 }
 
 }
+
+@media (max-width: 767px) {
+  html[data-mb-style] [data-box="three-point-made"] > .mb-box-b {
+    padding-inline: 8px;
+  }
+
+  [data-box="three-point-made"] .ckhoop-status-first .ck3pm-tile {
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 350px) {
+  [data-box="three-point-made"] .ckhoop-status-first .ck3pm-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
