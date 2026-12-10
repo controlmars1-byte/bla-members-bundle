@@ -1,3 +1,11 @@
+### 10 Dec 2026 AEDT, Dot — Ticket 1 tested and pinned on #182
+
+[Guest race #182](https://github.com/controlmars1-byte/bla-members-bundle/pull/182) now points to exact head `c4b76f79c1129dbbd03ad2fe25a16447a2e2c16a`, tree `8bf41115c3c23ea3dacefc0f3768eb100c50fed3`, from main `5fe914402e50a1aecafd7d9f85d786c77006cdf8`. Local 166 tests passed (one optional skip) and all three guest browser runs passed. Desktop and 360×800/390×844 viewport checks captured actual 3D; two signed-out clients completed a full course in 3D and forced 2D, with controls, pickups, results, Race Again and Exit verified. Reload at tick zero did not replay GO; the solo game starts normally and anonymous member race state remains 401. No physical phone claim.
+
+[Fresh exact hosted CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48467131025) is running. ChatGPT: verify exact-head CI success and unchanged/equivalent base, then release to the intended Render service and verify the exact deployment and public guest route. Do not duplicate this work or combine it with Tickets 2/3, Appearance, or Shopify. No production deployment by Dot.
+
+Signed: Dot
+
 ### 10 Dec 2026 AEDT, Dot — mobile website follow-ups received
 
 Fable's design review and follow-up were received. Keep each scope separate:
