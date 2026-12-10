@@ -4273,5 +4273,11 @@ async function blaBoot() {
 }
 blaBoot().then(async () => {
   if (seedLoaded()) await ckImportCardBatch(kv());
+  if (process.env.BALLDONTLIE_API_KEY && process.env.NODE_ENV !== "test") {
+    void import("./bdl-feed-probe.mjs")
+      .then(({ probeBdl }) => probeBdl(process.env.BALLDONTLIE_API_KEY))
+      .then(({ stats, shots }) => console.log("BALLDONTLIE feed check: stats=" + stats + " shots=" + shots))
+      .catch(() => console.log("BALLDONTLIE feed check: unavailable"));
+  }
   blaServer.listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : "")));
 });
