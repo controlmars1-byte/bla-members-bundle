@@ -75,7 +75,7 @@ try {
         assert.match(await rates.getAttribute("class"), /^rt-card is-watching$/);
         for (const selector of [".rt-h", ".rt-sub", ".rt-prop", ".rt-chips"]) assert.ok(await rates.locator(selector).count() > 0, "same original card structure: " + selector);
         const chips = await rates.locator(".rt-chip").allTextContents();
-        assert.deepEqual(chips, ["L55/5", "L108/10", "H2H—", "2026–2768.5%", "MatchupB"]);
+        assert.deepEqual(chips, ["L55/5", "L108/10", "2026–2768.5%", "MatchupB"]);
         assert.doesNotMatch(await rates.innerText(), /\bL20\b|20\/20/);
         assert.equal(await rates.getByText("Pending verification", { exact: true }).count(), 0);
         assert.equal(await rates.locator(".rt-reason").count(), 0, "imported verification prose stays off member cards");
@@ -86,11 +86,11 @@ try {
         assert.equal(await h2h.getByTestId("rt-matchup-grade").innerText().then(t => t.replace(/\s+/g, "")), "MatchupA");
         assert.equal(await h2h.getByTestId("rt-matchup-grade").getAttribute("class"), "rt-chip rt-matchup-a");
         const pending = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE Pending", exact: true }) });
-        assert.deepEqual(await pending.locator(".rt-chip").allTextContents(), ["L580%", "L10—", "H2H100%", "2026–27—", "Matchup—"], "legacy percentage fallback does not invent 4/5 or a H2H denominator");
+        assert.deepEqual(await pending.locator(".rt-chip").allTextContents(), ["L580%", "H2H100%"], "legacy percentage fallback does not invent 4/5 or a H2H denominator");
         const noStats = cards.filter({ has: page.getByRole("heading", { name: "EXAMPLE No data", exact: true }) });
-        assert.deepEqual(await noStats.locator(".rt-chip").allTextContents(), ["L5—", "L10—", "H2H—", "2026–27—", "Matchup—"], "all five slots are visible without inventing data");
+        assert.equal(await noStats.locator(".rt-chip").count(), 0, "no empty stat boxes or invented data");
         assert.equal(await rates.getByTestId("rt-stat-season").getAttribute("data-tone"), "orange");
-        assert.equal(await rates.getByTestId("rt-stat-h2h").getAttribute("data-tone"), "unavailable");
+        assert.equal(await rates.getByTestId("rt-stat-h2h").count(), 0);
         assert.equal(await h2h.getByTestId("rt-stat-l10").getAttribute("data-tone"), "green", "7/10 or 70% is green for L10");
         assert.equal(await pending.getByText("Pending verification", { exact: true }).count(), 0);
         assert.equal(await pending.locator("[data-testid=rt-verdict]").count(), 0, "imported research does not acquire a replacement approval badge");
@@ -108,7 +108,7 @@ try {
           await rates.getByLabel("Decimal odds", { exact: true }).fill("");
           await rates.getByRole("button", { name: "Save odds", exact: true }).click();
           await rates.getByRole("button", { name: "Add odds", exact: true }).waitFor();
-          assert.deepEqual(await rates.locator(".rt-chip").allTextContents(), ["L55/5", "L108/10", "H2H—", "2026–2768.5%", "MatchupB"]);
+          assert.deepEqual(await rates.locator(".rt-chip").allTextContents(), ["L55/5", "L108/10", "2026–2768.5%", "MatchupB"]);
         }
         const size = await page.evaluate(() => ({ width: innerWidth, body: document.body.scrollWidth, root: document.documentElement.scrollWidth }));
         assert.ok(size.body <= size.width + 1 && size.root <= size.width + 1, "no horizontal overflow: " + JSON.stringify(size));

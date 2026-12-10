@@ -1390,15 +1390,15 @@ function ckImportedCardStatChips(card,tone){
     const hasPct=typeof historical==="number"&&Number.isFinite(historical)&&historical>=0&&historical<=100;
     const pct=hasCounts?s.hit/s.of*100:hasPct?historical:null;
     const band=key==="h2h"&&pct!==null?(tone({pct})==="is-good"?"green":"red"):ckCardStatColor(key,pct);
-    chips.push(chip(key,label,hasCounts?Gi(s):hasPct?historical+"%":"—",band));
+    if(hasCounts||hasPct)chips.push(chip(key,label,hasCounts?Gi(s):historical+"%",band));
   }
   const pct=card.seasonPct, seasonTone=ckCardStatColor("season",pct);
-  chips.push(chip("season","2026–27",seasonTone==="unavailable"?"—":pct+"%",seasonTone));
+  if(seasonTone!=="unavailable")chips.push(chip("season","2026–27",pct+"%",seasonTone));
   const grade=typeof card.matchupGrade==="string"&&/^[ABC][+-]?$/.test(card.matchupGrade)?card.matchupGrade[0]:null;
   if(grade){
     const band={A:"green",B:"orange",C:"red"}[grade],color=colors[band];
     chips.push(a.jsxs("div",{className:"rt-chip rt-matchup-"+grade.toLowerCase(),"data-testid":"rt-matchup-grade","data-tone":band,style:{borderColor:color},children:[a.jsx("span",{children:"Matchup"}),a.jsx("b",{className:"kpi",style:{color},children:grade})]},"matchup"));
-  }else chips.push(chip("matchup","Matchup","—","unavailable"));
+  }
   return chips;
 }
 function ckTesterAsCandidate(card){const rates={};for(const key of ["l5","l10","l20","h2h"]){const value=card[key];if(typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=100)rates[key]={pct:value}}return {...card,verdict:"watching",rates,reason:card.verificationNote||"Pending verification.",testerSource:card}}
