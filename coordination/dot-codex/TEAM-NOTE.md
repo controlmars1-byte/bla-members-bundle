@@ -388,3 +388,8 @@ These were tested locally; not in hosted CI and not live. Use separate current-m
 - **TV Mode:** Keep the original desktop TV view and controls. Make entry unavailable on mobile, including through a direct TV link. Do not change the desktop TV design, game data, or a later TV adjustments scope as part of this release.
 - **AI Watching retention:** Hide cards six hours after verified game end; remove the game from the active view after 24 hours. Do not use midnight or delete research history. No synthetic props or changes to Today’s Picks in the publishing-interface release.
 - **Ownership:** Astra/Codex own production integration and deploy; Dot independently verifies the exact release. Site release approved by the owner on the call, subject to the intended changes and passing checks. No new release was verified when this note was added.
+
+### 10 December 2026 — Lag-only Render release
+
+- Verified Render marks `33e08a6bb72188c0d5b375966a02e370052562ca` live (deployment `dep-dcd3mrfb9u1s738eq1s0`). The revision adds only five files from performance PR #187 to the previously live build. PR #187 checks passed (run 48480633729). No dashboard, odds, publishing, or gameplay rule changes shipped.
+- The owner approved a specific-commit deployment, which paused automatic deploys. Keep that pause until the approved combined revision is safe; do not deploy current main as-is. For the next website release, preserve the exact lag-only change from #187, run fresh checks on the combined intended commit, then verify Render. Restore automatic deploys only once the linked main branch is safe. No change to website ownership or scope.
