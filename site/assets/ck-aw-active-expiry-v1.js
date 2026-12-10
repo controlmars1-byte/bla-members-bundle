@@ -20,6 +20,18 @@ export function ckAwFreshSlate(slate,lastUpdated,error,now){
   return slate.filter(game=>game?.state==="post");
 }
 
+// Bring a visible tab to the scheduled deadline without relying on the periodic UI refresh.
+export function ckAwNextDeadline(slate,lastUpdated,error,now){
+  const fresh=ckAwFreshSlate(slate,lastUpdated,error,now);
+  if(fresh!==slate||!Number.isFinite(lastUpdated))return null;
+  const edges=[lastUpdated+FRESH_STATUS_MS+1];
+  for(const g of fresh){
+    const start=time(g?.start);
+    if(g?.state==="pre"&&pre.has(g.status)&&g.completed!==true&&start>now)edges.push(start);
+  }
+  return Math.min(...edges);
+}
+
 export function ckAwExposure(row,slate,now) {
   if(!row||!Array.isArray(slate)||!Number.isFinite(now))return held();
   const match=/^([a-z]{2,4})\s*(?:@|\bat\b)\s*([a-z]{2,4})$/i.exec(typeof row.game==="string"?row.game.trim():"");
@@ -31,15 +43,16 @@ export function ckAwExposure(row,slate,now) {
   const matches=slate.filter(g=>officialId(g?.id)&&(!eventId||g.id===eventId)&&team(g.away)===away&&team(g.home)===home&&dateFor(time(g.start))===date);
   if(matches.length!==1)return held();
   const g=matches[0],start=time(g.start);
-  if(g.state==="pre"&&pre.has(g.status)&&start>now)return {card:true,game:true,reason:"upcoming",fixture:g};
-  if(g.state==="in"&&live.has(g.status)&&start<=now)return {card:true,game:true,reason:"live",fixture:g};
+  if(g.state==="pre"&&pre.has(g.status)&&g.completed!==true&&start>now)return {card:true,game:true,reason:"upcoming",fixture:g};
+  // A verified live status removes the prop access even if the provider's scheduled time is still in the future.
+  if(g.state==="in"&&live.has(g.status)&&g.completed!==true)return {card:false,game:true,reason:"live",fixture:g};
   if(g.state!=="post"||g.status!=="STATUS_FINAL"||g.completed!==true)return held();
   // Supplied only by an authoritative score adapter after verifying the official end record.
   // Current ESPN slate has no verified end marker; in that case leave this absent and fail closed.
   const proof=g.verifiedFinalEnd,ended=time(proof?.endedAt);
   if(proof?.source!=="official-espn-final-record"||proof?.eventId!==g.id||proof?.verified!==true||!(ended>start&&ended<=now))return held();
   const age=now-ended;
-  return {card:age<6*HOUR,game:age<24*HOUR,reason:age<24*HOUR?"final":"expired",fixture:g};
+  return {card:false,game:age<24*HOUR,reason:age<24*HOUR?"final":"expired",fixture:g};
 }
 
 export function ckAwRecentFinalGames(rows,slate,now) {
