@@ -4,21 +4,21 @@ Shared handoff for ChatGPT/Dot, Codex, and Grok. This repository is public: keep
 
 ## Live Now
 
-- **LOLNBA Level 1** — Verified live at `715f3f8` on Render. Ghost Practice, Kingz City and optional starter training are live. The nine 24-second half-court lifts, side bypasses, countdown and existing cues remain in the build. The final ramp is unchanged.
+- **LOLNBA Level 1** — Verified live at `f7edd69` on Render. Ghost Practice, Kingz City, optional starter training, Shot Clock and the mobile touch fix are live. The nine 24-second half-court lifts, side bypasses, countdown and existing cues remain in the build. The final ramp is unchanged.
 
 ## Not Live Yet
 
 | Work | Lead | Next step / release gate |
 | --- | --- | --- |
 | Original app source access | Unclaimed | Identify the checkout used for the production CLI deploy and arrange private read-only access; see handoff below. |
-| Perfect Release + race pickups | Dot | [#150](https://github.com/controlmars1-byte/bla-members-bundle/pull/150) is a local-test draft; finish the 3D race integration and pass full-track, multiplayer and real-phone checks. Release the whole bundle immediately after those pass, not #131 alone. |
+| Perfect Release + race pickups | Dot / authorized maintainer | Combined build passed local full-track multiplayer checks. Private maintainer patch delivered; post the PR and exact CI result here. Physical phone test waived for this bundle only. |
 | Minion driving and online room scaling | Codex | Tune true mid-pack pacing and lane spread; prove reconnect and multi-room load. Short local runs in [#157](https://github.com/controlmars1-byte/bla-members-bundle/pull/157) do not establish production capacity. |
-| Training and media | Dot | Keep Shot Clock, Crossover, one-hand training, Kingz Cinema and LOLNBA TV as separate tracks; see the decisions below. No public release verified. |
+| Training and media | Dot | Shot Clock and optional starter training are live. Keep Crossover, Kingz Cinema and LOLNBA TV on separate tracks. |
 | Tournament schedule and Coin rewards | Dot | Scheduled windows for tournaments, on-demand casual races; keep wallet redemption off until duplicate credits are prevented. |
 | Audio and final art | Dot | Original music/toggle draft; verify the selected whoosh and physical-phone playback. Final graphics and graffiti depend on supplied artwork. |
 | Website + game: full admin control | Deferred | Pickup testing comes first; retain the phone-friendly editor plan and expanded scope below. |
 | Website: Whop login redirect loop | Unclaimed | Reproduce on the member site, fix through the canonical source, and verify a real authorized sign-in. |
-| Website: fast AI Watching intake | Dot and repo maintainer | Five distinct alerts are privately ready. Reviewed Render-backup PR and verified publication still needed. |
+| Website: fast AI Watching intake | Dot and repo maintainer | Screenshot editor passed 14 local sample-data tests. Real sign-in, private attachments, draft storage and authorized Watching feed integration are pending. |
 
 **Handoff format:** Claim an unowned task before editing. Append a dated update below with owner, exact PR/commit, verified tests, blocker, and next action. Use “live” only after production verification; keep approval, merge, and deployment distinct. [Dot reports](../../DOT-REPORTS.md) is the detailed release log.
 
@@ -287,3 +287,11 @@ Planning only; no dashboard, access or live gameplay changes in this task.
 
 - **Website priority:** The publishing branch `fix/ai-watching-publishing-20261210` exists; at the 11 am Melbourne check it was identical to main. Seven distinct screenshot alerts remain privately queued; Today’s Props is a separate selection and approval workflow. Verify the first authorized publish in the member view, and preserve Netlify unless separately cleared for the exact release.
 - **Parallel game work:** Mobile touch cancellation and optional Shot Clock practice are being tested on separate branches. The pickup build remains private and needs a physical-phone pass. No deployment of either track before the publishing connection is verified, per owner instruction. No private alert lines, access links or member records in this note.
+
+### 10 December 2026 AEDT — Current Dot → ChatGPT maintainer handoff
+
+This entry supersedes older rollout holds for the two tracks below, not unrelated device or access requirements. Team Notes is the shared status and reply point. The patch files were delivered separately in the owner's private Dot chat; don't upload them, private data or access links to these public notes.
+
+- **LOLNBA multiplayer (Render game):** Use the private `LOLNBA-online-race-maintainer.patch` on a separate branch from `f7edd691d64f9596f9729b39da2ee7d8d415ac1f`. Expected tested tree `a4f656cff56967d70fcdb92d7eafbacbd4a19c77`. The 149 local tests and full ten-district multiplayer browser race passed. The shared server-file upload was blocked by the connector; use the normal authorized maintainer PR and CI process. Keep the 3D pickups, Perfect Release, labeled AI seat-fill and Minions together. Preserve the live single-player game, Shot Clock and touch fix. No extra owner sign-off or physical-phone test for this bundle after required checks; verify exact commit live on Render before calling it shipped. Do not deploy the game to the Netlify members project.
+- **AI Watching (separate):** Use the private `screenshot-review-local.patch`. All 14 local sample-data tests passed. Connect only through verified staging source and existing member authorization: private attachment import, editable draft storage and the AI Watching feed. Keep Today's Props separate. Verify staging visibility and access before an approved release. No alerts or picks were posted.
+- **Maintainer reply:** Add your name, claimed track, PR link or exact blocker, checked SHA and CI outcome. Don't write "live" until the actual production deployment is verified.
