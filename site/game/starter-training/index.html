@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Starter controls | LOLNBA Training Facility</title>
+  <link rel="stylesheet" href="./training.css">
+  <script type="module" src="./training.js"></script>
+</head>
+<body>
+  <main id="starter-training">
+    <p class="eyebrow">COURT KINGZ / Training Facility</p>
+    <h1>Learn the controls</h1>
+    <p>Try three moves before you hit the track. No race timer, score, or sign-in.</p>
+    <section id="lesson" aria-label="Starter controls practice" hidden>
+      <div class="prompt" role="status" aria-live="polite" aria-atomic="true">
+        <h2 id="lesson-step"></h2>
+        <p><strong>Touch:</strong> <span id="touch-instruction"></span></p>
+        <p><strong>Keyboard:</strong> <span id="keyboard-instruction"></span></p>
+      </div>
+      <div id="practice-pad" tabindex="0" role="group" aria-label="Practice area"
+           aria-describedby="lesson-step touch-instruction keyboard-instruction">
+        <span class="pad-icon" aria-hidden="true">◆</span>
+        <span>Practice area</span>
+        <span class="pad-note">Tap here or Tab to focus</span>
+      </div>
+      <button id="skip-hints" type="button">Skip starter hints</button>
+    </section>
+    <section class="terminal" id="terminal" aria-label="Starter hints status" hidden>
+      <p id="terminal-message" role="status"></p>
+      <button id="try-again" type="button">Practice again</button>
+    </section>
+    <p><a id="back-to-game" href="../index.html">Back to Streetball City</a></p>
+    <noscript><p>Touch: drag left or right to steer, tap to jump, or flick down to dive.
+      Keyboard: A/D or left/right arrows to steer, Space to jump, or Shift to dive.</p></noscript>
+    <div hidden aria-hidden="true">
+      <div id="unused-joystick"><div id="unused-stick"></div></div>
+      <button type="button" id="unused-jump" tabindex="-1">Jump</button>
+      <button type="button" id="unused-dive" tabindex="-1">Dive</button>
+    </div>
+  </main>
+</body>
+</html>
