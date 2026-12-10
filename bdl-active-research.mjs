@@ -1,6 +1,7 @@
 // Enrich only pre-existing AI Watching cards. Credentials remain server-side.
 // No new odds, matchup grades, chart eligibility, posts, or persistent writes.
 import { derivePropEvidence, normalizePropMarket, propSummaryForCard } from './bdl-prop-stats.mjs';
+import { excludeProvenNbaAbsences, requestedAbsenceDates } from './bdl-nba-absence-verification.mjs';
 
 const code = x => typeof x==='string' && /^[A-Z]{2,3}$/.test(x);
 const id = x => Number.isSafeInteger(x)&&x>0;
@@ -83,6 +84,7 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
   const eligible=Array.isArray(cards)?cards.slice(0,Math.min(60,maxCards)):[];
   const seen=new Map(), cache=new Map(), output=new Map(), candidates=[];
   let inspected=0, fixtures=0, histories=0, windows=0, index=0, requests=0;
+  const nbaProven=new Set();
   for(const c of eligible)seen.set(c?.id,1+(seen.get(c?.id)??0));
   const read=(path,params)=>{
     const k=JSON.stringify([path,params]);
@@ -103,7 +105,7 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
     const r=x[name]??={count:0,days:[]};r.count++;
     if(typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&r.days.length<6&&!r.days.includes(d))r.days.push(d);
   };
-  const result=()=>({cards:output,summary:{inspected,fixtures,histories,windows,ready:output.size,focus,gaps}});
+  const result=()=>({cards:output,summary:{inspected,fixtures,histories,windows,ready:output.size,officialAbsences:nbaProven.size,focus,gaps}});
   const possible=[];
   for(const row of eligible){
     tally(row,'cards');
@@ -138,13 +140,27 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
       }catch{ /* do not use partial paginated feeds */ }
     }
   }
+  // One shared paced, paginated schedule read for the entire batch, not per player.
+  const absenceDays=requestedAbsenceDates(matched.map(({game,player})=>({
+    player,rows:feeds.get(game.season+':'+game.date+':'+player.id)
+  })));
+  let confirmedAbsenceFixtures=[];
+  if(absenceDays.length){
+    try{confirmedAbsenceFixtures=await read('/v1/games',{dates:absenceDays});}
+    catch{/* coverage missing: do not discard any game */}
+  }
   const one=async ({row,game,player,c})=>{
     const teamId=player.team.id,opponentId=teamId===game.home_team.id?game.visitor_team.id:game.home_team.id;
     const b={playerId:player.id,teamId,opponentId,gameId:game.id,date:game.date,tip:c.tip,
       market:row.market,season:game.season,threshold:c.threshold,side:c.side};
     const logs=feeds.get(game.season+':'+game.date+':'+player.id);
     if(!logs?.length)return;histories++;tally(row,'history');
-    const confirmed=await removeVerifiedAbsence(logs,b,player,read);
+    const beforeOfficial=await removeVerifiedAbsence(logs,b,player,read);
+    const confirmed=excludeProvenNbaAbsences(beforeOfficial,player,confirmedAbsenceFixtures);
+    if(confirmed!==beforeOfficial&&confirmed.length<beforeOfficial.length){
+      const kept=new Set(confirmed);
+      for(const x of beforeOfficial)if(!kept.has(x))nbaProven.add(player.id+':'+x.game.id);
+    }
     const normalized=confirmed.map(r=>r.game?.postponed==null&&r.game?.status_state==='final'?
       {...r,game:{...r.game,postponed:false}}:r);
     const fromDate=game.season+'-07-01';

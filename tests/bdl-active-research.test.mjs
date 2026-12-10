@@ -75,3 +75,22 @@ test('tracked aliases keep exact fixture and report dates without exposing a mar
  assert.deepEqual(r.summary.gaps.porter['l5:participation-unverified'],{count:1,days:[examples[9].game.date]});
  assert(!JSON.stringify(r.summary.gaps).includes(row.line));
 });
+test('an official absence can unblock exact last five and ten without counting a missed prop',async()=>{
+ const row={...card,player:'Giannis Antetokounmpo'};
+ const gPlayer={...p,first_name:'Giannis',last_name:'Antetokounmpo',team:game.home_team};
+ const b={id:95,date:'2026-12-07',season:2026,status_state:'final',postseason:false,postponed:false,
+   visitor_team:{id:1,abbreviation:'MIA'},home_team:{id:2,abbreviation:'IND'}};
+ const out={player:gPlayer,team:{id:1},min:'0:00',pts:0,ast:0,game:{...b,visitor_team_id:1,home_team_id:2}};
+ const run=allow=>collectVerifiedCards([row],async(path,args)=>{
+   if(path==='/v1/games'&&args.dates.includes(b.date))return allow?[b]:[];
+   if(path==='/v1/players/active')return [gPlayer];
+   if(path==='/v1/stats')return [...logs,out];
+   return reader()(path,args);
+ },now);
+ const verified=await run(true),missing=await run(false);
+ assert.equal(verified.summary.officialAbsences,1);
+ assert.equal(verified.cards.get(row.id).fields.exactSplits.l5.hit,4);
+ assert.equal(verified.cards.get(row.id).fields.exactSplits.l10.hit,8);
+ assert.equal(missing.summary.officialAbsences,0);
+ assert.equal(missing.cards.get(row.id)?.fields?.exactSplits,undefined);
+});
