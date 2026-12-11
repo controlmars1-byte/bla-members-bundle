@@ -20,6 +20,8 @@ import { PerfLogger } from "./perf.js";
 import { makeRacePresentation, recordRacePresentationEvent, ribbonPose, deathPose } from "./presentation.js";
 
 import { purpleReleaseIsOpen } from "./shared/purple-bank.js";
+import { localBotCount, makeLocalBotField, stepLocalBotField, localBotStandings } from "./bot-race/field.js";
+import { makeLocalBotVisuals } from "./bot-race/presentation.js";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#gl");
@@ -115,15 +117,64 @@ function formatTime(s) {
 }
 function setStatus(t) { ui.status.textContent = t; }
 const ghostPractice = makeGhostPractice({ THREE, scene, settings: steeringControl.closest(".control-settings"), formatTime });
+const localMode = $("#local-race-mode"), botChoice = $("#local-bot-count"), botPlace = $("#local-bot-place");
+// Preserve the existing Ghost Practice deep link as Time Trial practice.
+if (location.hash === "#game-settings") localMode.value = "solo";
+let botField = null, botVisuals = null, botHumanDnf = false, nextBotHud = 0;
+function chosenBotCount() { return localMode.value === "bots" ? localBotCount(botChoice.value) || 5 : 0; }
+function previewBotChoice() {
+  const count = chosenBotCount(), ghostOption = $("#ghost-practice");
+  $("#local-bot-settings-count").hidden = count === 0;
+  if (ghostOption) ghostOption.disabled = count > 0;
+  if (phase === "ready") ui.start.textContent = count ? "START BOT RACE →" : "START RUN →";
+}
+botChoice.addEventListener("change", previewBotChoice);
+localMode.addEventListener("change", () => {
+  if (localMode.value === "bots") botChoice.value = "5";
+  previewBotChoice();
+});
+previewBotChoice();
+
+function updateLocalBotHud() {
+  const scores = localBotStandings(botField,p);
+  const place = scores.findIndex(row => row.order === 0) + 1;
+  botPlace.textContent = "Position " + place + " / " + scores.length + " · " + botField.bots.length + " bots";
+}
+function updateLocalBotResults() {
+  const scores = localBotStandings(botField,p,botHumanDnf);
+  const rows = scores.map((row,index) => {
+    const li = document.createElement("li"), progress = document.createElement("span");
+    li.textContent = (row.state === "dnf" ? "—" : index + 1) + ". " + row.label + " ";
+    progress.textContent = row.state === "finished" ? formatTime(row.time) : row.state === "dnf" ? "DNF" : "Still racing";
+    li.append(progress);
+    return li;
+  });
+  ui.results.replaceChildren(...rows);
+  ui.copy.textContent = botField.complete
+    ? "Local Bot Race · Results are not saved to Solo or Ghost Practice."
+    : "Your run is over. Remaining bots are finishing locally…";
+}
+
 
 function startRun() {
   raceAudio.unlock(); countdown.reset();
-  p = makePlayerState(selected.id, ghostPractice.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]);
-  ghostPractice.begin(p);
+  const count = chosenBotCount();
+  const seed = (count ? null : ghostPractice.seed) ?? crypto.getRandomValues(new Uint32Array(1))[0];
+  p = makePlayerState(selected.id, seed);
+  botField = count ? makeLocalBotField(count,seed) : null;
+  if (botField) {
+    botVisuals ??= makeLocalBotVisuals(THREE,scene);
+    nextBotHud = 0;
+    botHumanDnf = false;
+    updateLocalBotHud();
+  } else ghostPractice.begin(p);
+  botPlace.hidden = !botField;
+  if (!botField) botVisuals?.sync(null,p);
   presentation = makeRacePresentation();
   raceTime = -3; accumulator = 0; phase = "countdown";
   ui.overlay.classList.add("hidden");
   ui.results.hidden = true; ui.chars.hidden = false;
+  ui.results.toggleAttribute("data-bot-results", Boolean(botField));
   setStatus("3");
 }
 function restart() { if (phase !== "ready") startRun(); }
@@ -133,6 +184,19 @@ function finishRun(dnf = false) {
   recordRacePresentationEvent(presentation, "finish", raceTime);
   setStatus(dnf ? "DNF" : "FINISHED");
   const t = dnf ? SIM.raceLimit : p.finishTime;
+  if (botField) {
+    botHumanDnf = dnf;
+    ui.kicker.textContent = "RUN COMPLETE · LOCAL BOT RACE";
+    ui.title.textContent = dnf ? "Time ran out" : "Finish line!";
+    ui.chars.hidden = false;
+    ui.results.hidden = false;
+    ui.start.textContent = "START ANOTHER RUN →";
+    ui.overlay.classList.remove("hidden");
+    botPlace.hidden = true;
+    botVisuals?.sync(null,p);
+    updateLocalBotResults();
+    return;
+  }
   const practice = ghostPractice.finish(Math.round(raceTime / SIM.dt), p, dnf);
   const isBest = practice ? practice.isBest : !dnf && (!bestTime || t < bestTime);
   if (isBest && !practice) { bestTime = t; try { localStorage.setItem(COURSE_RECORD_KEY, String(t)); } catch {} }
@@ -209,9 +273,10 @@ function frame(now) {
         else setStatus(String(Math.ceil(-raceTime)));
       } else {
         const events = stepPlayer(p, inp, raceTime);
+        if (botField) stepLocalBotField(botField);
         frameAudioEvents.push(...events);
         raceTime += SIM.dt;
-        if (ghostPractice.active) ghostPractice.sample(Math.round(raceTime / SIM.dt), p, events.includes("respawn"));
+        if (!botField && ghostPractice.active) ghostPractice.sample(Math.round(raceTime / SIM.dt), p, events.includes("respawn"));
         for (const e of events) {
           if (recordRacePresentationEvent(presentation, e, raceTime)) { snapCamera = true; shake = 0; }
           if (e.startsWith("hit:")) shake = reducedMotion.matches ? 0 : 0.5;
@@ -273,7 +338,19 @@ function frame(now) {
   ui.obstacle.classList.toggle("perfect-release",releaseOpen||perfect);
   ui.obstacle.textContent = p.courtLiftId ? "COURT LIFT · WAIT" : releaseOpen ? "RELEASE NOW · JUMP" : p.purpleFlight ? "AIM · TAP JUMP ON GREEN" : perfect ? "PERFECT RELEASE" : purpleTicks ? "BANK SHOT · BONUS BOOST" : p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z);
 
-  ghostPractice.render(worldTime / SIM.dt, p, phase === "running");
+  if (botField && phase !== "finished") {
+    botVisuals.sync(botField,p);
+    if (raceTime >= nextBotHud) { updateLocalBotHud(); nextBotHud = raceTime + .25; }
+  } else if (botField && !botField.complete) {
+    // Finish remaining bots on the same clock, in short bounded chunks.
+    const deadline = performance.now() + 2;
+    for (let i = 0; i < 80 && !botField.complete && performance.now() < deadline; i++) stepLocalBotField(botField);
+    if (botField.complete || performance.now() >= nextBotHud) {
+      updateLocalBotResults();
+      nextBotHud = performance.now() + 320;
+    }
+  }
+  ghostPractice.render(worldTime / SIM.dt, p, phase === "running" && !botField);
   renderer.render(scene, camera);
   perf.tick(dtMs, now);
 }
@@ -288,6 +365,10 @@ window.__LOLNBA = {
     return { phase, raceTime, x: p.x, y: p.y, z: p.z, screenX, finished: p.finished, finishTime: p.finishTime,
       rocketTicks: p.rocketTicks, purpleFlight: !!p.purpleFlight, purpleDash: p.purpleDashTicks, springShortcutTicks: p.springShortcut ? SPRING_SHORTCUT_TICKS - p.springShortcut.tick : 0, rocketFlameVisible: rocketFlames.visible,
       checkpointReached: p.checkpointReached, ribbonVisible: arena.checkpointRibbons.some(({ mesh }) => mesh.visible), deathStage };
+  },
+  get localBots() {
+    return botField ? { total:botField.bots.length, complete:botField.complete,
+      scores:localBotStandings(botField,p,botHumanDnf) } : null;
   },
   renderer, SIM, version: "m1",
 };
