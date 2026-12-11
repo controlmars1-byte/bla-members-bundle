@@ -13,6 +13,8 @@ test('only the published final result can change pending rocket colour',()=>{
  assert.equal(ckRocketOutcome('lost',false),'lost');
  assert.equal(ckRocketOutcome('pending',true),'lost');
  assert.match(s,/tier,tone:rocketTone/);
+ assert.match(s,/"data-hit":rocketTone==="won"\?"1":"0"/);
+ assert.doesNotMatch(s,/\brocketHit\b/, "no reference to the removed pre-verification value");
  assert.match(s,/t\.reset\?0:done\+1/);
 });
 test('already-published pending entries survive midnight without exposing the next unrevealed card',()=>{

@@ -265,7 +265,7 @@ function blaRocket(){
           a.jsx("svg",{className:"rk-ic",viewBox:"0 0 24 24","aria-hidden":"true",children:v.c==="is-done"?a.jsx("path",{d:"M5 12.5l4.2 4.2L19 7",fill:"none",stroke:"currentColor",strokeWidth:"2.6",strokeLinecap:"round",strokeLinejoin:"round"}):v.c==="is-lost"?a.jsx("path",{d:"M7 7l10 10M17 7L7 17",fill:"none",stroke:"currentColor",strokeWidth:"2.4",strokeLinecap:"round"}):v.c==="is-locked"?a.jsx("path",{d:"M7 11V8a5 5 0 0110 0v3M6 11h12v9H6z",fill:"none",stroke:"currentColor",strokeWidth:"2",strokeLinejoin:"round"}):a.jsx("circle",{cx:"12",cy:"12",r:"5",fill:"currentColor"})})]},k)})}),
         a.jsx("div",{className:"rk-pad",children:a.jsx("span",{children:"LAUNCH PAD"})}),
         a.jsxs("div",{className:"rk-smoke","aria-hidden":"true",children:[a.jsx("i",{}),a.jsx("i",{}),a.jsx("i",{})]}),
-        a.jsx("div",{className:"rk-rocket"+(tier>=2?" is-lit":"")+(vis>=1?" is-lv":""),"data-testid":"rocket","data-pos":vis,"data-hit":rocketHit?"1":"0",style:{"--rk-flame":rocketHit?"#3dff9a":tier>=10?"#3dff9a":tier>=8?"#d946ef":tier>=3?"#38bdf8":"#ff8a3d"},children:a.jsx(blaRocketArt,{tier,tone:rocketTone,firing:phase==="ignite"||phase==="fly"})}),
+        a.jsx("div",{className:"rk-rocket"+(tier>=2?" is-lit":"")+(vis>=1?" is-lv":""),"data-testid":"rocket","data-pos":vis,"data-hit":rocketTone==="won"?"1":"0",style:{"--rk-flame":rocketTone==="won"?"#3dff9a":rocketTone==="lost"?"#fb5466":"#38bdf8"},children:a.jsx(blaRocketArt,{tier,tone:rocketTone,firing:phase==="ignite"||phase==="fly"})}),
         a.jsx("div",{className:"rk-flash","aria-hidden":"true"})]}),
       a.jsxs("div",{className:"rk-panel",children:[
         a.jsxs("dl",{className:"rk-stats",children:[
