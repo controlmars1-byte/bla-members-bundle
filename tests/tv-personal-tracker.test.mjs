@@ -15,7 +15,7 @@ test("live counts, under and push are display-only; DNP and missing data never f
  assert.equal(personalTvProgress({...e,side:"under",line:26},{...feed,state:"final"}).state,"met");
  assert.equal(personalTvProgress(e,{...feed,state:"final",players:[{...feed.players[0],appeared:false}]}).state,"did-not-play");
  assert.equal(personalTvProgress(e,{...feed,players:[{...feed.players[0],stats:{pts:25,reb:0}}]}).actual,null);
- assert.equal(personalTvProgress({market:"OTHER",gameId:e.gameId,title:"Manual note"},feed).state,"manual");
+ assert.equal(personalTvProgress({market:"OTHER",gameId:e.gameId,title:"Manual note"},feed).state,"invalid");
 });
 
 test("one signed-in member cannot list or remove another member's tracked entries",async()=>{
@@ -35,4 +35,17 @@ test("two-point makes/attempts and double doubles use exact official fields",()=
   assert.equal(personalTvProgress({...e,market,side:'at-least',line:2},sample).actual,actual);
  }
  assert.equal(personalTvProgress({...e,market:'FG2A',side:'over',line:1.5},{...sample,players:[{...sample.players[0],stats:{fga:1,fg3a:3}}]}).actual,null);
+});
+import {espnTrackerPlayers,trackedGameStatus} from "../site/tv-tracker/stats.mjs";
+test("ESPN box-score identity is exact, blank fields stay unknown, and finals are official",()=>{
+ const id="401900123", sid="1234", keys=["minutes","points","fieldGoalsMade-fieldGoalsAttempted","threePointFieldGoalsMade-threePointFieldGoalsAttempted"];
+ const summary={header:{competitions:[{id}]},boxscore:{players:[{team:{abbreviation:"EX"},statistics:[{keys,athletes:[{athlete:{id:sid,displayName:"Example"},stats:["10","0","3-7","—"]}]}]}]}};
+ assert.deepEqual(espnTrackerPlayers(summary,"401900124"),[]);
+ const p=espnTrackerPlayers(summary,id)[0];
+ assert.equal(p.appeared,true);
+ assert.equal(p.stats.pts,0);
+ assert.equal(p.stats.fga,7);
+ assert.equal(p.stats.fg3a,null);
+ assert.equal(trackedGameStatus({state:"post",completed:true,status:"STATUS_CANCELED"}),"unavailable");
+ assert.equal(trackedGameStatus({state:"post",completed:true,status:"STATUS_FINAL"}),"final");
 });
