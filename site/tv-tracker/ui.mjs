@@ -45,13 +45,14 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
   });
  }
  function Strip(){
-  const {slate}=useLive(), {entries,loaded,error}=useEntries();
-  return j('section',{className:'ck-my-tv-strip','aria-label':'My Tracker',children:[style(),j('details',{children:[
-   h('summary',{children:loaded?`My Tracker (${entries.length})`:'My Tracker'}),
-   j('div',{className:'ck-my-tv-panel',children:[
+  const {slate}=useLive(), {entries,loaded,error}=useEntries(), [open,setOpen]=S.useState(false), panelId=S.useId();
+  return j('section',{className:'ck-my-tv-strip','aria-label':'My Tracker',children:[style(),
+   h('button',{type:'button',className:'ck-my-tv-toggle','aria-expanded':open,'aria-controls':panelId,
+     onClick:()=>setOpen(value=>!value),children:loaded?`My Tracker (${entries.length})`:'My Tracker'}),
+   open?j('div',{id:panelId,className:'ck-my-tv-panel',children:[
     h('p',{children:'Private tracking only. Separate from Tiffany AI and app entries.'}),
     h('a',{href:trackerPage,target:'_blank',rel:'noopener',children:'Add or manage entries'}),
-    entries.length?h('ul',{children:rows(entries,slate)}):h('p',{children:error||(!loaded?'Loading saved entries…':'No personal entries yet.')})]})]})]});
+    entries.length?h('ul',{children:rows(entries,slate)}):h('p',{children:error||(!loaded?'Loading saved entries…':'No personal entries yet.')})]}):null]});
  }
  function Page(){
   const {slate,loading}=useLive(), {entries,loaded,error,set}=useEntries();
