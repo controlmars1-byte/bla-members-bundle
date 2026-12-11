@@ -29,7 +29,7 @@ const stop=child=>new Promise(resolve=>{if(!child||child.exitCode!=null)return r
 const tracker='/api/tv/personal-tracker', form='/live?my-tracker=1#/live', tv='/live?tv=1&layout=5&style=f#/live?tv=1';
 const game='901234567', player='7766554';
 const keys=['minutes','points','rebounds','assists','steals','blocks','fieldGoalsMade-fieldGoalsAttempted','threePointFieldGoalsMade-threePointFieldGoalsAttempted'];
-let attempts=7,state='in',child,browser;
+let attempts=7,state='in',slateHasGame=true,child,browser;
 const feed=async context=>context.route('https://site.api.espn.com/**',async route=>{
  const url=new URL(route.request().url());
  if(url.pathname.endsWith('/scoreboard')){
@@ -37,7 +37,7 @@ const feed=async context=>context.route('https://site.api.espn.com/**',async rou
   const event={id:game,date:new Date().toISOString(),status,competitions:[{competitors:[
    {homeAway:'away',team:{id:'1',abbreviation:'AAA'},score:'30'},
    {homeAway:'home',team:{id:'2',abbreviation:'BBB'},score:'35'}]}]};
-  return route.fulfill({json:{events:[event]}});
+  return route.fulfill({json:{events:slateHasGame?[event]:[]}});
  }
  if(url.pathname.endsWith('/summary')&&url.searchParams.get('event')===game)
   return route.fulfill({json:{header:{competitions:[{id:game,competitors:[]}]},boxscore:{players:[{team:{abbreviation:'AAA'},statistics:[{keys,athletes:[
@@ -50,11 +50,19 @@ try {
  const members=await Promise.all([browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'}),browser.newContext({...devices['Pixel 7'],serviceWorkers:'block'})]);
  const anon=await browser.newContext();
  assert.equal((await anon.request.get(origin+tracker)).status(),401);
+ assert.equal((await anon.request.get(origin+tracker+'/progress')).status(),401);
  const anonPage=await anon.newPage();
  await anonPage.goto(origin+form);
  assert.equal(await anonPage.getByTestId('my-tv-tracker').count(),0);
  for(const [i,ctx] of members.entries()){
   await feed(ctx);
+  // Browser projection fixture. The separately tested server resolver owns upstream/cache checks.
+  await ctx.route(origin+tracker+'/progress',async route=>{
+   const saved=(await (await ctx.request.get(origin+tracker)).json()).entries??[];
+   const phase=state==='post'?'final':'live';
+   return route.fulfill({json:{rows:saved.map(entry=>({id:entry.id,phase,
+    state:phase==='final'?'met':'tracking',actual:attempts-2,source:'balldontlie',observedAt:new Date().toISOString()}))}});
+  });
   const response=await ctx.request.post(origin+'/api/auth/test-login',{headers:{origin},data:{username:'tracker-'+(i?'b':'a')+'@example.com',password}});
   assert.equal(response.status(),200);
  }
@@ -82,6 +90,9 @@ try {
  assert.equal(saved.length,1);
  assert.equal((await a.request.get(origin+tracker)).headers()['cache-control'],'no-store');
  assert.equal((await (await b.request.get(origin+tracker)).json()).entries.length,0);
+ const bobProgress=await b.request.get(origin+tracker+'/progress?memberId=tracker-a%40example.com');
+ assert.equal(bobProgress.headers()['cache-control'],'private, no-store');
+ assert.deepEqual(await bobProgress.json(),{rows:[]});
  assert.equal((await b.request.delete(origin+tracker,{headers:{origin},data:{id:saved[0].id}})).status(),404);
  await pb.goto(origin+form);
  await pb.getByRole('heading',{name:'My Tracker'}).waitFor();
@@ -98,6 +109,7 @@ try {
  await strip.getByText('7 so far',{exact:true}).waitFor();
  state='post';
  await strip.getByText('Final stat: 7',{exact:true}).waitFor();
+ slateHasGame=false;
  await pa.reload();
  await strip.getByRole('button',{name:'My Tracker (1)',exact:true}).click();
  await strip.getByText('Final: target reached',{exact:true}).waitFor();

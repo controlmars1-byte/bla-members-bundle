@@ -49,3 +49,8 @@ test("ESPN box-score identity is exact, blank fields stay unknown, and finals ar
  assert.equal(trackedGameStatus({state:"post",completed:true,status:"STATUS_CANCELED"}),"unavailable");
  assert.equal(trackedGameStatus({state:"post",completed:true,status:"STATUS_FINAL"}),"final");
 });
+test("an ESPN active flag alone does not prove all-zero participation",()=>{
+ const id="401900123", keys=["minutes","points","fieldGoalsMade-fieldGoalsAttempted","threePointFieldGoalsMade-threePointFieldGoalsAttempted"];
+ const summary={header:{competitions:[{id}]},boxscore:{players:[{team:{abbreviation:"EX"},statistics:[{keys,athletes:[{athlete:{id:"1000",displayName:"Example"},active:true,stats:["0","0","0-0","0-0"]}]}]}]}};
+ assert.equal(espnTrackerPlayers(summary,id)[0].appeared,null);
+});
