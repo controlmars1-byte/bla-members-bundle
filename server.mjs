@@ -1884,6 +1884,11 @@ function latestPicks(all) {
   }
   return [...best.values()].sort((a, b) => a.published_at.localeCompare(b.published_at));
 }
+let datedPropsSource;
+function getDatedPropsSource() {
+  return datedPropsSource ??= import("./dated-props-source.mjs").then(({createDatedPropsSource}) =>
+    createDatedPropsSource(process.env.BLA_DATED_MAIN_PROPS,process.env.BLA_DATED_MAIN_PROPS_SOURCES));
+}
 function publicResearch(doc) {
   if (!doc || typeof doc !== "object" || Array.isArray(doc)) return doc;
   const out = { ...doc };
@@ -3202,6 +3207,11 @@ async function handle(req, deps) {
       const me = await memberOf(kv2, user, now);
       const from = admin ? ymd2(url.searchParams.get("from")) : joinDateOf(me);
       return json2(200, botView(deps.bot, from, today));
+    }
+    case "props/dated-slate": {
+      if (m !== "GET") return deny(405, "GET only");
+      const source = await getDatedPropsSource();
+      return new Response(JSON.stringify(source(now.getTime())), {headers:{"content-type":"application/json","cache-control":"private, no-store"}});
     }
     case "research": {
       if (m !== "GET") return deny(405, "GET only");
