@@ -1,4 +1,4 @@
-import { fireGestures } from "./pilot-gestures.js";
+import { fireGestures, isDiveFlick } from "./pilot-gestures.js";
 import { makeRacePlayback, racerPoseMode } from "../shared/race-playback.js";
 
 const el=id=>document.getElementById(id);
@@ -6,6 +6,7 @@ const emit=(name,detail)=>document.dispatchEvent(new CustomEvent("lolnba-pilot-"
 const control=(kind,x)=>emit("3d-control",{kind,x});
 const cv=el("court3d");
 const fullscreenGuest=document.body.hasAttribute("data-guest-race");
+const hostedRace=fullscreenGuest||document.body.hasAttribute("data-member-race");
 let latest, active=false, playback;
 document.addEventListener("lolnba-pilot-state",e=>{
   latest=e.detail;
@@ -284,6 +285,7 @@ async function mount() {
   }
   const switchDisplay=enabled=>{
     active=enabled;
+    if(hostedRace)document.body.toggleAttribute("data-gesture-controls",enabled);
     cv.hidden=!enabled;el("court").hidden=enabled;
     el("three-instructions").hidden=!enabled;el("alternate-instructions").hidden=enabled;
     el("three-status").textContent=enabled?"3D private playtest · one authoritative race":
