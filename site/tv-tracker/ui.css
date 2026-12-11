@@ -13,3 +13,10 @@
 .ck-my-tv-panel{position:absolute;left:10px;top:100%;width:min(345px,calc(100vw - 22px));max-height:min(60vh,520px);overflow:auto;background:#141821;color:#eef1f6;padding:10px 14px;border:1px solid #697587;border-radius:9px;box-shadow:0 6px 22px #0009}
 .ck-my-tv-panel a{color:#8acaff}
 @media(max-width:470px){.ck-my-tracker fieldset{grid-template-columns:minmax(0,1fr)}}
+
+.ck-tracker-quick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:12px 0}
+.ck-tracker-quick small{grid-column:1/-1}
+.ck-my-tracker [data-tracker-tone="reached-live"],.ck-my-tv-panel [data-tracker-tone="reached-live"]{--ck-tracker-green:#62e488;border-inline-start:2px solid var(--ck-tracker-green);padding-inline-start:8px}
+[data-theme="light"] .ck-my-tracker [data-tracker-tone="reached-live"]{--ck-tracker-green:#214f2c}
+[data-tracker-tone="reached-live"] :is(.ck-my-tv-reached,b){color:var(--ck-tracker-green);font-weight:700}
+@media(max-width:470px){.ck-tracker-quick{grid-template-columns:minmax(0,1fr)}}

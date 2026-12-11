@@ -1,4 +1,5 @@
 import {espnTrackerPlayers, normalizePersonalTvEntry, trackedGameStatus} from './stats.mjs';
+import {liveTrackerTargetReached,parseTrackerQuickEntry,resolveTrackerQuickPlayer} from './quick.mjs';
 export {espnTrackerPlayers};
 export const trackerPage='/live?my-tracker=1#/live';
 const markets=Object.freeze({PTS:'Points',REB:'Rebounds',AST:'Assists',BLK:'Blocks',STL:'Steals',FG3M:'Three-pointers made',FG2M:'Two-pointers made',FG2A:'Two-point attempts',DD:'Double-double',PR:'Points + rebounds',PA:'Points + assists',RA:'Rebounds + assists',PRA:'Points + rebounds + assists'});
@@ -57,13 +58,14 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
    const game=slate.find(game=>String(game.id)===entry.gameId), player=game?.trackerPlayers?.find(p=>p.id===entry.playerId);
    const progress=provider?.get(entry.id)??{actual:null,state:'waiting-for-feed'};
    const state=progress.phase??trackedGameStatus(game);
-   const status=state==='pregame'?'Not started':state==='unavailable'?'Waiting for verified game data':messages[progress.state];
+   const reached=liveTrackerTargetReached(entry,progress);
+   const status=reached?'Live: target reached · not final':state==='pregame'?'Not started':state==='unavailable'?'Waiting for verified game data':messages[progress.state];
    const boxScore=state==='live'||state==='final' ? (game?.awayScore!=null&&game?.homeScore!=null?`${game.away} ${game.awayScore} · ${game.home} ${game.homeScore}`:null):null;
-   return j('li',{children:[
+   return j('li',{'data-tracker-tone':reached?'reached-live':undefined,children:[
     h('strong',{children:player?.name||entry.playerLabel||entry.title||'Player '+entry.playerId}),
     h('span',{children:caption(entry)}),
     h('small',{children:boxScore||title(game)||entry.gameLabel||'Game '+entry.gameId}),
-    h('small',{children:status||'Waiting for stats'}),
+    h('small',{className:reached?'ck-my-tv-reached':undefined,children:status||'Waiting for stats'}),
     progress.actual!=null&&state!=='unavailable'?h('b',{title:progress.source==='balldontlie'?'BALLDONTLIE box score':undefined,children:state!=='final'?formatActual(entry,progress.actual):entry.market==='DD'?formatActual(entry,progress.actual):`Final stat: ${progress.actual}`}):null,
     list?.(entry)]},entry.id);
   });
@@ -83,29 +85,54 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
   const {slate,loading}=useLive(), {entries,loaded,error,set}=useEntries();
   const provider=useProgress(entries,true);
   const [g,G]=S.useState(''),[p,P]=S.useState(''),[m,M]=S.useState(''),[s,D]=S.useState(''),[l,L]=S.useState('');
-  const [roster,Players]=S.useState([]),[lookup,Lookup]=S.useState(''),[busy,Busy]=S.useState(false),[message,Message]=S.useState('');
+  const [roster,Players]=S.useState(null),[lookup,Lookup]=S.useState(''),[busy,Busy]=S.useState(false),[message,Message]=S.useState('');
+  const [quick,Quick]=S.useState(''),[quickMessage,QuickMessage]=S.useState(''),[finding,Finding]=S.useState(false);
+  const revision=S.useRef(0), latestSlate=S.useRef(slate);
+  latestSlate.current=slate;
   const game=slate.find(x=>String(x.id)===g);
   const livePlayers=Array.isArray(game?.trackerPlayers)?game.trackerPlayers:[];
-  const players=livePlayers.length?[...new Map(livePlayers.map(x=>[x.id,x])).values()].sort((a,b)=>a.name.localeCompare(b.name)):roster;
+  const currentRoster=roster?.gameId===g?roster.players:null;
+  const players=[...new Map([...(currentRoster??[]),...livePlayers].map(x=>[x.id,x])).values()].sort((a,b)=>a.name.localeCompare(b.name));
   const player=players.find(x=>x.id===p);
   S.useEffect(()=>{
    let cancelled=false;
-   if(game?.id&&!livePlayers.length){
-    getLineup(game).then(v=>{if(!cancelled){Players(v);Lookup(v.length?'':'No players listed for this game yet.')}})
+   if(game?.id&&!livePlayers.length&&!currentRoster){
+    getLineup(game).then(v=>{if(!cancelled){Players({gameId:g,players:v});Lookup(v.length?'':'No players listed for this game yet.')}})
      .catch(()=>{if(!cancelled)Lookup('Could not load players. Select the game again to retry.')});
    }
    return()=>{cancelled=true};
-  },[g,game?.id,livePlayers.length>0]);
+  },[g,game?.id,livePlayers.length>0,currentRoster!==null]);
+  S.useEffect(()=>()=>{revision.current++},[]);
+  function stopFind(){revision.current++;Finding(false);QuickMessage('');}
+  async function fillQuick(){
+   if(finding||busy||!loaded)return;
+   const parsed=parseTrackerQuickEntry(quick);
+   if(!parsed){QuickMessage('Enter a full player name and an exact supported prop, or use the fields below.');return;}
+   const request=++revision.current;
+   Finding(true);QuickMessage('Finding an exact roster match…');
+   const pick=await resolveTrackerQuickPlayer(parsed.playerName,slate,getLineup,{stopped:()=>request!==revision.current})
+    .catch(()=>({reason:'use-selectors'}));
+   if(request!==revision.current)return;
+   Finding(false); M(parsed.market);D(parsed.side);L(String(parsed.line));
+   const chosen=latestSlate.current.find(x=>String(x.id)===pick.gameId);
+   if(pick.reason==='exact'&&['pregame','live'].includes(trackedGameStatus(chosen))){
+    G(pick.gameId);P(pick.playerId);Players({gameId:pick.gameId,players:pick.players});Lookup('');
+    QuickMessage('Review the matched player, game and line before adding.');
+   }else{
+    G('');P('');Players(null);Lookup('');
+    QuickMessage('The game and player could not be matched uniquely. Select them below.');
+   }
+  }
   const useSide=m==='DD'?'at-least':s, useLine=m==='DD'?2:l===''?NaN:Number(l);
   const valid=game&&player&&normalizePersonalTvEntry({gameId:g,playerId:p,market:m,side:useSide,line:useLine});
   async function submit(e){
    e.preventDefault();
-   if(busy||!valid||!loaded)return;
+   if(busy||finding||!valid||!loaded)return;
    Busy(true);Message('');
    try{
     const {entry}=await call('POST',{...valid,playerLabel:player.name,gameLabel:title(game)});
     set(old=>[entry,...old.filter(x=>x.id!==entry.id)]);
-    P('');M('');D('');L('');Message('Added to your private TV Mode tracker.');
+    P('');M('');D('');L('');Quick('');QuickMessage('');Message('Added to your private TV Mode tracker.');
    }catch(error){Message(safeError(error))}
    finally{Busy(false)}
   }
@@ -121,15 +148,22 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
    style(),j('nav',{children:[h('a',{href:'/#/',children:'Clubhouse'}),h('a',{href:tvUrl,children:'Open TV Mode'})]}),
    h('h1',{children:'My Tracker'}),
    h('p',{children:'Track bets you’ve already placed. This list is private and only appears in your TV Mode. It does not place bets or affect your Coins, balance, or Tiffany AI picks.'}),
+   j('div',{className:'ck-tracker-quick',children:[
+    j('label',{children:['Quick entry',h('input',{value:quick,placeholder:'Example Player · 2+ threes',maxLength:170,
+      disabled:busy||!loaded,'aria-describedby':'ck-tracker-quick-hint',
+      onChange:e=>{stopFind();Quick(e.target.value);},
+      onKeyDown:e=>{if(e.key==='Enter'){e.preventDefault();void fillQuick()}}})]}),
+    h('button',{type:'button',onClick:fillQuick,disabled:finding||busy||!loaded||!quick.trim(),children:'Find player and fill'}),
+    h('small',{id:'ck-tracker-quick-hint','aria-live':'polite',children:quickMessage||'Full player name · exact prop. You still review before adding.'})]}),
    h('form',{onSubmit:submit,children:j('fieldset',{disabled:busy||!loaded,children:[
     h('legend',{children:'Add an entry · all fields required'}),
-    required('Game',{value:g,onChange:e=>{G(e.target.value);P('');Players([]);Lookup('')}},[option('',loading?'Loading games…':'Select a game'),...slate.filter(x=>x.id).map(x=>option(String(x.id),title(x)))]),
-    required('Player',{value:p,disabled:!game||!players.length,onChange:e=>P(e.target.value)},[option('',!g?'Choose a game first':players.length?'Select a player':'Loading players…'),...players.map(x=>option(x.id,x.name+(x.team?' · '+x.team:'')))]),
+    required('Game',{value:g,onChange:e=>{stopFind();G(e.target.value);P('');Players(null);Lookup('')}},[option('',loading?'Loading games…':'Select a game'),...slate.filter(x=>x.id).map(x=>option(String(x.id),title(x)))]),
+    required('Player',{value:p,disabled:!game||!players.length,onChange:e=>{stopFind();P(e.target.value)}},[option('',!g?'Choose a game first':players.length?'Select a player':'Loading players…'),...players.map(x=>option(x.id,x.name+(x.team?' · '+x.team:'')))]),
     lookup&&!players.length?h('small',{children:lookup}):null,
-    required('Stat',{value:m,onChange:e=>{M(e.target.value);D('');L('')}},[option('','Select a stat'),...Object.entries(markets).map(([k,v])=>option(k,v))]),
-    required('Target type',{value:useSide,onChange:e=>D(e.target.value),disabled:m==='DD'},[option('','Select a target type'),...Object.entries(sides).map(([k,v])=>option(k,v))]),
-    j('label',{children:[m==='DD'?'Categories with 10+':'Stat line',h('input',{required:true,type:'number',inputMode:'decimal',min:0,max:300,step:s==='at-least'?1:0.5,value:m==='DD'?2:l,readOnly:m==='DD',onChange:e=>L(e.target.value)})]}),
-    h('button',{type:'submit',disabled:!valid||busy||!loaded,children:'Add to TV Mode'})]})}),
+    required('Stat',{value:m,onChange:e=>{stopFind();M(e.target.value);D('');L('')}},[option('','Select a stat'),...Object.entries(markets).map(([k,v])=>option(k,v))]),
+    required('Target type',{value:useSide,onChange:e=>{stopFind();D(e.target.value)},disabled:m==='DD'},[option('','Select a target type'),...Object.entries(sides).map(([k,v])=>option(k,v))]),
+    j('label',{children:[m==='DD'?'Categories with 10+':'Stat line',h('input',{required:true,type:'number',inputMode:'decimal',min:0,max:300,step:s==='at-least'?1:0.5,value:m==='DD'?2:l,readOnly:m==='DD',onChange:e=>{stopFind();L(e.target.value)}})]}),
+    h('button',{type:'submit',disabled:!valid||busy||finding||!loaded,children:'Add to TV Mode'})]})}),
    h('p',{role:'status',children:message||error}),
    h('h2',{children:'Saved entries'}),
    entries.length?h('ul',{children:rows(entries,slate,provider,entry=>h('button',{type:'button',disabled:busy,onClick:()=>remove(entry),children:'Remove'}))}):h('p',{children:loaded?'No personal entries yet.':'Loading saved entries…'})]});
