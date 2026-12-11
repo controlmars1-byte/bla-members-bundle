@@ -118,6 +118,8 @@ function formatTime(s) {
 function setStatus(t) { ui.status.textContent = t; }
 const ghostPractice = makeGhostPractice({ THREE, scene, settings: steeringControl.closest(".control-settings"), formatTime });
 const localMode = $("#local-race-mode"), botChoice = $("#local-bot-count"), botPlace = $("#local-bot-place");
+// Preserve the existing Ghost Practice deep link as Time Trial practice.
+if (location.hash === "#game-settings") localMode.value = "solo";
 let botField = null, botVisuals = null, botHumanDnf = false, nextBotHud = 0;
 function chosenBotCount() { return localMode.value === "bots" ? localBotCount(botChoice.value) || 5 : 0; }
 function previewBotChoice() {
