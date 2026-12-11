@@ -39,3 +39,16 @@ html.tv-skin[data-tv-style=d] :is(.ck-tv-groups,.ck-tv-tablist,.ck-tv-private-ti
 html.tv-skin[data-tv-style=d] .ck-tv-tablist button{color:#1e3a8a;background:#fff;border-color:#b9c7da}
 html.tv-skin[data-tv-style=d] .ck-tv-tablist button[aria-selected=true]{background:#eaf4ff;border-color:#2563eb;color:#1e3a8a}
 html.tv-skin[data-tv-style=d] .ck-my-tv-panel a{color:#1550a0}
+
+.ck-tv-neon-props{padding:.5rem .75rem;min-width:0;overflow:hidden;color:var(--text,#e5e7eb)}
+.ck-tv-neon-props>strong{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
+.ck-tv-neon-props ul{display:flex;gap:.65rem;list-style:none;margin:.45rem 0 0;padding:.18rem .3rem .55rem;overflow-x:auto}
+.ck-tv-neon-props li{flex:0 0 7.4rem;min-width:0}
+.ck-tv-neon-props button{--ck-neon:#22d3ee;display:grid;justify-items:center;gap:.27rem;width:100%;border:1px solid transparent;background:transparent;color:inherit;border-radius:.65rem;padding:.3rem .15rem;cursor:pointer;text-align:center}
+.ck-tv-neon-props li:nth-child(even) button{--ck-neon:#e879f9}
+.ck-tv-neon-props button[data-tone=hit]{--ck-neon:#4ade80}
+.ck-tv-neon-props button:focus-visible{outline:2px solid var(--ck-neon);outline-offset:-2px}
+.ck-tv-neon-props b,.ck-tv-neon-props small{max-width:100%;overflow-wrap:anywhere;font-size:.68rem}
+.ck-tv-neon-props small{opacity:.83}
+.ck-tv-neon-ring{aspect-ratio:1;width:2.9rem;display:grid;place-items:center;border:2px solid var(--ck-neon);border-radius:50%;background:#0a1021;color:var(--ck-neon);font-variant-numeric:tabular-nums;font-size:1.16rem;font-weight:850;box-shadow:0 0 .5rem color-mix(in srgb,var(--ck-neon) 55%,transparent)}
+html[data-tv-style=d] .ck-tv-neon-props{color:#0f172a}
