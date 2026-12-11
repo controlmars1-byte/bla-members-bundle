@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const s=readFileSync(new URL('../site/assets/index-e710ec1d32.js',import.meta.url),'utf8');
 const start=s.indexOf('function ckRocketOutcome('),end=s.indexOf('function blaRocketArt(',start);
 assert.ok(start>=0&&end>start);
-const {ckRocketOutcome,ckLadderTvActive,ckRocketCalendar}=vm.runInNewContext(s.slice(start,end)+'\n({ckRocketOutcome,ckLadderTvActive,ckRocketCalendar})');
+const {ckRocketOutcome,ckLadderTvActive,ckRocketCalendar,ckRocketPublishedPick}=vm.runInNewContext(s.slice(start,end)+'\n({ckRocketOutcome,ckLadderTvActive,ckRocketCalendar,ckRocketPublishedPick})');
 test('only the published final result can change pending rocket colour',()=>{
  assert.equal(ckRocketOutcome('pending',false),'pending');
  assert.equal(ckRocketOutcome(undefined,false),'pending');
@@ -34,3 +34,16 @@ test('a published stats hit advances display to Day 4 without changing settlemen
  assert.equal(ckRocketCalendar({...l,cur:{...cur,entry:{result:'PENDING'}}}).level,3);
 });
 test('visual launch after a stats hit uses its own progress and does not treat a missing pick as published',()=>{assert.match(s,/blaRkSetSeen\(displayLaunch\?displayKey:L.key,launchLevel\)/);assert.match(s,/statHit&&rocketRow\?\.day===L\.cur\?\.day\?"won"/);assert.match(s,/No Day "\+launchLevel\+" pick published yet\./);});
+
+test('next Ladder reveal needs exactly one explicitly published priced two-leg pick for that day',()=>{
+ const row={day:4,status:'awaiting'}, legs=[{player:'Example Player',market:'Points',line:'20+'},{player:'Example Rival',market:'Assists',line:'4+'}];
+ const pick={publishToMembers:true,ladderDay:4,combinedPrice:1.8,legs};
+ assert.equal(ckRocketPublishedPick(row),null);
+ assert.equal(ckRocketPublishedPick(row,[{...pick,publishToMembers:false}]),null);
+ assert.equal(ckRocketPublishedPick(row,[{...pick,ladderDay:5}]),null);
+ assert.equal(ckRocketPublishedPick(row,[{...pick,legs:legs.slice(0,1)}]),null);
+ assert.equal(ckRocketPublishedPick(row,[pick,pick]),null);
+ assert.equal(ckRocketPublishedPick(row,[pick]).odds,1.8);
+ assert.equal(ckRocketPublishedPick(row,[pick]).legs.length,2);
+ assert.equal(ckRocketPublishedPick({...row,entry:pick}).odds,1.8);
+});
