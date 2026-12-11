@@ -54,6 +54,12 @@ jobs:
         run: node scripts/followup-browser-smoke.mjs
       - name: Check AI Watching percentages and admin prices
         run: node scripts/research-cards-browser-smoke.mjs
+      - name: Check private TV tracker with two authenticated accounts
+        run: node scripts/tv-personal-tracker-browser.mjs
+      - name: Check private Tracker live and archived progress
+        run: node scripts/tv-personal-tracker-browser.mjs
+      - name: Check private My Tracker circles in Split TV Mode
+        run: node scripts/tv-tracker-court-browser.mjs
       - name: Run authenticated multiplayer browser smoke
         env:
           PILOT_THREE_MODULE: ${{ github.workspace }}/node_modules/three/build/three.module.js

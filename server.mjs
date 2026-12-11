@@ -4,6 +4,12 @@ import { createRequire as __cr } from 'node:module'; const require = __cr(import
 import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
+const privateTvPendingWrites = new Map();
+let privateTvStatsLoad;
+function getPrivateTvStats() {
+  return privateTvStatsLoad ??= import("./bdl-tv-tracker-feed.mjs").then(({createBdlTrackerFeed}) =>
+    createBdlTrackerFeed(process.env.BALLDONTLIE_API_KEY));
+}
 import { fileURLToPath } from "node:url";
 
 // render/blobs-shim.ts
@@ -1899,15 +1905,53 @@ function ckCardText(value, max) {
 function ckCardPercent(value) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100 ? Math.round(value * 10) / 10 : null;
 }
+function ckExactCardSplit(value, limit) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const { hit, of } = value;
+  return Number.isInteger(hit) && Number.isInteger(of) && of > 0 && of <= limit && hit >= 0 && hit <= of
+    ? { hit, of } : null;
+}
+
+const CK_SHOT_ZONES = ["rim", "paint", "midRange", "leftCorner", "rightCorner", "aboveArc"];
+function ckShotPercent(made,attempted) {
+  if (!Number.isInteger(made)||!Number.isInteger(attempted)||made<0||attempted<1||attempted>10000||made>attempted) return null;
+  const whole=Math.floor(made*100/attempted);
+  return whole===79?80:Math.floor(whole/10)*10;
+}
+function ckBuildMemberShotChart(raw,card,approvedSource=process.env.BLA_MEMBER_SHOT_SOURCE_ID) {
+  const market=card?.market?.toLowerCase().replace(/[^a-z]/g,"");
+  if(!/^(alt)?(points|pra|pa|pr|ptsrebast|ptsast|ptsreb|pointsreboundsassists|pointsassists|pointsrebounds)$/.test(market??""))return null;
+  if(!approvedSource||!raw||raw.sourceId!==approvedSource||!/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(approvedSource)||/props.?cash|outlier/i.test(approvedSource)||raw.metric!=="court_zone_fg_v1"||raw.player!==card.player||raw.game!==card.game)return null;
+  const result={};
+  for(const window of ["lastFive","headToHead"]){
+    const current=raw[window];if(!current||!Number.isInteger(current.games)||current.games<1||current.games>(window==="lastFive"?5:100))return null;
+    const values={};
+    for(const zone of CK_SHOT_ZONES){const r=current.zones?.[zone];if(!r||r.attempted===0)continue;const value=ckShotPercent(r.made,r.attempted);if(value===null)return null;values[zone]=value;}
+    if(!Object.values(values).some(n=>n>50))return null;
+    result[window]=values;
+  }
+  return result;
+}
+
 function ckCardRow(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const id = ckCardText(raw.id, 100), player = ckCardText(raw.player, 80), game = ckCardText(raw.game, 60);
   const market = ckCardText(raw.market, 60), line = ckCardText(raw.line, 30), tipAEDT = ckCardText(raw.tipAEDT, 40);
   if (!id || !player || !game || !market || !line || !Number.isFinite(Date.parse(tipAEDT))) return null;
   const h2h = ckCardPercent(raw.h2h);
+  const exactSplits = {};
+  for (const [key, cap] of [["l5", 5], ["l10", 10], ["h2h", 500]]) {
+    const counts = ckExactCardSplit(raw.exactSplits?.[key], cap);
+    if (counts) exactSplits[key] = counts;
+  }
+  const seasonPct = ckCardPercent(raw.seasonPct);
+  const grade = typeof raw.matchupGrade === "string" ? raw.matchupGrade.trim().toUpperCase() : "";
   return { id, player, game, market, line, tipAEDT,
     tip: ckCardText(raw.tip, 60), l5: ckCardPercent(raw.l5), l10: ckCardPercent(raw.l10), l20: ckCardPercent(raw.l20),
     ...(h2h !== null ? { h2h, ...(Number.isInteger(raw.h2hSample) && raw.h2hSample > 0 ? { h2hSample: raw.h2hSample } : {}) } : {}),
+    ...(Object.keys(exactSplits).length ? { exactSplits } : {}),
+    ...(seasonPct !== null ? { seasonPct } : {}),
+    ...(/^[ABCDF][+-]?$/.test(grade) ? { matchupGrade: grade } : {}),
     odds: null, bookmaker: null, priceReadAt: null,
     verificationStatus: "pending", verificationNote: ckCardText(raw.verificationNote, 300) || "Stats awaiting verification"
   };
@@ -1919,7 +1963,7 @@ async function ckImportCardBatch(store) {
     if (raw.length > 200000) throw new Error("batch too large");
     const source = JSON.parse(raw), batchId = ckCardText(source.batchId, 100);
     if (!batchId || !Array.isArray(source.rows) || !source.rows.length || source.rows.length > 100) throw new Error("invalid batch");
-    const rows = source.rows.map(ckCardRow);
+    const rows = source.rows.map(raw => { const row=ckCardRow(raw); if(!row)return row; return ckBuildMemberShotChart(raw.shotChartInputs,row)?{...row,shotChartInputs:raw.shotChartInputs}:row; });
     if (rows.some(row => !row) || new Set(rows.map(row => row.id)).size !== rows.length) throw new Error("invalid rows");
     const history = await store.get(CK_CARD_BATCHES) || { batches: [] };
     const batches = Array.isArray(history.batches) ? history.batches : [];
@@ -1930,6 +1974,48 @@ async function ckImportCardBatch(store) {
     console.error("research cards: import rejected; existing data retained");
   }
 }
+let ckBdlPilot = null;
+let ckBdlBatch = null;
+function ckWithBdlBatch(row) {
+  if(!ckBdlBatch)return row;
+  const entry=ckBdlBatch.cards.get(row.id),out=ckBdlBatch.apply(row,entry);
+  return !out.shotChart&&entry?.memberShotChart&&entry.fingerprint===ckBdlBatch.fingerprint(row)&&Date.parse(row.tipAEDT)>Date.now()
+    ? {...out,shotChart:entry.memberShotChart} : out;
+}
+async function ckRunBdlBatch(store, key) {
+  const [{ createBdlCountsQuery }, { collectVerifiedCards, applyVerifiedDisplay, cardFingerprint }, { refreshStatSnapshot }] = await Promise.all([
+    import("./bdl-card-counts.mjs"), import("./bdl-active-research.mjs"), import("./bdl-display-snapshot.mjs")
+  ]);
+  const now = new Date();
+  const active = await ckResearchCards(store, now);
+  return refreshStatSnapshot({
+    store, rows: active, durable: blaDbOn,
+    refresh: () => collectVerifiedCards(active, createBdlCountsQuery(key), now.getTime(), {
+      approveMemberChart: process.env.BLA_MEMBER_SHOT_SOURCE_ID === "balldontlie" ? ckBuildMemberShotChart : null
+    }),
+    install: cards => { ckBdlBatch = { apply: applyVerifiedDisplay, cards, fingerprint: cardFingerprint }; }
+  });
+}
+function ckWithBdlPilot(row) {
+  const p = ckBdlPilot;
+  if (!p || !["id","player","game","market","line","tipAEDT"].every(key => row[key] === p.card[key])) return row;
+  return { ...row, l5: p.l5.hit * 20, l10: p.l10.hit * 10, exactSplits: { ...row.exactSplits, l5: p.l5, l10: p.l10 } };
+}
+async function ckRunBdlPilot(store, key) {
+  const now = new Date();
+  const rows = await ckResearchCards(store, now);
+  const { enrichSingleBdlPointsCard, createBdlCountsQuery } = await import("./bdl-card-counts.mjs");
+  const target = { player: "Anthony Davis", game: "IND @ WAS", line: "Over 19.5",
+    tipUTC: "2026-12-11T00:00:00Z", providerDate: "2026-12-10", season: 2026 };
+  const out = await enrichSingleBdlPointsCard(rows, target, createBdlCountsQuery(key), now);
+  if (out === rows) return "no-exact-complete-provider-match";
+  const i = out.findIndex((row, index) => row !== rows[index]);
+  if (i < 0 || Date.parse(out[i].tipAEDT) <= Date.now()) return "no-active-matching-card";
+  const card = rows[i], l5 = ckExactCardSplit(out[i].exactSplits?.l5,5), l10 = ckExactCardSplit(out[i].exactSplits?.l10,10);
+  if (l5?.of !== 5 || l10?.of !== 10) return "no-complete-pregame-windows";
+  ckBdlPilot = { card, l5, l10 };
+  return "verified l5=" + l5.hit + "/5 l10=" + l10.hit + "/10";
+}
 async function ckResearchCards(store, now, includeExpired = false) {
   const history = await store.get(CK_CARD_BATCHES) || { batches: [] };
   const edits = await store.get(CK_CARD_EDITS) || {};
@@ -1937,10 +2023,10 @@ async function ckResearchCards(store, now, includeExpired = false) {
   for (const batch of Array.isArray(history.batches) ? history.batches : []) {
     for (const raw of Array.isArray(batch.rows) ? batch.rows : []) {
       const row = ckCardRow(raw);
-      if (row) cards.set(row.id, { ...row, ...(edits[row.id] || {}) });
+      if (row) { const shotChart=ckBuildMemberShotChart(raw.shotChartInputs,row); cards.set(row.id, { ...row, ...(edits[row.id] || {}), ...(shotChart?{shotChart}:{}) }); }
     }
   }
-  return [...cards.values()].filter(row => includeExpired || Date.parse(row.tipAEDT) > now.getTime());
+  return [...cards.values()].filter(row => includeExpired || Date.parse(row.tipAEDT) > now.getTime()).map(row => includeExpired ? row : ckWithBdlPilot(ckWithBdlBatch(row)));
 }
 function visibleBoxes(vis, admin) {
   return admin ? MEMBER_BOXES.map((b) => ({ id: b.id, title: b.title, hidden: !!vis[b.id] })) : MEMBER_BOXES.filter((b) => !vis[b.id]).map((b) => ({ id: b.id, title: b.title }));
@@ -3072,6 +3158,24 @@ async function handle(req, deps) {
     if (!readable && !own) return deny(403, "Free accounts are read-only. Join COURT KINGZ to post, reply, like, enter competitions and see the props.");
     if (route === "home") return json2(200, { role: "community", community: true, user: { id: user.id, email: user.email }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
   }
+  if (route === "tv/personal-tracker/progress") {
+    if (m !== "GET") return deny(405, "GET only");
+    const {privateTvWatchStore} = await import("./tv-personal-tracker.mjs");
+    const result = await privateTvWatchStore(kv2)({signedMemberId:user.id,op:"list"});
+    if (!result.ok) return deny(403, "No access");
+    const project = deps.privateTvStats ?? await getPrivateTvStats();
+    const rows = await project(result.entries);
+    return new Response(JSON.stringify({rows}), {headers:{"content-type":"application/json","cache-control":"private, no-store"}});
+  }
+  if (route === "tv/personal-tracker") {
+    if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");
+    if (m !== "GET" && (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() !== "application/json") return deny(415, "JSON required");
+    const v = m === "GET" ? null : await body(req);
+    const {privateTvWatchStore} = await import("./tv-personal-tracker.mjs");
+    const act = privateTvWatchStore(kv2,{ makeId:()=>blaRand(16).toString("hex"), now:()=>now, pending:privateTvPendingWrites });
+    const result = await act({signedMemberId:user.id,op:m==="GET"?"list":m==="POST"?"add":"remove",value:m==="DELETE"?v?.id:v});
+    return json2(result.ok ? (m==="POST"?201:200) : result.reason==="unknown-entry"?404:result.reason==="tracker-full"?409:400,result);
+  }
   // TV Mode is always available to members; ignore the retired legacy hide flag.
   const { tv: _legacyTvVisibility, ...vis } = await kv2.get(K.vis) ?? {};
   const betEdits = await kv2.get(K.betEdits) ?? {};
@@ -4114,7 +4218,7 @@ var api_default = async (req, _ctx) => {
 // render/server.ts
 globalThis.Netlify = { env: { get: (k) => process.env[k] } };
 var ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), process.env.SITE_DIR || "site");
-var TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4", ".txt": "text/plain" };
+var TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4", ".txt": "text/plain" };
 var SEC = { "x-frame-options": "DENY", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" };
 async function api(req, res) {
   if (!seedLoaded()) {
@@ -4235,5 +4339,19 @@ async function blaBoot() {
 }
 blaBoot().then(async () => {
   if (seedLoaded()) await ckImportCardBatch(kv());
+  if (process.env.BALLDONTLIE_API_KEY && process.env.NODE_ENV !== "test") {
+    void import("./bdl-feed-probe.mjs")
+      .then(({ probeBdl }) => probeBdl(process.env.BALLDONTLIE_API_KEY))
+      .then(({ stats, shots }) => console.log("BALLDONTLIE feed check: stats=" + stats + " shots=" + shots))
+      .catch(() => console.log("BALLDONTLIE feed check: unavailable"));
+  }
+  if (seedLoaded() && process.env.BALLDONTLIE_API_KEY && process.env.NODE_ENV !== "test") {
+    void ckRunBdlPilot(kv(), process.env.BALLDONTLIE_API_KEY)
+      .then(result => console.log("BALLDONTLIE AI Watching pilot: " + result))
+      .catch(() => console.log("BALLDONTLIE AI Watching pilot: unavailable"));
+    void ckRunBdlBatch(kv(), process.env.BALLDONTLIE_API_KEY)
+      .then(result => console.log("BALLDONTLIE AI Watching batch: " + JSON.stringify(result)))
+      .catch(() => console.log("BALLDONTLIE AI Watching batch: unavailable"));
+  }
   blaServer.listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : "")));
 });
