@@ -67,6 +67,8 @@ jobs:
           PILOT_THREE_MODULE: ${{ github.workspace }}/node_modules/three/build/three.module.js
           LOLNBA_FULL_ONLINE: "1"
         run: node site/game/tests/full-pilot.browser.mjs
+      - name: Check member props Eastern midnight rollover
+        run: node scripts/daily-props-et-browser-smoke.mjs
       - name: Run game tests when present
         env:
           LOLNBA_THREE_DIR: ${{ github.workspace }}/node_modules/three
