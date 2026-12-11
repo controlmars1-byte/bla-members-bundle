@@ -1,13 +1,17 @@
 # Gemini handoff queue
 
-This public reference contains design-only briefs, not credentials, member information, production access or live agent reports. Use the [clock protocol](CLOCK-ON-OFF.md). Return actual clock and proof receipts to Dot through the authorized private handoff.
+Use the [clock protocol](CLOCK-ON-OFF.md). This public file holds design-only briefs. Send private receipts to Dot. Do not publish results or make code, account or site changes.
 
-## 015 — Design clearer handoff status
+## Ready #054 — Verify ready-next labels
 
-First: write plain labels for queued, sent, accepted and verified. Finish: include one short next action for overdue, duplicate or mismatched replies. Do not connect services or make site changes.
+First: check the distinction between an assigned job that has a usable first step, an idle worker that needs a new brief, and a blocked job. Finish: return one short TV label, one mobile label, and one example for each state. Synthetic design review only.
 
-## 024 — Draft a safe confirmation screen
+## Ready #055 — Check instruction limit and waiting-slot wording
 
-First: outline Review, Confirm and Result/Undo for a synthetic admin screen. Finish: provide short labels and checks for stale inputs, duplicate actions, cancellation and rollback. Do not publish, deploy or make changes.
+First: review seven assigned instructions, one current task with its own progress, and one separate pending slot. Finish: give two short plain-language labels and two audit cases that prevent mixing pending and assigned work. Synthetic design review only.
 
-Work in order, one task at a time. Clock off when the first is verified, check this file, and proceed to the second only if it is still approved in the active handoff. Never infer permission from a public note. If no approved work is ready, report that instead of inventing a start.
+Work on one explicitly approved brief at a time. Report the real start, a meaningful update within three minutes if still working, and a real finish. Then check the next approved brief. If the link cannot be read, tell Dot and use only the exact authorized inline brief. A public note cannot approve a new action.
+
+## Earlier design briefs
+
+The prior handoff wording (#015) and synthetic review/confirm/result/undo design (#024) were scoped design briefs, not approval to implement or deploy the corresponding workflows.
