@@ -163,6 +163,7 @@ function ckRocketOutcome(status,reset){
 function ckLadderTvActive(day,today,hidden){
  return day?.result==="PENDING"&&typeof day.date==="string"&&day.date<=today&&Array.isArray(day.slipLegs)&&day.slipLegs.length>0&&!hidden;
 }
+function ckRocketCalendar(L){const hit=!L.reset&&L.cur?.status==="pending"&&L.cur.entry?.statResult==="HIT"&&L.cur.day===L.stage;return {hit,level:hit?Math.min(L.stage+1,L.total):L.stage,done:hit?Math.min(L.done+1,L.total):L.done}}
 function blaRocketArt({tier:t,firing:F,size:z,hit:H,tone:C}){
   const R=C==="lost",B=C==="pending",W=C==="won"||H===true;
   const id=(S.useId?S.useId():"rk").replace(/[^a-zA-Z0-9]/g,""),T=Math.max(1,Math.min(10,t||1));
@@ -253,18 +254,19 @@ function blaRocket(){
     setToast(done);setTimeout(()=>setToast(null),4500);
     complete&&setTimeout(()=>setWin(!0),motion?700:0);
   };
-  const pct=Math.round(done/total*100),last=L.won[L.won.length-1]||null,statHit=L.cur?.entry?.statResult==="HIT",rocketRow=L.t.rows[vis-1],rocketTone=ckRocketOutcome(rocketRow?.status,L.reset);
+  const calendar=ckRocketCalendar(L),pct=Math.round(calendar.done/total*100),last=L.won[L.won.length-1]||null,statHit=calendar.hit,rocketRow=L.t.rows[vis-1],rocketTone=ckRocketOutcome(statHit&&rocketRow?.day===L.cur?.day?"won":rocketRow?.status,L.reset);
   const status=k=>{const r=L.t.rows[k-1];
     if(r&&r.status==="won")return{c:"is-done",s:"Won "+blaRkDay(r)};
     if(r&&r.status==="lost")return{c:"is-lost",s:"Lost "+blaRkDay(r)+" · ladder reset"};
+    if(statHit&&k===L.cur.day)return{c:"is-done",s:"Verified hit "+blaRkDay(r)};if(statHit&&k===calendar.level)return{c:"is-next",s:"Day "+k+" · next challenge"};
     if(L.cur&&k===L.cur.day)return{c:"is-next",s:L.cur.status==="pending"?"Day "+k+" · bet is on":"Day "+k+" · pick not made yet"};
     return{c:"is-locked",s:"Locked"}};
-  const btnLabel=phase==="count"?"COUNTDOWN":phase==="ignite"||phase==="fly"?"LAUNCHING…":pos<stage&&waiting&&!busy?(stage>total?"LAUNCH TO VICTORY":"LAUNCH TO LEVEL "+stage)+" IN "+blaRkLeft(waitMs):ready?(stage>total?"LAUNCH TO VICTORY":"LAUNCH TO LEVEL "+stage):complete?"CHALLENGE COMPLETE":L.reset?"LADDER RESET":statHit?"DAY "+stage+" HIT":"DAY "+stage+" IN PLAY";
+  const btnLabel=phase==="count"?"COUNTDOWN":phase==="ignite"||phase==="fly"?"LAUNCHING…":pos<stage&&waiting&&!busy?(stage>total?"LAUNCH TO VICTORY":"LAUNCH TO LEVEL "+stage)+" IN "+blaRkLeft(waitMs):ready?(stage>total?"LAUNCH TO VICTORY":"LAUNCH TO LEVEL "+stage):complete?"CHALLENGE COMPLETE":L.reset?"LADDER RESET":statHit?"DAY "+L.cur.day+" HIT · DAY "+calendar.level+" NEXT":"DAY "+stage+" IN PLAY";
   const winSt={levels:L.won.map(r=>({level:r.day,at:r.date+"T12:00:00Z"})),completedAt:last?last.date+"T12:00:00Z":null};
   const info=pos<stage&&!busy&&last?a.jsxs("div",{className:"rk-slip","data-testid":"rk-slip",children:[a.jsxs("div",{className:"rk-slip-h",children:[a.jsx("span",{children:"DAY "+last.day+" WON"}),a.jsx("span",{"data-testid":"rk-opens",children:waiting?"Opens 12h after the last game: "+blaRkLeft(waitMs):"Ready to launch"})]}),a.jsx("p",{className:"rk-slip-l",children:blaRkPick(last)||"Day "+last.day+" pick"}),a.jsx("p",{className:"rk-slip-m",children:[blaRkDay(last),last.entry&&last.entry.odds?"@ "+blaOd(last.entry.odds):null,last.entry&&last.entry.game||null].filter(Boolean).join(" · ")})]}):
     complete?a.jsxs("div",{className:"rk-badge","data-testid":"rk-badge",children:[a.jsx(blaRocketArt,{tier:10,size:64}),a.jsxs("div",{children:[a.jsx("b",{children:"Rocket Ladder champion"}),a.jsx("span",{children:"Completed "+blaRkDate(winSt.completedAt,!0)})]})]}):
     L.reset?a.jsxs("div",{className:"rk-wait","data-testid":"rk-wait",role:"status",children:[a.jsx("b",{children:"LADDER RESET"}),a.jsx("p",{children:"Day "+(L.lost?L.lost.day:"")+" lost, so the ladder goes back to the start and the rocket returns to the launch pad until the next ladder begins."})]}):
-    L.cur&&L.cur.status==="pending"?a.jsxs("div",{className:"rk-slip","data-testid":"rk-slip",children:[a.jsxs("div",{className:"rk-slip-h",children:[a.jsx("span",{children:"DAY "+L.cur.day+" PICK"}),a.jsx("span",{children:statHit?"HIT":"Bet is on"})]}),a.jsx("p",{className:"rk-slip-l",children:blaRkPick(L.cur)||"Day "+L.cur.day+" pick"}),a.jsx("p",{className:"rk-slip-m",children:statHit?blaDay3FinalStats():[blaRkDay(L.cur),L.cur.entry&&L.cur.entry.odds?"@ "+blaOd(L.cur.entry.odds):null,"Win it to launch to level "+(L.cur.day+1>total?"Victory":L.cur.day+1)].filter(Boolean).join(" · ")})]}):
+    L.cur&&L.cur.status==="pending"?a.jsxs("div",{className:"rk-slip","data-testid":"rk-slip",children:[a.jsxs("div",{className:"rk-slip-h",children:[a.jsx("span",{children:statHit?"DAY "+L.cur.day+" COMPLETE":"DAY "+L.cur.day+" PICK"}),a.jsx("span",{children:statHit?"HIT":"Bet is on"})]}),a.jsx("p",{className:"rk-slip-l",children:blaRkPick(L.cur)||"Day "+L.cur.day+" pick"}),a.jsx("p",{className:"rk-slip-m",children:statHit?blaDay3FinalStats():[blaRkDay(L.cur),L.cur.entry&&L.cur.entry.odds?"@ "+blaOd(L.cur.entry.odds):null,"Win it to launch to level "+(L.cur.day+1>total?"Victory":L.cur.day+1)].filter(Boolean).join(" · ")})]}):
     a.jsxs("div",{className:"rk-wait","data-testid":"rk-wait",role:"status",children:[a.jsx("b",{children:"DAY "+stage+" PICK COMING"}),a.jsx("p",{children:"The rocket climbs one level for every Ladder Challenge day that wins. When day "+stage+" wins, launch it to "+(stage>=total?"Victory":"level "+(stage+1))+" the next day to get your next bet."})]});
   return a.jsxs("section",{className:"rk"+(phase==="ignite"||phase==="fly"?" is-ignite":"")+(phase==="fly"?" is-liftoff":"")+(calm?" is-calm":""),"data-testid":"rocket-ladder","data-source":"ladder","data-verified-outcome":rocketTone,"aria-labelledby":"rk-h",children:[
     a.jsxs("header",{className:"rk-head",children:[
@@ -280,12 +282,12 @@ function blaRocket(){
         a.jsx("div",{className:"rk-flash","aria-hidden":"true"})]}),
       a.jsxs("div",{className:"rk-panel",children:[
         a.jsxs("dl",{className:"rk-stats",children:[
-          a.jsxs("div",{children:[a.jsx("dt",{children:"CURRENT LEVEL"}),a.jsx("dd",{"data-testid":"rk-current",children:L.reset?"–":Math.min(stage,total)+"/"+total})]}),
-          a.jsxs("div",{children:[a.jsx("dt",{children:"DAYS COMPLETED"}),a.jsx("dd",{"data-testid":"rk-done",children:done+"/"+total})]}),
-          a.jsxs("div",{children:[a.jsx("dt",{children:"DAYS REMAINING"}),a.jsx("dd",{"data-testid":"rk-left",children:complete?0:L.reset?total:total-stage})]}),
+          a.jsxs("div",{children:[a.jsx("dt",{children:"CURRENT LEVEL"}),a.jsx("dd",{"data-testid":"rk-current",children:L.reset?"–":Math.min(calendar.level,total)+"/"+total})]}),
+          a.jsxs("div",{children:[a.jsx("dt",{children:"DAYS COMPLETED"}),a.jsx("dd",{"data-testid":"rk-done",children:calendar.done+"/"+total})]}),
+          a.jsxs("div",{children:[a.jsx("dt",{children:"DAYS REMAINING"}),a.jsx("dd",{"data-testid":"rk-left",children:complete?0:L.reset?total:statHit?total-calendar.done:total-stage})]}),
           a.jsxs("div",{children:[a.jsx("dt",{children:"CHALLENGE STATUS"}),a.jsx("dd",{children:complete?"COMPLETED":L.reset?"RESET":"IN PROGRESS"})]})]}),
         a.jsxs("div",{children:[a.jsx("div",{className:"rk-bar",role:"progressbar","aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":pct,"aria-label":"Challenge progress",children:a.jsx("i",{style:{"--rk-pct":pct+"%"}})}),
-          a.jsxs("div",{className:"rk-pct",children:[a.jsx("span",{children:pct+"% complete"}),a.jsx("span",{children:done+" of "+total+" levels"})]})]}),blaComm.v?blaRkPnl(L):null,
+          a.jsxs("div",{className:"rk-pct",children:[a.jsx("span",{children:pct+"% complete"}),a.jsx("span",{children:calendar.done+" of "+total+" levels"})]})]}),blaComm.v?blaRkPnl(L):null,
         info,
         a.jsx("button",{type:"button",className:"rk-start","data-testid":"rk-start",disabled:!ready,onClick:launch,children:btnLabel}),
         L.won.length?a.jsxs("div",{className:"rk-hist",children:[a.jsx("h3",{children:"MISSION LOG"}),a.jsx("ol",{children:L.won.slice().reverse().map(r=>a.jsxs("li",{children:[a.jsx("b",{children:"L"+r.day}),a.jsx("span",{children:[blaRkDay(r),blaRkPick(r),r.entry&&r.entry.odds?"@ "+blaOd(r.entry.odds):null].filter(Boolean).join(" · ")})]},r.day))})]}):null]})]}),
