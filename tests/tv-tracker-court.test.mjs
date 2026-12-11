@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {trackerCircle,liveTrackerProjection} from '../site/tv-tracker/ui.mjs';
+import {trackerCircle,liveTrackerProjection,selectedTvPicks} from '../site/tv-tracker/ui.mjs';
 const now=Date.parse('2026-12-11T01:30:00Z');
 const row={phase:'live',state:'tracking',source:'balldontlie',observedAt:new Date(now).toISOString(),actual:2};
 test('verified exact live milestones turn green while live, not final',()=>{
@@ -24,4 +24,11 @@ test('shares exact ESPN fallback without guessing and always prefers verified BA
  assert.equal(liveTrackerProjection([e],null,[{...g,id:'401234999'}],now,now).has(e.id),false);
  assert.equal(liveTrackerProjection([e],null,[g],now-31000,now).has(e.id),false);
  const b={...row,actual:4};assert.equal(liveTrackerProjection([e],new Map([[e.id,b]]),[g],now,now).get(e.id),b);
+});
+
+test('My Bets shows only selections from AI Watching or Today’s Picks',()=>{
+ const p={key:'fixture',player:'Example Player',market:'Threes',line:'2+'};
+ const actual=selectedTvPicks([{...p,src:'watch',stake:50,odds:3},{...p,key:'fixture2',src:'pick'},{...p,src:'manual'},{...p,src:'watch',ticked:false}]);
+ assert.deepEqual(actual.map(x=>x.source),['AI Watching','Today’s Picks']);
+ assert.ok(actual.every(x=>!('stake' in x)&&!('odds' in x)));
 });

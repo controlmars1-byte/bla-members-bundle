@@ -43,6 +43,16 @@ export function liveTrackerProjection(entries,provider,slate,observedAt,now=Date
  }
  return result;
 }
+export function selectedTvPicks(rows){
+ if(!Array.isArray(rows))return [];
+ return rows.flatMap(p=>{
+  if(!p||!['watch','pick'].includes(p.src)||p.ticked===false||
+     typeof p.key!=='string'||typeof p.player!=='string'||!p.player.trim()||
+     typeof p.line!=='string'||!p.line.trim()||typeof p.market!=='string'||!p.market.trim())return [];
+  return [{id:p.key,player:p.player.trim(),line:p.line.trim(),market:p.market.trim(),source:p.src==='watch'?'AI Watching':'Today’s Picks'}];
+ });
+}
+const tvGroups=[['tracker','My Tracker'],['mine','My Bets'],['tiffany','Tiffany’s Bets']];
 export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLineup,tvUrl}) {
  const TvTrackerContext=S.createContext(null);
  const style=()=>h('link',{rel:'stylesheet',href:'/tv-tracker/ui.css'});
@@ -105,9 +115,30 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
   });
  }
  function SharedTv({children}){
-  const {slate,lastUpdated}=useLive(),state=useEntries(),remote=useProgress(state.entries,true);
+  const {slate,lastUpdated}=useLive(),state=useEntries(),remote=useProgress(state.entries,true),[group,setGroup]=S.useState('tracker');
   const provider=liveTrackerProjection(state.entries,remote,slate,lastUpdated);
-  return h(TvTrackerContext.Provider,{value:{...state,provider},children});
+  return h(TvTrackerContext.Provider,{value:{...state,provider,group,setGroup},children});
+ }
+ function Groups({picks,tiffany}){
+  const state=S.useContext(TvTrackerContext),id=S.useId();
+  if(!state)return null;
+  const {group,setGroup}=state,selected=selectedTvPicks(picks);
+  const label=tvGroups.find(x=>x[0]===group)?.[1]||'My Tracker';
+  function key(e,index){
+   let next=e.key==='ArrowRight'?(index+1)%tvGroups.length:e.key==='ArrowLeft'?(index+tvGroups.length-1)%tvGroups.length:e.key==='Home'?0:e.key==='End'?tvGroups.length-1:null;
+   if(next===null)return;
+   e.preventDefault();setGroup(tvGroups[next][0]);
+   e.currentTarget.parentElement?.querySelectorAll('[role=tab]')[next]?.focus();
+  }
+  return j('section',{className:'ck-tv-groups','aria-label':'TV Mode prop lists',children:[
+   h('div',{className:'ck-tv-tablist',role:'tablist','aria-label':'Prop list',children:tvGroups.map(([k,name],index)=>h('button',{
+    type:'button',role:'tab',id:id+'-'+k,tabIndex:group===k?0:-1,'aria-selected':group===k,'aria-controls':id+'-panel',
+    onClick:()=>setGroup(k),onKeyDown:e=>key(e,index),children:name},k))}),
+   h('div',{id:id+'-panel',role:'tabpanel','aria-labelledby':id+'-'+group,'aria-label':label,children:
+    group==='tracker'?h(Ticker,{}):group==='tiffany'?tiffany:
+     selected.length?h('ul',{className:'ck-tv-saved-picks','aria-label':'Picks you selected',children:selected.map(p=>j('li',{children:[
+      h('strong',{children:p.player}),h('span',{children:p.line+' '+p.market}),h('small',{children:p.source})]},p.id))}):
+      h('p',{className:'ck-tv-group-empty',children:'Nothing selected from AI Watching or Today’s Picks on this device yet.'})})]});
  }
  function Ticker(){
   const state=S.useContext(TvTrackerContext);
@@ -124,7 +155,7 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
  }
  function Arena(){
   const state=S.useContext(TvTrackerContext);
-  if(!state?.entries.length)return null;
+  if(!state?.entries.length||state.group!=='tracker')return null;
   const {entries,provider}=state, cards=entries.map(entry=>({entry,mark:trackerCircle(entry,provider?.get(entry.id))}));
   const hits=cards.filter(x=>x.mark.tone==='hit').length;
   return j('section',{className:'ck-tv-private-arena','aria-label':'My Tracker court-side','data-testid':'ck-tv-private-arena',children:[
@@ -233,5 +264,5 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
    h('h2',{children:'Saved entries'}),
    entries.length?h('ul',{children:rows(entries,slate,provider,entry=>h('button',{type:'button',disabled:busy,onClick:()=>remove(entry),children:'Remove'}))}):h('p',{children:loaded?'No personal entries yet.':'Loading saved entries…'})]});
  }
- return {Page,Strip,SharedTv,Arena,Ticker};
+ return {Page,Strip,SharedTv,Arena,Ticker,Groups};
 }

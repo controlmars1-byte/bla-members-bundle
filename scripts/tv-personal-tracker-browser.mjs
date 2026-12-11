@@ -83,7 +83,7 @@ try {
  await pa.getByLabel('Target type').selectOption('over');
  assert.equal(await add.isDisabled(),true);
  await pa.getByLabel('Quick entry',{exact:true}).fill('Example Player · over 3.5 two-point attempts');
- await pa.getByRole('button',{name:'Find player and fill'}).click();
+ await pa.getByLabel('Quick entry',{exact:true}).press('Enter');
  await pa.getByText('Review the matched player, game and line before adding.').waitFor();
  assert.equal(await pa.getByLabel('Game',{exact:true}).inputValue(),game);
  assert.equal(await pa.getByLabel('Player',{exact:true}).inputValue(),player);

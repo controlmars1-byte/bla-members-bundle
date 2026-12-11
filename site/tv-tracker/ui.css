@@ -24,3 +24,5 @@
 [data-theme="light"] .ck-my-tracker [data-tracker-tone="reached-live"]{--ck-tracker-green:#214f2c}
 [data-tracker-tone="reached-live"] :is(.ck-my-tv-reached,b){color:var(--ck-tracker-green);font-weight:700}
 @media(max-width:470px){.ck-tracker-quick{grid-template-columns:minmax(0,1fr)}}
+
+.ck-tv-groups{max-width:100%;min-width:0}.ck-tv-tablist{display:flex;gap:6px;flex-wrap:wrap;padding:4px 8px;background:#111821;border-bottom:1px solid #344159}.ck-tv-tablist button{cursor:pointer;padding:4px 10px;font:inherit;font-size:13px;color:#e6edf7;background:#1b2433;border:1px solid #43536b;border-radius:6px}.ck-tv-tablist button[aria-selected=true]{color:#e8fffa;background:#203d3e;border-color:#77cfbb}.ck-tv-saved-picks{display:flex;max-width:100%;gap:7px;overflow-x:auto;list-style:none;margin:0;padding:5px 8px;color:#eef3fb;background:#171e2b}.ck-tv-saved-picks li{display:flex;gap:5px;align-items:center;flex:none;font-size:12px;padding:3px 6px;border:1px solid #41516a;border-radius:6px}.ck-tv-group-empty{padding:6px 10px;margin:0;font-size:13px;color:#ced8e6;background:#171e2b}

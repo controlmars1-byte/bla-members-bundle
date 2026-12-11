@@ -103,6 +103,15 @@ try {
  const court=pa.getByRole('region',{name:'My Tracker court-side'});
  await pa.locator('.l5-right').getByRole('region',{name:'My Tracker court-side'}).waitFor({timeout:10000});
  await pa.getByRole('region',{name:'Private My Tracker props',exact:true}).locator('[data-tone="hit"] .ck-tv-count-circle').getByText('5',{exact:true}).waitFor();
+ const tabList=pa.getByRole('tablist',{name:'Prop list',exact:true});
+ assert.equal(await tabList.getByRole('tab').count(),3);
+ await tabList.getByRole('tab',{name:'My Bets',exact:true}).click();
+ await pa.getByText('Nothing selected from AI Watching or Today’s Picks on this device yet.',{exact:true}).waitFor();
+ assert.equal(await pa.getByRole('region',{name:'Private My Tracker props',exact:true}).count(),0);
+ await tabList.getByRole('tab',{name:'Tiffany’s Bets',exact:true}).click();
+ assert.equal(await pa.getByRole('tabpanel',{name:'Tiffany’s Bets',exact:true}).isVisible(),true);
+ await tabList.getByRole('tab',{name:'My Tracker',exact:true}).click();
+ await court.locator('[data-tone="hit"] .ck-tv-count-circle').getByText('5',{exact:true}).waitFor();
  await court.locator('[data-tone="hit"] .ck-tv-count-circle').getByText('5',{exact:true}).waitFor();
  const strip=pa.getByRole('region',{name:'My Tracker'});
  await pa.locator('.tv-member-strip').waitFor();
