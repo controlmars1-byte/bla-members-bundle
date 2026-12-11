@@ -156,6 +156,19 @@ try {
  await pa.goto(origin+form);
  await pa.getByRole('button',{name:'Remove',exact:true}).click();
  await pa.getByText('No personal entries yet.',{exact:true}).waitFor();
+ await pa.emulateMedia({reducedMotion:'reduce'});
+ await pa.goto(origin+'/');
+ const rocket=pa.getByTestId('rocket-ladder'), launch=rocket.getByRole('button',{name:'DAY 3 HIT · LAUNCH TO LEVEL 4'});
+ await launch.waitFor();
+ assert.equal(await launch.isEnabled(),true);
+ assert.equal(await rocket.getAttribute('data-verified-outcome'),'won');
+ await launch.click();
+ await rocket.getByText('DAY 4 PICK',{exact:true}).waitFor();
+ await rocket.getByText('No Day 4 pick published yet.',{exact:true}).waitFor();
+ assert.equal(await rocket.getByText('DAY 3 COMPLETE',{exact:true}).count(),0);
+ assert.equal(await rocket.getAttribute('data-verified-outcome'),'pending');
+ await pa.reload();
+ await rocket.getByText('DAY 4 PICK',{exact:true}).waitFor();
  console.log('My Tracker: member form and TV page, live-to-final stats, required fields, mobile form, durable reload/restart, two-account isolation, no bankroll changes');
 } finally {
  await browser?.close();
