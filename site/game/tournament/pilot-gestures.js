@@ -28,3 +28,10 @@ export function fireGestures({jump, fire, delay=220, schedule=setTimeout, unsche
   }
   return {tap,clear};
 }
+
+/** Solo-style quick vertical swipe; dragging to steer and cancels never dive. */
+export function isDiveFlick(start,end){
+  if(!start||!end||start.moving||end.type!=="pointerup")return false;
+  const dx=end.clientX-start.x,dy=end.clientY-start.y,dt=end.timeStamp-start.at;
+  return [dx,dy,dt].every(Number.isFinite)&&dt>=0&&dt<350&&dy>45&&Math.abs(dx)<14;
+}
