@@ -48,7 +48,12 @@ test("a verified public release timestamp enables the badge for seven days only 
   for (const missingOrBad of ["2030-01-15", "2030-02-30T10:00:00.000Z", null]) {
     assert.equal(ghostNewRemaining(url, start, missingOrBad), 0);
   }
-  assert.equal(VERIFIED_PUBLIC_LIVE_AT, null);
-  assert.equal(ghostNewRemaining(url, start), 0);
+  assert.equal(VERIFIED_PUBLIC_LIVE_AT, "2026-12-09T23:04:40.878Z");
+  const publicRollout = Date.parse(VERIFIED_PUBLIC_LIVE_AT);
+  assert.equal(ghostNewRemaining(url, publicRollout - 1), 0);
+  assert.equal(ghostNewRemaining(url, publicRollout), NEW_BANNER_WINDOW_MS);
+  assert.equal(ghostNewRemaining(url, Date.parse("2026-12-16T23:04:40.877Z")), 1);
+  assert.equal(ghostNewRemaining(url, Date.parse("2026-12-16T23:04:40.878Z")), 0);
+  assert.equal(ghostNewRemaining({ ...url, origin: "https://preview.example" }, publicRollout), 0);
   assert.match(city, /id="ghost-new" class="badge" hidden>New/);
 });
