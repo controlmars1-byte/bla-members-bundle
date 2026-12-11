@@ -58,6 +58,8 @@ jobs:
         run: node scripts/tv-personal-tracker-browser.mjs
       - name: Check private Tracker live and archived progress
         run: node scripts/tv-personal-tracker-browser.mjs
+      - name: Check private My Tracker circles in Split TV Mode
+        run: node scripts/tv-tracker-court-browser.mjs
       - name: Run authenticated multiplayer browser smoke
         env:
           PILOT_THREE_MODULE: ${{ github.workspace }}/node_modules/three/build/three.module.js

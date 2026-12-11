@@ -1,4 +1,4 @@
-import {espnTrackerPlayers, normalizePersonalTvEntry, trackedGameStatus} from './stats.mjs';
+import {espnTrackerPlayers, normalizePersonalTvEntry, personalTvProgress, trackedGameStatus} from './stats.mjs';
 export {espnTrackerPlayers};
 export const trackerPage='/live?my-tracker=1#/live';
 const markets=Object.freeze({PTS:'Points',REB:'Rebounds',AST:'Assists',BLK:'Blocks',STL:'Steals',FG3M:'Three-pointers made',FG2M:'Two-pointers made',FG2A:'Two-point attempts',DD:'Double-double',PR:'Points + rebounds',PA:'Points + assists',RA:'Rebounds + assists',PRA:'Points + rebounds + assists'});
@@ -9,7 +9,41 @@ const title = game => game ? [game.away+' at '+game.home,date(game.start)].filte
 const caption=entry=>entry.market==='DD'?'Double-double':[`${sides[entry.side]??''} ${entry.line}`,markets[entry.market]].filter(Boolean).join(' ');
 const formatActual=(entry,actual)=>entry.market==='DD'?`${actual} categories with 10+`:`${actual} so far`;
 
+export function trackerCircle(entry,row,now=Date.now()){
+ const actual=Number.isInteger(row?.actual)&&row.actual>=0?row.actual:null;
+ const phase=row?.phase;
+ const source=['balldontlie','espn'].includes(row?.source);
+ const fresh=phase==='final'||(Number.isFinite(Date.parse(row?.observedAt))&&now-Date.parse(row.observedAt)<=30000&&now-Date.parse(row.observedAt)>=-5000);
+ if(!source||actual===null||!fresh||!Number.isFinite(entry?.line))return {count:null,tone:'pending',label:'Waiting for verified stats'};
+ if(phase==='final'){
+  if(row?.state==='met')return {count:actual,tone:'hit',label:'Final: target reached'};
+  if(row?.state==='not-met')return {count:actual,tone:'miss',label:'Final: target not reached'};
+  return {count:actual,tone:'pending',label:row?.state==='equal'?'Final: exactly on the line':'Final: unverified'};
+ }
+ const hit=phase==='live'&&(entry.side==='at-least'&&actual>=entry.line||entry.side==='over'&&actual>entry.line);
+ return {count:actual,tone:hit?'hit':'pending',label:hit?'Live: target reached':'Live: tracking'};
+}
+export function liveTrackerProjection(entries,provider,slate,observedAt,now=Date.now()){
+ const result=new Map();
+ for(const entry of entries){
+  const upstream=provider?.get(entry.id);
+  if(upstream?.source==='balldontlie'&&upstream.actual!=null){result.set(entry.id,upstream);continue;}
+  const g=slate.find(value=>String(value.id)===entry.gameId),phase=trackedGameStatus(g);
+  const validTime=Number.isFinite(observedAt)&&now-observedAt<=30000&&now-observedAt>=-5000;
+  if(g&&(phase==='final'||phase==='live'&&validTime)&&Array.isArray(g.trackerPlayers)){
+   const progress=personalTvProgress(entry,{gameId:String(g.id),state:phase,players:g.trackerPlayers});
+   if(progress.actual!==null||progress.state==='did-not-play'){
+    result.set(entry.id,{...progress,id:entry.id,phase,source:progress.actual===null?null:'espn',
+     observedAt:Number.isFinite(observedAt)?new Date(observedAt).toISOString():null});
+    continue;
+   }
+  }
+  if(upstream)result.set(entry.id,upstream);
+ }
+ return result;
+}
 export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLineup,tvUrl}) {
+ const TvTrackerContext=S.createContext(null);
  const style=()=>h('link',{rel:'stylesheet',href:'/tv-tracker/ui.css'});
  const option=(value,label)=>h('option',{value,children:label},value);
  const call=(method,body)=>api('tv/personal-tracker',method,body);
@@ -68,9 +102,40 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
     list?.(entry)]},entry.id);
   });
  }
+ function SharedTv({children}){
+  const {slate,lastUpdated}=useLive(),state=useEntries(),remote=useProgress(state.entries,true);
+  const provider=liveTrackerProjection(state.entries,remote,slate,lastUpdated);
+  return h(TvTrackerContext.Provider,{value:{...state,provider},children});
+ }
+ function Ticker(){
+  const state=S.useContext(TvTrackerContext);
+  if(!state?.entries.length)return null;
+  return j('section',{className:'ck-tv-private-ticker','aria-label':'Private My Tracker props','data-testid':'ck-tv-private-ticker',children:[
+   h('strong',{children:'My Tracker · Private'}),
+   h('ul',{children:state.entries.map(entry=>{
+    const mark=trackerCircle(entry,state.provider?.get(entry.id));
+    return j('li',{'data-tone':mark.tone,children:[
+     h('span',{children:(entry.playerLabel||'Player '+entry.playerId)+' · '+caption(entry)}),
+     h('span',{className:'ck-tv-count-circle','aria-label':mark.label+(mark.count===null?'':` · ${mark.count}`),children:mark.count===null?'–':mark.count})
+    ]},entry.id);
+   })})]});
+ }
+ function Arena(){
+  const state=S.useContext(TvTrackerContext);
+  if(!state?.entries.length)return null;
+  const {entries,provider}=state, cards=entries.map(entry=>({entry,mark:trackerCircle(entry,provider?.get(entry.id))}));
+  const hits=cards.filter(x=>x.mark.tone==='hit').length;
+  return j('section',{className:'ck-tv-private-arena','aria-label':'My Tracker court-side','data-testid':'ck-tv-private-arena',children:[
+   j('header',{children:[h('strong',{children:'My Tracker'}),h('small',{role:'status',children:`${hits}/${entries.length} targets reached`})]}),
+   h('ul',{children:cards.map(({entry,mark})=>j('li',{'data-tone':mark.tone,children:[
+    h('span',{className:'ck-tv-count-circle','aria-label':mark.label+(mark.count===null?'':` · ${mark.count}`),children:mark.count===null?'–':mark.count}),
+    j('div',{children:[h('strong',{children:entry.playerLabel||'Player '+entry.playerId}),h('small',{children:caption(entry)})]})
+   ]},entry.id))})]});
+ }
  function Strip(){
-  const {slate}=useLive(), {entries,loaded,error}=useEntries(), [open,setOpen]=S.useState(false), panelId=S.useId();
-  const provider=useProgress(entries,open);
+  const {slate}=useLive(), state=S.useContext(TvTrackerContext), [open,setOpen]=S.useState(false), panelId=S.useId();
+  if(!state)return null;
+  const {entries,loaded,error,provider}=state;
   return j('section',{className:'ck-my-tv-strip','aria-label':'My Tracker',children:[style(),
    h('button',{type:'button',className:'ck-my-tv-toggle','aria-expanded':open,'aria-controls':panelId,
      onClick:()=>setOpen(value=>!value),children:loaded?`My Tracker (${entries.length})`:'My Tracker'}),
@@ -80,8 +145,8 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
     entries.length?h('ul',{children:rows(entries,slate,provider)}):h('p',{children:error||(!loaded?'Loading saved entries…':'No personal entries yet.')})]}):null]});
  }
  function Page(){
-  const {slate,loading}=useLive(), {entries,loaded,error,set}=useEntries();
-  const provider=useProgress(entries,true);
+  const {slate,loading,lastUpdated}=useLive(), {entries,loaded,error,set}=useEntries();
+  const remote=useProgress(entries,true),provider=liveTrackerProjection(entries,remote,slate,lastUpdated);
   const [g,G]=S.useState(''),[p,P]=S.useState(''),[m,M]=S.useState(''),[s,D]=S.useState(''),[l,L]=S.useState('');
   const [roster,Players]=S.useState([]),[lookup,Lookup]=S.useState(''),[busy,Busy]=S.useState(false),[message,Message]=S.useState('');
   const game=slate.find(x=>String(x.id)===g);
@@ -134,5 +199,5 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
    h('h2',{children:'Saved entries'}),
    entries.length?h('ul',{children:rows(entries,slate,provider,entry=>h('button',{type:'button',disabled:busy,onClick:()=>remove(entry),children:'Remove'}))}):h('p',{children:loaded?'No personal entries yet.':'Loading saved entries…'})]});
  }
- return {Page,Strip};
+ return {Page,Strip,SharedTv,Arena,Ticker};
 }
