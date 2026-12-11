@@ -1,4 +1,4 @@
-import {espnTrackerPlayers, normalizePersonalTvEntry, personalTvProgress, trackedGameStatus} from './stats.mjs';
+import {espnTrackerPlayers, normalizePersonalTvEntry, trackedGameStatus} from './stats.mjs';
 export {espnTrackerPlayers};
 export const trackerPage='/live?my-tracker=1#/live';
 const markets=Object.freeze({PTS:'Points',REB:'Rebounds',AST:'Assists',BLK:'Blocks',STL:'Steals',FG3M:'Three-pointers made',FG2M:'Two-pointers made',FG2A:'Two-point attempts',DD:'Double-double',PR:'Points + rebounds',PA:'Points + assists',RA:'Rebounds + assists',PRA:'Points + rebounds + assists'});
@@ -7,7 +7,7 @@ const messages={invalid:'Invalid entry','waiting-for-feed':'Waiting for verified
 const date = value => Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(value)) : '';
 const title = game => game ? [game.away+' at '+game.home,date(game.start)].filter(Boolean).join(' · ') : '';
 const caption=entry=>entry.market==='DD'?'Double-double':[`${sides[entry.side]??''} ${entry.line}`,markets[entry.market]].filter(Boolean).join(' ');
-const formatActual=(entry,actual)=>entry.market==='DD'?`${actual} of 2 categories with 10+`:`${actual} so far`;
+const formatActual=(entry,actual)=>entry.market==='DD'?`${actual} categories with 10+`:`${actual} so far`;
 
 export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLineup,tvUrl}) {
  const style=()=>h('link',{rel:'stylesheet',href:'/tv-tracker/ui.css'});
@@ -29,33 +29,59 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
   },[]);
   return {entries,loaded,error,set};
  }
- function rows(entries,slate,list){
+ // No catalog gate: saved personal targets and their verified progress are separate.
+ function useProgress(entries,enabled){
+  const key=entries.map(e=>e.id).join(','), [value,put]=S.useState(null);
+  S.useEffect(()=>{
+   if(!enabled||!key)return;
+   let stopped=false,running=false,timer=null;
+   const later=()=>{if(!stopped&&!document.hidden)timer=window.setTimeout(refresh,12000)};
+   async function refresh(){
+    window.clearTimeout(timer);
+    if(stopped||running||document.hidden)return;
+    running=true;
+    try{
+     const data=await api('tv/personal-tracker/progress','GET');
+     if(!stopped)put({key,at:Date.now(),rows:new Map((Array.isArray(data?.rows)?data.rows:[]).map(row=>[row.id,row]))});
+    }catch{if(!stopped)put({key,rows:new Map()})}
+    finally{running=false;later();}
+   }
+   refresh();
+   document.addEventListener('visibilitychange',refresh);
+   return()=>{stopped=true;window.clearTimeout(timer);document.removeEventListener('visibilitychange',refresh)};
+  },[key,enabled]);
+  return enabled&&value?.key===key&&Date.now()-value.at<=30000?value.rows:null;
+ }
+ function rows(entries,slate,provider,list){
   return entries.map(entry=>{
    const game=slate.find(game=>String(game.id)===entry.gameId), player=game?.trackerPlayers?.find(p=>p.id===entry.playerId);
-   const state=trackedGameStatus(game), progress=personalTvProgress(entry,{gameId:game&&String(game.id),players:game?.trackerPlayers,state});
-   const status=state==='pregame'?'Not started':state==='unavailable'?'Waiting for game data':messages[progress.state];
-   const boxScore=state==='live'||state==='final' ? (game.awayScore!=null&&game.homeScore!=null?`${game.away} ${game.awayScore} · ${game.home} ${game.homeScore}`:null):null;
+   const progress=provider?.get(entry.id)??{actual:null,state:'waiting-for-feed'};
+   const state=progress.phase??trackedGameStatus(game);
+   const status=state==='pregame'?'Not started':state==='unavailable'?'Waiting for verified game data':messages[progress.state];
+   const boxScore=state==='live'||state==='final' ? (game?.awayScore!=null&&game?.homeScore!=null?`${game.away} ${game.awayScore} · ${game.home} ${game.homeScore}`:null):null;
    return j('li',{children:[
     h('strong',{children:player?.name||entry.playerLabel||entry.title||'Player '+entry.playerId}),
     h('span',{children:caption(entry)}),
     h('small',{children:boxScore||title(game)||entry.gameLabel||'Game '+entry.gameId}),
     h('small',{children:status||'Waiting for stats'}),
-    progress.actual!=null&&state!=='unavailable'?h('b',{children:state!=='final'?formatActual(entry,progress.actual):entry.market==='DD'?formatActual(entry,progress.actual):`Final stat: ${progress.actual}`}):null,
+    progress.actual!=null&&state!=='unavailable'?h('b',{title:progress.source==='balldontlie'?'BALLDONTLIE box score':undefined,children:state!=='final'?formatActual(entry,progress.actual):entry.market==='DD'?formatActual(entry,progress.actual):`Final stat: ${progress.actual}`}):null,
     list?.(entry)]},entry.id);
   });
  }
  function Strip(){
   const {slate}=useLive(), {entries,loaded,error}=useEntries(), [open,setOpen]=S.useState(false), panelId=S.useId();
+  const provider=useProgress(entries,open);
   return j('section',{className:'ck-my-tv-strip','aria-label':'My Tracker',children:[style(),
    h('button',{type:'button',className:'ck-my-tv-toggle','aria-expanded':open,'aria-controls':panelId,
      onClick:()=>setOpen(value=>!value),children:loaded?`My Tracker (${entries.length})`:'My Tracker'}),
    open?j('div',{id:panelId,className:'ck-my-tv-panel',children:[
     h('p',{children:'Private tracking only. Separate from Tiffany AI and app entries.'}),
     h('a',{href:trackerPage,target:'_blank',rel:'noopener',children:'Add or manage entries'}),
-    entries.length?h('ul',{children:rows(entries,slate)}):h('p',{children:error||(!loaded?'Loading saved entries…':'No personal entries yet.')})]}):null]});
+    entries.length?h('ul',{children:rows(entries,slate,provider)}):h('p',{children:error||(!loaded?'Loading saved entries…':'No personal entries yet.')})]}):null]});
  }
  function Page(){
   const {slate,loading}=useLive(), {entries,loaded,error,set}=useEntries();
+  const provider=useProgress(entries,true);
   const [g,G]=S.useState(''),[p,P]=S.useState(''),[m,M]=S.useState(''),[s,D]=S.useState(''),[l,L]=S.useState('');
   const [roster,Players]=S.useState([]),[lookup,Lookup]=S.useState(''),[busy,Busy]=S.useState(false),[message,Message]=S.useState('');
   const game=slate.find(x=>String(x.id)===g);
@@ -106,7 +132,7 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
     h('button',{type:'submit',disabled:!valid||busy||!loaded,children:'Add to TV Mode'})]})}),
    h('p',{role:'status',children:message||error}),
    h('h2',{children:'Saved entries'}),
-   entries.length?h('ul',{children:rows(entries,slate,entry=>h('button',{type:'button',disabled:busy,onClick:()=>remove(entry),children:'Remove'}))}):h('p',{children:loaded?'No personal entries yet.':'Loading saved entries…'})]});
+   entries.length?h('ul',{children:rows(entries,slate,provider,entry=>h('button',{type:'button',disabled:busy,onClick:()=>remove(entry),children:'Remove'}))}):h('p',{children:loaded?'No personal entries yet.':'Loading saved entries…'})]});
  }
  return {Page,Strip};
 }

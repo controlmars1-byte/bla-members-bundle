@@ -5,6 +5,11 @@ import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 const privateTvPendingWrites = new Map();
+let privateTvStatsLoad;
+function getPrivateTvStats() {
+  return privateTvStatsLoad ??= import("./bdl-tv-tracker-feed.mjs").then(({createBdlTrackerFeed}) =>
+    createBdlTrackerFeed(process.env.BALLDONTLIE_API_KEY));
+}
 import { fileURLToPath } from "node:url";
 
 // render/blobs-shim.ts
@@ -3152,6 +3157,15 @@ async function handle(req, deps) {
     const own = route === "notifications/prefs" && m === "PUT" || route === "notifications/seen" && m === "POST";
     if (!readable && !own) return deny(403, "Free accounts are read-only. Join COURT KINGZ to post, reply, like, enter competitions and see the props.");
     if (route === "home") return json2(200, { role: "community", community: true, user: { id: user.id, email: user.email }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
+  }
+  if (route === "tv/personal-tracker/progress") {
+    if (m !== "GET") return deny(405, "GET only");
+    const {privateTvWatchStore} = await import("./tv-personal-tracker.mjs");
+    const result = await privateTvWatchStore(kv2)({signedMemberId:user.id,op:"list"});
+    if (!result.ok) return deny(403, "No access");
+    const project = deps.privateTvStats ?? await getPrivateTvStats();
+    const rows = await project(result.entries);
+    return new Response(JSON.stringify({rows}), {headers:{"content-type":"application/json","cache-control":"private, no-store"}});
   }
   if (route === "tv/personal-tracker") {
     if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");
