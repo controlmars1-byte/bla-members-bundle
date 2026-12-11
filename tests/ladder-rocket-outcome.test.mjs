@@ -47,3 +47,5 @@ test('next Ladder reveal needs exactly one explicitly published priced two-leg p
  assert.equal(ckRocketPublishedPick(row,[pick]).legs.length,2);
  assert.equal(ckRocketPublishedPick({...row,entry:pick}).odds,1.8);
 });
+
+test('an explicitly published tracking-only two-leg card does not invent combined odds',()=>{const legs=[{player:'A Player',market:'Points',line:'20+'},{player:'A Rival',market:'Assists',line:'4+'}];const p=ckRocketPublishedPick({day:4,status:'pending',entry:{publishToMembers:true,trackingOnly:true,legs}});assert.equal(p.odds,null);assert.equal(p.legs.length,2);});
