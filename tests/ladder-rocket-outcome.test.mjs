@@ -33,3 +33,4 @@ test('a published stats hit advances display to Day 4 without changing settlemen
  assert.equal(ckRocketCalendar({...l,reset:true}).hit,false);
  assert.equal(ckRocketCalendar({...l,cur:{...cur,entry:{result:'PENDING'}}}).level,3);
 });
+test('visual launch after a stats hit uses its own progress and does not treat a missing pick as published',()=>{assert.match(s,/blaRkSetSeen\(displayLaunch\?displayKey:L.key,launchLevel\)/);assert.match(s,/statHit&&rocketRow\?\.day===L\.cur\?\.day\?"won"/);assert.match(s,/No Day "\+launchLevel\+" pick published yet\./);});
