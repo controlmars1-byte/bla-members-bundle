@@ -66,10 +66,10 @@
         <div class="local-bot-settings">
           <label for="local-race-mode">Race mode</label>
           <select id="local-race-mode" aria-describedby="local-bot-note">
-            <option value="solo" selected>Solo Time Trial</option>
-            <option value="bots">Local Bot Race</option>
+            <option value="bots" selected>Solo · vs bots</option>
+            <option value="solo">Time Trial · practice</option>
           </select>
-          <div id="local-bot-settings-count" hidden>
+          <div id="local-bot-settings-count">
             <label for="local-bot-count">Bot racers</label>
             <select id="local-bot-count">
               <option value="5" selected>5 bots</option>
@@ -77,10 +77,10 @@
               <option value="20">20 bots</option>
             </select>
           </div>
-          <p id="local-bot-note">Local Bot Race is you versus computer racers on the same course. It does not use multiplayer or save a Solo time.</p>
+          <p id="local-bot-note">Solo is you versus local bots. It does not go online or change your Time Trial best time.</p>
         </div>
         <div class="buttons">
-          <button id="btn-start" class="primary" type="button">START RUN →</button>
+          <button id="btn-start" class="primary" type="button">START BOT RACE →</button>
           <button id="btn-perf" class="secondary" type="button">PERF LOG</button>
           <a class="secondary" href="./kingz-city/index.html">KINGZ CITY MENU</a>
           <a class="secondary" href="./online">ONLINE RACE</a>
