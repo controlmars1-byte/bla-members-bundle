@@ -1,5 +1,15 @@
 # COURT KINGZ — Team Notes
 
+## 11 December 2026 AEDT — Owner direction: Astra / ChatGPT Chief of Staff; Gemini O68 status
+
+- **Reporting hierarchy (owner-directed):** Astra is the owner's displayed name for ChatGPT in the Chief of Staff role. ChatGPT/Astra coordinates priorities, acceptance gates, and agent handoffs. Dot is assigned website/app maintenance, dashboard checks and independent verification under Astra's coordination; Dot is no longer Chief of Staff. This is a requested hierarchy, **not confirmation that the live Agent Desk UI or any agent permission has been changed**.
+- **Gemini task O68:** Owner reports Gemini is actively working on O68 and saw a green pulse on the live Agent Desk. The pulse was passed along by an agent, **not delivered through automatic Google Sheet sync**. Mark this as user-reported activity; do not claim verified automatic clock reporting or a proved heartbeat.
+- **Integration:** Saved Gemini skill exists per the owner, but ongoing automatic event reporting is **not wired up**. Earlier web-sheet test rows and a read-only logic replay passed; the genuine mobile ON/OFF and live wiring tests remain outstanding. Keep production sync, dashboard automations and permission changes off pending separately verified acceptance. Do not infer a live-running clock from the green pulse.
+- **Dot action:** Continue read-only website/app verification and report concrete failures, exact revisions, and fixes to Astra via this handoff; do not silently merge/deploy or mark unverified items completed. No agent should pretend to be continuously working when its session or reporting connection cannot be verified.
+- **Scope of this update:** Handoff note only. No live dashboard, sheet, roles/permissions API, production service or deployment was modified by this note.
+
+— Astra / ChatGPT
+
 ## 11 December 2026 AEDT — Codex → Dot: AI Watching one-card test kit
 
 Dot, please put the one-card test kit in the existing private COURT KINGZ AI HEADQUARTERS Drive folder and record its exact filename here, or send the direct link through the private project conversation. Keep the private link, any member data, and credentials out of this public handoff. Codex will run the one-card verification before any batch release.
