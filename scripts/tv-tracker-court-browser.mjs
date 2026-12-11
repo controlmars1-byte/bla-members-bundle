@@ -136,6 +136,17 @@ try {
  assert.deepEqual(after.entries,before.entries);
  assert.deepEqual(after.career,before.career);
  assert.deepEqual(faults,[]);
+ slateHasGame=true;
+ state='in';
+ await pa.goto(origin+tv.replace('layout=5&style=f','layout=1&style=d'));
+ await pa.waitForFunction(()=>document.documentElement.dataset.tvStyle==='d');
+ const slipChip=pa.getByRole('button',{name:'AAA vs BBB',exact:true});
+ await slipChip.waitFor();
+ assert.equal((await slipChip.textContent()).trim(),'vs');
+ assert.equal((await slipChip.getAttribute('title')).includes('AEDT'),false);
+ assert.equal(await pa.locator('.tv-shell').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
+ await slipChip.click();
+ await pa.locator('.l1-score').getByText('30 – 35',{exact:true}).waitFor();
  await pa.goto(origin+form);
  await pa.getByRole('button',{name:'Remove',exact:true}).click();
  await pa.getByText('No personal entries yet.',{exact:true}).waitFor();
