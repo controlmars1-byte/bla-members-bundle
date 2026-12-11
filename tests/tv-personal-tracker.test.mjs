@@ -28,3 +28,11 @@ test("one signed-in member cannot list or remove another member's tracked entrie
  assert.equal((await watch({op:"list",value:{signedMemberId:"alice"}})).ok,false);
  assert.equal((await watch({signedMemberId:"alice",op:"list"})).entries[0].stake,undefined);
 });
+
+test("two-point makes/attempts and double doubles use exact official fields",()=>{
+ const sample={...feed,players:[{...feed.players[0],stats:{pts:13,reb:10,ast:4,stl:0,blk:1,fgm:7,fg3m:2,fga:15,fg3a:4}}]};
+ for(const [market,actual] of [['FG2M',5],['FG2A',11],['DD',2]]){
+  assert.equal(personalTvProgress({...e,market,side:'at-least',line:2},sample).actual,actual);
+ }
+ assert.equal(personalTvProgress({...e,market:'FG2A',side:'over',line:1.5},{...sample,players:[{...sample.players[0],stats:{fga:1,fg3a:3}}]}).actual,null);
+});
