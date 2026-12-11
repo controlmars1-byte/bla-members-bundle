@@ -162,10 +162,11 @@ try {
  await launch.waitFor();assert.equal(await launch.isEnabled(),true);
  assert.equal(await rocket.getAttribute('data-verified-outcome'),'won');
  assert.equal(await rocket.getByText('DAY 4 PICK',{exact:true}).count(),0);
+ assert.equal(await rocket.getByTestId('rk-slip').getByText(/Walker Kessler|Victor Wembanyama.*8\+/).count(),0,'Day 4 legs must not leak before launch');
  await launch.click();
  await rocket.getByText('DAY 4 PICK',{exact:true}).waitFor();
  await rocket.getByText('Combined odds unavailable · tracking only',{exact:true}).waitFor();
- await rocket.getByTestId('rk-slip').getByText(/Walker Kessler.*Double-double/).waitFor();
+ await rocket.getByText(/Walker Kessler.*Double-double/).waitFor();
  await rocket.getByTestId('rk-slip').getByText(/Victor Wembanyama.*8\+ Made two-pointers.*Questionable/).waitFor();
  assert.equal(await rocket.getByText('DAY 3 COMPLETE',{exact:true}).count(),0);
  assert.equal(await rocket.getAttribute('data-verified-outcome'),'pending');
