@@ -49,28 +49,3 @@ test("ESPN box-score identity is exact, blank fields stay unknown, and finals ar
  assert.equal(trackedGameStatus({state:"post",completed:true,status:"STATUS_CANCELED"}),"unavailable");
  assert.equal(trackedGameStatus({state:"post",completed:true,status:"STATUS_FINAL"}),"final");
 });
-
-import {catalogFromHaterPicks,exactTomorrowSelection,tomorrowMelbourne,tomorrowCatalog,tomorrowPropsKey} from "../tv-tomorrows-props.mjs";
-test("tomorrow's catalog uses Melbourne date, only current approved books, and exact listed fields",async()=>{
- const now=new Date("2026-10-03T14:15:00Z"), date=tomorrowMelbourne(now);
- assert.equal(date,"2026-10-05"); // DST starts on October 4.
- const base={espn_game_id:"901234567",espn_player_id:"1234",player_name:"Example Player",matchup:"AAA at BBB",
-  game_start_iso:"2026-10-04T23:00:00Z",market:"NBA_THREES",line:2.5};
- const current={over:1.8,under:2,current:true,scraped_at:now.toISOString()};
- const rows=catalogFromHaterPicks({data:{markets:[
-  {...base,prices:{pointsbet:current,tab:current}},
-  {...base,espn_player_id:null,prices:{pointsbet:current}},
-  {...base,game_start_iso:"2026-10-03T23:00:00Z",prices:{pointsbet:current}},
-  {...base,line:3.5,prices:{bet365:{...current,current:false}}}
- ]}},now);
- assert.equal(rows.length,2);
- const row=rows.find(x=>x.side==="over");
- assert.equal(row.book,"pointsbet");
- assert.equal(row.odds,1.8);
- assert.equal(exactTomorrowSelection(rows,{...row,catalogId:row.id}),row);
- assert.equal(exactTomorrowSelection(rows,{...row,catalogId:row.id,line:1.5}),null);
- assert.equal(exactTomorrowSelection(rows,{...row,catalogId:row.id,playerId:"8888"}),null);
- const kv={get:async key=>key===tomorrowPropsKey(date)?{source:"haterpicks",rows}:null};
- assert.equal((await tomorrowCatalog(kv,now)).rows.length,2);
- assert.equal((await tomorrowCatalog(kv,new Date(now.getTime()+21*60_000))).rows.length,0);
-});

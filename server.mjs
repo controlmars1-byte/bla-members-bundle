@@ -3153,32 +3153,10 @@ async function handle(req, deps) {
     if (!readable && !own) return deny(403, "Free accounts are read-only. Join COURT KINGZ to post, reply, like, enter competitions and see the props.");
     if (route === "home") return json2(200, { role: "community", community: true, user: { id: user.id, email: user.email }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
   }
-  if (route === "tv/tomorrows-props") {
-    const {tomorrowCatalog, normalizeTomorrowRows, tomorrowMelbourne, tomorrowPropsKey, refreshTomorrowProps} = await import("./tv-tomorrows-props.mjs");
-    if (m==="GET") {
-      await refreshTomorrowProps(kv2,now,{apiKey:process.env.HATERPICKS_API_KEY,displayApproved:process.env.CK_TOMORROW_PROPS_DISPLAY_APPROVED==="yes"});
-      return json2(200,await tomorrowCatalog(kv2,now));
-    }
-    if (m!=="PUT") return deny(405,"GET or PUT only");
-    if (!admin) return deny(403,"Only authorized publishers can update Tomorrow's Props");
-    if ((req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() !== "application/json") return deny(415,"JSON required");
-    const v=await body(req), date=tomorrowMelbourne(now);
-    if (v.date!==date) return deny(409,"Tomorrow's slate has changed");
-    const rows=normalizeTomorrowRows(v.rows,{date,now});
-    if (!rows) return deny(400,"Invalid or stale catalog rows");
-    await kv2.set(tomorrowPropsKey(date),{rows});
-    return json2(200,{date,count:rows.length});
-  }
   if (route === "tv/personal-tracker") {
     if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");
     if (m !== "GET" && (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() !== "application/json") return deny(415, "JSON required");
-    let v = m === "GET" ? null : await body(req);
-    if(m==="POST"){
-      const {tomorrowCatalog,exactTomorrowSelection}=await import("./tv-tomorrows-props.mjs");
-      const {rows}=await tomorrowCatalog(kv2,now);
-      v=exactTomorrowSelection(rows,v);
-      if(!v)return json2(400,{ok:false,reason:"not-in-tomorrows-props"});
-    }
+    const v = m === "GET" ? null : await body(req);
     const {privateTvWatchStore} = await import("./tv-personal-tracker.mjs");
     const act = privateTvWatchStore(kv2,{ makeId:()=>blaRand(16).toString("hex"), now:()=>now, pending:privateTvPendingWrites });
     const result = await act({signedMemberId:user.id,op:m==="GET"?"list":m==="POST"?"add":"remove",value:m==="DELETE"?v?.id:v});
