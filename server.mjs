@@ -4,6 +4,7 @@ import { createRequire as __cr } from 'node:module'; const require = __cr(import
 import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
+const privateTvPendingWrites = new Map();
 import { fileURLToPath } from "node:url";
 
 // render/blobs-shim.ts
@@ -3152,6 +3153,15 @@ async function handle(req, deps) {
     if (!readable && !own) return deny(403, "Free accounts are read-only. Join COURT KINGZ to post, reply, like, enter competitions and see the props.");
     if (route === "home") return json2(200, { role: "community", community: true, user: { id: user.id, email: user.email }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
   }
+  if (route === "tv/personal-tracker") {
+    if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");
+    if (m !== "GET" && (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() !== "application/json") return deny(415, "JSON required");
+    const v = m === "GET" ? null : await body(req);
+    const {privateTvWatchStore} = await import("./tv-personal-tracker.mjs");
+    const act = privateTvWatchStore(kv2,{ makeId:()=>blaRand(16).toString("hex"), now:()=>now, pending:privateTvPendingWrites });
+    const result = await act({signedMemberId:user.id,op:m==="GET"?"list":m==="POST"?"add":"remove",value:m==="DELETE"?v?.id:v});
+    return json2(result.ok ? (m==="POST"?201:200) : result.reason==="unknown-entry"?404:result.reason==="tracker-full"?409:400,result);
+  }
   // TV Mode is always available to members; ignore the retired legacy hide flag.
   const { tv: _legacyTvVisibility, ...vis } = await kv2.get(K.vis) ?? {};
   const betEdits = await kv2.get(K.betEdits) ?? {};
@@ -4194,7 +4204,7 @@ var api_default = async (req, _ctx) => {
 // render/server.ts
 globalThis.Netlify = { env: { get: (k) => process.env[k] } };
 var ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), process.env.SITE_DIR || "site");
-var TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4", ".txt": "text/plain" };
+var TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4", ".txt": "text/plain" };
 var SEC = { "x-frame-options": "DENY", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" };
 async function api(req, res) {
   if (!seedLoaded()) {
