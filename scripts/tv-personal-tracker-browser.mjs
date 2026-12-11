@@ -47,7 +47,7 @@ const feed=async context=>context.route('https://site.api.espn.com/**',async rou
 try {
  child=await start();
  browser=await chromium.launch(process.env.CK_TRACKER_CHROMIUM?{executablePath:process.env.CK_TRACKER_CHROMIUM}:{});
- const members=await Promise.all([browser.newContext({viewport:{width:1440,height:900}}),browser.newContext(devices['Pixel 7'])]);
+ const members=await Promise.all([browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'}),browser.newContext({...devices['Pixel 7'],serviceWorkers:'block'})]);
  const anon=await browser.newContext();
  assert.equal((await anon.request.get(origin+tracker)).status(),401);
  const anonPage=await anon.newPage();
@@ -62,10 +62,9 @@ try {
  const pa=await a.newPage(),pb=await b.newPage(), faults=[];
  pa.on('pageerror',error=>faults.push(error.message));
  pb.on('pageerror',error=>faults.push(error.message));
+ await pa.bringToFront();
  await pa.goto(origin+form);
- await pb.goto(origin+form);
  await pa.getByRole('heading',{name:'My Tracker'}).waitFor();
- await pb.getByRole('heading',{name:'My Tracker'}).waitFor();
  const add=pa.getByRole('button',{name:'Add to TV Mode'});
  assert.equal(await add.isDisabled(),true);
  assert.equal((await a.request.post(origin+tracker,{headers:{origin},data:{gameId:game,playerId:player,market:'FG2A',side:'over'}})).status(),400);
@@ -84,8 +83,11 @@ try {
  assert.equal((await a.request.get(origin+tracker)).headers()['cache-control'],'no-store');
  assert.equal((await (await b.request.get(origin+tracker)).json()).entries.length,0);
  assert.equal((await b.request.delete(origin+tracker,{headers:{origin},data:{id:saved[0].id}})).status(),404);
+ await pb.goto(origin+form);
+ await pb.getByRole('heading',{name:'My Tracker'}).waitFor();
  assert.equal(await pb.getByText('Example Player',{exact:true}).count(),0);
  assert.equal(await pb.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await pa.bringToFront();
  await pa.goto(origin+tv);
  const strip=pa.getByRole('region',{name:'My Tracker'});
  await strip.getByText('My Tracker (1)',{exact:true}).click();

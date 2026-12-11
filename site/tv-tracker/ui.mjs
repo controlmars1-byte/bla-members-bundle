@@ -56,17 +56,19 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
  function Page(){
   const {slate,loading}=useLive(), {entries,loaded,error,set}=useEntries();
   const [g,G]=S.useState(''),[p,P]=S.useState(''),[m,M]=S.useState(''),[s,D]=S.useState(''),[l,L]=S.useState('');
-  const [players,Players]=S.useState([]),[lookup,Lookup]=S.useState(''),[busy,Busy]=S.useState(false),[message,Message]=S.useState('');
+  const [roster,Players]=S.useState([]),[lookup,Lookup]=S.useState(''),[busy,Busy]=S.useState(false),[message,Message]=S.useState('');
   const game=slate.find(x=>String(x.id)===g);
+  const livePlayers=Array.isArray(game?.trackerPlayers)?game.trackerPlayers:[];
+  const players=livePlayers.length?[...new Map(livePlayers.map(x=>[x.id,x])).values()].sort((a,b)=>a.name.localeCompare(b.name)):roster;
   const player=players.find(x=>x.id===p);
   S.useEffect(()=>{
    let cancelled=false;
-   if(game?.id){
+   if(game?.id&&!livePlayers.length){
     getLineup(game).then(v=>{if(!cancelled){Players(v);Lookup(v.length?'':'No players listed for this game yet.')}})
      .catch(()=>{if(!cancelled)Lookup('Could not load players. Select the game again to retry.')});
    }
    return()=>{cancelled=true};
-  },[g,game?.id]);
+  },[g,game?.id,livePlayers.length>0]);
   const useSide=m==='DD'?'at-least':s, useLine=m==='DD'?2:l===''?NaN:Number(l);
   const valid=game&&player&&normalizePersonalTvEntry({gameId:g,playerId:p,market:m,side:useSide,line:useLine});
   async function submit(e){
@@ -96,7 +98,7 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
     h('legend',{children:'Add an entry · all fields required'}),
     required('Game',{value:g,onChange:e=>{G(e.target.value);P('');Players([]);Lookup('')}},[option('',loading?'Loading games…':'Select a game'),...slate.filter(x=>x.id).map(x=>option(String(x.id),title(x)))]),
     required('Player',{value:p,disabled:!game||!players.length,onChange:e=>P(e.target.value)},[option('',!g?'Choose a game first':players.length?'Select a player':'Loading players…'),...players.map(x=>option(x.id,x.name+(x.team?' · '+x.team:'')))]),
-    lookup?h('small',{children:lookup}):null,
+    lookup&&!players.length?h('small',{children:lookup}):null,
     required('Stat',{value:m,onChange:e=>{M(e.target.value);D('');L('')}},[option('','Select a stat'),...Object.entries(markets).map(([k,v])=>option(k,v))]),
     required('Target type',{value:useSide,onChange:e=>D(e.target.value),disabled:m==='DD'},[option('','Select a target type'),...Object.entries(sides).map(([k,v])=>option(k,v))]),
     j('label',{children:[m==='DD'?'Categories with 10+':'Stat line',h('input',{required:true,type:'number',inputMode:'decimal',min:0,max:300,step:s==='at-least'?1:0.5,value:m==='DD'?2:l,readOnly:m==='DD',onChange:e=>L(e.target.value)})]}),
