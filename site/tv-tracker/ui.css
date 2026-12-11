@@ -13,3 +13,5 @@
 .ck-my-tv-panel{position:absolute;left:10px;top:100%;width:min(345px,calc(100vw - 22px));max-height:min(60vh,520px);overflow:auto;background:#141821;color:#eef1f6;padding:10px 14px;border:1px solid #697587;border-radius:9px;box-shadow:0 6px 22px #0009}
 .ck-my-tv-panel a{color:#8acaff}
 @media(max-width:470px){.ck-my-tracker fieldset{grid-template-columns:minmax(0,1fr)}}
+
+.ck-catalog-board{margin:0 0 18px}.ck-catalog-board summary{cursor:pointer;font-weight:700;margin-bottom:8px}.ck-catalog-board li{grid-template-columns:repeat(auto-fit,minmax(105px,1fr));align-items:center}

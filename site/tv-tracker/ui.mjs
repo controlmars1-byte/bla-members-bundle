@@ -9,7 +9,7 @@ const title = game => game ? [game.away+' at '+game.home,date(game.start)].filte
 const caption=entry=>entry.market==='DD'?'Double-double':[`${sides[entry.side]??''} ${entry.line}`,markets[entry.market]].filter(Boolean).join(' ');
 const formatActual=(entry,actual)=>entry.market==='DD'?`${actual} of 2 categories with 10+`:`${actual} so far`;
 
-export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLineup,tvUrl}) {
+export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,tvUrl}) {
  const style=()=>h('link',{rel:'stylesheet',href:'/tv-tracker/ui.css'});
  const option=(value,label)=>h('option',{value,children:label},value);
  const call=(method,body)=>api('tv/personal-tracker',method,body);
@@ -54,30 +54,43 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
     entries.length?h('ul',{children:rows(entries,slate)}):h('p',{children:error||(!loaded?'Loading saved entries…':'No personal entries yet.')})]})]})]});
  }
  function Page(){
-  const {slate,loading}=useLive(), {entries,loaded,error,set}=useEntries();
+  const {slate}=useLive(), {entries,loaded,error,set}=useEntries();
   const [g,G]=S.useState(''),[p,P]=S.useState(''),[m,M]=S.useState(''),[s,D]=S.useState(''),[l,L]=S.useState('');
-  const [players,Players]=S.useState([]),[lookup,Lookup]=S.useState(''),[busy,Busy]=S.useState(false),[message,Message]=S.useState('');
-  const game=slate.find(x=>String(x.id)===g);
-  const player=players.find(x=>x.id===p);
+  const [catalog,Catalog]=S.useState(null),[catalogError,CatalogError]=S.useState(''),[busy,Busy]=S.useState(false),[message,Message]=S.useState('');
   S.useEffect(()=>{
-   let cancelled=false;
-   if(game?.id){
-    getLineup(game).then(v=>{if(!cancelled){Players(v);Lookup(v.length?'':'No players listed for this game yet.')}})
-     .catch(()=>{if(!cancelled)Lookup('Could not load players. Select the game again to retry.')});
-   }
-   return()=>{cancelled=true};
-  },[g,game?.id]);
+   let stopped=false;
+   const refresh=()=>api('tv/tomorrows-props').then(result=>{if(!stopped){Catalog(result);CatalogError('')}})
+    .catch(()=>{if(!stopped)CatalogError('Could not load Tomorrow’s Props.')});
+   refresh();
+   const timer=setInterval(()=>{if(!document.hidden)refresh()},5*60_000);
+   window.addEventListener('focus',refresh);
+   return()=>{stopped=true;clearInterval(timer);window.removeEventListener('focus',refresh)};
+  },[]);
+  const all=Array.isArray(catalog?.rows)?catalog.rows:[];
+  const [query,Query]=S.useState(''),[limit,Limit]=S.useState(24);
+  const filtered=all.filter(row=>[row.playerLabel,row.gameLabel,markets[row.market],caption(row)].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  function choose(row){
+   G(row.gameId);P(row.playerId);M(row.market);D(row.side);L(String(row.line));Message('');
+  }
+  const gameRows=all.filter(x=>x.gameId===g);
+  const playerRows=gameRows.filter(x=>x.playerId===p);
+  const marketRows=playerRows.filter(x=>x.market===m);
   const useSide=m==='DD'?'at-least':s, useLine=m==='DD'?2:l===''?NaN:Number(l);
-  const valid=game&&player&&normalizePersonalTvEntry({gameId:g,playerId:p,market:m,side:useSide,line:useLine});
+  const lineRows=marketRows.filter(x=>x.side===useSide);
+  const row=lineRows.find(x=>x.line===useLine);
+  const valid=row&&normalizePersonalTvEntry({gameId:g,playerId:p,market:m,side:useSide,line:useLine});
+  const options=(rows,field,label)=>
+   [...new Map(rows.map(r=>[String(r[field]),label(r)])).entries()].map(([id,label])=>option(id,label));
+  const clearFrom=part=>{if(part<=1)P('');if(part<=2)M('');if(part<=3)D('');L('')};
   async function submit(e){
    e.preventDefault();
    if(busy||!valid||!loaded)return;
    Busy(true);Message('');
    try{
-    const {entry}=await call('POST',{...valid,playerLabel:player.name,gameLabel:title(game)});
+    const {entry}=await call('POST',{...valid,catalogId:row.id});
     set(old=>[entry,...old.filter(x=>x.id!==entry.id)]);
     P('');M('');D('');L('');Message('Added to your private TV Mode tracker.');
-   }catch(error){Message(safeError(error))}
+   }catch(error){Message(error?.status===400?'That line is no longer on Tomorrow’s Props. Pick one of the currently listed lines.':safeError(error))}
    finally{Busy(false)}
   }
   async function remove(entry){
@@ -92,18 +105,30 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
    style(),j('nav',{children:[h('a',{href:'/#/',children:'Clubhouse'}),h('a',{href:tvUrl,children:'Open TV Mode'})]}),
    h('h1',{children:'My Tracker'}),
    h('p',{children:'Track bets you’ve already placed. This list is private and only appears in your TV Mode. It does not place bets or affect your Coins, balance, or Tiffany AI picks.'}),
-   h('form',{onSubmit:submit,children:j('fieldset',{disabled:busy||!loaded,children:[
-    h('legend',{children:'Add an entry · all fields required'}),
-    required('Game',{value:g,onChange:e=>{G(e.target.value);P('');Players([]);Lookup('')}},[option('',loading?'Loading games…':'Select a game'),...slate.filter(x=>x.id).map(x=>option(String(x.id),title(x)))]),
-    required('Player',{value:p,disabled:!game||!players.length,onChange:e=>P(e.target.value)},[option('',!g?'Choose a game first':players.length?'Select a player':'Loading players…'),...players.map(x=>option(x.id,x.name+(x.team?' · '+x.team:'')))]),
-    lookup?h('small',{children:lookup}):null,
-    required('Stat',{value:m,onChange:e=>{M(e.target.value);D('');L('')}},[option('','Select a stat'),...Object.entries(markets).map(([k,v])=>option(k,v))]),
-    required('Target type',{value:useSide,onChange:e=>D(e.target.value),disabled:m==='DD'},[option('','Select a target type'),...Object.entries(sides).map(([k,v])=>option(k,v))]),
-    j('label',{children:[m==='DD'?'Categories with 10+':'Stat line',h('input',{required:true,type:'number',inputMode:'decimal',min:0,max:300,step:s==='at-least'?1:0.5,value:m==='DD'?2:l,readOnly:m==='DD',onChange:e=>L(e.target.value)})]}),
+   h('h2',{children:'Tomorrow’s Props'}),
+   h('p',{children:catalogError||(!catalog?'Loading the next Melbourne slate…':!all.length?'No eligible bookmaker lines are available yet.':`Melbourne slate: ${catalog.date}. Choose an exact line, not a Tiffany_AI pick.`)}),
+   all.length?j('details',{className:'ck-catalog-board',children:[
+    h('summary',{children:`Browse ${all.length} available lines`}),
+    j('label',{children:['Find a prop',h('input',{type:'search',value:query,onChange:e=>{Query(e.target.value);Limit(24)}})]}),
+    h('ul',{children:filtered.slice(0,limit).map(row=>j('li',{children:[
+     h('strong',{children:row.playerLabel}),h('span',{children:caption(row)}),h('small',{children:row.gameLabel}),
+     h('small',{children:`${row.book==='pointsbet'?'PointsBet':'bet365'} · ${row.odds.toFixed(2)}`}),
+     h('button',{type:'button',onClick:()=>choose(row),children:'Use this line'})]},row.id))}),
+    filtered.length===0?h('p',{children:'No matching props.'}):null,
+    limit<filtered.length?h('button',{type:'button',onClick:()=>Limit(old=>old+24),children:'Show more'}):null]}):null,
+   h('form',{onSubmit:submit,children:j('fieldset',{disabled:busy||!loaded||!all.length,children:[
+    h('legend',{children:'Add a listed prop · all fields required'}),
+    required('Game',{value:g,onChange:e=>{G(e.target.value);clearFrom(1)}},[option('','Select a game'),...options(all,'gameId',r=>r.gameLabel+' · '+date(r.tip))]),
+    required('Player',{value:p,disabled:!gameRows.length,onChange:e=>{P(e.target.value);clearFrom(2)}},[option('','Select a player'),...options(gameRows,'playerId',r=>r.playerLabel)]),
+    required('Stat',{value:m,disabled:!playerRows.length,onChange:e=>{M(e.target.value);clearFrom(3)}},[option('','Select a stat'),...options(playerRows,'market',r=>markets[r.market])]),
+    required('Target type',{value:useSide,onChange:e=>{D(e.target.value);L('')},disabled:m==='DD'||!marketRows.length},[option('','Select a target type'),...options(marketRows,'side',r=>sides[r.side])]),
+    required('Stat line',{value:m==='DD'?'2':l,disabled:m==='DD'||!lineRows.length,onChange:e=>L(e.target.value)},[option('','Select a listed line'),...options(lineRows,'line',r=>String(r.line))]),
+    row?h('small',{children:`Listed at ${row.odds.toFixed(2)} · ${row.book==='pointsbet'?'PointsBet':'bet365'}`}):null,
     h('button',{type:'submit',disabled:!valid||busy||!loaded,children:'Add to TV Mode'})]})}),
    h('p',{role:'status',children:message||error}),
-   h('h2',{children:'Saved entries'}),
-   entries.length?h('ul',{children:rows(entries,slate,entry=>h('button',{type:'button',disabled:busy,onClick:()=>remove(entry),children:'Remove'}))}):h('p',{children:loaded?'No personal entries yet.':'Loading saved entries…'})]});
+   j('section',{'aria-label':'Saved entries',children:[
+    h('h2',{children:'Saved entries'}),
+    entries.length?h('ul',{children:rows(entries,slate,entry=>h('button',{type:'button',disabled:busy,onClick:()=>remove(entry),children:'Remove'}))}):h('p',{children:loaded?'No personal entries yet.':'Loading saved entries…'})]})]});
  }
  return {Page,Strip};
 }
