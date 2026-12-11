@@ -55,7 +55,7 @@ export function espnTrackerPlayers(summary,expectedId){
    const stats={pts:stat(get('points')),reb:stat(get('rebounds')),ast:stat(get('assists')),
     blk:stat(get('blocks')),stl:stat(get('steals')),fgm,fga,fg3m,fg3a};
    const appeared=row.didNotPlay===true?false:(/^\d{1,3}(?::[0-5]\d)?$/.test(minutes)&&/[1-9]/.test(minutes)||
-    Object.values(stats).some(v=>v>0)||row.active===true)?true:null;
+    Object.values(stats).some(v=>v>0))?true:null;
    result.push({id,name,team:String(team.team?.abbreviation??''),appeared,stats});
   }
  }
