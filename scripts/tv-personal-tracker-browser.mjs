@@ -90,7 +90,8 @@ try {
  await pa.bringToFront();
  await pa.goto(origin+tv);
  const strip=pa.getByRole('region',{name:'My Tracker'});
- await strip.getByText('My Tracker (1)',{exact:true}).click();
+ await pa.locator('.tv-member-strip').waitFor();
+ await strip.getByRole('button',{name:'My Tracker (1)',exact:true}).click();
  await strip.getByText('5 so far',{exact:true}).waitFor();
  await strip.getByText('AAA 30 · BBB 35',{exact:true}).waitFor();
  attempts=9;
@@ -98,12 +99,12 @@ try {
  state='post';
  await strip.getByText('Final stat: 7',{exact:true}).waitFor();
  await pa.reload();
- await strip.getByText('My Tracker (1)',{exact:true}).click();
+ await strip.getByRole('button',{name:'My Tracker (1)',exact:true}).click();
  await strip.getByText('Final: target reached',{exact:true}).waitFor();
  await new Promise(r=>setTimeout(r,1500));
  await stop(child);child=await start();
  await pa.reload();
- await strip.getByText('My Tracker (1)',{exact:true}).waitFor();
+ await strip.getByRole('button',{name:'My Tracker (1)',exact:true}).waitFor();
  const after=await (await a.request.get(origin+'/api/home')).json();
  assert.deepEqual(after.entries,before.entries);
  assert.deepEqual(after.career,before.career);
