@@ -42,7 +42,7 @@ Signed: ChatGPT
 
 | Review | Exact-head CI | Physical-device acceptance | Verified live |
 | --- | --- | --- | --- |
-| [Local Bot Race #193](https://github.com/controlmars1-byte/bla-members-bundle/pull/193) | Passed [48506058291](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48506058291) | Pending: warmed Solo, 5 and 20 bots on one phone; no Solo/Ghost save writes | No |
+| [Local Bot Race #193](https://github.com/controlmars1-byte/bla-members-bundle/pull/193) | Passed [48701887372](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48701887372) on `164c3d73` | Pending: warmed Solo, 5, 10 and 20 bots on one phone; no Solo/Ghost save writes | No |
 | [Multiplayer lag #191](https://github.com/controlmars1-byte/bla-members-bundle/pull/191) | Passed [48502813612](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48502813612) | Pending: same-device frame times, update gaps and two-client race sync | No |
 | [Fire Course #118](https://github.com/controlmars1-byte/bla-members-bundle/pull/118) | Passed [48282320711](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48282320711) | Pending: hardware comparison and handset verification; keep existing release hold | No |
 
