@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const js=readFileSync(new URL('../site/assets/index-e710ec1d32.js',import.meta.url),'utf8');
+const css=readFileSync(new URL('../site/tv-tracker/ui.css',import.meta.url),'utf8');
+const a={jsx:(tag,props)=>({tag,props}),jsxs:(tag,props)=>({tag,props})};
+const et=()=>{}, Kl=()=> '11:00 AM AEDT';
+const pick=vm.runInNewContext(js.slice(js.indexOf('function ckMatchupButton('),js.indexOf('function lk('))+'\nckMatchupButton',{a,et,Kl});
+test('fixture cells have two logos and VS, with no live score or clock in the selector',()=>{
+ const row={id:'synthetic',away:'AAA',home:'BBB',logoAway:'light-a',logoAwayDark:'dark-a',logoHome:'light-b',logoHomeDark:'dark-b',state:'in'};
+ let selection;
+ const dark=pick(row,false,false,key=>{selection=key;},false);
+ assert.equal(dark.props.title,'AAA vs BBB');
+ assert.equal(dark.props.children.props.children.length,3);
+ assert.equal(dark.props.children.props.children[0].props.src,'dark-a');
+ assert.equal(dark.props.children.props.children[1].props.children,'vs');
+ dark.props.onClick();assert.equal(selection,'synthetic');
+ const glass=pick({...row,state:'pre'},true,false,()=>{},true);
+ assert.match(glass.props.title,/AEDT/);
+ assert.equal(glass.props.children.props.children[2].props.src,'light-b');
+ assert.equal(glass.props['aria-pressed'],true);
+ assert.match(css,/l1-chip-logo[^{}]*\{[^}]*background:transparent/);
+ assert.match(css,/data-tv-style=d\] \.tv-shell\{background:#fff\}/);
+ assert.match(js,/function ZS\(\)\{return Mm\}/);
+});

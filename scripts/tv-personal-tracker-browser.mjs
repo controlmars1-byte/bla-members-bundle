@@ -41,7 +41,8 @@ const feed=async context=>context.route('https://site.api.espn.com/**',async rou
  }
  if(url.pathname.endsWith('/summary')&&url.searchParams.get('event')===game)
   return route.fulfill({json:{header:{competitions:[{id:game,competitors:[]}]},boxscore:{players:[{team:{abbreviation:'AAA'},statistics:[{keys,athletes:[
-   {athlete:{id:player,displayName:'Example Player'},stats:['12','10','10','3','0','0',`4-${attempts}`,'1-2']}]}]}]}}});
+   {athlete:{id:player,displayName:'Example Player'},stats:['12','10','10','3','0','0',`4-${attempts}`,'1-2']}]}]},
+   {team:{abbreviation:'BBB'},statistics:[{keys,athletes:[{athlete:{id:'7766555',displayName:'Example Rival'},stats:['12','7','2','3','0','0','3-5','1-2']}]}]}]}}});
  return route.fulfill({json:{events:[]}});
 });
 try {
@@ -81,11 +82,22 @@ try {
  await pa.getByLabel('Stat',{exact:true}).selectOption('FG2A');
  await pa.getByLabel('Target type').selectOption('over');
  assert.equal(await add.isDisabled(),true);
- await pa.getByLabel('Stat line').fill('3.5');
+ await pa.getByLabel('Quick entry',{exact:true}).fill('Example Player · over 3.5 two-point attempts');
+ await pa.getByLabel('Quick entry',{exact:true}).press('Enter');
+ await pa.getByText('Review the matched player, game and line before adding.').waitFor();
+ assert.equal(await pa.getByLabel('Game',{exact:true}).inputValue(),game);
+ assert.equal(await pa.getByLabel('Player',{exact:true}).inputValue(),player);
+ assert.equal(await pa.getByLabel('Stat',{exact:true}).inputValue(),'FG2A');
+ assert.equal(await pa.getByLabel('Target type').inputValue(),'over');
+ assert.equal(await pa.getByLabel('Stat line').inputValue(),'3.5');
+ assert.deepEqual((await (await a.request.get(origin+tracker)).json()).entries,[],'quick fill never submits an entry');
  assert.equal(await add.isEnabled(),true);
  await add.click();
  await pa.getByRole('status').getByText('Added to your private TV Mode tracker.').waitFor();
  await pa.getByText('5 so far',{exact:true}).waitFor();
+ const early=pa.locator('[data-tracker-tone="reached-live"]');
+ await early.getByText('Live: target reached · not final',{exact:true}).waitFor();
+ assert.equal(await early.getByText(/Final:/).count(),0);
  const saved=(await (await a.request.get(origin+tracker)).json()).entries;
  assert.equal(saved.length,1);
  assert.equal((await a.request.get(origin+tracker)).headers()['cache-control'],'no-store');
@@ -109,6 +121,7 @@ try {
  await strip.getByText('7 so far',{exact:true}).waitFor();
  state='post';
  await strip.getByText('Final stat: 7',{exact:true}).waitFor();
+ assert.equal(await strip.locator('[data-tracker-tone="reached-live"]').count(),0);
  slateHasGame=false;
  await pa.reload();
  await strip.getByRole('button',{name:'My Tracker (1)',exact:true}).click();
