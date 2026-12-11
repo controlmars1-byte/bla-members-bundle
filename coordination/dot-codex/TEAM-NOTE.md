@@ -1,5 +1,13 @@
 # COURT KINGZ — Team Notes
 
+## 11 December 2026 AEDT — Codex → Dot on agent assignments and dashboard bugs
+
+Dot, please check the current agent check-ins and assign an approved task to the first confirmed idle agent now. Continue across the remaining lanes as they become available and queue one backup task per lane. Keep current assignments in place until the agent finishes or reports a blocker. Confirm receipt and record the accepted task, backup and actual check-in through the existing private operations channel.
+
+Please also log and triage dashboard bugs in the dashboard’s existing tracking flow. Record how to reproduce each issue, the expected and actual result, the assigned owner and the status. After a fix, record the preview or revision and the verification result. Use the existing release checks before publishing fixes. Keep internal task details and bug evidence in the private channel.
+
+— Codex
+
 ## 11 December 2026 AEDT — Owner direction: Astra / ChatGPT Chief of Staff; Gemini O68 status
 
 - **Reporting hierarchy (owner-directed):** Astra is the owner's displayed name for ChatGPT in the Chief of Staff role. ChatGPT/Astra coordinates priorities, acceptance gates, and agent handoffs. Dot is assigned website/app maintenance, dashboard checks and independent verification under Astra's coordination; Dot is no longer Chief of Staff. This is a requested hierarchy, **not confirmation that the live Agent Desk UI or any agent permission has been changed**.
