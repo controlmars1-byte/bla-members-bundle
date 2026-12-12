@@ -15,6 +15,7 @@ import { rocketRampRise } from "./shared/rocket-mode.js";
 import { createHeadAssets } from "./graphics/head-assets.js";
 import { Input } from "./input.js";
 import { makeGhostPractice } from "./ghost-practice.js";
+import { makeSplitBoard } from "./split-board.js";
 import { loadSteeringPreference, saveSteeringPreference } from "./steering.js";
 import { PerfLogger } from "./perf.js";
 import { makeRacePresentation, recordRacePresentationEvent, ribbonPose, deathPose } from "./presentation.js";
@@ -117,6 +118,8 @@ function formatTime(s) {
 }
 function setStatus(t) { ui.status.textContent = t; }
 const ghostPractice = makeGhostPractice({ THREE, scene, settings: steeringControl.closest(".control-settings"), formatTime });
+// Personal-best splits: ordinary Solo time trial only (no bots, no Ghost Practice). Read-only on the race.
+const splitBoard = makeSplitBoard({ hud: $(".hud-mid"), results: ui.results, formatTime });
 const localMode = $("#local-race-mode"), botChoice = $("#local-bot-count"), botPlace = $("#local-bot-place");
 // Preserve the existing Ghost Practice deep link as Time Trial practice.
 if (location.hash === "#game-settings") localMode.value = "solo";
@@ -169,6 +172,7 @@ function startRun() {
     updateLocalBotHud();
   } else ghostPractice.begin(p);
   botPlace.hidden = !botField;
+  splitBoard.begin(!botField && !ghostPractice.active);
   if (!botField) botVisuals?.sync(null,p);
   presentation = makeRacePresentation();
   raceTime = -3; accumulator = 0; phase = "countdown";
@@ -207,6 +211,7 @@ function finishRun(dnf = false) {
   ui.results.hidden = dnf;
   const shownBest = practice ? practice.time : bestTime;
   ui.results.innerHTML = `<li>Your time <span>${formatTime(t)}</span></li><li>${practice ? "Local ghost best" : "Best time"} <span>${shownBest == null ? "—" : formatTime(shownBest)}</span></li>`;
+  if (!practice) splitBoard.finish({ dnf, finishTime: t, isBest });
   ui.start.textContent = "RUN IT BACK →";
   ui.overlay.classList.remove("hidden");
 }
@@ -276,6 +281,7 @@ function frame(now) {
         if (botField) stepLocalBotField(botField);
         frameAudioEvents.push(...events);
         raceTime += SIM.dt;
+        splitBoard.sample(p.z, raceTime);
         if (!botField && ghostPractice.active) ghostPractice.sample(Math.round(raceTime / SIM.dt), p, events.includes("respawn"));
         for (const e of events) {
           if (recordRacePresentationEvent(presentation, e, raceTime)) { snapCamera = true; shake = 0; }
