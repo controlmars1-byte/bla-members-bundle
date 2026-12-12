@@ -14,7 +14,7 @@ test("the existing race menu links to Kingz City without replacing the start act
 
 test("City links resolve to the solo game, optional practice, or the actual Ghost Practice settings", () => {
   const hrefs = Array.from(city.matchAll(/<a [^>]*href="([^"]+)"/g), ([, href]) => href);
-  assert.deepEqual(hrefs.sort(), ["#main", "#training", "../index.html", "../index.html#game-settings", "../starter-training/index.html", "../shot-clock.html?from=training"].sort());
+  assert.deepEqual(hrefs.sort(), ["#main", "#training", "../index.html", "../index.html#game-settings", "../starter-training/index.html", "../shot-clock.html?from=training", "../training/crossover/index.html"].sort());
   for (const anchor of hrefs.filter(href => href.startsWith("#"))) assert.ok(city.includes('id="' + anchor.slice(1) + '"'));
   assert.match(training, /id="starter-training"/);
   assert.match(training, /href="\.\.\/index\.html">Back to Streetball City/);

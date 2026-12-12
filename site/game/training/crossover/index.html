@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crossover Drill • COURT KINGZ</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./screen.js"></script>
+</head>
+<body>
+  <main>
+    <a id="crossover-back" class="back" href="../../kingz-city/index.html#training">← Back to Training Facility</a>
+    <header>
+      <p class="brand">COURT KINGZ / TRAINING</p>
+      <h1>Crossover Drill</h1>
+      <p id="tier">Tier 1 · Street Basics</p>
+      <p>Drive through the highlighted gates. Alternate sides to build your streak. A miss ends the streak, not the drill.</p>
+    </header>
+    <section class="scoreboard" aria-label="Crossover statistics">
+      <div><span>CHAIN</span><strong id="chain">0</strong></div>
+      <div><span>MULTIPLIER</span><strong id="multiplier">×1</strong></div>
+      <div><span>GATES</span><strong id="progress">0 / 8</strong></div>
+    </section>
+    <div class="court" aria-hidden="true">
+      <div class="paint"></div>
+      <div id="gate" class="gate"></div>
+      <div id="kart" class="kart"></div>
+    </div>
+    <progress id="approach" max="1" value="0" aria-label="Time until next gate"></progress>
+    <p id="prompt" aria-live="polite">Start when you’re ready.</p>
+    <div class="controls">
+      <button id="left" type="button" disabled aria-label="Steer left">← Left</button>
+      <button id="start" type="button">Start drill</button>
+      <button id="right" type="button" disabled aria-label="Steer right">Right →</button>
+    </div>
+    <p id="goal" role="status">Build a chain of 3 verified dodges. No time target.</p>
+    <button id="next" type="button" disabled hidden>Start Tier 2</button>
+    <p class="hint">Keyboard: ← / → or A / D. On touch, hold a direction and release to line up. Practice only.</p>
+  </main>
+</body>
+</html>
