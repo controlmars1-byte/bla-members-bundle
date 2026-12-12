@@ -1,0 +1,20 @@
+.ck-kelly-dialog {
+  --ck-kelly-fg: var(--mb-text, #e6edf7);
+  color: var(--ck-kelly-fg);
+  background: var(--mb-panel, #111827);
+  border: 1px solid var(--mb-border, #46566f);
+  border-radius: 14px;
+  box-sizing: border-box;
+  width: min(42rem, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 14px;
+  overflow: auto;
+}
+.ck-kelly-dialog::backdrop { background: rgb(0 0 0 / 70%); }
+.ck-kelly-dialog > .ck-kelly-close { display: block; margin: 0 0 10px auto; }
+.ck-kelly-card { min-width: 0; }
+.ck-kelly-card .ck-kelly-details { overflow-wrap: anywhere; }
+.ck-kelly-card .ck-kelly-context { margin-block: 6px 12px; }
+.ck-kelly-button { margin-top: 4px; }
+.ck-kelly-card .bt-o { min-width: 0; overflow-wrap: anywhere; }
