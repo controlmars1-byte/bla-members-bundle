@@ -1,6 +1,8 @@
 // LOLNBA 3D — M1 solo time trial. Three.js 0.170.0 pinned via import map in index.html.
 
 import * as THREE from "three";
+import { FinishFlairPanel } from "./shot/panel.js";
+import { shouldOfferFinishShot } from "./shot/offer-gate.js";
 import { createCountdownPresenter } from "./shared/race-countdown.js";
 import { makeRaceAudio, pickRaceCue } from "./graphics/race-audio.js";
 import { SPRING_SHORTCUT_TICKS } from "./shared/spring-shortcut.js";
@@ -71,6 +73,8 @@ const ui = {
   overlay: $("#overlay"), kicker: $("#ov-kicker"), title: $("#ov-title"), copy: $("#ov-copy"),
   chars: $("#characters"), results: $("#results"), start: $("#btn-start"), perfBtn: $("#btn-perf"), perf: $("#perf"),
 };
+const finishFlair = new FinishFlairPanel($("#finish-flair")); // #208: optional, record-neutral; offered only by shouldOfferFinishShot
+let finishShotOffered = false;
 const raceAudio = makeRaceAudio();
 const countdown = createCountdownPresenter($("#race-countdown"), () => raceAudio.play("go"));
 const steeringControl = $("#steering-mode");
@@ -118,6 +122,7 @@ const ghostPractice = makeGhostPractice({ THREE, scene, settings: steeringContro
 
 function startRun() {
   raceAudio.unlock(); countdown.reset();
+  finishFlair.clear(); finishShotOffered = false;
   p = makePlayerState(selected.id, ghostPractice.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]);
   ghostPractice.begin(p);
   presentation = makeRacePresentation();
@@ -145,6 +150,10 @@ function finishRun(dnf = false) {
   ui.results.innerHTML = `<li>Your time <span>${formatTime(t)}</span></li><li>${practice ? "Local ghost best" : "Best time"} <span>${shownBest == null ? "—" : formatTime(shownBest)}</span></li>`;
   ui.start.textContent = "RUN IT BACK →";
   ui.overlay.classList.remove("hidden");
+  // #208: offer the optional finish shot only AFTER the Solo result above is settled and saved.
+  if (shouldOfferFinishShot({ dnf, practice, mode: "solo", finished: p.finished === true, finishTime: t, offered: finishShotOffered })) {
+    finishShotOffered = true; finishFlair.offer(selected);
+  }
 }
 
 ui.start.addEventListener("click", startRun);
@@ -228,6 +237,7 @@ function frame(now) {
     }
     if (steps === SIM.maxSubSteps) accumulator = 0; // dropped frames: don't spiral
   }
+  if (phase === "finished") finishFlair.step(dt);
 
   // obstacles animate from raceTime (frozen at 0 before the gun; visible so players can read the course)
   const worldTime = Math.max(0, raceTime);
