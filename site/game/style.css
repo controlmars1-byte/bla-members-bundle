@@ -108,3 +108,16 @@ button:focus-visible,select:focus-visible{outline:2px solid white;outline-offset
 .local-bot-place { display:block; color:#a4f6d7; font-size:.68rem; font-weight:800; white-space:nowrap; }
 .local-bot-place[hidden] { display:none; }
 .results[data-bot-results]:not([hidden]) { max-height:min(31vh,14rem); overflow:auto; }
+
+/* BL-16A personal-best splits: coloured font only, no solid fills. */
+.split-chip { align-self:flex-start; font-size:11px; font-weight:800; letter-spacing:1px; color:#c9d3e6; border:1px solid #52637c; border-radius:999px; padding:2px 9px; text-shadow:0 1px 4px #000c; font-variant-numeric:tabular-nums; }
+.split-chip[hidden] { display:none; }
+.split-chip[data-tone="ahead"] { color:#a7ffb7; border-color:#3fbf6a; }
+.split-chip[data-tone="behind"] { color:#ff9a9a; border-color:#c94a4a; }
+.results .split-board-head { margin-top:6px; color:var(--muted); font-size:.72rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+.results .split-row { font-size:.82rem; }
+.split-delta { font-style:normal; font-weight:800; font-variant-numeric:tabular-nums; }
+.split-delta[data-tone="ahead"] { color:#a7ffb7; }
+.split-delta[data-tone="behind"] { color:#ff9a9a; }
+.split-delta[data-tone="neutral"] { color:#c9d3e6; }
+.results:has(.split-row):not([hidden]) { max-height:min(38vh,16rem); overflow:auto; }
