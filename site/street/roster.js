@@ -16,7 +16,7 @@ export const STREET_PROFILES = Object.freeze({
 
 export const ROSTER = Object.freeze(CHARACTERS.map((c) => Object.freeze({ ...c, street: STREET_PROFILES[c.id] })));
 
-// Private prototype unlocks — gated off by default. Metadata only: no Meshy calls, no external fetches.
+// Private prototype unlocks — gated off by default. Metadata only: no 3D-generation calls and no network requests.
 export const PRIVATE_PROTOTYPE_UNLOCKS = Object.freeze([
   Object.freeze({ id: "chef-curry", name: "Chef Curry", private: true, skin: "#f3c7a1", accent: "#facc15", street: { archetype: "Range Chef", stats: { speed: 7, hops: 6, handles: 8, shooting: 10, defense: 5 }, signature: "backflip-fadeaway" } }),
   Object.freeze({ id: "alien-51", name: "Alien 51", private: true, skin: "#86efac", accent: "#22d3ee", street: { archetype: "Zero-G Flyer", stats: { speed: 8, hops: 10, handles: 6, shooting: 6, defense: 6 }, signature: "vertical-wall-climb" } }),

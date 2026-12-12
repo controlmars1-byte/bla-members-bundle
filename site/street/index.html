@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LOL NBA Street — Cage Prototype</title>
+<style>
+  :root { color-scheme: dark; --cyan:#22d3ee; --pink:#f472b6; --gold:#facc15; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#05020d; color:#e2e8f0; font:14px/1.3 system-ui, sans-serif; display:flex; flex-direction:column; height:100dvh; overflow:hidden; }
+  header { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; padding:8px 12px; border-bottom:1px solid #1e1b4b; }
+  h1 { font-size:16px; margin:0; letter-spacing:.08em; color:var(--gold); text-shadow:0 0 8px var(--gold); }
+  .board { display:flex; gap:10px; align-items:center; font-weight:700; font-size:20px; }
+  .board .t0 { color:var(--cyan); } .board .t1 { color:var(--pink); }
+  #clock { font-size:14px; padding:2px 8px; border:1px solid #334155; border-radius:6px; }
+  .hype { display:flex; gap:12px; flex:1; min-width:260px; }
+  .bar { flex:1; } .bar small { display:block; font-size:11px; opacity:.8; }
+  .track { height:8px; background:#1e1b4b; border-radius:4px; overflow:hidden; }
+  .fill { height:100%; width:0; transition:width .2s; }
+  #hype0 { background:var(--cyan); } #hype1 { background:var(--pink); }
+  .fill.max { background:var(--gold) !important; box-shadow:0 0 10px var(--gold); animation:pulse .5s infinite alternate; }
+  @keyframes pulse { to { opacity:.55; } }
+  .setup { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:6px 12px; font-size:12px; }
+  select, button { background:#111827; color:#e2e8f0; border:1px solid #334155; border-radius:6px; padding:5px 8px; font:inherit; }
+  button#start { border-color:var(--gold); color:var(--gold); }
+  #card { opacity:.75; }
+  main { position:relative; flex:1; min-height:0; }
+  canvas { width:100%; height:100%; display:block; outline:none; }
+  #banner { position:absolute; top:10px; left:0; right:0; text-align:center; font-weight:800; font-size:18px; color:var(--gold); text-shadow:0 0 10px #000, 0 0 8px var(--gold); pointer-events:none; }
+  #chain { position:absolute; bottom:8px; left:12px; font-size:12px; color:var(--cyan); }
+  .help { position:absolute; bottom:8px; right:12px; font-size:11px; opacity:.6; text-align:right; }
+  .touch { display:none; position:absolute; inset:auto 0 32px 0; justify-content:space-between; padding:0 12px; pointer-events:none; }
+  .touch div { display:grid; gap:6px; pointer-events:auto; }
+  .pad { grid-template-columns:repeat(3,48px); } .btns { grid-template-columns:repeat(2,64px); }
+  .touch button { height:48px; font-weight:700; opacity:.85; touch-action:none; }
+  @media (pointer:coarse) { .touch { display:flex; } .help { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>LOL NBA STREET · THE CAGE</h1>
+  <div class="board"><span class="t0" id="score0">0</span><span>–</span><span class="t1" id="score1">0</span><span id="clock">3:00</span></div>
+  <div class="hype">
+    <div class="bar"><small>Your crew · <span id="hypeLabel0"></span></small><div class="track"><div class="fill" id="hype0"></div></div></div>
+    <div class="bar"><small>Their crew · <span id="hypeLabel1"></span></small><div class="track"><div class="fill" id="hype1"></div></div></div>
+  </div>
+</header>
+<div class="setup">
+  <label>Court Kingz baller <select id="character"></select></label>
+  <label><input type="checkbox" id="classic"> Classic 2/3 scoring</label>
+  <button id="start">Start 2v2 · first to 21 (win by 2)</button>
+  <span id="card"></span>
+</div>
+<main>
+  <canvas id="cage" tabindex="0" aria-label="Street cage arena"></canvas>
+  <div id="banner"></div>
+  <div id="chain"></div>
+  <div class="help">Move WASD/Arrows · Jump Space · Shoot J · Pass K · Trick L/Shift (wall run at fence, kick-off at corner posts, Space+L = wall climb) · Fence self-pass B</div>
+  <div class="touch">
+    <div class="pad"><span></span><button data-key="ArrowUp">▲</button><span></span><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div>
+    <div class="btns"><button data-key=" ">JUMP</button><button data-key="j">SHOOT</button><button data-key="k">PASS</button><button data-key="l">TRICK</button></div>
+  </div>
+</main>
+<script type="module" src="./arena.js"></script>
+</body>
+</html>
