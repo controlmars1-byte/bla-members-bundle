@@ -2,6 +2,20 @@
 
 import { normaliseSteering, worldSteerFor } from "./steering.js";
 
+// Menu controls keep their native keyboard behaviour: arrows/type-ahead in selects,
+// Space on checkboxes, Space/Enter on menu buttons and links. Only keys aimed at the
+// race itself (focus on the page/canvas or the in-race touch buttons) drive the kart.
+const NATIVE_FIELD = "input, select, textarea, [contenteditable]:not([contenteditable='false'])";
+const NATIVE_ACTIVATOR = "button, a[href], summary, [role='button']";
+export function keepsNativeKey(e, steeringControl = null) {
+  const t = e?.target;
+  if (!t) return false;
+  if (t === steeringControl) return true;
+  if (typeof t.closest !== "function") return false;
+  if (t.closest(NATIVE_FIELD)) return true;
+  return (e.key === " " || e.key === "Enter") && !!t.closest(NATIVE_ACTIVATOR) && !!t.closest("#overlay, .overlay");
+}
+
 export class Input {
   constructor(opts) {
     this.state = { x: 0, forward: 0, jump: false, dive: false };
@@ -27,7 +41,7 @@ export class Input {
 
   bind() {
     window.addEventListener("keydown", (e) => {
-      if (e.target === this.steeringControl) return; // Keep native keyboard navigation in the selector.
+      if (keepsNativeKey(e, this.steeringControl)) return; // Keep native keyboard navigation in menu controls.
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault();
       if (e.repeat) return;
       this.keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key);
@@ -35,7 +49,9 @@ export class Input {
       document.body.classList.add("has-mouse");
     });
     window.addEventListener("keyup", (e) => this.keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
-    window.addEventListener("blur", () => { this.keys.clear(); this.swipe.remaining = 0; });
+    const releaseAll = () => { this.keys.clear(); this.swipe.remaining = 0; this.touchJump = false; this.touchDive = false; };
+    window.addEventListener("blur", releaseAll);
+    document.addEventListener?.("visibilitychange", () => { if (document.hidden) releaseAll(); });
     window.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") document.body.classList.add("has-mouse"); }, { once: true });
     window.addEventListener("touchstart", () => document.body.classList.remove("has-mouse"), { once: true, passive: true });
 
