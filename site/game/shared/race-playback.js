@@ -4,7 +4,11 @@ const MAX_SAMPLES = 8;
 const MIN_BUFFER = 145;
 const MAX_BUFFER = 325;
 const NETWORK_RESERVE = 65;
-const MAX_FRAME_STEP = 50;
+// BL-26 (Grok 4.7): one render frame may advance the playhead by up to 250ms
+// of real time. The old 50ms cap meant any phone below ~18fps (or any GC/jank
+// hitch) silently lost time every frame, so remote and own karts drifted
+// seconds behind the server and then visibly sped up or snapped forward.
+const MAX_FRAME_STEP = 250;
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 
 export function makeRacePlayback(stepMs) {
