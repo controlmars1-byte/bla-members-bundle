@@ -95,13 +95,16 @@ window.readGhostSmoke=()=>({sceneGhost:scene.getObjectByName("Personal best ghos
       assert.match(await page.locator("#ov-kicker").textContent(),/GHOST PRACTICE/);
       assert.equal(JSON.parse(result.saved).key.seed,result.seed);
       assert.match(await page.locator("#ov-title").textContent(),/New best/);
-      assert.equal(await toast.isVisible(),true);
+      // Read both boxes in one round trip: the notice is a real 3-second timer and slow
+      // software-GL runners can otherwise let it expire between separate locator calls.
+      const boxes=await page.evaluate(()=>{const r=e=>{const b=e?.getBoundingClientRect();return b&&b.height?{y:b.y,height:b.height}:null;};
+        return {toast:r(document.querySelector("#ghost-saved-toast")),start:r(document.querySelector("#btn-start"))};});
+      assert.ok(boxes.toast&&boxes.start,"toast and start control are both laid out");
+      assert.ok(boxes.toast.y+boxes.toast.height<=boxes.start.y,"toast must not overlap result controls");
       assert.equal(await toast.textContent(),"New ghost saved");
       assert.equal(await status.textContent(),"New ghost saved");
       assert.equal(await status.getAttribute("role"),"status");
       assert.equal(await toast.evaluate(node=>getComputedStyle(node).animationName),"none");
-      const toastBox=await toast.boundingBox(), startBox=await page.locator("#btn-start").boundingBox();
-      assert.ok(toastBox.y+toastBox.height<=startBox.y,"toast must not overlap result controls");
       await page.reload();
       await page.waitForFunction(()=>typeof window.readGhostSmoke==="function");
       if (mode==="desktop") await option.check(); else await option.tap();
