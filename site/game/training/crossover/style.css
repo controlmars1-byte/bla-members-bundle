@@ -59,3 +59,7 @@ button:focus-visible { outline: .15rem solid white; outline-offset: .13rem; }
 @media (prefers-reduced-motion: reduce) {
   .gate { top: 58%; }
 }
+
+/* Return link to the Kingz City Training Facility. */
+.back { display:inline-block; min-height:44px; line-height:44px; color:#ffd36b; font-weight:700; text-decoration:none; }
+.back:focus-visible { outline:3px solid #fff; outline-offset:3px; }

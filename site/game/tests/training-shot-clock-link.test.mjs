@@ -10,7 +10,7 @@ test("the Training Facility has exactly one link to the live Shot Clock drill", 
   const training = city.match(/<section id="training"[\s\S]*?<\/section>/)?.[0];
   assert.ok(training);
   const links = Array.from(training.matchAll(/<a [^>]*href="([^"]+)"/g), ([, h]) => h);
-  assert.deepEqual(links, ["../starter-training/index.html", "../shot-clock.html?from=training"]);
+  assert.deepEqual(links, ["../starter-training/index.html", "../shot-clock.html?from=training", "../training/crossover/index.html"]);
   assert.equal((city.match(/shot-clock\.html/g) || []).length, 1);
   // Coming-soon cards stay non-interactive.
   assert.doesNotMatch(city.match(/<section class="preview"[\s\S]*?<\/section>/)[0], /shot-clock/);
