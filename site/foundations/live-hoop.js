@@ -206,7 +206,8 @@ export function mountLiveHoop(container, { notify, verifiedEntry = null, memberI
     const ready = Boolean(progress?.entryReady);
     const parsedLine = ready ? parseEntryThreshold(activeEntry) : null;
     const view = buildThreePmViewState({
-      authenticated,
+      // Only a 401/403 from the feed means signed out; a feed outage does not.
+      authenticated: authenticated || !authBlocked,
       round: { confirmed: ready, goal: ready ? configuredGoal : null },
       feed: {
         ...feed, count: state?.count, verified: state?.lastReceivedAt != null,
@@ -352,6 +353,7 @@ export function mountLiveHoop(container, { notify, verifiedEntry = null, memberI
       const message = timedOut ? 'The feed check timed out. The last known count is retained.' : error.message || 'The NBA feed could not be checked.';
       feedProblem = message;
       if (error.status === 401 || error.status === 403) { authenticated = false; authBlocked = true; signIn.hidden = false; gameSelect.disabled = true; playerSelect.disabled = true; }
+      if (!lastScoreboardAt) { const item = document.createElement('option'); item.value = ''; item.textContent = authBlocked ? 'Sign in to load games' : 'Games unavailable · retrying'; gameSelect.replaceChildren(item); gameSelect.disabled = true; }
       if (state) state = markLiveThreePointUnavailable(state, { reason: message });
       stopAnimations();
       setFeedStatus(message);
