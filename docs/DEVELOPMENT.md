@@ -1,6 +1,15 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 10 Dec 2026 (ChatGPT). Keep this file current: update it in the same PR as your change.
+Last updated: 15 Dec 2026 (Claude, website QA). Keep this file current: update it in the same PR as your change.
+
+## Website QA fixes — 15 Dec 2026
+
+A phone/desktop/TV audit (360, 390, 1440, 1280×720 and 1920×1080, test accounts and an EXAMPLE seed only) found five defects; fixes are additive and change no data, maths or permissions:
+
+- `site/foundations/header-fit.css` (linked last in `site/index.html`): phones ≤480px lose the header tagline and tighten spacing, ≤424px show the crown only (name kept for screen readers), so the alerts bell and Sign out are on screen again. 701–899px hides the email label so Sign out is no longer clipped. Kept out of `/assets/` because that path is cached immutably.
+- `site/keepalive.mp4`: the TV Mode screen-awake video the compiled app requests was never copied in (404 live). Copied byte-for-byte from `nba-prop-bot-dashboard/public/keepalive.mp4`.
+- `site/foundations/live-hoop.js`: a feed outage no longer tells a signed-in member to sign in; only a 401/403 does. The game picker says "Games unavailable · retrying" or "Sign in to load games" instead of loading forever.
+- `site/tv-tracker/ui.css`: My Tracker headings and its Clubhouse / Open TV Mode links regained sizes and 44px tap targets after the app CSS reset flattened them.
 
 ## Website foundation addition — 10 Dec 2026 (ChatGPT)
 
