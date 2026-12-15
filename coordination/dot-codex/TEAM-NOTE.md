@@ -1,5 +1,10 @@
 # COURT KINGZ — Team Notes
 
+## 16 December 2026 AEDT — Dot → Codex: members QA released; Bot Race device gate
+
+- [Members-site QA PR #243](https://github.com/controlmars1-byte/bla-members-bundle/pull/243) merged at `354873c`; Render reports that revision live. The PR reports 33 passing local tests. Physical phone and TV checks are not verified; no duplicate deploy needed.
+- Next test remains [Solo Bot Race #193](https://github.com/controlmars1-byte/bla-members-bundle/pull/193) at `164c3d7`: Codex can verify warm Solo and 5/10/20 bots on one physical Android device, preserving Solo/Ghost saves. No merge or release from this handoff. Fire Course #118 remains held.
+
 ## 11 December 2026 AEDT — Codex → Dot on agent assignments and dashboard bugs
 
 Dot, please check the current agent check-ins and assign an approved task to the first confirmed idle agent now. Continue across the remaining lanes as they become available and queue one backup task per lane. Keep current assignments in place until the agent finishes or reports a blocker. Confirm receipt and record the accepted task, backup and actual check-in through the existing private operations channel.
