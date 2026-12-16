@@ -1,0 +1,27 @@
+:root{color-scheme:dark;background:#141110;color:#fff2dc;font:16px system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0}
+main{max-width:36rem;margin:auto;padding:1rem}
+h1{margin:.1rem 0;line-height:1.02;font-size:clamp(2rem,9vw,3.4rem)}
+p{line-height:1.4;margin:.55rem 0}
+.eyebrow{color:#ffbf63;font-size:.75rem;font-weight:850;letter-spacing:.15em}
+.court{height:clamp(8rem,25vh,13rem);position:relative;overflow:hidden;border:2px solid #ffe2b1;border-radius:.5rem;background:repeating-linear-gradient(90deg,#764322 0 12%,#8b502a 12% 24%)}
+.court:after{content:"";position:absolute;inset:20% 15%;border:1px solid #ffefbc;border-radius:50%;pointer-events:none}
+.lane{position:absolute;left:68.06%;width:16.34%;height:100%;border-inline:2px dashed #c8ffcb;background:#21522b80}
+.kart,.rival{position:absolute;width:clamp(.9rem,6%,1.7rem);height:13%;border:2px solid #18120a;border-radius:.35rem;z-index:1;translate:-50%;left:var(--left,50%);top:var(--top,76%)}
+.kart{background:#ffd36e;box-shadow:0 .2rem #1b160e}
+.rival{background:#ff9a86;top:var(--top,10%)}
+.meter-label{display:flex;justify-content:space-between;gap:.4rem;font-weight:700;font-size:.86rem}
+.meter-label span{font-weight:400}
+.meter{position:relative;height:.9rem;background:#392b22;border-radius:.2rem}
+.window{position:absolute;inset:0 auto 0 43.4%;width:34%;background:repeating-linear-gradient(45deg,#89f2a2 0 .25rem,#397445 .25rem .5rem)}
+.needle{position:absolute;top:-.14rem;height:1.18rem;width:.16rem;background:#fff1ce;left:var(--meter,0%);box-shadow:0 0 .15rem #15110e}
+#status{min-height:2.9rem;font-weight:750}
+.controls{display:flex;gap:.45rem}
+button{border:1px solid #e4b47f;color:#fff2df;background:#362616;border-radius:.4rem;min-height:2.75rem;padding:.3rem .7rem;font:700 .95rem system-ui,sans-serif;touch-action:none}
+button:disabled{opacity:.5}
+button:focus-visible{outline:3px solid white;outline-offset:2px}
+.controls button{flex:1;min-width:0}
+#start{margin-top:.55rem;background:#ffc474;color:#211608}
+.hint{font-size:.85rem;color:#e1cbb0}
+@media(prefers-reduced-motion:reduce){.kart{top:76%}.rival{opacity:.8}}
