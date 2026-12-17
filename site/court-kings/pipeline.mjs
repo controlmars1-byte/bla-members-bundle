@@ -1,7 +1,9 @@
-// Automated daily NBA slate discovery, BALLDONTLIE + ESPN enrichment, and universal prop unifier for Court Kings.
+// Automated daily NBA slate discovery, full 10-market live prop ingestion,
+// 30-team L5/L10 Pace, DvP (#1-#30), 6-zone half-court shot defense, player L10 logs,
+// BALLDONTLIE compatibility, and site prop unifier for Court Kings.
 // Never invents stats, odds, or results: missing inputs stay null ("Unavailable" / neutral 50 baseline).
 
-import { CK_MARKETS, CK_ZONES, ckMarketMeta, normalizeCkMarket, scorePropRow } from './scoring.mjs';
+import { CK_MARKETS, CK_ZONES, normalizeCkMarket, scorePropRow } from './scoring.mjs';
 
 const TEAM_ALIASES = Object.freeze({
   GS: 'GSW', NO: 'NOP', NY: 'NYK', SA: 'SAS', UTAH: 'UTA',
@@ -25,7 +27,26 @@ export function parseMatchupCode(gameText) {
   return { away, home, gameKey: `${away}-${home}`, label: `${away} @ ${home}` };
 }
 
-export function parseOddsPair(rawOdds) {
+export function parseOddsPair(rawOdds, rawDecimal = null) {
+  if (rawDecimal !== null && rawDecimal !== undefined && rawDecimal !== '') {
+    const d = Number(rawDecimal);
+    if (Number.isFinite(d) && d > 1.001 && d <= 1000) {
+      const dec = Math.round(d * 100) / 100;
+      let am = null;
+      if (rawOdds !== null && rawOdds !== undefined && rawOdds !== '') {
+        const s = String(rawOdds).trim().replace(/[−–]/g, '-');
+        if (/^[+-]?\d{3,5}$/.test(s)) {
+          const n = Number(s);
+          am = n > 0 ? `+${n}` : String(n);
+        }
+      }
+      if (!am) {
+        const us = dec >= 2 ? Math.round((dec - 1) * 100) : -Math.round(100 / (dec - 1));
+        am = us > 0 ? `+${us}` : String(us);
+      }
+      return { decimalOdds: dec, americanOdds: am };
+    }
+  }
   if (rawOdds === null || rawOdds === undefined || rawOdds === '') {
     return { decimalOdds: null, americanOdds: null };
   }
@@ -110,6 +131,11 @@ function parseMinutesNum(minVal) {
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
+function parseDashPair(str) {
+  const m = /^(\d+)-(\d+)$/.exec(String(str ?? '').trim());
+  return m ? [Number(m[1]), Number(m[2])] : [0, 0];
+}
+
 function statForMarket(market, box) {
   const n = k => (typeof box?.[k] === 'number' && Number.isFinite(box[k]) ? box[k] : 0);
   switch (market) {
@@ -140,15 +166,41 @@ function formatEtDate(ms, offsetDays = 0) {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
+export function classifyHalfCourtZone(x, y, pointsAttempted) {
+  if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  if (Math.abs(x) > 100 || Math.abs(y) > 100 || y > 47) return null;
+  if (pointsAttempted === 3) {
+    if (y <= 14 && x <= 8) return 'leftCorner';
+    if (y <= 14 && x >= 42) return 'rightCorner';
+    return 'aboveArc';
+  }
+  if (pointsAttempted === 2) {
+    const dist = Math.hypot(x - 25, Math.max(0, y));
+    if (dist <= 4.75) return 'rim';
+    if (Math.abs(x - 25) <= 8 && y <= 19) return 'paint';
+    return 'midRange';
+  }
+  return null;
+}
+
+async function mapBatched(items, batchSize, worker) {
+  const out = [];
+  for (let i = 0; i < items.length; i += batchSize) {
+    const chunk = items.slice(i, i + batchSize);
+    const res = await Promise.all(chunk.map(item => worker(item).catch(() => null)));
+    out.push(...res);
+  }
+  return out;
+}
+
 /**
  * Computes L5 and L10 team pace (possessions per 48 min) and Opponent DvP ranks (#1-#30)
- * from verified final BALLDONTLIE player box score rows.
+ * from verified final BALLDONTLIE player box score rows (used when BDL stat rows are provided).
  */
 export function buildTeamAnalyticsFromStats(statRows) {
   if (!Array.isArray(statRows) || !statRows.length) {
     return { teamPace: new Map(), dvpRanks: new Map() };
   }
-  // Group box rows by game_id -> team_id
   const games = new Map();
   for (const r of statRows) {
     const g = r?.game;
@@ -178,11 +230,14 @@ export function buildTeamAnalyticsFromStats(statRows) {
     tEntry.players.push({ pos: posBucket(r?.player?.position), row: r, mins });
   }
 
-  // Compute per-team game pace history & opponent allowed by position
-  const teamGamePaces = new Map(); // tri -> [{ date, pace }]
-  const oppAllowed = new Map(); // `${oppTri}|${posGroup}|${market}` -> { sum, games: Set }
+  return finalizeAnalyticsFromGames([...games.values()]);
+}
 
-  for (const g of games.values()) {
+function finalizeAnalyticsFromGames(gameEntries, zoneDefenseTotals = null) {
+  const teamGamePaces = new Map();
+  const oppAllowed = new Map();
+
+  for (const g of gameEntries) {
     const sides = [...g.teams.values()];
     if (sides.length !== 2) continue;
     const [t1, t2] = sides;
@@ -190,9 +245,9 @@ export function buildTeamAnalyticsFromStats(statRows) {
     const poss2 = t2.fga + 0.44 * t2.fta - t2.oreb + t2.turnover;
     if (poss1 > 40 && poss2 > 40) {
       const avgPoss = (poss1 + poss2) / 2;
-      const teamMinutes = Math.max(240, (t1.min + t2.min) / 2);
-      const pace48 = (avgPoss / (teamMinutes / 5)) * 48;
-      if (pace48 >= 80 && pace48 <= 120) {
+      const gameMins = g.gameMinutes || Math.max(48, Math.round(((t1.min + t2.min) / 10) / 5) * 5 || 48);
+      const pace48 = (avgPoss / gameMins) * 48;
+      if (pace48 >= 80 && pace48 <= 122) {
         for (const t of sides) {
           const arr = teamGamePaces.get(t.tri) || [];
           arr.push({ date: g.date, pace: pace48 });
@@ -201,7 +256,6 @@ export function buildTeamAnalyticsFromStats(statRows) {
       }
     }
 
-    // DvP aggregation: what t1 allowed to t2's players, and t2 allowed to t1's players
     for (const [defTeam, offTeam] of [[t1, t2], [t2, t1]]) {
       const broadTotals = { G: {}, F: {}, C: {} };
       for (const p of offTeam.players) {
@@ -240,7 +294,6 @@ export function buildTeamAnalyticsFromStats(statRows) {
     teamPace.set(tri, { l5: avg(l5Slice), l10: avg(l10Slice), sample: l10Slice.length });
   }
 
-  // Rank teams 1..N (scaled to 1..30 when all 30 teams present; #1 = lowest allowed, #30 = highest allowed)
   const dvpRanks = new Map();
   const posGroups = ['PG', 'SG', 'SF', 'PF', 'C', 'G', 'F'];
   for (const pos of posGroups) {
@@ -249,7 +302,7 @@ export function buildTeamAnalyticsFromStats(statRows) {
       const entries = [];
       for (const [k, rec] of oppAllowed) {
         const [tri, kPos, kMkt] = k.split('|');
-        if (kPos === pos && kMkt === m.id && rec.count >= 2) {
+        if (kPos === pos && kMkt === m.id && rec.count >= 1.5) {
           entries.push({ tri, perGame: rec.sum / rec.count });
         }
       }
@@ -267,13 +320,33 @@ export function buildTeamAnalyticsFromStats(statRows) {
     }
   }
 
-  return { teamPace, dvpRanks };
+  // Rank opponent FG% allowed per half-court shot zone (#1 = lowest FG% allowed, #30 = highest FG% allowed)
+  const zoneDefenseRanks = new Map();
+  if (zoneDefenseTotals instanceof Map) {
+    for (const z of CK_ZONES) {
+      const list = [];
+      for (const [tri, byZone] of zoneDefenseTotals) {
+        const zRec = byZone[z.id];
+        if (zRec && zRec.fga >= 6) {
+          list.push({ tri, fgPct: (zRec.fgm / zRec.fga) * 100, fga: zRec.fga });
+        }
+      }
+      if (list.length < 4) continue;
+      list.sort((a, b) => a.fgPct - b.fgPct);
+      const n = list.length;
+      list.forEach((item, idx) => {
+        const rank = n === 30 ? idx + 1 : Math.max(1, Math.min(30, Math.round(1 + (idx / Math.max(1, n - 1)) * 29)));
+        zoneDefenseRanks.set(`${item.tri}|${z.id}`, {
+          rank,
+          oppFgPct: Math.round(item.fgPct * 10) / 10,
+        });
+      });
+    }
+  }
+
+  return { teamPace, dvpRanks, zoneDefenseRanks };
 }
 
-/**
- * Converts existing research doc (`props`, `alerts`, `testerCards`) and Tiffany_AI `markets`
- * into normalized Court Kings candidate prop rows without inventing prices or stats.
- */
 export function extractSitePropCandidates({ researchDoc, testerCards = [], tiffanyMarkets = [], nowMs = Date.now() }) {
   const candidates = new Map();
   const addCandidate = raw => {
@@ -294,7 +367,7 @@ export function extractSitePropCandidates({ researchDoc, testerCards = [], tiffa
     const dedupeKey = `${cleanPlayerKey(player)}|${gameKey || gameLabel}|${market}|${parsedLine.side}|${parsedLine.line}`;
     const existing = candidates.get(dedupeKey);
     if (existing) {
-      if ((decimalOdds && (!existing.decimalOdds || decimalOdds > existing.decimalOdds))) {
+      if (decimalOdds && (!existing.decimalOdds || decimalOdds > existing.decimalOdds)) {
         existing.decimalOdds = decimalOdds;
         existing.americanOdds = americanOdds;
         existing.bookmaker = raw.bookmaker || existing.bookmaker;
@@ -306,7 +379,6 @@ export function extractSitePropCandidates({ researchDoc, testerCards = [], tiffa
       return;
     }
 
-    // Extract hits/misses if exactSplits.l10 is already verified on the card
     let hits = null, misses = null, sampleSize = null, l10Pct = null;
     const l10Split = raw.exactSplits?.l10;
     if (l10Split && Number.isInteger(l10Split.hit) && Number.isInteger(l10Split.of) && l10Split.of > 0) {
@@ -318,7 +390,6 @@ export function extractSitePropCandidates({ researchDoc, testerCards = [], tiffa
       l10Pct = raw.l10;
     }
 
-    // Extract verified shot-zone attempts if shotChartInputs are attached
     let zones = null;
     const l5Zones = raw.shotChartInputs?.lastFive?.zones;
     const h2hZones = raw.shotChartInputs?.headToHead?.zones;
@@ -332,7 +403,6 @@ export function extractSitePropCandidates({ researchDoc, testerCards = [], tiffa
         const att = a1 + a2;
         const made = m1 + m2;
         if (att > 0) {
-          // Estimate zone defensive rank from FG% allowed in H2H/recent verified shots when full league shot rank is absent
           const fgPct = (made / att) * 100;
           const estRank = Math.max(1, Math.min(30, Math.round(1 + ((fgPct - 28) / 40) * 29)));
           zones[z.id] = { fga: att, fgm: made, oppFgPct: Math.round(fgPct * 10) / 10, oppRank: estRank };
@@ -382,83 +452,62 @@ export function extractSitePropCandidates({ researchDoc, testerCards = [], tiffa
   for (const r of Array.isArray(researchDoc?.props) ? researchDoc.props : []) {
     if (!r || typeof r !== 'object') continue;
     addCandidate({
-      id: r.id,
-      player: r.player,
-      team: r.team,
-      game: r.game,
-      tipAEDT: r.tipAEDT || r.tipUTC,
-      market: r.market || r.prop,
-      side: r.side === 'under' ? 'under' : 'over',
-      line: r.line,
-      odds: r.odds,
+      id: r.id, player: r.player, team: r.team, game: r.game,
+      tipAEDT: r.tipAEDT || r.tipUTC, market: r.market || r.prop,
+      side: r.side === 'under' ? 'under' : 'over', line: r.line, odds: r.odds,
       bookmaker: r.bookmaker || r.bookie || r.book || null,
-      l10: r.l10,
-      exactSplits: r.exactSplits,
-      source: "Today's Props",
-      coinEligible: true,
+      l10: r.l10, exactSplits: r.exactSplits,
+      source: "Today's Props", coinEligible: true,
     });
   }
 
   for (const r of Array.isArray(researchDoc?.alerts) ? researchDoc.alerts : []) {
     if (!r || typeof r !== 'object') continue;
     addCandidate({
-      id: r.id,
-      player: r.player,
-      team: r.team,
-      game: r.game,
-      tipAEDT: r.tipAEDT || r.tipUTC,
-      market: r.prop || r.market,
-      side: r.side,
-      line: r.line,
-      odds: r.odds,
+      id: r.id, player: r.player, team: r.team, game: r.game,
+      tipAEDT: r.tipAEDT || r.tipUTC, market: r.prop || r.market,
+      side: r.side, line: r.line, odds: r.odds,
       bookmaker: r.bookmaker || r.bookie || r.book || null,
-      l10: r.l10,
-      exactSplits: r.exactSplits,
-      source: 'AI Watching',
-      coinEligible: true,
+      l10: r.l10, exactSplits: r.exactSplits,
+      source: 'AI Watching', coinEligible: true,
     });
   }
 
   for (const r of Array.isArray(testerCards) ? testerCards : []) {
     if (!r || typeof r !== 'object') continue;
     addCandidate({
-      id: r.id,
-      player: r.player,
-      team: r.team,
-      game: r.game,
-      tipAEDT: r.tipAEDT,
-      market: r.market,
-      line: r.line,
-      odds: r.odds,
-      bookmaker: r.bookmaker || null,
-      l10: r.l10,
-      exactSplits: r.exactSplits,
+      id: r.id, player: r.player, team: r.team, game: r.game,
+      tipAEDT: r.tipAEDT, market: r.market, line: r.line, odds: r.odds,
+      bookmaker: r.bookmaker || null, l10: r.l10, exactSplits: r.exactSplits,
       shotChartInputs: r.shotChartInputs,
-      source: 'AI Watching Card',
-      coinEligible: false,
+      source: 'AI Watching Card', coinEligible: false,
     });
   }
 
   for (const m of Array.isArray(tiffanyMarkets) ? tiffanyMarkets : []) {
     if (!m || typeof m !== 'object' || m.status !== 'open') continue;
     addCandidate({
-      id: `blt-${m.id}`,
-      marketId: m.id,
-      player: m.player,
-      game: m.game,
-      tipUTC: m.tipUTC,
-      market: m.market,
-      side: m.side,
-      line: m.lineNum,
-      odds: m.odds,
-      bookmaker: 'Tiffany_AI',
-      source: 'Tiffany_AI Board',
-      coinEligible: true,
+      id: `blt-${m.id}`, marketId: m.id, player: m.player, game: m.game,
+      tipUTC: m.tipUTC, market: m.market, side: m.side, line: m.lineNum, odds: m.odds,
+      bookmaker: 'Tiffany_AI', source: 'Tiffany_AI Board', coinEligible: true,
     });
   }
 
   return [...candidates.values()];
 }
+
+const ESPN_PROP_TYPE_MAP = Object.freeze({
+  'Total Points': 'pts',
+  'Total Rebounds': 'reb',
+  'Total Assists': 'ast',
+  'Total 3-Point Field Goals': 'fg3m',
+  'Total Points, Rebounds, and Assists': 'pra',
+  'Total Points and Rebounds': 'pr',
+  'Total Points and Assists': 'pa',
+  'Total Assists and Rebounds': 'ra',
+  'Total Steals': 'stl',
+  'Total Blocks': 'blk',
+});
 
 const BDL_PROP_MARKET_MAP = Object.freeze({
   points: 'pts',
@@ -474,140 +523,400 @@ const BDL_PROP_MARKET_MAP = Object.freeze({
   blocks: 'blk',
 });
 
-/**
- * Stateful automated daily Court Kings slate manager with TTL caching + background refresh.
- */
 export function createCourtKingsSlateService({
   getBdlKey = () => process.env.BALLDONTLIE_API_KEY || '',
   fetchImpl = globalThis.fetch,
   now = () => new Date(),
   ttlMs = 15 * 60 * 1000,
-  analyticsTtlMs = 2 * 60 * 60 * 1000,
+  analyticsTtlMs = 45 * 60 * 1000,
+  rosterTtlMs = 30 * 60 * 1000,
 } = {}) {
   let cachedExternal = null;
   let cachedExternalAt = 0;
   let inflightExternal = null;
+
   let cachedAnalytics = null;
   let cachedAnalyticsAt = 0;
+  let cachedRosters = null;
+  let cachedRostersAt = 0;
+  const completedGameCache = new Map(); // eventId -> parsed completed game analytics object
+
+  async function fetchJsonSafe(url, headers = { Accept: 'application/json' }, timeoutMs = 7000) {
+    if (typeof fetchImpl !== 'function') return null;
+    try {
+      const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+      return res.ok ? await res.json() : null;
+    } catch {
+      return null;
+    }
+  }
 
   async function bdlGet(path, params, apiKey) {
     if (!apiKey || typeof fetchImpl !== 'function') return null;
     const url = new URL(path, 'https://api.balldontlie.io');
     for (const [k, v] of params) url.searchParams.append(k, String(v));
-    const res = await fetchImpl(url, {
-      headers: { Accept: 'application/json', Authorization: apiKey.trim() },
-      redirect: 'error',
-      signal: AbortSignal.timeout(7500),
-    });
-    if (!res.ok) return null;
-    return res.json();
+    return fetchJsonSafe(url, { Accept: 'application/json', Authorization: apiKey.trim() }, 7000);
   }
 
-  async function espnScoreboard(dates) {
-    if (typeof fetchImpl !== 'function') return [];
-    const games = [];
-    for (const d of dates) {
-      try {
-        const ymd = d.replace(/-/g, '');
-        const res = await fetchImpl(
-          `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${ymd}`,
-          { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(5500) }
-        );
-        if (!res.ok) continue;
-        const json = await res.json();
-        for (const ev of Array.isArray(json?.events) ? json.events : []) {
-          const comp = ev?.competitions?.[0];
-          const awayC = comp?.competitors?.find(c => c.homeAway === 'away');
-          const homeC = comp?.competitors?.find(c => c.homeAway === 'home');
-          const away = normalizeTeamTri(awayC?.team?.abbreviation || '');
-          const home = normalizeTeamTri(homeC?.team?.abbreviation || '');
-          const state = ev?.status?.type?.state;
-          if (!away || !home || state === 'post') continue;
-          games.push({
-            espnGameId: String(ev.id || ''),
-            away,
-            home,
-            gameKey: `${away}-${home}`,
-            label: `${away} @ ${home}`,
-            tipISO: ev.date ? new Date(ev.date).toISOString() : null,
-            state: state || 'pre',
-          });
-        }
-      } catch {
-        // Ignore transient ESPN network errors; fail gracefully
-      }
+  async function refreshRosters(teamIds, nowMs) {
+    if (cachedRosters && nowMs - cachedRostersAt < rosterTtlMs && cachedRosters.byId.size >= 100) {
+      return cachedRosters;
     }
-    const unique = new Map();
-    for (const g of games) if (!unique.has(g.gameKey)) unique.set(g.gameKey, g);
-    return [...unique.values()];
-  }
+    const ids = teamIds.length ? teamIds : Array.from({ length: 30 }, (_, i) => String(i + 1));
+    const byId = new Map();
+    const byKey = new Map();
 
-  async function refreshAnalytics(apiKey, nowMs) {
-    if (cachedAnalytics && nowMs - cachedAnalyticsAt < analyticsTtlMs) return cachedAnalytics;
-    if (!apiKey) return { teamPace: new Map(), dvpRanks: new Map(), playerLogs: new Map(), playerMeta: new Map() };
-
-    const endDay = formatEtDate(nowMs, 0);
-    const startDay = formatEtDate(nowMs, -24);
-    const statRows = [];
-    let cursor = null;
-    for (let page = 0; page < 8; page++) {
-      const params = [
-        ['start_date', startDay],
-        ['end_date', endDay],
-        ['per_page', '100'],
-        ['postseason', 'false'],
-      ];
-      if (cursor !== null) params.push(['cursor', String(cursor)]);
-      const json = await bdlGet('/v1/stats', params, apiKey).catch(() => null);
-      if (!Array.isArray(json?.data) || !json.data.length) break;
-      statRows.push(...json.data);
-      cursor = json?.meta?.next_cursor ?? null;
-      if (cursor === null) break;
-    }
-
-    const { teamPace, dvpRanks } = buildTeamAnalyticsFromStats(statRows);
-    const playerLogs = new Map();
-    const playerMeta = new Map();
-
-    // Build per-player recent non-DNP logs (newest first)
-    const sortedRows = [...statRows].sort((a, b) => String(b?.game?.date || '').localeCompare(String(a?.game?.date || '')));
-    for (const r of sortedRows) {
-      const g = r?.game;
-      if (!g || (g.status_state !== 'final' && g.status !== 'Final') || g.postponed === true) continue;
-      const mins = parseMinutesNum(r.min);
-      const played = mins > 0 || ['fga', 'fgm', 'reb', 'ast', 'stl', 'blk'].some(k => Number(r[k]) > 0);
-      if (!played) continue;
-      const fullName = `${r?.player?.first_name || ''} ${r?.player?.last_name || ''}`.trim();
-      const pKey = cleanPlayerKey(fullName);
-      if (!pKey) continue;
-      const teamTri = normalizeTeamTri(r?.team?.abbreviation || '');
-      if (!playerMeta.has(pKey)) {
-        playerMeta.set(pKey, {
-          bdlPlayerId: r.player.id,
-          name: fullName,
+    await mapBatched(ids, 10, async tid => {
+      const j = await fetchJsonSafe(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${tid}/roster`);
+      const teamTri = normalizeTeamTri(j?.team?.abbreviation || '');
+      for (const a of Array.isArray(j?.athletes) ? j.athletes : []) {
+        const aid = String(a?.id || '');
+        const name = String(a?.fullName || a?.displayName || '').trim();
+        if (!aid || !name) continue;
+        const injStatus = String(a?.injuries?.[0]?.status || '').trim();
+        const isOut = /^out$/i.test(injStatus);
+        const isQ = /^(questionable|day-to-day|doubtful)$/i.test(injStatus);
+        const info = {
+          espnPlayerId: aid,
+          name,
+          playerKey: cleanPlayerKey(name),
           team: teamTri,
-          position: posBucket(r?.player?.position || ''),
-        });
+          teamId: String(tid),
+          position: posBucket(a?.position?.abbreviation || ''),
+          status: isOut ? 'Out' : isQ ? 'Q' : 'Active',
+          questionable: isQ,
+        };
+        byId.set(aid, info);
+        byKey.set(info.playerKey, info);
       }
-      const list = playerLogs.get(pKey) || [];
-      if (list.length < 10 && !list.some(x => x.gameId === g.id)) {
-        list.push({
-          gameId: g.id,
-          date: String(g.date || '').slice(5).replace('-', '/'),
-          isoDate: String(g.date || ''),
-          teamId: r?.team?.id,
-          homeTeamId: g.home_team_id,
-          visitorTeamId: g.visitor_team_id,
-          minutes: mins,
-          box: r,
-        });
-        playerLogs.set(pKey, list);
+    });
+
+    cachedRosters = { byId, byKey };
+    cachedRostersAt = nowMs;
+    return cachedRosters;
+  }
+
+  function parseCompletedSummary(eventId, gameDate, summary) {
+    const teamBoxes = Array.isArray(summary?.boxscore?.teams) ? summary.boxscore.teams : [];
+    const playerGroups = Array.isArray(summary?.boxscore?.players) ? summary.boxscore.players : [];
+    if (teamBoxes.length !== 2 || playerGroups.length !== 2) return null;
+
+    const teamIdToTri = new Map();
+    const teams = new Map();
+
+    for (const tb of teamBoxes) {
+      const tid = String(tb?.team?.id || '');
+      const tri = normalizeTeamTri(tb?.team?.abbreviation || '');
+      if (!tid || !tri) return null;
+      teamIdToTri.set(tid, tri);
+      const statMap = Object.fromEntries((tb.statistics || []).map(s => [s.name, s.displayValue]));
+      const [, fga] = parseDashPair(statMap['fieldGoalsMade-fieldGoalsAttempted']);
+      const [, fta] = parseDashPair(statMap['freeThrowsMade-freeThrowsAttempted']);
+      const oreb = Number(statMap.offensiveRebounds) || 0;
+      const tov = Number(statMap.totalTurnovers || statMap.turnovers) || 0;
+      teams.set(tid, { teamId: tid, tri, min: 0, fga, fta, oreb, turnover: tov, players: [] });
+    }
+
+    const playerAppearances = [];
+    for (const pg of playerGroups) {
+      const tid = String(pg?.team?.id || '');
+      const tri = normalizeTeamTri(pg?.team?.abbreviation || '') || teamIdToTri.get(tid) || '';
+      const oppTri = [...teamIdToTri.values()].find(t => t !== tri) || '';
+      const tEntry = teams.get(tid);
+      if (!tEntry) continue;
+
+      for (const statBlock of pg.statistics || []) {
+        const keys = Array.isArray(statBlock.keys) ? statBlock.keys : [];
+        const idxOf = k => keys.indexOf(k);
+        for (const row of statBlock.athletes || []) {
+          if (row?.didNotPlay) continue;
+          const aid = String(row?.athlete?.id || '');
+          const name = String(row?.athlete?.displayName || '').trim();
+          const pos = posBucket(row?.athlete?.position?.abbreviation || '');
+          const stats = Array.isArray(row?.stats) ? row.stats : [];
+          const mins = parseMinutesNum(stats[idxOf('minutes')]);
+          const pts = Number(stats[idxOf('points')]) || 0;
+          const [fgm, fga] = parseDashPair(stats[idxOf('fieldGoalsMade-fieldGoalsAttempted')]);
+          const [fg3m, fg3a] = parseDashPair(stats[idxOf('threePointFieldGoalsMade-threePointFieldGoalsAttempted')]);
+          const reb = Number(stats[idxOf('rebounds')]) || 0;
+          const ast = Number(stats[idxOf('assists')]) || 0;
+          const stl = Number(stats[idxOf('steals')]) || 0;
+          const blk = Number(stats[idxOf('blocks')]) || 0;
+
+          if (mins <= 0 && pts + fga + reb + ast + stl + blk === 0) continue;
+          tEntry.min += mins;
+          const box = { pts, reb, ast, fg3m, fg3a, fgm, fga, stl, blk };
+          tEntry.players.push({ pos, row: box, mins });
+
+          if (aid && name) {
+            playerAppearances.push({
+              espnPlayerId: aid,
+              playerKey: cleanPlayerKey(name),
+              name,
+              team: tri,
+              opp: oppTri,
+              position: pos,
+              date: String(gameDate || '').slice(5).replace('-', '/'),
+              isoDate: String(gameDate || ''),
+              gameId: String(eventId),
+              minutes: mins,
+              box,
+            });
+          }
+        }
       }
     }
 
-    cachedAnalytics = { teamPace, dvpRanks, playerLogs, playerMeta };
-    cachedAnalyticsAt = nowMs;
-    return cachedAnalytics;
+    const comp = summary?.header?.competitions?.[0];
+    const periods = Number(comp?.status?.period) || 4;
+    const gameMinutes = 48 + Math.max(0, periods - 4) * 5;
+
+    // Parse half-court shot zones from play-by-play
+    const playerShots = []; // { espnPlayerId, playerKey, zone, made }
+    const defShots = []; // { defTri, zone, made }
+    for (const play of Array.isArray(summary?.plays) ? summary.plays : []) {
+      if (!play?.shootingPlay || (play.pointsAttempted !== 2 && play.pointsAttempted !== 3)) continue;
+      const zone = classifyHalfCourtZone(play.coordinate?.x, play.coordinate?.y, play.pointsAttempted);
+      if (!zone) continue;
+      const made = Boolean(play.scoringPlay);
+      const offTid = String(play?.team?.id || '');
+      const offTri = teamIdToTri.get(offTid);
+      const defTri = offTri ? [...teamIdToTri.values()].find(t => t !== offTri) : null;
+      if (defTri) defShots.push({ defTri, zone, made });
+      const shooterId = String(play?.participants?.[0]?.athlete?.id || '');
+      if (shooterId) playerShots.push({ espnPlayerId: shooterId, zone, made });
+    }
+
+    return {
+      id: String(eventId),
+      date: String(gameDate || ''),
+      gameMinutes,
+      teams,
+      playerAppearances,
+      playerShots,
+      defShots,
+    };
+  }
+
+  async function refreshCompletedAnalytics(apiKey, nowMs) {
+    if (cachedAnalytics && nowMs - cachedAnalyticsAt < analyticsTtlMs) return cachedAnalytics;
+
+    // 1. Discover completed NBA games across the last 28 days via ESPN scoreboards
+    const lookbackDays = Array.from({ length: 28 }, (_, idx) => formatEtDate(nowMs, -(idx + 1)));
+    const scoreboards = await mapBatched(lookbackDays, 14, async d => {
+      const ymd = d.replace(/-/g, '');
+      const json = await fetchJsonSafe(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${ymd}`, undefined, 5500);
+      return { date: d, events: Array.isArray(json?.events) ? json.events : [] };
+    });
+
+    const finalEvents = [];
+    const seenEventIds = new Set();
+    for (const sb of scoreboards) {
+      if (!sb) continue;
+      for (const ev of sb.events) {
+        const eid = String(ev?.id || '');
+        if (!eid || seenEventIds.has(eid) || ev?.status?.type?.state !== 'post') continue;
+        seenEventIds.add(eid);
+        finalEvents.push({ id: eid, date: sb.date });
+      }
+    }
+
+    // Cap to 185 most recent final games (~11-12 games per NBA team -> full n=10 player & team windows)
+    const targetFinals = finalEvents.slice(0, 185);
+    const missingFinals = targetFinals.filter(e => !completedGameCache.has(e.id));
+    await mapBatched(missingFinals, 20, async ev => {
+      const summary = await fetchJsonSafe(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${ev.id}`, undefined, 6500);
+      const parsed = summary ? parseCompletedSummary(ev.id, ev.date, summary) : null;
+      if (parsed) completedGameCache.set(ev.id, parsed);
+    });
+    // Bound cache size
+    if (completedGameCache.size > 260) {
+      const keys = [...completedGameCache.keys()];
+      for (const oldKey of keys.slice(0, keys.length - 210)) completedGameCache.delete(oldKey);
+    }
+
+    const parsedGames = targetFinals.map(e => completedGameCache.get(e.id)).filter(Boolean);
+
+    if (parsedGames.length) {
+      const zoneDefenseTotals = new Map(); // tri -> { rim: {fgm, fga}, ... }
+      const playerZoneTotals = new Map(); // espnPlayerId -> { rim: {fgm, fga}, ... }
+      const playerLogsById = new Map();
+      const playerLogsByKey = new Map();
+      const playerMeta = new Map();
+
+      // Sort newest first so player logs slice cleanly to L10
+      parsedGames.sort((a, b) => b.date.localeCompare(a.date));
+
+      for (const g of parsedGames) {
+        for (const ds of g.defShots) {
+          let rec = zoneDefenseTotals.get(ds.defTri);
+          if (!rec) {
+            rec = Object.fromEntries(CK_ZONES.map(z => [z.id, { fgm: 0, fga: 0 }]));
+            zoneDefenseTotals.set(ds.defTri, rec);
+          }
+          rec[ds.zone].fga += 1;
+          if (ds.made) rec[ds.zone].fgm += 1;
+        }
+        for (const ps of g.playerShots) {
+          let rec = playerZoneTotals.get(ps.espnPlayerId);
+          if (!rec) {
+            rec = Object.fromEntries(CK_ZONES.map(z => [z.id, { fgm: 0, fga: 0 }]));
+            playerZoneTotals.set(ps.espnPlayerId, rec);
+          }
+          rec[ps.zone].fga += 1;
+          if (ps.made) rec[ps.zone].fgm += 1;
+        }
+        for (const app of g.playerAppearances) {
+          if (!playerMeta.has(app.playerKey)) {
+            playerMeta.set(app.playerKey, {
+              espnPlayerId: app.espnPlayerId,
+              name: app.name,
+              team: app.team,
+              position: app.position,
+            });
+          }
+          const listId = playerLogsById.get(app.espnPlayerId) || [];
+          if (listId.length < 10 && !listId.some(x => x.gameId === app.gameId)) {
+            listId.push(app);
+            playerLogsById.set(app.espnPlayerId, listId);
+          }
+          const listKey = playerLogsByKey.get(app.playerKey) || [];
+          if (listKey.length < 10 && !listKey.some(x => x.gameId === app.gameId)) {
+            listKey.push(app);
+            playerLogsByKey.set(app.playerKey, listKey);
+          }
+        }
+      }
+
+      const { teamPace, dvpRanks, zoneDefenseRanks } = finalizeAnalyticsFromGames(parsedGames, zoneDefenseTotals);
+      cachedAnalytics = {
+        teamPace,
+        dvpRanks,
+        zoneDefenseRanks,
+        playerZoneTotals,
+        playerLogsById,
+        playerLogsByKey,
+        playerMeta,
+      };
+      cachedAnalyticsAt = nowMs;
+      return cachedAnalytics;
+    }
+
+    // Fallback to BALLDONTLIE /v1/stats when ESPN summaries are absent (e.g. unit test mocks)
+    if (apiKey) {
+      const endDay = formatEtDate(nowMs, 0);
+      const startDay = formatEtDate(nowMs, -21);
+      const json = await bdlGet('/v1/stats', [['start_date', startDay], ['end_date', endDay], ['per_page', '100'], ['postseason', 'false']], apiKey);
+      const statRows = Array.isArray(json?.data) ? json.data : [];
+      const { teamPace, dvpRanks } = buildTeamAnalyticsFromStats(statRows);
+      const playerLogsByKey = new Map();
+      const playerMeta = new Map();
+      for (const r of [...statRows].sort((a, b) => String(b?.game?.date || '').localeCompare(String(a?.game?.date || '')))) {
+        const g = r?.game;
+        if (!g || (g.status_state !== 'final' && g.status !== 'Final') || g.postponed === true) continue;
+        const mins = parseMinutesNum(r.min);
+        const fullName = `${r?.player?.first_name || ''} ${r?.player?.last_name || ''}`.trim();
+        const pKey = cleanPlayerKey(fullName);
+        if (!pKey || mins <= 0) continue;
+        const teamTri = normalizeTeamTri(r?.team?.abbreviation || '');
+        if (!playerMeta.has(pKey)) {
+          playerMeta.set(pKey, { bdlPlayerId: r.player.id, name: fullName, team: teamTri, position: posBucket(r?.player?.position || '') });
+        }
+        const list = playerLogsByKey.get(pKey) || [];
+        if (list.length < 10 && !list.some(x => x.gameId === g.id)) {
+          list.push({ gameId: g.id, date: String(g.date || '').slice(5).replace('-', '/'), opp: '', minutes: mins, box: r });
+          playerLogsByKey.set(pKey, list);
+        }
+      }
+      cachedAnalytics = {
+        teamPace,
+        dvpRanks,
+        zoneDefenseRanks: new Map(),
+        playerZoneTotals: new Map(),
+        playerLogsById: new Map(),
+        playerLogsByKey,
+        playerMeta,
+      };
+      cachedAnalyticsAt = nowMs;
+      return cachedAnalytics;
+    }
+
+    return {
+      teamPace: new Map(),
+      dvpRanks: new Map(),
+      zoneDefenseRanks: new Map(),
+      playerZoneTotals: new Map(),
+      playerLogsById: new Map(),
+      playerLogsByKey: new Map(),
+      playerMeta: new Map(),
+    };
+  }
+
+  async function fetchEspnGameProps(game, rosters) {
+    const props = [];
+    const items = [];
+    for (let page = 1; page <= 2; page++) {
+      const url = `https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/${game.espnGameId}/competitions/${game.espnGameId}/odds/100/propBets?lang=en&region=us&limit=500&page=${page}`;
+      const json = await fetchJsonSafe(url, undefined, 6500);
+      if (!Array.isArray(json?.items) || !json.items.length) break;
+      items.push(...json.items);
+      if (!json.pageCount || page >= json.pageCount) break;
+    }
+    if (!items.length) return props;
+
+    // Group into exact pairs by (athleteId, market, targetValue)
+    const grouped = new Map();
+    for (const item of items) {
+      const mkt = ESPN_PROP_TYPE_MAP[item?.type?.name];
+      if (!mkt) continue;
+      const aid = String(item?.athlete?.$ref || '').match(/athletes\/(\d+)/)?.[1];
+      const lineVal = Number(item?.current?.target?.value ?? item?.odds?.total?.value);
+      if (!aid || !Number.isFinite(lineVal) || lineVal < 0) continue;
+      const key = `${aid}|${mkt}|${lineVal}`;
+      const list = grouped.get(key) || [];
+      list.push(item);
+      grouped.set(key, list);
+    }
+
+    for (const [key, pair] of grouped) {
+      if (pair.length !== 2) continue;
+      const [aid, mkt, lineStr] = key.split('|');
+      const line = Math.round(Number(lineStr) * 10) / 10;
+      const pInfo = rosters.byId.get(aid);
+      if (!pInfo?.name || pInfo.status === 'Out') continue;
+      if (pInfo.team && ![game.away, game.home].includes(pInfo.team)) continue;
+
+      for (const [idx, side] of [[0, 'over'], [1, 'under']]) {
+        const raw = pair[idx];
+        const parsedOdds = parseOddsPair(raw?.odds?.american?.value, raw?.odds?.decimal?.value);
+        if (!parsedOdds.decimalOdds) continue;
+        props.push({
+          id: `espn-${game.espnGameId}-${aid}-${mkt}-${side}-${line}`,
+          player: pInfo.name,
+          playerKey: pInfo.playerKey,
+          team: pInfo.team || '',
+          position: pInfo.position || 'G',
+          availability: pInfo.status === 'Q' ? 'Q' : '',
+          questionable: Boolean(pInfo.questionable),
+          game: game.label,
+          gameKey: game.gameKey,
+          away: game.away,
+          home: game.home,
+          tipISO: game.tipISO,
+          espnGameId: game.espnGameId,
+          espnPlayerId: aid,
+          market: mkt,
+          side,
+          line,
+          decimalOdds: parsedOdds.decimalOdds,
+          americanOdds: parsedOdds.americanOdds,
+          bookmaker: 'DraftKings',
+          source: 'DraftKings Live Slate',
+          coinEligible: false,
+        });
+      }
+    }
+    return props;
   }
 
   async function refreshExternalSlate(nowMs) {
@@ -617,60 +926,82 @@ export function createCourtKingsSlateService({
       return {
         games: [],
         externalProps: [],
-        analytics: { teamPace: new Map(), dvpRanks: new Map(), playerLogs: new Map(), playerMeta: new Map() },
+        analytics: {
+          teamPace: new Map(),
+          dvpRanks: new Map(),
+          zoneDefenseRanks: new Map(),
+          playerZoneTotals: new Map(),
+          playerLogsById: new Map(),
+          playerLogsByKey: new Map(),
+          playerMeta: new Map(),
+        },
+        rosters: { byId: new Map(), byKey: new Map() },
         fetchedAt: new Date(nowMs).toISOString(),
         liveSource: 'local-research-only',
       };
     }
 
-    const todayEt = formatEtDate(nowMs, 0);
-    const tomorrowEt = formatEtDate(nowMs, 1);
-    const [espnGames, analytics, bdlGamesJson] = await Promise.all([
-      espnScoreboard([todayEt, tomorrowEt]),
-      refreshAnalytics(apiKey, nowMs),
-      apiKey
-        ? bdlGet('/v1/games', [['dates[]', todayEt], ['dates[]', tomorrowEt], ['per_page', '50']], apiKey).catch(() => null)
-        : Promise.resolve(null),
+    // Check today, tomorrow, and day+2 ET so off-days or finished slates automatically advance to the next NBA slate!
+    const candidateDates = [formatEtDate(nowMs, 0), formatEtDate(nowMs, 1), formatEtDate(nowMs, 2)];
+    const sbByDay = await Promise.all(
+      candidateDates.map(async d => {
+        const ymd = d.replace(/-/g, '');
+        const json = await fetchJsonSafe(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${ymd}`, undefined, 5500);
+        const events = [];
+        for (const ev of Array.isArray(json?.events) ? json.events : []) {
+          const comp = ev?.competitions?.[0];
+          const awayC = comp?.competitors?.find(c => c.homeAway === 'away');
+          const homeC = comp?.competitors?.find(c => c.homeAway === 'home');
+          const away = normalizeTeamTri(awayC?.team?.abbreviation || '');
+          const home = normalizeTeamTri(homeC?.team?.abbreviation || '');
+          const state = ev?.status?.type?.state;
+          if (!away || !home || state === 'post') continue;
+          events.push({
+            espnGameId: String(ev.id || ''),
+            away,
+            home,
+            awayTeamId: String(awayC?.team?.id || ''),
+            homeTeamId: String(homeC?.team?.id || ''),
+            gameKey: `${away}-${home}`,
+            label: `${away} @ ${home}`,
+            tipISO: ev.date ? new Date(ev.date).toISOString() : null,
+            state: state || 'pre',
+            etDate: d,
+          });
+        }
+        return { date: d, events };
+      })
+    );
+
+    // Pick the active/upcoming slate: prefer the earliest day with active/pregame events, plus next day if today is already underway
+    const activeEvents = [];
+    const seenGameKeys = new Set();
+    for (const dayEntry of sbByDay) {
+      if (!dayEntry.events.length) continue;
+      for (const ev of dayEntry.events) {
+        if (!seenGameKeys.has(ev.gameKey)) {
+          seenGameKeys.add(ev.gameKey);
+          activeEvents.push(ev);
+        }
+      }
+      // Once we have a full pre-game slate (>= 2 pregame games), don't mix 2 days ahead
+      if (activeEvents.filter(e => e.state === 'pre').length >= 2) break;
+    }
+
+    const slateTeamIds = [...new Set(activeEvents.flatMap(e => [e.awayTeamId, e.homeTeamId]).filter(Boolean))];
+    const [rosters, analytics] = await Promise.all([
+      refreshRosters(slateTeamIds, nowMs),
+      refreshCompletedAnalytics(apiKey, nowMs),
     ]);
 
-    const gamesByKey = new Map();
-    for (const eg of espnGames) {
-      gamesByKey.set(eg.gameKey, { ...eg, bdlGameId: null });
-    }
+    // Fetch live props across all active slate games concurrently
+    const propBatches = await mapBatched(activeEvents, 8, g => fetchEspnGameProps(g, rosters));
+    const externalProps = propBatches.filter(Boolean).flat();
 
-    const teamIdToTri = new Map();
-    const upcomingBdlGames = [];
-    for (const bg of Array.isArray(bdlGamesJson?.data) ? bdlGamesJson.data : []) {
-      const away = normalizeTeamTri(bg?.visitor_team?.abbreviation || '');
-      const home = normalizeTeamTri(bg?.home_team?.abbreviation || '');
-      if (bg?.visitor_team?.id && away) teamIdToTri.set(bg.visitor_team.id, away);
-      if (bg?.home_team?.id && home) teamIdToTri.set(bg.home_team.id, home);
-      if (!away || !home || bg.postponed === true || bg.status_state === 'final' || bg.status === 'Final') continue;
-      const gameKey = `${away}-${home}`;
-      const existing = gamesByKey.get(gameKey) || {
-        espnGameId: null,
-        away,
-        home,
-        gameKey,
-        label: `${away} @ ${home}`,
-        tipISO: bg.datetime ? new Date(bg.datetime).toISOString() : null,
-        state: bg.status_state === 'in_progress' ? 'in' : 'pre',
-      };
-      existing.bdlGameId = bg.id;
-      if (!existing.tipISO && bg.datetime) existing.tipISO = new Date(bg.datetime).toISOString();
-      gamesByKey.set(gameKey, existing);
-      upcomingBdlGames.push(existing);
-    }
-
-    // Select the primary active/next slate (if today has active games use them, plus tomorrow's upcoming slate)
-    const externalProps = [];
-    if (apiKey && upcomingBdlGames.length) {
-      const propFetchGames = upcomingBdlGames.slice(0, 14);
-      const activePlayersJson = await bdlGet(
-        '/v1/players/active',
-        [['per_page', '100']],
-        apiKey
-      ).catch(() => null);
+    // Optional BALLDONTLIE /v2/odds/player_props overlay when ESPN props are absent (or in custom BDL tests)
+    if (!externalProps.length && apiKey) {
+      const bdlGamesJson = await bdlGet('/v1/games', [['dates[]', candidateDates[0]], ['dates[]', candidateDates[1]], ['per_page', '50']], apiKey);
+      const activePlayersJson = await bdlGet('/v1/players/active', [['per_page', '100']], apiKey);
       const bdlIdToPlayer = new Map();
       for (const p of Array.isArray(activePlayersJson?.data) ? activePlayersJson.data : []) {
         if (p?.id) {
@@ -681,68 +1012,66 @@ export function createCourtKingsSlateService({
           });
         }
       }
-      for (const meta of analytics.playerMeta.values()) {
-        if (meta.bdlPlayerId && !bdlIdToPlayer.has(meta.bdlPlayerId)) {
-          bdlIdToPlayer.set(meta.bdlPlayerId, meta);
+      for (const bg of Array.isArray(bdlGamesJson?.data) ? bdlGamesJson.data.slice(0, 6) : []) {
+        const away = normalizeTeamTri(bg?.visitor_team?.abbreviation || '');
+        const home = normalizeTeamTri(bg?.home_team?.abbreviation || '');
+        if (!away || !home || bg.postponed === true || bg.status_state === 'final') continue;
+        const gameKey = `${away}-${home}`;
+        if (!seenGameKeys.has(gameKey)) {
+          seenGameKeys.add(gameKey);
+          activeEvents.push({
+            espnGameId: null,
+            away,
+            home,
+            gameKey,
+            label: `${away} @ ${home}`,
+            tipISO: bg.datetime ? new Date(bg.datetime).toISOString() : null,
+            state: 'pre',
+          });
         }
-      }
-
-      for (const g of propFetchGames) {
-        if (!g.bdlGameId) continue;
-        const propsJson = await bdlGet('/v2/odds/player_props', [['game_id', String(g.bdlGameId)]], apiKey).catch(() => null);
-        if (!Array.isArray(propsJson?.data)) continue;
-        // Group best Over and best Under price per (player_id, market, line_value)
-        const bestBySide = new Map();
-        for (const item of propsJson.data) {
+        const eg = activeEvents.find(x => x.gameKey === gameKey);
+        const propsJson = await bdlGet('/v2/odds/player_props', [['game_id', String(bg.id)]], apiKey);
+        for (const item of Array.isArray(propsJson?.data) ? propsJson.data : []) {
           const mkt = BDL_PROP_MARKET_MAP[String(item?.prop_type || '').toLowerCase()];
-          if (!mkt || item?.market?.type !== 'over_under') continue;
           const lineVal = Number(item?.line_value);
-          if (!Number.isFinite(lineVal) || lineVal < 0) continue;
-          const pInfo = bdlIdToPlayer.get(item.player_id);
-          if (!pInfo?.name) continue;
-          const vendor = String(item.vendor || '').trim() || null;
-
+          const pInfo = bdlIdToPlayer.get(item?.player_id);
+          if (!mkt || item?.market?.type !== 'over_under' || !Number.isFinite(lineVal) || !pInfo?.name) continue;
           for (const [side, rawPrice] of [['over', item?.market?.over_odds], ['under', item?.market?.under_odds]]) {
             const parsed = parseOddsPair(rawPrice);
             if (!parsed.decimalOdds) continue;
-            const k = `${item.player_id}|${mkt}|${side}|${lineVal}`;
-            const cur = bestBySide.get(k);
-            if (!cur || parsed.decimalOdds > cur.decimalOdds) {
-              bestBySide.set(k, {
-                id: `bdl-${g.bdlGameId}-${item.player_id}-${mkt}-${side}-${lineVal}`,
-                player: pInfo.name,
-                playerKey: cleanPlayerKey(pInfo.name),
-                team: pInfo.team || '',
-                position: pInfo.position || '',
-                game: g.label,
-                gameKey: g.gameKey,
-                away: g.away,
-                home: g.home,
-                tipISO: g.tipISO,
-                espnGameId: g.espnGameId,
-                market: mkt,
-                side,
-                line: Math.round(lineVal * 10) / 10,
-                decimalOdds: parsed.decimalOdds,
-                americanOdds: parsed.americanOdds,
-                bookmaker: vendor,
-                source: vendor ? `Live Slate · ${vendor}` : 'Live Slate',
-                coinEligible: false,
-              });
-            }
+            externalProps.push({
+              id: `bdl-${bg.id}-${item.player_id}-${mkt}-${side}-${lineVal}`,
+              player: pInfo.name,
+              playerKey: cleanPlayerKey(pInfo.name),
+              team: pInfo.team,
+              position: pInfo.position,
+              game: `${away} @ ${home}`,
+              gameKey,
+              away,
+              home,
+              tipISO: eg?.tipISO || null,
+              espnGameId: eg?.espnGameId || null,
+              market: mkt,
+              side,
+              line: Math.round(lineVal * 10) / 10,
+              decimalOdds: parsed.decimalOdds,
+              americanOdds: parsed.americanOdds,
+              bookmaker: String(item.vendor || 'Sportsbook'),
+              source: `Live Slate · ${item.vendor || 'Sportsbook'}`,
+              coinEligible: false,
+            });
           }
         }
-        externalProps.push(...bestBySide.values());
       }
     }
 
     return {
-      games: [...gamesByKey.values()],
+      games: activeEvents,
       externalProps,
       analytics,
-      teamIdToTri,
+      rosters,
       fetchedAt: new Date(nowMs).toISOString(),
-      liveSource: apiKey ? 'balldontlie+espn' : 'espn+research',
+      liveSource: externalProps.length ? 'live-nba-slate' : apiKey ? 'balldontlie+espn' : 'espn+research',
     };
   }
 
@@ -761,8 +1090,16 @@ export function createCourtKingsSlateService({
         return cachedExternal || {
           games: [],
           externalProps: [],
-          analytics: { teamPace: new Map(), dvpRanks: new Map(), playerLogs: new Map(), playerMeta: new Map() },
-          teamIdToTri: new Map(),
+          analytics: {
+            teamPace: new Map(),
+            dvpRanks: new Map(),
+            zoneDefenseRanks: new Map(),
+            playerZoneTotals: new Map(),
+            playerLogsById: new Map(),
+            playerLogsByKey: new Map(),
+            playerMeta: new Map(),
+          },
+          rosters: { byId: new Map(), byKey: new Map() },
           fetchedAt: new Date(nowMs).toISOString(),
           liveSource: 'fallback',
         };
@@ -786,7 +1123,6 @@ export function createCourtKingsSlateService({
       nowMs,
     });
 
-    // Merge site props (priority: preserves coinEligible & official research splits) with automated slate props
     const mergedMap = new Map();
     for (const c of siteCandidates) {
       const key = `${c.playerKey}|${c.gameKey || c.game}|${c.market}|${c.side}|${c.line}`;
@@ -796,20 +1132,21 @@ export function createCourtKingsSlateService({
       const key = `${ep.playerKey}|${ep.gameKey || ep.game}|${ep.market}|${ep.side}|${ep.line}`;
       if (mergedMap.has(key)) {
         const cur = mergedMap.get(key);
-        if (!cur.decimalOdds && ep.decimalOdds) {
+        if (!cur.decimalOdds || (ep.decimalOdds && ep.decimalOdds > cur.decimalOdds)) {
           cur.decimalOdds = ep.decimalOdds;
           cur.americanOdds = ep.americanOdds;
-          cur.bookmaker = ep.bookmaker;
+          cur.bookmaker = ep.bookmaker || cur.bookmaker;
         }
         if (!cur.espnGameId && ep.espnGameId) cur.espnGameId = ep.espnGameId;
+        if (!cur.espnPlayerId && ep.espnPlayerId) cur.espnPlayerId = ep.espnPlayerId;
         if (!cur.team && ep.team) cur.team = ep.team;
         if (!cur.position && ep.position) cur.position = ep.position;
+        if (ep.questionable) { cur.questionable = true; cur.availability = 'Q'; }
       } else {
         mergedMap.set(key, { ...ep });
       }
     }
 
-    // Build unified games map with L5 & L10 pace
     const gamesMap = new Map();
     for (const g of ext.games || []) {
       const awayPace = ext.analytics.teamPace.get(g.away) || null;
@@ -835,12 +1172,17 @@ export function createCourtKingsSlateService({
       });
     }
 
-    // Enrich every prop row with team/opponent, L10/L5 pace, DvP rank, and verified L10 game logs
     const enrichedProps = [];
     for (const row of mergedMap.values()) {
+      const rMeta = ext.rosters?.byKey?.get(row.playerKey);
+      if (rMeta?.status === 'Out') continue;
       const pMeta = ext.analytics.playerMeta.get(row.playerKey);
-      const team = row.team || pMeta?.team || '';
-      const position = row.position || pMeta?.position || 'G';
+
+      const espnPlayerId = row.espnPlayerId || rMeta?.espnPlayerId || pMeta?.espnPlayerId || null;
+      const team = row.team || rMeta?.team || pMeta?.team || '';
+      const position = row.position || rMeta?.position || pMeta?.position || 'G';
+      const questionable = Boolean(row.questionable || rMeta?.questionable);
+
       const parsed = parseMatchupCode(row.game);
       const away = row.away || parsed?.away || '';
       const home = row.home || parsed?.home || '';
@@ -886,20 +1228,37 @@ export function createCourtKingsSlateService({
            null)
         : null;
 
+      // Build 6-zone player attempt profile + opponent zone FG% allowed rank
+      let zones = row.zones || null;
+      if (!zones && espnPlayerId && opp && ext.analytics.playerZoneTotals.has(espnPlayerId)) {
+        const pZones = ext.analytics.playerZoneTotals.get(espnPlayerId);
+        const built = {};
+        for (const z of CK_ZONES) {
+          const att = pZones[z.id]?.fga || 0;
+          const made = pZones[z.id]?.fgm || 0;
+          const defZ = ext.analytics.zoneDefenseRanks.get(`${opp}|${z.id}`);
+          if (att > 0 || defZ) {
+            built[z.id] = {
+              fga: att,
+              fgm: made,
+              oppFgPct: defZ?.oppFgPct ?? null,
+              oppRank: defZ?.rank ?? null,
+            };
+          }
+        }
+        if (Object.keys(built).length) zones = built;
+      }
+
       let logs = Array.isArray(row.logs) && row.logs.length ? row.logs : [];
-      const rawLogs = ext.analytics.playerLogs.get(row.playerKey);
+      const rawLogs = (espnPlayerId && ext.analytics.playerLogsById.get(espnPlayerId)) || ext.analytics.playerLogsByKey.get(row.playerKey);
       if (!logs.length && Array.isArray(rawLogs) && rawLogs.length) {
-        logs = rawLogs.map(item => {
-          const oppId = item.teamId === item.homeTeamId ? item.visitorTeamId : item.homeTeamId;
-          const oppTri = ext.teamIdToTri?.get(oppId) || '';
-          return {
-            date: item.date,
-            opp: oppTri,
-            minutes: Math.round(item.minutes * 10) / 10,
-            stat: statForMarket(row.market, item.box),
-            pts: typeof item.box?.pts === 'number' ? item.box.pts : null,
-          };
-        });
+        logs = rawLogs.map(item => ({
+          date: item.date,
+          opp: item.opp || '',
+          minutes: Math.round(item.minutes * 10) / 10,
+          stat: statForMarket(row.market, item.box),
+          pts: typeof item.box?.pts === 'number' ? item.box.pts : null,
+        }));
       }
 
       const preScored = scorePropRow(
@@ -908,13 +1267,17 @@ export function createCourtKingsSlateService({
           team: resolvedTeam,
           opp,
           position,
+          questionable,
+          availability: questionable ? 'Q' : '',
           away,
           home,
           gameKey,
           espnGameId: row.espnGameId || gInfo?.espnGameId || null,
+          espnPlayerId,
           tipISO: row.tipISO || gInfo?.tipISO || null,
           dvpRank: row.dvpRank ?? dvp?.rank ?? null,
           dvpAllowed: row.dvpAllowed ?? dvp?.allowedPerGame ?? null,
+          zones,
           paceL10,
           paceL5,
           logs,
