@@ -1312,19 +1312,37 @@ function blaLaunchPad() {
           a.jsx("b",{children:"⚡ TWIN ENGINES · 5X BOOST LOCKED"}),
           a.jsx("p",{children:"Complete level 5 to unlock 5X on eligible challenge and achievement rewards."})
         ]}),
-    a.jsx("div",{className:"lp-grid",children:data.achievements.map(item=>a.jsxs("article",{className:"lp-card is-"+item.status,"data-level":item.level,children:[
-      a.jsxs("div",{className:"lp-card-top",children:[
-        a.jsx("span",{className:"lp-badge",children:item.badge}),
-        a.jsxs("span",{className:"lp-level",children:["LEVEL ",item.level]}),
-        a.jsx("span",{className:"lp-status",children:item.status==="completed"?"COMPLETED":item.status==="next"?"NEXT UP":"LOCKED"})
-      ]}),
-      a.jsx("h4",{children:item.name}),
-      a.jsx("p",{children:item.description}),
-      a.jsxs("div",{className:"lp-card-foot",children:[
-        item.level>=5?a.jsx("span",{children:"🏆 "+item.boostPoints+" Boost Points"}):null,
-        item.achievedAt?a.jsx("time",{dateTime:item.achievedAt,children:"Achieved "+date(item.achievedAt)}):null
-      ]})
-    ]},item.level))}),
+    (()=>{
+      const remaining=(data.achievements||[]).filter(item=>item.status!=="completed");
+      if(!remaining.length)return null;
+      const activeIdx=remaining.findIndex(item=>item.status==="next");
+      const currentIdx=activeIdx>=0?activeIdx:0;
+      const ordered=[remaining[currentIdx],...remaining.filter((_,idx)=>idx!==currentIdx)];
+      return a.jsx("div",{className:"lp-deck","data-testid":"lp-deck",children:ordered.map((item,idx)=>{
+        const isCurrent=idx===0;
+        return a.jsxs("article",{
+          className:"lp-card is-"+item.status+(isCurrent?" is-current-card":" is-peek-card"),
+          "data-level":item.level,
+          style:{zIndex:ordered.length-idx},
+          children:[
+            a.jsxs("div",{className:"lp-card-top",children:[
+              a.jsx("span",{className:"lp-badge",children:item.badge}),
+              a.jsxs("span",{className:"lp-level",children:["LEVEL ",item.level]}),
+              !isCurrent?a.jsx("span",{className:"lp-peek-name",children:item.name}):null,
+              a.jsx("span",{className:"lp-status",children:isCurrent?"CURRENT LEVEL":"LOCKED"})
+            ]}),
+            isCurrent?a.jsxs(a.Fragment,{children:[
+              a.jsx("h4",{children:item.name}),
+              a.jsx("p",{children:item.description}),
+              a.jsxs("div",{className:"lp-card-foot",children:[
+                item.level>=5?a.jsx("span",{children:"🏆 "+item.boostPoints+" Boost Points"}):null,
+                item.achievedAt?a.jsx("time",{dateTime:item.achievedAt,children:"Achieved "+date(item.achievedAt)}):null
+              ]})
+            ]}):null
+          ]
+        },item.level);
+      })});
+    })(),
     a.jsxs("div",{className:"lp-victory","data-testid":"lp-victory",children:[
       a.jsx("h4",{children:"🏆 VICTORY"}),
       a.jsx("p",{children:data.victoryComplete?"Victory achieved: all 10 levels complete.":"Complete all 10 levels to earn the Victory achievement. Coin payouts come from the Member Ladder Challenge (50-Coin entry, paid at Tiffany_AI's odds)."})
