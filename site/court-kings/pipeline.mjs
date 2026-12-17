@@ -540,6 +540,7 @@ export function createCourtKingsSlateService({
   let cachedRosters = null;
   let cachedRostersAt = 0;
   const completedGameCache = new Map(); // eventId -> parsed completed game analytics object
+  const propSnapshotByGame = new Map(); // gameKey -> last seen active props while game !== post
 
   async function fetchJsonSafe(url, headers = { Accept: 'application/json' }, timeoutMs = 7000) {
     if (typeof fetchImpl !== 'function') return null;
@@ -562,7 +563,8 @@ export function createCourtKingsSlateService({
     if (cachedRosters && nowMs - cachedRostersAt < rosterTtlMs && cachedRosters.byId.size >= 100) {
       return cachedRosters;
     }
-    const ids = teamIds.length ? teamIds : Array.from({ length: 30 }, (_, i) => String(i + 1));
+    const base30 = Array.from({ length: 30 }, (_, i) => String(i + 1));
+    const ids = [...new Set([...base30, ...teamIds])];
     const byId = new Map();
     const byKey = new Map();
 
@@ -994,8 +996,21 @@ export function createCourtKingsSlateService({
       refreshCompletedAnalytics(apiKey, nowMs),
     ]);
 
-    // Fetch live props across all active slate games concurrently
-    const propBatches = await mapBatched(activeEvents, 8, g => fetchEspnGameProps(g, rosters));
+    // Prune snapshots for games no longer on the active slate
+    const activeSet = new Set(activeEvents.map(e => e.gameKey));
+    for (const k of propSnapshotByGame.keys()) {
+      if (!activeSet.has(k)) propSnapshotByGame.delete(k);
+    }
+
+    // Fetch live props across all active slate games concurrently, retaining pre-lock props while in play
+    const propBatches = await mapBatched(activeEvents, 8, async g => {
+      const fresh = await fetchEspnGameProps(g, rosters);
+      if (fresh.length) {
+        propSnapshotByGame.set(g.gameKey, fresh);
+        return fresh;
+      }
+      return propSnapshotByGame.get(g.gameKey) || [];
+    });
     const externalProps = propBatches.filter(Boolean).flat();
 
     // Optional BALLDONTLIE /v2/odds/player_props overlay when ESPN props are absent (or in custom BDL tests)
@@ -1287,9 +1302,17 @@ export function createCourtKingsSlateService({
       enrichedProps.push(preScored);
     }
 
-    const games = [...gamesMap.values()].sort((a, b) =>
-      String(a.tipISO || '9999').localeCompare(String(b.tipISO || '9999')) || a.label.localeCompare(b.label)
-    );
+    const propCountByGame = new Map();
+    for (const p of enrichedProps) {
+      if (p.gameKey) propCountByGame.set(p.gameKey, (propCountByGame.get(p.gameKey) || 0) + 1);
+    }
+    const games = [...gamesMap.values()]
+      .map(g => ({ ...g, propCount: propCountByGame.get(g.gameKey) || 0 }))
+      .sort((a, b) =>
+        ((b.propCount > 0 ? 1 : 0) - (a.propCount > 0 ? 1 : 0)) ||
+        String(a.tipISO || '9999').localeCompare(String(b.tipISO || '9999')) ||
+        a.label.localeCompare(b.label)
+      );
 
     return {
       generatedAt: nowDate.toISOString(),

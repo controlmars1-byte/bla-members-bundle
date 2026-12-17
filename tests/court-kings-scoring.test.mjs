@@ -283,6 +283,31 @@ test('automated daily pipeline merges site props, marks Coins eligibility, and d
 
   assert.equal(slate.games.length, 1);
   assert.equal(slate.games[0].espnGameId, '401999001');
+  assert.equal(slate.games[0].propCount, 2);
   assert.equal(slate.props.length, 2, 'both Over and Under automated daily props built');
   assert.equal(slate.props[0].espnGameId, '401999001');
 });
+
+test('board UI avoids inline stopPropagation that blocks modal buttons and supports every filter & sort', async () => {
+  const { readFileSync } = await import('node:fs');
+  const boardSrc = readFileSync(new URL('../site/court-kings/board.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(boardSrc, /onclick\s*=\s*["']event\.stopPropagation/, 'modal buttons must bubble to root click listener');
+  assert.match(boardSrc, /data-act="backdrop-close"/);
+  assert.match(boardSrc, /data-act="game-select"/);
+  assert.match(boardSrc, /data-act="remove-chip"/);
+  assert.match(boardSrc, /\/api\/court-kings\/headshot\?id=/);
+
+  const sample = [
+    { id: '1', player: 'Alpha Guard', team: 'CLE', opp: 'ORL', game: 'CLE @ ORL', gameKey: 'CLE-ORL', market: 'pts', side: 'over', line: 20.5, dvpRank: 28, hits: 8, misses: 2, sampleSize: 10, paceL10: { team: 96, opp: 102 }, paceL5: { team: 95, opp: 103 } },
+    { id: '2', player: 'Beta Big', team: 'ORL', opp: 'CLE', game: 'CLE @ ORL', gameKey: 'CLE-ORL', market: 'reb', side: 'under', line: 9.5, dvpRank: 3, hits: 7, misses: 3, sampleSize: 10, paceL10: { team: 102, opp: 96 }, paceL5: { team: 103, opp: 95 } },
+    { id: '3', player: 'Gamma Wing', team: 'SAC', opp: 'OKC', game: 'SAC @ OKC', gameKey: 'SAC-OKC', market: 'fg3m', side: 'over', line: 2.5, dvpRank: 15, hits: 5, misses: 5, sampleSize: 10, paceL10: { team: 100, opp: 98 }, paceL5: { team: 101, opp: 97 } },
+  ];
+
+  assert.equal(rankCourtKingsBoard(sample, { side: 'Both', game: 'CLE-ORL' }).length, 2);
+  assert.equal(rankCourtKingsBoard(sample, { side: 'Both', market: 'reb' })[0].id, '2');
+  assert.equal(rankCourtKingsBoard(sample, { side: 'Both', q: 'gamma' })[0].id, '3');
+  assert.equal(rankCourtKingsBoard(sample, { side: 'Over', helps: true })[0].id, '1');
+  assert.equal(rankCourtKingsBoard(sample, { side: 'Over', hurts: true })[0].id, '3');
+  assert.equal(rankCourtKingsBoard(sample, { side: 'Both', sort: 'l10', dir: 'asc' })[0].id, '3');
+});
+

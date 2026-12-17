@@ -50,6 +50,25 @@ const initials = name =>
     .join('')
     .toUpperCase() || 'CK';
 
+const NBA_TEAM_COLORS = Object.freeze({
+  ATL: '#C8102E', BOS: '#007A33', BKN: '#2A2E38', CHA: '#00788C', CHI: '#CE1141',
+  CLE: '#860038', DAL: '#00538C', DEN: '#0E2240', DET: '#C8102E', GSW: '#1D428A',
+  HOU: '#CE1141', IND: '#002D62', LAC: '#C8102E', LAL: '#552583', MEM: '#5D76A9',
+  MIA: '#98002E', MIL: '#00471B', MIN: '#0C2340', NOP: '#0C2340', NYK: '#F58426',
+  OKC: '#007AC1', ORL: '#0077C0', PHI: '#006BB6', PHX: '#1D1160', POR: '#E03A3E',
+  SAC: '#5A2D81', SAS: '#3E4652', TOR: '#CE1141', UTA: '#002B5C', WAS: '#002B5C',
+});
+
+function renderPlayerAvatar(row, sizeClass = '') {
+  const pid = row?.espnPlayerId && /^\d{1,12}$/.test(String(row.espnPlayerId)) ? String(row.espnPlayerId) : '';
+  const bg = NBA_TEAM_COLORS[String(row?.team || '').toUpperCase()] || '#2b3145';
+  const cls = sizeClass ? `cks-avatar ${sizeClass}` : 'cks-avatar';
+  const imgTag = pid
+    ? `<img class="cks-avatar-img" src="/api/court-kings/headshot?id=${esc(pid)}" alt="" loading="lazy" decoding="async">`
+    : '';
+  return `<span class="${cls}" style="--cks-team:${bg}" aria-hidden="true"><span class="cks-avatar-fallback">${esc(initials(row?.player))}</span>${imgTag}</span>`;
+}
+
 async function apiJson(path, method = 'GET', payload = undefined) {
   const opts = {
     method,
@@ -234,36 +253,73 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   const root = document.createElement('div');
   root.className = 'cks-root';
   root.setAttribute('data-testid', 'court-kings-page');
+  const headerEl = document.createElement('header');
+  headerEl.className = 'cks-topbar';
+  headerEl.innerHTML = `
+    <div class="cks-brand">
+      <span class="cks-crown" aria-hidden="true">♛</span>
+      <div>
+        <h1>Court Kings</h1>
+        <p class="cks-sub" data-role="updated-label">0–100 Matchup · Shot Zones · Form · Pace Engine · Syncing upcoming NBA slate…</p>
+      </div>
+    </div>
+    <div class="cks-top-actions">
+      <input
+        type="search"
+        class="cks-search"
+        placeholder="Search players or teams…"
+        aria-label="Search players or teams"
+        value=""
+        data-act="search"
+      >
+      <button type="button" class="cks-btn" data-act="open-guide" title="How Court Kings 0-100 scoring works">Scoring guide</button>
+      <button type="button" class="cks-btn" data-act="export-csv" data-role="export-btn" disabled>Export CSV</button>
+    </div>
+  `;
+  const bodyEl = document.createElement('div');
+  root.replaceChildren(headerEl, bodyEl);
   container.replaceChildren(root);
+
+  function setFilterFlag(key, nextVal) {
+    const val = Boolean(nextVal);
+    state[key] = val;
+    if (val && (key === 'helps' || key === 'aligned')) state.hurts = false;
+    if (val && key === 'hurts') {
+      state.helps = false;
+      state.aligned = false;
+    }
+    state.visibleLimit = 64;
+  }
 
   function broadcastUniversalList() {
     writeJsonStorage(LOCAL_LIST_KEY, state.universalList);
     window.dispatchEvent(new CustomEvent('ck:universal-props', { detail: { items: state.universalList } }));
   }
 
-  function activeRankedRows() {
+  function activeRankedRows(overrides = null) {
+    const s = overrides ? { ...state, ...overrides } : state;
     const viewOpts = {
-      includePace: state.includePace,
-      paceWindow: state.paceWindow,
-      side: state.view === 'watchlist' || state.view === 'mylist' ? 'Both' : state.side,
-      market: state.market,
-      game: state.game,
-      q: state.q,
-      sort: state.view === 'movers' && state.sort === 'score' ? 'move' : state.sort,
-      dir: state.dir,
-      aligned: state.aligned,
-      helps: state.helps,
-      hurts: state.hurts,
-      match: state.match,
-      zones: state.zones,
-      only: state.only,
-      form: state.form,
-      full: state.full,
+      includePace: s.includePace,
+      paceWindow: s.paceWindow,
+      side: s.view === 'watchlist' || s.view === 'mylist' ? 'Both' : s.side,
+      market: s.market,
+      game: s.game,
+      q: s.q,
+      sort: s.view === 'movers' && s.sort === 'score' ? 'move' : s.sort,
+      dir: s.dir,
+      aligned: s.aligned,
+      helps: s.helps,
+      hurts: s.hurts,
+      match: s.match,
+      zones: s.zones,
+      only: s.only,
+      form: s.form,
+      full: s.full,
       idsOnly:
-        state.view === 'watchlist'
-          ? state.watchlist
-          : state.view === 'mylist'
-            ? new Set(state.universalList.map(i => i.id))
+        s.view === 'watchlist'
+          ? s.watchlist
+          : s.view === 'mylist'
+            ? new Set(s.universalList.map(i => i.id))
             : null,
     };
     return rankCourtKingsBoard(state.slate.props, viewOpts);
@@ -460,7 +516,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;">
         <div class="cks-player-cell">
-          <span class="cks-avatar">${esc(initials(selected.player))}</span>
+          ${renderPlayerAvatar(selected, 'cks-avatar-lg')}
           <div>
             <div class="cks-player-name">${esc(selected.player)} ${selected.questionable ? '<span class="cks-q-badge">Q</span>' : ''}</div>
             <div class="cks-prop-line">${esc([selected.team, selected.position, selected.opp ? `vs ${selected.opp}` : selected.game].filter(Boolean).join(' · '))}</div>
@@ -642,6 +698,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                         <li class="cks-tray-item">
                           <label style="display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer;">
                             <input type="checkbox" data-act="tick-leg" data-id="${esc(item.id)}" ${state.tickedIds.has(item.id) ? 'checked' : ''}>
+                            ${renderPlayerAvatar(item, 'cks-avatar-sm')}
                             <span>
                               <b>${esc(item.player)}</b> · <span class="${item.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${item.side === 'under' ? 'U' : 'O'} ${item.line}</span> ${esc(item.marketLabel)}
                               <small class="cks-neu">(${esc(item.game)}${item.score != null ? ` · Score ${item.score}` : ''})</small>
@@ -765,29 +822,40 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       ? `Auto-updated ${fmtTipTime(state.slate.generatedAt)} AEDT · every ${state.slate.autoRefreshMinutes || 15}m`
       : 'Syncing upcoming NBA slate…';
 
-    root.innerHTML = `
-      <header class="cks-topbar">
-        <div class="cks-brand">
-          <span class="cks-crown" aria-hidden="true">♛</span>
-          <div>
-            <h1>Court Kings</h1>
-            <p class="cks-sub">0–100 Matchup · Shot Zones · Form · Pace Engine · ${esc(updatedLabel)}</p>
-          </div>
-        </div>
-        <div class="cks-top-actions">
-          <input
-            type="search"
-            class="cks-search"
-            placeholder="Search players or teams…"
-            aria-label="Search players or teams"
-            value="${esc(state.q)}"
-            data-act="search"
-          >
-          <button type="button" class="cks-btn" data-act="open-guide" title="How Court Kings 0-100 scoring works">Scoring guide</button>
-          <button type="button" class="cks-btn" data-act="export-csv" ${!ranked.length ? 'disabled' : ''}>Export CSV</button>
-        </div>
-      </header>
+    const subEl = headerEl.querySelector('[data-role="updated-label"]');
+    if (subEl) subEl.textContent = `0–100 Matchup · Shot Zones · Form · Pace Engine · ${updatedLabel}`;
+    const expBtn = headerEl.querySelector('[data-role="export-btn"]');
+    if (expBtn) expBtn.disabled = !ranked.length;
+    const searchInput = headerEl.querySelector('[data-act="search"]');
+    if (searchInput && document.activeElement !== searchInput && searchInput.value !== state.q) {
+      searchInput.value = state.q;
+    }
 
+    const activeChips = [];
+    if (state.game) {
+      const gObj = state.slate.games.find(x => x.gameKey === state.game);
+      activeChips.push({ kind: 'game', label: gObj?.label || state.game });
+    }
+    if (state.market !== 'all') {
+      const mObj = CK_MARKETS.find(m => m.id === state.market);
+      activeChips.push({ kind: 'market', label: mObj?.label || state.market });
+    }
+    if (state.q.trim()) activeChips.push({ kind: 'q', label: `Search: "${state.q.trim()}"` });
+    const flagLabels = [
+      ['aligned', 'Matchup + pace'],
+      ['helps', 'Pace helps'],
+      ['hurts', 'Pace hurts'],
+      ['match', 'Favorable defense'],
+      ['zones', 'Favorable shot zones'],
+      ['only', 'Available only'],
+      ['form', '60%+ L10 hits'],
+      ['full', 'Full L10 sample'],
+    ];
+    for (const [k, lbl] of flagLabels) {
+      if (state[k]) activeChips.push({ kind: `flag:${k}`, label: lbl });
+    }
+
+    bodyEl.innerHTML = `
       <div class="cks-grid">
         <!-- Left Navigation & Upcoming Slate Pace Rail -->
         <aside class="cks-rail" aria-label="Court Kings views and upcoming NBA games">
@@ -813,9 +881,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <div class="cks-games-list">
             ${state.slate.games.length ? state.slate.games.map(g => {
               const p = state.paceWindow === 5 ? g.paceL5 : g.paceL10;
+              const pCount = typeof g.propCount === 'number' ? `${g.propCount} props` : `L${state.paceWindow}`;
               return `
                 <button type="button" class="cks-game-card ${state.game === g.gameKey ? 'is-active' : ''}" data-act="pick-game" data-game="${esc(g.gameKey)}">
-                  <div class="cks-game-meta"><span>${esc(fmtTipTime(g.tipISO))}</span><span>L${state.paceWindow}</span></div>
+                  <div class="cks-game-meta"><span>${esc(fmtTipTime(g.tipISO))}</span><span>${esc(pCount)}</span></div>
                   <div class="cks-game-row"><strong>${esc(g.away)}</strong><span>${p?.away != null ? p.away.toFixed(1) : '—'}</span></div>
                   <div class="cks-game-row"><strong>${esc(g.home)}</strong><span>${p?.home != null ? p.home.toFixed(1) : '—'}</span></div>
                   <div class="cks-game-foot"><span>Game pace</span><b>${p?.game != null ? p.game.toFixed(1) : '—'}</b></div>
@@ -860,6 +929,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               </button>
             </div>
           </div>
+
+          ${activeChips.length ? `
+            <div class="cks-active-chips" aria-label="Active filters">
+              ${activeChips.map(c => `<button type="button" class="cks-active-chip" data-act="remove-chip" data-chip="${esc(c.kind)}"><span>${esc(c.label)}</span><span aria-hidden="true">✕</span></button>`).join('')}
+              <button type="button" class="cks-active-chip is-reset" data-act="reset-filters">Clear all</button>
+            </div>
+          ` : ''}
 
           ${!state.includePace ? `<p class="cks-sub" style="margin:0 0 10px;color:var(--cks-gold);">Scores currently exclude pace. Rank Δ shows how many places adding pace moves each prop.</p>` : ''}
 
@@ -907,7 +983,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                         </td>
                         <td>
                           <div class="cks-player-cell">
-                            <span class="cks-avatar">${esc(initials(r.player))}</span>
+                            ${renderPlayerAvatar(r)}
                             <div>
                               <div class="cks-player-name">
                                 <span>${esc(r.player)}</span>
@@ -955,7 +1031,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                   <article class="cks-mcard ${selected?.id === r.id ? 'is-selected' : ''}">
                     <div class="cks-mcard-top">
                       <div class="cks-player-cell">
-                        <span class="cks-avatar">#${r.displayRank}</span>
+                        <span class="cks-rank-pill">#${r.displayRank}</span>
+                        ${renderPlayerAvatar(r)}
                         <div>
                           <div class="cks-player-name">
                             <span>${esc(r.player)}</span>
@@ -1007,15 +1084,22 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       ${renderUniversalDock()}
 
       ${state.filtersModalOpen ? `
-        <div class="cks-modal-backdrop" data-act="close-modals">
-          <div class="cks-modal" role="dialog" aria-modal="true" aria-label="Filters and sorting" onclick="event.stopPropagation()">
+        <div class="cks-modal-backdrop" data-act="backdrop-close">
+          <div class="cks-modal" role="dialog" aria-modal="true" aria-label="Filters and sorting">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
               <strong>Filters &amp; sorting</strong>
               <button type="button" class="cks-btn cks-btn-sm" data-act="close-modals">Done</button>
             </div>
             <label class="cks-field" style="margin-bottom:10px;">
+              <span>Game</span>
+              <select class="cks-select" data-act="game-select" aria-label="Filter by game">
+                <option value="" ${!state.game ? 'selected' : ''}>All games (${state.slate.props.length} props)</option>
+                ${state.slate.games.map(g => `<option value="${esc(g.gameKey)}" ${state.game === g.gameKey ? 'selected' : ''}>${esc(g.label)}${typeof g.propCount === 'number' ? ` (${g.propCount} props)` : ''}</option>`).join('')}
+              </select>
+            </label>
+            <label class="cks-field" style="margin-bottom:10px;">
               <span>Sort by</span>
-              <select class="cks-select" data-act="sort-select">
+              <select class="cks-select" data-act="sort-select" aria-label="Sort props by">
                 ${[
                   ['score:desc', 'Score · High to low'],
                   ['score:asc', 'Score · Low to high'],
@@ -1042,12 +1126,21 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                 ['only', 'Available players only (hide Q)'],
                 ['form', 'At least 60% L10 hits'],
                 ['full', 'Full 10-game sample (n=10)'],
-              ].map(([key, label]) => `
-                <label class="cks-check-item">
-                  <input type="checkbox" data-act="toggle-filter" data-filter="${key}" ${state[key] ? 'checked' : ''}>
-                  <span>${esc(label)}</span>
-                </label>
-              `).join('')}
+              ].map(([key, label]) => {
+                const previewOverrides = { [key]: true };
+                if (key === 'helps' || key === 'aligned') previewOverrides.hurts = false;
+                if (key === 'hurts') { previewOverrides.helps = false; previewOverrides.aligned = false; }
+                const matchCount = activeRankedRows(previewOverrides).length;
+                return `
+                  <label class="cks-check-item" style="justify-content:space-between;">
+                    <span style="display:inline-flex;align-items:center;gap:10px;">
+                      <input type="checkbox" data-act="toggle-filter" data-filter="${key}" ${state[key] ? 'checked' : ''}>
+                      <span>${esc(label)}</span>
+                    </span>
+                    <span class="cks-badge">${matchCount}</span>
+                  </label>
+                `;
+              }).join('')}
             </div>
             <div style="display:flex;justify-content:space-between;gap:8px;">
               <button type="button" class="cks-btn" data-act="reset-filters">Reset all</button>
@@ -1058,8 +1151,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       ` : ''}
 
       ${state.guideModalOpen ? `
-        <div class="cks-modal-backdrop" data-act="close-modals">
-          <div class="cks-modal" role="dialog" aria-modal="true" aria-label="Court Kings scoring guide" onclick="event.stopPropagation()">
+        <div class="cks-modal-backdrop" data-act="backdrop-close">
+          <div class="cks-modal" role="dialog" aria-modal="true" aria-label="Court Kings scoring guide">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
               <strong>How Court Kings 0–100 Scoring Works</strong>
               <button type="button" class="cks-btn cks-btn-sm" data-act="close-modals">Close</button>
@@ -1341,7 +1434,23 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     if (act === 'quick-filter') {
       const f = el.dataset.filter;
-      state[f] = !state[f];
+      setFilterFlag(f, !state[f]);
+      render();
+      return;
+    }
+    if (act === 'remove-chip') {
+      const chip = String(el.dataset.chip || '');
+      if (chip === 'game') state.game = '';
+      else if (chip === 'market') state.market = 'all';
+      else if (chip === 'q') {
+        state.q = '';
+        const sIn = headerEl.querySelector('[data-act="search"]');
+        if (sIn) sIn.value = '';
+      } else if (chip.startsWith('flag:')) {
+        const k = chip.slice(5);
+        state[k] = false;
+      }
+      state.visibleLimit = 64;
       render();
       return;
     }
@@ -1355,12 +1464,23 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (act === 'open-filters') { state.filtersModalOpen = true; render(); return; }
     if (act === 'open-guide') { state.guideModalOpen = true; render(); return; }
     if (act === 'close-modals') { state.filtersModalOpen = false; state.guideModalOpen = false; render(); return; }
+    if (act === 'backdrop-close') {
+      if (ev.target === el) {
+        state.filtersModalOpen = false;
+        state.guideModalOpen = false;
+        render();
+      }
+      return;
+    }
     if (act === 'reset-filters') {
       Object.assign(state, {
         aligned: false, helps: false, hurts: false, match: false,
         zones: false, only: false, form: false, full: false,
         game: '', q: '', market: 'all', side: 'Over', view: 'rankings', sort: 'score', dir: 'desc',
+        visibleLimit: 64,
       });
+      const sIn = headerEl.querySelector('[data-act="search"]');
+      if (sIn) sIn.value = '';
       render();
       return;
     }
@@ -1439,11 +1559,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       state.q = el.value;
       state.visibleLimit = 64;
       render();
-      const input = root.querySelector('[data-act="search"]');
-      if (input) {
-        input.focus();
-        input.setSelectionRange(state.q.length, state.q.length);
-      }
     } else if (act === 'leg-odds') {
       state.oddsOverrides[el.dataset.id] = el.value;
     } else if (act === 'kelly-edge') {
@@ -1463,12 +1578,17 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       render();
     } else if (act === 'toggle-filter') {
       const f = el.dataset.filter;
-      state[f] = el.checked;
+      setFilterFlag(f, el.checked);
+      render();
+    } else if (act === 'game-select') {
+      state.game = String(el.value || '');
+      state.visibleLimit = 64;
       render();
     } else if (act === 'sort-select') {
       const [s, d] = String(el.value).split(':');
       state.sort = s || 'score';
       state.dir = d === 'asc' ? 'asc' : 'desc';
+      state.visibleLimit = 64;
       render();
     } else if (act === 'tick-leg') {
       if (el.checked) state.tickedIds.add(el.dataset.id);
@@ -1483,9 +1603,17 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
   };
 
+  const onImgError = ev => {
+    const img = ev.target;
+    if (img && img.tagName === 'IMG' && img.classList?.contains('cks-avatar-img')) {
+      img.remove();
+    }
+  };
+
   root.addEventListener('click', onClick);
   root.addEventListener('input', onInput);
   root.addEventListener('change', onChange);
+  root.addEventListener('error', onImgError, true);
 
   // Automatic 15-minute client refresh while tab is open
   const pollTimer = window.setInterval(() => {
@@ -1510,5 +1638,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     root.removeEventListener('click', onClick);
     root.removeEventListener('input', onInput);
     root.removeEventListener('change', onChange);
+    root.removeEventListener('error', onImgError, true);
   };
 }
