@@ -1165,13 +1165,15 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
     const hasMpg = Boolean(ns && typeof ns.seasonMpg === 'number');
     const mpgValText = hasMpg ? String(ns.seasonMpgDisplay) : 'Unavailable';
+    const cardTeamColor = NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed';
+    const heatPct = Math.max(8, Math.min(100, Math.round(r.score)));
 
     return `
-      <article class="cks-bcard ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-testid="ck-beginner-card" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" data-id="${esc(r.id)}">
+      <article class="cks-bcard ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-testid="ck-beginner-card" data-act="view-details" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" data-id="${esc(r.id)}" style="--card-team:${esc(cardTeamColor)};">
         ${r.isPinnedTopGroup ? `
           <div class="cks-pinned-strip" data-testid="ck-pinned-badge">
-            <span>♛ Top Prop</span>
-            <span>${esc((r.topGroup?.passedChecks || []).join(' · '))}</span>
+            <span class="cks-hoops-fire-pill">♛ Top Prop</span>
+            <span class="cks-pinned-checks">${esc((r.topGroup?.passedChecks || []).join(' · '))}</span>
             <strong>Score ${r.score.toFixed(1)}</strong>
           </div>
         ` : ''}
@@ -1230,38 +1232,49 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </div>
         </div>
 
+        <!-- Mobile HoopsLive Heat Meter & Tap Cue -->
+        <div class="cks-mobile-heat" aria-hidden="true">
+          <div class="cks-mobile-heat-row">
+            <span>Matchup Score</span>
+            <b>${r.score.toFixed(1)}/100</b>
+          </div>
+          <div class="cks-mobile-heat-bar"><i style="width:${heatPct}%"></i></div>
+        </div>
+
         ${state.ps.threePaMode && ns?.fg3aPerGame != null ? `
           <div class="cks-sub" style="padding:7px 10px;border-radius:9px;background:rgba(245,196,81,0.08);border:1px solid rgba(245,196,81,0.24);color:var(--cks-text);">
             Three-point shooting: <b>${ns.fg3aPerGame.toFixed(1)} attempts</b> per game · <b>${ns.fg3mPerGame?.toFixed(1) ?? '—'} made</b> (${ns.fg3Pct !== null ? `${ns.fg3Pct.toFixed(1)}%` : '—'})
           </div>
         ` : ''}
 
-        <!-- 9. Things to consider -->
-        ${considerations.length ? `
-          <div>
-            <div class="cks-bcard-consider-title">Things to consider</div>
-            <ul class="cks-bcard-consider">
-              ${considerations
-                .map(
-                  c => `
-                  <li>
-                    <span class="cks-dot ${c.tone === 'green' ? 'is-green' : c.tone === 'amber' ? 'is-amber' : ''}" aria-hidden="true"></span>
-                    <span>${esc(c.text)}</span>
-                  </li>
-                `
-                )
-                .join('')}
-            </ul>
-          </div>
-        ` : ''}
+        <!-- 9. Things to consider & Understanding (inline on desktop; inside Full Details on mobile) -->
+        <div class="cks-bcard-desktop-extra">
+          ${considerations.length ? `
+            <div>
+              <div class="cks-bcard-consider-title">Things to consider</div>
+              <ul class="cks-bcard-consider">
+                ${considerations
+                  .map(
+                    c => `
+                    <li>
+                      <span class="cks-dot ${c.tone === 'green' ? 'is-green' : c.tone === 'amber' ? 'is-amber' : ''}" aria-hidden="true"></span>
+                      <span>${esc(c.text)}</span>
+                    </li>
+                  `
+                  )
+                  .join('')}
+              </ul>
+            </div>
+          ` : ''}
 
-        <!-- Section 14: Expandable "Understanding this player" dropdown -->
-        ${renderInfoDropdown(
-          `understand-${r.id}`,
-          'Understanding this player',
-          `<p>${esc(understanding.join(' '))}</p>`,
-          state.openDrops
-        )}
+          <!-- Section 14: Expandable "Understanding this player" dropdown -->
+          ${renderInfoDropdown(
+            `understand-${r.id}`,
+            'Understanding this player',
+            `<p>${esc(understanding.join(' '))}</p>`,
+            state.openDrops
+          )}
+        </div>
 
         <!-- 10. View Details & Save Player (Adds directly to Court Kings Bet Slip) -->
         <div class="cks-bcard-actions">
@@ -1382,26 +1395,48 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       </div>
     `;
 
+    const heroTeamColor = NBA_TEAM_COLORS[String(selected.team || '').toUpperCase()] || '#7c3aed';
     return `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <div class="cks-drawer-topbar">
+        <button type="button" class="cks-btn cks-btn-sm cks-drawer-close" data-act="close-drawer">‹ Back</button>
         <strong style="font-size:0.95rem;">${isBeginner ? 'Player details' : 'Prop breakdown'}</strong>
         <div style="display:flex;gap:6px;">
           <button type="button" class="cks-star ${isStarred ? 'is-on' : ''}" data-act="star" data-id="${esc(selected.id)}" aria-label="Save to Watchlist">${isStarred ? '★' : '☆'}</button>
-          <button type="button" class="cks-btn cks-btn-sm cks-drawer-close" data-act="close-drawer">Close</button>
+          <button type="button" class="cks-btn cks-btn-sm cks-drawer-close-desktop" data-act="close-drawer">Close</button>
         </div>
       </div>
 
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;" data-testid="ck-breakdown-player-header">
-        <div class="cks-player-cell">
-          ${renderPlayerAvatar(selected, 'cks-avatar-lg')}
-          <div>
-            <div class="cks-player-name">${esc(selected.player)} ${selected.questionable ? '<span class="cks-q-badge">Q</span>' : ''}</div>
-            <div class="cks-prop-line">${esc([selected.team, selected.verifiedPosition || selected.position, selected.opp ? `vs ${selected.opp}` : selected.game].filter(Boolean).join(' · '))}</div>
+      <div class="cks-drawer-hero" style="--hero-team:${esc(heroTeamColor)};" data-testid="ck-breakdown-player-header">
+        <div class="cks-drawer-hero-top">
+          ${selected.isPinnedTopGroup ? '<span class="cks-hoops-fire-pill">♛ Top Prop</span>' : `<span class="cks-hoops-team-pill">${esc(selected.team || 'NBA')}</span>`}
+          <span class="cks-hoops-score-pill">Score ${selected.score.toFixed(1)}</span>
+        </div>
+        <div class="cks-drawer-hero-main">
+          <div class="cks-player-cell">
+            ${renderPlayerAvatar(selected, 'cks-avatar-lg')}
+            <div>
+              <div class="cks-player-name">${esc(selected.player)} ${selected.questionable ? '<span class="cks-q-badge">Q</span>' : ''}</div>
+              <div class="cks-prop-line">${esc([selected.team, selected.verifiedPosition || selected.position, selected.opp ? `vs ${selected.opp}` : selected.game].filter(Boolean).join(' · '))}</div>
+            </div>
+          </div>
+          <button type="button" class="cks-btn cks-btn-sm ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(selected.id)}">
+            ${inList ? '✓ In Slip' : isBeginner ? 'Save Player' : '+ Add to Slip'}
+          </button>
+        </div>
+        <div class="cks-drawer-hero-pills" aria-label="Quick matchup highlights">
+          <div class="cks-hero-pill is-pink">
+            <strong>${selected.score.toFixed(1)}</strong>
+            <span>Score</span>
+          </div>
+          <div class="cks-hero-pill is-orange">
+            <strong>${selected.dvpRank ? `#${selected.dvpRank}` : '—'}</strong>
+            <span>Matchup</span>
+          </div>
+          <div class="cks-hero-pill is-green">
+            <strong>${selected.isScoringMarket && b.zonesAvailable ? fmtSigned(b.zonePts) : b.paceAvailable ? fmtSigned(b.pacePts) : '—'}</strong>
+            <span>${selected.isScoringMarket ? 'Shot Zones' : 'Game Pace'}</span>
           </div>
         </div>
-        <button type="button" class="cks-btn cks-btn-sm ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(selected.id)}">
-          ${inList ? (isBeginner ? '✓ In Slip' : '✓ In Slip') : isBeginner ? 'Save Player' : '+ Add to Slip'}
-        </button>
       </div>
 
       ${propLineFirstBoxHtml}
@@ -2802,12 +2837,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const inList = slipCtrl.has(r);
     const priceLabel = r.americanOdds || (r.decimalOdds ? r.decimalOdds.toFixed(2) : 'No price');
     const rowContextHtml = renderNbaRowContext(r, state.ps);
+    const cardTeamColor = NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed';
+    const heatPct = Math.max(8, Math.min(100, Math.round(r.score)));
     return `
-      <article class="cks-mcard ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}">
+      <article class="cks-mcard ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-act="view-details" data-id="${esc(r.id)}" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" style="--card-team:${esc(cardTeamColor)};">
         ${r.isPinnedTopGroup ? `
           <div class="cks-pinned-strip">
-            <span>♛ Top Prop</span>
-            <span>${esc((r.topGroup?.passedChecks || []).join(' · '))}</span>
+            <span class="cks-hoops-fire-pill">♛ Top Prop</span>
+            <span class="cks-pinned-checks">${esc((r.topGroup?.passedChecks || []).join(' · '))}</span>
           </div>
         ` : ''}
         <div class="cks-mcard-top">
@@ -2837,6 +2874,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <span>DvP: <b class="${b.defensePts > 0 ? 'cks-pos' : b.defensePts < 0 ? 'cks-neg' : 'cks-neu'}">${r.dvpRank ? `#${r.dvpRank}` : '—'}</b></span>
           <span>Zones: <b class="${!b.zonesSkipped && b.zonesAvailable && b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesSkipped || !b.zonesAvailable ? '—' : fmtSigned(b.zonePts)}</b></span>
           <span>Pace: <b class="${b.pacePts > 0.05 ? 'cks-pos' : b.pacePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.paceAvailable ? fmtSigned(b.pacePts) : '—'}</b></span>
+        </div>
+        <div class="cks-mobile-heat" aria-hidden="true">
+          <div class="cks-mobile-heat-row">
+            <span>Score Heat</span>
+            <b>${r.score.toFixed(1)}/100</b>
+          </div>
+          <div class="cks-mobile-heat-bar"><i style="width:${heatPct}%"></i></div>
         </div>
         <div class="cks-mcard-actions">
           <button type="button" class="cks-btn cks-btn-touch" style="flex:1;" data-act="open-mobile-breakdown" data-id="${esc(r.id)}">Math &amp; Zones</button>
