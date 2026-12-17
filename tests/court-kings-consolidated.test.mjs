@@ -283,16 +283,38 @@ test('Postgame Prop Scorecard: freezes pre-tip props, deduplicates refreshes, bl
         paceL10: { team: 100, opp: 101 },
         zones: buildFullZones(24),
       },
+      {
+        id: 'excluded-under-prop',
+        player: 'Defensive Wing',
+        team: 'DEN',
+        opp: 'LAL',
+        game: 'DEN @ LAL',
+        gameKey: 'DEN-LAL',
+        tipISO: game1Tip,
+        market: 'Points',
+        side: 'under',
+        line: 18.5,
+        dvpRank: 1,
+        hits: 9,
+        misses: 1,
+        paceL10: { team: 96, opp: 95 },
+        zones: buildFullZones(2),
+      },
     ],
   };
 
-  // 1. Freeze before tip-off
+  // 1. Freeze before tip-off (also pass a legacy Under entry to confirm it is stripped)
   const snap1 = freezePregameQualifyingProps({
-    existingStore: null,
+    existingStore: {
+      slateDate: '2026-12-17',
+      entries: [{ snapshotKey: 'DEN-LAL|legacy under|pts|under|14.5', side: 'under', originalScore: 88 }],
+      missingSnapshotGames: [],
+    },
     slate: pregameSlate,
     nowMs: preTipNow,
   });
-  assert.equal(snap1.entries.length, 5, 'all 5 pre-tip qualifying props frozen');
+  assert.equal(snap1.entries.length, 5, 'only the 5 Over pre-tip qualifying props are frozen (Unders excluded)');
+  assert.ok(snap1.entries.every(e => e.side === 'over'), 'frozen tips contain Overs only');
   const tatumOriginalScore = snap1.entries.find(e => e.id === 'tatum-pts-over-miss').originalScore;
   assert.ok(typeof tatumOriginalScore === 'number' && tatumOriginalScore > 70);
 
