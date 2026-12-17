@@ -4347,6 +4347,67 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   border-color: rgba(15, 23, 42, 0.12) !important;
 }
 
+/* ─── Launch Pad Bunched Card Deck (Current Level Full, Upcoming Headers Stacked, Completed Removed) ─── */
+.lp-deck {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding-bottom: 4px;
+}
+
+.lp-deck .lp-card.is-current-card {
+  position: relative;
+  border-radius: 18px !important;
+  padding: 16px !important;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(250, 204, 21, 0.35) !important;
+}
+
+.lp-deck .lp-card.is-peek-card {
+  position: relative;
+  margin-top: -10px;
+  padding: 16px 14px 10px !important;
+  border-radius: 0 0 16px 16px !important;
+  opacity: 0.92 !important;
+  gap: 0 !important;
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.35);
+}
+
+.lp-deck .lp-card.is-peek-card .lp-card-top {
+  align-items: center;
+  gap: 8px;
+}
+
+.lp-deck .lp-card.is-peek-card .lp-badge {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.lp-deck .lp-peek-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .lp-deck .lp-card.is-current-card {
+  background: rgba(254, 243, 199, 0.62) !important;
+  border-color: rgba(217, 119, 6, 0.55) !important;
+  box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .lp-deck .lp-card.is-peek-card {
+  background: rgba(255, 255, 255, 0.58) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 6px 14px -10px rgba(15, 23, 42, 0.16) !important;
+}
+
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .lp-deck .lp-peek-name {
+  color: #0f172a !important;
+}
+
+
 
 
 
