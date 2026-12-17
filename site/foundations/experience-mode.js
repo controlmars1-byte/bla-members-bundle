@@ -227,8 +227,8 @@ export const CK_GLOSSARY = Object.freeze({
     body: 'A combined target that adds a player’s rebounds collected and assists made together for the game.',
   },
   mpg: {
-    title: 'What is Playing time?',
-    body: 'The average number of minutes a player spends on the court during games they actually play. Games a player missed are excluded rather than counted as zero.',
+    title: 'What does min (Playing time) mean?',
+    body: 'min = minutes per game (the average minutes a player spends on the court in games they actually play). For example: +27 min means 27 or more minutes per game, +30 min means 30 or more, and -28 min means under 28 minutes per game. Missed games are excluded rather than counted as zero.',
   },
   role_change: {
     title: 'What does a Playing-time change mean?',
