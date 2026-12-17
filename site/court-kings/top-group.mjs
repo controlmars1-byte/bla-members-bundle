@@ -200,7 +200,7 @@ export function freezePregameQualifyingProps({
   const prevEntries = Array.isArray(existingStore?.entries) ? existingStore.entries : [];
   const entriesByKey = new Map();
   for (const entry of prevEntries) {
-    if (entry && typeof entry.snapshotKey === 'string') {
+    if (entry && typeof entry.snapshotKey === 'string' && String(entry.side || '').toLowerCase() !== 'under') {
       entriesByKey.set(entry.snapshotKey, entry);
     }
   }
@@ -216,20 +216,14 @@ export function freezePregameQualifyingProps({
     };
   }
 
-  // Rank Over and Under boards using the exact unchanged Court Kings scoring & ranking engine
+  // Freeze Over qualifying props only (Unders are excluded from frozen pre-tip snapshots)
   const overRanked = rankCourtKingsBoard(slate.props, {
     includePace: true,
     paceWindow: 10,
     side: 'Over',
     market: 'all',
   });
-  const underRanked = rankCourtKingsBoard(slate.props, {
-    includePace: true,
-    paceWindow: 10,
-    side: 'Under',
-    market: 'all',
-  });
-  const allRanked = [...overRanked, ...underRanked];
+  const allRanked = overRanked.filter(row => String(row?.side || '').toLowerCase() !== 'under');
 
   // Track which games already have at least one pre-tip frozen entry
   const frozenGames = new Set();
@@ -377,7 +371,9 @@ export function sortScorecardEntries(entries) {
  * }
  */
 export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
-  const rawEntries = Array.isArray(storeDoc?.entries) ? storeDoc.entries : [];
+  const rawEntries = (Array.isArray(storeDoc?.entries) ? storeDoc.entries : []).filter(
+    e => String(e?.side || '').toLowerCase() !== 'under'
+  );
   const graded = rawEntries.map(entry => {
     // Freeze invariant: copy originalScore & line & side verbatim, never recalculate!
     const preservedScore = entry.originalScore;

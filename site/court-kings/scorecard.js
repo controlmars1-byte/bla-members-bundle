@@ -42,9 +42,13 @@ export function renderPropScorecardHtml({
     summary: { total: 0, hits: 0, misses: 0, pushes: 0, voids: 0, pending: 0, decided: 0, hitRatePct: null },
   };
 
-  const allEntries = Array.isArray(data.allResults) ? data.allResults : [];
-  const hitEntries = Array.isArray(data.hits) ? data.hits : allEntries.filter(e => e.grade === 'hit');
-  const summary = data.summary || summarizeScorecard(allEntries);
+  const allEntries = (Array.isArray(data.allResults) ? data.allResults : []).filter(
+    e => String(e?.side || '').toLowerCase() !== 'under'
+  );
+  const hitEntries = (Array.isArray(data.hits) ? data.hits : allEntries.filter(e => e.grade === 'hit')).filter(
+    e => String(e?.side || '').toLowerCase() !== 'under'
+  );
+  const summary = summarizeScorecard(allEntries);
   const dates = Array.isArray(data.availableDates) && data.availableDates.length
     ? data.availableDates
     : data.slateDate
