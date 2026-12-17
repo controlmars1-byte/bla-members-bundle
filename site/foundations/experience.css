@@ -1,0 +1,491 @@
+/* COURT KINGZ — Dual-Mode (Beginner & Pro) Global Switch, Glossary, Welcome & Collapsible Info Dropdowns */
+
+:root {
+  --ckx-bg-deep: #0b0d12;
+  --ckx-surface: #151822;
+  --ckx-card: #1c202c;
+  --ckx-border: rgba(255, 255, 255, 0.1);
+  --ckx-rim: rgba(255, 255, 255, 0.14);
+  --ckx-gold: #f5c451;
+  --ckx-gold-strong: #d89b1c;
+  --ckx-gold-soft: rgba(245, 196, 81, 0.16);
+  --ckx-green: #27da8e;
+  --ckx-amber: #f7b955;
+  --ckx-red: #ff6468;
+  --ckx-text: #f5f7fc;
+  --ckx-muted: #9da5ba;
+  --ckx-shadow-3d:
+    0 10px 24px -8px rgba(0, 0, 0, 0.62),
+    0 3px 0 rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.11);
+}
+
+[data-theme="light"],
+[data-ck-appearance="glass"] {
+  --ckx-bg-deep: #eef2f8;
+  --ckx-surface: #ffffff;
+  --ckx-card: #f3f6fb;
+  --ckx-border: rgba(15, 23, 42, 0.12);
+  --ckx-rim: rgba(255, 255, 255, 0.85);
+  --ckx-gold: #b47800;
+  --ckx-gold-strong: #946200;
+  --ckx-gold-soft: rgba(245, 196, 81, 0.22);
+  --ckx-green: #0ea568;
+  --ckx-amber: #b7791f;
+  --ckx-red: #dc2626;
+  --ckx-text: #0f172a;
+  --ckx-muted: #516079;
+  --ckx-shadow-3d:
+    0 10px 22px -10px rgba(15, 23, 42, 0.18),
+    0 2px 0 rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* ─── Header Mode Switch ([ Beginner ] [ Pro ] + ? Glossary) ─── */
+.ckx-mode-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ckx-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(16, 18, 26, 0.92), rgba(28, 32, 44, 0.95));
+  border: 1px solid rgba(245, 196, 81, 0.34);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.32);
+}
+
+[data-theme="light"] .ckx-mode-switch {
+  background: linear-gradient(180deg, #e7ecf5, #f5f7fb);
+  border-color: rgba(180, 120, 0, 0.32);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.1);
+}
+
+.ckx-mode-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #cbd5e1 !important;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+[data-theme="light"] .ckx-mode-btn:not(.is-active) {
+  color: #475569 !important;
+}
+
+.ckx-mode-btn:hover {
+  color: #ffffff !important;
+}
+
+.ckx-mode-btn.is-active {
+  background: linear-gradient(180deg, #f8d06b 0%, #d89b1c 100%) !important;
+  color: #101218 !important;
+  box-shadow:
+    0 2px 6px rgba(216, 155, 28, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.ckx-help-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(245, 196, 81, 0.34);
+  background: linear-gradient(180deg, rgba(34, 39, 54, 0.95), rgba(21, 24, 34, 0.95));
+  color: var(--ckx-gold);
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+[data-theme="light"] .ckx-help-btn {
+  background: #ffffff;
+  color: #946200;
+}
+
+.ckx-help-btn:hover {
+  border-color: var(--ckx-gold);
+}
+
+/* Inline "What does this mean?" trigger button */
+.ckx-what-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 196, 81, 0.28);
+  background: rgba(245, 196, 81, 0.08);
+  color: var(--ckx-gold);
+  font-size: 0.71rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ckx-what-btn:hover {
+  background: rgba(245, 196, 81, 0.16);
+  border-color: rgba(245, 196, 81, 0.55);
+}
+
+/* ─── Universal Collapsible Explanatory Dropdown Inside Boxes ─── */
+.ckx-info-drop,
+.cks-info-drop {
+  margin: 6px 0;
+  border-radius: 10px;
+  border: 1px solid var(--ckx-border);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.16));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+[data-theme="light"] .ckx-info-drop,
+[data-theme="light"] .cks-info-drop {
+  background: rgba(15, 23, 42, 0.03);
+}
+
+.ckx-info-drop > summary,
+.cks-info-drop > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ckx-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ckx-info-drop > summary::-webkit-details-marker,
+.cks-info-drop > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ckx-info-drop > summary:hover,
+.cks-info-drop > summary:hover {
+  color: var(--ckx-text);
+}
+
+.ckx-info-drop-title,
+.cks-info-drop-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ckx-info-dot,
+.cks-info-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--ckx-gold-soft);
+  color: var(--ckx-gold);
+  font-size: 0.68rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.ckx-info-caret,
+.cks-info-caret {
+  font-size: 0.72rem;
+  color: var(--ckx-gold);
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+.ckx-info-drop[open] .ckx-info-caret,
+.cks-info-drop[open] .cks-info-caret {
+  transform: rotate(180deg);
+}
+
+.ckx-info-drop-body,
+.cks-info-drop-body {
+  padding: 8px 11px 10px;
+  border-top: 1px solid var(--ckx-border);
+  font-size: 0.76rem;
+  line-height: 1.48;
+  color: var(--ckx-muted);
+}
+
+.ckx-info-drop-body p,
+.cks-info-drop-body p {
+  margin: 0;
+}
+
+.ckx-info-drop-body p + p,
+.cks-info-drop-body p + p {
+  margin-top: 6px;
+}
+
+/* ─── Glossary Bottom-Sheet / 3D Dialog & Welcome Dialog ─── */
+.ckx-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  background: rgba(5, 7, 12, 0.76);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.ckx-dialog {
+  width: 100%;
+  max-width: 540px;
+  max-height: 86vh;
+  overflow-y: auto;
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--ckx-card) 0%, var(--ckx-surface) 100%);
+  border: 1px solid rgba(245, 196, 81, 0.36);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: var(--ckx-text);
+  padding: 18px;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+
+.ckx-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.ckx-eyebrow {
+  margin: 0 0 3px;
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ckx-gold);
+}
+
+.ckx-dialog h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.ckx-close-btn {
+  appearance: none;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--ckx-border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ckx-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ckx-focus-term {
+  padding: 13px 14px;
+  border-radius: 13px;
+  border: 1px solid rgba(245, 196, 81, 0.42);
+  background: rgba(245, 196, 81, 0.09);
+  margin-bottom: 12px;
+}
+
+.ckx-focus-term h3 {
+  margin: 0 0 6px;
+  font-size: 0.96rem;
+  color: var(--ckx-gold);
+}
+
+.ckx-focus-term p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.52;
+  color: var(--ckx-text);
+}
+
+.ckx-glossary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+/* Welcome Choice Cards */
+.ckx-welcome-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.ckx-choice-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px;
+  min-height: 108px;
+  border-radius: 14px;
+  border: 1px solid var(--ckx-border);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.2));
+  color: var(--ckx-text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--ckx-shadow-3d);
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.ckx-choice-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(245, 196, 81, 0.55);
+}
+
+.ckx-choice-card.is-recommended {
+  border-color: rgba(245, 196, 81, 0.55);
+  background: linear-gradient(180deg, rgba(245, 196, 81, 0.15), rgba(28, 32, 44, 0.92));
+}
+
+.ckx-choice-card strong {
+  font-size: 0.98rem;
+  color: var(--ckx-gold);
+}
+
+.ckx-choice-card span {
+  font-size: 0.8rem;
+  line-height: 1.42;
+  color: var(--ckx-muted);
+}
+
+/* Settings & Popover Mode Panel */
+.ckx-set-panel {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(245, 196, 81, 0.3);
+  background: linear-gradient(180deg, rgba(245, 196, 81, 0.08), rgba(20, 23, 33, 0.45));
+  box-shadow: var(--ckx-shadow-3d);
+}
+
+[data-theme="light"] .ckx-set-panel {
+  background: linear-gradient(180deg, rgba(245, 196, 81, 0.12), #ffffff);
+}
+
+.ckx-set-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ckx-pop-block {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ckx-border);
+}
+
+/* Website-Wide Subtle 3D Elevation for Member Cards (never touches .tv-shell) */
+body:not(:has(.tv-shell)) .mb-box,
+body:not(:has(.tv-shell)) .ck-panel,
+body:not(:has(.tv-shell)) .ck-feature-card,
+body:not(:has(.tv-shell)) .ckch-card {
+  box-shadow:
+    0 12px 28px -12px rgba(0, 0, 0, 0.52),
+    0 2px 0 rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+@media (max-width: 680px) {
+  .ckx-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .ckx-dialog {
+    max-width: 100%;
+    max-height: 88vh;
+    border-radius: 20px 20px 0 0;
+    padding: 16px 15px 22px;
+  }
+  .ckx-welcome-choices {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Compact header fit so 320px–480px never overflows .mb-top */
+@media (max-width: 560px) {
+  .mb-top .ckx-mode-wrap {
+    gap: 3px;
+  }
+  .mb-top .ckx-mode-switch {
+    padding: 2px;
+  }
+  .mb-top .ckx-mode-btn {
+    min-height: 28px;
+    padding: 0 7px;
+    font-size: 0.69rem;
+  }
+  .mb-top .ckx-help-btn {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    font-size: 0.74rem;
+  }
+}
+
+@media (max-width: 390px) {
+  .mb-top [data-testid="top-my-tv-tracker"] {
+    padding-left: 6px;
+    padding-right: 6px;
+    font-size: 10px;
+  }
+  .mb-top .mb-cur {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ckx-mode-btn,
+  .ckx-choice-card,
+  .ckx-info-caret,
+  .cks-info-caret {
+    transition: none !important;
+  }
+  .ckx-choice-card:hover {
+    transform: none !important;
+  }
+}
