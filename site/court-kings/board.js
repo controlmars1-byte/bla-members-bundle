@@ -39,7 +39,7 @@ import {
   setExperienceMode,
 } from '../foundations/experience-mode.js';
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
-import { partitionPregameTopGroup } from './top-group.mjs';
+import { partitionPregameTopGroup } from './top-group.mjs?v=consolidated-7';
 import { getCourtKingsSlipController } from './slip-drawer.js';
 import { renderPropScorecardHtml } from './scorecard.js';
 

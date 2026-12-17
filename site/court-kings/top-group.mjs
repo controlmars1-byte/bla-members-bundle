@@ -32,9 +32,12 @@ function stableTieBreak(a, b) {
   return String(a?.id || a?.snapshotKey || '').localeCompare(String(b?.id || b?.snapshotKey || ''));
 }
 
+export const TOP_PROP_MIN_SCORE = 60;
+export const TOP_PROP_MIN_L5_PCT = 70;
+
 /**
- * Evaluates Last 5 appearances hit rate for Top-Group "in form" qualification.
- * Requires strictly > 70% hit rate (e.g. 4/5 = 80%, 5/5 = 100%, 3/4 = 75%, 3/3 = 100%)
+ * Evaluates Last 5 appearances hit rate for Top Prop "in form" qualification.
+ * Requires >= 70% hit rate (e.g. 4/5 = 80%, 5/5 = 100%, 3/4 = 75%, 3/3 = 100%)
  * over at least 3 decided appearances (pushes excluded). Missing or stale data fails closed.
  */
 export function evaluateLast5Form(row, { stale = false } = {}) {
@@ -70,7 +73,7 @@ export function evaluateLast5Form(row, { stale = false } = {}) {
     const ratio = hits / decisions;
     return {
       available: true,
-      inForm: ratio > 0.7,
+      inForm: ratio * 100 >= TOP_PROP_MIN_L5_PCT,
       hitPct: round1(ratio * 100),
       hits,
       misses,
@@ -87,7 +90,7 @@ export function evaluateLast5Form(row, { stale = false } = {}) {
     const ratio = row.l5Hits / decisions;
     return {
       available: true,
-      inForm: ratio > 0.7,
+      inForm: ratio * 100 >= TOP_PROP_MIN_L5_PCT,
       hitPct: round1(ratio * 100),
       hits: row.l5Hits,
       misses: row.l5Misses,
@@ -99,7 +102,7 @@ export function evaluateLast5Form(row, { stale = false } = {}) {
   if (typeof row.l5HitPct === 'number' && Number.isFinite(row.l5HitPct)) {
     return {
       available: true,
-      inForm: row.l5HitPct > 70,
+      inForm: row.l5HitPct >= TOP_PROP_MIN_L5_PCT,
       hitPct: round1(row.l5HitPct),
       hits: null,
       misses: null,
@@ -112,17 +115,16 @@ export function evaluateLast5Form(row, { stale = false } = {}) {
 }
 
 /**
- * Evaluates whether a scored & ranked Court Kings prop qualifies for the Pinned Top Group
- * using ONLY the existing green indicators for that exact market and side, plus Last 5 > 70% form.
+ * Evaluates whether a scored & ranked Court Kings prop qualifies as a ♛ Top Prop:
+ *   2 Green Stats + High Score (60+) + Last 5 Hit Rate (70%+) = Top Prop
  *
  * Rules:
  * - Points-based markets (PTS, PR, PA, PRA, 3PM, FGM, including alternate lines):
- *   require green Matchup AND green Shot Zones AND Last 5 hit rate > 70%.
+ *   require green Matchup AND green Shot Zones (2 green stats) + Score >= 60 + Last 5 >= 70%.
  * - All other markets (REB, AST, RA, STL, BLK, including alternate lines):
- *   require green Matchup AND green Rank AND Last 5 hit rate > 70%. Shot Zones are NOT required.
+ *   require green Matchup AND green Rank (2 green stats) + Score >= 60 + Last 5 >= 70%. Shot Zones are NOT required.
  * - Missing or stale evidence never counts as green or in-form.
  * - Pace is NOT required.
- * - Score is used strictly for ordering (no score cutoff, never a win probability).
  */
 export function evaluateTopGroupQualification(row, { includePace = true, slateStale = false } = {}) {
   if (!row || typeof row !== 'object') {
@@ -134,6 +136,7 @@ export function evaluateTopGroupQualification(row, { includePace = true, slateSt
       shotZonesGreen: false,
       rankGreen: false,
       paceGreen: false,
+      scoreHigh: false,
       l5InForm: false,
       l5HitPct: null,
       l5Hits: 0,
@@ -187,15 +190,23 @@ export function evaluateTopGroupQualification(row, { includePace = true, slateSt
       b.pacePts > 0.05
   );
 
-  // Last 5 in-form requirement: strictly > 70% hit rate over verified Last 5 appearances
+  // High Score requirement: 60+
+  const scoreVal = typeof row.rawScore === 'number' && Number.isFinite(row.rawScore)
+    ? row.rawScore
+    : Number(row.score);
+  const scoreHigh = Boolean(!rowStale && Number.isFinite(scoreVal) && scoreVal >= TOP_PROP_MIN_SCORE);
+
+  // Last 5 in-form requirement: >= 70% hit rate over verified Last 5 appearances
   const l5 = evaluateLast5Form(row, { stale: rowStale });
   const l5InForm = Boolean(l5.inForm);
 
-  const qualifies = l5InForm && (pointsBased ? matchupGreen && shotZonesGreen : matchupGreen && rankGreen);
+  const twoGreenStats = pointsBased ? matchupGreen && shotZonesGreen : matchupGreen && rankGreen;
+  const qualifies = twoGreenStats && scoreHigh && l5InForm;
   const passedChecks = [];
   if (matchupGreen) passedChecks.push('Green Matchup');
   if (pointsBased && shotZonesGreen) passedChecks.push('Green Shot Zones');
   if (!pointsBased && rankGreen) passedChecks.push('Green Rank');
+  if (scoreHigh) passedChecks.push('Score 60+');
   if (l5InForm) {
     passedChecks.push(
       typeof l5.hits === 'number' && typeof l5.decisions === 'number' && l5.decisions > 0
@@ -212,6 +223,7 @@ export function evaluateTopGroupQualification(row, { includePace = true, slateSt
     shotZonesGreen,
     rankGreen,
     paceGreen,
+    scoreHigh,
     l5InForm,
     l5HitPct: l5.hitPct,
     l5Hits: l5.hits,
