@@ -1317,9 +1317,25 @@ function blaLadderCoinsChip() {
   ]});
 }
 
+// COURT KINGZ Collectible NFT Card Prizes per Rocket Ladder level unlock.
+const BLA_LP_NFT_PRIZES = {
+  1: { name: "Rookie Launch NFT", rarity: "COMMON", tier: "common", edition: "#001", perk: "Collectible Starter Foil Card" },
+  2: { name: "Ignition Spark NFT", rarity: "COMMON", tier: "common", edition: "#002", perk: "Flame-Edge Collectible Card" },
+  3: { name: "Blue Flame Holo NFT", rarity: "UNCOMMON", tier: "uncommon", edition: "#003", perk: "Holographic Blue Prism Card" },
+  4: { name: "Iron Shield Foil NFT", rarity: "RARE", tier: "rare", edition: "#004", perk: "Metallic Shield Collectible Card" },
+  5: { name: "Twin Engines Surge NFT", rarity: "RARE", tier: "rare", edition: "#005", perk: "NFT Prize Card + 5X Boost + 5 BP" },
+  6: { name: "Orbital Rings Holo NFT", rarity: "EPIC", tier: "epic", edition: "#006", perk: "Zero-G Orbital Foil NFT + 5 BP" },
+  7: { name: "Deep Space Flight NFT", rarity: "EPIC", tier: "epic", edition: "#007", perk: "Cosmic Nebula Holo NFT + 5 BP" },
+  8: { name: "Hyperdrive Prism NFT", rarity: "LEGENDARY", tier: "legendary", edition: "#008", perk: "Gold-Edge Hyperdrive NFT + 5 BP" },
+  9: { name: "Court Kingz Crown NFT", rarity: "LEGENDARY", tier: "legendary", edition: "#009", perk: "Royal Gold Crown NFT + 5 BP" },
+  10: { name: "Kingz Victory Grail NFT", rarity: "MYTHIC", tier: "mythic", edition: "#010 · 1/1", perk: "Mythic Championship Grail NFT" },
+};
+
 // COURT KINGZ Launch Pad achievement panel. Mount after the existing blaRocket() component.
 function blaLaunchPad() {
   const [data,setData]=S.useState(null), [busy,setBusy]=S.useState(""), [error,setError]=S.useState(""), [message,setMessage]=S.useState("");
+  const [cardIdx,setCardIdx]=S.useState(0), [dragX,setDragX]=S.useState(0), [dragging,setDragging]=S.useState(false);
+  const swipeRef=S.useRef({active:false,startX:0,startY:0,locked:null});
   const load=()=>Te("lp","GET").then(setData).catch(e=>setError(e&&e.message||"Launch Pad could not load."));
   S.useEffect(()=>{load();},[]);
   const optIn=async()=>{
@@ -1336,9 +1352,44 @@ function blaLaunchPad() {
   };
   const date=t=>{if(!t)return"";try{return new Date(t).toLocaleDateString("en-AU",{timeZone:"Australia/Melbourne",day:"numeric",month:"short",year:"numeric"});}catch(e){return String(t);}};
   if(!data)return a.jsx("section",{className:"lp-wrap","data-testid":"launch-pad",children:a.jsx("p",{className:"lp-note",role:error?"alert":"status",children:error||"Loading Launch Pad achievements…" })});
+  const allLevels=data.achievements||[];
+  const remaining=allLevels.filter(item=>item.status!=="completed");
+  const deck=remaining.length?remaining:allLevels.slice(-1);
+  const safeIdx=Math.min(cardIdx,Math.max(0,deck.length-1));
+  const item=deck[safeIdx]||null;
+  const nft=item?(BLA_LP_NFT_PRIZES[item.level]||{name:"Level "+item.level+" NFT Card",rarity:"COLLECTIBLE",tier:"rare",edition:"#00"+item.level,perk:"Collectible NFT Card Prize"}):null;
+  const goPrev=()=>setCardIdx(i=>Math.max(0,Math.min(i,deck.length-1)-1));
+  const goNext=()=>setCardIdx(i=>Math.min(deck.length-1,Math.min(i,deck.length-1)+1));
+  const onTouchStart=e=>{
+    const t=e.touches&&e.touches[0];if(!t)return;
+    swipeRef.current={active:true,startX:t.clientX,startY:t.clientY,locked:null};
+    setDragging(true);
+  };
+  const onTouchMove=e=>{
+    const st=swipeRef.current;if(!st.active)return;
+    const t=e.touches&&e.touches[0];if(!t)return;
+    const dx=t.clientX-st.startX, dy=t.clientY-st.startY;
+    if(st.locked===null&&(Math.abs(dx)>8||Math.abs(dy)>8)){
+      st.locked=Math.abs(dx)>=Math.abs(dy)?"x":"y";
+    }
+    if(st.locked==="x"){
+      const clamped=Math.max(-130,Math.min(130,dx));
+      setDragX(clamped);
+    }
+  };
+  const onTouchEnd=()=>{
+    const st=swipeRef.current;
+    if(st.active&&st.locked==="x"){
+      if(dragX<-42&&safeIdx<deck.length-1)goNext();
+      else if(dragX>42&&safeIdx>0)goPrev();
+    }
+    swipeRef.current={active:false,startX:0,startY:0,locked:null};
+    setDragging(false);
+    setDragX(0);
+  };
   return a.jsxs("section",{className:"lp-wrap","data-testid":"launch-pad",children:[
     a.jsxs("header",{className:"lp-head",children:[
-      a.jsxs("div",{children:[a.jsx("h3",{children:"LAUNCH PAD ACHIEVEMENTS"}),a.jsx("p",{children:"Every verified Rocket Ladder level becomes a permanent achievement."})]}),
+      a.jsxs("div",{children:[a.jsx("h3",{children:"LAUNCH PAD · NFT PRIZE VAULT"}),a.jsx("p",{children:"Swipe through every Rocket Ladder level to preview Collectible NFT Card Prizes."})]}),
       a.jsxs("strong",{className:"lp-progress-count",children:[data.done," / ",data.total]})
     ]}),
     a.jsxs("div",{className:"lp-progress",role:"progressbar","aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":data.progressPct,"aria-label":"Launch Pad achievement progress",children:[
@@ -1354,37 +1405,63 @@ function blaLaunchPad() {
           a.jsx("b",{children:"⚡ TWIN ENGINES · 5X BOOST LOCKED"}),
           a.jsx("p",{children:"Complete level 5 to unlock 5X on eligible challenge and achievement rewards."})
         ]}),
-    (()=>{
-      const remaining=(data.achievements||[]).filter(item=>item.status!=="completed");
-      if(!remaining.length)return null;
-      const activeIdx=remaining.findIndex(item=>item.status==="next");
-      const currentIdx=activeIdx>=0?activeIdx:0;
-      const ordered=[remaining[currentIdx],...remaining.filter((_,idx)=>idx!==currentIdx)];
-      return a.jsx("div",{className:"lp-deck","data-testid":"lp-deck",children:ordered.map((item,idx)=>{
-        const isCurrent=idx===0;
-        return a.jsxs("article",{
-          className:"lp-card is-"+item.status+(isCurrent?" is-current-card":" is-peek-card"),
+    item&&nft?a.jsxs("div",{className:"lp-swipe-wrap","data-testid":"lp-deck",children:[
+      a.jsxs("div",{className:"lp-swipe-meta",children:[
+        a.jsxs("span",{className:"lp-swipe-hint",children:["← Swipe card to preview prizes (",safeIdx+1," / ",deck.length,") →"]}),
+        a.jsx("span",{className:"lp-swipe-tier is-"+nft.tier,children:nft.rarity+" NFT"})
+      ]}),
+      a.jsx("div",{
+        className:"lp-swipe-stage",
+        onTouchStart,
+        onTouchMove,
+        onTouchEnd,
+        onTouchCancel:onTouchEnd,
+        children:a.jsxs("article",{
+          className:"lp-card lp-swipe-card is-"+item.status+" is-tier-"+nft.tier+(dragging?" is-dragging":""),
           "data-level":item.level,
-          style:{zIndex:ordered.length-idx},
+          style:{transform:dragX?`translateX(${dragX}px) rotate(${(dragX*0.035).toFixed(2)}deg)`:void 0},
           children:[
             a.jsxs("div",{className:"lp-card-top",children:[
               a.jsx("span",{className:"lp-badge",children:item.badge}),
-              a.jsxs("span",{className:"lp-level",children:["LEVEL ",item.level]}),
-              !isCurrent?a.jsx("span",{className:"lp-peek-name",children:item.name}):null,
-              a.jsx("span",{className:"lp-status",children:isCurrent?"CURRENT LEVEL":"LOCKED"})
+              a.jsxs("span",{className:"lp-level",children:["LEVEL ",item.level," · ",item.name.toUpperCase()]}),
+              a.jsx("span",{className:"lp-status"+(item.status==="next"?" is-current":""),children:item.status==="completed"?"UNLOCKED":item.status==="next"?"CURRENT LEVEL":"LOCKED"})
             ]}),
-            isCurrent?a.jsxs(a.Fragment,{children:[
-              a.jsx("h4",{children:item.name}),
-              a.jsx("p",{children:item.description}),
-              a.jsxs("div",{className:"lp-card-foot",children:[
-                item.level>=5?a.jsx("span",{children:"🏆 "+item.boostPoints+" Boost Points"}):null,
-                item.achievedAt?a.jsx("time",{dateTime:item.achievedAt,children:"Achieved "+date(item.achievedAt)}):null
+            a.jsxs("div",{className:"lp-nft-foil is-tier-"+nft.tier,"data-testid":"lp-nft-card",children:[
+              a.jsxs("div",{className:"lp-nft-foil-top",children:[
+                a.jsx("span",{className:"lp-nft-tag",children:"♛ COLLECTIBLE NFT PRIZE"}),
+                a.jsx("span",{className:"lp-nft-serial",children:nft.edition})
+              ]}),
+              a.jsxs("div",{className:"lp-nft-center",children:[
+                a.jsx("div",{className:"lp-nft-medallion",children:item.badge}),
+                a.jsxs("div",{className:"lp-nft-copy",children:[
+                  a.jsx("span",{className:"lp-nft-rarity",children:nft.rarity+" EDITION"}),
+                  a.jsx("strong",{className:"lp-nft-name",children:nft.name}),
+                  a.jsx("span",{className:"lp-nft-perk",children:nft.perk})
+                ]})
+              ]}),
+              a.jsxs("div",{className:"lp-nft-foil-foot",children:[
+                a.jsx("span",{children:item.status==="completed"?"✓ Unlocked in your Vault":"🔒 Unlocks at Rocket Level "+item.level}),
+                item.level>=5?a.jsx("b",{children:"🏆 +"+item.boostPoints+" BP"}):a.jsx("b",{children:"LVL "+item.level})
               ]})
-            ]}):null
+            ]}),
+            a.jsx("p",{className:"lp-swipe-desc",children:item.description}),
+            item.achievedAt?a.jsx("div",{className:"lp-card-foot",children:a.jsx("time",{dateTime:item.achievedAt,children:"Achieved "+date(item.achievedAt)})}):null
           ]
-        },item.level);
-      })});
-    })(),
+        },item.level)
+      }),
+      a.jsxs("div",{className:"lp-swipe-nav",children:[
+        a.jsx("button",{type:"button",className:"lp-swipe-btn",disabled:safeIdx<=0,onClick:goPrev,"aria-label":"Previous level NFT prize",children:"‹ Prev"}),
+        a.jsx("div",{className:"lp-swipe-dots",role:"tablist","aria-label":"Rocket Ladder level prizes",children:deck.map((d,idx)=>a.jsx("button",{
+          type:"button",
+          role:"tab",
+          "aria-selected":idx===safeIdx,
+          className:"lp-swipe-dot"+(idx===safeIdx?" is-on":"")+(d.status==="next"?" is-current":""),
+          onClick:()=>setCardIdx(idx),
+          children:"L"+d.level
+        },d.level))}),
+        a.jsx("button",{type:"button",className:"lp-swipe-btn",disabled:safeIdx>=deck.length-1,onClick:goNext,"aria-label":"Next level NFT prize",children:"Next ›"})
+      ]})
+    ]}):null,
     a.jsxs("div",{className:"lp-victory","data-testid":"lp-victory",children:[
       a.jsx("h4",{children:"🏆 VICTORY"}),
       a.jsx("p",{children:data.victoryComplete?"Victory achieved: all 10 levels complete.":"Complete all 10 levels to earn the Victory achievement. Coin payouts come from the Member Ladder Challenge (50-Coin entry, paid at Tiffany_AI's odds)."})
