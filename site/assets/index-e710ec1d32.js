@@ -180,28 +180,70 @@ function blaRocketArt({tier:t,firing:F,size:z,hit:H,tone:C}){
   const R=C==="lost",B=C==="pending",W=C==="won"||H===true;
   const id=(S.useId?S.useId():"rk").replace(/[^a-zA-Z0-9]/g,""),T=Math.max(1,Math.min(10,t||1));
   const acc=R?"#fb5466":B?"#38bdf8":W?"#3dff9a":T>=10?"#3dff9a":T>=8?"#a855f7":T>=5?"#818cf8":T>=3?"#38bdf8":"#f97316";
+  const accDark=R?"#9f1239":B?"#0369a1":W?"#047857":T>=10?"#047857":T>=8?"#6b21a8":T>=5?"#4338ca":T>=3?"#0369a1":"#c2410c";
   const fl=R?["#fff1f2","#fb5466","#be123c"]:B?["#f0f9ff","#38bdf8","#1d4ed8"]:W?["#eafff4","#3dff9a","#059669"]:T>=10?["#eafff4","#3dff9a","#0ea5e9"]:T>=8?["#fdf4ff","#d946ef","#7c3aed"]:T>=3?["#f0f9ff","#38bdf8","#1d4ed8"]:["#fffbeb","#fbbf24","#f97316"];
-  const lit=F||T>=2,len=F?64:T>=2?20:0,twin=T>=5;
-  const flame=x=>a.jsx("path",{className:"rk-fl",d:`M${x-7} 152 Q${x} ${152+len*1.15} ${x+7} 152 Z`,fill:`url(#f${id})`},x);
+  const lit=F||T>=2,len=F?74:T>=2?32:14,twin=T>=5;
+  const flame=x=>a.jsxs("g",{className:"rk-fl",children:[
+    a.jsx("path",{d:`M${x-10} 152 Q${x} ${152+len*1.28} ${x+10} 152 Z`,fill:`url(#f${id})`,opacity:"0.9"}),
+    a.jsx("path",{d:`M${x-5} 152 Q${x} ${152+len*0.82} ${x+5} 152 Z`,fill:"#ffffff",opacity:"0.92"})
+  ]},x);
   return a.jsxs("svg",{className:"rk-art"+(F?" is-firing":""),viewBox:"0 0 100 230",width:z?z*100/230:void 0,height:z||void 0,"aria-hidden":"true",focusable:"false",children:[
     a.jsxs("defs",{children:[
-      a.jsxs("linearGradient",{id:"h"+id,x1:"0",x2:"1",children:[a.jsx("stop",{offset:"0",stopColor:R?"#b92f47":B?"#1678a7":W?"#24b86c":"#94a3b8"}),a.jsx("stop",{offset:".45",stopColor:R?"#ffe0e4":B?"#d9f4ff":W?"#d9ffe9":"#f8fafc"}),a.jsx("stop",{offset:"1",stopColor:R?"#881337":B?"#115e8a":W?"#087446":"#64748b"})]}),
-      a.jsxs("linearGradient",{id:"f"+id,x1:"0",y1:"0",x2:"0",y2:"1",children:[a.jsx("stop",{offset:"0",stopColor:fl[0]}),a.jsx("stop",{offset:".45",stopColor:fl[1]}),a.jsx("stop",{offset:"1",stopColor:fl[2],stopOpacity:"0"})]}),
-      a.jsxs("radialGradient",{id:"w"+id,cx:".35",cy:".35",r:".75",children:[a.jsx("stop",{offset:"0",stopColor:H?"#eafff4":"#e0f2fe"}),a.jsx("stop",{offset:".6",stopColor:H?"#3dff9a":"#38bdf8"}),a.jsx("stop",{offset:"1",stopColor:H?"#065f46":"#0c4a6e"})]}),
-      a.jsxs("radialGradient",{id:"a"+id,children:[a.jsx("stop",{offset:"0",stopColor:acc,stopOpacity:".55"}),a.jsx("stop",{offset:"1",stopColor:acc,stopOpacity:"0"})]})]}),
+      a.jsxs("linearGradient",{id:"h"+id,x1:"0",x2:"1",children:[
+        a.jsx("stop",{offset:"0",stopColor:R?"#9f1239":B?"#0c4a6e":W?"#065f46":"#475569"}),
+        a.jsx("stop",{offset:".26",stopColor:R?"#fda4af":B?"#bae6fd":W?"#a7f3d0":"#e2e8f0"}),
+        a.jsx("stop",{offset:".46",stopColor:"#ffffff"}),
+        a.jsx("stop",{offset:".72",stopColor:R?"#e11d48":B?"#0284c7":W?"#10b981":"#94a3b8"}),
+        a.jsx("stop",{offset:"1",stopColor:R?"#4c0519":B?"#082f49":W?"#022c22":"#334155"})
+      ]}),
+      a.jsxs("linearGradient",{id:"n"+id,x1:"0",x2:"1",children:[
+        a.jsx("stop",{offset:"0",stopColor:accDark}),
+        a.jsx("stop",{offset:".38",stopColor:"#ffffff",stopOpacity:"0.85"}),
+        a.jsx("stop",{offset:".55",stopColor:acc}),
+        a.jsx("stop",{offset:"1",stopColor:accDark})
+      ]}),
+      a.jsxs("linearGradient",{id:"f"+id,x1:"0",y1:"0",x2:"0",y2:"1",children:[
+        a.jsx("stop",{offset:"0",stopColor:fl[0]}),
+        a.jsx("stop",{offset:".42",stopColor:fl[1]}),
+        a.jsx("stop",{offset:"1",stopColor:fl[2],stopOpacity:"0"})
+      ]}),
+      a.jsxs("radialGradient",{id:"w"+id,cx:".3",cy:".28",r:".75",children:[
+        a.jsx("stop",{offset:"0",stopColor:"#ffffff"}),
+        a.jsx("stop",{offset:".28",stopColor:H?"#6ee7b7":"#7dd3fc"}),
+        a.jsx("stop",{offset:".7",stopColor:H?"#059669":"#0284c7"}),
+        a.jsx("stop",{offset:"1",stopColor:H?"#022c22":"#082f49"})
+      ]}),
+      a.jsxs("radialGradient",{id:"a"+id,children:[
+        a.jsx("stop",{offset:"0",stopColor:acc,stopOpacity:".55"}),
+        a.jsx("stop",{offset:"1",stopColor:acc,stopOpacity:"0"})
+      ]})
+    ]}),
+    a.jsx("ellipse",{cx:"50",cy:"155",rx:"28",ry:"14",fill:`url(#a${id})`}),
     T>=8?a.jsx("circle",{cx:"50",cy:"95",r:"50",fill:`url(#a${id})`}):null,
     T>=6?a.jsxs("g",{stroke:"#c7d2fe",strokeWidth:"1.2",strokeLinecap:"round",opacity:".55",children:[a.jsx("line",{x1:"8",y1:"40",x2:"8",y2:"70"}),a.jsx("line",{x1:"92",y1:"60",x2:"92",y2:"96"}),a.jsx("line",{x1:"14",y1:"110",x2:"14",y2:"128"})]}):null,
     lit?(twin?[flame(41),flame(59)]:flame(50)):null,
-    T>=7?a.jsxs("g",{children:[a.jsx("rect",{x:"17",y:"104",width:"12",height:"46",rx:"6",fill:`url(#h${id})`}),a.jsx("rect",{x:"71",y:"104",width:"12",height:"46",rx:"6",fill:`url(#h${id})`}),a.jsx("path",{d:"M17 112 Q23 96 29 112 Z",fill:acc}),a.jsx("path",{d:"M71 112 Q77 96 83 112 Z",fill:acc})]}):null,
-    a.jsx("path",{d:T>=4?"M33 118 L12 152 L12 160 L33 148 Z":"M33 126 L20 150 L20 156 L33 148 Z",fill:acc,stroke:T>=9?"#facc15":"none",strokeWidth:"2"}),
-    a.jsx("path",{d:T>=4?"M67 118 L88 152 L88 160 L67 148 Z":"M67 126 L80 150 L80 156 L67 148 Z",fill:acc,stroke:T>=9?"#facc15":"none",strokeWidth:"2"}),
-    twin?a.jsxs("g",{fill:"#334155",children:[a.jsx("rect",{x:"35",y:"146",width:"12",height:"8",rx:"2"}),a.jsx("rect",{x:"53",y:"146",width:"12",height:"8",rx:"2"})]}):a.jsx("rect",{x:"42",y:"146",width:"16",height:"8",rx:"2",fill:"#334155"}),
-    a.jsx("path",{d:"M50 8 C64 28 68 54 68 80 L68 150 L32 150 L32 80 C32 54 36 28 50 8 Z",fill:`url(#h${id})`,stroke:"#475569",strokeWidth:"1"}),
-    a.jsx("path",{d:"M50 8 C58 19 63 31 65.5 44 L34.5 44 C37 31 42 19 50 8 Z",fill:acc}),
-    T>=9?a.jsx("circle",{cx:"50",cy:"12",r:"3.2",fill:"#facc15"}):null,
-    T>=4?a.jsxs("g",{fill:acc,opacity:".85",children:[a.jsx("rect",{x:"32",y:"112",width:"36",height:"4"}),a.jsx("rect",{x:"32",y:"121",width:"36",height:"2"})]}):null,
-    a.jsx("circle",{cx:"50",cy:"74",r:"10.5",fill:`url(#w${id})`,stroke:"#e2e8f0",strokeWidth:"2.5"}),
-    T>=10?a.jsx("path",{d:"M50 92 l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z",fill:"#facc15"}):null]});
+    T>=7?a.jsxs("g",{children:[
+      a.jsx("rect",{x:"16",y:"104",width:"13",height:"47",rx:"6.5",fill:`url(#h${id})`}),
+      a.jsx("rect",{x:"71",y:"104",width:"13",height:"47",rx:"6.5",fill:`url(#h${id})`}),
+      a.jsx("path",{d:"M16 112 Q22.5 95 29 112 Z",fill:`url(#n${id})`}),
+      a.jsx("path",{d:"M71 112 Q77.5 95 84 112 Z",fill:`url(#n${id})`})
+    ]}):null,
+    a.jsx("path",{d:T>=4?"M33 116 L10 153 L10 162 L33 149 Z":"M33 124 L18 151 L18 158 L33 149 Z",fill:`url(#n${id})`,stroke:T>=9?"#facc15":accDark,strokeWidth:T>=9?"2":"1"}),
+    a.jsx("path",{d:T>=4?"M67 116 L90 153 L90 162 L67 149 Z":"M67 124 L82 151 L82 158 L67 149 Z",fill:accDark,stroke:T>=9?"#facc15":accDark,strokeWidth:T>=9?"2":"1"}),
+    twin?a.jsxs("g",{children:[
+      a.jsx("path",{d:"M35 147 L47 147 L49 156 L33 156 Z",fill:"#1e293b",stroke:"#94a3b8",strokeWidth:"1"}),
+      a.jsx("path",{d:"M53 147 L65 147 L67 156 L51 156 Z",fill:"#1e293b",stroke:"#94a3b8",strokeWidth:"1"})
+    ]}):a.jsx("path",{d:"M41 147 L59 147 L62 157 L38 157 Z",fill:"#1e293b",stroke:"#94a3b8",strokeWidth:"1"}),
+    a.jsx("path",{d:"M50 7 C65 27 69 54 69 80 L69 149 C69 151 31 151 31 149 L31 80 C31 54 35 27 50 7 Z",fill:`url(#h${id})`,stroke:"rgba(255,255,255,0.45)",strokeWidth:"1.2"}),
+    a.jsx("path",{d:"M50 7 C58 19 63 31 66 44 L34 44 C37 31 42 19 50 7 Z",fill:`url(#n${id})`}),
+    a.jsx("path",{d:"M43 46 L48 46 L47 145 L42 145 Z",fill:"#ffffff",opacity:"0.32"}),
+    T>=9?a.jsx("circle",{cx:"50",cy:"11",r:"3.5",fill:"#facc15"}):null,
+    T>=4?a.jsxs("g",{fill:`url(#n${id})`,opacity:".95",children:[a.jsx("rect",{x:"31.5",y:"112",width:"37",height:"4.5",rx:"1.5"}),a.jsx("rect",{x:"31.5",y:"121",width:"37",height:"2.5",rx:"1"})]}):null,
+    a.jsx("circle",{cx:"50",cy:"74",r:"12",fill:"#1e293b",stroke:"#e2e8f0",strokeWidth:"2.6"}),
+    a.jsx("circle",{cx:"50",cy:"74",r:"9.5",fill:`url(#w${id})`}),
+    a.jsx("ellipse",{cx:"46.5",cy:"70.5",rx:"3.2",ry:"1.8",transform:"rotate(-28 46.5 70.5)",fill:"#ffffff",opacity:"0.85"}),
+    T>=10?a.jsx("path",{d:"M50 92 l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z",fill:"#facc15"}):null
+  ]});
 }
 function blaRocketWin({st,calm:C,onClose:x}){
   const cv=S.useRef(null),btn=S.useRef(null);
