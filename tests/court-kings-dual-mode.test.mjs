@@ -351,17 +351,17 @@ test('UI & stylesheet invariants: header-fit.css remains last, zero sidebar inne
   assert.match(boardCss, /\.cks-warn-falling\s*\{[^}]*color:\s*var\(--cks-red\)/);
 
   const boardJs = readFileSync(join(ROOT, 'site/court-kings/board.js'), 'utf8');
-  // Breakdown box order: Player header -> Last 10 appearances -> Shot zones (3D court + interactive basketball) -> Line/Understanding -> Pace -> Defense -> Matchup score math
+  // Breakdown box order: Player header -> Last 10 appearances -> Line/Understanding -> Shot zones (3D court + interactive basketball) -> Pace -> Defense -> Matchup score math
   const pHeader = boardJs.indexOf('ck-breakdown-player-header');
   const pLast10 = boardJs.indexOf('${last10BoxHtml}');
-  const pZones = boardJs.indexOf('ck-breakdown-shotzones-under-last10');
   const pLine = boardJs.indexOf('ck-breakdown-line-under-last10');
+  const pZones = boardJs.indexOf('ck-breakdown-shotzones-under-last10');
   const pPace = boardJs.indexOf('ck-breakdown-pace-box');
   const pDef = boardJs.indexOf('ck-breakdown-defense-box');
   const pMath = boardJs.indexOf('ck-breakdown-math-box');
   assert.ok(
-    pHeader > 0 && pHeader < pLast10 && pLast10 < pZones && pZones < pLine && pLine < pPace && pPace < pDef && pDef < pMath,
-    'breakdown boxes place Shot zones and Line card directly under Last 10 appearances'
+    pHeader > 0 && pHeader < pLast10 && pLast10 < pLine && pLine < pZones && pZones < pPace && pPace < pDef && pDef < pMath,
+    'breakdown boxes place Line card directly above Shot zones chart under Last 10 appearances'
   );
 
   // Interactive 3D basketball and court stage are present
