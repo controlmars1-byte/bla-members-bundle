@@ -1253,6 +1253,20 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
       ${last10BoxHtml}
 
+      <div class="cks-card-box" data-testid="ck-breakdown-line-under-last10">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
+          <strong><span class="${selected.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${selected.side === 'under' ? 'Under' : 'Over'} ${selected.line}</span> ${esc(isBeginner ? statPlain : selected.marketLabel)}</strong>
+          <strong>${esc(oddsText)}</strong>
+        </div>
+        <div class="cks-sub">${selected.bookmaker ? `Best listed price at ${esc(selected.bookmaker)}` : esc(selected.source || 'Court Kingz Research')}${selected.coinEligible ? ' · <span class="cks-coin-tag">Coins Ready</span>' : ''}</div>
+        ${renderInfoDropdown(
+          'drawer-understand',
+          'Understanding this player',
+          `<p>${esc(understanding.join(' '))}</p>`,
+          state.openDrops
+        )}
+      </div>
+
       ${selected.isScoringMarket ? `
         <div class="cks-card-box" data-testid="ck-breakdown-shotzones-under-last10">
           <div class="cks-card-head">
@@ -1281,20 +1295,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ` : '<p class="cks-sub" style="margin:6px 0 0;">Shot-location breakdown unavailable; treated as neutral (0.0).</p>'}
         </div>
       ` : ''}
-
-      <div class="cks-card-box" data-testid="ck-breakdown-line-under-last10">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
-          <strong><span class="${selected.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${selected.side === 'under' ? 'Under' : 'Over'} ${selected.line}</span> ${esc(isBeginner ? statPlain : selected.marketLabel)}</strong>
-          <strong>${esc(oddsText)}</strong>
-        </div>
-        <div class="cks-sub">${selected.bookmaker ? `Best listed price at ${esc(selected.bookmaker)}` : esc(selected.source || 'Court Kingz Research')}${selected.coinEligible ? ' · <span class="cks-coin-tag">Coins Ready</span>' : ''}</div>
-        ${renderInfoDropdown(
-          'drawer-understand',
-          'Understanding this player',
-          `<p>${esc(understanding.join(' '))}</p>`,
-          state.openDrops
-        )}
-      </div>
 
       <div class="cks-card-box" data-testid="ck-breakdown-pace-box">
         <div class="cks-card-head">
