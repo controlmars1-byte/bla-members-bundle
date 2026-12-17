@@ -101,6 +101,7 @@ function mountCreators(main, notify) {
 }
 
 export const memberContentLabels = Object.freeze({
+  'court-kings': 'Court Kings',
   challenges: 'Challenge Centre',
   'three-point-made': '3PM Live Hoop',
   'one-way-middling': 'One-Way Middling',
@@ -180,16 +181,17 @@ export function mountMemberContent(container, page, navigate) {
   else if (page === 'challenge-guide') cleanView = mountSettings(content, { notify, showAppearance: false });
   else {
     const modules = {
+      'court-kings': () => import('../court-kings/board.js').then(module => module.mountCourtKings),
       challenges: () => import('./challenges.js').then(module => module.mountChallenges),
       'three-point-made': () => import('./live-hoop.js').then(module => module.mountLiveHoop),
       'one-way-middling': () => import('./middling-ladder.js').then(module => module.mountMiddlingLadder),
     };
-    content.innerHTML = '<p role="status">Loading challenge…</p>';
+    content.innerHTML = '<p role="status">Loading view…</p>';
     modules[page]().then(mount => {
-      if (!disposed) cleanView = mount(content, { notify });
+      if (!disposed) cleanView = mount(content, { notify, navigate });
     }).catch(() => {
       if (!disposed) {
-        content.innerHTML = '<p role="alert">The challenge could not load. Refresh the page to try again.</p>';
+        content.innerHTML = '<p role="alert">The view could not load. Refresh the page to try again.</p>';
       }
     });
   }

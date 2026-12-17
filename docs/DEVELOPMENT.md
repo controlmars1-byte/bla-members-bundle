@@ -1,6 +1,12 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 15 Dec 2026 (Claude, website QA). Keep this file current: update it in the same PR as your change.
+Last updated: 17 Dec 2026 (Court Kings statistical prop board & universal list). Keep this file current: update it in the same PR as your change.
+
+## Court Kings statistical prop board & universal prop list — 17 Dec 2026
+
+- `site/court-kings/scoring.mjs`: pure 0–100 heuristic scoring engine (`50.0` neutral baseline + Defense vs Position `±20`, attempt-weighted Shot Zones `±8`, Bayesian-shrunk L10 Form `±16`, and L5/L10 Matchup Pace `±6`) with dual-pass counterfactual `Rank Δ`, 8 matchup/pace filters, and Fractional Kelly stake sizing. Betting prices never alter the score, and missing inputs stay neutral (`0.0` / `Unavailable`) without inventing stats or odds.
+- `site/court-kings/pipeline.mjs` & `server.mjs` (`/api/court-kings/slate`, `/api/court-kings/list`): automated 15-minute daily slate pipeline merging `Today's props`, `AI Watching`, `testerCards`, `Tiffany_AI` markets, ESPN schedule/roster IDs, and BALLDONTLIE completed game pace/DvP/player logs and posted slate props. Member-scoped universal prop lists (`court-kings/list:<memberId>`) sync across phone, desktop, Multi Builder (`/api/multis`), Fractional Kelly sizing, Virtual Coins (`/api/blt/slips` for eligible selections only), My Bets / Rocket Ladder (`/api/bets`), and live TV Mode (`POST /api/tv/personal-tracker` + `ck:tracker-refresh`).
+- `site/court-kings/board.js`, `site/court-kings/board.css`, `site/foundations/app.js`: mobile-first card stack + 3-column desktop research board mounted at `/#/?member=court-kings` (`Court Kings` top-level sidebar and mobile tabbar navigation).
 
 ## Website QA fixes — 15 Dec 2026
 

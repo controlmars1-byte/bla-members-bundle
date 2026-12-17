@@ -2028,6 +2028,49 @@ async function ckResearchCards(store, now, includeExpired = false) {
   }
   return [...cards.values()].filter(row => includeExpired || Date.parse(row.tipAEDT) > now.getTime()).map(row => includeExpired ? row : ckWithBdlPilot(ckWithBdlBatch(row)));
 }
+let ckSlateServicePromise = null;
+async function getCkSlateService() {
+  if (!ckSlateServicePromise) {
+    ckSlateServicePromise = import("./site/court-kings/pipeline.mjs").then(m => m.createCourtKingsSlateService());
+  }
+  return ckSlateServicePromise;
+}
+function sanitizeCkListItem(raw, now) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const id = ckCardText(raw.id, 140), player = ckCardText(raw.player, 80), game = ckCardText(raw.game, 60);
+  const market = ckCardText(raw.market, 30), marketLabel = ckCardText(raw.marketLabel, 50) || market;
+  const side = raw.side === "under" ? "under" : raw.side === "over" ? "over" : null;
+  const line = num2(raw.line);
+  if (!id || !player || !game || !market || !side || line === null || line < 0 || line > 300) return null;
+  const decimalOdds = num2(raw.decimalOdds);
+  const score = num2(raw.score);
+  const rankDelta = Number.isInteger(raw.rankDelta) ? raw.rankDelta : 0;
+  return {
+    id,
+    player,
+    team: ckCardText(raw.team, 10),
+    opp: ckCardText(raw.opp, 10),
+    game,
+    gameKey: ckCardText(raw.gameKey, 20),
+    market,
+    marketLabel,
+    tvMarket: ckCardText(raw.tvMarket, 16) || null,
+    bltMarket: ckCardText(raw.bltMarket, 16) || null,
+    side,
+    line: Math.round(line * 10) / 10,
+    decimalOdds: decimalOdds !== null && decimalOdds >= 1.01 && decimalOdds <= 1000 ? Math.round(decimalOdds * 100) / 100 : null,
+    americanOdds: ckCardText(raw.americanOdds, 16) || null,
+    bookmaker: ckCardText(raw.bookmaker, 50) || null,
+    score: score !== null && score >= 0 && score <= 100 ? Math.round(score * 10) / 10 : null,
+    rankDelta,
+    coinEligible: Boolean(raw.coinEligible),
+    marketId: ckCardText(raw.marketId, 60) || null,
+    espnGameId: /^\d{7,12}$/.test(String(raw.espnGameId || "")) ? String(raw.espnGameId) : null,
+    espnPlayerId: /^\d{1,12}$/.test(String(raw.espnPlayerId || "")) ? String(raw.espnPlayerId) : null,
+    tipISO: ckCardText(raw.tipISO, 40) || null,
+    addedAt: now.toISOString()
+  };
+}
 function visibleBoxes(vis, admin) {
   return admin ? MEMBER_BOXES.map((b) => ({ id: b.id, title: b.title, hidden: !!vis[b.id] })) : MEMBER_BOXES.filter((b) => !vis[b.id]).map((b) => ({ id: b.id, title: b.title }));
 }
@@ -3217,6 +3260,46 @@ async function handle(req, deps) {
       const from = admin ? ymd2(url.searchParams.get("from")) : joinDateOf(me);
       return json2(200, botView(deps.bot, from, today));
     }
+    case "court-kings/slate": {
+      if (m !== "GET" && m !== "POST") return deny(405, "GET or POST only");
+      const force = m === "POST" && admin;
+      const svc = await getCkSlateService();
+      const testerCards = await ckResearchCards(kv2, now);
+      const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
+      return json2(200, slate);
+    }
+    case "court-kings/list": {
+      if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");
+      const listKey = `court-kings/list:${user.id}`;
+      if (m === "GET") {
+        const saved = await kv2.get(listKey);
+        return json2(200, { ok: true, items: Array.isArray(saved?.items) ? saved.items : [] });
+      }
+      if ((req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() !== "application/json") return deny(415, "JSON required");
+      const b = await body(req);
+      return blaLocked(listKey, async () => {
+        const saved = await kv2.get(listKey);
+        const cur = Array.isArray(saved?.items) ? saved.items : [];
+        if (m === "DELETE") {
+          if (b.clear === true) {
+            await kv2.set(listKey, { items: [] });
+            return json2(200, { ok: true, items: [] });
+          }
+          const targetId = str(b.id, 140);
+          if (!targetId) return deny(400, "id required");
+          const next = cur.filter(x => x.id !== targetId);
+          await kv2.set(listKey, { items: next });
+          return json2(200, { ok: true, items: next });
+        }
+        const item = sanitizeCkListItem(b.item || b, now);
+        if (!item) return deny(400, "Valid prop item required");
+        const filtered = cur.filter(x => x.id !== item.id);
+        if (filtered.length >= 40) return deny(409, "Your Court Kings list is full (40 max). Remove an older prop first.");
+        const next = [item, ...filtered];
+        await kv2.set(listKey, { items: next });
+        return json2(201, { ok: true, item, items: next });
+      });
+    }
     case "research": {
       if (m !== "GET") return deny(405, "GET only");
       if (!shown(vis, admin, "research") && !shown(vis, admin, "ai-watching")) return deny(403, "Not available");
@@ -4352,6 +4435,13 @@ blaBoot().then(async () => {
     void ckRunBdlBatch(kv(), process.env.BALLDONTLIE_API_KEY)
       .then(result => console.log("BALLDONTLIE AI Watching batch: " + JSON.stringify(result)))
       .catch(() => console.log("BALLDONTLIE AI Watching batch: unavailable"));
+  }
+  if (seedLoaded() && process.env.NODE_ENV !== "test" && !process.env.BLA_BLT_NO_TIMER) {
+    const warmCkSlate = () => getCkSlateService()
+      .then(svc => svc.getExternalSlate(Date.now(), true))
+      .catch(() => {});
+    setTimeout(warmCkSlate, 8000).unref?.();
+    setInterval(warmCkSlate, 15 * 60 * 1000).unref?.();
   }
   blaServer.listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : "")));
 });
