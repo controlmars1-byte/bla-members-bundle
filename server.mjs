@@ -13,7 +13,7 @@ function getPrivateTvStats() {
 import { fileURLToPath } from "node:url";
 
 // render/blobs-shim.ts
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { readFileSync as blaReadFileSync, writeFileSync as blaWriteFileSync, renameSync as blaRenameSync, statSync as blaStatSync } from "node:fs";
 function loadSeed() {
   const raw = process.env.DATA_SEED;
@@ -3315,8 +3315,12 @@ async function handle(req, deps) {
       const svc = await getCkSlateService();
       const testerCards = await ckResearchCards(kv2, now);
       const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
-      const { syncPregameScorecardToKv } = await import("./site/court-kings/scorecard-server.mjs");
-      await syncPregameScorecardToKv({ kv: kv2, slate, nowMs: now }).catch(() => null);
+      if (force || now - (globalThis.__ckLastScorecardSyncAt || 0) >= 90_000) {
+        globalThis.__ckLastScorecardSyncAt = now;
+        void import("./site/court-kings/scorecard-server.mjs")
+          .then(({ syncPregameScorecardToKv }) => syncPregameScorecardToKv({ kv: kv2, slate, nowMs: now }))
+          .catch(() => null);
+      }
       return json2(200, slate);
     }
     case "court-kings/scorecard": {
@@ -4389,10 +4393,22 @@ async function api(req, res) {
   });
   const sc = out.headers.getSetCookie();
   if (sc.length) h["set-cookie"] = sc;
+  const rawBuf = Buffer.from(await out.arrayBuffer());
+  const ct = String(h["content-type"] || "");
+  const acceptsGzip = /\bgzip\b/i.test(String(req.headers["accept-encoding"] || ""));
+  if (acceptsGzip && !h["content-encoding"] && rawBuf.length > 1024 && /^(application\/json|text\/)/i.test(ct)) {
+    const gz = gzipSync(rawBuf, { level: 5 });
+    h["content-encoding"] = "gzip";
+    h["vary"] = h["vary"] ? `${h["vary"]}, Accept-Encoding` : "Accept-Encoding";
+    delete h["content-length"];
+    res.writeHead(out.status, h);
+    res.end(gz);
+    return;
+  }
   res.writeHead(out.status, h);
-  res.end(Buffer.from(await out.arrayBuffer()));
+  res.end(rawBuf);
 }
-async function serveStatic(pathname, res, head) {
+async function serveStatic(pathname, req, res, head) {
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
   if (blockLolnbaInternals(p) || /^court-kings\/(nba-stats-server|pipeline|scorecard-server)\.mjs$/i.test(p.replace(/^\/+/, ""))) {
     res.writeHead(404, { "content-type": "text/plain", ...SEC });
@@ -4422,7 +4438,16 @@ async function serveStatic(pathname, res, head) {
   const ext = path.extname(file).toLowerCase();
   const cache = p.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache";
   const body2 = await readFile(file);
-  res.writeHead(200, { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": cache, ...SEC });
+  const ctype = TYPES[ext] || "application/octet-stream";
+  const acceptsGzip = /\bgzip\b/i.test(String(req?.headers?.["accept-encoding"] || ""));
+  const compressible = [".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt", ".webmanifest"].includes(ext);
+  if (!head && acceptsGzip && compressible && body2.length > 1024) {
+    const gz = gzipSync(body2, { level: 5 });
+    res.writeHead(200, { "content-type": ctype, "content-encoding": "gzip", "vary": "Accept-Encoding", "cache-control": cache, ...SEC });
+    res.end(gz);
+    return;
+  }
+  res.writeHead(200, { "content-type": ctype, "cache-control": cache, ...SEC });
   res.end(head ? void 0 : body2);
 }
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
@@ -4459,7 +4484,7 @@ var blaServer = http.createServer((req, res) => {
     res.end();
     return;
   }
-  serveStatic(u.pathname, res, req.method === "HEAD").catch(done);
+  serveStatic(u.pathname, req, res, req.method === "HEAD").catch(done);
 });
 async function blaBoot() {
   const url = process.env.DATABASE_URL;
@@ -4500,8 +4525,12 @@ blaBoot().then(async () => {
     const warmCkSlate = () => getCkSlateService()
       .then(svc => svc.getExternalSlate(Date.now(), true))
       .catch(() => {});
-    setTimeout(warmCkSlate, 8000).unref?.();
+    const warmCkPlayerStats = () => import("./site/court-kings/nba-stats-server.mjs")
+      .then(({ getPlayerStats }) => getPlayerStats(kv()))
+      .catch(() => {});
+    setTimeout(() => { void warmCkSlate(); void warmCkPlayerStats(); }, 1000).unref?.();
     setInterval(warmCkSlate, 15 * 60 * 1000).unref?.();
+    setInterval(warmCkPlayerStats, 60 * 60 * 1000).unref?.();
   }
   blaServer.listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : "")));
 });

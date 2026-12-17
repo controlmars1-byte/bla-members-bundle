@@ -15,7 +15,7 @@ const REQUIRED_LOG_HEADERS = ['SEASON_YEAR', 'PLAYER_ID', 'GAME_ID', 'GAME_DATE'
 
 const SNAPSHOT_TTL_MS = 6 * 3600_000;
 const FAILURE_BACKOFF_MS = 30 * 60_000;
-const UPSTREAM_TIMEOUT_MS = 8000;
+const UPSTREAM_TIMEOUT_MS = 5000;
 
 export function nbaTotalsUrl(season, last = 0) {
   const params = new URLSearchParams({

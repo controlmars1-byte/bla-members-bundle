@@ -1067,6 +1067,7 @@ export function createCourtKingsSlateService({
           });
         }
       }
+      const bdlCandidates = [];
       for (const bg of Array.isArray(bdlGamesJson?.data) ? bdlGamesJson.data.slice(0, 6) : []) {
         const away = normalizeTeamTri(bg?.visitor_team?.abbreviation || '');
         const home = normalizeTeamTri(bg?.home_team?.abbreviation || '');
@@ -1084,8 +1085,15 @@ export function createCourtKingsSlateService({
             state: 'pre',
           });
         }
-        const eg = activeEvents.find(x => x.gameKey === gameKey);
-        const propsJson = await bdlGet('/v2/odds/player_props', [['game_id', String(bg.id)]], apiKey);
+        bdlCandidates.push({ bg, away, home, gameKey, eg: activeEvents.find(x => x.gameKey === gameKey) });
+      }
+      const bdlPropsResults = await mapBatched(bdlCandidates, 6, async entry => ({
+        ...entry,
+        propsJson: await bdlGet('/v2/odds/player_props', [['game_id', String(entry.bg.id)]], apiKey),
+      }));
+      for (const res of bdlPropsResults) {
+        if (!res) continue;
+        const { bg, away, home, gameKey, eg, propsJson } = res;
         for (const item of Array.isArray(propsJson?.data) ? propsJson.data : []) {
           const mkt = BDL_PROP_MARKET_MAP[String(item?.prop_type || '').toLowerCase()];
           const lineVal = Number(item?.line_value);
@@ -1132,33 +1140,36 @@ export function createCourtKingsSlateService({
 
   async function getExternalSlate(nowMs, force = false) {
     if (!force && cachedExternal && nowMs - cachedExternalAt < ttlMs) return cachedExternal;
-    if (inflightExternal) return inflightExternal;
-    inflightExternal = refreshExternalSlate(nowMs)
-      .then(res => {
-        cachedExternal = res;
-        cachedExternalAt = nowMs;
-        inflightExternal = null;
-        return res;
-      })
-      .catch(() => {
-        inflightExternal = null;
-        return cachedExternal || {
-          games: [],
-          externalProps: [],
-          analytics: {
-            teamPace: new Map(),
-            dvpRanks: new Map(),
-            zoneDefenseRanks: new Map(),
-            playerZoneTotals: new Map(),
-            playerLogsById: new Map(),
-            playerLogsByKey: new Map(),
-            playerMeta: new Map(),
-          },
-          rosters: { byId: new Map(), byKey: new Map() },
-          fetchedAt: new Date(nowMs).toISOString(),
-          liveSource: 'fallback',
-        };
-      });
+    if (!inflightExternal) {
+      inflightExternal = refreshExternalSlate(nowMs)
+        .then(res => {
+          cachedExternal = res;
+          cachedExternalAt = nowMs;
+          inflightExternal = null;
+          return res;
+        })
+        .catch(() => {
+          inflightExternal = null;
+          return cachedExternal || {
+            games: [],
+            externalProps: [],
+            analytics: {
+              teamPace: new Map(),
+              dvpRanks: new Map(),
+              zoneDefenseRanks: new Map(),
+              playerZoneTotals: new Map(),
+              playerLogsById: new Map(),
+              playerLogsByKey: new Map(),
+              playerMeta: new Map(),
+            },
+            rosters: { byId: new Map(), byKey: new Map() },
+            fetchedAt: new Date(nowMs).toISOString(),
+            liveSource: 'fallback',
+          };
+        });
+    }
+    // Stale-while-revalidate: serve last verified slate immediately while background refresh runs
+    if (!force && cachedExternal) return cachedExternal;
     return inflightExternal;
   }
 
