@@ -200,31 +200,161 @@ function zoneToneClass(oppRank, side, enabled) {
   return helps ? 'cks-zone-good' : hurts ? 'cks-zone-bad' : 'cks-zone-neutral';
 }
 
-function renderCourtSvg(row) {
+const COURT_ZONE_SPOTS = Object.freeze({
+  rim: { x: 170, y: 40, labelY: 55, short: 'Rim' },
+  paint: { x: 146, y: 76, labelY: 82, short: 'Paint' },
+  midRange: { x: 112, y: 118, labelY: 124, short: 'Mid-Range' },
+  leftCorner: { x: 19, y: 44, labelY: 64, short: 'L Corner 3' },
+  rightCorner: { x: 321, y: 44, labelY: 64, short: 'R Corner 3' },
+  aboveArc: { x: 214, y: 164, labelY: 174, short: 'Above Break 3' },
+});
+
+function resolveActiveCourtZone(row, pickedZoneId) {
+  const z = row?.zones || {};
+  const isThreeOnly = row?.zoneMode === 'three';
+  const eligibleZones = CK_ZONES.filter(item => !isThreeOnly || item.isThree);
+  if (pickedZoneId && eligibleZones.some(item => item.id === pickedZoneId)) {
+    return pickedZoneId;
+  }
+  let bestId = eligibleZones[0]?.id || 'aboveArc';
+  let bestAtt = -1;
+  for (const item of eligibleZones) {
+    const att = Number(z[item.id]?.fga) || 0;
+    if (att > bestAtt) {
+      bestAtt = att;
+      bestId = item.id;
+    }
+  }
+  return bestId;
+}
+
+function renderInteractiveCourtStage(row, pickedZoneId, isBeginner = false) {
   if (!row.isScoringMarket) return '';
   const z = row.zones || {};
   const side = row.side;
   const isThreeOnly = row.zoneMode === 'three';
+  const activeId = resolveActiveCourtZone(row, pickedZoneId);
   const rankLabel = id => (typeof z[id]?.oppRank === 'number' ? `#${z[id].oppRank}` : '—');
-  const cls = (id, is3) => zoneToneClass(z[id]?.oppRank, side, !isThreeOnly || is3);
+  const zoneAttrs = (id, is3) => {
+    const enabled = !isThreeOnly || is3;
+    const tone = zoneToneClass(z[id]?.oppRank, side, enabled);
+    const active = enabled && activeId === id ? ' is-zone-active' : '';
+    const actAttr = enabled ? ` data-act="pick-court-zone" data-zone="${id}"` : '';
+    return `class="cks-zone-shape ${tone}${active}"${actAttr}`;
+  };
+
+  const spot = COURT_ZONE_SPOTS[activeId] || COURT_ZONE_SPOTS.aboveArc;
+  const hoopX = 170;
+  const hoopY = 20;
+  const ctrlX = Math.round((spot.x + hoopX) / 2);
+  const dist = Math.hypot(spot.x - hoopX, spot.y - hoopY);
+  const ctrlY = Math.max(4, Math.round(Math.min(spot.y, hoopY) - Math.min(34, dist * 0.24)));
+  const arcD = `M ${spot.x} ${spot.y - 3} Q ${ctrlX} ${ctrlY} ${hoopX} ${hoopY}`;
+
+  const eligibleZones = CK_ZONES.filter(item => !isThreeOnly || item.isThree);
+  let totalAtt = 0;
+  for (const item of eligibleZones) {
+    totalAtt += Number(z[item.id]?.fga) || 0;
+  }
+  const activeMeta = CK_ZONES.find(item => item.id === activeId) || CK_ZONES[0];
+  const activeData = z[activeId] || null;
+  const activeFga = Number(activeData?.fga) || 0;
+  const activeShare = totalAtt > 0 ? Math.round((activeFga / totalAtt) * 100) : null;
+  const activeRank = typeof activeData?.oppRank === 'number' ? activeData.oppRank : null;
+  const rankHelps = activeRank !== null && (side === 'under' ? activeRank <= 10 : activeRank >= 21);
+  const rankHurts = activeRank !== null && (side === 'under' ? activeRank >= 21 : activeRank <= 10);
+  const rankTone = rankHelps ? 'cks-pos' : rankHurts ? 'cks-neg' : 'cks-neu';
+
+  const pillButtons = CK_ZONES.map(item => {
+    const enabled = !isThreeOnly || item.isThree;
+    const shortName = COURT_ZONE_SPOTS[item.id]?.short || item.label;
+    return `<button type="button" class="cks-zone-pill ${activeId === item.id ? 'is-active' : ''}" data-act="pick-court-zone" data-zone="${item.id}" ${enabled ? '' : 'disabled'} aria-pressed="${activeId === item.id}">${esc(shortName)}</button>`;
+  }).join('');
 
   return `
-    <div class="cks-court-3d">
-      <svg class="cks-court-svg" viewBox="0 0 340 192" role="img" aria-label="Opponent half-court shot zone defense ranks">
-        <path class="${cls('aboveArc', true)}" d="M 34 62 L 34 188 L 306 188 L 306 62 A 136 124 0 0 1 34 62 Z" stroke-width="1.5"/>
-        <rect class="${cls('leftCorner', true)}" x="4" y="4" width="30" height="72" stroke-width="1.5"/>
-        <rect class="${cls('rightCorner', true)}" x="306" y="4" width="30" height="72" stroke-width="1.5"/>
-        <path class="${cls('midRange', false)}" d="M 34 4 L 306 4 L 306 62 A 136 124 0 0 1 34 62 Z" stroke-width="1.5"/>
-        <rect class="${cls('paint', false)}" x="122" y="4" width="96" height="94" stroke-width="1.5"/>
-        <path class="${cls('rim', false)}" d="M 140 22 A 30 30 0 0 0 200 22 Z" stroke-width="1.5"/>
-        <circle cx="170" cy="18" r="5" fill="none" stroke="#f5c451" stroke-width="2"/>
-        <text x="19" y="44" text-anchor="middle" fill="currentColor" font-size="11" font-weight="700">${rankLabel('leftCorner')}</text>
-        <text x="321" y="44" text-anchor="middle" fill="currentColor" font-size="11" font-weight="700">${rankLabel('rightCorner')}</text>
-        <text x="170" y="42" text-anchor="middle" fill="currentColor" font-size="11" font-weight="700">${rankLabel('rim')}</text>
-        <text x="170" y="80" text-anchor="middle" fill="currentColor" font-size="11" font-weight="700">${rankLabel('paint')}</text>
-        <text x="170" y="122" text-anchor="middle" fill="currentColor" font-size="11" font-weight="700">${rankLabel('midRange')}</text>
-        <text x="170" y="172" text-anchor="middle" fill="currentColor" font-size="11" font-weight="700">${rankLabel('aboveArc')}</text>
-      </svg>
+    <div class="cks-court-stage">
+      <div class="cks-court-deck">
+        <svg class="cks-court-svg" viewBox="0 0 340 198" role="img" aria-label="Interactive 3D half-court shot zone chart">
+          <defs>
+            <radialGradient id="cks-bball-grad" cx="34%" cy="28%" r="68%">
+              <stop offset="0%" stop-color="#ffd07b"/>
+              <stop offset="38%" stop-color="#f37b21"/>
+              <stop offset="78%" stop-color="#b94409"/>
+              <stop offset="100%" stop-color="#642003"/>
+            </radialGradient>
+            <pattern id="cks-hardwood" width="17" height="198" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="198" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+            </pattern>
+          </defs>
+
+          <!-- Hardwood Plank Texture -->
+          <rect x="0" y="0" width="340" height="198" fill="url(#cks-hardwood)" pointer-events="none"/>
+
+          <!-- Interactive 6 Half-Court Shot Zones -->
+          <path ${zoneAttrs('aboveArc', true)} d="M 34 64 L 34 192 L 306 192 L 306 64 A 136 124 0 0 1 34 64 Z" stroke-width="1.5"/>
+          <rect ${zoneAttrs('leftCorner', true)} x="4" y="6" width="30" height="72" stroke-width="1.5"/>
+          <rect ${zoneAttrs('rightCorner', true)} x="306" y="6" width="30" height="72" stroke-width="1.5"/>
+          <path ${zoneAttrs('midRange', false)} d="M 34 6 L 306 6 L 306 64 A 136 124 0 0 1 34 64 Z" stroke-width="1.5"/>
+          <rect ${zoneAttrs('paint', false)} x="122" y="6" width="96" height="94" stroke-width="1.5"/>
+          <path ${zoneAttrs('rim', false)} d="M 140 24 A 30 30 0 0 0 200 24 Z" stroke-width="1.5"/>
+
+          <!-- Free-Throw Circle & Court Apron Details -->
+          <path d="M 140 100 A 30 30 0 0 0 200 100" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" pointer-events="none"/>
+          <path d="M 140 100 A 30 30 0 0 1 200 100" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.1" stroke-dasharray="3 3" pointer-events="none"/>
+
+          <!-- 3D Backboard, Stanchion, Net & Gold Hoop -->
+          <line x1="170" y1="3" x2="170" y2="11" stroke="rgba(255,255,255,0.45)" stroke-width="2.4" pointer-events="none"/>
+          <rect x="150" y="10" width="40" height="3.2" rx="1.2" fill="rgba(255,255,255,0.86)" stroke="#0f172a" stroke-width="0.7" pointer-events="none"/>
+          <path d="M 165 21 L 167 30 M 170 22 L 170 31 M 175 21 L 173 30 M 166 26 L 174 26" stroke="rgba(255,255,255,0.48)" stroke-width="0.9" pointer-events="none"/>
+          <circle cx="170" cy="20" r="5.6" fill="none" stroke="#f5c451" stroke-width="2.3" pointer-events="none"/>
+
+          <!-- Zone Rank Labels -->
+          <text class="cks-zone-rank-txt" x="19" y="${COURT_ZONE_SPOTS.leftCorner.labelY}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="800">${rankLabel('leftCorner')}</text>
+          <text class="cks-zone-rank-txt" x="321" y="${COURT_ZONE_SPOTS.rightCorner.labelY}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="800">${rankLabel('rightCorner')}</text>
+          <text class="cks-zone-rank-txt" x="170" y="${COURT_ZONE_SPOTS.rim.labelY}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="800">${rankLabel('rim')}</text>
+          <text class="cks-zone-rank-txt" x="178" y="${COURT_ZONE_SPOTS.paint.labelY}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="800">${rankLabel('paint')}</text>
+          <text class="cks-zone-rank-txt" x="170" y="${COURT_ZONE_SPOTS.midRange.labelY}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="800">${rankLabel('midRange')}</text>
+          <text class="cks-zone-rank-txt" x="170" y="${COURT_ZONE_SPOTS.aboveArc.labelY}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="800">${rankLabel('aboveArc')}</text>
+
+          <!-- Parabolic 3D Shot Arc from Active Basketball Zone to Hoop -->
+          <path class="cks-shot-arc" d="${arcD}"/>
+
+          <!-- Interactive 3D Basketball + Floor Shadow -->
+          <g class="cks-bball" data-testid="ck-interactive-basketball" data-zone="${esc(activeId)}">
+            <ellipse cx="${spot.x}" cy="${spot.y + 9}" rx="10" ry="3.8" fill="rgba(0,0,0,0.58)" pointer-events="none"/>
+            <ellipse cx="${spot.x}" cy="${spot.y + 8}" rx="13" ry="5.2" fill="none" stroke="rgba(245,196,81,0.55)" stroke-width="1.2" pointer-events="none"/>
+            <g class="cks-bball-orb">
+              <circle cx="${spot.x}" cy="${spot.y - 2}" r="9.2" fill="url(#cks-bball-grad)" stroke="#2c1002" stroke-width="0.9"/>
+              <path d="M ${spot.x - 9} ${spot.y - 2} Q ${spot.x} ${spot.y + 1} ${spot.x + 9} ${spot.y - 2}" fill="none" stroke="#2c1002" stroke-width="1"/>
+              <path d="M ${spot.x} ${spot.y - 11} Q ${spot.x - 2} ${spot.y - 2} ${spot.x} ${spot.y + 7}" fill="none" stroke="#2c1002" stroke-width="1"/>
+              <path d="M ${spot.x - 6.4} ${spot.y - 8.2} Q ${spot.x - 2.4} ${spot.y - 2} ${spot.x - 6.2} ${spot.y + 4.4}" fill="none" stroke="#2c1002" stroke-width="0.9"/>
+              <path d="M ${spot.x + 6.4} ${spot.y - 8.2} Q ${spot.x + 2.4} ${spot.y - 2} ${spot.x + 6.2} ${spot.y + 4.4}" fill="none" stroke="#2c1002" stroke-width="0.9"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div class="cks-zone-pills" role="group" aria-label="Tap a court zone to move the basketball">
+      ${pillButtons}
+    </div>
+    <div class="cks-zone-readout" data-testid="ck-zone-readout">
+      <div class="cks-zone-readout-top">
+        <span>🏀 ${esc(activeMeta.label)}</span>
+        <span class="${rankTone}">${
+          activeRank !== null
+            ? `${esc(row.opp || 'Opp')} #${activeRank} of 30${activeData?.oppFgPct != null ? ` · ${activeData.oppFgPct}% FG` : ''}`
+            : 'Defence rank unavailable'
+        }</span>
+      </div>
+      <div class="cks-sub" style="margin-top:3px;">
+        ${
+          row.zones && totalAtt > 0
+            ? isBeginner
+              ? `${esc(row.player)} takes <b>${activeShare}%</b> of their tracked shots here (${activeFga} shots). Tap any court zone to move the ball.`
+              : `Player volume: <b>${activeShare}%</b> (${activeFga}/${totalAtt} tracked FGA) · Tap court or pills to inspect zones.`
+            : 'Tap any zone on the 3D court to move the basketball.'
+        }
+      </div>
     </div>
   `;
 }
@@ -386,6 +516,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     selectedId: null,
     mobileDrawerOpen: false,
     zonesTableOpen: false,
+    pickedZoneId: null,
     pickedLogIndex: 0,
     filtersModalOpen: false,
     guideModalOpen: false,
@@ -1122,7 +1253,50 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
       ${last10BoxHtml}
 
-      <div class="cks-card-box" data-testid="ck-breakdown-pace-second">
+      ${selected.isScoringMarket ? `
+        <div class="cks-card-box" data-testid="ck-breakdown-shotzones-under-last10">
+          <div class="cks-card-head">
+            <span>${isBeginner ? 'Where this player takes their shots' : 'Shot zones'}</span>
+            <span class="${b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesAvailable ? `${fmtSigned(b.zonePts)} pts` : 'Unavailable'}</span>
+          </div>
+          ${renderInteractiveCourtStage(selected, state.pickedZoneId, isBeginner)}
+          ${topZoneNote}
+          ${selected.zones ? `
+            <button type="button" class="cks-btn cks-btn-sm" style="width:100%;margin-top:8px;" data-act="toggle-zones-table">
+              ${state.zonesTableOpen ? 'Hide shot-location table' : `View all shot locations (${b.zoneAttempts} shots)`}
+            </button>
+            ${state.zonesTableOpen ? `
+              <table class="cks-table" style="margin-top:6px;font-size:0.75rem;">
+                <thead><tr><th>Zone</th><th>${isBeginner ? 'Shots' : 'FGA'}</th><th>Opp FG%</th><th>Rank</th></tr></thead>
+                <tbody>
+                  ${CK_ZONES.filter(z => selected.zoneMode !== 'three' || z.isThree)
+                    .map(z => {
+                      const zd = selected.zones?.[z.id];
+                      return `<tr><td>${esc(z.label)}</td><td>${zd?.fga ?? 0}</td><td>${zd?.oppFgPct != null ? `${zd.oppFgPct}%` : '—'}</td><td>${zd?.oppRank ? `#${zd.oppRank}` : '—'}</td></tr>`;
+                    })
+                    .join('')}
+                </tbody>
+              </table>
+            ` : ''}
+          ` : '<p class="cks-sub" style="margin:6px 0 0;">Shot-location breakdown unavailable; treated as neutral (0.0).</p>'}
+        </div>
+      ` : ''}
+
+      <div class="cks-card-box" data-testid="ck-breakdown-line-under-last10">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
+          <strong><span class="${selected.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${selected.side === 'under' ? 'Under' : 'Over'} ${selected.line}</span> ${esc(isBeginner ? statPlain : selected.marketLabel)}</strong>
+          <strong>${esc(oddsText)}</strong>
+        </div>
+        <div class="cks-sub">${selected.bookmaker ? `Best listed price at ${esc(selected.bookmaker)}` : esc(selected.source || 'Court Kingz Research')}${selected.coinEligible ? ' · <span class="cks-coin-tag">Coins Ready</span>' : ''}</div>
+        ${renderInfoDropdown(
+          'drawer-understand',
+          'Understanding this player',
+          `<p>${esc(understanding.join(' '))}</p>`,
+          state.openDrops
+        )}
+      </div>
+
+      <div class="cks-card-box" data-testid="ck-breakdown-pace-box">
         <div class="cks-card-head">
           <span>${esc(paceTitle)}</span>
           <span class="${b.pacePts > 0.05 ? 'cks-pos' : b.pacePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.paceAvailable ? `${fmtSigned(b.pacePts)} score pts` : 'Unavailable'}</span>
@@ -1147,7 +1321,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ` : `<p class="cks-sub" style="margin:0;">Game speed stays neutral (0.0) until verified team pace windows load.</p>`}
       </div>
 
-      <div class="cks-card-box" data-testid="ck-breakdown-defense-third">
+      <div class="cks-card-box" data-testid="ck-breakdown-defense-box">
         <div class="cks-card-head">
           <span>${isBeginner ? 'How this opponent defends similar players' : `Defense vs ${selected.verifiedPosition || selected.position || 'Position'}`}</span>
           <span class="${b.defensePts > 0 ? 'cks-pos' : b.defensePts < 0 ? 'cks-neg' : 'cks-neu'}">${selected.dvpRank ? `#${selected.dvpRank} of 30` : 'Unavailable'}</span>
@@ -1163,7 +1337,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
       </div>
 
-      <div class="cks-card-box" data-testid="ck-breakdown-math-fourth">
+      <div class="cks-card-box" data-testid="ck-breakdown-math-box">
         <div class="cks-card-head">
           <span>${isBeginner ? 'Matchup indicator breakdown' : 'Matchup score math'}</span>
           <strong>Rank #${selected.displayRank} · ${selected.score.toFixed(1)} / 100</strong>
@@ -1180,49 +1354,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           'drawer-score-note',
           isBeginner ? 'What does this 0–100 score mean?' : 'Score methodology note',
           `<p>The Court Kings Score is a research indicator combining opponent defence, shot locations, recent 10-game performance, and game speed. It is NOT a percentage chance of winning and never uses bookmaker prices.</p>`,
-          state.openDrops
-        )}
-      </div>
-
-      ${selected.isScoringMarket ? `
-        <div class="cks-card-box">
-          <div class="cks-card-head">
-            <span>${isBeginner ? 'Where this player takes their shots' : 'Shot zones'}</span>
-            <span class="${b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesAvailable ? `${fmtSigned(b.zonePts)} pts` : 'Unavailable'}</span>
-          </div>
-          ${renderCourtSvg(selected)}
-          ${topZoneNote}
-          ${selected.zones ? `
-            <button type="button" class="cks-btn cks-btn-sm" style="width:100%;margin-top:8px;" data-act="toggle-zones-table">
-              ${state.zonesTableOpen ? 'Hide shot-location table' : `View all shot locations (${b.zoneAttempts} shots)`}
-            </button>
-            ${state.zonesTableOpen ? `
-              <table class="cks-table" style="margin-top:6px;font-size:0.75rem;">
-                <thead><tr><th>Zone</th><th>${isBeginner ? 'Shots' : 'FGA'}</th><th>Opp FG%</th><th>Rank</th></tr></thead>
-                <tbody>
-                  ${CK_ZONES.filter(z => selected.zoneMode !== 'three' || z.isThree)
-                    .map(z => {
-                      const zd = selected.zones?.[z.id];
-                      return `<tr><td>${esc(z.label)}</td><td>${zd?.fga ?? 0}</td><td>${zd?.oppFgPct != null ? `${zd.oppFgPct}%` : '—'}</td><td>${zd?.oppRank ? `#${zd.oppRank}` : '—'}</td></tr>`;
-                    })
-                    .join('')}
-                </tbody>
-              </table>
-            ` : ''}
-          ` : '<p class="cks-sub" style="margin:6px 0 0;">Shot-location breakdown unavailable; treated as neutral (0.0).</p>'}
-        </div>
-      ` : ''}
-
-      <div class="cks-card-box">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
-          <strong><span class="${selected.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${selected.side === 'under' ? 'Under' : 'Over'} ${selected.line}</span> ${esc(isBeginner ? statPlain : selected.marketLabel)}</strong>
-          <strong>${esc(oddsText)}</strong>
-        </div>
-        <div class="cks-sub">${selected.bookmaker ? `Best listed price at ${esc(selected.bookmaker)}` : esc(selected.source || 'Court Kingz Research')}${selected.coinEligible ? ' · <span class="cks-coin-tag">Coins Ready</span>' : ''}</div>
-        ${renderInfoDropdown(
-          'drawer-understand',
-          'Understanding this player',
-          `<p>${esc(understanding.join(' '))}</p>`,
           state.openDrops
         )}
       </div>
@@ -3039,12 +3170,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (act === 'select-row') {
       state.selectedId = el.dataset.id;
       state.pickedLogIndex = 0;
+      state.pickedZoneId = null;
       render();
       return;
     }
     if (act === 'view-details' || act === 'open-mobile-breakdown') {
       state.selectedId = el.dataset.id;
       state.pickedLogIndex = 0;
+      state.pickedZoneId = null;
       if (window.innerWidth <= 1160 || act === 'open-mobile-breakdown') {
         state.mobileDrawerOpen = true;
       }
@@ -3211,6 +3344,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     if (act === 'show-more') { state.visibleLimit += 64; render(); return; }
     if (act === 'toggle-zones-table') { state.zonesTableOpen = !state.zonesTableOpen; render(); return; }
+    if (act === 'pick-court-zone') { state.pickedZoneId = el.dataset.zone || null; render(); return; }
     if (act === 'pick-log') { state.pickedLogIndex = Number(el.dataset.idx) || 0; render(); return; }
     if (act === 'export-csv') { exportCsv(activeRankedRows().ranked); return; }
     if (act === 'toggle-dock') { state.dockOpen = !state.dockOpen; render(); return; }
