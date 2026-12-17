@@ -4139,5 +4139,39 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   }
 }
 
+.cks-swipe-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0.72;
+  padding: 2px 0 8px;
+}
+
+.cks-swipe-hint > span {
+  display: inline-block;
+  width: 34px;
+  height: 4px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.cks-filters-portal > .cks-drawer.is-mobile-open {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99999 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  will-change: transform, opacity;
+  touch-action: pan-y;
+}
+
+
 
 
