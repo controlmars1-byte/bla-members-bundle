@@ -126,16 +126,16 @@ try {
       await page.reload({waitUntil:'domcontentloaded'});
       await page.locator('.ckch').waitFor();
       const navigation=page.locator(profile.isMobile ? '.mb-tabbar' : '.mb-side');
-      for(const name of ['Ladder','Progress','Bot','Challenge Centre','3PM Live Hoop','Trophy Room']){
-        assert.equal(await navigation.getByRole('button',{name:new RegExp(name,'i')}).count(),1,`shared navigation includes ${name}`);
-      }
-      assert.equal(await navigation.getByTestId('lolnba-nav').count(),1);
-      assert.equal(await page.getByTestId('top-tv-mode').count(),profile.isMobile ? 0 : 1);
+      const mainTabTexts=(await navigation.getByRole('button').allInnerTexts()).map(t=>t.replace(/\s+/g,' ').trim());
+      assert.deepEqual(mainTabTexts,['Court Kings','Challenge Center','Trophy Room','Forums','Settings'],'exact 5-tab main navigation order');
+      assert.equal(await page.locator('.mb-top .mb-email').count(),0,'username removed from global header only');
+      assert.equal(await page.getByTestId('top-tv-mode').count(),0,'TV mode moved out of global header into Settings');
       await context.route(origin+'/api/watchlist',route=>route.fulfill({json:{rows:[{
         id:'example-watch-list-row',player:'EXAMPLE Test Player',team:'EXH',game:'EXA at EXH',
         tip:'Upcoming',tipAEDT:scheduledTip,market:'Points',line:'Over 20.5'
       }]}}));
-      await navigation.getByRole('button',{name:'AI Watching',exact:true}).click();
+      await navigation.getByRole('button',{name:'Court Kings',exact:true}).click();
+      await page.getByTestId('ck-nested-tabs').getByRole('tab',{name:'AI Watching',exact:true}).click();
       await page.getByTestId('watch-list-row').filter({hasText:'EXAMPLE Test Player'}).waitFor();
       const activeWatch=page.locator('[data-box="live-alerts"]');
       assert.equal(await activeWatch.getByTestId('live-alerts-empty').count(),0,'visible watch-list content has no contradictory empty-alert notice');
@@ -151,13 +151,17 @@ try {
       assert.equal(await activeWatch.getByTestId('daily-props').innerText(),propsBefore,'start only removes the active research card');
       assert.ok(await page.evaluate(()=>fetch('/api/watchlist').then(r=>r.json()).then(j=>j.rows.some(row=>row.id==='example-watch-list-row'))),'the research record remains in its read-only source');
       assert.equal(await page.locator('.ck-shell,.ck-new-nav').count(),0);
-      await page.getByTestId('settings-btn').click();
+      await navigation.getByRole('button',{name:'Settings',exact:true}).click();
+      assert.equal(await page.getByTestId('lolnba-nav').count(),1);
+      assert.equal(await page.getByTestId('settings-tv-mode').count(),1);
+      assert.equal(await page.getByTestId('settings-my-tracker').count(),1);
+      assert.equal(await page.getByTestId('currency-select').count(),1);
       const styles=page.getByTestId('settings-styles');
       await styles.getByRole('radio',{name:'Neon',exact:true}).click();
       await page.waitForFunction(()=>document.documentElement.dataset.mbStyle==='n');
       await page.reload({waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>document.querySelector('.mb-top') && document.documentElement.dataset.mbStyle==='n');
-      await page.getByTestId('settings-btn').click();
+      await navigation.getByRole('button',{name:'Settings',exact:true}).click();
       await styles.getByRole('radio',{name:profile.isMobile?'Glass':'Pro',exact:true}).click();
       await page.waitForFunction(style=>document.documentElement.dataset.mbStyle===style,profile.isMobile?'d':'c');
       await styles.getByRole('radio',{name:'Arena',exact:true}).click();

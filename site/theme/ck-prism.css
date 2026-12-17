@@ -1,0 +1,889 @@
+/*!
+ * COURT KINGZ — "PRISM COURT" alternative theme
+ * ---------------------------------------------------------------------------
+ * Drop-in stylesheet. Link it LAST, after every other stylesheet:
+ *
+ *   <link rel="stylesheet" href="/theme/ck-prism.css">
+ *
+ * Design blend:
+ *   - Violet glass surfaces, gradient cards, floating dock   (HoopsLive reference)
+ *   - Glossy, chunky 3D controls and big display type         (Lottery UI reference)
+ *   - Flat pop-art colour-block labels with halftone dots     (NBA Playoffs reference)
+ *
+ * Behaviour:
+ *   - Applies as the default look for every member, whatever style/palette is saved.
+ *   - One accent for everyone: violet, with magenta as the highlight. The legacy "Visual style" and
+ *     "Colour palette" controls are hidden, because the theme replaces them.
+ *   - Escape hatch: add data-ck-theme="legacy" to <html> to restore the old look
+ *     together with both controls.
+ *   - Never touches data, maths, layout geometry or copy.
+ * ---------------------------------------------------------------------------
+ */
+
+/* ==========================================================================
+   1. TOKENS
+   ========================================================================== */
+
+:is(html[data-mb-style][data-mb-palette]):not([data-ck-theme="legacy"]) {
+  color-scheme: dark;
+
+  /* Pop-art colour blocks (NBA Playoffs reference) */
+  --pr-coral: #f0533f;
+  --pr-cobalt: #2b50e0;
+  --pr-sun: #f6b81a;
+  --pr-violet: #5b2bd9;
+  --pr-teal: #1f6f8b;
+  --pr-orange: #f28c28;
+
+  /* Canvas + glass (HoopsLive reference) */
+  --pr-canvas: #0b0719;
+  --pr-canvas-2: #07040f;
+  --pr-text: #f6f4ff;
+  --pr-muted: #c6c0ea;
+  --pr-dim: #9d96cb;
+  --pr-line: rgba(198, 188, 255, 0.22);
+  --pr-line-strong: rgba(214, 206, 255, 0.38);
+  --pr-glass: linear-gradient(
+    165deg,
+    rgba(168, 148, 255, 0.17) 0%,
+    rgba(112, 92, 224, 0.08) 55%,
+    rgba(255, 79, 163, 0.06) 100%
+  );
+  --pr-glass-2: rgba(160, 140, 255, 0.16);
+  --pr-well: rgba(8, 4, 24, 0.58);
+  --pr-lip: rgba(6, 3, 20, 0.62);
+
+  /* 3D depth: soft drop + chunky bottom lip + glass highlight (Lottery UI reference) */
+  --pr-shadow:
+    0 26px 60px -32px rgba(0, 0, 0, 0.85),
+    0 3px 0 var(--pr-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --pr-shadow-sm:
+    0 12px 26px -14px rgba(0, 0, 0, 0.8),
+    0 2px 0 var(--pr-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13);
+
+  /* Accent: violet by default */
+  --pr-acc: #7c5cff;
+  --pr-acc-hi: #9a7dff;
+  --pr-acc-lo: #4f2fd0;
+  --pr-acc-ink: #dcd3ff;
+  --pr-acc-bright: #b9a6ff;
+  --pr-acc-rgb: 124, 92, 255;
+  --pr-on-acc: #ffffff;
+  --pr-grad: linear-gradient(180deg, #9a7dff 0%, #7c5cff 48%, #5a36e0 100%);
+  --pr-grad-soft: linear-gradient(100deg, rgba(124, 92, 255, 0.3), rgba(255, 79, 163, 0.16));
+  --pr-magenta: #ff4fa3;
+
+  /* Dual-mode experience tokens (experience.css) */
+  --ckx-bg-deep: var(--pr-canvas);
+  --ckx-surface: #150d33;
+  --ckx-card: #1c1245;
+  --ckx-border: var(--pr-line);
+  --ckx-rim: rgba(255, 255, 255, 0.18);
+  --ckx-gold: var(--pr-acc-ink);
+  --ckx-gold-strong: var(--pr-acc);
+  --ckx-gold-soft: rgba(var(--pr-acc-rgb), 0.18);
+  --ckx-text: var(--pr-text);
+  --ckx-muted: var(--pr-muted);
+  --ckx-shadow-3d: var(--pr-shadow-sm);
+
+  /* Palette tokens used by style "f" and the TV skins */
+  --fa-acc: var(--pr-acc);
+  --fa-acc-rgb: var(--pr-acc-rgb);
+  --fa-acc-on: var(--pr-on-acc);
+  --fa-acc2: var(--pr-magenta);
+  --fa-navy: #1a0f4a;
+  --fa-g0: linear-gradient(135deg, #4a2fd0, #6a3fe0);
+  --fa-g1: linear-gradient(135deg, #b02a6e, #7a2fd0);
+  --fa-g2: linear-gradient(135deg, #2b2f86, #5648d0);
+
+  /* TV mode root tokens */
+  --bg: var(--pr-canvas);
+  --glow: var(--pr-acc-rgb);
+  --f-rgb: var(--pr-acc-rgb);
+  --f-rgb2: 255, 79, 163;
+}
+
+
+/* Members who saved the light "Glass" style still get the dark theme. */
+:is(html[data-mb-style][data-mb-palette][data-theme="light"]):not([data-ck-theme="legacy"]) {
+  color-scheme: dark;
+  --bg: var(--pr-canvas);
+  --glow: var(--pr-acc-rgb);
+  --c-ink-950: 0 0 0;
+  --c-ink-900: 7 8 10;
+  --c-ink-850: 12 13 16;
+  --c-ink-800: 17 19 23;
+  --c-ink-700: 26 29 35;
+  --c-ink-600: 42 46 54;
+  --c-slate-100: 241 245 249;
+  --c-slate-200: 226 232 240;
+  --c-slate-300: 203 213 225;
+  --c-slate-400: 148 163 184;
+  --c-slate-500: 122 134 153;
+  --c-slate-600: 71 85 105;
+  --c-cyan-200: 165 243 252;
+  --c-cyan-300: 103 232 249;
+  --c-cyan-400: 34 211 238;
+  --c-emerald-300: 110 231 183;
+  --c-emerald-400: 52 211 153;
+  --c-amber-200: 253 230 138;
+  --c-amber-300: 252 211 77;
+  --c-amber-400: 251 191 36;
+  --c-red-200: 254 202 202;
+  --c-red-300: 252 165 165;
+  --c-red-400: 248 113 113;
+  --c-fuchsia-200: 245 208 254;
+  --c-fuchsia-300: 240 171 252;
+  --c-lime-300: 190 242 100;
+  --c-orange-300: 253 186 116;
+  --c-violet-300: 196 181 253;
+  --c-yellow-300: 253 224 71;
+  --c-sky-300: 125 211 252;
+  --shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 0 44px rgba(var(--glow), 0.045),
+    0 10px 32px -14px rgba(0, 0, 0, 0.7);
+  --shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 0 54px rgba(var(--glow), 0.08),
+    0 14px 36px -12px rgba(var(--glow), 0.25);
+  --tip-bg: rgb(var(--c-ink-700));
+  --tip-fg: rgb(var(--c-slate-100));
+}
+
+/* ==========================================================================
+   2. MEMBERS SITE
+   ========================================================================== */
+
+:is(html[data-mb-style][data-mb-palette]):not([data-ck-theme="legacy"]) {
+  & body {
+    background: var(--pr-canvas);
+    color: var(--pr-text);
+  }
+
+  /* ---- Canvas: violet glow, magenta wash, halftone corner, star specks ---- */
+  & .app-bg {
+    background:
+      radial-gradient(110% 75% at 8% -12%, rgba(124, 77, 255, 0.5), transparent 58%),
+      radial-gradient(85% 65% at 104% -4%, rgba(255, 79, 163, 0.26), transparent 60%),
+      radial-gradient(90% 70% at 50% 112%, rgba(47, 107, 255, 0.24), transparent 62%),
+      linear-gradient(180deg, #170c3a 0%, #0c071d 46%, #07040f 100%);
+  }
+  & .app-bg img {
+    opacity: 0.26;
+    filter: saturate(0.9) hue-rotate(-24deg) contrast(1.06) brightness(1.1);
+    mix-blend-mode: screen;
+  }
+  & .app-bg-veil {
+    background:
+      linear-gradient(180deg, rgba(11, 7, 25, 0.3), rgba(11, 7, 25, 0.04) 38%, rgba(7, 4, 15, 0.72)),
+      radial-gradient(80% 55% at 14% 0%, rgba(124, 77, 255, 0.34), transparent 62%);
+  }
+  & .app-bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(circle, rgba(255, 255, 255, 0.13) 1.1px, transparent 1.6px);
+    background-size: 15px 15px;
+    -webkit-mask-image: radial-gradient(95% 80% at 0% 100%, #000 0%, transparent 62%);
+    mask-image: radial-gradient(95% 80% at 0% 100%, #000 0%, transparent 62%);
+  }
+  & .app-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.7;
+    pointer-events: none;
+    background-image:
+      radial-gradient(1.3px 1.3px at 14% 22%, rgba(255, 255, 255, 0.85), transparent 60%),
+      radial-gradient(1px 1px at 36% 68%, rgba(255, 255, 255, 0.7), transparent 60%),
+      radial-gradient(1.4px 1.4px at 61% 31%, rgba(255, 255, 255, 0.8), transparent 60%),
+      radial-gradient(1px 1px at 83% 57%, rgba(255, 255, 255, 0.65), transparent 60%),
+      radial-gradient(1.2px 1.2px at 72% 12%, rgba(255, 255, 255, 0.75), transparent 60%),
+      radial-gradient(1px 1px at 24% 88%, rgba(255, 255, 255, 0.6), transparent 60%),
+      radial-gradient(1.2px 1.2px at 92% 84%, rgba(255, 255, 255, 0.7), transparent 60%);
+  }
+
+  /* ---- Shell tokens ---- */
+  & .mb-shell {
+    --mb-bg: var(--pr-canvas);
+    --mb-glass: rgba(146, 124, 255, 0.1);
+    --mb-glass-2: var(--pr-glass-2);
+    --mb-line: var(--pr-line);
+    --mb-text: var(--pr-text);
+    --mb-muted: var(--pr-muted);
+    --mb-dim: var(--pr-dim);
+    --mb-acc: var(--pr-acc);
+    --mb-acc-soft: rgba(var(--pr-acc-rgb), 0.18);
+    --mb-acc-ink: var(--pr-acc-ink);
+    --mb-win: #3ee6a0;
+    --mb-loss: #ff6b81;
+    --mb-pend: #ffc93c;
+    --mb-r: 26px;
+    color: var(--pr-text);
+  }
+
+  /* ---- Top bar ---- */
+  & .mb-top {
+    background: linear-gradient(180deg, rgba(24, 14, 58, 0.88), rgba(11, 7, 25, 0.76));
+    border-bottom: 1px solid var(--pr-line);
+    box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.8);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    backdrop-filter: blur(18px) saturate(1.5);
+  }
+  & .mb-brand small {
+    color: var(--pr-acc-ink);
+  }
+  & .mb-role {
+    background: rgba(var(--pr-acc-rgb), 0.2);
+    color: var(--pr-acc-ink);
+  }
+  & :is(.mb-icon-btn, .mb-cur, .mb-tv-pill) {
+    background: var(--pr-glass-2);
+    border: 1px solid var(--pr-line);
+    color: var(--pr-text);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  /* ---- Sidebar: pill nav with a glowing active item ---- */
+  & .mb-side {
+    background: transparent;
+    border-color: var(--pr-line);
+  }
+  & .mb-side-i {
+    border-radius: 999px;
+    color: var(--pr-muted);
+    font-weight: 700;
+  }
+  & .mb-side-i:hover {
+    background: rgba(160, 140, 255, 0.12);
+    color: var(--pr-text);
+  }
+  & .mb-side-i.is-on {
+    background: var(--pr-grad);
+    color: var(--pr-on-acc);
+    box-shadow:
+      0 10px 24px -12px rgba(var(--pr-acc-rgb), 0.95),
+      0 2px 0 var(--pr-acc-lo),
+      inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+  & .mb-side-i.is-tv {
+    background: var(--pr-glass-2);
+    border: 1px solid var(--pr-line);
+    color: var(--pr-text);
+  }
+
+  /* ---- Mobile dock ---- */
+  & .mb-tabbar {
+    background: linear-gradient(180deg, rgba(34, 22, 76, 0.92), rgba(14, 9, 34, 0.95));
+    border: 1px solid var(--pr-line-strong);
+    border-radius: 30px;
+    box-shadow:
+      0 22px 50px -14px rgba(0, 0, 0, 0.8),
+      0 3px 0 var(--pr-lip),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+  & .mb-tab {
+    color: var(--pr-muted);
+    border-radius: 22px;
+  }
+  & .mb-tab.is-on {
+    background: var(--pr-grad);
+    color: var(--pr-on-acc);
+    box-shadow:
+      0 8px 20px -10px rgba(var(--pr-acc-rgb), 0.95),
+      inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+
+  /* ---- Boxes: violet glass with a 3D lip ---- */
+  & .mb-box {
+    background: var(--pr-glass);
+    border: 1px solid var(--pr-line);
+    border-radius: 26px;
+    box-shadow: var(--pr-shadow);
+    -webkit-backdrop-filter: blur(16px) saturate(1.35);
+    backdrop-filter: blur(16px) saturate(1.35);
+  }
+  & .mb-box-h {
+    gap: 12px;
+    padding: 16px 18px 6px;
+  }
+
+  /* ---- Pop-art colour-block label for every box title ---- */
+  & .mb-box-t {
+    flex: 0 1 auto;
+    width: fit-content;
+    margin-right: auto;
+    padding: 6px 11px 5px;
+    border-radius: 7px;
+    font-family: "Oswald Variable", Oswald, Impact, sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--pr-block-ink, #0b0719);
+    background-color: var(--pr-block, var(--pr-sun));
+    background-image: radial-gradient(circle, rgba(0, 0, 0, 0.2) 1px, transparent 1.4px);
+    background-size: 6px 6px;
+    box-shadow:
+      0 2px 0 rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  & .mb-box:nth-of-type(4n + 2) .mb-box-t { --pr-block: var(--pr-cobalt); --pr-block-ink: #ffffff; }
+  & .mb-box:nth-of-type(4n + 3) .mb-box-t { --pr-block: var(--pr-violet); --pr-block-ink: #ffffff; }
+  & .mb-box:nth-of-type(4n + 4) .mb-box-t { --pr-block: var(--pr-teal); --pr-block-ink: #ffffff; }
+  & .mb-box[data-box="picks"] .mb-box-t,
+  & .mb-box[data-box="daily-props"] .mb-box-t,
+  & .mb-box[data-box="bankroll"] .mb-box-t,
+  & .mb-box[data-box="court-kings"] .mb-box-t,
+  & .mb-box[data-box="trophy-room"] .mb-box-t { --pr-block: var(--pr-sun); --pr-block-ink: #0b0719; }
+  & .mb-box[data-box="research"] .mb-box-t,
+  & .mb-box[data-box="bot"] .mb-box-t,
+  & .mb-box[data-box="three-point-made"] .mb-box-t,
+  & .mb-box[data-box="settings"] .mb-box-t { --pr-block: var(--pr-cobalt); --pr-block-ink: #ffffff; }
+  & .mb-box[data-box="ai-watching"] .mb-box-t,
+  & .mb-box[data-box="progress"] .mb-box-t,
+  & .mb-box[data-box="challenge-centre"] .mb-box-t { --pr-block: var(--pr-violet); --pr-block-ink: #ffffff; }
+  & .mb-box[data-box="mybets"] .mb-box-t,
+  & .mb-box[data-box="forums"] .mb-box-t,
+  & .mb-box[data-box="watch"] .mb-box-t { --pr-block: var(--pr-teal); --pr-block-ink: #ffffff; }
+  & .mb-box[data-box="slip"] .mb-box-t,
+  & .mb-box[data-box="scoreboard"] .mb-box-t { --pr-block: var(--pr-coral); --pr-block-ink: #0b0719; }
+
+  /* ---- Buttons: glossy, chunky, pressable ---- */
+  & .mb-btn {
+    border-radius: 16px;
+    background: var(--pr-grad);
+    color: var(--pr-on-acc);
+    font-weight: 800;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+    box-shadow:
+      0 4px 0 var(--pr-acc-lo),
+      0 14px 26px -12px rgba(var(--pr-acc-rgb), 0.9),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+  }
+  & .mb-btn:hover {
+    filter: brightness(1.07);
+    box-shadow:
+      0 5px 0 var(--pr-acc-lo),
+      0 18px 30px -12px rgba(var(--pr-acc-rgb), 0.95),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+  & .mb-btn:active {
+    transform: translateY(3px);
+    box-shadow:
+      0 1px 0 var(--pr-acc-lo),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+  & .mb-btn.is-ghost {
+    background: var(--pr-glass-2);
+    color: var(--pr-text);
+    border: 1px solid var(--pr-line);
+    text-shadow: none;
+    box-shadow:
+      0 3px 0 var(--pr-lip),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+  & .mb-btn.is-ghost:hover {
+    background: rgba(160, 140, 255, 0.24);
+    filter: none;
+  }
+  & .mb-btn.is-win {
+    background: linear-gradient(180deg, #34d98f, #129c66);
+    color: #04140e;
+    text-shadow: none;
+    box-shadow: 0 4px 0 #0a6e48, inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+  & .mb-btn.is-loss {
+    background: linear-gradient(180deg, #ff7d8f, #e23a55);
+    color: #fff;
+    box-shadow: 0 4px 0 #a3203a, inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+  & .mb-btn:disabled {
+    background: rgba(160, 140, 255, 0.1);
+    color: var(--pr-dim);
+    text-shadow: none;
+    box-shadow: none;
+  }
+
+  /* ---- Inputs ---- */
+  & :is(.mb-form input, .mb-form select, .mb-form textarea, .mb-auth input) {
+    background: var(--pr-well);
+    border: 1px solid var(--pr-line);
+    border-radius: 14px;
+    color: var(--pr-text);
+  }
+  & :is(.mb-form input, .mb-form select, .mb-form textarea, .mb-auth input):focus {
+    border-color: var(--pr-acc);
+    box-shadow: 0 0 0 4px rgba(var(--pr-acc-rgb), 0.28);
+  }
+
+  /* ---- Small shared pieces ---- */
+  & .mb-small { color: var(--pr-muted); }
+  & .mb-who { color: var(--pr-muted); }
+  & .mb-table th {
+    color: var(--pr-muted);
+    border-bottom-color: var(--pr-line);
+  }
+  & .mb-table td { border-bottom-color: rgba(198, 188, 255, 0.12); }
+  & .mb-ring-track { stroke: rgba(255, 255, 255, 0.14); }
+  & .mb-ring-val { stroke: var(--pr-acc); }
+  & .mb-ring-num { fill: var(--pr-text); }
+  & .mb-slip-add {
+    background: var(--pr-glass-2);
+    border-color: var(--pr-line);
+    color: var(--pr-text);
+  }
+  & .mb-slip-add.is-on {
+    background: var(--pr-grad);
+    border-color: transparent;
+    color: var(--pr-on-acc);
+    box-shadow: 0 2px 0 var(--pr-acc-lo);
+  }
+  & .bla-announce {
+    border-color: rgba(var(--pr-acc-rgb), 0.5);
+    background: var(--pr-grad-soft);
+    color: var(--pr-text);
+    border-radius: 14px;
+  }
+  & .mb-msg { color: var(--pr-acc-ink); }
+
+  /* ---- One consistent focus ring ---- */
+  & :is(.mb-btn, .mb-side-i, .mb-tab, .mb-slip-add, .mb-eye, .mbk-btn, .mbk-chip, .mbk-seg button, .fa-chip, .fa-date, .fa-pal, .fa-round, .fa-segbtn, .fa-viewall, .fa-x, .fc-link, .hiw-tab):focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(var(--pr-acc-rgb), 0.5);
+  }
+
+  /* ---- Beginner / Pro switch, help button, dialogs ---- */
+  & .ckx-mode-switch {
+    background: linear-gradient(180deg, rgba(24, 14, 58, 0.95), rgba(38, 24, 84, 0.95));
+    border-color: rgba(var(--pr-acc-rgb), 0.5);
+  }
+  & .ckx-mode-btn { color: var(--pr-muted) !important; }
+  & .ckx-mode-btn:hover { color: #fff !important; }
+  & .ckx-mode-btn.is-active {
+    background: var(--pr-grad) !important;
+    color: var(--pr-on-acc) !important;
+    box-shadow:
+      0 6px 16px -6px rgba(var(--pr-acc-rgb), 0.95),
+      0 2px 0 var(--pr-acc-lo),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+  & .ckx-help-btn {
+    background: linear-gradient(180deg, rgba(44, 28, 98, 0.95), rgba(24, 14, 58, 0.95));
+    border-color: rgba(var(--pr-acc-rgb), 0.5);
+    color: var(--pr-acc-ink);
+  }
+  & .ckx-what-btn {
+    border-color: rgba(var(--pr-acc-rgb), 0.45);
+    background: rgba(var(--pr-acc-rgb), 0.12);
+    color: var(--pr-acc-ink);
+  }
+  & .ckx-dialog {
+    background: linear-gradient(180deg, #1f1449 0%, #120a2e 100%);
+    border-color: rgba(var(--pr-acc-rgb), 0.5);
+    border-radius: 24px;
+    box-shadow: var(--pr-shadow);
+    color: var(--pr-text);
+  }
+  & :is(.ckx-eyebrow, .ckx-choice-card strong, .ckx-focus-term h3) { color: var(--pr-acc-ink); }
+  & :is(.ckx-info-drop, .cks-info-drop) {
+    border-color: var(--pr-line);
+    background: linear-gradient(180deg, rgba(160, 140, 255, 0.08), rgba(8, 4, 24, 0.3));
+  }
+  & :is(.ckx-choice-card, .ckx-set-panel, .ckx-focus-term) {
+    border-color: var(--pr-line);
+    background: linear-gradient(180deg, rgba(160, 140, 255, 0.12), rgba(20, 12, 48, 0.6));
+    box-shadow: var(--pr-shadow-sm);
+  }
+  & .ckx-choice-card.is-recommended {
+    border-color: rgba(var(--pr-acc-rgb), 0.6);
+    background: linear-gradient(180deg, rgba(var(--pr-acc-rgb), 0.26), rgba(28, 18, 69, 0.92));
+  }
+
+  /* ---- Sign-in / join ---- */
+  & .mb-auth {
+    background: linear-gradient(165deg, rgba(60, 38, 130, 0.58), rgba(24, 14, 58, 0.74) 60%, rgba(255, 79, 163, 0.12));
+    border: 1px solid var(--pr-line-strong);
+    border-radius: 28px;
+    box-shadow: var(--pr-shadow);
+    color: var(--pr-text);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    backdrop-filter: blur(20px) saturate(1.4);
+  }
+  & .mb-auth h1 {
+    font-family: "Oswald Variable", Oswald, Impact, sans-serif;
+    font-size: clamp(34px, 6vw, 44px);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  & .mb-auth-hero img {
+    opacity: 0.55;
+    filter: saturate(0.9) hue-rotate(-24deg) brightness(1.05);
+    mix-blend-mode: screen;
+  }
+
+/* ---- Accent remap: the legacy cyan accent becomes the theme accent ---- */
+  & .mb-shell { --mb-accent: var(--pr-acc); }
+  & :is(.tfb-odds, .tfb-leg-odds, .tfb-count, .bla-lead-s b, .bla-who.is-ai, .l1-tk-h) {
+    color: var(--pr-acc-bright);
+  }
+  & :is(.tfb-opts h5, .tfb-why-fav) { color: var(--pr-acc-ink); }
+  & :is(.blt-chip, .fm-staff, .blt-you) {
+    background: rgba(var(--pr-acc-rgb), 0.18);
+    color: var(--pr-acc-ink);
+  }
+  & :is(.fm-chip.is-on, .fm-navb.is-on) {
+    background: rgba(var(--pr-acc-rgb), 0.18);
+    border-color: rgba(var(--pr-acc-rgb), 0.7);
+  }
+  & :is(.bx-tab.is-on, .l1-chip.is-on, .bla-nb-g.is-on) {
+    border-color: var(--pr-acc);
+    background: rgba(var(--pr-acc-rgb), 0.2);
+    color: #fff;
+  }
+  & :is(.bla-btn, .bt-btn) {
+    border-color: transparent;
+    border-radius: 12px;
+    background: var(--pr-grad);
+    color: var(--pr-on-acc);
+    box-shadow:
+      0 3px 0 var(--pr-acc-lo),
+      inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+  & .mb-box.is-hidden { border-color: rgba(var(--pr-acc-rgb), 0.6); }
+  & .mh-row.is-me { background: rgba(var(--pr-acc-rgb), 0.1); }
+  & .blt-table tr.is-me td { background: rgba(var(--pr-acc-rgb), 0.12); }
+  & .lc-msg.is-mine { box-shadow: inset 3px 0 0 var(--pr-acc); }
+  & .bt-segb.is-on { background: rgba(var(--pr-acc-rgb), 0.24); }
+  & .bla-multi-n { border-color: rgba(var(--pr-acc-rgb), 0.45); }
+  & .tfb-card {
+    border-color: rgba(var(--pr-acc-rgb), 0.5);
+    background: rgba(20, 12, 48, 0.72);
+    box-shadow:
+      0 0 0 1px rgba(var(--pr-acc-rgb), 0.12),
+      0 0 18px rgba(var(--pr-acc-rgb), 0.22);
+  }
+  & .blt-claim { border-color: rgba(var(--pr-acc-rgb), 0.6); }
+  & .blt-slip { border-left-color: var(--pr-acc); }
+  & .blt-stake {
+    border-color: rgba(var(--pr-acc-rgb), 0.45);
+    background: rgba(var(--pr-acc-rgb), 0.07);
+  }
+  & .bt-card.is-hero {
+    border-color: rgba(var(--pr-acc-rgb), 0.5);
+    background:
+      linear-gradient(135deg, rgba(var(--pr-acc-rgb), 0.16), rgba(255, 79, 163, 0.1)),
+      var(--mb-glass-2);
+  }
+  & .bt-tip { background: rgba(var(--pr-acc-rgb), 0.12); }
+  & .fm-tag.is-lag {
+    border-color: var(--pr-acc);
+    color: var(--pr-acc-ink);
+  }
+  & .cur-select:hover,
+  & .cur-select:focus-visible { border-color: rgba(var(--pr-acc-rgb), 0.7); }
+
+  /* AI Watching / Today's props tabs are styled with !important upstream. */
+  & .bla-ps-b {
+    background: var(--pr-well) !important;
+    border-color: var(--pr-line) !important;
+    color: var(--pr-muted) !important;
+  }
+  & .bla-ps-b.is-on {
+    background: var(--pr-grad) !important;
+    border-color: transparent !important;
+    color: var(--pr-on-acc) !important;
+  }
+  & .bla-ps-b:focus-visible { outline-color: #fff; }
+
+  /* Court Kings board accents */
+  & .cks-pill.is-active {
+    background: var(--pr-grad);
+    color: var(--pr-on-acc);
+    border-color: transparent;
+    box-shadow: 0 2px 0 var(--pr-acc-lo);
+  }
+  & .cks-qs-chip:hover { border-color: rgba(var(--pr-acc-rgb), 0.6); }
+  & .cks-qs-chip.is-active {
+    border-color: var(--pr-acc-hi);
+    background: linear-gradient(180deg, rgba(var(--pr-acc-rgb), 0.32), rgba(var(--pr-acc-rgb), 0.14));
+    color: #fff;
+  }
+  & .cks-spark-bars i.is-push { background: var(--pr-acc); }
+  & .cks-zone-shape.is-zone-active {
+    stroke: var(--pr-acc-hi) !important;
+    filter: brightness(1.2) drop-shadow(0 0 6px rgba(var(--pr-acc-rgb), 0.8)) !important;
+  }
+  & .cks-shot-arc { stroke: var(--pr-acc-hi); }
+
+  /* ---- Legacy header popover appearance controls: moved to Settings -> Color Style ---- */
+  & .fa-pop [data-testid="settings-styles"],
+  & .fa-pop .fa-pals {
+    display: none !important;
+  }
+  & .fa-pop h3.mb-set-h:has(+ [data-testid="settings-styles"]),
+  & .fa-pop h3.mb-set-h:has(+ .fa-pals) {
+    display: none;
+  }
+
+  /* ---- Rocket Ladder ---- */
+  & .rk-panel {
+    background: var(--pr-glass);
+    border-color: var(--pr-line);
+    border-radius: 22px;
+    box-shadow: var(--pr-shadow-sm);
+  }
+  & .rk-title {
+    background: linear-gradient(92deg, #ffffff 0%, #cdbcff 40%, var(--pr-magenta) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  /* The ladder button is coloured inline by the app, so these need !important. */
+  & .rk-start {
+    border-radius: 18px;
+    background: var(--pr-grad) !important;
+    color: var(--pr-on-acc) !important;
+    border-color: transparent !important;
+    box-shadow:
+      0 5px 0 var(--pr-acc-lo),
+      0 18px 34px -14px rgba(var(--pr-acc-rgb), 0.9),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  }
+  & .rk-start:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 var(--pr-acc-lo) !important;
+  }
+  & .rk-start:disabled {
+    background: rgba(160, 140, 255, 0.12) !important;
+    color: var(--pr-dim) !important;
+    box-shadow: none !important;
+  }
+
+  /* ---- Court Kings statistical board ---- */
+  & .cks-root {
+    --cks-bg: transparent;
+    --cks-panel: rgba(30, 19, 70, 0.72);
+    --cks-panel-top: rgba(40, 26, 92, 0.8);
+    --cks-card: rgba(36, 23, 84, 0.72);
+    --cks-card-top: rgba(48, 32, 108, 0.8);
+    --cks-chip: rgba(160, 140, 255, 0.16);
+    --cks-border: var(--pr-line);
+    --cks-rim: rgba(255, 255, 255, 0.2);
+    --cks-text: var(--pr-text);
+    --cks-muted: var(--pr-muted);
+    --cks-gold: var(--pr-acc-ink);
+    --cks-gold-bg: rgba(var(--pr-acc-rgb), 0.18);
+    --cks-3d-panel: var(--pr-shadow);
+    --cks-3d-card: var(--pr-shadow-sm);
+    --cks-3d-btn: 0 3px 0 var(--pr-lip), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    --cks-3d-well: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+    color: var(--pr-text);
+  }
+  & .cks-btn-gold {
+    background: var(--pr-grad);
+    color: var(--pr-on-acc);
+    border-color: transparent;
+    box-shadow:
+      0 4px 0 var(--pr-acc-lo),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+}
+
+/* ==========================================================================
+   3. FOUNDATIONS SURFACES (Challenge Centre, Live Hoop, Trophy Room)
+   ========================================================================== */
+
+html:not([data-ck-theme="legacy"]) .ck-foundation-content {
+  --ck-bg: var(--pr-canvas);
+  --ck-panel: rgba(30, 19, 70, 0.72);
+  --ck-text: var(--pr-text);
+  --ck-muted: var(--pr-muted);
+  --ck-line: var(--pr-line);
+  --ck-gold: var(--pr-acc-ink);
+  --ck-cyan: #ff8fcb;
+  --ck-ink: #0b0719;
+  --ck-accent-hover: var(--pr-acc-hi);
+  --ck-chrome: #120a2e;
+  --ck-field: var(--pr-well);
+  --ck-muted-panel: rgba(160, 140, 255, 0.14);
+  --ck-stage: linear-gradient(145deg, #2a1a66, #120a2e 70%);
+  --ck-accent-surface: rgba(var(--pr-acc-rgb), 0.2);
+  --ck-warning: #ffc93c;
+  --ck-error: #ff8a98;
+  --ck-success: #3ee6a0;
+  --ck-success-bg: rgba(62, 230, 160, 0.14);
+  --ck-stale-bg: rgba(160, 140, 255, 0.1);
+}
+
+/* ==========================================================================
+   4. TV MODE (token-level + the obvious accent blocks)
+   ========================================================================== */
+
+html.tv[data-mb-style]:not([data-ck-theme="legacy"]):not([data-tv-style="d"]) {
+  & :is(.l2-badge, .l2-play-l) {
+    background: var(--pr-grad);
+    color: var(--pr-on-acc);
+  }
+  & .tv-status { color: var(--pr-muted); }
+  & .tv-btn {
+    border-color: rgba(var(--pr-acc-rgb), 0.45);
+    background: rgba(var(--pr-acc-rgb), 0.12);
+    color: var(--pr-acc-ink);
+  }
+  & .tv-size-btn.is-on {
+    background: rgba(var(--pr-acc-rgb), 0.32);
+    color: #fff;
+  }
+  & .tv-style-btn.is-on {
+    background: rgba(var(--pr-acc-rgb), 0.4);
+    border-color: var(--pr-acc);
+    color: #fff;
+  }
+  & .l4-prog-i { background: var(--pr-acc); }
+  & .tv-shell {
+    background:
+      radial-gradient(90% 60% at 10% 0%, rgba(124, 77, 255, 0.35), transparent 60%),
+      radial-gradient(70% 50% at 100% 0%, rgba(255, 79, 163, 0.18), transparent 60%),
+      linear-gradient(180deg, #140b33 0%, #0b0719 55%, #07040f 100%);
+  }
+  & .tv-frame .tv-controls {
+    background: rgba(11, 7, 25, 0.86);
+    border-bottom-color: var(--pr-line);
+  }
+}
+
+/* ==========================================================================
+   5. 3D GAME (site/game/index.html) AND KINGZ CITY
+   ========================================================================== */
+
+html:has(#gl):not([data-ck-theme="legacy"]) {
+  --bg: #0b0719;
+  --panel: rgba(30, 19, 70, 0.8);
+  --line: rgba(198, 188, 255, 0.28);
+  --gold: #a58bff;
+  --orange: #ff4fa3;
+  --mint: #2ee6a8;
+  --muted: #c6c0ea;
+  --white: #f6f4ff;
+
+  & .overlay {
+    background:
+      radial-gradient(90% 70% at 50% 0%, rgba(124, 77, 255, 0.38), transparent 62%),
+      linear-gradient(180deg, rgba(11, 7, 25, 0.84), rgba(11, 7, 25, 0.56) 40%, rgba(11, 7, 25, 0.88));
+  }
+  & .card {
+    background: linear-gradient(165deg, rgba(56, 36, 122, 0.9), rgba(22, 13, 54, 0.92));
+    border: 1px solid rgba(198, 188, 255, 0.32);
+    border-radius: 26px;
+    box-shadow:
+      0 30px 70px -30px rgba(0, 0, 0, 0.9),
+      0 4px 0 rgba(6, 3, 20, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+  & .eyebrow { color: #cdbcff; }
+  & .copy { color: var(--muted); }
+  & .character {
+    background: rgba(160, 140, 255, 0.12);
+    border-color: rgba(198, 188, 255, 0.26);
+    border-radius: 14px;
+    box-shadow: 0 3px 0 rgba(6, 3, 20, 0.6);
+  }
+  & .character.selected {
+    border-color: #fff;
+    background: linear-gradient(180deg, rgba(124, 92, 255, 0.55), rgba(90, 54, 224, 0.45));
+    box-shadow:
+      0 0 0 2px rgba(124, 92, 255, 0.6),
+      0 10px 22px -10px rgba(124, 92, 255, 0.95);
+  }
+  & .primary {
+    border-radius: 14px;
+    background: linear-gradient(180deg, #9a7dff 0%, #7c5cff 48%, #5a36e0 100%);
+    color: #fff;
+    box-shadow:
+      0 5px 0 #4f2fd0,
+      0 16px 30px -12px rgba(124, 92, 255, 0.95),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+  & .primary:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #4f2fd0;
+  }
+  & .secondary {
+    background: rgba(160, 140, 255, 0.16);
+    color: #f6f4ff;
+    border: 1px solid rgba(198, 188, 255, 0.26);
+    box-shadow: 0 3px 0 rgba(6, 3, 20, 0.6);
+  }
+  & .control-settings select {
+    background: rgba(8, 4, 24, 0.6);
+    border-color: rgba(198, 188, 255, 0.3);
+    color: #f6f4ff;
+  }
+  & .brand-ball {
+    background: linear-gradient(135deg, #9a7dff, #ff4fa3);
+    box-shadow: inset -4px -3px 0 rgba(0, 0, 0, 0.25);
+  }
+  & #timer {
+    color: #fff;
+    text-shadow: 0 2px 12px rgba(124, 92, 255, 0.95);
+  }
+  & .progress { background: rgba(255, 255, 255, 0.16); }
+  & #progress-fill { background: linear-gradient(90deg, #7c5cff, #ff4fa3); }
+  /* The game currently hides its on-screen joystick and Jump/Dive buttons
+     (gestures replaced them), so the next four rules stay dormant until they return. */
+  & .joystick {
+    background: rgba(124, 92, 255, 0.2);
+    border-color: rgba(198, 188, 255, 0.45);
+  }
+  & .action {
+    color: #04140e;
+    background: linear-gradient(180deg, #5cf0bd, #2ee6a8);
+    box-shadow:
+      0 5px 0 #1a9c70,
+      inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+  & .action.dive {
+    color: #fff;
+    background: linear-gradient(180deg, #ff7ab8, #ff4fa3);
+    box-shadow:
+      0 5px 0 #b8256e,
+      inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+  & .benched { background: rgba(20, 12, 48, 0.88); }
+  & :is(button, select):focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 5px rgba(124, 92, 255, 0.5);
+  }
+}
+
+html:has(link[href$="city.css"]):not([data-ck-theme="legacy"]) {
+  --bg: #0b0719;
+  --panel: rgba(30, 19, 70, 0.8);
+  --edge: rgba(198, 188, 255, 0.3);
+  --gold: #a58bff;
+  --text: #f6f4ff;
+  --muted: #c6c0ea;
+}
+
+/* ==========================================================================
+   6. MOTION
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  :is(html[data-mb-style][data-mb-palette]):not([data-ck-theme="legacy"]) .mb-btn,
+  :is(html[data-mb-style][data-mb-palette]):not([data-ck-theme="legacy"]) .rk-start {
+    transition: none;
+  }
+}

@@ -158,6 +158,7 @@ try {
  await pa.getByText('No personal entries yet.',{exact:true}).waitFor();
  await pa.emulateMedia({reducedMotion:'reduce'});
  await pa.goto(origin+'/');
+ await pa.locator('.mb-side').getByRole('button',{name:'Challenge Center',exact:true}).click();
  const rocket=pa.getByTestId('rocket-ladder'),launch=rocket.getByRole('button',{name:'PRESS NOW',exact:true});
  await launch.waitFor();assert.equal(await launch.isEnabled(),true);
  assert.equal(await rocket.getAttribute('data-verified-outcome'),'won');

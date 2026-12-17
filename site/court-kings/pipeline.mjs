@@ -163,6 +163,7 @@ function statForMarket(market, box) {
     case 'reb': return n('reb');
     case 'ast': return n('ast');
     case 'fg3m': return n('fg3m');
+    case 'fgm': return n('fgm');
     case 'pra': return n('pts') + n('reb') + n('ast');
     case 'pr': return n('pts') + n('reb');
     case 'pa': return n('pts') + n('ast');
@@ -530,6 +531,8 @@ const ESPN_PROP_TYPE_MAP = Object.freeze({
   'Total Rebounds': 'reb',
   'Total Assists': 'ast',
   'Total 3-Point Field Goals': 'fg3m',
+  'Total Field Goals': 'fgm',
+  'Total Field Goals Made': 'fgm',
   'Total Points, Rebounds, and Assists': 'pra',
   'Total Points and Rebounds': 'pr',
   'Total Points and Assists': 'pa',
@@ -544,6 +547,8 @@ const BDL_PROP_MARKET_MAP = Object.freeze({
   assists: 'ast',
   threes: 'fg3m',
   three_pointers_made: 'fg3m',
+  field_goals_made: 'fgm',
+  fgm: 'fgm',
   points_rebounds_assists: 'pra',
   points_rebounds: 'pr',
   points_assists: 'pa',

@@ -338,10 +338,11 @@ test('Mathematical equivalence: shared engine produces identical eligible player
   }
 });
 
-test('UI & stylesheet invariants: header-fit.css remains last, zero sidebar inner scrollbar, Role Rising green & Role Falling red, breakdown box order verified', () => {
+test('UI & stylesheet invariants: ck-prism.css linked last after header-fit.css, zero sidebar inner scrollbar, Role Rising green & Role Falling red, propline box first in breakdown', () => {
   const indexHtml = readFileSync(join(ROOT, 'site/index.html'), 'utf8');
   const stylesheetHrefs = [...indexHtml.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map(m => m[1]);
-  assert.equal(stylesheetHrefs.at(-1), '/foundations/header-fit.css', 'header-fit.css must remain the final stylesheet');
+  assert.equal(stylesheetHrefs.at(-2), '/foundations/header-fit.css', 'header-fit.css precedes Prism Court drop-in theme');
+  assert.equal(stylesheetHrefs.at(-1), '/theme/ck-prism.css', 'ck-prism.css must remain the final stylesheet');
 
   const boardCss = readFileSync(join(ROOT, 'site/court-kings/board.css'), 'utf8');
   // Sidebar Filters & sorting has no inner scrollbar
@@ -351,17 +352,17 @@ test('UI & stylesheet invariants: header-fit.css remains last, zero sidebar inne
   assert.match(boardCss, /\.cks-warn-falling\s*\{[^}]*color:\s*var\(--cks-red\)/);
 
   const boardJs = readFileSync(join(ROOT, 'site/court-kings/board.js'), 'utf8');
-  // Breakdown box order: Player header -> Last 10 appearances -> Line/Understanding -> Shot zones (3D court + interactive basketball) -> Pace -> Defense -> Matchup score math
+  // Breakdown box order: Player header -> Propline/Understanding first box -> Last 10 appearances -> Shot zones -> Pace -> Defense -> Matchup score math
   const pHeader = boardJs.indexOf('ck-breakdown-player-header');
+  const pLine = boardJs.indexOf('${propLineFirstBoxHtml}');
   const pLast10 = boardJs.indexOf('${last10BoxHtml}');
-  const pLine = boardJs.indexOf('ck-breakdown-line-under-last10');
   const pZones = boardJs.indexOf('ck-breakdown-shotzones-under-last10');
   const pPace = boardJs.indexOf('ck-breakdown-pace-box');
   const pDef = boardJs.indexOf('ck-breakdown-defense-box');
   const pMath = boardJs.indexOf('ck-breakdown-math-box');
   assert.ok(
-    pHeader > 0 && pHeader < pLast10 && pLast10 < pLine && pLine < pZones && pZones < pPace && pPace < pDef && pDef < pMath,
-    'breakdown boxes place Line card directly above Shot zones chart under Last 10 appearances'
+    pHeader > 0 && pHeader < pLine && pLine < pLast10 && pLast10 < pZones && pZones < pPace && pPace < pDef && pDef < pMath,
+    'breakdown boxes place Propline card as the very first box above Last 10 appearances and Shot zones chart'
   );
 
   // Interactive 3D basketball and court stage are present
@@ -372,4 +373,19 @@ test('UI & stylesheet invariants: header-fit.css remains last, zero sidebar inne
   // Opponent Defensive Rank vs Player Production Rank note is rendered inside renderInfoDropdown
   assert.ok(boardJs.includes("renderInfoDropdown(\n        'pro-s05-info'"));
   assert.ok(boardJs.includes('Opponent Defensive Rank (#1 allows fewest) is distinct from Player Production Rank (#1 highest player total)'));
+
+  // Swapped layout: Statistic category dropdown sits at top of center board; category buttons live inside left sidebar
+  assert.ok(!boardJs.includes('<div class="cks-markets"'), 'horizontal scrolling cks-markets strip removed from top of center board');
+  const pSidebarCats = boardJs.indexOf('ck-sidebar-category-buttons');
+  const pMainSection = boardJs.indexOf('<section class="cks-main"');
+  const pTopCat = boardJs.indexOf('ck-top-statistic-category');
+  assert.ok(pSidebarCats > 0 && pMainSection > 0 && pTopCat > pMainSection, 'Statistic category dropdown is at top of center board and category buttons are in sidebar helper');
+
+  // Unified COURT KINGZ Plus Jakarta Sans Variable font & enlarged copy
+  const expCss = readFileSync(join(ROOT, 'site/foundations/experience.css'), 'utf8');
+  assert.ok(boardCss.includes('"Plus Jakarta Sans Variable"'), 'board.css uses site Plus Jakarta Sans Variable font');
+  assert.ok(expCss.includes('"Plus Jakarta Sans Variable"'), 'experience.css uses site Plus Jakarta Sans Variable font');
+  assert.match(boardCss, /\.cks-bcard-consider\s*\{[^}]*font-size:\s*0\.89rem/);
+  assert.match(expCss, /\.cks-info-drop-body\s*\{[^}]*font-size:\s*0\.87rem/);
+  assert.match(boardCss, /\.cks-zone-readout\s*\{[^}]*font-size:\s*0\.87rem/);
 });

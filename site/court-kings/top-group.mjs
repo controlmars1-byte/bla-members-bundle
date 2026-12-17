@@ -1,0 +1,525 @@
+// COURT KINGZ — Pregame Top-Group Pinning Rules & Postgame Prop Scorecard Snapshot/Grading Engine
+// Pure module (zero I/O) shared by Pregame board, server snapshot freezer, Postgame Prop Scorecard UI, and tests.
+// Never changes the 0–100 scoring formula, never invents a score cutoff or win probability,
+// never recalculates scores after tip-off, never duplicates entries on refresh, and never backfills missing snapshots.
+
+import { ckMarketMeta, normalizeCkMarket, rankCourtKingsBoard } from './scoring.mjs';
+
+export const POINTS_BASED_MARKETS = Object.freeze(
+  new Set(['pts', 'pr', 'pa', 'pra', 'fg3m', 'fgm'])
+);
+
+export function isPointsBasedMarket(market) {
+  const norm = normalizeCkMarket(market) || String(market || '').toLowerCase().trim();
+  return POINTS_BASED_MARKETS.has(norm);
+}
+
+const validRank = r => typeof r === 'number' && Number.isFinite(r) && r >= 1 && r <= 30;
+const round1 = v => Math.round(v * 10) / 10;
+
+function cleanPlayerKey(name) {
+  return String(name || '')
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .replace(/\b(jr|sr|ii|iii|iv)\b/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function stableTieBreak(a, b) {
+  return String(a?.id || a?.snapshotKey || '').localeCompare(String(b?.id || b?.snapshotKey || ''));
+}
+
+/**
+ * Evaluates whether a scored & ranked Court Kings prop qualifies for the Pinned Top Group
+ * using ONLY the existing green indicators for that exact market and side.
+ *
+ * Rules:
+ * - Points-based markets (PTS, PR, PA, PRA, 3PM, FGM, including alternate lines):
+ *   require green Matchup AND green Shot Zones.
+ * - All other markets (REB, AST, RA, STL, BLK, including alternate lines):
+ *   require green Matchup AND green Rank. Shot Zones are NOT required.
+ * - Missing or stale evidence never counts as green.
+ * - Pace is NOT required.
+ * - Score is used strictly for ordering (no score cutoff, never a win probability).
+ */
+export function evaluateTopGroupQualification(row, { includePace = true, slateStale = false } = {}) {
+  if (!row || typeof row !== 'object') {
+    return {
+      qualifies: false,
+      ruleFamily: 'other',
+      pointsBased: false,
+      matchupGreen: false,
+      shotZonesGreen: false,
+      rankGreen: false,
+      paceGreen: false,
+      passedChecks: [],
+    };
+  }
+
+  const market = normalizeCkMarket(row.market) || String(row.market || '').toLowerCase().trim();
+  const pointsBased = isPointsBasedMarket(market);
+  const b = row.breakdown || {};
+  const rowStale = Boolean(slateStale || row.stale === true);
+
+  const matchupStale = Boolean(rowStale || row.matchupStale === true || row.dvpStale === true);
+  const zonesStale = Boolean(rowStale || row.zonesStale === true || row.shotZonesStale === true);
+  const rankStale = Boolean(rowStale || row.rankStale === true || row.paceStale === true);
+  const paceStale = Boolean(rowStale || row.paceStale === true);
+
+  // Existing green Matchup indicator: valid 1..30 dvpRank, defenseAvailable, defensePts > 0 for exact side
+  const matchupGreen = Boolean(
+    !matchupStale &&
+      validRank(row.dvpRank) &&
+      b.defenseAvailable === true &&
+      typeof b.defensePts === 'number' &&
+      b.defensePts > 0
+  );
+
+  // Existing green Shot Zones indicator: not skipped, zonesAvailable, zonePts > 0.05 for exact market & side
+  const shotZonesGreen = Boolean(
+    !zonesStale &&
+      b.zonesSkipped !== true &&
+      b.zonesAvailable === true &&
+      typeof b.zonePts === 'number' &&
+      b.zonePts > 0.05
+  );
+
+  // Existing green Rank indicator (Rank Δ ↑ N): positive integer rankDelta backed by verified pace comparison
+  const rankGreen = Boolean(
+    !rankStale &&
+      includePace !== false &&
+      b.paceAvailable === true &&
+      Number.isInteger(row.rankDelta) &&
+      row.rankDelta > 0
+  );
+
+  // Recorded for display transparency only; never required for qualification
+  const paceGreen = Boolean(
+    !paceStale &&
+      b.paceAvailable === true &&
+      typeof b.pacePts === 'number' &&
+      b.pacePts > 0.05
+  );
+
+  const qualifies = pointsBased ? matchupGreen && shotZonesGreen : matchupGreen && rankGreen;
+  const passedChecks = [];
+  if (matchupGreen) passedChecks.push('Green Matchup');
+  if (pointsBased && shotZonesGreen) passedChecks.push('Green Shot Zones');
+  if (!pointsBased && rankGreen) passedChecks.push('Green Rank');
+
+  return {
+    qualifies,
+    ruleFamily: pointsBased ? 'points' : 'other',
+    pointsBased,
+    matchupGreen,
+    shotZonesGreen,
+    rankGreen,
+    paceGreen,
+    passedChecks,
+  };
+}
+
+/**
+ * Pins qualifying props above the rest by default, ordered highest existing score first,
+ * while keeping all remaining props visible below (also ordered highest existing score first).
+ */
+export function partitionPregameTopGroup(rankedRows, { includePace = true, slateStale = false, pinByDefault = true } = {}) {
+  const list = Array.isArray(rankedRows) ? rankedRows : [];
+  const annotated = list.map(row => {
+    const topGroup = evaluateTopGroupQualification(row, { includePace, slateStale });
+    return {
+      ...row,
+      isPinnedTopGroup: Boolean(topGroup.qualifies),
+      topGroup,
+    };
+  });
+
+  if (!pinByDefault) {
+    return {
+      pinned: annotated.filter(r => r.isPinnedTopGroup),
+      remaining: annotated.filter(r => !r.isPinnedTopGroup),
+      ordered: annotated,
+    };
+  }
+
+  const byHighestScoreFirst = (a, b) => {
+    const sa = typeof a.rawScore === 'number' ? a.rawScore : Number(a.score) || 0;
+    const sb = typeof b.rawScore === 'number' ? b.rawScore : Number(b.score) || 0;
+    return sb - sa || stableTieBreak(a, b);
+  };
+
+  const pinned = annotated.filter(r => r.isPinnedTopGroup).sort(byHighestScoreFirst);
+  const remaining = annotated.filter(r => !r.isPinnedTopGroup).sort(byHighestScoreFirst);
+  const ordered = [...pinned, ...remaining].map((row, index) => ({
+    ...row,
+    pinnedOrder: index + 1,
+  }));
+
+  return { pinned, remaining, ordered };
+}
+
+export function buildScorecardSnapshotKey(row) {
+  const gameKey = String(row?.gameKey || row?.game || '').trim().toUpperCase();
+  const playerKey = row?.playerKey || cleanPlayerKey(row?.player || '');
+  const market = normalizeCkMarket(row?.market) || String(row?.market || '').toLowerCase().trim();
+  const side = row?.side === 'under' ? 'under' : 'over';
+  const line = typeof row?.line === 'number' ? row.line : Number(row?.line);
+  return `${gameKey}|${playerKey}|${market}|${side}|${line}`;
+}
+
+export function formatEtSlateDate(ms = Date.now()) {
+  const d = new Date(ms);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/New_York',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(d).map(p => [p.type, p.value])
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+/**
+ * Freezes qualifying props strictly BEFORE tip-off into an existing scorecard store document.
+ *
+ * Invariants:
+ * 1. Never freezes or backfills any prop whose game has reached/passed tip-off (nowMs >= tipMs or gameState !== 'pre').
+ * 2. Never mutates or recalculates `originalScore`, `line`, `side`, or `passedChecks` of an already-frozen game after tip-off.
+ * 3. Deduplicates deterministically by `snapshotKey` so repeated refreshes never duplicate entries.
+ */
+export function freezePregameQualifyingProps({
+  existingStore = null,
+  slate = null,
+  nowMs = Date.now(),
+  gameStatesByKey = null, // optional Map<gameKey, 'pre' | 'in' | 'post'>
+} = {}) {
+  const prevEntries = Array.isArray(existingStore?.entries) ? existingStore.entries : [];
+  const entriesByKey = new Map();
+  for (const entry of prevEntries) {
+    if (entry && typeof entry.snapshotKey === 'string') {
+      entriesByKey.set(entry.snapshotKey, entry);
+    }
+  }
+
+  const missingSnapshotGames = new Set(Array.isArray(existingStore?.missingSnapshotGames) ? existingStore.missingSnapshotGames : []);
+
+  if (!slate || slate.stale === true || !Array.isArray(slate.props) || !slate.props.length) {
+    return {
+      slateDate: existingStore?.slateDate || formatEtSlateDate(nowMs),
+      updatedAt: existingStore?.updatedAt || new Date(nowMs).toISOString(),
+      entries: sortScorecardEntries([...entriesByKey.values()]),
+      missingSnapshotGames: [...missingSnapshotGames],
+    };
+  }
+
+  // Rank Over and Under boards using the exact unchanged Court Kings scoring & ranking engine
+  const overRanked = rankCourtKingsBoard(slate.props, {
+    includePace: true,
+    paceWindow: 10,
+    side: 'Over',
+    market: 'all',
+  });
+  const underRanked = rankCourtKingsBoard(slate.props, {
+    includePace: true,
+    paceWindow: 10,
+    side: 'Under',
+    market: 'all',
+  });
+  const allRanked = [...overRanked, ...underRanked];
+
+  // Track which games already have at least one pre-tip frozen entry
+  const frozenGames = new Set();
+  for (const e of entriesByKey.values()) {
+    if (e.gameKey) frozenGames.add(e.gameKey);
+  }
+
+  for (const row of allRanked) {
+    const gameKey = String(row.gameKey || row.game || '').trim().toUpperCase();
+    const tipMs = row.tipISO ? Date.parse(row.tipISO) : NaN;
+    const explicitState = gameStatesByKey instanceof Map ? gameStatesByKey.get(gameKey) : row.gameState;
+    const hasStartedOrFinished =
+      (explicitState && explicitState !== 'pre') ||
+      !Number.isFinite(tipMs) ||
+      nowMs >= tipMs;
+
+    if (hasStartedOrFinished) {
+      // Never backfill missing snapshots or recalculate after tip-off!
+      if (gameKey && !frozenGames.has(gameKey)) {
+        missingSnapshotGames.add(gameKey);
+      }
+      continue;
+    }
+
+    const qual = evaluateTopGroupQualification(row, { includePace: true, slateStale: false });
+    const snapKey = buildScorecardSnapshotKey(row);
+
+    if (!qual.qualifies) {
+      // If a prop had been tentatively captured earlier pre-tip and no longer qualifies BEFORE tip-off,
+      // remove it only while the game is still strictly pre-tip.
+      const existing = entriesByKey.get(snapKey);
+      if (existing) {
+        const exTip = existing.tipISO ? Date.parse(existing.tipISO) : NaN;
+        if (Number.isFinite(exTip) && nowMs < exTip) {
+          entriesByKey.delete(snapKey);
+        }
+      }
+      continue;
+    }
+
+    const meta = ckMarketMeta(row.market);
+    const frozenRecord = {
+      snapshotKey: snapKey,
+      id: row.id || snapKey,
+      frozenAt: entriesByKey.get(snapKey)?.frozenAt || new Date(nowMs).toISOString(),
+      player: row.player,
+      playerKey: row.playerKey || cleanPlayerKey(row.player),
+      team: row.team || '',
+      opp: row.opp || '',
+      position: row.verifiedPosition || row.position || '',
+      game: row.game || gameKey,
+      gameKey,
+      tipISO: row.tipISO,
+      espnGameId: row.espnGameId || null,
+      espnPlayerId: row.espnPlayerId || null,
+      market: row.market,
+      marketLabel: meta?.label || row.marketLabel || row.market.toUpperCase(),
+      rawMarket: row.rawMarket || row.marketLabel || row.market,
+      side: row.side === 'under' ? 'under' : 'over',
+      line: row.line,
+      originalScore: row.score,
+      originalRawScore: row.rawScore,
+      ruleFamily: qual.ruleFamily,
+      passedChecks: qual.passedChecks,
+      greenIndicators: {
+        matchupGreen: qual.matchupGreen,
+        shotZonesGreen: qual.shotZonesGreen,
+        rankGreen: qual.rankGreen,
+        paceGreen: qual.paceGreen,
+        dvpRank: row.dvpRank ?? null,
+        defenseDisplay: row.breakdown?.defenseDisplay ?? null,
+        zoneDisplay: row.breakdown?.zoneDisplay ?? null,
+        rankDelta: row.rankDelta ?? 0,
+      },
+      americanOdds: row.americanOdds || null,
+      decimalOdds: row.decimalOdds ?? null,
+      bookmaker: row.bookmaker || null,
+    };
+
+    entriesByKey.set(snapKey, frozenRecord);
+    if (gameKey) {
+      frozenGames.add(gameKey);
+      missingSnapshotGames.delete(gameKey);
+    }
+  }
+
+  return {
+    slateDate: existingStore?.slateDate || formatEtSlateDate(nowMs),
+    updatedAt: new Date(nowMs).toISOString(),
+    entries: sortScorecardEntries([...entriesByKey.values()]),
+    missingSnapshotGames: [...missingSnapshotGames],
+  };
+}
+
+export function extractBoxStatForMarket(market, box) {
+  if (!box || typeof box !== 'object') return null;
+  const num = k => (typeof box[k] === 'number' && Number.isFinite(box[k]) ? box[k] : null);
+  const norm = normalizeCkMarket(market) || String(market || '').toLowerCase().trim();
+  switch (norm) {
+    case 'pts': return num('pts');
+    case 'reb': return num('reb');
+    case 'ast': return num('ast');
+    case 'fg3m': return num('fg3m');
+    case 'fgm': return num('fgm');
+    case 'stl': return num('stl');
+    case 'blk': return num('blk');
+    case 'pra': {
+      const p = num('pts'), r = num('reb'), a = num('ast');
+      return p !== null && r !== null && a !== null ? p + r + a : null;
+    }
+    case 'pr': {
+      const p = num('pts'), r = num('reb');
+      return p !== null && r !== null ? p + r : null;
+    }
+    case 'pa': {
+      const p = num('pts'), a = num('ast');
+      return p !== null && a !== null ? p + a : null;
+    }
+    case 'ra': {
+      const r = num('reb'), a = num('ast');
+      return r !== null && a !== null ? r + a : null;
+    }
+    default:
+      return null;
+  }
+}
+
+export function sortScorecardEntries(entries) {
+  return [...(Array.isArray(entries) ? entries : [])].sort((a, b) => {
+    const sa = typeof a.originalRawScore === 'number' ? a.originalRawScore : Number(a.originalScore) || 0;
+    const sb = typeof b.originalRawScore === 'number' ? b.originalRawScore : Number(b.originalScore) || 0;
+    return sb - sa || stableTieBreak(a, b);
+  });
+}
+
+/**
+ * Grades a frozen pregame snapshot strictly against official final box scores WITHOUT modifying `originalScore`.
+ *
+ * `finalsByGame` maps `gameKey` (or `espnGameId`) -> {
+ *   officialFinal: boolean,
+ *   voidedGame?: boolean,
+ *   finalScoreLabel?: string, // e.g. 'DEN 114 · LAL 108 (Final)'
+ *   playersByKey: Map<playerKey, { played: boolean, minutes: number, pts, reb, ast, fg3m, fgm, stl, blk }>
+ *   playersById?: Map<espnPlayerId, ...>
+ * }
+ */
+export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
+  const rawEntries = Array.isArray(storeDoc?.entries) ? storeDoc.entries : [];
+  const graded = rawEntries.map(entry => {
+    // Freeze invariant: copy originalScore & line & side verbatim, never recalculate!
+    const preservedScore = entry.originalScore;
+    const preservedRawScore = entry.originalRawScore;
+
+    const gameResult =
+      (entry.espnGameId && finalsByGame.get(String(entry.espnGameId))) ||
+      (entry.gameKey && finalsByGame.get(String(entry.gameKey).toUpperCase())) ||
+      null;
+
+    if (!gameResult) {
+      return {
+        ...entry,
+        originalScore: preservedScore,
+        originalRawScore: preservedRawScore,
+        grade: 'pending',
+        finalStat: null,
+        finalScoreLabel: null,
+        gradeNote: 'Awaiting official final',
+      };
+    }
+
+    if (gameResult.voidedGame === true) {
+      return {
+        ...entry,
+        originalScore: preservedScore,
+        originalRawScore: preservedRawScore,
+        grade: 'void',
+        finalStat: null,
+        finalScoreLabel: gameResult.finalScoreLabel || 'Postponed / Void',
+        gradeNote: 'Game postponed or cancelled',
+      };
+    }
+
+    if (gameResult.officialFinal !== true) {
+      return {
+        ...entry,
+        originalScore: preservedScore,
+        originalRawScore: preservedRawScore,
+        grade: 'pending',
+        finalStat: null,
+        finalScoreLabel: gameResult.finalScoreLabel || 'In progress',
+        gradeNote: 'Waiting for official final',
+      };
+    }
+
+    const pKey = entry.playerKey || cleanPlayerKey(entry.player);
+    const playerBox =
+      (entry.espnPlayerId && gameResult.playersById?.get(String(entry.espnPlayerId))) ||
+      gameResult.playersByKey?.get(pKey) ||
+      null;
+
+    if (!playerBox || playerBox.didNotPlay === true || playerBox.played === false) {
+      return {
+        ...entry,
+        originalScore: preservedScore,
+        originalRawScore: preservedRawScore,
+        grade: 'void',
+        finalStat: null,
+        finalScoreLabel: gameResult.finalScoreLabel || 'Official Final',
+        gradeNote: 'Did not play (Void)',
+      };
+    }
+
+    const finalStat = extractBoxStatForMarket(entry.market, playerBox);
+    if (finalStat === null) {
+      return {
+        ...entry,
+        originalScore: preservedScore,
+        originalRawScore: preservedRawScore,
+        grade: 'pending',
+        finalStat: null,
+        finalScoreLabel: gameResult.finalScoreLabel || 'Official Final',
+        gradeNote: 'Official stat pending verification',
+      };
+    }
+
+    let grade = 'miss';
+    if (finalStat === entry.line) {
+      grade = 'push';
+    } else if (
+      (entry.side === 'over' && finalStat > entry.line) ||
+      (entry.side === 'under' && finalStat < entry.line)
+    ) {
+      grade = 'hit';
+    }
+
+    return {
+      ...entry,
+      originalScore: preservedScore,
+      originalRawScore: preservedRawScore,
+      grade,
+      finalStat,
+      minutesPlayed: typeof playerBox.minutes === 'number' ? round1(playerBox.minutes) : null,
+      finalScoreLabel: gameResult.finalScoreLabel || 'Official Final',
+      gradeNote:
+        grade === 'hit'
+          ? 'Official Final · Hit'
+          : grade === 'miss'
+            ? 'Official Final · Miss'
+            : 'Official Final · Push',
+    };
+  });
+
+  const orderedAll = sortScorecardEntries(graded);
+  const hitsOnly = orderedAll.filter(e => e.grade === 'hit');
+  const summary = summarizeScorecard(orderedAll);
+
+  return {
+    slateDate: storeDoc?.slateDate || null,
+    updatedAt: storeDoc?.updatedAt || null,
+    missingSnapshotGames: Array.isArray(storeDoc?.missingSnapshotGames) ? storeDoc.missingSnapshotGames : [],
+    hits: hitsOnly,
+    allResults: orderedAll,
+    summary,
+  };
+}
+
+export function summarizeScorecard(entries) {
+  const list = Array.isArray(entries) ? entries : [];
+  let hits = 0;
+  let misses = 0;
+  let pushes = 0;
+  let voids = 0;
+  let pending = 0;
+  for (const e of list) {
+    if (e.grade === 'hit') hits++;
+    else if (e.grade === 'miss') misses++;
+    else if (e.grade === 'push') pushes++;
+    else if (e.grade === 'void') voids++;
+    else pending++;
+  }
+  const decided = hits + misses;
+  const hitRatePct = decided > 0 ? round1((hits / decided) * 100) : null;
+  return {
+    total: list.length,
+    hits,
+    misses,
+    pushes,
+    voids,
+    pending,
+    decided,
+    hitRatePct,
+  };
+}

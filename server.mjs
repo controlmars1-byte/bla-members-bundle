@@ -3315,7 +3315,18 @@ async function handle(req, deps) {
       const svc = await getCkSlateService();
       const testerCards = await ckResearchCards(kv2, now);
       const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
+      const { syncPregameScorecardToKv } = await import("./site/court-kings/scorecard-server.mjs");
+      await syncPregameScorecardToKv({ kv: kv2, slate, nowMs: now }).catch(() => null);
       return json2(200, slate);
+    }
+    case "court-kings/scorecard": {
+      if (m !== "GET") return deny(405, "GET only");
+      const svc = await getCkSlateService();
+      const testerCards = await ckResearchCards(kv2, now);
+      const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: false }).catch(() => null);
+      const { getGradedScorecardFromKv } = await import("./site/court-kings/scorecard-server.mjs");
+      const requestedDate = str(url.searchParams.get("date"), 16);
+      return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate, nowMs: now }));
     }
     case "court-kings/list": {
       if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");
@@ -4383,7 +4394,7 @@ async function api(req, res) {
 }
 async function serveStatic(pathname, res, head) {
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
-  if (blockLolnbaInternals(p) || /^court-kings\/(nba-stats-server|pipeline)\.mjs$/i.test(p.replace(/^\/+/, ""))) {
+  if (blockLolnbaInternals(p) || /^court-kings\/(nba-stats-server|pipeline|scorecard-server)\.mjs$/i.test(p.replace(/^\/+/, ""))) {
     res.writeHead(404, { "content-type": "text/plain", ...SEC });
     res.end("not found");
     return;

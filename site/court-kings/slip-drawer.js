@@ -1,0 +1,459 @@
+// COURT KINGZ — Persistent Sportsbook-Style Bet Slip Drawer (Desktop Right Drawer / Mobile Compact Bottom Sheet)
+// Review-only research slip: no bookmaker connection, login, deposits, or wager submission.
+// Keeps filters, selections, and scroll position untouched across opening, closing, and tab navigation.
+
+import { beginnerMarketLabel, getExperienceMode } from '../foundations/experience-mode.js';
+
+export const CK_SLIP_STORAGE_KEY = 'ck.sportsbook.slip.v1';
+const CK_SLIP_OPEN_KEY = 'ck.sportsbook.slip.open.v1';
+
+const esc = val =>
+  String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+function cleanKeyPart(v) {
+  return String(v ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+}
+
+export function buildSlipSelectionKey(raw) {
+  if (raw?.slipKey) return String(raw.slipKey);
+  const player = cleanKeyPart(raw?.player);
+  const game = cleanKeyPart(raw?.gameKey || raw?.game);
+  const market = cleanKeyPart(raw?.market || raw?.marketLabel);
+  const side = raw?.side === 'under' ? 'under' : 'over';
+  const line = typeof raw?.line === 'number' ? raw.line : Number(raw?.lineNum ?? raw?.line);
+  return `${player}|${game}|${market}|${side}|${Number.isFinite(line) ? line : raw?.id || ''}`;
+}
+
+export function normalizeSlipItem(raw) {
+  if (!raw || typeof raw !== 'object' || !raw.player) return null;
+  const side = String(raw.side || 'over').toLowerCase().startsWith('u') ? 'under' : 'over';
+  const lineVal = typeof raw.line === 'number' ? raw.line : Number(raw.lineNum ?? String(raw.line || '').replace(/[^0-9.]/g, ''));
+  if (!Number.isFinite(lineVal)) return null;
+
+  const rawDec = raw.decimalOdds ?? raw.odds ?? null;
+  const decNum = rawDec !== null && rawDec !== '' ? Number(rawDec) : NaN;
+  const hasVerifiedDecimal = Number.isFinite(decNum) && decNum > 1.001 && decNum <= 1000;
+  const decimalOdds = hasVerifiedDecimal ? Math.round(decNum * 100) / 100 : null;
+
+  let americanOdds = typeof raw.americanOdds === 'string' && raw.americanOdds.trim() ? raw.americanOdds.trim() : null;
+  if (!americanOdds && decimalOdds !== null) {
+    const us = decimalOdds >= 2 ? Math.round((decimalOdds - 1) * 100) : -Math.round(100 / (decimalOdds - 1));
+    americanOdds = us > 0 ? `+${us}` : String(us);
+  }
+
+  const oddsStale = Boolean(raw.oddsStale === true || raw.stale === true);
+  const oddsStatus = decimalOdds === null ? 'missing' : oddsStale ? 'stale' : 'verified';
+
+  const slipKey = buildSlipSelectionKey({ ...raw, side, line: lineVal });
+  return {
+    slipKey,
+    id: raw.id || slipKey,
+    player: String(raw.player).trim(),
+    team: String(raw.team || '').trim(),
+    opp: String(raw.opp || '').trim(),
+    game: String(raw.game || raw.gameKey || '').trim(),
+    gameKey: String(raw.gameKey || '').trim(),
+    market: String(raw.market || '').trim() || 'pts',
+    marketLabel: String(raw.marketLabel || raw.market || 'Prop').trim(),
+    side,
+    line: Math.round(lineVal * 10) / 10,
+    decimalOdds,
+    americanOdds,
+    bookmaker: raw.bookmaker || raw.book || null,
+    oddsStale,
+    oddsStatus, // 'verified' | 'stale' | 'missing'
+    addedAt: typeof raw.addedAt === 'number' ? raw.addedAt : Date.now(),
+  };
+}
+
+/**
+ * Pure existing payout math:
+ * - Multiplies verified non-stale decimal odds across selections (rounded to 2 decimals).
+ * - Never invents odds when any leg is missing or stale.
+ */
+export function computeSlipReviewSummary(items, planningStake = 10) {
+  const list = Array.isArray(items) ? items : [];
+  const verifiedItems = list.filter(i => i.oddsStatus === 'verified' && typeof i.decimalOdds === 'number' && i.decimalOdds > 1);
+  const missingCount = list.filter(i => i.oddsStatus === 'missing').length;
+  const staleCount = list.filter(i => i.oddsStatus === 'stale').length;
+  const allVerified = list.length > 0 && verifiedItems.length === list.length;
+
+  const combinedDecimalOdds = allVerified
+    ? Math.round(verifiedItems.reduce((acc, item) => acc * item.decimalOdds, 1) * 100) / 100
+    : null;
+  const stakeNum = Number(planningStake);
+  const validStake = Number.isFinite(stakeNum) && stakeNum > 0 ? Math.round(stakeNum * 100) / 100 : null;
+  const estimatedReturn =
+    combinedDecimalOdds !== null && validStake !== null
+      ? Math.round(validStake * combinedDecimalOdds * 100) / 100
+      : null;
+
+  return {
+    count: list.length,
+    verifiedCount: verifiedItems.length,
+    missingCount,
+    staleCount,
+    allVerified,
+    combinedDecimalOdds,
+    planningStake: validStake,
+    estimatedReturn,
+  };
+}
+
+function readStoredSlip() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CK_SLIP_STORAGE_KEY) || 'null');
+    if (Array.isArray(raw?.items)) {
+      return {
+        items: raw.items.map(normalizeSlipItem).filter(Boolean),
+        stake: typeof raw.stake === 'string' ? raw.stake : '10',
+      };
+    }
+  } catch {}
+  return { items: [], stake: '10' };
+}
+
+function writeStoredSlip(state) {
+  try {
+    localStorage.setItem(
+      CK_SLIP_STORAGE_KEY,
+      JSON.stringify({ items: state.items, stake: state.stake })
+    );
+  } catch {}
+}
+
+function readStoredOpen() {
+  try {
+    return sessionStorage.getItem(CK_SLIP_OPEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeStoredOpen(open) {
+  try {
+    if (open) sessionStorage.setItem(CK_SLIP_OPEN_KEY, '1');
+    else sessionStorage.removeItem(CK_SLIP_OPEN_KEY);
+  } catch {}
+}
+
+function activeDisplayCurrency() {
+  try {
+    return localStorage.getItem('bla.currency') || localStorage.getItem('npb.currency') || 'USD';
+  } catch {
+    return 'USD';
+  }
+}
+
+function formatMoneyAmount(amount) {
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) return '—';
+  const cur = activeDisplayCurrency();
+  const prefix = cur === 'AUD' ? 'A$' : cur === 'GBP' ? '£' : cur === 'EUR' ? '€' : cur === 'CAD' ? 'CA$' : cur === 'NZD' ? 'NZ$' : '$';
+  return `${prefix}${amount.toFixed(2)} ${cur}`;
+}
+
+let singleton = null;
+
+export function getCourtKingsSlipController() {
+  if (singleton) return singleton;
+
+  const state = {
+    ...readStoredSlip(),
+    open: readStoredOpen(),
+  };
+  const listeners = new Set();
+
+  const emit = () => {
+    writeStoredSlip(state);
+    writeStoredOpen(state.open);
+    listeners.forEach(fn => fn(state));
+    if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+      window.dispatchEvent(
+        new CustomEvent('ck:slip-change', {
+          detail: { count: state.items.length, open: state.open, items: state.items },
+        })
+      );
+    }
+  };
+
+  const controller = {
+    getState: () => state,
+    has(rawOrKey) {
+      const k = typeof rawOrKey === 'string' ? rawOrKey : buildSlipSelectionKey(rawOrKey);
+      return state.items.some(i => i.slipKey === k || i.id === rawOrKey);
+    },
+    add(raw, { autoOpen = true } = {}) {
+      const item = normalizeSlipItem(raw);
+      if (!item) return false;
+      const existingIdx = state.items.findIndex(i => i.slipKey === item.slipKey);
+      if (existingIdx >= 0) {
+        state.items[existingIdx] = item;
+      } else {
+        state.items = [item, ...state.items].slice(0, 24);
+      }
+      if (autoOpen) state.open = true;
+      emit();
+      return true;
+    },
+    toggle(raw, { autoOpen = true } = {}) {
+      const item = normalizeSlipItem(raw);
+      if (!item) return false;
+      if (state.items.some(i => i.slipKey === item.slipKey)) {
+        state.items = state.items.filter(i => i.slipKey !== item.slipKey);
+        emit();
+        return false;
+      }
+      state.items = [item, ...state.items].slice(0, 24);
+      if (autoOpen) state.open = true;
+      emit();
+      return true;
+    },
+    remove(slipKeyOrId) {
+      const before = state.items.length;
+      state.items = state.items.filter(i => i.slipKey !== slipKeyOrId && i.id !== slipKeyOrId);
+      if (state.items.length !== before) emit();
+    },
+    clear() {
+      state.items = [];
+      emit();
+    },
+    setOpen(nextOpen) {
+      state.open = Boolean(nextOpen);
+      emit();
+    },
+    toggleOpen() {
+      state.open = !state.open;
+      emit();
+    },
+    setStake(val) {
+      state.stake = String(val ?? '');
+      writeStoredSlip(state);
+      listeners.forEach(fn => fn(state));
+    },
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+
+  singleton = controller;
+  return controller;
+}
+
+export function mountGlobalCourtKingsSlip() {
+  if (typeof document === 'undefined') return null;
+  const ctrl = getCourtKingsSlipController();
+  if (document.getElementById('ck-global-slip-host')) return ctrl;
+
+  const host = document.createElement('aside');
+  host.id = 'ck-global-slip-host';
+  host.className = 'cks-slip-host';
+  host.setAttribute('aria-label', 'Court Kings Bet Slip');
+  document.body.appendChild(host);
+
+  const render = () => {
+    const { items, open, stake } = ctrl.getState();
+    // Hide floating pill on login screen when member shell isn't mounted
+    const inMemberShell = Boolean(document.querySelector('.mb-top'));
+    host.hidden = !inMemberShell;
+    if (!inMemberShell) return;
+
+    const isBeginner = getExperienceMode() === 'beginner';
+    const summary = computeSlipReviewSummary(items, stake);
+
+    host.classList.toggle('is-open', open);
+    host.setAttribute('data-count', String(items.length));
+
+    if (!open) {
+      host.innerHTML = `
+        <button
+          type="button"
+          class="cks-slip-fab"
+          data-slip-act="open"
+          data-testid="ck-slip-fab"
+          aria-expanded="false"
+          aria-label="Open Court Kings Bet Slip (${items.length} selections)"
+        >
+          <span class="cks-slip-fab-crown" aria-hidden="true">♛</span>
+          <span>Bet Slip</span>
+          <span class="cks-slip-count" data-testid="ck-slip-count">${items.length}</span>
+        </button>
+      `;
+      return;
+    }
+
+    host.innerHTML = `
+      <section
+        class="cks-slip-drawer"
+        role="region"
+        aria-label="Court Kings Bet Slip"
+        data-testid="ck-slip-drawer"
+      >
+        <header class="cks-slip-head">
+          <div class="cks-slip-title">
+            <span class="cks-slip-fab-crown" aria-hidden="true">♛</span>
+            <strong>Court Kings Slip</strong>
+            <span class="cks-slip-count" data-testid="ck-slip-count">${items.length}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${items.length ? `<button type="button" class="cks-slip-clear" data-slip-act="clear" data-testid="ck-slip-clear">Clear</button>` : ''}
+            <button type="button" class="cks-slip-close" data-slip-act="close" data-testid="ck-slip-close" aria-label="Close Bet Slip">✕</button>
+          </div>
+        </header>
+
+        <div class="cks-slip-body">
+          ${!items.length ? `
+            <div class="cks-slip-empty" data-testid="ck-slip-empty">
+              <p style="margin:0 0 4px;font-weight:700;color:var(--cks-text, #f5f7fc);">Your Court Kings slip is empty.</p>
+              <p style="margin:0;font-size:0.82rem;color:var(--cks-muted, #9da5ba);">Select <b>+ Add to Slip</b> on any player row or card to review lines and verified odds side-by-side while browsing.</p>
+            </div>
+          ` : `
+            <ul class="cks-slip-list" data-testid="ck-slip-items">
+              ${items
+                .map(item => {
+                  const marketText = isBeginner
+                    ? beginnerMarketLabel(item.market, item.marketLabel)
+                    : item.marketLabel;
+                  const sideLabel = item.side === 'under' ? 'Under' : 'Over';
+                  let oddsBadge = '';
+                  if (item.oddsStatus === 'verified') {
+                    const priceStr = item.americanOdds
+                      ? `${item.americanOdds} (${item.decimalOdds.toFixed(2)})`
+                      : item.decimalOdds.toFixed(2);
+                    oddsBadge = `<span class="cks-slip-odds is-verified" data-testid="ck-slip-odds">${esc(priceStr)}${item.bookmaker ? ` · ${esc(item.bookmaker)}` : ''}</span>`;
+                  } else if (item.oddsStatus === 'stale') {
+                    oddsBadge = `<span class="cks-slip-odds is-stale" data-testid="ck-slip-odds">Stale odds${item.decimalOdds ? ` (${item.decimalOdds.toFixed(2)})` : ''}</span>`;
+                  } else {
+                    oddsBadge = `<span class="cks-slip-odds is-missing" data-testid="ck-slip-odds">Missing odds</span>`;
+                  }
+                  return `
+                    <li class="cks-slip-item" data-testid="ck-slip-item" data-slip-key="${esc(item.slipKey)}">
+                      <div class="cks-slip-item-top">
+                        <div>
+                          <div class="cks-slip-player">${esc(item.player)}${item.team ? ` <small>${esc(item.team)}</small>` : ''}</div>
+                          ${item.game ? `<div class="cks-slip-game">${esc(item.game)}</div>` : ''}
+                        </div>
+                        <button
+                          type="button"
+                          class="cks-slip-remove"
+                          data-slip-act="remove"
+                          data-slip-key="${esc(item.slipKey)}"
+                          data-testid="ck-slip-remove"
+                          aria-label="Remove ${esc(item.player)}"
+                        >Remove</button>
+                      </div>
+                      <div class="cks-slip-item-line">
+                        <span>
+                          <b class="${item.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${sideLabel} ${item.line}</b>
+                          ${esc(marketText)}
+                        </span>
+                        ${oddsBadge}
+                      </div>
+                    </li>
+                  `;
+                })
+                .join('')}
+            </ul>
+          `}
+        </div>
+
+        <footer class="cks-slip-foot">
+          ${items.length ? `
+            <div class="cks-slip-summary">
+              <div class="cks-slip-sum-row">
+                <span>${items.length === 1 ? 'Single verified odds' : `Combined (${items.length} selections)`}</span>
+                <strong data-testid="ck-slip-combined-odds">${
+                  summary.combinedDecimalOdds !== null
+                    ? `${summary.combinedDecimalOdds.toFixed(2)}x`
+                    : summary.staleCount > 0
+                      ? 'Stale odds present'
+                      : 'Awaiting verified odds'
+                }</strong>
+              </div>
+              <label class="cks-slip-stake-row">
+                <span>Planning amount</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value="${esc(stake)}"
+                  data-slip-act="stake"
+                  aria-label="Planning amount"
+                >
+              </label>
+              <div class="cks-slip-sum-row">
+                <span>Illustrative return</span>
+                <strong data-testid="ck-slip-est-return">${
+                  summary.estimatedReturn !== null ? esc(formatMoneyAmount(summary.estimatedReturn)) : '—'
+                }</strong>
+              </div>
+            </div>
+          ` : ''}
+          <p class="cks-slip-disclaimer" data-testid="ck-slip-disclaimer">
+            Review only · No bookmaker connection, login, deposits, or wager submission.
+          </p>
+        </footer>
+      </section>
+    `;
+  };
+
+  host.addEventListener('click', ev => {
+    const btn = ev.target.closest('[data-slip-act]');
+    if (!btn) return;
+    const act = btn.dataset.slipAct;
+    if (act === 'open') ctrl.setOpen(true);
+    else if (act === 'close') ctrl.setOpen(false);
+    else if (act === 'clear') ctrl.clear();
+    else if (act === 'remove') ctrl.remove(btn.dataset.slipKey);
+  });
+
+  host.addEventListener('input', ev => {
+    const inp = ev.target;
+    if (inp?.dataset?.slipAct === 'stake') {
+      ctrl.setStake(inp.value);
+      const summary = computeSlipReviewSummary(ctrl.getState().items, inp.value);
+      const outEl = host.querySelector('[data-testid="ck-slip-est-return"]');
+      if (outEl) {
+        outEl.textContent = summary.estimatedReturn !== null ? formatMoneyAmount(summary.estimatedReturn) : '—';
+      }
+    }
+  });
+
+  // Also mirror any click on existing [data-testid="add-to-slip"] buttons in AI Watching / Today's props into Court Kings Slip
+  document.addEventListener('click', ev => {
+    const legacyBtn = ev.target.closest('[data-testid="add-to-slip"]');
+    if (!legacyBtn) return;
+    const legAttr = String(legacyBtn.dataset.leg || '');
+    const parts = legAttr.split('|');
+    if (parts.length >= 5) {
+      const card = legacyBtn.closest('article, tr, li, .rt-card, div');
+      const playerName = card?.querySelector('h3, h4, b, strong')?.textContent?.trim() || parts[0];
+      const oddsMatch = card?.textContent?.match(/@\s*([0-9]+\.[0-9]{1,2})|\b([1-9][0-9]*\.[0-9]{2})\b/);
+      const parsedOdds = oddsMatch ? Number(oddsMatch[1] || oddsMatch[2]) : null;
+      ctrl.toggle({
+        player: playerName,
+        game: parts[1],
+        market: parts[2],
+        marketLabel: parts[2],
+        side: parts[3],
+        line: Number(parts[4]),
+        decimalOdds: parsedOdds,
+      });
+    }
+  });
+
+  ctrl.subscribe(render);
+  window.addEventListener('ck:experience-mode', render);
+  window.addEventListener('storage', render);
+  const obs = new MutationObserver(() => {
+    const hasShell = Boolean(document.querySelector('.mb-top'));
+    if (host.hidden === hasShell) render();
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+
+  render();
+  return ctrl;
+}
