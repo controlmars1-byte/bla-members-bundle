@@ -33,15 +33,94 @@ function stableTieBreak(a, b) {
 }
 
 /**
+ * Evaluates Last 5 appearances hit rate for Top-Group "in form" qualification.
+ * Requires strictly > 70% hit rate (e.g. 4/5 = 80%, 5/5 = 100%, 3/4 = 75%, 3/3 = 100%)
+ * over at least 3 decided appearances (pushes excluded). Missing or stale data fails closed.
+ */
+export function evaluateLast5Form(row, { stale = false } = {}) {
+  if (stale || !row || typeof row !== 'object') {
+    return { available: false, inForm: false, hitPct: null, hits: 0, misses: 0, pushes: 0, decisions: 0 };
+  }
+  const side = row.side === 'under' ? 'under' : 'over';
+  const line = typeof row.line === 'number' ? row.line : Number(row.line);
+
+  if (Array.isArray(row.logs) && row.logs.length > 0) {
+    const last5 = row.logs.slice(0, 5);
+    let hits = 0;
+    let misses = 0;
+    let pushes = 0;
+    for (const g of last5) {
+      if (!g || typeof g !== 'object') continue;
+      if (g.outcome === 'hit') {
+        hits++;
+      } else if (g.outcome === 'miss') {
+        misses++;
+      } else if (g.outcome === 'push') {
+        pushes++;
+      } else if (typeof g.stat === 'number' && Number.isFinite(g.stat) && Number.isFinite(line)) {
+        if (g.stat === line) pushes++;
+        else if ((side === 'over' && g.stat > line) || (side === 'under' && g.stat < line)) hits++;
+        else misses++;
+      }
+    }
+    const decisions = hits + misses;
+    if (decisions < 3) {
+      return { available: false, inForm: false, hitPct: null, hits, misses, pushes, decisions };
+    }
+    const ratio = hits / decisions;
+    return {
+      available: true,
+      inForm: ratio > 0.7,
+      hitPct: round1(ratio * 100),
+      hits,
+      misses,
+      pushes,
+      decisions,
+    };
+  }
+
+  if (Number.isInteger(row.l5Hits) && Number.isInteger(row.l5Misses) && row.l5Hits >= 0 && row.l5Misses >= 0) {
+    const decisions = row.l5Hits + row.l5Misses;
+    if (decisions < 3) {
+      return { available: false, inForm: false, hitPct: null, hits: row.l5Hits, misses: row.l5Misses, pushes: 0, decisions };
+    }
+    const ratio = row.l5Hits / decisions;
+    return {
+      available: true,
+      inForm: ratio > 0.7,
+      hitPct: round1(ratio * 100),
+      hits: row.l5Hits,
+      misses: row.l5Misses,
+      pushes: 0,
+      decisions,
+    };
+  }
+
+  if (typeof row.l5HitPct === 'number' && Number.isFinite(row.l5HitPct)) {
+    return {
+      available: true,
+      inForm: row.l5HitPct > 70,
+      hitPct: round1(row.l5HitPct),
+      hits: null,
+      misses: null,
+      pushes: null,
+      decisions: null,
+    };
+  }
+
+  return { available: false, inForm: false, hitPct: null, hits: 0, misses: 0, pushes: 0, decisions: 0 };
+}
+
+/**
  * Evaluates whether a scored & ranked Court Kings prop qualifies for the Pinned Top Group
- * using ONLY the existing green indicators for that exact market and side.
+ * using ONLY the existing green indicators for that exact market and side, plus Last 5 > 70% form.
  *
  * Rules:
  * - Points-based markets (PTS, PR, PA, PRA, 3PM, FGM, including alternate lines):
- *   require green Matchup AND green Shot Zones.
+ *   require green Matchup AND green Shot Zones AND Last 5 hit rate > 70%.
  * - All other markets (REB, AST, RA, STL, BLK, including alternate lines):
- *   require green Matchup AND green Rank. Shot Zones are NOT required.
- * - Missing or stale evidence never counts as green.
+ *   require green Matchup AND green Rank AND Last 5 hit rate > 70%. Shot Zones are NOT required.
+ * - Missing or stale evidence never counts as green or in-form.
  * - Pace is NOT required.
  * - Score is used strictly for ordering (no score cutoff, never a win probability).
  */
@@ -55,6 +134,10 @@ export function evaluateTopGroupQualification(row, { includePace = true, slateSt
       shotZonesGreen: false,
       rankGreen: false,
       paceGreen: false,
+      l5InForm: false,
+      l5HitPct: null,
+      l5Hits: 0,
+      l5Decisions: 0,
       passedChecks: [],
     };
   }
@@ -104,11 +187,22 @@ export function evaluateTopGroupQualification(row, { includePace = true, slateSt
       b.pacePts > 0.05
   );
 
-  const qualifies = pointsBased ? matchupGreen && shotZonesGreen : matchupGreen && rankGreen;
+  // Last 5 in-form requirement: strictly > 70% hit rate over verified Last 5 appearances
+  const l5 = evaluateLast5Form(row, { stale: rowStale });
+  const l5InForm = Boolean(l5.inForm);
+
+  const qualifies = l5InForm && (pointsBased ? matchupGreen && shotZonesGreen : matchupGreen && rankGreen);
   const passedChecks = [];
   if (matchupGreen) passedChecks.push('Green Matchup');
   if (pointsBased && shotZonesGreen) passedChecks.push('Green Shot Zones');
   if (!pointsBased && rankGreen) passedChecks.push('Green Rank');
+  if (l5InForm) {
+    passedChecks.push(
+      typeof l5.hits === 'number' && typeof l5.decisions === 'number' && l5.decisions > 0
+        ? `L5 ${Math.round(l5.hitPct)}% (${l5.hits}/${l5.decisions})`
+        : `L5 ${Math.round(l5.hitPct)}%`
+    );
+  }
 
   return {
     qualifies,
@@ -118,6 +212,10 @@ export function evaluateTopGroupQualification(row, { includePace = true, slateSt
     shotZonesGreen,
     rankGreen,
     paceGreen,
+    l5InForm,
+    l5HitPct: l5.hitPct,
+    l5Hits: l5.hits,
+    l5Decisions: l5.decisions,
     passedChecks,
   };
 }
@@ -293,6 +391,10 @@ export function freezePregameQualifyingProps({
         shotZonesGreen: qual.shotZonesGreen,
         rankGreen: qual.rankGreen,
         paceGreen: qual.paceGreen,
+        l5InForm: qual.l5InForm,
+        l5HitPct: qual.l5HitPct,
+        l5Hits: qual.l5Hits,
+        l5Decisions: qual.l5Decisions,
         dvpRank: row.dvpRank ?? null,
         defenseDisplay: row.breakdown?.defenseDisplay ?? null,
         zoneDisplay: row.breakdown?.zoneDisplay ?? null,
