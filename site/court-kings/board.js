@@ -964,7 +964,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   function renderWelcomeBanner() {
-    if (state.onboardingDone) {
+    if (state.onboardingDone || (typeof window !== 'undefined' && window.innerWidth <= 760)) {
       welcomeEl.innerHTML = '';
       return;
     }
@@ -2893,7 +2893,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
     captureOpenDrops();
     state.mode = getExperienceMode();
-    const isBeginner = state.mode === 'beginner';
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 760;
+    const isBeginner = state.mode === 'beginner' && !isMobileViewport;
 
     // Separate Postgame Prop Scorecard sub-page (reachable from Court Kings without adding a main nav tab)
     if (state.subPage === 'scorecard') {
@@ -4244,6 +4245,15 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   window.addEventListener('ck:experience-mode', onGlobalModeChange);
   window.addEventListener('ck:onboarding-change', onOnboardingChange);
   window.addEventListener('hashchange', onHashChange);
+  let lastMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 760;
+  function onViewportResize() {
+    const nowMobile = window.innerWidth <= 760;
+    if (nowMobile !== lastMobileViewport) {
+      lastMobileViewport = nowMobile;
+      render();
+    }
+  }
+  window.addEventListener('resize', onViewportResize, { passive: true });
 
   // Automatic 15-minute slate poll; filter & mode changes never trigger NBA.com or paid AI requests
   const pollTimer = window.setInterval(() => {
@@ -4288,5 +4298,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     window.removeEventListener('ck:experience-mode', onGlobalModeChange);
     window.removeEventListener('ck:onboarding-change', onOnboardingChange);
     window.removeEventListener('hashchange', onHashChange);
+    window.removeEventListener('resize', onViewportResize);
   };
 }
