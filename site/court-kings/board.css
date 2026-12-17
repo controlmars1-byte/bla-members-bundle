@@ -375,6 +375,35 @@
   color: var(--cks-muted);
 }
 
+.cks-active-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.cks-active-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(39, 218, 142, 0.42);
+  background: var(--cks-green-bg);
+  color: var(--cks-green);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cks-active-chip.is-reset {
+  border-color: var(--cks-border);
+  background: var(--cks-chip);
+  color: var(--cks-muted);
+}
+
 /* Table */
 .cks-table-wrap {
   width: 100%;
