@@ -138,7 +138,8 @@ try {
   await add.click();
   await page.getByText("That middle is already in your Pending slips.", { exact: true }).waitFor();
 
-  await page.locator(".mb-side-i").filter({ hasText: "Bet slip" }).click();
+  await page.getByTestId("settings-back").click();
+  await page.locator('[data-set="slip"]').click();
   await page.locator(".ps-wrap").waitFor();
   await page.getByText("EXAMPLE browser matchup", { exact: true }).waitFor();
   assert.ok(psPendingRequests.length > 0, "new Pending Slips panel requested its member list");

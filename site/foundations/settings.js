@@ -18,33 +18,19 @@ Virtual Coins per unit:
 
 export function mountSettings(container, { notify, showAppearance = true } = {}) {
   const root = container.ownerDocument.documentElement;
-  const activeMode = getExperienceMode(root);
-  container.innerHTML = `<header class="ck-view-heading"><p class="ck-eyebrow">SETTINGS / HOW TO</p><h1>Know your challenge.</h1><p>Three steps to follow Tiffany's in-app challenges and understand virtual units.</p><span class="ck-chip">Planning guide · No account changes</span></header>
-    <section class="ck-panel ckx-set-panel" aria-labelledby="ck-exp-mode-title">
+  container.innerHTML = `<header class="ck-view-heading"><p class="ck-eyebrow">SETTINGS / HOW THIS WORKS</p><h1>How This Works &amp; Challenge Guide</h1><p>Three steps to follow Tiffany's in-app challenges, understand Court Kings 0–100 scoring, and plan virtual units.</p><span class="ck-chip">Planning guide · No account changes</span></header>
+    <section class="ck-panel ckx-set-panel" aria-labelledby="ck-how-scoring-title">
       <div class="ckx-set-row">
         <div>
-          <p class="ck-eyebrow">EXPERIENCE MODE</p>
-          <h2 id="ck-exp-mode-title" style="margin:0;font-size:1.1rem;">Beginner or Pro view</h2>
-          <p class="ck-small" style="margin:4px 0 0;" data-ckx-mode-status>${activeMode === 'beginner' ? 'Beginner Mode active · Simple everyday English & guided cards' : 'Pro Mode active · Full NBA statistical tables & technical metrics'}</p>
+          <p class="ck-eyebrow">COURT KINGS · SCORING &amp; GLOSSARY</p>
+          <h2 id="ck-how-scoring-title" style="margin:0;font-size:1.1rem;">How Court Kings 0–100 Scoring Works</h2>
+          <p class="ck-small" style="margin:4px 0 0;">Every prop starts at 50.0 (neutral) and combines DvP (±20), Shot Zones (±8), L10 Form (±16), and Pace (±6). A score of 77.9 stays a research score, never a win probability.</p>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div class="ckx-mode-switch" role="group" aria-label="Experience mode">
-            <button type="button" class="ckx-mode-btn ${activeMode === 'beginner' ? 'is-active' : ''}" data-guide-mode="beginner" aria-pressed="${activeMode === 'beginner'}">Beginner</button>
-            <button type="button" class="ckx-mode-btn ${activeMode === 'pro' ? 'is-active' : ''}" data-guide-mode="pro" aria-pressed="${activeMode === 'pro'}">Pro</button>
-          </div>
+          <button class="ck-button ck-button-gold" type="button" data-ckx-open-how-this-works>How This Works</button>
           <button class="ck-button ck-button-quiet" type="button" data-open-guide-glossary>Basketball glossary</button>
-          <button class="ck-button ck-button-quiet" type="button" data-replay-guide-welcome>Replay welcome</button>
         </div>
       </div>
-      <details class="ckx-info-drop" style="margin-top:10px;">
-        <summary>
-          <span class="ckx-info-drop-title"><span class="ckx-info-dot" aria-hidden="true">i</span><span>What changes between Beginner Mode and Pro Mode?</span></span>
-          <span class="ckx-info-caret" aria-hidden="true">▾</span>
-        </summary>
-        <div class="ckx-info-drop-body">
-          <p>Beginner Mode translates basketball abbreviations into simple everyday English and shows streamlined player cards. Pro Mode displays full statistical tables, DvP rankings, shot-zone maps, and pace deltas. Both modes share the exact same verified NBA data, filters, and 0–100 matchup calculations.</p>
-        </div>
-      </details>
     </section>
     <section class="ck-panel ck-appearance" aria-labelledby="ck-appearance-title">
       <p class="ck-eyebrow">CLUBHOUSE SETTINGS</p><h2 id="ck-appearance-title">Appearance</h2>
@@ -59,9 +45,9 @@ export function mountSettings(container, { notify, showAppearance = true } = {})
       <p class="ck-appearance-status" data-appearance-status role="status"></p>
     </section>
     <section class="ck-feature-grid ck-howto-guide" aria-label="Three-step challenge guide">
-      <article class="ck-feature-card"><span class="ck-feature-index">01 / READ THE ROUND</span><h2>Choose your view.</h2><p>Open a posted COURT-KINGZ challenge. Check the player, game, overall goal and your own accepted entry. A preview is still waiting for a live round.</p><a class="ck-inline-link" href="#challenges">Open the Challenge Centre ↗</a></article>
+      <article class="ck-feature-card"><span class="ck-feature-index">01 / READ THE ROUND</span><h2>Choose your view.</h2><p>Open a posted COURT-KINGZ challenge. Check the player, game, overall goal and your own accepted entry. A preview is still waiting for a live round.</p><a class="ck-inline-link" href="#challenges">Open the Challenge Center ↗</a></article>
       <article class="ck-feature-card"><span class="ck-feature-index">02 / UNDERSTAND UNITS</span><h2>Make the numbers clear.</h2><p>A unit is a planning size. Multiply virtual Coins per unit by the published number of units. This calculator does not spend Coins or enter a challenge.</p><a class="ck-inline-link" href="#settings" data-focus-calculator>Use the virtual-unit calculator ↓</a></article>
-      <article class="ck-feature-card"><span class="ck-feature-index">03 / FOLLOW THE GAME</span><h2>Watch your progress.</h2><p>The made-three counter updates even before your entry qualifies. Its green state follows your accepted line; the round goal is shown separately. Final results need confirmation.</p><a class="ck-inline-link" href="#three-point-made">Open the live hoop ↗</a></article>
+      <article class="ck-feature-card"><span class="ck-feature-index">03 / FOLLOW THE GAME</span><h2>Watch your progress.</h2><p>The made-three counter updates even before your entry qualifies. Its green state follows your accepted line; the round goal is shown separately. Final results need confirmation.</p><a class="ck-inline-link" href="#three-point-made">Open 3-Point Made Challenge ↗</a></article>
     </section>
     <section class="ck-two-column ck-garage-notes"><div class="ck-panel"><p class="ck-eyebrow">VIRTUAL UNITS</p><h2>Plan in Coins.</h2><form class="ck-creator-form" data-unit-form><label for="virtual-unit-size">Virtual Coins per unit<input id="virtual-unit-size" name="coinSize" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" autocomplete="off"></label><label for="virtual-unit-count">Published units<input id="virtual-unit-count" name="unitCount" type="number" min="0" max="1000" step="0.01" inputmode="decimal" autocomplete="off"></label><output class="ck-chip" data-unit-result aria-live="polite">Enter both values to calculate.</output><details class="ckx-info-drop"><summary><span class="ckx-info-drop-title"><span class="ckx-info-dot" aria-hidden="true">i</span><span>Important virtual-unit planning note</span></span><span class="ckx-info-caret" aria-hidden="true">▾</span></summary><div class="ckx-info-drop-body"><p>Planning only. Use the approved round's units and funding rules before entering it. A calculation here does not reserve or deduct Coins.</p></div></details></form></div>
     <div class="ck-panel"><p class="ck-eyebrow">ASK FOR AN EXPLANATION</p><h2>A prompt you can copy.</h2><details class="ckx-info-drop"><summary><span class="ckx-info-drop-title"><span class="ckx-info-dot" aria-hidden="true">i</span><span>How to use this explanation prompt</span></span><span class="ckx-info-caret" aria-hidden="true">▾</span></summary><div class="ckx-info-drop-body"><p>Use this with your preferred assistant to explain the challenge records you provide. It cannot verify your account or place an entry.</p></div></details><label class="ck-howto-prompt-label" for="challenge-guide-prompt">Challenge explanation prompt</label><textarea id="challenge-guide-prompt" class="ck-howto-prompt" rows="16" readonly spellcheck="false"></textarea><div class="ck-actions"><button class="ck-button" type="button" data-copy-guide>Copy explanation prompt</button></div><p class="ck-small" data-copy-guide-status role="status"></p></div></section>`;
@@ -77,35 +63,12 @@ export function mountSettings(container, { notify, showAppearance = true } = {})
   };
   themeOptions.addEventListener('change', themeChange);
   const onGuideModeClick = event => {
-    const modeBtn = event.target.closest('[data-guide-mode]');
-    if (modeBtn) {
-      const { mode } = setExperienceMode(modeBtn.dataset.guideMode, { root });
-      for (const b of container.querySelectorAll('[data-guide-mode]')) {
-        const on = b.dataset.guideMode === mode;
-        b.classList.toggle('is-active', on);
-        b.setAttribute('aria-pressed', String(on));
-      }
-      notify?.(`Switched to ${mode === 'beginner' ? 'Beginner' : 'Pro'} Mode.`);
-      return;
-    }
     if (event.target.closest('[data-open-guide-glossary]')) {
       openGlossarySheet();
-      return;
-    }
-    if (event.target.closest('[data-replay-guide-welcome]')) {
-      resetOnboardingForReplay();
-      openWelcomeDialog();
     }
   };
   container.addEventListener('click', onGuideModeClick);
-  const onGlobalMode = ev => {
-    const m = ev.detail?.mode || getExperienceMode(root);
-    for (const b of container.querySelectorAll('[data-guide-mode]')) {
-      const on = b.dataset.guideMode === m;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', String(on));
-    }
-  };
+  const onGlobalMode = () => {};
   window.addEventListener('ck:experience-mode', onGlobalMode);
   const form = container.querySelector('[data-unit-form]');
   const result = container.querySelector('[data-unit-result]');

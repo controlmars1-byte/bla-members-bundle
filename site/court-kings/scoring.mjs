@@ -8,6 +8,7 @@ export const CK_MARKETS = Object.freeze([
   { id: 'reb', label: 'Rebounds', tvMarket: 'REB', bltMarket: 'REB', scoring: false, zoneMode: 'none' },
   { id: 'ast', label: 'Assists', tvMarket: 'AST', bltMarket: 'AST', scoring: false, zoneMode: 'none' },
   { id: 'fg3m', label: '3-Pointers Made', tvMarket: 'FG3M', bltMarket: '3PM', scoring: true, zoneMode: 'three' },
+  { id: 'fgm', label: 'Field Goals Made', tvMarket: 'FGM', bltMarket: 'FGM', scoring: true, zoneMode: 'all' },
   { id: 'pra', label: 'Pts + Reb + Ast', tvMarket: 'PRA', bltMarket: 'PRA', scoring: true, zoneMode: 'combo' },
   { id: 'pr', label: 'Pts + Reb', tvMarket: 'PR', bltMarket: 'PR', scoring: true, zoneMode: 'combo' },
   { id: 'pa', label: 'Pts + Ast', tvMarket: 'PA', bltMarket: 'PA', scoring: true, zoneMode: 'combo' },
@@ -33,6 +34,7 @@ const MARKET_ALIASES = new Map(Object.entries({
   ast: 'ast', assists: 'ast', playerassists: 'ast',
   fg3m: 'fg3m', '3pm': 'fg3m', threes: 'fg3m', threesmade: 'fg3m', made3s: 'fg3m',
   threepointersmade: 'fg3m', '3pointersmade': 'fg3m', threepointfieldgoals: 'fg3m', playerthrees: 'fg3m',
+  fgm: 'fgm', fieldgoals: 'fgm', fieldgoalsmade: 'fgm', fgmade: 'fgm', playerfieldgoals: 'fgm', playerfieldgoalsmade: 'fgm', totalfieldgoals: 'fgm',
   pra: 'pra', par: 'pra', ptsrebast: 'pra', pointsreboundsassists: 'pra', pointsreboundsandassists: 'pra',
   pr: 'pr', ptsreb: 'pr', pointsrebounds: 'pr', pointsandrebounds: 'pr',
   pa: 'pa', ptsast: 'pa', pointsassists: 'pa', pointsandassists: 'pa',
@@ -46,7 +48,7 @@ export function normalizeCkMarket(value) {
   const cleaned = value
     .toLowerCase()
     .trim()
-    .replace(/^(alternate|alt)\s+/, '')
+    .replace(/^(alternate|alt)[\s_+\/,-]+/, '')
     .replace(/[\s_+\/,-]+/g, '');
   return MARKET_ALIASES.get(cleaned) ?? null;
 }

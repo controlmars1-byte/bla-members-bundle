@@ -103,26 +103,51 @@ function mountCreators(main, notify) {
 
 export const memberContentLabels = Object.freeze({
   'court-kings': 'Court Kings',
-  challenges: 'Challenge Centre',
-  'three-point-made': '3PM Live Hoop',
+  challenges: 'Challenge Center',
+  'three-point-made': '3-Point Made Challenge',
   'one-way-middling': 'One-Way Middling',
   'trophy-room': 'Trophy Room',
   'creator-studio': 'Creator Studio',
   'avatar-garage': 'Avatar Garage',
-  'challenge-guide': 'Challenge guide',
+  'challenge-guide': 'How This Works',
 });
+
+const LEGACY_NESTED_TABS = new Set([
+  'ladder',
+  'progress',
+  'bot',
+  'live-alerts',
+  'daily-props',
+  'ai-watching',
+  'leaderboard',
+  'forums',
+  'settings',
+  'slip',
+  'how-it-works',
+  'multi-builder',
+  'bankroll',
+]);
 
 export function currentMemberContent() {
   const [path, query] = location.hash.slice(1).split('?');
   if (path !== '/') return null;
-  const page = new URLSearchParams(query).get('member');
-  return Object.hasOwn(memberContentLabels, page) ? page : null;
+  const params = new URLSearchParams(query);
+  const page = params.get('member');
+  if (page === 'prop-scorecard') {
+    params.set('member', 'court-kings');
+    params.set('view', 'scorecard');
+    history.replaceState(history.state, '', '#/?' + params.toString());
+    return 'court-kings';
+  }
+  return Object.hasOwn(memberContentLabels, page) || LEGACY_NESTED_TABS.has(page) ? page : null;
 }
 
 export function setMemberContent(page) {
   const current = currentMemberContent();
-  if (current === page || (!current && !Object.hasOwn(memberContentLabels, page))) return;
   const query = new URLSearchParams(location.hash.split('?')[1]);
+  if (page !== 'court-kings') query.delete('view');
+  if (current === page && (page !== 'court-kings' || !query.has('view'))) return;
+  if (!current && !Object.hasOwn(memberContentLabels, page)) return;
   if (Object.hasOwn(memberContentLabels, page)) query.set('member', page);
   else query.delete('member');
   const search = query.toString();
@@ -143,8 +168,8 @@ export function resumeMemberContent() {
   } catch {}
   const current = currentMemberContent();
   if (current) return current;
-  if (!Object.hasOwn(memberContentLabels, pending)) return null;
-  setMemberContent(pending);
+  if (!Object.hasOwn(memberContentLabels, pending) && !LEGACY_NESTED_TABS.has(pending)) return null;
+  if (Object.hasOwn(memberContentLabels, pending)) setMemberContent(pending);
   return pending;
 }
 
@@ -182,7 +207,7 @@ export function mountMemberContent(container, page, navigate) {
   else if (page === 'challenge-guide') cleanView = mountSettings(content, { notify, showAppearance: false });
   else {
     const modules = {
-      'court-kings': () => import('../court-kings/board.js?v=dual-mode-3d-4').then(module => module.mountCourtKings),
+      'court-kings': () => import('../court-kings/board.js?v=consolidated-1').then(module => module.mountCourtKings),
       challenges: () => import('./challenges.js').then(module => module.mountChallenges),
       'three-point-made': () => import('./live-hoop.js').then(module => module.mountLiveHoop),
       'one-way-middling': () => import('./middling-ladder.js').then(module => module.mountMiddlingLadder),

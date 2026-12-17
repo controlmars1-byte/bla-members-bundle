@@ -25,11 +25,13 @@
           document.documentElement.setAttribute('data-mb-palette', pl);
           document.documentElement.setAttribute('data-mb-style', s);
           document.documentElement.setAttribute('data-theme', s === 'd' ? 'light' : 'oled');
+          var th = localStorage.getItem('npb.ck.theme');
+          if (th === 'legacy') document.documentElement.setAttribute('data-ck-theme', 'legacy');
         } catch (e) { document.documentElement.setAttribute('data-mb-style', 'f'); document.documentElement.setAttribute('data-mb-palette', 'violet'); document.documentElement.setAttribute('data-theme', 'oled'); }
       })();
     </script>
     <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); }); }</script>
-    <script type="module" crossorigin src="/assets/index-e710ec1d32.js?v=aw-green-zone-plus-6-tv-tracker-3-ladder-clean-1-court-tabs-2-neon-props-1-rocket-1-court-kings-1"></script>
+    <script type="module" crossorigin src="/assets/index-e710ec1d32.js?v=aw-green-zone-plus-6-tv-tracker-3-ladder-clean-1-court-tabs-2-neon-props-1-rocket-1-court-kings-2"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-W7tjwyKc.css">
     <link rel="stylesheet" href="/assets/ck-black-gold-7f2c5d230c.css" />
     <link rel="stylesheet" href="/foundations/styles.css">
@@ -39,9 +41,10 @@
     <link rel="stylesheet" href="/foundations/middling-ladder.css">
     <link rel="stylesheet" href="/foundations/appearance.css">
     <link rel="stylesheet" href="/foundations/member-neon.css">
-    <link rel="stylesheet" href="/foundations/experience.css?v=dual-mode-3d-4">
-    <link rel="stylesheet" href="/court-kings/board.css?v=dual-mode-3d-4">
+    <link rel="stylesheet" href="/foundations/experience.css?v=consolidated-1">
+    <link rel="stylesheet" href="/court-kings/board.css?v=consolidated-1">
     <link rel="stylesheet" href="/foundations/header-fit.css">
+    <link rel="stylesheet" href="/theme/ck-prism.css">
   </head>
   <body>
     <div id="root"></div>

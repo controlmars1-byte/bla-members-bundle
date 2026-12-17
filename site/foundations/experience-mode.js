@@ -143,6 +143,7 @@ export const BEGINNER_MARKET_LABELS = Object.freeze({
   reb: 'Rebounds collected',
   ast: 'Assists made',
   fg3m: 'Three-point shots made',
+  fgm: 'Field goals made',
   pra: 'Points + rebounds + assists',
   pr: 'Points + rebounds',
   pa: 'Points + assists',
@@ -196,6 +197,10 @@ export const CK_GLOSSARY = Object.freeze({
   fg3a: {
     title: 'What are Three-point attempts?',
     body: 'The number of shots a player takes from behind the three-point line, whether they score or miss. Higher attempts show steady shooting opportunity.',
+  },
+  fgm: {
+    title: 'What are Field goals made?',
+    body: 'The total number of baskets a player makes from the floor during regular play (counting both two-point shots and three-point shots, excluding free throws).',
   },
   stl: {
     title: 'What is a Steal?',

@@ -190,78 +190,65 @@ export function closeWelcomeDialog() {
   }
 }
 
-function buildSwitchHtml(mode, testId = '') {
-  const tid = testId ? ` data-testid="${testId}"` : '';
-  return `
-    <div class="ckx-mode-switch" role="group" aria-label="Experience mode"${tid}>
-      <button type="button" class="ckx-mode-btn ${mode === 'beginner' ? 'is-active' : ''}" data-ckx-set-mode="beginner" aria-pressed="${mode === 'beginner'}">Beginner</button>
-      <button type="button" class="ckx-mode-btn ${mode === 'pro' ? 'is-active' : ''}" data-ckx-set-mode="pro" aria-pressed="${mode === 'pro'}">Pro</button>
-    </div>
-  `;
-}
+import { mountGlobalCourtKingsSlip } from '../court-kings/slip-drawer.js';
 
-function mountHeaderSwitch() {
-  const top = document.querySelector('.mb-top');
-  if (!top || top.querySelector('.ckx-mode-wrap')) return;
-  const mode = getExperienceMode();
-  const wrap = document.createElement('div');
-  wrap.className = 'ckx-mode-wrap';
-  wrap.innerHTML = `
-    ${buildSwitchHtml(mode, 'ck-header-mode-switch')}
-    <button type="button" class="ckx-help-btn" data-ckx-open-glossary title="What do these basketball terms mean?" aria-label="Basketball and statistics guide">?</button>
-  `;
-  const spacer = top.querySelector('.mb-spacer');
-  if (spacer && spacer.nextSibling) {
-    top.insertBefore(wrap, spacer.nextSibling);
-  } else {
-    top.appendChild(wrap);
-  }
-}
+let howItWorksBackdrop = null;
 
-function mountPopoverControls() {
-  const stylesGroup = document.querySelector('[data-testid="settings-styles"]');
-  const pop = stylesGroup?.closest('.mb-set-pop') || stylesGroup?.parentElement;
-  if (!pop || pop.querySelector('.ckx-pop-block')) return;
-  const mode = getExperienceMode();
-  const block = document.createElement('div');
-  block.className = 'ckx-pop-block';
-  block.innerHTML = `
-    <h3 class="mb-set-h" style="margin:0 0 6px;">Experience mode</h3>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-      ${buildSwitchHtml(mode, 'ck-popover-mode-switch')}
-      <button type="button" class="ckx-what-btn" data-ckx-replay-welcome>Welcome guide</button>
-    </div>
-    <p class="mb-small" style="margin:6px 0 0;" data-ckx-mode-status>
-      ${mode === 'beginner' ? 'Beginner Mode active · Simple everyday English & guided cards' : 'Pro Mode active · Full NBA statistical tables & technical metrics'}
-    </p>
-  `;
-  pop.appendChild(block);
-}
-
-function mountSettingsBoxControls() {
-  const grid = document.querySelector('.bla-set-grid');
-  const boxBody = grid?.parentElement;
-  if (!boxBody || boxBody.querySelector('.ckx-set-panel')) return;
-  const mode = getExperienceMode();
-  const panel = document.createElement('div');
-  panel.className = 'ckx-set-panel';
-  panel.innerHTML = `
-    <div class="ckx-set-row">
-      <div>
-        <p class="ckx-eyebrow">EXPERIENCE MODE</p>
-        <strong style="font-size:0.95rem;">Beginner or Pro view</strong>
-        <p style="margin:3px 0 0;font-size:0.78rem;color:var(--ckx-muted);" data-ckx-mode-status>
-          ${mode === 'beginner' ? 'Beginner Mode active · Simple everyday English & guided cards' : 'Pro Mode active · Full NBA statistical tables & technical metrics'}
+export function openHowThisWorksSheet() {
+  if (typeof document === 'undefined') return;
+  closeHowThisWorksSheet();
+  const isBeginner = getExperienceMode() === 'beginner';
+  const el = document.createElement('div');
+  el.className = 'ckx-backdrop';
+  el.setAttribute('data-testid', 'ck-how-this-works-sheet');
+  el.innerHTML = `
+    <div class="ckx-dialog" role="dialog" aria-modal="true" aria-labelledby="ckx-how-heading">
+      <div class="ckx-dialog-head">
+        <div>
+          <p class="ckx-eyebrow">COURT KINGZ · HOW THIS WORKS</p>
+          <h2 id="ckx-how-heading">${isBeginner ? 'How Court Kings Works (Simple Guide)' : 'How Court Kings 0–100 Scoring Works'}</h2>
+        </div>
+        <button type="button" class="ckx-close-btn" data-ckx-close-how>Close</button>
+      </div>
+      <p style="margin:0 0 12px;font-size:0.87rem;line-height:1.55;color:var(--ckx-muted);">
+        ${
+          isBeginner
+            ? 'Every player target starts at a neutral <b>50.0</b> and adjusts up or down using four verified NBA factors. <b>A score like 77.9 is a research score—never a 77.9% chance of winning</b>—and bookmaker prices never change the score.'
+            : 'Every prop starts at <b>50.0</b> (neutral) and adds four verified NBA matchup factors. <b>Betting odds never affect the score</b>, and a score of 77.9 stays a research score, never a win probability.'
+        }
+      </p>
+      <ul style="list-style:none;padding:0;margin:0 0 14px;display:flex;flex-direction:column;gap:8px;font-size:0.86rem;">
+        <li style="display:flex;justify-content:space-between;gap:8px;"><span>1. ${isBeginner ? 'How the opponent defends similar players' : 'Defense vs Position (DvP)'}</span><b>Up to ±20 pts</b></li>
+        <li style="display:flex;justify-content:space-between;gap:8px;"><span>2. ${isBeginner ? 'Where the player takes their shots' : 'Attempt-Weighted Shot Zones'}</span><b>Up to ±8 pts</b></li>
+        <li style="display:flex;justify-content:space-between;gap:8px;"><span>3. ${isBeginner ? 'Last 10 games performance' : 'Recent L10 Form (shrunk for small n)'}</span><b>Up to ±16 pts</b></li>
+        <li style="display:flex;justify-content:space-between;gap:8px;"><span>4. ${isBeginner ? 'How fast both teams play' : 'Matchup Pace Delta (L10 or L5)'}</span><b>Up to ±6 pts</b></li>
+      </ul>
+      <div class="ckx-info-drop" style="padding:10px 12px;margin-bottom:12px;">
+        <strong style="display:block;font-size:0.84rem;margin-bottom:4px;color:var(--ckx-gold);">Pinned Top Group &amp; Postgame Prop Scorecard</strong>
+        <p style="margin:0;font-size:0.84rem;line-height:1.5;">
+          Points-based markets (Points, PR, PA, PRA, 3PM, FGM + alt lines) pin when both <b>Matchup</b> and <b>Shot Zones</b> are green. All other markets pin when both <b>Matchup</b> and <b>Rank</b> are green. Qualifying props freeze before tip-off and settle on the Postgame <b>Prop Scorecard</b> without recalculating pregame scores.
         </p>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        ${buildSwitchHtml(mode, 'ck-settings-mode-switch')}
-        <button type="button" class="ckx-what-btn" data-ckx-open-glossary>Glossary</button>
-        <button type="button" class="ckx-what-btn" data-ckx-replay-welcome>Replay welcome</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="ckx-what-btn" data-ckx-open-glossary>Open Basketball Glossary</button>
+        <button type="button" class="ckx-close-btn" data-ckx-close-how>Got it</button>
       </div>
     </div>
   `;
-  boxBody.insertBefore(panel, grid);
+  el.addEventListener('click', ev => {
+    if (ev.target === el || ev.target.closest('[data-ckx-close-how]')) {
+      closeHowThisWorksSheet();
+    }
+  });
+  document.body.appendChild(el);
+  howItWorksBackdrop = el;
+}
+
+export function closeHowThisWorksSheet() {
+  if (howItWorksBackdrop) {
+    howItWorksBackdrop.remove();
+    howItWorksBackdrop = null;
+  }
 }
 
 function refreshMemberBoxDrops(mode) {
@@ -290,10 +277,13 @@ function refreshMemberBoxDrops(mode) {
 }
 
 function hydrateShell() {
-  mountHeaderSwitch();
-  mountPopoverControls();
-  mountSettingsBoxControls();
+  // Remove any legacy header/popover/settings mode switch if ever present:
+  // Beginner | Pro lives exclusively on the Court Kings board top-right per consolidated brief.
+  for (const stale of document.querySelectorAll('.ckx-mode-wrap, .ckx-pop-block, .bla-set .ckx-set-panel')) {
+    stale.remove();
+  }
   refreshMemberBoxDrops(getExperienceMode());
+  mountGlobalCourtKingsSlip();
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
@@ -305,8 +295,13 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       setExperienceMode(modeBtn.dataset.ckxSetMode);
       return;
     }
+    if (ev.target.closest('[data-ckx-open-how-this-works]')) {
+      openHowThisWorksSheet();
+      return;
+    }
     const glossBtn = ev.target.closest('[data-ckx-open-glossary]');
     if (glossBtn) {
+      closeHowThisWorksSheet();
       const term = glossBtn.dataset.ckGlossaryTerm || null;
       if (glossBtn.dataset.ckGlossaryTitle && glossBtn.dataset.ckGlossaryBody) {
         openGlossarySheet({
@@ -329,6 +324,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     if (ev.key === 'Escape') {
       closeGlossarySheet();
       closeWelcomeDialog();
+      closeHowThisWorksSheet();
     }
   });
 
@@ -339,6 +335,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
   window.addEventListener('ck:open-glossary', ev => {
     openGlossarySheet(ev.detail || null);
+  });
+
+  window.addEventListener('ck:open-how-this-works', () => {
+    openHowThisWorksSheet();
   });
 
   let scheduled = false;
