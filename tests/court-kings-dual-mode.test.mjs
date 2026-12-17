@@ -374,12 +374,11 @@ test('UI & stylesheet invariants: ck-prism.css linked last after header-fit.css,
   assert.ok(boardJs.includes("renderInfoDropdown(\n        'pro-s05-info'"));
   assert.ok(boardJs.includes('Opponent Defensive Rank (#1 allows fewest) is distinct from Player Production Rank (#1 highest player total)'));
 
-  // Swapped layout: Statistic category dropdown sits at top of center board; category buttons live inside left sidebar
+  // 3D Category tabs & smart paired companion filters live in left sidebar; top Statistic category dropdown removed
   assert.ok(!boardJs.includes('<div class="cks-markets"'), 'horizontal scrolling cks-markets strip removed from top of center board');
-  const pSidebarCats = boardJs.indexOf('ck-sidebar-category-buttons');
-  const pMainSection = boardJs.indexOf('<section class="cks-main"');
-  const pTopCat = boardJs.indexOf('ck-top-statistic-category');
-  assert.ok(pSidebarCats > 0 && pMainSection > 0 && pTopCat > pMainSection, 'Statistic category dropdown is at top of center board and category buttons are in sidebar helper');
+  assert.ok(!boardJs.includes('ck-top-statistic-category'), 'top Statistic category dropdown removed from center board');
+  assert.ok(boardJs.includes('ck-sidebar-category-buttons') && boardJs.includes('cks-cat-3d-tab'), '3D Category tabs live in sidebar');
+  assert.ok(boardJs.includes('ck-category-companion'), 'smart paired companion filters render directly under Category 3D tabs');
 
   // Unified COURT KINGZ Plus Jakarta Sans Variable font & enlarged copy
   const expCss = readFileSync(join(ROOT, 'site/foundations/experience.css'), 'utf8');

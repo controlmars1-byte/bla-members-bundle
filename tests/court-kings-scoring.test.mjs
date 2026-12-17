@@ -293,7 +293,7 @@ test('board UI avoids inline stopPropagation that blocks modal buttons and suppo
   const boardSrc = readFileSync(new URL('../site/court-kings/board.js', import.meta.url), 'utf8');
   assert.doesNotMatch(boardSrc, /onclick\s*=\s*["']event\.stopPropagation/, 'modal buttons must bubble to root click listener');
   assert.match(boardSrc, /data-act="backdrop-close"/);
-  assert.match(boardSrc, /data-act="game-select"/);
+  assert.match(boardSrc, /data-act="pick-game"/);
   assert.match(boardSrc, /data-act="remove-chip"/);
   assert.match(boardSrc, /\/api\/court-kings\/headshot\?id=/);
 
