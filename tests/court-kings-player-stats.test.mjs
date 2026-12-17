@@ -524,6 +524,6 @@ test('server NBA stats service coalesces concurrent calls, caches 6h, respects 4
   // UI stays integrated inside existing board without a separate Player Stats nav tab
   const boardSrc = readFileSync(new URL('../site/court-kings/board.js', import.meta.url), 'utf8');
   assert.doesNotMatch(boardSrc, /data-view="stats"/, 'must not create a separate Player Stats navigation tab');
-  assert.match(boardSrc, /03[\s\S]*Season leaderboards/);
-  assert.match(boardSrc, /05[\s\S]*Under Signals/);
+  assert.match(boardSrc, /All Top 50 leaderboards/);
+  assert.match(boardSrc, /Under Signals & tough matchups/);
 });

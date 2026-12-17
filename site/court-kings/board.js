@@ -550,8 +550,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     full: false,
     ps: { ...DEFAULT_PLAYER_STATS_FILTERS },
     openSections: {
-      s02: true,
-      s03: true,
+      s01: true,
+      s02: false,
+      s03: false,
       s04: true,
       s05: true,
       s06: false,
@@ -1801,87 +1802,237 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     `;
   }
 
-  function renderSidebarCategoryButtons(ds, isBeginner) {
-    return `
-      <div class="cks-field" style="margin-bottom:10px;">
-        <span>Statistic category</span>
-        <div class="cks-preset-grid cks-sidebar-markets" role="tablist" aria-label="Statistic category" data-testid="ck-sidebar-category-buttons">
-          ${CK_MARKETS.map(m => {
-            const active = state.market === m.id;
-            const lbl = isBeginner ? beginnerMarketLabel(m.id, m.label) : m.label;
-            const cnt = countPreviewMatches(ds, { market: m.id }, {});
-            return `
-              <button
-                type="button"
-                role="tab"
-                aria-selected="${active}"
-                class="cks-preset-btn cks-cat-btn ${active ? 'is-active' : ''}"
-                data-act="pick-market"
-                data-market="${esc(m.id)}"
-              >
-                <span>${esc(lbl)}</span>
-                <span class="cks-badge">${cnt}</span>
-              </button>
-            `;
-          }).join('')}
+  const CATEGORY_SHORT_LABELS = Object.freeze({
+    all: { pro: 'All', beginner: 'All Stats' },
+    pts: { pro: 'PTS', beginner: 'Points' },
+    reb: { pro: 'REB', beginner: 'Rebounds' },
+    ast: { pro: 'AST', beginner: 'Assists' },
+    fg3m: { pro: '3PM', beginner: '3-Pointers' },
+    fgm: { pro: 'FGM', beginner: 'FG Made' },
+    pra: { pro: 'PRA', beginner: 'PTS+REB+AST' },
+    pr: { pro: 'PR', beginner: 'PTS+REB' },
+    pa: { pro: 'PA', beginner: 'PTS+AST' },
+    ra: { pro: 'RA', beginner: 'REB+AST' },
+    stl: { pro: 'STL', beginner: 'Steals' },
+    blk: { pro: 'BLK', beginner: 'Blocks' },
+  });
+
+  const CATEGORY_TO_LB_CODE = Object.freeze({
+    pts: 'PTS',
+    reb: 'REB',
+    ast: 'AST',
+    fg3m: '3PM',
+    fgm: 'PTS',
+    pra: 'PRA',
+    pr: 'PR',
+    pa: 'PA',
+    ra: 'RA',
+    stl: 'STL',
+    blk: 'BLK',
+  });
+
+  function renderCategory3dSection(ds, isBeginner) {
+    const ps = state.ps;
+    const year = labelYear(ds.now);
+    const activeMarket = state.market || 'all';
+    const pairedLbCode = CATEGORY_TO_LB_CODE[activeMarket] || '';
+    const isThreeCat = activeMarket === 'fg3m';
+    const isRaCat = activeMarket === 'ra';
+    const isScoringCat = ['pts', 'fg3m', 'fgm', 'pra', 'pr', 'pa'].includes(activeMarket);
+    const show3paCompanion = isThreeCat || activeMarket === 'pts' || activeMarket === 'pra';
+
+    let companionHtml = '';
+    if (activeMarket === 'all') {
+      companionHtml = `
+        <div class="cks-cat-companion is-hint" data-testid="ck-category-companion">
+          <span>${
+            isBeginner
+              ? 'Tap any 3D category tab above (like 3-Pointers, Points, or REB+AST) to group its Top 50 leaders and best matching filters right here.'
+              : 'Pick a 3D category tab above (e.g. 3PM, PTS, RA) to pair its Top 50 leaderboard and specialist filters here.'
+          }</span>
         </div>
+      `;
+    } else {
+      const catMeta = CATEGORY_SHORT_LABELS[activeMarket] || { pro: activeMarket.toUpperCase(), beginner: activeMarket.toUpperCase() };
+      const catTitle = isBeginner ? catMeta.beginner : catMeta.pro;
+      const lbActive = Boolean(pairedLbCode && ps.leaderboard === pairedLbCode);
+      const lbCnt = pairedLbCode ? countPreviewMatches(ds, {}, { leaderboard: pairedLbCode }) : 0;
+      const lbLabel = pairedLbCode
+        ? isBeginner
+          ? beginnerLeaderboardLabel(pairedLbCode, year)
+          : top50PresetLabel(pairedLbCode, ds.now)
+        : '';
+
+      const zonesCnt = countPreviewMatches(ds, { zones: true }, {});
+      const matchCnt = countPreviewMatches(ds, { match: true }, {});
+      const alignedCnt = countPreviewMatches(ds, { aligned: true, hurts: false }, {});
+      const helpsCnt = countPreviewMatches(ds, { helps: true, hurts: false }, {});
+      const formCnt = countPreviewMatches(ds, { form: true }, {});
+
+      const tpaChips = isThreeCat
+        ? [
+            ['6.0+', '6.0+ 3PA'],
+            ['6.5+', '6.5+ 3PA'],
+            ['under3.5', '< 3.5 3PA'],
+            ['custom', 'Custom 3PA'],
+          ]
+        : [['6.0+', '6.0+ 3PA/G']];
+
+      companionHtml = `
+        <div class="cks-cat-companion" data-testid="ck-category-companion" data-category="${esc(activeMarket)}">
+          <div class="cks-cat-companion-head">
+            <span>${esc(isBeginner ? `Best paired filters · ${catTitle}` : `${catTitle} paired filters`)}</span>
+          </div>
+
+          ${pairedLbCode ? `
+            <button
+              type="button"
+              class="cks-preset-btn cks-cat-lb-btn ${lbActive ? 'is-active' : ''}"
+              data-act="ps-leaderboard"
+              data-code="${pairedLbCode}"
+              aria-pressed="${lbActive}"
+            >
+              <span>♛ ${esc(lbLabel)}</span>
+              <span class="cks-badge">${ds.psContext.statsAvailable ? lbCnt : '—'}</span>
+            </button>
+            ${lbActive ? `
+              <label class="cks-check-item ${ps.inspectTop50 ? 'is-checked' : ''}" style="margin-top:5px;">
+                <span style="display:inline-flex;align-items:center;gap:8px;">
+                  <input type="checkbox" data-act="ps-inspect-top50" ${ps.inspectTop50 ? 'checked' : ''}>
+                  <span>${isBeginner ? 'Show complete Top 50 list' : 'Inspect complete Top 50 inline'}</span>
+                </span>
+              </label>
+            ` : ''}
+          ` : ''}
+
+          ${show3paCompanion ? `
+            <div class="cks-cat-subblock">
+              <div class="cks-cat-sublabel">${isBeginner ? 'Three-point shot volume (3PA / game)' : '3PA volume (GP ≥ 10)'}</div>
+              <div class="cks-cat-companion-chips">
+                ${tpaChips
+                  .map(([val, lbl]) => {
+                    const on = ps.threePaMode === val;
+                    const cnt = countPreviewMatches(ds, {}, { threePaMode: val });
+                    return `
+                      <button
+                        type="button"
+                        class="cks-cat-chip-3d ${on ? 'is-active' : ''}"
+                        data-act="ps-3pa"
+                        data-mode="${val}"
+                        aria-pressed="${on}"
+                      >
+                        <span>${esc(lbl)}</span>
+                        <span class="cks-badge">${ds.psContext.statsAvailable ? cnt : '—'}</span>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+              ${isThreeCat && ps.threePaMode === 'custom' ? `
+                <div class="cks-field-row" style="margin-top:6px;">
+                  <label class="cks-field">
+                    <span>Min 3PA</span>
+                    <input type="number" step="0.1" min="0" max="25" placeholder="5.5" value="${esc(ps.threePaMin)}" data-act="ps-3pa-min" aria-label="Custom minimum 3PA per game">
+                  </label>
+                  <label class="cks-field">
+                    <span>Max 3PA</span>
+                    <input type="number" step="0.1" min="0" max="25" placeholder="9.0" value="${esc(ps.threePaMax)}" data-act="ps-3pa-max" aria-label="Custom maximum 3PA per game">
+                  </label>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+
+          ${isRaCat ? `
+            <div class="cks-cat-subblock">
+              <div class="cks-cat-sublabel">${isBeginner ? 'Last 10 games Reb + Ast average' : 'Min Last 10 RA / game'}</div>
+              <div class="cks-cat-companion-chips">
+                ${[['', 'All'], ['6', '6.0+'], ['8', '8.0+'], ['10', '10.0+']]
+                  .map(([val, lbl]) => {
+                    const on = String(ps.l10RaMin || '') === val;
+                    return `<button type="button" class="cks-cat-chip-3d ${on ? 'is-active' : ''}" data-act="ps-ra-chip" data-val="${val}" aria-pressed="${on}">${esc(lbl)}</button>`;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="cks-cat-subblock">
+            <div class="cks-cat-sublabel">${isScoringCat ? (isBeginner ? 'Top scoring signals' : 'Scoring edge signals') : (isBeginner ? 'Top matchup signals' : 'Matchup edge signals')}</div>
+            <div class="cks-cat-companion-chips">
+              <button type="button" class="cks-cat-chip-3d ${state.match ? 'is-active' : ''}" data-act="quick-filter" data-filter="match" aria-pressed="${state.match}">
+                <span>${isBeginner ? 'Good defence matchup' : 'Green DvP'}</span>
+                <span class="cks-badge">${matchCnt}</span>
+              </button>
+              ${isScoringCat ? `
+                <button type="button" class="cks-cat-chip-3d ${state.zones ? 'is-active' : ''}" data-act="quick-filter" data-filter="zones" aria-pressed="${state.zones}">
+                  <span>${isBeginner ? 'Good shot zones' : 'Green Zones'}</span>
+                  <span class="cks-badge">${zonesCnt}</span>
+                </button>
+                <button type="button" class="cks-cat-chip-3d ${state.aligned ? 'is-active' : ''}" data-act="quick-filter" data-filter="aligned" aria-pressed="${state.aligned}">
+                  <span>${isBeginner ? 'Matchup + speed' : 'Matchup + Pace'}</span>
+                  <span class="cks-badge">${alignedCnt}</span>
+                </button>
+              ` : `
+                <button type="button" class="cks-cat-chip-3d ${state.helps ? 'is-active' : ''}" data-act="quick-filter" data-filter="helps" aria-pressed="${state.helps}">
+                  <span>${isBeginner ? 'Fast game helps' : 'Pace helps'}</span>
+                  <span class="cks-badge">${helpsCnt}</span>
+                </button>
+                <button type="button" class="cks-cat-chip-3d ${state.form ? 'is-active' : ''}" data-act="quick-filter" data-filter="form" aria-pressed="${state.form}">
+                  <span>${isBeginner ? '60%+ L10 hits' : 'L10 ≥ 60%'}</span>
+                  <span class="cks-badge">${formCnt}</span>
+                </button>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="cks-cat-3d-grid" role="tablist" aria-label="Category" data-testid="ck-sidebar-category-buttons">
+        ${CK_MARKETS.map(m => {
+          const active = activeMarket === m.id;
+          const shortMeta = CATEGORY_SHORT_LABELS[m.id];
+          const lbl = shortMeta ? (isBeginner ? shortMeta.beginner : shortMeta.pro) : (isBeginner ? beginnerMarketLabel(m.id, m.label) : m.label);
+          const cnt = countPreviewMatches(ds, { market: m.id }, {});
+          return `
+            <button
+              type="button"
+              role="tab"
+              aria-selected="${active}"
+              class="cks-cat-3d-tab ${active ? 'is-active' : ''}"
+              data-act="pick-market"
+              data-market="${esc(m.id)}"
+            >
+              <span class="cks-cat-3d-lbl">${esc(lbl)}</span>
+              <span class="cks-badge">${cnt}</span>
+            </button>
+          `;
+        }).join('')}
       </div>
+      ${companionHtml}
     `;
   }
 
-  // BEGINNER MODE FILTERS: Plain Everyday English (Groups 1–8) + Collapsible Info Dropdowns
+  // BEGINNER MODE FILTERS: 3D Category Tabs + Smart Paired Related Groups + Plain Everyday English
   function renderBeginnerFiltersHtml(ds, ranked, diagnostics) {
     const ps = state.ps;
     const year = labelYear(ds.now);
     const conflicts = collectConflictExplanations(diagnostics, ranked.length, ds, true);
 
-    const g1Html = `
-      ${renderSidebarCategoryButtons(ds, true)}
-      <label class="cks-field">
-        <span>Matchup game</span>
-        <select class="cks-select" data-act="game-select" aria-label="Filter by game">
-          <option value="" ${!state.game ? 'selected' : ''}>All upcoming games (${state.slate.props.length})</option>
-          ${state.slate.games.map(g => `<option value="${esc(g.gameKey)}" ${state.game === g.gameKey ? 'selected' : ''}>${esc(g.label)}${typeof g.propCount === 'number' ? ` (${g.propCount})` : ''}</option>`).join('')}
-        </select>
-      </label>
-    `;
+    const g1Html = renderCategory3dSection(ds, true);
 
-    const g2Html = `
-      <div class="cks-preset-grid" role="group" aria-label="Who are the season leaders?">
-        ${LEADERBOARD_MARKETS.map(m => {
-          const active = ps.leaderboard === m.code;
-          const cnt = countPreviewMatches(ds, {}, { leaderboard: m.code });
-          return `
-            <button type="button" class="cks-preset-btn ${active ? 'is-active' : ''}" data-act="ps-leaderboard" data-code="${m.code}" aria-pressed="${active}">
-              <span>${esc(beginnerLeaderboardLabel(m.code, year))}</span>
-              <span class="cks-badge">${ds.psContext.statsAvailable ? cnt : '—'}</span>
-            </button>
-          `;
-        }).join('')}
-      </div>
-      ${ps.leaderboard ? `
-        <label class="cks-check-item ${ps.inspectTop50 ? 'is-checked' : ''}" style="margin-top:7px;">
-          <span style="display:inline-flex;align-items:center;gap:10px;">
-            <input type="checkbox" data-act="ps-inspect-top50" ${ps.inspectTop50 ? 'checked' : ''}>
-            <span>Show complete Top 50 list (including players not playing today)</span>
-          </span>
-        </label>
-      ` : ''}
-      ${renderInfoDropdown(
-        'f-leaders-info',
-        'What does Season Leaders mean?',
-        `<p>Finds players ranked in the NBA’s Top 50 for total ${esc(formatSeasonDisplay(state.statsData?.season || regularSeason()))} regular-season production. Combined stats add each part together before ranking.</p>`,
-        state.openDrops
-      )}
-    `;
-
+    // 02 — Playing time & recent role changes (grouped together!)
     const min27Cnt = countPreviewMatches(ds, {}, { minutesMin: 27 });
     const min30Cnt = countPreviewMatches(ds, {}, { minutesMin: 30 });
-    const underCnt = countPreviewMatches(ds, {}, { underSignals: true });
-    const underIfSideUnderCnt = state.side === 'Over' ? countPreviewMatches(ds, { side: 'Under' }, { underSignals: true }) : underCnt;
-    const min10Cnt = countPreviewMatches(ds, {}, { underMinGp10: true });
-
-    const g3Html = `
+    const roleOpts = [
+      ['rising', 'Playing more minutes recently (+3+ min)'],
+      ['falling', 'Playing fewer minutes recently (−3+ min)'],
+      ['stable', 'Playing approximately the same minutes'],
+      ['l5_28', 'Recently averaging at least 28 minutes'],
+    ];
+    const g2Html = `
       <div class="cks-check-list">
         <label class="cks-check-item ${ps.minutesMin === 27 ? 'is-checked' : ''}">
           <span style="display:inline-flex;align-items:center;gap:10px;">
@@ -1897,45 +2048,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </span>
           <span class="cks-badge">${ds.psContext.statsAvailable ? min30Cnt : '—'}</span>
         </label>
-        <label class="cks-check-item ${ps.underSignals ? 'is-checked' : ''}">
-          <span style="display:inline-flex;align-items:center;gap:10px;">
-            <input type="checkbox" data-act="ps-toggle" data-key="underSignals" ${ps.underSignals ? 'checked' : ''}>
-            <span>Plays fewer than 28 minutes per game (Under targets)</span>
-          </span>
-          <span class="cks-badge">${ds.psContext.statsAvailable ? underCnt : '—'}</span>
-        </label>
-        ${state.side === 'Over' ? `
-          <div class="cks-sub" style="padding:7px 10px;border-radius:9px;background:rgba(245,196,81,0.1);color:var(--cks-gold);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;">
-            <span>Switch to Under to view ${underIfSideUnderCnt} Under-28-minute targets.</span>
-            <button type="button" class="cks-btn cks-btn-sm" data-act="fix-side-under">Show Under</button>
-          </div>
-        ` : ''}
-        <label class="cks-check-item ${ps.underMinGp10 ? 'is-checked' : ''}">
-          <span style="display:inline-flex;align-items:center;gap:10px;">
-            <input type="checkbox" data-act="ps-toggle" data-key="underMinGp10" ${ps.underMinGp10 ? 'checked' : ''}>
-            <span>Played at least 10 games this season</span>
-          </span>
-          <span class="cks-badge">${ds.psContext.statsAvailable ? min10Cnt : '—'}</span>
-        </label>
-      </div>
-      ${renderInfoDropdown(
-        'f-mpg-info',
-        'How is playing time measured?',
-        `<p>Uses exact season minutes divided by games actually played. Missed games are never counted as zero. A player averaging 27.0–27.9 minutes can appear in both "at least 27 minutes" and "fewer than 28 minutes".</p>`,
-        state.openDrops
-      )}
-    `;
-
-    const hideRiseCnt = countPreviewMatches(ds, {}, { hideRisingFromUnder: true });
-    const g4Opts = [
-      ['rising', 'Playing more minutes recently (+3+ min)'],
-      ['falling', 'Playing fewer minutes recently (−3+ min)'],
-      ['stable', 'Playing approximately the same minutes'],
-      ['l5_28', 'Recently averaging at least 28 minutes'],
-    ];
-    const g4Html = `
-      <div class="cks-check-list">
-        ${g4Opts
+        ${roleOpts
           .map(([val, lbl]) => {
             const active = ps.roleMode === val;
             const cnt = countPreviewMatches(ds, {}, { roleMode: val });
@@ -1950,6 +2063,37 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           `;
           })
           .join('')}
+      </div>
+      ${renderInfoDropdown(
+        'f-mpg-info',
+        'How are playing time & role shifts measured?',
+        `<p>Uses exact season minutes divided by games played (missed games never count as zero) and compares a player’s last 5 actual appearances against their full-season average.</p>`,
+        state.openDrops
+      )}
+    `;
+
+    // 03 — Under targets & tough defensive opponents (grouped together!)
+    const underCnt = countPreviewMatches(ds, {}, { underSignals: true });
+    const underIfSideUnderCnt = state.side === 'Over' ? countPreviewMatches(ds, { side: 'Under' }, { underSignals: true }) : underCnt;
+    const hideRiseCnt = countPreviewMatches(ds, {}, { hideRisingFromUnder: true });
+    const min10Cnt = countPreviewMatches(ds, {}, { underMinGp10: true });
+    const toughCnt = countPreviewMatches(ds, {}, { toughMatchup: true });
+    const lowP36Cnt = countPreviewMatches(ds, {}, { lowPer36: true });
+    const g3Html = `
+      <div class="cks-check-list">
+        <label class="cks-check-item ${ps.underSignals ? 'is-checked' : ''}">
+          <span style="display:inline-flex;align-items:center;gap:10px;">
+            <input type="checkbox" data-act="ps-toggle" data-key="underSignals" ${ps.underSignals ? 'checked' : ''}>
+            <span>Plays fewer than 28 minutes per game (Under targets)</span>
+          </span>
+          <span class="cks-badge">${ds.psContext.statsAvailable ? underCnt : '—'}</span>
+        </label>
+        ${state.side === 'Over' ? `
+          <div class="cks-sub" style="padding:7px 10px;border-radius:9px;background:rgba(245,196,81,0.1);color:var(--cks-gold);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;">
+            <span>Switch to Under to view ${underIfSideUnderCnt} Under-28-minute targets.</span>
+            <button type="button" class="cks-btn cks-btn-sm" data-act="fix-side-under">Show Under</button>
+          </div>
+        ` : ''}
         <label class="cks-check-item ${ps.hideRisingFromUnder ? 'is-checked' : ''}">
           <span style="display:inline-flex;align-items:center;gap:10px;">
             <input type="checkbox" data-act="ps-toggle" data-key="hideRisingFromUnder" ${ps.hideRisingFromUnder ? 'checked' : ''}>
@@ -1957,50 +2101,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </span>
           <span class="cks-badge">${ds.psContext.statsAvailable ? hideRiseCnt : '—'}</span>
         </label>
-      </div>
-      ${renderInfoDropdown(
-        'f-role-info',
-        'What does a playing-time change mean?',
-        `<p>Compares a player’s last 5 actual appearances against their full-season average so you can spot players spending more or less time on the court recently.</p>`,
-        state.openDrops
-      )}
-    `;
-
-    const formCnt = countPreviewMatches(ds, { form: true }, {});
-    const fullCnt = countPreviewMatches(ds, { full: true }, {});
-    const g5Html = `
-      <div class="cks-check-list">
-        <label class="cks-check-item ${state.form ? 'is-checked' : ''}">
-          <span style="display:inline-flex;align-items:center;gap:10px;">
-            <input type="checkbox" data-act="toggle-filter" data-filter="form" ${state.form ? 'checked' : ''}>
-            <span>Reached target in at least 60% of recent games (6+ of 10)</span>
-          </span>
-          <span class="cks-badge">${formCnt}</span>
-        </label>
-        <label class="cks-check-item ${state.full ? 'is-checked' : ''}">
-          <span style="display:inline-flex;align-items:center;gap:10px;">
-            <input type="checkbox" data-act="toggle-filter" data-filter="full" ${state.full ? 'checked' : ''}>
-            <span>Has a complete 10-game recent history</span>
-          </span>
-          <span class="cks-badge">${fullCnt}</span>
-        </label>
-      </div>
-      <label class="cks-field" style="margin-top:6px;">
-        <span>Rebounds + assists: minimum average in last 10 games</span>
-        <input type="number" step="0.5" min="0" max="35" placeholder="Optional (e.g. 8.5)" value="${esc(ps.l10RaMin)}" data-act="ps-l10-ra" aria-label="Minimum Last 10 RA per game">
-      </label>
-    `;
-
-    const toughCnt = countPreviewMatches(ds, {}, { toughMatchup: true });
-    const g6Flags = [
-      ['match', 'Opponent defence helps this target'],
-      ['zones', 'Shot-location matchup helps this target'],
-      ['helps', 'Game speed helps this target'],
-      ['aligned', 'Both opponent defence and game speed help'],
-      ['hurts', 'Game speed works against this target'],
-    ];
-    const g6Html = `
-      <div class="cks-check-list">
         <label class="cks-check-item ${ps.toughMatchup ? 'is-checked' : ''}">
           <span style="display:inline-flex;align-items:center;gap:10px;">
             <input type="checkbox" data-act="ps-toggle" data-key="toughMatchup" ${ps.toughMatchup ? 'checked' : ''}>
@@ -2018,7 +2118,43 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             </select>
           </label>
         ` : ''}
-        ${g6Flags
+        <label class="cks-check-item ${ps.underMinGp10 ? 'is-checked' : ''}">
+          <span style="display:inline-flex;align-items:center;gap:10px;">
+            <input type="checkbox" data-act="ps-toggle" data-key="underMinGp10" ${ps.underMinGp10 ? 'checked' : ''}>
+            <span>Played at least 10 games this season</span>
+          </span>
+          <span class="cks-badge">${ds.psContext.statsAvailable ? min10Cnt : '—'}</span>
+        </label>
+        <label class="cks-check-item ${ps.lowPer36 ? 'is-checked' : ''}">
+          <span style="display:inline-flex;align-items:center;gap:10px;">
+            <input type="checkbox" data-act="ps-toggle" data-key="lowPer36" ${ps.lowPer36 ? 'checked' : ''}>
+            <span>Lower per-minute stat rate (Bottom 25% at position)</span>
+          </span>
+          <span class="cks-badge">${ds.psContext.statsAvailable ? lowP36Cnt : '—'}</span>
+        </label>
+      </div>
+      ${renderInfoDropdown(
+        'f-opp-ranks-info',
+        'Opponent defence rank vs player rank',
+        `<p>Opponent Defensive Rank (#1 allows fewest, #30 allows most) is distinct from Player Production Rank (#1 highest player total). Raw low season totals are never auto-required so playing time is never double-counted.</p>`,
+        state.openDrops
+      )}
+    `;
+
+    // 04 — Matchup, shot zones & recent form (grouped together!)
+    const formCnt = countPreviewMatches(ds, { form: true }, {});
+    const fullCnt = countPreviewMatches(ds, { full: true }, {});
+    const onlyCnt = countPreviewMatches(ds, { only: true }, {});
+    const matchupFlags = [
+      ['match', 'Opponent defence helps this target'],
+      ['zones', 'Shot-location matchup helps this target'],
+      ['helps', 'Game speed helps this target'],
+      ['aligned', 'Both opponent defence and game speed help'],
+      ['hurts', 'Game speed works against this target'],
+    ];
+    const g4Html = `
+      <div class="cks-check-list">
+        ${matchupFlags
           .map(([key, label]) => {
             const previewOverrides = { [key]: true };
             if (key === 'helps' || key === 'aligned') previewOverrides.hurts = false;
@@ -2038,24 +2174,40 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           `;
           })
           .join('')}
+        <label class="cks-check-item ${state.form ? 'is-checked' : ''}">
+          <span style="display:inline-flex;align-items:center;gap:10px;">
+            <input type="checkbox" data-act="toggle-filter" data-filter="form" ${state.form ? 'checked' : ''}>
+            <span>Reached target in at least 60% of recent games (6+ of 10)</span>
+          </span>
+          <span class="cks-badge">${formCnt}</span>
+        </label>
+        <label class="cks-check-item ${state.full ? 'is-checked' : ''}">
+          <span style="display:inline-flex;align-items:center;gap:10px;">
+            <input type="checkbox" data-act="toggle-filter" data-filter="full" ${state.full ? 'checked' : ''}>
+            <span>Has a complete 10-game recent history</span>
+          </span>
+          <span class="cks-badge">${fullCnt}</span>
+        </label>
+        <label class="cks-check-item ${state.only ? 'is-checked' : ''}">
+          <span style="display:inline-flex;align-items:center;gap:10px;">
+            <input type="checkbox" data-act="toggle-filter" data-filter="only" ${state.only ? 'checked' : ''}>
+            <span>Healthy / confirmed available players only</span>
+          </span>
+          <span class="cks-badge">${onlyCnt}</span>
+        </label>
       </div>
-      ${renderInfoDropdown(
-        'f-opp-ranks-info',
-        'Opponent defence rank vs player rank',
-        `<p>Opponent Defensive Rank (#1 allows fewest, #30 allows most) is distinct from Player Production Rank (#1 highest player total). Raw low season totals are never auto-required so playing time is never double-counted.</p>`,
-        state.openDrops
-      )}
     `;
 
-    const g7Opts = [
+    // 05 — Three-point volume (3PA) & Rebounds + Assists form
+    const g5Opts = [
       ['6.0+', 'Attempts at least 6.0 three-pointers per game'],
       ['6.5+', 'Attempts at least 6.5 three-pointers per game'],
       ['under3.5', 'Attempts fewer than 3.5 three-pointers per game'],
       ['custom', 'Custom three-point attempts range'],
     ];
-    const g7Html = `
+    const g5Html = `
       <div class="cks-check-list">
-        ${g7Opts
+        ${g5Opts
           .map(([val, lbl]) => {
             const active = ps.threePaMode === val;
             const cnt = countPreviewMatches(ds, {}, { threePaMode: val });
@@ -2083,18 +2235,51 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </label>
         </div>
       ` : ''}
+      <label class="cks-field" style="margin-top:8px;">
+        <span>Rebounds + assists: minimum average in last 10 games</span>
+        <input type="number" step="0.5" min="0" max="35" placeholder="Optional (e.g. 8.5)" value="${esc(ps.l10RaMin)}" data-act="ps-l10-ra" aria-label="Minimum Last 10 RA per game">
+      </label>
       ${renderInfoDropdown(
         'f-3pa-info',
         'Attempts vs shots made & shooting %',
-        `<p>Measures how many three-point shots a player takes per game (requires 10+ games), showing shooting opportunity separately from shooting percentage. Matching cards show attempts, makes, and three-point %.</p>`,
+        `<p>Measures how many three-point shots a player takes per game (requires 10+ games), showing shooting opportunity separately from shooting percentage.</p>`,
         state.openDrops
       )}
     `;
 
-    const onlyCnt = countPreviewMatches(ds, { only: true }, {});
-    const lowP36Cnt = countPreviewMatches(ds, {}, { lowPer36: true });
-    const g8Html = `
-      <label class="cks-field" style="margin-bottom:8px;">
+    // 06 — All Top 50 Season Leaders
+    const g6Html = `
+      <div class="cks-preset-grid" role="group" aria-label="All Top 50 season leaders">
+        ${LEADERBOARD_MARKETS.map(m => {
+          const active = ps.leaderboard === m.code;
+          const cnt = countPreviewMatches(ds, {}, { leaderboard: m.code });
+          return `
+            <button type="button" class="cks-preset-btn ${active ? 'is-active' : ''}" data-act="ps-leaderboard" data-code="${m.code}" aria-pressed="${active}">
+              <span>${esc(beginnerLeaderboardLabel(m.code, year))}</span>
+              <span class="cks-badge">${ds.psContext.statsAvailable ? cnt : '—'}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+      ${ps.leaderboard ? `
+        <label class="cks-check-item ${ps.inspectTop50 ? 'is-checked' : ''}" style="margin-top:7px;">
+          <span style="display:inline-flex;align-items:center;gap:10px;">
+            <input type="checkbox" data-act="ps-inspect-top50" ${ps.inspectTop50 ? 'checked' : ''}>
+            <span>Show complete Top 50 list (including players not playing today)</span>
+          </span>
+        </label>
+      ` : ''}
+      ${renderInfoDropdown(
+        'f-leaders-info',
+        'What does Season Leaders mean?',
+        `<p>Finds players ranked in the NBA’s Top 50 for total ${esc(formatSeasonDisplay(state.statsData?.season || regularSeason()))} regular-season production. Combined stats add each part together before ranking.</p>`,
+        state.openDrops
+      )}
+    `;
+
+    // 07 — Sort results
+    const g7Html = `
+      <label class="cks-field">
         <span>Sort results by</span>
         <select class="cks-select" data-act="sort-select" aria-label="Sort players by">
           ${[
@@ -2110,22 +2295,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ].map(([v, l]) => `<option value="${v}" ${`${state.sort}:${state.dir}` === v ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
       </label>
-      <div class="cks-check-list">
-        <label class="cks-check-item ${state.only ? 'is-checked' : ''}">
-          <span style="display:inline-flex;align-items:center;gap:10px;">
-            <input type="checkbox" data-act="toggle-filter" data-filter="only" ${state.only ? 'checked' : ''}>
-            <span>Healthy / confirmed available players only</span>
-          </span>
-          <span class="cks-badge">${onlyCnt}</span>
-        </label>
-        <label class="cks-check-item ${ps.lowPer36 ? 'is-checked' : ''}">
-          <span style="display:inline-flex;align-items:center;gap:10px;">
-            <input type="checkbox" data-act="ps-toggle" data-key="lowPer36" ${ps.lowPer36 ? 'checked' : ''}>
-            <span>Lower per-minute scoring/stat rate (Bottom 25% at position)</span>
-          </span>
-          <span class="cks-badge">${ds.psContext.statsAvailable ? lowP36Cnt : '—'}</span>
-        </label>
-      </div>
     `;
 
     return `
@@ -2141,78 +2310,33 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
       ` : ''}
 
-      ${renderCollapsibleSection('s03', 'G1', 'Who are the season leaders?', Boolean(ps.leaderboard), 's03', g2Html)}
-      ${renderCollapsibleSection('s04', 'G2', 'How much do they play?', Boolean(ps.minutesMin > 0 || ps.underSignals || ps.underMinGp10), 'b03', g3Html)}
-      ${renderCollapsibleSection('s06', 'G3', 'Has their playing time changed?', Boolean(ps.roleMode || ps.hideRisingFromUnder), 's06', g4Html)}
-      ${renderCollapsibleSection('s08', 'G4', 'How often do they reach the target?', Boolean(state.form || state.full || String(ps.l10RaMin || '').trim()), 'b05', g5Html)}
-      ${renderCollapsibleSection('s05', 'G5', 'How difficult is the opponent?', Boolean(ps.toughMatchup || state.match || state.zones || state.helps || state.aligned || state.hurts), 'b06', g6Html)}
-      ${renderCollapsibleSection('s07', 'G6', 'Three-point shooting', Boolean(ps.threePaMode), 's07', g7Html)}
-      ${renderCollapsibleSection('s02', 'G7', 'More filters & sorting', Boolean(`${state.sort}:${state.dir}` !== 'score:desc' || state.only || ps.lowPer36), 'b08', g8Html)}
+      ${renderCollapsibleSection('s01', '01', 'Category', state.market !== 'all', 's01', g1Html)}
+      ${renderCollapsibleSection('s04', '02', 'Playing time & recent changes', Boolean(ps.minutesMin > 0 || ps.roleMode), 's04', g2Html)}
+      ${renderCollapsibleSection('s05', '03', 'Under targets & tough opponents', Boolean(ps.underSignals || ps.hideRisingFromUnder || ps.toughMatchup || ps.underMinGp10 || ps.lowPer36), 's05', g3Html)}
+      ${renderCollapsibleSection('s08', '04', 'Matchup, shot zones & recent form', Boolean(state.match || state.zones || state.helps || state.aligned || state.hurts || state.form || state.full || state.only), 's08', g4Html)}
+      ${renderCollapsibleSection('s07', '05', 'Three-point volume & Reb + Ast', Boolean(ps.threePaMode || String(ps.l10RaMin || '').trim()), 's07', g5Html)}
+      ${renderCollapsibleSection('s03', '06', 'All Top 50 season leaders', Boolean(ps.leaderboard), 's03', g6Html)}
+      ${renderCollapsibleSection('s02', '07', 'Sort by', `${state.sort}:${state.dir}` !== 'score:desc', 's02', g7Html)}
     `;
   }
 
-  // PRO MODE FILTERS: Full Analytical Depth + All Explanatory Text Converted to Dropdowns + 01 Sidebar Box Removed (#59)
+  // PRO MODE FILTERS: 3D Category Tabs + Smart Paired Companion Filters + Cohesive Analytical Groups
   function renderProFiltersHtml(ds, ranked, diagnostics) {
     const ps = state.ps;
     const conflicts = collectConflictExplanations(diagnostics, ranked.length, ds, false);
 
-    // 02 — Sort by
-    const s02Html = `
-      <label class="cks-field">
-        <span>Sort order</span>
-        <select class="cks-select" data-act="sort-select" aria-label="Sort props by">
-          ${[
-            ['score:desc', 'Score · High to low'],
-            ['score:asc', 'Score · Low to high'],
-            ['move:desc', 'Rank Δ · Biggest pace gainers'],
-            ['move:asc', 'Rank Δ · Biggest pace droppers'],
-            ['l10:desc', 'L10 Hit % · High to low'],
-            ['l10:asc', 'L10 Hit % · Low to high'],
-            ['matchup:desc', 'Matchup DvP · Best first'],
-            ['matchup:asc', 'Matchup DvP · Toughest first'],
-            ['zones:desc', 'Shot Zones · Best fit first'],
-            ['zones:asc', 'Shot Zones · Worst fit first'],
-            ['pace:desc', 'Pace impact · Most helpful first'],
-            ['pace:asc', 'Pace impact · Most adverse first'],
-          ].map(([v, l]) => `<option value="${v}" ${`${state.sort}:${state.dir}` === v ? 'selected' : ''}>${l}</option>`).join('')}
-        </select>
-      </label>
-    `;
+    // 01 — Category (3D Tabs + Paired Specialist Filters)
+    const s01Html = renderCategory3dSection(ds, false);
 
-    // 03 — Season leaderboards (exact 10 presets, ranked by totals)
-    const updatedInfo = state.statsData?.updated ? ` · Updated ${formatMelbourneUpdated(state.statsData.updated)} (Melbourne)` : '';
-    const s03Html = `
-      <div class="cks-preset-grid" role="group" aria-label="Season Top 50 leaderboards">
-        ${LEADERBOARD_MARKETS.map(m => {
-          const active = ps.leaderboard === m.code;
-          const cnt = countPreviewMatches(ds, {}, { leaderboard: m.code });
-          return `
-            <button type="button" class="cks-preset-btn ${active ? 'is-active' : ''}" data-act="ps-leaderboard" data-code="${m.code}" aria-pressed="${active}">
-              <span>${esc(top50PresetLabel(m.code, ds.now))}</span>
-              <span class="cks-badge">${ds.psContext.statsAvailable ? cnt : '—'}</span>
-            </button>
-          `;
-        }).join('')}
-      </div>
-      ${ps.leaderboard ? `
-        <label class="cks-check-item ${ps.inspectTop50 ? 'is-checked' : ''}" style="margin-top:7px;">
-          <span style="display:inline-flex;align-items:center;gap:10px;">
-            <input type="checkbox" data-act="ps-inspect-top50" ${ps.inspectTop50 ? 'checked' : ''}>
-            <span>Inspect complete Top 50 inline</span>
-          </span>
-        </label>
-      ` : ''}
-      ${renderInfoDropdown(
-        'pro-s03-info',
-        'How Top 50 totals & season data work',
-        `<p>League-wide Top 50 by official NBA.com ${esc(formatSeasonDisplay(state.statsData?.season || regularSeason()))} Regular Season TOTALS (combo components summed before ranking; competition tie ranks 1, 2, 2, 4)${esc(updatedInfo)}.</p>`,
-        state.openDrops
-      )}
-    `;
-
-    // 04 — Playing time
+    // 02 — Playing time & role changes (unified minutes + L5 delta group)
     const min27Cnt = countPreviewMatches(ds, {}, { minutesMin: 27 });
     const min30Cnt = countPreviewMatches(ds, {}, { minutesMin: 30 });
+    const roleOpts = [
+      ['rising', 'Role Rising (+3.0 MPG or higher)'],
+      ['falling', 'Role Falling (−3.0 MPG or lower)'],
+      ['stable', 'Stable Minutes (−3.0 to +3.0 MPG)'],
+      ['l5_28', 'Last 5 MPG at least 28.0'],
+    ];
     const s04Html = `
       <div class="cks-check-list">
         <label class="cks-check-item ${ps.minutesMin === 27 ? 'is-checked' : ''}">
@@ -2229,18 +2353,32 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </span>
           <span class="cks-badge">${ds.psContext.statsAvailable ? min30Cnt : '—'}</span>
         </label>
+        ${roleOpts.map(([val, lbl]) => {
+          const active = ps.roleMode === val;
+          const cnt = countPreviewMatches(ds, {}, { roleMode: val });
+          return `
+            <label class="cks-check-item ${active ? 'is-checked' : ''}">
+              <span style="display:inline-flex;align-items:center;gap:10px;">
+                <input type="checkbox" data-act="ps-role" data-role-mode="${val}" ${active ? 'checked' : ''}>
+                <span>${esc(lbl)}</span>
+              </span>
+              <span class="cks-badge">${ds.psContext.statsAvailable ? cnt : '—'}</span>
+            </label>
+          `;
+        }).join('')}
       </div>
       ${renderInfoDropdown(
         'pro-s04-info',
-        'Playing-time threshold rules',
-        `<p>Inclusive cutoffs using unrounded raw season MPG (Total MIN ÷ GP). Display rounding never misrepresents eligibility.</p>`,
+        'Minutes & Last 5 appearance verification',
+        `<p>Inclusive cutoffs using unrounded raw season MPG (Total MIN ÷ GP). Last 5 MPG uses each player’s 5 most recent verified appearances (DNPs excluded).</p>`,
         state.openDrops
       )}
     `;
 
-    // 05 — Under Signals + Tough Matchup + Optional Low Per-36
+    // 03 — Under Signals, Rising-Minute Guard & Tough Matchup (unified Under-hunting group)
     const underCnt = countPreviewMatches(ds, {}, { underSignals: true });
     const underIfSideUnderCnt = state.side === 'Over' ? countPreviewMatches(ds, { side: 'Under' }, { underSignals: true }) : underCnt;
+    const hideRiseCnt = countPreviewMatches(ds, {}, { hideRisingFromUnder: true });
     const min10Cnt = countPreviewMatches(ds, {}, { underMinGp10: true });
     const toughCnt = countPreviewMatches(ds, {}, { toughMatchup: true });
     const lowP36Cnt = countPreviewMatches(ds, {}, { lowPer36: true });
@@ -2260,12 +2398,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <button type="button" class="cks-btn cks-btn-sm" data-act="fix-side-under">Switch to Under</button>
           </div>
         ` : ''}
-        <label class="cks-check-item ${ps.underMinGp10 ? 'is-checked' : ''}">
+        <label class="cks-check-item ${ps.hideRisingFromUnder ? 'is-checked' : ''}">
           <span style="display:inline-flex;align-items:center;gap:10px;">
-            <input type="checkbox" data-act="ps-toggle" data-key="underMinGp10" ${ps.underMinGp10 ? 'checked' : ''}>
-            <span>Minimum 10-game season sample (GP ≥ 10)</span>
+            <input type="checkbox" data-act="ps-toggle" data-key="hideRisingFromUnder" ${ps.hideRisingFromUnder ? 'checked' : ''}>
+            <span>Hide rising-minute players from Under Signals</span>
           </span>
-          <span class="cks-badge">${ds.psContext.statsAvailable ? min10Cnt : '—'}</span>
+          <span class="cks-badge">${ds.psContext.statsAvailable ? hideRiseCnt : '—'}</span>
         </label>
         <label class="cks-check-item ${ps.toughMatchup ? 'is-checked' : ''}">
           <span style="display:inline-flex;align-items:center;gap:10px;">
@@ -2284,6 +2422,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             </select>
           </label>
         ` : ''}
+        <label class="cks-check-item ${ps.underMinGp10 ? 'is-checked' : ''}">
+          <span style="display:inline-flex;align-items:center;gap:10px;">
+            <input type="checkbox" data-act="ps-toggle" data-key="underMinGp10" ${ps.underMinGp10 ? 'checked' : ''}>
+            <span>Minimum 10-game season sample (GP ≥ 10)</span>
+          </span>
+          <span class="cks-badge">${ds.psContext.statsAvailable ? min10Cnt : '—'}</span>
+        </label>
         <label class="cks-check-item ${ps.lowPer36 ? 'is-checked' : ''}">
           <span style="display:inline-flex;align-items:center;gap:10px;">
             <input type="checkbox" data-act="ps-toggle" data-key="lowPer36" ${ps.lowPer36 ? 'checked' : ''}>
@@ -2300,46 +2445,37 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       )}
     `;
 
-    // 06 — Playing role changes
-    const hideRiseCnt = countPreviewMatches(ds, {}, { hideRisingFromUnder: true });
-    const roleOpts = [
-      ['rising', 'Role Rising (+3.0 MPG or higher)'],
-      ['falling', 'Role Falling (−3.0 MPG or lower)'],
-      ['stable', 'Stable Minutes (−3.0 to +3.0 MPG)'],
-      ['l5_28', 'Last 5 MPG at least 28.0'],
-    ];
-    const s06Html = `
+    // 04 — Matchup, shot zones, pace & L10 form
+    const s08Html = `
       <div class="cks-check-list">
-        ${roleOpts.map(([val, lbl]) => {
-          const active = ps.roleMode === val;
-          const cnt = countPreviewMatches(ds, {}, { roleMode: val });
+        ${[
+          ['aligned', 'Matchup and pace both help'],
+          ['match', 'Favorable defense (DvP)'],
+          ['zones', 'Favorable shot zones'],
+          ['helps', 'Pace helps'],
+          ['hurts', 'Pace hurts'],
+          ['form', 'At least 60% L10 hits'],
+          ['full', 'Full 10-game sample (n=10)'],
+          ['only', 'Available players only (hide Q)'],
+        ].map(([key, label]) => {
+          const previewOverrides = { [key]: true };
+          if (key === 'helps' || key === 'aligned') previewOverrides.hurts = false;
+          if (key === 'hurts') { previewOverrides.helps = false; previewOverrides.aligned = false; }
+          const matchCount = countPreviewMatches(ds, previewOverrides, {});
           return `
-            <label class="cks-check-item ${active ? 'is-checked' : ''}">
+            <label class="cks-check-item ${state[key] ? 'is-checked' : ''}">
               <span style="display:inline-flex;align-items:center;gap:10px;">
-                <input type="checkbox" data-act="ps-role" data-role-mode="${val}" ${active ? 'checked' : ''}>
-                <span>${esc(lbl)}</span>
+                <input type="checkbox" data-act="toggle-filter" data-filter="${key}" ${state[key] ? 'checked' : ''}>
+                <span>${esc(label)}</span>
               </span>
-              <span class="cks-badge">${ds.psContext.statsAvailable ? cnt : '—'}</span>
+              <span class="cks-badge">${matchCount}</span>
             </label>
           `;
         }).join('')}
-        <label class="cks-check-item ${ps.hideRisingFromUnder ? 'is-checked' : ''}">
-          <span style="display:inline-flex;align-items:center;gap:10px;">
-            <input type="checkbox" data-act="ps-toggle" data-key="hideRisingFromUnder" ${ps.hideRisingFromUnder ? 'checked' : ''}>
-            <span>Hide rising-minute players from Under Signals</span>
-          </span>
-          <span class="cks-badge">${ds.psContext.statsAvailable ? hideRiseCnt : '—'}</span>
-        </label>
       </div>
-      ${renderInfoDropdown(
-        'pro-s06-info',
-        'How Last 5 appearances are verified',
-        `<p>Calculated from each player’s 5 most recent verified appearances (DNPs and missed team games excluded). Partial 3–4G samples are clearly labelled and excluded from full L5 filters.</p>`,
-        state.openDrops
-      )}
     `;
 
-    // 07 — Shooting volume (3PA Per Game)
+    // 05 — Shooting volume (3PA/G) & Last 10 RA/G
     const tpaOpts = [
       ['6.0+', '6.0+ attempts per game (GP ≥ 10)'],
       ['6.5+', '6.5+ attempts per game (GP ≥ 10)'],
@@ -2374,6 +2510,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </label>
         </div>
       ` : ''}
+      <label class="cks-field" style="margin-top:8px;">
+        <span>Optional Reb + Ast · Min Last 10 RA/G (10+ verified games)</span>
+        <input type="number" step="0.5" min="0" max="35" placeholder="Off (e.g. 8.5 for RA props)" value="${esc(ps.l10RaMin)}" data-act="ps-l10-ra" aria-label="Minimum Last 10 RA per game">
+      </label>
       ${renderInfoDropdown(
         'pro-s07-info',
         'FG3A shooting volume details',
@@ -2382,37 +2522,57 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       )}
     `;
 
-    // 08 — Matchup and performance filters + optional Last 10 RA threshold
-    const s08Html = `
-      <div class="cks-check-list">
-        ${[
-          ['aligned', 'Matchup and pace both help'],
-          ['helps', 'Pace helps'],
-          ['hurts', 'Pace hurts'],
-          ['match', 'Favorable defense (DvP)'],
-          ['zones', 'Favorable shot zones'],
-          ['only', 'Available players only (hide Q)'],
-          ['form', 'At least 60% L10 hits'],
-          ['full', 'Full 10-game sample (n=10)'],
-        ].map(([key, label]) => {
-          const previewOverrides = { [key]: true };
-          if (key === 'helps' || key === 'aligned') previewOverrides.hurts = false;
-          if (key === 'hurts') { previewOverrides.helps = false; previewOverrides.aligned = false; }
-          const matchCount = countPreviewMatches(ds, previewOverrides, {});
+    // 06 — All Top 50 Season Leaderboards (10 presets)
+    const updatedInfo = state.statsData?.updated ? ` · Updated ${formatMelbourneUpdated(state.statsData.updated)} (Melbourne)` : '';
+    const s03Html = `
+      <div class="cks-preset-grid" role="group" aria-label="Season Top 50 leaderboards">
+        ${LEADERBOARD_MARKETS.map(m => {
+          const active = ps.leaderboard === m.code;
+          const cnt = countPreviewMatches(ds, {}, { leaderboard: m.code });
           return `
-            <label class="cks-check-item ${state[key] ? 'is-checked' : ''}">
-              <span style="display:inline-flex;align-items:center;gap:10px;">
-                <input type="checkbox" data-act="toggle-filter" data-filter="${key}" ${state[key] ? 'checked' : ''}>
-                <span>${esc(label)}</span>
-              </span>
-              <span class="cks-badge">${matchCount}</span>
-            </label>
+            <button type="button" class="cks-preset-btn ${active ? 'is-active' : ''}" data-act="ps-leaderboard" data-code="${m.code}" aria-pressed="${active}">
+              <span>${esc(top50PresetLabel(m.code, ds.now))}</span>
+              <span class="cks-badge">${ds.psContext.statsAvailable ? cnt : '—'}</span>
+            </button>
           `;
         }).join('')}
       </div>
-      <label class="cks-field" style="margin-top:8px;">
-        <span>Optional Reb + Ast · Min Last 10 RA/G (10+ verified games)</span>
-        <input type="number" step="0.5" min="0" max="35" placeholder="Off (e.g. 8.5 for RA props)" value="${esc(ps.l10RaMin)}" data-act="ps-l10-ra" aria-label="Minimum Last 10 RA per game">
+      ${ps.leaderboard ? `
+        <label class="cks-check-item ${ps.inspectTop50 ? 'is-checked' : ''}" style="margin-top:7px;">
+          <span style="display:inline-flex;align-items:center;gap:10px;">
+            <input type="checkbox" data-act="ps-inspect-top50" ${ps.inspectTop50 ? 'checked' : ''}>
+            <span>Inspect complete Top 50 inline</span>
+          </span>
+        </label>
+      ` : ''}
+      ${renderInfoDropdown(
+        'pro-s03-info',
+        'How Top 50 totals & season data work',
+        `<p>League-wide Top 50 by official NBA.com ${esc(formatSeasonDisplay(state.statsData?.season || regularSeason()))} Regular Season TOTALS (combo components summed before ranking; competition tie ranks 1, 2, 2, 4)${esc(updatedInfo)}.</p>`,
+        state.openDrops
+      )}
+    `;
+
+    // 07 — Sort by
+    const s02Html = `
+      <label class="cks-field">
+        <span>Sort order</span>
+        <select class="cks-select" data-act="sort-select" aria-label="Sort props by">
+          ${[
+            ['score:desc', 'Score · High to low'],
+            ['score:asc', 'Score · Low to high'],
+            ['move:desc', 'Rank Δ · Biggest pace gainers'],
+            ['move:asc', 'Rank Δ · Biggest pace droppers'],
+            ['l10:desc', 'L10 Hit % · High to low'],
+            ['l10:asc', 'L10 Hit % · Low to high'],
+            ['matchup:desc', 'Matchup DvP · Best first'],
+            ['matchup:asc', 'Matchup DvP · Toughest first'],
+            ['zones:desc', 'Shot Zones · Best fit first'],
+            ['zones:asc', 'Shot Zones · Worst fit first'],
+            ['pace:desc', 'Pace impact · Most helpful first'],
+            ['pace:asc', 'Pace impact · Most adverse first'],
+          ].map(([v, l]) => `<option value="${v}" ${`${state.sort}:${state.dir}` === v ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
       </label>
     `;
 
@@ -2430,13 +2590,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
       ` : ''}
 
-      ${renderCollapsibleSection('s02', '01', 'Sort by', `${state.sort}:${state.dir}` !== 'score:desc', 's02', s02Html)}
-      ${renderCollapsibleSection('s03', '02', 'Season leaderboards', Boolean(ps.leaderboard), 's03', s03Html)}
-      ${renderCollapsibleSection('s04', '03', 'Playing time', ps.minutesMin > 0, 's04', s04Html)}
-      ${renderCollapsibleSection('s05', '04', 'Under Signals', Boolean(ps.underSignals || ps.underMinGp10 || ps.toughMatchup || ps.lowPer36), 's05', s05Html)}
-      ${renderCollapsibleSection('s06', '05', 'Playing role changes', Boolean(ps.roleMode || ps.hideRisingFromUnder), 's06', s06Html)}
-      ${renderCollapsibleSection('s07', '06', '3PA per game', Boolean(ps.threePaMode), 's07', s07Html)}
-      ${renderCollapsibleSection('s08', '07', 'Matchup & recent form', Boolean(state.aligned || state.helps || state.hurts || state.match || state.zones || state.only || state.form || state.full || String(ps.l10RaMin || '').trim()), 's08', s08Html)}
+      ${renderCollapsibleSection('s01', '01', 'Category', state.market !== 'all', 's01', s01Html)}
+      ${renderCollapsibleSection('s04', '02', 'Playing time & role changes', Boolean(ps.minutesMin > 0 || ps.roleMode), 's04', s04Html)}
+      ${renderCollapsibleSection('s05', '03', 'Under Signals & tough matchups', Boolean(ps.underSignals || ps.hideRisingFromUnder || ps.toughMatchup || ps.underMinGp10 || ps.lowPer36), 's05', s05Html)}
+      ${renderCollapsibleSection('s08', '04', 'Matchup, shot zones & form', Boolean(state.aligned || state.helps || state.hurts || state.match || state.zones || state.only || state.form || state.full), 's08', s08Html)}
+      ${renderCollapsibleSection('s07', '05', '3PA volume & L10 RA/G', Boolean(ps.threePaMode || String(ps.l10RaMin || '').trim()), 's07', s07Html)}
+      ${renderCollapsibleSection('s03', '06', 'All Top 50 leaderboards', Boolean(ps.leaderboard), 's03', s03Html)}
+      ${renderCollapsibleSection('s02', '07', 'Sort by', `${state.sort}:${state.dir}` !== 'score:desc', 's02', s02Html)}
     `;
   }
 
@@ -2866,23 +3026,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
         <!-- Center Scored Prop Board -->
         <section class="cks-main" aria-label="NBA player research results">
-          <div class="cks-top-category" data-testid="ck-top-statistic-category">
-            <label class="cks-top-category-field">
-              <span class="cks-top-category-label">Statistic category</span>
-              <select class="cks-select cks-top-category-select" data-act="market-select" aria-label="Statistic category">
-                ${CK_MARKETS.map(m => {
-                  const lbl = isBeginner
-                    ? m.id === 'all'
-                      ? 'All player statistics'
-                      : beginnerMarketLabel(m.id, m.label)
-                    : m.label;
-                  const cnt = countPreviewMatches(ds, { market: m.id }, {});
-                  return `<option value="${esc(m.id)}" ${state.market === m.id ? 'selected' : ''}>${esc(lbl)} (${cnt})</option>`;
-                }).join('')}
-              </select>
-            </label>
-          </div>
-
           <div class="cks-toolbar">
             <div class="cks-toolbar-group">
               <div class="cks-seg" role="group" aria-label="Prop side">
@@ -3295,9 +3438,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   function resetSection(sec) {
     if (sec === 's01') {
-      state.game = '';
       state.market = 'all';
-      state.ps.todayOnly = false;
     } else if (sec === 'b01') {
       state.game = '';
       state.market = 'all';
@@ -3309,12 +3450,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       state.ps.inspectTop50 = false;
     } else if (sec === 's04') {
       state.ps.minutesMin = 0;
+      state.ps.roleMode = '';
     } else if (sec === 'b03') {
       state.ps.minutesMin = 0;
       state.ps.underSignals = false;
       state.ps.underMinGp10 = false;
     } else if (sec === 's05') {
       state.ps.underSignals = false;
+      state.ps.hideRisingFromUnder = false;
       state.ps.underMinGp10 = false;
       state.ps.toughMatchup = false;
       state.ps.toughMode = 'standard';
@@ -3326,6 +3469,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       state.ps.threePaMode = '';
       state.ps.threePaMin = '';
       state.ps.threePaMax = '';
+      state.ps.l10RaMin = '';
     } else if (sec === 'b05') {
       state.form = false;
       state.full = false;
@@ -3344,7 +3488,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         aligned: false, helps: false, hurts: false, match: false,
         zones: false, only: false, form: false, full: false,
       });
-      state.ps.l10RaMin = '';
     }
     state.visibleLimit = 64;
   }
@@ -3545,6 +3688,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     if (act === 'ps-ra-chip') {
       state.ps.l10RaMin = el.dataset.val || '';
+      state.visibleLimit = 64;
+      render();
+      return;
+    }
+    if (act === 'ps-3pa' && el.tagName === 'BUTTON') {
+      const mode = el.dataset.mode || '';
+      state.ps.threePaMode = state.ps.threePaMode === mode ? '' : mode;
       state.visibleLimit = 64;
       render();
       return;

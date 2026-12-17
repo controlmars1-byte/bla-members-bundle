@@ -2870,13 +2870,167 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   font-weight: 800;
 }
 
+/* ─── 3D Sidebar Category Tabs & Smart Paired Companion Filters ─── */
+.cks-cat-3d-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.cks-cat-3d-tab {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 9px;
+  border-radius: 12px;
+  border: 1px solid rgba(198, 188, 255, 0.24);
+  border-bottom: 4px solid rgba(6, 3, 20, 0.72);
+  background: linear-gradient(180deg, rgba(56, 36, 122, 0.78) 0%, rgba(28, 17, 68, 0.88) 100%);
+  color: var(--cks-text);
+  font-size: 0.77rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow:
+    0 6px 14px -8px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.cks-cat-3d-tab:hover {
+  transform: translateY(-1px);
+  border-color: rgba(185, 166, 255, 0.55);
+  box-shadow:
+    0 9px 18px -8px rgba(124, 92, 255, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.cks-cat-3d-tab:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.cks-cat-3d-tab.is-active {
+  background: linear-gradient(180deg, #9a7dff 0%, #7c5cff 52%, #5a36e0 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.42);
+  border-bottom: 4px solid #3f22b0;
+  box-shadow:
+    0 10px 22px -10px rgba(124, 92, 255, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48);
+}
+
+.cks-cat-3d-tab.is-active .cks-badge {
+  background: rgba(11, 7, 25, 0.38);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.cks-cat-3d-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cks-cat-companion {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 13px;
+  border: 1px solid rgba(154, 125, 255, 0.34);
+  border-bottom: 3px solid rgba(6, 3, 20, 0.65);
+  background: linear-gradient(165deg, rgba(124, 92, 255, 0.16) 0%, rgba(18, 12, 42, 0.72) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.cks-cat-companion.is-hint {
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--cks-muted);
+  border-style: dashed;
+  border-bottom-width: 1px;
+  background: rgba(160, 140, 255, 0.06);
+}
+
+.cks-cat-companion-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cks-gold);
+  margin-bottom: 7px;
+}
+
+.cks-cat-lb-btn {
+  width: 100%;
+  border-bottom: 3px solid rgba(6, 3, 20, 0.65);
+}
+
+.cks-cat-subblock {
+  margin-top: 8px;
+}
+
+.cks-cat-sublabel {
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: var(--cks-muted);
+  margin-bottom: 5px;
+}
+
+.cks-cat-companion-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cks-cat-chip-3d {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(198, 188, 255, 0.24);
+  border-bottom: 3px solid rgba(6, 3, 20, 0.68);
+  background: linear-gradient(180deg, rgba(46, 30, 102, 0.85), rgba(24, 15, 58, 0.92));
+  color: var(--cks-text);
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.cks-cat-chip-3d:hover {
+  transform: translateY(-1px);
+  border-color: rgba(185, 166, 255, 0.52);
+}
+
+.cks-cat-chip-3d:active {
+  transform: translateY(1px);
+  border-bottom-width: 1px;
+}
+
+.cks-cat-chip-3d.is-active {
+  background: linear-gradient(180deg, rgba(39, 218, 142, 0.28), rgba(16, 128, 82, 0.36));
+  border-color: rgba(39, 218, 142, 0.72);
+  border-bottom-color: rgba(10, 74, 48, 0.9);
+  color: #d8ffec;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cks-btn,
   .cks-pill,
   .cks-qs-chip,
   .cks-game-card,
   .cks-bcard,
-  .cks-welcome-opt {
+  .cks-welcome-opt,
+  .cks-cat-3d-tab,
+  .cks-cat-chip-3d {
     transition: none !important;
   }
   .cks-btn:hover:not(:disabled),
@@ -2884,7 +3038,9 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   .cks-qs-chip:hover,
   .cks-game-card:hover,
   .cks-bcard:hover,
-  .cks-welcome-opt:hover {
+  .cks-welcome-opt:hover,
+  .cks-cat-3d-tab:hover,
+  .cks-cat-chip-3d:hover {
     transform: none !important;
   }
   .cks-court-deck,
