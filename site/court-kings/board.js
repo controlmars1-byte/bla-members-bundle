@@ -2966,10 +2966,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <!-- BEGINNER MODE: Clean 3D Guided Player Cards with Pinned Top Group -->
             <div data-testid="ck-beginner-results">
               ${visiblePinned.length ? `
-                <div class="cks-group-banner" data-testid="ck-pinned-group-section">
-                  <span>♛ Pinned · Qualifying Top Group (${partitioned.pinned.length})</span>
-                  <small>Green checks passed · Ordered highest score first</small>
-                </div>
                 <div class="cks-bcard-grid" style="margin-bottom:14px;">
                   ${visiblePinned.map(r => renderBeginnerCard(r, selected)).join('')}
                 </div>
@@ -3010,9 +3006,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                 </thead>
                 <tbody>
                   ${visiblePinned.length ? `
-                    <tr class="cks-group-sep" data-testid="ck-pinned-group-header">
-                      <td colspan="9">♛ Pinned · Qualifying Top Group (${partitioned.pinned.length}) — Green Checks Passed · Ordered Highest Score First</td>
-                    </tr>
                     ${visiblePinned.map(r => renderProTableRow(r, selected)).join('')}
                     ${visibleRemaining.length ? `
                       <tr class="cks-group-sep is-remaining" data-testid="ck-remaining-group-header">
@@ -3028,9 +3021,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <!-- PRO MODE: Mobile App Touch Card Stack with Pinned Top Group -->
             <div class="cks-mobile-cards">
               ${visiblePinned.length ? `
-                <div class="cks-group-banner" data-testid="ck-mobile-pinned-group">
-                  <span>♛ Pinned · Qualifying Top Group (${partitioned.pinned.length})</span>
-                </div>
                 ${visiblePinned.map(r => renderProMobileCard(r, selected)).join('')}
                 ${visibleRemaining.length ? `
                   <div class="cks-group-banner is-remaining">
