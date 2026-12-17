@@ -1007,3 +1007,63 @@
     max-width: none;
   }
 }
+
+/* Player Stats reuses the board rail and its palette, without the prop drawer. */
+.cks-stats { grid-column: 2 / -1; padding: 18px; }
+.cks-stats-head, .cks-stats-controls, .cks-stats-modes, .cks-stats-controls label {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.cks-stats-head, .cks-stats-controls { justify-content: space-between; }
+.cks-stats-head h2 { margin: 0 0 5px; font-size: 1.2rem; }
+.cks-stats-head a, .cks-stats-head strong { color: var(--cks-gold); }
+.cks-stats-modes { margin: 16px 0 10px; }
+.cks-stats-modes .cks-pill, .cks-stats-controls :is(label, select, button) { min-height: 44px; }
+.cks-stats-controls label { cursor: pointer; font-size: .86rem; }
+.cks-stats-controls input {
+  appearance: none; cursor: pointer; margin: 0; padding: 3px; width: 36px; height: 22px;
+  background: var(--cks-chip); border: 1px solid var(--cks-muted); border-radius: 14px;
+}
+.cks-stats-controls input::before {
+  display: block; content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--cks-muted);
+}
+.cks-stats-controls input:checked { background: var(--cks-green); border-color: var(--cks-green); }
+.cks-stats-controls input:checked::before { transform: translateX(14px); background: var(--cks-bg); }
+.cks-stats-controls select { min-width: 206px; font-size: .91rem; font-weight: 700; }
+.cks-stats .cks-sub { line-height: 1.5; }
+.cks-stats-note { color: var(--cks-muted); font-size: .8rem; margin: 14px 0 8px; }
+.cks-stats-table {
+  width: 100%; border-collapse: collapse; font-size: .89rem; font-variant-numeric: tabular-nums;
+}
+.cks-stats-table :is(th,td) { padding: 12px; text-align: right; border-bottom: 1px solid var(--cks-border); }
+.cks-stats-table th { font-size: .76rem; background: var(--cks-card); color: var(--cks-muted); }
+.cks-stats-table :is(th:first-child, th:nth-child(2), [data-col="Player"], [data-col="Rank"], [data-col="Team"]) { text-align: left; }
+.cks-stats-table td[data-col="Player"] { font-weight: 650; }
+.cks-stats-table td[data-col="Rank"] { color: var(--cks-gold); width: 66px; }
+.cks-stats-table td:is([data-col="Total"], [data-col="Season MPG"]) { font-weight: 700; }
+.cks-stats-table tbody tr:hover { background: var(--cks-card); }
+@media (max-width: 1120px) {
+  .cks-stats { grid-column: 1 / -1; }
+}
+@media (max-width: 660px) {
+  .cks-stats { padding: 12px; }
+  .cks-stats-modes { gap: 4px; }
+  .cks-stats-modes .cks-pill { flex: 1; padding: 0 6px; font-size: .77rem; }
+  .cks-stats-table, .cks-stats-table tbody { display: block; }
+  .cks-stats-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .cks-stats-table tr {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px;
+    padding: 12px; margin-top: 8px; border-radius: 10px; background: var(--cks-card);
+  }
+  .cks-stats-table td { border: 0; padding: 0; }
+  .cks-stats-table td[data-col="Rank"] { width: auto; }
+  .cks-stats-table td[data-col="Player"] { flex: 1; overflow-wrap: anywhere; }
+  .cks-stats-table td[data-col="Team"] { color: var(--cks-muted); font-size: .78rem; }
+  .cks-stats-table td[data-col="Prop"] { flex-basis: 100%; text-align: left; }
+  .cks-stats-table td:is([data-col="GP"], [data-col="Total"], [data-col="Per game"], [data-col$="MPG"]) {
+    flex: 1 0 26%; order: 2; text-align: left;
+  }
+  .cks-stats-table tr::after { content: ""; flex-basis: 100%; order: 1; height: 0; margin: -5px 0; }
+  .cks-stats-table td:is([data-col="GP"], [data-col="Total"], [data-col="Per game"], [data-col$="MPG"])::before {
+    display: block; content: attr(data-col); color: var(--cks-muted); font-size: .7rem; margin-bottom: 3px; font-weight: 500;
+  }
+}

@@ -6,6 +6,7 @@ import {
   rankCourtKingsBoard,
 } from './scoring.mjs';
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
+import { playerStatsView } from './player-stats-view.mjs';
 
 const WATCHLIST_KEY = 'ck.stats.watchlist.v1';
 const LOCAL_LIST_KEY = 'ck.universal.props.v1';
@@ -207,7 +208,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     loading: true,
     error: '',
     slate: { games: [], props: [], counts: {}, generatedAt: null, liveSource: '' },
-    view: 'rankings', // 'rankings' | 'movers' | 'mylist' | 'watchlist'
+    view: 'rankings', // 'rankings' | 'stats' | 'movers' | 'mylist' | 'watchlist'
+    stats: { preset: 'PTS', minimum: 27, today: false, loading: false, data: null },
     includePace: true,
     paceWindow: 10,
     side: 'Over',
@@ -806,7 +808,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   function render() {
     if (disposed) return;
-    const ranked = activeRankedRows();
+    const statsOpen = state.view === 'stats';
+    const ranked = statsOpen ? [] : activeRankedRows();
     const visible = ranked.slice(0, state.visibleLimit);
     const uniquePlayers = new Set(ranked.map(r => r.playerKey || r.player)).size;
 
@@ -823,9 +826,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       : 'Syncing upcoming NBA slate…';
 
     const subEl = headerEl.querySelector('[data-role="updated-label"]');
-    if (subEl) subEl.textContent = `0–100 Matchup · Shot Zones · Form · Pace Engine · ${updatedLabel}`;
+    if (subEl) subEl.textContent = statsOpen ? 'Player Stats · NBA regular season' : `0–100 Matchup · Shot Zones · Form · Pace Engine · ${updatedLabel}`;
     const expBtn = headerEl.querySelector('[data-role="export-btn"]');
     if (expBtn) expBtn.disabled = !ranked.length;
+    for (const btn of headerEl.querySelectorAll('button')) btn.style.display = statsOpen ? 'none' : '';
     const searchInput = headerEl.querySelector('[data-act="search"]');
     if (searchInput && document.activeElement !== searchInput && searchInput.value !== state.q) {
       searchInput.value = state.q;
@@ -863,6 +867,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <button type="button" class="cks-nav-btn ${state.view === 'rankings' ? 'is-active' : ''}" data-act="set-view" data-view="rankings">
               <span>Rankings</span><span class="cks-badge">${state.slate.props.length}</span>
             </button>
+            <button type="button" class="cks-nav-btn ${statsOpen ? 'is-active' : ''}" data-act="set-view" data-view="stats">
+              <span>Player Stats</span><span class="cks-badge">NBA</span>
+            </button>
             <button type="button" class="cks-nav-btn ${state.view === 'movers' ? 'is-active' : ''}" data-act="set-view" data-view="movers">
               <span>Pace movers</span><span class="cks-badge">Δ</span>
             </button>
@@ -874,6 +881,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             </button>
           </div>
 
+          ${statsOpen ? '' : `
           <div class="cks-rail-head">
             <span>Games · L${state.paceWindow} Pace</span>
             ${state.game ? `<button type="button" class="cks-th-btn" style="color:var(--cks-green);" data-act="clear-game">Clear</button>` : ''}
@@ -892,8 +900,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               `;
             }).join('') : `<div class="cks-sub" style="padding:6px;">Upcoming NBA slate games appear here automatically as schedules post.</div>`}
           </div>
+          `}
         </aside>
 
+        ${statsOpen ? playerStatsView(state, esc) : `
         <!-- Center Scored Prop Board -->
         <section class="cks-main" aria-label="NBA prop rankings">
           <div class="cks-markets" role="tablist" aria-label="Prop markets">
@@ -1079,6 +1089,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <aside class="cks-drawer ${state.mobileDrawerOpen ? 'is-mobile-open' : ''}" aria-label="Prop breakdown">
           ${renderBreakdownPanel(selected)}
         </aside>
+        `}
       </div>
 
       ${renderUniversalDock()}
@@ -1173,6 +1184,21 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
       ` : ''}
     `;
+  }
+
+  async function loadStats() {
+    if (disposed || state.stats.loading) return;
+    const stats = state.stats;
+    stats.loading = true;
+    render();
+    try {
+      stats.data = await apiJson('court-kings/player-stats');
+    } catch {
+      if (stats.data?.players?.length) stats.data.status = 'stale';
+    } finally {
+      stats.loading = false;
+      if (state.view === 'stats') render();
+    }
   }
 
   async function loadAllData() {
@@ -1391,8 +1417,24 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       render();
       return;
     }
+    if (act === 'stats-mode' || act === 'stats-min') {
+      if (act === 'stats-mode') {
+        state.stats.preset = el.dataset.mode;
+        state.stats.minimum = 27;
+      } else {
+        state.stats.minimum = Number(el.dataset.min);
+      }
+      render();
+      bodyEl.querySelector(`[data-act="${act}"][aria-pressed="true"]`)?.focus({ preventScroll: true });
+      return;
+    }
     if (act === 'set-view') {
       state.view = el.dataset.view;
+      if (state.view === 'stats') {
+        if (state.stats.loading) render();
+        else void loadStats();
+        return;
+      }
       state.visibleLimit = 64;
       if (state.view === 'movers') {
         state.sort = 'move';
@@ -1573,7 +1615,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   const onChange = ev => {
     const el = ev.target;
     const act = el.dataset?.act;
-    if (act === 'pace-window') {
+    if (act === 'stats-market' || act === 'stats-today') {
+      if (act === 'stats-market') state.stats.preset = el.value;
+      else state.stats.today = el.checked;
+      render();
+      bodyEl.querySelector(`[data-act="${act}"]`)?.focus({ preventScroll: true });
+    } else if (act === 'pace-window') {
       state.paceWindow = Number(el.value) === 5 ? 5 : 10;
       render();
     } else if (act === 'toggle-filter') {
@@ -1618,6 +1665,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   // Automatic 15-minute client refresh while tab is open
   const pollTimer = window.setInterval(() => {
     if (!document.hidden && !disposed) {
+      if (state.view === 'stats') void loadStats();
       apiJson('court-kings/slate')
         .then(slate => {
           if (!disposed && slate?.props) {

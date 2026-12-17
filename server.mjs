@@ -3304,6 +3304,11 @@ async function handle(req, deps) {
       if (m !== "GET") return deny(405, "GET only");
       return ckServeHeadshot(url.searchParams.get("id"));
     }
+    case "court-kings/player-stats": {
+      if (m !== "GET") return deny(405, "GET only");
+      const { getPlayerStats } = await import("./court-kings-nba.mjs");
+      return json2(200, await getPlayerStats(kv2));
+    }
     case "court-kings/slate": {
       if (m !== "GET" && m !== "POST") return deny(405, "GET or POST only");
       const force = m === "POST" && admin;
