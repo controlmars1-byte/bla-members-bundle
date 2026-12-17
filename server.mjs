@@ -2035,6 +2035,46 @@ async function getCkSlateService() {
   }
   return ckSlateServicePromise;
 }
+const ckHeadshotCache = new Map();
+async function ckServeHeadshot(rawId) {
+  const id = typeof rawId === "string" ? rawId.trim() : "";
+  if (!/^\d{1,12}$/.test(id)) return deny(400, "Valid numeric player id required");
+  const nowMs = Date.now();
+  const hit = ckHeadshotCache.get(id);
+  if (hit && hit.until > nowMs) {
+    if (!hit.buf) return new Response(null, { status: 404, headers: { "cache-control": "private, max-age=600" } });
+    return new Response(hit.buf, {
+      status: 200,
+      headers: { "content-type": hit.type, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" }
+    });
+  }
+  try {
+    const u = `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=96&h=70`;
+    const r = await fetch(u, { headers: { Accept: "image/*" }, signal: AbortSignal.timeout(4500) });
+    const type = (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (!r.ok || !type.startsWith("image/")) {
+      ckHeadshotCache.set(id, { buf: null, type: "", until: nowMs + 10 * 60 * 1000 });
+      return new Response(null, { status: 404, headers: { "cache-control": "private, max-age=600" } });
+    }
+    const ab = await r.arrayBuffer();
+    if (ab.byteLength < 64 || ab.byteLength > 200000) {
+      ckHeadshotCache.set(id, { buf: null, type: "", until: nowMs + 10 * 60 * 1000 });
+      return new Response(null, { status: 404 });
+    }
+    const buf = new Uint8Array(ab);
+    if (ckHeadshotCache.size >= 400) {
+      const oldest = ckHeadshotCache.keys().next().value;
+      if (oldest) ckHeadshotCache.delete(oldest);
+    }
+    ckHeadshotCache.set(id, { buf, type, until: nowMs + 12 * 3600 * 1000 });
+    return new Response(buf, {
+      status: 200,
+      headers: { "content-type": type, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" }
+    });
+  } catch {
+    return new Response(null, { status: 404 });
+  }
+}
 function sanitizeCkListItem(raw, now) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const id = ckCardText(raw.id, 140), player = ckCardText(raw.player, 80), game = ckCardText(raw.game, 60);
@@ -3259,6 +3299,10 @@ async function handle(req, deps) {
       const me = await memberOf(kv2, user, now);
       const from = admin ? ymd2(url.searchParams.get("from")) : joinDateOf(me);
       return json2(200, botView(deps.bot, from, today));
+    }
+    case "court-kings/headshot": {
+      if (m !== "GET") return deny(405, "GET only");
+      return ckServeHeadshot(url.searchParams.get("id"));
     }
     case "court-kings/slate": {
       if (m !== "GET" && m !== "POST") return deny(405, "GET or POST only");

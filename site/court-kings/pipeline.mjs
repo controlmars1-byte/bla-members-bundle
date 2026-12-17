@@ -562,7 +562,8 @@ export function createCourtKingsSlateService({
     if (cachedRosters && nowMs - cachedRostersAt < rosterTtlMs && cachedRosters.byId.size >= 100) {
       return cachedRosters;
     }
-    const ids = teamIds.length ? teamIds : Array.from({ length: 30 }, (_, i) => String(i + 1));
+    const base30 = Array.from({ length: 30 }, (_, i) => String(i + 1));
+    const ids = [...new Set([...base30, ...teamIds])];
     const byId = new Map();
     const byKey = new Map();
 

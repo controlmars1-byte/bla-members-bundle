@@ -50,6 +50,25 @@ const initials = name =>
     .join('')
     .toUpperCase() || 'CK';
 
+const NBA_TEAM_COLORS = Object.freeze({
+  ATL: '#C8102E', BOS: '#007A33', BKN: '#2A2E38', CHA: '#00788C', CHI: '#CE1141',
+  CLE: '#860038', DAL: '#00538C', DEN: '#0E2240', DET: '#C8102E', GSW: '#1D428A',
+  HOU: '#CE1141', IND: '#002D62', LAC: '#C8102E', LAL: '#552583', MEM: '#5D76A9',
+  MIA: '#98002E', MIL: '#00471B', MIN: '#0C2340', NOP: '#0C2340', NYK: '#F58426',
+  OKC: '#007AC1', ORL: '#0077C0', PHI: '#006BB6', PHX: '#1D1160', POR: '#E03A3E',
+  SAC: '#5A2D81', SAS: '#3E4652', TOR: '#CE1141', UTA: '#002B5C', WAS: '#002B5C',
+});
+
+function renderPlayerAvatar(row, sizeClass = '') {
+  const pid = row?.espnPlayerId && /^\d{1,12}$/.test(String(row.espnPlayerId)) ? String(row.espnPlayerId) : '';
+  const bg = NBA_TEAM_COLORS[String(row?.team || '').toUpperCase()] || '#2b3145';
+  const cls = sizeClass ? `cks-avatar ${sizeClass}` : 'cks-avatar';
+  const imgTag = pid
+    ? `<img class="cks-avatar-img" src="/api/court-kings/headshot?id=${esc(pid)}" alt="" loading="lazy" decoding="async">`
+    : '';
+  return `<span class="${cls}" style="--cks-team:${bg}" aria-hidden="true"><span class="cks-avatar-fallback">${esc(initials(row?.player))}</span>${imgTag}</span>`;
+}
+
 async function apiJson(path, method = 'GET', payload = undefined) {
   const opts = {
     method,
@@ -460,7 +479,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;">
         <div class="cks-player-cell">
-          <span class="cks-avatar">${esc(initials(selected.player))}</span>
+          ${renderPlayerAvatar(selected, 'cks-avatar-lg')}
           <div>
             <div class="cks-player-name">${esc(selected.player)} ${selected.questionable ? '<span class="cks-q-badge">Q</span>' : ''}</div>
             <div class="cks-prop-line">${esc([selected.team, selected.position, selected.opp ? `vs ${selected.opp}` : selected.game].filter(Boolean).join(' · '))}</div>
@@ -642,6 +661,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                         <li class="cks-tray-item">
                           <label style="display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer;">
                             <input type="checkbox" data-act="tick-leg" data-id="${esc(item.id)}" ${state.tickedIds.has(item.id) ? 'checked' : ''}>
+                            ${renderPlayerAvatar(item, 'cks-avatar-sm')}
                             <span>
                               <b>${esc(item.player)}</b> · <span class="${item.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${item.side === 'under' ? 'U' : 'O'} ${item.line}</span> ${esc(item.marketLabel)}
                               <small class="cks-neu">(${esc(item.game)}${item.score != null ? ` · Score ${item.score}` : ''})</small>
@@ -907,7 +927,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                         </td>
                         <td>
                           <div class="cks-player-cell">
-                            <span class="cks-avatar">${esc(initials(r.player))}</span>
+                            ${renderPlayerAvatar(r)}
                             <div>
                               <div class="cks-player-name">
                                 <span>${esc(r.player)}</span>
@@ -955,7 +975,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                   <article class="cks-mcard ${selected?.id === r.id ? 'is-selected' : ''}">
                     <div class="cks-mcard-top">
                       <div class="cks-player-cell">
-                        <span class="cks-avatar">#${r.displayRank}</span>
+                        <span class="cks-rank-pill">#${r.displayRank}</span>
+                        ${renderPlayerAvatar(r)}
                         <div>
                           <div class="cks-player-name">
                             <span>${esc(r.player)}</span>
@@ -1483,9 +1504,17 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
   };
 
+  const onImgError = ev => {
+    const img = ev.target;
+    if (img && img.tagName === 'IMG' && img.classList?.contains('cks-avatar-img')) {
+      img.remove();
+    }
+  };
+
   root.addEventListener('click', onClick);
   root.addEventListener('input', onInput);
   root.addEventListener('change', onChange);
+  root.addEventListener('error', onImgError, true);
 
   // Automatic 15-minute client refresh while tab is open
   const pollTimer = window.setInterval(() => {
@@ -1510,5 +1539,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     root.removeEventListener('click', onClick);
     root.removeEventListener('input', onInput);
     root.removeEventListener('change', onChange);
+    root.removeEventListener('error', onImgError, true);
   };
 }
