@@ -38,7 +38,14 @@
   max-width: 100%;
   overflow-x: clip;
   padding-bottom: 96px;
-  font-family: Inter, system-ui, -apple-system, sans-serif;
+  font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+.cks-root button,
+.cks-root select,
+.cks-root input,
+.cks-root textarea {
+  font-family: inherit;
 }
 
 [data-ck-appearance="glass"] .cks-root,
@@ -225,7 +232,9 @@
 
 .cks-sub {
   margin: 0;
-  font-size: 0.77rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.5;
   color: var(--cks-muted);
 }
 
@@ -522,6 +531,51 @@
   padding: 13px;
 }
 
+.cks-top-category {
+  margin-bottom: 11px;
+}
+
+.cks-top-category-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 9px 13px;
+  border-radius: 13px;
+  border: 1px solid rgba(245, 196, 81, 0.34);
+  background: linear-gradient(180deg, var(--cks-card-top) 0%, var(--cks-card) 100%);
+  box-shadow: var(--cks-3d-card);
+}
+
+.cks-top-category-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--cks-gold);
+  letter-spacing: 0.02em;
+}
+
+.cks-top-category-select {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.cks-cat-btn.is-active {
+  background: linear-gradient(180deg, #f8d06b 0%, #d89b1c 100%);
+  color: #101218;
+  font-weight: 800;
+  border-color: rgba(255, 232, 168, 0.55);
+}
+
+.cks-cat-btn.is-active .cks-badge {
+  background: rgba(16, 18, 24, 0.2);
+  border-color: rgba(16, 18, 24, 0.25);
+  color: #101218;
+}
+
 .cks-markets {
   display: flex;
   gap: 6px;
@@ -728,9 +782,15 @@
 
 .cks-bcard-target-plain {
   width: 100%;
-  font-size: 0.78rem;
-  color: var(--cks-muted);
+  font-size: 0.87rem;
+  font-weight: 500;
+  line-height: 1.48;
+  color: #d6deee;
   margin-top: 2px;
+}
+
+[data-theme="light"] .cks-bcard-target-plain {
+  color: #334155;
 }
 
 .cks-bcard-stats {
@@ -752,13 +812,14 @@
 
 .cks-bcard-stat-box small {
   display: block;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 600;
   color: var(--cks-muted);
   margin-bottom: 3px;
 }
 
 .cks-bcard-stat-box strong {
-  font-size: 0.94rem;
+  font-size: 0.98rem;
   font-weight: 800;
 }
 
@@ -772,8 +833,17 @@
   border-radius: 11px;
   background: rgba(39, 218, 142, 0.08);
   border: 1px solid rgba(39, 218, 142, 0.24);
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   font-weight: 600;
+}
+
+.cks-bcard-consider-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--cks-muted);
+  margin-bottom: 6px;
 }
 
 .cks-bcard-consider {
@@ -782,15 +852,16 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  font-size: 0.79rem;
+  gap: 6px;
+  font-size: 0.89rem;
+  font-weight: 500;
 }
 
 .cks-bcard-consider li {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
-  line-height: 1.4;
+  gap: 8px;
+  line-height: 1.5;
   color: var(--cks-text);
 }
 
@@ -1296,13 +1367,13 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 }
 
 .cks-zone-readout {
-  margin-top: 8px;
-  padding: 9px 11px;
-  border-radius: 10px;
+  margin-top: 9px;
+  padding: 11px 13px;
+  border-radius: 11px;
   background: var(--cks-bg);
-  border: 1px solid rgba(245, 196, 81, 0.28);
+  border: 1px solid rgba(245, 196, 81, 0.3);
   box-shadow: var(--cks-3d-well);
-  font-size: 0.77rem;
+  font-size: 0.87rem;
 }
 
 .cks-zone-readout-top {
@@ -1311,7 +1382,23 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+  font-size: 0.91rem;
   font-weight: 700;
+}
+
+.cks-zone-readout .cks-sub,
+.cks-drawer .cks-sub {
+  font-size: 0.87rem;
+  font-weight: 500;
+  line-height: 1.54;
+  color: #d8dfee;
+}
+
+[data-theme="light"] .cks-zone-readout .cks-sub,
+[data-theme="light"] .cks-drawer .cks-sub,
+[data-ck-appearance="glass"] .cks-zone-readout .cks-sub,
+[data-ck-appearance="glass"] .cks-drawer .cks-sub {
+  color: #334155;
 }
 
 .cks-waterfall {
@@ -1320,8 +1407,9 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 0.8rem;
+  gap: 7px;
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 
 .cks-waterfall li {

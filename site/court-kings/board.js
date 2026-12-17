@@ -1105,7 +1105,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <!-- 9. Things to consider -->
         ${considerations.length ? `
           <div>
-            <div style="font-size:0.73rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--cks-muted);margin-bottom:5px;">Things to consider</div>
+            <div class="cks-bcard-consider-title">Things to consider</div>
             <ul class="cks-bcard-consider">
               ${considerations
                 .map(
@@ -1655,38 +1655,42 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     `;
   }
 
+  function renderSidebarCategoryButtons(ds, isBeginner) {
+    return `
+      <div class="cks-field" style="margin-bottom:10px;">
+        <span>Statistic category</span>
+        <div class="cks-preset-grid cks-sidebar-markets" role="tablist" aria-label="Statistic category" data-testid="ck-sidebar-category-buttons">
+          ${CK_MARKETS.map(m => {
+            const active = state.market === m.id;
+            const lbl = isBeginner ? beginnerMarketLabel(m.id, m.label) : m.label;
+            const cnt = countPreviewMatches(ds, { market: m.id }, {});
+            return `
+              <button
+                type="button"
+                role="tab"
+                aria-selected="${active}"
+                class="cks-preset-btn cks-cat-btn ${active ? 'is-active' : ''}"
+                data-act="pick-market"
+                data-market="${esc(m.id)}"
+              >
+                <span>${esc(lbl)}</span>
+                <span class="cks-badge">${cnt}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
   // BEGINNER MODE FILTERS: Plain Everyday English (Groups 1–8) + Collapsible Info Dropdowns
   function renderBeginnerFiltersHtml(ds, ranked, diagnostics) {
     const ps = state.ps;
     const year = labelYear(ds.now);
     const conflicts = collectConflictExplanations(diagnostics, ranked.length, ds, true);
 
-    const g1Categories = [
-      ['all', 'All player statistics'],
-      ['pts', 'Points scored'],
-      ['reb', 'Rebounds collected'],
-      ['ast', 'Assists made'],
-      ['fg3m', 'Three-point shots made'],
-      ['pra', 'Combined: Points + rebounds + assists'],
-      ['pr', 'Combined: Points + rebounds'],
-      ['pa', 'Combined: Points + assists'],
-      ['ra', 'Combined: Rebounds + assists'],
-      ['stl', 'Steals'],
-      ['blk', 'Blocked shots'],
-    ];
-
     const g1Html = `
-      <label class="cks-field" style="margin-bottom:8px;">
-        <span>Statistic category</span>
-        <select class="cks-select" data-act="market-select" aria-label="What do you want to research?">
-          ${g1Categories
-            .map(([id, lbl]) => {
-              const cnt = countPreviewMatches(ds, { market: id }, {});
-              return `<option value="${id}" ${state.market === id ? 'selected' : ''}>${esc(lbl)} (${cnt})</option>`;
-            })
-            .join('')}
-        </select>
-      </label>
+      ${renderSidebarCategoryButtons(ds, true)}
       <label class="cks-field">
         <span>Matchup game</span>
         <select class="cks-select" data-act="game-select" aria-label="Filter by game">
@@ -2007,8 +2011,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const ps = state.ps;
     const conflicts = collectConflictExplanations(diagnostics, ranked.length, ds, false);
 
-    // 01 — Game selection (Today's slate checkbox removed per Tiffany Screenshot #45)
+    // 01 — Statistic category & Game selection (Today's slate checkbox removed per Tiffany Screenshot #45)
     const s01Html = `
+      ${renderSidebarCategoryButtons(ds, false)}
       <label class="cks-field">
         <span>Game</span>
         <select class="cks-select" data-act="game-select" aria-label="Filter by game">
@@ -2292,7 +2297,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
       ` : ''}
 
-      ${renderCollapsibleSection('s01', '01', 'Game selection', Boolean(state.game), 's01', s01Html)}
+      ${renderCollapsibleSection('s01', '01', 'Game selection', Boolean(state.game || state.market !== 'all'), 's01', s01Html)}
       ${renderCollapsibleSection('s02', '02', 'Sort by', `${state.sort}:${state.dir}` !== 'score:desc', 's02', s02Html)}
       ${renderCollapsibleSection('s03', '03', 'Season leaderboards', Boolean(ps.leaderboard), 's03', s03Html)}
       ${renderCollapsibleSection('s04', '04', 'Playing time', ps.minutesMin > 0, 's04', s04Html)}
@@ -2552,14 +2557,21 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
         <!-- Center Scored Prop Board -->
         <section class="cks-main" aria-label="NBA player research results">
-          <div class="cks-markets" role="tablist" aria-label="Prop markets">
-            ${CK_MARKETS.map(
-              m => `
-              <button type="button" class="cks-pill ${state.market === m.id ? 'is-active' : ''}" data-act="pick-market" data-market="${esc(m.id)}">
-                ${esc(isBeginner ? beginnerMarketLabel(m.id, m.label) : m.label)}
-              </button>
-            `
-            ).join('')}
+          <div class="cks-top-category" data-testid="ck-top-statistic-category">
+            <label class="cks-top-category-field">
+              <span class="cks-top-category-label">Statistic category</span>
+              <select class="cks-select cks-top-category-select" data-act="market-select" aria-label="Statistic category">
+                ${CK_MARKETS.map(m => {
+                  const lbl = isBeginner
+                    ? m.id === 'all'
+                      ? 'All player statistics'
+                      : beginnerMarketLabel(m.id, m.label)
+                    : m.label;
+                  const cnt = countPreviewMatches(ds, { market: m.id }, {});
+                  return `<option value="${esc(m.id)}" ${state.market === m.id ? 'selected' : ''}>${esc(lbl)} (${cnt})</option>`;
+                }).join('')}
+              </select>
+            </label>
           </div>
 
           <div class="cks-toolbar">
@@ -3035,6 +3047,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   function resetSection(sec) {
     if (sec === 's01') {
       state.game = '';
+      state.market = 'all';
       state.ps.todayOnly = false;
     } else if (sec === 'b01') {
       state.game = '';
