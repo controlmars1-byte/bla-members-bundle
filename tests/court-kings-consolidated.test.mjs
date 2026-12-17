@@ -244,9 +244,18 @@ test('Pregame Top-Group Pinning: rebounds/assists/RA prop with green Matchup + g
   const missingL5 = { ...sabonis, logs: [] };
   assert.equal(evaluateTopGroupQualification(missingL5).qualifies, false, 'missing Last 5 form never qualifies');
 
-  // Exactly 70.0% is NOT strictly > 70%
+  // 70% Last 5 meets the 70%+ hit rate requirement
   const exact70 = { ...sabonis, logs: [], l5HitPct: 70 };
-  assert.equal(evaluateTopGroupQualification(exact70).qualifies, false, 'exact 70% does not meet > 70% rule');
+  assert.equal(evaluateTopGroupQualification(exact70).qualifies, true, '70% meets 70%+ Last 5 rule');
+
+  // Score below 60 must NOT qualify even with 2 green stats and L5 >= 70%
+  const lowScore = { ...sabonis, score: 59.9, rawScore: 59.9 };
+  const lowScoreEval = evaluateTopGroupQualification(lowScore, { includePace: true });
+  assert.equal(lowScoreEval.matchupGreen, true);
+  assert.equal(lowScoreEval.rankGreen, true);
+  assert.equal(lowScoreEval.l5InForm, true);
+  assert.equal(lowScoreEval.scoreHigh, false);
+  assert.equal(lowScoreEval.qualifies, false, 'prop with score below 60 must NOT qualify as Top Prop');
 });
 
 test('Postgame Prop Scorecard: freezes pre-tip props, deduplicates refreshes, blocks post-tip backfill, and preserves original pregame score on Hit, Miss, Push, Void, and Pending', () => {
