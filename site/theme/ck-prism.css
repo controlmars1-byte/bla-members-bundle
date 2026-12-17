@@ -730,7 +730,7 @@ html:not([data-ck-theme="legacy"]) .ck-foundation-content {
    4. TV MODE (token-level + the obvious accent blocks)
    ========================================================================== */
 
-html.tv[data-mb-style]:not([data-ck-theme="legacy"]) {
+html.tv[data-mb-style]:not([data-ck-theme="legacy"]):not([data-tv-style="d"]) {
   & :is(.l2-badge, .l2-play-l) {
     background: var(--pr-grad);
     color: var(--pr-on-acc);
