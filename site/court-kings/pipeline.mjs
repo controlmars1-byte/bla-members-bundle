@@ -119,6 +119,26 @@ function posBucket(pos) {
   return 'G';
 }
 
+function verifiedPosBucket(pos) {
+  const p = String(pos || '').toUpperCase().trim();
+  if (!p) return null;
+  if (p.includes('PG')) return 'PG';
+  if (p.includes('SG')) return 'SG';
+  if (p.includes('SF')) return 'SF';
+  if (p.includes('PF')) return 'PF';
+  if (p === 'C' || p.startsWith('C-') || p.endsWith('-C')) return 'C';
+  if (p.startsWith('G')) return 'G';
+  if (p.startsWith('F')) return 'F';
+  return null;
+}
+
+function inferRegularSeasonTag(nowMs) {
+  const ymd = formatEtDate(nowMs, 0);
+  const [y, m] = ymd.split('-').map(Number);
+  const start = m >= 10 ? y : y - 1;
+  return `${start}-${String(start + 1).slice(-2)}`;
+}
+
 function parseMinutesNum(minVal) {
   if (typeof minVal === 'number' && Number.isFinite(minVal) && minVal >= 0) return minVal;
   if (typeof minVal !== 'string') return 0;
@@ -233,7 +253,7 @@ export function buildTeamAnalyticsFromStats(statRows) {
   return finalizeAnalyticsFromGames([...games.values()]);
 }
 
-function finalizeAnalyticsFromGames(gameEntries, zoneDefenseTotals = null) {
+function finalizeAnalyticsFromGames(gameEntries, zoneDefenseTotals = null, seasonTag = null) {
   const teamGamePaces = new Map();
   const oppAllowed = new Map();
 
@@ -258,27 +278,32 @@ function finalizeAnalyticsFromGames(gameEntries, zoneDefenseTotals = null) {
 
     for (const [defTeam, offTeam] of [[t1, t2], [t2, t1]]) {
       const broadTotals = { G: {}, F: {}, C: {} };
+      const broadSeen = { G: false, F: false, C: false };
       for (const p of offTeam.players) {
         const broad = p.pos === 'PG' || p.pos === 'SG' || p.pos === 'G' ? 'G' : p.pos === 'C' ? 'C' : 'F';
+        broadSeen[broad] = true;
         for (const m of CK_MARKETS) {
           if (m.id === 'all') continue;
           const val = statForMarket(m.id, p.row) || 0;
           broadTotals[broad][m.id] = (broadTotals[broad][m.id] || 0) + val;
           if (['PG', 'SG', 'SF', 'PF', 'C'].includes(p.pos)) {
             const keyExact = `${defTeam.tri}|${p.pos}|${m.id}`;
-            const rec = oppAllowed.get(keyExact) || { sum: 0, count: 0 };
+            const rec = oppAllowed.get(keyExact) || { sum: 0, count: 0, games: new Set() };
             rec.sum += val;
             rec.count += Math.max(p.mins / 32, 0.25);
+            rec.games.add(g.id);
             oppAllowed.set(keyExact, rec);
           }
         }
       }
       for (const broad of ['G', 'F', 'C']) {
+        if (!broadSeen[broad]) continue;
         for (const [mId, total] of Object.entries(broadTotals[broad])) {
           const keyBroad = `${defTeam.tri}|${broad}|${mId}`;
-          const rec = oppAllowed.get(keyBroad) || { sum: 0, count: 0 };
+          const rec = oppAllowed.get(keyBroad) || { sum: 0, count: 0, games: new Set() };
           rec.sum += total;
           rec.count += 1;
+          rec.games.add(g.id);
           oppAllowed.set(keyBroad, rec);
         }
       }
@@ -303,7 +328,7 @@ function finalizeAnalyticsFromGames(gameEntries, zoneDefenseTotals = null) {
       for (const [k, rec] of oppAllowed) {
         const [tri, kPos, kMkt] = k.split('|');
         if (kPos === pos && kMkt === m.id && rec.count >= 1.5) {
-          entries.push({ tri, perGame: rec.sum / rec.count });
+          entries.push({ tri, perGame: rec.sum / rec.count, oppGames: rec.games.size });
         }
       }
       if (entries.length < 4) continue;
@@ -313,7 +338,11 @@ function finalizeAnalyticsFromGames(gameEntries, zoneDefenseTotals = null) {
         const scaledRank = n === 30 ? idx + 1 : Math.max(1, Math.min(30, Math.round(1 + (idx / Math.max(1, n - 1)) * 29)));
         dvpRanks.set(`${item.tri}|${pos}|${m.id}`, {
           rank: scaledRank,
+          unscaledRank: idx + 1,
+          scaled: n !== 30,
           teamsRanked: n,
+          oppGames: item.oppGames,
+          season: seasonTag,
           allowedPerGame: Math.round(item.perGame * 10) / 10,
         });
       });
@@ -585,6 +614,7 @@ export function createCourtKingsSlateService({
           team: teamTri,
           teamId: String(tid),
           position: posBucket(a?.position?.abbreviation || ''),
+          verifiedPosition: verifiedPosBucket(a?.position?.abbreviation || ''),
           status: isOut ? 'Out' : isQ ? 'Q' : 'Active',
           questionable: isQ,
         };
@@ -634,7 +664,9 @@ export function createCourtKingsSlateService({
           if (row?.didNotPlay) continue;
           const aid = String(row?.athlete?.id || '');
           const name = String(row?.athlete?.displayName || '').trim();
-          const pos = posBucket(row?.athlete?.position?.abbreviation || '');
+          const rawPosAbbr = row?.athlete?.position?.abbreviation || '';
+          const pos = posBucket(rawPosAbbr);
+          const verifiedPos = verifiedPosBucket(rawPosAbbr);
           const stats = Array.isArray(row?.stats) ? row.stats : [];
           const mins = parseMinutesNum(stats[idxOf('minutes')]);
           const pts = Number(stats[idxOf('points')]) || 0;
@@ -648,7 +680,7 @@ export function createCourtKingsSlateService({
           if (mins <= 0 && pts + fga + reb + ast + stl + blk === 0) continue;
           tEntry.min += mins;
           const box = { pts, reb, ast, fg3m, fg3a, fgm, fga, stl, blk };
-          tEntry.players.push({ pos, row: box, mins });
+          tEntry.players.push({ pos, verifiedPos, row: box, mins });
 
           if (aid && name) {
             playerAppearances.push({
@@ -658,6 +690,7 @@ export function createCourtKingsSlateService({
               team: tri,
               opp: oppTri,
               position: pos,
+              verifiedPosition: verifiedPos,
               date: String(gameDate || '').slice(5).replace('-', '/'),
               isoDate: String(gameDate || ''),
               gameId: String(eventId),
@@ -723,8 +756,8 @@ export function createCourtKingsSlateService({
       }
     }
 
-    // Cap to 185 most recent final games (~11-12 games per NBA team -> full n=10 player & team windows)
-    const targetFinals = finalEvents.slice(0, 185);
+    // Cap to 230 most recent final games (~15 games per NBA team -> full 30-team, >=10 opp-game coverage)
+    const targetFinals = finalEvents.slice(0, 230);
     const missingFinals = targetFinals.filter(e => !completedGameCache.has(e.id));
     await mapBatched(missingFinals, 20, async ev => {
       const summary = await fetchJsonSafe(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${ev.id}`, undefined, 6500);
@@ -732,9 +765,9 @@ export function createCourtKingsSlateService({
       if (parsed) completedGameCache.set(ev.id, parsed);
     });
     // Bound cache size
-    if (completedGameCache.size > 260) {
+    if (completedGameCache.size > 310) {
       const keys = [...completedGameCache.keys()];
-      for (const oldKey of keys.slice(0, keys.length - 210)) completedGameCache.delete(oldKey);
+      for (const oldKey of keys.slice(0, keys.length - 260)) completedGameCache.delete(oldKey);
     }
 
     const parsedGames = targetFinals.map(e => completedGameCache.get(e.id)).filter(Boolean);
@@ -775,6 +808,7 @@ export function createCourtKingsSlateService({
               name: app.name,
               team: app.team,
               position: app.position,
+              verifiedPosition: app.verifiedPosition ?? null,
             });
           }
           const listId = playerLogsById.get(app.espnPlayerId) || [];
@@ -790,7 +824,8 @@ export function createCourtKingsSlateService({
         }
       }
 
-      const { teamPace, dvpRanks, zoneDefenseRanks } = finalizeAnalyticsFromGames(parsedGames, zoneDefenseTotals);
+      const activeSeasonTag = inferRegularSeasonTag(nowMs);
+      const { teamPace, dvpRanks, zoneDefenseRanks } = finalizeAnalyticsFromGames(parsedGames, zoneDefenseTotals, activeSeasonTag);
       cachedAnalytics = {
         teamPace,
         dvpRanks,
@@ -1196,6 +1231,10 @@ export function createCourtKingsSlateService({
       const espnPlayerId = row.espnPlayerId || rMeta?.espnPlayerId || pMeta?.espnPlayerId || null;
       const team = row.team || rMeta?.team || pMeta?.team || '';
       const position = row.position || rMeta?.position || pMeta?.position || 'G';
+      const verifiedPosition =
+        row.verifiedPosition !== undefined
+          ? row.verifiedPosition
+          : (verifiedPosBucket(row.position) || rMeta?.verifiedPosition || pMeta?.verifiedPosition || null);
       const questionable = Boolean(row.questionable || rMeta?.questionable);
 
       const parsed = parseMatchupCode(row.game);
@@ -1243,6 +1282,25 @@ export function createCourtKingsSlateService({
            null)
         : null;
 
+      // Strict non-substituted, unscaled 30-team DvP coverage for Tough Matchup verification
+      const exactDvp = opp && verifiedPosition
+        ? (ext.analytics.dvpRanks.get(`${opp}|${verifiedPosition}|${row.market}`) || null)
+        : null;
+      const dvpVerified = row.dvpVerified !== undefined
+        ? row.dvpVerified
+        : (exactDvp
+            ? {
+                opp,
+                position: verifiedPosition,
+                market: row.market,
+                season: exactDvp.season || inferRegularSeasonTag(nowDate.getTime()),
+                oppGames: exactDvp.oppGames ?? null,
+                teamsRanked: exactDvp.teamsRanked ?? null,
+                unscaledRank: exactDvp.unscaledRank ?? null,
+                scaled: Boolean(exactDvp.scaled),
+              }
+            : null);
+
       // Build 6-zone player attempt profile + opponent zone FG% allowed rank
       let zones = row.zones || null;
       if (!zones && espnPlayerId && opp && ext.analytics.playerZoneTotals.has(espnPlayerId)) {
@@ -1273,6 +1331,10 @@ export function createCourtKingsSlateService({
           minutes: Math.round(item.minutes * 10) / 10,
           stat: statForMarket(row.market, item.box),
           pts: typeof item.box?.pts === 'number' ? item.box.pts : null,
+          ra:
+            typeof item.box?.reb === 'number' && typeof item.box?.ast === 'number'
+              ? item.box.reb + item.box.ast
+              : null,
         }));
       }
 
@@ -1282,6 +1344,7 @@ export function createCourtKingsSlateService({
           team: resolvedTeam,
           opp,
           position,
+          verifiedPosition,
           questionable,
           availability: questionable ? 'Q' : '',
           away,
@@ -1292,6 +1355,7 @@ export function createCourtKingsSlateService({
           tipISO: row.tipISO || gInfo?.tipISO || null,
           dvpRank: row.dvpRank ?? dvp?.rank ?? null,
           dvpAllowed: row.dvpAllowed ?? dvp?.allowedPerGame ?? null,
+          dvpVerified,
           zones,
           paceL10,
           paceL5,
@@ -1314,6 +1378,21 @@ export function createCourtKingsSlateService({
         a.label.localeCompare(b.label)
       );
 
+    const rosterPositions = {};
+    const espnPlayerIds = {};
+    if (ext.rosters?.byKey instanceof Map) {
+      for (const info of ext.rosters.byKey.values()) {
+        const normName = String(info.name || '')
+          .normalize('NFKD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '');
+        if (!normName) continue;
+        if (info.verifiedPosition) rosterPositions[normName] = info.verifiedPosition;
+        if (info.espnPlayerId) espnPlayerIds[normName] = info.espnPlayerId;
+      }
+    }
+
     return {
       generatedAt: nowDate.toISOString(),
       fetchedAt: ext.fetchedAt,
@@ -1321,6 +1400,8 @@ export function createCourtKingsSlateService({
       liveSource: ext.liveSource,
       games,
       props: enrichedProps,
+      rosterPositions,
+      espnPlayerIds,
       counts: {
         games: games.length,
         totalProps: enrichedProps.length,

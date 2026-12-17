@@ -3304,6 +3304,11 @@ async function handle(req, deps) {
       if (m !== "GET") return deny(405, "GET only");
       return ckServeHeadshot(url.searchParams.get("id"));
     }
+    case "court-kings/player-stats": {
+      if (m !== "GET") return deny(405, "GET only");
+      const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+      return json2(200, await getPlayerStats(kv2));
+    }
     case "court-kings/slate": {
       if (m !== "GET" && m !== "POST") return deny(405, "GET or POST only");
       const force = m === "POST" && admin;
@@ -4378,7 +4383,7 @@ async function api(req, res) {
 }
 async function serveStatic(pathname, res, head) {
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
-  if (blockLolnbaInternals(p)) {
+  if (blockLolnbaInternals(p) || /^court-kings\/(nba-stats-server|pipeline)\.mjs$/i.test(p.replace(/^\/+/, ""))) {
     res.writeHead(404, { "content-type": "text/plain", ...SEC });
     res.end("not found");
     return;
