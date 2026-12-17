@@ -8,6 +8,7 @@ import {
   scorePropRow,
 } from './scoring.mjs';
 import {
+  aiFilterReason,
   DEFAULT_PLAYER_STATS_FILTERS,
   LEADERBOARD_BY_CODE,
   LEADERBOARD_MARKETS,
@@ -306,6 +307,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     q: '',
     sort: 'score',
     dir: 'desc',
+    aiFiltered: false,
     aligned: false,
     helps: false,
     hurts: false,
@@ -410,10 +412,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const preScored = (Array.isArray(state.slate.props) ? state.slate.props : [])
       .filter(r => r && r.status !== 'Out')
       .map(r => psContext.enrichRow(scorePropRow(r, { paceWindow: state.paceWindow, includePace: state.includePace })));
+    for (const row of preScored) {
+      row.aiReason = aiFilterReason(row, psContext.gamesByKey.get(row.gameKey), state.statsData, now);
+    }
     return { now, psContext, preScored };
   }
 
   function rowMatchesBaseAndPs(r, s, psFilters, psContext, diagnostics = null) {
+    if (s.aiFiltered && r.aiReason !== null) return false;
     const idsOnly =
       s.view === 'watchlist'
         ? s.watchlist
@@ -1440,6 +1446,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
       ` : ''}
 
+      <label class="cks-check-item ${state.aiFiltered ? 'is-checked' : ''}">
+        <span><input type="checkbox" data-act="toggle-filter" data-filter="aiFiltered" ${state.aiFiltered ? 'checked' : ''}> AI Filtered</span>
+        <span class="cks-badge">${countPreviewMatches(ds, { aiFiltered: true })}</span>
+      </label>
+      <p class="cks-sub" style="margin-bottom:10px">Today before tip-off · minutes, form and defence must agree. Uses your selected side.</p>
       ${renderCollapsibleSection('s01', '01', 'Game selection', Boolean(state.game || ps.todayOnly), 's01', s01Html)}
       ${renderCollapsibleSection('s02', '02', 'Sort by', `${state.sort}:${state.dir}` !== 'score:desc', 's02', s02Html)}
       ${renderCollapsibleSection('s03', '03', 'Season leaderboards', Boolean(ps.leaderboard), 's03', s03Html)}
@@ -1534,6 +1545,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       chips.push({ kind: 'ps:l10RaMin', label: `L10 RA ≥ ${ps.l10RaMin}/G` });
     }
     const flagLabels = [
+      ['aiFiltered', 'AI Filtered'],
       ['aligned', 'Matchup + pace'],
       ['helps', 'Pace helps'],
       ['hurts', 'Pace hurts'],
@@ -1549,8 +1561,17 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     return chips;
   }
 
+  let aiExpiry;
   function render() {
     if (disposed) return;
+    window.clearTimeout(aiExpiry);
+    if (state.aiFiltered) {
+      const now = Date.now();
+      const deadlines = state.slate.games.map(g => Date.parse(g.tipISO));
+      deadlines.push(state.statsData?.updated + 6 * 3600000);
+      const next = Math.min(...deadlines.filter(t => t > now));
+      if (Number.isFinite(next)) aiExpiry = window.setTimeout(render, Math.min(next - now + 10, 86400000));
+    }
 
     // Preserve active numeric filter input focus & cursor position inside modal
     const activeEl = document.activeElement;
@@ -1572,6 +1593,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (selected && state.selectedId !== selected.id) state.selectedId = selected.id;
 
     const baseFilterCount = [
+      state.aiFiltered,
       state.aligned, state.helps, state.hurts, state.match,
       state.zones, state.only, state.form, state.full, Boolean(state.game),
     ].filter(Boolean).length;
@@ -1667,6 +1689,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                 <option value="10" ${state.paceWindow === 10 ? 'selected' : ''}>L10 Pace</option>
                 <option value="5" ${state.paceWindow === 5 ? 'selected' : ''}>L5 Pace</option>
               </select>
+              <button type="button" class="cks-btn cks-btn-sm ${state.aiFiltered ? 'is-active' : ''}" aria-pressed="${state.aiFiltered}" data-act="quick-filter" data-filter="aiFiltered">AI Filtered</button>
               <button type="button" class="cks-btn cks-btn-sm ${state.aligned ? 'is-active' : ''}" data-act="quick-filter" data-filter="aligned">Matchup + pace</button>
               <button type="button" class="cks-btn cks-btn-sm ${state.helps ? 'is-active' : ''}" data-act="quick-filter" data-filter="helps">Pace helps</button>
               <button type="button" class="cks-btn cks-btn-sm ${activeFilterCount ? 'is-active' : ''}" data-act="open-filters">
@@ -1684,6 +1707,18 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             </div>
           ` : ''}
 
+          ${state.aiFiltered ? `
+            <details class="cks-card-box" style="margin-bottom:10px">
+              <summary>AI Filtered · ${ranked.length} pregame matches today · Melbourne</summary>
+              <p class="cks-sub">Rules only. At least 6 hits in 10 appearances, no doubtful or questionable flag, 10+ season games and five recent appearances. Each rank compares 30 teams for this position and stat, with 10+ opponent games.</p>
+              <p class="cks-sub">Over · 27+ minutes, drop under 3 minutes, defence #23–30. Under · season and recent minutes below 28, rise under 3 minutes, defence #1–8. For threes, attempts per game must be 6+ for Over or below 3.5 for Under.</p>
+              <p class="cks-sub">Across the full board · first reason each row was excluded</p>
+              ${Object.entries(ds.preScored.reduce((counts, r) => {
+                if (r.aiReason) counts[r.aiReason] = (counts[r.aiReason] || 0) + 1;
+                return counts;
+              }, {})).map(([reason, count]) => `<div class="cks-sub">${esc(reason)} · ${count}</div>`).join('')}
+              <p class="cks-sub">Missing evidence excludes a row. Historical results are not a prediction. The original score is unchanged.</p>
+            </details>` : ''}
           ${hasAnyPlayerStatsFilter(state.ps) ? `
             ${renderNbaStatusBanner()}
             ${state.ps.leaderboard ? `
@@ -1716,7 +1751,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <div class="cks-card-box"><p role="alert" style="margin:0;color:var(--cks-red);">${esc(state.error)}</p></div>
           ` : !visible.length ? `
             <div class="cks-card-box">
-              <p style="margin:0 0 8px;font-weight:600;">No props match your active filters right now.</p>
+              <p style="margin:0 0 8px;font-weight:600;">${state.aiFiltered && !ds.preScored.some(r => r.aiReason !== 'Outside today’s pregame window') ? 'No upcoming props today in Melbourne.' : 'No props match your active filters right now.'}</p>
               ${conflicts.length ? conflicts.map(c => `
                 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px;font-size:0.81rem;color:var(--cks-gold);">
                   <span>${esc(c.text)}</span>
@@ -2308,6 +2343,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     if (act === 'reset-filters') {
       Object.assign(state, {
+        aiFiltered: false,
         aligned: false, helps: false, hurts: false, match: false,
         zones: false, only: false, form: false, full: false,
         game: '', q: '', market: 'all', side: 'Over', view: 'rankings', sort: 'score', dir: 'desc',
@@ -2500,6 +2536,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   // Automatic 15-minute slate poll; filter changes never trigger NBA.com requests
   const pollTimer = window.setInterval(() => {
     if (!document.hidden && !disposed) {
+      if (state.aiFiltered) void fetchSharedPlayerStats().then(data => {
+        if (!disposed && data) { state.statsData = data; render(); }
+      }).catch(() => {});
       apiJson('court-kings/slate')
         .then(slate => {
           if (!disposed && slate?.props) {
@@ -2517,6 +2556,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   return () => {
     disposed = true;
     window.clearInterval(pollTimer);
+    window.clearTimeout(aiExpiry);
     root.removeEventListener('click', onClick);
     root.removeEventListener('input', onInput);
     root.removeEventListener('change', onChange);

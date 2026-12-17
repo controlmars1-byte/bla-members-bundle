@@ -962,3 +962,33 @@ export function buildPlayerStatsFilterContext({
     matchesFilters,
   };
 }
+
+// A conservative pregame screen, independent of the score, odds and stake.
+// Return the first reason a row cannot be shown. Never relax rules on empty days.
+export function aiFilterReason(row, game, stats, now = new Date()) {
+  const tip = Date.parse(game?.tipISO);
+  if (game?.state !== 'pre' || !(tip > +now) || melbourneDay(new Date(tip)) !== melbourneDay(now)
+      || (row.tipISO && Date.parse(row.tipISO) !== tip)) return 'Outside today’s pregame window';
+  if (row.questionable || ['Q','D','O','OUT','DTD','DOUBTFUL','QUESTIONABLE','INACTIVE'].includes(
+    String(row.availability || '').trim().toUpperCase()) || /^(out|doubtful|questionable|inactive)$/i.test(row.status)) return 'Availability concern';
+  if (!LEADERBOARD_BY_CK_MARKET.has(row.market) || !['over','under'].includes(row.side) ||
+      !Number.isFinite(row.line)) return 'Incomplete market';
+  const n = row.nbaStats;
+  if (stats?.status !== 'fresh' || stats.season !== regularSeason(now) || !Number.isFinite(stats.updated) ||
+      stats.updated > +now || +now - stats.updated >= 21600000 ||
+      !n || !(n.gp >= 10) || !n.isFullLast5 || !Number.isFinite(n.deltaMpg) ||
+      !Number.isFinite(n.seasonMpg) || !Number.isFinite(n.recentMpg)) return 'Recent minutes unavailable';
+  const over = row.side === 'over';
+  if (over ? n.seasonMpg < 27 || n.deltaMpg <= -3 :
+      n.seasonMpg >= 28 || n.deltaMpg >= 3 || n.recentMpg >= 28) return 'Minutes do not support this side';
+  if (row.market === 'fg3m' && (!Number.isFinite(n.fg3aPerGame) ||
+      (over ? n.fg3aPerGame < 6 : n.fg3aPerGame >= 3.5))) return 'Three-point volume outside range';
+  const logs = row.logs?.slice(0, 10);
+  if (logs?.length !== 10 || !logs.every(g => Number.isFinite(g?.stat) && g.minutes > 0 && g.date) ||
+      new Set(logs.map(g => g.date)).size !== 10) return 'Ten appearances unavailable';
+  if (logs.filter(g => over ? g.stat > row.line : g.stat < row.line).length < 6) return 'Fewer than six hits';
+  const defense = evaluateToughMatchup(row, 'standard', stats.season);
+  if (defense.status === 'unavailable') return 'Defence unavailable';
+  if (over ? defense.rank < 23 : defense.rank > 8) return 'Defence outside range';
+  return null;
+}
