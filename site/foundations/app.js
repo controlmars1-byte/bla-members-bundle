@@ -1,6 +1,7 @@
 import { AVATAR_SLOTS, reviewedImageUrl } from './assets.js';
 import { mountTrophyRoom } from './trophy-room.js';
 import { mountSettings } from './settings.js';
+import './experience-shell.js';
 const DRAFT_KEY = 'ck.foundation.creator-draft.v1';
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
@@ -181,7 +182,7 @@ export function mountMemberContent(container, page, navigate) {
   else if (page === 'challenge-guide') cleanView = mountSettings(content, { notify, showAppearance: false });
   else {
     const modules = {
-      'court-kings': () => import('../court-kings/board.js?v=layout-swap-1').then(module => module.mountCourtKings),
+      'court-kings': () => import('../court-kings/board.js?v=dual-mode-3d-1').then(module => module.mountCourtKings),
       challenges: () => import('./challenges.js').then(module => module.mountChallenges),
       'three-point-made': () => import('./live-hoop.js').then(module => module.mountLiveHoop),
       'one-way-middling': () => import('./middling-ladder.js').then(module => module.mountMiddlingLadder),
