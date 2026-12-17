@@ -3216,15 +3216,26 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           `}
         </section>
 
-        <!-- Right Prop Breakdown Drawer / Mobile Slide-Up Bottom Sheet -->
-        <aside class="cks-drawer ${state.mobileDrawerOpen ? 'is-mobile-open' : ''}" aria-label="Prop breakdown">
+        <!-- Right Prop Breakdown Drawer (Desktop) -->
+        <aside class="cks-drawer" aria-label="Prop breakdown">
           ${renderBreakdownPanel(selected, isBeginner)}
         </aside>
       </div>
     `;
 
+    const hostApp = container.closest?.('[data-ck-appearance]')?.getAttribute('data-ck-appearance');
+    if (hostApp) filtersPortalEl.setAttribute('data-ck-appearance', hostApp);
+    else filtersPortalEl.removeAttribute('data-ck-appearance');
+
     filtersPortalEl.innerHTML = `
       ${renderFiltersModal(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}
+
+      ${state.mobileDrawerOpen && selected ? `
+        <aside class="cks-drawer is-mobile-open" data-mobile-swipe-drawer="1" aria-label="Prop breakdown" role="dialog" aria-modal="true">
+          <div class="cks-swipe-hint" aria-hidden="true"><span></span>Flick across to close</div>
+          ${renderBreakdownPanel(selected, isBeginner)}
+        </aside>
+      ` : ''}
 
       ${state.guideModalOpen ? `
         <div class="cks-modal-backdrop" data-act="backdrop-close">
@@ -3680,7 +3691,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       state.pickedLogIndex = 0;
       state.pickedZoneId = null;
       if (window.innerWidth <= 1160 || act === 'open-mobile-breakdown') {
+        state.savedScrollBeforeDrawer = window.scrollY;
         state.mobileDrawerOpen = true;
+        document.body.style.overflow = 'hidden';
       }
       render();
       if (window.innerWidth > 1160) {
@@ -3690,7 +3703,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     if (act === 'close-drawer') {
       state.mobileDrawerOpen = false;
+      document.body.style.overflow = '';
       render();
+      if (typeof state.savedScrollBeforeDrawer === 'number') {
+        window.scrollTo(0, state.savedScrollBeforeDrawer);
+      }
       return;
     }
     if (act === 'set-view') {
@@ -4143,6 +4160,77 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
   });
 
+  // Horizontal flick/swipe across the screen to dismiss the mobile Full Details sheet
+  let swipeStartX = 0;
+  let swipeStartY = 0;
+  let swipeStartTime = 0;
+  let swipeActive = false;
+  let swipeLockedVertical = false;
+  let swipeDrawerEl = null;
+
+  const onPortalTouchStart = ev => {
+    const drawer = ev.target.closest?.('[data-mobile-swipe-drawer="1"]');
+    if (!drawer || ev.touches.length !== 1) return;
+    swipeDrawerEl = drawer;
+    swipeStartX = ev.touches[0].clientX;
+    swipeStartY = ev.touches[0].clientY;
+    swipeStartTime = Date.now();
+    swipeActive = false;
+    swipeLockedVertical = false;
+    drawer.style.transition = 'none';
+  };
+
+  const onPortalTouchMove = ev => {
+    if (!swipeDrawerEl || swipeLockedVertical || ev.touches.length !== 1) return;
+    const dx = ev.touches[0].clientX - swipeStartX;
+    const dy = ev.touches[0].clientY - swipeStartY;
+    if (!swipeActive) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+        swipeLockedVertical = true;
+        return;
+      }
+      if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        swipeActive = true;
+      }
+    }
+    if (swipeActive) {
+      swipeDrawerEl.style.transform = `translateX(${dx}px)`;
+      swipeDrawerEl.style.opacity = String(Math.max(0.32, 1 - Math.abs(dx) / 340));
+    }
+  };
+
+  const onPortalTouchEnd = ev => {
+    if (!swipeDrawerEl) return;
+    const drawer = swipeDrawerEl;
+    swipeDrawerEl = null;
+    if (!swipeActive) {
+      drawer.style.transition = '';
+      return;
+    }
+    const touch = ev.changedTouches?.[0];
+    const dx = touch ? touch.clientX - swipeStartX : 0;
+    const elapsed = Date.now() - swipeStartTime;
+    const shouldClose = Math.abs(dx) >= 72 || (Math.abs(dx) >= 38 && elapsed < 260);
+    if (shouldClose) {
+      drawer.style.transition = 'transform 0.16s ease-out, opacity 0.16s ease-out';
+      drawer.style.transform = `translateX(${dx >= 0 ? '100%' : '-100%'})`;
+      drawer.style.opacity = '0';
+      window.setTimeout(() => {
+        if (disposed) return;
+        state.mobileDrawerOpen = false;
+        document.body.style.overflow = '';
+        render();
+        if (typeof state.savedScrollBeforeDrawer === 'number') {
+          window.scrollTo(0, state.savedScrollBeforeDrawer);
+        }
+      }, 155);
+    } else {
+      drawer.style.transition = 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease';
+      drawer.style.transform = 'translateX(0)';
+      drawer.style.opacity = '1';
+    }
+  };
+
   root.addEventListener('click', onClick);
   root.addEventListener('keydown', onKeyDown);
   root.addEventListener('input', onInput);
@@ -4153,6 +4241,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   filtersPortalEl.addEventListener('input', onInput);
   filtersPortalEl.addEventListener('change', onChange);
   filtersPortalEl.addEventListener('error', onImgError, true);
+  filtersPortalEl.addEventListener('touchstart', onPortalTouchStart, { passive: true });
+  filtersPortalEl.addEventListener('touchmove', onPortalTouchMove, { passive: true });
+  filtersPortalEl.addEventListener('touchend', onPortalTouchEnd, { passive: true });
+  filtersPortalEl.addEventListener('touchcancel', onPortalTouchEnd, { passive: true });
   window.addEventListener('ck:experience-mode', onGlobalModeChange);
   window.addEventListener('ck:onboarding-change', onOnboardingChange);
   window.addEventListener('hashchange', onHashChange);
@@ -4179,6 +4271,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   return () => {
     disposed = true;
+    document.body.style.overflow = '';
     unsubSlip();
     window.clearInterval(pollTimer);
     root.removeEventListener('click', onClick);
@@ -4191,6 +4284,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     filtersPortalEl.removeEventListener('input', onInput);
     filtersPortalEl.removeEventListener('change', onChange);
     filtersPortalEl.removeEventListener('error', onImgError, true);
+    filtersPortalEl.removeEventListener('touchstart', onPortalTouchStart);
+    filtersPortalEl.removeEventListener('touchmove', onPortalTouchMove);
+    filtersPortalEl.removeEventListener('touchend', onPortalTouchEnd);
+    filtersPortalEl.removeEventListener('touchcancel', onPortalTouchEnd);
     filtersPortalEl.remove();
     window.removeEventListener('ck:experience-mode', onGlobalModeChange);
     window.removeEventListener('ck:onboarding-change', onOnboardingChange);
