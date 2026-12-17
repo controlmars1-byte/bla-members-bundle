@@ -2865,10 +2865,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               ${rowContextHtml}
             </div>
           </div>
-          <div style="text-align:right;">
-            <div class="cks-score-val">${r.score.toFixed(1)}</div>
-            <div style="font-size:0.74rem;">${fmtRankDelta(r.rankDelta)}</div>
-          </div>
         </div>
         <div class="cks-mcard-metrics">
           <span>DvP: <b class="${b.defensePts > 0 ? 'cks-pos' : b.defensePts < 0 ? 'cks-neg' : 'cks-neu'}">${r.dvpRank ? `#${r.dvpRank}` : '—'}</b></span>
