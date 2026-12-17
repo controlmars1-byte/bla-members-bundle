@@ -49,10 +49,22 @@ test('isPointsBasedMarket classifies Points, PR, PA, PRA, 3PM, and FGM (includin
   }
 });
 
-test('Pregame Top-Group Pinning: points-based prop with green Matchup + green Rank but NO green Shot Zones does NOT get pinned', () => {
+function buildLast5Logs(hitsCount, { line = 10.5, side = 'over', total = 5, pushes = 0 } = {}) {
+  const logs = [];
+  const hitStat = side === 'under' ? line - 2 : line + 2;
+  const missStat = side === 'under' ? line + 2 : line - 2;
+  for (let i = 0; i < total; i++) {
+    if (i < pushes) logs.push({ date: `2026-12-${15 - i}`, opp: 'OPP', minutes: 32, stat: line });
+    else if (i < pushes + hitsCount) logs.push({ date: `2026-12-${15 - i}`, opp: 'OPP', minutes: 32, stat: hitStat });
+    else logs.push({ date: `2026-12-${15 - i}`, opp: 'OPP', minutes: 32, stat: missStat });
+  }
+  return logs;
+}
+
+test('Pregame Top-Group Pinning: points-based prop with green Matchup + green Rank but NO green Shot Zones does NOT get pinned, and Last 5 must be > 70%', () => {
   const tipISO = '2026-12-18T01:00:00Z';
   const props = [
-    // Points prop: favorable DvP (#28), strong pace jump (Rank Δ > 0), but adverse Shot Zones (#4)
+    // Points prop: favorable DvP (#28), strong pace jump (Rank Δ > 0), L5 4/5 (80%), but adverse Shot Zones (#4)
     {
       id: 'pts-green-rank-no-zones',
       player: 'Devin Booker',
@@ -67,6 +79,7 @@ test('Pregame Top-Group Pinning: points-based prop with green Matchup + green Ra
       dvpRank: 28,
       hits: 7,
       misses: 3,
+      logs: buildLast5Logs(4, { line: 25.5 }),
       paceL10: { team: 96.0, opp: 104.5 },
       zones: buildFullZones(4), // hurts Over -> Shot Zones red/negative
     },
@@ -85,10 +98,30 @@ test('Pregame Top-Group Pinning: points-based prop with green Matchup + green Ra
       dvpRank: 28,
       hits: 8,
       misses: 2,
+      logs: buildLast5Logs(4, { line: 24.5 }),
       paceL10: { team: 101.0, opp: 96.0 }, // slower pace drops score when pace included
       zones: buildFullZones(8),
     },
-    // Qualifying Points prop (including FGM & alternate line check): green Matchup (#29) AND green Shot Zones (#27), even with neutral Pace
+    // Points prop with green Matchup + green Shot Zones, BUT Last 5 is 3/5 (60% <= 70%) -> must NOT qualify
+    {
+      id: 'pts-not-in-form-l5-60',
+      player: 'Cold Scorer',
+      team: 'OKC',
+      opp: 'WAS',
+      game: 'OKC @ WAS',
+      gameKey: 'OKC-WAS',
+      tipISO,
+      market: 'Points',
+      side: 'over',
+      line: 22.5,
+      dvpRank: 29,
+      hits: 7,
+      misses: 3,
+      logs: buildLast5Logs(3, { line: 22.5 }), // 3/5 = 60%
+      paceL10: { team: 100.0, opp: 100.0 },
+      zones: buildFullZones(27),
+    },
+    // Qualifying Points prop (including FGM & alternate line check): green Matchup (#29) AND green Shot Zones (#27) AND L5 4/5 (80%), even with neutral Pace
     {
       id: 'fgm-alt-qualifies',
       player: 'Shai Gilgeous-Alexander',
@@ -103,6 +136,7 @@ test('Pregame Top-Group Pinning: points-based prop with green Matchup + green Ra
       dvpRank: 29,
       hits: 6,
       misses: 4,
+      logs: buildLast5Logs(4, { line: 9.5 }), // 4/5 = 80% > 70%
       paceL10: { team: 100.0, opp: 100.0 }, // Pace = 0.0 (Pace is NOT required)
       zones: buildFullZones(27), // green Shot Zones
     },
@@ -117,22 +151,36 @@ test('Pregame Top-Group Pinning: points-based prop with green Matchup + green Ra
   assert.equal(bookerEval.matchupGreen, true);
   assert.equal(bookerEval.rankGreen, true);
   assert.equal(bookerEval.shotZonesGreen, false);
+  assert.equal(bookerEval.l5InForm, true);
   assert.equal(bookerEval.qualifies, false, 'points-based prop without green Shot Zones must NOT qualify');
+
+  const coldEval = evaluateTopGroupQualification(ranked.find(r => r.id === 'pts-not-in-form-l5-60'), { includePace: true });
+  assert.equal(coldEval.matchupGreen, true);
+  assert.equal(coldEval.shotZonesGreen, true);
+  assert.equal(coldEval.l5InForm, false);
+  assert.equal(coldEval.l5HitPct, 60);
+  assert.equal(coldEval.qualifies, false, 'prop with Last 5 = 60% (<= 70%) must NOT qualify');
+
+  const sgaEval = evaluateTopGroupQualification(ranked.find(r => r.id === 'fgm-alt-qualifies'), { includePace: true });
+  assert.equal(sgaEval.qualifies, true);
+  assert.equal(sgaEval.l5HitPct, 80);
+  assert.ok(sgaEval.passedChecks.includes('L5 80% (4/5)'));
 
   const partitioned = partitionPregameTopGroup(ranked, { includePace: true });
   assert.deepEqual(
     partitioned.pinned.map(r => r.id),
     ['fgm-alt-qualifies'],
-    'only the prop with green Matchup + green Shot Zones is pinned at the top'
+    'only the prop with green Matchup + green Shot Zones + L5 > 70% is pinned at the top'
   );
   assert.ok(partitioned.remaining.some(r => r.id === 'pts-green-rank-no-zones'));
+  assert.ok(partitioned.remaining.some(r => r.id === 'pts-not-in-form-l5-60'));
   assert.equal(partitioned.ordered[0].id, 'fgm-alt-qualifies', 'pinned qualifying prop appears above higher-unqualified props by default');
 });
 
-test('Pregame Top-Group Pinning: rebounds/assists/RA prop with green Matchup + green Rank qualifies WITHOUT Shot Zones, and stale/missing evidence never counts as green', () => {
+test('Pregame Top-Group Pinning: rebounds/assists/RA prop with green Matchup + green Rank + L5 > 70% qualifies WITHOUT Shot Zones, and stale/missing evidence never counts', () => {
   const tipISO = '2026-12-18T02:00:00Z';
   const props = [
-    // Rebounds prop: green Matchup (#29), no shot zones at all, jumps rank via pace (Rank Δ > 0)
+    // Rebounds prop: green Matchup (#29), no shot zones at all, jumps rank via pace (Rank Δ > 0), L5 4/5 (80%)
     {
       id: 'reb-green-matchup-and-rank',
       player: 'Domantas Sabonis',
@@ -147,6 +195,7 @@ test('Pregame Top-Group Pinning: rebounds/assists/RA prop with green Matchup + g
       dvpRank: 29,
       hits: 6,
       misses: 4,
+      logs: buildLast5Logs(4, { line: 12.5 }),
       paceL10: { team: 97.0, opp: 104.0 },
       zones: null,
     },
@@ -165,6 +214,7 @@ test('Pregame Top-Group Pinning: rebounds/assists/RA prop with green Matchup + g
       dvpRank: 29,
       hits: 7,
       misses: 3,
+      logs: buildLast5Logs(4, { line: 11.5 }),
       paceL10: { team: 101.0, opp: 95.0 },
       zones: null,
     },
@@ -179,7 +229,8 @@ test('Pregame Top-Group Pinning: rebounds/assists/RA prop with green Matchup + g
   assert.equal(qual.matchupGreen, true);
   assert.equal(qual.rankGreen, true);
   assert.equal(qual.shotZonesGreen, false);
-  assert.equal(qual.qualifies, true, 'Rebounds prop qualifies with green Matchup + green Rank without Shot Zones');
+  assert.equal(qual.l5InForm, true);
+  assert.equal(qual.qualifies, true, 'Rebounds prop qualifies with green Matchup + green Rank + L5 > 70% without Shot Zones');
 
   // Stale evidence must fail closed and never count as green
   const staleQual = evaluateTopGroupQualification(sabonis, { includePace: true, slateStale: true });
@@ -188,6 +239,14 @@ test('Pregame Top-Group Pinning: rebounds/assists/RA prop with green Matchup + g
   // Missing dvpRank must fail closed
   const missingDvp = scorePropRow({ ...props[0], dvpRank: null });
   assert.equal(evaluateTopGroupQualification(missingDvp).qualifies, false, 'missing Matchup DvP never counts as green');
+
+  // Missing Last 5 logs must fail closed
+  const missingL5 = { ...sabonis, logs: [] };
+  assert.equal(evaluateTopGroupQualification(missingL5).qualifies, false, 'missing Last 5 form never qualifies');
+
+  // Exactly 70.0% is NOT strictly > 70%
+  const exact70 = { ...sabonis, logs: [], l5HitPct: 70 };
+  assert.equal(evaluateTopGroupQualification(exact70).qualifies, false, 'exact 70% does not meet > 70% rule');
 });
 
 test('Postgame Prop Scorecard: freezes pre-tip props, deduplicates refreshes, blocks post-tip backfill, and preserves original pregame score on Hit, Miss, Push, Void, and Pending', () => {
@@ -212,6 +271,7 @@ test('Postgame Prop Scorecard: freezes pre-tip props, deduplicates refreshes, bl
         dvpRank: 30,
         hits: 9,
         misses: 1,
+        logs: buildLast5Logs(5, { line: 27.5 }),
         paceL10: { team: 99, opp: 102 },
         zones: buildFullZones(29),
       },
@@ -229,6 +289,7 @@ test('Postgame Prop Scorecard: freezes pre-tip props, deduplicates refreshes, bl
         dvpRank: 28,
         hits: 8,
         misses: 2,
+        logs: buildLast5Logs(4, { line: 26.5 }),
         paceL10: { team: 98, opp: 101 },
         zones: buildFullZones(27),
       },
@@ -246,6 +307,7 @@ test('Postgame Prop Scorecard: freezes pre-tip props, deduplicates refreshes, bl
         dvpRank: 27,
         hits: 7,
         misses: 3,
+        logs: buildLast5Logs(4, { line: 25 }),
         paceL10: { team: 98, opp: 100 },
         zones: buildFullZones(26),
       },
@@ -263,6 +325,7 @@ test('Postgame Prop Scorecard: freezes pre-tip props, deduplicates refreshes, bl
         dvpRank: 26,
         hits: 6,
         misses: 4,
+        logs: buildLast5Logs(4, { line: 12.5 }),
         paceL10: { team: 99, opp: 102 },
         zones: buildFullZones(25),
       },
@@ -280,8 +343,27 @@ test('Postgame Prop Scorecard: freezes pre-tip props, deduplicates refreshes, bl
         dvpRank: 25,
         hits: 6,
         misses: 4,
+        logs: buildLast5Logs(4, { line: 4.5 }),
         paceL10: { team: 100, opp: 101 },
         zones: buildFullZones(24),
+      },
+      {
+        id: 'excluded-out-of-form-over',
+        player: 'Slumping Wing',
+        team: 'DEN',
+        opp: 'LAL',
+        game: 'DEN @ LAL',
+        gameKey: 'DEN-LAL',
+        tipISO: game1Tip,
+        market: 'Points',
+        side: 'over',
+        line: 16.5,
+        dvpRank: 28,
+        hits: 7,
+        misses: 3,
+        logs: buildLast5Logs(3, { line: 16.5 }), // 3/5 = 60% <= 70% -> excluded
+        paceL10: { team: 99, opp: 102 },
+        zones: buildFullZones(28),
       },
       {
         id: 'excluded-under-prop',
@@ -297,6 +379,7 @@ test('Postgame Prop Scorecard: freezes pre-tip props, deduplicates refreshes, bl
         dvpRank: 1,
         hits: 9,
         misses: 1,
+        logs: buildLast5Logs(5, { line: 18.5, side: 'under' }),
         paceL10: { team: 96, opp: 95 },
         zones: buildFullZones(2),
       },

@@ -1170,7 +1170,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       <article class="cks-bcard ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-testid="ck-beginner-card" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" data-id="${esc(r.id)}">
         ${r.isPinnedTopGroup ? `
           <div class="cks-pinned-strip" data-testid="ck-pinned-badge">
-            <span>♛ Top Group</span>
+            <span>♛ Top Prop</span>
             <span>${esc((r.topGroup?.passedChecks || []).join(' · '))}</span>
             <strong>Score ${r.score.toFixed(1)}</strong>
           </div>
@@ -1235,12 +1235,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             Three-point shooting: <b>${ns.fg3aPerGame.toFixed(1)} attempts</b> per game · <b>${ns.fg3mPerGame?.toFixed(1) ?? '—'} made</b> (${ns.fg3Pct !== null ? `${ns.fg3Pct.toFixed(1)}%` : '—'})
           </div>
         ` : ''}
-
-        <!-- Plain-English Recent Hit Rate -->
-        <div class="cks-bcard-hitline">
-          <span>${esc(hitSentence)}</span>
-          ${renderSparkline(r)}
-        </div>
 
         <!-- 9. Things to consider -->
         ${considerations.length ? `
@@ -1791,7 +1785,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       <div class="cks-fsec" data-sec="${secKey}">
         <div class="cks-fsec-head">
           <button type="button" class="cks-fsec-toggle" data-act="toggle-fsec" data-sec="${secKey}" aria-expanded="${isOpen}">
-            <span class="cks-fsec-num">${esc(num)}</span>
             <span>${esc(title)}</span>
             <span class="cks-neu" style="margin-left:auto;font-size:0.75rem;">${isOpen ? '▾' : '▸'}</span>
           </button>
@@ -2772,7 +2765,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               <div class="cks-player-name">
                 <span>${esc(r.player)}</span>
                 <small class="cks-neu">${esc(r.team || '')}</small>
-                ${r.isPinnedTopGroup ? `<span class="cks-top-pin-tag" title="${esc((r.topGroup?.passedChecks || []).join(' + '))}">♛ Top</span>` : ''}
+                ${r.isPinnedTopGroup ? `<span class="cks-top-pin-tag" title="${esc((r.topGroup?.passedChecks || []).join(' + '))}">♛ Top Prop</span>` : ''}
                 ${r.questionable ? '<span class="cks-q-badge">Q</span>' : ''}
                 ${r.coinEligible ? '<span class="cks-coin-tag">Coins</span>' : ''}
               </div>
@@ -2785,7 +2778,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             </div>
           </div>
         </td>
-        <td>${renderSparkline(r)}</td>
         <td><span class="${dvpTone}">${r.opp ? `${esc(r.opp)} ` : ''}${r.dvpRank ? `#${r.dvpRank}` : '—'}</span></td>
         <td><span class="${zoneTone}">${b.zonesSkipped || !b.zonesAvailable ? '—' : fmtSigned(b.zonePts)}</span></td>
         <td><span class="${paceTone}">${!b.paceAvailable ? '—' : fmtSigned(b.pacePts)}</span></td>
@@ -2814,7 +2806,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       <article class="cks-mcard ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}">
         ${r.isPinnedTopGroup ? `
           <div class="cks-pinned-strip">
-            <span>♛ Top Group</span>
+            <span>♛ Top Prop</span>
             <span>${esc((r.topGroup?.passedChecks || []).join(' · '))}</span>
           </div>
         ` : ''}
@@ -2842,7 +2834,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </div>
         </div>
         <div class="cks-mcard-metrics">
-          <span>L10: ${renderSparkline(r)}</span>
           <span>DvP: <b class="${b.defensePts > 0 ? 'cks-pos' : b.defensePts < 0 ? 'cks-neg' : 'cks-neu'}">${r.dvpRank ? `#${r.dvpRank}` : '—'}</b></span>
           <span>Zones: <b class="${!b.zonesSkipped && b.zonesAvailable && b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesSkipped || !b.zonesAvailable ? '—' : fmtSigned(b.zonePts)}</b></span>
           <span>Pace: <b class="${b.pacePts > 0.05 ? 'cks-pos' : b.pacePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.paceAvailable ? fmtSigned(b.pacePts) : '—'}</b></span>
@@ -3138,7 +3129,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                   <tr>
                     <th>#</th>
                     <th>Player &amp; Line</th>
-                    <th><button type="button" class="cks-th-btn" data-act="sort-col" data-col="l10">L10 ${state.sort === 'l10' ? (state.dir === 'asc' ? '↑' : '↓') : ''}</button></th>
                     <th><button type="button" class="cks-th-btn" data-act="sort-col" data-col="matchup">Matchup ${state.sort === 'matchup' ? (state.dir === 'asc' ? '↑' : '↓') : ''}</button></th>
                     <th><button type="button" class="cks-th-btn" data-act="sort-col" data-col="zones">Zones ${state.sort === 'zones' ? (state.dir === 'asc' ? '↑' : '↓') : ''}</button></th>
                     <th><button type="button" class="cks-th-btn" data-act="sort-col" data-col="pace">Pace ${state.sort === 'pace' ? (state.dir === 'asc' ? '↑' : '↓') : ''}</button></th>
@@ -3152,7 +3142,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                     ${visiblePinned.map(r => renderProTableRow(r, selected)).join('')}
                     ${visibleRemaining.length ? `
                       <tr class="cks-group-sep is-remaining" data-testid="ck-remaining-group-header">
-                        <td colspan="9">Remaining Props (${partitioned.remaining.length})</td>
+                        <td colspan="8">Remaining Props (${partitioned.remaining.length})</td>
                       </tr>
                     ` : ''}
                   ` : ''}
