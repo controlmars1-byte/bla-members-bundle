@@ -340,7 +340,7 @@ test('Mathematical equivalence: shared engine produces identical eligible player
 
 test('UI & stylesheet invariants: ck-prism.css linked last after header-fit.css, zero sidebar inner scrollbar, Role Rising green & Role Falling red, propline box first in breakdown', () => {
   const indexHtml = readFileSync(join(ROOT, 'site/index.html'), 'utf8');
-  const stylesheetHrefs = [...indexHtml.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map(m => m[1]);
+  const stylesheetHrefs = [...indexHtml.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map(m => m[1].split('?')[0]);
   assert.equal(stylesheetHrefs.at(-2), '/foundations/header-fit.css', 'header-fit.css precedes Prism Court drop-in theme');
   assert.equal(stylesheetHrefs.at(-1), '/theme/ck-prism.css', 'ck-prism.css must remain the final stylesheet');
 
