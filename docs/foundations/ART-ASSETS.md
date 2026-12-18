@@ -14,7 +14,7 @@ For a reviewed 2D avatar image:
 
 `reviewedImageUrl()` accepts same-directory `./art/` image paths only, rejects parent traversal, and keeps pending images as CSS placeholders. Failed image loads retain the placeholder.
 
-`LEGENDARY_ART_SLOTS` and `SITE_ART` reserve names for later integration. They do not yet drive the Trophy Room or homepage artwork: the Trophy Room deliberately shows ten locked CSS silhouettes, and the homepage uses CSS court geometry. Wiring these manifest sections is a later explicit change, after artwork and card metadata are approved. Filling a manifest field must never mint a card or create a winner.
+`LEGENDARY_ART_SLOTS` and `SITE_ART` reserve names for later integration. They do not drive a Trophy Room or the homepage artwork: the Trophy Room museum has been removed, and the homepage uses CSS court geometry. Wiring these manifest sections is a later explicit change, after artwork and card metadata are approved. Filling a manifest field must never mint a card or create a winner.
 
 ## GLB heads use the existing game loader
 
@@ -38,8 +38,6 @@ Only title, artist credit, design category, description and the rights checkbox 
 - `app.js`: hash routing, module cleanup, creator drafts and the display-only garage.
 - `styles.css`: shared shell and foundation page styles.
 - `challenges.js` / `challenges.css`: the recovered challenge specification layouts.
-- `trophy-room.js` / `trophy-room.css`: museum, card placeholders, optional tour and ceremony preference.
-
-The Trophy Room module saves only the local opt-in preference `ck.foundation.trophy.announcement-consent`. No award ceremony can play without a future verified entitlement. Its optional voice tour is a device speech voice, not a cloned or recorded Tiffany voice.
+- The Trophy Room museum files are removed. The bottom navigation opens the existing Leaderboard instead.
 
 Before publishing, verify all five routes on phone and desktop, the challenge disclosures, keyboard dialog focus, draft save/restore/clear, valid and invalid image previews, and reduced motion. Backend-connected claims must be tested against actual data; these screens must never fabricate odds, stats, winners or balances.

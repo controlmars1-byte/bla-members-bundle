@@ -127,7 +127,7 @@ try {
       await page.locator('.ckch').waitFor();
       const navigation=page.locator(profile.isMobile ? '.mb-tabbar' : '.mb-side');
       const mainTabTexts=(await navigation.getByRole('button').allInnerTexts()).map(t=>t.replace(/\s+/g,' ').trim());
-      assert.deepEqual(mainTabTexts,['Court Kings','Challenge Center','Trophy Room','Hub','Settings'],'exact 5-tab main navigation order');
+      assert.deepEqual(mainTabTexts,['Court Kings','Challenge Center','Leaderboard','Hub','Settings'],'exact 5-tab main navigation order');
       assert.equal(await page.locator('.mb-top .mb-email').count(),0,'username removed from global header only');
       assert.equal(await page.getByTestId('top-tv-mode').count(),0,'TV mode moved out of global header into Settings');
       await context.route(origin+'/api/watchlist',route=>route.fulfill({json:{rows:[{
@@ -188,21 +188,16 @@ try {
       assert.equal(await page.getByRole('button',{name:'Join round when available'}).isDisabled(),true);
       await assertNoOverflow(page,`${profile.name} One-Way`);await capture(page,`${profile.name}-one-way`);
 
-      await openRoute(page,'trophy-room','.tr-museum');
-      assert.equal(await page.locator('[data-tr-slot]').count(),10,'ten reserved Legendary displays');
-      assert.equal(await page.locator('.tr-display-state').filter({hasText:'Locked'}).count(),10);
-      assert.equal(await page.locator('.tr-tour').isHidden(),true,'tour is opt-in');
-      assert.equal(await page.evaluate(()=>window.__foundationSpeechCalls),0,'no autoplay narration');
-      assert.equal(await page.locator('[data-tr-consent]').isChecked(),false,'ceremony consent defaults off');
-      assert.equal(await page.getByRole('button',{name:'Play award ceremony'}).isDisabled(),true);
-      await page.locator('[data-tr-slot="01"]').click();
-      await page.locator('[data-tr-dialog][open]').waitFor();
-      await page.getByRole('button',{name:'Close card details',exact:true}).click();
-      assert.equal(await page.locator('[data-tr-dialog]').isVisible(),false);
-      await page.getByRole('button',{name:/Ask Tiffany to tour/}).click();
-      assert.equal(await page.locator('.tr-tour').isVisible(),true);
-      assert.equal(await page.evaluate(()=>window.__foundationSpeechCalls),0,'opening captions does not autoplay');
-      await assertNoOverflow(page,`${profile.name} Trophy Room`);await capture(page,`${profile.name}-trophy-room`);
+      await openRoute(page,'trophy-room','[data-testid="boost-leaderboard"]');
+      await page.getByRole('heading',{name:'COURT KINGZ LEADERBOARD'}).waitFor();
+      assert.match(page.url(),/member=leaderboard$/,'old Trophy Room links open the Leaderboard');
+      assert.equal(await page.locator('.tr-museum,[data-tr-slot]').count(),0,'trophy museum is not mounted');
+      assert.equal(await page.getByTestId('trophy-nested-tabs').count(),0,'Trophies and Leaderboard nested tabs are gone');
+      assert.equal(await page.getByRole('tab',{name:'Trophies',exact:true}).count(),0);
+      assert.equal(await page.getByRole('button',{name:'Trophy Room',exact:true}).count(),0);
+      assert.equal(await navigation.getByRole('button',{name:'Leaderboard',exact:true}).getAttribute('aria-current'),'true');
+      assert.equal(await navigation.getByRole('button',{name:'Hub',exact:true}).count(),1,'Hub stays its own tab');
+      await assertNoOverflow(page,`${profile.name} Leaderboard`);await capture(page,`${profile.name}-leaderboard`);
 
       await openRoute(page,'creator-studio','.ck-creator-form');
       await page.locator('#art-title').fill('EXAMPLE Original Hoop');
@@ -347,7 +342,7 @@ try {
 
       // Test the existing module's future entry-adapter contract directly. No entry
       // endpoint is invented, and no acceptance data is added to the served app.
-      await openRoute(page,'trophy-room','.tr-museum');
+      await openRoute(page,'creator-studio','.ck-foundation-content');
       const mountAccepted=async line=>{
         await page.evaluate(async config=>{
           window.__foundationTestCleanup?.();
@@ -400,7 +395,7 @@ try {
       await context.close();
     }
   }
-  console.log('Foundations browser smoke PASS: desktop/mobile navigation, catalog, One-Way pending ladder, quiet Trophy Room, local Creator draft, and verified-count hoop.');
+  console.log('Foundations browser smoke PASS: desktop/mobile navigation, catalog, One-Way pending ladder, Leaderboard, local Creator draft, and verified-count hoop.');
 } finally {
   if(browser) await browser.close().catch(()=>{});
   server.kill('SIGTERM');
