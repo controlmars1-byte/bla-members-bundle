@@ -1,6 +1,10 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 17 Dec 2026 (Court Kings statistical prop board & universal list). Keep this file current: update it in the same PR as your change.
+Last updated: 18 Dec 2026 (3PM Challenge catalogue page removed). Keep this file current: update it in the same PR as your change.
+
+## Challenge Centre — 18 Dec 2026
+
+The Challenge Centre card titled exactly `3PM Challenge` (`three-pm`) is removed, including its detail panel. Opening the centre selects Ladder Challenge, and a saved `#/?member=three-pm` or `/foundations/index.html#three-pm` link opens the Challenge Centre list. `3PM Milestones` and the shared `#/?member=three-point-made` hoop stay in place. Ladder Challenge, One-Way Middling, Clutch Mode, Special Challenges, Member Competitions and Season Champions are unchanged.
 
 ## Court Kings statistical prop board & universal prop list — 17 Dec 2026
 

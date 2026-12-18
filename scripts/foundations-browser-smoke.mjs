@@ -172,14 +172,25 @@ try {
         assert.equal(await page.locator('.tv-shell').count(),0,'direct TV link keeps the phone in the member app');
       }
       await openRoute(page,'','.ckch');
-      assert.equal(await page.locator('[data-mode]').count(),8,'all eight catalog modes are present');
+      await page.goto(`${origin}/#/?member=three-pm`,{waitUntil:'domcontentloaded'});
+      await page.locator('.ckch').waitFor();
+      assert.match(page.url(), /[?&]member=challenges(?:&|$)/, 'retired 3PM Challenge link opens the Challenge Centre');
+      assert.equal(await page.locator('[data-mode="three-pm"]').count(),0,'removed 3PM Challenge card is not in the catalogue');
+      const catalogTitles=await page.locator('.ckch-mode-title').allTextContents();
+      assert.deepEqual(catalogTitles,['Ladder Challenge','One-Way Middling','3PM Milestones','Clutch Mode','Special Challenges','Member Competitions','Season Champions']);
+      assert.equal(await page.locator('#ckch-detail-title').textContent(),'Ladder Challenge','Challenge Centre opens a remaining mode');
+      await page.locator('[data-mode="three-pm-ladder"]').click();
+      assert.equal(await page.locator('#ckch-detail-title').textContent(),'3PM Milestones');
+      assert.equal(await page.locator('a.ckch-open-experience').getAttribute('href'),'#three-point-made','3PM Milestones still opens the shared hoop');
+      await page.locator('[data-mode="ladder"]').click();
+      assert.equal(await page.locator('[data-mode]').count(),7,'seven catalog modes remain');
       await page.locator('[data-category="community"]').click();
       assert.equal(await page.locator('[data-mode]').count(),1,'community filter isolates its mode');
       await page.locator('[data-category="all"]').click();
       await page.getByRole('searchbox',{name:'Search challenges'}).fill('One-Way');
       assert.equal(await page.locator('[data-mode]').count(),1,'search narrows catalog');
       await page.getByRole('searchbox',{name:'Search challenges'}).fill('');
-      assert.equal(await page.locator('[data-mode]').count(),8);
+      assert.equal(await page.locator('[data-mode]').count(),7);
       await assertNoOverflow(page,`${profile.name} catalog`);await capture(page,`${profile.name}-challenges`);
       await page.locator('[data-mode="one-way"]').click();
       await page.locator('a[href="#one-way-middling"]').click();
@@ -343,7 +354,9 @@ try {
       await assertNoOverflow(page,`${profile.name} hoop`);await capture(page,`${profile.name}-three-point-made`);
       await page.locator('a.ckhoop-back').click();
       await page.locator('.ckch').waitFor();
-      assert.equal(await page.locator('[data-mode]').count(),8,'return navigation restores all challenge modes');
+      assert.equal(await page.locator('[data-mode]').count(),7,'return navigation restores the remaining challenge modes');
+      assert.equal(await page.locator('.ckch-mode-title',{hasText:'3PM Challenge'}).count(),0);
+      assert.equal(await page.locator('.ckch-mode-title',{hasText:'3PM Milestones'}).count(),1);
 
       // Test the existing module's future entry-adapter contract directly. No entry
       // endpoint is invented, and no acceptance data is added to the served app.

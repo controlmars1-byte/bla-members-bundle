@@ -112,6 +112,9 @@ export const memberContentLabels = Object.freeze({
   'challenge-guide': 'How This Works',
 });
 
+// The 3PM Challenge catalogue page was removed. Old links open the Challenge Centre list.
+const RETIRED_MEMBER_PAGES = Object.freeze({ 'three-pm': 'challenges' });
+
 const LEGACY_NESTED_TABS = new Set([
   'ladder',
   'progress',
@@ -139,10 +142,17 @@ export function currentMemberContent() {
     history.replaceState(history.state, '', '#/?' + params.toString());
     return 'court-kings';
   }
+  if (Object.hasOwn(RETIRED_MEMBER_PAGES, page)) {
+    const next = RETIRED_MEMBER_PAGES[page];
+    params.set('member', next);
+    history.replaceState(history.state, '', '#/?' + params.toString());
+    return next;
+  }
   return Object.hasOwn(memberContentLabels, page) || LEGACY_NESTED_TABS.has(page) ? page : null;
 }
 
 export function setMemberContent(page) {
+  if (Object.hasOwn(RETIRED_MEMBER_PAGES, page)) page = RETIRED_MEMBER_PAGES[page];
   const current = currentMemberContent();
   const query = new URLSearchParams(location.hash.split('?')[1]);
   if (page !== 'court-kings') query.delete('view');
@@ -168,12 +178,14 @@ export function resumeMemberContent() {
   } catch {}
   const current = currentMemberContent();
   if (current) return current;
+  if (Object.hasOwn(RETIRED_MEMBER_PAGES, pending)) pending = RETIRED_MEMBER_PAGES[pending];
   if (!Object.hasOwn(memberContentLabels, pending) && !LEGACY_NESTED_TABS.has(pending)) return null;
   if (Object.hasOwn(memberContentLabels, pending)) setMemberContent(pending);
   return pending;
 }
 
 export function mountMemberContent(container, page, navigate) {
+  if (Object.hasOwn(RETIRED_MEMBER_PAGES, page)) page = RETIRED_MEMBER_PAGES[page];
   const content = document.createElement('div');
   const status = document.createElement('p');
   status.className = 'mb-small';
@@ -187,7 +199,8 @@ export function mountMemberContent(container, page, navigate) {
   const onClick = event => {
     const link = event.target.closest('a[href^="#"]');
     if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    const target = link.getAttribute('href').slice(1);
+    const rawTarget = link.getAttribute('href').slice(1);
+    const target = Object.hasOwn(RETIRED_MEMBER_PAGES, rawTarget) ? RETIRED_MEMBER_PAGES[rawTarget] : rawTarget;
     if (Object.hasOwn(memberContentLabels, target) || target === 'home') {
       event.preventDefault();
       navigate(target === 'home' ? 'ladder' : target);
