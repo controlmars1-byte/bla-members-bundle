@@ -4952,6 +4952,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 @media (max-width: 1160px) {
   html .cks-root .cks-drawer.is-mobile-open,
   html .cks-filters-portal > .cks-drawer.is-mobile-open {
+    --cks-bg: #e2e6ec !important;
     --cks-panel: #e9ecf1 !important;
     --cks-panel-top: #f3f4f6 !important;
     --cks-card: #e5e7eb !important;
@@ -4961,6 +4962,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
     --cks-rim: rgba(255, 255, 255, 0.85) !important;
     --cks-text: #0f172a !important;
     --cks-muted: #475569 !important;
+    --cks-gold: #b45309 !important;
     --cks-3d-well: inset 0 2px 5px rgba(15, 23, 42, 0.08) !important;
     background: #f1f3f6 !important;
     color: #0f172a !important;
@@ -5006,6 +5008,112 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-bcard-target-plain,
   html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-neu {
     color: #475569 !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-pos {
+    color: #059669 !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-neg {
+    color: #dc2626 !important;
+  }
+
+  /* 3D Half-Court Deck, Zone Pills, Zone Readout & Pace Box — Clean Light Grey */
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-court-deck {
+    background:
+      radial-gradient(ellipse at 50% 18%, rgba(245, 196, 81, 0.2), transparent 64%),
+      linear-gradient(180deg, #eaedf2 0%, #d8dde6 100%) !important;
+    border: 1px solid rgba(15, 23, 42, 0.16) !important;
+    border-bottom: 6px solid #bcc4d1 !important;
+    box-shadow:
+      0 16px 24px -10px rgba(15, 23, 42, 0.22),
+      0 4px 0 rgba(15, 23, 42, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-zone-good {
+    fill: rgba(16, 185, 129, 0.26) !important;
+    stroke: rgba(5, 150, 105, 0.78) !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-zone-bad {
+    fill: rgba(239, 68, 68, 0.22) !important;
+    stroke: rgba(220, 38, 38, 0.72) !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-zone-neutral {
+    fill: rgba(100, 116, 139, 0.14) !important;
+    stroke: rgba(100, 116, 139, 0.42) !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-zone-dim {
+    fill: rgba(100, 116, 139, 0.08) !important;
+    stroke: rgba(100, 116, 139, 0.24) !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-zone-rank-txt {
+    fill: #0f172a !important;
+    stroke: rgba(255, 255, 255, 0.92) !important;
+    stroke-width: 2.6px !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-shot-arc {
+    stroke: #d97706 !important;
+    filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.25)) !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-zone-pill {
+    background: linear-gradient(180deg, #f1f3f6 0%, #dfe3ea 100%) !important;
+    border: 1px solid rgba(15, 23, 42, 0.16) !important;
+    color: #1e293b !important;
+    box-shadow: 0 2px 0 rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-zone-pill.is-active {
+    background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%) !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-zone-pill:disabled {
+    background: #e5e7eb !important;
+    color: #64748b !important;
+    opacity: 0.65 !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-zone-readout {
+    background: linear-gradient(180deg, #eef1f5 0%, #e1e5ec 100%) !important;
+    border: 1px solid rgba(15, 23, 42, 0.14) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 6px -4px rgba(15, 23, 42, 0.18) !important;
+    color: #0f172a !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-zone-readout-top,
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-zone-readout-top span {
+    color: #0f172a !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-zone-readout-top .cks-pos {
+    color: #059669 !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-zone-readout-top .cks-neg {
+    color: #dc2626 !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-pace-trio {
+    background: linear-gradient(180deg, #eef1f5 0%, #e1e5ec 100%) !important;
+    border: 1px solid rgba(15, 23, 42, 0.12) !important;
+    box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.08) !important;
+    color: #0f172a !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-pace-trio small {
+    color: #475569 !important;
+  }
+
+  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-pace-trio strong {
+    color: #0f172a !important;
   }
 
   html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-info-drop,
