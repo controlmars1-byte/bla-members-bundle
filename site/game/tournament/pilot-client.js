@@ -59,6 +59,9 @@ function line(parent, text) {
 // Snapshot polling is independent of DOM churn. Preserve list nodes, focus
 // and screen reader stability unless the data that the list presents changes.
 const renderedLists = new WeakMap();
+function raceHudText(node, value) {
+  if (node.textContent !== value) node.textContent = value;
+}
 function changedList(node, rows, make) {
   const signature = JSON.stringify(rows);
   if (renderedLists.get(node) === signature) return;
@@ -217,16 +220,16 @@ function render(view) {
   renderPopulation(view, room);
   if(document.body.hasAttribute("data-3d"))el("match").dataset.phase=room?.phase??"";
   if (!room) {
-    el("status").textContent = view.self.queued ? "Waiting for the next race…" : "Session is not queued.";
+    raceHudText(el("status"), view.self.queued ? "Waiting for the next race…" : "Session is not queued.");
     if (!view.self.queued) el("join").hidden = false;
     return;
   }
   const me = room.roster.find(m => m.id === view.self.id);
-  el("status").textContent = view.self.queued ? "Queued for the next lobby" : "Connected as " + me.alias;
-  el("room-title").textContent = room.phase === "lobby" ? "Avatar lobby" : room.phase === "race"
-    ? "Round " + room.round.number + (room.round.final ? " · final" : "") : room.phase === "between" ? "Next round soon" : "Match complete";
+  raceHudText(el("status"), view.self.queued ? "Queued for the next lobby" : "Connected as " + me.alias);
+  raceHudText(el("room-title"), room.phase === "lobby" ? "Avatar lobby" : room.phase === "race"
+    ? "Round " + room.round.number + (room.round.final ? " · final" : "") : room.phase === "between" ? "Next round soon" : "Match complete");
   const remaining = Math.max(0, Math.ceil(((room.phase === "lobby" ? room.lockAt : room.round?.endsAt ?? view.serverNow) - view.serverNow) / 1000));
-  el("clock").textContent = room.phase === "lobby" ? "Avatar lock in " + remaining + " s" : room.phase === "race" ? remaining + " s left" : "";
+  raceHudText(el("clock"), room.phase === "lobby" ? "Avatar lock in " + remaining + " s" : room.phase === "race" ? remaining + " s left" : "");
   el("avatars").hidden = room.phase !== "lobby";
   if (!el("avatar").options.length) for (const a of view.avatars) el("avatar").append(option(a.id, a.name));
   if (document.activeElement !== el("avatar")) el("avatar").value = me.avatar;
@@ -260,8 +263,8 @@ function render(view) {
   const fireItem=el("fire-item");
   fireItem.hidden=use3d || room.phase!=="race" || me.role!=="racer";
   fireItem.disabled=!room.heldItem || itemRequest;
-  fireItem.textContent=room.heldItem ? `Fire ${room.heldItem} (Q)` : "No kart item held";
-  el("purple-release").textContent=room.purpleRelease?"RELEASE NOW · JUMP":room.purpleFlight?"Watch the board…":"";
+  raceHudText(fireItem, room.heldItem ? `Fire ${room.heldItem} (Q)` : "No kart item held");
+  raceHudText(el("purple-release"),room.purpleRelease?"RELEASE NOW · JUMP":room.purpleFlight?"Watch the board…":"");
   const warning=(room.rockets??[]).some(r=>r.target===view.self.id)?"Leader rocket locked on!":"";
   if(el("rocket-warning").textContent!==warning) el("rocket-warning").textContent=warning;
   const voted = lastVote === room.id + ":" + room.round?.number;
