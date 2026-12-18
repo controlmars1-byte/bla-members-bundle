@@ -22,5 +22,5 @@ test("Glass Settings cards are light frosted and other visual styles are not ret
   assert.equal(css.includes('html[data-mb-style="f"] .ckx-set-card'), false);
   assert.equal(css.includes('html[data-mb-style="c"] .ckx-set-card'), false);
   assert.equal(css.includes('html[data-mb-style="n"] .ckx-set-card'), false);
-  assert.match(html, /ck-prism\.css\?v=glass-settings-1/);
+  assert.match(html, /href="\/theme\/ck-prism\.css"/);
 });
