@@ -1,4 +1,4 @@
-let use3d=false, canvasSteer=0, canvasJump=false, rackChoice=null;
+let use3d=false, canvasSteer=0, canvasJump=false, canvasDive=false, rackChoice=null;
 // Visualization and inputs only: the dev server runs every step.
 const el = id => document.getElementById(id);
 const isMemberRace = document.body.hasAttribute("data-member-race");
@@ -391,7 +391,7 @@ function sendInput() {
   const held = new Set([...keys, ...pointers.values()]);
   // Chase view/course sketch both put world -X on the player's right.
   const x = canvasSteer || Number(held.has("left")) - Number(held.has("right"));
-  request("input", { round: room.round.number, seq: ++seq, x, jump: held.has("jump") || canvasJump, dive: held.has("dive") })
+  request("input", { round: room.round.number, seq: ++seq, x, jump: held.has("jump") || canvasJump, dive: held.has("dive") || canvasDive })
     .catch(e => { if (!["STALE_INPUT", "NOT_RACING"].includes(e.message)) report(e); });
 }
 for (const kind of ["keydown", "keyup"]) addEventListener(kind, e => {
@@ -416,15 +416,15 @@ for (const button of el("touch").querySelectorAll("button")) {
   });
 }
 addEventListener("blur", () => {
-  if (keys.size || pointers.size || canvasSteer || canvasJump) {
-    keys.clear(); pointers.clear();canvasSteer=0;canvasJump=false;sendInput();
+  if (keys.size || pointers.size || canvasSteer || canvasJump || canvasDive) {
+    keys.clear(); pointers.clear();canvasSteer=0;canvasJump=false;canvasDive=false;sendInput();
   }
 });
 addEventListener("pagehide", () => { stopped = true; });
 if (token) poll();
 
 if (document.body.hasAttribute("data-3d")) {
-  let sentAt=-Infinity, pulse;
+  let sentAt=-Infinity, pulse, divePulse;
   el("rack-next").addEventListener("click",()=>{
     if(state?.room?.heldItem&&state.room.hasRocket) {
       rackChoice=rackChoice==="rocket"?state.room.heldItem:"rocket";
@@ -433,7 +433,7 @@ if (document.body.hasAttribute("data-3d")) {
   });
   document.addEventListener("lolnba-pilot-3d-ready",e=>{
     use3d=!!e.detail;
-    if(!use3d){canvasSteer=0;canvasJump=false;clearTimeout(pulse);sendInput();el("rack").hidden=true;}
+    if(!use3d){canvasSteer=0;canvasJump=false;canvasDive=false;clearTimeout(pulse);clearTimeout(divePulse);sendInput();el("rack").hidden=true;}
     if(state?.room)render(state);
   });
   document.addEventListener("lolnba-pilot-3d-control",e=>{
@@ -446,6 +446,9 @@ if (document.body.hasAttribute("data-3d")) {
     } else if(msg.kind==="jump") {
       clearTimeout(pulse);canvasJump=true;sendInput();
       pulse=setTimeout(()=>{canvasJump=false;sendInput();},90);
+    } else if(msg.kind==="dive") {
+      clearTimeout(divePulse);canvasDive=true;sendInput();
+      divePulse=setTimeout(()=>{canvasDive=false;sendInput();},90);
     } else if(msg.kind==="fire") {
       if(rackChoice==="rocket")void shootLeader();
       else if(rackChoice)void shootItem();
