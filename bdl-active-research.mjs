@@ -17,9 +17,10 @@ export function parseActiveCard(row,now){
   const name=safeName(row?.player), cols=name.split(' '),market=normalizePropMarket(row?.market);
   const t=typeof row?.tipAEDT==='string'&&/(?:Z|[+-]\d\d:\d\d)$/.test(row.tipAEDT)?Date.parse(row.tipAEDT):NaN;
   const fixture=typeof row?.game==='string'?row.game.trim().toUpperCase().match(/^([A-Z]{2,3})\s*(?:@|AT)\s*([A-Z]{2,3})$/):null;
-  const prop=typeof row?.line==='string'?row.line.toLowerCase().trim().match(/^(over|under|o|u)\s*(\d{1,3}(?:\.[05])?)(?:\s+(?:points|pts))?$/):null;
+  const prop=typeof row?.line==='string'?row.line.toLowerCase().trim().match(/^(over|under|o|u)\s*(\d{1,3}(?:\.[05])?)(?:\s+([a-z0-9][a-z0-9 _+\/-]{0,36}))?$/):null;
+  const suffix=prop?.[3] ? normalizePropMarket(prop[3]) : null;
   if(typeof row?.id!=='string'||!row.id||!market||cols.length<2||name.length>80||!Number.isFinite(t)||t<=now||
-     !fixture||!code(fixture[1])||!code(fixture[2])||fixture[1]===fixture[2]||!prop)return null;
+     !fixture||!code(fixture[1])||!code(fixture[2])||fixture[1]===fixture[2]||!prop||(prop[3]&&suffix!==market))return null;
   return {name,market,tip:t,away:fixture[1],home:fixture[2],side:/^o/.test(prop[1])?'over':'under',threshold:Number(prop[2]),dates:[...new Set([easternDay(t),utcDay(t)])]};
 }
 
