@@ -1,6 +1,11 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 18 Dec 2026 (compact progress contrast and Settings home for Bot / AI Watching). Keep this file current: update it in the same PR as your change.
+Last updated: 18 Dec 2026 (purple performance fields and progress dock). Keep this file current: update it in the same PR as your change.
+
+## Purple performance fields and progress dock — 18 Dec 2026
+
+- On the violet page, Glass / light was leaving the six Performance & Challenges fields (Starting Bankroll, Current Virtual Bankroll, Unit Size, Hard Budget Left, Pending / Confirmed, Confirmed Hit Rate) as light grey cards with white value strips. Those fields now use the same purple glass, border, radius and lip as the other cards, with white values and lavender labels.
+- The Court Kings My Progress dock, its metric tiles, and the since-start cards inside the drawer use that same purple glass. Chart captions and axis labels stay light so they remain readable. The legacy light theme is unchanged.
 
 ## Compact progress contrast and Settings home — 18 Dec 2026
 

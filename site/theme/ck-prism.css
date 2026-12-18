@@ -709,6 +709,114 @@
       0 4px 0 var(--pr-acc-lo),
       inset 0 1px 0 rgba(255, 255, 255, 0.45);
   }
+
+  /* Performance fields and the My Progress dock.
+     Glass / light paints these white, but this theme keeps the violet page,
+     so the white boxes stand out. Match the other purple cards: same radius,
+     lip and type, with light text on the glass. */
+  & .ckai-kpi {
+    background: linear-gradient(165deg, #3a2d68 0%, #1c1238 100%) !important;
+    border: 1px solid rgba(214, 206, 255, 0.28) !important;
+    border-radius: 16px !important;
+    box-shadow:
+      0 3px 0 rgba(6, 3, 20, 0.62),
+      0 12px 26px -16px rgba(0, 0, 0, 0.75),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+    color: #f6f4ff !important;
+    -webkit-backdrop-filter: blur(14px) saturate(1.2) !important;
+    backdrop-filter: blur(14px) saturate(1.2) !important;
+  }
+  & .ckai-kpi.is-gold {
+    border-color: rgba(245, 196, 81, 0.5) !important;
+    background: linear-gradient(155deg, #4a3c28 0%, #24183c 100%) !important;
+  }
+  & .ckai-kpi small {
+    color: rgba(214, 206, 255, 0.88) !important;
+  }
+  & .ckai-kpi strong {
+    background: transparent !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  & .ck-prog3d {
+    background:
+      radial-gradient(120% 90% at 6% 0%, rgba(168, 148, 255, 0.22), transparent 55%),
+      radial-gradient(100% 80% at 96% 100%, rgba(255, 79, 163, 0.12), transparent 55%),
+      linear-gradient(180deg, rgba(36, 22, 82, 0.92), rgba(14, 8, 36, 0.96)) !important;
+    border: 1px solid rgba(214, 206, 255, 0.28) !important;
+    box-shadow:
+      0 5px 0 rgba(6, 3, 20, 0.72),
+      0 14px 26px -12px rgba(0, 0, 0, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+    color: #f6f4ff !important;
+  }
+  & .ck-prog3d-title strong {
+    color: rgba(246, 244, 255, 0.94) !important;
+  }
+  & .ck-prog3d-pill {
+    background: rgba(160, 140, 255, 0.16) !important;
+    border-color: rgba(214, 206, 255, 0.28) !important;
+    color: #e7e2ff !important;
+  }
+  & .ck-prog3d-pill.mb-pos {
+    background: rgba(62, 230, 160, 0.16) !important;
+    border-color: rgba(62, 230, 160, 0.45) !important;
+    color: #8ef0c8 !important;
+  }
+  & .ck-prog3d-pill.mb-neg {
+    background: rgba(255, 107, 129, 0.16) !important;
+    border-color: rgba(255, 107, 129, 0.45) !important;
+    color: #ffb3c0 !important;
+  }
+  & .ck-prog3d-toggle {
+    background: linear-gradient(180deg, rgba(245, 196, 81, 0.22), rgba(245, 196, 81, 0.08)) !important;
+    border-color: rgba(245, 196, 81, 0.45) !important;
+    color: #fde68a !important;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  }
+  & .ck-prog3d-tile,
+  & .ck-prog3d-drawer .mb-kpi {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(18, 10, 42, 0.55)) !important;
+    border: 1px solid rgba(214, 206, 255, 0.24) !important;
+    border-radius: 12px !important;
+    box-shadow:
+      0 3px 0 rgba(6, 3, 20, 0.62),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+    color: #f6f4ff !important;
+  }
+  & .ck-prog3d-tile > span,
+  & .ck-prog3d-rmeta > span,
+  & .ck-prog3d-drawer .mb-kpi span {
+    color: rgba(214, 206, 255, 0.86) !important;
+  }
+  & .ck-prog3d-tile > b,
+  & .ck-prog3d-rmeta > b,
+  & .ck-prog3d-drawer .mb-kpi b {
+    color: #ffffff !important;
+  }
+  & .ck-prog3d-tile > b.is-pos,
+  & .ck-prog3d-drawer .mb-kpi b.mb-pos,
+  & .ck-prog3d-drawer .mb-kpi b.is-pos {
+    color: #6ee7b7 !important;
+  }
+  & .ck-prog3d-tile > b.is-neg,
+  & .ck-prog3d-drawer .mb-kpi b.mb-neg,
+  & .ck-prog3d-drawer .mb-kpi b.is-neg {
+    color: #fda4af !important;
+  }
+  & .ck-prog3d-ring-txt { fill: #ffffff !important; }
+  & .ck-prog3d-ring-bg { stroke: rgba(255, 255, 255, 0.18) !important; }
+  & .ck-prog3d-drawer { border-top-color: rgba(255, 255, 255, 0.14) !important; }
+  & .ck-prog3d-drawer .mb-subhead { color: #f8fafc !important; }
+  & .ck-prog3d-drawer .mb-chart figcaption,
+  & .ck-prog3d-drawer .mb-chart-empty,
+  & .ck-prog3d-drawer .mb-small {
+    color: rgba(241, 245, 249, 0.92) !important;
+  }
+  & .ck-prog3d-drawer .mb-chart-ax { fill: rgba(241, 245, 249, 0.92) !important; }
+  & .ck-prog3d-drawer .mb-chart-base { stroke: rgba(241, 245, 249, 0.4) !important; }
 }
 
 /* ==========================================================================
