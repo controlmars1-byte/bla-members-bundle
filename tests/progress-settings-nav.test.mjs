@@ -37,5 +37,9 @@ test("violet page paints performance fields and the progress dock in purple glas
   assert.match(prism, /& \.ck-prog3d \{[\s\S]*?rgba\(14, 8, 36, 0\.96\)\) !important/);
   assert.match(prism, /& \.ck-prog3d-drawer \.mb-kpi \{[\s\S]*?rgba\(18, 10, 42, 0\.55\)\) !important/);
   assert.match(prism, /& \.ck-prog3d-drawer \.mb-kpi b \{[\s\S]*?color: #ffffff !important/);
-  assert.match(html, /\/theme\/ck-prism\.css\?v=purple-fields-1/);
+  assert.match(prism, /& :is\(\.ckai-card, \.ckai-hero, \.ckai-challenge-strip, \.ckai-grok-box\) \{[\s\S]*?#3a2d68 0%, #1c1238 100%\) !important/);
+  assert.match(prism, /& :is\(\.ckai-ch-box, \.ckai-step, \.ckai-list-item\) \{[\s\S]*?#2a204e 0%, #140c2c 100%\) !important/);
+  assert.match(prism, /& \.bla-group-tabs \{[\s\S]*?#2c2254 0%, #18102e 100%\) !important/);
+  assert.match(prism, /& \.bla-gtab:not\(\.is-on\) \{[\s\S]*?color: rgba\(232, 228, 255, 0\.88\) !important/);
+  assert.match(html, /\/theme\/ck-prism\.css\?v=purple-fields-2/);
 });

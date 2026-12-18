@@ -817,6 +817,68 @@
   }
   & .ck-prog3d-drawer .mb-chart-ax { fill: rgba(241, 245, 249, 0.92) !important; }
   & .ck-prog3d-drawer .mb-chart-base { stroke: rgba(241, 245, 249, 0.4) !important; }
+
+  /* Challenge card, hero, steps and the other AI surfaces.
+     Same glass rule was leaving them white on the violet page. */
+  & :is(.ckai-card, .ckai-hero, .ckai-challenge-strip, .ckai-grok-box) {
+    background: linear-gradient(165deg, #3a2d68 0%, #1c1238 100%) !important;
+    border: 1px solid rgba(214, 206, 255, 0.28) !important;
+    color: #f6f4ff !important;
+    box-shadow:
+      0 3px 0 rgba(6, 3, 20, 0.62),
+      0 12px 26px -16px rgba(0, 0, 0, 0.75),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  }
+  & .ckai-hero {
+    background:
+      radial-gradient(120% 80% at 100% 0%, rgba(255, 79, 163, 0.28), transparent 52%),
+      radial-gradient(90% 80% at 0% 100%, rgba(124, 92, 255, 0.34), transparent 58%),
+      linear-gradient(155deg, #3a2d68 0%, #1c1238 100%) !important;
+  }
+  & :is(.ckai-ch-box, .ckai-step, .ckai-list-item) {
+    background: linear-gradient(165deg, #2a204e 0%, #140c2c 100%) !important;
+    border: 1px solid rgba(214, 206, 255, 0.24) !important;
+    color: #f6f4ff !important;
+    box-shadow:
+      0 3px 0 rgba(6, 3, 20, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  }
+  & .ckai-list-item.is-unread {
+    border-color: rgba(167, 139, 250, 0.7) !important;
+    background: linear-gradient(165deg, #3a2a72 0%, #1c1240 100%) !important;
+  }
+  & :is(.ckai-card h3, .ckai-ch-box strong, .ckai-step h4) {
+    color: #f6f4ff !important;
+  }
+  & .ckai-hero-title {
+    background: linear-gradient(92deg, #ffffff 0%, #ddd6fe 48%, #f5c451 100%) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+  }
+  & :is(.ckai-muted, .ckai-hero-sub, .ckai-ch-meta) {
+    color: rgba(226, 220, 255, 0.88) !important;
+  }
+  & .ckai-chip {
+    background: rgba(14, 8, 32, 0.72) !important;
+    color: #f6f4ff !important;
+    border-color: rgba(214, 206, 255, 0.28) !important;
+  }
+  & .ckai-kicker,
+  & .ckai-eyebrow {
+    color: #f5c451 !important;
+  }
+  & .bla-group-tabs {
+    background: linear-gradient(165deg, #2c2254 0%, #18102e 100%) !important;
+    border: 1px solid rgba(214, 206, 255, 0.28) !important;
+    color: #f6f4ff !important;
+  }
+  & .bla-gtab:not(.is-on) {
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: rgba(232, 228, 255, 0.88) !important;
+    border-color: rgba(214, 206, 255, 0.18) !important;
+  }
 }
 
 /* ==========================================================================
