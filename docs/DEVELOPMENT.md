@@ -1,6 +1,11 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 18 Dec 2026 (compact progress contrast and Settings home for Bot / AI Watching). Keep this file current: update it in the same PR as your change.
+Last updated: 18 Dec 2026 (Glass Settings cards on phones). Keep this file current: update it in the same PR as your change.
+
+## Glass Settings cards on phones — 18 Dec 2026
+
+- Glass stays in the mobile Visual style row. A saved Glass style, or `?style=d`, still applies Glass on a phone.
+- In Glass only (`data-mb-style="d"`), Settings cards use the same translucent light frosted surface as the mobile player cards. Odds, currency, display-name, Live Viewing, Tools and Help copy is dark on that surface. The display-name field matches the card instead of the near-black input fill. Arena, Pro, Neon and Black & Gold are unchanged.
 
 ## Compact progress contrast and Settings home — 18 Dec 2026
 
