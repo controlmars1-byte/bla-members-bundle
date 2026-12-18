@@ -1,6 +1,12 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 17 Dec 2026 (Court Kings statistical prop board & universal list). Keep this file current: update it in the same PR as your change.
+Last updated: 18 Dec 2026 (compact progress contrast and Settings home for Bot / AI Watching). Keep this file current: update it in the same PR as your change.
+
+## Compact progress contrast and Settings home — 18 Dec 2026
+
+- The Court Kings prop page keeps the compact 3D My Progress dock in place of the old Court Kings / Progress / Bot / AI Watching tab group. A saved Progress link opens that same page with the since-start drawer open.
+- Since-start cards (Start bankroll, Current, Growth, Days active), chart captions, axis labels, and the My bets copy inside the dock use the same surface and type as the metric tiles above them. Glass / light no longer leaves those cards as a washed lavender with light-on-light text.
+- Bot, Grok Bot Setup, and AI Watching open from Settings. The old Forums tab is labelled Hub in the navigation and on its section heading. Its posts, alerts and routes are unchanged.
 
 ## Court Kings statistical prop board & universal prop list — 17 Dec 2026
 
