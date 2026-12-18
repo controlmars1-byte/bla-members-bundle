@@ -8,9 +8,10 @@ const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8"
 const legacy = readFileSync(new URL("../site/foundations/index.html", import.meta.url), "utf8");
 const headerFit = readFileSync(new URL("../site/foundations/header-fit.css", import.meta.url), "utf8");
 
-test("bottom navigation is Leaderboard and Hub, with the Trophy Room and Trophies tab removed", () => {
+test("bottom navigation is Leaders and Hub, with the Trophy Room and Trophies tab removed", () => {
   assert.match(bundle, /const main=\["court-kings","challenges","leaderboard","forums","settings"\]/);
-  assert.match(bundle, /leaderboard:"Leaderboard",forums:"Hub",settings:"Settings"/);
+  assert.match(bundle, /const navLabels=\{"court-kings":"Court Kings",challenges:"Challenge Center",leaderboard:"Leaders",forums:"Hub",settings:"Settings",ladder:"Ladder"\}/);
+  assert.doesNotMatch(bundle, /navLabels=\{[^}]*leaderboard:"Leaderboard"/);
   assert.match(bundle, /forums:"Hub",settings:"Settings"/);
   assert.doesNotMatch(bundle, /trophy-room:"Trophy Room"/);
   assert.doesNotMatch(bundle, /"Trophies"/);

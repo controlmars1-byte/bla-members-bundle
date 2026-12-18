@@ -127,7 +127,7 @@ try {
       await page.locator('.ckch').waitFor();
       const navigation=page.locator(profile.isMobile ? '.mb-tabbar' : '.mb-side');
       const mainTabTexts=(await navigation.getByRole('button').allInnerTexts()).map(t=>t.replace(/\s+/g,' ').trim());
-      assert.deepEqual(mainTabTexts,['Court Kings','Challenge Center','Leaderboard','Hub','Settings'],'exact 5-tab main navigation order');
+      assert.deepEqual(mainTabTexts,['Court Kings','Challenge Center','Leaders','Hub','Settings'],'exact 5-tab main navigation order');
       assert.equal(await page.locator('.mb-top .mb-email').count(),0,'username removed from global header only');
       assert.equal(await page.getByTestId('top-tv-mode').count(),0,'TV mode moved out of global header into Settings');
       await context.route(origin+'/api/watchlist',route=>route.fulfill({json:{rows:[{
@@ -195,9 +195,9 @@ try {
       assert.equal(await page.getByTestId('trophy-nested-tabs').count(),0,'Trophies and Leaderboard nested tabs are gone');
       assert.equal(await page.getByRole('tab',{name:'Trophies',exact:true}).count(),0);
       assert.equal(await page.getByRole('button',{name:'Trophy Room',exact:true}).count(),0);
-      assert.equal(await navigation.getByRole('button',{name:'Leaderboard',exact:true}).getAttribute('aria-current'),'true');
+      assert.equal(await navigation.getByRole('button',{name:'Leaders',exact:true}).getAttribute('aria-current'),'true');
       assert.equal(await navigation.getByRole('button',{name:'Hub',exact:true}).count(),1,'Hub stays its own tab');
-      await assertNoOverflow(page,`${profile.name} Leaderboard`);await capture(page,`${profile.name}-leaderboard`);
+      await assertNoOverflow(page,`${profile.name} Leaders`);await capture(page,`${profile.name}-leaders`);
 
       await openRoute(page,'creator-studio','.ck-creator-form');
       await page.locator('#art-title').fill('EXAMPLE Original Hoop');
@@ -395,7 +395,7 @@ try {
       await context.close();
     }
   }
-  console.log('Foundations browser smoke PASS: desktop/mobile navigation, catalog, One-Way pending ladder, Leaderboard, local Creator draft, and verified-count hoop.');
+  console.log('Foundations browser smoke PASS: desktop/mobile navigation, catalog, One-Way pending ladder, Leaders, local Creator draft, and verified-count hoop.');
 } finally {
   if(browser) await browser.close().catch(()=>{});
   server.kill('SIGTERM');

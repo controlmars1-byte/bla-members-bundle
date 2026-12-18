@@ -38,6 +38,6 @@ Only title, artist credit, design category, description and the rights checkbox 
 - `app.js`: hash routing, module cleanup, creator drafts and the display-only garage.
 - `styles.css`: shared shell and foundation page styles.
 - `challenges.js` / `challenges.css`: the recovered challenge specification layouts.
-- The Trophy Room museum files are removed. The bottom navigation opens the existing Leaderboard instead.
+- The Trophy Room museum files are removed. The bottom navigation label is Leaders, and it opens the existing Leaderboard.
 
 Before publishing, verify all five routes on phone and desktop, the challenge disclosures, keyboard dialog focus, draft save/restore/clear, valid and invalid image previews, and reduced motion. Backend-connected claims must be tested against actual data; these screens must never fabricate odds, stats, winners or balances.

@@ -26,7 +26,7 @@ Keep prototype state separate from authenticated balances, entries, results and 
 
 ## Leaderboard
 
-The bottom navigation item in this position is **Leaderboard**, beside **Hub**. The Trophy Room museum, the Trophies nested tab, and the Trophy Room label are removed. The Leaderboard keeps its existing Boost Points data and behaviour, and it shows directly with no Trophies/Leaderboard switch. Old `#trophy-room` and `#/?member=trophy-room` links open the Leaderboard. Hub stays its own tab.
+The bottom navigation item in this position is labelled **Leaders**, beside **Hub**. The Trophy Room museum, the Trophies nested tab, and the Trophy Room label are removed. Leaders opens the existing Boost Points Leaderboard directly, with no Trophies/Leaderboard switch. The page heading stays COURT KINGZ LEADERBOARD. Old `#trophy-room` and `#/?member=trophy-room` links open the Leaderboard. Hub stays its own tab.
 
 ## Latest challenge visual and entry rules
 
