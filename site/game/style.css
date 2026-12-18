@@ -96,3 +96,15 @@ button:focus-visible,select:focus-visible{outline:2px solid white;outline-offset
 #race-countdown.race-go{color:#a7ffb7}
 
 .obstacle-label.perfect-release{color:#b5ffba;text-shadow:0 1px 3px #0c1629,0 0 14px #158143}
+
+/* Local Bot Race choice and read-only position. The race renderer is unchanged. */
+.local-bot-settings { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:5px 10px; margin:8px 0 12px; color:var(--muted); text-align:left; }
+.local-bot-settings > div:not([hidden]) { display:contents; }
+.local-bot-settings > div[hidden] { display:none; }
+.local-bot-settings label { font-size:.78rem; font-weight:800; }
+.local-bot-settings select { max-width:100%; min-height:44px; border:1px solid #52637c; border-radius:8px; background:#152138; color:#f2f5ff; font:inherit; font-size:.82rem; padding:4px 7px; }
+.local-bot-settings p { grid-column:1/-1; margin:0; font-size:.70rem; }
+.local-bot-settings select:focus-visible { outline:2px solid #65e6c1; outline-offset:2px; }
+.local-bot-place { display:block; color:#a4f6d7; font-size:.68rem; font-weight:800; white-space:nowrap; }
+.local-bot-place[hidden] { display:none; }
+.results[data-bot-results]:not([hidden]) { max-height:min(31vh,14rem); overflow:auto; }

@@ -69,12 +69,18 @@ try {
       window.requestAnimationFrame = fn => setTimeout(()=>raf(fn),100);
     });
     await p.goto(origin+"/game/index.html");
+    await p.waitForFunction(()=>document.querySelector("#ghost-practice")?.disabled===true);
+    assert.equal(await p.locator("#local-race-mode").inputValue(),"bots");
+    assert.equal(await p.locator("#local-bot-count").inputValue(),"5");
+    assert.match(await p.locator("#btn-start").innerText(),/START BOT RACE/);
     if (!mobile) {
       await p.getByRole("link",{name:"KINGZ CITY MENU"}).click();
       await p.getByRole("link",{name:/Ghost Practice/}).click();
       await p.waitForURL(/index.html#game-settings/);
       const ghost = p.locator('#ghost-practice');
       assert.equal(await ghost.count(),1);
+      assert.equal(await p.locator("#local-race-mode").inputValue(),"solo");
+      assert.equal(await ghost.isEnabled(),true);
       await ghost.check();
       assert.equal(await ghost.isChecked(),true);
       assert.match(await p.locator("#ghost-practice-hint").innerText(), /Finish a run to save|Local ghost ready/);
