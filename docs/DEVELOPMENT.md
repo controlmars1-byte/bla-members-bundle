@@ -4,7 +4,7 @@ Last updated: 18 Dec 2026 (3PM Challenge catalogue page removed; compact progres
 
 ## Challenge Centre — 18 Dec 2026
 
-The Challenge Centre card titled exactly `3PM Challenge` (`three-pm`) is removed, including its detail panel. Opening the centre selects Ladder Challenge, and a saved `#/?member=three-pm` or `/foundations/index.html#three-pm` link opens the Challenge Centre list. `3PM Milestones` and the shared `#/?member=three-point-made` hoop stay in place. Ladder Challenge, One-Way Middling, Clutch Mode, Special Challenges, Member Competitions and Season Champions are unchanged.
+The Challenge Centre card titled exactly `3PM Challenge` (`three-pm`) is removed, including its detail panel. Opening the centre selects Ladder Challenge, and a saved `#/?member=three-pm` or `/foundations/index.html#three-pm` link opens the Challenge Centre list. `3PM Milestones` and the shared `#/?member=three-point-made` hoop stay in place. Ladder Challenge, One-Way Middling, Clutch Mode, Special Challenges, Member Competitions and Season Champions are unchanged. The Settings Performance & Challenges card titled Live 3PM Challenge is also removed; that section heading and the sign-in intro now name only Rocket Ladder Challenge.
 
 ## Compact progress contrast and Settings home — 18 Dec 2026
 

@@ -109,7 +109,7 @@ export function loadAiNotifications() {
     createAiNotification({
       id: 'welcome-ai-1',
       title: 'COURT KINGZ AI Ready',
-      body: `Connected to Live 3PM Challenge & Rocket Ladder Challenge in ${p.modeLabel} (${p.unitPct}% = ${p.unitCoins.toLocaleString('en-AU')} virtual coins/unit).`,
+      body: `Connected to Rocket Ladder Challenge in ${p.modeLabel} (${p.unitPct}% = ${p.unitCoins.toLocaleString('en-AU')} virtual coins/unit).`,
       challenge: 'Court Kings AI',
       severity: 'success',
       read: false,
@@ -175,7 +175,7 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
   let activeTab = defaultTab; // 'dashboard' | 'onboarding' | 'alerts'
   let copyFeedback = '';
   let draftTitle = '';
-  let draftChallenge = 'Live 3PM Challenge';
+  let draftChallenge = 'Rocket Ladder Challenge';
   let draftOdds = '1.90';
 
   const render = () => {
@@ -253,24 +253,12 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
             <div class="ckai-card-head">
               <div>
                 <p class="ckai-kicker">CHALLENGE CENTER · GROK BACKGROUND SYNC</p>
-                <h3>Live 3PM Challenge &amp; Rocket Ladder Challenge</h3>
+                <h3>Rocket Ladder Challenge</h3>
               </div>
               <button type="button" class="ckai-btn ckai-btn-ghost" data-ckai-go="leaderboard">Leaderboard →</button>
             </div>
-            <p class="ckai-muted">Both challenges sync directly with your Grok bot settings (${p.unitPct}% unit = ${esc(fmtCoins(p.unitCoins))}, ${esc(p.betFormatLabel)}), tracking every decision and relaying AI notifications in the background.</p>
+            <p class="ckai-muted">Rocket Ladder syncs directly with your Grok bot settings (${p.unitPct}% unit = ${esc(fmtCoins(p.unitCoins))}, ${esc(p.betFormatLabel)}), tracking every decision and relaying AI notifications in the background.</p>
             <div class="ckai-challenge-grid">
-              <article class="ckai-ch-box">
-                <div class="ckai-ch-top">
-                  <strong>🏀 Live 3PM Challenge</strong>
-                  <span class="ckai-pill ${p.connectLive3pm ? 'is-green' : ''}">${p.connectLive3pm ? 'Grok Linked' : 'Paused'}</span>
-                </div>
-                <p class="ckai-muted">Follow live made-three counters, track accepted lines against the round goal, and receive Grok alerts on every milestone.</p>
-                <div class="ckai-ch-meta">Tracked decisions: <b>${perf.live3pmCount}</b> · Unit: <b>${esc(fmtCoins(p.unitCoins))}</b></div>
-                <div class="ckai-row-btns">
-                  <button type="button" class="ckai-btn ckai-btn-gold" data-ckai-go="three-point-made">Open Live 3PM Challenge →</button>
-                </div>
-              </article>
-
               <article class="ckai-ch-box">
                 <div class="ckai-ch-top">
                   <strong>🚀 Rocket Ladder Challenge</strong>
@@ -298,7 +286,6 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
             <form class="ckai-log-form" data-ckai-log-form>
               <input type="text" name="title" value="${esc(draftTitle)}" placeholder="e.g. Steph Curry Over 4.5 3PM (Top Prop)" required maxlength="120" />
               <select name="challenge" aria-label="Challenge">
-                <option value="Live 3PM Challenge" ${draftChallenge === 'Live 3PM Challenge' ? 'selected' : ''}>Live 3PM Challenge</option>
                 <option value="Rocket Ladder Challenge" ${draftChallenge === 'Rocket Ladder Challenge' ? 'selected' : ''}>Rocket Ladder Challenge</option>
                 <option value="Court Kings AI" ${draftChallenge === 'Court Kings AI' ? 'selected' : ''}>Court Kings AI</option>
               </select>
@@ -442,10 +429,6 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
                   </button>
                 </div>
                 <label class="ckai-check" style="margin-top:10px;">
-                  <input type="checkbox" data-ckai-check="connectLive3pm" ${p.connectLive3pm ? 'checked' : ''} />
-                  <span>Connect Grok to <b>Live 3PM Challenge</b></span>
-                </label>
-                <label class="ckai-check">
                   <input type="checkbox" data-ckai-check="connectRocketLadder" ${p.connectRocketLadder ? 'checked' : ''} />
                   <span>Connect Grok to <b>Rocket Ladder Challenge</b></span>
                 </label>
@@ -468,7 +451,7 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
                   <button type="button" class="ckai-btn ckai-btn-ghost" data-ckai-test-alert>Send Test AI Alert</button>
                 </div>
               </div>
-              <p class="ckai-muted">Copy and paste this personalised prompt into your Grok bot. It connects your ${esc(p.sportsbookName)} format (${esc(p.betFormatLabel)}), ${p.unitPct}% unit (${esc(fmtCoins(p.unitCoins))}), hard budget (${esc(fmtCoins(p.hardBudgetCoins))}), Live 3PM Challenge, Rocket Ladder Challenge, and live Court Kings Top Props.</p>
+              <p class="ckai-muted">Copy and paste this personalised prompt into your Grok bot. It connects your ${esc(p.sportsbookName)} format (${esc(p.betFormatLabel)}), ${p.unitPct}% unit (${esc(fmtCoins(p.unitCoins))}), hard budget (${esc(fmtCoins(p.hardBudgetCoins))}), Rocket Ladder Challenge, and live Court Kings Top Props.</p>
               ${copyFeedback ? `<p class="ckai-feedback" role="status">${esc(copyFeedback)}</p>` : ''}
               <textarea class="ckai-prompt-area" rows="13" readonly spellcheck="false" data-testid="ckai-grok-textarea">${esc(grokPrompt)}</textarea>
             </div>
@@ -552,9 +535,9 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
     if (ev.target.closest('[data-ckai-test-alert]')) {
       const p = loadAiProfile();
       pushAiNotification({
-        title: `Grok Alert · ${p.connectLive3pm ? 'Live 3PM Challenge' : 'Rocket Ladder Challenge'}`,
+        title: 'Grok Alert · Rocket Ladder Challenge',
         body: `Verified Top Prop matched (${p.betFormatLabel}). Sizing check passed: ${p.unitPct}% unit (${fmtCoins(p.unitCoins)}) within ${fmtCoins(p.hardBudgetCoins)} hard budget.`,
-        challenge: p.connectLive3pm ? 'Live 3PM Challenge' : 'Rocket Ladder Challenge',
+        challenge: 'Rocket Ladder Challenge',
         severity: 'success',
       });
       copyFeedback = 'Grok alert relayed to AI Notifications and the top header bell.';
