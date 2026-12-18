@@ -98,7 +98,7 @@ try {
     if (r.url().includes("/api/ps/pending")) psPendingRequests.push(r.url());
   });
   await page.goto(origin, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Forums", exact: true }).first().click();
+  await page.getByRole("button", { name: "Hub", exact: true }).first().click();
   await page.getByTestId("forums").waitFor();
   await page.getByTestId("forums").getByRole("button", { name: "Ladder Challenge", exact: true }).click();
 

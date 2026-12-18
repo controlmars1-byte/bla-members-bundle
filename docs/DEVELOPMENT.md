@@ -1,10 +1,16 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 18 Dec 2026 (3PM Challenge catalogue page removed). Keep this file current: update it in the same PR as your change.
+Last updated: 18 Dec 2026 (3PM Challenge catalogue page removed; compact progress and Settings home kept). Keep this file current: update it in the same PR as your change.
 
 ## Challenge Centre — 18 Dec 2026
 
 The Challenge Centre card titled exactly `3PM Challenge` (`three-pm`) is removed, including its detail panel. Opening the centre selects Ladder Challenge, and a saved `#/?member=three-pm` or `/foundations/index.html#three-pm` link opens the Challenge Centre list. `3PM Milestones` and the shared `#/?member=three-point-made` hoop stay in place. Ladder Challenge, One-Way Middling, Clutch Mode, Special Challenges, Member Competitions and Season Champions are unchanged.
+
+## Compact progress contrast and Settings home — 18 Dec 2026
+
+- The Court Kings prop page keeps the compact 3D My Progress dock in place of the old Court Kings / Progress / Bot / AI Watching tab group. A saved Progress link opens that same page with the since-start drawer open.
+- Since-start cards (Start bankroll, Current, Growth, Days active), chart captions, axis labels, and the My bets copy inside the dock use the same surface and type as the metric tiles above them. Glass / light no longer leaves those cards as a washed lavender with light-on-light text.
+- Bot, Grok Bot Setup, and AI Watching open from Settings. The old Forums tab is labelled Hub in the navigation and on its section heading. Its posts, alerts and routes are unchanged.
 
 ## Court Kings statistical prop board & universal prop list — 17 Dec 2026
 

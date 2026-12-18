@@ -127,7 +127,7 @@ try {
       await page.locator('.ckch').waitFor();
       const navigation=page.locator(profile.isMobile ? '.mb-tabbar' : '.mb-side');
       const mainTabTexts=(await navigation.getByRole('button').allInnerTexts()).map(t=>t.replace(/\s+/g,' ').trim());
-      assert.deepEqual(mainTabTexts,['Court Kings','Challenge Center','Trophy Room','Forums','Settings'],'exact 5-tab main navigation order');
+      assert.deepEqual(mainTabTexts,['Court Kings','Challenge Center','Trophy Room','Hub','Settings'],'exact 5-tab main navigation order');
       assert.equal(await page.locator('.mb-top .mb-email').count(),0,'username removed from global header only');
       assert.equal(await page.getByTestId('top-tv-mode').count(),0,'TV mode moved out of global header into Settings');
       await context.route(origin+'/api/watchlist',route=>route.fulfill({json:{rows:[{

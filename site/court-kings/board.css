@@ -4944,6 +4944,102 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 
 :is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .ck-prog3d-drawer {
   border-top-color: rgba(15, 23, 42, 0.1);
+  color: #0f172a;
+}
+
+/* Since-start cards and charts sit inside the compact dock.
+   They use the same surface, radius, lip and type as the metric tiles
+   above them. Glass / light was leaving a washed lavender fill with
+   light-on-light labels, which disappeared on the purple page. */
+.ck-prog3d-drawer .mb-kpis {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ck-prog3d-drawer .mb-kpi {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  box-shadow:
+    0 3px 0 rgba(3, 5, 12, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  padding: 8px 10px;
+}
+
+.ck-prog3d-drawer .mb-kpi span {
+  display: block;
+  color: rgba(226, 232, 240, 0.92);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ck-prog3d-drawer .mb-kpi b {
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.ck-prog3d-drawer .mb-subhead {
+  color: #f8fafc;
+}
+
+.ck-prog3d-drawer .mb-chart figcaption,
+.ck-prog3d-drawer .mb-chart-empty,
+.ck-prog3d-drawer .mb-small {
+  color: rgba(241, 245, 249, 0.92);
+  font-weight: 650;
+}
+
+.ck-prog3d-drawer .mb-chart-ax {
+  fill: rgba(241, 245, 249, 0.92);
+}
+
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .ck-prog3d-drawer .mb-kpi {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 3px 0 rgba(15, 23, 42, 0.08),
+    0 6px 14px -8px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .ck-prog3d-drawer .mb-kpi span {
+  color: #475569;
+}
+
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .ck-prog3d-drawer .mb-kpi b {
+  color: #0f172a;
+}
+
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .ck-prog3d-drawer .mb-kpi b.mb-pos,
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .ck-prog3d-drawer .mb-kpi b.is-pos {
+  color: #059669;
+}
+
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .ck-prog3d-drawer .mb-kpi b.mb-neg,
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .ck-prog3d-drawer .mb-kpi b.is-neg {
+  color: #dc2626;
+}
+
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .ck-prog3d-drawer .mb-subhead {
+  color: #0f172a !important;
+}
+
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .ck-prog3d-drawer .mb-chart figcaption,
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .ck-prog3d-drawer .mb-chart-empty,
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .ck-prog3d-drawer .mb-small {
+  color: #334155 !important;
+}
+
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .ck-prog3d-drawer .mb-chart-ax {
+  fill: #334155;
+}
+
+:is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .ck-prog3d-drawer .mb-chart-base {
+  stroke: rgba(15, 23, 42, 0.35);
 }
 
 /* ==========================================================================
