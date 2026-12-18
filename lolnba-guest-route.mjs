@@ -57,7 +57,7 @@ async function body(req) {
 // result-service or member-pilot dependency. Restarts invalidate all seats.
 export function createLolnbaGuestRoute({
   origin,readPage,now=Date.now,autoTick=true,
-  makeRace=()=>createPilot({populationSettings:true,maxActiveRooms:1}),
+  makeRace=()=>createPilot({populationSettings:true,maxActiveRooms:1,keepCruiseAfterContact:true}),
 }={}) {
   const seats=new Map();
   let race=null,ticker=null,serial=0,gateSec=0,gateCount=0,joinMinute=0,joinCount=0;

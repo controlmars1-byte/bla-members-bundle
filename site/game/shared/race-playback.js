@@ -104,3 +104,11 @@ export function racerPoseMode(prior, current, progress) {
   if (!prior || progress >= 1) return "current";
   return prior.falling && !current.falling || current.z < prior.z ? "prior" : "blend";
 }
+
+// Match the existing 25% lerp at 60 Hz, without making pursuit progressively
+// lazier when the phone renders fewer frames. A long main-thread stall stays
+// bounded; new rounds, reduced motion and real resets still snap at the caller.
+export function raceChaseBlend(elapsedMs) {
+  const frameMs = Number.isFinite(elapsedMs) ? clamp(elapsedMs,0,100) : 0;
+  return 1 - .75 ** (frameMs/(1000/60));
+}
