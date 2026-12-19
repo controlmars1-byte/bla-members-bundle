@@ -1,6 +1,12 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (AI Tiffany Rocket Ladder props restore Days 1–4 plus Day 5 pending). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (top-prop results scorecard no longer flickers on live refresh). Keep this file current: update it in the same PR as your change.
+
+## Top-prop results scorecard stays stable on live refresh — 19 Dec 2026
+
+- The Court Kings **top-prop results** audit (`/dashboard#/?member=court-kings&view=scorecard`) shows **Loading frozen pregame snapshots & official finals…** only on the first load, or after a slate-date change clears the current snapshot.
+- Shared live SSE / 15-second polling ticks, focus refreshes, and **Refresh Finals** keep the existing hit-rate, filter pills, and graded rows on screen. The scorecard DOM is replaced only when the fetched snapshot or the selected Hits / All Results / grade filter actually changes.
+- Background scorecard fetch errors leave the last successful audit visible instead of swapping the list back to a loading or error box.
 
 ## AI Tiffany Rocket Ladder props restore — 19 Dec 2026
 
