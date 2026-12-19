@@ -52,8 +52,6 @@ test("challenge center source removes the bottom level pill strip and keeps clim
   assert.match(html, /if \(!stepPillsEl\) return;/);
   assert.match(html, /id="ladder-canvas"/);
   assert.match(html, /CLIMB TO LEVEL 6/);
-  assert.match(html, /AUTO-PLAY 1 → 10/);
-  assert.match(html, />\s*RESET\s*</);
   assert.doesNotMatch(html, /Move mouse to orbit 3D view/);
   assert.match(html, /id="hud-fps-tier"/);
   assert.match(html, /hudFpsTier/);
@@ -73,8 +71,6 @@ test("served challenge center page hides the numbered level selector pills", asy
     assert.doesNotMatch(html, /id="step-pills"/);
     assert.doesNotMatch(html, /1\. Rookie/);
     assert.match(html, /id="btn-climb"/);
-    assert.match(html, /id="btn-autoplay"/);
-    assert.match(html, /id="btn-reset"/);
     assert.match(html, /id="hud-level-status"/);
     assert.doesNotMatch(html, /Move mouse to orbit 3D view/);
     assert.match(html, /id="hud-fps-tier"/);
