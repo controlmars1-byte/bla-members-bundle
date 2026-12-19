@@ -1,6 +1,11 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 18 Dec 2026 (compact progress contrast and Settings home for Bot / AI Watching). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (removed the Day 3 Ladder Challenge Results card from the Settings Bot view). Keep this file current: update it in the same PR as your change.
+
+## Day 3 Ladder Challenge Results card removed — 19 Dec 2026
+
+- The Settings → Bot view no longer shows the display-only Day 3 card (`Victor Wembanyama / Stephon Castle`, SAS @ MEM, 9 Dec). That card was the only item in Ladder Challenge Results, so the empty heading and container stay hidden.
+- Ladder Challenge history, Rocket Ladder Day 3 stats, Back to Settings, and the COURT KINGZ AI · Bot section are unchanged.
 
 ## Compact progress contrast and Settings home — 18 Dec 2026
 
