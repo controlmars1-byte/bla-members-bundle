@@ -71,9 +71,16 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /1% of Port/);
   assert.match(html, /2% of Port/);
   assert.match(html, /Ai_Tiffany Rocket Ladder · Last 3 Props/);
-  assert.match(html, /Current Pending Picks/);
-  assert.match(html, /Next Auto-Prepared Ladder Slip/);
-  assert.match(html, /never places real bets automatically/);
+  assert.doesNotMatch(html, /Current Pending Picks/);
+  assert.doesNotMatch(html, /tiffany-pending/);
+  assert.match(html, /Rocket Ladder Leaderboard/);
+  assert.match(html, /Active Climbers/);
+  assert.match(html, /Top 10 All-Time Finishers/);
+  assert.match(html, /member-drawer/);
+  assert.doesNotMatch(html, /Next Auto-Prepared Ladder Slip/);
+  assert.doesNotMatch(html, /auto-slip-card/);
+  assert.match(html, /Follow \/ Copy Bet/);
+  assert.match(html, /Rocket Ladder NFT Card Prizes/);
   assert.match(html, /\/gemini\/challenge-ladder\.js/);
 });
 
