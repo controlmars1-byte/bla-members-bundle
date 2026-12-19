@@ -3263,7 +3263,6 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url) {
   }
   if (route === "public/challenge") {
     const official = ckOfficialLadderLevel();
-    const aiWatching = { id: "ai-watching", name: "AI Watching", level: official.level, done: official.done, total: official.total };
     const ladderRows = [{ name: "Ladder Challenge", level: official.level, total: official.total }];
     const memberRows = [];
     const ids = await kv2.get(K.members) ?? [];
@@ -3275,9 +3274,7 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url) {
     memberRows.sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
     return json2(200, {
       total: official.total,
-      aiWatching,
       leaderboards: [
-        { ...aiWatching, rows: [{ name: "AI Watching", level: official.level, total: official.total }] },
         { id: "ladder", name: "Ladder Challenge", level: official.level, done: official.done, total: official.total, rows: ladderRows },
         { id: "members", name: "Member Rockets", level: memberRows[0] ? memberRows[0].level : 1, done: memberRows[0] ? memberRows[0].done : 0, total: BLA_ROCKET_LEVELS, rows: memberRows }
       ]

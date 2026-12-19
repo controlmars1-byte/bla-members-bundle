@@ -101,8 +101,17 @@
     document.documentElement.classList.add("ck-auth-on");
   }
 
+  function hideGuestNode(el) {
+    if (!el) return;
+    el.setAttribute("hidden", "");
+    el.style.setProperty("display", "none", "important");
+  }
+
   function scrubGuestPicks() {
     if (!document.documentElement.classList.contains("ck-guest")) return;
+    document.querySelectorAll(".ck-prog3d, [data-testid='ck-compact-progress'], [aria-label='My Progress']").forEach(hideGuestNode);
+    document.querySelectorAll("[data-act='toggle-list'], [data-act='toggle-slip'], [data-testid='ck-board-slip-btn'], [data-view='mylist'], [data-qs='saved'], .cks-dock, .cks-coin-tag, [data-act='open-coins'], [data-act='stake-coins-single'], [data-act='stake-coins-multi']").forEach(hideGuestNode);
+    document.querySelectorAll("[data-testid='live-alerts'], [data-testid='live-alerts-feed'], [data-box='ai-watching'], [data-view='live-alerts'], [data-view='ai-watching']").forEach(hideGuestNode);
     document.querySelectorAll(".rk-legs, .rk-slip-l, .rk-slip ul, .lad-card .lad-sub").forEach((el) => {
       el.setAttribute("hidden", "");
     });
@@ -115,9 +124,12 @@
       const keep = day ? day.outerHTML : "";
       sum.innerHTML = `${keep}<span class="ck-public-level">${status === "won" ? "Level complete" : status === "lost" ? "Reset" : "Level in play"} · picks unlock after Sign In</span>`;
     });
-    document.querySelectorAll(".cks-row, .cks-card, [data-source]").forEach((el) => {
+    document.querySelectorAll(".cks-row, .cks-card, [data-source], .lad-card, .rt-card, [data-testid='live-alert']").forEach((el) => {
       const text = (el.textContent || "") + " " + (el.getAttribute("data-source") || "");
-      if (/AI Watching/i.test(text)) el.setAttribute("hidden", "");
+      if (/AI Watching/i.test(text)) hideGuestNode(el);
+    });
+    document.querySelectorAll("[data-testid='challenge-nested-tabs'] button, [data-testid='props-switch'] button, [data-testid='settings-bot-ai'], [data-testid='settings-bot-ai-tabs']").forEach((el) => {
+      if (/AI Watching/i.test(el.textContent || "")) hideGuestNode(el);
     });
     document.querySelectorAll('[data-testid="ck-welcome-modal"], .ckx-backdrop').forEach((el) => el.remove());
     document.querySelector('[data-act="onboarding-skip"]')?.click();
@@ -139,14 +151,14 @@
     box.setAttribute("data-testid", "public-challenge-leaderboards");
     box.innerHTML = `<p class="ck-public-boards-kicker">LADDER CHALLENGE LEADERBOARDS</p>
       <h2>See what level everyone is on</h2>
-      <p class="ck-public-boards-lead">Browse AI Watching and the other leaderboards. Chosen props stay locked until you sign in.</p>
+      <p class="ck-public-boards-lead">Browse the public Ladder Challenge leaderboards. Chosen props stay locked until you sign in.</p>
       <div class="ck-public-board-tabs" data-board-tabs></div>
       <div class="ck-public-board-panel" data-board-panel>Loading leaderboards…</div>`;
     host.prepend(box);
     try {
       const res = await fetch("/api/public/challenge", { credentials: "same-origin" });
       const data = await res.json();
-      const boards = Array.isArray(data.leaderboards) ? data.leaderboards : [];
+      const boards = (Array.isArray(data.leaderboards) ? data.leaderboards : []).filter((row) => row && row.id !== "ai-watching" && !/AI Watching/i.test(row.name || ""));
       const tabs = box.querySelector("[data-board-tabs]");
       const panel = box.querySelector("[data-board-panel]");
       const render = (id) => {
@@ -155,14 +167,14 @@
           panel.textContent = "No leaderboard levels are published yet.";
           return;
         }
-        const rows = Array.isArray(board.rows) ? board.rows : [];
+        const rows = Array.isArray(board.rows) ? board.rows.filter((row) => !/AI Watching/i.test(row.name || "")) : [];
         panel.innerHTML = `<p class="ck-public-board-level" data-testid="public-board-level"><b>${board.name}</b> is on level ${board.level}/${board.total}</p>
           <ol>${rows.map((row) => `<li><span>${row.name}</span><b>Level ${row.level}/${row.total || board.total}</b></li>`).join("")}</ol>`;
         tabs.querySelectorAll("button").forEach((btn) => btn.classList.toggle("is-on", btn.dataset.board === board.id));
       };
       tabs.innerHTML = boards.map((board) => `<button type="button" data-board="${board.id}">${board.name}</button>`).join("");
       tabs.querySelectorAll("button").forEach((btn) => btn.addEventListener("click", () => render(btn.dataset.board)));
-      render((data.aiWatching && data.aiWatching.id) || (boards[0] && boards[0].id));
+      render((boards[0] && boards[0].id) || "ladder");
     } catch (e) {
       box.querySelector("[data-board-panel]").textContent = "Leaderboards could not load.";
     }
@@ -175,7 +187,8 @@
       if (!link) return;
       const href = link.getAttribute("href") || "";
       const label = (link.textContent || "").trim();
-      if (memberOnly.test(href) || /^(Settings|Bankroll|Coins|AI Watching)$/i.test(label) || /open-coins|stake-coins/i.test(link.getAttribute("data-act") || "")) {
+      const act = link.getAttribute("data-act") || "";
+      if (memberOnly.test(href) || /^(Settings|Bankroll|Coins|AI Watching)$/i.test(label) || /Add to Slip|In Slip|Save Player|Bet Slip|Saved Players|View saved players|My Universal List/i.test(label) || /open-coins|stake-coins|toggle-list|toggle-slip/i.test(act) || /AI Watching/i.test(label)) {
         event.preventDefault();
         event.stopPropagation();
         location.assign(gate);
@@ -185,11 +198,15 @@
   }
 
   async function boot() {
+    hideGuestUi();
     let signedIn = false;
     try {
       signedIn = (await fetch("/api/session", { credentials: "same-origin" })).ok;
     } catch (e) {}
-    if (PATH === "/dashboard" && signedIn) return;
+    if (PATH === "/dashboard" && signedIn) {
+      showMemberUi();
+      return;
+    }
     if (PATH === "/dashboard" && (!location.hash || location.hash === "#")) {
       history.replaceState(null, "", "/dashboard#/?member=court-kings");
     }
@@ -204,7 +221,14 @@
       mountLeaderboards();
     };
     tick();
-    const obs = new MutationObserver(tick);
+    let scheduled = 0;
+    const obs = new MutationObserver(() => {
+      if (scheduled) return;
+      scheduled = requestAnimationFrame(() => {
+        scheduled = 0;
+        tick();
+      });
+    });
     obs.observe(document.documentElement, { childList: true, subtree: true });
   }
 

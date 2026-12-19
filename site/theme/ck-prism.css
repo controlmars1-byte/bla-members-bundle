@@ -1208,13 +1208,33 @@ html.ck-guest .cks-welcome-banner,
 html.ck-guest [data-testid="ck-welcome-banner"] {
   display: none !important;
 }
+html:not(.ck-auth-on) .ck-prog3d,
+html:not(.ck-auth-on) [data-testid="ck-compact-progress"],
+html:not(.ck-auth-on) [aria-label="My Progress"],
+html.ck-guest .ck-prog3d,
+html.ck-guest [data-testid="ck-compact-progress"],
+html.ck-guest [aria-label="My Progress"] {
+  display: none !important;
+}
 html.ck-guest .cks-dock,
 html.ck-guest [data-testid="bet-slip"],
 html.ck-guest [data-testid="ck-board-slip-btn"],
 html.ck-guest [data-act="toggle-slip"],
+html.ck-guest [data-act="toggle-list"],
+html.ck-guest [data-view="mylist"],
+html.ck-guest [data-qs="saved"],
 html.ck-guest .ck-slip-fab,
 html.ck-guest .cks-slip-host,
 html.ck-guest .cks-slip-fab,
-html.ck-guest [data-testid="ck-slip-fab"] {
+html.ck-guest [data-testid="ck-slip-fab"],
+html.ck-guest .cks-coin-tag,
+html.ck-guest [data-act="open-coins"],
+html.ck-guest [data-act="stake-coins-single"],
+html.ck-guest [data-act="stake-coins-multi"],
+html.ck-guest [data-testid="live-alerts"],
+html.ck-guest [data-testid="live-alerts-feed"],
+html.ck-guest [data-box="ai-watching"],
+html.ck-guest [data-view="live-alerts"],
+html.ck-guest [data-view="ai-watching"] {
   display: none !important;
 }

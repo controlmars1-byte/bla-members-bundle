@@ -110,10 +110,11 @@ test("logged-out visitors can read public prop stats, hub, and challenge levels 
     const challenge = await fetch(s.origin + "/api/public/challenge");
     assert.equal(challenge.status, 200);
     const board = await challenge.json();
-    assert.equal(board.aiWatching.name, "AI Watching");
-    assert.equal(typeof board.aiWatching.level, "number");
+    assert.equal("aiWatching" in board, false);
     assert.ok(Array.isArray(board.leaderboards) && board.leaderboards.length >= 2);
+    assert.equal(board.leaderboards.some((row) => /AI Watching/i.test(row.name || "") || row.id === "ai-watching"), false);
     const dumped = JSON.stringify(board);
+    assert.doesNotMatch(dumped, /AI Watching/i);
     assert.doesNotMatch(dumped, /Queta|Tatum|Wembanyama|Kessler|legs|slipLegs|player/i);
     assert.doesNotMatch(dumped, /@example\.com/);
 
@@ -185,6 +186,17 @@ test("public shell and landing source keep the founder nav and guest gates", () 
   assert.match(readFileSync(join(ROOT, "site/index.html"), "utf8"), /theme\/ck-ground\.css/);
   assert.match(css, /ck-prog3d/);
   assert.match(css, /cks-coin-tag/);
+  assert.match(css, /toggle-list/);
+  assert.match(css, /data-view="mylist"/);
+  assert.match(css, /live-alerts/);
+  assert.match(shell, /toggle-list/);
+  assert.match(shell, /e\.guest|ck-compact-progress|My Progress/);
+  const boardJs = readFileSync(join(ROOT, "site/court-kings/board.js"), "utf8");
+  assert.doesNotMatch(boardJs, /Pick a 3D category tab above/);
+  assert.doesNotMatch(boardJs, /Tap any 3D category tab above/);
+  assert.match(boardJs, /ck-category-companion/);
+  assert.match(bundle, /e\.guest\|\|e\.role==="guest"/);
+  assert.doesNotMatch(readFileSync(join(ROOT, "site/landing.html"), "utf8"), /AI Watching/);
   assert.match(bundle, /p==="\/props"\|\|p==="\/dashboard"\|\|p==="\/challenge-center"\|\|p==="\/hub"/);
   assert.match(bundle, /"\/props","\/challenge-center","\/hub"/);
 });
