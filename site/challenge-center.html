@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en-AU" class="ck-ground ck-gemini">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>COURT KINGZ · NBA Ladder Challenge</title>
+  <meta name="application-name" content="COURT KINGZ" />
+  <meta name="description" content="Free Court Kingz NBA Ladder Challenge with a 10-level 3D arena, live NBA Leaderboard, and 10-Level Ladder Rankings." />
+  <meta name="theme-color" content="#08100d" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/theme/ck-ground.css" />
+  <link rel="stylesheet" href="/challenge-center.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav ck-site-nav" id="top">
+    <a class="brand ck-site-brand" href="/" aria-label="Court Kingz home">
+      <img class="ck-logo" src="/brand/ck-logo.png" alt="" width="30" height="31" />
+      <span class="brand-word">COURT KINGZ</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="/">HOME</a>
+      <a href="/dashboard#/?member=court-kings">PROPS</a>
+      <a href="/challenge-center" class="is-on">CHALLENGE CENTER</a>
+      <a href="/hub">THE HUB</a>
+    </nav>
+    <div class="nav-actions" data-nav-actions>
+      <div class="nav-bell" data-notify hidden>
+        <button class="bell-btn" type="button" data-notify-toggle aria-expanded="false" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 22a2.2 2.2 0 0 0 2.2-2.2h-4.4A2.2 2.2 0 0 0 12 22Zm7-6.2V11a7 7 0 1 0-14 0v4.8L3 17.8V19h18v-1.2l-2-2Z"/></svg>
+          <b class="bell-badge" data-notify-badge hidden>0</b>
+        </button>
+        <div class="bell-pop" data-notify-pop hidden role="dialog" aria-label="Notifications">
+          <p class="bell-pop-h">Notifications</p>
+          <ul data-notify-list></ul>
+          <p class="bell-empty" data-notify-empty>No Tiffany AI tip alerts, line movements, or bet-slip alerts yet.</p>
+        </div>
+      </div>
+      <a class="btn btn-outline" href="/sign-in" data-signed-out>SIGN IN →</a>
+      <button class="btn btn-outline" type="button" data-sign-out data-signed-in hidden>SIGN OUT</button>
+    </div>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" data-nav-toggle>
+      <span></span><span></span>
+      <span class="sr-only">Menu</span>
+    </button>
+    <div class="mobile-nav" id="mobile-nav" hidden>
+      <a href="/">HOME</a>
+      <a href="/dashboard#/?member=court-kings">PROPS</a>
+      <a href="/challenge-center">CHALLENGE CENTER</a>
+      <a href="/hub">THE HUB</a>
+      <a class="btn btn-outline" href="/sign-in" data-signed-out>SIGN IN →</a>
+      <button class="btn btn-outline" type="button" data-sign-out data-signed-in hidden>SIGN OUT</button>
+    </div>
+  </header>
+
+  <main id="main" class="cc-main">
+    <div class="max-wrap">
+      <header class="glass-card cc-hero rounded-2xl">
+        <div class="rewards-badge">
+          <div class="rewards-icon" aria-hidden="true">🏆</div>
+          <div>
+            <div class="kicker">Rewards</div>
+            <div class="muted-sm">Weekly NBA Ladder Bonus</div>
+          </div>
+        </div>
+        <div class="brand-center">
+          <div class="brand-orb" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M3 12h18M12 3a15 15 0 0 0 0 18M12 3a15 15 0 0 1 0 18"></path>
+            </svg>
+          </div>
+          <div>
+            <h1>NBA <span class="text-emerald-gradient">LADDER</span> CHALLENGE</h1>
+            <p>Court Kingz • 10-Level Arena</p>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <button id="sound-toggle" type="button" title="Toggle Effects" class="icon-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+          </button>
+          <div class="balance-pill" data-member-only hidden>
+            <span class="emerald">$</span>
+            <span id="header-balance">7,220.00</span>
+            <button type="button" class="plus-btn" data-member-action>+</button>
+          </div>
+          <a class="btn btn-outline guest-signin" href="/sign-in" data-guest-only>SIGN IN FOR COINS</a>
+          <div class="avatar-ck" aria-hidden="true">CK</div>
+        </div>
+      </header>
+
+      <div class="cc-tabs glass-card" role="tablist" aria-label="Challenge Center views">
+        <button type="button" role="tab" id="tab-ladder" data-cc-tab="ladder" aria-selected="true" aria-controls="panel-ladder">Ladder</button>
+        <button type="button" role="tab" id="tab-leaderboard" data-cc-tab="leaderboard" aria-selected="false" aria-controls="panel-leaderboard">Leaderboard</button>
+      </div>
+
+      <section id="panel-ladder" class="cc-panel" role="tabpanel" aria-labelledby="tab-ladder">
+        <div class="cc-grid">
+          <aside class="glass-card ladder-status">
+            <div>
+              <div class="status-head">
+                <div>
+                  <h2>Ladder Status</h2>
+                  <div class="level-line"><span id="ui-level-text">Level 1 / 10</span></div>
+                  <div class="tier-line">Current Tier: <span id="ui-tier-name">Rookie</span></div>
+                </div>
+                <div class="status-toggle" aria-hidden="true"><div></div></div>
+              </div>
+
+              <div class="progress-block">
+                <div class="progress-meta">
+                  <span>Climb Progress</span>
+                  <span id="ui-progress-pct">10%</span>
+                </div>
+                <div class="progress-track">
+                  <div id="ui-progress-bar" style="width: 10%;"></div>
+                </div>
+              </div>
+
+              <p class="ai-watch-level" data-testid="ai-watching-level" data-member-only hidden>AI Watching is on Level <b data-ai-level>1</b>/10</p>
+
+              <div class="entry-card" data-member-only hidden>
+                <div class="progress-meta">
+                  <span>Entry Points</span>
+                  <span class="emerald">Live Multiplier</span>
+                </div>
+                <div class="entry-row">
+                  <div class="entry-input-wrap">
+                    <span class="emerald">$</span>
+                    <input id="entry-input" type="number" min="100" step="100" value="1000" />
+                  </div>
+                  <div class="quick-row">
+                    <button type="button" data-mult="2" class="quick-mult">2x</button>
+                    <button type="button" data-mult="3" class="quick-mult">3x</button>
+                    <button type="button" data-mult="max" class="quick-mult is-gold">Max</button>
+                  </div>
+                </div>
+                <div class="stat-grid">
+                  <div>
+                    <div class="tiny">Multiplier</div>
+                    <div id="ui-multiplier" class="text-emerald-gradient">x1.2</div>
+                  </div>
+                  <div>
+                    <div class="tiny">Est. Payout</div>
+                    <div id="ui-payout" class="text-gold-gradient">$1,200</div>
+                  </div>
+                </div>
+              </div>
+              <p class="guest-note" data-guest-only>Explore the 10-level ladder for free. Coins, entry points, and member actions unlock after Sign In.</p>
+
+              <div class="action-stack">
+                <button id="btn-climb" type="button" class="btn-emerald">CLIMB TO LEVEL 2</button>
+                <div class="action-row">
+                  <button id="btn-autoplay" type="button" class="btn-gold-ghost">AUTO-PLAY 1 → 10</button>
+                  <button id="btn-reset" type="button" class="btn-slate">RESET</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="status-foot">
+              <div class="top-players">
+                <span>Top Players</span>
+                <div class="avatars">
+                  <span>DM</span><span>CC</span><span>BP</span><span>+71</span>
+                </div>
+              </div>
+              <div class="prize-pool">
+                <div>
+                  <div class="tiny">Total Prize Pool</div>
+                  <div class="prize-val"><span class="emerald">$</span>105,740.00</div>
+                </div>
+                <div class="live-pill">LIVE</div>
+              </div>
+            </div>
+          </aside>
+
+          <div id="ladder-arena-slot" class="arena-slot"></div>
+        </div>
+      </section>
+
+      <section id="panel-leaderboard" class="cc-panel" role="tabpanel" aria-labelledby="tab-leaderboard" hidden>
+        <section class="glass-card leaderboard-card" data-testid="challenge-leaderboard-tab">
+          <div class="lb-head">
+            <div>
+              <span class="gold-dot"></span>
+              <h2>Live NBA Leaderboard</h2>
+            </div>
+            <p>Your live climb updates your row highlight in real time</p>
+          </div>
+          <p class="ai-watch-level" data-guest-only>Chosen props stay locked until Sign In.</p>
+          <p class="ai-watch-level" data-testid="ai-watching-level-board" data-member-only hidden>AI Watching is on Level <b data-ai-level>1</b>/10. Chosen props stay locked until Sign In.</p>
+          <div class="rankings-block">
+            <h3>10-Level Ladder Rankings</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Player</th>
+                    <th>Current Level</th>
+                    <th>Points</th>
+                    <th>Win Streak</th>
+                    <th>Est. Payout</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboard-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <div id="leaderboard-arena-slot" class="arena-slot">
+          <section class="glass-card arena-card" id="ladder-arena" data-testid="leaderboard-3d-climb">
+            <div class="arena-head">
+              <div>
+                <span class="live-dot"></span>
+                <h2>NBA Ladder Challenge — 10-Level Climb</h2>
+              </div>
+              <div class="arena-meta">
+                <span>Move mouse to orbit 3D view</span>
+                <span id="hud-fps-tier">Tier 1 • Rookie</span>
+              </div>
+            </div>
+            <div class="canvas-shell">
+              <canvas id="ladder-canvas"></canvas>
+              <div class="hud-left">
+                <div id="hud-badge">
+                  <span class="pulse-dot"></span>
+                  <span id="hud-level-status">LEVEL 1 • ROOKIE</span>
+                </div>
+                <div id="hud-main-mult" class="text-emerald-gradient">+1.2x</div>
+                <div class="hud-mult-label">Streak Multiplier</div>
+              </div>
+              <div id="level-popup">
+                <div class="popup-card">
+                  <div id="popup-title" class="text-gold-gradient">LEVEL UP!</div>
+                  <div id="popup-sub">+1.4x STREAK MULTIPLIER</div>
+                </div>
+              </div>
+              <div id="legend-banner" hidden>
+                <div class="legend-banner">
+                  <div class="text-gold-gradient">🏆 LEVEL 10 LEGEND UNLOCKED!</div>
+                  <div>Swish! Full-Court Championship Bonus • x5.0 Multiplier</div>
+                </div>
+              </div>
+              <div class="step-bar">
+                <div id="step-pills"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/ck-site-nav.js" defer></script>
+  <script type="module" src="/challenge-center.js"></script>
+</body>
+</html>

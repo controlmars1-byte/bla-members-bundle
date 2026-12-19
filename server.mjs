@@ -4865,8 +4865,15 @@ async function servePublicPage(req, res, head) {
     return serveStatic("/index.html", req, res, head);
   }
   if (clean === "/props") return redirectPublic(res, "/dashboard#/?member=court-kings");
-  if (clean === "/challenge-center" || clean === "/hub") {
+  if (clean === "/challenge-center") {
+    return serveStatic("/challenge-center.html", req, res, head);
+  }
+  if (clean === "/hub") {
     return serveStatic("/index.html", req, res, head);
+  }
+  if (clean === "/leaders") return redirectPublic(res, "/leaderboard");
+  if (clean === "/leaderboard" || clean === "/leaderboard.html") {
+    return serveStatic("/leaderboard.html", req, res, head);
   }
   if (clean === "/settings") {
     if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");

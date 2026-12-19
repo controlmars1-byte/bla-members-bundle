@@ -45,13 +45,12 @@ async function startServer() {
 }
 
 function assertLanding(html) {
-  assert.match(html, /MASTER/);
-  assert.match(html, /THE ART OF/);
-  assert.match(html, /NBA PROPS/);
+  assert.match(html, /RULE THE COURT\./);
+  assert.match(html, /EVERY COURT HAS A KING\./);
+  assert.doesNotMatch(html, /CLIMB THE LADDER/);
+  assert.match(html, /\/brand\/ck-logo\.png/);
   assert.match(html, /href="\/sign-in"/);
   assert.doesNotMatch(html, /href="\/login"/);
-  assert.match(html, /href="\/signup"/);
-  assert.match(html, /JOIN FREE/);
   assert.match(html, />HOME</);
   assert.match(html, /href="\/dashboard#\/\?member=court-kings"/);
   assert.match(html, />PROPS</);
@@ -67,15 +66,16 @@ function assertLanding(html) {
   assert.match(html, /SIGN IN →/);
   assert.match(html, /SIGN OUT/);
   assert.match(html, /data-notify/);
+  assert.match(html, /data-member-only/);
+  assert.match(html, /PLAY NOW/);
+  assert.match(html, /id="hero-canvas"/);
+  assert.match(html, /Interactive 3D Arena/);
+  assert.match(html, /Preview Every/);
+  assert.match(html, /Live NBA Leaderboard — Top 5/);
+  assert.match(html, /DunkMaster_99/);
+  assert.match(html, /Weekly NBA Ladder Bonus/);
+  assert.match(html, /\/landing\.css/);
   assert.doesNotMatch(html, />Get Started</);
-  assert.match(html, /id="pricing"/);
-  assert.match(html, /FREE TO JOIN/);
-  assert.match(html, /\$0/);
-  assert.match(html, /TIFFANY AI/);
-  assert.match(html, /\$9\.99/);
-  assert.match(html, /#PROPS/);
-  assert.match(html, /#LADDER/);
-  assert.match(html, /2-LEG PARLAYS/);
   assert.doesNotMatch(html, /id="faq"/);
   assert.doesNotMatch(html, /id="how-it-works"/);
   assert.doesNotMatch(html, /Four steps/);
@@ -85,6 +85,8 @@ function assertLanding(html) {
   assert.doesNotMatch(html, /whop/i);
   assert.doesNotMatch(html, /places bets automatically/i);
   assert.doesNotMatch(html, /win rate/i);
+  assert.doesNotMatch(html, /Free Prop Stats, Ladder Challenge leaderboards, and AI Watching levels\./);
+  assert.doesNotMatch(html, /Tiffany AI 2-leg parlays unlock at \$9\.99\/mo after you sign in\./);
 }
 
 test("landing page is served at /, /home, and /landing for signed-out visitors", async () => {
@@ -230,12 +232,13 @@ test("landing source files keep the approved public copy", () => {
   const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   assertLanding(html);
   assert.match(html, /SIGN IN →/);
-  assert.match(html, /Prop Stats/);
-  assert.match(html, /Ladder Challenge leaderboards/);
-  assert.match(html, /COURT KINGZ · Free to join/);
-  assert.match(html, /Gambling Help 1800 858 858/);
-  assert.match(html, /#TIFFANYAI/);
-  assert.match(html, /#2LEGPARLAYS/);
+  assert.match(html, /PLAY NOW/);
+  assert.doesNotMatch(html, /Free Prop Stats, Ladder Challenge leaderboards, and AI Watching levels\./);
+  assert.doesNotMatch(html, /Tiffany AI 2-leg parlays unlock at \$9\.99\/mo after you sign in\./);
+  assert.match(html, /COURT KINGZ/);
+  assert.match(html, /court-kingz.com/);
+  assert.match(html, /id="hero-canvas"/);
+  assert.match(html, /DunkMaster_99/);
   assert.doesNotMatch(html, /Straight answers/);
   assert.doesNotMatch(html, /ALL FEATURES/);
   const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");

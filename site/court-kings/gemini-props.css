@@ -1,0 +1,185 @@
+/* Gemini Props Dashboard skin. Applies only when Emerald & Gold Glass is selected. */
+html[data-ck-props-theme="emerald"],
+html[data-ck-props-theme="emerald"] body {
+  background:
+    radial-gradient(circle at 12% 8%, rgba(52, 211, 153, 0.11), transparent 34%),
+    radial-gradient(circle at 88% 12%, rgba(245, 185, 66, 0.09), transparent 32%),
+    radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.08), transparent 42%),
+    #080d0b !important;
+}
+
+html[data-ck-props-theme="emerald"] .cks-root {
+  color: #f1f5f9;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+html[data-ck-props-theme="emerald"] .cks-header,
+html[data-ck-props-theme="emerald"] .cks-topbar,
+html[data-ck-props-theme="emerald"] .cks-rail,
+html[data-ck-props-theme="emerald"] .cks-main,
+html[data-ck-props-theme="emerald"] .cks-detail,
+html[data-ck-props-theme="emerald"] .cks-drawer,
+html[data-ck-props-theme="emerald"] .ck-prog3d {
+  background: rgba(13, 21, 18, 0.82) !important;
+  border: 1px solid rgba(52, 211, 153, 0.16) !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  backdrop-filter: blur(16px);
+}
+
+html[data-ck-props-theme="emerald"] .cks-search,
+html[data-ck-props-theme="emerald"] .cks-search input,
+html[data-ck-props-theme="emerald"] input[data-act="search"] {
+  background: rgba(2, 6, 23, 0.75) !important;
+  border: 1px solid rgba(52, 211, 153, 0.2) !important;
+  color: #fff !important;
+  border-radius: 12px !important;
+}
+
+html[data-ck-props-theme="emerald"] .cks-btn,
+html[data-ck-props-theme="emerald"] .cks-chip,
+html[data-ck-props-theme="emerald"] .cks-mode-btn {
+  border-color: rgba(52, 211, 153, 0.2) !important;
+}
+
+html[data-ck-props-theme="emerald"] .cks-mode-btn.is-on,
+html[data-ck-props-theme="emerald"] .cks-chip.is-on,
+html[data-ck-props-theme="emerald"] .cks-side-toggle .is-on,
+html[data-ck-props-theme="emerald"] [data-act="side"].is-on {
+  background: #34d399 !important;
+  color: #042414 !important;
+  border-color: #6ee7b7 !important;
+}
+
+html[data-ck-props-theme="emerald"] .cks-game-card {
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.16), rgba(245, 185, 66, 0.08)) !important;
+  border: 1px solid rgba(52, 211, 153, 0.2) !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+}
+html[data-ck-props-theme="emerald"] .cks-game-card.is-active {
+  border-color: rgba(52, 211, 153, 0.72) !important;
+  box-shadow: 0 0 24px rgba(52, 211, 153, 0.26), inset 0 0 18px rgba(52, 211, 153, 0.08) !important;
+}
+html[data-ck-props-theme="emerald"] .cks-game-crown-icon,
+html[data-ck-props-theme="emerald"] .cks-neon-hoop,
+html[data-ck-props-theme="emerald"] .cks-game-card .cks-neon-hoop-art {
+  display: none !important;
+}
+html[data-ck-props-theme="emerald"] .cks-team-badge {
+  background: rgba(2, 6, 23, 0.75) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #fff !important;
+}
+
+html[data-ck-props-theme="emerald"] .cks-table-wrap,
+html[data-ck-props-theme="emerald"] .cks-table {
+  background: transparent !important;
+}
+html[data-ck-props-theme="emerald"] .cks-table thead th {
+  background: rgba(2, 6, 23, 0.45) !important;
+  color: #94a3b8 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+html[data-ck-props-theme="emerald"] .cks-table tbody tr.is-selected,
+html[data-ck-props-theme="emerald"] .cks-table tbody tr.is-active,
+html[data-ck-props-theme="emerald"] .cks-prow.is-selected {
+  background: linear-gradient(90deg, rgba(52, 211, 153, 0.16), rgba(245, 185, 66, 0.06), transparent) !important;
+  box-shadow: inset 3px 0 0 #34d399;
+}
+html[data-ck-props-theme="emerald"] .cks-player-name,
+html[data-ck-props-theme="emerald"] .cks-score {
+  color: #fff !important;
+}
+html[data-ck-props-theme="emerald"] .cks-line,
+html[data-ck-props-theme="emerald"] .cks-prop-line {
+  color: #34d399 !important;
+}
+html[data-ck-props-theme="emerald"] .cks-odds {
+  color: #f5b942 !important;
+}
+
+html[data-ck-props-theme="emerald"] .cks-detail,
+html[data-ck-props-theme="emerald"] .cks-drawer-hero {
+  background: rgba(13, 21, 18, 0.9) !important;
+}
+html[data-ck-props-theme="emerald"] .cks-l10-bar.is-hit,
+html[data-ck-props-theme="emerald"] .cks-bar.is-hit,
+html[data-ck-props-theme="emerald"] .cks-hit-bar {
+  background: linear-gradient(180deg, #6ee7b7, #059669) !important;
+}
+html[data-ck-props-theme="emerald"] .cks-l10-bar.is-miss,
+html[data-ck-props-theme="emerald"] .cks-bar.is-miss {
+  background: rgba(244, 63, 94, 0.45) !important;
+}
+
+html[data-ck-props-theme="emerald"] .ck-prog3d {
+  border-radius: 16px !important;
+}
+html[data-ck-props-theme="emerald"] .ck-prog3d-title strong {
+  color: #f5b942 !important;
+}
+
+html[data-ck-props-theme="emerald"] .cks-slip-fab,
+html[data-ck-props-theme="emerald"] #ck-global-slip-host .cks-slip-fab {
+  background: linear-gradient(135deg, #fcd34d 0%, #f5b942 55%, #d97706 100%) !important;
+  color: #1f1302 !important;
+  box-shadow: 0 12px 36px rgba(245, 185, 66, 0.38) !important;
+}
+
+html[data-ck-props-theme="emerald"] .cks-bcard,
+html[data-ck-props-theme="emerald"] .cks-mcard,
+html[data-ck-props-theme="emerald"] .cks-card-box,
+html[data-ck-props-theme="emerald"] .cks-drawer,
+html[data-ck-props-theme="emerald"] .cks-drawer-hero {
+  background: rgba(13, 21, 18, 0.88) !important;
+  background-image: none !important;
+  border: 1px solid rgba(52, 211, 153, 0.16) !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  color: #f1f5f9 !important;
+}
+html[data-ck-props-theme="emerald"] .cks-qs-chip,
+html[data-ck-props-theme="emerald"] .cks-cat-3d-tab,
+html[data-ck-props-theme="emerald"] .cks-btn,
+html[data-ck-props-theme="emerald"] .cks-fsec-toggle {
+  background: rgba(8, 15, 12, 0.78) !important;
+  background-image: none !important;
+  border: 1px solid rgba(52, 211, 153, 0.2) !important;
+  color: #d1fae5 !important;
+}
+html[data-ck-props-theme="emerald"] .cks-qs-chip.is-on,
+html[data-ck-props-theme="emerald"] .cks-cat-3d-tab.is-on,
+html[data-ck-props-theme="emerald"] .cks-btn.is-on {
+  background: #34d399 !important;
+  color: #042414 !important;
+  border-color: #6ee7b7 !important;
+}
+html[data-ck-props-theme="emerald"] .cks-bcard-stat-box,
+html[data-ck-props-theme="emerald"] .cks-bcard-target {
+  background: rgba(8, 15, 12, 0.72) !important;
+  border: 1px solid rgba(52, 211, 153, 0.13) !important;
+}
+html[data-ck-props-theme="emerald"] .cks-bcard-target-val,
+html[data-ck-props-theme="emerald"] .cks-prop-line {
+  color: #34d399 !important;
+}
+html[data-ck-props-theme="emerald"] .ckx-mode-btn.is-active,
+html[data-ck-props-theme="emerald"] .mb-tab.is-on,
+html[data-ck-props-theme="emerald"] .mb-side-i.is-on {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%) !important;
+  background-image: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%) !important;
+  color: #042414 !important;
+  border-color: #6ee7b7 !important;
+}
+html[data-ck-props-theme="emerald"] .cks-info-dot,
+html[data-ck-props-theme="emerald"] .ckx-what-btn {
+  background: rgba(52, 211, 153, 0.16) !important;
+  color: #6ee7b7 !important;
+  border-color: rgba(52, 211, 153, 0.28) !important;
+}
+
+html.ck-guest .cks-table th:last-child,
+html.ck-guest .cks-table td:last-child,
+html.ck-guest [data-act="toggle-slip"],
+html.ck-guest [data-testid="ck-board-slip-btn"] {
+  display: none !important;
+}

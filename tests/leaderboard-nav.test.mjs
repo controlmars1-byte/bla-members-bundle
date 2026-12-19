@@ -34,3 +34,16 @@ test("bottom navigation is Leaders and Hub, with the Trophy Room and Trophies ta
   assert.doesNotMatch(legacy, /pages = \[[^\]]*trophy-room/);
   assert.match(headerFit, /\.mb-tabbar \.mb-tab span \{[\s\S]*white-space: normal/);
 });
+
+test("Leaders page source includes the Gemini Live NBA Leaderboard board", () => {
+  const boardJs = readFileSync(new URL("../site/ck-leaders-board.js", import.meta.url), "utf8");
+  const boardCss = readFileSync(new URL("../site/ck-leaders-board.css", import.meta.url), "utf8");
+  assert.match(html, /ck-leaders-board\.js/);
+  assert.match(html, /ck-leaders-board\.css/);
+  assert.match(boardJs, /Live NBA Leaderboard/);
+  assert.match(boardJs, /10-Level Ladder Rankings/);
+  assert.match(boardJs, /DunkMaster_99/);
+  assert.match(boardJs, /\/api\/public\/challenge/);
+  assert.match(boardCss, /#34d399/);
+  assert.match(boardCss, /#f5b942|#fcd34d|#fbbf24/);
+});

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-AU" class="ck-ground">
+<html lang="en-AU" class="ck-ground ck-gemini">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -8,7 +8,7 @@
     <meta name="application-name" content="COURT KINGZ" />
     <meta name="description" content="COURT KINGZ: Every Game Has A King. Explore NBA props, live progress, and bankroll and P&amp;L tracking. The site never places bets." />
     <meta property="og:title" content="COURT KINGZ" />
-    <meta name="theme-color" content="#090A0C" />
+    <meta name="theme-color" content="#070e0b" />
     <meta name="apple-mobile-web-app-title" content="COURT KINGZ" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -27,7 +27,9 @@
           document.documentElement.setAttribute('data-theme', s === 'd' ? 'light' : 'oled');
           var th = localStorage.getItem('npb.ck.theme');
           if (th === 'legacy') document.documentElement.setAttribute('data-ck-theme', 'legacy');
-        } catch (e) { document.documentElement.setAttribute('data-mb-style', 'f'); document.documentElement.setAttribute('data-mb-palette', 'violet'); document.documentElement.setAttribute('data-theme', 'oled'); }
+          var pt = localStorage.getItem('npb.ck.propsTheme') || 'emerald';
+          if (pt === 'emerald') document.documentElement.setAttribute('data-ck-props-theme', 'emerald');
+        } catch (e) { document.documentElement.setAttribute('data-mb-style', 'f'); document.documentElement.setAttribute('data-mb-palette', 'violet'); document.documentElement.setAttribute('data-theme', 'oled'); document.documentElement.setAttribute('data-ck-props-theme', 'emerald'); }
       })();
     </script>
     <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); }); }</script>
@@ -46,7 +48,12 @@
     <link rel="stylesheet" href="/public-shell.css">
     <link rel="stylesheet" href="/theme/ck-ground.css">
     <link rel="stylesheet" href="/foundations/header-fit.css">
+    <link rel="stylesheet" href="/ck-leaders-board.css">
     <link rel="stylesheet" href="/theme/ck-prism.css">
+    <link rel="stylesheet" href="/court-kings/gemini-props.css">
+    <script src="/ck-props-theme.js" defer></script>
+    <script src="/ck-leaders-board.js" defer></script>
+    <script src="/gemini-ladder-bridge.js" defer></script>
     <script src="/foundations/accounts.js" defer></script>
     <script src="/public-shell.js" defer></script>
   </head>

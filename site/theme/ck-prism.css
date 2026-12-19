@@ -1187,7 +1187,7 @@ html[data-mb-style="d"] .ckx-set-card :is(.ckx-info-stat-item strong, .ckx-info-
 /* Shared Court Kingz ground theme on public app pages. */
 html.ck-ground body,
 html.ck-public-page body {
-  background: #0b0c10 !important;
+  background: #070e0b !important;
 }
 html.ck-public-page .app-bg,
 html.ck-public-page .app-bg-veil {
@@ -1237,4 +1237,80 @@ html.ck-guest [data-box="ai-watching"],
 html.ck-guest [data-view="live-alerts"],
 html.ck-guest [data-view="ai-watching"] {
   display: none !important;
+}
+
+/* Gemini NBA Ladder palette, glass cards, and Rocket Ladder replacement. */
+:root {
+  --ck-bg: #070e0b;
+  --ck-bg-2: #0d1512;
+  --ck-emerald: #34d399;
+  --ck-gold: #f59e0b;
+}
+html.ck-ground:not([data-mb-style]),
+html.ck-ground:not([data-mb-style]) body,
+html.ck-public-page,
+html.ck-public-page body,
+html[data-ck-props-theme="emerald"],
+html[data-ck-props-theme="emerald"] body {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.14), transparent 38%),
+    radial-gradient(circle at 82% 18%, rgba(245, 185, 66, 0.11), transparent 36%),
+    radial-gradient(circle at 50% 95%, rgba(6, 78, 59, 0.22), transparent 45%),
+    #070e0b !important;
+  color: #f1f5f9;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+html.ck-public-page .mb-box,
+html.ck-public-page .cks-card,
+html.ck-public-page .cks-topbar,
+html.ck-public-page .fm-card,
+html[data-ck-props-theme="emerald"] .mb-box,
+html[data-ck-props-theme="emerald"] .cks-card,
+html[data-ck-props-theme="emerald"] .cks-topbar,
+html.ck-ground .fm-card,
+html.ck-ground .lad-card,
+html.ck-ground .rk-panel,
+html.ck-ground .ck-acc-card {
+  background: rgba(15, 27, 23, 0.78) !important;
+  border: 1px solid rgba(52, 211, 153, 0.18) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  backdrop-filter: blur(16px);
+}
+html.ck-public-page .mb-btn,
+html[data-ck-props-theme="emerald"] .mb-btn,
+html[data-ck-props-theme="emerald"] .cks-btn-gold,
+html.ck-ground .ck-acc-submit,
+html.ck-ground .ck-acc-tabs button.is-on {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%) !important;
+  color: #052e16 !important;
+  border-color: transparent !important;
+}
+html.ck-ground .ck-acc,
+html.ck-accounts-gate .ck-acc {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.14), transparent 38%),
+    radial-gradient(circle at 82% 18%, rgba(245, 185, 66, 0.11), transparent 36%),
+    #070e0b !important;
+}
+.ck-site-nav,
+.ck-public-nav {
+  border-color: rgba(52, 211, 153, 0.18) !important;
+  background: rgba(8, 16, 13, 0.88) !important;
+}
+html.ck-guest [data-testid="rocket-ladder"],
+html.ck-public-page [data-testid="rocket-ladder"],
+[data-testid="rocket-ladder"] {
+  display: none !important;
+}
+.ck-gemini-ladder-bridge {
+  margin: 16px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(52, 211, 153, 0.22);
+  background: rgba(15, 27, 23, 0.82);
+  color: #f1f5f9;
+}
+.ck-gemini-ladder-bridge a {
+  color: #34d399;
+  font-weight: 800;
 }

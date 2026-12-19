@@ -1,25 +1,32 @@
-/* Court Kingz site-wide theme inspired by the DRIBBLE-GROUND poster:
-   charcoal/obsidian surfaces, athletic display type, orange + gold pills, hairline borders. */
+/* Court Kingz site-wide Gemini NBA Ladder theme:
+   dark emerald-obsidian surfaces, emerald + championship gold accents, glass cards. */
 :root {
-  --ck-bg: #0b0c10;
-  --ck-bg-2: #12141a;
-  --ck-ink: #f7f8fb;
-  --ck-muted: #b7beca;
-  --ck-line: rgba(255, 255, 255, 0.16);
-  --ck-orange: #f06423;
-  --ck-gold: #f9d423;
-  --ck-gold-2: #f0b24a;
+  --ck-bg: #070e0b;
+  --ck-bg-2: #0d1512;
+  --ck-ink: #f8fafc;
+  --ck-muted: #94a3b8;
+  --ck-line: rgba(52, 211, 153, 0.18);
+  --ck-orange: #34d399;
+  --ck-gold: #f59e0b;
+  --ck-gold-2: #fbbf24;
 }
 
-html.ck-ground,
-html.ck-ground body {
+html.ck-ground:not([data-mb-style]),
+html.ck-ground:not([data-mb-style]) body,
+html.ck-public-page,
+html.ck-public-page body,
+html[data-ck-props-theme="emerald"],
+html[data-ck-props-theme="emerald"] body {
   background:
-    radial-gradient(900px 520px at 82% 18%, rgba(240, 100, 35, 0.12), transparent 58%),
-    linear-gradient(180deg, #0b0c10 0%, #101218 100%);
+    radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.14), transparent 38%),
+    radial-gradient(circle at 82% 18%, rgba(245, 185, 66, 0.11), transparent 36%),
+    linear-gradient(180deg, #070e0b 0%, #0d1512 50%, #050a08 100%);
   color: var(--ck-ink);
 }
 
-html.ck-ground body::before {
+html.ck-ground:not([data-mb-style]) body::before,
+html.ck-public-page body::before,
+html[data-ck-props-theme="emerald"] body::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -44,10 +51,12 @@ html.ck-ground body::before {
   margin: 12px 16px 0;
   padding: 10px 16px;
   border: 1px solid var(--ck-line);
-  background: rgba(11, 12, 16, 0.88);
+  background: rgba(8, 16, 13, 0.88);
   color: var(--ck-ink);
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }
+.ck-site-brand .ck-logo,
+.ck-public-brand .ck-logo { width: 30px; height: auto; display: block; }
 .ck-site-brand {
   display: flex;
   align-items: center;
@@ -105,33 +114,45 @@ html.ck-ground body::before {
 .ck-site-bell[hidden],
 .ck-site-nav [hidden] { display: none !important; }
 
-html.ck-ground .mb-shell,
-html.ck-ground .mb-main,
-html.ck-ground .cks-root,
+html.ck-ground:not([data-mb-style]) .mb-shell,
+html.ck-ground:not([data-mb-style]) .mb-main,
+html.ck-ground:not([data-mb-style]) .cks-root,
+html.ck-public-page .mb-shell,
+html.ck-public-page .mb-main,
+html.ck-public-page .cks-root,
+html[data-ck-props-theme="emerald"] .mb-shell,
+html[data-ck-props-theme="emerald"] .mb-main,
+html[data-ck-props-theme="emerald"] .cks-root,
 html.ck-ground .fm-wrap,
 html.ck-ground .lad,
 html.ck-ground .rk {
   color: var(--ck-ink);
 }
-html.ck-ground .mb-box,
-html.ck-ground .cks-card,
-html.ck-ground .cks-topbar,
+html.ck-public-page .mb-box,
+html.ck-public-page .cks-card,
+html.ck-public-page .cks-topbar,
+html[data-ck-props-theme="emerald"] .mb-box,
+html[data-ck-props-theme="emerald"] .cks-card,
+html[data-ck-props-theme="emerald"] .cks-topbar,
 html.ck-ground .fm-card,
 html.ck-ground .lad-card,
 html.ck-ground .rk-panel,
 html.ck-ground .ck-acc-card {
-  background: rgba(18, 20, 26, 0.88) !important;
+  background: rgba(15, 27, 23, 0.78) !important;
   border: 1px solid var(--ck-line) !important;
   box-shadow: none !important;
 }
-html.ck-ground .mb-box-h,
-html.ck-ground .cks-player-name,
-html.ck-ground h1,
-html.ck-ground h2 {
+html[data-ck-props-theme="emerald"] .mb-box-h,
+html[data-ck-props-theme="emerald"] .cks-player-name,
+html.ck-ground:not([data-mb-style]) h1,
+html.ck-ground:not([data-mb-style]) h2,
+html[data-ck-props-theme="emerald"] h1,
+html[data-ck-props-theme="emerald"] h2 {
   letter-spacing: -0.04em;
 }
-html.ck-ground .mb-btn,
-html.ck-ground .cks-btn-gold,
+html.ck-public-page .mb-btn,
+html[data-ck-props-theme="emerald"] .mb-btn,
+html[data-ck-props-theme="emerald"] .cks-btn-gold,
 html.ck-ground .ck-acc-submit,
 html.ck-ground .ck-acc-tabs button.is-on {
   background: linear-gradient(90deg, var(--ck-gold), var(--ck-orange)) !important;
@@ -140,8 +161,9 @@ html.ck-ground .ck-acc-tabs button.is-on {
 }
 html.ck-ground .ck-acc {
   background:
-    radial-gradient(720px 420px at 80% 10%, rgba(240, 100, 35, 0.16), transparent 58%),
-    linear-gradient(180deg, #0b0c10 0%, #12141a 100%) !important;
+    radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.14), transparent 38%),
+    radial-gradient(circle at 82% 18%, rgba(245, 185, 66, 0.11), transparent 36%),
+    linear-gradient(180deg, #070e0b 0%, #0d1512 50%, #050a08 100%) !important;
   padding-top: 88px;
 }
 html.ck-ground .ck-acc-card {
