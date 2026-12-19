@@ -869,16 +869,6 @@
   & .ckai-eyebrow {
     color: #f5c451 !important;
   }
-  & .bla-group-tabs {
-    background: linear-gradient(165deg, #2c2254 0%, #18102e 100%) !important;
-    border: 1px solid rgba(214, 206, 255, 0.28) !important;
-    color: #f6f4ff !important;
-  }
-  & .bla-gtab:not(.is-on) {
-    background: rgba(255, 255, 255, 0.06) !important;
-    color: rgba(232, 228, 255, 0.88) !important;
-    border-color: rgba(214, 206, 255, 0.18) !important;
-  }
 }
 
 /* ==========================================================================
@@ -1067,4 +1057,129 @@ html:has(link[href$="city.css"]):not([data-ck-theme="legacy"]) {
   :is(html[data-mb-style][data-mb-palette]):not([data-ck-theme="legacy"]) .rk-start {
     transition: none;
   }
+}
+
+/* ==========================================================================
+   7. GLASS SETTINGS ON A PHONE
+   Settings cards stay the light frosted Glass surface. Arena, Pro, Neon
+   and Black & Gold are not targeted.
+   ========================================================================== */
+
+html[data-mb-style="d"] .ckx-settings-tabs {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+html[data-mb-style="d"] .ckx-settings-tab {
+  color: #1e293b;
+}
+
+html[data-mb-style="d"] .ckx-settings-tab.is-on {
+  color: #ffffff;
+}
+
+html[data-mb-style="d"] .ckx-set-card {
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.74) 0%, rgba(248, 250, 252, 0.62) 55%, rgba(241, 245, 249, 0.7) 100%);
+  color: #0f172a;
+  box-shadow:
+    0 5px 0 rgba(15, 23, 42, 0.06),
+    0 14px 28px -12px rgba(15, 23, 42, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+
+html[data-mb-style="d"] .ckx-set-card :is(h3, .ckx-set-sub, .mb-set-h, .mb-small, .fa-name, .ckx-currency-row, .ckx-currency-row label, .cur-note) {
+  color: #1e293b;
+}
+
+html[data-mb-style="d"] .ckx-set-card h3 {
+  color: #0f172a;
+}
+
+html[data-mb-style="d"] .ckx-set-card .ckx-eyebrow {
+  color: #8a5a00;
+}
+
+html[data-mb-style="d"] .ckx-set-card .mb-style-btn {
+  color: #1e293b;
+}
+
+html[data-mb-style="d"] .ckx-set-card .mb-style-btn.is-on {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+}
+
+html[data-mb-style="d"] .ckx-set-card .fa-pal {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+
+html[data-mb-style="d"] .ckx-set-card .cur-select {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(15, 23, 42, 0.28);
+  color: #0f172a;
+}
+
+html[data-mb-style="d"] .fa-name input {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(15, 23, 42, 0.2);
+  color: #0f172a;
+  -webkit-text-fill-color: #0f172a;
+}
+
+html[data-mb-style="d"] .fa-name input::placeholder {
+  color: #475569;
+  opacity: 1;
+}
+
+html[data-mb-style="d"] .ckx-set-card .ckx-set-link-btn {
+  background: linear-gradient(180deg, #ffe08a 0%, #f0b429 100%);
+  border-color: rgba(122, 78, 0, 0.45);
+  color: #6b3f00;
+}
+
+html[data-mb-style="d"] .ckx-set-card .bla-set-i {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+
+html[data-mb-style="d"] .ckx-set-card .bla-group-tabs {
+  background: rgba(255, 255, 255, 0.5);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+html[data-mb-style="d"] .ckx-set-card .bla-gtab:not(.is-on) {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(15, 23, 42, 0.1);
+  color: #1e293b;
+}
+
+html[data-mb-style="d"] .ckx-set-card .bla-gtab.is-on {
+  color: #101218;
+}
+
+html[data-mb-style="d"] .ckx-set-card :is(.ckx-info-panel, .ckx-info-stat-item, .ckx-example-callout) {
+  background: rgba(255, 255, 255, 0.66);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+
+html[data-mb-style="d"] .ckx-set-card .ckx-info-tab:not(.is-on) {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #1e293b;
+}
+
+html[data-mb-style="d"] .ckx-set-card .ckx-info-tab.is-on {
+  color: #101218;
+}
+
+html[data-mb-style="d"] .ckx-set-card :is(.ckx-info-stat-item strong, .ckx-info-stat-item p) {
+  color: #0f172a;
 }

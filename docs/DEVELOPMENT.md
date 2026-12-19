@@ -1,13 +1,24 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 18 Dec 2026 (purple Settings cards and progress dock). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (purple Settings cards with Glass readability and the Leaders tab). Keep this file current: update it in the same PR as your change.
 
 ## Purple performance fields and progress dock — 18 Dec 2026
 
 - On the violet page, Glass / light was leaving the six Performance & Challenges fields (Starting Bankroll, Current Virtual Bankroll, Unit Size, Hard Budget Left, Pending / Confirmed, Confirmed Hit Rate) as light grey cards with white value strips. Those fields now use the same purple glass, border, radius and lip as the other cards, with white values and lavender labels.
 - The challenge card under those fields (Live 3PM Challenge & Rocket Ladder Challenge), its inner boxes, the AI hero, steps, Grok box, list rows and challenge strip use that same purple glass. Copy stays light. Gold rims, kickers and gold buttons stay gold.
-- Nested group tabs (`.bla-group-tabs` and inactive `.bla-gtab`) use the purple glass instead of the white Glass fill.
 - The Court Kings My Progress dock, its metric tiles, and the since-start cards inside the drawer use that same purple glass. Chart captions and axis labels stay light so they remain readable. The legacy light theme is unchanged.
+- Glass Settings cards, group tabs, and the Glass prop feed keep the light frosted surfaces and dark readable text from the Glass phone contrast work. `ck-prism.css` stays the final stylesheet with no query string.
+
+## Glass prop feed and breakdown on phones — 19 Dec 2026
+
+- In Glass only (`data-mb-style="d"`), the Court Kings search, filters, and toolbar use a light frosted surface so they sit with the pale player cards.
+- Rank, team, prop line, minutes, Role Rising, and the Zones dash on those cards are dark enough to read. The prop breakdown hero stays dark, with a white player name and a light matchup line.
+- Arena, Pro, Neon, and Black & Gold are unchanged. `ck-prism.css` stays the final stylesheet with no query string.
+
+## Glass Settings cards on phones — 18 Dec 2026
+
+- Glass stays in the mobile Visual style row. A saved Glass style, or `?style=d`, still applies Glass on a phone.
+- In Glass only (`data-mb-style="d"`), Settings cards use the same translucent light frosted surface as the mobile player cards. Odds, currency, display-name, Live Viewing, Tools and Help copy is dark on that surface. The display-name field matches the card instead of the near-black input fill. Arena, Pro, Neon and Black & Gold are unchanged.
 
 ## Compact progress contrast and Settings home — 18 Dec 2026
 
@@ -32,7 +43,7 @@ A phone/desktop/TV audit (360, 390, 1440, 1280×720 and 1920×1080, test account
 
 ## Website foundation addition — 10 Dec 2026 (ChatGPT)
 
-The owner authorized an additive minimum website layout with replaceable artwork. `site/foundations/` contains the Challenge Centre, live 3PM hoop, One-Way Middling ladder layout, futuristic Trophy Room, local Creator Studio draft and Avatar Garage. The existing compiled members app remains in place and mounts these screens through its own navigation. See `docs/foundations/BUILD-HANDOFF.md` for routes, current adapters and remaining rules.
+The owner authorized an additive minimum website layout with replaceable artwork. `site/foundations/` contains the Challenge Centre, live 3PM hoop, One-Way Middling ladder layout, local Creator Studio draft and Avatar Garage. The Trophy Room museum and its Trophies tab are removed. The bottom navigation item in that position is labelled Leaders and opens the existing Boost Points Leaderboard. Hub stays the next tab. The existing compiled members app remains in place and mounts these screens through its own navigation. See `docs/foundations/BUILD-HANDOFF.md` for routes, current adapters and remaining rules.
 
 The live hoop uses the existing authenticated NBA proxy for aggregate counts. A member's accepted line controls green success markers independently from the round goal. No accepted-entry or approved-round API is invented: those fields remain pending until connected to authoritative records. The foundation does not place or settle entries, change balances, issue cards or activate paid features. One-Way ladder progress waits for confirmed legs.
 
@@ -46,7 +57,7 @@ Admins can add or clear a card price through `PUT /api/admin/research-card`. Pri
 
 ## Shared member dashboard
 
-The original member app is the entry point for Challenge Centre, 3PM Live Hoop, Trophy Room and AI Watching. Foundation deep links forward to the equivalent member view and use the same member sign-in. Creator Studio, Avatar Garage and the challenge guide are available under Settings. AI Watching renders the existing member watch list and Today's props below its alert feed. The watch list still uses its existing permission check and published data.
+The original member app is the entry point for Challenge Centre, 3PM Live Hoop, the Leaderboard and AI Watching. Foundation deep links forward to the equivalent member view and use the same member sign-in. Old Trophy Room links (`#/?member=trophy-room` and `#trophy-room`) open the Leaderboard. Creator Studio, Avatar Garage and the challenge guide are available under Settings. AI Watching renders the existing member watch list and Today's props below its alert feed. The watch list still uses its existing permission check and published data.
 
 Neon is an optional device-local visual style in the existing settings picker. Desktop TV keeps its own existing style and is gated using the same viewport breakpoint as the members app.
 

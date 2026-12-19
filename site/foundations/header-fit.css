@@ -4,6 +4,24 @@
    Tablets 701–899px: the email label pushed Sign out 17px past the edge.
    Same controls, same order, same colours: only spacing and the tagline give way. */
 
+/* Phone bottom nav: show the full Leaders and Hub labels. */
+@media (max-width: 1023px) {
+  .mb-tabbar .mb-tab {
+    font-size: 9px;
+    letter-spacing: 0;
+    line-height: 1.05;
+    min-height: 58px;
+    padding: 6px 1px;
+  }
+  .mb-tabbar .mb-tab span {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    max-width: 100%;
+    text-align: center;
+  }
+}
+
 @media (max-width: 480px) {
   .mb-top { gap: 4px; padding-left: 8px; padding-right: 8px; }
   .mb-top .mb-head-menus { gap: 4px; }
