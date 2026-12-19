@@ -1,6 +1,11 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (removed the Day 3 Ladder Challenge Results card; 3PM Challenge removal kept). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (Court Kings shortcuts bar and Filters & sorting order). Keep this file current: update it in the same PR as your change.
+
+## Court Kings shortcuts bar and Sort by order — 19 Dec 2026
+
+- The Court Kings shortcuts bar under the game cards no longer shows the `Shortcuts:` / `Quick start:` label. The shortcut buttons stay in place and start at the left of the bar on phone and desktop, including Glass.
+- In Filters & sorting, `Sort by` is the first section, directly above `Category`, in both Beginner and Pro. Sort options, Reset, and the rest of the filter sections are unchanged.
 
 ## Challenge Centre — 18 Dec 2026
 

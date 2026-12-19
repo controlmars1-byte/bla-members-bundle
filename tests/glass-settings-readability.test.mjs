@@ -38,7 +38,8 @@ test("Glass prop feed cards and search bar keep dark readable text", () => {
   assert.match(boardCss, /html\[data-mb-style="d"\] \.cks-mcard \.cks-warn-rising[\s\S]*color: #065f46 !important/);
   assert.match(boardCss, /html\[data-mb-style="d"\] \.cks-mcard-metrics b\.cks-neu \{[\s\S]*color: #1e293b !important/);
   assert.match(boardCss, /html\[data-mb-style="d"\] \.cks-search-filter-row[\s\S]*color: #0f172a !important/);
-  assert.match(boardCss, /html\[data-mb-style="d"\] \.cks-qs-label[\s\S]*color: #1e293b !important/);
+  assert.match(boardCss, /html\[data-mb-style="d"\] \.cks-qs-chip,[\s\S]*color: #0f172a !important/);
+  assert.equal(boardCss.includes('.cks-qs-label'), false);
   assert.equal(boardCss.includes('html[data-mb-style="f"] .cks-mcard .cks-neu'), false);
   assert.equal(boardCss.includes('html[data-mb-style="n"] .cks-mcard .cks-neu'), false);
 });
