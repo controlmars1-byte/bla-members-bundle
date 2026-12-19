@@ -47,7 +47,7 @@
 
   function cardHtml(card) {
     const outcome = outcomeOf(card);
-    const legs = (card.legs || []).map((leg) => `<div class="leg-card">${esc([leg.player, leg.line, leg.market, leg.game, leg.odds ? Number(leg.odds).toFixed(2) : null].filter(Boolean).join(" · "))}</div>`).join("");
+    const legs = (card.legs || []).map((leg, index) => `<div class="leg-card" data-parlay-leg="${index + 1}">${esc([leg.player, leg.line, leg.market, leg.game, leg.odds ? Number(leg.odds).toFixed(2) : null].filter(Boolean).join(" · "))}</div>`).join("");
     const stats = [
       card.date ? `Date ${fmtDate(card.date)}` : null,
       card.game || null,
@@ -56,8 +56,9 @@
       card.returnAud != null ? `Return A$${Number(card.returnAud).toFixed(2)}` : null,
       card.units != null ? `${Number(card.units).toFixed(2)} U` : null,
     ].filter(Boolean).join(" · ");
-    return `<div class="leg-card">
-      <div class="text-[11px] font-extrabold uppercase ${outcomeClass(outcome)}">${card.day ? "Day " + esc(card.day) + " · " : ""}${esc(outcome)}</div>
+    const kind = (card.legs || []).length > 1 ? " · 2-leg parlay" : "";
+    return `<div class="leg-card" data-ladder-day="${esc(card.day || "")}" data-outcome="${esc(outcome)}">
+      <div class="text-[11px] font-extrabold uppercase ${outcomeClass(outcome)}">${card.day ? "Day " + esc(card.day) + " · " : ""}${esc(outcome)}${kind}</div>
       ${stats ? `<div class="text-[12px] text-white mt-1">${esc(stats)}</div>` : ""}
       <div class="mt-2 flex flex-col gap-2">${legs || esc((card.labels || []).join(" + "))}</div>
       ${card.note ? `<p class="text-[11px] text-white mt-2">${esc(card.note)}</p>` : ""}
@@ -93,8 +94,8 @@
     const tier = tiffany.tier || "Sixth Man";
     document.getElementById("tiffany-level").textContent = `Rocket Ladder Level ${level} · ${tier}`;
     document.getElementById("resulted-level").textContent = `Level ${level} · ${tier}`;
-    const pending = tiffany.pendingSlot || (tiffany.lastThreeProps || []).find((card) => outcomeOf(card) === "PENDING") || tiffany.pendingBet;
-    const resultedProps = (tiffany.lastThreeProps || []).filter((card) => outcomeOf(card) !== "PENDING");
+    const pending = tiffany.pendingSlot || (tiffany.betHistory || tiffany.lastThreeProps || []).find((card) => outcomeOf(card) === "PENDING") || tiffany.pendingBet;
+    const resultedProps = (tiffany.betHistory || tiffany.lastThreeProps || tiffany.resultedBets || []).filter((card) => outcomeOf(card) !== "PENDING");
     document.getElementById("tiffany-last-three").innerHTML = pendingSlotHtml(pending, level) + (resultedProps.map(cardHtml).join("") || "");
     document.getElementById("tiffany-parlay").innerHTML = pendingSlotHtml(pending, level);
     const history = tiffany.betHistory || tiffany.days || [];

@@ -70,7 +70,8 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /Start Your Own Ladder Challenge/);
   assert.match(html, /1% of Port/);
   assert.match(html, /2% of Port/);
-  assert.match(html, /Ai_Tiffany Rocket Ladder · Last 3 Props/);
+  assert.match(html, /AI Tiffany Rocket Ladder Props/);
+  assert.doesNotMatch(html, /Last 3 Props/);
   assert.match(html, /Current Pending Picks/);
   assert.match(html, /Next Auto-Prepared Ladder Slip/);
   assert.match(html, /never places real bets automatically/);
@@ -104,7 +105,16 @@ test("official Rocket Ladder is Level 5 with last 3 Ai_Tiffany props and pending
     assert.equal(official.lastThreeProps[0].odds, 1.5);
     assert.ok(official.lastThreeProps[0].odds >= official.minCombinedOdds);
     assert.equal(official.minCombinedOdds, 1.5);
+    assert.equal(official.lastThreeProps.length, 5);
+    assert.deepEqual(official.lastThreeProps.map((card) => card.day), [5, 4, 3, 2, 1]);
     assert.ok(official.lastThreeProps.slice(1).every((card) => card.outcome === "HIT"));
+    assert.equal(official.lastThreeProps[4].legs[0].player, "Neemias Queta");
+    assert.equal(official.lastThreeProps[4].legs[1].player, "Jayson Tatum");
+    assert.equal(official.lastThreeProps[3].legs[0].player, "Nikola Jokić");
+    assert.equal(official.lastThreeProps[3].legs[1].player, "Domantas Sabonis");
+    assert.equal(official.lastThreeProps[2].legs[0].player, "Victor Wembanyama");
+    assert.equal(official.lastThreeProps[2].legs[1].player, "Stephon Castle");
+    assert.equal(official.betHistory.length, 5);
     assert.equal(official.pendingPicks.length, 1);
     assert.equal(official.pendingPicks[0].outcome, "PENDING");
     assert.equal(official.pendingPicks[0].legs.length, 1);

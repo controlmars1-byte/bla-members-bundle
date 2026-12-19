@@ -3676,6 +3676,8 @@ async function ckFollowedLadderView(kv2, follow, official) {
       tier: official.tier,
       pendingBet,
       lastThreeProps: official.lastThreeProps || [],
+      betHistory: official.betHistory || official.days || [],
+      resultedBets: official.resultedBets || [],
       joinedAtLevel: follow.joinedAtLevel || official.level,
       prizeEligible: follow.prizeEligible === true && (follow.joinedAtLevel || official.level) === 1,
       prizeNotice: ckPrizeNotice(follow.joinedAtLevel || official.level, follow.prizeEligible === true && (follow.joinedAtLevel || official.level) === 1),

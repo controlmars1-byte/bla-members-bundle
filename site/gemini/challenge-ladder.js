@@ -15,20 +15,26 @@
   }
 
   function cardHtml(card) {
-    const legs = (card.legs || []).map((leg) => {
+    const legs = (card.legs || []).map((leg, index) => {
       const label = [leg.player, leg.line, leg.market].filter(Boolean).join(" · ");
       const meta = [leg.game, leg.odds ? Number(leg.odds).toFixed(2) : null, leg.book, leg.availability].filter(Boolean).join(" · ");
-      return `<div class="rounded-lg bg-slate-950/70 border border-emerald-400/20 px-3 py-2">
+      return `<div class="rounded-lg bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="${index + 1}">
         <div class="font-bold text-white">${esc(label || (card.labels || []).join(" + "))}</div>
         <div class="text-[11px] text-emerald-200">${esc(meta)}</div>
       </div>`;
     }).join("");
     const raw = String(card.outcome || card.statResult || card.result || "PENDING").toUpperCase();
     const outcome = raw === "WON" || raw === "WIN" || raw === "HIT" ? "HIT" : (raw === "PENDING" ? "PENDING" : raw);
-    const title = `Day ${card.day || "—"} · ${card.date || "Published"} · ${outcome}`;
-    return `<div class="rounded-xl border border-amber-400/25 bg-emerald-950/40 p-3">
-      <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">${esc(title)}</div>
-      <div class="text-[12px] text-white mt-1">${esc(card.game || "")}</div>
+    const kind = (card.legs || []).length > 1 ? " · 2-leg parlay" : "";
+    const stake = [
+      card.stakeAud != null ? `Stake A$${Number(card.stakeAud).toFixed(2)}` : null,
+      card.returnAud != null ? `Return A$${Number(card.returnAud).toFixed(2)}` : null,
+      card.odds ? `Odds ${Number(card.odds).toFixed(2)}` : null,
+    ].filter(Boolean).join(" · ");
+    const title = `Day ${card.day || "—"} · ${card.date || "Published"} · ${outcome}${kind}`;
+    return `<div class="rounded-xl border border-amber-400/25 bg-emerald-950/40 p-3" data-ladder-day="${esc(card.day || "")}" data-outcome="${esc(outcome)}">
+      <div class="text-[11px] font-extrabold uppercase tracking-wider ${outcome === "HIT" ? "text-emerald-300" : outcome === "PENDING" ? "text-amber-200" : "text-amber-200"}">${esc(title)}</div>
+      <div class="text-[12px] text-white mt-1">${esc([card.game, stake].filter(Boolean).join(" · "))}</div>
       <div class="mt-2 flex flex-col gap-1.5">${legs || `<div class="text-white">${esc((card.labels || []).join(" + ") || "No published legs")}</div>`}</div>
       ${card.note ? `<p class="text-[11px] text-white mt-2">${esc(card.note)}</p>` : ""}
     </div>`;
@@ -86,7 +92,8 @@
     paintFollowedLadder(follow.followedLadder);
     if (follow.following && follow.followedLadder) {
       const pending = follow.followedLadder.pendingBet;
-      const resulted = (follow.followedLadder.lastThreeProps || []).filter((card) => String(card.outcome || "").toUpperCase() !== "PENDING");
+      const history = follow.followedLadder.betHistory || follow.followedLadder.lastThreeProps || [];
+      const resulted = history.filter((card) => String(card.outcome || "").toUpperCase() !== "PENDING");
       renderCards(lastThreeEl, pending ? [pending, ...resulted] : resulted, "No published ladder props yet.");
       renderCards(pendingEl, pending ? [pending] : [], "No pending ladder picks.");
     }
@@ -168,7 +175,8 @@
     if (official.ok) {
       state.tiffanyLevel = official.json.level || 4;
       const pending = official.json.pendingSlot || (official.json.pendingPicks || [])[0] || { day: official.json.level, outcome: "PENDING", placeholder: true, note: `Level ${official.json.level || 5} pending next pick`, legs: [] };
-      const resulted = (official.json.lastThreeProps || []).filter((card) => String(card.outcome || "").toUpperCase() !== "PENDING");
+      const history = official.json.betHistory || official.json.lastThreeProps || official.json.days || [];
+      const resulted = history.filter((card) => String(card.outcome || "").toUpperCase() !== "PENDING");
       renderCards(lastThreeEl, [pending, ...resulted], "No published Ai_Tiffany ladder props yet.");
       renderCards(pendingEl, [pending], "No pending Ai_Tiffany ladder picks.");
       if (window.CKLevelCards && !document.querySelector("[data-level-card]")) {
