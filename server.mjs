@@ -3471,7 +3471,7 @@ async function ckBuildPublicLeaderboards(kv2) {
     const bankroll = start + units * unit;
     const personal = await kv2.get("ladder/personal/" + id) || {};
     const copy = await kv2.get("ladder/copy/" + id) || {};
-    const started = ckStakePctOf(personal.stakePct) === 1 || ckStakePctOf(personal.stakePct) === 2 || personal.startCoins === 50 || personal.startCoins === 100;
+    const started = ckStakePctOf(personal.stakePct) === 1 || ckStakePctOf(personal.stakePct) === 2 || !!ckStartCoinsOf(personal.startCoins);
     const memberLevel = started ? Math.max(1, Math.min(10, Number(personal.level) || 1)) : 1;
     const names = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
     const completedRuns = Number(personal.completedLadders) || 0;
@@ -3650,6 +3650,10 @@ function ckStakePctOf(value) {
   if (n === 2 || n === 0.02 || n === "2%" || n === "2") return 2;
   return 0;
 }
+function ckStartCoinsOf(value) {
+  const n = Number(value);
+  return n === 50 || n === 100 || n === 150 ? n : 0;
+}
 var CK_MIN_LADDER_ODDS = 1.5;
 function ckCombinedOdds(legs, fallback) {
   const published = Number(fallback);
@@ -3765,8 +3769,9 @@ async function ckOfficialLadderState(kv2) {
 }
 function ckPersonalLadderView(row, bankroll, currency, official) {
   const stakePct = ckStakePctOf(row && row.stakePct);
-  const started = stakePct === 1 || stakePct === 2;
-  const startingStake = started ? r2(row.startingStake || bankroll * (stakePct / 100)) : 0;
+  const startCoins = ckStartCoinsOf(row && row.startCoins);
+  const started = stakePct === 1 || stakePct === 2 || !!startCoins;
+  const startingStake = started ? r2(row.startingStake || startCoins || bankroll * (stakePct / 100)) : 0;
   const balance = started ? r2(typeof row.balance === "number" ? row.balance : startingStake) : 0;
   const level = started ? Math.max(1, Math.min(10, Number(row.level) || 1)) : 1;
   const names = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
@@ -3776,6 +3781,7 @@ function ckPersonalLadderView(row, bankroll, currency, official) {
   return {
     started,
     stakePct: started ? stakePct : 0,
+    startCoins: started ? startCoins : 0,
     bankroll: r2(bankroll),
     currency: currency || "USD",
     stake1: r2(bankroll * 0.01),
@@ -3983,6 +3989,27 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     const action = b && b.action;
     let row = await kv2.get(key) || {};
     if (action === "start") {
+      if (b && b.startCoins != null && b.startCoins !== "") {
+        const startCoins = ckStartCoinsOf(b.startCoins);
+        if (!startCoins) return deny(400, "Choose 50, 100, or 150 starting coins. 150 is the maximum.");
+        row = {
+          startCoins,
+          startingStake: startCoins,
+          balance: startCoins,
+          level: 1,
+          streak: 0,
+          pnl: 0,
+          completedLadders: Number(row.completedLadders) || 0,
+          picks: [],
+          history: [{ at: now.toISOString(), action: "start", startCoins, startingStake: startCoins, level: 1 }],
+          allowCopy: !!row.allowCopy,
+          joinedAtLevel: 1,
+          prizeEligible: true,
+          startedAt: now.toISOString(),
+        };
+        await kv2.set(key, row);
+        return json2(200, ckPersonalLadderView(row, bankroll, currency, official));
+      }
       const stakePct = ckStakePctOf(b.stakePct ?? b.pct ?? b.startPct);
       if (stakePct !== 1 && stakePct !== 2) return deny(400, "Choose 1% or 2% of your port (bankroll).");
       const cap = await ckMemberBankroll(kv2, user, now);
@@ -4015,7 +4042,7 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
       await kv2.set("ladder/copy/" + user.id, { allowCopy: !!row.allowCopy, updatedAt: now.toISOString() });
       return json2(200, ckPersonalLadderView(row, bankroll, currency, official));
     }
-    if (!ckStakePctOf(row.stakePct)) return deny(409, "Start your personal ladder with 1% or 2% of your port first.");
+    if (!ckStakePctOf(row.stakePct) && !ckStartCoinsOf(row.startCoins)) return deny(409, "Start your personal ladder with 50, 100, or 150 coins first.");
     if (action === "record") {
       const result = String(b.result || "").toUpperCase();
       if (!["WON", "LOST", "VOID"].includes(result)) return deny(400, "Mark the ladder slip WON, LOST, or VOID.");
