@@ -8,6 +8,26 @@ Last updated: 19 Dec 2026 (Props type dialed to ~1.45×, HD cartoon NBA player D
 - NBA player headshot DPs keep the 2× sizes from #302 and now load HD sources: ESPN full PNG `https://a.espncdn.com/i/headshots/nba/players/full/{espnId}.png` (600×436), then combiner `w=512&h=372`, then the previous `w=192&h=140` fallback. NBA CDN `1040x760` uses a different player-id space, so ESPN ids stay on the ESPN CDN.
 - Player DPs only (`.cks-avatar-img`) get a cel-shaded cartoon treatment: 9-step SVG posterize, saturation/contrast pop, a comic ink contour from edge detection, and a circular comic rim. Member/user profile avatars stay untouched.
 
+## AI Tiffany Rocket Ladder props restore — 19 Dec 2026
+
+- AI Tiffany’s Rocket Ladder props box on `/bot` and `/challenge-center` no longer slices history to the last 3 cards. The box is titled **AI Tiffany Rocket Ladder Props** and shows all 5 published rungs: Day 5 **PENDING** Dyson Daniels 8+ Rebounds at $1.50 first, then Day 4, Day 3, Day 2, and Day 1 as **HIT** with every parlay leg visible.
+- Day 1 Queta 3+ / Tatum 4+ 2PM ($50 → $70), Day 2 Jokić 18+ / Sabonis AR 16+ ($70 → $131.60), Day 3 Wembanyama 40+ PRA / Castle 4+ assists, and Day 4 Kessler double-double / Wembanyama 8+ made two-pointers stay completed. Day 3 now publishes structured slip legs so both players render as separate cards. Settled badges stay **HIT**, never **WON**.
+
+## Rocket Ladder Leaderboard on Challenge Center — 19 Dec 2026
+
+- `/challenge-center` keeps the Rocket Ladder NFT Card Prizes deck, then the panels underneath. AI Tiffany’s Rocket Ladder Props box still shows Day 5 Dyson Daniels 8+ Rebounds at 1.50 as **PENDING**, with **HIT** badges on settled wins.
+- The column that held **Current Pending Picks** and **Next Auto-Prepared Ladder Slip** now shows only the two-half **Rocket Ladder Leaderboard**: Current Pending Picks is removed, and Next Auto-Prepared Ladder Slip is replaced by the board. Top half lists Active Climbers on Levels 7–10. Bottom half lists Top 10 all-time Level 10 finishers by completions, then current level, then coins, with a `3×` / `3 runs` pill.
+- Member names open the resulted-bets history drawer. Each row has a **Follow** button that starts a 100-coin follow entry, clamped to the member’s stake cap and pot, compounds from the joined level, and stores `prizeEligible: false` plus `nftEligible: false` when `joinedAtLevel > 1`.
+- The board refreshes from `/api/public/leaderboards` after follow actions, and again whenever the shared live SSE refresh reloads `/bot` or `/challenge-center`.
+- `/bot` keeps the same two-half board beside AI Tiffany Rocket Ladder Props, plus the existing AI Tiffany NFT Card Prizes deck.
+
+## Live data refresh — 19 Dec 2026
+
+- `GET /api/live-version` returns a cheap etag/version snapshot. Clients send `If-None-Match` and receive `304` when props, picks, bets, Rocket Ladder, bot, or leaderboard state is unchanged.
+- `GET /api/live-events` is a Server-Sent Events stream with a hello snapshot, change broadcasts, and heartbeat comments. Connections, heartbeat timers, and listeners are cleared on request close so `npm test` can shut the server down.
+- `site/gemini/ck-live-refresh.js` connects to the event stream, reconnects automatically, falls back to 15-second polling while the tab is visible, pauses while hidden, and refreshes immediately on `visibilitychange` / `focus`.
+- `/dashboard`, `/bot`, `/challenge-center`, `/leaderboard`, and `/profile` re-render live data in place while keeping scroll position, the active tab, filters, open modals, and focused text inputs.
+
 ## Top menu bar blended into the site background — 19 Dec 2026
 
 - The shared top nav on landing, Props/dashboard, Bot, Challenge Center, Leaderboard, Profile, Settings, and Hub is transparent so it sits on the same green page canvas. Logo, menu items, and the member name stay visible with no black strip, bottom hairline, or bar shadow.
@@ -24,7 +44,7 @@ Last updated: 19 Dec 2026 (Props type dialed to ~1.45×, HD cartoon NBA player D
 
 ## Tabbed Bot page, Resulted Bets, and Follow Bet — 19 Dec 2026
 
-- `/bot` uses four tabs: **AI Tiffany**, **Resulted Bets**, **Your Bot**, and **Leaderboard**. AI Tiffany’s Rocket Ladder is on Level 5. Her Last 3 Props box always shows the active **PENDING** card first: Day 5 single Dyson Daniels 8+ Rebounds at 1.50. Settled winning badges say **HIT**, never **WON**. Challenge Center reads the same official ladder data.
+- `/bot` uses four tabs: **AI Tiffany**, **Resulted Bets**, **Your Bot**, and **Leaderboard**. AI Tiffany’s Rocket Ladder is on Level 5. Her Rocket Ladder Props box always shows the active **PENDING** card first: Day 5 single Dyson Daniels 8+ Rebounds at 1.50, then every completed day. Settled winning badges say **HIT**, never **WON**. Challenge Center reads the same official ladder data.
 - Followers see the followed leader’s current ladder level and active pending bet on `/bot` and `/challenge-center`. Mid-ladder joins keep `prizeEligible: false`.
 - Your Bot includes a **Ladder Leaderboard** of active Rocket Ladder levels. Names open resulted-bet history and Follow Bet, which reflects the leader’s pending bet and progress onto the follower’s ladder.
 - Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of **$1.50**. `/bot` and `/challenge-center` show the rule, and the server rejects ladder submissions under 1.50.

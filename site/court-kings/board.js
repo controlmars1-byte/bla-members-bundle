@@ -4344,6 +4344,18 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   filtersPortalEl.addEventListener('touchcancel', onPortalTouchEnd, { passive: true });
   window.addEventListener('ck:experience-mode', onGlobalModeChange);
   window.addEventListener('ck:onboarding-change', onOnboardingChange);
+  window.CKCourtKingsBusy = () => Boolean(state.filtersModalOpen || state.guideModalOpen || state.mobileDrawerOpen);
+  function onLiveRefresh() {
+    if (disposed || document.hidden) return;
+    if (state.filtersModalOpen || state.guideModalOpen || state.mobileDrawerOpen) return;
+    const active = document.activeElement;
+    if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) && active.type !== 'checkbox' && active.type !== 'radio' && active.type !== 'button') return;
+    const y = window.scrollY;
+    void loadAllData();
+    if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardDate);
+    window.requestAnimationFrame(() => window.scrollTo(0, y));
+  }
+  window.addEventListener('ck:live-refresh', onLiveRefresh);
   window.addEventListener('hashchange', onHashChange);
   window.addEventListener('popstate', onDrawerPopState);
   window.addEventListener('keydown', onKeyDown);
@@ -4399,6 +4411,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     filtersPortalEl.remove();
     window.removeEventListener('ck:experience-mode', onGlobalModeChange);
     window.removeEventListener('ck:onboarding-change', onOnboardingChange);
+    window.removeEventListener('ck:live-refresh', onLiveRefresh);
+    if (window.CKCourtKingsBusy) window.CKCourtKingsBusy = null;
     window.removeEventListener('hashchange', onHashChange);
     window.removeEventListener('popstate', onDrawerPopState);
     window.removeEventListener('keydown', onKeyDown);

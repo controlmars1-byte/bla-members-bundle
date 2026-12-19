@@ -99,6 +99,19 @@
     }
     table.bot-board { width: 100%; border-collapse: collapse; min-width: 640px; }
     .bot-board th, .bot-board td { padding: 10px 12px; text-align: left; }
+    .bot-props-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 960px) { .bot-props-grid { grid-template-columns: 1fr 1fr; } }
+    .rocket-board-split { display: flex; flex-direction: column; gap: 12px; }
+    .rocket-board-half {
+      display: flex; flex-direction: column;
+      border-radius: 14px; border: 1px solid rgba(52,211,153,0.18); background: rgba(2,8,6,0.45); padding: 10px 12px;
+    }
+    .rocket-board-list { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+    .runs-pill {
+      display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 8px;
+      border: 1px solid rgba(251,191,36,0.45); background: rgba(120, 53, 15, 0.35);
+      color: #fde68a; font-size: 11px; font-weight: 800; letter-spacing: 0.02em;
+    }
     @media (max-width: 720px) {
       .bot-tab { flex: 1 1 calc(50% - 8px); }
     }
@@ -151,10 +164,28 @@
         <button type="button" class="px-4 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950" data-follow-bet="tiffany_ai">Follow Bet</button>
       </div>
       <div id="tiffany-level-cards" class="ck-level-cards mt-3"></div>
-      <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mt-4">Last 3 Ladder Props</h3>
-      <div id="tiffany-last-three" class="mt-2 flex flex-col gap-2"></div>
+      <div class="bot-props-grid mt-4">
+        <section>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">AI Tiffany Rocket Ladder Props</h3>
+          <div id="tiffany-last-three" class="mt-2 flex flex-col gap-2"></div>
+        </section>
+        <section data-rocket-ladder-board>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-200">Rocket Ladder Leaderboard</h3>
+          <p class="text-[12px] text-white mt-1">Rocket Ladder Challenge only. Tap a name for resulted bets. Follow starts at 100 coins, compounded from the level you join.</p>
+          <div class="rocket-board-split mt-3">
+            <div class="rocket-board-half">
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Active Climbers · Levels 7–10</p>
+              <div id="rocket-active-climbers" class="rocket-board-list"></div>
+            </div>
+            <div class="rocket-board-half">
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">Top 10 All-Time Finishers</p>
+              <div id="rocket-all-time-finishers" class="rocket-board-list"></div>
+            </div>
+          </div>
+        </section>
+      </div>
       <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-200 mt-4">Two-Leg Parlay Unit Bet</h3>
-      <p class="text-[12px] text-white mt-1">Prepared 1 hour before the next slate from Tiffany’s published pending card.</p>
+      <p class="text-[12px] text-white mt-1">Prepared 1 hour before the next slate from Tiffany’s published two-leg card.</p>
       <div id="tiffany-parlay" class="mt-2"></div>
     </article>
 
@@ -310,6 +341,7 @@
     </section>
   </main>
 
+  <script src="/gemini/ck-live-refresh.js" defer></script>
   <script src="/gemini/level-cards.js" defer></script>
   <script src="/gemini/bot.js" defer></script>
   <script src="/gemini/profile.js" defer></script>

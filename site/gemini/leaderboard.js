@@ -120,22 +120,26 @@
     if (status) status.textContent = json.label || "Not following";
   });
 
-  fetch("/api/ladder/follow", { credentials: "same-origin" })
-    .then((r) => r.ok ? r.json() : null)
-    .then((follow) => {
+  async function loadLeaderboard() {
+    try {
+      const followRes = await fetch("/api/ladder/follow", { credentials: "same-origin" });
+      const follow = followRes.ok ? await followRes.json() : null;
       const status = document.getElementById("lb-follow-status");
       if (status && follow) status.textContent = follow.label || "Not following";
-    })
-    .catch(() => {});
-
-  fetch("/api/public/leaderboards", { credentials: "same-origin" })
-    .then((r) => r.json())
-    .then((data) => {
+    } catch (e) {}
+    try {
+      const data = await fetch("/api/public/leaderboards", { credentials: "same-origin" }).then((r) => r.json());
       renderProgress(Array.isArray(data.progress) ? data.progress : []);
       renderLadder(Array.isArray(data.ladder) ? data.ladder : [], data.tiffany || null);
-    })
-    .catch(() => {
+    } catch (e) {
       renderProgress([]);
       renderLadder([], null);
-    });
+    }
+  }
+
+  loadLeaderboard();
+  window.CKLeaderboardPage = { refresh: loadLeaderboard };
+  const hookLive = () => { if (window.CKLiveRefresh) window.CKLiveRefresh.register(() => loadLeaderboard()); };
+  hookLive();
+  document.addEventListener("DOMContentLoaded", hookLive);
 })();
