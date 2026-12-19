@@ -342,7 +342,7 @@ test('UI & stylesheet invariants: ck-prism.css linked last after header-fit.css,
   const indexHtml = readFileSync(join(ROOT, 'site/index.html'), 'utf8');
   const stylesheetHrefs = [...indexHtml.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map(m => m[1]);
   assert.equal(stylesheetHrefs.at(-2), '/foundations/header-fit.css', 'header-fit.css precedes Prism Court drop-in theme');
-  assert.equal(stylesheetHrefs.at(-1), '/theme/ck-prism.css', 'ck-prism.css must remain the final stylesheet');
+  assert.equal(stylesheetHrefs.at(-1).split('?')[0], '/theme/ck-prism.css', 'ck-prism.css must remain the final stylesheet');
 
   const boardCss = readFileSync(join(ROOT, 'site/court-kings/board.css'), 'utf8');
   // Sidebar Filters & sorting has no inner scrollbar

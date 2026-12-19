@@ -6,6 +6,13 @@ Last updated: 19 Dec 2026 (Court Kings top-prop results button rename). Keep thi
 
 - The Court Kings board button previously labelled Prop Scorecard now reads exact lowercase `top-prop results`. The matching page heading, tooltip, and accessibility labels use the same name. Scorecard routes, grading, and freeze rules are unchanged.
 
+## Purple performance fields and progress dock — 18 Dec 2026
+
+- On the violet page, Glass / light was leaving the six Performance & Challenges fields (Starting Bankroll, Current Virtual Bankroll, Unit Size, Hard Budget Left, Pending / Confirmed, Confirmed Hit Rate) as light grey cards with white value strips. Those fields now use the same purple glass, border, radius and lip as the other cards, with white values and lavender labels.
+- The challenge card under those fields (Live 3PM Challenge & Rocket Ladder Challenge), its inner boxes, the AI hero, steps, Grok box, list rows and challenge strip use that same purple glass. Copy stays light. Gold rims, kickers and gold buttons stay gold.
+- The Court Kings My Progress dock, its metric tiles, and the since-start cards inside the drawer use that same purple glass. Chart captions and axis labels stay light so they remain readable. The legacy light theme is unchanged.
+- Glass Settings cards, group tabs, and the Glass prop feed keep the light frosted surfaces and dark readable text from the Glass phone contrast work. `ck-prism.css` stays the final stylesheet with no query string.
+
 ## Glass prop feed and breakdown on phones — 19 Dec 2026
 
 - In Glass only (`data-mb-style="d"`), the Court Kings search, filters, and toolbar use a light frosted surface so they sit with the pale player cards.
