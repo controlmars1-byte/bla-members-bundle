@@ -1,0 +1,74 @@
+(async function () {
+  const session = window.CK_SESSION || await window.CKProfile.loadSession();
+  if (!session) {
+    location.replace("/sign-in");
+    return;
+  }
+  let avatar = session.avatar || { kind: "preset", id: "crown" };
+  const form = document.querySelector("[data-profile-form]");
+  form.displayName.value = session.name || "";
+  window.CKProfile.renderPicker(document.querySelector("[data-avatar-picker]"), avatar, (next) => { avatar = next; });
+
+  const styles = [
+    ["g", "Emerald & Gold Glass"],
+    ["f", "Arena"],
+    ["c", "Pro"],
+    ["d", "Glass"],
+    ["n", "Neon"],
+    ["elite", "Black & Gold"],
+  ];
+  const current = localStorage.getItem("ck.appearance.black-gold:" + session.id) === "on"
+    ? "elite"
+    : (localStorage.getItem("npb.mb.style") || "g");
+  const grid = document.querySelector("[data-style-grid]");
+  grid.innerHTML = styles.map(([id, label]) => `<button type="button" class="ck-style-btn${current === id ? " is-on" : ""}" data-style="${id}">${label}</button>`).join("");
+  grid.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-style]");
+    if (!btn) return;
+    const id = btn.dataset.style;
+    grid.querySelectorAll("[data-style]").forEach((el) => el.classList.toggle("is-on", el === btn));
+    if (id === "elite") {
+      localStorage.setItem("ck.appearance.black-gold:" + session.id, "on");
+    } else {
+      localStorage.removeItem("ck.appearance.black-gold:" + session.id);
+      localStorage.setItem("npb.mb.style", id);
+    }
+  });
+
+  document.querySelector("[data-account-email]").textContent = session.email || session.username || "Signed in";
+  if ((session.roles || []).includes("admin")) document.querySelector("[data-admin-tools]").hidden = false;
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const status = document.querySelector("[data-profile-status]");
+    const res = await fetch("/api/account/profile", {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ displayName: form.displayName.value.trim(), avatar }),
+    });
+    const json = await res.json().catch(() => ({}));
+    status.hidden = false;
+    status.textContent = res.ok ? "Profile saved. Your name and DP now update across Court Kingz." : (json.error || "Could not save profile.");
+  });
+
+  document.querySelector("[data-password-form]").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const status = document.querySelector("[data-password-status]");
+    const res = await fetch("/api/account/password", {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ current: fd.get("current"), next: fd.get("next") }),
+    });
+    const json = await res.json().catch(() => ({}));
+    status.hidden = false;
+    status.textContent = res.ok ? "Password updated." : (json.error || "Could not update password.");
+  });
+
+  document.querySelector("[data-sign-out]").addEventListener("click", async () => {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" });
+    location.assign("/");
+  });
+})();

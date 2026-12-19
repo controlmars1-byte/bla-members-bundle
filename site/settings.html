@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COURT KINGZ — Settings</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="stylesheet" href="/gemini/ck-emerald.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    .ck-field { display: grid; gap: 6px; margin-bottom: 14px; font-size: 13px; color: #cbd5e1; }
+    .ck-field input, .ck-field select {
+      min-height: 44px; border-radius: 12px; border: 1px solid rgba(52,211,153,0.25);
+      background: rgba(8,15,12,0.8); color: #fff; padding: 10px 12px;
+    }
+    .ck-style-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+    .ck-style-btn {
+      min-height: 52px; border-radius: 14px; border: 1px solid rgba(52,211,153,0.22);
+      background: rgba(8,15,12,0.72); color: #e2e8f0; font-weight: 800; cursor: pointer;
+    }
+    .ck-style-btn.is-on { border-color: rgba(251,191,36,0.7); box-shadow: 0 0 16px rgba(245,158,11,0.22); color: #fff; }
+  </style>
+</head>
+<body class="ck-site-shell">
+  <header class="ck-page-nav">
+    <a class="ck-page-brand" href="/"><img src="/brand/ck-logo.png" alt="Court Kingz" /> COURT KINGZ</a>
+    <nav aria-label="Primary">
+      <a href="/">Home</a>
+      <a href="/dashboard#/?member=court-kings">Props</a>
+      <a href="/challenge-center">Challenge Center</a>
+      <a href="/leaderboard">Leaderboard</a>
+      <a href="/hub">The Hub</a>
+    </nav>
+    <a class="ck-profile-chip" href="/profile" data-profile-chip>
+      <span class="ck-profile-dp" data-profile-dp></span>
+      <span class="ck-profile-name" data-profile-name>Member</span>
+    </a>
+  </header>
+  <main class="max-w-3xl mx-auto px-4 py-10 flex flex-col gap-5">
+    <p class="text-sm"><a href="/profile" class="text-emerald-300 font-bold">← Back to Profile Hub</a></p>
+
+    <section class="ck-glass rounded-3xl p-6">
+      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Profile</p>
+      <h1 class="text-2xl font-black mt-1">Display Name &amp; Avatar</h1>
+      <form data-profile-form class="mt-4">
+        <label class="ck-field">Display name
+          <input name="displayName" maxlength="40" required data-testid="settings-display-name" />
+        </label>
+        <div class="ck-field">Avatar / DP
+          <div data-avatar-picker></div>
+        </div>
+        <button class="ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider" type="submit">Save profile</button>
+        <p class="text-sm text-emerald-300 mt-3" data-profile-status hidden></p>
+      </form>
+    </section>
+
+    <section class="ck-glass rounded-3xl p-6">
+      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Dashboard</p>
+      <h2 class="text-2xl font-black mt-1">Dashboard Style</h2>
+      <p class="text-sm text-slate-300 mt-2">Choose how Props looks. Existing styles stay available.</p>
+      <div class="ck-style-grid mt-4" data-style-grid></div>
+    </section>
+
+    <section class="ck-glass rounded-3xl p-6">
+      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Account</p>
+      <h2 class="text-2xl font-black mt-1">Account Basics</h2>
+      <p class="text-sm text-slate-300 mt-3" data-account-email></p>
+      <form data-password-form class="mt-4">
+        <label class="ck-field">Current password
+          <input name="current" type="password" autocomplete="current-password" minlength="8" required />
+        </label>
+        <label class="ck-field">New password
+          <input name="next" type="password" autocomplete="new-password" minlength="8" required />
+        </label>
+        <button class="ck-btn-gold px-5 py-3 rounded-xl text-sm uppercase tracking-wider" type="submit">Update password</button>
+        <p class="text-sm mt-3" data-password-status hidden></p>
+      </form>
+      <button class="ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider mt-5" type="button" data-sign-out>Sign Out</button>
+    </section>
+
+    <section class="ck-glass rounded-3xl p-6" data-admin-tools hidden>
+      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Admin</p>
+      <h2 class="text-xl font-black mt-1">Admin tools</h2>
+      <p class="text-sm text-slate-300 mt-2">Founder and admin tools stay on the member dashboard.</p>
+      <a href="/dashboard#/?member=settings" class="ck-btn-gold inline-flex mt-4 px-5 py-3 rounded-xl text-sm uppercase tracking-wider">Open admin dashboard</a>
+    </section>
+  </main>
+  <script src="/gemini/profile.js" defer></script>
+  <script src="/gemini/settings.js" defer></script>
+</body>
+</html>

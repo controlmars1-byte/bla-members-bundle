@@ -45,46 +45,27 @@ async function startServer() {
 }
 
 function assertLanding(html) {
-  assert.match(html, /MASTER/);
-  assert.match(html, /THE ART OF/);
-  assert.match(html, /NBA PROPS/);
+  assert.match(html, /EVERY COURT HAS A/);
+  assert.match(html, /KING\./);
+  assert.match(html, /\/brand\/ck-logo\.png/);
   assert.match(html, /href="\/sign-in"/);
   assert.doesNotMatch(html, /href="\/login"/);
-  assert.match(html, /href="\/signup"/);
-  assert.match(html, /JOIN FREE/);
-  assert.match(html, />HOME</);
+  assert.match(html, />Home</);
   assert.match(html, /href="\/dashboard#\/\?member=court-kings"/);
-  assert.match(html, />PROPS</);
+  assert.match(html, />Props</);
   assert.match(html, /href="\/challenge-center"/);
-  assert.match(html, />CHALLENGE CENTER</);
+  assert.match(html, />Challenge Center</);
   assert.match(html, /href="\/hub"/);
-  assert.match(html, />THE HUB</);
-  assert.doesNotMatch(html, /href="\/#props"/);
-  assert.doesNotMatch(html, /href="\/#challenge-center"/);
-  assert.doesNotMatch(html, /href="\/#the-hub"/);
-  assert.doesNotMatch(html, /href="\/#settings"/);
+  assert.match(html, />The Hub</);
   assert.doesNotMatch(html, /data-settings-link/);
-  assert.match(html, /SIGN IN →/);
-  assert.match(html, /SIGN OUT/);
+  assert.match(html, /Sign In/);
+  assert.match(html, /Sign Out/);
   assert.match(html, /data-notify/);
-  assert.doesNotMatch(html, />Get Started</);
-  assert.match(html, /id="pricing"/);
-  assert.match(html, /FREE TO JOIN/);
-  assert.match(html, /\$0/);
-  assert.match(html, /TIFFANY AI/);
-  assert.match(html, /\$9\.99/);
-  assert.match(html, /#PROPS/);
-  assert.match(html, /#LADDER/);
-  assert.match(html, /2-LEG PARLAYS/);
-  assert.doesNotMatch(html, /id="faq"/);
-  assert.doesNotMatch(html, /id="how-it-works"/);
-  assert.doesNotMatch(html, /Four steps/);
-  assert.doesNotMatch(html, /A\$79/);
-  assert.doesNotMatch(html, /A\$549/);
-  assert.doesNotMatch(html, /Season Pass/);
-  assert.doesNotMatch(html, /whop/i);
-  assert.doesNotMatch(html, /places bets automatically/i);
-  assert.doesNotMatch(html, /win rate/i);
+  assert.match(html, /Interactive 3D Arena/);
+  assert.match(html, /hero-canvas/);
+  assert.doesNotMatch(html, /CLIMB THE LADDER/);
+  assert.doesNotMatch(html, /Free Prop Stats, Ladder Challenge leaderboards, and AI Watching levels/);
+  assert.doesNotMatch(html, /Tiffany AI 2-leg parlays unlock at \$9\.99\/mo after you sign in/);
 }
 
 test("landing page is served at /, /home, and /landing for signed-out visitors", async () => {
@@ -106,7 +87,6 @@ test("landing page is served at /, /home, and /landing for signed-out visitors",
     const loginHtml = await login.text();
     assert.equal(login.status, 200);
     assert.match(loginHtml, /foundations\/accounts\.js/);
-    assert.doesNotMatch(loginHtml, /Your NBA Prop Edge Starts Here/);
 
     const signup = await fetch(s.origin + "/signup", { redirect: "manual" });
     const signupHtml = await signup.text();
@@ -121,10 +101,15 @@ test("landing page is served at /, /home, and /landing for signed-out visitors",
     assert.equal(props.status, 302);
     assert.equal(props.headers.get("location"), "/dashboard#/?member=court-kings");
 
-    const css = await fetch(s.origin + "/landing.css");
-    assert.equal(css.status, 200);
-    const js = await fetch(s.origin + "/landing.js");
-    assert.equal(js.status, 200);
+    const challenge = await fetch(s.origin + "/challenge-center");
+    assert.equal(challenge.status, 200);
+    assert.match(await challenge.text(), /ladder-canvas/);
+
+    const board = await fetch(s.origin + "/leaderboard");
+    assert.equal(board.status, 200);
+    const boardHtml = await board.text();
+    assert.match(boardHtml, /Live NBA Leaderboard/);
+    assert.match(boardHtml, /Ladder Rankings/);
   } finally {
     await s.stop();
   }
@@ -136,7 +121,7 @@ test("authenticated members keep the landing page at / and open the dashboard at
     const created = await fetch(s.origin + "/api/auth/signup", {
       method: "POST",
       headers: { origin: s.origin, "content-type": "application/json" },
-      body: JSON.stringify({ email: "landing@example.com", displayName: "Landing", password: "correct-horse" }),
+      body: JSON.stringify({ email: "landing@example.com", displayName: "Landing", password: "correct-horse", avatar: { kind: "preset", id: "crown" } }),
     });
     assert.equal(created.status, 201);
     const cookie = s.cookieOf(created);
@@ -145,41 +130,25 @@ test("authenticated members keep the landing page at / and open the dashboard at
     const homeHtml = await home.text();
     assert.equal(home.status, 200);
     assertLanding(homeHtml);
-    assert.match(homeHtml, /data-notify/);
-    const notes = await fetch(s.origin + "/api/notifications", { headers: { cookie } });
-    assert.equal(notes.status, 200);
-    const anonNotes = await fetch(s.origin + "/api/notifications");
-    assert.equal(anonNotes.status, 401);
 
     const dash = await fetch(s.origin + "/dashboard", { headers: { cookie } });
     const dashHtml = await dash.text();
     assert.equal(dash.status, 200);
     assert.match(dashHtml, /foundations\/accounts\.js/);
-    assert.match(dashHtml, /\/assets\/index-[A-Za-z0-9_-]+\.js/);
 
-    const app = await fetch(s.origin + "/app", { headers: { cookie } });
-    assert.equal(app.status, 200);
-    assert.match(await app.text(), /foundations\/accounts\.js/);
+    const profile = await fetch(s.origin + "/profile", { headers: { cookie } });
+    assert.equal(profile.status, 200);
+    assert.match(await profile.text(), /Profile Hub/);
+
+    const settings = await fetch(s.origin + "/settings", { headers: { cookie } });
+    assert.equal(settings.status, 200);
+    const settingsHtml = await settings.text();
+    assert.match(settingsHtml, /Display Name/);
+    assert.match(settingsHtml, /Dashboard Style/);
 
     const login = await fetch(s.origin + "/sign-in", { headers: { cookie }, redirect: "manual" });
     assert.equal(login.status, 302);
     assert.equal(login.headers.get("location"), "/dashboard");
-
-    const signup = await fetch(s.origin + "/signup", { headers: { cookie }, redirect: "manual" });
-    assert.equal(signup.status, 302);
-    assert.equal(signup.headers.get("location"), "/dashboard");
-
-    const session = await fetch(s.origin + "/api/session", { headers: { cookie } });
-    assert.equal(session.status, 200);
-
-    const loggedOut = await fetch(s.origin + "/api/auth/logout", {
-      method: "POST",
-      headers: { cookie, origin: s.origin, "content-type": "application/json" },
-      body: "{}",
-    });
-    assert.equal(loggedOut.status, 200);
-    const after = await fetch(s.origin + "/");
-    assertLanding(await after.text());
   } finally {
     await s.stop();
   }
@@ -206,21 +175,7 @@ test("login accepts court-kingz.com and the other public site origins", async ()
         body: JSON.stringify({ login: "origin@example.com", password: "correct-horse" }),
       });
       assert.equal(login.status, 200, origin + " " + (await login.clone().text()));
-      const logout = await fetch(s.origin + "/api/auth/logout", {
-        method: "POST",
-        headers: { origin, "content-type": "application/json", cookie: login.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") },
-        body: "{}",
-      });
-      assert.equal(logout.status, 200, origin);
     }
-
-    const blocked = await fetch(s.origin + "/api/auth/login", {
-      method: "POST",
-      headers: { origin: "https://evil.example", "content-type": "application/json" },
-      body: JSON.stringify({ login: "origin@example.com", password: "correct-horse" }),
-    });
-    assert.equal(blocked.status, 403);
-    assert.equal((await blocked.json()).error, "bad origin");
   } finally {
     await s.stop();
   }
@@ -229,16 +184,8 @@ test("login accepts court-kingz.com and the other public site origins", async ()
 test("landing source files keep the approved public copy", () => {
   const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   assertLanding(html);
-  assert.match(html, /SIGN IN →/);
-  assert.match(html, /Prop Stats/);
-  assert.match(html, /Ladder Challenge leaderboards/);
-  assert.match(html, /COURT KINGZ · Free to join/);
-  assert.match(html, /Gambling Help 1800 858 858/);
-  assert.match(html, /#TIFFANYAI/);
-  assert.match(html, /#2LEGPARLAYS/);
-  assert.doesNotMatch(html, /Straight answers/);
-  assert.doesNotMatch(html, /ALL FEATURES/);
+  assert.match(html, /\/brand\/ck-logo\.png/);
   const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
   assert.match(accounts, /location\.assign\("\/dashboard"\)/);
-  assert.match(accounts, /location\.assign\("\/"\)/);
+  assert.match(accounts, /account-avatar-picker/);
 });

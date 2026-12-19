@@ -66,7 +66,7 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
     assert.equal(props.status, 302);
     assert.equal(props.headers.get("location"), "/dashboard#/?member=court-kings");
 
-    for (const path of ["/dashboard", "/challenge-center", "/hub"]) {
+    for (const path of ["/dashboard", "/hub"]) {
       const res = await fetch(s.origin + path, { redirect: "manual" });
       const html = await res.text();
       assert.equal(res.status, 200, path);
@@ -74,6 +74,11 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
       assert.match(html, /public-shell\.js/);
       assert.match(html, /\/assets\/index-[A-Za-z0-9_-]+\.js/);
     }
+    const challenge = await fetch(s.origin + "/challenge-center");
+    assert.equal(challenge.status, 200);
+    assert.match(await challenge.text(), /ladder-canvas/);
+    const leaders = await fetch(s.origin + "/leaderboard");
+    assert.equal(leaders.status, 200);
 
     const settings = await fetch(s.origin + "/settings", { redirect: "manual" });
     assert.equal(settings.status, 302);
@@ -150,8 +155,8 @@ test("signed-in members keep Props, Challenge Center, Hub, Settings, Coins, Bank
       assert.equal(res.status, 200, path);
     }
     const settings = await fetch(s.origin + "/settings", { headers: { cookie }, redirect: "manual" });
-    assert.equal(settings.status, 302);
-    assert.equal(settings.headers.get("location"), "/dashboard#/?member=settings");
+    assert.equal(settings.status, 200);
+    assert.match(await settings.text(), /Dashboard Style/);
 
     for (const path of ["/api/home", "/api/research", "/api/blt", "/api/rocket", "/api/notifications", "/api/court-kings/slate"]) {
       const res = await fetch(s.origin + path, { headers: { cookie } });
@@ -173,7 +178,7 @@ test("public shell and landing source keep the founder nav and guest gates", () 
   assert.match(landing, /href="\/dashboard#\/\?member=court-kings"/);
   assert.match(landing, /href="\/challenge-center"/);
   assert.match(landing, /href="\/hub"/);
-  const nav = landing.match(/<nav class="nav-links"[\s\S]*?<\/nav>/);
+  const nav = landing.match(/<nav[\s\S]*?<\/nav>/);
   assert.ok(nav);
   assert.doesNotMatch(nav[0], /Settings/);
   assert.match(shell, /\/dashboard#\/\?member=court-kings/);
@@ -181,8 +186,8 @@ test("public shell and landing source keep the founder nav and guest gates", () 
   assert.match(shell, /member=ladder/);
   assert.match(shell, /member=forums/);
   assert.match(shell, /\/api\/public\/challenge/);
-  assert.match(shell, /SIGN IN →/);
-  assert.match(readFileSync(join(ROOT, "site/theme/ck-ground.css"), "utf8"), /#f06423/);
+  assert.match(shell, /SIGN IN/);
+  assert.match(readFileSync(join(ROOT, "site/theme/ck-ground.css"), "utf8"), /#34d399/);
   assert.match(readFileSync(join(ROOT, "site/index.html"), "utf8"), /theme\/ck-ground\.css/);
   assert.match(css, /ck-prog3d/);
   assert.match(css, /cks-coin-tag/);

@@ -52,7 +52,7 @@
     nav.className = "ck-public-nav ck-site-nav";
     nav.innerHTML = `
       <a class="ck-public-brand ck-site-brand" href="/">
-        <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><circle cx="16" cy="16" r="14.2" fill="#F06423"/><path d="M16 1.8v28.4M1.8 16h28.4" stroke="#1A1208" stroke-width="1.4" fill="none"/></svg>
+        <img src="/brand/ck-logo.png" alt="" width="28" height="28" />
         COURT KINGZ
       </a>
       <nav aria-label="Primary">
@@ -65,8 +65,11 @@
         <div class="ck-public-bell ck-site-bell" data-public-notify hidden>
           <button type="button" class="ck-site-pill" data-public-notify-toggle aria-label="Notifications">BELL</button>
         </div>
-        <a class="ck-public-signin ck-site-pill" href="/sign-in" data-public-signed-out>SIGN IN →</a>
-        <button type="button" class="ck-public-signout ck-site-pill" data-public-sign-out data-public-signed-in hidden>SIGN OUT</button>
+        <a class="ck-public-signin ck-site-pill" href="/sign-in" data-public-signed-out>SIGN IN</a>
+        <a class="ck-profile-chip" href="/profile" data-public-signed-in hidden data-profile-chip>
+          <span class="ck-profile-dp" data-profile-dp></span>
+          <span class="ck-profile-name" data-profile-name>Member</span>
+        </a>
       </div>`;
     document.body.prepend(nav);
     const hash = location.hash || "";
