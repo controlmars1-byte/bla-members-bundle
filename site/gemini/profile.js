@@ -158,4 +158,15 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
+  const hookLive = () => {
+    if (!window.CKLiveRefresh) return;
+    window.CKLiveRefresh.register(async () => {
+      const session = await loadSession();
+      window.CK_SESSION = session;
+      applyChip(session);
+      ensureFloatingChip(session);
+    });
+  };
+  hookLive();
+  document.addEventListener("DOMContentLoaded", hookLive);
 })();

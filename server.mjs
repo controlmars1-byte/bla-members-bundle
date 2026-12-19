@@ -84,11 +84,121 @@ if (blaFileOn) for (const sig of ["SIGTERM", "SIGINT"]) process.once(sig, () => 
   }
   process.exit(0);
 });
+var ckLiveVersion = 1;
+var ckLiveUpdatedAt = new Date().toISOString();
+var ckLiveClients = new Set();
+var ckLiveHeartbeatMs = Math.max(250, Number(process.env.BLA_LIVE_HEARTBEAT_MS) || 15000);
+function ckLiveEtag() {
+  return 'W/"ck-live-' + ckLiveVersion + '"';
+}
+function ckLiveSnapshot(topics) {
+  return {
+    ok: true,
+    version: ckLiveVersion,
+    etag: ckLiveEtag(),
+    updatedAt: ckLiveUpdatedAt,
+    topics: Array.isArray(topics) ? topics : ["props", "picks", "ladder", "bot", "leaderboard", "bets", "profile"]
+  };
+}
+function ckLiveTopicForKey(key) {
+  const k = String(key || "");
+  if (!k || k.startsWith("session/") || k.startsWith("admin/audit") || k.startsWith("notify/") || k.startsWith("chat/") || k.startsWith("forum/")) return "";
+  if (k.startsWith("research") || k.startsWith("court-kings") || k.startsWith("props/") || k.startsWith("picks/") || k.includes("slate")) return "props";
+  if (k.startsWith("ladder/") || k.startsWith("rocket/")) return "ladder";
+  if (k.includes("bot")) return "bot";
+  if (k.startsWith("members/") || k === "members/index" || k.startsWith("profile/") || k.startsWith("blt/") || k.startsWith("bp/")) return "leaderboard";
+  if (k.includes("bet") || k.includes("pick")) return "picks";
+  return "leaderboard";
+}
+function ckDropLiveClient(client) {
+  if (!client) return;
+  if (client.heartbeat) {
+    clearInterval(client.heartbeat);
+    client.heartbeat = null;
+  }
+  ckLiveClients.delete(client);
+  try { client.res.end(); } catch {}
+}
+function ckCloseLiveClients() {
+  for (const client of [...ckLiveClients]) ckDropLiveClient(client);
+}
+function ckBumpLive(topic) {
+  ckLiveVersion += 1;
+  ckLiveUpdatedAt = new Date().toISOString();
+  const payload = JSON.stringify(ckLiveSnapshot(topic ? [topic] : undefined));
+  for (const client of [...ckLiveClients]) {
+    try {
+      client.res.write("event: change\ndata: " + payload + "\n\n");
+    } catch {
+      ckDropLiveClient(client);
+    }
+  }
+}
+function ckHandleLiveVersion(req, res) {
+  const etag = ckLiveEtag();
+  const headers = {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    etag,
+    ...SEC
+  };
+  if (String(req.headers["if-none-match"] || "") === etag) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+  res.writeHead(200, headers);
+  res.end(JSON.stringify(ckLiveSnapshot()));
+}
+function ckHandleLiveEvents(req, res) {
+  if (req.method === "HEAD") {
+    res.writeHead(200, {
+      "content-type": "text/event-stream; charset=utf-8",
+      "cache-control": "no-store",
+      connection: "keep-alive",
+      ...SEC
+    });
+    res.end();
+    return;
+  }
+  res.writeHead(200, {
+    "content-type": "text/event-stream; charset=utf-8",
+    "cache-control": "no-store",
+    connection: "keep-alive",
+    "x-accel-buffering": "no",
+    ...SEC
+  });
+  if (typeof res.flushHeaders === "function") res.flushHeaders();
+  const client = { res, heartbeat: null };
+  ckLiveClients.add(client);
+  try {
+    res.write("retry: 3000\n\n");
+    res.write("event: hello\ndata: " + JSON.stringify(ckLiveSnapshot()) + "\n\n");
+  } catch {
+    ckDropLiveClient(client);
+    return;
+  }
+  client.heartbeat = setInterval(() => {
+    try {
+      res.write(": ping " + Date.now() + "\n\n");
+    } catch {
+      ckDropLiveClient(client);
+    }
+  }, ckLiveHeartbeatMs);
+  client.heartbeat.unref?.();
+  const drop = () => ckDropLiveClient(client);
+  req.on("close", drop);
+  req.on("aborted", drop);
+  res.on("close", drop);
+  res.on("error", drop);
+}
 function getStore(_o) {
   return {
     get: async (k, _opts) => mem.has(k) ? structuredClone(mem.get(k)) : null,
     setJSON: async (k, v) => {
       mem.set(k, structuredClone(v));
+      const topic = ckLiveTopicForKey(k);
+      if (topic) ckBumpLive(topic);
       if (blaDiskOn) {
         blaWritten.set(k, structuredClone(v));
         blaSaveSoon();
@@ -5276,6 +5386,7 @@ async function ckSeedTestAccounts(cfg) {
 }
 async function ckSaveUser(u) {
   ckIndexUser(u);
+  ckBumpLive("profile");
   await ckDbQuery(
     "INSERT INTO ck_users (id, email, username, display_name, password_hash, role) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, username = EXCLUDED.username, display_name = EXCLUDED.display_name, password_hash = EXCLUDED.password_hash, role = EXCLUDED.role",
     [u.id, u.email || null, u.username || null, u.displayName, u.passwordHash, u.role]
@@ -5947,6 +6058,14 @@ var blaServer = http.createServer((req, res) => {
     gameOnline.handle(req, res, u).catch(done);
     return;
   }
+  if (u.pathname === "/api/live-version" || u.pathname === "/api/live-version/") {
+    try { ckHandleLiveVersion(req, res); } catch (e) { done(e); }
+    return;
+  }
+  if (u.pathname === "/api/live-events" || u.pathname === "/api/live-events/") {
+    try { ckHandleLiveEvents(req, res); } catch (e) { done(e); }
+    return;
+  }
   if (u.pathname === "/api" || u.pathname.startsWith("/api/")) {
     api(req, res).catch(done);
     return;
@@ -5998,6 +6117,7 @@ blaBoot().then(async () => {
   if (seedLoaded() && process.env.NODE_ENV !== "test" && !process.env.BLA_BLT_NO_TIMER) {
     const warmCkSlate = () => getCkSlateService()
       .then(svc => svc.getExternalSlate(Date.now(), true))
+      .then(() => { ckBumpLive("props"); })
       .catch(() => {});
     const warmCkPlayerStats = () => import("./site/court-kings/nba-stats-server.mjs")
       .then(({ getPlayerStats }) => getPlayerStats(kv()))
@@ -6008,8 +6128,9 @@ blaBoot().then(async () => {
   }
   if (seedLoaded() && !process.env.BLA_LADDER_NO_TIMER && (process.env.BLA_LADDER_TIMER === "1" || process.env.NODE_ENV === "production")) {
     void ckOfficialLadderState(kv()).catch(() => {});
-    setTimeout(() => { void ckLadderAutoSlipTick(); }, 2000).unref?.();
-    setInterval(() => { void ckLadderAutoSlipTick(); }, 60 * 1000).unref?.();
+    setTimeout(() => { void ckLadderAutoSlipTick().then(() => ckBumpLive("ladder")).catch(() => {}); }, 2000).unref?.();
+    setInterval(() => { void ckLadderAutoSlipTick().then(() => ckBumpLive("ladder")).catch(() => {}); }, 60 * 1000).unref?.();
   }
   blaServer.listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : "")));
+  blaServer.on("close", ckCloseLiveClients);
 });
