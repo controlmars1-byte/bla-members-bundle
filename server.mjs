@@ -106,7 +106,7 @@ function getStore(_o) {
 // parameterised queries through the extended protocol, so values are never pasted into SQL.
 import { connect as blaNetConnect } from "node:net";
 import { connect as blaTlsConnect } from "node:tls";
-import { createHash as blaHash, createHmac as blaHmac, pbkdf2Sync as blaPbkdf2, randomBytes as blaRand } from "node:crypto";
+import { createHash as blaHash, createHmac as blaHmac, pbkdf2Sync as blaPbkdf2, randomBytes as blaRand, scrypt as blaScrypt } from "node:crypto";
 class BlaPg {
   constructor(url) {
     const u = new URL(url);
@@ -312,6 +312,8 @@ async function blaDbStart(url) {
   }
   blaDb = db;
   blaDbOn = true;
+  await ckAccountsMigrateAndLoad(db);
+  for (const [k, v] of mem) if (k.startsWith("user-state/") && v && typeof v === "object") ckUserState.set(k.slice(11), v);
   console.log(`members storage: database on, loaded ${rows.length} saved keys`);
 }
 function blaDbQueue(k) {
@@ -3233,6 +3235,15 @@ async function handle(req, deps) {
   if (route === "bot/feed") return blaBotFeed(req, kv2, now);
   if (route === "forum/bot-moderate") return f2BotModerate(req, kv2, now);
   if (!user || !user.id) return deny(401, "Sign in required");
+  if (route === "account/state" || route === "account/sync") {
+    if (route === "account/state" && m === "GET") return json2(200, { ok: true, state: ckReadState(user.id) });
+    if (m !== "PUT" && m !== "POST") return deny(405, "GET, PUT or POST only");
+    if ((req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() !== "application/json") return deny(415, "JSON required");
+    const b = await body(req);
+    const mergeMissing = route === "account/sync" || b.mergeMissing === true;
+    const state = await ckWriteState(user.id, b.state || b.local || {}, { mergeMissing });
+    return json2(200, { ok: true, state });
+  }
   const admin = isAdmin(user);
   if (!admin && !user.roles.includes("member")) {
     if (!user.roles.includes("community")) return deny(403, "No access");
@@ -4035,6 +4046,234 @@ async function handle(req, deps) {
   }
 }
 
+// Native Court Kingz accounts. Users, sessions and per-user activity persist in
+// PostgreSQL when DATABASE_URL is set, and stay in memory for local tests.
+var CK_ACCOUNT_PREFIX = "ck:";
+var CK_SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
+var ckUsers = new Map();
+var ckUsersByEmail = new Map();
+var ckUsersByName = new Map();
+var ckSessions = new Map();
+var ckRevokedSessions = new Set();
+var ckUserState = new Map();
+var ckAccountsReady = Promise.resolve();
+function ckNormEmail(v) {
+  const s = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) && s.length <= 254 ? s : "";
+}
+function ckNormUsername(v) {
+  const s = typeof v === "string" ? v.trim() : "";
+  return /^[A-Za-z0-9_]{3,20}$/.test(s) ? s : "";
+}
+function ckNormDisplay(v) {
+  const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+  return s.length >= 1 && s.length <= 40 ? s : "";
+}
+function ckPublicUser(u) {
+  return { id: CK_ACCOUNT_PREFIX + u.id, email: u.email || null, username: u.username || null, name: u.displayName, roles: u.role === "admin" ? ["admin", "member"] : u.role === "community" ? ["community"] : ["member"] };
+}
+function ckIndexUser(u) {
+  ckUsers.set(u.id, u);
+  if (u.email) ckUsersByEmail.set(u.email, u.id);
+  if (u.username) ckUsersByName.set(u.username.toLowerCase(), u.id);
+}
+function ckFindUser(login) {
+  const raw = typeof login === "string" ? login.trim() : "";
+  if (!raw) return null;
+  const email = ckNormEmail(raw);
+  if (email && ckUsersByEmail.has(email)) return ckUsers.get(ckUsersByEmail.get(email));
+  const name = raw.toLowerCase();
+  if (ckUsersByName.has(name)) return ckUsers.get(ckUsersByName.get(name));
+  return null;
+}
+function ckScrypt(password, salt, opts) {
+  return new Promise((res, rej) => blaScrypt(password, salt, opts.keylen, { N: opts.N, r: opts.r, p: opts.p }, (err, buf) => err ? rej(err) : res(buf)));
+}
+async function ckHashPassword(password) {
+  const salt = blaRand(16);
+  const hash = await ckScrypt(password, salt, CK_SCRYPT);
+  return `scrypt$${CK_SCRYPT.N}$${CK_SCRYPT.r}$${CK_SCRYPT.p}$${salt.toString("base64url")}$${hash.toString("base64url")}`;
+}
+async function ckVerifyScrypt(password, encoded) {
+  const m = /^scrypt\$(\d+)\$(\d+)\$(\d+)\$([A-Za-z0-9_-]{8,128})\$([A-Za-z0-9_-]{20,128})$/.exec(encoded || "");
+  if (!m) return false;
+  const opts = { N: Number(m[1]), r: Number(m[2]), p: Number(m[3]), keylen: 64 };
+  if (opts.N < 16384 || opts.N > 1e6 || opts.r < 8 || opts.p < 1) return false;
+  const salt = Buffer.from(m[4], "base64url");
+  const expected = Buffer.from(m[5], "base64url");
+  const got = await ckScrypt(password, salt, opts);
+  return got.length === expected.length && sameBytes(got, expected);
+}
+async function ckDbQuery(sql, params = []) {
+  if (!blaDbOn || !blaDb) return null;
+  try {
+    if (blaDb.dead) {
+      const d = new BlaPg(blaDbUrl);
+      await d.open();
+      blaDb = d;
+    }
+    return await blaDb.query(sql, params);
+  } catch (e) {
+    console.error("members accounts: database query failed:", e && e.message);
+    return null;
+  }
+}
+async function ckAccountsMigrateAndLoad(db) {
+  await db.query(`CREATE TABLE IF NOT EXISTS ck_users (
+    id text PRIMARY KEY,
+    email text,
+    username text,
+    display_name text NOT NULL,
+    password_hash text NOT NULL,
+    role text NOT NULL DEFAULT 'member',
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`);
+  await db.query("CREATE UNIQUE INDEX IF NOT EXISTS ck_users_email_uidx ON ck_users (lower(email)) WHERE email IS NOT NULL AND email <> ''");
+  await db.query("CREATE UNIQUE INDEX IF NOT EXISTS ck_users_username_uidx ON ck_users (lower(username)) WHERE username IS NOT NULL AND username <> ''");
+  await db.query(`CREATE TABLE IF NOT EXISTS ck_sessions (
+    id text PRIMARY KEY,
+    user_id text NOT NULL,
+    expires_at timestamptz NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`);
+  await db.query("CREATE INDEX IF NOT EXISTS ck_sessions_user_idx ON ck_sessions (user_id)");
+  await db.query(`CREATE TABLE IF NOT EXISTS ck_user_state (
+    user_id text NOT NULL,
+    key text NOT NULL,
+    value jsonb NOT NULL,
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, key)
+  )`);
+  const users = await db.query("SELECT id, email, username, display_name, password_hash, role FROM ck_users");
+  for (const r of users) {
+    ckIndexUser({ id: r.id, email: r.email || "", username: r.username || "", displayName: r.display_name, passwordHash: r.password_hash, role: r.role || "member" });
+  }
+  const sessions = await db.query("SELECT id, user_id, EXTRACT(EPOCH FROM expires_at)::bigint AS exp FROM ck_sessions WHERE expires_at > now()");
+  for (const r of sessions) ckSessions.set(r.id, { id: r.id, userId: r.user_id, exp: Number(r.exp) });
+  const states = await db.query("SELECT user_id, key, value::text AS value FROM ck_user_state");
+  for (const r of states) {
+    try {
+      const bag = ckUserState.get(r.user_id) || {};
+      bag[r.key] = JSON.parse(r.value);
+      ckUserState.set(r.user_id, bag);
+    } catch (e) {
+    }
+  }
+  console.log(`members accounts: loaded ${users.length} users, ${sessions.length} sessions`);
+}
+async function ckSeedTestAccounts(cfg) {
+  for (const a of listTestMemberAccounts(cfg)) {
+    if (ckUsers.has(a.sub)) continue;
+    const email = a.user.includes("@") ? a.user.toLowerCase() : "";
+    const username = email ? "" : ckNormUsername(a.user) || "";
+    if (email && ckUsersByEmail.has(email)) continue;
+    await ckSaveUser({
+      id: a.sub,
+      email,
+      username,
+      displayName: a.user,
+      passwordHash: a.hash,
+      role: a.community ? "community" : a.user.toLowerCase().startsWith("boss") ? "admin" : "member"
+    });
+  }
+}
+async function ckSaveUser(u) {
+  ckIndexUser(u);
+  await ckDbQuery(
+    "INSERT INTO ck_users (id, email, username, display_name, password_hash, role) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, username = EXCLUDED.username, display_name = EXCLUDED.display_name, password_hash = EXCLUDED.password_hash, role = EXCLUDED.role",
+    [u.id, u.email || null, u.username || null, u.displayName, u.passwordHash, u.role]
+  );
+}
+function ckHydrateSessionsFromKv() {
+  for (const [k, v] of mem) {
+    if (!k.startsWith("session/") || !v || typeof v !== "object") continue;
+    if (typeof v.id === "string" && typeof v.userId === "string" && typeof v.exp === "number") ckSessions.set(v.id, v);
+  }
+}
+async function ckSaveSession(s) {
+  ckSessions.set(s.id, s);
+  mem.set("session/" + s.id, s);
+  if (blaDiskOn) {
+    blaWritten.set("session/" + s.id, s);
+    blaSaveNow();
+    blaDbQueue("session/" + s.id);
+  }
+  await ckDbQuery(
+    "INSERT INTO ck_sessions (id, user_id, expires_at) VALUES ($1,$2,to_timestamp($3)) ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id, expires_at = EXCLUDED.expires_at",
+    [s.id, s.userId, s.exp]
+  );
+}
+async function ckDropSession(id) {
+  if (!id) return;
+  ckSessions.delete(id);
+  ckRevokedSessions.add(id);
+  mem.delete("session/" + id);
+  if (blaDiskOn) {
+    blaWritten.delete("session/" + id);
+    blaSaveNow();
+  }
+  await ckDbQuery("DELETE FROM ck_sessions WHERE id = $1", [id]);
+  await ckDbQuery("DELETE FROM bla_kv WHERE key = $1", ["session/" + id]);
+}
+function ckStateKeyOk(key) {
+  return typeof key === "string" && key.length > 0 && key.length <= 180 && /^(bla\.|npb\.|ck\.)/.test(key) && !/^ck\.board\.(slate|stats)Cache/.test(key);
+}
+function ckCleanState(input) {
+  const out = {};
+  if (!input || typeof input !== "object" || Array.isArray(input)) return out;
+  let n = 0, bytes = 0;
+  for (const [k, v] of Object.entries(input)) {
+    if (!ckStateKeyOk(k)) continue;
+    const raw = typeof v === "string" ? v : JSON.stringify(v);
+    if (typeof raw !== "string" || raw.length > 65536) continue;
+    bytes += k.length + raw.length;
+    if (bytes > 512000 || n >= 250) break;
+    out[k] = raw;
+    n += 1;
+  }
+  return out;
+}
+async function ckWriteState(userId, patch, { mergeMissing = false } = {}) {
+  const cur = { ...(ckUserState.get(userId) || {}) };
+  const clean = ckCleanState(patch);
+  for (const [k, v] of Object.entries(clean)) {
+    if (mergeMissing && Object.prototype.hasOwnProperty.call(cur, k)) continue;
+    cur[k] = v;
+    await ckDbQuery(
+      "INSERT INTO ck_user_state (user_id, key, value, updated_at) VALUES ($1,$2,$3::jsonb,now()) ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()",
+      [userId, k, JSON.stringify(v)]
+    );
+  }
+  ckUserState.set(userId, cur);
+  try {
+    mem.set("user-state/" + userId, cur);
+    if (blaDiskOn) {
+      blaWritten.set("user-state/" + userId, cur);
+      blaSaveSoon();
+      blaDbQueue("user-state/" + userId);
+    }
+  } catch (e) {
+  }
+  return cur;
+}
+function ckReadState(userId) {
+  if (ckUserState.has(userId)) return ckUserState.get(userId);
+  const fromKv = mem.get("user-state/" + userId);
+  if (fromKv && typeof fromKv === "object") {
+    ckUserState.set(userId, fromKv);
+    return fromKv;
+  }
+  return {};
+}
+function ckAdminEmails() {
+  return (process.env.ADMIN_EMAILS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+}
+function ckRoleFor(email, username) {
+  if (email && ckAdminEmails().includes(email)) return "admin";
+  if (username && ckAdminEmails().includes(username.toLowerCase())) return "admin";
+  return "member";
+}
+
 // netlify/functions/_core/testLogin.ts
 var TEST_MEMBER_SUB = "user_BLATESTER1";
 var TEST_MEMBER_SUB_2 = "user_BLAMEMBER2";
@@ -4156,10 +4395,10 @@ async function handleTestLogin(req, cfg, nowSec) {
     exp: nowSec + ttl
   };
   if (matched.community) data.roles = ["community"];
-  return json3(200, { ok: true, roles: data.roles }, setCookie(await signSession(data, cfg.sessionSecret), ttl));
+  return json3(200, { ok: true, roles: data.roles }, setCookie(await ckIssueSession(data, cfg.sessionSecret, ttl, nowSec), ttl, req));
 }
 
-// netlify/functions/_core/whop.ts
+// Native signed sessions stored server-side so they survive restarts.
 var COOKIE2 = "bl_session";
 var DEFAULT_TTL = 6 * 3600;
 var enc2 = new TextEncoder();
@@ -4200,9 +4439,40 @@ async function verifySession(token, secret, nowSec) {
     const d = JSON.parse(new TextDecoder().decode(unb64u2(m[1])));
     if (!d || typeof d.sub !== "string" || !USER_ID.test(d.sub) || !Array.isArray(d.roles)) return null;
     if (typeof d.exp !== "number" || d.exp <= nowSec) return null;
-    return d;
+    if (typeof d.sid !== "string" || !/^[A-Za-z0-9_-]{16,80}$/.test(d.sid)) return null;
+    if (ckRevokedSessions.has(d.sid)) return null;
+    let stored = ckSessions.get(d.sid);
+    if (!stored) {
+      const kv = mem.get("session/" + d.sid);
+      if (kv && typeof kv === "object") {
+        stored = kv;
+        ckSessions.set(d.sid, kv);
+      }
+    }
+    if (stored) {
+      if (stored.userId !== d.sub || stored.exp <= nowSec) return null;
+      return d;
+    }
+    // Memory-only local runs have no durable session table; the signed cookie is enough.
+    if (!blaDiskOn && !blaDbOn) return d;
+    return null;
   } catch {
     return null;
+  }
+}
+async function ckIssueSession(data, secret, ttl, nowSec) {
+  const sid = blaRand(24).toString("base64url");
+  const payload = { ...data, sid, iat: nowSec, exp: nowSec + ttl };
+  await ckSaveSession({ id: sid, userId: data.sub, exp: payload.exp });
+  return signSession(payload, secret);
+}
+function cookieSecure(req) {
+  const proto = String(req?.headers?.get?.("x-forwarded-proto") || "").split(",")[0].trim().toLowerCase();
+  if (proto === "https") return true;
+  try {
+    return new URL(req.url).protocol === "https:";
+  } catch {
+    return false;
   }
 }
 function readCookie(req, name) {
@@ -4213,29 +4483,8 @@ function readCookie(req, name) {
   }
   return null;
 }
-var setCookie = (token, maxAge) => `${COOKIE2}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
-var clearCookie = () => `${COOKIE2}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
-function decide(cfg, r) {
-  if (!r || !r.user || typeof r.user.id !== "string" || !USER_ID.test(r.user.id)) return { ok: false, reason: "bad_identity" };
-  if (r.has_access !== true || r.access_level !== "customer" && r.access_level !== "admin") return { ok: false, reason: "no_membership" };
-  const admin = r.access_level === "admin" && cfg.adminIds.includes(r.user.id);
-  return { ok: true, roles: admin ? ["admin", "member"] : ["member"] };
-}
-async function exchangeCode(cfg, code, verifier, f) {
-  const res = await f(cfg.tokenUrl || "https://api.whop.com/oauth/token", {
-    method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ grant_type: "authorization_code", code, redirect_uri: cfg.redirectUri, client_id: cfg.clientId, code_verifier: verifier })
-  });
-  if (!res.ok) return null;
-  const t = await res.json().catch(() => null);
-  return t && typeof t.access_token === "string" && t.access_token.length > 10 ? t.access_token : null;
-}
-async function bridgeCheck(cfg, accessToken, f) {
-  const res = await f(cfg.bridgeUrl, { method: "POST", headers: { authorization: "Bearer " + accessToken, accept: "application/json" } });
-  if (!res.ok) return null;
-  return await res.json().catch(() => null);
-}
+var setCookie = (token, maxAge, req) => `${COOKIE2}=${encodeURIComponent(token)}; Path=/; HttpOnly${cookieSecure(req) ? "; Secure" : ""}; SameSite=Lax; Max-Age=${maxAge}`;
+var clearCookie = (req) => `${COOKIE2}=; Path=/; HttpOnly${cookieSecure(req) ? "; Secure" : ""}; SameSite=Lax; Max-Age=0`;
 var json4 = (status, body2, cookie) => {
   const headers = { "content-type": "application/json", "cache-control": "no-store" };
   if (cookie) headers["set-cookie"] = cookie;
@@ -4245,69 +4494,97 @@ function sameOrigin(req, cfg) {
   if (req.method === "GET" || req.method === "HEAD") return true;
   return req.headers.get("origin") === cfg.origin;
 }
+async function handleSignup(req, cfg, nowSec) {
+  if (req.method !== "POST") return json4(405, { error: "POST only" });
+  if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32) return json4(503, { error: "Sign-in is not configured." });
+  const ip = clientKey(req);
+  if (limited(ip, nowSec)) return json4(429, { error: "Too many attempts. Try again later." });
+  const b = await req.json().catch(() => null);
+  const email = ckNormEmail(b && b.email);
+  const username = ckNormUsername(b && b.username);
+  const displayName = ckNormDisplay(b && (b.displayName || b.name));
+  const password = b && typeof b.password === "string" ? b.password : "";
+  if (!email && !username) return json4(400, { error: "Enter an email or a username." });
+  if (b && b.email && !email) return json4(400, { error: "Enter a valid email address." });
+  if (b && b.username && !username) return json4(400, { error: "Username must be 3 to 20 letters, numbers or _." });
+  if (!displayName) return json4(400, { error: "Enter a display name." });
+  if (password.length < 8) return json4(400, { error: "Password must be at least 8 characters." });
+  if (password.length > 200) return json4(400, { error: "Password is too long." });
+  if (email && ckUsersByEmail.has(email)) return json4(409, { error: "That email is already registered." });
+  if (username && ckUsersByName.has(username.toLowerCase())) return json4(409, { error: "That username is already taken." });
+  const user = {
+    id: "user_" + blaRand(12).toString("hex"),
+    email,
+    username,
+    displayName,
+    passwordHash: await ckHashPassword(password),
+    role: ckRoleFor(email, username)
+  };
+  await ckSaveUser(user);
+  clear(ip);
+  const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
+  const pub = ckPublicUser(user);
+  const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
+  return json4(201, { ok: true, user: pub, roles: pub.roles }, setCookie(token, ttl, req));
+}
+async function handleLogin(req, cfg, nowSec) {
+  if (req.method !== "POST") return json4(405, { error: "POST only" });
+  if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32) return json4(503, { error: "Sign-in is not configured." });
+  const ip = clientKey(req);
+  if (limited(ip, nowSec)) return json4(429, { error: "Too many attempts. Try again later." });
+  const b = await req.json().catch(() => null);
+  const login = b && typeof (b.login || b.username || b.email) === "string" ? String(b.login || b.username || b.email).trim() : "";
+  const password = b && typeof b.password === "string" ? b.password : "";
+  if (!login || !password || password.length > 200 || login.length > 254) {
+    fail2(ip, nowSec);
+    return json4(401, { error: "Email or username or password is incorrect." });
+  }
+  const user = ckFindUser(login);
+  const dummy = user?.passwordHash || "scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  let passOk = false;
+  if (user) {
+    passOk = String(user.passwordHash || "").startsWith("pbkdf2-") ? await verifyPassword(password, user.passwordHash) : await ckVerifyScrypt(password, user.passwordHash);
+  } else {
+    await ckVerifyScrypt(password, dummy);
+  }
+  if (!user || !passOk) {
+    fail2(ip, nowSec);
+    return json4(401, { error: "Email or username or password is incorrect." });
+  }
+  clear(ip);
+  const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
+  const pub = ckPublicUser(user);
+  const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
+  return json4(200, { ok: true, user: pub, roles: pub.roles }, setCookie(token, ttl, req));
+}
 async function authRoute(req, route, cfg, f, nowSec) {
   if (route === "session") {
     const s2 = await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec);
-    return s2 ? json4(200, { id: "whop:" + s2.sub, username: s2.username, name: s2.name, email: s2.email, roles: s2.roles, exp: s2.exp }) : json4(401, { error: "signed out" });
+    return s2 ? json4(200, { id: CK_ACCOUNT_PREFIX + s2.sub, username: s2.username, name: s2.name, email: s2.email, roles: s2.roles, exp: s2.exp }) : json4(401, { error: "signed out" });
   }
   if (route === "auth/logout") {
     if (req.method !== "POST") return json4(405, { error: "POST only" });
     if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
-    return json4(200, { ok: true }, clearCookie());
+    const s2 = await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec);
+    if (s2) await ckDropSession(s2.sid);
+    return json4(200, { ok: true }, clearCookie(req));
   }
-  if (route === "auth/whop") {
-    if (req.method !== "POST") return json4(405, { error: "POST only" });
-    if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
-    if (!cfg.sessionSecret || cfg.sessionSecret.length < 32 || !cfg.clientId) return json4(503, { error: "sign-in not configured" });
-    const b = await req.json().catch(() => null);
-    const code = b && typeof b.code === "string" ? b.code : "";
-    const verifier = b && typeof b.code_verifier === "string" ? b.code_verifier : "";
-    if (!/^[A-Za-z0-9._~-]{8,512}$/.test(code) || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) return json4(400, { error: "bad request" });
-    let token = null;
-    try {
-      token = await exchangeCode(cfg, code, verifier, f);
-    } catch {
-      token = null;
-    }
-    if (!token) return json4(401, { error: "whop_sign_in_failed" }, clearCookie());
-    let r = null;
-    try {
-      r = await bridgeCheck(cfg, token, f);
-    } catch {
-      r = null;
-    }
-    if (!r) return json4(502, { error: "membership_check_failed" }, clearCookie());
-    let d = decide(cfg, r);
-    if (!d.ok && d.reason === "no_membership" && cfg.freeBridgeUrl) {
-      let r2 = null;
-      try {
-        r2 = await bridgeCheck({ ...cfg, bridgeUrl: cfg.freeBridgeUrl }, token, f);
-      } catch {
-        r2 = null;
-      }
-      if (r2 && r2.has_access === true && r2.user && r2.user.id === r.user.id) d = { ok: true, roles: ["community"] };
-    }
-    if (!d.ok) return json4(403, { error: d.reason }, clearCookie());
-    const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
-    const data = { sub: r.user.id, username: r.user.username ?? null, name: r.user.name ?? null, email: r.user.email ?? null, roles: d.roles, iat: nowSec, exp: nowSec + ttl };
-    return json4(200, { ok: true, roles: d.roles }, setCookie(await signSession(data, cfg.sessionSecret), ttl));
-  }
+  if (route === "auth/signup") return handleSignup(req, cfg, nowSec);
+  if (route === "auth/login") return handleLogin(req, cfg, nowSec);
   if (route === "auth/test-login") return handleTestLogin(req, cfg, nowSec);
   return null;
 }
 async function userFrom(req, cfg, nowSec) {
   const s2 = await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec);
   if (!s2) return null;
-  return { id: "whop:" + s2.sub, email: s2.email ?? (s2.username ? "@" + s2.username : null), roles: s2.roles };
+  return { id: CK_ACCOUNT_PREFIX + s2.sub, email: s2.email ?? (s2.username ? "@" + s2.username : null), roles: s2.roles };
 }
 function configFromEnv(env) {
   const origin = (env("SITE_ORIGIN") || "").replace(/\/+$/, "");
   return {
-    clientId: env("WHOP_CLIENT_ID") || "",
     origin,
-    redirectUri: env("WHOP_REDIRECT_URI") || origin + "/auth/callback",
-    bridgeUrl: env("WHOP_BRIDGE_URL") || "https://blacklabelai.whop.site/api/bl/access",
-    adminIds: (env("ADMIN_WHOP_USER_IDS") || "").split(",").map((s2) => s2.trim()).filter(Boolean),
     sessionSecret: env("SESSION_SECRET") || "",
     sessionTtlSec: Number(env("SESSION_TTL_SEC")) || DEFAULT_TTL,
     testMemberUser: (env("TEST_MEMBER_USER") || "").trim(),
@@ -4316,7 +4593,6 @@ function configFromEnv(env) {
     testMemberPasswordHash2: (env("TEST_MEMBER_PASSWORD_HASH_2") || "").trim(),
     testMemberUser3: (env("TEST_MEMBER_USER_3") || "").trim(),
     testMemberPasswordHash3: (env("TEST_MEMBER_PASSWORD_HASH_3") || "").trim(),
-    freeBridgeUrl: (env("WHOP_FREE_BRIDGE_URL") || "").trim(),
     testCommunityUser: (env("TEST_COMMUNITY_USER") || "").trim(),
     testCommunityPasswordHash: (env("TEST_COMMUNITY_PASSWORD_HASH") || "").trim()
   };
@@ -4326,7 +4602,7 @@ function configFromEnv(env) {
 var c = loadSeed()?.career ?? { startDate: "2026-12-06", startBankroll: 100, bets: [] };
 var career_shim_default = c;
 
-// netlify/functions-whop/api.mts
+// members API
 // Career bets removed at Tiffany's request (7 Dec 2026): C003 should never have been listed.
 var BLA_REMOVED_BETS = /* @__PURE__ */ new Set(["C003"]);
 // Results Tiffany confirmed (7 Dec 2026, 21:16). C002 matches the ESPN final boxes (Kessler 11 REB, Wagner PR 44); its price was never captured,
@@ -4461,7 +4737,7 @@ const gameOnline = createLolnbaRoute({
     } catch { return null; }
     if (!member?.roles?.includes("member")) return null;
     // Existing test accounts do not occupy production multiplayer seats.
-    if ([TEST_MEMBER_SUB, TEST_MEMBER_SUB_2, TEST_MEMBER_SUB_3].some(id => member.id === "whop:" + id)) return null;
+    if ([TEST_MEMBER_SUB, TEST_MEMBER_SUB_2, TEST_MEMBER_SUB_3].some(id => member.id === CK_ACCOUNT_PREFIX + id)) return null;
     return member.id;
   },
 });
@@ -4506,6 +4782,8 @@ async function blaBoot() {
   console.error("members storage: DATABASE NOT REACHABLE, running from memory only");
 }
 blaBoot().then(async () => {
+  ckHydrateSessionsFromKv();
+  await ckSeedTestAccounts(configFromEnv((k) => process.env[k]));
   if (seedLoaded()) await ckImportCardBatch(kv());
   if (process.env.BALLDONTLIE_API_KEY && process.env.NODE_ENV !== "test") {
     void import("./bdl-feed-probe.mjs")

@@ -189,7 +189,7 @@ test("forum rules, likes, replies, moderation, alerts and the bot feed", async (
       const feed = await s.raw("bot/feed", { authorization: "Bearer " + TOKEN });
       assert.equal(feed.status, 200);
       assert.equal(feed.json.alerts[0].priority, "high");
-      assert.ok(!JSON.stringify(feed.json).includes("Tester_2") && !JSON.stringify(feed.json).includes("whop:"), "no member identity in the feed");
+      assert.ok(!JSON.stringify(feed.json).includes("Tester_2") && !JSON.stringify(feed.json).includes("ck:") && !JSON.stringify(feed.json).includes("whop:"), "no member identity in the feed");
     });
 
     await t.test("posting limits", async () => {
