@@ -224,9 +224,9 @@ export function openHowThisWorksSheet() {
         <li style="display:flex;justify-content:space-between;gap:8px;"><span>4. ${isBeginner ? 'How fast both teams play' : 'Matchup Pace Delta (L10 or L5)'}</span><b>Up to ±6 pts</b></li>
       </ul>
       <div class="ckx-info-drop" style="padding:10px 12px;margin-bottom:12px;">
-        <strong style="display:block;font-size:0.84rem;margin-bottom:4px;color:var(--ckx-gold);">Pinned Top Group &amp; Postgame Prop Scorecard</strong>
+        <strong style="display:block;font-size:0.84rem;margin-bottom:4px;color:var(--ckx-gold);">Pinned Top Group &amp; postgame top-prop results</strong>
         <p style="margin:0;font-size:0.84rem;line-height:1.5;">
-          Points-based markets (Points, PR, PA, PRA, 3PM, FGM + alt lines) pin when both <b>Matchup</b> and <b>Shot Zones</b> are green. All other markets pin when both <b>Matchup</b> and <b>Rank</b> are green. Qualifying props freeze before tip-off and settle on the Postgame <b>Prop Scorecard</b> without recalculating pregame scores.
+          Points-based markets (Points, PR, PA, PRA, 3PM, FGM + alt lines) pin when both <b>Matchup</b> and <b>Shot Zones</b> are green. All other markets pin when both <b>Matchup</b> and <b>Rank</b> are green. Qualifying props freeze before tip-off and settle on the postgame <b>top-prop results</b> without recalculating pregame scores.
         </p>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
