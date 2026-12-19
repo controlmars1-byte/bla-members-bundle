@@ -3229,8 +3229,8 @@ async function lbRoute(req,route,m,user,admin,kv2,deps,now,url) {
 var CK_PUBLIC_LADDER_DAYS = [
   { day: 1, result: "WON" },
   { day: 2, result: "WON" },
-  { day: 3, result: "PENDING", statResult: "HIT" },
-  { day: 4, result: "PENDING" }
+  { day: 3, result: "WON", statResult: "HIT" },
+  { day: 4, result: "WON", statResult: "HIT" }
 ];
 function ckPublicApiRoute(route) {
   return route === "home" || route === "public/challenge" || route === "public/leaderboards" || route === "ladder/official" || route === "bot-hub" || route === "forum" || route === "forum/thread" || route === "live-chat" || route === "profile" || route === "court-kings/slate" || route === "court-kings/player-stats" || route === "court-kings/scorecard" || route === "court-kings/headshot" || route === "court-kings/list";
@@ -3297,9 +3297,9 @@ async function ckOfficialLadderState(kv2) {
   const mod = await ckLoadOfficialLadder();
   const view = mod.ckOfficialLadderView();
   const saved = await kv2.get("ladder/official") || {};
-  const next = { ...saved, level: 4, done: view.done, source: "Ai_Tiffany", tier: view.tier, updatedAt: saved.updatedAt || new Date().toISOString() };
-  if (saved.level !== 4) await kv2.set("ladder/official", { ...next, updatedAt: new Date().toISOString() });
-  return { ...view, level: 4, persisted: true };
+  const next = { ...saved, level: view.level, done: view.done, source: "Ai_Tiffany", tier: view.tier, updatedAt: saved.updatedAt || new Date().toISOString() };
+  if (saved.level !== view.level || saved.done !== view.done) await kv2.set("ladder/official", { ...next, updatedAt: new Date().toISOString() });
+  return { ...view, persisted: true };
 }
 function ckPersonalLadderView(row, bankroll, currency, official) {
   const stakePct = ckStakePctOf(row && row.stakePct);
