@@ -123,6 +123,7 @@ try {
   await page.getByText("EXAMPLE browser approved reply", { exact: true }).waitFor();
 
   await page.locator(".mb-side-i").filter({ hasText: "Settings" }).click();
+  await page.getByTestId("settings-tab-tools").click();
   await page.locator('[data-set="calc-middle"]').click();
   await page.getByTestId("tool-middle").waitFor();
   const add = page.getByRole("button", { name: "Add to Pending", exact: true });
@@ -139,6 +140,7 @@ try {
   await page.getByText("That middle is already in your Pending slips.", { exact: true }).waitFor();
 
   await page.getByTestId("settings-back").click();
+  await page.getByTestId("settings-tab-tools").click();
   await page.locator('[data-set="slip"]').click();
   await page.locator(".ps-wrap").waitFor();
   await page.getByText("EXAMPLE browser matchup", { exact: true }).waitFor();
