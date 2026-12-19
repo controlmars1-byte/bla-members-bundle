@@ -68,8 +68,10 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /Level 5 \/ 10/);
   assert.match(html, /LEVEL 5 • SIXTH MAN/);
   assert.match(html, /Start Your Own Ladder Challenge/);
-  assert.match(html, /1% of Port/);
-  assert.match(html, /2% of Port/);
+  assert.match(html, /50 Coins/);
+  assert.match(html, /100 Coins/);
+  assert.match(html, /150 Coins/);
+  assert.match(html, /Max 150/);
   assert.match(html, /Ai_Tiffany Rocket Ladder · Last 3 Props/);
   assert.doesNotMatch(html, /Current Pending Picks/);
   assert.doesNotMatch(html, /tiffany-pending/);
@@ -232,5 +234,36 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
     assert.match(slip.message, /never places real bets automatically/);
   } finally {
     await late.stop();
+  }
+});
+
+test("personal ladder coin pull accepts 50, 100, and 150 starting coins and rejects amounts above 150", async () => {
+  const s = await startServer();
+  try {
+    for (const startCoins of [50, 100, 150]) {
+      const cookie = await signup(s.origin, `coins${startCoins}@example.com`, `Coins ${startCoins}`);
+      const started = await fetch(s.origin + "/api/ladder/personal", {
+        method: "POST",
+        headers: { cookie, origin: s.origin, "content-type": "application/json" },
+        body: JSON.stringify({ action: "start", startCoins }),
+      });
+      assert.equal(started.status, 200);
+      const state = await started.json();
+      assert.equal(state.started, true);
+      assert.equal(state.startCoins, startCoins);
+      assert.equal(state.startingStake, startCoins);
+      assert.equal(state.balance, startCoins);
+    }
+
+    const cookie = await signup(s.origin, "coins200@example.com", "Coins 200");
+    const rejected = await fetch(s.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ action: "start", startCoins: 200 }),
+    });
+    assert.equal(rejected.status, 400);
+    assert.match((await rejected.json()).error, /150 is the maximum/);
+  } finally {
+    await s.stop();
   }
 });

@@ -275,18 +275,19 @@
             </div>
           </div>
 
-          <!-- Personal ladder: 1% or 2% of port / bankroll -->
+          <!-- Personal coin ladder: 50, 100, or 150 coins max -->
           <div class="bg-slate-950/55 border border-white/5 rounded-xl p-3">
             <div class="flex justify-between text-[11px] font-semibold text-slate-400 mb-2">
               <span>Start Your Own Ladder Challenge</span>
-              <span class="text-emerald-400/90">1% or 2% of port</span>
+              <span class="text-emerald-400/90">Max 150</span>
             </div>
-            <div class="grid grid-cols-2 gap-2" data-start-pct>
-              <button type="button" data-pct="1" class="pct-pick px-2 py-2 rounded-lg text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/25">1% of Port</button>
-              <button type="button" data-pct="2" class="pct-pick px-2 py-2 rounded-lg text-xs font-black bg-amber-400/20 text-amber-300 border border-amber-400/30">2% of Port</button>
+            <div class="grid grid-cols-3 gap-2" data-start-coins>
+              <button type="button" data-coins="50" class="coin-pick px-2 py-2 rounded-lg text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/25">50 Coins</button>
+              <button type="button" data-coins="100" class="coin-pick px-2 py-2 rounded-lg text-xs font-black bg-amber-400/20 text-amber-300 border border-amber-400/30">100 Coins</button>
+              <button type="button" data-coins="150" class="coin-pick px-2 py-2 rounded-lg text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/25">150 Coins</button>
             </div>
-            <input id="entry-input" type="hidden" value="1" />
-            <p class="text-[11px] text-white mt-2" data-stake-preview>Starting stake calculates from your saved bankroll after sign-in.</p>
+            <input id="entry-input" type="hidden" value="50" />
+            <p class="text-[11px] text-white mt-2" data-stake-preview>Choose 50, 100, or 150 starting coins. 150 is the maximum.</p>
             <p class="text-[11px] text-slate-300 mt-1" data-ladder-gate>Sign in to start your personal 3D Ladder Challenge.</p>
             <button type="button" id="btn-start-ladder" class="btn-emerald w-full mt-2 py-2 rounded-xl text-xs font-black uppercase">Start Personal Ladder</button>
 
@@ -1137,13 +1138,17 @@
     btnAutoplay.addEventListener('click', startAutoPlay);
     btnReset.addEventListener('click', resetLadder);
 
-    let stakePct = 1;
+    let startCoins = 50;
     let signedIn = false;
-    document.querySelectorAll('.pct-pick').forEach((btn) => {
+    const allowedStartCoins = (value) => {
+      const n = Number(value);
+      return n === 50 || n === 100 || n === 150 ? n : 50;
+    };
+    document.querySelectorAll('.coin-pick').forEach((btn) => {
       btn.addEventListener('click', () => {
-        stakePct = Number(btn.dataset.pct) === 2 ? 2 : 1;
-        entryInput.value = String(stakePct);
-        document.querySelectorAll('.pct-pick').forEach((el) => el.classList.toggle('ring-2', el === btn));
+        startCoins = allowedStartCoins(btn.dataset.coins);
+        entryInput.value = String(startCoins);
+        document.querySelectorAll('.coin-pick').forEach((el) => el.classList.toggle('ring-2', el === btn));
         updateUI();
       });
     });
@@ -1158,7 +1163,7 @@
     }
     document.getElementById('btn-start-ladder')?.addEventListener('click', async () => {
       if (!signedIn) { location.assign('/sign-in'); return; }
-      const started = await personalApi('start', { stakePct });
+      const started = await personalApi('start', { startCoins });
       if (!started.ok) { alert(started.json.error || 'Could not start the ladder.'); return; }
       balance = started.json.balance;
     });
@@ -1183,12 +1188,12 @@
       const state = await personalApi();
       const preview = document.querySelector('[data-stake-preview]');
       if (state.ok && preview) {
-        preview.textContent = `Bankroll $${Number(state.json.bankroll || 0).toFixed(2)} · 1% = $${Number(state.json.stake1 || 0).toFixed(2)} · 2% = $${Number(state.json.stake2 || 0).toFixed(2)}`;
+        preview.textContent = `Choose 50, 100, or 150 starting coins. 150 is the maximum.`;
       }
       if (state.ok && state.json.started) {
-        stakePct = state.json.stakePct === 2 ? 2 : 1;
+        startCoins = allowedStartCoins(state.json.startCoins || state.json.startingStake || 50);
         balance = state.json.balance;
-        entryInput.value = String(stakePct);
+        entryInput.value = String(startCoins);
       }
     }).catch(() => {});
 

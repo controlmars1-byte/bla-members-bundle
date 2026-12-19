@@ -67,6 +67,12 @@
     return Number(input && input.value) === 2 ? 2 : 1;
   }
 
+  function selectedCoins() {
+    const input = document.getElementById("entry-input");
+    const n = Number(input && input.value);
+    return n === 100 || n === 150 ? n : 50;
+  }
+
   function paintFollowedLadder(followed) {
     const box = document.getElementById("followed-ladder");
     if (!box) return;
@@ -329,7 +335,7 @@
     const res = await json("/api/ladder/personal", "POST", { action: "allow-copy", allowCopy: allowCopy.checked });
     if (res.status === 401) { location.assign("/sign-in"); return; }
     if (!res.ok && res.status === 409) {
-      await json("/api/ladder/personal", "POST", { action: "start", stakePct: selectedPct() });
+      await json("/api/ladder/personal", "POST", { action: "start", startCoins: selectedCoins() });
       await json("/api/ladder/personal", "POST", { action: "allow-copy", allowCopy: allowCopy.checked });
     }
   });
