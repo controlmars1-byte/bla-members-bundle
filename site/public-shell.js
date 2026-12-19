@@ -10,6 +10,27 @@
   };
   const AUTH = PATH === "/sign-in" || PATH === "/signup" || PATH === "/login";
   if (PATH === "/challenge-center") return;
+  const CHALLENGE_HASH = /(?:^|[?#&])member=(ladder|challenges|three-point-made|one-way-middling)(?:&|$)/;
+  if ((PATH === "/dashboard" || PATH === "/hub" || PATH === "/app") && CHALLENGE_HASH.test(location.hash || "")) {
+    location.replace("/challenge-center");
+    return;
+  }
+  window.addEventListener("hashchange", () => {
+    if ((PATH === "/dashboard" || PATH === "/hub" || PATH === "/app") && CHALLENGE_HASH.test(location.hash || "")) {
+      location.replace("/challenge-center");
+    }
+  });
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("a,button");
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    const label = (link.textContent || "").trim();
+    if (PATH === "/dashboard" && (/member=(ladder|challenges)/.test(href) || /^Challenge Center$/i.test(label))) {
+      event.preventDefault();
+      event.stopPropagation();
+      location.assign("/challenge-center");
+    }
+  }, true);
   if (!PUBLIC[PATH] && PATH !== "/settings" && !AUTH) return;
   if (PATH === "/props") {
     location.replace("/dashboard#/?member=court-kings");
@@ -65,6 +86,7 @@
         <a href="/" data-nav="home">HOME</a>
         <a href="/dashboard#/?member=court-kings" data-nav="props">PROPS</a>
         <a href="/challenge-center" data-nav="challenge">CHALLENGE CENTER</a>
+        <a href="/leaderboard" data-nav="leaderboard">LEADERBOARD</a>
         <a href="/hub" data-nav="hub">THE HUB</a>
       </nav>
       <div class="ck-public-actions ck-site-actions">
@@ -79,7 +101,7 @@
       </div>`;
     document.body.prepend(nav);
     const hash = location.hash || "";
-    const current = PATH === "/challenge-center" ? "challenge" : PATH === "/hub" ? "hub" : PATH === "/leaderboard" || PATH === "/leaders" || /member=leaderboard/.test(hash) ? "leaders" : PATH === "/dashboard" && /member=court-kings/.test(hash) ? "props" : AUTH ? "" : PATH === "/dashboard" ? "props" : "home";
+    const current = PATH === "/challenge-center" ? "challenge" : PATH === "/leaderboard" || PATH === "/leaders" || /member=leaderboard/.test(hash) ? "leaderboard" : PATH === "/hub" ? "hub" : PATH === "/dashboard" && /member=court-kings/.test(hash) ? "props" : AUTH ? "" : PATH === "/dashboard" ? "props" : "home";
     nav.querySelector(`[data-nav="${current}"]`)?.classList.add("is-on");
     document.querySelectorAll("[data-public-signed-out]").forEach((el) => { el.hidden = signedIn; });
     document.querySelectorAll("[data-public-signed-in]").forEach((el) => { el.hidden = !signedIn; });
@@ -215,16 +237,18 @@
     try {
       signedIn = (await fetch("/api/session", { credentials: "same-origin" })).ok;
     } catch (e) {}
-    if (PATH === "/dashboard" && signedIn) {
-      showMemberUi();
-      return;
-    }
-    if (PATH === "/dashboard" && (!location.hash || location.hash === "#")) {
+    if (PATH === "/dashboard" && (!location.hash || location.hash === "#") && !signedIn) {
       history.replaceState(null, "", "/dashboard#/?member=court-kings");
     }
-    document.documentElement.classList.add("ck-public-page", "ck-ground");
-    if (signedIn) showMemberUi();
-    else hideGuestUi();
+    document.documentElement.classList.add("ck-ground");
+    if (signedIn) {
+      showMemberUi();
+      document.documentElement.classList.add("ck-member-nav");
+      document.documentElement.classList.remove("ck-public-page");
+    } else {
+      document.documentElement.classList.add("ck-public-page");
+      hideGuestUi();
+    }
     ensureNav(signedIn);
     watchMemberGates(signedIn);
     let ticking = false;

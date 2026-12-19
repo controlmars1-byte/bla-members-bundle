@@ -160,6 +160,13 @@
     /* Hide scrollbar nicely on horizontal strip */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Keep the 3D canvas and bounce/gold-burst logic; hide only the overlay labels. */
+    #hero-canvas-shell > .pointer-events-none,
+    #hero-bounce-badge,
+    #hero-canvas-shell [data-hero-overlay] {
+      display: none !important;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-emerald-400/30 selection:text-emerald-100">
@@ -167,26 +174,27 @@
   <!-- ===================================================================== -->
   <!-- 1. STICKY TOP NAVIGATION                                              -->
   <!-- ===================================================================== -->
-  <header class="sticky top-0 z-50 border-b border-emerald-400/15 bg-[#070e0b]/80 backdrop-blur-xl">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
+  <header class="ck-main-nav sticky top-0 z-50 border-b border-emerald-400/15 bg-[#070e0b]/80 backdrop-blur-xl">
+    <div class="ck-nav-bar max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
       <!-- Brand Wordmark -->
-      <a href="/" class="flex items-center gap-2.5 group shrink-0">
+      <a href="/" class="ck-brand-word flex items-center gap-2.5 group shrink-0">
         <img src="/brand/ck-logo.png" alt="Court Kingz" class="w-9 h-9 rounded-xl object-contain border border-emerald-400/40 shadow-[0_0_18px_rgba(52,211,153,0.28)] group-hover:scale-105 transition" width="36" height="36" />
         <div class="leading-none">
-          <div class="text-base sm:text-lg font-black tracking-wide text-white">
+          <div class="text-base sm:text-lg font-black tracking-wide text-white whitespace-nowrap">
             COURT <span class="text-gold-gradient">KINGZ</span>
           </div>
-          <div class="text-[9px] uppercase tracking-[0.22em] text-emerald-400 font-bold mt-0.5">
+          <div class="ck-brand-tag text-[9px] uppercase tracking-[0.22em] text-emerald-400 font-bold mt-0.5">
             Every Court Has A King
           </div>
         </div>
       </a>
 
       <!-- Center Nav Links (Desktop) -->
-      <nav class="hidden md:flex items-center gap-6 text-xs font-bold uppercase tracking-wider text-slate-300" aria-label="Primary">
+      <nav class="hidden md:flex items-center gap-6 text-xs font-bold uppercase tracking-wider text-slate-300 whitespace-nowrap" aria-label="Primary">
         <a href="/" class="hover:text-emerald-300 transition">Home</a>
         <a href="/dashboard#/?member=court-kings" class="hover:text-emerald-300 transition">Props</a>
         <a href="/challenge-center" class="hover:text-emerald-300 transition">Challenge Center</a>
+        <a href="/leaderboard" class="hover:text-emerald-300 transition">Leaderboard</a>
         <a href="/hub" class="hover:text-emerald-300 transition">The Hub</a>
       </nav>
 
@@ -274,11 +282,11 @@
 
           <!-- Right Column: Interactive Three.js r170 3D Hero Canvas -->
           <div class="lg:col-span-6">
-            <div id="hero-canvas-shell" class="hero-canvas-shell w-full h-[360px] sm:h-[430px] lg:h-[470px]" title="Click or hover to bounce the 3D basketball!">
+            <div id="hero-canvas-shell" class="hero-canvas-shell w-full h-[360px] sm:h-[430px] lg:h-[470px]">
               <canvas id="hero-canvas"></canvas>
 
               <!-- Crisp Top Overlay Badge -->
-              <div class="pointer-events-none absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+              <div class="pointer-events-none absolute top-4 left-4 right-4 flex items-center justify-between gap-2" data-hero-overlay>
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-emerald-400/35">
                   <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                   <span class="text-[10px] font-extrabold uppercase tracking-widest text-white">Interactive 3D Arena</span>
@@ -289,7 +297,7 @@
               </div>
 
               <!-- Crisp Bottom Hint -->
-              <div class="pointer-events-none absolute bottom-3.5 inset-x-4 flex items-center justify-between text-[11px] font-semibold">
+              <div class="pointer-events-none absolute bottom-3.5 inset-x-4 flex items-center justify-between text-[11px] font-semibold" data-hero-overlay>
                 <span class="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-slate-200">
                   Click court to trigger bounce &amp; gold burst
                 </span>
@@ -909,8 +917,8 @@
     function triggerHeroBounce() {
       bounceVel = 5.4;
       glowBoost = 1.0;
-      bounceBadge.textContent = 'BOOST BURST!';
-      setTimeout(() => (bounceBadge.textContent = 'READY'), 900);
+      if (bounceBadge) bounceBadge.textContent = 'BOOST BURST!';
+      setTimeout(() => { if (bounceBadge) bounceBadge.textContent = 'READY'; }, 900);
 
       for (let i = 0; i < 28; i++) {
         const mat = new THREE.MeshBasicMaterial({
@@ -1017,6 +1025,7 @@
     });
   </script>
   <script src="/gemini/profile.js" defer></script>
+  <script src="/gemini/ck-nav.js" defer></script>
   <script src="/landing.js" defer></script>
 </body>
 </html>

@@ -67,11 +67,12 @@ html[data-ck-props-theme="emerald"] body::before {
   letter-spacing: 0.12em;
   font-size: 13px;
 }
-.ck-site-nav nav {
+.ck-site-nav nav:not(.ck-nav-drawer) {
   display: flex;
   justify-content: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 18px;
+  white-space: nowrap;
 }
 .ck-site-nav nav a {
   position: relative;

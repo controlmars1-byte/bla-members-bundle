@@ -1195,10 +1195,13 @@ html.ck-public-page .app-bg-veil {
 }
 html.ck-public-page .mb-layout {
   display: block !important;
-  width: min(1180px, calc(100% - 32px)) !important;
-  margin: 16px auto 32px !important;
+  width: calc(100% - 16px) !important;
+  max-width: none !important;
+  margin: 12px auto 24px !important;
 }
-html.ck-public-page .mb-main {
+html.ck-public-page .mb-main,
+html .mb-main,
+html .cks-root {
   width: 100% !important;
   max-width: none !important;
 }
