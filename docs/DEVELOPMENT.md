@@ -1,6 +1,14 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (live data refresh across Court Kingz pages). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (Rocket Ladder Leaderboard on Challenge Center and Bot). Keep this file current: update it in the same PR as your change.
+
+## Rocket Ladder Leaderboard on Challenge Center — 19 Dec 2026
+
+- `/challenge-center` keeps the Rocket Ladder NFT Card Prizes deck, then the panels underneath. AI Tiffany’s Last 3 Props box is unchanged and still shows Day 5 Dyson Daniels 8+ Rebounds at 1.50 as **PENDING**, with **HIT** badges on settled wins.
+- The column that held **Current Pending Picks** and **Next Auto-Prepared Ladder Slip** now shows only the two-half **Rocket Ladder Leaderboard**: Current Pending Picks is removed, and Next Auto-Prepared Ladder Slip is replaced by the board. Top half lists Active Climbers on Levels 7–10. Bottom half lists Top 10 all-time Level 10 finishers by completions, then current level, then coins, with a `3×` / `3 runs` pill.
+- Member names open the resulted-bets history drawer. Each row has a **Follow** button that starts a 100-coin follow entry, clamped to the member’s stake cap and pot, compounds from the joined level, and stores `prizeEligible: false` plus `nftEligible: false` when `joinedAtLevel > 1`.
+- The board refreshes from `/api/public/leaderboards` after follow actions, and again whenever the shared live SSE refresh reloads `/bot` or `/challenge-center`.
+- `/bot` keeps the same two-half board beside Last 3 Props, plus the existing AI Tiffany NFT Card Prizes deck.
 
 ## Live data refresh — 19 Dec 2026
 

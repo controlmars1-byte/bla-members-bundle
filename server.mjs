@@ -3427,6 +3427,8 @@ async function ckBuildPublicLeaderboards(kv2) {
   const progress = [];
   const ladder = [];
   const ladderLeaders = [];
+  const activeClimbers = [];
+  const allTimeFinishers = [];
   for (const id of ids) {
     const ident = await ckIdentity(kv2, id);
     const member = await kv2.get(K.member(id));
@@ -3456,6 +3458,8 @@ async function ckBuildPublicLeaderboards(kv2) {
     const started = ckStakePctOf(personal.stakePct) === 1 || ckStakePctOf(personal.stakePct) === 2 || personal.startCoins === 50 || personal.startCoins === 100;
     const memberLevel = started ? Math.max(1, Math.min(10, Number(personal.level) || 1)) : 1;
     const names = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
+    const completedRuns = Number(personal.completedLadders) || 0;
+    const coins = r2(typeof personal.balance === "number" ? personal.balance : 0);
     if (started) {
       ladderLeaders.push({
         id,
@@ -3464,6 +3468,34 @@ async function ckBuildPublicLeaderboards(kv2) {
         level: memberLevel,
         tier: names[memberLevel - 1],
         ladderTotal: 10,
+        followable: true,
+      });
+      if (memberLevel >= 7 && memberLevel <= 10) {
+        activeClimbers.push({
+          id,
+          displayName: ident.displayName,
+          avatar: ident.avatar,
+          level: memberLevel,
+          tier: names[memberLevel - 1],
+          ladderTotal: 10,
+          completedLadders: completedRuns,
+          coins,
+          followable: true,
+        });
+      }
+    }
+    if (completedRuns > 0) {
+      allTimeFinishers.push({
+        id,
+        displayName: ident.displayName,
+        avatar: ident.avatar,
+        level: memberLevel,
+        tier: names[memberLevel - 1],
+        ladderTotal: 10,
+        completedLadders: completedRuns,
+        coins,
+        runsBadge: `${completedRuns}×`,
+        runsLabel: `${completedRuns} run${completedRuns === 1 ? "" : "s"}`,
         followable: true,
       });
     }
@@ -3510,6 +3542,8 @@ async function ckBuildPublicLeaderboards(kv2) {
   }
   progress.sort((a, b) => b.units - a.units || String(a.displayName).localeCompare(b.displayName));
   ladder.sort((a, b) => b.amount - a.amount || b.completedLadders - a.completedLadders || String(a.displayName).localeCompare(b.displayName));
+  activeClimbers.sort((a, b) => b.level - a.level || String(a.displayName).localeCompare(b.displayName));
+  allTimeFinishers.sort((a, b) => b.completedLadders - a.completedLadders || b.level - a.level || b.coins - a.coins || String(a.displayName).localeCompare(b.displayName));
   const official = await ckOfficialLadderState(kv2);
   ladderLeaders.sort((a, b) => b.level - a.level || String(a.displayName).localeCompare(b.displayName));
   return {
@@ -3520,6 +3554,8 @@ async function ckBuildPublicLeaderboards(kv2) {
       { id: "tiffany_ai", displayName: "AI Tiffany", level: official.level, tier: official.tier, ladderTotal: 10, followable: true, rank: 0 },
       ...ladderLeaders.map((row, i) => ({ ...row, rank: i + 1 })),
     ],
+    activeClimbers: activeClimbers.map((row, i) => ({ ...row, rank: i + 1 })),
+    allTimeFinishers: allTimeFinishers.slice(0, 10).map((row, i) => ({ ...row, rank: i + 1 })),
   };
 }
 async function ckPublicFollowCard(kv2, rawId) {
@@ -3619,22 +3655,62 @@ function ckFollowStakePctOf(value) {
   return 0;
 }
 function ckPrizeNotice(joinedAtLevel, prizeEligible) {
-  if (prizeEligible) return "Started at Level 1 — eligible for Level 10 prizes.";
-  return `Joined at Level ${joinedAtLevel} — Follow-only (no prizes). Only ladders started from Level 1 qualify for prizes.`;
+  if (prizeEligible) return "Started at Level 1 — eligible for Level 10 prizes and NFT cards.";
+  return `Joined at Level ${joinedAtLevel} — Follow-only (no prizes). Only ladders started from Level 1 qualify for prizes. NFT cards unlock only when following from Level 1 through completion.`;
+}
+function ckFollowStartCoins(requested, bankroll, maxStake) {
+  const want = Number(requested);
+  const coins = Number.isFinite(want) && want > 0 ? want : 100;
+  const cap = Math.max(0, Number(maxStake) || 0);
+  const pot = Math.max(0, Number(bankroll) || 0);
+  return r2(Math.min(coins, cap || coins, pot || coins));
+}
+async function ckCompoundFollowCoins(kv2, follow) {
+  const startCoins = r2(Number(follow && follow.startCoins) || 0);
+  if (!(startCoins > 0) || !follow || !follow.target) return { startCoins: startCoins || null, coins: startCoins || null };
+  const joinedAt = Date.parse(follow.joinedAt || follow.updatedAt || "") || 0;
+  let coins = startCoins;
+  if (follow.target === "tiffany_ai") {
+    const official = await ckOfficialLadderState(kv2);
+    for (const day of official.days || []) {
+      const dayMs = Date.parse(day.date || "") || 0;
+      if (joinedAt && dayMs && dayMs < joinedAt) continue;
+      if ((Number(day.day) || 0) < (Number(follow.joinedAtLevel) || 1)) continue;
+      const won = day.result === "WON" || day.statResult === "HIT" || day.outcome === "HIT";
+      if (day.result === "LOST" || day.outcome === "LOST") return { startCoins, coins: 0 };
+      if (won && Number(day.odds) > 1) coins = r2(coins * Number(day.odds));
+    }
+    return { startCoins, coins };
+  }
+  const personal = await kv2.get("ladder/personal/" + follow.target) || {};
+  const history = Array.isArray(personal.history) ? personal.history : [];
+  for (const row of history) {
+    if (!row || row.action !== "record") continue;
+    const at = Date.parse(row.at || "") || 0;
+    if (joinedAt && at && at < joinedAt) continue;
+    if (row.result === "LOST") return { startCoins, coins: 0 };
+    if (row.result === "WON" && Number(row.odds) > 1) coins = r2(coins * Number(row.odds));
+  }
+  return { startCoins, coins };
 }
 function ckFollowView(follow, bankroll) {
   const following = !!(follow && follow.following && follow.target);
   const stakePct = ckFollowStakePctOf(follow && follow.stakePct) || 1;
   const joinedAtLevel = following ? Math.max(1, Math.min(10, Number(follow.joinedAtLevel) || 1)) : null;
   const prizeEligible = following ? follow.prizeEligible === true || joinedAtLevel === 1 && follow.prizeEligible !== false : null;
+  const startCoins = following && Number(follow.startCoins) > 0 ? r2(follow.startCoins) : null;
+  const coins = following && follow.coins != null ? r2(follow.coins) : startCoins;
   return {
     ...(follow || { following: false }),
     following,
     stakePct,
-    stake: r2(Math.max(0, Number(bankroll) || 0) * (stakePct / 100)),
+    stake: startCoins != null ? coins : r2(Math.max(0, Number(bankroll) || 0) * (stakePct / 100)),
+    startCoins,
+    coins,
     bankroll: r2(Math.max(0, Number(bankroll) || 0)),
     joinedAtLevel,
     prizeEligible: following ? !!prizeEligible && joinedAtLevel === 1 : null,
+    nftEligible: following ? !!prizeEligible && joinedAtLevel === 1 : null,
     prizeNotice: following ? ckPrizeNotice(joinedAtLevel, !!prizeEligible && joinedAtLevel === 1) : null,
     currentLevel: following ? Math.max(1, Math.min(10, Number(follow.currentLevel) || joinedAtLevel || 1)) : null,
     label: following && follow.target === "tiffany_ai" ? "Following: Tiffany_ai (AI Ladders)" : following ? `Following: ${follow.targetName || follow.target}` : "Not following",
@@ -3991,7 +4067,8 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
         follow.currentLevel = await ckTargetLadderLevel(kv2, follow.target);
       }
       const official = await ckOfficialLadderState(kv2);
-      return json2(200, { ...ckFollowView(follow, bankroll), followedLadder: await ckFollowedLadderView(kv2, follow, official) });
+      const compounded = follow.following ? await ckCompoundFollowCoins(kv2, follow) : {};
+      return json2(200, { ...ckFollowView({ ...follow, ...compounded }, bankroll), followedLadder: await ckFollowedLadderView(kv2, { ...follow, ...compounded }, official) });
     }
     if (m !== "POST") return deny(405, "GET or POST only");
     const b = await body(req);
@@ -4001,8 +4078,12 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
       return json2(200, { ...cleared, label: "Not following", prizeEligible: null, joinedAtLevel: null, neverPlacesBets: true });
     }
     const cap = await ckMemberBankroll(kv2, user, now);
+    const requestedCoins = Number(b.coins ?? b.startCoins);
+    const useCoins = Number.isFinite(requestedCoins) && requestedCoins > 0;
     const stakePct = ckFollowStakePctOf(b.stakePct ?? b.pct) || 1;
-    if (stakePct > cap.maxStakePct) return deny(400, `Follow Bet stake cannot exceed your ${cap.maxStakePct}% port cap.`);
+    if (!useCoins && stakePct > cap.maxStakePct) return deny(400, `Follow Bet stake cannot exceed your ${cap.maxStakePct}% port cap.`);
+    const startCoins = useCoins ? ckFollowStartCoins(requestedCoins, cap.bankroll, cap.maxStake) : null;
+    if (useCoins && !(startCoins > 0)) return deny(400, "Follow entry needs available coins within your stake cap.");
     const autoPrepare = b.autoPrepare !== false;
     let target = String(b.target || "").trim();
     let targetName = "Tiffany_ai (AI Ladders)";
@@ -4025,11 +4106,14 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     const sameTarget = existing.following && existing.target === target;
     const joinedAtLevel = sameTarget && existing.joinedAtLevel ? Math.max(1, Math.min(10, Number(existing.joinedAtLevel) || currentLevel)) : currentLevel;
     const prizeEligible = joinedAtLevel === 1;
-    const follow = { following: true, target, targetName, stakePct, autoPrepare, joinedAtLevel, prizeEligible, currentLevel, updatedAt: now.toISOString() };
-    await kv2.set(key, follow);
-    await kv2.set("ladder/follow-run/" + user.id, { target, joinedAtLevel, prizeEligible, currentLevel, stakePct, updatedAt: now.toISOString() });
+    const joinedAt = sameTarget && existing.joinedAt ? existing.joinedAt : now.toISOString();
+    const follow = { following: true, target, targetName, stakePct, startCoins, coins: startCoins, autoPrepare, joinedAtLevel, prizeEligible, nftEligible: prizeEligible, currentLevel, joinedAt, updatedAt: now.toISOString() };
+    const compounded = await ckCompoundFollowCoins(kv2, follow);
+    const stored = { ...follow, ...compounded };
+    await kv2.set(key, stored);
+    await kv2.set("ladder/follow-run/" + user.id, { target, joinedAtLevel, prizeEligible, nftEligible: prizeEligible, currentLevel, stakePct, startCoins: stored.startCoins, coins: stored.coins, joinedAt, updatedAt: now.toISOString() });
     const official = await ckOfficialLadderState(kv2);
-    return json2(200, { ...ckFollowView(follow, cap.bankroll), followedLadder: await ckFollowedLadderView(kv2, follow, official) });
+    return json2(200, { ...ckFollowView(stored, cap.bankroll), followedLadder: await ckFollowedLadderView(kv2, stored, official) });
   }
   if (route === "ladder/auto-slip") {
     if (m !== "GET" && m !== "POST") return deny(405, "GET or POST only");
