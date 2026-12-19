@@ -312,16 +312,12 @@
 
       <!-- CENTER MAIN VIEWPORT: THREE.JS 3D CANVAS -->
       <section class="lg:col-span-9 glass-card rounded-2xl p-3 flex flex-col gap-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div class="flex flex-wrap items-center gap-2 px-1">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
             <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">
               NBA Ladder Challenge — 10-Level 3D Climb
             </h2>
-          </div>
-          <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-400">
-            <span class="px-2 py-0.5 rounded-full bg-slate-900/80 border border-white/10">Move mouse to orbit 3D view</span>
-            <span id="hud-fps-tier" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">Tier 5 • Sixth Man</span>
           </div>
         </div>
 
@@ -487,7 +483,6 @@
     const btnReset = document.getElementById('btn-reset');
     const hudLevelStatus = document.getElementById('hud-level-status');
     const hudMainMult = document.getElementById('hud-main-mult');
-    const hudFpsTier = document.getElementById('hud-fps-tier');
     const levelPopup = document.getElementById('level-popup');
     const popupTitle = document.getElementById('popup-title');
     const popupSub = document.getElementById('popup-sub');
@@ -1060,7 +1055,6 @@
 
       hudLevelStatus.textContent = `LEVEL ${currentLevel} • ${tier.name.toUpperCase()}`;
       hudMainMult.textContent = `+${tier.mult.toFixed(1)}x`;
-      hudFpsTier.textContent = `Tier ${currentLevel} • ${tier.name}`;
 
       renderStepPills();
       renderLeaderboard();
