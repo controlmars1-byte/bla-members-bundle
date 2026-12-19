@@ -306,6 +306,16 @@
     }
     const hash = (location.hash || "").replace("#", "");
     if (["ai-tiffany", "resulted-bets", "your-bot", "leaderboard"].includes(hash)) setTab(hash);
+    else if (state.tab) {
+      document.querySelectorAll("[data-bot-tab]").forEach((btn) => {
+        const on = btn.dataset.botTab === state.tab;
+        btn.classList.toggle("is-on", on);
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      document.querySelectorAll("[data-bot-panel]").forEach((panel) => {
+        panel.hidden = panel.dataset.botPanel !== state.tab;
+      });
+    }
     if (!data.json.yourBot) {
       paintFollow({ following: false });
       paintYourCards(1, null, "Your Bot NFT Card Prizes · sign in and start from Level 1", false);
@@ -416,4 +426,8 @@
 
   paintChoices();
   boot().catch(() => {});
+  window.CKBotPage = { refresh: () => boot() };
+  const hookLive = () => { if (window.CKLiveRefresh) window.CKLiveRefresh.register(() => boot()); };
+  hookLive();
+  document.addEventListener("DOMContentLoaded", hookLive);
 })();

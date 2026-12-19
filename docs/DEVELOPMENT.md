@@ -1,6 +1,13 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (top menu bar blended into the green site background). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (live data refresh across Court Kingz pages). Keep this file current: update it in the same PR as your change.
+
+## Live data refresh — 19 Dec 2026
+
+- `GET /api/live-version` returns a cheap etag/version snapshot. Clients send `If-None-Match` and receive `304` when props, picks, bets, Rocket Ladder, bot, or leaderboard state is unchanged.
+- `GET /api/live-events` is a Server-Sent Events stream with a hello snapshot, change broadcasts, and heartbeat comments. Connections, heartbeat timers, and listeners are cleared on request close so `npm test` can shut the server down.
+- `site/gemini/ck-live-refresh.js` connects to the event stream, reconnects automatically, falls back to 15-second polling while the tab is visible, pauses while hidden, and refreshes immediately on `visibilitychange` / `focus`.
+- `/dashboard`, `/bot`, `/challenge-center`, `/leaderboard`, and `/profile` re-render live data in place while keeping scroll position, the active tab, filters, open modals, and focused text inputs.
 
 ## Top menu bar blended into the site background — 19 Dec 2026
 
