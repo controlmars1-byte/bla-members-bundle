@@ -35,6 +35,12 @@
 
   function ensurePanel() {
     if (document.getElementById("ck-props-picks")) return;
+    // `.mb-main` is inside `#root` (z-index 1). Falling back to `document.body`
+    // mounts this card behind the fixed `.app-bg` (z-index 0), so it still
+    // takes ~180px of flow height while only the page background shows.
+    // Do not mount above My Progress: that gap is the empty band under the header.
+    const host = document.querySelector(".mb-main");
+    if (!host) return;
     const box = document.createElement("section");
     box.id = "ck-props-picks";
     box.className = "ck-glass ck-picks-panel";
@@ -45,7 +51,6 @@
     </div>
     <p class="ck-picks-lead" style="color:#cbd5e1;font-size:12px">Stake in units or % of bankroll. Settled wins and losses update your units ranking.</p>
     <div data-picks-list style="color:#ffffff">Loading picks…</div>`;
-    const host = document.querySelector(".mb-main") || document.body;
     host.prepend(box);
   }
 
