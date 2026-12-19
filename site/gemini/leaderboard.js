@@ -45,7 +45,7 @@
       <tr class="row-highlight">
         <td class="py-3 px-4 font-extrabold text-amber-300">AI</td>
         <td class="py-3 px-4"><span class="font-bold text-white">Tiffany_ai (AI Ladders)</span></td>
-        <td class="py-3 px-4 text-slate-200 font-semibold">Level ${tiffany.level || 4} — ${tiffany.tier || "Starter"}</td>
+        <td class="py-3 px-4 text-slate-200 font-semibold">Level ${tiffany.level || 5} — ${tiffany.tier || "Sixth Man"}</td>
         <td class="py-3 px-4 font-bold text-white tabular-nums">Official</td>
         <td class="py-3 px-4 font-semibold text-amber-300">AI Ladder</td>
         <td class="py-3 px-4 font-black text-emerald-400">Published picks</td>

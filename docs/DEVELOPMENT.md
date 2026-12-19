@@ -1,6 +1,16 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (landing feature cards compacted). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (tabbed Bot page, Follow Bet, and late-join prize rules). Keep this file current: update it in the same PR as your change.
+
+## Tabbed Bot page, Resulted Bets, and Follow Bet — 19 Dec 2026
+
+- `/bot` uses four tabs: **AI Tiffany**, **Resulted Bets**, **Your Bot**, and **Leaderboard**. AI Tiffany’s Rocket Ladder is on Level 5. Her Last 3 Props box always shows the active **PENDING** card first: Day 5 single Dyson Daniels 8+ Rebounds at 1.50. Settled winning badges say **HIT**, never **WON**. Challenge Center reads the same official ladder data.
+- Followers see the followed leader’s current ladder level and active pending bet on `/bot` and `/challenge-center`. Mid-ladder joins keep `prizeEligible: false`.
+- Your Bot includes a **Ladder Leaderboard** of active Rocket Ladder levels. Names open resulted-bet history and Follow Bet, which reflects the leader’s pending bet and progress onto the follower’s ladder.
+- Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of **$1.50**. `/bot` and `/challenge-center` show the rule, and the server rejects ladder submissions under 1.50.
+- The Leaderboard tab includes the Unit Leaderboard for all members and Level 10 Ladder Rankings. Ranked member names, including AI Tiffany, open a detail drawer with full resulted-bet history, current level, and a **Follow Bet** button.
+- Follow Bet asks for a pot percentage of 1/2/4/5% capped by the account max stake and shows the exact dollar stake. Users can join mid-ladder. `joinedAtLevel` and `prizeEligible` are stored on follow state: Level 1 joins stay prize-eligible; joins after Level 1 are follow-only with the notice `Joined at Level X — Follow-only (no prizes). Only ladders started from Level 1 qualify for prizes.`
+- Your Bot still has 3 ladder paths and 3 unit modes, 1/2/4/5% hard stake caps, one single or one two-leg altered-lines parlay, and `neverPlacesBets: true`. The removed bell icon and `#step-pills` stay off the page.
 
 ## Landing feature cards — 19 Dec 2026
 

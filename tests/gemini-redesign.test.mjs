@@ -81,7 +81,7 @@ test("personal ladder accepts 1% or 2% of bankroll and publishes current level t
       const climb = await fetch(s.origin + "/api/ladder/personal", {
         method: "POST",
         headers: { cookie, origin: s.origin, "content-type": "application/json" },
-        body: JSON.stringify({ action: "record", result: "WON", odds: 1.4 }),
+        body: JSON.stringify({ action: "record", result: "WON", odds: 1.5 }),
       });
       assert.equal(climb.status, 200);
     }

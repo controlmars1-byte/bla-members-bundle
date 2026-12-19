@@ -217,10 +217,10 @@
             <div>
               <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Ladder Status</h2>
               <div class="flex items-baseline gap-2 mt-1">
-                <span id="ui-level-text" class="text-xl font-black text-white tabular-nums">Level 4 / 10</span>
+                <span id="ui-level-text" class="text-xl font-black text-white tabular-nums">Level 5 / 10</span>
               </div>
               <div class="text-xs font-semibold text-emerald-400 mt-0.5">
-                Current Tier: <span id="ui-tier-name" class="text-amber-300">Starter</span>
+                Current Tier: <span id="ui-tier-name" class="text-amber-300">Sixth Man</span>
               </div>
             </div>
             <div class="w-11 h-6 rounded-full bg-emerald-500/25 border border-emerald-400/50 p-0.5 flex items-center justify-end">
@@ -232,10 +232,10 @@
           <div>
             <div class="flex justify-between text-[11px] font-semibold text-slate-400 mb-1">
               <span>Climb Progress</span>
-              <span id="ui-progress-pct" class="text-emerald-300 tabular-nums">40%</span>
+              <span id="ui-progress-pct" class="text-emerald-300 tabular-nums">50%</span>
             </div>
             <div class="h-2 rounded-full bg-slate-900/90 border border-white/5 overflow-hidden">
-              <div id="ui-progress-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-300 to-amber-400 transition-all duration-500" style="width: 40%;"></div>
+              <div id="ui-progress-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-300 to-amber-400 transition-all duration-500" style="width: 50%;"></div>
             </div>
           </div>
 
@@ -270,7 +270,7 @@
           <!-- Primary Action Buttons -->
           <div class="flex flex-col gap-2">
             <button id="btn-climb" type="button" class="btn-emerald w-full py-3 rounded-xl font-black text-sm tracking-wide uppercase">
-              CLIMB TO LEVEL 5
+              CLIMB TO LEVEL 6
             </button>
             <div class="grid grid-cols-2 gap-2">
               <button id="btn-autoplay" type="button" class="py-2.5 px-2 rounded-xl text-xs font-extrabold tracking-wide uppercase bg-amber-400/15 text-amber-300 border border-amber-400/35 hover:bg-amber-400/25 transition">
@@ -332,10 +332,10 @@
           <div class="pointer-events-none absolute top-4 left-4 z-10 flex flex-col gap-1.5">
             <div id="hud-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-emerald-400/35 w-fit">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span id="hud-level-status" class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-300">LEVEL 4 • STARTER</span>
+              <span id="hud-level-status" class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-300">LEVEL 5 • SIXTH MAN</span>
             </div>
             <div id="hud-main-mult" class="text-4xl sm:text-5xl font-black tracking-tight text-emerald-gradient drop-shadow-[0_6px_24px_rgba(52,211,153,0.45)] tabular-nums leading-none mt-1">
-              +1.8x
+              +2.0x
             </div>
             <div class="text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300/95 drop-shadow">
               Streak Multiplier
@@ -367,7 +367,8 @@
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4" data-ladder-panels>
       <article class="glass-card rounded-2xl p-4">
         <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Ai_Tiffany Rocket Ladder · Last 3 Props</h2>
-        <p class="text-[11px] text-emerald-300 mt-1">Official Rocket Ladder is on Level 4. Picks below are the published Ai_Tiffany ladder cards.</p>
+        <p class="text-[11px] text-emerald-300 mt-1">Official Rocket Ladder is on Level 5. Picks below are the published Ai_Tiffany ladder cards.</p>
+        <p class="text-[12px] text-amber-200 mt-1" data-min-odds-rule>Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of $1.50.</p>
         <div id="tiffany-last-three" class="mt-3 flex flex-col gap-2 text-sm text-white"></div>
       </article>
       <article class="glass-card rounded-2xl p-4">
@@ -379,14 +380,27 @@
         <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Follow / Copy Bet</h2>
         <p id="follow-status" class="text-sm text-white mt-2">Not following</p>
         <p id="follow-stake" class="text-[12px] text-emerald-300 mt-1">Auto-calculated stake appears after sign-in.</p>
+        <p id="follow-prize-notice" class="text-[12px] text-amber-200 mt-1" hidden></p>
+        <div id="followed-ladder" class="mt-3 rounded-xl border border-emerald-400/25 bg-slate-950/50 p-3" hidden>
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">Followed Rocket Ladder</p>
+          <p id="followed-ladder-level" class="text-sm font-black text-white mt-1"></p>
+          <div id="followed-ladder-pending" class="mt-2"></div>
+        </div>
         <div class="grid grid-cols-2 gap-2 mt-3">
-          <button type="button" id="btn-follow-tiffany" class="btn-emerald py-2 rounded-xl text-xs font-black uppercase">Follow Tiffany_ai</button>
+          <button type="button" id="btn-follow-tiffany" class="btn-emerald py-2 rounded-xl text-xs font-black uppercase">Follow Bet</button>
           <button type="button" id="btn-unfollow" class="py-2 rounded-xl text-xs font-black uppercase bg-slate-900/80 text-white border border-white/10">Opt Out</button>
         </div>
-        <label class="block text-[11px] text-white mt-3">Follow a top-ranked member
+        <label class="block text-[11px] text-white mt-3">Follow a ranked member
           <select id="follow-member" class="mt-1 w-full rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2"></select>
         </label>
-        <button type="button" id="btn-follow-member" class="mt-2 w-full py-2 rounded-xl text-xs font-black uppercase bg-amber-400/15 text-amber-200 border border-amber-400/35">Follow Selected Member</button>
+        <button type="button" id="btn-follow-member" class="mt-2 w-full py-2 rounded-xl text-xs font-black uppercase bg-amber-400/15 text-amber-200 border border-amber-400/35">Follow Bet</button>
+        <div id="follow-pot-panel" class="mt-3 rounded-xl border border-amber-400/30 bg-slate-950/60 p-3" hidden>
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">How much of your pot?</p>
+          <p id="follow-pot-level" class="text-[12px] text-white mt-1"></p>
+          <div id="follow-pot-pcts" class="grid grid-cols-2 gap-2 mt-2"></div>
+          <p id="follow-pot-preview" class="text-[12px] text-emerald-300 mt-2"></p>
+          <button type="button" id="btn-confirm-follow" class="btn-emerald w-full mt-2 py-2 rounded-xl text-xs font-black uppercase">Confirm Follow Bet</button>
+        </div>
         <label class="flex items-center gap-2 mt-3 text-[12px] text-white">
           <input id="allow-copy" type="checkbox" />
           Allow others to follow / copy my ladder picks
@@ -441,7 +455,7 @@
     ];
 
     // App state
-    let currentLevel = 4;
+    let currentLevel = 5;
     let isAnimating = false;
     let isAutoPlaying = false;
     let autoPlayTimer = null;
@@ -783,7 +797,7 @@
     });
     const ball = new THREE.Mesh(ballGeo, ballMat);
     ball.castShadow = true;
-    ball.position.set(pedestals[3].x, pedestals[3].topY + ballRadius, 0);
+    ball.position.set(pedestals[4].x, pedestals[4].topY + ballRadius, 0);
     scene.add(ball);
 
     // =========================================================================
@@ -934,14 +948,14 @@
 
     function resetLadder() {
       stopAutoPlay();
-      currentLevel = 4;
+      currentLevel = 5;
       isAnimating = false;
       activeJump = null;
       swishShot = null;
       trophyTargetScale = 0.001;
       legendSpot.intensity = 0;
       ballMat.emissiveIntensity = 0.06;
-      ball.position.set(pedestals[3].x, pedestals[3].topY + ballRadius, 0);
+      ball.position.set(pedestals[4].x, pedestals[4].topY + ballRadius, 0);
       ball.scale.set(1, 1, 1);
       legendBanner.classList.add('hidden');
       updatePedestalStates();
