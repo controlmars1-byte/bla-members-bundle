@@ -132,16 +132,14 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.equal(api.tiffany.lastThreeProps[0].legs[0].player, "Dyson Daniels");
     assert.equal(api.tiffany.lastThreeProps[0].legs[0].line, "8+");
     assert.equal(api.tiffany.lastThreeProps[0].legs[0].market, "Rebounds");
-    assert.equal(api.tiffany.lastThreeProps[0].legs[0].odds, 1.5);
-    assert.equal(api.tiffany.lastThreeProps[0].odds, 1.5);
+    assert.equal(api.tiffany.lastThreeProps[0].legs[0].odds, 1.56);
+    assert.equal(api.tiffany.lastThreeProps[0].odds, 1.56);
     assert.ok(api.tiffany.lastThreeProps[0].odds >= 1.5);
     assert.doesNotMatch(JSON.stringify(api.tiffany.lastThreeProps[0]), /Moussa Diabate|Naz Reid|Deni Avdija|Donovan Clingan/);
-    assert.equal(api.tiffany.lastThreeProps.length, 5);
-    assert.deepEqual(api.tiffany.lastThreeProps.map((row) => row.day), [5, 4, 3, 2, 1]);
-    assert.ok(api.tiffany.lastThreeProps.slice(1).every((row) => row.outcome === "HIT"));
-    assert.equal(api.tiffany.lastThreeProps[4].legs.length, 2);
-    assert.equal(api.tiffany.lastThreeProps[4].legs[0].player, "Neemias Queta");
-    assert.equal(api.tiffany.lastThreeProps[4].legs[1].player, "Jayson Tatum");
+    assert.equal(api.tiffany.lastThreeProps.length, 4);
+    assert.deepEqual(api.tiffany.lastThreeProps.map((row) => row.day), [5, 4, 3, 2]);
+    assert.ok(api.tiffany.lastThreeProps.slice(1).every((row) => row.outcome === "HIT" && row.result === "HIT"));
+    assert.doesNotMatch(JSON.stringify(api.tiffany.lastThreeProps), /"WON"/);
     assert.equal(api.tiffany.lastThreeProps[3].legs[0].player, "Nikola Jokić");
     assert.equal(api.tiffany.lastThreeProps[3].legs[1].player, "Domantas Sabonis");
     assert.equal(api.tiffany.lastThreeProps[2].legs[0].player, "Victor Wembanyama");
@@ -167,8 +165,11 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.equal(card.level, 5);
     assert.ok(card.betHistory.length >= 4);
     assert.equal(card.betHistory[0].outcome, "PENDING");
-    assert.ok(card.betHistory.slice(1).every((row) => row.outcome === "HIT"));
-    assert.doesNotMatch(JSON.stringify(card.betHistory.map((row) => row.outcome)), /WON/);
+    assert.ok(card.betHistory.slice(1).every((row) => row.outcome === "HIT" && row.result === "HIT"));
+    assert.doesNotMatch(JSON.stringify(card.betHistory.map((row) => [row.outcome, row.result])), /WON/);
+    assert.equal(card.lastThreeProps.length, 4);
+    assert.deepEqual(card.lastThreeProps.map((row) => row.day), [5, 4, 3, 2]);
+    assert.equal(card.lastThreeProps[0].odds, 1.56);
   } finally {
     await s.stop();
   }
@@ -403,7 +404,7 @@ test("Follow Bet records joinedAtLevel and prizeEligible, including mid-ladder j
     assert.match(tiffanyJson.prizeNotice, /Joined at Level 5/);
     assert.equal(tiffanyJson.followedLadder.level, 5);
     assert.equal(tiffanyJson.followedLadder.pendingBet.legs[0].player, "Dyson Daniels");
-    assert.equal(tiffanyJson.followedLadder.pendingBet.odds, 1.5);
+    assert.equal(tiffanyJson.followedLadder.pendingBet.odds, 1.56);
     assert.equal(tiffanyJson.followedLadder.prizeEligible, false);
 
     const card = await (await fetch(s.origin + "/api/public/follow-card?id=" + encodeURIComponent(leader.json.user.id || "Ladder Ace"))).json();
