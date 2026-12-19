@@ -4490,9 +4490,40 @@ var json4 = (status, body2, cookie) => {
   if (cookie) headers["set-cookie"] = cookie;
   return new Response(JSON.stringify(body2), { status, headers });
 };
+var PUBLIC_SITE_ORIGINS = [
+  "https://court-kingz.com",
+  "https://www.court-kingz.com",
+  "https://bla-members-backup.onrender.com"
+];
+function normalizeOrigin(value) {
+  return String(value || "").trim().replace(/\/+$/, "");
+}
+function requestHost(req) {
+  return String(req.headers.get("x-forwarded-host") || req.headers.get("host") || "").split(",")[0].trim().toLowerCase();
+}
+function sameHostRequest(req, origin) {
+  try {
+    const parsed = new URL(origin);
+    const host = requestHost(req);
+    if (!host || parsed.host.toLowerCase() !== host) return false;
+    const proto = String(req.headers.get("x-forwarded-proto") || "").split(",")[0].trim().toLowerCase();
+    if (parsed.protocol === "https:" && (proto === "https" || proto === "")) return true;
+    if (parsed.protocol === "http:" && /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(parsed.host)) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
 function sameOrigin(req, cfg) {
   if (req.method === "GET" || req.method === "HEAD") return true;
-  return req.headers.get("origin") === cfg.origin;
+  const origin = normalizeOrigin(req.headers.get("origin"));
+  if (!origin) return false;
+  const allowed = new Set(PUBLIC_SITE_ORIGINS);
+  for (const part of String(cfg.origin || "").split(",")) {
+    const next = normalizeOrigin(part);
+    if (next) allowed.add(next);
+  }
+  return allowed.has(origin) || sameHostRequest(req, origin);
 }
 async function handleSignup(req, cfg, nowSec) {
   if (req.method !== "POST") return json4(405, { error: "POST only" });
@@ -4684,6 +4715,44 @@ async function api(req, res) {
   res.writeHead(out.status, h);
   res.end(rawBuf);
 }
+async function signedInMember(req) {
+  try {
+    const cfg = configFromEnv((k) => process.env[k]);
+    const headers = {
+      get: (name) => {
+        const key = String(name || "").toLowerCase();
+        const value = req.headers[key];
+        if (value == null) return null;
+        return Array.isArray(value) ? value.join("; ") : String(value);
+      }
+    };
+    const user = await userFrom({ headers }, cfg, Math.floor(Date.now() / 1000));
+    return !!(user && Array.isArray(user.roles) && user.roles.includes("member"));
+  } catch {
+    return false;
+  }
+}
+function redirectPublic(res, location) {
+  res.writeHead(302, { location, "cache-control": "no-store", ...SEC });
+  res.end();
+}
+async function servePublicPage(req, res, head) {
+  const u = new URL(req.url || "/", "http://x");
+  const clean = (u.pathname.replace(/\/+$/, "") || "/");
+  if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
+    return serveStatic("/landing.html", req, res, head);
+  }
+  if (clean === "/login") return redirectPublic(res, "/sign-in" + u.search);
+  if (clean === "/sign-in" || clean === "/signup") {
+    if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
+    return serveStatic("/index.html", req, res, head);
+  }
+  if (clean === "/dashboard" || clean === "/app") {
+    if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
+    return serveStatic("/index.html", req, res, head);
+  }
+  return serveStatic(u.pathname, req, res, head);
+}
 async function serveStatic(pathname, req, res, head) {
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
   if (blockLolnbaInternals(p) || /^court-kings\/(nba-stats-server|pipeline|scorecard-server)\.mjs$/i.test(p.replace(/^\/+/, ""))) {
@@ -4760,7 +4829,7 @@ var blaServer = http.createServer((req, res) => {
     res.end();
     return;
   }
-  serveStatic(u.pathname, req, res, req.method === "HEAD").catch(done);
+  servePublicPage(req, res, req.method === "HEAD").catch(done);
 });
 async function blaBoot() {
   const url = process.env.DATABASE_URL;

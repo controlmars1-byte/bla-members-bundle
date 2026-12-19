@@ -58,7 +58,7 @@ const capture=async(page,name)=>{
   await page.screenshot({path:join(artifactDir,`${name}.png`),fullPage:true});
 };
 const openRoute=async(page,hash,readySelector)=>{
-  await page.goto(`${origin}/#/?member=${hash || 'challenges'}`,{waitUntil:'domcontentloaded'});
+  await page.goto(`${origin}/dashboard#/?member=${hash || 'challenges'}`,{waitUntil:'domcontentloaded'});
   try {
     await page.locator(readySelector).waitFor();
   } catch (error) {
@@ -172,7 +172,7 @@ try {
         assert.equal(await page.locator('.tv-shell').count(),0,'direct TV link keeps the phone in the member app');
       }
       await openRoute(page,'','.ckch');
-      await page.goto(`${origin}/#/?member=three-pm`,{waitUntil:'domcontentloaded'});
+      await page.goto(`${origin}/dashboard#/?member=three-pm`,{waitUntil:'domcontentloaded'});
       await page.locator('.ckch').waitFor();
       assert.match(page.url(), /[?&]member=challenges(?:&|$)/, 'retired 3PM Challenge link opens the Challenge Centre');
       assert.equal(await page.locator('[data-mode="three-pm"]').count(),0,'removed 3PM Challenge card is not in the catalogue');

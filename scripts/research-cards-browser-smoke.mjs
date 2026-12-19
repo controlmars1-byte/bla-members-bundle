@@ -62,7 +62,7 @@ try {
       try {
         const response = await context.request.post(origin + "/api/auth/test-login", { headers: { origin }, data: { username: admin ? "boss@example.com" : "member@example.com", password } });
         assert.equal(response.status(), 200);
-        await page.goto(origin, { waitUntil: "domcontentloaded" });
+        await page.goto(origin + "/dashboard", { waitUntil: "domcontentloaded" });
         const nav = page.locator(profile.isMobile ? ".mb-tabbar" : ".mb-side");
         await nav.getByRole("button", { name: "Court Kings", exact: true }).click();
         await page.getByTestId("ck-nested-tabs").getByRole("tab", { name: "AI Watching", exact: true }).click();

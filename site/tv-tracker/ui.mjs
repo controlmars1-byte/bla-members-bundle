@@ -278,7 +278,7 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
   }
   const required=(label,props,options)=>j('label',{children:[label,h('select',{...props,'aria-label':label,required:true,children:options})]});
   return j('main',{className:'ck-my-tracker','data-testid':'my-tv-tracker',children:[
-   style(),j('nav',{children:[h('a',{href:'/#/',children:'Clubhouse'}),h('a',{href:'/#/?member=court-kings',children:'Court Kings'}),h('a',{href:tvUrl,children:'Open TV Mode'})]}),
+   style(),j('nav',{children:[h('a',{href:'/dashboard#/',children:'Clubhouse'}),h('a',{href:'/dashboard#/?member=court-kings',children:'Court Kings'}),h('a',{href:tvUrl,children:'Open TV Mode'})]}),
    h('h1',{children:'My Tracker'}),
    h('p',{children:'Track bets you’ve already placed. This list is private and only appears in your TV Mode. It does not place bets or affect your Coins, balance, or Tiffany AI picks.'}),
    j('div',{className:'ck-tracker-quick',children:[

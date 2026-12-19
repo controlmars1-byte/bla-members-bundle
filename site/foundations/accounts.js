@@ -101,11 +101,11 @@
           <img src="/brand/ck-logo.png" alt="" width="34" height="35" />
           <div><strong>COURT KINGZ</strong><small>EVERY GAME HAS A KING</small></div>
         </div>
-        <h1 data-acc-title>Sign in</h1>
-        <p class="ck-acc-lead">Create an account or sign in to keep your bets, slips, bankroll and props on every device. This site never places bets.</p>
+        <h1 data-acc-title>Sign In</h1>
+        <p class="ck-acc-lead" data-acc-lead>Sign in to open your Court Kingz dashboard. Free to join. This site never places bets.</p>
         <div class="ck-acc-tabs" role="tablist">
-          <button type="button" class="is-on" data-mode="login" data-testid="account-login-tab">Sign in</button>
-          <button type="button" data-mode="signup" data-testid="account-signup-tab">Sign up</button>
+          <button type="button" class="is-on" data-mode="login" data-testid="account-login-tab">Sign In</button>
+          <button type="button" data-mode="signup" data-testid="account-signup-tab">Get Started</button>
         </div>
         <form data-acc-form>
           <label data-signup-only hidden>Display name
@@ -145,8 +145,11 @@
     const wrap = ensureUi();
     wrap.dataset.mode = mode;
     const signup = mode === "signup";
-    $("[data-acc-title]", wrap).textContent = signup ? "Create your account" : "Sign in";
-    $("[data-testid=account-submit]", wrap).textContent = signup ? "Create account" : "Sign in";
+    $("[data-acc-title]", wrap).textContent = signup ? "Get Started" : "Sign In";
+    $("[data-acc-lead]", wrap).textContent = signup
+      ? "Join free to research the Court Kingz props board. Tiffany AI tips are $9.99/month. This site never places bets."
+      : "Sign in to open your Court Kingz dashboard. Free to join. This site never places bets.";
+    $("[data-testid=account-submit]", wrap).textContent = signup ? "Join Free" : "Sign In";
     wrap.querySelectorAll("[data-signup-only]").forEach((el) => { el.hidden = !signup; });
     wrap.querySelectorAll("[data-mode]").forEach((btn) => btn.classList.toggle("is-on", btn.dataset.mode === mode));
     const login = $("[name=login]", wrap);
@@ -158,7 +161,7 @@
     $("[name=email]", wrap).required = false;
     $("[data-acc-err]", wrap).hidden = true;
     if (signup) history.replaceState(null, "", "/signup");
-    else if (location.pathname.replace(/\/+$/, "") === "/signup") history.replaceState(null, "", "/login");
+    else if (location.pathname.replace(/\/+$/, "") === "/signup") history.replaceState(null, "", "/sign-in");
   }
 
   function showError(msg) {
@@ -209,15 +212,21 @@
       const url = String(args[0] && args[0].url ? args[0].url : args[0] || "");
       if (url.includes("/api/auth/logout") && res.ok) {
         session = null;
-        showGate(true);
+        gateHeaderBell(false);
+        location.assign("/");
       }
       return res;
     };
     window.__ckAccountsLogoutHook = true;
   }
 
+  function gateHeaderBell(signedIn) {
+    document.documentElement.classList.toggle("ck-auth-on", !!signedIn);
+  }
+
   async function boot() {
     if (/\/test-login\/?$/.test(location.pathname)) return;
+    gateHeaderBell(false);
     ensureUi();
     snapshotLocal();
     watchLogout();
@@ -255,7 +264,7 @@
           submit.disabled = false;
           return;
         }
-        location.assign("/");
+        location.assign("/dashboard");
       } catch (err) {
         showError("Could not reach the server. Try again.");
         submit.disabled = false;
@@ -265,10 +274,17 @@
     const sess = await cookieJson("/api/session");
     if (sess.ok) {
       session = sess.json;
+      gateHeaderBell(true);
+      const path = location.pathname.replace(/\/+$/, "") || "/";
+      if (path === "/sign-in" || path === "/login" || path === "/signup") {
+        location.replace("/dashboard");
+        return;
+      }
       showGate(false);
       await afterAuth();
     } else {
       session = null;
+      gateHeaderBell(false);
       showGate(true);
     }
   }
