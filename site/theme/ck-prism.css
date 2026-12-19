@@ -1241,3 +1241,230 @@ html.ck-guest [data-view="live-alerts"],
 html.ck-guest [data-view="ai-watching"] {
   display: none !important;
 }
+
+/* ==========================================================================
+   8. PROPS DASHBOARD — dark emerald glass matching the COURT KINGZ navbar
+   This file is linked last, so these rules win over Prism purple tokens,
+   board.css Glass phone light cards, and earlier theme sheets.
+   ========================================================================== */
+
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .cks-root,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .cks-filters-portal {
+  --cks-bg: #081610;
+  --cks-panel: rgba(8, 22, 16, 0.92);
+  --cks-panel-top: #0d2219;
+  --cks-card: #0d2219;
+  --cks-card-top: #10281d;
+  --cks-chip: rgba(13, 34, 25, 0.96);
+  --cks-border: rgba(16, 185, 129, 0.25);
+  --cks-rim: rgba(212, 175, 55, 0.25);
+  --cks-text: #ffffff;
+  --cks-muted: #cbd5e1;
+  --cks-gold: #d4af37;
+  --cks-green: #34d399;
+  color: #ffffff !important;
+}
+
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) :is(
+  .cks-topbar,
+  .cks-search-filter-row,
+  .cks-top-right-tools,
+  .cks-topbar > .cks-top-games,
+  .cks-toolbar,
+  .cks-rail,
+  .cks-quickstart,
+  .cks-filters-dialog,
+  .cks-filters-dialog-head,
+  .cks-filters-dialog-body,
+  .cks-filters-dialog-foot,
+  .cks-card,
+  .cks-main,
+  .cks-seg,
+  .cks-fsec,
+  .cks-fsec-head
+) {
+  background: rgba(8, 22, 16, 0.92) !important;
+  border-color: rgba(16, 185, 129, 0.25) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) :is(
+  .cks-search,
+  .cks-select,
+  .cks-btn,
+  .cks-top-filters-btn,
+  .cks-top-prop-results-btn,
+  .cks-qs-chip,
+  .cks-nav-btn,
+  .cks-game-card,
+  .cks-check-item,
+  .cks-preset-btn,
+  .cks-cat-3d-tab,
+  .cks-cat-chip-3d,
+  .cks-bcard,
+  .cks-mcard,
+  .cks-bcard-target,
+  .cks-bcard-stat-box,
+  .cks-mcard-metrics,
+  .cks-pill,
+  .cks-hoops-fire-pill,
+  .cks-rank-pill
+) {
+  background: #0d2219 !important;
+  background-image: none !important;
+  border-color: rgba(16, 185, 129, 0.25) !important;
+  color: #ffffff !important;
+}
+
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .cks-game-card {
+  background:
+    radial-gradient(circle at 14% 20%, rgba(16, 185, 129, 0.16), transparent 62%),
+    radial-gradient(circle at 88% 80%, rgba(212, 175, 55, 0.12), transparent 62%),
+    #0d2219 !important;
+}
+
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) :is(
+  .cks-bcard,
+  .cks-mcard,
+  .cks-bcard.is-pinned-top,
+  .cks-mcard.is-pinned-top
+) {
+  background:
+    radial-gradient(120% 90% at 88% 8%, rgba(16, 185, 129, 0.14), transparent 58%),
+    linear-gradient(180deg, #10281d 0%, #081610 100%) !important;
+  border-color: rgba(212, 175, 55, 0.25) !important;
+  color: #ffffff !important;
+}
+
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) :is(
+  .cks-search,
+  .cks-search-filter-row,
+  .cks-top-filters-btn,
+  .cks-top-prop-results-btn,
+  .cks-qs-chip,
+  .cks-nav-btn,
+  .cks-nav-btn span,
+  .cks-toolbar,
+  .cks-toolbar .cks-btn,
+  .cks-toolbar .cks-select,
+  .cks-seg,
+  .cks-seg button,
+  .cks-count-line,
+  .cks-sub,
+  .cks-game-card,
+  .cks-game-head-centered,
+  .cks-game-pace-centered,
+  .cks-game-pace-centered b,
+  .cks-game-pcount,
+  .cks-vs-tag,
+  .cks-rail,
+  .cks-rail-head,
+  .cks-rail-head span,
+  .cks-check-item,
+  .cks-check-item span,
+  .cks-badge,
+  .cks-fsec-toggle,
+  .cks-fsec-toggle span,
+  .cks-filters-dialog,
+  .cks-filters-dialog .cks-check-item,
+  .cks-filters-dialog .cks-check-item span,
+  .cks-filters-dialog .cks-badge,
+  .cks-player-name,
+  .cks-player-name > span,
+  .cks-bcard .cks-player-name,
+  .cks-mcard .cks-player-name,
+  .cks-bcard .cks-neu,
+  .cks-mcard .cks-neu,
+  .cks-bcard .cks-prop-line,
+  .cks-mcard .cks-prop-line,
+  .cks-bcard .cks-nba-subline,
+  .cks-mcard .cks-nba-subline,
+  .cks-bcard .cks-bcard-meta,
+  .cks-rank-pill,
+  .cks-hoops-fire-pill
+) {
+  color: #ffffff !important;
+}
+
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .cks-search::placeholder {
+  color: #cbd5e1 !important;
+  opacity: 1;
+}
+
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .cks-badge {
+  background: rgba(13, 34, 25, 0.96) !important;
+  border-color: rgba(212, 175, 55, 0.25) !important;
+  color: #ffffff !important;
+}
+
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) :is(
+  .cks-qs-chip.is-active,
+  .cks-nav-btn.is-active,
+  .cks-seg button.is-active,
+  .cks-btn.is-active,
+  .cks-btn-green,
+  .cks-pill.is-active,
+  .cks-cat-chip-3d.is-active
+) {
+  background: #0d2219 !important;
+  border-color: rgba(16, 185, 129, 0.55) !important;
+  color: #ffffff !important;
+}
+
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) :is(
+  .cks-btn-gold,
+  .cks-filters-dialog .cks-btn-gold
+) {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 60%, #059669 100%) !important;
+  border-color: rgba(212, 175, 55, 0.35) !important;
+  color: #ffffff !important;
+}
+
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) :is(
+  .cks-side-o,
+  .cks-pos
+) {
+  color: #34d399 !important;
+}
+
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) :is(
+  .cks-side-u,
+  .cks-neg
+) {
+  color: #fb7185 !important;
+}
+
+@media (max-width: 760px) {
+  html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) :is(
+    .cks-search-filter-row,
+    .cks-top-right-tools,
+    .cks-topbar:not([hidden]) > .cks-top-games,
+    .cks-toolbar,
+    .cks-rail,
+    .cks-quickstart,
+    .cks-game-card,
+    .cks-bcard,
+    .cks-mcard,
+    .cks-bcard-target,
+    .cks-bcard-stat-box,
+    .cks-mcard-metrics
+  ) {
+    background: rgba(8, 22, 16, 0.92) !important;
+    border-color: rgba(16, 185, 129, 0.25) !important;
+    color: #ffffff !important;
+  }
+
+  html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .cks-game-card {
+    background:
+      radial-gradient(circle at 14% 20%, rgba(16, 185, 129, 0.16), transparent 62%),
+      radial-gradient(circle at 88% 80%, rgba(212, 175, 55, 0.12), transparent 62%),
+      #0d2219 !important;
+  }
+
+  html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) :is(.cks-bcard, .cks-mcard) {
+    background:
+      radial-gradient(120% 90% at 88% 8%, rgba(16, 185, 129, 0.14), transparent 58%),
+      linear-gradient(180deg, #10281d 0%, #081610 100%) !important;
+  }
+}

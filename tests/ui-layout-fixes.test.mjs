@@ -113,7 +113,50 @@ test("Emerald Glass player names and side-panel filters stay crisp white", () =>
   assert.match(glass, /html\[data-mb-style="g"\] \.cks-rail \.cks-fsec-toggle,/);
   assert.match(glass, /html\[data-mb-style="g"\] \.cks-rail \.cks-select,/);
   assert.match(glass, /html\[data-mb-style="g"\] \.cks-filters-dialog \.cks-btn,/);
-  assert.match(glass, /html\[data-mb-style="g"\] \.cks-filters-dialog \.cks-btn-gold \{[\s\S]*color: #ffffff !important/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-filters-dialog \.cks-btn-gold,[\s\S]*color: #ffffff !important/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-check-item,/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-check-item span,/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-badge \{[\s\S]*color: #ffffff !important/);
+});
+
+test("Props filter rows, count pills, and dark emerald cards stay readable after Prism", () => {
+  const html = readFileSync(join(ROOT, "site/index.html"), "utf8");
+  const board = readFileSync(join(ROOT, "site/court-kings/board.css"), "utf8");
+  const prism = readFileSync(join(ROOT, "site/theme/ck-prism.css"), "utf8");
+  const glass = readFileSync(join(ROOT, "site/theme/ck-emerald-glass.css"), "utf8");
+  const boardJs = readFileSync(join(ROOT, "site/court-kings/board.js"), "utf8");
+  const stylesheetHrefs = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map((m) => m[1]);
+
+  assert.equal(stylesheetHrefs.at(-1).split("?")[0], "/theme/ck-prism.css");
+  assert.match(boardJs, /<span>-28 min \(Under\)<\/span>/);
+  assert.match(boardJs, /<span>Hide rising min<\/span>/);
+  assert.match(boardJs, /<span>Tough defence<\/span>/);
+  assert.match(boardJs, /<span>10\+ games<\/span>/);
+  assert.match(boardJs, /<span>Low per-36 \(Bottom 25%\)<\/span>/);
+  assert.match(boardJs, /<span class="cks-badge">/);
+  assert.match(boardJs, /class="cks-check-item/);
+  assert.match(board, /\.cks-check-item \{[\s\S]*color: var\(--cks-text\);/);
+  assert.match(board, /\.cks-badge \{[\s\S]*color: var\(--cks-text\);/);
+
+  assert.match(prism, /html:is\(\[data-mb-style="g"\], \[data-mb-style="c"\], \[data-mb-style="f"\], \[data-mb-style="n"\], \[data-mb-style="d"\]\) \.cks-root,/);
+  assert.match(prism, /--cks-panel: rgba\(8, 22, 16, 0\.92\);/);
+  assert.match(prism, /--cks-card: #0d2219;/);
+  assert.match(prism, /\.cks-search-filter-row,/);
+  assert.match(prism, /\.cks-game-card,/);
+  assert.match(prism, /\.cks-qs-chip,/);
+  assert.match(prism, /\.cks-toolbar,/);
+  assert.match(prism, /\.cks-bcard,/);
+  assert.match(prism, /\.cks-mcard,/);
+  assert.match(prism, /\.cks-check-item,/);
+  assert.match(prism, /\.cks-check-item span,/);
+  assert.match(prism, /\.cks-filters-dialog \.cks-check-item,/);
+  assert.match(prism, /\.cks-filters-dialog \.cks-badge,/);
+  assert.match(prism, /\.cks-badge \{[\s\S]*color: #ffffff !important;/);
+  assert.match(prism, /\.cks-player-name,/);
+  assert.match(prism, /\.cks-search::placeholder \{[\s\S]*color: #cbd5e1 !important;/);
+  assert.match(prism, /background: rgba\(8, 22, 16, 0\.92\) !important;/);
+  assert.match(glass, /--cks-card: #0d2219;/);
+  assert.match(glass, /html:is\(\[data-mb-style="c"\], \[data-mb-style="f"\], \[data-mb-style="n"\], \[data-mb-style="d"\]\) :is\(/);
 });
 
 test("props-picks MutationObserver is guarded, debounced, and does not observe documentElement raw", () => {
