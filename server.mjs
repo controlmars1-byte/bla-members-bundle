@@ -3225,8 +3225,117 @@ async function lbRoute(req,route,m,user,admin,kv2,deps,now,url) {
   return deny(404,"Unknown leaderboard route.");
 }
 
+var CK_PUBLIC_LADDER_DAYS = [
+  { day: 1, result: "WON" },
+  { day: 2, result: "WON" },
+  { day: 3, result: "PENDING", statResult: "HIT" },
+  { day: 4, result: "PENDING" }
+];
+function ckPublicApiRoute(route) {
+  return route === "home" || route === "public/challenge" || route === "forum" || route === "forum/thread" || route === "live-chat" || route === "profile" || route === "court-kings/slate" || route === "court-kings/player-stats" || route === "court-kings/scorecard" || route === "court-kings/headshot" || route === "court-kings/list";
+}
+function ckAiWatchingSource(value) {
+  return /AI Watching/i.test(String(value || ""));
+}
+function ckPublicSlate(slate) {
+  const props = Array.isArray(slate && slate.props) ? slate.props.filter((row) => !ckAiWatchingSource(row && row.source)) : [];
+  const counts = slate && slate.counts && typeof slate.counts === "object" ? { ...slate.counts, totalProps: props.length, coinEligibleProps: 0 } : { totalProps: props.length };
+  return { ...slate, props, counts, public: true };
+}
+function ckOfficialLadderLevel() {
+  let done = 0;
+  for (const day of CK_PUBLIC_LADDER_DAYS) {
+    if (day.result === "WON" || day.statResult === "HIT") done += 1;
+    else break;
+  }
+  const total = 10;
+  const complete = done >= total;
+  return { done, total, level: complete ? total : Math.min(total, done + 1), complete };
+}
+async function ckPublicName(kv2, id) {
+  const profile = await kv2.get(K.profile(id));
+  return profile && profile.username ? "@" + profile.username : "Member";
+}
+async function handleGuestApi(req, route, m, kv2, deps, now, url) {
+  if (m !== "GET") return deny(401, "Sign in required");
+  if (route === "home") {
+    return json2(200, { role: "guest", guest: true, user: { id: "guest" }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
+  }
+  if (route === "public/challenge") {
+    const official = ckOfficialLadderLevel();
+    const aiWatching = { id: "ai-watching", name: "AI Watching", level: official.level, done: official.done, total: official.total };
+    const ladderRows = [{ name: "Ladder Challenge", level: official.level, total: official.total }];
+    const memberRows = [];
+    const ids = await kv2.get(K.members) ?? [];
+    for (const id of ids) {
+      const levels = blaRocketLevelsOf(await kv2.get(K.rocket(id)));
+      const done = Math.min(levels.length, BLA_ROCKET_LEVELS);
+      memberRows.push({ name: await ckPublicName(kv2, id), level: done >= BLA_ROCKET_LEVELS ? BLA_ROCKET_LEVELS : done + 1, total: BLA_ROCKET_LEVELS, done });
+    }
+    memberRows.sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
+    return json2(200, {
+      total: official.total,
+      aiWatching,
+      leaderboards: [
+        { ...aiWatching, rows: [{ name: "AI Watching", level: official.level, total: official.total }] },
+        { id: "ladder", name: "Ladder Challenge", level: official.level, done: official.done, total: official.total, rows: ladderRows },
+        { id: "members", name: "Member Rockets", level: memberRows[0] ? memberRows[0].level : 1, done: memberRows[0] ? memberRows[0].done : 0, total: BLA_ROCKET_LEVELS, rows: memberRows }
+      ]
+    });
+  }
+  if (route === "court-kings/slate") {
+    const svc = await getCkSlateService();
+    const testerCards = (await ckResearchCards(kv2, now)).filter((row) => !ckAiWatchingSource(row && (row.source || "AI Watching Card")));
+    const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: false });
+    return json2(200, ckPublicSlate(slate));
+  }
+  if (route === "court-kings/player-stats") {
+    const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+    return json2(200, await getPlayerStats(kv2));
+  }
+  if (route === "court-kings/scorecard") {
+    const svc = await getCkSlateService();
+    const slate = await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }).catch(() => null);
+    const { getGradedScorecardFromKv } = await import("./site/court-kings/scorecard-server.mjs");
+    return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate: str(url.searchParams.get("date"), 16), slate, nowMs: now }));
+  }
+  if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
+  if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
+  if (route === "profile") return json2(200, { username: null, readOnly: true, guest: true });
+  if (route === "forum") {
+    const f = url.searchParams.get("f") || "lines";
+    if (!BLA_FORUMS[f]) return deny(404, "No such forum");
+    const requestedSort = url.searchParams.get("sort");
+    const region = url.searchParams.get("region"), tag = url.searchParams.get("tag");
+    const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
+    let list = doc.threads.filter((t) => t.forum === f && !t.removed);
+    if (f === "lines" && BLA_REGIONS.includes(region)) list = list.filter((t) => t.region === region);
+    if (f === "lines" && BLA_FORUMS.lines.tags.includes(tag)) list = list.filter((t) => (t.tags || []).includes(tag));
+    list = list.filter((t) => f2CanSee(t, "guest", false));
+    const sorted = f2SortForumThreads(list, requestedSort, false);
+    const name = await blaNames(kv2, sorted.threads.map((t) => t.by));
+    return json2(200, { forum: f, sort: sorted.sort, threads: sorted.threads.map((t) => blaThreadOut(t, "guest", false, name, false)), me: { username: null, admin: false, readOnly: true }, permanent: blaDiskOn });
+  }
+  if (route === "forum/thread") {
+    const doc = await kv2.get(K.forum) ?? { seq: 0, threads: [] };
+    const t = doc.threads.find((x) => x.id === url.searchParams.get("id"));
+    if (!t || t.removed) return deny(404, "Post not found");
+    if (!f2CanSee(t, "guest", false)) return deny(404, "Post not found");
+    const name = await blaNames(kv2, [t.by, ...t.replies.map((r) => r.by)]);
+    return json2(200, { thread: blaThreadOut(t, "guest", false, name, true) });
+  }
+  if (route === "live-chat") {
+    const after = Math.max(0, Math.floor(num2(url.searchParams.get("after")) || 0));
+    const doc = await kv2.get(K.chat) ?? { seq: 0, msgs: [] };
+    const fresh = doc.msgs.filter((c) => c.id > after && !c.removed);
+    const msgs = after ? fresh : fresh.slice(-60);
+    return json2(200, { seq: doc.seq || 0, msgs: msgs.map((c) => blaChatOut(c, "guest", false)), removed: [], me: { username: null, admin: false, mutedUntil: null, readOnly: true }, live: null });
+  }
+  return deny(401, "Sign in required");
+}
+
 async function handle(req, deps) {
-  const { user, kv: kv2 } = deps;
+  let { user, kv: kv2 } = deps;
   const now = (deps.now ?? (() => /* @__PURE__ */ new Date()))();
   const today = melbourneToday(now);
   const url = new URL(req.url);
@@ -3234,7 +3343,11 @@ async function handle(req, deps) {
   const m = req.method.toUpperCase();
   if (route === "bot/feed") return blaBotFeed(req, kv2, now);
   if (route === "forum/bot-moderate") return f2BotModerate(req, kv2, now);
-  if (!user || !user.id) return deny(401, "Sign in required");
+  if (!user || !user.id) {
+    if (m === "GET" && ckPublicApiRoute(route)) user = { id: "guest", email: null, roles: ["guest"] };
+    else return deny(401, "Sign in required");
+  }
+  if (user.roles && user.roles.includes("guest")) return handleGuestApi(req, route, m, kv2, deps, now, url);
   if (route === "account/state" || route === "account/sync") {
     if (route === "account/state" && m === "GET") return json2(200, { ok: true, state: ckReadState(user.id) });
     if (m !== "PUT" && m !== "POST") return deny(405, "GET, PUT or POST only");
@@ -4747,9 +4860,20 @@ async function servePublicPage(req, res, head) {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
     return serveStatic("/index.html", req, res, head);
   }
-  if (clean === "/dashboard" || clean === "/app") {
+  if (clean === "/dashboard") {
+    return serveStatic("/index.html", req, res, head);
+  }
+  if (clean === "/app") {
     if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
     return serveStatic("/index.html", req, res, head);
+  }
+  if (clean === "/props") return redirectPublic(res, "/dashboard#/?member=court-kings");
+  if (clean === "/challenge-center" || clean === "/hub") {
+    return serveStatic("/index.html", req, res, head);
+  }
+  if (clean === "/settings") {
+    if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
+    return redirectPublic(res, "/dashboard#/?member=settings");
   }
   return serveStatic(u.pathname, req, res, head);
 }

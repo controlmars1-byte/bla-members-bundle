@@ -125,7 +125,11 @@ test("TV Mode cannot be hidden from members; other controls and access stay unch
     assert.equal(await hasBox(member, "tv"), true, "old stored hide flag must not block members");
     assert.equal(await hasBox(member, "progress"), false, "respect other stored hide flags");
     assert.equal(await hasBox(community, "tv"), false);
-    assert.equal((await s.api("", "home")).status, 401);
+    const guestHome = await s.api("", "home");
+    assert.equal(guestHome.status, 200);
+    assert.equal(guestHome.json.guest, true);
+    assert.equal("settings" in guestHome.json, false);
+    assert.equal("sizing" in guestHome.json, false);
     assert.equal((await s.api(member, "visibility", "PUT", { box: "progress", hidden: false })).status, 403);
 
     const adminHome = (await s.api(admin.cookie, "home")).json;
