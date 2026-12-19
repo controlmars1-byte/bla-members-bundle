@@ -253,3 +253,58 @@ test("landing hero subtitle uses the Crown Rating copy", () => {
   assert.match(subtitle[1], /<strong class="text-white">NBA player props<\/strong>/);
   assert.match(subtitle[1], /<strong class="text-emerald-300">Crown Rating<\/strong>/);
 });
+
+test("landing 10-level Rocket Ladder preview uses a 100-coin start, $1.50 min odds, 10,000+ Level 10 target, and NFT Card rewards", () => {
+  const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
+  const preview = html.match(/<section id="ladder-preview"[\s\S]*?<\/section>/);
+  assert.ok(preview, "ladder preview section");
+  const section = preview[0];
+
+  assert.match(section, /10-Level Rocket Ladder Preview/);
+  assert.match(section, /100 Coins/);
+  assert.match(section, /Compound past 10,000\+ Coins by Level 10/);
+  assert.match(section, /Minimum \$1\.50 odds every level/);
+  assert.match(section, /1-leg single or 2-leg combined altered-lines parlay max/);
+  assert.match(section, /NFT Card unlocked at every level/);
+  assert.match(section, /Virtual coins have no cash value/);
+  assert.match(section, /Join Climb/);
+  assert.match(section, /id="tier-strip"/);
+  assert.match(section, /grid grid-cols-1 sm:grid-cols-3 gap-2.5/);
+  assert.match(section, /Court Kingz recommends following each step\./);
+  assert.match(section, /Set up your AI once and skip daily research\. Your AI screens the slate, prepares your picks, and sends instant alerts — just review and tap accept\. Full research tools stay available on-site anytime you want to dig deeper\./);
+  assert.doesNotMatch(section, /King Cods/);
+  assert.doesNotMatch(section, /Court Kingz recommends that you follow each step/);
+  assert.doesNotMatch(section, /skip the daily grind of checking lines and researching props/);
+  assert.doesNotMatch(section, /50 Coins/);
+  assert.doesNotMatch(html, /50 \/ 100 coins/);
+  assert.doesNotMatch(html, /x1\.1/);
+  assert.doesNotMatch(html, /x5\.0/);
+  assert.doesNotMatch(html, /Bonus Pts/);
+  assert.doesNotMatch(html, /Example coins/);
+  assert.doesNotMatch(html, /Golden basketball aura, vertical light beam/);
+
+  assert.match(html, /const START_COINS = 100;/);
+  assert.match(html, /const MIN_ODDS = 1\.5;/);
+  assert.match(html, /\{ level: 1, odds: 1\.50/);
+  assert.match(html, /\{ level: 10, odds: 1\.75/);
+  assert.match(html, /reward: 'NFT Card'/);
+  assert.match(html, /Min \/ Target Odds/);
+  assert.match(html, /Rollover Pot/);
+  assert.match(html, /Reward Unlocked/);
+
+  const odds = [...html.matchAll(/\{ level: (\d+), odds: ([0-9.]+)/g)].map((m) => ({
+    level: Number(m[1]),
+    odds: Number(m[2]),
+  }));
+  assert.equal(odds.length, 10);
+  assert.deepEqual(odds.map((row) => row.level), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  for (const row of odds) {
+    assert.ok(row.odds >= 1.5, `Level ${row.level} odds ${row.odds} must be at least $1.50`);
+  }
+  assert.ok(odds.some((row) => row.odds === 1.5), "early levels can sit at the $1.50 minimum");
+  assert.ok(odds.some((row) => row.odds > 1.5), "key climb levels use higher target odds");
+
+  const r2 = (n) => Math.round(n * 100) / 100;
+  const level10Pot = odds.reduce((coins, row) => r2(coins * row.odds), 100);
+  assert.ok(level10Pot >= 10000, `Level 10 rollover ${level10Pot} must reach 10,000+ coins from a 100-coin start`);
+});
