@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COURT KINGZ — Bot</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="stylesheet" href="/gemini/ck-emerald.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      margin: 0;
+      font-family: Inter, sans-serif;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.14), transparent 38%),
+        radial-gradient(circle at 82% 18%, rgba(245, 185, 66, 0.11), transparent 36%),
+        #08100d;
+      color: #fff;
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: rgba(15, 27, 23, 0.78);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(52, 211, 153, 0.18);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .bot-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 960px) { .bot-grid { grid-template-columns: 1fr 1fr; } }
+    .choice {
+      width: 100%; text-align: left; border-radius: 12px; padding: 10px 12px;
+      border: 1px solid rgba(52,211,153,0.22); background: rgba(8,15,12,0.72); color: #fff; font-weight: 800; cursor: pointer;
+    }
+    .choice.is-on { border-color: rgba(251,191,36,0.7); box-shadow: 0 0 16px rgba(245,158,11,0.22); }
+    .leg-card { border-radius: 12px; border: 1px solid rgba(52,211,153,0.2); background: rgba(2,8,6,0.7); padding: 10px 12px; color: #fff; }
+  </style>
+</head>
+<body class="p-3 sm:p-5 lg:p-6">
+  <header class="ck-page-nav mb-4">
+    <a class="ck-page-brand" href="/"><img src="/brand/ck-logo.png" alt="Court Kingz" /> COURT KINGZ</a>
+    <nav aria-label="Primary">
+      <a href="/">Home</a>
+      <a href="/dashboard#/?member=court-kings">Props</a>
+      <a href="/challenge-center">Challenge Center</a>
+      <a href="/leaderboard">Leaderboard</a>
+      <a href="/bot">Bot</a>
+      <a href="/hub">The Hub</a>
+    </nav>
+    <div class="flex items-center gap-2">
+      <a class="ck-btn-emerald px-3 py-2 rounded-full text-xs" href="/sign-in" data-signed-out>Sign In</a>
+      <a class="ck-profile-chip" href="/profile" data-signed-in hidden data-profile-chip>
+        <span class="ck-profile-dp" data-profile-dp></span>
+        <span class="ck-profile-name" data-profile-name>Member</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto flex flex-col gap-4">
+    <section class="glass-card rounded-2xl px-4 py-3">
+      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Court Kingz Bot</p>
+      <h1 class="text-2xl font-black text-white mt-1">AI Tiffany &amp; Your Bot</h1>
+      <p class="text-sm text-white mt-2">Slips are prepared for review 1 hour before the next NBA slate. This site never places real bets automatically.</p>
+    </section>
+
+    <div class="bot-grid">
+      <article class="glass-card rounded-2xl p-4" data-box="ai-tiffany">
+        <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Box 1</p>
+        <h2 class="text-xl font-black text-white mt-1">AI Tiffany <span class="text-emerald-300">Ai_Tiffany</span></h2>
+        <p id="tiffany-level" class="text-sm text-white mt-2">Rocket Ladder Level 4</p>
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mt-4">Last 3 Ladder Props</h3>
+        <div id="tiffany-last-three" class="mt-2 flex flex-col gap-2"></div>
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mt-4">Pending Picks</h3>
+        <div id="tiffany-pending" class="mt-2 flex flex-col gap-2"></div>
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-200 mt-4">Two-Leg Parlay Unit Bet</h3>
+        <p class="text-[12px] text-white mt-1">Prepared 1 hour before the next slate from Tiffany’s published two-leg card.</p>
+        <div id="tiffany-parlay" class="mt-2"></div>
+      </article>
+
+      <article class="glass-card rounded-2xl p-4" data-box="your-bot">
+        <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Box 2</p>
+        <h2 class="text-xl font-black text-white mt-1">Your Bot</h2>
+        <p id="your-cap" class="text-sm text-white mt-2">Sign in to use your bankroll and max stake cap.</p>
+
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mt-4">Ladder Challenge Path</h3>
+        <div class="grid gap-2 mt-2">
+          <button type="button" class="choice" data-ladder-path="tiffany">1. Follow AI Tiffany’s Ladder (Tiffany_ai)</button>
+          <button type="button" class="choice" data-ladder-path="member">2. Copy a Top Leaderboard Member</button>
+          <button type="button" class="choice is-on" data-ladder-path="personal">3. Run Your Own Personal Ladder</button>
+        </div>
+        <label class="block text-[12px] text-white mt-3">Copy member
+          <select id="bot-member" class="mt-1 w-full rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2"></select>
+        </label>
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <button type="button" class="choice is-on" data-ladder-pct="1">1% of Port</button>
+          <button type="button" class="choice" data-ladder-pct="2">2% of Port</button>
+        </div>
+
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mt-5">Unit Betting Path</h3>
+        <div class="grid gap-2 mt-2">
+          <button type="button" class="choice" data-unit-mode="tiffany">1. Follow Tiffany AI’s Unit Bets</button>
+          <button type="button" class="choice is-on" data-unit-mode="single">2. Build Own Single Legs</button>
+          <button type="button" class="choice" data-unit-mode="parlay">3. Build a Two-Leg Altered-Lines Parlay</button>
+        </div>
+        <div id="single-fields" class="grid gap-2 mt-3">
+          <input id="single-player" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Player" />
+          <input id="single-market" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Market" />
+          <input id="single-line" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Line" />
+        </div>
+        <div id="parlay-fields" class="grid gap-2 mt-3" hidden>
+          <input id="parlay-p1" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Leg 1 player" />
+          <input id="parlay-m1" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Leg 1 market" />
+          <input id="parlay-l1" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Leg 1 altered line" />
+          <input id="parlay-p2" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Leg 2 player" />
+          <input id="parlay-m2" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Leg 2 market" />
+          <input id="parlay-l2" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Leg 2 altered line" />
+        </div>
+        <button type="button" id="bot-save" class="mt-4 w-full py-3 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950">Save Bot Paths</button>
+        <p id="bot-status" class="text-sm text-white mt-2"></p>
+
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-200 mt-5">Auto-Prepared Slip · 1 Hour Before Next Slate</h3>
+        <div id="your-slip" class="mt-2 text-sm text-white"></div>
+        <p class="text-[11px] text-white mt-3">The site prepares the slip for review and never places real bets automatically.</p>
+      </article>
+    </div>
+  </main>
+
+  <script src="/gemini/bot.js" defer></script>
+  <script src="/gemini/profile.js" defer></script>
+  <script src="/gemini/ck-nav.js" defer></script>
+</body>
+</html>
