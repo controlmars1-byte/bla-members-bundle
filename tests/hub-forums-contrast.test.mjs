@@ -47,6 +47,8 @@ test("My Props Picks heading, body copy, and rows stay white on the dark card", 
   assert.match(prism, /\.ck-picks-panel \.ck-picks-row span \{[\s\S]*color: #ffffff !important;/);
   assert.match(prism, /\.ck-picks-panel \.ck-picks-lead,/);
   assert.match(prism, /color: #cbd5e1 !important;/);
+  assert.match(prism, /html #ck-props-picks,[\s\S]*z-index: 1;/);
+  assert.match(picks, /position:relative;z-index:1/);
 });
 
 test("public header BELL control is removed from Court Kingz nav markup", () => {
