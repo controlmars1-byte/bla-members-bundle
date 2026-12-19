@@ -15,7 +15,7 @@ import { createServer } from "node:net";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PW = "local-test-only";
-const TESTER = "whop:user_BLATESTER1", PILOT = "whop:user_BLAMEMBER3";
+const TESTER = "ck:user_BLATESTER1", PILOT = "ck:user_BLAMEMBER3";
 const b64u = (b) => Buffer.from(b).toString("base64url");
 const hash = (pw) => { const salt = randomBytes(16); return `pbkdf2-sha256$100000$${b64u(salt)}$${b64u(pbkdf2Sync(pw, salt, 100000, 32, "sha256"))}`; };
 const entry = (trackId, date, result, label) => ({ trackId, label: label || `EXAMPLE slip ${trackId}`, legs: [], date, stake: 10, odds: 1.9, result, pnl: result === "WON" ? 9 : result === "LOST" ? -10 : result === "VOID" ? 0 : null, settledAt: result === "PENDING" ? undefined : `${date}T12:00:00.000Z`, settledBy: result === "PENDING" ? undefined : "manual", source: "manual", createdAt: `${date}T01:00:00.000Z` });

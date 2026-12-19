@@ -1,6 +1,13 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (Court Kings shortcuts bar, Sort by order, and Prop breakdown header). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (native Court Kingz accounts and PostgreSQL user-state sync). Keep this file current: update it in the same PR as your change.
+
+## Native accounts and PostgreSQL user state — 19 Dec 2026
+
+- Sign up, log in and log out now use Court Kingz accounts (`POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`). Passwords are stored with Node `scrypt` and a per-user salt. Sessions are `HttpOnly`, `SameSite=Lax` cookies, `Secure` on HTTPS, and are stored server-side so they survive Render restarts when `DATABASE_URL` is set.
+- Startup migrations create `ck_users`, `ck_sessions` and `ck_user_state` when the database is reachable. Local tests without `DATABASE_URL` keep the same flows in memory. Existing tester sign-in (`/api/auth/test-login`) stays available for the unit suites.
+- Bets, slips, bankroll settings, starred props, challenge progress and display preferences already saved through the member APIs stay keyed by `user_id`. Device `localStorage` activity is copied to `ck_user_state` and restored on the next login. If this device has unsaved local keys, the site offers to add only the missing keys and does not overwrite account data.
+- The previous third-party membership login is removed from the served site and API.
 
 ## Court Kings shortcuts bar, Sort by order, and Prop breakdown header — 19 Dec 2026
 
@@ -83,7 +90,7 @@ Neon is an optional device-local visual style in the existing settings picker. D
 ## Where things are
 - Repo: `controlmars1-byte/bla-members-bundle`. Production branch: `main`.
 - Live site: https://bla-members-backup.onrender.com (Render web service, Singapore). Render reports auto-deploy enabled for `main`, but the 10 December multiplayer merge did not create an automatic deployment. Check deployment history and the current main SHA after each merge; trigger one deployment only if none has started. Verify the deployed SHA and live smoke checks. Do not queue a duplicate deployment.
-- Storage: Render PostgreSQL (`DATABASE_URL` on the service, table `bla_kv`). Never print or commit it.
+- Storage: Render PostgreSQL (`DATABASE_URL` on the service; tables `bla_kv`, `ck_users`, `ck_sessions`, `ck_user_state`). Never print or commit it.
 - The old README says this bundle must not be deployed live. That is out of date: this repo IS the live members site.
 - Separate project, never touched from here: the Grok crypto trading desk.
 

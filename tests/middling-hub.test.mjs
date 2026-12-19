@@ -13,7 +13,7 @@ import { createServer } from "node:net";
 import http from "node:http";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PW = "local-test-only", TESTER = "whop:user_BLATESTER1", PILOT = "whop:user_BLAMEMBER3";
+const PW = "local-test-only", TESTER = "ck:user_BLATESTER1", PILOT = "ck:user_BLAMEMBER3";
 const b64u = (b) => Buffer.from(b).toString("base64url");
 const hash = (pw) => { const salt = randomBytes(16); return `pbkdf2-sha256$100000$${b64u(salt)}$${b64u(pbkdf2Sync(pw, salt, 100000, 32, "sha256"))}`; };
 const entry = (trackId, date) => ({ trackId, label: `EXAMPLE slip ${trackId}`, legs: [], date, stake: 10, odds: 1.9, result: "WON", pnl: 9, settledAt: `${date}T12:00:00.000Z`, settledBy: "manual", source: "manual", createdAt: `${date}T01:00:00.000Z` });
@@ -27,7 +27,7 @@ const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }
   [`members/${TESTER}`]: member(TESTER, "tester@example.com", [entry("T1", "2026-12-01")]), [`rocket/verified/${TESTER}`]: ver("T1"),
   [`members/${PILOT}`]: member(PILOT, "pilot@example.com", days.map((d, i) => entry("P" + (i + 1), d))), [`rocket/verified/${PILOT}`]: ver(...days.map((_, i) => "P" + (i + 1))),
   [`rocket/${PILOT}`]: { v: 1, startedAt: "2026-11-20T00:00:00.000Z", completedAt: null, levels: days.map((d, i) => ({ level: i + 1, at: `${d}T13:00:00.000Z`, slip: { trackId: "P" + (i + 1), label: "EXAMPLE", date: d, odds: 1.9 } })) },
-  "mh/posts": ["MSEEDA", "MSEEDB"], "mh/post/MSEEDA": seedPost("MSEEDA", "whop:user_SEEDA", 30), "mh/post/MSEEDB": seedPost("MSEEDB", "whop:user_SEEDB", 20),
+  "mh/posts": ["MSEEDA", "MSEEDB"], "mh/post/MSEEDA": seedPost("MSEEDA", "ck:user_SEEDA", 30), "mh/post/MSEEDB": seedPost("MSEEDB", "ck:user_SEEDB", 20),
 } };
 const work = mkdtempSync(join(tmpdir(), "bla-mh-"));
 const src = readFileSync(join(ROOT, "server.mjs"), "utf8"), roleLine = '    roles: ["member"],\n    iat: nowSec,';

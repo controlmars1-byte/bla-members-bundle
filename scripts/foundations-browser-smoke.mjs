@@ -118,7 +118,7 @@ try {
     });
     try {
       await page.goto(origin+'/foundations/index.html#challenges',{waitUntil:'domcontentloaded'});
-      await page.getByTestId('whop-login').waitFor();
+      await page.getByTestId('account-login').waitFor();
       assert.match(page.url(), /#\/\?member=challenges$/);
       assert.equal(await page.locator('.ckch').count(),0,'legacy URL uses the member sign-in gate');
       const login=await context.request.post(origin+'/api/auth/test-login',{headers:{origin},data:{username:TESTER,password:PASSWORD}});
