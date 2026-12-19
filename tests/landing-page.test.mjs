@@ -63,6 +63,9 @@ function assertLanding(html) {
   assert.doesNotMatch(html, /data-notify|bell-btn|>BELL</);
   assert.match(html, /Interactive 3D Arena/);
   assert.match(html, /hero-canvas/);
+  assert.match(html, /Research <strong class="text-white">NBA player props<\/strong> the smarter way\. Our <strong class="text-emerald-300">Crown Rating<\/strong> turns form and matchups into one clear score\./);
+  assert.doesNotMatch(html, /compare recent form and matchups, then check your picks against final results/);
+  assert.doesNotMatch(html, /Take on the <strong class="text-emerald-300">10-level ladder<\/strong> with virtual coins/);
   assert.doesNotMatch(html, /CLIMB THE LADDER/);
   assert.doesNotMatch(html, /Free Prop Stats, Ladder Challenge leaderboards, and AI Watching levels/);
   assert.doesNotMatch(html, /Tiffany AI 2-leg parlays unlock at \$9\.99\/mo after you sign in/);
@@ -188,4 +191,14 @@ test("landing source files keep the approved public copy", () => {
   const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
   assert.match(accounts, /location\.assign\("\/dashboard"\)/);
   assert.match(accounts, /account-avatar-picker/);
+});
+
+test("landing hero subtitle uses the Crown Rating copy", () => {
+  const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
+  const subtitle = html.match(/<h1[\s\S]*?<\/h1>\s*<p class="mt-4[^"]*">([\s\S]*?)<\/p>/);
+  assert.ok(subtitle, "hero subtitle paragraph");
+  const text = subtitle[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  assert.equal(text, "Research NBA player props the smarter way. Our Crown Rating turns form and matchups into one clear score.");
+  assert.match(subtitle[1], /<strong class="text-white">NBA player props<\/strong>/);
+  assert.match(subtitle[1], /<strong class="text-emerald-300">Crown Rating<\/strong>/);
 });
