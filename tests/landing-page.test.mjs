@@ -83,6 +83,9 @@ function assertLanding(html) {
   assert.doesNotMatch(html, /3D Showcase &amp; Championship Rings/);
   assert.doesNotMatch(html, /See how pregame picks finished\. Compare hits and misses by market, with pending results shown separately\./);
   assert.doesNotMatch(html, /View Top Prop Results/);
+  assert.doesNotMatch(html, /Challenge Center • Level 10/);
+  assert.doesNotMatch(html, /Challenge Center · Level 10/);
+  assert.match(html, /Choose a ladder, track your progress, compare your results with other members, and unlock NFT card rewards at each level\./);
 }
 
 test("landing page is served at /, /home, and /landing for signed-out visitors", async () => {
@@ -232,6 +235,17 @@ test("landing feature cards keep icon titles and omit descriptions and arrow row
   assert.doesNotMatch(html, /3D Showcase &amp; Championship Rings/);
   assert.doesNotMatch(html, /See how pregame picks finished\. Compare hits and misses by market, with pending results shown separately\./);
   assert.doesNotMatch(html, /View Top Prop Results/);
+});
+
+test("landing ladder callout drops the Level 10 badge and mentions NFT card rewards", () => {
+  const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
+  const banner = html.match(/<section id="cta-banner"[\s\S]*?<\/section>/);
+  assert.ok(banner, "cta banner");
+  assert.doesNotMatch(banner[0], /Challenge Center • Level 10/);
+  assert.doesNotMatch(banner[0], /Challenge Center · Level 10/);
+  assert.match(banner[0], /Start Your <span class="text-gold-gradient">NBA Ladder Challenge<\/span>/);
+  assert.match(banner[0], /Choose a ladder, track your progress, compare your results with other members, and unlock NFT card rewards at each level\./);
+  assert.doesNotMatch(banner[0], /Choose a ladder, track your progress and compare your results with other members\./);
 });
 
 test("landing hero subtitle uses the Crown Rating copy", () => {

@@ -10,6 +10,8 @@
   ];
 
   const pathOf = () => (location.pathname.replace(/\/+$/, "") || "/");
+  let memberSignedIn = Boolean(window.CK_SESSION);
+  let sessionReady = Boolean(window.CK_SESSION);
 
   function headers() {
     return [...document.querySelectorAll("header.ck-page-nav, header.ck-main-nav, #ck-public-nav")];
@@ -17,6 +19,60 @@
 
   function barOf(header) {
     return header.querySelector(":scope > .ck-nav-bar") || header;
+  }
+
+  function isHomeNavLink(link) {
+    if (!link || link.tagName !== "A") return false;
+    if (link.matches("a.ck-page-brand, a.ck-public-brand, a.ck-site-brand, a.ck-brand-word")) return false;
+    const href = (link.getAttribute("href") || "").trim();
+    const path = (href.split("#")[0].split("?")[0].replace(/\/+$/, "") || "/");
+    const homeHref = path === "/" || path === "/home" || path === "/landing" || path === "/landing.html";
+    if (!homeHref) return false;
+    const label = (link.textContent || "").replace(/\s+/g, " ").trim();
+    return link.getAttribute("data-nav") === "home" || link.hasAttribute("data-ck-home-tab") || /^home$/i.test(label);
+  }
+
+  function visibleLinks() {
+    return memberSignedIn ? LINKS.filter((item) => item.label !== "Home") : LINKS;
+  }
+
+  function setHomeLinkVisible(link, visible) {
+    link.setAttribute("data-ck-home-tab", "");
+    link.hidden = !visible;
+    if (visible) {
+      link.removeAttribute("aria-hidden");
+      link.style.removeProperty("display");
+    } else {
+      link.setAttribute("aria-hidden", "true");
+      link.style.setProperty("display", "none", "important");
+    }
+  }
+
+  function syncHomeTabs() {
+    document.documentElement.classList.toggle("ck-member-signed-in", memberSignedIn);
+    headers().forEach((header) => {
+      header.querySelectorAll("nav a").forEach((link) => {
+        if (!isHomeNavLink(link)) return;
+        setHomeLinkVisible(link, !memberSignedIn);
+      });
+      const drawer = header.querySelector("[data-ck-nav-drawer]");
+      if (!drawer) return;
+      const hasHome = [...drawer.querySelectorAll("a")].some(isHomeNavLink);
+      if (memberSignedIn === hasHome) drawer.innerHTML = drawerHtml();
+    });
+  }
+
+  async function detectMember() {
+    if (window.CK_SESSION) return true;
+    try {
+      if (window.CKProfile && typeof window.CKProfile.loadSession === "function") {
+        return Boolean(await window.CKProfile.loadSession());
+      }
+      const res = await fetch("/api/session", { credentials: "same-origin" });
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
   }
 
   function ensureLeaderboard(nav, header) {
@@ -69,9 +125,10 @@
   function drawerHtml() {
     const path = pathOf();
     const hash = location.hash || "";
-    return LINKS.map((item) => {
+    return visibleLinks().map((item) => {
       const on = item.match(path, hash) ? " is-on" : "";
-      return `<a class="ck-nav-drawer-link${on}" href="${item.href}">${item.label}</a>`;
+      const home = item.label === "Home" ? ' data-ck-home-tab=""' : "";
+      return `<a class="ck-nav-drawer-link${on}" href="${item.href}"${home}>${item.label}</a>`;
     }).join("");
   }
 
@@ -131,6 +188,7 @@
 
   function boot() {
     headers().forEach(enhance);
+    if (sessionReady) syncHomeTabs();
   }
 
   document.addEventListener("click", (event) => {
@@ -160,10 +218,19 @@
   function observeNav() {
     if (document.body) obs.observe(document.body, { childList: true, subtree: true });
   }
+
+  const sessionCheck = detectMember().then((signedIn) => {
+    memberSignedIn = signedIn;
+    sessionReady = true;
+    boot();
+    syncHomeTabs();
+  });
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
       boot();
       observeNav();
+      sessionCheck.catch(() => {});
     });
   } else {
     boot();

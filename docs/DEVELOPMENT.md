@@ -1,6 +1,11 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (landing feature cards compacted). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (member Home tab hidden; landing ladder callout). Keep this file current: update it in the same PR as your change.
+
+## Member Home tab and landing ladder callout — 19 Dec 2026
+
+- Signed-in members no longer see the `Home` tab in the desktop top nav or the mobile hamburger drawer. `site/gemini/ck-nav.js` reads `/api/session` (the same member session used by `profile.js`) and hides Home on landing, Props, Challenge Center, Leaderboard, Bot, Hub, Profile, and Settings. Logged-out guests still see Home and can open `/`.
+- The landing championship callout no longer shows the `Challenge Center • Level 10` badge. Copy under `Start Your NBA Ladder Challenge` now reads: `Choose a ladder, track your progress, compare your results with other members, and unlock NFT card rewards at each level.`
 
 ## Landing feature cards — 19 Dec 2026
 
@@ -24,7 +29,7 @@ Last updated: 19 Dec 2026 (landing feature cards compacted). Keep this file curr
 ## Public Prop Stats, Ladder Challenge, and Hub — 19 Dec 2026
 
 - `/`, `/home`, and `/landing` always serve the public Court Kingz landing page (`site/landing.html`), including for signed-in members.
-- Public top nav is `Home` (`/`), `Props` (`/dashboard#/?member=court-kings`), `Challenge Center` (`/challenge-center`), and `The Hub` (`/hub`). Settings is not in the public top nav. Logged-out visitors see `Sign In` (`/sign-in`). Logged-in members see the notification bell and `Sign Out`.
+- Public top nav for guests is `Home` (`/`), `Props` (`/dashboard#/?member=court-kings`), `Challenge Center` (`/challenge-center`), `Leaderboard` (`/leaderboard`), `Bot` (`/bot`), and `The Hub` (`/hub`). Signed-in members keep those member tabs and do not see `Home`. Settings is not in the public top nav. Logged-out visitors see `Sign In` (`/sign-in`).
 - `/dashboard` and `/dashboard#/?member=court-kings` open the existing Court Kingz Prop Stats page for logged-out visitors with no sign-in wall. `/props` redirects to that same Prop Stats URL. `/challenge-center` opens the Gemini 3D NBA Ladder Challenge. `/hub` opens the existing Hub / Forums page (`#/?member=forums`).
 - `/settings` is member-only: logged-out visits go to `/sign-in`. Signed-in visits open Settings on `/dashboard`. `/app` stays signed-in only.
 - Logged-out visitors can view the public Prop Stats list, public Challenge Center leaderboards, and The Hub. They do not see the My Progress box, Add to Slip / slip features, Coins, Bankroll, Settings, the notification bell, or any AI Watching picks, bets, levels, cards, badges, or feeds. `GET /api/public/challenge` returns Ladder Challenge and member rocket levels only. Public Prop Stats strips AI Watching sources. Coins, Bankroll, research, rocket member data, and notifications stay signed-in.

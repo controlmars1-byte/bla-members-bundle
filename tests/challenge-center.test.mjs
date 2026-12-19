@@ -69,8 +69,8 @@ test("challenge center source keeps the Gemini ladder, leaderboard tab, and publ
   assert.match(html, /Sign In/);
   assert.doesNotMatch(html, />Settings</);
   assert.doesNotMatch(html, /3D CLIMB/);
-  assert.match(html, /LEVEL 4 • STARTER/);
-  assert.match(html, /Level 4 \/ 10/);
+  assert.match(html, /LEVEL 5 • SIXTH MAN/);
+  assert.match(html, /Level 5 \/ 10/);
   assert.match(html, /\/brand\/ck-logo\.png/);
   assert.match(html, /three/);
   assert.match(html, /LEVEL \$\{currentLevel\} • \$\{tier\.name\.toUpperCase\(\)\}/);

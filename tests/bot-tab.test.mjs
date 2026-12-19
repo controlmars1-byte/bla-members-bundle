@@ -80,11 +80,20 @@ test("bot page, nav, and two-box layout are published", async () => {
     const body = await page.text();
     assert.match(body, /data-box="ai-tiffany"/);
     assert.match(body, /data-box="your-bot"/);
+    assert.match(body, /Rocket Ladder Level 5/);
+    assert.match(body, /Last 3 Ladder Props/);
+    assert.match(body, /Two-Leg Parlay Unit Bet/);
+    assert.doesNotMatch(body, /Pending Picks/);
+    assert.doesNotMatch(body, /tiffany-pending/);
+    assert.doesNotMatch(readFileSync(join(ROOT, "site/gemini/bot.js"), "utf8"), /tiffany-pending|pendingPicks/);
     const api = await (await fetch(s.origin + "/api/bot-hub")).json();
-    assert.equal(api.tiffany.level, 4);
+    assert.equal(api.tiffany.level, 5);
+    assert.equal(api.tiffany.tier, "Sixth Man");
     assert.equal(api.tiffany.lastThreeProps.length, 3);
-    assert.equal(api.tiffany.pendingPicks[1].legs[0].player, "Walker Kessler");
-    assert.equal(api.tiffany.twoLegParlay.legs.length, 2);
+    assert.deepEqual(api.tiffany.lastThreeProps.map((card) => card.day), [2, 3, 4]);
+    assert.deepEqual(api.tiffany.lastThreeProps.map((card) => card.result), ["WON", "WON", "WON"]);
+    assert.deepEqual(api.tiffany.pendingPicks, []);
+    assert.equal(api.tiffany.twoLegParlay, null);
   } finally {
     await s.stop();
   }

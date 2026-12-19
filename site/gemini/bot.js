@@ -21,9 +21,8 @@
   }
 
   function paintTiffany(tiffany) {
-    document.getElementById("tiffany-level").textContent = `Rocket Ladder Level ${tiffany.level || 4} · ${tiffany.tier || "Starter"}`;
+    document.getElementById("tiffany-level").textContent = `Rocket Ladder Level ${tiffany.level || 5} · ${tiffany.tier || "Sixth Man"}`;
     document.getElementById("tiffany-last-three").innerHTML = (tiffany.lastThreeProps || []).map(cardHtml).join("") || `<p class="text-white">No published Ai_Tiffany ladder props.</p>`;
-    document.getElementById("tiffany-pending").innerHTML = (tiffany.pendingPicks || []).map(cardHtml).join("") || `<p class="text-white">No pending picks.</p>`;
     document.getElementById("tiffany-parlay").innerHTML = tiffany.twoLegParlay ? cardHtml(tiffany.twoLegParlay) : `<p class="text-white">No published two-leg parlay yet.</p>`;
   }
 

@@ -26,7 +26,10 @@
 [data-signed-in][hidden],
 [data-signed-out][hidden],
 [data-notify][hidden],
-[data-wallet-pill][hidden] { display: none !important; }
+[data-wallet-pill][hidden],
+[data-ck-home-tab][hidden],
+html.ck-member-signed-in header nav [data-ck-home-tab],
+html.ck-member-signed-in header nav a[data-nav="home"] { display: none !important; }
 .ck-profile-dp,
 .ck-avatar {
   width: 32px;

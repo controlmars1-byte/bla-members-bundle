@@ -1,4 +1,4 @@
-// Rocket Ladder Challenge Center: official Level 4, Ai_Tiffany props, personal 1%/2%
+// Rocket Ladder Challenge Center: official Level 5, Ai_Tiffany props, personal 1%/2%
 // bankroll ladders, Follow / Copy Bet, and 1-hour-before-slate auto-slip prep.
 // Run: node --test tests/ladder-challenge-center.test.mjs
 import { test } from "node:test";
@@ -60,13 +60,13 @@ async function signup(origin, email, displayName) {
   return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 }
 
-test("challenge center HTML has no bell icon and shows Level 4 plus Tiffany panels", () => {
+test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany panels", () => {
   const html = readFileSync(join(ROOT, "site/challenge-center.html"), "utf8");
   assert.doesNotMatch(html, /sound-toggle/);
   assert.doesNotMatch(html, /M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9/);
   assert.doesNotMatch(html, /Toggle Effects/);
-  assert.match(html, /Level 4 \/ 10/);
-  assert.match(html, /LEVEL 4 • STARTER/);
+  assert.match(html, /Level 5 \/ 10/);
+  assert.match(html, /LEVEL 5 • SIXTH MAN/);
   assert.match(html, /Start Your Own Ladder Challenge/);
   assert.match(html, /1% of Port/);
   assert.match(html, /2% of Port/);
@@ -77,28 +77,35 @@ test("challenge center HTML has no bell icon and shows Level 4 plus Tiffany pane
   assert.match(html, /\/gemini\/challenge-ladder\.js/);
 });
 
-test("official Rocket Ladder is Level 4 with last 3 Ai_Tiffany props and pending picks", async () => {
+test("official Rocket Ladder is Level 5 with Day 3 and Day 4 settled WON and no pending picks", async () => {
   const s = await startServer();
   try {
     const res = await fetch(s.origin + "/api/ladder/official");
     assert.equal(res.status, 200);
     const official = await res.json();
-    assert.equal(official.level, 4);
-    assert.equal(official.tier, "Starter");
-    assert.equal(official.done, 3);
+    assert.equal(official.level, 5);
+    assert.equal(official.tier, "Sixth Man");
+    assert.equal(official.done, 4);
+    assert.equal(official.progressPct, 50);
     assert.equal(official.source, "Ai_Tiffany");
+    assert.equal(official.days[2].result, "WON");
+    assert.equal(official.days[2].statResult, "HIT");
+    assert.equal(official.days[2].note, "Wembanyama 50 PRA (40+ target), Castle 4 assists (4+ target). Confirmed HIT.");
+    assert.equal(official.days[3].result, "WON");
+    assert.equal(official.days[3].statResult, "HIT");
+    assert.equal(official.days[3].trackingOnly, false);
     assert.equal(official.lastThreeProps.length, 3);
     assert.deepEqual(official.lastThreeProps.map((card) => card.day), [2, 3, 4]);
+    assert.deepEqual(official.lastThreeProps.map((card) => card.result), ["WON", "WON", "WON"]);
     assert.equal(official.lastThreeProps[0].legs[0].player, "Nikola Jokić");
     assert.equal(official.lastThreeProps[1].labels[0], "Victor Wembanyama 40+ PRA");
-    assert.equal(official.pendingPicks.length, 2);
-    assert.equal(official.pendingPicks[1].legs[0].player, "Walker Kessler");
-    assert.equal(official.pendingPicks[1].legs[1].player, "Victor Wembanyama");
+    assert.deepEqual(official.pendingPicks, []);
+    assert.equal(official.rolloverBalance, 131.6);
     assert.equal(official.neverPlacesBets, true);
 
     const page = await (await fetch(s.origin + "/challenge-center")).text();
     assert.doesNotMatch(page, /sound-toggle/);
-    assert.match(page, /LEVEL 4 • STARTER/);
+    assert.match(page, /LEVEL 5 • SIXTH MAN/);
   } finally {
     await s.stop();
   }
@@ -151,7 +158,7 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
 
     const boards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
     assert.equal(boards.tiffany.id, "tiffany_ai");
-    assert.equal(boards.tiffany.level, 4);
+    assert.equal(boards.tiffany.level, 5);
     assert.equal(boards.ladder.length, 0);
     assert.ok(boards.progress.some((row) => row.displayName === "One Pct"));
     assert.ok(boards.progress.some((row) => row.displayName === "Two Pct"));
@@ -199,11 +206,11 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
     });
     const slip = await (await fetch(late.origin + "/api/ladder/auto-slip", { headers: { cookie } })).json();
     assert.equal(slip.withinWindow, true);
-    assert.equal(slip.prepared, true);
+    assert.equal(slip.prepared, false);
     assert.equal(slip.source, "tiffany_ai");
     assert.equal(slip.stake, 5);
-    assert.equal(slip.legs[0].player, "Walker Kessler");
-    assert.equal(slip.legs[1].player, "Victor Wembanyama");
+    assert.deepEqual(slip.legs, []);
+    assert.match(slip.note, /No pending Ai_Tiffany ladder picks/);
     assert.match(slip.message, /never places real bets automatically/);
   } finally {
     await late.stop();
