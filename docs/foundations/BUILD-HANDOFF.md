@@ -17,7 +17,7 @@ Read the current `docs/DEVELOPMENT.md` and these source documents before integra
 ## Confirmed foundation scope
 
 - Mobile-first shared HTML/CSS/JavaScript layout and navigation for challenges and collections.
-- Three-Point Made / 3PM Challenge as the first detailed challenge screen; reusable structures for the other documented Challenge Centre modes.
+- Three-Point Made hoop for 3PM Milestones; the separate 3PM Challenge catalogue card has been removed. Reusable structures remain for the other documented Challenge Centre modes.
 - Reusable challenge cards, detail views, selection summaries, progress, results and empty states.
 - Member collection views for cards, achievements, weekly awards and legendary history.
 - Replaceable artwork slots with simple placeholders until owner-approved assets arrive.
@@ -48,7 +48,7 @@ The One-Way Middling screen is a visual foundation awaiting an approved round an
 
 ## Foundation paths and checks
 
-- `/foundations/index.html#challenges`: all eight documented challenge modes, filters and details.
+- `/foundations/index.html#challenges`: the remaining challenge modes, filters and details. The removed 3PM Challenge card is not listed; `#three-pm` opens this list.
 - `#three-point-made`: live hoop tracker and member-specific entry display adapter.
 - `#one-way-middling`: ladder layout awaiting an approved round.
 - `#trophy-room` and `#/?member=trophy-room`: open the existing Leaderboard. The museum page is gone.

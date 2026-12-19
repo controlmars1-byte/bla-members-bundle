@@ -68,7 +68,7 @@ test('Step 6 Personalised Grok Prompt includes member settings, Challenge Center
   assert.match(prompt, /COURT KINGZ AI/);
   assert.match(prompt, /AI Single-Leg Bets/);
   assert.match(prompt, /3% \(300 virtual coins per unit\)/);
-  assert.match(prompt, /Live 3PM Challenge/);
+  assert.doesNotMatch(prompt, /Live 3PM Challenge/);
   assert.match(prompt, /Rocket Ladder Challenge/);
   assert.match(prompt, /NEVER ask for, accept, or store my sportsbook password/);
   assert.match(prompt, /approved sportsbook integration/);

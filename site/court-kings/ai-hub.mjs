@@ -140,7 +140,6 @@ export function normalizeAiProfile(raw = {}) {
 export function buildGrokAssistantPrompt(rawProfile, { memberName = 'Member', topProps = [], challengeStatus = null } = {}) {
   const p = normalizeAiProfile(rawProfile);
   const challenges = [];
-  if (p.connectLive3pm) challenges.push('Live 3PM Challenge');
   if (p.connectRocketLadder) challenges.push('Rocket Ladder Challenge');
 
   const topPropsLines = Array.isArray(topProps) && topProps.length
@@ -173,7 +172,6 @@ export function buildGrokAssistantPrompt(rawProfile, { memberName = 'Member', to
     `CONNECTED CHALLENGE CENTER`,
     `- Active Challenges: ${challenges.length ? challenges.join(' + ') : 'None selected'}`,
     `- ${ladderLine}`,
-    `- Live 3PM Challenge: Track live made-three progress, accepted line status, and round milestones.`,
     ``,
     `CURRENT COURT KINGZ TOP PROPS (2 GREEN STATS + SCORE 60+ + LAST 5 70%+)`,
     topPropsLines,
@@ -184,7 +182,7 @@ export function buildGrokAssistantPrompt(rawProfile, { memberName = 'Member', to
     `3. In ${p.modeLabel}, track every decision (player, market, line, unit coins, rationale, challenge tag) and relay concise alert updates for:`,
     `   - New qualifying Top Prop or Challenge entry`,
     `   - Unit sizing & hard-budget check`,
-    `   - Live 3PM / Rocket Ladder milestone updates`,
+    `   - Rocket Ladder milestone updates`,
     `   - Official final confirmation (Hit / Miss / Push / Void)`,
     ``,
     `MANDATORY SAFETY & COMPLIANCE GUARDRAILS`,
