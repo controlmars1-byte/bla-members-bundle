@@ -48,6 +48,27 @@ html.ck-guest [data-testid="ck-slip-fab"] {
   position: sticky;
   top: 0;
   z-index: 500;
+  pointer-events: auto;
+}
+.ck-public-nav a,
+.ck-public-nav button,
+.ck-public-actions,
+.ck-public-bell,
+.ck-public-signin,
+.ck-public-signout,
+.ck-public-nav .ck-nav-toggle,
+.ck-public-nav .ck-profile-chip {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+.ck-public-nav .ck-nav-drawer:not(.is-open) {
+  pointer-events: none;
+  visibility: hidden;
+}
+.ck-public-nav .ck-nav-drawer.is-open {
+  pointer-events: auto;
+  visibility: visible;
 }
 .ck-public-brand {
   color: inherit;

@@ -92,6 +92,7 @@ html[data-ck-props-theme="emerald"] body::before {
   bottom: 0;
   height: 2px;
   background: linear-gradient(90deg, var(--ck-gold), var(--ck-orange));
+  pointer-events: none;
 }
 .ck-site-actions { display: flex; align-items: center; gap: 10px; }
 .ck-site-pill {
@@ -178,5 +179,5 @@ html.ck-ground .ck-acc input {
 
 @media (max-width: 980px) {
   .ck-site-nav { grid-template-columns: 1fr auto; }
-  .ck-site-nav nav { display: none; }
+  .ck-site-nav nav:not(.ck-nav-drawer) { display: none; }
 }

@@ -97,8 +97,11 @@ try {
     if (r.url().includes("/api/mh/pending")) legacyPendingRequests.push(r.url());
     if (r.url().includes("/api/ps/pending")) psPendingRequests.push(r.url());
   });
-  await page.goto(origin + "/dashboard", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Hub", exact: true }).first().click();
+  await page.goto(origin + "/dashboard#/?member=court-kings", { waitUntil: "domcontentloaded" });
+  await page.locator('.mb-side button[data-main-nav="forums"]').click().catch(async error => {
+    console.error("Fixture navigation failed", new URL(page.url()).pathname, pageErrors, await page.locator("h1,h2").allTextContents());
+    throw error;
+  });
   await page.getByTestId("forums").waitFor();
   await page.getByTestId("forums").getByRole("button", { name: "Ladder Challenge", exact: true }).click();
 
@@ -123,6 +126,7 @@ try {
   await page.getByText("EXAMPLE browser approved reply", { exact: true }).waitFor();
 
   await page.locator(".mb-side-i").filter({ hasText: "Settings" }).click();
+  await page.getByTestId("settings-tab-tools").click();
   await page.locator('[data-set="calc-middle"]').click();
   await page.getByTestId("tool-middle").waitFor();
   const add = page.getByRole("button", { name: "Add to Pending", exact: true });
@@ -139,6 +143,7 @@ try {
   await page.getByText("That middle is already in your Pending slips.", { exact: true }).waitFor();
 
   await page.getByTestId("settings-back").click();
+  await page.getByTestId("settings-tab-tools").click();
   await page.locator('[data-set="slip"]').click();
   await page.locator(".ps-wrap").waitFor();
   await page.getByText("EXAMPLE browser matchup", { exact: true }).waitFor();

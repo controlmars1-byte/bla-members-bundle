@@ -54,12 +54,17 @@
     document.querySelectorAll("[data-wallet-pill]").forEach((el) => { el.hidden = !session; });
   }
 
+  function headerHasProfile() {
+    return Boolean(
+      document.querySelector("#ck-public-nav, header.ck-main-nav, header.ck-page-nav, .mb-top, [data-profile-chip]:not(#ck-float-profile)")
+    );
+  }
+
   function ensureFloatingChip(session) {
-    if (!session) {
+    if (!session || headerHasProfile()) {
       document.getElementById("ck-float-profile")?.remove();
       return;
     }
-    if (document.querySelector("[data-profile-chip]")) return;
     let chip = document.getElementById("ck-float-profile");
     if (!chip) {
       chip = document.createElement("a");
@@ -139,8 +144,16 @@
     applyChip(session);
     ensureFloatingChip(session);
     decorateAuthors(session);
-    const obs = new MutationObserver(() => decorateAuthors(session));
-    obs.observe(document.documentElement, { childList: true, subtree: true });
+    let decorateTimer = 0;
+    const obs = new MutationObserver(() => {
+      if (decorateTimer) return;
+      decorateTimer = setTimeout(() => {
+        decorateTimer = 0;
+        ensureFloatingChip(session);
+        decorateAuthors(session);
+      }, 150);
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

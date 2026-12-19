@@ -16,7 +16,27 @@ html[data-mb-style="g"] .ck-acc-card {
   background: rgba(13, 21, 18, 0.82) !important;
   border: 1px solid rgba(52, 211, 153, 0.16) !important;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
-  backdrop-filter: blur(16px);
+}
+html[data-mb-style="g"] .cks-topbar,
+html[data-mb-style="g"] .ck-acc-card {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+html[data-mb-style="g"] .cks-root,
+html[data-mb-style="g"] .cks-filters-portal,
+html .cks-filters-portal,
+html[data-mb-style="g"] .cks-card,
+html[data-mb-style="g"] .mb-box,
+html[data-mb-style="g"] .fm-card,
+html[data-mb-style="g"] .cks-row,
+html[data-mb-style="g"] .cks-mcard,
+html[data-mb-style="g"] .cks-bcard,
+html[data-mb-style="g"] .cks-table td,
+html[data-mb-style="g"] .cks-table th,
+html[data-mb-style="g"] .cks-rail,
+html[data-mb-style="g"] .cks-drawer {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 html[data-mb-style="g"] .cks-btn-gold,
 html[data-mb-style="g"] .mb-btn,
@@ -24,10 +44,120 @@ html[data-mb-style="g"] .ckx-mode-btn.is-on {
   background: linear-gradient(135deg, #34d399 0%, #10b981 60%, #059669 100%) !important;
   color: #042414 !important;
 }
-html[data-mb-style="g"] .cks-player-name,
 html[data-mb-style="g"] h1,
 html[data-mb-style="g"] h2 {
   color: #f8fafc;
+}
+
+/* Crisp white NBA player names on the Emerald & Gold Glass props dashboard. */
+html[data-mb-style="g"] .cks-player-name,
+html[data-mb-style="g"] .cks-player-name > span,
+html[data-mb-style="g"] .cks-table .cks-player-name,
+html[data-mb-style="g"] .cks-table .cks-player-name > span,
+html[data-mb-style="g"] .cks-bcard .cks-player-name,
+html[data-mb-style="g"] .cks-bcard .cks-player-name > span,
+html[data-mb-style="g"] .cks-mcard .cks-player-name,
+html[data-mb-style="g"] .cks-mcard .cks-player-name > span,
+html[data-mb-style="g"] .cks-drawer .cks-player-name,
+html[data-mb-style="g"] .cks-drawer .cks-player-name > span,
+html[data-mb-style="g"] .cks-drawer-hero .cks-player-name,
+html[data-mb-style="g"] .cks-drawer-hero .cks-player-name > span,
+html[data-mb-style="g"] .cks-inline-top50 .cks-player-cell > span,
+html[data-mb-style="g"] .cks-slip-player,
+html[data-mb-style="g"] .cks-sc-player strong,
+html[data-mb-style="g"] .cks-tray-item b {
+  color: #ffffff !important;
+}
+html[data-mb-style="g"] .cks-player-name small,
+html[data-mb-style="g"] .cks-player-name .cks-neu,
+html[data-mb-style="g"] .cks-slip-player small,
+html[data-mb-style="g"] .cks-sc-player small,
+html[data-mb-style="g"] .cks-sc-player .cks-neu {
+  color: var(--cks-muted) !important;
+}
+html[data-mb-style="g"] .cks-player-name .cks-q-badge {
+  color: #f8c16c !important;
+}
+html[data-mb-style="g"] .cks-player-name .cks-coin-tag {
+  color: var(--cks-gold) !important;
+}
+html[data-mb-style="g"] .cks-player-name .cks-top-pin-tag {
+  color: var(--cks-green) !important;
+}
+
+/* Crisp white side-panel filters, including the mobile Filters dialog. */
+html[data-mb-style="g"] .cks-rail,
+html[data-mb-style="g"] .cks-rail-head,
+html[data-mb-style="g"] .cks-rail-head span,
+html[data-mb-style="g"] .cks-rail .cks-sub,
+html[data-mb-style="g"] .cks-rail .cks-nav-btn,
+html[data-mb-style="g"] .cks-rail .cks-nav-btn span,
+html[data-mb-style="g"] .cks-rail .cks-nav-btn:hover,
+html[data-mb-style="g"] .cks-rail .cks-nav-btn.is-active,
+html[data-mb-style="g"] .cks-rail .cks-badge,
+html[data-mb-style="g"] .cks-rail .cks-th-btn,
+html[data-mb-style="g"] .cks-rail .cks-fsec-toggle,
+html[data-mb-style="g"] .cks-rail .cks-fsec-toggle span,
+html[data-mb-style="g"] .cks-rail .cks-fsec-num,
+html[data-mb-style="g"] .cks-rail .cks-fsec-reset,
+html[data-mb-style="g"] .cks-rail .cks-check-item,
+html[data-mb-style="g"] .cks-rail .cks-check-item span,
+html[data-mb-style="g"] .cks-rail .cks-field,
+html[data-mb-style="g"] .cks-rail .cks-field span,
+html[data-mb-style="g"] .cks-rail .cks-field input,
+html[data-mb-style="g"] .cks-rail .cks-select,
+html[data-mb-style="g"] .cks-rail .cks-select option,
+html[data-mb-style="g"] .cks-rail .cks-preset-btn,
+html[data-mb-style="g"] .cks-rail .cks-preset-btn span,
+html[data-mb-style="g"] .cks-rail .cks-preset-btn.is-active,
+html[data-mb-style="g"] .cks-rail .cks-cat-3d-tab,
+html[data-mb-style="g"] .cks-rail .cks-cat-3d-tab:hover,
+html[data-mb-style="g"] .cks-rail .cks-cat-3d-tab.is-active,
+html[data-mb-style="g"] .cks-rail .cks-cat-3d-lbl,
+html[data-mb-style="g"] .cks-rail .cks-cat-chip-3d,
+html[data-mb-style="g"] .cks-rail .cks-cat-chip-3d:hover,
+html[data-mb-style="g"] .cks-rail .cks-cat-chip-3d.is-active,
+html[data-mb-style="g"] .cks-rail .cks-cat-companion-head,
+html[data-mb-style="g"] .cks-rail .cks-cat-sublabel,
+html[data-mb-style="g"] .cks-rail .cks-info-drop summary,
+html[data-mb-style="g"] .cks-rail .cks-info-drop-title,
+html[data-mb-style="g"] .cks-rail .cks-info-drop-title span,
+html[data-mb-style="g"] .cks-rail .cks-btn,
+html[data-mb-style="g"] .cks-rail .cks-btn-gold,
+html[data-mb-style="g"] .cks-filters-dialog,
+html[data-mb-style="g"] .cks-filters-dialog-head,
+html[data-mb-style="g"] .cks-filters-dialog-head strong,
+html[data-mb-style="g"] .cks-filters-dialog .cks-sub,
+html[data-mb-style="g"] .cks-filters-dialog .cks-badge,
+html[data-mb-style="g"] .cks-filters-dialog .cks-fsec-toggle,
+html[data-mb-style="g"] .cks-filters-dialog .cks-fsec-toggle span,
+html[data-mb-style="g"] .cks-filters-dialog .cks-fsec-num,
+html[data-mb-style="g"] .cks-filters-dialog .cks-fsec-reset,
+html[data-mb-style="g"] .cks-filters-dialog .cks-check-item,
+html[data-mb-style="g"] .cks-filters-dialog .cks-check-item span,
+html[data-mb-style="g"] .cks-filters-dialog .cks-field,
+html[data-mb-style="g"] .cks-filters-dialog .cks-field span,
+html[data-mb-style="g"] .cks-filters-dialog .cks-field input,
+html[data-mb-style="g"] .cks-filters-dialog .cks-select,
+html[data-mb-style="g"] .cks-filters-dialog .cks-select option,
+html[data-mb-style="g"] .cks-filters-dialog .cks-preset-btn,
+html[data-mb-style="g"] .cks-filters-dialog .cks-preset-btn span,
+html[data-mb-style="g"] .cks-filters-dialog .cks-preset-btn.is-active,
+html[data-mb-style="g"] .cks-filters-dialog .cks-cat-3d-tab,
+html[data-mb-style="g"] .cks-filters-dialog .cks-cat-3d-tab:hover,
+html[data-mb-style="g"] .cks-filters-dialog .cks-cat-3d-tab.is-active,
+html[data-mb-style="g"] .cks-filters-dialog .cks-cat-3d-lbl,
+html[data-mb-style="g"] .cks-filters-dialog .cks-cat-chip-3d,
+html[data-mb-style="g"] .cks-filters-dialog .cks-cat-chip-3d:hover,
+html[data-mb-style="g"] .cks-filters-dialog .cks-cat-chip-3d.is-active,
+html[data-mb-style="g"] .cks-filters-dialog .cks-cat-companion-head,
+html[data-mb-style="g"] .cks-filters-dialog .cks-cat-sublabel,
+html[data-mb-style="g"] .cks-filters-dialog .cks-info-drop summary,
+html[data-mb-style="g"] .cks-filters-dialog .cks-info-drop-title,
+html[data-mb-style="g"] .cks-filters-dialog .cks-info-drop-title span,
+html[data-mb-style="g"] .cks-filters-dialog .cks-btn,
+html[data-mb-style="g"] .cks-filters-dialog .cks-btn-gold {
+  color: #ffffff !important;
 }
 html[data-mb-style="g"] .cks-side-o,
 html[data-mb-style="g"] .text-emerald {
@@ -36,6 +166,36 @@ html[data-mb-style="g"] .text-emerald {
 
 /* Old dashboard Challenge Center hashes resolve to the Gemini ladder page. */
 html .ck-legacy-challenge { display: none !important; }
+
+/* Keep dashboard header icons, filter toggles, and action buttons clickable. */
+html .ck-public-nav,
+html .ck-main-nav,
+html #ck-public-nav,
+html .mb-top,
+html .cks-topbar,
+html .cks-search-filter-row,
+html .cks-top-filters-btn,
+html .cks-top-right-tools,
+html .cks-rail .cks-nav-btn,
+html .cks-rail .cks-fsec-toggle,
+html .cks-rail .cks-preset-btn,
+html .cks-rail .cks-btn,
+html [data-testid="ck-board-slip-btn"],
+html [data-act="toggle-slip"],
+html [data-act="toggle-list"] {
+  z-index: 4;
+  pointer-events: auto;
+}
+html .ck-public-nav a,
+html .ck-public-nav button,
+html .mb-top a,
+html .mb-top button,
+html .cks-topbar button,
+html .cks-topbar a,
+html .cks-search-filter-row button,
+html .cks-top-filters-btn {
+  pointer-events: auto;
+}
 
 /* Full-width Props board with no horizontal page scroll. */
 html, body { overflow-x: hidden; }

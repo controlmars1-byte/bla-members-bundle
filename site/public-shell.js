@@ -251,25 +251,21 @@
     }
     ensureNav(signedIn);
     watchMemberGates(signedIn);
-    let ticking = false;
     const tick = () => {
-      if (ticking) return;
-      ticking = true;
-      obs.disconnect();
-      try {
-        ensureNav(signedIn);
-        if (!signedIn) scrubGuestPicks();
-        mountLeaderboards();
-      } finally {
-        ticking = false;
-        obs.observe(document.documentElement, { childList: true, subtree: true });
-      }
+      ensureNav(signedIn);
+      if (!signedIn) scrubGuestPicks();
+      mountLeaderboards();
     };
-    const obs = new MutationObserver(() => {
-      if (ticking) return;
-      tick();
-    });
     tick();
+    let scheduled = 0;
+    const obs = new MutationObserver(() => {
+      if (scheduled) return;
+      scheduled = requestAnimationFrame(() => {
+        scheduled = 0;
+        tick();
+      });
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

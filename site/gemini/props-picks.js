@@ -37,7 +37,7 @@
     if (document.getElementById("ck-props-picks")) return;
     const box = document.createElement("section");
     box.id = "ck-props-picks";
-    box.className = "ck-glass";
+    box.className = "ck-glass ck-picks-panel";
     box.style.cssText = "margin:16px;padding:16px;border-radius:18px;color:#f8fafc;background:rgba(13,21,18,.82);border:1px solid rgba(52,211,153,.18)";
     box.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
       <strong>My Props Picks</strong>
@@ -49,19 +49,51 @@
     host.prepend(box);
   }
 
+  let painting = false;
+  let paintTimer = 0;
+  let tallyObs = null;
+
+  function isOwnPaintNode(node) {
+    const el = node && node.nodeType === 1 ? node : node && node.parentElement;
+    if (!el || !el.closest) return false;
+    return Boolean(el.closest(".ck-picks-panel, #ck-props-picks, [data-units-tally]"));
+  }
+
+  function observeTallies() {
+    if (!tallyObs || !document.body) return;
+    tallyObs.observe(document.body, { childList: true, subtree: true });
+  }
+
   function paintSlipTallies() {
-    document.querySelectorAll(".cks-slip-list li, [data-testid='ck-slip-items'] > *").forEach((item) => {
-      let tally = item.querySelector("[data-units-tally]");
-      if (!tally) {
-        tally = document.createElement("div");
-        tally.setAttribute("data-units-tally", "");
-        tally.style.cssText = "margin-top:6px;font-size:11px;font-weight:800;color:#34d399";
-        item.appendChild(tally);
-      }
-      const pending = (book.picks || []).filter((p) => p.result === "PENDING");
-      const pendingUnits = pending.reduce((sum, p) => sum + (Number(p.units) || 0), 0);
-      tally.textContent = `Units now ${book.netUnits >= 0 ? "+" : ""}${book.netUnits.toFixed(2)} U · slip risk ${pendingUnits.toFixed(2)} U`;
-    });
+    if (painting) return;
+    painting = true;
+    try {
+      if (tallyObs) tallyObs.disconnect();
+      document.querySelectorAll(".cks-slip-list li, [data-testid='ck-slip-items'] > *").forEach((item) => {
+        let tally = item.querySelector("[data-units-tally]");
+        if (!tally) {
+          tally = document.createElement("div");
+          tally.setAttribute("data-units-tally", "");
+          tally.style.cssText = "margin-top:6px;font-size:11px;font-weight:800;color:#34d399";
+          item.appendChild(tally);
+        }
+        const pending = (book.picks || []).filter((p) => p.result === "PENDING");
+        const pendingUnits = pending.reduce((sum, p) => sum + (Number(p.units) || 0), 0);
+        const next = `Units now ${book.netUnits >= 0 ? "+" : ""}${book.netUnits.toFixed(2)} U · slip risk ${pendingUnits.toFixed(2)} U`;
+        if (tally.textContent !== next) tally.textContent = next;
+      });
+    } finally {
+      painting = false;
+      observeTallies();
+    }
+  }
+
+  function schedulePaint() {
+    if (painting || paintTimer) return;
+    paintTimer = setTimeout(() => {
+      paintTimer = 0;
+      paintSlipTallies();
+    }, 150);
   }
 
   async function loadPicks() {
@@ -198,8 +230,18 @@
       document.documentElement.classList.add("ck-auth-on");
       ensurePanel();
       await loadPicks();
-      const obs = new MutationObserver(() => paintSlipTallies());
-      obs.observe(document.documentElement, { childList: true, subtree: true });
+      tallyObs = new MutationObserver((records) => {
+        if (painting) return;
+        const oursOnly = records.every((rec) => {
+          if (isOwnPaintNode(rec.target)) return true;
+          const added = [...(rec.addedNodes || [])];
+          const removed = [...(rec.removedNodes || [])];
+          return added.concat(removed).every((node) => isOwnPaintNode(node));
+        });
+        if (oursOnly) return;
+        schedulePaint();
+      });
+      observeTallies();
     } catch (e) {}
   }
 

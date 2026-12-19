@@ -41,7 +41,7 @@ import {
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
 import { partitionPregameTopGroup } from './top-group.mjs?v=consolidated-7';
 import { getCourtKingsSlipController } from './slip-drawer.js';
-import { renderPropScorecardHtml } from './scorecard.js?v=top-prop-results-1';
+import { renderPropScorecardHtml } from './scorecard.js?v=market-results-2';
 
 const WATCHLIST_KEY = 'ck.stats.watchlist.v1';
 const LOCAL_LIST_KEY = 'ck.universal.props.v1';
@@ -649,21 +649,24 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   root.replaceChildren(welcomeEl, headerEl, bodyEl);
   container.replaceChildren(root);
 
+  let scorecardRequest = 0;
   async function loadScorecardData(dateParam = state.scorecardDate) {
+    const request = ++scorecardRequest;
+    if (dateParam && dateParam !== state.scorecardData?.slateDate) state.scorecardData = null;
     state.scorecardLoading = true;
     state.scorecardError = '';
     render();
     try {
       const qs = dateParam ? `?date=${encodeURIComponent(dateParam)}` : '';
       const res = await apiJson(`court-kings/scorecard${qs}`);
-      if (disposed) return;
+      if (disposed || request !== scorecardRequest) return;
       state.scorecardData = res;
       if (!dateParam && res?.slateDate) state.scorecardDate = res.slateDate;
     } catch (err) {
-      if (disposed) return;
+      if (disposed || request !== scorecardRequest) return;
       state.scorecardError = err?.message || 'Could not load top-prop results.';
     } finally {
-      if (!disposed) {
+      if (!disposed && request === scorecardRequest) {
         state.scorecardLoading = false;
         render();
       }

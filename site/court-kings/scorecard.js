@@ -49,6 +49,14 @@ export function renderPropScorecardHtml({
     e => String(e?.side || '').toLowerCase() !== 'under'
   );
   const summary = summarizeScorecard(allEntries);
+  const groups = new Map();
+  for (const row of allEntries) {
+    const label = row.marketLabel || row.market || 'Other';
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(row);
+  }
+  const markets = Array.from(groups, ([label, rows]) => ({ label, ...summarizeScorecard(rows) }))
+    .sort((a, b) => b.hits - a.hits || b.decided - a.decided);
   const dates = Array.isArray(data.availableDates) && data.availableDates.length
     ? data.availableDates
     : data.slateDate
@@ -65,9 +73,9 @@ export function renderPropScorecardHtml({
   const hitRateText =
     summary.hitRatePct !== null
       ? `${summary.hitRatePct.toFixed(1)}% (${summary.hits} Hit${summary.hits === 1 ? '' : 's'} / ${summary.decided} Decided)`
-      : summary.total > 0
+      : summary.pending > 0
         ? `Awaiting official finals (0 Decided · ${summary.pending} Pending)`
-        : 'No pre-tip frozen props yet';
+        : summary.total ? 'No decisions (pushes or voids only)' : 'No pre-tip frozen props yet';
 
   return `
     <section class="cks-scorecard" data-testid="prop-scorecard-page" aria-labelledby="cks-sc-heading">
@@ -139,6 +147,18 @@ export function renderPropScorecardHtml({
         </div>
       ` : ''}
 
+      ${!loading && !error && markets.length ? `
+        <details class="cks-card-box" open>
+          <summary style="cursor:pointer"><strong>Overs by market · full slate</strong></summary>
+          <p>Sorted by hits. Hit rate uses hits and misses only. Small samples can be misleading.</p>
+          <div class="cks-sc-kpis">
+            ${markets.map(m => `<div>
+              <small>${esc(m.label)}</small>
+              <strong>${m.hits} / ${m.decided} decided · ${m.hitRatePct == null ? '—' : m.hitRatePct.toFixed(1) + '%'}</strong>
+              <small>${m.misses} missed · ${m.pending} pending</small>
+            </div>`).join('')}
+          </div>
+        </details>` : ''}
       <!-- Hits vs All Results View Switcher -->
       <div class="cks-sc-bar">
         <div class="cks-seg" role="tablist" aria-label="top-prop results views" data-testid="ck-scorecard-tabs">

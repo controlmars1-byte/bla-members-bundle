@@ -103,6 +103,62 @@ test("props dashboard CSS uses the full width and blocks horizontal scrolling", 
   assert.doesNotMatch(prism, /min\(1180px/);
 });
 
+test("Emerald Glass player names and side-panel filters stay crisp white", () => {
+  const glass = readFileSync(join(ROOT, "site/theme/ck-emerald-glass.css"), "utf8");
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-player-name,[\s\S]*color: #ffffff !important/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-slip-player,/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-drawer-hero \.cks-player-name,/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-player-name \.cks-q-badge \{[\s\S]*color: #f8c16c !important/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-rail \.cks-nav-btn,/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-rail \.cks-fsec-toggle,/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-rail \.cks-select,/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-filters-dialog \.cks-btn,/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-filters-dialog \.cks-btn-gold \{[\s\S]*color: #ffffff !important/);
+});
+
+test("props-picks MutationObserver is guarded, debounced, and does not observe documentElement raw", () => {
+  const src = readFileSync(join(ROOT, "site/gemini/props-picks.js"), "utf8");
+  assert.match(src, /let painting = false/);
+  assert.match(src, /setTimeout\(\(\) => \{[\s\S]*paintSlipTallies\(\);[\s\S]*\}, 150\)/);
+  assert.match(src, /tallyObs\.observe\(\s*document\.body/);
+  assert.doesNotMatch(src, /observe\(\s*document\.documentElement,\s*\{\s*childList:\s*true,\s*subtree:\s*true\s*\}/);
+  assert.match(src, /ck-picks-panel/);
+  assert.match(src, /if \(tally\.textContent !== next\) tally\.textContent = next/);
+  assert.match(src, /tallyObs\.disconnect\(\)/);
+});
+
+test("ck-nav guards duplicate header binding and debounces its observer", () => {
+  const navJs = readFileSync(join(ROOT, "site/gemini/ck-nav.js"), "utf8");
+  assert.match(navJs, /if \(header\.dataset\.ckNavBound === "1"\) return;/);
+  assert.match(navJs, /header\.dataset\.ckNavBound = "1";/);
+  const boundAt = navJs.indexOf('header.dataset.ckNavBound = "1"');
+  const listenerAt = navJs.indexOf('toggle.addEventListener("click"');
+  assert.ok(boundAt >= 0 && listenerAt > boundAt, "ckNavBound must be set before click listeners");
+  assert.match(navJs, /setTimeout\(\(\) => \{[\s\S]*boot\(\);[\s\S]*\}, 120\)/);
+  assert.match(navJs, /obs\.observe\(\s*document\.body/);
+  assert.doesNotMatch(navJs, /observe\(\s*document\.documentElement,\s*\{\s*childList:\s*true,\s*subtree:\s*true\s*\}/);
+});
+
+test("Emerald Glass keeps backdrop blur off repeating rows and the filters portal", () => {
+  const glass = readFileSync(join(ROOT, "site/theme/ck-emerald-glass.css"), "utf8");
+  const emerald = readFileSync(join(ROOT, "site/gemini/ck-emerald.css"), "utf8");
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-topbar,[\s\S]*backdrop-filter: blur\(8px\)/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-root,[\s\S]*html \.cks-filters-portal,[\s\S]*backdrop-filter: none !important/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-card,/);
+  assert.doesNotMatch(glass, /backdrop-filter: blur\(16px\)/);
+  assert.match(emerald, /\.ck-glass \{[\s\S]*backdrop-filter: blur\(8px\)/);
+  assert.doesNotMatch(emerald, /backdrop-filter: blur\(18px\)/);
+});
+
+test("closed .ck-nav-drawer cannot intercept clicks", () => {
+  const navCss = readFileSync(join(ROOT, "site/gemini/ck-emerald.css"), "utf8");
+  const shellCss = readFileSync(join(ROOT, "site/public-shell.css"), "utf8");
+  assert.match(navCss, /\.ck-nav-drawer \{[\s\S]*pointer-events:\s*none;[\s\S]*visibility:\s*hidden;/);
+  assert.match(navCss, /\.ck-nav-drawer\.is-open \{[\s\S]*pointer-events:\s*auto;[\s\S]*visibility:\s*visible;/);
+  assert.match(shellCss, /\.ck-public-nav \.ck-nav-drawer:not\(\.is-open\) \{[\s\S]*pointer-events:\s*none;[\s\S]*visibility:\s*hidden;/);
+  assert.match(shellCss, /\.ck-public-nav \.ck-nav-drawer\.is-open \{[\s\S]*pointer-events:\s*auto;[\s\S]*visibility:\s*visible;/);
+});
+
 test("dashboard challenge hashes open the Gemini 3D ladder Challenge Center", async () => {
   const html = readFileSync(join(ROOT, "site/index.html"), "utf8");
   const shell = readFileSync(join(ROOT, "site/public-shell.js"), "utf8");
