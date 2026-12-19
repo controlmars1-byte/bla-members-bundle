@@ -7,6 +7,10 @@ Last updated: 19 Dec 2026 (removed the Day 3 Ladder Challenge Results card from 
 - The Settings → Bot view no longer shows the display-only Day 3 card (`Victor Wembanyama / Stephon Castle`, SAS @ MEM, 9 Dec). That card was the only item in Ladder Challenge Results, so the empty heading and container stay hidden.
 - Ladder Challenge history, Rocket Ladder Day 3 stats, Back to Settings, and the COURT KINGZ AI · Bot section are unchanged.
 
+## Court Kings top-prop results button — 19 Dec 2026
+
+- The Court Kings board button previously labelled Prop Scorecard now reads exact lowercase `top-prop results`. The matching page heading, tooltip, and accessibility labels use the same name. Scorecard routes, grading, and freeze rules are unchanged.
+
 ## Purple performance fields and progress dock — 18 Dec 2026
 
 - On the violet page, Glass / light was leaving the six Performance & Challenges fields (Starting Bankroll, Current Virtual Bankroll, Unit Size, Hard Budget Left, Pending / Confirmed, Confirmed Hit Rate) as light grey cards with white value strips. Those fields now use the same purple glass, border, radius and lip as the other cards, with white values and lavender labels.

@@ -41,7 +41,7 @@ import {
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
 import { partitionPregameTopGroup } from './top-group.mjs?v=consolidated-7';
 import { getCourtKingsSlipController } from './slip-drawer.js';
-import { renderPropScorecardHtml } from './scorecard.js';
+import { renderPropScorecardHtml } from './scorecard.js?v=top-prop-results-1';
 
 const WATCHLIST_KEY = 'ck.stats.watchlist.v1';
 const LOCAL_LIST_KEY = 'ck.universal.props.v1';
@@ -620,11 +620,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <div class="cks-top-right-tools">
           <button
             type="button"
-            class="cks-btn cks-btn-sm"
+            class="cks-btn cks-btn-sm cks-top-prop-results-btn"
             data-act="open-scorecard"
             data-testid="ck-open-scorecard-btn"
-            title="View Postgame Prop Scorecard"
-          >Prop Scorecard</button>
+            title="View top-prop results"
+            aria-label="top-prop results"
+          >top-prop results</button>
           <button
             type="button"
             class="cks-btn cks-btn-sm"
@@ -660,7 +661,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       if (!dateParam && res?.slateDate) state.scorecardDate = res.slateDate;
     } catch (err) {
       if (disposed) return;
-      state.scorecardError = err?.message || 'Could not load Prop Scorecard.';
+      state.scorecardError = err?.message || 'Could not load top-prop results.';
     } finally {
       if (!disposed) {
         state.scorecardLoading = false;
