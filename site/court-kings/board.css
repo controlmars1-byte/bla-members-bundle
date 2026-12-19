@@ -1033,7 +1033,9 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cks-q-badge {
@@ -1173,7 +1175,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 }
 
 .cks-mcard-metrics {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   padding: 8px 10px;
   border-radius: 10px;
   background: var(--cks-bg);
@@ -1776,7 +1778,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 
 .cks-nba-subline {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px 7px;
   margin-top: 3px;
@@ -3304,7 +3306,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   }
 
   .cks-drawer.is-mobile-open .cks-drawer-hero-main .cks-player-name {
-    font-size: 1.81rem;
+    font-size: 1.45rem;
     font-weight: 900;
     justify-content: center;
   }
@@ -5842,7 +5844,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   }
 }
 
-/* Props player copy next to 2× NBA headshots: ~1.45× original type.
+/* Props player copy next to 2× NBA headshots: ~1.15×–1.20× original type.
    Middle stats bar width stays unchanged; type scales down on narrow screens. */
 .cks-player-name,
 .cks-player-name > span,
@@ -5855,7 +5857,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 .cks-drawer .cks-player-name,
 .cks-drawer-hero .cks-player-name,
 .cks-inline-top50 .cks-player-cell > span {
-  font-size: 1.45rem;
+  font-size: 1.15rem;
   font-weight: 800;
   line-height: 1.18;
   overflow-wrap: break-word;
@@ -5871,7 +5873,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 .cks-mcard-metrics,
 .cks-table td:nth-child(n + 3),
 .cks-score-val {
-  font-size: 1.12rem;
+  font-size: 0.92rem;
   font-weight: 800;
   line-height: 1.25;
 }
@@ -5879,20 +5881,20 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 .cks-bcard-stat-val,
 .cks-bcard-stat-box strong,
 .cks-bcard-target-val {
-  font-size: 1.52rem;
+  font-size: 1.22rem;
   font-weight: 800;
   line-height: 1.18;
-  white-space: normal;
-  overflow-wrap: break-word;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .cks-bcard-stat-val.is-unavail {
-  font-size: 1.09rem;
+  font-size: 0.89rem;
   font-weight: 800;
 }
 
 .cks-bcard-stat-sub {
-  font-size: 1.02rem !important;
+  font-size: 0.82rem !important;
 }
 
 .cks-bcard-stats,
@@ -5917,7 +5919,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   .cks-mcard .cks-player-name > span,
   .cks-drawer .cks-player-name,
   .cks-drawer-hero .cks-player-name {
-    font-size: 1.28rem;
+    font-size: 1.05rem;
   }
 
   .cks-player-name small,
@@ -5927,21 +5929,21 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   .cks-bcard-stat-lbl,
   .cks-bcard-stat-sub,
   .cks-mcard-metrics {
-    font-size: 1.02rem;
+    font-size: 0.86rem;
   }
 
   .cks-bcard-stat-val,
   .cks-bcard-stat-box strong,
   .cks-bcard-target-val {
-    font-size: 1.32rem;
+    font-size: 1.10rem;
   }
 
   .cks-bcard-stat-val.is-unavail {
-    font-size: 0.98rem;
+    font-size: 0.84rem;
   }
 
   .cks-bcard-stat-sub {
-    font-size: 0.94rem !important;
+    font-size: 0.78rem !important;
   }
 }
 
@@ -5952,7 +5954,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   .cks-bcard .cks-player-name > span,
   .cks-mcard .cks-player-name,
   .cks-mcard .cks-player-name > span {
-    font-size: 1.18rem;
+    font-size: 0.98rem;
   }
 
   .cks-player-name small,
@@ -5962,17 +5964,17 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   .cks-bcard-stat-lbl,
   .cks-bcard-stat-sub,
   .cks-mcard-metrics {
-    font-size: 0.96rem;
+    font-size: 0.82rem;
   }
 
   .cks-bcard-stat-val,
   .cks-bcard-stat-box strong,
   .cks-bcard-target-val {
-    font-size: 1.22rem;
+    font-size: 1.02rem;
   }
 
   .cks-bcard-stat-sub {
-    font-size: 0.9rem !important;
+    font-size: 0.75rem !important;
   }
 }
 
@@ -5992,24 +5994,147 @@ html .cks-table td:nth-child(2) {
 .cks-table .cks-player-cell > div {
   min-width: 0;
   flex: 1 1 auto;
+  width: 100%;
   max-width: 100%;
 }
 html .cks-table td,
-html .cks-table .cks-player-name,
-html .cks-table .cks-player-name > span,
 html .cks-table .cks-prop-line,
-.cks-player-name,
-.cks-player-name > span,
 .cks-prop-line,
 .cks-bcard-meta {
   overflow-wrap: anywhere !important;
   word-break: normal !important;
   max-width: 100%;
 }
-html .cks-table .cks-player-name,
-html .cks-player-name {
-  overflow: visible !important;
-  text-overflow: unset !important;
+
+/* Player names and the bottom MPG/stats footer stay on one line. */
+.cks-player-name,
+.cks-bcard .cks-player-name,
+.cks-mcard .cks-player-name,
+.cks-table .cks-player-name,
+.cks-drawer .cks-player-name,
+.cks-drawer-hero .cks-player-name {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+}
+.cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+.cks-bcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+.cks-mcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+.cks-table .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+.cks-drawer .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+.cks-drawer-hero .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) {
+  display: block;
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 100%;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: keep-all !important;
+  font-size: clamp(0.86rem, 0.55rem + 1.5vw, 1.15rem);
+}
+.cks-player-name > .cks-q-badge,
+.cks-player-name > .cks-coin-tag,
+.cks-player-name > .cks-top-pin-tag,
+.cks-player-name > small {
+  flex: 0 0 auto;
+  width: auto;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .cks-bcard-head {
+    position: relative;
+    padding-right: 4.75rem;
+  }
+  .cks-bcard-head > :last-child {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  .cks-bcard-head .cks-player-cell,
+  .cks-mcard .cks-player-cell {
+    width: 100%;
+    min-width: 0;
+  }
+  .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+  .cks-bcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+  .cks-mcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+  .cks-table .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) {
+    font-size: clamp(0.72rem, 0.42rem + 1.55vw, 0.98rem);
+    letter-spacing: -0.025em;
+  }
+  .cks-nba-subline,
+  .cks-nba-subline span,
+  .cks-mcard-metrics,
+  .cks-mcard-metrics span {
+    font-size: 0.68rem !important;
+    letter-spacing: -0.02em;
+  }
+}
+@media (max-width: 420px) {
+  .cks-bcard,
+  .cks-mcard {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .cks-bcard-head {
+    padding-right: 4.1rem;
+  }
+  .cks-player-cell {
+    gap: 6px;
+  }
+  .cks-player-name {
+    gap: 3px;
+  }
+  .cks-player-name > .cks-q-badge {
+    padding: 1px 4px;
+  }
+  .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+  .cks-bcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+  .cks-mcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+  .cks-table .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) {
+    font-size: clamp(0.64rem, 0.36rem + 1.35vw, 0.80rem);
+    letter-spacing: -0.035em;
+  }
+  .cks-nba-subline,
+  .cks-nba-subline span,
+  .cks-mcard-metrics,
+  .cks-mcard-metrics span {
+    font-size: 0.62rem !important;
+    letter-spacing: -0.025em;
+  }
+}
+.cks-bcard-stats,
+.cks-mcard-metrics,
+.cks-nba-subline {
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+  overflow: hidden;
+}
+.cks-bcard-stat-box,
+.cks-bcard-stat-val,
+.cks-bcard-stat-lbl,
+.cks-bcard-stat-sub,
+.cks-mcard-metrics,
+.cks-mcard-metrics span,
+.cks-nba-subline,
+.cks-nba-subline span {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: keep-all !important;
+}
+.cks-bcard-stat-val,
+.cks-bcard-stat-lbl,
+.cks-bcard-stat-sub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 
