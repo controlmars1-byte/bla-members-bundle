@@ -1,6 +1,11 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (top menu bar blended into the green site background). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (AI Tiffany Rocket Ladder props restore Days 1–4 plus Day 5 pending). Keep this file current: update it in the same PR as your change.
+
+## AI Tiffany Rocket Ladder props restore — 19 Dec 2026
+
+- AI Tiffany’s Rocket Ladder props box on `/bot` and `/challenge-center` no longer slices history to the last 3 cards. The box is titled **AI Tiffany Rocket Ladder Props** and shows all 5 published rungs: Day 5 **PENDING** Dyson Daniels 8+ Rebounds at $1.50 first, then Day 4, Day 3, Day 2, and Day 1 as **HIT** with every parlay leg visible.
+- Day 1 Queta 3+ / Tatum 4+ 2PM ($50 → $70), Day 2 Jokić 18+ / Sabonis AR 16+ ($70 → $131.60), Day 3 Wembanyama 40+ PRA / Castle 4+ assists, and Day 4 Kessler double-double / Wembanyama 8+ made two-pointers stay completed. Day 3 now publishes structured slip legs so both players render as separate cards. Settled badges stay **HIT**, never **WON**.
 
 ## Top menu bar blended into the site background — 19 Dec 2026
 
@@ -18,7 +23,7 @@ Last updated: 19 Dec 2026 (top menu bar blended into the green site background).
 
 ## Tabbed Bot page, Resulted Bets, and Follow Bet — 19 Dec 2026
 
-- `/bot` uses four tabs: **AI Tiffany**, **Resulted Bets**, **Your Bot**, and **Leaderboard**. AI Tiffany’s Rocket Ladder is on Level 5. Her Last 3 Props box always shows the active **PENDING** card first: Day 5 single Dyson Daniels 8+ Rebounds at 1.50. Settled winning badges say **HIT**, never **WON**. Challenge Center reads the same official ladder data.
+- `/bot` uses four tabs: **AI Tiffany**, **Resulted Bets**, **Your Bot**, and **Leaderboard**. AI Tiffany’s Rocket Ladder is on Level 5. Her Rocket Ladder Props box always shows the active **PENDING** card first: Day 5 single Dyson Daniels 8+ Rebounds at 1.50, then every completed day. Settled winning badges say **HIT**, never **WON**. Challenge Center reads the same official ladder data.
 - Followers see the followed leader’s current ladder level and active pending bet on `/bot` and `/challenge-center`. Mid-ladder joins keep `prizeEligible: false`.
 - Your Bot includes a **Ladder Leaderboard** of active Rocket Ladder levels. Names open resulted-bet history and Follow Bet, which reflects the leader’s pending bet and progress onto the follower’s ladder.
 - Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of **$1.50**. `/bot` and `/challenge-center` show the rule, and the server rejects ladder submissions under 1.50.
