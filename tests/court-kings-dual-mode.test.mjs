@@ -429,6 +429,7 @@ test('Court Kings Prop breakdown header drops Back and the flick hint while keep
   assert.match(boardJs, /aria-label="Save to Watchlist"/);
   assert.match(boardJs, /data-act="close-drawer"/);
   assert.match(boardJs, /ev\.key === 'Escape'/);
+  assert.match(boardJs, /window\.addEventListener\('keydown', onKeyDown\)/);
   assert.match(boardJs, /data-mobile-swipe-drawer="1"/);
   assert.match(boardJs, /popstate/);
   assert.doesNotMatch(boardCss, /\.cks-swipe-hint/);

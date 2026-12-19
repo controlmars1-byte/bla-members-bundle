@@ -3993,6 +3993,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       ev.stopPropagation();
     }
     if (ev.key === 'Escape' && (state.filtersModalOpen || state.guideModalOpen || state.mobileDrawerOpen)) {
+      ev.preventDefault();
       const restoreY = state.filtersScrollY;
       const closingDrawer = state.mobileDrawerOpen;
       state.filtersModalOpen = false;
@@ -4268,6 +4269,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   window.addEventListener('ck:onboarding-change', onOnboardingChange);
   window.addEventListener('hashchange', onHashChange);
   window.addEventListener('popstate', onDrawerPopState);
+  window.addEventListener('keydown', onKeyDown);
   let lastMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 760;
   function onViewportResize() {
     const nowMobile = window.innerWidth <= 760;
@@ -4322,6 +4324,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     window.removeEventListener('ck:onboarding-change', onOnboardingChange);
     window.removeEventListener('hashchange', onHashChange);
     window.removeEventListener('popstate', onDrawerPopState);
+    window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('resize', onViewportResize);
   };
 }
