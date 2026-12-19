@@ -103,6 +103,19 @@ test("props dashboard CSS uses the full width and blocks horizontal scrolling", 
   assert.doesNotMatch(prism, /min\(1180px/);
 });
 
+test("Emerald Glass player names and side-panel filters stay crisp white", () => {
+  const glass = readFileSync(join(ROOT, "site/theme/ck-emerald-glass.css"), "utf8");
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-player-name,[\s\S]*color: #ffffff !important/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-slip-player,/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-drawer-hero \.cks-player-name,/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-player-name \.cks-q-badge \{[\s\S]*color: #f8c16c !important/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-rail \.cks-nav-btn,/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-rail \.cks-fsec-toggle,/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-rail \.cks-select,/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-filters-dialog \.cks-btn,/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-filters-dialog \.cks-btn-gold \{[\s\S]*color: #ffffff !important/);
+});
+
 test("dashboard challenge hashes open the Gemini 3D ladder Challenge Center", async () => {
   const html = readFileSync(join(ROOT, "site/index.html"), "utf8");
   const shell = readFileSync(join(ROOT, "site/public-shell.js"), "utf8");
