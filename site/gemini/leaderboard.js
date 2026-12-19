@@ -13,13 +13,39 @@
     return rank <= 3 ? BADGES[rank - 1] : "#" + rank;
   }
 
+  function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+
+  function scoutRowAttr(row) {
+    return esc(JSON.stringify({
+      id: row.id,
+      displayName: row.displayName || row.name,
+      rank: row.rank,
+      units: row.units,
+      record: row.record,
+      strike: row.strike,
+      level: row.level,
+      tier: row.tier,
+      roi: row.roi,
+      amount: row.amount,
+      streak: row.streak,
+    }));
+  }
+
   function playerCell(row) {
     const name = row.displayName || row.name || "Member";
-    const avatar = window.CKProfile ? window.CKProfile.avatarHtml(row.avatar, name) : name.slice(0, 2).toUpperCase();
-    return `<div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-full bg-gradient-to-br ${COLORS[(row.rank - 1) % COLORS.length]} flex items-center justify-center text-[11px] font-black text-slate-950 shadow overflow-hidden">${avatar}</div>
-      <span class="font-bold text-white">${name}</span>
-    </div>`;
+    const avatar = window.CKProfile ? window.CKProfile.avatarHtml(row.avatar, name) : esc(name.slice(0, 2).toUpperCase());
+    const rankIdx = Number(row.rank);
+    const color = COLORS[((Number.isFinite(rankIdx) ? rankIdx : 1) - 1) % COLORS.length];
+    return `<button type="button" class="ck-scout-open" data-scout-id="${esc(row.id || name)}" data-scout-row="${scoutRowAttr(row)}" aria-label="Open scout card for ${esc(name)}">
+      <div class="w-8 h-8 rounded-full bg-gradient-to-br ${color} flex items-center justify-center text-[11px] font-black text-slate-950 shadow overflow-hidden">${avatar}</div>
+      <span class="font-bold text-white">${esc(name)}</span>
+    </button>`;
+  }
+
+  function bindScoutRows() {
+    if (window.CKScoutCard) window.CKScoutCard.bindRoot(document);
   }
 
   function renderProgress(rows) {
@@ -29,48 +55,52 @@
       return;
     }
     body.innerHTML = rows.map((row) => `
-      <tr class="${row.rank === 1 ? "row-highlight" : "hover:bg-white/[0.02]"} transition-colors">
+      <tr class="ck-scout-row ${row.rank === 1 ? "row-highlight" : "hover:bg-white/[0.02]"} transition-colors" data-scout-id="${esc(row.id || row.displayName)}" data-scout-row="${scoutRowAttr(row)}">
         <td class="py-3 px-4 font-extrabold ${row.rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${medal(row.rank)}</td>
         <td class="py-3 px-4">${playerCell(row)}</td>
         <td class="py-3 px-4 font-bold text-white tabular-nums">${Number(row.units || 0).toFixed(2)} U · ${row.record || "0-0"}</td>
         <td class="py-3 px-4 font-semibold text-amber-300 tabular-nums">${row.bankrollProgress || "—"}</td>
         <td class="py-3 px-4 font-black text-emerald-400 tabular-nums">${row.strike == null ? "—" : row.strike + "%"}</td>
       </tr>`).join("");
+    bindScoutRows();
   }
 
   function renderLadder(rows, tiffany) {
     const body = document.getElementById("leaderboard-body");
     const list = (Array.isArray(rows) ? rows : []).filter((row) => Number(row.level) >= 10);
+    const tiffanyScout = tiffany ? { id: "tiffany_ai", displayName: "Tiffany_ai (AI Ladders)", rank: "AI", level: tiffany.level || 5, tier: tiffany.tier || "Sixth Man" } : null;
     const tiffanyRow = tiffany ? `
-      <tr class="row-highlight">
+      <tr class="ck-scout-row row-highlight" data-scout-id="tiffany_ai" data-scout-row="${scoutRowAttr(tiffanyScout)}">
         <td class="py-3 px-4 font-extrabold text-amber-300">AI</td>
-        <td class="py-3 px-4"><span class="font-bold text-white">Tiffany_ai (AI Ladders)</span></td>
+        <td class="py-3 px-4">${playerCell(tiffanyScout)}</td>
         <td class="py-3 px-4 text-slate-200 font-semibold">Level ${tiffany.level || 5} — ${tiffany.tier || "Sixth Man"}</td>
         <td class="py-3 px-4 font-bold text-white tabular-nums">Official</td>
         <td class="py-3 px-4 font-semibold text-amber-300">AI Ladder</td>
         <td class="py-3 px-4 font-black text-emerald-400">Published picks</td>
-        <td class="py-3 px-4 text-right"><button type="button" class="lb-follow px-2 py-1 rounded-lg text-[11px] font-black uppercase bg-emerald-500/20 text-emerald-200 border border-emerald-400/30" data-target="tiffany_ai">Follow</button></td>
+        <td class="py-3 px-4 text-right"><button type="button" class="lb-follow px-2 py-1 rounded-lg text-[11px] font-black uppercase bg-emerald-500/20 text-emerald-200 border border-emerald-400/30" data-target="tiffany_ai" data-scout-ignore>Follow</button></td>
       </tr>` : "";
     if (!list.length) {
       body.innerHTML = tiffanyRow + `<tr><td colspan="7" class="py-10 text-center text-slate-400">Ladder Rankings unlock at Level 10 and rank by total amount. No member has finished the full 10-level ladder yet.</td></tr>`;
       bindFollow();
+      bindScoutRows();
       return;
     }
     body.innerHTML = tiffanyRow + list.map((row) => {
       const level = Number(row.level) || 1;
       const tier = row.tier || TIERS[level - 1] || "Rookie";
       return `
-        <tr class="${row.rank === 1 ? "row-highlight" : "hover:bg-white/[0.02]"} transition-colors">
+        <tr class="ck-scout-row ${row.rank === 1 ? "row-highlight" : "hover:bg-white/[0.02]"} transition-colors" data-scout-id="${esc(row.id || row.displayName)}" data-scout-row="${scoutRowAttr(row)}">
           <td class="py-3 px-4 font-extrabold ${row.rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${row.badge || medal(row.rank)}</td>
           <td class="py-3 px-4">${playerCell({ ...row, rank: row.rank })}</td>
           <td class="py-3 px-4 text-slate-200 font-semibold">Level ${level} — ${tier}${row.completedLadders ? " · " + row.completedLadders + " completed" : ""}</td>
           <td class="py-3 px-4 font-bold text-white tabular-nums">${Number(row.completedLadders || 0)} L10</td>
           <td class="py-3 px-4 font-semibold text-amber-300">${row.streak || "—"}</td>
           <td class="py-3 px-4 font-black text-emerald-400 tabular-nums">${row.payout || ("$" + Number(row.amount || 0).toFixed(2))}</td>
-          <td class="py-3 px-4 text-right"><button type="button" class="lb-follow px-2 py-1 rounded-lg text-[11px] font-black uppercase bg-emerald-500/20 text-emerald-200 border border-emerald-400/30" data-target="${row.id || row.displayName}">Follow</button></td>
+          <td class="py-3 px-4 text-right"><button type="button" class="lb-follow px-2 py-1 rounded-lg text-[11px] font-black uppercase bg-emerald-500/20 text-emerald-200 border border-emerald-400/30" data-target="${esc(row.id || row.displayName)}" data-scout-ignore>Follow</button></td>
         </tr>`;
     }).join("");
     bindFollow();
+    bindScoutRows();
   }
 
   async function followTarget(target) {

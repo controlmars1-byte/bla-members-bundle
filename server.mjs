@@ -3601,6 +3601,11 @@ async function ckPublicFollowCard(kv2, rawId) {
   const started = ckStakePctOf(personal.stakePct) === 1 || ckStakePctOf(personal.stakePct) === 2;
   const level = started ? Math.max(1, Math.min(10, Number(personal.level) || 1)) : 1;
   const names = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
+  const startingStake = started ? r2(personal.startingStake || 0) : 0;
+  const coins = started && typeof personal.balance === "number" ? r2(personal.balance) : null;
+  const pnl = started ? r2(typeof personal.pnl === "number" ? personal.pnl : (coins != null ? coins - startingStake : 0)) : null;
+  const roi = startingStake > 0 && pnl != null ? r2((pnl / startingStake) * 100) : null;
+  const winStreak = Number(personal.streak) || 0;
   return {
     id: memberId,
     displayName: ident.displayName,
@@ -3619,6 +3624,12 @@ async function ckPublicFollowCard(kv2, rawId) {
     betHistory: history.resultedBets,
     followable: true,
     neverPlacesBets: true,
+    stakePct: started ? ckStakePctOf(personal.stakePct) : null,
+    coins,
+    pnl,
+    roi,
+    winStreak,
+    streak: winStreak ? `${winStreak}W Streak` : null,
   };
 }
 function ckLadderNow(fallback) {

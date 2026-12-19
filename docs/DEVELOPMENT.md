@@ -1,6 +1,12 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (AI Tiffany Rocket Ladder props restore Days 1–4 plus Day 5 pending). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (Player Scout Card popup on landing and leaderboard). Keep this file current: update it in the same PR as your change.
+
+## Player Scout Card popup — 19 Dec 2026
+
+- Landing **Sample leaderboard — Top 5** rows are clickable. Each illustrative player (`DunkMaster_99`, `CurryCooks`, `BallerPro_23`, `CourtGeneral`, `HoopsKing_06`) opens a **Player Scout Card** with rank, ladder tier, win rate, W–L, ROI, net profit, last 5 HIT/MISS picks, favorite markets, betting style, risk tag, and a scout take. Sample cards show a **Sample Profile** pill. Follow on the landing page is a preview only and points guests to Sign In / the live Leaderboard.
+- `/leaderboard` progress and ladder rows open the same modal from `GET /api/public/follow-card`. Limited member history stays blank or marked limited — live cards do not invent ROI, markets, or last-5 results. Signed-in Follow uses the existing `/api/ladder/follow` API.
+- Shared UI lives in `site/gemini/player-scout-card.js` and `site/gemini/player-scout-card.css`. Close with the X button, backdrop click, or Escape.
 
 ## AI Tiffany Rocket Ladder props restore — 19 Dec 2026
 
