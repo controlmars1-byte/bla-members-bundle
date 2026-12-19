@@ -48,10 +48,11 @@ html[data-ck-props-theme="emerald"] body::before {
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 16px;
-  margin: 12px 16px 0;
-  padding: 10px 16px;
-  border: 1px solid var(--ck-line);
-  background: rgba(8, 16, 13, 0.88);
+  margin: 0;
+  padding: 12px 20px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
   color: var(--ck-ink);
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }

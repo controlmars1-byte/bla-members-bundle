@@ -54,7 +54,8 @@ test("landing arena keeps the 3D canvas and hides overlay labels", async () => {
   assert.match(html, /display: none !important/);
   assert.match(html, /Interactive 3D Arena/);
   assert.match(html, /Click court to trigger bounce/);
-  assert.match(html, /x1\.1 → x5\.0/);
+  assert.match(html, /\$1\.50 min odds/);
+  assert.doesNotMatch(html, /x1\.1 → x5\.0/);
   assert.match(html, /READY/);
 });
 

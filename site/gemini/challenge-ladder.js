@@ -3,9 +3,12 @@
   const pendingEl = document.getElementById("tiffany-pending");
   const followStatus = document.getElementById("follow-status");
   const followStake = document.getElementById("follow-stake");
+  const followPrize = document.getElementById("follow-prize-notice");
   const memberSelect = document.getElementById("follow-member");
   const allowCopy = document.getElementById("allow-copy");
   const autoPrepare = document.getElementById("auto-prepare");
+  const potPanel = document.getElementById("follow-pot-panel");
+  const state = { target: "", pct: 1, bankroll: 0, maxStakePct: 2, tiffanyLevel: 4 };
 
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -20,7 +23,9 @@
         <div class="text-[11px] text-emerald-200">${esc(meta)}</div>
       </div>`;
     }).join("");
-    const title = `Day ${card.day || "—"} · ${card.date || "Published"} · ${card.result || "PENDING"}${card.statResult ? " · " + card.statResult : ""}`;
+    const raw = String(card.outcome || card.statResult || card.result || "PENDING").toUpperCase();
+    const outcome = raw === "WON" || raw === "WIN" || raw === "HIT" ? "HIT" : (raw === "PENDING" ? "PENDING" : raw);
+    const title = `Day ${card.day || "—"} · ${card.date || "Published"} · ${outcome}`;
     return `<div class="rounded-xl border border-amber-400/25 bg-emerald-950/40 p-3">
       <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">${esc(title)}</div>
       <div class="text-[12px] text-white mt-1">${esc(card.game || "")}</div>
@@ -49,14 +54,42 @@
     return Number(input && input.value) === 2 ? 2 : 1;
   }
 
+  function paintFollowedLadder(followed) {
+    const box = document.getElementById("followed-ladder");
+    if (!box) return;
+    if (!followed) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    const levelEl = document.getElementById("followed-ladder-level");
+    if (levelEl) levelEl.textContent = `${followed.sourceLabel || "Leader"} · Level ${followed.level || 1}${followed.tier ? " · " + followed.tier : ""}`;
+    renderCards(document.getElementById("followed-ladder-pending"), followed.pendingBet ? [followed.pendingBet] : [], "No pending bet on the followed ladder.");
+    if (followed.level) {
+      state.tiffanyLevel = followed.level;
+    }
+  }
+
   function paintFollow(follow) {
     if (followStatus) followStatus.textContent = follow.label || "Not following";
     if (followStake) {
       followStake.textContent = follow.following
-        ? `Auto-calculated stake: ${follow.stakePct}% of port = $${Number(follow.stake || 0).toFixed(2)}`
-        : "Choose Tiffany_ai or a ranked member, then 1% or 2% of your port.";
+        ? `Follow Bet stake: ${follow.stakePct}% of pot = $${Number(follow.stake || 0).toFixed(2)}`
+        : "Choose Follow Bet, then pick a pot percentage within your max stake cap.";
+    }
+    if (followPrize) {
+      followPrize.hidden = !(follow.following && follow.prizeEligible === false);
+      followPrize.textContent = follow.prizeNotice || "";
     }
     if (autoPrepare) autoPrepare.checked = follow.autoPrepare !== false;
+    if (follow.bankroll) state.bankroll = Number(follow.bankroll);
+    paintFollowedLadder(follow.followedLadder);
+    if (follow.following && follow.followedLadder) {
+      const pending = follow.followedLadder.pendingBet;
+      const resulted = (follow.followedLadder.lastThreeProps || []).filter((card) => String(card.outcome || "").toUpperCase() !== "PENDING");
+      renderCards(lastThreeEl, pending ? [pending, ...resulted] : resulted, "No published ladder props yet.");
+      renderCards(pendingEl, pending ? [pending] : [], "No pending ladder picks.");
+    }
   }
 
   function paintSlip(slip) {
@@ -82,18 +115,65 @@
   async function refreshMemberOptions() {
     if (!memberSelect) return;
     const boards = await json("/api/public/leaderboards");
-    const rows = Array.isArray(boards.json.ladder) ? boards.json.ladder : [];
+    const rows = Array.isArray(boards.json.progress) ? boards.json.progress : [];
     memberSelect.innerHTML = `<option value="">Select a ranked member</option>` + rows
-      .filter((row) => row.followable !== false && Number(row.level) >= 10)
-      .map((row) => `<option value="${esc(row.id || row.displayName)}">${esc(row.displayName)} · Level ${row.level}</option>`)
+      .filter((row) => row.followable !== false)
+      .map((row) => `<option value="${esc(row.id || row.displayName)}">${esc(row.displayName)} · Level ${row.level || 1}</option>`)
       .join("");
+  }
+
+  function openPotPanel(target, level) {
+    state.target = target;
+    state.pct = [1, 2, 4, 5].find((pct) => pct <= state.maxStakePct) || 1;
+    if (potPanel) potPanel.hidden = false;
+    const levelEl = document.getElementById("follow-pot-level");
+    if (levelEl) {
+      levelEl.textContent = Number(level) > 1
+        ? `Current level ${level}. Joined at Level ${level} — Follow-only (no prizes). Only ladders started from Level 1 qualify for prizes.`
+        : `Current level ${level}. Starting from Level 1 stays prize-eligible.`;
+    }
+    const box = document.getElementById("follow-pot-pcts");
+    if (box) {
+      box.innerHTML = [1, 2, 4, 5].map((pct) => {
+        const stake = state.bankroll ? (state.bankroll * pct / 100).toFixed(2) : "—";
+        return `<button type="button" class="pct-pick px-2 py-2 rounded-lg text-xs font-black ${pct === state.pct ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-900 text-white"} border border-emerald-400/25" data-follow-pct="${pct}" ${pct > state.maxStakePct ? "disabled" : ""}>${pct}% · $${stake}</button>`;
+      }).join("");
+      box.querySelectorAll("[data-follow-pct]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.pct = Number(btn.dataset.followPct);
+          const preview = document.getElementById("follow-pot-preview");
+          if (preview) preview.textContent = `Exact stake preview: ${state.pct}% of pot = $${(state.bankroll * state.pct / 100).toFixed(2)}`;
+        });
+      });
+    }
+    const preview = document.getElementById("follow-pot-preview");
+    if (preview) preview.textContent = state.bankroll
+      ? `Exact stake preview: ${state.pct}% of pot = $${(state.bankroll * state.pct / 100).toFixed(2)}`
+      : "Sign in to preview the exact dollar stake.";
+  }
+
+  async function confirmFollow() {
+    if (!state.target) return;
+    const res = await json("/api/ladder/follow", "POST", { target: state.target, stakePct: state.pct, autoPrepare: autoPrepare ? autoPrepare.checked : true });
+    if (res.status === 401) { location.assign("/sign-in"); return; }
+    if (!res.ok) { alert(res.json.error || "Could not follow."); return; }
+    paintFollow(res.json);
+    if (potPanel) potPanel.hidden = true;
+    const slip = await json("/api/ladder/auto-slip");
+    if (slip.ok) paintSlip(slip.json);
   }
 
   async function boot() {
     const official = await json("/api/ladder/official");
     if (official.ok) {
-      renderCards(lastThreeEl, official.json.lastThreeProps, "No published Ai_Tiffany ladder props yet.");
-      renderCards(pendingEl, official.json.pendingPicks, "No pending Ai_Tiffany ladder picks.");
+      state.tiffanyLevel = official.json.level || 4;
+      const pending = official.json.pendingSlot || (official.json.pendingPicks || [])[0] || { day: official.json.level, outcome: "PENDING", placeholder: true, note: `Level ${official.json.level || 5} pending next pick`, legs: [] };
+      const resulted = (official.json.lastThreeProps || []).filter((card) => String(card.outcome || "").toUpperCase() !== "PENDING");
+      renderCards(lastThreeEl, [pending, ...resulted], "No published Ai_Tiffany ladder props yet.");
+      renderCards(pendingEl, [pending], "No pending Ai_Tiffany ladder picks.");
+      if (window.CKLevelCards && !document.querySelector("[data-level-card]")) {
+        window.CKLevelCards.render("level-cards", official.json.level || 5, official.json.levelCards, { eligible: official.json.nftPrizeEligible !== false, title: "Rocket Ladder NFT Card Prizes" });
+      }
     }
     await refreshMemberOptions();
     const session = await json("/api/session");
@@ -101,30 +181,23 @@
     const follow = await json("/api/ladder/follow");
     if (follow.ok) paintFollow(follow.json);
     const personal = await json("/api/ladder/personal");
-    if (personal.ok && allowCopy) allowCopy.checked = !!personal.json.allowCopy;
+    if (personal.ok) {
+      if (allowCopy) allowCopy.checked = !!personal.json.allowCopy;
+      state.bankroll = Number(personal.json.bankroll || state.bankroll || 0);
+      state.maxStakePct = Number(personal.json.maxStakePct || 2);
+    }
     const slip = await json("/api/ladder/auto-slip");
     if (slip.ok) paintSlip(slip.json);
   }
 
-  document.getElementById("btn-follow-tiffany")?.addEventListener("click", async () => {
-    const res = await json("/api/ladder/follow", "POST", { target: "tiffany_ai", stakePct: selectedPct(), autoPrepare: autoPrepare ? autoPrepare.checked : true });
-    if (res.status === 401) { location.assign("/sign-in"); return; }
-    if (!res.ok) { alert(res.json.error || "Could not follow Tiffany_ai."); return; }
-    paintFollow(res.json);
-    const slip = await json("/api/ladder/auto-slip");
-    if (slip.ok) paintSlip(slip.json);
-  });
-
+  document.getElementById("btn-follow-tiffany")?.addEventListener("click", () => openPotPanel("tiffany_ai", state.tiffanyLevel));
   document.getElementById("btn-follow-member")?.addEventListener("click", async () => {
     const target = memberSelect && memberSelect.value;
     if (!target) return;
-    const res = await json("/api/ladder/follow", "POST", { target, stakePct: selectedPct(), autoPrepare: autoPrepare ? autoPrepare.checked : true });
-    if (res.status === 401) { location.assign("/sign-in"); return; }
-    if (!res.ok) { alert(res.json.error || "Could not follow that member."); return; }
-    paintFollow(res.json);
-    const slip = await json("/api/ladder/auto-slip");
-    if (slip.ok) paintSlip(slip.json);
+    const card = await json("/api/public/follow-card?id=" + encodeURIComponent(target));
+    openPotPanel(target, card.ok ? card.json.level : 1);
   });
+  document.getElementById("btn-confirm-follow")?.addEventListener("click", () => confirmFollow());
 
   document.getElementById("btn-unfollow")?.addEventListener("click", async () => {
     const res = await json("/api/ladder/follow", "POST", { action: "unfollow" });

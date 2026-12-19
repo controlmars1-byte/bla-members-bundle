@@ -139,6 +139,22 @@
       transform: translateY(-2px);
     }
 
+    .ladder-level-card {
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .ladder-level-card-active {
+      border-color: rgba(251, 191, 36, 0.72);
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.22);
+      transform: translateY(-2px);
+    }
+
+    .follow-step-note {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.16), rgba(16, 185, 129, 0.14));
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.12);
+    }
+
     @keyframes subtleFloat {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-8px); }
@@ -174,7 +190,7 @@
   <!-- ===================================================================== -->
   <!-- 1. STICKY TOP NAVIGATION                                              -->
   <!-- ===================================================================== -->
-  <header class="ck-main-nav sticky top-0 z-50 border-b border-emerald-400/15 bg-[#070e0b]/80 backdrop-blur-md">
+  <header class="ck-main-nav sticky top-0 z-50 bg-transparent">
     <div class="ck-nav-bar max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
       <!-- Brand Wordmark -->
       <a href="/" class="ck-brand-word flex items-center gap-2.5 group shrink-0">
@@ -260,16 +276,16 @@
                 <div class="text-base sm:text-lg font-black text-white tabular-nums mt-0.5">NBA Props</div>
               </div>
               <div class="glass-card rounded-xl px-3 py-3 text-left">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Entry options</div>
-                <div class="text-base sm:text-lg font-black text-gold-gradient tabular-nums mt-0.5">50 / 100 coins</div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Start bankroll</div>
+                <div class="text-base sm:text-lg font-black text-gold-gradient tabular-nums mt-0.5">100 coins</div>
               </div>
               <div class="glass-card rounded-xl px-3 py-3 text-left">
                 <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Progression</div>
                 <div class="text-base sm:text-lg font-black text-emerald-gradient mt-0.5">10-Level</div>
               </div>
               <div class="glass-card rounded-xl px-3 py-3 text-left">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Multiplier</div>
-                <div class="text-base sm:text-lg font-black text-amber-300 mt-0.5">Up to x5.0</div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Level 10 target</div>
+                <div class="text-base sm:text-lg font-black text-amber-300 mt-0.5">10,000+ coins</div>
               </div>
             </div>
           </div>
@@ -286,7 +302,7 @@
                   <span class="text-[10px] font-extrabold uppercase tracking-widest text-white">Interactive 3D Arena</span>
                 </div>
                 <div class="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-amber-400/30 text-[10px] font-bold text-amber-300">
-                  x1.1 → x5.0
+                  $1.50 min odds
                 </div>
               </div>
 
@@ -307,59 +323,87 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- 3. LIVE 10-LEVEL LADDER PREVIEW STRIP                               -->
+    <!-- 3. LIVE 10-LEVEL ROCKET LADDER PREVIEW                              -->
     <!-- =================================================================== -->
     <section id="ladder-preview" class="py-10 sm:py-14">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="glass-card rounded-3xl p-5 sm:p-7">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
             <div>
               <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">
-                10-Level Ladder Preview
+                10-Level Rocket Ladder Preview
               </div>
               <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">
-                Preview Every <span class="text-gold-gradient">Climb Tier</span>
+                Compound <span class="text-gold-gradient">100 Coins</span> to 10,000+
               </h2>
             </div>
-            <p class="text-xs sm:text-sm text-slate-300 max-w-md">
-              Select any level below to inspect its streak multiplier, example total on a 100-coin entry and arena effect. Virtual coins have no cash value.
+            <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-950/70 border border-amber-400/35">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Start bankroll</span>
+              <span class="text-sm font-black text-gold-gradient tabular-nums">100 Coins</span>
+            </div>
+          </div>
+
+          <div class="follow-step-note rounded-2xl px-4 py-4 sm:px-5 sm:py-5 mb-5">
+            <h3 class="text-base sm:text-lg font-black text-white">
+              Court Kingz recommends following each step.
+            </h3>
+            <p class="text-sm sm:text-[15px] text-slate-200 mt-2 leading-relaxed">
+              Set up your AI once and skip daily research. Your AI screens the slate, prepares your picks, and sends instant alerts — just review and tap accept. Full research tools stay available on-site anytime you want to dig deeper.
             </p>
           </div>
 
-          <!-- Interactive Horizontal Tier Strip -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
+            <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-3">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Target Goal</div>
+              <div class="text-sm sm:text-base font-black text-gold-gradient mt-0.5">Compound past 10,000+ Coins by Level 10</div>
+            </div>
+            <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-3">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Odds Rule</div>
+              <div class="text-sm sm:text-base font-black text-emerald-300 mt-0.5">Minimum $1.50 odds every level</div>
+              <div class="text-[11px] text-slate-400 mt-1">1-leg single or 2-leg combined altered-lines parlay max.</div>
+            </div>
+            <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-3">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Reward</div>
+              <div class="text-sm sm:text-base font-black text-white mt-0.5">NFT Card unlocked at every level</div>
+              <div class="text-[11px] text-slate-400 mt-1">Ladders started from Level 1. Virtual coins have no cash value.</div>
+            </div>
+          </div>
+
+          <!-- Interactive Horizontal Level Strip -->
           <div id="tier-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2"></div>
 
-          <!-- Dynamic Reward Preview Card -->
+          <!-- Selected Level Preview Card -->
           <div class="mt-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-center rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-5">
-            <div class="md:col-span-5 flex items-center gap-4">
+            <div class="md:col-span-4 flex items-center gap-4">
               <div id="preview-icon" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-amber-400/20 border border-amber-400/35 flex items-center justify-center text-2xl shrink-0">
-                🏀
+                🚀
               </div>
               <div>
                 <div id="preview-level-badge" class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-400">
-                  Level 7 of 10
+                  Level 1 of 10
                 </div>
                 <div id="preview-tier-name" class="text-xl sm:text-2xl font-black text-white mt-0.5">
-                  Franchise Tier
+                  Level 1 Rollover
                 </div>
                 <div id="preview-effect-desc" class="text-xs text-slate-300 mt-0.5">
-                  Golden basketball aura, vertical light beam &amp; micro camera shake.
+                  Base level at the $1.50 minimum. Roll the full pot into the next climb.
                 </div>
               </div>
             </div>
 
-            <div class="md:col-span-5 grid grid-cols-3 gap-2.5">
-              <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Multiplier</div>
-                <div id="preview-mult" class="text-lg sm:text-xl font-black text-emerald-gradient tabular-nums mt-0.5">x2.4</div>
+            <div class="md:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3 min-w-0">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Min / Target Odds</div>
+                <div id="preview-odds" class="text-lg sm:text-xl font-black text-emerald-gradient tabular-nums mt-0.5">$1.50</div>
+                <div id="preview-odds-note" class="text-[10px] text-slate-400 mt-1">Minimum $1.50</div>
               </div>
-              <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Bonus Pts</div>
-                <div id="preview-pts" class="text-lg sm:text-xl font-black text-white tabular-nums mt-0.5">+500</div>
+              <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3 min-w-0">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Rollover Pot</div>
+                <div id="preview-pot" class="text-lg sm:text-xl font-black text-gold-gradient tabular-nums mt-0.5 break-words">150.00</div>
               </div>
-              <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Example coins</div>
-                <div id="preview-payout" class="text-lg sm:text-xl font-black text-gold-gradient tabular-nums mt-0.5">240</div>
+              <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3 min-w-0">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Reward Unlocked</div>
+                <div id="preview-reward" class="text-sm sm:text-base font-black text-white mt-0.5">NFT Card</div>
               </div>
             </div>
 
@@ -369,6 +413,9 @@
               </a>
             </div>
           </div>
+
+          <!-- All 10 compounding level cards -->
+          <div id="ladder-level-grid" class="mt-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3"></div>
         </div>
       </div>
     </section>
@@ -625,34 +672,55 @@
     import * as THREE from 'three';
 
     // -----------------------------------------------------------------------
-    // A. INTERACTIVE 10-LEVEL LADDER PREVIEW STRIP
+    // A. INTERACTIVE 10-LEVEL ROCKET LADDER PREVIEW
+    // 100-coin start compounding to 10,000+ coins. Min odds $1.50 every level.
     // -----------------------------------------------------------------------
-    const TIERS = [
-      { level: 1, name: 'Rookie', mult: 1.1, bonus: '+100', icon: '🌱', desc: 'Clean emerald edge pulse on the pedestal & crisp bounce.' },
-      { level: 2, name: 'Prospect', mult: 1.3, bonus: '+150', icon: '⚡', desc: 'Emerald court ripple and faster vertical rebound.' },
-      { level: 3, name: 'Rising Star', mult: 1.5, bonus: '+200', icon: '✨', desc: 'Upward emerald spark burst on step unlock.' },
-      { level: 4, name: 'Starter', mult: 1.8, bonus: '+275', icon: '🔥', desc: 'Basketball ignites with a subtle championship gold trail.' },
-      { level: 5, name: 'Sixth Man', mult: 2.0, bonus: '+350', icon: '💎', desc: 'Shockwave ring expands across the hardwood floor.' },
-      { level: 6, name: 'All-Star', mult: 2.2, bonus: '+425', icon: '⭐', desc: 'Emerald-and-gold dual particle burst on impact.' },
-      { level: 7, name: 'Franchise', mult: 2.4, bonus: '+500', icon: '🏀', desc: 'Golden basketball aura, vertical light beam & camera shake.' },
-      { level: 8, name: 'Superstar', mult: 3.0, bonus: '+750', icon: '💫', desc: 'Metallic gold pedestal flare & high-energy ember shower.' },
-      { level: 9, name: 'MVP', mult: 3.8, bonus: '+1,000', icon: '🥇', desc: 'Full spotlight lock-on with dramatic golden rim glint.' },
-      { level: 10, name: 'Legend', mult: 5.0, bonus: '+2,500', icon: '🏆', desc: 'High-arc swish through the 3D hoop + Championship Trophy rise!' },
+    const START_COINS = 100;
+    const MIN_ODDS = 1.5;
+    const LEVELS = [
+      { level: 1, odds: 1.50, climb: false, icon: '🚀', desc: 'Base level at the $1.50 minimum. Roll the full pot into the next climb.' },
+      { level: 2, odds: 1.50, climb: false, icon: '🚀', desc: 'Stay on the $1.50 floor and keep the 100-coin rollover compounding.' },
+      { level: 3, odds: 1.52, climb: true, icon: '🔥', desc: 'Target odds above $1.50 keep the 10-level path on pace for 10,000+ coins.' },
+      { level: 4, odds: 1.55, climb: true, icon: '🔥', desc: 'Target odds above $1.50 keep the 10-level path on pace for 10,000+ coins.' },
+      { level: 5, odds: 1.60, climb: true, icon: '⭐', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
+      { level: 6, odds: 1.62, climb: true, icon: '⭐', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
+      { level: 7, odds: 1.65, climb: true, icon: '💫', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
+      { level: 8, odds: 1.68, climb: true, icon: '💫', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
+      { level: 9, odds: 1.72, climb: true, icon: '🥇', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
+      { level: 10, odds: 1.75, climb: true, icon: '🏆', desc: 'Final rollover clears 10,000+ coins from the 100-coin start and unlocks the Level 10 NFT Card.' },
     ];
 
-    let selectedTierIndex = 6; // Default highlight: Level 7 Franchise
+    const r2 = (n) => Math.round(Number(n) * 100) / 100;
+    const formatCoins = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const formatOdds = (n) => `$${Number(n).toFixed(2)}`;
+
+    const LADDER = LEVELS.map((step, idx, arr) => {
+      const pot = arr.slice(0, idx + 1).reduce((coins, row) => r2(coins * row.odds), START_COINS);
+      return { ...step, pot, reward: 'NFT Card' };
+    });
+
+    let selectedLevelIndex = 0;
     const tierStrip = document.getElementById('tier-strip');
+    const levelGrid = document.getElementById('ladder-level-grid');
     const previewIcon = document.getElementById('preview-icon');
     const previewLevelBadge = document.getElementById('preview-level-badge');
     const previewTierName = document.getElementById('preview-tier-name');
     const previewEffectDesc = document.getElementById('preview-effect-desc');
-    const previewMult = document.getElementById('preview-mult');
-    const previewPts = document.getElementById('preview-pts');
-    const previewPayout = document.getElementById('preview-payout');
+    const previewOdds = document.getElementById('preview-odds');
+    const previewOddsNote = document.getElementById('preview-odds-note');
+    const previewPot = document.getElementById('preview-pot');
+    const previewReward = document.getElementById('preview-reward');
+
+    function selectLevel(idx) {
+      selectedLevelIndex = idx;
+      renderTierStrip();
+      renderLevelGrid();
+      updatePreviewCard();
+    }
 
     function renderTierStrip() {
-      tierStrip.innerHTML = TIERS.map((t, idx) => {
-        const active = idx === selectedTierIndex;
+      tierStrip.innerHTML = LADDER.map((t, idx) => {
+        const active = idx === selectedLevelIndex;
         return `
           <button
             type="button"
@@ -666,34 +734,76 @@
             <div class="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider ${active ? 'text-amber-300' : 'text-emerald-400'}">
               <span>LVL ${t.level}</span>
               <span>•</span>
-              <span>x${t.mult.toFixed(1)}</span>
+              <span>${formatOdds(t.odds)}</span>
             </div>
-            <div class="text-xs font-bold mt-0.5 whitespace-nowrap">${t.name}</div>
+            <div class="text-xs font-bold mt-0.5 whitespace-nowrap">${formatCoins(t.pot)} coins</div>
           </button>
         `;
       }).join('');
 
       tierStrip.querySelectorAll('button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          selectedTierIndex = Number(btn.dataset.idx);
-          renderTierStrip();
-          updatePreviewCard();
-        });
+        btn.addEventListener('click', () => selectLevel(Number(btn.dataset.idx)));
+      });
+    }
+
+    function renderLevelGrid() {
+      levelGrid.innerHTML = LADDER.map((t, idx) => {
+        const active = idx === selectedLevelIndex;
+        const oddsNote = t.odds > MIN_ODDS
+          ? 'Target above $1.50 to stay on pace'
+          : 'Minimum $1.50 odds';
+        return `
+          <button
+            type="button"
+            data-idx="${idx}"
+            class="ladder-level-card text-left rounded-2xl bg-slate-950/65 border p-3.5 ${
+              active ? 'ladder-level-card-active border-amber-400/70' : 'border-white/10 hover:border-emerald-400/40'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-400">Level ${t.level}</div>
+              <div class="text-[10px] font-bold uppercase tracking-wider ${t.climb ? 'text-amber-300' : 'text-slate-400'}">${t.climb ? 'Climb odds' : 'Base odds'}</div>
+            </div>
+            <div class="mt-3 grid grid-cols-1 gap-2">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Min / Target Odds</div>
+                <div class="text-base font-black text-emerald-gradient tabular-nums">${formatOdds(t.odds)}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${oddsNote}</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Rollover Pot</div>
+                <div class="text-base font-black text-gold-gradient tabular-nums">${formatCoins(t.pot)} coins</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Reward Unlocked</div>
+                <div class="text-sm font-black text-white">${t.reward}</div>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      levelGrid.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => selectLevel(Number(btn.dataset.idx)));
       });
     }
 
     function updatePreviewCard() {
-      const t = TIERS[selectedTierIndex];
+      const t = LADDER[selectedLevelIndex];
       previewIcon.textContent = t.icon;
       previewLevelBadge.textContent = `Level ${t.level} of 10`;
-      previewTierName.textContent = `${t.name} Tier`;
+      previewTierName.textContent = `Level ${t.level} Rollover`;
       previewEffectDesc.textContent = t.desc;
-      previewMult.textContent = `x${t.mult.toFixed(1)}`;
-      previewPts.textContent = t.bonus;
-      previewPayout.textContent = `${(100 * t.mult).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+      previewOdds.textContent = formatOdds(t.odds);
+      previewOddsNote.textContent = t.odds > MIN_ODDS
+        ? 'Target above $1.50 to stay on pace for 10,000+ coins'
+        : 'Minimum $1.50 odds';
+      previewPot.textContent = `${formatCoins(t.pot)} coins`;
+      previewReward.textContent = t.reward;
     }
 
     renderTierStrip();
+    renderLevelGrid();
     updatePreviewCard();
 
     // -----------------------------------------------------------------------

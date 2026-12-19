@@ -77,7 +77,7 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /\/gemini\/challenge-ladder\.js/);
 });
 
-test("official Rocket Ladder is Level 5 with Day 3 and Day 4 settled WON and no pending picks", async () => {
+test("official Rocket Ladder is Level 5 with last 3 Ai_Tiffany props and pending picks", async () => {
   const s = await startServer();
   try {
     const res = await fetch(s.origin + "/api/ladder/official");
@@ -94,12 +94,22 @@ test("official Rocket Ladder is Level 5 with Day 3 and Day 4 settled WON and no 
     assert.equal(official.days[3].result, "WON");
     assert.equal(official.days[3].statResult, "HIT");
     assert.equal(official.days[3].trackingOnly, false);
-    assert.equal(official.lastThreeProps.length, 3);
-    assert.deepEqual(official.lastThreeProps.map((card) => card.day), [2, 3, 4]);
-    assert.deepEqual(official.lastThreeProps.map((card) => card.result), ["WON", "WON", "WON"]);
-    assert.equal(official.lastThreeProps[0].legs[0].player, "Nikola Jokić");
-    assert.equal(official.lastThreeProps[1].labels[0], "Victor Wembanyama 40+ PRA");
-    assert.deepEqual(official.pendingPicks, []);
+    assert.equal(official.lastThreeProps[0].outcome, "PENDING");
+    assert.equal(official.lastThreeProps[0].day, 5);
+    assert.equal(official.lastThreeProps[0].legs.length, 1);
+    assert.equal(official.lastThreeProps[0].legs[0].player, "Dyson Daniels");
+    assert.equal(official.lastThreeProps[0].legs[0].line, "8+");
+    assert.equal(official.lastThreeProps[0].legs[0].market, "Rebounds");
+    assert.equal(official.lastThreeProps[0].legs[0].odds, 1.5);
+    assert.equal(official.lastThreeProps[0].odds, 1.5);
+    assert.ok(official.lastThreeProps[0].odds >= official.minCombinedOdds);
+    assert.equal(official.minCombinedOdds, 1.5);
+    assert.ok(official.lastThreeProps.slice(1).every((card) => card.outcome === "HIT"));
+    assert.equal(official.pendingPicks.length, 1);
+    assert.equal(official.pendingPicks[0].outcome, "PENDING");
+    assert.equal(official.pendingPicks[0].legs.length, 1);
+    assert.equal(official.pendingPicks[0].legs[0].player, "Dyson Daniels");
+    assert.ok(official.resultedBets.every((card) => card.outcome === "HIT"));
     assert.equal(official.rolloverBalance, 131.6);
     assert.equal(official.neverPlacesBets, true);
 
@@ -152,7 +162,7 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
       headers: { cookie: two, origin: s.origin, "content-type": "application/json" },
       body: JSON.stringify({
         action: "picks",
-        picks: [{ player: "Walker Kessler", market: "Double-double", line: "Yes", game: "UTA @ LAL" }],
+        picks: [{ player: "Walker Kessler", market: "Double-double", line: "Yes", game: "UTA @ LAL", odds: 1.8 }],
       }),
     });
 
@@ -206,11 +216,12 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
     });
     const slip = await (await fetch(late.origin + "/api/ladder/auto-slip", { headers: { cookie } })).json();
     assert.equal(slip.withinWindow, true);
-    assert.equal(slip.prepared, false);
     assert.equal(slip.source, "tiffany_ai");
     assert.equal(slip.stake, 5);
-    assert.deepEqual(slip.legs, []);
-    assert.match(slip.note, /No pending Ai_Tiffany ladder picks/);
+    assert.equal(slip.prepared, true);
+    assert.equal(slip.legs.length, 1);
+    assert.equal(slip.legs[0].player, "Dyson Daniels");
+    assert.equal(slip.legs[0].odds, 1.5);
     assert.match(slip.message, /never places real bets automatically/);
   } finally {
     await late.stop();

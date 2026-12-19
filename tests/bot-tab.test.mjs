@@ -1,5 +1,5 @@
-// Bot tab: two-box /bot page, 1-leg / 2-leg parlay rules, 1/2/4/5% stake caps,
-// Unit leaderboard for all members, Level-10-only Ladder leaderboard by amount.
+// Bot tab: tabbed /bot page, Resulted Bets + AI level, Leaderboard follow cards,
+// 1-leg / 2-leg parlay rules, 1/2/4/5% stake caps, mid-ladder Follow Bet.
 // Run: node --test tests/bot-tab.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -56,28 +56,51 @@ async function signup(origin, email, displayName, maxStakePct = 2) {
   return { cookie: created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; "), json: await created.json() };
 }
 
-test("bot page, nav, and two-box layout are published", async () => {
+test("bot page, nav, and tabbed layout are published", async () => {
   const html = readFileSync(join(ROOT, "site/bot.html"), "utf8");
+  const js = readFileSync(join(ROOT, "site/gemini/bot.js"), "utf8");
   const nav = readFileSync(join(ROOT, "site/gemini/ck-nav.js"), "utf8");
   const shell = readFileSync(join(ROOT, "site/public-shell.js"), "utf8");
+  assert.match(html, /data-bot-tab="ai-tiffany"/);
+  assert.match(html, /data-bot-tab="resulted-bets"/);
+  assert.match(html, /data-bot-tab="your-bot"/);
+  assert.match(html, /data-bot-tab="leaderboard"/);
   assert.match(html, /data-box="ai-tiffany"/);
   assert.match(html, /data-box="your-bot"/);
   assert.match(html, /AI Tiffany/);
+  assert.match(html, /Resulted Bets/);
   assert.match(html, /Your Bot/);
-  assert.match(html, /Follow AI Tiffany/);
+  assert.match(html, /Leaderboard/);
+  assert.match(html, /Follow Bet/);
+  assert.match(html, /Opt in to Follow AI Tiffany/);
   assert.match(html, /Copy a Top Leaderboard Member/);
   assert.match(html, /Run Your Own Personal Ladder/);
   assert.match(html, /Build a Two-Leg Altered-Lines Parlay/);
   assert.match(html, /never places real bets automatically/);
+  assert.match(html, /Full Resulted Bets History/);
+  assert.match(html, /Ladder Leaderboard/);
+  assert.match(html, /your-bot-ladder-board/);
+  assert.doesNotMatch(html, /Current pending/);
+  assert.match(html, /member-name-btn|data-member-id/);
+  assert.doesNotMatch(html, /id="step-pills"/);
+  assert.doesNotMatch(html, /sound-toggle/);
+  assert.match(js, /\/api\/public\/follow-card/);
+  assert.match(js, /\/api\/ladder\/follow/);
+  assert.match(js, /joined at Level|prizeNotice|prizeEligible/i);
   assert.match(nav, /href: "\/bot", label: "Bot"/);
   assert.match(shell, /href="\/bot"/);
   assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /href="\/bot"/);
+  assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /Follow Bet/);
+  assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /follow-pot-panel/);
 
   const s = await startServer();
   try {
     const page = await fetch(s.origin + "/bot");
     assert.equal(page.status, 200);
     const body = await page.text();
+    assert.match(body, /data-bot-tab="ai-tiffany"/);
+    assert.match(body, /data-bot-tab="resulted-bets"/);
+    assert.match(body, /data-bot-tab="leaderboard"/);
     assert.match(body, /data-box="ai-tiffany"/);
     assert.match(body, /data-box="your-bot"/);
     assert.match(body, /Rocket Ladder Level 5/);
@@ -89,11 +112,39 @@ test("bot page, nav, and two-box layout are published", async () => {
     const api = await (await fetch(s.origin + "/api/bot-hub")).json();
     assert.equal(api.tiffany.level, 5);
     assert.equal(api.tiffany.tier, "Sixth Man");
-    assert.equal(api.tiffany.lastThreeProps.length, 3);
-    assert.deepEqual(api.tiffany.lastThreeProps.map((card) => card.day), [2, 3, 4]);
-    assert.deepEqual(api.tiffany.lastThreeProps.map((card) => card.result), ["WON", "WON", "WON"]);
-    assert.deepEqual(api.tiffany.pendingPicks, []);
+    assert.equal(api.tiffany.lastThreeProps[0].outcome, "PENDING");
+    assert.equal(api.tiffany.lastThreeProps[0].pendingSlot, true);
+    assert.equal(api.tiffany.lastThreeProps[0].day, 5);
+    assert.equal(api.tiffany.lastThreeProps[0].legs.length, 1);
+    assert.equal(api.tiffany.lastThreeProps[0].legs[0].player, "Dyson Daniels");
+    assert.equal(api.tiffany.lastThreeProps[0].legs[0].line, "8+");
+    assert.equal(api.tiffany.lastThreeProps[0].legs[0].market, "Rebounds");
+    assert.equal(api.tiffany.lastThreeProps[0].legs[0].odds, 1.5);
+    assert.equal(api.tiffany.lastThreeProps[0].odds, 1.5);
+    assert.ok(api.tiffany.lastThreeProps[0].odds >= 1.5);
+    assert.doesNotMatch(JSON.stringify(api.tiffany.lastThreeProps[0]), /Moussa Diabate|Naz Reid|Deni Avdija|Donovan Clingan/);
+    assert.ok(api.tiffany.lastThreeProps.slice(1).every((row) => row.outcome === "HIT"));
+    assert.equal(api.tiffany.pendingPicks.length, 1);
+    assert.equal(api.tiffany.pendingPicks[0].outcome, "PENDING");
+    assert.equal(api.tiffany.pendingPicks[0].legs.length, 1);
+    assert.equal(api.tiffany.pendingPicks[0].legs[0].player, "Dyson Daniels");
+    assert.equal(api.tiffany.pendingBet.legs[0].player, "Dyson Daniels");
     assert.equal(api.tiffany.twoLegParlay, null);
+    assert.equal(api.tiffany.minCombinedOdds, 1.5);
+    assert.match(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /minimum combined odds of \$1\.50/);
+    assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /minimum combined odds of \$1\.50/);
+    assert.ok(api.tiffany.resultedBets.length >= 4);
+    assert.equal(api.tiffany.resultedBets[0].outcome, "HIT");
+    assert.equal(api.tiffany.resultedBets[2].outcome, "HIT");
+    assert.equal(api.tiffany.lastThreeProps[1].outcome, "HIT");
+    assert.ok(api.tiffany.resultedBets.every((row) => row.outcome !== "WON"));
+    assert.equal(api.neverPlacesBets, true);
+    const card = await (await fetch(s.origin + "/api/public/follow-card?id=tiffany_ai")).json();
+    assert.equal(card.level, 5);
+    assert.ok(card.betHistory.length >= 4);
+    assert.equal(card.betHistory[0].outcome, "PENDING");
+    assert.ok(card.betHistory.slice(1).every((row) => row.outcome === "HIT"));
+    assert.doesNotMatch(JSON.stringify(card.betHistory.map((row) => row.outcome)), /WON/);
   } finally {
     await s.stop();
   }
@@ -249,7 +300,7 @@ test("unit leaderboard lists members and ladder leaderboard stays Level 10 only 
       const rec = await fetch(s.origin + "/api/ladder/personal", {
         method: "POST",
         headers: { cookie: b.cookie, origin: s.origin, "content-type": "application/json" },
-        body: JSON.stringify({ action: "record", result: "WON", odds: 1.4 }),
+        body: JSON.stringify({ action: "record", result: "WON", odds: 1.5 }),
       });
       assert.equal(rec.status, 200);
     }
@@ -258,6 +309,167 @@ test("unit leaderboard lists members and ladder leaderboard stays Level 10 only 
     assert.equal(boards.ladder[0].displayName, "Unit Pro");
     assert.equal(boards.ladder[0].level, 10);
     assert.ok(boards.ladder[0].amount > 0);
+    assert.ok(boards.progress.every((row) => row.id && row.followable));
+    assert.ok(Array.isArray(boards.ladderLeaders));
+    assert.equal(boards.ladderLeaders[0].id, "tiffany_ai");
+    assert.equal(boards.ladderLeaders[0].level, 5);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("Follow Bet records joinedAtLevel and prizeEligible, including mid-ladder joins", async () => {
+  const s = await startServer();
+  try {
+    const leader = await signup(s.origin, "leader5@example.com", "Ladder Ace", 5);
+    const follower = await signup(s.origin, "ridealong@example.com", "Ride Along", 4);
+    await fetch(s.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie: leader.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ action: "start", stakePct: 2 }),
+    });
+    for (let i = 0; i < 4; i++) {
+      const rec = await fetch(s.origin + "/api/ladder/personal", {
+        method: "POST",
+        headers: { cookie: leader.cookie, origin: s.origin, "content-type": "application/json" },
+        body: JSON.stringify({ action: "record", result: "WON", odds: 1.5 }),
+      });
+      assert.equal(rec.status, 200);
+    }
+    const leaderState = await (await fetch(s.origin + "/api/ladder/personal", { headers: { cookie: leader.cookie } })).json();
+    assert.equal(leaderState.level, 5);
+    assert.equal(leaderState.prizeEligible, true);
+
+    const late = await fetch(s.origin + "/api/ladder/follow", {
+      method: "POST",
+      headers: { cookie: follower.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ target: "Ladder Ace", stakePct: 4, autoPrepare: true }),
+    });
+    assert.equal(late.status, 200);
+    const lateJson = await late.json();
+    assert.equal(lateJson.following, true);
+    assert.equal(lateJson.joinedAtLevel, 5);
+    assert.equal(lateJson.prizeEligible, false);
+    assert.equal(lateJson.stakePct, 4);
+    assert.equal(lateJson.stake, 20);
+    assert.match(lateJson.prizeNotice, /Joined at Level 5 — Follow-only \(no prizes\)/);
+    assert.equal(lateJson.neverPlacesBets, true);
+    assert.equal(lateJson.followedLadder.level, 5);
+    assert.equal(lateJson.followedLadder.sourceLabel, "Ladder Ace");
+    assert.equal(lateJson.followedLadder.prizeEligible, false);
+
+    const overCap = await fetch(s.origin + "/api/ladder/follow", {
+      method: "POST",
+      headers: { cookie: follower.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ target: "tiffany_ai", stakePct: 5 }),
+    });
+    assert.equal(overCap.status, 400);
+
+    const tiffany = await fetch(s.origin + "/api/ladder/follow", {
+      method: "POST",
+      headers: { cookie: follower.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ target: "tiffany_ai", stakePct: 2 }),
+    });
+    assert.equal(tiffany.status, 200);
+    const tiffanyJson = await tiffany.json();
+    assert.equal(tiffanyJson.joinedAtLevel, 5);
+    assert.equal(tiffanyJson.prizeEligible, false);
+    assert.match(tiffanyJson.prizeNotice, /Joined at Level 5/);
+    assert.equal(tiffanyJson.followedLadder.level, 5);
+    assert.equal(tiffanyJson.followedLadder.pendingBet.legs[0].player, "Dyson Daniels");
+    assert.equal(tiffanyJson.followedLadder.pendingBet.odds, 1.5);
+    assert.equal(tiffanyJson.followedLadder.prizeEligible, false);
+
+    const card = await (await fetch(s.origin + "/api/public/follow-card?id=" + encodeURIComponent(leader.json.user.id || "Ladder Ace"))).json();
+    assert.equal(card.displayName, "Ladder Ace");
+    assert.equal(card.level, 5);
+    assert.ok(Array.isArray(card.betHistory));
+    assert.ok(card.betHistory.length >= 4);
+    assert.ok(card.betHistory.every((row) => row.outcome !== "WON"));
+    assert.ok(card.betHistory.some((row) => row.outcome === "HIT"));
+
+    const hub = await fetch(s.origin + "/api/bot-hub", {
+      method: "POST",
+      headers: { cookie: follower.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ ladderPath: "member", followTarget: "Ladder Ace", unitMode: "single", ladderPct: 1, stakePct: 4 }),
+    });
+    assert.equal(hub.status, 200);
+    const hubJson = await hub.json();
+    assert.equal(hubJson.yourBot.follow.prizeEligible, false);
+    assert.equal(hubJson.yourBot.follow.joinedAtLevel, 5);
+    assert.equal(hubJson.neverPlacesBets, true);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("Rocket Ladder submissions reject combined odds under $1.50", async () => {
+  const s = await startServer();
+  try {
+    const user = await signup(s.origin, "minodds@example.com", "Min Odds", 2);
+    await fetch(s.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie: user.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ action: "start", stakePct: 1 }),
+    });
+    const under = await fetch(s.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie: user.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ action: "record", result: "WON", odds: 1.49 }),
+    });
+    assert.equal(under.status, 400);
+    assert.match((await under.json()).error, /minimum combined odds of \$1\.50/);
+
+    const shortParlay = await fetch(s.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie: user.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "picks",
+        picks: [
+          { player: "Moussa Diabate", market: "Rebounds", line: "8+", odds: 1.09 },
+          { player: "Naz Reid", market: "Rebounds", line: "6+", odds: 1.26 },
+        ],
+      }),
+    });
+    assert.equal(shortParlay.status, 400);
+
+    const okParlay = await fetch(s.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie: user.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "picks",
+        picks: [
+          { player: "A Guard", market: "PTS", line: "18+", odds: 1.2 },
+          { player: "B Wing", market: "REB", line: "8+", odds: 1.3 },
+        ],
+      }),
+    });
+    assert.equal(okParlay.status, 200);
+
+    const botUnder = await fetch(s.origin + "/api/bot-hub", {
+      method: "POST",
+      headers: { cookie: user.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({
+        ladderPath: "personal",
+        unitMode: "single",
+        ladderPct: 1,
+        single: { player: "EXAMPLE Guard", market: "PTS", line: "20.5", odds: 1.4 },
+      }),
+    });
+    assert.equal(botUnder.status, 400);
+    assert.match((await botUnder.json()).error, /minimum combined odds of \$1\.50/);
+
+    const botOk = await fetch(s.origin + "/api/bot-hub", {
+      method: "POST",
+      headers: { cookie: user.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({
+        ladderPath: "personal",
+        unitMode: "single",
+        ladderPct: 1,
+        single: { player: "EXAMPLE Guard", market: "PTS", line: 20.5, odds: 1.5 },
+      }),
+    });
+    assert.equal(botOk.status, 200);
   } finally {
     await s.stop();
   }

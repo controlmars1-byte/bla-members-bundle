@@ -2,6 +2,12 @@
 // records in the members bundle (Ai_Tiffany / Ladder Challenge days).
 // Never invent picks, odds, or results: missing fields stay null.
 
+import { CK_NFT_LEVEL1_ONLY_NOTE, ckLevelCardSummary, ckLevelCardsFor, ckNftPrizeEligible } from "./ladder-level-cards.mjs";
+
+export { CK_NFT_LEVEL1_ONLY_NOTE, ckLevelCardSummary, ckLevelCardsFor, ckNftPrizeEligible };
+
+export const CK_MIN_LADDER_ODDS = 1.5;
+
 export const CK_LADDER_TIERS = [
   { level: 1, name: "Rookie", mult: 1.2 },
   { level: 2, name: "Prospect", mult: 1.4 },
@@ -76,6 +82,17 @@ export const CK_OFFICIAL_LADDER = {
       ],
       game: "UTA @ LAL · SAS @ BOS",
       note: "Two-day challenge. Combined odds unavailable. Confirmed HIT.",
+    },
+    {
+      day: 5,
+      result: "PENDING",
+      publishToMembers: true,
+      legs: ["Dyson Daniels 8+ Rebounds"],
+      slipLegs: [
+        { player: "Dyson Daniels", market: "Rebounds", line: "8+", lineNum: 8, side: "over", odds: 1.50 },
+      ],
+      odds: 1.50,
+      note: "Level 5 single. Dyson Daniels 8+ Rebounds at 1.50.",
     },
   ],
 };
@@ -178,6 +195,22 @@ export function ckLadderDayLegs(day) {
   return (day.legs || []).map((label) => ({ player: String(label), market: "", line: "", game: day.game || "", odds: null, book: null }));
 }
 
+export function ckLadderOutcome(day) {
+  if (!day) return "PENDING";
+  if (day.result === "LOST" || day.result === "VOID") return day.result;
+  if (day.result === "WON" || day.statResult === "HIT") return "HIT";
+  if (day.statResult === "MISS") return "MISS";
+  return "PENDING";
+}
+
+export function ckDisplayOutcome(value) {
+  const raw = String(value || "PENDING").toUpperCase();
+  if (raw === "WON" || raw === "WIN" || raw === "HIT") return "HIT";
+  if (raw === "LOST" || raw === "LOSS") return "LOST";
+  if (raw === "VOID" || raw === "MISS") return raw;
+  return "PENDING";
+}
+
 export function ckOfficialLadderCard(day) {
   if (!day) return null;
   return {
@@ -186,6 +219,7 @@ export function ckOfficialLadderCard(day) {
     game: day.game || null,
     result: day.result || null,
     statResult: day.statResult || null,
+    outcome: ckLadderOutcome(day),
     odds: Number.isFinite(Number(day.odds)) ? Number(day.odds) : null,
     stakeAud: Number.isFinite(Number(day.stakeAud)) ? Number(day.stakeAud) : null,
     returnAud: Number.isFinite(Number(day.returnAud)) ? Number(day.returnAud) : null,
@@ -198,15 +232,53 @@ export function ckOfficialLadderCard(day) {
   };
 }
 
+export function ckActivePendingSlot(days = CK_OFFICIAL_LADDER.days) {
+  const progress = ckOfficialLadderLevel(days);
+  const current = days.find((day) => day.day === progress.level) || null;
+  if (current && ckLadderOutcome(current) === "PENDING" && Array.isArray(current.legs) && current.legs.length) {
+    return { ...ckOfficialLadderCard(current), outcome: "PENDING", pendingSlot: true, placeholder: false };
+  }
+  return {
+    day: progress.level,
+    date: current && current.date || null,
+    game: current && current.game || null,
+    result: "PENDING",
+    statResult: null,
+    outcome: "PENDING",
+    odds: null,
+    stakeAud: null,
+    returnAud: null,
+    trackingOnly: true,
+    publishToMembers: true,
+    pendingSlot: true,
+    placeholder: true,
+    note: `Level ${progress.level} pending next pick`,
+    legs: [],
+    labels: [],
+    source: "Ai_Tiffany",
+  };
+}
+
 export function ckLastTiffanyProps(limit = 3) {
-  const publishedDays = CK_OFFICIAL_LADDER.days.filter((day) => Array.isArray(day.legs) && day.legs.length);
-  return publishedDays.slice(-limit).map(ckOfficialLadderCard);
+  const pending = ckActivePendingSlot();
+  const resulted = ckResultedTiffanyBets().slice(-limit).reverse();
+  return [pending, ...resulted];
 }
 
 export function ckPendingTiffanyPicks() {
+  return [ckActivePendingSlot()];
+}
+
+export function ckResultedTiffanyBets() {
   return CK_OFFICIAL_LADDER.days
-    .filter((day) => day.result === "PENDING")
+    .filter((day) => ckLadderOutcome(day) === "HIT" || ckLadderOutcome(day) === "LOST" || ckLadderOutcome(day) === "MISS")
     .map(ckOfficialLadderCard);
+}
+
+export function ckTiffanyBetHistory() {
+  const pending = ckActivePendingSlot();
+  const resulted = ckResultedTiffanyBets().slice().reverse();
+  return [pending, ...resulted];
 }
 
 export function ckOfficialRollover() {
@@ -276,7 +348,16 @@ export function ckOfficialLadderView() {
     days: CK_OFFICIAL_LADDER.days.map(ckOfficialLadderCard),
     lastThreeProps: ckLastTiffanyProps(3),
     pendingPicks: ckPendingTiffanyPicks(),
+    pendingSlot: ckActivePendingSlot(),
+    resultedBets: ckResultedTiffanyBets(),
+    betHistory: ckTiffanyBetHistory(),
     tiffanyAiPicks: CK_TIFFANY_AI_PICKS.filter((row) => row.publishToMembers !== false),
+    minCombinedOdds: CK_MIN_LADDER_ODDS,
+    startedFromLevel: 1,
+    nftPrizeEligible: true,
+    nftPrizeNote: CK_NFT_LEVEL1_ONLY_NOTE,
+    levelCards: ckLevelCardsFor(progress.level, { eligible: true }),
+    levelCardSummary: ckLevelCardSummary(progress.level, { eligible: true }),
     neverPlacesBets: true,
   };
 }
