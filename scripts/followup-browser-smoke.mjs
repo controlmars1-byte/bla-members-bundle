@@ -98,7 +98,10 @@ try {
     if (r.url().includes("/api/ps/pending")) psPendingRequests.push(r.url());
   });
   await page.goto(origin + "/dashboard#/?member=court-kings", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Hub", exact: true }).first().click();
+  await page.locator('.mb-side button[data-main-nav="forums"]').click().catch(async error => {
+    console.error("Fixture navigation failed", new URL(page.url()).pathname, pageErrors, await page.locator("h1,h2").allTextContents());
+    throw error;
+  });
   await page.getByTestId("forums").waitFor();
   await page.getByTestId("forums").getByRole("button", { name: "Ladder Challenge", exact: true }).click();
 
