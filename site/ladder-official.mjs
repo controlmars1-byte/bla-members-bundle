@@ -53,6 +53,7 @@ export const CK_OFFICIAL_LADDER = {
       odds: 1.88,
       stakeAud: 70,
       result: "WON",
+      returnAud: 131.6,
       note: "Same-book PointsBet. Combined 1.88 (1.18 × 1.59).",
       slipLegs: [
         { player: "Nikola Jokić", market: "Points", line: "18+", lineNum: 18, side: "over", odds: 1.18, book: "PointsBet", game: "SAC @ DEN" },
@@ -67,6 +68,10 @@ export const CK_OFFICIAL_LADDER = {
       result: "WON",
       statResult: "HIT",
       note: "Wembanyama 50 PRA (40+ target), Castle 4 assists (4+ target). Confirmed HIT.",
+      slipLegs: [
+        { player: "Victor Wembanyama", market: "PRA", line: "40+", lineNum: 40, side: "over", game: "SAS @ MEM" },
+        { player: "Stephon Castle", market: "Assists", line: "4+", lineNum: 4, side: "over", game: "SAS @ MEM" },
+      ],
     },
     {
       day: 4,
@@ -259,10 +264,9 @@ export function ckActivePendingSlot(days = CK_OFFICIAL_LADDER.days) {
   };
 }
 
-export function ckLastTiffanyProps(limit = 3) {
-  const pending = ckActivePendingSlot();
-  const resulted = ckResultedTiffanyBets().slice(-limit).reverse();
-  return [pending, ...resulted];
+export function ckLastTiffanyProps() {
+  // Full official ladder: pending Day 5 plus every completed day. Never slice to 3.
+  return ckTiffanyBetHistory();
 }
 
 export function ckPendingTiffanyPicks() {
@@ -346,7 +350,7 @@ export function ckOfficialLadderView() {
     rolloverBalance: rollover.balance,
     rollover,
     days: CK_OFFICIAL_LADDER.days.map(ckOfficialLadderCard),
-    lastThreeProps: ckLastTiffanyProps(3),
+    lastThreeProps: ckLastTiffanyProps(),
     pendingPicks: ckPendingTiffanyPicks(),
     pendingSlot: ckActivePendingSlot(),
     resultedBets: ckResultedTiffanyBets(),

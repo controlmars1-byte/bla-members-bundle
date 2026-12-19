@@ -112,7 +112,8 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.match(body, /data-box="ai-tiffany"/);
     assert.match(body, /data-box="your-bot"/);
     assert.match(body, /Rocket Ladder Level 5/);
-    assert.match(body, /Last 3 Ladder Props/);
+    assert.match(body, /AI Tiffany Rocket Ladder Props/);
+    assert.doesNotMatch(body, /Last 3 Ladder Props/);
     assert.match(body, /Two-Leg Parlay Unit Bet/);
     assert.match(body, /Rocket Ladder Leaderboard/);
     assert.match(body, /Active Climbers/);
@@ -135,7 +136,18 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.equal(api.tiffany.lastThreeProps[0].odds, 1.5);
     assert.ok(api.tiffany.lastThreeProps[0].odds >= 1.5);
     assert.doesNotMatch(JSON.stringify(api.tiffany.lastThreeProps[0]), /Moussa Diabate|Naz Reid|Deni Avdija|Donovan Clingan/);
+    assert.equal(api.tiffany.lastThreeProps.length, 5);
+    assert.deepEqual(api.tiffany.lastThreeProps.map((row) => row.day), [5, 4, 3, 2, 1]);
     assert.ok(api.tiffany.lastThreeProps.slice(1).every((row) => row.outcome === "HIT"));
+    assert.equal(api.tiffany.lastThreeProps[4].legs.length, 2);
+    assert.equal(api.tiffany.lastThreeProps[4].legs[0].player, "Neemias Queta");
+    assert.equal(api.tiffany.lastThreeProps[4].legs[1].player, "Jayson Tatum");
+    assert.equal(api.tiffany.lastThreeProps[3].legs[0].player, "Nikola Jokić");
+    assert.equal(api.tiffany.lastThreeProps[3].legs[1].player, "Domantas Sabonis");
+    assert.equal(api.tiffany.lastThreeProps[2].legs[0].player, "Victor Wembanyama");
+    assert.equal(api.tiffany.lastThreeProps[2].legs[1].player, "Stephon Castle");
+    assert.equal(api.tiffany.lastThreeProps[1].legs[0].player, "Walker Kessler");
+    assert.equal(api.tiffany.lastThreeProps[1].legs[1].player, "Victor Wembanyama");
     assert.equal(api.tiffany.pendingPicks.length, 1);
     assert.equal(api.tiffany.pendingPicks[0].outcome, "PENDING");
     assert.equal(api.tiffany.pendingPicks[0].legs.length, 1);
