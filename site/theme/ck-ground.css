@@ -1,21 +1,21 @@
 /* Court Kingz site-wide theme inspired by the DRIBBLE-GROUND poster:
    charcoal/obsidian surfaces, athletic display type, orange + gold pills, hairline borders. */
 :root {
-  --ck-bg: #0b0c10;
-  --ck-bg-2: #12141a;
-  --ck-ink: #f7f8fb;
+  --ck-bg: #070e0b;
+  --ck-bg-2: #0d1512;
+  --ck-ink: #f8fafc;
   --ck-muted: #b7beca;
-  --ck-line: rgba(255, 255, 255, 0.16);
-  --ck-orange: #f06423;
-  --ck-gold: #f9d423;
-  --ck-gold-2: #f0b24a;
+  --ck-line: rgba(52, 211, 153, 0.18);
+  --ck-orange: #34d399;
+  --ck-gold: #f59e0b;
+  --ck-gold-2: #fbbf24;
 }
 
 html.ck-ground,
 html.ck-ground body {
   background:
-    radial-gradient(900px 520px at 82% 18%, rgba(240, 100, 35, 0.12), transparent 58%),
-    linear-gradient(180deg, #0b0c10 0%, #101218 100%);
+    radial-gradient(900px 520px at 82% 18%, rgba(52, 211, 153, 0.12), transparent 58%),
+    linear-gradient(180deg, #070e0b 0%, #0d1512 100%);
   color: var(--ck-ink);
 }
 

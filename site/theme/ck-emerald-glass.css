@@ -1,0 +1,35 @@
+/* Emerald & Gold Glass dashboard style. Existing Arena/Pro/Glass/Neon/Black & Gold stay intact. */
+html[data-mb-style="g"],
+html[data-mb-style="g"] body {
+  background:
+    radial-gradient(circle at 12% 8%, rgba(52, 211, 153, 0.11), transparent 34%),
+    radial-gradient(circle at 88% 12%, rgba(245, 185, 66, 0.09), transparent 32%),
+    #070e0b !important;
+  color: #f1f5f9;
+}
+html[data-mb-style="g"] .cks-root,
+html[data-mb-style="g"] .mb-box,
+html[data-mb-style="g"] .cks-card,
+html[data-mb-style="g"] .cks-topbar,
+html[data-mb-style="g"] .fm-card,
+html[data-mb-style="g"] .ck-acc-card {
+  background: rgba(13, 21, 18, 0.82) !important;
+  border: 1px solid rgba(52, 211, 153, 0.16) !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  backdrop-filter: blur(16px);
+}
+html[data-mb-style="g"] .cks-btn-gold,
+html[data-mb-style="g"] .mb-btn,
+html[data-mb-style="g"] .ckx-mode-btn.is-on {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 60%, #059669 100%) !important;
+  color: #042414 !important;
+}
+html[data-mb-style="g"] .cks-player-name,
+html[data-mb-style="g"] h1,
+html[data-mb-style="g"] h2 {
+  color: #f8fafc;
+}
+html[data-mb-style="g"] .cks-side-o,
+html[data-mb-style="g"] .text-emerald {
+  color: #34d399 !important;
+}

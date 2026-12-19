@@ -9,7 +9,9 @@
 /dashboard  /index.html  200
 /app  /index.html  200
 /props  /dashboard#/?member=court-kings  302
-/challenge-center  /index.html  200
+/challenge-center  /challenge-center.html  200
+/leaderboard  /leaderboard.html  200
 /hub  /index.html  200
+/profile  /sign-in  302
 /settings  /sign-in  302
 /*  /index.html  200
