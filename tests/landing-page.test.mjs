@@ -71,6 +71,18 @@ function assertLanding(html) {
   assert.doesNotMatch(html, /CLIMB THE LADDER/);
   assert.doesNotMatch(html, /Free Prop Stats, Ladder Challenge leaderboards, and AI Watching levels/);
   assert.doesNotMatch(html, /Tiffany AI 2-leg parlays unlock at \$9\.99\/mo after you sign in/);
+  assert.match(html, /10-Level Ladder Challenge/);
+  assert.match(html, /Live NBA Leaderboard/);
+  assert.match(html, /Trophy Room &amp; Legendary Vault/);
+  assert.match(html, /Top Prop Results/);
+  assert.doesNotMatch(html, /Climb from Rookie to Hall of Fame \/ Legend with interactive streak multipliers, physics-driven 3D bounces, and escalating light-beam celebrations at every tier\./);
+  assert.doesNotMatch(html, /x1\.1 → x5\.0 Streak Multipliers/);
+  assert.doesNotMatch(html, /Compare ladder ranks, points and streaks as you move through the levels\./);
+  assert.doesNotMatch(html, /Rankings &amp; Streaks/);
+  assert.doesNotMatch(html, /Showcase your 3D three-pointer hoop-and-floor bounce achievements, gleaming golden championship trophies, and custom emerald-and-gold vault rings\./);
+  assert.doesNotMatch(html, /3D Showcase &amp; Championship Rings/);
+  assert.doesNotMatch(html, /See how pregame picks finished\. Compare hits and misses by market, with pending results shown separately\./);
+  assert.doesNotMatch(html, /View Top Prop Results/);
 }
 
 test("landing page is served at /, /home, and /landing for signed-out visitors", async () => {
@@ -195,6 +207,31 @@ test("landing source files keep the approved public copy", () => {
   const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
   assert.match(accounts, /location\.assign\("\/dashboard"\)/);
   assert.match(accounts, /account-avatar-picker/);
+});
+
+test("landing feature cards keep icon titles and omit descriptions and arrow rows", () => {
+  const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
+  const features = html.match(/<section id="features"[\s\S]*?<\/section>/);
+  assert.ok(features, "features section");
+  const section = features[0];
+
+  assert.match(section, /10-Level Ladder Challenge/);
+  assert.match(section, /Live NBA Leaderboard/);
+  assert.match(section, /Trophy Room &amp; Legendary Vault/);
+  assert.match(section, /Top Prop Results/);
+  assert.equal((section.match(/<article /g) || []).length, 4);
+  assert.equal((section.match(/<h3 /g) || []).length, 4);
+  assert.doesNotMatch(section, /<p[\s>]/);
+  assert.doesNotMatch(section, /<span>→<\/span>/);
+
+  assert.doesNotMatch(html, /Climb from Rookie to Hall of Fame \/ Legend with interactive streak multipliers, physics-driven 3D bounces, and escalating light-beam celebrations at every tier\./);
+  assert.doesNotMatch(html, /x1\.1 → x5\.0 Streak Multipliers/);
+  assert.doesNotMatch(html, /Compare ladder ranks, points and streaks as you move through the levels\./);
+  assert.doesNotMatch(html, /Rankings &amp; Streaks/);
+  assert.doesNotMatch(html, /Showcase your 3D three-pointer hoop-and-floor bounce achievements, gleaming golden championship trophies, and custom emerald-and-gold vault rings\./);
+  assert.doesNotMatch(html, /3D Showcase &amp; Championship Rings/);
+  assert.doesNotMatch(html, /See how pregame picks finished\. Compare hits and misses by market, with pending results shown separately\./);
+  assert.doesNotMatch(html, /View Top Prop Results/);
 });
 
 test("landing hero subtitle uses the Crown Rating copy", () => {

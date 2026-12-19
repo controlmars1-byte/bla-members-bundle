@@ -1,6 +1,10 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (Gemini landing, Challenge Center, and Props dashboard). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (landing feature cards compacted). Keep this file current: update it in the same PR as your change.
+
+## Landing feature cards — 19 Dec 2026
+
+- The four landing feature cards (`10-Level Ladder Challenge`, `Live NBA Leaderboard`, `Trophy Room & Legendary Vault`, `Top Prop Results`) now show only the icon and title. The description paragraphs and bottom arrow rows are removed, with tighter padding so the cards stay compact.
 
 ## Gemini landing, Challenge Center, and Props dashboard — 19 Dec 2026
 
