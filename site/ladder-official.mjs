@@ -1,0 +1,280 @@
+// Official Rocket Ladder Challenge data copied from the published Ladder Challenge
+// records in the members bundle (Ai_Tiffany / Ladder Challenge days).
+// Never invent picks, odds, or results: missing fields stay null.
+
+export const CK_LADDER_TIERS = [
+  { level: 1, name: "Rookie", mult: 1.2 },
+  { level: 2, name: "Prospect", mult: 1.4 },
+  { level: 3, name: "Rising Star", mult: 1.6 },
+  { level: 4, name: "Starter", mult: 1.8 },
+  { level: 5, name: "Sixth Man", mult: 2.0 },
+  { level: 6, name: "All-Star", mult: 2.2 },
+  { level: 7, name: "Franchise", mult: 2.4 },
+  { level: 8, name: "Superstar", mult: 3.0 },
+  { level: 9, name: "MVP", mult: 3.8 },
+  { level: 10, name: "Legend", mult: 5.0 },
+];
+
+export const CK_OFFICIAL_LADDER = {
+  name: "Ladder Challenge",
+  source: "Ai_Tiffany",
+  goalAud: 10000,
+  totalDays: 10,
+  startDate: "2026-12-06",
+  startStakeAud: 50,
+  note: "Day 1 verified against career ledger C001 (Queta 3+ and Tatum 4+ 2PM SGM at 1.40, BOS vs DET, won). Ladder stake is A$50, separate from the A$3 career stake.",
+  days: [
+    {
+      day: 1,
+      date: "2026-12-06",
+      legs: ["Queta 3+ 2PM", "Tatum 4+ 2PM"],
+      game: "BOS vs DET",
+      odds: 1.4,
+      stakeAud: 50,
+      result: "WON",
+      returnAud: 70,
+      note: "Queta 3, Tatum 6. Boston 117–103.",
+      slipLegs: [
+        { player: "Neemias Queta", market: "2PM", line: "3+", lineNum: 3, side: "over", odds: 1.26, book: "Dabble", game: "BOS vs DET" },
+        { player: "Jayson Tatum", market: "2PM", line: "4+", lineNum: 4, side: "over", odds: 1.11, book: "Dabble", game: "BOS vs DET" },
+      ],
+    },
+    {
+      day: 2,
+      date: "2026-12-07",
+      legs: ["Jokić Points 18+", "Sabonis AR 16+"],
+      game: "SAC @ DEN",
+      odds: 1.88,
+      stakeAud: 70,
+      result: "WON",
+      note: "Same-book PointsBet. Combined 1.88 (1.18 × 1.59).",
+      slipLegs: [
+        { player: "Nikola Jokić", market: "Points", line: "18+", lineNum: 18, side: "over", odds: 1.18, book: "PointsBet", game: "SAC @ DEN" },
+        { player: "Domantas Sabonis", market: "AR", line: "16+", lineNum: 16, side: "over", odds: 1.59, book: "PointsBet", game: "SAC @ DEN" },
+      ],
+    },
+    {
+      day: 3,
+      date: "2026-12-09",
+      legs: ["Victor Wembanyama 40+ PRA", "Stephon Castle 4+ Assists"],
+      game: "SAS @ MEM",
+      result: "PENDING",
+      statResult: "HIT",
+    },
+    {
+      day: 4,
+      date: "2026-12-11",
+      result: "PENDING",
+      publishToMembers: true,
+      trackingOnly: true,
+      legs: ["Walker Kessler — Double-double", "Victor Wembanyama — 8+ made two-pointers"],
+      trackingLegs: [
+        { player: "Walker Kessler", market: "Double-double", line: "Yes", game: "UTA @ LAL", localDate: "Fri 11 Dec AEDT" },
+        { player: "Victor Wembanyama", market: "Made two-pointers", line: "8+", game: "SAS @ BOS", localDate: "Sat 12 Dec AEDT", availability: "Questionable" },
+      ],
+      game: "UTA @ LAL · SAS @ BOS",
+      note: "Two-day challenge. Combined odds unavailable. Wembanyama listed questionable; pending official results.",
+    },
+  ],
+};
+
+export const CK_TIFFANY_AI_PICKS = [
+  {
+    id: "2026-12-07-tiffany-ai-murray-pra-30",
+    player: "Jamal Murray",
+    team: "DEN",
+    game: "SAC @ DEN",
+    tip: "Mon 7 Dec · 1:00pm AEDT",
+    tipAEDT: "2026-12-07T13:00:00+11:00",
+    market: "PRA",
+    line: "30+",
+    price: 1.4,
+    book: "PointsBet",
+    publishToMembers: true,
+  },
+  {
+    id: "2026-12-07-tiffany-ai-murray-1st-bet",
+    name: "Tiffany_Ai 1st bet",
+    betNumber: "1st bet",
+    player: "Jamal Murray",
+    game: "SAC @ DEN",
+    publishToMembers: true,
+    legs: [
+      { player: "Jamal Murray", market: "PRA", line: "30+", price: 1.4, book: "PointsBet" },
+      { player: "Jamal Murray", market: "2PM", line: "5+", price: 1.4, book: "Dabble" },
+    ],
+    combinedPrice: null,
+    combinedPriceNote: "combined price n/a, legs on different books",
+  },
+  {
+    id: "2026-12-07-tiffany-ai-3rd-bet",
+    name: "Tiffany_Ai 3rd bet",
+    betNumber: "3rd bet",
+    player: "Walker Kessler / Franz Wagner",
+    game: "LAL @ OKC · ORL @ CLE",
+    publishToMembers: true,
+    legs: [
+      { player: "Walker Kessler", market: "Rebounds", line: "8.5+", price: 1.26, game: "LAL @ OKC" },
+      { player: "Franz Wagner", market: "PR", line: "23.5+", price: 1.22, game: "ORL @ CLE" },
+    ],
+    combinedPrice: null,
+  },
+  {
+    id: "2026-12-07-tiffany-ai-5th-bet-multi",
+    name: "Tiffany_Ai 5th bet",
+    betNumber: "5th bet",
+    player: "Nikola Jokić / Domantas Sabonis",
+    game: "SAC @ DEN",
+    publishToMembers: true,
+    combinedPrice: 1.5,
+    legs: [
+      { player: "Nikola Jokić", market: "Points", line: "18+", price: 1.18, book: "PointsBet", game: "SAC @ DEN" },
+      { player: "Domantas Sabonis", market: "PRA", line: "25+", price: 1.27, book: "PointsBet", game: "SAC @ DEN" },
+    ],
+  },
+];
+
+const r2 = (n) => Math.round(Number(n) * 100) / 100;
+
+export function ckOfficialLadderLevel(days = CK_OFFICIAL_LADDER.days) {
+  let done = 0;
+  for (const day of days) {
+    if (day.result === "WON" || day.statResult === "HIT") done += 1;
+    else break;
+  }
+  const total = CK_OFFICIAL_LADDER.totalDays;
+  const complete = done >= total;
+  const level = complete ? total : Math.min(total, done + 1);
+  const tier = CK_LADDER_TIERS[level - 1];
+  return { done, total, level, complete, tier: tier.name, multiplier: tier.mult, progressPct: level * 10 };
+}
+
+export function ckLadderDayLegs(day) {
+  if (!day) return [];
+  if (Array.isArray(day.trackingLegs) && day.trackingLegs.length) {
+    return day.trackingLegs.map((leg) => ({
+      player: leg.player,
+      market: leg.market,
+      line: leg.line,
+      game: leg.game || day.game || "",
+      odds: Number.isFinite(Number(leg.odds)) ? Number(leg.odds) : null,
+      book: leg.book || null,
+      availability: leg.availability || null,
+    }));
+  }
+  if (Array.isArray(day.slipLegs) && day.slipLegs.length) {
+    return day.slipLegs.map((leg) => ({
+      player: leg.player,
+      market: leg.market,
+      line: leg.line,
+      game: leg.game || day.game || "",
+      odds: Number.isFinite(Number(leg.odds)) ? Number(leg.odds) : null,
+      book: leg.book || null,
+      availability: leg.availability || null,
+    }));
+  }
+  return (day.legs || []).map((label) => ({ player: String(label), market: "", line: "", game: day.game || "", odds: null, book: null }));
+}
+
+export function ckOfficialLadderCard(day) {
+  if (!day) return null;
+  return {
+    day: day.day,
+    date: day.date || null,
+    game: day.game || null,
+    result: day.result || null,
+    statResult: day.statResult || null,
+    odds: Number.isFinite(Number(day.odds)) ? Number(day.odds) : null,
+    stakeAud: Number.isFinite(Number(day.stakeAud)) ? Number(day.stakeAud) : null,
+    returnAud: Number.isFinite(Number(day.returnAud)) ? Number(day.returnAud) : null,
+    trackingOnly: day.trackingOnly === true,
+    publishToMembers: day.publishToMembers === true || day.result === "WON" || day.statResult === "HIT",
+    note: day.note || null,
+    legs: ckLadderDayLegs(day),
+    labels: Array.isArray(day.legs) ? day.legs.slice() : [],
+    source: "Ai_Tiffany",
+  };
+}
+
+export function ckLastTiffanyProps(limit = 3) {
+  const publishedDays = CK_OFFICIAL_LADDER.days.filter((day) => Array.isArray(day.legs) && day.legs.length);
+  return publishedDays.slice(-limit).map(ckOfficialLadderCard);
+}
+
+export function ckPendingTiffanyPicks() {
+  return CK_OFFICIAL_LADDER.days
+    .filter((day) => day.result === "PENDING")
+    .map(ckOfficialLadderCard);
+}
+
+export function ckOfficialRollover() {
+  let balance = CK_OFFICIAL_LADDER.startStakeAud;
+  const history = [];
+  for (const day of CK_OFFICIAL_LADDER.days) {
+    const stake = Number.isFinite(Number(day.stakeAud)) ? Number(day.stakeAud) : balance;
+    if (day.result === "WON") {
+      const ret = Number.isFinite(Number(day.returnAud))
+        ? Number(day.returnAud)
+        : Number.isFinite(Number(day.odds))
+          ? r2(stake * Number(day.odds))
+          : stake;
+      history.push({ day: day.day, result: "WON", stake, balanceAfter: ret });
+      balance = ret;
+    } else if (day.result === "LOST") {
+      history.push({ day: day.day, result: "LOST", stake, balanceAfter: 0 });
+      balance = 0;
+      break;
+    } else {
+      history.push({ day: day.day, result: day.result || "PENDING", statResult: day.statResult || null, stake, balanceAfter: balance });
+    }
+  }
+  return { startStake: CK_OFFICIAL_LADDER.startStakeAud, balance, history };
+}
+
+export function ckLevelTargets(startStake, days = CK_OFFICIAL_LADDER.days) {
+  let stake = r2(startStake);
+  const targets = [];
+  for (let level = 1; level <= CK_OFFICIAL_LADDER.totalDays; level++) {
+    const day = days.find((row) => row.day === level) || null;
+    const odds = day && Number.isFinite(Number(day.odds)) && Number(day.odds) > 1 ? Number(day.odds) : null;
+    const target = odds ? r2(stake * odds) : null;
+    targets.push({
+      level,
+      stake,
+      odds,
+      target,
+      published: !!day,
+      note: odds ? null : day ? "Published odds unavailable for this rung." : "Awaiting published Ai_Tiffany rung.",
+    });
+    if (target) stake = target;
+  }
+  return targets;
+}
+
+export function ckOfficialLadderView() {
+  const progress = ckOfficialLadderLevel();
+  const rollover = ckOfficialRollover();
+  return {
+    name: CK_OFFICIAL_LADDER.name,
+    source: "Ai_Tiffany",
+    sourceLabel: "Tiffany_ai (AI Ladders)",
+    startDate: CK_OFFICIAL_LADDER.startDate,
+    startStakeAud: CK_OFFICIAL_LADDER.startStakeAud,
+    goalAud: CK_OFFICIAL_LADDER.goalAud,
+    totalDays: CK_OFFICIAL_LADDER.totalDays,
+    level: progress.level,
+    done: progress.done,
+    total: progress.total,
+    complete: progress.complete,
+    tier: progress.tier,
+    multiplier: progress.multiplier,
+    progressPct: progress.progressPct,
+    rolloverBalance: rollover.balance,
+    rollover,
+    days: CK_OFFICIAL_LADDER.days.map(ckOfficialLadderCard),
+    lastThreeProps: ckLastTiffanyProps(3),
+    pendingPicks: ckPendingTiffanyPicks(),
+    tiffanyAiPicks: CK_TIFFANY_AI_PICKS.filter((row) => row.publishToMembers !== false),
+    neverPlacesBets: true,
+  };
+}

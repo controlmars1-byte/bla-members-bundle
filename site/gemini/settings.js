@@ -36,6 +36,25 @@
   });
 
   document.querySelector("[data-account-email]").textContent = session.email || session.username || "Signed in";
+  const capForm = document.querySelector("[data-stake-cap-form]");
+  if (capForm) {
+    fetch("/api/account/stake-cap", { credentials: "same-origin" }).then((r) => r.json()).then((cap) => {
+      if (cap && cap.maxStakePct) capForm.maxStakePct.value = String(cap.maxStakePct);
+    }).catch(() => {});
+    capForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const status = document.querySelector("[data-stake-cap-status]");
+      const res = await fetch("/api/account/stake-cap", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ maxStakePct: Number(capForm.maxStakePct.value) }),
+      });
+      const json = await res.json().catch(() => ({}));
+      status.hidden = false;
+      status.textContent = res.ok ? `Max stake saved at ${json.maxStakePct}% of port.` : (json.error || "Could not save stake cap.");
+    });
+  }
   if ((session.roles || []).includes("admin")) document.querySelector("[data-admin-tools]").hidden = false;
 
   form.addEventListener("submit", async (e) => {

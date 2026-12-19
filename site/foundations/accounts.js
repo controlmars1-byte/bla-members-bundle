@@ -125,6 +125,14 @@
           <label data-signup-only hidden>Email <span>(optional if you use a username)</span>
             <input name="email" type="email" autocomplete="email" data-testid="account-email" />
           </label>
+          <label data-signup-only hidden>Max stake % of port
+            <select name="maxStakePct" data-testid="account-max-stake">
+              <option value="1">1%</option>
+              <option value="2" selected>2%</option>
+              <option value="4">4%</option>
+              <option value="5">5%</option>
+            </select>
+          </label>
           <label>Password
             <input name="password" type="password" autocomplete="current-password" minlength="8" required data-testid="account-password" />
           </label>
@@ -258,6 +266,7 @@
             email: String(fd.get("email") || "").trim(),
             password,
             avatar: signupAvatar,
+            maxStakePct: Number(fd.get("maxStakePct") || 2),
           });
         } else {
           res = await cookieJson("/api/auth/login", "POST", {

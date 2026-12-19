@@ -1,0 +1,211 @@
+// Rocket Ladder Challenge Center: official Level 4, Ai_Tiffany props, personal 1%/2%
+// bankroll ladders, Follow / Copy Bet, and 1-hour-before-slate auto-slip prep.
+// Run: node --test tests/ladder-challenge-center.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+import { randomBytes } from "node:crypto";
+import { createServer } from "node:net";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
+const work = mkdtempSync(join(tmpdir(), "bla-ladder-center-"));
+writeFileSync(join(work, "server.mjs"), readFileSync(join(ROOT, "server.mjs"), "utf8"));
+symlinkSync(join(ROOT, "site"), join(work, "site"));
+symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
+const TIP = "2026-12-20T02:00:00.000Z";
+const NOW_SOON = "2026-12-20T01:10:00.000Z";
+const NOW_EARLY = "2026-12-20T00:30:00.000Z";
+const env0 = {
+  DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
+  SESSION_SECRET: randomBytes(36).toString("base64url"),
+  BLA_LADDER_NO_TIMER: "1",
+  BLA_NBA_SCOREBOARD_URL: "http://127.0.0.1:9/none.json",
+};
+const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
+
+async function startServer(extra = {}) {
+  const port = await freePort();
+  const origin = `http://localhost:${port}`;
+  const child = spawn(process.execPath, ["server.mjs"], {
+    cwd: work,
+    env: { ...process.env, ...env0, PORT: String(port), SITE_ORIGIN: origin, ...extra },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let output = "";
+  child.stdout.on("data", (d) => { output += String(d); });
+  child.stderr.on("data", (d) => { output += String(d); });
+  await new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error("server did not start: " + output)), 20000);
+    child.stdout.on("data", (d) => { if (String(d).includes("members server up")) { clearTimeout(t); res(); } });
+    child.once("exit", (c) => rej(new Error("server exited " + c + ": " + output)));
+  });
+  const cookieOf = (r) => r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const stop = () => new Promise((res) => { child.once("exit", res); child.kill("SIGTERM"); });
+  return { origin, cookieOf, stop };
+}
+
+async function signup(origin, email, displayName) {
+  const created = await fetch(origin + "/api/auth/signup", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email, displayName, password: "correct-horse" }),
+  });
+  assert.equal(created.status, 201);
+  return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
+test("challenge center HTML has no bell icon and shows Level 4 plus Tiffany panels", () => {
+  const html = readFileSync(join(ROOT, "site/challenge-center.html"), "utf8");
+  assert.doesNotMatch(html, /sound-toggle/);
+  assert.doesNotMatch(html, /M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9/);
+  assert.doesNotMatch(html, /Toggle Effects/);
+  assert.match(html, /Level 4 \/ 10/);
+  assert.match(html, /LEVEL 4 • STARTER/);
+  assert.match(html, /Start Your Own Ladder Challenge/);
+  assert.match(html, /1% of Port/);
+  assert.match(html, /2% of Port/);
+  assert.match(html, /Ai_Tiffany Rocket Ladder · Last 3 Props/);
+  assert.match(html, /Current Pending Picks/);
+  assert.match(html, /Next Auto-Prepared Ladder Slip/);
+  assert.match(html, /never places real bets automatically/);
+  assert.match(html, /\/gemini\/challenge-ladder\.js/);
+});
+
+test("official Rocket Ladder is Level 4 with last 3 Ai_Tiffany props and pending picks", async () => {
+  const s = await startServer();
+  try {
+    const res = await fetch(s.origin + "/api/ladder/official");
+    assert.equal(res.status, 200);
+    const official = await res.json();
+    assert.equal(official.level, 4);
+    assert.equal(official.tier, "Starter");
+    assert.equal(official.done, 3);
+    assert.equal(official.source, "Ai_Tiffany");
+    assert.equal(official.lastThreeProps.length, 3);
+    assert.deepEqual(official.lastThreeProps.map((card) => card.day), [2, 3, 4]);
+    assert.equal(official.lastThreeProps[0].legs[0].player, "Nikola Jokić");
+    assert.equal(official.lastThreeProps[1].labels[0], "Victor Wembanyama 40+ PRA");
+    assert.equal(official.pendingPicks.length, 2);
+    assert.equal(official.pendingPicks[1].legs[0].player, "Walker Kessler");
+    assert.equal(official.pendingPicks[1].legs[1].player, "Victor Wembanyama");
+    assert.equal(official.neverPlacesBets, true);
+
+    const page = await (await fetch(s.origin + "/challenge-center")).text();
+    assert.doesNotMatch(page, /sound-toggle/);
+    assert.match(page, /LEVEL 4 • STARTER/);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip window", async () => {
+  const s = await startServer({ BLA_TEST_NEXT_SLATE_TIP: TIP, BLA_TEST_NOW: NOW_EARLY });
+  try {
+    const one = await signup(s.origin, "onepct@example.com", "One Pct");
+    const two = await signup(s.origin, "twopct@example.com", "Two Pct");
+
+    const preview = await (await fetch(s.origin + "/api/ladder/personal", { headers: { cookie: one } })).json();
+    assert.equal(preview.bankroll, 500);
+    assert.equal(preview.stake1, 5);
+    assert.equal(preview.stake2, 10);
+
+    const startOne = await fetch(s.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie: one, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ action: "start", stakePct: 1 }),
+    });
+    assert.equal(startOne.status, 200);
+    const oneState = await startOne.json();
+    assert.equal(oneState.startingStake, 5);
+    assert.equal(oneState.balance, 5);
+    assert.equal(oneState.targets[0].stake, 5);
+    assert.equal(oneState.targets[0].odds, 1.4);
+    assert.equal(oneState.targets[0].target, 7);
+
+    const startTwo = await fetch(s.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie: two, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ action: "start", stakePct: 2 }),
+    });
+    assert.equal((await startTwo.json()).startingStake, 10);
+
+    await fetch(s.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie: two, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ action: "allow-copy", allowCopy: true }),
+    });
+    await fetch(s.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie: two, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "picks",
+        picks: [{ player: "Walker Kessler", market: "Double-double", line: "Yes", game: "UTA @ LAL" }],
+      }),
+    });
+
+    const boards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
+    assert.equal(boards.tiffany.id, "tiffany_ai");
+    assert.equal(boards.tiffany.level, 4);
+    assert.equal(boards.ladder.length, 0);
+    assert.ok(boards.progress.some((row) => row.displayName === "One Pct"));
+    assert.ok(boards.progress.some((row) => row.displayName === "Two Pct"));
+
+    const followAi = await fetch(s.origin + "/api/ladder/follow", {
+      method: "POST",
+      headers: { cookie: one, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ target: "tiffany_ai", stakePct: 1, autoPrepare: true }),
+    });
+    assert.equal(followAi.status, 200);
+    const followState = await followAi.json();
+    assert.equal(followState.label, "Following: Tiffany_ai (AI Ladders)");
+    assert.equal(followState.stake, 5);
+
+    const followMember = await fetch(s.origin + "/api/ladder/follow", {
+      method: "POST",
+      headers: { cookie: one, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ target: "Two Pct", stakePct: 2, autoPrepare: true }),
+    });
+    assert.equal(followMember.status, 200);
+    assert.match((await followMember.json()).label, /Following: Two Pct/);
+
+    const early = await (await fetch(s.origin + "/api/ladder/auto-slip", { headers: { cookie: one } })).json();
+    assert.equal(early.withinWindow, false);
+    assert.equal(early.prepared, false);
+    assert.equal(early.nextTipUTC, TIP);
+    assert.equal(early.prepAtUTC, "2026-12-20T01:00:00.000Z");
+    assert.equal(early.neverPlacesBets, true);
+  } finally {
+    await s.stop();
+  }
+
+  const late = await startServer({ BLA_TEST_NEXT_SLATE_TIP: TIP, BLA_TEST_NOW: NOW_SOON });
+  try {
+    const cookie = await signup(late.origin, "copyai@example.com", "Copy Ai");
+    await fetch(late.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie, origin: late.origin, "content-type": "application/json" },
+      body: JSON.stringify({ action: "start", stakePct: 1 }),
+    });
+    await fetch(late.origin + "/api/ladder/follow", {
+      method: "POST",
+      headers: { cookie, origin: late.origin, "content-type": "application/json" },
+      body: JSON.stringify({ target: "tiffany_ai", stakePct: 1, autoPrepare: true }),
+    });
+    const slip = await (await fetch(late.origin + "/api/ladder/auto-slip", { headers: { cookie } })).json();
+    assert.equal(slip.withinWindow, true);
+    assert.equal(slip.prepared, true);
+    assert.equal(slip.source, "tiffany_ai");
+    assert.equal(slip.stake, 5);
+    assert.equal(slip.legs[0].player, "Walker Kessler");
+    assert.equal(slip.legs[1].player, "Victor Wembanyama");
+    assert.match(slip.message, /never places real bets automatically/);
+  } finally {
+    await late.stop();
+  }
+});
