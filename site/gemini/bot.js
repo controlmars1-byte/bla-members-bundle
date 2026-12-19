@@ -107,6 +107,13 @@
       ["Days shown", String(history.length || 4)],
     ].map(([label, value]) => `<div class="leg-card"><div class="text-[11px] uppercase text-amber-200 font-extrabold">${esc(label)}</div><div class="text-lg font-black mt-1">${esc(value)}</div></div>`).join("");
     document.getElementById("resulted-bets").innerHTML = pendingSlotHtml(pending, level) + ((resulted.length ? resulted : history.filter((card) => outcomeOf(card) !== "PENDING")).map(cardHtml).join("") || `<p class="text-white">No resulted Ai_Tiffany ladder bets yet.</p>`);
+    if (window.CKLevelCards) window.CKLevelCards.render("tiffany-level-cards", level, tiffany.levelCards, { eligible: tiffany.nftPrizeEligible !== false, title: "AI Tiffany NFT Card Prizes" });
+  }
+
+  function paintYourCards(level, cards, label, eligible) {
+    const levelEl = document.getElementById("your-level");
+    if (levelEl) levelEl.textContent = eligible === true ? `Personal Rocket Ladder Level ${level || 1}` : `Follow / preview ladder Level ${level || 1} · NFT prizes locked`;
+    if (window.CKLevelCards) window.CKLevelCards.render("your-level-cards", level || 1, cards, { eligible: eligible === true, title: label || "Your Bot NFT Card Prizes" });
   }
 
   function paintChoices() {
@@ -301,6 +308,7 @@
     if (["ai-tiffany", "resulted-bets", "your-bot", "leaderboard"].includes(hash)) setTab(hash);
     if (!data.json.yourBot) {
       paintFollow({ following: false });
+      paintYourCards(1, null, "Your Bot NFT Card Prizes · sign in and start from Level 1", false);
       return;
     }
     const you = data.json.yourBot;
@@ -311,6 +319,14 @@
     state.maxStakePct = Number(you.maxStakePct || 2);
     if (you.followTarget) document.getElementById("bot-member").value = you.followTarget;
     document.getElementById("your-cap").textContent = `Bankroll $${Number(you.bankroll || 0).toFixed(2)} · max stake ${you.maxStakePct}% = $${Number(you.maxStake || 0).toFixed(2)}`;
+    const personal = you.personal || {};
+    const following = !!(you.follow && you.follow.following);
+    const followEligible = you.follow && you.follow.prizeEligible === true;
+    if (following && !followEligible) {
+      paintYourCards(you.follow.currentLevel || personal.level || 1, personal.levelCards, "Follow path · NFT prizes locked", false);
+    } else {
+      paintYourCards(personal.level || 1, personal.levelCards, "Your Bot NFT Card Prizes", you.nftPrizeEligible === true);
+    }
     document.querySelectorAll("[data-ladder-pct]").forEach((btn) => {
       btn.disabled = Number(btn.dataset.ladderPct) > Number(you.maxStakePct || 2);
     });

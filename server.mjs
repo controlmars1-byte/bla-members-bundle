@@ -3559,7 +3559,7 @@ async function ckOfficialLadderState(kv2) {
   const saved = await kv2.get("ladder/official") || {};
   const next = { ...saved, level: view.level, done: view.done, source: "Ai_Tiffany", tier: view.tier, updatedAt: saved.updatedAt || new Date().toISOString() };
   if (saved.level !== view.level || saved.done !== view.done) await kv2.set("ladder/official", { ...next, updatedAt: new Date().toISOString() });
-  return { ...view, persisted: true };
+  return { ...view, startedFromLevel: 1, nftPrizeEligible: true, nftPrizeNote: mod.CK_NFT_LEVEL1_ONLY_NOTE, levelCards: mod.ckLevelCardsFor(view.level, { eligible: true }), levelCardSummary: mod.ckLevelCardSummary(view.level, { eligible: true }), persisted: true };
 }
 function ckPersonalLadderView(row, bankroll, currency, official) {
   const stakePct = ckStakePctOf(row && row.stakePct);
@@ -3595,6 +3595,11 @@ function ckPersonalLadderView(row, bankroll, currency, official) {
     prizeEligible: started ? (row && row.prizeEligible !== false && (Number(row && row.joinedAtLevel) || 1) === 1) : null,
     prizeNotice: started ? ckPrizeNotice(Math.max(1, Number(row && row.joinedAtLevel) || 1), row && row.prizeEligible !== false && (Number(row && row.joinedAtLevel) || 1) === 1) : null,
     targets: official && started ? official.ckLevelTargets(startingStake) : [],
+    startedFromLevel: started ? Math.max(1, Math.min(10, Number(row && row.joinedAtLevel) || 1)) : null,
+    nftPrizeEligible: started ? (row && row.prizeEligible !== false && (Number(row && row.joinedAtLevel) || 1) === 1) : false,
+    nftPrizeNote: official && official.CK_NFT_LEVEL1_ONLY_NOTE ? official.CK_NFT_LEVEL1_ONLY_NOTE : "",
+    levelCards: official && official.ckLevelCardsFor ? official.ckLevelCardsFor(level, { eligible: started && (row && row.prizeEligible !== false && (Number(row && row.joinedAtLevel) || 1) === 1) }) : [],
+    levelCardSummary: official && official.ckLevelCardSummary ? official.ckLevelCardSummary(level, { eligible: started && (row && row.prizeEligible !== false && (Number(row && row.joinedAtLevel) || 1) === 1) }) : null,
     neverPlacesBets: true,
   };
 }
@@ -3945,6 +3950,11 @@ async function handleBotApi(req, route, m, user, kv2, now) {
     twoLegParlay: parlayCard && Array.isArray(parlayCard.legs) && parlayCard.legs.length === 2 ? parlayCard : null,
     pendingBet: parlayCard,
     minCombinedOdds: official.minCombinedOdds || 1.5,
+    startedFromLevel: 1,
+    nftPrizeEligible: true,
+    nftPrizeNote: official.nftPrizeNote,
+    levelCards: official.levelCards,
+    levelCardSummary: official.levelCardSummary,
     neverPlacesBets: true
   };
   if (route === "bot-hub" && m === "GET" && guest) return json2(200, { tiffany, yourBot: null, guest: true, neverPlacesBets: true });
@@ -3965,6 +3975,8 @@ async function handleBotApi(req, route, m, user, kv2, now) {
     personal,
     follow,
     followedLadder: await ckFollowedLadderView(kv2, follow, official),
+    nftPrizeEligible: personal.nftPrizeEligible === true,
+    nftPrizeNote: personal.nftPrizeNote,
     slip: { ...slip, stake: Math.min(Number(slip.stake) || 0, cap.maxStake) },
     neverPlacesBets: true
   };

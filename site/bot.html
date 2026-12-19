@@ -6,6 +6,7 @@
   <title>COURT KINGZ — Bot</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
+  <link rel="stylesheet" href="/gemini/level-cards.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
@@ -149,6 +150,7 @@
         </div>
         <button type="button" class="px-4 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950" data-follow-bet="tiffany_ai">Follow Bet</button>
       </div>
+      <div id="tiffany-level-cards" class="ck-level-cards mt-3"></div>
       <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mt-4">Last 3 Ladder Props</h3>
       <div id="tiffany-last-three" class="mt-2 flex flex-col gap-2"></div>
       <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-200 mt-4">Two-Leg Parlay Unit Bet</h3>
@@ -174,6 +176,8 @@
       <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Your Bot</p>
       <h2 class="text-xl font-black text-white mt-1">Your Bot</h2>
       <p id="your-cap" class="text-sm text-white mt-2">Sign in to use your bankroll and max stake cap.</p>
+      <p id="your-level" class="text-sm text-white mt-2">Personal Rocket Ladder Level 1</p>
+      <div id="your-level-cards" class="ck-level-cards mt-3"></div>
       <section id="followed-ladder" class="leg-card mt-3" hidden>
         <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">Followed Rocket Ladder</p>
         <p id="followed-ladder-level" class="text-lg font-black text-white mt-1"></p>
@@ -306,6 +310,7 @@
     </section>
   </main>
 
+  <script src="/gemini/level-cards.js" defer></script>
   <script src="/gemini/bot.js" defer></script>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-nav.js" defer></script>
