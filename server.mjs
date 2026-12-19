@@ -4684,6 +4684,35 @@ async function api(req, res) {
   res.writeHead(out.status, h);
   res.end(rawBuf);
 }
+async function signedInMember(req) {
+  try {
+    const cfg = configFromEnv((k) => process.env[k]);
+    const headers = {
+      get: (name) => {
+        const key = String(name || "").toLowerCase();
+        const value = req.headers[key];
+        if (value == null) return null;
+        return Array.isArray(value) ? value.join("; ") : String(value);
+      }
+    };
+    const user = await userFrom({ headers }, cfg, Math.floor(Date.now() / 1000));
+    return !!(user && Array.isArray(user.roles) && user.roles.includes("member"));
+  } catch {
+    return false;
+  }
+}
+async function servePublicPage(req, res, head) {
+  const u = new URL(req.url || "/", "http://x");
+  const clean = (u.pathname.replace(/\/+$/, "") || "/");
+  if (clean === "/landing" || clean === "/landing.html") {
+    return serveStatic("/landing.html", req, res, head);
+  }
+  if (clean === "/") {
+    const signedIn = await signedInMember(req);
+    return serveStatic(signedIn ? "/index.html" : "/landing.html", req, res, head);
+  }
+  return serveStatic(u.pathname, req, res, head);
+}
 async function serveStatic(pathname, req, res, head) {
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
   if (blockLolnbaInternals(p) || /^court-kings\/(nba-stats-server|pipeline|scorecard-server)\.mjs$/i.test(p.replace(/^\/+/, ""))) {
@@ -4760,7 +4789,7 @@ var blaServer = http.createServer((req, res) => {
     res.end();
     return;
   }
-  serveStatic(u.pathname, req, res, req.method === "HEAD").catch(done);
+  servePublicPage(req, res, req.method === "HEAD").catch(done);
 });
 async function blaBoot() {
   const url = process.env.DATABASE_URL;

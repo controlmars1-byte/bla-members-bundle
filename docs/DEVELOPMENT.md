@@ -1,6 +1,13 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (native Court Kingz accounts and PostgreSQL user-state sync). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (public Court Kingz landing page). Keep this file current: update it in the same PR as your change.
+
+## Public landing page — 19 Dec 2026
+
+- Unauthenticated visitors to `/` now see the public Court Kingz landing page (`site/landing.html`). Signed-in members visiting `/` still open the member dashboard.
+- `/landing` always serves the landing page, including for signed-in members who want to preview it. `Sign In` goes to `/login`, `Join Free` / `Get Started Free` go to `/signup`, and log out returns to `/`.
+- `/login` and `/signup` keep the native account screens from the member app.
+- Public pricing on the landing page is Free Membership (`$0` / Free to Join) plus Tiffany AI Tips (`$9.99` / month).
 
 ## Native accounts and PostgreSQL user state — 19 Dec 2026
 

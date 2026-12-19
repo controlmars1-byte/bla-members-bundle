@@ -1,3 +1,5 @@
 # Member site routes
 /admin*  /  302
+/landing  /landing.html  200
+/landing/  /landing.html  200
 /*  /index.html  200

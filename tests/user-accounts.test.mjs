@@ -57,7 +57,7 @@ async function startServer(extra = {}) {
 test("native signup, login, session, logout and user-scoped state", async () => {
   const s = await startServer();
   try {
-    const home = await fetch(s.origin + "/");
+    const home = await fetch(s.origin + "/login");
     const html = await home.text();
     assert.equal(home.status, 200);
     assert.match(html, /foundations\/accounts\.js/);

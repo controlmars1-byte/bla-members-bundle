@@ -209,7 +209,7 @@
       const url = String(args[0] && args[0].url ? args[0].url : args[0] || "");
       if (url.includes("/api/auth/logout") && res.ok) {
         session = null;
-        showGate(true);
+        location.assign("/");
       }
       return res;
     };

@@ -1,7 +1,7 @@
 /* Black Label Ai app shell cache. API responses and user data are never cached. */
 const CACHE_PREFIX = "bla-app-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v4";
-const SHELL = ["/", "/index.html"];
+const CACHE_NAME = CACHE_PREFIX + "v5";
+const SHELL = ["/index.html", "/landing.html", "/landing.css", "/landing.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -30,10 +30,18 @@ self.addEventListener("fetch", (event) => {
       fetch(request).then((response) => {
         if (response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("/index.html", copy));
+          const path = url.pathname.replace(/\/+$/, "") || "/";
+          const key = path === "/landing" || path === "/landing.html" ? "/landing.html" : path === "/" ? null : "/index.html";
+          if (key) caches.open(CACHE_NAME).then((cache) => cache.put(key, copy));
         }
         return response;
-      }).catch(async () => (await caches.match("/index.html")) || (await caches.match("/")) || Response.error())
+      }).catch(async () => {
+        const path = url.pathname.replace(/\/+$/, "") || "/";
+        if (path === "/" || path === "/landing" || path === "/landing.html") {
+          return (await caches.match("/landing.html")) || Response.error();
+        }
+        return (await caches.match("/index.html")) || Response.error();
+      })
     );
     return;
   }
