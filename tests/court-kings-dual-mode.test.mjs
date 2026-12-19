@@ -389,6 +389,53 @@ test('UI & stylesheet invariants: ck-prism.css linked last after header-fit.css,
   assert.match(boardCss, /\.cks-zone-readout\s*\{[^}]*font-size:\s*0\.87rem/);
 });
 
+test('Court Kings shortcuts bar has no label and Filters & sorting lists Sort by above Category', () => {
+  const boardJs = readFileSync(join(ROOT, 'site/court-kings/board.js'), 'utf8');
+  const boardCss = readFileSync(join(ROOT, 'site/court-kings/board.css'), 'utf8');
+
+  assert.doesNotMatch(boardJs, /cks-qs-label/);
+  assert.doesNotMatch(boardJs, /Shortcuts:/);
+  assert.doesNotMatch(boardJs, /Quick start:/);
+  assert.match(boardJs, /class="cks-qs-chip/);
+  assert.match(boardJs, /All upcoming games/);
+  assert.match(boardJs, /Top 50 scorers/);
+  assert.doesNotMatch(boardCss, /\.cks-qs-label/);
+
+  const beginnerFilters = boardJs.slice(
+    boardJs.indexOf('function renderBeginnerFiltersHtml'),
+    boardJs.indexOf('function renderProFiltersHtml')
+  );
+  const proFilters = boardJs.slice(
+    boardJs.indexOf('function renderProFiltersHtml'),
+    boardJs.indexOf('function renderFiltersSectionsHtml')
+  );
+  for (const [label, html] of [['beginner', beginnerFilters], ['pro', proFilters]]) {
+    const sortAt = html.indexOf("renderCollapsibleSection('s02', '07', 'Sort by'");
+    const categoryAt = html.indexOf("renderCollapsibleSection('s01', '01', 'Category'");
+    assert.ok(sortAt > 0 && categoryAt > sortAt, `${label} Filters & sorting lists Sort by directly above Category`);
+    assert.match(html, /data-act="sort-select"/);
+  }
+});
+
+test('Court Kings Prop breakdown header drops Back and the flick hint while keeping close paths', () => {
+  const boardJs = readFileSync(join(ROOT, 'site/court-kings/board.js'), 'utf8');
+  const boardCss = readFileSync(join(ROOT, 'site/court-kings/board.css'), 'utf8');
+
+  assert.doesNotMatch(boardJs, /Flick across to close/);
+  assert.doesNotMatch(boardJs, /cks-swipe-hint/);
+  assert.doesNotMatch(boardJs, /‹ Back/);
+  assert.doesNotMatch(boardJs, /cks-drawer-close"/);
+  assert.match(boardJs, /Prop breakdown/);
+  assert.match(boardJs, /aria-label="Save to Watchlist"/);
+  assert.match(boardJs, /data-act="close-drawer"/);
+  assert.match(boardJs, /ev\.key === 'Escape'/);
+  assert.match(boardJs, /window\.addEventListener\('keydown', onKeyDown\)/);
+  assert.match(boardJs, /data-mobile-swipe-drawer="1"/);
+  assert.match(boardJs, /popstate/);
+  assert.doesNotMatch(boardCss, /\.cks-swipe-hint/);
+  assert.doesNotMatch(boardCss, /\.cks-drawer-close \{/);
+});
+
 test('Court Kings top-prop results button stays exact lowercase and keeps matching labels', () => {
   const boardJs = readFileSync(join(ROOT, 'site/court-kings/board.js'), 'utf8');
   const scorecardJs = readFileSync(join(ROOT, 'site/court-kings/scorecard.js'), 'utf8');
