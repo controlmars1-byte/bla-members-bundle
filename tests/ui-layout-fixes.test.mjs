@@ -139,6 +139,17 @@ test("ck-nav guards duplicate header binding and debounces its observer", () => 
   assert.doesNotMatch(navJs, /observe\(\s*document\.documentElement,\s*\{\s*childList:\s*true,\s*subtree:\s*true\s*\}/);
 });
 
+test("Emerald Glass keeps backdrop blur off repeating rows and the filters portal", () => {
+  const glass = readFileSync(join(ROOT, "site/theme/ck-emerald-glass.css"), "utf8");
+  const emerald = readFileSync(join(ROOT, "site/gemini/ck-emerald.css"), "utf8");
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-topbar,[\s\S]*backdrop-filter: blur\(8px\)/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-root,[\s\S]*html \.cks-filters-portal,[\s\S]*backdrop-filter: none !important/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-card,/);
+  assert.doesNotMatch(glass, /backdrop-filter: blur\(16px\)/);
+  assert.match(emerald, /\.ck-glass \{[\s\S]*backdrop-filter: blur\(8px\)/);
+  assert.doesNotMatch(emerald, /backdrop-filter: blur\(18px\)/);
+});
+
 test("closed .ck-nav-drawer cannot intercept clicks", () => {
   const navCss = readFileSync(join(ROOT, "site/gemini/ck-emerald.css"), "utf8");
   const shellCss = readFileSync(join(ROOT, "site/public-shell.css"), "utf8");
