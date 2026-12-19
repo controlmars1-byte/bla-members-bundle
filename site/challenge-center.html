@@ -207,6 +207,12 @@
       </div>
     </header>
 
+    <div class="glass-card rounded-2xl p-1.5 flex gap-2" role="tablist" aria-label="Challenge Center views">
+      <button type="button" role="tab" id="tab-ladder" data-cc-tab="ladder" aria-selected="true" aria-controls="panel-ladder" class="flex-1 min-h-[42px] rounded-xl font-extrabold uppercase tracking-wider text-xs bg-emerald-500/20 border border-emerald-400/40 text-white">Ladder</button>
+      <button type="button" role="tab" id="tab-leaderboard" data-cc-tab="leaderboard" aria-selected="false" aria-controls="panel-leaderboard" class="flex-1 min-h-[42px] rounded-xl font-extrabold uppercase tracking-wider text-xs border border-white/10 text-slate-300">Leaderboard</button>
+    </div>
+
+    <section id="panel-ladder" role="tabpanel" aria-labelledby="tab-ladder">
     <!-- MAIN GRID: LEFT PANEL + 3D VIEWPORT -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
 
@@ -310,7 +316,8 @@
       </aside>
 
       <!-- CENTER MAIN VIEWPORT: THREE.JS 3D CANVAS -->
-      <section class="lg:col-span-9 glass-card rounded-2xl p-3 flex flex-col gap-2.5">
+      <div id="ladder-arena-slot" class="lg:col-span-9">
+      <section id="ladder-arena" class="glass-card rounded-2xl p-3 flex flex-col gap-2.5" data-testid="leaderboard-3d-climb">
         <div class="flex flex-wrap items-center justify-between gap-2 px-1">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
@@ -366,13 +373,76 @@
           </div>
         </div>
       </section>
+      </div>
     </div>
+    </section>
+
+    <section id="panel-leaderboard" role="tabpanel" aria-labelledby="tab-leaderboard" hidden>
+      <section class="glass-card rounded-2xl overflow-hidden" data-testid="challenge-leaderboard-tab">
+        <div class="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">Live NBA Leaderboard</h2>
+          </div>
+          <p class="text-[11px] font-semibold text-emerald-300">Your live climb updates your row highlight in real time</p>
+        </div>
+        <div class="px-4 pt-3">
+          <h3 class="text-sm font-extrabold text-amber-300">10-Level Ladder Rankings</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/5 bg-slate-950/40">
+                <th class="py-3 px-4 font-bold">Rank</th>
+                <th class="py-3 px-4 font-bold">Player</th>
+                <th class="py-3 px-4 font-bold">Current Level</th>
+                <th class="py-3 px-4 font-bold">Points</th>
+                <th class="py-3 px-4 font-bold">Win Streak</th>
+                <th class="py-3 px-4 font-bold text-right">Est. Payout</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body" class="divide-y divide-white/5 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+      <div id="leaderboard-arena-slot" class="mt-4"></div>
+    </section>
 
     <p class="text-center text-xs font-bold uppercase tracking-wider">
       <a href="/leaderboard" class="text-emerald-300">Open Live NBA Leaderboard &amp; Ladder Rankings →</a>
     </p>
 
   </div>
+
+  <script>
+    (function () {
+      function placeArena(tab) {
+        const arena = document.getElementById("ladder-arena");
+        const slot = document.getElementById(tab === "leaderboard" ? "leaderboard-arena-slot" : "ladder-arena-slot");
+        if (arena && slot && arena.parentElement !== slot) slot.appendChild(arena);
+      }
+      function setTab(tab) {
+        const next = tab === "leaderboard" ? "leaderboard" : "ladder";
+        document.querySelectorAll("[data-cc-tab]").forEach((btn) => {
+          const on = btn.dataset.ccTab === next;
+          btn.setAttribute("aria-selected", on ? "true" : "false");
+          btn.classList.toggle("bg-emerald-500/20", on);
+          btn.classList.toggle("border-emerald-400/40", on);
+          btn.classList.toggle("text-white", on);
+        });
+        document.getElementById("panel-ladder").hidden = next !== "ladder";
+        document.getElementById("panel-leaderboard").hidden = next !== "leaderboard";
+        placeArena(next);
+        const hash = next === "leaderboard" ? "#leaderboard" : "";
+        if ((location.hash || "") !== hash) history.replaceState(null, "", "/challenge-center" + hash);
+        window.dispatchEvent(new Event("resize"));
+      }
+      document.querySelectorAll("[data-cc-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => setTab(btn.dataset.ccTab));
+      });
+      setTab(/leaderboard/i.test(location.hash || "") ? "leaderboard" : "ladder");
+    })();
+  </script>
 
   <!-- THREE.JS r170 3D APPLICATION LOGIC -->
   <script type="module">

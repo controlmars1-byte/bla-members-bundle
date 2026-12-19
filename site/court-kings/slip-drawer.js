@@ -257,7 +257,7 @@ export function mountGlobalCourtKingsSlip() {
   const render = () => {
     const { items, open, stake } = ctrl.getState();
     // Hide floating pill on login screen when member shell isn't mounted
-    const inMemberShell = Boolean(document.querySelector('.mb-top'));
+    const inMemberShell = Boolean(document.querySelector('.mb-top')) && !document.documentElement.classList.contains('ck-guest');
     host.hidden = !inMemberShell;
     if (!inMemberShell) return;
 
@@ -449,7 +449,7 @@ export function mountGlobalCourtKingsSlip() {
   window.addEventListener('ck:experience-mode', render);
   window.addEventListener('storage', render);
   const obs = new MutationObserver(() => {
-    const hasShell = Boolean(document.querySelector('.mb-top'));
+    const hasShell = Boolean(document.querySelector('.mb-top')) && !document.documentElement.classList.contains('ck-guest');
     if (host.hidden === hasShell) render();
   });
   obs.observe(document.body, { childList: true, subtree: true });

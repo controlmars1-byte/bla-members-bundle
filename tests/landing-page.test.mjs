@@ -45,8 +45,10 @@ async function startServer() {
 }
 
 function assertLanding(html) {
+  assert.match(html, /RULE THE COURT\./);
   assert.match(html, /EVERY COURT HAS A/);
   assert.match(html, /KING\./);
+  assert.doesNotMatch(html, /CLIMB THE LADDER/);
   assert.match(html, /\/brand\/ck-logo\.png/);
   assert.match(html, /href="\/sign-in"/);
   assert.doesNotMatch(html, /href="\/login"/);
@@ -185,6 +187,8 @@ test("landing source files keep the approved public copy", () => {
   const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   assertLanding(html);
   assert.match(html, /\/brand\/ck-logo\.png/);
+  assert.doesNotMatch(html, /Free Prop Stats, Ladder Challenge leaderboards, and AI Watching levels/);
+  assert.doesNotMatch(html, /Tiffany AI 2-leg parlays unlock at \$9\.99\/mo after you sign in/);
   const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
   assert.match(accounts, /location\.assign\("\/dashboard"\)/);
   assert.match(accounts, /account-avatar-picker/);

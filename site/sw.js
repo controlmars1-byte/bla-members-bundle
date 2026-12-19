@@ -1,7 +1,7 @@
 /* Black Label Ai app shell cache. API responses and user data are never cached. */
 const CACHE_PREFIX = "bla-app-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v6";
-const SHELL = ["/index.html", "/landing.html", "/landing.css", "/landing.js"];
+const CACHE_NAME = CACHE_PREFIX + "v8";
+const SHELL = ["/index.html", "/landing.html", "/landing.css", "/landing.js", "/challenge-center.html", "/challenge-center.css", "/challenge-center.js", "/leaderboard.html", "/ck-leaders-board.js", "/ck-leaders-board.css", "/vendor/three.module.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -32,7 +32,9 @@ self.addEventListener("fetch", (event) => {
           const copy = response.clone();
           const path = url.pathname.replace(/\/+$/, "") || "/";
           const landing = path === "/" || path === "/home" || path === "/landing" || path === "/landing.html";
-          const key = landing ? "/landing.html" : "/index.html";
+          const challenge = path === "/challenge-center";
+          const leaders = path === "/leaderboard" || path === "/leaders";
+          const key = landing ? "/landing.html" : challenge ? "/challenge-center.html" : leaders ? "/leaderboard.html" : "/index.html";
           if (key) caches.open(CACHE_NAME).then((cache) => cache.put(key, copy));
         }
         return response;
@@ -40,6 +42,12 @@ self.addEventListener("fetch", (event) => {
         const path = url.pathname.replace(/\/+$/, "") || "/";
         if (path === "/" || path === "/home" || path === "/landing" || path === "/landing.html") {
           return (await caches.match("/landing.html")) || Response.error();
+        }
+        if (path === "/challenge-center") {
+          return (await caches.match("/challenge-center.html")) || Response.error();
+        }
+        if (path === "/leaderboard" || path === "/leaders") {
+          return (await caches.match("/leaderboard.html")) || Response.error();
         }
         return (await caches.match("/index.html")) || Response.error();
       })
