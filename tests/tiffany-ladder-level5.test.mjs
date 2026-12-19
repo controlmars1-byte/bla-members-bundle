@@ -55,6 +55,7 @@ test("Bot tab keeps Tiffany last 3 props and drops the duplicate pending picks s
   assert.match(html, /Last 3 Ladder Props/);
   assert.match(html, /Two-Leg Parlay Unit Bet/);
   assert.match(html, /data-box="your-bot"/);
+  assert.match(html, /Rocket Ladder Leaderboard/);
   assert.doesNotMatch(html, /Pending Picks/);
   assert.doesNotMatch(html, /tiffany-pending/);
   assert.doesNotMatch(js, /tiffany-pending/);

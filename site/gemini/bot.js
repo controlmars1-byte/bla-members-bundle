@@ -10,7 +10,7 @@
     bankroll: 0,
     maxStakePct: 2,
     tiffany: {},
-    boards: { progress: [], ladder: [], tiffany: null, ladderLeaders: [] },
+    boards: { progress: [], ladder: [], tiffany: null, ladderLeaders: [], activeClimbers: [], allTimeFinishers: [] },
   };
 
   function esc(value) {
@@ -96,7 +96,10 @@
     const pending = tiffany.pendingSlot || (tiffany.lastThreeProps || []).find((card) => outcomeOf(card) === "PENDING") || tiffany.pendingBet;
     const resultedProps = (tiffany.lastThreeProps || []).filter((card) => outcomeOf(card) !== "PENDING");
     document.getElementById("tiffany-last-three").innerHTML = pendingSlotHtml(pending, level) + (resultedProps.map(cardHtml).join("") || "");
-    document.getElementById("tiffany-parlay").innerHTML = pendingSlotHtml(pending, level);
+    const parlay = tiffany.twoLegParlay;
+    document.getElementById("tiffany-parlay").innerHTML = parlay
+      ? cardHtml(parlay)
+      : `<p class="text-white">No published two-leg parlay yet.</p>`;
     const history = tiffany.betHistory || tiffany.days || [];
     const resulted = tiffany.resultedBets || history.filter((card) => ["HIT", "LOST", "MISS"].includes(outcomeOf(card)));
     const hits = resulted.filter((card) => outcomeOf(card) === "HIT").length;
@@ -147,7 +150,7 @@
     const status = document.getElementById("lb-follow-status");
     const notice = document.getElementById("lb-prize-notice");
     if (banner) banner.textContent = follow && follow.following
-      ? `${label}${follow.prizeNotice ? " · " + follow.prizeNotice : ""}`
+      ? `${label}${follow.coins != null ? " · " + Number(follow.coins).toFixed(2) + " coins" : ""}${follow.prizeNotice ? " · " + follow.prizeNotice : ""}`
       : "Not following. Opt in to Follow AI Tiffany or tap a ranked member.";
     if (status) status.textContent = label;
     if (notice) {
@@ -202,9 +205,55 @@
           </div>`).join("")
         : `<p class="text-white">No active Rocket Ladder members yet.</p>`;
     }
+    paintRocketBoard();
+    bindMemberButtons();
+  }
+
+  async function refreshRocketBoard() {
+    const boards = await api("/api/public/leaderboards");
+    if (!boards.ok) return;
+    state.boards = {
+      ...state.boards,
+      progress: boards.json.progress || [],
+      ladder: boards.json.ladder || [],
+      tiffany: boards.json.tiffany || null,
+      ladderLeaders: boards.json.ladderLeaders || [],
+      activeClimbers: boards.json.activeClimbers || [],
+      allTimeFinishers: boards.json.allTimeFinishers || [],
+    };
+    paintBoards();
+    const data = await api("/api/bot-hub");
+    if (data.ok) paintTiffany(data.json.tiffany || {});
+  }
+
+  function bindMemberButtons() {
     document.querySelectorAll("[data-member-id]").forEach((btn) => {
       btn.addEventListener("click", () => openMember(btn.dataset.memberId));
     });
+  }
+
+  function paintRocketBoard() {
+    const climbersEl = document.getElementById("rocket-active-climbers");
+    const finishersEl = document.getElementById("rocket-all-time-finishers");
+    if (!climbersEl || !finishersEl) return;
+    const climbers = state.boards.activeClimbers || [];
+    const finishers = state.boards.allTimeFinishers || [];
+    const followBtn = (row) => `<button type="button" class="px-3 py-2 rounded-xl text-[11px] font-black uppercase bg-emerald-500 text-slate-950" data-follow-coins="${esc(row.id)}" data-follow-level="${esc(row.level || 1)}">Follow</button>`;
+    climbersEl.innerHTML = climbers.length
+      ? climbers.map((row) => `<div class="leg-card flex items-center justify-between gap-3">
+          <div>${memberButton(row)}<div class="text-[12px] text-emerald-200 mt-1">Level ${esc(row.level)} / ${esc(row.ladderTotal || 10)}${row.tier ? " · " + esc(row.tier) : ""}</div></div>
+          ${followBtn(row)}
+        </div>`).join("")
+      : `<p class="text-white">No members are on Levels 7–10 yet.</p>`;
+    finishersEl.innerHTML = finishers.length
+      ? finishers.map((row) => `<div class="leg-card flex items-center justify-between gap-3">
+          <div><span class="text-emerald-300 font-extrabold mr-2">#${esc(row.rank)}</span>${memberButton(row)}<div class="text-[12px] text-emerald-200 mt-1">Level ${esc(row.level || 1)} · ${esc(Number(row.coins || 0).toFixed(2))} coins</div></div>
+          <div class="flex items-center gap-2">
+            <span class="runs-pill">${esc(row.runsBadge || ((row.completedLadders || 0) + "×"))} · ${esc(row.runsLabel || ((row.completedLadders || 0) + " runs"))}</span>
+            ${followBtn(row)}
+          </div>
+        </div>`).join("")
+      : `<p class="text-white">No completed Level 10 runs yet.</p>`;
   }
 
   function paintDrawer(card) {
@@ -286,6 +335,7 @@
     });
     document.getElementById("follow-bet-panel").hidden = true;
     paintFollow(res.json);
+    await refreshRocketBoard();
     boot();
   }
 
@@ -299,6 +349,8 @@
         ladder: boards.json.ladder || [],
         tiffany: boards.json.tiffany || null,
         ladderLeaders: boards.json.ladderLeaders || [],
+        activeClimbers: boards.json.activeClimbers || [],
+        allTimeFinishers: boards.json.allTimeFinishers || [],
       };
       paintBoards();
       const rows = state.boards.progress || [];
@@ -374,6 +426,20 @@
   document.querySelectorAll("[data-ladder-pct]").forEach((btn) => btn.addEventListener("click", () => { state.ladderPct = Number(btn.dataset.ladderPct) === 2 ? 2 : 1; paintChoices(); }));
 
   document.body.addEventListener("click", async (event) => {
+    const coinsBtn = event.target.closest("[data-follow-coins]");
+    if (coinsBtn) {
+      const res = await api("/api/ladder/follow", "POST", { target: coinsBtn.dataset.followCoins, coins: 100, autoPrepare: true });
+      if (res.status === 401) { location.assign("/sign-in"); return; }
+      if (!res.ok) {
+        const banner = document.getElementById("follow-banner");
+        if (banner) banner.textContent = res.json.error || "Could not follow.";
+        return;
+      }
+      paintFollow(res.json);
+      await refreshRocketBoard();
+      boot();
+      return;
+    }
     const followBtn = event.target.closest("[data-follow-bet]");
     if (!followBtn) return;
     const target = followBtn.dataset.followBet;
@@ -392,6 +458,7 @@
     const res = await api("/api/ladder/follow", "POST", { action: "unfollow" });
     if (res.status === 401) { location.assign("/sign-in"); return; }
     paintFollow(res.json || { following: false });
+    refreshRocketBoard().catch(() => {});
   });
 
   document.getElementById("bot-save")?.addEventListener("click", async () => {
@@ -421,7 +488,10 @@
     const status = document.getElementById("bot-status");
     if (res.status === 401) { location.assign("/sign-in"); return; }
     status.textContent = res.ok ? "Bot paths saved. Review-only slips never place real bets." : (res.json.error || "Could not save bot paths.");
-    if (res.ok) boot();
+    if (res.ok) {
+      boot();
+      refreshRocketBoard().catch(() => {});
+    }
   });
 
   paintChoices();

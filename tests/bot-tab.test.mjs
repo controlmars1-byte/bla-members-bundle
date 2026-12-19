@@ -80,8 +80,16 @@ test("bot page, nav, and tabbed layout are published", async () => {
   assert.match(html, /Full Resulted Bets History/);
   assert.match(html, /Ladder Leaderboard/);
   assert.match(html, /your-bot-ladder-board/);
+  assert.match(html, /Rocket Ladder Leaderboard/);
+  assert.match(html, /Active Climbers/);
+  assert.match(html, /Top 10 All-Time Finishers/);
+  assert.match(html, /data-rocket-ladder-board/);
   assert.doesNotMatch(html, /Current pending/);
   assert.match(html, /member-name-btn|data-member-id/);
+  assert.match(js, /data-follow-coins/);
+  assert.match(js, /coins: 100/);
+  assert.match(js, /refreshRocketBoard/);
+  assert.match(js, /CKLiveRefresh/);
   assert.doesNotMatch(html, /id="step-pills"/);
   assert.doesNotMatch(html, /sound-toggle/);
   assert.match(js, /\/api\/public\/follow-card/);
@@ -106,8 +114,12 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.match(body, /Rocket Ladder Level 5/);
     assert.match(body, /Last 3 Ladder Props/);
     assert.match(body, /Two-Leg Parlay Unit Bet/);
+    assert.match(body, /Rocket Ladder Leaderboard/);
+    assert.match(body, /Active Climbers/);
+    assert.match(body, /Top 10 All-Time Finishers/);
     assert.doesNotMatch(body, /Pending Picks/);
     assert.doesNotMatch(body, /tiffany-pending/);
+    assert.doesNotMatch(body, /Current pending picks/);
     assert.doesNotMatch(readFileSync(join(ROOT, "site/gemini/bot.js"), "utf8"), /tiffany-pending|pendingPicks/);
     const api = await (await fetch(s.origin + "/api/bot-hub")).json();
     assert.equal(api.tiffany.level, 5);
@@ -313,6 +325,8 @@ test("unit leaderboard lists members and ladder leaderboard stays Level 10 only 
     assert.ok(Array.isArray(boards.ladderLeaders));
     assert.equal(boards.ladderLeaders[0].id, "tiffany_ai");
     assert.equal(boards.ladderLeaders[0].level, 5);
+    assert.ok(Array.isArray(boards.activeClimbers));
+    assert.ok(Array.isArray(boards.allTimeFinishers));
   } finally {
     await s.stop();
   }
@@ -470,6 +484,110 @@ test("Rocket Ladder submissions reject combined odds under $1.50", async () => {
       }),
     });
     assert.equal(botOk.status, 200);
+  } finally {
+    await s.stop();
+  }
+});
+
+async function climbLadder(origin, cookie, wins, odds = 1.5) {
+  const started = await fetch(origin + "/api/ladder/personal", {
+    method: "POST",
+    headers: { cookie, origin, "content-type": "application/json" },
+    body: JSON.stringify({ action: "start", stakePct: 1 }),
+  });
+  assert.equal(started.status, 200);
+  for (let i = 0; i < wins; i++) {
+    const rec = await fetch(origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie, origin, "content-type": "application/json" },
+      body: JSON.stringify({ action: "record", result: "WON", odds }),
+    });
+    assert.equal(rec.status, 200);
+  }
+}
+
+test("Rocket Ladder board ranks Level 7-10 climbers and all-time finishers, and Follow starts 100 coins", async () => {
+  const s = await startServer();
+  try {
+    const climber7 = await signup(s.origin, "climb7@example.com", "Climb Seven", 2);
+    const climber9 = await signup(s.origin, "climb9@example.com", "Climb Nine", 2);
+    const finisherA = await signup(s.origin, "finisha@example.com", "Finish Ace", 2);
+    const finisherB = await signup(s.origin, "finishb@example.com", "Finish Boss", 2);
+    const follower = await signup(s.origin, "follow100@example.com", "Follow Coins", 5);
+
+    await climbLadder(s.origin, climber7.cookie, 6);
+    await climbLadder(s.origin, climber9.cookie, 8);
+    await climbLadder(s.origin, finisherA.cookie, 10);
+    await climbLadder(s.origin, finisherB.cookie, 11);
+
+    const boards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
+    assert.deepEqual(boards.activeClimbers.map((row) => row.displayName), ["Finish Ace", "Finish Boss", "Climb Nine", "Climb Seven"]);
+    assert.deepEqual(boards.activeClimbers.map((row) => row.level), [10, 10, 9, 7]);
+    assert.equal(boards.allTimeFinishers[0].displayName, "Finish Boss");
+    assert.equal(boards.allTimeFinishers[0].completedLadders, 2);
+    assert.equal(boards.allTimeFinishers[0].runsBadge, "2×");
+    assert.equal(boards.allTimeFinishers[0].runsLabel, "2 runs");
+    assert.equal(boards.allTimeFinishers[1].displayName, "Finish Ace");
+    assert.equal(boards.allTimeFinishers[1].completedLadders, 1);
+    assert.equal(boards.allTimeFinishers[1].runsBadge, "1×");
+
+    const bankroll = await fetch(s.origin + "/api/settings", {
+      method: "PUT",
+      headers: { cookie: follower.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ startBankroll: 2000 }),
+    });
+    assert.equal(bankroll.status, 200);
+
+    const follow = await fetch(s.origin + "/api/ladder/follow", {
+      method: "POST",
+      headers: { cookie: follower.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ target: "Climb Nine", coins: 100, autoPrepare: true }),
+    });
+    assert.equal(follow.status, 200);
+    const followJson = await follow.json();
+    assert.equal(followJson.following, true);
+    assert.equal(followJson.joinedAtLevel, 9);
+    assert.equal(followJson.prizeEligible, false);
+    assert.equal(followJson.nftEligible, false);
+    assert.equal(followJson.startCoins, 100);
+    assert.equal(followJson.coins, 100);
+    assert.match(followJson.prizeNotice, /NFT cards unlock only when following from Level 1/);
+
+    const win = await fetch(s.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie: climber9.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ action: "record", result: "WON", odds: 1.5 }),
+    });
+    assert.equal(win.status, 200);
+    const compounded = await (await fetch(s.origin + "/api/ladder/follow", { headers: { cookie: follower.cookie } })).json();
+    assert.equal(compounded.coins, 150);
+    assert.equal(compounded.prizeEligible, false);
+
+    const capped = await signup(s.origin, "capped100@example.com", "Capped Follow", 2);
+    const cappedFollow = await fetch(s.origin + "/api/ladder/follow", {
+      method: "POST",
+      headers: { cookie: capped.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ target: "Climb Seven", coins: 100 }),
+    });
+    assert.equal(cappedFollow.status, 200);
+    const cappedJson = await cappedFollow.json();
+    assert.equal(cappedJson.startCoins, 10);
+    assert.equal(cappedJson.prizeEligible, false);
+
+    const html = readFileSync(join(ROOT, "site/bot.html"), "utf8");
+    const js = readFileSync(join(ROOT, "site/gemini/bot.js"), "utf8");
+    const center = readFileSync(join(ROOT, "site/challenge-center.html"), "utf8");
+    const centerJs = readFileSync(join(ROOT, "site/gemini/challenge-ladder.js"), "utf8");
+    assert.match(html, /data-follow-coins|Follow/);
+    assert.match(js, /data-follow-coins/);
+    assert.match(center, /Rocket Ladder Leaderboard/);
+    assert.match(centerJs, /data-follow-coins/);
+    assert.match(centerJs, /coins: 100/);
+    assert.match(js, /refreshRocketBoard/);
+    assert.match(js, /CKLiveRefresh/);
+    assert.match(centerJs, /refreshRocketBoard/);
+    assert.match(readFileSync(join(ROOT, "site/gemini/challenge-center.js"), "utf8"), /CKLiveRefresh/);
+    assert.doesNotMatch(center, /Current Pending Picks/);
   } finally {
     await s.stop();
   }
