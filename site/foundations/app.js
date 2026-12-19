@@ -230,7 +230,7 @@ export function mountMemberContent(container, page, navigate) {
   else if (page === 'challenge-guide') cleanView = mountSettings(content, { notify, showAppearance: false });
   else {
     const modules = {
-      'court-kings': () => import('../court-kings/board.js?v=shortcuts-sort-breakdown-2').then(module => module.mountCourtKings),
+      'court-kings': () => import('../court-kings/board.js?v=guest-gates-helper-removed-1').then(module => module.mountCourtKings),
       challenges: () => import('./challenges.js').then(module => module.mountChallenges),
       'three-point-made': () => import('./live-hoop.js').then(module => module.mountLiveHoop),
       'one-way-middling': () => import('./middling-ladder.js').then(module => module.mountMiddlingLadder),

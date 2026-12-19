@@ -1869,17 +1869,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const show3paCompanion = isThreeCat || activeMarket === 'pts' || activeMarket === 'pra';
 
     let companionHtml = '';
-    if (activeMarket === 'all') {
-      companionHtml = `
-        <div class="cks-cat-companion is-hint" data-testid="ck-category-companion">
-          <span>${
-            isBeginner
-              ? 'Tap any 3D category tab above (like 3-Pointers, Points, or REB+AST) to group its Top 50 leaders and best matching filters right here.'
-              : 'Pick a 3D category tab above (e.g. 3PM, PTS, RA) to pair its Top 50 leaderboard and specialist filters here.'
-          }</span>
-        </div>
-      `;
-    } else {
+    if (activeMarket !== 'all') {
       const catMeta = CATEGORY_SHORT_LABELS[activeMarket] || { pro: activeMarket.toUpperCase(), beginner: activeMarket.toUpperCase() };
       const catTitle = isBeginner ? catMeta.beginner : catMeta.pro;
       const lbActive = Boolean(pairedLbCode && ps.leaderboard === pairedLbCode);

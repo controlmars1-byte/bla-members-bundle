@@ -1,6 +1,12 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (public Prop Stats, Ladder Challenge, and Hub). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (guest Props gates and 3D helper removal). Keep this file current: update it in the same PR as your change.
+
+## Guest Props gates and 3D helper removal — 19 Dec 2026
+
+- The Court Kingz Prop Stats Category section no longer shows the dashed helper box that asked visitors to pick a 3D category tab. The 3D tabs, Top 50 leaderboard, and specialist filters still appear after a category is selected.
+- Logged-out visitors on `/dashboard` and `/dashboard#/?member=court-kings` see the props list only. The My Progress box stays hidden until a member is signed in. Add to Slip, slip buttons, the slip drawer, Coins, and Bankroll stay members-only.
+- All AI Watching content is members-only across Props and Challenge Center, including picks, bets, levels, cards, badges, and feeds. Public Challenge Center leaderboards no longer include an AI Watching board.
 
 ## Public Prop Stats, Ladder Challenge, and Hub — 19 Dec 2026
 
@@ -8,7 +14,7 @@ Last updated: 19 Dec 2026 (public Prop Stats, Ladder Challenge, and Hub). Keep t
 - Public top nav is `Home` (`/`), `Props` (`/dashboard#/?member=court-kings`), `Challenge Center` (`/challenge-center`), and `The Hub` (`/hub`). Settings is not in the public top nav. Logged-out visitors see `Sign In` (`/sign-in`). Logged-in members see the notification bell and `Sign Out`.
 - `/dashboard` and `/dashboard#/?member=court-kings` open the existing Court Kingz Prop Stats page for logged-out visitors with no sign-in wall. `/props` redirects to that same Prop Stats URL. `/challenge-center` opens the existing Ladder Challenge page (`#/?member=ladder`). `/hub` opens the existing Hub / Forums page (`#/?member=forums`).
 - `/settings` is member-only: logged-out visits go to `/sign-in`. Signed-in visits open Settings on `/dashboard`. `/app` stays signed-in only.
-- Logged-out visitors do not see the personal progress bar, Coins, Bankroll, AI Watching picks, or Ladder / leaderboard chosen props. `GET /api/public/challenge` returns leaderboard names and levels only. Public Prop Stats strips AI Watching sources. Coins, Bankroll, research, rocket member data, and notifications stay signed-in.
+- Logged-out visitors can view the public Prop Stats list, public Challenge Center leaderboards, and The Hub. They do not see the My Progress box, Add to Slip / slip features, Coins, Bankroll, Settings, the notification bell, or any AI Watching picks, bets, levels, cards, badges, or feeds. `GET /api/public/challenge` returns Ladder Challenge and member rocket levels only. Public Prop Stats strips AI Watching sources. Coins, Bankroll, research, rocket member data, and notifications stay signed-in.
 - The landing page is a single-screen athletic poster: uppercase public nav, a three-line `MASTER / THE ART OF / NBA PROPS` hero, and at most one compact Free `$0` vs Tiffany AI `$9.99` / month strip plus a one-line footer.
 - `site/theme/ck-ground.css` is the shared Court Kingz theme for Home, Props, Challenge Center, The Hub, Sign In, and Sign Up: charcoal/obsidian surfaces, basketball orange `#F06423`, championship gold `#F9D423`, hairline borders, and the same uppercase top nav. Settings stays inside the signed-in dashboard only.
 - Login, signup, and logout accept `Origin` from `https://court-kingz.com`, `https://www.court-kingz.com`, `https://bla-members-backup.onrender.com`, every comma-separated `SITE_ORIGIN`, and the same HTTPS host from `X-Forwarded-Host` or `Host` behind Render.
