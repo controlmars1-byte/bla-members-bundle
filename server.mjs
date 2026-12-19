@@ -3153,15 +3153,15 @@ async function lbBuild(kv2,info) {
       }
     }
     if(earned<=0)continue;
-    const profile=await kv2.get(K.profile(uid))||{};
-    const username=profile.username||"Member";
+    const ident=await ckIdentity(kv2, uid);
+    const username=ident.displayName||"Member";
     const initials=String(username).replace(/^@/,"").slice(0,2).toUpperCase()||"CK";
     const slips=await kv2.get(BK.slips(uid))||[];
     const settled=slips.filter(x=>(x.status==="won"||x.status==="lost")&&x.settledAt).sort((a,b)=>Date.parse(b.settledAt)-Date.parse(a.settledAt));
     const wins=settled.filter(x=>x.status==="won").length, losses=settled.filter(x=>x.status==="lost").length;
     let streak="";
     if(settled.length){const state=settled[0].status;let n=0;for(const x of settled){if(x.status!==state)break;n++;}streak=(state==="won"?"W":"L")+n;}
-    rows.push({uid,username,initials,points:earned,lifetimePoints:lifetime,winPct:wins+losses?Math.round(wins/(wins+losses)*1000)/10:null,streak,settledBets:wins+losses});
+    rows.push({uid,username,initials,avatar:ident.avatar,points:earned,lifetimePoints:lifetime,winPct:wins+losses?Math.round(wins/(wins+losses)*1000)/10:null,streak,settledBets:wins+losses});
   }
   rows.sort((a,b)=>b.points-a.points||b.lifetimePoints-a.lifetimePoints||a.username.localeCompare(b.username)||a.uid.localeCompare(b.uid));
   return rows.map((r,i)=>({...r,rank:i+1,award:i<3?LB_TOP3[i]:null}));
@@ -3232,7 +3232,7 @@ var CK_PUBLIC_LADDER_DAYS = [
   { day: 4, result: "PENDING" }
 ];
 function ckPublicApiRoute(route) {
-  return route === "home" || route === "public/challenge" || route === "forum" || route === "forum/thread" || route === "live-chat" || route === "profile" || route === "court-kings/slate" || route === "court-kings/player-stats" || route === "court-kings/scorecard" || route === "court-kings/headshot" || route === "court-kings/list";
+  return route === "home" || route === "public/challenge" || route === "public/leaderboards" || route === "forum" || route === "forum/thread" || route === "live-chat" || route === "profile" || route === "court-kings/slate" || route === "court-kings/player-stats" || route === "court-kings/scorecard" || route === "court-kings/headshot" || route === "court-kings/list";
 }
 function ckAiWatchingSource(value) {
   return /AI Watching/i.test(String(value || ""));
@@ -3253,8 +3253,8 @@ function ckOfficialLadderLevel() {
   return { done, total, level: complete ? total : Math.min(total, done + 1), complete };
 }
 async function ckPublicName(kv2, id) {
-  const profile = await kv2.get(K.profile(id));
-  return profile && profile.username ? "@" + profile.username : "Member";
+  const ident = await ckIdentity(kv2, id);
+  return ident.displayName || "Member";
 }
 async function handleGuestApi(req, route, m, kv2, deps, now, url) {
   if (m !== "GET") return deny(401, "Sign in required");
@@ -3269,7 +3269,8 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url) {
     for (const id of ids) {
       const levels = blaRocketLevelsOf(await kv2.get(K.rocket(id)));
       const done = Math.min(levels.length, BLA_ROCKET_LEVELS);
-      memberRows.push({ name: await ckPublicName(kv2, id), level: done >= BLA_ROCKET_LEVELS ? BLA_ROCKET_LEVELS : done + 1, total: BLA_ROCKET_LEVELS, done });
+      const ident = await ckIdentity(kv2, id);
+    memberRows.push({ name: ident.displayName, displayName: ident.displayName, avatar: ident.avatar, level: done >= BLA_ROCKET_LEVELS ? BLA_ROCKET_LEVELS : done + 1, total: BLA_ROCKET_LEVELS, done });
     }
     memberRows.sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
     return json2(200, {
@@ -3298,6 +3299,69 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url) {
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
+  if (route === "public/leaderboards") {
+    const TIERS = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
+    const ids = new Set(await kv2.get(K.members) ?? []);
+    for (const raw of ckUsers.keys()) ids.add(CK_ACCOUNT_PREFIX + raw);
+    const progress = [];
+    const ladder = [];
+    for (const id of ids) {
+      const ident = await ckIdentity(kv2, id);
+      const member = await kv2.get(K.member(id));
+      const rec = recordOf(member && member.entries || []);
+      const start = member && member.settings && member.settings.startBankroll || 500;
+      const unitPct = member && member.settings && member.settings.unitPct || 0.02;
+      const unit = Math.max(1, start * unitPct);
+      const propPicks = await kv2.get("props/picks/" + id) || [];
+      let units = 0;
+      let won = 0;
+      let lost = 0;
+      for (const pick of propPicks) {
+        if (pick.result === "WON") {
+          won += 1;
+          units += (pick.units || 0) * Math.max(0, (pick.odds || 1.91) - 1);
+        } else if (pick.result === "LOST") {
+          lost += 1;
+          units -= pick.units || 0;
+        }
+      }
+      if (!propPicks.length) units = rec.pnl != null ? rec.pnl / unit : 0;
+      const decided = won + lost;
+      const strike = decided ? Math.round((won / decided) * 1000) / 10 : rec.strike;
+      const bankroll = start + units * unit;
+      progress.push({
+        displayName: ident.displayName,
+        avatar: ident.avatar,
+        units: Math.round(units * 100) / 100,
+        record: `${won}-${lost}`,
+        bankrollProgress: `${units >= 0 ? "+" : ""}${units.toFixed(2)} U · $${bankroll.toFixed(0)}`,
+        strike,
+      });
+      const personal = await kv2.get("ladder/personal/" + id) || {};
+      const completedLadders = Number(personal.completedLadders) || ((personal.level || 0) >= 10 ? 1 : 0);
+      if (completedLadders < 1) continue;
+      const startCoins = personal.startCoins === 50 || personal.startCoins === 100 ? personal.startCoins : 0;
+      const coins = typeof personal.coins === "number" ? personal.coins : startCoins;
+      ladder.push({
+        displayName: ident.displayName,
+        avatar: ident.avatar,
+        level: 10,
+        tier: "Legend",
+        completedLadders,
+        points: completedLadders,
+        streak: personal.streak ? `${personal.streak}W Streak` : "—",
+        payout: startCoins ? `${coins} Coins` : "—",
+        startCoins,
+        coins,
+      });
+    }
+    progress.sort((a, b) => b.units - a.units || String(a.displayName).localeCompare(b.displayName));
+    ladder.sort((a, b) => b.completedLadders - a.completedLadders || String(a.displayName).localeCompare(b.displayName));
+    return json2(200, {
+      progress: progress.map((row, i) => ({ ...row, rank: i + 1 })),
+      ladder: ladder.map((row, i) => ({ ...row, rank: i + 1, badge: i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : "#" + (i + 1) })),
+    });
+  }
   if (route === "profile") return json2(200, { username: null, readOnly: true, guest: true });
   if (route === "forum") {
     const f = url.searchParams.get("f") || "lines";
@@ -3345,6 +3409,146 @@ async function handle(req, deps) {
     else return deny(401, "Sign in required");
   }
   if (user.roles && user.roles.includes("guest")) return handleGuestApi(req, route, m, kv2, deps, now, url);
+  if (route === "props/picks" || route === "props/picks/settle") {
+    const key = "props/picks/" + user.id;
+    const me = await memberOf(kv2, user, now);
+    const sizing = sizingView(me);
+    const unit = Math.max(0.01, sizing.unit || 10);
+    const bankroll = Math.max(unit, sizing.bankroll || 500);
+    if (route === "props/picks" && m === "GET") {
+      return json2(200, { picks: await kv2.get(key) || [], unit, bankroll });
+    }
+    if (m !== "POST") return deny(405, "POST only");
+    const b = await body(req);
+    const picks = await kv2.get(key) || [];
+    if (route === "props/picks/settle") {
+      const id = str(b.id, 40);
+      const result = String(b.result || "").toUpperCase();
+      if (!["WON", "LOST", "VOID"].includes(result)) return deny(400, "Mark the pick WON, LOST, or VOID.");
+      const next = picks.map((p) => p.id === id ? { ...p, result, settledAt: now.toISOString() } : p);
+      if (!next.some((p) => p.id === id)) return deny(404, "Pick not found.");
+      await kv2.set(key, next);
+      return json2(200, { picks: next });
+    }
+    const player = str(b.player, 80);
+    const market = str(b.market, 40);
+    const side = String(b.side || "over").toLowerCase().startsWith("u") ? "under" : "over";
+    const line = num2(b.line);
+    if (!player || !market || line === null) return deny(400, "Choose a prop with a player, market, and line.");
+    const mode = b.stakeMode === "pct" ? "pct" : "units";
+    const stakeValue = num2(b.stakeValue);
+    if (!(stakeValue > 0)) return deny(400, "Enter a stake in units or as a percent of bankroll.");
+    let units;
+    let pct;
+    if (mode === "pct") {
+      if (stakeValue > 100) return deny(400, "Bankroll percent must be 100 or less.");
+      pct = stakeValue;
+      units = r2((bankroll * (pct / 100)) / unit);
+    } else {
+      units = r2(stakeValue);
+      pct = r2((units * unit / bankroll) * 100);
+    }
+    if (!(units > 0)) return deny(400, "Stake must be more than 0 units.");
+    const odds = num2(b.odds);
+    const pick = {
+      id: "pp" + (picks.length + 1) + "_" + Date.now().toString(36),
+      player, market, side, line,
+      game: str(b.game, 40) || "",
+      odds: odds !== null && odds > 1 ? odds : 1.91,
+      stakeMode: mode,
+      stakeValue,
+      units,
+      pct,
+      result: "PENDING",
+      createdAt: now.toISOString(),
+    };
+    await kv2.set(key, [...picks, pick]);
+    return json2(201, { pick, picks: [...picks, pick] });
+  }
+  if (route === "ladder/personal") {
+    const key = "ladder/personal/" + user.id;
+    const TIERS = [1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 3.0, 3.8, 5.0];
+    const NAMES = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
+    const viewOf = (row) => {
+      const level = Math.max(1, Math.min(10, Number(row && row.level) || 1));
+      const startCoins = row && (row.startCoins === 50 || row.startCoins === 100) ? row.startCoins : 0;
+      const coins = row && typeof row.coins === "number" ? row.coins : startCoins;
+      return {
+        started: !!startCoins,
+        startCoins,
+        level,
+        coins,
+        streak: Number(row && row.streak) || 0,
+        completedLadders: Number(row && row.completedLadders) || 0,
+        tier: NAMES[level - 1],
+        multiplier: TIERS[level - 1],
+      };
+    };
+    if (m === "GET") return json2(200, viewOf(await kv2.get(key)));
+    if (m !== "POST") return deny(405, "GET or POST only");
+    const b = await body(req);
+    const action = b && b.action;
+    let row = await kv2.get(key) || {};
+    if (action === "start") {
+      const startCoins = Number(b.startCoins);
+      if (startCoins !== 50 && startCoins !== 100) return deny(400, "Choose 50 or 100 starting coins. 100 is the maximum.");
+      row = { startCoins, level: 1, coins: startCoins, streak: 0, completedLadders: Number(row.completedLadders) || 0, startedAt: now.toISOString() };
+      await kv2.set(key, row);
+      return json2(200, viewOf(row));
+    }
+    if (!row.startCoins) return deny(409, "Start your personal ladder with 50 or 100 coins first.");
+    if (action === "climb") {
+      if (row.level >= 10) return json2(200, viewOf(row));
+      const next = Math.min(10, (row.level || 1) + 1);
+      const mult = TIERS[next - 1];
+      const completedLadders = (Number(row.completedLadders) || 0) + (next === 10 && row.level < 10 ? 1 : 0);
+      row = { ...row, level: next, streak: (row.streak || 0) + 1, coins: Math.round(row.startCoins * mult), completedLadders };
+      await kv2.set(key, row);
+      return json2(200, viewOf(row));
+    }
+    if (action === "reset") {
+      row = { startCoins: row.startCoins, level: 1, coins: row.startCoins, streak: 0, completedLadders: Number(row.completedLadders) || 0, startedAt: row.startedAt, resetAt: now.toISOString() };
+      await kv2.set(key, row);
+      return json2(200, viewOf(row));
+    }
+    return deny(400, "Unknown ladder action.");
+  }
+  if (route === "account/profile") {
+    if (m === "GET") {
+      const ident = await ckIdentity(kv2, user.id);
+      return json2(200, { ok: true, name: ident.displayName, avatar: ident.avatar, username: ident.username });
+    }
+    if (m !== "PUT") return deny(405, "GET or PUT only");
+    const b = await body(req);
+    const displayName = ckNormDisplay(b && (b.displayName || b.name));
+    if (!displayName) return deny(400, "Enter a display name.");
+    const avatar = ckNormAvatar(b && b.avatar);
+    const rawId = String(user.id).replace(/^ck:/, "");
+    const acct = ckUsers.get(rawId);
+    if (acct) {
+      acct.displayName = displayName;
+      acct.avatar = avatar;
+      await ckSaveUser(acct);
+    }
+    const p = await kv2.get(K.profile(user.id)) ?? {};
+    await kv2.set(K.profile(user.id), { ...p, displayName, avatar, setAt: now.toISOString() });
+    return json2(200, { ok: true, name: displayName, avatar });
+  }
+  if (route === "account/password") {
+    if (m !== "PUT") return deny(405, "PUT only");
+    const b = await body(req);
+    const current = b && typeof b.current === "string" ? b.current : "";
+    const next = b && typeof b.next === "string" ? b.next : "";
+    if (next.length < 8) return deny(400, "Password must be at least 8 characters.");
+    const rawId = String(user.id).replace(/^ck:/, "");
+    const acct = ckUsers.get(rawId);
+    if (!acct) return deny(404, "Account not found.");
+    const ok = String(acct.passwordHash || "").startsWith("pbkdf2-") ? await verifyPassword(current, acct.passwordHash) : await ckVerifyScrypt(current, acct.passwordHash);
+    if (!ok) return deny(401, "Current password is incorrect.");
+    acct.passwordHash = await ckHashPassword(next);
+    await ckSaveUser(acct);
+    return json2(200, { ok: true });
+  }
   if (route === "account/state" || route === "account/sync") {
     if (route === "account/state" && m === "GET") return json2(200, { ok: true, state: ckReadState(user.id) });
     if (m !== "PUT" && m !== "POST") return deny(405, "GET, PUT or POST only");
@@ -3681,7 +3885,8 @@ async function handle(req, deps) {
     case "profile": {
       if (m === "GET") {
         const p = await kv2.get(K.profile(user.id));
-        return json2(200, { username: p && p.username || null, admin, readOnly: !admin && !user.roles.includes("member") });
+        const ident = await ckIdentity(kv2, user.id);
+        return json2(200, { username: p && p.username || null, displayName: ident.displayName, avatar: ident.avatar, admin, readOnly: !admin && !user.roles.includes("member") });
       }
       if (m !== "PUT") return deny(405, "GET or PUT");
       const b = await body(req);
@@ -4179,8 +4384,30 @@ function ckNormDisplay(v) {
   const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
   return s.length >= 1 && s.length <= 40 ? s : "";
 }
+var CK_AVATAR_PRESETS = new Set(["crown", "basketball", "hoop", "king", "court", "flame", "star", "trophy"]);
+function ckNormAvatar(v) {
+  if (typeof v === "string" && CK_AVATAR_PRESETS.has(v)) return { kind: "preset", id: v };
+  if (v && typeof v === "object") {
+    if (v.kind === "preset" && CK_AVATAR_PRESETS.has(v.id)) return { kind: "preset", id: v.id };
+    if (v.kind === "upload" && typeof v.dataUrl === "string" && /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(v.dataUrl) && v.dataUrl.length <= 120000) {
+      return { kind: "upload", dataUrl: v.dataUrl };
+    }
+  }
+  return { kind: "preset", id: "crown" };
+}
 function ckPublicUser(u) {
-  return { id: CK_ACCOUNT_PREFIX + u.id, email: u.email || null, username: u.username || null, name: u.displayName, roles: u.role === "admin" ? ["admin", "member"] : u.role === "community" ? ["community"] : ["member"] };
+  return { id: CK_ACCOUNT_PREFIX + u.id, email: u.email || null, username: u.username || null, name: u.displayName, avatar: ckNormAvatar(u.avatar), roles: u.role === "admin" ? ["admin", "member"] : u.role === "community" ? ["community"] : ["member"] };
+}
+function ckUserFromPublicId(id) {
+  const raw = String(id || "").replace(/^ck:/, "");
+  return ckUsers.get(raw) || null;
+}
+async function ckIdentity(kv2, id) {
+  const user = ckUserFromPublicId(id);
+  const profile = await kv2.get(K.profile(id)) || {};
+  const displayName = (user && user.displayName) || profile.displayName || profile.username || "Member";
+  const avatar = ckNormAvatar((user && user.avatar) || profile.avatar);
+  return { displayName, avatar, username: (user && user.username) || profile.username || null };
 }
 function ckIndexUser(u) {
   ckUsers.set(u.id, u);
@@ -4256,7 +4483,7 @@ async function ckAccountsMigrateAndLoad(db) {
   )`);
   const users = await db.query("SELECT id, email, username, display_name, password_hash, role FROM ck_users");
   for (const r of users) {
-    ckIndexUser({ id: r.id, email: r.email || "", username: r.username || "", displayName: r.display_name, passwordHash: r.password_hash, role: r.role || "member" });
+    ckIndexUser({ id: r.id, email: r.email || "", username: r.username || "", displayName: r.display_name, passwordHash: r.password_hash, role: r.role || "member", avatar: ckNormAvatar(null) });
   }
   const sessions = await db.query("SELECT id, user_id, EXTRACT(EPOCH FROM expires_at)::bigint AS exp FROM ck_sessions WHERE expires_at > now()");
   for (const r of sessions) ckSessions.set(r.id, { id: r.id, userId: r.user_id, exp: Number(r.exp) });
@@ -4645,6 +4872,7 @@ async function handleSignup(req, cfg, nowSec) {
   const email = ckNormEmail(b && b.email);
   const username = ckNormUsername(b && b.username);
   const displayName = ckNormDisplay(b && (b.displayName || b.name));
+  const avatar = ckNormAvatar(b && b.avatar);
   const password = b && typeof b.password === "string" ? b.password : "";
   if (!email && !username) return json4(400, { error: "Enter an email or a username." });
   if (b && b.email && !email) return json4(400, { error: "Enter a valid email address." });
@@ -4659,6 +4887,7 @@ async function handleSignup(req, cfg, nowSec) {
     email,
     username,
     displayName,
+    avatar,
     passwordHash: await ckHashPassword(password),
     role: ckRoleFor(email, username)
   };
@@ -4703,7 +4932,9 @@ async function handleLogin(req, cfg, nowSec) {
 async function authRoute(req, route, cfg, f, nowSec) {
   if (route === "session") {
     const s2 = await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec);
-    return s2 ? json4(200, { id: CK_ACCOUNT_PREFIX + s2.sub, username: s2.username, name: s2.name, email: s2.email, roles: s2.roles, exp: s2.exp }) : json4(401, { error: "signed out" });
+    if (!s2) return json4(401, { error: "signed out" });
+    const live = ckUsers.get(s2.sub);
+    return json4(200, { id: CK_ACCOUNT_PREFIX + s2.sub, username: (live && live.username) || s2.username, name: (live && live.displayName) || s2.name, avatar: ckNormAvatar(live && live.avatar), email: s2.email, roles: s2.roles, exp: s2.exp });
   }
   if (route === "auth/logout") {
     if (req.method !== "POST") return json4(405, { error: "POST only" });
@@ -4868,16 +5099,20 @@ async function servePublicPage(req, res, head) {
   if (clean === "/challenge-center") {
     return serveStatic("/challenge-center.html", req, res, head);
   }
-  if (clean === "/hub") {
-    return serveStatic("/index.html", req, res, head);
-  }
   if (clean === "/leaders") return redirectPublic(res, "/leaderboard");
   if (clean === "/leaderboard" || clean === "/leaderboard.html") {
     return serveStatic("/leaderboard.html", req, res, head);
   }
+  if (clean === "/hub") {
+    return serveStatic("/index.html", req, res, head);
+  }
+  if (clean === "/profile") {
+    if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
+    return serveStatic("/profile.html", req, res, head);
+  }
   if (clean === "/settings") {
     if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
-    return redirectPublic(res, "/dashboard#/?member=settings");
+    return serveStatic("/settings.html", req, res, head);
   }
   return serveStatic(u.pathname, req, res, head);
 }

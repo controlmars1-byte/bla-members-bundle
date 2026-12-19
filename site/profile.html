@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COURT KINGZ — Profile Hub</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="stylesheet" href="/gemini/ck-emerald.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+</head>
+<body class="ck-site-shell">
+  <header class="ck-page-nav">
+    <a class="ck-page-brand" href="/"><img src="/brand/ck-logo.png" alt="Court Kingz" /> COURT KINGZ</a>
+    <nav aria-label="Primary">
+      <a href="/">Home</a>
+      <a href="/dashboard#/?member=court-kings">Props</a>
+      <a href="/challenge-center">Challenge Center</a>
+      <a href="/leaderboard">Leaderboard</a>
+      <a href="/hub">The Hub</a>
+    </nav>
+    <a class="ck-profile-chip" href="/profile" data-profile-chip>
+      <span class="ck-profile-dp" data-profile-dp></span>
+      <span class="ck-profile-name" data-profile-name>Member</span>
+    </a>
+  </header>
+  <main class="max-w-3xl mx-auto px-4 py-10">
+    <section class="ck-glass rounded-3xl p-6 sm:p-8">
+      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Profile Hub</p>
+      <div class="mt-5 flex items-center gap-4">
+        <span class="ck-avatar" data-hub-dp style="width:72px;height:72px;font-size:32px"></span>
+        <div>
+          <h1 class="text-3xl font-black text-white" data-hub-name>Member</h1>
+          <p class="text-sm text-slate-300 mt-1" data-hub-meta>Court Kingz member</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6">
+        <div class="rounded-2xl bg-slate-950/60 border border-white/5 p-4">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Ladder Level</div>
+          <div class="text-xl font-black text-emerald-300 mt-1" data-hub-level>1 / 10</div>
+        </div>
+        <div class="rounded-2xl bg-slate-950/60 border border-white/5 p-4">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Units</div>
+          <div class="text-xl font-black text-amber-300 mt-1" data-hub-units>0.00 U</div>
+        </div>
+        <div class="rounded-2xl bg-slate-950/60 border border-white/5 p-4">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Strike Rate</div>
+          <div class="text-xl font-black text-white mt-1" data-hub-strike>—</div>
+        </div>
+      </div>
+      <div class="mt-7 flex flex-wrap gap-3">
+        <a href="/settings" class="ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider">Open Settings</a>
+        <a href="/leaderboard" class="ck-btn-gold px-5 py-3 rounded-xl text-sm uppercase tracking-wider">View Leaderboards</a>
+      </div>
+    </section>
+  </main>
+  <script src="/gemini/profile.js" defer></script>
+  <script src="/gemini/profile-hub.js" defer></script>
+</body>
+</html>

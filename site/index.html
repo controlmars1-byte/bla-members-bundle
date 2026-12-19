@@ -17,8 +17,8 @@
       (function () {
         try {
           var q = new URLSearchParams(location.search).get('style');
-          var s = q || localStorage.getItem('npb.mb.style') || 'f';
-          if (!/^[cdfn]$/.test(s)) s = 'f';
+          var s = q || localStorage.getItem('npb.mb.style') || 'g';
+          if (!/^[cdfng]$/.test(s)) s = 'g';
           var pq = new URLSearchParams(location.search).get('palette');
           var pl = pq || localStorage.getItem('npb.mb.palette') || 'violet';
           if (!/^(violet|blue|emerald|gold)$/.test(pl)) pl = 'violet';
@@ -47,6 +47,8 @@
     <link rel="stylesheet" href="/foundations/accounts.css">
     <link rel="stylesheet" href="/public-shell.css">
     <link rel="stylesheet" href="/theme/ck-ground.css">
+    <link rel="stylesheet" href="/gemini/ck-emerald.css">
+    <link rel="stylesheet" href="/theme/ck-emerald-glass.css">
     <link rel="stylesheet" href="/foundations/header-fit.css">
     <link rel="stylesheet" href="/ck-leaders-board.css">
     <link rel="stylesheet" href="/theme/ck-prism.css">
@@ -54,6 +56,8 @@
     <script src="/ck-props-theme.js" defer></script>
     <script src="/ck-leaders-board.js" defer></script>
     <script src="/gemini-ladder-bridge.js" defer></script>
+    <script src="/gemini/profile.js" defer></script>
+    <script src="/gemini/props-picks.js" defer></script>
     <script src="/foundations/accounts.js" defer></script>
     <script src="/public-shell.js" defer></script>
   </head>

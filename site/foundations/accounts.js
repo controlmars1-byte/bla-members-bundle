@@ -6,6 +6,7 @@
   let applying = false;
   let saveTimer = 0;
   let session = null;
+  let signupAvatar = { kind: "preset", id: "crown" };
 
   const $ = (sel, root) => (root || document).querySelector(sel);
 
@@ -111,6 +112,10 @@
           <label data-signup-only hidden>Display name
             <input name="displayName" autocomplete="nickname" maxlength="40" data-testid="account-display-name" />
           </label>
+          <div data-signup-only hidden>
+            <p class="ck-acc-lead">Choose your Avatar / DP</p>
+            <div data-avatar-picker data-testid="account-avatar-picker"></div>
+          </div>
           <label>Email or username
             <input name="login" autocomplete="username" data-testid="account-login" required />
           </label>
@@ -252,6 +257,7 @@
             username: String(fd.get("username") || "").trim(),
             email: String(fd.get("email") || "").trim(),
             password,
+            avatar: signupAvatar,
           });
         } else {
           res = await cookieJson("/api/auth/login", "POST", {
@@ -271,6 +277,9 @@
       }
     });
 
+    if (window.CKProfile) {
+      window.CKProfile.renderPicker(wrap.querySelector("[data-avatar-picker]"), signupAvatar, (next) => { signupAvatar = next; });
+    }
     const sess = await cookieJson("/api/session");
     const path = location.pathname.replace(/\/+$/, "") || "/";
     const publicApp = path === "/dashboard" || path === "/props" || path === "/challenge-center" || path === "/hub";

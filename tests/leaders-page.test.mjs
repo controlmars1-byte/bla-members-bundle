@@ -55,21 +55,13 @@ test("Leaders route serves the app shell and Gemini NBA leaderboard assets", asy
     assert.equal(res.status, 200);
     assert.match(html, /Live NBA Leaderboard/);
     assert.match(html, /10-Level Ladder Rankings/);
-    assert.match(html, /ck-leaders-board\.js/);
-    assert.match(html, /ck-leaders-board\.css/);
+    assert.match(html, /gemini\/leaderboard\.js/);
     assert.match(html, /\/brand\/ck-logo\.png/);
     assert.match(html, /href="\/dashboard#\/\?member=court-kings"/);
-    assert.doesNotMatch(html, /public-shell\.js/);
 
-    const js = await fetch(s.origin + "/ck-leaders-board.js");
-    const jsText = await js.text();
+    const js = await fetch(s.origin + "/gemini/leaderboard.js");
     assert.equal(js.status, 200);
-    assert.match(jsText, /Live NBA Leaderboard/);
-    assert.match(jsText, /10-Level Ladder Rankings/);
-
-    const css = await fetch(s.origin + "/ck-leaders-board.css");
-    assert.equal(css.status, 200);
-    assert.match(await css.text(), /ck-nba-leaders/);
+    assert.match(await js.text(), /leaderboard-body/);
   } finally {
     await s.stop();
   }

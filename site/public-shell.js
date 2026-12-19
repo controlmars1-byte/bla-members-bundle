@@ -71,8 +71,11 @@
         <div class="ck-public-bell ck-site-bell" data-public-notify hidden>
           <button type="button" class="ck-site-pill" data-public-notify-toggle aria-label="Notifications">BELL</button>
         </div>
-        <a class="ck-public-signin ck-site-pill" href="/sign-in" data-public-signed-out>SIGN IN →</a>
-        <button type="button" class="ck-public-signout ck-site-pill" data-public-sign-out data-public-signed-in hidden>SIGN OUT</button>
+        <a class="ck-public-signin ck-site-pill" href="/sign-in" data-public-signed-out>SIGN IN</a>
+        <a class="ck-profile-chip" href="/profile" data-public-signed-in hidden data-profile-chip>
+          <span class="ck-profile-dp" data-profile-dp></span>
+          <span class="ck-profile-name" data-profile-name>Member</span>
+        </a>
       </div>`;
     document.body.prepend(nav);
     const hash = location.hash || "";

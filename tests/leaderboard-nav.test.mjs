@@ -38,8 +38,8 @@ test("bottom navigation is Leaders and Hub, with the Trophy Room and Trophies ta
 test("Leaders page source includes the Gemini Live NBA Leaderboard board", () => {
   const boardJs = readFileSync(new URL("../site/ck-leaders-board.js", import.meta.url), "utf8");
   const boardCss = readFileSync(new URL("../site/ck-leaders-board.css", import.meta.url), "utf8");
-  assert.match(html, /ck-leaders-board\.js/);
-  assert.match(html, /ck-leaders-board\.css/);
+  assert.match(readFileSync(new URL("../site/leaderboard.html", import.meta.url), "utf8"), /Live NBA Leaderboard/);
+  assert.match(readFileSync(new URL("../site/leaderboard.html", import.meta.url), "utf8"), /10-Level Ladder Rankings/);
   assert.match(boardJs, /Live NBA Leaderboard/);
   assert.match(boardJs, /10-Level Ladder Rankings/);
   assert.match(boardJs, /DunkMaster_99/);

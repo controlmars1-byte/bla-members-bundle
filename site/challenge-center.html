@@ -1,270 +1,1334 @@
-<!doctype html>
-<html lang="en-AU" class="ck-ground ck-gemini">
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>COURT KINGZ · NBA Ladder Challenge</title>
-  <meta name="application-name" content="COURT KINGZ" />
-  <meta name="description" content="Free Court Kingz NBA Ladder Challenge with a 10-level 3D arena, live NBA Leaderboard, and 10-Level Ladder Rankings." />
-  <meta name="theme-color" content="#08100d" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COURT KINGZ — 3D NBA Ladder Challenge</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/theme/ck-ground.css" />
-  <link rel="stylesheet" href="/challenge-center.css" />
+  <link rel="stylesheet" href="/gemini/ck-emerald.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Three.js r170 via ES Module Import Map -->
   <script type="importmap">
     {
       "imports": {
-        "three": "/vendor/three.module.js"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
       }
     }
   </script>
-</head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
 
-  <header class="nav ck-site-nav" id="top">
-    <a class="brand ck-site-brand" href="/" aria-label="Court Kingz home">
-      <img class="ck-logo" src="/brand/ck-logo.png" alt="" width="30" height="31" />
-      <span class="brand-word">COURT KINGZ</span>
-    </a>
-    <nav class="nav-links" aria-label="Primary">
-      <a href="/">HOME</a>
-      <a href="/dashboard#/?member=court-kings">PROPS</a>
-      <a href="/challenge-center" class="is-on">CHALLENGE CENTER</a>
-      <a href="/hub">THE HUB</a>
+  <style>
+    :root {
+      --bg-deep: #08100d;
+      --card-bg: rgba(15, 27, 23, 0.78);
+      --card-border: rgba(52, 211, 153, 0.18);
+      --emerald: #34d399;
+      --emerald-glow: rgba(52, 211, 153, 0.45);
+      --gold: #f5b942;
+      --gold-glow: rgba(245, 185, 66, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.14), transparent 38%),
+        radial-gradient(circle at 82% 18%, rgba(245, 185, 66, 0.11), transparent 36%),
+        radial-gradient(circle at 50% 95%, rgba(6, 78, 59, 0.22), transparent 45%),
+        var(--bg-deep);
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .glass-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%);
+      color: #052e16;
+      box-shadow: 0 0 24px rgba(52, 211, 153, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn-emerald:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 0 32px rgba(52, 211, 153, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      filter: brightness(1.06);
+    }
+
+    .btn-emerald:active:not(:disabled) {
+      transform: translateY(1px) scale(0.985);
+    }
+
+    .btn-emerald:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: saturate(0.6);
+    }
+
+    .text-gold-gradient {
+      background: linear-gradient(135deg, #fef08a 0%, #f5b942 45%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .text-emerald-gradient {
+      background: linear-gradient(135deg, #a7f3d0 0%, #34d399 55%, #10b981 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .canvas-shell {
+      position: relative;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      background: radial-gradient(circle at 50% 35%, rgba(16, 48, 36, 0.65), rgba(6, 14, 11, 0.96));
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.65);
+    }
+
+    #ladder-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.84); }
+      20% { opacity: 1; transform: translateY(0) scale(1.06); }
+      75% { opacity: 1; transform: translateY(-6px) scale(1); }
+      100% { opacity: 0; transform: translateY(-20px) scale(0.95); }
+    }
+
+    .level-pop {
+      animation: popIn 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 24px rgba(245, 185, 66, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+      50% { box-shadow: 0 0 42px rgba(245, 185, 66, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+    }
+
+    .legend-banner {
+      animation: pulseGold 1.8s ease-in-out infinite;
+    }
+
+    .row-highlight {
+      background: linear-gradient(90deg, rgba(52, 211, 153, 0.16), rgba(245, 185, 66, 0.10), rgba(52, 211, 153, 0.04));
+      border-left: 3px solid #34d399;
+    }
+
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #08100d; }
+    ::-webkit-scrollbar-thumb { background: rgba(52, 211, 153, 0.35); border-radius: 999px; }
+  </style>
+</head>
+<body class="p-3 sm:p-5 lg:p-6">
+  <header class="ck-page-nav mb-4">
+    <a class="ck-page-brand" href="/"><img src="/brand/ck-logo.png" alt="Court Kingz" /> COURT KINGZ</a>
+    <nav aria-label="Primary">
+      <a href="/">Home</a>
+      <a href="/dashboard#/?member=court-kings">Props</a>
+      <a href="/challenge-center">Challenge Center</a>
+      <a href="/leaderboard">Leaderboard</a>
+      <a href="/hub">The Hub</a>
     </nav>
-    <div class="nav-actions" data-nav-actions>
-      <div class="nav-bell" data-notify hidden>
-        <button class="bell-btn" type="button" data-notify-toggle aria-expanded="false" aria-label="Notifications">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 22a2.2 2.2 0 0 0 2.2-2.2h-4.4A2.2 2.2 0 0 0 12 22Zm7-6.2V11a7 7 0 1 0-14 0v4.8L3 17.8V19h18v-1.2l-2-2Z"/></svg>
-          <b class="bell-badge" data-notify-badge hidden>0</b>
-        </button>
-        <div class="bell-pop" data-notify-pop hidden role="dialog" aria-label="Notifications">
-          <p class="bell-pop-h">Notifications</p>
-          <ul data-notify-list></ul>
-          <p class="bell-empty" data-notify-empty>No Tiffany AI tip alerts, line movements, or bet-slip alerts yet.</p>
-        </div>
-      </div>
-      <a class="btn btn-outline" href="/sign-in" data-signed-out>SIGN IN →</a>
-      <button class="btn btn-outline" type="button" data-sign-out data-signed-in hidden>SIGN OUT</button>
-    </div>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" data-nav-toggle>
-      <span></span><span></span>
-      <span class="sr-only">Menu</span>
-    </button>
-    <div class="mobile-nav" id="mobile-nav" hidden>
-      <a href="/">HOME</a>
-      <a href="/dashboard#/?member=court-kings">PROPS</a>
-      <a href="/challenge-center">CHALLENGE CENTER</a>
-      <a href="/hub">THE HUB</a>
-      <a class="btn btn-outline" href="/sign-in" data-signed-out>SIGN IN →</a>
-      <button class="btn btn-outline" type="button" data-sign-out data-signed-in hidden>SIGN OUT</button>
+    <div class="flex items-center gap-2">
+      <a class="ck-btn-emerald px-3 py-2 rounded-full text-xs" href="/sign-in" data-signed-out>Sign In</a>
+      <a class="ck-profile-chip" href="/profile" data-signed-in hidden data-profile-chip>
+        <span class="ck-profile-dp" data-profile-dp></span>
+        <span class="ck-profile-name" data-profile-name>Member</span>
+      </a>
     </div>
   </header>
+  <!-- Main Dashboard Container -->
+  <div class="max-w-[1440px] mx-auto flex flex-col gap-4">
 
-  <main id="main" class="cc-main">
-    <div class="max-wrap">
-      <header class="glass-card cc-hero rounded-2xl">
-        <div class="rewards-badge">
-          <div class="rewards-icon" aria-hidden="true">🏆</div>
-          <div>
-            <div class="kicker">Rewards</div>
-            <div class="muted-sm">Weekly NBA Ladder Bonus</div>
-          </div>
+    <!-- TOP HEADER -->
+    <header class="glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Rewards Badge -->
+      <div class="flex items-center gap-3 bg-emerald-950/55 border border-emerald-400/20 rounded-xl px-3 py-2">
+        <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-300/30 to-emerald-500/20 border border-amber-400/30 flex items-center justify-center text-xl shadow-inner">
+          🏆
         </div>
-        <div class="brand-center">
-          <div class="brand-orb" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path d="M3 12h18M12 3a15 15 0 0 0 0 18M12 3a15 15 0 0 1 0 18"></path>
-            </svg>
-          </div>
-          <div>
-            <h1>NBA <span class="text-emerald-gradient">LADDER</span> CHALLENGE</h1>
-            <p>Court Kingz • 10-Level Arena</p>
-          </div>
+        <div class="leading-tight">
+          <div class="text-[11px] font-bold tracking-wider uppercase text-emerald-400">Rewards</div>
+          <div class="text-xs text-slate-300">Weekly NBA Ladder Bonus</div>
         </div>
-        <div class="hero-actions">
-          <button id="sound-toggle" type="button" title="Toggle Effects" class="icon-btn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-          </button>
-          <div class="balance-pill" data-member-only hidden>
-            <span class="emerald">$</span>
-            <span id="header-balance">7,220.00</span>
-            <button type="button" class="plus-btn" data-member-action>+</button>
-          </div>
-          <a class="btn btn-outline guest-signin" href="/sign-in" data-guest-only>SIGN IN FOR COINS</a>
-          <div class="avatar-ck" aria-hidden="true">CK</div>
-        </div>
-      </header>
-
-      <div class="cc-tabs glass-card" role="tablist" aria-label="Challenge Center views">
-        <button type="button" role="tab" id="tab-ladder" data-cc-tab="ladder" aria-selected="true" aria-controls="panel-ladder">Ladder</button>
-        <button type="button" role="tab" id="tab-leaderboard" data-cc-tab="leaderboard" aria-selected="false" aria-controls="panel-leaderboard">Leaderboard</button>
       </div>
 
-      <section id="panel-ladder" class="cc-panel" role="tabpanel" aria-labelledby="tab-ladder">
-        <div class="cc-grid">
-          <aside class="glass-card ladder-status">
-            <div>
-              <div class="status-head">
-                <div>
-                  <h2>Ladder Status</h2>
-                  <div class="level-line"><span id="ui-level-text">Level 1 / 10</span></div>
-                  <div class="tier-line">Current Tier: <span id="ui-tier-name">Rookie</span></div>
-                </div>
-                <div class="status-toggle" aria-hidden="true"><div></div></div>
-              </div>
-
-              <div class="progress-block">
-                <div class="progress-meta">
-                  <span>Climb Progress</span>
-                  <span id="ui-progress-pct">10%</span>
-                </div>
-                <div class="progress-track">
-                  <div id="ui-progress-bar" style="width: 10%;"></div>
-                </div>
-              </div>
-
-              <p class="ai-watch-level" data-testid="ai-watching-level" data-member-only hidden>AI Watching is on Level <b data-ai-level>1</b>/10</p>
-
-              <div class="entry-card" data-member-only hidden>
-                <div class="progress-meta">
-                  <span>Entry Points</span>
-                  <span class="emerald">Live Multiplier</span>
-                </div>
-                <div class="entry-row">
-                  <div class="entry-input-wrap">
-                    <span class="emerald">$</span>
-                    <input id="entry-input" type="number" min="100" step="100" value="1000" />
-                  </div>
-                  <div class="quick-row">
-                    <button type="button" data-mult="2" class="quick-mult">2x</button>
-                    <button type="button" data-mult="3" class="quick-mult">3x</button>
-                    <button type="button" data-mult="max" class="quick-mult is-gold">Max</button>
-                  </div>
-                </div>
-                <div class="stat-grid">
-                  <div>
-                    <div class="tiny">Multiplier</div>
-                    <div id="ui-multiplier" class="text-emerald-gradient">x1.2</div>
-                  </div>
-                  <div>
-                    <div class="tiny">Est. Payout</div>
-                    <div id="ui-payout" class="text-gold-gradient">$1,200</div>
-                  </div>
-                </div>
-              </div>
-              <p class="guest-note" data-guest-only>Explore the 10-level ladder for free. Coins, entry points, and member actions unlock after Sign In.</p>
-
-              <div class="action-stack">
-                <button id="btn-climb" type="button" class="btn-emerald">CLIMB TO LEVEL 2</button>
-                <div class="action-row">
-                  <button id="btn-autoplay" type="button" class="btn-gold-ghost">AUTO-PLAY 1 → 10</button>
-                  <button id="btn-reset" type="button" class="btn-slate">RESET</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="status-foot">
-              <div class="top-players">
-                <span>Top Players</span>
-                <div class="avatars">
-                  <span>DM</span><span>CC</span><span>BP</span><span>+71</span>
-                </div>
-              </div>
-              <div class="prize-pool">
-                <div>
-                  <div class="tiny">Total Prize Pool</div>
-                  <div class="prize-val"><span class="emerald">$</span>105,740.00</div>
-                </div>
-                <div class="live-pill">LIVE</div>
-              </div>
-            </div>
-          </aside>
-
-          <div id="ladder-arena-slot" class="arena-slot"></div>
+      <!-- Center Branding -->
+      <div class="flex items-center gap-2.5 text-center mx-auto sm:mx-0">
+        <img src="/brand/ck-logo.png" alt="Court Kingz" class="w-9 h-9 rounded-xl object-contain border border-emerald-400/35" width="36" height="36" />
+        <div>
+          <h1 class="text-base sm:text-lg font-black tracking-wide text-white leading-none">
+            NBA <span class="text-emerald-gradient">LADDER</span> CHALLENGE
+          </h1>
+          <p class="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-amber-300/90 font-semibold mt-0.5">
+            Court Kingz • 10-Level 3D Arena
+          </p>
         </div>
-      </section>
+      </div>
 
-      <section id="panel-leaderboard" class="cc-panel" role="tabpanel" aria-labelledby="tab-leaderboard" hidden>
-        <section class="glass-card leaderboard-card" data-testid="challenge-leaderboard-tab">
-          <div class="lb-head">
-            <div>
-              <span class="gold-dot"></span>
-              <h2>Live NBA Leaderboard</h2>
-            </div>
-            <p>Your live climb updates your row highlight in real time</p>
-          </div>
-          <p class="ai-watch-level" data-guest-only>Chosen props stay locked until Sign In.</p>
-          <p class="ai-watch-level" data-testid="ai-watching-level-board" data-member-only hidden>AI Watching is on Level <b data-ai-level>1</b>/10. Chosen props stay locked until Sign In.</p>
-          <div class="rankings-block">
-            <h3>10-Level Ladder Rankings</h3>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Rank</th>
-                    <th>Player</th>
-                    <th>Current Level</th>
-                    <th>Points</th>
-                    <th>Win Streak</th>
-                    <th>Est. Payout</th>
-                  </tr>
-                </thead>
-                <tbody id="leaderboard-body"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-        <div id="leaderboard-arena-slot" class="arena-slot">
-          <section class="glass-card arena-card" id="ladder-arena" data-testid="leaderboard-3d-climb">
-            <div class="arena-head">
-              <div>
-                <span class="live-dot"></span>
-                <h2>NBA Ladder Challenge — 10-Level Climb</h2>
-              </div>
-              <div class="arena-meta">
-                <span>Move mouse to orbit 3D view</span>
-                <span id="hud-fps-tier">Tier 1 • Rookie</span>
-              </div>
-            </div>
-            <div class="canvas-shell">
-              <canvas id="ladder-canvas"></canvas>
-              <div class="hud-left">
-                <div id="hud-badge">
-                  <span class="pulse-dot"></span>
-                  <span id="hud-level-status">LEVEL 1 • ROOKIE</span>
-                </div>
-                <div id="hud-main-mult" class="text-emerald-gradient">+1.2x</div>
-                <div class="hud-mult-label">Streak Multiplier</div>
-              </div>
-              <div id="level-popup">
-                <div class="popup-card">
-                  <div id="popup-title" class="text-gold-gradient">LEVEL UP!</div>
-                  <div id="popup-sub">+1.4x STREAK MULTIPLIER</div>
-                </div>
-              </div>
-              <div id="legend-banner" hidden>
-                <div class="legend-banner">
-                  <div class="text-gold-gradient">🏆 LEVEL 10 LEGEND UNLOCKED!</div>
-                  <div>Swish! Full-Court Championship Bonus • x5.0 Multiplier</div>
-                </div>
-              </div>
-              <div class="step-bar">
-                <div id="step-pills"></div>
-              </div>
-            </div>
-          </section>
+      <!-- Balance Pill & Avatar -->
+      <div class="flex items-center gap-2.5 ml-auto sm:ml-0">
+        <button id="sound-toggle" type="button" title="Toggle Effects" class="w-9 h-9 rounded-xl bg-slate-900/70 border border-emerald-400/20 flex items-center justify-center text-emerald-300 hover:bg-emerald-950/60 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+        </button>
+
+        <div class="flex items-center gap-2 bg-slate-950/70 border border-emerald-400/25 rounded-full pl-3.5 pr-1.5 py-1.5" data-wallet-pill hidden>
+          <span class="text-emerald-400 font-bold text-sm">$</span>
+          <span id="header-balance" class="font-extrabold text-sm tracking-tight text-white tabular-nums">7,220.00</span>
         </div>
-      </section>
+        <a class="ck-profile-chip" href="/profile" data-signed-in hidden data-profile-chip>
+          <span class="ck-profile-dp" data-profile-dp></span>
+          <span class="ck-profile-name" data-profile-name>Member</span>
+        </a>
+      </div>
+    </header>
+
+    <div class="glass-card rounded-2xl p-1.5 flex gap-2" role="tablist" aria-label="Challenge Center views">
+      <button type="button" role="tab" id="tab-ladder" data-cc-tab="ladder" aria-selected="true" aria-controls="panel-ladder" class="flex-1 min-h-[42px] rounded-xl font-extrabold uppercase tracking-wider text-xs bg-emerald-500/20 border border-emerald-400/40 text-white">Ladder</button>
+      <button type="button" role="tab" id="tab-leaderboard" data-cc-tab="leaderboard" aria-selected="false" aria-controls="panel-leaderboard" class="flex-1 min-h-[42px] rounded-xl font-extrabold uppercase tracking-wider text-xs border border-white/10 text-slate-300">Leaderboard</button>
     </div>
-  </main>
 
-  <script src="/ck-site-nav.js" defer></script>
-  <script type="module" src="/challenge-center.js"></script>
+    <section id="panel-ladder" role="tabpanel" aria-labelledby="tab-ladder">
+    <!-- MAIN GRID: LEFT PANEL + 3D VIEWPORT -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+      <!-- LEFT PANEL: LADDER STATUS -->
+      <aside class="lg:col-span-3 glass-card rounded-2xl p-4 flex flex-col justify-between gap-4">
+        <div class="flex flex-col gap-4">
+          <!-- Header & Status Toggle -->
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Ladder Status</h2>
+              <div class="flex items-baseline gap-2 mt-1">
+                <span id="ui-level-text" class="text-xl font-black text-white tabular-nums">Level 1 / 10</span>
+              </div>
+              <div class="text-xs font-semibold text-emerald-400 mt-0.5">
+                Current Tier: <span id="ui-tier-name" class="text-amber-300">Rookie</span>
+              </div>
+            </div>
+            <div class="w-11 h-6 rounded-full bg-emerald-500/25 border border-emerald-400/50 p-0.5 flex items-center justify-end">
+              <div class="w-5 h-5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></div>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold text-slate-400 mb-1">
+              <span>Climb Progress</span>
+              <span id="ui-progress-pct" class="text-emerald-300 tabular-nums">10%</span>
+            </div>
+            <div class="h-2 rounded-full bg-slate-900/90 border border-white/5 overflow-hidden">
+              <div id="ui-progress-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-300 to-amber-400 transition-all duration-500" style="width: 10%;"></div>
+            </div>
+          </div>
+
+          <!-- Personal coin ladder: 50 or 100 coins max -->
+          <div class="bg-slate-950/55 border border-white/5 rounded-xl p-3">
+            <div class="flex justify-between text-[11px] font-semibold text-slate-400 mb-2">
+              <span>Starting Coins</span>
+              <span class="text-emerald-400/90">Max 100</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2" data-start-coins>
+              <button type="button" data-coins="50" class="coin-pick px-2 py-2 rounded-lg text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/25">50 Coins</button>
+              <button type="button" data-coins="100" class="coin-pick px-2 py-2 rounded-lg text-xs font-black bg-amber-400/20 text-amber-300 border border-amber-400/30">100 Coins</button>
+            </div>
+            <input id="entry-input" type="hidden" value="50" />
+            <p class="text-[11px] text-slate-400 mt-2" data-ladder-gate>Sign in to start your personal 3D Ladder Challenge.</p>
+            <button type="button" id="btn-start-ladder" class="btn-emerald w-full mt-2 py-2 rounded-xl text-xs font-black uppercase">Start Personal Ladder</button>
+
+            <!-- Streak Multiplier & Potential Payout -->
+            <div class="grid grid-cols-2 gap-2 mt-2.5">
+              <div class="rounded-lg bg-slate-900/75 border border-white/5 p-2">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400">Multiplier</div>
+                <div id="ui-multiplier" class="text-base font-black text-emerald-gradient tabular-nums mt-0.5">x1.2</div>
+              </div>
+              <div class="rounded-lg bg-slate-900/75 border border-white/5 p-2">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400">Est. Payout</div>
+                <div id="ui-payout" class="text-base font-black text-gold-gradient tabular-nums mt-0.5">$1,200</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Primary Action Buttons -->
+          <div class="flex flex-col gap-2">
+            <button id="btn-climb" type="button" class="btn-emerald w-full py-3 rounded-xl font-black text-sm tracking-wide uppercase">
+              CLIMB TO LEVEL 2
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-autoplay" type="button" class="py-2.5 px-2 rounded-xl text-xs font-extrabold tracking-wide uppercase bg-amber-400/15 text-amber-300 border border-amber-400/35 hover:bg-amber-400/25 transition">
+                AUTO-PLAY 1 → 10
+              </button>
+              <button id="btn-reset" type="button" class="py-2.5 px-2 rounded-xl text-xs font-extrabold tracking-wide uppercase bg-slate-900/80 text-slate-300 border border-white/10 hover:bg-slate-800 transition">
+                RESET
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Info: Top Players & Total Prize Pool -->
+        <div class="pt-3 border-t border-white/10 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300">Top Players</span>
+            <div class="flex items-center">
+              <span class="w-7 h-7 rounded-full bg-emerald-700 border-2 border-[#0f1b17] flex items-center justify-center text-[10px] font-bold text-white -mr-2">DM</span>
+              <span class="w-7 h-7 rounded-full bg-amber-600 border-2 border-[#0f1b17] flex items-center justify-center text-[10px] font-bold text-white -mr-2">CC</span>
+              <span class="w-7 h-7 rounded-full bg-teal-600 border-2 border-[#0f1b17] flex items-center justify-center text-[10px] font-bold text-white -mr-2">BP</span>
+              <span class="w-7 h-7 rounded-full bg-slate-700 border-2 border-[#0f1b17] flex items-center justify-center text-[10px] font-bold text-emerald-300">+71</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/60 border border-emerald-400/15 rounded-xl px-3 py-2.5 flex items-center justify-between">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Total Prize Pool</div>
+              <div class="text-lg font-black text-white tabular-nums mt-0.5">
+                <span class="text-emerald-400 mr-1">$</span>105,740.00
+              </div>
+            </div>
+            <div class="px-2 py-1 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-bold text-emerald-300">
+              LIVE
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER MAIN VIEWPORT: THREE.JS 3D CANVAS -->
+      <div id="ladder-arena-slot" class="lg:col-span-9">
+      <section id="ladder-arena" class="glass-card rounded-2xl p-3 flex flex-col gap-2.5" data-testid="leaderboard-3d-climb">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
+            <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">
+              NBA Ladder Challenge — 10-Level 3D Climb
+            </h2>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-400">
+            <span class="px-2 py-0.5 rounded-full bg-slate-900/80 border border-white/10">Move mouse to orbit 3D view</span>
+            <span id="hud-fps-tier" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">Tier 1 • Rookie</span>
+          </div>
+        </div>
+
+        <!-- 3D Canvas Container -->
+        <div class="canvas-shell w-full h-[390px] sm:h-[460px] lg:h-[500px]">
+          <canvas id="ladder-canvas"></canvas>
+
+          <!-- Top-Left Crisp HUD Overlay -->
+          <div class="pointer-events-none absolute top-4 left-4 z-10 flex flex-col gap-1.5">
+            <div id="hud-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-emerald-400/35 w-fit">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="hud-level-status" class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-300">LEVEL 1 • ROOKIE</span>
+            </div>
+            <div id="hud-main-mult" class="text-4xl sm:text-5xl font-black tracking-tight text-emerald-gradient drop-shadow-[0_6px_24px_rgba(52,211,153,0.45)] tabular-nums leading-none mt-1">
+              +1.2x
+            </div>
+            <div class="text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300/95 drop-shadow">
+              Streak Multiplier
+            </div>
+          </div>
+
+          <!-- Dynamic Center Level-Up Popup Overlay -->
+          <div id="level-popup" class="pointer-events-none absolute inset-x-0 top-14 z-20 flex justify-center opacity-0">
+            <div class="px-5 py-2 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-amber-400/50 shadow-[0_0_32px_rgba(245,185,66,0.35)] text-center">
+              <div id="popup-title" class="text-lg sm:text-2xl font-black text-gold-gradient tracking-wide">LEVEL UP!</div>
+              <div id="popup-sub" class="text-xs font-bold text-emerald-300 tracking-wider uppercase">+1.4x STREAK MULTIPLIER</div>
+            </div>
+          </div>
+
+          <!-- Level 10 Legend Unlocked Banner -->
+          <div id="legend-banner" class="hidden pointer-events-none absolute bottom-14 inset-x-0 z-20 flex justify-center px-4">
+            <div class="legend-banner px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-950/90 via-amber-950/90 to-emerald-950/90 border border-amber-400/75 text-center backdrop-blur-md">
+              <div class="text-xl sm:text-2xl font-black text-gold-gradient tracking-wider">🏆 LEVEL 10 LEGEND UNLOCKED!</div>
+              <div class="text-xs font-bold text-emerald-300 mt-0.5 tracking-widest uppercase">
+                Swish! Full-Court Championship Bonus • x5.0 Multiplier
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Step Quick Bar inside Canvas -->
+          <div class="absolute bottom-3 inset-x-3 z-10 flex items-center gap-1 overflow-x-auto pb-0.5">
+            <div id="step-pills" class="flex items-center gap-1 mx-auto"></div>
+          </div>
+        </div>
+      </section>
+      </div>
+    </div>
+    </section>
+
+    <section id="panel-leaderboard" role="tabpanel" aria-labelledby="tab-leaderboard" hidden>
+      <section class="glass-card rounded-2xl overflow-hidden" data-testid="challenge-leaderboard-tab">
+        <div class="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">Live NBA Leaderboard</h2>
+          </div>
+          <p class="text-[11px] font-semibold text-emerald-300">Your live climb updates your row highlight in real time</p>
+        </div>
+        <div class="px-4 pt-3">
+          <h3 class="text-sm font-extrabold text-amber-300">10-Level Ladder Rankings</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/5 bg-slate-950/40">
+                <th class="py-3 px-4 font-bold">Rank</th>
+                <th class="py-3 px-4 font-bold">Player</th>
+                <th class="py-3 px-4 font-bold">Current Level</th>
+                <th class="py-3 px-4 font-bold">Points</th>
+                <th class="py-3 px-4 font-bold">Win Streak</th>
+                <th class="py-3 px-4 font-bold text-right">Est. Payout</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body" class="divide-y divide-white/5 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+      <div id="leaderboard-arena-slot" class="mt-4"></div>
+    </section>
+
+    <p class="text-center text-xs font-bold uppercase tracking-wider">
+      <a href="/leaderboard" class="text-emerald-300">Open Live NBA Leaderboard &amp; Ladder Rankings →</a>
+    </p>
+
+  </div>
+
+  <script>
+    (function () {
+      function placeArena(tab) {
+        const arena = document.getElementById("ladder-arena");
+        const slot = document.getElementById(tab === "leaderboard" ? "leaderboard-arena-slot" : "ladder-arena-slot");
+        if (arena && slot && arena.parentElement !== slot) slot.appendChild(arena);
+      }
+      function setTab(tab) {
+        const next = tab === "leaderboard" ? "leaderboard" : "ladder";
+        document.querySelectorAll("[data-cc-tab]").forEach((btn) => {
+          const on = btn.dataset.ccTab === next;
+          btn.setAttribute("aria-selected", on ? "true" : "false");
+          btn.classList.toggle("bg-emerald-500/20", on);
+          btn.classList.toggle("border-emerald-400/40", on);
+          btn.classList.toggle("text-white", on);
+        });
+        document.getElementById("panel-ladder").hidden = next !== "ladder";
+        document.getElementById("panel-leaderboard").hidden = next !== "leaderboard";
+        placeArena(next);
+        const hash = next === "leaderboard" ? "#leaderboard" : "";
+        if ((location.hash || "") !== hash) history.replaceState(null, "", "/challenge-center" + hash);
+        window.dispatchEvent(new Event("resize"));
+      }
+      document.querySelectorAll("[data-cc-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => setTab(btn.dataset.ccTab));
+      });
+      setTab(/leaderboard/i.test(location.hash || "") ? "leaderboard" : "ladder");
+    })();
+  </script>
+
+  <!-- THREE.JS r170 3D APPLICATION LOGIC -->
+  <script type="module">
+    import * as THREE from 'three';
+
+    // =========================================================================
+    // 1. DATA & TIER CONFIGURATION (10 LEVELS)
+    // =========================================================================
+    const TIERS = [
+      { level: 1, name: 'Rookie', mult: 1.2 },
+      { level: 2, name: 'Prospect', mult: 1.4 },
+      { level: 3, name: 'Rising Star', mult: 1.6 },
+      { level: 4, name: 'Starter', mult: 1.8 },
+      { level: 5, name: 'Sixth Man', mult: 2.0 },
+      { level: 6, name: 'All-Star', mult: 2.2 },
+      { level: 7, name: 'Franchise', mult: 2.4 },
+      { level: 8, name: 'Superstar', mult: 3.0 },
+      { level: 9, name: 'MVP', mult: 3.8 },
+      { level: 10, name: 'Legend', mult: 5.0 },
+    ];
+
+    const LEADERBOARD = [
+      { rank: 1, name: 'DunkMaster_99', badge: '🥇', level: 9, tier: 'MVP', points: 32450, streak: '12W Streak', payout: '$5,740.00', color: 'from-amber-400 to-yellow-600' },
+      { rank: 2, name: 'CurryCooks', badge: '🥈', level: 8, tier: 'Superstar', points: 28120, streak: '9W Streak', payout: '$3,250.00', color: 'from-slate-300 to-slate-500' },
+      { rank: 3, name: 'BallerPro_23', badge: '🥉', level: 7, tier: 'Franchise', points: 25900, streak: '7W Streak', payout: '$2,180.00', color: 'from-amber-600 to-orange-800' },
+      { rank: 4, name: 'CourtGeneral', badge: '#4', level: 6, tier: 'All-Star', points: 21800, streak: '6W Streak', payout: '$1,500.00', color: 'from-emerald-400 to-teal-600' },
+      { rank: 5, name: 'HoopsKing_06', badge: '#5', level: 5, tier: 'Sixth Man', points: 19420, streak: '5W Streak', payout: '$1,040.00', color: 'from-emerald-500 to-green-700' },
+    ];
+
+    // App state
+    let currentLevel = 1;
+    let isAnimating = false;
+    let isAutoPlaying = false;
+    let autoPlayTimer = null;
+    let balance = 7220;
+    let cameraShake = 0;
+
+    // UI References
+    const canvas = document.getElementById('ladder-canvas');
+    const uiLevelText = document.getElementById('ui-level-text');
+    const uiTierName = document.getElementById('ui-tier-name');
+    const uiProgressPct = document.getElementById('ui-progress-pct');
+    const uiProgressBar = document.getElementById('ui-progress-bar');
+    const uiMultiplier = document.getElementById('ui-multiplier');
+    const uiPayout = document.getElementById('ui-payout');
+    const entryInput = document.getElementById('entry-input');
+    const btnClimb = document.getElementById('btn-climb');
+    const btnAutoplay = document.getElementById('btn-autoplay');
+    const btnReset = document.getElementById('btn-reset');
+    const hudLevelStatus = document.getElementById('hud-level-status');
+    const hudMainMult = document.getElementById('hud-main-mult');
+    const hudFpsTier = document.getElementById('hud-fps-tier');
+    const levelPopup = document.getElementById('level-popup');
+    const popupTitle = document.getElementById('popup-title');
+    const popupSub = document.getElementById('popup-sub');
+    const legendBanner = document.getElementById('legend-banner');
+    const stepPillsEl = document.getElementById('step-pills');
+    const leaderboardBody = document.getElementById('leaderboard-body');
+
+    // =========================================================================
+    // 2. PROCEDURAL TEXTURES (Basketball leather & hardwood court)
+    // =========================================================================
+    function createBasketballTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+
+      // Deep basketball orange gradient
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, '#f59e0b');
+      grad.addColorStop(0.5, '#ea580c');
+      grad.addColorStop(1, '#c2410c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 256);
+
+      // Subtle leather pebbles
+      ctx.fillStyle = 'rgba(0,0,0,0.08)';
+      for (let i = 0; i < 1800; i++) {
+        ctx.fillRect(Math.random() * 512, Math.random() * 256, 2, 2);
+      }
+
+      // Black rubber seams
+      ctx.strokeStyle = '#18181b';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, 128);
+      ctx.lineTo(512, 128);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(128, 0);
+      ctx.lineTo(128, 256);
+      ctx.moveTo(384, 0);
+      ctx.lineTo(384, 256);
+      ctx.stroke();
+
+      // Side curved seams
+      ctx.beginPath();
+      ctx.arc(0, 128, 86, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(512, 128, 86, Math.PI / 2, (Math.PI * 3) / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(256, 128, 86, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createCourtTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+
+      // Dark emerald-tinted hardwood floor
+      ctx.fillStyle = '#091510';
+      ctx.fillRect(0, 0, 1024, 512);
+
+      // Subtle plank stripes
+      for (let y = 0; y < 512; y += 16) {
+        ctx.fillStyle = y % 32 === 0 ? 'rgba(52, 211, 153, 0.03)' : 'rgba(0, 0, 0, 0.16)';
+        ctx.fillRect(0, y, 1024, 15);
+      }
+
+      // Glowing emerald & gold court markings
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(24, 24, 976, 464);
+
+      // Center court line & circle
+      ctx.beginPath();
+      ctx.moveTo(512, 24);
+      ctx.lineTo(512, 488);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(245, 185, 66, 0.42)';
+      ctx.beginPath();
+      ctx.arc(512, 256, 78, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Right-side 3-point arc & key
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.32)';
+      ctx.beginPath();
+      ctx.arc(930, 256, 175, Math.PI * 0.52, Math.PI * 1.48);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(245, 185, 66, 0.35)';
+      ctx.strokeRect(790, 186, 210, 140);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 3. THREE.JS r170 SCENE, CAMERA, RENDERER & LIGHTING
+    // =========================================================================
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x08100d, 0.032);
+
+    const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 100);
+    const baseCamPos = new THREE.Vector3(0.5, 4.4, 13.8);
+    camera.position.copy(baseCamPos);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+
+    // Lights
+    const ambient = new THREE.AmbientLight(0xd1fae5, 0.55);
+    scene.add(ambient);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(4, 12, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(keyLight);
+
+    const emeraldRim = new THREE.PointLight(0x34d399, 14, 24);
+    emeraldRim.position.set(-7, 4, 4);
+    scene.add(emeraldRim);
+
+    const goldRim = new THREE.PointLight(0xf5b942, 16, 24);
+    goldRim.position.set(7.5, 6.5, 3);
+    scene.add(goldRim);
+
+    // Spotlight for Level 10 Legend celebration
+    const legendSpot = new THREE.SpotLight(0xfde047, 0, 26, Math.PI / 6, 0.5, 1);
+    legendSpot.position.set(5.5, 11, 4);
+    scene.add(legendSpot);
+
+    // Court Floor
+    const floorGeo = new THREE.PlaneGeometry(26, 13);
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: createCourtTexture(),
+      roughness: 0.36,
+      metalness: 0.25,
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // =========================================================================
+    // 4. 10 STEPPED PEDESTALS (1: Rookie → 10: Legend)
+    // =========================================================================
+    const pedestals = [];
+    const stepCount = 10;
+    const startX = -5.6;
+    const stepSpacing = 1.15;
+
+    for (let i = 0; i < stepCount; i++) {
+      const level = i + 1;
+      const height = 0.55 + i * 0.44;
+      const x = startX + i * stepSpacing;
+
+      const geo = new THREE.BoxGeometry(0.92, height, 1.35);
+      const isGoldTier = level >= 8;
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: isGoldTier ? 0x2c220a : 0x0b261d,
+        roughness: 0.22,
+        metalness: 0.45,
+        transmission: 0.18,
+        transparent: true,
+        opacity: 0.92,
+        emissive: isGoldTier ? 0xf5b942 : 0x34d399,
+        emissiveIntensity: i === 0 ? 0.55 : 0.08,
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, height / 2, 0);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+
+      // Glowing top cap edge
+      const capGeo = new THREE.BoxGeometry(0.98, 0.07, 1.41);
+      const capMat = new THREE.MeshStandardMaterial({
+        color: isGoldTier ? 0xf5b942 : 0x34d399,
+        emissive: isGoldTier ? 0xf5b942 : 0x34d399,
+        emissiveIntensity: i === 0 ? 1.5 : 0.18,
+        roughness: 0.2,
+        metalness: 0.7,
+      });
+      const cap = new THREE.Mesh(capGeo, capMat);
+      cap.position.set(x, height + 0.02, 0);
+      scene.add(cap);
+
+      pedestals.push({
+        level,
+        x,
+        topY: height + 0.06,
+        mesh,
+        mat,
+        cap,
+        capMat,
+        pulse: 0,
+      });
+    }
+
+    // =========================================================================
+    // 5. 3D BASKETBALL HOOP, BACKBOARD & NET ABOVE/RIGHT OF LEVEL 10
+    // =========================================================================
+    const hoopGroup = new THREE.Group();
+    const hoopX = pedestals[9].x + 2.05;
+    const hoopY = pedestals[9].topY + 1.55;
+
+    // Support pole
+    const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.09, 0.12, hoopY + 1.4, 16),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.25 })
+    );
+    pole.position.set(hoopX + 0.95, (hoopY + 1.4) / 2, 0);
+    hoopGroup.add(pole);
+
+    // Arm connecting pole to backboard
+    const arm = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.12, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 })
+    );
+    arm.position.set(hoopX + 0.5, hoopY + 0.5, 0);
+    hoopGroup.add(arm);
+
+    // Glass Backboard
+    const backboard = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 1.35, 2.05),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.35,
+        roughness: 0.1,
+        metalness: 0.1,
+      })
+    );
+    backboard.position.set(hoopX + 0.05, hoopY + 0.55, 0);
+    hoopGroup.add(backboard);
+
+    // Glowing border around backboard
+    const bbEdges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(0.09, 1.36, 2.06)),
+      new THREE.LineBasicMaterial({ color: 0xf5b942 })
+    );
+    bbEdges.position.copy(backboard.position);
+    hoopGroup.add(bbEdges);
+
+    // Rim (Torus)
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.42, 0.04, 16, 36),
+      new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.45, metalness: 0.7, roughness: 0.2 })
+    );
+    rim.rotation.x = Math.PI / 2;
+    rim.position.set(hoopX - 0.45, hoopY, 0);
+    hoopGroup.add(rim);
+
+    // Stylized Net
+    const netGeo = new THREE.CylinderGeometry(0.4, 0.24, 0.72, 12, 4, true);
+    const netMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, wireframe: true, transparent: true, opacity: 0.55 });
+    const net = new THREE.Mesh(netGeo, netMat);
+    net.position.set(hoopX - 0.45, hoopY - 0.36, 0);
+    hoopGroup.add(net);
+
+    scene.add(hoopGroup);
+
+    // =========================================================================
+    // 6. GOLDEN TROPHY (Rises above Level 10 when unlocked)
+    // =========================================================================
+    const trophyGroup = new THREE.Group();
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xf5b942,
+      emissive: 0xb45309,
+      emissiveIntensity: 0.35,
+      metalness: 0.92,
+      roughness: 0.14,
+    });
+
+    const tBase = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 0.65), new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.7, roughness: 0.3 }));
+    const tStem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 0.48, 16), goldMat);
+    tStem.position.y = 0.35;
+    const tCup = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.16, 0.48, 20), goldMat);
+    tCup.position.y = 0.78;
+    const tBall = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 24), goldMat);
+    tBall.position.y = 1.18;
+
+    trophyGroup.add(tBase, tStem, tCup, tBall);
+    trophyGroup.position.set(pedestals[9].x, pedestals[9].topY - 0.8, 0);
+    trophyGroup.scale.set(0.001, 0.001, 0.001);
+    scene.add(trophyGroup);
+    let trophyTargetScale = 0.001;
+
+    // =========================================================================
+    // 7. 3D BASKETBALL WITH PROCEDURAL TEXTURE
+    // =========================================================================
+    const ballRadius = 0.38;
+    const ballGeo = new THREE.SphereGeometry(ballRadius, 32, 32);
+    const ballMat = new THREE.MeshStandardMaterial({
+      map: createBasketballTexture(),
+      roughness: 0.42,
+      metalness: 0.12,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.06,
+    });
+    const ball = new THREE.Mesh(ballGeo, ballMat);
+    ball.castShadow = true;
+    ball.position.set(pedestals[0].x, pedestals[0].topY + ballRadius, 0);
+    scene.add(ball);
+
+    // =========================================================================
+    // 8. EFFECTS: PARTICLES, SHOCKWAVE RINGS & VERTICAL LIGHT BEAMS
+    // =========================================================================
+    const particles = [];
+    const shockwaves = [];
+    const beams = [];
+
+    const particleGeo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
+
+    function spawnParticles(pos, count, colors, speed = 4.2, gravity = 8.5) {
+      for (let i = 0; i < count; i++) {
+        const col = colors[i % colors.length];
+        const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1 });
+        const mesh = new THREE.Mesh(particleGeo, mat);
+        mesh.position.copy(pos);
+
+        const angle = Math.random() * Math.PI * 2;
+        const mag = (0.35 + Math.random() * 0.9) * speed;
+        const vel = new THREE.Vector3(
+          Math.cos(angle) * mag,
+          (0.6 + Math.random() * 1.1) * speed,
+          Math.sin(angle) * mag
+        );
+
+        scene.add(mesh);
+        particles.push({ mesh, mat, vel, gravity, life: 1.0, decay: 0.65 + Math.random() * 0.55 });
+      }
+    }
+
+    function spawnTrailSpark(pos, color = 0xf5b942) {
+      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 });
+      const mesh = new THREE.Mesh(particleGeo, mat);
+      mesh.position.set(
+        pos.x + (Math.random() - 0.5) * 0.25,
+        pos.y + (Math.random() - 0.5) * 0.25,
+        pos.z + (Math.random() - 0.5) * 0.25
+      );
+      mesh.scale.setScalar(0.75);
+      scene.add(mesh);
+      particles.push({
+        mesh,
+        mat,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.5 + Math.random() * 0.6, (Math.random() - 0.5) * 0.6),
+        gravity: 0.8,
+        life: 0.65,
+        decay: 1.7,
+      });
+    }
+
+    function spawnShockwave(x, y, color = 0x34d399) {
+      const geo = new THREE.RingGeometry(0.28, 0.44, 32);
+      const mat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(x, y + 0.04, 0);
+      scene.add(mesh);
+      shockwaves.push({ mesh, mat, life: 1.0 });
+    }
+
+    function spawnLightBeam(x, y, color = 0xf5b942) {
+      const geo = new THREE.CylinderGeometry(0.32, 0.62, 10, 20, 1, true);
+      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y + 5, 0);
+      scene.add(mesh);
+      beams.push({ mesh, mat, life: 1.0 });
+    }
+
+    // =========================================================================
+    // 9. BALL ARC ANIMATION STATE MACHINE
+    // =========================================================================
+    let activeJump = null;
+    let swishShot = null;
+
+    function triggerLevelEffects(level, p) {
+      const impactPos = new THREE.Vector3(p.x, p.topY + 0.15, 0);
+      p.pulse = 1.0;
+
+      if (level <= 3) {
+        // Levels 1-3: Clean emerald pulse + light burst
+        spawnShockwave(p.x, p.topY, 0x34d399);
+        spawnParticles(impactPos, 18, [0x34d399, 0xa7f3d0], 2.8);
+        ballMat.emissiveIntensity = 0.08;
+      } else if (level <= 6) {
+        // Levels 4-6: Gold sparks + shockwave ring
+        spawnShockwave(p.x, p.topY, 0xf5b942);
+        spawnParticles(impactPos, 34, [0xf5b942, 0x34d399, 0xfef08a], 3.8);
+        ballMat.emissiveIntensity = 0.25;
+      } else if (level <= 9) {
+        // Levels 7-9: Intense golden embers, camera shake & vertical light beam
+        cameraShake = 0.22;
+        spawnShockwave(p.x, p.topY, 0xf5b942);
+        spawnLightBeam(p.x, p.topY, level === 9 ? 0xfde047 : 0xf5b942);
+        spawnParticles(impactPos, 52, [0xfde047, 0xf5b942, 0x34d399, 0xffffff], 4.8);
+        ballMat.emissiveIntensity = 0.48;
+      } else {
+        // Level 10: Launch high-arc swish into the 3D hoop!
+        cameraShake = 0.35;
+        spawnLightBeam(p.x, p.topY, 0xfde047);
+        spawnShockwave(p.x, p.topY, 0xfde047);
+        spawnParticles(impactPos, 70, [0xfde047, 0xf5b942, 0x34d399, 0xffffff], 5.6);
+        ballMat.emissiveIntensity = 0.65;
+        legendSpot.intensity = 45;
+        trophyTargetScale = 1.05;
+        legendBanner.classList.remove('hidden');
+
+        // Start swish arc into hoop
+        swishShot = {
+          t: 0,
+          duration: 0.95,
+          start: new THREE.Vector3(p.x, p.topY + ballRadius, 0),
+          target: new THREE.Vector3(hoopX - 0.45, hoopY - 0.15, 0),
+          arcHeight: 3.1,
+          scored: false,
+        };
+      }
+    }
+
+    function showLevelPopup(level) {
+      const tier = TIERS[level - 1];
+      popupTitle.textContent = level === 10 ? 'LEVEL 10 LEGEND!' : `LEVEL ${level} REACHED!`;
+      popupSub.textContent = `${tier.name.toUpperCase()} • +${tier.mult.toFixed(1)}x STREAK MULTIPLIER`;
+      levelPopup.classList.remove('level-pop');
+      void levelPopup.offsetWidth; // Restart animation
+      levelPopup.classList.add('level-pop');
+    }
+
+    function climbToLevel(targetLevel) {
+      if (targetLevel < 1 || targetLevel > 10 || isAnimating) return;
+      if (targetLevel === currentLevel) return;
+
+      const fromPed = pedestals[currentLevel - 1];
+      const toPed = pedestals[targetLevel - 1];
+      isAnimating = true;
+      updateButtons();
+
+      activeJump = {
+        t: 0,
+        duration: 0.62,
+        from: new THREE.Vector3(fromPed.x, fromPed.topY + ballRadius, 0),
+        to: new THREE.Vector3(toPed.x, toPed.topY + ballRadius, 0),
+        arcHeight: Math.max(2.0, Math.abs(toPed.topY - fromPed.topY) + 1.8),
+        targetLevel,
+      };
+    }
+
+    function resetLadder() {
+      stopAutoPlay();
+      currentLevel = 1;
+      isAnimating = false;
+      activeJump = null;
+      swishShot = null;
+      trophyTargetScale = 0.001;
+      legendSpot.intensity = 0;
+      ballMat.emissiveIntensity = 0.06;
+      ball.position.set(pedestals[0].x, pedestals[0].topY + ballRadius, 0);
+      ball.scale.set(1, 1, 1);
+      legendBanner.classList.add('hidden');
+      updatePedestalStates();
+      updateUI();
+      updateButtons();
+    }
+
+    function stopAutoPlay() {
+      isAutoPlaying = false;
+      if (autoPlayTimer) {
+        clearTimeout(autoPlayTimer);
+        autoPlayTimer = null;
+      }
+      btnAutoplay.textContent = 'AUTO-PLAY 1 → 10';
+    }
+
+    function startAutoPlay() {
+      if (isAutoPlaying) {
+        stopAutoPlay();
+        return;
+      }
+      if (currentLevel >= 10) resetLadder();
+      isAutoPlaying = true;
+      btnAutoplay.textContent = 'STOP AUTO';
+
+      const stepNext = () => {
+        if (!isAutoPlaying || currentLevel >= 10) {
+          stopAutoPlay();
+          return;
+        }
+        climbToLevel(currentLevel + 1);
+        autoPlayTimer = setTimeout(stepNext, 980);
+      };
+      stepNext();
+    }
+
+    // =========================================================================
+    // 10. UI RENDERING & EVENT HANDLERS
+    // =========================================================================
+    function updatePedestalStates() {
+      pedestals.forEach((p) => {
+        const active = p.level <= currentLevel;
+        const isCurrent = p.level === currentLevel;
+        p.mat.emissiveIntensity = isCurrent ? 0.65 : active ? 0.25 : 0.06;
+        p.capMat.emissiveIntensity = isCurrent ? 2.0 : active ? 0.85 : 0.14;
+      });
+    }
+
+    function renderStepPills() {
+      stepPillsEl.innerHTML = TIERS.map((t) => {
+        const isCurrent = t.level === currentLevel;
+        const isReached = t.level < currentLevel;
+        const cls = isCurrent
+          ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-[0_0_12px_rgba(245,185,66,0.65)]'
+          : isReached
+          ? 'bg-emerald-500/30 text-emerald-200 border-emerald-400/50'
+          : 'bg-slate-950/65 text-slate-400 border-white/10 hover:text-white';
+        return `<button type="button" data-level="${t.level}" class="step-pill px-2.5 py-1 rounded-lg border text-[10px] font-bold whitespace-nowrap transition ${cls}">${t.level}. ${t.name}</button>`;
+      }).join('');
+
+      stepPillsEl.querySelectorAll('.step-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          stopAutoPlay();
+          climbToLevel(Number(btn.dataset.level));
+        });
+      });
+    }
+
+    function renderLeaderboard() {
+      if (!leaderboardBody) return;
+      leaderboardBody.innerHTML = LEADERBOARD.map((row) => {
+        const isMatch = row.level === currentLevel || (currentLevel === 10 && row.rank === 1);
+        return `
+          <tr class="${isMatch ? 'row-highlight' : 'hover:bg-white/[0.02]'} transition-colors">
+            <td class="py-3 px-4 font-extrabold ${row.rank <= 3 ? 'text-amber-300' : 'text-emerald-400'}">${row.badge}</td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br ${row.color} flex items-center justify-center text-[11px] font-black text-slate-950 shadow">
+                  ${row.name.slice(0, 2).toUpperCase()}
+                </div>
+                <span class="font-bold text-white">${row.name}</span>
+                ${isMatch ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">Active Tier</span>' : ''}
+              </div>
+            </td>
+            <td class="py-3 px-4 text-slate-200 font-semibold">Level ${row.level} — ${row.tier}</td>
+            <td class="py-3 px-4 font-bold text-white tabular-nums">${row.points.toLocaleString()} pts</td>
+            <td class="py-3 px-4 font-semibold text-amber-300">${row.streak}</td>
+            <td class="py-3 px-4 font-black text-emerald-400 text-right tabular-nums">${row.payout}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateUI() {
+      const tier = TIERS[currentLevel - 1];
+      const entry = Math.max(0, Number(entryInput.value) || 0);
+      const payout = entry * tier.mult;
+
+      uiLevelText.textContent = `Level ${currentLevel} / 10`;
+      uiTierName.textContent = tier.name;
+      uiProgressPct.textContent = `${currentLevel * 10}%`;
+      uiProgressBar.style.width = `${currentLevel * 10}%`;
+      uiMultiplier.textContent = `x${tier.mult.toFixed(1)}`;
+      uiPayout.textContent = `$${payout.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+
+      hudLevelStatus.textContent = `LEVEL ${currentLevel} • ${tier.name.toUpperCase()}`;
+      hudMainMult.textContent = `+${tier.mult.toFixed(1)}x`;
+      hudFpsTier.textContent = `Tier ${currentLevel} • ${tier.name}`;
+
+      renderStepPills();
+      renderLeaderboard();
+    }
+
+    function updateButtons() {
+      if (currentLevel >= 10) {
+        btnClimb.textContent = 'LEGEND UNLOCKED 🏆';
+        btnClimb.disabled = true;
+      } else {
+        btnClimb.textContent = isAnimating ? 'CLIMBING...' : `CLIMB TO LEVEL ${currentLevel + 1}`;
+        btnClimb.disabled = isAnimating;
+      }
+    }
+
+    // Event listeners
+    btnClimb.addEventListener('click', () => {
+      stopAutoPlay();
+      if (!signedIn) { location.assign('/sign-in'); return; }
+      if (currentLevel < 10) climbToLevel(currentLevel + 1);
+    });
+
+    btnAutoplay.addEventListener('click', startAutoPlay);
+    btnReset.addEventListener('click', resetLadder);
+
+    let startCoins = 50;
+    let signedIn = false;
+    document.querySelectorAll('.coin-pick').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        startCoins = Number(btn.dataset.coins) === 100 ? 100 : 50;
+        entryInput.value = String(startCoins);
+        document.querySelectorAll('.coin-pick').forEach((el) => el.classList.toggle('ring-2', el === btn));
+        updateUI();
+      });
+    });
+    async function personalApi(action, extra) {
+      const res = await fetch('/api/ladder/personal', {
+        method: action ? 'POST' : 'GET',
+        credentials: 'same-origin',
+        headers: action ? { 'content-type': 'application/json' } : {},
+        body: action ? JSON.stringify({ action, ...extra }) : undefined,
+      });
+      return { ok: res.ok, status: res.status, json: await res.json().catch(() => ({})) };
+    }
+    document.getElementById('btn-start-ladder')?.addEventListener('click', async () => {
+      if (!signedIn) { location.assign('/sign-in'); return; }
+      const started = await personalApi('start', { startCoins });
+      if (!started.ok) { alert(started.json.error || 'Could not start the ladder.'); return; }
+      balance = started.json.coins;
+      resetLadder();
+    });
+    btnClimb.addEventListener('click', async () => {
+      if (!signedIn) { location.assign('/sign-in'); return; }
+      await personalApi('climb');
+    });
+    btnReset.addEventListener('click', async () => {
+      if (signedIn) await personalApi('reset');
+    });
+    fetch('/api/session', { credentials: 'same-origin' }).then(async (res) => {
+      signedIn = res.ok;
+      const gate = document.querySelector('[data-ladder-gate]');
+      if (gate) gate.hidden = signedIn;
+      if (!signedIn) return;
+      const state = await personalApi();
+      if (state.ok && state.json.started) {
+        startCoins = state.json.startCoins;
+        balance = state.json.coins;
+        entryInput.value = String(startCoins);
+        if (state.json.level > 1) climbToLevel(state.json.level);
+      }
+    }).catch(() => {});
+
+    // Subtle Mouse Parallax Orbit
+    let mouseX = 0;
+    let mouseY = 0;
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      mouseX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      mouseY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    });
+
+    // Resize Handler
+    function resizeRenderer() {
+      const parent = canvas.parentElement;
+      const w = parent.clientWidth;
+      const h = parent.clientHeight;
+      if (w === 0 || h === 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+    window.addEventListener('resize', resizeRenderer);
+
+    // =========================================================================
+    // 11. ANIMATION LOOP (60FPS)
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // Active jump arc physics
+      if (activeJump) {
+        activeJump.t += dt / activeJump.duration;
+        const p = Math.min(activeJump.t, 1);
+
+        const pos = new THREE.Vector3().lerpVectors(activeJump.from, activeJump.to, p);
+        pos.y += Math.sin(p * Math.PI) * activeJump.arcHeight;
+        ball.position.copy(pos);
+        ball.rotation.z -= dt * 9.5;
+        ball.rotation.x += dt * 2.5;
+
+        // Trail sparks for Levels 4+
+        if (activeJump.targetLevel >= 4 && Math.random() < 0.72) {
+          spawnTrailSpark(ball.position, activeJump.targetLevel >= 7 ? 0xfde047 : 0x34d399);
+        }
+
+        if (p >= 1) {
+          currentLevel = activeJump.targetLevel;
+          activeJump = null;
+          isAnimating = false;
+
+          // Squash on impact
+          ball.scale.set(1.22, 0.78, 1.22);
+          updatePedestalStates();
+          updateUI();
+          updateButtons();
+          triggerLevelEffects(currentLevel, pedestals[currentLevel - 1]);
+          showLevelPopup(currentLevel);
+        }
+      } else if (swishShot) {
+        // Level 10 high-arc swish into the 3D hoop
+        swishShot.t += dt / swishShot.duration;
+        const p = Math.min(swishShot.t, 1);
+
+        const pos = new THREE.Vector3().lerpVectors(swishShot.start, swishShot.target, p);
+        pos.y += Math.sin(p * Math.PI) * swishShot.arcHeight;
+        ball.position.copy(pos);
+        ball.rotation.z -= dt * 11;
+
+        if (Math.random() < 0.85) {
+          spawnTrailSpark(ball.position, 0xfde047);
+        }
+
+        if (p >= 1 && !swishShot.scored) {
+          swishShot.scored = true;
+          spawnParticles(swishShot.target, 85, [0xfde047, 0xf5b942, 0x34d399, 0xffffff], 6.0);
+          spawnShockwave(swishShot.target.x, swishShot.target.y, 0xfde047);
+          net.scale.set(1.18, 0.85, 1.18);
+          swishShot = null;
+        }
+      } else {
+        // Idle gentle hover/squash recovery
+        ball.scale.lerp(new THREE.Vector3(1, 1, 1), dt * 9);
+        if (currentLevel < 10) {
+          const p = pedestals[currentLevel - 1];
+          ball.position.y = p.topY + ballRadius + Math.abs(Math.sin(elapsed * 2.6)) * 0.14;
+        }
+      }
+
+      // Net recovery after swish
+      net.scale.lerp(new THREE.Vector3(1, 1, 1), dt * 6);
+
+      // Trophy smooth rise & spin
+      trophyGroup.scale.lerp(new THREE.Vector3(trophyTargetScale, trophyTargetScale, trophyTargetScale), dt * 4.5);
+      trophyGroup.rotation.y += dt * 1.1;
+
+      // Pedestal pulse decay
+      pedestals.forEach((p) => {
+        if (p.pulse > 0) {
+          p.pulse = Math.max(0, p.pulse - dt * 1.8);
+          p.capMat.emissiveIntensity = 1.2 + p.pulse * 2.5;
+        }
+      });
+
+      // Update Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= dt * pt.decay;
+        if (pt.life <= 0) {
+          scene.remove(pt.mesh);
+          pt.mat.dispose();
+          particles.splice(i, 1);
+          continue;
+        }
+        pt.vel.y -= pt.gravity * dt;
+        pt.mesh.position.addScaledVector(pt.vel, dt);
+        pt.mesh.rotation.x += dt * 6;
+        pt.mesh.rotation.y += dt * 5;
+        pt.mat.opacity = pt.life;
+      }
+
+      // Update Shockwaves
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.life -= dt * 1.65;
+        if (sw.life <= 0) {
+          scene.remove(sw.mesh);
+          sw.mesh.geometry.dispose();
+          sw.mat.dispose();
+          shockwaves.splice(i, 1);
+          continue;
+        }
+        const scale = 1 + (1 - sw.life) * 3.8;
+        sw.mesh.scale.set(scale, scale, 1);
+        sw.mat.opacity = sw.life;
+      }
+
+      // Update Light Beams
+      for (let i = beams.length - 1; i >= 0; i--) {
+        const bm = beams[i];
+        bm.life -= dt * 0.85;
+        if (bm.life <= 0) {
+          scene.remove(bm.mesh);
+          bm.mesh.geometry.dispose();
+          bm.mat.dispose();
+          beams.splice(i, 1);
+          continue;
+        }
+        bm.mat.opacity = bm.life * 0.35;
+      }
+
+      // Smooth Camera Parallax & Shake
+      const focusX = ball.position.x * 0.25 + mouseX * 1.15;
+      const focusY = baseCamPos.y + Math.max(0, (currentLevel - 4) * 0.12) - mouseY * 0.55;
+      const shakeX = (Math.random() - 0.5) * cameraShake;
+      const shakeY = (Math.random() - 0.5) * cameraShake;
+      cameraShake = Math.max(0, cameraShake - dt * 1.2);
+
+      camera.position.x += (focusX - camera.position.x) * dt * 3.5 + shakeX;
+      camera.position.y += (focusY - camera.position.y) * dt * 3.5 + shakeY;
+      camera.lookAt(ball.position.x * 0.22 + 0.4, 2.2 + (currentLevel - 1) * 0.12, 0);
+
+      renderer.render(scene, camera);
+    }
+
+    // Boot
+    window.addEventListener('load', () => {
+      resizeRenderer();
+      updatePedestalStates();
+      updateUI();
+      updateButtons();
+      animate();
+    });
+  </script>
+  <script src="/gemini/profile.js" defer></script>
 </body>
 </html>

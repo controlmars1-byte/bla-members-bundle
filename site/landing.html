@@ -1,84 +1,225 @@
-<!doctype html>
-<html lang="en" class="scroll-smooth ck-ground ck-gemini">
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>COURT KINGZ — Rule The Court. Every Court Has A King.</title>
-  <meta name="application-name" content="COURT KINGZ" />
-  <meta name="description" content="COURT KINGZ NBA Ladder Arena. Rule the court. Every court has a king." />
-  <meta name="theme-color" content="#070e0b" />
+  <title>COURT KINGZ — Every Court Has A King</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/gemini/ck-emerald.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/landing.css" />
+
+  <!-- Three.js r170 ES Module Import Map -->
   <script type="importmap">
     {
       "imports": {
-        "three": "/vendor/three.module.js"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
       }
     }
   </script>
+
+  <style>
+    :root {
+      --bg-deep: #070e0b;
+      --bg-surface: #0d1512;
+      --emerald: #34d399;
+      --emerald-mid: #10b981;
+      --gold: #f59e0b;
+      --gold-light: #fbbf24;
+      --glass-bg: rgba(13, 21, 18, 0.72);
+      --glass-border: rgba(52, 211, 153, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.16), transparent 36%),
+        radial-gradient(circle at 86% 16%, rgba(245, 158, 11, 0.12), transparent 34%),
+        radial-gradient(circle at 50% 62%, rgba(6, 78, 59, 0.16), transparent 44%),
+        radial-gradient(circle at 80% 90%, rgba(245, 158, 11, 0.10), transparent 36%),
+        linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-surface) 50%, #050a08 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .glass-card-hover {
+      transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+    }
+
+    .glass-card-hover:hover {
+      transform: translateY(-4px);
+      border-color: rgba(52, 211, 153, 0.42);
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.55), 0 0 28px rgba(16, 185, 129, 0.15);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%);
+      color: #042414;
+      box-shadow: 0 0 26px rgba(52, 211, 153, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.18s ease, box-shadow 0.22s ease, filter 0.22s ease;
+    }
+
+    .btn-emerald:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 38px rgba(52, 211, 153, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      filter: brightness(1.06);
+    }
+
+    .btn-gold-outline {
+      background: rgba(245, 158, 11, 0.09);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      color: #fcd34d;
+      transition: all 0.2s ease;
+    }
+
+    .btn-gold-outline:hover {
+      background: rgba(245, 158, 11, 0.20);
+      border-color: rgba(251, 191, 36, 0.78);
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.28);
+      transform: translateY(-2px);
+    }
+
+    .text-emerald-gradient {
+      background: linear-gradient(135deg, #a7f3d0 0%, #34d399 52%, #10b981 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .text-gold-gradient {
+      background: linear-gradient(135deg, #fef08a 0%, #fbbf24 46%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-canvas-shell {
+      position: relative;
+      border-radius: 1.5rem;
+      overflow: hidden;
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      background:
+        radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.22), rgba(7, 14, 11, 0.94));
+      box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.65),
+        inset 0 0 60px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+    }
+
+    #hero-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    .tier-chip {
+      transition: all 0.2s ease;
+    }
+
+    .tier-chip-active {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(16, 185, 129, 0.24));
+      border-color: rgba(251, 191, 36, 0.72);
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.24);
+      transform: translateY(-2px);
+    }
+
+    @keyframes subtleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .animate-float {
+      animation: subtleFloat 4.2s ease-in-out infinite;
+    }
+
+    .trophy-banner {
+      background:
+        radial-gradient(circle at 82% 50%, rgba(251, 191, 36, 0.24), transparent 46%),
+        radial-gradient(circle at 18% 50%, rgba(16, 185, 129, 0.22), transparent 44%),
+        linear-gradient(135deg, rgba(13, 21, 18, 0.95), rgba(10, 26, 20, 0.95));
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.55), 0 0 40px rgba(245, 158, 11, 0.12);
+    }
+
+    /* Hide scrollbar nicely on horizontal strip */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
 </head>
 <body class="antialiased selection:bg-emerald-400/30 selection:text-emerald-100">
 
+  <!-- ===================================================================== -->
+  <!-- 1. STICKY TOP NAVIGATION                                              -->
+  <!-- ===================================================================== -->
   <header class="sticky top-0 z-50 border-b border-emerald-400/15 bg-[#070e0b]/80 backdrop-blur-xl">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
-      <a href="/" class="flex items-center gap-2.5 group shrink-0" aria-label="Court Kingz home">
-        <img class="ck-logo" src="/brand/ck-logo.png" alt="" width="36" height="37" />
+      <!-- Brand Wordmark -->
+      <a href="/" class="flex items-center gap-2.5 group shrink-0">
+        <img src="/brand/ck-logo.png" alt="Court Kingz" class="w-9 h-9 rounded-xl object-contain border border-emerald-400/40 shadow-[0_0_18px_rgba(52,211,153,0.28)] group-hover:scale-105 transition" width="36" height="36" />
         <div class="leading-none">
           <div class="text-base sm:text-lg font-black tracking-wide text-white">
             COURT <span class="text-gold-gradient">KINGZ</span>
           </div>
           <div class="text-[9px] uppercase tracking-[0.22em] text-emerald-400 font-bold mt-0.5">
-            NBA Ladder Arena
+            Every Court Has A King
           </div>
         </div>
       </a>
 
-      <nav class="nav-links hidden md:flex items-center gap-6 text-xs font-bold uppercase tracking-wider text-slate-300" aria-label="Primary">
-        <a href="/" class="is-on hover:text-emerald-300 transition">HOME</a>
-        <a href="/dashboard#/?member=court-kings" class="hover:text-emerald-300 transition">PROPS</a>
-        <a href="/challenge-center" class="hover:text-emerald-300 transition">CHALLENGE CENTER</a>
-        <a href="/hub" class="hover:text-emerald-300 transition">THE HUB</a>
+      <!-- Center Nav Links (Desktop) -->
+      <nav class="hidden md:flex items-center gap-6 text-xs font-bold uppercase tracking-wider text-slate-300" aria-label="Primary">
+        <a href="/" class="hover:text-emerald-300 transition">Home</a>
+        <a href="/dashboard#/?member=court-kings" class="hover:text-emerald-300 transition">Props</a>
+        <a href="/challenge-center" class="hover:text-emerald-300 transition">Challenge Center</a>
+        <a href="/hub" class="hover:text-emerald-300 transition">The Hub</a>
       </nav>
 
-      <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
-        <div class="nav-bell relative" data-notify hidden>
-          <button class="bell-btn w-9 h-9 rounded-xl bg-slate-900/80 border border-white/10 flex items-center justify-center text-slate-300" type="button" data-notify-toggle aria-expanded="false" aria-label="Notifications">
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 22a2.2 2.2 0 0 0 2.2-2.2h-4.4A2.2 2.2 0 0 0 12 22Zm7-6.2V11a7 7 0 1 0-14 0v4.8L3 17.8V19h18v-1.2l-2-2Z"/></svg>
-            <b class="bell-badge" data-notify-badge hidden>0</b>
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2.5 sm:gap-3 shrink-0" data-nav-actions>
+        <div class="nav-bell" data-notify hidden>
+          <button class="bell-btn w-9 h-9 rounded-xl bg-slate-950/75 border border-emerald-400/20 flex items-center justify-center text-emerald-300" type="button" data-notify-toggle aria-expanded="false" aria-label="Notifications">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
           </button>
-          <div class="bell-pop" data-notify-pop hidden role="dialog" aria-label="Notifications">
-            <p class="bell-pop-h">Notifications</p>
-            <ul data-notify-list></ul>
-            <p class="bell-empty" data-notify-empty>No Tiffany AI tip alerts, line movements, or bet-slip alerts yet.</p>
-          </div>
         </div>
-
-        <div class="wallet-pill hidden sm:flex items-center gap-2 bg-slate-950/75 border border-emerald-400/25 rounded-full pl-3.5 pr-1.5 py-1.5" data-member-only hidden>
+        <div class="hidden sm:flex items-center gap-2 bg-slate-950/75 border border-emerald-400/25 rounded-full pl-3.5 pr-1.5 py-1.5" data-wallet-pill hidden>
           <span class="text-emerald-400 font-bold text-xs">$</span>
-          <span class="text-xs font-extrabold text-white tabular-nums tracking-tight">7,220.00</span>
-          <span class="w-5 h-5 rounded-full bg-emerald-400 text-emerald-950 font-black text-xs flex items-center justify-center">+</span>
+          <span class="text-xs font-extrabold text-white tabular-nums tracking-tight" data-wallet-balance>0.00</span>
         </div>
-
-        <a href="/sign-in" class="btn-gold-outline px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider whitespace-nowrap" data-signed-out>SIGN IN →</a>
-        <button type="button" class="btn-gold-outline px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider whitespace-nowrap" data-sign-out data-signed-in hidden>SIGN OUT</button>
-
-        <a href="/challenge-center" class="btn-emerald px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider whitespace-nowrap">
-          PLAY NOW
+        <a class="btn-emerald px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider whitespace-nowrap" href="/sign-in" data-signed-out>Sign In</a>
+        <a class="ck-profile-chip" href="/profile" data-signed-in hidden data-profile-chip>
+          <span class="ck-profile-dp" data-profile-dp></span>
+          <span class="ck-profile-name" data-profile-name>Member</span>
         </a>
+        <button class="btn-gold-outline px-3 py-2 rounded-full text-xs font-black uppercase tracking-wider" type="button" data-sign-out data-signed-in hidden>Sign Out</button>
       </div>
     </div>
   </header>
 
   <main>
+    <!-- =================================================================== -->
+    <!-- 2. INTERACTIVE 3D HERO SECTION (THREE.JS r170)                      -->
+    <!-- =================================================================== -->
     <section id="home" class="relative pt-10 pb-14 sm:pt-14 sm:pb-20 overflow-hidden">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
 
+          <!-- Left Column: Copy, CTAs & Live KPI Pills -->
           <div class="lg:col-span-6 flex flex-col gap-6 text-center lg:text-left">
             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/12 border border-emerald-400/30 w-fit mx-auto lg:mx-0">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]"></span>
@@ -90,7 +231,8 @@
             <div>
               <h1 class="text-4xl sm:text-5xl xl:text-6xl font-black tracking-tight leading-[1.06] text-white">
                 RULE THE COURT.<br />
-                <span class="text-gold-gradient">EVERY COURT HAS A KING.</span>
+                <span class="text-emerald-gradient">EVERY COURT HAS A</span>
+                <span class="text-gold-gradient">KING.</span>
               </h1>
               <p class="mt-4 text-sm sm:text-base text-slate-300/90 max-w-xl mx-auto lg:mx-0 leading-relaxed">
                 Step onto the next-gen <strong class="text-white">COURT KINGZ</strong> arena. Stack winning streaks across a
@@ -99,15 +241,17 @@
               </p>
             </div>
 
+            <!-- CTAs -->
             <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
               <a href="/challenge-center" class="btn-emerald w-full sm:w-auto px-7 py-3.5 rounded-xl text-sm font-black uppercase tracking-wider text-center">
                 Enter Ladder Challenge
               </a>
-              <a href="#features" class="btn-gold-outline w-full sm:w-auto px-7 py-3.5 rounded-xl text-sm font-extrabold uppercase tracking-wider text-center">
-                View Trophy Room
+              <a href="/leaderboard" class="btn-gold-outline w-full sm:w-auto px-7 py-3.5 rounded-xl text-sm font-extrabold uppercase tracking-wider text-center">
+                View Leaderboard
               </a>
             </div>
 
+            <!-- Live KPI Pills -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
               <div class="glass-card rounded-xl px-3 py-3 text-left">
                 <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Active Players</div>
@@ -128,10 +272,12 @@
             </div>
           </div>
 
+          <!-- Right Column: Interactive Three.js r170 3D Hero Canvas -->
           <div class="lg:col-span-6">
             <div id="hero-canvas-shell" class="hero-canvas-shell w-full h-[360px] sm:h-[430px] lg:h-[470px]" title="Click or hover to bounce the 3D basketball!">
               <canvas id="hero-canvas"></canvas>
 
+              <!-- Crisp Top Overlay Badge -->
               <div class="pointer-events-none absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-emerald-400/35">
                   <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
@@ -142,6 +288,7 @@
                 </div>
               </div>
 
+              <!-- Crisp Bottom Hint -->
               <div class="pointer-events-none absolute bottom-3.5 inset-x-4 flex items-center justify-between text-[11px] font-semibold">
                 <span class="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-slate-200">
                   Click court to trigger bounce &amp; gold burst
@@ -157,6 +304,9 @@
       </div>
     </section>
 
+    <!-- =================================================================== -->
+    <!-- 3. LIVE 10-LEVEL LADDER PREVIEW STRIP                               -->
+    <!-- =================================================================== -->
     <section id="ladder-preview" class="py-10 sm:py-14">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="glass-card rounded-3xl p-5 sm:p-7">
@@ -174,8 +324,10 @@
             </p>
           </div>
 
+          <!-- Interactive Horizontal Tier Strip -->
           <div id="tier-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2"></div>
 
+          <!-- Dynamic Reward Preview Card -->
           <div class="mt-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-center rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-5">
             <div class="md:col-span-5 flex items-center gap-4">
               <div id="preview-icon" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-amber-400/20 border border-amber-400/35 flex items-center justify-center text-2xl shrink-0">
@@ -219,6 +371,9 @@
       </div>
     </section>
 
+    <!-- =================================================================== -->
+    <!-- 4. FEATURE BENTO GRID (4 CRISP GLASS CARDS)                         -->
+    <!-- =================================================================== -->
     <section id="features" class="py-10 sm:py-16">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center max-w-2xl mx-auto mb-10">
@@ -231,6 +386,7 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Card 1 -->
           <article class="glass-card glass-card-hover rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-4 relative overflow-hidden">
             <div class="absolute -top-16 -right-16 w-44 h-44 rounded-full bg-emerald-500/15 blur-2xl pointer-events-none"></div>
             <div>
@@ -250,6 +406,7 @@
             </div>
           </article>
 
+          <!-- Card 2 -->
           <article class="glass-card glass-card-hover rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-4 relative overflow-hidden">
             <div class="absolute -top-16 -right-16 w-44 h-44 rounded-full bg-amber-400/14 blur-2xl pointer-events-none"></div>
             <div>
@@ -270,6 +427,7 @@
             </div>
           </article>
 
+          <!-- Card 3 -->
           <article class="glass-card glass-card-hover rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-4 relative overflow-hidden">
             <div class="absolute -bottom-16 -left-16 w-44 h-44 rounded-full bg-amber-500/14 blur-2xl pointer-events-none"></div>
             <div>
@@ -290,6 +448,7 @@
             </div>
           </article>
 
+          <!-- Card 4 -->
           <article class="glass-card glass-card-hover rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-4 relative overflow-hidden">
             <div class="absolute -bottom-16 -right-16 w-44 h-44 rounded-full bg-emerald-400/14 blur-2xl pointer-events-none"></div>
             <div>
@@ -312,6 +471,9 @@
       </div>
     </section>
 
+    <!-- =================================================================== -->
+    <!-- 5. MINI LIVE LEADERBOARD TEASER                                     -->
+    <!-- =================================================================== -->
     <section id="leaderboard" class="py-10 sm:py-14">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="glass-card rounded-3xl overflow-hidden">
@@ -410,6 +572,9 @@
       </div>
     </section>
 
+    <!-- =================================================================== -->
+    <!-- 6. CHAMPIONSHIP CALLOUT BANNER                                      -->
+    <!-- =================================================================== -->
     <section id="cta-banner" class="py-12 sm:py-16">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="trophy-banner rounded-3xl p-7 sm:p-11 flex flex-col md:flex-row items-center justify-between gap-8 relative overflow-hidden">
@@ -427,12 +592,13 @@
               <a href="/challenge-center" class="btn-emerald w-full sm:w-auto px-7 py-3.5 rounded-xl text-sm font-black uppercase tracking-wider text-center">
                 Enter Next Round
               </a>
-              <a href="/challenge-center#leaderboard" class="btn-gold-outline w-full sm:w-auto px-7 py-3.5 rounded-xl text-sm font-extrabold uppercase tracking-wider text-center">
+              <a href="/leaderboard" class="btn-gold-outline w-full sm:w-auto px-7 py-3.5 rounded-xl text-sm font-extrabold uppercase tracking-wider text-center">
                 View Rankings
               </a>
             </div>
           </div>
 
+          <!-- Glowing Championship Trophy SVG Graphic -->
           <div class="relative shrink-0 animate-float">
             <div class="w-40 h-40 sm:w-48 sm:h-48 rounded-full bg-gradient-to-tr from-amber-500/25 via-emerald-400/15 to-amber-300/30 blur-xl absolute inset-0"></div>
             <div class="relative w-40 h-40 sm:w-48 sm:h-48 rounded-3xl bg-slate-950/70 border border-amber-400/40 backdrop-blur-md flex items-center justify-center shadow-[0_0_45px_rgba(245,158,11,0.28)]">
@@ -444,9 +610,12 @@
                     <stop offset="100%" stop-color="#b45309" />
                   </linearGradient>
                 </defs>
+                <!-- Trophy Ball -->
                 <circle cx="60" cy="30" r="18" fill="url(#goldCup)" />
                 <path d="M42 30h36M60 12c-8 10-8 26 0 36M60 12c8 10 8 26 0 36" stroke="#78350f" stroke-width="2" />
+                <!-- Cup Body -->
                 <path d="M38 52h44l-8 34H46l-8-34z" fill="url(#goldCup)" />
+                <!-- Stem & Base -->
                 <rect x="52" y="86" width="16" height="10" fill="url(#goldCup)" />
                 <rect x="34" y="96" width="52" height="12" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="2" />
               </svg>
@@ -457,10 +626,13 @@
     </section>
   </main>
 
+  <!-- ===================================================================== -->
+  <!-- 7. CLEAN FOOTER                                                       -->
+  <!-- ===================================================================== -->
   <footer id="about" class="border-t border-emerald-400/15 bg-[#050a08]/90">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
       <div class="flex items-center gap-2.5">
-        <img class="ck-logo" src="/brand/ck-logo.png" alt="" width="32" height="33" />
+        <img src="/brand/ck-logo.png" alt="" class="w-8 h-8 rounded-lg object-contain border border-emerald-400/35" width="32" height="32" />
         <div>
           <div class="text-sm font-black tracking-wide text-white">
             COURT <span class="text-gold-gradient">KINGZ</span>
@@ -471,23 +643,24 @@
 
       <div class="flex flex-wrap items-center justify-center gap-6 text-xs font-bold uppercase tracking-wider text-slate-400">
         <a href="/" class="hover:text-emerald-300 transition">Home</a>
-        <a href="/challenge-center" class="hover:text-emerald-300 transition">Ladder Challenge</a>
-        <a href="#features" class="hover:text-emerald-300 transition">Trophy Room</a>
-        <a href="#leaderboard" class="hover:text-emerald-300 transition">Leaderboard</a>
+        <a href="/dashboard#/?member=court-kings" class="hover:text-emerald-300 transition">Props</a>
+        <a href="/challenge-center" class="hover:text-emerald-300 transition">Challenge Center</a>
+        <a href="/hub" class="hover:text-emerald-300 transition">The Hub</a>
+        <a href="/leaderboard" class="hover:text-emerald-300 transition">Leaderboard</a>
       </div>
 
       <div class="flex items-center gap-2.5">
-        <a href="/" aria-label="X / Twitter" class="w-9 h-9 rounded-xl bg-slate-900/80 border border-white/10 flex items-center justify-center text-slate-300 hover:text-emerald-300 hover:border-emerald-400/40 transition">
+        <a href="#home" aria-label="X / Twitter" class="w-9 h-9 rounded-xl bg-slate-900/80 border border-white/10 flex items-center justify-center text-slate-300 hover:text-emerald-300 hover:border-emerald-400/40 transition">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
             <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
           </svg>
         </a>
-        <a href="/" aria-label="Discord" class="w-9 h-9 rounded-xl bg-slate-900/80 border border-white/10 flex items-center justify-center text-slate-300 hover:text-emerald-300 hover:border-emerald-400/40 transition">
+        <a href="#home" aria-label="Discord" class="w-9 h-9 rounded-xl bg-slate-900/80 border border-white/10 flex items-center justify-center text-slate-300 hover:text-emerald-300 hover:border-emerald-400/40 transition">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
             <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/>
           </svg>
         </a>
-        <a href="/" aria-label="Instagram" class="w-9 h-9 rounded-xl bg-slate-900/80 border border-white/10 flex items-center justify-center text-slate-300 hover:text-emerald-300 hover:border-emerald-400/40 transition">
+        <a href="#home" aria-label="Instagram" class="w-9 h-9 rounded-xl bg-slate-900/80 border border-white/10 flex items-center justify-center text-slate-300 hover:text-emerald-300 hover:border-emerald-400/40 transition">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
             <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
@@ -497,7 +670,353 @@
       </div>
     </div>
   </footer>
-  <script src="/ck-site-nav.js" defer></script>
-  <script type="module" src="/landing.js"></script>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT: TIER PREVIEW STRIP + THREE.JS r170 3D HERO SCENE          -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import * as THREE from 'three';
+
+    // -----------------------------------------------------------------------
+    // A. INTERACTIVE 10-LEVEL LADDER PREVIEW STRIP
+    // -----------------------------------------------------------------------
+    const TIERS = [
+      { level: 1, name: 'Rookie', mult: 1.1, bonus: '+100', icon: '🌱', desc: 'Clean emerald edge pulse on the pedestal & crisp bounce.' },
+      { level: 2, name: 'Prospect', mult: 1.3, bonus: '+150', icon: '⚡', desc: 'Emerald court ripple and faster vertical rebound.' },
+      { level: 3, name: 'Rising Star', mult: 1.5, bonus: '+200', icon: '✨', desc: 'Upward emerald spark burst on step unlock.' },
+      { level: 4, name: 'Starter', mult: 1.8, bonus: '+275', icon: '🔥', desc: 'Basketball ignites with a subtle championship gold trail.' },
+      { level: 5, name: 'Sixth Man', mult: 2.0, bonus: '+350', icon: '💎', desc: 'Shockwave ring expands across the hardwood floor.' },
+      { level: 6, name: 'All-Star', mult: 2.2, bonus: '+425', icon: '⭐', desc: 'Emerald-and-gold dual particle burst on impact.' },
+      { level: 7, name: 'Franchise', mult: 2.4, bonus: '+500', icon: '🏀', desc: 'Golden basketball aura, vertical light beam & camera shake.' },
+      { level: 8, name: 'Superstar', mult: 3.0, bonus: '+750', icon: '💫', desc: 'Metallic gold pedestal flare & high-energy ember shower.' },
+      { level: 9, name: 'MVP', mult: 3.8, bonus: '+1,000', icon: '🥇', desc: 'Full spotlight lock-on with dramatic golden rim glint.' },
+      { level: 10, name: 'Legend', mult: 5.0, bonus: '+2,500', icon: '🏆', desc: 'High-arc swish through the 3D hoop + Championship Trophy rise!' },
+    ];
+
+    let selectedTierIndex = 6; // Default highlight: Level 7 Franchise
+    const tierStrip = document.getElementById('tier-strip');
+    const previewIcon = document.getElementById('preview-icon');
+    const previewLevelBadge = document.getElementById('preview-level-badge');
+    const previewTierName = document.getElementById('preview-tier-name');
+    const previewEffectDesc = document.getElementById('preview-effect-desc');
+    const previewMult = document.getElementById('preview-mult');
+    const previewPts = document.getElementById('preview-pts');
+    const previewPayout = document.getElementById('preview-payout');
+
+    function renderTierStrip() {
+      tierStrip.innerHTML = TIERS.map((t, idx) => {
+        const active = idx === selectedTierIndex;
+        return `
+          <button
+            type="button"
+            data-idx="${idx}"
+            class="tier-chip shrink-0 px-3.5 py-2.5 rounded-xl border text-left ${
+              active
+                ? 'tier-chip-active text-white'
+                : 'bg-slate-950/60 border-white/10 text-slate-300 hover:border-emerald-400/40'
+            }"
+          >
+            <div class="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider ${active ? 'text-amber-300' : 'text-emerald-400'}">
+              <span>LVL ${t.level}</span>
+              <span>•</span>
+              <span>x${t.mult.toFixed(1)}</span>
+            </div>
+            <div class="text-xs font-bold mt-0.5 whitespace-nowrap">${t.name}</div>
+          </button>
+        `;
+      }).join('');
+
+      tierStrip.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedTierIndex = Number(btn.dataset.idx);
+          renderTierStrip();
+          updatePreviewCard();
+        });
+      });
+    }
+
+    function updatePreviewCard() {
+      const t = TIERS[selectedTierIndex];
+      previewIcon.textContent = t.icon;
+      previewLevelBadge.textContent = `Level ${t.level} of 10`;
+      previewTierName.textContent = `${t.name} Tier`;
+      previewEffectDesc.textContent = t.desc;
+      previewMult.textContent = `x${t.mult.toFixed(1)}`;
+      previewPts.textContent = t.bonus;
+      previewPayout.textContent = `$${(1000 * t.mult).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+    }
+
+    renderTierStrip();
+    updatePreviewCard();
+
+    // -----------------------------------------------------------------------
+    // B. THREE.JS r170 INTERACTIVE 3D HERO SCENE
+    // -----------------------------------------------------------------------
+    const canvas = document.getElementById('hero-canvas');
+    const shell = document.getElementById('hero-canvas-shell');
+    const bounceBadge = document.getElementById('hero-bounce-badge');
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x070e0b, 0.045);
+
+    const camera = new THREE.PerspectiveCamera(42, 16 / 10, 0.1, 100);
+    camera.position.set(0.4, 3.8, 11.4);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+
+    // Lights
+    scene.add(new THREE.AmbientLight(0xd1fae5, 0.6));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    keyLight.position.set(4, 10, 7);
+    scene.add(keyLight);
+
+    const emeraldLight = new THREE.PointLight(0x34d399, 14, 22);
+    emeraldLight.position.set(-5, 3, 4);
+    scene.add(emeraldLight);
+
+    const goldLight = new THREE.PointLight(0xf59e0b, 16, 22);
+    goldLight.position.set(5, 5, 3);
+    scene.add(goldLight);
+
+    // Procedural Hardwood Court Floor
+    function makeCourtTex() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#08140f';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let y = 0; y < 512; y += 16) {
+        ctx.fillStyle = y % 32 === 0 ? 'rgba(52,211,153,0.035)' : 'rgba(0,0,0,0.18)';
+        ctx.fillRect(0, y, 512, 15);
+      }
+      ctx.strokeStyle = 'rgba(52,211,153,0.34)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(20, 20, 472, 472);
+      ctx.strokeStyle = 'rgba(245,185,66,0.4)';
+      ctx.beginPath();
+      ctx.arc(256, 256, 86, 0, Math.PI * 2);
+      ctx.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(18, 12),
+      new THREE.MeshStandardMaterial({ map: makeCourtTex(), roughness: 0.35, metalness: 0.25 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    // Procedural Basketball Texture
+    function makeBallTex() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0, '#fbbf24');
+      g.addColorStop(0.5, '#ea580c');
+      g.addColorStop(1, '#c2410c');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = '#18181b';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, 128); ctx.lineTo(512, 128);
+      ctx.moveTo(128, 0); ctx.lineTo(128, 256);
+      ctx.moveTo(384, 0); ctx.lineTo(384, 256);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(256, 128, 86, 0, Math.PI * 2);
+      ctx.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // 10 Miniature Glowing Stepped Pedestals
+    const pedestals = [];
+    for (let i = 0; i < 10; i++) {
+      const h = 0.4 + i * 0.31;
+      const x = -4.05 + i * 0.9;
+      const isGold = i >= 7;
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7, h, 1.05),
+        new THREE.MeshStandardMaterial({
+          color: isGold ? 0x2c2008 : 0x0b261c,
+          emissive: isGold ? 0xf59e0b : 0x10b981,
+          emissiveIntensity: 0.22,
+          roughness: 0.25,
+          metalness: 0.55,
+        })
+      );
+      mesh.position.set(x, h / 2, -0.4);
+      scene.add(mesh);
+
+      const cap = new THREE.Mesh(
+        new THREE.BoxGeometry(0.76, 0.06, 1.1),
+        new THREE.MeshStandardMaterial({
+          color: isGold ? 0xfbbf24 : 0x34d399,
+          emissive: isGold ? 0xfbbf24 : 0x34d399,
+          emissiveIntensity: 1.0,
+          roughness: 0.2,
+        })
+      );
+      cap.position.set(x, h + 0.02, -0.4);
+      scene.add(cap);
+      pedestals.push({ mesh, cap, x, topY: h + 0.06 });
+    }
+
+    // Floating Hero Basketball
+    const ball = new THREE.Mesh(
+      new THREE.SphereGeometry(0.62, 32, 32),
+      new THREE.MeshStandardMaterial({
+        map: makeBallTex(),
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.14,
+        roughness: 0.38,
+        metalness: 0.15,
+      })
+    );
+    ball.position.set(0.1, 2.9, 1.2);
+    scene.add(ball);
+
+    // Ambient Floating Embers
+    const emberCount = 65;
+    const emberGeo = new THREE.BufferGeometry();
+    const emberPos = new Float32Array(emberCount * 3);
+    for (let i = 0; i < emberCount; i++) {
+      emberPos[i * 3] = (Math.random() - 0.5) * 11;
+      emberPos[i * 3 + 1] = Math.random() * 5.2;
+      emberPos[i * 3 + 2] = (Math.random() - 0.5) * 6;
+    }
+    emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
+    const embers = new THREE.Points(
+      emberGeo,
+      new THREE.PointsMaterial({ color: 0xfbbf24, size: 0.09, transparent: true, opacity: 0.78 })
+    );
+    scene.add(embers);
+
+    // Click Burst Particles
+    const bursts = [];
+    const burstGeo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
+
+    function triggerHeroBounce() {
+      bounceVel = 5.4;
+      glowBoost = 1.0;
+      bounceBadge.textContent = 'BOOST BURST!';
+      setTimeout(() => (bounceBadge.textContent = 'READY'), 900);
+
+      for (let i = 0; i < 28; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: i % 2 === 0 ? 0xfbbf24 : 0x34d399,
+          transparent: true,
+          opacity: 1,
+        });
+        const m = new THREE.Mesh(burstGeo, mat);
+        m.position.copy(ball.position);
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2.0 + Math.random() * 3.2;
+        scene.add(m);
+        bursts.push({
+          mesh: m,
+          mat,
+          vel: new THREE.Vector3(Math.cos(angle) * speed, 1.5 + Math.random() * 3.2, Math.sin(angle) * speed),
+          life: 1.0,
+        });
+      }
+    }
+
+    let bounceVel = 0;
+    let bounceOffsetY = 0;
+    let glowBoost = 0;
+    let mouseX = 0;
+    let mouseY = 0;
+
+    shell.addEventListener('click', triggerHeroBounce);
+    shell.addEventListener('mousemove', (e) => {
+      const r = shell.getBoundingClientRect();
+      mouseX = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      mouseY = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    });
+
+    function resize() {
+      const w = shell.clientWidth;
+      const h = shell.clientHeight;
+      if (!w || !h) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+    window.addEventListener('resize', resize);
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.getElapsedTime();
+
+      // Bounce physics overlay on floating ball
+      bounceVel -= 14 * dt;
+      bounceOffsetY += bounceVel * dt;
+      if (bounceOffsetY < 0) {
+        bounceOffsetY = 0;
+        bounceVel = Math.abs(bounceVel) > 1.2 ? -bounceVel * 0.45 : 0;
+      }
+
+      ball.position.y = 2.75 + Math.sin(t * 2.1) * 0.28 + bounceOffsetY;
+      ball.rotation.y += dt * 0.85;
+      ball.rotation.x += dt * 0.35;
+
+      // Glow boost decay
+      if (glowBoost > 0) {
+        glowBoost = Math.max(0, glowBoost - dt * 1.4);
+        ball.material.emissiveIntensity = 0.14 + glowBoost * 0.65;
+        pedestals.forEach((p) => (p.cap.material.emissiveIntensity = 1.0 + glowBoost * 1.8));
+      }
+
+      // Rise ambient embers
+      const arr = embers.geometry.attributes.position.array;
+      for (let i = 0; i < emberCount; i++) {
+        arr[i * 3 + 1] += dt * 0.42;
+        if (arr[i * 3 + 1] > 5.4) arr[i * 3 + 1] = 0.1;
+      }
+      embers.geometry.attributes.position.needsUpdate = true;
+
+      // Update burst particles
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.life -= dt * 1.2;
+        if (b.life <= 0) {
+          scene.remove(b.mesh);
+          b.mat.dispose();
+          bursts.splice(i, 1);
+          continue;
+        }
+        b.vel.y -= 7.5 * dt;
+        b.mesh.position.addScaledVector(b.vel, dt);
+        b.mat.opacity = b.life;
+      }
+
+      // Subtle mouse parallax
+      camera.position.x += (0.4 + mouseX * 1.25 - camera.position.x) * dt * 3;
+      camera.position.y += (3.8 - mouseY * 0.55 - camera.position.y) * dt * 3;
+      camera.lookAt(0, 1.85, 0);
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('load', () => {
+      resize();
+      animate();
+    });
+  </script>
+  <script src="/gemini/profile.js" defer></script>
+  <script src="/landing.js" defer></script>
 </body>
 </html>

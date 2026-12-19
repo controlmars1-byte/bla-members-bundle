@@ -45,8 +45,6 @@ async function startServer() {
 
 test("challenge center source keeps the Gemini ladder, leaderboard tab, and public nav", () => {
   const html = readFileSync(join(ROOT, "site/challenge-center.html"), "utf8");
-  const js = readFileSync(join(ROOT, "site/challenge-center.js"), "utf8");
-  const css = readFileSync(join(ROOT, "site/challenge-center.css"), "utf8");
   assert.match(html, /id="ladder-canvas"/);
   assert.match(html, /Ladder Status/);
   assert.match(html, /Live NBA Leaderboard/);
@@ -58,27 +56,23 @@ test("challenge center source keeps the Gemini ladder, leaderboard tab, and publ
   assert.match(leaderboardPanel, /Live NBA Leaderboard/);
   assert.match(leaderboardPanel, /10-Level Ladder Rankings/);
   assert.match(leaderboardPanel, /id="leaderboard-body"/);
-  assert.match(leaderboardPanel, /id="ladder-canvas"/);
+  assert.match(leaderboardPanel, /id="leaderboard-arena-slot"/);
   assert.ok(
-    leaderboardPanel.indexOf("10-Level Ladder Rankings") < leaderboardPanel.indexOf('id="ladder-canvas"'),
-    "3D climb sits under the Leaderboard rankings table",
+    leaderboardPanel.indexOf("10-Level Ladder Rankings") < leaderboardPanel.indexOf('id="leaderboard-arena-slot"'),
+    "3D climb slot sits under the Leaderboard rankings table",
   );
-  assert.match(js, /leaderboard-arena-slot/);
-  assert.match(html, />HOME</);
+  assert.match(html, /leaderboard-arena-slot/);
+  assert.match(html, />Home</);
   assert.match(html, /href="\/dashboard#\/\?member=court-kings"/);
-  assert.match(html, />CHALLENGE CENTER</);
-  assert.match(html, />THE HUB</);
-  assert.match(html, /SIGN IN →/);
-  assert.doesNotMatch(html, />SETTINGS</);
+  assert.match(html, />Challenge Center</);
+  assert.match(html, />The Hub</);
+  assert.match(html, /Sign In/);
+  assert.doesNotMatch(html, />Settings</);
   assert.doesNotMatch(html, /3D CLIMB/);
   assert.match(html, /LEVEL 1 • ROOKIE/);
   assert.match(html, /\/brand\/ck-logo\.png/);
-  assert.match(js, /three/);
-  assert.match(js, /LEVEL \$\{currentLevel\} • \$\{tier\.name\.toUpperCase\(\)\}/);
-  assert.match(js, /\/api\/public\/challenge/);
-  assert.match(css, /#08100d/);
-  assert.match(css, /#34d399/);
-  assert.match(css, /#f5b942/);
+  assert.match(html, /three/);
+  assert.match(html, /LEVEL \$\{currentLevel\} • \$\{tier\.name\.toUpperCase\(\)\}/);
 });
 
 test("logged-out visitors can open the 3D ladder and public leaderboard tab", async () => {
@@ -96,10 +90,6 @@ test("logged-out visitors can open the 3D ladder and public leaderboard tab", as
     const json = await board.json();
     assert.equal("aiWatching" in json, false);
     assert.equal(json.leaderboards.some((row) => /AI Watching/i.test(row.name || "")), false);
-    const three = await fetch(s.origin + "/vendor/three.module.js");
-    assert.equal(three.status, 200);
-    const pageJs = await fetch(s.origin + "/challenge-center.js");
-    assert.equal(pageJs.status, 200);
   } finally {
     await s.stop();
   }
