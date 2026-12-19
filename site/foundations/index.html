@@ -6,9 +6,9 @@
   <title>COURT KINGZ</title>
   <script>
     const oldPage = location.hash.slice(1);
-    const pages = ['challenges', 'three-point-made', 'one-way-middling', 'trophy-room', 'creator-studio', 'avatar-garage'];
+    const pages = ['challenges', 'three-point-made', 'one-way-middling', 'creator-studio', 'avatar-garage'];
     const retired = { 'three-pm': 'challenges' };
-    const page = oldPage === 'settings' ? 'challenge-guide' : retired[oldPage] || (pages.includes(oldPage) ? oldPage : 'challenges');
+    const page = oldPage === 'settings' ? 'challenge-guide' : oldPage === 'trophy-room' ? 'leaderboard' : retired[oldPage] || (pages.includes(oldPage) ? oldPage : 'challenges');
     location.replace(oldPage === 'home' ? '/#/' : '/#/?member=' + page);
   </script>
 </head>
