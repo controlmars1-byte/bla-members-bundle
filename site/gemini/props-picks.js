@@ -38,13 +38,13 @@
     const box = document.createElement("section");
     box.id = "ck-props-picks";
     box.className = "ck-glass ck-picks-panel";
-    box.style.cssText = "margin:16px;padding:16px;border-radius:18px;color:#f8fafc;background:rgba(13,21,18,.82);border:1px solid rgba(52,211,153,.18)";
+    box.style.cssText = "margin:16px;padding:16px;border-radius:18px;color:#ffffff;background:rgba(13,21,18,.82);border:1px solid rgba(52,211,153,.18)";
     box.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
-      <strong>My Props Picks</strong>
+      <strong class="ck-picks-title" style="color:#ffffff">My Props Picks</strong>
       <a href="/leaderboard" style="color:#34d399;font-weight:800;font-size:12px">Live NBA Leaderboard →</a>
     </div>
-    <p style="color:#94a3b8;font-size:12px">Stake in units or % of bankroll. Settled wins and losses update your units ranking.</p>
-    <div data-picks-list>Loading picks…</div>`;
+    <p class="ck-picks-lead" style="color:#cbd5e1;font-size:12px">Stake in units or % of bankroll. Settled wins and losses update your units ranking.</p>
+    <div data-picks-list style="color:#ffffff">Loading picks…</div>`;
     const host = document.querySelector(".mb-main") || document.body;
     host.prepend(box);
   }
@@ -109,11 +109,11 @@
     const list = document.querySelector("[data-picks-list]");
     if (list) {
       if (!book.picks.length) {
-        list.innerHTML = `<p style="color:#94a3b8;font-size:13px">No props picks yet. Add a prop from the board and choose your stake.</p>`;
+        list.innerHTML = `<p class="ck-picks-empty" style="color:#cbd5e1;font-size:13px">No props picks yet. Add a prop from the board and choose your stake.</p>`;
       } else {
         list.innerHTML = book.picks.slice().reverse().map((p) => `
-          <div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px">
-            <span>${p.player} · ${p.side} ${p.line} ${p.market}<br><small style="color:#34d399">${p.units} U · ${p.pct}% bankroll · running ${book.netUnits >= 0 ? "+" : ""}${book.netUnits.toFixed(2)} U</small></span>
+          <div class="ck-picks-row" style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px;color:#ffffff">
+            <span style="color:#ffffff">${p.player} · ${p.side} ${p.line} ${p.market}<br><small style="color:#34d399">${p.units} U · ${p.pct}% bankroll · running ${book.netUnits >= 0 ? "+" : ""}${book.netUnits.toFixed(2)} U</small></span>
             <span>
               ${p.result === "PENDING" ? `<button data-settle="${p.id}" data-result="WON">W</button> <button data-settle="${p.id}" data-result="LOST">L</button>` : p.result}
             </span>

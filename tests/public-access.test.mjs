@@ -195,6 +195,10 @@ test("public shell and landing source keep the founder nav and guest gates", () 
   assert.match(css, /data-view="mylist"/);
   assert.match(css, /live-alerts/);
   assert.match(shell, /toggle-list/);
+  assert.match(shell, /\.cks-quickstart, \.cks-nav-list/);
+  assert.doesNotMatch(shell, />BELL</);
+  assert.match(css, /cks-quickstart/);
+  assert.match(css, /cks-nav-list/);
   assert.match(shell, /e\.guest|ck-compact-progress|My Progress/);
   const boardJs = readFileSync(join(ROOT, "site/court-kings/board.js"), "utf8");
   assert.doesNotMatch(boardJs, /Pick a 3D category tab above/);

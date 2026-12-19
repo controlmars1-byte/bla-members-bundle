@@ -60,7 +60,7 @@ function assertLanding(html) {
   assert.doesNotMatch(html, /data-settings-link/);
   assert.match(html, /Sign In/);
   assert.match(html, /Sign Out/);
-  assert.match(html, /data-notify/);
+  assert.doesNotMatch(html, /data-notify|bell-btn|>BELL</);
   assert.match(html, /Interactive 3D Arena/);
   assert.match(html, /hero-canvas/);
   assert.doesNotMatch(html, /CLIMB THE LADDER/);

@@ -515,6 +515,56 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     return 'board';
   }
 
+  function guestVisitor() {
+    const html = document.documentElement;
+    return html.classList.contains('ck-guest') || !html.classList.contains('ck-auth-on');
+  }
+
+  const GUEST_BLOCKED_VIEWS = new Set(['movers', 'mylist', 'watchlist']);
+  const GUEST_BLOCKED_QS = new Set(['leaders', 'minutes_up', 'threes', 'form', 'defense', 'saved']);
+
+  function stripGuestBoardHash() {
+    if (!guestVisitor()) return;
+    try {
+      const h = String(window.location.hash || '');
+      const qIdx = h.indexOf('?');
+      if (qIdx < 0) return;
+      const params = new URLSearchParams(h.slice(qIdx + 1));
+      let changed = false;
+      const view = params.get('view') || '';
+      if (view && view !== 'scorecard' && view !== 'rankings') {
+        params.delete('view');
+        changed = true;
+      }
+      if (params.has('qs') || params.has('preset') || params.has('board')) {
+        params.delete('qs');
+        params.delete('preset');
+        params.delete('board');
+        changed = true;
+      }
+      if (changed) {
+        window.history.replaceState(null, '', `${h.slice(0, qIdx)}?${params.toString()}`);
+      }
+    } catch {}
+  }
+
+  function clampGuestBoardState() {
+    if (!guestVisitor()) return;
+    stripGuestBoardHash();
+    if (GUEST_BLOCKED_VIEWS.has(state.view)) {
+      state.view = 'rankings';
+      if (state.sort === 'move') {
+        state.sort = 'score';
+        state.dir = 'desc';
+      }
+    }
+    state.form = false;
+    state.aligned = false;
+    if (state.ps.leaderboard === 'PTS') state.ps.leaderboard = '';
+    if (state.ps.roleMode === 'rising') state.ps.roleMode = '';
+    if (state.ps.threePaMode === '6.0+') state.ps.threePaMode = '';
+  }
+
   const state = {
     mode: getExperienceMode(),
     onboardingDone: isOnboardingCompleted(),
@@ -2883,6 +2933,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   function render() {
     if (disposed) return;
 
+    clampGuestBoardState();
     captureOpenDrops();
     state.mode = getExperienceMode();
     const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 760;
@@ -3644,6 +3695,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return;
     }
     if (act === 'quick-start') {
+      if (guestVisitor() && GUEST_BLOCKED_QS.has(el.dataset.qs)) return;
       applyQuickStart(el.dataset.qs);
       return;
     }
@@ -3695,6 +3747,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return;
     }
     if (act === 'set-view') {
+      if (guestVisitor() && GUEST_BLOCKED_VIEWS.has(el.dataset.view)) return;
       state.view = el.dataset.view;
       state.visibleLimit = 64;
       if (state.view === 'movers') {
@@ -4129,6 +4182,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   };
 
   const onHashChange = () => {
+    clampGuestBoardState();
     const nextSub = readHashSubPage();
     if (nextSub !== state.subPage) {
       state.subPage = nextSub;

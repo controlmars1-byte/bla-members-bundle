@@ -129,6 +129,11 @@
       animation: pulseGold 1.8s ease-in-out infinite;
     }
 
+    #step-pills,
+    .step-pill {
+      display: none !important;
+    }
+
     .row-highlight {
       background: linear-gradient(90deg, rgba(52, 211, 153, 0.16), rgba(245, 185, 66, 0.10), rgba(52, 211, 153, 0.04));
       border-left: 3px solid #34d399;
@@ -360,10 +365,6 @@
             </div>
           </div>
 
-          <!-- Bottom Step Quick Bar inside Canvas -->
-          <div class="absolute bottom-3 inset-x-3 z-10 flex items-center gap-1 overflow-x-auto pb-0.5">
-            <div id="step-pills" class="flex items-center gap-1 mx-auto"></div>
-          </div>
         </div>
       </section>
     </div>
@@ -953,23 +954,9 @@
     }
 
     function renderStepPills() {
-      stepPillsEl.innerHTML = TIERS.map((t) => {
-        const isCurrent = t.level === currentLevel;
-        const isReached = t.level < currentLevel;
-        const cls = isCurrent
-          ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-[0_0_12px_rgba(245,185,66,0.65)]'
-          : isReached
-          ? 'bg-emerald-500/30 text-emerald-200 border-emerald-400/50'
-          : 'bg-slate-950/65 text-slate-400 border-white/10 hover:text-white';
-        return `<button type="button" data-level="${t.level}" class="step-pill px-2.5 py-1 rounded-lg border text-[10px] font-bold whitespace-nowrap transition ${cls}">${t.level}. ${t.name}</button>`;
-      }).join('');
-
-      stepPillsEl.querySelectorAll('.step-pill').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          stopAutoPlay();
-          climbToLevel(Number(btn.dataset.level));
-        });
-      });
+      if (!stepPillsEl) return;
+      stepPillsEl.hidden = true;
+      stepPillsEl.innerHTML = '';
     }
 
     function renderLeaderboard() {
