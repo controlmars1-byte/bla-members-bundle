@@ -2039,6 +2039,22 @@ async function getCkSlateService() {
   return ckSlateServicePromise;
 }
 const ckHeadshotCache = new Map();
+const CK_HEADSHOT_MAX_BYTES = 1200000;
+function ckHeadshotSourceUrls(id) {
+  return [
+    `https://a.espncdn.com/i/headshots/nba/players/full/${id}.png`,
+    `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=512&h=372`,
+    `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=192&h=140`
+  ];
+}
+async function ckFetchHeadshotImage(url) {
+  const r = await fetch(url, { headers: { Accept: "image/*" }, signal: AbortSignal.timeout(8000) });
+  const type = (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (!r.ok || !type.startsWith("image/")) return null;
+  const ab = await r.arrayBuffer();
+  if (ab.byteLength < 64 || ab.byteLength > CK_HEADSHOT_MAX_BYTES) return null;
+  return { buf: new Uint8Array(ab), type };
+}
 async function ckServeHeadshot(rawId) {
   const id = typeof rawId === "string" ? rawId.trim() : "";
   if (!/^\d{1,12}$/.test(id)) return deny(400, "Valid numeric player id required");
@@ -2052,27 +2068,27 @@ async function ckServeHeadshot(rawId) {
     });
   }
   try {
-    const u = `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=192&h=140`;
-    const r = await fetch(u, { headers: { Accept: "image/*" }, signal: AbortSignal.timeout(4500) });
-    const type = (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-    if (!r.ok || !type.startsWith("image/")) {
+    let fetched = null;
+    for (const u of ckHeadshotSourceUrls(id)) {
+      try {
+        fetched = await ckFetchHeadshotImage(u);
+      } catch {
+        fetched = null;
+      }
+      if (fetched) break;
+    }
+    if (!fetched) {
       ckHeadshotCache.set(id, { buf: null, type: "", until: nowMs + 10 * 60 * 1000 });
       return new Response(null, { status: 404, headers: { "cache-control": "private, max-age=600" } });
     }
-    const ab = await r.arrayBuffer();
-    if (ab.byteLength < 64 || ab.byteLength > 400000) {
-      ckHeadshotCache.set(id, { buf: null, type: "", until: nowMs + 10 * 60 * 1000 });
-      return new Response(null, { status: 404 });
-    }
-    const buf = new Uint8Array(ab);
     if (ckHeadshotCache.size >= 400) {
       const oldest = ckHeadshotCache.keys().next().value;
       if (oldest) ckHeadshotCache.delete(oldest);
     }
-    ckHeadshotCache.set(id, { buf, type, until: nowMs + 12 * 3600 * 1000 });
-    return new Response(buf, {
+    ckHeadshotCache.set(id, { buf: fetched.buf, type: fetched.type, until: nowMs + 12 * 3600 * 1000 });
+    return new Response(fetched.buf, {
       status: 200,
-      headers: { "content-type": type, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" }
+      headers: { "content-type": fetched.type, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" }
     });
   } catch {
     return new Response(null, { status: 404 });

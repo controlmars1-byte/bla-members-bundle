@@ -135,6 +135,35 @@ function renderNeonHoop3dArt() {
   </svg>`;
 }
 
+function ensurePlayerCartoonFilter() {
+  if (typeof document === 'undefined' || document.getElementById('cks-player-cartoon-svg')) return;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('id', 'cks-player-cartoon-svg');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  svg.innerHTML = `<filter id="cks-player-cartoon" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="0.35" result="blur"></feGaussianBlur>
+    <feColorMatrix in="blur" type="saturate" values="1.24" result="sat"></feColorMatrix>
+    <feComponentTransfer in="sat" result="cel">
+      <feFuncR type="discrete" tableValues="0.04 0.16 0.28 0.40 0.52 0.64 0.76 0.88 1"></feFuncR>
+      <feFuncG type="discrete" tableValues="0.04 0.16 0.28 0.40 0.52 0.64 0.76 0.88 1"></feFuncG>
+      <feFuncB type="discrete" tableValues="0.04 0.16 0.28 0.40 0.52 0.64 0.76 0.88 1"></feFuncB>
+    </feComponentTransfer>
+    <feConvolveMatrix in="SourceGraphic" order="3" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" preserveAlpha="false" result="edges"></feConvolveMatrix>
+    <feColorMatrix in="edges" type="luminanceToAlpha" result="edgeAlpha"></feColorMatrix>
+    <feComponentTransfer in="edgeAlpha" result="inkMask">
+      <feFuncA type="discrete" tableValues="0 0 1 1 1"></feFuncA>
+    </feComponentTransfer>
+    <feMorphology in="inkMask" operator="dilate" radius="0.55" result="inkThick"></feMorphology>
+    <feFlood flood-color="#12141a" flood-opacity="0.78" result="inkColor"></feFlood>
+    <feComposite in="inkColor" in2="inkThick" operator="in" result="ink"></feComposite>
+    <feComposite in="ink" in2="cel" operator="over" result="inked"></feComposite>
+    <feComposite in="inked" in2="SourceGraphic" operator="in"></feComposite>
+  </filter>`;
+  document.body.appendChild(svg);
+}
+
 function renderPlayerAvatar(row, sizeClass = '') {
   const pid = row?.espnPlayerId && /^\d{1,12}$/.test(String(row.espnPlayerId)) ? String(row.espnPlayerId) : '';
   const bg = NBA_TEAM_COLORS[String(row?.team || '').toUpperCase()] || '#2b3145';
@@ -499,6 +528,7 @@ async function resolveEspnBindingForProp(prop) {
 }
 
 export function mountCourtKings(container, { notify = () => {}, navigate = () => {} } = {}) {
+  ensurePlayerCartoonFilter();
   let disposed = false;
   const slipCtrl = getCourtKingsSlipController();
 
