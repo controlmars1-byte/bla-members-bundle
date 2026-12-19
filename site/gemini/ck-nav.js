@@ -60,14 +60,11 @@
   }
 
   function enhance(header) {
+    if (header.dataset.ckNavBound === "1") return;
+    header.dataset.ckNavBound = "1";
     const bar = barOf(header);
     const nav = bar.querySelector("nav") || header.querySelector("nav:not([data-ck-nav-drawer])");
     ensureLeaderboard(nav, header);
-    if (header.dataset.ckNavReady === "1") {
-      const drawer = header.querySelector("[data-ck-nav-drawer]");
-      if (drawer) drawer.innerHTML = drawerHtml();
-      return;
-    }
     header.classList.add("ck-main-nav");
     header.dataset.ckNavReady = "1";
 
@@ -103,6 +100,7 @@
 
     const toggle = header.querySelector("[data-ck-nav-toggle]");
     const drawer = header.querySelector("[data-ck-nav-drawer]");
+    if (!toggle || !drawer) return;
     toggle.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -133,8 +131,25 @@
     if (window.innerWidth > 900) headers().forEach(closeDrawer);
   });
 
-  const obs = new MutationObserver(() => boot());
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
-  obs.observe(document.documentElement, { childList: true, subtree: true });
+  let bootTimer = 0;
+  function scheduleBoot() {
+    if (bootTimer) return;
+    bootTimer = setTimeout(() => {
+      bootTimer = 0;
+      boot();
+    }, 120);
+  }
+  const obs = new MutationObserver(() => scheduleBoot());
+  function observeNav() {
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      boot();
+      observeNav();
+    });
+  } else {
+    boot();
+    observeNav();
+  }
 })();

@@ -256,7 +256,7 @@
         tick();
       });
     });
-    obs.observe(document.documentElement, { childList: true, subtree: true });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

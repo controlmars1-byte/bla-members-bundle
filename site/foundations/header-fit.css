@@ -33,6 +33,27 @@
   .mb-top .mb-icon-btn { width: 38px; height: 38px; min-width: 38px; min-height: 38px; }
 }
 
+.mb-top,
+.mb-top .fa-round,
+.mb-top .mb-icon-btn,
+.mb-top a,
+.mb-top button,
+.ck-nav-toggle,
+.ck-public-bell button,
+.cks-top-filters-btn {
+  z-index: 5;
+  pointer-events: auto;
+}
+.mb-top .fa-round,
+.mb-top .mb-icon-btn,
+.mb-top a,
+.mb-top button,
+.ck-nav-toggle,
+.ck-public-bell button,
+.cks-top-filters-btn {
+  position: relative;
+}
+
 /* Narrow phones: keep the crown, keep the name for screen readers. */
 @media (max-width: 424px) {
   .mb-top .ck-name {
