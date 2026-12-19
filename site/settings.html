@@ -30,6 +30,7 @@
       <a href="/dashboard#/?member=court-kings">Props</a>
       <a href="/challenge-center">Challenge Center</a>
       <a href="/leaderboard">Leaderboard</a>
+      <a href="/bot">Bot</a>
       <a href="/hub">The Hub</a>
     </nav>
     <a class="ck-profile-chip" href="/profile" data-profile-chip>
@@ -52,6 +53,24 @@
         </div>
         <button class="ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider" type="submit">Save profile</button>
         <p class="text-sm text-emerald-300 mt-3" data-profile-status hidden></p>
+      </form>
+    </section>
+
+    <section class="ck-glass rounded-3xl p-6">
+      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Stake Cap</p>
+      <h2 class="text-2xl font-black mt-1">Max Stake % of Port</h2>
+      <p class="text-sm text-white mt-2">This cap applies to unit bets, the two-leg parlay, and the Ladder Challenge.</p>
+      <form data-stake-cap-form class="mt-4">
+        <label class="ck-field">Max stake
+          <select name="maxStakePct" data-testid="settings-max-stake">
+            <option value="1">1%</option>
+            <option value="2">2%</option>
+            <option value="4">4%</option>
+            <option value="5">5%</option>
+          </select>
+        </label>
+        <button class="ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider" type="submit">Save stake cap</button>
+        <p class="text-sm text-emerald-300 mt-3" data-stake-cap-status hidden></p>
       </form>
     </section>
 

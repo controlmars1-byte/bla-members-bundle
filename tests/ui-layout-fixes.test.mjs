@@ -72,6 +72,7 @@ test("mobile hamburger assets are wired on every listed Court Kingz page", async
     "site/landing.html",
     "site/challenge-center.html",
     "site/leaderboard.html",
+    "site/bot.html",
     "site/settings.html",
     "site/index.html",
   ];

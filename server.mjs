@@ -1812,7 +1812,8 @@ async function memberOf(kv2, u, now) {
     if (mm !== base) await kv2.set(K.member(u.id), mm);
     return mm;
   }
-  const fresh = { id: u.id, email: u.email, settings: { startBankroll: MEMBER_START_BANKROLL, startDate: melbourneToday(now), unitPct: 0.02, currency: "USD" }, entries: [], createdAt: now.toISOString() };
+  const capPct = ckMaxStakePctFor(u, null);
+  const fresh = { id: u.id, email: u.email, settings: { startBankroll: MEMBER_START_BANKROLL, startDate: melbourneToday(now), unitPct: capPct / 100, maxStakePct: capPct, currency: "USD" }, entries: [], createdAt: now.toISOString() };
   await kv2.set(K.member(u.id), fresh);
   const idx = await kv2.get(K.members) ?? [];
   if (!idx.includes(u.id)) await kv2.set(K.members, [...idx, u.id]);
@@ -3232,7 +3233,7 @@ var CK_PUBLIC_LADDER_DAYS = [
   { day: 4, result: "PENDING" }
 ];
 function ckPublicApiRoute(route) {
-  return route === "home" || route === "public/challenge" || route === "public/leaderboards" || route === "forum" || route === "forum/thread" || route === "live-chat" || route === "profile" || route === "court-kings/slate" || route === "court-kings/player-stats" || route === "court-kings/scorecard" || route === "court-kings/headshot" || route === "court-kings/list";
+  return route === "home" || route === "public/challenge" || route === "public/leaderboards" || route === "ladder/official" || route === "bot-hub" || route === "forum" || route === "forum/thread" || route === "live-chat" || route === "profile" || route === "court-kings/slate" || route === "court-kings/player-stats" || route === "court-kings/scorecard" || route === "court-kings/headshot" || route === "court-kings/list";
 }
 function ckAiWatchingSource(value) {
   return /AI Watching/i.test(String(value || ""));
@@ -3252,6 +3253,483 @@ function ckOfficialLadderLevel() {
   const complete = done >= total;
   return { done, total, level: complete ? total : Math.min(total, done + 1), complete };
 }
+var ckOfficialLadderMod = null;
+async function ckLoadOfficialLadder() {
+  ckOfficialLadderMod ??= await import("./site/ladder-official.mjs");
+  return ckOfficialLadderMod;
+}
+function ckLadderNow(fallback) {
+  if (process.env.BLA_TEST_NOW) {
+    const t = Date.parse(process.env.BLA_TEST_NOW);
+    if (Number.isFinite(t)) return new Date(t);
+  }
+  return fallback;
+}
+function ckStakePctOf(value) {
+  const n = Number(value);
+  if (n === 1 || n === 0.01 || n === "1%" || n === "1") return 1;
+  if (n === 2 || n === 0.02 || n === "2%" || n === "2") return 2;
+  return 0;
+}
+function ckNormMaxStakePct(value) {
+  const n = Number(value);
+  return n === 1 || n === 2 || n === 4 || n === 5 ? n : 0;
+}
+function ckMaxStakePctFor(user, member) {
+  const rawId = user && user.id ? String(user.id).replace(/^ck:/, "") : "";
+  const acct = rawId && typeof ckUsers !== "undefined" ? ckUsers.get(rawId) : null;
+  const fromUser = ckNormMaxStakePct(acct && acct.maxStakePct);
+  if (fromUser) return fromUser;
+  const unitPct = member && member.settings && Number(member.settings.unitPct);
+  const fromMember = ckNormMaxStakePct(unitPct > 0 && unitPct <= 1 ? Math.round(unitPct * 100) : unitPct);
+  return fromMember || 2;
+}
+function ckStakeCapAmount(bankroll, maxPct) {
+  return r2(Math.max(0, bankroll) * (maxPct / 100));
+}
+async function ckMemberBankroll(kv2, user, now) {
+  const me = await memberOf(kv2, user, now);
+  const sizing = sizingView(me);
+  const maxStakePct = ckMaxStakePctFor(user, me);
+  return { me, bankroll: r2(Math.max(0, sizing.bankroll || MEMBER_START_BANKROLL)), currency: sizing.currency || "USD", unit: sizing.unit, maxStakePct, maxStake: ckStakeCapAmount(sizing.bankroll || MEMBER_START_BANKROLL, maxStakePct) };
+}
+async function ckOfficialLadderState(kv2) {
+  const mod = await ckLoadOfficialLadder();
+  const view = mod.ckOfficialLadderView();
+  const saved = await kv2.get("ladder/official") || {};
+  const next = { ...saved, level: 4, done: view.done, source: "Ai_Tiffany", tier: view.tier, updatedAt: saved.updatedAt || new Date().toISOString() };
+  if (saved.level !== 4) await kv2.set("ladder/official", { ...next, updatedAt: new Date().toISOString() });
+  return { ...view, level: 4, persisted: true };
+}
+function ckPersonalLadderView(row, bankroll, currency, official) {
+  const stakePct = ckStakePctOf(row && row.stakePct);
+  const started = stakePct === 1 || stakePct === 2;
+  const startingStake = started ? r2(row.startingStake || bankroll * (stakePct / 100)) : 0;
+  const balance = started ? r2(typeof row.balance === "number" ? row.balance : startingStake) : 0;
+  const level = started ? Math.max(1, Math.min(10, Number(row.level) || 1)) : 1;
+  const names = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
+  const pnl = started ? r2((typeof row.pnl === "number" ? row.pnl : balance - startingStake)) : 0;
+  const units = startingStake > 0 ? r2(pnl / startingStake) : 0;
+  const roi = startingStake > 0 ? r2((pnl / startingStake) * 100) : 0;
+  return {
+    started,
+    stakePct: started ? stakePct : 0,
+    bankroll: r2(bankroll),
+    currency: currency || "USD",
+    stake1: r2(bankroll * 0.01),
+    stake2: r2(bankroll * 0.02),
+    startingStake,
+    balance,
+    rolloverBalance: balance,
+    level,
+    tier: names[level - 1],
+    streak: Number(row && row.streak) || 0,
+    completedLadders: Number(row && row.completedLadders) || 0,
+    pnl,
+    units,
+    roi,
+    picks: Array.isArray(row && row.picks) ? row.picks : [],
+    history: Array.isArray(row && row.history) ? row.history : [],
+    allowCopy: !!(row && row.allowCopy),
+    targets: official && started ? official.ckLevelTargets(startingStake) : [],
+    neverPlacesBets: true,
+  };
+}
+async function ckNextSlateTip(kv2, now) {
+  if (process.env.BLA_TEST_NEXT_SLATE_TIP) {
+    const tip = Date.parse(process.env.BLA_TEST_NEXT_SLATE_TIP);
+    if (Number.isFinite(tip)) return { tipUTC: new Date(tip).toISOString(), source: "test-slate", label: "Test slate", games: [{ label: "Test slate", tipUTC: new Date(tip).toISOString() }] };
+  }
+  try {
+    const svc = await getCkSlateService();
+    const slate = await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false });
+    const games = (Array.isArray(slate && slate.games) ? slate.games : [])
+      .filter((g) => g && g.tipISO && Date.parse(g.tipISO) > now.getTime() && g.state !== "post")
+      .sort((a, b) => Date.parse(a.tipISO) - Date.parse(b.tipISO));
+    if (games[0]) {
+      return {
+        tipUTC: new Date(games[0].tipISO).toISOString(),
+        source: "court-kings-slate",
+        label: games[0].label || `${games[0].away} @ ${games[0].home}`,
+        games: games.slice(0, 12).map((g) => ({ label: g.label || `${g.away} @ ${g.home}`, tipUTC: g.tipISO, state: g.state || "pre" })),
+      };
+    }
+  } catch {
+  }
+  try {
+    const games = (await bltGames(bltFetch, now.getTime()))
+      .filter((g) => g.status === 1 && Date.parse(g.tipUTC) > now.getTime())
+      .sort((a, b) => Date.parse(a.tipUTC) - Date.parse(b.tipUTC));
+    if (games[0]) {
+      return {
+        tipUTC: new Date(games[0].tipUTC).toISOString(),
+        source: "nba-scoreboard",
+        label: `${games[0].away} @ ${games[0].home}`,
+        games: games.slice(0, 12).map((g) => ({ label: `${g.away} @ ${g.home}`, tipUTC: g.tipUTC })),
+      };
+    }
+  } catch {
+  }
+  return { tipUTC: null, source: null, label: null, games: [] };
+}
+async function ckFollowSourcePicks(kv2, follow, official) {
+  if (!follow || !follow.target) return { source: null, sourceLabel: null, legs: [], cards: [], note: "Opt in to Follow / Copy Bet to prepare a slip." };
+  if (follow.target === "tiffany_ai") {
+    const pending = official.pendingPicks || [];
+    const current = pending.find((card) => card.day === official.level) || pending[pending.length - 1] || null;
+    return {
+      source: "tiffany_ai",
+      sourceLabel: "Tiffany_ai (AI Ladders)",
+      legs: current ? current.legs : [],
+      cards: pending,
+      note: current ? "Copied from Ai_Tiffany pending Rocket Ladder picks." : "No pending Ai_Tiffany ladder picks are published.",
+    };
+  }
+  const memberId = String(follow.target);
+  const personal = await kv2.get("ladder/personal/" + memberId) || {};
+  const ident = await ckIdentity(kv2, memberId);
+  const picks = Array.isArray(personal.picks) && personal.picks.length ? personal.picks : [];
+  return {
+    source: memberId,
+    sourceLabel: ident.displayName || follow.targetName || "Member",
+    legs: picks,
+    cards: picks.length ? [{ day: personal.level || 1, legs: picks, source: ident.displayName }] : [],
+    note: picks.length ? "Copied from the followed member's published ladder picks." : "That member has no published ladder picks yet.",
+  };
+}
+async function ckBuildAutoSlip(kv2, user, now, { persist = true } = {}) {
+  const official = await ckOfficialLadderState(kv2);
+  const follow = await kv2.get("ladder/follow/" + user.id) || null;
+  const { bankroll, currency } = await ckMemberBankroll(kv2, user, now);
+  const personal = ckPersonalLadderView(await kv2.get("ladder/personal/" + user.id) || {}, bankroll, currency, await ckLoadOfficialLadder());
+  const slate = await ckNextSlateTip(kv2, now);
+  const tipMs = slate.tipUTC ? Date.parse(slate.tipUTC) : NaN;
+  const prepMs = Number.isFinite(tipMs) ? tipMs - 60 * 60 * 1000 : NaN;
+  const withinWindow = Number.isFinite(prepMs) && now.getTime() >= prepMs && now.getTime() < tipMs;
+  const stakePct = ckStakePctOf(follow && follow.stakePct) || personal.stakePct || 1;
+  const stake = personal.started && personal.balance > 0 ? personal.balance : r2(bankroll * (stakePct / 100));
+  const source = await ckFollowSourcePicks(kv2, follow, official);
+  const prepared = !!(follow && follow.following !== false && follow.autoPrepare !== false && withinWindow && source.legs.length);
+  const slip = {
+    following: !!(follow && follow.following !== false && follow.target),
+    target: follow && follow.target || null,
+    source: source.source,
+    sourceLabel: source.sourceLabel,
+    stakePct,
+    stake,
+    bankroll,
+    currency,
+    rolloverBalance: personal.started ? personal.balance : stake,
+    legs: source.legs,
+    cards: source.cards,
+    note: source.note,
+    nextTipUTC: slate.tipUTC,
+    nextSlateLabel: slate.label,
+    slateSource: slate.source,
+    prepAtUTC: Number.isFinite(prepMs) ? new Date(prepMs).toISOString() : null,
+    withinWindow,
+    prepared,
+    preparedAt: prepared ? now.toISOString() : null,
+    countdownMs: Number.isFinite(prepMs) ? Math.max(0, prepMs - now.getTime()) : null,
+    autoPrepare: !(follow && follow.autoPrepare === false),
+    reviewOnly: true,
+    neverPlacesBets: true,
+    message: "The site prepares the slip for review and never places real bets automatically.",
+  };
+  if (persist && prepared) await kv2.set("ladder/auto-slip/" + user.id, slip);
+  const saved = await kv2.get("ladder/auto-slip/" + user.id);
+  return saved && saved.prepared && !prepared ? { ...slip, lastPrepared: saved } : slip;
+}
+async function ckLadderAutoSlipTick() {
+  try {
+    const now = ckLadderNow(new Date());
+    const ids = new Set(await kv().get(K.members) ?? []);
+    for (const raw of ckUsers.keys()) ids.add(CK_ACCOUNT_PREFIX + raw);
+    for (const id of ids) {
+      const follow = await kv().get("ladder/follow/" + id);
+      if (!follow || follow.following === false || follow.autoPrepare === false) continue;
+      await ckBuildAutoSlip(kv(), { id }, now, { persist: true });
+    }
+  } catch {
+  }
+}
+async function handleLadderApi(req, route, m, user, kv2, now) {
+  now = ckLadderNow(now);
+  const guest = !user || !user.id || user.id === "guest" || (user.roles && user.roles.includes("guest"));
+  if (route === "ladder/official") {
+    if (m !== "GET") return deny(405, "GET only");
+    return json2(200, await ckOfficialLadderState(kv2));
+  }
+  if (guest) return deny(401, "Sign in required");
+  if (route === "ladder/personal") {
+    const key = "ladder/personal/" + user.id;
+    const official = await ckLoadOfficialLadder();
+    const { bankroll, currency } = await ckMemberBankroll(kv2, user, now);
+    const capInfo = await ckMemberBankroll(kv2, user, now);
+    const viewOf = async () => ({ ...ckPersonalLadderView(await kv2.get(key) || {}, bankroll, currency, official), maxStakePct: capInfo.maxStakePct, maxStake: capInfo.maxStake, stake1Allowed: capInfo.maxStakePct >= 1, stake2Allowed: capInfo.maxStakePct >= 2 });
+    if (m === "GET") return json2(200, await viewOf());
+    if (m !== "POST") return deny(405, "GET or POST only");
+    const b = await body(req);
+    const action = b && b.action;
+    let row = await kv2.get(key) || {};
+    if (action === "start") {
+      const stakePct = ckStakePctOf(b.stakePct ?? b.pct ?? b.startPct);
+      if (stakePct !== 1 && stakePct !== 2) return deny(400, "Choose 1% or 2% of your port (bankroll).");
+      const cap = await ckMemberBankroll(kv2, user, now);
+      if (stakePct > cap.maxStakePct) return deny(400, `Your account max stake is ${cap.maxStakePct}% of port. Ladder entry cannot exceed that cap.`);
+      const startingStake = r2(bankroll * (stakePct / 100));
+      if (startingStake > cap.maxStake) return deny(400, `Ladder stake cannot exceed ${cap.maxStakePct}% of your port.`);
+      if (!(startingStake > 0)) return deny(409, "Save a bankroll on your account before starting a personal ladder.");
+      row = {
+        stakePct,
+        bankrollAtStart: bankroll,
+        startingStake,
+        balance: startingStake,
+        level: 1,
+        streak: 0,
+        pnl: 0,
+        completedLadders: Number(row.completedLadders) || 0,
+        picks: [],
+        history: [{ at: now.toISOString(), action: "start", stakePct, startingStake, bankroll, level: 1 }],
+        allowCopy: !!row.allowCopy,
+        startedAt: now.toISOString(),
+      };
+      await kv2.set(key, row);
+      return json2(200, ckPersonalLadderView(row, bankroll, currency, official));
+    }
+    if (action === "allow-copy") {
+      row = { ...row, allowCopy: b.allowCopy !== false && b.allow !== false };
+      await kv2.set(key, row);
+      await kv2.set("ladder/copy/" + user.id, { allowCopy: !!row.allowCopy, updatedAt: now.toISOString() });
+      return json2(200, ckPersonalLadderView(row, bankroll, currency, official));
+    }
+    if (!ckStakePctOf(row.stakePct)) return deny(409, "Start your personal ladder with 1% or 2% of your port first.");
+    if (action === "record") {
+      const result = String(b.result || "").toUpperCase();
+      if (!["WON", "LOST", "VOID"].includes(result)) return deny(400, "Mark the ladder slip WON, LOST, or VOID.");
+      const odds = Number(b.odds);
+      const publishedOdds = Number.isFinite(odds) && odds > 1 ? odds : null;
+      const stake = r2(row.balance || row.startingStake);
+      let balance = stake;
+      let level = Math.max(1, Math.min(10, Number(row.level) || 1));
+      let streak = Number(row.streak) || 0;
+      let completedLadders = Number(row.completedLadders) || 0;
+      let pnlDelta = 0;
+      if (result === "WON") {
+        if (publishedOdds) balance = r2(stake * publishedOdds);
+        pnlDelta = r2(balance - stake);
+        streak += 1;
+        if (level >= 10) completedLadders += 1;
+        else level += 1;
+      } else if (result === "LOST") {
+        balance = 0;
+        pnlDelta = r2(-stake);
+        streak = 0;
+        level = 1;
+      }
+      const history = Array.isArray(row.history) ? row.history.slice() : [];
+      history.push({ at: now.toISOString(), action: "record", result, stake, odds: publishedOdds, balance, level, pnlDelta });
+      row = { ...row, balance: result === "LOST" ? row.startingStake : balance, level: result === "LOST" ? 1 : level, streak, completedLadders, pnl: r2((Number(row.pnl) || 0) + pnlDelta), history, lastResult: result };
+      if (result === "LOST") row.history.push({ at: now.toISOString(), action: "reset", reason: "loss" });
+      await kv2.set(key, row);
+      return json2(200, ckPersonalLadderView(row, bankroll, currency, official));
+    }
+    if (action === "reset") {
+      const history = Array.isArray(row.history) ? row.history.slice() : [];
+      history.push({ at: now.toISOString(), action: "reset" });
+      row = { ...row, level: 1, balance: row.startingStake, streak: 0, picks: [], resetAt: now.toISOString(), history };
+      await kv2.set(key, row);
+      return json2(200, ckPersonalLadderView(row, bankroll, currency, official));
+    }
+    if (action === "picks") {
+      const picks = Array.isArray(b.picks) ? b.picks.slice(0, 4).map((leg) => ({
+        player: blaLine(leg && leg.player, 80),
+        market: blaLine(leg && leg.market, 40),
+        line: blaLine(leg && leg.line, 20),
+        game: blaLine(leg && leg.game, 40),
+        odds: Number.isFinite(Number(leg && leg.odds)) ? Number(leg.odds) : null,
+      })).filter((leg) => leg.player) : [];
+      row = { ...row, picks };
+      await kv2.set(key, row);
+      return json2(200, ckPersonalLadderView(row, bankroll, currency, official));
+    }
+    return deny(400, "Unknown ladder action.");
+  }
+  if (route === "ladder/follow") {
+    const key = "ladder/follow/" + user.id;
+    if (m === "GET") {
+      const follow = await kv2.get(key) || { following: false };
+      const { bankroll } = await ckMemberBankroll(kv2, user, now);
+      const stakePct = ckStakePctOf(follow.stakePct) || 1;
+      return json2(200, {
+        ...follow,
+        following: !!follow.following && !!follow.target,
+        stakePct,
+        stake: r2(bankroll * (stakePct / 100)),
+        bankroll,
+        label: follow.following && follow.target === "tiffany_ai" ? "Following: Tiffany_ai (AI Ladders)" : follow.following && follow.target ? `Following: ${follow.targetName || follow.target}` : "Not following",
+        neverPlacesBets: true,
+      });
+    }
+    if (m !== "POST") return deny(405, "GET or POST only");
+    const b = await body(req);
+    if (b.action === "unfollow" || b.following === false) {
+      const cleared = { following: false, target: null, updatedAt: now.toISOString() };
+      await kv2.set(key, cleared);
+      return json2(200, { ...cleared, label: "Not following", neverPlacesBets: true });
+    }
+    const stakePct = ckStakePctOf(b.stakePct ?? b.pct) || 1;
+    const autoPrepare = b.autoPrepare !== false;
+    let target = String(b.target || "").trim();
+    let targetName = "Tiffany_ai (AI Ladders)";
+    if (target === "Tiffany_ai" || target === "tiffany" || target === "Ai_Tiffany" || target === "Tiffany_AI") target = "tiffany_ai";
+    if (target !== "tiffany_ai") {
+      const ids = new Set(await kv2.get(K.members) ?? []);
+      for (const raw of ckUsers.keys()) ids.add(CK_ACCOUNT_PREFIX + raw);
+      let found = null;
+      for (const id of ids) {
+        const ident = await ckIdentity(kv2, id);
+        if (id === target || ident.username === target || ident.displayName === target) { found = { id, ident }; break; }
+      }
+      if (!found) return deny(404, "That member is not on the Ladder Leaderboard.");
+      if (found.id === user.id) return deny(400, "You cannot follow your own ladder.");
+      const copy = await kv2.get("ladder/copy/" + found.id) || {};
+      const personal = await kv2.get("ladder/personal/" + found.id) || {};
+      const ranked = !!(personal.stakePct || personal.completedLadders || personal.level);
+      if (!copy.allowCopy && !personal.allowCopy && !ranked) return deny(403, "That member has not opted in to Follow / Copy Bet.");
+      target = found.id;
+      targetName = found.ident.displayName;
+    }
+    const follow = { following: true, target, targetName, stakePct, autoPrepare, updatedAt: now.toISOString() };
+    await kv2.set(key, follow);
+    const { bankroll } = await ckMemberBankroll(kv2, user, now);
+    return json2(200, { ...follow, stake: r2(bankroll * (stakePct / 100)), bankroll, label: target === "tiffany_ai" ? "Following: Tiffany_ai (AI Ladders)" : `Following: ${targetName}`, neverPlacesBets: true });
+  }
+  if (route === "ladder/auto-slip") {
+    if (m !== "GET" && m !== "POST") return deny(405, "GET or POST only");
+    const slip = await ckBuildAutoSlip(kv2, user, now, { persist: true });
+    return json2(200, slip);
+  }
+  return deny(404, "Unknown ladder route.");
+}
+async function handleBotApi(req, route, m, user, kv2, now) {
+  now = ckLadderNow(now);
+  const guest = !user || !user.id || user.id === "guest" || (user.roles && user.roles.includes("guest"));
+  const official = await ckOfficialLadderState(kv2);
+  const pending = official.pendingPicks || [];
+  const parlayCard = pending.find((card) => card.day === official.level) || pending[pending.length - 1] || null;
+  const tiffany = {
+    name: "AI Tiffany",
+    source: "Ai_Tiffany",
+    level: official.level,
+    tier: official.tier,
+    lastThreeProps: official.lastThreeProps,
+    pendingPicks: official.pendingPicks,
+    twoLegParlay: parlayCard,
+    neverPlacesBets: true
+  };
+  if (route === "bot-hub" && m === "GET" && guest) return json2(200, { tiffany, yourBot: null, guest: true, neverPlacesBets: true });
+  if (guest) return deny(401, "Sign in required");
+  const key = "bot/state/" + user.id;
+  const cap = await ckMemberBankroll(kv2, user, now);
+  const personal = ckPersonalLadderView(await kv2.get("ladder/personal/" + user.id) || {}, cap.bankroll, cap.currency, await ckLoadOfficialLadder());
+  const follow = await kv2.get("ladder/follow/" + user.id) || { following: false };
+  const slip = await ckBuildAutoSlip(kv2, user, now, { persist: true });
+  const state = await kv2.get(key) || { ladderPath: "personal", unitMode: "single", ladderPct: Math.min(2, cap.maxStakePct) };
+  const yourBot = {
+    ...state,
+    bankroll: cap.bankroll,
+    maxStakePct: cap.maxStakePct,
+    maxStake: cap.maxStake,
+    personal,
+    follow,
+    slip: { ...slip, stake: Math.min(Number(slip.stake) || 0, cap.maxStake) },
+    neverPlacesBets: true
+  };
+  if (route === "bot-hub" && m === "GET") return json2(200, { tiffany, yourBot, guest: false, neverPlacesBets: true });
+  if (route === "bot-hub/slip" && (m === "GET" || m === "POST")) return json2(200, yourBot.slip);
+  if (route !== "bot-hub" || m !== "POST") return deny(m === "GET" ? 404 : 405, m === "GET" ? "Unknown bot route." : "GET or POST only");
+  const b = await body(req);
+  const ladderPath = ["tiffany", "member", "personal"].includes(b.ladderPath) ? b.ladderPath : state.ladderPath;
+  const unitMode = ["tiffany", "single", "parlay"].includes(b.unitMode) ? b.unitMode : state.unitMode;
+  let ladderPct = ckStakePctOf(b.ladderPct ?? state.ladderPct) || 1;
+  if (ladderPct > cap.maxStakePct) return deny(400, `Ladder stake cannot exceed your ${cap.maxStakePct}% port cap.`);
+  if (ladderPath === "tiffany") {
+    await kv2.set("ladder/follow/" + user.id, { following: true, target: "tiffany_ai", targetName: "Tiffany_ai (AI Ladders)", stakePct: ladderPct, autoPrepare: b.autoPrepare !== false, updatedAt: now.toISOString() });
+  } else if (ladderPath === "member") {
+    const target = String(b.followTarget || b.target || "").trim();
+    if (!target) return deny(400, "Pick a ranked Level 10 member to copy.");
+    const copied = await handleLadderApi(new Request(req.url, { method: "POST", headers: req.headers, body: JSON.stringify({ target, stakePct: ladderPct, autoPrepare: b.autoPrepare !== false }) }), "ladder/follow", "POST", user, kv2, now);
+    if (copied.status !== 200) return copied;
+  } else if (ladderPath === "personal") {
+    if (!personal.started) {
+      const started = await handleLadderApi(new Request(req.url, { method: "POST", headers: req.headers, body: JSON.stringify({ action: "start", stakePct: ladderPct }) }), "ladder/personal", "POST", user, kv2, now);
+      if (started.status !== 200) return started;
+    }
+  }
+  if (unitMode === "tiffany") {
+    await kv2.set("ladder/follow/" + user.id, { following: true, target: follow.target || "tiffany_ai", targetName: follow.targetName || "Tiffany_ai (AI Ladders)", stakePct: Math.min(ladderPct, cap.maxStakePct), autoPrepare: true, updatedAt: now.toISOString() });
+  }
+  if (unitMode === "single" && b.single && b.single.player) {
+    if (Array.isArray(b.single.legs) && b.single.legs.length !== 1) return deny(400, "Single bets allow one leg only.");
+    const posted = await fetchPropsPick(req, user, kv2, now, { ...b.single, kind: "single", stakeMode: "pct", stakeValue: Math.min(Number(b.stakePct) || ladderPct, cap.maxStakePct) });
+    if (posted) return posted;
+  }
+  if (unitMode === "parlay" && Array.isArray(b.legs) && b.legs.some((leg) => leg && leg.player)) {
+    const legs = Array.isArray(b.legs) ? b.legs : [];
+    if (legs.length !== 2) return deny(400, "A two-leg parlay needs exactly 2 legs with your altered lines.");
+    if (legs.length >= 3) return deny(400, "Multis of 3 or more legs are not allowed.");
+    const posted = await fetchPropsPick(req, user, kv2, now, { kind: "parlay", legs, player: legs[0].player, market: legs[0].market, line: legs[0].line, stakeMode: "pct", stakeValue: Math.min(Number(b.stakePct) || ladderPct, cap.maxStakePct), odds: b.odds });
+    if (posted) return posted;
+  }
+  const next = { ladderPath, unitMode, ladderPct, followTarget: b.followTarget || state.followTarget || null, updatedAt: now.toISOString() };
+  await kv2.set(key, next);
+  return handleBotApi(req, "bot-hub", "GET", user, kv2, now);
+}
+async function fetchPropsPick(req, user, kv2, now, payload) {
+  const fake = new Request(req.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+  const me = await memberOf(kv2, user, now);
+  const sizing = sizingView(me);
+  const unit = Math.max(0.01, sizing.unit || 10);
+  const bankroll = Math.max(unit, sizing.bankroll || 500);
+  const key = "props/picks/" + user.id;
+  const picks = await kv2.get(key) || [];
+  const b = payload;
+  if (b.kind === "parlay" && Array.isArray(b.legs) && b.legs[0] && !b.player) {
+    b.player = b.legs[0].player;
+    b.market = b.legs[0].market;
+    b.line = b.legs[0].line;
+  }
+  const player = str(b.player, 80);
+  const market = str(b.market, 40);
+  const line = num2(b.line);
+  const legs = Array.isArray(b.legs) ? b.legs : null;
+  if (legs && legs.length >= 3) return deny(400, "Multis of 3 or more legs are not allowed. Use one single leg, or one two-leg altered-lines parlay.");
+  if (b.kind === "parlay" && (!legs || legs.length !== 2)) return deny(400, "A two-leg parlay needs exactly 2 legs.");
+  if (b.kind !== "parlay" && (!player || !market || line === null)) return deny(400, "Choose a prop with a player, market, and line.");
+  if (b.kind === "parlay" && picks.some((p) => p.kind === "parlay" && p.result === "PENDING")) return deny(409, "Only one two-leg parlay can be open at a time.");
+  if (b.kind !== "parlay" && picks.some((p) => (p.kind || "single") === "single" && p.result === "PENDING")) return deny(409, "One single-leg bet max. Settle the open single before adding another.");
+  const maxStakePct = ckMaxStakePctFor(user, me);
+  const stakeValue = num2(b.stakeValue);
+  if (!(stakeValue > 0) || stakeValue > maxStakePct) return deny(400, `Stake cannot exceed your ${maxStakePct}% port cap.`);
+  const units = r2((bankroll * (stakeValue / 100)) / unit);
+  const pick = {
+    id: "pp" + (picks.length + 1) + "_" + Date.now().toString(36),
+    kind: b.kind === "parlay" ? "parlay" : "single",
+    player, market, side: "over", line,
+    legs: b.kind === "parlay" ? legs.slice(0, 2) : undefined,
+    game: str(b.game, 40) || "",
+    odds: num2(b.odds) > 1 ? num2(b.odds) : 1.91,
+    stakeMode: "pct",
+    stakeValue,
+    units,
+    pct: stakeValue,
+    result: "PENDING",
+    createdAt: now.toISOString()
+  };
+  await kv2.set(key, [...picks, pick]);
+  return null;
+}
 async function ckPublicName(kv2, id) {
   const ident = await ckIdentity(kv2, id);
   return ident.displayName || "Member";
@@ -3260,6 +3738,12 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url) {
   if (m !== "GET") return deny(401, "Sign in required");
   if (route === "home") {
     return json2(200, { role: "guest", guest: true, user: { id: "guest" }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
+  }
+  if (route === "ladder/official") {
+    return json2(200, await ckOfficialLadderState(kv2));
+  }
+  if (route === "bot-hub") {
+    return handleBotApi(req, route, m, { id: "guest", roles: ["guest"] }, kv2, now);
   }
   if (route === "public/challenge") {
     const official = ckOfficialLadderLevel();
@@ -3338,27 +3822,41 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url) {
         strike,
       });
       const personal = await kv2.get("ladder/personal/" + id) || {};
+      const copy = await kv2.get("ladder/copy/" + id) || {};
+      const started = ckStakePctOf(personal.stakePct) === 1 || ckStakePctOf(personal.stakePct) === 2 || personal.startCoins === 50 || personal.startCoins === 100;
+      if (!started) continue;
+      const view = ckPersonalLadderView(personal, start, "USD", await ckLoadOfficialLadder());
       const completedLadders = Number(personal.completedLadders) || ((personal.level || 0) >= 10 ? 1 : 0);
-      if (completedLadders < 1) continue;
-      const startCoins = personal.startCoins === 50 || personal.startCoins === 100 ? personal.startCoins : 0;
-      const coins = typeof personal.coins === "number" ? personal.coins : startCoins;
+      const names = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
+      const level = Math.max(1, Math.min(10, Number(personal.level) || 1));
+      if (level < 10 && completedLadders < 1) continue;
+      const amount = r2(typeof personal.balance === "number" ? personal.balance : view.balance || 0);
       ladder.push({
+        id,
         displayName: ident.displayName,
         avatar: ident.avatar,
         level: 10,
         tier: "Legend",
-        completedLadders,
+        completedLadders: Math.max(1, completedLadders),
         points: completedLadders,
         streak: personal.streak ? `${personal.streak}W Streak` : "—",
-        payout: startCoins ? `${coins} Coins` : "—",
-        startCoins,
-        coins,
+        winStreak: Number(personal.streak) || 0,
+        units: view.units,
+        roi: view.roi,
+        pnl: view.pnl,
+        amount,
+        payout: `$${amount.toFixed(2)}`,
+        stakePct: view.stakePct,
+        allowCopy: !!(copy.allowCopy || personal.allowCopy),
+        followable: true,
       });
     }
     progress.sort((a, b) => b.units - a.units || String(a.displayName).localeCompare(b.displayName));
-    ladder.sort((a, b) => b.completedLadders - a.completedLadders || String(a.displayName).localeCompare(b.displayName));
+    ladder.sort((a, b) => b.amount - a.amount || b.completedLadders - a.completedLadders || String(a.displayName).localeCompare(b.displayName));
+    const official = await ckOfficialLadderState(kv2);
     return json2(200, {
       progress: progress.map((row, i) => ({ ...row, rank: i + 1 })),
+      tiffany: { id: "tiffany_ai", displayName: "Tiffany_ai", sourceLabel: "Tiffany_ai (AI Ladders)", level: official.level, tier: official.tier, followable: true, allowCopy: true },
       ladder: ladder.map((row, i) => ({ ...row, rank: i + 1, badge: i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : "#" + (i + 1) })),
     });
   }
@@ -3409,6 +3907,8 @@ async function handle(req, deps) {
     else return deny(401, "Sign in required");
   }
   if (user.roles && user.roles.includes("guest")) return handleGuestApi(req, route, m, kv2, deps, now, url);
+  if (route === "ladder/official" || route.startsWith("ladder/")) return handleLadderApi(req, route, m, user, kv2, now);
+  if (route === "bot-hub" || route === "bot-hub/slip") return handleBotApi(req, route, m, user, kv2, now);
   if (route === "props/picks" || route === "props/picks/settle") {
     const key = "props/picks/" + user.id;
     const me = await memberOf(kv2, user, now);
@@ -3430,29 +3930,46 @@ async function handle(req, deps) {
       await kv2.set(key, next);
       return json2(200, { picks: next });
     }
+    if (b.kind === "parlay" && Array.isArray(b.legs) && b.legs[0] && !b.player) {
+      b.player = b.legs[0].player;
+      b.market = b.legs[0].market;
+      b.line = b.legs[0].line;
+    }
     const player = str(b.player, 80);
     const market = str(b.market, 40);
     const side = String(b.side || "over").toLowerCase().startsWith("u") ? "under" : "over";
     const line = num2(b.line);
-    if (!player || !market || line === null) return deny(400, "Choose a prop with a player, market, and line.");
+    if (b.kind !== "parlay" && (!player || !market || line === null)) return deny(400, "Choose a prop with a player, market, and line.");
+    const legs = Array.isArray(b.legs) ? b.legs : null;
+    if (legs && legs.length >= 3) return deny(400, "Multis of 3 or more legs are not allowed. Use one single leg, or one two-leg altered-lines parlay.");
+    if (legs && legs.length === 2 && b.kind !== "parlay") return deny(400, "Two-leg slips must be submitted as the single allowed two-leg parlay.");
+    if (b.kind === "parlay" && (!legs || legs.length !== 2)) return deny(400, "A two-leg parlay needs exactly 2 legs.");
+    if (b.kind === "parlay" && picks.some((p) => p.kind === "parlay" && p.result === "PENDING")) return deny(409, "Only one two-leg parlay can be open at a time.");
+    if ((!b.kind || b.kind === "single") && picks.some((p) => (p.kind || "single") === "single" && p.result === "PENDING")) return deny(409, "One single-leg bet max. Settle the open single before adding another.");
     const mode = b.stakeMode === "pct" ? "pct" : "units";
     const stakeValue = num2(b.stakeValue);
     if (!(stakeValue > 0)) return deny(400, "Enter a stake in units or as a percent of bankroll.");
+    const maxStakePct = ckMaxStakePctFor(user, me);
+    const maxStake = ckStakeCapAmount(bankroll, maxStakePct);
     let units;
     let pct;
     if (mode === "pct") {
-      if (stakeValue > 100) return deny(400, "Bankroll percent must be 100 or less.");
+      if (stakeValue > maxStakePct) return deny(400, `Stake cannot exceed your ${maxStakePct}% port cap.`);
       pct = stakeValue;
       units = r2((bankroll * (pct / 100)) / unit);
     } else {
       units = r2(stakeValue);
       pct = r2((units * unit / bankroll) * 100);
     }
+    const stakeAmount = r2(units * unit);
+    if (stakeAmount > maxStake + 1e-9) return deny(400, `Stake cannot exceed your ${maxStakePct}% port cap ($${maxStake.toFixed(2)}).`);
     if (!(units > 0)) return deny(400, "Stake must be more than 0 units.");
     const odds = num2(b.odds);
     const pick = {
       id: "pp" + (picks.length + 1) + "_" + Date.now().toString(36),
+      kind: b.kind === "parlay" ? "parlay" : "single",
       player, market, side, line,
+      legs: b.kind === "parlay" ? legs.slice(0, 2).map((leg) => ({ player: str(leg.player, 80), market: str(leg.market, 40), line: str(String(leg.line ?? ""), 20), side: String(leg.side || "over"), game: str(leg.game, 40) || "" })) : undefined,
       game: str(b.game, 40) || "",
       odds: odds !== null && odds > 1 ? odds : 1.91,
       stakeMode: mode,
@@ -3464,54 +3981,6 @@ async function handle(req, deps) {
     };
     await kv2.set(key, [...picks, pick]);
     return json2(201, { pick, picks: [...picks, pick] });
-  }
-  if (route === "ladder/personal") {
-    const key = "ladder/personal/" + user.id;
-    const TIERS = [1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 3.0, 3.8, 5.0];
-    const NAMES = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
-    const viewOf = (row) => {
-      const level = Math.max(1, Math.min(10, Number(row && row.level) || 1));
-      const startCoins = row && (row.startCoins === 50 || row.startCoins === 100) ? row.startCoins : 0;
-      const coins = row && typeof row.coins === "number" ? row.coins : startCoins;
-      return {
-        started: !!startCoins,
-        startCoins,
-        level,
-        coins,
-        streak: Number(row && row.streak) || 0,
-        completedLadders: Number(row && row.completedLadders) || 0,
-        tier: NAMES[level - 1],
-        multiplier: TIERS[level - 1],
-      };
-    };
-    if (m === "GET") return json2(200, viewOf(await kv2.get(key)));
-    if (m !== "POST") return deny(405, "GET or POST only");
-    const b = await body(req);
-    const action = b && b.action;
-    let row = await kv2.get(key) || {};
-    if (action === "start") {
-      const startCoins = Number(b.startCoins);
-      if (startCoins !== 50 && startCoins !== 100) return deny(400, "Choose 50 or 100 starting coins. 100 is the maximum.");
-      row = { startCoins, level: 1, coins: startCoins, streak: 0, completedLadders: Number(row.completedLadders) || 0, startedAt: now.toISOString() };
-      await kv2.set(key, row);
-      return json2(200, viewOf(row));
-    }
-    if (!row.startCoins) return deny(409, "Start your personal ladder with 50 or 100 coins first.");
-    if (action === "climb") {
-      if (row.level >= 10) return json2(200, viewOf(row));
-      const next = Math.min(10, (row.level || 1) + 1);
-      const mult = TIERS[next - 1];
-      const completedLadders = (Number(row.completedLadders) || 0) + (next === 10 && row.level < 10 ? 1 : 0);
-      row = { ...row, level: next, streak: (row.streak || 0) + 1, coins: Math.round(row.startCoins * mult), completedLadders };
-      await kv2.set(key, row);
-      return json2(200, viewOf(row));
-    }
-    if (action === "reset") {
-      row = { startCoins: row.startCoins, level: 1, coins: row.startCoins, streak: 0, completedLadders: Number(row.completedLadders) || 0, startedAt: row.startedAt, resetAt: now.toISOString() };
-      await kv2.set(key, row);
-      return json2(200, viewOf(row));
-    }
-    return deny(400, "Unknown ladder action.");
   }
   if (route === "account/profile") {
     if (m === "GET") {
@@ -3533,6 +4002,23 @@ async function handle(req, deps) {
     const p = await kv2.get(K.profile(user.id)) ?? {};
     await kv2.set(K.profile(user.id), { ...p, displayName, avatar, setAt: now.toISOString() });
     return json2(200, { ok: true, name: displayName, avatar });
+  }
+  if (route === "account/stake-cap") {
+    const rawId = String(user.id).replace(/^ck:/, "");
+    const acct = ckUsers.get(rawId);
+    const me = await memberOf(kv2, user, now);
+    if (m === "GET") return json2(200, { ok: true, maxStakePct: ckMaxStakePctFor(user, me), allowed: [1, 2, 4, 5] });
+    if (m !== "PUT" && m !== "POST") return deny(405, "GET, PUT or POST only");
+    const b = await body(req);
+    const maxStakePct = ckNormMaxStakePct(b && (b.maxStakePct ?? b.stakePct));
+    if (!maxStakePct) return deny(400, "Choose a max stake of 1%, 2%, 4%, or 5% of your port.");
+    if (acct) {
+      acct.maxStakePct = maxStakePct;
+      await ckSaveUser(acct);
+    }
+    const next = { ...me, settings: { ...me.settings, maxStakePct, unitPct: maxStakePct / 100 } };
+    await kv2.set(K.member(user.id), next);
+    return json2(200, { ok: true, maxStakePct, allowed: [1, 2, 4, 5] });
   }
   if (route === "account/password") {
     if (m !== "PUT") return deny(405, "PUT only");
@@ -4396,7 +4882,7 @@ function ckNormAvatar(v) {
   return { kind: "preset", id: "crown" };
 }
 function ckPublicUser(u) {
-  return { id: CK_ACCOUNT_PREFIX + u.id, email: u.email || null, username: u.username || null, name: u.displayName, avatar: ckNormAvatar(u.avatar), roles: u.role === "admin" ? ["admin", "member"] : u.role === "community" ? ["community"] : ["member"] };
+  return { id: CK_ACCOUNT_PREFIX + u.id, email: u.email || null, username: u.username || null, name: u.displayName, avatar: ckNormAvatar(u.avatar), maxStakePct: ckNormMaxStakePct(u.maxStakePct) || 2, roles: u.role === "admin" ? ["admin", "member"] : u.role === "community" ? ["community"] : ["member"] };
 }
 function ckUserFromPublicId(id) {
   const raw = String(id || "").replace(/^ck:/, "");
@@ -4876,6 +5362,7 @@ async function handleSignup(req, cfg, nowSec) {
   const password = b && typeof b.password === "string" ? b.password : "";
   if (!email && !username) return json4(400, { error: "Enter an email or a username." });
   if (b && b.email && !email) return json4(400, { error: "Enter a valid email address." });
+  if (b && (b.maxStakePct != null || b.stakePct != null) && !ckNormMaxStakePct(b.maxStakePct ?? b.stakePct)) return json4(400, { error: "Choose a max stake of 1%, 2%, 4%, or 5% of your port." });
   if (b && b.username && !username) return json4(400, { error: "Username must be 3 to 20 letters, numbers or _." });
   if (!displayName) return json4(400, { error: "Enter a display name." });
   if (password.length < 8) return json4(400, { error: "Password must be at least 8 characters." });
@@ -4889,7 +5376,8 @@ async function handleSignup(req, cfg, nowSec) {
     displayName,
     avatar,
     passwordHash: await ckHashPassword(password),
-    role: ckRoleFor(email, username)
+    role: ckRoleFor(email, username),
+    maxStakePct: ckNormMaxStakePct(b && (b.maxStakePct ?? b.stakePct ?? b.unitPct)) || 2
   };
   await ckSaveUser(user);
   clear(ip);
@@ -5103,6 +5591,9 @@ async function servePublicPage(req, res, head) {
   if (clean === "/leaderboard" || clean === "/leaderboard.html") {
     return serveStatic("/leaderboard.html", req, res, head);
   }
+  if (clean === "/bot") {
+    return serveStatic("/bot.html", req, res, head);
+  }
   if (clean === "/hub") {
     return serveStatic("/index.html", req, res, head);
   }
@@ -5241,6 +5732,11 @@ blaBoot().then(async () => {
     setTimeout(() => { void warmCkSlate(); void warmCkPlayerStats(); }, 1000).unref?.();
     setInterval(warmCkSlate, 15 * 60 * 1000).unref?.();
     setInterval(warmCkPlayerStats, 60 * 60 * 1000).unref?.();
+  }
+  if (seedLoaded() && !process.env.BLA_LADDER_NO_TIMER && (process.env.BLA_LADDER_TIMER === "1" || process.env.NODE_ENV === "production")) {
+    void ckOfficialLadderState(kv()).catch(() => {});
+    setTimeout(() => { void ckLadderAutoSlipTick(); }, 2000).unref?.();
+    setInterval(() => { void ckLadderAutoSlipTick(); }, 60 * 1000).unref?.();
   }
   blaServer.listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : "")));
 });

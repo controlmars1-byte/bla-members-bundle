@@ -153,6 +153,7 @@
       <a href="/dashboard#/?member=court-kings">Props</a>
       <a href="/challenge-center">Challenge Center</a>
       <a href="/leaderboard">Leaderboard</a>
+      <a href="/bot">Bot</a>
       <a href="/hub">The Hub</a>
     </nav>
     <div class="flex items-center gap-2">
@@ -194,13 +195,6 @@
 
       <!-- Balance Pill & Avatar -->
       <div class="flex items-center gap-2.5 ml-auto sm:ml-0">
-        <button id="sound-toggle" type="button" title="Toggle Effects" class="w-9 h-9 rounded-xl bg-slate-900/70 border border-emerald-400/20 flex items-center justify-center text-emerald-300 hover:bg-emerald-950/60 transition">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-          </svg>
-        </button>
-
         <div class="flex items-center gap-2 bg-slate-950/70 border border-emerald-400/25 rounded-full pl-3.5 pr-1.5 py-1.5" data-wallet-pill hidden>
           <span class="text-emerald-400 font-bold text-sm">$</span>
           <span id="header-balance" class="font-extrabold text-sm tracking-tight text-white tabular-nums">7,220.00</span>
@@ -229,10 +223,10 @@
             <div>
               <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Ladder Status</h2>
               <div class="flex items-baseline gap-2 mt-1">
-                <span id="ui-level-text" class="text-xl font-black text-white tabular-nums">Level 1 / 10</span>
+                <span id="ui-level-text" class="text-xl font-black text-white tabular-nums">Level 4 / 10</span>
               </div>
               <div class="text-xs font-semibold text-emerald-400 mt-0.5">
-                Current Tier: <span id="ui-tier-name" class="text-amber-300">Rookie</span>
+                Current Tier: <span id="ui-tier-name" class="text-amber-300">Starter</span>
               </div>
             </div>
             <div class="w-11 h-6 rounded-full bg-emerald-500/25 border border-emerald-400/50 p-0.5 flex items-center justify-end">
@@ -244,25 +238,26 @@
           <div>
             <div class="flex justify-between text-[11px] font-semibold text-slate-400 mb-1">
               <span>Climb Progress</span>
-              <span id="ui-progress-pct" class="text-emerald-300 tabular-nums">10%</span>
+              <span id="ui-progress-pct" class="text-emerald-300 tabular-nums">40%</span>
             </div>
             <div class="h-2 rounded-full bg-slate-900/90 border border-white/5 overflow-hidden">
-              <div id="ui-progress-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-300 to-amber-400 transition-all duration-500" style="width: 10%;"></div>
+              <div id="ui-progress-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-300 to-amber-400 transition-all duration-500" style="width: 40%;"></div>
             </div>
           </div>
 
-          <!-- Personal coin ladder: 50 or 100 coins max -->
+          <!-- Personal ladder: 1% or 2% of port / bankroll -->
           <div class="bg-slate-950/55 border border-white/5 rounded-xl p-3">
             <div class="flex justify-between text-[11px] font-semibold text-slate-400 mb-2">
-              <span>Starting Coins</span>
-              <span class="text-emerald-400/90">Max 100</span>
+              <span>Start Your Own Ladder Challenge</span>
+              <span class="text-emerald-400/90">1% or 2% of port</span>
             </div>
-            <div class="grid grid-cols-2 gap-2" data-start-coins>
-              <button type="button" data-coins="50" class="coin-pick px-2 py-2 rounded-lg text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/25">50 Coins</button>
-              <button type="button" data-coins="100" class="coin-pick px-2 py-2 rounded-lg text-xs font-black bg-amber-400/20 text-amber-300 border border-amber-400/30">100 Coins</button>
+            <div class="grid grid-cols-2 gap-2" data-start-pct>
+              <button type="button" data-pct="1" class="pct-pick px-2 py-2 rounded-lg text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/25">1% of Port</button>
+              <button type="button" data-pct="2" class="pct-pick px-2 py-2 rounded-lg text-xs font-black bg-amber-400/20 text-amber-300 border border-amber-400/30">2% of Port</button>
             </div>
-            <input id="entry-input" type="hidden" value="50" />
-            <p class="text-[11px] text-slate-400 mt-2" data-ladder-gate>Sign in to start your personal 3D Ladder Challenge.</p>
+            <input id="entry-input" type="hidden" value="1" />
+            <p class="text-[11px] text-white mt-2" data-stake-preview>Starting stake calculates from your saved bankroll after sign-in.</p>
+            <p class="text-[11px] text-slate-300 mt-1" data-ladder-gate>Sign in to start your personal 3D Ladder Challenge.</p>
             <button type="button" id="btn-start-ladder" class="btn-emerald w-full mt-2 py-2 rounded-xl text-xs font-black uppercase">Start Personal Ladder</button>
 
             <!-- Streak Multiplier & Potential Payout -->
@@ -281,7 +276,7 @@
           <!-- Primary Action Buttons -->
           <div class="flex flex-col gap-2">
             <button id="btn-climb" type="button" class="btn-emerald w-full py-3 rounded-xl font-black text-sm tracking-wide uppercase">
-              CLIMB TO LEVEL 2
+              CLIMB TO LEVEL 5
             </button>
             <div class="grid grid-cols-2 gap-2">
               <button id="btn-autoplay" type="button" class="py-2.5 px-2 rounded-xl text-xs font-extrabold tracking-wide uppercase bg-amber-400/15 text-amber-300 border border-amber-400/35 hover:bg-amber-400/25 transition">
@@ -332,7 +327,7 @@
           </div>
           <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-400">
             <span class="px-2 py-0.5 rounded-full bg-slate-900/80 border border-white/10">Move mouse to orbit 3D view</span>
-            <span id="hud-fps-tier" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">Tier 1 • Rookie</span>
+            <span id="hud-fps-tier" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">Tier 4 • Starter</span>
           </div>
         </div>
 
@@ -344,10 +339,10 @@
           <div class="pointer-events-none absolute top-4 left-4 z-10 flex flex-col gap-1.5">
             <div id="hud-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-emerald-400/35 w-fit">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span id="hud-level-status" class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-300">LEVEL 1 • ROOKIE</span>
+              <span id="hud-level-status" class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-300">LEVEL 4 • STARTER</span>
             </div>
             <div id="hud-main-mult" class="text-4xl sm:text-5xl font-black tracking-tight text-emerald-gradient drop-shadow-[0_6px_24px_rgba(52,211,153,0.45)] tabular-nums leading-none mt-1">
-              +1.2x
+              +1.8x
             </div>
             <div class="text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300/95 drop-shadow">
               Streak Multiplier
@@ -407,6 +402,48 @@
         </div>
       </section>
       <div id="leaderboard-arena-slot" class="mt-4"></div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4" data-ladder-panels>
+      <article class="glass-card rounded-2xl p-4">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Ai_Tiffany Rocket Ladder · Last 3 Props</h2>
+        <p class="text-[11px] text-emerald-300 mt-1">Official Rocket Ladder is on Level 4. Picks below are the published Ai_Tiffany ladder cards.</p>
+        <div id="tiffany-last-three" class="mt-3 flex flex-col gap-2 text-sm text-white"></div>
+      </article>
+      <article class="glass-card rounded-2xl p-4">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Current Pending Picks</h2>
+        <p class="text-[11px] text-emerald-300 mt-1">Pending official Rocket Ladder rungs stay pending until a verified result is published.</p>
+        <div id="tiffany-pending" class="mt-3 flex flex-col gap-2 text-sm text-white"></div>
+      </article>
+      <article class="glass-card rounded-2xl p-4">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Follow / Copy Bet</h2>
+        <p id="follow-status" class="text-sm text-white mt-2">Not following</p>
+        <p id="follow-stake" class="text-[12px] text-emerald-300 mt-1">Auto-calculated stake appears after sign-in.</p>
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <button type="button" id="btn-follow-tiffany" class="btn-emerald py-2 rounded-xl text-xs font-black uppercase">Follow Tiffany_ai</button>
+          <button type="button" id="btn-unfollow" class="py-2 rounded-xl text-xs font-black uppercase bg-slate-900/80 text-white border border-white/10">Opt Out</button>
+        </div>
+        <label class="block text-[11px] text-white mt-3">Follow a top-ranked member
+          <select id="follow-member" class="mt-1 w-full rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2"></select>
+        </label>
+        <button type="button" id="btn-follow-member" class="mt-2 w-full py-2 rounded-xl text-xs font-black uppercase bg-amber-400/15 text-amber-200 border border-amber-400/35">Follow Selected Member</button>
+        <label class="flex items-center gap-2 mt-3 text-[12px] text-white">
+          <input id="allow-copy" type="checkbox" />
+          Allow others to follow / copy my ladder picks
+        </label>
+        <label class="flex items-center gap-2 mt-2 text-[12px] text-white">
+          <input id="auto-prepare" type="checkbox" checked />
+          Auto-prepare my next ladder slip 1 hour before the slate
+        </label>
+      </article>
+      <article class="glass-card rounded-2xl p-4" id="auto-slip-card">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Next Auto-Prepared Ladder Slip</h2>
+        <p id="auto-slip-countdown" class="text-sm text-amber-200 mt-2">Scheduled prep: 1 hour before next slate</p>
+        <p id="auto-slip-source" class="text-[12px] text-white mt-1">Source: —</p>
+        <p id="auto-slip-stake" class="text-[12px] text-emerald-300 mt-1">Stake: —</p>
+        <div id="auto-slip-legs" class="mt-3 flex flex-col gap-2 text-sm text-white"></div>
+        <p class="text-[11px] text-white mt-3">The site prepares the slip for review and never places real bets automatically.</p>
+      </article>
     </section>
 
     <p class="text-center text-xs font-bold uppercase tracking-wider">
@@ -474,7 +511,7 @@
     ];
 
     // App state
-    let currentLevel = 1;
+    let currentLevel = 4;
     let isAnimating = false;
     let isAutoPlaying = false;
     let autoPlayTimer = null;
@@ -816,7 +853,7 @@
     });
     const ball = new THREE.Mesh(ballGeo, ballMat);
     ball.castShadow = true;
-    ball.position.set(pedestals[0].x, pedestals[0].topY + ballRadius, 0);
+    ball.position.set(pedestals[3].x, pedestals[3].topY + ballRadius, 0);
     scene.add(ball);
 
     // =========================================================================
@@ -967,14 +1004,14 @@
 
     function resetLadder() {
       stopAutoPlay();
-      currentLevel = 1;
+      currentLevel = 4;
       isAnimating = false;
       activeJump = null;
       swishShot = null;
       trophyTargetScale = 0.001;
       legendSpot.intensity = 0;
       ballMat.emissiveIntensity = 0.06;
-      ball.position.set(pedestals[0].x, pedestals[0].topY + ballRadius, 0);
+      ball.position.set(pedestals[3].x, pedestals[3].topY + ballRadius, 0);
       ball.scale.set(1, 1, 1);
       legendBanner.classList.add('hidden');
       updatePedestalStates();
@@ -1094,13 +1131,13 @@
     btnAutoplay.addEventListener('click', startAutoPlay);
     btnReset.addEventListener('click', resetLadder);
 
-    let startCoins = 50;
+    let stakePct = 1;
     let signedIn = false;
-    document.querySelectorAll('.coin-pick').forEach((btn) => {
+    document.querySelectorAll('.pct-pick').forEach((btn) => {
       btn.addEventListener('click', () => {
-        startCoins = Number(btn.dataset.coins) === 100 ? 100 : 50;
-        entryInput.value = String(startCoins);
-        document.querySelectorAll('.coin-pick').forEach((el) => el.classList.toggle('ring-2', el === btn));
+        stakePct = Number(btn.dataset.pct) === 2 ? 2 : 1;
+        entryInput.value = String(stakePct);
+        document.querySelectorAll('.pct-pick').forEach((el) => el.classList.toggle('ring-2', el === btn));
         updateUI();
       });
     });
@@ -1115,29 +1152,37 @@
     }
     document.getElementById('btn-start-ladder')?.addEventListener('click', async () => {
       if (!signedIn) { location.assign('/sign-in'); return; }
-      const started = await personalApi('start', { startCoins });
+      const started = await personalApi('start', { stakePct });
       if (!started.ok) { alert(started.json.error || 'Could not start the ladder.'); return; }
-      balance = started.json.coins;
-      resetLadder();
-    });
-    btnClimb.addEventListener('click', async () => {
-      if (!signedIn) { location.assign('/sign-in'); return; }
-      await personalApi('climb');
+      balance = started.json.balance;
     });
     btnReset.addEventListener('click', async () => {
       if (signedIn) await personalApi('reset');
     });
+    fetch('/api/ladder/official').then((res) => res.json()).then((official) => {
+      if (official && official.level) {
+        currentLevel = official.level;
+        const p = pedestals[currentLevel - 1];
+        if (p) ball.position.set(p.x, p.topY + ballRadius, 0);
+        updatePedestalStates();
+        updateUI();
+        updateButtons();
+      }
+    }).catch(() => {});
     fetch('/api/session', { credentials: 'same-origin' }).then(async (res) => {
       signedIn = res.ok;
       const gate = document.querySelector('[data-ladder-gate]');
       if (gate) gate.hidden = signedIn;
       if (!signedIn) return;
       const state = await personalApi();
+      const preview = document.querySelector('[data-stake-preview]');
+      if (state.ok && preview) {
+        preview.textContent = `Bankroll $${Number(state.json.bankroll || 0).toFixed(2)} · 1% = $${Number(state.json.stake1 || 0).toFixed(2)} · 2% = $${Number(state.json.stake2 || 0).toFixed(2)}`;
+      }
       if (state.ok && state.json.started) {
-        startCoins = state.json.startCoins;
-        balance = state.json.coins;
-        entryInput.value = String(startCoins);
-        if (state.json.level > 1) climbToLevel(state.json.level);
+        stakePct = state.json.stakePct === 2 ? 2 : 1;
+        balance = state.json.balance;
+        entryInput.value = String(stakePct);
       }
     }).catch(() => {});
 
@@ -1316,6 +1361,7 @@
       animate();
     });
   </script>
+  <script src="/gemini/challenge-ladder.js" defer></script>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-nav.js" defer></script>
 </body>

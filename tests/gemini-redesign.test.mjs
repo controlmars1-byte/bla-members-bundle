@@ -42,7 +42,7 @@ async function startServer() {
   return { origin, cookieOf, stop };
 }
 
-test("personal ladder accepts only 50 or 100 coins and rankings require Level 10", async () => {
+test("personal ladder accepts 1% or 2% of bankroll and publishes current level to rankings", async () => {
   const s = await startServer();
   try {
     const created = await fetch(s.origin + "/api/auth/signup", {
@@ -59,17 +59,20 @@ test("personal ladder accepts only 50 or 100 coins and rankings require Level 10
     const bad = await fetch(s.origin + "/api/ladder/personal", {
       method: "POST",
       headers: { cookie, origin: s.origin, "content-type": "application/json" },
-      body: JSON.stringify({ action: "start", startCoins: 75 }),
+      body: JSON.stringify({ action: "start", stakePct: 3 }),
     });
     assert.equal(bad.status, 400);
 
     const start = await fetch(s.origin + "/api/ladder/personal", {
       method: "POST",
       headers: { cookie, origin: s.origin, "content-type": "application/json" },
-      body: JSON.stringify({ action: "start", startCoins: 100 }),
+      body: JSON.stringify({ action: "start", stakePct: 2 }),
     });
     assert.equal(start.status, 200);
-    assert.equal((await start.json()).startCoins, 100);
+    const started = await start.json();
+    assert.equal(started.stakePct, 2);
+    assert.equal(started.startingStake, 10);
+    assert.equal(started.bankroll, 500);
 
     let boards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
     assert.equal(boards.ladder.length, 0);
@@ -78,18 +81,18 @@ test("personal ladder accepts only 50 or 100 coins and rankings require Level 10
       const climb = await fetch(s.origin + "/api/ladder/personal", {
         method: "POST",
         headers: { cookie, origin: s.origin, "content-type": "application/json" },
-        body: JSON.stringify({ action: "climb" }),
+        body: JSON.stringify({ action: "record", result: "WON", odds: 1.4 }),
       });
       assert.equal(climb.status, 200);
     }
     const done = await (await fetch(s.origin + "/api/ladder/personal", { headers: { cookie } })).json();
     assert.equal(done.level, 10);
-    assert.equal(done.completedLadders, 1);
+    assert.equal(done.streak, 9);
 
     boards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
     assert.equal(boards.ladder.length, 1);
     assert.equal(boards.ladder[0].displayName, "Ladder King");
-    assert.equal(boards.ladder[0].completedLadders, 1);
+    assert.equal(boards.ladder[0].level, 10);
     assert.equal(boards.ladder[0].avatar.id, "trophy");
 
     const renamed = await fetch(s.origin + "/api/account/profile", {
@@ -117,7 +120,7 @@ test("props picks stake in units and drive Live NBA Leaderboard units", async ()
     const saved = await fetch(s.origin + "/api/props/picks", {
       method: "POST",
       headers: { cookie, origin: s.origin, "content-type": "application/json" },
-      body: JSON.stringify({ player: "EXAMPLE Guard", market: "PTS", side: "over", line: 20.5, stakeMode: "units", stakeValue: 2, odds: 2 }),
+      body: JSON.stringify({ player: "EXAMPLE Guard", market: "PTS", side: "over", line: 20.5, stakeMode: "units", stakeValue: 1, odds: 2 }),
     });
     assert.equal(saved.status, 201);
     const pick = (await saved.json()).pick;
@@ -130,20 +133,20 @@ test("props picks stake in units and drive Live NBA Leaderboard units", async ()
     const boards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
     const row = boards.progress.find((r) => r.displayName === "Props King");
     assert.ok(row);
-    assert.equal(row.units, 2);
+    assert.equal(row.units, 1);
     assert.equal(row.record, "1-0");
   } finally {
     await s.stop();
   }
 });
 
-test("guest cannot start a personal coin ladder", async () => {
+test("guest cannot start a personal bankroll ladder", async () => {
   const s = await startServer();
   try {
     const res = await fetch(s.origin + "/api/ladder/personal", {
       method: "POST",
       headers: { origin: s.origin, "content-type": "application/json" },
-      body: JSON.stringify({ action: "start", startCoins: 50 }),
+      body: JSON.stringify({ action: "start", stakePct: 1 }),
     });
     assert.equal(res.status, 401);
   } finally {

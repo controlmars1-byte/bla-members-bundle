@@ -38,26 +38,59 @@
       </tr>`).join("");
   }
 
-  function renderLadder(rows) {
+  function renderLadder(rows, tiffany) {
     const body = document.getElementById("leaderboard-body");
-    const list = (rows || []).filter((row) => Number(row.completedLadders) >= 1 && Number(row.level) >= 10);
+    const list = (Array.isArray(rows) ? rows : []).filter((row) => Number(row.level) >= 10);
+    const tiffanyRow = tiffany ? `
+      <tr class="row-highlight">
+        <td class="py-3 px-4 font-extrabold text-amber-300">AI</td>
+        <td class="py-3 px-4"><span class="font-bold text-white">Tiffany_ai (AI Ladders)</span></td>
+        <td class="py-3 px-4 text-slate-200 font-semibold">Level ${tiffany.level || 4} — ${tiffany.tier || "Starter"}</td>
+        <td class="py-3 px-4 font-bold text-white tabular-nums">Official</td>
+        <td class="py-3 px-4 font-semibold text-amber-300">AI Ladder</td>
+        <td class="py-3 px-4 font-black text-emerald-400">Published picks</td>
+        <td class="py-3 px-4 text-right"><button type="button" class="lb-follow px-2 py-1 rounded-lg text-[11px] font-black uppercase bg-emerald-500/20 text-emerald-200 border border-emerald-400/30" data-target="tiffany_ai">Follow</button></td>
+      </tr>` : "";
     if (!list.length) {
-      body.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">Ladder Rankings unlock after a member completes Level 10. No member has finished the full 10-level ladder yet.</td></tr>`;
+      body.innerHTML = tiffanyRow + `<tr><td colspan="7" class="py-10 text-center text-slate-400">Ladder Rankings unlock at Level 10 and rank by total amount. No member has finished the full 10-level ladder yet.</td></tr>`;
+      bindFollow();
       return;
     }
-    body.innerHTML = list.map((row) => {
-      const level = 10;
-      const tier = row.tier || "Legend";
+    body.innerHTML = tiffanyRow + list.map((row) => {
+      const level = Number(row.level) || 1;
+      const tier = row.tier || TIERS[level - 1] || "Rookie";
       return `
         <tr class="${row.rank === 1 ? "row-highlight" : "hover:bg-white/[0.02]"} transition-colors">
           <td class="py-3 px-4 font-extrabold ${row.rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${row.badge || medal(row.rank)}</td>
           <td class="py-3 px-4">${playerCell({ ...row, rank: row.rank })}</td>
-          <td class="py-3 px-4 text-slate-200 font-semibold">Level ${level} — ${tier} · ${row.completedLadders} completed</td>
-          <td class="py-3 px-4 font-bold text-white tabular-nums">${Number(row.points || 0).toLocaleString()} pts</td>
+          <td class="py-3 px-4 text-slate-200 font-semibold">Level ${level} — ${tier}${row.completedLadders ? " · " + row.completedLadders + " completed" : ""}</td>
+          <td class="py-3 px-4 font-bold text-white tabular-nums">${Number(row.completedLadders || 0)} L10</td>
           <td class="py-3 px-4 font-semibold text-amber-300">${row.streak || "—"}</td>
-          <td class="py-3 px-4 font-black text-emerald-400 text-right tabular-nums">${row.payout || "—"}</td>
+          <td class="py-3 px-4 font-black text-emerald-400 tabular-nums">${row.payout || ("$" + Number(row.amount || 0).toFixed(2))}</td>
+          <td class="py-3 px-4 text-right"><button type="button" class="lb-follow px-2 py-1 rounded-lg text-[11px] font-black uppercase bg-emerald-500/20 text-emerald-200 border border-emerald-400/30" data-target="${row.id || row.displayName}">Follow</button></td>
         </tr>`;
     }).join("");
+    bindFollow();
+  }
+
+  async function followTarget(target) {
+    const res = await fetch("/api/ladder/follow", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ target, stakePct: 1, autoPrepare: true }),
+    });
+    if (res.status === 401) { location.assign("/sign-in"); return; }
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) { alert(json.error || "Could not follow."); return; }
+    const status = document.getElementById("lb-follow-status");
+    if (status) status.textContent = json.label || "Not following";
+  }
+
+  function bindFollow() {
+    document.querySelectorAll(".lb-follow").forEach((btn) => {
+      btn.addEventListener("click", () => followTarget(btn.dataset.target));
+    });
   }
 
   document.querySelectorAll("[data-board]").forEach((btn) => {
@@ -73,14 +106,36 @@
     });
   });
 
+  document.getElementById("lb-follow-tiffany")?.addEventListener("click", () => followTarget("tiffany_ai"));
+  document.getElementById("lb-unfollow")?.addEventListener("click", async () => {
+    const res = await fetch("/api/ladder/follow", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "unfollow" }),
+    });
+    if (res.status === 401) { location.assign("/sign-in"); return; }
+    const json = await res.json().catch(() => ({}));
+    const status = document.getElementById("lb-follow-status");
+    if (status) status.textContent = json.label || "Not following";
+  });
+
+  fetch("/api/ladder/follow", { credentials: "same-origin" })
+    .then((r) => r.ok ? r.json() : null)
+    .then((follow) => {
+      const status = document.getElementById("lb-follow-status");
+      if (status && follow) status.textContent = follow.label || "Not following";
+    })
+    .catch(() => {});
+
   fetch("/api/public/leaderboards", { credentials: "same-origin" })
     .then((r) => r.json())
     .then((data) => {
       renderProgress(Array.isArray(data.progress) ? data.progress : []);
-      renderLadder(Array.isArray(data.ladder) ? data.ladder : []);
+      renderLadder(Array.isArray(data.ladder) ? data.ladder : [], data.tiffany || null);
     })
     .catch(() => {
       renderProgress([]);
-      renderLadder([]);
+      renderLadder([], null);
     });
 })();

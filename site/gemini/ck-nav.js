@@ -5,6 +5,7 @@
     { href: "/dashboard#/?member=court-kings", label: "Props", match: (path, hash) => (path === "/dashboard" || path === "/props") && (!hash || hash === "#" || /member=court-kings/.test(hash)) },
     { href: "/challenge-center", label: "Challenge Center", match: (path) => path === "/challenge-center" },
     { href: "/leaderboard", label: "Leaderboard", match: (path) => path === "/leaderboard" },
+    { href: "/bot", label: "Bot", match: (path) => path === "/bot" },
     { href: "/hub", label: "The Hub", match: (path) => path === "/hub" },
   ];
 
@@ -26,6 +27,21 @@
     link.href = "/leaderboard";
     const publicNav = header.id === "ck-public-nav";
     link.textContent = publicNav ? "LEADERBOARD" : "Leaderboard";
+    if (!publicNav && header.classList.contains("ck-main-nav") && !header.classList.contains("ck-page-nav")) {
+      link.className = "hover:text-emerald-300 transition";
+    }
+    if (hub) nav.insertBefore(link, hub);
+    else nav.appendChild(link);
+  }
+
+  function ensureBot(nav, header) {
+    if (!nav) return;
+    if ([...nav.querySelectorAll("a")].some((a) => (a.getAttribute("href") || "") === "/bot")) return;
+    const hub = [...nav.querySelectorAll("a")].find((a) => /hub/i.test(a.textContent || "") || (a.getAttribute("href") || "") === "/hub");
+    const link = document.createElement("a");
+    link.href = "/bot";
+    const publicNav = header.id === "ck-public-nav";
+    link.textContent = publicNav ? "BOT" : "Bot";
     if (!publicNav && header.classList.contains("ck-main-nav") && !header.classList.contains("ck-page-nav")) {
       link.className = "hover:text-emerald-300 transition";
     }
@@ -65,6 +81,7 @@
     const bar = barOf(header);
     const nav = bar.querySelector("nav") || header.querySelector("nav:not([data-ck-nav-drawer])");
     ensureLeaderboard(nav, header);
+    ensureBot(nav, header);
     header.classList.add("ck-main-nav");
     header.dataset.ckNavReady = "1";
 
