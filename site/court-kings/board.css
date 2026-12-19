@@ -946,22 +946,22 @@
 .cks-player-cell {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 12px;
   min-width: 0;
 }
 
-/* 3D Beveled Player Headshot Avatar */
+/* 3D Beveled Player Headshot Avatar — 2× original NBA DP size */
 .cks-avatar {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.25), transparent 60%), var(--cks-team, var(--cks-chip));
   border: 1.5px solid rgba(255, 255, 255, 0.24);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.72rem;
+  font-size: 1.8rem;
   font-weight: 800;
   color: #ffffff;
   flex-shrink: 0;
@@ -972,15 +972,15 @@
 }
 
 .cks-avatar-lg {
-  width: 48px;
-  height: 48px;
-  font-size: 0.86rem;
+  width: 96px;
+  height: 96px;
+  font-size: 2.15rem;
 }
 
 .cks-avatar-sm {
-  width: 28px;
-  height: 28px;
-  font-size: 0.64rem;
+  width: 56px;
+  height: 56px;
+  font-size: 1.6rem;
 }
 
 .cks-avatar-fallback {
@@ -996,7 +996,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center top;
+  object-position: top center;
   background: var(--cks-team, var(--cks-chip));
 }
 
@@ -3286,13 +3286,13 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   }
 
   .cks-drawer.is-mobile-open .cks-drawer-hero-main .cks-avatar-lg {
-    width: 76px;
-    height: 76px;
+    width: 152px;
+    height: 152px;
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(255, 255, 255, 0.35);
   }
 
   .cks-drawer.is-mobile-open .cks-drawer-hero-main .cks-player-name {
-    font-size: 1.25rem;
+    font-size: 1.75rem;
     font-weight: 900;
     justify-content: center;
   }
@@ -5828,6 +5828,164 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   html[data-mb-style="d"] .cks-drawer.is-mobile-open .cks-drawer-hero .cks-hero-pill span {
     color: rgba(255, 255, 255, 0.86) !important;
   }
+}
+
+/* Props player copy next to 2× NBA headshots: ~2.5× desktop type.
+   Middle stats bar width stays unchanged; type scales down on narrow screens. */
+.cks-player-name,
+.cks-player-name > span,
+.cks-bcard .cks-player-name,
+.cks-bcard .cks-player-name > span,
+.cks-mcard .cks-player-name,
+.cks-mcard .cks-player-name > span,
+.cks-table .cks-player-name,
+.cks-table .cks-player-name > span,
+.cks-drawer .cks-player-name,
+.cks-drawer-hero .cks-player-name,
+.cks-inline-top50 .cks-player-cell > span {
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1.12;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.cks-player-name small,
+.cks-bcard-meta,
+.cks-prop-line,
+.cks-nba-subline,
+.cks-bcard-stat-lbl,
+.cks-bcard-stat-sub,
+.cks-mcard-metrics,
+.cks-table td:nth-child(n + 3),
+.cks-score-val {
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.cks-bcard-stat-val,
+.cks-bcard-stat-box strong,
+.cks-bcard-target-val {
+  font-size: 2.625rem;
+  font-weight: 800;
+  line-height: 1.12;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.cks-bcard-stat-val.is-unavail {
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.cks-bcard-stats,
+.cks-mcard-metrics {
+  width: 100%;
+  max-width: 100%;
+}
+
+.cks-mcard-metrics b,
+.cks-table td:nth-child(n + 3) span,
+.cks-prop-line b {
+  font-size: inherit;
+  font-weight: 800;
+}
+
+@media (max-width: 760px) {
+  .cks-player-name,
+  .cks-player-name > span,
+  .cks-bcard .cks-player-name,
+  .cks-bcard .cks-player-name > span,
+  .cks-mcard .cks-player-name,
+  .cks-mcard .cks-player-name > span,
+  .cks-drawer .cks-player-name,
+  .cks-drawer-hero .cks-player-name {
+    font-size: 1.5rem;
+  }
+
+  .cks-player-name small,
+  .cks-bcard-meta,
+  .cks-prop-line,
+  .cks-nba-subline,
+  .cks-bcard-stat-lbl,
+  .cks-bcard-stat-sub,
+  .cks-mcard-metrics {
+    font-size: 1.15rem;
+  }
+
+  .cks-bcard-stat-val,
+  .cks-bcard-stat-box strong,
+  .cks-bcard-target-val {
+    font-size: 1.5rem;
+  }
+
+  .cks-bcard-stat-val.is-unavail {
+    font-size: 1.05rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .cks-player-name,
+  .cks-player-name > span,
+  .cks-bcard .cks-player-name,
+  .cks-bcard .cks-player-name > span,
+  .cks-mcard .cks-player-name,
+  .cks-mcard .cks-player-name > span {
+    font-size: 1.25rem;
+  }
+
+  .cks-player-name small,
+  .cks-bcard-meta,
+  .cks-prop-line,
+  .cks-nba-subline,
+  .cks-bcard-stat-lbl,
+  .cks-bcard-stat-sub,
+  .cks-mcard-metrics {
+    font-size: 1.02rem;
+  }
+
+  .cks-bcard-stat-val,
+  .cks-bcard-stat-box strong,
+  .cks-bcard-target-val {
+    font-size: 1.25rem;
+  }
+}
+
+/* Keep Pro table player names readable beside 2× headshots. */
+html .cks-table {
+  table-layout: fixed;
+}
+html .cks-table th:nth-child(2),
+html .cks-table td:nth-child(2) {
+  width: 34%;
+  min-width: 16.5rem;
+  overflow: hidden;
+}
+.cks-player-cell > div,
+.cks-bcard .cks-player-cell > div,
+.cks-mcard .cks-player-cell > div,
+.cks-table .cks-player-cell > div {
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+html .cks-table td,
+html .cks-table .cks-player-name,
+html .cks-table .cks-player-name > span,
+html .cks-table .cks-prop-line,
+.cks-player-name,
+.cks-player-name > span,
+.cks-prop-line,
+.cks-bcard-meta {
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  max-width: 100%;
+}
+html .cks-table .cks-player-name,
+html .cks-player-name {
+  overflow: visible !important;
+  text-overflow: unset !important;
 }
 
 

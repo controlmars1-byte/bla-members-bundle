@@ -2052,7 +2052,7 @@ async function ckServeHeadshot(rawId) {
     });
   }
   try {
-    const u = `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=96&h=70`;
+    const u = `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=192&h=140`;
     const r = await fetch(u, { headers: { Accept: "image/*" }, signal: AbortSignal.timeout(4500) });
     const type = (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
     if (!r.ok || !type.startsWith("image/")) {
@@ -2060,7 +2060,7 @@ async function ckServeHeadshot(rawId) {
       return new Response(null, { status: 404, headers: { "cache-control": "private, max-age=600" } });
     }
     const ab = await r.arrayBuffer();
-    if (ab.byteLength < 64 || ab.byteLength > 200000) {
+    if (ab.byteLength < 64 || ab.byteLength > 400000) {
       ckHeadshotCache.set(id, { buf: null, type: "", until: nowMs + 10 * 60 * 1000 });
       return new Response(null, { status: 404 });
     }

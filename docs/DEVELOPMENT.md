@@ -1,6 +1,15 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (tabbed Bot page, Level 5 pending single, and follow reflection). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (Props NBA headshots 2×, player type 2.5×, WON labels show HIT). Keep this file current: update it in the same PR as your change.
+
+## Bet and prop status labels show HIT — 19 Dec 2026
+
+- User-facing bet and prop status badges and labels that previously displayed `WON` or `Won` now display `HIT` on Props, Challenge Center, Bot, My Bets, and related member screens. Backend result keys stay `WON` so existing APIs, stored slips, and settlement stay backward-compatible.
+
+## Props NBA headshots and player type — 19 Dec 2026
+
+- NBA player headshot DPs on the Props board (`/dashboard`) are twice their previous width and height (`.cks-avatar` 38→76px, large 48→96px, small 28→56px) with `object-fit: cover` and `object-position: top center`. Member/user profile avatars (nav chip, leaderboard, profile) stay at their original size.
+- Player name, team/matchup, prop line, and middle-bar stats next to those headshots use about 2.5× the previous tiny type on desktop. Narrow mobile viewports scale that type down so names and numbers wrap instead of clipping. The middle stats bar keeps its existing width.
 
 ## Tabbed Bot page, Resulted Bets, and Follow Bet — 19 Dec 2026
 
