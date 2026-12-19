@@ -342,7 +342,7 @@ test('UI & stylesheet invariants: ck-prism.css linked last after header-fit.css,
   const indexHtml = readFileSync(join(ROOT, 'site/index.html'), 'utf8');
   const stylesheetHrefs = [...indexHtml.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map(m => m[1]);
   assert.equal(stylesheetHrefs.at(-2), '/foundations/header-fit.css', 'header-fit.css precedes Prism Court drop-in theme');
-  assert.equal(stylesheetHrefs.at(-1), '/theme/ck-prism.css', 'ck-prism.css must remain the final stylesheet');
+  assert.equal(stylesheetHrefs.at(-1).split('?')[0], '/theme/ck-prism.css', 'ck-prism.css must remain the final stylesheet');
 
   const boardCss = readFileSync(join(ROOT, 'site/court-kings/board.css'), 'utf8');
   // Sidebar Filters & sorting has no inner scrollbar
@@ -387,4 +387,21 @@ test('UI & stylesheet invariants: ck-prism.css linked last after header-fit.css,
   assert.match(boardCss, /\.cks-bcard-consider\s*\{[^}]*font-size:\s*0\.89rem/);
   assert.match(expCss, /\.cks-info-drop-body\s*\{[^}]*font-size:\s*0\.87rem/);
   assert.match(boardCss, /\.cks-zone-readout\s*\{[^}]*font-size:\s*0\.87rem/);
+});
+
+test('Court Kings top-prop results button stays exact lowercase and keeps matching labels', () => {
+  const boardJs = readFileSync(join(ROOT, 'site/court-kings/board.js'), 'utf8');
+  const scorecardJs = readFileSync(join(ROOT, 'site/court-kings/scorecard.js'), 'utf8');
+  const boardCss = readFileSync(join(ROOT, 'site/court-kings/board.css'), 'utf8');
+  const helpJs = readFileSync(join(ROOT, 'site/foundations/experience-shell.js'), 'utf8');
+
+  assert.match(boardJs, /data-testid="ck-open-scorecard-btn"[\s\S]*?>top-prop results<\/button>/);
+  assert.match(boardJs, /title="View top-prop results"/);
+  assert.match(boardJs, /aria-label="top-prop results"/);
+  assert.doesNotMatch(boardJs, />Prop Scorecard<\/button>/);
+  assert.match(scorecardJs, /id="cks-sc-heading"[^>]*>top-prop results<\/h2>/);
+  assert.match(scorecardJs, /aria-label="top-prop results views"/);
+  assert.match(boardCss, /\.cks-top-prop-results-btn,\s*\.cks-top-prop-results-heading\s*\{\s*text-transform:\s*none;/);
+  assert.doesNotMatch(helpJs, /Prop Scorecard/);
+  assert.match(helpJs, /top-prop results/);
 });

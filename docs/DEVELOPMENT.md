@@ -1,10 +1,26 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (Glass prop feed and breakdown contrast on phones; 3PM Challenge removal kept). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (removed the Day 3 Ladder Challenge Results card; 3PM Challenge removal kept). Keep this file current: update it in the same PR as your change.
 
 ## Challenge Centre — 18 Dec 2026
 
 The Challenge Centre card titled exactly `3PM Challenge` (`three-pm`) is removed, including its detail panel. Opening the centre selects Ladder Challenge, and a saved `#/?member=three-pm` or `/foundations/index.html#three-pm` link opens the Challenge Centre list. `3PM Milestones` and the shared `#/?member=three-point-made` hoop stay in place. Ladder Challenge, One-Way Middling, Clutch Mode, Special Challenges, Member Competitions and Season Champions are unchanged. The Settings Performance & Challenges card titled Live 3PM Challenge is also removed; that section heading and the sign-in intro now name only Rocket Ladder Challenge.
+
+## Day 3 Ladder Challenge Results card removed — 19 Dec 2026
+
+- The Settings → Bot view no longer shows the display-only Day 3 card (`Victor Wembanyama / Stephon Castle`, SAS @ MEM, 9 Dec). That card was the only item in Ladder Challenge Results, so the empty heading and container stay hidden.
+- Ladder Challenge history, Rocket Ladder Day 3 stats, Back to Settings, and the COURT KINGZ AI · Bot section are unchanged.
+
+## Court Kings top-prop results button — 19 Dec 2026
+
+- The Court Kings board button previously labelled Prop Scorecard now reads exact lowercase `top-prop results`. The matching page heading, tooltip, and accessibility labels use the same name. Scorecard routes, grading, and freeze rules are unchanged.
+
+## Purple performance fields and progress dock — 18 Dec 2026
+
+- On the violet page, Glass / light was leaving the six Performance & Challenges fields (Starting Bankroll, Current Virtual Bankroll, Unit Size, Hard Budget Left, Pending / Confirmed, Confirmed Hit Rate) as light grey cards with white value strips. Those fields now use the same purple glass, border, radius and lip as the other cards, with white values and lavender labels.
+- The challenge card under those fields (Live 3PM Challenge & Rocket Ladder Challenge), its inner boxes, the AI hero, steps, Grok box, list rows and challenge strip use that same purple glass. Copy stays light. Gold rims, kickers and gold buttons stay gold.
+- The Court Kings My Progress dock, its metric tiles, and the since-start cards inside the drawer use that same purple glass. Chart captions and axis labels stay light so they remain readable. The legacy light theme is unchanged.
+- Glass Settings cards, group tabs, and the Glass prop feed keep the light frosted surfaces and dark readable text from the Glass phone contrast work. `ck-prism.css` stays the final stylesheet with no query string.
 
 ## Glass prop feed and breakdown on phones — 19 Dec 2026
 
