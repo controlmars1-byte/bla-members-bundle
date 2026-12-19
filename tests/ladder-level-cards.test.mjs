@@ -121,6 +121,7 @@ test("challenge center and bot pages publish the transferred level cards", () =>
   assert.match(cardsJs, /paintDeck\(el, false\)/);
   assert.match(cardsJs, /window.addEventListener\("touchend"/);
   assert.match(cardsJs, /Level 1 start required/);
+  assert.match(cardsJs, /🔒 Unlock at Level/);
 });
 
 test("official Level 5 ladder API unlocks cards 1-5 and keeps 6-10 locked", async () => {

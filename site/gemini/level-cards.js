@@ -41,7 +41,7 @@
         unlocked,
         current: Number(card.level) === active,
         status: unlocked ? "Unlocked" : "Locked",
-        lockLabel: unlocked ? "Unlocked NFT Card" : eligible ? `Unlock at Level ${card.level}` : "Level 1 start required",
+        lockLabel: unlocked ? "Unlocked NFT Card" : eligible ? `🔒 Unlock at Level ${card.level}` : "🔒 Level 1 start required",
       };
     });
   }
