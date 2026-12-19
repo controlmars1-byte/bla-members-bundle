@@ -86,7 +86,14 @@ test("official Rocket Ladder is Level 5 with last 3 Ai_Tiffany props and pending
     assert.equal(official.level, 5);
     assert.equal(official.tier, "Sixth Man");
     assert.equal(official.done, 4);
+    assert.equal(official.progressPct, 50);
     assert.equal(official.source, "Ai_Tiffany");
+    assert.equal(official.days[2].result, "WON");
+    assert.equal(official.days[2].statResult, "HIT");
+    assert.equal(official.days[2].note, "Wembanyama 50 PRA (40+ target), Castle 4 assists (4+ target). Confirmed HIT.");
+    assert.equal(official.days[3].result, "WON");
+    assert.equal(official.days[3].statResult, "HIT");
+    assert.equal(official.days[3].trackingOnly, false);
     assert.equal(official.lastThreeProps[0].outcome, "PENDING");
     assert.equal(official.lastThreeProps[0].day, 5);
     assert.equal(official.lastThreeProps[0].legs.length, 1);
@@ -103,6 +110,7 @@ test("official Rocket Ladder is Level 5 with last 3 Ai_Tiffany props and pending
     assert.equal(official.pendingPicks[0].legs.length, 1);
     assert.equal(official.pendingPicks[0].legs[0].player, "Dyson Daniels");
     assert.ok(official.resultedBets.every((card) => card.outcome === "HIT"));
+    assert.equal(official.rolloverBalance, 131.6);
     assert.equal(official.neverPlacesBets, true);
 
     const page = await (await fetch(s.origin + "/challenge-center")).text();
@@ -208,9 +216,9 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
     });
     const slip = await (await fetch(late.origin + "/api/ladder/auto-slip", { headers: { cookie } })).json();
     assert.equal(slip.withinWindow, true);
-    assert.equal(slip.prepared, true);
     assert.equal(slip.source, "tiffany_ai");
     assert.equal(slip.stake, 5);
+    assert.equal(slip.prepared, true);
     assert.equal(slip.legs.length, 1);
     assert.equal(slip.legs[0].player, "Dyson Daniels");
     assert.equal(slip.legs[0].odds, 1.5);

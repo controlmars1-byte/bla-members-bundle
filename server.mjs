@@ -3558,7 +3558,7 @@ async function ckOfficialLadderState(kv2) {
   const view = mod.ckOfficialLadderView();
   const saved = await kv2.get("ladder/official") || {};
   const next = { ...saved, level: view.level, done: view.done, source: "Ai_Tiffany", tier: view.tier, updatedAt: saved.updatedAt || new Date().toISOString() };
-  if (saved.level !== view.level) await kv2.set("ladder/official", { ...next, updatedAt: new Date().toISOString() });
+  if (saved.level !== view.level || saved.done !== view.done) await kv2.set("ladder/official", { ...next, updatedAt: new Date().toISOString() });
   return { ...view, persisted: true };
 }
 function ckPersonalLadderView(row, bankroll, currency, official) {

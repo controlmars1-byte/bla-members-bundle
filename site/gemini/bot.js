@@ -93,10 +93,9 @@
     const tier = tiffany.tier || "Sixth Man";
     document.getElementById("tiffany-level").textContent = `Rocket Ladder Level ${level} · ${tier}`;
     document.getElementById("resulted-level").textContent = `Level ${level} · ${tier}`;
-    const pending = tiffany.pendingSlot || (tiffany.lastThreeProps || []).find((card) => outcomeOf(card) === "PENDING") || (tiffany.pendingPicks || [])[0];
+    const pending = tiffany.pendingSlot || (tiffany.lastThreeProps || []).find((card) => outcomeOf(card) === "PENDING") || tiffany.pendingBet;
     const resultedProps = (tiffany.lastThreeProps || []).filter((card) => outcomeOf(card) !== "PENDING");
     document.getElementById("tiffany-last-three").innerHTML = pendingSlotHtml(pending, level) + (resultedProps.map(cardHtml).join("") || "");
-    document.getElementById("tiffany-pending").innerHTML = pendingSlotHtml(pending, level);
     document.getElementById("tiffany-parlay").innerHTML = pendingSlotHtml(pending, level);
     const history = tiffany.betHistory || tiffany.days || [];
     const resulted = tiffany.resultedBets || history.filter((card) => ["HIT", "LOST", "MISS"].includes(outcomeOf(card)));

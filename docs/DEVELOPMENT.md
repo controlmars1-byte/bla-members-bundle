@@ -1,6 +1,6 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (tabbed Bot page, Follow Bet, and late-join prize rules). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (tabbed Bot page, Level 5 pending single, and follow reflection). Keep this file current: update it in the same PR as your change.
 
 ## Tabbed Bot page, Resulted Bets, and Follow Bet — 19 Dec 2026
 
@@ -11,6 +11,11 @@ Last updated: 19 Dec 2026 (tabbed Bot page, Follow Bet, and late-join prize rule
 - The Leaderboard tab includes the Unit Leaderboard for all members and Level 10 Ladder Rankings. Ranked member names, including AI Tiffany, open a detail drawer with full resulted-bet history, current level, and a **Follow Bet** button.
 - Follow Bet asks for a pot percentage of 1/2/4/5% capped by the account max stake and shows the exact dollar stake. Users can join mid-ladder. `joinedAtLevel` and `prizeEligible` are stored on follow state: Level 1 joins stay prize-eligible; joins after Level 1 are follow-only with the notice `Joined at Level X — Follow-only (no prizes). Only ladders started from Level 1 qualify for prizes.`
 - Your Bot still has 3 ladder paths and 3 unit modes, 1/2/4/5% hard stake caps, one single or one two-leg altered-lines parlay, and `neverPlacesBets: true`. The removed bell icon and `#step-pills` stay off the page.
+
+## Member Home tab and landing ladder callout — 19 Dec 2026
+
+- Signed-in members no longer see the `Home` tab in the desktop top nav or the mobile hamburger drawer. `site/gemini/ck-nav.js` reads `/api/session` (the same member session used by `profile.js`) and hides Home on landing, Props, Challenge Center, Leaderboard, Bot, Hub, Profile, and Settings. Logged-out guests still see Home and can open `/`.
+- The landing championship callout no longer shows the `Challenge Center • Level 10` badge. Copy under `Start Your NBA Ladder Challenge` now reads: `Choose a ladder, track your progress, compare your results with other members, and unlock NFT card rewards at each level.`
 
 ## Landing feature cards — 19 Dec 2026
 
@@ -25,7 +30,7 @@ Last updated: 19 Dec 2026 (tabbed Bot page, Follow Bet, and late-join prize rule
 ## Public Prop Stats, Ladder Challenge, and Hub — 19 Dec 2026
 
 - `/`, `/home`, and `/landing` always serve the public Court Kingz landing page (`site/landing.html`), including for signed-in members.
-- Public top nav is `Home` (`/`), `Props` (`/dashboard#/?member=court-kings`), `Challenge Center` (`/challenge-center`), and `The Hub` (`/hub`). Settings is not in the public top nav. Logged-out visitors see `Sign In` (`/sign-in`). Logged-in members see the notification bell and `Sign Out`.
+- Public top nav for guests is `Home` (`/`), `Props` (`/dashboard#/?member=court-kings`), `Challenge Center` (`/challenge-center`), `Leaderboard` (`/leaderboard`), `Bot` (`/bot`), and `The Hub` (`/hub`). Signed-in members keep those member tabs and do not see `Home`. Settings is not in the public top nav. Logged-out visitors see `Sign In` (`/sign-in`).
 - `/dashboard` and `/dashboard#/?member=court-kings` open the existing Court Kingz Prop Stats page for logged-out visitors with no sign-in wall. `/props` redirects to that same Prop Stats URL. `/challenge-center` opens the existing Ladder Challenge page (`#/?member=ladder`). `/hub` opens the existing Hub / Forums page (`#/?member=forums`).
 - `/settings` is member-only: logged-out visits go to `/sign-in`. Signed-in visits open Settings on `/dashboard`. `/app` stays signed-in only.
 - Logged-out visitors can view the public Prop Stats list, public Challenge Center leaderboards, and The Hub. They do not see the My Progress box, Add to Slip / slip features, Coins, Bankroll, Settings, the notification bell, or any AI Watching picks, bets, levels, cards, badges, or feeds. `GET /api/public/challenge` returns Ladder Challenge and member rocket levels only. Public Prop Stats strips AI Watching sources. Coins, Bankroll, research, rocket member data, and notifications stay signed-in.

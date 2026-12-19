@@ -103,8 +103,15 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.match(body, /data-bot-tab="leaderboard"/);
     assert.match(body, /data-box="ai-tiffany"/);
     assert.match(body, /data-box="your-bot"/);
+    assert.match(body, /Rocket Ladder Level 5/);
+    assert.match(body, /Last 3 Ladder Props/);
+    assert.match(body, /Two-Leg Parlay Unit Bet/);
+    assert.doesNotMatch(body, /Pending Picks/);
+    assert.doesNotMatch(body, /tiffany-pending/);
+    assert.doesNotMatch(readFileSync(join(ROOT, "site/gemini/bot.js"), "utf8"), /tiffany-pending|pendingPicks/);
     const api = await (await fetch(s.origin + "/api/bot-hub")).json();
     assert.equal(api.tiffany.level, 5);
+    assert.equal(api.tiffany.tier, "Sixth Man");
     assert.equal(api.tiffany.lastThreeProps[0].outcome, "PENDING");
     assert.equal(api.tiffany.lastThreeProps[0].pendingSlot, true);
     assert.equal(api.tiffany.lastThreeProps[0].day, 5);
