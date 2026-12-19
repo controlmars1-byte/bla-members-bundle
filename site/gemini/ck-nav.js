@@ -60,16 +60,12 @@
   }
 
   function enhance(header) {
+    if (header.dataset.ckNavBound === "1") return;
+    header.dataset.ckNavBound = "1";
     const bar = barOf(header);
     const nav = bar.querySelector("nav") || header.querySelector("nav:not([data-ck-nav-drawer])");
     ensureLeaderboard(nav, header);
-    if (header.dataset.ckNavReady === "1") {
-      const drawer = header.querySelector("[data-ck-nav-drawer]");
-      if (drawer) drawer.innerHTML = drawerHtml();
-      return;
-    }
     header.classList.add("ck-main-nav");
-    header.dataset.ckNavReady = "1";
 
     let actions = bar.querySelector("[data-nav-actions], .ck-public-actions, .ck-site-actions, .ck-nav-actions");
     if (!actions) {
@@ -133,8 +129,17 @@
     if (window.innerWidth > 900) headers().forEach(closeDrawer);
   });
 
-  const obs = new MutationObserver(() => boot());
+  let bootTimer = 0;
+  function scheduleBoot() {
+    if (bootTimer) return;
+    bootTimer = setTimeout(() => {
+      bootTimer = 0;
+      boot();
+    }, 120);
+  }
+
+  const obs = new MutationObserver(() => scheduleBoot());
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
-  obs.observe(document.documentElement, { childList: true, subtree: true });
+  obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
 })();

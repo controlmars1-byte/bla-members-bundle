@@ -103,6 +103,35 @@ test("props dashboard CSS uses the full width and blocks horizontal scrolling", 
   assert.doesNotMatch(prism, /min\(1180px/);
 });
 
+test("nav and props observers cannot freeze the dashboard or rebind header clicks", () => {
+  const navJs = readFileSync(join(ROOT, "site/gemini/ck-nav.js"), "utf8");
+  const picksJs = readFileSync(join(ROOT, "site/gemini/props-picks.js"), "utf8");
+  const navCss = readFileSync(join(ROOT, "site/gemini/ck-emerald.css"), "utf8");
+  const glass = readFileSync(join(ROOT, "site/theme/ck-emerald-glass.css"), "utf8");
+
+  assert.match(navJs, /if \(header\.dataset\.ckNavBound === "1"\) return;/);
+  assert.match(navJs, /header\.dataset\.ckNavBound = "1";/);
+  assert.match(navJs, /setTimeout\(\(\) => \{[\s\S]*boot\(\);[\s\S]*\}, 120\)/);
+  assert.match(navJs, /obs\.observe\(document\.body \|\| document\.documentElement/);
+  assert.doesNotMatch(navJs, /obs\.observe\(document\.documentElement, \{ childList: true, subtree: true \}\)/);
+  assert.doesNotMatch(navJs, /drawer\.innerHTML = drawerHtml\(\);\s*return;/);
+
+  assert.match(picksJs, /let painting = false;/);
+  assert.match(picksJs, /if \(painting\) return;/);
+  assert.match(picksJs, /if \(tally\.textContent !== next\) tally\.textContent = next;/);
+  assert.match(picksJs, /setTimeout\(\(\) => \{[\s\S]*paintSlipTallies\(\);[\s\S]*\}, 150\)/);
+  assert.match(picksJs, /obs\.observe\(document\.body \|\| document\.documentElement/);
+  assert.match(picksJs, /ck-picks-panel/);
+  assert.match(picksJs, /data-units-tally/);
+  assert.doesNotMatch(picksJs, /obs\.observe\(document\.documentElement, \{ childList: true, subtree: true \}\)/);
+
+  assert.match(navCss, /\.ck-nav-drawer \{ display: none; pointer-events: none; \}/);
+  assert.match(navCss, /\.ck-nav-drawer\.is-open \{ display: grid; gap: 6px; pointer-events: auto; \}/);
+  assert.match(glass, /backdrop-filter: blur\(8px\)/);
+  assert.match(glass, /html\[data-mb-style="g"\] \.cks-card,[\s\S]*backdrop-filter: none/);
+  assert.doesNotMatch(glass, /backdrop-filter: blur\(16px\)/);
+});
+
 test("Emerald Glass player names and side-panel filters stay crisp white", () => {
   const glass = readFileSync(join(ROOT, "site/theme/ck-emerald-glass.css"), "utf8");
   assert.match(glass, /html\[data-mb-style="g"\] \.cks-player-name,[\s\S]*color: #ffffff !important/);
