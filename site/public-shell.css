@@ -1,7 +1,11 @@
 html.ck-public-page .mb-top,
 html.ck-public-page .mb-tabbar,
-html.ck-public-page .mb-side {
+html.ck-public-page .mb-side,
+html.ck-member-nav .mb-top {
   display: none !important;
+}
+html.ck-member-nav .mb-main {
+  padding-top: 12px;
 }
 html:not(.ck-auth-on) .ck-prog3d,
 html:not(.ck-auth-on) [data-testid="ck-compact-progress"],
@@ -47,10 +51,11 @@ html.ck-guest .ckx-dialog {
   font-weight: 800;
   letter-spacing: 0.08em;
 }
-.ck-public-nav nav {
+.ck-public-nav nav:not(.ck-nav-drawer) {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 14px;
+  white-space: nowrap;
 }
 .ck-public-nav nav a {
   color: #c5cede;

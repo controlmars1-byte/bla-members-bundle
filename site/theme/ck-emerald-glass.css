@@ -33,3 +33,61 @@ html[data-mb-style="g"] .cks-side-o,
 html[data-mb-style="g"] .text-emerald {
   color: #34d399 !important;
 }
+
+/* Old dashboard Challenge Center hashes resolve to the Gemini ladder page. */
+html .ck-legacy-challenge { display: none !important; }
+
+/* Full-width Props board with no horizontal page scroll. */
+html, body { overflow-x: hidden; }
+html .mb-layout,
+html .mb-main,
+html .cks-root,
+html .cks-grid,
+html .cks-main,
+html .cks-table-wrap {
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+html .mb-layout {
+  width: 100% !important;
+}
+html .cks-grid {
+  grid-template-columns: minmax(196px, 240px) minmax(0, 1fr) minmax(240px, 300px);
+}
+html.ck-guest .cks-grid {
+  grid-template-columns: minmax(196px, 240px) minmax(0, 1fr);
+}
+html.ck-guest .cks-drawer {
+  display: none;
+}
+html .cks-table-wrap {
+  overflow-x: hidden !important;
+}
+html .cks-table {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 0.76rem;
+}
+html .cks-table th,
+html .cks-table td {
+  padding: 7px 4px;
+  overflow-wrap: anywhere;
+}
+html .cks-table th,
+html .cks-table td:nth-child(n + 3) {
+  white-space: normal;
+}
+html .cks-player-cell,
+html .cks-player-name {
+  min-width: 0;
+}
+html .cks-player-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1160px) {
+  html .cks-grid,
+  html.ck-guest .cks-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

@@ -10,7 +10,7 @@ const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8"
 test("Glass stays available on a phone and still applies the light theme", () => {
   assert.match(bundle, /\.filter\(b=>mobile\|\|b\.id!=="d"\)/);
   assert.match(bundle, /function Ya\(e,t=\$s\(\)\)\{return e===kc&&!t\?QS:e\}/);
-  assert.match(bundle, /fu=\[\{id:"f",label:"Arena"\},\{id:"c",label:"Pro"\},\{id:"d",label:"Glass"\},\{id:"n",label:"Neon"\}\]/);
+  assert.match(bundle, /fu=\[\{id:"g",label:"Emerald & Gold Glass"\},\{id:"f",label:"Arena"\},\{id:"c",label:"Pro"\},\{id:"d",label:"Glass"\},\{id:"n",label:"Neon"\}\]/);
   assert.match(bundle, /e==="e"\|\|e==="d"\?t\.setAttribute\("data-theme","light"\)/);
   assert.doesNotMatch(html, /if \(s === 'd' && phone\) s = 'f'/);
 });
