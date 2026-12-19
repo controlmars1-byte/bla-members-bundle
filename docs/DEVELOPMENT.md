@@ -4,10 +4,12 @@ Last updated: 19 Dec 2026 (public Court Kingz landing page). Keep this file curr
 
 ## Public landing page — 19 Dec 2026
 
-- Unauthenticated visitors to `/` now see the public Court Kingz landing page (`site/landing.html`). Signed-in members visiting `/` still open the member dashboard.
-- `/landing` always serves the landing page, including for signed-in members who want to preview it. `Sign In` goes to `/login`, `Join Free` / `Get Started Free` go to `/signup`, and log out returns to `/`.
-- `/login` and `/signup` keep the native account screens from the member app.
+- `/`, `/home`, and `/landing` always serve the public Court Kingz landing page (`site/landing.html`), including for signed-in members.
+- The member dashboard is served at `/dashboard` and `/app`. Unauthenticated visits to those routes go to `/sign-in`. Signed-in visits to `/sign-in` or `/signup` go to `/dashboard`. `/login` redirects to `/sign-in`.
+- Top nav is `Home` (`/`), `Props` (`/#props`), `Challenge Center` (`/#challenge-center`), `The Hub` (`/#the-hub`), and `Settings`. Logged-out visitors see `Sign In` (`/sign-in`). Logged-in members see the notification bell and `Sign Out`. `Get Started` stays on the hero and `/signup`. `/` always serves the landing page, never the sign-in page.
+- The notification bell is hidden for logged-out visitors on the landing page and in the member header. It appears only after a valid session, with unread Tiffany AI, line, and bet-slip alerts.
 - Public pricing on the landing page is Free Membership (`$0` / Free to Join) plus Tiffany AI Tips (`$9.99` / month).
+- Login, signup, and logout accept `Origin` from `https://court-kingz.com`, `https://www.court-kingz.com`, `https://bla-members-backup.onrender.com`, every comma-separated `SITE_ORIGIN`, and the same HTTPS host from `X-Forwarded-Host` or `Host` behind Render.
 
 ## Native accounts and PostgreSQL user state — 19 Dec 2026
 

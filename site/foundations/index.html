@@ -9,10 +9,10 @@
     const pages = ['challenges', 'three-point-made', 'one-way-middling', 'creator-studio', 'avatar-garage'];
     const retired = { 'three-pm': 'challenges' };
     const page = oldPage === 'settings' ? 'challenge-guide' : oldPage === 'trophy-room' ? 'leaderboard' : retired[oldPage] || (pages.includes(oldPage) ? oldPage : 'challenges');
-    location.replace(oldPage === 'home' ? '/#/' : '/#/?member=' + page);
+    location.replace(oldPage === 'home' ? '/dashboard#/' : '/dashboard#/?member=' + page);
   </script>
 </head>
 <body>
-  <a href="/#/?member=challenges">Open Challenge Centre in Court Kingz</a>
+  <a href="/dashboard#/?member=challenges">Open Challenge Centre in Court Kingz</a>
 </body>
 </html>

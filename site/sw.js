@@ -1,6 +1,6 @@
 /* Black Label Ai app shell cache. API responses and user data are never cached. */
 const CACHE_PREFIX = "bla-app-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v5";
+const CACHE_NAME = CACHE_PREFIX + "v6";
 const SHELL = ["/index.html", "/landing.html", "/landing.css", "/landing.js"];
 
 self.addEventListener("install", (event) => {
@@ -31,13 +31,14 @@ self.addEventListener("fetch", (event) => {
         if (response.ok) {
           const copy = response.clone();
           const path = url.pathname.replace(/\/+$/, "") || "/";
-          const key = path === "/landing" || path === "/landing.html" ? "/landing.html" : path === "/" ? null : "/index.html";
+          const landing = path === "/" || path === "/home" || path === "/landing" || path === "/landing.html";
+          const key = landing ? "/landing.html" : "/index.html";
           if (key) caches.open(CACHE_NAME).then((cache) => cache.put(key, copy));
         }
         return response;
       }).catch(async () => {
         const path = url.pathname.replace(/\/+$/, "") || "/";
-        if (path === "/" || path === "/landing" || path === "/landing.html") {
+        if (path === "/" || path === "/home" || path === "/landing" || path === "/landing.html") {
           return (await caches.match("/landing.html")) || Response.error();
         }
         return (await caches.match("/index.html")) || Response.error();

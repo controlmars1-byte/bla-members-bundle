@@ -28,28 +28,39 @@
         <span class="brand-word">COURT KINGZ</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#top">Home</a>
-        <a href="#how-it-works">How It Works</a>
-        <a href="#features">Features</a>
-        <a href="#pricing">Pricing</a>
-        <a href="#faq">FAQ</a>
+        <a href="/">Home</a>
+        <a href="/#props">Props</a>
+        <a href="/#challenge-center">Challenge Center</a>
+        <a href="/#the-hub">The Hub</a>
+        <a href="/#settings" data-settings-link>Settings</a>
       </nav>
-      <div class="nav-actions">
-        <a class="btn btn-ghost" href="/login">Sign In</a>
-        <a class="btn btn-blue" href="/signup">Join Free</a>
+      <div class="nav-actions" data-nav-actions>
+        <div class="nav-bell" data-notify hidden>
+          <button class="bell-btn" type="button" data-notify-toggle aria-expanded="false" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 22a2.2 2.2 0 0 0 2.2-2.2h-4.4A2.2 2.2 0 0 0 12 22Zm7-6.2V11a7 7 0 1 0-14 0v4.8L3 17.8V19h18v-1.2l-2-2Z"/></svg>
+            <b class="bell-badge" data-notify-badge hidden>0</b>
+          </button>
+          <div class="bell-pop" data-notify-pop hidden role="dialog" aria-label="Notifications">
+            <p class="bell-pop-h">Notifications</p>
+            <ul data-notify-list></ul>
+            <p class="bell-empty" data-notify-empty>No Tiffany AI tip alerts, line movements, or bet-slip alerts yet.</p>
+          </div>
+        </div>
+        <a class="btn btn-ghost" href="/sign-in" data-signed-out>Sign In</a>
+        <button class="btn btn-blue" type="button" data-sign-out data-signed-in hidden>Sign Out</button>
       </div>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" data-nav-toggle>
         <span></span><span></span>
         <span class="sr-only">Menu</span>
       </button>
       <div class="mobile-nav" id="mobile-nav" hidden>
-        <a href="#top">Home</a>
-        <a href="#how-it-works">How It Works</a>
-        <a href="#features">Features</a>
-        <a href="#pricing">Pricing</a>
-        <a href="#faq">FAQ</a>
-        <a href="/login">Sign In</a>
-        <a class="btn btn-blue" href="/signup">Join Free</a>
+        <a href="/">Home</a>
+        <a href="/#props">Props</a>
+        <a href="/#challenge-center">Challenge Center</a>
+        <a href="/#the-hub">The Hub</a>
+        <a href="/#settings" data-settings-link>Settings</a>
+        <a class="btn btn-ghost" href="/sign-in" data-signed-out>Sign In</a>
+        <button class="btn btn-blue" type="button" data-sign-out data-signed-in hidden>Sign Out</button>
       </div>
     </header>
 
@@ -58,7 +69,7 @@
         <div class="hero-grid" aria-hidden="true"></div>
         <div class="hero-copy">
           <p class="eyebrow">♛ EVERY GAME HAS A KING · MEET TIFFANY AI</p>
-          <h1>Tiffany AI finds the 2-leg parlays. Your AI preps the slips.</h1>
+          <h1>Tiffany AI finds the <span class="nowrap">2-leg</span> parlays. Your AI preps the slips.</h1>
           <p class="lede">Meet Tiffany AI, Court Kingz's NBA player-prop researcher. Every day she hunts high-percentage, easy-hit 2-leg alternate-line parlays — while single legs stay on the board for you to research yourself. Connect Grok, ChatGPT, or Claude to Court Kingz and keep as many bookies as you want open across tabs in your AI browser. Your AI calculates your units, preps every slip, and alerts you when it's ready to confirm.</p>
           <div class="hero-cta">
             <a class="btn btn-blue btn-lg" href="/signup">Get Started Free</a>
@@ -129,6 +140,98 @@
             <p>The slip is already sitting ready for you. Jump into your sportsbook account, deposit the exact figure shown if needed, and press select and accept bet. If a slip doesn't show on your screen, your AI checks with you first and waits for your explicit confirmation before pressing confirm.</p>
           </li>
         </ol>
+      </section>
+
+      <section class="section" id="challenge-center">
+        <div class="section-head">
+          <p class="eyebrow">CHALLENGE CENTER</p>
+          <h2>NBA Ladder Challenge, rollover challenges, and Tiffany AI daily 2-leg parlays.</h2>
+        </div>
+        <div class="features">
+          <article class="glass-card tilt">
+            <h3>NBA Ladder Challenge</h3>
+            <p>Rocket Ladder Challenge ("10 DAYS. 10 LEVELS. ONE MISSION."), plus 3PM Milestones, One-Way Middling, Clutch Mode, Member Competitions, and Season Champions.</p>
+          </article>
+          <article class="glass-card tilt">
+            <h3>Rollover challenges</h3>
+            <p>Challenge Center rollover challenges keep the run going from one level to the next. You stay in control of every pick.</p>
+          </article>
+          <article class="glass-card tilt">
+            <h3>Tiffany AI daily 2-leg parlays</h3>
+            <p>Every slate, Tiffany AI publishes her high-percentage 2-leg alternate-line parlays. Your AI gets alerted as soon as they are ready.</p>
+          </article>
+          <article class="glass-card tilt">
+            <h3>Bring your own AI</h3>
+            <p>Connect Grok, ChatGPT, or Claude with the Court Kingz prompt. Keep as many bookies as you want open across tabs in your AI browser. Your AI calculates units, preps every slip, and alerts you when it is ready to confirm.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="props">
+        <div class="section-head">
+          <p class="eyebrow">PROPS</p>
+          <h2>Free to join. Research the board yourself.</h2>
+        </div>
+        <div class="features">
+          <article class="glass-card tilt">
+            <h3>Free props board</h3>
+            <p>Court Kingz is FREE to join. Free members get the Court Kingz board and can browse and research single-leg NBA props themselves.</p>
+          </article>
+          <article class="glass-card tilt">
+            <h3>Single-leg research</h3>
+            <p>Every prop on the slate ranked 0–100 by the Court Kings Score across Pace, Matchup, DvP Defence, and Shot Zones. Filter by Points, Rebounds, Assists, 3PM, combos, and Top 50.</p>
+          </article>
+          <article class="glass-card tilt">
+            <h3>Tiffany AI tips · $9.99/month</h3>
+            <p>Unlock Tiffany AI's daily 2-leg alternate-line parlay tips and full AI workflow for $9.99/month. You stay in control and confirm every bet yourself.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="the-hub">
+        <div class="section-head">
+          <p class="eyebrow">THE HUB</p>
+          <h2>The live Court Kingz members hub, Tiffany AI workflow, and your sportsbooks.</h2>
+        </div>
+        <div class="features">
+          <article class="glass-card tilt">
+            <h3>Members hub and dashboard</h3>
+            <p>Sign in to the live Court Kingz members hub and dashboard. Your bets, slips, bankroll, saved props, and theme preferences stay synced across phone and desktop.</p>
+          </article>
+          <article class="glass-card tilt">
+            <h3>Tiffany AI workflow</h3>
+            <p>Tiffany AI publishes her daily 2-leg alternate-line parlays. Your AI gets the alerts, calculates units, preps every slip, and waits for your confirmation.</p>
+          </article>
+          <article class="glass-card tilt">
+            <h3>BYO AI sportsbook setup</h3>
+            <p>Give the Court Kingz prompt to Grok, ChatGPT, or Claude. Keep Sportsbet, PointsBet, bet365, TAB, and any other bookies open across tabs in your AI browser.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="settings">
+        <div class="section-head">
+          <p class="eyebrow">SETTINGS</p>
+          <h2>Account, bankroll, and bookie settings.</h2>
+        </div>
+        <div class="features">
+          <article class="glass-card tilt">
+            <h3>Account settings</h3>
+            <p>Manage your Court Kingz account, synced bets, slips, and theme preferences after you sign in.</p>
+          </article>
+          <article class="glass-card tilt">
+            <h3>Bankroll and units</h3>
+            <p>Set your bankroll and unit size so your AI can calculate stakes from your starting and remaining bankroll.</p>
+          </article>
+          <article class="glass-card tilt">
+            <h3>Bookie setup</h3>
+            <p>Keep Sportsbet, PointsBet, bet365, TAB, and any other bookies ready in your AI browser. Court Kingz never places bets for you.</p>
+          </article>
+        </div>
+        <p class="hero-cta">
+          <a class="btn btn-ghost" href="/sign-in" data-signed-out>Sign In to open Settings</a>
+          <a class="btn btn-blue" href="/dashboard#/?member=settings" data-signed-in hidden>Open account settings</a>
+        </p>
       </section>
 
       <section class="section" id="features">
@@ -253,7 +356,7 @@
         <h2>Every game has a king.</h2>
         <div class="hero-cta">
           <a class="btn btn-blue btn-lg" href="/signup">Get Started Free</a>
-          <a class="text-link" href="/login">Already a member? Sign In</a>
+          <a class="text-link" href="/sign-in">Already a member? Sign In</a>
         </div>
       </section>
     </main>
@@ -261,11 +364,13 @@
     <footer class="footer">
       <p class="footer-brand">COURT KINGZ ♛ · Every Game Has A King</p>
       <nav aria-label="Footer">
-        <a href="#how-it-works">How It Works</a>
-        <a href="#features">Features</a>
-        <a href="#pricing">Pricing</a>
-        <a href="#faq">FAQ</a>
-        <a href="/login">Sign In</a>
+        <a href="/">Home</a>
+        <a href="/#props">Props</a>
+        <a href="/#challenge-center">Challenge Center</a>
+        <a href="/#the-hub">The Hub</a>
+        <a href="/#settings">Settings</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/sign-in">Sign In</a>
       </nav>
       <p class="footer-legal">18+ · Research, not a bookmaker · Gamble responsibly · Gambling Help 1800 858 858 · BetStop.gov.au</p>
     </footer>
