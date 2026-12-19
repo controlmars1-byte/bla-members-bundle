@@ -94,10 +94,10 @@ export const CK_OFFICIAL_LADDER = {
       publishToMembers: true,
       legs: ["Dyson Daniels 8+ Rebounds"],
       slipLegs: [
-        { player: "Dyson Daniels", market: "Rebounds", line: "8+", lineNum: 8, side: "over", odds: 1.50 },
+        { player: "Dyson Daniels", market: "Rebounds", line: "8+", lineNum: 8, side: "over", odds: 1.56 },
       ],
-      odds: 1.50,
-      note: "Level 5 single. Dyson Daniels 8+ Rebounds at 1.50.",
+      odds: 1.56,
+      note: "Level 5 single. Dyson Daniels 8+ Rebounds at 1.56.",
     },
   ],
 };
@@ -237,6 +237,27 @@ export function ckOfficialLadderCard(day) {
   };
 }
 
+export function ckCardDisplayOutcome(card) {
+  if (!card) return "PENDING";
+  if (card.pendingSlot === true || String(card.outcome || "").toUpperCase() === "PENDING") return "PENDING";
+  const values = [card.outcome, card.statResult, card.result].map((value) => String(value || "").toUpperCase()).filter(Boolean);
+  if (values.some((value) => value === "HIT" || value === "WON" || value === "WIN")) return "HIT";
+  if (values.some((value) => value === "LOST" || value === "LOSS")) return "LOST";
+  if (values.some((value) => value === "VOID" || value === "MISS")) return values.find((value) => value === "VOID" || value === "MISS");
+  return "PENDING";
+}
+
+export function ckDisplayLadderCard(card) {
+  if (!card) return null;
+  const outcome = ckCardDisplayOutcome(card);
+  return {
+    ...card,
+    outcome,
+    result: outcome === "HIT" ? "HIT" : (card.result === "WON" || card.result === "WIN" ? "HIT" : (card.result || outcome)),
+    statResult: card.statResult === "HIT" || outcome === "HIT" ? (card.statResult || (outcome === "HIT" ? "HIT" : card.statResult)) : card.statResult,
+  };
+}
+
 export function ckActivePendingSlot(days = CK_OFFICIAL_LADDER.days) {
   const progress = ckOfficialLadderLevel(days);
   const current = days.find((day) => day.day === progress.level) || null;
@@ -265,22 +286,28 @@ export function ckActivePendingSlot(days = CK_OFFICIAL_LADDER.days) {
 }
 
 export function ckLastTiffanyProps() {
-  // Full official ladder: pending Day 5 plus every completed day. Never slice to 3.
-  return ckTiffanyBetHistory();
+  // Props box: pending Day 5 first, then the last 3 HIT props only.
+  const pending = ckDisplayLadderCard(ckActivePendingSlot());
+  const hits = ckResultedTiffanyBets()
+    .filter((card) => ckCardDisplayOutcome(card) === "HIT")
+    .slice()
+    .reverse()
+    .slice(0, 3);
+  return [pending, ...hits];
 }
 
 export function ckPendingTiffanyPicks() {
-  return [ckActivePendingSlot()];
+  return [ckDisplayLadderCard(ckActivePendingSlot())];
 }
 
 export function ckResultedTiffanyBets() {
   return CK_OFFICIAL_LADDER.days
     .filter((day) => ckLadderOutcome(day) === "HIT" || ckLadderOutcome(day) === "LOST" || ckLadderOutcome(day) === "MISS")
-    .map(ckOfficialLadderCard);
+    .map((day) => ckDisplayLadderCard(ckOfficialLadderCard(day)));
 }
 
 export function ckTiffanyBetHistory() {
-  const pending = ckActivePendingSlot();
+  const pending = ckDisplayLadderCard(ckActivePendingSlot());
   const resulted = ckResultedTiffanyBets().slice().reverse();
   return [pending, ...resulted];
 }
@@ -352,7 +379,7 @@ export function ckOfficialLadderView() {
     days: CK_OFFICIAL_LADDER.days.map(ckOfficialLadderCard),
     lastThreeProps: ckLastTiffanyProps(),
     pendingPicks: ckPendingTiffanyPicks(),
-    pendingSlot: ckActivePendingSlot(),
+    pendingSlot: ckDisplayLadderCard(ckActivePendingSlot()),
     resultedBets: ckResultedTiffanyBets(),
     betHistory: ckTiffanyBetHistory(),
     tiffanyAiPicks: CK_TIFFANY_AI_PICKS.filter((row) => row.publishToMembers !== false),

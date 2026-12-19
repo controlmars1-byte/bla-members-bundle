@@ -3577,7 +3577,9 @@ async function ckPublicFollowCard(kv2, rawId) {
       done: official.done,
       resultedBets: official.resultedBets || [],
       betHistory: official.betHistory || official.days || [],
+      lastThreeProps: official.lastThreeProps || [],
       pendingPicks: official.pendingPicks || [],
+      pendingSlot: official.pendingSlot || null,
       followable: true,
       neverPlacesBets: true,
     };

@@ -57,6 +57,8 @@ test("user-facing WON and Won status labels display HIT while backend keys stay 
   assert.match(bundle, /result:"WON"/);
   assert.match(picks, /p\.result === "WON" \? "HIT" : p\.result/);
   assert.match(picks, /data-result="WON"/);
-  assert.match(bot, /raw === "WON" \|\| raw === "WIN" \|\| raw === "HIT"\) return "HIT"/);
-  assert.match(ladder, /raw === "WON" \|\| raw === "WIN" \|\| raw === "HIT" \? "HIT"/);
+  assert.match(bot, /value === "HIT" \|\| value === "WON" \|\| value === "WIN"/);
+  assert.match(ladder, /value === "HIT" \|\| value === "WON" \|\| value === "WIN"/);
+  assert.match(bot, /return "HIT"/);
+  assert.match(ladder, /return "HIT"/);
 });

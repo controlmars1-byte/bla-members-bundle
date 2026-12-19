@@ -1,5 +1,5 @@
 // Official Ai_Tiffany Rocket Ladder: Day 3 and Day 4 settled WON/HIT, Level 5,
-// and Day 5 pending single Dyson Daniels 8+ Rebounds at 1.50.
+// and Day 5 pending single Dyson Daniels 8+ Rebounds at 1.56.
 // Run: node --test tests/tiffany-ladder-level5.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -27,7 +27,9 @@ test("Day 3 and Day 4 are settled WON/HIT and the official ladder is Level 5", (
   assert.equal(day4.trackingOnly, false);
   assert.equal(day5.result, "PENDING");
   assert.equal(day5.slipLegs[0].player, "Dyson Daniels");
-  assert.equal(day5.odds, 1.5);
+  assert.equal(day5.odds, 1.56);
+  assert.equal(day5.slipLegs[0].odds, 1.56);
+  assert.equal(day5.slipLegs[0].line, "8+");
 
   const progress = ckOfficialLadderLevel();
   assert.equal(progress.done, 4);
@@ -43,17 +45,20 @@ test("Day 3 and Day 4 are settled WON/HIT and the official ladder is Level 5", (
   assert.equal(view.pendingPicks[0].legs[0].player, "Dyson Daniels");
   assert.equal(view.lastThreeProps[0].day, 5);
   assert.equal(view.lastThreeProps[0].outcome, "PENDING");
-  assert.equal(view.lastThreeProps.length, 5);
-  assert.deepEqual(view.lastThreeProps.map((card) => card.day), [5, 4, 3, 2, 1]);
-  assert.ok(view.lastThreeProps.slice(1).every((card) => card.outcome === "HIT"));
-  assert.equal(view.lastThreeProps[4].legs[0].player, "Neemias Queta");
-  assert.equal(view.lastThreeProps[4].legs[1].player, "Jayson Tatum");
+  assert.equal(view.lastThreeProps[0].odds, 1.56);
+  assert.equal(view.lastThreeProps[0].legs[0].odds, 1.56);
+  assert.equal(view.lastThreeProps.length, 4);
+  assert.deepEqual(view.lastThreeProps.map((card) => card.day), [5, 4, 3, 2]);
+  assert.ok(view.lastThreeProps.slice(1).every((card) => card.outcome === "HIT" && card.result === "HIT"));
+  assert.doesNotMatch(JSON.stringify(view.lastThreeProps.map((card) => [card.outcome, card.result])), /WON/);
   assert.equal(view.lastThreeProps[3].legs[0].player, "Nikola Jokić");
   assert.equal(view.lastThreeProps[3].legs[1].player, "Domantas Sabonis");
   assert.equal(view.lastThreeProps[2].legs[0].player, "Victor Wembanyama");
   assert.equal(view.lastThreeProps[2].legs[1].player, "Stephon Castle");
   assert.equal(view.lastThreeProps[1].legs[0].player, "Walker Kessler");
   assert.equal(view.lastThreeProps[1].legs[1].player, "Victor Wembanyama");
+  assert.equal(view.betHistory.length, 5);
+  assert.equal(view.resultedBets[0].legs[0].player, "Neemias Queta");
   assert.equal(ckOfficialRollover().balance, 131.6);
   assert.equal(view.rolloverBalance, 131.6);
 });

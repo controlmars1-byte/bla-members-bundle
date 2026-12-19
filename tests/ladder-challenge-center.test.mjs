@@ -110,19 +110,20 @@ test("official Rocket Ladder is Level 5 with last 3 Ai_Tiffany props and pending
     assert.equal(official.lastThreeProps[0].legs[0].player, "Dyson Daniels");
     assert.equal(official.lastThreeProps[0].legs[0].line, "8+");
     assert.equal(official.lastThreeProps[0].legs[0].market, "Rebounds");
-    assert.equal(official.lastThreeProps[0].legs[0].odds, 1.5);
-    assert.equal(official.lastThreeProps[0].odds, 1.5);
+    assert.equal(official.lastThreeProps[0].legs[0].odds, 1.56);
+    assert.equal(official.lastThreeProps[0].odds, 1.56);
     assert.ok(official.lastThreeProps[0].odds >= official.minCombinedOdds);
     assert.equal(official.minCombinedOdds, 1.5);
-    assert.equal(official.lastThreeProps.length, 5);
-    assert.deepEqual(official.lastThreeProps.map((card) => card.day), [5, 4, 3, 2, 1]);
-    assert.ok(official.lastThreeProps.slice(1).every((card) => card.outcome === "HIT"));
-    assert.equal(official.lastThreeProps[4].legs[0].player, "Neemias Queta");
-    assert.equal(official.lastThreeProps[4].legs[1].player, "Jayson Tatum");
+    assert.equal(official.lastThreeProps.length, 4);
+    assert.deepEqual(official.lastThreeProps.map((card) => card.day), [5, 4, 3, 2]);
+    assert.ok(official.lastThreeProps.slice(1).every((card) => card.outcome === "HIT" && card.result === "HIT"));
+    assert.doesNotMatch(JSON.stringify(official.lastThreeProps), /"WON"/);
     assert.equal(official.lastThreeProps[3].legs[0].player, "Nikola Jokić");
     assert.equal(official.lastThreeProps[3].legs[1].player, "Domantas Sabonis");
     assert.equal(official.lastThreeProps[2].legs[0].player, "Victor Wembanyama");
     assert.equal(official.lastThreeProps[2].legs[1].player, "Stephon Castle");
+    assert.equal(official.lastThreeProps[1].legs[0].player, "Walker Kessler");
+    assert.equal(official.lastThreeProps[1].legs[1].player, "Victor Wembanyama");
     assert.equal(official.betHistory.length, 5);
     assert.equal(official.pendingPicks.length, 1);
     assert.equal(official.pendingPicks[0].outcome, "PENDING");
@@ -240,7 +241,7 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
     assert.equal(slip.prepared, true);
     assert.equal(slip.legs.length, 1);
     assert.equal(slip.legs[0].player, "Dyson Daniels");
-    assert.equal(slip.legs[0].odds, 1.5);
+    assert.equal(slip.legs[0].odds, 1.56);
     assert.match(slip.message, /never places real bets automatically/);
   } finally {
     await late.stop();
