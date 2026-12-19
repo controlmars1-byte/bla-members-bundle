@@ -1033,7 +1033,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     ];
     return `
       <div class="cks-quickstart" role="region" aria-label="Quick start research shortcuts">
-        <span class="cks-qs-label">${isBeginner ? 'Quick start:' : 'Shortcuts:'}</span>
         ${shortcuts
           .map(
             s => `
@@ -1399,9 +1398,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const heroTeamColor = NBA_TEAM_COLORS[String(selected.team || '').toUpperCase()] || '#7c3aed';
     return `
       <div class="cks-drawer-topbar">
-        <button type="button" class="cks-btn cks-btn-sm cks-drawer-close" data-act="close-drawer">‹ Back</button>
         <strong style="font-size:0.95rem;">${isBeginner ? 'Player details' : 'Prop breakdown'}</strong>
-        <div style="display:flex;gap:6px;">
+        <div style="display:flex;gap:6px;align-items:center;">
           <button type="button" class="cks-star ${isStarred ? 'is-on' : ''}" data-act="star" data-id="${esc(selected.id)}" aria-label="Save to Watchlist">${isStarred ? '★' : '☆'}</button>
           <button type="button" class="cks-btn cks-btn-sm cks-drawer-close-desktop" data-act="close-drawer">Close</button>
         </div>
@@ -2339,13 +2337,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
       ` : ''}
 
+      ${renderCollapsibleSection('s02', '07', 'Sort by', `${state.sort}:${state.dir}` !== 'score:desc', 's02', g7Html)}
       ${renderCollapsibleSection('s01', '01', 'Category', state.market !== 'all', 's01', g1Html)}
       ${renderCollapsibleSection('s04', '02', 'Playing time', Boolean(ps.minutesMin > 0 || ps.roleMode), 's04', g2Html)}
       ${renderCollapsibleSection('s05', '03', 'Under & tough D', Boolean(ps.underSignals || ps.hideRisingFromUnder || ps.toughMatchup || ps.underMinGp10 || ps.lowPer36), 's05', g3Html)}
       ${renderCollapsibleSection('s08', '04', 'Matchup & form', Boolean(state.match || state.zones || state.helps || state.aligned || state.hurts || state.form || state.full || state.only), 's08', g4Html)}
       ${renderCollapsibleSection('s07', '05', '3PA & Reb + Ast', Boolean(ps.threePaMode || String(ps.l10RaMin || '').trim()), 's07', g5Html)}
       ${renderCollapsibleSection('s03', '06', 'All Top 50 leaders', Boolean(ps.leaderboard), 's03', g6Html)}
-      ${renderCollapsibleSection('s02', '07', 'Sort by', `${state.sort}:${state.dir}` !== 'score:desc', 's02', g7Html)}
     `;
   }
 
@@ -2619,13 +2617,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
       ` : ''}
 
+      ${renderCollapsibleSection('s02', '07', 'Sort by', `${state.sort}:${state.dir}` !== 'score:desc', 's02', s02Html)}
       ${renderCollapsibleSection('s01', '01', 'Category', state.market !== 'all', 's01', s01Html)}
       ${renderCollapsibleSection('s04', '02', 'Playing time', Boolean(ps.minutesMin > 0 || ps.roleMode), 's04', s04Html)}
       ${renderCollapsibleSection('s05', '03', 'Under Signals & tough matchups', Boolean(ps.underSignals || ps.hideRisingFromUnder || ps.toughMatchup || ps.underMinGp10 || ps.lowPer36), 's05', s05Html)}
       ${renderCollapsibleSection('s08', '04', 'Matchup & form', Boolean(state.aligned || state.helps || state.hurts || state.match || state.zones || state.only || state.form || state.full), 's08', s08Html)}
       ${renderCollapsibleSection('s07', '05', '3PA & Reb + Ast', Boolean(ps.threePaMode || String(ps.l10RaMin || '').trim()), 's07', s07Html)}
       ${renderCollapsibleSection('s03', '06', 'All Top 50 leaderboards', Boolean(ps.leaderboard), 's03', s03Html)}
-      ${renderCollapsibleSection('s02', '07', 'Sort by', `${state.sort}:${state.dir}` !== 'score:desc', 's02', s02Html)}
     `;
   }
 
@@ -3230,7 +3228,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
       ${state.mobileDrawerOpen && selected ? `
         <aside class="cks-drawer is-mobile-open" data-mobile-swipe-drawer="1" aria-label="Prop breakdown" role="dialog" aria-modal="true">
-          <div class="cks-swipe-hint" aria-hidden="true"><span></span>Flick across to close</div>
           ${renderBreakdownPanel(selected, isBeginner)}
         </aside>
       ` : ''}
@@ -3692,6 +3689,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         state.savedScrollBeforeDrawer = window.scrollY;
         state.mobileDrawerOpen = true;
         document.body.style.overflow = 'hidden';
+        armMobileDrawerHistory();
       }
       render();
       if (window.innerWidth > 1160) {
@@ -3700,12 +3698,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return;
     }
     if (act === 'close-drawer') {
-      state.mobileDrawerOpen = false;
-      document.body.style.overflow = '';
-      render();
-      if (typeof state.savedScrollBeforeDrawer === 'number') {
-        window.scrollTo(0, state.savedScrollBeforeDrawer);
-      }
+      closeMobileDrawer();
       return;
     }
     if (act === 'set-view') {
@@ -4000,14 +3993,19 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       ev.stopPropagation();
     }
     if (ev.key === 'Escape' && (state.filtersModalOpen || state.guideModalOpen || state.mobileDrawerOpen)) {
+      ev.preventDefault();
       const restoreY = state.filtersScrollY;
+      const closingDrawer = state.mobileDrawerOpen;
       state.filtersModalOpen = false;
       state.guideModalOpen = false;
-      state.mobileDrawerOpen = false;
       state.filtersScrollY = null;
-      render();
-      if (restoreY !== null && typeof window !== 'undefined') {
-        window.scrollTo(0, restoreY);
+      if (closingDrawer) {
+        closeMobileDrawer();
+      } else {
+        render();
+        if (restoreY !== null && typeof window !== 'undefined') {
+          window.scrollTo(0, restoreY);
+        }
       }
     }
   };
@@ -4148,6 +4146,35 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
   };
 
+  let drawerHistoryArmed = false;
+  function armMobileDrawerHistory() {
+    if (drawerHistoryArmed || typeof history === 'undefined') return;
+    history.pushState({ ...(history.state && typeof history.state === 'object' ? history.state : {}), ckMobileDrawer: true }, '');
+    drawerHistoryArmed = true;
+  }
+  function closeMobileDrawer({ restoreHistory = true } = {}) {
+    const wasOpen = state.mobileDrawerOpen;
+    state.mobileDrawerOpen = false;
+    document.body.style.overflow = '';
+    if (wasOpen) render();
+    if (wasOpen && typeof state.savedScrollBeforeDrawer === 'number') {
+      window.scrollTo(0, state.savedScrollBeforeDrawer);
+    }
+    if (restoreHistory && drawerHistoryArmed && typeof history !== 'undefined') {
+      drawerHistoryArmed = false;
+      history.back();
+      return;
+    }
+    drawerHistoryArmed = false;
+  }
+  const onDrawerPopState = () => {
+    if (!state.mobileDrawerOpen) {
+      drawerHistoryArmed = false;
+      return;
+    }
+    closeMobileDrawer({ restoreHistory: false });
+  };
+
   const unsubSlip = slipCtrl.subscribe(() => {
     if (!disposed) {
       const prevY = typeof window !== 'undefined' ? window.scrollY : 0;
@@ -4215,12 +4242,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       drawer.style.opacity = '0';
       window.setTimeout(() => {
         if (disposed) return;
-        state.mobileDrawerOpen = false;
-        document.body.style.overflow = '';
-        render();
-        if (typeof state.savedScrollBeforeDrawer === 'number') {
-          window.scrollTo(0, state.savedScrollBeforeDrawer);
-        }
+        closeMobileDrawer();
       }, 155);
     } else {
       drawer.style.transition = 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease';
@@ -4246,6 +4268,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   window.addEventListener('ck:experience-mode', onGlobalModeChange);
   window.addEventListener('ck:onboarding-change', onOnboardingChange);
   window.addEventListener('hashchange', onHashChange);
+  window.addEventListener('popstate', onDrawerPopState);
+  window.addEventListener('keydown', onKeyDown);
   let lastMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 760;
   function onViewportResize() {
     const nowMobile = window.innerWidth <= 760;
@@ -4299,6 +4323,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     window.removeEventListener('ck:experience-mode', onGlobalModeChange);
     window.removeEventListener('ck:onboarding-change', onOnboardingChange);
     window.removeEventListener('hashchange', onHashChange);
+    window.removeEventListener('popstate', onDrawerPopState);
+    window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('resize', onViewportResize);
   };
 }

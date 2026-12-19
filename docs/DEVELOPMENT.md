@@ -9,6 +9,12 @@ Last updated: 19 Dec 2026 (native Court Kingz accounts and PostgreSQL user-state
 - Bets, slips, bankroll settings, starred props, challenge progress and display preferences already saved through the member APIs stay keyed by `user_id`. Device `localStorage` activity is copied to `ck_user_state` and restored on the next login. If this device has unsaved local keys, the site offers to add only the missing keys and does not overwrite account data.
 - The previous third-party membership login is removed from the served site and API.
 
+## Court Kings shortcuts bar, Sort by order, and Prop breakdown header — 19 Dec 2026
+
+- The Court Kings shortcuts bar under the game cards no longer shows the `Shortcuts:` / `Quick start:` label. The shortcut buttons stay in place and start at the left of the bar on phone and desktop, including Glass.
+- In Filters & sorting, `Sort by` is the first section, directly above `Category`, in both Beginner and Pro. Sort options, Reset, and the rest of the filter sections are unchanged.
+- The Prop breakdown sheet no longer shows the `‹ Back` button or the `Flick across to close` hint. The title and watchlist star sit in a compact header. Escape, swipe/flick, desktop Close, and browser back still dismiss the sheet.
+
 ## Challenge Centre — 18 Dec 2026
 
 The Challenge Centre card titled exactly `3PM Challenge` (`three-pm`) is removed, including its detail panel. Opening the centre selects Ladder Challenge, and a saved `#/?member=three-pm` or `/foundations/index.html#three-pm` link opens the Challenge Centre list. `3PM Milestones` and the shared `#/?member=three-point-made` hoop stay in place. Ladder Challenge, One-Way Middling, Clutch Mode, Special Challenges, Member Competitions and Season Champions are unchanged. The Settings Performance & Challenges card titled Live 3PM Challenge is also removed; that section heading and the sign-in intro now name only Rocket Ladder Challenge.
