@@ -1,6 +1,12 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 18 Dec 2026 (Glass Settings cards on phones). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (Glass prop feed and breakdown contrast on phones). Keep this file current: update it in the same PR as your change.
+
+## Glass prop feed and breakdown on phones — 19 Dec 2026
+
+- In Glass only (`data-mb-style="d"`), the Court Kings search, filters, and toolbar use a light frosted surface so they sit with the pale player cards.
+- Rank, team, prop line, minutes, Role Rising, and the Zones dash on those cards are dark enough to read. The prop breakdown hero stays dark, with a white player name and a light matchup line.
+- Arena, Pro, Neon, and Black & Gold are unchanged. `ck-prism.css` stays the final stylesheet with no query string.
 
 ## Glass Settings cards on phones — 18 Dec 2026
 

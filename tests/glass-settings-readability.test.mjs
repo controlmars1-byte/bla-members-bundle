@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const bundle = readFileSync(new URL("../site/assets/index-e710ec1d32.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../site/theme/ck-prism.css", import.meta.url), "utf8");
+const boardCss = readFileSync(new URL("../site/court-kings/board.css", import.meta.url), "utf8");
 const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
 
 test("Glass stays available on a phone and still applies the light theme", () => {
@@ -23,4 +24,21 @@ test("Glass Settings cards are light frosted and other visual styles are not ret
   assert.equal(css.includes('html[data-mb-style="c"] .ckx-set-card'), false);
   assert.equal(css.includes('html[data-mb-style="n"] .ckx-set-card'), false);
   assert.match(html, /href="\/theme\/ck-prism\.css"/);
+});
+
+test("Glass prop breakdown hero keeps a light player name on the dark card", () => {
+  assert.match(boardCss, /html\[data-mb-style="d"\] \.cks-drawer\.is-mobile-open \.cks-drawer-hero \.cks-player-name[\s\S]*color: #ffffff !important/);
+  assert.match(boardCss, /html\[data-mb-style="d"\] \.cks-drawer\.is-mobile-open \.cks-drawer-hero \.cks-prop-line \{[\s\S]*color: #e2e8f0 !important/);
+  assert.match(html, /href="\/theme\/ck-prism\.css"/);
+  assert.doesNotMatch(html, /ck-prism\.css\?/);
+});
+
+test("Glass prop feed cards and search bar keep dark readable text", () => {
+  assert.match(boardCss, /html\[data-mb-style="d"\] \.cks-mcard \.cks-neu[\s\S]*color: #334155 !important/);
+  assert.match(boardCss, /html\[data-mb-style="d"\] \.cks-mcard \.cks-warn-rising[\s\S]*color: #065f46 !important/);
+  assert.match(boardCss, /html\[data-mb-style="d"\] \.cks-mcard-metrics b\.cks-neu \{[\s\S]*color: #1e293b !important/);
+  assert.match(boardCss, /html\[data-mb-style="d"\] \.cks-search-filter-row[\s\S]*color: #0f172a !important/);
+  assert.match(boardCss, /html\[data-mb-style="d"\] \.cks-qs-label[\s\S]*color: #1e293b !important/);
+  assert.equal(boardCss.includes('html[data-mb-style="f"] .cks-mcard .cks-neu'), false);
+  assert.equal(boardCss.includes('html[data-mb-style="n"] .cks-mcard .cks-neu'), false);
 });
