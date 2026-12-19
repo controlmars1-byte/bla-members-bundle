@@ -65,7 +65,7 @@
     if (document.getElementById("ck-public-nav")) {
       document.querySelectorAll("[data-public-signed-out]").forEach((el) => { el.hidden = signedIn; });
       document.querySelectorAll("[data-public-signed-in]").forEach((el) => { el.hidden = !signedIn; });
-      document.querySelectorAll("[data-public-notify]").forEach((el) => { el.hidden = !signedIn; });
+      document.querySelectorAll("[data-public-notify], .ck-public-bell, .ck-site-bell").forEach((el) => { el.remove(); });
       return;
     }
     const nav = document.createElement("header");
@@ -84,9 +84,6 @@
         <a href="/hub" data-nav="hub">THE HUB</a>
       </nav>
       <div class="ck-public-actions ck-site-actions">
-        <div class="ck-public-bell ck-site-bell" data-public-notify hidden>
-          <button type="button" class="ck-site-pill" data-public-notify-toggle aria-label="Notifications">BELL</button>
-        </div>
         <a class="ck-public-signin ck-site-pill" href="/sign-in" data-public-signed-out>SIGN IN</a>
         <a class="ck-profile-chip" href="/profile" data-public-signed-in hidden data-profile-chip>
           <span class="ck-profile-dp" data-profile-dp></span>
@@ -99,7 +96,7 @@
     nav.querySelector(`[data-nav="${current}"]`)?.classList.add("is-on");
     document.querySelectorAll("[data-public-signed-out]").forEach((el) => { el.hidden = signedIn; });
     document.querySelectorAll("[data-public-signed-in]").forEach((el) => { el.hidden = !signedIn; });
-    document.querySelectorAll("[data-public-notify]").forEach((el) => { el.hidden = !signedIn; });
+    document.querySelectorAll("[data-public-notify], .ck-public-bell, .ck-site-bell").forEach((el) => { el.remove(); });
     nav.querySelector("[data-public-sign-out]")?.addEventListener("click", async () => {
       try {
         await fetch("/api/auth/logout", {
@@ -110,9 +107,6 @@
         });
       } catch (e) {}
       location.assign("/");
-    });
-    nav.querySelector("[data-public-notify-toggle]")?.addEventListener("click", () => {
-      location.assign("/dashboard");
     });
   }
 
@@ -136,6 +130,7 @@
     if (!document.documentElement.classList.contains("ck-guest")) return;
     document.querySelectorAll(".ck-prog3d, [data-testid='ck-compact-progress'], [aria-label='My Progress']").forEach(hideGuestNode);
     document.querySelectorAll("[data-act='toggle-list'], [data-act='toggle-slip'], [data-testid='ck-board-slip-btn'], [data-view='mylist'], [data-qs='saved'], .cks-dock, .cks-coin-tag, [data-act='open-coins'], [data-act='stake-coins-single'], [data-act='stake-coins-multi']").forEach(hideGuestNode);
+    document.querySelectorAll(".cks-quickstart, .cks-nav-list").forEach(hideGuestNode);
     document.querySelectorAll("[data-testid='live-alerts'], [data-testid='live-alerts-feed'], [data-box='ai-watching'], [data-view='live-alerts'], [data-view='ai-watching']").forEach(hideGuestNode);
     document.querySelectorAll(".rk-legs, .rk-slip-l, .rk-slip ul, .lad-card .lad-sub").forEach((el) => {
       el.setAttribute("hidden", "");
@@ -213,13 +208,44 @@
       const href = link.getAttribute("href") || "";
       const label = (link.textContent || "").trim();
       const act = link.getAttribute("data-act") || "";
+      const view = link.getAttribute("data-view") || "";
+      const qs = link.getAttribute("data-qs") || "";
       if (memberOnly.test(href) || /^(Settings|Bankroll|Coins|AI Watching)$/i.test(label) || /Add to Slip|In Slip|Save Player|Bet Slip|Saved Players|View saved players|My Universal List/i.test(label) || /open-coins|stake-coins|toggle-list|toggle-slip/i.test(act) || /AI Watching/i.test(label)) {
         event.preventDefault();
         event.stopPropagation();
         location.assign(gate);
+        return;
+      }
+      if (PATH === "/dashboard" && ((act === "set-view" && view && view !== "rankings") || (act === "quick-start" && qs && qs !== "today"))) {
+        event.preventDefault();
+        event.stopPropagation();
       }
     }, true);
     if (memberOnly.test(location.hash || "")) location.replace(gate);
+    const keepGuestBoardHash = () => {
+      if (PATH !== "/dashboard") return;
+      try {
+        const hash = location.hash || "";
+        const qIdx = hash.indexOf("?");
+        if (qIdx < 0) return;
+        const params = new URLSearchParams(hash.slice(qIdx + 1));
+        const view = params.get("view") || "";
+        let changed = false;
+        if (view && view !== "scorecard" && view !== "rankings") {
+          params.delete("view");
+          changed = true;
+        }
+        if (params.has("qs") || params.has("preset") || params.has("board")) {
+          params.delete("qs");
+          params.delete("preset");
+          params.delete("board");
+          changed = true;
+        }
+        if (changed) history.replaceState(null, "", hash.slice(0, qIdx) + "?" + params.toString());
+      } catch (e) {}
+    };
+    keepGuestBoardHash();
+    window.addEventListener("hashchange", keepGuestBoardHash);
   }
 
   async function boot() {

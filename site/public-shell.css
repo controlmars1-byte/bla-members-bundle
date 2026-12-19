@@ -36,8 +36,25 @@ html.ck-guest [data-box="ai-watching"],
 html.ck-guest [data-view="live-alerts"],
 html.ck-guest [data-view="ai-watching"],
 html.ck-guest .ckx-backdrop,
-html.ck-guest .ckx-dialog {
+html.ck-guest .ckx-dialog,
+html:not(.ck-auth-on) .cks-quickstart,
+html:not(.ck-auth-on) .cks-nav-list,
+html.ck-guest .cks-quickstart,
+html.ck-guest .cks-nav-list,
+html .ck-public-bell,
+html .ck-site-bell,
+html [data-public-notify],
+html .nav-bell,
+html header [data-notify],
+html .bell-btn,
+html [data-public-notify-toggle] {
   display: none !important;
+}
+@media (max-width: 1160px) {
+  html:not(.ck-auth-on) .cks-rail,
+  html.ck-guest .cks-rail {
+    display: none !important;
+  }
 }
 
 .ck-public-nav {
