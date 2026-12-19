@@ -272,10 +272,11 @@
     });
 
     const sess = await cookieJson("/api/session");
+    const path = location.pathname.replace(/\/+$/, "") || "/";
+    const publicApp = path === "/dashboard" || path === "/props" || path === "/challenge-center" || path === "/hub";
     if (sess.ok) {
       session = sess.json;
       gateHeaderBell(true);
-      const path = location.pathname.replace(/\/+$/, "") || "/";
       if (path === "/sign-in" || path === "/login" || path === "/signup") {
         location.replace("/dashboard");
         return;
@@ -285,7 +286,7 @@
     } else {
       session = null;
       gateHeaderBell(false);
-      showGate(true);
+      showGate(!publicApp);
     }
   }
 

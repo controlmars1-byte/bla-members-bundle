@@ -45,36 +45,40 @@ async function startServer() {
 }
 
 function assertLanding(html) {
-  assert.match(html, /Tiffany AI finds the (?:<span class="nowrap">)?2-leg(?:<\/span>)? parlays\. Your AI preps the slips\./);
-  assert.match(html, /♛ EVERY GAME HAS A KING · MEET TIFFANY AI/);
+  assert.match(html, /MASTER/);
+  assert.match(html, /THE ART OF/);
+  assert.match(html, /NBA PROPS/);
   assert.match(html, /href="\/sign-in"/);
   assert.doesNotMatch(html, /href="\/login"/);
   assert.match(html, /href="\/signup"/);
-  assert.match(html, />Home</);
-  assert.match(html, /href="\/#props"/);
-  assert.match(html, />Props</);
-  assert.match(html, /href="\/#challenge-center"/);
-  assert.match(html, />Challenge Center</);
-  assert.match(html, /href="\/#the-hub"/);
-  assert.match(html, />The Hub</);
-  assert.match(html, /href="\/#settings"/);
-  assert.match(html, />Settings</);
-  assert.match(html, />Sign In</);
-  assert.match(html, />Sign Out</);
+  assert.match(html, /JOIN FREE/);
+  assert.match(html, />HOME</);
+  assert.match(html, /href="\/dashboard#\/\?member=court-kings"/);
+  assert.match(html, />PROPS</);
+  assert.match(html, /href="\/challenge-center"/);
+  assert.match(html, />CHALLENGE CENTER</);
+  assert.match(html, /href="\/hub"/);
+  assert.match(html, />THE HUB</);
+  assert.doesNotMatch(html, /href="\/#props"/);
+  assert.doesNotMatch(html, /href="\/#challenge-center"/);
+  assert.doesNotMatch(html, /href="\/#the-hub"/);
+  assert.doesNotMatch(html, /href="\/#settings"/);
+  assert.doesNotMatch(html, /data-settings-link/);
+  assert.match(html, /SIGN IN →/);
+  assert.match(html, /SIGN OUT/);
   assert.match(html, /data-notify/);
   assert.doesNotMatch(html, />Get Started</);
-  assert.match(html, /id="props"/);
-  assert.match(html, /id="challenge-center"/);
-  assert.match(html, /id="the-hub"/);
-  assert.match(html, /id="settings"/);
   assert.match(html, /id="pricing"/);
-  assert.match(html, /Free Membership/);
+  assert.match(html, /FREE TO JOIN/);
   assert.match(html, /\$0/);
-  assert.match(html, /Free to Join/);
-  assert.match(html, /Tiffany AI Tips/);
+  assert.match(html, /TIFFANY AI/);
   assert.match(html, /\$9\.99/);
-  assert.match(html, /Unlock Tiffany AI — \$9\.99\/mo/);
-  assert.doesNotMatch(html, /NBA Ladder Challenge<\/a>/);
+  assert.match(html, /#PROPS/);
+  assert.match(html, /#LADDER/);
+  assert.match(html, /2-LEG PARLAYS/);
+  assert.doesNotMatch(html, /id="faq"/);
+  assert.doesNotMatch(html, /id="how-it-works"/);
+  assert.doesNotMatch(html, /Four steps/);
   assert.doesNotMatch(html, /A\$79/);
   assert.doesNotMatch(html, /A\$549/);
   assert.doesNotMatch(html, /Season Pass/);
@@ -102,7 +106,7 @@ test("landing page is served at /, /home, and /landing for signed-out visitors",
     const loginHtml = await login.text();
     assert.equal(login.status, 200);
     assert.match(loginHtml, /foundations\/accounts\.js/);
-    assert.doesNotMatch(loginHtml, /Tiffany AI finds the/);
+    assert.doesNotMatch(loginHtml, /Your NBA Prop Edge Starts Here/);
 
     const signup = await fetch(s.origin + "/signup", { redirect: "manual" });
     const signupHtml = await signup.text();
@@ -110,8 +114,12 @@ test("landing page is served at /, /home, and /landing for signed-out visitors",
     assert.match(signupHtml, /foundations\/accounts\.js/);
 
     const dash = await fetch(s.origin + "/dashboard", { redirect: "manual" });
-    assert.equal(dash.status, 302);
-    assert.equal(dash.headers.get("location"), "/sign-in");
+    assert.equal(dash.status, 200);
+    assert.match(await dash.text(), /public-shell\.js/);
+
+    const props = await fetch(s.origin + "/props", { redirect: "manual" });
+    assert.equal(props.status, 302);
+    assert.equal(props.headers.get("location"), "/dashboard#/?member=court-kings");
 
     const css = await fetch(s.origin + "/landing.css");
     assert.equal(css.status, 200);
@@ -221,13 +229,15 @@ test("login accepts court-kingz.com and the other public site origins", async ()
 test("landing source files keep the approved public copy", () => {
   const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   assertLanding(html);
-  assert.match(html, /See How It Works/);
-  assert.match(html, /Already a member\? Sign In/);
-  assert.match(html, /Is Court Kingz free\?/);
-  assert.match(html, /What does Tiffany AI Tips cost\?/);
-  assert.match(html, /rollover challenges/);
-  assert.match(html, /COURT KINGZ ♛ · Every Game Has A King/);
+  assert.match(html, /SIGN IN →/);
+  assert.match(html, /Prop Stats/);
+  assert.match(html, /Ladder Challenge leaderboards/);
+  assert.match(html, /COURT KINGZ · Free to join/);
   assert.match(html, /Gambling Help 1800 858 858/);
+  assert.match(html, /#TIFFANYAI/);
+  assert.match(html, /#2LEGPARLAYS/);
+  assert.doesNotMatch(html, /Straight answers/);
+  assert.doesNotMatch(html, /ALL FEATURES/);
   const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
   assert.match(accounts, /location\.assign\("\/dashboard"\)/);
   assert.match(accounts, /location\.assign\("\/"\)/);

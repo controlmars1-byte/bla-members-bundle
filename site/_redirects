@@ -8,4 +8,8 @@
 /sign-in  /index.html  200
 /dashboard  /index.html  200
 /app  /index.html  200
+/props  /dashboard#/?member=court-kings  302
+/challenge-center  /index.html  200
+/hub  /index.html  200
+/settings  /sign-in  302
 /*  /index.html  200

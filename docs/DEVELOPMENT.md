@@ -1,14 +1,16 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (public Court Kingz landing page). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (public Prop Stats, Ladder Challenge, and Hub). Keep this file current: update it in the same PR as your change.
 
-## Public landing page — 19 Dec 2026
+## Public Prop Stats, Ladder Challenge, and Hub — 19 Dec 2026
 
 - `/`, `/home`, and `/landing` always serve the public Court Kingz landing page (`site/landing.html`), including for signed-in members.
-- The member dashboard is served at `/dashboard` and `/app`. Unauthenticated visits to those routes go to `/sign-in`. Signed-in visits to `/sign-in` or `/signup` go to `/dashboard`. `/login` redirects to `/sign-in`.
-- Top nav is `Home` (`/`), `Props` (`/#props`), `Challenge Center` (`/#challenge-center`), `The Hub` (`/#the-hub`), and `Settings`. Logged-out visitors see `Sign In` (`/sign-in`). Logged-in members see the notification bell and `Sign Out`. `Get Started` stays on the hero and `/signup`. `/` always serves the landing page, never the sign-in page.
-- The notification bell is hidden for logged-out visitors on the landing page and in the member header. It appears only after a valid session, with unread Tiffany AI, line, and bet-slip alerts.
-- Public pricing on the landing page is Free Membership (`$0` / Free to Join) plus Tiffany AI Tips (`$9.99` / month).
+- Public top nav is `Home` (`/`), `Props` (`/dashboard#/?member=court-kings`), `Challenge Center` (`/challenge-center`), and `The Hub` (`/hub`). Settings is not in the public top nav. Logged-out visitors see `Sign In` (`/sign-in`). Logged-in members see the notification bell and `Sign Out`.
+- `/dashboard` and `/dashboard#/?member=court-kings` open the existing Court Kingz Prop Stats page for logged-out visitors with no sign-in wall. `/props` redirects to that same Prop Stats URL. `/challenge-center` opens the existing Ladder Challenge page (`#/?member=ladder`). `/hub` opens the existing Hub / Forums page (`#/?member=forums`).
+- `/settings` is member-only: logged-out visits go to `/sign-in`. Signed-in visits open Settings on `/dashboard`. `/app` stays signed-in only.
+- Logged-out visitors do not see the personal progress bar, Coins, Bankroll, AI Watching picks, or Ladder / leaderboard chosen props. `GET /api/public/challenge` returns leaderboard names and levels only. Public Prop Stats strips AI Watching sources. Coins, Bankroll, research, rocket member data, and notifications stay signed-in.
+- The landing page is a single-screen athletic poster: uppercase public nav, a three-line `MASTER / THE ART OF / NBA PROPS` hero, and at most one compact Free `$0` vs Tiffany AI `$9.99` / month strip plus a one-line footer.
+- `site/theme/ck-ground.css` is the shared Court Kingz theme for Home, Props, Challenge Center, The Hub, Sign In, and Sign Up: charcoal/obsidian surfaces, basketball orange `#F06423`, championship gold `#F9D423`, hairline borders, and the same uppercase top nav. Settings stays inside the signed-in dashboard only.
 - Login, signup, and logout accept `Origin` from `https://court-kingz.com`, `https://www.court-kingz.com`, `https://bla-members-backup.onrender.com`, every comma-separated `SITE_ORIGIN`, and the same HTTPS host from `X-Forwarded-Host` or `Host` behind Render.
 
 ## Native accounts and PostgreSQL user state — 19 Dec 2026
