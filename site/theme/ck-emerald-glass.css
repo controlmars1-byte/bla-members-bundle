@@ -16,7 +16,27 @@ html[data-mb-style="g"] .ck-acc-card {
   background: rgba(13, 21, 18, 0.82) !important;
   border: 1px solid rgba(52, 211, 153, 0.16) !important;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
-  backdrop-filter: blur(16px);
+}
+html[data-mb-style="g"] .cks-topbar,
+html[data-mb-style="g"] .ck-acc-card {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+html[data-mb-style="g"] .cks-root,
+html[data-mb-style="g"] .cks-filters-portal,
+html .cks-filters-portal,
+html[data-mb-style="g"] .cks-card,
+html[data-mb-style="g"] .mb-box,
+html[data-mb-style="g"] .fm-card,
+html[data-mb-style="g"] .cks-row,
+html[data-mb-style="g"] .cks-mcard,
+html[data-mb-style="g"] .cks-bcard,
+html[data-mb-style="g"] .cks-table td,
+html[data-mb-style="g"] .cks-table th,
+html[data-mb-style="g"] .cks-rail,
+html[data-mb-style="g"] .cks-drawer {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 html[data-mb-style="g"] .cks-btn-gold,
 html[data-mb-style="g"] .mb-btn,
@@ -146,6 +166,36 @@ html[data-mb-style="g"] .text-emerald {
 
 /* Old dashboard Challenge Center hashes resolve to the Gemini ladder page. */
 html .ck-legacy-challenge { display: none !important; }
+
+/* Keep dashboard header icons, filter toggles, and action buttons clickable. */
+html .ck-public-nav,
+html .ck-main-nav,
+html #ck-public-nav,
+html .mb-top,
+html .cks-topbar,
+html .cks-search-filter-row,
+html .cks-top-filters-btn,
+html .cks-top-right-tools,
+html .cks-rail .cks-nav-btn,
+html .cks-rail .cks-fsec-toggle,
+html .cks-rail .cks-preset-btn,
+html .cks-rail .cks-btn,
+html [data-testid="ck-board-slip-btn"],
+html [data-act="toggle-slip"],
+html [data-act="toggle-list"] {
+  z-index: 4;
+  pointer-events: auto;
+}
+html .ck-public-nav a,
+html .ck-public-nav button,
+html .mb-top a,
+html .mb-top button,
+html .cks-topbar button,
+html .cks-topbar a,
+html .cks-search-filter-row button,
+html .cks-top-filters-btn {
+  pointer-events: auto;
+}
 
 /* Full-width Props board with no horizontal page scroll. */
 html, body { overflow-x: hidden; }
