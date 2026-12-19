@@ -83,6 +83,9 @@ async function withChrome(fn) {
     "--disable-gpu",
     "--no-sandbox",
     "--disable-dev-shm-usage",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--remote-debugging-address=127.0.0.1",
     `--remote-debugging-port=${port}`,
     `--user-data-dir=${profile}`,
     "about:blank",
@@ -92,14 +95,15 @@ async function withChrome(fn) {
   chrome.stdout.on("data", (d) => { chromeOut += String(d); });
   try {
     let version;
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 200; i++) {
+      if (chrome.exitCode !== null) break;
       try {
         const res = await fetch(`http://127.0.0.1:${port}/json/version`);
         if (res.ok) { version = await res.json(); break; }
       } catch {}
       await new Promise((r) => setTimeout(r, 100));
     }
-    assert.ok(version?.webSocketDebuggerUrl, "Chrome debugging endpoint: " + chromeOut);
+    assert.ok(version?.webSocketDebuggerUrl, "Chrome debugging endpoint: " + chromeOut + (chrome.exitCode !== null ? ` (exit ${chrome.exitCode})` : ""));
     const ws = new WebSocket(version.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => {
       ws.addEventListener("open", resolve);
