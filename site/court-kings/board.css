@@ -279,6 +279,11 @@
   font-size: 0.78rem;
 }
 
+.cks-top-prop-results-btn,
+.cks-top-prop-results-heading {
+  text-transform: none;
+}
+
 .cks-btn-touch {
   min-height: 44px;
   padding: 0 14px;

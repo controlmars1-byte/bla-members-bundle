@@ -1,6 +1,10 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 18 Dec 2026 (compact progress contrast and Settings home for Bot / AI Watching). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (Court Kings top-prop results button rename). Keep this file current: update it in the same PR as your change.
+
+## Court Kings top-prop results button — 19 Dec 2026
+
+- The Court Kings board button previously labelled Prop Scorecard now reads exact lowercase `top-prop results`. The matching page heading, tooltip, and accessibility labels use the same name. Scorecard routes, grading, and freeze rules are unchanged.
 
 ## Compact progress contrast and Settings home — 18 Dec 2026
 

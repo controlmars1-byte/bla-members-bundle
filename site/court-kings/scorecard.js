@@ -78,14 +78,14 @@ export function renderPropScorecardHtml({
           </button>
           <div>
             <p class="ckx-eyebrow" style="margin:0;">COURT KINGZ · POSTGAME AUDIT</p>
-            <h2 id="cks-sc-heading" style="margin:2px 0 0;font-size:1.18rem;">Prop Scorecard</h2>
+            <h2 id="cks-sc-heading" class="cks-top-prop-results-heading" style="margin:2px 0 0;font-size:1.18rem;">top-prop results</h2>
           </div>
         </div>
         <div class="cks-sc-top-right">
           ${dates.length ? `
             <label class="cks-sc-date-label">
               <span>Slate date</span>
-              <select class="cks-select" data-act="scorecard-date" data-testid="ck-scorecard-date" aria-label="Scorecard slate date">
+              <select class="cks-select" data-act="scorecard-date" data-testid="ck-scorecard-date" aria-label="top-prop results slate date">
                 ${dates.map(d => `<option value="${esc(d)}" ${d === (selectedDate || data.slateDate) ? 'selected' : ''}>${esc(d)}</option>`).join('')}
               </select>
             </label>
@@ -141,7 +141,7 @@ export function renderPropScorecardHtml({
 
       <!-- Hits vs All Results View Switcher -->
       <div class="cks-sc-bar">
-        <div class="cks-seg" role="tablist" aria-label="Prop Scorecard views" data-testid="ck-scorecard-tabs">
+        <div class="cks-seg" role="tablist" aria-label="top-prop results views" data-testid="ck-scorecard-tabs">
           <button
             type="button"
             role="tab"
