@@ -1,4 +1,5 @@
-// Official Ai_Tiffany Rocket Ladder: Day 3 and Day 4 settled WON/HIT, Level 5, empty pending picks.
+// Official Ai_Tiffany Rocket Ladder: Day 3 and Day 4 settled WON/HIT, Level 5,
+// and Day 5 pending single Dyson Daniels 8+ Rebounds at 1.50.
 // Run: node --test tests/tiffany-ladder-level5.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -17,12 +18,16 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 test("Day 3 and Day 4 are settled WON/HIT and the official ladder is Level 5", () => {
   const day3 = CK_OFFICIAL_LADDER.days.find((day) => day.day === 3);
   const day4 = CK_OFFICIAL_LADDER.days.find((day) => day.day === 4);
+  const day5 = CK_OFFICIAL_LADDER.days.find((day) => day.day === 5);
   assert.equal(day3.result, "WON");
   assert.equal(day3.statResult, "HIT");
   assert.equal(day3.note, "Wembanyama 50 PRA (40+ target), Castle 4 assists (4+ target). Confirmed HIT.");
   assert.equal(day4.result, "WON");
   assert.equal(day4.statResult, "HIT");
   assert.equal(day4.trackingOnly, false);
+  assert.equal(day5.result, "PENDING");
+  assert.equal(day5.slipLegs[0].player, "Dyson Daniels");
+  assert.equal(day5.odds, 1.5);
 
   const progress = ckOfficialLadderLevel();
   assert.equal(progress.done, 4);
@@ -33,9 +38,12 @@ test("Day 3 and Day 4 are settled WON/HIT and the official ladder is Level 5", (
   const view = ckOfficialLadderView();
   assert.equal(view.level, 5);
   assert.equal(view.done, 4);
-  assert.deepEqual(view.pendingPicks, []);
-  assert.deepEqual(view.lastThreeProps.map((card) => card.day), [2, 3, 4]);
-  assert.deepEqual(view.lastThreeProps.map((card) => card.result), ["WON", "WON", "WON"]);
+  assert.equal(view.pendingPicks.length, 1);
+  assert.equal(view.pendingPicks[0].outcome, "PENDING");
+  assert.equal(view.pendingPicks[0].legs[0].player, "Dyson Daniels");
+  assert.equal(view.lastThreeProps[0].day, 5);
+  assert.equal(view.lastThreeProps[0].outcome, "PENDING");
+  assert.ok(view.lastThreeProps.slice(1).every((card) => card.outcome === "HIT"));
   assert.equal(ckOfficialRollover().balance, 131.6);
   assert.equal(view.rolloverBalance, 131.6);
 });
