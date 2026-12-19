@@ -1,6 +1,11 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (Props NBA headshots 2×, player type 2.5×, WON labels show HIT). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (top menu bar blended into the green site background). Keep this file current: update it in the same PR as your change.
+
+## Top menu bar blended into the site background — 19 Dec 2026
+
+- The shared top nav on landing, Props/dashboard, Bot, Challenge Center, Leaderboard, Profile, Settings, and Hub is transparent so it sits on the same green page canvas. Logo, menu items, and the member name stay visible with no black strip, bottom hairline, or bar shadow.
+- Shared rules live in `site/gemini/ck-emerald.css`, with matching resets in `site/theme/ck-ground.css` and `site/public-shell.css`. The landing header no longer uses the dark `bg-[#070e0b]/80` fill or emerald bottom border.
 
 ## Bet and prop status labels show HIT — 19 Dec 2026
 
