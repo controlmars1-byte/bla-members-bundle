@@ -97,7 +97,7 @@ try {
     if (r.url().includes("/api/mh/pending")) legacyPendingRequests.push(r.url());
     if (r.url().includes("/api/ps/pending")) psPendingRequests.push(r.url());
   });
-  await page.goto(origin + "/dashboard", { waitUntil: "domcontentloaded" });
+  await page.goto(origin + "/dashboard#/?member=court-kings", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Hub", exact: true }).first().click();
   await page.getByTestId("forums").waitFor();
   await page.getByTestId("forums").getByRole("button", { name: "Ladder Challenge", exact: true }).click();
