@@ -417,6 +417,24 @@ test('Court Kings shortcuts bar has no label and Filters & sorting lists Sort by
   }
 });
 
+test('Court Kings Prop breakdown header drops Back and the flick hint while keeping close paths', () => {
+  const boardJs = readFileSync(join(ROOT, 'site/court-kings/board.js'), 'utf8');
+  const boardCss = readFileSync(join(ROOT, 'site/court-kings/board.css'), 'utf8');
+
+  assert.doesNotMatch(boardJs, /Flick across to close/);
+  assert.doesNotMatch(boardJs, /cks-swipe-hint/);
+  assert.doesNotMatch(boardJs, /‹ Back/);
+  assert.doesNotMatch(boardJs, /cks-drawer-close"/);
+  assert.match(boardJs, /Prop breakdown/);
+  assert.match(boardJs, /aria-label="Save to Watchlist"/);
+  assert.match(boardJs, /data-act="close-drawer"/);
+  assert.match(boardJs, /ev\.key === 'Escape'/);
+  assert.match(boardJs, /data-mobile-swipe-drawer="1"/);
+  assert.match(boardJs, /popstate/);
+  assert.doesNotMatch(boardCss, /\.cks-swipe-hint/);
+  assert.doesNotMatch(boardCss, /\.cks-drawer-close \{/);
+});
+
 test('Court Kings top-prop results button stays exact lowercase and keeps matching labels', () => {
   const boardJs = readFileSync(join(ROOT, 'site/court-kings/board.js'), 'utf8');
   const scorecardJs = readFileSync(join(ROOT, 'site/court-kings/scorecard.js'), 'utf8');

@@ -1175,10 +1175,6 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   top: 12px;
 }
 
-.cks-drawer-close {
-  display: none;
-}
-
 .cks-card-box {
   padding: 12px 13px;
   border-radius: 13px;
@@ -1873,9 +1869,6 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
     z-index: 60;
     border-radius: 20px 20px 0 0;
     box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.78);
-  }
-  .cks-drawer-close {
-    display: inline-flex;
   }
   .cks-dock {
     bottom: 66px;
@@ -3063,10 +3056,6 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   gap: 8px;
 }
 
-.cks-drawer-topbar .cks-drawer-close {
-  display: none;
-}
-
 .cks-drawer-hero {
   margin-top: 10px;
 }
@@ -3249,15 +3238,11 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
     position: sticky;
     top: -12px;
     z-index: 5;
-    padding: 10px 4px;
+    padding: 8px 4px;
     margin: -12px -4px 6px;
     background: rgba(12, 8, 28, 0.88);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  .cks-drawer.is-mobile-open .cks-drawer-topbar .cks-drawer-close {
-    display: inline-flex;
   }
 
   .cks-drawer.is-mobile-open .cks-drawer-close-desktop {
@@ -4132,27 +4117,6 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   :is([data-ck-appearance="glass"], [data-theme="light"], [data-mb-style="d"]) .cks-hero-pill span {
     color: #475569 !important;
   }
-}
-
-.cks-swipe-hint {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  opacity: 0.72;
-  padding: 2px 0 8px;
-}
-
-.cks-swipe-hint > span {
-  display: inline-block;
-  width: 34px;
-  height: 4px;
-  border-radius: 999px;
-  background: currentColor;
-  opacity: 0.35;
 }
 
 .cks-filters-portal > .cks-drawer.is-mobile-open {
@@ -5065,7 +5029,6 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
     color: #0f172a !important;
   }
 
-  html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-drawer-close,
   html .cks-filters-portal > .cks-drawer.is-mobile-open .cks-btn:not(.cks-btn-green) {
     background: linear-gradient(180deg, #f3f4f6 0%, #e5e7eb 100%) !important;
     border: 1px solid rgba(15, 23, 42, 0.15) !important;
