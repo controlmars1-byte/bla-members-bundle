@@ -24,11 +24,9 @@ Read the current `docs/DEVELOPMENT.md` and these source documents before integra
 
 Keep prototype state separate from authenticated balances, entries, results and awards. Label example data. A prototype interaction must not debit Coins, settle a challenge, award a collectible or issue a real prize entitlement.
 
-## Trophy Room direction
+## Leaderboard
 
-The navigation label is **Trophy Room**. Style it as a futuristic basketball museum with card displays, achievement areas and a Legendary Vault. The gallery is quiet and self-guided by default. An optional button starts Tiffany's tour.
-
-A legendary celebration may play once after member consent and remains available for replay. Track playback consent separately from public Hall of Fame consent. Missing legendary art can remain silhouettes or placeholders; do not imply unreleased cards have been won or have financial value. Cards remain internal collectibles at launch; NFT conversion and external charity events remain separate releases under #177.
+The bottom navigation item in this position is labelled **Leaders**, beside **Hub**. The Trophy Room museum, the Trophies nested tab, and the Trophy Room label are removed. Leaders opens the existing Boost Points Leaderboard directly, with no Trophies/Leaderboard switch. The page heading stays COURT KINGZ LEADERBOARD. Old `#trophy-room` and `#/?member=trophy-room` links open the Leaderboard. Hub stays its own tab.
 
 ## Latest challenge visual and entry rules
 
@@ -53,7 +51,7 @@ The One-Way Middling screen is a visual foundation awaiting an approved round an
 - `/foundations/index.html#challenges`: all eight documented challenge modes, filters and details.
 - `#three-point-made`: live hoop tracker and member-specific entry display adapter.
 - `#one-way-middling`: ladder layout awaiting an approved round.
-- `#trophy-room`: quiet museum, ten locked legendary slots, optional tour and local announcement preference.
+- `#trophy-room` and `#/?member=trophy-room`: open the existing Leaderboard. The museum page is gone.
 - `#creator-studio`: local text draft and local image preview; nothing is uploaded.
 - `#avatar-garage`: ten replaceable artwork slots; the existing game's GLB loader remains authoritative.
 - `#settings`: three-step in-app challenge guide, virtual-unit planning calculator and a copyable explanation prompt. This does not automate external bookmaker access or place bets.

@@ -1,5 +1,4 @@
 import { AVATAR_SLOTS, reviewedImageUrl } from './assets.js';
-import { mountTrophyRoom } from './trophy-room.js';
 import { mountSettings } from './settings.js';
 import './experience-shell.js';
 const DRAFT_KEY = 'ck.foundation.creator-draft.v1';
@@ -106,7 +105,6 @@ export const memberContentLabels = Object.freeze({
   challenges: 'Challenge Center',
   'three-point-made': '3-Point Made Challenge',
   'one-way-middling': 'One-Way Middling',
-  'trophy-room': 'Trophy Room',
   'creator-studio': 'Creator Studio',
   'avatar-garage': 'Avatar Garage',
   'challenge-guide': 'How This Works',
@@ -138,6 +136,12 @@ export function currentMemberContent() {
     params.set('view', 'scorecard');
     history.replaceState(history.state, '', '#/?' + params.toString());
     return 'court-kings';
+  }
+  if (page === 'trophy-room') {
+    params.set('member', 'leaderboard');
+    const search = params.toString();
+    history.replaceState(history.state, '', '#/' + (search ? '?' + search : ''));
+    return 'leaderboard';
   }
   return Object.hasOwn(memberContentLabels, page) || LEGACY_NESTED_TABS.has(page) ? page : null;
 }
@@ -188,6 +192,11 @@ export function mountMemberContent(container, page, navigate) {
     const link = event.target.closest('a[href^="#"]');
     if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const target = link.getAttribute('href').slice(1);
+    if (target === 'trophy-room') {
+      event.preventDefault();
+      navigate('leaderboard');
+      return;
+    }
     if (Object.hasOwn(memberContentLabels, target) || target === 'home') {
       event.preventDefault();
       navigate(target === 'home' ? 'ladder' : target);
@@ -201,8 +210,9 @@ export function mountMemberContent(container, page, navigate) {
   };
   content.addEventListener('click', onClick);
 
-  if (page === 'trophy-room') cleanView = mountTrophyRoom(content, { notify });
-  else if (page === 'creator-studio') cleanView = mountCreators(content, notify);
+  if (page === 'trophy-room') {
+    navigate('leaderboard');
+  } else if (page === 'creator-studio') cleanView = mountCreators(content, notify);
   else if (page === 'avatar-garage') cleanView = mountGarage(content);
   else if (page === 'challenge-guide') cleanView = mountSettings(content, { notify, showAppearance: false });
   else {

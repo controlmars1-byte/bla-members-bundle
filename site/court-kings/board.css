@@ -5629,4 +5629,255 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   color: #b45309;
 }
 
+/* ==========================================================================
+   GLASS ON A PHONE: readable prop feed and breakdown hero
+   Prism keeps light Court Kings tokens, which wash out on the pale Glass cards.
+   These rules apply only while Glass is selected.
+   ========================================================================== */
+@media (max-width: 760px) {
+  html[data-mb-style="d"] .cks-search-filter-row,
+  html[data-mb-style="d"] .cks-top-right-tools,
+  html[data-mb-style="d"] .cks-topbar:not([hidden]) > .cks-top-games,
+  html[data-mb-style="d"] .cks-toolbar {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(241, 245, 249, 0.7) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.86) !important;
+    box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+    color: #0f172a !important;
+  }
+
+  html[data-mb-style="d"] .cks-toolbar {
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+
+  html[data-mb-style="d"] .cks-search {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border-color: rgba(15, 23, 42, 0.16) !important;
+    color: #0f172a !important;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+  }
+
+  html[data-mb-style="d"] .cks-search::placeholder {
+    color: #475569 !important;
+    opacity: 1;
+  }
+
+  html[data-mb-style="d"] .cks-search-filter-row .cks-btn,
+  html[data-mb-style="d"] .cks-top-right-tools .cks-btn,
+  html[data-mb-style="d"] .cks-toolbar .cks-btn,
+  html[data-mb-style="d"] .cks-toolbar .cks-select,
+  html[data-mb-style="d"] .cks-seg {
+    background: rgba(255, 255, 255, 0.88) !important;
+    border-color: rgba(15, 23, 42, 0.14) !important;
+    color: #0f172a !important;
+    box-shadow: 0 2px 0 rgba(15, 23, 42, 0.06), inset 0 1px 0 #ffffff !important;
+  }
+
+  html[data-mb-style="d"] .cks-seg button {
+    color: #334155 !important;
+  }
+
+  html[data-mb-style="d"] .cks-seg button.is-active {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  html[data-mb-style="d"] .cks-toolbar .cks-btn.is-active {
+    background: rgba(4, 120, 87, 0.14) !important;
+    border-color: rgba(4, 120, 87, 0.45) !important;
+    color: #065f46 !important;
+  }
+
+  html[data-mb-style="d"] .cks-count-line,
+  html[data-mb-style="d"] .cks-sub {
+    color: #334155 !important;
+  }
+
+  html[data-mb-style="d"] .cks-top-games {
+    overflow-x: auto;
+    overflow-y: visible;
+    align-items: stretch;
+  }
+
+  html[data-mb-style="d"] .cks-game-card {
+    min-height: 112px;
+    background:
+      radial-gradient(circle at 14% 20%, color-mix(in srgb, var(--cks-away-color, #5A2D81) 22%, transparent), transparent 62%),
+      radial-gradient(circle at 88% 80%, color-mix(in srgb, var(--cks-home-color, #007AC1) 22%, transparent), transparent 62%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(241, 245, 249, 0.82) 100%) !important;
+    border-color: rgba(15, 23, 42, 0.12) !important;
+    border-bottom-color: rgba(15, 23, 42, 0.16) !important;
+    color: #0f172a !important;
+    box-shadow: 0 8px 16px -12px rgba(15, 23, 42, 0.28), inset 0 1px 0 #ffffff !important;
+  }
+
+  html[data-mb-style="d"] .cks-game-head-centered,
+  html[data-mb-style="d"] .cks-game-pace-centered,
+  html[data-mb-style="d"] .cks-game-pcount,
+  html[data-mb-style="d"] .cks-vs-tag {
+    color: #334155 !important;
+  }
+
+  html[data-mb-style="d"] .cks-game-pace-centered b {
+    color: #047857 !important;
+  }
+
+  html[data-mb-style="d"] .cks-mcard .cks-rank-pill,
+  html[data-mb-style="d"] .cks-bcard .cks-rank-pill {
+    background: rgba(255, 255, 255, 0.82) !important;
+    border-color: rgba(15, 23, 42, 0.14) !important;
+    color: #1e293b !important;
+  }
+
+  html[data-mb-style="d"] .cks-mcard .cks-player-name,
+  html[data-mb-style="d"] .cks-mcard .cks-player-name span,
+  html[data-mb-style="d"] .cks-bcard .cks-player-name,
+  html[data-mb-style="d"] .cks-bcard .cks-player-name span {
+    color: #0f172a !important;
+  }
+
+  html[data-mb-style="d"] .cks-mcard .cks-neu,
+  html[data-mb-style="d"] .cks-mcard .cks-prop-line,
+  html[data-mb-style="d"] .cks-mcard .cks-nba-subline,
+  html[data-mb-style="d"] .cks-bcard .cks-neu,
+  html[data-mb-style="d"] .cks-bcard .cks-prop-line,
+  html[data-mb-style="d"] .cks-bcard .cks-nba-subline,
+  html[data-mb-style="d"] .cks-bcard .cks-bcard-meta {
+    color: #334155 !important;
+  }
+
+  html[data-mb-style="d"] .cks-mcard .cks-prop-line b,
+  html[data-mb-style="d"] .cks-bcard .cks-prop-line b {
+    color: #0f172a !important;
+  }
+
+  html[data-mb-style="d"] .cks-mcard .cks-side-o,
+  html[data-mb-style="d"] .cks-bcard .cks-side-o,
+  html[data-mb-style="d"] .cks-mcard .cks-pos,
+  html[data-mb-style="d"] .cks-bcard .cks-pos {
+    color: #047857 !important;
+  }
+
+  html[data-mb-style="d"] .cks-mcard .cks-side-u,
+  html[data-mb-style="d"] .cks-bcard .cks-side-u,
+  html[data-mb-style="d"] .cks-mcard .cks-neg,
+  html[data-mb-style="d"] .cks-bcard .cks-neg {
+    color: #b91c1c !important;
+  }
+
+  html[data-mb-style="d"] .cks-mcard .cks-warn-rising,
+  html[data-mb-style="d"] .cks-bcard .cks-warn-rising {
+    background: rgba(4, 120, 87, 0.14) !important;
+    border-color: rgba(4, 120, 87, 0.42) !important;
+    color: #065f46 !important;
+  }
+
+  html[data-mb-style="d"] .cks-mcard-metrics,
+  html[data-mb-style="d"] .cks-bcard-target,
+  html[data-mb-style="d"] .cks-bcard-stat-box {
+    background: rgba(255, 255, 255, 0.78) !important;
+    border-color: rgba(15, 23, 42, 0.12) !important;
+    color: #1e293b !important;
+  }
+
+  html[data-mb-style="d"] .cks-mcard-metrics .cks-neu,
+  html[data-mb-style="d"] .cks-mcard-metrics b.cks-neu {
+    color: #1e293b !important;
+  }
+
+  html[data-mb-style="d"] .cks-mobile-heat-row,
+  html[data-mb-style="d"] .cks-mobile-heat-row b {
+    color: #1e293b !important;
+  }
+
+  html[data-mb-style="d"] .cks-mcard-actions .cks-btn:not(.cks-btn-gold):not(.cks-btn-green) {
+    background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%) !important;
+    border-color: rgba(15, 23, 42, 0.14) !important;
+    color: #0f172a !important;
+  }
+
+  html[data-mb-style="d"] .cks-root {
+    --cks-text: #0f172a;
+    --cks-muted: #334155;
+    --cks-gold: #92400e;
+    color: #0f172a;
+  }
+
+  html[data-mb-style="d"] .cks-rail,
+  html[data-mb-style="d"] .cks-quickstart {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(241, 245, 249, 0.7) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.86) !important;
+    border-radius: 14px;
+    box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+  }
+
+  html[data-mb-style="d"] .cks-quickstart {
+    padding: 8px 10px;
+  }
+
+  html[data-mb-style="d"] .cks-qs-label,
+  html[data-mb-style="d"] .cks-nav-btn {
+    color: #1e293b !important;
+  }
+
+  html[data-mb-style="d"] .cks-nav-btn.is-active {
+    background: rgba(4, 120, 87, 0.14) !important;
+    border-color: rgba(4, 120, 87, 0.4) !important;
+    color: #065f46 !important;
+  }
+
+  html[data-mb-style="d"] .cks-qs-chip,
+  html[data-mb-style="d"] .cks-badge {
+    background: rgba(255, 255, 255, 0.88) !important;
+    border-color: rgba(15, 23, 42, 0.14) !important;
+    color: #0f172a !important;
+  }
+
+  html[data-mb-style="d"] .cks-qs-chip.is-active {
+    background: rgba(146, 64, 14, 0.12) !important;
+    border-color: rgba(146, 64, 14, 0.4) !important;
+    color: #92400e !important;
+  }
+}
+
+@media (max-width: 1160px) {
+  html[data-mb-style="d"] .cks-drawer.is-mobile-open .cks-drawer-hero,
+  html[data-mb-style="d"] .cks-filters-portal > .cks-drawer.is-mobile-open .cks-drawer-hero {
+    background:
+      radial-gradient(110% 90% at 50% 0%, color-mix(in srgb, var(--hero-team, #7c3aed) 76%, #1f1142) 0%, rgba(16, 10, 36, 0.96) 72%) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+    color: #f8fafc !important;
+  }
+
+  html[data-mb-style="d"] .cks-drawer.is-mobile-open .cks-drawer-hero .cks-player-name,
+  html[data-mb-style="d"] .cks-drawer.is-mobile-open .cks-drawer-hero .cks-player-name span {
+    color: #ffffff !important;
+  }
+
+  html[data-mb-style="d"] .cks-drawer.is-mobile-open .cks-drawer-hero .cks-prop-line {
+    color: #e2e8f0 !important;
+  }
+
+  html[data-mb-style="d"] .cks-drawer.is-mobile-open .cks-drawer-hero .cks-hoops-team-pill,
+  html[data-mb-style="d"] .cks-drawer.is-mobile-open .cks-drawer-hero .cks-hoops-score-pill {
+    background: rgba(255, 255, 255, 0.16) !important;
+    border-color: rgba(255, 255, 255, 0.32) !important;
+    color: #ffffff !important;
+  }
+
+  html[data-mb-style="d"] .cks-drawer.is-mobile-open .cks-drawer-hero .cks-hero-pill {
+    background: rgba(10, 7, 24, 0.72) !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+  }
+
+  html[data-mb-style="d"] .cks-drawer.is-mobile-open .cks-drawer-hero .cks-hero-pill strong {
+    color: #ffffff !important;
+  }
+
+  html[data-mb-style="d"] .cks-drawer.is-mobile-open .cks-drawer-hero .cks-hero-pill span {
+    color: rgba(255, 255, 255, 0.86) !important;
+  }
+}
+
 
