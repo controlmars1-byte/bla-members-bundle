@@ -66,6 +66,16 @@
       document.querySelectorAll("[data-public-signed-out]").forEach((el) => { el.hidden = signedIn; });
       document.querySelectorAll("[data-public-signed-in]").forEach((el) => { el.hidden = !signedIn; });
       document.querySelectorAll("[data-public-notify], .ck-public-bell, .ck-site-bell").forEach((el) => { el.remove(); });
+      document.querySelectorAll('#ck-public-nav [data-nav="home"], #ck-public-nav [data-ck-home-tab]').forEach((el) => {
+        el.hidden = signedIn;
+        if (signedIn) {
+          el.setAttribute("aria-hidden", "true");
+          el.style.setProperty("display", "none", "important");
+        } else {
+          el.removeAttribute("aria-hidden");
+          el.style.removeProperty("display");
+        }
+      });
       return;
     }
     const nav = document.createElement("header");
@@ -77,7 +87,7 @@
         COURT KINGZ
       </a>
       <nav aria-label="Primary">
-        <a href="/" data-nav="home">HOME</a>
+        ${signedIn ? "" : `<a href="/" data-nav="home" data-ck-home-tab>HOME</a>`}
         <a href="/dashboard#/?member=court-kings" data-nav="props">PROPS</a>
         <a href="/challenge-center" data-nav="challenge">CHALLENGE CENTER</a>
         <a href="/leaderboard" data-nav="leaderboard">LEADERBOARD</a>
