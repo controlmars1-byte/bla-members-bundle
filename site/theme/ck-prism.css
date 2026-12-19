@@ -1248,20 +1248,23 @@ html.ck-guest [data-view="ai-watching"] {
    board.css Glass phone light cards, and earlier theme sheets.
    ========================================================================== */
 
+:is(html[data-mb-style][data-mb-palette]):not([data-ck-theme="legacy"]) .cks-root,
+:is(html[data-mb-style][data-mb-palette]):not([data-ck-theme="legacy"]) .cks-filters-portal,
 html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .cks-root,
 html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .cks-filters-portal {
-  --cks-bg: #081610;
-  --cks-panel: rgba(8, 22, 16, 0.92);
-  --cks-panel-top: #0d2219;
-  --cks-card: #0d2219;
-  --cks-card-top: #10281d;
-  --cks-chip: rgba(13, 34, 25, 0.96);
-  --cks-border: rgba(16, 185, 129, 0.25);
-  --cks-rim: rgba(212, 175, 55, 0.25);
-  --cks-text: #ffffff;
-  --cks-muted: #cbd5e1;
-  --cks-gold: #d4af37;
-  --cks-green: #34d399;
+  --cks-bg: #081610 !important;
+  --cks-panel: rgba(8, 22, 16, 0.92) !important;
+  --cks-panel-top: #0d2219 !important;
+  --cks-card: #0d2219 !important;
+  --cks-card-top: #10281d !important;
+  --cks-chip: rgba(13, 34, 25, 0.96) !important;
+  --cks-border: rgba(16, 185, 129, 0.25) !important;
+  --cks-rim: rgba(212, 175, 55, 0.25) !important;
+  --cks-text: #ffffff !important;
+  --cks-muted: #cbd5e1 !important;
+  --cks-gold: #d4af37 !important;
+  --cks-green: #34d399 !important;
+  background: #081610 !important;
   color: #ffffff !important;
 }
 
@@ -1470,8 +1473,14 @@ html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-
 }
 
 /* Glass phone rules in board.css use higher-specificity light buttons. Beat them here. */
+html[data-mb-style="d"] {
+  color-scheme: dark;
+}
 html[data-mb-style="d"],
-html[data-mb-style="d"] body {
+html[data-mb-style="d"] body,
+html[data-mb-style="d"] .mb-box,
+html[data-mb-style="d"] .mb-layout,
+html[data-mb-style="d"] .mb-main {
   background: #070e0b !important;
   color: #ffffff !important;
 }
@@ -1546,14 +1555,11 @@ html[data-mb-style="d"] .cks-mobile-heat-row b {
 html[data-mb-style="d"] .cks-search::placeholder {
   color: #cbd5e1 !important;
 }
-html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .ckx-mode-btn {
+:is(html[data-mb-style][data-mb-palette]):not([data-ck-theme="legacy"]) .ckx-mode-btn,
+:is(html[data-mb-style][data-mb-palette]):not([data-ck-theme="legacy"]) .ckx-mode-btn:hover,
+:is(html[data-mb-style][data-mb-palette]):not([data-ck-theme="legacy"]) .ckx-mode-btn.is-active {
   background: #0d2219 !important;
   color: #ffffff !important;
-  border-color: rgba(16, 185, 129, 0.25) !important;
-}
-html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .ckx-mode-btn.is-on,
-html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .ckx-mode-btn.is-active {
-  background: #0d2219 !important;
-  color: #ffffff !important;
-  border-color: rgba(16, 185, 129, 0.55) !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+  box-shadow: none !important;
 }

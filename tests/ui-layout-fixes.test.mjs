@@ -139,8 +139,8 @@ test("Props filter rows, count pills, and dark emerald cards stay readable after
   assert.match(board, /\.cks-badge \{[\s\S]*color: var\(--cks-text\);/);
 
   assert.match(prism, /html:is\(\[data-mb-style="g"\], \[data-mb-style="c"\], \[data-mb-style="f"\], \[data-mb-style="n"\], \[data-mb-style="d"\]\) \.cks-root,/);
-  assert.match(prism, /--cks-panel: rgba\(8, 22, 16, 0\.92\);/);
-  assert.match(prism, /--cks-card: #0d2219;/);
+  assert.match(prism, /--cks-panel: rgba\(8, 22, 16, 0\.92\) !important;/);
+  assert.match(prism, /--cks-card: #0d2219 !important;/);
   assert.match(prism, /\.cks-search-filter-row,/);
   assert.match(prism, /\.cks-game-card,/);
   assert.match(prism, /\.cks-qs-chip,/);
@@ -157,6 +157,7 @@ test("Props filter rows, count pills, and dark emerald cards stay readable after
   assert.match(prism, /background: rgba\(8, 22, 16, 0\.92\) !important;/);
   assert.match(prism, /html\[data-mb-style="d"\] \.cks-search-filter-row \.cks-btn,/);
   assert.match(prism, /html\[data-mb-style="d"\] \.cks-top-right-tools \.cks-btn,/);
+  assert.match(prism, /\.ckx-mode-btn\.is-active \{[\s\S]*background: #0d2219 !important;/);
   assert.match(glass, /--cks-card: #0d2219;/);
   assert.match(glass, /html:is\(\[data-mb-style="c"\], \[data-mb-style="f"\], \[data-mb-style="n"\], \[data-mb-style="d"\]\) :is\(/);
 });
