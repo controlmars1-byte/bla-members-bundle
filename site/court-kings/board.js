@@ -1236,7 +1236,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             ${renderPlayerAvatar(r, 'cks-avatar-lg')}
             <div>
               <div class="cks-player-name">
-                <span style="font-size:1rem;">${esc(r.player)}</span>
+                <span>${esc(r.player)}</span>
                 ${r.questionable ? '<span class="cks-q-badge" title="Questionable on injury report">Questionable</span>' : ''}
               </div>
               <div class="cks-bcard-meta"><strong>${esc(gameMatchup)}</strong> · ${esc(timeStr)}</div>
@@ -3512,7 +3512,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ...(item.bookmaker ? { bookie: item.bookmaker } : {}),
       });
       if (res?.sizing?.available) state.bankroll = res.sizing.available;
-      state.actionFeedback = `Logged ${res.entry?.trackId || 'bet'} to My Bets (eligible for Rocket Ladder verification once settled WON)!`;
+      state.actionFeedback = `Logged ${res.entry?.trackId || 'bet'} to My Bets (eligible for Rocket Ladder verification once settled HIT)!`;
       notify(state.actionFeedback);
     } catch (err) {
       state.actionFeedback = err.message;
