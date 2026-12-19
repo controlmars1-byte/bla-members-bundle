@@ -36,7 +36,7 @@ A phone/desktop/TV audit (360, 390, 1440, 1280×720 and 1920×1080, test account
 
 ## Website foundation addition — 10 Dec 2026 (ChatGPT)
 
-The owner authorized an additive minimum website layout with replaceable artwork. `site/foundations/` contains the Challenge Centre, live 3PM hoop, One-Way Middling ladder layout, futuristic Trophy Room, local Creator Studio draft and Avatar Garage. The existing compiled members app remains in place and mounts these screens through its own navigation. See `docs/foundations/BUILD-HANDOFF.md` for routes, current adapters and remaining rules.
+The owner authorized an additive minimum website layout with replaceable artwork. `site/foundations/` contains the Challenge Centre, live 3PM hoop, One-Way Middling ladder layout, local Creator Studio draft and Avatar Garage. The Trophy Room museum and its Trophies tab are removed. The bottom navigation item in that position is labelled Leaders and opens the existing Boost Points Leaderboard. Hub stays the next tab. The existing compiled members app remains in place and mounts these screens through its own navigation. See `docs/foundations/BUILD-HANDOFF.md` for routes, current adapters and remaining rules.
 
 The live hoop uses the existing authenticated NBA proxy for aggregate counts. A member's accepted line controls green success markers independently from the round goal. No accepted-entry or approved-round API is invented: those fields remain pending until connected to authoritative records. The foundation does not place or settle entries, change balances, issue cards or activate paid features. One-Way ladder progress waits for confirmed legs.
 
@@ -50,7 +50,7 @@ Admins can add or clear a card price through `PUT /api/admin/research-card`. Pri
 
 ## Shared member dashboard
 
-The original member app is the entry point for Challenge Centre, 3PM Live Hoop, Trophy Room and AI Watching. Foundation deep links forward to the equivalent member view and use the same member sign-in. Creator Studio, Avatar Garage and the challenge guide are available under Settings. AI Watching renders the existing member watch list and Today's props below its alert feed. The watch list still uses its existing permission check and published data.
+The original member app is the entry point for Challenge Centre, 3PM Live Hoop, the Leaderboard and AI Watching. Foundation deep links forward to the equivalent member view and use the same member sign-in. Old Trophy Room links (`#/?member=trophy-room` and `#trophy-room`) open the Leaderboard. Creator Studio, Avatar Garage and the challenge guide are available under Settings. AI Watching renders the existing member watch list and Today's props below its alert feed. The watch list still uses its existing permission check and published data.
 
 Neon is an optional device-local visual style in the existing settings picker. Desktop TV keeps its own existing style and is gated using the same viewport breakpoint as the members app.
 
