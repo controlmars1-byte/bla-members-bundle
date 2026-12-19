@@ -280,3 +280,23 @@ html .cks-player-name {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+html[data-mb-style="g"] .fm,
+html[data-mb-style="g"] .fm-lead,
+html[data-mb-style="g"] .fm-navb,
+html[data-mb-style="g"] .fm-switch,
+html[data-mb-style="g"] .fm-switch span,
+html[data-mb-style="g"] .fm-chip,
+html[data-mb-style="g"] .fm-title,
+html[data-mb-style="g"] .fm-body,
+html[data-mb-style="g"] .fm-empty,
+html[data-mb-style="g"] .ck-picks-panel,
+html[data-mb-style="g"] .ck-picks-panel strong {
+  color: #ffffff !important;
+}
+html[data-mb-style="g"] .ck-picks-panel .ck-picks-lead,
+html[data-mb-style="g"] .ck-picks-panel .ck-picks-empty,
+html[data-mb-style="g"] .fm-small,
+html[data-mb-style="g"] .fm-rules {
+  color: #cbd5e1 !important;
+}

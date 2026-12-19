@@ -1238,7 +1238,11 @@ html.ck-guest [data-testid="live-alerts"],
 html.ck-guest [data-testid="live-alerts-feed"],
 html.ck-guest [data-box="ai-watching"],
 html.ck-guest [data-view="live-alerts"],
-html.ck-guest [data-view="ai-watching"] {
+html.ck-guest [data-view="ai-watching"],
+html:not(.ck-auth-on) .cks-quickstart,
+html:not(.ck-auth-on) .cks-nav-list,
+html.ck-guest .cks-quickstart,
+html.ck-guest .cks-nav-list {
   display: none !important;
 }
 
@@ -1638,4 +1642,143 @@ html[data-mb-style="d"] .cks-search::placeholder {
   color: #ffffff !important;
   border: 1px solid rgba(16, 185, 129, 0.35) !important;
   box-shadow: none !important;
+}
+
+/* Guest Props strips stay hidden until /api/session confirms a member. */
+html:not(.ck-auth-on) .cks-quickstart,
+html:not(.ck-auth-on) .cks-nav-list,
+html.ck-guest .cks-quickstart,
+html.ck-guest .cks-nav-list {
+  display: none !important;
+}
+@media (max-width: 1160px) {
+  html:not(.ck-auth-on) .cks-rail,
+  html.ck-guest .cks-rail {
+    display: none !important;
+  }
+}
+
+/* Remove the public header BELL control on every Court Kingz page. */
+html .ck-public-bell,
+html .ck-site-bell,
+html [data-public-notify],
+html [data-public-notify-toggle],
+html .nav-bell,
+html header [data-notify],
+html .bell-btn {
+  display: none !important;
+}
+
+/* Hub Forums: crisp white copy on dark emerald cards for every dark style. */
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-card,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-head,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-lead,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-navb,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-navb.is-on,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-switch,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-switch span,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-chip,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-chip.is-on,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-card h3,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-h,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-title,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-body,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-meta,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-meta b,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-tag,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-like,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-act,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-reply,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-compose,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-f,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-fs,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-fs legend,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-legal,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-note,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-market,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-odds,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-odds th,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-odds td,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-sharp,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-math,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-pk dd,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .lc,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .lc-msg {
+  color: #ffffff !important;
+}
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-small,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-rules,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-empty,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-meta,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-odds thead th,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-pk dt,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-f {
+  color: #cbd5e1 !important;
+}
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-lead,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-switch,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-switch span,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-empty,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-title,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-body,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-h,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-card h3 {
+  color: #ffffff !important;
+}
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm .bt-in,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-compose .bt-in,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-sel,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-compose input,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-compose textarea,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-compose select {
+  background: #0d2219 !important;
+  color: #ffffff !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm .bt-in::placeholder,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-compose textarea::placeholder {
+  color: #cbd5e1 !important;
+  opacity: 1;
+}
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm .bt-btn:not(.is-ghost),
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm [data-testid="forum-new"] {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 60%, #059669 100%) !important;
+  color: #042414 !important;
+  border-color: transparent !important;
+}
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-navb,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-chip {
+  background: #0d2219 !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-card,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-reply,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .fm-pk > div {
+  background: rgba(8, 22, 16, 0.92) !important;
+  border-color: rgba(16, 185, 129, 0.25) !important;
+}
+
+/* My Props Picks card under the dashboard navbar. */
+html .ck-picks-panel,
+html .ck-picks-panel strong,
+html .ck-picks-panel .ck-picks-title,
+html .ck-picks-panel [data-picks-list],
+html .ck-picks-panel .ck-picks-row,
+html .ck-picks-panel .ck-picks-row span,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .ck-picks-panel,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .ck-picks-panel strong,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .ck-picks-panel .ck-picks-title,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .ck-picks-panel [data-picks-list],
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .ck-picks-panel .ck-picks-row,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .ck-picks-panel .ck-picks-row span {
+  color: #ffffff !important;
+}
+html .ck-picks-panel .ck-picks-lead,
+html .ck-picks-panel .ck-picks-empty,
+html .ck-picks-panel p,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .ck-picks-panel .ck-picks-lead,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .ck-picks-panel .ck-picks-empty,
+html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .ck-picks-panel p {
+  color: #cbd5e1 !important;
 }

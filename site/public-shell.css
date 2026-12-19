@@ -40,8 +40,25 @@ html.ck-guest .ckx-dialog,
 html.ck-guest #ck-global-slip-host,
 html.ck-guest .cks-slip-host,
 html.ck-guest .cks-slip-fab,
-html.ck-guest [data-testid="ck-slip-fab"] {
+html.ck-guest [data-testid="ck-slip-fab"],
+html:not(.ck-auth-on) .cks-quickstart,
+html:not(.ck-auth-on) .cks-nav-list,
+html.ck-guest .cks-quickstart,
+html.ck-guest .cks-nav-list,
+html .ck-public-bell,
+html .ck-site-bell,
+html [data-public-notify],
+html .nav-bell,
+html header [data-notify],
+html .bell-btn,
+html [data-public-notify-toggle] {
   display: none !important;
+}
+@media (max-width: 1160px) {
+  html:not(.ck-auth-on) .cks-rail,
+  html.ck-guest .cks-rail {
+    display: none !important;
+  }
 }
 
 .ck-public-nav {
