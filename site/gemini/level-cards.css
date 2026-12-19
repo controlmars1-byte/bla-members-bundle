@@ -1,0 +1,308 @@
+/* Transferred Rocket Ladder NFT Card prize deck, restyled for Court Kingz emerald/gold. */
+.ck-level-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  outline: none;
+}
+
+.ck-level-cards-head h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ck-level-cards-head p,
+.ck-level-cards-summary {
+  margin: 4px 0 0;
+  color: #fff;
+  font-size: 0.78rem;
+}
+
+.ck-swipe-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ck-swipe-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.ck-swipe-hint { color: #fff; }
+
+.ck-swipe-tier {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  border: 1px solid rgba(245, 185, 66, 0.45);
+  background: rgba(245, 185, 66, 0.16);
+  color: #fff;
+}
+
+.ck-swipe-stage {
+  position: relative;
+  padding: 2px 0 12px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.ck-swipe-stage::before,
+.ck-swipe-stage::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 5px;
+  height: 22px;
+  border-radius: 0 0 18px 18px;
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 0;
+  pointer-events: none;
+}
+
+.ck-swipe-stage::after {
+  left: 28px;
+  right: 28px;
+  bottom: 0;
+  height: 14px;
+  opacity: 0.6;
+}
+
+.ck-level-card {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 14px;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 6px 0 rgba(3, 6, 18, 0.55),
+    0 16px 28px -16px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+}
+
+.ck-level-card.is-dragging {
+  transition: none;
+  cursor: grabbing;
+}
+
+.ck-level-card.is-locked {
+  filter: saturate(0.35) brightness(0.72);
+  opacity: 0.88;
+}
+
+.ck-level-card.is-locked::before {
+  content: "🔒";
+  position: absolute;
+  top: 42%;
+  right: 12px;
+  z-index: 2;
+  font-size: 1.15rem;
+}
+
+.ck-level-card.is-current {
+  outline: 2px solid rgba(245, 185, 66, 0.85);
+}
+
+@keyframes ckNftSheen {
+  0% { background-position: -140% 0; }
+  100% { background-position: 240% 0; }
+}
+
+.ck-level-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.12) 44%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.1) 56%,
+    transparent 76%
+  );
+  background-size: 220% 100%;
+  animation: ckNftSheen 5.5s linear infinite;
+  pointer-events: none;
+}
+
+.ck-level-card.is-tier-common { background: linear-gradient(135deg, #12352b 0%, #0b1c17 55%, #1e3a32 100%); }
+.ck-level-card.is-tier-uncommon { background: linear-gradient(135deg, #0f3d4a 0%, #0b1c22 58%, #0e7490 100%); }
+.ck-level-card.is-tier-rare { background: linear-gradient(135deg, #1e3a5f 0%, #0f1b2e 54%, #1d4ed8 100%); }
+.ck-level-card.is-tier-epic { background: linear-gradient(135deg, #3b1764 0%, #1a0b2e 52%, #7c3aed 100%); }
+.ck-level-card.is-tier-legendary { background: linear-gradient(135deg, #7a4b08 0%, #2a1a05 48%, #d97706 100%); border-color: rgba(253, 224, 71, 0.65); }
+.ck-level-card.is-tier-mythic { background: linear-gradient(135deg, #b45309 0%, #4a1548 48%, #be185d 82%, #ca8a04 100%); border-color: rgba(254, 240, 138, 0.85); }
+
+.ck-level-card-top,
+.ck-level-card-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #fff;
+}
+
+.ck-level-card-tag { color: #fde68a; min-width: 0; line-height: 1.35; }
+.ck-level-card-serial {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+.ck-level-card-center {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.ck-level-card-badge {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0.28));
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+}
+
+.ck-level-card-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.ck-level-card-rarity,
+.ck-level-card-perk,
+.ck-level-card-meta,
+.ck-level-card-desc {
+  color: #fff;
+}
+
+.ck-level-card-rarity {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.ck-level-card-name {
+  font-size: 1.05rem;
+  font-weight: 900;
+  line-height: 1.15;
+  color: #fff;
+}
+
+.ck-level-card-perk,
+.ck-level-card-meta,
+.ck-level-card-desc {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.ck-level-card-desc { position: relative; z-index: 1; margin: 6px 0 0; }
+.ck-level-card-meta { position: relative; z-index: 1; margin: 4px 0 0; }
+
+.ck-level-card-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+
+.ck-level-card.is-unlocked .ck-level-card-status {
+  background: rgba(52, 211, 153, 0.22);
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.ck-level-card-foot {
+  position: relative;
+  z-index: 1;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.ck-level-card-foot b { color: #fde047; }
+
+.ck-swipe-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ck-swipe-btn {
+  appearance: none;
+  flex: 0 0 auto;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ck-swipe-btn:disabled { opacity: 0.4; cursor: default; }
+
+.ck-swipe-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.ck-swipe-dot {
+  appearance: none;
+  min-width: 28px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 15, 12, 0.72);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ck-swipe-dot.is-unlocked { border-color: rgba(52, 211, 153, 0.55); }
+.ck-swipe-dot.is-on {
+  background: rgba(245, 185, 66, 0.22);
+  border-color: rgba(245, 185, 66, 0.7);
+}
+
+@media (max-width: 639px) {
+  .ck-swipe-nav { flex-wrap: nowrap; }
+  .ck-swipe-dots { flex: 1 1 auto; }
+  .ck-swipe-dot { min-width: 24px; padding: 4px 4px; }
+  .ck-level-card-name { font-size: 0.98rem; }
+}

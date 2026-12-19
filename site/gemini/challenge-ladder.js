@@ -171,6 +171,9 @@
       const resulted = (official.json.lastThreeProps || []).filter((card) => String(card.outcome || "").toUpperCase() !== "PENDING");
       renderCards(lastThreeEl, [pending, ...resulted], "No published Ai_Tiffany ladder props yet.");
       renderCards(pendingEl, [pending], "No pending Ai_Tiffany ladder picks.");
+      if (window.CKLevelCards && !document.querySelector("[data-level-card]")) {
+        window.CKLevelCards.render("level-cards", official.json.level || 5, official.json.levelCards, { eligible: official.json.nftPrizeEligible !== false, title: "Rocket Ladder NFT Card Prizes" });
+      }
     }
     await refreshMemberOptions();
     const session = await json("/api/session");

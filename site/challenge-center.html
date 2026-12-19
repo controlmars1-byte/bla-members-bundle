@@ -6,6 +6,7 @@
   <title>COURT KINGZ — 3D NBA Ladder Challenge</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
+  <link rel="stylesheet" href="/gemini/level-cards.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -363,6 +364,16 @@
         </div>
       </section>
     </div>
+
+    <section class="glass-card rounded-2xl p-4 ck-level-cards" id="level-cards" data-level-cards>
+      <div class="ck-level-cards-head">
+        <div>
+          <h2>Rocket Ladder NFT Card Prizes</h2>
+          <p>Each level unlocks one NFT Card. Levels 1–5 are unlocked on AI Tiffany’s Level 5 ladder. Only ladders started from Level 1 qualify for NFT Card prizes.</p>
+        </div>
+      </div>
+      <div class="ck-level-cards-grid" data-level-cards-grid></div>
+    </section>
 
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4" data-ladder-panels>
       <article class="glass-card rounded-2xl p-4">
@@ -1053,6 +1064,7 @@
 
       renderStepPills();
       renderLeaderboard();
+      if (window.CKLevelCards) window.CKLevelCards.render("level-cards", currentLevel, null, { eligible: true, title: "Rocket Ladder NFT Card Prizes" });
     }
 
     function updateButtons() {
@@ -1305,6 +1317,7 @@
       animate();
     });
   </script>
+  <script src="/gemini/level-cards.js" defer></script>
   <script src="/gemini/challenge-ladder.js" defer></script>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-nav.js" defer></script>

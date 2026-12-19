@@ -2,6 +2,10 @@
 // records in the members bundle (Ai_Tiffany / Ladder Challenge days).
 // Never invent picks, odds, or results: missing fields stay null.
 
+import { CK_NFT_LEVEL1_ONLY_NOTE, ckLevelCardSummary, ckLevelCardsFor, ckNftPrizeEligible } from "./ladder-level-cards.mjs";
+
+export { CK_NFT_LEVEL1_ONLY_NOTE, ckLevelCardSummary, ckLevelCardsFor, ckNftPrizeEligible };
+
 export const CK_MIN_LADDER_ODDS = 1.5;
 
 export const CK_LADDER_TIERS = [
@@ -349,6 +353,11 @@ export function ckOfficialLadderView() {
     betHistory: ckTiffanyBetHistory(),
     tiffanyAiPicks: CK_TIFFANY_AI_PICKS.filter((row) => row.publishToMembers !== false),
     minCombinedOdds: CK_MIN_LADDER_ODDS,
+    startedFromLevel: 1,
+    nftPrizeEligible: true,
+    nftPrizeNote: CK_NFT_LEVEL1_ONLY_NOTE,
+    levelCards: ckLevelCardsFor(progress.level, { eligible: true }),
+    levelCardSummary: ckLevelCardSummary(progress.level, { eligible: true }),
     neverPlacesBets: true,
   };
 }
