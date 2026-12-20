@@ -73,7 +73,7 @@
     }).join("");
     const outcome = outcomeOf(card);
     const kind = (card.legs || []).length > 1 ? " · 2-leg parlay" : "";
-    const title = `Day ${card.day || "—"} · ${card.date ? fmtDate(card.date) : "Published"} · ${outcome}${kind}`;
+    const title = `Day ${card.day || "—"} · ${card.date ? fmtDate(card.date) : card.notPublished ? "Upcoming" : "Published"} · ${outcome}${kind}`;
     const stats = [
       card.game || null,
       card.odds ? `Odds ${Number(card.odds).toFixed(2)}` : null,
@@ -302,14 +302,13 @@
     if (!res.ok) { alert(res.json.error || "Could not follow."); return; }
     paintFollow(res.json);
     if (potPanel) potPanel.hidden = true;
-    await refreshRocketBoard();
+    await refreshMemberOptions();
   }
 
   async function boot() {
     const official = await json("/api/ladder/official");
     if (official.ok) {
       state.tiffanyLevel = official.json.level || 4;
-      await refreshSelectedLadderDays();
       const cardsHost = document.getElementById("level-cards");
       const nextLevel = official.json.level || 5;
       if (window.CKLevelCards && (!cardsHost || cardsHost._ckLevel !== nextLevel || !document.querySelector("[data-level-card]"))) {
@@ -356,7 +355,7 @@
     if (res.status === 401) { location.assign("/sign-in"); return; }
     if (!res.ok) { alert(res.json.error || "Could not follow."); return; }
     paintFollow(res.json);
-    await refreshRocketBoard();
+    await refreshMemberOptions();
   });
   document.getElementById("btn-confirm-follow")?.addEventListener("click", () => confirmFollow());
 
