@@ -1,5 +1,14 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (AI Bet Prep prompt is members-only). Keep this file current: update it in the same PR as your change.
+
+## AI Bet Prep prompt members-only — 20 Dec 2026
+
+- The circled **Paste into Grok, ChatGPT, Dot, or Claude** card lives on the public landing AI Bet Prep section (`/` / `site/landing.html`), not on the AI Tiffany `/bot` page. Guests and logged-out visitors no longer receive the prompt text or a working **Copy Prompt** button.
+- The server uses the same signed-in paid-member check as `/api/session` (`signedInMember` / `bl_session`). Guest HTML for `/`, `/home`, `/landing`, `/landing.html`, `/sign-in`, and `/signup` replaces that card with a compact **Members only** notice: `Register or sign in to unlock the AI bet-prep prompt.`
+- Signed-in registered members still get the exact existing prompt card, **Copy Prompt** button, and full prompt text. `PAY $9.99/MO`, `REGISTER`, paid membership, Days 1–4 HIT Rocket Ladder legs, the nav bell, `/sign-in`, and `/bot` stay unchanged.
+- Landing HTML is `private, no-cache` and varies on `Cookie` so a guest response cannot be reused for a member. `landing.js` also locks the card if a cached guest/member mismatch appears after `/api/session`.
+
 Last updated: 20 Dec 2026 (TV Mode View 2 Ladder Split watch box). Keep this file current: update it in the same PR as your change.
 
 ## TV Mode View 2 Ladder Split watch box — 20 Dec 2026
