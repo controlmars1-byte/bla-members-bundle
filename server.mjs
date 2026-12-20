@@ -6007,7 +6007,7 @@ function ckMembershipPlans() {
       checkoutUrl: monthlyUrl,
       checkoutPath: "/membership/checkout/monthly",
       priceLabel: String(process.env.WHOP_MONTHLY_PRICE || "").trim() || CK_WHOP_MONTHLY_PRICE_DEFAULT,
-      detail: "3-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month."
+      detail: "Limited-time offer — first 100 clients only. 3-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month."
     },
     {
       id: "season",

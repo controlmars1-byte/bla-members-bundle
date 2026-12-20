@@ -228,6 +228,7 @@
         <li>Access to the ladder challenge</li>
         <li>Coins</li>
       </ul>
+      <p class="ck-member-lock-offer">Limited-time offer — first 100 clients only. Monthly A$9.99 / month includes a 3-day free trial.</p>
       <a class="ck-member-lock-cta" href="/membership/checkout/monthly">Start monthly trial · A$9.99 / month</a>
       <a class="ck-member-lock-cta is-season" href="/membership/checkout/season">Join yearly season pass · A$99/year</a>
       <a class="ck-member-lock-signin" href="/sign-in">Already a paid member? Sign in</a>

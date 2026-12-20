@@ -222,6 +222,7 @@ html [data-public-notify-toggle] {
   font-weight: 800;
   text-decoration: none;
 }
+.ck-member-lock-offer { color: #fbbf24; font-weight: 800; }
 .ck-member-lock-cta { background: linear-gradient(135deg, #34d399, #10b981); color: #042414; }
 .ck-member-lock-cta.is-season {
   background: rgba(245, 158, 11, 0.12);

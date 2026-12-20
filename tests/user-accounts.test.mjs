@@ -83,6 +83,7 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     assert.match(accountsJs, /A\$9\.99 \/ month/);
     assert.match(accountsJs, /A\$99\/year/);
     assert.match(accountsJs, /3-day free trial/);
+    assert.match(accountsJs, /Limited-time offer — first 100 clients only/);
     assert.match(accountsJs, /Yearly Season Pass/);
     assert.doesNotMatch(accountsJs, /A\$79/);
     assert.doesNotMatch(accountsJs, /\$549/);
