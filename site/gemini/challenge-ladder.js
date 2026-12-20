@@ -409,7 +409,7 @@
       const cardsHost = document.getElementById("level-cards");
       const nextLevel = official.json.level || 5;
       if (window.CKLevelCards && (!cardsHost || cardsHost._ckLevel !== nextLevel || !document.querySelector("[data-level-card]"))) {
-        window.CKLevelCards.render("level-cards", nextLevel, official.json.levelCards, { eligible: official.json.nftPrizeEligible !== false, title: "Rocket Ladder NFT Card Prizes" });
+        window.CKLevelCards.render("level-cards", nextLevel, official.json.levelCards, { eligible: official.json.nftPrizeEligible !== false, banner: false });
       }
     }
     const selectedMember = memberSelect && memberSelect.value;

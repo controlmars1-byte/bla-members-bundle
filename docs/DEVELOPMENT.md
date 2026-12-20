@@ -1,5 +1,14 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Landing Level 1–10 card grid and Challenge Center NFT banner removed). Keep this file current: update it in the same PR as your change.
+
+## Landing Level 1–10 card grid and Challenge Center NFT banner removed — 20 Dec 2026
+
+- The public landing page no longer shows the 10-card Rocket Ladder levels grid (`LEVEL 1` through `LEVEL 10`, with Base/Climb odds, Min / Target Odds, Rollover Pot, and Reward Unlocked NFT Card).
+- The rest of the **10-Level Rocket Ladder Preview** stays: heading, 100-coin start, odds rule, NFT reward summary, level strip, selected-level preview card, and Join Climb.
+- `/challenge-center` no longer shows the **Rocket Ladder NFT Card Prizes** banner (heading plus the Level 5 unlock copy and Level 1 start note). The NFT prize swipe deck under that banner stays, and `/bot` still shows **AI Tiffany NFT Card Prizes**.
+- AI Tiffany’s published Days 1–4 HIT Rocket Ladder legs, leaderboards, nav, Whop sign-in, and server-side ladder scoring are unchanged.
+
 Last updated: 20 Dec 2026 (TV Mode View 2 Ladder Split watch box). Keep this file current: update it in the same PR as your change.
 
 ## TV Mode View 2 Ladder Split watch box — 20 Dec 2026

@@ -91,7 +91,8 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.doesNotMatch(html, /Next Auto-Prepared Ladder Slip/);
   assert.doesNotMatch(html, /auto-slip-card/);
   assert.match(html, /Follow \/ Copy Bet/);
-  assert.match(html, /Rocket Ladder NFT Card Prizes/);
+  assert.doesNotMatch(html, /Rocket Ladder NFT Card Prizes/);
+  assert.match(html, /id="level-cards"/);
   assert.match(html, /\/gemini\/challenge-ladder\.js/);
 });
 
