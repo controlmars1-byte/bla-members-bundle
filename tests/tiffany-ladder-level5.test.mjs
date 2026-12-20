@@ -70,7 +70,8 @@ test("Bot tab keeps Tiffany Rocket Ladder props and drops the duplicate pending 
   assert.match(html, /AI Tiffany Rocket Ladder Props/);
   assert.doesNotMatch(html, /Last 3 Ladder Props/);
   assert.match(html, /Two-Leg Parlay Unit Bet/);
-  assert.match(html, /data-box="your-bot"/);
+  assert.doesNotMatch(html, /data-box="your-bot"/);
+  assert.match(html, /data-box="ai-tiffany"/);
   assert.match(html, /Rocket Ladder Leaderboard/);
   assert.doesNotMatch(html, /Pending Picks/);
   assert.doesNotMatch(html, /tiffany-pending/);

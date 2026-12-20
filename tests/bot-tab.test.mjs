@@ -1,4 +1,4 @@
-// Bot tab: tabbed /bot page, Resulted Bets + AI level, Leaderboard follow cards,
+// Bot tab: tabbed /bot page, Resulted Bets + AI level, follow cards,
 // 1-leg / 2-leg parlay rules, 1/2/4/5% stake caps, mid-ladder Follow Bet.
 // Run: node --test tests/bot-tab.test.mjs
 import { test } from "node:test";
@@ -64,23 +64,24 @@ test("bot page, nav, and tabbed layout are published", async () => {
   const shell = readFileSync(join(ROOT, "site/public-shell.js"), "utf8");
   assert.match(html, /data-bot-tab="ai-tiffany"/);
   assert.match(html, /data-bot-tab="resulted-bets"/);
-  assert.match(html, /data-bot-tab="your-bot"/);
-  assert.match(html, /data-bot-tab="leaderboard"/);
+  assert.doesNotMatch(html, /data-bot-tab="your-bot"/);
+  assert.doesNotMatch(html, /data-bot-tab="leaderboard"/);
   assert.match(html, /data-box="ai-tiffany"/);
-  assert.match(html, /data-box="your-bot"/);
+  assert.doesNotMatch(html, /data-box="your-bot"/);
+  assert.doesNotMatch(html, /data-bot-panel="your-bot"/);
+  assert.doesNotMatch(html, /data-bot-panel="leaderboard"/);
   assert.match(html, /AI Tiffany/);
   assert.match(html, /Resulted Bets/);
-  assert.match(html, /Your Bot/);
-  assert.match(html, /Leaderboard/);
+  assert.doesNotMatch(html, /Your Bot/);
+  assert.match(html, /href="\/leaderboard"/);
   assert.match(html, /Follow Bet/);
-  assert.match(html, /Opt in to Follow AI Tiffany/);
-  assert.match(html, /Copy a Top Leaderboard Member/);
-  assert.match(html, /Run Your Own Personal Ladder/);
-  assert.match(html, /Build a Two-Leg Altered-Lines Parlay/);
+  assert.doesNotMatch(html, /Opt in to Follow AI Tiffany/);
+  assert.doesNotMatch(html, /Copy a Top Leaderboard Member/);
+  assert.doesNotMatch(html, /Run Your Own Personal Ladder/);
+  assert.doesNotMatch(html, /Build a Two-Leg Altered-Lines Parlay/);
   assert.match(html, /never places real bets automatically/);
   assert.match(html, /Full Resulted Bets History/);
-  assert.match(html, /Ladder Leaderboard/);
-  assert.match(html, /your-bot-ladder-board/);
+  assert.doesNotMatch(html, /your-bot-ladder-board/);
   assert.match(html, /Rocket Ladder Leaderboard/);
   assert.match(html, /Active Climbers/);
   assert.match(html, /Top 10 All-Time Finishers/);
@@ -109,9 +110,11 @@ test("bot page, nav, and tabbed layout are published", async () => {
     const body = await page.text();
     assert.match(body, /data-bot-tab="ai-tiffany"/);
     assert.match(body, /data-bot-tab="resulted-bets"/);
-    assert.match(body, /data-bot-tab="leaderboard"/);
+    assert.doesNotMatch(body, /data-bot-tab="your-bot"/);
+    assert.doesNotMatch(body, /data-bot-tab="leaderboard"/);
     assert.match(body, /data-box="ai-tiffany"/);
-    assert.match(body, /data-box="your-bot"/);
+    assert.doesNotMatch(body, /data-box="your-bot"/);
+    assert.match(body, /href="\/leaderboard"/);
     assert.match(body, /Rocket Ladder Level 5/);
     assert.match(body, /AI Tiffany Rocket Ladder Props/);
     assert.doesNotMatch(body, /Last 3 Ladder Props/);
