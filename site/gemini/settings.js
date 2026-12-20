@@ -65,6 +65,16 @@
       const json = await res.json().catch(() => ({}));
       status.hidden = false;
       status.textContent = res.ok ? `Max stake saved at ${json.maxStakePct}% of port.` : (json.error || "Could not save stake cap.");
+      if (res.ok) {
+        const host = document.querySelector("[data-settings-stake-host] [data-stake-mode-card]");
+        if (host) {
+          host.querySelectorAll("[data-stake-pct]").forEach((btn) => {
+            const on = Number(btn.dataset.stakePct) === Number(json.maxStakePct);
+            btn.classList.toggle("is-on", on);
+            btn.setAttribute("aria-checked", on ? "true" : "false");
+          });
+        }
+      }
     });
   }
   if ((session.roles || []).includes("admin")) document.querySelector("[data-admin-tools]").hidden = false;

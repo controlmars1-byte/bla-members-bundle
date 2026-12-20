@@ -7,6 +7,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
   <link rel="stylesheet" href="/gemini/profile-setup.css" />
+  <link rel="stylesheet" href="/gemini/settings-stakes.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
@@ -42,6 +43,26 @@
   <main class="max-w-3xl mx-auto px-4 py-10 flex flex-col gap-5">
     <p class="text-sm"><a href="/profile" class="text-emerald-300 font-bold">← Back to Profile Hub</a></p>
 
+    <div data-settings-stake-host data-testid="settings-stake-host">
+      <section class="ck-glass rounded-3xl p-6" data-testid="settings-stake-cap-card">
+        <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Stake Cap</p>
+        <h2 class="text-2xl font-black mt-1">Max Stake % of Port</h2>
+        <p class="text-sm text-white mt-2">This cap applies to unit bets, the two-leg parlay, and the Ladder Challenge.</p>
+        <form data-stake-cap-form class="mt-4">
+          <label class="ck-field">Max stake
+            <select name="maxStakePct" data-testid="settings-max-stake">
+              <option value="1">1%</option>
+              <option value="2">2%</option>
+              <option value="4">4%</option>
+              <option value="5">5%</option>
+            </select>
+          </label>
+          <button class="ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider" type="submit">Save stake cap</button>
+          <p class="text-sm text-emerald-300 mt-3" data-stake-cap-status hidden></p>
+        </form>
+      </section>
+    </div>
+
     <section class="ck-profile-edit-card" data-testid="settings-profile-card">
       <p class="ck-profile-edit-kicker">Profile</p>
       <h1>Display Name &amp; DP</h1>
@@ -64,24 +85,6 @@
         </div>
         <button class="ck-profile-save-dp" type="submit">Save DP</button>
         <p class="ck-profile-save-status" data-profile-status hidden></p>
-      </form>
-    </section>
-
-    <section class="ck-glass rounded-3xl p-6">
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Stake Cap</p>
-      <h2 class="text-2xl font-black mt-1">Max Stake % of Port</h2>
-      <p class="text-sm text-white mt-2">This cap applies to unit bets, the two-leg parlay, and the Ladder Challenge.</p>
-      <form data-stake-cap-form class="mt-4">
-        <label class="ck-field">Max stake
-          <select name="maxStakePct" data-testid="settings-max-stake">
-            <option value="1">1%</option>
-            <option value="2">2%</option>
-            <option value="4">4%</option>
-            <option value="5">5%</option>
-          </select>
-        </label>
-        <button class="ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider" type="submit">Save stake cap</button>
-        <p class="text-sm text-emerald-300 mt-3" data-stake-cap-status hidden></p>
       </form>
     </section>
 
@@ -120,5 +123,6 @@
   <script src="/gemini/ck-tiffany-alerts.js" defer></script>
   <script src="/gemini/ck-nav.js" defer></script>
   <script src="/gemini/settings.js" defer></script>
+  <script src="/gemini/settings-stakes.js" defer></script>
 </body>
 </html>

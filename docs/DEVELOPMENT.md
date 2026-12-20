@@ -1,5 +1,14 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Settings opens on stake and betting-mode first). Keep this file current: update it in the same PR as your change.
+
+## Settings opens on stake and betting mode — 20 Dec 2026
+
+- After login, the compact **Set up your profile** step still asks for Display Name and DP before Props. That username/display-name choice is unchanged.
+- Opening **Settings** (dashboard Settings view and `/settings`) now shows **Choose your stakes** first: stake **1% / 2% / 4% / 5%**, plus betting modes **One-leg**, **Multis**, and **Auto mode with AI**.
+- Stake saves through the existing `PUT /api/account/stake-cap` path. Betting mode saves through the existing `/api/bot-hub` `unitMode` (`single`, `parlay`, `tiffany`). The previous Max Stake % of Port form stays on `/settings`.
+- Dashboard Settings still keeps Bot & AI Watching, Display & Viewing, Tools & Account, and Help & Info under that first stake section. AI Tiffany Days 1–4 HIT, Whop sign-in, and the other member pages are unchanged.
+
 Last updated: 20 Dec 2026 (TV Mode View 2 Ladder Split watch box). Keep this file current: update it in the same PR as your change.
 
 ## TV Mode View 2 Ladder Split watch box — 20 Dec 2026
