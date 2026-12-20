@@ -201,14 +201,15 @@
     el._ckCards = cards;
     el.classList.add("ck-level-cards");
     el.tabIndex = 0;
-    el.innerHTML = `
+    const banner = opts.banner === false ? "" : `
       <div class="ck-level-cards-head">
         <div>
           <h2>${esc(opts.title || "Rocket Ladder NFT Card Prizes")}</h2>
           <p>${unlocked.length} of 10 NFT Card prizes unlocked at Level ${clamp(level)}. Each level unlocks one NFT Card.</p>
           <p>${esc(opts.note || LEVEL1_NOTE)}</p>
         </div>
-      </div>
+      </div>`;
+    el.innerHTML = `${banner}
       <div class="ck-swipe-wrap" data-testid="nft-prize-deck">
         <div class="ck-swipe-meta">
           <span class="ck-swipe-hint" data-swipe-hint></span>

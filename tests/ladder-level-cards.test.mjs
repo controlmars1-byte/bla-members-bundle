@@ -102,9 +102,10 @@ test("challenge center and bot pages publish the transferred level cards", () =>
   const bot = readFileSync(join(ROOT, "site/bot.html"), "utf8");
   const cardsJs = readFileSync(join(ROOT, "site/gemini/level-cards.js"), "utf8");
   assert.match(challenge, /id="level-cards"/);
-  assert.match(challenge, /Rocket Ladder NFT Card Prizes/);
+  assert.doesNotMatch(challenge, /Rocket Ladder NFT Card Prizes/);
   assert.match(challenge, /\/gemini\/level-cards\.js/);
   assert.match(challenge, /CKLevelCards\.render\("level-cards", currentLevel/);
+  assert.match(challenge, /banner: false/);
   assert.doesNotMatch(challenge, /sound-toggle/);
   assert.doesNotMatch(challenge, /id="step-pills"/);
   assert.match(bot, /id="tiffany-level-cards"/);
