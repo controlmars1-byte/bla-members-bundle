@@ -32,7 +32,9 @@ test("shared top nav is transparent with no black fill, hairline, or bar shadow"
   assert.match(shell, /\.ck-public-nav \{[\s\S]*background: transparent;/);
   assert.match(shell, /\.ck-public-nav \{[\s\S]*border: 0;/);
 
-  assert.match(landing, /<header class="ck-main-nav sticky top-0 z-50 bg-transparent">/);
+  assert.match(landing, /<header class="ck-main-nav relative z-50 bg-transparent">/);
+  assert.match(landing, /header\.ck-main-nav \{[\s\S]*position: relative !important;/);
+  assert.doesNotMatch(landing, /ck-main-nav sticky top-0/);
   assert.doesNotMatch(landing, /ck-main-nav[^"]*bg-\[#070e0b\]/);
   assert.doesNotMatch(landing, /ck-main-nav[^"]*border-b/);
   assert.doesNotMatch(landing, /ck-main-nav[^"]*backdrop-blur/);

@@ -453,6 +453,7 @@ test("full leaderboard page serves 30-plus preview rows on both boards", async (
     const body = await res.text();
     assert.match(body, /ck-leaderboard-preview\.js/);
     assert.match(body, /Demo \/ Preview Leaderboard Entries/);
+    assert.match(body, /header\.ck-page-nav \{[\s\S]*position: relative !important;/);
   } finally {
     await s.stop();
   }

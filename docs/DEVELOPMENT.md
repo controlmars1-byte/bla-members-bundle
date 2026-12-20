@@ -1,12 +1,14 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 20 Dec 2026 (Rocket Ladder completion badges, combined ranking, compact reviews carousel). Keep this file current: update it in the same PR as your change.
+Last updated: 20 Dec 2026 (Rocket Ladder completion badges, combined ranking, compact reviews, non-sticky landing/leaderboard nav, crowned 3D basketball). Keep this file current: update it in the same PR as your change.
 
 ## Rocket Ladder completion badges, combined ranking, and compact reviews — 20 Dec 2026
 
 - Rocket Ladder preview rows that have finished Level 10 show a gold `xN` badge next to `Level 10 — Legend`, counting full 10-level completions. Demo Legends use `x5`, `x4`, `x3`, `x2`, and `x1`.
 - Rocket Ladder rank uses a combined standing of ladder level, Level 10 repeat completions, and COURT KINGZ Coins. The landing Top 5 board and `/leaderboard` both show a one-line note that rankings combine Ladder Completions + COURT KINGZ Coins. Demo / Preview Leaderboard Entries labeling stays in place.
 - The landing reviews carousel is a compact swipe row of dark-glass cards with initials, `@username`, gold star ratings, and short quotes. Bulky Member Notes / Short Reviews / Preview Layout / Member Feedback Template headers are gone, and the reviews section has no sample caption.
+- Landing and `/leaderboard` top nav bars use `position: relative` so they stay at the top of the page and scroll away with the document.
+- The landing 3D hero keeps the basketball and adds a glowing gold crown sitting on top of it.
 
 Last updated: 20 Dec 2026 (Three live Whop trial tiers: 24-hour free trial, Monthly 3-day trial, Yearly Season Pass 7-day trial). Keep this file current: update it in the same PR as your change.
 

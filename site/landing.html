@@ -35,6 +35,11 @@
 
     * { box-sizing: border-box; }
 
+    header.ck-main-nav {
+      position: relative !important;
+      top: auto !important;
+    }
+
     body {
       margin: 0;
       font-family: 'Inter', sans-serif;
@@ -430,9 +435,9 @@
 <body class="antialiased selection:bg-emerald-400/30 selection:text-emerald-100">
 
   <!-- ===================================================================== -->
-  <!-- 1. STICKY TOP NAVIGATION                                              -->
+  <!-- 1. TOP NAVIGATION                                                     -->
   <!-- ===================================================================== -->
-  <header class="ck-main-nav sticky top-0 z-50 bg-transparent">
+  <header class="ck-main-nav relative z-50 bg-transparent">
     <div class="ck-nav-bar max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
       <!-- Brand Wordmark -->
       <a href="/" class="ck-brand-word flex items-center gap-2.5 group shrink-0">
@@ -1529,6 +1534,38 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
     ball.position.set(0.1, 2.9, 1.2);
     scene.add(ball);
 
+    // Gold COURT KINGZ crown sitting on the basketball
+    const crown = new THREE.Group();
+    const crownGold = new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.62,
+      roughness: 0.2,
+      metalness: 0.88,
+    });
+    const crownBand = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.40, 0.11, 28), crownGold);
+    crown.add(crownBand);
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.26, 10), crownGold);
+      spike.position.set(Math.cos(angle) * 0.30, 0.17, Math.sin(angle) * 0.30);
+      crown.add(spike);
+      const jewel = new THREE.Mesh(
+        new THREE.SphereGeometry(0.038, 12, 12),
+        new THREE.MeshStandardMaterial({
+          color: i % 2 === 0 ? 0xfef08a : 0x34d399,
+          emissive: i % 2 === 0 ? 0xfacc15 : 0x10b981,
+          emissiveIntensity: 0.9,
+          roughness: 0.18,
+          metalness: 0.55,
+        })
+      );
+      jewel.position.set(Math.cos(angle) * 0.30, 0.32, Math.sin(angle) * 0.30);
+      crown.add(jewel);
+    }
+    crown.position.set(ball.position.x, ball.position.y + 0.52, ball.position.z);
+    scene.add(crown);
+
     // Ambient Floating Embers
     const emberCount = 65;
     const emberGeo = new THREE.BufferGeometry();
@@ -1615,11 +1652,14 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
       ball.position.y = 2.75 + Math.sin(t * 2.1) * 0.28 + bounceOffsetY;
       ball.rotation.y += dt * 0.85;
       ball.rotation.x += dt * 0.35;
+      crown.position.set(ball.position.x, ball.position.y + 0.52, ball.position.z);
+      crown.rotation.y += dt * 0.28;
 
       // Glow boost decay
       if (glowBoost > 0) {
         glowBoost = Math.max(0, glowBoost - dt * 1.4);
         ball.material.emissiveIntensity = 0.14 + glowBoost * 0.65;
+        crownGold.emissiveIntensity = 0.62 + glowBoost * 0.7;
         pedestals.forEach((p) => (p.cap.material.emissiveIntensity = 1.0 + glowBoost * 1.8));
       }
 

@@ -53,6 +53,8 @@ test("landing arena keeps the 3D canvas and hides overlay labels", async () => {
   assert.match(html, /#hero-canvas-shell > \.pointer-events-none/);
   assert.match(html, /display: none !important/);
   assert.match(html, /Interactive 3D Arena/);
+  assert.match(html, /Gold COURT KINGZ crown sitting on the basketball/);
+  assert.match(html, /SphereGeometry\(0\.62, 32, 32\)/);
   assert.match(html, /Click court to trigger bounce/);
   assert.match(html, /\$1\.50 min odds/);
   assert.doesNotMatch(html, /x1\.1 → x5\.0/);
