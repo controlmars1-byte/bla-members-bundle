@@ -177,7 +177,7 @@
             <article class="ck-acc-plan" data-membership-plan="monthly">
               <p class="ck-acc-plan-name">Monthly</p>
               <p class="ck-acc-plan-price" data-plan-price="monthly">A$9.99 / month</p>
-              <p class="ck-acc-plan-detail" data-plan-detail="monthly">3-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month.</p>
+              <p class="ck-acc-plan-detail" data-plan-detail="monthly">Limited-time offer — first 100 clients only. 3-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month.</p>
               <a class="ck-acc-member-cta" href="/membership/checkout/monthly" data-whop-checkout="monthly" data-testid="paid-membership-monthly">Start monthly trial</a>
             </article>
             <article class="ck-acc-plan" data-membership-plan="season">

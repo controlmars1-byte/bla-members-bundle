@@ -1,4 +1,6 @@
 (function () {
+  const preview = window.CKLeaderboardPreview;
+  const avatarSizeClass = "w-8 h-8 rounded-full";
   const TIERS = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
   const BADGES = ["🥇", "🥈", "🥉"];
   const COLORS = [
@@ -24,6 +26,7 @@
 
   function renderProgress(rows) {
     const body = document.getElementById("progress-body");
+    if (!body) return;
     if (!rows.length) {
       body.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-400">No member progress is published yet.</td></tr>`;
       return;
@@ -40,6 +43,7 @@
 
   function renderLadder(rows, tiffany) {
     const body = document.getElementById("leaderboard-body");
+    if (!body) return;
     const list = (Array.isArray(rows) ? rows : []).filter((row) => Number(row.level) >= 10);
     const tiffanyRow = tiffany ? `
       <tr class="row-highlight">
@@ -73,20 +77,6 @@
     bindFollow();
   }
 
-  async function followTarget(target) {
-    const res = await fetch("/api/ladder/follow", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ target, stakePct: 1, autoPrepare: true }),
-    });
-    if (res.status === 401) { location.assign("/sign-in"); return; }
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) { alert(json.error || "Could not follow."); return; }
-    const status = document.getElementById("lb-follow-status");
-    if (status) status.textContent = json.label || "Not following";
-  }
-
   function bindFollow() {
     document.querySelectorAll(".lb-follow").forEach((btn) => {
       btn.addEventListener("click", () => followTarget(btn.dataset.target));
@@ -106,6 +96,19 @@
     });
   });
 
+  async function followTarget(target) {
+    const res = await fetch("/api/ladder/follow", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ target }),
+    });
+    if (res.status === 401) { location.assign("/sign-in"); return; }
+    const json = await res.json().catch(() => ({}));
+    const status = document.getElementById("lb-follow-status");
+    if (status) status.textContent = json.label || "Not following";
+  }
+
   document.getElementById("lb-follow-tiffany")?.addEventListener("click", () => followTarget("tiffany_ai"));
   document.getElementById("lb-unfollow")?.addEventListener("click", async () => {
     const res = await fetch("/api/ladder/follow", {
@@ -120,6 +123,16 @@
     if (status) status.textContent = json.label || "Not following";
   });
 
+  function paint(live) {
+    if (!preview) return;
+    preview.paintBoard({
+      rocketBodyId: "full-rocket-lb",
+      proBodyId: "full-pro-lb",
+      liveRocket: live && (live.ladderLeaders || live.ladder),
+      livePro: live && live.progress,
+    });
+  }
+
   async function loadLeaderboard() {
     try {
       const followRes = await fetch("/api/ladder/follow", { credentials: "same-origin" });
@@ -129,14 +142,18 @@
     } catch (e) {}
     try {
       const data = await fetch("/api/public/leaderboards", { credentials: "same-origin" }).then((r) => r.json());
+      paint(data);
       renderProgress(Array.isArray(data.progress) ? data.progress : []);
       renderLadder(Array.isArray(data.ladder) ? data.ladder : [], data.tiffany || null);
     } catch (e) {
+      paint(null);
       renderProgress([]);
       renderLadder([], null);
     }
   }
 
+  if (preview) preview.bindTabs(document.querySelector("[data-full-leaderboard]"));
+  paint(null);
   loadLeaderboard();
   window.CKLeaderboardPage = { refresh: loadLeaderboard };
   const hookLive = () => { if (window.CKLiveRefresh) window.CKLiveRefresh.register(() => loadLeaderboard()); };

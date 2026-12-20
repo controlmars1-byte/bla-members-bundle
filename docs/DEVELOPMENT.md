@@ -1,5 +1,16 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Landing refresh prep: pitch, staking, membership, reviews, compact Top 5, full /leaderboard). Keep this file current: update it in the same PR as your change.
+
+## Landing refresh prep and full leaderboard — 20 Dec 2026
+
+- Public landing keeps the hero, Rocket Ladder preview, features, CTA, nav, and footer, and now also shows AI Tiffany’s published completed Rocket Ladder legs (Days 1–4 HIT) without changing official ladder data.
+- Landing and sign-in open with a side-by-side **AI Control Mode** vs **Professional Mode** split: AI filters trap/low-minute players and preps two-leg alt-line slips, while Professional Mode keeps manual singles, lines, players, and research.
+- The main-branch **AI Bet Prep** section stays on the landing page, with the Grok/ChatGPT/Claude prompt, 3-step setup, and Copy Prompt button.
+- New landing sections: anti-impulse pitch, Light/Medium/Aggressive staking modes with a High Risk Warning on Aggressive, registration plus Monthly A$9.99 and Yearly A$99 Whop checkout, and a 14-card horizontal reviews carousel labeled `Preview Layout — Example Member Feedback Templates`.
+- Landing, Bot, and Challenge Center show compact Top 5 Rocket Ladder and Professional Bettors boards with `View Full Leaderboard →`. `/leaderboard` is the full scrollable page with both tabs and 32 demo/preview rows each, ranked Rocket Ladder by Levels 1–10 then coins. Footer includes `18+ Gamble Responsibly`.
+- This is a prep layout for Tiffany’s review. Placeholder reviews and demo leaderboard rows stay labeled until verified member quotes and live members take over.
+
 Last updated: 20 Dec 2026 (Landing-page sign-in and register, control modes, Monthly 3-day trial and Yearly Season Pass). Keep this file current: update it in the same PR as your change.
 
 ## Paid membership on landing and sign-in — 20 Dec 2026
@@ -7,7 +18,7 @@ Last updated: 20 Dec 2026 (Landing-page sign-in and register, control modes, Mon
 - The public landing page (`/`, `/home`, `/landing`) now has a **Paid membership** section with the Sign In and Register form on the same page. `/sign-in` and `/signup` serve that same landing page so visitors can read the product overview, pay on Whop, and sign in or register without leaving the page. Existing landing sections, tabs, routes, and native Court Kingz login stay in place.
 - The membership / sign-in info block also shows **Choose Your Control Mode**: **AI Control** (COURT KINGZ AI filters trap players, picks disciplined two-leg alt-lines, and preps slips) and **Professional Mode (Your Own Control)** (build your own singles, pick your own lines, and research your own stats). The overview also lists Light, Medium, and Aggressive staking modes.
 - Both paid membership blocks list the same three benefits: **AI's picks**, **Access to the ladder challenge**, and **Coins**. Virtual coins still have no cash value.
-- Both pages offer the two live Whop plans on product `prod_ixtITiNH8FzLG`: **Monthly — A$9.99 / month** with a 3-day free trial (card required upfront; A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month) and **Yearly Season Pass — A$99/year (7-day free trial, card required upfront)**.
+- Both pages offer the two live Whop plans on product `prod_ixtITiNH8FzLG`: **Monthly — A$9.99 / month** with a 3-day free trial that is a **Limited-time offer — first 100 clients only** (card required upfront; A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month) and **Yearly Season Pass — A$99/year (7-day free trial, card required upfront)**.
 - Monthly CTAs go to `/membership/checkout/monthly` and Yearly Season Pass CTAs go to `/membership/checkout/season`. Those routes redirect to the Whop checkout URLs. Both URLs and displayed prices live in one server config in `server.mjs`: `WHOP_MONTHLY_CHECKOUT_URL` (default `https://whop.com/checkout/plan_HZ4SCbTGa16Ci`), `WHOP_SEASON_CHECKOUT_URL` (default `https://whop.com/checkout/plan_gb2hOfVGp2CgH`), `WHOP_PRODUCT_ID` (default `prod_ixtITiNH8FzLG`), `WHOP_MONTHLY_PRICE` (default `A$9.99 / month`), and `WHOP_SEASON_PRICE` (default `A$99/year`). `GET /api/membership` returns that offer.
 - The landing page keeps the `#ai-bet-prep` section from `main` and the paid membership section together.
 - Whop login stays removed. Checkout is a payment link only; Court Kingz accounts still use `/api/auth/signup` and `/api/auth/login`.

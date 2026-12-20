@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>COURT KINGZ — Live NBA Leaderboard &amp; Ladder Rankings</title>
+  <title>COURT KINGZ — Full Leaderboard</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -12,11 +12,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-deep: #08100d;
-      --card-bg: rgba(15, 27, 23, 0.78);
+      --bg-deep: #070e0b;
+      --card-bg: rgba(13, 21, 18, 0.78);
       --card-border: rgba(52, 211, 153, 0.18);
-      --emerald: #34d399;
-      --gold: #f5b942;
     }
     * { box-sizing: border-box; }
     body {
@@ -24,7 +22,7 @@
       font-family: 'Inter', sans-serif;
       background:
         radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.14), transparent 38%),
-        radial-gradient(circle at 82% 18%, rgba(245, 185, 66, 0.11), transparent 36%),
+        radial-gradient(circle at 82% 18%, rgba(245, 158, 11, 0.11), transparent 36%),
         radial-gradient(circle at 50% 95%, rgba(6, 78, 59, 0.22), transparent 45%),
         var(--bg-deep);
       color: #f1f5f9;
@@ -37,28 +35,55 @@
       border: 1px solid var(--card-border);
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
-    .row-highlight {
-      background: linear-gradient(90deg, rgba(52, 211, 153, 0.16), rgba(245, 185, 66, 0.10), rgba(52, 211, 153, 0.04));
-      border-left: 3px solid #34d399;
+    .preview-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      background: rgba(245, 158, 11, 0.10);
+      color: #fde68a;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #08100d; }
-    ::-webkit-scrollbar-thumb { background: rgba(52, 211, 153, 0.35); border-radius: 999px; }
-    .lb-subtab {
+    .lb-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .lb-tab, .lb-subtab {
       min-height: 42px;
       padding: 8px 14px;
-      border-radius: 999px;
+      border-radius: 12px;
       border: 1px solid rgba(255,255,255,0.12);
-      background: transparent;
+      background: rgba(2, 8, 6, 0.55);
       color: #cbd5e1;
       font-weight: 800;
       cursor: pointer;
     }
-    .lb-subtab.is-on {
-      background: linear-gradient(135deg, rgba(52,211,153,0.24), rgba(245,185,66,0.16));
-      border-color: rgba(251,191,36,0.55);
-      color: #fff;
+    .lb-tab.is-on, .lb-subtab.is-on {
+      color: #042414;
+      background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%);
+      border-color: transparent;
     }
+    .lb-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .lb-board[hidden], [data-lb-board][hidden] { display: none !important; }
+    .row-highlight {
+      background: linear-gradient(90deg, rgba(52, 211, 153, 0.16), rgba(245, 185, 66, 0.10), rgba(52, 211, 153, 0.04));
+      border-left: 3px solid #34d399;
+    }
+    .full-lb-scroll { max-height: min(72vh, 860px); overflow: auto; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070e0b; }
+    ::-webkit-scrollbar-thumb { background: rgba(52, 211, 153, 0.35); border-radius: 999px; }
   </style>
 </head>
 <body class="p-3 sm:p-5 lg:p-6">
@@ -81,7 +106,72 @@
     </div>
   </header>
 
-  <div class="max-w-[1440px] mx-auto flex flex-col gap-4">
+  <div class="max-w-[1440px] mx-auto flex flex-col gap-4" data-full-leaderboard>
+    <section class="glass-card rounded-2xl p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Full leaderboard</p>
+          <h1 class="text-2xl font-black text-white mt-1">Rocket Ladder &amp; Professional Bettors</h1>
+        </div>
+        <span class="preview-badge" data-lb-demo-badge>Demo / Preview Leaderboard Entries</span>
+      </div>
+      <p class="text-sm text-slate-300 mt-3">Top 20 members ranked by Ladder Challenge completion (Levels 1–10). Scroll past 20 to see 30th and beyond. Coins break Rocket Ladder ties. Professional Bettors rank by units, then coins.</p>
+      <div class="lb-tabs mt-4" role="tablist" aria-label="Full leaderboard boards">
+        <button type="button" class="lb-tab is-on" role="tab" aria-selected="true" data-lb-tab="rocket">Rocket Ladder</button>
+        <button type="button" class="lb-tab" role="tab" aria-selected="false" data-lb-tab="pro">Professional Bettors</button>
+      </div>
+    </section>
+
+    <section class="glass-card rounded-2xl overflow-hidden lb-board" data-lb-board="rocket">
+      <div class="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-black uppercase tracking-wider text-white">Rocket Ladder</h2>
+        <span class="text-[11px] font-semibold text-emerald-300">Ranked by Levels 1–10, then coins</span>
+      </div>
+      <div class="full-lb-scroll overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[680px]">
+          <thead>
+            <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/5 bg-slate-950/40">
+              <th class="py-3 px-4 font-bold">Rank</th>
+              <th class="py-3 px-4 font-bold">Member</th>
+              <th class="py-3 px-4 font-bold">Ladder completion</th>
+              <th class="py-3 px-4 font-bold text-right">Coins</th>
+            </tr>
+          </thead>
+          <tbody id="full-rocket-lb" class="divide-y divide-white/5 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="glass-card rounded-2xl overflow-hidden lb-board" data-lb-board="pro" hidden>
+      <div class="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-black uppercase tracking-wider text-white">Professional Bettors</h2>
+        <span class="text-[11px] font-semibold text-emerald-300">Ranked top to bottom by units, then coins</span>
+      </div>
+      <div class="full-lb-scroll overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[680px]">
+          <thead>
+            <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/5 bg-slate-950/40">
+              <th class="py-3 px-4 font-bold">Rank</th>
+              <th class="py-3 px-4 font-bold">Bettor</th>
+              <th class="py-3 px-4 font-bold">Units</th>
+              <th class="py-3 px-4 font-bold">Strike</th>
+              <th class="py-3 px-4 font-bold text-right">Coins</th>
+            </tr>
+          </thead>
+          <tbody id="full-pro-lb" class="divide-y divide-white/5 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="glass-card rounded-2xl p-4" data-follow-panel>
+      <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Follow / Copy Bet</h2>
+      <p id="lb-follow-status" class="text-sm text-white mt-2">Not following</p>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button type="button" id="lb-follow-tiffany" class="px-3 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">Follow Tiffany_ai (AI Ladders)</button>
+        <button type="button" id="lb-unfollow" class="px-3 py-2 rounded-xl text-xs font-black uppercase bg-slate-900/80 text-white border border-white/10">Opt Out</button>
+      </div>
+    </section>
+
     <div class="flex flex-wrap gap-2" role="tablist" aria-label="Leaderboard boards">
       <button type="button" class="lb-subtab is-on" data-board="progress" role="tab" aria-selected="true">Live NBA Leaderboard</button>
       <button type="button" class="lb-subtab" data-board="ladder" role="tab" aria-selected="false">10-Level Ladder Rankings</button>
@@ -113,16 +203,6 @@
       </div>
     </section>
 
-    <section class="glass-card rounded-2xl p-4" data-follow-panel>
-      <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Follow / Copy Bet</h2>
-      <p id="lb-follow-status" class="text-sm text-white mt-2">Not following</p>
-      <div class="flex flex-wrap gap-2 mt-3">
-        <button type="button" id="lb-follow-tiffany" class="px-3 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">Follow Tiffany_ai (AI Ladders)</button>
-        <button type="button" id="lb-unfollow" class="px-3 py-2 rounded-xl text-xs font-black uppercase bg-slate-900/80 text-white border border-white/10">Opt Out</button>
-      </div>
-    </section>
-
-    <!-- Gemini verbatim Live NBA Leaderboard & Ladder Rankings glass card -->
     <section class="glass-card rounded-2xl overflow-hidden" data-panel="ladder">
       <div class="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -157,6 +237,7 @@
   <script src="/gemini/ck-live-refresh.js" defer></script>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-nav.js" defer></script>
+  <script src="/gemini/ck-leaderboard-preview.js" defer></script>
   <script src="/gemini/leaderboard.js" defer></script>
 </body>
 </html>

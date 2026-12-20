@@ -95,6 +95,7 @@ function assertLanding(html) {
   assert.match(html, /A\$9\.99 \/ month/);
   assert.match(html, /A\$99\/year/);
   assert.match(html, /3-day free trial/);
+  assert.match(html, /Limited-time offer — first 100 clients only/);
   assert.match(html, /Yearly Season Pass/);
   assert.match(html, /id="ai-bet-prep"/);
   assert.doesNotMatch(html, /A\$79/);
@@ -150,8 +151,9 @@ test("landing page is served at /, /home, and /landing for signed-out visitors",
     const board = await fetch(s.origin + "/leaderboard");
     assert.equal(board.status, 200);
     const boardHtml = await board.text();
-    assert.match(boardHtml, /Live NBA Leaderboard/);
-    assert.match(boardHtml, /Ladder Rankings/);
+    assert.match(boardHtml, /Rocket Ladder/);
+    assert.match(boardHtml, /Professional Bettors/);
+    assert.match(boardHtml, /Demo \/ Preview Leaderboard Entries/);
   } finally {
     await s.stop();
   }
@@ -338,6 +340,98 @@ test("landing 10-level Rocket Ladder preview uses a 100-coin start, $1.50 min od
   assert.ok(level10Pot >= 10000, `Level 10 rollover ${level10Pot} must reach 10,000+ coins from a 100-coin start`);
 });
 
+test("landing refresh keeps published Tiffany legs and adds pitch, staking, membership, reviews, and compact Top 5 boards", () => {
+  const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
+  const js = readFileSync(join(ROOT, "site/landing.js"), "utf8");
+  const preview = readFileSync(join(ROOT, "site/gemini/ck-leaderboard-preview.js"), "utf8");
+
+  assert.match(html, /Let AI take care of it\./);
+  assert.match(html, /Don't let Vegas win\./);
+  assert.match(html, /AI Control Mode/);
+  assert.match(html, /Let AI Take Care of It/);
+  assert.match(html, /Professional Mode/);
+  assert.match(html, /Your Own Control/);
+  assert.match(html, /filter out trap\/low-minute players/);
+  assert.match(html, /build your own singles/);
+  const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
+  assert.match(accounts, /AI Control/);
+  assert.match(accounts, /Professional Mode \(Your Own Control\)/);
+  assert.match(accounts, /data-paid-membership/);
+  assert.match(accounts, /\/membership\/checkout\/monthly/);
+  assert.match(accounts, /\/membership\/checkout\/season/);
+  assert.match(html, /Step away from pop-up sportsbook ads and promos/);
+  assert.match(html, /No system guarantees a win every bet/);
+  assert.match(html, /Light \(Conservative\)/);
+  assert.match(html, /2%–4% bankroll formula/);
+  assert.match(html, /Medium \(Balanced\)/);
+  assert.match(html, /Aggressive \(High Risk\)/);
+  assert.match(html, /High Risk Warning/);
+  assert.match(html, /href="\/signup"/);
+  assert.match(html, /A\$9\.99 \/ month/);
+  assert.match(html, /3-day free trial/);
+  assert.match(html, /Limited-time offer — first 100 clients only/);
+  assert.match(html, /href="\/membership\/checkout\/monthly"/);
+  assert.match(html, /A\$99\/year/);
+  assert.match(html, /7-day free trial, card required upfront/);
+  assert.match(html, /href="\/membership\/checkout\/season"/);
+  assert.match(html, /AI's picks/);
+  assert.match(html, /Access to the ladder challenge/);
+  assert.match(html, />Coins</);
+  assert.match(html, /id="account"/);
+  assert.match(html, /Choose Your Control Mode/);
+  assert.match(html, /Preview Layout — Example Member Feedback Templates/);
+  assert.match(html, /5\/5/);
+  assert.match(html, /Perfect, just what I was looking for\./);
+  assert.match(html, /live scores and progress bars/);
+  assert.match(html, /under a minute/);
+  assert.match(html, /connected AI flow keeps me disciplined/);
+  assert.equal((html.match(/class="review-card/g) || []).length, 14);
+  assert.match(html, /scroll-snap-type: x mandatory/);
+  assert.match(html, /18\+ Gamble Responsibly/);
+  assert.match(html, /View Full Leaderboard →/);
+  assert.match(html, /Top 5 Leaderboards/);
+  assert.match(html, /Professional Bettors/);
+  assert.match(html, /Demo \/ Preview Leaderboard Entries/);
+  assert.match(html, /id="tiffany-completed-legs"/);
+  assert.match(html, /Neemias Queta · 3\+ · 2PM/);
+  assert.match(html, /Jayson Tatum · 4\+ · 2PM/);
+  assert.match(html, /Nikola Jokić · 18\+ · Points/);
+  assert.match(html, /Domantas Sabonis · 16\+ · AR/);
+  assert.match(html, /Victor Wembanyama · 40\+ · PRA/);
+  assert.match(html, /Stephon Castle · 4\+ · Assists/);
+  assert.match(html, /Walker Kessler · Yes · Double-double/);
+  assert.match(html, /Victor Wembanyama · 8\+ · Made two-pointers/);
+  assert.doesNotMatch(html, /AI Watching/);
+  assert.match(js, /limit: 5/);
+  assert.match(preview, /LegendLane_10/);
+  assert.match(preview, /RookieRio/);
+  assert.match(preview, /VegaClosing/);
+  assert.match(preview, /StarterSlip/);
+  assert.equal((preview.match(/demo: true/g) || []).length, 64);
+});
+
+test("full leaderboard page serves 30-plus preview rows on both boards", async () => {
+  const html = readFileSync(join(ROOT, "site/leaderboard.html"), "utf8");
+  const preview = readFileSync(join(ROOT, "site/gemini/ck-leaderboard-preview.js"), "utf8");
+  assert.match(html, /data-full-leaderboard/);
+  assert.match(html, /Rocket Ladder/);
+  assert.match(html, /Professional Bettors/);
+  assert.match(html, /id="full-rocket-lb"/);
+  assert.match(html, /id="full-pro-lb"/);
+  assert.equal((preview.match(/name: "/g) || []).length >= 64, true);
+
+  const s = await startServer();
+  try {
+    const res = await fetch(s.origin + "/leaderboard");
+    assert.equal(res.status, 200);
+    const body = await res.text();
+    assert.match(body, /ck-leaderboard-preview\.js/);
+    assert.match(body, /Demo \/ Preview Leaderboard Entries/);
+  } finally {
+    await s.stop();
+  }
+});
+
 test("landing AI bet-prep section explains Grok, ChatGPT, and Claude, with a 3-step setup, Whop checkout, and copy prompt", () => {
   const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   const js = readFileSync(join(ROOT, "site/landing.js"), "utf8");
@@ -371,6 +465,6 @@ test("landing AI bet-prep section explains Grok, ChatGPT, and Claude, with a 3-s
   assert.match(html, /RULE THE COURT/);
   assert.match(html, /10-Level Rocket Ladder Preview/);
   assert.match(html, /The Complete <span class="text-emerald-gradient">Court Kingz<\/span> Ecosystem/);
-  assert.match(html, /Sample leaderboard — Top 5/);
+  assert.match(html, /Top 5 Leaderboards/);
   assert.match(html, /Start Your <span class="text-gold-gradient">NBA Ladder Challenge<\/span>/);
 });
