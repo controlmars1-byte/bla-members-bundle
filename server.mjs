@@ -6363,26 +6363,54 @@ async function api(req, res) {
   res.writeHead(out.status, h);
   res.end(rawBuf);
 }
-async function signedInMember(req) {
+function pageRequestHeaders(req) {
+  return {
+    get: (name) => {
+      const key = String(name || "").toLowerCase();
+      const value = req.headers[key];
+      if (value == null) return null;
+      return Array.isArray(value) ? value.join("; ") : String(value);
+    }
+  };
+}
+async function pageMemberAccess(req) {
   try {
     const cfg = configFromEnv((k) => process.env[k]);
-    const headers = {
-      get: (name) => {
-        const key = String(name || "").toLowerCase();
-        const value = req.headers[key];
-        if (value == null) return null;
-        return Array.isArray(value) ? value.join("; ") : String(value);
-      }
+    const user = await userFrom({ headers: pageRequestHeaders(req) }, cfg, Math.floor(Date.now() / 1000));
+    if (!user || !Array.isArray(user.roles) || (!user.roles.includes("member") && !user.roles.includes("admin"))) {
+      return { ok: false, reason: "signed-out" };
+    }
+    const sub = String(user.id || "").startsWith(CK_ACCOUNT_PREFIX) ? String(user.id).slice(CK_ACCOUNT_PREFIX.length) : String(user.id || "");
+    const live = ckUsers.get(sub);
+    const account = live || {
+      id: sub,
+      email: user.email,
+      username: null,
+      role: user.roles.includes("admin") ? "admin" : "member"
     };
-    const user = await userFrom({ headers }, cfg, Math.floor(Date.now() / 1000));
-    return !!(user && Array.isArray(user.roles) && user.roles.includes("member"));
+    if (!await ckHasPaidMembership(account)) return { ok: false, reason: "membership" };
+    return { ok: true, user, account };
   } catch {
-    return false;
+    return { ok: false, reason: "signed-out" };
   }
+}
+async function signedInMember(req) {
+  return (await pageMemberAccess(req)).ok;
+}
+function dashboardDeniedLocation(access) {
+  return access && access.reason === "membership" ? "/sign-in?reason=membership" : "/sign-in";
 }
 function redirectPublic(res, location) {
   res.writeHead(302, { location, "cache-control": "no-store", ...SEC });
   res.end();
+}
+async function requireDashboardMember(req, res) {
+  const access = await pageMemberAccess(req);
+  if (!access.ok) {
+    redirectPublic(res, dashboardDeniedLocation(access));
+    return false;
+  }
+  return true;
 }
 async function servePublicPage(req, res, head) {
   const u = new URL(req.url || "/", "http://x");
@@ -6398,14 +6426,18 @@ async function servePublicPage(req, res, head) {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
     return serveStatic("/landing.html", req, res, head);
   }
-  if (clean === "/dashboard") {
+  if (clean === "/dashboard" || clean.startsWith("/dashboard/") || clean === "/index.html") {
+    if (!(await requireDashboardMember(req, res))) return;
     return serveStatic("/index.html", req, res, head);
   }
   if (clean === "/app") {
-    if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
+    if (!(await requireDashboardMember(req, res))) return;
     return serveStatic("/index.html", req, res, head);
   }
-  if (clean === "/props") return redirectPublic(res, "/dashboard#/?member=court-kings");
+  if (clean === "/props") {
+    if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
+    return redirectPublic(res, "/dashboard#/?member=court-kings");
+  }
   if (clean === "/challenge-center") {
     return serveStatic("/challenge-center.html", req, res, head);
   }
@@ -6453,6 +6485,7 @@ async function serveStatic(pathname, req, res, head) {
       res.end("not found");
       return;
     }
+    if (!(await requireDashboardMember(req, res))) return;
     file = path.join(ROOT, "index.html");
   }
   const ext = path.extname(file).toLowerCase();

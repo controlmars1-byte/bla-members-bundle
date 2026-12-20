@@ -13,6 +13,11 @@
       const session = await res.json().catch(() => null);
       if (session) window.CKProfile.applyChip(session);
     }
+    const path = (location.pathname.replace(/\/+$/, "") || "/");
+    if (signedIn && (path === "/sign-in" || path === "/signup" || path === "/login")) {
+      location.replace("/dashboard");
+      return;
+    }
     if (signedIn && /^#\//.test(location.hash || "")) {
       location.replace("/dashboard" + location.search + location.hash);
     }

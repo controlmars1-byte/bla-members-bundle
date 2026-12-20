@@ -1,5 +1,16 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Strict sign-in gate on the Props dashboard). Keep this file current: update it in the same PR as your change.
+
+## Strict Props auth gate — 20 Dec 2026
+
+- `GET /dashboard`, `/dashboard/*`, `/index.html`, `/app`, and `/props` now require a valid member or admin session. Logged-out visits return `302` to `/sign-in` and never serve the Prop Stats HTML.
+- Member sessions are re-checked against Whop membership status. Cancelled or expired memberships cannot stay on `/dashboard`; they are sent to `/sign-in?reason=membership` with a clear renew message. Approved admin accounts still enter without a Whop membership.
+- `/sign-in` and `/signup` stay public. Logged-out visitors see the Sign In / Create Account form at the top of the page, including username or email, password, and the Whop email field. These routes never auto-redirect a signed-out visitor to `/dashboard`.
+- Clicking **Sign In** on `/` opens `/sign-in`. Clicking **Props** (`/dashboard#/?member=court-kings`) while signed out also lands on `/sign-in`.
+- Whop checkout can still return to `/sign-in?receipt_id=...`. The Create Account form stays on screen so the buyer can enter the Whop email, pick a username and password, then sign in and open `/dashboard`.
+- Public CSS, JS, images, Challenge Center, Leaderboard, Bot, and Hub stay reachable without a session. The 3-tier Whop pricing row and AI Tiffany Days 1–4 Rocket Ladder legs stay in place.
+
 Last updated: 20 Dec 2026 (Rocket Ladder completion badges, compact reviews, crowned 3D basketball, and a compact centered Props search bar). Keep this file current: update it in the same PR as your change.
 
 ## Rocket Ladder completion badges, combined ranking, and compact reviews — 20 Dec 2026
@@ -48,7 +59,7 @@ Last updated: 20 Dec 2026 (Landing-page sign-in and register, control modes, Mon
 - The landing page keeps the `#ai-bet-prep` section from `main` and the paid membership section together.
 - Whop login stays removed. Checkout is a payment link only; Court Kingz accounts still use `/api/auth/signup` and `/api/auth/login`.
 - Login and signup are Whop-gated. A visitor must first join 24-Hour Free Trial `plan_D5sWx7m44aqTI`, Monthly `plan_eqnD51i2LEK8T`, or Yearly Season Pass `plan_gb2hOfVGp2CgH` on product `prod_ixtITiNH8FzLG`, then sign in with the same email. Existing `plan_HZ4SCbTGa16Ci` memberships still verify if a test member already holds that plan. Unpaid accounts are blocked and pointed back to the paid membership CTAs. Approved admin/owner accounts in `ADMIN_EMAILS` still sign in.
-- Public visitors can still view the prop page and the ladder board. Coins, bets, Add to Slip, betting, and research stay locked, and a lock prompt sends non-members to the Whop 24-Hour Free Trial, Monthly, or Yearly Season Pass checkout.
+- Public visitors can still view the ladder board. The prop page at `/dashboard` now requires sign-in. Coins, bets, Add to Slip, betting, and research stay locked, and a lock prompt sends non-members to the Whop 24-Hour Free Trial, Monthly, or Yearly Season Pass checkout.
 - Render needs `WHOP_API_KEY` (membership lookup) and `WHOP_WEBHOOK_SECRET` (signed webhook at `POST /api/whop/webhook` for `membership.activated`, `membership.updated`, and `payment.succeeded`). Optional: `WHOP_ACCOUNT_ID` (default `biz_Nyls2heYiHLR5A`), `WHOP_PRODUCT_ID`. Local tests mark paid example emails with `WHOP_TEST_PAID_EMAILS`.
 
 ## Court Kings empty gap above My Progress — 19 Dec 2026
@@ -126,14 +137,14 @@ Last updated: 20 Dec 2026 (Landing-page sign-in and register, control modes, Mon
 ## Guest Props gates and 3D helper removal — 19 Dec 2026
 
 - The Court Kingz Prop Stats Category section no longer shows the dashed helper box that asked visitors to pick a 3D category tab. The 3D tabs, Top 50 leaderboard, and specialist filters still appear after a category is selected.
-- Logged-out visitors on `/dashboard` and `/dashboard#/?member=court-kings` see the props list only. The My Progress box stays hidden until a member is signed in. Add to Slip, slip buttons, the slip drawer, Coins, and Bankroll stay members-only.
+- Logged-out visitors can no longer open `/dashboard` or `/dashboard#/?member=court-kings`; those routes redirect to `/sign-in`. After sign-in, members see the props list. The My Progress box stays hidden until a member is signed in. Add to Slip, slip buttons, the slip drawer, Coins, and Bankroll stay members-only.
 - All AI Watching content is members-only across Props and Challenge Center, including picks, bets, levels, cards, badges, and feeds. Public Challenge Center leaderboards no longer include an AI Watching board.
 
 ## Public Prop Stats, Ladder Challenge, and Hub — 19 Dec 2026
 
 - `/`, `/home`, and `/landing` always serve the public Court Kingz landing page (`site/landing.html`), including for signed-in members.
 - Public top nav for guests is `Home` (`/`), `Props` (`/dashboard#/?member=court-kings`), `Challenge Center` (`/challenge-center`), `Leaderboard` (`/leaderboard`), `Bot` (`/bot`), and `The Hub` (`/hub`). Signed-in members keep those member tabs and do not see `Home`. Settings is not in the public top nav. Logged-out visitors see `Sign In` (`/sign-in`).
-- `/dashboard` and `/dashboard#/?member=court-kings` open the existing Court Kingz Prop Stats page for logged-out visitors with no sign-in wall. `/props` redirects to that same Prop Stats URL. `/challenge-center` opens the existing Ladder Challenge page (`#/?member=ladder`). `/hub` opens the existing Hub / Forums page (`#/?member=forums`).
+- `/dashboard` and `/dashboard#/?member=court-kings` now require a signed-in member or admin session. Logged-out visits return `302` to `/sign-in`. `/props` also redirects signed-out visitors to `/sign-in`. `/challenge-center` opens the existing Ladder Challenge page (`#/?member=ladder`). `/hub` opens the existing Hub / Forums page (`#/?member=forums`).
 - `/settings` is member-only: logged-out visits go to `/sign-in`. Signed-in visits open Settings on `/dashboard`. `/app` stays signed-in only.
 - Logged-out visitors can view the public Prop Stats list, public Challenge Center leaderboards, and The Hub. They do not see the My Progress box, Add to Slip / slip features, Coins, Bankroll, Settings, the notification bell, or any AI Watching picks, bets, levels, cards, badges, or feeds. `GET /api/public/challenge` returns Ladder Challenge and member rocket levels only. Public Prop Stats strips AI Watching sources. Coins, Bankroll, research, rocket member data, and notifications stay signed-in.
 - The landing page is a single-screen athletic poster: uppercase public nav, a three-line `MASTER / THE ART OF / NBA PROPS` hero, and at most one compact Free `$0` vs Tiffany AI `$9.99` / month strip plus a one-line footer.
