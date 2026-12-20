@@ -3484,6 +3484,8 @@ async function ckBuildPublicLeaderboards(kv2) {
         level: memberLevel,
         tier: names[memberLevel - 1],
         ladderTotal: 10,
+        coins,
+        completedLadders: completedRuns,
         followable: true,
       });
       if (memberLevel >= 7 && memberLevel <= 10) {

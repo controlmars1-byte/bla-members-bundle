@@ -385,14 +385,27 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.match(html, />Coins</);
   assert.match(html, /id="account"/);
   assert.match(html, /Choose Your Control Mode/);
-  assert.match(html, /Preview Layout — Example Member Feedback Templates/);
-  assert.match(html, /5\/5/);
-  assert.match(html, /Perfect, just what I was looking for\./);
-  assert.match(html, /live scores and progress bars/);
+  assert.doesNotMatch(html, /Member notes/);
+  assert.doesNotMatch(html, /Short reviews/);
+  assert.doesNotMatch(html, /Preview Layout — Example Member Feedback Templates/);
+  assert.doesNotMatch(html, /Member Feedback Template/);
+  assert.doesNotMatch(html, /Illustrative member feedback/);
+  assert.match(html, /@courtvision_au/);
+  assert.match(html, /@hoopsedge_melb/);
+  assert.match(html, /@ladderking_23/);
+  assert.match(html, /review-stars/);
+  assert.match(html, /aria-label="5 out of 5 stars"/);
+  assert.match(html, /aria-label="4 out of 5 stars"/);
+  assert.match(html, /aria-label="3 out of 5 stars"/);
+  assert.match(html, /aria-label="2 out of 5 stars"/);
+  assert.doesNotMatch(html, /aria-label="1 out of 5 stars"/);
   assert.match(html, /under a minute/);
   assert.match(html, /connected AI flow keeps me disciplined/);
-  assert.equal((html.match(/class="review-card/g) || []).length, 14);
+  assert.equal((html.match(/class="review-card"/g) || []).length, 19);
   assert.match(html, /scroll-snap-type: x mandatory/);
+  assert.match(html, /touch-action: pan-x/);
+  assert.match(html, /-webkit-overflow-scrolling: touch/);
+  assert.match(html, /Rankings combine Ladder Completions \+ COURT KINGZ Coins/);
   assert.match(html, /18\+ Gamble Responsibly/);
   assert.match(html, /View Full Leaderboard →/);
   assert.match(html, /Top 5 Leaderboards/);
@@ -411,6 +424,9 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.match(html, /AI Watching bets/);
   assert.match(js, /limit: 5/);
   assert.match(preview, /LegendLane_10/);
+  assert.match(preview, /completions: 5/);
+  assert.match(preview, /lb-complete-mult/);
+  assert.match(preview, /rocketCombinedScore/);
   assert.match(preview, /RookieRio/);
   assert.match(preview, /VegaClosing/);
   assert.match(preview, /StarterSlip/);
@@ -425,7 +441,10 @@ test("full leaderboard page serves 30-plus preview rows on both boards", async (
   assert.match(html, /Professional Bettors/);
   assert.match(html, /id="full-rocket-lb"/);
   assert.match(html, /id="full-pro-lb"/);
+  assert.match(html, /Rankings combine Ladder Completions \+ COURT KINGZ Coins/);
+  assert.match(html, /lb-complete-mult/);
   assert.equal((preview.match(/name: "/g) || []).length >= 64, true);
+  assert.match(preview, /Level \$\{row.level\} — \$\{tier\}\$\{completionBadge\(row\)\}/);
 
   const s = await startServer();
   try {
@@ -434,6 +453,7 @@ test("full leaderboard page serves 30-plus preview rows on both boards", async (
     const body = await res.text();
     assert.match(body, /ck-leaderboard-preview\.js/);
     assert.match(body, /Demo \/ Preview Leaderboard Entries/);
+    assert.match(body, /header\.ck-page-nav \{[\s\S]*position: relative !important;/);
   } finally {
     await s.stop();
   }
@@ -475,4 +495,12 @@ test("landing AI bet-prep section explains Grok, ChatGPT, and Claude, with a 3-s
   assert.match(html, /The Complete <span class="text-emerald-gradient">Court Kingz<\/span> Ecosystem/);
   assert.match(html, /Top 5 Leaderboards/);
   assert.match(html, /Start Your <span class="text-gold-gradient">NBA Ladder Challenge<\/span>/);
+  assert.match(html, /Start with/);
+  assert.match(html, /100 coins/);
+  assert.match(html, /Level 10 Target/);
+  assert.match(html, /10,000 Coins/);
+  assert.match(html, /Use Bot/);
+  assert.match(html, /Turn 10,000 Coins into Dollars/);
+  assert.doesNotMatch(html, />Progression</);
+  assert.doesNotMatch(html, /Turn 10,000 coins into real money/);
 });

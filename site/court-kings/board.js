@@ -679,6 +679,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     <div class="cks-topbar-head">
       <div class="cks-top-actions">
         <div class="cks-search-filter-row">
+          <button
+            type="button"
+            class="cks-btn cks-top-filters-btn"
+            data-act="open-filters"
+            data-role="top-filters-btn"
+            data-testid="ck-top-filters-btn"
+          >Filters</button>
           <div class="cks-search-wrap">
             <input
               type="search"
@@ -689,13 +696,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               data-act="search"
             >
           </div>
-          <button
-            type="button"
-            class="cks-btn cks-top-filters-btn"
-            data-act="open-filters"
-            data-role="top-filters-btn"
-            data-testid="ck-top-filters-btn"
-          >Filters</button>
         </div>
         <div class="cks-top-right-tools">
           <button

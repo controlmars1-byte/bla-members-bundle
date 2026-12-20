@@ -53,6 +53,8 @@ test("landing arena keeps the 3D canvas and hides overlay labels", async () => {
   assert.match(html, /#hero-canvas-shell > \.pointer-events-none/);
   assert.match(html, /display: none !important/);
   assert.match(html, /Interactive 3D Arena/);
+  assert.match(html, /Gold COURT KINGZ crown sitting on the basketball/);
+  assert.match(html, /SphereGeometry\(0\.62, 32, 32\)/);
   assert.match(html, /Click court to trigger bounce/);
   assert.match(html, /\$1\.50 min odds/);
   assert.doesNotMatch(html, /x1\.1 → x5\.0/);
@@ -249,4 +251,15 @@ test("dashboard challenge hashes open the Gemini 3D ladder Challenge Center", as
   } finally {
     await s.stop();
   }
+});
+
+test("props search toolbar puts Filters on the left and centers a half-width search field", () => {
+  const boardJs = readFileSync(join(ROOT, "site/court-kings/board.js"), "utf8");
+  const boardCss = readFileSync(join(ROOT, "site/court-kings/board.css"), "utf8");
+  const row = boardJs.match(/<div class="cks-search-filter-row">[\s\S]*?<\/div>\s*<\/div>/);
+  assert.ok(row, "search/filter toolbar");
+  assert.ok(row[0].indexOf("ck-top-filters-btn") < row[0].indexOf("cks-search-wrap"), "Filters sits left of search");
+  assert.match(boardCss, /\.cks-search-filter-row \{[\s\S]*grid-template-columns: auto minmax\(0, 1fr\);/);
+  assert.match(boardCss, /\.cks-search-filter-row \.cks-search-wrap \{[\s\S]*width: min\(50%, calc\(100% - 10\.5rem\)\);/);
+  assert.match(boardCss, /\.cks-search-filter-row \.cks-search-wrap \{[\s\S]*left: 50%;/);
 });

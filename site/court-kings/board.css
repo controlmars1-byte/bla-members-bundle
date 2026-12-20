@@ -1994,23 +1994,33 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 }
 
 .cks-search-filter-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   flex: 1 1 280px;
   min-width: 0;
+  position: relative;
+  min-height: 44px;
 }
 
 .cks-search-filter-row .cks-search-wrap {
-  flex: 1 1 0;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(50%, calc(100% - 10.5rem));
+  max-width: min(50%, calc(100% - 10.5rem));
+  flex: none;
   min-width: 0;
-  width: auto;
 }
 
 .cks-top-filters-btn {
   flex: 0 0 auto;
   min-height: 44px;
   padding: 0 13px;
+  justify-self: start;
+  position: relative;
+  z-index: 1;
 }
 
 .cks-top-right-tools {
@@ -2064,6 +2074,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 @media (max-width: 560px) {
   .cks-search-filter-row {
     flex: 1 1 100%;
+    width: 100%;
   }
   .cks-top-right-tools {
     width: 100%;

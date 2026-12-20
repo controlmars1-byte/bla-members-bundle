@@ -1,5 +1,17 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Rocket Ladder completion badges, compact reviews, crowned 3D basketball, and a compact centered Props search bar). Keep this file current: update it in the same PR as your change.
+
+## Rocket Ladder completion badges, combined ranking, and compact reviews — 20 Dec 2026
+
+- Rocket Ladder preview rows that have finished Level 10 show a gold `xN` badge next to `Level 10 — Legend`, counting full 10-level completions. Demo Legends use `x5`, `x4`, `x3`, `x2`, and `x1`.
+- Rocket Ladder rank uses a combined standing of ladder level, Level 10 repeat completions, and COURT KINGZ Coins. The landing Top 5 board and `/leaderboard` both show a one-line note that rankings combine Ladder Completions + COURT KINGZ Coins. Demo / Preview Leaderboard Entries labeling stays in place.
+- The landing reviews carousel is a compact swipe row of dark-glass cards with initials, `@username`, gold star ratings, and short quotes. Bulky Member Notes / Short Reviews / Preview Layout / Member Feedback Template headers are gone, and the reviews section has no sample caption.
+- Landing and `/leaderboard` top nav bars use `position: relative` so they stay at the top of the page and scroll away with the document.
+- The landing 3D hero keeps the basketball and adds a glowing gold crown sitting on top of it.
+- The landing hero KPI row keeps **Start with / 100 coins**. The former Progression card is now **Level 10 Target / 10,000 Coins**, and the last card is **Use Bot / Turn 10,000 Coins into Dollars**.
+- The Court Kings Props search/filter toolbar puts **Filters** on the left and centers the **Search players or teams** field at half its previous width.
+
 Last updated: 20 Dec 2026 (Three live Whop trial tiers: 24-hour free trial, Monthly 3-day trial, Yearly Season Pass 7-day trial). Keep this file current: update it in the same PR as your change.
 
 ## Three live Whop trial tiers — 20 Dec 2026
@@ -20,9 +32,9 @@ Last updated: 20 Dec 2026 (Landing refresh prep: pitch, staking, membership, rev
 - Public landing keeps the hero, Rocket Ladder preview, features, CTA, nav, and footer, and now also shows AI Tiffany’s published completed Rocket Ladder legs (Days 1–4 HIT) without changing official ladder data.
 - Landing and sign-in open with a side-by-side **AI Control Mode** vs **Professional Mode** split: AI filters trap/low-minute players and preps two-leg alt-line slips, while Professional Mode keeps manual singles, lines, players, and research.
 - The main-branch **AI Bet Prep** section stays on the landing page, with the Grok/ChatGPT/Claude prompt, 3-step setup, and Copy Prompt button.
-- New landing sections: anti-impulse pitch, Light/Medium/Aggressive staking modes with a High Risk Warning on Aggressive, registration plus the 24-Hour Free Trial, Monthly A$9.99, and Yearly A$99 Whop checkout, and a 14-card horizontal reviews carousel labeled `Preview Layout — Example Member Feedback Templates`.
-- Landing, Bot, and Challenge Center show compact Top 5 Rocket Ladder and Professional Bettors boards with `View Full Leaderboard →`. `/leaderboard` is the full scrollable page with both tabs and 32 demo/preview rows each, ranked Rocket Ladder by Levels 1–10 then coins. Footer includes `18+ Gamble Responsibly`.
-- This is a prep layout for Tiffany’s review. Placeholder reviews and demo leaderboard rows stay labeled until verified member quotes and live members take over.
+- New landing sections: anti-impulse pitch, Light/Medium/Aggressive staking modes with a High Risk Warning on Aggressive, registration plus the 24-Hour Free Trial, Monthly A$9.99, and Yearly A$99 Whop checkout, and a compact horizontal reviews carousel.
+- Landing, Bot, and Challenge Center show compact Top 5 Rocket Ladder and Professional Bettors boards with `View Full Leaderboard →`. `/leaderboard` is the full scrollable page with both tabs and 32 demo/preview rows each. Rocket Ladder ranks by combined Ladder Completions + COURT KINGZ Coins. Footer includes `18+ Gamble Responsibly`.
+- This is a prep layout for Tiffany’s review. Demo leaderboard rows stay labeled until live members take over.
 
 Last updated: 20 Dec 2026 (Landing-page sign-in and register, control modes, Monthly 3-day trial and Yearly Season Pass). Keep this file current: update it in the same PR as your change.
 
