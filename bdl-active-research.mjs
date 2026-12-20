@@ -2,6 +2,7 @@
 // No new odds, matchup grades, chart eligibility, posts, or persistent writes.
 import { derivePropEvidence, normalizePropMarket, propSummaryForCard } from './bdl-prop-stats.mjs';
 import { excludeProvenNbaAbsences, requestedAbsenceDates } from './bdl-nba-absence-verification.mjs';
+import {runChartRollout} from './bdl-chart-rollout.mjs';
 
 const code = x => typeof x==='string' && /^[A-Z]{2,3}$/.test(x);
 const id = x => Number.isSafeInteger(x)&&x>0;
@@ -168,7 +169,7 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
     if(typeof query.readOneChartShadow==='function'&&['pts','pra','pa','pr'].includes(c.market)&&evidence?.last5&&evidence.headToHead){
       const eligibleRows=normalized.filter(r=>r?.game?.postseason!==true&&r?.game?.postponed!==true&&
         !['preseason','playoffs','playin'].includes(r?.game?.season_type)&&r?.game?.ist_stage!=='Championship');
-      candidates.push({card:row,approvedSourceId:'balldontlie',rows:eligibleRows,
+      candidates.push({card:row,market:c.market,approvedSourceId:'balldontlie',rows:eligibleRows,
         target:{...b,verified:true,cardId:row.id,player:row.player,game:row.game,tipAt:new Date(c.tip).toISOString(),
           providerDate:game.date,homeTeamId:game.home_team.id,awayTeamId:game.visitor_team.id},
         coverage:{complete:true,scope:'same-season',endpoint:'/v1/stats',period:0,playerId:player.id,
@@ -188,10 +189,7 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
   const worker=async()=>{while(index<matched.length){const a=matched[index++];try{await one(a);}catch{ /* preserve old card */ }}};
   await Promise.all(Array.from({length:Math.max(1,Math.min(2,workerCount))},worker));
   if(candidates.length){
-    const c=candidates.sort((x,y)=>Date.parse(x.card.tipAEDT)-Date.parse(y.card.tipAEDT)||
-      x.card.id.localeCompare(y.card.id))[0];
-    // Fire after the stats are ready; an unavailable chart can't delay the cards.
-    const accept=typeof approveMemberChart==='function'?inputs=>{
+    const accept=typeof approveMemberChart==='function'?(inputs,c)=>{
       const fingerprint=cardFingerprint(c.card);
       if(!(Date.parse(c.card.tipAEDT)>Date.now())||c.card.shotChart)return;
       const e=output.get(c.card.id);
@@ -201,8 +199,8 @@ export async function collectVerifiedCards(cards,query,now,{maxCards=60,workerCo
       output.set(c.card.id,{...e,memberShotChart:shotChart});
       console.log('BALLDONTLIE AI Watching member chart: verified-overlay');
     }:undefined;
-    void Promise.resolve().then(()=>query.readOneChartShadow(c,accept))
-      .then(result=>console.log('BALLDONTLIE AI Watching chart sample: '+JSON.stringify(result)))
+    void Promise.resolve().then(()=>runChartRollout({candidates,accept,read:(c,a)=>query.readOneChartShadow(c,a),
+      log:r=>console.log('BALLDONTLIE AI Watching chart sample: '+JSON.stringify(r))}))
       .catch(()=>console.log('BALLDONTLIE AI Watching chart sample: unavailable'));
   }
   return result();
