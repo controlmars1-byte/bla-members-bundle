@@ -1,5 +1,14 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Challenge Center total coins follow the signed-in account bankroll). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center total coins — 20 Dec 2026
+
+- The Rocket Ladder / Challenge Center header total-coins pill reads the signed-in member’s current account bankroll from `GET /api/ladder/personal` (`bankroll`). A new member who starts with the default 500 coins sees `500.00` coins.
+- The previous hardcoded `7,220.00` / `balance = 7220` display is gone. Signed-out visitors do not see that figure as their balance; the pill stays hidden and the readout falls back to `Sign in`.
+- Live refresh reloads the same bankroll, so a later settings or settled-bet change updates the pill. Personal ladder stakes of 50 / 100 / 150 stay separate from this account total.
+- AI Tiffany Days 1–4 HIT legs, Whop sign-in, TV Mode pairing, nav, and leaderboards stay unchanged.
+
 Last updated: 20 Dec 2026 (TV Mode Pair a phone for signed-in members). Keep this file current: update it in the same PR as your change.
 
 ## TV Mode Pair a phone — 20 Dec 2026
