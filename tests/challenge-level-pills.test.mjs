@@ -43,7 +43,7 @@ async function startServer() {
   return { origin, stop };
 }
 
-test("challenge center source removes the bottom level pill strip and keeps climb controls", () => {
+test("challenge center source removes the bottom level pill strip and keeps the 3D arena beside the display-only picker", () => {
   const html = readFileSync(join(ROOT, "site/challenge-center.html"), "utf8");
   assert.doesNotMatch(html, /id="step-pills"/);
   assert.doesNotMatch(html, /class="step-pill/);
@@ -51,7 +51,8 @@ test("challenge center source removes the bottom level pill strip and keeps clim
   assert.match(html, /#step-pills,\s*\.step-pill \{\s*display: none !important;/);
   assert.match(html, /if \(!stepPillsEl\) return;/);
   assert.match(html, /id="ladder-canvas"/);
-  assert.match(html, /CLIMB TO LEVEL 6/);
+  assert.doesNotMatch(html, /id="btn-climb"/);
+  assert.match(html, /data-ladder-picker/);
   assert.doesNotMatch(html, /Move mouse to orbit 3D view/);
   assert.match(html, /id="hud-fps-tier"/);
   assert.match(html, /hudFpsTier/);
@@ -70,7 +71,8 @@ test("served challenge center page hides the numbered level selector pills", asy
     assert.equal(res.status, 200);
     assert.doesNotMatch(html, /id="step-pills"/);
     assert.doesNotMatch(html, /1\. Rookie/);
-    assert.match(html, /id="btn-climb"/);
+    assert.doesNotMatch(html, /id="btn-climb"/);
+    assert.match(html, /id="ladder-top-member"/);
     assert.match(html, /id="hud-level-status"/);
     assert.doesNotMatch(html, /Move mouse to orbit 3D view/);
     assert.match(html, /id="hud-fps-tier"/);
