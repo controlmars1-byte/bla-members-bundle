@@ -57,7 +57,7 @@ function cleanRemote(input, current) {
   else if (cmd === 'style' && ['f','c','d'].includes(value)) next.style = value;
   else if (cmd === 'sleep' && [0,15,30,60].includes(Number(value))) next.sleep = Number(value);
   else if (cmd === 'sound') next.sound = value === true || value === 'on' || value === 1;
-  else if (cmd === 'stream' && (value === 'lp' || value === 'prime' || value === null || value === 'off')) next.stream = value === 'off' ? null : value;
+  else if (cmd === 'stream' && (value === 'lp' || value === 'prime' || value === 'kayo' || value === null || value === 'off')) next.stream = value === 'off' ? null : value;
   else if (cmd === 'fullscreen') next.fullscreen = value === true || value === 'on' || value === 1;
   else if (cmd === 'refresh') next.refresh = (Number(next.refresh)||0) + 1;
   else if (cmd === 'quickSlip') next.quickSlip = (Number(next.quickSlip)||0) + 1;
@@ -104,7 +104,7 @@ export function createTvPairing({verifyMember,readList,origin,now=Date.now,codeg
       if (!row || row.stage !== 'paired' || !tokenOk(row.tv) || !tokenOk(row.phone) || typeof row.owner !== 'string' || !row.owner) continue;
       if (!Number.isFinite(row.until) || row.until <= t || rooms.has(row.tv) || phoneRooms.has(row.phone)) continue;
       const r = {tv:row.tv, owner:row.owner, code:null, codeUntil:0, until:row.until, stage:'paired', phone:row.phone,
-        sockets:new Set(), open:!!row.open, picks:Array.isArray(row.picks)?row.picks:[], revision:Number(row.revision)||0, remote:row.remote&&typeof row.remote==='object'?{...defaultRemote(),...row.remote}:defaultRemote()};
+        sockets:new Set(), phoneSockets:new Set(), open:!!row.open, picks:Array.isArray(row.picks)?row.picks:[], revision:Number(row.revision)||0, remote:row.remote&&typeof row.remote==='object'?{...defaultRemote(),...row.remote}:defaultRemote()};
       rooms.set(r.tv, r); phoneRooms.set(r.phone, r);
     }
   }
@@ -112,6 +112,7 @@ export function createTvPairing({verifyMember,readList,origin,now=Date.now,codeg
     rooms.delete(r.tv); invites.delete(r.code);
     if (r.phone) phoneRooms.delete(r.phone);
     for (const peer of r.sockets) peer.close(4001, 'Pairing ended');
+    for (const peer of r.phoneSockets || []) peer.close(4001, 'Pairing ended');
   }
   function scrub() {
     const t=now();
@@ -134,6 +135,17 @@ export function createTvPairing({verifyMember,readList,origin,now=Date.now,codeg
     return r;
   }
   function pairStatus(r) { return {stage:r.stage, open:r.open, revision:r.revision, expiresAt:r.until, remote:r.remote||defaultRemote()}; }
+  function applyTvDisplay(r, input) {
+    const next = {...(r.remote||defaultRemote())};
+    let changed = false;
+    if (['f','c','d'].includes(input?.style) && next.style !== input.style) { next.style = input.style; changed = true; }
+    if ([1,2,3,4,5,6].includes(Number(input?.view)) && next.view !== Number(input.view)) { next.view = Number(input.view); changed = true; }
+    if (['s','m','l'].includes(input?.size) && next.size !== input.size) { next.size = input.size; changed = true; }
+    if (!changed) return false;
+    next.revision = (Number(next.revision)||0) + 1;
+    r.remote = next;
+    return true;
+  }
   async function broadcast(r){
     await Promise.allSettled(Array.from(r.sockets,async ws=>{
       if(ws.readyState!==1)return;
@@ -142,6 +154,12 @@ export function createTvPairing({verifyMember,readList,origin,now=Date.now,codeg
       if(ws.bufferedAmount>65536){ws.terminate();return;}
       ws.send(JSON.stringify(publishable(r)), error=>{if(error)ws.terminate();});
     }));
+    const phonePayload = JSON.stringify({...pairStatus(r), tvOnline:r.sockets.size>0, remote:r.remote||defaultRemote()});
+    for (const ws of r.phoneSockets || []) {
+      if (ws.readyState !== 1) continue;
+      if (ws.bufferedAmount > 65536) { ws.terminate(); continue; }
+      ws.send(phonePayload, error => { if (error) ws.terminate(); });
+    }
   }
   async function handle(req,res,url) {
     try {
@@ -163,7 +181,7 @@ export function createTvPairing({verifyMember,readList,origin,now=Date.now,codeg
         for(let i=0;i<32;i++){const c=codegen();if(!reservations.has(c)){code=c;break;}}
         if(!code)fail(503,'PREVIEW_CAPACITY');
         const tv=opaque(),t=now(), r={tv,owner:member,code,codeUntil:t+inviteSpan,until:t+span,stage:'waiting',phone:null,
-          sockets:new Set(),open:false,picks:[],revision:0,remote:defaultRemote()};
+          sockets:new Set(),phoneSockets:new Set(),open:false,picks:[],revision:0,remote:defaultRemote()};
         reservations.set(code,t+span);invites.set(code,r);rooms.set(tv,r);
         const url=o+'/tv-connect#'+code;
         const qr=await QRCode.toDataURL(url,{errorCorrectionLevel:'M',margin:4,width:224});
@@ -179,10 +197,15 @@ export function createTvPairing({verifyMember,readList,origin,now=Date.now,codeg
         phoneRooms.set(r.phone,r);await persist();await broadcast(r);
         return send(res,200,{phone:r.phone,...pairStatus(r),remote:r.remote});
       }
-      if(action==='tv-state'||action==='approve'||action==='end'){
+      if(action==='tv-state'||action==='approve'||action==='end'||action==='tv-sync'){
         const r=requireRoom(rooms.get(tvKey(req)),member,'tv');
         if(action==='tv-state')return send(res,200,publishable(r), r.stage==='paired'?{'set-cookie':certCookie(r.tv,o)}:undefined);
         if(action==='end'){release(r);await persist();return send(res,200,{ended:true},{'set-cookie':certCookie('',o)});}
+        if(action==='tv-sync'){
+          if(r.stage!=='paired')fail(409,'AWAITING_TV_CONFIRMATION');
+          if(applyTvDisplay(r,b)){await persist();await broadcast(r);}
+          return send(res,200,publishable(r),{'set-cookie':certCookie(r.tv,o)});
+        }
         if(r.stage==='paired')return send(res,200,pairStatus(r),{'set-cookie':certCookie(r.tv,o)});
         if(r.stage!=='pending'||r.codeUntil<=now())fail(410,'CODE_NOT_AVAILABLE');
         r.stage='paired';r.until=now()+pairedSpan;await persist();await broadcast(r);return send(res,200,pairStatus(r),{'set-cookie':certCookie(r.tv,o)});
@@ -235,11 +258,35 @@ export function createTvPairing({verifyMember,readList,origin,now=Date.now,codeg
     if(socketServer)return;
     socketServer=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
     const onUpgrade=async(req,raw,head)=>{
-      if(req.url!==PREFIX+'socket'){raw.destroy();return;}
+      const phoneUpgrade = req.url===PREFIX+'phone-socket';
+      if(req.url!==PREFIX+'socket' && !phoneUpgrade){raw.destroy();return;}
       try {
         if(!fitRequest(req,origin?.()))fail(403,'BAD_ORIGIN');
         const member=await verifyMember(req);
         await restore();
+        if(phoneUpgrade){
+          if(typeof member!=='string'||!member)fail(401,'MEMBER_SIGN_IN_REQUIRED');
+          if(raw.destroyed)return;
+          socketServer.handleUpgrade(req,raw,head,ws=>{
+            let room=null, authed=false;
+            ws.tvAlive=true;ws.memberCheck=()=>verifyMember(req);
+            ws.on('pong',()=>{ws.tvAlive=true;});
+            ws.on('close',()=>{if(room)room.phoneSockets?.delete(ws);});
+            allowSocketError(ws);
+            ws.on('message',async data=>{
+              if(authed){ws.close(1008,'Read-only remote');return;}
+              try{
+                const body=JSON.parse(String(data));
+                const r=requireRoom(phoneRooms.get(tokenOk(body?.phone)?body.phone:''),member,'phone');
+                if(!r.phoneSockets)r.phoneSockets=new Set();
+                if(r.phoneSockets.size>=3){ws.close(1013,'Retry later');return;}
+                room=r;authed=true;r.phoneSockets.add(ws);
+                ws.send(JSON.stringify({...pairStatus(r), tvOnline:r.sockets.size>0, remote:r.remote||defaultRemote()}));
+              }catch{ws.close(4001,'Pairing ended');}
+            });
+          });
+          return;
+        }
         const r=requireRoom(rooms.get(tvKey(req)),member,'tv');
         if(r.sockets.size>=3)fail(429,'RETRY_LATER');
         if(raw.destroyed)return;
@@ -258,14 +305,14 @@ export function createTvPairing({verifyMember,readList,origin,now=Date.now,codeg
     server.on('upgrade',onUpgrade);
     timer=setInterval(async()=>{
       scrub();
-      for(const r of rooms.values())for(const peer of r.sockets){
+      for(const r of rooms.values())for(const peer of [...r.sockets, ...(r.phoneSockets||[])]){
         if(peer.readyState!==1)continue;
         if(!peer.tvAlive){peer.terminate();continue;}
         peer.tvAlive=false;peer.ping(undefined,error=>{if(error)peer.terminate();});
-        try {if(await peer.memberCheck()!==r.owner){r.sockets.delete(peer);peer.close(4001,'Pairing ended');}}catch{peer.terminate();}
+        try {if(await peer.memberCheck()!==r.owner){r.sockets.delete(peer);r.phoneSockets?.delete(peer);peer.close(4001,'Pairing ended');}}catch{peer.terminate();}
       }
     },15000);timer.unref();
-    server.once('close',()=>{clearInterval(timer);server.off('upgrade',onUpgrade);for(const r of rooms.values()){for(const peer of r.sockets)peer.close(4001,'Pairing ended');r.sockets.clear();}socketServer.close();});
+    server.once('close',()=>{clearInterval(timer);server.off('upgrade',onUpgrade);for(const r of rooms.values()){for(const peer of r.sockets)peer.close(4001,'Pairing ended');r.sockets.clear();for(const peer of r.phoneSockets||[])peer.close(4001,'Pairing ended');r.phoneSockets?.clear();}socketServer.close();});
   }
   return {handle,install,matches:path=>path.startsWith(PREFIX)};
 }

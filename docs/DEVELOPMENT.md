@@ -1,5 +1,15 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (TV Mode phone remote 3D UI and live Arena/Pro/Glass sync). Keep this file current: update it in the same PR as your change.
+
+## TV Mode phone remote 3D UI — 20 Dec 2026
+
+- `/tv-connect` is a Court Kingz 3D phone remote. The top **Watch** box opens Prime Video, Kayo Sports, and NBA League Pass on the phone and still sends the matching stream command to the paired TV.
+- Unpaired pairing is a compact code field and **Connect** button. Descriptive helper paragraphs are removed from the phone remote.
+- Remote keys are centered, raised 3D controls with press-down feedback. Arena, Pro, and Glass restyle the remote chassis.
+- TV Mode publishes `style` / view / size through `POST /api/tv-pairing/tv-sync` when those values change on the TV. The phone applies the matching 3D theme from `phone-state` polling and the `/api/tv-pairing/phone-socket` push, including the first paired load.
+- Pairing, phone-only Disconnect, Views 1–6, size, Refresh, Fullscreen, Exit TV Mode, sleep timer, HIT Sound, and Quick-slip stay in place. The View 2 Ladder Split watch box from main and AI Tiffany Days 1–4 HIT legs stay unchanged.
+
 Last updated: 20 Dec 2026 (TV Mode View 2 Ladder Split watch box). Keep this file current: update it in the same PR as your change.
 
 ## TV Mode View 2 Ladder Split watch box — 20 Dec 2026

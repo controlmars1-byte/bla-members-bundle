@@ -6414,4 +6414,71 @@ html .cks-table .cks-prop-line,
   }
 }
 
+/* Signed-in Pro board: let the player identity and stats share a readable table.
+   Base the panel decision on the board itself (the member shell also consumes width). */
+@media (min-width: 761px) {
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table-wrap {
+    overflow-x: auto !important;
+  }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table {
+    min-width: 42rem;
+  }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table th:first-child { width: 3.75rem; }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table th:nth-child(3) { width: 4.25rem; }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table th:last-child { width: 4.75rem; }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table th:nth-child(2),
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table td:nth-child(2) {
+    width: 42%;
+  }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table .cks-player-name {
+    flex-wrap: wrap !important;
+    gap: 3px 6px;
+    overflow: visible !important;
+    white-space: normal !important;
+  }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) {
+    flex: 0 0 100%;
+    font: 600 1rem/1.3 "Inter Variable", Inter, system-ui, sans-serif;
+    letter-spacing: normal;
+    text-transform: none;
+    overflow: visible !important;
+    white-space: normal !important;
+    text-overflow: clip !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+  }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table .cks-player-name > small { font-size: 0.8125rem; font-weight: 500; }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-filters-portal .cks-drawer.is-mobile-open .cks-drawer-close-desktop { display: inline-flex; }
+  .cks-table .cks-pro-name-link {
+    appearance: none;
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    overflow-wrap: inherit;
+    cursor: pointer;
+  }
+  .cks-table .cks-pro-name-link:hover { text-decoration: underline; }
+  .cks-table .cks-pro-name-link:focus-visible { outline: 2px solid var(--cks-gold); outline-offset: 2px; }
+}
 
+@media (min-width: 1161px) {
+  html.ck-auth-on[data-ck-mode="pro"] .cks-board-body {
+    container: ck-pro-board / inline-size;
+  }
+  @container ck-pro-board (max-width: 84rem) {
+    html.ck-auth-on[data-ck-mode="pro"] .cks-grid { grid-template-columns: minmax(196px, 240px) minmax(0, 1fr); }
+    html.ck-auth-on[data-ck-mode="pro"] .cks-grid > .cks-drawer { display: none; }
+  }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-filters-portal > .cks-drawer.is-mobile-open {
+    inset: 0 0 0 auto !important;
+    width: min(34rem, 100vw) !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--cks-panel);
+    box-shadow: var(--cks-3d-panel), 0 0 0 100vmax rgb(0 0 0 / 54%);
+  }
+}

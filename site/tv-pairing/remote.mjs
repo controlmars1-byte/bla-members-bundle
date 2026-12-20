@@ -8,7 +8,22 @@ const SLEEPS = [0,15,30,60];
 const STREAMS = {
   lp:{name:'NBA League Pass',url:'https://www.nba.com/watch/league-pass-stream'},
   prime:{name:'NBA on Prime Video',url:'https://www.primevideo.com/search/ref=atv_nb_sug?phrase=NBA'},
+  kayo:{name:'Kayo Sports',url:'https://kayosports.com.au/'},
 };
+export const WATCH_SERVICES = [
+  {id:'prime',label:'Prime Video',url:STREAMS.prime.url},
+  {id:'kayo',label:'Kayo',url:STREAMS.kayo.url},
+  {id:'lp',label:'League Pass',url:STREAMS.lp.url},
+];
+export function normalizeRemoteStyle(style) {
+  return style === 'c' || style === 'd' || style === 'f' ? style : 'f';
+}
+export function applyRemoteTheme(style) {
+  const next = normalizeRemoteStyle(style);
+  document.body?.setAttribute('data-remote-style', next);
+  document.documentElement.setAttribute('data-remote-style', next);
+  return next;
+}
 
 const node = (tag, label) => { const e = document.createElement(tag); if (label) e.textContent = label; return e; };
 function press(sel) { const el = document.querySelector(sel); if (el) { el.click(); return true; } return false; }
@@ -247,53 +262,102 @@ export function mountTvRemote() {
   };
 }
 
+function pod(label, row) {
+  const wrap = node('div');
+  wrap.className = 'ck-remote-pod';
+  wrap.append(node('span', label), row);
+  wrap.firstChild.className = 'ck-pod-label';
+  return wrap;
+}
+
+export function mountWatchBox(root, { getPhone, call, onStatus }) {
+  const box = node('section');
+  box.className = 'ck-watch-box';
+  box.setAttribute('data-testid', 'ck-watch-box');
+  const kicker = node('span', 'Watch');
+  kicker.className = 'ck-watch-kicker';
+  const row = node('div');
+  row.className = 'ck-watch-row';
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', 'Watch');
+  for (const svc of WATCH_SERVICES) {
+    const a = node('a', svc.label);
+    a.className = 'ck-watch-btn';
+    a.href = svc.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.dataset.service = svc.id;
+    a.addEventListener('click', () => {
+      const phone = getPhone?.();
+      if (!phone || !call) return;
+      call('remote', { phone, cmd: 'stream', value: svc.id }).catch(err => onStatus?.(err.message));
+    });
+    row.append(a);
+  }
+  box.append(kicker, row);
+  root.append(box);
+  return box;
+}
+
 export function mountPhoneRemote(root, { getPhone, call }) {
   const box = node('section');
   box.className = 'ck-phone-remote';
   box.hidden = true;
   box.setAttribute('data-testid', 'ck-phone-remote');
-  const title = node('h2', 'Phone Remote');
-  const note = node('p', 'Controls the paired TV live. Tracking only — no bets are placed.');
-  const views = node('div'); views.className = 'ck-remote-row'; views.setAttribute('role', 'group'); views.setAttribute('aria-label', 'TV views');
+  const head = node('div');
+  head.className = 'ck-remote-head';
+  const led = node('span');
+  led.className = 'ck-remote-led';
+  led.setAttribute('aria-hidden', 'true');
+  const title = node('h2', 'Remote');
+  head.append(led, title);
+  const views = node('div'); views.className = 'ck-remote-row ck-view-grid'; views.setAttribute('role', 'group'); views.setAttribute('aria-label', 'Views 1-6');
   const sizes = node('div'); sizes.className = 'ck-remote-row'; sizes.setAttribute('aria-label', 'Text size');
   const styles = node('div'); styles.className = 'ck-remote-row'; styles.setAttribute('aria-label', 'Colour style');
   const sleeps = node('div'); sleeps.className = 'ck-remote-row'; sleeps.setAttribute('aria-label', 'Sleep timer');
-  const actions = node('div'); actions.className = 'ck-remote-row';
+  const actions = node('div'); actions.className = 'ck-remote-row ck-remote-hero';
   const slip = node('div'); slip.className = 'ck-phone-quick-slip'; slip.hidden = true; slip.dataset.testid = 'ck-phone-quick-slip';
-  const status = node('p'); status.setAttribute('role', 'status');
+  const status = node('p'); status.className = 'ck-remote-status'; status.setAttribute('role', 'status');
+  let latestRevision = -1;
   const send = async (cmd, value) => {
     const phone = getPhone();
     if (!phone) return;
     try {
       const r = await call('remote', { phone, cmd, value });
+      if (getPhone() !== phone) return;
       paint(r.remote);
-      status.textContent = 'TV updated.';
-    } catch (e) { status.textContent = e.message; }
+      status.textContent = '';
+    } catch (e) { if (getPhone() === phone) status.textContent = e.message; }
   };
   for (const view of VIEWS) {
-    const b = node('button', String(view.n));
-    b.type = 'button'; b.dataset.view = String(view.n); b.title = 'View ' + view.n + ': ' + view.label;
+    const b = node('button');
+    b.type = 'button';
+    b.className = 'ck-view-key';
+    b.dataset.view = String(view.n);
+    b.title = 'View ' + view.n + ' ' + view.label;
+    b.setAttribute('aria-label', 'View ' + view.n + ' ' + view.label);
+    b.append(node('b', String(view.n)), node('span', view.label));
     b.onclick = () => send('view', view.n);
     views.append(b);
   }
-  views.append(node('small', '1 Slip · 2 Ladder · 3 Grid · 4 Focus · 5 Split · 6 Multi'));
   for (const size of SIZES) {
-    const b = node('button', size.label); b.type = 'button'; b.onclick = () => send('size', size.id); sizes.append(b);
+    const b = node('button', size.label); b.type = 'button'; b.className = 'ck-size-key'; b.dataset.size = size.id; b.onclick = () => send('size', size.id); sizes.append(b);
   }
   for (const style of STYLES) {
-    const b = node('button', style.label); b.type = 'button'; b.onclick = () => send('style', style.id); styles.append(b);
+    const b = node('button', style.label); b.type = 'button'; b.className = 'ck-style-key'; b.dataset.style = style.id; b.onclick = () => send('style', style.id); styles.append(b);
   }
   for (const mins of SLEEPS) {
-    const b = node('button', mins ? mins + 'm' : 'Off'); b.type = 'button'; b.onclick = () => send('sleep', mins); sleeps.append(b);
+    const b = node('button', mins ? mins + 'm' : 'Off'); b.type = 'button'; b.className = 'ck-sleep-key'; b.dataset.sleep = String(mins); b.onclick = () => send('sleep', mins); sleeps.append(b);
   }
-  const mk = (label, fn) => { const b = node('button', label); b.type = 'button'; b.onclick = fn; actions.append(b); return b; };
+  const mk = (label, fn, cls) => { const b = node('button', label); b.type = 'button'; if (cls) b.className = cls; b.onclick = fn; actions.append(b); return b; };
   mk('Refresh', () => send('refresh', true));
   mk('Fullscreen', () => send('fullscreen', true));
   mk('Exit full screen', () => send('fullscreen', false));
-  mk('Exit TV Mode', () => send('exit', true));
+  mk('Exit TV Mode', () => send('exit', true), 'ck-hero-exit');
   mk('NBA League Pass', () => send('stream', 'lp'));
   mk('NBA on Prime Video', () => send('stream', 'prime'));
-  const soundBtn = mk('Sound off', () => send('sound', soundBtn.dataset.on !== '1'));
+  mk('Kayo Sports', () => send('stream', 'kayo'));
+  const soundBtn = mk('HIT Sound', () => send('sound', soundBtn.dataset.on !== '1'), 'ck-sound-key');
   mk('Quick-slip', async () => {
     await send('quickSlip', true);
     try {
@@ -301,23 +365,41 @@ export function mountPhoneRemote(root, { getPhone, call }) {
       const pending = data.pendingSlot || (data.days || []).find(d => d.result === 'PENDING' || d.outcome === 'PENDING');
       slip.hidden = false;
       slip.replaceChildren(
-        node('h3', 'Current Rocket Ladder leg'),
-        node('p', pending ? ('Day ' + pending.day + ' · ' + ((pending.labels || pending.legs || []).join(' + ') || 'Pick pending')) : 'No current Rocket Ladder leg is published.'),
-        node('p', 'Days 1–4 stay HIT. Tracking only. This site never places bets.'),
+        node('h3', 'Quick-slip'),
+        node('p', pending ? ('Day ' + pending.day + ' · ' + ((pending.labels || pending.legs || []).join(' + ') || 'Pending')) : 'No current leg'),
       );
-    } catch { slip.hidden = false; slip.textContent = 'Could not load the current Rocket Ladder leg.'; }
-  });
-  box.append(title, note, node('h3', 'Views 1–6'), views, node('h3', 'Size'), sizes, node('h3', 'Style'), styles, node('h3', 'Sleep timer'), sleeps, actions, slip, status);
+    } catch { slip.hidden = false; slip.textContent = 'Ladder unavailable'; }
+  }, 'ck-hero-slip');
+  box.append(
+    head,
+    pod('Views 1–6', views),
+    pod('Size', sizes),
+    pod('Style', styles),
+    pod('Sleep', sleeps),
+    pod('TV', actions),
+    slip,
+    status,
+  );
   root.append(box);
   function paint(remote) {
     if (!remote) return;
+    if (Number.isSafeInteger(remote.revision)) {
+      if (remote.revision < latestRevision) return;
+      latestRevision = remote.revision;
+    }
+    applyRemoteTheme(remote.style);
+    led.classList.toggle('is-on', true);
     soundBtn.dataset.on = remote.sound ? '1' : '0';
-    soundBtn.textContent = remote.sound ? 'Sound on' : 'Sound off';
+    soundBtn.textContent = remote.sound ? 'HIT Sound On' : 'HIT Sound';
+    soundBtn.setAttribute('aria-pressed', String(!!remote.sound));
     for (const b of views.querySelectorAll('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.view) === remote.view));
+    for (const b of sizes.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.size === remote.size));
+    for (const b of styles.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.style === normalizeRemoteStyle(remote.style)));
+    for (const b of sleeps.querySelectorAll('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.sleep) === Number(remote.sleep || 0)));
   }
   return {
     show(remote) { box.hidden = false; paint(remote); },
-    hide() { box.hidden = true; slip.hidden = true; },
+    hide() { latestRevision = -1; box.hidden = true; slip.hidden = true; led.classList.remove('is-on'); },
     paint,
   };
 }
