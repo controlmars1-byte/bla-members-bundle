@@ -109,14 +109,14 @@ test("landing and sign-in source keep paid membership benefits and all three Who
   const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
   assert.match(accounts, /data-paid-membership/);
   assertBenefits(accounts);
-  assert.match(accounts, /Choose one of the three plans above/);
+  assert.match(accounts, /After you join, sign in with Whop/);
   assert.doesNotMatch(accounts, /ck-acc-plans/);
   assert.doesNotMatch(accounts, /data-membership-plan=/);
-  assert.match(accounts, /href="\/membership\/checkout\/trial-24h"/);
   assert.match(accounts, /href="\/membership\/checkout\/monthly"/);
   assert.match(accounts, /href="\/membership\/checkout\/season"/);
-  assert.match(accounts, /account-login-tab/);
-  assert.match(accounts, /account-signup-tab/);
+  assert.match(accounts, /Sign in with Whop/);
+  assert.doesNotMatch(accounts, /account-login-tab/);
+  assert.doesNotMatch(accounts, /account-signup-tab/);
   assert.doesNotMatch(accounts, /plan_HZ4SCbTGa16Ci/);
   assertNoOldPrices(accounts, "accounts.js");
 
