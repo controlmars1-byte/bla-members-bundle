@@ -62,8 +62,11 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     const html = await home.text();
     assert.equal(home.status, 200);
     assert.match(html, /foundations\/accounts\.js/);
+    assert.match(html, /id="account"/);
+    assert.match(html, /Choose Your Control Mode/);
     assert.doesNotMatch(html, /Log in with Whop|Sign in with Whop|whop-login|\/api\/auth\/whop/i);
-    const jsName = (html.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/) || [])[0];
+    const dashHtml = await (await fetch(s.origin + "/dashboard")).text();
+    const jsName = (dashHtml.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/) || [])[0];
     assert.ok(jsName, "compiled app is linked");
     const js = await (await fetch(s.origin + jsName)).text();
     assert.doesNotMatch(js, /whop/i);
@@ -78,7 +81,9 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     assert.match(accountsJs, /\/membership\/checkout\/monthly/);
     assert.match(accountsJs, /\/membership\/checkout\/season/);
     assert.match(accountsJs, /A\$9\.99 \/ month/);
-    assert.match(accountsJs, /A\$99 AUD/);
+    assert.match(accountsJs, /A\$99\/year/);
+    assert.match(accountsJs, /3-day free trial/);
+    assert.match(accountsJs, /Yearly Season Pass/);
     assert.doesNotMatch(accountsJs, /A\$79/);
     assert.doesNotMatch(accountsJs, /\$549/);
     assert.doesNotMatch(accountsJs, /Log in with Whop|Sign in with Whop|whop-login|\/api\/auth\/whop/i);

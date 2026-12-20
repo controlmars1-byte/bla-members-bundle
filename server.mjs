@@ -5969,16 +5969,16 @@ async function userFrom(req, cfg, nowSec) {
 }
 // Paid membership checkout. Swap both live Whop plans in this one server config:
 // WHOP_MONTHLY_CHECKOUT_URL (default https://whop.com/checkout/plan_HZ4SCbTGa16Ci)
-// WHOP_SEASON_CHECKOUT_URL (default https://whop.com/checkout/plan_4V3Yv974Q1QZL)
+// WHOP_SEASON_CHECKOUT_URL (default https://whop.com/checkout/plan_gb2hOfVGp2CgH)
 // WHOP_PRODUCT_ID (default prod_ixtITiNH8FzLG)
-// WHOP_MONTHLY_PRICE (default A$9.99 / month) and WHOP_SEASON_PRICE (default A$99 AUD)
+// WHOP_MONTHLY_PRICE (default A$9.99 / month) and WHOP_SEASON_PRICE (default A$99/year)
 var CK_WHOP_PRODUCT_ID_DEFAULT = "prod_ixtITiNH8FzLG";
 var CK_WHOP_MONTHLY_PLAN_ID_DEFAULT = "plan_HZ4SCbTGa16Ci";
-var CK_WHOP_SEASON_PLAN_ID_DEFAULT = "plan_4V3Yv974Q1QZL";
+var CK_WHOP_SEASON_PLAN_ID_DEFAULT = "plan_gb2hOfVGp2CgH";
 var CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_HZ4SCbTGa16Ci";
-var CK_WHOP_SEASON_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_4V3Yv974Q1QZL";
+var CK_WHOP_SEASON_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_gb2hOfVGp2CgH";
 var CK_WHOP_MONTHLY_PRICE_DEFAULT = "A$9.99 / month";
-var CK_WHOP_SEASON_PRICE_DEFAULT = "A$99 AUD";
+var CK_WHOP_SEASON_PRICE_DEFAULT = "A$99/year";
 var CK_MEMBERSHIP_BENEFITS = ["AI's picks", "Access to the ladder challenge", "Coins"];
 function ckHttpsUrl(raw, fallback) {
   try {
@@ -6007,16 +6007,16 @@ function ckMembershipPlans() {
       checkoutUrl: monthlyUrl,
       checkoutPath: "/membership/checkout/monthly",
       priceLabel: String(process.env.WHOP_MONTHLY_PRICE || "").trim() || CK_WHOP_MONTHLY_PRICE_DEFAULT,
-      detail: "7-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month."
+      detail: "3-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month."
     },
     {
       id: "season",
-      name: "Season Pass",
+      name: "Yearly Season Pass",
       planId: String(process.env.WHOP_SEASON_PLAN_ID || "").trim() || ckPlanIdFromUrl(seasonUrl, CK_WHOP_SEASON_PLAN_ID_DEFAULT),
       checkoutUrl: seasonUrl,
       checkoutPath: "/membership/checkout/season",
       priceLabel: String(process.env.WHOP_SEASON_PRICE || "").trim() || CK_WHOP_SEASON_PRICE_DEFAULT,
-      detail: "Whole season, one-time."
+      detail: "Yearly Season Pass — A$99/year (7-day free trial, card required upfront)"
     }
   ];
 }
@@ -6042,7 +6042,7 @@ function ckMembershipGateOn() {
 }
 function ckMembershipDenied() {
   return json4(403, {
-    error: "Paid Court Kingz membership is required before you can sign in. Join Monthly or Season Pass on Whop first, then return here with the same email.",
+    error: "Paid Court Kingz membership is required before you can sign in. Join Monthly or Yearly Season Pass on Whop first, then return here with the same email.",
     membershipRequired: true,
     checkoutPath: "/membership/checkout/monthly",
     plans: ckMembershipPlans().map((plan) => ({ id: plan.id, name: plan.name, checkoutPath: plan.checkoutPath, priceLabel: plan.priceLabel }))
@@ -6340,7 +6340,7 @@ async function servePublicPage(req, res, head) {
   if (clean === "/membership/checkout/season") return redirectPublic(res, ckMembershipCheckoutUrl("season"));
   if (clean === "/sign-in" || clean === "/signup") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
-    return serveStatic("/index.html", req, res, head);
+    return serveStatic("/landing.html", req, res, head);
   }
   if (clean === "/dashboard") {
     return serveStatic("/index.html", req, res, head);

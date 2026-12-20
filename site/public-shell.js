@@ -229,7 +229,7 @@
         <li>Coins</li>
       </ul>
       <a class="ck-member-lock-cta" href="/membership/checkout/monthly">Start monthly trial · A$9.99 / month</a>
-      <a class="ck-member-lock-cta is-season" href="/membership/checkout/season">Join season pass · A$99 AUD</a>
+      <a class="ck-member-lock-cta is-season" href="/membership/checkout/season">Join yearly season pass · A$99/year</a>
       <a class="ck-member-lock-signin" href="/sign-in">Already a paid member? Sign in</a>
       <button type="button" class="ck-member-lock-close" data-lock-close>Keep browsing</button>
     </div>`;

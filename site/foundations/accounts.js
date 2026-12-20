@@ -90,12 +90,19 @@
     proto.__ckAccountsHooked = true;
   }
 
+  function landingAuthPage() {
+    const path = location.pathname.replace(/\/+$/, "") || "/";
+    return path === "/" || path === "/home" || path === "/landing" || path === "/sign-in" || path === "/signup" || path === "/login";
+  }
+
   function ensureUi() {
-    if ($("#ck-accounts")) return $("#ck-accounts");
-    const wrap = document.createElement("div");
+    if ($("#ck-accounts") && $("#ck-accounts").dataset.ready === "1") return $("#ck-accounts");
+    const existing = $("#ck-accounts");
+    const wrap = existing || document.createElement("div");
     wrap.id = "ck-accounts";
-    wrap.className = "ck-acc";
-    wrap.hidden = true;
+    wrap.className = landingAuthPage() ? "ck-acc ck-acc-inline" : "ck-acc";
+    wrap.hidden = !landingAuthPage();
+    wrap.dataset.ready = "1";
     wrap.innerHTML = `
       <div class="ck-acc-card" data-testid="account-gate">
         <div class="ck-acc-main">
@@ -141,6 +148,10 @@
           </form>
           <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
           <p class="ck-acc-foot">Passwords are stored as a salted hash. Your saved bets and settings stay with your account.</p>
+          <p class="ck-acc-checkout" data-acc-checkout hidden>
+            <a href="/membership/checkout/monthly" data-whop-checkout="monthly">Start monthly trial</a>
+            <a href="/membership/checkout/season" data-whop-checkout="season">Join yearly season pass</a>
+          </p>
         </div>
         <aside class="ck-acc-member" data-paid-membership data-testid="paid-membership">
           <p class="ck-acc-member-kicker">Paid membership</p>
@@ -151,24 +162,35 @@
             <li>Access to the ladder challenge</li>
             <li>Coins</li>
           </ul>
+          <div class="ck-acc-modes" data-control-modes>
+            <p class="ck-acc-member-kicker">Choose Your Control Mode</p>
+            <article>
+              <strong>AI Control</strong>
+              <p>Hand control over to COURT KINGZ AI to filter out trap players, pick disciplined two-leg alt-lines, and prep your slips while you simply check updates and track your progress.</p>
+            </article>
+            <article>
+              <strong>Professional Mode (Your Own Control)</strong>
+              <p>Keep full manual control — build your own singles, pick your own lines, and research your own stats directly inside the app.</p>
+            </article>
+          </div>
           <div class="ck-acc-plans">
             <article class="ck-acc-plan" data-membership-plan="monthly">
               <p class="ck-acc-plan-name">Monthly</p>
               <p class="ck-acc-plan-price" data-plan-price="monthly">A$9.99 / month</p>
-              <p class="ck-acc-plan-detail" data-plan-detail="monthly">7-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month.</p>
+              <p class="ck-acc-plan-detail" data-plan-detail="monthly">3-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month.</p>
               <a class="ck-acc-member-cta" href="/membership/checkout/monthly" data-whop-checkout="monthly" data-testid="paid-membership-monthly">Start monthly trial</a>
             </article>
             <article class="ck-acc-plan" data-membership-plan="season">
-              <p class="ck-acc-plan-name">Season Pass</p>
-              <p class="ck-acc-plan-price" data-plan-price="season">A$99 AUD</p>
-              <p class="ck-acc-plan-detail" data-plan-detail="season">Whole season, one-time.</p>
-              <a class="ck-acc-member-cta is-season" href="/membership/checkout/season" data-whop-checkout="season" data-testid="paid-membership-season">Join season pass</a>
+              <p class="ck-acc-plan-name">Yearly Season Pass</p>
+              <p class="ck-acc-plan-price" data-plan-price="season">A$99/year</p>
+              <p class="ck-acc-plan-detail" data-plan-detail="season">Yearly Season Pass — A$99/year (7-day free trial, card required upfront)</p>
+              <a class="ck-acc-member-cta is-season" href="/membership/checkout/season" data-whop-checkout="season" data-testid="paid-membership-season">Join yearly season pass</a>
             </article>
           </div>
           <p class="ck-acc-member-note">Checkout opens on Whop. Virtual coins have no cash value. After you join, sign in with the same email.</p>
         </aside>
       </div>`;
-    document.body.appendChild(wrap);
+    if (!existing) document.body.appendChild(wrap);
 
     const sync = document.createElement("div");
     sync.id = "ck-accounts-sync";
@@ -201,20 +223,25 @@
     $("[name=username]", wrap).required = false;
     $("[name=email]", wrap).required = signup;
     $("[data-acc-err]", wrap).hidden = true;
-    if (signup) history.replaceState(null, "", "/signup");
-    else if (location.pathname.replace(/\/+$/, "") === "/signup") history.replaceState(null, "", "/sign-in");
+    if (!landingAuthPage()) {
+      if (signup) history.replaceState(null, "", "/signup");
+      else if (location.pathname.replace(/\/+$/, "") === "/signup") history.replaceState(null, "", "/sign-in");
+    }
   }
 
-  function showError(msg) {
+  function showError(msg, membershipRequired) {
     const err = $("[data-acc-err]");
     err.hidden = !msg;
     err.textContent = msg || "";
+    const checkout = $("[data-acc-checkout]");
+    if (checkout) checkout.hidden = !membershipRequired;
   }
 
   function showGate(on) {
     const wrap = ensureUi();
+    const inline = landingAuthPage();
     wrap.hidden = !on;
-    document.documentElement.classList.toggle("ck-accounts-gate", on);
+    document.documentElement.classList.toggle("ck-accounts-gate", on && !inline);
     if (on) setMode(location.pathname.replace(/\/+$/, "") === "/signup" ? "signup" : "login");
   }
 
@@ -303,7 +330,7 @@
           });
         }
         if (!res.ok) {
-          showError(res.json.error || (mode === "signup" ? "Could not create that account." : "Could not sign in."));
+          showError(res.json.error || (mode === "signup" ? "Could not create that account." : "Could not sign in."), !!res.json.membershipRequired);
           submit.disabled = false;
           return;
         }
@@ -332,7 +359,10 @@
     } else {
       session = null;
       gateHeaderBell(false);
-      showGate(!publicApp);
+      showGate(landingAuthPage() || !publicApp);
+      if (landingAuthPage() && (path === "/sign-in" || path === "/signup" || location.hash === "#account")) {
+        document.getElementById("account")?.scrollIntoView({ block: "start" });
+      }
     }
   }
 

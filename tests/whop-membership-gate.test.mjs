@@ -183,6 +183,74 @@ test("non-members can view props and the ladder board, while coins, bets, slip, 
     assert.match(accounts, /AI's picks/);
     assert.match(accounts, /Access to the ladder challenge/);
     assert.match(accounts, /Coins/);
+    assert.match(accounts, /membershipRequired/);
+    assert.match(accounts, /data-acc-checkout/);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("landing sign-in and signup pages serve the Whop-gated form, block unpaid users, and let a paid member register", async () => {
+  const s = await startServer();
+  try {
+    for (const path of ["/", "/sign-in", "/signup"]) {
+      const html = await (await fetch(s.origin + path)).text();
+      assert.match(html, /id="account"/, path);
+      assert.match(html, /foundations\/accounts\.js/, path);
+      assert.match(html, /Choose Your Control Mode/, path);
+      assert.match(html, /A\$9\.99 \/ month/, path);
+      assert.match(html, /A\$99\/year/, path);
+    }
+
+    const blocked = await fetch(s.origin + "/api/auth/signup", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ email: "unpaid-landing@example.com", displayName: "Unpaid", password: "correct-horse" }),
+    });
+    assert.equal(blocked.status, 403);
+    const blockedJson = await blocked.json();
+    assert.equal(blockedJson.membershipRequired, true);
+    assert.match(blockedJson.error, /Paid Court Kingz membership is required/);
+    assert.equal(blockedJson.plans[0].checkoutPath, "/membership/checkout/monthly");
+    assert.equal(blockedJson.plans[1].checkoutPath, "/membership/checkout/season");
+
+    const paid = await postWebhook(s.origin, {
+      type: "membership.activated",
+      data: {
+        status: "trialing",
+        product_id: "prod_ixtITiNH8FzLG",
+        user: { email: "landing-member@example.com" },
+      },
+    });
+    assert.equal(paid.status, 200);
+
+    const created = await fetch(s.origin + "/api/auth/signup", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ email: "landing-member@example.com", displayName: "Landing Member", password: "correct-horse" }),
+    });
+    assert.equal(created.status, 201, await created.clone().text());
+    const cookie = s.cookieOf(created);
+    const dash = await fetch(s.origin + "/dashboard", { headers: { cookie } });
+    assert.equal(dash.status, 200);
+    assert.match(await dash.text(), /public-shell\.js/);
+
+    await fetch(s.origin + "/api/auth/logout", {
+      method: "POST",
+      headers: { origin: s.origin, cookie, "content-type": "application/json" },
+      body: "{}",
+    });
+
+    const login = await fetch(s.origin + "/api/auth/login", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ login: "landing-member@example.com", password: "correct-horse" }),
+    });
+    assert.equal(login.status, 200, await login.clone().text());
+    const loginCookie = s.cookieOf(login);
+    const signedIn = await fetch(s.origin + "/sign-in", { headers: { cookie: loginCookie }, redirect: "manual" });
+    assert.equal(signedIn.status, 302);
+    assert.equal(signedIn.headers.get("location"), "/dashboard");
   } finally {
     await s.stop();
   }
