@@ -101,3 +101,11 @@ test("user-facing WON and Won status labels display HIT while backend keys stay 
   assert.match(bot, /return "HIT"/);
   assert.match(ladder, /return "HIT"/);
 });
+
+test("Pro desktop and mobile prop rows show American and decimal odds together", () => {
+  const js = read("site/court-kings/board.js");
+  assert.match(js, /const formatOddsPair = row =>/);
+  assert.match(js, /if \(american && Number\.isFinite\(decimal\) && decimal > 1\) return `\$\{american\} – \$\{decimal\.toFixed\(2\)\}`;/);
+  assert.match(js, /const priceLabel = formatOddsPair\(r\);/);
+  assert.match(js, /const priceLabel = formatOddsPair\(r\) \|\| 'No price';/);
+});
