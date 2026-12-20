@@ -997,8 +997,6 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
             </div>
           </div>
 
-          <!-- All 10 compounding level cards -->
-          <div id="ladder-level-grid" class="mt-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3"></div>
         </div>
       </div>
     </section>
@@ -1450,7 +1448,6 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
 
     let selectedLevelIndex = 0;
     const tierStrip = document.getElementById('tier-strip');
-    const levelGrid = document.getElementById('ladder-level-grid');
     const previewIcon = document.getElementById('preview-icon');
     const previewLevelBadge = document.getElementById('preview-level-badge');
     const previewTierName = document.getElementById('preview-tier-name');
@@ -1463,7 +1460,6 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
     function selectLevel(idx) {
       selectedLevelIndex = idx;
       renderTierStrip();
-      renderLevelGrid();
       updatePreviewCard();
     }
 
@@ -1495,48 +1491,6 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
       });
     }
 
-    function renderLevelGrid() {
-      levelGrid.innerHTML = LADDER.map((t, idx) => {
-        const active = idx === selectedLevelIndex;
-        const oddsNote = t.odds > MIN_ODDS
-          ? 'Target above $1.50 to stay on pace'
-          : 'Minimum $1.50 odds';
-        return `
-          <button
-            type="button"
-            data-idx="${idx}"
-            class="ladder-level-card text-left rounded-2xl bg-slate-950/65 border p-3.5 ${
-              active ? 'ladder-level-card-active border-amber-400/70' : 'border-white/10 hover:border-emerald-400/40'
-            }"
-          >
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-400">Level ${t.level}</div>
-              <div class="text-[10px] font-bold uppercase tracking-wider ${t.climb ? 'text-amber-300' : 'text-slate-400'}">${t.climb ? 'Climb odds' : 'Base odds'}</div>
-            </div>
-            <div class="mt-3 grid grid-cols-1 gap-2">
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Min / Target Odds</div>
-                <div class="text-base font-black text-emerald-gradient tabular-nums">${formatOdds(t.odds)}</div>
-                <div class="text-[10px] text-slate-400 mt-0.5">${oddsNote}</div>
-              </div>
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Rollover Pot</div>
-                <div class="text-base font-black text-gold-gradient tabular-nums">${formatCoins(t.pot)} coins</div>
-              </div>
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Reward Unlocked</div>
-                <div class="text-sm font-black text-white">${t.reward}</div>
-              </div>
-            </div>
-          </button>
-        `;
-      }).join('');
-
-      levelGrid.querySelectorAll('button').forEach((btn) => {
-        btn.addEventListener('click', () => selectLevel(Number(btn.dataset.idx)));
-      });
-    }
-
     function updatePreviewCard() {
       const t = LADDER[selectedLevelIndex];
       previewIcon.textContent = t.icon;
@@ -1552,7 +1506,6 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
     }
 
     renderTierStrip();
-    renderLevelGrid();
     updatePreviewCard();
 
     // -----------------------------------------------------------------------
