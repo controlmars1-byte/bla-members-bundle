@@ -8,6 +8,7 @@
   const prepStatus = document.querySelector("[data-ladder-auto-prep-status]");
   const prepConfirmed = "Auto-preparation is off. You’re still following.";
   let followReadRevision = 0;
+  let ladderDaysReadRevision = 0;
   const active = document.querySelector("[data-follow-preference]");
   const prefStatus = document.querySelector("[data-ladder-preference-status]");
   const potPanel = document.getElementById("follow-pot-panel");
@@ -203,6 +204,7 @@
   }
 
   async function refreshSelectedLadderDays() {
+    const revision = ++ladderDaysReadRevision;
     const source = picker && picker.querySelector('[name="ladder-view-source"]:checked')
       ? picker.querySelector('[name="ladder-view-source"]:checked').value : "tiffany_ai";
     const title = document.getElementById("ladder-days-title");
@@ -218,6 +220,7 @@
         return;
       }
       const result = await json("/api/public/follow-card?id=" + encodeURIComponent(memberId));
+      if (revision !== ladderDaysReadRevision) return;
       if (!result.ok) {
         if (help) help.textContent = "Member ladder is unavailable right now. No results were filled in.";
         const { buildLadderDaySlots } = await import("./ladder-days.mjs");
