@@ -122,10 +122,10 @@ html.ck-member-signed-in header nav a[data-nav="home"] { display: none !importan
   padding: 12px 20px;
   border: 0;
   border-bottom: 0;
-  background: transparent;
+  background: rgba(7, 14, 11, 0.88);
   box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   pointer-events: auto;
 }
 .ck-page-nav a,
@@ -206,12 +206,12 @@ html.ck-member-signed-in header nav a[data-nav="home"] { display: none !importan
 .ck-main-nav > .ck-nav-bar { width: 100%; }
 header.ck-main-nav:not(.ck-page-nav):not(#ck-public-nav) {
   padding: 0;
-  background: transparent;
+  background: rgba(7, 14, 11, 0.88);
   border: 0;
   border-bottom: 0;
   box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 .ck-profile-chip,
 .ck-public-signin,
@@ -240,10 +240,10 @@ body:has(.mb-top) .ck-float-profile {
   justify-content: space-between !important;
   margin: 0 !important;
   border: 0 !important;
-  background: transparent !important;
+  background: rgba(7, 14, 11, 0.88) !important;
   box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
 }
 
 @media (min-width: 901px) {
@@ -352,6 +352,14 @@ body:has(.mb-top) .ck-float-profile {
   [data-wallet-pill],
   [data-sign-out] { display: none !important; }
   .ck-profile-name { max-width: 72px; }
-  header.ck-main-nav { position: sticky; }
+  header.ck-main-nav { position: sticky; top: 0; }
   html.ck-accounts-gate .ck-acc { padding-top: 76px; }
+}
+
+/* Viewport scrolling so the top menu can stick; body overflow would trap sticky. */
+html {
+  overflow-x: clip;
+}
+body {
+  overflow-x: visible;
 }

@@ -1,5 +1,14 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Sticky top menu bar on scroll). Keep this file current: update it in the same PR as your change.
+
+## Sticky top menu — 20 Dec 2026
+
+- The shared Court Kingz top menu stays pinned with `position: sticky; top: 0` on landing, sign-in, Challenge Center, Leaderboard, Bot, Hub, Profile, Settings, and the Props dashboard, on desktop and mobile.
+- The bar uses `z-index: 520` so it sits above page cards and tables and below membership, profile-setup, and other modal overlays. A frosted dark backdrop (`rgba(7, 14, 11, 0.88)` with blur) keeps scrolled content from showing through the links.
+- Page overflow that previously trapped sticky positioning now stays on the viewport: `html` clips horizontal spill and `body` no longer uses `overflow-x: hidden`. Landing and `/leaderboard` no longer force the top menu to `position: relative`.
+- Nav items, sign-in, membership, Props data, and AI Tiffany’s completed Days 1–4 HIT Rocket Ladder legs stay unchanged. The Hub tab remains hidden until the Hub view is fixed.
+
 Last updated: 20 Dec 2026 (Hub tab hidden until the Hub view is fixed). Keep this file current: update it in the same PR as your change.
 
 ## Hub tab hidden — 20 Dec 2026
