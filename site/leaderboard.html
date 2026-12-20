@@ -17,6 +17,10 @@
       --card-border: rgba(52, 211, 153, 0.18);
     }
     * { box-sizing: border-box; }
+    header.ck-page-nav {
+      position: relative !important;
+      top: auto !important;
+    }
     body {
       margin: 0;
       font-family: 'Inter', sans-serif;
@@ -80,6 +84,20 @@
       background: linear-gradient(90deg, rgba(52, 211, 153, 0.16), rgba(245, 185, 66, 0.10), rgba(52, 211, 153, 0.04));
       border-left: 3px solid #34d399;
     }
+    .lb-complete-mult {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(250, 204, 21, 0.58);
+      background: rgba(250, 204, 21, 0.16);
+      color: #facc15;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      vertical-align: middle;
+    }
     .full-lb-scroll { max-height: min(72vh, 860px); overflow: auto; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #070e0b; }
@@ -115,7 +133,7 @@
         </div>
         <span class="preview-badge" data-lb-demo-badge>Demo / Preview Leaderboard Entries</span>
       </div>
-      <p class="text-sm text-slate-300 mt-3">Top 20 members ranked by Ladder Challenge completion (Levels 1–10). Scroll past 20 to see 30th and beyond. Coins break Rocket Ladder ties. Professional Bettors rank by units, then coins.</p>
+      <p class="text-sm text-slate-300 mt-3">Rocket Ladder rankings combine Ladder Completions + COURT KINGZ Coins. Scroll past 20 to see 30th and beyond. Professional Bettors rank by units, then coins.</p>
       <div class="lb-tabs mt-4" role="tablist" aria-label="Full leaderboard boards">
         <button type="button" class="lb-tab is-on" role="tab" aria-selected="true" data-lb-tab="rocket">Rocket Ladder</button>
         <button type="button" class="lb-tab" role="tab" aria-selected="false" data-lb-tab="pro">Professional Bettors</button>
@@ -125,7 +143,7 @@
     <section class="glass-card rounded-2xl overflow-hidden lb-board" data-lb-board="rocket">
       <div class="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-sm font-black uppercase tracking-wider text-white">Rocket Ladder</h2>
-        <span class="text-[11px] font-semibold text-emerald-300">Ranked by Levels 1–10, then coins</span>
+        <span class="text-[11px] font-semibold text-emerald-300">Rankings combine Ladder Completions + COURT KINGZ Coins</span>
       </div>
       <div class="full-lb-scroll overflow-x-auto">
         <table class="w-full text-left border-collapse min-w-[680px]">

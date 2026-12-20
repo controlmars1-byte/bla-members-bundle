@@ -1,5 +1,30 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Rocket Ladder completion badges, compact reviews, crowned 3D basketball, and a compact centered Props search bar). Keep this file current: update it in the same PR as your change.
+
+## Rocket Ladder completion badges, combined ranking, and compact reviews — 20 Dec 2026
+
+- Rocket Ladder preview rows that have finished Level 10 show a gold `xN` badge next to `Level 10 — Legend`, counting full 10-level completions. Demo Legends use `x5`, `x4`, `x3`, `x2`, and `x1`.
+- Rocket Ladder rank uses a combined standing of ladder level, Level 10 repeat completions, and COURT KINGZ Coins. The landing Top 5 board and `/leaderboard` both show a one-line note that rankings combine Ladder Completions + COURT KINGZ Coins. Demo / Preview Leaderboard Entries labeling stays in place.
+- The landing reviews carousel is a compact swipe row of dark-glass cards with initials, `@username`, gold star ratings, and short quotes. Bulky Member Notes / Short Reviews / Preview Layout / Member Feedback Template headers are gone, and the reviews section has no sample caption.
+- Landing and `/leaderboard` top nav bars use `position: relative` so they stay at the top of the page and scroll away with the document.
+- The landing 3D hero keeps the basketball and adds a glowing gold crown sitting on top of it.
+- The landing hero KPI row keeps **Start with / 100 coins**. The former Progression card is now **Level 10 Target / 10,000 Coins**, and the last card is **Use Bot / Turn 10,000 Coins into Dollars**.
+- The Court Kings Props search/filter toolbar puts **Filters** on the left and centers the **Search players or teams** field at half its previous width.
+
+Last updated: 20 Dec 2026 (Three live Whop trial tiers: 24-hour free trial, Monthly 3-day trial, Yearly Season Pass 7-day trial). Keep this file current: update it in the same PR as your change.
+
+## Three live Whop trial tiers — 20 Dec 2026
+
+- Landing, `/sign-in`, `/signup`, paid-feature lock prompts, and `GET /api/membership` now show all 3 clean live Whop tiers on product `prod_ixtITiNH8FzLG`.
+- The membership section keeps one compact side-by-side row of those 3 plan cards. Each card is a flex column and every CTA uses `margin-top: auto` with the same button height so the three checkout buttons share one baseline. The sign-in panel no longer repeats stacked Monthly and Yearly plan cards.
+- **24-Hour Free Trial (No Card Required)** — Free, 24 hours, no card required — limited to **1 day of AI's prop alert**. Checkout: `/membership/checkout/trial-24h` → `https://whop.com/checkout/plan_D5sWx7m44aqTI`.
+- **Monthly (3-Day Free Trial)** — A$9.99/mo, card required, A$0.00 due today — **3 days worth of AI Watching bets** (**Limited-time offer — first 100 clients only**). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled. Checkout: `/membership/checkout/monthly` → `https://whop.com/checkout/plan_eqnD51i2LEK8T`.
+- **Yearly Season Pass (7-Day Free Trial)** — A$99/yr, card required, A$0.00 due today — **7 days worth of AI Watching bets**. After 7 days, trial expires and card is charged A$99/yr unless cancelled. Checkout: `/membership/checkout/season` → `https://whop.com/checkout/plan_gb2hOfVGp2CgH`.
+- Checkout URLs and displayed prices stay in one server config in `server.mjs`: `WHOP_TRIAL_CHECKOUT_URL`, `WHOP_MONTHLY_CHECKOUT_URL`, `WHOP_SEASON_CHECKOUT_URL`, `WHOP_PRODUCT_ID`, `WHOP_TRIAL_PRICE`, `WHOP_MONTHLY_PRICE`, and `WHOP_SEASON_PRICE`.
+- Whop membership verification accepts active memberships from `plan_D5sWx7m44aqTI`, `plan_eqnD51i2LEK8T`, and `plan_gb2hOfVGp2CgH`, plus existing `plan_HZ4SCbTGa16Ci` if a test member already holds it.
+- Everything else on `main` stays in place: AI Tiffany’s completed Days 1–4 HIT Rocket Ladder legs, dual AI Control Mode vs Professional Mode, staking modes, 14-card preview reviews carousel, Top 5 and `/leaderboard`, AI Bet Prep, `18+ Gamble Responsibly`, and Whop-gated signup/login.
+
 Last updated: 20 Dec 2026 (Landing refresh prep: pitch, staking, membership, reviews, compact Top 5, full /leaderboard). Keep this file current: update it in the same PR as your change.
 
 ## Landing refresh prep and full leaderboard — 20 Dec 2026
@@ -7,9 +32,9 @@ Last updated: 20 Dec 2026 (Landing refresh prep: pitch, staking, membership, rev
 - Public landing keeps the hero, Rocket Ladder preview, features, CTA, nav, and footer, and now also shows AI Tiffany’s published completed Rocket Ladder legs (Days 1–4 HIT) without changing official ladder data.
 - Landing and sign-in open with a side-by-side **AI Control Mode** vs **Professional Mode** split: AI filters trap/low-minute players and preps two-leg alt-line slips, while Professional Mode keeps manual singles, lines, players, and research.
 - The main-branch **AI Bet Prep** section stays on the landing page, with the Grok/ChatGPT/Claude prompt, 3-step setup, and Copy Prompt button.
-- New landing sections: anti-impulse pitch, Light/Medium/Aggressive staking modes with a High Risk Warning on Aggressive, registration plus Monthly A$9.99 and Yearly A$99 Whop checkout, and a 14-card horizontal reviews carousel labeled `Preview Layout — Example Member Feedback Templates`.
-- Landing, Bot, and Challenge Center show compact Top 5 Rocket Ladder and Professional Bettors boards with `View Full Leaderboard →`. `/leaderboard` is the full scrollable page with both tabs and 32 demo/preview rows each, ranked Rocket Ladder by Levels 1–10 then coins. Footer includes `18+ Gamble Responsibly`.
-- This is a prep layout for Tiffany’s review. Placeholder reviews and demo leaderboard rows stay labeled until verified member quotes and live members take over.
+- New landing sections: anti-impulse pitch, Light/Medium/Aggressive staking modes with a High Risk Warning on Aggressive, registration plus the 24-Hour Free Trial, Monthly A$9.99, and Yearly A$99 Whop checkout, and a compact horizontal reviews carousel.
+- Landing, Bot, and Challenge Center show compact Top 5 Rocket Ladder and Professional Bettors boards with `View Full Leaderboard →`. `/leaderboard` is the full scrollable page with both tabs and 32 demo/preview rows each. Rocket Ladder ranks by combined Ladder Completions + COURT KINGZ Coins. Footer includes `18+ Gamble Responsibly`.
+- This is a prep layout for Tiffany’s review. Demo leaderboard rows stay labeled until live members take over.
 
 Last updated: 20 Dec 2026 (Landing-page sign-in and register, control modes, Monthly 3-day trial and Yearly Season Pass). Keep this file current: update it in the same PR as your change.
 
@@ -18,12 +43,12 @@ Last updated: 20 Dec 2026 (Landing-page sign-in and register, control modes, Mon
 - The public landing page (`/`, `/home`, `/landing`) now has a **Paid membership** section with the Sign In and Register form on the same page. `/sign-in` and `/signup` serve that same landing page so visitors can read the product overview, pay on Whop, and sign in or register without leaving the page. Existing landing sections, tabs, routes, and native Court Kingz login stay in place.
 - The membership / sign-in info block also shows **Choose Your Control Mode**: **AI Control** (COURT KINGZ AI filters trap players, picks disciplined two-leg alt-lines, and preps slips) and **Professional Mode (Your Own Control)** (build your own singles, pick your own lines, and research your own stats). The overview also lists Light, Medium, and Aggressive staking modes.
 - Both paid membership blocks list the same three benefits: **AI's picks**, **Access to the ladder challenge**, and **Coins**. Virtual coins still have no cash value.
-- Both pages offer the two live Whop plans on product `prod_ixtITiNH8FzLG`: **Monthly — A$9.99 / month** with a 3-day free trial that is a **Limited-time offer — first 100 clients only** (card required upfront; A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month) and **Yearly Season Pass — A$99/year (7-day free trial, card required upfront)**.
-- Monthly CTAs go to `/membership/checkout/monthly` and Yearly Season Pass CTAs go to `/membership/checkout/season`. Those routes redirect to the Whop checkout URLs. Both URLs and displayed prices live in one server config in `server.mjs`: `WHOP_MONTHLY_CHECKOUT_URL` (default `https://whop.com/checkout/plan_HZ4SCbTGa16Ci`), `WHOP_SEASON_CHECKOUT_URL` (default `https://whop.com/checkout/plan_gb2hOfVGp2CgH`), `WHOP_PRODUCT_ID` (default `prod_ixtITiNH8FzLG`), `WHOP_MONTHLY_PRICE` (default `A$9.99 / month`), and `WHOP_SEASON_PRICE` (default `A$99/year`). `GET /api/membership` returns that offer.
+- Both pages offer the three live Whop plans on product `prod_ixtITiNH8FzLG`: **24-Hour Free Trial (No Card Required)** — Free, 24 hours, no card required — limited to 1 day of AI's prop alert; **Monthly (3-Day Free Trial)** — A$9.99/mo, card required, A$0.00 due today — 3 days worth of AI Watching bets (Limited-time offer — first 100 clients only); and **Yearly Season Pass (7-Day Free Trial)** — A$99/yr, card required, A$0.00 due today — 7 days worth of AI Watching bets.
+- 24-Hour Free Trial CTAs go to `/membership/checkout/trial-24h`, Monthly CTAs go to `/membership/checkout/monthly`, and Yearly Season Pass CTAs go to `/membership/checkout/season`. Those routes redirect to the Whop checkout URLs. The URLs and displayed prices live in one server config in `server.mjs`: `WHOP_TRIAL_CHECKOUT_URL` (default `https://whop.com/checkout/plan_D5sWx7m44aqTI`), `WHOP_MONTHLY_CHECKOUT_URL` (default `https://whop.com/checkout/plan_eqnD51i2LEK8T`), `WHOP_SEASON_CHECKOUT_URL` (default `https://whop.com/checkout/plan_gb2hOfVGp2CgH`), `WHOP_PRODUCT_ID` (default `prod_ixtITiNH8FzLG`), `WHOP_TRIAL_PRICE` (default `Free`), `WHOP_MONTHLY_PRICE` (default `A$9.99 / month`), and `WHOP_SEASON_PRICE` (default `A$99/year`). `GET /api/membership` returns that offer.
 - The landing page keeps the `#ai-bet-prep` section from `main` and the paid membership section together.
 - Whop login stays removed. Checkout is a payment link only; Court Kingz accounts still use `/api/auth/signup` and `/api/auth/login`.
-- Login and signup are Whop-gated. A visitor must first buy Monthly `plan_HZ4SCbTGa16Ci` or Yearly Season Pass `plan_gb2hOfVGp2CgH` on product `prod_ixtITiNH8FzLG`, then sign in with the same email. Unpaid accounts are blocked and pointed back to the paid membership CTAs. Approved admin/owner accounts in `ADMIN_EMAILS` still sign in.
-- Public visitors can still view the prop page and the ladder board. Coins, bets, Add to Slip, betting, and research stay locked, and a lock prompt sends non-members to the Whop Monthly or Yearly Season Pass checkout.
+- Login and signup are Whop-gated. A visitor must first join 24-Hour Free Trial `plan_D5sWx7m44aqTI`, Monthly `plan_eqnD51i2LEK8T`, or Yearly Season Pass `plan_gb2hOfVGp2CgH` on product `prod_ixtITiNH8FzLG`, then sign in with the same email. Existing `plan_HZ4SCbTGa16Ci` memberships still verify if a test member already holds that plan. Unpaid accounts are blocked and pointed back to the paid membership CTAs. Approved admin/owner accounts in `ADMIN_EMAILS` still sign in.
+- Public visitors can still view the prop page and the ladder board. Coins, bets, Add to Slip, betting, and research stay locked, and a lock prompt sends non-members to the Whop 24-Hour Free Trial, Monthly, or Yearly Season Pass checkout.
 - Render needs `WHOP_API_KEY` (membership lookup) and `WHOP_WEBHOOK_SECRET` (signed webhook at `POST /api/whop/webhook` for `membership.activated`, `membership.updated`, and `payment.succeeded`). Optional: `WHOP_ACCOUNT_ID` (default `biz_Nyls2heYiHLR5A`), `WHOP_PRODUCT_ID`. Local tests mark paid example emails with `WHOP_TEST_PAID_EMAILS`.
 
 ## Court Kings empty gap above My Progress — 19 Dec 2026

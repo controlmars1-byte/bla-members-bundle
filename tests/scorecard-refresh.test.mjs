@@ -25,7 +25,7 @@ test("scorecard loading placeholder is reserved for the first paint", () => {
   assert.match(boardJs, /if \(state\.subPage === 'scorecard'\) void loadScorecardData\(state\.scorecardDate\);/);
   assert.match(boardJs, /window\.addEventListener\('ck:live-refresh', onLiveRefresh\);/);
   assert.match(boardJs, /window\.removeEventListener\('ck:live-refresh', onLiveRefresh\);/);
-  assert.match(appJs, /board\.js\?v=player-dp-2x-type-118-nowrap-5-live-refresh-1-scorecard-stable-1/);
+  assert.match(appJs, /board\.js\?v=player-dp-2x-type-118-nowrap-5-live-refresh-1-scorecard-stable-1-search-filter-compact-1/);
 });
 
 test("rendered scorecard keeps results visible unless loading is explicitly requested", () => {

@@ -22,9 +22,13 @@ const env0 = {
   SESSION_SECRET: randomBytes(36).toString("base64url"),
 };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
-const MONTHLY_CHECKOUT = "https://whop.com/checkout/plan_HZ4SCbTGa16Ci";
+const TRIAL_CHECKOUT = "https://whop.com/checkout/plan_D5sWx7m44aqTI";
+const MONTHLY_CHECKOUT = "https://whop.com/checkout/plan_eqnD51i2LEK8T";
 const SEASON_CHECKOUT = "https://whop.com/checkout/plan_gb2hOfVGp2CgH";
 const BENEFITS = ["AI's picks", "Access to the ladder challenge", "Coins"];
+const TRIAL_COPY = "Free, 24 hours, no card required — limited to 1 day of AI's prop alert.";
+const MONTHLY_COPY = "A$9.99/mo, card required, A$0.00 due today — 3 days worth of AI Watching bets (Limited-time offer — first 100 clients only). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled.";
+const SEASON_COPY = "A$99/yr, card required, A$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged A$99/yr unless cancelled.";
 
 async function startServer(extra = {}) {
   const port = await freePort();
@@ -56,22 +60,38 @@ function assertNoOldPrices(text, label) {
   assert.doesNotMatch(text, /plan_uwomUxoOZ8UjB/, label);
 }
 
-test("landing and sign-in source keep paid membership benefits and both Whop plans", () => {
+function assertThreePlans(text, label) {
+  assert.match(text, /24-Hour Free Trial \(No Card Required\)/, label);
+  assert.match(text, /Monthly \(3-Day Free Trial\)/, label);
+  assert.match(text, /Yearly Season Pass \(7-Day Free Trial\)/, label);
+  assert.match(text, /Free, 24 hours, no card required — limited to 1 day of AI's prop alert/, label);
+  assert.match(text, /3 days worth of AI Watching bets/, label);
+  assert.match(text, /Limited-time offer — first 100 clients only/, label);
+  assert.match(text, /7 days worth of AI Watching bets/, label);
+  assert.match(text, /A\$0\.00 due today/, label);
+  assert.match(text, /href="\/membership\/checkout\/trial-24h"/, label);
+  assert.match(text, /href="\/membership\/checkout\/monthly"/, label);
+  assert.match(text, /href="\/membership\/checkout\/season"/, label);
+  assert.doesNotMatch(text, /plan_HZ4SCbTGa16Ci/, label);
+}
+
+test("landing and sign-in source keep paid membership benefits and all three Whop plans", () => {
   const landing = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   const membership = landing.match(/<section id="membership"[\s\S]*?<\/section>/);
   assert.ok(membership, "landing membership section");
   assert.match(membership[0], /Paid membership/);
   assertBenefits(membership[0]);
-  assert.match(membership[0], /Monthly/);
+  assertThreePlans(membership[0], "landing membership");
+  assert.equal((membership[0].match(/data-membership-plan="/g) || []).length, 3);
+  assert.equal((membership[0].match(/Start monthly trial/g) || []).length, 1);
+  assert.equal((membership[0].match(/Join yearly season pass/g) || []).length, 1);
+  assert.match(membership[0], /membership-plan-grid/);
+  assert.match(landing, /align-items: stretch/);
+  assert.match(landing, /\.membership-plan-card \{\s*display: flex;\s*flex-direction: column;/);
+  assert.match(landing, /\.membership-plan-cta \{\s*margin-top: auto;/);
   assert.match(membership[0], /A\$9\.99 \/ month/);
-  assert.match(membership[0], /3-day free trial/);
-  assert.match(membership[0], /Limited-time offer — first 100 clients only/);
-  assert.match(membership[0], /Yearly Season Pass/);
   assert.match(membership[0], /A\$99\/year/);
-  assert.match(membership[0], /7-day free trial, card required upfront/);
   assert.doesNotMatch(membership[0], /plan_4V3Yv974Q1QZL/);
-  assert.match(membership[0], /href="\/membership\/checkout\/monthly"/);
-  assert.match(membership[0], /href="\/membership\/checkout\/season"/);
   assert.match(membership[0], /id="account"/);
   assert.match(membership[0], /Choose Your Control Mode/);
   assert.match(membership[0], /AI Control/);
@@ -84,32 +104,36 @@ test("landing and sign-in source keep paid membership benefits and both Whop pla
   assert.match(landing, /id="leaderboard"/);
   assert.match(landing, /id="cta-banner"/);
   assert.match(landing, /\/membership\.js/);
+  assert.doesNotMatch(landing, /plan_HZ4SCbTGa16Ci/);
 
   const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
   assert.match(accounts, /data-paid-membership/);
   assertBenefits(accounts);
-  assert.match(accounts, /A\$9\.99 \/ month/);
-  assert.match(accounts, /A\$99\/year/);
-  assert.match(accounts, /3-day free trial/);
-  assert.match(accounts, /Limited-time offer — first 100 clients only/);
-  assert.match(accounts, /Yearly Season Pass/);
+  assert.match(accounts, /Choose one of the three plans above/);
+  assert.doesNotMatch(accounts, /ck-acc-plans/);
+  assert.doesNotMatch(accounts, /data-membership-plan=/);
+  assert.match(accounts, /href="\/membership\/checkout\/trial-24h"/);
   assert.match(accounts, /href="\/membership\/checkout\/monthly"/);
   assert.match(accounts, /href="\/membership\/checkout\/season"/);
   assert.match(accounts, /account-login-tab/);
   assert.match(accounts, /account-signup-tab/);
+  assert.doesNotMatch(accounts, /plan_HZ4SCbTGa16Ci/);
   assertNoOldPrices(accounts, "accounts.js");
 
   const server = readFileSync(join(ROOT, "server.mjs"), "utf8");
+  assert.match(server, /WHOP_TRIAL_CHECKOUT_URL/);
   assert.match(server, /WHOP_MONTHLY_CHECKOUT_URL/);
   assert.match(server, /WHOP_SEASON_CHECKOUT_URL/);
-  assert.match(server, /https:\/\/whop.com\/checkout\/plan_HZ4SCbTGa16Ci/);
+  assert.match(server, /https:\/\/whop.com\/checkout\/plan_D5sWx7m44aqTI/);
+  assert.match(server, /https:\/\/whop.com\/checkout\/plan_eqnD51i2LEK8T/);
   assert.match(server, /https:\/\/whop.com\/checkout\/plan_gb2hOfVGp2CgH/);
+  assert.match(server, /plan_HZ4SCbTGa16Ci/);
   assert.doesNotMatch(server, /plan_4V3Yv974Q1QZL/);
   assert.match(server, /prod_ixtITiNH8FzLG/);
   assertNoOldPrices(server, "server.mjs");
 });
 
-test("public membership API and checkout redirects use the two live Whop plans", async () => {
+test("public membership API and checkout redirects use the three live Whop plans", async () => {
   const s = await startServer();
   try {
     const offer = await fetch(s.origin + "/api/membership");
@@ -117,19 +141,28 @@ test("public membership API and checkout redirects use the two live Whop plans",
     const json = await offer.json();
     assert.equal(json.productId, "prod_ixtITiNH8FzLG");
     assert.deepEqual(json.benefits, BENEFITS);
-    assert.equal(json.plans.length, 2);
-    assert.equal(json.plans[0].id, "monthly");
-    assert.equal(json.plans[0].checkoutUrl, MONTHLY_CHECKOUT);
-    assert.equal(json.plans[0].planId, "plan_HZ4SCbTGa16Ci");
-    assert.equal(json.plans[0].priceLabel, "A$9.99 / month");
-    assert.match(json.plans[0].detail, /Limited-time offer — first 100 clients only/);
-    assert.match(json.plans[0].detail, /3-day free trial/);
-    assert.equal(json.plans[1].id, "season");
-    assert.equal(json.plans[1].checkoutUrl, SEASON_CHECKOUT);
-    assert.equal(json.plans[1].planId, "plan_gb2hOfVGp2CgH");
-    assert.equal(json.plans[1].priceLabel, "A$99/year");
-    assert.equal(json.plans[1].name, "Yearly Season Pass");
+    assert.equal(json.plans.length, 3);
+    assert.equal(json.plans[0].id, "trial-24h");
+    assert.equal(json.plans[0].checkoutUrl, TRIAL_CHECKOUT);
+    assert.equal(json.plans[0].planId, "plan_D5sWx7m44aqTI");
+    assert.equal(json.plans[0].priceLabel, "Free");
+    assert.equal(json.plans[0].checkoutPath, "/membership/checkout/trial-24h");
+    assert.equal(json.plans[0].detail, TRIAL_COPY);
+    assert.equal(json.plans[1].id, "monthly");
+    assert.equal(json.plans[1].checkoutUrl, MONTHLY_CHECKOUT);
+    assert.equal(json.plans[1].planId, "plan_eqnD51i2LEK8T");
+    assert.equal(json.plans[1].priceLabel, "A$9.99 / month");
+    assert.equal(json.plans[1].detail, MONTHLY_COPY);
+    assert.equal(json.plans[2].id, "season");
+    assert.equal(json.plans[2].checkoutUrl, SEASON_CHECKOUT);
+    assert.equal(json.plans[2].planId, "plan_gb2hOfVGp2CgH");
+    assert.equal(json.plans[2].priceLabel, "A$99/year");
+    assert.equal(json.plans[2].name, "Yearly Season Pass (7-Day Free Trial)");
+    assert.equal(json.plans[2].detail, SEASON_COPY);
 
+    const trial = await fetch(s.origin + "/membership/checkout/trial-24h", { redirect: "manual" });
+    assert.equal(trial.status, 302);
+    assert.equal(trial.headers.get("location"), TRIAL_CHECKOUT);
     const monthly = await fetch(s.origin + "/membership/checkout/monthly", { redirect: "manual" });
     assert.equal(monthly.status, 302);
     assert.equal(monthly.headers.get("location"), MONTHLY_CHECKOUT);
@@ -143,6 +176,7 @@ test("public membership API and checkout redirects use the two live Whop plans",
     const landing = await (await fetch(s.origin + "/")).text();
     assert.match(landing, /id="membership"/);
     assertBenefits(landing);
+    assert.match(landing, /href="\/membership\/checkout\/trial-24h"/);
     assert.match(landing, /href="\/membership\/checkout\/monthly"/);
     assert.match(landing, /href="\/membership\/checkout\/season"/);
     assertNoOldPrices(landing, "served landing");
@@ -160,22 +194,29 @@ test("public membership API and checkout redirects use the two live Whop plans",
   }
 });
 
-test("both Whop checkout URLs and prices can be swapped from one server config", async () => {
+test("all three Whop checkout URLs and prices can be swapped from one server config", async () => {
+  const trialUrl = "https://whop.com/checkout/plan_trialswap";
   const monthlyUrl = "https://whop.com/checkout/plan_monthlyswap";
   const seasonUrl = "https://whop.com/checkout/plan_seasonswap";
   const s = await startServer({
+    WHOP_TRIAL_CHECKOUT_URL: trialUrl,
     WHOP_MONTHLY_CHECKOUT_URL: monthlyUrl,
     WHOP_SEASON_CHECKOUT_URL: seasonUrl,
     WHOP_PRODUCT_ID: "prod_ixtITiNH8FzLG",
+    WHOP_TRIAL_PLAN_ID: "plan_trialswap",
     WHOP_MONTHLY_PLAN_ID: "plan_monthlyswap",
     WHOP_SEASON_PLAN_ID: "plan_seasonswap",
+    WHOP_TRIAL_PRICE: "Free",
     WHOP_MONTHLY_PRICE: "A$9.99 / month",
     WHOP_SEASON_PRICE: "A$99/year",
   });
   try {
     const json = await (await fetch(s.origin + "/api/membership")).json();
-    assert.equal(json.plans[0].checkoutUrl, monthlyUrl);
-    assert.equal(json.plans[1].checkoutUrl, seasonUrl);
+    assert.equal(json.plans[0].checkoutUrl, trialUrl);
+    assert.equal(json.plans[1].checkoutUrl, monthlyUrl);
+    assert.equal(json.plans[2].checkoutUrl, seasonUrl);
+    const trial = await fetch(s.origin + "/membership/checkout/trial-24h", { redirect: "manual" });
+    assert.equal(trial.headers.get("location"), trialUrl);
     const monthly = await fetch(s.origin + "/membership/checkout/monthly", { redirect: "manual" });
     assert.equal(monthly.headers.get("location"), monthlyUrl);
     const season = await fetch(s.origin + "/membership/checkout/season", { redirect: "manual" });

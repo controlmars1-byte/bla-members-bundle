@@ -65,7 +65,7 @@
   const track = document.getElementById("reviews-track");
   const scrollReviews = (dir) => {
     if (!track) return;
-    track.scrollBy({ left: dir * Math.max(240, track.clientWidth * 0.8), behavior: "smooth" });
+    track.scrollBy({ left: dir * Math.max(272, track.clientWidth * 0.8), behavior: "smooth" });
   };
   document.querySelector("[data-reviews-prev]")?.addEventListener("click", () => scrollReviews(-1));
   document.querySelector("[data-reviews-next]")?.addEventListener("click", () => scrollReviews(1));

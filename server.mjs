@@ -3484,6 +3484,8 @@ async function ckBuildPublicLeaderboards(kv2) {
         level: memberLevel,
         tier: names[memberLevel - 1],
         ladderTotal: 10,
+        coins,
+        completedLadders: completedRuns,
         followable: true,
       });
       if (memberLevel >= 7 && memberLevel <= 10) {
@@ -5967,18 +5969,27 @@ async function userFrom(req, cfg, nowSec) {
   if (!s2) return null;
   return { id: CK_ACCOUNT_PREFIX + s2.sub, email: s2.email ?? (s2.username ? "@" + s2.username : null), roles: s2.roles };
 }
-// Paid membership checkout. Swap both live Whop plans in this one server config:
-// WHOP_MONTHLY_CHECKOUT_URL (default https://whop.com/checkout/plan_HZ4SCbTGa16Ci)
+// Paid membership checkout. Swap the three live Whop plans in this one server config:
+// WHOP_TRIAL_CHECKOUT_URL (default https://whop.com/checkout/plan_D5sWx7m44aqTI)
+// WHOP_MONTHLY_CHECKOUT_URL (default https://whop.com/checkout/plan_eqnD51i2LEK8T)
 // WHOP_SEASON_CHECKOUT_URL (default https://whop.com/checkout/plan_gb2hOfVGp2CgH)
 // WHOP_PRODUCT_ID (default prod_ixtITiNH8FzLG)
-// WHOP_MONTHLY_PRICE (default A$9.99 / month) and WHOP_SEASON_PRICE (default A$99/year)
+// WHOP_TRIAL_PRICE (default Free), WHOP_MONTHLY_PRICE (default A$9.99 / month) and WHOP_SEASON_PRICE (default A$99/year)
+// Verification also accepts the previous monthly plan_HZ4SCbTGa16Ci if a test member already holds it.
 var CK_WHOP_PRODUCT_ID_DEFAULT = "prod_ixtITiNH8FzLG";
-var CK_WHOP_MONTHLY_PLAN_ID_DEFAULT = "plan_HZ4SCbTGa16Ci";
+var CK_WHOP_TRIAL_PLAN_ID_DEFAULT = "plan_D5sWx7m44aqTI";
+var CK_WHOP_MONTHLY_PLAN_ID_DEFAULT = "plan_eqnD51i2LEK8T";
 var CK_WHOP_SEASON_PLAN_ID_DEFAULT = "plan_gb2hOfVGp2CgH";
-var CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_HZ4SCbTGa16Ci";
+var CK_WHOP_LEGACY_MONTHLY_PLAN_ID_DEFAULT = "plan_HZ4SCbTGa16Ci";
+var CK_WHOP_TRIAL_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_D5sWx7m44aqTI";
+var CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_eqnD51i2LEK8T";
 var CK_WHOP_SEASON_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_gb2hOfVGp2CgH";
+var CK_WHOP_TRIAL_PRICE_DEFAULT = "Free";
 var CK_WHOP_MONTHLY_PRICE_DEFAULT = "A$9.99 / month";
 var CK_WHOP_SEASON_PRICE_DEFAULT = "A$99/year";
+var CK_WHOP_TRIAL_DETAIL_DEFAULT = "Free, 24 hours, no card required — limited to 1 day of AI's prop alert.";
+var CK_WHOP_MONTHLY_DETAIL_DEFAULT = "A$9.99/mo, card required, A$0.00 due today — 3 days worth of AI Watching bets (Limited-time offer — first 100 clients only). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled.";
+var CK_WHOP_SEASON_DETAIL_DEFAULT = "A$99/yr, card required, A$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged A$99/yr unless cancelled.";
 var CK_MEMBERSHIP_BENEFITS = ["AI's picks", "Access to the ladder challenge", "Coins"];
 function ckHttpsUrl(raw, fallback) {
   try {
@@ -5997,28 +6008,51 @@ function ckPlanIdFromUrl(checkoutUrl, fallback) {
   return fallback;
 }
 function ckMembershipPlans() {
+  const trialUrl = ckHttpsUrl(process.env.WHOP_TRIAL_CHECKOUT_URL, CK_WHOP_TRIAL_CHECKOUT_URL_DEFAULT);
   const monthlyUrl = ckHttpsUrl(process.env.WHOP_MONTHLY_CHECKOUT_URL, CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT);
   const seasonUrl = ckHttpsUrl(process.env.WHOP_SEASON_CHECKOUT_URL, CK_WHOP_SEASON_CHECKOUT_URL_DEFAULT);
   return [
     {
+      id: "trial-24h",
+      name: "24-Hour Free Trial (No Card Required)",
+      planId: String(process.env.WHOP_TRIAL_PLAN_ID || "").trim() || ckPlanIdFromUrl(trialUrl, CK_WHOP_TRIAL_PLAN_ID_DEFAULT),
+      checkoutUrl: trialUrl,
+      checkoutPath: "/membership/checkout/trial-24h",
+      priceLabel: String(process.env.WHOP_TRIAL_PRICE || "").trim() || CK_WHOP_TRIAL_PRICE_DEFAULT,
+      detail: CK_WHOP_TRIAL_DETAIL_DEFAULT
+    },
+    {
       id: "monthly",
-      name: "Monthly",
+      name: "Monthly (3-Day Free Trial)",
       planId: String(process.env.WHOP_MONTHLY_PLAN_ID || "").trim() || ckPlanIdFromUrl(monthlyUrl, CK_WHOP_MONTHLY_PLAN_ID_DEFAULT),
       checkoutUrl: monthlyUrl,
       checkoutPath: "/membership/checkout/monthly",
       priceLabel: String(process.env.WHOP_MONTHLY_PRICE || "").trim() || CK_WHOP_MONTHLY_PRICE_DEFAULT,
-      detail: "Limited-time offer — first 100 clients only. 3-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month."
+      detail: CK_WHOP_MONTHLY_DETAIL_DEFAULT
     },
     {
       id: "season",
-      name: "Yearly Season Pass",
+      name: "Yearly Season Pass (7-Day Free Trial)",
       planId: String(process.env.WHOP_SEASON_PLAN_ID || "").trim() || ckPlanIdFromUrl(seasonUrl, CK_WHOP_SEASON_PLAN_ID_DEFAULT),
       checkoutUrl: seasonUrl,
       checkoutPath: "/membership/checkout/season",
       priceLabel: String(process.env.WHOP_SEASON_PRICE || "").trim() || CK_WHOP_SEASON_PRICE_DEFAULT,
-      detail: "Yearly Season Pass — A$99/year (7-day free trial, card required upfront)"
+      detail: CK_WHOP_SEASON_DETAIL_DEFAULT
     }
   ];
+}
+function ckWhopAllowedPlanIds() {
+  const ids = ckMembershipPlans().map((plan) => plan.planId);
+  ids.push(String(process.env.WHOP_LEGACY_MONTHLY_PLAN_ID || "").trim() || CK_WHOP_LEGACY_MONTHLY_PLAN_ID_DEFAULT);
+  return new Set(ids.filter(Boolean));
+}
+function ckWhopPlanIdFromRow(row) {
+  if (!row || typeof row !== "object") return "";
+  const plan = row.plan;
+  const membershipPlan = row.membership && row.membership.plan;
+  return String(
+    row.plan_id || (typeof plan === "string" ? plan : plan && plan.id) || row.membership && (row.membership.plan_id || (typeof membershipPlan === "string" ? membershipPlan : membershipPlan && membershipPlan.id)) || ""
+  ).trim();
 }
 function ckMembershipOffer() {
   const plans = ckMembershipPlans();
@@ -6031,7 +6065,7 @@ function ckMembershipOffer() {
 }
 function ckMembershipCheckoutUrl(plan) {
   const plans = ckMembershipPlans();
-  const match = plans.find((row) => row.id === plan) || plans[0];
+  const match = plans.find((row) => row.id === plan) || plans.find((row) => row.id === "monthly") || plans[0];
   return match.checkoutUrl;
 }
 var CK_WHOP_ACCOUNT_ID_DEFAULT = "biz_Nyls2heYiHLR5A";
@@ -6042,7 +6076,7 @@ function ckMembershipGateOn() {
 }
 function ckMembershipDenied() {
   return json4(403, {
-    error: "Paid Court Kingz membership is required before you can sign in. Join Monthly or Yearly Season Pass on Whop first, then return here with the same email.",
+    error: "Paid Court Kingz membership is required before you can sign in. Join the 24-Hour Free Trial, Monthly, or Yearly Season Pass on Whop first, then return here with the same email.",
     membershipRequired: true,
     checkoutPath: "/membership/checkout/monthly",
     plans: ckMembershipPlans().map((plan) => ({ id: plan.id, name: plan.name, checkoutPath: plan.checkoutPath, priceLabel: plan.priceLabel }))
@@ -6087,6 +6121,17 @@ async function ckWhopFetch(path) {
   if (!res.ok) return null;
   return res.json().catch(() => null);
 }
+async function ckWhopMembershipEmailMatches(row, email, productId) {
+  if (!CK_WHOP_ACTIVE_STATUSES.has(String(row.status || "").toLowerCase()) && String(row.status || "").toLowerCase() !== "trialing") return false;
+  const planId = ckWhopPlanIdFromRow(row);
+  if (planId && !ckWhopAllowedPlanIds().has(planId)) return false;
+  const userId = row.user_id;
+  if (!userId) return false;
+  const user = await ckWhopFetch("/users/" + encodeURIComponent(userId));
+  if (ckNormEmail(user && user.email) === email) return true;
+  const access = await ckWhopFetch("/users/" + encodeURIComponent(userId) + "/access/" + encodeURIComponent(productId));
+  return !!(access && access.has_access && ckNormEmail(user && user.email) === email);
+}
 async function ckWhopApiEmailHasAccess(email) {
   const productId = String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT;
   const accountId = String(process.env.WHOP_ACCOUNT_ID || "").trim() || CK_WHOP_ACCOUNT_ID_DEFAULT;
@@ -6103,13 +6148,14 @@ async function ckWhopApiEmailHasAccess(email) {
   const memberships = await ckWhopFetch("/memberships?product_id=" + encodeURIComponent(productId) + "&account_id=" + encodeURIComponent(accountId) + "&first=100");
   const list = Array.isArray(memberships && memberships.data) ? memberships.data : [];
   for (const row of list) {
-    if (!CK_WHOP_ACTIVE_STATUSES.has(String(row.status || "").toLowerCase()) && String(row.status || "").toLowerCase() !== "trialing") continue;
-    const userId = row.user_id;
-    if (!userId) continue;
-    const user = await ckWhopFetch("/users/" + encodeURIComponent(userId));
-    if (ckNormEmail(user && user.email) === email) return true;
-    const access = await ckWhopFetch("/users/" + encodeURIComponent(userId) + "/access/" + encodeURIComponent(productId));
-    if (access && access.has_access && ckNormEmail(user && user.email) === email) return true;
+    if (await ckWhopMembershipEmailMatches(row, email, productId)) return true;
+  }
+  for (const planId of ckWhopAllowedPlanIds()) {
+    const planMemberships = await ckWhopFetch("/memberships?plan_id=" + encodeURIComponent(planId) + "&account_id=" + encodeURIComponent(accountId) + "&first=100");
+    const planList = Array.isArray(planMemberships && planMemberships.data) ? planMemberships.data : [];
+    for (const row of planList) {
+      if (await ckWhopMembershipEmailMatches(row, email, productId)) return true;
+    }
   }
   return false;
 }
@@ -6165,6 +6211,17 @@ function ckWhopEventProductId(data) {
   if (!data || typeof data !== "object") return "";
   return String(data.product_id || data.product && data.product.id || data.membership && (data.membership.product_id || data.membership.product && data.membership.product.id) || "").trim();
 }
+function ckWhopEventPlanId(data) {
+  return ckWhopPlanIdFromRow(data);
+}
+function ckWhopEventAllowed(data) {
+  const productId = ckWhopEventProductId(data);
+  const planId = ckWhopEventPlanId(data);
+  const wantProduct = String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT;
+  if (planId && ckWhopAllowedPlanIds().has(planId)) return true;
+  if (planId && !ckWhopAllowedPlanIds().has(planId) && productId && productId !== wantProduct) return false;
+  return !productId || productId === wantProduct;
+}
 function ckWhopEventActive(type, data) {
   const status = String(data && data.status || "").toLowerCase();
   if (/cancel|expired|invalid|deactivat/.test(String(type || "")) || ["canceled", "cancelled", "expired"].includes(status)) return false;
@@ -6196,11 +6253,9 @@ async function ckHandleWhopWebhook(req, res) {
     return;
   }
   const data = event && event.data || {};
-  const productId = ckWhopEventProductId(data);
-  const wantProduct = String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT;
   const email = ckWhopEventEmail(data);
-  if (email && (!productId || productId === wantProduct)) {
-    await ckRememberPaidEmail(email, ckWhopEventActive(event.type, data), { source: "webhook", type: event.type || "" });
+  if (email && ckWhopEventAllowed(data)) {
+    await ckRememberPaidEmail(email, ckWhopEventActive(event.type, data), { source: "webhook", type: event.type || "", planId: ckWhopEventPlanId(data) });
   }
   res.writeHead(200, { "content-type": "application/json", ...SEC });
   res.end('{"ok":true}');
@@ -6337,6 +6392,7 @@ async function servePublicPage(req, res, head) {
   }
   if (clean === "/login") return redirectPublic(res, "/sign-in" + u.search);
   if (clean === "/membership/checkout" || clean === "/membership/checkout/monthly") return redirectPublic(res, ckMembershipCheckoutUrl("monthly"));
+  if (clean === "/membership/checkout/trial-24h" || clean === "/membership/checkout/trial") return redirectPublic(res, ckMembershipCheckoutUrl("trial-24h"));
   if (clean === "/membership/checkout/season") return redirectPublic(res, ckMembershipCheckoutUrl("season"));
   if (clean === "/sign-in" || clean === "/signup") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");

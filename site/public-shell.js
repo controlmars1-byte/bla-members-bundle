@@ -237,7 +237,8 @@
         <li>Access to the ladder challenge</li>
         <li>Coins</li>
       </ul>
-      <p class="ck-member-lock-offer">Limited-time offer — first 100 clients only. Monthly A$9.99 / month includes a 3-day free trial.</p>
+      <p class="ck-member-lock-offer">24-Hour Free Trial: Free, 24 hours, no card required — limited to 1 day of AI's prop alert. Monthly: A$9.99/mo, card required, A$0.00 due today — 3 days worth of AI Watching bets (Limited-time offer — first 100 clients only). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled. Yearly Season Pass: A$99/yr, card required, A$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged A$99/yr unless cancelled.</p>
+      <a class="ck-member-lock-cta is-trial" href="/membership/checkout/trial-24h">Start 24-hour free trial · Free</a>
       <a class="ck-member-lock-cta" href="/membership/checkout/monthly">Start monthly trial · A$9.99 / month</a>
       <a class="ck-member-lock-cta is-season" href="/membership/checkout/season">Join yearly season pass · A$99/year</a>
       <a class="ck-member-lock-signin" href="/sign-in">Already a paid member? Sign in</a>

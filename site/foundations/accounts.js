@@ -149,6 +149,7 @@
           <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
           <p class="ck-acc-foot">Passwords are stored as a salted hash. Your saved bets and settings stay with your account.</p>
           <p class="ck-acc-checkout" data-acc-checkout hidden>
+            <a href="/membership/checkout/trial-24h" data-whop-checkout="trial-24h">Start 24-hour free trial</a>
             <a href="/membership/checkout/monthly" data-whop-checkout="monthly">Start monthly trial</a>
             <a href="/membership/checkout/season" data-whop-checkout="season">Join yearly season pass</a>
           </p>
@@ -173,21 +174,7 @@
               <p>Keep full manual control — build your own singles, pick your own lines, and research your own stats directly inside the app.</p>
             </article>
           </div>
-          <div class="ck-acc-plans">
-            <article class="ck-acc-plan" data-membership-plan="monthly">
-              <p class="ck-acc-plan-name">Monthly</p>
-              <p class="ck-acc-plan-price" data-plan-price="monthly">A$9.99 / month</p>
-              <p class="ck-acc-plan-detail" data-plan-detail="monthly">Limited-time offer — first 100 clients only. 3-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month.</p>
-              <a class="ck-acc-member-cta" href="/membership/checkout/monthly" data-whop-checkout="monthly" data-testid="paid-membership-monthly">Start monthly trial</a>
-            </article>
-            <article class="ck-acc-plan" data-membership-plan="season">
-              <p class="ck-acc-plan-name">Yearly Season Pass</p>
-              <p class="ck-acc-plan-price" data-plan-price="season">A$99/year</p>
-              <p class="ck-acc-plan-detail" data-plan-detail="season">Yearly Season Pass — A$99/year (7-day free trial, card required upfront)</p>
-              <a class="ck-acc-member-cta is-season" href="/membership/checkout/season" data-whop-checkout="season" data-testid="paid-membership-season">Join yearly season pass</a>
-            </article>
-          </div>
-          <p class="ck-acc-member-note">Checkout opens on Whop. Virtual coins have no cash value. After you join, sign in with the same email.</p>
+          <p class="ck-acc-member-note">Choose one of the three plans above. Checkout opens on Whop. Virtual coins have no cash value. After you join, sign in with the same email.</p>
         </aside>
       </div>`;
     if (!existing) document.body.appendChild(wrap);
