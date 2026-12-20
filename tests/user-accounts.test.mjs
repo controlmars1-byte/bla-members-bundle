@@ -64,7 +64,10 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     assert.match(html, /foundations\/accounts\.js/);
     assert.match(html, /id="account"/);
     assert.match(html, /Choose Your Control Mode/);
-    assert.doesNotMatch(html, /Log in with Whop|Sign in with Whop|whop-login|\/api\/auth\/whop/i);
+    assert.match(html, /Sign in with Whop/);
+    assert.match(html, /href="\/auth\/whop"/);
+    assert.doesNotMatch(html, /data-testid="account-password"/);
+    assert.doesNotMatch(html, /Forgot password\?/);
     const dashHtml = readFileSync(join(ROOT, "site/index.html"), "utf8");
     const jsName = (dashHtml.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/) || [])[0];
     assert.ok(jsName, "compiled app is linked");
@@ -72,25 +75,26 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     assert.doesNotMatch(js, /whop/i);
     assert.doesNotMatch(js, /Log in with Whop|Sign in with Whop|whop-login/i);
     const accountsJs = await (await fetch(s.origin + "/foundations/accounts.js")).text();
-    assert.match(accountsJs, /\/api\/auth\/signup/);
-    assert.match(accountsJs, /\/api\/auth\/login/);
+    assert.match(accountsJs, /\/auth\/whop/);
     assert.match(accountsJs, /data-paid-membership/);
     assert.match(accountsJs, /AI's picks/);
     assert.match(accountsJs, /Access to the ladder challenge/);
     assert.match(accountsJs, />Coins</);
-    assert.match(accountsJs, /\/membership\/checkout\/trial-24h/);
     assert.match(accountsJs, /\/membership\/checkout\/monthly/);
     assert.match(accountsJs, /\/membership\/checkout\/season/);
-    assert.match(accountsJs, /Choose one of the three plans above/);
+    assert.match(accountsJs, /After you join, sign in with Whop/);
     assert.doesNotMatch(accountsJs, /ck-acc-plans/);
     assert.doesNotMatch(accountsJs, /data-membership-plan=/);
     assert.doesNotMatch(accountsJs, /plan_HZ4SCbTGa16Ci/);
     assert.doesNotMatch(accountsJs, /A\$79/);
     assert.doesNotMatch(accountsJs, /\$549/);
-    assert.doesNotMatch(accountsJs, /Log in with Whop|Sign in with Whop|whop-login|\/api\/auth\/whop/i);
+    assert.match(accountsJs, /Sign in with Whop/);
+    assert.match(accountsJs, /\/auth\/whop/);
+    assert.doesNotMatch(accountsJs, /Forgot password\?/);
+    assert.doesNotMatch(accountsJs, /autocomplete="current-password"/);
 
     const gone = await s.api("", "/api/auth/whop", "POST", { code: "abcdefgh", code_verifier: "a".repeat(43) });
-    assert.ok(gone.status === 401 || gone.status === 404);
+    assert.ok(gone.status === 401 || gone.status === 503);
 
     const short = await s.api("", "/api/auth/signup", "POST", { email: "pat@example.com", displayName: "Pat", password: "short" });
     assert.equal(short.status, 400);
@@ -199,17 +203,14 @@ test("sessions and user state survive a restart when PostgreSQL is configured", 
   }
 });
 
-test("served site files no longer mention Whop login", () => {
+test("dashboard bundles stay free of Whop login widgets", () => {
   const files = [
     "site/index.html",
-    "site/foundations/accounts.js",
-    "site/foundations/accounts.css",
     "site/assets/index-e710ec1d32.js",
-    "server.mjs",
   ];
   for (const f of files) {
     const text = readFileSync(join(ROOT, f), "utf8");
-    assert.doesNotMatch(text, /Log in with Whop|Sign in with Whop|whop-login|\/api\/auth\/whop/i, f);
+    assert.doesNotMatch(text, /Log in with Whop|Sign in with Whop|Continue with Whop|whop-login/i, f);
   }
   for (const name of readdirSync(join(ROOT, "site/assets"))) {
     if (!/^index-.*\.js$/.test(name)) continue;

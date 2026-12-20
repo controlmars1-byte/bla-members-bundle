@@ -73,12 +73,16 @@ async function postWebhook(origin, payload) {
 function assertSignInForm(html, path) {
   assert.match(html, /id="account"/, path);
   assert.match(html, /data-testid="account-gate"/, path);
-  assert.match(html, /data-testid="account-login"/, path);
-  assert.match(html, /data-testid="account-password"/, path);
-  assert.match(html, /data-testid="account-signup-tab"/, path);
-  assert.match(html, /Create Account/, path);
-  assert.match(html, /the email used on Whop/, path);
+  assert.match(html, /Sign in with Whop/, path);
+  assert.match(html, /href="\/auth\/whop"/, path);
+  assert.match(html, /data-testid="paid-membership"/, path);
+  assert.match(html, /Join COURT KINGZ membership/, path);
   assert.match(html, /foundations\/accounts\.js/, path);
+  assert.match(html, /html\.ck-auth-focus \.membership-plan-card\[data-membership-plan=trial-24h\]/, path);
+  assert.doesNotMatch(html, /data-testid="account-login"/, path);
+  assert.doesNotMatch(html, /data-testid="account-password"/, path);
+  assert.doesNotMatch(html, /Forgot password\?/, path);
+  assert.doesNotMatch(html, /Passwords are stored as a salted hash/, path);
   assert.doesNotMatch(html, /id="root"/, path);
 }
 
@@ -96,7 +100,7 @@ test("GET /dashboard with no session cookie returns 302 to /sign-in", async () =
   }
 });
 
-test("GET /sign-in with no session cookie returns 200 and renders the Sign In / Create Account form", async () => {
+test("GET /sign-in with no session cookie returns 200 and renders the Whop-only Sign In card", async () => {
   const s = await startServer();
   try {
     for (const path of ["/sign-in", "/signup", "/sign-in?receipt_id=rcpt_test_123"]) {

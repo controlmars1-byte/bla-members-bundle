@@ -5918,8 +5918,8 @@ async function ckRefreshSession(session, secret, ttl, nowSec) {
 function cookieSecure(req) {
   const proto = String(req?.headers?.get?.("x-forwarded-proto") || "").split(",")[0].trim().toLowerCase();
   if (proto === "https") return true;
-  const host = String(req?.headers?.get?.("x-forwarded-host") || req?.headers?.get?.("host") || "").split(",")[0].trim().toLowerCase();
-  if (host === "court-kingz.com" || host === "www.court-kingz.com") return true;
+  const host = String(req?.headers?.get?.("x-forwarded-host") || req?.headers?.get?.("host") || "").split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
+  if (host === "court-kingz.com" || host === "www.court-kingz.com" || host.endsWith(".onrender.com")) return true;
   try {
     return new URL(req.url).protocol === "https:";
   } catch {
@@ -6026,18 +6026,41 @@ async function handleSignup(req, cfg, nowSec) {
   const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
   return json4(201, { ok: true, user: pub, roles: pub.roles }, setCookie(token, ttl, req));
 }
+async function ckReadAuthBody(req) {
+  const ct = String(req.headers.get("content-type") || "").toLowerCase();
+  if (ct.includes("application/x-www-form-urlencoded") || ct.includes("multipart/form-data")) {
+    const raw = await req.text().catch(() => "");
+    const params = new URLSearchParams(raw);
+    const out = {};
+    for (const [k, v] of params.entries()) out[k] = v;
+    return out;
+  }
+  return await req.json().catch(() => null);
+}
+function ckFormLoginRequest(req) {
+  const ct = String(req.headers.get("content-type") || "").toLowerCase();
+  return ct.includes("application/x-www-form-urlencoded") || ct.includes("multipart/form-data");
+}
+function ckLoginResult(req, status, body, cookie) {
+  if (ckFormLoginRequest(req)) {
+    const headers = { location: status >= 200 && status < 300 ? "/dashboard" : "/sign-in?reason=login", "cache-control": "no-store" };
+    if (cookie) headers["set-cookie"] = cookie;
+    return new Response(null, { status: 302, headers });
+  }
+  return json4(status, body, cookie);
+}
 async function handleLogin(req, cfg, nowSec) {
   if (req.method !== "POST") return json4(405, { error: "POST only" });
   if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
   if (!cfg.sessionSecret || cfg.sessionSecret.length < 32) return json4(503, { error: "Sign-in is not configured." });
   const ip = clientKey(req);
-  if (limited(ip, nowSec)) return json4(429, { error: "Too many attempts. Try again later." });
-  const b = await req.json().catch(() => null);
+  if (limited(ip, nowSec)) return ckLoginResult(req, 429, { error: "Too many attempts. Try again later." });
+  const b = await ckReadAuthBody(req);
   const login = b && typeof (b.login || b.username || b.email) === "string" ? String(b.login || b.username || b.email).trim() : "";
   const password = b && typeof b.password === "string" ? b.password : "";
   if (!login || !password || password.length > 200 || login.length > 254) {
     fail2(ip, nowSec);
-    return json4(401, { error: "Email or username or password is incorrect." });
+    return ckLoginResult(req, 401, { error: "Email or username or password is incorrect." });
   }
   const user = ckFindUser(login);
   const dummy = user?.passwordHash || "scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
@@ -6049,14 +6072,19 @@ async function handleLogin(req, cfg, nowSec) {
   }
   if (!user || !passOk) {
     fail2(ip, nowSec);
-    return json4(401, { error: "Email or username or password is incorrect." });
+    return ckLoginResult(req, 401, { error: "Email or username or password is incorrect." });
   }
-  if (!await ckHasPaidMembership(user)) return ckMembershipDenied();
+  if (!await ckHasPaidMembership(user)) {
+    if (ckFormLoginRequest(req)) {
+      return new Response(null, { status: 302, headers: { location: "/sign-in?reason=membership", "cache-control": "no-store" } });
+    }
+    return ckMembershipDenied();
+  }
   clear(ip);
   const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
   const pub = ckPublicUser(user);
   const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
-  return json4(200, { ok: true, user: pub, roles: pub.roles }, setCookie(token, ttl, req));
+  return ckLoginResult(req, 200, { ok: true, user: pub, roles: pub.roles }, setCookie(token, ttl, req));
 }
 var CK_PASSWORD_RESET_OK = "If an account matches that email, we've sent a password reset link. Check your inbox and spam folder.";
 var ckPasswordResetBuckets = new Map();
@@ -6350,6 +6378,220 @@ function handlePasswordResetTestInbox(req) {
     tokens: [...ckPasswordResets.values()].map((row) => ({ tokenHash: row.tokenHash, userId: row.userId, expiresAt: row.expiresAt, usedAt: row.usedAt }))
   });
 }
+var CK_WHOP_OAUTH_COOKIE = "ck_whop_oauth";
+function ckWhopClientId() {
+  return String(process.env.WHOP_CLIENT_ID || "").trim();
+}
+function ckWhopClientSecret() {
+  return String(process.env.WHOP_CLIENT_SECRET || "").trim();
+}
+function ckRequestOrigin(req, cfg) {
+  const fromCfg = String(cfg && cfg.origin || "").split(",")[0].trim().replace(/\/+$/, "");
+  if (fromCfg) return fromCfg;
+  const host = String(req?.headers?.get?.("x-forwarded-host") || req?.headers?.get?.("host") || "").split(",")[0].trim();
+  const proto = String(req?.headers?.get?.("x-forwarded-proto") || "").split(",")[0].trim() || (cookieSecure(req) ? "https" : "http");
+  return host ? `${proto}://${host}` : "https://court-kingz.com";
+}
+function ckWhopRedirectUri(req, cfg) {
+  const explicit = String(process.env.WHOP_REDIRECT_URI || "").trim();
+  if (explicit) return explicit;
+  return ckRequestOrigin(req, cfg) + "/auth/callback";
+}
+function ckWhopAuthorizeUrl() {
+  return String(process.env.WHOP_OAUTH_AUTHORIZE_URL || "").trim() || "https://api.whop.com/oauth/authorize";
+}
+function ckWhopTokenUrl() {
+  return String(process.env.WHOP_OAUTH_TOKEN_URL || "").trim() || "https://api.whop.com/oauth/token";
+}
+function ckWhopUserinfoUrl() {
+  return String(process.env.WHOP_OAUTH_USERINFO_URL || "").trim() || "https://api.whop.com/oauth/userinfo";
+}
+function ckWhopOauthCookie(value, maxAge, req) {
+  return `${CK_WHOP_OAUTH_COOKIE}=${encodeURIComponent(value)}; Path=/; HttpOnly${cookieSecure(req) ? "; Secure" : ""}; SameSite=Lax; Max-Age=${maxAge}`;
+}
+function ckRedirectWithCookies(location, cookies) {
+  const headers = new Headers({ location, "cache-control": "no-store" });
+  for (const cookie of cookies || []) headers.append("set-cookie", cookie);
+  return new Response(null, { status: 302, headers });
+}
+function ckPkceChallenge(verifier) {
+  return blaHash("sha256").update(String(verifier || ""), "utf8").digest("base64url");
+}
+async function ckSignOauthState(payload, secret) {
+  const body2 = b64u(enc2.encode(JSON.stringify(payload)));
+  return body2 + "." + b64u(await hmac(secret, body2));
+}
+async function ckReadOauthState(token, secret, nowSec) {
+  if (!token || !secret || secret.length < 32) return null;
+  const m = /^([A-Za-z0-9_-]{10,4000})\.([A-Za-z0-9_-]{43})$/.exec(token);
+  if (!m) return null;
+  try {
+    if (!sameBytes2(unb64u2(m[2]), await hmac(secret, m[1]))) return null;
+    const d = JSON.parse(new TextDecoder().decode(unb64u2(m[1])));
+    if (!d || typeof d.state !== "string" || typeof d.verifier !== "string" || typeof d.exp !== "number") return null;
+    if (d.exp <= nowSec) return null;
+    return d;
+  } catch {
+    return null;
+  }
+}
+async function ckWhopUserHasProductAccess(userId) {
+  const id = String(userId || "").trim();
+  if (!id) return false;
+  const productId = String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT;
+  const access = await ckWhopFetch("/users/" + encodeURIComponent(id) + "/access/" + encodeURIComponent(productId));
+  return !!(access && access.has_access);
+}
+async function ckEnsureWhopMemberUser({ email, username, name }) {
+  const normEmail = ckNormEmail(email);
+  if (!normEmail) return null;
+  const existingId = ckUsersByEmail.get(normEmail);
+  if (existingId) return ckUsers.get(existingId) || null;
+  let nextUsername = ckNormUsername(username) || ckUsernameFromEmail(normEmail);
+  if (ckUsersByName.has(nextUsername.toLowerCase())) nextUsername = ckUsernameFromEmail(normEmail);
+  const displayName = ckNormDisplay(name) || nextUsername;
+  const user = {
+    id: "user_" + blaRand(12).toString("hex"),
+    email: normEmail,
+    username: nextUsername,
+    displayName,
+    avatar: ckNormAvatar(null),
+    passwordHash: await ckHashPassword(blaRand(24).toString("hex")),
+    role: ckRoleFor(normEmail, nextUsername),
+    maxStakePct: 2,
+    profileSetupComplete: false
+  };
+  await ckSaveUser(user);
+  return user;
+}
+async function handleWhopOAuthStart(req, cfg, nowSec) {
+  if (req.method !== "GET" && req.method !== "HEAD") return json4(405, { error: "GET only" });
+  if (await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec)) {
+    return ckRedirectWithCookies("/dashboard");
+  }
+  const clientId = ckWhopClientId();
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32 || !clientId) {
+    return ckRedirectWithCookies("/sign-in?reason=whop");
+  }
+  const state = blaRand(16).toString("base64url");
+  const nonce = blaRand(16).toString("base64url");
+  const verifier = blaRand(32).toString("base64url");
+  const packed = await ckSignOauthState({ state, nonce, verifier, exp: nowSec + 600 }, cfg.sessionSecret);
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: ckWhopRedirectUri(req, cfg),
+    scope: "openid profile email",
+    state,
+    nonce,
+    code_challenge: ckPkceChallenge(verifier),
+    code_challenge_method: "S256"
+  });
+  return ckRedirectWithCookies(ckWhopAuthorizeUrl() + "?" + params.toString(), [ckWhopOauthCookie(packed, 600, req)]);
+}
+async function ckExchangeWhopCode(req, cfg, code, verifier) {
+  const body = {
+    grant_type: "authorization_code",
+    code,
+    redirect_uri: ckWhopRedirectUri(req, cfg),
+    client_id: ckWhopClientId(),
+    code_verifier: verifier
+  };
+  const secret = ckWhopClientSecret();
+  if (secret) body.client_secret = secret;
+  const res = await fetch(ckWhopTokenUrl(), {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) return null;
+  const json = await res.json().catch(() => null);
+  return json && typeof json.access_token === "string" && json.access_token.length > 10 ? json : null;
+}
+async function ckWhopUserInfo(accessToken) {
+  const res = await fetch(ckWhopUserinfoUrl(), {
+    headers: { authorization: "Bearer " + accessToken, accept: "application/json" }
+  });
+  if (!res.ok) return null;
+  return await res.json().catch(() => null);
+}
+async function ckWhopBridgeAccess(accessToken) {
+  const bridge = String(process.env.WHOP_BRIDGE_URL || "").trim();
+  if (!bridge) return null;
+  try {
+    const res = await fetch(bridge, {
+      method: "POST",
+      headers: { authorization: "Bearer " + accessToken, accept: "application/json" }
+    });
+    if (!res.ok) return null;
+    return await res.json().catch(() => null);
+  } catch {
+    return null;
+  }
+}
+async function handleWhopOAuthCallback(req, cfg, nowSec) {
+  if (req.method !== "GET" && req.method !== "HEAD") return json4(405, { error: "GET only" });
+  const clearOauth = ckWhopOauthCookie("", 0, req);
+  const fail = (reason) => ckRedirectWithCookies("/sign-in?reason=" + encodeURIComponent(reason || "whop"), [clearOauth]);
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32 || !ckWhopClientId()) return fail("whop");
+  const url = new URL(req.url);
+  if (url.searchParams.get("error")) return fail("whop");
+  const code = String(url.searchParams.get("code") || "");
+  const state = String(url.searchParams.get("state") || "");
+  const stored = await ckReadOauthState(readCookie(req, CK_WHOP_OAUTH_COOKIE), cfg.sessionSecret, nowSec);
+  if (!code || !state || !stored || stored.state !== state) return fail("whop");
+  const tokens = await ckExchangeWhopCode(req, cfg, code, stored.verifier);
+  if (!tokens) return fail("whop");
+  const info = await ckWhopUserInfo(tokens.access_token);
+  const email = ckNormEmail(info && (info.email || info.email_address));
+  if (!email) return fail("whop");
+  const whopUserId = String(info && (info.sub || info.id) || "").trim();
+  const adminIds = String(process.env.ADMIN_WHOP_USER_IDS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const bridge = await ckWhopBridgeAccess(tokens.access_token);
+  const bridgeOk = !!(bridge && bridge.has_access === true && (bridge.access_level === "customer" || bridge.access_level === "admin"));
+  const productOk = whopUserId ? await ckWhopUserHasProductAccess(whopUserId) : false;
+  const user = await ckEnsureWhopMemberUser({
+    email,
+    username: info && (info.preferred_username || info.username),
+    name: info && (info.name || info.preferred_username)
+  });
+  if (!user) return fail("whop");
+  const paid = ckApprovedAccount(user) || adminIds.includes(whopUserId) || bridgeOk || productOk || await ckHasPaidMembership(user);
+  if (!paid) return fail("membership");
+  await ckRememberPaidEmail(email, true, { source: "whop-oauth", userId: whopUserId });
+  const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
+  const pub = ckPublicUser(user);
+  const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
+  return ckRedirectWithCookies("/dashboard", [setCookie(token, ttl, req), clearOauth]);
+}
+async function handleWhopOAuthPost(req, cfg, nowSec) {
+  if (req.method !== "POST") return json4(405, { error: "POST only" });
+  if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32 || !ckWhopClientId()) return json4(503, { error: "Whop sign-in is not configured." });
+  const b = await req.json().catch(() => null);
+  const code = b && typeof b.code === "string" ? b.code : "";
+  const verifier = b && typeof b.code_verifier === "string" ? b.code_verifier : "";
+  if (!code || !verifier) return json4(400, { error: "bad request" });
+  const tokens = await ckExchangeWhopCode(req, cfg, code, verifier);
+  if (!tokens) return json4(401, { error: "whop_sign_in_failed" });
+  const info = await ckWhopUserInfo(tokens.access_token);
+  const email = ckNormEmail(info && (info.email || info.email_address));
+  if (!email) return json4(401, { error: "whop_sign_in_failed" });
+  const user = await ckEnsureWhopMemberUser({
+    email,
+    username: info && (info.preferred_username || info.username),
+    name: info && (info.name || info.preferred_username)
+  });
+  if (!user) return json4(401, { error: "whop_sign_in_failed" });
+  const whopUserId = String(info && (info.sub || info.id) || "").trim();
+  const paid = ckApprovedAccount(user) || (whopUserId && await ckWhopUserHasProductAccess(whopUserId)) || await ckHasPaidMembership(user);
+  if (!paid) return ckMembershipDenied();
+  await ckRememberPaidEmail(email, true, { source: "whop-oauth", userId: whopUserId });
+  const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
+  const pub = ckPublicUser(user);
+  const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
+  return json4(200, { ok: true, user: pub, roles: pub.roles }, setCookie(token, ttl, req));
+}
 async function authRoute(req, route, cfg, f, nowSec) {
   if (route === "session") {
     const s2 = await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec);
@@ -6376,6 +6618,9 @@ async function authRoute(req, route, cfg, f, nowSec) {
   if (route === "auth/forgot-password") return handleForgotPassword(req, cfg, nowSec);
   if (route === "auth/reset-password") return handleResetPassword(req, cfg, nowSec);
   if (route === "auth/forgot-password/test-inbox") return handlePasswordResetTestInbox(req);
+  if (route === "auth/whop" && (req.method === "GET" || req.method === "HEAD")) return handleWhopOAuthStart(req, cfg, nowSec);
+  if (route === "auth/whop") return handleWhopOAuthPost(req, cfg, nowSec);
+  if (route === "auth/whop/callback" || route === "auth/callback") return handleWhopOAuthCallback(req, cfg, nowSec);
   return null;
 }
 async function userFrom(req, cfg, nowSec) {
@@ -6546,12 +6791,27 @@ async function ckWhopMembershipEmailMatches(row, email, productId) {
   const access = await ckWhopFetch("/users/" + encodeURIComponent(userId) + "/access/" + encodeURIComponent(productId));
   return !!(access && access.has_access && ckNormEmail(user && user.email) === email);
 }
+async function ckWhopListAll(path) {
+  const out = [];
+  let after = "";
+  for (let i = 0; i < 10; i++) {
+    const join = path.includes("?") ? "&" : "?";
+    const page = await ckWhopFetch(path + join + "first=100" + (after ? "&after=" + encodeURIComponent(after) : ""));
+    const rows = Array.isArray(page && page.data) ? page.data : [];
+    out.push(...rows);
+    const info = page && page.page_info;
+    if (!info || !info.has_next_page || !info.end_cursor) break;
+    after = String(info.end_cursor);
+  }
+  return out;
+}
 async function ckWhopApiEmailHasAccess(email) {
   const productId = String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT;
   const accountId = String(process.env.WHOP_ACCOUNT_ID || "").trim() || CK_WHOP_ACCOUNT_ID_DEFAULT;
-  const members = await ckWhopFetch("/members?account_id=" + encodeURIComponent(accountId) + "&first=100");
-  const rows = Array.isArray(members && members.data) ? members.data : [];
-  for (const row of rows) {
+  const emailMembers = await ckWhopFetch("/members?account_id=" + encodeURIComponent(accountId) + "&email=" + encodeURIComponent(email) + "&first=10");
+  const emailRows = Array.isArray(emailMembers && emailMembers.data) ? emailMembers.data : [];
+  const members = emailRows.length ? emailRows : await ckWhopListAll("/members?account_id=" + encodeURIComponent(accountId));
+  for (const row of members) {
     const rowEmail = ckNormEmail(row && (row.email || row.user && row.user.email || row.member && row.member.email));
     if (rowEmail !== email) continue;
     const userId = row.user_id || row.user && row.user.id;
@@ -6559,15 +6819,13 @@ async function ckWhopApiEmailHasAccess(email) {
     const access = await ckWhopFetch("/users/" + encodeURIComponent(userId) + "/access/" + encodeURIComponent(productId));
     if (access && access.has_access) return true;
   }
-  const memberships = await ckWhopFetch("/memberships?product_id=" + encodeURIComponent(productId) + "&account_id=" + encodeURIComponent(accountId) + "&first=100");
-  const list = Array.isArray(memberships && memberships.data) ? memberships.data : [];
-  for (const row of list) {
+  const memberships = await ckWhopListAll("/memberships?product_id=" + encodeURIComponent(productId) + "&account_id=" + encodeURIComponent(accountId));
+  for (const row of memberships) {
     if (await ckWhopMembershipEmailMatches(row, email, productId)) return true;
   }
   for (const planId of ckWhopAllowedPlanIds()) {
-    const planMemberships = await ckWhopFetch("/memberships?plan_id=" + encodeURIComponent(planId) + "&account_id=" + encodeURIComponent(accountId) + "&first=100");
-    const planList = Array.isArray(planMemberships && planMemberships.data) ? planMemberships.data : [];
-    for (const row of planList) {
+    const planMemberships = await ckWhopListAll("/memberships?plan_id=" + encodeURIComponent(planId) + "&account_id=" + encodeURIComponent(accountId));
+    for (const row of planMemberships) {
       if (await ckWhopMembershipEmailMatches(row, email, productId)) return true;
     }
   }
@@ -6818,6 +7076,30 @@ function redirectPublic(res, location) {
   res.writeHead(302, { location, "cache-control": "no-store", ...SEC });
   res.end();
 }
+function pageFetchRequest(req) {
+  const proto = String(req.headers["x-forwarded-proto"] || "http").split(",")[0];
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "localhost");
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(req.headers)) if (v !== void 0) headers.set(k, Array.isArray(v) ? v.join(", ") : v);
+  return new Request(`${proto}://${host}${req.url}`, { method: req.method || "GET", headers });
+}
+async function writePageFetchResponse(res, out) {
+  const h = { ...SEC };
+  out.headers.forEach((v, k) => {
+    if (k !== "set-cookie") h[k] = v;
+  });
+  const sc = out.headers.getSetCookie();
+  if (sc.length) h["set-cookie"] = sc;
+  res.writeHead(out.status, h);
+  res.end(Buffer.from(await out.arrayBuffer()));
+}
+async function serveWhopOauthPage(req, res, kind) {
+  const cfg = configFromEnv((k) => process.env[k]);
+  const nowSec = Math.floor(Date.now() / 1000);
+  const freq = pageFetchRequest(req);
+  const out = kind === "callback" ? await handleWhopOAuthCallback(freq, cfg, nowSec) : await handleWhopOAuthStart(freq, cfg, nowSec);
+  await writePageFetchResponse(res, out);
+}
 async function requireDashboardMember(req, res) {
   const access = await pageMemberAccess(req);
   if (!access.ok) {
@@ -6832,13 +7114,17 @@ async function servePublicPage(req, res, head) {
   if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
     return serveStatic("/landing.html", req, res, head);
   }
-  if (clean === "/login") return redirectPublic(res, "/sign-in" + u.search);
+  if (clean === "/login") {
+    if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
+    return redirectPublic(res, "/sign-in" + u.search);
+  }
+  if (clean === "/auth/whop" || clean === "/api/auth/whop") return serveWhopOauthPage(req, res, "start");
+  if (clean === "/auth/callback" || clean === "/api/auth/whop/callback") return serveWhopOauthPage(req, res, "callback");
   if (clean === "/membership/checkout" || clean === "/membership/checkout/monthly") return redirectPublic(res, ckMembershipCheckoutUrl("monthly"));
   if (clean === "/membership/checkout/trial-24h" || clean === "/membership/checkout/trial") return redirectPublic(res, ckMembershipCheckoutUrl("trial-24h"));
   if (clean === "/membership/checkout/season") return redirectPublic(res, ckMembershipCheckoutUrl("season"));
   if (clean === "/sign-in" || clean === "/signup") {
-    const resetToken = u.searchParams.get("reset_token") || u.searchParams.get("token");
-    if (!resetToken && await signedInMember(req)) return redirectPublic(res, "/dashboard");
+    if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
     return serveStatic("/landing.html", req, res, head);
   }
   if (clean === "/reset-password") {

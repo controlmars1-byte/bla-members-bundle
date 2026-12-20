@@ -1,5 +1,16 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Whop-only Sign In for returning members). Keep this file current: update it in the same PR as your change.
+
+## Whop-only Sign In — 20 Dec 2026
+
+- `/sign-in`, `/signup`, and `/login` are Whop-only. The local email/username + password form, Sign In / Create Account tabs, Forgot password flow, and salted-hash password note are removed from the sign-in card.
+- The only sign-in method is the prominent **Sign in with Whop** button. It starts Whop OAuth at `/auth/whop`, returns through `/auth/callback`, verifies the Whop account and paid/trialing Court Kingz membership, then issues the 90-day persistent session cookie and opens `/dashboard`.
+- Members who already have a valid `bl_session` cookie and open `/sign-in`, `/signup`, or `/login` are sent straight to `/dashboard`.
+- The **Paid membership — Join COURT KINGZ membership** card stays under the Whop button. On `/sign-in`, the 24-Hour Free Trial (No Card Required) plan box is hidden.
+- Whop sign-in sets `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=7776000`, and `Secure` on HTTPS / `court-kingz.com`.
+- Render needs `WHOP_CLIENT_ID` for Sign in with Whop. Optional: `WHOP_CLIENT_SECRET`, `WHOP_REDIRECT_URI` (default `{SITE_ORIGIN}/auth/callback`), and `WHOP_BRIDGE_URL`.
+
 Last updated: 20 Dec 2026 (Sticky top menu bar on scroll). Keep this file current: update it in the same PR as your change.
 
 ## Sticky top menu — 20 Dec 2026
