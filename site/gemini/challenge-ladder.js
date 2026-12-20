@@ -219,7 +219,7 @@
         renderCards(lastThreeEl, buildLadderDaySlots([]), "Choose a member to see their ladder.");
         return;
       }
-      const result = await json("/api/public/follow-card?id=" + encodeURIComponent(memberId));
+      const result = await json("/api/public/follow-card?id=" + encodeURIComponent(memberId)).catch(() => ({ok:false}));
       if (revision !== ladderDaysReadRevision) return;
       if (!result.ok) {
         if (help) help.textContent = "Member ladder is unavailable right now. No results were filled in.";
@@ -238,7 +238,7 @@
 
     if (title) title.textContent = "AI Tiffany Rocket Ladder Props · Days 1–10";
     if (help) help.textContent = "All ten days stay visible. Published picks and results appear in their day; missing days stay clearly marked.";
-    const official = await json("/api/ladder/official");
+    const official = await json("/api/ladder/official").catch(() => ({ok:false}));
     if (revision !== ladderDaysReadRevision) return;
     if (!official.ok) {
       if (help) help.textContent = "Tiffany AI ladder data is unavailable right now. No results were filled in.";
@@ -257,7 +257,7 @@
     renderCards(lastThreeEl, buildLadderDaySlots(records), "No published Tiffany AI ladder entries.");
   }
 
-  async function refreshMemberOptions() {
+  async function refreshRocketBoard() {
     const boards = await json("/api/public/leaderboards").catch(() => ({ ok: false, json: {} }));
     paintTopMembers(boards.ok ? boards.json : null);
     paintRocketBoard(boards.ok ? boards.json : {});
@@ -302,11 +302,11 @@
     if (!res.ok) { alert(res.json.error || "Could not follow."); return; }
     paintFollow(res.json);
     if (potPanel) potPanel.hidden = true;
-    await refreshMemberOptions();
+    await refreshRocketBoard();
   }
 
   async function boot() {
-    const official = await json("/api/ladder/official");
+    const official = await json("/api/ladder/official").catch(() => ({ok:false}));
     if (official.ok) {
       state.tiffanyLevel = official.json.level || 4;
       const cardsHost = document.getElementById("level-cards");
@@ -315,7 +315,7 @@
         window.CKLevelCards.render("level-cards", nextLevel, official.json.levelCards, { eligible: official.json.nftPrizeEligible !== false, title: "Rocket Ladder NFT Card Prizes" });
       }
     }
-    await refreshMemberOptions();
+    await refreshRocketBoard();
     const session = await json("/api/session");
     state.signed = session.ok;
     if (!state.signed) {
@@ -355,7 +355,7 @@
     if (res.status === 401) { location.assign("/sign-in"); return; }
     if (!res.ok) { alert(res.json.error || "Could not follow."); return; }
     paintFollow(res.json);
-    await refreshMemberOptions();
+    await refreshRocketBoard();
   });
   document.getElementById("btn-confirm-follow")?.addEventListener("click", () => confirmFollow());
 
