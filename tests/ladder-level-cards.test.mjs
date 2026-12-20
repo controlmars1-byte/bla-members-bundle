@@ -108,9 +108,9 @@ test("challenge center and bot pages publish the transferred level cards", () =>
   assert.doesNotMatch(challenge, /sound-toggle/);
   assert.doesNotMatch(challenge, /id="step-pills"/);
   assert.match(bot, /id="tiffany-level-cards"/);
-  assert.match(bot, /id="your-level-cards"/);
+  assert.doesNotMatch(bot, /id="your-level-cards"/);
   assert.match(bot, /data-box="ai-tiffany"/);
-  assert.match(bot, /data-box="your-bot"/);
+  assert.doesNotMatch(bot, /data-box="your-bot"/);
   assert.match(cardsJs, /Rookie Launch NFT/);
   assert.match(cardsJs, /Kingz Victory Grail NFT/);
   assert.match(cardsJs, /Unlock at Level/);
@@ -157,7 +157,7 @@ test("official Level 5 ladder API unlocks cards 1-5 and keeps 6-10 locked", asyn
     assert.doesNotMatch(page, /id="step-pills"/);
     const botPage = await (await fetch(s.origin + "/bot")).text();
     assert.match(botPage, /tiffany-level-cards/);
-    assert.match(botPage, /your-level-cards/);
+    assert.doesNotMatch(botPage, /your-level-cards/);
   } finally {
     await s.stop();
   }
