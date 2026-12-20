@@ -135,6 +135,35 @@ function renderNeonHoop3dArt() {
   </svg>`;
 }
 
+function ensurePlayerCartoonFilter() {
+  if (typeof document === 'undefined' || document.getElementById('cks-player-cartoon-svg')) return;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('id', 'cks-player-cartoon-svg');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  svg.innerHTML = `<filter id="cks-player-cartoon" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="0.35" result="blur"></feGaussianBlur>
+    <feColorMatrix in="blur" type="saturate" values="1.24" result="sat"></feColorMatrix>
+    <feComponentTransfer in="sat" result="cel">
+      <feFuncR type="discrete" tableValues="0.04 0.16 0.28 0.40 0.52 0.64 0.76 0.88 1"></feFuncR>
+      <feFuncG type="discrete" tableValues="0.04 0.16 0.28 0.40 0.52 0.64 0.76 0.88 1"></feFuncG>
+      <feFuncB type="discrete" tableValues="0.04 0.16 0.28 0.40 0.52 0.64 0.76 0.88 1"></feFuncB>
+    </feComponentTransfer>
+    <feConvolveMatrix in="SourceGraphic" order="3" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" preserveAlpha="false" result="edges"></feConvolveMatrix>
+    <feColorMatrix in="edges" type="luminanceToAlpha" result="edgeAlpha"></feColorMatrix>
+    <feComponentTransfer in="edgeAlpha" result="inkMask">
+      <feFuncA type="discrete" tableValues="0 0 1 1 1"></feFuncA>
+    </feComponentTransfer>
+    <feMorphology in="inkMask" operator="dilate" radius="0.55" result="inkThick"></feMorphology>
+    <feFlood flood-color="#12141a" flood-opacity="0.78" result="inkColor"></feFlood>
+    <feComposite in="inkColor" in2="inkThick" operator="in" result="ink"></feComposite>
+    <feComposite in="ink" in2="cel" operator="over" result="inked"></feComposite>
+    <feComposite in="inked" in2="SourceGraphic" operator="in"></feComposite>
+  </filter>`;
+  document.body.appendChild(svg);
+}
+
 function renderPlayerAvatar(row, sizeClass = '') {
   const pid = row?.espnPlayerId && /^\d{1,12}$/.test(String(row.espnPlayerId)) ? String(row.espnPlayerId) : '';
   const bg = NBA_TEAM_COLORS[String(row?.team || '').toUpperCase()] || '#2b3145';
@@ -499,6 +528,7 @@ async function resolveEspnBindingForProp(prop) {
 }
 
 export function mountCourtKings(container, { notify = () => {}, navigate = () => {} } = {}) {
+  ensurePlayerCartoonFilter();
   let disposed = false;
   const slipCtrl = getCourtKingsSlipController();
 
@@ -700,25 +730,65 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   container.replaceChildren(root);
 
   let scorecardRequest = 0;
+  let lastScorecardHtml = '';
+  let lastScorecardPayload = '';
+  function scorecardPayloadKey(data) {
+    if (!data || typeof data !== 'object') return '';
+    try {
+      // Ignore fetch timestamps so identical graded snapshots do not rebuild the audit DOM.
+      return JSON.stringify({
+        slateDate: data.slateDate || '',
+        availableDates: Array.isArray(data.availableDates) ? data.availableDates : [],
+        missingSnapshotGames: Array.isArray(data.missingSnapshotGames) ? data.missingSnapshotGames : [],
+        hits: Array.isArray(data.hits) ? data.hits : [],
+        allResults: Array.isArray(data.allResults) ? data.allResults : [],
+        summary: data.summary || null,
+      });
+    } catch {
+      return '';
+    }
+  }
   async function loadScorecardData(dateParam = state.scorecardDate) {
     const request = ++scorecardRequest;
-    if (dateParam && dateParam !== state.scorecardData?.slateDate) state.scorecardData = null;
-    state.scorecardLoading = true;
-    state.scorecardError = '';
-    render();
+    const dateMismatch = Boolean(
+      dateParam && state.scorecardData?.slateDate && dateParam !== state.scorecardData.slateDate
+    );
+    if (dateMismatch) {
+      state.scorecardData = null;
+      lastScorecardPayload = '';
+    }
+    // Keep the already-rendered audit on screen during live/SSE/poll/manual refreshes.
+    // The loading placeholder is only for the first paint, or after a slate-date change clears data.
+    const initialLoad = !state.scorecardData;
+    if (initialLoad) {
+      state.scorecardLoading = true;
+      state.scorecardError = '';
+      render();
+    }
     try {
       const qs = dateParam ? `?date=${encodeURIComponent(dateParam)}` : '';
       const res = await apiJson(`court-kings/scorecard${qs}`);
       if (disposed || request !== scorecardRequest) return;
-      state.scorecardData = res;
-      if (!dateParam && res?.slateDate) state.scorecardDate = res.slateDate;
+      const payload = scorecardPayloadKey(res);
+      const unchanged = Boolean(state.scorecardData) && payload === lastScorecardPayload;
+      if (!unchanged) {
+        state.scorecardData = res;
+        lastScorecardPayload = payload;
+        if (!dateParam && res?.slateDate) state.scorecardDate = res.slateDate;
+      } else if (!dateParam && res?.slateDate) {
+        state.scorecardDate = res.slateDate;
+      }
+      state.scorecardError = '';
+      state.scorecardLoading = false;
+      if (initialLoad || !unchanged) render();
     } catch (err) {
       if (disposed || request !== scorecardRequest) return;
-      state.scorecardError = err?.message || 'Could not load top-prop results.';
-    } finally {
-      if (!disposed && request === scorecardRequest) {
+      if (!state.scorecardData) {
+        state.scorecardError = err?.message || 'Could not load top-prop results.';
         state.scorecardLoading = false;
         render();
+      } else {
+        state.scorecardLoading = false;
       }
     }
   }
@@ -2944,7 +3014,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       welcomeEl.innerHTML = '';
       headerEl.hidden = true;
       filtersPortalEl.innerHTML = '';
-      bodyEl.innerHTML = renderPropScorecardHtml({
+      const html = renderPropScorecardHtml({
         scorecardData: state.scorecardData,
         loading: state.scorecardLoading,
         error: state.scorecardError,
@@ -2953,8 +3023,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         selectedDate: state.scorecardDate,
         isBeginner,
       });
+      if (html !== lastScorecardHtml) {
+        lastScorecardHtml = html;
+        bodyEl.innerHTML = html;
+      }
       return;
     }
+    lastScorecardHtml = '';
     headerEl.hidden = false;
 
     const targetScrollY =

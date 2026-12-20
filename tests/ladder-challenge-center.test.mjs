@@ -26,6 +26,7 @@ const env0 = {
   SESSION_SECRET: randomBytes(36).toString("base64url"),
   BLA_LADDER_NO_TIMER: "1",
   BLA_NBA_SCOREBOARD_URL: "http://127.0.0.1:9/none.json",
+  WHOP_TEST_PAID_EMAILS: "*@example.com",
 };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 
@@ -68,9 +69,12 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /Level 5 \/ 10/);
   assert.match(html, /LEVEL 5 • SIXTH MAN/);
   assert.match(html, /Start Your Own Ladder Challenge/);
-  assert.match(html, /1% of Port/);
-  assert.match(html, /2% of Port/);
-  assert.match(html, /Ai_Tiffany Rocket Ladder · Last 3 Props/);
+  assert.match(html, /50 Coins/);
+  assert.match(html, /100 Coins/);
+  assert.match(html, /150 Coins/);
+  assert.match(html, /Max 150/);
+  assert.match(html, /AI Tiffany Rocket Ladder Props/);
+  assert.doesNotMatch(html, /Last 3 Props/);
   assert.doesNotMatch(html, /Current Pending Picks/);
   assert.doesNotMatch(html, /tiffany-pending/);
   assert.match(html, /Rocket Ladder Leaderboard/);
@@ -107,11 +111,21 @@ test("official Rocket Ladder is Level 5 with last 3 Ai_Tiffany props and pending
     assert.equal(official.lastThreeProps[0].legs[0].player, "Dyson Daniels");
     assert.equal(official.lastThreeProps[0].legs[0].line, "8+");
     assert.equal(official.lastThreeProps[0].legs[0].market, "Rebounds");
-    assert.equal(official.lastThreeProps[0].legs[0].odds, 1.5);
-    assert.equal(official.lastThreeProps[0].odds, 1.5);
+    assert.equal(official.lastThreeProps[0].legs[0].odds, 1.56);
+    assert.equal(official.lastThreeProps[0].odds, 1.56);
     assert.ok(official.lastThreeProps[0].odds >= official.minCombinedOdds);
     assert.equal(official.minCombinedOdds, 1.5);
-    assert.ok(official.lastThreeProps.slice(1).every((card) => card.outcome === "HIT"));
+    assert.equal(official.lastThreeProps.length, 4);
+    assert.deepEqual(official.lastThreeProps.map((card) => card.day), [5, 4, 3, 2]);
+    assert.ok(official.lastThreeProps.slice(1).every((card) => card.outcome === "HIT" && card.result === "HIT"));
+    assert.doesNotMatch(JSON.stringify(official.lastThreeProps), /"WON"/);
+    assert.equal(official.lastThreeProps[3].legs[0].player, "Nikola Jokić");
+    assert.equal(official.lastThreeProps[3].legs[1].player, "Domantas Sabonis");
+    assert.equal(official.lastThreeProps[2].legs[0].player, "Victor Wembanyama");
+    assert.equal(official.lastThreeProps[2].legs[1].player, "Stephon Castle");
+    assert.equal(official.lastThreeProps[1].legs[0].player, "Walker Kessler");
+    assert.equal(official.lastThreeProps[1].legs[1].player, "Victor Wembanyama");
+    assert.equal(official.betHistory.length, 5);
     assert.equal(official.pendingPicks.length, 1);
     assert.equal(official.pendingPicks[0].outcome, "PENDING");
     assert.equal(official.pendingPicks[0].legs.length, 1);
@@ -228,9 +242,40 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
     assert.equal(slip.prepared, true);
     assert.equal(slip.legs.length, 1);
     assert.equal(slip.legs[0].player, "Dyson Daniels");
-    assert.equal(slip.legs[0].odds, 1.5);
+    assert.equal(slip.legs[0].odds, 1.56);
     assert.match(slip.message, /never places real bets automatically/);
   } finally {
     await late.stop();
+  }
+});
+
+test("personal ladder coin pull accepts 50, 100, and 150 starting coins and rejects amounts above 150", async () => {
+  const s = await startServer();
+  try {
+    for (const startCoins of [50, 100, 150]) {
+      const cookie = await signup(s.origin, `coins${startCoins}@example.com`, `Coins ${startCoins}`);
+      const started = await fetch(s.origin + "/api/ladder/personal", {
+        method: "POST",
+        headers: { cookie, origin: s.origin, "content-type": "application/json" },
+        body: JSON.stringify({ action: "start", startCoins }),
+      });
+      assert.equal(started.status, 200);
+      const state = await started.json();
+      assert.equal(state.started, true);
+      assert.equal(state.startCoins, startCoins);
+      assert.equal(state.startingStake, startCoins);
+      assert.equal(state.balance, startCoins);
+    }
+
+    const cookie = await signup(s.origin, "coins200@example.com", "Coins 200");
+    const rejected = await fetch(s.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ action: "start", startCoins: 200 }),
+    });
+    assert.equal(rejected.status, 400);
+    assert.match((await rejected.json()).error, /150 is the maximum/);
+  } finally {
+    await s.stop();
   }
 });

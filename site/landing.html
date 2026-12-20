@@ -183,7 +183,31 @@
     #hero-canvas-shell [data-hero-overlay] {
       display: none !important;
     }
+
+    .ai-prep-step {
+      background: rgba(2, 8, 6, 0.62);
+      border: 1px solid rgba(52, 211, 153, 0.2);
+    }
+
+    .ai-prep-prompt {
+      width: 100%;
+      min-height: 148px;
+      resize: none;
+      background: rgba(2, 8, 6, 0.78);
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .ai-prep-prompt:focus {
+      outline: none;
+      border-color: rgba(52, 211, 153, 0.5);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+    }
   </style>
+  <link rel="stylesheet" href="/foundations/accounts.css" />
 </head>
 <body class="antialiased selection:bg-emerald-400/30 selection:text-emerald-100">
 
@@ -276,7 +300,7 @@
                 <div class="text-base sm:text-lg font-black text-white tabular-nums mt-0.5">NBA Props</div>
               </div>
               <div class="glass-card rounded-xl px-3 py-3 text-left">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Start bankroll</div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Start with</div>
                 <div class="text-base sm:text-lg font-black text-gold-gradient tabular-nums mt-0.5">100 coins</div>
               </div>
               <div class="glass-card rounded-xl px-3 py-3 text-left">
@@ -323,7 +347,165 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- 3. LIVE 10-LEVEL ROCKET LADDER PREVIEW                              -->
+    <!-- 3. PRODUCT OVERVIEW + SIGN IN / REGISTER                            -->
+    <!-- =================================================================== -->
+    <section id="overview" class="py-10 sm:py-14 scroll-mt-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="glass-card rounded-3xl p-5 sm:p-8">
+          <div class="max-w-3xl">
+            <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Read before you join</div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">A considered membership, not a sportsbook ad</h2>
+            <p class="mt-3 text-sm sm:text-[15px] text-slate-300 leading-relaxed">
+              COURT KINGZ is NBA research and entertainment. This is an anti-impulse pitch: read the full product, choose a staking mode, then pay on Whop. The site never places bets, never holds sportsbook funds, and never asks for a sportsbook password. You stay in control and confirm every decision yourself.
+            </p>
+          </div>
+          <div class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-4">
+              <div class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-300">Light</div>
+              <div class="text-base font-black text-white mt-1">1% of port</div>
+              <p class="text-xs text-slate-400 mt-1">Smallest stake cap for a slower, lower-risk climb.</p>
+            </article>
+            <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-4">
+              <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Medium</div>
+              <div class="text-base font-black text-white mt-1">2% of port</div>
+              <p class="text-xs text-slate-400 mt-1">Default stake cap for a balanced research routine.</p>
+            </article>
+            <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-4">
+              <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Aggressive</div>
+              <div class="text-base font-black text-white mt-1">4% or 5% of port</div>
+              <p class="text-xs text-slate-400 mt-1">Higher stake caps, still hard-capped by your account max.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. AI BET PREP — GROK, CHATGPT, CLAUDE                               -->
+    <!-- =================================================================== -->
+    <section id="ai-bet-prep" class="py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="glass-card rounded-3xl p-5 sm:p-7">
+          <div class="max-w-3xl">
+            <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">
+              AI Bet Prep
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">
+              Let <span class="text-emerald-gradient">Grok, ChatGPT, or Claude</span> get your bets ready
+            </h2>
+            <p class="mt-3 text-sm sm:text-[15px] text-slate-300 leading-relaxed">
+              Grok, ChatGPT, and Claude can get your bets ready for you. They copy COURT KINGZ AI bets if you toggle auto-copy on, or you can supply your own bets. You stay in control and confirm every bet yourself.
+            </p>
+          </div>
+
+          <ol class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <li class="ai-prep-step rounded-2xl p-4">
+              <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Step 1</div>
+              <div class="text-base font-black text-white mt-1">Copy the prompt.</div>
+            </li>
+            <li class="ai-prep-step rounded-2xl p-4">
+              <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Step 2</div>
+              <div class="text-base font-black text-white mt-1">Log in to your Sportsbet account.</div>
+            </li>
+            <li class="ai-prep-step rounded-2xl p-4">
+              <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Step 3</div>
+              <div class="text-base font-black text-white mt-1">Register here and pay for the $9.99 membership.</div>
+              <div class="mt-3 flex flex-col sm:flex-row md:flex-col xl:flex-row gap-2">
+                <a href="https://whop.com/checkout/plan_HZ4SCbTGa16Ci" class="btn-emerald px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider text-center" target="_blank" rel="noopener noreferrer">
+                  Pay $9.99/mo
+                </a>
+                <a href="/signup" class="btn-gold-outline px-4 py-2.5 rounded-xl text-[11px] font-extrabold uppercase tracking-wider text-center">
+                  Register
+                </a>
+              </div>
+            </li>
+          </ol>
+
+          <div class="mt-5 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3.5 sm:p-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2.5">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                Paste into Grok, ChatGPT, or Claude
+              </div>
+              <button type="button" class="btn-emerald px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider w-full sm:w-auto" data-copy-prompt>
+                Copy Prompt
+              </button>
+            </div>
+            <textarea id="ai-bet-prompt" class="ai-prep-prompt rounded-xl px-3 py-3" readonly spellcheck="false" aria-label="COURT KINGZ AI bet-prep prompt">Prepare my Sportsbet bets. Do not place any bet.
+
+If COURT KINGZ auto-copy is on, check my COURT KINGZ AI picks. If auto-copy is off, use only the picks I give you.
+
+On my logged-in Sportsbet account, build the bet slip with my chosen stake.
+
+Stop before placing the bet. Show me the full slip so I can review and confirm it myself.</textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. PAID MEMBERSHIP                                                  -->
+    <!-- =================================================================== -->
+    <section id="membership" class="py-10 sm:py-14 scroll-mt-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="trophy-banner rounded-3xl p-6 sm:p-9">
+          <div class="text-center max-w-3xl mx-auto">
+            <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">
+              Paid membership
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-black text-white mt-2 leading-tight">
+              Join <span class="text-gold-gradient">COURT KINGZ</span> membership
+            </h2>
+            <p class="text-sm sm:text-base text-slate-300 mt-3 leading-relaxed">
+              Paid membership unlocks the full Court Kingz experience. Checkout is handled on Whop.
+            </p>
+            <ul class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left" data-membership-benefits>
+              <li class="rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">AI's picks</li>
+              <li class="rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">Access to the ladder challenge</li>
+              <li class="rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">Coins</li>
+            </ul>
+            <p class="text-[11px] text-slate-400 mt-3">Virtual coins have no cash value.</p>
+            <div class="mt-6 text-left" data-control-modes>
+              <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Choose Your Control Mode</div>
+              <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-4">
+                  <h3 class="text-sm font-black text-white">AI Control</h3>
+                  <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">Hand control over to COURT KINGZ AI to filter out trap players, pick disciplined two-leg alt-lines, and prep your slips while you simply check updates and track your progress.</p>
+                </article>
+                <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-4">
+                  <h3 class="text-sm font-black text-white">Professional Mode (Your Own Control)</h3>
+                  <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">Keep full manual control — build your own singles, pick your own lines, and research your own stats directly inside the app.</p>
+                </article>
+              </div>
+            </div>
+          </div>
+          <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <article class="glass-card rounded-3xl p-5 sm:p-6 text-center" data-membership-plan="monthly">
+              <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Monthly</div>
+              <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="monthly">A$9.99 / month</div>
+              <p class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed" data-plan-detail="monthly">3-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month.</p>
+              <a href="/membership/checkout/monthly" class="btn-emerald mt-5 inline-flex w-full items-center justify-center px-7 py-3.5 rounded-xl text-sm font-black uppercase tracking-wider text-center" data-whop-checkout="monthly">
+                Start monthly trial
+              </a>
+            </article>
+            <article class="glass-card rounded-3xl p-5 sm:p-6 text-center" data-membership-plan="season">
+              <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Yearly Season Pass</div>
+              <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="season">A$99/year</div>
+              <p class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed" data-plan-detail="season">Yearly Season Pass — A$99/year (7-day free trial, card required upfront)</p>
+              <a href="/membership/checkout/season" class="btn-gold-outline mt-5 inline-flex w-full items-center justify-center px-7 py-3.5 rounded-xl text-sm font-extrabold uppercase tracking-wider text-center" data-whop-checkout="season">
+                Join yearly season pass
+              </a>
+            </article>
+          </div>
+          <p class="text-xs text-slate-400 mt-4 text-center leading-relaxed">You will continue to Whop checkout to complete signup. After Whop confirms a paid or trialing membership, sign in or register below with the same email.</p>
+          <div id="account" class="mt-6 scroll-mt-28" data-landing-account>
+            <div id="ck-accounts" class="ck-acc ck-acc-inline"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. LIVE 10-LEVEL ROCKET LADDER PREVIEW                              -->
     <!-- =================================================================== -->
     <section id="ladder-preview" class="py-10 sm:py-14">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -421,7 +603,7 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- 4. FEATURE BENTO GRID (4 CRISP GLASS CARDS)                         -->
+    <!-- 5. FEATURE BENTO GRID (4 CRISP GLASS CARDS)                         -->
     <!-- =================================================================== -->
     <section id="features" class="py-10 sm:py-16">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -485,7 +667,7 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- 5. MINI LIVE LEADERBOARD TEASER                                     -->
+    <!-- 6. MINI LIVE LEADERBOARD TEASER                                     -->
     <!-- =================================================================== -->
     <section id="leaderboard" class="py-10 sm:py-14">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -586,7 +768,7 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- 6. CHAMPIONSHIP CALLOUT BANNER                                      -->
+    <!-- 7. CHAMPIONSHIP CALLOUT BANNER                                      -->
     <!-- =================================================================== -->
     <section id="cta-banner" class="py-12 sm:py-16">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -637,7 +819,7 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- 7. CLEAN FOOTER                                                       -->
+  <!-- 8. CLEAN FOOTER                                                       -->
   <!-- ===================================================================== -->
   <footer id="about" class="border-t border-emerald-400/15 bg-[#050a08]/90">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
@@ -1075,6 +1257,8 @@
   </script>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-nav.js" defer></script>
+  <script src="/membership.js" defer></script>
+  <script src="/foundations/accounts.js" defer></script>
   <script src="/landing.js" defer></script>
 </body>
 </html>

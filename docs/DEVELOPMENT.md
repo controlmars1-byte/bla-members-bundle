@@ -1,14 +1,51 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (Rocket Ladder Leaderboard on Challenge Center and Bot). Keep this file current: update it in the same PR as your change.
+Last updated: 20 Dec 2026 (Landing-page sign-in and register, control modes, Monthly 3-day trial and Yearly Season Pass). Keep this file current: update it in the same PR as your change.
+
+## Paid membership on landing and sign-in — 20 Dec 2026
+
+- The public landing page (`/`, `/home`, `/landing`) now has a **Paid membership** section with the Sign In and Register form on the same page. `/sign-in` and `/signup` serve that same landing page so visitors can read the product overview, pay on Whop, and sign in or register without leaving the page. Existing landing sections, tabs, routes, and native Court Kingz login stay in place.
+- The membership / sign-in info block also shows **Choose Your Control Mode**: **AI Control** (COURT KINGZ AI filters trap players, picks disciplined two-leg alt-lines, and preps slips) and **Professional Mode (Your Own Control)** (build your own singles, pick your own lines, and research your own stats). The overview also lists Light, Medium, and Aggressive staking modes.
+- Both paid membership blocks list the same three benefits: **AI's picks**, **Access to the ladder challenge**, and **Coins**. Virtual coins still have no cash value.
+- Both pages offer the two live Whop plans on product `prod_ixtITiNH8FzLG`: **Monthly — A$9.99 / month** with a 3-day free trial (card required upfront; A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month) and **Yearly Season Pass — A$99/year (7-day free trial, card required upfront)**.
+- Monthly CTAs go to `/membership/checkout/monthly` and Yearly Season Pass CTAs go to `/membership/checkout/season`. Those routes redirect to the Whop checkout URLs. Both URLs and displayed prices live in one server config in `server.mjs`: `WHOP_MONTHLY_CHECKOUT_URL` (default `https://whop.com/checkout/plan_HZ4SCbTGa16Ci`), `WHOP_SEASON_CHECKOUT_URL` (default `https://whop.com/checkout/plan_gb2hOfVGp2CgH`), `WHOP_PRODUCT_ID` (default `prod_ixtITiNH8FzLG`), `WHOP_MONTHLY_PRICE` (default `A$9.99 / month`), and `WHOP_SEASON_PRICE` (default `A$99/year`). `GET /api/membership` returns that offer.
+- The landing page keeps the `#ai-bet-prep` section from `main` and the paid membership section together.
+- Whop login stays removed. Checkout is a payment link only; Court Kingz accounts still use `/api/auth/signup` and `/api/auth/login`.
+- Login and signup are Whop-gated. A visitor must first buy Monthly `plan_HZ4SCbTGa16Ci` or Yearly Season Pass `plan_gb2hOfVGp2CgH` on product `prod_ixtITiNH8FzLG`, then sign in with the same email. Unpaid accounts are blocked and pointed back to the paid membership CTAs. Approved admin/owner accounts in `ADMIN_EMAILS` still sign in.
+- Public visitors can still view the prop page and the ladder board. Coins, bets, Add to Slip, betting, and research stay locked, and a lock prompt sends non-members to the Whop Monthly or Yearly Season Pass checkout.
+- Render needs `WHOP_API_KEY` (membership lookup) and `WHOP_WEBHOOK_SECRET` (signed webhook at `POST /api/whop/webhook` for `membership.activated`, `membership.updated`, and `payment.succeeded`). Optional: `WHOP_ACCOUNT_ID` (default `biz_Nyls2heYiHLR5A`), `WHOP_PRODUCT_ID`. Local tests mark paid example emails with `WHOP_TEST_PAID_EMAILS`.
+
+## Court Kings empty gap above My Progress — 19 Dec 2026
+
+- Signed-in Court Kings / Props no longer leaves a tall empty band of page background between the **COURT KINGZ** header and the **MY PROGRESS** card.
+- The unused space came from `#ck-props-picks` being prepended to `document.body` before `.mb-main` existed. That card sat behind the fixed `.app-bg` (`z-index: 0`) while `#root` (`z-index: 1`) painted above it, so the card still consumed about 180px of flow height with only the background visible.
+- `site/gemini/props-picks.js` no longer falls back to `document.body`, and `site/public-shell.css` keeps any leftover body-level picks card out of the layout. Stake modal, slip unit tallies, My Progress, and the props board are unchanged.
+
+## Props type, HD headshots, and cartoon player DPs — 19 Dec 2026
+
+- Props player names, matchup/prop lines, and middle-bar stats sit at about 1.15×–1.20× the original pre-#302 type (desktop names 1.15rem, secondary copy 0.92rem, stat values 1.22rem, sub-labels 0.82rem) so rows fit comfortably beside the kept 2× NBA headshots. Mobile type scales to 1.05rem / 0.86rem / 1.10rem / 0.78rem at 760px and 0.98rem / 0.82rem / 1.02rem / 0.75rem at 420px. The mobile drawer player name is 1.45rem.
+- Each Props player name and the bottom minutes-per-game / stats footer row stay on one line on desktop and mobile (`white-space: nowrap`, responsive name clamp so long names such as Shai Gilgeous-Alexander fit, ellipsis only as a safety guard).
+- NBA player headshot DPs keep the 2× sizes from #302 and now load HD sources: ESPN full PNG `https://a.espncdn.com/i/headshots/nba/players/full/{espnId}.png` (600×436), then combiner `w=512&h=372`, then the previous `w=192&h=140` fallback. NBA CDN `1040x760` uses a different player-id space, so ESPN ids stay on the ESPN CDN.
+- Player DPs only (`.cks-avatar-img`) get a cel-shaded cartoon treatment: 9-step SVG posterize, saturation/contrast pop, a comic ink contour from edge detection, and a circular comic rim. Member/user profile avatars stay untouched.
+
+## Top-prop results scorecard stays stable on live refresh — 19 Dec 2026
+
+- The Court Kings **top-prop results** audit (`/dashboard#/?member=court-kings&view=scorecard`) shows **Loading frozen pregame snapshots & official finals…** only on the first load, or after a slate-date change clears the current snapshot.
+- Shared live SSE / 15-second polling ticks, focus refreshes, and **Refresh Finals** keep the existing hit-rate, filter pills, and graded rows on screen. The scorecard DOM is replaced only when the fetched snapshot or the selected Hits / All Results / grade filter actually changes.
+- Background scorecard fetch errors leave the last successful audit visible instead of swapping the list back to a loading or error box.
+
+## AI Tiffany Rocket Ladder props restore — 19 Dec 2026
+
+- AI Tiffany’s Rocket Ladder props box on `/bot` and `/challenge-center` no longer slices history to the last 3 cards. The box is titled **AI Tiffany Rocket Ladder Props** and shows all 5 published rungs: Day 5 **PENDING** Dyson Daniels 8+ Rebounds at $1.50 first, then Day 4, Day 3, Day 2, and Day 1 as **HIT** with every parlay leg visible.
+- Day 1 Queta 3+ / Tatum 4+ 2PM ($50 → $70), Day 2 Jokić 18+ / Sabonis AR 16+ ($70 → $131.60), Day 3 Wembanyama 40+ PRA / Castle 4+ assists, and Day 4 Kessler double-double / Wembanyama 8+ made two-pointers stay completed. Day 3 now publishes structured slip legs so both players render as separate cards. Settled badges stay **HIT**, never **WON**.
 
 ## Rocket Ladder Leaderboard on Challenge Center — 19 Dec 2026
 
-- `/challenge-center` keeps the Rocket Ladder NFT Card Prizes deck, then the panels underneath. AI Tiffany’s Last 3 Props box is unchanged and still shows Day 5 Dyson Daniels 8+ Rebounds at 1.50 as **PENDING**, with **HIT** badges on settled wins.
+- `/challenge-center` keeps the Rocket Ladder NFT Card Prizes deck, then the panels underneath. AI Tiffany’s Rocket Ladder Props box still shows Day 5 Dyson Daniels 8+ Rebounds at 1.50 as **PENDING**, with **HIT** badges on settled wins.
 - The column that held **Current Pending Picks** and **Next Auto-Prepared Ladder Slip** now shows only the two-half **Rocket Ladder Leaderboard**: Current Pending Picks is removed, and Next Auto-Prepared Ladder Slip is replaced by the board. Top half lists Active Climbers on Levels 7–10. Bottom half lists Top 10 all-time Level 10 finishers by completions, then current level, then coins, with a `3×` / `3 runs` pill.
 - Member names open the resulted-bets history drawer. Each row has a **Follow** button that starts a 100-coin follow entry, clamped to the member’s stake cap and pot, compounds from the joined level, and stores `prizeEligible: false` plus `nftEligible: false` when `joinedAtLevel > 1`.
 - The board refreshes from `/api/public/leaderboards` after follow actions, and again whenever the shared live SSE refresh reloads `/bot` or `/challenge-center`.
-- `/bot` keeps the same two-half board beside Last 3 Props, plus the existing AI Tiffany NFT Card Prizes deck.
+- `/bot` keeps the same two-half board beside AI Tiffany Rocket Ladder Props, plus the existing AI Tiffany NFT Card Prizes deck.
 
 ## Live data refresh — 19 Dec 2026
 
@@ -29,11 +66,11 @@ Last updated: 19 Dec 2026 (Rocket Ladder Leaderboard on Challenge Center and Bot
 ## Props NBA headshots and player type — 19 Dec 2026
 
 - NBA player headshot DPs on the Props board (`/dashboard`) are twice their previous width and height (`.cks-avatar` 38→76px, large 48→96px, small 28→56px) with `object-fit: cover` and `object-position: top center`. Member/user profile avatars (nav chip, leaderboard, profile) stay at their original size.
-- Player name, team/matchup, prop line, and middle-bar stats next to those headshots use about 2.5× the previous tiny type on desktop. Narrow mobile viewports scale that type down so names and numbers wrap instead of clipping. The middle stats bar keeps its existing width.
+- Player name, team/matchup, prop line, and middle-bar stats next to those headshots were first scaled to about 2.5× in #302, then dialed back to about 1.15×–1.20× original type so the board stays readable without overflowing. The middle stats bar keeps its existing width.
 
 ## Tabbed Bot page, Resulted Bets, and Follow Bet — 19 Dec 2026
 
-- `/bot` uses four tabs: **AI Tiffany**, **Resulted Bets**, **Your Bot**, and **Leaderboard**. AI Tiffany’s Rocket Ladder is on Level 5. Her Last 3 Props box always shows the active **PENDING** card first: Day 5 single Dyson Daniels 8+ Rebounds at 1.50. Settled winning badges say **HIT**, never **WON**. Challenge Center reads the same official ladder data.
+- `/bot` uses four tabs: **AI Tiffany**, **Resulted Bets**, **Your Bot**, and **Leaderboard**. AI Tiffany’s Rocket Ladder is on Level 5. Her Rocket Ladder Props box always shows the active **PENDING** card first: Day 5 single Dyson Daniels 8+ Rebounds at 1.50, then every completed day. Settled winning badges say **HIT**, never **WON**. Challenge Center reads the same official ladder data.
 - Followers see the followed leader’s current ladder level and active pending bet on `/bot` and `/challenge-center`. Mid-ladder joins keep `prizeEligible: false`.
 - Your Bot includes a **Ladder Leaderboard** of active Rocket Ladder levels. Names open resulted-bet history and Follow Bet, which reflects the leader’s pending bet and progress onto the follower’s ladder.
 - Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of **$1.50**. `/bot` and `/challenge-center` show the rule, and the server rejects ladder submissions under 1.50.

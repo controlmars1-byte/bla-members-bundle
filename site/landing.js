@@ -32,4 +32,33 @@
       location.assign("/");
     });
   });
+
+  const copyBtn = document.querySelector("[data-copy-prompt]");
+  const promptBox = document.getElementById("ai-bet-prompt");
+  if (copyBtn && promptBox) {
+    const originalLabel = copyBtn.textContent.trim();
+    let resetTimer = 0;
+    const setCopied = (ok) => {
+      copyBtn.textContent = ok ? "Copied!" : originalLabel;
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        copyBtn.textContent = originalLabel;
+      }, 1600);
+    };
+    copyBtn.addEventListener("click", async () => {
+      const text = promptBox.value;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+          return;
+        }
+      } catch (e) {}
+      promptBox.focus();
+      promptBox.select();
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch (e) {}
+      setCopied(copied);
+    });
+  }
 })();

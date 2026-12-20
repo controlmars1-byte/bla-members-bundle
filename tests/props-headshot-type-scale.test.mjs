@@ -1,4 +1,4 @@
-// Props board NBA headshots are 2×; player name/stats type is ~2.5×; member avatars stay put.
+// Props board NBA headshots stay 2×; player type is ~1.15×–1.20× original; HD cartoon DPs; member avatars stay put.
 // Run: node --test tests/props-headshot-type-scale.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -27,19 +27,55 @@ test("member and user profile avatars keep their original 32px size", () => {
   assert.match(profile, /class="ck-avatar" data-hub-dp style="width:72px;height:72px/);
 });
 
-test("Props player names and middle-bar stats scale to about 2.5× without widening the bar", () => {
+test("Props player names and middle-bar stats sit at about 1.15×–1.20× original without widening the bar", () => {
   const css = read("site/court-kings/board.css");
   const js = read("site/court-kings/board.js");
-  assert.match(css, /\.cks-player-name,[\s\S]*font-size: 2\.5rem;/);
-  assert.match(css, /\.cks-bcard-stat-val,[\s\S]*font-size: 2\.625rem;/);
-  assert.match(css, /\.cks-bcard-stat-lbl,[\s\S]*font-size: 1\.8rem;/);
+  assert.match(css, /\.cks-player-name,[\s\S]*font-size: 1\.15rem;/);
+  assert.match(css, /\.cks-bcard-stat-val,[\s\S]*font-size: 1\.22rem;/);
+  assert.match(css, /\.cks-bcard-stat-lbl,[\s\S]*font-size: 0\.92rem;/);
+  assert.match(css, /\.cks-bcard-stat-sub \{[\s\S]*font-size: 0\.82rem !important;/);
+  assert.match(css, /\.cks-drawer\.is-mobile-open \.cks-drawer-hero-main \.cks-player-name \{[\s\S]*font-size: 1\.45rem;/);
   assert.match(css, /\.cks-bcard-stats,[\s\S]*width: 100%;[\s\S]*max-width: 100%;/);
-  assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*\.cks-player-name,[\s\S]*font-size: 1\.5rem;/);
-  assert.match(css, /@media \(max-width: 420px\) \{[\s\S]*\.cks-bcard-stat-val,[\s\S]*font-size: 1\.25rem;/);
+  assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*\.cks-player-name,[\s\S]*font-size: 1\.05rem;/);
+  assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*\.cks-bcard-stat-val,[\s\S]*font-size: 1\.10rem;/);
+  assert.match(css, /@media \(max-width: 420px\) \{[\s\S]*\.cks-player-name,[\s\S]*font-size: 0\.98rem;/);
+  assert.match(css, /@media \(max-width: 420px\) \{[\s\S]*\.cks-bcard-stat-val,[\s\S]*font-size: 1\.02rem;/);
+  assert.doesNotMatch(css, /font-size: 2\.5rem;/);
+  assert.doesNotMatch(css, /font-size: 2\.625rem;/);
+  assert.doesNotMatch(css, /font-size: 1\.52rem;/);
   assert.doesNotMatch(js, /font-size:1rem;">\$\{esc\(r\.player\)\}/);
   assert.match(css, /html \.cks-table td:nth-child\(2\) \{[\s\S]*min-width: 16\.5rem;/);
   assert.match(css, /\.cks-player-cell > div,[\s\S]*min-width: 0;/);
-  assert.match(read("site/index.html"), /board\.css\?v=player-dp-2x-type-25-3/);
+  assert.match(read("site/index.html"), /board\.css\?v=player-dp-2x-type-118-nowrap-5/);
+});
+
+test("Props player names and the bottom MPG stats footer stay on one line", () => {
+  const css = read("site/court-kings/board.css");
+  assert.match(css, /\.cks-player-name \{[\s\S]*flex-wrap: nowrap;/);
+  assert.match(css, /\.cks-player-name > span:not\(\.cks-q-badge\)[\s\S]*white-space: nowrap !important;/);
+  assert.match(css, /\.cks-player-name > span:not\(\.cks-q-badge\)[\s\S]*text-overflow: ellipsis !important;/);
+  assert.match(css, /\.cks-bcard-stat-val,[\s\S]*white-space: nowrap;/);
+  assert.match(css, /\.cks-bcard-stats,[\s\S]*flex-wrap: nowrap !important;/);
+  assert.match(css, /\.cks-nba-subline \{[\s\S]*flex-wrap: nowrap;/);
+  assert.match(css, /\.cks-mcard-metrics \{[\s\S]*flex-wrap: nowrap;/);
+});
+
+test("NBA player DPs load HD ESPN sources and use a cartoon portrait treatment", () => {
+  const server = read("server.mjs");
+  const css = read("site/court-kings/board.css");
+  const js = read("site/court-kings/board.js");
+  assert.match(server, /https:\/\/a\.espncdn\.com\/i\/headshots\/nba\/players\/full\/\$\{id\}\.png/);
+  assert.match(server, /w=512&h=372/);
+  assert.match(server, /w=192&h=140/);
+  assert.match(css, /url\(#cks-player-cartoon\)/);
+  assert.match(css, /\.cks-avatar \{[\s\S]*border: 2\.5px solid #0b0d12;/);
+  assert.match(js, /ensurePlayerCartoonFilter/);
+  assert.match(js, /id="cks-player-cartoon"/);
+  assert.match(js, /tableValues="0\.04 0\.16 0\.28 0\.40 0\.52 0\.64 0\.76 0\.88 1"/);
+  assert.match(js, /feConvolveMatrix/);
+  assert.match(js, /feMorphology/);
+  assert.match(css, /\.cks-avatar:has\(\.cks-avatar-img\) \.cks-avatar-fallback/);
+  assert.match(js, /\/api\/court-kings\/headshot\?id=/);
 });
 
 test("user-facing WON and Won status labels display HIT while backend keys stay WON", () => {
@@ -57,6 +93,8 @@ test("user-facing WON and Won status labels display HIT while backend keys stay 
   assert.match(bundle, /result:"WON"/);
   assert.match(picks, /p\.result === "WON" \? "HIT" : p\.result/);
   assert.match(picks, /data-result="WON"/);
-  assert.match(bot, /raw === "WON" \|\| raw === "WIN" \|\| raw === "HIT"\) return "HIT"/);
-  assert.match(ladder, /raw === "WON" \|\| raw === "WIN" \|\| raw === "HIT" \? "HIT"/);
+  assert.match(bot, /value === "HIT" \|\| value === "WON" \|\| value === "WIN"/);
+  assert.match(ladder, /value === "HIT" \|\| value === "WON" \|\| value === "WIN"/);
+  assert.match(bot, /return "HIT"/);
+  assert.match(ladder, /return "HIT"/);
 });
