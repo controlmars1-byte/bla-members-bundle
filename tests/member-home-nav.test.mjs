@@ -46,8 +46,11 @@ async function startServer() {
 }
 
 function chromeBin() {
+  if (process.env.CHROME_BIN) {
+    assert.ok(existsSync(process.env.CHROME_BIN), "Configured CHROME_BIN is missing");
+    return process.env.CHROME_BIN;
+  }
   const candidates = [
-    process.env.CHROME_BIN,
     process.env.CHROME_PATH,
     "/usr/bin/google-chrome",
     "/usr/bin/google-chrome-stable",
@@ -94,16 +97,16 @@ async function withChrome(fn) {
     "--headless=new",
     "--disable-gpu",
     "--no-sandbox",
-    "--disable-setuid-sandbox",
     "--disable-dev-shm-usage",
     "--no-first-run",
     "--no-default-browser-check",
     "--remote-debugging-address=127.0.0.1",
     "--remote-debugging-port=0",
-    "--remote-allow-origins=*",
     `--user-data-dir=${profile}`,
     "about:blank",
   ], { stdio: ["ignore", "pipe", "pipe"] });
+  // "close" is emitted on both normal exit and spawn failure.
+  const closed = new Promise(resolve => chrome.once("close", resolve));
   let chromeOut = "";
   let chromeExit = null;
   chrome.stderr.on("data", (d) => { chromeOut += String(d); });
@@ -147,11 +150,8 @@ async function withChrome(fn) {
       ws.close();
     }
   } finally {
-    if (chrome.exitCode === null && chrome.signalCode === null) chrome.kill("SIGTERM");
-    await new Promise((res) => {
-      if (chrome.exitCode !== null || chrome.signalCode !== null) res();
-      else chrome.once("exit", res);
-    });
+    if (chrome.pid && chrome.exitCode === null && chrome.signalCode === null) chrome.kill("SIGTERM");
+    await closed;
   }
 }
 
