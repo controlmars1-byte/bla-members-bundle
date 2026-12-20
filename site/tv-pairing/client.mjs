@@ -138,7 +138,6 @@ export function mountPhone(root){
   if(r.stage && r.stage!=='paired'){msg.textContent='Connecting';return;}
   disconnect.hidden=false;remote.hidden=false;invite.hidden=true;sign.hidden=true;pairPod.hidden=false;
   phoneRemote.show(r.remote);
-  applyRemoteTheme(r.remote?.style);
   show.disabled=hide.disabled=!online||busy;disconnect.disabled=busy;
   msg.textContent=online?(r.open?'Picks on TV':'Connected'):'TV offline';
  }

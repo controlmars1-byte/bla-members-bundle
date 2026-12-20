@@ -318,14 +318,16 @@ export function mountPhoneRemote(root, { getPhone, call }) {
   const actions = node('div'); actions.className = 'ck-remote-row ck-remote-hero';
   const slip = node('div'); slip.className = 'ck-phone-quick-slip'; slip.hidden = true; slip.dataset.testid = 'ck-phone-quick-slip';
   const status = node('p'); status.className = 'ck-remote-status'; status.setAttribute('role', 'status');
+  let latestRevision = -1;
   const send = async (cmd, value) => {
     const phone = getPhone();
     if (!phone) return;
     try {
       const r = await call('remote', { phone, cmd, value });
+      if (getPhone() !== phone) return;
       paint(r.remote);
       status.textContent = '';
-    } catch (e) { status.textContent = e.message; }
+    } catch (e) { if (getPhone() === phone) status.textContent = e.message; }
   };
   for (const view of VIEWS) {
     const b = node('button');
@@ -381,6 +383,10 @@ export function mountPhoneRemote(root, { getPhone, call }) {
   root.append(box);
   function paint(remote) {
     if (!remote) return;
+    if (Number.isSafeInteger(remote.revision)) {
+      if (remote.revision < latestRevision) return;
+      latestRevision = remote.revision;
+    }
     applyRemoteTheme(remote.style);
     led.classList.toggle('is-on', true);
     soundBtn.dataset.on = remote.sound ? '1' : '0';
@@ -393,7 +399,7 @@ export function mountPhoneRemote(root, { getPhone, call }) {
   }
   return {
     show(remote) { box.hidden = false; paint(remote); },
-    hide() { box.hidden = true; slip.hidden = true; led.classList.remove('is-on'); },
+    hide() { latestRevision = -1; box.hidden = true; slip.hidden = true; led.classList.remove('is-on'); },
     paint,
   };
 }
