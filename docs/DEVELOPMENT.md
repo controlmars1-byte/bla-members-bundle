@@ -9,6 +9,16 @@ Last updated: 20 Dec 2026 (Settings opens on stake and betting-mode first). Keep
 - Stake saves through the existing `PUT /api/account/stake-cap` path. Betting mode saves through the existing `/api/bot-hub` `unitMode` (`single`, `parlay`, `tiffany`). The previous Max Stake % of Port form stays on `/settings`.
 - Dashboard Settings still keeps Bot & AI Watching, Display & Viewing, Tools & Account, and Help & Info under that first stake section. AI Tiffany Days 1–4 HIT, Whop sign-in, and the other member pages are unchanged.
 
+Last updated: 20 Dec 2026 (TV Mode Pair a phone for signed-in members). Keep this file current: update it in the same PR as your change.
+
+## TV Mode Pair a phone — 20 Dec 2026
+
+- Signed-in members open TV Mode at `/live?tv=1`. Signed-out visitors still get `302` to `/sign-in`. There is no signed-out `/test-login` page.
+- **Pair a phone** sits in the existing TV Mode prop-list section. It shows an eight-digit code and QR for `/tv-connect`. The phone page is a public shell; pairing APIs still require the same paid member session.
+- Pairing is enabled when `CK_TV_PAIRING` is unset or any value other than `0`. Set `CK_TV_PAIRING=0` to hide Pair a phone and return `404` for `/tv-connect`. Existing `SITE_ORIGIN` stays the advertised QR origin.
+- Runtime packages `qrcode` and `ws` are vendored under `node_modules` because the Render build command is `echo prebuilt` and does not run `npm install`.
+- Whop sign-in, Days 1–4 HIT Rocket Ladder legs, Challenge Center, Leaderboard, and Settings stay unchanged.
+
 Last updated: 20 Dec 2026 (Tiffany AI bet alerts: JSON endpoint, nav bell, Grok Bot 2-hour prompt). Keep this file current: update it in the same PR as your change.
 
 ## Tiffany AI bet alerts — 20 Dec 2026
