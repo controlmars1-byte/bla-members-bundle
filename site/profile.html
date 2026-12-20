@@ -6,6 +6,7 @@
   <title>COURT KINGZ — Profile Hub</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
+  <link rel="stylesheet" href="/gemini/profile-setup.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 </head>
@@ -25,8 +26,32 @@
       <span class="ck-profile-name" data-profile-name>Member</span>
     </a>
   </header>
-  <main class="max-w-3xl mx-auto px-4 py-10">
-    <section class="ck-glass rounded-3xl p-6 sm:p-8">
+  <main class="ck-profile-page-wrap">
+    <section class="ck-profile-edit-card" data-testid="profile-edit-card">
+      <p class="ck-profile-edit-kicker">Profile</p>
+      <h1>Your Court Kingz DP</h1>
+      <p class="ck-profile-edit-lead">Update your photo or emoji anytime. Email, username, and display name stay locked.</p>
+      <form data-profile-form>
+        <label class="ck-profile-lock-field"><span class="ck-lock-label">Email <span class="ck-lock-badge">Locked</span></span>
+          <input name="email" readonly data-testid="profile-email" />
+        </label>
+        <p class="ck-lock-note">Synced from Whop — manage in Whop</p>
+        <label class="ck-profile-lock-field"><span class="ck-lock-label">Username <span class="ck-lock-badge">Locked</span></span>
+          <input name="username" readonly data-testid="profile-username" />
+        </label>
+        <p class="ck-lock-note">Synced from Whop — manage in Whop</p>
+        <label class="ck-profile-lock-field"><span class="ck-lock-label">Display Name <span class="ck-lock-badge" data-display-lock-badge>Locked</span></span>
+          <input name="displayName" maxlength="40" readonly data-testid="profile-display-name" />
+        </label>
+        <p class="ck-lock-note" data-display-lock-note>Locked — display names cannot be changed after setup</p>
+        <div class="ck-setup-field">DP
+          <div data-avatar-picker data-testid="profile-avatar-picker"></div>
+        </div>
+        <button class="ck-profile-save-dp" type="submit">Save DP</button>
+        <p class="ck-profile-save-status" data-profile-status hidden></p>
+      </form>
+    </section>
+    <section class="ck-glass rounded-3xl p-6 sm:p-8 ck-profile-hub-card">
       <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Profile Hub</p>
       <div class="mt-5 flex items-center gap-4">
         <span class="ck-avatar" data-hub-dp style="width:72px;height:72px;font-size:32px"></span>

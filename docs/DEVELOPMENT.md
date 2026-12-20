@@ -1,5 +1,15 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Compact first-time profile setup modal and locked identity fields). Keep this file current: update it in the same PR as your change.
+
+## Compact profile setup and locked identity — 20 Dec 2026
+
+- Newly signed-in members who have not finished profile setup see a compact dark-glass **Set up your profile** modal over `/dashboard`. The card stays about 360–380px wide, with a short Display Name field, the permanent-name helper, a circular DP preview beside a compact **Upload photo** pill, and a tight emoji grid.
+- **Save & Continue** writes the display name and DP, then dismisses the modal onto the Props page.
+- After setup, **Display Name** is locked in Settings and `/profile`, and `PUT /api/account/profile` keeps the saved name even if a later request tries to rename it. Avatar photo/emoji updates still succeed.
+- **Email** and **Username** stay read-only in Settings and `/profile` with the note `Synced from Whop — manage in Whop`. The profile-update API rejects email or username changes.
+- Admin accounts can still rename when they need admin controls. Landing, sign-in, Props data, Rocket Ladder, pricing, reviews, and leaderboard stay unchanged.
+
 Last updated: 20 Dec 2026 (Strict sign-in gate on the Props dashboard). Keep this file current: update it in the same PR as your change.
 
 ## Strict Props auth gate — 20 Dec 2026

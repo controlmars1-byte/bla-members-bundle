@@ -6,6 +6,7 @@
   <title>COURT KINGZ — Settings</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
+  <link rel="stylesheet" href="/gemini/profile-setup.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
@@ -41,18 +42,28 @@
   <main class="max-w-3xl mx-auto px-4 py-10 flex flex-col gap-5">
     <p class="text-sm"><a href="/profile" class="text-emerald-300 font-bold">← Back to Profile Hub</a></p>
 
-    <section class="ck-glass rounded-3xl p-6">
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Profile</p>
-      <h1 class="text-2xl font-black mt-1">Display Name &amp; Avatar</h1>
-      <form data-profile-form class="mt-4">
-        <label class="ck-field">Display name
-          <input name="displayName" maxlength="40" required data-testid="settings-display-name" />
+    <section class="ck-profile-edit-card" data-testid="settings-profile-card">
+      <p class="ck-profile-edit-kicker">Profile</p>
+      <h1>Display Name &amp; DP</h1>
+      <p class="ck-profile-edit-lead">Your DP can change anytime. Email, username, and display name stay locked.</p>
+      <form data-profile-form>
+        <label class="ck-profile-lock-field"><span class="ck-lock-label">Email <span class="ck-lock-badge">Locked</span></span>
+          <input name="email" readonly data-testid="settings-email" />
         </label>
-        <div class="ck-field">Avatar / DP
-          <div data-avatar-picker></div>
+        <p class="ck-lock-note">Synced from Whop — manage in Whop</p>
+        <label class="ck-profile-lock-field"><span class="ck-lock-label">Username <span class="ck-lock-badge">Locked</span></span>
+          <input name="username" readonly data-testid="settings-username" />
+        </label>
+        <p class="ck-lock-note">Synced from Whop — manage in Whop</p>
+        <label class="ck-profile-lock-field"><span class="ck-lock-label">Display Name <span class="ck-lock-badge" data-display-lock-badge>Locked</span></span>
+          <input name="displayName" maxlength="40" readonly data-testid="settings-display-name" />
+        </label>
+        <p class="ck-lock-note" data-display-lock-note>Locked — display names cannot be changed after setup</p>
+        <div class="ck-setup-field">DP
+          <div data-avatar-picker data-testid="settings-avatar-picker"></div>
         </div>
-        <button class="ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider" type="submit">Save profile</button>
-        <p class="text-sm text-emerald-300 mt-3" data-profile-status hidden></p>
+        <button class="ck-profile-save-dp" type="submit">Save DP</button>
+        <p class="ck-profile-save-status" data-profile-status hidden></p>
       </form>
     </section>
 

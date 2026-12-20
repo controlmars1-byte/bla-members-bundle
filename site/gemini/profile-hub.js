@@ -24,7 +24,47 @@
     } catch (e) {}
   }
 
+  async function bindProfileEditor() {
+    const form = document.querySelector("[data-profile-form]");
+    if (!form || !window.CKProfile) return;
+    const session = window.CK_SESSION || await window.CKProfile.loadSession();
+    if (!session) return;
+    let avatar = session.avatar || { kind: "preset", id: "crown" };
+    const profile = await fetch("/api/account/profile", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).catch(() => null);
+    const locked = !profile || profile.displayNameLocked !== false;
+    form.displayName.value = (profile && (profile.displayName || profile.name)) || session.name || "";
+    if (form.email) form.email.value = (profile && profile.email) || session.email || "";
+    if (form.username) form.username.value = (profile && profile.username) || session.username || "";
+    form.displayName.readOnly = locked;
+    const lockNote = document.querySelector("[data-display-lock-note]");
+    if (lockNote) lockNote.hidden = !locked;
+    const lockBadge = document.querySelector("[data-display-lock-badge]");
+    if (lockBadge) lockBadge.hidden = !locked;
+    if (profile && profile.avatar) avatar = profile.avatar;
+    window.CKProfile.renderPicker(form.querySelector("[data-avatar-picker]"), avatar, (next) => { avatar = next; }, { compact: true });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const status = document.querySelector("[data-profile-status]");
+      const payload = { avatar };
+      if (!form.displayName.readOnly) payload.displayName = form.displayName.value.trim();
+      const res = await fetch("/api/account/profile", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (status) {
+        status.hidden = false;
+        status.classList.toggle("is-err", !res.ok);
+        status.textContent = res.ok ? "DP saved. Your photo or emoji now updates across Court Kingz." : (json.error || "Could not save DP.");
+      }
+      if (res.ok) await refreshProfileHub();
+    });
+  }
+
   await refreshProfileHub();
+  await bindProfileEditor();
   window.CKProfileHub = { refresh: refreshProfileHub };
   const hookLive = () => { if (window.CKLiveRefresh) window.CKLiveRefresh.register(() => refreshProfileHub()); };
   hookLive();

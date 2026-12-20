@@ -6,8 +6,20 @@
   }
   let avatar = session.avatar || { kind: "preset", id: "crown" };
   const form = document.querySelector("[data-profile-form]");
-  form.displayName.value = session.name || "";
-  window.CKProfile.renderPicker(document.querySelector("[data-avatar-picker]"), avatar, (next) => { avatar = next; });
+  const profile = await fetch("/api/account/profile", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).catch(() => null);
+  const locked = !profile || profile.displayNameLocked !== false;
+  form.displayName.value = (profile && (profile.displayName || profile.name)) || session.name || "";
+  if (form.email) form.email.value = (profile && profile.email) || session.email || "";
+  if (form.username) form.username.value = (profile && profile.username) || session.username || "";
+  form.displayName.readOnly = locked;
+  if (locked) form.displayName.setAttribute("readonly", "readonly");
+  else form.displayName.removeAttribute("readonly");
+  const lockNote = document.querySelector("[data-display-lock-note]");
+  if (lockNote) lockNote.hidden = !locked;
+  const lockBadge = document.querySelector("[data-display-lock-badge]");
+  if (lockBadge) lockBadge.hidden = !locked;
+  if (profile && profile.avatar) avatar = profile.avatar;
+  window.CKProfile.renderPicker(document.querySelector("[data-avatar-picker]"), avatar, (next) => { avatar = next; }, { compact: true });
 
   const styles = [
     ["g", "Emerald & Gold Glass"],
@@ -60,15 +72,23 @@
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const status = document.querySelector("[data-profile-status]");
+    const payload = { avatar };
+    if (!form.displayName.readOnly) payload.displayName = form.displayName.value.trim();
     const res = await fetch("/api/account/profile", {
       method: "PUT",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ displayName: form.displayName.value.trim(), avatar }),
+      body: JSON.stringify(payload),
     });
     const json = await res.json().catch(() => ({}));
     status.hidden = false;
-    status.textContent = res.ok ? "Profile saved. Your name and DP now update across Court Kingz." : (json.error || "Could not save profile.");
+    status.classList.toggle("is-err", !res.ok);
+    status.textContent = res.ok ? "DP saved. Your photo or emoji now updates across Court Kingz." : (json.error || "Could not save DP.");
+    if (res.ok) {
+      const sessionNext = await window.CKProfile.loadSession();
+      window.CK_SESSION = sessionNext;
+      if (sessionNext) window.CKProfile.applyChip(sessionNext);
+    }
   });
 
   document.querySelector("[data-password-form]").addEventListener("submit", async (e) => {
