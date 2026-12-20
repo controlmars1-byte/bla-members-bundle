@@ -4420,7 +4420,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const y = window.scrollY;
     void loadAllData();
     if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardDate);
-    window.requestAnimationFrame(() => window.scrollTo(0, y));
+    else window.requestAnimationFrame(() => {
+      if (!disposed && state.subPage === 'board') window.scrollTo(0, y);
+    });
   }
   window.addEventListener('ck:live-refresh', onLiveRefresh);
   window.addEventListener('hashchange', onHashChange);
