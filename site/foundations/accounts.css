@@ -290,8 +290,14 @@ html:not(.ck-auth-on) .fa-pop {
 }
 .ck-acc-checkout {
   display: grid;
+  grid-template-columns: 1fr;
   gap: 8px;
   margin-top: 10px;
+}
+@media (min-width: 768px) {
+  .ck-acc-checkout {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .ck-acc-checkout a {
   display: flex;

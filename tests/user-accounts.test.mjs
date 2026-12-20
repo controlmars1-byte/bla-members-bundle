@@ -78,13 +78,13 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     assert.match(accountsJs, /AI's picks/);
     assert.match(accountsJs, /Access to the ladder challenge/);
     assert.match(accountsJs, />Coins</);
+    assert.match(accountsJs, /\/membership\/checkout\/trial-24h/);
     assert.match(accountsJs, /\/membership\/checkout\/monthly/);
     assert.match(accountsJs, /\/membership\/checkout\/season/);
-    assert.match(accountsJs, /A\$9\.99 \/ month/);
-    assert.match(accountsJs, /A\$99\/year/);
-    assert.match(accountsJs, /3-day free trial/);
-    assert.match(accountsJs, /Limited-time offer — first 100 clients only/);
-    assert.match(accountsJs, /Yearly Season Pass/);
+    assert.match(accountsJs, /Choose one of the three plans above/);
+    assert.doesNotMatch(accountsJs, /ck-acc-plans/);
+    assert.doesNotMatch(accountsJs, /data-membership-plan=/);
+    assert.doesNotMatch(accountsJs, /plan_HZ4SCbTGa16Ci/);
     assert.doesNotMatch(accountsJs, /A\$79/);
     assert.doesNotMatch(accountsJs, /\$549/);
     assert.doesNotMatch(accountsJs, /Log in with Whop|Sign in with Whop|whop-login|\/api\/auth\/whop/i);

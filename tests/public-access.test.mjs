@@ -189,8 +189,10 @@ test("public shell and landing source keep the founder nav and guest gates", () 
   assert.match(shell, /\/api\/public\/challenge/);
   assert.match(shell, /SIGN IN/);
   assert.match(shell, /membership-lock/);
+  assert.match(shell, /\/membership\/checkout\/trial-24h/);
   assert.match(shell, /\/membership\/checkout\/monthly/);
   assert.match(shell, /\/membership\/checkout\/season/);
+  assert.match(shell, /1 day of AI's prop alert/);
   assert.match(shell, /AI's picks/);
   assert.match(readFileSync(join(ROOT, "site/theme/ck-ground.css"), "utf8"), /#34d399/);
   assert.match(readFileSync(join(ROOT, "site/index.html"), "utf8"), /theme\/ck-ground\.css/);
@@ -210,7 +212,8 @@ test("public shell and landing source keep the founder nav and guest gates", () 
   assert.doesNotMatch(boardJs, /Tap any 3D category tab above/);
   assert.match(boardJs, /ck-category-companion/);
   assert.match(bundle, /e\.guest\|\|e\.role==="guest"/);
-  assert.doesNotMatch(readFileSync(join(ROOT, "site/landing.html"), "utf8"), /AI Watching/);
+  assert.doesNotMatch(readFileSync(join(ROOT, "site/landing.html"), "utf8"), /AI Watching levels/);
+  assert.match(readFileSync(join(ROOT, "site/landing.html"), "utf8"), /AI Watching bets/);
   assert.match(bundle, /p==="\/props"\|\|p==="\/dashboard"\|\|p==="\/challenge-center"\|\|p==="\/hub"/);
   assert.match(bundle, /"\/props","\/challenge-center","\/hub"/);
 });
