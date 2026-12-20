@@ -45,7 +45,7 @@ export function mountSettings(container, { notify, showAppearance = true } = {})
       <p class="ck-appearance-status" data-appearance-status role="status"></p>
     </section>
     <section class="ck-panel ck-appearance" aria-labelledby="ck-entry-size-title" data-entry-size hidden>
-      <p class="ck-eyebrow">COINS · ENTRY SIZE</p><h2 id="ck-entry-size-title">Your entry size</h2>
+      <p class="ck-eyebrow">COINS · SITE RULES</p><h2 id="ck-entry-size-title">Coins rules &amp; your entry size</h2>
       <p>Choose the most you want to stake per slip, as a share of your opening Coins balance each day. Your balance bracket can lower it: up to 500 Coins 1%, up to 1,000 Coins 2%, up to 10,000 Coins 3%, above 10,000 Coins 5%. Each slip has 1 or 2 legs, up to 2 slips a day and never more than 5% of your opening balance a day. Coins are play-only and have no real-world value. Coins in slips can be lost.</p>
       <fieldset class="ck-appearance-options" data-entry-size-options><legend>Entry size</legend>
         <div class="ck-appearance-choices">${[1, 2, 3, 4, 5].map((n) => `<label class="ck-appearance-choice"><input type="radio" name="ck-entry-size" value="${n}"><span><strong>${n}%</strong></span></label>`).join('')}</div>
@@ -77,9 +77,11 @@ export function mountSettings(container, { notify, showAppearance = true } = {})
   const entryToday = container.querySelector('[data-entry-size-today]');
   const entryStatus = container.querySelector('[data-entry-size-status]');
   const coinsFmt = (v) => new Intl.NumberFormat('en-AU', { maximumFractionDigits: 2 }).format(v);
-  const showEntrySize = (rules) => {
+  const showEntrySize = (rules, hasAccount) => {
     if (disposed || !rules || !rules.enabled) { entryPanel.hidden = true; return; }
     entryPanel.hidden = false;
+    entryOptions.hidden = !hasAccount;
+    if (!hasAccount) { entryToday.textContent = 'Open your Coins account to choose your entry size.'; return; }
     const checked = entryOptions.querySelector(`input[value="${rules.choice}"]`);
     if (checked) checked.checked = true;
     const t = rules.today, next = rules.nextChoice;
@@ -92,7 +94,7 @@ export function mountSettings(container, { notify, showAppearance = true } = {})
       const r = await fetch('/api/blt', { credentials: 'same-origin' });
       if (!r.ok) return;
       const v = await r.json();
-      if (v && v.account) showEntrySize(v.rules);
+      if (v && v.rules) showEntrySize(v.rules, !!v.account);
     } catch { /* Settings still works without Coins */ }
   };
   const entryChange = async (event) => {
