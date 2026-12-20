@@ -239,6 +239,7 @@
     if (title) title.textContent = "Tiffany AI picks · Days 1–10";
     if (help) help.textContent = "All ten days stay visible. Published picks and results appear in their day; missing days stay clearly marked.";
     const official = await json("/api/ladder/official");
+    if (revision !== ladderDaysReadRevision) return;
     if (!official.ok) {
       if (help) help.textContent = "Tiffany AI ladder data is unavailable right now. No results were filled in.";
       const { buildLadderDaySlots } = await import("./ladder-days.mjs");
