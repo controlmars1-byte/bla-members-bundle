@@ -46,7 +46,7 @@ test("Props player names and middle-bar stats sit at about 1.15×–1.20× origi
   assert.doesNotMatch(js, /font-size:1rem;">\$\{esc\(r\.player\)\}/);
   assert.match(css, /html \.cks-table td:nth-child\(2\) \{[\s\S]*min-width: 16\.5rem;/);
   assert.match(css, /\.cks-player-cell > div,[\s\S]*min-width: 0;/);
-  assert.match(read("site/index.html"), /board\.css\?v=player-dp-2x-type-118-nowrap-5/);
+  assert.match(read("site/index.html"), /board\.css\?v=player-dp-2x-type-118-nowrap-5-search-filter-compact-1/);
 });
 
 test("Props player names and the bottom MPG stats footer stay on one line", () => {

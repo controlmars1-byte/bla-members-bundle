@@ -1,6 +1,6 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 20 Dec 2026 (Rocket Ladder completion badges, combined ranking, compact reviews, non-sticky landing/leaderboard nav, crowned 3D basketball). Keep this file current: update it in the same PR as your change.
+Last updated: 20 Dec 2026 (Rocket Ladder completion badges, compact reviews, crowned 3D basketball, and a compact centered Props search bar). Keep this file current: update it in the same PR as your change.
 
 ## Rocket Ladder completion badges, combined ranking, and compact reviews — 20 Dec 2026
 
@@ -10,6 +10,7 @@ Last updated: 20 Dec 2026 (Rocket Ladder completion badges, combined ranking, co
 - Landing and `/leaderboard` top nav bars use `position: relative` so they stay at the top of the page and scroll away with the document.
 - The landing 3D hero keeps the basketball and adds a glowing gold crown sitting on top of it.
 - The landing hero KPI row keeps **Start with / 100 coins**. The former Progression card is now **Level 10 Target / 10,000 Coins**, and the last card is **Use Bot / Turn 10,000 Coins into Dollars**.
+- The Court Kings Props search/filter toolbar puts **Filters** on the left and centers the **Search players or teams** field at half its previous width.
 
 Last updated: 20 Dec 2026 (Three live Whop trial tiers: 24-hour free trial, Monthly 3-day trial, Yearly Season Pass 7-day trial). Keep this file current: update it in the same PR as your change.
 
