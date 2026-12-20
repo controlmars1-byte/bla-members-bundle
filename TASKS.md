@@ -1,0 +1,17 @@
+# COURT KINGZ task register
+
+Snapshot 9 December 2026 (Melbourne). Codex owns delivery and keeps this register current. Status reflects the linked records and the checks done for onboarding.
+
+| Task | State | Owner and next action |
+| --- | --- | --- |
+| Local checkout | Blocked by terminal network | Codex. GitHub connector can read the repo and open PRs. The sandbox clone could not resolve github.com. Use a normal network-enabled terminal to create the checkout, then verify origin/main and origin/team-notes before coding. |
+| Forums v2 and Pending Slips | #88 and #89 included in the live #90 deployment | Render marked 3c78eb8 live. PR #90 records passing authenticated forums and Middle Calculator smoke checks before release. Codex still needs to capture independent live browser results when access is available. [PR #89](https://github.com/controlmars1-byte/bla-members-bundle/pull/89) · [PR #90](https://github.com/controlmars1-byte/bla-members-bundle/pull/90) · [Render deploy](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dccb4n68bjmc73e1l9l0) |
+| One Admin | Approved read-only scope, isolated PR open | Codex. Integrate the package with existing admin routes and retain existing entry points. Regress admin/member/free access and keep Bot Dashboard data read-only. [PR #84](https://github.com/controlmars1-byte/bla-members-bundle/pull/84) |
+| Player Hub / Profile / Locker M1 | Scoped; live release SHA verified | Codex. Finish the live smoke check and recover the latest M1 details, then use feature/player-hub-readonly. Reuse LP_LEVELS, lpAchievementData and bltWallet. [Handover](https://github.com/controlmars1-byte/bla-members-bundle/blob/team-notes/TEAM-NOTES.md) |
+| Challenge Centre | Specification recovered | Codex. Plan framework work and preserve all unresolved scoring, settlement and funding choices for the owner. [Specification](https://github.com/controlmars1-byte/bla-members-bundle/blob/team-notes/specs/challenge-centre.md) |
+| LOLNBA M1 acceptance | Hidden prototype shipped; acceptance open | Codex. Verify current one-hand controls, results and clean console, record throttled FPS/draw calls, and obtain real phone results. [M1 PR](https://github.com/controlmars1-byte/bla-members-bundle/pull/85) · [Control update](https://github.com/controlmars1-byte/bla-members-bundle/pull/87) |
+| Member Ladder Challenges | Open package, approval gated | Codex reviews existing Leaderboard and ledger contracts, settlement, retries and partial writes. Tiffany decides Coin activation after review. [PR #75](https://github.com/controlmars1-byte/bla-members-bundle/pull/75) |
+| Rebrand kit | Review only | Codex checks the outstanding raster exports against the approved crown-over-basketball artwork before assigning integration. [PR #53](https://github.com/controlmars1-byte/bla-members-bundle/pull/53) |
+| Release operations and membership branding | Verification needed | Codex checks the legacy Prop Scout overwrite risk and tracks branch protection, Whop naming, custom domain and callback. Optional Grok moderation requires a securely configured FORUM_BOT_TOKEN. Bring account access or owner decisions to Tiffany only when needed. [Handover](https://github.com/controlmars1-byte/bla-members-bundle/blob/team-notes/HANDOVER-FABLE.md#8-things-tiffany-still-has-to-do) |
+
+The earlier Forums #79 and Pending Slips #61 packages are superseded by #88 and #89. Keep new work on a single active branch per task.
