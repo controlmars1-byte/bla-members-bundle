@@ -65,6 +65,7 @@ test("landing and sign-in source keep paid membership benefits and both Whop pla
   assert.match(membership[0], /Monthly/);
   assert.match(membership[0], /A\$9\.99 \/ month/);
   assert.match(membership[0], /3-day free trial/);
+  assert.match(membership[0], /Limited-time offer — first 100 clients only/);
   assert.match(membership[0], /Yearly Season Pass/);
   assert.match(membership[0], /A\$99\/year/);
   assert.match(membership[0], /7-day free trial, card required upfront/);
@@ -90,6 +91,7 @@ test("landing and sign-in source keep paid membership benefits and both Whop pla
   assert.match(accounts, /A\$9\.99 \/ month/);
   assert.match(accounts, /A\$99\/year/);
   assert.match(accounts, /3-day free trial/);
+  assert.match(accounts, /Limited-time offer — first 100 clients only/);
   assert.match(accounts, /Yearly Season Pass/);
   assert.match(accounts, /href="\/membership\/checkout\/monthly"/);
   assert.match(accounts, /href="\/membership\/checkout\/season"/);
@@ -120,6 +122,8 @@ test("public membership API and checkout redirects use the two live Whop plans",
     assert.equal(json.plans[0].checkoutUrl, MONTHLY_CHECKOUT);
     assert.equal(json.plans[0].planId, "plan_HZ4SCbTGa16Ci");
     assert.equal(json.plans[0].priceLabel, "A$9.99 / month");
+    assert.match(json.plans[0].detail, /Limited-time offer — first 100 clients only/);
+    assert.match(json.plans[0].detail, /3-day free trial/);
     assert.equal(json.plans[1].id, "season");
     assert.equal(json.plans[1].checkoutUrl, SEASON_CHECKOUT);
     assert.equal(json.plans[1].planId, "plan_gb2hOfVGp2CgH");

@@ -93,6 +93,7 @@ function assertLanding(html) {
   assert.match(html, /A\$9\.99 \/ month/);
   assert.match(html, /A\$99\/year/);
   assert.match(html, /3-day free trial/);
+  assert.match(html, /Limited-time offer — first 100 clients only/);
   assert.match(html, /Yearly Season Pass/);
   assert.match(html, /id="ai-bet-prep"/);
   assert.doesNotMatch(html, /A\$79/);
@@ -364,6 +365,7 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.match(html, /href="\/signup"/);
   assert.match(html, /A\$9\.99 \/ month/);
   assert.match(html, /3-day free trial/);
+  assert.match(html, /Limited-time offer — first 100 clients only/);
   assert.match(html, /href="\/membership\/checkout\/monthly"/);
   assert.match(html, /A\$99\/year/);
   assert.match(html, /7-day free trial, card required upfront/);
