@@ -92,7 +92,7 @@
 
   function landingAuthPage() {
     const path = location.pathname.replace(/\/+$/, "") || "/";
-    return path === "/" || path === "/home" || path === "/landing" || path === "/sign-in" || path === "/signup" || path === "/login";
+    return path === "/" || path === "/home" || path === "/landing" || path === "/sign-in" || path === "/signup" || path === "/login" || path === "/reset-password";
   }
 
   function ensureUi() {
@@ -144,7 +144,36 @@
             <label>Password
               <input name="password" type="password" autocomplete="current-password" minlength="8" required data-testid="account-password" />
             </label>
+            <p class="ck-acc-forgot-row" data-login-only>
+              <button type="button" class="ck-acc-link" data-forgot-open data-testid="account-forgot">Forgot password?</button>
+            </p>
             <button class="ck-acc-submit" type="submit" data-testid="account-submit">Sign in</button>
+          </form>
+          <form data-forgot-form hidden>
+            <label>Whop email address
+              <input name="resetEmail" type="email" autocomplete="email" required data-testid="account-reset-email" />
+            </label>
+            <button class="ck-acc-submit" type="submit" data-testid="account-reset-send">Send reset link</button>
+            <p class="ck-acc-forgot-row">
+              <button type="button" class="ck-acc-link" data-forgot-back>Back to Sign In</button>
+            </p>
+          </form>
+          <p class="ck-acc-msg" data-forgot-ok hidden role="status">If an account matches that email, we've sent a password reset link. Check your inbox and spam folder.</p>
+          <form data-create-password-form hidden>
+            <label>Username
+              <input name="lockedUsername" readonly disabled data-locked-username data-testid="account-locked-username" />
+            </label>
+            <label>Email
+              <input name="lockedEmail" type="email" readonly disabled data-locked-email data-testid="account-locked-email" />
+            </label>
+            <p class="ck-acc-lock-note">Your username is locked and stays the same.</p>
+            <label>New password
+              <input name="newPassword" type="password" autocomplete="new-password" minlength="8" required data-testid="account-new-password" />
+            </label>
+            <label>Confirm password
+              <input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required data-testid="account-confirm-password" />
+            </label>
+            <button class="ck-acc-submit" type="submit" data-testid="account-create-password">Create Password</button>
           </form>
           <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
           <p class="ck-acc-foot">Passwords are stored as a salted hash. Your saved bets and settings stay with your account.</p>
@@ -201,7 +230,18 @@
     $("[data-testid=account-submit]", wrap).textContent = signup ? "Create account" : "Sign In";
     $("[name=email]", wrap).required = signup;
     wrap.querySelectorAll("[data-signup-only]").forEach((el) => { el.hidden = !signup; });
+    wrap.querySelectorAll("[data-login-only]").forEach((el) => { el.hidden = signup; });
     wrap.querySelectorAll("[data-mode]").forEach((btn) => btn.classList.toggle("is-on", btn.dataset.mode === mode));
+    const loginForm = $("[data-acc-form]", wrap);
+    if (loginForm) loginForm.hidden = false;
+    const forgotForm = $("[data-forgot-form]", wrap);
+    if (forgotForm) forgotForm.hidden = true;
+    const createForm = $("[data-create-password-form]", wrap);
+    if (createForm) createForm.hidden = true;
+    const forgotOk = $("[data-forgot-ok]", wrap);
+    if (forgotOk) forgotOk.hidden = true;
+    const tabs = $(".ck-acc-tabs", wrap);
+    if (tabs) tabs.hidden = false;
     const login = $("[name=login]", wrap);
     login.required = !signup;
     login.closest("label").hidden = signup;
@@ -234,6 +274,60 @@
     if (!banner) return;
     banner.hidden = !msg;
     banner.textContent = msg || "";
+  }
+
+  function resetTokenFromUrl() {
+    try {
+      const params = new URLSearchParams(location.search || "");
+      return String(params.get("reset_token") || params.get("token") || "").trim();
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function showForgotView() {
+    const wrap = ensureUi();
+    wrap.dataset.mode = "forgot";
+    $("[data-acc-title]", wrap).textContent = "Reset your password";
+    $("[data-acc-lead]", wrap).textContent = "Enter the email used on Whop. We will send a Create Password link if an account matches.";
+    const tabs = $(".ck-acc-tabs", wrap);
+    if (tabs) tabs.hidden = true;
+    const loginForm = $("[data-acc-form]", wrap);
+    if (loginForm) loginForm.hidden = true;
+    const createForm = $("[data-create-password-form]", wrap);
+    if (createForm) createForm.hidden = true;
+    const forgotForm = $("[data-forgot-form]", wrap);
+    if (forgotForm) forgotForm.hidden = false;
+    showError("");
+  }
+
+  async function showCreatePasswordView(token) {
+    const wrap = ensureUi();
+    wrap.dataset.mode = "create-password";
+    wrap.dataset.resetToken = token;
+    $("[data-acc-title]", wrap).textContent = "Create Password";
+    $("[data-acc-lead]", wrap).textContent = "Choose a new password for your COURT KINGZ account. Your username stays the same.";
+    const tabs = $(".ck-acc-tabs", wrap);
+    if (tabs) tabs.hidden = true;
+    const loginForm = $("[data-acc-form]", wrap);
+    if (loginForm) loginForm.hidden = true;
+    const forgotForm = $("[data-forgot-form]", wrap);
+    if (forgotForm) forgotForm.hidden = true;
+    const forgotOk = $("[data-forgot-ok]", wrap);
+    if (forgotOk) forgotOk.hidden = true;
+    const createForm = $("[data-create-password-form]", wrap);
+    if (createForm) createForm.hidden = false;
+    showError("");
+    const inspect = await cookieJson("/api/auth/reset-password?token=" + encodeURIComponent(token));
+    if (!inspect.ok || !inspect.json.valid) {
+      if (createForm) createForm.hidden = true;
+      showError("This reset link is invalid or has expired.");
+      return;
+    }
+    const userField = $("[data-locked-username]", wrap);
+    const emailField = $("[data-locked-email]", wrap);
+    if (userField) userField.value = inspect.json.username || "";
+    if (emailField) emailField.value = inspect.json.email || "";
   }
 
   function showError(msg, membershipRequired) {
@@ -320,9 +414,73 @@
     watchLogout();
     const wrap = $("#ck-accounts");
     wrap.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-mode]");
+      const btn = e.target.closest("button[data-mode]");
       if (btn) setMode(btn.dataset.mode);
+      if (e.target.closest("[data-forgot-open]")) showForgotView();
+      if (e.target.closest("[data-forgot-back]")) setMode("login");
     });
+    const forgotForm = $("[data-forgot-form]", wrap);
+    if (forgotForm) {
+      forgotForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const send = $("[data-testid=account-reset-send]", wrap);
+        if (send) send.disabled = true;
+        showError("");
+        try {
+          const res = await cookieJson("/api/auth/forgot-password", "POST", {
+            email: String(fd.get("resetEmail") || "").trim(),
+          });
+          const ok = $("[data-forgot-ok]", wrap);
+          if (ok) {
+            ok.hidden = false;
+            ok.textContent = (res.json && res.json.message) || "If an account matches that email, we've sent a password reset link. Check your inbox and spam folder.";
+          }
+          if (!res.ok && res.status !== 200) {
+            showError(res.json.error || "Could not send a reset link. Try again.");
+          }
+        } catch (err) {
+          showError("Could not reach the server. Try again.");
+        }
+        if (send) send.disabled = false;
+      });
+    }
+    const createForm = $("[data-create-password-form]", wrap);
+    if (createForm) {
+      createForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const password = String(fd.get("newPassword") || "");
+        const confirmPassword = String(fd.get("confirmPassword") || "");
+        const submit = $("[data-testid=account-create-password]", wrap);
+        if (password.length < 8) {
+          showError("Password must be at least 8 characters.");
+          return;
+        }
+        if (password !== confirmPassword) {
+          showError("Passwords do not match.");
+          return;
+        }
+        if (submit) submit.disabled = true;
+        showError("");
+        try {
+          const res = await cookieJson("/api/auth/reset-password", "POST", {
+            token: wrap.dataset.resetToken || resetTokenFromUrl(),
+            password,
+            confirmPassword,
+          });
+          if (!res.ok) {
+            showError(res.json.error || "Could not create that password.");
+            if (submit) submit.disabled = false;
+            return;
+          }
+          location.assign("/dashboard");
+        } catch (err) {
+          showError("Could not reach the server. Try again.");
+          if (submit) submit.disabled = false;
+        }
+      });
+    }
     $("[data-acc-form]", wrap).addEventListener("submit", async (e) => {
       e.preventDefault();
       const mode = wrap.dataset.mode || "login";
@@ -368,11 +526,17 @@
     const path = location.pathname.replace(/\/+$/, "") || "/";
     const publicApp = path === "/challenge-center" || path === "/hub";
     const memberApp = path === "/dashboard" || path === "/props" || path === "/index.html" || path === "/app";
+    const resetToken = resetTokenFromUrl();
     if (sess.ok) {
       session = sess.json;
       gateHeaderBell(true);
-      if (path === "/sign-in" || path === "/login" || path === "/signup") {
+      if ((path === "/sign-in" || path === "/login" || path === "/signup" || path === "/reset-password") && !resetToken) {
         location.replace("/dashboard");
+        return;
+      }
+      if (resetToken) {
+        showGate(true);
+        await showCreatePasswordView(resetToken);
         return;
       }
       showGate(false);
@@ -385,7 +549,11 @@
         return;
       }
       showGate(landingAuthPage() || !publicApp);
-      if (landingAuthPage() && (path === "/sign-in" || path === "/signup" || location.hash === "#account")) {
+      if (resetToken) {
+        await showCreatePasswordView(resetToken);
+        return;
+      }
+      if (landingAuthPage() && (path === "/sign-in" || path === "/signup" || path === "/reset-password" || location.hash === "#account")) {
         const account = document.getElementById("account");
         if (account && !document.documentElement.classList.contains("ck-auth-focus")) {
           account.scrollIntoView({ block: "start" });

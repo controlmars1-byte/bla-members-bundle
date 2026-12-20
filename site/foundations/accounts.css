@@ -238,6 +238,35 @@ html:not(.ck-auth-on) .fa-pop {
 }
 .ck-acc-submit { width: 100%; margin-top: 6px; }
 .ck-acc-submit:disabled { opacity: 0.65; cursor: wait; }
+.ck-acc-forgot-row {
+  margin: -4px 0 10px;
+  text-align: right;
+}
+.ck-acc-link {
+  border: 0;
+  background: transparent;
+  color: #f5c542;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+.ck-acc-link:hover { color: #fcd34d; }
+.ck-acc-lock-note {
+  margin: -4px 0 12px;
+  color: #f5c542;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.ck-acc input:disabled,
+.ck-acc input[readonly] {
+  opacity: 0.72;
+  cursor: not-allowed;
+  color: #e2e8f0;
+  background: rgba(8, 4, 24, 0.38);
+  border-style: dashed;
+}
 
 .ck-acc label {
   display: grid;
