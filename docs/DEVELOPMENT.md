@@ -9,6 +9,15 @@ Last updated: 20 Dec 2026 (Settings opens on stake and betting-mode first). Keep
 - Stake saves through the existing `PUT /api/account/stake-cap` path. Betting mode saves through the existing `/api/bot-hub` `unitMode` (`single`, `parlay`, `tiffany`). The previous Max Stake % of Port form stays on `/settings`.
 - Dashboard Settings still keeps Bot & AI Watching, Display & Viewing, Tools & Account, and Help & Info under that first stake section. AI Tiffany Days 1–4 HIT, Whop sign-in, and the other member pages are unchanged.
 
+Last updated: 20 Dec 2026 (TV Mode View 2 Ladder Split watch box). Keep this file current: update it in the same PR as your change.
+
+## TV Mode View 2 Ladder Split watch box — 20 Dec 2026
+
+- View 2 (`/live?tv=1&layout=2`) keeps the side-by-side Ladder Split: live game / watch pane on the left, Rocket Ladder Challenge on the right.
+- The left **No bets tracked / Top players** fallback is removed in View 2 only. That space now mounts the same `blaTvBox` watch screen used by View 1 and Multi: NBA League Pass, NBA Tap to Watch, Prime Video, and Kayo Sports open in a companion window; YouTube links can play in the box.
+- View 2 CSS keeps the split inside the 16:9 TV frame at 1920×1080 and 1280×720, with the watch box filling the left pane and the ladder panel scrolling internally instead of clipping.
+- Views 1 and 3–6, Days 1–4 HIT Rocket Ladder legs, pairing, and the phone remote stay unchanged.
+
 Last updated: 20 Dec 2026 (Challenge Center compact leaderboards show Top 15). Keep this file current: update it in the same PR as your change.
 
 ## Challenge Center Top 15 preview — 20 Dec 2026
