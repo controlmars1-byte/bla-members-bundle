@@ -6482,3 +6482,23 @@ html .cks-table .cks-prop-line,
     box-shadow: var(--cks-3d-panel), 0 0 0 100vmax rgb(0 0 0 / 54%);
   }
 }
+
+/* Prop breakdown popup: player picture, name and team line centred (owner request, 20 Dec 2026). */
+.cks-drawer-hero .cks-drawer-hero-main {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.cks-drawer-hero .cks-player-cell {
+  align-items: center;
+  text-align: center;
+}
+.cks-drawer-hero .cks-player-name,
+.cks-drawer-hero .cks-player-name span {
+  justify-content: center;
+  text-align: center;
+}
+.cks-drawer-hero .cks-player-cell .cks-avatar-lg {
+  margin-left: auto;
+  margin-right: auto;
+}
