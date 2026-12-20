@@ -260,6 +260,6 @@ test("props search toolbar puts Filters on the left and centers a half-width sea
   assert.ok(row, "search/filter toolbar");
   assert.ok(row[0].indexOf("ck-top-filters-btn") < row[0].indexOf("cks-search-wrap"), "Filters sits left of search");
   assert.match(boardCss, /\.cks-search-filter-row \{[\s\S]*grid-template-columns: auto minmax\(0, 1fr\);/);
-  assert.match(boardCss, /\.cks-search-filter-row \.cks-search-wrap \{[\s\S]*width: 50%;/);
+  assert.match(boardCss, /\.cks-search-filter-row \.cks-search-wrap \{[\s\S]*width: min\(50%, calc\(100% - 10\.5rem\)\);/);
   assert.match(boardCss, /\.cks-search-filter-row \.cks-search-wrap \{[\s\S]*left: 50%;/);
 });

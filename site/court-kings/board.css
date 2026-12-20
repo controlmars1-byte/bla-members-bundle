@@ -2008,8 +2008,8 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  width: 50%;
-  max-width: 50%;
+  width: min(50%, calc(100% - 10.5rem));
+  max-width: min(50%, calc(100% - 10.5rem));
   flex: none;
   min-width: 0;
 }
