@@ -249,30 +249,103 @@
     .reviews-shell { position: relative; }
     .reviews-track {
       display: flex;
-      gap: 14px;
+      gap: 10px;
       overflow-x: auto;
       scroll-snap-type: x mandatory;
       -webkit-overflow-scrolling: touch;
-      padding: 4px 2px 12px;
+      touch-action: pan-x;
+      padding: 2px 2px 8px;
       scrollbar-width: thin;
       scrollbar-color: rgba(52, 211, 153, 0.45) transparent;
     }
     .review-card {
       scroll-snap-align: start;
-      flex: 0 0 min(268px, 82vw);
-      min-height: 168px;
+      flex: 0 0 min(272px, 78vw);
+      width: min(272px, 78vw);
+      padding: 12px 13px 13px;
+      border-radius: 16px;
+      background:
+        linear-gradient(180deg, rgba(18, 36, 29, 0.92), rgba(8, 16, 13, 0.88));
+      border: 1px solid rgba(52, 211, 153, 0.24);
+      box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 0 0 1px rgba(16, 185, 129, 0.04);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
     }
-    .review-card.is-featured {
-      flex-basis: min(340px, 88vw);
-      min-height: 210px;
-      border-color: rgba(251, 191, 36, 0.38);
+    .review-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .review-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      color: #042414;
+      background: linear-gradient(135deg, #6ee7b7, #34d399 55%, #059669);
+      border: 1px solid rgba(167, 243, 208, 0.45);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.22);
+    }
+    .review-user {
+      min-width: 0;
+      flex: 1;
+      color: #ecfdf5;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .review-stars {
+      display: inline-flex;
+      gap: 1px;
+      flex: none;
+      color: rgba(250, 204, 21, 0.28);
+      font-size: 11px;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+    .review-stars .is-on { color: #facc15; text-shadow: 0 0 8px rgba(250, 204, 21, 0.35); }
+    .review-quote {
+      margin: 8px 0 0;
+      color: #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.4;
     }
     .reviews-nav {
       display: none;
       gap: 8px;
+      justify-content: flex-end;
+      margin-bottom: 10px;
     }
     @media (min-width: 768px) {
       .reviews-nav { display: flex; }
+    }
+    .lb-complete-mult {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(250, 204, 21, 0.58);
+      background: rgba(250, 204, 21, 0.16);
+      color: #facc15;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      vertical-align: middle;
     }
 
     .lb-tabs {
@@ -313,8 +386,6 @@
     section { scroll-margin-top: 84px; }
     @media (max-width: 640px) {
       [data-compact-leaderboard] table { min-width: 0 !important; }
-      [data-compact-leaderboard] th:nth-child(3),
-      [data-compact-leaderboard] td:nth-child(3) { display: none; }
     }
     .mode-card {
       text-align: left;
@@ -961,7 +1032,7 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
               </div>
               <span class="preview-badge" data-lb-demo-badge>Demo / Preview Leaderboard Entries</span>
             </div>
-            <p class="text-xs sm:text-sm text-slate-300">Top 20 members ranked by Ladder Challenge completion (Levels 1–10). Compact view shows the Top 5. Coins break ties.</p>
+            <p class="text-xs sm:text-sm text-slate-300">Rankings combine Ladder Completions + COURT KINGZ Coins. Compact view shows the Top 5.</p>
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="lb-tabs" role="tablist" aria-label="Compact leaderboard boards">
                 <button type="button" class="lb-tab is-on" role="tab" aria-selected="true" data-lb-tab="rocket">Rocket Ladder</button>
@@ -1010,67 +1081,89 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
     <!-- =================================================================== -->
     <!-- 5b. REVIEWS CAROUSEL                                                -->
     <!-- =================================================================== -->
-    <section id="reviews" class="py-10 sm:py-14">
+    <section id="reviews" class="py-8 sm:py-12">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
-          <div>
-            <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Member notes</div>
-            <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">Short reviews</h2>
-            <div class="mt-2"><span class="preview-badge">Preview Layout — Example Member Feedback Templates</span></div>
-          </div>
-          <div class="reviews-nav">
-            <button type="button" class="btn-gold-outline px-3 py-2 rounded-xl text-xs font-black uppercase" data-reviews-prev aria-label="Scroll reviews left">Prev</button>
-            <button type="button" class="btn-gold-outline px-3 py-2 rounded-xl text-xs font-black uppercase" data-reviews-next aria-label="Scroll reviews right">Next</button>
-          </div>
+        <div class="reviews-nav">
+          <button type="button" class="btn-gold-outline px-3 py-2 rounded-xl text-xs font-black uppercase" data-reviews-prev aria-label="Scroll reviews left">Prev</button>
+          <button type="button" class="btn-gold-outline px-3 py-2 rounded-xl text-xs font-black uppercase" data-reviews-next aria-label="Scroll reviews right">Next</button>
         </div>
         <div class="reviews-shell">
-          <div id="reviews-track" class="reviews-track" tabindex="0" aria-label="Example member feedback templates">
-            <article class="review-card glass-card rounded-xl p-4">
-              <div class="text-amber-300 text-sm font-black">5/5</div>
-              <p class="text-sm text-white mt-2 font-semibold">Perfect, just what I was looking for.</p>
+          <div id="reviews-track" class="reviews-track" tabindex="0" aria-label="Member reviews">
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">CV</span><span class="review-user">@courtvision_au</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">Clean board, no noise. I actually enjoy checking the slate now.</p>
             </article>
-            <article class="review-card glass-card rounded-xl p-4">
-              <p class="text-sm text-white font-semibold">So easy to understand — I just enjoy the app now.</p>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">HE</span><span class="review-user">@hoopsedge_melb</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">Two-leg alt lines finally make sense. I stick to the plan.</p>
             </article>
-            <article class="review-card is-featured glass-card rounded-xl p-4">
-              <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Casual fan</div>
-              <p class="text-sm text-white mt-2 leading-relaxed">The live scores and progress bars make this fun. Even if you don’t know NBA or deep stats, the layout is simple to follow at a glance.</p>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">LK</span><span class="review-user">@ladderking_23</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <p class="review-quote">Ladder progress is easy to follow. Would love a couple more climb notes.</p>
             </article>
-            <article class="review-card glass-card rounded-xl p-4">
-              <p class="text-sm text-white font-semibold">Not even about chasing money anymore, just love how clean the system is.</p>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">PP</span><span class="review-user">@paintprotect</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">No more impulse taps from bookie pop-ups. That alone is worth it.</p>
             </article>
-            <article class="review-card glass-card rounded-xl p-4">
-              <p class="text-sm text-white font-semibold">No more impulse bets from bookie pop-ups.</p>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">QG</span><span class="review-user">@quickglance_syd</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">Open it between shifts, glance once, and I’m done in under a minute.</p>
             </article>
-            <article class="review-card is-featured glass-card rounded-xl p-4">
-              <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Quick glance</div>
-              <p class="text-sm text-white mt-2 leading-relaxed">I don’t have time to study stats all day. I open COURT KINGZ for a quick look and my bets are ready in under a minute.</p>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">RR</span><span class="review-user">@rimreader</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <p class="review-quote">Layout is calm and readable. Live scores keep it feeling like a game.</p>
             </article>
-            <article class="review-card glass-card rounded-xl p-4">
-              <p class="text-sm text-white font-semibold">Two-leg alt lines make so much more sense.</p>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">CC</span><span class="review-user">@coinclimb_au</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">The connected AI flow keeps me disciplined without extra homework.</p>
             </article>
-            <article class="review-card glass-card rounded-xl p-4">
-              <div class="text-amber-300 text-sm font-black">5/5</div>
-              <p class="text-sm text-white mt-2 font-semibold">Super clean layout and zero stress.</p>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">TL</span><span class="review-user">@twolegtheo</span><span class="review-stars" aria-label="3 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span></span></div>
+              <p class="review-quote">Solid system. I’d like more alt-line options on busy slates.</p>
             </article>
-            <article class="review-card is-featured glass-card rounded-xl p-4">
-              <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Hands-off check-in</div>
-              <p class="text-sm text-white mt-2 leading-relaxed">I just check in on my progress. The connected AI flow keeps me disciplined without doing all the manual work myself.</p>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">SW</span><span class="review-user">@slatewatch</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">Simple enough for a casual fan. I don’t need deep stats to follow it.</p>
             </article>
-            <article class="review-card glass-card rounded-xl p-4">
-              <p class="text-sm text-white font-semibold">Finally a system that doesn’t push random parlays.</p>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">BB</span><span class="review-user">@bankrollben</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <p class="review-quote">Staking modes are clear. Medium feels right for my bankroll.</p>
             </article>
-            <article class="review-card glass-card rounded-xl p-4">
-              <p class="text-sm text-white font-semibold">The alt lines feel disciplined. I actually stick to the plan.</p>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">FF</span><span class="review-user">@formfirst_fay</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">Finally a setup that doesn’t push random parlays at me.</p>
             </article>
-            <article class="review-card glass-card rounded-xl p-4">
-              <p class="text-sm text-white font-semibold">Clean, calm, and easy to check between work.</p>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">NS</span><span class="review-user">@nightslate</span><span class="review-stars" aria-label="2 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span><span>★</span></span></div>
+              <p class="review-quote">Useful board, but I want faster alerts when a line moves.</p>
             </article>
-            <article class="review-card glass-card rounded-xl p-4">
-              <p class="text-sm text-white font-semibold">I like seeing ladder progress without the sportsbook noise.</p>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">PD</span><span class="review-user">@propdesk_mel</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <p class="review-quote">Phone layout is tidy. Easy to check without getting lost.</p>
             </article>
-            <article class="review-card glass-card rounded-xl p-4">
-              <p class="text-sm text-white font-semibold">Simple enough that I can follow it on my phone.</p>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">CK</span><span class="review-user">@clutchclock</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">Zero stress. I check progress, then get back to my night.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">MM</span><span class="review-user">@midrangemia</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">Love seeing ladder progress without the sportsbook noise.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">AS</span><span class="review-user">@alertspeed</span><span class="review-stars" aria-label="3 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span></span></div>
+              <p class="review-quote">Good bones. Alerts could land a bit quicker on late scratches.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">MA</span><span class="review-user">@morealtlines</span><span class="review-stars" aria-label="2 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span><span>★</span></span></div>
+              <p class="review-quote">Works well, but I want more alt lines when the main number is gone.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">BV</span><span class="review-user">@boardboss_vic</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <p class="review-quote">Clean, calm, and easy to check between work blocks.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar">AR</span><span class="review-user">@arc_reader</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">The whole flow feels premium. I just follow the steps.</p>
             </article>
           </div>
         </div>

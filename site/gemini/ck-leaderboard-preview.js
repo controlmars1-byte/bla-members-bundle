@@ -2,9 +2,9 @@
 (function (global) {
   const TIERS = ['Rookie', 'Prospect', 'Rising Star', 'Starter', 'Sixth Man', 'All-Star', 'Franchise', 'Superstar', 'MVP', 'Legend'];
   const ROCKET_DEMO = [
-    { name: "LegendLane_10", level: 10, coins: 12480, glyph: "👑", c1: "#fbbf24", c2: "#b45309", demo: true },
-    { name: "RimRoyalty", level: 10, coins: 10120, glyph: "🏆", c1: "#f59e0b", c2: "#92400e", demo: true },
-    { name: "PaintKingAU", level: 9, coins: 8740, glyph: "🤴", c1: "#34d399", c2: "#065f46", demo: true },
+    { name: "LegendLane_10", level: 10, completions: 5, coins: 12480, glyph: "👑", c1: "#fbbf24", c2: "#b45309", demo: true },
+    { name: "RimRoyalty", level: 10, completions: 4, coins: 10120, glyph: "🏆", c1: "#f59e0b", c2: "#92400e", demo: true },
+    { name: "PaintKingAU", level: 10, completions: 2, coins: 8740, glyph: "🤴", c1: "#34d399", c2: "#065f46", demo: true },
     { name: "DunkMaster_99", level: 9, coins: 5740, glyph: "🏀", c1: "#fb923c", c2: "#9a3412", demo: true },
     { name: "GlassCleanerX", level: 8, coins: 4920, glyph: "🎯", c1: "#38bdf8", c2: "#075985", demo: true },
     { name: "CurryCooks", level: 8, coins: 3250, glyph: "🔥", c1: "#f97316", c2: "#9a3412", demo: true },
@@ -22,8 +22,8 @@
     { name: "FirstClimb_01", level: 2, coins: 190, glyph: "⏱️", c1: "#6ee7b7", c2: "#047857", demo: true },
     { name: "CoinStarter", level: 2, coins: 150, glyph: "📈", c1: "#fde68a", c2: "#a16207", demo: true },
     { name: "TipOffTy", level: 1, coins: 100, glyph: "🧭", c1: "#c4b5fd", c2: "#6d28d9", demo: true },
-    { name: "SkyHookSam", level: 10, coins: 9800, glyph: "🧊", c1: "#34d399", c2: "#064e3b", demo: true },
-    { name: "CornerThree", level: 9, coins: 6100, glyph: "⚓", c1: "#38bdf8", c2: "#0c4a6e", demo: true },
+    { name: "SkyHookSam", level: 10, completions: 3, coins: 9800, glyph: "🧊", c1: "#34d399", c2: "#064e3b", demo: true },
+    { name: "CornerThree", level: 10, completions: 1, coins: 6100, glyph: "⚓", c1: "#38bdf8", c2: "#0c4a6e", demo: true },
     { name: "PickAndRoll", level: 8, coins: 4010, glyph: "♨️", c1: "#67e8f9", c2: "#164e63", demo: true },
     { name: "FastBreakFi", level: 7, coins: 2550, glyph: "📉", c1: "#fbbf24", c2: "#78350f", demo: true },
     { name: "BoardBoss", level: 6, coins: 1710, glyph: "2️⃣", c1: "#818cf8", c2: "#312e81", demo: true },
@@ -70,8 +70,20 @@
     { name: "StarterSlip", units: 5.2, strike: 48, coins: 2400, level: 1, glyph: "🪜", c1: "#86efac", c2: "#14532d", demo: true }
   ];
 
+  function rocketCompletions(row) {
+    const level = Math.max(1, Math.min(10, Number(row.level) || 1));
+    if (level < 10) return 0;
+    const raw = Number(row.completions != null ? row.completions : row.completedLadders);
+    return Math.max(1, Number.isFinite(raw) && raw > 0 ? raw : 1);
+  }
+  function rocketCombinedScore(row) {
+    const level = Math.max(1, Math.min(10, Number(row.level) || 1));
+    const completions = rocketCompletions(row);
+    const coins = Number(row.coins) || 0;
+    return (level * 100000) + (completions * 8000) + coins;
+  }
   function rankRocket(rows) {
-    return rows.slice().sort((a, b) => (Number(b.level) || 0) - (Number(a.level) || 0) || (Number(b.coins) || 0) - (Number(a.coins) || 0) || String(a.name).localeCompare(String(b.name)));
+    return rows.slice().sort((a, b) => rocketCombinedScore(b) - rocketCombinedScore(a) || String(a.name).localeCompare(String(b.name)));
   }
   function rankPro(rows) {
     return rows.slice().sort((a, b) => (Number(b.units) || 0) - (Number(a.units) || 0) || (Number(b.coins) || 0) - (Number(a.coins) || 0) || String(a.name).localeCompare(String(b.name)));
@@ -87,6 +99,7 @@
       name: row.displayName || row.name || "Member",
       level: Math.max(1, Math.min(10, Number(row.level) || 1)),
       coins: Number(row.coins != null ? row.coins : row.balance != null ? row.balance : row.amount || 0),
+      completions: Number(row.completions != null ? row.completions : row.completedLadders || 0),
       units: Number(row.units || 0),
       strike: row.strike == null ? null : Number(row.strike),
       glyph: ["👑","🏀","🎯","🤴","🔥","⭐","🏆","🏟️"][idx % 8],
@@ -101,12 +114,17 @@
     return kind === "pro" ? rankPro(merged) : rankRocket(merged);
   }
 
+  function completionBadge(row) {
+    const n = rocketCompletions(row);
+    if (!n) return "";
+    return ` <span class="lb-complete-mult" title="${n} full ladder completion${n === 1 ? "" : "s"}" style="display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid rgba(250,204,21,0.58);background:rgba(250,204,21,0.16);color:#facc15;font-size:11px;font-weight:900;letter-spacing:0.04em;vertical-align:middle;line-height:1.35">x${n}</span>`;
+  }
   function rocketRowHtml(row, rank) {
     const tier = TIERS[(Number(row.level) || 1) - 1] || "Rookie";
     return `<tr class="${rank === 1 ? "bg-gradient-to-r from-amber-400/[0.09] to-transparent " : ""}hover:bg-white/[0.03] transition" data-demo-row="${row.demo ? "rocket" : "live"}">
       <td class="py-3 px-3 sm:px-6 font-black ${rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${medal(rank)}</td>
       <td class="py-3 px-3 sm:px-6"><div class="flex items-center gap-2 sm:gap-3">${avatar(row)}<span class="font-bold text-white">${row.name}</span></div></td>
-      <td class="py-3 px-3 sm:px-6 text-slate-200 font-semibold">Level ${row.level} — ${tier}</td>
+      <td class="py-3 px-3 sm:px-6 text-slate-200 font-semibold">Level ${row.level} — ${tier}${completionBadge(row)}</td>
       <td class="py-3 px-3 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${Number(row.coins || 0).toLocaleString("en-US")}</td>
     </tr>`;
   }
@@ -179,7 +197,7 @@
   }
 
   global.CKLeaderboardPreview = {
-    TIERS, ROCKET_DEMO, PRO_DEMO, rankRocket, rankPro, mergeLive, paintBoard, bindTabs,
+    TIERS, ROCKET_DEMO, PRO_DEMO, rankRocket, rankPro, mergeLive, paintBoard, bindTabs, rocketCompletions, rocketCombinedScore,
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootCompactWidgets);
