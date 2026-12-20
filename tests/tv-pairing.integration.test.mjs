@@ -28,6 +28,17 @@ test('TV Mode views are numbered 1-6 and View 2 is the Ladder Split', async () =
   assert.match(remote, /Quick-slip/);
   assert.match(remote, /NBA League Pass/);
   assert.match(remote, /NBA on Prime Video/);
+  assert.match(remote, /Kayo Sports/);
+  assert.match(remote, /Prime Video/);
+  assert.doesNotMatch(remote, /Tracking only/);
+  assert.doesNotMatch(remote, /Controls the paired TV/);
+  const css = await readFile(new URL('../site/tv-pairing/pair.css', import.meta.url), 'utf8');
+  assert.match(css, /data-remote-style="c"/);
+  assert.match(css, /data-remote-style="d"/);
+  assert.match(css, /translateY\(3px\)/);
+  const html = await readFile(new URL('../site/tv-pairing/connect.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /Share only the saved player picks/);
+  assert.match(html, /ck-watch-box|connect\.mjs/);
 });
 
 test('auto-confirm pairing, phone remote, persistence, and phone-only disconnect', {timeout:22000}, async () => {
@@ -78,7 +89,7 @@ test('auto-confirm pairing, phone remote, persistence, and phone-only disconnect
     const a=await login(user),phone=await login(user),b=await login(user2);
     const tvPage=await fetch(origin+'/live?tv=1&layout=5&style=f',{headers:{cookie:a}});
     assert.equal(tvPage.status,200);assert.match(await tvPage.text(),/\/assets\/index-.*\.js/);
-    const phonePage=await fetch(origin+'/tv-connect');assert.equal(phonePage.status,200);assert.match(await phonePage.text(),/Connect to Court Kingz TV/);
+    const phonePage=await fetch(origin+'/tv-connect');assert.equal(phonePage.status,200);assert.match(await phonePage.text(),/Court Kingz TV Remote/);
     assert.equal((await x('start')).status,401);
     assert.equal((await x('start',{},a,'https://invalid.example')).status,403);
     const sample={id:'LOCAL_P123',player:'Example Hooper',game:'AAA vs BBB',market:'PTS',marketLabel:'Points',
@@ -114,6 +125,14 @@ test('auto-confirm pairing, phone remote, persistence, and phone-only disconnect
     assert.equal((await (await x('remote',{phone:joined.phone,cmd:'size',value:'l'},phone)).json()).remote.size,'l');
     await tv.next();
     assert.equal((await (await x('remote',{phone:joined.phone,cmd:'style',value:'d'},phone)).json()).remote.style,'d');
+    await tv.next();
+    const tvSync=await (await x('tv-sync',{style:'c',view:5,size:'m'},first.tv)).json();
+    assert.equal(tvSync.remote.style,'c');
+    assert.equal(tvSync.remote.view,5);
+    assert.equal((await tv.next()).remote.style,'c');
+    assert.equal((await (await x('phone-state',{phone:joined.phone},phone)).json()).remote.style,'c');
+    assert.equal((await x('tv-sync',{style:'c'},b)).status,410);
+    assert.equal((await (await x('remote',{phone:joined.phone,cmd:'stream',value:'kayo'},phone)).json()).remote.stream,'kayo');
     await tv.next();
     assert.equal((await (await x('remote',{phone:joined.phone,cmd:'sleep',value:15},phone)).json()).remote.sleep,15);
     await tv.next();
