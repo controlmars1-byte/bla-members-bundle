@@ -16,11 +16,34 @@
     } catch (e) {}
   }
 
+  async function refreshAccountCoins() {
+    const el = document.getElementById("header-balance");
+    if (!el) return;
+    try {
+      const session = await fetch("/api/session", { credentials: "same-origin", cache: "no-store" });
+      if (!session.ok) {
+        el.textContent = "Sign in";
+        const pill = document.querySelector("[data-ladder-total-coins]");
+        if (pill) pill.hidden = true;
+        return;
+      }
+      const personal = await fetch("/api/ladder/personal", { credentials: "same-origin", cache: "no-store" });
+      if (!personal.ok) {
+        el.textContent = "—";
+        return;
+      }
+      const state = await personal.json();
+      const n = Number(state.bankroll);
+      el.textContent = Number.isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
+    } catch (e) {}
+  }
+
   async function refreshChallengeCenter() {
     if (window.CKChallengeLadder && typeof window.CKChallengeLadder.refresh === "function") {
       await window.CKChallengeLadder.refresh();
     }
     await refreshOfficialChrome();
+    await refreshAccountCoins();
   }
 
   if (window.CKLiveRefresh) window.CKLiveRefresh.register(refreshChallengeCenter);
