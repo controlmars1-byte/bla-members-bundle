@@ -65,7 +65,7 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     assert.match(html, /id="account"/);
     assert.match(html, /Choose Your Control Mode/);
     assert.doesNotMatch(html, /Log in with Whop|Sign in with Whop|whop-login|\/api\/auth\/whop/i);
-    const dashHtml = await (await fetch(s.origin + "/dashboard")).text();
+    const dashHtml = readFileSync(join(ROOT, "site/index.html"), "utf8");
     const jsName = (dashHtml.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/) || [])[0];
     assert.ok(jsName, "compiled app is linked");
     const js = await (await fetch(s.origin + jsName)).text();

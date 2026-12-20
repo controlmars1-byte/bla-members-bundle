@@ -304,7 +304,11 @@
     try {
       signedIn = (await fetch("/api/session", { credentials: "same-origin" })).ok;
     } catch (e) {}
-    if (PATH === "/dashboard" && (!location.hash || location.hash === "#") && !signedIn) {
+    if (!signedIn && (PATH === "/dashboard" || PATH === "/props" || (PATH === "/hub" && /(?:^|[?#&])member=court-kings(?:&|$)/.test(location.hash || "")))) {
+      location.replace("/sign-in");
+      return;
+    }
+    if (PATH === "/dashboard" && (!location.hash || location.hash === "#") && signedIn) {
       history.replaceState(null, "", "/dashboard#/?member=court-kings");
     }
     document.documentElement.classList.add("ck-ground");

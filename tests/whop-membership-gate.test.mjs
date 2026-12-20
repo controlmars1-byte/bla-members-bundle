@@ -151,13 +151,12 @@ test("approved admin accounts can still sign in without a Whop membership", asyn
   }
 });
 
-test("non-members can view props and the ladder board, while coins, bets, slip, and research stay locked", async () => {
+test("non-members cannot open the prop page, while the ladder board stays public and coins, bets, slip, and research stay locked", async () => {
   const s = await startServer();
   try {
-    const props = await fetch(s.origin + "/dashboard");
-    assert.equal(props.status, 200);
-    const propsHtml = await props.text();
-    assert.match(propsHtml, /public-shell\.js/);
+    const props = await fetch(s.origin + "/dashboard", { redirect: "manual" });
+    assert.equal(props.status, 302);
+    assert.equal(props.headers.get("location"), "/sign-in");
 
     const slate = await fetch(s.origin + "/api/court-kings/slate");
     assert.equal(slate.status, 200);

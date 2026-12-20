@@ -142,12 +142,12 @@ test("landing page is served at /, /home, and /landing for signed-out visitors",
     assert.match(signupHtml, /id="membership"/);
 
     const dash = await fetch(s.origin + "/dashboard", { redirect: "manual" });
-    assert.equal(dash.status, 200);
-    assert.match(await dash.text(), /public-shell\.js/);
+    assert.equal(dash.status, 302);
+    assert.equal(dash.headers.get("location"), "/sign-in");
 
     const props = await fetch(s.origin + "/props", { redirect: "manual" });
     assert.equal(props.status, 302);
-    assert.equal(props.headers.get("location"), "/dashboard#/?member=court-kings");
+    assert.equal(props.headers.get("location"), "/sign-in");
 
     const challenge = await fetch(s.origin + "/challenge-center");
     assert.equal(challenge.status, 200);

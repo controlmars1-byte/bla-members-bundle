@@ -227,16 +227,19 @@ test("dashboard challenge hashes open the Gemini 3D ladder Challenge Center", as
 
   const s = await startServer();
   try {
-    for (const path of ["/", "/dashboard", "/hub", "/sign-in", "/challenge-center", "/leaderboard"]) {
+    for (const path of ["/", "/hub", "/sign-in", "/challenge-center", "/leaderboard"]) {
       const res = await fetch(s.origin + path, { redirect: "manual" });
       assert.equal(res.status, 200, path);
     }
+    const dashGuest = await fetch(s.origin + "/dashboard", { redirect: "manual" });
+    assert.equal(dashGuest.status, 302);
+    assert.equal(dashGuest.headers.get("location"), "/sign-in");
     const landing = await (await fetch(s.origin + "/")).text();
     assert.doesNotMatch(landing, /title="Click or hover to bounce the 3D basketball!"/);
     assert.match(landing, /id="hero-canvas"/);
     assert.match(landing, /\/gemini\/ck-nav\.js/);
 
-    const dash = await (await fetch(s.origin + "/dashboard")).text();
+    const dash = readFileSync(join(ROOT, "site/index.html"), "utf8");
     assert.match(dash, /\/challenge-center/);
     assert.match(dash, /Emerald|data-mb-style|npb\.mb\.style/);
     assert.match(dash, /ck-emerald-glass\.css/);

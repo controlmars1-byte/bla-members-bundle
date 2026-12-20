@@ -1,7 +1,7 @@
 /* Black Label Ai app shell cache. API responses and user data are never cached. */
 const CACHE_PREFIX = "bla-app-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v8";
-const SHELL = ["/index.html", "/landing.html", "/landing.css", "/landing.js", "/challenge-center.html", "/challenge-center.css", "/challenge-center.js", "/leaderboard.html", "/ck-leaders-board.js", "/ck-leaders-board.css", "/vendor/three.module.js"];
+const CACHE_NAME = CACHE_PREFIX + "v9";
+const SHELL = ["/landing.html", "/landing.css", "/landing.js", "/challenge-center.html", "/challenge-center.css", "/challenge-center.js", "/leaderboard.html", "/ck-leaders-board.js", "/ck-leaders-board.css", "/vendor/three.module.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -31,16 +31,16 @@ self.addEventListener("fetch", (event) => {
         if (response.ok) {
           const copy = response.clone();
           const path = url.pathname.replace(/\/+$/, "") || "/";
-          const landing = path === "/" || path === "/home" || path === "/landing" || path === "/landing.html";
+          const landing = path === "/" || path === "/home" || path === "/landing" || path === "/landing.html" || path === "/sign-in" || path === "/signup" || path === "/login";
           const challenge = path === "/challenge-center";
           const leaders = path === "/leaderboard" || path === "/leaders";
-          const key = landing ? "/landing.html" : challenge ? "/challenge-center.html" : leaders ? "/leaderboard.html" : "/index.html";
+          const key = landing ? "/landing.html" : challenge ? "/challenge-center.html" : leaders ? "/leaderboard.html" : "";
           if (key) caches.open(CACHE_NAME).then((cache) => cache.put(key, copy));
         }
         return response;
       }).catch(async () => {
         const path = url.pathname.replace(/\/+$/, "") || "/";
-        if (path === "/" || path === "/home" || path === "/landing" || path === "/landing.html") {
+        if (path === "/" || path === "/home" || path === "/landing" || path === "/landing.html" || path === "/sign-in" || path === "/signup" || path === "/login") {
           return (await caches.match("/landing.html")) || Response.error();
         }
         if (path === "/challenge-center") {
@@ -49,7 +49,7 @@ self.addEventListener("fetch", (event) => {
         if (path === "/leaderboard" || path === "/leaders") {
           return (await caches.match("/leaderboard.html")) || Response.error();
         }
-        return (await caches.match("/index.html")) || Response.error();
+        return Response.error();
       })
     );
     return;

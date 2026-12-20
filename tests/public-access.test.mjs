@@ -65,16 +65,18 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
 
     const props = await fetch(s.origin + "/props", { redirect: "manual" });
     assert.equal(props.status, 302);
-    assert.equal(props.headers.get("location"), "/dashboard#/?member=court-kings");
+    assert.equal(props.headers.get("location"), "/sign-in");
 
-    for (const path of ["/dashboard", "/hub"]) {
-      const res = await fetch(s.origin + path, { redirect: "manual" });
-      const html = await res.text();
-      assert.equal(res.status, 200, path);
-      assert.match(html, /foundations\/accounts\.js/);
-      assert.match(html, /public-shell\.js/);
-      assert.match(html, /\/assets\/index-[A-Za-z0-9_-]+\.js/);
-    }
+    const dashGuest = await fetch(s.origin + "/dashboard", { redirect: "manual" });
+    assert.equal(dashGuest.status, 302);
+    assert.equal(dashGuest.headers.get("location"), "/sign-in");
+
+    const hub = await fetch(s.origin + "/hub", { redirect: "manual" });
+    const hubHtml = await hub.text();
+    assert.equal(hub.status, 200);
+    assert.match(hubHtml, /foundations\/accounts\.js/);
+    assert.match(hubHtml, /public-shell\.js/);
+    assert.match(hubHtml, /\/assets\/index-[A-Za-z0-9_-]+\.js/);
     const challenge = await fetch(s.origin + "/challenge-center");
     assert.equal(challenge.status, 200);
     assert.match(await challenge.text(), /ladder-canvas/);
@@ -100,8 +102,8 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
     assert.equal(settings.headers.get("location"), "/sign-in");
 
     const dash = await fetch(s.origin + "/dashboard", { redirect: "manual" });
-    assert.equal(dash.status, 200);
-    assert.doesNotMatch(dash.headers.get("location") || "", /sign-in/);
+    assert.equal(dash.status, 302);
+    assert.equal(dash.headers.get("location"), "/sign-in");
   } finally {
     await s.stop();
   }
