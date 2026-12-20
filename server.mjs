@@ -7271,12 +7271,35 @@ const gameOnline = createLolnbaRoute({
     return member.id;
   },
 });
+const tvPairingModule = path.join(path.dirname(fileURLToPath(import.meta.url)), "tv-pairing-route.mjs");
+let tvPairingModulePresent = false;
+try { tvPairingModulePresent = blaStatSync(tvPairingModule).isFile(); } catch {}
+// Default on so production works with CK_TV_PAIRING unset. Set CK_TV_PAIRING=0 to disable.
+const tvPairingEnabled = process.env.CK_TV_PAIRING !== "0" && tvPairingModulePresent;
+const tvPairing = tvPairingEnabled
+  ? (await import("./tv-pairing-route.mjs")).createTvPairing({
+      origin: () => configFromEnv(k => process.env[k]).origin,
+      async verifyMember(req) { const access = await pageMemberAccess(req); return access.ok ? access.user.id : null; },
+      async readList(id) { return (await kv().get(`court-kings/list:${id}`))?.items ?? []; },
+    })
+  : null;
 var blaServer = http.createServer((req, res) => {
   const u = new URL(req.url || "/", "http://x");
   const done = (e) => {
     if (!res.headersSent) res.writeHead(500, { "content-type": "text/plain" });
     res.end("error");
   };
+  if (tvPairing?.matches(u.pathname)) {
+    tvPairing.handle(req, res, u).catch(done);
+    return;
+  }
+  if (u.pathname === "/tv-connect" || u.pathname === "/tv-pairing/connect.html") {
+    if (!tvPairing) { res.writeHead(404, { "cache-control": "no-store" }); res.end(); return; }
+    if (!["GET", "HEAD"].includes(req.method)) { res.writeHead(405); res.end(); return; }
+    // Public entry shell only: every data/action endpoint uses the existing member gate.
+    serveStatic("/tv-pairing/connect.html", req, res, req.method === "HEAD").catch(done);
+    return;
+  }
   if (gameOnline.matches(u.pathname)) {
     gameOnline.handle(req, res, u).catch(done);
     return;
@@ -7304,6 +7327,7 @@ var blaServer = http.createServer((req, res) => {
   }
   servePublicPage(req, res, req.method === "HEAD").catch(done);
 });
+tvPairing?.install(blaServer);
 async function blaBoot() {
   const url = process.env.DATABASE_URL;
   if (!url || !seed) return;
@@ -7358,6 +7382,6 @@ blaBoot().then(async () => {
     setTimeout(() => { void ckLadderAutoSlipTick().then(() => ckBumpLive("ladder")).catch(() => {}); }, 2000).unref?.();
     setInterval(() => { void ckLadderAutoSlipTick().then(() => ckBumpLive("ladder")).catch(() => {}); }, 60 * 1000).unref?.();
   }
-  blaServer.listen(Number(process.env.PORT) || 1e4, "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : "")));
+  blaServer.listen(Number(process.env.PORT) || 1e4, tvPairing && process.env.NODE_ENV === "test" ? "127.0.0.1" : "0.0.0.0", () => console.log("members server up, data seed " + (seedLoaded() ? "loaded" : "MISSING (api fails closed)") + (blaDiskOn ? ", permanent storage on" + (blaDbOn ? " (database)" : "") : "")));
   blaServer.on("close", ckCloseLiveClients);
 });
