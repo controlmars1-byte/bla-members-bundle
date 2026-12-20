@@ -103,7 +103,7 @@
     wrap.className = landingAuthPage() ? "ck-acc ck-acc-inline" : "ck-acc";
     wrap.hidden = !landingAuthPage();
     wrap.dataset.ready = "1";
-    wrap.innerHTML = `
+    if (!wrap.querySelector("[data-testid=account-gate]")) wrap.innerHTML = `
       <div class="ck-acc-card" data-testid="account-gate">
         <div class="ck-acc-main">
           <div class="ck-acc-brand">
@@ -114,7 +114,7 @@
           <p class="ck-acc-lead" data-acc-lead>Paid Whop members sign in here after checkout. This site never places bets.</p>
           <div class="ck-acc-tabs" role="tablist">
             <button type="button" class="is-on" data-mode="login" data-testid="account-login-tab">Sign In</button>
-            <button type="button" data-mode="signup" data-testid="account-signup-tab">Get Started</button>
+            <button type="button" data-mode="signup" data-testid="account-signup-tab">Create Account</button>
           </div>
           <form data-acc-form>
             <label data-signup-only hidden>Display name
@@ -194,7 +194,7 @@
     const wrap = ensureUi();
     wrap.dataset.mode = mode;
     const signup = mode === "signup";
-    $("[data-acc-title]", wrap).textContent = signup ? "Get Started" : "Sign In";
+    $("[data-acc-title]", wrap).textContent = signup ? "Create Account" : "Sign In";
     $("[data-acc-lead]", wrap).textContent = signup
       ? "Become a paid Whop member first, then create your Court Kingz account with the same email. This site never places bets."
       : "Paid Whop members sign in here after checkout. This site never places bets.";
@@ -216,6 +216,26 @@
     }
   }
 
+  function authQueryMessage() {
+    try {
+      const params = new URLSearchParams(location.search || "");
+      if (params.get("reason") === "membership") {
+        return "Your Court Kingz Whop membership is cancelled or expired. Renew on Whop, then sign in again with the same email.";
+      }
+      if (params.get("receipt_id")) {
+        return "Whop checkout is complete. Create your Court Kingz account with the same email, then choose a username and password.";
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function showAuthBanner(msg) {
+    const banner = document.querySelector("[data-auth-banner]");
+    if (!banner) return;
+    banner.hidden = !msg;
+    banner.textContent = msg || "";
+  }
+
   function showError(msg, membershipRequired) {
     const err = $("[data-acc-err]");
     err.hidden = !msg;
@@ -229,7 +249,20 @@
     const inline = landingAuthPage();
     wrap.hidden = !on;
     document.documentElement.classList.toggle("ck-accounts-gate", on && !inline);
-    if (on) setMode(location.pathname.replace(/\/+$/, "") === "/signup" ? "signup" : "login");
+    if (on) {
+      const path = location.pathname.replace(/\/+$/, "") || "/";
+      const receipt = (() => { try { return new URLSearchParams(location.search || "").get("receipt_id"); } catch (e) { return null; } })();
+      setMode(path === "/signup" || receipt ? "signup" : "login");
+      const msg = authQueryMessage();
+      if (msg) {
+        showAuthBanner(msg);
+        showError(msg, paramsNeedCheckout());
+      }
+    }
+  }
+
+  function paramsNeedCheckout() {
+    try { return new URLSearchParams(location.search || "").get("reason") === "membership"; } catch (e) { return false; }
   }
 
   async function afterAuth() {
@@ -333,7 +366,8 @@
     }
     const sess = await cookieJson("/api/session");
     const path = location.pathname.replace(/\/+$/, "") || "/";
-    const publicApp = path === "/dashboard" || path === "/props" || path === "/challenge-center" || path === "/hub";
+    const publicApp = path === "/challenge-center" || path === "/hub";
+    const memberApp = path === "/dashboard" || path === "/props" || path === "/index.html" || path === "/app";
     if (sess.ok) {
       session = sess.json;
       gateHeaderBell(true);
@@ -346,9 +380,18 @@
     } else {
       session = null;
       gateHeaderBell(false);
+      if (memberApp) {
+        location.replace("/sign-in");
+        return;
+      }
       showGate(landingAuthPage() || !publicApp);
       if (landingAuthPage() && (path === "/sign-in" || path === "/signup" || location.hash === "#account")) {
-        document.getElementById("account")?.scrollIntoView({ block: "start" });
+        const account = document.getElementById("account");
+        if (account && !document.documentElement.classList.contains("ck-auth-focus")) {
+          account.scrollIntoView({ block: "start" });
+        } else if (account) {
+          window.scrollTo(0, 0);
+        }
       }
     }
   }
