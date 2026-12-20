@@ -13,6 +13,12 @@ Last updated: 20 Dec 2026 (Paid membership Monthly and Season Pass on landing an
 - Public visitors can still view the prop page and the ladder board. Coins, bets, Add to Slip, betting, and research stay locked, and a lock prompt sends non-members to the Whop Monthly or Season Pass checkout.
 - Render needs `WHOP_API_KEY` (membership lookup) and `WHOP_WEBHOOK_SECRET` (signed webhook at `POST /api/whop/webhook` for `membership.activated`, `membership.updated`, and `payment.succeeded`). Optional: `WHOP_ACCOUNT_ID` (default `biz_Nyls2heYiHLR5A`), `WHOP_PRODUCT_ID`. Local tests mark paid example emails with `WHOP_TEST_PAID_EMAILS`.
 
+## Court Kings empty gap above My Progress — 19 Dec 2026
+
+- Signed-in Court Kings / Props no longer leaves a tall empty band of page background between the **COURT KINGZ** header and the **MY PROGRESS** card.
+- The unused space came from `#ck-props-picks` being prepended to `document.body` before `.mb-main` existed. That card sat behind the fixed `.app-bg` (`z-index: 0`) while `#root` (`z-index: 1`) painted above it, so the card still consumed about 180px of flow height with only the background visible.
+- `site/gemini/props-picks.js` no longer falls back to `document.body`, and `site/public-shell.css` keeps any leftover body-level picks card out of the layout. Stake modal, slip unit tallies, My Progress, and the props board are unchanged.
+
 ## Props type, HD headshots, and cartoon player DPs — 19 Dec 2026
 
 - Props player names, matchup/prop lines, and middle-bar stats sit at about 1.15×–1.20× the original pre-#302 type (desktop names 1.15rem, secondary copy 0.92rem, stat values 1.22rem, sub-labels 0.82rem) so rows fit comfortably beside the kept 2× NBA headshots. Mobile type scales to 1.05rem / 0.86rem / 1.10rem / 0.78rem at 760px and 0.98rem / 0.82rem / 1.02rem / 0.75rem at 420px. The mobile drawer player name is 1.45rem.

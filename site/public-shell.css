@@ -16,6 +16,11 @@ html.ck-public-page .mb-top {
 html.ck-member-nav .mb-main {
   padding-top: 12px;
 }
+/* A body-level picks card sits behind the fixed page background and leaves
+   an empty gap above My Progress. Keep that orphaned spacer out of the flow. */
+body > #ck-props-picks {
+  display: none !important;
+}
 html:not(.ck-auth-on) .ck-prog3d,
 html:not(.ck-auth-on) [data-testid="ck-compact-progress"],
 html:not(.ck-auth-on) [aria-label="My Progress"],

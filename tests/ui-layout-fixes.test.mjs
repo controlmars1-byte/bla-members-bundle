@@ -175,6 +175,14 @@ test("props-picks MutationObserver is guarded, debounced, and does not observe d
   assert.match(src, /tallyObs\.disconnect\(\)/);
 });
 
+test("Court Kings My Progress sits under the header without a body-level picks spacer", () => {
+  const src = readFileSync(join(ROOT, "site/gemini/props-picks.js"), "utf8");
+  const css = readFileSync(join(ROOT, "site/public-shell.css"), "utf8");
+  assert.doesNotMatch(src, /querySelector\("\.mb-main"\) \|\| document\.body/);
+  assert.match(src, /if \(!host\) return;/);
+  assert.match(css, /body > #ck-props-picks \{\s*display: none !important;/);
+});
+
 test("ck-nav guards duplicate header binding and debounces its observer", () => {
   const navJs = readFileSync(join(ROOT, "site/gemini/ck-nav.js"), "utf8");
   assert.match(navJs, /if \(header\.dataset\.ckNavBound === "1"\) return;/);
