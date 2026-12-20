@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="COURT KINGZ crown over basketball">
+  <rect width="512" height="512" fill="#050505"/>
+  <defs>
+    <clipPath id="ball"><path d="M88 260 Q256 220 424 260 L408 365 Q397 438 256 478 Q115 438 104 365Z"/></clipPath>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE36C"/><stop offset=".52" stop-color="#F4C400"/><stop offset="1" stop-color="#D99A00"/></linearGradient>
+  </defs>
+  <!-- Basketball -->
+  <path d="M88 260 Q256 220 424 260 L408 365 Q397 438 256 478 Q115 438 104 365Z" fill="url(#gold)" stroke="#080808" stroke-width="9"/>
+  <g clip-path="url(#ball)" fill="none" stroke="#080808" stroke-width="12" stroke-linecap="round">
+    <path d="M256 246V484"/>
+    <path d="M72 328 Q166 365 256 365 Q346 365 440 328"/>
+    <path d="M132 245 Q202 313 198 385 Q195 432 150 467"/>
+    <path d="M380 245 Q310 313 314 385 Q317 432 362 467"/>
+  </g>
+  <!-- Crown body and curved rim -->
+  <path d="M105 211 L70 78 Q105 98 145 126 L193 28 L256 113 L319 28 L367 126 Q407 98 442 78 L407 211 Q256 249 105 211Z" fill="#F5D66F" stroke="#080808" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M105 211 Q256 257 407 211 L411 245 Q256 292 101 245Z" fill="#F0C83E" stroke="#080808" stroke-width="9" stroke-linejoin="round"/>
+  <!-- Crown interior negative space -->
+  <path d="M118 111 Q151 132 180 157 L194 78 L256 159 L318 78 L332 157 Q361 132 394 111 L373 196 Q256 226 139 196Z" fill="#050505"/>
+  <!-- Crown jewels -->
+  <path d="M193 28 L205 9 L219 28 L205 45Z M319 28 L333 9 L345 28 L331 45Z" fill="#F8E9AE" stroke="#080808" stroke-width="5"/>
+</svg>
