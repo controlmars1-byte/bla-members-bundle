@@ -75,7 +75,7 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(picker, />Member</);
   assert.deepEqual([...picker.matchAll(/name="ladder-view-coins" value="(\d+)"/g)].map((match) => Number(match[1])), [50, 100, 150]);
   assert.doesNotMatch(picker, /Start Your Own Ladder Challenge|Start Personal Ladder|Ladder Status|Multiplier|Est\. Payout|Total Prize Pool|btn-climb/);
-  assert.match(html, /Tiffany AI picks · Days 1–10/);
+  assert.match(html, /AI Tiffany Rocket Ladder Props · Days 1–10/);
   assert.match(html, /data-ladder-days/);
   assert.match(html, /data-ladder-member-field/);
   assert.match(html, /ladder-days\.mjs/);
