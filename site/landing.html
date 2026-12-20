@@ -183,6 +183,120 @@
     #hero-canvas-shell [data-hero-overlay] {
       display: none !important;
     }
+
+    .preview-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      background: rgba(245, 158, 11, 0.10);
+      color: #fde68a;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      background: rgba(239, 68, 68, 0.16);
+      color: #fecaca;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .reviews-shell { position: relative; }
+    .reviews-track {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      padding: 4px 2px 12px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(52, 211, 153, 0.45) transparent;
+    }
+    .review-card {
+      scroll-snap-align: start;
+      flex: 0 0 min(268px, 82vw);
+      min-height: 168px;
+    }
+    .review-card.is-featured {
+      flex-basis: min(340px, 88vw);
+      min-height: 210px;
+      border-color: rgba(251, 191, 36, 0.38);
+    }
+    .reviews-nav {
+      display: none;
+      gap: 8px;
+    }
+    @media (min-width: 768px) {
+      .reviews-nav { display: flex; }
+    }
+
+    .lb-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .lb-tab {
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(2, 8, 6, 0.55);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 9px 14px;
+      cursor: pointer;
+    }
+    .lb-tab.is-on {
+      color: #042414;
+      background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%);
+      border-color: transparent;
+    }
+    .lb-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.18);
+    }
+    .lb-board[hidden] { display: none !important; }
+    section { scroll-margin-top: 84px; }
+    @media (max-width: 640px) {
+      [data-compact-leaderboard] table { min-width: 0 !important; }
+      [data-compact-leaderboard] th:nth-child(3),
+      [data-compact-leaderboard] td:nth-child(3) { display: none; }
+    }
+    .mode-card {
+      text-align: left;
+      cursor: pointer;
+      border-radius: 1rem;
+      padding: 1.25rem;
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      background: rgba(7, 14, 11, 0.72);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .mode-card.is-on {
+      transform: translateY(-3px);
+      border-color: rgba(251, 191, 36, 0.72);
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.18);
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-emerald-400/30 selection:text-emerald-100">
@@ -323,6 +437,51 @@
     </section>
 
     <!-- =================================================================== -->
+    <!-- 2a. AI CONTROL VS PROFESSIONAL MODE                                 -->
+    <!-- =================================================================== -->
+    <section id="control-modes" class="py-8 sm:py-12">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-3xl mx-auto mb-6">
+          <div class="text-[11px] font-extrabold uppercase tracking-[0.22em] text-amber-300">Choose how you play</div>
+          <h2 class="text-3xl sm:text-4xl font-black text-white mt-2">AI Control or Professional Mode</h2>
+          <p class="text-sm text-slate-300 mt-3">Two ways in. Hand the work to COURT KINGZ AI, or keep full manual control inside the app.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" data-control-modes>
+          <button type="button" class="mode-card is-on" data-control-mode="ai" aria-pressed="true">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">AI Control Mode</div>
+            <h3 class="text-2xl font-black text-white mt-2">Let AI Take Care of It</h3>
+            <p class="text-sm text-slate-300 mt-3 leading-relaxed">Hand control to COURT KINGZ AI to filter out trap/low-minute players, pick disciplined two-leg alt-lines, and prep your slips while you simply check updates and track your progress.</p>
+          </button>
+          <button type="button" class="mode-card" data-control-mode="pro" aria-pressed="false">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Professional Mode</div>
+            <h3 class="text-2xl font-black text-white mt-2">Your Own Control</h3>
+            <p class="text-sm text-slate-300 mt-3 leading-relaxed">Keep full manual control — build your own singles, choose your own lines and players, and research your own stats directly inside the app.</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 2b. ANTI-IMPULSE / ANTI-SPORTSBOOK-AD PITCH                         -->
+    <!-- =================================================================== -->
+    <section id="anti-impulse" class="py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="glass-card rounded-3xl p-6 sm:p-8">
+          <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Stay out of the noise</div>
+          <h2 class="text-3xl sm:text-4xl font-black text-white mt-2 leading-tight">
+            Let AI take care of it. <span class="text-gold-gradient">Don't let Vegas win.</span>
+          </h2>
+          <p class="mt-4 text-sm sm:text-base text-slate-200 leading-relaxed max-w-4xl">
+            Step away from pop-up sportsbook ads and promos designed to lure bettors into impulse bets and trap legs on players with shaky minutes. COURT KINGZ AI already filters out who to avoid and targets the right players and timing with disciplined two-leg alt-line picks — while you stay out of the bookie noise, get updates, and track your progress.
+          </p>
+          <p class="mt-4 text-sm text-slate-300 leading-relaxed max-w-4xl rounded-xl border border-emerald-400/20 bg-slate-950/55 px-4 py-3">
+            Honest note: No system guarantees a win every bet — COURT KINGZ is built around smart filtering and disciplined bankroll management.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
     <!-- 3. LIVE 10-LEVEL ROCKET LADDER PREVIEW                              -->
     <!-- =================================================================== -->
     <section id="ladder-preview" class="py-10 sm:py-14">
@@ -421,6 +580,86 @@
     </section>
 
     <!-- =================================================================== -->
+    <!-- 3b. AI TIFFANY COMPLETED ROCKET LADDER LEGS (published, untouched)  -->
+    <!-- =================================================================== -->
+    <section id="tiffany-completed-legs" class="py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="glass-card rounded-3xl p-5 sm:p-7">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+            <div>
+              <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">AI Tiffany Rocket Ladder</div>
+              <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">Completed legs</h2>
+              <p class="text-sm text-slate-300 mt-2">Published HIT results from AI Tiffany’s official Rocket Ladder. Legs shown exactly as settled.</p>
+            </div>
+            <a href="/challenge-center" class="btn-gold-outline px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-center">Open Challenge Center</a>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3" data-tiffany-completed-legs>
+            <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/25 p-4" data-ladder-day="4" data-outcome="HIT">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Day 4 · 2026-12-11 · HIT · 2-leg parlay</div>
+              <div class="text-[12px] text-white mt-1">UTA @ LAL · SAS @ BOS</div>
+              <div class="mt-3 flex flex-col gap-2">
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="1">
+                  <div class="font-bold text-white">Walker Kessler · Yes · Double-double</div>
+                  <div class="text-[11px] text-emerald-200">UTA @ LAL</div>
+                </div>
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="2">
+                  <div class="font-bold text-white">Victor Wembanyama · 8+ · Made two-pointers</div>
+                  <div class="text-[11px] text-emerald-200">SAS @ BOS · Questionable</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-300 mt-2">Two-day challenge. Combined odds unavailable. Confirmed HIT.</p>
+            </article>
+            <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/25 p-4" data-ladder-day="3" data-outcome="HIT">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Day 3 · 2026-12-09 · HIT · 2-leg parlay</div>
+              <div class="text-[12px] text-white mt-1">SAS @ MEM</div>
+              <div class="mt-3 flex flex-col gap-2">
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="1">
+                  <div class="font-bold text-white">Victor Wembanyama · 40+ · PRA</div>
+                  <div class="text-[11px] text-emerald-200">SAS @ MEM</div>
+                </div>
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="2">
+                  <div class="font-bold text-white">Stephon Castle · 4+ · Assists</div>
+                  <div class="text-[11px] text-emerald-200">SAS @ MEM</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-300 mt-2">Wembanyama 50 PRA (40+ target), Castle 4 assists (4+ target). Confirmed HIT.</p>
+            </article>
+            <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/25 p-4" data-ladder-day="2" data-outcome="HIT">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Day 2 · 2026-12-07 · HIT · 2-leg parlay</div>
+              <div class="text-[12px] text-white mt-1">SAC @ DEN · Odds 1.88 · Stake A$70.00 · Return A$131.60</div>
+              <div class="mt-3 flex flex-col gap-2">
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="1">
+                  <div class="font-bold text-white">Nikola Jokić · 18+ · Points</div>
+                  <div class="text-[11px] text-emerald-200">SAC @ DEN · 1.18 · PointsBet</div>
+                </div>
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="2">
+                  <div class="font-bold text-white">Domantas Sabonis · 16+ · AR</div>
+                  <div class="text-[11px] text-emerald-200">SAC @ DEN · 1.59 · PointsBet</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-300 mt-2">Same-book PointsBet. Combined 1.88 (1.18 × 1.59).</p>
+            </article>
+            <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/25 p-4" data-ladder-day="1" data-outcome="HIT">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Day 1 · 2026-12-06 · HIT · 2-leg parlay</div>
+              <div class="text-[12px] text-white mt-1">BOS vs DET · Odds 1.40 · Stake A$50.00 · Return A$70.00</div>
+              <div class="mt-3 flex flex-col gap-2">
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="1">
+                  <div class="font-bold text-white">Neemias Queta · 3+ · 2PM</div>
+                  <div class="text-[11px] text-emerald-200">BOS vs DET · 1.26 · Dabble</div>
+                </div>
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="2">
+                  <div class="font-bold text-white">Jayson Tatum · 4+ · 2PM</div>
+                  <div class="text-[11px] text-emerald-200">BOS vs DET · 1.11 · Dabble</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-300 mt-2">Queta 3, Tatum 6. Boston 117–103.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
     <!-- 4. FEATURE BENTO GRID (4 CRISP GLASS CARDS)                         -->
     <!-- =================================================================== -->
     <section id="features" class="py-10 sm:py-16">
@@ -485,101 +724,205 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- 5. MINI LIVE LEADERBOARD TEASER                                     -->
+    <!-- 4b. STAKING MODES                                                   -->
+    <!-- =================================================================== -->
+    <section id="staking-modes" class="py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-8">
+          <div class="text-[11px] font-extrabold uppercase tracking-[0.22em] text-emerald-400">Bankroll discipline</div>
+          <h2 class="text-3xl sm:text-4xl font-black text-white mt-2">Staking modes</h2>
+          <p class="text-sm text-slate-300 mt-3">Pick a sizing style that matches your bankroll. You can dial risk down as the roll grows.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <article class="glass-card rounded-xl p-5" data-stake-mode="light">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Light (Conservative)</div>
+            <h3 class="text-xl font-black text-white mt-2">Steady sizing</h3>
+            <p class="text-sm text-slate-300 mt-3 leading-relaxed">Follows the disciplined 2%–4% bankroll formula rule for steady, low-variance sizing.</p>
+          </article>
+          <article class="glass-card rounded-xl p-5" data-stake-mode="medium">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Medium (Balanced)</div>
+            <h3 class="text-xl font-black text-white mt-2">Step-up sizing</h3>
+            <p class="text-sm text-slate-300 mt-3 leading-relaxed">Balanced step-up sizing once your bankroll is established.</p>
+          </article>
+          <article class="glass-card rounded-xl p-5 border-red-400/35" data-stake-mode="aggressive">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-red-300">Aggressive (High Risk)</div>
+              <span class="risk-badge">High Risk Warning</span>
+            </div>
+            <h3 class="text-xl font-black text-white mt-2">Kelly build-up</h3>
+            <p class="text-sm text-slate-300 mt-3 leading-relaxed">Full-Kelly or half-Kelly staking option for smaller starting bankrolls trying to build up faster before dialing back down to Medium.</p>
+            <p class="mt-3 text-xs font-bold text-red-200 rounded-xl border border-red-400/35 bg-red-500/10 px-3 py-2">High Risk Warning: Aggressive staking can swing a small bankroll quickly. Use only if you accept larger drawdowns, then step back to Medium.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5. TOP 20 LEADERBOARDS                                              -->
     <!-- =================================================================== -->
     <section id="leaderboard" class="py-10 sm:py-14">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="glass-card rounded-3xl overflow-hidden">
-          <div class="px-6 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]"></span>
-              <h2 class="text-sm sm:text-base font-black uppercase tracking-wider text-white">
-                Sample leaderboard — Top 5
-              </h2>
+        <div class="glass-card rounded-3xl overflow-hidden" data-compact-leaderboard>
+          <div class="px-5 sm:px-6 py-4 border-b border-white/10 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]"></span>
+                <h2 class="text-sm sm:text-base font-black uppercase tracking-wider text-white">Top 5 Leaderboards</h2>
+              </div>
+              <span class="preview-badge" data-lb-demo-badge>Demo / Preview Leaderboard Entries</span>
             </div>
-            <span class="text-xs font-bold text-amber-300">Illustrative players and results</span>
+            <p class="text-xs sm:text-sm text-slate-300">Top 20 members ranked by Ladder Challenge completion (Levels 1–10). Compact view shows the Top 5. Coins break ties.</p>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="lb-tabs" role="tablist" aria-label="Compact leaderboard boards">
+                <button type="button" class="lb-tab is-on" role="tab" aria-selected="true" data-lb-tab="rocket">Rocket Ladder</button>
+                <button type="button" class="lb-tab" role="tab" aria-selected="false" data-lb-tab="pro">Professional Bettors</button>
+              </div>
+              <a href="/leaderboard" class="btn-emerald px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider">View Full Leaderboard →</a>
+            </div>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse min-w-[680px]">
-              <thead>
-                <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/5 bg-slate-950/45">
-                  <th class="py-3.5 px-6 font-bold">Rank</th>
-                  <th class="py-3.5 px-6 font-bold">Player</th>
-                  <th class="py-3.5 px-6 font-bold">Ladder Tier</th>
-                  <th class="py-3.5 px-6 font-bold">Points</th>
-                  <th class="py-3.5 px-6 font-bold">Win Streak</th>
-                  <th class="py-3.5 px-6 font-bold text-right">Sample coins</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-white/5 text-sm">
-                <tr class="bg-gradient-to-r from-amber-400/[0.09] to-transparent hover:bg-white/[0.03] transition">
-                  <td class="py-3.5 px-6 font-black text-amber-300">🥇 #1</td>
-                  <td class="py-3.5 px-6">
-                    <div class="flex items-center gap-3">
-                      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-300 to-amber-600 text-slate-950 font-black text-[11px] flex items-center justify-center">DM</div>
-                      <span class="font-bold text-white">DunkMaster_99</span>
-                    </div>
-                  </td>
-                  <td class="py-3.5 px-6 text-slate-200 font-semibold">Level 9 — MVP</td>
-                  <td class="py-3.5 px-6 font-bold text-white tabular-nums">32,450 pts</td>
-                  <td class="py-3.5 px-6 font-semibold text-amber-300">12W Streak</td>
-                  <td class="py-3.5 px-6 font-black text-emerald-400 text-right tabular-nums">5,740</td>
-                </tr>
-                <tr class="hover:bg-white/[0.03] transition">
-                  <td class="py-3.5 px-6 font-black text-slate-300">🥈 #2</td>
-                  <td class="py-3.5 px-6">
-                    <div class="flex items-center gap-3">
-                      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-slate-200 to-slate-500 text-slate-950 font-black text-[11px] flex items-center justify-center">CC</div>
-                      <span class="font-bold text-white">CurryCooks</span>
-                    </div>
-                  </td>
-                  <td class="py-3.5 px-6 text-slate-200 font-semibold">Level 8 — Superstar</td>
-                  <td class="py-3.5 px-6 font-bold text-white tabular-nums">28,120 pts</td>
-                  <td class="py-3.5 px-6 font-semibold text-amber-300">9W Streak</td>
-                  <td class="py-3.5 px-6 font-black text-emerald-400 text-right tabular-nums">3,250</td>
-                </tr>
-                <tr class="hover:bg-white/[0.03] transition">
-                  <td class="py-3.5 px-6 font-black text-amber-500">🥉 #3</td>
-                  <td class="py-3.5 px-6">
-                    <div class="flex items-center gap-3">
-                      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-orange-800 text-white font-black text-[11px] flex items-center justify-center">BP</div>
-                      <span class="font-bold text-white">BallerPro_23</span>
-                    </div>
-                  </td>
-                  <td class="py-3.5 px-6 text-slate-200 font-semibold">Level 7 — Franchise</td>
-                  <td class="py-3.5 px-6 font-bold text-white tabular-nums">25,900 pts</td>
-                  <td class="py-3.5 px-6 font-semibold text-amber-300">7W Streak</td>
-                  <td class="py-3.5 px-6 font-black text-emerald-400 text-right tabular-nums">2,180</td>
-                </tr>
-                <tr class="hover:bg-white/[0.03] transition">
-                  <td class="py-3.5 px-6 font-extrabold text-emerald-400">#4</td>
-                  <td class="py-3.5 px-6">
-                    <div class="flex items-center gap-3">
-                      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-400 to-teal-700 text-slate-950 font-black text-[11px] flex items-center justify-center">CG</div>
-                      <span class="font-bold text-white">CourtGeneral</span>
-                    </div>
-                  </td>
-                  <td class="py-3.5 px-6 text-slate-200 font-semibold">Level 6 — All-Star</td>
-                  <td class="py-3.5 px-6 font-bold text-white tabular-nums">21,800 pts</td>
-                  <td class="py-3.5 px-6 font-semibold text-amber-300">6W Streak</td>
-                  <td class="py-3.5 px-6 font-black text-emerald-400 text-right tabular-nums">1,500</td>
-                </tr>
-                <tr class="hover:bg-white/[0.03] transition">
-                  <td class="py-3.5 px-6 font-extrabold text-emerald-400">#5</td>
-                  <td class="py-3.5 px-6">
-                    <div class="flex items-center gap-3">
-                      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-600 to-green-900 text-white font-black text-[11px] flex items-center justify-center">HK</div>
-                      <span class="font-bold text-white">HoopsKing_06</span>
-                    </div>
-                  </td>
-                  <td class="py-3.5 px-6 text-slate-200 font-semibold">Level 5 — Sixth Man</td>
-                  <td class="py-3.5 px-6 font-bold text-white tabular-nums">19,420 pts</td>
-                  <td class="py-3.5 px-6 font-semibold text-amber-300">5W Streak</td>
-                  <td class="py-3.5 px-6 font-black text-emerald-400 text-right tabular-nums">1,040</td>
-                </tr>
-              </tbody>
-            </table>
+          <div class="lb-board" data-lb-board="rocket">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[520px] sm:min-w-[620px]">
+                <thead>
+                  <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/5 bg-slate-950/45">
+                    <th class="py-3 px-3 sm:px-6 font-bold">Rank</th>
+                    <th class="py-3 px-3 sm:px-6 font-bold">Member</th>
+                    <th class="py-3 px-3 sm:px-6 font-bold">Ladder completion</th>
+                    <th class="py-3 px-3 sm:px-6 font-bold text-right">Coins</th>
+                  </tr>
+                </thead>
+                <tbody id="landing-rocket-lb" class="divide-y divide-white/5 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="lb-board" data-lb-board="pro" hidden>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[620px]">
+                <thead>
+                  <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/5 bg-slate-950/45">
+                    <th class="py-3 px-4 sm:px-6 font-bold">Rank</th>
+                    <th class="py-3 px-4 sm:px-6 font-bold">Bettor</th>
+                    <th class="py-3 px-4 sm:px-6 font-bold">Units</th>
+                    <th class="py-3 px-4 sm:px-6 font-bold">Strike</th>
+                    <th class="py-3 px-4 sm:px-6 font-bold text-right">Coins</th>
+                  </tr>
+                </thead>
+                <tbody id="landing-pro-lb" class="divide-y divide-white/5 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5b. REVIEWS CAROUSEL                                                -->
+    <!-- =================================================================== -->
+    <section id="reviews" class="py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Member notes</div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">Short reviews</h2>
+            <div class="mt-2"><span class="preview-badge">Preview Layout — Example Member Feedback Templates</span></div>
+          </div>
+          <div class="reviews-nav">
+            <button type="button" class="btn-gold-outline px-3 py-2 rounded-xl text-xs font-black uppercase" data-reviews-prev aria-label="Scroll reviews left">Prev</button>
+            <button type="button" class="btn-gold-outline px-3 py-2 rounded-xl text-xs font-black uppercase" data-reviews-next aria-label="Scroll reviews right">Next</button>
+          </div>
+        </div>
+        <div class="reviews-shell">
+          <div id="reviews-track" class="reviews-track" tabindex="0" aria-label="Example member feedback templates">
+            <article class="review-card glass-card rounded-xl p-4">
+              <div class="text-amber-300 text-sm font-black">5/5</div>
+              <p class="text-sm text-white mt-2 font-semibold">Perfect, just what I was looking for.</p>
+            </article>
+            <article class="review-card glass-card rounded-xl p-4">
+              <p class="text-sm text-white font-semibold">So easy to understand — I just enjoy the app now.</p>
+            </article>
+            <article class="review-card is-featured glass-card rounded-xl p-4">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Casual fan</div>
+              <p class="text-sm text-white mt-2 leading-relaxed">The live scores and progress bars make this fun. Even if you don’t know NBA or deep stats, the layout is simple to follow at a glance.</p>
+            </article>
+            <article class="review-card glass-card rounded-xl p-4">
+              <p class="text-sm text-white font-semibold">Not even about chasing money anymore, just love how clean the system is.</p>
+            </article>
+            <article class="review-card glass-card rounded-xl p-4">
+              <p class="text-sm text-white font-semibold">No more impulse bets from bookie pop-ups.</p>
+            </article>
+            <article class="review-card is-featured glass-card rounded-xl p-4">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Quick glance</div>
+              <p class="text-sm text-white mt-2 leading-relaxed">I don’t have time to study stats all day. I open COURT KINGZ for a quick look and my bets are ready in under a minute.</p>
+            </article>
+            <article class="review-card glass-card rounded-xl p-4">
+              <p class="text-sm text-white font-semibold">Two-leg alt lines make so much more sense.</p>
+            </article>
+            <article class="review-card glass-card rounded-xl p-4">
+              <div class="text-amber-300 text-sm font-black">5/5</div>
+              <p class="text-sm text-white mt-2 font-semibold">Super clean layout and zero stress.</p>
+            </article>
+            <article class="review-card is-featured glass-card rounded-xl p-4">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Hands-off check-in</div>
+              <p class="text-sm text-white mt-2 leading-relaxed">I just check in on my progress. The connected AI flow keeps me disciplined without doing all the manual work myself.</p>
+            </article>
+            <article class="review-card glass-card rounded-xl p-4">
+              <p class="text-sm text-white font-semibold">Finally a system that doesn’t push random parlays.</p>
+            </article>
+            <article class="review-card glass-card rounded-xl p-4">
+              <p class="text-sm text-white font-semibold">The alt lines feel disciplined. I actually stick to the plan.</p>
+            </article>
+            <article class="review-card glass-card rounded-xl p-4">
+              <p class="text-sm text-white font-semibold">Clean, calm, and easy to check between work.</p>
+            </article>
+            <article class="review-card glass-card rounded-xl p-4">
+              <p class="text-sm text-white font-semibold">I like seeing ladder progress without the sportsbook noise.</p>
+            </article>
+            <article class="review-card glass-card rounded-xl p-4">
+              <p class="text-sm text-white font-semibold">Simple enough that I can follow it on my phone.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5c. REGISTRATION & PAID MEMBERSHIP                                  -->
+    <!-- =================================================================== -->
+    <section id="membership" class="py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="glass-card rounded-3xl p-6 sm:p-8">
+          <div class="text-center max-w-2xl mx-auto">
+            <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Join COURT KINGZ</div>
+            <h2 class="text-3xl sm:text-4xl font-black text-white mt-2">Register and unlock membership</h2>
+            <p class="text-sm text-slate-300 mt-3">Create a free account, then choose Monthly or the Yearly Season Pass on Whop.</p>
+            <a href="/signup" class="btn-emerald inline-flex mt-5 px-7 py-3.5 rounded-xl text-sm font-black uppercase tracking-wider">Create account</a>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-7">
+            <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-4 text-center">
+              <div class="text-sm font-black text-white">AI's picks</div>
+            </div>
+            <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-4 text-center">
+              <div class="text-sm font-black text-white">Access to the Ladder Challenge</div>
+            </div>
+            <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-4 text-center">
+              <div class="text-sm font-black text-white">Coins</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+            <article class="rounded-xl border border-emerald-400/30 bg-slate-950/60 p-5">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Monthly</div>
+              <h3 class="text-2xl font-black text-white mt-1">A$9.99/mo</h3>
+              <p class="text-sm text-slate-300 mt-2">3-day free trial, card required upfront</p>
+              <a href="https://whop.com/checkout/plan_HZ4SCbTGa16Ci" class="btn-emerald mt-4 inline-flex w-full justify-center px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider" rel="noopener noreferrer">Start Monthly checkout</a>
+            </article>
+            <article class="rounded-xl border border-amber-400/30 bg-slate-950/60 p-5">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Yearly Season Pass</div>
+              <h3 class="text-2xl font-black text-white mt-1">A$99/yr</h3>
+              <p class="text-sm text-slate-300 mt-2">7-day free trial, card required upfront</p>
+              <a href="https://whop.com/checkout/plan_gb2hOfVGp2CgH" class="btn-gold-outline mt-4 inline-flex w-full justify-center px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider" rel="noopener noreferrer">Start Yearly checkout</a>
+            </article>
           </div>
         </div>
       </div>
@@ -648,6 +991,7 @@
             COURT <span class="text-gold-gradient">KINGZ</span>
           </div>
           <div class="text-[11px] text-slate-400">© 2026 court-kingz.com • All rights reserved.</div>
+          <div class="text-[11px] font-bold text-amber-200 mt-1">18+ Gamble Responsibly</div>
         </div>
       </div>
 
@@ -1075,6 +1419,7 @@
   </script>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-nav.js" defer></script>
+  <script src="/gemini/ck-leaderboard-preview.js" defer></script>
   <script src="/landing.js" defer></script>
 </body>
 </html>

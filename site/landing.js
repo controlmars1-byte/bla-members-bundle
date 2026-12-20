@@ -32,4 +32,41 @@
       location.assign("/");
     });
   });
+
+  const preview = window.CKLeaderboardPreview;
+  if (preview) {
+    preview.bindTabs(document.getElementById("leaderboard"));
+    const paintLandingBoards = (live) => {
+      preview.paintBoard({
+        rocketBodyId: "landing-rocket-lb",
+        proBodyId: "landing-pro-lb",
+        limit: 5,
+        liveRocket: live && (live.ladderLeaders || live.ladder),
+        livePro: live && live.progress,
+      });
+    };
+    paintLandingBoards(null);
+    fetch("/api/public/leaderboards", { credentials: "same-origin" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => paintLandingBoards(data))
+      .catch(() => paintLandingBoards(null));
+  }
+
+  document.querySelectorAll("[data-control-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-control-mode]").forEach((other) => {
+        const on = other === btn;
+        other.classList.toggle("is-on", on);
+        other.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    });
+  });
+
+  const track = document.getElementById("reviews-track");
+  const scrollReviews = (dir) => {
+    if (!track) return;
+    track.scrollBy({ left: dir * Math.max(240, track.clientWidth * 0.8), behavior: "smooth" });
+  };
+  document.querySelector("[data-reviews-prev]")?.addEventListener("click", () => scrollReviews(-1));
+  document.querySelector("[data-reviews-next]")?.addEventListener("click", () => scrollReviews(1));
 })();

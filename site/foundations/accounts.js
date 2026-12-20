@@ -97,6 +97,23 @@
     wrap.className = "ck-acc";
     wrap.hidden = true;
     wrap.innerHTML = `
+      <div class="ck-acc-shell">
+      <div class="ck-acc-modes" data-control-modes>
+        <p class="ck-acc-modes-kicker">Choose how you play</p>
+        <h2>AI Control or Professional Mode</h2>
+        <div class="ck-acc-mode-grid">
+          <button type="button" class="ck-acc-mode is-on" data-control-mode="ai" aria-pressed="true">
+            <span>AI Control Mode</span>
+            <strong>Let AI Take Care of It</strong>
+            <em>Hand control to COURT KINGZ AI to filter out trap/low-minute players, pick disciplined two-leg alt-lines, and prep your slips while you simply check updates and track your progress.</em>
+          </button>
+          <button type="button" class="ck-acc-mode" data-control-mode="pro" aria-pressed="false">
+            <span>Professional Mode</span>
+            <strong>Your Own Control</strong>
+            <em>Keep full manual control — build your own singles, choose your own lines and players, and research your own stats directly inside the app.</em>
+          </button>
+        </div>
+      </div>
       <div class="ck-acc-card" data-testid="account-gate">
         <div class="ck-acc-brand">
           <img src="/brand/ck-logo.png" alt="" width="34" height="35" />
@@ -140,6 +157,7 @@
         </form>
         <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
         <p class="ck-acc-foot">Passwords are stored as a salted hash. Your saved bets and settings stay with your account.</p>
+      </div>
       </div>`;
     document.body.appendChild(wrap);
 
@@ -165,6 +183,15 @@
     $("[data-testid=account-submit]", wrap).textContent = signup ? "Join Free" : "Sign In";
     wrap.querySelectorAll("[data-signup-only]").forEach((el) => { el.hidden = !signup; });
     wrap.querySelectorAll("[data-mode]").forEach((btn) => btn.classList.toggle("is-on", btn.dataset.mode === mode));
+    wrap.querySelectorAll("[data-control-mode]").forEach((btn) => {
+      btn.onclick = () => {
+        wrap.querySelectorAll("[data-control-mode]").forEach((other) => {
+          const on = other === btn;
+          other.classList.toggle("is-on", on);
+          other.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+      };
+    });
     const login = $("[name=login]", wrap);
     login.required = !signup;
     login.closest("label").hidden = signup;

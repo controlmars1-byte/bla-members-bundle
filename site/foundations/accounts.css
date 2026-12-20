@@ -32,9 +32,74 @@ html:not(.ck-auth-on) .fa-pop {
 .ck-acc [hidden],
 .ck-acc-sync[hidden] { display: none !important; }
 
+.ck-acc-shell {
+  width: min(1080px, 100%);
+  margin: auto;
+  display: grid;
+  gap: 16px;
+}
+.ck-acc-modes {
+  padding: 18px 16px;
+  border-radius: 22px;
+  border: 1px solid rgba(52, 211, 153, 0.22);
+  background: rgba(7, 14, 11, 0.78);
+}
+.ck-acc-modes-kicker {
+  margin: 0;
+  color: #fbbf24;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.ck-acc-modes h2 {
+  margin: 6px 0 12px;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.ck-acc-mode-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+.ck-acc-mode {
+  text-align: left;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(52, 211, 153, 0.22);
+  background: rgba(8, 15, 12, 0.72);
+  color: #f8fafc;
+  cursor: pointer;
+}
+.ck-acc-mode span {
+  display: block;
+  color: #6ee7b7;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ck-acc-mode strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 18px;
+}
+.ck-acc-mode em {
+  display: block;
+  margin-top: 8px;
+  color: #cbd5e1;
+  font-style: normal;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ck-acc-mode.is-on {
+  border-color: rgba(251, 191, 36, 0.72);
+  box-shadow: 0 0 22px rgba(245, 158, 11, 0.16);
+}
+
 .ck-acc-card {
   width: min(440px, 100%);
-  margin: auto;
+  margin: 0 auto;
   padding: 22px 18px 20px;
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -192,4 +257,11 @@ html[data-mb-style="d"] .ck-acc input {
   .ck-acc { padding: 32px; }
   .ck-acc-card { padding: 28px 26px 24px; }
   .ck-acc h1 { font-size: 30px; }
+  .ck-acc-mode-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 980px) {
+  .ck-acc-shell {
+    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+    align-items: start;
+  }
 }

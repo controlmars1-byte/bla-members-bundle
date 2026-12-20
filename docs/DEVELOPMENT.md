@@ -1,6 +1,14 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (Court Kings My Progress sits directly under the top header). Keep this file current: update it in the same PR as your change.
+Last updated: 20 Dec 2026 (Landing refresh prep: pitch, staking, membership, reviews, compact Top 5, full /leaderboard). Keep this file current: update it in the same PR as your change.
+
+## Landing refresh prep and full leaderboard — 20 Dec 2026
+
+- Public landing keeps the hero, Rocket Ladder preview, features, CTA, nav, and footer, and now also shows AI Tiffany’s published completed Rocket Ladder legs (Days 1–4 HIT) without changing official ladder data.
+- Landing and sign-in open with a side-by-side **AI Control Mode** vs **Professional Mode** split: AI filters trap/low-minute players and preps two-leg alt-line slips, while Professional Mode keeps manual singles, lines, players, and research.
+- New landing sections: anti-impulse pitch, Light/Medium/Aggressive staking modes with a High Risk Warning on Aggressive, registration plus Monthly A$9.99 and Yearly A$99 Whop checkout, and a 14-card horizontal reviews carousel labeled `Preview Layout — Example Member Feedback Templates`.
+- Landing, Bot, and Challenge Center show compact Top 5 Rocket Ladder and Professional Bettors boards with `View Full Leaderboard →`. `/leaderboard` is the full scrollable page with both tabs and 32 demo/preview rows each, ranked Rocket Ladder by Levels 1–10 then coins. Footer includes `18+ Gamble Responsibly`.
+- This is a prep layout for Tiffany’s review. Placeholder reviews and demo leaderboard rows stay labeled until verified member quotes and live members take over.
 
 ## Court Kings empty gap above My Progress — 19 Dec 2026
 
