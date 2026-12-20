@@ -523,6 +523,8 @@ test("landing AI bet-prep section explains Grok, ChatGPT, Dot, and Claude, with 
   assert.match(js, /data-copy-prompt/);
   assert.match(js, /Copied!/);
   assert.match(js, /navigator\.clipboard/);
+  assert.match(js, /data-ai-prompt-lock/);
+  assert.match(js, /Register or sign in to unlock the AI bet-prep prompt/);
 
   assert.match(html, /RULE THE COURT/);
   assert.match(html, /10-Level Rocket Ladder Preview/);

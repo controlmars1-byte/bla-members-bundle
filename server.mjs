@@ -7193,6 +7193,18 @@ async function servePublicPage(req, res, head) {
   }
   return serveStatic(u.pathname, req, res, head);
 }
+const AI_PROMPT_CARD_RE = /<div class="mt-5 rounded-2xl bg-slate-950\/65 border border-emerald-400\/20 p-3\.5 sm:p-4">\s*<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2\.5 mb-2\.5">[\s\S]*?Paste into Grok, ChatGPT, Dot, or Claude[\s\S]*?<textarea id="ai-bet-prompt"[\s\S]*?<\/textarea>\s*<\/div>/;
+const AI_PROMPT_GUEST_LOCK = `<div class="mt-5 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3.5 sm:p-4" data-ai-prompt-lock>
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Members only</div>
+            <p class="mt-2 text-sm text-slate-200 leading-relaxed">Register or sign in to unlock the AI bet-prep prompt.</p>
+          </div>`;
+function gateLandingAiPrompt(html, member) {
+  if (member) return html;
+  let next = String(html || "").replace(AI_PROMPT_CARD_RE, AI_PROMPT_GUEST_LOCK);
+  next = next.replace(/<button\b[^>]*\bdata-copy-prompt\b[\s\S]*?<\/button>/gi, "");
+  next = next.replace(/<textarea\b[^>]*\bid="ai-bet-prompt"[^>]*>[\s\S]*?<\/textarea>/gi, "");
+  return next;
+}
 async function serveStatic(pathname, req, res, head) {
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
   if (blockLolnbaInternals(p) || /^court-kings\/(nba-stats-server|pipeline|scorecard-server)\.mjs$/i.test(p.replace(/^\/+/, ""))) {
@@ -7222,18 +7234,26 @@ async function serveStatic(pathname, req, res, head) {
     file = path.join(ROOT, "index.html");
   }
   const ext = path.extname(file).toLowerCase();
-  const cache = p.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache";
-  const body2 = await readFile(file);
+  let cache = p.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache";
+  let body2 = await readFile(file);
+  let varyCookie = false;
+  if (path.basename(file) === "landing.html") {
+    body2 = Buffer.from(gateLandingAiPrompt(body2.toString("utf8"), await signedInMember(req)), "utf8");
+    cache = "private, no-cache";
+    varyCookie = true;
+  }
   const ctype = TYPES[ext] || "application/octet-stream";
   const acceptsGzip = /\bgzip\b/i.test(String(req?.headers?.["accept-encoding"] || ""));
   const compressible = [".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt", ".webmanifest"].includes(ext);
   if (!head && acceptsGzip && compressible && body2.length > 1024) {
     const gz = gzipSync(body2, { level: 5 });
-    res.writeHead(200, { "content-type": ctype, "content-encoding": "gzip", "vary": "Accept-Encoding", "cache-control": cache, ...SEC });
+    res.writeHead(200, { "content-type": ctype, "content-encoding": "gzip", "vary": varyCookie ? "Accept-Encoding, Cookie" : "Accept-Encoding", "cache-control": cache, ...SEC });
     res.end(gz);
     return;
   }
-  res.writeHead(200, { "content-type": ctype, "cache-control": cache, ...SEC });
+  const headers = { "content-type": ctype, "cache-control": cache, ...SEC };
+  if (varyCookie) headers.vary = "Cookie";
+  res.writeHead(200, headers);
   res.end(head ? void 0 : body2);
 }
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
