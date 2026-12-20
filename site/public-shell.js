@@ -1,6 +1,8 @@
 /* Public Court Kingz pages: Prop Stats, Ladder Challenge, and Hub without a full sign-in wall. */
 (function () {
   const PATH = (location.pathname.replace(/\/+$/, "") || "/");
+  // Flip to true to restore The Hub tab after the Hub view is fixed.
+  const CK_HUB_TAB_VISIBLE = false;
   const PUBLIC = {
     "/props": "#/?member=court-kings",
     "/dashboard": "#/?member=court-kings",
@@ -61,7 +63,17 @@
   const gate = "/sign-in";
   const memberOnly = /(?:member=settings|member=bankroll|member=slip|member=live-alerts|member=ai-watching|member=daily-props|member=progress)/;
 
+  function hideHubTabLinks() {
+    if (CK_HUB_TAB_VISIBLE) return;
+    document.querySelectorAll('a[href="/hub"], a[data-nav="hub"], a[data-ck-hub-tab]').forEach((el) => {
+      el.hidden = true;
+      el.setAttribute("aria-hidden", "true");
+      el.style.setProperty("display", "none", "important");
+    });
+  }
+
   function ensureNav(signedIn) {
+    hideHubTabLinks();
     if (document.getElementById("ck-public-nav")) {
       document.querySelectorAll("[data-public-signed-out]").forEach((el) => { el.hidden = signedIn; });
       document.querySelectorAll("[data-public-signed-in]").forEach((el) => { el.hidden = !signedIn; });
@@ -76,6 +88,7 @@
           el.style.removeProperty("display");
         }
       });
+      hideHubTabLinks();
       return;
     }
     const nav = document.createElement("header");
@@ -92,7 +105,7 @@
         <a href="/challenge-center" data-nav="challenge">CHALLENGE CENTER</a>
         <a href="/leaderboard" data-nav="leaderboard">LEADERBOARD</a>
         <a href="/bot" data-nav="bot">BOT</a>
-        <a href="/hub" data-nav="hub">THE HUB</a>
+        ${CK_HUB_TAB_VISIBLE ? `<a href="/hub" data-nav="hub">THE HUB</a>` : ""}
       </nav>
       <div class="ck-public-actions ck-site-actions">
         <a class="ck-public-signin ck-site-pill" href="/sign-in" data-public-signed-out>SIGN IN</a>

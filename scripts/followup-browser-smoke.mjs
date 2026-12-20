@@ -98,11 +98,13 @@ try {
     if (r.url().includes("/api/ps/pending")) psPendingRequests.push(r.url());
   });
   await page.goto(origin + "/dashboard#/?member=court-kings", { waitUntil: "domcontentloaded" });
-  await page.locator('.mb-side button[data-main-nav="forums"]').click().catch(async error => {
+  await page.locator('.mb-side button[data-main-nav="court-kings"], .mb-tabbar button[data-main-nav="court-kings"]').first().waitFor();
+  assert.equal(await page.locator('[data-main-nav="forums"]').count(), 0, "Hub tab stays hidden in the member nav");
+  await page.goto(origin + "/hub", { waitUntil: "domcontentloaded" });
+  await page.getByTestId("forums").waitFor().catch(async error => {
     console.error("Fixture navigation failed", new URL(page.url()).pathname, pageErrors, await page.locator("h1,h2").allTextContents());
     throw error;
   });
-  await page.getByTestId("forums").waitFor();
   await page.getByTestId("forums").getByRole("button", { name: "Ladder Challenge", exact: true }).click();
 
   const openThread = async id => {

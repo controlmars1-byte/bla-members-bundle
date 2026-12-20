@@ -74,14 +74,14 @@ html [data-public-notify-toggle] {
 .ck-public-nav {
   position: sticky;
   top: 0;
-  z-index: 500;
+  z-index: 520;
   pointer-events: auto;
   margin: 0;
   border: 0;
-  background: transparent;
+  background: rgba(7, 14, 11, 0.88);
   box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 .ck-public-nav a,
 .ck-public-nav button,

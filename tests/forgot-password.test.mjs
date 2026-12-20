@@ -96,23 +96,19 @@ function signWebhook(raw) {
   return { id, ts, sig };
 }
 
-test("sign-in page includes Forgot password and Create Password copy", async () => {
+test("sign-in page is Whop-only and no longer shows the local password reset form", async () => {
   const s = await startServer();
   try {
     const html = await (await fetch(s.origin + "/sign-in")).text();
-    assert.match(html, /Forgot password\?/);
-    assert.match(html, /Send reset link/);
-    assert.match(html, /Whop email address/);
-    assert.match(html, /Create Password/);
-    assert.match(html, /Your username is locked and stays the same/);
+    assert.match(html, /Sign in with Whop/);
+    assert.doesNotMatch(html, /Forgot password\?/);
+    assert.doesNotMatch(html, /Send reset link/);
+    assert.doesNotMatch(html, /Create Password/);
     const resetPage = await fetch(s.origin + "/reset-password?token=abc", { redirect: "manual" });
     assert.equal(resetPage.status, 200);
     const accounts = await (await fetch(s.origin + "/foundations/accounts.js")).text();
-    assert.match(accounts, /\/api\/auth\/forgot-password/);
-    assert.match(accounts, /\/api\/auth\/reset-password/);
-    assert.match(accounts, /Reset your password/);
-    assert.match(accounts, /Create Password/);
-    assert.match(accounts, /button\[data-mode\]/);
+    assert.match(accounts, /Sign in with Whop/);
+    assert.doesNotMatch(accounts, /Forgot password\?/);
   } finally {
     await s.stop();
   }

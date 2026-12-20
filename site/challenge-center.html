@@ -36,6 +36,8 @@
       box-sizing: border-box;
     }
 
+    html { overflow-x: clip; }
+
     body {
       margin: 0;
       font-family: 'Inter', sans-serif;
@@ -46,7 +48,7 @@
         var(--bg-deep);
       color: #f1f5f9;
       min-height: 100vh;
-      overflow-x: hidden;
+      overflow-x: visible;
     }
 
     .glass-card {
@@ -196,7 +198,7 @@
       <a href="/challenge-center">Challenge Center</a>
       <a href="/leaderboard">Leaderboard</a>
       <a href="/bot">Bot</a>
-      <a href="/hub">The Hub</a>
+      <a href="/hub" hidden data-ck-hub-tab>The Hub</a>
     </nav>
     <div class="flex items-center gap-2">
       <a class="ck-btn-emerald px-3 py-2 rounded-full text-xs" href="/sign-in" data-signed-out>Sign In</a>

@@ -9,6 +9,35 @@ Last updated: 20 Dec 2026 (Bot tab cleanup: AI Tiffany and Resulted Bets only). 
 - AI Tiffany still shows the completed Days 1–4 HIT Rocket Ladder legs, Day 5 pending pick, NFT cards, Rocket Ladder board, and two-leg parlay. Resulted Bets still shows AI Tiffany Rocket Ladder Results.
 - The top-nav **Leaderboard** link and the separate `/leaderboard` page stay in place. Hub nav is unchanged in this change.
 
+Last updated: 20 Dec 2026 (Whop-only Sign In for returning members). Keep this file current: update it in the same PR as your change.
+
+## Whop-only Sign In — 20 Dec 2026
+
+- `/sign-in`, `/signup`, and `/login` are Whop-only. The local email/username + password form, Sign In / Create Account tabs, Forgot password flow, and salted-hash password note are removed from the sign-in card.
+- The only sign-in method is the prominent **Sign in with Whop** button. It starts Whop OAuth at `/auth/whop`, returns through `/auth/callback`, verifies the Whop account and paid/trialing Court Kingz membership, then issues the 90-day persistent session cookie and opens `/dashboard`.
+- Members who already have a valid `bl_session` cookie and open `/sign-in`, `/signup`, or `/login` are sent straight to `/dashboard`.
+- The **Paid membership — Join COURT KINGZ membership** card stays under the Whop button. On `/sign-in`, the 24-Hour Free Trial (No Card Required) plan box is hidden.
+- Whop sign-in sets `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=7776000`, and `Secure` on HTTPS / `court-kingz.com`.
+- Render needs `WHOP_CLIENT_ID` for Sign in with Whop. Optional: `WHOP_CLIENT_SECRET`, `WHOP_REDIRECT_URI` (default `{SITE_ORIGIN}/auth/callback`), and `WHOP_BRIDGE_URL`.
+
+Last updated: 20 Dec 2026 (Sticky top menu bar on scroll). Keep this file current: update it in the same PR as your change.
+
+## Sticky top menu — 20 Dec 2026
+
+- The shared Court Kingz top menu stays pinned with `position: sticky; top: 0` on landing, sign-in, Challenge Center, Leaderboard, Bot, Hub, Profile, Settings, and the Props dashboard, on desktop and mobile.
+- The bar uses `z-index: 520` so it sits above page cards and tables and below membership, profile-setup, and other modal overlays. A frosted dark backdrop (`rgba(7, 14, 11, 0.88)` with blur) keeps scrolled content from showing through the links.
+- Page overflow that previously trapped sticky positioning now stays on the viewport: `html` clips horizontal spill and `body` no longer uses `overflow-x: hidden`. Landing and `/leaderboard` no longer force the top menu to `position: relative`.
+- Nav items, sign-in, membership, Props data, and AI Tiffany’s completed Days 1–4 HIT Rocket Ladder legs stay unchanged. The Hub tab remains hidden until the Hub view is fixed.
+
+Last updated: 20 Dec 2026 (Hub tab hidden until the Hub view is fixed). Keep this file current: update it in the same PR as your change.
+
+## Hub tab hidden — 20 Dec 2026
+
+- The **Hub** tab is hidden from the member desktop side nav, the member mobile tab bar, and the public desktop/mobile **The Hub** links, including the landing footer.
+- Restore flags stay in place: `BLA_HUB_TAB_VISIBLE` in the member bundle, and `CK_HUB_TAB_VISIBLE` in `site/gemini/ck-nav.js` and `site/public-shell.js`. Flip those to `true` to show the tab again.
+- The Hub view, `/hub` route, forums APIs, and remaining tabs stay in place. Direct `/hub` links still open the Hub. Signed-in `/dashboard` still defaults to Court Kings / Props.
+- Court Kings, Challenge Center, Leaders, Settings, auth, pricing, and AI Tiffany’s completed Days 1–4 Rocket Ladder legs are unchanged.
+
 Last updated: 20 Dec 2026 (Compact first-time profile setup modal and locked identity fields). Keep this file current: update it in the same PR as your change.
 
 ## Compact profile setup and locked identity — 20 Dec 2026

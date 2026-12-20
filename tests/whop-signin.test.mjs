@@ -1,0 +1,191 @@
+// Returning-member Sign In: session redirect, password-manager form, and Whop OAuth reconnect.
+// Run: node --test tests/whop-signin.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+import { randomBytes } from "node:crypto";
+import { createServer } from "node:net";
+import http from "node:http";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const NINETY_DAYS = 90 * 24 * 3600;
+const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
+const work = mkdtempSync(join(tmpdir(), "bla-whop-signin-"));
+writeFileSync(join(work, "server.mjs"), readFileSync(join(ROOT, "server.mjs"), "utf8"));
+symlinkSync(join(ROOT, "site"), join(work, "site"));
+symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
+const env0 = {
+  DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
+  SESSION_SECRET: randomBytes(36).toString("base64url"),
+  WHOP_TEST_PAID_EMAILS: "*@example.com",
+  WHOP_CLIENT_ID: "app_test_court_kingz",
+};
+const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
+
+async function startMockWhop() {
+  const port = await freePort();
+  const server = http.createServer(async (req, res) => {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const raw = Buffer.concat(chunks).toString("utf8");
+    if (req.url === "/oauth/token" && req.method === "POST") {
+      const body = JSON.parse(raw || "{}");
+      if (body.code !== "whop-code-ok" || !body.code_verifier) {
+        res.writeHead(400, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "invalid_grant" }));
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ access_token: "whop_access_token_ok", token_type: "bearer", expires_in: 3600 }));
+      return;
+    }
+    if (req.url === "/oauth/userinfo") {
+      const auth = String(req.headers.authorization || "");
+      if (auth !== "Bearer whop_access_token_ok") {
+        res.writeHead(401, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "invalid_token" }));
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({
+        sub: "user_WhopMember1",
+        email: "whop-return@example.com",
+        email_verified: true,
+        name: "Whop Return",
+        preferred_username: "WhopReturn",
+      }));
+      return;
+    }
+    res.writeHead(404);
+    res.end("not found");
+  });
+  await new Promise((r) => server.listen(port, "127.0.0.1", r));
+  return {
+    origin: `http://127.0.0.1:${port}`,
+    stop: () => new Promise((r) => server.close(r)),
+  };
+}
+
+async function startServer(extra = {}) {
+  const port = await freePort();
+  const origin = `http://localhost:${port}`;
+  const child = spawn(process.execPath, ["server.mjs"], {
+    cwd: work,
+    env: { ...process.env, ...env0, PORT: String(port), SITE_ORIGIN: origin, WHOP_REDIRECT_URI: origin + "/auth/callback", ...extra },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let output = "";
+  child.stdout.on("data", (d) => { output += String(d); });
+  child.stderr.on("data", (d) => { output += String(d); });
+  await new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error("server did not start: " + output)), 20000);
+    child.stdout.on("data", (d) => { if (String(d).includes("members server up")) { clearTimeout(t); res(); } });
+    child.once("exit", (c) => rej(new Error("server exited " + c + ": " + output)));
+  });
+  const cookieOf = (r) => r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const stop = () => new Promise((res) => { child.once("exit", res); child.kill("SIGTERM"); });
+  return { origin, cookieOf, stop };
+}
+
+function cookieNamed(res, name) {
+  return res.headers.getSetCookie().find((c) => c.startsWith(name + "=")) || "";
+}
+
+test("signed-in members visiting /sign-in are redirected to /dashboard", async () => {
+  const s = await startServer();
+  try {
+    const created = await fetch(s.origin + "/api/auth/signup", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ email: "stay@example.com", displayName: "Stay", password: "correct-horse" }),
+    });
+    assert.equal(created.status, 201, await created.clone().text());
+    const cookie = s.cookieOf(created);
+    for (const path of ["/sign-in", "/signup"]) {
+      const res = await fetch(s.origin + path, { headers: { cookie }, redirect: "manual" });
+      assert.equal(res.status, 302, path);
+      assert.equal(res.headers.get("location"), "/dashboard", path);
+    }
+    const login = await fetch(s.origin + "/login", { headers: { cookie }, redirect: "manual" });
+    assert.equal(login.status, 302);
+    assert.equal(login.headers.get("location"), "/dashboard");
+  } finally {
+    await s.stop();
+  }
+});
+
+test("sign-in page is Whop-only with no email or password inputs", async () => {
+  const s = await startServer();
+  try {
+    for (const path of ["/sign-in", "/signup", "/login"]) {
+      const res = await fetch(s.origin + path, { redirect: "manual" });
+      const html = path === "/login" ? await (await fetch(s.origin + "/sign-in")).text() : await res.text();
+      if (path === "/login") {
+        assert.equal(res.status, 302);
+        assert.equal(res.headers.get("location"), "/sign-in");
+      } else {
+        assert.equal(res.status, 200, path);
+      }
+      assert.match(html, /Sign in with Whop/, path);
+      assert.match(html, /href="\/auth\/whop"/, path);
+      assert.match(html, /Join COURT KINGZ membership/, path);
+      assert.doesNotMatch(html, /<input[^>]*name="username"/, path);
+      assert.doesNotMatch(html, /<input[^>]*name="password"/, path);
+      assert.doesNotMatch(html, /Forgot password\?/, path);
+      assert.doesNotMatch(html, /Create Account/, path);
+    }
+  } finally {
+    await s.stop();
+  }
+});
+
+test("Continue with Whop reconnects a paid member and sets the 90-day session cookie", async () => {
+  const mock = await startMockWhop();
+  const s = await startServer({
+    WHOP_OAUTH_AUTHORIZE_URL: mock.origin + "/oauth/authorize",
+    WHOP_OAUTH_TOKEN_URL: mock.origin + "/oauth/token",
+    WHOP_OAUTH_USERINFO_URL: mock.origin + "/oauth/userinfo",
+  });
+  try {
+    const start = await fetch(s.origin + "/auth/whop", { redirect: "manual" });
+    assert.equal(start.status, 302);
+    const loc = new URL(start.headers.get("location"));
+    assert.equal(loc.origin, mock.origin);
+    assert.equal(loc.searchParams.get("client_id"), "app_test_court_kingz");
+    assert.equal(loc.searchParams.get("redirect_uri"), s.origin + "/auth/callback");
+    assert.equal(loc.searchParams.get("code_challenge_method"), "S256");
+    const state = loc.searchParams.get("state");
+    assert.ok(state);
+    const oauthCookie = cookieNamed(start, "ck_whop_oauth");
+    assert.match(oauthCookie, /HttpOnly/i);
+    assert.match(oauthCookie, /SameSite=Lax/i);
+
+    const callback = await fetch(s.origin + "/auth/callback?code=whop-code-ok&state=" + encodeURIComponent(state), {
+      headers: { cookie: oauthCookie.split(";")[0] },
+      redirect: "manual",
+    });
+    assert.equal(callback.status, 302, await callback.clone().text());
+    assert.equal(callback.headers.get("location"), "/dashboard");
+    const sessionCookie = cookieNamed(callback, "bl_session");
+    assert.match(sessionCookie, /HttpOnly/i);
+    assert.match(sessionCookie, /SameSite=Lax/i);
+    assert.match(sessionCookie, /Path=\//i);
+    assert.match(sessionCookie, new RegExp("Max-Age=" + NINETY_DAYS));
+    const session = await fetch(s.origin + "/api/session", { headers: { cookie: sessionCookie.split(";")[0] } });
+    assert.equal(session.status, 200);
+    const body = await session.json();
+    assert.equal(body.email, "whop-return@example.com");
+
+    const again = await fetch(s.origin + "/sign-in", { headers: { cookie: sessionCookie.split(";")[0] }, redirect: "manual" });
+    assert.equal(again.status, 302);
+    assert.equal(again.headers.get("location"), "/dashboard");
+  } finally {
+    await s.stop();
+    await mock.stop();
+  }
+});

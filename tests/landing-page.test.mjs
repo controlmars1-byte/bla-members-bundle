@@ -233,8 +233,8 @@ test("landing source files keep the approved public copy", () => {
   assertLanding(html);
   assert.match(html, /\/brand\/ck-logo\.png/);
   const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
-  assert.match(accounts, /location\.assign\("\/dashboard"\)/);
-  assert.match(accounts, /account-avatar-picker/);
+  assert.match(accounts, /location\.replace\("\/dashboard"\)/);
+  assert.match(accounts, /Sign in with Whop/);
   assert.match(accounts, /data-paid-membership/);
   assert.match(accounts, /AI's picks/);
   assert.match(accounts, /Access to the ladder challenge/);
@@ -358,9 +358,9 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.match(accounts, /AI Control/);
   assert.match(accounts, /Professional Mode \(Your Own Control\)/);
   assert.match(accounts, /data-paid-membership/);
-  assert.match(accounts, /\/membership\/checkout\/trial-24h/);
   assert.match(accounts, /\/membership\/checkout\/monthly/);
   assert.match(accounts, /\/membership\/checkout\/season/);
+  assert.match(accounts, /Sign in with Whop/);
   assert.doesNotMatch(accounts, /ck-acc-plans/);
   assert.equal((html.match(/data-membership-plan="/g) || []).length, 3);
   assert.match(html, /Step away from pop-up sportsbook ads and promos/);
@@ -453,7 +453,7 @@ test("full leaderboard page serves 30-plus preview rows on both boards", async (
     const body = await res.text();
     assert.match(body, /ck-leaderboard-preview\.js/);
     assert.match(body, /Demo \/ Preview Leaderboard Entries/);
-    assert.match(body, /header\.ck-page-nav \{[\s\S]*position: relative !important;/);
+    assert.match(body, /header\.ck-page-nav \{[\s\S]*position: sticky !important;/);
   } finally {
     await s.stop();
   }
