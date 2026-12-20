@@ -11,6 +11,7 @@ Last updated: 20 Dec 2026 (Rocket Ladder completion badges, compact reviews, cro
 - The landing 3D hero keeps the basketball and adds a glowing gold crown sitting on top of it.
 - The landing hero KPI row keeps **Start with / 100 coins**. The former Progression card is now **Level 10 Target / 10,000 Coins**, and the last card is **Use Bot / Turn 10,000 Coins into Dollars**.
 - The Court Kings Props search/filter toolbar puts **Filters** on the left and centers the **Search players or teams** field at half its previous width.
+- On phones, the landing Top 5 board keeps Rank, Member, Ladder completion with the gold `xN` badge, and Coins visible without clipping the coins column.
 
 Last updated: 20 Dec 2026 (Three live Whop trial tiers: 24-hour free trial, Monthly 3-day trial, Yearly Season Pass 7-day trial). Keep this file current: update it in the same PR as your change.
 

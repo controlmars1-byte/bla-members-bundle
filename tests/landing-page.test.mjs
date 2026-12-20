@@ -411,6 +411,8 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.match(html, /Top 5 Leaderboards/);
   assert.match(html, /Professional Bettors/);
   assert.match(html, /Demo \/ Preview Leaderboard Entries/);
+  assert.match(html, /\[data-compact-leaderboard\] table \{ min-width: 0 !important; width: 100%; table-layout: fixed; \}/);
+  assert.match(html, /\[data-compact-leaderboard\] td:nth-child\(4\) \{ white-space: nowrap; font-size: 12px; \}/);
   assert.match(html, /id="tiffany-completed-legs"/);
   assert.match(html, /Neemias Queta · 3\+ · 2PM/);
   assert.match(html, /Jayson Tatum · 4\+ · 2PM/);

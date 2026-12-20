@@ -390,7 +390,22 @@
     .lb-board[hidden] { display: none !important; }
     section { scroll-margin-top: 84px; }
     @media (max-width: 640px) {
-      [data-compact-leaderboard] table { min-width: 0 !important; }
+      [data-compact-leaderboard] table { min-width: 0 !important; width: 100%; table-layout: fixed; }
+      [data-compact-leaderboard] th,
+      [data-compact-leaderboard] td { padding: 10px 6px; }
+      [data-compact-leaderboard] .lb-avatar { display: none; }
+      [data-compact-leaderboard] th:nth-child(1),
+      [data-compact-leaderboard] td:nth-child(1) { width: 18%; }
+      [data-compact-leaderboard] th:nth-child(2),
+      [data-compact-leaderboard] td:nth-child(2) { width: 34%; }
+      [data-compact-leaderboard] th:nth-child(3),
+      [data-compact-leaderboard] td:nth-child(3) { width: 30%; }
+      [data-compact-leaderboard] th:nth-child(4),
+      [data-compact-leaderboard] td:nth-child(4) { width: 18%; }
+      [data-compact-leaderboard] td:nth-child(2) span.font-bold { font-size: 12px; }
+      [data-compact-leaderboard] td:nth-child(3) { white-space: normal; font-size: 11px; line-height: 1.25; }
+      [data-compact-leaderboard] td:nth-child(4) { white-space: nowrap; font-size: 12px; }
+      [data-compact-leaderboard] .lb-complete-mult { margin-left: 4px; padding: 1px 5px; }
     }
     .mode-card {
       text-align: left;
