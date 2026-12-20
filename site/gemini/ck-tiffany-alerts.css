@@ -1,0 +1,174 @@
+/* Tiffany AI bet alerts: nav bell, panel, and /bot banner. */
+.ck-tiffany-alert-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  background: linear-gradient(180deg, rgba(13, 21, 18, 0.92), rgba(7, 14, 11, 0.92));
+  color: #fbbf24;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 16px rgba(16, 185, 129, 0.16);
+}
+.ck-tiffany-alert-bell svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+.ck-tiffany-alert-bell.is-unread {
+  border-color: rgba(52, 211, 153, 0.7);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.35);
+}
+.ck-tiffany-alert-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #1c1003;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 16px;
+  text-align: center;
+}
+.ck-tiffany-alert-badge[hidden] { display: none !important; }
+
+.ck-tiffany-alert-panel {
+  position: fixed;
+  top: 68px;
+  right: 12px;
+  z-index: 540;
+  width: min(380px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: min(86vh, 720px);
+  overflow: auto;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  background: #070e0b;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), 0 0 24px rgba(16, 185, 129, 0.12);
+  color: #f8fafc;
+  box-sizing: border-box;
+}
+.ck-tiffany-alert-panel[hidden] { display: none !important; }
+.ck-tiffany-alert-panel h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+}
+.ck-tiffany-alert-kicker {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #6ee7b7;
+}
+.ck-tiffany-alert-copy,
+.ck-tiffany-alert-meta {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #e2e8f0;
+  overflow-wrap: anywhere;
+}
+.ck-tiffany-alert-card {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(52, 211, 153, 0.2);
+  background: rgba(2, 8, 6, 0.7);
+}
+.ck-tiffany-alert-card strong {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fcd34d;
+}
+.ck-tiffany-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ck-tiffany-alert-actions button,
+.ck-tiffany-alert-copy-btn {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(8, 15, 12, 0.8);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ck-tiffany-alert-actions .is-primary,
+.ck-tiffany-alert-copy-btn {
+  border: 0;
+  background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%);
+  color: #042414;
+}
+.ck-tiffany-alert-grok {
+  margin-top: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  background: rgba(120, 53, 15, 0.18);
+}
+.ck-tiffany-alert-grok summary {
+  cursor: pointer;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fde68a;
+}
+.ck-tiffany-alert-grok pre {
+  margin: 0 12px 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(2, 8, 6, 0.72);
+  color: #e2e8f0;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ck-tiffany-alert-grok .ck-tiffany-alert-copy-btn {
+  margin: 0 12px 12px;
+}
+
+.ck-tiffany-alert-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(245, 185, 66, 0.12));
+  color: #fff;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ck-tiffany-alert-banner[hidden] { display: none !important; }
+.ck-tiffany-alert-banner p { margin: 0; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.ck-tiffany-alert-banner-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 900px) {
+  .ck-tiffany-alert-panel {
+    top: 64px;
+    right: 10px;
+    left: 10px;
+    width: auto;
+  }
+}

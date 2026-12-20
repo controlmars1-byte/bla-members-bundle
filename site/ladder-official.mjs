@@ -392,3 +392,86 @@ export function ckOfficialLadderView() {
     neverPlacesBets: true,
   };
 }
+
+// Published Unit Value Professional bet. Null until Tiffany posts the next waiting card.
+// Never invent picks, odds, units, or bookmakers.
+export const CK_TIFFANY_UNIT_VALUE_PRO = null;
+
+function ckAlertIsoDate(value) {
+  if (!value) return null;
+  const raw = String(value).trim();
+  if (!raw) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return `${raw}T00:00:00.000Z`;
+  const ms = Date.parse(raw);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
+function ckAlertNumber(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function ckTiffanyAlertLadderBet(official) {
+  const slot = official && (official.pendingSlot || (Array.isArray(official.pendingPicks) ? official.pendingPicks[0] : null));
+  if (!slot || slot.placeholder === true) return null;
+  const outcome = String(slot.outcome || slot.result || "").toUpperCase();
+  if (outcome && outcome !== "PENDING") return null;
+  const legs = Array.isArray(slot.legs) ? slot.legs.filter((leg) => leg && (leg.player || leg.market || leg.line)) : [];
+  if (!legs.length) return null;
+  const first = legs[0] || {};
+  const labels = Array.isArray(slot.labels) && slot.labels.length
+    ? slot.labels
+    : legs.map((leg) => [leg.player, leg.line, leg.market].filter(Boolean).join(" "));
+  const pick = labels.filter(Boolean).join(" + ") || null;
+  return {
+    leg: slot.day || official.level || null,
+    level: official.level || slot.day || null,
+    player: legs.length === 1 ? (first.player || null) : legs.map((leg) => leg.player).filter(Boolean).join(" / ") || null,
+    pick,
+    market: legs.length === 1 ? (first.market || null) : legs.map((leg) => leg.market).filter(Boolean).join(" + ") || null,
+    line: legs.length === 1 ? (first.line || null) : legs.map((leg) => leg.line).filter(Boolean).join(" + ") || null,
+    odds: ckAlertNumber(slot.odds) ?? ckAlertNumber(first.odds),
+    bookmaker: first.book || first.bookmaker || slot.book || slot.bookmaker || null,
+    status: "PENDING",
+    postedAt: ckAlertIsoDate(slot.postedAt || slot.date),
+    legs: legs.map((leg) => ({
+      player: leg.player || null,
+      market: leg.market || null,
+      line: leg.line || null,
+      odds: ckAlertNumber(leg.odds),
+      bookmaker: leg.book || leg.bookmaker || null,
+      game: leg.game || null,
+    })),
+  };
+}
+
+export function ckTiffanyAlertUnitValueBet(row) {
+  if (!row || row.publishToMembers === false) return null;
+  const status = String(row.status || row.outcome || row.result || "PENDING").toUpperCase();
+  if (status && status !== "PENDING" && status !== "WAITING") return null;
+  const legs = Array.isArray(row.legs) ? row.legs.filter(Boolean) : [];
+  const pick = row.pick || row.player || (legs.length ? legs.map((leg) => [leg.player, leg.line, leg.market].filter(Boolean).join(" ")).filter(Boolean).join(" + ") : null);
+  if (!pick) return null;
+  return {
+    pick,
+    market: row.market || (legs.length === 1 ? legs[0].market || null : legs.map((leg) => leg.market).filter(Boolean).join(" + ") || null),
+    units: ckAlertNumber(row.units),
+    odds: ckAlertNumber(row.odds ?? row.price ?? row.combinedPrice),
+    bookmaker: row.bookmaker || row.book || (legs.length === 1 ? legs[0].book || legs[0].bookmaker || null : null),
+    status: "PENDING",
+    postedAt: ckAlertIsoDate(row.postedAt || row.date),
+  };
+}
+
+export function ckTiffanyAlertMessage(ladderChallenge, unitValuePro) {
+  const names = [];
+  if (ladderChallenge) names.push("Ladder Challenge");
+  if (unitValuePro) names.push("Unit Value Pro");
+  if (!names.length) return "No Tiffany AI bets are waiting right now.";
+  if (names.length === 1) return `Tiffany AI posted 1 bet waiting: ${names[0]}`;
+  return `Tiffany AI posted ${names.length} bets waiting: ${names.join(" + ")}`;
+}
+
+export function ckTiffanyAlertFingerprint(ladderChallenge, unitValuePro) {
+  return JSON.stringify({ ladderChallenge: ladderChallenge || null, unitValuePro: unitValuePro || null });
+}
