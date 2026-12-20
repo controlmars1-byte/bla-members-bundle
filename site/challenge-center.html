@@ -314,6 +314,8 @@
           </div>
         </fieldset>
         <p class="ladder-picker-note">Selection only. No coins are spent.</p>
+        <p class="ladder-picker-note" data-ladder-join-compare aria-live="polite"></p>
+        <details class="ladder-picker-note"><summary>Joining late — the rule</summary><p data-ladder-join-rule>Join at any time with 50, 100 or 150 coins. You start at the level the ladder is on that day, and your coins grow by each winning day's odds from the day you join. Earlier days you missed are not added, so a member who started at Level 1 has had more winning days multiply their coins. A bigger entry can help make up for joining late. Ladders joined after Level 1 are follow-only: no prizes or NFT cards.</p></details>
       </aside>
 
       <!-- CENTER MAIN VIEWPORT: THREE.JS 3D CANVAS -->
@@ -512,6 +514,17 @@
     const hudMainMult = document.getElementById('hud-main-mult');
     const hudMultDetail = document.getElementById('hud-mult-detail');
     let officialCompound = null;
+    let officialJoin = null;
+    function renderJoinCompare() {
+      const box = document.querySelector('[data-ladder-join-compare]');
+      if (!box || !officialJoin) return;
+      const picked = document.querySelector('input[name="ladder-view-coins"]:checked');
+      const stake = Number(picked && picked.value) || 50;
+      const d1 = officialJoin.dayOneStarter;
+      const miss = d1.missingDays && d1.missingDays.length ? ` (Day ${d1.missingDays.join(' & ')} odds not recorded)` : '';
+      box.textContent = `Join today: you start at Level ${officialJoin.joinLevel} with ${stake} coins, growing from Day ${officialJoin.joinDay}. A member who started on Day 1 with ${d1.stake} coins is already on ${d1.now.toFixed(2)} coins${miss}.`;
+    }
+    document.querySelectorAll('input[name="ladder-view-coins"]').forEach((el) => el.addEventListener('change', renderJoinCompare));
     const hudFpsTier = document.getElementById('hud-fps-tier');
     const levelPopup = document.getElementById('level-popup');
     const popupTitle = document.getElementById('popup-title');
@@ -1122,6 +1135,7 @@
       if (official && official.level) {
         currentLevel = official.level;
         if (official.compound && Number.isFinite(official.compound.multiplier)) officialCompound = official.compound;
+        if (official.joinToday) { officialJoin = official.joinToday; renderJoinCompare(); }
         const p = pedestals[currentLevel - 1];
         if (p) ball.position.set(p.x, p.topY + ballRadius, 0);
         updatePedestalStates();

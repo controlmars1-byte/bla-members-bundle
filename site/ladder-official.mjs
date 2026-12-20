@@ -166,18 +166,23 @@ const r2 = (n) => Math.round(Number(n) * 100) / 100;
 // Running ladder multiplier: the odds of each won day multiplied together, Day 1 onward, so
 // startStake x multiplier = what the stake has grown to. Days without recorded odds are listed
 // in missingDays and left out of the product; nothing is estimated.
-export function ckOfficialLadderCompound(days = CK_OFFICIAL_LADDER.days) {
+export const CK_LADDER_JOIN_STAKES = Object.freeze([50, 100, 150]);
+export const CK_LADDER_JOIN_RULE = "Join Tiffany's ladder or a member's ladder at any time with 50, 100 or 150 coins. You start at the level the ladder is on that day, and your coins grow by each winning day's odds from the day you join. Earlier days you missed are not added, so a member who started at Level 1 has had more winning days multiply their coins. A bigger entry can help make up for joining late. Ladders joined after Level 1 are follow-only: no prizes or NFT cards.";
+
+export function ckOfficialLadderCompound(days = CK_OFFICIAL_LADDER.days, { fromDay = 1, stake = CK_OFFICIAL_LADDER.startStakeAud } = {}) {
   let mult = 1;
   const pricedDays = [];
   const missingDays = [];
   for (const day of days) {
+    if (Number(day.day) < fromDay) continue;
     if (!(day.result === "WON" || day.statResult === "HIT")) break;
     const odds = Number(day.odds);
     if (Number.isFinite(odds) && odds > 1) { mult *= odds; pricedDays.push(day.day); }
     else missingDays.push(day.day);
   }
-  const start = CK_OFFICIAL_LADDER.startStakeAud;
+  const start = Number(stake) || CK_OFFICIAL_LADDER.startStakeAud;
   return {
+    fromDay,
     multiplier: Math.round(mult * 100) / 100,
     pricedDays,
     missingDays,
@@ -401,6 +406,7 @@ export function ckOfficialLadderView() {
     tier: progress.tier,
     multiplier: progress.multiplier,
     compound: ckOfficialLadderCompound(),
+    joinToday: ckLadderJoinToday(),
     progressPct: progress.progressPct,
     rolloverBalance: rollover.balance,
     rollover,
@@ -502,4 +508,20 @@ export function ckTiffanyAlertMessage(ladderChallenge, unitValuePro) {
 
 export function ckTiffanyAlertFingerprint(ladderChallenge, unitValuePro) {
   return JSON.stringify({ ladderChallenge: ladderChallenge || null, unitValuePro: unitValuePro || null });
+}
+
+// A member joining today starts at the ladder's current level (the next day to play).
+// Their coins only grow from that day; a Day 1 starter keeps everything already won.
+export function ckLadderJoinToday(days = CK_OFFICIAL_LADDER.days) {
+  const settled = [];
+  for (const day of days) { if (day.result === "WON" || day.statResult === "HIT") settled.push(Number(day.day)); else break; }
+  const joinDay = settled.length + 1;
+  const dayOne = ckOfficialLadderCompound(days);
+  return {
+    joinDay,
+    joinLevel: joinDay,
+    stakes: CK_LADDER_JOIN_STAKES.map((stake) => ({ stake, now: stake })),
+    dayOneStarter: { stake: dayOne.startStake, now: dayOne.stakeNow, multiplier: dayOne.multiplier, missingDays: dayOne.missingDays },
+    rule: CK_LADDER_JOIN_RULE,
+  };
 }
