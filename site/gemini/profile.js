@@ -107,20 +107,49 @@
     });
   }
 
-  function renderPicker(root, current, onChange) {
+  function lastPresetId(root, current) {
+    if (current && current.kind === "preset" && current.id) return current.id;
+    return (root && root.dataset.lastPreset) || "crown";
+  }
+
+  function renderPicker(root, current, onChange, opts) {
     if (!root) return;
+    const compact = Boolean(opts && opts.compact);
     const selected = current && current.kind === "preset" ? current.id : current && current.kind === "upload" ? "upload" : "crown";
-    root.innerHTML = `
-      <div class="ck-avatar-grid" data-avatar-grid>
-        ${PRESETS.map((p) => `<button type="button" class="ck-avatar-pick${selected === p.id ? " is-on" : ""}" data-avatar-preset="${p.id}" title="${p.label}">${p.glyph}</button>`).join("")}
-      </div>
-      <label class="ck-upload-label">Upload photo
-        <input type="file" accept="image/png,image/jpeg,image/webp" data-avatar-upload />
-      </label>`;
+    if (current && current.kind === "preset" && current.id) root.dataset.lastPreset = current.id;
+    if (!root.dataset.lastPreset) root.dataset.lastPreset = "crown";
+    const preview = current && current.kind === "upload" && current.dataUrl
+      ? `<img src="${String(current.dataUrl).replace(/"/g, "")}" alt="" />`
+      : presetOf(selected === "upload" ? root.dataset.lastPreset : selected).glyph;
+    const grid = `
+      <div class="ck-avatar-grid${compact ? " ck-avatar-grid-compact" : ""}" data-avatar-grid>
+        ${PRESETS.map((p) => `<button type="button" class="ck-avatar-pick${selected === p.id ? " is-on" : ""}" data-avatar-preset="${p.id}" title="${p.label}" aria-label="${p.label}">${p.glyph}</button>`).join("")}
+      </div>`;
+    if (compact) {
+      root.innerHTML = `
+        <div class="ck-dp-compact" data-dp-compact>
+          <div class="ck-dp-preview-row">
+            <span class="ck-avatar ck-dp-preview" data-dp-preview>${preview}</span>
+            <div class="ck-dp-actions">
+              <label class="ck-upload-pill">Upload photo
+                <input type="file" accept="image/png,image/jpeg,image/webp" data-avatar-upload />
+              </label>
+              <button type="button" class="ck-dp-clear" data-avatar-clear${selected === "upload" ? "" : " hidden"}>Remove photo</button>
+            </div>
+          </div>
+          ${grid}
+        </div>`;
+    } else {
+      root.innerHTML = `
+        ${grid}
+        <label class="ck-upload-label">Upload photo
+          <input type="file" accept="image/png,image/jpeg,image/webp" data-avatar-upload />
+        </label>`;
+    }
     root.querySelectorAll("[data-avatar-preset]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const next = { kind: "preset", id: btn.dataset.avatarPreset };
-        renderPicker(root, next, onChange);
+        renderPicker(root, next, onChange, opts);
         onChange(next);
       });
     });
@@ -130,9 +159,15 @@
       const reader = new FileReader();
       reader.onload = () => {
         const next = { kind: "upload", dataUrl: String(reader.result || "") };
+        if (compact) renderPicker(root, next, onChange, opts);
         onChange(next);
       };
       reader.readAsDataURL(file);
+    });
+    root.querySelector("[data-avatar-clear]")?.addEventListener("click", () => {
+      const next = { kind: "preset", id: lastPresetId(root, current) };
+      renderPicker(root, next, onChange, opts);
+      onChange(next);
     });
   }
 

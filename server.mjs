@@ -4504,25 +4504,70 @@ async function handle(req, deps) {
     return json2(201, { pick, picks: [...picks, pick] });
   }
   if (route === "account/profile") {
+    const ident = await ckIdentity(kv2, user.id);
+    const flags = await ckProfileFlags(kv2, user);
     if (m === "GET") {
-      const ident = await ckIdentity(kv2, user.id);
-      return json2(200, { ok: true, name: ident.displayName, avatar: ident.avatar, username: ident.username });
+      return json2(200, {
+        ok: true,
+        name: ident.displayName,
+        displayName: ident.displayName,
+        avatar: ident.avatar,
+        username: flags.username || ident.username,
+        email: flags.email,
+        profileSetupComplete: flags.profileSetupComplete,
+        displayNameLocked: flags.displayNameLocked,
+        emailLocked: true,
+        usernameLocked: true,
+      });
     }
     if (m !== "PUT") return deny(405, "GET or PUT only");
     const b = await body(req);
-    const displayName = ckNormDisplay(b && (b.displayName || b.name));
+    if (b && (b.email != null || b.username != null)) {
+      const nextEmail = typeof b.email === "string" ? b.email.trim().toLowerCase() : "";
+      const nextUsername = typeof b.username === "string" ? b.username.trim().replace(/^@/, "") : "";
+      const emailChanged = b.email != null && nextEmail && nextEmail !== String(flags.email || "").toLowerCase();
+      const usernameChanged = b.username != null && nextUsername && nextUsername !== String(flags.username || "");
+      if (emailChanged || usernameChanged) {
+        return deny(403, "Email and username are synced from Whop and cannot be changed in Court Kingz.");
+      }
+    }
+    const requestedName = ckNormDisplay(b && (b.displayName || b.name));
+    let displayName = ident.displayName;
+    if (flags.displayNameLocked) {
+      displayName = ident.displayName;
+    } else if (requestedName) {
+      displayName = requestedName;
+    } else if (b && b.completeSetup) {
+      return deny(400, "Enter a display name.");
+    }
     if (!displayName) return deny(400, "Enter a display name.");
-    const avatar = ckNormAvatar(b && b.avatar);
+    const avatar = b && b.avatar != null ? ckNormAvatar(b.avatar) : ident.avatar;
+    const completeSetup = Boolean(b && b.completeSetup) || flags.profileSetupComplete;
     const rawId = String(user.id).replace(/^ck:/, "");
     const acct = ckUsers.get(rawId);
     if (acct) {
       acct.displayName = displayName;
       acct.avatar = avatar;
+      acct.profileSetupComplete = completeSetup;
       await ckSaveUser(acct);
     }
-    const p = await kv2.get(K.profile(user.id)) ?? {};
-    await kv2.set(K.profile(user.id), { ...p, displayName, avatar, setAt: now.toISOString() });
-    return json2(200, { ok: true, name: displayName, avatar });
+    await ckWriteProfileRecord(kv2, user, {
+      displayName,
+      avatar,
+      profileSetupComplete: completeSetup,
+    });
+    return json2(200, {
+      ok: true,
+      name: displayName,
+      displayName,
+      avatar,
+      username: flags.username || ident.username,
+      email: flags.email,
+      profileSetupComplete: completeSetup,
+      displayNameLocked: !flags.admin && completeSetup,
+      emailLocked: true,
+      usernameLocked: true,
+    });
   }
   if (route === "account/stake-cap") {
     const rawId = String(user.id).replace(/^ck:/, "");
@@ -5416,6 +5461,37 @@ async function ckIdentity(kv2, id) {
   const avatar = ckNormAvatar((user && user.avatar) || profile.avatar);
   return { displayName, avatar, username: (user && user.username) || profile.username || null };
 }
+function ckAccountFromPublic(user) {
+  const rawId = String(user && user.id || "").replace(/^ck:/, "");
+  return ckUsers.get(rawId) || null;
+}
+function ckUserIsAdmin(user, acct) {
+  return Boolean((user && Array.isArray(user.roles) && user.roles.includes("admin")) || (acct && acct.role === "admin"));
+}
+async function ckProfileFlags(kv2, user) {
+  const acct = ckAccountFromPublic(user);
+  const profile = await kv2.get(K.profile(user.id)) || {};
+  const admin = ckUserIsAdmin(user, acct);
+  let complete;
+  if (profile.profileSetupComplete === true || (acct && acct.profileSetupComplete === true)) complete = true;
+  else if (profile.profileSetupComplete === false || (acct && acct.profileSetupComplete === false)) complete = false;
+  else complete = Boolean((acct && acct.displayName) || profile.displayName);
+  return {
+    admin,
+    profileSetupComplete: complete,
+    displayNameLocked: !admin && complete,
+    emailLocked: true,
+    usernameLocked: true,
+    email: (acct && acct.email) || (user && user.email) || null,
+    username: (acct && acct.username) || profile.username || null,
+  };
+}
+async function ckWriteProfileRecord(kv2, user, patch) {
+  const prev = await kv2.get(K.profile(user.id)) || {};
+  const next = { ...prev, ...patch, setAt: new Date().toISOString() };
+  await kv2.set(K.profile(user.id), next);
+  return next;
+}
 function ckIndexUser(u) {
   ckUsers.set(u.id, u);
   if (u.email) ckUsersByEmail.set(u.email, u.id);
@@ -5919,9 +5995,17 @@ async function handleSignup(req, cfg, nowSec) {
     avatar,
     passwordHash: await ckHashPassword(password),
     role: ckRoleFor(email, username),
-    maxStakePct: ckNormMaxStakePct(b && (b.maxStakePct ?? b.stakePct ?? b.unitPct)) || 2
+    maxStakePct: ckNormMaxStakePct(b && (b.maxStakePct ?? b.stakePct ?? b.unitPct)) || 2,
+    profileSetupComplete: false,
   };
   await ckSaveUser(user);
+  try {
+    await kv().set(K.profile(CK_ACCOUNT_PREFIX + user.id), {
+      displayName: user.displayName,
+      avatar: user.avatar,
+      profileSetupComplete: false,
+    });
+  } catch (e) {}
   clear(ip);
   const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
   const pub = ckPublicUser(user);
@@ -5968,7 +6052,10 @@ async function authRoute(req, route, cfg, f, nowSec) {
     if (live && !await ckHasPaidMembership(live)) return json4(401, { error: "signed out" });
     const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
     const token = await ckRefreshSession(s2, cfg.sessionSecret, ttl, nowSec);
-    return json4(200, { id: CK_ACCOUNT_PREFIX + s2.sub, username: (live && live.username) || s2.username, name: (live && live.displayName) || s2.name, avatar: ckNormAvatar(live && live.avatar), email: s2.email, roles: s2.roles, exp: nowSec + ttl }, setCookie(token, ttl, req));
+    const publicUser = { id: CK_ACCOUNT_PREFIX + s2.sub, email: s2.email, roles: s2.roles };
+    let flags = { profileSetupComplete: true, displayNameLocked: !(s2.roles || []).includes("admin"), email: s2.email, username: (live && live.username) || s2.username };
+    try { flags = await ckProfileFlags(kv(), publicUser); } catch (e) {}
+    return json4(200, { id: publicUser.id, username: (live && live.username) || s2.username, name: (live && live.displayName) || s2.name, avatar: ckNormAvatar(live && live.avatar), email: s2.email, roles: s2.roles, exp: nowSec + ttl, profileSetupComplete: flags.profileSetupComplete, displayNameLocked: flags.displayNameLocked, emailLocked: true, usernameLocked: true }, setCookie(token, ttl, req));
   }
   if (route === "auth/logout") {
     if (req.method !== "POST") return json4(405, { error: "POST only" });
