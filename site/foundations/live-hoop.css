@@ -93,16 +93,19 @@
   }
 }
 
-/* Live Hoop starts with its tracking status on phones. Keep the same Bot
-   Hub summary and control, after the complete status and game view. */
+/* On phones, put the tracker first only when keyboard reading order can
+   follow the visual layout. Otherwise, leave the full Bot Hub summary
+   before the tracker in both the DOM and the visual layout. */
 @media (max-width: 767px) {
-  .mb-box-b:has(> .ck-foundation-content .ckhoop-status-first) {
-    display: flex;
-    flex-direction: column;
-    reading-flow: flex-visual;
-  }
-  .mb-box-b:has(> .ck-foundation-content .ckhoop-status-first) > .ckai-challenge-strip {
-    order: 1;
-    margin: 12px 0 0;
+  @supports (reading-flow: flex-visual) {
+    .mb-box-b:has(> .ck-foundation-content .ckhoop-status-first) {
+      display: flex;
+      flex-direction: column;
+      reading-flow: flex-visual;
+    }
+    .mb-box-b:has(> .ck-foundation-content .ckhoop-status-first) > .ckai-challenge-strip {
+      order: 1;
+      margin: 12px 0 0;
+    }
   }
 }
