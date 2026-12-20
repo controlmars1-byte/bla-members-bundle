@@ -115,7 +115,7 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.match(body, /data-box="ai-tiffany"/);
     assert.doesNotMatch(body, /data-box="your-bot"/);
     assert.match(body, /href="\/leaderboard"/);
-    assert.match(body, /Rocket Ladder Level 5/);
+    assert.match(body, /Rocket Ladder Level 6/);
     assert.match(body, /AI Tiffany Rocket Ladder Props/);
     assert.doesNotMatch(body, /Last 3 Ladder Props/);
     assert.match(body, /Two-Leg Parlay Unit Bet/);
@@ -127,34 +127,20 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.doesNotMatch(body, /Current pending picks/);
     assert.doesNotMatch(readFileSync(join(ROOT, "site/gemini/bot.js"), "utf8"), /tiffany-pending|pendingPicks/);
     const api = await (await fetch(s.origin + "/api/bot-hub")).json();
-    assert.equal(api.tiffany.level, 5);
-    assert.equal(api.tiffany.tier, "Sixth Man");
+    assert.equal(api.tiffany.level, 6);
+    assert.equal(api.tiffany.tier, "All-Star");
     assert.equal(api.tiffany.lastThreeProps[0].outcome, "PENDING");
     assert.equal(api.tiffany.lastThreeProps[0].pendingSlot, true);
-    assert.equal(api.tiffany.lastThreeProps[0].day, 5);
-    assert.equal(api.tiffany.lastThreeProps[0].legs.length, 1);
-    assert.equal(api.tiffany.lastThreeProps[0].legs[0].player, "Dyson Daniels");
-    assert.equal(api.tiffany.lastThreeProps[0].legs[0].line, "8+");
-    assert.equal(api.tiffany.lastThreeProps[0].legs[0].market, "Rebounds");
-    assert.equal(api.tiffany.lastThreeProps[0].legs[0].odds, 1.56);
-    assert.equal(api.tiffany.lastThreeProps[0].odds, 1.56);
-    assert.ok(api.tiffany.lastThreeProps[0].odds >= 1.5);
-    assert.doesNotMatch(JSON.stringify(api.tiffany.lastThreeProps[0]), /Moussa Diabate|Naz Reid|Deni Avdija|Donovan Clingan/);
+    assert.equal(api.tiffany.lastThreeProps[0].day, 6);
     assert.equal(api.tiffany.lastThreeProps.length, 4);
-    assert.deepEqual(api.tiffany.lastThreeProps.map((row) => row.day), [5, 4, 3, 2]);
+    assert.deepEqual(api.tiffany.lastThreeProps.map((row) => row.day), [6, 5, 4, 3]);
     assert.ok(api.tiffany.lastThreeProps.slice(1).every((row) => row.outcome === "HIT" && row.result === "HIT"));
     assert.doesNotMatch(JSON.stringify(api.tiffany.lastThreeProps), /"WON"/);
-    assert.equal(api.tiffany.lastThreeProps[3].legs[0].player, "Nikola Jokić");
-    assert.equal(api.tiffany.lastThreeProps[3].legs[1].player, "Domantas Sabonis");
-    assert.equal(api.tiffany.lastThreeProps[2].legs[0].player, "Victor Wembanyama");
-    assert.equal(api.tiffany.lastThreeProps[2].legs[1].player, "Stephon Castle");
-    assert.equal(api.tiffany.lastThreeProps[1].legs[0].player, "Walker Kessler");
-    assert.equal(api.tiffany.lastThreeProps[1].legs[1].player, "Victor Wembanyama");
+    assert.equal(api.tiffany.lastThreeProps[1].legs[0].player, "Dyson Daniels");
+    assert.equal(api.tiffany.lastThreeProps[2].legs[0].player, "Walker Kessler");
+    assert.equal(api.tiffany.lastThreeProps[3].legs[0].player, "Victor Wembanyama");
     assert.equal(api.tiffany.pendingPicks.length, 1);
     assert.equal(api.tiffany.pendingPicks[0].outcome, "PENDING");
-    assert.equal(api.tiffany.pendingPicks[0].legs.length, 1);
-    assert.equal(api.tiffany.pendingPicks[0].legs[0].player, "Dyson Daniels");
-    assert.equal(api.tiffany.pendingBet.legs[0].player, "Dyson Daniels");
     assert.equal(api.tiffany.twoLegParlay, null);
     assert.equal(api.tiffany.minCombinedOdds, 1.5);
     assert.match(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /minimum combined odds of \$1\.50/);
@@ -166,14 +152,13 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.ok(api.tiffany.resultedBets.every((row) => row.outcome !== "WON"));
     assert.equal(api.neverPlacesBets, true);
     const card = await (await fetch(s.origin + "/api/public/follow-card?id=tiffany_ai")).json();
-    assert.equal(card.level, 5);
+    assert.equal(card.level, 6);
     assert.ok(card.betHistory.length >= 4);
     assert.equal(card.betHistory[0].outcome, "PENDING");
     assert.ok(card.betHistory.slice(1).every((row) => row.outcome === "HIT" && row.result === "HIT"));
     assert.doesNotMatch(JSON.stringify(card.betHistory.map((row) => [row.outcome, row.result])), /WON/);
     assert.equal(card.lastThreeProps.length, 4);
-    assert.deepEqual(card.lastThreeProps.map((row) => row.day), [5, 4, 3, 2]);
-    assert.equal(card.lastThreeProps[0].odds, 1.56);
+    assert.deepEqual(card.lastThreeProps.map((row) => row.day), [6, 5, 4, 3]);
   } finally {
     await s.stop();
   }
@@ -341,7 +326,7 @@ test("unit leaderboard lists members and ladder leaderboard stays Level 10 only 
     assert.ok(boards.progress.every((row) => row.id && row.followable));
     assert.ok(Array.isArray(boards.ladderLeaders));
     assert.equal(boards.ladderLeaders[0].id, "tiffany_ai");
-    assert.equal(boards.ladderLeaders[0].level, 5);
+    assert.equal(boards.ladderLeaders[0].level, 6);
     assert.ok(Array.isArray(boards.activeClimbers));
     assert.ok(Array.isArray(boards.allTimeFinishers));
   } finally {
@@ -403,12 +388,11 @@ test("Follow Bet records joinedAtLevel and prizeEligible, including mid-ladder j
     });
     assert.equal(tiffany.status, 200);
     const tiffanyJson = await tiffany.json();
-    assert.equal(tiffanyJson.joinedAtLevel, 5);
+    assert.equal(tiffanyJson.joinedAtLevel, 6);
     assert.equal(tiffanyJson.prizeEligible, false);
-    assert.match(tiffanyJson.prizeNotice, /Joined at Level 5/);
-    assert.equal(tiffanyJson.followedLadder.level, 5);
-    assert.equal(tiffanyJson.followedLadder.pendingBet.legs[0].player, "Dyson Daniels");
-    assert.equal(tiffanyJson.followedLadder.pendingBet.odds, 1.56);
+    assert.match(tiffanyJson.prizeNotice, /Joined at Level 6/);
+    assert.equal(tiffanyJson.followedLadder.level, 6);
+    assert.equal((tiffanyJson.followedLadder.pendingBet?.legs || []).length, 0); // Day 6 pick not published yet
     assert.equal(tiffanyJson.followedLadder.prizeEligible, false);
 
     const card = await (await fetch(s.origin + "/api/public/follow-card?id=" + encodeURIComponent(leader.json.user.id || "Ladder Ace"))).json();

@@ -314,6 +314,8 @@
           </div>
         </fieldset>
         <p class="ladder-picker-note">Selection only. No coins are spent.</p>
+        <p class="ladder-picker-note" data-ladder-join-compare aria-live="polite"></p>
+        <details class="ladder-picker-note"><summary>Joining late — the rule</summary><p data-ladder-join-rule>Join at any time with 50, 100 or 150 coins. You start at the level the ladder is on that day, and your coins grow by each winning day's odds from the day you join. Earlier days you missed are not added, so a member who started at Level 1 has had more winning days multiply their coins. A bigger entry can help make up for joining late. Ladders joined after Level 1 are follow-only: no prizes or NFT cards.</p></details>
       </aside>
 
       <!-- CENTER MAIN VIEWPORT: THREE.JS 3D CANVAS -->
@@ -326,7 +328,7 @@
             </h2>
           </div>
           <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-400">
-            <span id="hud-fps-tier" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">Tier 5 • Sixth Man</span>
+            <span id="hud-fps-tier" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">Tier 6 • All-Star</span>
           </div>
         </div>
 
@@ -338,14 +340,15 @@
           <div class="pointer-events-none absolute top-4 left-4 z-10 flex flex-col gap-1.5">
             <div id="hud-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-emerald-400/35 w-fit">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span id="hud-level-status" class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-300">LEVEL 5 • SIXTH MAN</span>
+              <span id="hud-level-status" class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-300">LEVEL 6 • ALL-STAR</span>
             </div>
             <div id="hud-main-mult" class="text-4xl sm:text-5xl font-black tracking-tight text-emerald-gradient drop-shadow-[0_6px_24px_rgba(52,211,153,0.45)] tabular-nums leading-none mt-1">
-              +2.0x
+              —
             </div>
             <div class="text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300/95 drop-shadow">
-              Streak Multiplier
+              Ladder Multiplier
             </div>
+            <div id="hud-mult-detail" class="text-[11px] font-semibold text-emerald-200/90 mt-1"></div>
           </div>
 
           <!-- Dynamic Center Level-Up Popup Overlay -->
@@ -374,7 +377,7 @@
       <div class="ck-level-cards-head">
         <div>
           <h2>Rocket Ladder NFT Card Prizes</h2>
-          <p>Each level unlocks one NFT Card. Levels 1–5 are unlocked on AI Tiffany’s Level 5 ladder. Only ladders started from Level 1 qualify for NFT Card prizes.</p>
+          <p>Each level unlocks one NFT Card. Levels 1–6 are unlocked on AI Tiffany’s Level 6 ladder. Only ladders started from Level 1 qualify for NFT Card prizes.</p>
         </div>
       </div>
       <div class="ck-level-cards-grid" data-level-cards-grid></div>
@@ -398,7 +401,7 @@
     <section class="grid grid-cols-1 gap-4" data-ladder-panels>
       <article class="glass-card rounded-2xl p-4 ladder-last-three">
         <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">AI Tiffany Rocket Ladder Props</h2>
-        <p class="text-[11px] text-emerald-300 mt-1">Official Rocket Ladder is on Level 5. The pending Day 5 single is first, then the last 3 HIT props with every leg shown.</p>
+        <p class="text-[11px] text-emerald-300 mt-1">Official Rocket Ladder is on Level 6. The current pending pick is first, then the last 3 HIT props with every leg shown.</p>
         <p class="text-[12px] text-amber-200 mt-1" data-min-odds-rule>Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of $1.50.</p>
         <div id="tiffany-last-three" class="mt-3 flex flex-col gap-2 text-sm text-white"></div>
       </article>
@@ -496,7 +499,7 @@
     ];
 
     // App state
-    let currentLevel = 5;
+    let currentLevel = 6;
     let isAnimating = false;
     let isAutoPlaying = false;
     let autoPlayTimer = null;
@@ -509,6 +512,19 @@
     const btnReset = document.getElementById('btn-reset');
     const hudLevelStatus = document.getElementById('hud-level-status');
     const hudMainMult = document.getElementById('hud-main-mult');
+    const hudMultDetail = document.getElementById('hud-mult-detail');
+    let officialCompound = null;
+    let officialJoin = null;
+    function renderJoinCompare() {
+      const box = document.querySelector('[data-ladder-join-compare]');
+      if (!box || !officialJoin) return;
+      const picked = document.querySelector('input[name="ladder-view-coins"]:checked');
+      const stake = Number(picked && picked.value) || 50;
+      const d1 = officialJoin.dayOneStarter;
+      const miss = d1.missingDays && d1.missingDays.length ? ` (Day ${d1.missingDays.join(' & ')} odds not recorded)` : '';
+      box.textContent = `Join today: you start at Level ${officialJoin.joinLevel} with ${stake} coins, growing from Day ${officialJoin.joinDay}. A member who started on Day 1 with ${d1.stake} coins is already on ${d1.now.toFixed(2)} coins${miss}.`;
+    }
+    document.querySelectorAll('input[name="ladder-view-coins"]').forEach((el) => el.addEventListener('change', renderJoinCompare));
     const hudFpsTier = document.getElementById('hud-fps-tier');
     const levelPopup = document.getElementById('level-popup');
     const popupTitle = document.getElementById('popup-title');
@@ -980,7 +996,7 @@
 
     function resetLadder() {
       stopAutoPlay();
-      currentLevel = 5;
+      currentLevel = 6;
       isAnimating = false;
       activeJump = null;
       swishShot = null;
@@ -1069,7 +1085,14 @@
     function updateUI() {
       const tier = TIERS[currentLevel - 1];
       hudLevelStatus.textContent = `LEVEL ${currentLevel} • ${tier.name.toUpperCase()}`;
-      hudMainMult.textContent = `+${tier.mult.toFixed(1)}x`;
+      if (officialCompound) {
+        const c = officialCompound;
+        hudMainMult.textContent = `${c.multiplier.toFixed(2)}x`;
+        const miss = c.missingDays.length ? ` · Day ${c.missingDays.join(' & ')} odds not recorded` : '';
+        hudMultDetail.textContent = `${c.startStake} coins → ${c.stakeNow.toFixed(2)} coins (Days ${c.pricedDays.join(' × ')})${miss}`;
+      } else {
+        hudMainMult.textContent = `+${tier.mult.toFixed(1)}x`;
+      }
       hudFpsTier.textContent = `Tier ${currentLevel} • ${tier.name}`;
 
       renderStepPills();
@@ -1111,6 +1134,8 @@
     fetch('/api/ladder/official').then((res) => res.json()).then((official) => {
       if (official && official.level) {
         currentLevel = official.level;
+        if (official.compound && Number.isFinite(official.compound.multiplier)) officialCompound = official.compound;
+        if (official.joinToday) { officialJoin = official.joinToday; renderJoinCompare(); }
         const p = pedestals[currentLevel - 1];
         if (p) ball.position.set(p.x, p.topY + ballRadius, 0);
         updatePedestalStates();
