@@ -112,6 +112,21 @@
           <h1 data-acc-title>Sign In</h1>
           <p class="ck-acc-lead" data-acc-lead>Paid Whop members sign in with Whop. This site never places bets.</p>
           <a class="ck-acc-whop" href="/auth/whop" data-whop-connect data-testid="account-whop">Sign in with Whop</a>
+          <div class="ck-acc-whop-alts" data-testid="whop-methods">
+            <a class="ck-acc-whop-alt" href="/auth/whop">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.7h5.2c-.2 1.2-1.5 3.6-5.2 3.6-3.1 0-5.7-2.6-5.7-5.7S8.9 6.1 12 6.1c1.8 0 3 .7 3.7 1.4l2.5-2.4C16.7 3.7 14.6 2.8 12 2.8 6.9 2.8 2.8 6.9 2.8 12S6.9 21.2 12 21.2c5.3 0 8.8-3.7 8.8-9 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#34A853" d="M3.9 7.4 6.8 9.5C7.6 7.5 9.6 6.1 12 6.1c1.8 0 3 .7 3.7 1.4l2.5-2.4C16.7 3.7 14.6 2.8 12 2.8 8.3 2.8 5.1 4.9 3.9 7.4z"/><path fill="#4A90E2" d="M12 21.2c2.5 0 4.6-.8 6.1-2.3l-3.1-2.4c-.8.6-1.9 1-3 1-2.3 0-4.3-1.6-5-3.7l-3 2.3C5.1 19.1 8.3 21.2 12 21.2z"/><path fill="#FBBC05" d="M7 13.8c-.2-.6-.3-1.2-.3-1.8s.1-1.2.3-1.8L3.9 7.4C3.3 8.8 2.8 10.3 2.8 12s.5 3.2 1.1 4.6L7 13.8z"/></svg>
+              Sign in with Google
+            </a>
+            <a class="ck-acc-whop-alt" href="/auth/whop">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16.4 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7 2-1.1 2.8-2.2c.9-1.3 1.2-2.5 1.2-2.6-.1 0-2.4-.9-2.4-3.9zM14.7 6.3c.6-.8 1.1-1.9.9-3-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-.9 2.9 1 .1 2-.5 2.7-1.3z"/></svg>
+              Sign in with Apple
+            </a>
+            <a class="ck-acc-whop-alt" href="/auth/whop">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/></svg>
+              Sign in with Email
+            </a>
+          </div>
+          <p class="ck-acc-whop-note">All sign-in options authenticate securely through Whop</p>
           <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
           <p class="ck-acc-checkout" data-acc-checkout hidden>
             <a href="/membership/checkout/monthly" data-whop-checkout="monthly">Open monthly trial checkout</a>
@@ -123,9 +138,9 @@
           <h2>Join COURT KINGZ membership</h2>
           <p class="ck-acc-member-lead">Paid membership includes:</p>
           <ul class="ck-acc-member-benefits" data-membership-benefits>
-            <li>AI's picks</li>
-            <li>Access to the ladder challenge</li>
-            <li>Coins</li>
+            <li class="ck-acc-benefit-picks">Access to Tiffany_AI <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate</small>picks</span></li>
+            <li>Unlock NBA player NFT cards</li>
+            <li>Turn virtual coins into real coin</li>
           </ul>
           <div class="ck-acc-modes" data-control-modes>
             <p class="ck-acc-member-kicker">Choose Your Control Mode</p>
@@ -137,6 +152,12 @@
               <strong>Professional Mode (Your Own Control)</strong>
               <p>Keep full manual control — build your own singles, pick your own lines, and research your own stats directly inside the app.</p>
             </article>
+          </div>
+          <div class="ck-acc-pay-methods" data-testid="whop-pay-methods">
+            <span class="ck-acc-whop-methods-label">Pay via Whop with:</span>
+            <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Apple Pay</a>
+            <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Google Pay</a>
+            <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Card</a>
           </div>
           <p class="ck-acc-member-note">Checkout opens on Whop. Virtual coins have no cash value. After you join, sign in with Whop.</p>
         </aside>
