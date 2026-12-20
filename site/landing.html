@@ -270,8 +270,11 @@
       -webkit-overflow-scrolling: touch;
       touch-action: pan-x;
       padding: 2px 2px 8px;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(52, 211, 153, 0.45) transparent;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .reviews-track::-webkit-scrollbar {
+      display: none;
     }
     .review-card {
       scroll-snap-align: start;
