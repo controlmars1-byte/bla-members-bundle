@@ -315,7 +315,7 @@
         </fieldset>
         <p class="ladder-picker-note">Selection only. No coins are spent.</p>
         <p class="ladder-picker-note" data-ladder-join-compare aria-live="polite"></p>
-        <details class="ladder-picker-note"><summary>Joining late — the rule</summary><p data-ladder-join-rule>Join at any time with 50, 100 or 150 coins. You start at the level the ladder is on that day, and your coins grow by each winning day's odds from the day you join. Earlier days you missed are not added, so a member who started at Level 1 has had more winning days multiply their coins. A bigger entry can help make up for joining late. Ladders joined after Level 1 are follow-only: no prizes or NFT cards.</p></details>
+        <details class="ladder-picker-note"><summary>Joining late — the rule</summary><p data-ladder-join-rule>Join at any time with 50, 100 or 150 coins. You start at the level the ladder is on that day, and your coins grow by each winning day's odds from the day you join. Earlier days you missed are not added, so a member who started at Level 1 has had more winning days multiply their coins. A bigger entry can help make up for joining late. Ladders joined after Level 1 are follow-only: no prizes or NFT cards. Cash out opens after 4 wins since you joined and pays your full total. Crowns: from Level 7 you hold crowns equal to your level (7, 8, 9); finish Level 10 to keep 10 crowns. Cashing out or losing keeps no crowns.</p></details>
       </aside>
 
       <!-- CENTER MAIN VIEWPORT: THREE.JS 3D CANVAS -->
@@ -345,10 +345,12 @@
             <div id="hud-main-mult" class="text-4xl sm:text-5xl font-black tracking-tight text-emerald-gradient drop-shadow-[0_6px_24px_rgba(52,211,153,0.45)] tabular-nums leading-none mt-1">
               —
             </div>
-            <div class="text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300/95 drop-shadow">
-              Ladder Multiplier
+            <div class="flex flex-col gap-0.5 mt-1 text-xs font-extrabold tabular-nums drop-shadow" data-hud-money>
+              <span class="text-slate-200">Invested <span id="hud-invested">—</span></span>
+              <span class="text-amber-300">Profit <span id="hud-profit">—</span></span>
             </div>
             <div id="hud-mult-detail" class="text-[11px] font-semibold text-emerald-200/90 mt-1"></div>
+            <button type="button" id="hud-cashout" hidden class="pointer-events-auto mt-2 w-fit px-3 py-1.5 rounded-xl text-[11px] font-black uppercase bg-amber-400 text-slate-950 disabled:opacity-50 disabled:cursor-not-allowed">Cash out</button>
           </div>
 
           <!-- Dynamic Center Level-Up Popup Overlay -->
@@ -515,6 +517,45 @@
     const hudMultDetail = document.getElementById('hud-mult-detail');
     let officialCompound = null;
     let officialJoin = null;
+    let myFollowEntry = null;
+    function renderCashout() {
+      const btn = document.getElementById('hud-cashout');
+      if (!btn) return;
+      const f = myFollowEntry;
+      if (!f) { btn.hidden = true; return; }
+      btn.hidden = false;
+      btn.dataset.armed = '';
+      btn.disabled = !f.canCashOut;
+      btn.textContent = f.canCashOut
+        ? `Cash out ${f.cashoutAmount.toFixed(2)} coins`
+        : `Cash out opens after ${f.minWins} wins (${Math.min(f.wins, f.minWins)}/${f.minWins})`;
+    }
+    document.addEventListener('click', async (ev) => {
+      const btn = ev.target && ev.target.closest && ev.target.closest('#hud-cashout');
+      if (!btn || btn.disabled || !myFollowEntry) return;
+      if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Tap again to cash out and leave this ladder'; return; }
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/ladder/follow', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'cashout' }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.cashedOut) {
+          myFollowEntry = null;
+          btn.hidden = false; btn.disabled = true;
+          btn.textContent = `Cashed out ${Number(j.paid).toFixed(2)} coins`;
+          try { updateUI(); } catch (_) {}
+        } else { renderCashout(); btn.textContent = (j && (j.error || j.message)) || 'Cash out failed — try again'; }
+      } catch (_) { renderCashout(); }
+    });
+    fetch('/api/ladder/follow', { credentials: 'same-origin', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((f) => {
+        if (f && f.following && Number(f.startCoins) > 0 && Number.isFinite(Number(f.coins))) {
+          myFollowEntry = { crowns: f.crowns || null, startCoins: Number(f.startCoins), coins: Number(f.coins), joinedAtLevel: Number(f.joinedAtLevel) || 1, wins: Number(f.wins) || 0, minWins: Number(f.cashoutMinWins) || 4, canCashOut: f.canCashOut === true, cashoutAmount: Number(f.cashoutAmount) || 0 };
+          renderCashout();
+          try { updateUI(); } catch (_) {}
+        }
+      })
+      .catch(() => {});
     function renderJoinCompare() {
       const box = document.querySelector('[data-ladder-join-compare]');
       if (!box || !officialJoin) return;
@@ -1085,11 +1126,25 @@
     function updateUI() {
       const tier = TIERS[currentLevel - 1];
       hudLevelStatus.textContent = `LEVEL ${currentLevel} • ${tier.name.toUpperCase()}`;
-      if (officialCompound) {
+      const fmtCoins = (n) => `${Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} coins`;
+      const showMoney = (invested, now) => {
+        const profit = Math.round((now - invested) * 100) / 100;
+        document.getElementById('hud-invested').textContent = fmtCoins(invested);
+        document.getElementById('hud-profit').textContent = `${profit >= 0 ? '+' : '−'}${fmtCoins(Math.abs(profit))}`;
+      };
+      if (myFollowEntry) {
+        const f = myFollowEntry;
+        hudMainMult.textContent = `${(f.coins / f.startCoins).toFixed(2)}x`;
+        showMoney(f.startCoins, f.coins);
+        const cr = f.crowns;
+        const crownText = cr && cr.awarded ? ' · 👑 10 crowns won' : cr && cr.pending ? ` · 👑 ${cr.pending} crowns (kept only if you finish Level 10)` : ' · 👑 crowns start at Level 7';
+        hudMultDetail.textContent = `Your entry · joined at Level ${f.joinedAtLevel} · ${fmtCoins(f.coins)} total${crownText}`;
+      } else if (officialCompound) {
         const c = officialCompound;
         hudMainMult.textContent = `${c.multiplier.toFixed(2)}x`;
+        showMoney(c.startStake, c.stakeNow);
         const miss = c.missingDays.length ? ` · Day ${c.missingDays.join(' & ')} odds not recorded` : '';
-        hudMultDetail.textContent = `${c.startStake} coins → ${c.stakeNow.toFixed(2)} coins (Days ${c.pricedDays.join(' × ')})${miss}`;
+        hudMultDetail.textContent = `Tiffany's ladder · Days ${c.pricedDays.join(' × ')}${miss}`;
       } else {
         hudMainMult.textContent = `+${tier.mult.toFixed(1)}x`;
       }
