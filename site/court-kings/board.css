@@ -2683,6 +2683,11 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
     display: flex;
     justify-content: flex-end;
   }
+  .cks-slip-host:not(.is-open) {
+    /* Clear the dock, including its separate safe-area padding, only while the floating button is visible. */
+    bottom: 92px;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px) + max(0px, env(safe-area-inset-bottom, 0px) - 6px));
+  }
   .cks-slip-drawer {
     width: 100%;
     max-height: 44dvh;
