@@ -7,14 +7,17 @@ import { decodeGhost } from "../shared/race-ghost.js";
 import { makeGhostPractice, PRACTICE_KEY, PRACTICE_STORAGE } from "../ghost-practice.js";
 
 function harness(saved = new Map(), fail = false) {
-  const elements = [], markers = [];
+  const elements = [], markers = [], pendingTimers = new Map();
+  let lastTimer = 0;
   globalThis.document = {
+    getElementById() { return null; },
     createElement(tag) {
-      const e = { tag, style: {}, children: [], append(...v) { this.children.push(...v); },
-        setAttribute() {}, addEventListener(name, listener) { this[name] = listener; } };
+      const e = { tag, style: {}, attributes: {}, children: [], append(...v) { this.children.push(...v); },
+        setAttribute(k,v) { this.attributes[k] = v; }, addEventListener(name, listener) { this[name] = listener; } };
       elements.push(e); return e;
     },
   };
+  document.body = document.createElement("body");
   const THREE = {
     TorusGeometry: class {},
     MeshBasicMaterial: class {},
@@ -23,12 +26,20 @@ function harness(saved = new Map(), fail = false) {
   const practice = makeGhostPractice({
     THREE, scene: { add: marker => markers.push(marker) }, settings: document.createElement("div"),
     formatTime: n => n.toFixed(2),
+    toastTimers: {
+      schedule: (fn,ms) => { pendingTimers.set(++lastTimer,{fn,ms}); return lastTimer; },
+      cancel: id => pendingTimers.delete(id),
+    },
     getStorage: () => {
-      if (fail) throw new Error("Local storage disabled");
-      return { getItem: k => saved.get(k), setItem: (k, v) => saved.set(k, v) };
+      if (fail === true) throw new Error("Local storage disabled");
+      return { getItem: k => saved.get(k), setItem: (k, v) => { if (fail !== "ignored") saved.set(k, v); } };
     },
   });
-  return { practice, saved, markers, input: elements.find(e => e.tag === "input"), hint: elements.find(e => e.tag === "p") };
+  return {
+    practice, saved, markers, pendingTimers,
+    input: elements.find(e => e.tag === "input"), hint: elements.find(e => e.tag === "p"),
+    notice: elements.find(e => e.id === "ghost-saved-toast"), status: elements.find(e => e.id === "ghost-saved-status"),
+  };
 }
 
 function select({ input }, checked) { input.checked = checked; input.change(); }
@@ -106,4 +117,75 @@ test("actual solo simulation finishes twice on the same seed and leaves one iden
   assert.equal(second.isBest, false);
   assert.equal(first.time, second.time);
   assert.equal(h.saved.get(PRACTICE_STORAGE), trace);
+});
+
+const startState = { x:0,y:0,z:0 };
+const courseFinish = { x:0,y:0,z:SIM.courseLength,finished:true };
+function finish(h, tick, end=courseFinish, dnf=false) {
+  h.practice.begin(startState);
+  return h.practice.finish(tick, end, dnf);
+}
+
+test("announces first save and strictly faster saves once; expires and clears on restart", () => {
+  const h = harness();
+  select(h,true);
+  assert.equal(h.notice.hidden,true);
+  assert.equal(h.status.attributes.role,"status");
+  assert.equal(h.status.attributes["aria-live"],"polite");
+  assert.equal(h.status.attributes["aria-atomic"],"true");
+  assert.equal(h.notice.attributes["aria-hidden"],"true");
+  assert.doesNotMatch(h.notice.style.cssText,/transition|animation/);
+  finish(h,120);
+  assert.equal(h.notice.hidden,false);
+  assert.equal(h.status.textContent,"New ghost saved");
+  assert.equal(h.pendingTimers.size,1);
+  const [timer] = h.pendingTimers.values();
+  assert.equal(timer.ms,3000);
+  timer.fn();
+  assert.equal(h.notice.hidden,true);
+  assert.equal(h.status.textContent,"");
+  assert.equal(h.pendingTimers.size,0);
+  finish(h,119);
+  assert.equal(h.notice.hidden,false);
+  h.practice.begin(startState);
+  assert.equal(h.notice.hidden,true);
+  assert.equal(h.pendingTimers.size,0);
+});
+
+test("tie, slower, unfinished, DNF, normal mode and unsaved runs do not announce", () => {
+  const h = harness();
+  select(h,true);
+  finish(h,120);
+  for (const [time,state,dnf] of [[120,courseFinish,false],[121,courseFinish,false],
+    [90,{...courseFinish,z:2000},false],[90,{...courseFinish,finished:false},false],[90,courseFinish,true]]) {
+    assert.equal(finish(h,time,state,dnf).isBest,false);
+    assert.equal(h.notice.hidden,true);
+    assert.equal(h.status.textContent,"");
+  }
+  h.practice.begin({...startState,z:2000});
+  assert.equal(h.practice.finish(90,courseFinish,false).isBest,false);
+  assert.equal(h.notice.hidden,true);
+  select(h,false);
+  assert.equal(finish(h,80),null);
+  assert.equal(h.notice.hidden,true);
+  for(const mode of [true,"ignored"]) {
+    const fail = harness(new Map(),mode);
+    select(fail,true);
+    finish(fail,120);
+    assert.equal(fail.notice.hidden,true);
+    assert.equal(fail.status.textContent,"");
+    assert.match(fail.hint.textContent,/could not be saved/);
+  }
+});
+
+test("a better ghost saved by another tab mid-race stays best without a toast", () => {
+  const save = new Map(), first = harness(save), other = harness(save);
+  select(first,true); select(other,true);
+  finish(first,140);
+  first.practice.begin(startState);
+  finish(other,100);
+  const outcome = first.practice.finish(120,courseFinish,false);
+  assert.equal(outcome.isBest,false);
+  assert.equal(first.notice.hidden,true);
+  assert.equal(decodeGhost(save.get(PRACTICE_STORAGE),PRACTICE_KEY).finishTick,100);
 });
