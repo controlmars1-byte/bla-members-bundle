@@ -1,0 +1,112 @@
+/* Stake and betting-mode controls: first Settings section on dashboard and /settings. */
+.ck-stake-mode-card {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 16px 14px 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  background:
+    radial-gradient(180px 90px at 12% 0%, rgba(245, 158, 11, 0.12), transparent 60%),
+    radial-gradient(180px 90px at 92% 8%, rgba(16, 185, 129, 0.14), transparent 58%),
+    rgba(8, 14, 12, 0.94);
+  color: #f8fafc;
+}
+.ck-stake-mode-card .ckx-eyebrow,
+.ck-stake-mode-kicker {
+  margin: 0;
+  color: #34d399;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.ck-stake-mode-card h2,
+.ck-stake-mode-card h3 {
+  margin: 6px 0 0;
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1.2;
+  color: #fff;
+}
+.ck-stake-mode-lead {
+  margin: 8px 0 0;
+  color: #e2e8f0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.ck-stake-mode-group {
+  margin-top: 14px;
+}
+.ck-stake-mode-label {
+  display: block;
+  margin: 0 0 8px;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ck-stake-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ck-stake-mode-btn {
+  min-height: 44px;
+  min-width: 72px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  background: rgba(8, 15, 12, 0.78);
+  color: #e2e8f0;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ck-stake-mode-btn.is-on {
+  border-color: rgba(251, 191, 36, 0.75);
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.22);
+  color: #fff;
+  background: rgba(16, 185, 129, 0.18);
+}
+.ck-stake-mode-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ck-stake-mode-status {
+  margin: 12px 0 0;
+  color: #6ee7b7;
+  font-size: 13px;
+}
+.ck-stake-mode-status.is-err {
+  color: #fca5a5;
+}
+html[data-mb-style="d"] .ck-stake-mode-card {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+html[data-mb-style="d"] .ck-stake-mode-card h2,
+html[data-mb-style="d"] .ck-stake-mode-card h3,
+html[data-mb-style="d"] .ck-stake-mode-lead,
+html[data-mb-style="d"] .ck-stake-mode-label {
+  color: #0f172a;
+}
+html[data-mb-style="d"] .ck-stake-mode-btn {
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.16);
+}
+html[data-mb-style="d"] .ck-stake-mode-btn.is-on {
+  color: #0f172a;
+  background: rgba(16, 185, 129, 0.16);
+}
+@media (max-width: 640px) {
+  .ck-stake-mode-card {
+    padding: 14px 12px 12px;
+  }
+  .ck-stake-mode-btn {
+    flex: 1 1 calc(50% - 8px);
+  }
+}
