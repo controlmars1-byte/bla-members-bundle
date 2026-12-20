@@ -9,6 +9,7 @@ Last updated: 20 Dec 2026 (Rocket Ladder completion badges, combined ranking, co
 - The landing reviews carousel is a compact swipe row of dark-glass cards with initials, `@username`, gold star ratings, and short quotes. Bulky Member Notes / Short Reviews / Preview Layout / Member Feedback Template headers are gone, and the reviews section has no sample caption.
 - Landing and `/leaderboard` top nav bars use `position: relative` so they stay at the top of the page and scroll away with the document.
 - The landing 3D hero keeps the basketball and adds a glowing gold crown sitting on top of it.
+- The landing hero **Level 10 target** card keeps `10,000+ coins` and adds the line `Turn 10,000 coins into real money` inside that same box.
 
 Last updated: 20 Dec 2026 (Three live Whop trial tiers: 24-hour free trial, Monthly 3-day trial, Yearly Season Pass 7-day trial). Keep this file current: update it in the same PR as your change.
 
