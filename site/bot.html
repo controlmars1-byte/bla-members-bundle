@@ -103,9 +103,13 @@
       font-size: 12px;
       font-weight: 700;
     }
+    html { overflow-x: clip; }
+    body { overflow-x: visible; max-width: 100%; }
     table.bot-board { width: 100%; border-collapse: collapse; min-width: 640px; }
     .bot-board th, .bot-board td { padding: 10px 12px; text-align: left; }
     .bot-props-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .bot-props-grid > *, .glass-card, main, .lb-board { min-width: 0; max-width: 100%; }
+    .leg-card { overflow-wrap: anywhere; word-break: break-word; }
     @media (min-width: 960px) { .bot-props-grid { grid-template-columns: 1fr 1fr; } }
     .rocket-board-split { display: flex; flex-direction: column; gap: 12px; }
     .rocket-board-half {
@@ -120,6 +124,8 @@
     }
     @media (max-width: 720px) {
       .bot-tab { flex: 1 1 calc(50% - 8px); }
+      table.bot-board { min-width: 0; width: 100%; }
+      .lb-board { overflow-x: hidden; }
     }
   </style>
 </head>

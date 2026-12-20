@@ -1,5 +1,14 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Mobile layout: phone overflow, sticky header, and stacked cards). Keep this file current: update it in the same PR as your change.
+
+## Mobile layout cleanup — 20 Dec 2026
+
+- Phone viewports (`375×812` and `390×844`) keep `document.documentElement.scrollWidth` within the screen width on Home, Bot, Leaderboard, and Challenge Center.
+- `/bot` Top 5 tables no longer force a 640px minimum width on phones, so AI Tiffany’s Day 5 pending card and Days 1–4 HIT Rocket Ladder legs wrap inside the viewport instead of stretching the page.
+- `/leaderboard` and compact Top 5 tables stack each row on phones so Rank, Member, Ladder/Units, Strike, and Coins stay readable without clipping columns. Desktop table minimum widths stay in place from 761px / 721px up.
+- The sticky top menu stays one row: 44px hamburger and Sign In tap targets, and a solid mobile drawer so page copy does not show through. `/sign-in` card content and buttons are unchanged.
+
 Last updated: 20 Dec 2026 (Bot tab cleanup: AI Tiffany and Resulted Bets only). Keep this file current: update it in the same PR as your change.
 
 ## Bot tab cleanup — 20 Dec 2026
