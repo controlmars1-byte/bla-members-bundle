@@ -1148,7 +1148,8 @@ var BK = { cfg: "blt/config", members: "blt/members", open: "blt/open", acct: (u
 var BLT_LOCK = "blt";
 var BLT_MAX_LEGS = 8, BLT_LEG_MAX_ODDS = 50, BLT_MAX_ODDS = 1e3, BLT_MAX_START_C = 1e8, BLT_MAX_GRANT_C = 1e8;
 var BLT_SETTLER = "AI settler";
-// ---- Play rules (owner request, 20 Dec 2026). Off until an admin switches them on: PUT blt/admin/config {playRules:true}. ----
+// ---- Play rules (owner request, 20 Dec 2026). On when the Render env var BLA_PLAY_RULES=on, or when an admin sets
+// PUT blt/admin/config {playRules:true}; an admin's explicit true/false overrides the env var. ----
 // Coins are play-only: no real-world value, not purchasable, transferable or redeemable. For members (not Tiffany_AI):
 // each slip has 1 or 2 legs, on any listed line. Each member chooses a whole 1-5% entry size; the bracket of the play
 // day's opening balance caps it. Up to 2 slips a play day, never more than 5% of the opening balance in total, and
@@ -1249,7 +1250,7 @@ function bltUow(kv2) {
 }
 async function bltCfg(kv2) {
   const c = await kv2.get(BK.cfg);
-  return { enabled: !!(c && c.enabled), playRules: !!(c && c.playRules), startBalanceC: c && Number.isInteger(c.startBalanceC) ? c.startBalanceC : 0, updatedAt: c && c.updatedAt || null, updatedBy: c && c.updatedBy || null };
+  return { enabled: !!(c && c.enabled), playRules: c && typeof c.playRules === "boolean" ? c.playRules : process.env.BLA_PLAY_RULES === "on", startBalanceC: c && Number.isInteger(c.startBalanceC) ? c.startBalanceC : 0, updatedAt: c && c.updatedAt || null, updatedBy: c && c.updatedBy || null };
 }
 // The only way a balance changes. Refuses anything that would take it below zero.
 async function bltPost(uow, uid, type, amountC, nowIso, info) {
