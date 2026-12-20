@@ -361,6 +361,8 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.match(accounts, /\/membership\/checkout\/trial-24h/);
   assert.match(accounts, /\/membership\/checkout\/monthly/);
   assert.match(accounts, /\/membership\/checkout\/season/);
+  assert.doesNotMatch(accounts, /ck-acc-plans/);
+  assert.equal((html.match(/data-membership-plan="/g) || []).length, 3);
   assert.match(html, /Step away from pop-up sportsbook ads and promos/);
   assert.match(html, /No system guarantees a win every bet/);
   assert.match(html, /Light \(Conservative\)/);

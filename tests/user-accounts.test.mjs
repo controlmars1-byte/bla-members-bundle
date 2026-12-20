@@ -81,14 +81,9 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     assert.match(accountsJs, /\/membership\/checkout\/trial-24h/);
     assert.match(accountsJs, /\/membership\/checkout\/monthly/);
     assert.match(accountsJs, /\/membership\/checkout\/season/);
-    assert.match(accountsJs, /24-Hour Free Trial \(No Card Required\)/);
-    assert.match(accountsJs, /A\$9\.99 \/ month/);
-    assert.match(accountsJs, /A\$99\/year/);
-    assert.match(accountsJs, /1 day of AI's prop alert/);
-    assert.match(accountsJs, /3 days worth of AI Watching bets/);
-    assert.match(accountsJs, /Limited-time offer — first 100 clients only/);
-    assert.match(accountsJs, /Yearly Season Pass/);
-    assert.match(accountsJs, /7 days worth of AI Watching bets/);
+    assert.match(accountsJs, /Choose one of the three plans above/);
+    assert.doesNotMatch(accountsJs, /ck-acc-plans/);
+    assert.doesNotMatch(accountsJs, /data-membership-plan=/);
     assert.doesNotMatch(accountsJs, /plan_HZ4SCbTGa16Ci/);
     assert.doesNotMatch(accountsJs, /A\$79/);
     assert.doesNotMatch(accountsJs, /\$549/);

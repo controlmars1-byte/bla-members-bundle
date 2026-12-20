@@ -174,27 +174,7 @@
               <p>Keep full manual control — build your own singles, pick your own lines, and research your own stats directly inside the app.</p>
             </article>
           </div>
-          <div class="ck-acc-plans">
-            <article class="ck-acc-plan" data-membership-plan="trial-24h">
-              <p class="ck-acc-plan-name">24-Hour Free Trial (No Card Required)</p>
-              <p class="ck-acc-plan-price" data-plan-price="trial-24h">Free</p>
-              <p class="ck-acc-plan-detail" data-plan-detail="trial-24h">Free, 24 hours, no card required — limited to 1 day of AI's prop alert.</p>
-              <a class="ck-acc-member-cta" href="/membership/checkout/trial-24h" data-whop-checkout="trial-24h" data-testid="paid-membership-trial">Start 24-hour free trial</a>
-            </article>
-            <article class="ck-acc-plan" data-membership-plan="monthly">
-              <p class="ck-acc-plan-name">Monthly (3-Day Free Trial)</p>
-              <p class="ck-acc-plan-price" data-plan-price="monthly">A$9.99 / month</p>
-              <p class="ck-acc-plan-detail" data-plan-detail="monthly">A$9.99/mo, card required, A$0.00 due today — 3 days worth of AI Watching bets (Limited-time offer — first 100 clients only). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled.</p>
-              <a class="ck-acc-member-cta" href="/membership/checkout/monthly" data-whop-checkout="monthly" data-testid="paid-membership-monthly">Start monthly trial</a>
-            </article>
-            <article class="ck-acc-plan" data-membership-plan="season">
-              <p class="ck-acc-plan-name">Yearly Season Pass (7-Day Free Trial)</p>
-              <p class="ck-acc-plan-price" data-plan-price="season">A$99/year</p>
-              <p class="ck-acc-plan-detail" data-plan-detail="season">A$99/yr, card required, A$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged A$99/yr unless cancelled.</p>
-              <a class="ck-acc-member-cta is-season" href="/membership/checkout/season" data-whop-checkout="season" data-testid="paid-membership-season">Join yearly season pass</a>
-            </article>
-          </div>
-          <p class="ck-acc-member-note">Checkout opens on Whop. Virtual coins have no cash value. After you join, sign in with the same email.</p>
+          <p class="ck-acc-member-note">Choose one of the three plans above. Checkout opens on Whop. Virtual coins have no cash value. After you join, sign in with the same email.</p>
         </aside>
       </div>`;
     if (!existing) document.body.appendChild(wrap);

@@ -5,6 +5,7 @@ Last updated: 20 Dec 2026 (Three live Whop trial tiers: 24-hour free trial, Mont
 ## Three live Whop trial tiers — 20 Dec 2026
 
 - Landing, `/sign-in`, `/signup`, paid-feature lock prompts, and `GET /api/membership` now show all 3 clean live Whop tiers on product `prod_ixtITiNH8FzLG`.
+- The membership section keeps one compact side-by-side row of those 3 plan cards. Each card is a flex column and every CTA uses `margin-top: auto` with the same button height so the three checkout buttons share one baseline. The sign-in panel no longer repeats stacked Monthly and Yearly plan cards.
 - **24-Hour Free Trial (No Card Required)** — Free, 24 hours, no card required — limited to **1 day of AI's prop alert**. Checkout: `/membership/checkout/trial-24h` → `https://whop.com/checkout/plan_D5sWx7m44aqTI`.
 - **Monthly (3-Day Free Trial)** — A$9.99/mo, card required, A$0.00 due today — **3 days worth of AI Watching bets** (**Limited-time offer — first 100 clients only**). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled. Checkout: `/membership/checkout/monthly` → `https://whop.com/checkout/plan_eqnD51i2LEK8T`.
 - **Yearly Season Pass (7-Day Free Trial)** — A$99/yr, card required, A$0.00 due today — **7 days worth of AI Watching bets**. After 7 days, trial expires and card is charged A$99/yr unless cancelled. Checkout: `/membership/checkout/season` → `https://whop.com/checkout/plan_gb2hOfVGp2CgH`.
