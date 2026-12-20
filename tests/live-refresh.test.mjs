@@ -121,7 +121,7 @@ test("client refresh hook skips busy inputs and restores scroll", async () => {
   const context = {
     window,
     document,
-    location: { hash: "#your-bot", pathname: "/bot", search: "" },
+    location: { hash: "#ai-tiffany", pathname: "/bot", search: "" },
     history: { replaceState() {} },
     fetch: async () => ({
       ok: true,
