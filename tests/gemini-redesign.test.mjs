@@ -18,6 +18,7 @@ symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   SESSION_SECRET: randomBytes(36).toString("base64url"),
+  WHOP_TEST_PAID_EMAILS: "*@example.com",
 };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 

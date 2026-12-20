@@ -1,0 +1,257 @@
+// Whop-gated login plus public vs paid member visibility.
+// Run: node --test tests/whop-membership-gate.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+import { createHmac, randomBytes } from "node:crypto";
+import { createServer } from "node:net";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
+const work = mkdtempSync(join(tmpdir(), "bla-whop-gate-"));
+writeFileSync(join(work, "server.mjs"), readFileSync(join(ROOT, "server.mjs"), "utf8"));
+symlinkSync(join(ROOT, "site"), join(work, "site"));
+symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
+const WEBHOOK_SECRET = "ws_test_court_kingz_membership_gate_secret";
+const env0 = {
+  DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
+  SESSION_SECRET: randomBytes(36).toString("base64url"),
+  WHOP_WEBHOOK_SECRET: WEBHOOK_SECRET,
+  ADMIN_EMAILS: "owner@example.com",
+  BLA_NBA_SCOREBOARD_URL: "http://127.0.0.1:9/none.json",
+};
+const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
+
+async function startServer(extra = {}) {
+  const port = await freePort();
+  const origin = `http://localhost:${port}`;
+  const child = spawn(process.execPath, ["server.mjs"], {
+    cwd: work,
+    env: { ...process.env, ...env0, PORT: String(port), SITE_ORIGIN: origin, ...extra },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let output = "";
+  child.stdout.on("data", (d) => { output += String(d); });
+  child.stderr.on("data", (d) => { output += String(d); });
+  await new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error("server did not start: " + output)), 20000);
+    child.stdout.on("data", (d) => { if (String(d).includes("members server up")) { clearTimeout(t); res(); } });
+    child.once("exit", (c) => rej(new Error("server exited " + c + ": " + output)));
+  });
+  const cookieOf = (r) => r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const stop = () => new Promise((res) => { child.once("exit", res); child.kill("SIGTERM"); });
+  return { origin, cookieOf, stop };
+}
+
+function signWebhook(raw) {
+  const id = "msg_test_" + randomBytes(6).toString("hex");
+  const ts = String(Math.floor(Date.now() / 1000));
+  const sig = createHmac("sha256", WEBHOOK_SECRET).update(id + "." + ts + "." + raw).digest("base64");
+  return { id, ts, sig };
+}
+
+async function postWebhook(origin, payload) {
+  const raw = JSON.stringify(payload);
+  const signed = signWebhook(raw);
+  return fetch(origin + "/api/whop/webhook", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "webhook-id": signed.id,
+      "webhook-timestamp": signed.ts,
+      "webhook-signature": "v1," + signed.sig,
+    },
+    body: raw,
+  });
+}
+
+test("non-members cannot sign up or log in until Whop marks the email paid", async () => {
+  const s = await startServer();
+  try {
+    const blockedSignup = await fetch(s.origin + "/api/auth/signup", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ email: "visitor@example.com", displayName: "Visitor", password: "correct-horse" }),
+    });
+    assert.equal(blockedSignup.status, 403);
+    const blockedJson = await blockedSignup.json();
+    assert.equal(blockedJson.membershipRequired, true);
+    assert.match(blockedJson.error, /Paid Court Kingz membership is required/);
+
+    const paid = await postWebhook(s.origin, {
+      type: "membership.activated",
+      data: {
+        status: "trialing",
+        product_id: "prod_ixtITiNH8FzLG",
+        user: { email: "member@example.com" },
+      },
+    });
+    assert.equal(paid.status, 200);
+
+    const created = await fetch(s.origin + "/api/auth/signup", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ email: "member@example.com", displayName: "Paid Member", password: "correct-horse" }),
+    });
+    assert.equal(created.status, 201, await created.clone().text());
+    const cookie = s.cookieOf(created);
+    const session = await fetch(s.origin + "/api/session", { headers: { cookie } });
+    assert.equal(session.status, 200);
+
+    await fetch(s.origin + "/api/auth/logout", {
+      method: "POST",
+      headers: { origin: s.origin, cookie, "content-type": "application/json" },
+      body: "{}",
+    });
+
+    const unpaidLogin = await fetch(s.origin + "/api/auth/login", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ login: "visitor@example.com", password: "correct-horse" }),
+    });
+    assert.equal(unpaidLogin.status, 401);
+
+    const memberLogin = await fetch(s.origin + "/api/auth/login", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ login: "member@example.com", password: "correct-horse" }),
+    });
+    assert.equal(memberLogin.status, 200, await memberLogin.clone().text());
+    const memberCookie = s.cookieOf(memberLogin);
+    assert.equal((await fetch(s.origin + "/api/home", { headers: { cookie: memberCookie } })).status, 200);
+    assert.equal((await fetch(s.origin + "/api/research", { headers: { cookie: memberCookie } })).status, 200);
+    assert.equal((await fetch(s.origin + "/api/blt", { headers: { cookie: memberCookie } })).status, 200);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("approved admin accounts can still sign in without a Whop membership", async () => {
+  const s = await startServer();
+  try {
+    const created = await fetch(s.origin + "/api/auth/signup", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ email: "owner@example.com", displayName: "Owner", password: "correct-horse" }),
+    });
+    assert.equal(created.status, 201, await created.clone().text());
+    const login = await fetch(s.origin + "/api/auth/login", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ login: "owner@example.com", password: "correct-horse" }),
+    });
+    assert.equal(login.status, 200);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("non-members can view props and the ladder board, while coins, bets, slip, and research stay locked", async () => {
+  const s = await startServer();
+  try {
+    const props = await fetch(s.origin + "/dashboard");
+    assert.equal(props.status, 200);
+    const propsHtml = await props.text();
+    assert.match(propsHtml, /public-shell\.js/);
+
+    const slate = await fetch(s.origin + "/api/court-kings/slate");
+    assert.equal(slate.status, 200);
+    assert.equal((await slate.json()).public, true);
+
+    const ladder = await fetch(s.origin + "/challenge-center");
+    assert.equal(ladder.status, 200);
+    const board = await fetch(s.origin + "/api/public/challenge");
+    assert.equal(board.status, 200);
+
+    for (const path of ["/api/research", "/api/blt", "/api/rocket", "/api/picks", "/api/bets"]) {
+      const res = await fetch(s.origin + path);
+      assert.equal(res.status, 401, path);
+    }
+
+    const shell = readFileSync(join(ROOT, "site/public-shell.js"), "utf8");
+    assert.match(shell, /showMembershipLock/);
+    assert.match(shell, /Add to Slip/);
+    assert.match(shell, /\/membership\/checkout\/monthly/);
+    assert.match(shell, /\/membership\/checkout\/season/);
+    const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
+    assert.match(accounts, /Paid Whop members sign in here after checkout/);
+    assert.match(accounts, /AI's picks/);
+    assert.match(accounts, /Access to the ladder challenge/);
+    assert.match(accounts, /Coins/);
+    assert.match(accounts, /membershipRequired/);
+    assert.match(accounts, /data-acc-checkout/);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("landing sign-in and signup pages serve the Whop-gated form, block unpaid users, and let a paid member register", async () => {
+  const s = await startServer();
+  try {
+    for (const path of ["/", "/sign-in", "/signup"]) {
+      const html = await (await fetch(s.origin + path)).text();
+      assert.match(html, /id="account"/, path);
+      assert.match(html, /foundations\/accounts\.js/, path);
+      assert.match(html, /Choose Your Control Mode/, path);
+      assert.match(html, /A\$9\.99 \/ month/, path);
+      assert.match(html, /A\$99\/year/, path);
+    }
+
+    const blocked = await fetch(s.origin + "/api/auth/signup", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ email: "unpaid-landing@example.com", displayName: "Unpaid", password: "correct-horse" }),
+    });
+    assert.equal(blocked.status, 403);
+    const blockedJson = await blocked.json();
+    assert.equal(blockedJson.membershipRequired, true);
+    assert.match(blockedJson.error, /Paid Court Kingz membership is required/);
+    assert.equal(blockedJson.plans[0].checkoutPath, "/membership/checkout/monthly");
+    assert.equal(blockedJson.plans[1].checkoutPath, "/membership/checkout/season");
+
+    const paid = await postWebhook(s.origin, {
+      type: "membership.activated",
+      data: {
+        status: "trialing",
+        product_id: "prod_ixtITiNH8FzLG",
+        user: { email: "landing-member@example.com" },
+      },
+    });
+    assert.equal(paid.status, 200);
+
+    const created = await fetch(s.origin + "/api/auth/signup", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ email: "landing-member@example.com", displayName: "Landing Member", password: "correct-horse" }),
+    });
+    assert.equal(created.status, 201, await created.clone().text());
+    const cookie = s.cookieOf(created);
+    const dash = await fetch(s.origin + "/dashboard", { headers: { cookie } });
+    assert.equal(dash.status, 200);
+    assert.match(await dash.text(), /public-shell\.js/);
+
+    await fetch(s.origin + "/api/auth/logout", {
+      method: "POST",
+      headers: { origin: s.origin, cookie, "content-type": "application/json" },
+      body: "{}",
+    });
+
+    const login = await fetch(s.origin + "/api/auth/login", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ login: "landing-member@example.com", password: "correct-horse" }),
+    });
+    assert.equal(login.status, 200, await login.clone().text());
+    const loginCookie = s.cookieOf(login);
+    const signedIn = await fetch(s.origin + "/sign-in", { headers: { cookie: loginCookie }, redirect: "manual" });
+    assert.equal(signedIn.status, 302);
+    assert.equal(signedIn.headers.get("location"), "/dashboard");
+  } finally {
+    await s.stop();
+  }
+});

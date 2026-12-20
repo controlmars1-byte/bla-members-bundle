@@ -216,7 +216,7 @@ function getStore(_o) {
 // parameterised queries through the extended protocol, so values are never pasted into SQL.
 import { connect as blaNetConnect } from "node:net";
 import { connect as blaTlsConnect } from "node:tls";
-import { createHash as blaHash, createHmac as blaHmac, pbkdf2Sync as blaPbkdf2, randomBytes as blaRand, scrypt as blaScrypt } from "node:crypto";
+import { createHash as blaHash, createHmac as blaHmac, pbkdf2Sync as blaPbkdf2, randomBytes as blaRand, scrypt as blaScrypt, timingSafeEqual } from "node:crypto";
 class BlaPg {
   constructor(url) {
     const u = new URL(url);
@@ -4412,6 +4412,10 @@ async function handle(req, deps) {
   const url = new URL(req.url);
   const route = url.pathname.replace(/^\/(\.netlify\/functions\/api|api)\/?/, "").replace(/\/+$/, "");
   const m = req.method.toUpperCase();
+  if (route === "membership") {
+    if (m !== "GET" && m !== "HEAD") return deny(405, "GET only");
+    return json2(200, ckMembershipOffer());
+  }
   if (route === "bot/feed") return blaBotFeed(req, kv2, now);
   if (route === "forum/bot-moderate") return f2BotModerate(req, kv2, now);
   if (!user || !user.id) {
@@ -5885,6 +5889,10 @@ async function handleSignup(req, cfg, nowSec) {
   if (password.length > 200) return json4(400, { error: "Password is too long." });
   if (email && ckUsersByEmail.has(email)) return json4(409, { error: "That email is already registered." });
   if (username && ckUsersByName.has(username.toLowerCase())) return json4(409, { error: "That username is already taken." });
+  if (ckMembershipGateOn()) {
+    if (!email) return json4(400, { error: "Enter the email used for your Whop membership." });
+    if (!await ckHasPaidMembership({ email, role: ckRoleFor(email, username) })) return ckMembershipDenied();
+  }
   const user = {
     id: "user_" + blaRand(12).toString("hex"),
     email,
@@ -5927,6 +5935,7 @@ async function handleLogin(req, cfg, nowSec) {
     fail2(ip, nowSec);
     return json4(401, { error: "Email or username or password is incorrect." });
   }
+  if (!await ckHasPaidMembership(user)) return ckMembershipDenied();
   clear(ip);
   const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
   const pub = ckPublicUser(user);
@@ -5938,6 +5947,7 @@ async function authRoute(req, route, cfg, f, nowSec) {
     const s2 = await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec);
     if (!s2) return json4(401, { error: "signed out" });
     const live = ckUsers.get(s2.sub);
+    if (live && !await ckHasPaidMembership(live)) return json4(401, { error: "signed out" });
     return json4(200, { id: CK_ACCOUNT_PREFIX + s2.sub, username: (live && live.username) || s2.username, name: (live && live.displayName) || s2.name, avatar: ckNormAvatar(live && live.avatar), email: s2.email, roles: s2.roles, exp: s2.exp });
   }
   if (route === "auth/logout") {
@@ -5956,6 +5966,244 @@ async function userFrom(req, cfg, nowSec) {
   const s2 = await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec);
   if (!s2) return null;
   return { id: CK_ACCOUNT_PREFIX + s2.sub, email: s2.email ?? (s2.username ? "@" + s2.username : null), roles: s2.roles };
+}
+// Paid membership checkout. Swap both live Whop plans in this one server config:
+// WHOP_MONTHLY_CHECKOUT_URL (default https://whop.com/checkout/plan_HZ4SCbTGa16Ci)
+// WHOP_SEASON_CHECKOUT_URL (default https://whop.com/checkout/plan_gb2hOfVGp2CgH)
+// WHOP_PRODUCT_ID (default prod_ixtITiNH8FzLG)
+// WHOP_MONTHLY_PRICE (default A$9.99 / month) and WHOP_SEASON_PRICE (default A$99/year)
+var CK_WHOP_PRODUCT_ID_DEFAULT = "prod_ixtITiNH8FzLG";
+var CK_WHOP_MONTHLY_PLAN_ID_DEFAULT = "plan_HZ4SCbTGa16Ci";
+var CK_WHOP_SEASON_PLAN_ID_DEFAULT = "plan_gb2hOfVGp2CgH";
+var CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_HZ4SCbTGa16Ci";
+var CK_WHOP_SEASON_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_gb2hOfVGp2CgH";
+var CK_WHOP_MONTHLY_PRICE_DEFAULT = "A$9.99 / month";
+var CK_WHOP_SEASON_PRICE_DEFAULT = "A$99/year";
+var CK_MEMBERSHIP_BENEFITS = ["AI's picks", "Access to the ladder challenge", "Coins"];
+function ckHttpsUrl(raw, fallback) {
+  try {
+    const u = new URL(String(raw || "").trim());
+    if (u.protocol === "https:") return u.toString();
+  } catch {
+  }
+  return fallback;
+}
+function ckPlanIdFromUrl(checkoutUrl, fallback) {
+  try {
+    const pathPlan = new URL(checkoutUrl).pathname.split("/").filter(Boolean).pop();
+    if (pathPlan && /^plan_[A-Za-z0-9]+$/.test(pathPlan)) return pathPlan;
+  } catch {
+  }
+  return fallback;
+}
+function ckMembershipPlans() {
+  const monthlyUrl = ckHttpsUrl(process.env.WHOP_MONTHLY_CHECKOUT_URL, CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT);
+  const seasonUrl = ckHttpsUrl(process.env.WHOP_SEASON_CHECKOUT_URL, CK_WHOP_SEASON_CHECKOUT_URL_DEFAULT);
+  return [
+    {
+      id: "monthly",
+      name: "Monthly",
+      planId: String(process.env.WHOP_MONTHLY_PLAN_ID || "").trim() || ckPlanIdFromUrl(monthlyUrl, CK_WHOP_MONTHLY_PLAN_ID_DEFAULT),
+      checkoutUrl: monthlyUrl,
+      checkoutPath: "/membership/checkout/monthly",
+      priceLabel: String(process.env.WHOP_MONTHLY_PRICE || "").trim() || CK_WHOP_MONTHLY_PRICE_DEFAULT,
+      detail: "3-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month."
+    },
+    {
+      id: "season",
+      name: "Yearly Season Pass",
+      planId: String(process.env.WHOP_SEASON_PLAN_ID || "").trim() || ckPlanIdFromUrl(seasonUrl, CK_WHOP_SEASON_PLAN_ID_DEFAULT),
+      checkoutUrl: seasonUrl,
+      checkoutPath: "/membership/checkout/season",
+      priceLabel: String(process.env.WHOP_SEASON_PRICE || "").trim() || CK_WHOP_SEASON_PRICE_DEFAULT,
+      detail: "Yearly Season Pass — A$99/year (7-day free trial, card required upfront)"
+    }
+  ];
+}
+function ckMembershipOffer() {
+  const plans = ckMembershipPlans();
+  return {
+    productId: String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT,
+    checkoutPath: "/membership/checkout/monthly",
+    benefits: CK_MEMBERSHIP_BENEFITS.slice(),
+    plans
+  };
+}
+function ckMembershipCheckoutUrl(plan) {
+  const plans = ckMembershipPlans();
+  const match = plans.find((row) => row.id === plan) || plans[0];
+  return match.checkoutUrl;
+}
+var CK_WHOP_ACCOUNT_ID_DEFAULT = "biz_Nyls2heYiHLR5A";
+var CK_WHOP_PAID_KEY = "whop/paid-members";
+var CK_WHOP_ACTIVE_STATUSES = new Set(["active", "trialing", "completed", "past_due"]);
+function ckMembershipGateOn() {
+  return process.env.WHOP_MEMBERSHIP_GATE !== "0";
+}
+function ckMembershipDenied() {
+  return json4(403, {
+    error: "Paid Court Kingz membership is required before you can sign in. Join Monthly or Yearly Season Pass on Whop first, then return here with the same email.",
+    membershipRequired: true,
+    checkoutPath: "/membership/checkout/monthly",
+    plans: ckMembershipPlans().map((plan) => ({ id: plan.id, name: plan.name, checkoutPath: plan.checkoutPath, priceLabel: plan.priceLabel }))
+  });
+}
+function ckTestPaidEmail(email) {
+  const listed = String(process.env.WHOP_TEST_PAID_EMAILS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (!email || !listed.length) return false;
+  if (listed.includes(email) || listed.includes("*")) return true;
+  return listed.some((row) => row.startsWith("*@") && email.endsWith(row.slice(1)));
+}
+function ckPaidMemberMap() {
+  const stored = mem.get(CK_WHOP_PAID_KEY);
+  return stored && typeof stored === "object" ? stored : {};
+}
+async function ckRememberPaidEmail(email, active, extra = {}) {
+  const nextEmail = ckNormEmail(email);
+  if (!nextEmail) return;
+  const map = { ...ckPaidMemberMap() };
+  if (active) map[nextEmail] = { active: true, at: Date.now(), ...extra };
+  else delete map[nextEmail];
+  mem.set(CK_WHOP_PAID_KEY, map);
+  if (blaDiskOn) {
+    blaWritten.set(CK_WHOP_PAID_KEY, structuredClone(map));
+    blaSaveSoon();
+    blaDbQueue(CK_WHOP_PAID_KEY);
+  }
+}
+function ckApprovedAccount(user) {
+  if (!user) return false;
+  if (user.role === "admin") return true;
+  if (user.email && ckAdminEmails().includes(String(user.email).toLowerCase())) return true;
+  if (user.username && ckAdminEmails().includes(String(user.username).toLowerCase())) return true;
+  return ["user_BLATESTER1", "user_BLAMEMBER2", "user_BLAMEMBER3", "user_BLAFREEREADER"].includes(user.id);
+}
+async function ckWhopFetch(path) {
+  const key = String(process.env.WHOP_API_KEY || "").trim();
+  if (!key) return null;
+  const res = await fetch("https://api.whop.com/api/v1" + path, {
+    headers: { Authorization: "Bearer " + key, Accept: "application/json" }
+  });
+  if (!res.ok) return null;
+  return res.json().catch(() => null);
+}
+async function ckWhopApiEmailHasAccess(email) {
+  const productId = String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT;
+  const accountId = String(process.env.WHOP_ACCOUNT_ID || "").trim() || CK_WHOP_ACCOUNT_ID_DEFAULT;
+  const members = await ckWhopFetch("/members?account_id=" + encodeURIComponent(accountId) + "&first=100");
+  const rows = Array.isArray(members && members.data) ? members.data : [];
+  for (const row of rows) {
+    const rowEmail = ckNormEmail(row && (row.email || row.user && row.user.email || row.member && row.member.email));
+    if (rowEmail !== email) continue;
+    const userId = row.user_id || row.user && row.user.id;
+    if (!userId) continue;
+    const access = await ckWhopFetch("/users/" + encodeURIComponent(userId) + "/access/" + encodeURIComponent(productId));
+    if (access && access.has_access) return true;
+  }
+  const memberships = await ckWhopFetch("/memberships?product_id=" + encodeURIComponent(productId) + "&account_id=" + encodeURIComponent(accountId) + "&first=100");
+  const list = Array.isArray(memberships && memberships.data) ? memberships.data : [];
+  for (const row of list) {
+    if (!CK_WHOP_ACTIVE_STATUSES.has(String(row.status || "").toLowerCase()) && String(row.status || "").toLowerCase() !== "trialing") continue;
+    const userId = row.user_id;
+    if (!userId) continue;
+    const user = await ckWhopFetch("/users/" + encodeURIComponent(userId));
+    if (ckNormEmail(user && user.email) === email) return true;
+    const access = await ckWhopFetch("/users/" + encodeURIComponent(userId) + "/access/" + encodeURIComponent(productId));
+    if (access && access.has_access && ckNormEmail(user && user.email) === email) return true;
+  }
+  return false;
+}
+async function ckHasPaidMembership(user) {
+  if (!ckMembershipGateOn()) return true;
+  if (ckApprovedAccount(user)) return true;
+  const email = ckNormEmail(user && user.email);
+  if (!email) return false;
+  if (ckTestPaidEmail(email)) return true;
+  const stored = ckPaidMemberMap()[email];
+  if (stored && stored.active) return true;
+  try {
+    if (await ckWhopApiEmailHasAccess(email)) {
+      await ckRememberPaidEmail(email, true, { source: "api" });
+      return true;
+    }
+  } catch {
+  }
+  return false;
+}
+function ckWhopHeader(req, name) {
+  const headers = req.headers || {};
+  const value = headers[name] || headers[name.toLowerCase()];
+  return Array.isArray(value) ? value[0] : value;
+}
+function ckVerifyWhopWebhook(raw, req) {
+  const secret = String(process.env.WHOP_WEBHOOK_SECRET || "").trim();
+  if (!secret) return false;
+  const id = String(ckWhopHeader(req, "webhook-id") || "");
+  const ts = String(ckWhopHeader(req, "webhook-timestamp") || "");
+  const sigHeader = String(ckWhopHeader(req, "webhook-signature") || "");
+  if (!id || !ts || !sigHeader) return false;
+  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
+  const expected = blaHmac("sha256", secret).update(id + "." + ts + "." + raw).digest("base64");
+  const candidates = sigHeader.split(" ").map((part) => part.replace(/^v1,/, "").trim()).filter(Boolean);
+  return candidates.some((got) => {
+    try {
+      const a = Buffer.from(got);
+      const b = Buffer.from(expected);
+      return a.length === b.length && timingSafeEqual(a, b);
+    } catch {
+      return false;
+    }
+  });
+}
+function ckWhopEventEmail(data) {
+  if (!data || typeof data !== "object") return "";
+  return ckNormEmail(
+    data.email || data.user_email || data.user && data.user.email || data.member && (data.member.email || data.member.user && data.member.user.email) || data.membership && data.membership.user && data.membership.user.email
+  );
+}
+function ckWhopEventProductId(data) {
+  if (!data || typeof data !== "object") return "";
+  return String(data.product_id || data.product && data.product.id || data.membership && (data.membership.product_id || data.membership.product && data.membership.product.id) || "").trim();
+}
+function ckWhopEventActive(type, data) {
+  const status = String(data && data.status || "").toLowerCase();
+  if (/cancel|expired|invalid|deactivat/.test(String(type || "")) || ["canceled", "cancelled", "expired"].includes(status)) return false;
+  if (/membership\.activated|payment\.succeeded|membership\.updated/.test(String(type || ""))) {
+    return !status || CK_WHOP_ACTIVE_STATUSES.has(status) || status === "trialing";
+  }
+  return false;
+}
+async function ckHandleWhopWebhook(req, res) {
+  const chunks = [];
+  for await (const c2 of req) chunks.push(c2);
+  const raw = Buffer.concat(chunks).toString("utf8");
+  if (req.method !== "POST") {
+    res.writeHead(405, { "content-type": "application/json", ...SEC });
+    res.end('{"error":"POST only"}');
+    return;
+  }
+  if (!ckVerifyWhopWebhook(raw, req)) {
+    res.writeHead(401, { "content-type": "application/json", ...SEC });
+    res.end('{"error":"invalid webhook signature"}');
+    return;
+  }
+  let event = null;
+  try {
+    event = JSON.parse(raw);
+  } catch {
+    res.writeHead(400, { "content-type": "application/json", ...SEC });
+    res.end('{"error":"invalid json"}');
+    return;
+  }
+  const data = event && event.data || {};
+  const productId = ckWhopEventProductId(data);
+  const wantProduct = String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT;
+  const email = ckWhopEventEmail(data);
+  if (email && (!productId || productId === wantProduct)) {
+    await ckRememberPaidEmail(email, ckWhopEventActive(event.type, data), { source: "webhook", type: event.type || "" });
+  }
+  res.writeHead(200, { "content-type": "application/json", ...SEC });
+  res.end('{"ok":true}');
 }
 function configFromEnv(env) {
   const origin = (env("SITE_ORIGIN") || "").replace(/\/+$/, "");
@@ -6088,9 +6336,11 @@ async function servePublicPage(req, res, head) {
     return serveStatic("/landing.html", req, res, head);
   }
   if (clean === "/login") return redirectPublic(res, "/sign-in" + u.search);
+  if (clean === "/membership/checkout" || clean === "/membership/checkout/monthly") return redirectPublic(res, ckMembershipCheckoutUrl("monthly"));
+  if (clean === "/membership/checkout/season") return redirectPublic(res, ckMembershipCheckoutUrl("season"));
   if (clean === "/sign-in" || clean === "/signup") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
-    return serveStatic("/index.html", req, res, head);
+    return serveStatic("/landing.html", req, res, head);
   }
   if (clean === "/dashboard") {
     return serveStatic("/index.html", req, res, head);
@@ -6195,6 +6445,10 @@ var blaServer = http.createServer((req, res) => {
   }
   if (u.pathname === "/api/live-events" || u.pathname === "/api/live-events/") {
     try { ckHandleLiveEvents(req, res); } catch (e) { done(e); }
+    return;
+  }
+  if (u.pathname === "/api/whop/webhook" || u.pathname === "/api/whop/webhook/") {
+    ckHandleWhopWebhook(req, res).catch(done);
     return;
   }
   if (u.pathname === "/api" || u.pathname.startsWith("/api/")) {

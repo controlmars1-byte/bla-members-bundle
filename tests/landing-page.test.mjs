@@ -20,6 +20,7 @@ symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   SESSION_SECRET: randomBytes(36).toString("base64url"),
+  WHOP_TEST_PAID_EMAILS: "*@example.com",
 };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 
@@ -84,6 +85,18 @@ function assertLanding(html) {
   assert.doesNotMatch(html, /Challenge Center • Level 10/);
   assert.doesNotMatch(html, /Challenge Center · Level 10/);
   assert.match(html, /Choose a ladder, track your progress, compare your results with other members, and unlock NFT card rewards at each level\./);
+  assert.match(html, /id="membership"/);
+  assert.match(html, /AI's picks/);
+  assert.match(html, /Access to the ladder challenge/);
+  assert.match(html, /href="\/membership\/checkout\/monthly"/);
+  assert.match(html, /href="\/membership\/checkout\/season"/);
+  assert.match(html, /A\$9\.99 \/ month/);
+  assert.match(html, /A\$99\/year/);
+  assert.match(html, /3-day free trial/);
+  assert.match(html, /Yearly Season Pass/);
+  assert.match(html, /id="ai-bet-prep"/);
+  assert.doesNotMatch(html, /A\$79/);
+  assert.doesNotMatch(html, /\$549/);
 }
 
 test("landing page is served at /, /home, and /landing for signed-out visitors", async () => {
@@ -94,7 +107,11 @@ test("landing page is served at /, /home, and /landing for signed-out visitors",
       const html = await res.text();
       assert.equal(res.status, 200, path);
       assertLanding(html);
-      assert.doesNotMatch(html, /foundations\/accounts\.js/);
+      assert.match(html, /foundations\/accounts\.js/);
+      assert.match(html, /id="account"/);
+      assert.match(html, /Choose Your Control Mode/);
+      assert.match(html, /AI Control/);
+      assert.match(html, /Professional Mode \(Your Own Control\)/);
     }
 
     const legacy = await fetch(s.origin + "/login", { redirect: "manual" });
@@ -105,11 +122,16 @@ test("landing page is served at /, /home, and /landing for signed-out visitors",
     const loginHtml = await login.text();
     assert.equal(login.status, 200);
     assert.match(loginHtml, /foundations\/accounts\.js/);
+    assert.match(loginHtml, /id="account"/);
+    assert.match(loginHtml, /id="membership"/);
+    assert.match(loginHtml, /Choose Your Control Mode/);
 
     const signup = await fetch(s.origin + "/signup", { redirect: "manual" });
     const signupHtml = await signup.text();
     assert.equal(signup.status, 200);
     assert.match(signupHtml, /foundations\/accounts\.js/);
+    assert.match(signupHtml, /id="account"/);
+    assert.match(signupHtml, /id="membership"/);
 
     const dash = await fetch(s.origin + "/dashboard", { redirect: "manual" });
     assert.equal(dash.status, 200);
@@ -207,6 +229,9 @@ test("landing source files keep the approved public copy", () => {
   const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
   assert.match(accounts, /location\.assign\("\/dashboard"\)/);
   assert.match(accounts, /account-avatar-picker/);
+  assert.match(accounts, /data-paid-membership/);
+  assert.match(accounts, /AI's picks/);
+  assert.match(accounts, /Access to the ladder challenge/);
 });
 
 test("landing feature cards keep icon titles and omit descriptions and arrow rows", () => {
@@ -324,10 +349,11 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.match(html, /filter out trap\/low-minute players/);
   assert.match(html, /build your own singles/);
   const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
-  assert.match(accounts, /AI Control Mode/);
-  assert.match(accounts, /Professional Mode/);
-  assert.match(accounts, /Let AI Take Care of It/);
-  assert.match(accounts, /Your Own Control/);
+  assert.match(accounts, /AI Control/);
+  assert.match(accounts, /Professional Mode \(Your Own Control\)/);
+  assert.match(accounts, /data-paid-membership/);
+  assert.match(accounts, /\/membership\/checkout\/monthly/);
+  assert.match(accounts, /\/membership\/checkout\/season/);
   assert.match(html, /Step away from pop-up sportsbook ads and promos/);
   assert.match(html, /No system guarantees a win every bet/);
   assert.match(html, /Light \(Conservative\)/);
@@ -336,15 +362,17 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.match(html, /Aggressive \(High Risk\)/);
   assert.match(html, /High Risk Warning/);
   assert.match(html, /href="\/signup"/);
-  assert.match(html, /A\$9\.99\/mo/);
-  assert.match(html, /3-day free trial, card required upfront/);
-  assert.match(html, /https:\/\/whop\.com\/checkout\/plan_HZ4SCbTGa16Ci/);
-  assert.match(html, /A\$99\/yr/);
+  assert.match(html, /A\$9\.99 \/ month/);
+  assert.match(html, /3-day free trial/);
+  assert.match(html, /href="\/membership\/checkout\/monthly"/);
+  assert.match(html, /A\$99\/year/);
   assert.match(html, /7-day free trial, card required upfront/);
-  assert.match(html, /https:\/\/whop\.com\/checkout\/plan_gb2hOfVGp2CgH/);
+  assert.match(html, /href="\/membership\/checkout\/season"/);
   assert.match(html, /AI's picks/);
-  assert.match(html, /Access to the Ladder Challenge/);
+  assert.match(html, /Access to the ladder challenge/);
   assert.match(html, />Coins</);
+  assert.match(html, /id="account"/);
+  assert.match(html, /Choose Your Control Mode/);
   assert.match(html, /Preview Layout — Example Member Feedback Templates/);
   assert.match(html, /5\/5/);
   assert.match(html, /Perfect, just what I was looking for\./);
@@ -396,6 +424,7 @@ test("full leaderboard page serves 30-plus preview rows on both boards", async (
   } finally {
     await s.stop();
   }
+});
 
 test("landing AI bet-prep section explains Grok, ChatGPT, and Claude, with a 3-step setup, Whop checkout, and copy prompt", () => {
   const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
