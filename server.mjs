@@ -4006,6 +4006,7 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     return json2(200, await ckOfficialLadderState(kv2));
   }
   if (guest) return deny(401, "Sign in required");
+  if (!await ckLadderMemberEntitled(user)) return deny(401, "Sign in required");
   if (route === "ladder/personal") {
     const key = "ladder/personal/" + user.id;
     const official = await ckLoadOfficialLadder();
@@ -7098,6 +7099,19 @@ async function pageMemberAccess(req) {
 async function signedInMember(req) {
   return (await pageMemberAccess(req)).ok;
 }
+async function ckLadderMemberEntitled(user) {
+  if (!user || !user.id || user.id === "guest" || (user.roles && user.roles.includes("guest"))) return false;
+  if (!Array.isArray(user.roles) || (!user.roles.includes("member") && !user.roles.includes("admin"))) return false;
+  const sub = String(user.id || "").startsWith(CK_ACCOUNT_PREFIX) ? String(user.id).slice(CK_ACCOUNT_PREFIX.length) : String(user.id || "");
+  const live = ckUsers.get(sub);
+  const account = live || {
+    id: sub,
+    email: user.email,
+    username: null,
+    role: user.roles.includes("admin") ? "admin" : "member"
+  };
+  return ckHasPaidMembership(account);
+}
 function dashboardDeniedLocation(access) {
   return access && access.reason === "membership" ? "/sign-in?reason=membership" : "/sign-in";
 }
@@ -7171,7 +7185,8 @@ async function servePublicPage(req, res, head) {
     if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
     return redirectPublic(res, "/dashboard#/?member=court-kings");
   }
-  if (clean === "/challenge-center") {
+  if (clean === "/challenge-center" || clean === "/challenge-center.html") {
+    if (!(await requireDashboardMember(req, res))) return;
     return serveStatic("/challenge-center.html", req, res, head);
   }
   if (clean === "/leaderboard") {
@@ -7206,6 +7221,8 @@ async function serveStatic(pathname, req, res, head) {
     res.end();
     return;
   }
+  const challengeCenterHtml = /(?:^|[\\/])challenge-center\.html$/i.test(p) || path.basename(file) === "challenge-center.html";
+  if (challengeCenterHtml && !(await requireDashboardMember(req, res))) return;
   let ok = false;
   try {
     ok = (await stat(file)).isFile();
@@ -7222,18 +7239,21 @@ async function serveStatic(pathname, req, res, head) {
     file = path.join(ROOT, "index.html");
   }
   const ext = path.extname(file).toLowerCase();
-  const cache = p.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache";
+  const cache = challengeCenterHtml ? "private, no-cache" : (p.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
   const body2 = await readFile(file);
   const ctype = TYPES[ext] || "application/octet-stream";
   const acceptsGzip = /\bgzip\b/i.test(String(req?.headers?.["accept-encoding"] || ""));
   const compressible = [".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt", ".webmanifest"].includes(ext);
   if (!head && acceptsGzip && compressible && body2.length > 1024) {
     const gz = gzipSync(body2, { level: 5 });
-    res.writeHead(200, { "content-type": ctype, "content-encoding": "gzip", "vary": "Accept-Encoding", "cache-control": cache, ...SEC });
+    const vary = challengeCenterHtml ? "Cookie, Accept-Encoding" : "Accept-Encoding";
+    res.writeHead(200, { "content-type": ctype, "content-encoding": "gzip", "vary": vary, "cache-control": cache, ...SEC });
     res.end(gz);
     return;
   }
-  res.writeHead(200, { "content-type": ctype, "cache-control": cache, ...SEC });
+  const headers = { "content-type": ctype, "cache-control": cache, ...SEC };
+  if (challengeCenterHtml) headers.vary = "Cookie";
+  res.writeHead(200, headers);
   res.end(head ? void 0 : body2);
 }
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";

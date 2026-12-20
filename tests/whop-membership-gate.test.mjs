@@ -162,8 +162,9 @@ test("non-members cannot open the prop page, while the ladder board stays public
     assert.equal(slate.status, 200);
     assert.equal((await slate.json()).public, true);
 
-    const ladder = await fetch(s.origin + "/challenge-center");
-    assert.equal(ladder.status, 200);
+    const ladder = await fetch(s.origin + "/challenge-center", { redirect: "manual" });
+    assert.equal(ladder.status, 302);
+    assert.equal(ladder.headers.get("location"), "/sign-in");
     const board = await fetch(s.origin + "/api/public/challenge");
     assert.equal(board.status, 200);
 

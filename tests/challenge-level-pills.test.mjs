@@ -20,6 +20,7 @@ symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   SESSION_SECRET: randomBytes(36).toString("base64url"),
+  WHOP_TEST_PAID_EMAILS: "*@example.com",
 };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 
@@ -39,8 +40,9 @@ async function startServer() {
     child.stdout.on("data", (d) => { if (String(d).includes("members server up")) { clearTimeout(t); res(); } });
     child.once("exit", (c) => rej(new Error("server exited " + c + ": " + output)));
   });
+  const cookieOf = (r) => r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
   const stop = () => new Promise((res) => { child.once("exit", res); child.kill("SIGTERM"); });
-  return { origin, stop };
+  return { origin, cookieOf, stop };
 }
 
 test("challenge center source removes the bottom level pill strip and keeps climb controls", () => {
@@ -65,7 +67,14 @@ test("challenge center source removes the bottom level pill strip and keeps clim
 test("served challenge center page hides the numbered level selector pills", async () => {
   const s = await startServer();
   try {
-    const res = await fetch(s.origin + "/challenge-center");
+    const created = await fetch(s.origin + "/api/auth/signup", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ email: "pills-member@example.com", displayName: "Pills", password: "correct-horse" }),
+    });
+    assert.equal(created.status, 201);
+    const cookie = s.cookieOf(created);
+    const res = await fetch(s.origin + "/challenge-center", { headers: { cookie } });
     const html = await res.text();
     assert.equal(res.status, 200);
     assert.doesNotMatch(html, /id="step-pills"/);

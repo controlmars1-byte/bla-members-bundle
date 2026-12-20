@@ -77,9 +77,10 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
     assert.match(hubHtml, /foundations\/accounts\.js/);
     assert.match(hubHtml, /public-shell\.js/);
     assert.match(hubHtml, /\/assets\/index-[A-Za-z0-9_-]+\.js/);
-    const challenge = await fetch(s.origin + "/challenge-center");
-    assert.equal(challenge.status, 200);
-    assert.match(await challenge.text(), /ladder-canvas/);
+    const challenge = await fetch(s.origin + "/challenge-center", { redirect: "manual" });
+    assert.equal(challenge.status, 302);
+    assert.equal(challenge.headers.get("location"), "/sign-in");
+    assert.doesNotMatch(await challenge.text(), /ladder-canvas/);
     const leaders = await fetch(s.origin + "/leaderboard");
     assert.equal(leaders.status, 200);
 

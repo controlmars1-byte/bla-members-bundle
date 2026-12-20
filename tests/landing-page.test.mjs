@@ -149,9 +149,10 @@ test("landing page is served at /, /home, and /landing for signed-out visitors",
     assert.equal(props.status, 302);
     assert.equal(props.headers.get("location"), "/sign-in");
 
-    const challenge = await fetch(s.origin + "/challenge-center");
-    assert.equal(challenge.status, 200);
-    assert.match(await challenge.text(), /ladder-canvas/);
+    const challenge = await fetch(s.origin + "/challenge-center", { redirect: "manual" });
+    assert.equal(challenge.status, 302);
+    assert.equal(challenge.headers.get("location"), "/sign-in");
+    assert.doesNotMatch(await challenge.text(), /ladder-canvas/);
 
     const board = await fetch(s.origin + "/leaderboard");
     assert.equal(board.status, 200);
