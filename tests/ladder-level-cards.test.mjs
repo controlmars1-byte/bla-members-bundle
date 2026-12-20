@@ -154,7 +154,8 @@ test("official Level 5 ladder API unlocks cards 1-5 and keeps 6-10 locked", asyn
 
     const page = await (await fetch(s.origin + "/challenge-center")).text();
     assert.match(page, /id="level-cards"/);
-    assert.match(page, /NFT Card/);
+    assert.doesNotMatch(page, /Rocket Ladder NFT Card Prizes/);
+    assert.match(page, /\/gemini\/level-cards\.js/);
     assert.doesNotMatch(page, /id="step-pills"/);
     const botPage = await (await fetch(s.origin + "/bot")).text();
     assert.match(botPage, /tiffany-level-cards/);
