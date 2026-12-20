@@ -8,6 +8,13 @@ Last updated: 19 Dec 2026 (Court Kings My Progress sits directly under the top h
 - The unused space came from `#ck-props-picks` being prepended to `document.body` before `.mb-main` existed. That card sat behind the fixed `.app-bg` (`z-index: 0`) while `#root` (`z-index: 1`) painted above it, so the card still consumed about 180px of flow height with only the background visible.
 - `site/gemini/props-picks.js` no longer falls back to `document.body`, and `site/public-shell.css` keeps any leftover body-level picks card out of the layout. Stake modal, slip unit tallies, My Progress, and the props board are unchanged.
 
+## Props type, HD headshots, and cartoon player DPs — 19 Dec 2026
+
+- Props player names, matchup/prop lines, and middle-bar stats sit at about 1.15×–1.20× the original pre-#302 type (desktop names 1.15rem, secondary copy 0.92rem, stat values 1.22rem, sub-labels 0.82rem) so rows fit comfortably beside the kept 2× NBA headshots. Mobile type scales to 1.05rem / 0.86rem / 1.10rem / 0.78rem at 760px and 0.98rem / 0.82rem / 1.02rem / 0.75rem at 420px. The mobile drawer player name is 1.45rem.
+- Each Props player name and the bottom minutes-per-game / stats footer row stay on one line on desktop and mobile (`white-space: nowrap`, responsive name clamp so long names such as Shai Gilgeous-Alexander fit, ellipsis only as a safety guard).
+- NBA player headshot DPs keep the 2× sizes from #302 and now load HD sources: ESPN full PNG `https://a.espncdn.com/i/headshots/nba/players/full/{espnId}.png` (600×436), then combiner `w=512&h=372`, then the previous `w=192&h=140` fallback. NBA CDN `1040x760` uses a different player-id space, so ESPN ids stay on the ESPN CDN.
+- Player DPs only (`.cks-avatar-img`) get a cel-shaded cartoon treatment: 9-step SVG posterize, saturation/contrast pop, a comic ink contour from edge detection, and a circular comic rim. Member/user profile avatars stay untouched.
+
 ## Top-prop results scorecard stays stable on live refresh — 19 Dec 2026
 
 - The Court Kings **top-prop results** audit (`/dashboard#/?member=court-kings&view=scorecard`) shows **Loading frozen pregame snapshots & official finals…** only on the first load, or after a slate-date change clears the current snapshot.
@@ -46,7 +53,7 @@ Last updated: 19 Dec 2026 (Court Kings My Progress sits directly under the top h
 ## Props NBA headshots and player type — 19 Dec 2026
 
 - NBA player headshot DPs on the Props board (`/dashboard`) are twice their previous width and height (`.cks-avatar` 38→76px, large 48→96px, small 28→56px) with `object-fit: cover` and `object-position: top center`. Member/user profile avatars (nav chip, leaderboard, profile) stay at their original size.
-- Player name, team/matchup, prop line, and middle-bar stats next to those headshots use about 2.5× the previous tiny type on desktop. Narrow mobile viewports scale that type down so names and numbers wrap instead of clipping. The middle stats bar keeps its existing width.
+- Player name, team/matchup, prop line, and middle-bar stats next to those headshots were first scaled to about 2.5× in #302, then dialed back to about 1.15×–1.20× original type so the board stays readable without overflowing. The middle stats bar keeps its existing width.
 
 ## Tabbed Bot page, Resulted Bets, and Follow Bet — 19 Dec 2026
 

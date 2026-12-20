@@ -309,14 +309,6 @@
             <button id="btn-climb" type="button" class="btn-emerald w-full py-3 rounded-xl font-black text-sm tracking-wide uppercase">
               CLIMB TO LEVEL 6
             </button>
-            <div class="grid grid-cols-2 gap-2">
-              <button id="btn-autoplay" type="button" class="py-2.5 px-2 rounded-xl text-xs font-extrabold tracking-wide uppercase bg-amber-400/15 text-amber-300 border border-amber-400/35 hover:bg-amber-400/25 transition">
-                AUTO-PLAY 1 → 10
-              </button>
-              <button id="btn-reset" type="button" class="py-2.5 px-2 rounded-xl text-xs font-extrabold tracking-wide uppercase bg-slate-900/80 text-slate-300 border border-white/10 hover:bg-slate-800 transition">
-                RESET
-              </button>
-            </div>
           </div>
         </div>
 
@@ -1031,7 +1023,7 @@
         clearTimeout(autoPlayTimer);
         autoPlayTimer = null;
       }
-      btnAutoplay.textContent = 'AUTO-PLAY 1 → 10';
+      if (btnAutoplay) btnAutoplay.textContent = 'AUTO-PLAY 1 → 10';
     }
 
     function startAutoPlay() {
@@ -1041,7 +1033,7 @@
       }
       if (currentLevel >= 10) resetLadder();
       isAutoPlaying = true;
-      btnAutoplay.textContent = 'STOP AUTO';
+      if (btnAutoplay) btnAutoplay.textContent = 'STOP AUTO';
 
       const stepNext = () => {
         if (!isAutoPlaying || currentLevel >= 10) {
@@ -1135,8 +1127,8 @@
       if (currentLevel < 10) climbToLevel(currentLevel + 1);
     });
 
-    btnAutoplay.addEventListener('click', startAutoPlay);
-    btnReset.addEventListener('click', resetLadder);
+    btnAutoplay?.addEventListener('click', startAutoPlay);
+    btnReset?.addEventListener('click', resetLadder);
 
     let startCoins = 50;
     let signedIn = false;
@@ -1167,7 +1159,7 @@
       if (!started.ok) { alert(started.json.error || 'Could not start the ladder.'); return; }
       balance = started.json.balance;
     });
-    btnReset.addEventListener('click', async () => {
+    btnReset?.addEventListener('click', async () => {
       if (signedIn) await personalApi('reset');
     });
     fetch('/api/ladder/official').then((res) => res.json()).then((official) => {
