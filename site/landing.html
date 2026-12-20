@@ -1672,34 +1672,326 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
     scene.add(ball);
 
     // Gold COURT KINGZ crown sitting on the basketball
-    const crown = new THREE.Group();
-    const crownGold = new THREE.MeshStandardMaterial({
-      color: 0xfbbf24,
-      emissive: 0xf59e0b,
-      emissiveIntensity: 0.62,
-      roughness: 0.2,
-      metalness: 0.88,
-    });
-    const crownBand = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.40, 0.11, 28), crownGold);
-    crown.add(crownBand);
-    for (let i = 0; i < 5; i++) {
-      const angle = (i / 5) * Math.PI * 2 - Math.PI / 2;
-      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.26, 10), crownGold);
-      spike.position.set(Math.cos(angle) * 0.30, 0.17, Math.sin(angle) * 0.30);
-      crown.add(spike);
-      const jewel = new THREE.Mesh(
-        new THREE.SphereGeometry(0.038, 12, 12),
-        new THREE.MeshStandardMaterial({
-          color: i % 2 === 0 ? 0xfef08a : 0x34d399,
-          emissive: i % 2 === 0 ? 0xfacc15 : 0x10b981,
-          emissiveIntensity: 0.9,
-          roughness: 0.18,
-          metalness: 0.55,
-        })
-      );
-      jewel.position.set(Math.cos(angle) * 0.30, 0.32, Math.sin(angle) * 0.30);
-      crown.add(jewel);
+    function makeCrownCanvasTexture(draw, size = 256) {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      draw(c.getContext('2d'), size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return tex;
     }
+
+    function makeCrownEnvMap() {
+      const equirect = makeCrownCanvasTexture((ctx, size) => {
+        const g = ctx.createLinearGradient(0, 0, 0, size);
+        g.addColorStop(0, '#1a1206');
+        g.addColorStop(0.28, '#8a5a12');
+        g.addColorStop(0.46, '#f5c542');
+        g.addColorStop(0.52, '#fff4cc');
+        g.addColorStop(0.62, '#d97706');
+        g.addColorStop(0.78, '#0f3d2e');
+        g.addColorStop(1, '#070e0b');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, size, size);
+        const shine = ctx.createRadialGradient(size * 0.72, size * 0.30, 2, size * 0.72, size * 0.30, size * 0.18);
+        shine.addColorStop(0, 'rgba(255,248,220,0.95)');
+        shine.addColorStop(1, 'rgba(255,248,220,0)');
+        ctx.fillStyle = shine;
+        ctx.fillRect(0, 0, size, size);
+        const rim = ctx.createRadialGradient(size * 0.22, size * 0.58, 2, size * 0.22, size * 0.58, size * 0.16);
+        rim.addColorStop(0, 'rgba(52,211,153,0.45)');
+        rim.addColorStop(1, 'rgba(16,185,129,0)');
+        ctx.fillStyle = rim;
+        ctx.fillRect(0, 0, size, size);
+      }, 256);
+      equirect.mapping = THREE.EquirectangularReflectionMapping;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const env = pmrem.fromEquirectangular(equirect).texture;
+      equirect.dispose();
+      pmrem.dispose();
+      return env;
+    }
+
+    function makeBrushedGoldRoughness() {
+      const tex = makeCrownCanvasTexture((ctx, size) => {
+        ctx.fillStyle = '#7a7a7a';
+        ctx.fillRect(0, 0, size, size);
+        for (let y = 0; y < size; y++) {
+          const n = 108 + Math.sin(y * 0.55) * 16 + ((y * 17) % 13) - 6;
+          ctx.fillStyle = `rgb(${n},${n},${n})`;
+          ctx.fillRect(0, y, size, 1);
+        }
+      }, 256);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      tex.colorSpace = THREE.NoColorSpace;
+      return tex;
+    }
+
+    function makeGoldAlbedoMap() {
+      const tex = makeCrownCanvasTexture((ctx, size) => {
+        const g = ctx.createLinearGradient(0, size, 0, 0);
+        g.addColorStop(0, '#8a5410');
+        g.addColorStop(0.28, '#c9921a');
+        g.addColorStop(0.52, '#f5c542');
+        g.addColorStop(0.7, '#ffe9a3');
+        g.addColorStop(1, '#f0c14a');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, size, size);
+        const streak = ctx.createLinearGradient(size * 0.38, 0, size * 0.58, 0);
+        streak.addColorStop(0, 'rgba(255,248,220,0)');
+        streak.addColorStop(0.5, 'rgba(255,248,220,0.42)');
+        streak.addColorStop(1, 'rgba(255,248,220,0)');
+        ctx.fillStyle = streak;
+        ctx.fillRect(0, 0, size, size);
+      }, 256);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      return tex;
+    }
+
+    const CROWN_PEAKS = [
+      { angle: Math.PI / 2, height: 0.492 },
+      { angle: Math.PI / 2 + (Math.PI * 2) / 5, height: 0.368 },
+      { angle: Math.PI / 2 + (Math.PI * 4) / 5, height: 0.286 },
+      { angle: Math.PI / 2 + (Math.PI * 6) / 5, height: 0.286 },
+      { angle: Math.PI / 2 + (Math.PI * 8) / 5, height: 0.368 },
+    ];
+
+    function wrapCrownAngle(a) {
+      return Math.atan2(Math.sin(a), Math.cos(a));
+    }
+
+    function crownPeakHeight(theta) {
+      let height = 0.092;
+      for (const peak of CROWN_PEAKS) {
+        const d = Math.abs(wrapCrownAngle(theta - peak.angle));
+        const half = 0.392;
+        if (d >= half) continue;
+        const arch = Math.cos((d / half) * Math.PI * 0.5);
+        const lobe = Math.pow(Math.max(0, arch), 1.48);
+        height = Math.max(height, 0.092 + (peak.height - 0.092) * lobe);
+      }
+      return height;
+    }
+
+    function buildRoyalCrownShell() {
+      const segs = 96;
+      const rows = 22;
+      const thickness = 0.032;
+      const baseY = 0.048;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      const radiusAt = (v) => 0.348 + v * 0.028;
+
+      const addSurface = (inner) => {
+        const start = positions.length / 3;
+        for (let i = 0; i <= segs; i++) {
+          const theta = (i / segs) * Math.PI * 2;
+          const top = crownPeakHeight(theta);
+          for (let j = 0; j <= rows; j++) {
+            const v = j / rows;
+            const y = baseY + (top - baseY) * v;
+            const r = radiusAt(v) + (inner ? -thickness : thickness);
+            positions.push(Math.cos(theta) * r, y, Math.sin(theta) * r);
+            uvs.push(i / segs, v);
+          }
+        }
+        for (let i = 0; i < segs; i++) {
+          for (let j = 0; j < rows; j++) {
+            const a = start + i * (rows + 1) + j;
+            const b = a + (rows + 1);
+            if (inner) indices.push(a, b, a + 1, b, b + 1, a + 1);
+            else indices.push(a, a + 1, b, b, a + 1, b + 1);
+          }
+        }
+      };
+
+      const addRim = (atTop) => {
+        const start = positions.length / 3;
+        for (let i = 0; i <= segs; i++) {
+          const theta = (i / segs) * Math.PI * 2;
+          const y = atTop ? crownPeakHeight(theta) : baseY;
+          const v = atTop ? 1 : 0;
+          const outer = radiusAt(v) + thickness;
+          const inner = radiusAt(v) - thickness;
+          positions.push(Math.cos(theta) * outer, y, Math.sin(theta) * outer);
+          positions.push(Math.cos(theta) * inner, y, Math.sin(theta) * inner);
+          uvs.push(i / segs, atTop ? 1 : 0, i / segs, atTop ? 1 : 0);
+        }
+        for (let i = 0; i < segs; i++) {
+          const a = start + i * 2;
+          if (atTop) indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+          else indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+        }
+      };
+
+      addSurface(false);
+      addSurface(true);
+      addRim(true);
+      addRim(false);
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const crownEnvMap = makeCrownEnvMap();
+    const crownRoughnessMap = makeBrushedGoldRoughness();
+    const crownAlbedoMap = makeGoldAlbedoMap();
+    const crown = new THREE.Group();
+    const crownGold = new THREE.MeshPhysicalMaterial({
+      color: 0xfff1c2,
+      map: crownAlbedoMap,
+      emissive: 0x7a4e0c,
+      emissiveIntensity: 0.12,
+      roughness: 0.15,
+      metalness: 1,
+      roughnessMap: crownRoughnessMap,
+      envMap: crownEnvMap,
+      envMapIntensity: 1.9,
+      clearcoat: 0.82,
+      clearcoatRoughness: 0.09,
+      reflectivity: 1,
+    });
+    const crownGoldPolish = new THREE.MeshPhysicalMaterial({
+      color: 0xfbbf24,
+      emissive: 0x92580a,
+      emissiveIntensity: 0.1,
+      roughness: 0.08,
+      metalness: 1,
+      envMap: crownEnvMap,
+      envMapIntensity: 2.05,
+      clearcoat: 1,
+      clearcoatRoughness: 0.05,
+    });
+    const crownVelvet = new THREE.MeshStandardMaterial({
+      color: 0x1a0c0a,
+      roughness: 0.94,
+      metalness: 0.02,
+      emissive: 0x120806,
+      emissiveIntensity: 0.18,
+    });
+
+    const bandProfile = [
+      new THREE.Vector2(0.316, -0.064),
+      new THREE.Vector2(0.386, -0.060),
+      new THREE.Vector2(0.416, -0.040),
+      new THREE.Vector2(0.422, -0.012),
+      new THREE.Vector2(0.414, 0.018),
+      new THREE.Vector2(0.426, 0.046),
+      new THREE.Vector2(0.418, 0.066),
+      new THREE.Vector2(0.378, 0.078),
+      new THREE.Vector2(0.336, 0.060),
+      new THREE.Vector2(0.320, 0.018),
+      new THREE.Vector2(0.316, -0.064),
+    ];
+    crown.add(new THREE.Mesh(new THREE.LatheGeometry(bandProfile, 64), crownGold));
+
+    const velvetWall = new THREE.Mesh(new THREE.CylinderGeometry(0.312, 0.318, 0.118, 40, 1, true), crownVelvet);
+    velvetWall.position.y = 0.004;
+    crown.add(velvetWall);
+    const velvetCap = new THREE.Mesh(new THREE.CircleGeometry(0.312, 40), crownVelvet);
+    velvetCap.rotation.x = -Math.PI / 2;
+    velvetCap.position.y = 0.058;
+    crown.add(velvetCap);
+
+    crown.add(new THREE.Mesh(buildRoyalCrownShell(), crownGold));
+
+    const lowerBevel = new THREE.Mesh(new THREE.TorusGeometry(0.412, 0.013, 12, 64), crownGoldPolish);
+    lowerBevel.rotation.x = Math.PI / 2;
+    lowerBevel.position.y = -0.048;
+    crown.add(lowerBevel);
+
+    const upperRim = new THREE.Mesh(new THREE.TorusGeometry(0.404, 0.012, 12, 64), crownGoldPolish);
+    upperRim.rotation.x = Math.PI / 2;
+    upperRim.position.y = 0.058;
+    crown.add(upperRim);
+
+    const emeraldGem = new THREE.MeshPhysicalMaterial({
+      color: 0x10b981,
+      emissive: 0x065f46,
+      emissiveIntensity: 0.28,
+      roughness: 0.08,
+      metalness: 0.12,
+      clearcoat: 1,
+      clearcoatRoughness: 0.06,
+      envMap: crownEnvMap,
+      envMapIntensity: 1.1,
+    });
+    const champagneGem = new THREE.MeshPhysicalMaterial({
+      color: 0xf5c542,
+      emissive: 0xa16207,
+      emissiveIntensity: 0.18,
+      roughness: 0.1,
+      metalness: 0.82,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.08,
+      envMap: crownEnvMap,
+      envMapIntensity: 1.25,
+    });
+    const gemBezel = new THREE.TorusGeometry(0.032, 0.0065, 8, 16);
+
+    for (let i = 0; i < 10; i++) {
+      const angle = (i / 10) * Math.PI * 2 + Math.PI / 10;
+      const gem = new THREE.Mesh(new THREE.SphereGeometry(0.026, 16, 16), i % 2 === 0 ? emeraldGem : champagneGem);
+      gem.scale.set(1, 0.78, 1);
+      gem.position.set(Math.cos(angle) * 0.412, 0.006, Math.sin(angle) * 0.412);
+      crown.add(gem);
+      const bezel = new THREE.Mesh(gemBezel, crownGoldPolish);
+      bezel.position.copy(gem.position);
+      bezel.lookAt(0, gem.position.y, 0);
+      crown.add(bezel);
+    }
+
+    for (const peak of CROWN_PEAKS) {
+      const r = 0.376;
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(peak.height > 0.42 ? 0.036 : 0.030, 18, 18), crownGoldPolish);
+      tip.position.set(Math.cos(peak.angle) * r, peak.height + 0.016, Math.sin(peak.angle) * r);
+      crown.add(tip);
+    }
+
+    const contactShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.47, 36),
+      new THREE.MeshBasicMaterial({
+        map: makeCrownCanvasTexture((ctx, size) => {
+          const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.48);
+          g.addColorStop(0, 'rgba(0,0,0,0.72)');
+          g.addColorStop(0.5, 'rgba(8,12,10,0.34)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+        }, 128),
+        transparent: true,
+        depthWrite: false,
+      })
+    );
+    contactShadow.rotation.x = -Math.PI / 2;
+    contactShadow.position.y = -0.054;
+    crown.add(contactShadow);
+
+    const crownAura = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeCrownCanvasTexture((ctx, size) => {
+        const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.06, size / 2, size / 2, size * 0.48);
+        g.addColorStop(0, 'rgba(251,191,36,0.28)');
+        g.addColorStop(0.45, 'rgba(245,197,66,0.10)');
+        g.addColorStop(1, 'rgba(245,197,66,0)');
+      }, 128),
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      opacity: 0.72,
+    }));
+    crownAura.scale.set(1.18, 1.05, 1);
+    crownAura.position.y = 0.16;
+    crown.add(crownAura);
+
     crown.position.set(ball.position.x, ball.position.y + 0.52, ball.position.z);
     scene.add(crown);
 
@@ -1796,7 +2088,8 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
       if (glowBoost > 0) {
         glowBoost = Math.max(0, glowBoost - dt * 1.4);
         ball.material.emissiveIntensity = 0.14 + glowBoost * 0.65;
-        crownGold.emissiveIntensity = 0.62 + glowBoost * 0.7;
+        crownGold.emissiveIntensity = 0.16 + glowBoost * 0.7;
+        crownGoldPolish.emissiveIntensity = 0.12 + glowBoost * 0.55;
         pedestals.forEach((p) => (p.cap.material.emissiveIntensity = 1.0 + glowBoost * 1.8));
       }
 
