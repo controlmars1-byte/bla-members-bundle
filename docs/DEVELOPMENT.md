@@ -7,6 +7,16 @@ Last updated: 20 Dec 2026 (Landing Level 1–10 preview cards removed). Keep thi
 - The public landing page (`/`, `/home`, `/landing`) no longer shows the ten compounding Level 1–10 cards under the Rocket Ladder preview. Those cards listed Base/Climb odds, Min/Target Odds, Rollover Pot, and Reward Unlocked NFT Card.
 - The remaining Rocket Ladder preview stays: heading, follow-step note, target/odds/reward summary, level strip, selected-level card, and Join Climb. AI Tiffany’s published completed Days 1–4 HIT Rocket Ladder legs and official ladder data are unchanged.
 
+Last updated: 20 Dec 2026 (Tiffany AI bet alerts: JSON endpoint, nav bell, Grok Bot 2-hour prompt). Keep this file current: update it in the same PR as your change.
+
+## Tiffany AI bet alerts — 20 Dec 2026
+
+- `GET /api/tiffany-ai/alerts` returns cache-busted JSON (`Cache-Control: no-store`) from live AI Tiffany data: `alertId`, `updatedAt`, `ladderChallenge`, `unitValuePro`, `activeCount`, and `message`.
+- `alertId` is a deterministic SHA-256 key of the current active Ladder Challenge bet plus Unit Value Professional bet, so a polling bot can tell when a new leg is posted. `updatedAt` stays stable until that `alertId` changes.
+- The current published Ladder Challenge wait is Day 5 Dyson Daniels 8+ Rebounds at 1.56. Unit Value Professional stays `null` until Tiffany publishes that card. Missing fields stay `null`; picks, odds, units, and bookmakers are never invented.
+- A compact alert bell sits in the shared top nav. It lights a badge when `alertId` is newer than the last-seen id in `localStorage`. The panel shows the active Ladder Challenge and Unit Value Professional bets, Mark as read / Dismiss, and a collapsible **Auto-Check with Grok Bot (Every 2 Hours)** card with a one-click Copy prompt for `https://court-kingz.com/api/tiffany-ai/alerts`.
+- `/bot` also shows a dismissible banner for the same unread alert. Existing Bot, Hub, sticky nav, Whop sign-in, Days 1–4 HIT Rocket Ladder legs, and mobile overflow fixes stay in place.
+
 Last updated: 20 Dec 2026 (Hide extra Whop sign-in buttons; shift 90% hit rate). Keep this file current: update it in the same PR as your change.
 
 ## Sign-in card: extra Whop buttons hidden — 20 Dec 2026

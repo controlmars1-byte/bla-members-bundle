@@ -3771,6 +3771,31 @@ async function ckOfficialLadderState(kv2) {
   if (saved.level !== view.level || saved.done !== view.done) await kv2.set("ladder/official", { ...next, updatedAt: new Date().toISOString() });
   return { ...view, startedFromLevel: 1, nftPrizeEligible: true, nftPrizeNote: mod.CK_NFT_LEVEL1_ONLY_NOTE, levelCards: mod.ckLevelCardsFor(view.level, { eligible: true }), levelCardSummary: mod.ckLevelCardSummary(view.level, { eligible: true }), persisted: true };
 }
+async function ckTiffanyAiAlerts(kv2, now) {
+  const official = await ckOfficialLadderState(kv2);
+  const mod = await ckLoadOfficialLadder();
+  const storedUnit = await kv2.get("tiffany/unit-value-pro");
+  const unitSource = storedUnit && typeof storedUnit === "object" ? storedUnit : mod.CK_TIFFANY_UNIT_VALUE_PRO;
+  const ladderChallenge = mod.ckTiffanyAlertLadderBet(official);
+  const unitValuePro = mod.ckTiffanyAlertUnitValueBet(unitSource);
+  const fingerprint = mod.ckTiffanyAlertFingerprint(ladderChallenge, unitValuePro);
+  const alertId = blaHash("sha256").update("tiffany-ai-alerts|" + fingerprint).digest("hex").slice(0, 24);
+  const saved = await kv2.get("tiffany/alerts") || {};
+  let updatedAt = typeof saved.updatedAt === "string" && saved.alertId === alertId ? saved.updatedAt : null;
+  if (!updatedAt) {
+    updatedAt = (now instanceof Date ? now : new Date()).toISOString();
+    await kv2.set("tiffany/alerts", { alertId, updatedAt, fingerprint });
+  }
+  const activeCount = (ladderChallenge ? 1 : 0) + (unitValuePro ? 1 : 0);
+  return {
+    alertId,
+    updatedAt,
+    ladderChallenge,
+    unitValuePro,
+    activeCount,
+    message: mod.ckTiffanyAlertMessage(ladderChallenge, unitValuePro),
+  };
+}
 function ckPersonalLadderView(row, bankroll, currency, official) {
   const stakePct = ckStakePctOf(row && row.stakePct);
   const startCoins = ckStartCoinsOf(row && row.startCoins);
@@ -4417,6 +4442,10 @@ async function handle(req, deps) {
   if (route === "membership") {
     if (m !== "GET" && m !== "HEAD") return deny(405, "GET only");
     return json2(200, ckMembershipOffer());
+  }
+  if (route === "tiffany-ai/alerts") {
+    if (m !== "GET" && m !== "HEAD") return deny(405, "GET only");
+    return json2(200, await ckTiffanyAiAlerts(kv2, now));
   }
   if (route === "bot/feed") return blaBotFeed(req, kv2, now);
   if (route === "forum/bot-moderate") return f2BotModerate(req, kv2, now);

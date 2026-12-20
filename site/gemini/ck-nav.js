@@ -216,10 +216,19 @@
     });
   }
 
+  function ensureTiffanyAlerts() {
+    if (document.querySelector('script[src="/gemini/ck-tiffany-alerts.js"]')) return;
+    const script = document.createElement("script");
+    script.src = "/gemini/ck-tiffany-alerts.js";
+    script.defer = true;
+    document.head.appendChild(script);
+  }
+
   function boot() {
     headers().forEach(enhance);
     syncHubTabs();
     if (sessionReady) syncHomeTabs();
+    ensureTiffanyAlerts();
   }
 
   document.addEventListener("click", (event) => {
