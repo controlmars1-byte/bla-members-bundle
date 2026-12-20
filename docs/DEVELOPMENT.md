@@ -8,7 +8,16 @@ Last updated: 20 Dec 2026 (TV Mode phone remote 3D UI and live Arena/Pro/Glass s
 - Unpaired pairing is a compact code field and **Connect** button. Descriptive helper paragraphs are removed from the phone remote.
 - Remote keys are centered, raised 3D controls with press-down feedback. Arena, Pro, and Glass restyle the remote chassis.
 - TV Mode publishes `style` / view / size through `POST /api/tv-pairing/tv-sync` when those values change on the TV. The phone applies the matching 3D theme from `phone-state` polling and the `/api/tv-pairing/phone-socket` push, including the first paired load.
-- Pairing, phone-only Disconnect, Views 1–6, size, Refresh, Fullscreen, Exit TV Mode, sleep timer, HIT Sound, and Quick-slip stay in place. View 2 Ladder Split layout and AI Tiffany Days 1–4 HIT legs are unchanged.
+- Pairing, phone-only Disconnect, Views 1–6, size, Refresh, Fullscreen, Exit TV Mode, sleep timer, HIT Sound, and Quick-slip stay in place. The View 2 Ladder Split watch box from main and AI Tiffany Days 1–4 HIT legs stay unchanged.
+
+Last updated: 20 Dec 2026 (TV Mode View 2 Ladder Split watch box). Keep this file current: update it in the same PR as your change.
+
+## TV Mode View 2 Ladder Split watch box — 20 Dec 2026
+
+- View 2 (`/live?tv=1&layout=2`) keeps the side-by-side Ladder Split: live game / watch pane on the left, Rocket Ladder Challenge on the right.
+- The left **No bets tracked / Top players** fallback is removed in View 2 only. That space now mounts the same `blaTvBox` watch screen used by View 1 and Multi: NBA League Pass, NBA Tap to Watch, Prime Video, and Kayo Sports open in a companion window; YouTube links can play in the box.
+- View 2 CSS keeps the split inside the 16:9 TV frame at 1920×1080 and 1280×720, with the watch box filling the left pane and the ladder panel scrolling internally instead of clipping.
+- Views 1 and 3–6, Days 1–4 HIT Rocket Ladder legs, pairing, and the phone remote stay unchanged.
 
 Last updated: 20 Dec 2026 (Challenge Center compact leaderboards show Top 15). Keep this file current: update it in the same PR as your change.
 

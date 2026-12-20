@@ -19,6 +19,10 @@ test('TV Mode views are numbered 1-6 and View 2 is the Ladder Split', async () =
   assert.doesNotMatch(js, /t===2\?1/);
   assert.match(js, /ck-tv-ladder-split/);
   assert.match(js, /data-ck-ladder-panel/);
+  assert.match(js, /function ckLadderSplit\(\)/);
+  assert.match(js, /hideLower:!0/);
+  assert.match(js, /blaTvBox,\{id:"ladder"/);
+  assert.match(js, /l===2\?a\.jsx\(ckLadderSplit,\{\}\)/);
   assert.doesNotMatch(client, /Confirm phone/);
   assert.match(remote, /Views 1/);
   assert.match(remote, /Quick-slip/);

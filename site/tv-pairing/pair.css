@@ -15,7 +15,15 @@
 .ck-tv-ladder-panel{margin-top:1rem;padding:1rem;border:1px solid #45614d;border-radius:.75rem;background:#122820;color:#edf8eb}
 .ck-tv-ladder-panel h2{margin:.2rem 0 .5rem;color:#f3d28b}
 .ck-tv-ladder-panel .is-current{outline:2px solid #f3d28b}
-.ck-tv-ladder-split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(16rem,.8fr);gap:.75rem;min-height:60vh}
+.ck-tv-ladder-split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(16rem,.85fr);gap:.55vh .7vw;height:100%;min-height:0;overflow:hidden;box-sizing:border-box}
+.ck-tv-ladder-left{display:flex;flex-direction:column;gap:.45vh;min-width:0;min-height:0;height:100%;overflow:hidden}
+.ck-tv-ladder-left>.l2,.ck-tv-ladder-left>.l2.is-watch{flex:1 1 40%;min-height:0;height:auto;grid-template-rows:3.2vh minmax(0,1fr) auto}
+.ck-tv-ladder-left>.bla-tvb{flex:1 1 60%;min-height:0;min-width:0}
+.ck-tv-ladder-left>.bla-tvb .bla-tvb-b{overflow:auto}
+.ck-tv-ladder-split>.l5-right{min-width:0;min-height:0;height:100%;overflow:auto}
+html.tv .ck-tv-ladder-split .ck-tv-ladder-panel{margin-top:0;height:100%;overflow:auto;box-sizing:border-box}
+html.tv .ck-tv-ladder-split .bla-tvb-off{max-width:100%;padding:1.2vh 1vw;gap:.7vh}
+html.tv .ck-tv-ladder-split .bla-tvb-svc{max-width:100%}
 .ck-tv-ladder-panel ol{margin:.4rem 0;padding-left:1.2rem}
 .ck-tv-ladder-panel li{margin:.35rem 0}
 .ck-tv-ladder-panel li[data-outcome=HIT]{color:#86efac}
@@ -25,8 +33,6 @@
 .ck-tv-sleep-overlay{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:#000000d9;color:#f8fafc;font:1.1rem/1.4 system-ui,sans-serif}
 .ck-tv-sleep-overlay[hidden]{display:none!important}
 html.ck-tv-fs-fallback,html.ck-tv-fs-fallback body,html.ck-tv-fs-fallback .tv-shell{width:100vw;height:100vh;overflow:hidden}
-@media (max-width:800px){.ck-tv-ladder-split{grid-template-columns:1fr}}
-
 /* Phone remote: luxury 3D Court Kingz chassis */
 .ck-connect{
   --ck-bg:#07090f;
@@ -434,3 +440,23 @@ html.ck-tv-fs-fallback,html.ck-tv-fs-fallback body,html.ck-tv-fs-fallback .tv-sh
 @media (prefers-reduced-motion:reduce){
   .ck-connect button,.ck-connect .ck-watch-btn{transition:none}
 }
+@media (max-height:760px){
+.ck-tv-ladder-left>.l2,.ck-tv-ladder-left>.l2.is-watch{flex:0 0 26%;max-height:26%}
+.ck-tv-ladder-left>.bla-tvb{flex:1 1 auto}
+.ck-tv-ladder-left .l2-logo{width:4.4vh;height:4.4vh}
+.ck-tv-ladder-left .l2-score{font-size:calc(clamp(22px,5vh,52px) * var(--tvk, 1))}
+.ck-tv-ladder-left .l2-play{height:4.4vh}
+.ck-tv-ladder-split .bla-tvb-off{padding:.45vh .6vw;gap:.35vh}
+.ck-tv-ladder-split .bla-tvb-off-t{font-size:calc(1.55vh * var(--tvk, 1))}
+.ck-tv-ladder-split .bla-tvb-off-s{display:none}
+.ck-tv-ladder-split .bla-tvb-h{padding:.25vh .5vw}
+html.tv .tv-frame .ck-tv-ladder-split .bla-tvb-btn,
+html.tv .tv-frame .ck-tv-ladder-split .bla-tvb-link input{min-height:28px}
+.ck-tv-ladder-split .ck-tv-ladder-panel{padding:.4rem .6rem;font-size:.86rem;line-height:1.25}
+.ck-tv-ladder-split .ck-tv-ladder-panel h2{margin:.05rem 0 .15rem;font-size:.95rem}
+.ck-tv-ladder-split .ck-tv-ladder-panel p{margin:.15rem 0}
+.ck-tv-ladder-split .ck-tv-ladder-panel ol{margin:.2rem 0;padding-left:1rem}
+.ck-tv-ladder-split .ck-tv-ladder-panel li{margin:.08rem 0}
+.ck-tv-ladder-split .ck-tv-quick-slip{margin-top:.28rem;padding:.32rem .45rem}
+}
+@media (max-width:800px){.ck-tv-ladder-split{grid-template-columns:1fr;overflow:auto}}
