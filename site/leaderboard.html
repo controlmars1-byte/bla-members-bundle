@@ -17,6 +17,7 @@
       --card-border: rgba(52, 211, 153, 0.18);
     }
     * { box-sizing: border-box; }
+    html { overflow-x: clip; }
     header.ck-page-nav {
       position: sticky !important;
       top: 0 !important;
@@ -95,6 +96,10 @@
       vertical-align: middle;
     }
     .full-lb-scroll { max-height: min(72vh, 860px); overflow: auto; }
+    @media (max-width: 760px) {
+      .full-lb-scroll { overflow-x: hidden; }
+      .full-lb-scroll table { min-width: 0 !important; width: 100%; }
+    }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #070e0b; }
     ::-webkit-scrollbar-thumb { background: rgba(52, 211, 153, 0.35); border-radius: 999px; }

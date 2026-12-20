@@ -400,7 +400,9 @@
     .lb-board[hidden] { display: none !important; }
     section { scroll-margin-top: 84px; }
     @media (max-width: 640px) {
-      [data-compact-leaderboard] table { min-width: 0 !important; }
+      [data-compact-leaderboard] { overflow: hidden; }
+      [data-compact-leaderboard] .overflow-x-auto { overflow-x: hidden; }
+      [data-compact-leaderboard] table { min-width: 0 !important; width: 100%; }
     }
     .mode-card {
       text-align: left;
