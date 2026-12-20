@@ -199,7 +199,10 @@ html .ck-legacy-challenge { display: none !important; }
 /* Keep dashboard header icons, filter toggles, and action buttons clickable. */
 html .ck-public-nav,
 html .ck-main-nav,
-html #ck-public-nav,
+html #ck-public-nav {
+  z-index: 520;
+  pointer-events: auto;
+}
 html .mb-top,
 html .cks-topbar,
 html .cks-search-filter-row,
@@ -226,8 +229,10 @@ html .cks-top-filters-btn {
   pointer-events: auto;
 }
 
-/* Full-width Props board with no horizontal page scroll. */
-html, body { overflow-x: hidden; }
+/* Full-width Props board with no horizontal page scroll.
+   Keep overflow on the viewport so the sticky top menu can pin. */
+html { overflow-x: clip; }
+body { overflow-x: visible; }
 html .mb-layout,
 html .mb-main,
 html .cks-root,

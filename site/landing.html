@@ -44,9 +44,11 @@
     * { box-sizing: border-box; }
 
     header.ck-main-nav {
-      position: relative !important;
-      top: auto !important;
+      position: sticky !important;
+      top: 0 !important;
     }
+
+    html { overflow-x: clip; }
 
     body {
       margin: 0;
@@ -59,7 +61,7 @@
         linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-surface) 50%, #050a08 100%);
       color: #f8fafc;
       min-height: 100vh;
-      overflow-x: hidden;
+      overflow-x: visible;
     }
 
     .glass-card {
@@ -477,7 +479,7 @@
   <!-- ===================================================================== -->
   <!-- 1. TOP NAVIGATION                                                     -->
   <!-- ===================================================================== -->
-  <header class="ck-main-nav relative z-50 bg-transparent">
+  <header class="ck-main-nav sticky top-0">
     <div class="ck-nav-bar max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
       <!-- Brand Wordmark -->
       <a href="/" class="ck-brand-word flex items-center gap-2.5 group shrink-0">
