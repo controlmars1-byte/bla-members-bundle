@@ -445,3 +445,15 @@ html {
 body {
   overflow-x: visible;
 }
+
+/* A signed-in phone header must not widen the viewport used by the fixed dock. */
+@media (max-width: 420px) {
+  html.ck-member-nav.ck-member-signed-in #ck-public-nav { padding-inline: 8px; }
+  html.ck-member-nav.ck-member-signed-in #ck-public-nav .ck-public-actions {
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 4px;
+  }
+  html.ck-member-nav.ck-member-signed-in #ck-public-nav :is(.ck-profile-chip, .ck-profile-name) { min-width: 0; }
+  html.ck-member-nav.ck-member-signed-in #ck-public-nav :is(.ck-nav-toggle, .ck-tiffany-alert-bell) { flex: 0 0 44px; }
+}
