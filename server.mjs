@@ -7137,9 +7137,84 @@ async function requireDashboardMember(req, res) {
   }
   return true;
 }
+// Search metadata is route-aware: the public homepage and member sign-in share landing.html.
+const CK_SEO_ORIGIN = "https://court-kingz.com";
+const CK_SEO_PAGES = new Map([
+  ["/", {
+    title: "Court Kingz | NBA Player Prop Research & Basketball Stats",
+    description: "Research NBA player props with filters for minutes, matchup and recent form. Court Kingz explains the numbers in plain English.",
+  }],
+  ["/challenge-center", {
+    title: "NBA Rocket Ladder Challenge | Court Kingz",
+    description: "Explore the Court Kingz NBA Rocket Ladder, see challenge results and learn how the levels work.",
+  }],
+  ["/leaderboard", {
+    title: "NBA Challenge Leaderboards | Court Kingz",
+    description: "See Court Kingz NBA challenge standings, including Rocket Ladder and Professional Bettors leaderboard previews.",
+  }],
+  ["/bot", {
+    title: "Tiffany AI: NBA Research & Results | Court Kingz",
+    description: "Explore Court Kingz’s Tiffany AI page for NBA research, published picks and Rocket Ladder results.",
+  }],
+]);
+const CK_SEO_ALIASES = new Map([
+  ["/home", "/"], ["/landing", "/"], ["/landing.html", "/"],
+  ["/challenge-center.html", "/challenge-center"], ["/leaderboard.html", "/leaderboard"], ["/bot.html", "/bot"],
+]);
+const CK_SEO_NOINDEX = new Set([
+  "/login", "/sign-in", "/signup", "/reset-password", "/dashboard", "/index.html", "/app",
+  "/props", "/hub", "/profile", "/profile.html", "/settings", "/settings.html",
+  "/live", "/tv-connect", "/tv-pairing/connect.html", "/m",
+]);
+function ckSeoPath(pathname) {
+  return pathname.replace(/\/+$/, "") || "/";
+}
+function ckSeoNoindex(pathname) {
+  const clean = ckSeoPath(pathname);
+  return CK_SEO_NOINDEX.has(clean) || clean.startsWith("/dashboard/")
+    || clean.startsWith("/auth/") || clean.startsWith("/api/auth/")
+    || clean === "/membership/checkout" || clean.startsWith("/membership/checkout/");
+}
+function ckSeoEscape(value) {
+  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function ckSeoHtml(body, requestUrl) {
+  const clean = ckSeoPath(new URL(requestUrl || "/", "http://x").pathname);
+  const canonicalPath = CK_SEO_ALIASES.get(clean) || clean;
+  const metadata = CK_SEO_PAGES.get(canonicalPath);
+  if (!metadata) return body;
+  const html = body.toString("utf8");
+  if (!/<\/head>/i.test(html)) return body;
+  const title = "<title>" + ckSeoEscape(metadata.title) + "</title>";
+  const canonical = '<link rel="canonical" href="' + CK_SEO_ORIGIN + canonicalPath + '">';
+  const description = '<meta name="description" content="' + ckSeoEscape(metadata.description) + '">';
+  return Buffer.from(html
+    .replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, () => title)
+    .replace(/<\/head>/i, () => "  " + description + "\n  " + canonical + "\n</head>"), "utf8");
+}
+function ckServeSeoDiscovery(clean, req, res, head) {
+  if (!["GET", "HEAD"].includes(req.method)) {
+    res.writeHead(405, { allow: "GET, HEAD", ...SEC });
+    res.end();
+    return;
+  }
+  const isRobots = clean === "/robots.txt";
+  const body = isRobots
+    ? "User-agent: *\nAllow: /\nSitemap: " + CK_SEO_ORIGIN + "/sitemap.xml\n"
+    : '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+      + [...CK_SEO_PAGES.keys()].map(p => "  <url><loc>" + CK_SEO_ORIGIN + p + "</loc></url>").join("\n")
+      + "\n</urlset>\n";
+  res.writeHead(200, {
+    "content-type": isRobots ? "text/plain; charset=utf-8" : "application/xml; charset=utf-8",
+    "cache-control": "public, max-age=300",
+    ...SEC,
+  });
+  res.end(head ? void 0 : body);
+}
 async function servePublicPage(req, res, head) {
   const u = new URL(req.url || "/", "http://x");
-  const clean = (u.pathname.replace(/\/+$/, "") || "/");
+  const clean = ckSeoPath(u.pathname);
+  if (clean === "/robots.txt" || clean === "/sitemap.xml") return ckServeSeoDiscovery(clean, req, res, head);
   if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
     return serveStatic("/landing.html", req, res, head);
   }
@@ -7223,7 +7298,8 @@ async function serveStatic(pathname, req, res, head) {
   }
   const ext = path.extname(file).toLowerCase();
   const cache = p.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache";
-  const body2 = await readFile(file);
+  const fileBody = await readFile(file);
+  const body2 = ext === ".html" ? ckSeoHtml(fileBody, req.url) : fileBody;
   const ctype = TYPES[ext] || "application/octet-stream";
   const acceptsGzip = /\bgzip\b/i.test(String(req?.headers?.["accept-encoding"] || ""));
   const compressible = [".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt", ".webmanifest"].includes(ext);
@@ -7267,6 +7343,7 @@ const tvPairing = tvPairingEnabled
   : null;
 var blaServer = http.createServer((req, res) => {
   const u = new URL(req.url || "/", "http://x");
+  if (ckSeoNoindex(u.pathname)) res.setHeader("x-robots-tag", "noindex");
   const done = (e) => {
     if (!res.headersSent) res.writeHead(500, { "content-type": "text/plain" });
     res.end("error");
