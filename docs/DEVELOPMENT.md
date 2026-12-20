@@ -1,6 +1,13 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (top-prop results scorecard no longer flickers on live refresh). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (Props type dialed to ~1.15×–1.20×, HD cartoon NBA player DPs). Keep this file current: update it in the same PR as your change.
+
+## Props type, HD headshots, and cartoon player DPs — 19 Dec 2026
+
+- Props player names, matchup/prop lines, and middle-bar stats sit at about 1.15×–1.20× the original pre-#302 type (desktop names 1.15rem, secondary copy 0.92rem, stat values 1.22rem, sub-labels 0.82rem) so rows fit comfortably beside the kept 2× NBA headshots. Mobile type scales to 1.05rem / 0.86rem / 1.10rem / 0.78rem at 760px and 0.98rem / 0.82rem / 1.02rem / 0.75rem at 420px. The mobile drawer player name is 1.45rem.
+- Each Props player name and the bottom minutes-per-game / stats footer row stay on one line on desktop and mobile (`white-space: nowrap`, responsive name clamp so long names such as Shai Gilgeous-Alexander fit, ellipsis only as a safety guard).
+- NBA player headshot DPs keep the 2× sizes from #302 and now load HD sources: ESPN full PNG `https://a.espncdn.com/i/headshots/nba/players/full/{espnId}.png` (600×436), then combiner `w=512&h=372`, then the previous `w=192&h=140` fallback. NBA CDN `1040x760` uses a different player-id space, so ESPN ids stay on the ESPN CDN.
+- Player DPs only (`.cks-avatar-img`) get a cel-shaded cartoon treatment: 9-step SVG posterize, saturation/contrast pop, a comic ink contour from edge detection, and a circular comic rim. Member/user profile avatars stay untouched.
 
 ## Top-prop results scorecard stays stable on live refresh — 19 Dec 2026
 
@@ -40,7 +47,7 @@ Last updated: 19 Dec 2026 (top-prop results scorecard no longer flickers on live
 ## Props NBA headshots and player type — 19 Dec 2026
 
 - NBA player headshot DPs on the Props board (`/dashboard`) are twice their previous width and height (`.cks-avatar` 38→76px, large 48→96px, small 28→56px) with `object-fit: cover` and `object-position: top center`. Member/user profile avatars (nav chip, leaderboard, profile) stay at their original size.
-- Player name, team/matchup, prop line, and middle-bar stats next to those headshots use about 2.5× the previous tiny type on desktop. Narrow mobile viewports scale that type down so names and numbers wrap instead of clipping. The middle stats bar keeps its existing width.
+- Player name, team/matchup, prop line, and middle-bar stats next to those headshots were first scaled to about 2.5× in #302, then dialed back to about 1.15×–1.20× original type so the board stays readable without overflowing. The middle stats bar keeps its existing width.
 
 ## Tabbed Bot page, Resulted Bets, and Follow Bet — 19 Dec 2026
 
