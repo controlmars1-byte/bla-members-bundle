@@ -7281,6 +7281,8 @@ const tvPairing = tvPairingEnabled
       origin: () => configFromEnv(k => process.env[k]).origin,
       async verifyMember(req) { const access = await pageMemberAccess(req); return access.ok ? access.user.id : null; },
       async readList(id) { return (await kv().get(`court-kings/list:${id}`))?.items ?? []; },
+      async loadPairings() { return (await kv().get("tv-pairing/rooms")) ?? []; },
+      async savePairings(rooms) { await kv().set("tv-pairing/rooms", Array.isArray(rooms) ? rooms : []); },
     })
   : null;
 var blaServer = http.createServer((req, res) => {
