@@ -1,5 +1,7 @@
 /* Court Kingz main menu: one-row desktop nav and a mobile hamburger drawer. */
 (function () {
+  // Flip to true to restore The Hub tab after the Hub view is fixed.
+  const CK_HUB_TAB_VISIBLE = false;
   const LINKS = [
     { href: "/", label: "Home", match: (path) => path === "/" || path === "/home" || path === "/landing" },
     { href: "/dashboard#/?member=court-kings", label: "Props", match: (path, hash) => (path === "/dashboard" || path === "/props") && (!hash || hash === "#" || /member=court-kings/.test(hash)) },
@@ -32,8 +34,36 @@
     return link.getAttribute("data-nav") === "home" || link.hasAttribute("data-ck-home-tab") || /^home$/i.test(label);
   }
 
+  function isHubNavLink(link) {
+    if (!link || link.tagName !== "A") return false;
+    const href = (link.getAttribute("href") || "").trim();
+    const path = (href.split("#")[0].split("?")[0].replace(/\/+$/, "") || "/");
+    const label = (link.textContent || "").replace(/\s+/g, " ").trim();
+    return path === "/hub" || link.getAttribute("data-nav") === "hub" || link.hasAttribute("data-ck-hub-tab") || /^(the hub|hub)$/i.test(label);
+  }
+
+  function setHubLinkVisible(link, visible) {
+    link.setAttribute("data-ck-hub-tab", "");
+    link.hidden = !visible;
+    if (visible) {
+      link.removeAttribute("aria-hidden");
+      link.style.removeProperty("display");
+    } else {
+      link.setAttribute("aria-hidden", "true");
+      link.style.setProperty("display", "none", "important");
+    }
+  }
+
+  function syncHubTabs() {
+    document.querySelectorAll("a").forEach((link) => {
+      if (!isHubNavLink(link)) return;
+      setHubLinkVisible(link, CK_HUB_TAB_VISIBLE);
+    });
+  }
+
   function visibleLinks() {
-    return memberSignedIn ? LINKS.filter((item) => item.label !== "Home") : LINKS;
+    const links = memberSignedIn ? LINKS.filter((item) => item.label !== "Home") : LINKS;
+    return CK_HUB_TAB_VISIBLE ? links : links.filter((item) => item.href !== "/hub");
   }
 
   function setHomeLinkVisible(link, visible) {
@@ -78,7 +108,7 @@
   function ensureLeaderboard(nav, header) {
     if (!nav) return;
     if ([...nav.querySelectorAll("a")].some((a) => (a.getAttribute("href") || "") === "/leaderboard")) return;
-    const hub = [...nav.querySelectorAll("a")].find((a) => /hub/i.test(a.textContent || "") || (a.getAttribute("href") || "") === "/hub");
+    const hub = CK_HUB_TAB_VISIBLE ? [...nav.querySelectorAll("a")].find((a) => /hub/i.test(a.textContent || "") || (a.getAttribute("href") || "") === "/hub") : null;
     const link = document.createElement("a");
     link.href = "/leaderboard";
     const publicNav = header.id === "ck-public-nav";
@@ -93,7 +123,7 @@
   function ensureBot(nav, header) {
     if (!nav) return;
     if ([...nav.querySelectorAll("a")].some((a) => (a.getAttribute("href") || "") === "/bot")) return;
-    const hub = [...nav.querySelectorAll("a")].find((a) => /hub/i.test(a.textContent || "") || (a.getAttribute("href") || "") === "/hub");
+    const hub = CK_HUB_TAB_VISIBLE ? [...nav.querySelectorAll("a")].find((a) => /hub/i.test(a.textContent || "") || (a.getAttribute("href") || "") === "/hub") : null;
     const link = document.createElement("a");
     link.href = "/bot";
     const publicNav = header.id === "ck-public-nav";
@@ -188,6 +218,7 @@
 
   function boot() {
     headers().forEach(enhance);
+    syncHubTabs();
     if (sessionReady) syncHomeTabs();
   }
 
@@ -224,6 +255,7 @@
     sessionReady = true;
     boot();
     syncHomeTabs();
+    syncHubTabs();
   });
 
   if (document.readyState === "loading") {

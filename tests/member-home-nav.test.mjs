@@ -216,7 +216,7 @@ function assertMemberTabs(state, page) {
   assert.match(joined, /challenge center/i, page);
   assert.match(joined, /leaderboard/i, page);
   assert.match(joined, /bot/i, page);
-  assert.match(joined, /hub/i, page);
+  assert.doesNotMatch(joined, /hub/i, page);
   assert.equal(state.brandHome, true, page + " brand still links home");
 }
 
@@ -234,7 +234,10 @@ test("nav source hides Home for signed-in members and keeps guest Home links", (
   assert.match(navJs, /CKProfile\.loadSession/);
   assert.match(navJs, /memberSignedIn \? LINKS\.filter\(\(item\) => item\.label !== "Home"\)/);
   assert.match(navJs, /setHomeLinkVisible/);
+  assert.match(navJs, /const CK_HUB_TAB_VISIBLE = false/);
+  assert.match(navJs, /syncHubTabs/);
   assert.match(shell, /signedIn \? "" : `<a href="\/" data-nav="home"/);
+  assert.match(shell, /const CK_HUB_TAB_VISIBLE = false/);
   for (const page of [
     "site/landing.html",
     "site/challenge-center.html",

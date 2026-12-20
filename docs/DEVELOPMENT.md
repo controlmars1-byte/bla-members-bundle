@@ -1,5 +1,14 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Hub tab hidden until the Hub view is fixed). Keep this file current: update it in the same PR as your change.
+
+## Hub tab hidden — 20 Dec 2026
+
+- The **Hub** tab is hidden from the member desktop side nav, the member mobile tab bar, and the public desktop/mobile **The Hub** links, including the landing footer.
+- Restore flags stay in place: `BLA_HUB_TAB_VISIBLE` in the member bundle, and `CK_HUB_TAB_VISIBLE` in `site/gemini/ck-nav.js` and `site/public-shell.js`. Flip those to `true` to show the tab again.
+- The Hub view, `/hub` route, forums APIs, and remaining tabs stay in place. Direct `/hub` links still open the Hub. Signed-in `/dashboard` still defaults to Court Kings / Props.
+- Court Kings, Challenge Center, Leaders, Settings, auth, pricing, and AI Tiffany’s completed Days 1–4 Rocket Ladder legs are unchanged.
+
 Last updated: 20 Dec 2026 (Compact first-time profile setup modal and locked identity fields). Keep this file current: update it in the same PR as your change.
 
 ## Compact profile setup and locked identity — 20 Dec 2026
