@@ -179,8 +179,8 @@
   function bootCompactWidgets() {
     document.querySelectorAll("[data-compact-leaderboard]").forEach((root) => bindTabs(root));
     const jobs = [
-      { rocket: "bot-rocket-lb", pro: "bot-pro-lb" },
-      { rocket: "challenge-rocket-lb", pro: "challenge-pro-lb" },
+      { rocket: "bot-rocket-lb", pro: "bot-pro-lb", limit: 5 },
+      { rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 15 },
     ];
     const paint = (live) => {
       jobs.forEach((job) => {
@@ -188,7 +188,7 @@
         paintBoard({
           rocketBodyId: job.rocket,
           proBodyId: job.pro,
-          limit: 5,
+          limit: job.limit,
           liveRocket: live && (live.ladderLeaders || live.ladder),
           livePro: live && live.progress,
         });
