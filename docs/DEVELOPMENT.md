@@ -1,5 +1,45 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (TV Mode View 2 Ladder Split watch box). Keep this file current: update it in the same PR as your change.
+
+## TV Mode View 2 Ladder Split watch box — 20 Dec 2026
+
+- View 2 (`/live?tv=1&layout=2`) keeps the side-by-side Ladder Split: live game / watch pane on the left, Rocket Ladder Challenge on the right.
+- The left **No bets tracked / Top players** fallback is removed in View 2 only. That space now mounts the same `blaTvBox` watch screen used by View 1 and Multi: NBA League Pass, NBA Tap to Watch, Prime Video, and Kayo Sports open in a companion window; YouTube links can play in the box.
+- View 2 CSS keeps the split inside the 16:9 TV frame at 1920×1080 and 1280×720, with the watch box filling the left pane and the ladder panel scrolling internally instead of clipping.
+- Views 1 and 3–6, Days 1–4 HIT Rocket Ladder legs, pairing, and the phone remote stay unchanged.
+
+Last updated: 20 Dec 2026 (Challenge Center compact leaderboards show Top 15). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center Top 15 preview — 20 Dec 2026
+
+- `/challenge-center` compact Rocket Ladder and Professional Bettors leaderboard previews show **Top 15** rows. The heading reads `Top 15 preview`.
+- Landing `/` and `/bot` keep their compact **Top 5** previews. `/leaderboard` stays the full scrollable page.
+- AI Tiffany Days 1–4 HIT legs, the signed-in Challenge Center coin balance from the account bankroll, Whop sign-in, TV Mode pairing, and nav stay unchanged.
+
+Last updated: 20 Dec 2026 (TV Mode phone remote, View 2 Ladder Split, auto-confirm pairing). Keep this file current: update it in the same PR as your change.
+
+## TV Mode Pair a phone and Phone Remote — 20 Dec 2026
+
+- Signed-in members open TV Mode at `/live?tv=1`. Signed-out visitors still get `302` to `/sign-in`. There is no signed-out `/test-login` page.
+- **Pair a phone** sits in the existing TV Mode prop-list section. It shows an eight-digit code and QR for `/tv-connect`. The phone page is a public shell; pairing APIs still require the same paid member session.
+- After the signed-in phone submits the TV code, the server auto-confirms the same-member pairing. The TV does not show a **Confirm phone** second press.
+- Once paired, the entire TV pairing box hides. Disconnect happens only from `/tv-connect`. After a phone disconnect, the TV pairing box returns. The paired cookie and room stay in place across reloads until that disconnect.
+- TV Mode views are numbered **1 Slip, 2 Ladder, 3 Grid, 4 Focus, 5 Split, 6 Multi**. View 2 is the Ladder Split: live game box beside the Rocket Ladder Challenge panel.
+- After pairing, `/tv-connect` shows a Phone Remote for views 1–6, Small/Medium/Large, Refresh, Fullscreen, Exit TV Mode, NBA League Pass / Prime Video (companion window, box scores stay on the TV), Arena/Pro/Glass, sleep timer, HIT sound, and Quick-slip. Official streams are not embedded in cross-origin iframes. Remote fullscreen is best-effort and falls back to a TV fill layout when the browser blocks `requestFullscreen()`.
+- Pairing is enabled when `CK_TV_PAIRING` is unset or any value other than `0`. Set `CK_TV_PAIRING=0` to hide Pair a phone and return `404` for `/tv-connect`. Existing `SITE_ORIGIN` stays the advertised QR origin.
+- Runtime packages `qrcode` and `ws` are vendored under `node_modules` because the Render build command is `echo prebuilt` and does not run `npm install`.
+- Whop sign-in, Days 1–4 HIT Rocket Ladder legs, Challenge Center, Leaderboard, and Settings stay unchanged.
+
+Last updated: 20 Dec 2026 (Challenge Center total coins follow the signed-in account bankroll). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center total coins — 20 Dec 2026
+
+- The Rocket Ladder / Challenge Center header total-coins pill reads the signed-in member’s current account bankroll from `GET /api/ladder/personal` (`bankroll`). A new member who starts with the default 500 coins sees `500.00` coins.
+- The previous hardcoded `7,220.00` / `balance = 7220` display is gone. Signed-out visitors do not see that figure as their balance; the pill stays hidden and the readout falls back to `Sign in`.
+- Live refresh reloads the same bankroll, so a later settings or settled-bet change updates the pill. Personal ladder stakes of 50 / 100 / 150 stay separate from this account total.
+- AI Tiffany Days 1–4 HIT legs, Whop sign-in, TV Mode pairing, nav, and leaderboards stay unchanged.
+
 Last updated: 20 Dec 2026 (Tiffany AI bet alerts: JSON endpoint, nav bell, Grok Bot 2-hour prompt). Keep this file current: update it in the same PR as your change.
 
 ## Tiffany AI bet alerts — 20 Dec 2026
