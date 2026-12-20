@@ -57,6 +57,57 @@ const capture=async(page,name)=>{
   await page.waitForFunction(()=>window.scrollY===0);
   await page.screenshot({path:join(artifactDir,`${name}.png`),fullPage:true});
 };
+// Test-only observability: preserve the actual input event, not a synthetic click.
+const installDockObserver=()=> {
+  const recent=[];
+  const label=el=>{
+    const button=el?.closest?.('[data-main-nav]');
+    if(button)return 'button:'+button.dataset.mainNav;
+    if(el?.closest?.('[data-testid="ck-slip-fab"]'))return 'floating-review';
+    if(el?.closest?.('.mb-tabbar'))return 'dock';
+    return el?.tagName??null;
+  };
+  window.ckDockDiagnosticEvents=recent;
+  for(const type of ['pointermove','pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click']){
+    window.addEventListener(type,event=>{
+      const p=event.changedTouches?.[0]||event;
+      // Do not read layout/style in the event handler. In particular, do not
+      // flush layout, cancel input, move elements, or change the test click.
+      if(Number.isFinite(p.clientX)&&Number.isFinite(p.clientY)){
+        recent.push({type,x:p.clientX,y:p.clientY,at:event.timeStamp,ptype:event.pointerType??null,target:label(event.target),trusted:event.isTrusted});
+        if(recent.length>24)recent.shift();
+      }
+    },{capture:true,passive:true});
+  }
+};
+const dockFailureSnapshot=()=> {
+  const dock=document.querySelector('.mb-tabbar');
+  const settings=dock?.querySelector('button[data-main-nav="settings"]');
+  const floating=document.querySelector('[data-testid="ck-slip-fab"]');
+  const rect=e=>{
+    const r=e?.getBoundingClientRect();
+    return r?{x:r.x,y:r.y,w:r.width,h:r.height}:null;
+  };
+  const styles=e=>{
+    if(!e)return null;
+    const c=getComputedStyle(e);
+    return {position:c.position,overflowX:c.overflowX,overflowY:c.overflowY,pointerEvents:c.pointerEvents,transform:c.transform,backdropFilter:c.backdropFilter,zoom:c.zoom};
+  };
+  const label=el=>el?.closest?.('[data-main-nav]')?.dataset.mainNav
+    ||(el?.closest?.('[data-testid="ck-slip-fab"]')?'floating-review':null)
+    ||(el?.closest?.('.mb-tabbar')?'dock':el?.tagName??null);
+  const hit=(x,y)=>document.elementsFromPoint(x,y).slice(0,6).map(label);
+  const r=rect(settings), v=window.visualViewport;
+  return {
+    inner:[innerWidth,innerHeight],rootClient:[document.documentElement.clientWidth,document.documentElement.clientHeight],
+    rootScroll:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],scroll:[scrollX,scrollY],dpr:devicePixelRatio,
+    visual:v?{w:v.width,h:v.height,x:v.offsetLeft,y:v.offsetTop,scale:v.scale}:null,
+    dock:{box:rect(dock),sizes:dock?[dock.clientWidth,dock.clientHeight,dock.scrollWidth,dock.scrollHeight,dock.scrollLeft,dock.scrollTop]:null,styles:styles(dock)},
+    settings:{box:r,styles:styles(settings),centerHits:r?hit(r.x+r.w/2,r.y+r.h/2):null},
+    floating:rect(floating),activeNav:document.querySelector('.mb-tabbar [aria-current="true"]')?.dataset.mainNav??null,
+    events:(window.ckDockDiagnosticEvents||[]).map(e=>({...e,currentHits:hit(e.x,e.y)})),
+  };
+};
 const openRoute=async(page,hash,readySelector,entry='/dashboard')=>{
   await page.goto(`${origin}${entry}#/?member=${hash || 'challenges'}`,{waitUntil:'domcontentloaded'});
   try {
@@ -84,6 +135,7 @@ try {
     let watchLive=false;
     const errors=[],unexpectedRequests=[],unexpectedConsole=[];
     const page=await context.newPage();
+    if(profile.isMobile)await page.addInitScript(installDockObserver);
     page.setDefaultTimeout(12000);
     page.on('pageerror',error=>errors.push(error.message));
     page.on('console',message=>{
@@ -424,6 +476,33 @@ try {
       assert.deepEqual(unexpectedRequests,[],`${profile.name} unexpected network requests`);
     } catch (error) {
       console.error(`${profile.name} browser diagnostics`,{errors,unexpectedConsole,unexpectedRequests});
+      if(profile.isMobile&&String(error?.message).includes('.mb-tabbar')){
+        try{
+          const snapshot=await page.evaluate(dockFailureSnapshot);
+          const cdp=await context.newCDPSession(page);
+          try{
+            const layout=await cdp.send('Page.getLayoutMetrics');
+            const documentNode=await cdp.send('DOM.getDocument',{depth:0});
+            const {nodeId}=await cdp.send('DOM.querySelector',{nodeId:documentNode.root.nodeId,selector:'.mb-tabbar button[data-main-nav="settings"]'});
+            const quad=nodeId?await cdp.send('DOM.getContentQuads',{nodeId}).catch(()=>null):null;
+            console.error('Mobile dock pointer failure',JSON.stringify({
+              browser:browser.version(),profile:profile.viewport,snapshot,quad,
+              metrics:{layout:layout.cssLayoutViewport,visual:layout.cssVisualViewport},
+            }));
+          }finally{await cdp.detach();}
+        }catch(diagError){console.error('Mobile dock diagnostics unavailable:',diagError.message);}
+        if(artifactDir)await page.screenshot({path:join(artifactDir,'mobile-dock-click-failure.png'),timeout:6000}).catch(()=>{});
+        // Try the native touchscreen path for diagnosis only. Regardless of
+        // what this observes, the first required pointer failure remains red.
+        const touchProbe={passed:false};
+        try {
+          await page.locator('.mb-tabbar').getByRole('button',{name:'Settings',exact:true}).tap({timeout:4000});
+          await page.getByTestId('settings-bot-ai-tabs').waitFor({timeout:4000});
+          touchProbe.passed=true;
+        }catch(touchError){touchProbe.message=String(touchError.message).split('\n')[0];}
+        touchProbe.events=await page.evaluate(()=>window.ckDockDiagnosticEvents?.slice(-8)||[]).catch(()=>[]);
+        console.error('Mobile dock native touch comparison (not a release pass)',JSON.stringify(touchProbe));
+      }
       throw error;
     } finally {
       await context.close();
