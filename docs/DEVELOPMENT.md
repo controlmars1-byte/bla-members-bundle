@@ -7,6 +7,14 @@ Last updated: 20 Dec 2026 (Landing Level 1–10 preview cards removed). Keep thi
 - The public landing page (`/`, `/home`, `/landing`) no longer shows the ten compounding Level 1–10 cards under the Rocket Ladder preview. Those cards listed Base/Climb odds, Min/Target Odds, Rollover Pot, and Reward Unlocked NFT Card.
 - The remaining Rocket Ladder preview stays: heading, follow-step note, target/odds/reward summary, level strip, selected-level card, and Join Climb. AI Tiffany’s published completed Days 1–4 HIT Rocket Ladder legs and official ladder data are unchanged.
 
+Last updated: 20 Dec 2026 (Challenge Center compact leaderboards show Top 15). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center Top 15 preview — 20 Dec 2026
+
+- `/challenge-center` compact Rocket Ladder and Professional Bettors leaderboard previews show **Top 15** rows. The heading reads `Top 15 preview`.
+- Landing `/` and `/bot` keep their compact **Top 5** previews. `/leaderboard` stays the full scrollable page.
+- AI Tiffany Days 1–4 HIT legs, the signed-in Challenge Center coin balance from the account bankroll, Whop sign-in, TV Mode pairing, and nav stay unchanged.
+
 Last updated: 20 Dec 2026 (TV Mode phone remote, View 2 Ladder Split, auto-confirm pairing). Keep this file current: update it in the same PR as your change.
 
 ## TV Mode Pair a phone and Phone Remote — 20 Dec 2026
