@@ -300,3 +300,33 @@ test("personal ladder coin pull accepts 50, 100, and 150 starting coins and reje
     await s.stop();
   }
 });
+
+test("member ladder source shows only the current run while preserving all-time results", async () => {
+  const server = await startServer();
+  try {
+    const cookie = await signup(server.origin, "ladder-cycle@example.com", "Ladder Cycle");
+    const post = (body) => fetch(server.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie, origin: server.origin, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    assert.equal((await post({ action: "start", stakePct: 1 })).status, 200);
+    assert.equal((await post({ action: "record", result: "WON", odds: 1.5 })).status, 200);
+    assert.equal((await post({ action: "record", result: "WON", odds: 1.5 })).status, 200);
+
+    const boards = await (await fetch(server.origin + "/api/public/leaderboards")).json();
+    const member = boards.ladderLeaders.find((row) => row.displayName === "Ladder Cycle");
+    assert.ok(member);
+    const getCard = () => fetch(server.origin + "/api/public/follow-card?id=" + encodeURIComponent(member.id)).then((res) => res.json());
+    const beforeReset = await getCard();
+    assert.deepEqual(beforeReset.ladderBets.map((row) => row.day), [1, 2]);
+
+    assert.equal((await post({ action: "reset" })).status, 200);
+    assert.equal((await post({ action: "record", result: "WON", odds: 1.5 })).status, 200);
+    const afterReset = await getCard();
+    assert.deepEqual(afterReset.ladderBets.map((row) => row.day), [1]);
+    assert.equal(afterReset.resultedBets.length, 3);
+  } finally {
+    await server.stop();
+  }
+});
