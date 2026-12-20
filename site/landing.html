@@ -6,7 +6,7 @@
   <script>
     (function () {
       var path = (location.pathname.replace(/\/+$/, "") || "/");
-      if (path === "/sign-in" || path === "/signup" || path === "/login") {
+      if (path === "/sign-in" || path === "/signup" || path === "/login" || path === "/reset-password") {
         document.documentElement.classList.add("ck-auth-focus");
       }
     })();
@@ -845,7 +845,36 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
                     <label>Password
                       <input name="password" type="password" autocomplete="current-password" minlength="8" required data-testid="account-password" />
                     </label>
+                    <p class="ck-acc-forgot-row" data-login-only>
+                      <button type="button" class="ck-acc-link" data-forgot-open data-testid="account-forgot">Forgot password?</button>
+                    </p>
                     <button class="ck-acc-submit" type="submit" data-testid="account-submit">Sign In</button>
+                  </form>
+                  <form data-forgot-form hidden>
+                    <label>Whop email address
+                      <input name="resetEmail" type="email" autocomplete="email" required data-testid="account-reset-email" />
+                    </label>
+                    <button class="ck-acc-submit" type="submit" data-testid="account-reset-send">Send reset link</button>
+                    <p class="ck-acc-forgot-row">
+                      <button type="button" class="ck-acc-link" data-forgot-back>Back to Sign In</button>
+                    </p>
+                  </form>
+                  <p class="ck-acc-msg" data-forgot-ok hidden role="status">If an account matches that email, we've sent a password reset link. Check your inbox and spam folder.</p>
+                  <form data-create-password-form hidden>
+                    <label>Username
+                      <input name="lockedUsername" readonly disabled data-locked-username data-testid="account-locked-username" />
+                    </label>
+                    <label>Email
+                      <input name="lockedEmail" type="email" readonly disabled data-locked-email data-testid="account-locked-email" />
+                    </label>
+                    <p class="ck-acc-lock-note">Your username is locked and stays the same.</p>
+                    <label>New password
+                      <input name="newPassword" type="password" autocomplete="new-password" minlength="8" required data-testid="account-new-password" />
+                    </label>
+                    <label>Confirm password
+                      <input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required data-testid="account-confirm-password" />
+                    </label>
+                    <button class="ck-acc-submit" type="submit" data-testid="account-create-password">Create Password</button>
                   </form>
                   <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
                   <p class="ck-acc-foot">Passwords are stored as a salted hash. Your saved bets and settings stay with your account.</p>

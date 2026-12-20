@@ -5423,6 +5423,8 @@ var ckUsersByName = new Map();
 var ckSessions = new Map();
 var ckRevokedSessions = new Set();
 var ckUserState = new Map();
+var ckPasswordResets = new Map();
+var ckPasswordResetInbox = [];
 var ckAccountsReady = Promise.resolve();
 function ckNormEmail(v) {
   const s = typeof v === "string" ? v.trim().toLowerCase() : "";
@@ -5564,6 +5566,14 @@ async function ckAccountsMigrateAndLoad(db) {
     updated_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (user_id, key)
   )`);
+  await db.query(`CREATE TABLE IF NOT EXISTS ck_password_resets (
+    token_hash text PRIMARY KEY,
+    user_id text NOT NULL,
+    expires_at timestamptz NOT NULL,
+    used_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`);
+  await db.query("CREATE INDEX IF NOT EXISTS ck_password_resets_user_idx ON ck_password_resets (user_id)");
   const users = await db.query("SELECT id, email, username, display_name, password_hash, role FROM ck_users");
   for (const r of users) {
     ckIndexUser({ id: r.id, email: r.email || "", username: r.username || "", displayName: r.display_name, passwordHash: r.password_hash, role: r.role || "member", avatar: ckNormAvatar(null) });
@@ -5578,6 +5588,10 @@ async function ckAccountsMigrateAndLoad(db) {
       ckUserState.set(r.user_id, bag);
     } catch (e) {
     }
+  }
+  const resets = await db.query("SELECT token_hash, user_id, EXTRACT(EPOCH FROM expires_at)::bigint AS exp, used_at FROM ck_password_resets WHERE used_at IS NULL AND expires_at > now()");
+  for (const r of resets) {
+    ckPasswordResets.set(r.token_hash, { tokenHash: r.token_hash, userId: r.user_id, expiresAt: Number(r.exp), usedAt: null });
   }
   console.log(`members accounts: loaded ${users.length} users, ${sessions.length} sessions`);
 }
@@ -6044,6 +6058,298 @@ async function handleLogin(req, cfg, nowSec) {
   const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
   return json4(200, { ok: true, user: pub, roles: pub.roles }, setCookie(token, ttl, req));
 }
+var CK_PASSWORD_RESET_OK = "If an account matches that email, we've sent a password reset link. Check your inbox and spam folder.";
+var ckPasswordResetBuckets = new Map();
+function ckPasswordResetTtlSec() {
+  const n = Number(process.env.PASSWORD_RESET_TTL_SEC);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 30 * 60;
+}
+function ckPasswordResetHash(raw) {
+  return blaHash("sha256").update(String(raw || ""), "utf8").digest("hex");
+}
+function ckHtmlEsc(value) {
+  return String(value || "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+function ckPasswordResetLimited(key, nowSec) {
+  const b = ckPasswordResetBuckets.get(key);
+  if (!b || b.resetAt <= nowSec) return false;
+  return b.count >= 5;
+}
+function ckPasswordResetHit(key, nowSec) {
+  const b = ckPasswordResetBuckets.get(key);
+  if (!b || b.resetAt <= nowSec) ckPasswordResetBuckets.set(key, { count: 1, resetAt: nowSec + 15 * 60 });
+  else b.count += 1;
+}
+function ckPasswordResetFrom() {
+  const raw = String(process.env.PASSWORD_RESET_FROM_EMAIL || "").trim();
+  const named = /^(.*)<([^>]+)>$/.exec(raw);
+  if (named) {
+    const address = ckNormEmail(named[2]) || "noreply@court-kingz.com";
+    const name = named[1].replace(/["']/g, "").trim() || "COURT KINGZ";
+    return { address, name, header: `${name} <${address}>` };
+  }
+  const address = ckNormEmail(raw) || "noreply@court-kingz.com";
+  return { address, name: "COURT KINGZ", header: `COURT KINGZ <${address}>` };
+}
+function ckPasswordResetOrigin(req, cfg) {
+  const fromCfg = String(cfg && cfg.origin || "").split(",")[0].trim().replace(/\/+$/, "");
+  if (fromCfg) return fromCfg;
+  const host = String(req?.headers?.get?.("x-forwarded-host") || req?.headers?.get?.("host") || "").split(",")[0].trim();
+  const proto = String(req?.headers?.get?.("x-forwarded-proto") || "https").split(",")[0].trim() || "https";
+  return host ? `${proto}://${host}` : "https://court-kingz.com";
+}
+function ckUsernameFromEmail(email) {
+  let base = String(email || "").split("@")[0].replace(/[^A-Za-z0-9_]/g, "").slice(0, 16);
+  if (base.length < 3) base = (base + "king").replace(/[^A-Za-z0-9_]/g, "").slice(0, 8) || "member";
+  let candidate = base.slice(0, 20);
+  let n = 1;
+  while (ckUsersByName.has(candidate.toLowerCase())) {
+    const suffix = String(n++);
+    candidate = base.slice(0, Math.max(1, 20 - suffix.length)) + suffix;
+  }
+  return candidate;
+}
+async function ckEnsureResetUser(email) {
+  const existingId = ckUsersByEmail.get(email);
+  if (existingId) return ckUsers.get(existingId) || null;
+  if (!await ckHasPaidMembership({ email, role: "member" })) return null;
+  const username = ckUsernameFromEmail(email);
+  const user = {
+    id: "user_" + blaRand(12).toString("hex"),
+    email,
+    username,
+    displayName: username,
+    avatar: ckNormAvatar(null),
+    passwordHash: await ckHashPassword(blaRand(24).toString("hex")),
+    role: ckRoleFor(email, username),
+    maxStakePct: 2
+  };
+  await ckSaveUser(user);
+  return user;
+}
+function ckPasswordResetEmailContent({ resetUrl, username, email }) {
+  const safeUrl = ckHtmlEsc(resetUrl);
+  const safeUser = ckHtmlEsc(username || "member");
+  const safeEmail = ckHtmlEsc(email || "");
+  const subject = "Create your COURT KINGZ password";
+  const text = [
+    "COURT KINGZ",
+    "EVERY GAME HAS A KING",
+    "",
+    "Create your password",
+    "",
+    "Tap the button in this email to create your COURT KINGZ password.",
+    "Your existing Whop username stays the same.",
+    "",
+    `Username: ${username || "member"}`,
+    `Email: ${email || ""}`,
+    "",
+    "1. Open the Create Password button.",
+    "2. Confirm your locked username and email.",
+    "3. Choose a new password and sign in.",
+    "",
+    resetUrl,
+    "",
+    "This link expires in 30 minutes and can be used once.",
+    "If you did not ask for this, you can ignore this email."
+  ].join("\n");
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:0;background:#06090e;color:#f8fafc;font-family:Inter,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#06090e;padding:28px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#0d131c;border:1px solid rgba(245,197,66,0.28);border-radius:22px;overflow:hidden;">
+        <tr><td style="padding:26px 28px 8px;text-align:center;">
+          <div style="font-size:28px;line-height:1;color:#f5c542;">♛</div>
+          <div style="margin-top:10px;letter-spacing:0.18em;font-weight:800;color:#f5c542;font-size:13px;">COURT KINGZ</div>
+          <div style="margin-top:4px;letter-spacing:0.16em;color:#c6c0ea;font-size:10px;">EVERY GAME HAS A KING</div>
+        </td></tr>
+        <tr><td style="padding:8px 28px 28px;">
+          <h1 style="margin:12px 0 10px;font-size:26px;line-height:1.2;color:#ffffff;">Create Password</h1>
+          <p style="margin:0 0 14px;color:#d6d3f0;font-size:15px;line-height:1.55;">Tap the button below to create your COURT KINGZ password. Your existing Whop username stays the same.</p>
+          <p style="margin:0 0 6px;color:#f5c542;font-size:12px;letter-spacing:0.12em;font-weight:800;">LOCKED ACCOUNT</p>
+          <p style="margin:0 0 16px;color:#f8fafc;font-size:14px;line-height:1.5;">Username: <strong>${safeUser}</strong><br>Email: <strong>${safeEmail}</strong></p>
+          <ol style="margin:0 0 22px;padding-left:18px;color:#d6d3f0;font-size:14px;line-height:1.6;">
+            <li>Tap <strong>Create Password</strong>.</li>
+            <li>Keep your locked username and email as they are.</li>
+            <li>Choose a new password, then sign in.</li>
+          </ol>
+          <p style="margin:0 0 22px;text-align:center;">
+            <a href="${safeUrl}" style="display:inline-block;background:#10b981;color:#042414;text-decoration:none;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;padding:14px 22px;border-radius:12px;">Create Password</a>
+          </p>
+          <p style="margin:0;color:#9d96cb;font-size:12px;line-height:1.5;">This link expires in 30 minutes and can be used once. If you did not ask for this email, you can ignore it.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+  return { subject, text, html };
+}
+async function ckPostJson(url, headers, body) {
+  const send = typeof globalThis.__ckPasswordResetFetch === "function" ? globalThis.__ckPasswordResetFetch : fetch;
+  const res = await send(url, { method: "POST", headers, body: JSON.stringify(body) });
+  return res;
+}
+async function ckSendPasswordResetEmail(message) {
+  if (String(process.env.PASSWORD_RESET_TEST_CAPTURE || "") === "1") {
+    ckPasswordResetInbox.push({ ...message, at: Date.now() });
+    return { ok: true, transport: "capture" };
+  }
+  if (typeof globalThis.__ckPasswordResetSend === "function") {
+    return globalThis.__ckPasswordResetSend(message);
+  }
+  const from = ckPasswordResetFrom();
+  const accountId = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+  const cfToken = String(process.env.CLOUDFLARE_EMAIL_API_TOKEN || "").trim();
+  if (accountId && cfToken) {
+    const url = String(process.env.CLOUDFLARE_EMAIL_API_URL || "").trim() || `https://api.cloudflare.com/client/v4/accounts/${accountId}/email/sending/send`;
+    const res = await ckPostJson(url, { Authorization: "Bearer " + cfToken, "Content-Type": "application/json" }, {
+      from: { address: from.address, name: from.name },
+      to: [message.to],
+      subject: message.subject,
+      html: message.html,
+      text: message.text
+    });
+    if (!res.ok) console.error("[auth] Password reset email failed: Cloudflare Email Sending HTTP " + res.status);
+    return { ok: res.ok, transport: "cloudflare" };
+  }
+  const webhook = String(process.env.CLOUDFLARE_EMAIL_WEBHOOK_URL || "").trim();
+  if (webhook) {
+    const headers = { "Content-Type": "application/json" };
+    const secret = String(process.env.CLOUDFLARE_EMAIL_WEBHOOK_SECRET || "").trim();
+    if (secret) headers.Authorization = "Bearer " + secret;
+    const res = await ckPostJson(webhook, headers, {
+      to: message.to,
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+      from: from.header
+    });
+    if (!res.ok) console.error("[auth] Password reset email failed: Cloudflare email webhook HTTP " + res.status);
+    return { ok: res.ok, transport: "cloudflare-webhook" };
+  }
+  const resend = String(process.env.RESEND_API_KEY || "").trim();
+  if (resend) {
+    const url = String(process.env.RESEND_API_URL || "").trim() || "https://api.resend.com/emails";
+    const res = await ckPostJson(url, { Authorization: "Bearer " + resend, "Content-Type": "application/json" }, {
+      from: from.header,
+      to: [message.to],
+      subject: message.subject,
+      html: message.html,
+      text: message.text
+    });
+    if (!res.ok) console.error("[auth] Password reset email failed: Resend HTTP " + res.status);
+    return { ok: res.ok, transport: "resend" };
+  }
+  console.warn("[auth] Password reset email skipped: RESEND_API_KEY not configured");
+  return { ok: false, skipped: true };
+}
+async function ckStorePasswordReset(userId, tokenHash, expiresAt) {
+  for (const [hash, row] of ckPasswordResets) {
+    if (row.userId === userId && !row.usedAt) {
+      row.usedAt = Math.floor(Date.now() / 1000);
+      ckPasswordResets.set(hash, row);
+      await ckDbQuery("UPDATE ck_password_resets SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL", [hash]);
+    }
+  }
+  const rec = { tokenHash, userId, expiresAt, usedAt: null };
+  ckPasswordResets.set(tokenHash, rec);
+  await ckDbQuery(
+    "INSERT INTO ck_password_resets (token_hash, user_id, expires_at) VALUES ($1,$2,to_timestamp($3)) ON CONFLICT (token_hash) DO UPDATE SET user_id = EXCLUDED.user_id, expires_at = EXCLUDED.expires_at, used_at = NULL",
+    [tokenHash, userId, expiresAt]
+  );
+}
+async function ckLoadPasswordReset(tokenHash) {
+  const local = ckPasswordResets.get(tokenHash);
+  if (local) return local;
+  const rows = await ckDbQuery("SELECT token_hash, user_id, EXTRACT(EPOCH FROM expires_at)::bigint AS exp, EXTRACT(EPOCH FROM used_at)::bigint AS used FROM ck_password_resets WHERE token_hash = $1", [tokenHash]);
+  const r = rows && rows[0];
+  if (!r) return null;
+  const rec = { tokenHash: r.token_hash, userId: r.user_id, expiresAt: Number(r.exp), usedAt: r.used ? Number(r.used) : null };
+  ckPasswordResets.set(tokenHash, rec);
+  return rec;
+}
+function ckPasswordResetUsable(rec, nowSec) {
+  return !!(rec && !rec.usedAt && rec.expiresAt > nowSec && ckUsers.get(rec.userId));
+}
+async function handleForgotPassword(req, cfg, nowSec) {
+  if (req.method !== "POST") return json4(405, { error: "POST only" });
+  if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
+  const ip = clientKey(req);
+  const b = await req.json().catch(() => null);
+  const email = ckNormEmail(b && b.email);
+  if (ckPasswordResetLimited("ip:" + ip, nowSec) || (email && ckPasswordResetLimited("email:" + email, nowSec))) {
+    return json4(429, { error: "Too many attempts. Try again later." });
+  }
+  ckPasswordResetHit("ip:" + ip, nowSec);
+  if (email) ckPasswordResetHit("email:" + email, nowSec);
+  if (email) {
+    try {
+      const user = await ckEnsureResetUser(email);
+      if (user && user.email) {
+        const rawToken = blaRand(32).toString("hex");
+        const tokenHash = ckPasswordResetHash(rawToken);
+        const expiresAt = nowSec + ckPasswordResetTtlSec();
+        await ckStorePasswordReset(user.id, tokenHash, expiresAt);
+        const resetUrl = `${ckPasswordResetOrigin(req, cfg)}/sign-in?reset_token=${rawToken}`;
+        const content = ckPasswordResetEmailContent({ resetUrl, username: user.username || user.displayName, email: user.email });
+        await ckSendPasswordResetEmail({ to: user.email, resetUrl, rawToken, ...content });
+      }
+    } catch (e) {
+      console.error("[auth] Password reset request failed:", e && e.message);
+    }
+  }
+  return json4(200, { ok: true, message: CK_PASSWORD_RESET_OK });
+}
+async function handleResetPasswordInspect(req, nowSec) {
+  if (req.method !== "GET") return json4(405, { error: "GET only" });
+  const token = String(new URL(req.url).searchParams.get("token") || new URL(req.url).searchParams.get("reset_token") || "").trim();
+  const rec = token ? await ckLoadPasswordReset(ckPasswordResetHash(token)) : null;
+  if (!ckPasswordResetUsable(rec, nowSec)) return json4(200, { valid: false });
+  const user = ckUsers.get(rec.userId);
+  return json4(200, { valid: true, username: user.username || user.displayName || "", email: user.email || "" });
+}
+async function handleResetPassword(req, cfg, nowSec) {
+  if (req.method === "GET") return handleResetPasswordInspect(req, nowSec);
+  if (req.method !== "POST") return json4(405, { error: "GET or POST only" });
+  if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
+  const ip = clientKey(req);
+  if (ckPasswordResetLimited("reset:" + ip, nowSec)) return json4(429, { error: "Too many attempts. Try again later." });
+  const b = await req.json().catch(() => null);
+  const token = b && typeof (b.token || b.reset_token) === "string" ? String(b.token || b.reset_token).trim() : "";
+  const password = b && typeof b.password === "string" ? b.password : "";
+  const confirm = b && typeof (b.confirmPassword || b.confirm) === "string" ? String(b.confirmPassword || b.confirm) : password;
+  if (password.length < 8) return json4(400, { error: "Password must be at least 8 characters." });
+  if (password.length > 200) return json4(400, { error: "Password is too long." });
+  if (password !== confirm) return json4(400, { error: "Passwords do not match." });
+  const rec = token ? await ckLoadPasswordReset(ckPasswordResetHash(token)) : null;
+  if (!ckPasswordResetUsable(rec, nowSec)) {
+    ckPasswordResetHit("reset:" + ip, nowSec);
+    return json4(400, { error: "This reset link is invalid or has expired." });
+  }
+  const user = ckUsers.get(rec.userId);
+  user.passwordHash = await ckHashPassword(password);
+  await ckSaveUser(user);
+  rec.usedAt = nowSec;
+  ckPasswordResets.set(rec.tokenHash, rec);
+  await ckDbQuery("UPDATE ck_password_resets SET used_at = to_timestamp($2) WHERE token_hash = $1", [rec.tokenHash, nowSec]);
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32) return json4(200, { ok: true });
+  if (!await ckHasPaidMembership(user)) return json4(200, { ok: true, membershipRequired: true });
+  const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
+  const pub = ckPublicUser(user);
+  const session = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
+  return json4(200, { ok: true, user: pub, roles: pub.roles }, setCookie(session, ttl, req));
+}
+function handlePasswordResetTestInbox(req) {
+  if (String(process.env.PASSWORD_RESET_TEST_CAPTURE || "") !== "1") return json4(404, { error: "not found" });
+  if (req.method !== "GET") return json4(405, { error: "GET only" });
+  return json4(200, {
+    ok: true,
+    emails: ckPasswordResetInbox.map((row) => ({ to: row.to, subject: row.subject, text: row.text, html: row.html, resetUrl: row.resetUrl, rawToken: row.rawToken })),
+    tokens: [...ckPasswordResets.values()].map((row) => ({ tokenHash: row.tokenHash, userId: row.userId, expiresAt: row.expiresAt, usedAt: row.usedAt }))
+  });
+}
 async function authRoute(req, route, cfg, f, nowSec) {
   if (route === "session") {
     const s2 = await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec);
@@ -6067,6 +6373,9 @@ async function authRoute(req, route, cfg, f, nowSec) {
   if (route === "auth/signup") return handleSignup(req, cfg, nowSec);
   if (route === "auth/login") return handleLogin(req, cfg, nowSec);
   if (route === "auth/test-login") return handleTestLogin(req, cfg, nowSec);
+  if (route === "auth/forgot-password") return handleForgotPassword(req, cfg, nowSec);
+  if (route === "auth/reset-password") return handleResetPassword(req, cfg, nowSec);
+  if (route === "auth/forgot-password/test-inbox") return handlePasswordResetTestInbox(req);
   return null;
 }
 async function userFrom(req, cfg, nowSec) {
@@ -6528,7 +6837,11 @@ async function servePublicPage(req, res, head) {
   if (clean === "/membership/checkout/trial-24h" || clean === "/membership/checkout/trial") return redirectPublic(res, ckMembershipCheckoutUrl("trial-24h"));
   if (clean === "/membership/checkout/season") return redirectPublic(res, ckMembershipCheckoutUrl("season"));
   if (clean === "/sign-in" || clean === "/signup") {
-    if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
+    const resetToken = u.searchParams.get("reset_token") || u.searchParams.get("token");
+    if (!resetToken && await signedInMember(req)) return redirectPublic(res, "/dashboard");
+    return serveStatic("/landing.html", req, res, head);
+  }
+  if (clean === "/reset-password") {
     return serveStatic("/landing.html", req, res, head);
   }
   if (clean === "/dashboard" || clean.startsWith("/dashboard/") || clean === "/index.html") {
