@@ -236,7 +236,7 @@
       return;
     }
 
-    if (title) title.textContent = "Tiffany AI picks · Days 1–10";
+    if (title) title.textContent = "AI Tiffany Rocket Ladder Props · Days 1–10";
     if (help) help.textContent = "All ten days stay visible. Published picks and results appear in their day; missing days stay clearly marked.";
     const official = await json("/api/ladder/official");
     if (revision !== ladderDaysReadRevision) return;
