@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {trackerCircle,liveTrackerProjection,selectedTvPicks} from '../site/tv-tracker/ui.mjs';
+import {trackerCircle,liveTrackerProjection,selectedTvPicks,parseTvPick,tvPickGame} from '../site/tv-tracker/ui.mjs';
 const now=Date.parse('2026-12-11T01:30:00Z');
 const row={phase:'live',state:'tracking',source:'balldontlie',observedAt:new Date(now).toISOString(),actual:2};
 test('verified exact live milestones turn green while live, not final',()=>{
@@ -31,4 +31,11 @@ test('My Bets shows only selections from AI Watching or Today’s Picks',()=>{
  const actual=selectedTvPicks([{...p,src:'watch',stake:50,odds:3},{...p,key:'fixture2',src:'pick'},{...p,src:'manual'},{...p,src:'watch',ticked:false}]);
  assert.deepEqual(actual.map(x=>x.source),['AI Watching','Today’s Picks']);
  assert.ok(actual.every(x=>!('stake' in x)&&!('odds' in x)));
+});
+test('My Bets circles accept stored market codes and display tip strings',()=>{
+ assert.deepEqual(parseTvPick({player:'Example Player',market:'FG2A',side:'over',line:'Over 3.5',lineNum:3.5}),{playerName:'Example Player',market:'FG2A',side:'over',line:3.5});
+ assert.equal(parseTvPick({player:'Example Player',market:'Two-point attempts',side:'over',line:'Over 3.5',lineNum:3.5}).market,'FG2A');
+ const live=[{id:'901234567',away:'AAA',home:'BBB',start:'2026-12-20T05:30:00.000Z'}];
+ assert.equal(tvPickGame({tip:'Sun 20 Dec · 5:30pm AEDT',game:'AAA @ BBB'},live).id,'901234567');
+ assert.equal(tvPickGame({tip:'2026-12-20T05:30:00.000Z',game:'AAA @ BBB'},live).id,'901234567');
 });

@@ -1,11 +1,15 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 20 Dec 2026 (TV Mode Pair a phone for signed-in members). Keep this file current: update it in the same PR as your change.
+Last updated: 20 Dec 2026 (TV Mode phone remote, View 2 Ladder Split, auto-confirm pairing). Keep this file current: update it in the same PR as your change.
 
-## TV Mode Pair a phone — 20 Dec 2026
+## TV Mode Pair a phone and Phone Remote — 20 Dec 2026
 
 - Signed-in members open TV Mode at `/live?tv=1`. Signed-out visitors still get `302` to `/sign-in`. There is no signed-out `/test-login` page.
 - **Pair a phone** sits in the existing TV Mode prop-list section. It shows an eight-digit code and QR for `/tv-connect`. The phone page is a public shell; pairing APIs still require the same paid member session.
+- After the signed-in phone submits the TV code, the server auto-confirms the same-member pairing. The TV does not show a **Confirm phone** second press.
+- Once paired, the entire TV pairing box hides. Disconnect happens only from `/tv-connect`. After a phone disconnect, the TV pairing box returns. The paired cookie and room stay in place across reloads until that disconnect.
+- TV Mode views are numbered **1 Slip, 2 Ladder, 3 Grid, 4 Focus, 5 Split, 6 Multi**. View 2 is the Ladder Split: live game box beside the Rocket Ladder Challenge panel.
+- After pairing, `/tv-connect` shows a Phone Remote for views 1–6, Small/Medium/Large, Refresh, Fullscreen, Exit TV Mode, NBA League Pass / Prime Video (companion window, box scores stay on the TV), Arena/Pro/Glass, sleep timer, HIT sound, and Quick-slip. Official streams are not embedded in cross-origin iframes. Remote fullscreen is best-effort and falls back to a TV fill layout when the browser blocks `requestFullscreen()`.
 - Pairing is enabled when `CK_TV_PAIRING` is unset or any value other than `0`. Set `CK_TV_PAIRING=0` to hide Pair a phone and return `404` for `/tv-connect`. Existing `SITE_ORIGIN` stays the advertised QR origin.
 - Runtime packages `qrcode` and `ws` are vendored under `node_modules` because the Render build command is `echo prebuilt` and does not run `npm install`.
 - Whop sign-in, Days 1–4 HIT Rocket Ladder legs, Challenge Center, Leaderboard, and Settings stay unchanged.
