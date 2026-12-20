@@ -9,6 +9,14 @@ Last updated: 20 Dec 2026 (Landing Level 1–10 card grid and Challenge Center N
 - `/challenge-center` no longer shows the **Rocket Ladder NFT Card Prizes** banner (heading plus the Level 5 unlock copy and Level 1 start note). The NFT prize swipe deck under that banner stays, and `/bot` still shows **AI Tiffany NFT Card Prizes**.
 - AI Tiffany’s published Days 1–4 HIT Rocket Ladder legs, leaderboards, nav, Whop sign-in, and server-side ladder scoring are unchanged.
 
+Last updated: 20 Dec 2026 (Challenge Center compact leaderboards show Top 15). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center Top 15 preview — 20 Dec 2026
+
+- `/challenge-center` compact Rocket Ladder and Professional Bettors leaderboard previews show **Top 15** rows. The heading reads `Top 15 preview`.
+- Landing `/` and `/bot` keep their compact **Top 5** previews. `/leaderboard` stays the full scrollable page.
+- AI Tiffany Days 1–4 HIT legs, the signed-in Challenge Center coin balance from the account bankroll, Whop sign-in, TV Mode pairing, and nav stay unchanged.
+
 Last updated: 20 Dec 2026 (TV Mode phone remote, View 2 Ladder Split, auto-confirm pairing). Keep this file current: update it in the same PR as your change.
 
 ## TV Mode Pair a phone and Phone Remote — 20 Dec 2026

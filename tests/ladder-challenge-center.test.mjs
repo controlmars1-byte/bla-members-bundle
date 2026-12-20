@@ -80,6 +80,13 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /Rocket Ladder Leaderboard/);
   assert.match(html, /Active Climbers/);
   assert.match(html, /Top 10 All-Time Finishers/);
+  assert.match(html, /Top 15 preview/);
+  assert.doesNotMatch(html, /Top 5 preview/);
+  assert.match(html, /data-lb-tab="rocket"/);
+  assert.match(html, /data-lb-tab="pro"/);
+  assert.match(html, /Professional Bettors/);
+  assert.match(html, /id="challenge-rocket-lb"/);
+  assert.match(html, /id="challenge-pro-lb"/);
   assert.match(html, /member-drawer/);
   assert.doesNotMatch(html, /Next Auto-Prepared Ladder Slip/);
   assert.doesNotMatch(html, /auto-slip-card/);
@@ -87,6 +94,18 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.doesNotMatch(html, /Rocket Ladder NFT Card Prizes/);
   assert.match(html, /id="level-cards"/);
   assert.match(html, /\/gemini\/challenge-ladder\.js/);
+});
+
+test("challenge center compact leaderboards preview Top 15 while Bot stays Top 5", () => {
+  const preview = readFileSync(join(ROOT, "site/gemini/ck-leaderboard-preview.js"), "utf8");
+  const bot = readFileSync(join(ROOT, "site/bot.html"), "utf8");
+  const landingJs = readFileSync(join(ROOT, "site/landing.js"), "utf8");
+  assert.match(preview, /rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 15/);
+  assert.match(preview, /rocket: "bot-rocket-lb", pro: "bot-pro-lb", limit: 5/);
+  assert.match(preview, /limit: job\.limit/);
+  assert.match(bot, /Top 5 preview/);
+  assert.doesNotMatch(bot, /Top 15 preview/);
+  assert.match(landingJs, /limit: 5/);
 });
 
 test("official Rocket Ladder is Level 5 with last 3 Ai_Tiffany props and pending picks", async () => {
