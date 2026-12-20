@@ -48,7 +48,8 @@ window.readGhostSmoke=()=>({sceneGhost:scene.getObjectByName("Personal best ghos
       args:["--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"],
     });
     for (const [mode,viewport] of [["desktop",{width:1130,height:750}],["phone-sized",{width:390,height:740}]]) {
-      const context=await browser.newContext({viewport,isMobile:mode!=="desktop",hasTouch:mode!=="desktop"});
+      const context=await browser.newContext({viewport,isMobile:mode!=="desktop",hasTouch:mode!=="desktop",
+        reducedMotion:mode==="desktop"?"no-preference":"reduce"});
       if (process.env.THREE_VENDOR) await context.route("https://cdn.jsdelivr.net/npm/three@0.170.0/**",async route=>{
         const sub=route.request().url().split("@0.170.0/")[1];
         const file=sub==="build/three.module.js"?"three.module.js":sub;
@@ -78,6 +79,8 @@ window.readGhostSmoke=()=>({sceneGhost:scene.getObjectByName("Personal best ghos
       assert.equal(normal.sceneGhost,false);
       assert.equal(Number(normal.standardBest),normal.finish);
       assert.match(await page.locator("#ov-kicker").textContent(),/SOLO TIME TRIAL/);
+      const toast=page.locator("#ghost-saved-toast"), status=page.locator("#ghost-saved-status");
+      assert.equal(await toast.isVisible(),false);
       if (mode==="desktop") await option.check(); else await option.tap();
       assert.equal(await option.isChecked(),true);
       assert.match(await page.locator("#ghost-practice-hint").textContent(),/Finish a run/);
@@ -92,6 +95,13 @@ window.readGhostSmoke=()=>({sceneGhost:scene.getObjectByName("Personal best ghos
       assert.match(await page.locator("#ov-kicker").textContent(),/GHOST PRACTICE/);
       assert.equal(JSON.parse(result.saved).key.seed,result.seed);
       assert.match(await page.locator("#ov-title").textContent(),/New best/);
+      assert.equal(await toast.isVisible(),true);
+      assert.equal(await toast.textContent(),"New ghost saved");
+      assert.equal(await status.textContent(),"New ghost saved");
+      assert.equal(await status.getAttribute("role"),"status");
+      assert.equal(await toast.evaluate(node=>getComputedStyle(node).animationName),"none");
+      const toastBox=await toast.boundingBox(), startBox=await page.locator("#btn-start").boundingBox();
+      assert.ok(toastBox.y+toastBox.height<=startBox.y,"toast must not overlap result controls");
       await page.reload();
       await page.waitForFunction(()=>typeof window.readGhostSmoke==="function");
       if (mode==="desktop") await option.check(); else await option.tap();
@@ -102,8 +112,15 @@ window.readGhostSmoke=()=>({sceneGhost:scene.getObjectByName("Personal best ghos
       assert.equal(replay.seed,result.seed);
       assert.equal(replay.sceneGhost,true);
       assert.equal(replay.saved,result.saved);
+      const tie=await page.evaluate(()=>{
+        for(let i=0;i<200&&window.readGhostSmoke().phase!=="finished";i++)window.tickGhostSmoke(60);
+        return window.readGhostSmoke();
+      });
+      assert.equal(tie.finish,result.finish);
+      assert.equal(await toast.isVisible(),false);
+      assert.equal(await status.textContent(),"");
       assert.deepEqual(errors,[]);
-      console.log(JSON.stringify({mode,normalFinish:normal.finish,finish:result.finish,seed:result.seed,soloRecordPreserved:result.standardBest===normal.standardBest,ghostRendered:replay.sceneGhost,progress:replay.progress,errors}));
+      console.log(JSON.stringify({mode,normalFinish:normal.finish,finish:result.finish,seed:result.seed,soloRecordPreserved:result.standardBest===normal.standardBest,ghostRendered:replay.sceneGhost,progress:replay.progress,firstToast:true,tieToast:false,errors}));
       await context.close();
     }
   } finally {
