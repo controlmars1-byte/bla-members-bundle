@@ -495,7 +495,12 @@ test("landing AI bet-prep section explains Grok, ChatGPT, and Claude, with a 3-s
   assert.match(html, /The Complete <span class="text-emerald-gradient">Court Kingz<\/span> Ecosystem/);
   assert.match(html, /Top 5 Leaderboards/);
   assert.match(html, /Start Your <span class="text-gold-gradient">NBA Ladder Challenge<\/span>/);
-  assert.match(html, /Level 10 target/);
-  assert.match(html, /10,000\+ coins/);
-  assert.match(html, /Turn 10,000 coins into real money/);
+  assert.match(html, /Start with/);
+  assert.match(html, /100 coins/);
+  assert.match(html, /Level 10 Target/);
+  assert.match(html, /10,000 Coins/);
+  assert.match(html, /Use Bot/);
+  assert.match(html, /Turn 10,000 Coins into Dollars/);
+  assert.doesNotMatch(html, />Progression</);
+  assert.doesNotMatch(html, /Turn 10,000 coins into real money/);
 });
