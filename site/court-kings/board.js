@@ -42,7 +42,7 @@ import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stat
 import { partitionPregameTopGroup } from './top-group.mjs?v=consolidated-7';
 import { getCourtKingsSlipController } from './slip-drawer.js';
 import { renderPropScorecardHtml } from './scorecard.js?v=market-results-2';
-import { meshyHeadFor } from './meshy-heads.mjs?v=1';
+import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 
 const WATCHLIST_KEY = 'ck.stats.watchlist.v1';
 const LOCAL_LIST_KEY = 'ck.universal.props.v1';
