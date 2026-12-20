@@ -28,7 +28,7 @@
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (!key || !STATE_PREFIX.test(key) || SKIP_KEY.test(key) || key === LOCAL_SNAP) continue;
+        if (!key || !STATE_PREFIX.test(key) || SKIP_KEY.test(key) || key === LOCAL_SNAP || key === "npb.mb.style") continue;
         const val = localStorage.getItem(key);
         if (typeof val === "string") out[key] = val;
       }
@@ -41,7 +41,7 @@
     applying = true;
     try {
       for (const [key, val] of Object.entries(state)) {
-        if (!STATE_PREFIX.test(key) || SKIP_KEY.test(key)) continue;
+        if (!STATE_PREFIX.test(key) || SKIP_KEY.test(key) || key === "npb.mb.style") continue;
         localStorage.setItem(key, typeof val === "string" ? val : JSON.stringify(val));
       }
     } catch (e) {}
@@ -253,6 +253,16 @@
 
   async function afterAuth() {
     const local = readSnap();
+    const owner = session?.id;
+    if (owner && window.CKDashboardStyle) {
+      const confirmStyle = (record, writable) => {
+        if (session?.id === owner) window.CKDashboardStyle.hydrate(owner, record, writable);
+      };
+      void cookieJson("/api/account/visual-style").then(
+        got => confirmStyle(got.json.current, got.ok && got.json.writable === true),
+        () => confirmStyle(null, false)
+      );
+    }
     const got = await cookieJson("/api/account/state");
     const server = got.ok ? got.json.state || {} : {};
     applyState(server);
@@ -286,6 +296,7 @@
       const url = String(args[0] && args[0].url ? args[0].url : args[0] || "");
       if (url.includes("/api/auth/logout") && res.ok) {
         session = null;
+        window.CKDashboardStyle?.signOut();
         gateHeaderBell(false);
         location.assign("/");
       }
@@ -319,6 +330,7 @@
       await afterAuth();
     } else {
       session = null;
+      window.CKDashboardStyle?.signOut();
       gateHeaderBell(false);
       if (memberApp) {
         location.replace("/sign-in");

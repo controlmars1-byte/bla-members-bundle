@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 // render/blobs-shim.ts
 import { gunzipSync, gzipSync } from "node:zlib";
-import { readFileSync as blaReadFileSync, writeFileSync as blaWriteFileSync, renameSync as blaRenameSync, statSync as blaStatSync } from "node:fs";
+import { readFileSync as blaReadFileSync, writeFileSync as blaWriteFileSync, renameSync as blaRenameSync, statSync as blaStatSync, closeSync, fsyncSync, mkdirSync, openSync, unlinkSync } from "node:fs";
 function loadSeed() {
   const raw = process.env.DATA_SEED;
   if (!raw) return null;
@@ -4630,8 +4630,23 @@ async function handle(req, deps) {
     await ckSaveUser(acct);
     return json2(200, { ok: true });
   }
+  if (route === "account/visual-style") {
+    if (m !== "GET" && m !== "PUT") return deny(405, "GET or PUT only");
+    try {
+      if (m === "GET") return ckVisualStyleJson(200, await ckReadVisualStyle(user.id, kv2));
+      if ((req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() !== "application/json") return deny(415, "JSON required");
+      const input = await body(req);
+      if (!ckValidVisualStyleChange(input)) return deny(400, "A style, current revision, and operation ID are required.");
+      const result = await ckCompareVisualStyle(user.id, kv2, input);
+      return ckVisualStyleJson(result.saved ? 200 : 409, result.current);
+    } catch (e) {
+      return ckVisualStyleJson(503, null);
+    }
+  }
   if (route === "account/state" || route === "account/sync") {
-    if (route === "account/state" && m === "GET") return json2(200, { ok: true, state: ckReadState(user.id) });
+    if (route === "account/state" && m === "GET") {
+      return json2(200, { ok: true, state: ckReadState(user.id) });
+    }
     if (m !== "PUT" && m !== "POST") return deny(405, "GET, PUT or POST only");
     if ((req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase() !== "application/json") return deny(415, "JSON required");
     const b = await body(req);
@@ -5700,6 +5715,8 @@ function ckCleanState(input) {
 async function ckWriteState(userId, patch, { mergeMissing = false } = {}) {
   const cur = { ...(ckUserState.get(userId) || {}) };
   const clean = ckCleanState(patch);
+  // The guarded account/visual-style endpoint is the only writer of this preference.
+  delete clean[CK_VISUAL_STYLE];
   for (const [k, v] of Object.entries(clean)) {
     if (mergeMissing && Object.prototype.hasOwnProperty.call(cur, k)) continue;
     cur[k] = v;
@@ -5729,6 +5746,170 @@ function ckReadState(userId) {
   }
   return {};
 }
+// Dashboard presentation only. The legacy whole-account snapshot is never a
+// writer of this revisioned member preference. Existing auth/CSRF checks above
+// continue to own the member ID; no identity is accepted in the request body.
+const CK_VISUAL_STYLE = "npb.mb.style";
+const ckVisualStyleAllowed = (value) => typeof value === "string" && /^[gfdcn]$/.test(value);
+const ckVisualStyleOperation = (value) => typeof value === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
+const ckVisualStyleWritable = () => process.env.DATABASE_URL ? blaDbOn : blaFileOn;
+function ckValidVisualStyleChange(input) {
+  return input && typeof input === "object" && Object.keys(input).length === 3 &&
+    ckVisualStyleAllowed(input.style) && Number.isSafeInteger(input.revision) &&
+    input.revision >= 0 && input.revision < Number.MAX_SAFE_INTEGER &&
+    ckVisualStyleOperation(input.operation);
+}
+function ckVisualStyleJson(status, current) {
+  return new Response(JSON.stringify({ ok: status === 200, current, writable: ckVisualStyleWritable() }),
+    { status, headers: { "content-type": "application/json", "cache-control": "private, no-store" } });
+}
+const ckVisualStyleDbKey = (owner) => "account/visual-style/" + owner;
+// The generic KV worker owns a connection that opens multi-query transactions.
+// A style write must not return that transaction's uncommitted result. Keep one
+// lazy, separately serialized connection using the already configured database.
+let ckVisualStyleDb = null, ckVisualStyleDbOpen = null, ckVisualStyleDbPending = 0;
+let ckVisualStyleDbTail = Promise.resolve();
+function ckConnectVisualStyle() {
+  if (ckVisualStyleDb && !ckVisualStyleDb.dead) return Promise.resolve(ckVisualStyleDb);
+  if (!ckVisualStyleDbOpen) {
+    const next = new BlaPg(blaDbUrl);
+    ckVisualStyleDbOpen = next.open().then(
+      () => (ckVisualStyleDb = next),
+      err => { next.close(); throw err; }
+    ).finally(() => { ckVisualStyleDbOpen = null; });
+  }
+  return ckVisualStyleDbOpen;
+}
+function ckWaitVisualStyle(task, signal) {
+  return new Promise((resolve, reject) => {
+    const expired = () => reject(signal.reason);
+    if (signal.aborted) expired();
+    else signal.addEventListener("abort", expired, { once: true });
+    task.then(
+      value => { signal.removeEventListener("abort", expired); resolve(value); },
+      err => { signal.removeEventListener("abort", expired); reject(err); }
+    );
+  });
+}
+function ckQueryVisualStyle(sql, params, write = false) {
+  if (ckVisualStyleDbPending >= 32) return Promise.reject(new Error("Visual style database busy"));
+  ++ckVisualStyleDbPending;
+  const signal = AbortSignal.timeout(3500);
+  const run = ckVisualStyleDbTail.then(async () => {
+    signal.throwIfAborted();
+    if (!blaDbOn || !blaDbUrl) throw new Error("Visual style database unavailable");
+    const db = await ckWaitVisualStyle(ckConnectVisualStyle(), signal);
+    signal.throwIfAborted();
+    const cancel = () => db.sock?.destroy(new Error("Visual style database timed out"));
+    signal.addEventListener("abort", cancel, { once: true });
+    try {
+      if (!write) return await db.query(sql, params);
+      await db.query("BEGIN");
+      try {
+        await db.query("SET LOCAL synchronous_commit = on");
+        await db.query("SET LOCAL lock_timeout = '1500ms'");
+        await db.query("SET LOCAL statement_timeout = '2500ms'");
+        const rows = await db.query(sql, params);
+        await db.query("COMMIT");
+        return rows;
+      } catch (err) {
+        try { await db.query("ROLLBACK"); }
+        catch { db.close(); ckVisualStyleDb = null; }
+        throw err;
+      }
+    } finally {
+      signal.removeEventListener("abort", cancel);
+    }
+  });
+  ckVisualStyleDbTail = run.then(() => { --ckVisualStyleDbPending; }, () => { --ckVisualStyleDbPending; });
+  return ckWaitVisualStyle(run, signal);
+}
+const ckVisualStyleDir = () => path.join(BLA_DATA_DIR, "account-visual-style");
+const ckVisualStyleFile = (owner) => path.join(ckVisualStyleDir(), Buffer.from(owner).toString("base64url") + ".json");
+function ckDecodeVisualStyle(bytes) {
+  const row = JSON.parse(bytes);
+  if (!row || !ckVisualStyleAllowed(row.style) || !ckVisualStyleOperation(row.operation) || !Number.isSafeInteger(row.revision) || row.revision < 1) throw new Error("Unreadable visual style record");
+  return row;
+}
+function ckReadVisualStyleFile(owner, confirm = false) {
+  let record;
+  try { record = ckDecodeVisualStyle(blaReadFileSync(ckVisualStyleFile(owner), "utf8")); }
+  catch (e) { if (e?.code === "ENOENT") return null; throw e; }
+  // A read may confirm an interrupted request only after its entry is synced.
+  // File contents were fsynced before the atomic rename by the writer.
+  if (confirm) {
+    ckFsyncVisualDirectory(ckVisualStyleDir());
+    ckFsyncVisualDirectory(BLA_DATA_DIR);
+  }
+  return record;
+}
+async function ckLegacyVisualStyle(owner, kv2) {
+  const prior = ckReadState(owner)[CK_VISUAL_STYLE];
+  const member = await kv2.get(K.member(owner));
+  const home = member?.prefs?.style;
+  const style = prior === "n" ? prior : ckVisualStyleAllowed(home) ? home : ckVisualStyleAllowed(prior) ? prior : "g";
+  return { style, revision: 0, operation: null };
+}
+async function ckReadVisualStyle(owner, kv2) {
+  if (process.env.DATABASE_URL) {
+    const rows = await ckQueryVisualStyle("SELECT value::text AS value FROM bla_kv WHERE key = $1", [ckVisualStyleDbKey(owner)]);
+    return rows.length ? ckDecodeVisualStyle(rows[0].value) : ckLegacyVisualStyle(owner, kv2);
+  }
+  if (blaFileOn) return ckReadVisualStyleFile(owner, true) || ckLegacyVisualStyle(owner, kv2);
+  return ckLegacyVisualStyle(owner, kv2);
+}
+function ckSameVisualStyleWrite(current, input) {
+  return current.revision === input.revision + 1 && current.operation === input.operation && current.style === input.style;
+}
+function ckFsyncVisualDirectory(directory) {
+  const fd = openSync(directory, "r");
+  try { fsyncSync(fd); } finally { closeSync(fd); }
+}
+async function ckCompareVisualStyle(owner, kv2, input) {
+  const next = { style: input.style, operation: input.operation, revision: input.revision + 1 };
+  if (process.env.DATABASE_URL) {
+    const key = ckVisualStyleDbKey(owner);
+    // One atomic PostgreSQL statement verifies the old revision and commits
+    // the new value. No generic KV queue or in-memory fallback acknowledges it.
+    const rows = input.revision === 0
+      ? await ckQueryVisualStyle("INSERT INTO bla_kv (key,value) VALUES ($1,$2::jsonb) ON CONFLICT (key) DO NOTHING RETURNING value::text AS value", [key,JSON.stringify(next)], true)
+      : await ckQueryVisualStyle("UPDATE bla_kv SET value=$2::jsonb,updated_at=now() WHERE key=$1 AND value->>'revision'=$3::text RETURNING value::text AS value", [key,JSON.stringify(next),String(input.revision)], true);
+    if (rows.length) return { saved: true, current: ckDecodeVisualStyle(rows[0].value) };
+    const current = await ckReadVisualStyle(owner, kv2);
+    return { saved: ckSameVisualStyleWrite(current, input), current };
+  }
+  if (!blaFileOn) throw new Error("No durable visual style storage");
+  // On a configured disk, compare and replace under an exclusive per-record
+  // lock; acknowledge only after contents and the parent rename are synced.
+  const prior = await ckLegacyVisualStyle(owner, kv2);
+  const directory = ckVisualStyleDir();
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const file = ckVisualStyleFile(owner);
+  const lock = file + ".lock";
+  const lockfd = openSync(lock, "wx", 0o600);
+  let tmp = "";
+  try {
+    const current = ckReadVisualStyleFile(owner) || prior;
+    if (current.revision !== input.revision) {
+      const saved = ckSameVisualStyleWrite(current, input);
+      if (saved) ckReadVisualStyleFile(owner, true);
+      return { saved, current };
+    }
+    tmp = file + "." + blaRand(8).toString("hex") + ".tmp";
+    const fd = openSync(tmp,"wx",0o600);
+    try { blaWriteFileSync(fd, JSON.stringify(next)); fsyncSync(fd); }
+    finally { closeSync(fd); }
+    blaRenameSync(tmp,file);
+    tmp = "";
+    ckFsyncVisualDirectory(directory);
+    ckFsyncVisualDirectory(BLA_DATA_DIR);
+    return { saved: true, current: next };
+  } finally {
+    closeSync(lockfd);
+    try { if (tmp) unlinkSync(tmp); } finally { unlinkSync(lock); }
+  }
+}
+
 function ckAdminEmails() {
   return (process.env.ADMIN_EMAILS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 }
