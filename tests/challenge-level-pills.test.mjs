@@ -56,10 +56,10 @@ test("challenge center source removes the bottom level pill strip and keeps the 
   assert.doesNotMatch(html, /Move mouse to orbit 3D view/);
   assert.match(html, /id="hud-fps-tier"/);
   assert.match(html, /hudFpsTier/);
-  assert.match(html, /Tier 5 • Sixth Man/);
+  assert.match(html, /Tier 6 • All-Star/);
   assert.match(html, /NBA Ladder Challenge 10 Levels/);
   assert.doesNotMatch(html, /NBA Ladder Challenge — 10-Level 3D Climb/);
-  assert.match(html, /LEVEL 5 • SIXTH MAN/);
+  assert.match(html, /LEVEL 6 • ALL-STAR/);
   assert.match(html, /canvas\.addEventListener\('mousemove'/);
 });
 
@@ -76,10 +76,10 @@ test("served challenge center page hides the numbered level selector pills", asy
     assert.match(html, /id="hud-level-status"/);
     assert.doesNotMatch(html, /Move mouse to orbit 3D view/);
     assert.match(html, /id="hud-fps-tier"/);
-    assert.match(html, /Tier 5 • Sixth Man/);
+    assert.match(html, /Tier 6 • All-Star/);
     assert.match(html, /NBA Ladder Challenge 10 Levels/);
     assert.match(html, /id="ladder-canvas"/);
-    assert.match(html, /LEVEL 5 • SIXTH MAN/);
+    assert.match(html, /LEVEL 6 • ALL-STAR/);
   } finally {
     await s.stop();
   }

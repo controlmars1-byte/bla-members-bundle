@@ -90,14 +90,17 @@ export const CK_OFFICIAL_LADDER = {
     },
     {
       day: 5,
-      result: "PENDING",
+      date: "2026-12-20",
+      game: "ORL @ ATL",
+      result: "WON",
+      statResult: "HIT",
       publishToMembers: true,
       legs: ["Dyson Daniels 8+ Rebounds"],
       slipLegs: [
         { player: "Dyson Daniels", market: "Rebounds", line: "8+", lineNum: 8, side: "over", odds: 1.56 },
       ],
       odds: 1.56,
-      note: "Level 5 single. Dyson Daniels 8+ Rebounds at 1.56.",
+      note: "Level 5 single. Dyson Daniels 8+ Rebounds at 1.56. Daniels 9 rebounds in Hawks 99-91 win over Orlando (Sun 20 Dec AEDT). Confirmed HIT.",
     },
   ],
 };
@@ -159,6 +162,30 @@ export const CK_TIFFANY_AI_PICKS = [
 ];
 
 const r2 = (n) => Math.round(Number(n) * 100) / 100;
+
+// Running ladder multiplier: the odds of each won day multiplied together, Day 1 onward, so
+// startStake x multiplier = what the stake has grown to. Days without recorded odds are listed
+// in missingDays and left out of the product; nothing is estimated.
+export function ckOfficialLadderCompound(days = CK_OFFICIAL_LADDER.days) {
+  let mult = 1;
+  const pricedDays = [];
+  const missingDays = [];
+  for (const day of days) {
+    if (!(day.result === "WON" || day.statResult === "HIT")) break;
+    const odds = Number(day.odds);
+    if (Number.isFinite(odds) && odds > 1) { mult *= odds; pricedDays.push(day.day); }
+    else missingDays.push(day.day);
+  }
+  const start = CK_OFFICIAL_LADDER.startStakeAud;
+  return {
+    multiplier: Math.round(mult * 100) / 100,
+    pricedDays,
+    missingDays,
+    complete: missingDays.length === 0,
+    startStake: start,
+    stakeNow: Math.round(start * mult * 100) / 100,
+  };
+}
 
 export function ckOfficialLadderLevel(days = CK_OFFICIAL_LADDER.days) {
   let done = 0;
@@ -286,7 +313,7 @@ export function ckActivePendingSlot(days = CK_OFFICIAL_LADDER.days) {
 }
 
 export function ckLastTiffanyProps() {
-  // Props box: pending Day 5 first, then the last 3 HIT props only.
+  // Props box: current pending slot first, then the last 3 HIT props only.
   const pending = ckDisplayLadderCard(ckActivePendingSlot());
   const hits = ckResultedTiffanyBets()
     .filter((card) => ckCardDisplayOutcome(card) === "HIT")
@@ -373,6 +400,7 @@ export function ckOfficialLadderView() {
     complete: progress.complete,
     tier: progress.tier,
     multiplier: progress.multiplier,
+    compound: ckOfficialLadderCompound(),
     progressPct: progress.progressPct,
     rolloverBalance: rollover.balance,
     rollover,
