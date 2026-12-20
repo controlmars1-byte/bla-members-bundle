@@ -159,21 +159,66 @@ try {
  await pa.emulateMedia({reducedMotion:'reduce'});
  await pa.goto(origin+'/dashboard');
  await pa.locator('.mb-side').getByRole('button',{name:'Challenge Center',exact:true}).click();
- const rocket=pa.getByTestId('rocket-ladder'),launch=rocket.getByRole('button',{name:'PRESS NOW',exact:true});
- await launch.waitFor();assert.equal(await launch.isEnabled(),true);
+ await pa.waitForURL(url=>url.origin===origin&&url.pathname==='/challenge-center');
+ await pa.locator('[data-rocket-ladder-board]').waitFor();
+ const cards=pa.locator('#tiffany-last-three');
+ const actualDay4=cards.locator('[data-ladder-day="4"][data-outcome="HIT"]');
+ await actualDay4.locator('[data-parlay-leg]').first().waitFor();
+ assert.equal(await actualDay4.locator('[data-parlay-leg]').count(),2);
+ assert.match(await actualDay4.innerText(),/Walker Kessler/);
+ assert.match(await actualDay4.innerText(),/Victor Wembanyama/);
+ const currentPending=cards.locator('[data-outcome="PENDING"]');
+ assert.ok(Number(await currentPending.getAttribute('data-ladder-day'))>4,'completed Day 4 stays in history');
+
+ // Exercise the archived reveal interaction with four fictional rows in a
+ // separate test browser, not by resetting the real ladder to a prior date.
+ // The legacy renderer embeds the feed at build time instead of fetching JSON.
+ const historical=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block',reducedMotion:'reduce'});
+ await feed(historical);
+ const historicalLogin=await historical.request.post(origin+'/api/auth/test-login',{headers:{origin},data:{username:'tracker-a@example.com',password}});
+ assert.equal(historicalLogin.status(),200);
+ const legacy=await historical.newPage();
+ await legacy.goto(origin+'/index.html#/?member=court-kings');
+ const memberScript=await legacy.locator('script[type="module"][src^="/assets/index-"]').getAttribute('src');
+ const bundlePath=new URL(memberScript,origin).pathname;
+ await legacy.goto('about:blank'); // force a document load, not a hash-only navigation
+ const sampleLegs=[{player:'Fixture Centre',market:'Double-double',line:'Yes'},{player:'Fixture Forward',market:'Made two-pointers',line:'8+',availability:'Questionable'}];
+ const fixtureDays=[
+  {day:1,date:'2026-12-01',result:'WON'}, {day:2,date:'2026-12-02',result:'WON'},
+  {day:3,date:'2026-12-03',result:'PENDING',statResult:'HIT',legs:['Fixture completed leg']},
+  {day:4,date:'2026-12-04',result:'PENDING',publishToMembers:true,trackingOnly:true,trackingLegs:sampleLegs}];
+ const dataSource=/(name:[\w$]+,goalAud:[\w$]+,totalDays:[\w$]+,startDate:[\w$]+,startStakeAud:[\w$]+,source:[\w$]+,days:)[\w$]+(?=\})/g;
+ const original=await historical.request.get(origin+bundlePath);
+ assert.equal(original.status(),200);
+ const asset=await original.text();
+ assert.equal([...asset.matchAll(dataSource)].length,1,'find exactly one embedded ladder dataset, never change rendering or access code');
+ assert.ok(!asset.includes('Fixture Centre'));
+ const fixtureBundle=asset.replace(dataSource,(_,prefix)=>prefix+JSON.stringify(fixtureDays));
+ let fixtureLoads=0;
+ await historical.route(url=>url.origin===origin&&url.pathname===bundlePath,async route=>{
+  fixtureLoads++;
+  await route.fulfill({contentType:'text/javascript',headers:{'cache-control':'no-store'},body:fixtureBundle});
+ });
+ await legacy.goto(origin+'/index.html#/?member=ladder');
+ const rocket=legacy.getByTestId('rocket-ladder'),launch=rocket.getByRole('button',{name:'PRESS NOW',exact:true});
+ await launch.waitFor();assert.equal(fixtureLoads,1);assert.equal(await launch.isEnabled(),true);
  assert.equal(await rocket.getAttribute('data-verified-outcome'),'won');
  assert.equal(await rocket.getByText('DAY 4 PICK',{exact:true}).count(),0);
- assert.equal(await rocket.getByTestId('rk-slip').getByText(/Walker Kessler|Victor Wembanyama.*8\+/).count(),0,'Day 4 legs must not leak before launch');
+ assert.equal(await rocket.getByTestId('rk-slip').getByText(/Fixture Centre|Fixture Forward/).count(),0,'future legs must not leak before launch');
  await launch.click();
  await rocket.getByText('DAY 4 PICK',{exact:true}).waitFor();
  await rocket.getByText('Combined odds unavailable · tracking only',{exact:true}).waitFor();
- await rocket.getByText(/Walker Kessler.*Double-double/).waitFor();
- await rocket.getByTestId('rk-slip').getByText(/Victor Wembanyama.*8\+ Made two-pointers.*Questionable/).waitFor();
+ await rocket.getByText(/Fixture Centre.*Double-double/).waitFor();
+ await rocket.getByTestId('rk-slip').getByText(/Fixture Forward.*8\+ Made two-pointers.*Questionable/).waitFor();
  assert.equal(await rocket.getByText('DAY 3 COMPLETE',{exact:true}).count(),0);
  assert.equal(await rocket.getAttribute('data-verified-outcome'),'pending');
- await pa.reload();
+ await legacy.reload();
  await rocket.getByText('DAY 4 PICK',{exact:true}).waitFor();
- console.log('My Tracker: member form and TV page, live-to-final stats, required fields, mobile form, durable reload/restart, two-account isolation, no bankroll changes');
+ assert.equal(fixtureLoads,2,'reload uses the same historical data');
+ await historical.close();
+ assert.equal(await (await a.request.get(origin+bundlePath)).text(),asset,'unchanged real application asset');
+ assert.equal(await actualDay4.getAttribute('data-outcome'),'HIT');
+ console.log('My Tracker: member form and TV page, live-to-final stats, required fields, mobile form, durable reload/restart, two-account isolation, no bankroll changes; current Challenge Center HIT history and isolated historical two-leg reveal/reload');
 } finally {
  await browser?.close();
  await stop(child);

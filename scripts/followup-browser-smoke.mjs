@@ -60,7 +60,7 @@ let memberContext;
 let adminApi;
 try {
   await waitServer;
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, executablePath: process.env.PILOT_CHROMIUM_PATH || undefined });
   memberContext = await browser.newContext({ extraHTTPHeaders: { origin } });
   const login = async (api, username) => {
     const r = await api.post(origin + "/api/auth/test-login", { headers: { origin }, data: { username, password: PW } });

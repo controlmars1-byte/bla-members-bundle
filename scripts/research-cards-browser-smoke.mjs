@@ -64,8 +64,8 @@ try {
         assert.equal(response.status(), 200);
         await page.goto(origin + "/dashboard", { waitUntil: "domcontentloaded" });
         const nav = page.locator(profile.isMobile ? ".mb-tabbar" : ".mb-side");
-        await nav.getByRole("button", { name: "Court Kings", exact: true }).click();
-        await page.getByTestId("ck-nested-tabs").getByRole("tab", { name: "AI Watching", exact: true }).click();
+        await nav.getByRole("button", { name: "Settings", exact: true }).click();
+        await page.getByTestId("settings-bot-ai-tabs").getByRole("tab", { name: "AI Watching", exact: true }).click();
         const area = page.locator('[data-box="live-alerts"]');
         const demo = area.getByTestId("rt-shot-chart-demo");
         assert.equal(await demo.locator("summary").innerText(), "Sample shot chart · Demo only");
