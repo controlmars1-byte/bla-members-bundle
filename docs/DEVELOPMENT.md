@@ -9,6 +9,14 @@ Last updated: 20 Dec 2026 (Settings opens on stake and betting-mode first). Keep
 - Stake saves through the existing `PUT /api/account/stake-cap` path. Betting mode saves through the existing `/api/bot-hub` `unitMode` (`single`, `parlay`, `tiffany`). The previous Max Stake % of Port form stays on `/settings`.
 - Dashboard Settings still keeps Bot & AI Watching, Display & Viewing, Tools & Account, and Help & Info under that first stake section. AI Tiffany Days 1–4 HIT, Whop sign-in, and the other member pages are unchanged.
 
+Last updated: 20 Dec 2026 (Challenge Center compact leaderboards show Top 15). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center Top 15 preview — 20 Dec 2026
+
+- `/challenge-center` compact Rocket Ladder and Professional Bettors leaderboard previews show **Top 15** rows. The heading reads `Top 15 preview`.
+- Landing `/` and `/bot` keep their compact **Top 5** previews. `/leaderboard` stays the full scrollable page.
+- AI Tiffany Days 1–4 HIT legs, the signed-in Challenge Center coin balance from the account bankroll, Whop sign-in, TV Mode pairing, and nav stay unchanged.
+
 Last updated: 20 Dec 2026 (TV Mode phone remote, View 2 Ladder Split, auto-confirm pairing). Keep this file current: update it in the same PR as your change.
 
 ## TV Mode Pair a phone and Phone Remote — 20 Dec 2026
