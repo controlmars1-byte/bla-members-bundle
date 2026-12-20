@@ -6410,3 +6410,18 @@ html .cks-table .cks-prop-line,
 }
 
 
+
+/* Put the full player name on its own line in narrow desktop Pro cells. */
+html .cks-table .cks-player-name {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  white-space: normal !important;
+}
+html .cks-table .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) {
+  flex: 0 0 100%;
+  overflow: visible !important;
+  white-space: normal !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+}
