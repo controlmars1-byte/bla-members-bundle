@@ -1,6 +1,12 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (Props type dialed to ~1.15×–1.20×, HD cartoon NBA player DPs). Keep this file current: update it in the same PR as your change.
+Last updated: 19 Dec 2026 (Court Kings My Progress sits directly under the top header). Keep this file current: update it in the same PR as your change.
+
+## Court Kings empty gap above My Progress — 19 Dec 2026
+
+- Signed-in Court Kings / Props no longer leaves a tall empty band of page background between the **COURT KINGZ** header and the **MY PROGRESS** card.
+- The unused space came from `#ck-props-picks` being prepended to `document.body` before `.mb-main` existed. That card sat behind the fixed `.app-bg` (`z-index: 0`) while `#root` (`z-index: 1`) painted above it, so the card still consumed about 180px of flow height with only the background visible.
+- `site/gemini/props-picks.js` no longer falls back to `document.body`, and `site/public-shell.css` keeps any leftover body-level picks card out of the layout. Stake modal, slip unit tallies, My Progress, and the props board are unchanged.
 
 ## Props type, HD headshots, and cartoon player DPs — 19 Dec 2026
 
