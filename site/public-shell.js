@@ -211,6 +211,34 @@
     }
   }
 
+  function showMembershipLock(feature) {
+    if (document.getElementById("ck-member-lock")) return;
+    const box = document.createElement("div");
+    box.id = "ck-member-lock";
+    box.className = "ck-member-lock";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("data-testid", "membership-lock");
+    box.innerHTML = `<div class="ck-member-lock-card">
+      <p class="ck-member-lock-kicker">Paid membership</p>
+      <h2>Unlock ${String(feature || "members features").replace(/[<>&]/g, "")}</h2>
+      <p>Coins, bets, Add to Slip, betting, and research stay locked until you join Court Kingz on Whop. Public props and the ladder board stay open.</p>
+      <ul>
+        <li>AI's picks</li>
+        <li>Access to the ladder challenge</li>
+        <li>Coins</li>
+      </ul>
+      <a class="ck-member-lock-cta" href="/membership/checkout/monthly">Start monthly trial · A$9.99 / month</a>
+      <a class="ck-member-lock-cta is-season" href="/membership/checkout/season">Join season pass · A$99 AUD</a>
+      <a class="ck-member-lock-signin" href="/sign-in">Already a paid member? Sign in</a>
+      <button type="button" class="ck-member-lock-close" data-lock-close>Keep browsing</button>
+    </div>`;
+    document.body.appendChild(box);
+    box.addEventListener("click", (event) => {
+      if (event.target === box || event.target.closest("[data-lock-close]")) box.remove();
+    });
+  }
+
   function watchMemberGates(signedIn) {
     if (signedIn) return;
     document.addEventListener("click", (event) => {
@@ -224,7 +252,7 @@
       if (memberOnly.test(href) || /^(Settings|Bankroll|Coins|AI Watching)$/i.test(label) || /Add to Slip|In Slip|Save Player|Bet Slip|Saved Players|View saved players|My Universal List/i.test(label) || /open-coins|stake-coins|toggle-list|toggle-slip/i.test(act) || /AI Watching/i.test(label)) {
         event.preventDefault();
         event.stopPropagation();
-        location.assign(gate);
+        showMembershipLock(label || "this members feature");
         return;
       }
       if (PATH === "/dashboard" && ((act === "set-view" && view && view !== "rankings") || (act === "quick-start" && qs && qs !== "today"))) {
@@ -232,7 +260,7 @@
         event.stopPropagation();
       }
     }, true);
-    if (memberOnly.test(location.hash || "")) location.replace(gate);
+    if (memberOnly.test(location.hash || "")) showMembershipLock("this members page");
     const keepGuestBoardHash = () => {
       if (PATH !== "/dashboard") return;
       try {

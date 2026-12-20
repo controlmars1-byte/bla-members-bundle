@@ -323,7 +323,53 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- 3. LIVE 10-LEVEL ROCKET LADDER PREVIEW                              -->
+    <!-- 3. PAID MEMBERSHIP                                                  -->
+    <!-- =================================================================== -->
+    <section id="membership" class="py-10 sm:py-14 scroll-mt-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="trophy-banner rounded-3xl p-6 sm:p-9">
+          <div class="text-center max-w-3xl mx-auto">
+            <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">
+              Paid membership
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-black text-white mt-2 leading-tight">
+              Join <span class="text-gold-gradient">COURT KINGZ</span> membership
+            </h2>
+            <p class="text-sm sm:text-base text-slate-300 mt-3 leading-relaxed">
+              Paid membership unlocks the full Court Kingz experience. Checkout is handled on Whop.
+            </p>
+            <ul class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left" data-membership-benefits>
+              <li class="rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">AI's picks</li>
+              <li class="rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">Access to the ladder challenge</li>
+              <li class="rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">Coins</li>
+            </ul>
+            <p class="text-[11px] text-slate-400 mt-3">Virtual coins have no cash value.</p>
+          </div>
+          <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <article class="glass-card rounded-3xl p-5 sm:p-6 text-center" data-membership-plan="monthly">
+              <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Monthly</div>
+              <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="monthly">A$9.99 / month</div>
+              <p class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed" data-plan-detail="monthly">7-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month.</p>
+              <a href="/membership/checkout/monthly" class="btn-emerald mt-5 inline-flex w-full items-center justify-center px-7 py-3.5 rounded-xl text-sm font-black uppercase tracking-wider text-center" data-whop-checkout="monthly">
+                Start monthly trial
+              </a>
+            </article>
+            <article class="glass-card rounded-3xl p-5 sm:p-6 text-center" data-membership-plan="season">
+              <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Season Pass</div>
+              <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="season">A$99 AUD</div>
+              <p class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed" data-plan-detail="season">Whole season, one-time.</p>
+              <a href="/membership/checkout/season" class="btn-gold-outline mt-5 inline-flex w-full items-center justify-center px-7 py-3.5 rounded-xl text-sm font-extrabold uppercase tracking-wider text-center" data-whop-checkout="season">
+                Join season pass
+              </a>
+            </article>
+          </div>
+          <p class="text-xs text-slate-400 mt-4 text-center leading-relaxed">You will continue to Whop checkout to complete signup.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. LIVE 10-LEVEL ROCKET LADDER PREVIEW                              -->
     <!-- =================================================================== -->
     <section id="ladder-preview" class="py-10 sm:py-14">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -421,7 +467,7 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- 4. FEATURE BENTO GRID (4 CRISP GLASS CARDS)                         -->
+    <!-- 5. FEATURE BENTO GRID (4 CRISP GLASS CARDS)                         -->
     <!-- =================================================================== -->
     <section id="features" class="py-10 sm:py-16">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -485,7 +531,7 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- 5. MINI LIVE LEADERBOARD TEASER                                     -->
+    <!-- 6. MINI LIVE LEADERBOARD TEASER                                     -->
     <!-- =================================================================== -->
     <section id="leaderboard" class="py-10 sm:py-14">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -586,7 +632,7 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- 6. CHAMPIONSHIP CALLOUT BANNER                                      -->
+    <!-- 7. CHAMPIONSHIP CALLOUT BANNER                                      -->
     <!-- =================================================================== -->
     <section id="cta-banner" class="py-12 sm:py-16">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -637,7 +683,7 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- 7. CLEAN FOOTER                                                       -->
+  <!-- 8. CLEAN FOOTER                                                       -->
   <!-- ===================================================================== -->
   <footer id="about" class="border-t border-emerald-400/15 bg-[#050a08]/90">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
@@ -1075,6 +1121,7 @@
   </script>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-nav.js" defer></script>
+  <script src="/membership.js" defer></script>
   <script src="/landing.js" defer></script>
 </body>
 </html>

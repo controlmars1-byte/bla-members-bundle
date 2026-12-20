@@ -167,6 +167,70 @@ html [data-public-notify-toggle] {
   background: rgba(255, 255, 255, 0.04);
 }
 .ck-public-level { color: #9aa3b5; font-size: 13px; }
+.ck-member-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(5, 10, 8, 0.72);
+}
+.ck-member-lock-card {
+  width: min(440px, 100%);
+  padding: 22px 18px 18px;
+  border-radius: 22px;
+  border: 1px solid rgba(251, 191, 36, 0.32);
+  background:
+    radial-gradient(circle at 88% 12%, rgba(251, 191, 36, 0.16), transparent 46%),
+    radial-gradient(circle at 12% 88%, rgba(16, 185, 129, 0.16), transparent 44%),
+    rgba(7, 14, 11, 0.96);
+  color: #f8fafc;
+}
+.ck-member-lock-kicker {
+  margin: 0;
+  color: #fbbf24;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.ck-member-lock-card h2 { margin: 8px 0 0; font-size: 22px; line-height: 1.2; }
+.ck-member-lock-card p { margin: 10px 0 0; color: #cbd5e1; font-size: 14px; line-height: 1.45; }
+.ck-member-lock-card ul { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.ck-member-lock-card li {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(52, 211, 153, 0.22);
+  background: rgba(2, 8, 6, 0.55);
+  font-weight: 800;
+}
+.ck-member-lock-cta,
+.ck-member-lock-signin,
+.ck-member-lock-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 10px;
+  border-radius: 12px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.ck-member-lock-cta { background: linear-gradient(135deg, #34d399, #10b981); color: #042414; }
+.ck-member-lock-cta.is-season {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  color: #fcd34d;
+}
+.ck-member-lock-signin { color: #a7f3d0; }
+.ck-member-lock-close {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: #e2e8f0;
+  cursor: pointer;
+}
 
 @media (max-width: 760px) {
   .ck-public-nav { grid-template-columns: 1fr; }

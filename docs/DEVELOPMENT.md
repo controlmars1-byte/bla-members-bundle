@@ -1,6 +1,17 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (Props type dialed to ~1.15×–1.20×, HD cartoon NBA player DPs). Keep this file current: update it in the same PR as your change.
+Last updated: 20 Dec 2026 (Paid membership Monthly and Season Pass on landing and sign-in, Whop checkout). Keep this file current: update it in the same PR as your change.
+
+## Paid membership on landing and sign-in — 20 Dec 2026
+
+- The public landing page (`/`, `/home`, `/landing`) now has a **Paid membership** section. The sign-in / Get Started card on `/sign-in` and `/signup` now has a matching paid membership option for visitors. Existing landing sections, tabs, routes, free signup, and native Court Kingz login stay in place.
+- Both paid membership blocks list the same three benefits: **AI's picks**, **Access to the ladder challenge**, and **Coins**. Virtual coins still have no cash value.
+- Both pages offer the two live Whop plans on product `prod_ixtITiNH8FzLG`: **Monthly — A$9.99 / month** with a 7-day free trial (card required upfront; A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month) and **Season Pass — A$99 AUD** (whole season, one-time).
+- Monthly CTAs go to `/membership/checkout/monthly` and Season Pass CTAs go to `/membership/checkout/season`. Those routes redirect to the Whop checkout URLs. Both URLs and displayed prices live in one server config in `server.mjs`: `WHOP_MONTHLY_CHECKOUT_URL` (default `https://whop.com/checkout/plan_HZ4SCbTGa16Ci`), `WHOP_SEASON_CHECKOUT_URL` (default `https://whop.com/checkout/plan_4V3Yv974Q1QZL`), `WHOP_PRODUCT_ID` (default `prod_ixtITiNH8FzLG`), `WHOP_MONTHLY_PRICE` (default `A$9.99 / month`), and `WHOP_SEASON_PRICE` (default `A$99 AUD`). `GET /api/membership` returns that offer.
+- Whop login stays removed. Checkout is a payment link only; Court Kingz accounts still use `/api/auth/signup` and `/api/auth/login`.
+- Login and signup are Whop-gated. A visitor must first buy Monthly `plan_HZ4SCbTGa16Ci` or Season Pass `plan_4V3Yv974Q1QZL` on product `prod_ixtITiNH8FzLG`, then sign in with the same email. Unpaid accounts are blocked and pointed back to the paid membership CTAs. Approved admin/owner accounts in `ADMIN_EMAILS` still sign in.
+- Public visitors can still view the prop page and the ladder board. Coins, bets, Add to Slip, betting, and research stay locked, and a lock prompt sends non-members to the Whop Monthly or Season Pass checkout.
+- Render needs `WHOP_API_KEY` (membership lookup) and `WHOP_WEBHOOK_SECRET` (signed webhook at `POST /api/whop/webhook` for `membership.activated`, `membership.updated`, and `payment.succeeded`). Optional: `WHOP_ACCOUNT_ID` (default `biz_Nyls2heYiHLR5A`), `WHOP_PRODUCT_ID`. Local tests mark paid example emails with `WHOP_TEST_PAID_EMAILS`.
 
 ## Props type, HD headshots, and cartoon player DPs — 19 Dec 2026
 

@@ -20,6 +20,7 @@ symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   SESSION_SECRET: randomBytes(36).toString("base64url"),
+  WHOP_TEST_PAID_EMAILS: "*@example.com",
 };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 
@@ -84,6 +85,15 @@ function assertLanding(html) {
   assert.doesNotMatch(html, /Challenge Center • Level 10/);
   assert.doesNotMatch(html, /Challenge Center · Level 10/);
   assert.match(html, /Choose a ladder, track your progress, compare your results with other members, and unlock NFT card rewards at each level\./);
+  assert.match(html, /id="membership"/);
+  assert.match(html, /AI's picks/);
+  assert.match(html, /Access to the ladder challenge/);
+  assert.match(html, /href="\/membership\/checkout\/monthly"/);
+  assert.match(html, /href="\/membership\/checkout\/season"/);
+  assert.match(html, /A\$9\.99 \/ month/);
+  assert.match(html, /A\$99 AUD/);
+  assert.doesNotMatch(html, /A\$79/);
+  assert.doesNotMatch(html, /\$549/);
 }
 
 test("landing page is served at /, /home, and /landing for signed-out visitors", async () => {
@@ -206,6 +216,9 @@ test("landing source files keep the approved public copy", () => {
   const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
   assert.match(accounts, /location\.assign\("\/dashboard"\)/);
   assert.match(accounts, /account-avatar-picker/);
+  assert.match(accounts, /data-paid-membership/);
+  assert.match(accounts, /AI's picks/);
+  assert.match(accounts, /Access to the ladder challenge/);
 });
 
 test("landing feature cards keep icon titles and omit descriptions and arrow rows", () => {
