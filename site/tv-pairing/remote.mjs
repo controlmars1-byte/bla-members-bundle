@@ -1,0 +1,323 @@
+const VIEWS = [
+  {n:1,label:'Slip'},{n:2,label:'Ladder'},{n:3,label:'Grid'},
+  {n:4,label:'Focus'},{n:5,label:'Split'},{n:6,label:'Multi'},
+];
+const SIZES = [{id:'s',label:'Small'},{id:'m',label:'Medium'},{id:'l',label:'Large'}];
+const STYLES = [{id:'f',label:'Arena'},{id:'c',label:'Pro'},{id:'d',label:'Glass'}];
+const SLEEPS = [0,15,30,60];
+const STREAMS = {
+  lp:{name:'NBA League Pass',url:'https://www.nba.com/watch/league-pass-stream'},
+  prime:{name:'NBA on Prime Video',url:'https://www.primevideo.com/search/ref=atv_nb_sug?phrase=NBA'},
+};
+
+const node = (tag, label) => { const e = document.createElement(tag); if (label) e.textContent = label; return e; };
+function press(sel) { const el = document.querySelector(sel); if (el) { el.click(); return true; } return false; }
+function setLayout(n) {
+  try { localStorage.setItem('npb.tv.layout', String(n)); } catch {}
+  try {
+    const url = new URL(location.href);
+    url.searchParams.set('layout', String(n));
+    history.replaceState(null, '', url.pathname + url.search + (url.hash || '#/live?tv=1'));
+  } catch {}
+  window.dispatchEvent(new Event('tvlayout'));
+  const btn = [...document.querySelectorAll('.tv-pick-btn')].find(b => b.textContent.trim().startsWith(String(n)));
+  btn?.click();
+}
+function setSize(size) {
+  try { localStorage.setItem('npb.tv.size', size); } catch {}
+  document.documentElement.setAttribute('data-tv-size', size);
+  const btn = [...document.querySelectorAll('.tv-size-btn')].find(b => b.textContent.trim().toLowerCase() === size);
+  btn?.click();
+}
+function setStyle(style) {
+  try { localStorage.setItem('npb.tv.style', style); } catch {}
+  document.documentElement.setAttribute('data-tv-style', style);
+  window.dispatchEvent(new Event('tvstyle'));
+  document.querySelector('.tv-style-' + style)?.click();
+}
+
+async function loadLadder() {
+  const res = await fetch('/api/ladder/official', { credentials: 'same-origin', cache: 'no-store' });
+  if (!res.ok) throw new Error('Ladder unavailable');
+  return res.json();
+}
+
+function ladderMarkup(data, highlight) {
+  const days = Array.isArray(data?.days) ? data.days : [];
+  const pending = data?.pendingSlot || days.find(d => d.outcome === 'PENDING' || d.result === 'PENDING') || null;
+  const wrap = node('section');
+  wrap.className = 'ck-tv-ladder-panel' + (highlight ? ' is-hot' : '');
+  wrap.setAttribute('data-testid', 'ck-tv-ladder-panel');
+  wrap.append(node('h2', 'Rocket Ladder Challenge'));
+  wrap.append(node('p', 'Level ' + (data?.level || '—') + ' · ' + (data?.done || 0) + '/' + (data?.total || 10) + ' · tracking only. This site never places bets.'));
+  const list = node('ol');
+  for (const day of days) {
+    const item = node('li');
+    const hit = day.outcome === 'HIT' || day.result === 'WON' || day.statResult === 'HIT';
+    item.dataset.day = String(day.day);
+    item.dataset.outcome = hit ? 'HIT' : (day.outcome || day.result || 'PENDING');
+    if (pending && day.day === pending.day) item.classList.add('is-current');
+    item.append(node('strong', 'Day ' + day.day + ' · ' + (hit ? 'HIT' : (day.result || 'PENDING'))));
+    item.append(node('span', (day.labels || day.legs || []).join(' + ') || 'Pick not published'));
+    list.append(item);
+  }
+  wrap.append(list);
+  if (pending) {
+    const slip = node('div');
+    slip.className = 'ck-tv-quick-slip';
+    slip.dataset.testid = 'ck-tv-quick-slip';
+    slip.append(node('b', 'Current leg · Day ' + pending.day));
+    slip.append(node('p', (pending.labels || pending.legs || []).join(' + ') || 'No current pick published.'));
+    wrap.append(slip);
+  }
+  return wrap;
+}
+
+export async function fillLadderPanel(highlight = false) {
+  const host = document.querySelector('[data-ck-ladder-panel]');
+  if (!host) return null;
+  try {
+    const data = await loadLadder();
+    host.replaceChildren(ladderMarkup(data, highlight));
+    return data;
+  } catch {
+    host.replaceChildren(node('p', 'Rocket Ladder is unavailable right now.'));
+    return null;
+  }
+}
+
+function ensureChrome() {
+  let bar = document.querySelector('.ck-tv-remote-status');
+  if (bar) return bar;
+  bar = node('div');
+  bar.className = 'ck-tv-remote-status';
+  bar.setAttribute('data-testid', 'ck-tv-remote-status');
+  document.body.append(bar);
+  return bar;
+}
+
+function ensureOverlay() {
+  let dim = document.querySelector('.ck-tv-sleep-overlay');
+  if (dim) return dim;
+  dim = node('div');
+  dim.className = 'ck-tv-sleep-overlay';
+  dim.hidden = true;
+  dim.setAttribute('data-testid', 'ck-tv-sleep-overlay');
+  dim.append(node('p', 'TV dimmed. Tap the remote or press any key to wake.'));
+  document.body.append(dim);
+  return dim;
+}
+
+function playChime() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return false;
+  try {
+    const ctx = playChime.ctx || (playChime.ctx = new Ctx());
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.exponentialRampToValueAtTime(1320, now + 0.12);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.36);
+    return true;
+  } catch { return false; }
+}
+
+function hitKeys() {
+  const keys = new Set();
+  for (const el of document.querySelectorAll('[data-tone="hit"], .ck-tv-neon-props [data-tone="hit"], .ck-tv-count-circle')) {
+    const host = el.closest('[data-tone]') || el;
+    if (host.getAttribute('data-tone') === 'hit' || el.closest('[data-tone="hit"]')) {
+      keys.add((host.getAttribute('aria-label') || host.textContent || '').trim());
+    }
+  }
+  for (const el of document.querySelectorAll('[data-outcome="HIT"], .rk-slip')) {
+    const text = (el.textContent || '').trim();
+    if (/\bHIT\b/.test(text)) keys.add(text.slice(0, 80));
+  }
+  return keys;
+}
+
+export function mountTvRemote() {
+  let last = null, seenHits = hitKeys(), audioReady = false, idleTimer = 0, sleepMin = 0, soundOn = false;
+  const overlay = ensureOverlay();
+  const status = ensureChrome();
+  const unlock = () => {
+    audioReady = true;
+    playChime.ctx?.resume?.().catch(() => {});
+    status.dataset.soundReady = soundOn ? 'ready' : 'off';
+  };
+  const wake = () => {
+    overlay.hidden = true;
+    document.documentElement.classList.remove('ck-tv-asleep');
+    armSleep();
+  };
+  const armSleep = () => {
+    clearTimeout(idleTimer);
+    if (!sleepMin) return;
+    idleTimer = setTimeout(() => {
+      overlay.hidden = false;
+      document.documentElement.classList.add('ck-tv-asleep');
+    }, sleepMin * 60_000);
+  };
+  const onActivity = () => { if (!overlay.hidden) wake(); else armSleep(); };
+  window.addEventListener('pointerdown', () => { unlock(); onActivity(); }, true);
+  window.addEventListener('keydown', () => { unlock(); onActivity(); }, true);
+  overlay.addEventListener('click', wake);
+
+  const watchHits = () => {
+    const next = hitKeys();
+    if (soundOn && audioReady) {
+      for (const key of next) if (key && !seenHits.has(key)) playChime();
+    }
+    seenHits = next;
+  };
+  const hitTimer = setInterval(watchHits, 1500);
+
+  async function apply(remote) {
+    if (!remote || typeof remote !== 'object') return;
+    last = remote;
+    sleepMin = Number(remote.sleep) || 0;
+    soundOn = !!remote.sound;
+    status.replaceChildren(
+      node('span', 'Remote · View ' + (remote.view || document.documentElement.getAttribute('data-tv-layout') || '—')),
+      node('span', 'Sleep ' + (sleepMin ? sleepMin + 'm' : 'Off')),
+      node('span', soundOn ? (audioReady ? 'Sound ready' : 'Sound on · tap TV once') : 'Sound off'),
+    );
+    status.dataset.soundReady = soundOn ? (audioReady ? 'ready' : 'waiting') : 'off';
+    if (remote.view) setLayout(remote.view);
+    if (remote.size) setSize(remote.size);
+    if (remote.style) setStyle(remote.style);
+    if (remote.refresh && remote.refresh !== apply.refresh) {
+      apply.refresh = remote.refresh;
+      press('[aria-label="Refresh now"]');
+    }
+    if (remote.quickSlip && remote.quickSlip !== apply.quickSlip) {
+      apply.quickSlip = remote.quickSlip;
+      setLayout(2);
+      await fillLadderPanel(true);
+    }
+    if (remote.stream && remote.stream !== apply.stream) {
+      apply.stream = remote.stream;
+      const svc = STREAMS[remote.stream];
+      if (svc) {
+        setLayout(remote.view || 1);
+        try { window.open(svc.url, 'ck-tv-stream', 'popup=yes,noopener=yes,width=960,height=640'); } catch {}
+        status.append(node('span', svc.name + ' opened beside the box score. Streams stay in their own window.'));
+      }
+    }
+    if (typeof remote.fullscreen === 'boolean' && remote.fullscreen !== apply.fullscreen) {
+      apply.fullscreen = remote.fullscreen;
+      const root = document.documentElement;
+      if (remote.fullscreen) {
+        const req = root.requestFullscreen || root.webkitRequestFullscreen;
+        Promise.resolve(req ? req.call(root) : null).catch(() => {});
+        document.documentElement.classList.add('ck-tv-fs-fallback');
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        Promise.resolve(exit ? exit.call(document) : null).catch(() => {});
+        document.documentElement.classList.remove('ck-tv-fs-fallback');
+      }
+    }
+    if (remote.exit && remote.exit !== apply.exit) {
+      apply.exit = remote.exit;
+      press('[title="Leave TV mode"]');
+    }
+    if (Number(document.documentElement.getAttribute('data-tv-layout')) === 2 || remote.view === 2) await fillLadderPanel(!!remote.quickSlip);
+    armSleep();
+  }
+
+  const layoutWatch = setInterval(() => {
+    if (document.documentElement.getAttribute('data-tv-layout') === '2') fillLadderPanel(false);
+  }, 4000);
+
+  return {
+    apply,
+    stop() {
+      clearInterval(hitTimer);
+      clearInterval(layoutWatch);
+      clearTimeout(idleTimer);
+    },
+  };
+}
+
+export function mountPhoneRemote(root, { getPhone, call }) {
+  const box = node('section');
+  box.className = 'ck-phone-remote';
+  box.hidden = true;
+  box.setAttribute('data-testid', 'ck-phone-remote');
+  const title = node('h2', 'Phone Remote');
+  const note = node('p', 'Controls the paired TV live. Tracking only — no bets are placed.');
+  const views = node('div'); views.className = 'ck-remote-row'; views.setAttribute('role', 'group'); views.setAttribute('aria-label', 'TV views');
+  const sizes = node('div'); sizes.className = 'ck-remote-row'; sizes.setAttribute('aria-label', 'Text size');
+  const styles = node('div'); styles.className = 'ck-remote-row'; styles.setAttribute('aria-label', 'Colour style');
+  const sleeps = node('div'); sleeps.className = 'ck-remote-row'; sleeps.setAttribute('aria-label', 'Sleep timer');
+  const actions = node('div'); actions.className = 'ck-remote-row';
+  const slip = node('div'); slip.className = 'ck-phone-quick-slip'; slip.hidden = true; slip.dataset.testid = 'ck-phone-quick-slip';
+  const status = node('p'); status.setAttribute('role', 'status');
+  const send = async (cmd, value) => {
+    const phone = getPhone();
+    if (!phone) return;
+    try {
+      const r = await call('remote', { phone, cmd, value });
+      paint(r.remote);
+      status.textContent = 'TV updated.';
+    } catch (e) { status.textContent = e.message; }
+  };
+  for (const view of VIEWS) {
+    const b = node('button', String(view.n));
+    b.type = 'button'; b.dataset.view = String(view.n); b.title = 'View ' + view.n + ': ' + view.label;
+    b.onclick = () => send('view', view.n);
+    views.append(b);
+  }
+  views.append(node('small', '1 Slip · 2 Ladder · 3 Grid · 4 Focus · 5 Split · 6 Multi'));
+  for (const size of SIZES) {
+    const b = node('button', size.label); b.type = 'button'; b.onclick = () => send('size', size.id); sizes.append(b);
+  }
+  for (const style of STYLES) {
+    const b = node('button', style.label); b.type = 'button'; b.onclick = () => send('style', style.id); styles.append(b);
+  }
+  for (const mins of SLEEPS) {
+    const b = node('button', mins ? mins + 'm' : 'Off'); b.type = 'button'; b.onclick = () => send('sleep', mins); sleeps.append(b);
+  }
+  const mk = (label, fn) => { const b = node('button', label); b.type = 'button'; b.onclick = fn; actions.append(b); return b; };
+  mk('Refresh', () => send('refresh', true));
+  mk('Fullscreen', () => send('fullscreen', true));
+  mk('Exit full screen', () => send('fullscreen', false));
+  mk('Exit TV Mode', () => send('exit', true));
+  mk('NBA League Pass', () => send('stream', 'lp'));
+  mk('NBA on Prime Video', () => send('stream', 'prime'));
+  const soundBtn = mk('Sound off', () => send('sound', soundBtn.dataset.on !== '1'));
+  mk('Quick-slip', async () => {
+    await send('quickSlip', true);
+    try {
+      const data = await loadLadder();
+      const pending = data.pendingSlot || (data.days || []).find(d => d.result === 'PENDING' || d.outcome === 'PENDING');
+      slip.hidden = false;
+      slip.replaceChildren(
+        node('h3', 'Current Rocket Ladder leg'),
+        node('p', pending ? ('Day ' + pending.day + ' · ' + ((pending.labels || pending.legs || []).join(' + ') || 'Pick pending')) : 'No current Rocket Ladder leg is published.'),
+        node('p', 'Days 1–4 stay HIT. Tracking only. This site never places bets.'),
+      );
+    } catch { slip.hidden = false; slip.textContent = 'Could not load the current Rocket Ladder leg.'; }
+  });
+  box.append(title, note, node('h3', 'Views 1–6'), views, node('h3', 'Size'), sizes, node('h3', 'Style'), styles, node('h3', 'Sleep timer'), sleeps, actions, slip, status);
+  root.append(box);
+  function paint(remote) {
+    if (!remote) return;
+    soundBtn.dataset.on = remote.sound ? '1' : '0';
+    soundBtn.textContent = remote.sound ? 'Sound on' : 'Sound off';
+    for (const b of views.querySelectorAll('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.view) === remote.view));
+  }
+  return {
+    show(remote) { box.hidden = false; paint(remote); },
+    hide() { box.hidden = true; slip.hidden = true; },
+    paint,
+  };
+}
