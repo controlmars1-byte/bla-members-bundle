@@ -663,6 +663,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     visibleLimit: 64,
     selectedId: null,
     mobileDrawerOpen: false,
+    proDetailsTriggerId: null,
     zonesTableOpen: false,
     pickedZoneId: null,
     pickedLogIndex: 0,
@@ -743,6 +744,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     <div class="cks-top-games" data-role="top-games-list" aria-label="Upcoming NBA slate games"></div>
   `;
   const bodyEl = document.createElement('div');
+  bodyEl.className = 'cks-board-body';
   const filtersPortalEl = document.createElement('div');
   filtersPortalEl.className = 'cks-root cks-filters-portal';
   document.body.appendChild(filtersPortalEl);
@@ -2931,7 +2933,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             ${renderPlayerAvatar(r)}
             <div>
               <div class="cks-player-name">
-                <span>${esc(r.player)}</span>
+                <span>${guestVisitor() ? esc(r.player) : `<button type="button" class="cks-pro-name-link" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button>`}</span>
                 <small class="cks-neu">${esc(teamCityName(r.team))}</small>
                 ${r.isPinnedTopGroup ? `<span class="cks-top-pin-tag" title="${esc((r.topGroup?.passedChecks || []).join(' + '))}">♛ Top Prop</span>` : ''}
                 ${r.questionable ? '<span class="cks-q-badge">Q</span>' : ''}
@@ -3816,26 +3818,32 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       if (row) void toggleUniversalProp(row);
       return;
     }
-    if (act === 'select-row') {
+    if (act === 'select-row' || act === 'view-details' || act === 'open-mobile-breakdown') {
       state.selectedId = el.dataset.id;
       state.pickedLogIndex = 0;
       state.pickedZoneId = null;
-      render();
-      return;
-    }
-    if (act === 'view-details' || act === 'open-mobile-breakdown') {
-      state.selectedId = el.dataset.id;
-      state.pickedLogIndex = 0;
-      state.pickedZoneId = null;
-      if (window.innerWidth <= 1160 || act === 'open-mobile-breakdown') {
+      // Use the existing detail sheet if the Pro board has no room for its inline panel.
+      const compactRow = !guestVisitor() && !!el.closest('.cks-table') &&
+        !bodyEl.querySelector('.cks-grid > .cks-drawer')?.getClientRects().length;
+      const useSheet = compactRow || (act !== 'select-row' &&
+        (window.innerWidth <= 1160 || act === 'open-mobile-breakdown'));
+      if (compactRow) state.proDetailsTriggerId = el.dataset.id;
+      if (useSheet) {
         state.savedScrollBeforeDrawer = window.scrollY;
         state.mobileDrawerOpen = true;
         document.body.style.overflow = 'hidden';
         armMobileDrawerHistory();
       }
       render();
-      if (window.innerWidth > 1160) {
-        bodyEl.querySelector('.cks-drawer')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (compactRow) {
+        filtersPortalEl.querySelector('.cks-drawer [data-act="close-drawer"]')?.focus({ preventScroll: true });
+      } else if (!useSheet && act !== 'select-row') {
+        const panel = bodyEl.querySelector('.cks-drawer');
+        if (panel && el.classList.contains('cks-pro-name-link')) {
+          panel.tabIndex = -1;
+          panel.focus({ preventScroll: true });
+        }
+        panel?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
       return;
     }
@@ -4135,6 +4143,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (ev.key === ' ' && ev.target?.dataset?.act === 'search') {
       ev.stopPropagation();
     }
+    if (ev.key === 'Tab' && state.proDetailsTriggerId && state.mobileDrawerOpen) {
+      const dialog = filtersPortalEl.querySelector('.cks-drawer[role="dialog"]');
+      const stops = dialog ? Array.from(dialog.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), [tabindex="0"]')).filter(node => node.getClientRects().length) : [];
+      if (stops.length && ((ev.shiftKey && document.activeElement === stops[0]) || (!ev.shiftKey && document.activeElement === stops.at(-1)))) {
+        ev.preventDefault();
+        (ev.shiftKey ? stops.at(-1) : stops[0]).focus();
+      }
+    }
     if (ev.key === 'Escape' && (state.filtersModalOpen || state.guideModalOpen || state.mobileDrawerOpen)) {
       ev.preventDefault();
       const restoreY = state.filtersScrollY;
@@ -4301,6 +4317,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     state.mobileDrawerOpen = false;
     document.body.style.overflow = '';
     if (wasOpen) render();
+    if (wasOpen && state.proDetailsTriggerId) {
+      bodyEl.querySelector(`.cks-pro-name-link[data-id="${CSS.escape(state.proDetailsTriggerId)}"]`)?.focus({ preventScroll: true });
+      state.proDetailsTriggerId = null;
+    }
     if (wasOpen && typeof state.savedScrollBeforeDrawer === 'number') {
       window.scrollTo(0, state.savedScrollBeforeDrawer);
     }
