@@ -45,7 +45,7 @@
       preview.paintBoard({
         rocketBodyId: "landing-rocket-lb",
         proBodyId: "landing-pro-lb",
-        limit: 5,
+        limit: 15,
         liveRocket: live && (live.ladderLeaders || live.ladder),
         livePro: live && live.progress,
       });
@@ -55,6 +55,67 @@
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => paintLandingBoards(data))
       .catch(() => paintLandingBoards(null));
+  }
+
+  const signinBoards = document.querySelector("[data-signin-leaderboards]");
+  if (signinBoards && preview) {
+    const esc = (value) => String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+    const setStatus = (kind, text) => {
+      const el = signinBoards.querySelector(`[data-signin-lb-status="${kind}"]`);
+      if (!el) return;
+      el.hidden = !text;
+      el.textContent = text || "";
+    };
+    const rocketMeta = (row) => {
+      const tier = preview.TIERS[(Number(row.level) || 1) - 1] || "Rookie";
+      const completions = preview.rocketCompletions(row);
+      return `Level ${row.level} — ${tier}${completions ? ` · x${completions}` : ""}`;
+    };
+    const paintList = (listId, rows, kind) => {
+      const list = document.getElementById(listId);
+      if (!list) return;
+      const view = rows.slice(0, 15);
+      if (!view.length) {
+        list.innerHTML = "";
+        setStatus(kind, kind === "pro" ? "No Professional Bettors entries yet." : "No Rocket Ladder entries yet.");
+        return;
+      }
+      setStatus(kind, "");
+      list.innerHTML = view.map((row, idx) => {
+        const rank = idx + 1;
+        const meta = kind === "pro"
+          ? `${row.strike == null ? "—" : `${row.strike}%`} strike`
+          : rocketMeta(row);
+        const score = kind === "pro"
+          ? `${Number(row.units || 0).toFixed(1)} U`
+          : `${Number(row.coins || 0).toLocaleString("en-US")} coins`;
+        return `<li class="ck-acc-board-row${rank <= 3 ? " is-top" : ""}" data-live-row="${kind}">
+          <span class="ck-acc-board-rank">#${rank}</span>
+          <span class="ck-acc-board-name">${esc(row.name)}</span>
+          <span class="ck-acc-board-score">${esc(score)}</span>
+          <span class="ck-acc-board-meta">${esc(meta)}</span>
+        </li>`;
+      }).join("");
+    };
+    const paintSigninBoards = (live) => {
+      if (!live) {
+        paintList("signin-rocket-lb", [], "rocket");
+        paintList("signin-pro-lb", [], "pro");
+        setStatus("rocket", "Rocket Ladder is unavailable.");
+        setStatus("pro", "Professional Bettors is unavailable.");
+        return;
+      }
+      paintList("signin-rocket-lb", preview.liveOnly(live.ladderLeaders || live.ladder, "rocket"), "rocket");
+      paintList("signin-pro-lb", preview.liveOnly(live.progress, "pro"), "pro");
+    };
+    fetch("/api/public/leaderboards", { credentials: "same-origin" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => paintSigninBoards(data))
+      .catch(() => paintSigninBoards(null));
   }
 
   document.querySelectorAll("[data-control-mode]").forEach((btn) => {

@@ -1,5 +1,14 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Sign-in Top 15 Rocket Ladder and Professional Bettors boards). Keep this file current: update it in the same PR as your change.
+
+## Sign-in Top 15 leaderboards — 20 Dec 2026
+
+- `/sign-in` still serves `site/landing.html`. The `ck-auth-focus` view hides every landing section except `#membership`, then moves the Sign In card above the membership plans.
+- The empty space under **Sign in with Whop** now shows live **Rocket Ladder** and **Professional Bettors** Top 15 previews. Rows come from `GET /api/public/leaderboards` (`ladderLeaders` and `progress`) with no demo padding.
+- The existing landing compact boards now show Top 15 instead of Top 5. Bot and Challenge Center Top 5 previews are unchanged.
+- Signed-out visitors can read the public boards. The Sign in with Whop button, membership card, Days 1–4 HIT Rocket Ladder legs, and Whop checkout links stay in place.
+
 Last updated: 20 Dec 2026 (Tiffany AI bet alerts: JSON endpoint, nav bell, Grok Bot 2-hour prompt). Keep this file current: update it in the same PR as your change.
 
 ## Tiffany AI bet alerts — 20 Dec 2026

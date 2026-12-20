@@ -94,8 +94,8 @@
   function avatar(row) {
     return `<span class="lb-avatar w-8 h-8 rounded-full" style="background:linear-gradient(135deg,${row.c1 || "#34d399"},${row.c2 || "#065f46"})" aria-hidden="true">${row.glyph || "🏀"}</span>`;
   }
-  function mergeLive(demo, live, kind) {
-    const liveRows = (Array.isArray(live) ? live : []).map((row, idx) => ({
+  function mapLiveRows(live) {
+    return (Array.isArray(live) ? live : []).map((row, idx) => ({
       name: row.displayName || row.name || "Member",
       level: Math.max(1, Math.min(10, Number(row.level) || 1)),
       coins: Number(row.coins != null ? row.coins : row.balance != null ? row.balance : row.amount || 0),
@@ -108,10 +108,17 @@
       demo: false,
       id: row.id || row.displayName,
     }));
+  }
+  function mergeLive(demo, live, kind) {
+    const liveRows = mapLiveRows(live);
     const seen = new Set(liveRows.map((row) => String(row.name).toLowerCase()));
     const padded = demo.filter((row) => !seen.has(String(row.name).toLowerCase()));
     const merged = liveRows.concat(padded);
     return kind === "pro" ? rankPro(merged) : rankRocket(merged);
+  }
+  function liveOnly(live, kind) {
+    const liveRows = mapLiveRows(live);
+    return kind === "pro" ? rankPro(liveRows) : rankRocket(liveRows);
   }
 
   function completionBadge(row) {
@@ -197,7 +204,7 @@
   }
 
   global.CKLeaderboardPreview = {
-    TIERS, ROCKET_DEMO, PRO_DEMO, rankRocket, rankPro, mergeLive, paintBoard, bindTabs, rocketCompletions, rocketCombinedScore,
+    TIERS, ROCKET_DEMO, PRO_DEMO, rankRocket, rankPro, mergeLive, liveOnly, paintBoard, bindTabs, rocketCompletions, rocketCombinedScore,
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootCompactWidgets);
