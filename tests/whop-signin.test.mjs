@@ -137,6 +137,8 @@ test("sign-in page is Whop-only with no email or password inputs", async () => {
       assert.match(html, /Sign in with Apple/, path);
       assert.match(html, /Sign in with Email/, path);
       assert.match(html, /All sign-in options authenticate securely through Whop/, path);
+      assert.match(html, /data-testid="whop-methods" hidden/, path);
+      assert.match(html, /class="ck-acc-whop-note" hidden/, path);
       assert.match(html, /Pay via Whop with:/, path);
       assert.match(html, />Apple Pay</, path);
       assert.match(html, />Google Pay</, path);
@@ -147,6 +149,13 @@ test("sign-in page is Whop-only with no email or password inputs", async () => {
       assert.doesNotMatch(html, /Forgot password\?/, path);
       assert.doesNotMatch(html, /Create Account/, path);
     }
+    const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
+    const css = readFileSync(join(ROOT, "site/foundations/accounts.css"), "utf8");
+    assert.match(accounts, /SHOW_EXTRA_WHOP_SIGNIN_BUTTONS = false/);
+    assert.match(accounts, /data-testid="whop-methods" hidden/);
+    assert.match(accounts, /class="ck-acc-whop-note" hidden/);
+    assert.match(css, /html:not\(\.ck-show-extra-whop-signin\) \.ck-acc-whop-alts/);
+    assert.match(css, /\.ck-acc-hit-rate \{[\s\S]*left: 100%;[\s\S]*transform: translateX\(-50%\);/);
   } finally {
     await s.stop();
   }

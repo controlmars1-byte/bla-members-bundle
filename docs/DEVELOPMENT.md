@@ -1,5 +1,14 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Hide extra Whop sign-in buttons; shift 90% hit rate). Keep this file current: update it in the same PR as your change.
+
+## Sign-in card: extra Whop buttons hidden — 20 Dec 2026
+
+- `/sign-in`, `/signup`, and `/login` keep **Sign in with Whop** as the only visible sign-in button.
+- **Sign in with Google**, **Sign in with Apple**, **Sign in with Email**, and the helper line **All sign-in options authenticate securely through Whop** stay in the markup and are hidden by `SHOW_EXTRA_WHOP_SIGNIN_BUTTONS = false` in `site/foundations/accounts.js`. Set that flag to `true` to restore them.
+- The paid-membership card still lists `Access to Tiffany_AI picks` with the small `90% hit rate` label, `Unlock NBA player NFT cards`, and `Turn virtual coins into real coin`. The `90% hit rate` label sits above `picks` and is shifted right so about half of the label hangs past the end of `picks`, without clipping or horizontal page overflow on desktop or `390×844`.
+- **Apple Pay**, **Google Pay**, and **Card** payment badges stay on the membership card. Days 1–4 HIT Rocket Ladder legs, the hidden Hub tab, sticky top menu, Bot tab cleanup, and site-wide mobile layout stay unchanged.
+
 Last updated: 20 Dec 2026 (Mobile layout: phone overflow, sticky header, and stacked cards). Keep this file current: update it in the same PR as your change.
 
 ## Mobile layout cleanup — 20 Dec 2026

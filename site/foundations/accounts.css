@@ -133,7 +133,7 @@ html:not(.ck-auth-on) .fa-pop {
 .ck-acc-benefit-picks,
 .ck-acc-member-benefits li.ck-acc-benefit-picks {
   padding-top: 20px !important;
-  padding-right: 16px;
+  padding-right: 3.4em;
   overflow: visible;
   line-height: 1.35;
 }
@@ -145,10 +145,11 @@ html:not(.ck-auth-on) .fa-pop {
   position: relative;
   display: inline-block;
   white-space: nowrap;
+  overflow: visible;
 }
 .ck-acc-hit-rate {
   position: absolute;
-  left: 50%;
+  left: 100%;
   bottom: calc(100% + 2px);
   transform: translateX(-50%);
   display: block;
@@ -286,6 +287,10 @@ html:not(.ck-auth-on) .fa-pop {
   text-decoration: none;
 }
 .ck-acc-whop:hover { filter: brightness(1.05); }
+html:not(.ck-show-extra-whop-signin) .ck-acc-whop-alts,
+html:not(.ck-show-extra-whop-signin) .ck-acc-whop-note {
+  display: none !important;
+}
 .ck-acc-whop-alts {
   display: grid;
   gap: 8px;
