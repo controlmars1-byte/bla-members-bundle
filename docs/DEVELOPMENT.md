@@ -323,7 +323,7 @@ The Challenge Centre card titled exactly `3PM Challenge` (`three-pm`) is removed
 
 ## Coins play rules (owner request) — 20 Dec 2026
 
-- `server.mjs`: owner-approved Coins play rules for member slips (`POST /api/blt/slips`; Tiffany_AI admin slips unaffected), behind an admin switch that is **off by default**: `PUT /api/blt/admin/config {"playRules": true}` (audited). While off, all existing Coins behaviour is unchanged.
+- `server.mjs`: owner-approved Coins play rules for member slips (`POST /api/blt/slips`; Tiffany_AI admin slips unaffected), switched on by the Render env var `BLA_PLAY_RULES=on` (no admin step needed) or by an admin with `PUT /api/blt/admin/config {"playRules": true}` (audited; an admin's explicit true/false overrides the env var). Off when neither is set. While off, all existing Coins behaviour is unchanged.
 - When on: 1 or 2 legs per slip on any listed line; each member chooses a whole 1–5% entry size (`playPct` on `POST /api/blt/open`, or `PUT /api/blt/play-pct`; no default, first choice applies at once, later changes start the next play day). The opening balance's bracket caps it (≤500: 1%, ≤1,000: 2%, ≤10,000: 3%, above: 5%; exact boundaries take the lower bracket). Max stake = opening × min(choice, bracket); up to 2 slips and never more than 5% of the opening balance per play day; wins settled during the day don't refill the limit. Play day = midnight to midnight in `BLA_PLAY_DAY_TZ` (default `Australia/Sydney`, not final). `GET /api/blt` adds `rules`, and `limits.maxLegs` becomes 2.
 - `site/foundations/settings.js`: "Your entry size" section, shown only when the rules are on and the member has a Coins account.
 - `tests/play-rules.test.mjs`: new.

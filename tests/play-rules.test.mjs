@@ -89,6 +89,22 @@ test("play rules stay off until an admin switches them on", async () => {
   } finally { await s.stop(); }
 });
 
+test("BLA_PLAY_RULES=on switches the rules on with no admin step, and an admin can still turn them off", async () => {
+  resetFeed();
+  const s = await startServer({ BLA_PLAY_RULES: "on" });
+  try {
+    const me = await s.login("tester@example.com"), boss = await s.login("boss@example.com");
+    await s.api(boss, "blt/admin/config", "PUT", { enabled: true, startBalance: 1000 });
+    await s.api(me, "blt/open", "POST", { playPct: 2 });
+    let v = (await s.api(me, "blt")).json;
+    assert.equal(v.rules.enabled, true); assert.equal(v.limits.maxLegs, 2);
+    assert.equal((await s.api(me, "blt/slips", "POST", { mode: "multi", stake: 10, legs: [POD, GIA, ZIO] })).status, 400);
+    await s.api(boss, "blt/admin/config", "PUT", { playRules: false });
+    v = (await s.api(me, "blt")).json;
+    assert.equal(v.rules.enabled, false);
+  } finally { await s.stop(); }
+});
+
 test("play rules: legs, entry size, bracket, daily slips and daily limit", async (t) => {
   resetFeed();
   const s = await startServer();
