@@ -6,6 +6,7 @@ export const MESHY_HEADS = Object.freeze({
   "adembona": "1641737",
   "ajaymitchell": "1642349",
   "ajdybantsa": "1643407",
+  "alperensengun": "1630578",
   "amenthompson": "1641708",
   "andrewnembhard": "1629614",
   "andrewwiggins": "203952",
@@ -34,6 +35,7 @@ export const MESHY_HEADS = Object.freeze({
   "derrickwhite": "1628401",
   "desmondbane": "1630217",
   "devinbooker": "1626164",
+  "donovanmitchell": "1628378",
   "draymondgreen": "203110",
   "drewtimme": "1631166",
   "drusmith": "1630696",
@@ -59,6 +61,7 @@ export const MESHY_HEADS = Object.freeze({
   "jadenmcdaniels": "1630183",
   "jaimejaquez": "1631170",
   "jalenduren": "1631105",
+  "jalenwilliams": "1631114",
   "jamalshead": "1642347",
   "jamesharden": "201935",
   "jamorant": "1629630",
@@ -76,6 +79,7 @@ export const MESHY_HEADS = Object.freeze({
   "julianchampagnie": "1630577",
   "juliusrandle": "203944",
   "jusufnurkic": "203994",
+  "karlanthonytowns": "1626157",
   "khalifadiop": "1631215",
   "kobebrown": "1641738",
   "krismurray": "1631200",
@@ -122,6 +126,7 @@ export const MESHY_HEADS = Object.freeze({
   "tarrisreed": "1643542",
   "tolusmith": "1642449",
   "toumanicamara": "1641739",
+  "traeyoung": "1629027",
   "treylyles": "1626168",
   "tyresemaxey": "1630178",
   "vjedgecombe": "1642845",
@@ -131,6 +136,7 @@ export const MESHY_HEADS = Object.freeze({
   "zaccharierisacher": "1642258",
   "zachlavine": "203897",
   "ziairewilliams": "1630533",
+  "zionwilliamson": "1629627",
   "zubyejiofor": "1643544"
 });
 
