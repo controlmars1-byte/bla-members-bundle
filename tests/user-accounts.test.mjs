@@ -105,6 +105,7 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     const setCookie = created.headers.getSetCookie().join(";");
     assert.match(setCookie, /HttpOnly/i);
     assert.match(setCookie, /SameSite=Lax/i);
+    assert.match(setCookie, /Max-Age=7776000/);
     const cookie = created.cookie;
     assert.ok(cookie.includes("bl_session="));
 

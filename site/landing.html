@@ -666,52 +666,74 @@
               AI Bet Prep
             </div>
             <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">
-              Let <span class="text-emerald-gradient">Grok, ChatGPT, or Claude</span> get your bets ready
+              Let <span class="text-emerald-gradient">Grok, ChatGPT, Dot, or Claude</span> get your bets ready
             </h2>
             <p class="mt-3 text-sm sm:text-[15px] text-slate-300 leading-relaxed">
-              Grok, ChatGPT, and Claude can get your bets ready for you. They copy COURT KINGZ AI bets if you toggle auto-copy on, or you can supply your own bets. You stay in control and confirm every bet yourself.
+              Grok, ChatGPT, Dot, and Claude can get your bets ready for you. They copy COURT KINGZ AI bets if you toggle auto-copy on, or you can supply your own bets. You stay in control and confirm every bet yourself.
+            </p>
+            <p class="mt-3 text-sm sm:text-[15px] text-slate-200 leading-relaxed rounded-xl border border-emerald-400/20 bg-slate-950/55 px-4 py-3" data-dot-recommendation>
+              We recommend using ChatGPT Dot — a free AI agent run by ChatGPT that can log into your browser, pull live odds, and build your bet slips ready for you to place manually (it never places bets itself). All you pay is your A$9.99/month COURT KINGZ membership — Dot is completely free.
             </p>
           </div>
 
-          <ol class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-2.5">
-            <li class="ai-prep-step rounded-2xl p-4">
-              <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Step 1</div>
-              <div class="text-base font-black text-white mt-1">Copy the prompt.</div>
-            </li>
-            <li class="ai-prep-step rounded-2xl p-4">
-              <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Step 2</div>
-              <div class="text-base font-black text-white mt-1">Log in to your Sportsbet account.</div>
-            </li>
-            <li class="ai-prep-step rounded-2xl p-4">
-              <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Step 3</div>
-              <div class="text-base font-black text-white mt-1">Register here and pay for the $9.99 membership.</div>
-              <div class="mt-3 flex flex-col sm:flex-row md:flex-col xl:flex-row gap-2">
-                <a href="/membership/checkout/monthly" class="btn-emerald px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider text-center" data-whop-checkout="monthly">
-                  Pay $9.99/mo
-                </a>
-                <a href="/signup" class="btn-gold-outline px-4 py-2.5 rounded-xl text-[11px] font-extrabold uppercase tracking-wider text-center">
-                  Register
-                </a>
-              </div>
-            </li>
-          </ol>
+          <div class="mt-5 ai-prep-step rounded-2xl p-4" data-ai-prep-one-step>
+            <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">1-Step Setup</div>
+            <p class="text-sm sm:text-base font-black text-white mt-1 leading-relaxed">Copy &amp; paste the prompt below into <strong>ChatGPT Dot</strong> (free — all you pay is your A$9.99/mo COURT KINGZ membership) and turn notifications on.</p>
+            <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">Dot asks which sportsbook you use, sends your login link and keeps you signed in (alerting you with the browser login link in chat if you ever log out), and whenever COURT KINGZ AI posts its bets, Dot loads them into your bet slip and pings you so you just open your sportsbook and tap Accept (Dot never places bets itself).</p>
+            <div class="mt-3 flex flex-col sm:flex-row gap-2">
+              <a href="/membership/checkout/monthly" class="btn-emerald px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider text-center" data-whop-checkout="monthly">
+                Pay $9.99/mo
+              </a>
+              <a href="/signup" class="btn-gold-outline px-4 py-2.5 rounded-xl text-[11px] font-extrabold uppercase tracking-wider text-center">
+                Register
+              </a>
+            </div>
+          </div>
 
           <div class="mt-5 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3.5 sm:p-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2.5">
               <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                Paste into Grok, ChatGPT, or Claude
+                Paste into Grok, ChatGPT, Dot, or Claude
               </div>
               <button type="button" class="btn-emerald px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider w-full sm:w-auto" data-copy-prompt>
                 Copy Prompt
               </button>
             </div>
-            <textarea id="ai-bet-prompt" class="ai-prep-prompt rounded-xl px-3 py-3" readonly spellcheck="false" aria-label="COURT KINGZ AI bet-prep prompt">Prepare my Sportsbet bets. Do not place any bet.
+            <textarea id="ai-bet-prompt" class="ai-prep-prompt rounded-xl px-3 py-3" readonly spellcheck="false" aria-label="COURT KINGZ AI bet-prep prompt">You are my COURT KINGZ AI bet-prep assistant. Prepare my bets for any sportsbook worldwide. Do not place any bet.
 
+We recommend using Dot — a free AI agent run by ChatGPT that can log into your browser, check live odds, and get your bet slips ready for you to confirm and place manually (it can't place bets itself, and it's free to use).
+
+Ask me to turn notifications on.
+
+ONBOARDING AND LOGIN
+Ask me: "What sportsbook / betting company do you use?"
+After I answer, give me the login link for that sportsbook and ask me to log in.
+
+Whenever authentication is needed, send me back to the login that applies:
+- COURT KINGZ login: https://court-kingz.com/sign-in
+- My chosen sportsbook login
+
+Persistent login: once I am logged in, keep me permanently logged in. Never close my sportsbook tab or browser session. Never log me out unless I explicitly click Log Out.
+
+Logout recovery: if I press Log Out, or my session ever logs out, immediately notify me that I have been logged out and need to log back in. Send me the browser / login link right in this chat so I can sign straight back in.
+
+BET PREP
 If COURT KINGZ auto-copy is on, check my COURT KINGZ AI picks. If auto-copy is off, use only the picks I give you.
 
-On my logged-in Sportsbet account, build the bet slip with my chosen stake.
+Watch for when the COURT KINGZ AI agent posts its bets.
 
-Stop before placing the bet. Show me the full slip so I can review and confirm it myself.</textarea>
+On my logged-in sportsbook account, build those bets into my bet slip with stakes calculated and ready. Never click Place Bet.
+
+Send me an alert notification right away so I only have to review and accept/place the bet.
+
+STAKING
+Use my chosen stake. If I have not chosen a stake, follow the Light (Conservative) 2%–4% bankroll formula unless I tell you otherwise. Never raise the stake on your own.
+
+ROCKET LADDER
+If the pick is for the Rocket Ladder: one pick a day, 1-leg single or 2-leg combined altered-lines parlay max, minimum combined odds of $1.50. Virtual coins have no cash value.
+
+MANUAL CONFIRMATION
+Stop before placing the bet. Show me the full slip so I can review and confirm it myself. Never place, submit, or confirm a bet for me.</textarea>
           </div>
         </div>
       </div>
