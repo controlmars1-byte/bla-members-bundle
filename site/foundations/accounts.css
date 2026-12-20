@@ -132,16 +132,24 @@ html:not(.ck-auth-on) .fa-pop {
 }
 .ck-acc-benefit-picks,
 .ck-acc-member-benefits li.ck-acc-benefit-picks {
-  padding-top: 18px !important;
+  padding-top: 20px !important;
+  padding-right: 16px;
+  overflow: visible;
+  line-height: 1.35;
+}
+.ck-acc-member-benefits li,
+.ck-acc-benefit-picks {
+  overflow-wrap: break-word;
 }
 .ck-acc-picks-word {
   position: relative;
   display: inline-block;
+  white-space: nowrap;
 }
 .ck-acc-hit-rate {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 1px);
+  bottom: calc(100% + 2px);
   transform: translateX(-50%);
   display: block;
   margin: 0;
@@ -151,6 +159,7 @@ html:not(.ck-auth-on) .fa-pop {
   letter-spacing: 0.02em;
   line-height: 1;
   white-space: nowrap;
+  pointer-events: none;
 }
 .ck-acc-member-cta {
   display: flex;
@@ -277,16 +286,47 @@ html:not(.ck-auth-on) .fa-pop {
   text-decoration: none;
 }
 .ck-acc-whop:hover { filter: brightness(1.05); }
-.ck-acc-whop-methods {
+.ck-acc-whop-alts {
   display: grid;
-  gap: 6px;
-  margin: 0 0 10px;
+  gap: 8px;
+  margin: 0 0 8px;
 }
-.ck-acc-whop-methods-row {
+.ck-acc-whop-alt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  background: rgba(7, 14, 11, 0.78);
+  color: #f8fafc;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+.ck-acc-whop-alt:hover {
+  border-color: rgba(251, 191, 36, 0.7);
+  background: rgba(15, 23, 18, 0.92);
+}
+.ck-acc-whop-alt svg { flex: 0 0 auto; }
+.ck-acc-whop-note {
+  margin: 0 0 10px;
+  color: #9d96cb;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+.ck-acc-pay-methods {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  margin: 10px 0 0;
+}
+.ck-acc-pay-methods .ck-acc-whop-methods-label {
+  flex: 1 0 100%;
 }
 .ck-acc-whop-methods-label {
   color: #c6c0ea;
@@ -311,6 +351,35 @@ html:not(.ck-auth-on) .fa-pop {
 .ck-acc-whop-pill:hover {
   border-color: rgba(251, 191, 36, 0.72);
   color: #fff7d6;
+}
+@media (max-width: 640px) {
+  .ck-acc-card {
+    padding: 18px 14px 16px;
+    border-radius: 18px;
+  }
+  .ck-acc-member {
+    margin-top: 16px;
+    padding: 14px 12px 14px;
+  }
+  .ck-acc h1 { font-size: 24px; }
+  .ck-acc-lead { margin-bottom: 14px; }
+  .ck-acc-whop,
+  .ck-acc-whop-alt {
+    width: 100%;
+    min-height: 48px;
+  }
+  .ck-acc-whop-note {
+    margin-bottom: 4px;
+    padding: 0 4px;
+  }
+  .ck-acc-pay-methods {
+    gap: 8px;
+  }
+  .ck-acc-whop-pill {
+    min-height: 32px;
+    padding: 6px 10px;
+  }
+  .ck-acc-hit-rate { font-size: 8px; }
 }
 .ck-acc-or {
   margin: 0 0 14px;
