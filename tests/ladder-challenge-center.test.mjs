@@ -77,6 +77,10 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.doesNotMatch(picker, /Start Your Own Ladder Challenge|Start Personal Ladder|Ladder Status|Multiplier|Est\. Payout|Total Prize Pool|btn-climb/);
   assert.match(html, /AI Tiffany Rocket Ladder Props · Days 1–10/);
   assert.match(html, /data-ladder-days/);
+  const ladderUi = readFileSync(join(ROOT, "site/gemini/challenge-ladder.js"), "utf8");
+  assert.match(ladderUi, /row\.rank <= 10/);
+  assert.match(ladderUi, /slice\(0, 10\)/);
+  assert.doesNotMatch(ladderUi, /rank <= 11|slice\(0, 11\)/);
   assert.match(html, /data-ladder-member-field/);
   assert.match(html, /ladder-days\.mjs/);
   assert.doesNotMatch(html, /Last 3 Props/);
