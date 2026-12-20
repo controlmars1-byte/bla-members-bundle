@@ -1,1 +1,17 @@
 .ck-tv-pairing{margin-block:1rem;padding:1rem;border:1px solid #45614d;border-radius:.75rem;background:#122820;color:#edf8eb}.ck-tv-pairing h3{margin:0;color:#f3d28b}.ck-tv-pairing img{display:block;margin:1rem 0;border-radius:6px;max-width:100%;height:auto}.ck-tv-pairing-code{display:block;font-size:1.55rem;letter-spacing:.12em}.ck-tv-pairing small{display:block;overflow-wrap:anywhere}.ck-tv-pairing button,.ck-connect button{padding:.65rem .85rem;margin:.25rem;border:1px solid #ebd394;border-radius:.5rem;color:#14271e;background:#ebd394;font:inherit;cursor:pointer}.ck-tv-pairing button:disabled,.ck-connect button:disabled{opacity:.45;cursor:default}.ck-tv-pairing ul{margin:.6rem 0;padding-inline-start:1.2rem}.ck-tv-pairing [hidden],.ck-tv-pairing[hidden],.ck-connect [hidden]{display:none!important}.ck-connect{margin:0;background:#0d1d16;color:#edf8eb;font:1rem/1.5 system-ui,sans-serif}.ck-connect main{padding:1rem 1rem 3rem;margin:auto;max-width:34rem}.ck-connect fieldset{border:1px solid #486d55;padding:.8rem;min-width:0;overflow-wrap:anywhere}.ck-connect label{display:block;margin:.4rem 0}.ck-connect input:not([type=checkbox]){display:block;font:inherit;padding:.6rem;max-width:100%;margin:.5rem 0}.ck-connect a{color:#f1d285}
+.ck-phone-remote,.ck-tv-ladder-panel{margin-top:1rem;padding:1rem;border:1px solid #45614d;border-radius:.75rem;background:#122820;color:#edf8eb}
+.ck-phone-remote h2,.ck-phone-remote h3,.ck-tv-ladder-panel h2{margin:.2rem 0 .5rem;color:#f3d28b}
+.ck-remote-row{display:flex;flex-wrap:wrap;gap:.35rem;margin:.35rem 0 .8rem}
+.ck-remote-row small{flex-basis:100%;opacity:.85}
+.ck-phone-remote button[aria-pressed=true],.ck-tv-ladder-panel .is-current{outline:2px solid #f3d28b}
+.ck-tv-ladder-split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(16rem,.8fr);gap:.75rem;min-height:60vh}
+.ck-tv-ladder-panel ol{margin:.4rem 0;padding-left:1.2rem}
+.ck-tv-ladder-panel li{margin:.35rem 0}
+.ck-tv-ladder-panel li[data-outcome=HIT]{color:#86efac}
+.ck-tv-quick-slip,.ck-phone-quick-slip{margin-top:.75rem;padding:.75rem;border:1px solid #ebd394;border-radius:.6rem}
+.ck-tv-ladder-panel.is-hot,.ck-tv-quick-slip{box-shadow:0 0 0 2px #f3d28b}
+.ck-tv-remote-status{position:fixed;right:.6rem;bottom:.6rem;z-index:40;display:flex;flex-wrap:wrap;gap:.45rem;padding:.4rem .6rem;border-radius:.5rem;background:#0b1712cc;color:#edf8eb;font:12px/1.3 system-ui,sans-serif}
+.ck-tv-sleep-overlay{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:#000000d9;color:#f8fafc;font:1.1rem/1.4 system-ui,sans-serif}
+.ck-tv-sleep-overlay[hidden]{display:none!important}
+html.ck-tv-fs-fallback,html.ck-tv-fs-fallback body,html.ck-tv-fs-fallback .tv-shell{width:100vw;height:100vh;overflow:hidden}
+@media (max-width:800px){.ck-tv-ladder-split{grid-template-columns:1fr}}
