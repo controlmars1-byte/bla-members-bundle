@@ -4146,9 +4146,24 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     }
     if (m !== "POST") return deny(405, "GET or POST only");
     const b = await body(req);
+    if (b.action === "disable-auto-prepare") {
+      if (Object.keys(b).length !== 1 || new URL(req.url).search) {
+        return deny(400, "Disabling auto-preparation does not accept additional parameters.");
+      }
+      // Share the write lock with follow selection and opt-out so a simultaneous request
+      // cannot cause this preference-only update to restore a replaced or removed follow.
+      return blaLocked(key, async () => {
+        const follow = await kv2.get(key);
+        if (follow?.following !== true || typeof follow.target !== "string" || !follow.target.trim()) {
+          return deny(409, "There is no active ladder follow.");
+        }
+        if (follow.autoPrepare !== false) await kv2.set(key, { ...follow, autoPrepare: false });
+        return json2(200, { following: true, autoPrepare: false });
+      });
+    }
     if (b.action === "unfollow" || b.following === false) {
       const cleared = { following: false, target: null, updatedAt: now.toISOString() };
-      await kv2.set(key, cleared);
+      await blaLocked(key, () => kv2.set(key, cleared));
       return json2(200, { ...cleared, label: "Not following", prizeEligible: null, joinedAtLevel: null, neverPlacesBets: true });
     }
     const cap = await ckMemberBankroll(kv2, user, now);
@@ -4184,8 +4199,10 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     const follow = { following: true, target, targetName, stakePct, startCoins, coins: startCoins, autoPrepare, joinedAtLevel, prizeEligible, nftEligible: prizeEligible, currentLevel, joinedAt, updatedAt: now.toISOString() };
     const compounded = await ckCompoundFollowCoins(kv2, follow);
     const stored = { ...follow, ...compounded };
-    await kv2.set(key, stored);
-    await kv2.set("ladder/follow-run/" + user.id, { target, joinedAtLevel, prizeEligible, nftEligible: prizeEligible, currentLevel, stakePct, startCoins: stored.startCoins, coins: stored.coins, joinedAt, updatedAt: now.toISOString() });
+    await blaLocked(key, async () => {
+      await kv2.set(key, stored);
+      await kv2.set("ladder/follow-run/" + user.id, { target, joinedAtLevel, prizeEligible, nftEligible: prizeEligible, currentLevel, stakePct, startCoins: stored.startCoins, coins: stored.coins, joinedAt, updatedAt: now.toISOString() });
+    });
     const official = await ckOfficialLadderState(kv2);
     return json2(200, { ...ckFollowView(stored, cap.bankroll), followedLadder: await ckFollowedLadderView(kv2, stored, official) });
   }

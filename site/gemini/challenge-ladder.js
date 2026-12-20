@@ -2,17 +2,45 @@
   const lastThreeEl = document.getElementById("tiffany-last-three");
   const climbersEl = document.getElementById("rocket-active-climbers");
   const finishersEl = document.getElementById("rocket-all-time-finishers");
-  const followStatus = document.getElementById("follow-status");
-  const followStake = document.getElementById("follow-stake");
-  const followPrize = document.getElementById("follow-prize-notice");
-  const memberSelect = document.getElementById("follow-member");
-  const allowCopy = document.getElementById("allow-copy");
-  const autoPrepare = document.getElementById("auto-prepare");
+  const preferences = document.querySelector("[data-ladder-preferences]");
+  const sharing = document.querySelector("[data-copy-preference]");
+  const prep = document.querySelector("[data-auto-preference]");
+  const prepStatus = document.querySelector("[data-ladder-auto-prep-status]");
+  const prepConfirmed = "Auto-preparation is off. You’re still following.";
+  let followReadRevision = 0;
+  const active = document.querySelector("[data-follow-preference]");
+  const prefStatus = document.querySelector("[data-ladder-preference-status]");
   const potPanel = document.getElementById("follow-pot-panel");
-  const state = { target: "", pct: 1, bankroll: 0, maxStakePct: 2, tiffanyLevel: 4 };
+  const state = { target: "", pct: 1, bankroll: 0, maxStakePct: 2, tiffanyLevel: 4, signed: false, following: false, shares: false, autoPrepare: true };
 
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+
+  // Read-only Challenge Center picker; the legacy demo board is not a source of eligible members.
+  const picker = document.querySelector("[data-ladder-picker]");
+  const topMember = picker && picker.querySelector("#ladder-top-member");
+  if (picker) {
+    const memberField = picker.querySelector("[data-ladder-member-field]");
+    const syncSource = () => {
+      memberField.hidden = !picker.querySelector('[name="ladder-view-source"][value="member"]').checked;
+    };
+    picker.addEventListener("change", syncSource);
+    syncSource();
+  }
+
+  function paintTopMembers(boards) {
+    if (!topMember) return;
+    const previous = topMember.value;
+    const rows = boards && boards.ladderLeaders;
+    const ok = Array.isArray(rows);
+    const ranked = ok ? rows.filter((row) => row && row.id && row.id !== "tiffany_ai" && !row.demo && row.displayName
+      && Number.isInteger(row.rank) && row.rank >= 1 && row.rank <= 11).sort((a, b) => a.rank - b.rank).slice(0, 11) : [];
+    const placeholder = !ok ? "Member rankings unavailable" : ranked.length ? "Choose a member" : "No ranked members yet";
+    topMember.replaceChildren(new Option(placeholder, ""));
+    for (const row of ranked) topMember.add(new Option(`#${row.rank} · ${row.displayName}`, row.id));
+    topMember.disabled = !ranked.length;
+    if (ranked.some((row) => row.id === previous)) topMember.value = previous;
   }
 
   function fmtDate(value) {
@@ -194,80 +222,25 @@
     el.textContent = formatAccountCoins(bankroll);
   }
 
-  function selectedPct() {
-    const input = document.getElementById("entry-input");
-    return Number(input && input.value) === 2 ? 2 : 1;
-  }
-
-  function selectedCoins() {
-    const input = document.getElementById("entry-input");
-    const n = Number(input && input.value);
-    return n === 100 || n === 150 ? n : 50;
-  }
-
-  function paintFollowedLadder(followed) {
-    const box = document.getElementById("followed-ladder");
-    if (!box) return;
-    if (!followed) {
-      box.hidden = true;
-      return;
-    }
-    box.hidden = false;
-    const levelEl = document.getElementById("followed-ladder-level");
-    if (levelEl) levelEl.textContent = `${followed.sourceLabel || "Leader"} · Level ${followed.level || 1}${followed.tier ? " · " + followed.tier : ""}`;
-    renderCards(document.getElementById("followed-ladder-pending"), followed.pendingBet ? [followed.pendingBet] : [], "No pending bet on the followed ladder.");
-    if (followed.level) {
-      state.tiffanyLevel = followed.level;
+  function paintPreferences() {
+    if (!preferences) return;
+    const hasFollow = state.signed && state.following;
+    sharing.hidden = !state.signed || !state.shares;
+    prep.hidden = !hasFollow || !state.autoPrepare;
+    active.hidden = !hasFollow;
+    preferences.hidden = !hasFollow && sharing.hidden;
+    if (hasFollow && !state.autoPrepare) {
+      if (prepStatus.textContent !== prepConfirmed) prepStatus.textContent = prepConfirmed;
+    } else if (!hasFollow || prepStatus.textContent === prepConfirmed) {
+      prepStatus.textContent = "";
     }
   }
 
   function paintFollow(follow) {
-    if (followStatus) followStatus.textContent = follow.label || "Not following";
-    if (followStake) {
-      followStake.textContent = follow.following
-        ? (follow.startCoins
-          ? `Follow entry: ${Number(follow.coins || follow.startCoins).toFixed(2)} coins, compounded from Level ${follow.joinedAtLevel || 1}.`
-          : `Follow Bet stake: ${follow.stakePct}% of pot = $${Number(follow.stake || 0).toFixed(2)}`)
-        : "Choose Follow Bet, then pick a pot percentage within your max stake cap.";
-    }
-    if (followPrize) {
-      followPrize.hidden = !(follow.following && follow.prizeEligible === false);
-      followPrize.textContent = follow.prizeNotice || "";
-    }
-    if (autoPrepare) autoPrepare.checked = follow.autoPrepare !== false;
+    state.following = follow.following === true;
+    state.autoPrepare = follow.autoPrepare !== false;
     if (follow.bankroll) state.bankroll = Number(follow.bankroll);
-    paintFollowedLadder(follow.followedLadder);
-    if (follow.following && follow.followedLadder) {
-      const tiffanyFollow = follow.target === "tiffany_ai" || follow.followedLadder.source === "tiffany_ai";
-      if (tiffanyFollow) {
-        renderCards(lastThreeEl, tiffanyPropsCards(follow.followedLadder), "No published Ai_Tiffany ladder props yet.");
-      } else {
-        const pending = follow.followedLadder.pendingBet;
-        const history = follow.followedLadder.betHistory || follow.followedLadder.lastThreeProps || [];
-        const resulted = history.filter((card) => outcomeOf(card) !== "PENDING");
-        renderCards(lastThreeEl, pending ? [pending, ...resulted] : resulted, "No published ladder props yet.");
-      }
-    }
-  }
-
-  function paintSlip(slip) {
-    const countdown = document.getElementById("auto-slip-countdown");
-    const source = document.getElementById("auto-slip-source");
-    const stake = document.getElementById("auto-slip-stake");
-    const legs = document.getElementById("auto-slip-legs");
-    if (countdown) {
-      countdown.textContent = slip.prepAtUTC
-        ? `Scheduled prep: 1 hour before next slate · ${new Date(slip.prepAtUTC).toLocaleString()}`
-        : "Scheduled prep: 1 hour before next slate";
-    }
-    if (source) source.textContent = `Source: ${slip.sourceLabel || "—"}`;
-    if (stake) stake.textContent = `Stake: $${Number(slip.stake || 0).toFixed(2)} (${slip.stakePct || 1}% of port or current rollover)`;
-    if (legs) {
-      const rows = Array.isArray(slip.legs) ? slip.legs : [];
-      legs.innerHTML = rows.length
-        ? rows.map((leg) => `<div class="rounded-lg bg-slate-950/70 border border-emerald-400/20 px-3 py-2 text-white">${esc([leg.player, leg.line, leg.market, leg.game].filter(Boolean).join(" · "))}</div>`).join("")
-        : `<p class="text-white">${esc(slip.note || "No prepared legs yet.")}</p>`;
-    }
+    paintPreferences();
   }
 
   function memberButton(row) {
@@ -332,11 +305,6 @@
   }
 
   async function refreshOfficialProps() {
-    const follow = await json("/api/ladder/follow");
-    if (follow.ok && follow.json.following && follow.json.followedLadder) {
-      paintFollow(follow.json);
-      return;
-    }
     const official = await json("/api/ladder/official");
     if (!official.ok) return;
     state.tiffanyLevel = official.json.level || 4;
@@ -349,14 +317,10 @@
   }
 
   async function refreshMemberOptions() {
-    const boards = await json("/api/public/leaderboards");
+    const boards = await json("/api/public/leaderboards").catch(() => ({ ok: false, json: {} }));
+    paintTopMembers(boards.ok ? boards.json : null);
     paintRocketBoard(boards.ok ? boards.json : {});
-    if (!memberSelect) return;
-    const rows = Array.isArray(boards.json.progress) ? boards.json.progress : [];
-    memberSelect.innerHTML = `<option value="">Select a ranked member</option>` + rows
-      .filter((row) => row.followable !== false)
-      .map((row) => `<option value="${esc(row.id || row.displayName)}">${esc(row.displayName)} · Level ${row.level || 1}</option>`)
-      .join("");
+
   }
 
   function openPotPanel(target, level) {
@@ -391,14 +355,12 @@
 
   async function confirmFollow() {
     if (!state.target) return;
-    const res = await json("/api/ladder/follow", "POST", { target: state.target, stakePct: state.pct, autoPrepare: autoPrepare ? autoPrepare.checked : true });
+    const res = await json("/api/ladder/follow", "POST", { target: state.target, stakePct: state.pct, autoPrepare: state.autoPrepare });
     if (res.status === 401) { location.assign("/sign-in"); return; }
     if (!res.ok) { alert(res.json.error || "Could not follow."); return; }
     paintFollow(res.json);
     if (potPanel) potPanel.hidden = true;
     await refreshRocketBoard();
-    const slip = await json("/api/ladder/auto-slip");
-    if (slip.ok) paintSlip(slip.json);
   }
 
   async function boot() {
@@ -412,27 +374,28 @@
         window.CKLevelCards.render("level-cards", nextLevel, official.json.levelCards, { eligible: official.json.nftPrizeEligible !== false, title: "Rocket Ladder NFT Card Prizes" });
       }
     }
-    const selectedMember = memberSelect && memberSelect.value;
     await refreshMemberOptions();
-    if (memberSelect && selectedMember) memberSelect.value = selectedMember;
     const session = await json("/api/session");
-    if (!session.ok) {
+    state.signed = session.ok;
+    if (!state.signed) {
+      state.shares = state.following = false;
+      paintPreferences();
       paintLadderTotalCoins(false);
       return;
     }
+    const revision = followReadRevision;
     const follow = await json("/api/ladder/follow");
-    if (follow.ok) paintFollow(follow.json);
+    if (follow.ok && revision === followReadRevision) paintFollow(follow.json);
     const personal = await json("/api/ladder/personal");
     if (personal.ok) {
-      if (allowCopy) allowCopy.checked = !!personal.json.allowCopy;
+      state.shares = personal.json.allowCopy === true;
+      paintPreferences();
       state.bankroll = Number(personal.json.bankroll || state.bankroll || 0);
       state.maxStakePct = Number(personal.json.maxStakePct || 2);
       paintLadderTotalCoins(true, personal.json.bankroll);
     } else {
       paintLadderTotalCoins(true, null);
     }
-    const slip = await json("/api/ladder/auto-slip");
-    if (slip.ok) paintSlip(slip.json);
   }
 
   document.getElementById("drawer-close")?.addEventListener("click", () => {
@@ -447,43 +410,44 @@
   document.body.addEventListener("click", async (event) => {
     const coinsBtn = event.target.closest("[data-follow-coins]");
     if (!coinsBtn) return;
-    const res = await json("/api/ladder/follow", "POST", { target: coinsBtn.dataset.followCoins, coins: 100, autoPrepare: autoPrepare ? autoPrepare.checked : true });
+    const res = await json("/api/ladder/follow", "POST", { target: coinsBtn.dataset.followCoins, coins: 100, autoPrepare: state.autoPrepare });
     if (res.status === 401) { location.assign("/sign-in"); return; }
     if (!res.ok) { alert(res.json.error || "Could not follow."); return; }
     paintFollow(res.json);
     await refreshRocketBoard();
-    const slip = await json("/api/ladder/auto-slip");
-    if (slip.ok) paintSlip(slip.json);
-  });
-  document.getElementById("btn-follow-tiffany")?.addEventListener("click", () => openPotPanel("tiffany_ai", state.tiffanyLevel));
-  document.getElementById("btn-follow-member")?.addEventListener("click", async () => {
-    const target = memberSelect && memberSelect.value;
-    if (!target) return;
-    const card = await json("/api/public/follow-card?id=" + encodeURIComponent(target));
-    openPotPanel(target, card.ok ? card.json.level : 1);
   });
   document.getElementById("btn-confirm-follow")?.addEventListener("click", () => confirmFollow());
 
-  document.getElementById("btn-unfollow")?.addEventListener("click", async () => {
-    const res = await json("/api/ladder/follow", "POST", { action: "unfollow" });
-    if (res.status === 401) { location.assign("/sign-in"); return; }
-    if (res.ok) paintFollow(res.json);
-    refreshRocketBoard().catch(() => {});
+  document.getElementById("stop-ladder-auto-prepare")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    if (button.disabled || !state.signed || !state.following || !state.autoPrepare) return;
+    button.disabled = true;
+    prepStatus.textContent = "Turning off auto-preparation…";
+    try {
+      const res = await json("/api/ladder/follow", "POST", { action: "disable-auto-prepare" });
+      if (!res.ok || res.json.following !== true || res.json.autoPrepare !== false) throw new Error();
+      followReadRevision += 1; // Ignore any refresh that read the previous setting during this request.
+      state.autoPrepare = false;
+      paintPreferences();
+    } catch {
+      prepStatus.textContent = "Could not confirm the change. Refresh to check your setting.";
+    } finally { button.disabled = false; }
   });
 
-  allowCopy?.addEventListener("change", async () => {
-    const res = await json("/api/ladder/personal", "POST", { action: "allow-copy", allowCopy: allowCopy.checked });
-    if (res.status === 401) { location.assign("/sign-in"); return; }
-    if (!res.ok && res.status === 409) {
-      await json("/api/ladder/personal", "POST", { action: "start", startCoins: selectedCoins() });
-      await json("/api/ladder/personal", "POST", { action: "allow-copy", allowCopy: allowCopy.checked });
-    }
-  });
-
-  autoPrepare?.addEventListener("change", async () => {
-    const follow = await json("/api/ladder/follow");
-    if (!follow.ok || !follow.json.following) return;
-    await json("/api/ladder/follow", "POST", { target: follow.json.target, stakePct: follow.json.stakePct || selectedPct(), autoPrepare: autoPrepare.checked });
+  // Revoking sharing uses the existing preference route only; never start a ladder as a fallback.
+  document.getElementById("stop-sharing-ladder")?.addEventListener("click", async (event) => {
+    if (!state.signed || !state.shares) return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      const res = await json("/api/ladder/personal", "POST", { action: "allow-copy", allowCopy: false });
+      if (!res.ok || res.json.allowCopy !== false) throw new Error();
+      state.shares = false;
+      prefStatus.textContent = "Sharing is off.";
+      paintPreferences();
+    } catch {
+      prefStatus.textContent = "Could not confirm the change. Refresh to check your setting.";
+    } finally { button.disabled = false; }
   });
 
   boot().catch(() => {});

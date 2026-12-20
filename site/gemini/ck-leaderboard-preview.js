@@ -144,7 +144,8 @@
     const limit = opts.limit || 0;
     const rocket = mergeLive(ROCKET_DEMO, opts.liveRocket, "rocket");
     const pro = mergeLive(PRO_DEMO, opts.livePro, "pro");
-    const rocketView = limit ? rocket.slice(0, limit) : rocket;
+    const rocketLimit = opts.rocketLimit || limit;
+    const rocketView = rocketLimit ? rocket.slice(0, rocketLimit) : rocket;
     const proView = limit ? pro.slice(0, limit) : pro;
     if (rocketBody) rocketBody.innerHTML = rocketView.map((row, idx) => rocketRowHtml(row, idx + 1)).join("");
     if (proBody) proBody.innerHTML = proView.map((row, idx) => proRowHtml(row, idx + 1)).join("");
@@ -162,6 +163,8 @@
           other.classList.toggle("is-on", on);
           other.setAttribute("aria-selected", on ? "true" : "false");
         });
+        const title = scope.querySelector("[data-lb-preview-title]");
+        if (title) title.textContent = tab === "pro" ? title.dataset.proHeading : title.dataset.rocketHeading;
         scope.querySelectorAll("[data-lb-board]").forEach((panel) => {
           panel.hidden = panel.getAttribute("data-lb-board") !== tab;
         });
@@ -173,7 +176,7 @@
     document.querySelectorAll("[data-compact-leaderboard]").forEach((root) => bindTabs(root));
     const jobs = [
       { rocket: "bot-rocket-lb", pro: "bot-pro-lb", limit: 5 },
-      { rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 15 },
+      { rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 15, rocketLimit: 11 },
     ];
     const paint = (live) => {
       jobs.forEach((job) => {
@@ -182,6 +185,7 @@
           rocketBodyId: job.rocket,
           proBodyId: job.pro,
           limit: job.limit,
+          rocketLimit: job.rocketLimit,
           liveRocket: live && (live.ladderLeaders || live.ladder),
           livePro: live && live.progress,
         });
