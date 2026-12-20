@@ -112,6 +112,19 @@
           <h1 data-acc-title>Sign In</h1>
           <p class="ck-acc-lead" data-acc-lead>Paid Whop members sign in with Whop. This site never places bets.</p>
           <a class="ck-acc-whop" href="/auth/whop" data-whop-connect data-testid="account-whop">Sign in with Whop</a>
+          <div class="ck-acc-whop-methods" data-testid="whop-methods">
+            <div class="ck-acc-whop-methods-row">
+              <span class="ck-acc-whop-methods-label">Sign in via Whop with:</span>
+              <a class="ck-acc-whop-pill" href="/auth/whop">Google</a>
+              <a class="ck-acc-whop-pill" href="/auth/whop">Apple</a>
+            </div>
+            <div class="ck-acc-whop-methods-row">
+              <span class="ck-acc-whop-methods-label">Pay via Whop with:</span>
+              <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Apple Pay</a>
+              <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Google Pay</a>
+              <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Card</a>
+            </div>
+          </div>
           <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
           <p class="ck-acc-checkout" data-acc-checkout hidden>
             <a href="/membership/checkout/monthly" data-whop-checkout="monthly">Open monthly trial checkout</a>
