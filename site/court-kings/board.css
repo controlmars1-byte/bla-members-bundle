@@ -6522,3 +6522,13 @@ html .cks-table .cks-prop-line,
   background: #2f6b4f;
   filter: none !important;
 }
+
+
+/* Player names use the Court Kingz logo gold token on every Prop view. */
+.cks-root .cks-player-name > span:first-child,
+.cks-root .cks-player-name > span:first-child .cks-pro-name-link,
+.cks-root .cks-bcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+.cks-root .cks-mcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+.cks-root .cks-drawer-hero .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) {
+  color: var(--cks-gold) !important;
+}
