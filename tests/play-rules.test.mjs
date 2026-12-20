@@ -188,3 +188,59 @@ for (const [start, pick, bracket, maxStake, limit] of [[500, 5, 1, 5, 10], [1000
     } finally { await s.stop(); }
   });
 }
+
+test("ladder entries are paid from Coins, cash out after 4 wins pays the full total, and the house ledger tracks it", async () => {
+  resetFeed();
+  const s = await startServer();
+  try {
+    const me = await s.login("tester@example.com"), boss = await s.login("boss@example.com");
+    await s.api(boss, "blt/admin/config", "PUT", { enabled: true, startBalance: 1000 });
+    assert.equal((await s.api(me, "blt/open", "POST", {})).status, 201);
+    const bossId = (await s.api(boss, "me")).json.id;
+    await s.api(boss, "ladder/personal", "POST", { action: "start", stakePct: 1 });
+    const join = await s.api(me, "ladder/follow", "POST", { target: bossId, coins: 10 });
+    assert.equal(join.status, 200, JSON.stringify(join.json));
+    assert.equal(join.json.entryPaid, true);
+    assert.equal((await s.api(me, "blt")).json.account.balance, 990);
+    assert.equal((await s.api(me, "ladder/follow", "POST", { action: "cashout" })).status, 409);
+    for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 5)), await s.api(boss, "ladder/personal", "POST", { action: "record", result: "WON", odds: 1.5 });
+    const view = (await s.api(me, "ladder/follow")).json;
+    assert.equal(view.wins, 4);
+    assert.equal(view.canCashOut, true);
+    assert.equal(view.cashoutAmount, 50.63);
+    assert.equal(view.crowns.onLevel, 5);
+    assert.equal(view.crowns.pending, 0);
+    const out = await s.api(me, "ladder/follow", "POST", { action: "cashout" });
+    assert.equal(out.status, 200, JSON.stringify(out.json));
+    assert.equal(out.json.paid, 50.63);
+    assert.equal((await s.api(me, "blt")).json.account.balance, 1040.63);
+    assert.equal((await s.api(me, "ladder/follow", "POST", { action: "cashout" })).status, 409);
+    assert.equal((await s.api(me, "ladder/house")).status, 403);
+    const house = (await s.api(boss, "ladder/house")).json;
+    assert.equal(house.unlimited, true);
+    assert.equal(house.entriesIn, 10);
+    assert.equal(house.paidOut, 50.63);
+    assert.equal(house.cashouts, 1);
+  } finally { await s.stop(); }
+});
+
+test("crowns match the level from Level 7 and are kept only by finishing Level 10", async () => {
+  resetFeed();
+  const s = await startServer();
+  try {
+    const me = await s.login("tester@example.com"), boss = await s.login("boss@example.com");
+    const bossId = (await s.api(boss, "me")).json.id;
+    await s.api(boss, "ladder/personal", "POST", { action: "start", stakePct: 1 });
+    assert.equal((await s.api(me, "ladder/follow", "POST", { target: bossId, coins: 10 })).status, 200);
+    const seen = [];
+    for (let i = 0; i < 10; i++) {
+      await new Promise((r) => setTimeout(r, 5));
+      await s.api(boss, "ladder/personal", "POST", { action: "record", result: "WON", odds: 1.5 });
+      seen.push((await s.api(me, "ladder/follow")).json.crowns);
+    }
+    assert.deepEqual(seen.slice(0, 9).map((c) => c.pending), [0, 0, 0, 0, 0, 7, 8, 9, 10].map((n, i) => (i === 8 ? 10 : n)));
+    assert.equal(seen[9].awarded, true);
+    assert.equal(seen[9].total, 10);
+    assert.equal((await s.api(me, "ladder/follow")).json.crowns.total, 10, "crowns are awarded once");
+  } finally { await s.stop(); }
+});

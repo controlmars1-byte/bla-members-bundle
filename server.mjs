@@ -3786,11 +3786,44 @@ function ckFollowStartCoins(requested, bankroll, maxStake) {
   const pot = Math.max(0, Number(bankroll) || 0);
   return r2(Math.min(coins, cap || coins, pot || coins));
 }
+var CK_CASHOUT_MIN_WINS = 4;
+// Crowns match the level you are on from Level 7 (7, 8, 9) and are only awarded, as 10, when the ladder
+// is won through Level 10. Cashing out or losing keeps none. Crowns are a badge count, not Coins.
+var CK_CROWNS_FROM_LEVEL = 7;
+async function ckLadderCrowns(kv2, uid, follow, now) {
+  const key = "ladder/crowns/" + uid;
+  const saved = await kv2.get(key) || { total: 0, log: [] };
+  const out = { total: saved.total || 0, onLevel: null, pending: 0, awarded: false };
+  if (!follow || !follow.following || follow.lost) return out;
+  const joined = Math.max(1, Math.min(10, Number(follow.joinedAtLevel) || 1));
+  const wins = Number(follow.wins) || 0;
+  const done = wins >= 11 - joined;
+  const level = Math.min(10, joined + wins);
+  out.onLevel = level;
+  out.pending = level >= CK_CROWNS_FROM_LEVEL ? level : 0;
+  if (done) {
+    const ref = (follow.target || "") + ":" + (follow.joinedAt || "");
+    if (!(saved.log || []).some((r) => r.ref === ref)) {
+      await blaLocked(key, async () => {
+        const cur = await kv2.get(key) || { total: 0, log: [] };
+        if ((cur.log || []).some((r) => r.ref === ref)) return;
+        cur.total = (cur.total || 0) + 10;
+        cur.log = [{ ref, crowns: 10, target: follow.target, at: now.toISOString() }, ...(cur.log || [])].slice(0, 200);
+        await kv2.set(key, cur);
+        out.total = cur.total;
+      });
+    } else out.total = saved.total;
+    out.pending = 10;
+    out.awarded = true;
+  }
+  return out;
+}
+var CK_LADDER_HOUSE_KEY = "ladder/house";
 async function ckCompoundFollowCoins(kv2, follow) {
   const startCoins = r2(Number(follow && follow.startCoins) || 0);
   if (!(startCoins > 0) || !follow || !follow.target) return { startCoins: startCoins || null, coins: startCoins || null };
   const joinedAt = Date.parse(follow.joinedAt || follow.updatedAt || "") || 0;
-  let coins = startCoins;
+  let coins = startCoins, wins = 0;
   if (follow.target === "tiffany_ai") {
     const official = await ckOfficialLadderState(kv2);
     for (const day of official.days || []) {
@@ -3798,10 +3831,11 @@ async function ckCompoundFollowCoins(kv2, follow) {
       if (joinedAt && dayMs && dayMs < joinedAt) continue;
       if ((Number(day.day) || 0) < (Number(follow.joinedAtLevel) || 1)) continue;
       const won = day.result === "WON" || day.statResult === "HIT" || day.outcome === "HIT";
-      if (day.result === "LOST" || day.outcome === "LOST") return { startCoins, coins: 0 };
+      if (day.result === "LOST" || day.outcome === "LOST") return { startCoins, coins: 0, wins, lost: true };
+      if (won) wins++;
       if (won && Number(day.odds) > 1) coins = r2(coins * Number(day.odds));
     }
-    return { startCoins, coins };
+    return { startCoins, coins, wins };
   }
   const personal = await kv2.get("ladder/personal/" + follow.target) || {};
   const history = Array.isArray(personal.history) ? personal.history : [];
@@ -3809,10 +3843,11 @@ async function ckCompoundFollowCoins(kv2, follow) {
     if (!row || row.action !== "record") continue;
     const at = Date.parse(row.at || "") || 0;
     if (joinedAt && at && at < joinedAt) continue;
-    if (row.result === "LOST") return { startCoins, coins: 0 };
+    if (row.result === "LOST") return { startCoins, coins: 0, wins, lost: true };
+    if (row.result === "WON") wins++;
     if (row.result === "WON" && Number(row.odds) > 1) coins = r2(coins * Number(row.odds));
   }
-  return { startCoins, coins };
+  return { startCoins, coins, wins };
 }
 function ckFollowView(follow, bankroll) {
   const following = !!(follow && follow.following && follow.target);
@@ -3821,9 +3856,14 @@ function ckFollowView(follow, bankroll) {
   const prizeEligible = following ? follow.prizeEligible === true || joinedAtLevel === 1 && follow.prizeEligible !== false : null;
   const startCoins = following && Number(follow.startCoins) > 0 ? r2(follow.startCoins) : null;
   const coins = following && follow.coins != null ? r2(follow.coins) : startCoins;
+  const wins = following ? Number(follow.wins) || 0 : 0;
   return {
     ...(follow || { following: false }),
     following,
+    wins,
+    cashoutMinWins: CK_CASHOUT_MIN_WINS,
+    canCashOut: following && startCoins > 0 && coins > 0 && !follow.lost && wins >= CK_CASHOUT_MIN_WINS,
+    cashoutAmount: following && startCoins > 0 && coins > 0 ? r2(follow.entryPaid ? coins : coins - startCoins) : null,
     stakePct,
     stake: startCoins != null ? coins : r2(Math.max(0, Number(bankroll) || 0) * (stakePct / 100)),
     startCoins,
@@ -4229,6 +4269,12 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     }
     return deny(400, "Unknown ladder action.");
   }
+  if (route === "ladder/house") {
+    if (m !== "GET") return deny(405, "GET only");
+    if (!isAdmin(user)) return deny(403, "Owner only.");
+    const house = await kv2.get(CK_LADDER_HOUSE_KEY) || { paidOutC: 0, entriesC: 0, cashouts: 0, log: [] };
+    return json2(200, { unlimited: true, entriesIn: r2(house.entriesC / 100), paidOut: r2(house.paidOutC / 100), net: r2((house.entriesC - house.paidOutC) / 100), cashouts: house.cashouts, log: (house.log || []).slice(0, 100).map((r) => ({ ...r, invested: r2(r.investedC / 100), paid: r2(r.paidC / 100) })) });
+  }
   if (route === "ladder/follow") {
     const key = "ladder/follow/" + user.id;
     if (m === "GET") {
@@ -4239,7 +4285,8 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
       }
       const official = await ckOfficialLadderState(kv2);
       const compounded = follow.following ? await ckCompoundFollowCoins(kv2, follow) : {};
-      return json2(200, { ...ckFollowView({ ...follow, ...compounded }, bankroll), followedLadder: await ckFollowedLadderView(kv2, { ...follow, ...compounded }, official) });
+      const crowns = await ckLadderCrowns(kv2, user.id, { ...follow, ...compounded }, now);
+      return json2(200, { ...ckFollowView({ ...follow, ...compounded }, bankroll), crowns, followedLadder: await ckFollowedLadderView(kv2, { ...follow, ...compounded }, official) });
     }
     if (m !== "POST") return deny(405, "GET or POST only");
     const b = await body(req);
@@ -4258,7 +4305,52 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
         return json2(200, { following: true, autoPrepare: false });
       });
     }
+    if (b.action === "cashout") {
+      return blaLocked(key, async () => {
+        const follow = await kv2.get(key);
+        if (!follow || follow.following !== true || !(Number(follow.startCoins) > 0)) return deny(409, "There is no ladder entry with coins to cash out.");
+        const c = await ckCompoundFollowCoins(kv2, follow);
+        if (c.lost || !(c.coins > 0)) return deny(409, "This ladder entry has lost, so there is nothing to cash out.");
+        if ((c.wins || 0) < CK_CASHOUT_MIN_WINS) return deny(409, `Cash out opens after ${CK_CASHOUT_MIN_WINS} wins since you joined. You have ${c.wins || 0}.`);
+        const nowIso = now.toISOString();
+        // A paid entry gets the full total back; an entry from before entries were paid gets the growth only.
+        const payC = Math.round((follow.entryPaid ? c.coins : c.coins - c.startCoins) * 100);
+        const paid = await blaLocked(BLT_LOCK, async () => {
+          const uow = bltUow(kv2);
+          const acct = await uow.get(BK.acct(user.id));
+          if (!acct) throw new BltErr(409, "Open a Coins account to cash out a ladder entry.");
+          if (acct.frozen) throw new BltErr(403, "Your Coins account is frozen");
+          if (payC > 0) await bltPost(uow, user.id, "win", payC, nowIso, { ref: "ladder-cashout:" + user.id + ":" + (follow.joinedAt || ""), audit: { by: "system", reason: "Ladder cash out", target: follow.target, wins: c.wins } });
+          const house = await uow.get(CK_LADDER_HOUSE_KEY, () => ({ paidOutC: 0, entriesC: 0, cashouts: 0, log: [] }));
+          house.paidOutC += payC; house.cashouts += 1;
+          house.log = [{ uid: user.id, target: follow.target, investedC: Math.round(c.startCoins * 100), paidC: payC, wins: c.wins, joinedAtLevel: follow.joinedAtLevel, at: nowIso }, ...(house.log || [])].slice(0, 500);
+          uow.put(CK_LADDER_HOUSE_KEY, house);
+          await uow.commit();
+          return payC;
+        }).catch((e) => e instanceof BltErr ? e : Promise.reject(e));
+        if (paid instanceof BltErr) return deny(paid.status || 409, paid.message);
+        const cleared = { following: false, target: null, updatedAt: nowIso, lastCashout: { target: follow.target, invested: c.startCoins, total: c.coins, paid: r2(paid / 100), wins: c.wins, at: nowIso } };
+        await kv2.set(key, cleared);
+        return json2(200, { ...cleared, cashedOut: true, paid: r2(paid / 100), neverPlacesBets: true });
+      });
+    }
     if (b.action === "unfollow" || b.following === false) {
+      const prior = await kv2.get(key);
+      if (prior && prior.following && prior.entryPaid && Number(prior.startCoins) > 0) {
+        // Leaving before any result hands the entry back; once a day has settled the entry stays in the ladder.
+        const c = await ckCompoundFollowCoins(kv2, prior);
+        if (!c.lost && (c.wins || 0) === 0) {
+          await blaLocked(BLT_LOCK, async () => {
+            const uow = bltUow(kv2);
+            if (!(await uow.get(BK.acct(user.id)))) return;
+            await bltPost(uow, user.id, "void", Math.round(prior.startCoins * 100), now.toISOString(), { ref: "ladder-refund:" + user.id + ":" + (prior.joinedAt || ""), audit: { by: "system", reason: "Left ladder before any result" } });
+            const house = await uow.get(CK_LADDER_HOUSE_KEY, () => ({ paidOutC: 0, entriesC: 0, cashouts: 0, log: [] }));
+            house.entriesC -= Math.round(prior.startCoins * 100);
+            uow.put(CK_LADDER_HOUSE_KEY, house);
+            await uow.commit();
+          }).catch((e) => { if (!(e instanceof BltErr)) throw e; });
+        }
+      }
       const cleared = { following: false, target: null, updatedAt: now.toISOString() };
       await blaLocked(key, () => kv2.set(key, cleared));
       return json2(200, { ...cleared, label: "Not following", prizeEligible: null, joinedAtLevel: null, neverPlacesBets: true });
@@ -4293,7 +4385,27 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     const joinedAtLevel = sameTarget && existing.joinedAtLevel ? Math.max(1, Math.min(10, Number(existing.joinedAtLevel) || currentLevel)) : currentLevel;
     const prizeEligible = joinedAtLevel === 1;
     const joinedAt = sameTarget && existing.joinedAt ? existing.joinedAt : now.toISOString();
-    const follow = { following: true, target, targetName, stakePct, startCoins, coins: startCoins, autoPrepare, joinedAtLevel, prizeEligible, nftEligible: prizeEligible, currentLevel, joinedAt, updatedAt: now.toISOString() };
+    if (existing.following && existing.entryPaid && !sameTarget) return deny(409, "Cash out or leave your current ladder before joining another one.");
+    let entryPaid = sameTarget && existing.entryPaid === true;
+    let keptStart = startCoins;
+    if (entryPaid) keptStart = Number(existing.startCoins) || startCoins;
+    else if (useCoins && startCoins > 0) {
+      const took = await blaLocked(BLT_LOCK, async () => {
+        const uow = bltUow(kv2);
+        const acct = await uow.get(BK.acct(user.id));
+        if (!acct) return false;
+        if (acct.frozen) throw new BltErr(403, "Your Coins account is frozen");
+        await bltPost(uow, user.id, "stake", -Math.round(startCoins * 100), now.toISOString(), { ref: "ladder-entry:" + user.id + ":" + joinedAt, audit: { by: "system", reason: "Ladder entry", target } });
+        const house = await uow.get(CK_LADDER_HOUSE_KEY, () => ({ paidOutC: 0, entriesC: 0, cashouts: 0, log: [] }));
+        house.entriesC += Math.round(startCoins * 100);
+        uow.put(CK_LADDER_HOUSE_KEY, house);
+        await uow.commit();
+        return true;
+      }).catch((e) => e instanceof BltErr ? e : Promise.reject(e));
+      if (took instanceof BltErr) return deny(took.status || 409, took.message);
+      entryPaid = took === true;
+    }
+    const follow = { following: true, target, targetName, stakePct, startCoins: keptStart, coins: keptStart, entryPaid, autoPrepare, joinedAtLevel, prizeEligible, nftEligible: prizeEligible, currentLevel, joinedAt, updatedAt: now.toISOString() };
     const compounded = await ckCompoundFollowCoins(kv2, follow);
     const stored = { ...follow, ...compounded };
     await blaLocked(key, async () => {
