@@ -109,3 +109,11 @@ test("Pro desktop and mobile prop rows show American and decimal odds together",
   assert.match(js, /const priceLabel = formatOddsPair\(r\);/);
   assert.match(js, /const priceLabel = formatOddsPair\(r\) \|\| 'No price';/);
 });
+
+test("player names use the Court Kingz gold token across Prop views", () => {
+  const css = read("site/court-kings/board.css");
+  assert.match(css, /--cks-gold: #f5c451;/);
+  assert.match(css, /Player names use the Court Kingz logo gold token on every Prop view/);
+  assert.match(css, /\.cks-root \.cks-player-name > span:first-child,[\s\S]*color: var\(--cks-gold\) !important;/);
+  assert.match(css, /\.cks-root \.cks-mcard \.cks-player-name > span:not\(\.cks-q-badge\)[\s\S]*color: var\(--cks-gold\) !important;/);
+});
