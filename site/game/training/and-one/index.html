@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>And One Drill • COURT KINGZ</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./screen.js"></script>
+</head>
+<body>
+<main>
+  <p class="eyebrow">COURT KINGZ / TRAINING</p>
+  <h1>And One Drill</h1>
+  <p>Take a bump, steer into the recovery lane, then time and land a trick.</p>
+  <div class="court" aria-hidden="true">
+    <div class="lane"></div><div id="rival" class="rival"></div><div id="kart" class="kart"></div>
+  </div>
+  <p class="meter-label">Trick timing <span>Press in the striped window</span></p>
+  <div class="meter" aria-hidden="true"><div class="window"></div><div id="needle" class="needle"></div></div>
+  <p id="status" role="status">Start when ready. Stay near the centre to take the bump.</p>
+  <div class="controls">
+    <button id="left" type="button" disabled>← Left</button>
+    <button id="right" type="button" disabled>Right →</button>
+    <button id="trick" type="button" disabled>Trick</button>
+  </div>
+  <button id="start" type="button">Start drill</button>
+  <p class="hint">Keyboard: arrow keys or A / D to steer, Space to perform a trick. On touch, hold a direction to steer and tap Trick. Practice only.</p>
+</main>
+</body>
+</html>
