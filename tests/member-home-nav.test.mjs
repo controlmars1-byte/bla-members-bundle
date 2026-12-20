@@ -46,9 +46,24 @@ async function startServer() {
 }
 
 function chromeBin() {
-  return ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"].find((bin) => {
-    try { return existsSync(`/usr/bin/${bin}`) || existsSync(`/usr/local/bin/${bin}`); } catch { return false; }
-  });
+  if (process.env.CHROME_BIN) {
+    assert.ok(existsSync(process.env.CHROME_BIN), "Configured CHROME_BIN is missing");
+    return process.env.CHROME_BIN;
+  }
+  const candidates = [
+    process.env.CHROME_PATH,
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/opt/google/chrome/google-chrome",
+    "/opt/google/chrome/chrome",
+    "/usr/local/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/usr/local/share/chromium/chrome-linux/chrome",
+  ].filter(Boolean);
+  return candidates.find((bin) => {
+    try { return existsSync(bin); } catch { return false; }
+  }) || "";
 }
 
 class Cdp {
@@ -77,30 +92,52 @@ class Cdp {
 async function withChrome(fn) {
   const bin = chromeBin();
   assert.ok(bin, "Chrome is required to verify member vs guest Home tabs");
-  const port = await freePort();
   const profile = mkdtempSync(join(tmpdir(), "bla-home-nav-chrome-"));
   const chrome = spawn(bin, [
     "--headless=new",
     "--disable-gpu",
     "--no-sandbox",
     "--disable-dev-shm-usage",
-    `--remote-debugging-port=${port}`,
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--remote-debugging-address=127.0.0.1",
+    "--remote-debugging-port=0",
     `--user-data-dir=${profile}`,
     "about:blank",
   ], { stdio: ["ignore", "pipe", "pipe"] });
+  // "close" is emitted on both normal exit and spawn failure.
+  const closed = new Promise(resolve => chrome.once("close", resolve));
   let chromeOut = "";
+  let chromeExit = null;
   chrome.stderr.on("data", (d) => { chromeOut += String(d); });
   chrome.stdout.on("data", (d) => { chromeOut += String(d); });
+  chrome.once("error", (err) => {
+    chromeOut += String(err);
+    chromeExit = { code: "spawn", signal: err.message };
+  });
+  chrome.once("exit", (code, signal) => { chromeExit = { code, signal }; });
+  const portFile = join(profile, "DevToolsActivePort");
   try {
     let version;
-    for (let i = 0; i < 50; i++) {
+    const deadline = Date.now() + 30000;
+    while (Date.now() < deadline) {
+      if (chromeExit) break;
+      let port = 0;
       try {
-        const res = await fetch(`http://127.0.0.1:${port}/json/version`);
-        if (res.ok) { version = await res.json(); break; }
+        if (existsSync(portFile)) port = Number(readFileSync(portFile, "utf8").split("\n")[0]);
       } catch {}
+      if (port) {
+        try {
+          const res = await fetch(`http://127.0.0.1:${port}/json/version`);
+          if (res.ok) { version = await res.json(); break; }
+        } catch {}
+      }
       await new Promise((r) => setTimeout(r, 100));
     }
-    assert.ok(version?.webSocketDebuggerUrl, "Chrome debugging endpoint: " + chromeOut);
+    assert.ok(
+      version?.webSocketDebuggerUrl,
+      "Chrome debugging endpoint: " + (chromeExit ? JSON.stringify(chromeExit) + " " : "") + chromeOut,
+    );
     const ws = new WebSocket(version.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => {
       ws.addEventListener("open", resolve);
@@ -113,8 +150,8 @@ async function withChrome(fn) {
       ws.close();
     }
   } finally {
-    chrome.kill("SIGTERM");
-    await new Promise((res) => chrome.once("exit", res));
+    if (chrome.pid && chrome.exitCode === null && chrome.signalCode === null) chrome.kill("SIGTERM");
+    await closed;
   }
 }
 

@@ -76,3 +76,19 @@
   background:var(--ck-accent-surface,var(--hoop-panel));color:var(--hoop-text);border-color:var(--hoop-line);
 }
 .ckhoop-status-first .ckhoop-refresh{border-radius:9px}
+
+/* On phones keep the summary and controls in reading order, but place the
+   decorative hoop beside its counter so the two progress tiles fit sooner. */
+@media (max-width: 767px) {
+  .ckhoop-status-first .ckhoop-court {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+  .ckhoop-status-first .ckhoop-court-top { grid-column: 1 / -1; }
+  .ckhoop-status-first .ckhoop-counter { padding: 3px 5px 5px; }
+  .ckhoop-status-first .ck3pm-stage { padding-block: 8px; }
+  .ckhoop-status-first :is(.ckhoop-heading, .ck3pm-stage, .ckhoop-court, .ck3pm-tiles) {
+    margin-bottom: 5px;
+  }
+}

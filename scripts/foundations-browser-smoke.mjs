@@ -2,7 +2,7 @@
 // EXAMPLE fixtures exist only in this test and intercept only the local NBA proxy.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,8 +57,8 @@ const capture=async(page,name)=>{
   await page.waitForFunction(()=>window.scrollY===0);
   await page.screenshot({path:join(artifactDir,`${name}.png`),fullPage:true});
 };
-const openRoute=async(page,hash,readySelector)=>{
-  await page.goto(`${origin}/dashboard#/?member=${hash || 'challenges'}`,{waitUntil:'domcontentloaded'});
+const openRoute=async(page,hash,readySelector,entry='/dashboard')=>{
+  await page.goto(`${origin}${entry}#/?member=${hash || 'challenges'}`,{waitUntil:'domcontentloaded'});
   try {
     await page.locator(readySelector).waitFor();
   } catch (error) {
@@ -70,7 +70,10 @@ const openRoute=async(page,hash,readySelector)=>{
 let browser;
 try {
   await ready;
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true,executablePath:process.env.PILOT_CHROMIUM_PATH || undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  // The current login and Challenge Center shells request presentation assets.
+  // Keep the run offline: real pinned Three for their code, no CDN typography/styling.
+  const threeSource=readFileSync(process.env.PILOT_THREE_MODULE || join(ROOT,'node_modules/three/build/three.module.js'),'utf8');
   const scheduledTip=new Date(Date.now()+3600000).toISOString();
   const esportsStatus={period:0,displayClock:'0:00',type:{name:'STATUS_SCHEDULED',state:'pre',completed:false,shortDetail:'Scheduled'}};
   const watchEvent={id:'900700001',date:scheduledTip,status:esportsStatus,competitions:[{
@@ -93,6 +96,11 @@ try {
     await context.route(url=>url.origin!==origin,async route=>{
       const url=new URL(route.request().url());
       const headers={'access-control-allow-origin':'*'};
+      if(route.request().method()==='GET'){
+        if(url.href==='https://cdn.tailwindcss.com/' && route.request().resourceType()==='script') return route.fulfill({contentType:'text/javascript',body:'',headers});
+        if(url.href==='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap' && route.request().resourceType()==='stylesheet') return route.fulfill({contentType:'text/css',body:'',headers});
+        if(url.href==='https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js' && route.request().resourceType()==='script') return route.fulfill({contentType:'text/javascript',body:threeSource,headers});
+      }
       if(url.origin==='https://site.api.espn.com' && url.pathname==='/apis/site/v2/sports/basketball/nba/scoreboard'){
         return route.fulfill({json:{events:[watchLive ? {...watchEvent,status:{...esportsStatus,period:1,type:{name:'STATUS_IN_PROGRESS',state:'in',completed:false,shortDetail:'In progress'}}} : watchEvent]},headers});
       }
@@ -118,14 +126,21 @@ try {
     });
     try {
       await page.goto(origin+'/foundations/index.html#challenges',{waitUntil:'domcontentloaded'});
-      await page.getByTestId('account-login').waitFor();
+      const signIn=page.locator('a[href="/auth/whop"]').first();
+      await signIn.waitFor();
+      assert.equal(new URL(page.url()).pathname,'/sign-in','legacy entry reached the real signed-out gate');
+      assert.equal(await signIn.getAttribute('href'),'/auth/whop','gate offers the current Whop login');
       assert.match(page.url(), /#\/\?member=challenges$/);
       assert.equal(await page.locator('.ckch').count(),0,'legacy URL uses the member sign-in gate');
       const login=await context.request.post(origin+'/api/auth/test-login',{headers:{origin},data:{username:TESTER,password:PASSWORD}});
       assert.equal(login.status(),200);
-      await page.reload({waitUntil:'domcontentloaded'});
-      await page.locator('.ckch').waitFor();
+      await page.goto(origin+'/dashboard#/?member=challenges',{waitUntil:'domcontentloaded'});
+      await page.waitForURL(url=>url.pathname==='/challenge-center');
+      await page.locator('[data-rocket-ladder-board]').waitFor();
+      await page.locator('#ladder-canvas').waitFor();
+      await page.goto(origin+'/dashboard#/?member=court-kings',{waitUntil:'domcontentloaded'});
       const navigation=page.locator(profile.isMobile ? '.mb-tabbar' : '.mb-side');
+      await navigation.getByRole('button',{name:'Settings',exact:true}).waitFor();
       const mainTabTexts=(await navigation.getByRole('button').allInnerTexts()).map(t=>t.replace(/\s+/g,' ').trim());
       assert.deepEqual(mainTabTexts,['Court Kings','Challenge Center','Leaders','Settings'],'exact 4-tab main navigation order with Hub hidden');
       assert.equal(await page.locator('.mb-top .mb-email').count(),0,'username removed from global header only');
@@ -134,8 +149,8 @@ try {
         id:'example-watch-list-row',player:'EXAMPLE Test Player',team:'EXH',game:'EXA at EXH',
         tip:'Upcoming',tipAEDT:scheduledTip,market:'Points',line:'Over 20.5'
       }]}}));
-      await navigation.getByRole('button',{name:'Court Kings',exact:true}).click();
-      await page.getByTestId('ck-nested-tabs').getByRole('tab',{name:'AI Watching',exact:true}).click();
+      await navigation.getByRole('button',{name:'Settings',exact:true}).click();
+      await page.getByTestId('settings-bot-ai-tabs').getByRole('tab',{name:'AI Watching',exact:true}).click();
       await page.getByTestId('watch-list-row').filter({hasText:'EXAMPLE Test Player'}).waitFor();
       const activeWatch=page.locator('[data-box="live-alerts"]');
       assert.equal(await activeWatch.getByTestId('live-alerts-empty').count(),0,'visible watch-list content has no contradictory empty-alert notice');
@@ -152,10 +167,14 @@ try {
       assert.ok(await page.evaluate(()=>fetch('/api/watchlist').then(r=>r.json()).then(j=>j.rows.some(row=>row.id==='example-watch-list-row'))),'the research record remains in its read-only source');
       assert.equal(await page.locator('.ck-shell,.ck-new-nav').count(),0);
       await navigation.getByRole('button',{name:'Settings',exact:true}).click();
+      await page.getByTestId('settings-tab-tools').click();
+      await page.getByTestId('lolnba-nav').waitFor();
       assert.equal(await page.getByTestId('lolnba-nav').count(),1);
+      await page.getByTestId('settings-tab-display').click();
       assert.equal(await page.getByTestId('settings-tv-mode').count(),1);
       assert.equal(await page.getByTestId('settings-my-tracker').count(),1);
       assert.equal(await page.getByTestId('currency-select').count(),1);
+      await page.getByTestId('settings-theme-engine').getByRole('radio',{name:'Classic Styles',exact:true}).click();
       const styles=page.getByTestId('settings-styles');
       await styles.getByRole('radio',{name:'Neon',exact:true}).click();
       await page.waitForFunction(()=>document.documentElement.dataset.mbStyle==='n');
@@ -168,11 +187,13 @@ try {
       await page.waitForFunction(()=>document.documentElement.dataset.mbStyle==='f');
       if(profile.isMobile){
         await page.goto(origin+'/live?tv=1&layout=5&style=f#/live?tv=1',{waitUntil:'domcontentloaded'});
-        await page.locator('.mb-top').waitFor();
+        await navigation.getByRole('button',{name:'Settings',exact:true}).waitFor();
         assert.equal(await page.locator('.tv-shell').count(),0,'direct TV link keeps the phone in the member app');
       }
-      await openRoute(page,'','.ckch');
-      await page.goto(`${origin}/dashboard#/?member=three-pm`,{waitUntil:'domcontentloaded'});
+      // Keep the historical catalogue/hoop regression on the guarded member shell,
+      // distinct from the current /dashboard -> /challenge-center navigation checked above.
+      await openRoute(page,'challenges','.ckch','/index.html');
+      await page.goto(`${origin}/index.html#/?member=three-pm`,{waitUntil:'domcontentloaded'});
       await page.locator('.ckch').waitFor();
       assert.match(page.url(), /[?&]member=challenges(?:&|$)/, 'retired 3PM Challenge link opens the Challenge Centre');
       assert.equal(await page.locator('[data-mode="three-pm"]').count(),0,'removed 3PM Challenge card is not in the catalogue');
@@ -246,7 +267,7 @@ try {
       // Exercise the feed's unavailable-session state from inside the member shell.
       const unauthorisedFeed=route=>route.fulfill({status:401,contentType:'application/json',body:'{"error":"Sign in required"}'});
       await context.route(origin+'/api/nba?**',unauthorisedFeed);
-      await openRoute(page,'three-point-made','[data-hoop-game]');
+      await openRoute(page,'three-point-made','[data-hoop-game]','/index.html');
       await page.waitForFunction(()=>/sign in|unavailable/i.test(document.querySelector('[data-hoop-feed-status]')?.textContent || ''));
       assert.equal(await page.locator('[data-hoop-count]').textContent(),'—','unauthorised feed cannot manufacture a count');
       assert.equal(await page.locator('[data-hoop-counter]').count(),1,'one large made-three counter');
