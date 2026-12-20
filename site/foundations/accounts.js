@@ -90,58 +90,107 @@
     proto.__ckAccountsHooked = true;
   }
 
+  function landingAuthPage() {
+    const path = location.pathname.replace(/\/+$/, "") || "/";
+    return path === "/" || path === "/home" || path === "/landing" || path === "/sign-in" || path === "/signup" || path === "/login";
+  }
+
   function ensureUi() {
-    if ($("#ck-accounts")) return $("#ck-accounts");
-    const wrap = document.createElement("div");
+    if ($("#ck-accounts") && $("#ck-accounts").dataset.ready === "1") return $("#ck-accounts");
+    const existing = $("#ck-accounts");
+    const wrap = existing || document.createElement("div");
     wrap.id = "ck-accounts";
-    wrap.className = "ck-acc";
-    wrap.hidden = true;
+    wrap.className = landingAuthPage() ? "ck-acc ck-acc-inline" : "ck-acc";
+    wrap.hidden = !landingAuthPage();
+    wrap.dataset.ready = "1";
     wrap.innerHTML = `
       <div class="ck-acc-card" data-testid="account-gate">
-        <div class="ck-acc-brand">
-          <img src="/brand/ck-logo.png" alt="" width="34" height="35" />
-          <div><strong>COURT KINGZ</strong><small>EVERY GAME HAS A KING</small></div>
-        </div>
-        <h1 data-acc-title>Sign In</h1>
-        <p class="ck-acc-lead" data-acc-lead>Sign in to open your Court Kingz dashboard. Free to join. This site never places bets.</p>
-        <div class="ck-acc-tabs" role="tablist">
-          <button type="button" class="is-on" data-mode="login" data-testid="account-login-tab">Sign In</button>
-          <button type="button" data-mode="signup" data-testid="account-signup-tab">Get Started</button>
-        </div>
-        <form data-acc-form>
-          <label data-signup-only hidden>Display name
-            <input name="displayName" autocomplete="nickname" maxlength="40" data-testid="account-display-name" />
-          </label>
-          <div data-signup-only hidden>
-            <p class="ck-acc-lead">Choose your Avatar / DP</p>
-            <div data-avatar-picker data-testid="account-avatar-picker"></div>
+        <div class="ck-acc-main">
+          <div class="ck-acc-brand">
+            <img src="/brand/ck-logo.png" alt="" width="34" height="35" />
+            <div><strong>COURT KINGZ</strong><small>EVERY GAME HAS A KING</small></div>
           </div>
-          <label>Email or username
-            <input name="login" autocomplete="username" data-testid="account-login" required />
-          </label>
-          <label data-signup-only hidden>Username <span>(optional if you use email)</span>
-            <input name="username" autocomplete="username" maxlength="20" data-testid="account-username" />
-          </label>
-          <label data-signup-only hidden>Email <span>(optional if you use a username)</span>
-            <input name="email" type="email" autocomplete="email" data-testid="account-email" />
-          </label>
-          <label data-signup-only hidden>Max stake % of port
-            <select name="maxStakePct" data-testid="account-max-stake">
-              <option value="1">1%</option>
-              <option value="2" selected>2%</option>
-              <option value="4">4%</option>
-              <option value="5">5%</option>
-            </select>
-          </label>
-          <label>Password
-            <input name="password" type="password" autocomplete="current-password" minlength="8" required data-testid="account-password" />
-          </label>
-          <button class="ck-acc-submit" type="submit" data-testid="account-submit">Sign in</button>
-        </form>
-        <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
-        <p class="ck-acc-foot">Passwords are stored as a salted hash. Your saved bets and settings stay with your account.</p>
+          <h1 data-acc-title>Sign In</h1>
+          <p class="ck-acc-lead" data-acc-lead>Paid Whop members sign in here after checkout. This site never places bets.</p>
+          <div class="ck-acc-tabs" role="tablist">
+            <button type="button" class="is-on" data-mode="login" data-testid="account-login-tab">Sign In</button>
+            <button type="button" data-mode="signup" data-testid="account-signup-tab">Get Started</button>
+          </div>
+          <form data-acc-form>
+            <label data-signup-only hidden>Display name
+              <input name="displayName" autocomplete="nickname" maxlength="40" data-testid="account-display-name" />
+            </label>
+            <div data-signup-only hidden>
+              <p class="ck-acc-lead">Choose your Avatar / DP</p>
+              <div data-avatar-picker data-testid="account-avatar-picker"></div>
+            </div>
+            <label>Email or username
+              <input name="login" autocomplete="username" data-testid="account-login" required />
+            </label>
+            <label data-signup-only hidden>Username <span>(optional if you use email)</span>
+              <input name="username" autocomplete="username" maxlength="20" data-testid="account-username" />
+            </label>
+            <label data-signup-only hidden>Email <span>(the email used on Whop)</span>
+              <input name="email" type="email" autocomplete="email" data-testid="account-email" />
+            </label>
+            <label data-signup-only hidden>Max stake % of port
+              <select name="maxStakePct" data-testid="account-max-stake">
+                <option value="1">1%</option>
+                <option value="2" selected>2%</option>
+                <option value="4">4%</option>
+                <option value="5">5%</option>
+              </select>
+            </label>
+            <label>Password
+              <input name="password" type="password" autocomplete="current-password" minlength="8" required data-testid="account-password" />
+            </label>
+            <button class="ck-acc-submit" type="submit" data-testid="account-submit">Sign in</button>
+          </form>
+          <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
+          <p class="ck-acc-foot">Passwords are stored as a salted hash. Your saved bets and settings stay with your account.</p>
+          <p class="ck-acc-checkout" data-acc-checkout hidden>
+            <a href="/membership/checkout/monthly" data-whop-checkout="monthly">Start monthly trial</a>
+            <a href="/membership/checkout/season" data-whop-checkout="season">Join yearly season pass</a>
+          </p>
+        </div>
+        <aside class="ck-acc-member" data-paid-membership data-testid="paid-membership">
+          <p class="ck-acc-member-kicker">Paid membership</p>
+          <h2>Join COURT KINGZ membership</h2>
+          <p class="ck-acc-member-lead">Paid membership includes:</p>
+          <ul class="ck-acc-member-benefits" data-membership-benefits>
+            <li>AI's picks</li>
+            <li>Access to the ladder challenge</li>
+            <li>Coins</li>
+          </ul>
+          <div class="ck-acc-modes" data-control-modes>
+            <p class="ck-acc-member-kicker">Choose Your Control Mode</p>
+            <article>
+              <strong>AI Control</strong>
+              <p>Hand control over to COURT KINGZ AI to filter out trap players, pick disciplined two-leg alt-lines, and prep your slips while you simply check updates and track your progress.</p>
+            </article>
+            <article>
+              <strong>Professional Mode (Your Own Control)</strong>
+              <p>Keep full manual control — build your own singles, pick your own lines, and research your own stats directly inside the app.</p>
+            </article>
+          </div>
+          <div class="ck-acc-plans">
+            <article class="ck-acc-plan" data-membership-plan="monthly">
+              <p class="ck-acc-plan-name">Monthly</p>
+              <p class="ck-acc-plan-price" data-plan-price="monthly">A$9.99 / month</p>
+              <p class="ck-acc-plan-detail" data-plan-detail="monthly">3-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month.</p>
+              <a class="ck-acc-member-cta" href="/membership/checkout/monthly" data-whop-checkout="monthly" data-testid="paid-membership-monthly">Start monthly trial</a>
+            </article>
+            <article class="ck-acc-plan" data-membership-plan="season">
+              <p class="ck-acc-plan-name">Yearly Season Pass</p>
+              <p class="ck-acc-plan-price" data-plan-price="season">A$99/year</p>
+              <p class="ck-acc-plan-detail" data-plan-detail="season">Yearly Season Pass — A$99/year (7-day free trial, card required upfront)</p>
+              <a class="ck-acc-member-cta is-season" href="/membership/checkout/season" data-whop-checkout="season" data-testid="paid-membership-season">Join yearly season pass</a>
+            </article>
+          </div>
+          <p class="ck-acc-member-note">Checkout opens on Whop. Virtual coins have no cash value. After you join, sign in with the same email.</p>
+        </aside>
       </div>`;
-    document.body.appendChild(wrap);
+    if (!existing) document.body.appendChild(wrap);
 
     const sync = document.createElement("div");
     sync.id = "ck-accounts-sync";
@@ -160,9 +209,10 @@
     const signup = mode === "signup";
     $("[data-acc-title]", wrap).textContent = signup ? "Get Started" : "Sign In";
     $("[data-acc-lead]", wrap).textContent = signup
-      ? "Join free to research the Court Kingz props board. Tiffany AI tips are $9.99/month. This site never places bets."
-      : "Sign in to open your Court Kingz dashboard. Free to join. This site never places bets.";
-    $("[data-testid=account-submit]", wrap).textContent = signup ? "Join Free" : "Sign In";
+      ? "Become a paid Whop member first, then create your Court Kingz account with the same email. This site never places bets."
+      : "Paid Whop members sign in here after checkout. This site never places bets.";
+    $("[data-testid=account-submit]", wrap).textContent = signup ? "Create account" : "Sign In";
+    $("[name=email]", wrap).required = signup;
     wrap.querySelectorAll("[data-signup-only]").forEach((el) => { el.hidden = !signup; });
     wrap.querySelectorAll("[data-mode]").forEach((btn) => btn.classList.toggle("is-on", btn.dataset.mode === mode));
     const login = $("[name=login]", wrap);
@@ -171,22 +221,27 @@
     $("[name=password]", wrap).autocomplete = signup ? "new-password" : "current-password";
     $("[name=displayName]", wrap).required = signup;
     $("[name=username]", wrap).required = false;
-    $("[name=email]", wrap).required = false;
+    $("[name=email]", wrap).required = signup;
     $("[data-acc-err]", wrap).hidden = true;
-    if (signup) history.replaceState(null, "", "/signup");
-    else if (location.pathname.replace(/\/+$/, "") === "/signup") history.replaceState(null, "", "/sign-in");
+    if (!landingAuthPage()) {
+      if (signup) history.replaceState(null, "", "/signup");
+      else if (location.pathname.replace(/\/+$/, "") === "/signup") history.replaceState(null, "", "/sign-in");
+    }
   }
 
-  function showError(msg) {
+  function showError(msg, membershipRequired) {
     const err = $("[data-acc-err]");
     err.hidden = !msg;
     err.textContent = msg || "";
+    const checkout = $("[data-acc-checkout]");
+    if (checkout) checkout.hidden = !membershipRequired;
   }
 
   function showGate(on) {
     const wrap = ensureUi();
+    const inline = landingAuthPage();
     wrap.hidden = !on;
-    document.documentElement.classList.toggle("ck-accounts-gate", on);
+    document.documentElement.classList.toggle("ck-accounts-gate", on && !inline);
     if (on) setMode(location.pathname.replace(/\/+$/, "") === "/signup" ? "signup" : "login");
   }
 
@@ -275,7 +330,7 @@
           });
         }
         if (!res.ok) {
-          showError(res.json.error || (mode === "signup" ? "Could not create that account." : "Could not sign in."));
+          showError(res.json.error || (mode === "signup" ? "Could not create that account." : "Could not sign in."), !!res.json.membershipRequired);
           submit.disabled = false;
           return;
         }
@@ -304,7 +359,10 @@
     } else {
       session = null;
       gateHeaderBell(false);
-      showGate(!publicApp);
+      showGate(landingAuthPage() || !publicApp);
+      if (landingAuthPage() && (path === "/sign-in" || path === "/signup" || location.hash === "#account")) {
+        document.getElementById("account")?.scrollIntoView({ block: "start" });
+      }
     }
   }
 

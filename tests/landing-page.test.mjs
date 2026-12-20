@@ -20,6 +20,7 @@ symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   SESSION_SECRET: randomBytes(36).toString("base64url"),
+  WHOP_TEST_PAID_EMAILS: "*@example.com",
 };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 
@@ -84,6 +85,18 @@ function assertLanding(html) {
   assert.doesNotMatch(html, /Challenge Center • Level 10/);
   assert.doesNotMatch(html, /Challenge Center · Level 10/);
   assert.match(html, /Choose a ladder, track your progress, compare your results with other members, and unlock NFT card rewards at each level\./);
+  assert.match(html, /id="membership"/);
+  assert.match(html, /AI's picks/);
+  assert.match(html, /Access to the ladder challenge/);
+  assert.match(html, /href="\/membership\/checkout\/monthly"/);
+  assert.match(html, /href="\/membership\/checkout\/season"/);
+  assert.match(html, /A\$9\.99 \/ month/);
+  assert.match(html, /A\$99\/year/);
+  assert.match(html, /3-day free trial/);
+  assert.match(html, /Yearly Season Pass/);
+  assert.match(html, /id="ai-bet-prep"/);
+  assert.doesNotMatch(html, /A\$79/);
+  assert.doesNotMatch(html, /\$549/);
 }
 
 test("landing page is served at /, /home, and /landing for signed-out visitors", async () => {
@@ -94,7 +107,11 @@ test("landing page is served at /, /home, and /landing for signed-out visitors",
       const html = await res.text();
       assert.equal(res.status, 200, path);
       assertLanding(html);
-      assert.doesNotMatch(html, /foundations\/accounts\.js/);
+      assert.match(html, /foundations\/accounts\.js/);
+      assert.match(html, /id="account"/);
+      assert.match(html, /Choose Your Control Mode/);
+      assert.match(html, /AI Control/);
+      assert.match(html, /Professional Mode \(Your Own Control\)/);
     }
 
     const legacy = await fetch(s.origin + "/login", { redirect: "manual" });
@@ -105,11 +122,16 @@ test("landing page is served at /, /home, and /landing for signed-out visitors",
     const loginHtml = await login.text();
     assert.equal(login.status, 200);
     assert.match(loginHtml, /foundations\/accounts\.js/);
+    assert.match(loginHtml, /id="account"/);
+    assert.match(loginHtml, /id="membership"/);
+    assert.match(loginHtml, /Choose Your Control Mode/);
 
     const signup = await fetch(s.origin + "/signup", { redirect: "manual" });
     const signupHtml = await signup.text();
     assert.equal(signup.status, 200);
     assert.match(signupHtml, /foundations\/accounts\.js/);
+    assert.match(signupHtml, /id="account"/);
+    assert.match(signupHtml, /id="membership"/);
 
     const dash = await fetch(s.origin + "/dashboard", { redirect: "manual" });
     assert.equal(dash.status, 200);
@@ -206,6 +228,9 @@ test("landing source files keep the approved public copy", () => {
   const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
   assert.match(accounts, /location\.assign\("\/dashboard"\)/);
   assert.match(accounts, /account-avatar-picker/);
+  assert.match(accounts, /data-paid-membership/);
+  assert.match(accounts, /AI's picks/);
+  assert.match(accounts, /Access to the ladder challenge/);
 });
 
 test("landing feature cards keep icon titles and omit descriptions and arrow rows", () => {

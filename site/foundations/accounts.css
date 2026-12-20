@@ -31,6 +31,18 @@ html:not(.ck-auth-on) .fa-pop {
 .ck-acc[hidden],
 .ck-acc [hidden],
 .ck-acc-sync[hidden] { display: none !important; }
+.ck-acc.ck-acc-inline {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+}
+.ck-acc.ck-acc-inline .ck-acc-card {
+  width: 100%;
+  margin: 0;
+}
 
 .ck-acc-card {
   width: min(440px, 100%);
@@ -41,6 +53,129 @@ html:not(.ck-auth-on) .fa-pop {
   background: rgba(12, 16, 26, 0.92);
   box-shadow: 0 26px 60px -32px rgba(0, 0, 0, 0.85), 0 3px 0 rgba(6, 3, 20, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(18px);
+}
+.ck-acc-member {
+  margin-top: 18px;
+  padding: 16px 14px 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(251, 191, 36, 0.32);
+  background:
+    radial-gradient(circle at 88% 12%, rgba(251, 191, 36, 0.16), transparent 46%),
+    radial-gradient(circle at 12% 88%, rgba(16, 185, 129, 0.16), transparent 44%),
+    rgba(7, 14, 11, 0.72);
+}
+.ck-acc-member-kicker {
+  margin: 0;
+  color: #fbbf24;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.ck-acc-member h2 {
+  margin: 6px 0 0;
+  font-size: 20px;
+  line-height: 1.2;
+  color: #f8fafc;
+}
+.ck-acc-member-lead {
+  margin: 12px 0 0;
+  color: #c6c0ea;
+  font-size: 13px;
+}
+.ck-acc-plans {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ck-acc-plan {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  background: rgba(2, 8, 6, 0.45);
+}
+.ck-acc-plan-name {
+  margin: 0;
+  color: #fbbf24;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.ck-acc-plan-price {
+  margin: 4px 0 0;
+  color: #fcd34d;
+  font-size: 18px;
+  font-weight: 900;
+}
+.ck-acc-plan-detail {
+  margin: 6px 0 0;
+  color: #c6c0ea;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.ck-acc-member-benefits {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.ck-acc-member-benefits li {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(52, 211, 153, 0.22);
+  background: rgba(2, 8, 6, 0.55);
+  color: #f8fafc;
+  font-size: 14px;
+  font-weight: 800;
+}
+.ck-acc-member-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #34d399, #10b981);
+  color: #042414;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.ck-acc-member-cta.is-season {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  color: #fcd34d;
+}
+.ck-acc-member-note {
+  margin: 10px 0 0;
+  color: #9d96cb;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.ck-acc-modes {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.ck-acc-modes article {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(52, 211, 153, 0.22);
+  background: rgba(7, 14, 11, 0.55);
+}
+.ck-acc-modes strong {
+  display: block;
+  color: #f8fafc;
+  font-size: 13px;
+}
+.ck-acc-modes p {
+  margin: 4px 0 0;
+  color: #cbd5e1;
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .ck-acc-brand {
@@ -111,7 +246,8 @@ html:not(.ck-auth-on) .fa-pop {
   font-size: 13px;
   color: #c6c0ea;
 }
-.ck-acc input {
+.ck-acc input,
+.ck-acc select {
   width: 100%;
   min-height: 44px;
   box-sizing: border-box;
@@ -122,9 +258,21 @@ html:not(.ck-auth-on) .fa-pop {
   padding: 10px 12px;
   font-size: 16px;
 }
-.ck-acc input:focus {
+.ck-acc input:focus,
+.ck-acc select:focus {
   outline: 2px solid rgba(124, 92, 255, 0.7);
   outline-offset: 1px;
+}
+.ck-acc .ck-upload-label {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  color: #c6c0ea;
+  font-size: 13px;
+}
+.ck-acc .ck-upload-label input[type="file"] {
+  padding: 8px;
+  color: #e2e8f0;
 }
 
 .ck-acc-err, .ck-acc-msg {
@@ -139,6 +287,24 @@ html:not(.ck-auth-on) .fa-pop {
   color: #9d96cb;
   font-size: 12px;
   line-height: 1.45;
+}
+.ck-acc-checkout {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ck-acc-checkout a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  color: #fcd34d;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
 .ck-acc-sync {
@@ -190,6 +356,15 @@ html[data-mb-style="d"] .ck-acc input {
 
 @media (min-width: 768px) {
   .ck-acc { padding: 32px; }
-  .ck-acc-card { padding: 28px 26px 24px; }
+  .ck-acc-card {
+    width: min(860px, 100%);
+    padding: 28px 26px 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 0.92fr);
+    gap: 22px;
+    align-items: start;
+  }
   .ck-acc h1 { font-size: 30px; }
+  .ck-acc-member { margin-top: 0; }
+  .ck-acc-member h2 { font-size: 22px; }
 }
