@@ -107,6 +107,9 @@ export function createPilot({
   intermissionMs = 3_000,
   leaderPickups = true,
   raceItems = true,
+  // The hosted online rule keeps cruise through ordinary contact. The private
+  // playtest retains its old training mode by default.
+  keepCruiseAfterContact = false,
   spawnAt,
   pickupLane = id => [-3.5, 3.5, 0][(id-1)%3],
 } = {}) {
@@ -205,10 +208,10 @@ export function createPilot({
         const p = player.sim;
         if (p.finished || player.dnf) continue;
         const before = p.z;
-        if (player.itemSlowUntil > tick && p.grounded && !p.falling && !p.rocketTicks && !p.purpleDashTicks)
+        if (!keepCruiseAfterContact && player.itemSlowUntil > tick && p.grounded && !p.falling && !p.rocketTicks && !p.purpleDashTicks)
           p.vz = Math.min(p.vz, PLAYER.baseSpeed*.56);
         if (isAI(player)) stepMinion(p, tick, player);
-        else if (minionsEnabled) stepBumpedRacer(player, player.input, tick);
+        else if (minionsEnabled && !keepCruiseAfterContact) stepBumpedRacer(player, player.input, tick);
         else stepPlayer(p, player.input, seconds);
         // One optional purple-pad attempt per human per private round. The
         // shared bank-shot flight still completes after its pad is marked used.

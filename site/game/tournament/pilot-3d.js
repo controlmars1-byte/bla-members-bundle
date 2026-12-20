@@ -1,5 +1,5 @@
 import { fireGestures } from "./pilot-gestures.js";
-import { makeRacePlayback, racerPoseMode } from "../shared/race-playback.js";
+import { makeRacePlayback, racerPoseMode, raceChaseBlend } from "../shared/race-playback.js";
 
 const el=id=>document.getElementById(id);
 const emit=(name,detail)=>document.dispatchEvent(new CustomEvent("lolnba-pilot-"+name,{detail}));
@@ -140,7 +140,7 @@ async function mount() {
       if(mesh.visible) mesh.instanceMatrix.needsUpdate=true;
     }
   }
-  let currentRoom=null, idleView=null, idleColours=null, idleAvatars=null, sizeW=0,sizeH=0,idleRendered=false;
+  let currentRoom=null, idleView=null, idleColours=null, idleAvatars=null, sizeW=0,sizeH=0,idleRendered=false,lastCameraFrame=null;
   function reset(map){for(const o of map.values()){scene.remove(o);o.userData.ownMat?.dispose();}map.clear();}
   function visible(map,key,make){
     let obj=map.get(key);
@@ -204,7 +204,7 @@ async function mount() {
     }
     idleRendered=false;
     const identity=room.id+":"+room.round?.number;
-    if(currentRoom!==identity){currentRoom=identity;reset(racers);reset(items);reset(effects);idleView=null;}
+    if(currentRoom!==identity){currentRoom=identity;reset(racers);reset(items);reset(effects);idleView=null;lastCameraFrame=null;}
     if(!timed&&idleView!==view){
       idleView=view;
       idleColours=new Map(view.avatars.map(a=>[a.id,a.colour]));
@@ -276,8 +276,10 @@ async function mount() {
     const selfPose=self&&(followBot?botFollow:racers.get(self.id)?.position);
     if(selfPose) {
       camGoal.set(selfPose.x*.72,Math.max(0,selfPose.y)+6.6,selfPose.z-11.5);
-      if(camera.position.distanceTo(camGoal)>25)camera.position.copy(camGoal);
-      else camera.position.lerp(camGoal,reduced.matches?1:.25);
+      if(lastCameraFrame===null||reduced.matches||camera.position.distanceTo(camGoal)>25)
+        camera.position.copy(camGoal);
+      else camera.position.lerp(camGoal,raceChaseBlend(now-lastCameraFrame));
+      lastCameraFrame=now;
       camera.lookAt(selfPose.x*.78,Math.max(0,selfPose.y)+1.4,selfPose.z+17);
     }
     renderer.render(scene,camera);

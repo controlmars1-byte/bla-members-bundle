@@ -85,7 +85,7 @@ function gamePage(source, guest = false) {
  */
 export function createLolnbaRoute({ origin, verifyMember, readPage = () => readFile(
   new URL("./site/game/tournament/pilot-3d.html", import.meta.url), "utf8"),
-  makeRace = () => createPilot({ minionsEnabled: true, fillMultiplayerSeats: true, populationSettings: true, maxActiveRooms: 3 }),
+  makeRace = () => createPilot({ minionsEnabled: true, fillMultiplayerSeats: true, populationSettings: true, maxActiveRooms: 3, keepCruiseAfterContact: true }),
   now = Date.now, autoTick = true } = {}) {
   const members = new Map();
   const guest = createLolnbaGuestRoute({origin, now, readPage: async () => gamePage(await readPage(),true), autoTick});
