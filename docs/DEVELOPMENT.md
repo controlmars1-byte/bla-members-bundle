@@ -1,6 +1,6 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 20 Dec 2026 (Landing Level 1–10 card grid removed). Keep this file current: update it in the same PR as your change.
+Last updated: 20 Dec 2026 (Landing Level 1–10 card grid and Challenge Center NFT banner removed). Keep this file current: update it in the same PR as your change.
 
 ## Landing Level 1–10 card grid and Challenge Center NFT banner removed — 20 Dec 2026
 
@@ -8,6 +8,16 @@ Last updated: 20 Dec 2026 (Landing Level 1–10 card grid removed). Keep this fi
 - The rest of the **10-Level Rocket Ladder Preview** stays: heading, 100-coin start, odds rule, NFT reward summary, level strip, selected-level preview card, and Join Climb.
 - `/challenge-center` no longer shows the **Rocket Ladder NFT Card Prizes** banner (heading plus the Level 5 unlock copy and Level 1 start note). The NFT prize swipe deck under that banner stays, and `/bot` still shows **AI Tiffany NFT Card Prizes**.
 - AI Tiffany’s published Days 1–4 HIT Rocket Ladder legs, leaderboards, nav, Whop sign-in, and server-side ladder scoring are unchanged.
+
+Last updated: 20 Dec 2026 (TV Mode Pair a phone for signed-in members). Keep this file current: update it in the same PR as your change.
+
+## TV Mode Pair a phone — 20 Dec 2026
+
+- Signed-in members open TV Mode at `/live?tv=1`. Signed-out visitors still get `302` to `/sign-in`. There is no signed-out `/test-login` page.
+- **Pair a phone** sits in the existing TV Mode prop-list section. It shows an eight-digit code and QR for `/tv-connect`. The phone page is a public shell; pairing APIs still require the same paid member session.
+- Pairing is enabled when `CK_TV_PAIRING` is unset or any value other than `0`. Set `CK_TV_PAIRING=0` to hide Pair a phone and return `404` for `/tv-connect`. Existing `SITE_ORIGIN` stays the advertised QR origin.
+- Runtime packages `qrcode` and `ws` are vendored under `node_modules` because the Render build command is `echo prebuilt` and does not run `npm install`.
+- Whop sign-in, Days 1–4 HIT Rocket Ladder legs, Challenge Center, Leaderboard, and Settings stay unchanged.
 
 Last updated: 20 Dec 2026 (Tiffany AI bet alerts: JSON endpoint, nav bell, Grok Bot 2-hour prompt). Keep this file current: update it in the same PR as your change.
 
