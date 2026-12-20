@@ -537,7 +537,7 @@
               <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Step 3</div>
               <div class="text-base font-black text-white mt-1">Register here and pay for the $9.99 membership.</div>
               <div class="mt-3 flex flex-col sm:flex-row md:flex-col xl:flex-row gap-2">
-                <a href="https://whop.com/checkout/plan_HZ4SCbTGa16Ci" class="btn-emerald px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider text-center" target="_blank" rel="noopener noreferrer">
+                <a href="/membership/checkout/monthly" class="btn-emerald px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider text-center" data-whop-checkout="monthly">
                   Pay $9.99/mo
                 </a>
                 <a href="/signup" class="btn-gold-outline px-4 py-2.5 rounded-xl text-[11px] font-extrabold uppercase tracking-wider text-center">
@@ -604,19 +604,27 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
               </div>
             </div>
           </div>
-          <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <article class="glass-card rounded-3xl p-5 sm:p-6 text-center" data-membership-plan="trial-24h">
+              <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">24-Hour Free Trial (No Card Required)</div>
+              <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="trial-24h">Free</div>
+              <p class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed" data-plan-detail="trial-24h">Free, 24 hours, no card required — limited to 1 day of AI's prop alert.</p>
+              <a href="/membership/checkout/trial-24h" class="btn-emerald mt-5 inline-flex w-full items-center justify-center px-7 py-3.5 rounded-xl text-sm font-black uppercase tracking-wider text-center" data-whop-checkout="trial-24h">
+                Start 24-hour free trial
+              </a>
+            </article>
             <article class="glass-card rounded-3xl p-5 sm:p-6 text-center" data-membership-plan="monthly">
-              <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Monthly</div>
+              <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Monthly (3-Day Free Trial)</div>
               <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="monthly">A$9.99 / month</div>
-              <p class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed" data-plan-detail="monthly">Limited-time offer — first 100 clients only. 3-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month.</p>
+              <p class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed" data-plan-detail="monthly">A$9.99/mo, card required, A$0.00 due today — 3 days worth of AI Watching bets (Limited-time offer — first 100 clients only). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled.</p>
               <a href="/membership/checkout/monthly" class="btn-emerald mt-5 inline-flex w-full items-center justify-center px-7 py-3.5 rounded-xl text-sm font-black uppercase tracking-wider text-center" data-whop-checkout="monthly">
                 Start monthly trial
               </a>
             </article>
             <article class="glass-card rounded-3xl p-5 sm:p-6 text-center" data-membership-plan="season">
-              <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Yearly Season Pass</div>
+              <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Yearly Season Pass (7-Day Free Trial)</div>
               <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="season">A$99/year</div>
-              <p class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed" data-plan-detail="season">Yearly Season Pass — A$99/year (7-day free trial, card required upfront)</p>
+              <p class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed" data-plan-detail="season">A$99/yr, card required, A$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged A$99/yr unless cancelled.</p>
               <a href="/membership/checkout/season" class="btn-gold-outline mt-5 inline-flex w-full items-center justify-center px-7 py-3.5 rounded-xl text-sm font-extrabold uppercase tracking-wider text-center" data-whop-checkout="season">
                 Join yearly season pass
               </a>

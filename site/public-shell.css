@@ -224,6 +224,11 @@ html [data-public-notify-toggle] {
 }
 .ck-member-lock-offer { color: #fbbf24; font-weight: 800; }
 .ck-member-lock-cta { background: linear-gradient(135deg, #34d399, #10b981); color: #042414; }
+.ck-member-lock-cta.is-trial {
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  color: #a7f3d0;
+}
 .ck-member-lock-cta.is-season {
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(251, 191, 36, 0.42);

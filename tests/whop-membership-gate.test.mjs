@@ -176,8 +176,12 @@ test("non-members can view props and the ladder board, while coins, bets, slip, 
     const shell = readFileSync(join(ROOT, "site/public-shell.js"), "utf8");
     assert.match(shell, /showMembershipLock/);
     assert.match(shell, /Add to Slip/);
+    assert.match(shell, /\/membership\/checkout\/trial-24h/);
     assert.match(shell, /\/membership\/checkout\/monthly/);
     assert.match(shell, /\/membership\/checkout\/season/);
+    assert.match(shell, /1 day of AI's prop alert/);
+    assert.match(shell, /3 days worth of AI Watching bets/);
+    assert.match(shell, /7 days worth of AI Watching bets/);
     const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
     assert.match(accounts, /Paid Whop members sign in here after checkout/);
     assert.match(accounts, /AI's picks/);
@@ -198,8 +202,10 @@ test("landing sign-in and signup pages serve the Whop-gated form, block unpaid u
       assert.match(html, /id="account"/, path);
       assert.match(html, /foundations\/accounts\.js/, path);
       assert.match(html, /Choose Your Control Mode/, path);
+      assert.match(html, /24-Hour Free Trial \(No Card Required\)/, path);
       assert.match(html, /A\$9\.99 \/ month/, path);
       assert.match(html, /A\$99\/year/, path);
+      assert.match(html, /1 day of AI's prop alert/, path);
     }
 
     const blocked = await fetch(s.origin + "/api/auth/signup", {
@@ -211,8 +217,9 @@ test("landing sign-in and signup pages serve the Whop-gated form, block unpaid u
     const blockedJson = await blocked.json();
     assert.equal(blockedJson.membershipRequired, true);
     assert.match(blockedJson.error, /Paid Court Kingz membership is required/);
-    assert.equal(blockedJson.plans[0].checkoutPath, "/membership/checkout/monthly");
-    assert.equal(blockedJson.plans[1].checkoutPath, "/membership/checkout/season");
+    assert.equal(blockedJson.plans[0].checkoutPath, "/membership/checkout/trial-24h");
+    assert.equal(blockedJson.plans[1].checkoutPath, "/membership/checkout/monthly");
+    assert.equal(blockedJson.plans[2].checkoutPath, "/membership/checkout/season");
 
     const paid = await postWebhook(s.origin, {
       type: "membership.activated",
@@ -251,6 +258,55 @@ test("landing sign-in and signup pages serve the Whop-gated form, block unpaid u
     const signedIn = await fetch(s.origin + "/sign-in", { headers: { cookie: loginCookie }, redirect: "manual" });
     assert.equal(signedIn.status, 302);
     assert.equal(signedIn.headers.get("location"), "/dashboard");
+  } finally {
+    await s.stop();
+  }
+});
+
+test("Whop verification accepts active memberships from all three live plans and the previous monthly plan", async () => {
+  const s = await startServer();
+  try {
+    const plans = [
+      ["trial-member@example.com", "plan_D5sWx7m44aqTI"],
+      ["monthly-member@example.com", "plan_eqnD51i2LEK8T"],
+      ["season-member@example.com", "plan_gb2hOfVGp2CgH"],
+      ["legacy-member@example.com", "plan_HZ4SCbTGa16Ci"],
+    ];
+    for (const [email, planId] of plans) {
+      const paid = await postWebhook(s.origin, {
+        type: "membership.activated",
+        data: {
+          status: "trialing",
+          plan_id: planId,
+          product_id: "prod_otherplanproduct",
+          user: { email },
+        },
+      });
+      assert.equal(paid.status, 200, planId);
+      const created = await fetch(s.origin + "/api/auth/signup", {
+        method: "POST",
+        headers: { origin: s.origin, "content-type": "application/json" },
+        body: JSON.stringify({ email, displayName: "Plan Member", password: "correct-horse" }),
+      });
+      assert.equal(created.status, 201, planId + " " + await created.clone().text());
+    }
+
+    const rejected = await postWebhook(s.origin, {
+      type: "membership.activated",
+      data: {
+        status: "trialing",
+        plan_id: "plan_unknownOther",
+        product_id: "prod_otherplanproduct",
+        user: { email: "unknown-plan@example.com" },
+      },
+    });
+    assert.equal(rejected.status, 200);
+    const blocked = await fetch(s.origin + "/api/auth/signup", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ email: "unknown-plan@example.com", displayName: "Unknown", password: "correct-horse" }),
+    });
+    assert.equal(blocked.status, 403);
   } finally {
     await s.stop();
   }

@@ -149,6 +149,7 @@
           <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
           <p class="ck-acc-foot">Passwords are stored as a salted hash. Your saved bets and settings stay with your account.</p>
           <p class="ck-acc-checkout" data-acc-checkout hidden>
+            <a href="/membership/checkout/trial-24h" data-whop-checkout="trial-24h">Start 24-hour free trial</a>
             <a href="/membership/checkout/monthly" data-whop-checkout="monthly">Start monthly trial</a>
             <a href="/membership/checkout/season" data-whop-checkout="season">Join yearly season pass</a>
           </p>
@@ -174,16 +175,22 @@
             </article>
           </div>
           <div class="ck-acc-plans">
+            <article class="ck-acc-plan" data-membership-plan="trial-24h">
+              <p class="ck-acc-plan-name">24-Hour Free Trial (No Card Required)</p>
+              <p class="ck-acc-plan-price" data-plan-price="trial-24h">Free</p>
+              <p class="ck-acc-plan-detail" data-plan-detail="trial-24h">Free, 24 hours, no card required — limited to 1 day of AI's prop alert.</p>
+              <a class="ck-acc-member-cta" href="/membership/checkout/trial-24h" data-whop-checkout="trial-24h" data-testid="paid-membership-trial">Start 24-hour free trial</a>
+            </article>
             <article class="ck-acc-plan" data-membership-plan="monthly">
-              <p class="ck-acc-plan-name">Monthly</p>
+              <p class="ck-acc-plan-name">Monthly (3-Day Free Trial)</p>
               <p class="ck-acc-plan-price" data-plan-price="monthly">A$9.99 / month</p>
-              <p class="ck-acc-plan-detail" data-plan-detail="monthly">Limited-time offer — first 100 clients only. 3-day free trial. Credit card required upfront. A$9.99/mo billed after the trial if not cancelled, then A$9.99 every month.</p>
+              <p class="ck-acc-plan-detail" data-plan-detail="monthly">A$9.99/mo, card required, A$0.00 due today — 3 days worth of AI Watching bets (Limited-time offer — first 100 clients only). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled.</p>
               <a class="ck-acc-member-cta" href="/membership/checkout/monthly" data-whop-checkout="monthly" data-testid="paid-membership-monthly">Start monthly trial</a>
             </article>
             <article class="ck-acc-plan" data-membership-plan="season">
-              <p class="ck-acc-plan-name">Yearly Season Pass</p>
+              <p class="ck-acc-plan-name">Yearly Season Pass (7-Day Free Trial)</p>
               <p class="ck-acc-plan-price" data-plan-price="season">A$99/year</p>
-              <p class="ck-acc-plan-detail" data-plan-detail="season">Yearly Season Pass — A$99/year (7-day free trial, card required upfront)</p>
+              <p class="ck-acc-plan-detail" data-plan-detail="season">A$99/yr, card required, A$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged A$99/yr unless cancelled.</p>
               <a class="ck-acc-member-cta is-season" href="/membership/checkout/season" data-whop-checkout="season" data-testid="paid-membership-season">Join yearly season pass</a>
             </article>
           </div>
