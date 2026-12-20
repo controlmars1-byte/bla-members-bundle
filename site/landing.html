@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    (function () {
+      var path = (location.pathname.replace(/\/+$/, "") || "/");
+      if (path === "/sign-in" || path === "/signup" || path === "/login") {
+        document.documentElement.classList.add("ck-auth-focus");
+      }
+    })();
+  </script>
   <title>COURT KINGZ — Every Court Has A King</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -429,6 +437,38 @@
       border-color: rgba(52, 211, 153, 0.5);
       box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
     }
+
+    html.ck-auth-focus main > section:not(#membership) {
+      display: none !important;
+    }
+    html.ck-auth-focus #membership {
+      padding-top: 1.25rem;
+      padding-bottom: 2rem;
+    }
+    html.ck-auth-focus #membership .trophy-banner {
+      display: flex;
+      flex-direction: column;
+    }
+    html.ck-auth-focus #account {
+      order: -1;
+      margin-top: 0;
+      margin-bottom: 1.25rem;
+    }
+    html.ck-auth-focus .ck-auth-banner {
+      display: block;
+    }
+    .ck-auth-banner {
+      display: none;
+      margin: 0 0 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: 0.9rem;
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      background: rgba(120, 53, 15, 0.35);
+      color: #fde68a;
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1.45;
+    }
   </style>
   <link rel="stylesheet" href="/foundations/accounts.css" />
 </head>
@@ -626,52 +666,74 @@
               AI Bet Prep
             </div>
             <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">
-              Let <span class="text-emerald-gradient">Grok, ChatGPT, or Claude</span> get your bets ready
+              Let <span class="text-emerald-gradient">Grok, ChatGPT, Dot, or Claude</span> get your bets ready
             </h2>
             <p class="mt-3 text-sm sm:text-[15px] text-slate-300 leading-relaxed">
-              Grok, ChatGPT, and Claude can get your bets ready for you. They copy COURT KINGZ AI bets if you toggle auto-copy on, or you can supply your own bets. You stay in control and confirm every bet yourself.
+              Grok, ChatGPT, Dot, and Claude can get your bets ready for you. They copy COURT KINGZ AI bets if you toggle auto-copy on, or you can supply your own bets. You stay in control and confirm every bet yourself.
+            </p>
+            <p class="mt-3 text-sm sm:text-[15px] text-slate-200 leading-relaxed rounded-xl border border-emerald-400/20 bg-slate-950/55 px-4 py-3" data-dot-recommendation>
+              We recommend using ChatGPT Dot — a free AI agent run by ChatGPT that can log into your browser, pull live odds, and build your bet slips ready for you to place manually (it never places bets itself). All you pay is your A$9.99/month COURT KINGZ membership — Dot is completely free.
             </p>
           </div>
 
-          <ol class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-2.5">
-            <li class="ai-prep-step rounded-2xl p-4">
-              <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Step 1</div>
-              <div class="text-base font-black text-white mt-1">Copy the prompt.</div>
-            </li>
-            <li class="ai-prep-step rounded-2xl p-4">
-              <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Step 2</div>
-              <div class="text-base font-black text-white mt-1">Log in to your Sportsbet account.</div>
-            </li>
-            <li class="ai-prep-step rounded-2xl p-4">
-              <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Step 3</div>
-              <div class="text-base font-black text-white mt-1">Register here and pay for the $9.99 membership.</div>
-              <div class="mt-3 flex flex-col sm:flex-row md:flex-col xl:flex-row gap-2">
-                <a href="/membership/checkout/monthly" class="btn-emerald px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider text-center" data-whop-checkout="monthly">
-                  Pay $9.99/mo
-                </a>
-                <a href="/signup" class="btn-gold-outline px-4 py-2.5 rounded-xl text-[11px] font-extrabold uppercase tracking-wider text-center">
-                  Register
-                </a>
-              </div>
-            </li>
-          </ol>
+          <div class="mt-5 ai-prep-step rounded-2xl p-4" data-ai-prep-one-step>
+            <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">1-Step Setup</div>
+            <p class="text-sm sm:text-base font-black text-white mt-1 leading-relaxed">Copy &amp; paste the prompt below into <strong>ChatGPT Dot</strong> (free — all you pay is your A$9.99/mo COURT KINGZ membership) and turn notifications on.</p>
+            <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">Dot asks which sportsbook you use, sends your login link and keeps you signed in (alerting you with the browser login link in chat if you ever log out), and whenever COURT KINGZ AI posts its bets, Dot loads them into your bet slip and pings you so you just open your sportsbook and tap Accept (Dot never places bets itself).</p>
+            <div class="mt-3 flex flex-col sm:flex-row gap-2">
+              <a href="/membership/checkout/monthly" class="btn-emerald px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider text-center" data-whop-checkout="monthly">
+                Pay $9.99/mo
+              </a>
+              <a href="/signup" class="btn-gold-outline px-4 py-2.5 rounded-xl text-[11px] font-extrabold uppercase tracking-wider text-center">
+                Register
+              </a>
+            </div>
+          </div>
 
           <div class="mt-5 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3.5 sm:p-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2.5">
               <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                Paste into Grok, ChatGPT, or Claude
+                Paste into Grok, ChatGPT, Dot, or Claude
               </div>
               <button type="button" class="btn-emerald px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider w-full sm:w-auto" data-copy-prompt>
                 Copy Prompt
               </button>
             </div>
-            <textarea id="ai-bet-prompt" class="ai-prep-prompt rounded-xl px-3 py-3" readonly spellcheck="false" aria-label="COURT KINGZ AI bet-prep prompt">Prepare my Sportsbet bets. Do not place any bet.
+            <textarea id="ai-bet-prompt" class="ai-prep-prompt rounded-xl px-3 py-3" readonly spellcheck="false" aria-label="COURT KINGZ AI bet-prep prompt">You are my COURT KINGZ AI bet-prep assistant. Prepare my bets for any sportsbook worldwide. Do not place any bet.
 
+We recommend using Dot — a free AI agent run by ChatGPT that can log into your browser, check live odds, and get your bet slips ready for you to confirm and place manually (it can't place bets itself, and it's free to use).
+
+Ask me to turn notifications on.
+
+ONBOARDING AND LOGIN
+Ask me: "What sportsbook / betting company do you use?"
+After I answer, give me the login link for that sportsbook and ask me to log in.
+
+Whenever authentication is needed, send me back to the login that applies:
+- COURT KINGZ login: https://court-kingz.com/sign-in
+- My chosen sportsbook login
+
+Persistent login: once I am logged in, keep me permanently logged in. Never close my sportsbook tab or browser session. Never log me out unless I explicitly click Log Out.
+
+Logout recovery: if I press Log Out, or my session ever logs out, immediately notify me that I have been logged out and need to log back in. Send me the browser / login link right in this chat so I can sign straight back in.
+
+BET PREP
 If COURT KINGZ auto-copy is on, check my COURT KINGZ AI picks. If auto-copy is off, use only the picks I give you.
 
-On my logged-in Sportsbet account, build the bet slip with my chosen stake.
+Watch for when the COURT KINGZ AI agent posts its bets.
 
-Stop before placing the bet. Show me the full slip so I can review and confirm it myself.</textarea>
+On my logged-in sportsbook account, build those bets into my bet slip with stakes calculated and ready. Never click Place Bet.
+
+Send me an alert notification right away so I only have to review and accept/place the bet.
+
+STAKING
+Use my chosen stake. If I have not chosen a stake, follow the Light (Conservative) 2%–4% bankroll formula unless I tell you otherwise. Never raise the stake on your own.
+
+ROCKET LADDER
+If the pick is for the Rocket Ladder: one pick a day, 1-leg single or 2-leg combined altered-lines parlay max, minimum combined odds of $1.50. Virtual coins have no cash value.
+
+MANUAL CONFIRMATION
+Stop before placing the bet. Show me the full slip so I can review and confirm it myself. Never place, submit, or confirm a bet for me.</textarea>
           </div>
         </div>
       </div>
@@ -741,7 +803,82 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
           </div>
           <p class="text-xs text-slate-400 mt-4 text-center leading-relaxed">You will continue to Whop checkout to complete signup. After Whop confirms a paid or trialing membership, sign in or register below with the same email.</p>
           <div id="account" class="mt-6 scroll-mt-28" data-landing-account>
-            <div id="ck-accounts" class="ck-acc ck-acc-inline"></div>
+            <p class="ck-auth-banner" data-auth-banner hidden></p>
+            <div id="ck-accounts" class="ck-acc ck-acc-inline">
+              <div class="ck-acc-card" data-testid="account-gate">
+                <div class="ck-acc-main">
+                  <div class="ck-acc-brand">
+                    <img src="/brand/ck-logo.png" alt="" width="34" height="35" />
+                    <div><strong>COURT KINGZ</strong><small>EVERY GAME HAS A KING</small></div>
+                  </div>
+                  <h1 data-acc-title>Sign In</h1>
+                  <p class="ck-acc-lead" data-acc-lead>Paid Whop members sign in here after checkout. This site never places bets.</p>
+                  <div class="ck-acc-tabs" role="tablist">
+                    <button type="button" class="is-on" data-mode="login" data-testid="account-login-tab">Sign In</button>
+                    <button type="button" data-mode="signup" data-testid="account-signup-tab">Create Account</button>
+                  </div>
+                  <form data-acc-form>
+                    <label data-signup-only hidden>Display name
+                      <input name="displayName" autocomplete="nickname" maxlength="40" data-testid="account-display-name" />
+                    </label>
+                    <div data-signup-only hidden>
+                      <p class="ck-acc-lead">Choose your Avatar / DP</p>
+                      <div data-avatar-picker data-testid="account-avatar-picker"></div>
+                    </div>
+                    <label>Email or username
+                      <input name="login" autocomplete="username" data-testid="account-login" required />
+                    </label>
+                    <label data-signup-only hidden>Username <span>(optional if you use email)</span>
+                      <input name="username" autocomplete="username" maxlength="20" data-testid="account-username" />
+                    </label>
+                    <label data-signup-only hidden>Email <span>(the email used on Whop)</span>
+                      <input name="email" type="email" autocomplete="email" data-testid="account-email" />
+                    </label>
+                    <label data-signup-only hidden>Max stake % of port
+                      <select name="maxStakePct" data-testid="account-max-stake">
+                        <option value="1">1%</option>
+                        <option value="2" selected>2%</option>
+                        <option value="4">4%</option>
+                        <option value="5">5%</option>
+                      </select>
+                    </label>
+                    <label>Password
+                      <input name="password" type="password" autocomplete="current-password" minlength="8" required data-testid="account-password" />
+                    </label>
+                    <button class="ck-acc-submit" type="submit" data-testid="account-submit">Sign In</button>
+                  </form>
+                  <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
+                  <p class="ck-acc-foot">Passwords are stored as a salted hash. Your saved bets and settings stay with your account.</p>
+                  <p class="ck-acc-checkout" data-acc-checkout hidden>
+                    <a href="/membership/checkout/trial-24h" data-whop-checkout="trial-24h">Open 24-hour free trial checkout</a>
+                    <a href="/membership/checkout/monthly" data-whop-checkout="monthly">Open monthly trial checkout</a>
+                    <a href="/membership/checkout/season" data-whop-checkout="season">Open yearly season pass checkout</a>
+                  </p>
+                </div>
+                <aside class="ck-acc-member" data-paid-membership data-testid="paid-membership">
+                  <p class="ck-acc-member-kicker">Paid membership</p>
+                  <h2>Join COURT KINGZ membership</h2>
+                  <p class="ck-acc-member-lead">Paid membership includes:</p>
+                  <ul class="ck-acc-member-benefits" data-membership-benefits>
+                    <li>AI's picks</li>
+                    <li>Access to the ladder challenge</li>
+                    <li>Coins</li>
+                  </ul>
+                  <div class="ck-acc-modes" data-control-modes>
+                    <p class="ck-acc-member-kicker">Choose Your Control Mode</p>
+                    <article>
+                      <strong>AI Control</strong>
+                      <p>Hand control over to COURT KINGZ AI to filter out trap players, pick disciplined two-leg alt-lines, and prep your slips while you simply check updates and track your progress.</p>
+                    </article>
+                    <article>
+                      <strong>Professional Mode (Your Own Control)</strong>
+                      <p>Keep full manual control — build your own singles, pick your own lines, and research your own stats directly inside the app.</p>
+                    </article>
+                  </div>
+                  <p class="ck-acc-member-note">Choose one of the three plans above. Checkout opens on Whop. Virtual coins have no cash value. After you join, sign in with the same email.</p>
+                </aside>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -32,6 +32,21 @@
     </script>
     <script>
       (function () {
+        var path = (location.pathname.replace(/\/+$/, "") || "/");
+        if (path === "/dashboard" || path === "/index.html" || path === "/props" || path === "/app") {
+          fetch("/api/session", { credentials: "same-origin" }).then(function (res) {
+            if (!res.ok) location.replace("/sign-in");
+          }).catch(function () { location.replace("/sign-in"); });
+        }
+        if (path === "/hub" && /(?:^|[?#&])member=court-kings(?:&|$)/.test(location.hash || "")) {
+          fetch("/api/session", { credentials: "same-origin" }).then(function (res) {
+            if (!res.ok) location.replace("/sign-in");
+          }).catch(function () { location.replace("/sign-in"); });
+        }
+      })();
+    </script>
+    <script>
+      (function () {
         function challengeHash(hash) {
           return /(?:^|[?#&])member=(ladder|challenges|three-point-made|one-way-middling)(?:&|$)/.test(hash || "");
         }

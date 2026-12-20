@@ -5745,7 +5745,7 @@ async function handleTestLogin(req, cfg, nowSec) {
 
 // Native signed sessions stored server-side so they survive restarts.
 var COOKIE2 = "bl_session";
-var DEFAULT_TTL = 6 * 3600;
+var DEFAULT_TTL = 90 * 24 * 3600;
 var enc2 = new TextEncoder();
 var USER_ID = /^user_[A-Za-z0-9]{4,40}$/;
 var b64u = (bytes) => {
@@ -5811,9 +5811,25 @@ async function ckIssueSession(data, secret, ttl, nowSec) {
   await ckSaveSession({ id: sid, userId: data.sub, exp: payload.exp });
   return signSession(payload, secret);
 }
+async function ckRefreshSession(session, secret, ttl, nowSec) {
+  const payload = {
+    sub: session.sub,
+    username: session.username,
+    name: session.name,
+    email: session.email,
+    roles: session.roles,
+    sid: session.sid,
+    iat: nowSec,
+    exp: nowSec + ttl
+  };
+  await ckSaveSession({ id: session.sid, userId: session.sub, exp: payload.exp });
+  return signSession(payload, secret);
+}
 function cookieSecure(req) {
   const proto = String(req?.headers?.get?.("x-forwarded-proto") || "").split(",")[0].trim().toLowerCase();
   if (proto === "https") return true;
+  const host = String(req?.headers?.get?.("x-forwarded-host") || req?.headers?.get?.("host") || "").split(",")[0].trim().toLowerCase();
+  if (host === "court-kingz.com" || host === "www.court-kingz.com") return true;
   try {
     return new URL(req.url).protocol === "https:";
   } catch {
@@ -5950,7 +5966,9 @@ async function authRoute(req, route, cfg, f, nowSec) {
     if (!s2) return json4(401, { error: "signed out" });
     const live = ckUsers.get(s2.sub);
     if (live && !await ckHasPaidMembership(live)) return json4(401, { error: "signed out" });
-    return json4(200, { id: CK_ACCOUNT_PREFIX + s2.sub, username: (live && live.username) || s2.username, name: (live && live.displayName) || s2.name, avatar: ckNormAvatar(live && live.avatar), email: s2.email, roles: s2.roles, exp: s2.exp });
+    const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
+    const token = await ckRefreshSession(s2, cfg.sessionSecret, ttl, nowSec);
+    return json4(200, { id: CK_ACCOUNT_PREFIX + s2.sub, username: (live && live.username) || s2.username, name: (live && live.displayName) || s2.name, avatar: ckNormAvatar(live && live.avatar), email: s2.email, roles: s2.roles, exp: nowSec + ttl }, setCookie(token, ttl, req));
   }
   if (route === "auth/logout") {
     if (req.method !== "POST") return json4(405, { error: "POST only" });
@@ -6363,26 +6381,54 @@ async function api(req, res) {
   res.writeHead(out.status, h);
   res.end(rawBuf);
 }
-async function signedInMember(req) {
+function pageRequestHeaders(req) {
+  return {
+    get: (name) => {
+      const key = String(name || "").toLowerCase();
+      const value = req.headers[key];
+      if (value == null) return null;
+      return Array.isArray(value) ? value.join("; ") : String(value);
+    }
+  };
+}
+async function pageMemberAccess(req) {
   try {
     const cfg = configFromEnv((k) => process.env[k]);
-    const headers = {
-      get: (name) => {
-        const key = String(name || "").toLowerCase();
-        const value = req.headers[key];
-        if (value == null) return null;
-        return Array.isArray(value) ? value.join("; ") : String(value);
-      }
+    const user = await userFrom({ headers: pageRequestHeaders(req) }, cfg, Math.floor(Date.now() / 1000));
+    if (!user || !Array.isArray(user.roles) || (!user.roles.includes("member") && !user.roles.includes("admin"))) {
+      return { ok: false, reason: "signed-out" };
+    }
+    const sub = String(user.id || "").startsWith(CK_ACCOUNT_PREFIX) ? String(user.id).slice(CK_ACCOUNT_PREFIX.length) : String(user.id || "");
+    const live = ckUsers.get(sub);
+    const account = live || {
+      id: sub,
+      email: user.email,
+      username: null,
+      role: user.roles.includes("admin") ? "admin" : "member"
     };
-    const user = await userFrom({ headers }, cfg, Math.floor(Date.now() / 1000));
-    return !!(user && Array.isArray(user.roles) && user.roles.includes("member"));
+    if (!await ckHasPaidMembership(account)) return { ok: false, reason: "membership" };
+    return { ok: true, user, account };
   } catch {
-    return false;
+    return { ok: false, reason: "signed-out" };
   }
+}
+async function signedInMember(req) {
+  return (await pageMemberAccess(req)).ok;
+}
+function dashboardDeniedLocation(access) {
+  return access && access.reason === "membership" ? "/sign-in?reason=membership" : "/sign-in";
 }
 function redirectPublic(res, location) {
   res.writeHead(302, { location, "cache-control": "no-store", ...SEC });
   res.end();
+}
+async function requireDashboardMember(req, res) {
+  const access = await pageMemberAccess(req);
+  if (!access.ok) {
+    redirectPublic(res, dashboardDeniedLocation(access));
+    return false;
+  }
+  return true;
 }
 async function servePublicPage(req, res, head) {
   const u = new URL(req.url || "/", "http://x");
@@ -6398,14 +6444,18 @@ async function servePublicPage(req, res, head) {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
     return serveStatic("/landing.html", req, res, head);
   }
-  if (clean === "/dashboard") {
+  if (clean === "/dashboard" || clean.startsWith("/dashboard/") || clean === "/index.html") {
+    if (!(await requireDashboardMember(req, res))) return;
     return serveStatic("/index.html", req, res, head);
   }
   if (clean === "/app") {
-    if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
+    if (!(await requireDashboardMember(req, res))) return;
     return serveStatic("/index.html", req, res, head);
   }
-  if (clean === "/props") return redirectPublic(res, "/dashboard#/?member=court-kings");
+  if (clean === "/props") {
+    if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
+    return redirectPublic(res, "/dashboard#/?member=court-kings");
+  }
   if (clean === "/challenge-center") {
     return serveStatic("/challenge-center.html", req, res, head);
   }
@@ -6453,6 +6503,7 @@ async function serveStatic(pathname, req, res, head) {
       res.end("not found");
       return;
     }
+    if (!(await requireDashboardMember(req, res))) return;
     file = path.join(ROOT, "index.html");
   }
   const ext = path.extname(file).toLowerCase();

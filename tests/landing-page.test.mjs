@@ -140,12 +140,12 @@ test("landing page is served at /, /home, and /landing for signed-out visitors",
     assert.match(signupHtml, /id="membership"/);
 
     const dash = await fetch(s.origin + "/dashboard", { redirect: "manual" });
-    assert.equal(dash.status, 200);
-    assert.match(await dash.text(), /public-shell\.js/);
+    assert.equal(dash.status, 302);
+    assert.equal(dash.headers.get("location"), "/sign-in");
 
     const props = await fetch(s.origin + "/props", { redirect: "manual" });
     assert.equal(props.status, 302);
-    assert.equal(props.headers.get("location"), "/dashboard#/?member=court-kings");
+    assert.equal(props.headers.get("location"), "/sign-in");
 
     const challenge = await fetch(s.origin + "/challenge-center");
     assert.equal(challenge.status, 200);
@@ -459,7 +459,7 @@ test("full leaderboard page serves 30-plus preview rows on both boards", async (
   }
 });
 
-test("landing AI bet-prep section explains Grok, ChatGPT, and Claude, with a 3-step setup, Whop checkout, and copy prompt", () => {
+test("landing AI bet-prep section explains Grok, ChatGPT, Dot, and Claude, with a 1-step setup and copy prompt", () => {
   const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   const js = readFileSync(join(ROOT, "site/landing.js"), "utf8");
   const section = html.match(/<section id="ai-bet-prep"[\s\S]*?<\/section>/);
@@ -470,22 +470,51 @@ test("landing AI bet-prep section explains Grok, ChatGPT, and Claude, with a 3-s
   const prepIdx = html.indexOf('<section id="ai-bet-prep"');
   const ladderIdx = html.indexOf('<section id="ladder-preview"');
   assert.ok(homeIdx >= 0 && prepIdx > homeIdx && ladderIdx > prepIdx, "ai bet-prep sits between hero and ladder");
-  assert.match(block, /Grok, ChatGPT, and Claude can get your bets ready for you/);
+  assert.match(block, /Let <span class="text-emerald-gradient">Grok, ChatGPT, Dot, or Claude<\/span> get your bets ready/);
+  assert.match(block, /Grok, ChatGPT, Dot, and Claude can get your bets ready for you/);
   assert.match(block, /They copy COURT KINGZ AI bets if you toggle auto-copy on, or you can supply your own bets/);
   assert.match(block, /You stay in control and confirm every bet yourself/);
-  assert.match(block, /Copy the prompt\./);
-  assert.match(block, /Log in to your Sportsbet account\./);
-  assert.match(block, /Register here and pay for the \$9\.99 membership\./);
+  assert.match(block, /We recommend using ChatGPT Dot — a free AI agent run by ChatGPT that can log into your browser, pull live odds, and build your bet slips ready for you to place manually \(it never places bets itself\)\. All you pay is your A\$9\.99\/month COURT KINGZ membership — Dot is completely free\./);
+  assert.match(block, /Paste into Grok, ChatGPT, Dot, or Claude/);
+  assert.match(block, /data-ai-prep-one-step/);
+  assert.doesNotMatch(block, /data-ai-prep-steps/);
+  assert.doesNotMatch(block, /<li class="ai-prep-step/);
+  assert.match(block, /1-Step Setup/);
+  assert.match(block, /Copy &amp; paste the prompt below into <strong>ChatGPT Dot<\/strong> \(free — all you pay is your A\$9\.99\/mo COURT KINGZ membership\) and turn notifications on\./);
+  assert.match(block, /Dot asks which sportsbook you use, sends your login link and keeps you signed in \(alerting you with the browser login link in chat if you ever log out\), and whenever COURT KINGZ AI posts its bets, Dot loads them into your bet slip and pings you so you just open your sportsbook and tap Accept \(Dot never places bets itself\)\./);
+  assert.doesNotMatch(block, /Step 2/);
+  assert.doesNotMatch(block, /Step 3/);
+  assert.doesNotMatch(block, /Log in to your Sportsbet account\./);
   assert.match(block, /href="\/membership\/checkout\/monthly"/);
-  assert.doesNotMatch(block, /plan_HZ4SCbTGa16Ci/);
   assert.match(block, /href="\/signup"/);
+  assert.doesNotMatch(block, /plan_HZ4SCbTGa16Ci/);
   assert.match(block, /data-copy-prompt/);
   assert.match(block, /Copy Prompt/);
   assert.match(block, /id="ai-bet-prompt"/);
-  assert.match(block, /If COURT KINGZ auto-copy is on, check my COURT KINGZ AI picks/);
-  assert.match(block, /If auto-copy is off, use only the picks I give you/);
-  assert.match(block, /On my logged-in Sportsbet account, build the bet slip with my chosen stake/);
-  assert.match(block, /Stop before placing the bet\. Show me the full slip so I can review and confirm it myself/);
+  const prompt = (block.match(/<textarea id="ai-bet-prompt"[\s\S]*?>([\s\S]*?)<\/textarea>/) || [])[1] || "";
+  assert.ok(prompt, "copyable AI bot prompt");
+  assert.doesNotMatch(prompt, /Sportsbet/);
+  assert.match(prompt, /any sportsbook worldwide/);
+  assert.match(prompt, /We recommend using Dot — a free AI agent run by ChatGPT that can log into your browser, check live odds, and get your bet slips ready for you to confirm and place manually \(it can't place bets itself, and it's free to use\)\./);
+  assert.match(prompt, /Ask me to turn notifications on\./);
+  assert.match(prompt, /What sportsbook \/ betting company do you use\?/);
+  assert.match(prompt, /give me the login link for that sportsbook and ask me to log in/);
+  assert.match(prompt, /https:\/\/court-kingz\.com\/sign-in/);
+  assert.match(prompt, /My chosen sportsbook login/);
+  assert.match(prompt, /keep me permanently logged in/);
+  assert.match(prompt, /Never close my sportsbook tab or browser session/);
+  assert.match(prompt, /Never log me out unless I explicitly click Log Out/);
+  assert.match(prompt, /immediately notify me that I have been logged out and need to log back in/);
+  assert.match(prompt, /Send me the browser \/ login link right in this chat/);
+  assert.match(prompt, /If COURT KINGZ auto-copy is on, check my COURT KINGZ AI picks/);
+  assert.match(prompt, /If auto-copy is off, use only the picks I give you/);
+  assert.match(prompt, /Watch for when the COURT KINGZ AI agent posts its bets/);
+  assert.match(prompt, /build those bets into my bet slip with stakes calculated and ready\. Never click Place Bet/);
+  assert.match(prompt, /Send me an alert notification right away so I only have to review and accept\/place the bet/);
+  assert.match(prompt, /Light \(Conservative\) 2%–4% bankroll formula/);
+  assert.match(prompt, /1-leg single or 2-leg combined altered-lines parlay max, minimum combined odds of \$1\.50/);
+  assert.match(prompt, /Stop before placing the bet\. Show me the full slip so I can review and confirm it myself/);
+  assert.match(prompt, /Never place, submit, or confirm a bet for me/);
   assert.match(js, /data-copy-prompt/);
   assert.match(js, /Copied!/);
   assert.match(js, /navigator\.clipboard/);
