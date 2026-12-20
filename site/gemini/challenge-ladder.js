@@ -61,6 +61,7 @@
   const CANONICAL_HITS = [
     {
       day: 4,
+      source: "Ai_Tiffany",
       date: "2026-12-11",
       game: "UTA @ LAL · SAS @ BOS",
       outcome: "HIT",
@@ -75,6 +76,7 @@
     },
     {
       day: 3,
+      source: "Ai_Tiffany",
       date: "2026-12-09",
       game: "SAS @ MEM",
       outcome: "HIT",
@@ -166,7 +168,8 @@
   function cardHtml(card) {
     const legs = (card.legs || []).map((leg, index) => {
       const label = [leg.player, leg.line, leg.market].filter(Boolean).join(" · ");
-      const meta = [leg.game, leg.odds ? Number(leg.odds).toFixed(2) : null, leg.book, leg.availability].filter(Boolean).join(" · ");
+      const displayOdds = window.CKTiffanyLegDisplayOdds?.forLeg(card, leg);
+      const meta = [leg.game, displayOdds || (leg.odds ? Number(leg.odds).toFixed(2) : null), leg.book, leg.availability].filter(Boolean).join(" · ");
       return `<div class="rounded-lg bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="${index + 1}">
         <div class="font-bold text-white">${esc(label || (card.labels || []).join(" + "))}</div>
         <div class="text-[11px] text-emerald-200">${esc(meta)}</div>
