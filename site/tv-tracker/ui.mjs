@@ -1,3 +1,4 @@
+import {mountTvPairing} from '../tv-pairing/client.mjs';
 import {liveTrackerTargetReached,parseTrackerQuickEntry,resolveTrackerQuickPlayer} from './quick.mjs';
 import {espnTrackerPlayers, normalizePersonalTvEntry, personalTvProgress, trackedGameStatus} from './stats.mjs';
 export {espnTrackerPlayers};
@@ -120,6 +121,11 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
   const provider=liveTrackerProjection(state.entries,remote,slate,lastUpdated);
   return h(TvTrackerContext.Provider,{value:{...state,provider,group,setGroup,picks,slate,lastUpdated},children});
  }
+ function PhonePicks(){
+  const ref=S.useRef(null);
+  S.useEffect(()=>mountTvPairing(ref.current),[]);
+  return j(S.Fragment,{children:[h('link',{rel:'stylesheet',href:'/tv-pairing/pair.css'}),h('section',{ref,hidden:true,'aria-label':'Phone picks'})]});
+ }
  function Groups({picks,tiffany}){
   const state=S.useContext(TvTrackerContext),id=S.useId();
   if(!state)return null;
@@ -135,6 +141,7 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
    h('div',{className:'ck-tv-tablist',role:'tablist','aria-label':'Prop list',children:tvGroups.map(([k,name],index)=>h('button',{
     type:'button',role:'tab',id:id+'-'+k,tabIndex:group===k?0:-1,'aria-selected':group===k,'aria-controls':id+'-panel',
     onClick:()=>setGroup(k),onKeyDown:e=>key(e,index),children:name},k))}),
+   h(PhonePicks,{}),
    h('div',{id:id+'-panel',role:'tabpanel','aria-labelledby':id+'-'+group,'aria-label':label,children:
     group==='tracker'?h(Ticker,{}):group==='tiffany'?tiffany:
      selected.length?h('ul',{className:'ck-tv-saved-picks','aria-label':'Picks you selected',children:selected.map(p=>j('li',{children:[
