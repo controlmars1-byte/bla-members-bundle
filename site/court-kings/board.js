@@ -57,6 +57,14 @@ const fmtSigned = (num, digits = 1) => {
   return rounded > 0 ? `+${rounded.toFixed(digits)}` : rounded < 0 ? `−${Math.abs(rounded).toFixed(digits)}` : '0.0';
 };
 
+const formatOddsPair = row => {
+  const american = String(row?.americanOdds || '').trim();
+  const decimal = Number(row?.decimalOdds);
+  if (american && Number.isFinite(decimal) && decimal > 1) return `${american} – ${decimal.toFixed(2)}`;
+  if (american) return american;
+  return Number.isFinite(decimal) && decimal > 1 ? decimal.toFixed(2) : '';
+};
+
 const fmtRankDelta = delta => {
   if (!Number.isInteger(delta) || delta === 0) return '<span class="cks-neu">—</span>';
   return delta > 0
@@ -2924,7 +2932,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const dvpTone = !r.dvpRank ? 'cks-neu' : b.defensePts > 0 ? 'cks-pos' : b.defensePts < 0 ? 'cks-neg' : 'cks-neu';
     const zoneTone = b.zonesSkipped || !b.zonesAvailable ? 'cks-neu' : b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu';
     const paceTone = !b.paceAvailable ? 'cks-neu' : b.pacePts > 0.05 ? 'cks-pos' : b.pacePts < -0.05 ? 'cks-neg' : 'cks-neu';
-    const priceLabel = r.americanOdds || (r.decimalOdds ? r.decimalOdds.toFixed(2) : '');
+    const priceLabel = formatOddsPair(r);
     const rowContextHtml = renderNbaRowContext(r, state.ps);
     return `
       <tr class="cks-row ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-row' : ''}" data-act="select-row" data-id="${esc(r.id)}" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}">
@@ -2974,7 +2982,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   function renderProMobileCard(r, selected) {
     const b = r.breakdown;
     const inList = slipCtrl.has(r);
-    const priceLabel = r.americanOdds || (r.decimalOdds ? r.decimalOdds.toFixed(2) : 'No price');
+    const priceLabel = formatOddsPair(r) || 'No price';
     const rowContextHtml = renderNbaRowContext(r, state.ps);
     const cardTeamColor = NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed';
     const heatPct = Math.max(8, Math.min(100, Math.round(r.score)));
