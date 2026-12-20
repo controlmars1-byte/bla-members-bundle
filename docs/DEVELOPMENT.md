@@ -1,5 +1,13 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Landing Level 1–10 card grid removed). Keep this file current: update it in the same PR as your change.
+
+## Landing Level 1–10 card grid removed — 20 Dec 2026
+
+- The public landing page no longer shows the 10-card Rocket Ladder levels grid (`LEVEL 1` through `LEVEL 10`, with Base/Climb odds, Min / Target Odds, Rollover Pot, and Reward Unlocked NFT Card).
+- The rest of the **10-Level Rocket Ladder Preview** stays: heading, 100-coin start, odds rule, NFT reward summary, level strip, selected-level preview card, and Join Climb.
+- AI Tiffany’s published Days 1–4 HIT Rocket Ladder legs, Challenge Center, leaderboards, nav, Whop sign-in, and server-side ladder scoring are unchanged.
+
 Last updated: 20 Dec 2026 (Tiffany AI bet alerts: JSON endpoint, nav bell, Grok Bot 2-hour prompt). Keep this file current: update it in the same PR as your change.
 
 ## Tiffany AI bet alerts — 20 Dec 2026
