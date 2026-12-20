@@ -177,6 +177,23 @@
     return { ok: res.ok, status: res.status, json: await res.json().catch(() => ({})) };
   }
 
+  function formatAccountCoins(value) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
+  }
+
+  function paintLadderTotalCoins(signedIn, bankroll) {
+    const el = document.getElementById("header-balance");
+    const pill = document.querySelector("[data-ladder-total-coins]");
+    if (!el) return;
+    if (!signedIn) {
+      el.textContent = "Sign in";
+      if (pill) pill.hidden = true;
+      return;
+    }
+    el.textContent = formatAccountCoins(bankroll);
+  }
+
   function selectedPct() {
     const input = document.getElementById("entry-input");
     return Number(input && input.value) === 2 ? 2 : 1;
@@ -399,7 +416,10 @@
     await refreshMemberOptions();
     if (memberSelect && selectedMember) memberSelect.value = selectedMember;
     const session = await json("/api/session");
-    if (!session.ok) return;
+    if (!session.ok) {
+      paintLadderTotalCoins(false);
+      return;
+    }
     const follow = await json("/api/ladder/follow");
     if (follow.ok) paintFollow(follow.json);
     const personal = await json("/api/ladder/personal");
@@ -407,6 +427,9 @@
       if (allowCopy) allowCopy.checked = !!personal.json.allowCopy;
       state.bankroll = Number(personal.json.bankroll || state.bankroll || 0);
       state.maxStakePct = Number(personal.json.maxStakePct || 2);
+      paintLadderTotalCoins(true, personal.json.bankroll);
+    } else {
+      paintLadderTotalCoins(true, null);
     }
     const slip = await json("/api/ladder/auto-slip");
     if (slip.ok) paintSlip(slip.json);

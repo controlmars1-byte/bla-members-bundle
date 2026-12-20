@@ -147,6 +147,11 @@
       [data-compact-leaderboard] .overflow-x-auto { overflow-x: hidden; }
       [data-compact-leaderboard] table { min-width: 0 !important; width: 100%; }
     }
+    @media (max-width: 900px) {
+      header.glass-card [data-ladder-total-coins]:not([hidden]) {
+        display: inline-flex !important;
+      }
+    }
     @media (min-width: 1024px) {
       [data-ladder-panels] {
         display: grid;
@@ -244,9 +249,10 @@
 
       <!-- Balance Pill & Avatar -->
       <div class="flex items-center gap-2.5 ml-auto sm:ml-0">
-        <div class="flex items-center gap-2 bg-slate-950/70 border border-emerald-400/25 rounded-full pl-3.5 pr-1.5 py-1.5" data-wallet-pill hidden>
-          <span class="text-emerald-400 font-bold text-sm">$</span>
-          <span id="header-balance" class="font-extrabold text-sm tracking-tight text-white tabular-nums">7,220.00</span>
+        <div class="flex items-center gap-2 bg-slate-950/70 border border-emerald-400/25 rounded-full pl-3.5 pr-1.5 py-1.5" data-wallet-pill data-ladder-total-coins hidden>
+          <span class="text-emerald-400 font-bold text-sm" aria-hidden="true">$</span>
+          <span id="header-balance" class="font-extrabold text-sm tracking-tight text-white tabular-nums" data-ladder-total-coins-value aria-live="polite">—</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300 pr-1">coins</span>
         </div>
         <a class="ck-profile-chip" href="/profile" data-signed-in hidden data-profile-chip>
           <span class="ck-profile-dp" data-profile-dp></span>
@@ -543,7 +549,7 @@
     let isAnimating = false;
     let isAutoPlaying = false;
     let autoPlayTimer = null;
-    let balance = 7220;
+    let balance = 0;
     let cameraShake = 0;
 
     // UI References
@@ -1162,6 +1168,21 @@
 
     let startCoins = 50;
     let signedIn = false;
+    const formatAccountCoins = (value) => {
+      const n = Number(value);
+      return Number.isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+    };
+    const paintAccountCoins = (signed, bankroll) => {
+      const el = document.getElementById('header-balance');
+      const pill = document.querySelector('[data-ladder-total-coins]');
+      if (!el) return;
+      if (!signed) {
+        el.textContent = 'Sign in';
+        if (pill) pill.hidden = true;
+        return;
+      }
+      el.textContent = formatAccountCoins(bankroll);
+    };
     const allowedStartCoins = (value) => {
       const n = Number(value);
       return n === 50 || n === 100 || n === 150 ? n : 50;
@@ -1187,7 +1208,8 @@
       if (!signedIn) { location.assign('/sign-in'); return; }
       const started = await personalApi('start', { startCoins });
       if (!started.ok) { alert(started.json.error || 'Could not start the ladder.'); return; }
-      balance = started.json.balance;
+      balance = started.json.bankroll;
+      paintAccountCoins(true, started.json.bankroll);
     });
     btnReset?.addEventListener('click', async () => {
       if (signedIn) await personalApi('reset');
@@ -1206,18 +1228,26 @@
       signedIn = res.ok;
       const gate = document.querySelector('[data-ladder-gate]');
       if (gate) gate.hidden = signedIn;
-      if (!signedIn) return;
+      if (!signedIn) {
+        paintAccountCoins(false);
+        return;
+      }
       const state = await personalApi();
       const preview = document.querySelector('[data-stake-preview]');
       if (state.ok && preview) {
         preview.textContent = `Choose 50, 100, or 150 starting coins. 150 is the maximum.`;
       }
+      if (state.ok) {
+        balance = state.json.bankroll;
+        paintAccountCoins(true, state.json.bankroll);
+      } else {
+        paintAccountCoins(true, null);
+      }
       if (state.ok && state.json.started) {
         startCoins = allowedStartCoins(state.json.startCoins || state.json.startingStake || 50);
-        balance = state.json.balance;
         entryInput.value = String(startCoins);
       }
-    }).catch(() => {});
+    }).catch(() => { paintAccountCoins(false); });
 
     // Subtle Mouse Parallax Orbit
     let mouseX = 0;
