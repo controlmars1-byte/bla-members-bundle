@@ -3,6 +3,8 @@
   const STATE_PREFIX = /^(bla\.|npb\.|ck\.)/;
   const SKIP_KEY = /^ck\.board\.(slate|stats)Cache/;
   const LOCAL_SNAP = "ck.accounts.local-snap.v1";
+  // Flip to true to restore Sign in with Google / Apple / Email on the shared sign-in card.
+  const SHOW_EXTRA_WHOP_SIGNIN_BUTTONS = false;
   let applying = false;
   let saveTimer = 0;
   let session = null;
@@ -95,7 +97,10 @@
   }
 
   function ensureUi() {
-    if ($("#ck-accounts") && $("#ck-accounts").dataset.ready === "1") return $("#ck-accounts");
+    if ($("#ck-accounts") && $("#ck-accounts").dataset.ready === "1") {
+      applyExtraWhopSigninButtons($("#ck-accounts"));
+      return $("#ck-accounts");
+    }
     const existing = $("#ck-accounts");
     const wrap = existing || document.createElement("div");
     wrap.id = "ck-accounts";
@@ -112,7 +117,7 @@
           <h1 data-acc-title>Sign In</h1>
           <p class="ck-acc-lead" data-acc-lead>Paid Whop members sign in with Whop. This site never places bets.</p>
           <a class="ck-acc-whop" href="/auth/whop" data-whop-connect data-testid="account-whop">Sign in with Whop</a>
-          <div class="ck-acc-whop-alts" data-testid="whop-methods">
+          <div class="ck-acc-whop-alts" data-testid="whop-methods" hidden>
             <a class="ck-acc-whop-alt" href="/auth/whop">
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.7h5.2c-.2 1.2-1.5 3.6-5.2 3.6-3.1 0-5.7-2.6-5.7-5.7S8.9 6.1 12 6.1c1.8 0 3 .7 3.7 1.4l2.5-2.4C16.7 3.7 14.6 2.8 12 2.8 6.9 2.8 2.8 6.9 2.8 12S6.9 21.2 12 21.2c5.3 0 8.8-3.7 8.8-9 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#34A853" d="M3.9 7.4 6.8 9.5C7.6 7.5 9.6 6.1 12 6.1c1.8 0 3 .7 3.7 1.4l2.5-2.4C16.7 3.7 14.6 2.8 12 2.8 8.3 2.8 5.1 4.9 3.9 7.4z"/><path fill="#4A90E2" d="M12 21.2c2.5 0 4.6-.8 6.1-2.3l-3.1-2.4c-.8.6-1.9 1-3 1-2.3 0-4.3-1.6-5-3.7l-3 2.3C5.1 19.1 8.3 21.2 12 21.2z"/><path fill="#FBBC05" d="M7 13.8c-.2-.6-.3-1.2-.3-1.8s.1-1.2.3-1.8L3.9 7.4C3.3 8.8 2.8 10.3 2.8 12s.5 3.2 1.1 4.6L7 13.8z"/></svg>
               Sign in with Google
@@ -126,7 +131,7 @@
               Sign in with Email
             </a>
           </div>
-          <p class="ck-acc-whop-note">All sign-in options authenticate securely through Whop</p>
+          <p class="ck-acc-whop-note" hidden>All sign-in options authenticate securely through Whop</p>
           <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
           <p class="ck-acc-checkout" data-acc-checkout hidden>
             <a href="/membership/checkout/monthly" data-whop-checkout="monthly">Open monthly trial checkout</a>
@@ -172,7 +177,16 @@
       <button type="button" class="is-primary" data-sync-yes>Add to my account</button>
       <button type="button" class="is-ghost" data-sync-no>Keep account data</button>`;
     document.body.appendChild(sync);
+    applyExtraWhopSigninButtons(wrap);
     return wrap;
+  }
+
+  function applyExtraWhopSigninButtons(root) {
+    const show = SHOW_EXTRA_WHOP_SIGNIN_BUTTONS;
+    document.documentElement.classList.toggle("ck-show-extra-whop-signin", show);
+    (root || document).querySelectorAll("[data-testid=whop-methods], .ck-acc-whop-note").forEach((el) => {
+      el.hidden = !show;
+    });
   }
 
   function setMode() {
