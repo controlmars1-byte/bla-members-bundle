@@ -3512,27 +3512,38 @@ function ckPickHistoryCard(pick) {
 async function ckMemberBetHistory(kv2, id) {
   const personal = await kv2.get("ladder/personal/" + id) || {};
   const history = Array.isArray(personal.history) ? personal.history : [];
-  const ladderBets = history
-    .filter((row) => row && row.action === "record")
-    .map((row, i) => ({
-      day: i + 1,
-      date: row.at || null,
-      game: null,
-      result: row.result || "PENDING",
-      outcome: row.result === "WON" || row.result === "HIT" ? "HIT" : (row.result || "PENDING"),
-      odds: row.odds || null,
-      stakeAud: row.stake || null,
-      returnAud: row.balance || null,
-      note: "Personal Rocket Ladder result",
-      legs: Array.isArray(personal.picks) ? personal.picks : [],
-      labels: [],
-      source: "member-ladder",
-    }));
+  const ladderRows = history.filter((row) => row && row.action === "record");
+  const toLadderBet = (row, day) => ({
+    day,
+    date: row.at || null,
+    game: null,
+    result: row.result || "PENDING",
+    outcome: row.result === "WON" || row.result === "HIT" ? "HIT" : (row.result || "PENDING"),
+    odds: row.odds || null,
+    stakeAud: row.stake || null,
+    returnAud: row.balance || null,
+    note: "Personal Rocket Ladder result",
+    legs: Array.isArray(personal.picks) ? personal.picks : [],
+    labels: [],
+    source: "member-ladder",
+  });
+  const allLadderBets = ladderRows.map((row, index) => toLadderBet(row, index + 1));
+  // Start/reset events define the member's current run. After a completed ten-win run,
+  // later records naturally form the next ten-day window. Keep archive rows separate.
+  const currentRows = [];
+  for (const row of history) {
+    if (row && (row.action === "start" || row.action === "reset")) {
+      currentRows.length = 0;
+      continue;
+    }
+    if (row && row.action === "record") currentRows.push(row);
+  }
+  const ladderBets = currentRows.slice(-10).map((row, index) => toLadderBet(row, index + 1));
   const propPicks = await kv2.get("props/picks/" + id) || [];
   const unitBets = propPicks
     .filter((pick) => pick && (pick.result === "WON" || pick.result === "LOST" || pick.result === "VOID"))
     .map(ckPickHistoryCard);
-  return { ladderBets, unitBets, resultedBets: [...ladderBets, ...unitBets], personal };
+  return { ladderBets, unitBets, resultedBets: [...allLadderBets, ...unitBets], personal };
 }
 async function ckBuildPublicLeaderboards(kv2) {
   const ids = new Set(await kv2.get(K.members) ?? []);
@@ -3732,6 +3743,7 @@ async function ckPublicFollowCard(kv2, rawId) {
     ladderTotal: 10,
     completedLadders: Number(personal.completedLadders) || 0,
     prizeEligible: started ? personal.prizeEligible !== false && (Number(personal.joinedAtLevel) || 1) === 1 : null,
+    ladderBets: history.ladderBets,
     resultedBets: history.resultedBets,
     betHistory: history.resultedBets,
     followable: true,
