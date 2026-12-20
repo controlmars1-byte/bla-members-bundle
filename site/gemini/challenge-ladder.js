@@ -8,6 +8,7 @@
   const prepStatus = document.querySelector("[data-ladder-auto-prep-status]");
   const prepConfirmed = "Auto-preparation is off. You’re still following.";
   let followReadRevision = 0;
+  let ladderDaysReadRevision = 0;
   const active = document.querySelector("[data-follow-preference]");
   const prefStatus = document.querySelector("[data-ladder-preference-status]");
   const potPanel = document.getElementById("follow-pot-panel");
@@ -25,7 +26,7 @@
     const syncSource = () => {
       memberField.hidden = !picker.querySelector('[name="ladder-view-source"][value="member"]').checked;
     };
-    picker.addEventListener("change", syncSource);
+    picker.addEventListener("change", () => { syncSource(); refreshSelectedLadderDays(); });
     syncSource();
   }
 
@@ -35,7 +36,7 @@
     const rows = boards && boards.ladderLeaders;
     const ok = Array.isArray(rows);
     const ranked = ok ? rows.filter((row) => row && row.id && row.id !== "tiffany_ai" && !row.demo && row.displayName
-      && Number.isInteger(row.rank) && row.rank >= 1 && row.rank <= 11).sort((a, b) => a.rank - b.rank).slice(0, 11) : [];
+      && Number.isInteger(row.rank) && row.rank >= 1 && row.rank <= 10).sort((a, b) => a.rank - b.rank).slice(0, 10) : [];
     const placeholder = !ok ? "Member rankings unavailable" : ranked.length ? "Choose a member" : "No ranked members yet";
     topMember.replaceChildren(new Option(placeholder, ""));
     for (const row of ranked) topMember.add(new Option(`#${row.rank} · ${row.displayName}`, row.id));
@@ -48,119 +49,17 @@
     return Number.isFinite(ms) ? new Date(ms).toLocaleString() : value;
   }
 
-  const CANONICAL_PENDING = {
-    day: 5,
-    outcome: "PENDING",
-    result: "PENDING",
-    pendingSlot: true,
-    odds: 1.56,
-    note: "Level 5 single. Dyson Daniels 8+ Rebounds at 1.56.",
-    legs: [{ player: "Dyson Daniels", market: "Rebounds", line: "8+", odds: 1.56 }],
-    labels: ["Dyson Daniels 8+ Rebounds"],
-  };
-  const CANONICAL_HITS = [
-    {
-      day: 4,
-      date: "2026-12-11",
-      game: "UTA @ LAL · SAS @ BOS",
-      outcome: "HIT",
-      result: "HIT",
-      odds: null,
-      note: "Two-day challenge. Combined odds unavailable. Confirmed HIT.",
-      legs: [
-        { player: "Walker Kessler", market: "Double-double", line: "Yes", game: "UTA @ LAL" },
-        { player: "Victor Wembanyama", market: "Made two-pointers", line: "8+", game: "SAS @ BOS", availability: "Questionable" },
-      ],
-      labels: ["Walker Kessler — Double-double", "Victor Wembanyama — 8+ made two-pointers"],
-    },
-    {
-      day: 3,
-      date: "2026-12-09",
-      game: "SAS @ MEM",
-      outcome: "HIT",
-      result: "HIT",
-      odds: null,
-      note: "Wembanyama 50 PRA (40+ target), Castle 4 assists (4+ target). Confirmed HIT.",
-      legs: [
-        { player: "Victor Wembanyama", market: "PRA", line: "40+", game: "SAS @ MEM" },
-        { player: "Stephon Castle", market: "Assists", line: "4+", game: "SAS @ MEM" },
-      ],
-      labels: ["Victor Wembanyama 40+ PRA", "Stephon Castle 4+ Assists"],
-    },
-    {
-      day: 2,
-      date: "2026-12-07",
-      game: "SAC @ DEN",
-      outcome: "HIT",
-      result: "HIT",
-      odds: 1.88,
-      stakeAud: 70,
-      returnAud: 131.6,
-      note: "Same-book PointsBet. Combined 1.88 (1.18 × 1.59).",
-      legs: [
-        { player: "Nikola Jokić", market: "Points", line: "18+", game: "SAC @ DEN", odds: 1.18, book: "PointsBet" },
-        { player: "Domantas Sabonis", market: "AR", line: "16+", game: "SAC @ DEN", odds: 1.59, book: "PointsBet" },
-      ],
-      labels: ["Jokić Points 18+", "Sabonis AR 16+"],
-    },
-  ];
-
   function outcomeOf(card) {
     if (!card) return "PENDING";
-    if (card.pendingSlot === true || String(card.outcome || "").toUpperCase() === "PENDING") return "PENDING";
+    if (card.notPublished === true) return "NOT PUBLISHED";
     const values = [card.outcome, card.statResult, card.result]
       .map((value) => String(value || "").toUpperCase())
       .filter(Boolean);
     if (values.some((value) => value === "HIT" || value === "WON" || value === "WIN")) return "HIT";
     if (values.some((value) => value === "LOST" || value === "LOSS")) return "LOST";
     if (values.some((value) => value === "VOID" || value === "MISS")) return values.find((value) => value === "VOID" || value === "MISS");
+    if (card.pendingSlot === true || values.includes("PENDING")) return "PENDING";
     return "PENDING";
-  }
-
-  function normalizePendingCard(card) {
-    const source = card && Array.isArray(card.legs) && card.legs.length ? card : CANONICAL_PENDING;
-    const legs = (source.legs || []).map((leg) => ({ ...leg }));
-    const dyson = legs.find((leg) => /dyson daniels/i.test(String(leg.player || "")));
-    if (!dyson || legs.length !== 1) return { ...CANONICAL_PENDING };
-    dyson.line = "8+";
-    dyson.market = dyson.market || "Rebounds";
-    dyson.odds = 1.56;
-    return {
-      ...CANONICAL_PENDING,
-      ...source,
-      day: source.day || 5,
-      outcome: "PENDING",
-      result: "PENDING",
-      pendingSlot: true,
-      odds: 1.56,
-      legs,
-      labels: ["Dyson Daniels 8+ Rebounds"],
-      note: source.note && /1\.56/.test(source.note) ? source.note : CANONICAL_PENDING.note,
-    };
-  }
-
-  function lastThreeHitCards(payload) {
-    const pool = []
-      .concat(payload.lastThreeProps || [])
-      .concat(payload.betHistory || [])
-      .concat(payload.resultedBets || [])
-      .concat(payload.days || []);
-    const seen = new Set();
-    const hits = [];
-    for (const card of pool) {
-      if (!card || outcomeOf(card) !== "HIT") continue;
-      const key = String(card.day || "") + "|" + ((card.legs || []).map((leg) => leg.player).join("+") || (card.labels || []).join("+"));
-      if (seen.has(key)) continue;
-      seen.add(key);
-      hits.push({ ...card, outcome: "HIT", result: "HIT" });
-    }
-    hits.sort((a, b) => Number(b.day || 0) - Number(a.day || 0));
-    return hits.length >= 3 ? hits.slice(0, 3) : CANONICAL_HITS.map((card) => ({ ...card }));
-  }
-
-  function tiffanyPropsCards(payload) {
-    const pending = normalizePendingCard(payload.pendingSlot || (payload.lastThreeProps || []).find((card) => outcomeOf(card) === "PENDING") || (payload.pendingPicks || [])[0] || payload.pendingBet);
-    return [pending, ...lastThreeHitCards(payload || {})];
   }
 
   function cardHtml(card) {
@@ -174,14 +73,14 @@
     }).join("");
     const outcome = outcomeOf(card);
     const kind = (card.legs || []).length > 1 ? " · 2-leg parlay" : "";
-    const title = `Day ${card.day || "—"} · ${card.date ? fmtDate(card.date) : "Published"} · ${outcome}${kind}`;
+    const title = `Day ${card.day || "—"} · ${card.date ? fmtDate(card.date) : card.notPublished ? "Upcoming" : "Published"} · ${outcome}${kind}`;
     const stats = [
       card.game || null,
       card.odds ? `Odds ${Number(card.odds).toFixed(2)}` : null,
       card.stakeAud != null ? `Stake A$${Number(card.stakeAud).toFixed(2)}` : null,
       card.returnAud != null ? `Return A$${Number(card.returnAud).toFixed(2)}` : null,
     ].filter(Boolean).join(" · ");
-    const fallback = (card.labels || []).join(" + ") || (stats ? "" : (card.note || "Personal Rocket Ladder result"));
+    const fallback = (card.labels || []).join(" + ") || (stats ? "" : (card.note || (outcome === "NOT PUBLISHED" ? "No published pick for this day." : "Personal Rocket Ladder result")));
     return `<div class="rounded-xl border border-amber-400/25 bg-emerald-950/40 p-3" data-ladder-day="${esc(card.day || "")}" data-outcome="${esc(outcome)}">
       <div class="text-[11px] font-extrabold uppercase tracking-wider ${outcome === "HIT" ? "text-emerald-300" : "text-amber-200"}">${esc(title)}</div>
       ${stats ? `<div class="text-[12px] text-white mt-1">${esc(stats)}</div>` : (card.game ? `<div class="text-[12px] text-white mt-1">${esc(card.game)}</div>` : "")}
@@ -304,22 +203,65 @@
     paintDrawer(card.json);
   }
 
-  async function refreshOfficialProps() {
-    const official = await json("/api/ladder/official");
-    if (!official.ok) return;
-    state.tiffanyLevel = official.json.level || 4;
-    renderCards(lastThreeEl, tiffanyPropsCards(official.json), "No published Ai_Tiffany ladder props yet.");
+  async function refreshSelectedLadderDays() {
+    const revision = ++ladderDaysReadRevision;
+    const source = picker && picker.querySelector('[name="ladder-view-source"]:checked')
+      ? picker.querySelector('[name="ladder-view-source"]:checked').value : "tiffany_ai";
+    const title = document.getElementById("ladder-days-title");
+    const help = document.getElementById("ladder-days-help");
+    const memberId = topMember && topMember.value;
+    let payload = {};
+    if (source === "member") {
+      if (title) title.textContent = "Member ladder · Days 1–10";
+      if (help) help.textContent = "Choose a Top 10 member to see their published ladder history. Days without a record stay visible.";
+      if (!memberId) {
+        const { buildLadderDaySlots } = await import("./ladder-days.mjs");
+        renderCards(lastThreeEl, buildLadderDaySlots([]), "Choose a member to see their ladder.");
+        return;
+      }
+      const result = await json("/api/public/follow-card?id=" + encodeURIComponent(memberId)).catch(() => ({ok:false}));
+      if (revision !== ladderDaysReadRevision) return;
+      if (!result.ok) {
+        if (help) help.textContent = "Member ladder is unavailable right now. No results were filled in.";
+        const { buildLadderDaySlots } = await import("./ladder-days.mjs");
+        renderCards(lastThreeEl, buildLadderDaySlots([]), "Member ladder unavailable.");
+        return;
+      }
+      payload = result.json || {};
+      const selected = topMember.options[topMember.selectedIndex];
+      if (title) title.textContent = (selected && selected.textContent ? selected.textContent : "Member") + " · Days 1–10";
+      const records = payload.ladderBets || payload.days || payload.resultedBets || [];
+      const { buildLadderDaySlots } = await import("./ladder-days.mjs");
+      renderCards(lastThreeEl, buildLadderDaySlots(records), "No published member ladder entries.");
+      return;
+    }
+
+    if (title) title.textContent = "AI Tiffany Rocket Ladder Props · Days 1–10";
+    if (help) help.textContent = "All ten days stay visible. Published picks and results appear in their day; missing days stay clearly marked.";
+    const official = await json("/api/ladder/official").catch(() => ({ok:false}));
+    if (revision !== ladderDaysReadRevision) return;
+    if (!official.ok) {
+      if (help) help.textContent = "Tiffany AI ladder data is unavailable right now. No results were filled in.";
+      const { buildLadderDaySlots } = await import("./ladder-days.mjs");
+      renderCards(lastThreeEl, buildLadderDaySlots([]), "Ladder data unavailable.");
+      return;
+    }
+    payload = official.json || {};
+    state.tiffanyLevel = payload.level || 4;
+    const records = []
+      .concat(payload.days || [])
+      .concat(payload.lastThreeProps || [])
+      .concat(payload.pendingPicks || [])
+      .concat(payload.pendingSlot ? [payload.pendingSlot] : []);
+    const { buildLadderDaySlots } = await import("./ladder-days.mjs");
+    renderCards(lastThreeEl, buildLadderDaySlots(records), "No published Tiffany AI ladder entries.");
   }
 
   async function refreshRocketBoard() {
-    await refreshOfficialProps();
-    await refreshMemberOptions();
-  }
-
-  async function refreshMemberOptions() {
     const boards = await json("/api/public/leaderboards").catch(() => ({ ok: false, json: {} }));
     paintTopMembers(boards.ok ? boards.json : null);
     paintRocketBoard(boards.ok ? boards.json : {});
+    await refreshSelectedLadderDays();
 
   }
 
@@ -364,17 +306,16 @@
   }
 
   async function boot() {
-    const official = await json("/api/ladder/official");
+    const official = await json("/api/ladder/official").catch(() => ({ok:false}));
     if (official.ok) {
       state.tiffanyLevel = official.json.level || 4;
-      renderCards(lastThreeEl, tiffanyPropsCards(official.json), "No published Ai_Tiffany ladder props yet.");
       const cardsHost = document.getElementById("level-cards");
       const nextLevel = official.json.level || 5;
       if (window.CKLevelCards && (!cardsHost || cardsHost._ckLevel !== nextLevel || !document.querySelector("[data-level-card]"))) {
         window.CKLevelCards.render("level-cards", nextLevel, official.json.levelCards, { eligible: official.json.nftPrizeEligible !== false, title: "Rocket Ladder NFT Card Prizes" });
       }
     }
-    await refreshMemberOptions();
+    await refreshRocketBoard();
     const session = await json("/api/session");
     state.signed = session.ok;
     if (!state.signed) {

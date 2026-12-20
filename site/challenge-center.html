@@ -289,9 +289,9 @@
     <!-- MAIN GRID: LEFT PANEL + 3D VIEWPORT -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
 
-      <!-- This picker previews a source and amount. It never starts or follows a ladder. -->
+      <!-- Choose whose published ladder appears below. This selection never starts or follows a ladder. -->
       <aside class="lg:col-span-3 glass-card ladder-picker" aria-labelledby="ladder-picker-title" data-ladder-picker>
-        <h2 id="ladder-picker-title">Top 11 ladder leaderboard</h2>
+        <h2 id="ladder-picker-title">Top 10 ladder leaderboard</h2>
         <fieldset>
           <legend>Choose a source</legend>
           <div class="ladder-picker-options">
@@ -300,7 +300,7 @@
           </div>
         </fieldset>
         <div class="ladder-picker-member" data-ladder-member-field hidden>
-          <label for="ladder-top-member">Top 11 member</label>
+          <label for="ladder-top-member">Top 10 member</label>
           <select id="ladder-top-member" disabled>
             <option value="">Member rankings unavailable</option>
           </select>
@@ -402,10 +402,10 @@
 
     <section class="grid grid-cols-1 gap-4" data-ladder-panels>
       <article class="glass-card rounded-2xl p-4 ladder-last-three">
-        <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">AI Tiffany Rocket Ladder Props</h2>
-        <p class="text-[11px] text-emerald-300 mt-1">Official Rocket Ladder is on Level 6. The current pending pick is first, then the last 3 HIT props with every leg shown.</p>
+        <h2 id="ladder-days-title" class="text-xs font-extrabold uppercase tracking-wider text-white">AI Tiffany Rocket Ladder Props · Days 1–10</h2>
+        <p id="ladder-days-help" class="text-[11px] text-emerald-300 mt-1">All ten days stay visible. Published picks and results appear in their day; missing days stay clearly marked.</p>
         <p class="text-[12px] text-amber-200 mt-1" data-min-odds-rule>Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of $1.50.</p>
-        <div id="tiffany-last-three" class="mt-3 flex flex-col gap-2 text-sm text-white"></div>
+        <div id="tiffany-last-three" class="ladder-day-grid mt-3 text-sm text-white" data-ladder-days aria-live="polite"></div>
       </article>
       <article class="glass-card rounded-2xl p-4 ladder-board-panel" data-rocket-ladder-board>
         <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Rocket Ladder Leaderboard</h2>
@@ -422,7 +422,7 @@
         </div>
         <div class="mt-4 rounded-xl border border-emerald-400/20 bg-slate-950/50 p-3" data-compact-leaderboard>
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white" data-lb-preview-title data-rocket-heading="Top 11 preview" data-pro-heading="Top 15 preview">Top 11 preview</h3>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white" data-lb-preview-title data-rocket-heading="Top 10 preview" data-pro-heading="Top 15 preview">Top 10 preview</h3>
             <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-200" data-lb-demo-badge>Demo / Preview Leaderboard Entries</span>
           </div>
           <div class="flex flex-wrap gap-2 mt-2" role="tablist" aria-label="Compact leaderboard boards">
@@ -1388,6 +1388,7 @@
   <script src="/gemini/ck-live-refresh.js" defer></script>
   <script src="/gemini/level-cards.js" defer></script>
   <script src="/gemini/ck-leaderboard-preview.js" defer></script>
+  <script src="/gemini/ladder-days.mjs" type="module"></script>
   <script src="/gemini/challenge-ladder.js" defer></script>
   <script src="/gemini/challenge-center.js" defer></script>
   <script src="/gemini/profile.js" defer></script>

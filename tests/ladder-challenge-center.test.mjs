@@ -2,6 +2,7 @@
 // bankroll ladders, Follow / Copy Bet, and 1-hour-before-slate auto-slip prep.
 // Run: node --test tests/ladder-challenge-center.test.mjs
 import { test } from "node:test";
+import { buildLadderDaySlots } from "../site/gemini/ladder-days.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, symlinkSync } from "node:fs";
@@ -69,19 +70,26 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /LEVEL 6 • ALL-STAR/);
   const picker = html.match(/<aside[^>]*data-ladder-picker[^>]*>([\s\S]*?)<\/aside>/)?.[1];
   assert.ok(picker);
-  assert.match(picker, /Top 11 ladder leaderboard/);
+  assert.match(picker, /Top 10 ladder leaderboard/);
   assert.match(picker, /Tiffany_Ai Picks/);
   assert.match(picker, />Member</);
   assert.deepEqual([...picker.matchAll(/name="ladder-view-coins" value="(\d+)"/g)].map((match) => Number(match[1])), [50, 100, 150]);
   assert.doesNotMatch(picker, /Start Your Own Ladder Challenge|Start Personal Ladder|Ladder Status|Multiplier|Est\. Payout|Total Prize Pool|btn-climb/);
-  assert.match(html, /AI Tiffany Rocket Ladder Props/);
+  assert.match(html, /AI Tiffany Rocket Ladder Props · Days 1–10/);
+  assert.match(html, /data-ladder-days/);
+  const ladderUi = readFileSync(join(ROOT, "site/gemini/challenge-ladder.js"), "utf8");
+  assert.match(ladderUi, /row\.rank <= 10/);
+  assert.match(ladderUi, /slice\(0, 10\)/);
+  assert.doesNotMatch(ladderUi, /rank <= 11|slice\(0, 11\)/);
+  assert.match(html, /data-ladder-member-field/);
+  assert.match(html, /ladder-days\.mjs/);
   assert.doesNotMatch(html, /Last 3 Props/);
   assert.doesNotMatch(html, /Current Pending Picks/);
   assert.doesNotMatch(html, /tiffany-pending/);
   assert.match(html, /Rocket Ladder Leaderboard/);
   assert.match(html, /Active Climbers/);
   assert.match(html, /Top 10 All-Time Finishers/);
-  assert.match(html, /data-rocket-heading="Top 11 preview" data-pro-heading="Top 15 preview"/);
+  assert.match(html, /data-rocket-heading="Top 10 preview" data-pro-heading="Top 15 preview"/);
   assert.doesNotMatch(html, /Top 5 preview/);
   assert.match(html, /data-lb-tab="rocket"/);
   assert.match(html, /data-lb-tab="pro"/);
@@ -100,11 +108,11 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /\/gemini\/challenge-ladder\.js/);
 });
 
-test("challenge center compact previews show 11 Rocket members and 15 Pro entries while Bot stays Top 5", () => {
+test("challenge center compact previews show 10 Rocket members and 15 Pro entries while Bot stays Top 5", () => {
   const preview = readFileSync(join(ROOT, "site/gemini/ck-leaderboard-preview.js"), "utf8");
   const bot = readFileSync(join(ROOT, "site/bot.html"), "utf8");
   const landingJs = readFileSync(join(ROOT, "site/landing.js"), "utf8");
-  assert.match(preview, /rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 15, rocketLimit: 11/);
+  assert.match(preview, /rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 15, rocketLimit: 10/);
   assert.match(preview, /rocket: "bot-rocket-lb", pro: "bot-pro-lb", limit: 5/);
   assert.match(preview, /limit: job\.limit/);
   assert.match(bot, /Top 5 preview/);
@@ -294,5 +302,35 @@ test("personal ladder coin pull accepts 50, 100, and 150 starting coins and reje
     assert.match((await rejected.json()).error, /150 is the maximum/);
   } finally {
     await s.stop();
+  }
+});
+
+test("member ladder source shows only the current run while preserving all-time results", async () => {
+  const server = await startServer();
+  try {
+    const cookie = await signup(server.origin, "ladder-cycle@example.com", "Ladder Cycle");
+    const post = (body) => fetch(server.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie, origin: server.origin, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    assert.equal((await post({ action: "start", stakePct: 1 })).status, 200);
+    assert.equal((await post({ action: "record", result: "WON", odds: 1.5 })).status, 200);
+    assert.equal((await post({ action: "record", result: "WON", odds: 1.5 })).status, 200);
+
+    const boards = await (await fetch(server.origin + "/api/public/leaderboards")).json();
+    const member = boards.ladderLeaders.find((row) => row.displayName === "Ladder Cycle");
+    assert.ok(member);
+    const getCard = () => fetch(server.origin + "/api/public/follow-card?id=" + encodeURIComponent(member.id)).then((res) => res.json());
+    const beforeReset = await getCard();
+    assert.deepEqual(beforeReset.ladderBets.map((row) => row.day), [1, 2]);
+
+    assert.equal((await post({ action: "reset" })).status, 200);
+    assert.equal((await post({ action: "record", result: "WON", odds: 1.5 })).status, 200);
+    const afterReset = await getCard();
+    assert.deepEqual(afterReset.ladderBets.map((row) => row.day), [1]);
+    assert.equal(afterReset.resultedBets.length, 3);
+  } finally {
+    await server.stop();
   }
 });
