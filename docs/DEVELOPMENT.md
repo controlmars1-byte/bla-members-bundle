@@ -1,5 +1,12 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Landing Level 1–10 preview cards removed). Keep this file current: update it in the same PR as your change.
+
+## Landing Level 1–10 cards removed — 20 Dec 2026
+
+- The public landing page (`/`, `/home`, `/landing`) no longer shows the ten compounding Level 1–10 cards under the Rocket Ladder preview. Those cards listed Base/Climb odds, Min/Target Odds, Rollover Pot, and Reward Unlocked NFT Card.
+- The remaining Rocket Ladder preview stays: heading, follow-step note, target/odds/reward summary, level strip, selected-level card, and Join Climb. AI Tiffany’s published completed Days 1–4 HIT Rocket Ladder legs and official ladder data are unchanged.
+
 Last updated: 20 Dec 2026 (Mobile layout: phone overflow, sticky header, and stacked cards). Keep this file current: update it in the same PR as your change.
 
 ## Mobile layout cleanup — 20 Dec 2026

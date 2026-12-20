@@ -327,6 +327,11 @@ test("landing 10-level Rocket Ladder preview uses a 100-coin start, $1.50 min od
   assert.match(html, /Min \/ Target Odds/);
   assert.match(html, /Rollover Pot/);
   assert.match(html, /Reward Unlocked/);
+  assert.doesNotMatch(html, /id="ladder-level-grid"/);
+  assert.doesNotMatch(html, /ladder-level-card/);
+  assert.doesNotMatch(html, /Climb odds/);
+  assert.doesNotMatch(html, /Base odds/);
+  assert.doesNotMatch(section, /REWARD UNLOCKED/);
 
   const odds = [...html.matchAll(/\{ level: (\d+), odds: ([0-9.]+)/g)].map((m) => ({
     level: Number(m[1]),
