@@ -347,9 +347,34 @@ try {
           const css=getComputedStyle(tile);
           return tile.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
         }));
-        assert.ok(usable.every(width=>width>=144),`each tile has usable mobile width: ${usable}`);
-        assert.ok(goalBox.y+goalBox.height<profile.viewport.height+96,`progress tiles appear before scrolling: ${JSON.stringify({goalBox,personalBox})}`);
-        assert.ok(rulesBox.y<profile.viewport.height+122,`first disclosure follows directly after the status block: ${JSON.stringify({goalBox,personalBox,rulesBox})}`);
+        try {
+          assert.ok(usable.every(width=>width>=144),`each tile has usable mobile width: ${usable}`);
+          assert.ok(goalBox.y+goalBox.height<profile.viewport.height+96,`progress tiles appear before scrolling: ${JSON.stringify({goalBox,personalBox})}`);
+          assert.ok(rulesBox.y<profile.viewport.height+122,`first disclosure follows directly after the status block: ${JSON.stringify({goalBox,personalBox,rulesBox})}`);
+        } catch (error) {
+          const info=await page.evaluate(()=>{
+            const selectors=['#ck-public-nav','.mb-top','.mb-main','.mb-box','.mb-box-h','.mb-box-b','.ckai-challenge-strip','.ckai-challenge-strip > div','.ckai-challenge-strip > button',
+              '.ck-foundation-content','.ckhoop-heading','.ckhoop-heading h1','.ck3pm-stage','.ck3pm-status-title','.ck3pm-stage h2','.ck3pm-data','.ckhoop-court','.ckhoop-court-top','.ckhoop-hoop-scene',
+              '.ckhoop-counter','.ckhoop-count-circle','.ckhoop-count-circle > span','[data-hoop-count-label]','.ck3pm-tiles','[data-round-goal-tile]','[data-personal-state]',
+              '[data-personal-state] h2','[data-personal-state] strong','[data-personal-label]','[data-hoop-refresh]','[data-3pm-rules] summary','.mb-tabbar'];
+            const v=visualViewport;
+            return {viewport:[innerWidth,innerHeight],document:[document.documentElement.clientWidth,document.documentElement.clientHeight],
+              scroll:[scrollX,scrollY],visual:v?[v.width,v.height,v.offsetLeft,v.offsetTop,v.scale]:null,
+              style:document.documentElement.dataset.mbStyle,fontStatus:document.fonts?.status,
+              nodes:selectors.map(s=>{
+                const e=document.querySelector(s);
+                if(!e)return [s,null];
+                const r=e.getBoundingClientRect(),c=getComputedStyle(e);
+                return [s,{y:r.y,w:r.width,h:r.height,b:r.bottom,display:c.display,columns:c.gridTemplateColumns,
+                  font:c.fontFamily,size:c.fontSize,line:c.lineHeight,zoom:c.zoom,borderBox:c.boxSizing,padding:c.padding,margin:c.margin,textAdjust:c.webkitTextSizeAdjust}];
+              })};
+          }).catch(()=>null);
+          console.error('Live Hoop fold failure',JSON.stringify({browser:browser.version(),goalBox,personalBox,rulesBox,info}));
+          // Keep both original assertions and their viewport intact. A
+          // failure screenshot must not scroll, resize, or change focus.
+          if(artifactDir)await page.screenshot({path:join(artifactDir,`${profile.name}-3pm-pending-fold-failure.png`),timeout:6500}).catch(()=>{});
+          throw error;
+        }
       }
       await capture(page,`${profile.name}-3pm-pending`);
       const rules=page.locator('[data-3pm-rules] details');

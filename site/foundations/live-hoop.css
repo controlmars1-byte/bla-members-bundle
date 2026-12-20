@@ -92,3 +92,17 @@
     margin-bottom: 5px;
   }
 }
+
+/* Live Hoop starts with its tracking status on phones. Keep the same Bot
+   Hub summary and control, after the complete status and game view. */
+@media (max-width: 767px) {
+  .mb-box-b:has(> .ck-foundation-content .ckhoop-status-first) {
+    display: flex;
+    flex-direction: column;
+    reading-flow: flex-visual;
+  }
+  .mb-box-b:has(> .ck-foundation-content .ckhoop-status-first) > .ckai-challenge-strip {
+    order: 1;
+    margin: 12px 0 0;
+  }
+}
