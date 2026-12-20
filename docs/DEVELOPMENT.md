@@ -9,6 +9,15 @@ Last updated: 20 Dec 2026 (Audit: Middling Hub admin stats GET-only, unused foun
 - Removed unused `site/foundations/entry-nav.css`. No HTML, script, test, CI, or server route referenced that file. Days 1–4 HIT Rocket Ladder legs, Whop sign-in, and live pages are unchanged.
 - CI now runs Node checks on pushes to `main`, and the duplicate TV tracker browser step is gone.
 
+Last updated: 20 Dec 2026 (Challenge Center compact leaderboards show Top 15). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center Top 15 preview — 20 Dec 2026
+
+- `/challenge-center` compact Rocket Ladder and Professional Bettors leaderboard previews show **Top 15** rows. The heading reads `Top 15 preview`.
+- Landing `/` and `/bot` keep their compact **Top 5** previews. `/leaderboard` stays the full scrollable page.
+- AI Tiffany Days 1–4 HIT legs, the signed-in Challenge Center coin balance from the account bankroll, Whop sign-in, TV Mode pairing, and nav stay unchanged.
+
+
 Last updated: 20 Dec 2026 (TV Mode phone remote, View 2 Ladder Split, auto-confirm pairing). Keep this file current: update it in the same PR as your change.
 
 ## TV Mode Pair a phone and Phone Remote — 20 Dec 2026
