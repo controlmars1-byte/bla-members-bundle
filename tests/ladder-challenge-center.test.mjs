@@ -2,6 +2,7 @@
 // bankroll ladders, Follow / Copy Bet, and 1-hour-before-slate auto-slip prep.
 // Run: node --test tests/ladder-challenge-center.test.mjs
 import { test } from "node:test";
+import { buildLadderDaySlots } from "../site/gemini/ladder-days.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, symlinkSync } from "node:fs";
@@ -69,19 +70,22 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /LEVEL 6 • ALL-STAR/);
   const picker = html.match(/<aside[^>]*data-ladder-picker[^>]*>([\s\S]*?)<\/aside>/)?.[1];
   assert.ok(picker);
-  assert.match(picker, /Top 11 ladder leaderboard/);
+  assert.match(picker, /Top 10 ladder leaderboard/);
   assert.match(picker, /Tiffany_Ai Picks/);
   assert.match(picker, />Member</);
   assert.deepEqual([...picker.matchAll(/name="ladder-view-coins" value="(\d+)"/g)].map((match) => Number(match[1])), [50, 100, 150]);
   assert.doesNotMatch(picker, /Start Your Own Ladder Challenge|Start Personal Ladder|Ladder Status|Multiplier|Est\. Payout|Total Prize Pool|btn-climb/);
-  assert.match(html, /AI Tiffany Rocket Ladder Props/);
+  assert.match(html, /Tiffany AI picks · Days 1–10/);
+  assert.match(html, /data-ladder-days/);
+  assert.match(html, /data-ladder-member-field/);
+  assert.match(html, /ladder-days\.mjs/);
   assert.doesNotMatch(html, /Last 3 Props/);
   assert.doesNotMatch(html, /Current Pending Picks/);
   assert.doesNotMatch(html, /tiffany-pending/);
   assert.match(html, /Rocket Ladder Leaderboard/);
   assert.match(html, /Active Climbers/);
   assert.match(html, /Top 10 All-Time Finishers/);
-  assert.match(html, /data-rocket-heading="Top 11 preview" data-pro-heading="Top 15 preview"/);
+  assert.match(html, /data-rocket-heading="Top 10 preview" data-pro-heading="Top 15 preview"/);
   assert.doesNotMatch(html, /Top 5 preview/);
   assert.match(html, /data-lb-tab="rocket"/);
   assert.match(html, /data-lb-tab="pro"/);
@@ -100,11 +104,11 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /\/gemini\/challenge-ladder\.js/);
 });
 
-test("challenge center compact previews show 11 Rocket members and 15 Pro entries while Bot stays Top 5", () => {
+test("challenge center compact previews show 10 Rocket members and 15 Pro entries while Bot stays Top 5", () => {
   const preview = readFileSync(join(ROOT, "site/gemini/ck-leaderboard-preview.js"), "utf8");
   const bot = readFileSync(join(ROOT, "site/bot.html"), "utf8");
   const landingJs = readFileSync(join(ROOT, "site/landing.js"), "utf8");
-  assert.match(preview, /rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 15, rocketLimit: 11/);
+  assert.match(preview, /rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 15, rocketLimit: 10/);
   assert.match(preview, /rocket: "bot-rocket-lb", pro: "bot-pro-lb", limit: 5/);
   assert.match(preview, /limit: job\.limit/);
   assert.match(bot, /Top 5 preview/);
