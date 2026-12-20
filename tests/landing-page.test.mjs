@@ -308,3 +308,40 @@ test("landing 10-level Rocket Ladder preview uses a 100-coin start, $1.50 min od
   const level10Pot = odds.reduce((coins, row) => r2(coins * row.odds), 100);
   assert.ok(level10Pot >= 10000, `Level 10 rollover ${level10Pot} must reach 10,000+ coins from a 100-coin start`);
 });
+
+test("landing AI bet-prep section explains Grok, ChatGPT, and Claude, with a 3-step setup, Whop checkout, and copy prompt", () => {
+  const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
+  const js = readFileSync(join(ROOT, "site/landing.js"), "utf8");
+  const section = html.match(/<section id="ai-bet-prep"[\s\S]*?<\/section>/);
+  assert.ok(section, "ai bet-prep section");
+  const block = section[0];
+
+  const homeIdx = html.indexOf('<section id="home"');
+  const prepIdx = html.indexOf('<section id="ai-bet-prep"');
+  const ladderIdx = html.indexOf('<section id="ladder-preview"');
+  assert.ok(homeIdx >= 0 && prepIdx > homeIdx && ladderIdx > prepIdx, "ai bet-prep sits between hero and ladder");
+  assert.match(block, /Grok, ChatGPT, and Claude can get your bets ready for you/);
+  assert.match(block, /They copy COURT KINGZ AI bets if you toggle auto-copy on, or you can supply your own bets/);
+  assert.match(block, /You stay in control and confirm every bet yourself/);
+  assert.match(block, /Copy the prompt\./);
+  assert.match(block, /Log in to your Sportsbet account\./);
+  assert.match(block, /Register here and pay for the \$9\.99 membership\./);
+  assert.match(block, /href="https:\/\/whop\.com\/checkout\/plan_HZ4SCbTGa16Ci"/);
+  assert.match(block, /href="\/signup"/);
+  assert.match(block, /data-copy-prompt/);
+  assert.match(block, /Copy Prompt/);
+  assert.match(block, /id="ai-bet-prompt"/);
+  assert.match(block, /If COURT KINGZ auto-copy is on, check my COURT KINGZ AI picks/);
+  assert.match(block, /If auto-copy is off, use only the picks I give you/);
+  assert.match(block, /On my logged-in Sportsbet account, build the bet slip with my chosen stake/);
+  assert.match(block, /Stop before placing the bet\. Show me the full slip so I can review and confirm it myself/);
+  assert.match(js, /data-copy-prompt/);
+  assert.match(js, /Copied!/);
+  assert.match(js, /navigator\.clipboard/);
+
+  assert.match(html, /RULE THE COURT/);
+  assert.match(html, /10-Level Rocket Ladder Preview/);
+  assert.match(html, /The Complete <span class="text-emerald-gradient">Court Kingz<\/span> Ecosystem/);
+  assert.match(html, /Sample leaderboard — Top 5/);
+  assert.match(html, /Start Your <span class="text-gold-gradient">NBA Ladder Challenge<\/span>/);
+});
