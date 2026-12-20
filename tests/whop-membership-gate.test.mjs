@@ -183,9 +183,10 @@ test("non-members cannot open the prop page, while the ladder board stays public
     assert.match(shell, /7 days worth of AI Watching bets/);
     const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
     assert.match(accounts, /Paid Whop members sign in with Whop/);
-    assert.match(accounts, /AI's picks/);
-    assert.match(accounts, /Access to the ladder challenge/);
-    assert.match(accounts, /Coins/);
+    assert.match(accounts, /Access to Tiffany_AI/);
+    assert.match(accounts, /90% hit rate/);
+    assert.match(accounts, /Unlock NBA player NFT cards/);
+    assert.match(accounts, /Turn virtual coins into real coin/);
     assert.match(accounts, /membershipRequired/);
     assert.match(accounts, /data-acc-checkout/);
   } finally {

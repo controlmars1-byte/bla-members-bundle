@@ -130,6 +130,28 @@ html:not(.ck-auth-on) .fa-pop {
   font-size: 14px;
   font-weight: 800;
 }
+.ck-acc-benefit-picks,
+.ck-acc-member-benefits li.ck-acc-benefit-picks {
+  padding-top: 18px !important;
+}
+.ck-acc-picks-word {
+  position: relative;
+  display: inline-block;
+}
+.ck-acc-hit-rate {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 1px);
+  transform: translateX(-50%);
+  display: block;
+  margin: 0;
+  color: #fbbf24;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
 .ck-acc-member-cta {
   display: flex;
   align-items: center;

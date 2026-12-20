@@ -26,6 +26,7 @@ const TRIAL_CHECKOUT = "https://whop.com/checkout/plan_D5sWx7m44aqTI";
 const MONTHLY_CHECKOUT = "https://whop.com/checkout/plan_eqnD51i2LEK8T";
 const SEASON_CHECKOUT = "https://whop.com/checkout/plan_gb2hOfVGp2CgH";
 const BENEFITS = ["AI's picks", "Access to the ladder challenge", "Coins"];
+const PAGE_BENEFITS = ["Access to Tiffany_AI", "Unlock NBA player NFT cards", "Turn virtual coins into real coin"];
 const TRIAL_COPY = "Free, 24 hours, no card required — limited to 1 day of AI's prop alert.";
 const MONTHLY_COPY = "A$9.99/mo, card required, A$0.00 due today — 3 days worth of AI Watching bets (Limited-time offer — first 100 clients only). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled.";
 const SEASON_COPY = "A$99/yr, card required, A$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged A$99/yr unless cancelled.";
@@ -50,8 +51,8 @@ async function startServer(extra = {}) {
   return { origin, stop };
 }
 
-function assertBenefits(text) {
-  for (const benefit of BENEFITS) assert.match(text, new RegExp(benefit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+function assertBenefits(text, benefits = BENEFITS) {
+  for (const benefit of benefits) assert.match(text, new RegExp(benefit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 }
 
 function assertNoOldPrices(text, label) {
@@ -80,7 +81,8 @@ test("landing and sign-in source keep paid membership benefits and all three Who
   const membership = landing.match(/<section id="membership"[\s\S]*?<\/section>/);
   assert.ok(membership, "landing membership section");
   assert.match(membership[0], /Paid membership/);
-  assertBenefits(membership[0]);
+  assertBenefits(membership[0], PAGE_BENEFITS);
+  assert.match(membership[0], /90% hit rate/);
   assertThreePlans(membership[0], "landing membership");
   assert.equal((membership[0].match(/data-membership-plan="/g) || []).length, 3);
   assert.equal((membership[0].match(/Start monthly trial/g) || []).length, 1);
@@ -108,7 +110,8 @@ test("landing and sign-in source keep paid membership benefits and all three Who
 
   const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
   assert.match(accounts, /data-paid-membership/);
-  assertBenefits(accounts);
+  assertBenefits(accounts, PAGE_BENEFITS);
+  assert.match(accounts, /90% hit rate/);
   assert.match(accounts, /After you join, sign in with Whop/);
   assert.doesNotMatch(accounts, /ck-acc-plans/);
   assert.doesNotMatch(accounts, /data-membership-plan=/);
@@ -175,7 +178,8 @@ test("public membership API and checkout redirects use the three live Whop plans
 
     const landing = await (await fetch(s.origin + "/")).text();
     assert.match(landing, /id="membership"/);
-    assertBenefits(landing);
+    assertBenefits(landing, PAGE_BENEFITS);
+    assert.match(landing, /90% hit rate/);
     assert.match(landing, /href="\/membership\/checkout\/trial-24h"/);
     assert.match(landing, /href="\/membership\/checkout\/monthly"/);
     assert.match(landing, /href="\/membership\/checkout\/season"/);
