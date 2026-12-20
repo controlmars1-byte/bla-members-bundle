@@ -25,7 +25,7 @@
     const syncSource = () => {
       memberField.hidden = !picker.querySelector('[name="ladder-view-source"][value="member"]').checked;
     };
-    picker.addEventListener("change", syncSource);
+    picker.addEventListener("change", () => { syncSource(); refreshSelectedLadderDays(); });
     syncSource();
   }
 
@@ -35,7 +35,7 @@
     const rows = boards && boards.ladderLeaders;
     const ok = Array.isArray(rows);
     const ranked = ok ? rows.filter((row) => row && row.id && row.id !== "tiffany_ai" && !row.demo && row.displayName
-      && Number.isInteger(row.rank) && row.rank >= 1 && row.rank <= 11).sort((a, b) => a.rank - b.rank).slice(0, 11) : [];
+      && Number.isInteger(row.rank) && row.rank >= 1 && row.rank <= 10).sort((a, b) => a.rank - b.rank).slice(0, 10) : [];
     const placeholder = !ok ? "Member rankings unavailable" : ranked.length ? "Choose a member" : "No ranked members yet";
     topMember.replaceChildren(new Option(placeholder, ""));
     for (const row of ranked) topMember.add(new Option(`#${row.rank} · ${row.displayName}`, row.id));
@@ -107,13 +107,14 @@
 
   function outcomeOf(card) {
     if (!card) return "PENDING";
-    if (card.pendingSlot === true || String(card.outcome || "").toUpperCase() === "PENDING") return "PENDING";
+    if (card.notPublished === true) return "NOT PUBLISHED";
     const values = [card.outcome, card.statResult, card.result]
       .map((value) => String(value || "").toUpperCase())
       .filter(Boolean);
     if (values.some((value) => value === "HIT" || value === "WON" || value === "WIN")) return "HIT";
     if (values.some((value) => value === "LOST" || value === "LOSS")) return "LOST";
     if (values.some((value) => value === "VOID" || value === "MISS")) return values.find((value) => value === "VOID" || value === "MISS");
+    if (card.pendingSlot === true || values.includes("PENDING")) return "PENDING";
     return "PENDING";
   }
 
@@ -181,7 +182,7 @@
       card.stakeAud != null ? `Stake A$${Number(card.stakeAud).toFixed(2)}` : null,
       card.returnAud != null ? `Return A$${Number(card.returnAud).toFixed(2)}` : null,
     ].filter(Boolean).join(" · ");
-    const fallback = (card.labels || []).join(" + ") || (stats ? "" : (card.note || "Personal Rocket Ladder result"));
+    const fallback = (card.labels || []).join(" + ") || (stats ? "" : (card.note || (outcome === "NOT PUBLISHED" ? "No published pick for this day." : "Personal Rocket Ladder result")));
     return `<div class="rounded-xl border border-amber-400/25 bg-emerald-950/40 p-3" data-ladder-day="${esc(card.day || "")}" data-outcome="${esc(outcome)}">
       <div class="text-[11px] font-extrabold uppercase tracking-wider ${outcome === "HIT" ? "text-emerald-300" : "text-amber-200"}">${esc(title)}</div>
       ${stats ? `<div class="text-[12px] text-white mt-1">${esc(stats)}</div>` : (card.game ? `<div class="text-[12px] text-white mt-1">${esc(card.game)}</div>` : "")}
@@ -304,22 +305,62 @@
     paintDrawer(card.json);
   }
 
-  async function refreshOfficialProps() {
-    const official = await json("/api/ladder/official");
-    if (!official.ok) return;
-    state.tiffanyLevel = official.json.level || 4;
-    renderCards(lastThreeEl, tiffanyPropsCards(official.json), "No published Ai_Tiffany ladder props yet.");
-  }
+  async function refreshSelectedLadderDays() {
+    const source = picker && picker.querySelector('[name="ladder-view-source"]:checked')
+      ? picker.querySelector('[name="ladder-view-source"]:checked').value : "tiffany_ai";
+    const title = document.getElementById("ladder-days-title");
+    const help = document.getElementById("ladder-days-help");
+    const memberId = topMember && topMember.value;
+    let payload = {};
+    if (source === "member") {
+      if (title) title.textContent = "Member ladder · Days 1–10";
+      if (help) help.textContent = "Choose a Top 10 member to see their published ladder history. Days without a record stay visible.";
+      if (!memberId) {
+        const { buildLadderDaySlots } = await import("./ladder-days.mjs");
+        renderCards(lastThreeEl, buildLadderDaySlots([]), "Choose a member to see their ladder.");
+        return;
+      }
+      const result = await json("/api/public/follow-card?id=" + encodeURIComponent(memberId));
+      if (!result.ok) {
+        if (help) help.textContent = "Member ladder is unavailable right now. No results were filled in.";
+        const { buildLadderDaySlots } = await import("./ladder-days.mjs");
+        renderCards(lastThreeEl, buildLadderDaySlots([]), "Member ladder unavailable.");
+        return;
+      }
+      payload = result.json || {};
+      const selected = topMember.options[topMember.selectedIndex];
+      if (title) title.textContent = (selected && selected.textContent ? selected.textContent : "Member") + " · Days 1–10";
+      const records = payload.ladderBets || payload.days || payload.resultedBets || [];
+      const { buildLadderDaySlots } = await import("./ladder-days.mjs");
+      renderCards(lastThreeEl, buildLadderDaySlots(records), "No published member ladder entries.");
+      return;
+    }
 
-  async function refreshRocketBoard() {
-    await refreshOfficialProps();
-    await refreshMemberOptions();
+    if (title) title.textContent = "Tiffany AI picks · Days 1–10";
+    if (help) help.textContent = "All ten days stay visible. Published picks and results appear in their day; missing days stay clearly marked.";
+    const official = await json("/api/ladder/official");
+    if (!official.ok) {
+      if (help) help.textContent = "Tiffany AI ladder data is unavailable right now. No results were filled in.";
+      const { buildLadderDaySlots } = await import("./ladder-days.mjs");
+      renderCards(lastThreeEl, buildLadderDaySlots([]), "Ladder data unavailable.");
+      return;
+    }
+    payload = official.json || {};
+    state.tiffanyLevel = payload.level || 4;
+    const records = []
+      .concat(payload.days || [])
+      .concat(payload.lastThreeProps || [])
+      .concat(payload.pendingPicks || [])
+      .concat(payload.pendingSlot ? [payload.pendingSlot] : []);
+    const { buildLadderDaySlots } = await import("./ladder-days.mjs");
+    renderCards(lastThreeEl, buildLadderDaySlots(records), "No published Tiffany AI ladder entries.");
   }
 
   async function refreshMemberOptions() {
     const boards = await json("/api/public/leaderboards").catch(() => ({ ok: false, json: {} }));
     paintTopMembers(boards.ok ? boards.json : null);
     paintRocketBoard(boards.ok ? boards.json : {});
+    await refreshSelectedLadderDays();
 
   }
 
