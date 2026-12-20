@@ -345,7 +345,7 @@ test("landing 10-level Rocket Ladder preview uses a 100-coin start, $1.50 min od
   assert.ok(level10Pot >= 10000, `Level 10 rollover ${level10Pot} must reach 10,000+ coins from a 100-coin start`);
 });
 
-test("landing refresh keeps published Tiffany legs and adds pitch, staking, membership, reviews, and compact Top 5 boards", () => {
+test("landing refresh keeps published Tiffany legs and adds pitch, staking, membership, reviews, and compact Top 15 boards", () => {
   const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   const js = readFileSync(join(ROOT, "site/landing.js"), "utf8");
   const preview = readFileSync(join(ROOT, "site/gemini/ck-leaderboard-preview.js"), "utf8");
@@ -413,7 +413,7 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.match(html, /Rankings combine Ladder Completions \+ COURT KINGZ Coins/);
   assert.match(html, /18\+ Gamble Responsibly/);
   assert.match(html, /View Full Leaderboard →/);
-  assert.match(html, /Top 5 Leaderboards/);
+  assert.match(html, /Top 15 Leaderboards/);
   assert.match(html, /Professional Bettors/);
   assert.match(html, /Demo \/ Preview Leaderboard Entries/);
   assert.match(html, /id="tiffany-completed-legs"/);
@@ -427,7 +427,7 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.match(html, /Victor Wembanyama · 8\+ · Made two-pointers/);
   assert.doesNotMatch(html, /AI Watching levels/);
   assert.match(html, /AI Watching bets/);
-  assert.match(js, /limit: 5/);
+  assert.match(js, /limit: 15/);
   assert.match(preview, /LegendLane_10/);
   assert.match(preview, /completions: 5/);
   assert.match(preview, /lb-complete-mult/);
@@ -527,7 +527,7 @@ test("landing AI bet-prep section explains Grok, ChatGPT, Dot, and Claude, with 
   assert.match(html, /RULE THE COURT/);
   assert.match(html, /10-Level Rocket Ladder Preview/);
   assert.match(html, /The Complete <span class="text-emerald-gradient">Court Kingz<\/span> Ecosystem/);
-  assert.match(html, /Top 5 Leaderboards/);
+  assert.match(html, /Top 15 Leaderboards/);
   assert.match(html, /Start Your <span class="text-gold-gradient">NBA Ladder Challenge<\/span>/);
   assert.match(html, /Start with/);
   assert.match(html, /100 coins/);

@@ -1,5 +1,14 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 20 Dec 2026 (Sign-in Top 15 Rocket Ladder and Professional Bettors boards). Keep this file current: update it in the same PR as your change.
+
+## Sign-in Top 15 leaderboards — 20 Dec 2026
+
+- `/sign-in` still serves `site/landing.html`. The `ck-auth-focus` view hides every landing section except `#membership`, then moves the Sign In card above the membership plans.
+- The empty space under **Sign in with Whop** now shows live **Rocket Ladder** and **Professional Bettors** Top 15 previews. Rows come from `GET /api/public/leaderboards` (`ladderLeaders` and `progress`) with no demo padding.
+- The existing landing compact boards now show Top 15 instead of Top 5. `/bot` keeps its compact Top 5 preview. `/challenge-center` compact boards are Top 15 from `main`.
+- Signed-out visitors can read the public boards. The Sign in with Whop button, membership card, Days 1–4 HIT Rocket Ladder legs, and Whop checkout links stay in place.
+
 Last updated: 20 Dec 2026 (TV Mode View 2 Ladder Split watch box). Keep this file current: update it in the same PR as your change.
 
 ## TV Mode View 2 Ladder Split watch box — 20 Dec 2026
@@ -14,7 +23,7 @@ Last updated: 20 Dec 2026 (Challenge Center compact leaderboards show Top 15). K
 ## Challenge Center Top 15 preview — 20 Dec 2026
 
 - `/challenge-center` compact Rocket Ladder and Professional Bettors leaderboard previews show **Top 15** rows. The heading reads `Top 15 preview`.
-- Landing `/` and `/bot` keep their compact **Top 5** previews. `/leaderboard` stays the full scrollable page.
+- `/bot` keeps its compact **Top 5** preview. `/leaderboard` stays the full scrollable page.
 - AI Tiffany Days 1–4 HIT legs, the signed-in Challenge Center coin balance from the account bankroll, Whop sign-in, TV Mode pairing, and nav stay unchanged.
 
 Last updated: 20 Dec 2026 (TV Mode phone remote, View 2 Ladder Split, auto-confirm pairing). Keep this file current: update it in the same PR as your change.

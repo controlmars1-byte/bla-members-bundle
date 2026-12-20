@@ -137,6 +137,22 @@
             <a href="/membership/checkout/monthly" data-whop-checkout="monthly">Open monthly trial checkout</a>
             <a href="/membership/checkout/season" data-whop-checkout="season">Open yearly season pass checkout</a>
           </p>
+          <div class="ck-acc-boards" data-signin-leaderboards>
+            <div class="ck-acc-boards-head">
+              <p class="ck-acc-boards-kicker">Top 15 Leaderboards</p>
+              <a href="/leaderboard">View Full Leaderboard →</a>
+            </div>
+            <section class="ck-acc-board" data-lb-board="rocket" aria-labelledby="signin-rocket-title">
+              <h2 id="signin-rocket-title">Rocket Ladder</h2>
+              <p class="ck-acc-board-status" data-signin-lb-status="rocket">Loading Rocket Ladder…</p>
+              <ol id="signin-rocket-lb" class="ck-acc-board-list"></ol>
+            </section>
+            <section class="ck-acc-board" data-lb-board="pro" aria-labelledby="signin-pro-title">
+              <h2 id="signin-pro-title">Professional Bettors</h2>
+              <p class="ck-acc-board-status" data-signin-lb-status="pro">Loading Professional Bettors…</p>
+              <ol id="signin-pro-lb" class="ck-acc-board-list"></ol>
+            </section>
+          </div>
         </div>
         <aside class="ck-acc-member" data-paid-membership data-testid="paid-membership">
           <p class="ck-acc-member-kicker">Paid membership</p>

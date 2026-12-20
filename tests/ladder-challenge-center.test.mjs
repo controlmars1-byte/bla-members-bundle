@@ -104,7 +104,7 @@ test("challenge center compact leaderboards preview Top 15 while Bot stays Top 5
   assert.match(preview, /limit: job\.limit/);
   assert.match(bot, /Top 5 preview/);
   assert.doesNotMatch(bot, /Top 15 preview/);
-  assert.match(landingJs, /limit: 5/);
+  assert.match(landingJs, /limit: 15/);
 });
 
 test("official Rocket Ladder is Level 5 with last 3 Ai_Tiffany props and pending picks", async () => {
