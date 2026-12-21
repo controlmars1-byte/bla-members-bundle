@@ -12,6 +12,10 @@
   ];
 
   const pathOf = () => (location.pathname.replace(/\/+$/, "") || "/");
+  const isLandingNav = () => {
+    const path = pathOf();
+    return path === "/" || path === "/home" || path === "/landing" || path === "/landing.html";
+  };
   let memberSignedIn = Boolean(window.CK_SESSION);
   let sessionReady = Boolean(window.CK_SESSION);
 
@@ -63,7 +67,8 @@
 
   function visibleLinks() {
     const links = memberSignedIn ? LINKS.filter((item) => item.label !== "Home") : LINKS;
-    return CK_HUB_TAB_VISIBLE ? links : links.filter((item) => item.href !== "/hub");
+    const shown = CK_HUB_TAB_VISIBLE ? links : links.filter((item) => item.href !== "/hub");
+    return isLandingNav() ? shown.filter((item) => item.label !== "Home") : shown;
   }
 
   function setHomeLinkVisible(link, visible) {
@@ -83,12 +88,13 @@
     headers().forEach((header) => {
       header.querySelectorAll("nav a").forEach((link) => {
         if (!isHomeNavLink(link)) return;
-        setHomeLinkVisible(link, !memberSignedIn);
+        setHomeLinkVisible(link, !memberSignedIn && !isLandingNav());
       });
       const drawer = header.querySelector("[data-ck-nav-drawer]");
       if (!drawer) return;
       const hasHome = [...drawer.querySelectorAll("a")].some(isHomeNavLink);
-      if (memberSignedIn === hasHome) drawer.innerHTML = drawerHtml();
+      const shouldHaveHome = !memberSignedIn && !isLandingNav();
+      if (hasHome !== shouldHaveHome) drawer.innerHTML = drawerHtml();
     });
   }
 
