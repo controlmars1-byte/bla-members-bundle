@@ -6565,3 +6565,26 @@ html .cks-table .cks-prop-line,
   pointer-events: none;
   filter: drop-shadow(0 1px 1px #000a);
 }
+
+/* Native transparent set only; exact backing and the same rounded-square frame on every viewport. */
+.cks-avatar.cks-avatar-native {
+  height: auto !important;
+  aspect-ratio: 1 / 1;
+  background: #1C513F;
+  border: 2px solid #0b0d12;
+  border-radius: 22% !important;
+}
+.cks-avatar .cks-avatar-native-img,
+.cks-root .cks-avatar-native-img,
+.cks-filters-portal .cks-avatar-native-img,
+.cks-drawer .cks-avatar-native-img {
+  inset: var(--cks-native-pad, 0%);
+  width: calc(100% - var(--cks-native-pad, 0%) - var(--cks-native-pad, 0%));
+  height: calc(100% - var(--cks-native-pad, 0%) - var(--cks-native-pad, 0%));
+  background: transparent;
+  object-fit: cover;
+  object-position: center;
+  transform: translateY(var(--cks-native-y, 0%));
+  clip-path: inset(var(--cks-native-clip, 0%));
+  filter: none !important;
+}
