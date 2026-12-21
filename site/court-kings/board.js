@@ -1661,7 +1661,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
       <div class="cks-drawer-hero" style="--hero-team:${esc(heroTeamColor)};" data-testid="ck-breakdown-player-header">
         <div class="cks-drawer-hero-top">
-          ${selected.isPinnedTopGroup ? '<span class="cks-hoops-fire-pill">${CK_CROWN_SVG} Crown Picks</span>' : `<span class="cks-hoops-team-pill">${esc(selected.team || 'NBA')}</span>`}
+          ${selected.isPinnedTopGroup ? '<span class="cks-hoops-fire-pill">${CK_CROWN_SVG} Kingz Picks</span>' : `<span class="cks-hoops-team-pill">${esc(selected.team || 'NBA')}</span>`}
           <span class="cks-hoops-score-pill">Score ${selected.score.toFixed(1)}</span>
         </div>
         <div class="cks-drawer-hero-main">
@@ -3051,7 +3051,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               <div class="cks-player-name">
                 <span>${`<button type="button" class="cks-pro-name-link" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button>`}</span>
                 <small class="cks-neu">${esc(teamCityName(r.team))}</small>
-                ${r.isPinnedTopGroup ? `<span class="cks-top-pin-tag" title="${esc((r.topGroup?.passedChecks || []).join(' + '))}">${CK_CROWN_SVG} Crown Picks</span>` : ''}
+                ${r.isPinnedTopGroup ? `<span class="cks-top-pin-tag" title="${esc((r.topGroup?.passedChecks || []).join(' + '))}">${CK_CROWN_SVG} Kingz Picks</span>` : ''}
                 ${r.questionable ? '<span class="cks-q-badge">Q</span>' : ''}
                 ${r.coinEligible ? '<span class="cks-coin-tag">Coins</span>' : ''}
               </div>
