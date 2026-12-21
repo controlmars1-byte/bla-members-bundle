@@ -6683,7 +6683,7 @@ html .cks-table .cks-prop-line,
 
 /* Desktop 3-column: left and right panels stay in view and scroll on their own,
    so members never have to scroll the whole middle list to reach the end of a panel. */
-@media (min-width: 1101px) {
+@media (min-width: 1161px) {
   .cks-grid > .cks-rail,
   .cks-grid > .cks-drawer {
     position: sticky;
