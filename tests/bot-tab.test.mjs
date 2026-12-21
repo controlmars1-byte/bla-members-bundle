@@ -395,7 +395,7 @@ test("Follow Bet records joinedAtLevel and prizeEligible, including mid-ladder j
     assert.equal(tiffanyJson.prizeEligible, false);
     assert.match(tiffanyJson.prizeNotice, /Joined at Level 6/);
     assert.equal(tiffanyJson.followedLadder.level, 6);
-    assert.equal((tiffanyJson.followedLadder.pendingBet?.legs || []).length, 0); // Day 6 pick not published yet
+    assert.equal((tiffanyJson.followedLadder.pendingBet?.legs || []).length, 1); // Level 6 pick published
     assert.equal(tiffanyJson.followedLadder.prizeEligible, false);
 
     const card = await (await fetch(s.origin + "/api/public/follow-card?id=" + encodeURIComponent(leader.json.user.id || "Ladder Ace"))).json();
