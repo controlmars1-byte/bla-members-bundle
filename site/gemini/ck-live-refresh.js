@@ -56,8 +56,18 @@
     };
   }
 
+  function isScorecardRoute(hash) {
+    if (typeof hash !== "string" || !hash.startsWith("#/?")) return false;
+    const params = new URLSearchParams(hash.slice(3));
+    const member = params.get("member");
+    return member === "prop-scorecard" ||
+      (member === "court-kings" && params.get("view") === "scorecard");
+  }
+
   function restoreUi(snap) {
-    if (!snap) return;
+    // The Scorecard keeps its content in place during background refresh.
+    // A pre-fetch snapshot must not undo a scroll or navigation made meanwhile.
+    if (!snap || isScorecardRoute(snap.hash) || isScorecardRoute(location.hash)) return;
     global.scrollTo(snap.scrollX, snap.scrollY);
     if (snap.hash && location.hash !== snap.hash && history.replaceState) {
       history.replaceState(null, "", location.pathname + location.search + snap.hash);
