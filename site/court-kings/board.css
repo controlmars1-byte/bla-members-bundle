@@ -227,7 +227,12 @@
   gap: 9px;
   overflow-x: auto;
   padding: 2px 1px 5px;
-  scrollbar-width: thin;
+  /* Keep native swipe, wheel and focused-card scrolling for the slate. */
+  scrollbar-width: none;
+}
+
+.cks-top-games::-webkit-scrollbar {
+  display: none;
 }
 
 .cks-sub {
