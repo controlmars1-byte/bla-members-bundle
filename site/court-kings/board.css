@@ -4604,7 +4604,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   }
 }
 
-/* ==========================================================================
+/* ============================================================
    COMPACT 3D MY PROGRESS DOCK (Inline on Court Kings Stat / Prop Page)
    ========================================================================== */
 .ck-prog3d {
@@ -5029,7 +5029,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   stroke: rgba(15, 23, 42, 0.35);
 }
 
-/* ==========================================================================
+/* ============================================================
    MOBILE FULL CARD DETAIL: Replace purple card/button tints with light grey
    ========================================================================== */
 @media (max-width: 1160px) {
@@ -5222,7 +5222,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   }
 }
 
-/* ==========================================================================
+/* ============================================================
    LAUNCH PAD SWIPEABLE 3D COLLECTIBLE NFT PRIZE DECK
    ========================================================================== */
 .lp-swipe-wrap {
@@ -5615,7 +5615,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   color: #b45309;
 }
 
-/* ==========================================================================
+/* ============================================================
    GLASS ON A PHONE: readable prop feed and breakdown hero
    Prism keeps light Court Kings tokens, which wash out on the pale Glass cards.
    These rules apply only while Glass is selected.
@@ -6673,13 +6673,12 @@ html .cks-table .cks-prop-line,
   .cks-score-bar > span { animation: none; }
 }
 
-/* Score bar colour by score: 65+ green, 50-64 gold, 30-49 orange, under 30 red */
-.cks-score-bar.is-mid > span { background: repeating-linear-gradient(-55deg, rgba(255,255,255,.22) 0 5px, rgba(255,255,255,0) 5px 10px), linear-gradient(90deg, #b8861a 0%, #f5c451 65%, #ffe88a 100%); background-size: 28px 100%, 100% 100%; box-shadow: 0 0 8px rgba(245,196,81,.55), inset 0 -2px 3px rgba(70,40,0,.45); }
+/* Score bar colour by score: 65+ green, 50-64 orange, under 50 red */
 .cks-score-bar.is-low > span { background: repeating-linear-gradient(-55deg, rgba(255,255,255,.22) 0 5px, rgba(255,255,255,0) 5px 10px), linear-gradient(90deg, #c2570f 0%, #ff8a2a 65%, #ffb866 100%); background-size: 28px 100%, 100% 100%; box-shadow: 0 0 8px rgba(255,138,42,.55), inset 0 -2px 3px rgba(80,25,0,.45); }
 .cks-score-bar.is-bad > span { background: repeating-linear-gradient(-55deg, rgba(255,255,255,.2) 0 5px, rgba(255,255,255,0) 5px 10px), linear-gradient(90deg, #a1161f 0%, #ec3b46 65%, #ff7a7f 100%); background-size: 28px 100%, 100% 100%; box-shadow: 0 0 8px rgba(236,59,70,.55), inset 0 -2px 3px rgba(60,0,5,.45); }
-.cks-score-bar.is-mid { box-shadow: inset 0 2px 4px rgba(0,0,0,.75), 0 0 0 1px rgba(245,196,81,.25), 0 3px 10px rgba(245,196,81,.15); }
 .cks-score-bar.is-low { box-shadow: inset 0 2px 4px rgba(0,0,0,.75), 0 0 0 1px rgba(255,138,42,.25), 0 3px 10px rgba(255,138,42,.15); }
 .cks-score-bar.is-bad { box-shadow: inset 0 2px 4px rgba(0,0,0,.75), 0 0 0 1px rgba(236,59,70,.25), 0 3px 10px rgba(236,59,70,.15); }
+
 
 /* Desktop 3-column: left and right panels stay in view and scroll on their own,
    so members never have to scroll the whole middle list to reach the end of a panel. */
@@ -6696,3 +6695,18 @@ html .cks-table .cks-prop-line,
     scrollbar-color: rgba(39, 218, 142, 0.45) transparent;
   }
 }
+
+/* Elite Props badge: white crown icon */
+.cks-crown-ico{width:1.35em;height:.95em;vertical-align:-.12em;margin-right:.3em;color:#fff;filter:drop-shadow(0 0 4px rgba(255,255,255,.45))}
+
+/* Popup panel: ~75% green glass so the Props page shows through; text stays full contrast */
+.cks-wp{background:linear-gradient(165deg,rgba(18,71,47,.75) 0%,rgba(12,47,33,.75) 55%,rgba(8,31,22,.75) 100%)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.cks-wp-backdrop{background:rgba(2,14,9,.35)!important;backdrop-filter:blur(2px)}
+
+/* Card hero: green = positive, orange = neutral, red = negative */
+.cks-hero-pill.is-red{border-color:rgba(236,59,70,.55)!important;box-shadow:inset 0 10px 18px -12px rgba(236,59,70,.65)!important}
+.cks-hero-pill.is-green{border-color:rgba(34,197,94,.55)!important}
+.cks-hero-pill.is-orange{border-color:rgba(249,115,22,.55)!important}
+.cks-hoops-score-pill.tone-pos{color:#052e16!important;background:linear-gradient(180deg,#4ade80,#22c55e)!important;border-color:#86efac!important}
+.cks-hoops-score-pill.tone-neu{color:#2a1200!important;background:linear-gradient(180deg,#fdba74,#f97316)!important;border-color:#fed7aa!important}
+.cks-hoops-score-pill.tone-neg{color:#fff!important;background:linear-gradient(180deg,#f87171,#dc2626)!important;border-color:#fecaca!important}
