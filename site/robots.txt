@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /app
+Disallow: /settings
+Disallow: /profile
+Disallow: /admin
+
+Sitemap: https://court-kingz.com/sitemap.xml
