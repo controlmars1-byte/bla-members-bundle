@@ -23,7 +23,7 @@ test("robots keeps members and the API out and points at the sitemap", () => {
 });
 
 test("Google tag is on every page exactly once, inside <head>", () => {
-  for (const f of ["landing", "leaderboard", "challenge-center", "index", "bot", "profile", "settings"]) {
+  for (const f of ["landing", "leaderboard", "challenge-center", "index", "bot", "profile", "settings", "nba-last-10-hit-rate-guide", "nba-rebound-props-guide"]) {
     const html = read(f + ".html");
     assert.equal((html.match(/id=GTM-TBKPG534/g) || []).length, 1, f);
     assert.ok(html.indexOf("GTM-TBKPG534") < html.indexOf("</head>"), f);
