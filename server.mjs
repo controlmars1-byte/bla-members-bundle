@@ -3788,8 +3788,9 @@ function ckFollowStartCoins(requested, bankroll, maxStake) {
 }
 var CK_CASHOUT_MIN_WINS = 4;
 // Crowns match the level you are on from Level 7 (7, 8, 9) and are only awarded, as 10, when the ladder
-// is won through Level 10. Cashing out or losing keeps none. Crowns are a badge count, not Coins.
+// is won through Level 10, which pays CK_CROWNS_FOR_WIN. Cashing out or losing keeps none. Crowns are a badge count, not Coins.
 var CK_CROWNS_FROM_LEVEL = 7;
+var CK_CROWNS_FOR_WIN = 20;
 async function ckLadderCrowns(kv2, uid, follow, now) {
   const key = "ladder/crowns/" + uid;
   const saved = await kv2.get(key) || { total: 0, log: [] };
@@ -3807,13 +3808,13 @@ async function ckLadderCrowns(kv2, uid, follow, now) {
       await blaLocked(key, async () => {
         const cur = await kv2.get(key) || { total: 0, log: [] };
         if ((cur.log || []).some((r) => r.ref === ref)) return;
-        cur.total = (cur.total || 0) + 10;
-        cur.log = [{ ref, crowns: 10, target: follow.target, at: now.toISOString() }, ...(cur.log || [])].slice(0, 200);
+        cur.total = (cur.total || 0) + CK_CROWNS_FOR_WIN;
+        cur.log = [{ ref, crowns: CK_CROWNS_FOR_WIN, target: follow.target, at: now.toISOString() }, ...(cur.log || [])].slice(0, 200);
         await kv2.set(key, cur);
         out.total = cur.total;
       });
     } else out.total = saved.total;
-    out.pending = 10;
+    out.pending = CK_CROWNS_FOR_WIN;
     out.awarded = true;
   }
   return out;

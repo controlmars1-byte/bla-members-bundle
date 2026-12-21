@@ -83,7 +83,7 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /Rocket Ladder Leaderboard/);
   assert.match(html, /Active Climbers/);
   assert.match(html, /Top 10 All-Time Finishers/);
-  assert.match(html, /data-rocket-heading="Top 11 preview" data-pro-heading="Top 15 preview"/);
+  assert.match(html, /data-rocket-heading="Top 20 preview" data-pro-heading="Top 20 preview"/);
   assert.doesNotMatch(html, /Top 5 preview/);
   assert.match(html, /data-lb-tab="rocket"/);
   assert.match(html, /data-lb-tab="pro"/);
@@ -106,7 +106,7 @@ test("challenge center compact previews show 11 Rocket members and 15 Pro entrie
   const preview = readFileSync(join(ROOT, "site/gemini/ck-leaderboard-preview.js"), "utf8");
   const bot = readFileSync(join(ROOT, "site/bot.html"), "utf8");
   const landingJs = readFileSync(join(ROOT, "site/landing.js"), "utf8");
-  assert.match(preview, /rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 15, rocketLimit: 11/);
+  assert.match(preview, /rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 20, rocketLimit: 20/);
   assert.match(preview, /rocket: "bot-rocket-lb", pro: "bot-pro-lb", limit: 5/);
   assert.match(preview, /limit: job\.limit/);
   assert.match(bot, /Top 5 preview/);

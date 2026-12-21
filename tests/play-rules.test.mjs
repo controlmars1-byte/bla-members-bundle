@@ -240,7 +240,7 @@ test("crowns match the level from Level 7 and are kept only by finishing Level 1
     }
     assert.deepEqual(seen.slice(0, 9).map((c) => c.pending), [0, 0, 0, 0, 0, 7, 8, 9, 10].map((n, i) => (i === 8 ? 10 : n)));
     assert.equal(seen[9].awarded, true);
-    assert.equal(seen[9].total, 10);
-    assert.equal((await s.api(me, "ladder/follow")).json.crowns.total, 10, "crowns are awarded once");
+    assert.equal(seen[9].total, 20);
+    assert.equal((await s.api(me, "ladder/follow")).json.crowns.total, 20, "crowns are awarded once");
   } finally { await s.stop(); }
 });

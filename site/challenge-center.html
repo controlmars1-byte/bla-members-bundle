@@ -315,6 +315,10 @@
         </fieldset>
         <button type="button" id="ladder-start" class="btn-emerald w-full py-2 rounded-xl text-xs font-black uppercase" data-ladder-start>Start Ladder Challenge</button>
         <p class="ladder-picker-note" data-ladder-start-status role="status" aria-live="polite"></p>
+        <!-- NFT prize card sits right under Start Ladder Challenge, no separate box (owner request, 21 Dec 2026). -->
+        <div class="ck-level-cards ck-level-cards-inline" id="level-cards" data-level-cards>
+          <div class="ck-level-cards-grid" data-level-cards-grid></div>
+        </div>
       </aside>
 
       <!-- CENTER MAIN VIEWPORT: THREE.JS 3D CANVAS -->
@@ -374,10 +378,6 @@
       </section>
     </div>
 
-    <section class="glass-card rounded-2xl p-4 ck-level-cards" id="level-cards" data-level-cards>
-      <div class="ck-level-cards-grid" data-level-cards-grid></div>
-    </section>
-
     <details data-ladder-preferences hidden>
       <summary>Manage ladder preferences</summary>
       <div data-copy-preference hidden>
@@ -420,7 +420,7 @@
         </div>
         <div class="mt-4 rounded-xl border border-emerald-400/20 bg-slate-950/50 p-3" data-compact-leaderboard>
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white" data-lb-preview-title data-rocket-heading="Top 11 preview" data-pro-heading="Top 15 preview">Top 11 preview</h3>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white" data-lb-preview-title data-rocket-heading="Top 20 preview" data-pro-heading="Top 20 preview">Top 20 preview</h3>
             <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-200" data-lb-demo-badge>Demo / Preview Leaderboard Entries</span>
           </div>
           <div class="flex flex-wrap gap-2 mt-2" role="tablist" aria-label="Compact leaderboard boards">
@@ -1135,7 +1135,7 @@
         hudMainMult.textContent = `${(f.coins / f.startCoins).toFixed(2)}x`;
         showMoney(f.startCoins, f.coins);
         const cr = f.crowns;
-        const crownText = cr && cr.awarded ? ' · 👑 10 crowns won' : cr && cr.pending ? ` · 👑 ${cr.pending} crowns (kept only if you finish Level 10)` : ' · 👑 crowns start at Level 7';
+        const crownText = cr && cr.awarded ? ` · 👑 ${cr.pending} crowns won` : cr && cr.pending ? ` · 👑 ${cr.pending} crowns (finish Level 10 to win 20)` : ' · 👑 crowns start at Level 7';
         hudMultDetail.textContent = `Your entry · joined at Level ${f.joinedAtLevel} · ${fmtCoins(f.coins)} total${crownText}`;
       } else if (officialCompound) {
         const c = officialCompound;

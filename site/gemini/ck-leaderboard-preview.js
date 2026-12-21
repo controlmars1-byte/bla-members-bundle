@@ -176,7 +176,7 @@
     document.querySelectorAll("[data-compact-leaderboard]").forEach((root) => bindTabs(root));
     const jobs = [
       { rocket: "bot-rocket-lb", pro: "bot-pro-lb", limit: 5 },
-      { rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 15, rocketLimit: 11 },
+      { rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 20, rocketLimit: 20 },
     ];
     const paint = (live) => {
       jobs.forEach((job) => {
