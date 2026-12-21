@@ -6552,3 +6552,16 @@ html .cks-table .cks-prop-line,
     transition: none !important;
   }
 }
+
+/* Decorative named-star crown; leaves the underlying portrait unchanged. */
+.cks-avatar-star-crown {
+  position: absolute;
+  inset-block-start: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34%;
+  height: auto;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px #000a);
+}
