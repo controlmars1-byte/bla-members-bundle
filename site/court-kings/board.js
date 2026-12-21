@@ -761,6 +761,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   const filtersPortalEl = document.createElement('div');
   filtersPortalEl.className = 'cks-root cks-filters-portal';
   document.body.appendChild(filtersPortalEl);
+  try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'props_board_open', guest: guestVisitor() }); } catch {}
   const welcomePopupEl = document.createElement('div');
   welcomePopupEl.className = 'cks-root cks-wp-host';
   document.body.appendChild(welcomePopupEl);

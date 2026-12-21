@@ -78,7 +78,8 @@ ${GA_TAG}
 ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>` : ""}
 <style>${CSS}</style></head><body>
 <header class="top"><div><b>COURT KINGZ</b><a href="/">Home</a><a href="/nba/players">NBA player stats</a><a href="/leaderboard">Leaderboard</a><a href="/nba-last-10-hit-rate-guide.html">Hit-rate guide</a></div></header>
-<main>${body}</main></body></html>`;
+<main>${body}</main>
+<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a");if(!a)return;var t=a.classList.contains("cta")?"cta_click":(/^\/nba\/player\//.test(a.getAttribute("href")||"")?"player_page_click":"");if(t){window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:t,link_url:a.getAttribute("href"),page_path:location.pathname});}});</script></body></html>`;
 }
 
 function crumbs(items) {
@@ -132,8 +133,9 @@ ${more}
     jsonLd: {
       "@context": "https://schema.org",
       "@graph": [
-        { "@type": "WebPage", name: title, description, url: SITE_ORIGIN + path, ...(updated ? { dateModified: updated } : {}), isPartOf: { "@type": "WebSite", name: "COURT KINGZ", url: SITE_ORIGIN } },
-        crumbs([["Home", "/"], ["NBA player stats", "/nba/players"], [p.name, path]]),
+        { "@type": "WebPage", "@id": SITE_ORIGIN + path + "#page", name: title, description, url: SITE_ORIGIN + path, ...(updated ? { dateModified: updated } : {}), inLanguage: "en", mainEntity: { "@id": SITE_ORIGIN + path + "#player" }, breadcrumb: { "@id": SITE_ORIGIN + path + "#crumbs" }, isPartOf: { "@type": "WebSite", name: "COURT KINGZ", url: SITE_ORIGIN } },
+        { "@type": "Person", "@id": SITE_ORIGIN + path + "#player", name: p.name, jobTitle: "NBA basketball player", url: SITE_ORIGIN + path, ...(p.team && p.team !== "TOT" ? { memberOf: { "@type": "SportsTeam", name: p.team, sport: "Basketball" } } : {}) },
+        { ...crumbs([["Home", "/"], ["NBA player stats", "/nba/players"], [p.name, path]]), "@id": SITE_ORIGIN + path + "#crumbs" },
       ],
     },
   });
@@ -152,7 +154,7 @@ export function renderIndexPage(players, stats) {
 <p class="small">General information, not betting advice. Players need ${MIN_GAMES}+ games and ${MIN_MPG}+ minutes per game to be listed.</p>`;
   return shell({
     title, description, canonicalPath: "/nba/players", body,
-    jsonLd: { "@context": "https://schema.org", "@graph": [{ "@type": "CollectionPage", name: title, description, url: SITE_ORIGIN + "/nba/players" }, crumbs([["Home", "/"], ["NBA player stats", "/nba/players"]])] },
+    jsonLd: { "@context": "https://schema.org", "@graph": [{ "@type": "CollectionPage", name: title, description, url: SITE_ORIGIN + "/nba/players", inLanguage: "en", mainEntity: { "@type": "ItemList", numberOfItems: players.length, itemListElement: players.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, url: SITE_ORIGIN + playerPath(p) })) } }, crumbs([["Home", "/"], ["NBA player stats", "/nba/players"]])] },
   });
 }
 

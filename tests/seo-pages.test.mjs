@@ -46,3 +46,17 @@ test("names are HTML-escaped", () => {
   const html = renderPlayerPage({ ...stats.players[0], name: "A <b>x</b>" }, stats, []);
   assert.doesNotMatch(html, /<b>x<\/b>/);
 });
+
+test("schema.org JSON-LD parses; player page has a Person, hub has an ItemList; click events present", async () => {
+  const mod = await import("../seo-pages.mjs");
+  const stats = { season: "2025-26", players: [] };
+  const p = { name: "Test Player", team: "BOS", GP: 20, MIN: 600, PTS: 400, REB: 100, AST: 100, STL: 20, BLK: 10, FG3M: 40, FG3A: 100, id: 1, playerId: 1 };
+  const grab = (html) => JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1].replace(/\\u003c/g, "<"));
+  const page = mod.renderPlayerPage(p, stats, []);
+  assert.ok(grab(page)["@graph"].some((n) => n["@type"] === "Person" && n.name === "Test Player"));
+  assert.match(page, /player_page_click/);
+  const hub = mod.renderIndexPage([p], stats);
+  const item = grab(hub)["@graph"].find((n) => n["@type"] === "CollectionPage").mainEntity;
+  assert.equal(item["@type"], "ItemList");
+  assert.equal(item.itemListElement.length, 1);
+});
