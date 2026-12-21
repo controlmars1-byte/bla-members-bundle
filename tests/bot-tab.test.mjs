@@ -164,15 +164,18 @@ test("bot page, nav, and tabbed layout are published", async () => {
   }
 });
 
-test("signup and settings enforce 1/2/4/5% caps on units, parlays, and ladders", async () => {
+test("signup and settings enforce 1-5% caps (3% allowed since the Dec 22 owner decision; 6% rejected) on units, parlays, and ladders", async () => {
   const s = await startServer();
   try {
     const badCap = await fetch(s.origin + "/api/auth/signup", {
       method: "POST",
       headers: { origin: s.origin, "content-type": "application/json" },
-      body: JSON.stringify({ email: "badcap@example.com", displayName: "Bad Cap", password: "correct-horse", maxStakePct: 3 }),
+      body: JSON.stringify({ email: "badcap@example.com", displayName: "Bad Cap", password: "correct-horse", maxStakePct: 6 }),
     });
     assert.equal(badCap.status, 400);
+
+    const cap3 = await signup(s.origin, "cap3@example.com", "Cap Three", 3);
+    assert.equal(cap3.json.user.maxStakePct, 3);
 
     const user = await signup(s.origin, "cap1@example.com", "Cap One", 1);
     assert.equal(user.json.user.maxStakePct, 1);

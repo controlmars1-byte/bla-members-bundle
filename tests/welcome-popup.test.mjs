@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { coinsPerUnit, reviewOnlyPrompt, COIN_SETUP_MAX, UNIT_PCT_CHOICES, welcomeEligible, welcomeSeen, markWelcomeSeen, sizingLine, connectPhoneHref, welcomePopupHtml, WELCOME_SEEN_KEY } from "../site/court-kings/welcome-popup.mjs";
+
+const mem = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+
+test("shows once, only for new signed-in members", () => {
+  assert.equal(welcomeEligible({ guest: false, onboardingCompleted: false, seen: false }), true);
+  assert.equal(welcomeEligible({ guest: true, onboardingCompleted: false, seen: false }), false);
+  assert.equal(welcomeEligible({ guest: false, onboardingCompleted: true, seen: false }), false);
+  assert.equal(welcomeEligible({ guest: false, onboardingCompleted: false, seen: true }), false);
+  const s = mem();
+  assert.equal(welcomeSeen(s), false);
+  markWelcomeSeen(s);
+  assert.equal(welcomeSeen(s), true);
+  assert.match(WELCOME_SEEN_KEY, /^ck\./, "ck.* keys are synced to the account");
+});
+
+test("read-only unit line: percentage and Coins per unit", () => {
+  assert.match(sizingLine(500, 5), /1% of 500 play Coins = 5 play Coins per unit/);
+  assert.match(sizingLine(500, 10), /2% of 500 play Coins = 10 play Coins per unit/);
+  assert.equal(sizingLine(0, 5), "");
+  assert.equal(sizingLine(500, NaN), "");
+});
+
+test("phone enters the TV code; desktop shows the TV page with the QR", () => {
+  assert.equal(connectPhoneHref(true), "/tv-connect");
+  assert.equal(connectPhoneHref(false), "/live?tv=1");
+});
+
+test("two steps: details + real save first, then copy prompt; Skip on step 1; no QR", () => {
+  const one = welcomePopupHtml({ isPhone: true, step: 1 });
+  for (const t of ["STEP 1 OF 2", "Set up your play Coins", "100 to 10,000", "Save and continue", "welcome-save", "Skip for now", "is-sheet", "recalculated from the new balance"]) assert.ok(one.includes(t), t);
+  for (const p of [1, 2, 3, 4, 5]) assert.ok(one.includes(`data-wp-pct="${p}"`), "pct " + p);
+  const two = welcomePopupHtml({ isPhone: false, step: 2, coins: 500, pct: 2 });
+  for (const t of ["STEP 2 OF 2", "Copy this into your AI chat", "Copy prompt", "Start using Props", "is-modal", 'href="/live?tv=1"']) assert.ok(two.includes(t), t);
+  assert.doesNotMatch(two, /Preview for now/);
+  assert.match(welcomePopupHtml({ isPhone: true, step: 2 }), /href="\/tv-connect"/);
+  assert.doesNotMatch(one + two, /<img|<canvas|qr/i);
+});
+
+test("settings keeps a permanent pairing shortcut", async () => {
+  const html = await readFile(new URL("../site/settings.html", import.meta.url), "utf8");
+  assert.match(html, /settings-tv-pairing[\s\S]*href="\/live\?tv=1"[\s\S]*href="\/tv-connect"/);
+});
+
+test("preview math with synthetic values: 1-5% of up to 10,000; nothing out of range", () => {
+  assert.equal(COIN_SETUP_MAX, 10000);
+  assert.deepEqual(UNIT_PCT_CHOICES, [1, 2, 3, 4, 5]);
+  assert.equal(coinsPerUnit(500, 1), 5);
+  assert.equal(coinsPerUnit(10000, 5), 500);
+  assert.equal(coinsPerUnit(333, 3), 9.99);
+  assert.equal(coinsPerUnit(10001, 2), null);
+  assert.equal(coinsPerUnit(99, 2), null);
+  assert.equal(coinsPerUnit(100, 3), 3);
+  assert.equal(coinsPerUnit(0, 2), null);
+  assert.equal(coinsPerUnit(500, 6), null);
+});
+
+test("prompt is review-only: no sportsbook, real money, logins or bet actions", () => {
+  const t = reviewOnlyPrompt({ coins: 500, pct: 2 });
+  assert.match(t, /10 Coins per unit/);
+  assert.match(t, /Do not place, suggest placing, or automate any bet/);
+  assert.match(t, /no real-world value/);
+  assert.doesNotMatch(t, /sportsbook|deposit|wager with/i);
+});
+
+test("popup preview saves nothing", async () => {
+  const board = await readFile(new URL("../site/court-kings/board.js", import.meta.url), "utf8");
+  const start = board.indexOf("function syncWelcomePopup"), end = board.indexOf("function closeWelcomePopup");
+  assert.doesNotMatch(board.slice(start, end), /apiJson|fetch\(|setItem/);
+});
