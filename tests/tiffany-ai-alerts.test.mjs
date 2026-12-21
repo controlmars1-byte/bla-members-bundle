@@ -51,11 +51,13 @@ async function startServer() {
   return { origin, stop };
 }
 
-test("alert helpers stay quiet after Day 5 settles and Day 6 has no published pick; Unit Value stays empty", () => {
+test("alert helpers post the published Level 6 pick; Unit Value stays empty", () => {
   const official = ckOfficialLadderView();
   assert.equal(official.level, 6);
   const ladder = ckTiffanyAlertLadderBet(official);
-  assert.equal(ladder, null);
+  assert.equal(ladder.pick, "Jaylen Wells Over 2.5 Rebounds");
+  assert.equal(ladder.odds, 1.84);
+  assert.equal(ladder.status, "PENDING");
   assert.equal(CK_TIFFANY_UNIT_VALUE_PRO, null);
   assert.equal(ckTiffanyAlertUnitValueBet(null), null);
   assert.equal(ckTiffanyAlertMessage(null, null), "No Tiffany AI bets are waiting right now.");
@@ -76,10 +78,10 @@ test("GET /api/tiffany-ai/alerts returns cache-busted live Tiffany JSON", async 
     assert.ok(json.alertId.length >= 16);
     assert.equal(typeof json.updatedAt, "string");
     assert.ok(Number.isFinite(Date.parse(json.updatedAt)));
-    assert.equal(json.ladderChallenge, null);
+    assert.equal(json.ladderChallenge.pick, "Jaylen Wells Over 2.5 Rebounds");
     assert.equal(json.unitValuePro, null);
-    assert.equal(json.activeCount, 0);
-    assert.equal(json.message, "No Tiffany AI bets are waiting right now.");
+    assert.equal(json.activeCount, 1);
+    assert.match(json.message, /Ladder Challenge/);
     const again = await (await fetch(s.origin + "/api/tiffany-ai/alerts")).json();
     assert.equal(again.alertId, json.alertId);
     assert.equal(again.updatedAt, json.updatedAt);
