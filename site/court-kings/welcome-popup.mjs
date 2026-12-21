@@ -81,6 +81,7 @@ export function welcomePopupHtml({ bankroll, unit, isPhone, step = 1 }) {
       </label>
       <div class="cks-wp-pcts" role="group" aria-label="Unit percentage">${UNIT_PCT_CHOICES.map(p => `<button type="button" data-wp-pct="${p}" class="${p === 2 ? 'is-on' : ''}">${p}%</button>`).join('')}</div>
       <p class="cks-wp-size" data-wp-result data-testid="ck-welcome-result"></p>
+      <p class="cks-sub" data-testid="ck-welcome-note">Preview for now: this shows your Coins per unit. Saving your starting Coins is coming to Settings.</p>
       ${line ? `<p class="cks-sub" data-testid="ck-welcome-size">Your current setup: ${line}</p>` : ''}
       <div class="cks-wp-actions">
         <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-back">Back</button>
