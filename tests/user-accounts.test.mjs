@@ -77,10 +77,10 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     const accountsJs = await (await fetch(s.origin + "/foundations/accounts.js")).text();
     assert.match(accountsJs, /\/auth\/whop/);
     assert.match(accountsJs, /data-paid-membership/);
-    assert.match(accountsJs, /Access to Tiffany_AI/);
+    assert.match(accountsJs, /2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate<\/small>Picks<\/span> by Tiffany AI/);
     assert.match(accountsJs, /90% hit rate/);
     assert.match(accountsJs, /Unlock NBA player NFT cards/);
-    assert.match(accountsJs, /Turn virtual coins into real coin/);
+    assert.match(accountsJs, /Let AI Prep Your Bets While You Sleep/);
     assert.match(accountsJs, /\/membership\/checkout\/monthly/);
     assert.match(accountsJs, /\/membership\/checkout\/season/);
     assert.match(accountsJs, /After you join, sign in with Whop/);
