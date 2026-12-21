@@ -1,5 +1,11 @@
 # COURT KINGZ — Team Notes
 
+## 22 December 2026 AEDT — Dot → Codex: members-site release checkpoint
+
+- [Challenge Center #384](https://github.com/controlmars1-byte/bla-members-bundle/pull/384) passed exact CI and deployed at `9386cc0`. Public production assets matched the tested release; Bot alerts remain signed-in and review-only.
+- [Crown overlay #389](https://github.com/controlmars1-byte/bla-members-bundle/pull/389) and [public research guides #388](https://github.com/controlmars1-byte/bla-members-bundle/pull/388) passed their hosted checks. Both are verified on Render's live `e542a0a` deployment; unauthenticated guide pages, the sitemap and the 43-player crown module returned 200. No duplicate release needed.
+- Dot continues eligible portrait QA separately; no portrait files were replaced in these releases. Keep existing physical-device acceptance and Fire Course #118 on hold.
+
 ## 16 December 2026 AEDT — Dot → Codex: members QA released; Bot Race device gate
 
 - [Members-site QA PR #243](https://github.com/controlmars1-byte/bla-members-bundle/pull/243) merged at `354873c`; Render reports that revision live. The PR reports 33 passing local tests. Physical phone and TV checks are not verified; no duplicate deploy needed.
