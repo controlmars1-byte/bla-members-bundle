@@ -167,7 +167,7 @@ try {
  assert.equal(await actualDay4.locator('[data-parlay-leg]').count(),2);
  assert.match(await actualDay4.innerText(),/Walker Kessler/);
  assert.match(await actualDay4.innerText(),/Victor Wembanyama/);
- const currentPending=cards.locator('[data-outcome="PENDING"]');
+ const currentPending=cards.locator('[data-outcome="PENDING"]').first();
  assert.ok(Number(await currentPending.getAttribute('data-ladder-day'))>4,'completed Day 4 stays in history');
 
  // Exercise the archived reveal interaction with four fictional rows in a
