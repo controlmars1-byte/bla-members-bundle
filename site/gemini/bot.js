@@ -221,7 +221,7 @@
       ["Days shown", String(history.length || 4)],
     ].map(([label, value]) => `<div class="leg-card"><div class="text-[11px] uppercase text-amber-200 font-extrabold">${esc(label)}</div><div class="text-lg font-black mt-1">${esc(value)}</div></div>`).join("");
     document.getElementById("resulted-bets").innerHTML = pendingSlotHtml(pending, level) + ((resulted.length ? resulted : history.filter((card) => outcomeOf(card) !== "PENDING")).map(cardHtml).join("") || `<p class="text-white">No resulted Ai_Tiffany ladder bets yet.</p>`);
-    if (window.CKLevelCards) window.CKLevelCards.render("tiffany-level-cards", level, tiffany.levelCards, { eligible: tiffany.nftPrizeEligible !== false, title: "AI Tiffany NFT Card Prizes" });
+    if (window.CKLevelCards) window.CKLevelCards.render("tiffany-level-cards", level, tiffany.levelCards, { eligible: tiffany.nftPrizeEligible !== false, title: "AI Tiffany NFT Card Prizes", bare: true });
   }
 
   function paintYourCards(level, cards, label, eligible) {
