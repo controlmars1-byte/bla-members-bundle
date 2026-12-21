@@ -3571,27 +3571,31 @@ async function ckBuildPublicLeaderboards(kv2) {
     const started = ckStakePctOf(personal.stakePct) === 1 || ckStakePctOf(personal.stakePct) === 2 || !!ckStartCoinsOf(personal.startCoins);
     const memberLevel = started ? Math.max(1, Math.min(10, Number(personal.level) || 1)) : 1;
     const names = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
+    const gameRun = await kv2.get(ckGameKey(id));
+    // Discovery order may include verified game progress; the separate legacy prize
+    // and financial standings below only ever read the original personal record.
+    const discoveryLevel = gameRun ? Math.max(1, Math.min(10, Number(gameRun.level) || 1)) : memberLevel;
     const completedRuns = Number(personal.completedLadders) || 0;
     const coins = r2(typeof personal.balance === "number" ? personal.balance : 0);
-    if (started) {
+    if (started || gameRun) {
       ladderLeaders.push({
         id,
         displayName: ident.displayName,
         avatar: ident.avatar,
-        level: memberLevel,
-        tier: names[memberLevel - 1],
+        level: discoveryLevel,
+        tier: names[discoveryLevel - 1],
         ladderTotal: 10,
         coins,
         completedLadders: completedRuns,
         followable: true,
       });
-      if (memberLevel >= 7 && memberLevel <= 10) {
+      if (discoveryLevel >= 7 && discoveryLevel <= 10) {
         activeClimbers.push({
           id,
           displayName: ident.displayName,
           avatar: ident.avatar,
-          level: memberLevel,
-          tier: names[memberLevel - 1],
+          level: discoveryLevel,
+          tier: names[discoveryLevel - 1],
           ladderTotal: 10,
           completedLadders: completedRuns,
           coins,
@@ -3716,7 +3720,7 @@ async function ckPublicFollowCard(kv2, rawId) {
   const history = await ckMemberBetHistory(kv2, memberId);
   const personal = history.personal || {};
   const started = ckStakePctOf(personal.stakePct) === 1 || ckStakePctOf(personal.stakePct) === 2;
-  const level = started ? Math.max(1, Math.min(10, Number(personal.level) || 1)) : 1;
+  const level = boards.ladderLeaders.find(r=>r.id===memberId)?.level || (started ? Math.max(1, Math.min(10, Number(personal.level) || 1)) : 1);
   const names = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
   return {
     id: memberId,
@@ -4129,6 +4133,8 @@ async function ckLadderAutoSlipTick() {
     const ids = new Set(await kv().get(K.members) ?? []);
     for (const raw of ckUsers.keys()) ids.add(CK_ACCOUNT_PREFIX + raw);
     for (const id of ids) {
+      const run = await kv().get(ckGameKey(id));
+      if(run?.pick?.status==='PENDING') await ckGameSettle(kv(),id,now);
       const follow = await kv().get("ladder/follow/" + id);
       if (!follow || follow.following === false || follow.autoPrepare === false) continue;
       await ckBuildAutoSlip(kv(), { id }, now, { persist: true });
@@ -4136,6 +4142,116 @@ async function ckLadderAutoSlipTick() {
   } catch {
   }
 }
+// Review-only member challenges. Progress and subscriptions never enter the wallet or prize ledger.
+const ckGameKey = uid => 'ladder/member-game/' + uid;
+const ckCopyKey = uid => 'ladder/member-copy/' + uid;
+const ckGameRules = () => import('./member-ladder-game.mjs');
+async function ckGameSchedule(now) {
+  return bltGames(bltFetch,+now).catch(()=>[]);
+}
+async function ckGameSettle(kv2,uid,now) {
+  const key=ckGameKey(uid);
+  return blaLocked(key,async()=>{
+    const run=await kv2.get(key);
+    if(run?.pick?.status!=='PENDING' || run.pick.legs.some(l=>Date.parse(l.tipUTC)>+now)) return run || null;
+    const {grade}=await ckGameRules();
+    const next=await grade(run,id=>bltBox(bltFetch,id,+now).catch(()=>null),bltLegResult);
+    if(next!==run) await kv2.set(key,next);
+    return next;
+  });
+}
+async function ckGamePersonal(kv2,uid,now,b) {
+  if(!b || b.action==='record') {
+    if(b && Object.keys(b).some(k=>!['mode','action'].includes(k))) return deny(400,'Results are verified by the site');
+    return json2(200,{run:await ckGameSettle(kv2,uid,now)});
+  }
+  const key=ckGameKey(uid);
+  return blaLocked(key,async()=>{
+    const current=await kv2.get(key);
+    if(b.action==='start' || b.action==='reset') {
+      if(b.action==='start' && current) return deny(409,'Your ladder is already started');
+      if(b.action==='reset' && !current?.finished) return deny(409,'Finish this run first');
+      const startCoins=ckStartCoinsOf(b.startCoins);
+      if(!startCoins) return deny(400,'Choose 50, 100 or 150 Coins');
+      const run={level:1,startCoins,stake:startCoins,finished:false,lastPickDay:current?.lastPickDay||null,pick:null};
+      await kv2.set(key,run);return json2(200,{run});
+    }
+    if(b.action!=='picks') return deny(400,'Unknown ladder action');
+    if(Object.keys(b).some(k=>!['action','mode','ids','shared'].includes(k))) return deny(400,'Select published props, not prices or results');
+    const {lockPick,memberAlert}=await ckGameRules();
+    const svc=await getCkSlateService();
+    const [slate,games]=await Promise.all([svc.buildSlate({kv:kv2,testerCards:await ckResearchCards(kv2,now),forceRefresh:false}),ckGameSchedule(now)]);
+    const clock=ckLadderNow(new Date());
+    let run;try {run=lockPick(current,b.ids,slate.props||[],games,clock,bltMarket,b.shared);}catch(e){return deny(409,e.message);}
+    // Save the review alert with the publication, not when a follower first opens Bot.
+    run.alert=memberAlert(run.pick,uid);
+    await kv2.set(key,run);return json2(200,{run});
+  });
+}
+async function ckCopyState(kv2,uid,now) {
+  const explicit=await kv2.get(ckCopyKey(uid));
+  const old=await kv2.get('ladder/follow/'+uid);
+  const {copyWindow,dayOf}=await ckGameRules();
+  const schedule=await ckGameSchedule(now);
+  const date=dayOf(now),key='ladder/copy-cutoff/'+date;
+  const state=await blaLocked(key,async()=>{
+    const fresh=copyWindow(schedule,now),saved=await kv2.get(key);
+    if(!fresh.tip && !saved)return fresh;
+    const tip=Math.min(Date.parse(fresh.tip)||Infinity,Date.parse(saved?.tip)||Infinity);
+    const locked=saved?.closed || +now>=tip || (fresh.tip && fresh.locked);
+    const memo={tip:new Date(tip).toISOString(),closed:!!locked};
+    if(saved?.tip!==memo.tip || saved?.closed!==memo.closed)await kv2.set(key,memo);
+    return {tip:memo.tip,locked:!!locked||!fresh.tip,reason:locked?'Locked until tomorrow':fresh.reason};
+  });
+  return {target:explicit ? explicit.target : (old?.following?old.target:null) || null,viewer:uid,...state};
+}
+async function ckCopyMember(kv2,uid,now,b) {
+  if(b.action==='stop-copy' && Object.keys(b).length===1) return blaLocked(ckCopyKey(uid),async()=>{
+    await kv2.set(ckCopyKey(uid),{target:null,since:now.toISOString()});return json2(200,{target:null});
+  });
+  if(Object.keys(b).some(k=>!['action','target'].includes(k))) return deny(400,'Only a member is required');
+  return blaLocked(ckCopyKey(uid),async()=>{
+    const allowed=new Set(await kv2.get(K.members)||[]);for(const raw of ckUsers.keys())allowed.add(CK_ACCOUNT_PREFIX+raw);
+    if(typeof b.target!=='string' || (b.target!=='tiffany_ai'&&!allowed.has(b.target)) || b.target===uid) return deny(400,'Choose another listed member');
+    const state=await ckCopyState(kv2,uid,now);
+    const posted=ckLadderNow(new Date());
+    if(state.locked || Date.parse(state.tip)<=+posted) return deny(409,state.reason||'Locked until tomorrow');
+    if(state.target!==b.target) await kv2.set(ckCopyKey(uid),{target:b.target,since:posted.toISOString()});
+    return json2(200,{...state,target:b.target});
+  });
+}
+async function ckBotPickAlerts(kv2,uid,now) {
+  const {openAlertPublication,memberAlert,tiffanyReviewAlert}=await ckGameRules();
+  const games=await ckGameSchedule(now);
+  const clock=ckLadderNow(new Date());
+  const copy=await kv2.get(ckCopyKey(uid)), legacy=await kv2.get('ladder/follow/'+uid);
+  const target=copy ? copy.target : (legacy?.following?legacy.target:null);
+  const records=[];
+  if(target && target!=='tiffany_ai') {
+    const run=await kv2.get(ckGameKey(target));
+    const pref=await kv2.get('ladder/copy/'+target);
+    const pick=run?.pick;
+    const item=memberAlert(pick,target);
+    const withdrawn=pref?.allowCopy===false && !(Date.parse(pref.updatedAt)<Date.parse(item?.postedAt));
+    if(item && run.alert?.id===item.id && !withdrawn && openAlertPublication(pick.postedAt,pick.legs,games,clock)) records.push(item);
+    // Legacy personal picks have no verified publication/locked pick stake.
+    // Never expose a member's balance as the stake of a shared pick.
+  }
+  const official=await ckOfficialLadderState(kv2), rules=await ckLoadOfficialLadder();
+  const slot=rules.CK_OFFICIAL_LADDER.days.find(day=>day.day===official.pendingSlot?.day);
+  const value=await kv2.get('tiffany/unit-value-pro') || rules.CK_TIFFANY_UNIT_VALUE_PRO;
+  const published=rules.ckTiffanyAlertLadderBet(official), unit=rules.ckTiffanyAlertUnitValueBet(value);
+  for(const [type,card,origin] of [['ladder',published,slot],['unit',unit,value]]) {
+    const fields=tiffanyReviewAlert(type,card,origin,games,clock);
+    if(!fields)continue;
+    const postedAt=new Date(origin.postedAt).toISOString();
+    const id=blaHash('sha256').update(JSON.stringify([type,postedAt,card.level,fields])).digest('hex').slice(0,32);
+    records.push({id,source:'tiffany_ai',postedAt,...fields});
+  }
+  const seen=await kv2.get('bot/accepted/'+uid)||[];
+  return records.map(r=>({...r,accepted:seen.includes(r.id)}));
+}
+
 async function handleLadderApi(req, route, m, user, kv2, now) {
   now = ckLadderNow(now);
   const guest = !user || !user.id || user.id === "guest" || (user.roles && user.roles.includes("guest"));
@@ -4145,6 +4261,7 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
   }
   if (guest) return deny(401, "Sign in required");
   if (route === "ladder/personal") {
+    if (m === 'GET' && new URL(req.url).searchParams.get('mode') === 'member-game') return ckGamePersonal(kv2,user.id,now,null);
     const key = "ladder/personal/" + user.id;
     const official = await ckLoadOfficialLadder();
     const { bankroll, currency } = await ckMemberBankroll(kv2, user, now);
@@ -4154,6 +4271,7 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     if (m !== "POST") return deny(405, "GET or POST only");
     const b = await body(req);
     const action = b && b.action;
+    if (b?.mode === 'member-game') return ckGamePersonal(kv2,user.id,now,b);
     let row = await kv2.get(key) || {};
     if (action === "start") {
       if (b && b.startCoins != null && b.startCoins !== "") {
@@ -4278,6 +4396,7 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
   }
   if (route === "ladder/follow") {
     const key = "ladder/follow/" + user.id;
+    if (m === 'GET' && new URL(req.url).searchParams.get('mode')==='member-copy') return json2(200,await ckCopyState(kv2,user.id,now));
     if (m === "GET") {
       const follow = await kv2.get(key) || { following: false };
       const { bankroll } = await ckMemberBankroll(kv2, user, now);
@@ -4291,6 +4410,18 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     }
     if (m !== "POST") return deny(405, "GET or POST only");
     const b = await body(req);
+    if (b.action === 'copy-member' || b.action==='stop-copy') return ckCopyMember(kv2,user.id,now,b);
+    if (b.action === 'accept-alert') {
+      if (typeof b.id !== 'string' || b.id.length > 500) return deny(400,'Choose a current alert');
+      const key='bot/accepted/'+user.id;
+      return blaLocked(key,async()=>{
+        const records=await ckBotPickAlerts(kv2,user.id,now);
+        if(!records.some(r=>r.id===b.id)) return deny(404,'Alert unavailable');
+        const ids=await kv2.get(key)||[];
+        if(!ids.includes(b.id)) await kv2.set(key,[b.id,...ids].slice(0,150));
+        return json2(200,{accepted:true,neverPlacesBets:true});
+      });
+    }
     if (b.action === "disable-auto-prepare") {
       if (Object.keys(b).length !== 1 || new URL(req.url).search) {
         return deny(400, "Disabling auto-preparation does not accept additional parameters.");
@@ -4685,6 +4816,11 @@ async function handle(req, deps) {
     return handleGuestApi(req, route, m, kv2, deps, now, url);
   }
   if (route === "ladder/official" || route.startsWith("ladder/")) return handleLadderApi(req, route, m, user, kv2, now);
+  if (route === 'bot/alerts') {
+    if(!user?.id || user.id==='guest' || user.roles?.includes('guest')) return deny(401,'Sign in required');
+    if(m!=='GET') return deny(405,'GET only');
+    return json2(200,{alerts:await ckBotPickAlerts(kv2,user.id,ckLadderNow(now)),neverPlacesBets:true});
+  }
   if (route === "bot-hub" || route === "bot-hub/slip") return handleBotApi(req, route, m, user, kv2, now);
   if (route === "props/picks" || route === "props/picks/settle") {
     const key = "props/picks/" + user.id;

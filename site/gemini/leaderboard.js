@@ -32,6 +32,7 @@
   function paint(live) {
     if (!preview) return;
     preview.paintBoard({
+      limit: 35,
       rocketBodyId: "full-rocket-lb",
       proBodyId: "full-pro-lb",
       liveRocket: live && (live.ladderLeaders || live.ladder),

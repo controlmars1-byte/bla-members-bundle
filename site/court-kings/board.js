@@ -2933,6 +2933,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     return chips;
   }
 
+  const gamePicker = new URLSearchParams(location.search).get('ladder')==='member';
+  const gameChoice={ids:['',''],shared:false,working:false,message:''};
+  function gamePickPanel(rows) {
+    if(!gamePicker)return '';
+    const eligible=rows.filter(r=>r.coinEligible && r.decimalOdds>1 && Date.parse(r.tipISO)>Date.now());
+    const select=(i,label)=>`<label>${label} <select class="cks-select" style="max-width:100%;min-width:0" data-act="ladder-leg" data-slot="${i}"><option value="">${i?'None':'Choose a prop'}</option>${eligible.map(r=>`<option value="${esc(r.id)}" ${gameChoice.ids[i]===r.id?'selected':''}>${esc(r.player)} · ${esc(r.side)} ${esc(r.line)} ${esc(r.market)} · ${Number(r.decimalOdds).toFixed(2)}</option>`).join('')}</select></label>`;
+    return `<section class="cks-card" style="padding:12px;width:100%;display:grid;gap:8px" aria-label="Ladder pick"><strong>Your ladder pick</strong>${select(0,'First leg')}${select(1,'Second leg (optional)')}<label><input type="checkbox" data-act="ladder-share" ${gameChoice.shared?'checked':''}> Share this pick with followers</label><button type="button" class="cks-btn cks-btn-green" data-act="ladder-lock" ${gameChoice.working||!eligible.length?'disabled':''}>Lock pick</button><small role="status">${esc(gameChoice.message||'Combined odds 1.50 or more. Locks at tip-off.')}</small></section>`;
+  }
   function renderProTableRow(r, selected) {
     const b = r.breakdown;
     const inList = slipCtrl.has(r);
@@ -3220,6 +3228,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
         <!-- Center Scored Prop Board -->
         <section class="cks-main" aria-label="NBA player research results">
+          ${gamePickPanel(orderedRows)}
           <div class="cks-toolbar">
             <div class="cks-toolbar-group">
               <div class="cks-seg" role="group" aria-label="Prop side">
@@ -3800,6 +3809,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (!el) return;
     const act = el.dataset.act;
 
+    if (act==='ladder-lock') {
+      if(!gamePicker||gameChoice.working)return;
+      const ids=gameChoice.ids.filter(Boolean);if(!ids.length){gameChoice.message='Choose a prop';render();return;}
+      gameChoice.working=true;render();
+      apiJson('ladder/personal','POST',{mode:'member-game',action:'picks',ids,shared:gameChoice.shared})
+        .then(()=>location.assign('/challenge-center')).catch(e=>{gameChoice.working=false;gameChoice.message=e.message;render();});return;
+    }
     if (act === 'set-mode') {
       setExperienceMode(el.dataset.mode);
       return;
@@ -4227,6 +4243,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   const onChange = ev => {
     const el = ev.target;
     const act = el.dataset?.act;
+    if(act==='ladder-leg') {gameChoice.ids[Number(el.dataset.slot)]=el.value;return;}
+    if(act==='ladder-share') {gameChoice.shared=el.checked;return;}
     if (act === 'scorecard-date') {
       state.scorecardDate = String(el.value || '');
       void loadScorecardData(state.scorecardDate);

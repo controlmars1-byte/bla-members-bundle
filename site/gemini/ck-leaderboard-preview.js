@@ -110,8 +110,8 @@
     }));
     const seen = new Set(liveRows.map((row) => String(row.name).toLowerCase()));
     const padded = demo.filter((row) => !seen.has(String(row.name).toLowerCase()));
-    const merged = liveRows.concat(padded);
-    return kind === "pro" ? rankPro(merged) : rankRocket(merged);
+    const rank = kind === "pro" ? rankPro : rankRocket;
+    return rank(liveRows).concat(rank(padded));
   }
 
   function completionBadge(row) {
@@ -119,11 +119,13 @@
     if (!n) return "";
     return ` <span class="lb-complete-mult" title="${n} full ladder completion${n === 1 ? "" : "s"}" style="display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid rgba(250,204,21,0.58);background:rgba(250,204,21,0.16);color:#facc15;font-size:11px;font-weight:900;letter-spacing:0.04em;vertical-align:middle;line-height:1.35">x${n}</span>`;
   }
+  const safeText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const copyButton=row=>!row.demo&&row.id&&document.querySelector('[data-copy-status]')?` <button type="button" class="lb-tab" disabled data-ck-copy="${safeText(row.id)}">Copy</button>`:'';
   function rocketRowHtml(row, rank) {
     const tier = TIERS[(Number(row.level) || 1) - 1] || "Rookie";
     return `<tr class="${rank === 1 ? "bg-gradient-to-r from-amber-400/[0.09] to-transparent " : ""}hover:bg-white/[0.03] transition" data-demo-row="${row.demo ? "rocket" : "live"}">
       <td class="py-3 px-3 sm:px-6 font-black ${rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${medal(rank)}</td>
-      <td class="py-3 px-3 sm:px-6"><div class="flex items-center gap-2 sm:gap-3">${avatar(row)}<span class="font-bold text-white">${row.name}</span></div></td>
+      <td class="py-3 px-3 sm:px-6"><div class="flex items-center gap-2 sm:gap-3">${avatar(row)}<span class="font-bold text-white">${safeText(row.name)}</span>${copyButton(row)}</div></td>
       <td class="py-3 px-3 sm:px-6 text-slate-200 font-semibold">Level ${row.level} — ${tier}${completionBadge(row)}</td>
       <td class="py-3 px-3 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${Number(row.coins || 0).toLocaleString("en-US")}</td>
     </tr>`;
@@ -131,7 +133,7 @@
   function proRowHtml(row, rank) {
     return `<tr class="${rank === 1 ? "bg-gradient-to-r from-amber-400/[0.09] to-transparent " : ""}hover:bg-white/[0.03] transition" data-demo-row="${row.demo ? "pro" : "live"}">
       <td class="py-3 px-4 sm:px-6 font-black ${rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${medal(rank)}</td>
-      <td class="py-3 px-4 sm:px-6"><div class="flex items-center gap-3">${avatar(row)}<span class="font-bold text-white">${row.name}</span></div></td>
+      <td class="py-3 px-4 sm:px-6"><div class="flex items-center gap-3">${avatar(row)}<span class="font-bold text-white">${safeText(row.name)}</span>${copyButton(row)}</div></td>
       <td class="py-3 px-4 sm:px-6 font-bold text-white tabular-nums">${Number(row.units || 0).toFixed(1)} U</td>
       <td class="py-3 px-4 sm:px-6 font-semibold text-amber-300 tabular-nums">${row.strike == null ? "—" : row.strike + "%"}</td>
       <td class="py-3 px-4 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${Number(row.coins || 0).toLocaleString("en-US")}</td>
@@ -149,6 +151,7 @@
     const proView = limit ? pro.slice(0, limit) : pro;
     if (rocketBody) rocketBody.innerHTML = rocketView.map((row, idx) => rocketRowHtml(row, idx + 1)).join("");
     if (proBody) proBody.innerHTML = proView.map((row, idx) => proRowHtml(row, idx + 1)).join("");
+    if(document.querySelector('[data-copy-status]'))document.dispatchEvent(new Event('ck:copy-rows'));
     const demoLeft = rocketView.some((row) => row.demo) || proView.some((row) => row.demo);
     document.querySelectorAll("[data-lb-demo-badge]").forEach((el) => { el.hidden = !demoLeft; });
   }
