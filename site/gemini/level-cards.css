@@ -303,3 +303,8 @@
 .ck-swipe-stage { max-width: 280px; margin-inline: auto; }
 .ck-level-card { aspect-ratio: 5 / 7; max-width: 280px; display: flex; flex-direction: column; justify-content: space-between; }
 @media (max-width: 639px) { .ck-swipe-stage { max-width: 240px; } .ck-level-card { max-width: 240px; } }
+
+/* NFT prize card under Start Ladder Challenge: about 1.8x wider than before, same height, filling the picker column. */
+.ck-level-cards-inline { margin-top: 0.75rem; }
+.ck-level-cards-inline .ck-swipe-stage { max-width: 100%; }
+.ck-level-cards-inline .ck-level-card { aspect-ratio: 9 / 7; max-width: 100%; width: 100%; }
