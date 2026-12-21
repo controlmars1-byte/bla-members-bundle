@@ -1,0 +1,177 @@
+// Public, crawlable NBA player stat pages and the self-updating sitemap (SEO).
+// Pure functions: no I/O. Data comes from the NBA.com season totals already
+// cached by getPlayerStats(). Only official season stats are shown: no picks,
+// odds, lines or advice, so these pages are safe to leave fully public.
+import { meshyHeadFor } from "./site/court-kings/meshy-heads.mjs";
+
+export const SITE_ORIGIN = "https://court-kingz.com";
+export const MIN_GAMES = 10;
+export const MIN_MPG = 12;
+export const MAX_PLAYER_PAGES = 300;
+
+const GA_TAG = `<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TBKPG534"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());</script>`;
+
+export function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+export function slugify(name) {
+  return String(name || "")
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "player";
+}
+
+export function playerPath(p) {
+  return `/nba/player/${p.id}-${slugify(p.name)}`;
+}
+
+// "123456-some-name" -> 123456 (null when malformed)
+export function playerIdFromSlug(seg) {
+  const m = /^(\d{1,9})(?:-[a-z0-9-]*)?$/.exec(String(seg || ""));
+  return m ? Number(m[1]) : null;
+}
+
+const perGame = (total, gp) => (Number.isFinite(total) && gp > 0 ? total / gp : null);
+const fmt = (n, d = 1) => (Number.isFinite(n) ? n.toFixed(d) : "n/a");
+
+export function eligiblePlayers(stats) {
+  const rows = Array.isArray(stats?.players) ? stats.players : [];
+  return rows
+    .filter((p) => p && Number.isSafeInteger(p.id) && p.name && p.GP >= MIN_GAMES && p.MIN / p.GP >= MIN_MPG)
+    .sort((a, b) => (b.PTS / b.GP) - (a.PTS / a.GP) || a.name.localeCompare(b.name))
+    .slice(0, MAX_PLAYER_PAGES);
+}
+
+export function seasonLabel(stats) {
+  return String(stats?.season || "").trim() || "this season";
+}
+
+export function updatedIso(stats) {
+  return Number.isFinite(stats?.updated) ? new Date(stats.updated).toISOString() : null;
+}
+
+const CSS = `*{box-sizing:border-box}body{margin:0;background:#0b1a12;color:#f4f7f5;font:16px/1.55 Inter,system-ui,sans-serif}
+a{color:#7ee2a8}main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+header.top{background:#08130d;border-bottom:1px solid #1f3a2b}header.top div{max-width:860px;margin:0 auto;padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header.top b{color:#f5c542;letter-spacing:.08em}h1{font-size:1.7rem;line-height:1.2;margin:.2em 0}h2{font-size:1.15rem;color:#f5c542;margin-top:1.6em}
+.card{background:#12271b;border:1px solid #1f3a2b;border-radius:14px;padding:16px;margin:14px 0}
+.head{display:flex;gap:16px;align-items:center}.head img{width:96px;height:96px;border-radius:14px;object-fit:cover;background:#0d3b24}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;text-align:right;border-bottom:1px solid #1f3a2b}th:first-child,td:first-child{text-align:left}
+.small{color:#b8c9bf;font-size:.9rem}ul.cols{columns:2;padding-left:18px}@media(max-width:560px){ul.cols{columns:1}}
+.cta{display:inline-block;background:#1fa463;color:#fff;font-weight:800;padding:12px 18px;border-radius:12px;text-decoration:none;margin-top:8px}`;
+
+function shell({ title, description, canonicalPath, body, jsonLd }) {
+  return `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+${GA_TAG}
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${SITE_ORIGIN}${esc(canonicalPath)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${SITE_ORIGIN}${esc(canonicalPath)}">
+<meta name="robots" content="index,follow,max-snippet:-1">
+${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>` : ""}
+<style>${CSS}</style></head><body>
+<header class="top"><div><b>COURT KINGZ</b><a href="/">Home</a><a href="/nba/players">NBA player stats</a><a href="/leaderboard">Leaderboard</a><a href="/nba-last-10-hit-rate-guide.html">Hit-rate guide</a></div></header>
+<main>${body}</main></body></html>`;
+}
+
+function crumbs(items) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE_ORIGIN + path })),
+  };
+}
+
+export function renderPlayerPage(p, stats, neighbours = []) {
+  const season = seasonLabel(stats);
+  const gp = p.GP;
+  const ppg = perGame(p.PTS, gp), rpg = perGame(p.REB, gp), apg = perGame(p.AST, gp);
+  const spg = perGame(p.STL, gp), bpg = perGame(p.BLK, gp), tpg = perGame(p.FG3M, gp), mpg = perGame(p.MIN, gp);
+  const team = p.team === "TOT" ? "multiple teams" : p.team;
+  const updated = updatedIso(stats);
+  const title = `${p.name} Stats ${season}: ${fmt(ppg)} PPG, ${fmt(rpg)} RPG, ${fmt(apg)} APG | COURT KINGZ`;
+  const description = `${p.name} (${team}) ${season} per-game stats from NBA.com: ${fmt(ppg)} points, ${fmt(rpg)} rebounds, ${fmt(apg)} assists in ${gp} games. Last-10 rebounds plus assists and minutes trend.`;
+  const path = playerPath(p);
+  const headId = meshyHeadFor(p.name);
+  const img = headId ? `<img src="/court-kings/heads/${esc(headId)}.webp" alt="${esc(p.name)} illustration" width="96" height="96" loading="lazy">` : "";
+  const l10 = Number.isFinite(p.last10Ra) && p.last10Games === 10
+    ? `<p>Over his last 10 appearances, ${esc(p.name)} averaged <strong>${fmt(p.last10Ra)}</strong> rebounds plus assists per game, compared with <strong>${fmt(perGame(p.REB + p.AST, gp))}</strong> across the ${gp} games played this season.</p>`
+    : `<p class="small">A last-10 rebounds-plus-assists figure appears once ${esc(p.name)} has ten verified appearances.</p>`;
+  const l5 = Number.isFinite(p.last5Mpg) && p.last5Complete
+    ? `<p>Minutes trend: <strong>${fmt(p.last5Mpg)}</strong> minutes per game over the last 5 games versus <strong>${fmt(mpg)}</strong> for the season.</p>`
+    : "";
+  const more = neighbours.length
+    ? `<h2>More NBA player stats</h2><ul class="cols">${neighbours.map((n) => `<li><a href="${esc(playerPath(n))}">${esc(n.name)}</a></li>`).join("")}</ul>`
+    : "";
+  const body = `<nav class="small"><a href="/">Home</a> › <a href="/nba/players">NBA player stats</a> › ${esc(p.name)}</nav>
+<div class="card head">${img}<div><h1>${esc(p.name)} ${esc(season)} stats</h1><div class="small">${esc(team)} · ${gp} games played · ${fmt(mpg)} minutes per game</div></div></div>
+<div class="card"><h2 style="margin-top:0">Per-game averages</h2>
+<table><thead><tr><th>Stat</th><th>Per game</th><th>Season total</th></tr></thead><tbody>
+<tr><td>Points</td><td>${fmt(ppg)}</td><td>${esc(p.PTS)}</td></tr>
+<tr><td>Rebounds</td><td>${fmt(rpg)}</td><td>${esc(p.REB)}</td></tr>
+<tr><td>Assists</td><td>${fmt(apg)}</td><td>${esc(p.AST)}</td></tr>
+<tr><td>3-pointers made</td><td>${fmt(tpg)}</td><td>${esc(p.FG3M)}</td></tr>
+<tr><td>Steals</td><td>${fmt(spg)}</td><td>${esc(p.STL)}</td></tr>
+<tr><td>Blocks</td><td>${fmt(bpg)}</td><td>${esc(p.BLK)}</td></tr>
+${Number.isFinite(p.FG3_PCT) ? `<tr><td>3-point %</td><td>${fmt(p.FG3_PCT * 100)}%</td><td>${esc(p.FG3M)}/${esc(p.FG3A)}</td></tr>` : ""}
+</tbody></table></div>
+<h2>Recent form</h2>${l10}${l5}
+<h2>How to use these numbers</h2>
+<p>Season averages show a player's typical output; the last-10 and last-5 figures show whether recent games are running above or below that. Compare them with the thresholds you follow, and check minutes and role changes before drawing conclusions. Past results do not predict future games. Read our <a href="/nba-last-10-hit-rate-guide.html">last-10 hit-rate guide</a> and <a href="/nba-rebound-props-guide.html">rebound research guide</a>.</p>
+<div class="card"><strong>Play the free Court Kingz ladder challenge</strong><p class="small">Climb ten levels using virtual play coins. Coins are play-only: they cannot be bought, sold or cashed out and have no real-world value.</p><a class="cta" href="/challenge-center">Start the ladder challenge</a></div>
+${more}
+<p class="small">Source: official NBA.com ${esc(season)} regular-season statistics${updated ? `, refreshed ${esc(updated.slice(0, 10))}` : ""}. This page is general information, not betting advice.</p>`;
+  return shell({
+    title, description, canonicalPath: path, body,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        { "@type": "WebPage", name: title, description, url: SITE_ORIGIN + path, ...(updated ? { dateModified: updated } : {}), isPartOf: { "@type": "WebSite", name: "COURT KINGZ", url: SITE_ORIGIN } },
+        crumbs([["Home", "/"], ["NBA player stats", "/nba/players"], [p.name, path]]),
+      ],
+    },
+  });
+}
+
+export function renderIndexPage(players, stats) {
+  const season = seasonLabel(stats);
+  const updated = updatedIso(stats);
+  const title = `NBA Player Stats ${season}: Points, Rebounds & Assists Per Game | COURT KINGZ`;
+  const description = `${season} NBA per-game stats for ${players.length} rotation players, from NBA.com. Points, rebounds, assists, last-10 form and minutes trends.`;
+  const rows = players.map((p) => `<tr><td><a href="${esc(playerPath(p))}">${esc(p.name)}</a></td><td>${esc(p.team === "TOT" ? "-" : p.team)}</td><td>${fmt(perGame(p.PTS, p.GP))}</td><td>${fmt(perGame(p.REB, p.GP))}</td><td>${fmt(perGame(p.AST, p.GP))}</td></tr>`).join("");
+  const body = `<nav class="small"><a href="/">Home</a> › NBA player stats</nav>
+<h1>NBA player stats ${esc(season)}</h1>
+<p>Per-game points, rebounds and assists for ${players.length} rotation players, taken from official NBA.com statistics${updated ? ` and refreshed ${esc(updated.slice(0, 10))}` : ""}. Open a player for last-10 form, minutes trend and season totals.</p>
+<div class="card"><table><thead><tr><th>Player</th><th>Team</th><th>PPG</th><th>RPG</th><th>APG</th></tr></thead><tbody>${rows}</tbody></table></div>
+<p class="small">General information, not betting advice. Players need ${MIN_GAMES}+ games and ${MIN_MPG}+ minutes per game to be listed.</p>`;
+  return shell({
+    title, description, canonicalPath: "/nba/players", body,
+    jsonLd: { "@context": "https://schema.org", "@graph": [{ "@type": "CollectionPage", name: title, description, url: SITE_ORIGIN + "/nba/players" }, crumbs([["Home", "/"], ["NBA player stats", "/nba/players"]])] },
+  });
+}
+
+const STATIC_URLS = [
+  ["/", "daily", "1.0"],
+  ["/challenge-center", "daily", "0.8"],
+  ["/leaderboard", "daily", "0.7"],
+  ["/nba/players", "daily", "0.8"],
+  ["/nba-rebound-props-guide.html", "monthly", "0.5"],
+  ["/nba-last-10-hit-rate-guide.html", "monthly", "0.5"],
+];
+
+export function renderSitemap(players, stats) {
+  const lastmod = updatedIso(stats);
+  const mod = lastmod ? `<lastmod>${lastmod.slice(0, 10)}</lastmod>` : "";
+  const url = (path, freq, pri, withMod) => `  <url><loc>${SITE_ORIGIN}${esc(path)}</loc>${withMod ? mod : ""}<changefreq>${freq}</changefreq><priority>${pri}</priority></url>`;
+  const lines = [
+    ...STATIC_URLS.map(([p, f, pr]) => url(p, f, pr, p === "/nba/players")),
+    ...players.map((p) => url(playerPath(p), "daily", "0.6", true)),
+  ];
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${lines.join("\n")}\n</urlset>\n`;
+}

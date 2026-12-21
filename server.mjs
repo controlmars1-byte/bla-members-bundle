@@ -7554,7 +7554,49 @@ async function servePublicPage(req, res, head) {
     if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
     return serveStatic("/settings.html", req, res, head);
   }
+  if (clean === "/sitemap.xml" || clean === "/nba/players" || clean.startsWith("/nba/player/")) {
+    if (await serveSeoPage(clean, req, res, head)) return;
+  }
   return serveStatic(u.pathname, req, res, head);
+}
+// Public, crawlable NBA player pages + a sitemap that updates with the stats cache.
+// Returns true when the response was sent; false lets the static file answer (sitemap fallback).
+async function serveSeoPage(clean, req, res, head) {
+  if (req.method !== "GET" && req.method !== "HEAD") return false;
+  let stats = null;
+  try {
+    const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+    stats = await getPlayerStats(kv());
+  } catch {
+    stats = null;
+  }
+  const seo = await import("./seo-pages.mjs");
+  const players = seo.eligiblePlayers(stats);
+  const send = (status, ctype, body, cache) => {
+    res.writeHead(status, { "content-type": ctype, "cache-control": cache, ...SEC });
+    res.end(head ? undefined : body);
+    return true;
+  };
+  if (!players.length) {
+    if (clean === "/sitemap.xml") return false;
+    res.writeHead(503, { "content-type": "text/plain; charset=utf-8", "retry-after": "300", ...SEC });
+    res.end(head ? undefined : "NBA stats are updating. Please try again shortly.");
+    return true;
+  }
+  if (clean === "/sitemap.xml") return send(200, "application/xml; charset=utf-8", seo.renderSitemap(players, stats), "public, max-age=3600");
+  if (clean === "/nba/players") return send(200, "text/html; charset=utf-8", seo.renderIndexPage(players, stats), "public, max-age=600");
+  const id = seo.playerIdFromSlug(clean.slice("/nba/player/".length));
+  const idx = players.findIndex((x) => x.id === id);
+  if (idx < 0) return send(404, "text/html; charset=utf-8", "<!doctype html><title>Player not found</title><meta name=\"robots\" content=\"noindex\"><p>Player not found. <a href=\"/nba/players\">See all NBA player stats</a>.</p>", "public, max-age=300");
+  const player = players[idx];
+  const canonical = seo.playerPath(player);
+  if (clean !== canonical) {
+    res.writeHead(301, { location: canonical, "cache-control": "public, max-age=3600", ...SEC });
+    res.end();
+    return true;
+  }
+  const neighbours = [...players.slice(Math.max(0, idx - 4), idx), ...players.slice(idx + 1, idx + 5)];
+  return send(200, "text/html; charset=utf-8", seo.renderPlayerPage(player, stats, neighbours), "public, max-age=600");
 }
 async function serveStatic(pathname, req, res, head) {
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
