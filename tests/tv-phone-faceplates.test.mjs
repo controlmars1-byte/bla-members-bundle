@@ -59,7 +59,7 @@ test('paired phone switches all three working faceplates and restores TV-selecte
   assert.equal(start.status(), 201);
   const { code } = await start.json();
   const ws = new WebSocket(origin.replace('http:', 'ws:') + api + 'socket', {
-    origin, headers: { cookie: (await tv.cookies(origin)).map(c => c.name + '=' + c.value).join('; ') },
+    origin, headers: { cookie: (await tv.cookies(origin + api + 'socket')).map(c => c.name + '=' + c.value).join('; ') },
   });
   t.after(() => ws.close());
   await once(ws, 'message');
