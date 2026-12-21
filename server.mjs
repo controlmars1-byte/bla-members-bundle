@@ -4996,7 +4996,7 @@ async function handle(req, deps) {
         if (uid !== selfRaw && String(other.displayName || "").toLowerCase() === uname.toLowerCase()) return deny(409, "That username is taken. Try another.");
       }
     }
-    if (me.welcomeSetup && me.welcomeSetup.done) return json2(200, { ok: true, already: true, sizing: sizingView(me) });
+    if (me.welcomeSetup && me.welcomeSetup.done) return json2(200, { ok: true, already: true, saved: { coins: me.welcomeSetup.coins, pct: me.welcomeSetup.pct, username: me.welcomeSetup.username || null }, sizing: sizingView(me) });
     if ((me.entries || []).length > 0 || me.settings.startBankroll !== MEMBER_START_BANKROLL) return deny(409, "Your play-Coin setup already exists. Change your unit % in Settings.");
     const rawId = String(user.id).replace(/^ck:/, "");
     const acct = ckUsers.get(rawId);
@@ -5006,9 +5006,9 @@ async function handle(req, deps) {
       await ckSaveUser(acct);
     }
     if (acct && acct.displayName === uname) await ckWriteProfileRecord(kv2, user, { displayName: uname, avatar: ckNormAvatar(acct.avatar), profileSetupComplete: true });
-    const next = { ...me, settings: { ...me.settings, startBankroll: coins, unitPct: pct / 100, maxStakePct: pct }, welcomeSetup: { done: true, at: Number(now) || Date.now(), coins, pct } };
+    const next = { ...me, settings: { ...me.settings, startBankroll: coins, unitPct: pct / 100, maxStakePct: pct }, welcomeSetup: { done: true, at: Number(now) || Date.now(), coins, pct, username: uname } };
     await kv2.set(K.member(user.id), next);
-    return json2(200, { ok: true, already: false, sizing: sizingView(next) });
+    return json2(200, { ok: true, already: false, saved: { coins, pct, username: uname }, sizing: sizingView(next) });
   }
   if (route === "account/password") {
     if (m !== "PUT") return deny(405, "PUT only");
