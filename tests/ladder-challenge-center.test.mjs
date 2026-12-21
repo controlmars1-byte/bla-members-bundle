@@ -158,7 +158,10 @@ test("official Rocket Ladder is Level 6 with last 3 Ai_Tiffany props and pending
     assert.equal(official.rolloverBalance, 205.3);
     assert.equal(official.neverPlacesBets, true);
 
-    const page = await (await fetch(s.origin + "/challenge-center")).text();
+    const cookie = await signup(s.origin, "center-page@example.com", "Center Page");
+    const pageRes = await fetch(s.origin + "/challenge-center", { headers: { cookie } });
+    assert.equal(pageRes.status, 200);
+    const page = await pageRes.text();
     assert.doesNotMatch(page, /sound-toggle/);
     assert.match(page, /LEVEL 6 • ALL-STAR/);
   } finally {

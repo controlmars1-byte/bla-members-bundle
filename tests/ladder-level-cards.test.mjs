@@ -150,7 +150,10 @@ test("official Level 6 ladder API unlocks cards 1-6 and keeps 7-10 locked", asyn
     assert.equal(bot.tiffany.levelCards.filter((card) => card.unlocked).length, 6);
     assert.equal(bot.tiffany.levelCards[6].unlocked, false);
 
-    const page = await (await fetch(s.origin + "/challenge-center")).text();
+    const cookie = await signup(s.origin, "center-cards@example.com", "Center Cards");
+    const pageRes = await fetch(s.origin + "/challenge-center", { headers: { cookie } });
+    assert.equal(pageRes.status, 200);
+    const page = await pageRes.text();
     assert.match(page, /id="level-cards"/);
     assert.match(page, /data-level-cards-grid/);
     assert.doesNotMatch(page, /id="step-pills"/);
