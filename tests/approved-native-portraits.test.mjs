@@ -19,7 +19,8 @@ let chromium, devices;
 try { ({ chromium, devices } = require('playwright')); }
 catch (error) { if (process.env.CI || error.code !== 'MODULE_NOT_FOUND') throw error; }
 const sha = b => createHash('sha256').update(b).digest('hex');
-const art = p => readFile(new URL('../site' + p.path, import.meta.url));
+const art = p => readFile(new URL('../site/court-kings/heads/' + p.nba + '.' + p.sha256.slice(0, 16) + '.png', import.meta.url));
+const served = p => readFile(new URL('../site' + p.path, import.meta.url));
 const pngPixel = (im, x, y) => [...im.data.subarray((Math.floor(y) * im.width + Math.floor(x)) * 4, (Math.floor(y) * im.width + Math.floor(x)) * 4 + 4)];
 
 test('47 audited portrait pairs only; none replace or collide with the existing legacy inventory', () => {
@@ -30,7 +31,7 @@ test('47 audited portrait pairs only; none replace or collide with the existing 
   const [a,b] = NATIVE;
   for (const entry of NATIVE) {
     assert.equal(legacy.has(entry.nba), false);
-    assert.match(entry.path, /^\/court-kings\/heads\/[1-9]\d{5,6}\.[a-f0-9]{16}\.png$/);
+    assert.match(entry.path, /^\/court-kings\/heads\/[1-9]\d{5,6}\.[a-f0-9]{16}\.webp$/);
     assert.equal(nativePortraitFor({ nbaPlayerId: +entry.nba }), entry);
     assert.equal(nativePortraitFor({ nbaStats: { nbaPlayerId: entry.nba } }), entry);
     assert.equal(nativePortraitFor({ espnPlayerId: +entry.espn }), entry);
@@ -91,8 +92,11 @@ test('actual board avatar and production static serving: 47 exact-green frames o
   for(const p of NATIVE){
     const res=await fetch(origin+p.path);
     assert.equal(res.status,200,p.nba);
-    assert.equal(res.headers.get('content-type'),'image/png');
-    assert.equal(sha(Buffer.from(await res.arrayBuffer())),p.sha256,p.nba);
+    assert.equal(res.headers.get('content-type'),'image/webp');
+    const body=Buffer.from(await res.arrayBuffer());
+    assert.equal(sha(body),p.webp,p.nba);
+    assert.ok(body.length<200000,'optimized size '+p.nba);
+    assert.equal(sha(await served(p)),p.webp,p.nba);
   }
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined});
   t.after(()=>browser.close());
