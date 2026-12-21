@@ -7,7 +7,7 @@ import {
   normalizeCkMarket,
   rankCourtKingsBoard,
   scorePropRow,
-} from './scoring.mjs';
+} from './scoring.mjs?v=cushion-1';
 import {
   DEFAULT_PLAYER_STATS_FILTERS,
   LEADERBOARD_BY_CODE,
@@ -575,7 +575,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   const GUEST_BLOCKED_VIEWS = new Set(['movers', 'mylist', 'watchlist']);
-  const GUEST_BLOCKED_QS = new Set(['leaders', 'minutes_up', 'threes', 'form', 'defense', 'saved']);
+  const GUEST_BLOCKED_QS = new Set(['leaders', 'cushion', 'minutes_up', 'threes', 'form', 'defense', 'saved']);
 
   function stripGuestBoardHash() {
     if (!guestVisitor()) return;
@@ -613,6 +613,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       }
     }
     state.form = false;
+    state.cushion = false;
     state.aligned = false;
     if (state.ps.leaderboard === 'PTS') state.ps.leaderboard = '';
     if (state.ps.roleMode === 'rising') state.ps.roleMode = '';
@@ -651,6 +652,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     zones: false,
     only: false,
     form: false,
+    cushion: false,
     full: false,
     ps: { ...DEFAULT_PLAYER_STATS_FILTERS },
     openSections: {
@@ -933,6 +935,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       zones: state.zones,
       only: state.only,
       form: state.form,
+      cushion: state.cushion,
       full: state.full,
       idsOnly: allowedIds,
     }).map(r => {
@@ -1146,37 +1149,50 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const shortcuts = [
       {
         id: 'today',
-        label: isBeginner ? 'Explore upcoming games' : 'All upcoming games',
-        active: state.view === 'rankings' && !hasAnyPlayerStatsFilter(state.ps) && !state.aligned && !state.form && !state.match && state.market === 'all',
+        label: 'All upcoming games',
+        active: state.view === 'rankings' && !hasAnyPlayerStatsFilter(state.ps) && !state.aligned && !state.form && !state.cushion && !state.match && state.market === 'all',
+        tip: 'Every prop for the upcoming games.',
       },
       {
         id: 'leaders',
-        label: isBeginner ? 'Find season leaders' : 'Top 50 scorers',
+        label: 'Top 50 scorers',
         active: state.ps.leaderboard === 'PTS',
+        tip: 'The 50 highest scorers this season.',
+      },
+      {
+        id: 'cushion',
+        label: 'Cushion',
+        active: state.cushion,
+        tip: 'Last 5 games average beats the line by 15% or more, so he clears it easily, not just scrapes over.',
       },
       {
         id: 'minutes_up',
-        label: isBeginner ? 'Increased playing time' : 'Role Rising (+3+ MPG)',
+        label: 'More minutes',
+        tip: 'Playing 3+ more minutes a game lately.',
         active: state.ps.roleMode === 'rising',
       },
       {
         id: 'threes',
-        label: isBeginner ? 'Research three-point shooting' : 'High 3PA volume (6.0+)',
+        label: 'Big 3pt shooters',
+        tip: 'Takes 6+ three-pointers a game.',
         active: state.ps.threePaMode === '6.0+',
       },
       {
         id: 'form',
-        label: isBeginner ? 'Consistent target hitters' : '60%+ L10 form',
+        label: 'Hot form',
+        tip: 'Hit this line in 6+ of his last 10 games.',
         active: state.form,
       },
       {
         id: 'defense',
-        label: isBeginner ? 'Explore defensive matchups' : 'Favorable DvP + pace',
+        label: 'Easy matchup',
+        tip: 'Weak defence against this stat, plus a fast pace.',
         active: state.aligned,
       },
       {
         id: 'saved',
-        label: isBeginner ? `View saved players (${state.universalList.length + state.watchlist.size})` : `Saved & Watchlist (${state.universalList.length + state.watchlist.size})`,
+        label: `Saved (${state.universalList.length + state.watchlist.size})`,
+        tip: 'Your saved and watched players.',
         active: state.view === 'mylist' || state.view === 'watchlist',
       },
     ];
@@ -1185,7 +1201,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ${shortcuts
           .map(
             s => `
-            <button type="button" class="cks-qs-chip ${s.active ? 'is-active' : ''}" data-act="quick-start" data-qs="${s.id}">
+            <button type="button" class="cks-qs-chip ${s.active ? 'is-active' : ''}" data-act="quick-start" data-qs="${s.id}" aria-pressed="${s.active}"${s.tip ? ` title="${esc(s.tip)}"` : ''}>
               ${esc(s.label)}
             </button>
           `
@@ -3105,7 +3121,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
     const baseFilterCount = [
       state.aligned, state.helps, state.hurts, state.match,
-      state.zones, state.only, state.form, state.full, Boolean(state.game),
+      state.zones, state.only, state.form, state.cushion, state.full, Boolean(state.game),
     ].filter(Boolean).length;
     const psFilterCount = countActivePlayerStatsFilters(state.ps);
     const activeFilterCount = baseFilterCount + psFilterCount;
@@ -3735,7 +3751,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     } else if (sec === 's08') {
       Object.assign(state, {
         aligned: false, helps: false, hurts: false, match: false,
-        zones: false, only: false, form: false, full: false,
+        zones: false, only: false, form: false, cushion: false, full: false,
       });
     }
     state.visibleLimit = 64;
@@ -3745,7 +3761,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (qs === 'today') {
       Object.assign(state, {
         aligned: false, helps: false, hurts: false, match: false,
-        zones: false, only: false, form: false, full: false,
+        zones: false, only: false, form: false, cushion: false, full: false,
         game: '', market: 'all', view: 'rankings',
         ps: { ...DEFAULT_PLAYER_STATS_FILTERS },
       });
@@ -3759,6 +3775,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     } else if (qs === 'threes') {
       state.view = 'rankings';
       state.ps.threePaMode = state.ps.threePaMode === '6.0+' ? '' : '6.0+';
+    } else if (qs === 'cushion') {
+      state.view = 'rankings';
+      setFilterFlag('cushion', !state.cushion);
     } else if (qs === 'form') {
       state.view = 'rankings';
       setFilterFlag('form', !state.form);
@@ -4060,7 +4079,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       const keepFiltersScroll = state.filtersScrollY;
       Object.assign(state, {
         aligned: false, helps: false, hurts: false, match: false,
-        zones: false, only: false, form: false, full: false,
+        zones: false, only: false, form: false, cushion: false, full: false,
         game: '', q: '', market: 'all', side: 'Over', view: 'rankings', sort: 'score', dir: 'desc',
         ps: { ...DEFAULT_PLAYER_STATS_FILTERS },
         visibleLimit: 64,
