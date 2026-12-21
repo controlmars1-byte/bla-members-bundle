@@ -149,6 +149,7 @@ try {
       const url=new URL(route.request().url());
       const headers={'access-control-allow-origin':'*'};
       if(route.request().method()==='GET'){
+        if(url.origin==='https://www.googletagmanager.com' && route.request().resourceType()==='script') return route.fulfill({contentType:'text/javascript',body:'',headers});
         if(url.href==='https://cdn.tailwindcss.com/' && route.request().resourceType()==='script') return route.fulfill({contentType:'text/javascript',body:'',headers});
         if(url.href==='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap' && route.request().resourceType()==='stylesheet') return route.fulfill({contentType:'text/css',body:'',headers});
         if(url.href==='https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js' && route.request().resourceType()==='script') return route.fulfill({contentType:'text/javascript',body:threeSource,headers});

@@ -21,3 +21,11 @@ test("robots keeps members and the API out and points at the sitemap", () => {
   const map = read("sitemap.xml");
   for (const p of ["/", "/challenge-center", "/leaderboard"]) assert.ok(map.includes(`<loc>https://court-kingz.com${p}</loc>`), p);
 });
+
+test("Google tag is on every page exactly once, inside <head>", () => {
+  for (const f of ["landing", "leaderboard", "challenge-center", "index", "bot", "profile", "settings"]) {
+    const html = read(f + ".html");
+    assert.equal((html.match(/id=GTM-TBKPG534/g) || []).length, 1, f);
+    assert.ok(html.indexOf("GTM-TBKPG534") < html.indexOf("</head>"), f);
+  }
+});

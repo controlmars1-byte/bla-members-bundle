@@ -56,6 +56,7 @@ try {
       page.setDefaultTimeout(12000); page.on("pageerror", error => errors.push(error.message));
       await context.route(url => url.origin !== origin, route => {
         const url = new URL(route.request().url());
+        if (url.hostname === "www.googletagmanager.com") return route.fulfill({ contentType: "text/javascript", body: "", headers: { "access-control-allow-origin": "*" } });
         return route.fulfill({ json: url.hostname === "open.er-api.com" ? { result: "success", rates: { USD: 1, AUD: 1.5 } } : { events: [], boxscore: { players: [], teams: [] } }, headers: { "access-control-allow-origin": "*" } });
       });
       await context.route(origin + "/api/nba*", route => route.fulfill({ json: { scoreboard: { games: [] }, game: null } }));
