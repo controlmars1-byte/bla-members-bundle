@@ -239,7 +239,7 @@
   function paintRocketBoard(boards) {
     const climbers = Array.isArray(boards && boards.activeClimbers) ? boards.activeClimbers : [];
     const finishers = Array.isArray(boards && boards.allTimeFinishers) ? boards.allTimeFinishers : [];
-    const followBtn = (row) => `<button type="button" class="px-3 py-2 rounded-xl text-[11px] font-black uppercase bg-emerald-500 text-slate-950" data-follow-coins="${esc(row.id)}" data-follow-level="${esc(row.level || 1)}">Follow</button>`;
+    const followBtn = (row) => `<button type="button" class="px-3 py-2 rounded-xl text-[11px] font-black bg-emerald-500 text-slate-950" data-ck-copy="${esc(row.id)}" disabled>Copy</button>`;
     if (climbersEl) {
       climbersEl.innerHTML = climbers.length
         ? climbers.map((row) => `<div class="rocket-row flex items-center justify-between gap-3">
@@ -307,6 +307,7 @@
     const boards = await json("/api/public/leaderboards").catch(() => ({ ok: false, json: {} }));
     paintTopMembers(boards.ok ? boards.json : null);
     paintRocketBoard(boards.ok ? boards.json : {});
+    document.dispatchEvent(new Event('ck:copy-rows'));
 
   }
 
@@ -350,7 +351,31 @@
     await refreshRocketBoard();
   }
 
+  const runBox=document.querySelector('[data-member-game]');
+  async function updateGame() {
+    if(!runBox)return;
+    const view=await json('/api/ladder/personal?mode=member-game');
+    const run=view.json?.run;
+    const text=runBox.querySelector('[data-run-result]'), start=runBox.querySelector('[data-run-start]'),pick=runBox.querySelector('[data-run-props]');
+    runBox.querySelector('[data-run-day]').textContent='Day '+(run?.level||1)+' of 10';
+    start.disabled=!view.ok || !!run&&!run.finished;
+    start.textContent=run?.finished?'Start again':run?'Started':'Start ladder';
+    start.dataset.action=run?.finished?'reset':'start';
+    pick.disabled=!run || run.finished || run.pick?.status==='PENDING';
+    const status=run?.pick?.status || '';
+    text.textContent=!view.ok?'Sign in to start':status==='PENDING'?'Locked · Waiting for final':status;
+    text.style.color=status==='HIT'?'#6ee7b7':status==='MISS'?'#fda4af':'';
+  }
+  runBox?.addEventListener('click',async e=>{
+    if(e.target.closest('[data-run-props]')) location.assign('/dashboard?ladder=member#/?member=court-kings');
+    const button=e.target.closest('[data-run-start]');if(!button)return;
+    button.disabled=true;
+    const result=await json('/api/ladder/personal','POST',{mode:'member-game',action:button.dataset.action,startCoins:Number(runBox.querySelector('select').value)});
+    if(!result.ok){runBox.querySelector('[data-run-result]').textContent=result.json?.error||'Could not start';button.disabled=false;return;}
+    await updateGame();
+  });
   async function boot() {
+    updateGame().catch(()=>{});
     const official = await json("/api/ladder/official");
     if (official.ok) {
       state.tiffanyLevel = official.json.level || 4;
