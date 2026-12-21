@@ -29,3 +29,7 @@ test("Google tag is on every page exactly once, inside <head>", () => {
     assert.ok(html.indexOf("GTM-TBKPG534") < html.indexOf("</head>"), f);
   }
 });
+
+test("home page carries the Search Console verification tag", () => {
+  assert.match(read("landing.html"), /<meta name="google-site-verification" content="30RFjbQAI9PgR_WS5mSXnwDUyECygVU8tUnJ9jGnI9w"/);
+});
