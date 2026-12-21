@@ -33,3 +33,8 @@ test("Google tag is on every page exactly once, inside <head>", () => {
 test("home page carries the Search Console verification tag", () => {
   assert.match(read("landing.html"), /<meta name="google-site-verification" content="30RFjbQAI9PgR_WS5mSXnwDUyECygVU8tUnJ9jGnI9w"/);
 });
+
+test("server serves .xml (sitemap) with an XML content type", () => {
+  const src = readFileSync(new URL("../server.mjs", import.meta.url), "utf8");
+  assert.match(src, /"\.xml": "application\/xml; charset=utf-8"/);
+});
