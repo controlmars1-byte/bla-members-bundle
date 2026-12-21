@@ -6527,3 +6527,28 @@ html .cks-table .cks-prop-line,
   background: #2f6b4f;
   filter: none !important;
 }
+
+/* Props only: static emerald slab, raised photo bezel and recessed stat tiles. */
+@media (forced-colors: none) {
+  html:is(.ck-auth-on, .ck-auth-on[data-mb-style]) body .cks-root :is(.cks-bcard, .cks-mcard) {
+    background-image: linear-gradient(145deg, #1c3d32, #163329 35%, #0f261e 80%, #091813) !important;
+    box-shadow: inset 0 1px 0 #a4d6c147, inset 1px 0 0 #d6b86c42,
+      inset 0 -2px 0 #04140d, 0 3px 0 #071810, 0 7px 12px -6px #0009 !important;
+  }
+  html:is(.ck-auth-on, .ck-auth-on[data-mb-style]) body .cks-root :is(.cks-bcard, .cks-mcard):is(.is-selected, .is-pinned-top) {
+    border-color: var(--cks-gold, #d4af37) !important;
+  }
+  html:is(.ck-auth-on, .ck-auth-on[data-mb-style]) body .cks-root :is(.cks-bcard, .cks-mcard) :is(.cks-bcard-stat-box, .cks-bcard-target, .cks-mcard-metrics > span) {
+    background-image: linear-gradient(155deg, #193c2f, #10291f 75%) !important;
+    box-shadow: inset 0 1px 1px #b8efcf42, inset 0 -2px 0 #071c14, 0 1px 2px #0006 !important;
+  }
+  html:is(.ck-auth-on, .ck-auth-on[data-mb-style]) body .cks-root .cks-avatar {
+    box-shadow: 0 0 0 1px #8bc4a7, 0 2px 0 1px #14392a, 0 4px 4px -1px #0008 !important;
+  }
+}
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  html:is(.ck-auth-on, .ck-auth-on[data-mb-style]) body .cks-root :is(.cks-bcard, .cks-mcard):is(:hover, :active) {
+    transform: none !important;
+    transition: none !important;
+  }
+}
