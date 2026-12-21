@@ -301,7 +301,7 @@ test("landing 10-level Rocket Ladder preview uses a 100-coin start, $1.50 min od
   assert.match(section, /Compound past 10,000\+ Coins by Level 10/);
   assert.match(section, /Minimum \$1\.50 odds every level/);
   assert.match(section, /1-leg single or 2-leg combined altered-lines parlay max/);
-  assert.match(section, /NFT Card unlocked at every level/);
+  assert.match(section, /NFT cards unlocked at level 10/);
   assert.match(section, /Virtual coins have no cash value/);
   assert.match(section, /Join Climb/);
   assert.match(section, /id="tier-strip"/);
