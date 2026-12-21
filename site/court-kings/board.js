@@ -38,7 +38,7 @@ import {
   isOnboardingCompleted,
   setExperienceMode,
 } from '../foundations/experience-mode.js';
-import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt } from './welcome-popup.mjs?v=4';
+import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt } from './welcome-popup.mjs?v=5';
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
 import { partitionPregameTopGroup } from './top-group.mjs?v=consolidated-7';
 import { getCourtKingsSlipController } from './slip-drawer.js';
@@ -766,12 +766,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   document.body.appendChild(welcomePopupEl);
   let welcomeOpen = false;
   let welcomeStep = 1;
-  let welcomeSaved = { coins: 500, pct: 2 };
+  let welcomeSaved = { coins: 500, pct: 2, username: '' };
   let welcomeBusy = false;
   const welcomeStore = () => { try { return window.localStorage; } catch { return null; } };
   const welcomeIsPhone = () => typeof window !== 'undefined' && window.innerWidth <= 760;
   function paintWelcome(error = '') {
-    welcomePopupEl.innerHTML = welcomePopupHtml({ isPhone: welcomeIsPhone(), step: welcomeStep, coins: welcomeSaved.coins, pct: welcomeSaved.pct, error });
+    welcomePopupEl.innerHTML = welcomePopupHtml({ isPhone: welcomeIsPhone(), step: welcomeStep, coins: welcomeSaved.coins, pct: welcomeSaved.pct, username: welcomeSaved.username || '', error });
     welcomeRefresh();
   }
   function syncWelcomePopup() {
@@ -791,23 +791,25 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
   const welcomeInputs = () => ({
     coins: welcomePopupEl.querySelector('[data-wp-coins]')?.value,
+    username: (welcomePopupEl.querySelector('[data-wp-username]')?.value || '').trim().replace(/^@/, ''),
     pct: Number(welcomePopupEl.querySelector('[data-wp-pct].is-on')?.dataset.wpPct),
   });
   function welcomeRefresh() {
-    const { coins, pct } = welcomeInputs();
+    const { coins, pct, username } = welcomeInputs();
     const unit = coinsPerUnit(coins, pct);
     const out = welcomePopupEl.querySelector('[data-wp-result]');
     if (out) out.textContent = unit == null ? 'Enter a whole number from 100 to 10,000 play Coins.' : `${pct}% of ${Number(coins).toLocaleString('en-US')} play Coins = ${unit.toLocaleString('en-US')} play Coins per unit`;
     const save = welcomePopupEl.querySelector('[data-act="welcome-save"]');
-    if (save) save.disabled = unit == null || !Number.isInteger(Number(coins)) || welcomeBusy;
+    if (save) save.disabled = !/^[A-Za-z0-9_]{3,12}$/.test(username) || unit == null || !Number.isInteger(Number(coins)) || welcomeBusy;
   }
   async function welcomeSave() {
-    const { coins, pct } = welcomeInputs();
+    const { coins, pct, username } = welcomeInputs();
+    if (!/^[A-Za-z0-9_]{3,12}$/.test(username)) return;
     if (welcomeBusy || coinsPerUnit(coins, pct) == null || !Number.isInteger(Number(coins))) return;
     welcomeBusy = true; welcomeRefresh();
     try {
-      await apiJson('account/welcome-setup', 'POST', { coins: Number(coins), pct });
-      welcomeSaved = { coins: Number(coins), pct };
+      await apiJson('account/welcome-setup', 'POST', { coins: Number(coins), pct, username });
+      welcomeSaved = { coins: Number(coins), pct, username };
       state.bankroll = welcomeSaved.coins;
       state.unitStake = Math.round(welcomeSaved.coins * pct) / 100;
       markWelcomeSeen(welcomeStore());

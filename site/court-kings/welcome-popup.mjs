@@ -55,7 +55,8 @@ export function connectPhoneHref(isPhone) {
   return isPhone ? '/tv-connect' : '/live?tv=1';
 }
 
-export function welcomePopupHtml({ isPhone, step = 1, coins = 500, pct = 2, error = '' } = {}) {
+export const USERNAME_RE = /^[A-Za-z0-9_]{3,12}$/;
+export function welcomePopupHtml({ isPhone, step = 1, coins = 500, pct = 2, error = '', username = '' } = {}) {
   const head = `
     <div class="cks-wp-backdrop"></div>
     <section class="cks-wp ${isPhone ? 'is-sheet' : 'is-modal'}" role="dialog" aria-modal="true" aria-labelledby="cks-wp-title" data-testid="ck-welcome-popup" data-step="${step}">
@@ -65,6 +66,9 @@ export function welcomePopupHtml({ isPhone, step = 1, coins = 500, pct = 2, erro
     return head + `
       <h2 id="cks-wp-title">Set up your play Coins</h2>
       <p class="cks-sub">Pick your starting bankroll and your unit size. Coins are play-only and have no real-world value.</p>
+      <label class="cks-sub">Choose your username (3 to 12 letters, numbers or _). Shown on leaderboards, so don't use your real name or email.
+        <input type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" value="${username}" data-wp-username data-testid="ck-welcome-username" placeholder="e.g. HoopKing23">
+      </label>
       <label class="cks-sub">Starting play Coins (${COIN_SETUP_MIN} to ${COIN_SETUP_MAX.toLocaleString('en-US')})
         <input type="number" min="${COIN_SETUP_MIN}" max="${COIN_SETUP_MAX}" step="1" value="${coins}" data-wp-coins inputmode="numeric" data-testid="ck-welcome-coins">
       </label>

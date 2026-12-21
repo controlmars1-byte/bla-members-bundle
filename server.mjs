@@ -4986,15 +4986,26 @@ async function handle(req, deps) {
     const coins = Number(b && b.coins), pct = Number(b && b.pct);
     if (!Number.isInteger(coins) || coins < 100 || coins > 10000) return deny(400, "Choose 100 to 10,000 play Coins.");
     if (!ckNormMaxStakePct(pct)) return deny(400, "Choose a unit of 1%, 2%, 3%, 4%, or 5%.");
+    const uname = typeof (b && b.username) === "string" ? b.username.trim().replace(/^@/, "") : "";
+    if (!/^[A-Za-z0-9_]{3,12}$/.test(uname)) return deny(400, "Pick a username of 3 to 12 letters, numbers or underscores.");
+    if (/^(admin|administrator|court|courtkingz|courtkings|kingz|tiffany|tiffany_ai|mars|marscontrol|support|whop|claude|moderator|staff|owner|member|system|null|undefined)$/i.test(uname)) return deny(409, "That username is reserved. Try another.");
     const me = await memberOf(kv2, user, now);
+    const selfRaw = String(user.id).replace(/^ck:/, "");
+    if (!(me.welcomeSetup && me.welcomeSetup.done)) {
+      for (const [uid, other] of ckUsers) {
+        if (uid !== selfRaw && String(other.displayName || "").toLowerCase() === uname.toLowerCase()) return deny(409, "That username is taken. Try another.");
+      }
+    }
     if (me.welcomeSetup && me.welcomeSetup.done) return json2(200, { ok: true, already: true, sizing: sizingView(me) });
     if ((me.entries || []).length > 0 || me.settings.startBankroll !== MEMBER_START_BANKROLL) return deny(409, "Your play-Coin setup already exists. Change your unit % in Settings.");
     const rawId = String(user.id).replace(/^ck:/, "");
     const acct = ckUsers.get(rawId);
     if (acct) {
       acct.maxStakePct = pct;
+      if (!acct.profileSetupComplete) { acct.displayName = uname; acct.profileSetupComplete = true; }
       await ckSaveUser(acct);
     }
+    if (acct && acct.displayName === uname) await ckWriteProfileRecord(kv2, user, { displayName: uname, avatar: ckNormAvatar(acct.avatar), profileSetupComplete: true });
     const next = { ...me, settings: { ...me.settings, startBankroll: coins, unitPct: pct / 100, maxStakePct: pct }, welcomeSetup: { done: true, at: Number(now) || Date.now(), coins, pct } };
     await kv2.set(K.member(user.id), next);
     return json2(200, { ok: true, already: false, sizing: sizingView(next) });

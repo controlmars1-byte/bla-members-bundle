@@ -63,17 +63,17 @@ test("new member saves coins and unit once; idempotent; Settings % edit keeps th
   const s = await startServer();
   try {
     const u = await signup(s.origin, "ws1@example.com", "WS One");
-    for (const bad of [{ coins: 99, pct: 2 }, { coins: 10001, pct: 2 }, { coins: 500.5, pct: 2 }, { coins: 500, pct: 6 }, { coins: 500, pct: 0 }, {}]) {
+    for (const bad of [{ coins: 99, pct: 2 }, { coins: 10001, pct: 2 }, { coins: 500.5, pct: 2 }, { coins: 500, pct: 6 }, { coins: 500, pct: 0 }, {}].map((x) => ({ username: "Valid1", ...x })).concat([{ coins: 500, pct: 2 }, { coins: 500, pct: 2, username: "ab" }, { coins: 500, pct: 2, username: "has space" }, { coins: 500, pct: 2, username: "waytoolongname1" }])) {
       assert.equal((await post(s, u, "/api/account/welcome-setup", "POST", bad)).status, 400, JSON.stringify(bad));
     }
-    const ok = await post(s, u, "/api/account/welcome-setup", "POST", { coins: 500, pct: 2 });
+    const ok = await post(s, u, "/api/account/welcome-setup", "POST", { coins: 500, pct: 2, username: "WsOne" });
     assert.equal(ok.status, 200);
     const j = await ok.json();
     assert.equal(j.already, false);
     assert.equal(j.sizing.bankroll, 500);
     assert.equal(j.sizing.unit, 10);
     // 100 and 10,000 are inclusive; every percentage 1-5 is accepted (checked on fresh members below)
-    const again = await post(s, u, "/api/account/welcome-setup", "POST", { coins: 9000, pct: 5 });
+    const again = await post(s, u, "/api/account/welcome-setup", "POST", { coins: 9000, pct: 5, username: "Other" });
     assert.equal(again.status, 200);
     const aj = await again.json();
     assert.equal(aj.already, true);
@@ -88,13 +88,25 @@ test("new member saves coins and unit once; idempotent; Settings % edit keeps th
   } finally { await s.stop(); }
 });
 
+test("username: reserved and duplicate names are refused", async () => {
+  const s = await startServer();
+  try {
+    const a = await signup(s.origin, "un-a@example.com", "UN A");
+    const b = await signup(s.origin, "un-b@example.com", "UN B");
+    assert.equal((await post(s, a, "/api/account/welcome-setup", "POST", { coins: 500, pct: 2, username: "Admin" })).status, 409);
+    assert.equal((await post(s, a, "/api/account/welcome-setup", "POST", { coins: 500, pct: 2, username: "HoopKing" })).status, 200);
+    assert.equal((await post(s, b, "/api/account/welcome-setup", "POST", { coins: 500, pct: 2, username: "hoopking" })).status, 409);
+    assert.equal((await post(s, b, "/api/account/welcome-setup", "POST", { coins: 500, pct: 2, username: "HoopKing2" })).status, 200);
+  } finally { await s.stop(); }
+});
+
 test("bounds and every percentage choice, per member", async () => {
   const s = await startServer();
   try {
     const cases = [[100, 1, 1], [10000, 5, 500], [1000, 3, 30], [250, 4, 10]];
     for (const [i, [coins, pct, unit]] of cases.entries()) {
       const u = await signup(s.origin, `ws-b${i}@example.com`, "WS B" + i);
-      const r = await post(s, u, "/api/account/welcome-setup", "POST", { coins, pct });
+      const r = await post(s, u, "/api/account/welcome-setup", "POST", { coins, pct, username: "Bnd" + i });
       assert.equal(r.status, 200, `${coins}/${pct}`);
       const j = await r.json();
       assert.equal(j.sizing.bankroll, coins);
@@ -110,17 +122,17 @@ test("existing/customised accounts and signed-out callers are untouched", async 
     // An account whose bankroll was already set in Settings is not brand new.
     const set = await post(s, u, "/api/settings", "PUT", { startBankroll: 777 });
     assert.equal(set.status, 200);
-    const r = await post(s, u, "/api/account/welcome-setup", "POST", { coins: 5000, pct: 4 });
+    const r = await post(s, u, "/api/account/welcome-setup", "POST", { coins: 5000, pct: 4, username: "OldUser" });
     assert.equal(r.status, 409);
     const home = await (await fetch(s.origin + "/api/home", { headers: { cookie: u.cookie } })).json();
     assert.equal(home.sizing.bankroll, 777);
     // Member A's save never touches member B.
     const a = await signup(s.origin, "ws-a@example.com", "WS A");
     const b = await signup(s.origin, "ws-c@example.com", "WS C");
-    assert.equal((await post(s, a, "/api/account/welcome-setup", "POST", { coins: 2000, pct: 5 })).status, 200);
+    assert.equal((await post(s, a, "/api/account/welcome-setup", "POST", { coins: 2000, pct: 5, username: "AlphaA" })).status, 200);
     const hb = await (await fetch(s.origin + "/api/home", { headers: { cookie: b.cookie } })).json();
     assert.equal(hb.sizing.bankroll, 500);
-    const anon = await fetch(s.origin + "/api/account/welcome-setup", { method: "POST", headers: { origin: s.origin, "content-type": "application/json" }, body: JSON.stringify({ coins: 500, pct: 2 }) });
+    const anon = await fetch(s.origin + "/api/account/welcome-setup", { method: "POST", headers: { origin: s.origin, "content-type": "application/json" }, body: JSON.stringify({ coins: 500, pct: 2, username: "WsOne" }) });
     assert.ok([401, 403].includes(anon.status));
   } finally { await s.stop(); }
 });
