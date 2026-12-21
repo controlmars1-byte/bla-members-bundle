@@ -1529,11 +1529,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           )}
         </div>
 
-        <!-- 10. View Details & Save Player (Adds directly to Court Kings Bet Slip) -->
+        <!-- 10. Add to Slip (tapping the card itself opens the breakdown) -->
         <div class="cks-bcard-actions">
-          <button type="button" class="cks-btn cks-btn-touch" data-act="view-details" data-id="${esc(r.id)}">View Details</button>
-          <button type="button" class="cks-btn cks-btn-touch ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}">
-            ${inList ? '✓ Saved in Slip' : 'Save Player'}
+          <button type="button" class="cks-btn cks-btn-touch ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}" data-testid="ck-beginner-add-slip">
+            ${inList ? '✓ In Slip' : 'Add to Slip'}
           </button>
         </div>
       </article>
@@ -1545,7 +1544,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return `
         <div class="cks-card-box">
           <p class="cks-neu" style="margin:0;font-size:0.84rem;">
-            ${isBeginner ? 'Select View Details on any player card to explore their target line, last 10 games, playing time, opponent defence, and shot locations.' : 'Select any prop row to inspect its target line, last 10 appearances, 0–100 score math, half-court shot zones, pace impact, and official NBA season context.'}
+            ${isBeginner ? 'Tap any player card to explore their target line, last 10 games, playing time, opponent defence, and shot locations.' : 'Select any prop row to inspect its target line, last 10 appearances, 0–100 score math, half-court shot zones, pace impact, and official NBA season context.'}
           </p>
         </div>
       `;
