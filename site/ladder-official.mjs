@@ -109,9 +109,9 @@ export const CK_OFFICIAL_LADDER = {
       publishToMembers: true,
       legs: ["Jaylen Wells Over 2.5 Rebounds"],
       slipLegs: [
-        { player: "Jaylen Wells", market: "Rebounds", line: "Over 2.5", lineNum: 2.5, side: "over", odds: null },
+        { player: "Jaylen Wells", market: "Rebounds", line: "Over 2.5", lineNum: 2.5, side: "over", odds: 1.84 },
       ],
-      odds: null,
+      odds: 1.84,
       note: "Level 6 single: Jaylen Wells Over 2.5 Rebounds vs New Orleans (admin-approved pick). Odds 1.84 supplied by admin (not independently verified). Play Coins only.",
     },
   ],
