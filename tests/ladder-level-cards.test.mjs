@@ -102,7 +102,7 @@ test("challenge center and bot pages publish the transferred level cards", () =>
   const bot = readFileSync(join(ROOT, "site/bot.html"), "utf8");
   const cardsJs = readFileSync(join(ROOT, "site/gemini/level-cards.js"), "utf8");
   assert.match(challenge, /id="level-cards"/);
-  assert.match(challenge, /Rocket Ladder NFT Card Prizes/);
+  assert.match(challenge, /data-level-cards-grid/);
   assert.match(challenge, /\/gemini\/level-cards\.js/);
   assert.match(challenge, /CKLevelCards\.render\("level-cards", currentLevel/);
   assert.doesNotMatch(challenge, /sound-toggle/);
@@ -152,7 +152,7 @@ test("official Level 6 ladder API unlocks cards 1-6 and keeps 7-10 locked", asyn
 
     const page = await (await fetch(s.origin + "/challenge-center")).text();
     assert.match(page, /id="level-cards"/);
-    assert.match(page, /NFT Card/);
+    assert.match(page, /data-level-cards-grid/);
     assert.doesNotMatch(page, /id="step-pills"/);
     const botPage = await (await fetch(s.origin + "/bot")).text();
     assert.match(botPage, /tiffany-level-cards/);

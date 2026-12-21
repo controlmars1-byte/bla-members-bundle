@@ -289,9 +289,9 @@
     <!-- MAIN GRID: LEFT PANEL + 3D VIEWPORT -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
 
-      <!-- This picker previews a source and amount. It never starts or follows a ladder. -->
+      <!-- Pick a source and an amount, then Start Ladder Challenge joins at the ladder's current level. -->
       <aside class="lg:col-span-3 glass-card ladder-picker" aria-labelledby="ladder-picker-title" data-ladder-picker>
-        <h2 id="ladder-picker-title">Top 11 ladder leaderboard</h2>
+        <h2 id="ladder-picker-title">Top 10 ladder leaderboard</h2>
         <fieldset>
           <legend>Choose a source</legend>
           <div class="ladder-picker-options">
@@ -300,22 +300,21 @@
           </div>
         </fieldset>
         <div class="ladder-picker-member" data-ladder-member-field hidden>
-          <label for="ladder-top-member">Top 11 member</label>
+          <label for="ladder-top-member">Top 10 member</label>
           <select id="ladder-top-member" disabled>
             <option value="">Member rankings unavailable</option>
           </select>
         </div>
         <fieldset>
-          <legend>Amount (coins)</legend>
+          <legend>Amount</legend>
           <div class="ladder-picker-options ladder-picker-coins">
-            <label><input type="radio" name="ladder-view-coins" value="50" checked><span>50</span></label>
-            <label><input type="radio" name="ladder-view-coins" value="100"><span>100</span></label>
-            <label><input type="radio" name="ladder-view-coins" value="150"><span>150</span></label>
+            <label><input type="radio" name="ladder-view-coins" value="50" checked><span>$50</span></label>
+            <label><input type="radio" name="ladder-view-coins" value="100"><span>$100</span></label>
+            <label><input type="radio" name="ladder-view-coins" value="150"><span>$150</span></label>
           </div>
         </fieldset>
-        <p class="ladder-picker-note">Selection only. No coins are spent.</p>
-        <p class="ladder-picker-note" data-ladder-join-compare aria-live="polite"></p>
-        <details class="ladder-picker-note"><summary>Joining late — the rule</summary><p data-ladder-join-rule>Join at any time with 50, 100 or 150 coins. You start at the level the ladder is on that day, and your coins grow by each winning day's odds from the day you join. Earlier days you missed are not added, so a member who started at Level 1 has had more winning days multiply their coins. A bigger entry can help make up for joining late. Ladders joined after Level 1 are follow-only: no prizes or NFT cards. Cash out opens after 4 wins since you joined and pays your full total. Crowns: from Level 7 you hold crowns equal to your level (7, 8, 9); finish Level 10 to keep 10 crowns. Cashing out or losing keeps no crowns.</p></details>
+        <button type="button" id="ladder-start" class="btn-emerald w-full py-2 rounded-xl text-xs font-black uppercase" data-ladder-start>Start Ladder Challenge</button>
+        <p class="ladder-picker-note" data-ladder-start-status role="status" aria-live="polite"></p>
       </aside>
 
       <!-- CENTER MAIN VIEWPORT: THREE.JS 3D CANVAS -->
@@ -376,12 +375,6 @@
     </div>
 
     <section class="glass-card rounded-2xl p-4 ck-level-cards" id="level-cards" data-level-cards>
-      <div class="ck-level-cards-head">
-        <div>
-          <h2>Rocket Ladder NFT Card Prizes</h2>
-          <p>Each level unlocks one NFT Card. Levels 1–6 are unlocked on AI Tiffany’s Level 6 ladder. Only ladders started from Level 1 qualify for NFT Card prizes.</p>
-        </div>
-      </div>
       <div class="ck-level-cards-grid" data-level-cards-grid></div>
     </section>
 
@@ -1152,7 +1145,7 @@
 
       renderStepPills();
       renderLeaderboard();
-      if (window.CKLevelCards) window.CKLevelCards.render("level-cards", currentLevel, null, { eligible: true, title: "Rocket Ladder NFT Card Prizes" });
+      if (window.CKLevelCards) window.CKLevelCards.render("level-cards", currentLevel, null, { eligible: true, title: "" });
     }
 
     btnAutoplay?.addEventListener('click', startAutoPlay);

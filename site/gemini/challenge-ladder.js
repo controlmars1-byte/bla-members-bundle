@@ -27,6 +27,41 @@
     };
     picker.addEventListener("change", syncSource);
     syncSource();
+    const startBtn = picker.querySelector("[data-ladder-start]");
+    const startStatus = picker.querySelector("[data-ladder-start-status]");
+    const say = (text) => { if (startStatus) startStatus.textContent = text; };
+    const coinInputs = [...picker.querySelectorAll('[name="ladder-view-coins"]')];
+    let balance = null;
+    const syncAmounts = () => {
+      let checked = coinInputs.find((i) => i.checked);
+      for (const input of coinInputs) {
+        const short = balance != null && Number(input.value) > balance;
+        input.disabled = short;
+        input.closest("label").style.opacity = short ? "0.4" : "";
+      }
+      if (checked && checked.disabled) { const ok = coinInputs.find((i) => !i.disabled); if (ok) ok.checked = true; }
+      if (startBtn) startBtn.disabled = coinInputs.every((i) => i.disabled);
+    };
+    fetch("/api/blt", { credentials: "same-origin", cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((v) => {
+      if (v && v.account && Number.isFinite(Number(v.account.balance))) { balance = Number(v.account.balance); syncAmounts(); }
+    }).catch(() => {});
+    if (startBtn) startBtn.addEventListener("click", async () => {
+      const source = picker.querySelector('[name="ladder-view-source"]:checked');
+      const target = source && source.value === "member" ? (topMember && topMember.value) : "tiffany_ai";
+      if (!target) { say("Choose a member first."); return; }
+      const coins = Number((coinInputs.find((i) => i.checked) || {}).value);
+      startBtn.disabled = true;
+      say("Starting…");
+      try {
+        const res = await fetch("/api/ladder/follow", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ target, coins, autoPrepare: true }) });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) { say(j.error || "Could not start. Try again."); return; }
+        say(`Started at Level ${j.joinedAtLevel || ""} with $${Number(j.startCoins || coins)}.`);
+        if (balance != null) { balance = Math.max(0, balance - Number(j.startCoins || coins)); }
+        setTimeout(() => location.reload(), 900);
+      } catch (_) { say("Could not start. Try again."); }
+      finally { startBtn.disabled = false; syncAmounts(); }
+    });
   }
 
   function paintTopMembers(boards) {
@@ -35,7 +70,7 @@
     const rows = boards && boards.ladderLeaders;
     const ok = Array.isArray(rows);
     const ranked = ok ? rows.filter((row) => row && row.id && row.id !== "tiffany_ai" && !row.demo && row.displayName
-      && Number.isInteger(row.rank) && row.rank >= 1 && row.rank <= 11).sort((a, b) => a.rank - b.rank).slice(0, 11) : [];
+      && Number.isInteger(row.rank) && row.rank >= 1 && row.rank <= 10).sort((a, b) => a.rank - b.rank).slice(0, 10) : [];
     const placeholder = !ok ? "Member rankings unavailable" : ranked.length ? "Choose a member" : "No ranked members yet";
     topMember.replaceChildren(new Option(placeholder, ""));
     for (const row of ranked) topMember.add(new Option(`#${row.rank} · ${row.displayName}`, row.id));
