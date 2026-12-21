@@ -25,25 +25,66 @@ export function sizingLine(bankroll, unit) {
 
 // On a phone, Connect Phone opens the existing code-entry page (type the TV code).
 // On desktop it opens the TV page, which shows the short-lived QR and code for the phone to use.
+// Preview-only play-Coin setup. Nothing here is saved: persisting a bankroll or unit % is blocked on a rule decision.
+export const COIN_SETUP_MAX = 10000;
+export const UNIT_PCT_CHOICES = Object.freeze([1, 2, 3, 4, 5]);
+export function coinsPerUnit(coins, pct) {
+  const c = Number(coins), p = Number(pct);
+  if (!(Number.isFinite(c) && c > 0 && c <= COIN_SETUP_MAX && UNIT_PCT_CHOICES.includes(p))) return null;
+  return Math.round(c * p) / 100;
+}
+
+// Review-only research prompt for Grok, ChatGPT, Dot or Claude. No sportsbook, real money, logins or bet actions.
+export function reviewOnlyPrompt({ coins, pct } = {}) {
+  const unit = coinsPerUnit(coins, pct);
+  const sizing = unit == null
+    ? 'I will tell you my play-Coin bankroll and unit size when I start.'
+    : `My play-Coin bankroll is ${money(coins)} Coins and my unit preference is ${pct}%, which is ${money(unit)} Coins per unit.`;
+  return [
+    'You are a research assistant for COURT KINGZ, an NBA prop research site.',
+    'Use only verified NBA statistics (season, last 5, last 10, minutes, matchup). Never invent stats, odds or results.',
+    sizing + ' Coins are play-only: they cannot be bought, sold or cashed out and have no real-world value.',
+    'Review only. Explain the reasoning behind each prop I show you and what could make it wrong.',
+    'Do not place, suggest placing, or automate any bet. Do not ask for or store any password, login, account number or payment detail.',
+    'Past results do not predict future games.',
+  ].join('\n');
+}
+
 export function connectPhoneHref(isPhone) {
   return isPhone ? '/tv-connect' : '/live?tv=1';
 }
 
-export function welcomePopupHtml({ bankroll, unit, isPhone }) {
+export function welcomePopupHtml({ bankroll, unit, isPhone, step = 1 }) {
   const line = sizingLine(bankroll, unit);
-  return `
+  const head = `
     <div class="cks-wp-backdrop" data-act="welcome-skip"></div>
-    <section class="cks-wp ${isPhone ? 'is-sheet' : 'is-modal'}" role="dialog" aria-modal="true" aria-labelledby="cks-wp-title" data-testid="ck-welcome-popup">
-      <p class="ckx-eyebrow">WELCOME TO PROPS</p>
-      <h2 id="cks-wp-title">Set up your screens</h2>
-      <p class="cks-sub">Use Court Kingz on a TV with your phone as the remote.</p>
+    <section class="cks-wp ${isPhone ? 'is-sheet' : 'is-modal'}" role="dialog" aria-modal="true" aria-labelledby="cks-wp-title" data-testid="ck-welcome-popup" data-step="${step}">
+      <p class="ckx-eyebrow">WELCOME TO PROPS · STEP ${step} OF 2</p>`;
+  const skip = `<button type="button" class="cks-wp-skip" data-act="welcome-skip">Skip for now</button>
+      <p class="cks-sub cks-wp-foot">You can change all of this later in Settings.</p></section>`;
+  if (step === 1) {
+    return head + `
+      <h2 id="cks-wp-title">Copy this into your AI chat</h2>
+      <p class="cks-sub">Paste it into Grok, ChatGPT, Dot or Claude. Review-only research: no bets, no logins, play Coins only.</p>
+      <textarea readonly rows="8" data-wp-prompt data-testid="ck-welcome-prompt">${reviewOnlyPrompt({})}</textarea>
       <div class="cks-wp-actions">
-        <a class="cks-btn cks-wp-btn" href="/live?tv=1" data-act="welcome-go" data-testid="ck-welcome-tv">TV Mode</a>
-        <a class="cks-btn cks-wp-btn" href="${connectPhoneHref(isPhone)}" data-act="welcome-go" data-testid="ck-welcome-phone">Connect Phone</a>
+        <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-copy" data-testid="ck-welcome-copy">Copy prompt</button>
+        <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-next" data-testid="ck-welcome-next">Next: your details</button>
       </div>
-      ${isPhone ? '<p class="cks-sub">Connect Phone: enter the code shown on your TV.</p>' : ''}
-      ${line ? `<p class="cks-wp-size" data-testid="ck-welcome-size">${line} <a href="/settings">See your choices in Settings</a></p>` : ''}
-      <button type="button" class="cks-wp-skip" data-act="welcome-skip">Skip for now</button>
-      <p class="cks-sub cks-wp-foot">You can pair a TV any time from Settings.</p>
-    </section>`;
+      ` + skip;
+  }
+  return head + `
+      <h2 id="cks-wp-title">Your play-Coin details</h2>
+      <label class="cks-sub">Starting play Coins (10 to ${COIN_SETUP_MAX.toLocaleString('en-US')})
+        <input type="number" min="10" max="${COIN_SETUP_MAX}" value="500" data-wp-coins inputmode="numeric" data-testid="ck-welcome-coins">
+      </label>
+      <div class="cks-wp-pcts" role="group" aria-label="Unit percentage">${UNIT_PCT_CHOICES.map(p => `<button type="button" data-wp-pct="${p}" class="${p === 2 ? 'is-on' : ''}">${p}%</button>`).join('')}</div>
+      <p class="cks-wp-size" data-wp-result data-testid="ck-welcome-result"></p>
+      ${line ? `<p class="cks-sub" data-testid="ck-welcome-size">Your current setup: ${line}</p>` : ''}
+      <div class="cks-wp-actions">
+        <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-back">Back</button>
+        <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-done" data-testid="ck-welcome-done">Done</button>
+      </div>
+      <p class="cks-sub">Pair a TV later: <a href="/live?tv=1" data-act="welcome-go">TV Mode</a> · <a href="${connectPhoneHref(isPhone)}" data-act="welcome-go">Connect Phone</a></p>
+      ` + skip;
 }

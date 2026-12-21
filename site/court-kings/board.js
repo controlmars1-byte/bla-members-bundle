@@ -38,7 +38,7 @@ import {
   isOnboardingCompleted,
   setExperienceMode,
 } from '../foundations/experience-mode.js';
-import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml } from './welcome-popup.mjs?v=1';
+import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt } from './welcome-popup.mjs?v=3';
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
 import { partitionPregameTopGroup } from './top-group.mjs?v=consolidated-7';
 import { getCourtKingsSlipController } from './slip-drawer.js';
@@ -765,6 +765,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   welcomePopupEl.className = 'cks-root cks-wp-host';
   document.body.appendChild(welcomePopupEl);
   let welcomeOpen = false;
+  let welcomeStep = 1;
   const welcomeStore = () => { try { return window.localStorage; } catch { return null; } };
   const welcomeIsPhone = () => typeof window !== 'undefined' && window.innerWidth <= 760;
   function syncWelcomePopup() {
@@ -774,7 +775,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const ready = eligible || (state.welcomeAfterBanner && !guestVisitor() && !welcomeSeen(welcomeStore()));
     if (!ready || (!state.onboardingDone && !welcomeIsPhone())) return;
     welcomeOpen = true;
-    welcomePopupEl.innerHTML = welcomePopupHtml({ bankroll: state.bankroll, unit: state.unitStake, isPhone: welcomeIsPhone() });
+    welcomePopupEl.innerHTML = welcomePopupHtml({ bankroll: state.bankroll, unit: state.unitStake, isPhone: welcomeIsPhone(), step: welcomeStep });
+    welcomeRefresh();
   }
   function closeWelcomePopup() {
     markWelcomeSeen(welcomeStore());
@@ -784,8 +786,34 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   welcomePopupEl.addEventListener('click', ev => {
     const el = ev.target.closest('[data-act]');
     if (!el) return;
-    if (el.dataset.act === 'welcome-skip') { ev.preventDefault(); closeWelcomePopup(); }
+    const act = el.dataset.act;
+    if (act === 'welcome-skip' || act === 'welcome-done') { ev.preventDefault(); welcomeStep = 1; closeWelcomePopup(); }
+    if (act === 'welcome-next' || act === 'welcome-back') {
+      ev.preventDefault();
+      welcomeStep = act === 'welcome-next' ? 2 : 1;
+      welcomePopupEl.innerHTML = welcomePopupHtml({ bankroll: state.bankroll, unit: state.unitStake, isPhone: welcomeIsPhone(), step: welcomeStep });
+      welcomeRefresh();
+    }
     if (el.dataset.act === 'welcome-go') markWelcomeSeen(welcomeStore());
+  });
+  // Preview calculator + prompt: reads inputs only, never saves anything.
+  const welcomeRefresh = () => {
+    const coins = welcomePopupEl.querySelector('[data-wp-coins]')?.value;
+    const pct = Number(welcomePopupEl.querySelector('[data-wp-pct].is-on')?.dataset.wpPct);
+    const unit = coinsPerUnit(coins, pct);
+    const out = welcomePopupEl.querySelector('[data-wp-result]');
+    if (out) out.textContent = unit == null ? 'Enter 10 to 10,000 play Coins.' : `${pct}% of ${Number(coins).toLocaleString('en-US')} play Coins = ${unit.toLocaleString('en-US')} play Coins per unit`;
+    const ta = welcomePopupEl.querySelector('[data-wp-prompt]');
+    if (ta) ta.value = reviewOnlyPrompt({ coins, pct });
+  };
+  welcomePopupEl.addEventListener('input', welcomeRefresh);
+  welcomePopupEl.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-wp-pct]');
+    if (b) { welcomePopupEl.querySelectorAll('[data-wp-pct]').forEach(x => x.classList.toggle('is-on', x === b)); welcomeRefresh(); }
+    if (ev.target.closest('[data-act="welcome-copy"]')) {
+      const t = welcomePopupEl.querySelector('[data-wp-prompt]')?.value || '';
+      try { navigator.clipboard?.writeText(t); } catch {}
+    }
   });
   root.replaceChildren(welcomeEl, headerEl, bodyEl);
   container.replaceChildren(root);

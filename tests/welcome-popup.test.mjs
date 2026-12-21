@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { welcomeEligible, welcomeSeen, markWelcomeSeen, sizingLine, connectPhoneHref, welcomePopupHtml, WELCOME_SEEN_KEY } from "../site/court-kings/welcome-popup.mjs";
+import { coinsPerUnit, reviewOnlyPrompt, COIN_SETUP_MAX, UNIT_PCT_CHOICES, welcomeEligible, welcomeSeen, markWelcomeSeen, sizingLine, connectPhoneHref, welcomePopupHtml, WELCOME_SEEN_KEY } from "../site/court-kings/welcome-popup.mjs";
 
 const mem = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 
@@ -29,14 +29,41 @@ test("phone enters the TV code; desktop shows the TV page with the QR", () => {
   assert.equal(connectPhoneHref(false), "/live?tv=1");
 });
 
-test("popup offers TV Mode, Connect Phone and Skip; no QR, no settings saved", () => {
-  const html = welcomePopupHtml({ bankroll: 500, unit: 10, isPhone: true });
-  for (const t of ["TV Mode", "Connect Phone", "Skip for now", "is-sheet", "enter the code shown on your TV"]) assert.ok(html.includes(t), t);
-  assert.doesNotMatch(html, /<img|<canvas|qr/i);
-  assert.match(welcomePopupHtml({ bankroll: 500, unit: 10, isPhone: false }), /is-modal/);
+test("two steps: copy prompt, then details; Skip on both; no QR", () => {
+  const one = welcomePopupHtml({ bankroll: 500, unit: 10, isPhone: true, step: 1 });
+  for (const t of ["STEP 1 OF 2", "Copy this into your AI chat", "Copy prompt", "Next: your details", "Skip for now", "is-sheet"]) assert.ok(one.includes(t), t);
+  const two = welcomePopupHtml({ bankroll: 500, unit: 10, isPhone: false, step: 2 });
+  for (const t of ["STEP 2 OF 2", "Your play-Coin details", "10,000", "Done", "Skip for now", "is-modal", 'href="/live?tv=1"']) assert.ok(two.includes(t), t);
+  assert.match(welcomePopupHtml({ isPhone: true, step: 2 }), /href="\/tv-connect"/);
+  assert.doesNotMatch(one + two, /<img|<canvas|qr/i);
 });
 
 test("settings keeps a permanent pairing shortcut", async () => {
   const html = await readFile(new URL("../site/settings.html", import.meta.url), "utf8");
   assert.match(html, /settings-tv-pairing[\s\S]*href="\/live\?tv=1"[\s\S]*href="\/tv-connect"/);
+});
+
+test("preview math with synthetic values: 1-5% of up to 10,000; nothing out of range", () => {
+  assert.equal(COIN_SETUP_MAX, 10000);
+  assert.deepEqual(UNIT_PCT_CHOICES, [1, 2, 3, 4, 5]);
+  assert.equal(coinsPerUnit(500, 1), 5);
+  assert.equal(coinsPerUnit(10000, 5), 500);
+  assert.equal(coinsPerUnit(333, 3), 9.99);
+  assert.equal(coinsPerUnit(10001, 2), null);
+  assert.equal(coinsPerUnit(0, 2), null);
+  assert.equal(coinsPerUnit(500, 6), null);
+});
+
+test("prompt is review-only: no sportsbook, real money, logins or bet actions", () => {
+  const t = reviewOnlyPrompt({ coins: 500, pct: 2 });
+  assert.match(t, /10 Coins per unit/);
+  assert.match(t, /Do not place, suggest placing, or automate any bet/);
+  assert.match(t, /no real-world value/);
+  assert.doesNotMatch(t, /sportsbook|deposit|wager with/i);
+});
+
+test("popup preview saves nothing", async () => {
+  const board = await readFile(new URL("../site/court-kings/board.js", import.meta.url), "utf8");
+  const start = board.indexOf("function syncWelcomePopup"), end = board.indexOf("function closeWelcomePopup");
+  assert.doesNotMatch(board.slice(start, end), /apiJson|fetch\(|setItem/);
 });

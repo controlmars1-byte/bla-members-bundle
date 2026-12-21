@@ -6601,3 +6601,10 @@ html .cks-table .cks-prop-line,
 .cks-wp-size{font-size:.9rem;color:#cfe3d8;margin:10px 0}
 .cks-wp-skip{background:none;border:0;color:#9fb8aa;text-decoration:underline;cursor:pointer;min-height:44px;padding:0}
 .cks-wp-foot{font-size:.8rem;margin:4px 0 0}
+
+.cks-wp-card{border:1px solid #1f3a2b;border-radius:12px;padding:10px 12px;margin:8px 0}
+.cks-wp-card summary{cursor:pointer;font-weight:700;min-height:32px}
+.cks-wp-card input,.cks-wp-card textarea{width:100%;background:#0b1a12;color:#f4f7f5;border:1px solid #1f3a2b;border-radius:10px;padding:8px;margin-top:4px}
+.cks-wp-pcts{display:flex;gap:6px;margin:8px 0}
+.cks-wp-pcts button{flex:1;min-height:40px;border-radius:10px;border:1px solid #1f3a2b;background:#0b1a12;color:#f4f7f5;font-weight:800}
+.cks-wp-pcts button.is-on{background:#1fa463;border-color:#1fa463}
