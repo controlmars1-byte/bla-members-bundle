@@ -315,6 +315,20 @@ function stableTieBreak(a, b) {
  * Filters and ranks the active board twice (without pace and with pace) using unrounded scores
  * to produce exact counterfactual Rank Delta on the currently active filtered view.
  */
+// Cushion: the player's average over his last 5 games beats the line by at least 15%
+// (Overs: avg >= line x 1.15; Unders: avg <= line x 0.85). Needs 3+ games with a stat; missing data fails closed.
+export const CUSHION_PCT = 15;
+export function evaluateCushion(row) {
+  const line = typeof row?.line === 'number' ? row.line : Number(row?.line);
+  const logs = Array.isArray(row?.logs) ? row.logs.slice(0, 5) : [];
+  const vals = logs.map(g => g?.stat).filter(v => typeof v === 'number' && Number.isFinite(v));
+  if (!Number.isFinite(line) || line <= 0 || vals.length < 3) return { available: false, ok: false, avg: null, games: vals.length };
+  const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const side = String(row?.side || 'over').toLowerCase();
+  const ok = side === 'under' ? avg <= line * (1 - CUSHION_PCT / 100) : avg >= line * (1 + CUSHION_PCT / 100);
+  return { available: true, ok, avg: round1(avg), games: vals.length };
+}
+
 export function rankCourtKingsBoard(rows, options = {}) {
   const {
     includePace = true,
@@ -332,6 +346,7 @@ export function rankCourtKingsBoard(rows, options = {}) {
     zones = false,
     only = false,
     form = false,
+    cushion = false,
     full = false,
     idsOnly = null,
   } = options;
@@ -366,6 +381,7 @@ export function rankCourtKingsBoard(rows, options = {}) {
     if (zones && !(b.zonesAvailable && b.zonePts > 0.05)) return false;
     if (only && (r.questionable || r.availability === 'Q' || r.availability === 'D')) return false;
     if (form && !(typeof r.hitPct === 'number' && r.hitPct >= 60)) return false;
+    if (cushion && !evaluateCushion(r).ok) return false;
     if (full && !(r.sampleSize >= 10)) return false;
     return true;
   });

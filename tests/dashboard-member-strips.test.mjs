@@ -41,7 +41,7 @@ test("board.js keeps guests on Rankings and ignores member-only strip actions", 
   assert.match(board, /function guestVisitor\(\)/);
   assert.match(board, /classList.contains\('ck-guest'\) \|\| !html.classList.contains\('ck-auth-on'\)/);
   assert.match(board, /GUEST_BLOCKED_VIEWS = new Set\(\['movers', 'mylist', 'watchlist'\]\)/);
-  assert.match(board, /GUEST_BLOCKED_QS = new Set\(\['leaders', 'minutes_up', 'threes', 'form', 'defense', 'saved'\]\)/);
+  assert.match(board, /GUEST_BLOCKED_QS = new Set\(\['leaders', 'cushion', 'minutes_up', 'threes', 'form', 'defense', 'saved'\]\)/);
   assert.match(board, /function clampGuestBoardState\(\)/);
   assert.match(board, /state.view = 'rankings'/);
   assert.match(board, /if \(guestVisitor\(\) && GUEST_BLOCKED_QS.has\(el.dataset.qs\)\) return;/);
