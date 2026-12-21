@@ -7537,7 +7537,8 @@ async function servePublicPage(req, res, head) {
   if (clean === "/challenge-center") {
     return serveStatic("/challenge-center.html", req, res, head);
   }
-  if (clean === "/leaderboard") {
+  if (clean === "/leaders") return redirectPublic(res, "/leaderboard");
+  if (clean === "/leaderboard" || clean === "/leaderboard.html") {
     return serveStatic("/leaderboard.html", req, res, head);
   }
   if (clean === "/bot") {

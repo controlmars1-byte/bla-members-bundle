@@ -51,6 +51,10 @@ html.ck-guest [data-view="live-alerts"],
 html.ck-guest [data-view="ai-watching"],
 html.ck-guest .ckx-backdrop,
 html.ck-guest .ckx-dialog,
+html.ck-guest #ck-global-slip-host,
+html.ck-guest .cks-slip-host,
+html.ck-guest .cks-slip-fab,
+html.ck-guest [data-testid="ck-slip-fab"],
 html:not(.ck-auth-on) .cks-quickstart,
 html:not(.ck-auth-on) .cks-nav-list,
 html.ck-guest .cks-quickstart,
@@ -140,12 +144,12 @@ html [data-public-notify-toggle] {
   padding: 18px;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(18, 24, 36, 0.78);
+  background: rgba(15, 27, 23, 0.78);
   color: #f7f8fb;
 }
 .ck-public-boards-kicker {
   margin: 0 0 6px;
-  color: #f0b24a;
+  color: #f59e0b;
   letter-spacing: 0.12em;
   font-size: 12px;
 }
@@ -161,7 +165,7 @@ html [data-public-notify-toggle] {
   color: #fff;
   cursor: pointer;
 }
-.ck-public-board-tabs button.is-on { background: linear-gradient(90deg, #f9d423, #f06423); border-color: transparent; color: #1a1208; }
+.ck-public-board-tabs button.is-on { background: linear-gradient(90deg, #f59e0b, #34d399); border-color: transparent; color: #052e16; }
 .ck-public-board-panel ol { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .ck-public-board-panel li {
   display: flex;

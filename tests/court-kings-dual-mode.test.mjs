@@ -338,11 +338,12 @@ test('Mathematical equivalence: shared engine produces identical eligible player
   }
 });
 
-test('UI & stylesheet invariants: ck-prism.css linked last after header-fit.css, zero sidebar inner scrollbar, Role Rising green & Role Falling red, propline box first in breakdown', () => {
+test('UI & stylesheet invariants: ck-prism.css linked after header-fit.css, Emerald props skin last, zero sidebar inner scrollbar, Role Rising green & Role Falling red, propline box first in breakdown', () => {
   const indexHtml = readFileSync(join(ROOT, 'site/index.html'), 'utf8');
   const stylesheetHrefs = [...indexHtml.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map(m => m[1]);
-  assert.equal(stylesheetHrefs.at(-2), '/foundations/header-fit.css', 'header-fit.css precedes Prism Court drop-in theme');
-  assert.equal(stylesheetHrefs.at(-1).split('?')[0], '/theme/ck-prism.css', 'ck-prism.css must remain the final stylesheet');
+  assert.ok(stylesheetHrefs.indexOf('/foundations/header-fit.css') < stylesheetHrefs.indexOf('/theme/ck-prism.css'), 'header-fit.css precedes Prism Court drop-in theme');
+  assert.ok(stylesheetHrefs.indexOf('/court-kings/gemini-props.css') < stylesheetHrefs.indexOf('/theme/ck-prism.css'), 'Emerald props skin stays linked before Prism');
+  assert.equal(stylesheetHrefs.at(-1).split('?')[0], '/theme/ck-prism.css', 'ck-prism.css remains the final stylesheet');
 
   const boardCss = readFileSync(join(ROOT, 'site/court-kings/board.css'), 'utf8');
   // Sidebar Filters & sorting has no inner scrollbar

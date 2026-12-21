@@ -6,10 +6,12 @@
   const PUBLIC = {
     "/props": "#/?member=court-kings",
     "/dashboard": "#/?member=court-kings",
-    "/challenge-center": "#/?member=ladder",
     "/hub": "#/?member=forums",
+    "/leaderboard": "#/?member=leaderboard",
+    "/leaders": "#/?member=leaderboard",
   };
   const AUTH = PATH === "/sign-in" || PATH === "/signup" || PATH === "/login";
+  if (PATH === "/challenge-center") return;
   const CHALLENGE_HASH = /(?:^|[?#&])member=(ladder|challenges|three-point-made|one-way-middling)(?:&|$)/;
   if ((PATH === "/dashboard" || PATH === "/hub" || PATH === "/app") && CHALLENGE_HASH.test(location.hash || "")) {
     location.replace("/challenge-center");
@@ -34,6 +36,10 @@
   if (!PUBLIC[PATH] && PATH !== "/settings" && !AUTH) return;
   if (PATH === "/props") {
     location.replace("/dashboard#/?member=court-kings");
+    return;
+  }
+  if (PATH === "/leaders") {
+    location.replace("/leaderboard");
     return;
   }
 
@@ -96,7 +102,7 @@
     nav.className = "ck-public-nav ck-site-nav";
     nav.innerHTML = `
       <a class="ck-public-brand ck-site-brand" href="/">
-        <img src="/brand/ck-logo.png" alt="" width="28" height="28" />
+        <img class="ck-logo" src="/brand/ck-logo.png" alt="" width="30" height="31" />
         COURT KINGZ
       </a>
       <nav aria-label="Primary">
@@ -116,7 +122,7 @@
       </div>`;
     document.body.prepend(nav);
     const hash = location.hash || "";
-    const current = PATH === "/challenge-center" ? "challenge" : PATH === "/leaderboard" ? "leaderboard" : PATH === "/bot" ? "bot" : PATH === "/hub" ? "hub" : PATH === "/dashboard" && /member=court-kings/.test(hash) ? "props" : AUTH ? "" : PATH === "/dashboard" ? "props" : "home";
+    const current = PATH === "/challenge-center" ? "challenge" : PATH === "/leaderboard" || PATH === "/leaders" || /member=leaderboard/.test(hash) ? "leaderboard" : PATH === "/bot" ? "bot" : PATH === "/hub" ? "hub" : PATH === "/dashboard" && /member=court-kings/.test(hash) ? "props" : AUTH ? "" : PATH === "/dashboard" ? "props" : "home";
     nav.querySelector(`[data-nav="${current}"]`)?.classList.add("is-on");
     document.querySelectorAll("[data-public-signed-out]").forEach((el) => { el.hidden = signedIn; });
     document.querySelectorAll("[data-public-signed-in]").forEach((el) => { el.hidden = !signedIn; });
@@ -146,6 +152,8 @@
 
   function hideGuestNode(el) {
     if (!el) return;
+    if (el.hidden && el.style.getPropertyValue("display") === "none") return;
+    el.hidden = true;
     el.setAttribute("hidden", "");
     el.style.setProperty("display", "none", "important");
   }
@@ -156,9 +164,7 @@
     document.querySelectorAll("[data-act='toggle-list'], [data-act='toggle-slip'], [data-testid='ck-board-slip-btn'], [data-view='mylist'], [data-qs='saved'], .cks-dock, .cks-coin-tag, [data-act='open-coins'], [data-act='stake-coins-single'], [data-act='stake-coins-multi']").forEach(hideGuestNode);
     document.querySelectorAll(".cks-quickstart, .cks-nav-list").forEach(hideGuestNode);
     document.querySelectorAll("[data-testid='live-alerts'], [data-testid='live-alerts-feed'], [data-box='ai-watching'], [data-view='live-alerts'], [data-view='ai-watching']").forEach(hideGuestNode);
-    document.querySelectorAll(".rk-legs, .rk-slip-l, .rk-slip ul, .lad-card .lad-sub").forEach((el) => {
-      el.setAttribute("hidden", "");
-    });
+    document.querySelectorAll(".rk-legs, .rk-slip-l, .rk-slip ul, .lad-card .lad-sub").forEach(hideGuestNode);
     document.querySelectorAll("[data-testid='ladder-row']").forEach((row) => {
       const sum = row.querySelector(".lad-card-sum");
       if (!sum || sum.dataset.ckPublic === "1") return;
@@ -176,12 +182,15 @@
       if (/AI Watching/i.test(el.textContent || "")) hideGuestNode(el);
     });
     document.querySelectorAll('[data-testid="ck-welcome-modal"], .ckx-backdrop').forEach((el) => el.remove());
-    document.querySelector('[data-act="onboarding-skip"]')?.click();
+    if (!document.documentElement.dataset.ckOnboardingSkipped) {
+      const skip = document.querySelector('[data-act="onboarding-skip"]');
+      if (skip) {
+        document.documentElement.dataset.ckOnboardingSkipped = "1";
+        skip.click();
+      }
+    }
     document.querySelectorAll("button, a").forEach((el) => {
-      if (/Bet Slip/i.test((el.textContent || "").trim())) el.hidden = true;
-    });
-    document.querySelectorAll(".cks-slip-host, .cks-slip-fab, [data-testid='ck-slip-fab']").forEach((el) => {
-      el.hidden = true;
+      if (/Bet Slip/i.test((el.textContent || "").trim())) hideGuestNode(el);
     });
   }
 

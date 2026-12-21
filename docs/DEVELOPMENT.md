@@ -260,6 +260,15 @@ Last updated: 20 Dec 2026 (Landing-page sign-in and register, control modes, Mon
 
 - The four landing feature cards (`10-Level Ladder Challenge`, `Live NBA Leaderboard`, `Trophy Room & Legendary Vault`, `Top Prop Results`) now show only the icon and title. The description paragraphs and bottom arrow rows are removed, with tighter padding so the cards stay compact.
 
+## Gemini landing, Challenge Center, and Props dashboard — 19 Dec 2026
+
+- `/` serves Tiffany’s Gemini landing page: `RULE THE COURT. EVERY COURT HAS A KING.`, Three.js r170 hero arena, 10-level tier preview, four feature cards, Top 5 leaderboard, Grand Prize banner, and footer. Shared nav stays `Home`, `Props`, `Challenge Center`, `The Hub`, and `Sign In` / `Sign Out`. The wallet pill is signed-in only.
+- `/challenge-center` serves Tiffany’s Gemini NBA Ladder UI with the Three.js r170 10-level basketball arena, Ladder Status panel, and shared Court Kingz top nav. The Leaderboard tab shows the public `Live NBA Leaderboard` heading, `10-Level Ladder Rankings` table, and the 3D basketball ladder climb directly under that ranked table. Chosen props, Coins, balance, and member-only actions stay behind `/sign-in`.
+- `/dashboard` and `/dashboard#/?member=court-kings` keep the live Court Kingz Prop Stats board. The default selectable style is `Emerald & Gold Glass`, using Tiffany’s Gemini Props Dashboard: dark emerald-and-gold glass panels, game filter strip, props table, player breakdown with Last 10 hit-rate chart, and the member Bet Slip drawer. Arena, Pro, Glass, Neon, Prism Court 3D, Classic Styles, and Black & Gold stay selectable.
+- The Leaders page (`Leaders` in the sidebar, `/leaderboard`, and `/dashboard#/?member=leaderboard`) shows the public `Live NBA Leaderboard` heading, `10-Level Ladder Rankings` table, and Gemini emerald-and-gold glass styling. `/leaderboard` is a public page with the shared Court Kingz nav.
+- Site headers use Tiffany’s Court Kingz logo at `/brand/ck-logo.png`.
+- The Home hero no longer shows `Free Prop Stats, Ladder Challenge leaderboards, and AI Watching levels.` or `Tiffany AI 2-leg parlays unlock at $9.99/mo after you sign in.`
+
 ## Guest Props gates and 3D helper removal — 19 Dec 2026
 
 - The Court Kingz Prop Stats Category section no longer shows the dashed helper box that asked visitors to pick a 3D category tab. The 3D tabs, Top 50 leaderboard, and specialist filters still appear after a category is selected.
@@ -270,11 +279,11 @@ Last updated: 20 Dec 2026 (Landing-page sign-in and register, control modes, Mon
 
 - `/`, `/home`, and `/landing` always serve the public Court Kingz landing page (`site/landing.html`), including for signed-in members.
 - Public top nav for guests is `Home` (`/`), `Props` (`/dashboard#/?member=court-kings`), `Challenge Center` (`/challenge-center`), `Leaderboard` (`/leaderboard`), `Bot` (`/bot`), and `The Hub` (`/hub`). Signed-in members keep those member tabs and do not see `Home`. Settings is not in the public top nav. Logged-out visitors see `Sign In` (`/sign-in`).
-- `/dashboard` and `/dashboard#/?member=court-kings` now require a signed-in member or admin session. Logged-out visits return `302` to `/sign-in`. `/props` also redirects signed-out visitors to `/sign-in`. `/challenge-center` opens the existing Ladder Challenge page (`#/?member=ladder`). `/hub` opens the existing Hub / Forums page (`#/?member=forums`).
+- `/dashboard` and `/dashboard#/?member=court-kings` now require a signed-in member or admin session. Logged-out visits return `302` to `/sign-in`. `/props` also redirects signed-out visitors to `/sign-in`. `/challenge-center` opens the Gemini 3D NBA Ladder Challenge. `/hub` opens the existing Hub / Forums page (`#/?member=forums`).
 - `/settings` is member-only: logged-out visits go to `/sign-in`. Signed-in visits open Settings on `/dashboard`. `/app` stays signed-in only.
 - Logged-out visitors can view the public Prop Stats list, public Challenge Center leaderboards, and The Hub. They do not see the My Progress box, Add to Slip / slip features, Coins, Bankroll, Settings, the notification bell, or any AI Watching picks, bets, levels, cards, badges, or feeds. `GET /api/public/challenge` returns Ladder Challenge and member rocket levels only. Public Prop Stats strips AI Watching sources. Coins, Bankroll, research, rocket member data, and notifications stay signed-in.
-- The landing page is a single-screen athletic poster: uppercase public nav, a three-line `MASTER / THE ART OF / NBA PROPS` hero, and at most one compact Free `$0` vs Tiffany AI `$9.99` / month strip plus a one-line footer.
-- `site/theme/ck-ground.css` is the shared Court Kingz theme for Home, Props, Challenge Center, The Hub, Sign In, and Sign Up: charcoal/obsidian surfaces, basketball orange `#F06423`, championship gold `#F9D423`, hairline borders, and the same uppercase top nav. Settings stays inside the signed-in dashboard only.
+- The landing page is Tiffany’s Gemini home: `RULE THE COURT. EVERY COURT HAS A KING.`, the Court Kingz logo, and the shared public nav. Props in that nav opens `/dashboard#/?member=court-kings`.
+- `site/theme/ck-ground.css` is the shared Court Kingz theme for Home, Props, Challenge Center, The Hub, Sign In, and Sign Up: emerald-obsidian surfaces, emerald `#34d399`, championship gold `#f59e0b`, glass cards, and the same uppercase top nav. Settings stays inside the signed-in dashboard only.
 - Login, signup, and logout accept `Origin` from `https://court-kingz.com`, `https://www.court-kingz.com`, `https://bla-members-backup.onrender.com`, every comma-separated `SITE_ORIGIN`, and the same HTTPS host from `X-Forwarded-Host` or `Host` behind Render.
 
 ## Native accounts and PostgreSQL user state — 19 Dec 2026
