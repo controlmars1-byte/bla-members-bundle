@@ -102,6 +102,18 @@ export const CK_OFFICIAL_LADDER = {
       odds: 1.56,
       note: "Level 5 single. Dyson Daniels 8+ Rebounds at 1.56. Daniels 9 rebounds in Hawks 99-91 win over Orlando (Sun 20 Dec AEDT). Confirmed HIT.",
     },
+    {
+      day: 6,
+      date: "2026-12-22",
+      game: "MEM vs NOP",
+      publishToMembers: true,
+      legs: ["Jaylen Wells Over 2.5 Rebounds"],
+      slipLegs: [
+        { player: "Jaylen Wells", market: "Rebounds", line: "Over 2.5", lineNum: 2.5, side: "over", odds: null },
+      ],
+      odds: null,
+      note: "Level 6 single: Jaylen Wells Over 2.5 Rebounds vs New Orleans (admin-approved pick). Odds 1.84 supplied by admin (not independently verified). Play Coins only.",
+    },
   ],
 };
 
