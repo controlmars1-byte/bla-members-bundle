@@ -456,7 +456,24 @@
     boot();
   }
 
+  async function loadAlerts() {
+    const host=document.getElementById('member-alert-list');if(!host)return;
+    const response=await api('/api/bot/alerts');
+    host.replaceChildren();
+    if(!response.ok){host.textContent=response.status===401?'Sign in to see alerts':'Alerts unavailable';return;}
+    for(const a of response.json.alerts||[]) {
+      const card=document.createElement('article'), text=document.createElement('p'), accept=document.createElement('button');
+      text.textContent=[a.player,a.prop,a.line,a.odds!=null?'Odds '+a.odds:null,a.stake!=null?a.stake+' '+a.stakeUnit:'Stake not posted'].filter(Boolean).join(' · ');
+      const msg=document.createElement('p');
+      msg.textContent=a.accepted?'Accepted for review':'Your bet is ready, waiting for you to press Accept';
+      accept.type='button';accept.className='btn-emerald px-3 py-2 rounded-xl';accept.textContent='Accept';accept.disabled=a.accepted;
+      accept.onclick=async()=>{accept.disabled=true;const res=await api('/api/ladder/follow','POST',{action:'accept-alert',id:a.id});msg.textContent=res.ok?'Accepted for review. No bet placed.':res.json?.error||'Could not accept';if(!res.ok)accept.disabled=false;};
+      card.append(text,msg,accept);host.append(card);
+    }
+    if(!host.childElementCount)host.textContent='No new picks.';
+  }
   async function boot() {
+    loadAlerts().catch(()=>{});
     const data = await api("/api/bot-hub");
     if (data.ok) paintTiffany(data.json.tiffany || {});
     const boards = await api("/api/public/leaderboards");
