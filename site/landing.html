@@ -427,6 +427,8 @@
       border: 1px solid rgba(52, 211, 153, 0.2);
     }
 
+    .ck-acc-prompt { width: 100%; text-align: left; }
+    .ck-acc-prompt .ai-prep-prompt { max-height: 180px; }
     .ai-prep-prompt {
       width: 100%;
       min-height: 148px;
@@ -728,51 +730,6 @@
             </div>
           </div>
 
-          <div class="mt-5 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3.5 sm:p-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2.5">
-              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                Paste into Grok, ChatGPT, Dot, or Claude
-              </div>
-              <button type="button" class="btn-emerald px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider w-full sm:w-auto" data-copy-prompt>
-                Copy Prompt
-              </button>
-            </div>
-            <textarea id="ai-bet-prompt" class="ai-prep-prompt rounded-xl px-3 py-3" readonly spellcheck="false" aria-label="COURT KINGZ AI bet-prep prompt">You are my COURT KINGZ AI bet-prep assistant. Prepare my bets for any sportsbook worldwide. Do not place any bet.
-
-We recommend using Dot — a free AI agent run by ChatGPT that can log into your browser, check live odds, and get your bet slips ready for you to confirm and place manually (it can't place bets itself, and it's free to use).
-
-Ask me to turn notifications on.
-
-ONBOARDING AND LOGIN
-Ask me: "What sportsbook / betting company do you use?"
-After I answer, give me the login link for that sportsbook and ask me to log in.
-
-Whenever authentication is needed, send me back to the login that applies:
-- COURT KINGZ login: https://court-kingz.com/sign-in
-- My chosen sportsbook login
-
-Persistent login: once I am logged in, keep me permanently logged in. Never close my sportsbook tab or browser session. Never log me out unless I explicitly click Log Out.
-
-Logout recovery: if I press Log Out, or my session ever logs out, immediately notify me that I have been logged out and need to log back in. Send me the browser / login link right in this chat so I can sign straight back in.
-
-BET PREP
-If COURT KINGZ auto-copy is on, check my COURT KINGZ AI picks. If auto-copy is off, use only the picks I give you.
-
-Watch for when the COURT KINGZ AI agent posts its bets.
-
-On my logged-in sportsbook account, build those bets into my bet slip with stakes calculated and ready. Never click Place Bet.
-
-Send me an alert notification right away so I only have to review and accept/place the bet.
-
-STAKING
-Use my chosen stake. If I have not chosen a stake, follow the Light (Conservative) 2%–4% bankroll formula unless I tell you otherwise. Never raise the stake on your own.
-
-ROCKET LADDER
-If the pick is for the Rocket Ladder: one pick a day, 1-leg single or 2-leg combined altered-lines parlay max, minimum combined odds of $1.50. Virtual coins have no cash value.
-
-MANUAL CONFIRMATION
-Stop before placing the bet. Show me the full slip so I can review and confirm it myself. Never place, submit, or confirm a bet for me.</textarea>
-          </div>
         </div>
       </div>
     </section>
@@ -868,6 +825,52 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
                   </div>
                   <p class="ck-acc-whop-note" hidden>All sign-in options authenticate securely through Whop</p>
                   <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
+                  <!-- AI bet-prep prompt moved under Sign in with Whop (owner request, 21 Dec 2026). -->
+                  <div class="ck-acc-prompt mt-4 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3" data-testid="account-ai-prompt">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2.5">
+                      <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                        Paste into Grok, ChatGPT, Dot, or Claude
+                      </div>
+                      <button type="button" class="btn-emerald px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider w-full sm:w-auto" data-copy-prompt>
+                        Copy Prompt
+                      </button>
+                    </div>
+            <textarea id="ai-bet-prompt" class="ai-prep-prompt rounded-xl px-3 py-3" readonly spellcheck="false" aria-label="COURT KINGZ AI bet-prep prompt">You are my COURT KINGZ AI bet-prep assistant. Prepare my bets for any sportsbook worldwide. Do not place any bet.
+
+We recommend using Dot — a free AI agent run by ChatGPT that can log into your browser, check live odds, and get your bet slips ready for you to confirm and place manually (it can't place bets itself, and it's free to use).
+
+Ask me to turn notifications on.
+
+ONBOARDING AND LOGIN
+Ask me: "What sportsbook / betting company do you use?"
+After I answer, give me the login link for that sportsbook and ask me to log in.
+
+Whenever authentication is needed, send me back to the login that applies:
+- COURT KINGZ login: https://court-kingz.com/sign-in
+- My chosen sportsbook login
+
+Persistent login: once I am logged in, keep me permanently logged in. Never close my sportsbook tab or browser session. Never log me out unless I explicitly click Log Out.
+
+Logout recovery: if I press Log Out, or my session ever logs out, immediately notify me that I have been logged out and need to log back in. Send me the browser / login link right in this chat so I can sign straight back in.
+
+BET PREP
+If COURT KINGZ auto-copy is on, check my COURT KINGZ AI picks. If auto-copy is off, use only the picks I give you.
+
+Watch for when the COURT KINGZ AI agent posts its bets.
+
+On my logged-in sportsbook account, build those bets into my bet slip with stakes calculated and ready. Never click Place Bet.
+
+Send me an alert notification right away so I only have to review and accept/place the bet.
+
+STAKING
+Use my chosen stake. If I have not chosen a stake, follow the Light (Conservative) 2%–4% bankroll formula unless I tell you otherwise. Never raise the stake on your own.
+
+ROCKET LADDER
+If the pick is for the Rocket Ladder: one pick a day, 1-leg single or 2-leg combined altered-lines parlay max, minimum combined odds of $1.50. Virtual coins have no cash value.
+
+MANUAL CONFIRMATION
+Stop before placing the bet. Show me the full slip so I can review and confirm it myself. Never place, submit, or confirm a bet for me.</textarea>
+                  </div>
                   <p class="ck-acc-checkout" data-acc-checkout hidden>
                     <a href="/membership/checkout/monthly" data-whop-checkout="monthly">Open monthly trial checkout</a>
                     <a href="/membership/checkout/season" data-whop-checkout="season">Open yearly season pass checkout</a>
