@@ -808,10 +808,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (welcomeBusy || coinsPerUnit(coins, pct) == null || !Number.isInteger(Number(coins))) return;
     welcomeBusy = true; welcomeRefresh();
     try {
-      await apiJson('account/welcome-setup', 'POST', { coins: Number(coins), pct, username });
-      welcomeSaved = { coins: Number(coins), pct, username };
+      const res = await apiJson('account/welcome-setup', 'POST', { coins: Number(coins), pct, username });
+      // Only ever show and copy what the server confirms it saved (a replay may keep the original values).
+      const sv = res && res.saved;
+      if (!sv || !Number.isFinite(Number(sv.coins)) || !Number.isFinite(Number(sv.pct))) throw new Error('Could not confirm your saved setup. Please try again.');
+      welcomeSaved = { coins: Number(sv.coins), pct: Number(sv.pct), username: sv.username || username };
       state.bankroll = welcomeSaved.coins;
-      state.unitStake = Math.round(welcomeSaved.coins * pct) / 100;
+      state.unitStake = Math.round(welcomeSaved.coins * welcomeSaved.pct) / 100;
       markWelcomeSeen(welcomeStore());
       welcomeStep = 2;
       welcomeBusy = false;
@@ -819,7 +822,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     } catch (e) {
       welcomeBusy = false;
       const msg = String(e && e.message || '');
-      if (/already exists/i.test(msg)) { markWelcomeSeen(welcomeStore()); welcomeStep = 2; paintWelcome(); return; }
+      if (/already exists/i.test(msg)) { closeWelcomePopup(); return; }
       paintWelcome(msg || 'Could not save. Please try again.');
     }
   }
@@ -1661,7 +1664,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       <div class="cks-drawer-hero" style="--hero-team:${esc(heroTeamColor)};" data-testid="ck-breakdown-player-header">
         <div class="cks-drawer-hero-top">
           ${selected.isPinnedTopGroup ? '<span class="cks-hoops-fire-pill">♛ Top Prop</span>' : `<span class="cks-hoops-team-pill">${esc(selected.team || 'NBA')}</span>`}
-          <span class="cks-hoops-score-pill">Score ${selected.score.toFixed(1)}</span>
+          <span class="cks-hoops-score-pill ${selected.score >= 65 ? 'tone-pos' : selected.score >= 50 ? 'tone-neu' : 'tone-neg'}">Score ${selected.score.toFixed(1)}</span>
         </div>
         <div class="cks-drawer-hero-main">
           <div class="cks-player-cell">
@@ -1676,15 +1679,15 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </button>
         </div>
         <div class="cks-drawer-hero-pills" aria-label="Quick matchup highlights">
-          <div class="cks-hero-pill is-pink">
+          <div class="cks-hero-pill ${selected.score >= 65 ? 'is-green' : selected.score >= 50 ? 'is-orange' : 'is-red'}">
             <strong>${selected.score.toFixed(1)}</strong>
             <span>Score</span>
           </div>
-          <div class="cks-hero-pill is-orange">
+          <div class="cks-hero-pill ${!selected.dvpRank || !b.defensePts ? 'is-orange' : b.defensePts > 0 ? 'is-green' : 'is-red'}">
             <strong>${selected.dvpRank ? `#${selected.dvpRank}` : '—'}</strong>
             <span>Matchup</span>
           </div>
-          <div class="cks-hero-pill is-green">
+          <div class="cks-hero-pill ${(() => { const v = selected.isScoringMarket && b.zonesAvailable ? b.zonePts : b.paceAvailable ? b.pacePts : 0; return v > 0 ? 'is-green' : v < 0 ? 'is-red' : 'is-orange'; })()}">
             <strong>${selected.isScoringMarket && b.zonesAvailable ? fmtSigned(b.zonePts) : b.paceAvailable ? fmtSigned(b.pacePts) : '—'}</strong>
             <span>${selected.isScoringMarket ? 'Shot Zones' : 'Game Pace'}</span>
           </div>
@@ -3070,7 +3073,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <td style="text-align:right;">
           <span class="cks-score-cell">
             <span class="cks-score-val">${r.score.toFixed(1)}</span>
-            <span class="cks-score-bar ${r.score >= 65 ? 'is-hi' : r.score >= 50 ? 'is-mid' : r.score >= 30 ? 'is-low' : 'is-bad'}"><span style="width:${Math.round(r.score)}%"></span></span>
+            <span class="cks-score-bar ${r.score >= 65 ? 'is-hi' : r.score >= 50 ? 'is-low' : 'is-bad'}"><span style="width:${Math.round(r.score)}%"></span></span>
           </span>
         </td>
         <td style="text-align:right;">
