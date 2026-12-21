@@ -77,6 +77,7 @@ test("new member saves coins and unit once; idempotent; Settings % edit keeps th
     assert.equal(again.status, 200);
     const aj = await again.json();
     assert.equal(aj.already, true);
+    assert.deepEqual(aj.saved, { coins: 500, pct: 2, username: "WsOne" }, "replay returns the ORIGINAL saved values");
     assert.equal(aj.sizing.bankroll, 500, "second call must not change or re-credit the balance");
     assert.equal(aj.sizing.unit, 10);
     // Settings: change the unit % only
