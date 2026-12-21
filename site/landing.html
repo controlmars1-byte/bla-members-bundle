@@ -613,6 +613,33 @@
               </a>
             </div>
 
+            <section class="glass-card rounded-xl p-4 text-left" aria-labelledby="public-props-heading">
+              <h2 id="public-props-heading" class="text-base font-black text-white">Try the Props filter</h2>
+              <p class="mt-1 text-sm text-slate-300">Historical example: Dyson Daniels vs. Orlando, Dec 19, 2026 (US date). Choose Rebounds to focus on one stat.</p>
+              <fieldset id="public-props-filter" class="mt-2" hidden>
+                <legend class="text-sm font-semibold text-white">Show stats</legend>
+                <label class="inline-flex min-h-11 items-center gap-2 pr-4"><input type="radio" name="public-props-stat" value="all" checked> All stats</label>
+                <label class="inline-flex min-h-11 items-center gap-2"><input type="radio" name="public-props-stat" value="rebounds"> Rebounds</label>
+              </fieldset>
+              <p id="public-props-results" role="status" aria-atomic="true" class="mt-1 text-sm font-semibold text-white">9 rebounds · 7 assists</p>
+              <p class="mt-2 text-sm text-slate-300">An example threshold of 8+ rebounds was met: he finished with 9. This is a completed game, not a current pick.</p>
+              <a href="https://www.nba.com/player/1630700" rel="noreferrer" class="mt-2 inline-block text-sm text-emerald-300 underline">NBA game log</a>
+            </section>
+            <script id="public-props-demo-script">
+              (() => {
+                const filter = document.getElementById('public-props-filter');
+                const results = document.getElementById('public-props-results');
+                const update = () => {
+                  results.textContent = filter.querySelector('input:checked').value === 'rebounds'
+                    ? '9 rebounds'
+                    : '9 rebounds · 7 assists';
+                };
+                filter.addEventListener('change', update);
+                update();
+                filter.hidden = false;
+              })();
+            </script>
+
             <!-- Live KPI Pills -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 items-stretch">
               <div class="glass-card rounded-xl px-3 py-3 text-left h-full min-h-[72px] flex flex-col justify-center">
