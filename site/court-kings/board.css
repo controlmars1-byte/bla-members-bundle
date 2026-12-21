@@ -4604,7 +4604,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   }
 }
 
-/* ==========================================================================
+/* ===================================================================
    COMPACT 3D MY PROGRESS DOCK (Inline on Court Kings Stat / Prop Page)
    ========================================================================== */
 .ck-prog3d {
@@ -5029,7 +5029,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   stroke: rgba(15, 23, 42, 0.35);
 }
 
-/* ==========================================================================
+/* ===================================================================
    MOBILE FULL CARD DETAIL: Replace purple card/button tints with light grey
    ========================================================================== */
 @media (max-width: 1160px) {
@@ -5222,7 +5222,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   }
 }
 
-/* ==========================================================================
+/* ===================================================================
    LAUNCH PAD SWIPEABLE 3D COLLECTIBLE NFT PRIZE DECK
    ========================================================================== */
 .lp-swipe-wrap {
@@ -5615,7 +5615,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   color: #b45309;
 }
 
-/* ==========================================================================
+/* ===================================================================
    GLASS ON A PHONE: readable prop feed and breakdown hero
    Prism keeps light Court Kings tokens, which wash out on the pale Glass cards.
    These rules apply only while Glass is selected.
@@ -6678,6 +6678,9 @@ html .cks-table .cks-prop-line,
 .cks-score-bar.is-bad > span { background: repeating-linear-gradient(-55deg, rgba(255,255,255,.2) 0 5px, rgba(255,255,255,0) 5px 10px), linear-gradient(90deg, #a1161f 0%, #ec3b46 65%, #ff7a7f 100%); background-size: 28px 100%, 100% 100%; box-shadow: 0 0 8px rgba(236,59,70,.55), inset 0 -2px 3px rgba(60,0,5,.45); }
 .cks-score-bar.is-low { box-shadow: inset 0 2px 4px rgba(0,0,0,.75), 0 0 0 1px rgba(255,138,42,.25), 0 3px 10px rgba(255,138,42,.15); }
 .cks-score-bar.is-bad { box-shadow: inset 0 2px 4px rgba(0,0,0,.75), 0 0 0 1px rgba(236,59,70,.25), 0 3px 10px rgba(236,59,70,.15); }
+
+/* Elite Props badge: white crown icon */
+.cks-crown-ico{width:1.35em;height:.95em;vertical-align:-.12em;margin-right:.3em;color:#fff;filter:drop-shadow(0 0 4px rgba(255,255,255,.45))}
 
 /* Popup panel: ~75% green glass so the Props page shows through; text stays full contrast */
 .cks-wp{background:linear-gradient(165deg,rgba(18,71,47,.75) 0%,rgba(12,47,33,.75) 55%,rgba(8,31,22,.75) 100%)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}

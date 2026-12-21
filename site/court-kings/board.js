@@ -205,6 +205,7 @@ function renderPlayerAvatar(row, sizeClass = '') {
   return `<span class="${cls}${head ? ' cks-avatar-meshy' : native ? ' cks-avatar-native' : ''}" style="--cks-team:${bg}${nativeStyle}" aria-hidden="true"><span class="cks-avatar-fallback">${esc(initials(row?.player || row?.name))}</span>${imgTag}${renderStarCrown(row)}</span>`;
 }
 
+const CK_CROWN_SVG = '<svg class="cks-crown-ico" viewBox="0 0 64 44" aria-hidden="true" focusable="false"><path fill="currentColor" d="M32 2c3 5 6 7 6 13 0 3-2 5-6 7-4-2-6-4-6-7 0-6 3-8 6-13zM6 8c5 3 9 7 9 13 0 2-1 4-3 5l-5-4c-2-3-2-9-1-14zm52 0c1 5 1 11-1 14l-5 4c-2-1-3-3-3-5 0-6 4-10 9-13zM8 30l8-5 8 5 8-8 8 8 8-5 8 5-3 10H11L8 30zm5 12h38v2H13v-2z"/><circle cx="20" cy="37" r="2" fill="#0b1a12"/><circle cx="32" cy="37" r="2.6" fill="#0b1a12"/><circle cx="44" cy="37" r="2" fill="#0b1a12"/></svg>';
 async function apiJson(path, method = 'GET', payload = undefined) {
   const opts = {
     method,
@@ -1663,7 +1664,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
       <div class="cks-drawer-hero" style="--hero-team:${esc(heroTeamColor)};" data-testid="ck-breakdown-player-header">
         <div class="cks-drawer-hero-top">
-          ${selected.isPinnedTopGroup ? '<span class="cks-hoops-fire-pill">♛ Top Prop</span>' : `<span class="cks-hoops-team-pill">${esc(selected.team || 'NBA')}</span>`}
+          ${selected.isPinnedTopGroup ? `<span class="cks-hoops-fire-pill">${CK_CROWN_SVG} Elite Props</span>` : `<span class="cks-hoops-team-pill">${esc(selected.team || 'NBA')}</span>`}
           <span class="cks-hoops-score-pill ${selected.score >= 65 ? 'tone-pos' : selected.score >= 50 ? 'tone-neu' : 'tone-neg'}">Score ${selected.score.toFixed(1)}</span>
         </div>
         <div class="cks-drawer-hero-main">
@@ -3053,7 +3054,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               <div class="cks-player-name">
                 <span>${`<button type="button" class="cks-pro-name-link" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button>`}</span>
                 <small class="cks-neu">${esc(teamCityName(r.team))}</small>
-                ${r.isPinnedTopGroup ? `<span class="cks-top-pin-tag" title="${esc((r.topGroup?.passedChecks || []).join(' + '))}">♛ Top Prop</span>` : ''}
+                ${r.isPinnedTopGroup ? `<span class="cks-top-pin-tag" title="${esc((r.topGroup?.passedChecks || []).join(' + '))}">${CK_CROWN_SVG} Elite Props</span>` : ''}
                 ${r.questionable ? '<span class="cks-q-badge">Q</span>' : ''}
                 ${r.coinEligible ? '<span class="cks-coin-tag">Coins</span>' : ''}
               </div>
