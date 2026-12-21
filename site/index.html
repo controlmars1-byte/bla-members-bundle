@@ -45,11 +45,7 @@
             if (!res.ok) location.replace("/sign-in");
           }).catch(function () { location.replace("/sign-in"); });
         }
-        if (path === "/hub" && /(?:^|[?#&])member=court-kings(?:&|$)/.test(location.hash || "")) {
-          fetch("/api/session", { credentials: "same-origin" }).then(function (res) {
-            if (!res.ok) location.replace("/sign-in");
-          }).catch(function () { location.replace("/sign-in"); });
-        }
+  // /hub#member=court-kings is the public props board (guests see it without the progress bar).
       })();
     </script>
     <script>

@@ -2962,7 +2962,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             ${renderPlayerAvatar(r)}
             <div>
               <div class="cks-player-name">
-                <span>${guestVisitor() ? esc(r.player) : `<button type="button" class="cks-pro-name-link" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button>`}</span>
+                <span>${`<button type="button" class="cks-pro-name-link" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button>`}</span>
                 <small class="cks-neu">${esc(teamCityName(r.team))}</small>
                 ${r.isPinnedTopGroup ? `<span class="cks-top-pin-tag" title="${esc((r.topGroup?.passedChecks || []).join(' + '))}">♛ Top Prop</span>` : ''}
                 ${r.questionable ? '<span class="cks-q-badge">Q</span>' : ''}
