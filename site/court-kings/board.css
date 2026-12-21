@@ -6625,3 +6625,5 @@ html .cks-table .cks-prop-line,
 .cks-wp-pcts button.is-on{background:linear-gradient(180deg,#f5c451,#d9a62e);border-color:#f5c451;color:#2a1c00}
 .cks-wp-size{color:#f5c451;font-weight:700}
 .cks-wp-skip{color:#b9dac8}
+.cks-wp-error{color:#ffb4a8;font-weight:700;margin:6px 0}
+.cks-wp-btn:disabled{opacity:.5;cursor:not-allowed}

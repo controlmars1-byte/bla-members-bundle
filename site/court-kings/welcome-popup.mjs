@@ -40,7 +40,7 @@ export function reviewOnlyPrompt({ coins, pct } = {}) {
   const unit = coinsPerUnit(coins, pct);
   const sizing = unit == null
     ? 'I will tell you my play-Coin bankroll and unit size when I start.'
-    : `My play-Coin bankroll is ${money(coins)} Coins and my unit preference is ${pct}%, which is ${money(unit)} Coins per unit.`;
+    : `My play-Coin bankroll is ${money(coins)} Coins and my unit preference is ${pct}%, which is ${money(unit)} Coins per unit at the start. Each unit is that percentage of my available balance at the time, so it recalculates as my balance changes.`;
   return [
     'You are a research assistant for COURT KINGZ, an NBA prop research site.',
     'Use only verified NBA statistics (season, last 5, last 10, minutes, matchup). Never invent stats, odds or results.',
@@ -55,38 +55,38 @@ export function connectPhoneHref(isPhone) {
   return isPhone ? '/tv-connect' : '/live?tv=1';
 }
 
-export function welcomePopupHtml({ bankroll, unit, isPhone, step = 1 }) {
-  const line = sizingLine(bankroll, unit);
+export function welcomePopupHtml({ isPhone, step = 1, coins = 500, pct = 2, error = '' } = {}) {
   const head = `
-    <div class="cks-wp-backdrop" data-act="welcome-skip"></div>
+    <div class="cks-wp-backdrop"></div>
     <section class="cks-wp ${isPhone ? 'is-sheet' : 'is-modal'}" role="dialog" aria-modal="true" aria-labelledby="cks-wp-title" data-testid="ck-welcome-popup" data-step="${step}">
       <p class="ckx-eyebrow">WELCOME TO PROPS · STEP ${step} OF 2</p>`;
-  const skip = `<button type="button" class="cks-wp-skip" data-act="welcome-skip">Skip for now</button>
-      <p class="cks-sub cks-wp-foot">You can change all of this later in Settings.</p></section>`;
+  const foot = `<p class="cks-sub cks-wp-foot">You can change your unit % any time in Settings.</p></section>`;
   if (step === 1) {
     return head + `
-      <h2 id="cks-wp-title">Copy this into your AI chat</h2>
-      <p class="cks-sub">Paste it into Grok, ChatGPT, Dot or Claude. Review-only research: no bets, no logins, play Coins only.</p>
-      <textarea readonly rows="8" data-wp-prompt data-testid="ck-welcome-prompt">${reviewOnlyPrompt({})}</textarea>
+      <h2 id="cks-wp-title">Set up your play Coins</h2>
+      <p class="cks-sub">Pick your starting bankroll and your unit size. Coins are play-only and have no real-world value.</p>
+      <label class="cks-sub">Starting play Coins (${COIN_SETUP_MIN} to ${COIN_SETUP_MAX.toLocaleString('en-US')})
+        <input type="number" min="${COIN_SETUP_MIN}" max="${COIN_SETUP_MAX}" step="1" value="${coins}" data-wp-coins inputmode="numeric" data-testid="ck-welcome-coins">
+      </label>
+      <p class="cks-sub">Unit size: one unit is this % of your available balance</p>
+      <div class="cks-wp-pcts" role="group" aria-label="Unit percentage">${UNIT_PCT_CHOICES.map(p => `<button type="button" data-wp-pct="${p}" class="${p === pct ? 'is-on' : ''}">${p}%</button>`).join('')}</div>
+      <p class="cks-wp-size" data-wp-result data-testid="ck-welcome-result"></p>
+      <p class="cks-sub">After each bet your balance changes, so the next unit is recalculated from the new balance.</p>
+      ${error ? `<p class="cks-wp-error" role="alert" data-testid="ck-welcome-error">${error}</p>` : ''}
       <div class="cks-wp-actions">
-        <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-copy" data-testid="ck-welcome-copy">Copy prompt</button>
-        <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-next" data-testid="ck-welcome-next">Next: your details</button>
+        <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-save" data-testid="ck-welcome-save">Save and continue</button>
       </div>
-      ` + skip;
+      <button type="button" class="cks-wp-skip" data-act="welcome-skip">Skip for now</button>
+      ${foot}`;
   }
   return head + `
-      <h2 id="cks-wp-title">Your play-Coin details</h2>
-      <label class="cks-sub">Starting play Coins (${COIN_SETUP_MIN} to ${COIN_SETUP_MAX.toLocaleString('en-US')})
-        <input type="number" min="${COIN_SETUP_MIN}" max="${COIN_SETUP_MAX}" value="500" data-wp-coins inputmode="numeric" data-testid="ck-welcome-coins">
-      </label>
-      <div class="cks-wp-pcts" role="group" aria-label="Unit percentage">${UNIT_PCT_CHOICES.map(p => `<button type="button" data-wp-pct="${p}" class="${p === 2 ? 'is-on' : ''}">${p}%</button>`).join('')}</div>
-      <p class="cks-wp-size" data-wp-result data-testid="ck-welcome-result"></p>
-      <p class="cks-sub" data-testid="ck-welcome-note">Preview for now: this shows your Coins per unit. Saving your starting Coins is coming to Settings.</p>
-      ${line ? `<p class="cks-sub" data-testid="ck-welcome-size">Your current setup: ${line}</p>` : ''}
-      <div class="cks-wp-actions">
-        <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-back">Back</button>
-        <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-done" data-testid="ck-welcome-done">Done</button>
-      </div>
-      <p class="cks-sub">Pair a TV later: <a href="/live?tv=1" data-act="welcome-go">TV Mode</a> · <a href="${connectPhoneHref(isPhone)}" data-act="welcome-go">Connect Phone</a></p>
-      ` + skip;
+    <h2 id="cks-wp-title">Copy this into your AI chat</h2>
+    <p class="cks-sub">Paste it into ChatGPT, Grok, Dot or Claude and let your AI assistant take it from there. Review-only research: no bets, no logins, play Coins only.</p>
+    <textarea readonly rows="8" data-wp-prompt data-testid="ck-welcome-prompt">${reviewOnlyPrompt({ coins, pct })}</textarea>
+    <div class="cks-wp-actions">
+      <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-copy" data-testid="ck-welcome-copy">Copy prompt</button>
+      <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-done" data-testid="ck-welcome-done">Start using Props</button>
+    </div>
+    <p class="cks-sub">Pair a TV later: <a href="/live?tv=1" data-act="welcome-go">TV Mode</a> · <a href="${connectPhoneHref(isPhone)}" data-act="welcome-go">Connect Phone</a></p>
+    ${foot}`;
 }

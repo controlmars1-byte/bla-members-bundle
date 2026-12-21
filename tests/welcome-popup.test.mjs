@@ -29,11 +29,13 @@ test("phone enters the TV code; desktop shows the TV page with the QR", () => {
   assert.equal(connectPhoneHref(false), "/live?tv=1");
 });
 
-test("two steps: copy prompt, then details; Skip on both; no QR", () => {
-  const one = welcomePopupHtml({ bankroll: 500, unit: 10, isPhone: true, step: 1 });
-  for (const t of ["STEP 1 OF 2", "Copy this into your AI chat", "Copy prompt", "Next: your details", "Skip for now", "is-sheet"]) assert.ok(one.includes(t), t);
-  const two = welcomePopupHtml({ bankroll: 500, unit: 10, isPhone: false, step: 2 });
-  for (const t of ["STEP 2 OF 2", "Your play-Coin details", "100 to 10,000", "Done", "Skip for now", "is-modal", 'href="/live?tv=1"']) assert.ok(two.includes(t), t);
+test("two steps: details + real save first, then copy prompt; Skip on step 1; no QR", () => {
+  const one = welcomePopupHtml({ isPhone: true, step: 1 });
+  for (const t of ["STEP 1 OF 2", "Set up your play Coins", "100 to 10,000", "Save and continue", "welcome-save", "Skip for now", "is-sheet", "recalculated from the new balance"]) assert.ok(one.includes(t), t);
+  for (const p of [1, 2, 3, 4, 5]) assert.ok(one.includes(`data-wp-pct="${p}"`), "pct " + p);
+  const two = welcomePopupHtml({ isPhone: false, step: 2, coins: 500, pct: 2 });
+  for (const t of ["STEP 2 OF 2", "Copy this into your AI chat", "Copy prompt", "Start using Props", "is-modal", 'href="/live?tv=1"']) assert.ok(two.includes(t), t);
+  assert.doesNotMatch(two, /Preview for now/);
   assert.match(welcomePopupHtml({ isPhone: true, step: 2 }), /href="\/tv-connect"/);
   assert.doesNotMatch(one + two, /<img|<canvas|qr/i);
 });

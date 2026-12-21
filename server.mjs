@@ -4965,18 +4965,39 @@ async function handle(req, deps) {
     const rawId = String(user.id).replace(/^ck:/, "");
     const acct = ckUsers.get(rawId);
     const me = await memberOf(kv2, user, now);
-    if (m === "GET") return json2(200, { ok: true, maxStakePct: ckMaxStakePctFor(user, me), allowed: [1, 2, 4, 5] });
+    if (m === "GET") return json2(200, { ok: true, maxStakePct: ckMaxStakePctFor(user, me), allowed: [1, 2, 3, 4, 5] });
     if (m !== "PUT" && m !== "POST") return deny(405, "GET, PUT or POST only");
     const b = await body(req);
     const maxStakePct = ckNormMaxStakePct(b && (b.maxStakePct ?? b.stakePct));
-    if (!maxStakePct) return deny(400, "Choose a max stake of 1%, 2%, 4%, or 5% of your port.");
+    if (!maxStakePct) return deny(400, "Choose a max stake of 1%, 2%, 3%, 4%, or 5% of your port.");
     if (acct) {
       acct.maxStakePct = maxStakePct;
       await ckSaveUser(acct);
     }
     const next = { ...me, settings: { ...me.settings, maxStakePct, unitPct: maxStakePct / 100 } };
     await kv2.set(K.member(user.id), next);
-    return json2(200, { ok: true, maxStakePct, allowed: [1, 2, 4, 5] });
+    return json2(200, { ok: true, maxStakePct, allowed: [1, 2, 3, 4, 5] });
+  }
+  if (route === "account/welcome-setup") {
+    // One-time starting play-Coin bankroll + unit % for brand-new members. Member-scoped and idempotent.
+    if (m !== "POST") return deny(405, "POST only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    const b = await body(req);
+    const coins = Number(b && b.coins), pct = Number(b && b.pct);
+    if (!Number.isInteger(coins) || coins < 100 || coins > 10000) return deny(400, "Choose 100 to 10,000 play Coins.");
+    if (!ckNormMaxStakePct(pct)) return deny(400, "Choose a unit of 1%, 2%, 3%, 4%, or 5%.");
+    const me = await memberOf(kv2, user, now);
+    if (me.welcomeSetup && me.welcomeSetup.done) return json2(200, { ok: true, already: true, sizing: sizingView(me) });
+    if ((me.entries || []).length > 0 || me.settings.startBankroll !== MEMBER_START_BANKROLL) return deny(409, "Your play-Coin setup already exists. Change your unit % in Settings.");
+    const rawId = String(user.id).replace(/^ck:/, "");
+    const acct = ckUsers.get(rawId);
+    if (acct) {
+      acct.maxStakePct = pct;
+      await ckSaveUser(acct);
+    }
+    const next = { ...me, settings: { ...me.settings, startBankroll: coins, unitPct: pct / 100, maxStakePct: pct }, welcomeSetup: { done: true, at: Number(now) || Date.now(), coins, pct } };
+    await kv2.set(K.member(user.id), next);
+    return json2(200, { ok: true, already: false, sizing: sizingView(next) });
   }
   if (route === "account/password") {
     if (m !== "PUT") return deny(405, "PUT only");
