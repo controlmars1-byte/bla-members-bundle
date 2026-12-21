@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { eligiblePlayers, renderPlayerPage, renderIndexPage, renderSitemap, playerPath, playerIdFromSlug, slugify } from "../seo-pages.mjs";
+
+const stats = {
+  season: "2026-27", updated: Date.parse("2026-12-21T10:00:00Z"),
+  players: [
+    { id: 1630700, name: "Dyson Daniels", team: "ATL", GP: 25, MIN: 800, PTS: 300, REB: 150, AST: 100, FG3M: 40, FG3A: 100, FG3_PCT: 0.4, STL: 60, BLK: 10, last5Mpg: 31, last5Complete: true, last10Ra: 9.5, last10Games: 10 },
+    { id: 5, name: "Bench <script>", team: "BOS", GP: 3, MIN: 20, PTS: 5, REB: 1, AST: 1, FG3M: 0, FG3A: 1, STL: 0, BLK: 0 },
+  ],
+};
+
+test("only rotation players get pages", () => {
+  const list = eligiblePlayers(stats);
+  assert.deepEqual(list.map((p) => p.id), [1630700]);
+  assert.deepEqual(eligiblePlayers(null), []);
+});
+
+test("slug and id helpers", () => {
+  assert.equal(slugify("Nikola Jokić"), "nikola-jokic");
+  assert.equal(playerPath(stats.players[0]), "/nba/player/1630700-dyson-daniels");
+  assert.equal(playerIdFromSlug("1630700-dyson-daniels"), 1630700);
+  assert.equal(playerIdFromSlug("abc"), null);
+});
+
+test("player page has SEO essentials and no betting content", () => {
+  const html = renderPlayerPage(stats.players[0], stats, []);
+  assert.match(html, /<title>Dyson Daniels Stats 2026-27: 12\.0 PPG, 6\.0 RPG, 4\.0 APG/);
+  assert.match(html, /rel="canonical" href="https:\/\/court-kingz\.com\/nba\/player\/1630700-dyson-daniels"/);
+  assert.match(html, /application\/ld\+json/);
+  assert.equal((html.match(/GTM-TBKPG534/g) || []).length, 1);
+  assert.match(html, /<strong>9\.5<\/strong>/);
+  assert.match(html, /not betting advice/);
+  assert.doesNotMatch(html, /\bodds\b.*\b(bet now|wager)\b/i);
+});
+
+test("index and sitemap list pages", () => {
+  const list = eligiblePlayers(stats);
+  assert.match(renderIndexPage(list, stats), /href="\/nba\/player\/1630700-dyson-daniels"/);
+  const xml = renderSitemap(list, stats);
+  assert.match(xml, /<loc>https:\/\/court-kingz\.com\/nba\/player\/1630700-dyson-daniels<\/loc><lastmod>2026-12-21<\/lastmod>/);
+  assert.match(xml, /<loc>https:\/\/court-kingz\.com\/<\/loc>/);
+});
+
+test("names are HTML-escaped", () => {
+  const html = renderPlayerPage({ ...stats.players[0], name: "A <b>x</b>" }, stats, []);
+  assert.doesNotMatch(html, /<b>x<\/b>/);
+});
