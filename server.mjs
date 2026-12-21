@@ -3885,7 +3885,7 @@ function ckFollowView(follow, bankroll) {
 }
 function ckNormMaxStakePct(value) {
   const n = Number(value);
-  return n === 1 || n === 2 || n === 4 || n === 5 ? n : 0;
+  return n === 1 || n === 2 || n === 3 || n === 4 || n === 5 ? n : 0;
 }
 function ckMaxStakePctFor(user, member) {
   const rawId = user && user.id ? String(user.id).replace(/^ck:/, "") : "";

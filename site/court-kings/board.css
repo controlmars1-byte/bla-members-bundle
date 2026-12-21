@@ -6608,3 +6608,20 @@ html .cks-table .cks-prop-line,
 .cks-wp-pcts{display:flex;gap:6px;margin:8px 0}
 .cks-wp-pcts button{flex:1;min-height:40px;border-radius:10px;border:1px solid #1f3a2b;background:#0b1a12;color:#f4f7f5;font-weight:800}
 .cks-wp-pcts button.is-on{background:#1fa463;border-color:#1fa463}
+
+/* Welcome popup: site green theme (emerald panel, gold accent, green actions). */
+.cks-wp{background:linear-gradient(165deg,#12472f 0%,#0c2f21 55%,#081f16 100%);border:1px solid rgba(39,218,142,.38);box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);color:#f2fbf6}
+.cks-wp .ckx-eyebrow{color:#f5c451;letter-spacing:.14em}
+.cks-wp h2{color:#fff}
+.cks-wp .cks-sub{color:#b9dac8}
+.cks-wp a{color:#6fe8b0}
+.cks-wp-backdrop{background:rgba(2,14,9,.78);backdrop-filter:blur(3px)}
+.cks-wp textarea,.cks-wp input{background:#071b12;color:#f2fbf6;border:1px solid rgba(39,218,142,.35);border-radius:10px;width:100%;padding:9px;margin-top:4px}
+.cks-wp textarea:focus,.cks-wp input:focus{outline:2px solid #27da8e;outline-offset:1px}
+.cks-wp .cks-wp-btn{background:linear-gradient(180deg,#27da8e,#1aa66a);color:#04170e;border:1px solid #6fe8b0;border-radius:12px;box-shadow:0 3px 0 #0f6b44}
+.cks-wp .cks-wp-btn:hover{filter:brightness(1.08)}
+.cks-wp .cks-wp-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #0f6b44}
+.cks-wp-pcts button{background:#071b12;border:1px solid rgba(39,218,142,.35);color:#d9f5e6}
+.cks-wp-pcts button.is-on{background:linear-gradient(180deg,#f5c451,#d9a62e);border-color:#f5c451;color:#2a1c00}
+.cks-wp-size{color:#f5c451;font-weight:700}
+.cks-wp-skip{color:#b9dac8}

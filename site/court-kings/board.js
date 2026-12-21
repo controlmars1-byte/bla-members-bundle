@@ -802,7 +802,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const pct = Number(welcomePopupEl.querySelector('[data-wp-pct].is-on')?.dataset.wpPct);
     const unit = coinsPerUnit(coins, pct);
     const out = welcomePopupEl.querySelector('[data-wp-result]');
-    if (out) out.textContent = unit == null ? 'Enter 10 to 10,000 play Coins.' : `${pct}% of ${Number(coins).toLocaleString('en-US')} play Coins = ${unit.toLocaleString('en-US')} play Coins per unit`;
+    if (out) out.textContent = unit == null ? 'Enter 100 to 10,000 play Coins.' : `${pct}% of ${Number(coins).toLocaleString('en-US')} play Coins = ${unit.toLocaleString('en-US')} play Coins per unit`;
     const ta = welcomePopupEl.querySelector('[data-wp-prompt]');
     if (ta) ta.value = reviewOnlyPrompt({ coins, pct });
   };

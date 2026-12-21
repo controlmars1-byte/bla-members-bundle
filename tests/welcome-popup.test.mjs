@@ -33,7 +33,7 @@ test("two steps: copy prompt, then details; Skip on both; no QR", () => {
   const one = welcomePopupHtml({ bankroll: 500, unit: 10, isPhone: true, step: 1 });
   for (const t of ["STEP 1 OF 2", "Copy this into your AI chat", "Copy prompt", "Next: your details", "Skip for now", "is-sheet"]) assert.ok(one.includes(t), t);
   const two = welcomePopupHtml({ bankroll: 500, unit: 10, isPhone: false, step: 2 });
-  for (const t of ["STEP 2 OF 2", "Your play-Coin details", "10,000", "Done", "Skip for now", "is-modal", 'href="/live?tv=1"']) assert.ok(two.includes(t), t);
+  for (const t of ["STEP 2 OF 2", "Your play-Coin details", "100 to 10,000", "Done", "Skip for now", "is-modal", 'href="/live?tv=1"']) assert.ok(two.includes(t), t);
   assert.match(welcomePopupHtml({ isPhone: true, step: 2 }), /href="\/tv-connect"/);
   assert.doesNotMatch(one + two, /<img|<canvas|qr/i);
 });
@@ -50,6 +50,8 @@ test("preview math with synthetic values: 1-5% of up to 10,000; nothing out of r
   assert.equal(coinsPerUnit(10000, 5), 500);
   assert.equal(coinsPerUnit(333, 3), 9.99);
   assert.equal(coinsPerUnit(10001, 2), null);
+  assert.equal(coinsPerUnit(99, 2), null);
+  assert.equal(coinsPerUnit(100, 3), 3);
   assert.equal(coinsPerUnit(0, 2), null);
   assert.equal(coinsPerUnit(500, 6), null);
 });

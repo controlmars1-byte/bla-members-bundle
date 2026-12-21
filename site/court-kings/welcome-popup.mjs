@@ -26,11 +26,12 @@ export function sizingLine(bankroll, unit) {
 // On a phone, Connect Phone opens the existing code-entry page (type the TV code).
 // On desktop it opens the TV page, which shows the short-lived QR and code for the phone to use.
 // Preview-only play-Coin setup. Nothing here is saved: persisting a bankroll or unit % is blocked on a rule decision.
+export const COIN_SETUP_MIN = 100;
 export const COIN_SETUP_MAX = 10000;
 export const UNIT_PCT_CHOICES = Object.freeze([1, 2, 3, 4, 5]);
 export function coinsPerUnit(coins, pct) {
   const c = Number(coins), p = Number(pct);
-  if (!(Number.isFinite(c) && c > 0 && c <= COIN_SETUP_MAX && UNIT_PCT_CHOICES.includes(p))) return null;
+  if (!(Number.isFinite(c) && c >= COIN_SETUP_MIN && c <= COIN_SETUP_MAX && UNIT_PCT_CHOICES.includes(p))) return null;
   return Math.round(c * p) / 100;
 }
 
@@ -75,8 +76,8 @@ export function welcomePopupHtml({ bankroll, unit, isPhone, step = 1 }) {
   }
   return head + `
       <h2 id="cks-wp-title">Your play-Coin details</h2>
-      <label class="cks-sub">Starting play Coins (10 to ${COIN_SETUP_MAX.toLocaleString('en-US')})
-        <input type="number" min="10" max="${COIN_SETUP_MAX}" value="500" data-wp-coins inputmode="numeric" data-testid="ck-welcome-coins">
+      <label class="cks-sub">Starting play Coins (${COIN_SETUP_MIN} to ${COIN_SETUP_MAX.toLocaleString('en-US')})
+        <input type="number" min="${COIN_SETUP_MIN}" max="${COIN_SETUP_MAX}" value="500" data-wp-coins inputmode="numeric" data-testid="ck-welcome-coins">
       </label>
       <div class="cks-wp-pcts" role="group" aria-label="Unit percentage">${UNIT_PCT_CHOICES.map(p => `<button type="button" data-wp-pct="${p}" class="${p === 2 ? 'is-on' : ''}">${p}%</button>`).join('')}</div>
       <p class="cks-wp-size" data-wp-result data-testid="ck-welcome-result"></p>
