@@ -1150,7 +1150,7 @@
 
       renderStepPills();
       renderLeaderboard();
-      if (window.CKLevelCards) window.CKLevelCards.render("level-cards", currentLevel, null, { eligible: true, title: "" });
+      if (window.CKLevelCards) window.CKLevelCards.render("level-cards", currentLevel, null, { eligible: true, title: "", bare: true });
     }
 
     btnAutoplay?.addEventListener('click', startAutoPlay);

@@ -77,6 +77,10 @@
     .choice.is-on, .pct-pick.is-on { border-color: rgba(251,191,36,0.7); box-shadow: 0 0 16px rgba(245,158,11,0.22); }
     .pct-pick:disabled { opacity: 0.4; cursor: not-allowed; }
     .leg-card { border-radius: 12px; border: 1px solid rgba(52,211,153,0.2); background: rgba(2,8,6,0.7); padding: 10px 12px; color: #fff; }
+    .bot-level-row { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: stretch; }
+    @media (min-width: 768px) { .bot-level-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+    .bot-level-row .level-hero { justify-content: center; }
+    .bot-level-row .ck-level-cards-inline { margin-top: 0; }
     .level-hero {
       display: flex; flex-direction: column; align-items: stretch; gap: 12px;
       padding: 14px 16px; border-radius: 16px;
@@ -166,14 +170,17 @@
     <article class="glass-card rounded-2xl p-4" data-box="ai-tiffany" data-bot-panel="ai-tiffany">
       <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">AI Tiffany</p>
       <h2 class="text-xl font-black text-white mt-1">AI Tiffany <span class="text-emerald-300">Ai_Tiffany</span></h2>
-      <div class="level-hero mt-3">
-        <div>
-          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">Current AI Level</p>
-          <p id="tiffany-level" class="text-2xl font-black text-white mt-1">Rocket Ladder Level 6</p>
+      <!-- Current AI Level and its NFT prize card side by side (owner request, 21 Dec 2026). -->
+      <div class="bot-level-row mt-3">
+        <div class="level-hero">
+          <div>
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">Current AI Level</p>
+            <p id="tiffany-level" class="text-2xl font-black text-white mt-1">Rocket Ladder Level 6</p>
+          </div>
+          <button type="button" class="px-4 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950" data-follow-bet="tiffany_ai">Follow Bet</button>
         </div>
-        <button type="button" class="px-4 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950" data-follow-bet="tiffany_ai">Follow Bet</button>
+        <div id="tiffany-level-cards" class="ck-level-cards ck-level-cards-inline"></div>
       </div>
-      <div id="tiffany-level-cards" class="ck-level-cards mt-3"></div>
       <div class="bot-props-grid mt-4">
         <section>
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">AI Tiffany Rocket Ladder Props</h3>
