@@ -183,10 +183,10 @@ test("non-members cannot open the prop page, while the ladder board stays public
     assert.match(shell, /7 days worth of AI Watching bets/);
     const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
     assert.match(accounts, /Paid Whop members sign in with Whop/);
-    assert.match(accounts, /Access to Tiffany_AI/);
+    assert.match(accounts, /2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate<\/small>Picks<\/span> by Tiffany AI/);
     assert.match(accounts, /90% hit rate/);
     assert.match(accounts, /Unlock NBA player NFT cards/);
-    assert.match(accounts, /Turn virtual coins into real coin/);
+    assert.match(accounts, /Let AI Prep Your Bets While You Sleep/);
     assert.match(accounts, /membershipRequired/);
     assert.match(accounts, /data-acc-checkout/);
   } finally {

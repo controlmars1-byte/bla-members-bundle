@@ -143,9 +143,9 @@
           <h2>Join COURT KINGZ membership</h2>
           <p class="ck-acc-member-lead">Paid membership includes:</p>
           <ul class="ck-acc-member-benefits" data-membership-benefits>
-            <li class="ck-acc-benefit-picks">Access to Tiffany_AI <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate</small>picks</span></li>
+            <li class="ck-acc-benefit-picks">2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate</small>Picks</span> by Tiffany AI</li>
             <li>Unlock NBA player NFT cards</li>
-            <li>Turn virtual coins into real coin</li>
+            <li>Let AI Prep Your Bets While You Sleep</li>
           </ul>
           <div class="ck-acc-modes" data-control-modes>
             <p class="ck-acc-member-kicker">Choose Your Control Mode</p>

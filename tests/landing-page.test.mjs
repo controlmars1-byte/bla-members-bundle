@@ -86,10 +86,10 @@ function assertLanding(html) {
   assert.doesNotMatch(html, /Challenge Center · Level 10/);
   assert.match(html, /Choose a ladder, track your progress, compare your results with other members, and unlock NFT card rewards at each level\./);
   assert.match(html, /id="membership"/);
-  assert.match(html, /Access to Tiffany_AI/);
+  assert.match(html, /2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate<\/small>Picks<\/span> by Tiffany AI/);
   assert.match(html, /90% hit rate/);
   assert.match(html, /Unlock NBA player NFT cards/);
-  assert.match(html, /Turn virtual coins into real coin/);
+  assert.match(html, /Let AI Prep Your Bets While You Sleep/);
   assert.match(html, /href="\/membership\/checkout\/trial-24h"/);
   assert.match(html, /href="\/membership\/checkout\/monthly"/);
   assert.match(html, /href="\/membership\/checkout\/season"/);
@@ -238,10 +238,10 @@ test("landing source files keep the approved public copy", () => {
   assert.match(accounts, /location\.replace\("\/dashboard"\)/);
   assert.match(accounts, /Sign in with Whop/);
   assert.match(accounts, /data-paid-membership/);
-  assert.match(accounts, /Access to Tiffany_AI/);
+  assert.match(accounts, /2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate<\/small>Picks<\/span> by Tiffany AI/);
   assert.match(accounts, /90% hit rate/);
   assert.match(accounts, /Unlock NBA player NFT cards/);
-  assert.match(accounts, /Turn virtual coins into real coin/);
+  assert.match(accounts, /Let AI Prep Your Bets While You Sleep/);
 });
 
 test("landing feature cards keep icon titles and omit descriptions and arrow rows", () => {
@@ -384,10 +384,10 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.match(html, /7 days worth of AI Watching bets/);
   assert.match(html, /href="\/membership\/checkout\/season"/);
   assert.match(html, /1 day of AI's prop alert/);
-  assert.match(html, /Access to Tiffany_AI/);
+  assert.match(html, /2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate<\/small>Picks<\/span> by Tiffany AI/);
   assert.match(html, /90% hit rate/);
   assert.match(html, /Unlock NBA player NFT cards/);
-  assert.match(html, /Turn virtual coins into real coin/);
+  assert.match(html, /Let AI Prep Your Bets While You Sleep/);
   assert.match(html, /id="account"/);
   assert.match(html, /Choose Your Control Mode/);
   assert.doesNotMatch(html, /Member notes/);
