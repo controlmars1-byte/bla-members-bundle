@@ -44,6 +44,7 @@ import { getCourtKingsSlipController } from './slip-drawer.js';
 import { renderPropScorecardHtml } from './scorecard.js?v=market-results-2';
 import { renderStarCrown } from './star-crown.mjs';
 import { meshyHeadFor } from './meshy-heads.mjs?v=2';
+import { nativePortraitFor } from './approved-native-portraits.mjs?v=1';
 
 const WATCHLIST_KEY = 'ck.stats.watchlist.v1';
 const LOCAL_LIST_KEY = 'ck.universal.props.v1';
@@ -191,12 +192,16 @@ function renderPlayerAvatar(row, sizeClass = '') {
   const bg = NBA_TEAM_COLORS[String(row?.team || '').toUpperCase()] || '#2b3145';
   const cls = sizeClass ? `cks-avatar ${sizeClass}` : 'cks-avatar';
   const head = meshyHeadFor(row?.player || row?.name);
+  const native = head ? null : nativePortraitFor(row);
   const imgTag = head
     ? `<img class="cks-avatar-img cks-avatar-meshy-img" src="/court-kings/heads/${esc(head)}.webp" alt="" loading="lazy" decoding="async">`
-    : pid
-      ? `<img class="cks-avatar-img" src="/api/court-kings/headshot?id=${esc(pid)}" alt="" loading="lazy" decoding="async">`
-      : '';
-  return `<span class="${cls}${head ? ' cks-avatar-meshy' : ''}" style="--cks-team:${bg}" aria-hidden="true"><span class="cks-avatar-fallback">${esc(initials(row?.player || row?.name))}</span>${imgTag}${renderStarCrown(row)}</span>`;
+    : native
+      ? `<img class="cks-avatar-img cks-avatar-native-img" src="${esc(native.path)}" alt="" loading="lazy" decoding="async">`
+      : pid
+        ? `<img class="cks-avatar-img" src="/api/court-kings/headshot?id=${esc(pid)}" alt="" loading="lazy" decoding="async">`
+        : '';
+  const nativeStyle = native ? `;--cks-native-pad:${native.pad}%;--cks-native-y:${native.shift}%;--cks-native-clip:${native.clip}%` : '';
+  return `<span class="${cls}${head ? ' cks-avatar-meshy' : native ? ' cks-avatar-native' : ''}" style="--cks-team:${bg}${nativeStyle}" aria-hidden="true"><span class="cks-avatar-fallback">${esc(initials(row?.player || row?.name))}</span>${imgTag}${renderStarCrown(row)}</span>`;
 }
 
 async function apiJson(path, method = 'GET', payload = undefined) {
@@ -1283,7 +1288,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                     <td><b style="color:var(--cks-gold);">#${p.rank}</b></td>
                     <td>
                       <div class="cks-player-cell">
-                        ${renderPlayerAvatar({ player: p.name, team: p.team, espnPlayerId: espnId }, 'cks-avatar-sm')}
+                        ${renderPlayerAvatar({ player: p.name, team: p.team, espnPlayerId: espnId, nbaStats: { nbaPlayerId: p.id } }, 'cks-avatar-sm')}
                         <span>${esc(p.name)}</span>
                       </div>
                     </td>
