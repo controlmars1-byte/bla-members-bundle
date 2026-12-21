@@ -470,6 +470,7 @@ test("landing AI bet-prep section explains Grok, ChatGPT, Dot, and Claude, with 
   const section = html.match(/<section id="ai-bet-prep"[\s\S]*?<\/section>/);
   assert.ok(section, "ai bet-prep section");
   const block = section[0];
+  const promptBox = (html.match(/data-testid="account-ai-prompt"[\s\S]*?<\/textarea>/) || [])[0] || "";
 
   const homeIdx = html.indexOf('<section id="home"');
   const prepIdx = html.indexOf('<section id="ai-bet-prep"');
@@ -480,7 +481,7 @@ test("landing AI bet-prep section explains Grok, ChatGPT, Dot, and Claude, with 
   assert.match(block, /They copy COURT KINGZ AI bets if you toggle auto-copy on, or you can supply your own bets/);
   assert.match(block, /You stay in control and confirm every bet yourself/);
   assert.match(block, /We recommend using ChatGPT Dot — a free AI agent run by ChatGPT that can log into your browser, pull live odds, and build your bet slips ready for you to place manually \(it never places bets itself\)\. All you pay is your A\$9\.99\/month COURT KINGZ membership — Dot is completely free\./);
-  assert.match(block, /Paste into Grok, ChatGPT, Dot, or Claude/);
+  assert.match(promptBox, /Paste into Grok, ChatGPT, Dot, or Claude/);
   assert.match(block, /data-ai-prep-one-step/);
   assert.doesNotMatch(block, /data-ai-prep-steps/);
   assert.doesNotMatch(block, /<li class="ai-prep-step/);
@@ -493,10 +494,13 @@ test("landing AI bet-prep section explains Grok, ChatGPT, Dot, and Claude, with 
   assert.match(block, /href="\/membership\/checkout\/monthly"/);
   assert.match(block, /href="\/signup"/);
   assert.doesNotMatch(block, /plan_HZ4SCbTGa16Ci/);
-  assert.match(block, /data-copy-prompt/);
-  assert.match(block, /Copy Prompt/);
-  assert.match(block, /id="ai-bet-prompt"/);
-  const prompt = (block.match(/<textarea id="ai-bet-prompt"[\s\S]*?>([\s\S]*?)<\/textarea>/) || [])[1] || "";
+  // The prompt box now sits under Sign in with Whop (owner request, 21 Dec 2026).
+  assert.ok(html.indexOf('data-testid="account-ai-prompt"') > html.indexOf('data-testid="account-whop"'), "prompt sits under Sign in with Whop");
+  assert.doesNotMatch(block, /id="ai-bet-prompt"/);
+  assert.match(promptBox, /data-copy-prompt/);
+  assert.match(promptBox, /Copy Prompt/);
+  assert.match(promptBox, /id="ai-bet-prompt"/);
+  const prompt = (promptBox.match(/<textarea id="ai-bet-prompt"[\s\S]*?>([\s\S]*?)<\/textarea>/) || [])[1] || "";
   assert.ok(prompt, "copyable AI bot prompt");
   assert.doesNotMatch(prompt, /Sportsbet/);
   assert.match(prompt, /any sportsbook worldwide/);
