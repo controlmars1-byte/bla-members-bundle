@@ -66,7 +66,7 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.doesNotMatch(html, /sound-toggle/);
   assert.doesNotMatch(html, /M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9/);
   assert.doesNotMatch(html, /Toggle Effects/);
-  assert.match(html, /LEVEL 5 • SIXTH MAN/);
+  assert.match(html, /LEVEL 6 • ALL-STAR/);
   const picker = html.match(/<aside[^>]*data-ladder-picker[^>]*>([\s\S]*?)<\/aside>/)?.[1];
   assert.ok(picker);
   assert.match(picker, /Top 11 ladder leaderboard/);
@@ -112,16 +112,16 @@ test("challenge center compact previews show 11 Rocket members and 15 Pro entrie
   assert.match(landingJs, /limit: 5/);
 });
 
-test("official Rocket Ladder is Level 5 with last 3 Ai_Tiffany props and pending picks", async () => {
+test("official Rocket Ladder is Level 6 with last 3 Ai_Tiffany props and pending picks", async () => {
   const s = await startServer();
   try {
     const res = await fetch(s.origin + "/api/ladder/official");
     assert.equal(res.status, 200);
     const official = await res.json();
-    assert.equal(official.level, 5);
-    assert.equal(official.tier, "Sixth Man");
-    assert.equal(official.done, 4);
-    assert.equal(official.progressPct, 50);
+    assert.equal(official.level, 6);
+    assert.equal(official.tier, "All-Star");
+    assert.equal(official.done, 5);
+    assert.equal(official.progressPct, 60);
     assert.equal(official.source, "Ai_Tiffany");
     assert.equal(official.days[2].result, "WON");
     assert.equal(official.days[2].statResult, "HIT");
@@ -129,38 +129,36 @@ test("official Rocket Ladder is Level 5 with last 3 Ai_Tiffany props and pending
     assert.equal(official.days[3].result, "WON");
     assert.equal(official.days[3].statResult, "HIT");
     assert.equal(official.days[3].trackingOnly, false);
+    assert.equal(official.days[4].statResult, "HIT");
+    assert.equal(official.days[4].odds, 1.56);
+    assert.equal(official.compound.multiplier, 4.11);
+    assert.deepEqual(official.compound.pricedDays, [1, 2, 5]);
+    assert.deepEqual(official.compound.missingDays, [3, 4]);
+    assert.equal(official.compound.stakeNow, 205.3);
     assert.equal(official.lastThreeProps[0].outcome, "PENDING");
-    assert.equal(official.lastThreeProps[0].day, 5);
-    assert.equal(official.lastThreeProps[0].legs.length, 1);
-    assert.equal(official.lastThreeProps[0].legs[0].player, "Dyson Daniels");
-    assert.equal(official.lastThreeProps[0].legs[0].line, "8+");
-    assert.equal(official.lastThreeProps[0].legs[0].market, "Rebounds");
-    assert.equal(official.lastThreeProps[0].legs[0].odds, 1.56);
-    assert.equal(official.lastThreeProps[0].odds, 1.56);
-    assert.ok(official.lastThreeProps[0].odds >= official.minCombinedOdds);
+    assert.equal(official.lastThreeProps[0].day, 6);
+    assert.equal(official.lastThreeProps[0].legs.length, 0);
     assert.equal(official.minCombinedOdds, 1.5);
     assert.equal(official.lastThreeProps.length, 4);
-    assert.deepEqual(official.lastThreeProps.map((card) => card.day), [5, 4, 3, 2]);
+    assert.deepEqual(official.lastThreeProps.map((card) => card.day), [6, 5, 4, 3]);
     assert.ok(official.lastThreeProps.slice(1).every((card) => card.outcome === "HIT" && card.result === "HIT"));
     assert.doesNotMatch(JSON.stringify(official.lastThreeProps), /"WON"/);
-    assert.equal(official.lastThreeProps[3].legs[0].player, "Nikola Jokić");
-    assert.equal(official.lastThreeProps[3].legs[1].player, "Domantas Sabonis");
-    assert.equal(official.lastThreeProps[2].legs[0].player, "Victor Wembanyama");
-    assert.equal(official.lastThreeProps[2].legs[1].player, "Stephon Castle");
-    assert.equal(official.lastThreeProps[1].legs[0].player, "Walker Kessler");
-    assert.equal(official.lastThreeProps[1].legs[1].player, "Victor Wembanyama");
-    assert.equal(official.betHistory.length, 5);
+    assert.equal(official.lastThreeProps[1].legs[0].player, "Dyson Daniels");
+    assert.equal(official.lastThreeProps[2].legs[0].player, "Walker Kessler");
+    assert.equal(official.lastThreeProps[2].legs[1].player, "Victor Wembanyama");
+    assert.equal(official.lastThreeProps[3].legs[0].player, "Victor Wembanyama");
+    assert.equal(official.lastThreeProps[3].legs[1].player, "Stephon Castle");
+    assert.equal(official.betHistory.length, 6);
     assert.equal(official.pendingPicks.length, 1);
     assert.equal(official.pendingPicks[0].outcome, "PENDING");
-    assert.equal(official.pendingPicks[0].legs.length, 1);
-    assert.equal(official.pendingPicks[0].legs[0].player, "Dyson Daniels");
+    assert.equal(official.pendingPicks[0].day, 6);
     assert.ok(official.resultedBets.every((card) => card.outcome === "HIT"));
-    assert.equal(official.rolloverBalance, 131.6);
+    assert.equal(official.rolloverBalance, 205.3);
     assert.equal(official.neverPlacesBets, true);
 
     const page = await (await fetch(s.origin + "/challenge-center")).text();
     assert.doesNotMatch(page, /sound-toggle/);
-    assert.match(page, /LEVEL 5 • SIXTH MAN/);
+    assert.match(page, /LEVEL 6 • ALL-STAR/);
   } finally {
     await s.stop();
   }
@@ -213,7 +211,7 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
 
     const boards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
     assert.equal(boards.tiffany.id, "tiffany_ai");
-    assert.equal(boards.tiffany.level, 5);
+    assert.equal(boards.tiffany.level, 6);
     assert.equal(boards.ladder.length, 0);
     assert.ok(boards.progress.some((row) => row.displayName === "One Pct"));
     assert.ok(boards.progress.some((row) => row.displayName === "Two Pct"));
@@ -260,14 +258,9 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
       body: JSON.stringify({ target: "tiffany_ai", stakePct: 1, autoPrepare: true }),
     });
     const slip = await (await fetch(late.origin + "/api/ladder/auto-slip", { headers: { cookie } })).json();
-    assert.equal(slip.withinWindow, true);
-    assert.equal(slip.source, "tiffany_ai");
-    assert.equal(slip.stake, 5);
-    assert.equal(slip.prepared, true);
-    assert.equal(slip.legs.length, 1);
-    assert.equal(slip.legs[0].player, "Dyson Daniels");
-    assert.equal(slip.legs[0].odds, 1.56);
-    assert.match(slip.message, /never places real bets automatically/);
+    // Day 5 has settled and the Day 6 pick is not published yet, so nothing is prepared.
+    assert.notEqual(slip.prepared, true);
+    assert.equal((slip.legs || []).length, 0);
   } finally {
     await late.stop();
   }

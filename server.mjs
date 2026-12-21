@@ -1148,6 +1148,63 @@ var BK = { cfg: "blt/config", members: "blt/members", open: "blt/open", acct: (u
 var BLT_LOCK = "blt";
 var BLT_MAX_LEGS = 8, BLT_LEG_MAX_ODDS = 50, BLT_MAX_ODDS = 1e3, BLT_MAX_START_C = 1e8, BLT_MAX_GRANT_C = 1e8;
 var BLT_SETTLER = "AI settler";
+// ---- Play rules (owner request, 20 Dec 2026). On when the Render env var BLA_PLAY_RULES=on, or when an admin sets
+// PUT blt/admin/config {playRules:true}; an admin's explicit true/false overrides the env var. ----
+// Coins are play-only: no real-world value, not purchasable, transferable or redeemable. For members (not Tiffany_AI):
+// each slip has 1 or 2 legs, on any listed line. Each member chooses a whole 1-5% entry size; the bracket of the play
+// day's opening balance caps it. Up to 2 slips a play day, never more than 5% of the opening balance in total, and
+// wins settled during the day never add to that day's limit. A changed entry size starts on the next play day.
+var PLAY_MAX_LEGS = 2, PLAY_MAX_SLIPS_PER_DAY = 2, PLAY_DAILY_CAP_PCT = 5, PLAY_MAX_ENTRY_CAP = 7;
+// Opening balance in Coins "up to and including" -> max %. Exact boundaries take the lower bracket.
+var PLAY_BRACKETS = [[500, 1], [1e3, 2], [1e4, 3], [Infinity, 5]];
+var PLAY_DAY_TZ = process.env.BLA_PLAY_DAY_TZ || "Australia/Sydney";
+function playBracketPct(openingC) {
+  const t = openingC / 100;
+  for (const [max, pct] of PLAY_BRACKETS) if (t <= max) return pct;
+  return 1;
+}
+function playDayId(ms, tz = PLAY_DAY_TZ) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+}
+function playTzOffsetMs(ms, tz) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(ms / 1e3) * 1e3;
+}
+function playDayStartMs(ms, tz = PLAY_DAY_TZ) {
+  const base = Date.parse(playDayId(ms, tz) + "T00:00:00Z");
+  let guess = base;
+  for (let i = 0; i < 2; i++) guess = base - playTzOffsetMs(guess, tz);
+  return guess;
+}
+var playValidPct = (v) => Number.isInteger(v) && v >= 1 && v <= 5;
+function playChoiceFor(acct, day) {
+  if (acct.playPctNext && day >= acct.playPctNext.from) return acct.playPctNext.pct;
+  return playValidPct(acct.playPct) ? acct.playPct : null;
+}
+// Today's limits for one account. Opening = balance at the play-day cutover (the starting balance of an account
+// opened today counts). Stakes made today count once, even if a slip later voids: no refill during the day.
+async function playDayState(uow, uid, acct, slips, nowMs, gameCount) {
+  const startMs = playDayStartMs(nowMs), startMo = new Date(startMs).toISOString().slice(0, 7), day = playDayId(nowMs);
+  let afterC = 0;
+  for (const mo of acct.months || []) {
+    if (mo < startMo) continue;
+    for (const t of await uow.get(BK.tx(uid, mo), () => [])) if (Date.parse(t.at) >= startMs && t.type !== "start") afterC += t.amountC;
+  }
+  const openingC = Math.max(0, acct.balanceC - afterC);
+  const today = slips.filter((x) => Date.parse(x.createdAt) >= startMs);
+  const choice = playChoiceFor(acct, day), bracket = playBracketPct(openingC), pct = choice ? Math.min(choice, bracket) : null;
+  const unitC = pct ? Math.floor(openingC * pct / 100) : 0;
+  const budgetC = Math.min(PLAY_MAX_SLIPS_PER_DAY * unitC, Math.floor(openingC * PLAY_DAILY_CAP_PCT / 100));
+  const spentC = today.reduce((a, x) => a + x.stakeC, 0);
+  const maxSlips = Math.min(PLAY_MAX_SLIPS_PER_DAY, PLAY_MAX_ENTRY_CAP, Number.isInteger(gameCount) ? gameCount : PLAY_MAX_SLIPS_PER_DAY);
+  return { day, startMs, openingC, choice, bracket, pct, unitC, budgetC, spentC, slips: today.length, maxSlips };
+}
+var playRulesOut = (enabled, acct, ps) => ({
+  enabled, maxLegs: PLAY_MAX_LEGS, maxSlipsPerDay: PLAY_MAX_SLIPS_PER_DAY, dailyCapPct: PLAY_DAILY_CAP_PCT, dayTimeZone: PLAY_DAY_TZ,
+  brackets: PLAY_BRACKETS.map(([max, pct]) => ({ upTo: max === Infinity ? null : max, pct })),
+  choice: acct && playValidPct(acct.playPct) ? acct.playPct : null, nextChoice: acct && acct.playPctNext ? acct.playPctNext : null,
+  today: ps ? { day: ps.day, opening: bltTok(ps.openingC), bracketPct: ps.bracket, effectivePct: ps.pct, maxStake: bltTok(ps.unitC), limit: bltTok(ps.budgetC), used: bltTok(ps.spentC), left: bltTok(Math.max(0, ps.budgetC - ps.spentC)), slips: ps.slips, maxSlips: ps.maxSlips } : null
+});
 // Tiffany_AI (Prompts 2 and 4): as bookmaker she posts priced markets with a liability cap; as competitor she has her
 // own token account, placed through the same rules as members (tip-off lock, balance, settlement). Her bankroll is a
 // normal account; the book's results are reported from the slips, never mixed into her bankroll.
@@ -1193,7 +1250,7 @@ function bltUow(kv2) {
 }
 async function bltCfg(kv2) {
   const c = await kv2.get(BK.cfg);
-  return { enabled: !!(c && c.enabled), startBalanceC: c && Number.isInteger(c.startBalanceC) ? c.startBalanceC : 0, updatedAt: c && c.updatedAt || null, updatedBy: c && c.updatedBy || null };
+  return { enabled: !!(c && c.enabled), playRules: c && typeof c.playRules === "boolean" ? c.playRules : process.env.BLA_PLAY_RULES === "on", startBalanceC: c && Number.isInteger(c.startBalanceC) ? c.startBalanceC : 0, updatedAt: c && c.updatedAt || null, updatedBy: c && c.updatedBy || null };
 }
 // The only way a balance changes. Refuses anything that would take it below zero.
 async function bltPost(uow, uid, type, amountC, nowIso, info) {
@@ -1506,7 +1563,7 @@ async function bltOpenAccount(uow, uid, cfg, nowIso, extra) {
   return a;
 }
 var bltAcctOut = (a) => a ? { balance: bltTok(a.balanceC), frozen: !!a.frozen, frozenReason: a.frozen ? a.frozenReason || null : null, promo: bltTok(a.promoC), adjust: bltTok(a.adjustC), createdAt: a.createdAt } : null;
-var bltCfgOut = (c) => ({ enabled: c.enabled, startBalance: bltTok(c.startBalanceC), updatedAt: c.updatedAt, updatedBy: c.updatedBy });
+var bltCfgOut = (c) => ({ enabled: c.enabled, playRules: !!c.playRules, startBalance: bltTok(c.startBalanceC), updatedAt: c.updatedAt, updatedBy: c.updatedBy });
 var bltWho = (user) => user.email || user.id;
 // Wallet totals for the member's own view. Earned = starting, promo, winning and positive adjustment credits;
 // spent = stakes, less stakes handed back by voids. Display only: the ledger itself is unchanged.
@@ -1532,7 +1589,13 @@ async function bltMemberView(kv2, user, cfg, nowMs, fetchJson) {
     games = null;
   }
   const mk = (await kv2.get(BK.markets) ?? []).filter((x) => x.status === "open" && Date.parse(x.tipUTC) > nowMs).map(bltMarketOut);
-  return { offers: mk, enabled: cfg.enabled, startBalance: bltTok(cfg.startBalanceC), account: bltAcctOut(acct), wallet: await bltWallet(kv2, acct), stats: bltStatsOut(st), rank: all && all.me ? all.me.rank : null, ranked: all ? all.total : 0, slips: [...slips].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 80).map(bltSlipOut), games, markets: BLT_MARKET_NAMES, settler: { at: bltLast.at, error: bltLast.error ? "The NBA feed could not be read on the last check" : null }, limits: { maxLegs: BLT_MAX_LEGS, legMaxOdds: BLT_LEG_MAX_ODDS, maxOdds: BLT_MAX_ODDS } };
+  let ps = null;
+  if (acct) {
+    let gameCount = null;
+    try { gameCount = (await bltGames(fetchJson, nowMs)).length; } catch (e) { gameCount = null; }
+    ps = await playDayState(bltUow(kv2), user.id, acct, slips, nowMs, gameCount);
+  }
+  return { rules: playRulesOut(cfg.playRules, acct, ps), offers: mk, enabled: cfg.enabled, startBalance: bltTok(cfg.startBalanceC), account: bltAcctOut(acct), wallet: await bltWallet(kv2, acct), stats: bltStatsOut(st), rank: all && all.me ? all.me.rank : null, ranked: all ? all.total : 0, slips: [...slips].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 80).map(bltSlipOut), games, markets: BLT_MARKET_NAMES, settler: { at: bltLast.at, error: bltLast.error ? "The NBA feed could not be read on the last check" : null }, limits: { maxLegs: cfg.playRules ? PLAY_MAX_LEGS : BLT_MAX_LEGS, legMaxOdds: BLT_LEG_MAX_ODDS, maxOdds: BLT_MAX_ODDS } };
 }
 var bltMarketOut = (x) => ({ id: x.id, player: x.player, market: x.market, marketName: BLT_MARKET_NAMES[x.market] || x.market, side: x.side, lineNum: x.lineNum, odds: x.odds, game: x.game, tipUTC: x.tipUTC, source: x.source });
 async function bltBook(kv2) {
@@ -1568,15 +1631,37 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
     if (route === "blt/open") {
       if (m !== "POST") return deny(405, "POST only");
       if (!cfg.enabled) return deny(409, "Coins hasn't opened yet");
+      const ob = await body(req).catch(() => ({}));
       const refused = await blaLocked(BLT_LOCK, async () => {
         const uow = bltUow(kv2);
         if (await uow.get(BK.acct(user.id))) return deny(409, "Your Coins account is already open");
-        await bltOpenAccount(uow, user.id, cfg, nowIso);
+        const pick = ob && ob.playPct !== void 0 && ob.playPct !== null ? Number(ob.playPct) : null;
+        if (pick !== null && !playValidPct(pick)) return deny(400, "Choose an entry size of 1, 2, 3, 4 or 5%");
+        await bltOpenAccount(uow, user.id, cfg, nowIso, pick ? { playPct: pick, playPctSetAt: nowIso } : null);
         await uow.commit();
         return null;
       });
       if (refused) return refused;
       return json2(201, { ...await bltMemberView(kv2, user, cfg, nowMs, fetchJson), admin });
+    }
+    if (route === "blt/play-pct") {
+      if (m !== "PUT") return deny(405, "PUT only");
+      const b = await body(req), pick = Number(b && b.pct);
+      if (!playValidPct(pick)) return deny(400, "Choose an entry size of 1, 2, 3, 4 or 5%");
+      return await blaLocked(BLT_LOCK, async () => {
+        const uow = bltUow(kv2);
+        const acct = await uow.get(BK.acct(user.id));
+        if (!acct) return deny(409, "Open your Coins account first");
+        const day = playDayId(nowMs), current = playChoiceFor(acct, day);
+        if (acct.playPctNext && day >= acct.playPctNext.from) { acct.playPct = acct.playPctNext.pct; delete acct.playPctNext; }
+        let starts;
+        if (!playValidPct(acct.playPct)) { acct.playPct = pick; acct.playPctSetAt = nowIso; starts = day; }
+        else if (pick === current) { delete acct.playPctNext; starts = day; }
+        else { starts = playDayId(playDayStartMs(nowMs) + 36 * 36e5); acct.playPctNext = { pct: pick, from: starts, at: nowIso }; }
+        uow.put(BK.acct(user.id), acct);
+        await uow.commit();
+        return json2(200, { choice: acct.playPct, nextChoice: acct.playPctNext || null, starts });
+      });
     }
     if (route === "blt/slips" || route === "blt/admin/ai-slip") {
       if (m !== "POST") return deny(405, "POST only");
@@ -1609,6 +1694,7 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
         if (bad) return deny(400, bad.error);
       }
       if (mode === "multi" && v.legs.length < 2) return deny(400, "A multi needs at least 2 legs");
+      if (cfg.playRules && !asAi && mode === "multi" && v.legs.length > PLAY_MAX_LEGS) return deny(400, `A slip can have 1 or ${PLAY_MAX_LEGS} legs, no more`);
       const groups = mode === "singles" ? v.legs.map((l) => [l]) : [v.legs];
       for (const g of groups) if (r22(g.reduce((p, l) => p * l.odds, 1)) > BLT_MAX_ODDS) return deny(400, `Combined odds can't be above ${BLT_MAX_ODDS}`);
       return await blaLocked(BLT_LOCK, async () => {
@@ -1616,6 +1702,16 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
         const acct = await uow.get(BK.acct(uid));
         if (!acct) return deny(409, asAi ? "Open Tiffany_AI's account first" : "Open your Coins account first");
         if (acct.frozen) return deny(403, "Your Coins account is frozen" + (acct.frozenReason ? ": " + acct.frozenReason : ""));
+        if (cfg.playRules && !asAi) {
+          const ps = await playDayState(uow, uid, acct, await uow.get(BK.slips(uid), () => []), nowMs, games.length);
+          if (!ps.choice) return deny(409, "Choose your entry size (1 to 5%) in Settings before placing a slip");
+          if (acct.playPctNext && ps.day >= acct.playPctNext.from) { acct.playPct = acct.playPctNext.pct; delete acct.playPctNext; uow.put(BK.acct(uid), acct); }
+          const slipsLeft = Math.max(0, ps.maxSlips - ps.slips), leftC = Math.max(0, ps.budgetC - ps.spentC);
+          if (groups.length > slipsLeft) return deny(409, `Daily limit: ${ps.maxSlips} slip${ps.maxSlips === 1 ? "" : "s"} per day. You have ${slipsLeft} left today.`);
+          if (ps.unitC < 100) return deny(409, "Your entry size is under 1 Coin today, so slips are paused until your balance grows");
+          if (stakeC > ps.unitC) return deny(409, `Your max stake today is ${bltTok(ps.unitC).toFixed(2)} Coins (${ps.pct}% of your opening balance of ${bltTok(ps.openingC).toFixed(2)})`);
+          if (stakeC * groups.length > leftC) return deny(409, `That goes over today's limit of ${bltTok(ps.budgetC).toFixed(2)} Coins (${PLAY_DAILY_CAP_PCT}% of your opening balance). You have ${bltTok(leftC).toFixed(2)} left today.`);
+        }
         if (acct.balanceC < stakeC * groups.length) return deny(409, `Not enough Coins: ${groups.length > 1 ? groups.length + " singles at " : ""}${bltTok(stakeC).toFixed(2)} needs ${bltTok(stakeC * groups.length).toFixed(2)}, you have ${bltTok(acct.balanceC).toFixed(2)}`);
         const slips = await uow.get(BK.slips(uid), () => []), open = await uow.get(BK.open, () => []), made = [];
         const mkIds = [...new Set(groups.flat().map((l) => l.marketId).filter(Boolean))];
@@ -1662,6 +1758,7 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
       const b = await body(req);
       const next = { ...await kv2.get(BK.cfg) ?? {}, enabled: cfg.enabled, startBalanceC: cfg.startBalanceC };
       if (b.enabled !== void 0) next.enabled = b.enabled === true;
+      if (b.playRules !== void 0) next.playRules = b.playRules === true;
       if (b.startBalance !== void 0) {
         const v = num(b.startBalance), c = v === null ? NaN : Math.round(v * 100);
         if (!Number.isInteger(c) || c < 0 || c > BLT_MAX_START_C) return deny(400, "Starting balance must be between 0 and 1,000,000 tokens");
@@ -1670,7 +1767,7 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
       next.updatedAt = nowIso;
       next.updatedBy = bltWho(user);
       await kv2.set(BK.cfg, next);
-      await blaAudit(kv2, user, "blt.config", `enabled ${next.enabled}, start ${bltTok(next.startBalanceC)}`);
+      await blaAudit(kv2, user, "blt.config", `enabled ${next.enabled}, start ${bltTok(next.startBalanceC)}, play rules ${!!next.playRules}`);
       return json2(200, { config: bltCfgOut(await bltCfg(kv2)) });
     }
     if (route === "blt/admin/book") {
@@ -3689,11 +3786,44 @@ function ckFollowStartCoins(requested, bankroll, maxStake) {
   const pot = Math.max(0, Number(bankroll) || 0);
   return r2(Math.min(coins, cap || coins, pot || coins));
 }
+var CK_CASHOUT_MIN_WINS = 4;
+// Crowns match the level you are on from Level 7 (7, 8, 9) and are only awarded, as 10, when the ladder
+// is won through Level 10. Cashing out or losing keeps none. Crowns are a badge count, not Coins.
+var CK_CROWNS_FROM_LEVEL = 7;
+async function ckLadderCrowns(kv2, uid, follow, now) {
+  const key = "ladder/crowns/" + uid;
+  const saved = await kv2.get(key) || { total: 0, log: [] };
+  const out = { total: saved.total || 0, onLevel: null, pending: 0, awarded: false };
+  if (!follow || !follow.following || follow.lost) return out;
+  const joined = Math.max(1, Math.min(10, Number(follow.joinedAtLevel) || 1));
+  const wins = Number(follow.wins) || 0;
+  const done = wins >= 11 - joined;
+  const level = Math.min(10, joined + wins);
+  out.onLevel = level;
+  out.pending = level >= CK_CROWNS_FROM_LEVEL ? level : 0;
+  if (done) {
+    const ref = (follow.target || "") + ":" + (follow.joinedAt || "");
+    if (!(saved.log || []).some((r) => r.ref === ref)) {
+      await blaLocked(key, async () => {
+        const cur = await kv2.get(key) || { total: 0, log: [] };
+        if ((cur.log || []).some((r) => r.ref === ref)) return;
+        cur.total = (cur.total || 0) + 10;
+        cur.log = [{ ref, crowns: 10, target: follow.target, at: now.toISOString() }, ...(cur.log || [])].slice(0, 200);
+        await kv2.set(key, cur);
+        out.total = cur.total;
+      });
+    } else out.total = saved.total;
+    out.pending = 10;
+    out.awarded = true;
+  }
+  return out;
+}
+var CK_LADDER_HOUSE_KEY = "ladder/house";
 async function ckCompoundFollowCoins(kv2, follow) {
   const startCoins = r2(Number(follow && follow.startCoins) || 0);
   if (!(startCoins > 0) || !follow || !follow.target) return { startCoins: startCoins || null, coins: startCoins || null };
   const joinedAt = Date.parse(follow.joinedAt || follow.updatedAt || "") || 0;
-  let coins = startCoins;
+  let coins = startCoins, wins = 0;
   if (follow.target === "tiffany_ai") {
     const official = await ckOfficialLadderState(kv2);
     for (const day of official.days || []) {
@@ -3701,10 +3831,11 @@ async function ckCompoundFollowCoins(kv2, follow) {
       if (joinedAt && dayMs && dayMs < joinedAt) continue;
       if ((Number(day.day) || 0) < (Number(follow.joinedAtLevel) || 1)) continue;
       const won = day.result === "WON" || day.statResult === "HIT" || day.outcome === "HIT";
-      if (day.result === "LOST" || day.outcome === "LOST") return { startCoins, coins: 0 };
+      if (day.result === "LOST" || day.outcome === "LOST") return { startCoins, coins: 0, wins, lost: true };
+      if (won) wins++;
       if (won && Number(day.odds) > 1) coins = r2(coins * Number(day.odds));
     }
-    return { startCoins, coins };
+    return { startCoins, coins, wins };
   }
   const personal = await kv2.get("ladder/personal/" + follow.target) || {};
   const history = Array.isArray(personal.history) ? personal.history : [];
@@ -3712,10 +3843,11 @@ async function ckCompoundFollowCoins(kv2, follow) {
     if (!row || row.action !== "record") continue;
     const at = Date.parse(row.at || "") || 0;
     if (joinedAt && at && at < joinedAt) continue;
-    if (row.result === "LOST") return { startCoins, coins: 0 };
+    if (row.result === "LOST") return { startCoins, coins: 0, wins, lost: true };
+    if (row.result === "WON") wins++;
     if (row.result === "WON" && Number(row.odds) > 1) coins = r2(coins * Number(row.odds));
   }
-  return { startCoins, coins };
+  return { startCoins, coins, wins };
 }
 function ckFollowView(follow, bankroll) {
   const following = !!(follow && follow.following && follow.target);
@@ -3724,9 +3856,14 @@ function ckFollowView(follow, bankroll) {
   const prizeEligible = following ? follow.prizeEligible === true || joinedAtLevel === 1 && follow.prizeEligible !== false : null;
   const startCoins = following && Number(follow.startCoins) > 0 ? r2(follow.startCoins) : null;
   const coins = following && follow.coins != null ? r2(follow.coins) : startCoins;
+  const wins = following ? Number(follow.wins) || 0 : 0;
   return {
     ...(follow || { following: false }),
     following,
+    wins,
+    cashoutMinWins: CK_CASHOUT_MIN_WINS,
+    canCashOut: following && startCoins > 0 && coins > 0 && !follow.lost && wins >= CK_CASHOUT_MIN_WINS,
+    cashoutAmount: following && startCoins > 0 && coins > 0 ? r2(follow.entryPaid ? coins : coins - startCoins) : null,
     stakePct,
     stake: startCoins != null ? coins : r2(Math.max(0, Number(bankroll) || 0) * (stakePct / 100)),
     startCoins,
@@ -4132,6 +4269,12 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     }
     return deny(400, "Unknown ladder action.");
   }
+  if (route === "ladder/house") {
+    if (m !== "GET") return deny(405, "GET only");
+    if (!isAdmin(user)) return deny(403, "Owner only.");
+    const house = await kv2.get(CK_LADDER_HOUSE_KEY) || { paidOutC: 0, entriesC: 0, cashouts: 0, log: [] };
+    return json2(200, { unlimited: true, entriesIn: r2(house.entriesC / 100), paidOut: r2(house.paidOutC / 100), net: r2((house.entriesC - house.paidOutC) / 100), cashouts: house.cashouts, log: (house.log || []).slice(0, 100).map((r) => ({ ...r, invested: r2(r.investedC / 100), paid: r2(r.paidC / 100) })) });
+  }
   if (route === "ladder/follow") {
     const key = "ladder/follow/" + user.id;
     if (m === "GET") {
@@ -4142,7 +4285,8 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
       }
       const official = await ckOfficialLadderState(kv2);
       const compounded = follow.following ? await ckCompoundFollowCoins(kv2, follow) : {};
-      return json2(200, { ...ckFollowView({ ...follow, ...compounded }, bankroll), followedLadder: await ckFollowedLadderView(kv2, { ...follow, ...compounded }, official) });
+      const crowns = await ckLadderCrowns(kv2, user.id, { ...follow, ...compounded }, now);
+      return json2(200, { ...ckFollowView({ ...follow, ...compounded }, bankroll), crowns, followedLadder: await ckFollowedLadderView(kv2, { ...follow, ...compounded }, official) });
     }
     if (m !== "POST") return deny(405, "GET or POST only");
     const b = await body(req);
@@ -4161,7 +4305,52 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
         return json2(200, { following: true, autoPrepare: false });
       });
     }
+    if (b.action === "cashout") {
+      return blaLocked(key, async () => {
+        const follow = await kv2.get(key);
+        if (!follow || follow.following !== true || !(Number(follow.startCoins) > 0)) return deny(409, "There is no ladder entry with coins to cash out.");
+        const c = await ckCompoundFollowCoins(kv2, follow);
+        if (c.lost || !(c.coins > 0)) return deny(409, "This ladder entry has lost, so there is nothing to cash out.");
+        if ((c.wins || 0) < CK_CASHOUT_MIN_WINS) return deny(409, `Cash out opens after ${CK_CASHOUT_MIN_WINS} wins since you joined. You have ${c.wins || 0}.`);
+        const nowIso = now.toISOString();
+        // A paid entry gets the full total back; an entry from before entries were paid gets the growth only.
+        const payC = Math.round((follow.entryPaid ? c.coins : c.coins - c.startCoins) * 100);
+        const paid = await blaLocked(BLT_LOCK, async () => {
+          const uow = bltUow(kv2);
+          const acct = await uow.get(BK.acct(user.id));
+          if (!acct) throw new BltErr(409, "Open a Coins account to cash out a ladder entry.");
+          if (acct.frozen) throw new BltErr(403, "Your Coins account is frozen");
+          if (payC > 0) await bltPost(uow, user.id, "win", payC, nowIso, { ref: "ladder-cashout:" + user.id + ":" + (follow.joinedAt || ""), audit: { by: "system", reason: "Ladder cash out", target: follow.target, wins: c.wins } });
+          const house = await uow.get(CK_LADDER_HOUSE_KEY, () => ({ paidOutC: 0, entriesC: 0, cashouts: 0, log: [] }));
+          house.paidOutC += payC; house.cashouts += 1;
+          house.log = [{ uid: user.id, target: follow.target, investedC: Math.round(c.startCoins * 100), paidC: payC, wins: c.wins, joinedAtLevel: follow.joinedAtLevel, at: nowIso }, ...(house.log || [])].slice(0, 500);
+          uow.put(CK_LADDER_HOUSE_KEY, house);
+          await uow.commit();
+          return payC;
+        }).catch((e) => e instanceof BltErr ? e : Promise.reject(e));
+        if (paid instanceof BltErr) return deny(paid.status || 409, paid.message);
+        const cleared = { following: false, target: null, updatedAt: nowIso, lastCashout: { target: follow.target, invested: c.startCoins, total: c.coins, paid: r2(paid / 100), wins: c.wins, at: nowIso } };
+        await kv2.set(key, cleared);
+        return json2(200, { ...cleared, cashedOut: true, paid: r2(paid / 100), neverPlacesBets: true });
+      });
+    }
     if (b.action === "unfollow" || b.following === false) {
+      const prior = await kv2.get(key);
+      if (prior && prior.following && prior.entryPaid && Number(prior.startCoins) > 0) {
+        // Leaving before any result hands the entry back; once a day has settled the entry stays in the ladder.
+        const c = await ckCompoundFollowCoins(kv2, prior);
+        if (!c.lost && (c.wins || 0) === 0) {
+          await blaLocked(BLT_LOCK, async () => {
+            const uow = bltUow(kv2);
+            if (!(await uow.get(BK.acct(user.id)))) return;
+            await bltPost(uow, user.id, "void", Math.round(prior.startCoins * 100), now.toISOString(), { ref: "ladder-refund:" + user.id + ":" + (prior.joinedAt || ""), audit: { by: "system", reason: "Left ladder before any result" } });
+            const house = await uow.get(CK_LADDER_HOUSE_KEY, () => ({ paidOutC: 0, entriesC: 0, cashouts: 0, log: [] }));
+            house.entriesC -= Math.round(prior.startCoins * 100);
+            uow.put(CK_LADDER_HOUSE_KEY, house);
+            await uow.commit();
+          }).catch((e) => { if (!(e instanceof BltErr)) throw e; });
+        }
+      }
       const cleared = { following: false, target: null, updatedAt: now.toISOString() };
       await blaLocked(key, () => kv2.set(key, cleared));
       return json2(200, { ...cleared, label: "Not following", prizeEligible: null, joinedAtLevel: null, neverPlacesBets: true });
@@ -4196,7 +4385,27 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     const joinedAtLevel = sameTarget && existing.joinedAtLevel ? Math.max(1, Math.min(10, Number(existing.joinedAtLevel) || currentLevel)) : currentLevel;
     const prizeEligible = joinedAtLevel === 1;
     const joinedAt = sameTarget && existing.joinedAt ? existing.joinedAt : now.toISOString();
-    const follow = { following: true, target, targetName, stakePct, startCoins, coins: startCoins, autoPrepare, joinedAtLevel, prizeEligible, nftEligible: prizeEligible, currentLevel, joinedAt, updatedAt: now.toISOString() };
+    if (existing.following && existing.entryPaid && !sameTarget) return deny(409, "Cash out or leave your current ladder before joining another one.");
+    let entryPaid = sameTarget && existing.entryPaid === true;
+    let keptStart = startCoins;
+    if (entryPaid) keptStart = Number(existing.startCoins) || startCoins;
+    else if (useCoins && startCoins > 0) {
+      const took = await blaLocked(BLT_LOCK, async () => {
+        const uow = bltUow(kv2);
+        const acct = await uow.get(BK.acct(user.id));
+        if (!acct) return false;
+        if (acct.frozen) throw new BltErr(403, "Your Coins account is frozen");
+        await bltPost(uow, user.id, "stake", -Math.round(startCoins * 100), now.toISOString(), { ref: "ladder-entry:" + user.id + ":" + joinedAt, audit: { by: "system", reason: "Ladder entry", target } });
+        const house = await uow.get(CK_LADDER_HOUSE_KEY, () => ({ paidOutC: 0, entriesC: 0, cashouts: 0, log: [] }));
+        house.entriesC += Math.round(startCoins * 100);
+        uow.put(CK_LADDER_HOUSE_KEY, house);
+        await uow.commit();
+        return true;
+      }).catch((e) => e instanceof BltErr ? e : Promise.reject(e));
+      if (took instanceof BltErr) return deny(took.status || 409, took.message);
+      entryPaid = took === true;
+    }
+    const follow = { following: true, target, targetName, stakePct, startCoins: keptStart, coins: keptStart, entryPaid, autoPrepare, joinedAtLevel, prizeEligible, nftEligible: prizeEligible, currentLevel, joinedAt, updatedAt: now.toISOString() };
     const compounded = await ckCompoundFollowCoins(kv2, follow);
     const stored = { ...follow, ...compounded };
     await blaLocked(key, async () => {

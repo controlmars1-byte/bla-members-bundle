@@ -44,6 +44,17 @@ export function mountSettings(container, { notify, showAppearance = true } = {})
       </fieldset>
       <p class="ck-appearance-status" data-appearance-status role="status"></p>
     </section>
+    <section class="ck-panel ck-appearance" aria-labelledby="ck-entry-size-title" data-entry-size hidden>
+      <p class="ck-eyebrow">COINS · SITE RULES</p><h2 id="ck-entry-size-title">Coins rules &amp; your entry size</h2>
+      <p>Choose the most you want to stake per slip, as a share of your opening Coins balance each day. Your balance bracket can lower it: up to 500 Coins 1%, up to 1,000 Coins 2%, up to 10,000 Coins 3%, above 10,000 Coins 5%. Each slip has 1 or 2 legs, up to 2 slips a day and never more than 5% of your opening balance a day. Coins are play-only and have no real-world value. Coins in slips can be lost.</p>
+      <p><strong>Joining a ladder late:</strong> join Tiffany's ladder or a member's ladder at any time with 50, 100 or 150 coins. You start at the level the ladder is on that day, and your coins grow by each winning day's odds from the day you join. Earlier days you missed are not added, so a member who started at Level 1 has had more winning days multiply their coins. A bigger entry can help make up for joining late. Ladders joined after Level 1 are follow-only: no prizes or NFT cards.</p>
+      <p><strong>Cash out &amp; crowns:</strong> cash out opens after 4 wins since you joined and pays your full total in Coins, then you leave that ladder. From Level 7 you hold crowns equal to your level (7, 8, 9); finish Level 10 to keep 10 crowns. Cashing out or losing keeps no crowns.</p>
+      <fieldset class="ck-appearance-options" data-entry-size-options><legend>Entry size</legend>
+        <div class="ck-appearance-choices">${[1, 2, 3, 4, 5].map((n) => `<label class="ck-appearance-choice"><input type="radio" name="ck-entry-size" value="${n}"><span><strong>${n}%</strong></span></label>`).join('')}</div>
+      </fieldset>
+      <p class="ck-small" data-entry-size-today aria-live="polite"></p>
+      <p class="ck-appearance-status" data-entry-size-status role="status"></p>
+    </section>
     <section class="ck-feature-grid ck-howto-guide" aria-label="Three-step challenge guide">
       <article class="ck-feature-card"><span class="ck-feature-index">01 / READ THE ROUND</span><h2>Choose your view.</h2><p>Open a posted COURT-KINGZ challenge. Check the player, game, overall goal and your own accepted entry. A preview is still waiting for a live round.</p><a class="ck-inline-link" href="#challenges">Open the Challenge Center ↗</a></article>
       <article class="ck-feature-card"><span class="ck-feature-index">02 / UNDERSTAND UNITS</span><h2>Make the numbers clear.</h2><p>A unit is a planning size. Multiply virtual Coins per unit by the published number of units. This calculator does not spend Coins or enter a challenge.</p><a class="ck-inline-link" href="#settings" data-focus-calculator>Use the virtual-unit calculator ↓</a></article>
@@ -62,6 +73,45 @@ export function mountSettings(container, { notify, showAppearance = true } = {})
     themeStatus.textContent = saved ? `${label} saved for this browser.` : `${label} applied for this visit. This browser couldn’t save it.`;
   };
   themeOptions.addEventListener('change', themeChange);
+  let disposed = false;
+  const entryPanel = container.querySelector('[data-entry-size]');
+  const entryOptions = container.querySelector('[data-entry-size-options]');
+  const entryToday = container.querySelector('[data-entry-size-today]');
+  const entryStatus = container.querySelector('[data-entry-size-status]');
+  const coinsFmt = (v) => new Intl.NumberFormat('en-AU', { maximumFractionDigits: 2 }).format(v);
+  const showEntrySize = (rules, hasAccount) => {
+    if (disposed || !rules || !rules.enabled) { entryPanel.hidden = true; return; }
+    entryPanel.hidden = false;
+    entryOptions.hidden = !hasAccount;
+    if (!hasAccount) { entryToday.textContent = 'Open your Coins account to choose your entry size.'; return; }
+    const checked = entryOptions.querySelector(`input[value="${rules.choice}"]`);
+    if (checked) checked.checked = true;
+    const t = rules.today, next = rules.nextChoice;
+    entryToday.textContent = (t && rules.choice
+      ? `Today: max stake ${coinsFmt(t.maxStake)} Coins (${t.effectivePct}%), ${coinsFmt(t.left)} of ${coinsFmt(t.limit)} Coins and ${Math.max(0, t.maxSlips - t.slips)} of ${t.maxSlips} slips left.`
+      : 'Choose an entry size to start placing slips.') + (next ? ` ${next.pct}% starts on ${next.from}.` : '');
+  };
+  const loadEntrySize = async () => {
+    try {
+      const r = await fetch('/api/blt', { credentials: 'same-origin' });
+      if (!r.ok) return;
+      const v = await r.json();
+      if (v && v.rules) showEntrySize(v.rules, !!v.account);
+    } catch { /* Settings still works without Coins */ }
+  };
+  const entryChange = async (event) => {
+    if (event.target.name !== 'ck-entry-size' || !event.target.checked) return;
+    entryStatus.textContent = 'Saving…';
+    try {
+      const r = await fetch('/api/blt/play-pct', { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pct: Number(event.target.value) }) });
+      const v = await r.json().catch(() => ({}));
+      if (disposed) return;
+      entryStatus.textContent = r.ok ? (v.nextChoice ? `${v.nextChoice.pct}% starts on ${v.starts}. Today stays at ${v.choice}%.` : `${v.choice}% saved.`) : (v.error || 'Could not save. Try again.');
+    } catch { if (!disposed) entryStatus.textContent = 'Could not save. Try again.'; }
+    loadEntrySize();
+  };
+  entryOptions.addEventListener('change', entryChange);
+  loadEntrySize();
   const onGuideModeClick = event => {
     if (event.target.closest('[data-open-guide-glossary]')) {
       openGlossarySheet();
@@ -77,7 +127,6 @@ export function mountSettings(container, { notify, showAppearance = true } = {})
   const feedback = container.querySelector('[data-copy-guide-status]');
   const focus = container.querySelector('[data-focus-calculator]');
   prompt.value = GUIDE_PROMPT;
-  let disposed = false;
   const calculate = () => {
     const size = form.elements.coinSize;
     const units = form.elements.unitCount;
@@ -104,5 +153,5 @@ export function mountSettings(container, { notify, showAppearance = true } = {})
   form.addEventListener('submit', submit);
   copy.addEventListener('click', copyPrompt);
   focus.addEventListener('click', focusCalculator);
-  return () => { disposed = true; container.removeEventListener('click', onGuideModeClick); window.removeEventListener('ck:experience-mode', onGlobalMode); themeOptions.removeEventListener('change', themeChange); form.removeEventListener('input', calculate); form.removeEventListener('submit', submit); copy.removeEventListener('click', copyPrompt); focus.removeEventListener('click', focusCalculator); };
+  return () => { disposed = true; container.removeEventListener('click', onGuideModeClick); window.removeEventListener('ck:experience-mode', onGlobalMode); themeOptions.removeEventListener('change', themeChange); entryOptions.removeEventListener('change', entryChange); form.removeEventListener('input', calculate); form.removeEventListener('submit', submit); copy.removeEventListener('click', copyPrompt); focus.removeEventListener('click', focusCalculator); };
 }

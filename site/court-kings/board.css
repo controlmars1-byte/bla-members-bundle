@@ -6487,3 +6487,43 @@ html .cks-table .cks-prop-line,
     box-shadow: var(--cks-3d-panel), 0 0 0 100vmax rgb(0 0 0 / 54%);
   }
 }
+
+/* Prop breakdown popup: player picture, name and team line centred (owner request, 20 Dec 2026). */
+.cks-drawer-hero .cks-drawer-hero-main {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.cks-drawer-hero .cks-player-cell {
+  align-items: center;
+  text-align: center;
+}
+.cks-drawer-hero .cks-player-name,
+.cks-drawer-hero .cks-player-name span {
+  justify-content: center;
+  text-align: center;
+}
+.cks-drawer-hero .cks-player-cell .cks-avatar-lg {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Player pictures as rounded boxes, and Meshy illustrated heads shown exactly as made (owner request, 20 Dec 2026). */
+.cks-avatar,
+.cks-avatar-lg,
+.cks-avatar-sm,
+.cks-drawer-hero .cks-avatar-lg {
+  border-radius: 22% !important;
+}
+.cks-avatar.cks-avatar-meshy {
+  background: #2f6b4f;
+}
+.cks-avatar .cks-avatar-meshy-img,
+.cks-root .cks-avatar-meshy-img,
+.cks-filters-portal .cks-avatar-meshy-img,
+.cks-drawer .cks-avatar-meshy-img {
+  object-fit: cover;
+  object-position: center;
+  background: #2f6b4f;
+  filter: none !important;
+}

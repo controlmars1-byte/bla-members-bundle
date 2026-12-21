@@ -42,6 +42,7 @@ import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stat
 import { partitionPregameTopGroup } from './top-group.mjs?v=consolidated-7';
 import { getCourtKingsSlipController } from './slip-drawer.js';
 import { renderPropScorecardHtml } from './scorecard.js?v=market-results-2';
+import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 
 const WATCHLIST_KEY = 'ck.stats.watchlist.v1';
 const LOCAL_LIST_KEY = 'ck.universal.props.v1';
@@ -188,10 +189,13 @@ function renderPlayerAvatar(row, sizeClass = '') {
   const pid = row?.espnPlayerId && /^\d{1,12}$/.test(String(row.espnPlayerId)) ? String(row.espnPlayerId) : '';
   const bg = NBA_TEAM_COLORS[String(row?.team || '').toUpperCase()] || '#2b3145';
   const cls = sizeClass ? `cks-avatar ${sizeClass}` : 'cks-avatar';
-  const imgTag = pid
-    ? `<img class="cks-avatar-img" src="/api/court-kings/headshot?id=${esc(pid)}" alt="" loading="lazy" decoding="async">`
-    : '';
-  return `<span class="${cls}" style="--cks-team:${bg}" aria-hidden="true"><span class="cks-avatar-fallback">${esc(initials(row?.player || row?.name))}</span>${imgTag}</span>`;
+  const head = meshyHeadFor(row?.player || row?.name);
+  const imgTag = head
+    ? `<img class="cks-avatar-img cks-avatar-meshy-img" src="/court-kings/heads/${esc(head)}.webp" alt="" loading="lazy" decoding="async">`
+    : pid
+      ? `<img class="cks-avatar-img" src="/api/court-kings/headshot?id=${esc(pid)}" alt="" loading="lazy" decoding="async">`
+      : '';
+  return `<span class="${cls}${head ? ' cks-avatar-meshy' : ''}" style="--cks-team:${bg}" aria-hidden="true"><span class="cks-avatar-fallback">${esc(initials(row?.player || row?.name))}</span>${imgTag}</span>`;
 }
 
 async function apiJson(path, method = 'GET', payload = undefined) {

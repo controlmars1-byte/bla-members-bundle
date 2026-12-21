@@ -15,7 +15,7 @@ import {
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("Day 3 and Day 4 are settled WON/HIT and the official ladder is Level 5", () => {
+test("Day 3 and Day 4 are settled WON/HIT and the official ladder is Level 6", () => {
   const day3 = CK_OFFICIAL_LADDER.days.find((day) => day.day === 3);
   const day4 = CK_OFFICIAL_LADDER.days.find((day) => day.day === 4);
   const day5 = CK_OFFICIAL_LADDER.days.find((day) => day.day === 5);
@@ -25,48 +25,45 @@ test("Day 3 and Day 4 are settled WON/HIT and the official ladder is Level 5", (
   assert.equal(day4.result, "WON");
   assert.equal(day4.statResult, "HIT");
   assert.equal(day4.trackingOnly, false);
-  assert.equal(day5.result, "PENDING");
+  assert.equal(day5.result, "WON");
+  assert.equal(day5.statResult, "HIT");
   assert.equal(day5.slipLegs[0].player, "Dyson Daniels");
   assert.equal(day5.odds, 1.56);
-  assert.equal(day5.slipLegs[0].odds, 1.56);
   assert.equal(day5.slipLegs[0].line, "8+");
 
   const progress = ckOfficialLadderLevel();
-  assert.equal(progress.done, 4);
-  assert.equal(progress.level, 5);
-  assert.equal(progress.tier, "Sixth Man");
-  assert.equal(progress.progressPct, 50);
+  assert.equal(progress.done, 5);
+  assert.equal(progress.level, 6);
+  assert.equal(progress.tier, "All-Star");
+  assert.equal(progress.progressPct, 60);
 
   const view = ckOfficialLadderView();
-  assert.equal(view.level, 5);
-  assert.equal(view.done, 4);
+  assert.equal(view.level, 6);
+  assert.equal(view.done, 5);
+  assert.equal(view.compound.multiplier, 4.11);
+  assert.deepEqual(view.compound.missingDays, [3, 4]);
   assert.equal(view.pendingPicks.length, 1);
   assert.equal(view.pendingPicks[0].outcome, "PENDING");
-  assert.equal(view.pendingPicks[0].legs[0].player, "Dyson Daniels");
-  assert.equal(view.lastThreeProps[0].day, 5);
+  assert.equal(view.pendingPicks[0].day, 6);
+  assert.equal(view.lastThreeProps[0].day, 6);
   assert.equal(view.lastThreeProps[0].outcome, "PENDING");
-  assert.equal(view.lastThreeProps[0].odds, 1.56);
-  assert.equal(view.lastThreeProps[0].legs[0].odds, 1.56);
   assert.equal(view.lastThreeProps.length, 4);
-  assert.deepEqual(view.lastThreeProps.map((card) => card.day), [5, 4, 3, 2]);
+  assert.deepEqual(view.lastThreeProps.map((card) => card.day), [6, 5, 4, 3]);
   assert.ok(view.lastThreeProps.slice(1).every((card) => card.outcome === "HIT" && card.result === "HIT"));
   assert.doesNotMatch(JSON.stringify(view.lastThreeProps.map((card) => [card.outcome, card.result])), /WON/);
-  assert.equal(view.lastThreeProps[3].legs[0].player, "Nikola Jokić");
-  assert.equal(view.lastThreeProps[3].legs[1].player, "Domantas Sabonis");
-  assert.equal(view.lastThreeProps[2].legs[0].player, "Victor Wembanyama");
-  assert.equal(view.lastThreeProps[2].legs[1].player, "Stephon Castle");
-  assert.equal(view.lastThreeProps[1].legs[0].player, "Walker Kessler");
-  assert.equal(view.lastThreeProps[1].legs[1].player, "Victor Wembanyama");
-  assert.equal(view.betHistory.length, 5);
+  assert.equal(view.lastThreeProps[1].legs[0].player, "Dyson Daniels");
+  assert.equal(view.lastThreeProps[2].legs[0].player, "Walker Kessler");
+  assert.equal(view.lastThreeProps[3].legs[0].player, "Victor Wembanyama");
+  assert.equal(view.betHistory.length, 6);
   assert.equal(view.resultedBets[0].legs[0].player, "Neemias Queta");
-  assert.equal(ckOfficialRollover().balance, 131.6);
-  assert.equal(view.rolloverBalance, 131.6);
+  assert.equal(ckOfficialRollover().balance, 205.3);
+  assert.equal(view.rolloverBalance, 205.3);
 });
 
 test("Bot tab keeps Tiffany Rocket Ladder props and drops the duplicate pending picks section", () => {
   const html = readFileSync(join(ROOT, "site/bot.html"), "utf8");
   const js = readFileSync(join(ROOT, "site/gemini/bot.js"), "utf8");
-  assert.match(html, /Rocket Ladder Level 5/);
+  assert.match(html, /Rocket Ladder Level 6/);
   assert.match(html, /AI Tiffany Rocket Ladder Props/);
   assert.doesNotMatch(html, /Last 3 Ladder Props/);
   assert.match(html, /Two-Leg Parlay Unit Bet/);
