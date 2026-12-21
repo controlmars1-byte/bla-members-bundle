@@ -6673,7 +6673,7 @@ html .cks-table .cks-prop-line,
   .cks-score-bar > span { animation: none; }
 }
 
-/* Score bar colour by score: 70+ green, 50-69 gold, 30-49 orange, under 30 red */
+/* Score bar colour by score: 65+ green, 50-64 gold, 30-49 orange, under 30 red */
 .cks-score-bar.is-mid > span { background: repeating-linear-gradient(-55deg, rgba(255,255,255,.22) 0 5px, rgba(255,255,255,0) 5px 10px), linear-gradient(90deg, #b8861a 0%, #f5c451 65%, #ffe88a 100%); background-size: 28px 100%, 100% 100%; box-shadow: 0 0 8px rgba(245,196,81,.55), inset 0 -2px 3px rgba(70,40,0,.45); }
 .cks-score-bar.is-low > span { background: repeating-linear-gradient(-55deg, rgba(255,255,255,.22) 0 5px, rgba(255,255,255,0) 5px 10px), linear-gradient(90deg, #c2570f 0%, #ff8a2a 65%, #ffb866 100%); background-size: 28px 100%, 100% 100%; box-shadow: 0 0 8px rgba(255,138,42,.55), inset 0 -2px 3px rgba(80,25,0,.45); }
 .cks-score-bar.is-bad > span { background: repeating-linear-gradient(-55deg, rgba(255,255,255,.2) 0 5px, rgba(255,255,255,0) 5px 10px), linear-gradient(90deg, #a1161f 0%, #ec3b46 65%, #ff7a7f 100%); background-size: 28px 100%, 100% 100%; box-shadow: 0 0 8px rgba(236,59,70,.55), inset 0 -2px 3px rgba(60,0,5,.45); }

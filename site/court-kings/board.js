@@ -3070,7 +3070,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <td style="text-align:right;">
           <span class="cks-score-cell">
             <span class="cks-score-val">${r.score.toFixed(1)}</span>
-            <span class="cks-score-bar ${r.score >= 70 ? 'is-hi' : r.score >= 50 ? 'is-mid' : r.score >= 30 ? 'is-low' : 'is-bad'}"><span style="width:${Math.round(r.score)}%"></span></span>
+            <span class="cks-score-bar ${r.score >= 65 ? 'is-hi' : r.score >= 50 ? 'is-mid' : r.score >= 30 ? 'is-low' : 'is-bad'}"><span style="width:${Math.round(r.score)}%"></span></span>
           </span>
         </td>
         <td style="text-align:right;">
