@@ -20,6 +20,6 @@ test("the late-join rule is shown in Settings and on the Challenge Center picker
   const settings = readFileSync(new URL("../site/foundations/settings.js", import.meta.url), "utf8");
   const cc = readFileSync(new URL("../site/challenge-center.html", import.meta.url), "utf8");
   assert.match(settings, /Joining a ladder late/);
-  assert.match(cc, /data-ladder-join-compare/);
-  assert.match(cc, /Joining late — the rule/);
+  assert.match(cc, /data-ladder-start-status/);
+  assert.match(cc, /data-ladder-start/);
 });

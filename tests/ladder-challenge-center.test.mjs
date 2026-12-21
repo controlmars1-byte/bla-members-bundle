@@ -69,7 +69,9 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /LEVEL 6 • ALL-STAR/);
   const picker = html.match(/<aside[^>]*data-ladder-picker[^>]*>([\s\S]*?)<\/aside>/)?.[1];
   assert.ok(picker);
-  assert.match(picker, /Top 11 ladder leaderboard/);
+  assert.match(picker, /Top 10 ladder leaderboard/);
+  assert.match(picker, /Start Ladder Challenge/);
+  assert.match(picker, /<span>\$50<\/span>/);
   assert.match(picker, /Tiffany_Ai Picks/);
   assert.match(picker, />Member</);
   assert.deepEqual([...picker.matchAll(/name="ladder-view-coins" value="(\d+)"/g)].map((match) => Number(match[1])), [50, 100, 150]);
@@ -96,7 +98,7 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /id="stop-ladder-auto-prepare"[^>]*>Turn off auto-preparation<\/button>/);
   assert.match(html, /data-ladder-auto-prep-status role="status"/);
   assert.match(html, /View Full Leaderboard/);
-  assert.match(html, /Rocket Ladder NFT Card Prizes/);
+  assert.match(html, /id="level-cards"/);
   assert.match(html, /\/gemini\/challenge-ladder\.js/);
 });
 

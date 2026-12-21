@@ -298,3 +298,8 @@
   .ck-swipe-dot { min-width: 24px; padding: 4px 4px; }
   .ck-level-card-name { font-size: 0.98rem; }
 }
+
+/* Trading-card proportions: upright, compact and centred instead of a long strip. */
+.ck-swipe-stage { max-width: 280px; margin-inline: auto; }
+.ck-level-card { aspect-ratio: 5 / 7; max-width: 280px; display: flex; flex-direction: column; justify-content: space-between; }
+@media (max-width: 639px) { .ck-swipe-stage { max-width: 240px; } .ck-level-card { max-width: 240px; } }
