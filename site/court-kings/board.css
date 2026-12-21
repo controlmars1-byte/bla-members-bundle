@@ -6588,3 +6588,16 @@ html .cks-table .cks-prop-line,
   clip-path: inset(var(--cks-native-clip, 0%));
   filter: none !important;
 }
+
+/* Welcome popup (first run): centered modal on desktop, bottom sheet on phones. */
+.cks-wp-backdrop{position:fixed;inset:0;background:rgba(3,10,7,.72);z-index:9000}
+.cks-wp{position:fixed;z-index:9001;background:#0f2a1f;color:#f4f7f5;border:1px solid #1f3a2b;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.cks-wp.is-modal{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,92vw);border-radius:18px}
+.cks-wp.is-sheet{left:0;right:0;bottom:0;border-radius:18px 18px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.cks-wp h2{margin:.1em 0;font-size:1.3rem}
+.cks-wp-actions{display:flex;gap:10px;margin:14px 0}
+.cks-wp.is-sheet .cks-wp-actions{flex-direction:column}
+.cks-wp-btn{flex:1;min-height:48px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;text-decoration:none}
+.cks-wp-size{font-size:.9rem;color:#cfe3d8;margin:10px 0}
+.cks-wp-skip{background:none;border:0;color:#9fb8aa;text-decoration:underline;cursor:pointer;min-height:44px;padding:0}
+.cks-wp-foot{font-size:.8rem;margin:4px 0 0}

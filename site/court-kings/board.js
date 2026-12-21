@@ -38,6 +38,7 @@ import {
   isOnboardingCompleted,
   setExperienceMode,
 } from '../foundations/experience-mode.js';
+import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml } from './welcome-popup.mjs?v=1';
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
 import { partitionPregameTopGroup } from './top-group.mjs?v=consolidated-7';
 import { getCourtKingsSlipController } from './slip-drawer.js';
@@ -760,6 +761,32 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   const filtersPortalEl = document.createElement('div');
   filtersPortalEl.className = 'cks-root cks-filters-portal';
   document.body.appendChild(filtersPortalEl);
+  const welcomePopupEl = document.createElement('div');
+  welcomePopupEl.className = 'cks-root cks-wp-host';
+  document.body.appendChild(welcomePopupEl);
+  let welcomeOpen = false;
+  const welcomeStore = () => { try { return window.localStorage; } catch { return null; } };
+  const welcomeIsPhone = () => typeof window !== 'undefined' && window.innerWidth <= 760;
+  function syncWelcomePopup() {
+    if (welcomeOpen || disposed) return;
+    const eligible = welcomeEligible({ guest: guestVisitor(), onboardingCompleted: isOnboardingCompleted(), seen: welcomeSeen(welcomeStore()) });
+    // Desktop: wait until the Beginner/Pro banner is answered so two popups never stack.
+    const ready = eligible || (state.welcomeAfterBanner && !guestVisitor() && !welcomeSeen(welcomeStore()));
+    if (!ready || (!state.onboardingDone && !welcomeIsPhone())) return;
+    welcomeOpen = true;
+    welcomePopupEl.innerHTML = welcomePopupHtml({ bankroll: state.bankroll, unit: state.unitStake, isPhone: welcomeIsPhone() });
+  }
+  function closeWelcomePopup() {
+    markWelcomeSeen(welcomeStore());
+    welcomeOpen = false;
+    welcomePopupEl.innerHTML = '';
+  }
+  welcomePopupEl.addEventListener('click', ev => {
+    const el = ev.target.closest('[data-act]');
+    if (!el) return;
+    if (el.dataset.act === 'welcome-skip') { ev.preventDefault(); closeWelcomePopup(); }
+    if (el.dataset.act === 'welcome-go') markWelcomeSeen(welcomeStore());
+  });
   root.replaceChildren(welcomeEl, headerEl, bodyEl);
   container.replaceChildren(root);
 
@@ -3060,6 +3087,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   function render() {
     if (disposed) return;
+    syncWelcomePopup();
 
     clampGuestBoardState();
     captureOpenDrops();
@@ -3827,12 +3855,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return;
     }
     if (act === 'onboarding-pick') {
+      state.welcomeAfterBanner = true;
       state.onboardingDone = true;
       completeOnboarding(el.dataset.mode);
       render();
       return;
     }
     if (act === 'onboarding-skip') {
+      state.welcomeAfterBanner = true;
       state.onboardingDone = true;
       completeOnboarding(null);
       render();
@@ -4527,6 +4557,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   return () => {
     disposed = true;
+    welcomePopupEl.remove();
     document.body.style.overflow = '';
     unsubSlip();
     window.clearInterval(pollTimer);
