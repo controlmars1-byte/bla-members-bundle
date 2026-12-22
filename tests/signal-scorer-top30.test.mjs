@@ -38,7 +38,7 @@ test('Elite Props only, from top scorers, ranked by existing score high to low',
 
 test('board wiring: fourth mutually exclusive signal filter, chip, count, reset', () => {
   const b = fs.readFileSync('site/court-kings/board.js', 'utf8');
-  assert.match(b, /signalKeys = \['reboundSignal', 'blockSignal', 'stealSignal', 'scorerTop30'\]/);
+  assert.match(b, /signalKeys = \['queenSignal', 'reboundSignal', 'blockSignal', 'stealSignal', 'scorerTop30'\]/);
   assert.match(b, /data-filter="scorerTop30"/);
   assert.match(b, /Signal Scorer – Top 30/);
   assert.ok(b.indexOf('data-filter="stealSignal"') < b.indexOf('data-filter="scorerTop30"'), 'sits under Steal Signal');
