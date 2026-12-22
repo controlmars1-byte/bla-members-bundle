@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { signalScorerTop, evaluateTopGroupQualification } from '../site/court-kings/top-group.mjs';
+import { selectKingSignal, pinKingSignal } from '../site/court-kings/top-group.mjs';
 
 const mk = (id, rawScore, over = {}) => ({
   id: String(id), market: 'pts', player: 'P' + id, rawScore, score: rawScore, dvpRank: 5, l5HitPct: 80,
   breakdown: { defenseAvailable: true, defensePts: 1, zonesAvailable: true, zonePts: 1 }, ...over,
 });
-const nonElite = (id, score) => mk(id, score, { l5HitPct: 10 });
+
 
 import { topPerGameScorerIds } from '../site/court-kings/player-stats.mjs';
 
-const withId = (r, id) => ({ ...r, nbaStats: { nbaPlayerId: id } });
+
 
 test('topPerGameScorerIds ranks by PTS per game, 30 max, min games guard', () => {
   const players = [];
@@ -24,25 +24,56 @@ test('topPerGameScorerIds ranks by PTS per game, 30 max, min games guard', () =>
   assert.ok(ids.has(100) && ids.has(1) && !ids.has(31));
 });
 
-test('Elite Props only, from top scorers, ranked by existing score high to low', () => {
-  const rows = [];
-  for (let i = 0; i < 12; i++) rows.push(withId(mk('e' + i, 60 + ((i * 7) % 40)), i < 8 ? i : 500 + i));
-  rows.push(withId(nonElite('n1', 99), 1)); // top scorer but not Elite
-  const out = signalScorerTop(rows, { scorerIds: new Set([0, 1, 2, 3, 4, 5, 6, 7]) });
-  assert.equal(out.length, 8);
-  for (const r of out) assert.ok(evaluateTopGroupQualification(r).qualifies, 'Elite only');
-  assert.ok(!out.some(r => r.id === 'n1'));
-  for (let i = 1; i < out.length; i++) assert.ok(out[i - 1].rawScore >= out[i].rawScore, 'descending');
-  assert.deepEqual(signalScorerTop(rows, { scorerIds: new Set() }), []);
+const opts = { scorerIds: new Set([1, 2, 3]), nowMs: Date.parse('2026-12-17T16:00:00Z') };
+const fixture = (id, score = 80, extra = {}) => mk(id, score, {
+  side:'over', line:24.5, tipISO:'2026-12-18T00:30:00Z',
+  nbaStats:{nbaPlayerId:1,seasonMpg:28}, breakdown:{defenseAvailable:true,defensePts:1,zonesAvailable:true,zonePts:1,paceAvailable:true,pacePts:1}, ...extra
 });
+test('only current, confirmed Elite points lines from qualified top scorers with green matchup, shot zones and pace', () => {
+  const a = fixture('a');
+  const b = a.breakdown;
+  assert.equal(selectKingSignal([a], opts).length, 1);
+  for(const override of [
+    {market:'pra'}, {market:'3pm'}, {line:null}, {side:null}, {dvpRank:null}, {l5HitPct:40},
+    {stale:true}, {oddsStale:true}, {matchupStale:true}, {paceStale:true}, {zonesStale:true},
+    {rawScore:59.9}, {tipISO:null}, {tipISO:'2026-12-16T12:30:00Z'}, {gameState:'post'},
+    {nbaStats:{nbaPlayerId:1,seasonMpg:27.99}}, {nbaStats:{nbaPlayerId:4,seasonMpg:32}}, {nbaStats:{}},
+    {breakdown:{...b,paceAvailable:false}}, {breakdown:{...b,pacePts:0}}, {breakdown:{...b,zonePts:0}},
+    {breakdown:{...b,defensePts:0}},
+  ]) assert.deepEqual(selectKingSignal([{...a,...override}],opts),[],JSON.stringify(override));
+  assert.deepEqual(selectKingSignal([a], {...opts, includePace:false}),[]);
+  assert.deepEqual(selectKingSignal([a], {...opts, slateStale:true}),[]);
+});
+test('one highest pregame score per player/ET slate, lower alternate Over then stable id on ties',()=>{
+  const rows = [fixture('w',78),fixture('z',88,{line:25.5}),fixture('b',88),fixture('a',88),
+    fixture('next',79,{tipISO:'2026-12-19T00:00:00Z'}),fixture('other',91,{nbaStats:{nbaPlayerId:2,seasonMpg:36}})];
+  const expected=['other','a','next'];
+  for (const r of [rows,[...rows].reverse()]) assert.deepEqual(selectKingSignal(r,opts).map(x=>x.id),expected);
+});
+test('pin only visible qualifying IDs, preserve other filters and relative order; no substitute alternate',()=>{
+  const rows = [fixture('normal',95),fixture('a',75),fixture('alternate',88),fixture('b',79)];
+  const ids = new Set(['a','b','hidden']);
+  assert.deepEqual(pinKingSignal(rows,ids).map(x=>x.id),['b','a','normal','alternate']);
+  assert.deepEqual(pinKingSignal(rows.slice(2),ids).map(x=>x.id),['b','alternate']);
+  assert.equal(rows[1].isKingSignal,undefined);
+});
+test('one exact replacement control, chip, three responsive badge paths; pin before pagination on or off',()=>{
+  const b=fs.readFileSync('site/court-kings/board.js','utf8');
+  assert.doesNotMatch(b,/scorerTop30|Signal Scorer/);
+  assert.ok(b.includes("state.statsData?.status === 'fresh' ? topPerGameScorerIds(state.statsData.players, 30)"),'reject stale PPG/MPG leaderboard data');
+  assert.equal((b.match(/data-filter="kingSignal"/g)||[]).length,1);
+  assert.match(b,/flag:kingSignal/);
+  assert.ok(b.includes("signalKeys = ['queenSignal', 'reboundSignal', 'blockSignal', 'stealSignal', 'kingSignal']"));
+  assert.match(b,/if \(val && signalKeys.includes\(key\)\) \{\s*for \(const other of signalKeys\) state\[other\] = other === key;/);
+  assert.equal((b.match(/queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false/g)||[]).length,3);
+  assert.match(b,/state\.queenSignal, state\.reboundSignal, state\.blockSignal, state\.stealSignal, state\.kingSignal, state\.aligned/);
+  assert.ok(b.indexOf('data-filter="stealSignal"') < b.indexOf('data-filter="kingSignal"'));
 
-test('board wiring: fourth mutually exclusive signal filter, chip, count, reset', () => {
-  const b = fs.readFileSync('site/court-kings/board.js', 'utf8');
-  assert.match(b, /signalKeys = \['queenSignal', 'reboundSignal', 'blockSignal', 'stealSignal', 'scorerTop30'\]/);
-  assert.match(b, /data-filter="scorerTop30"/);
-  assert.match(b, /Signal Scorer – Top 30/);
-  assert.ok(b.indexOf('data-filter="stealSignal"') < b.indexOf('data-filter="scorerTop30"'), 'sits under Steal Signal');
-  assert.match(b, /kind: 'flag:scorerTop30'/);
-  assert.match(b, /state\.stealSignal, state\.scorerTop30, state\.aligned/);
-  assert.equal((b.match(/stealSignal: false, scorerTop30: false/g) || []).length, 3, 'init, quick-start, reset-filters');
+  assert.match(b,/const CK_KING_CROWN_SVG = '<svg class="cks-king-crown"[^>]+aria-hidden="true" focusable="false">/);
+  assert.match(b,/CK_KING_CROWN_SVG} King Signal/);
+  assert.match(b,/CK_CROWN_SVG = '<svg class="cks-crown-ico"/);
+  assert.match(b,/class="cks-card-crown" title="Elite Props"/);
+  assert.match(b,/class="cks-check-pill"/);
+  assert.equal((b.match(/r.isKingSignal \? CK_KING_SIGNAL_BADGE/g)||[]).length,3);
+  assert.ok(b.indexOf('pinKingSignal(partitioned.ordered') < b.indexOf('orderedRows.slice'));
 });

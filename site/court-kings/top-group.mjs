@@ -271,19 +271,38 @@ export function partitionPregameTopGroup(rankedRows, { includePace = true, slate
   return { pinned, remaining, ordered };
 }
 
-export const SIGNAL_SCORER_LIMIT = 30;
-
-/**
- * Signal Scorer – Top 30: Elite Props (existing qualification rules) whose player is one of the
- * top 30 season points-per-game scorers (`scorerIds`), ranked by existing score high to low.
- * No filler: empty if scorer data is unavailable.
- */
-export function signalScorerTop(rankedRows, { includePace = true, slateStale = false, scorerIds = new Set(), getPlayerId = r => r?.nbaStats?.nbaPlayerId } = {}) {
-  const elite = partitionPregameTopGroup(rankedRows, { includePace, slateStale, pinByDefault: false }).pinned;
-  const scoreOf = r => (typeof r.rawScore === 'number' && Number.isFinite(r.rawScore) ? r.rawScore : Number(r.score) || 0);
-  return elite
-    .filter(r => scorerIds.has(getPlayerId(r)))
-    .sort((a, b) => scoreOf(b) - scoreOf(a) || stableTieBreak(a, b));
+// The best qualifying line is chosen before view/search filters so hiding it cannot promote an alternate.
+const kingScore = r => Number.isFinite(r.rawScore) ? r.rawScore : r.score;
+function compareKing(a, b) {
+  return kingScore(b) - kingScore(a)
+    || String(a.side).localeCompare(String(b.side))
+    || (a.side === 'under' ? b.line - a.line : a.line - b.line)
+    || stableTieBreak(a, b);
+}
+export function selectKingSignal(rows, { scorerIds = new Set(), includePace = true, slateStale = false, nowMs = Date.now() } = {}) {
+  if (!includePace || slateStale || !scorerIds.size) return [];
+  const best = new Map();
+  for (const row of rows || []) {
+    if (!row?.id || (row.gameState && row.gameState !== 'pre') || row.market !== 'pts' || !['over','under'].includes(row.side) || !Number.isFinite(row.line)
+      || !Number.isFinite(kingScore(row)) || row.oddsStale === true) continue;
+    const id = row.nbaStats?.nbaPlayerId;
+    const tip = Date.parse(row.tipISO);
+    if (!Number.isFinite(tip) || tip <= nowMs || !scorerIds.has(id)
+      || !Number.isFinite(row.nbaStats?.seasonMpg) || row.nbaStats.seasonMpg < 28) continue;
+    const q = evaluateTopGroupQualification(row, { includePace, slateStale });
+    if (!q.qualifies || !q.matchupGreen || !q.shotZonesGreen || !q.paceGreen) continue;
+    const key = id + ':' + formatEtSlateDate(tip);
+    if (!best.has(key) || compareKing(row, best.get(key)) < 0) best.set(key, row);
+  }
+  return [...best.values()].sort(compareKing);
+}
+export function pinKingSignal(rows, ids) {
+  const kings = [], rest = [];
+  for (const row of rows) {
+    if (ids.has(row.id)) kings.push({ ...row, isKingSignal: true });
+    else rest.push(row);
+  }
+  return kings.sort(compareKing).concat(rest);
 }
 
 export function buildScorecardSnapshotKey(row) {
