@@ -6744,3 +6744,7 @@ html .cks-table .cks-prop-line,
 /* Over/Under + pace controls live in the left filter rail */
 .cks-side-pace { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .cks-side-pace-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+
+/* Top-prop results page hides the whole top bar (filters, search, shortcuts, bet slip) */
+.cks-topbar[hidden],
+.cks-topbar[hidden] > * { display: none !important; }
