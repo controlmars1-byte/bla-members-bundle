@@ -23,9 +23,9 @@ const art = p => readFile(new URL('../site/court-kings/heads/' + p.nba + '.' + p
 const served = p => readFile(new URL('../site' + p.path, import.meta.url));
 const pngPixel = (im, x, y) => [...im.data.subarray((Math.floor(y) * im.width + Math.floor(x)) * 4, (Math.floor(y) * im.width + Math.floor(x)) * 4 + 4)];
 
-test('53 audited portrait pairs only; none replace or collide with the existing legacy inventory', () => {
-  assert.equal(NATIVE.length, 53);
-  for (const column of ['nba','espn','sha256','path']) assert.equal(new Set(NATIVE.map(r=>r[column])).size,53);
+test('58 audited portrait pairs only; none replace or collide with the existing legacy inventory', () => {
+  assert.equal(NATIVE.length, 58);
+  for (const column of ['nba','espn','sha256','path']) assert.equal(new Set(NATIVE.map(r=>r[column])).size,58);
   assert.equal(Object.keys(MESHY_HEADS).length,136);
   const legacy = new Set(Object.values(MESHY_HEADS));
   const [a,b] = NATIVE;
@@ -49,7 +49,7 @@ test('53 audited portrait pairs only; none replace or collide with the existing 
   ]) assert.equal(nativePortraitFor(row),null);
 });
 
-test('all 53 files match their native PNG bytes and retain original content credentials', async () => {
+test('all 58 files match their native PNG bytes and retain original content credentials', async () => {
   for (const row of NATIVE) {
     const bytes=await art(row);
     assert.equal(sha(bytes),row.sha256,row.nba);
@@ -67,7 +67,7 @@ test('all 53 files match their native PNG bytes and retain original content cred
   }
 });
 
-test('actual board avatar and production static serving: 53 exact-green frames on phone and desktop', {
+test('actual board avatar and production static serving: 58 exact-green frames on phone and desktop', {
   skip: !chromium && 'Install Playwright for local browser assertions (mandatory in CI)', timeout: 120000
 }, async t => {
   const probe=createServer().listen(0,'127.0.0.1');await once(probe,'listening');
