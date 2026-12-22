@@ -53,6 +53,11 @@ const NATIVES = [
   {"nba":"1628381","espn":"3908845","sha256":"c853c1e1f195fedb1e0df719d8cedf52ce49ccfc3c3af5d0d08b13f49ba1a54b","webp":"221d0944abcd85e9f1f8a8d6a428d134cc0f3b4115664b58437b89f51f3fb385","pad":0,"shift":0,"clip":0},
   {"nba":"1627751","espn":"3134908","sha256":"07e0ff7d1dbd44cbe150a3083b3a9f225a0ef01d65c7b2e1990c280c5937fb1f","webp":"81ab5e67bf2fb005693c32b93b9570a4864fd2d3757c599039f40eb9b0dfc2ff","pad":0,"shift":0,"clip":0},
   {"nba":"1629655","espn":"4278049","sha256":"487087bfa5072f3c69e176e664d83cec891aa68d9e5b3de3841bf30fe145733b","webp":"a05aa6840e7559ad039de6708995a3288dcd83b6e7037b1b4331e0aa89566adb","pad":0,"shift":0,"clip":0},
+  {"nba":"1627750","espn":"3936299","sha256":"cc9ff8ae07dfe34e63f23dcef6e3130ae888e6a8a63b08b15c26729940dbd459","webp":"39e8dff2ce289a0e8e6986d3b031b3f1007643ed31d864fcbc701ab34d6cafd1","pad":0,"shift":0,"clip":0},
+  {"nba":"1628983","espn":"4278073","sha256":"17f51802c3089bbd7de3cab418c9f2a1053d13e85d95eaedd82454eb8579b2c6","webp":"45ed008d5c13a26c40836d6d17d10b1a81dfb36290c1ed88c3532375ee64d285","pad":0,"shift":0,"clip":0},
+  {"nba":"1630558","espn":"4278053","sha256":"bbff6917cef7aae2320243dd755461875f075ef76fa27876d298331e9475ae18","webp":"96cda7d2f50aef42142ac638a8cbb5ec8967662ab6212fd67c00969be8b31c8e","pad":0,"shift":0,"clip":0},
+  {"nba":"1641718","espn":"4433627","sha256":"fe42f347a8c6318d9619e48133aa4c9d8353fa6b9b98af19b2a0a0bcacccc69b","webp":"47d080cf16b6b0b7e68dcffc2f3f87933bea6feb6bca6e04c8d0d522c5b282d3","pad":0,"shift":0,"clip":0},
+  {"nba":"1642273","espn":"5174563","sha256":"005a9f9e372e027a2cc7da33bcfe4ff1eec9de8a7222d4e742246fbb0f8351e2","webp":"aed35d4fed4a67057f1de7f1152072a8abdddd98a8ecf987dee019d4da4806aa","pad":0,"shift":0,"clip":0},
 ].map(entry => Object.freeze({
   ...entry,
   path: '/court-kings/heads/' + entry.nba + '.' + entry.webp.slice(0, 16) + '.webp',
