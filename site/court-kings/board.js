@@ -207,7 +207,8 @@ function renderPlayerAvatar(row, sizeClass = '') {
   return `<span class="${cls}${head ? ' cks-avatar-meshy' : native ? ' cks-avatar-native' : ''}" style="--cks-team:${bg}${nativeStyle}" aria-hidden="true"><span class="cks-avatar-fallback">${esc(initials(row?.player || row?.name))}</span>${imgTag}${renderStarCrown(row)}</span>`;
 }
 
-const CK_KING_SIGNAL_BADGE = '<span class="cks-king-badge"><span aria-hidden="true">♚</span> King Signal</span>';
+const CK_KING_CROWN_SVG = '<svg class="cks-king-crown" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11 2h2v2h2v2h-2v2.6l3.4 4L22 9l-2.6 9H4.6L2 9l5.6 3.6 3.4-4V6H9V4h2V2zM5 20h14v2H5v-2z"/></svg>';
+const CK_KING_SIGNAL_BADGE = `<span class="cks-king-badge">${CK_KING_CROWN_SVG} King Signal</span>`;
 const CK_CROWN_SVG = '<svg class="cks-crown-ico" viewBox="0 0 64 44" aria-hidden="true" focusable="false"><path fill="currentColor" d="M32 2c3 5 6 7 6 13 0 3-2 5-6 7-4-2-6-4-6-7 0-6 3-8 6-13zM6 8c5 3 9 7 9 13 0 2-1 4-3 5l-5-4c-2-3-2-9-1-14zm52 0c1 5 1 11-1 14l-5 4c-2-1-3-3-3-5 0-6 4-10 9-13zM8 30l8-5 8 5 8-8 8 8 8-5 8 5-3 10H11L8 30zm5 12h38v2H13v-2z"/><circle cx="20" cy="37" r="2" fill="#0b1a12"/><circle cx="32" cy="37" r="2.6" fill="#0b1a12"/><circle cx="44" cy="37" r="2" fill="#0b1a12"/></svg>';
 async function apiJson(path, method = 'GET', payload = undefined) {
   const opts = {
@@ -1468,7 +1469,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const understanding = buildUnderstandingThisPlayer(r);
     const gameMatchup = teamMatchupLabel(r.team, r.opp, r.game || 'Upcoming matchup');
     const timeStr = fmtFullGameTime(r.tipISO);
-    const teamHeader = `${teamCityName(r.team)}${r.isPinnedTopGroup ? ' · Top Prop' : ''}`;
+    const teamHeader = `${esc(teamCityName(r.team))}${r.isPinnedTopGroup ? ` <span class="cks-card-crown" title="Elite Props" aria-label="Elite Props">${CK_CROWN_SVG}</span>` : ''}`;
 
     const hasSeasonAvg = Boolean(ns && typeof ns.seasonMarketAvg === 'number');
     const seasonAvgText = hasSeasonAvg ? ns.seasonMarketAvg.toFixed(1) : 'Unavailable';
@@ -1492,13 +1493,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     return `
       <article class="cks-bcard ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-testid="ck-beginner-card" data-act="view-details" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" data-id="${esc(r.id)}" style="--card-team:${esc(cardTeamColor)};">
         <div class="cks-card-teamhead" data-testid="ck-card-teamhead">
-          <strong>${esc(teamHeader)}</strong>
+          <strong>${teamHeader}</strong>
           <span class="cks-rank-pill" title="Matchup score ${r.score.toFixed(1)}">#${r.displayRank} · ${r.score.toFixed(1)}</span>
           <button type="button" class="cks-star ${starred ? 'is-on' : ''}" data-act="star" data-id="${esc(r.id)}" aria-label="Bookmark ${esc(r.player)}">${starred ? '★' : '☆'}</button>
         </div>
         ${r.isPinnedTopGroup ? `
           <div class="cks-pinned-strip" data-testid="ck-pinned-badge">
-            <span class="cks-pinned-checks">${esc((r.topGroup?.passedChecks || []).join(' · '))}</span>
+            <span class="cks-pinned-checks">${(r.topGroup?.passedChecks || []).map(c => `<span class="cks-check-pill">${esc(c)}</span>`).join('')}</span>
             <strong>Score ${r.score.toFixed(1)}</strong>
           </div>
         ` : ''}
@@ -2400,7 +2401,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ${state.stealSignal ? '<span class="cks-sub">Elite Props · Top 50 players by steals · 28+ MPG · Green shot zones · Best score per player per day</span>' : ''}
         <button type="button" class="cks-btn cks-btn-sm cks-king-filter" data-act="quick-filter" data-filter="kingSignal"
           aria-pressed="${state.kingSignal}" title="Elite points · Top 30 by PPG · 28+ MPG · Green matchup, shot zones and pace · One line per player per slate">
-          <span aria-hidden="true">♚</span> King Signal${state.kingSignal ? ' ✓' : ''}
+          ${CK_KING_CROWN_SVG} King Signal${state.kingSignal ? ' ✓' : ''}
         </button>
         ${state.kingSignal ? '<span class="cks-sub">Best qualifying Elite Points line per player per slate · Top 30 by PPG · 28+ MPG · Green matchup, pace and shot zones</span>' : ''}
       </div>
@@ -3141,7 +3142,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (state.reboundSignal) chips.push({ kind: 'flag:reboundSignal', label: 'Rebound Signal' });
     if (state.blockSignal) chips.push({ kind: 'flag:blockSignal', label: 'Block Signal' });
     if (state.stealSignal) chips.push({ kind: 'flag:stealSignal', label: 'Steal Signal' });
-    if (state.kingSignal) chips.push({ kind: 'flag:kingSignal', label: '♚ King Signal' });
+    if (state.kingSignal) chips.push({ kind: 'flag:kingSignal', label: 'King Signal' });
     const flagLabels = isBeginner
       ? [
           ['aligned', 'Defence + game speed help'],
@@ -3235,12 +3236,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     return `
       <article class="cks-mcard ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-act="view-details" data-id="${esc(r.id)}" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" style="--card-team:${esc(cardTeamColor)};">
         <div class="cks-card-teamhead" data-testid="ck-card-teamhead">
-          <strong>${esc(`${teamCityName(r.team)}${r.isPinnedTopGroup ? ' · Top Prop' : ''}`)}</strong>
+          <strong>${esc(teamCityName(r.team))}${r.isPinnedTopGroup ? ` <span class="cks-card-crown" title="Elite Props" aria-label="Elite Props">${CK_CROWN_SVG}</span>` : ''}</strong>
           <span class="cks-rank-pill">#${r.displayRank}</span>
         </div>
         ${r.isPinnedTopGroup ? `
           <div class="cks-pinned-strip">
-            <span class="cks-pinned-checks">${esc((r.topGroup?.passedChecks || []).join(' · '))}</span>
+            <span class="cks-pinned-checks">${(r.topGroup?.passedChecks || []).map(c => `<span class="cks-check-pill">${esc(c)}</span>`).join('')}</span>
           </div>
         ` : ''}
         <div class="cks-mcard-top">
@@ -3474,7 +3475,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
           ${activeChips.length ? `
             <div class="cks-active-chips" aria-label="Active filters">
-              ${activeChips.map(c => `<button type="button" class="cks-active-chip" data-act="remove-chip" data-chip="${esc(c.kind)}"><span>${esc(c.label)}</span><span aria-hidden="true">✕</span></button>`).join('')}
+              ${activeChips.map(c => `<button type="button" class="cks-active-chip" data-act="remove-chip" data-chip="${esc(c.kind)}"><span>${c.kind === 'flag:kingSignal' ? CK_KING_CROWN_SVG + ' ' : ''}${esc(c.label)}</span><span aria-hidden="true">✕</span></button>`).join('')}
               <button type="button" class="cks-active-chip is-reset" data-act="reset-filters">${isBeginner ? 'Clear filters' : 'Clear all'}</button>
             </div>
           ` : ''}

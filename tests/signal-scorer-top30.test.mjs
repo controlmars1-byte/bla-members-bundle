@@ -63,7 +63,11 @@ test('one exact replacement control, chip, three responsive badge paths; pin bef
   assert.ok(b.includes("state.statsData?.status === 'fresh' ? topPerGameScorerIds(state.statsData.players, 30)"),'reject stale PPG/MPG leaderboard data');
   assert.equal((b.match(/data-filter="kingSignal"/g)||[]).length,1);
   assert.match(b,/flag:kingSignal/);
-  assert.match(b,/aria-hidden="true">♚<\/span> King Signal/);
+  assert.match(b,/const CK_KING_CROWN_SVG = '<svg class="cks-king-crown"[^>]+aria-hidden="true" focusable="false">/);
+  assert.match(b,/CK_KING_CROWN_SVG} King Signal/);
+  assert.match(b,/CK_CROWN_SVG = '<svg class="cks-crown-ico"/);
+  assert.match(b,/class="cks-card-crown" title="Elite Props"/);
+  assert.match(b,/class="cks-check-pill"/);
   assert.equal((b.match(/r.isKingSignal \? CK_KING_SIGNAL_BADGE/g)||[]).length,3);
   assert.ok(b.indexOf('pinKingSignal(partitioned.ordered') < b.indexOf('orderedRows.slice'));
 });
