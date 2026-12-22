@@ -7078,3 +7078,29 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
     border-radius: 7px;
   }
 }
+
+/* Center each naturally wrapped row of qualifying pills on mobile player previews only. */
+@media (max-width: 760px) {
+  .cks-mcard > .cks-pinned-strip > .cks-pinned-checks {
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+  }
+}
+
+/* On phones, keep Filters in the first grid cell and let Search use the rest. */
+@media (max-width: 760px) {
+  .cks-search-filter-row > .cks-search-wrap {
+    position: relative;
+    inset: auto;
+    transform: none;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .cks-search-filter-row > .cks-search-wrap > .cks-search {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}
