@@ -1463,7 +1463,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const understanding = buildUnderstandingThisPlayer(r);
     const gameMatchup = teamMatchupLabel(r.team, r.opp, r.game || 'Upcoming matchup');
     const timeStr = fmtFullGameTime(r.tipISO);
-    const teamHeader = `${teamCityName(r.team)}${r.isPinnedTopGroup ? ' · Top Prop' : ''}`;
+    const teamHeader = `${esc(teamCityName(r.team))}${r.isPinnedTopGroup ? ` <span class="cks-card-crown" title="Elite Props" aria-label="Elite Props">${CK_CROWN_SVG}</span>` : ''}`;
 
     const hasSeasonAvg = Boolean(ns && typeof ns.seasonMarketAvg === 'number');
     const seasonAvgText = hasSeasonAvg ? ns.seasonMarketAvg.toFixed(1) : 'Unavailable';
@@ -1487,13 +1487,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     return `
       <article class="cks-bcard ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-testid="ck-beginner-card" data-act="view-details" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" data-id="${esc(r.id)}" style="--card-team:${esc(cardTeamColor)};">
         <div class="cks-card-teamhead" data-testid="ck-card-teamhead">
-          <strong>${esc(teamHeader)}</strong>
+          <strong>${teamHeader}</strong>
           <span class="cks-rank-pill" title="Matchup score ${r.score.toFixed(1)}">#${r.displayRank} · ${r.score.toFixed(1)}</span>
           <button type="button" class="cks-star ${starred ? 'is-on' : ''}" data-act="star" data-id="${esc(r.id)}" aria-label="Bookmark ${esc(r.player)}">${starred ? '★' : '☆'}</button>
         </div>
         ${r.isPinnedTopGroup ? `
           <div class="cks-pinned-strip" data-testid="ck-pinned-badge">
-            <span class="cks-pinned-checks">${esc((r.topGroup?.passedChecks || []).join(' · '))}</span>
+            <span class="cks-pinned-checks">${(r.topGroup?.passedChecks || []).map(c => `<span class="cks-check-pill">${esc(c)}</span>`).join('')}</span>
             <strong>Score ${r.score.toFixed(1)}</strong>
           </div>
         ` : ''}
@@ -3230,12 +3230,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     return `
       <article class="cks-mcard ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-act="view-details" data-id="${esc(r.id)}" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" style="--card-team:${esc(cardTeamColor)};">
         <div class="cks-card-teamhead" data-testid="ck-card-teamhead">
-          <strong>${esc(`${teamCityName(r.team)}${r.isPinnedTopGroup ? ' · Top Prop' : ''}`)}</strong>
+          <strong>${esc(teamCityName(r.team))}${r.isPinnedTopGroup ? ` <span class="cks-card-crown" title="Elite Props" aria-label="Elite Props">${CK_CROWN_SVG}</span>` : ''}</strong>
           <span class="cks-rank-pill">#${r.displayRank}</span>
         </div>
         ${r.isPinnedTopGroup ? `
           <div class="cks-pinned-strip">
-            <span class="cks-pinned-checks">${esc((r.topGroup?.passedChecks || []).join(' · '))}</span>
+            <span class="cks-pinned-checks">${(r.topGroup?.passedChecks || []).map(c => `<span class="cks-check-pill">${esc(c)}</span>`).join('')}</span>
           </div>
         ` : ''}
         <div class="cks-mcard-top">
