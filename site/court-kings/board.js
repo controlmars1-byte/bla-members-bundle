@@ -45,7 +45,7 @@ import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsP
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
 import { formatEtSlateDate, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=king-signal-1';
 import { getCourtKingsSlipController } from './slip-drawer.js';
-import { renderPropScorecardHtml } from './scorecard.js?v=market-results-2';
+import { renderPropScorecardHtml } from './scorecard.js?v=postgame-audit-3d-1';
 import { renderStarCrown } from './star-crown.mjs';
 import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 import { nativePortraitFor } from './approved-native-portraits.mjs?v=1';
@@ -659,8 +659,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     scorecardLoading: false,
     scorecardError: '',
     scorecardData: null,
-    scorecardTab: 'hits',
-    scorecardGrade: 'all',
+    scorecardSignal: '',
     scorecardDate: '',
     savedBoardScrollY: 0,
     filtersScrollY: null,
@@ -3324,9 +3323,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         scorecardData: state.scorecardData,
         loading: state.scorecardLoading,
         error: state.scorecardError,
-        tab: state.scorecardTab,
-        gradeFilter: state.scorecardGrade,
+        signalFilter: state.scorecardSignal,
         selectedDate: state.scorecardDate,
+        renderAvatar: row => renderPlayerAvatar(row, 'cks-sc-avatar'),
         isBeginner,
       });
       if (html !== lastScorecardHtml) {
@@ -4256,14 +4255,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       void loadScorecardData(state.scorecardDate);
       return;
     }
-    if (act === 'scorecard-tab') {
-      state.scorecardTab = el.dataset.tab === 'all' ? 'all' : 'hits';
+    if (act === 'scorecard-signal') {
+      const signal = el.dataset.signal;
+      state.scorecardSignal = state.scorecardSignal === signal ? '' : signal;
       render();
-      return;
-    }
-    if (act === 'scorecard-grade') {
-      state.scorecardGrade = el.dataset.grade || 'all';
-      render();
+      Array.from(bodyEl.querySelectorAll('.cks-sc-signal')).find(btn => btn.dataset.signal === signal)?.focus({ preventScroll: true });
       return;
     }
     if (act === 'toggle-slip') {
