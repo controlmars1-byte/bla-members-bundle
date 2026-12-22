@@ -103,24 +103,27 @@ export function computeSlipReviewSummary(items, planningStake = 10) {
   };
 }
 
+const VALID_DESTINATIONS = ['ladder', 'pro', 'both'];
+
 function readStoredSlip() {
   try {
     const raw = JSON.parse(localStorage.getItem(CK_SLIP_STORAGE_KEY) || 'null');
     if (Array.isArray(raw?.items)) {
       return {
         items: raw.items.map(normalizeSlipItem).filter(Boolean),
-        stake: typeof raw.stake === 'string' ? raw.stake : '10',
+        destination: VALID_DESTINATIONS.includes(raw.destination) ? raw.destination : 'ladder',
+        units: Number.isFinite(Number(raw.units)) && Number(raw.units) > 0 ? Number(raw.units) : 1,
       };
     }
   } catch {}
-  return { items: [], stake: '10' };
+  return { items: [], destination: 'ladder', units: 1 };
 }
 
 function writeStoredSlip(state) {
   try {
     localStorage.setItem(
       CK_SLIP_STORAGE_KEY,
-      JSON.stringify({ items: state.items, stake: state.stake })
+      JSON.stringify({ items: state.items, destination: state.destination, units: state.units })
     );
   } catch {}
 }
@@ -148,11 +151,39 @@ function activeDisplayCurrency() {
   }
 }
 
+// Coins-per-unit set by the member on the welcome setup / settings page (stake-cap %).
+// Read-only here: the slip only uses it to show stake/return, never to change it.
+function readUnitValue() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('ck.unit.value.v1') || 'null');
+    const unit = Number(raw?.unit);
+    if (Number.isFinite(unit) && unit > 0) return { unit, currency: raw?.currency || 'USD' };
+  } catch {}
+  return { unit: null, currency: 'USD' };
+}
+
+async function postJson(path, payload) {
+  const res = await fetch(`/api/${path}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error || data?.reason || `Request failed (${res.status})`);
+  return data;
+}
+
 function formatMoneyAmount(amount) {
   if (typeof amount !== 'number' || !Number.isFinite(amount)) return '—';
   const cur = activeDisplayCurrency();
   const prefix = cur === 'AUD' ? 'A$' : cur === 'GBP' ? '£' : cur === 'EUR' ? '€' : cur === 'CAD' ? 'CA$' : cur === 'NZD' ? 'NZ$' : '$';
   return `${prefix}${amount.toFixed(2)} ${cur}`;
+}
+
+function formatCoins(amount) {
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) return '—';
+  return `${amount.toFixed(2)} Play Coins`;
 }
 
 let singleton = null;
@@ -228,8 +259,15 @@ export function getCourtKingsSlipController() {
       state.open = !state.open;
       emit();
     },
-    setStake(val) {
-      state.stake = String(val ?? '');
+    setDestination(val) {
+      if (!VALID_DESTINATIONS.includes(val)) return;
+      state.destination = val;
+      writeStoredSlip(state);
+      listeners.forEach(fn => fn(state));
+    },
+    setUnits(val) {
+      const n = Number(val);
+      state.units = Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 1;
       writeStoredSlip(state);
       listeners.forEach(fn => fn(state));
     },
@@ -254,15 +292,24 @@ export function mountGlobalCourtKingsSlip() {
   host.setAttribute('aria-label', 'Court Kings Bet Slip');
   document.body.appendChild(host);
 
+  let acceptBusy = false;
+  let acceptMessage = '';
+
   const render = () => {
-    const { items, open, stake } = ctrl.getState();
+    const { items, open, destination, units } = ctrl.getState();
     // Hide floating pill on login screen when member shell isn't mounted
     const inMemberShell = Boolean(document.querySelector('.mb-top'));
     host.hidden = !inMemberShell;
     if (!inMemberShell) return;
 
     const isBeginner = getExperienceMode() === 'beginner';
-    const summary = computeSlipReviewSummary(items, stake);
+    const includesPro = destination === 'pro' || destination === 'both';
+    const includesLadder = destination === 'ladder' || destination === 'both';
+    const { unit: unitValue, currency: unitCurrency } = readUnitValue();
+    const stakeInCoins = includesPro && unitValue ? Math.round(unitValue * units * 100) / 100 : null;
+    const summary = computeSlipReviewSummary(items, stakeInCoins || 0);
+    const canAcceptLadder = !includesLadder || (items.length >= 1 && items.length <= 2);
+    const canAccept = items.length > 0 && canAcceptLadder;
 
     host.classList.toggle('is-open', open);
     host.setAttribute('data-count', String(items.length));
@@ -373,27 +420,48 @@ export function mountGlobalCourtKingsSlip() {
                       : 'Awaiting verified odds'
                 }</strong>
               </div>
-              <label class="cks-slip-stake-row">
-                <span>Planning amount</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value="${esc(stake)}"
-                  data-slip-act="stake"
-                  aria-label="Planning amount"
-                >
-              </label>
-              <div class="cks-slip-sum-row">
-                <span>Illustrative return</span>
-                <strong data-testid="ck-slip-est-return">${
-                  summary.estimatedReturn !== null ? esc(formatMoneyAmount(summary.estimatedReturn)) : '—'
-                }</strong>
+
+              <div class="cks-slip-dest-row" role="group" aria-label="Add this slip to">
+                <button type="button" class="cks-slip-dest-btn ${destination === 'ladder' ? 'is-on' : ''}" data-slip-act="dest" data-dest="ladder" data-testid="ck-slip-dest-ladder">Ladder Challenge</button>
+                <button type="button" class="cks-slip-dest-btn ${destination === 'pro' ? 'is-on' : ''}" data-slip-act="dest" data-dest="pro" data-testid="ck-slip-dest-pro">Pro Bettor</button>
+                <button type="button" class="cks-slip-dest-btn ${destination === 'both' ? 'is-on' : ''}" data-slip-act="dest" data-dest="both" data-testid="ck-slip-dest-both">Both</button>
               </div>
+              ${includesLadder && items.length > 2 ? `<p class="cks-slip-disclaimer">Ladder Challenge takes at most 2 props — drop one, or switch to Pro Bettor only.</p>` : ''}
+
+              ${includesPro ? `
+                <label class="cks-slip-stake-row">
+                  <span>Units (Play Coins)</span>
+                  <input
+                    type="number"
+                    min="0.1"
+                    step="0.1"
+                    value="${esc(units)}"
+                    data-slip-act="units"
+                    aria-label="Units to stake"
+                  >
+                </label>
+                <div class="cks-slip-sum-row">
+                  <span>Stake</span>
+                  <strong data-testid="ck-slip-stake-coins">${
+                    stakeInCoins !== null ? esc(formatCoins(stakeInCoins)) : 'Set your unit % in Settings first'
+                  }</strong>
+                </div>
+                <div class="cks-slip-sum-row">
+                  <span>Return</span>
+                  <strong data-testid="ck-slip-est-return">${
+                    summary.estimatedReturn !== null ? esc(formatCoins(summary.estimatedReturn)) : '—'
+                  }</strong>
+                </div>
+              ` : ''}
+
+              <button type="button" class="cks-btn cks-btn-primary cks-slip-accept" data-slip-act="accept" data-testid="ck-slip-accept" ${canAccept ? '' : 'disabled'}>
+                ${acceptBusy ? 'Adding…' : 'Accept bet'}
+              </button>
+              ${acceptMessage ? `<p class="cks-slip-disclaimer" data-testid="ck-slip-accept-message">${esc(acceptMessage)}</p>` : ''}
             </div>
           ` : ''}
           <p class="cks-slip-disclaimer" data-testid="ck-slip-disclaimer">
-            Review only · No bookmaker connection, login, deposits, or wager submission.
+            Review only · Play Coins only, no cash value · No bookmaker connection, login, deposits, or real-money wager.
           </p>
         </footer>
       </section>
@@ -406,19 +474,54 @@ export function mountGlobalCourtKingsSlip() {
     const act = btn.dataset.slipAct;
     if (act === 'open') ctrl.setOpen(true);
     else if (act === 'close') ctrl.setOpen(false);
-    else if (act === 'clear') ctrl.clear();
-    else if (act === 'remove') ctrl.remove(btn.dataset.slipKey);
+    else if (act === 'clear') {
+      ctrl.clear();
+      acceptMessage = '';
+    } else if (act === 'remove') ctrl.remove(btn.dataset.slipKey);
+    else if (act === 'dest') {
+      acceptMessage = '';
+      ctrl.setDestination(btn.dataset.dest);
+    } else if (act === 'accept') {
+      if (acceptBusy) return;
+      const { items, destination } = ctrl.getState();
+      if (!items.length) return;
+      const includesLadder = destination === 'ladder' || destination === 'both';
+      if (includesLadder && (items.length < 1 || items.length > 2)) {
+        acceptMessage = 'Ladder Challenge takes at most 2 props.';
+        render();
+        return;
+      }
+      acceptBusy = true;
+      acceptMessage = '';
+      render();
+      (includesLadder
+        ? postJson('ladder/personal', { mode: 'member-game', action: 'picks', ids: items.slice(0, 2).map(i => i.id), shared: false })
+        : Promise.resolve())
+        .then(() => {
+          acceptBusy = false;
+          acceptMessage = 'Added. Play Coins only — no real-money wager was placed.';
+          render();
+        })
+        .catch(e => {
+          acceptBusy = false;
+          acceptMessage = e.message || 'Could not add this pick. Please try again.';
+          render();
+        });
+    }
   });
 
   host.addEventListener('input', ev => {
     const inp = ev.target;
-    if (inp?.dataset?.slipAct === 'stake') {
-      ctrl.setStake(inp.value);
-      const summary = computeSlipReviewSummary(ctrl.getState().items, inp.value);
-      const outEl = host.querySelector('[data-testid="ck-slip-est-return"]');
-      if (outEl) {
-        outEl.textContent = summary.estimatedReturn !== null ? formatMoneyAmount(summary.estimatedReturn) : '—';
-      }
+    if (inp?.dataset?.slipAct === 'units') {
+      ctrl.setUnits(inp.value);
+      const { unit: unitValue } = readUnitValue();
+      const units = Number(inp.value) || 0;
+      const stakeInCoins = unitValue ? Math.round(unitValue * units * 100) / 100 : null;
+      const summary = computeSlipReviewSummary(ctrl.getState().items, stakeInCoins || 0);
+      const stakeEl = host.querySelector('[data-testid="ck-slip-stake-coins"]');
+      if (stakeEl) stakeEl.textContent = stakeInCoins !== null ? formatCoins(stakeInCoins) : 'Set your unit % in Settings first';
+      const returnEl = host.querySelector('[data-testid="ck-slip-est-return"]');
+      if (returnEl) returnEl.textContent = summary.estimatedReturn !== null ? formatCoins(summary.estimatedReturn) : '—';
     }
   });
 

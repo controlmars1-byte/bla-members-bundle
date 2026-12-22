@@ -2673,6 +2673,36 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   text-align: right;
 }
 
+.cks-slip-dest-row {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 4px;
+}
+
+.cks-slip-dest-btn {
+  flex: 1;
+  min-height: 32px;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid var(--cks-border);
+  background: var(--cks-bg);
+  color: var(--cks-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cks-slip-dest-btn.is-on {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: var(--cks-green, #10b981);
+  color: var(--cks-green, #10b981);
+}
+
+.cks-slip-accept {
+  width: 100%;
+  margin-top: 6px;
+}
+
 .cks-slip-disclaimer {
   margin: 0;
   font-size: 0.69rem;
