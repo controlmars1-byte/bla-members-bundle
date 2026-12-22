@@ -68,6 +68,20 @@ test("profile setup markup stays compact and settings locks identity fields", ()
   assert.match(profile, /data-testid="profile-avatar-picker"/);
 });
 
+test("profile keeps its editor and header but omits the deleted summary", () => {
+  const profile = readFileSync(join(ROOT, "site/profile.html"), "utf8");
+  const script = readFileSync(join(ROOT, "site/gemini/profile-hub.js"), "utf8");
+  assert.doesNotMatch(profile, /ck-profile-hub-card|data-hub-(dp|name|meta|level|units|strike)|Open Settings|View Leaderboards/);
+  assert.match(profile, /data-profile-chip/);
+  assert.match(profile, /data-testid="profile-edit-card"/);
+  assert.match(profile, /href="\/leaderboard"/);
+  assert.match(profile, /Save DP/);
+  assert.match(script, /fetch\("\/api\/account\/profile"/);
+  assert.match(script, /window\.CKProfile\.applyChip\(session\)/);
+  assert.match(script, /location\.replace\("\/sign-in"\)/);
+  assert.doesNotMatch(script, /data-hub-|\/api\/(home|rocket|ladder\/personal)/);
+});
+
 test("new members start incomplete, lock display name after setup, and keep DP editable", async () => {
   const s = await startServer();
   try {
