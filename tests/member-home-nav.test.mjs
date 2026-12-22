@@ -303,7 +303,7 @@ test("logged-in members do not see the Home tab while guests still do", async ()
     const session = await fetch(s.origin + "/api/session", { headers: { cookie } });
     assert.equal(session.status, 200);
 
-    const guestPages = ["/", "/challenge-center", "/leaderboard", "/bot"];
+    const guestPages = ["/"];
     const memberPages = ["/", "/challenge-center", "/leaderboard", "/bot", "/dashboard", "/profile", "/settings"];
 
     await withChrome(async (cdp) => {

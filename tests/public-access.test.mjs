@@ -11,6 +11,18 @@ import { gzipSync } from "node:zlib";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 
+let ckTestCookieSeq = 0;
+async function ckTestCookie(origin) {
+  const email = "viewer" + Date.now() + "x" + (ckTestCookieSeq++) + "@example.com";
+  const created = await fetch(origin + "/api/auth/signup", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email, displayName: "Viewer " + ckTestCookieSeq, password: "correct-horse" }),
+  });
+  return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const seed = {
   career: { startDate: "2026-12-01", startBankroll: 100, bets: [] },
@@ -77,10 +89,10 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
     assert.match(hubHtml, /foundations\/accounts\.js/);
     assert.match(hubHtml, /public-shell\.js/);
     assert.match(hubHtml, /\/assets\/index-[A-Za-z0-9_-]+\.js/);
-    const challenge = await fetch(s.origin + "/challenge-center");
+    const challenge = await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } });
     assert.equal(challenge.status, 200);
     assert.match(await challenge.text(), /ladder-canvas/);
-    const leaders = await fetch(s.origin + "/leaderboard");
+    const leaders = await fetch(s.origin + "/leaderboard", { headers: { cookie: await ckTestCookie(s.origin) } });
     assert.equal(leaders.status, 200);
 
     const settings = await fetch(s.origin + "/settings", { redirect: "manual" });

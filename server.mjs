@@ -3905,6 +3905,21 @@ async function ckMemberBankroll(kv2, user, now) {
   const maxStakePct = ckMaxStakePctFor(user, me);
   return { me, bankroll: r2(Math.max(0, sizing.bankroll || MEMBER_START_BANKROLL)), currency: sizing.currency || "USD", unit: sizing.unit, maxStakePct, maxStake: ckStakeCapAmount(sizing.bankroll || MEMBER_START_BANKROLL, maxStakePct) };
 }
+function ckGuestLockTiffany(row) {
+  if (!row || typeof row !== "object") return row;
+  return {
+    ...row,
+    pendingPicks: [],
+    pendingSlot: null,
+    pendingBet: null,
+    twoLegParlay: null,
+    lastThreeProps: [],
+    resultedBets: [],
+    betHistory: [],
+    days: [],
+    locked: true
+  };
+}
 async function ckOfficialLadderState(kv2) {
   const mod = await ckLoadOfficialLadder();
   const view = mod.ckOfficialLadderView();
@@ -4583,7 +4598,7 @@ async function handleBotApi(req, route, m, user, kv2, now) {
     levelCardSummary: official.levelCardSummary,
     neverPlacesBets: true
   };
-  if (route === "bot-hub" && m === "GET" && guest) return json2(200, { tiffany, yourBot: null, guest: true, neverPlacesBets: true });
+  if (route === "bot-hub" && m === "GET" && guest) return json2(200, { tiffany: ckGuestLockTiffany(tiffany), yourBot: null, guest: true, locked: true, neverPlacesBets: true });
   if (guest) return deny(401, "Sign in required");
   const key = "bot/state/" + user.id;
   const cap = await ckMemberBankroll(kv2, user, now);
@@ -4700,13 +4715,13 @@ async function ckPublicName(kv2, id) {
   const ident = await ckIdentity(kv2, id);
   return ident.displayName || "Member";
 }
-async function handleGuestApi(req, route, m, kv2, deps, now, url) {
+async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest = true) {
   if (m !== "GET") return deny(401, "Sign in required");
   if (route === "home") {
     return json2(200, { role: "guest", guest: true, user: { id: "guest" }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
   }
   if (route === "ladder/official") {
-    return json2(200, await ckOfficialLadderState(kv2));
+    return json2(200, ckGuestLockTiffany(await ckOfficialLadderState(kv2)));
   }
   if (route === "bot-hub") {
     return handleBotApi(req, route, m, { id: "guest", roles: ["guest"] }, kv2, now);
@@ -4755,7 +4770,7 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url) {
   if (route === "public/follow-card") {
     const card = await ckPublicFollowCard(kv2, url.searchParams.get("id") || url.searchParams.get("member") || "tiffany_ai");
     if (!card) return deny(404, "That member is not on the leaderboard.");
-    return json2(200, card);
+    return json2(200, viewerIsGuest ? ckGuestLockTiffany(card) : card);
   }
   if (route === "profile") return json2(200, { username: null, readOnly: true, guest: true });
   if (route === "forum") {
@@ -4813,7 +4828,7 @@ async function handle(req, deps) {
   }
   if (user.roles && user.roles.includes("guest")) return handleGuestApi(req, route, m, kv2, deps, now, url);
   if (m === "GET" && (route === "public/leaderboards" || route === "public/follow-card" || route === "public/challenge")) {
-    return handleGuestApi(req, route, m, kv2, deps, now, url);
+    return handleGuestApi(req, route, m, kv2, deps, now, url, false);
   }
   if (route === "ladder/official" || route.startsWith("ladder/")) return handleLadderApi(req, route, m, user, kv2, now);
   if (route === 'bot/alerts') {
@@ -7567,12 +7582,15 @@ async function servePublicPage(req, res, head) {
     return redirectPublic(res, "/dashboard#/?member=court-kings");
   }
   if (clean === "/challenge-center") {
+    if (!(await signedInMember(req))) return serveStatic("/members-only.html", req, res, head);
     return serveStatic("/challenge-center.html", req, res, head);
   }
   if (clean === "/leaderboard") {
+    if (!(await signedInMember(req))) return serveStatic("/members-only.html", req, res, head);
     return serveStatic("/leaderboard.html", req, res, head);
   }
   if (clean === "/bot") {
+    if (!(await signedInMember(req))) return serveStatic("/members-only.html", req, res, head);
     return serveStatic("/bot.html", req, res, head);
   }
   if (clean === "/hub") {

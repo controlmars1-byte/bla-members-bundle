@@ -11,6 +11,18 @@ import { gzipSync } from "node:zlib";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 
+let ckTestCookieSeq = 0;
+async function ckTestCookie(origin) {
+  const email = "viewer" + Date.now() + "x" + (ckTestCookieSeq++) + "@example.com";
+  const created = await fetch(origin + "/api/auth/signup", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email, displayName: "Viewer " + ckTestCookieSeq, password: "correct-horse" }),
+  });
+  return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
 const work = mkdtempSync(join(tmpdir(), "bla-ui-fixes-"));
@@ -20,6 +32,7 @@ symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   SESSION_SECRET: randomBytes(36).toString("base64url"),
+  WHOP_TEST_PAID_EMAILS: "*@example.com",
 };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 
@@ -244,7 +257,7 @@ test("dashboard challenge hashes open the Gemini 3D ladder Challenge Center", as
     assert.match(dash, /Emerald|data-mb-style|npb\.mb\.style/);
     assert.match(dash, /ck-emerald-glass\.css/);
 
-    const challenge = await (await fetch(s.origin + "/challenge-center")).text();
+    const challenge = await (await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } })).text();
     assert.match(challenge, /ladder-canvas/);
     assert.match(challenge, /NBA .*LADDER.* CHALLENGE|LADDER/);
     assert.match(challenge, /\/gemini\/ck-nav\.js/);

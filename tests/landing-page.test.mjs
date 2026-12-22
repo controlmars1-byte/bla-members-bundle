@@ -11,6 +11,18 @@ import { gzipSync } from "node:zlib";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 
+let ckTestCookieSeq = 0;
+async function ckTestCookie(origin) {
+  const email = "viewer" + Date.now() + "x" + (ckTestCookieSeq++) + "@example.com";
+  const created = await fetch(origin + "/api/auth/signup", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email, displayName: "Viewer " + ckTestCookieSeq, password: "correct-horse" }),
+  });
+  return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
 const work = mkdtempSync(join(tmpdir(), "bla-landing-"));
@@ -149,11 +161,11 @@ test("landing page is served at /, /home, and /landing for signed-out visitors",
     assert.equal(props.status, 302);
     assert.equal(props.headers.get("location"), "/sign-in");
 
-    const challenge = await fetch(s.origin + "/challenge-center");
+    const challenge = await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } });
     assert.equal(challenge.status, 200);
     assert.match(await challenge.text(), /ladder-canvas/);
 
-    const board = await fetch(s.origin + "/leaderboard");
+    const board = await fetch(s.origin + "/leaderboard", { headers: { cookie: await ckTestCookie(s.origin) } });
     assert.equal(board.status, 200);
     const boardHtml = await board.text();
     assert.match(boardHtml, /Rocket Ladder/);
@@ -451,7 +463,7 @@ test("full leaderboard page serves 30-plus preview rows on both boards", async (
 
   const s = await startServer();
   try {
-    const res = await fetch(s.origin + "/leaderboard");
+    const res = await fetch(s.origin + "/leaderboard", { headers: { cookie: await ckTestCookie(s.origin) } });
     assert.equal(res.status, 200);
     const body = await res.text();
     assert.match(body, /ck-leaderboard-preview\.js/);

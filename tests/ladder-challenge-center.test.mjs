@@ -12,6 +12,18 @@ import { gzipSync } from "node:zlib";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 
+let ckTestCookieSeq = 0;
+async function ckTestCookie(origin) {
+  const email = "viewer" + Date.now() + "x" + (ckTestCookieSeq++) + "@example.com";
+  const created = await fetch(origin + "/api/auth/signup", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email, displayName: "Viewer " + ckTestCookieSeq, password: "correct-horse" }),
+  });
+  return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
 const work = mkdtempSync(join(tmpdir(), "bla-ladder-center-"));
@@ -117,7 +129,7 @@ test("challenge center compact previews show 11 Rocket members and 15 Pro entrie
 test("official Rocket Ladder is Level 6 with last 3 Ai_Tiffany props and pending picks", async () => {
   const s = await startServer();
   try {
-    const res = await fetch(s.origin + "/api/ladder/official");
+    const res = await fetch(s.origin + "/api/ladder/official", { headers: { cookie: await ckTestCookie(s.origin) } });
     assert.equal(res.status, 200);
     const official = await res.json();
     assert.equal(official.level, 6);
@@ -158,7 +170,7 @@ test("official Rocket Ladder is Level 6 with last 3 Ai_Tiffany props and pending
     assert.equal(official.rolloverBalance, 205.3);
     assert.equal(official.neverPlacesBets, true);
 
-    const page = await (await fetch(s.origin + "/challenge-center")).text();
+    const page = await (await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } })).text();
     assert.doesNotMatch(page, /sound-toggle/);
     assert.match(page, /LEVEL 6 • ALL-STAR/);
   } finally {

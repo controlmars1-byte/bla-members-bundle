@@ -12,6 +12,18 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 import { CK_ROCKET_LEVEL_CARDS, ckLevelCardsFor, ckNftPrizeEligible } from "../site/ladder-level-cards.mjs";
 
+let ckTestCookieSeq = 0;
+async function ckTestCookie(origin) {
+  const email = "viewer" + Date.now() + "x" + (ckTestCookieSeq++) + "@example.com";
+  const created = await fetch(origin + "/api/auth/signup", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email, displayName: "Viewer " + ckTestCookieSeq, password: "correct-horse" }),
+  });
+  return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
 const work = mkdtempSync(join(tmpdir(), "bla-level-cards-"));
@@ -128,7 +140,7 @@ test("challenge center and bot pages publish the transferred level cards", () =>
 test("official Level 6 ladder API unlocks cards 1-6 and keeps 7-10 locked", async () => {
   const s = await startServer();
   try {
-    const official = await (await fetch(s.origin + "/api/ladder/official")).json();
+    const official = await (await fetch(s.origin + "/api/ladder/official", { headers: { cookie: await ckTestCookie(s.origin) } })).json();
     assert.equal(official.level, 6);
     assert.equal(official.levelCards.length, 10);
     assert.deepEqual(official.levelCards.filter((card) => card.unlocked).map((card) => card.level), [1, 2, 3, 4, 5, 6]);
@@ -145,16 +157,16 @@ test("official Level 6 ladder API unlocks cards 1-6 and keeps 7-10 locked", asyn
     assert.equal(official.startedFromLevel, 1);
     assert.equal(official.levelCardSummary.unlockedCount, 6);
 
-    const bot = await (await fetch(s.origin + "/api/bot-hub")).json();
+    const bot = await (await fetch(s.origin + "/api/bot-hub", { headers: { cookie: await ckTestCookie(s.origin) } })).json();
     assert.equal(bot.tiffany.level, 6);
     assert.equal(bot.tiffany.levelCards.filter((card) => card.unlocked).length, 6);
     assert.equal(bot.tiffany.levelCards[6].unlocked, false);
 
-    const page = await (await fetch(s.origin + "/challenge-center")).text();
+    const page = await (await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } })).text();
     assert.match(page, /id="level-cards"/);
     assert.match(page, /data-level-cards-grid/);
     assert.doesNotMatch(page, /id="step-pills"/);
-    const botPage = await (await fetch(s.origin + "/bot")).text();
+    const botPage = await (await fetch(s.origin + "/bot", { headers: { cookie: await ckTestCookie(s.origin) } })).text();
     assert.match(botPage, /tiffany-level-cards/);
     assert.doesNotMatch(botPage, /your-level-cards/);
   } finally {
