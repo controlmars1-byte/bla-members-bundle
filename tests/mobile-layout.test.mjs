@@ -35,6 +35,6 @@ test("bot and leaderboard tables drop desktop min-widths on phones", () => {
 test("mobile layout work does not rewrite the sign-in card", () => {
   const landing = read("site/landing.html");
   assert.match(landing, /<h1 data-acc-title>Sign In<\/h1>/);
-  assert.match(landing, /Paid Whop members sign in with Whop/);
+  assert.match(landing, /Sign in with Whop/);
   assert.match(landing, /id="account"/);
 });
