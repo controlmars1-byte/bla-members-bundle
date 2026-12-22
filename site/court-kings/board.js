@@ -14,6 +14,7 @@ import {
   LEADERBOARD_MARKETS,
   buildPlayerStatsFilterContext,
   computeSeasonLeaders,
+  topPerGameScorerIds,
   countActivePlayerStatsFilters,
   formatMelbourneUpdated,
   formatSeasonDisplay,
@@ -1075,7 +1076,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     });
 
     if (state.scorerTop30) {
-      const picks = signalScorerTop(ranked, { includePace: state.includePace, slateStale: Boolean(state.slate?.stale) });
+      const picks = signalScorerTop(ranked, {
+        includePace: state.includePace,
+        slateStale: Boolean(state.slate?.stale),
+        scorerIds: ds.psContext.statsAvailable ? topPerGameScorerIds(state.statsData.players, 30) : new Set(),
+      });
       ds.signalIds = new Set(picks.map(r => r.id));
       return { ranked: picks, diagnostics, ds };
     }
@@ -2388,12 +2393,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </button>
         ${state.stealSignal ? '<span class="cks-sub">Elite Props · Top 50 players by steals · 28+ MPG · Green shot zones · Best score per player per day</span>' : ''}
         <button type="button" class="cks-btn cks-btn-sm" data-act="quick-filter" data-filter="scorerTop30"
-          aria-pressed="${state.scorerTop30}" title="Elite Props only · ranked by Signal Score, highest first · up to 30 props"
+          aria-pressed="${state.scorerTop30}" title="Elite Props from the top 30 per-game scorers this season · ranked by Signal Score"
           style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #7dff9b;background:${state.scorerTop30 ? '#7dff9b' : '#0a2a14'};color:${state.scorerTop30 ? '#041624' : '#a6ffba'};">
           <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2v20M5 4.5c3 3 3 12 0 15M19 4.5c-3 3-3 12 0 15" stroke-linecap="round"/></svg>
-          🏀 Signal Scorer – Top 30${state.scorerTop30 ? ' ✓' : ''}
+          Signal Scorer – Top 30${state.scorerTop30 ? ' ✓' : ''}
         </button>
-        ${state.scorerTop30 ? '<span class="cks-sub">Elite Props only · ranked by Signal Score · up to 30 props</span>' : ''}
+        ${state.scorerTop30 ? '<span class="cks-sub">Elite Props from the top 30 per-game scorers · ranked by Signal Score</span>' : ''}
       </div>
     `;
     return renderCollapsibleSection('s00', '00', 'Over / Under & pace', state.reboundSignal || state.blockSignal || state.stealSignal || state.scorerTop30 || state.side !== 'Both' || !state.includePace || state.paceWindow !== 10, '', html);

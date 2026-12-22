@@ -274,16 +274,16 @@ export function partitionPregameTopGroup(rankedRows, { includePace = true, slate
 export const SIGNAL_SCORER_LIMIT = 30;
 
 /**
- * Signal Scorer – Top 30: Elite Props only (existing qualification rules), ranked by the
- * existing score (rawScore) from highest to lowest, capped at 30. No filler rows.
+ * Signal Scorer – Top 30: Elite Props (existing qualification rules) whose player is one of the
+ * top 30 season points-per-game scorers (`scorerIds`), ranked by existing score high to low.
+ * No filler: empty if scorer data is unavailable.
  */
-export function signalScorerTop(rankedRows, { includePace = true, slateStale = false, limit = SIGNAL_SCORER_LIMIT } = {}) {
+export function signalScorerTop(rankedRows, { includePace = true, slateStale = false, scorerIds = new Set(), getPlayerId = r => r?.nbaStats?.nbaPlayerId } = {}) {
   const elite = partitionPregameTopGroup(rankedRows, { includePace, slateStale, pinByDefault: false }).pinned;
   const scoreOf = r => (typeof r.rawScore === 'number' && Number.isFinite(r.rawScore) ? r.rawScore : Number(r.score) || 0);
   return elite
-    .slice()
-    .sort((a, b) => scoreOf(b) - scoreOf(a) || stableTieBreak(a, b))
-    .slice(0, limit);
+    .filter(r => scorerIds.has(getPlayerId(r)))
+    .sort((a, b) => scoreOf(b) - scoreOf(a) || stableTieBreak(a, b));
 }
 
 export function buildScorecardSnapshotKey(row) {

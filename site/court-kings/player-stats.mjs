@@ -331,6 +331,20 @@ export function computeSeasonLeaders(players = [], marketCode) {
 }
 
 /**
+ * Top N league scorers by season points PER GAME (PTS / GP). Players need `minGp` games (NBA.com per-game leaders list uses a games minimum; 20 matches it today) so a
+ * one-game outlier cannot top the list. Returns a Set of NBA player ids.
+ */
+export function topPerGameScorerIds(players = [], n = 30, minGp = 20) {
+  const eligible = [];
+  for (const p of Array.isArray(players) ? players : []) {
+    if (!(p?.GP >= minGp) || typeof p.PTS !== 'number' || !Number.isFinite(p.PTS)) continue;
+    eligible.push({ id: p.id, ppg: p.PTS / p.GP });
+  }
+  eligible.sort((a, b) => b.ppg - a.ppg || a.id - b.id);
+  return new Set(eligible.slice(0, n).map(r => r.id));
+}
+
+/**
  * Full league player production ranks (#1 = highest season total, higher ranks = lower production).
  */
 export function computeFullProductionRanks(players = [], marketCode) {
