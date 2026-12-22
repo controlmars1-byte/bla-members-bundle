@@ -6767,6 +6767,23 @@ html .cks-table .cks-prop-line,
 .cks-card-crown { display: inline-flex; vertical-align: middle; margin-left: 4px; }
 .cks-card-crown svg { width: 1.25em; height: 1.25em; }
 
+/* Queen Signal: rounded silver crown, violet jewel; research threshold is plain text. */
+.cks-queen-filter { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; color:#eee7ff; background:#242036; border:1px solid #b7accb; }
+.cks-queen-filter[aria-pressed="true"] { color:#21132c; background:#e4d8fa; }
+.cks-queen-research { display:block; color:#dfd3fa; font-size:.8rem; line-height:1.4; margin:.25rem 0; }
+
+/* King Signal: an extra gold treatment only for the one winning line per scorer/slate. */
+:is(.cks-root,.cks-filters-portal) .cks-king-filter { width:100%; display:flex; align-items:center; justify-content:center; gap:.45rem; border:1px solid #dfb659; color:#ffe09a; background:#29220f }
+:is(.cks-root,.cks-filters-portal) .cks-king-filter[aria-pressed="true"] { background:#f4d17b; color:#232012 }
+.cks-root .cks-king-badge { display:inline-flex; align-items:center; gap:.25em; font-size:.72rem; font-weight:700; color:#ffe3a0; background:#392c14; border:1px solid #cba357; border-radius:6px; padding:.08em .4em }
+html:is(:root,.ck-auth-on[data-mb-style]) body .cks-root :is(.cks-bcard,.cks-mcard).is-king-signal { border:2px solid #edc674 !important; background-image:linear-gradient(120deg,#eac06920,transparent 68%) !important; box-shadow:inset 0 0 13px #ebc46a24 }
+html body .cks-root .cks-row.is-king-signal > td { border-top:2px solid #edc674 !important; border-bottom:2px solid #edc674 !important; background-image:linear-gradient(#eac06914,#eac06914) }
+html body .cks-root .cks-row.is-king-signal > td:first-child { border-left:2px solid #edc674 }
+html body .cks-root .cks-row.is-king-signal > td:last-child { border-right:2px solid #edc674 }
+
+.cks-king-crown { width:1.1em; height:1.1em; flex:none; vertical-align:-.14em; color:#edc674 }
+:is(.cks-root,.cks-filters-portal) .cks-king-filter[aria-pressed="true"] .cks-king-crown { color:currentColor }
+
 /* Mobile Props cards only: the board, badges, dialogs and desktop table keep their layouts. */
 @media (max-width: 760px) and (forced-colors: none) {
   html body .cks-root article.cks-mcard:not(.is-king-signal):not(.is-queen-signal) {
