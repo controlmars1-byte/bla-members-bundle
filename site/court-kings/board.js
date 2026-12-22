@@ -4131,7 +4131,16 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       state.selectedId = el.dataset.id;
       state.pickedLogIndex = 0;
       state.pickedZoneId = null;
-      // Use the same dialog at every width; layout alone decides center vs phone sheet.
+      // Neutral table cells still only select when the inline preview is visible.
+      // Explicit details buttons always open the dialog, even on wide layouts.
+      if (act === 'select-row') {
+        const inline = bodyEl.querySelector('.cks-grid > .cks-drawer');
+        const hadCompactSheet = !guestVisitor() && !!el.closest('.cks-table') && !inline?.getClientRects().length;
+        if (!hadCompactSheet) {
+          render();
+          return;
+        }
+      }
       if (!state.mobileDrawerOpen) {
         state.breakdownTrigger = { id: el.dataset.id, act };
         state.savedScrollBeforeDrawer = window.scrollY;
