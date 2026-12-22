@@ -47,6 +47,12 @@ const NATIVES = [
   {"nba":"1630591","espn":"4432165","sha256":"b91e9d4dce116ab47bde047a1faae84c02a0bfe181ecb3ec6f7992a777057eae","webp":"69537b63fea8b28f87826331ae6103326ecbbc83597ffcdb139d740ace5cdbbb","pad":5,"shift":0,"clip":1},
   {"nba":"1629632","espn":"4395651","sha256":"1d8eaa43107d3fa68f3c9668ec826dac1e59f5abf7cf9c3e1d5fd3b443738392","webp":"64afb8261ff79a96158dc83164a597723532ae7c617733283cad4ccd75c701ff","pad":0,"shift":0,"clip":0},
   {"nba":"1629680","espn":"3907498","sha256":"65daf6b238b0a0cc6efe50df75cd1be085e39af9d8fc5293ca264cf512846704","webp":"f1f1063fd5c978ef67b5cd74c0f99d713d0b2914f020f23c1a51f380094833fb","pad":0,"shift":0,"clip":0},
+  {"nba":"1641842","espn":"4683771","sha256":"e3d327649443f324c14056eb6aaa8d420d35f01d7a109e82726f4f983ec0be6f","webp":"0a1ef1df3aedf122361f86a4ce169e3c4cc9769b26819c36bca811f4d28f194f","pad":0,"shift":0,"clip":0},
+  {"nba":"1642843","espn":"5041939","sha256":"8dbaf1c36ad4bc240778e7937dbafa73cb169ecf5fb27a665f73b32c7e998f8e","webp":"d357207b17f411f3b897c4bf4922f8d778f4a62f7998f06010a8a8c7553e3b99","pad":0,"shift":0,"clip":0},
+  {"nba":"1642259","espn":"5160992","sha256":"fd7603c4658731394e6c0cc0f46290a2b25e87fb843d83cb3d9d1ea2b86d6723","webp":"2fafe67ac3d8e470cab64358ec8335ece27b4242ba91e4af8c48c8f588b0e4b1","pad":0,"shift":0,"clip":0},
+  {"nba":"1628381","espn":"3908845","sha256":"c853c1e1f195fedb1e0df719d8cedf52ce49ccfc3c3af5d0d08b13f49ba1a54b","webp":"221d0944abcd85e9f1f8a8d6a428d134cc0f3b4115664b58437b89f51f3fb385","pad":0,"shift":0,"clip":0},
+  {"nba":"1627751","espn":"3134908","sha256":"07e0ff7d1dbd44cbe150a3083b3a9f225a0ef01d65c7b2e1990c280c5937fb1f","webp":"81ab5e67bf2fb005693c32b93b9570a4864fd2d3757c599039f40eb9b0dfc2ff","pad":0,"shift":0,"clip":0},
+  {"nba":"1629655","espn":"4278049","sha256":"487087bfa5072f3c69e176e664d83cec891aa68d9e5b3de3841bf30fe145733b","webp":"a05aa6840e7559ad039de6708995a3288dcd83b6e7037b1b4331e0aa89566adb","pad":0,"shift":0,"clip":0},
 ].map(entry => Object.freeze({
   ...entry,
   path: '/court-kings/heads/' + entry.nba + '.' + entry.webp.slice(0, 16) + '.webp',

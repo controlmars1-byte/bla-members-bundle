@@ -23,9 +23,9 @@ const art = p => readFile(new URL('../site/court-kings/heads/' + p.nba + '.' + p
 const served = p => readFile(new URL('../site' + p.path, import.meta.url));
 const pngPixel = (im, x, y) => [...im.data.subarray((Math.floor(y) * im.width + Math.floor(x)) * 4, (Math.floor(y) * im.width + Math.floor(x)) * 4 + 4)];
 
-test('47 audited portrait pairs only; none replace or collide with the existing legacy inventory', () => {
-  assert.equal(NATIVE.length, 47);
-  for (const column of ['nba','espn','sha256','path']) assert.equal(new Set(NATIVE.map(r=>r[column])).size,47);
+test('53 audited portrait pairs only; none replace or collide with the existing legacy inventory', () => {
+  assert.equal(NATIVE.length, 53);
+  for (const column of ['nba','espn','sha256','path']) assert.equal(new Set(NATIVE.map(r=>r[column])).size,53);
   assert.equal(Object.keys(MESHY_HEADS).length,136);
   const legacy = new Set(Object.values(MESHY_HEADS));
   const [a,b] = NATIVE;
@@ -49,7 +49,7 @@ test('47 audited portrait pairs only; none replace or collide with the existing 
   ]) assert.equal(nativePortraitFor(row),null);
 });
 
-test('all 47 files match their native PNG bytes and retain original content credentials', async () => {
+test('all 53 files match their native PNG bytes and retain original content credentials', async () => {
   for (const row of NATIVE) {
     const bytes=await art(row);
     assert.equal(sha(bytes),row.sha256,row.nba);
@@ -67,7 +67,7 @@ test('all 47 files match their native PNG bytes and retain original content cred
   }
 });
 
-test('actual board avatar and production static serving: 47 exact-green frames on phone and desktop', {
+test('actual board avatar and production static serving: 53 exact-green frames on phone and desktop', {
   skip: !chromium && 'Install Playwright for local browser assertions (mandatory in CI)', timeout: 120000
 }, async t => {
   const probe=createServer().listen(0,'127.0.0.1');await once(probe,'listening');
@@ -134,7 +134,7 @@ for(const i of document.images)i.loading='eager';
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(origin+'/__avatar_fixture');
-    await page.waitForFunction(()=>document.querySelectorAll('.cks-avatar-native-img').length===47);
+    await page.waitForFunction(count=>document.querySelectorAll('.cks-avatar-native-img').length===count,NATIVE.length);
     await page.evaluate(async()=>{
       await Promise.all([...document.querySelectorAll('.cks-avatar-native-img,.cks-avatar-meshy-img')].map(img=>img.decode()));
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -199,7 +199,7 @@ for(const i of document.images)i.loading='eager';
         .filter(rgb=>rgb[0]>rgb[1]+8&&rgb[0]>rgb[2]+12);
       assert.ok(visible.length>=3,'painted face pixels '+kind+' '+p.nba);
     }
-    const [tatum,bassey,unknown]=observed.slice(47);
+    const [tatum,bassey,unknown]=observed.slice(NATIVE.length);
     assert.deepEqual([tatum.src,tatum.native,tatum.crown,tatum.bg],['/court-kings/heads/1628369.webp',false,1,'rgb(47, 107, 79)']);
     assert.deepEqual([bassey.src,bassey.native,bassey.crown,bassey.bg],['/court-kings/heads/1629646.webp',false,0,'rgb(47, 107, 79)']);
     assert.deepEqual([unknown.src,unknown.native,unknown.crown],['/api/court-kings/headshot?id=123',false,0]);
