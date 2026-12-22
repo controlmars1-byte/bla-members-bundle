@@ -117,7 +117,7 @@
           ["Book", unit.bookmaker],
           ["Status", unit.status],
         ])
-      : `<div class="ck-tiffany-alert-card"><strong>Unit Value Professional</strong><p class="ck-tiffany-alert-meta">No Unit Value Professional bet is posted yet.</p></div>`;
+      : "";
     return `<p class="ck-tiffany-alert-kicker">Tiffany AI alerts</p>
       <h2>Next bets waiting</h2>
       <p class="ck-tiffany-alert-copy">${esc(payload.message || "Checking Tiffany AI bets…")}</p>
