@@ -664,6 +664,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     full: false,
     ps: { ...DEFAULT_PLAYER_STATS_FILTERS },
     openSections: {
+      s00: true,
       s01: true,
       s02: false,
       s03: false,
@@ -2293,6 +2294,34 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   // BEGINNER MODE FILTERS: 3D Category Tabs + Smart Paired Related Groups + Plain Everyday English
+  function renderSideAndPaceSection(ranked, isBeginner) {
+    const uniquePlayers = new Set(ranked.map(r => r.playerKey || r.player)).size;
+    const html = `
+      <div class="cks-side-pace">
+        <div class="cks-seg" role="group" aria-label="Prop side">
+          ${['Over', 'Under', 'Both']
+            .map(sd => `<button type="button" class="${state.side === sd ? 'is-active' : ''}" data-act="pick-side" data-side="${sd}">${sd}</button>`)
+            .join('')}
+        </div>
+        <span class="cks-count-line" data-testid="ck-result-count">${ranked.length} ${isBeginner ? 'results' : 'props'} · ${uniquePlayers} players</span>
+        ${!isBeginner ? `
+          <div class="cks-side-pace-row">
+            <button type="button" class="cks-btn cks-btn-sm ${state.includePace ? 'is-active' : ''}" data-act="toggle-pace" aria-pressed="${state.includePace}">
+              ⚡ ${state.includePace ? 'Pace on' : 'Pace off'}
+            </button>
+            <select class="cks-select" aria-label="Pace sample window" data-act="pace-window">
+              <option value="10" ${state.paceWindow === 10 ? 'selected' : ''}>L10 Pace</option>
+              <option value="5" ${state.paceWindow === 5 ? 'selected' : ''}>L5 Pace</option>
+            </select>
+          </div>
+        ` : `
+          <div class="cks-side-pace-row">${renderWhatButton('score', 'What does Matchup Score mean?')}</div>
+        `}
+      </div>
+    `;
+    return renderCollapsibleSection('s00', '00', 'Over / Under & pace', state.side !== 'Both' || !state.includePace || state.paceWindow !== 10, '', html);
+  }
+
   function renderBeginnerFiltersHtml(ds, ranked, diagnostics) {
     const ps = state.ps;
     const year = labelYear(ds.now);
@@ -2587,6 +2616,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
       ` : ''}
 
+      ${renderSideAndPaceSection(ranked, true)}
       ${renderCollapsibleSection('s02', '07', 'Sort by', `${state.sort}:${state.dir}` !== 'score:desc', 's02', g7Html)}
       ${renderCollapsibleSection('s01', '01', 'Category', state.market !== 'all', 's01', g1Html)}
       ${renderCollapsibleSection('s04', '02', 'Playing time', Boolean(ps.minutesMin > 0 || ps.roleMode), 's04', g2Html)}
@@ -2867,6 +2897,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
       ` : ''}
 
+      ${renderSideAndPaceSection(ranked, false)}
       ${renderCollapsibleSection('s02', '07', 'Sort by', `${state.sort}:${state.dir}` !== 'score:desc', 's02', s02Html)}
       ${renderCollapsibleSection('s01', '01', 'Category', state.market !== 'all', 's01', s01Html)}
       ${renderCollapsibleSection('s04', '02', 'Playing time', Boolean(ps.minutesMin > 0 || ps.roleMode), 's04', s04Html)}
@@ -3317,36 +3348,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <!-- Center Scored Prop Board -->
         <section class="cks-main" aria-label="NBA player research results">
           ${gamePickPanel(orderedRows)}
-          <div class="cks-toolbar">
-            <div class="cks-toolbar-group">
-              <div class="cks-seg" role="group" aria-label="Prop side">
-                ${['Over', 'Under', 'Both']
-                  .map(
-                    s => `
-                  <button type="button" class="${state.side === s ? 'is-active' : ''}" data-act="pick-side" data-side="${s}">${s}</button>
-                `
-                  )
-                  .join('')}
-              </div>
-              <span class="cks-count-line" data-testid="ck-result-count">${orderedRows.length} ${isBeginner ? 'results' : 'props'} · ${uniquePlayers} players</span>
-            </div>
-
-            <div class="cks-toolbar-group">
-              ${!isBeginner ? `
-                <button type="button" class="cks-btn cks-btn-sm ${state.includePace ? 'is-active' : ''}" data-act="toggle-pace" aria-pressed="${state.includePace}">
-                  ⚡ ${state.includePace ? 'Pace on' : 'Pace off'}
-                </button>
-                <select class="cks-select" aria-label="Pace sample window" data-act="pace-window">
-                  <option value="10" ${state.paceWindow === 10 ? 'selected' : ''}>L10 Pace</option>
-                  <option value="5" ${state.paceWindow === 5 ? 'selected' : ''}>L5 Pace</option>
-                </select>
-                <button type="button" class="cks-btn cks-btn-sm ${state.aligned ? 'is-active' : ''}" data-act="quick-filter" data-filter="aligned">Matchup + pace</button>
-              ` : `
-                ${renderWhatButton('score', 'What does Matchup Score mean?')}
-              `}
-            </div>
-          </div>
-
           ${state.market === 'ra' ? `
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;font-size:0.77rem;">
               <span class="cks-neu">${isBeginner ? 'Last 10 games Rebounds + assists:' : 'Reb + Ast optional filter:'}</span>
