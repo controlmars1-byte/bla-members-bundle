@@ -13,6 +13,7 @@ import {
   LEADERBOARD_BY_CODE,
   LEADERBOARD_MARKETS,
   buildPlayerStatsFilterContext,
+  computeSeasonLeaders,
   countActivePlayerStatsFilters,
   formatMelbourneUpdated,
   formatSeasonDisplay,
@@ -40,7 +41,7 @@ import {
 } from '../foundations/experience-mode.js';
 import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt } from './welcome-popup.mjs?v=5';
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
-import { partitionPregameTopGroup } from './top-group.mjs?v=consolidated-7';
+import { formatEtSlateDate, partitionPregameTopGroup } from './top-group.mjs?v=consolidated-7';
 import { getCourtKingsSlipController } from './slip-drawer.js';
 import { renderPropScorecardHtml } from './scorecard.js?v=market-results-2';
 import { renderStarCrown } from './star-crown.mjs';
@@ -224,6 +225,25 @@ async function apiJson(path, method = 'GET', payload = undefined) {
     throw err;
   }
   return data;
+}
+
+function reboundRadar(rows, players, options) {
+  const elite = partitionPregameTopGroup(rows, { ...options, pinByDefault: false }).pinned;
+  const leaders = new Set(computeSeasonLeaders(players, 'REB').map(p => p.id));
+  const best = new Map();
+  for (const row of elite) {
+    const ns = row.nbaStats;
+    if (!row.topGroup.shotZonesGreen || !leaders.has(ns?.nbaPlayerId) ||
+        !Number.isFinite(ns.seasonMpg) || ns.seasonMpg < 28) continue;
+    const tip = Date.parse(row.tipISO);
+    if (!Number.isFinite(tip)) continue;
+    const key = ns.nbaPlayerId + '/' + formatEtSlateDate(tip);
+    const prior = best.get(key);
+    if (!prior || row.rawScore > prior.rawScore ||
+        (row.rawScore === prior.rawScore && String(row.id) < String(prior.id))) best.set(key, row);
+  }
+  const ids = new Set([...best.values()].map(row => row.id));
+  return rows.filter(row => ids.has(row.id));
 }
 
 let sharedPlayerStatsPromise = null;
@@ -653,6 +673,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     q: '',
     sort: 'score',
     dir: 'desc',
+    reboundRadar: false,
     aligned: false,
     helps: false,
     hurts: false,
@@ -1049,6 +1070,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return rich ? { ...r, nbaStats: rich.nbaStats, toughEval: rich.toughEval } : r;
     });
 
+    if (state.reboundRadar) {
+      const picks = reboundRadar(ranked, ds.psContext.statsAvailable ? state.statsData.players : [], {
+        includePace: state.includePace, slateStale: Boolean(state.slate?.stale),
+      });
+      ds.radarIds = new Set(picks.map(r => r.id));
+      return { ranked: picks, diagnostics, ds };
+    }
     return { ranked, diagnostics, ds };
   }
 
@@ -1061,6 +1089,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         : ds.psContext;
     let count = 0;
     for (const r of ds.preScored) {
+      if (ds.radarIds && !ds.radarIds.has(r.id)) continue;
       if (rowMatchesBaseAndPs(r, nextState, nextPs, ctx, null)) count++;
     }
     return count;
@@ -1256,7 +1285,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       {
         id: 'today',
         label: 'All upcoming games',
-        active: state.view === 'rankings' && !hasAnyPlayerStatsFilter(state.ps) && !state.aligned && !state.form && !state.cushion && !state.match && state.market === 'all',
+        active: state.view === 'rankings' && !hasAnyPlayerStatsFilter(state.ps) && !state.reboundRadar && !state.aligned && !state.form && !state.cushion && !state.match && state.market === 'all',
         tip: 'Every prop for the upcoming games.',
       },
       {
@@ -2328,9 +2357,16 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ` : `
           <div class="cks-side-pace-row">${renderWhatButton('score', 'What does Matchup Score mean?')}</div>
         `}
+        <button type="button" class="cks-btn cks-btn-sm" data-act="quick-filter" data-filter="reboundRadar"
+          aria-pressed="${state.reboundRadar}" title="Elite Props · Top 50 rebounders · 28+ MPG · Green shot zones · Highest score per player per day"
+          style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #42dcfa;background:${state.reboundRadar ? '#42dcfa' : '#072333'};color:${state.reboundRadar ? '#041624' : '#72eaff'};">
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 12 19 5"/><circle cx="8" cy="15" r="1" fill="currentColor"/></svg>
+          Rebound Radar${state.reboundRadar ? ' ✓' : ''}
+        </button>
+        ${state.reboundRadar ? '<span class="cks-sub">Elite Props · Top 50 rebounders · 28+ MPG · Green shot zones · Best score per player per day</span>' : ''}
       </div>
     `;
-    return renderCollapsibleSection('s00', '00', 'Over / Under & pace', state.side !== 'Both' || !state.includePace || state.paceWindow !== 10, '', html);
+    return renderCollapsibleSection('s00', '00', 'Over / Under & pace', state.reboundRadar || state.side !== 'Both' || !state.includePace || state.paceWindow !== 10, '', html);
   }
 
   function renderBeginnerFiltersHtml(ds, ranked, diagnostics) {
@@ -3063,6 +3099,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (String(ps.l10RaMin || '').trim() !== '' && Number(ps.l10RaMin) > 0) {
       chips.push({ kind: 'ps:l10RaMin', label: isBeginner ? `Last 10 Reb+Ast ≥ ${ps.l10RaMin}` : `L10 RA ≥ ${ps.l10RaMin}/G` });
     }
+    if (state.reboundRadar) chips.push({ kind: 'flag:reboundRadar', label: 'Rebound Radar' });
     const flagLabels = isBeginner
       ? [
           ['aligned', 'Defence + game speed help'],
@@ -3279,7 +3316,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (selected && state.selectedId !== selected.id) state.selectedId = selected.id;
 
     const baseFilterCount = [
-      state.aligned, state.helps, state.hurts, state.match,
+      state.reboundRadar, state.aligned, state.helps, state.hurts, state.match,
       state.zones, state.only, state.form, state.cushion, state.full, Boolean(state.game),
     ].filter(Boolean).length;
     const psFilterCount = countActivePlayerStatsFilters(state.ps);
@@ -3883,7 +3920,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       Object.assign(state, {
         aligned: false, helps: false, hurts: false, match: false,
         zones: false, only: false, form: false, cushion: false, full: false,
-        game: '', market: 'all', view: 'rankings',
+        reboundRadar: false, game: '', market: 'all', view: 'rankings',
         ps: { ...DEFAULT_PLAYER_STATS_FILTERS },
       });
     } else if (qs === 'leaders') {
@@ -4203,7 +4240,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       Object.assign(state, {
         aligned: false, helps: false, hurts: false, match: false,
         zones: false, only: false, form: false, cushion: false, full: false,
-        game: '', q: '', market: 'all', side: 'Over', view: 'rankings', sort: 'score', dir: 'desc',
+        reboundRadar: false, game: '', q: '', market: 'all', side: 'Over', view: 'rankings', sort: 'score', dir: 'desc',
         ps: { ...DEFAULT_PLAYER_STATS_FILTERS },
         visibleLimit: 64,
         filtersScrollY: keepFiltersScroll,
