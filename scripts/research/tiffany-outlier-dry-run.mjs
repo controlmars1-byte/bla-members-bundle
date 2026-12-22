@@ -10,12 +10,12 @@ const marketSet = new Set(['pts', 'reb', 'ast', 'pa', 'pr', 'ra', 'pra']);
 const exactKey = (eventId, playerId, market, side, line) =>
   JSON.stringify([eventId, playerId, market, side, line]);
 
-export function dryRunTiffany({ alerts = [], candidates = [], verifiedFilterIds = new Set(),
-  verifyAlert, stats, includePace = true, slateStale = false, nowMs } = {}) {
+export function dryRunTiffany({ alerts = [], candidates = [], verifiedFilters = new Map(),
+  verifyObservation, maxObservationAgeMs, stats, includePace = true, slateStale = false, nowMs } = {}) {
   // Only caller-verified source records can attest to filter identity, regular lines,
   // availability and independent ID matching. No production verifier exists.
-  if (!Number.isFinite(nowMs) || typeof verifyAlert !== 'function'
-    || !(verifiedFilterIds instanceof Set) || !Array.isArray(alerts) || !Array.isArray(candidates)) return [];
+  if (!Number.isFinite(nowMs) || typeof verifyObservation !== 'function' || !Number.isFinite(maxObservationAgeMs) || maxObservationAgeMs <= 0
+    || !(verifiedFilters instanceof Map) || !Array.isArray(alerts) || !Array.isArray(candidates)) return [];
 
   const matching = new Map();
   for (const candidate of candidates) {
@@ -36,11 +36,16 @@ export function dryRunTiffany({ alerts = [], candidates = [], verifiedFilterIds 
 
   const passed = new Map();
   for (const alert of alerts) {
-    if (!verifiedFilterIds.has(alert?.filterId) || alert?.kind !== 'regular-full-line' ||
+    const namedFilter = verifiedFilters.get(alert?.filterId);
+    if (typeof namedFilter !== 'string' || !namedFilter.trim() || namedFilter !== alert.filterName ||
+        /\b(?:alt(?:ernate)?|bottom defense|straight record|recent form)\b/i.test(namedFilter) ||
+        alert.provenance !== 'outlier-saved-current' || alert.kind !== 'regular-full-line' ||
+        typeof alert.eventId !== 'string' || !Number.isSafeInteger(alert.playerId) ||
+        !marketSet.has(alert.market) || alert.side !== 'over' || !Number.isFinite(alert.line) ||
         alert?.available !== true || alert?.gameStatus !== 'pre' ||
-        !Number.isFinite(alert.observedAt) || alert.observedAt > nowMs) continue;
+        !Number.isFinite(alert.observedAt) || alert.observedAt > nowMs || nowMs - alert.observedAt > maxObservationAgeMs) continue;
     let attested = false;
-    try { attested = verifyAlert(alert) === true; } catch {}
+    try { attested = verifyObservation(alert) === true; } catch {}
     if (!attested) continue;
     const key = exactKey(alert.eventId, alert.playerId, alert.market, alert.side, alert.line);
     const candidate = matching.get(key);
@@ -49,6 +54,8 @@ export function dryRunTiffany({ alerts = [], candidates = [], verifiedFilterIds 
       continue;
     if (!passed.has(key)) passed.set(key, Object.freeze({
       matchKey: key, propId: candidate.row.id, badge: TIFFANY_PRESENTATION,
+      prop: Object.freeze({ player: candidate.row.player, market: candidate.row.market,
+        side: candidate.row.side, line: candidate.row.line }),
     }));
   }
 
