@@ -104,20 +104,30 @@ export const CK_OFFICIAL_LADDER = {
     },
     {
       day: 6,
-      date: "2026-12-22",
-      game: "MEM vs NOP",
+      date: "2026-12-23",
+      game: "DET @ OKC",
       publishToMembers: true,
-      legs: ["Jaylen Wells Over 2.5 Rebounds"],
+      legs: ["Shai Gilgeous-Alexander Over 29.5 Points"],
       slipLegs: [
-        { player: "Jaylen Wells", market: "Rebounds", line: "Over 2.5", lineNum: 2.5, side: "over", odds: 1.84 },
+        { player: "Shai Gilgeous-Alexander", market: "Points", line: "Over 29.5", lineNum: 29.5, side: "over", odds: 1.9 },
       ],
-      odds: 1.84,
-      note: "Level 6 single: Jaylen Wells Over 2.5 Rebounds vs New Orleans (admin-approved pick). Odds 1.84 supplied by admin (not independently verified). Play Coins only.",
-      // Owner-declared void after a reported injury (relayed by Mars Control). This is NOT an official result:
-      // the record is kept for audit. A void changes no level, multiplier, profit, coin balance or slip.
-      result: "VOID",
-      declaredBy: "owner",
-      declaredNote: "Owner-declared void (reported injury). Not an official result; kept for audit.",
+      odds: 1.9,
+      note: "Level 6 retry: Shai Gilgeous-Alexander Over 29.5 Points (30+) vs Detroit, NBA event 0022600421 (Dec 22 US / Dec 23 Melbourne). Odds 1.90 are owner-supplied only and NOT independently market-verified. Play Coins only.",
+      // Audit trail: earlier attempts at this level stay here, untouched, and never count toward progress.
+      priorAttempts: [
+        {
+          legs: ["Jaylen Wells Over 2.5 Rebounds"],
+          slipLegs: [
+            { player: "Jaylen Wells", market: "Rebounds", line: "Over 2.5", lineNum: 2.5, side: "over", odds: 1.84 },
+          ],
+          game: "MEM vs NOP",
+          date: "2026-12-22",
+          odds: 1.84,
+          result: "VOID",
+          declaredBy: "owner",
+          declaredNote: "Owner-declared void (reported injury). Not an official result; kept for audit.",
+        },
+      ],
     },
   ],
 };
@@ -280,6 +290,7 @@ export function ckOfficialLadderCard(day) {
     trackingOnly: day.trackingOnly === true,
     declaredBy: day.declaredBy || null,
     declaredNote: day.declaredNote || null,
+    priorAttempts: Array.isArray(day.priorAttempts) ? day.priorAttempts.map((x) => ({ ...x })) : [],
     publishToMembers: day.publishToMembers === true || day.result === "WON" || day.statResult === "HIT",
     note: day.note || null,
     legs: ckLadderDayLegs(day),
