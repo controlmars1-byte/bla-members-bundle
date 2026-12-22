@@ -6767,6 +6767,11 @@ html .cks-table .cks-prop-line,
 .cks-card-crown { display: inline-flex; vertical-align: middle; margin-left: 4px; }
 .cks-card-crown svg { width: 1.25em; height: 1.25em; }
 
+/* Queen Signal: rounded silver crown, violet jewel; research threshold is plain text. */
+.cks-queen-filter { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; color:#eee7ff; background:#242036; border:1px solid #b7accb; }
+.cks-queen-filter[aria-pressed="true"] { color:#21132c; background:#e4d8fa; }
+.cks-queen-research { display:block; color:#dfd3fa; font-size:.8rem; line-height:1.4; margin:.25rem 0; }
+
 /* King Signal: an extra gold treatment only for the one winning line per scorer/slate. */
 :is(.cks-root,.cks-filters-portal) .cks-king-filter { width:100%; display:flex; align-items:center; justify-content:center; gap:.45rem; border:1px solid #dfb659; color:#ffe09a; background:#29220f }
 :is(.cks-root,.cks-filters-portal) .cks-king-filter[aria-pressed="true"] { background:#f4d17b; color:#232012 }
