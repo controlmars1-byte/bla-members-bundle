@@ -348,7 +348,7 @@
             </h2>
           </div>
           <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-400">
-            <span id="hud-fps-tier" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">Tier 6 • All-Star</span>
+            <span id="hud-fps-tier" class="empty:hidden px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300"></span>
           </div>
         </div>
 
@@ -360,7 +360,7 @@
           <div class="pointer-events-none absolute top-4 left-4 z-10 flex flex-col gap-1.5">
             <div id="hud-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-emerald-400/35 w-fit">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span id="hud-level-status" class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-300">LEVEL 6 • ALL-STAR</span>
+              <span id="hud-level-status" class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-300">LEVEL —</span>
             </div>
             <div id="hud-main-mult" class="text-4xl sm:text-5xl font-black tracking-tight text-emerald-gradient drop-shadow-[0_6px_24px_rgba(52,211,153,0.45)] tabular-nums leading-none mt-1">
               —
@@ -496,6 +496,7 @@
   </div>
 
   <!-- THREE.JS r170 3D APPLICATION LOGIC -->
+  <script src="/gemini/ladder-hud.js" defer></script>
   <script type="module">
     import * as THREE from 'three';
 
@@ -525,6 +526,7 @@
 
     // App state
     let currentLevel = 6;
+    let hudOfficialLevel = null; // the real ladder level once /api/ladder/official answers; never the animation level
     let isAnimating = false;
     let isAutoPlaying = false;
     let autoPlayTimer = null;
@@ -573,7 +575,7 @@
       .then((r) => (r.ok ? r.json() : null))
       .then((f) => {
         if (f && f.following && Number(f.startCoins) > 0 && Number.isFinite(Number(f.coins))) {
-          myFollowEntry = { crowns: f.crowns || null, startCoins: Number(f.startCoins), coins: Number(f.coins), joinedAtLevel: Number(f.joinedAtLevel) || 1, wins: Number(f.wins) || 0, minWins: Number(f.cashoutMinWins) || 4, canCashOut: f.canCashOut === true, cashoutAmount: Number(f.cashoutAmount) || 0 };
+          myFollowEntry = { crowns: f.crowns || null, currentLevel: f.currentLevel, startCoins: Number(f.startCoins), coins: Number(f.coins), joinedAtLevel: Number(f.joinedAtLevel) || 1, wins: Number(f.wins) || 0, minWins: Number(f.cashoutMinWins) || 4, canCashOut: f.canCashOut === true, cashoutAmount: Number(f.cashoutAmount) || 0 };
           renderCashout();
           try { updateUI(); } catch (_) {}
         }
@@ -1147,31 +1149,19 @@
     }
 
     function updateUI() {
-      const tier = TIERS[currentLevel - 1];
-      hudLevelStatus.textContent = `LEVEL ${currentLevel} • ${tier.name.toUpperCase()}`;
-      const fmtCoins = (n) => `${Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} coins`;
-      const showMoney = (invested, now) => {
-        const profit = Math.round((now - invested) * 100) / 100;
-        document.getElementById('hud-invested').textContent = fmtCoins(invested);
-        document.getElementById('hud-profit').textContent = `${profit >= 0 ? '+' : '−'}${fmtCoins(Math.abs(profit))}`;
-      };
-      if (myFollowEntry) {
-        const f = myFollowEntry;
-        hudMainMult.textContent = `${(f.coins / f.startCoins).toFixed(2)}x`;
-        showMoney(f.startCoins, f.coins);
-        const cr = f.crowns;
-        const crownText = cr && cr.awarded ? ` · 👑 ${cr.pending} crowns won` : cr && cr.pending ? ` · 👑 ${cr.pending} crowns (finish Level 10 to win 20)` : ' · 👑 crowns start at Level 7';
-        hudMultDetail.textContent = `Your entry · joined at Level ${f.joinedAtLevel} · ${fmtCoins(f.coins)} total${crownText}`;
-      } else if (officialCompound) {
-        const c = officialCompound;
-        hudMainMult.textContent = `${c.multiplier.toFixed(2)}x`;
-        showMoney(c.startStake, c.stakeNow);
-        const miss = c.missingDays.length ? ` · Day ${c.missingDays.join(' & ')} odds not recorded` : '';
-        hudMultDetail.textContent = `Tiffany's ladder · Days ${c.pricedDays.join(' × ')}${miss}`;
-      } else {
-        hudMainMult.textContent = `+${tier.mult.toFixed(1)}x`;
-      }
-      hudFpsTier.textContent = `Tier ${currentLevel} • ${tier.name}`;
+      const hud = window.CKLadderHud.hudModel({
+        official: { level: hudOfficialLevel, compound: officialCompound },
+        follow: myFollowEntry,
+        tiers: TIERS,
+      });
+      hudLevelStatus.textContent = hud.levelText;
+      document.getElementById('hud-invested').textContent = hud.invested;
+      document.getElementById('hud-profit').textContent = hud.profit;
+      hudMainMult.textContent = hud.multiplier;
+      const cr = myFollowEntry && myFollowEntry.crowns;
+      const crownText = myFollowEntry ? (cr && cr.awarded ? ` · 👑 ${cr.pending} crowns won` : cr && cr.pending ? ` · 👑 ${cr.pending} crowns (finish Level 10 to win 20)` : ' · 👑 crowns start at Level 7') : '';
+      hudMultDetail.textContent = `Earned multiplier · ${hud.detail}${crownText}`;
+      hudFpsTier.textContent = hud.tierText;
 
       renderStepPills();
       renderLeaderboard();
@@ -1212,6 +1202,7 @@
     fetch('/api/ladder/official').then((res) => res.json()).then((official) => {
       if (official && official.level) {
         currentLevel = official.level;
+        hudOfficialLevel = official.level;
         if (official.compound && Number.isFinite(official.compound.multiplier)) officialCompound = official.compound;
         if (official.joinToday) { officialJoin = official.joinToday; renderJoinCompare(); }
         const p = pedestals[currentLevel - 1];
