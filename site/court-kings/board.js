@@ -512,7 +512,7 @@ function renderRecentMpgText(ns) {
   return 'L5: Unavailable';
 }
 
-function renderNbaRowContext(row, ps) {
+function renderNbaRowContext(row, ps, showCardMinutes = false) {
   const ns = row.nbaStats;
   if (!ns) return '';
   const bits = [];
@@ -522,12 +522,12 @@ function renderNbaRowContext(row, ps) {
     );
   }
   const showMinutes =
-    ps.minutesMin > 0 ||
+    showCardMinutes || ps.minutesMin > 0 ||
     ps.underSignals ||
     Boolean(ps.roleMode) ||
     ps.hideRisingFromUnder ||
     Boolean(ns.warning);
-  if (showMinutes && ns.seasonMpg !== null) {
+  if (showMinutes && Number.isFinite(ns.seasonMpg)) {
     bits.push(`${esc(ns.seasonMpgDisplay)} MPG (${ns.gp} GP) · ${esc(renderRecentMpgText(ns))}`);
   }
   if (ps.threePaMode && ns.fg3aPerGame !== null) {
@@ -3224,9 +3224,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const b = r.breakdown;
     const inList = slipCtrl.has(r);
     const priceLabel = r.americanOdds || (r.decimalOdds ? r.decimalOdds.toFixed(2) : 'No price');
-    const rowContextHtml = renderNbaRowContext(r, state.ps);
+    const rowContextHtml = renderNbaRowContext(r, state.ps, true);
     const cardTeamColor = NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed';
-    const heatPct = Math.max(8, Math.min(100, Math.round(r.score)));
+    const heatPct = Number.isFinite(r.score) ? Math.max(0, Math.min(100, r.score)) : null;
+    const heatTone = heatPct == null ? 'unknown' : heatPct >= 65 ? 'green' : heatPct >= 50 ? 'amber' : 'red';
     return `
       <article class="cks-mcard ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-act="view-details" data-id="${esc(r.id)}" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" style="--card-team:${esc(cardTeamColor)};">
         <div class="cks-card-teamhead" data-testid="ck-card-teamhead">
@@ -3260,12 +3261,16 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <span>Zones: <b class="${!b.zonesSkipped && b.zonesAvailable && b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesSkipped || !b.zonesAvailable ? '—' : fmtSigned(b.zonePts)}</b></span>
           <span>Pace: <b class="${b.pacePts > 0.05 ? 'cks-pos' : b.pacePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.paceAvailable ? fmtSigned(b.pacePts) : '—'}</b></span>
         </div>
-        <div class="cks-mobile-heat" aria-hidden="true">
+        <div class="cks-mobile-heat" data-heat-tone="${heatTone}" style="--ck-fill:${heatPct ?? 0}%">
           <div class="cks-mobile-heat-row">
             <span>Score Heat</span>
-            <b>${r.score.toFixed(1)}/100</b>
+            <b>${heatPct == null ? 'Unavailable' : heatPct.toFixed(1) + '/100'}</b>
           </div>
-          <div class="cks-mobile-heat-bar"><i style="width:${heatPct}%"></i></div>
+          <div class="cks-mobile-heat-bar"${heatPct == null ? ' aria-hidden="true"' : ` role="meter" aria-label="Score Heat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${heatPct}"`}>
+            <i aria-hidden="true" style="width:var(--ck-fill)"></i>
+            <span class="cks-heat-tick" style="--tick:50%" aria-hidden="true">50</span>
+            <span class="cks-heat-tick" style="--tick:65%" aria-hidden="true">65</span>
+          </div>
         </div>
         <div class="cks-mcard-actions">
           <button type="button" class="cks-btn cks-btn-touch" style="flex:1;" data-act="open-mobile-breakdown" data-id="${esc(r.id)}">Math &amp; Zones</button>
