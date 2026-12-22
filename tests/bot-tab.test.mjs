@@ -12,6 +12,18 @@ import { gzipSync } from "node:zlib";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 
+let ckTestCookieSeq = 0;
+async function ckTestCookie(origin) {
+  const email = "viewer" + Date.now() + "x" + (ckTestCookieSeq++) + "@example.com";
+  const created = await fetch(origin + "/api/auth/signup", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email, displayName: "Viewer " + ckTestCookieSeq, password: "correct-horse" }),
+  });
+  return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
 const work = mkdtempSync(join(tmpdir(), "bla-bot-tab-"));
@@ -105,7 +117,7 @@ test("bot page, nav, and tabbed layout are published", async () => {
 
   const s = await startServer();
   try {
-    const page = await fetch(s.origin + "/bot");
+    const page = await fetch(s.origin + "/bot", { headers: { cookie: await ckTestCookie(s.origin) } });
     assert.equal(page.status, 200);
     const body = await page.text();
     assert.match(body, /data-bot-tab="ai-tiffany"/);
@@ -126,7 +138,7 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.doesNotMatch(body, /tiffany-pending/);
     assert.doesNotMatch(body, /Current pending picks/);
     assert.doesNotMatch(readFileSync(join(ROOT, "site/gemini/bot.js"), "utf8"), /tiffany-pending|pendingPicks/);
-    const api = await (await fetch(s.origin + "/api/bot-hub")).json();
+    const api = await (await fetch(s.origin + "/api/bot-hub", { headers: { cookie: await ckTestCookie(s.origin) } })).json();
     assert.equal(api.tiffany.level, 6);
     assert.equal(api.tiffany.tier, "All-Star");
     assert.equal(api.tiffany.lastThreeProps[0].outcome, "PENDING");
@@ -151,7 +163,7 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.equal(api.tiffany.lastThreeProps[1].outcome, "HIT");
     assert.ok(api.tiffany.resultedBets.every((row) => row.outcome !== "WON"));
     assert.equal(api.neverPlacesBets, true);
-    const card = await (await fetch(s.origin + "/api/public/follow-card?id=tiffany_ai")).json();
+    const card = await (await fetch(s.origin + "/api/public/follow-card?id=tiffany_ai", { headers: { cookie: await ckTestCookie(s.origin) } })).json();
     assert.equal(card.level, 6);
     assert.ok(card.betHistory.length >= 4);
     assert.equal(card.betHistory[0].outcome, "PENDING");
@@ -398,7 +410,7 @@ test("Follow Bet records joinedAtLevel and prizeEligible, including mid-ladder j
     assert.equal((tiffanyJson.followedLadder.pendingBet?.legs || []).length, 1); // Level 6 pick published
     assert.equal(tiffanyJson.followedLadder.prizeEligible, false);
 
-    const card = await (await fetch(s.origin + "/api/public/follow-card?id=" + encodeURIComponent(leader.json.user.id || "Ladder Ace"))).json();
+    const card = await (await fetch(s.origin + "/api/public/follow-card?id=" + encodeURIComponent(leader.json.user.id || "Ladder Ace"), { headers: { cookie: await ckTestCookie(s.origin) } })).json();
     assert.equal(card.displayName, "Ladder Ace");
     assert.equal(card.level, 5);
     assert.ok(Array.isArray(card.betHistory));

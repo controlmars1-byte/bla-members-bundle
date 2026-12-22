@@ -11,6 +11,18 @@ import { gzipSync } from "node:zlib";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 
+let ckTestCookieSeq = 0;
+async function ckTestCookie(origin) {
+  const email = "viewer" + Date.now() + "x" + (ckTestCookieSeq++) + "@example.com";
+  const created = await fetch(origin + "/api/auth/signup", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email, displayName: "Viewer " + ckTestCookieSeq, password: "correct-horse" }),
+  });
+  return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
 const work = mkdtempSync(join(tmpdir(), "bla-ladder-coins-"));
@@ -114,7 +126,7 @@ test("a signed-in member who starts with 500 coins has a 500 account bankroll, n
     const afterUpdate = await (await fetch(s.origin + "/api/ladder/personal", { headers: { cookie } })).json();
     assert.equal(afterUpdate.bankroll, 750);
 
-    const official = await (await fetch(s.origin + "/api/ladder/official")).json();
+    const official = await (await fetch(s.origin + "/api/ladder/official", { headers: { cookie: await ckTestCookie(s.origin) } })).json();
     assert.equal(official.lastThreeProps[1].day, 5);
     assert.equal(official.lastThreeProps[1].outcome, "HIT");
     assert.equal(official.lastThreeProps[2].day, 4);
@@ -125,7 +137,7 @@ test("a signed-in member who starts with 500 coins has a 500 account bankroll, n
     assert.ok(day1, "Day 1 official ladder card stays published");
     assert.ok(day1.result === "WON" || day1.statResult === "HIT" || day1.outcome === "HIT");
 
-    const page = await (await fetch(s.origin + "/challenge-center")).text();
+    const page = await (await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } })).text();
     assert.doesNotMatch(page, /7,220/);
     assert.doesNotMatch(page, /7220/);
     assert.match(page, /id="header-balance"/);
