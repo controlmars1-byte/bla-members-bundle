@@ -60,6 +60,7 @@ test('pin only visible qualifying IDs, preserve other filters and relative order
 test('one exact replacement control, chip, three responsive badge paths; pin before pagination on or off',()=>{
   const b=fs.readFileSync('site/court-kings/board.js','utf8');
   assert.doesNotMatch(b,/scorerTop30|Signal Scorer/);
+  assert.ok(b.includes("state.statsData?.status === 'fresh' ? topPerGameScorerIds(state.statsData.players, 30)"),'reject stale PPG/MPG leaderboard data');
   assert.equal((b.match(/data-filter="kingSignal"/g)||[]).length,1);
   assert.match(b,/flag:kingSignal/);
   assert.match(b,/aria-hidden="true">♚<\/span> King Signal/);
