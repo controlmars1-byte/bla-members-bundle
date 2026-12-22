@@ -331,6 +331,8 @@
       border: 1px solid rgba(167, 243, 208, 0.45);
       box-shadow: 0 0 12px rgba(16, 185, 129, 0.22);
     }
+    .review-avatar--b { background: linear-gradient(135deg, #fde68a, #f59e0b 55%, #b45309); border-color: rgba(253, 230, 138, 0.45); box-shadow: 0 0 12px rgba(245, 158, 11, 0.22); }
+    .review-avatar--c { background: linear-gradient(135deg, #a5b4fc, #818cf8 55%, #4f46e5); border-color: rgba(199, 210, 254, 0.45); box-shadow: 0 0 12px rgba(99, 102, 241, 0.22); }
     .review-user {
       min-width: 0;
       flex: 1;
@@ -526,6 +528,30 @@
       font-weight: 700;
       line-height: 1.45;
     }
+    .ck-footer-cta-3d {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      text-decoration: none;
+      padding: 8px 16px;
+      border-radius: 10px;
+      color: #fff7e0;
+      background: linear-gradient(180deg, #fde68a 0%, #f59e0b 55%, #b45309 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.35),
+        0 2px 0 rgba(180, 83, 9, 0.6),
+        0 4px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .ck-footer-cta-3d:hover {
+      transform: translateY(-1px) scale(1.03);
+      filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.45));
+    }
   </style>
   <link rel="stylesheet" href="/foundations/accounts.css" />
 </head>
@@ -706,9 +732,6 @@
           <p class="mt-4 text-sm sm:text-base text-slate-200 leading-relaxed max-w-4xl">
             Step away from pop-up sportsbook ads and promos designed to lure bettors into impulse bets and trap legs on players with shaky minutes. COURT KINGZ AI already filters out who to avoid and targets the right players and timing with disciplined two-leg alt-line picks — while you stay out of the bookie noise, get updates, and track your progress.
           </p>
-          <p class="mt-4 text-sm text-slate-300 leading-relaxed max-w-4xl rounded-xl border border-emerald-400/20 bg-slate-950/55 px-4 py-3">
-            Honest note: No system guarantees a win every bet — COURT KINGZ is built around smart filtering and disciplined bankroll management.
-          </p>
         </div>
       </div>
     </section>
@@ -766,14 +789,13 @@
               Join <span class="text-gold-gradient">COURT KINGZ</span> membership
             </h2>
             <p class="text-sm sm:text-base text-slate-300 mt-3 leading-relaxed">
-              Paid membership unlocks the full Court Kingz experience. Checkout is handled on Whop.
+              Paid membership unlocks the full Court Kingz experience.
             </p>
             <ul class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left" data-membership-benefits>
               <li class="ck-acc-benefit-picks rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate</small>Picks</span> by Tiffany AI</li>
               <li class="rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">Unlock NBA player NFT cards</li>
               <li class="rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">Let AI Prep Your Bets While You Sleep</li>
             </ul>
-            <p class="text-[11px] text-slate-400 mt-3">Virtual coins have no cash value.</p>
             <div class="mt-6 text-left" data-control-modes>
               <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Choose Your Control Mode</div>
               <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -814,7 +836,6 @@
               </a>
             </article>
           </div>
-          <p class="text-xs text-slate-400 mt-4 text-center leading-relaxed">You will continue to Whop checkout to complete signup. After Whop confirms a paid or trialing membership, sign in with Whop.</p>
           <div id="account" class="mt-6 scroll-mt-28" data-landing-account>
             <p class="ck-auth-banner" data-auth-banner hidden></p>
             <div id="ck-accounts" class="ck-acc ck-acc-inline">
@@ -825,7 +846,6 @@
                     <div><strong>COURT KINGZ</strong><small>EVERY GAME HAS A KING</small></div>
                   </div>
                   <h1 data-acc-title>Sign In</h1>
-                  <p class="ck-acc-lead" data-acc-lead>Paid Whop members sign in with Whop. This site never places bets.</p>
                   <a class="ck-acc-whop" href="/auth/whop" data-whop-connect data-testid="account-whop">Sign in with Whop</a>
                   <div class="ck-acc-whop-alts" data-testid="whop-methods" hidden>
                     <a class="ck-acc-whop-alt" href="/auth/whop">
@@ -915,12 +935,12 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
                     </article>
                   </div>
                   <div class="ck-acc-pay-methods" data-testid="whop-pay-methods">
-                    <span class="ck-acc-whop-methods-label">Pay via Whop with:</span>
+                    <span class="ck-acc-whop-methods-label">Pay:</span>
                     <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Apple Pay</a>
                     <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Google Pay</a>
                     <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Card</a>
                   </div>
-                  <p class="ck-acc-member-note">Checkout opens on Whop. Virtual coins have no cash value. After you join, sign in with Whop.</p>
+                  <p class="ck-acc-member-note"><strong>No Cash Value. All the Edge.</strong><br>Build the discipline on play coins. Run it for real on your agency bankroll.</p>
                 </aside>
               </div>
             </div>
@@ -972,7 +992,7 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
             <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-3">
               <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Reward</div>
               <div class="text-sm sm:text-base font-black text-white mt-0.5">NFT Card unlocked at every level</div>
-              <div class="text-[11px] text-slate-400 mt-1">Ladders started from Level 1. Virtual coins have no cash value.</div>
+              <div class="text-[11px] text-slate-400 mt-1">Ladders started from Level 1.</div>
             </div>
           </div>
 
@@ -1275,79 +1295,79 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
         <div class="reviews-shell">
           <div id="reviews-track" class="reviews-track" tabindex="0" aria-label="Member reviews">
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">CV</span><span class="review-user">@courtvision_au</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@courtvision_au</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">Clean board, no noise. I actually enjoy checking the slate now.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">HE</span><span class="review-user">@hoopsedge_melb</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@hoopsedge_melb</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">Two-leg alt lines finally make sense. I stick to the plan.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">LK</span><span class="review-user">@ladderking_23</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@ladderking_23</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
               <p class="review-quote">Ladder progress is easy to follow. Would love a couple more climb notes.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">PP</span><span class="review-user">@paintprotect</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@paintprotect</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">No more impulse taps from bookie pop-ups. That alone is worth it.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">QG</span><span class="review-user">@quickglance_syd</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@quickglance_syd</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">Open it between shifts, glance once, and I’m done in under a minute.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">RR</span><span class="review-user">@rimreader</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@rimreader</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
               <p class="review-quote">Layout is calm and readable. Live scores keep it feeling like a game.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">CC</span><span class="review-user">@coinclimb_au</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@coinclimb_au</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">The connected AI flow keeps me disciplined without extra homework.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">TL</span><span class="review-user">@twolegtheo</span><span class="review-stars" aria-label="3 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@twolegtheo</span><span class="review-stars" aria-label="3 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span></span></div>
               <p class="review-quote">Solid system. I’d like more alt-line options on busy slates.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">SW</span><span class="review-user">@slatewatch</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@slatewatch</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">Simple enough for a casual fan. I don’t need deep stats to follow it.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">BB</span><span class="review-user">@bankrollben</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@bankrollben</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
               <p class="review-quote">Staking modes are clear. Medium feels right for my bankroll.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">FF</span><span class="review-user">@formfirst_fay</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@formfirst_fay</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">Finally a setup that doesn’t push random parlays at me.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">NS</span><span class="review-user">@nightslate</span><span class="review-stars" aria-label="2 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@nightslate</span><span class="review-stars" aria-label="2 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span><span>★</span></span></div>
               <p class="review-quote">Useful board, but I want faster alerts when a line moves.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">PD</span><span class="review-user">@propdesk_mel</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@propdesk_mel</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
               <p class="review-quote">Phone layout is tidy. Easy to check without getting lost.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">CK</span><span class="review-user">@clutchclock</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@clutchclock</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">Zero stress. I check progress, then get back to my night.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">MM</span><span class="review-user">@midrangemia</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@midrangemia</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">Love seeing ladder progress without the sportsbook noise.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">AS</span><span class="review-user">@alertspeed</span><span class="review-stars" aria-label="3 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@alertspeed</span><span class="review-stars" aria-label="3 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span></span></div>
               <p class="review-quote">Good bones. Alerts could land a bit quicker on late scratches.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">MA</span><span class="review-user">@morealtlines</span><span class="review-stars" aria-label="2 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@morealtlines</span><span class="review-stars" aria-label="2 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span><span>★</span></span></div>
               <p class="review-quote">Works well, but I want more alt lines when the main number is gone.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">BV</span><span class="review-user">@boardboss_vic</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@boardboss_vic</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
               <p class="review-quote">Clean, calm, and easy to check between work blocks.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">AR</span><span class="review-user">@arc_reader</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@arc_reader</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">The whole flow feels premium. I just follow the steps.</p>
             </article>
           </div>
@@ -1431,13 +1451,9 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
       </div>
 
       <div class="flex items-center gap-2.5">
-        <a class="text-sm text-emerald-300" href="/dashboard#/?member=court-kings&amp;view=scorecard">Top Prop Results</a>
+        <a class="ck-footer-cta-3d" href="/dashboard#/?member=court-kings&amp;view=scorecard">Top Prop Results</a>
       </div>
     </div>
-    <nav aria-label="NBA research guides" class="mx-auto max-w-7xl px-4 sm:px-6 pb-6 text-sm">
-      <p class="font-semibold text-white">NBA research guides</p>
-      <ul class="mt-2 flex flex-wrap gap-x-5 gap-y-2"><li><a class="text-emerald-300 underline" href="/nba-rebound-props-guide.html">How to research NBA rebound props</a></li><li><a class="text-emerald-300 underline" href="/nba-last-10-hit-rate-guide.html">How to read NBA last-10 hit rates</a></li></ul>
-    </nav>
   </footer>
 
   <!-- ===================================================================== -->

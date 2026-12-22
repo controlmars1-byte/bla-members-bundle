@@ -60,11 +60,11 @@ test("profile setup markup stays compact and settings locks identity fields", ()
   assert.match(setupCss, /max-width: 380px/);
   assert.match(setupCss, /ck-upload-pill/);
   assert.match(setupCss, /ck-avatar-grid-compact/);
-  assert.match(settings, /Synced from Whop — manage in Whop/);
+  assert.match(settings, /Synced automatically — managed via your membership account/);
   assert.match(settings, /Locked — display names cannot be changed after setup/);
   assert.match(settings, /data-testid="settings-email"/);
   assert.match(settings, /readonly/);
-  assert.match(profile, /Synced from Whop — manage in Whop/);
+  assert.match(profile, /Synced automatically — managed via your membership account/);
   assert.match(profile, /data-testid="profile-avatar-picker"/);
 });
 

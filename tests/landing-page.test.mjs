@@ -302,7 +302,6 @@ test("landing 10-level Rocket Ladder preview uses a 100-coin start, $1.50 min od
   assert.match(section, /Minimum \$1\.50 odds every level/);
   assert.match(section, /1-leg single or 2-leg combined altered-lines parlay max/);
   assert.match(section, /NFT Card unlocked at every level/);
-  assert.match(section, /Virtual coins have no cash value/);
   assert.match(section, /Join Climb/);
   assert.match(section, /id="tier-strip"/);
   assert.match(section, /grid grid-cols-1 sm:grid-cols-3 gap-2.5/);
@@ -368,7 +367,6 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.doesNotMatch(accounts, /ck-acc-plans/);
   assert.equal((html.match(/data-membership-plan="/g) || []).length, 3);
   assert.match(html, /Step away from pop-up sportsbook ads and promos/);
-  assert.match(html, /No system guarantees a win every bet/);
   assert.match(html, /Light \(Conservative\)/);
   assert.match(html, /2%–4% bankroll formula/);
   assert.match(html, /Medium \(Balanced\)/);
