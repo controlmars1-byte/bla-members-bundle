@@ -271,6 +271,21 @@ export function partitionPregameTopGroup(rankedRows, { includePace = true, slate
   return { pinned, remaining, ordered };
 }
 
+export const SIGNAL_SCORER_LIMIT = 30;
+
+/**
+ * Signal Scorer – Top 30: Elite Props only (existing qualification rules), ranked by the
+ * existing score (rawScore) from highest to lowest, capped at 30. No filler rows.
+ */
+export function signalScorerTop(rankedRows, { includePace = true, slateStale = false, limit = SIGNAL_SCORER_LIMIT } = {}) {
+  const elite = partitionPregameTopGroup(rankedRows, { includePace, slateStale, pinByDefault: false }).pinned;
+  const scoreOf = r => (typeof r.rawScore === 'number' && Number.isFinite(r.rawScore) ? r.rawScore : Number(r.score) || 0);
+  return elite
+    .slice()
+    .sort((a, b) => scoreOf(b) - scoreOf(a) || stableTieBreak(a, b))
+    .slice(0, limit);
+}
+
 export function buildScorecardSnapshotKey(row) {
   const gameKey = String(row?.gameKey || row?.game || '').trim().toUpperCase();
   const playerKey = row?.playerKey || cleanPlayerKey(row?.player || '');
