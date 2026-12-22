@@ -6748,3 +6748,12 @@ html .cks-table .cks-prop-line,
 /* Top-prop results page hides the whole top bar (filters, search, shortcuts, bet slip) */
 .cks-topbar[hidden],
 .cks-topbar[hidden] > * { display: none !important; }
+
+/* King Signal: an extra gold treatment only for the one winning line per scorer/slate. */
+.cks-root .cks-king-filter { width:100%; display:flex; align-items:center; justify-content:center; gap:.45rem; border:1px solid #dfb659; color:#ffe09a; background:#29220f }
+.cks-root .cks-king-filter[aria-pressed="true"] { background:#f4d17b; color:#232012 }
+.cks-root .cks-king-badge { display:inline-flex; align-items:center; gap:.25em; font-size:.72rem; font-weight:700; color:#ffe3a0; background:#392c14; border:1px solid #cba357; border-radius:6px; padding:.08em .4em }
+html body .cks-root :is(.cks-bcard,.cks-mcard).is-king-signal { border:2px solid #edc674 !important; background-image:linear-gradient(120deg,#eac06920,transparent 68%) !important; box-shadow:inset 0 0 13px #ebc46a24 }
+html body .cks-root .cks-row.is-king-signal > td { border-top:2px solid #edc674 !important; border-bottom:2px solid #edc674 !important; background-image:linear-gradient(#eac06914,#eac06914) }
+html body .cks-root .cks-row.is-king-signal > td:first-child { border-left:2px solid #edc674 }
+html body .cks-root .cks-row.is-king-signal > td:last-child { border-right:2px solid #edc674 }
