@@ -231,28 +231,28 @@ try {
       const styles=page.getByTestId('settings-styles');
       await styles.getByRole('radio',{name:'Neon',exact:true}).click();
       await page.waitForFunction(()=>document.documentElement.dataset.mbStyle==='n');
-      const themeProbe=()=>({path:location.pathname,urlStyle:new URLSearchParams(location.search).get('style'),hash:location.hash,style:document.documentElement.dataset.mbStyle,theme:document.documentElement.getAttribute('data-ck-theme'),local:localStorage.getItem('npb.mb.style'),themeLocal:localStorage.getItem('npb.ck.theme'),shell:Boolean(document.querySelector('.mb-top')),title:document.title,serviceWorker:!!navigator.serviceWorker?.controller});
-      const beforeThemeReload=await page.evaluate(themeProbe);
-      const reloadResponses=[];
-      const noteReloadResponse=response=>{
-        const url=new URL(response.url());
-        if(url.origin===origin && (response.request().isNavigationRequest()||['script','fetch'].includes(response.request().resourceType()))){
-          reloadResponses.push([url.pathname,response.status(),response.fromServiceWorker()]);
-        }
-      };
-      page.on('response',noteReloadResponse);
-      try{
-        await page.reload({waitUntil:'domcontentloaded'});
+      await page.reload({waitUntil:'domcontentloaded'});
+      try {
         await page.waitForFunction(()=>document.querySelector('.mb-top') && document.documentElement.dataset.mbStyle==='n');
-      }catch(error){
-        const after=await page.evaluate(themeProbe).catch(()=>null);
-        console.error('Mobile theme reload diagnostic',JSON.stringify({profile:profile.name,browser:browser.version(),before:beforeThemeReload,after,reloadResponses:reloadResponses.slice(-50)}));
+      } catch (error) {
+        const state=await page.evaluate(()=>{
+          const readKey=name=>{try{return localStorage.getItem(name);}catch{return '<unavailable>';}};
+          return {
+            path:location.pathname, urlStyle:new URLSearchParams(location.search).get('style'),
+            hash:location.hash, ready:document.readyState,
+            style:document.documentElement.dataset.mbStyle,
+            theme:document.documentElement.getAttribute('data-ck-theme'),
+            savedStyle:readKey('npb.mb.style'), savedTheme:readKey('npb.ck.theme'),
+            hasShell:Boolean(document.querySelector('.mb-top')),
+            serviceWorker:Boolean(navigator.serviceWorker?.controller),
+            navigation:performance.getEntriesByType('navigation').map(e=>({status:e.responseStatus,type:e.type,responseEnd:e.responseEnd,domComplete:e.domComplete,workerStart:e.workerStart})),
+            resources:performance.getEntriesByType('resource').map(e=>[e,new URL(e.name)]).filter(([,u])=>u.origin===location.origin).slice(-50).map(([e,u])=>({path:u.pathname,status:e.responseStatus,type:e.initiatorType,responseEnd:e.responseEnd,workerStart:e.workerStart})),
+          };
+        }).catch(()=>null);
+        console.error('Theme reload failure diagnostic',JSON.stringify({profile:profile.name,browser:browser.version(),state}));
         if(artifactDir) await page.screenshot({path:join(artifactDir,`${profile.name}-theme-reload-failure.png`),timeout:2500}).catch(()=>{});
         throw error;
-      }finally{
-        page.off('response',noteReloadResponse);
       }
-
       await navigation.getByRole('button',{name:'Settings',exact:true}).click();
       await styles.getByRole('radio',{name:profile.isMobile?'Glass':'Pro',exact:true}).click();
       await page.waitForFunction(style=>document.documentElement.dataset.mbStyle===style,profile.isMobile?'d':'c');
