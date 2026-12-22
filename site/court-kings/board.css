@@ -6740,3 +6740,7 @@ html .cks-table .cks-prop-line,
 .cks-hoops-score-pill.tone-pos{color:#052e16!important;background:linear-gradient(180deg,#4ade80,#22c55e)!important;border-color:#86efac!important}
 .cks-hoops-score-pill.tone-neu{color:#2a1200!important;background:linear-gradient(180deg,#fdba74,#f97316)!important;border-color:#fed7aa!important}
 .cks-hoops-score-pill.tone-neg{color:#fff!important;background:linear-gradient(180deg,#f87171,#dc2626)!important;border-color:#fecaca!important}
+
+/* Over/Under + pace controls live in the left filter rail */
+.cks-side-pace { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.cks-side-pace-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
