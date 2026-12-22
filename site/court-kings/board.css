@@ -6523,14 +6523,7 @@ html .cks-table .cks-prop-line,
     html.ck-auth-on[data-ck-mode="pro"] .cks-grid { grid-template-columns: minmax(196px, 240px) minmax(0, 1fr); }
     html.ck-auth-on[data-ck-mode="pro"] .cks-grid > .cks-drawer { display: none; }
   }
-  html.ck-auth-on[data-ck-mode="pro"] .cks-filters-portal > .cks-drawer.is-mobile-open {
-    inset: 0 0 0 auto !important;
-    width: min(34rem, 100vw) !important;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    background: var(--cks-panel);
-    box-shadow: var(--cks-3d-panel), 0 0 0 100vmax rgb(0 0 0 / 54%);
-  }
+
 }
 
 /* Prop breakdown popup: player picture, name and team line centred (owner request, 20 Dec 2026). */
@@ -7050,4 +7043,38 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
 }
 html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .cks-breakdown-quote > strong:last-child {
   font-size:clamp(1rem,4.3vw,1.28rem);
+}
+
+/* Center the opened Prop Breakdown only. Keep the regular board and phone sheet intact. */
+.cks-filters-portal > .cks-breakdown-backdrop { display: none; }
+@media (min-width: 761px) {
+  html body .cks-filters-portal > .cks-breakdown-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 99998;
+    background: rgb(0 0 0 / 54%);
+    pointer-events: auto;
+  }
+  html body .cks-filters-portal > .cks-drawer.cks-breakdown-royal.is-mobile-open {
+    display: block;
+    box-sizing: border-box;
+    inset: 50% auto auto 50% !important;
+    transform: translate(-50%, -50%) !important;
+    width: min(46rem, calc(100vw - 2rem)) !important;
+    height: auto !important;
+    max-height: calc(100dvh - 2rem) !important;
+    overflow: auto !important;
+    overscroll-behavior: contain;
+    padding: 14px 16px 20px !important;
+    border-radius: 18px !important;
+    box-shadow: 0 20px 52px #0009 !important;
+    animation: none !important;
+  }
+  html body .cks-filters-portal > .cks-drawer.cks-breakdown-royal.is-mobile-open .cks-drawer-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    border-radius: 7px;
+  }
 }

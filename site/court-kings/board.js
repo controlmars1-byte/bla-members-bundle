@@ -705,7 +705,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     visibleLimit: 64,
     selectedId: null,
     mobileDrawerOpen: false,
-    proDetailsTriggerId: null,
+    breakdownTrigger: null,
     zonesTableOpen: false,
     pickedZoneId: null,
     pickedLogIndex: 0,
@@ -3355,6 +3355,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
     // Separate Postgame Prop Scorecard sub-page (reachable from Court Kings without adding a main nav tab)
     if (state.subPage === 'scorecard') {
+      if (state.mobileDrawerOpen) closeMobileDrawer({ restoreHistory: false, renderAfterClose: false });
       welcomeEl.innerHTML = '';
       headerEl.hidden = true;
       filtersPortalEl.innerHTML = '';
@@ -3403,8 +3404,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const priorBreakdownId = priorBreakdown?.dataset?.prop;
     const priorBreakdownScroll = priorBreakdown?.scrollTop || 0;
     const priorControl = priorBreakdown?.contains(activeEl) ? activeEl : null;
-    const restoreBreakdownControl = priorControl?.dataset?.act === 'pick-log' ? ['idx', priorControl.dataset.idx] :
-      priorControl?.dataset?.act === 'pick-court-zone' ? ['zone', priorControl.dataset.zone] : null;
+    const priorAction = priorControl?.dataset?.act;
+    const restoreBreakdownControl = ({
+      'pick-log': 'idx', 'pick-court-zone': 'zone', 'star': 'id', 'toggle-list': 'id',
+      'close-drawer': 'act'
+    })[priorAction];
 
     renderWelcomeBanner();
 
@@ -3424,6 +3428,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
     let selected = orderedRows.find(r => r.id === state.selectedId) || orderedRows[0] || null;
     if (selected && state.selectedId !== selected.id) state.selectedId = selected.id;
+    if (!selected && state.mobileDrawerOpen) closeMobileDrawer({ renderAfterClose: false });
 
     const baseFilterCount = [
       state.queenSignal, state.reboundSignal, state.blockSignal, state.stealSignal, state.kingSignal, state.aligned, state.helps, state.hurts, state.match,
@@ -3655,6 +3660,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       ${renderFiltersModal(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}
 
       ${state.mobileDrawerOpen && selected ? `
+        <div class="cks-breakdown-backdrop" data-act="close-drawer" aria-hidden="true"></div>
         <aside class="cks-drawer is-mobile-open cks-breakdown-royal" data-prop="${esc(selected.id)}" data-mobile-swipe-drawer="1" aria-label="Prop breakdown" role="dialog" aria-modal="true">
           ${renderBreakdownPanel(selected, isBeginner)}
         </aside>
@@ -3697,9 +3703,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (priorBreakdownId && nextBreakdown?.dataset.prop === priorBreakdownId) {
       nextBreakdown.scrollTop = priorBreakdownScroll;
       if (restoreBreakdownControl) {
-        const [key, value] = restoreBreakdownControl;
+        const key = restoreBreakdownControl;
         [...nextBreakdown.querySelectorAll('[data-act]')].find(el =>
-          el.dataset.act === priorControl.dataset.act && el.dataset[key] === value
+          el.dataset.act === priorAction && el.dataset[key] === priorControl.dataset[key]
         )?.focus({ preventScroll: true });
       }
     }
@@ -4125,29 +4131,16 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       state.selectedId = el.dataset.id;
       state.pickedLogIndex = 0;
       state.pickedZoneId = null;
-      // Use the existing detail sheet if the Pro board has no room for its inline panel.
-      const compactRow = !guestVisitor() && !!el.closest('.cks-table') &&
-        !bodyEl.querySelector('.cks-grid > .cks-drawer')?.getClientRects().length;
-      const useSheet = compactRow || (act !== 'select-row' &&
-        (window.innerWidth <= 1160 || act === 'open-mobile-breakdown'));
-      if (compactRow) state.proDetailsTriggerId = el.dataset.id;
-      if (useSheet) {
+      // Use the same dialog at every width; layout alone decides center vs phone sheet.
+      if (!state.mobileDrawerOpen) {
+        state.breakdownTrigger = { id: el.dataset.id, act };
         state.savedScrollBeforeDrawer = window.scrollY;
         state.mobileDrawerOpen = true;
-        document.body.style.overflow = 'hidden';
+        lockBreakdownBackground();
         armMobileDrawerHistory();
       }
       render();
-      if (compactRow) {
-        filtersPortalEl.querySelector('.cks-drawer [data-act="close-drawer"]')?.focus({ preventScroll: true });
-      } else if (!useSheet && act !== 'select-row') {
-        const panel = bodyEl.querySelector('.cks-drawer');
-        if (panel && el.classList.contains('cks-pro-name-link')) {
-          panel.tabIndex = -1;
-          panel.focus({ preventScroll: true });
-        }
-        panel?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
+      filtersPortalEl.querySelector('.cks-drawer [data-act="close-drawer"]')?.focus({ preventScroll: true });
       return;
     }
     if (act === 'close-drawer') {
@@ -4446,10 +4439,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (ev.key === ' ' && ev.target?.dataset?.act === 'search') {
       ev.stopPropagation();
     }
-    if (ev.key === 'Tab' && state.proDetailsTriggerId && state.mobileDrawerOpen) {
+    if (ev.key === 'Tab' && state.mobileDrawerOpen) {
       const dialog = filtersPortalEl.querySelector('.cks-drawer[role="dialog"]');
       const stops = dialog ? Array.from(dialog.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), [tabindex="0"]')).filter(node => node.getClientRects().length) : [];
-      if (stops.length && ((ev.shiftKey && document.activeElement === stops[0]) || (!ev.shiftKey && document.activeElement === stops.at(-1)))) {
+      if (stops.length && (!dialog.contains(document.activeElement) ||
+          (ev.shiftKey && document.activeElement === stops[0]) ||
+          (!ev.shiftKey && document.activeElement === stops.at(-1)))) {
         ev.preventDefault();
         (ev.shiftKey ? stops.at(-1) : stops[0]).focus();
       }
@@ -4610,19 +4605,43 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   };
 
   let drawerHistoryArmed = false;
+  let breakdownBoardStyle = null;
+  function lockBreakdownBackground() {
+    if (breakdownBoardStyle) return;
+    const { style } = document.body;
+    breakdownBoardStyle = { overflow: style.overflow, paddingRight: style.paddingRight };
+    const gutter = window.innerWidth - document.documentElement.clientWidth;
+    if (gutter > 0) {
+      style.paddingRight = `${(parseFloat(getComputedStyle(document.body).paddingRight) || 0) + gutter}px`;
+    }
+    style.overflow = 'hidden';
+    root.inert = true;
+  }
+  function unlockBreakdownBackground() {
+    if (!breakdownBoardStyle) return;
+    Object.assign(document.body.style, breakdownBoardStyle);
+    breakdownBoardStyle = null;
+    root.inert = false;
+  }
   function armMobileDrawerHistory() {
     if (drawerHistoryArmed || typeof history === 'undefined') return;
     history.pushState({ ...(history.state && typeof history.state === 'object' ? history.state : {}), ckMobileDrawer: true }, '');
     drawerHistoryArmed = true;
   }
-  function closeMobileDrawer({ restoreHistory = true } = {}) {
+  function closeMobileDrawer({ restoreHistory = true, renderAfterClose = true } = {}) {
     const wasOpen = state.mobileDrawerOpen;
     state.mobileDrawerOpen = false;
-    document.body.style.overflow = '';
-    if (wasOpen) render();
-    if (wasOpen && state.proDetailsTriggerId) {
-      bodyEl.querySelector(`.cks-pro-name-link[data-id="${CSS.escape(state.proDetailsTriggerId)}"]`)?.focus({ preventScroll: true });
-      state.proDetailsTriggerId = null;
+    unlockBreakdownBackground();
+    if (wasOpen && renderAfterClose) render();
+    if (wasOpen && state.breakdownTrigger) {
+      const { id, act } = state.breakdownTrigger;
+      const preferred = act === 'open-mobile-breakdown' ? 'open-mobile-breakdown' : 'view-details';
+      const buttons = Array.from(bodyEl.querySelectorAll('button[data-id]')).filter(button =>
+        button.dataset.id === id && button.getClientRects().length
+      );
+      (buttons.find(button => button.dataset.act === preferred) ||
+        buttons.find(button => ['open-mobile-breakdown', 'view-details', 'toggle-list'].includes(button.dataset.act)))?.focus({ preventScroll: true });
+      state.breakdownTrigger = null;
     }
     if (wasOpen && typeof state.savedScrollBeforeDrawer === 'number') {
       window.scrollTo(0, state.savedScrollBeforeDrawer);
@@ -4662,7 +4681,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   const onPortalTouchStart = ev => {
     const drawer = ev.target.closest?.('[data-mobile-swipe-drawer="1"]');
-    if (!drawer || ev.touches.length !== 1) return;
+    if (window.innerWidth > 760 || !drawer || ev.touches.length !== 1) return;
     swipeDrawerEl = drawer;
     swipeStartX = ev.touches[0].clientX;
     swipeStartY = ev.touches[0].clientY;
@@ -4784,7 +4803,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   return () => {
     disposed = true;
     welcomePopupEl.remove();
-    document.body.style.overflow = '';
+    unlockBreakdownBackground();
     unsubSlip();
     window.clearInterval(pollTimer);
     root.removeEventListener('click', onClick);
