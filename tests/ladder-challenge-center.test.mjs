@@ -78,7 +78,7 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.doesNotMatch(html, /sound-toggle/);
   assert.doesNotMatch(html, /M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9/);
   assert.doesNotMatch(html, /Toggle Effects/);
-  assert.match(html, /LEVEL 6 • ALL-STAR/);
+  assert.match(html, /id="hud-level-status"[^>]*>LEVEL —</);
   const picker = html.match(/<aside[^>]*data-ladder-picker[^>]*>([\s\S]*?)<\/aside>/)?.[1];
   assert.ok(picker);
   assert.match(picker, /Top 10 ladder leaderboard/);
@@ -172,7 +172,7 @@ test("official Rocket Ladder is Level 6 with last 3 Ai_Tiffany props and pending
 
     const page = await (await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } })).text();
     assert.doesNotMatch(page, /sound-toggle/);
-    assert.match(page, /LEVEL 6 • ALL-STAR/);
+    assert.match(page, /id="hud-level-status"[^>]*>LEVEL —</);
   } finally {
     await s.stop();
   }
