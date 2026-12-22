@@ -151,7 +151,7 @@ test("official Rocket Ladder is Level 6 with last 3 Ai_Tiffany props and pending
     assert.equal(official.compound.stakeNow, 205.3);
     assert.equal(official.lastThreeProps[0].outcome, "PENDING");
     assert.equal(official.lastThreeProps[0].day, 6);
-    assert.equal(official.lastThreeProps[0].legs.length, 1);
+    assert.equal(official.lastThreeProps[0].legs.length, 0); // voided Level 6 leg cleared; awaiting the retry pick
     assert.equal(official.minCombinedOdds, 1.5);
     assert.equal(official.lastThreeProps.length, 4);
     assert.deepEqual(official.lastThreeProps.map((card) => card.day), [6, 5, 4, 3]);
@@ -272,9 +272,9 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
       body: JSON.stringify({ target: "tiffany_ai", stakePct: 1, autoPrepare: true }),
     });
     const slip = await (await fetch(late.origin + "/api/ladder/auto-slip", { headers: { cookie } })).json();
-    // Day 6 pick is published; the slip is review-only and only "prepared" inside the pre-tip window.
+    // The Day 6 leg was voided and cleared, so there is nothing to prepare; the slip stays review-only.
     assert.equal(slip.neverPlacesBets, true);
-    assert.equal((slip.legs || []).length, 1);
+    assert.equal((slip.legs || []).length, 0);
   } finally {
     await late.stop();
   }

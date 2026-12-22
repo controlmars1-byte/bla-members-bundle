@@ -113,6 +113,11 @@ export const CK_OFFICIAL_LADDER = {
       ],
       odds: 1.84,
       note: "Level 6 single: Jaylen Wells Over 2.5 Rebounds vs New Orleans (admin-approved pick). Odds 1.84 supplied by admin (not independently verified). Play Coins only.",
+      // Owner-declared void after a reported injury (relayed by Mars Control). This is NOT an official result:
+      // the record is kept for audit. A void changes no level, multiplier, profit, coin balance or slip.
+      result: "VOID",
+      declaredBy: "owner",
+      declaredNote: "Owner-declared void (reported injury). Not an official result; kept for audit.",
     },
   ],
 };
@@ -273,6 +278,8 @@ export function ckOfficialLadderCard(day) {
     stakeAud: Number.isFinite(Number(day.stakeAud)) ? Number(day.stakeAud) : null,
     returnAud: Number.isFinite(Number(day.returnAud)) ? Number(day.returnAud) : null,
     trackingOnly: day.trackingOnly === true,
+    declaredBy: day.declaredBy || null,
+    declaredNote: day.declaredNote || null,
     publishToMembers: day.publishToMembers === true || day.result === "WON" || day.statResult === "HIT",
     note: day.note || null,
     legs: ckLadderDayLegs(day),
@@ -308,10 +315,12 @@ export function ckActivePendingSlot(days = CK_OFFICIAL_LADDER.days) {
   if (current && ckLadderOutcome(current) === "PENDING" && Array.isArray(current.legs) && current.legs.length) {
     return { ...ckOfficialLadderCard(current), outcome: "PENDING", pendingSlot: true, placeholder: false };
   }
+  // A voided leg stays in the history but is not carried onto the new pending card.
+  const voided = current && ckLadderOutcome(current) === "VOID";
   return {
     day: progress.level,
-    date: current && current.date || null,
-    game: current && current.game || null,
+    date: !voided && current && current.date || null,
+    game: !voided && current && current.game || null,
     result: "PENDING",
     statResult: null,
     outcome: "PENDING",
