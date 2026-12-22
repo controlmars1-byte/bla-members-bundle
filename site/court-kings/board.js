@@ -665,6 +665,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     ps: { ...DEFAULT_PLAYER_STATS_FILTERS },
     openSections: {
       s00: true,
+      s09: true,
       s01: true,
       s02: false,
       s03: false,
@@ -742,6 +743,15 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             title="View top-prop results"
             aria-label="top-prop results"
           >top-prop results</button>
+          <button
+            type="button"
+            class="cks-btn cks-btn-sm"
+            data-act="quick-start"
+            data-qs="leaders"
+            data-role="top-leaders-btn"
+            data-testid="ck-top-leaders-btn"
+            title="The 50 highest scorers this season."
+          >Top 50 scorers</button>
           <button
             type="button"
             class="cks-btn cks-btn-sm"
@@ -1295,6 +1305,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     return `
       <div class="cks-quickstart" role="region" aria-label="Quick start research shortcuts">
         ${shortcuts
+          .filter(s => s.id !== 'leaders')
           .map(
             s => `
             <button type="button" class="cks-qs-chip ${s.active ? 'is-active' : ''}" data-act="quick-start" data-qs="${s.id}" aria-pressed="${s.active}"${s.tip ? ` title="${esc(s.tip)}"` : ''}>
@@ -2908,10 +2919,31 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     `;
   }
 
+  function renderViewsShortcutsSection(isBeginner) {
+    const html = `
+          <div class="cks-nav-list" role="tablist" aria-label="Board views">
+            <button type="button" class="cks-nav-btn ${state.view === 'rankings' ? 'is-active' : ''}" data-act="set-view" data-view="rankings">
+              <span>${isBeginner ? 'All Players' : 'Rankings'}</span><span class="cks-badge">${state.slate.props.length}</span>
+            </button>
+            <button type="button" class="cks-nav-btn ${state.view === 'movers' ? 'is-active' : ''}" data-act="set-view" data-view="movers">
+              <span>${isBeginner ? 'Fast-Game Boosts' : 'Pace movers'}</span><span class="cks-badge">Δ</span>
+            </button>
+            <button type="button" class="cks-nav-btn ${state.view === 'mylist' ? 'is-active' : ''}" data-act="set-view" data-view="mylist">
+              <span>${isBeginner ? 'Saved Players' : 'My Universal List'}</span><span class="cks-badge">${state.universalList.length}</span>
+            </button>
+            <button type="button" class="cks-nav-btn ${state.view === 'watchlist' ? 'is-active' : ''}" data-act="set-view" data-view="watchlist">
+              <span>Watchlist ★</span><span class="cks-badge">${state.watchlist.size}</span>
+            </button>
+          </div>
+      ${renderQuickStartBar(isBeginner)}
+    `;
+    return renderCollapsibleSection('s09', '', 'Views & shortcuts', state.view !== 'rankings', '', html);
+  }
+
   function renderFiltersSectionsHtml(ds, ranked, diagnostics, isBeginner) {
-    return isBeginner
+    return renderViewsShortcutsSection(isBeginner) + (isBeginner
       ? renderBeginnerFiltersHtml(ds, ranked, diagnostics)
-      : renderProFiltersHtml(ds, ranked, diagnostics);
+      : renderProFiltersHtml(ds, ranked, diagnostics));
   }
 
   function renderInlineRailFilters(ds, ranked, diagnostics, totalActiveFilters, isBeginner) {
@@ -3264,6 +3296,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       topFiltersBtn.textContent = activeFilterCount ? `Filters (${activeFilterCount})` : 'Filters';
       topFiltersBtn.classList.toggle('is-active', activeFilterCount > 0 || state.filtersModalOpen);
     }
+    const topLeadersBtn = headerEl.querySelector('[data-role="top-leaders-btn"]');
+    if (topLeadersBtn) {
+      topLeadersBtn.classList.toggle('is-active', state.ps.leaderboard === 'PTS');
+      topLeadersBtn.setAttribute('aria-pressed', String(state.ps.leaderboard === 'PTS'));
+    }
     const topSlipBtn = headerEl.querySelector('[data-role="top-slip-btn"]');
     if (topSlipBtn) {
       const slipState = slipCtrl.getState();
@@ -3322,26 +3359,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const conflicts = collectConflictExplanations(diagnostics, orderedRows.length, ds, isBeginner);
 
     bodyEl.innerHTML = `
-      ${renderQuickStartBar(isBeginner)}
-
       <div class="cks-grid">
         <!-- Left Navigation & Zero-Scrollbar Simple-English / Pro Filters Rail -->
         <aside class="cks-rail" aria-label="Court Kings views and filters">
-          <div class="cks-nav-list" role="tablist" aria-label="Board views">
-            <button type="button" class="cks-nav-btn ${state.view === 'rankings' ? 'is-active' : ''}" data-act="set-view" data-view="rankings">
-              <span>${isBeginner ? 'All Players' : 'Rankings'}</span><span class="cks-badge">${state.slate.props.length}</span>
-            </button>
-            <button type="button" class="cks-nav-btn ${state.view === 'movers' ? 'is-active' : ''}" data-act="set-view" data-view="movers">
-              <span>${isBeginner ? 'Fast-Game Boosts' : 'Pace movers'}</span><span class="cks-badge">Δ</span>
-            </button>
-            <button type="button" class="cks-nav-btn ${state.view === 'mylist' ? 'is-active' : ''}" data-act="set-view" data-view="mylist">
-              <span>${isBeginner ? 'Saved Players' : 'My Universal List'}</span><span class="cks-badge">${state.universalList.length}</span>
-            </button>
-            <button type="button" class="cks-nav-btn ${state.view === 'watchlist' ? 'is-active' : ''}" data-act="set-view" data-view="watchlist">
-              <span>Watchlist ★</span><span class="cks-badge">${state.watchlist.size}</span>
-            </button>
-          </div>
-
           ${renderInlineRailFilters(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}
         </aside>
 
