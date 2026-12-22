@@ -106,6 +106,32 @@ test("rendered scorecard keeps results visible unless loading is explicitly requ
 });
 
 
+test("legacy results remain archived and missing signal evidence is unavailable, not an outcome", () => {
+  // A historical Results payload stores official outcomes and green indicators, not signal membership.
+  const row = (key, grade, finalStat) => ({
+    snapshotKey: key, id: key, player: `Archive Fixture ${key}`, team: "A", game: "A at B",
+    market: "reb", marketLabel: "Rebounds", line: 7.5, side: "over", originalScore: 69.4,
+    tipISO: "2026-12-19T22:00:00.000Z", greenIndicators: {paceGreen: true, matchupGreen: true},
+    grade, finalStat
+  });
+  const scorecardData = {
+    slateDate: "2026-12-19",
+    availableDates: ["2026-12-19"],
+    allResults: [row("alpha", "hit", 9), row("beta", "miss", 7), row("gamma", "pending", null)]
+  };
+
+  const archive = renderPropScorecardHtml({ scorecardData });
+  assert.equal((archive.match(/data-testid="ck-scorecard-row"/g) || []).length, 3);
+  for (const grade of ["hit", "miss", "pending"]) assert.ok(archive.includes(`data-grade="${grade}"`));
+  assert.match(archive, /50\.0% \(1 Hit \/ 2 Decided\)/);
+  assert.equal((archive.match(/<small>Unavailable<\/small>/g) || []).length, 5);
+  for (const signalFilter of ["rebound", "steal", "block", "king", "queen"]) {
+    const filtered = renderPropScorecardHtml({ scorecardData, signalFilter });
+    assert.match(filtered, /No pre-tip signal membership is available for this slate/);
+    assert.doesNotMatch(filtered, /data-testid="ck-scorecard-row"|0 saved|0 verified/);
+  }
+});
+
 test("a pending refresh does not restore stale scroll or navigation involving the scorecard", async () => {
   const src = readFileSync(join(ROOT, "site/gemini/ck-live-refresh.js"), "utf8");
   const board = "#/?member=court-kings";
