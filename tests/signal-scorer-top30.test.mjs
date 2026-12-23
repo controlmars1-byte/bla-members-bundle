@@ -74,6 +74,10 @@ test('one exact replacement control, chip, three responsive badge paths; pin bef
   assert.match(b,/CK_CROWN_SVG = '<svg class="cks-crown-ico"/);
   assert.match(b,/class="cks-card-crown" title="Elite Props"/);
   assert.match(b,/class="cks-check-pill"/);
-  assert.equal((b.match(/r.isKingSignal \? CK_KING_SIGNAL_BADGE/g)||[]).length,3);
+  assert.match(b,/const CK_QUALIFIED_KING_MURAL = `<img class="cks-qualified-king-mural"[^>]+alt="King Signal"/);
+  assert.equal((b.match(/locallyQualifiedKing && r\.isKingSignal === true \? CK_QUALIFIED_KING_MURAL/g)||[]).length,3);
+  for (const renderer of ['renderBeginnerCard','renderProTableRow','renderProMobileCard']) {
+    assert.equal(b.split(renderer + '(r, selected, ds.kingIds.has(r.id))').length-1,2);
+  }
   assert.ok(b.indexOf('pinKingSignal(partitioned.ordered') < b.indexOf('orderedRows.slice'));
 });
