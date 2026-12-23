@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 
 // render/blobs-shim.ts
 import { gunzipSync, gzipSync } from "node:zlib";
+import { createHash as createStaticHash } from "node:crypto";
 import { readFileSync as blaReadFileSync, writeFileSync as blaWriteFileSync, renameSync as blaRenameSync, statSync as blaStatSync } from "node:fs";
 function loadSeed() {
   const raw = process.env.DATA_SEED;
@@ -7728,13 +7729,21 @@ async function serveStatic(pathname, req, res, head) {
   const ctype = TYPES[ext] || "application/octet-stream";
   const acceptsGzip = /\bgzip\b/i.test(String(req?.headers?.["accept-encoding"] || ""));
   const compressible = [".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt", ".xml", ".webmanifest"].includes(ext);
+  // Browsers still ask every time (no-cache); an unchanged file is answered with an empty 304.
+  const etag = `W/"${createStaticHash("sha1").update(body2).digest("base64url")}"`;
+  const validators = { "etag": etag, ...(compressible ? { "vary": "Accept-Encoding" } : {}) };
+  if (String(req?.headers?.["if-none-match"] || "").split(",").some((tag) => tag.trim() === etag)) {
+    res.writeHead(304, { "cache-control": cache, ...validators, ...SEC });
+    res.end();
+    return;
+  }
   if (!head && acceptsGzip && compressible && body2.length > 1024) {
     const gz = gzipSync(body2, { level: 5 });
-    res.writeHead(200, { "content-type": ctype, "content-encoding": "gzip", "vary": "Accept-Encoding", "cache-control": cache, ...SEC });
+    res.writeHead(200, { "content-type": ctype, "content-encoding": "gzip", "cache-control": cache, ...validators, ...SEC });
     res.end(gz);
     return;
   }
-  res.writeHead(200, { "content-type": ctype, "cache-control": cache, ...SEC });
+  res.writeHead(200, { "content-type": ctype, "cache-control": cache, ...validators, ...SEC });
   res.end(head ? void 0 : body2);
 }
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
