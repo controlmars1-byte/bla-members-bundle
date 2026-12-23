@@ -104,15 +104,30 @@ export const CK_OFFICIAL_LADDER = {
     },
     {
       day: 6,
-      date: "2026-12-22",
-      game: "MEM vs NOP",
+      date: "2026-12-23",
+      game: "DET @ OKC",
       publishToMembers: true,
-      legs: ["Jaylen Wells Over 2.5 Rebounds"],
+      legs: ["Shai Gilgeous-Alexander Over 29.5 Points"],
       slipLegs: [
-        { player: "Jaylen Wells", market: "Rebounds", line: "Over 2.5", lineNum: 2.5, side: "over", odds: 1.84 },
+        { player: "Shai Gilgeous-Alexander", market: "Points", line: "Over 29.5", lineNum: 29.5, side: "over", odds: 1.9 },
       ],
-      odds: 1.84,
-      note: "Level 6 single: Jaylen Wells Over 2.5 Rebounds vs New Orleans (admin-approved pick). Odds 1.84 supplied by admin (not independently verified). Play Coins only.",
+      odds: 1.9,
+      note: "Level 6 retry: Shai Gilgeous-Alexander Over 29.5 Points (30+) vs Detroit, NBA event 0022600421 (Dec 22 US / Dec 23 Melbourne). Odds 1.90 are owner-supplied only and NOT independently market-verified. Play Coins only.",
+      // Audit trail: earlier attempts at this level stay here, untouched, and never count toward progress.
+      priorAttempts: [
+        {
+          legs: ["Jaylen Wells Over 2.5 Rebounds"],
+          slipLegs: [
+            { player: "Jaylen Wells", market: "Rebounds", line: "Over 2.5", lineNum: 2.5, side: "over", odds: 1.84 },
+          ],
+          game: "MEM vs NOP",
+          date: "2026-12-22",
+          odds: 1.84,
+          result: "VOID",
+          declaredBy: "owner",
+          declaredNote: "Owner-declared void (reported injury). Not an official result; kept for audit.",
+        },
+      ],
     },
   ],
 };
@@ -273,6 +288,9 @@ export function ckOfficialLadderCard(day) {
     stakeAud: Number.isFinite(Number(day.stakeAud)) ? Number(day.stakeAud) : null,
     returnAud: Number.isFinite(Number(day.returnAud)) ? Number(day.returnAud) : null,
     trackingOnly: day.trackingOnly === true,
+    declaredBy: day.declaredBy || null,
+    declaredNote: day.declaredNote || null,
+    priorAttempts: Array.isArray(day.priorAttempts) ? day.priorAttempts.map((x) => ({ ...x })) : [],
     publishToMembers: day.publishToMembers === true || day.result === "WON" || day.statResult === "HIT",
     note: day.note || null,
     legs: ckLadderDayLegs(day),
@@ -308,10 +326,12 @@ export function ckActivePendingSlot(days = CK_OFFICIAL_LADDER.days) {
   if (current && ckLadderOutcome(current) === "PENDING" && Array.isArray(current.legs) && current.legs.length) {
     return { ...ckOfficialLadderCard(current), outcome: "PENDING", pendingSlot: true, placeholder: false };
   }
+  // A voided leg stays in the history but is not carried onto the new pending card.
+  const voided = current && ckLadderOutcome(current) === "VOID";
   return {
     day: progress.level,
-    date: current && current.date || null,
-    game: current && current.game || null,
+    date: !voided && current && current.date || null,
+    game: !voided && current && current.game || null,
     result: "PENDING",
     statResult: null,
     outcome: "PENDING",

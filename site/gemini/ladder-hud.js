@@ -1,0 +1,64 @@
+// Challenge Center HUD model. Keeps four things separate and never invents a value:
+//  1. the ladder's level, 2. the official tier preset (a fixed label, NOT earned),
+//  3. the earned multiplier from verified settled legs, 4. confirmed Play Coins invested and realized profit.
+// Anything that is not recorded reads "Unavailable". Pure functions: no network, no storage, no settlement.
+(function (root) {
+  const UNAVAILABLE = 'Unavailable';
+  const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
+  const fin = (v) => Number.isFinite(num(v));
+  const coins = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' coins';
+  const signed = (n) => (n >= 0 ? '+' : '\u2212') + coins(Math.abs(n));
+  const level = (v) => (fin(v) ? Math.max(1, Math.min(10, Math.round(num(v)))) : null);
+
+  function tierPreset(tiers, lvl) {
+    const t = Array.isArray(tiers) && lvl ? tiers[lvl - 1] : null;
+    return t && fin(t.mult) ? { name: String(t.name), text: 'Official tier ' + num(t.mult).toFixed(1) + '\u00d7 (preset, not earned)' } : { name: '', text: '' };
+  }
+
+  function memberModel(follow) {
+    const start = num(follow.startCoins);
+    const now = num(follow.coins);
+    const wins = num(follow.wins);
+    const out = { mode: 'member', level: level(follow.currentLevel), multiplier: UNAVAILABLE, invested: UNAVAILABLE, profit: UNAVAILABLE, detail: '' };
+    if (start > 0) out.invested = coins(start);
+    if (start > 0 && Number.isFinite(now)) out.profit = signed(Math.round((now - start) * 100) / 100);
+    if (start > 0 && Number.isFinite(now) && wins > 0) {
+      out.multiplier = (now / start).toFixed(2) + '\u00d7';
+      out.detail = 'Your entry \u00b7 earned from settled legs only';
+    } else if (wins === 0) {
+      out.multiplier = 'No settled legs yet';
+      out.detail = 'Your entry \u00b7 pending and void legs change nothing';
+    } else {
+      out.detail = 'Your entry \u00b7 earned multiplier not recorded';
+    }
+    return out;
+  }
+
+  function tiffanyModel(official) {
+    const c = official && official.compound;
+    const out = { mode: 'tiffany', level: level(official && official.level), multiplier: UNAVAILABLE, invested: UNAVAILABLE, profit: UNAVAILABLE, detail: "Tiffany AI's ladder" };
+    if (!c) return out;
+    if (fin(c.startStake) && num(c.startStake) > 0) out.invested = coins(num(c.startStake));
+    const missing = Array.isArray(c.missingDays) ? c.missingDays : [];
+    if (c.complete === true && missing.length === 0 && fin(c.multiplier)) {
+      out.multiplier = num(c.multiplier).toFixed(2) + '\u00d7';
+      if (fin(c.stakeNow) && fin(c.startStake)) out.profit = signed(Math.round((num(c.stakeNow) - num(c.startStake)) * 100) / 100);
+    } else if (missing.length) {
+      out.detail = "Tiffany AI's ladder \u00b7 Day " + missing.join(' & ') + ' odds not recorded';
+    }
+    return out;
+  }
+
+  function hudModel({ official, follow, tiers } = {}) {
+    const hasEntry = follow && fin(follow.startCoins) && num(follow.startCoins) > 0;
+    const m = hasEntry ? memberModel(follow) : tiffanyModel(official);
+    const preset = tierPreset(tiers, m.level);
+    m.levelText = m.level ? 'LEVEL ' + m.level + (preset.name ? ' \u2022 ' + preset.name.toUpperCase() : '') : 'LEVEL ' + UNAVAILABLE.toUpperCase();
+    m.tierText = preset.text;
+    return m;
+  }
+
+  const api = { hudModel, UNAVAILABLE };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.CKLadderHud = api;
+})(typeof window !== 'undefined' ? window : globalThis);
