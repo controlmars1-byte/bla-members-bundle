@@ -1,4 +1,5 @@
 import { breakdownScorePresentation, propIndicatorTone } from './breakdown-style.mjs';
+import { hasLukaKingArt } from "./luka-king-art.mjs";
 import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs';
 // COURT KINGZ — Dual-Mode (Beginner & Pro) Interactive Statistical Prop Board, 3D Cards & Universal Tray
 // Shares ONE verified statistical calculation engine (scoring.mjs + player-stats.mjs) across both modes.
@@ -3279,7 +3280,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     `;
   }
 
-  function renderProMobileCard(r, selected) {
+  function renderProMobileCard(r, selected, locallyQualifiedKing) {
+    const lukaKingArt = hasLukaKingArt(r, locallyQualifiedKing);
     const b = r.breakdown;
     const inList = slipCtrl.has(r);
     const priceLabel = r.americanOdds || (r.decimalOdds ? r.decimalOdds.toFixed(2) : 'No price');
@@ -3288,7 +3290,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const heatPct = Number.isFinite(r.score) ? Math.max(0, Math.min(100, r.score)) : null;
     const heatTone = heatPct == null ? 'unknown' : heatPct >= 65 ? 'green' : heatPct >= 50 ? 'amber' : 'red';
     return `
-      <article class="cks-mcard ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-act="view-details" data-id="${esc(r.id)}" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" style="--card-team:${esc(cardTeamColor)};">
+      <article class="cks-mcard ${lukaKingArt ? 'cks-luka-king-art' : ''} ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-act="view-details" data-id="${esc(r.id)}" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" style="--card-team:${esc(cardTeamColor)};">
         <div class="cks-card-teamhead" data-testid="ck-card-teamhead">
           <strong>${esc(teamCityName(r.team))}${r.isPinnedTopGroup ? ` <span class="cks-card-crown" title="Elite Props" aria-label="Elite Props">${CK_CROWN_SVG}</span>` : ''}</strong>
           <span class="cks-rank-pill">#${r.displayRank}</span>
@@ -3303,7 +3305,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             ${renderPlayerAvatar(r)}
             <div>
               <div class="cks-player-name">
-                ${r.isKingSignal ? CK_KING_SIGNAL_BADGE : ''}
+                ${lukaKingArt ? `<img class="cks-luka-king-mural" src="/court-kings/luka-king-signal.458ff037.webp" alt="King Signal" width="1024" height="1024" loading="lazy" decoding="async">` : r.isKingSignal ? CK_KING_SIGNAL_BADGE : ''}
                 <span>${esc(r.player)}</span>
                 ${r.questionable ? '<span class="cks-q-badge">Q</span>' : ''}
                 ${r.coinEligible ? '<span class="cks-coin-tag">Coins</span>' : ''}
@@ -3627,14 +3629,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <!-- PRO MODE: Mobile App Touch Card Stack with Pinned Top Group -->
             <div class="cks-mobile-cards">
               ${visiblePinned.length ? `
-                ${visiblePinned.map(r => renderProMobileCard(r, selected)).join('')}
+                ${visiblePinned.map(r => renderProMobileCard(r, selected, ds.kingIds.has(r.id))).join('')}
                 ${visibleRemaining.length ? `
                   <div class="cks-group-banner is-remaining">
                     <span>Remaining Props (${partitioned.remaining.length})</span>
                   </div>
                 ` : ''}
               ` : ''}
-              ${visibleRemaining.map(r => renderProMobileCard(r, selected)).join('')}
+              ${visibleRemaining.map(r => renderProMobileCard(r, selected, ds.kingIds.has(r.id))).join('')}
             </div>
 
             ${orderedRows.length > state.visibleLimit ? `
