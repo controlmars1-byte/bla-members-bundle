@@ -349,10 +349,10 @@ export function ckActivePendingSlot(days = CK_OFFICIAL_LADDER.days) {
   };
 }
 
-export function ckLastTiffanyProps() {
+export function ckLastTiffanyProps(days = CK_OFFICIAL_LADDER.days) {
   // Props box: current pending slot first, then the last 3 HIT props only.
-  const pending = ckDisplayLadderCard(ckActivePendingSlot());
-  const hits = ckResultedTiffanyBets()
+  const pending = ckDisplayLadderCard(ckActivePendingSlot(days));
+  const hits = ckResultedTiffanyBets(days)
     .filter((card) => ckCardDisplayOutcome(card) === "HIT")
     .slice()
     .reverse()
@@ -360,26 +360,26 @@ export function ckLastTiffanyProps() {
   return [pending, ...hits];
 }
 
-export function ckPendingTiffanyPicks() {
-  return [ckDisplayLadderCard(ckActivePendingSlot())];
+export function ckPendingTiffanyPicks(days = CK_OFFICIAL_LADDER.days) {
+  return [ckDisplayLadderCard(ckActivePendingSlot(days))];
 }
 
-export function ckResultedTiffanyBets() {
-  return CK_OFFICIAL_LADDER.days
+export function ckResultedTiffanyBets(days = CK_OFFICIAL_LADDER.days) {
+  return days
     .filter((day) => ckLadderOutcome(day) === "HIT" || ckLadderOutcome(day) === "LOST" || ckLadderOutcome(day) === "MISS")
     .map((day) => ckDisplayLadderCard(ckOfficialLadderCard(day)));
 }
 
-export function ckTiffanyBetHistory() {
-  const pending = ckDisplayLadderCard(ckActivePendingSlot());
-  const resulted = ckResultedTiffanyBets().slice().reverse();
+export function ckTiffanyBetHistory(days = CK_OFFICIAL_LADDER.days) {
+  const pending = ckDisplayLadderCard(ckActivePendingSlot(days));
+  const resulted = ckResultedTiffanyBets(days).slice().reverse();
   return [pending, ...resulted];
 }
 
-export function ckOfficialRollover() {
+export function ckOfficialRollover(days = CK_OFFICIAL_LADDER.days) {
   let balance = CK_OFFICIAL_LADDER.startStakeAud;
   const history = [];
-  for (const day of CK_OFFICIAL_LADDER.days) {
+  for (const day of days) {
     const stake = Number.isFinite(Number(day.stakeAud)) ? Number(day.stakeAud) : balance;
     if (day.result === "WON") {
       const ret = Number.isFinite(Number(day.returnAud))
@@ -420,9 +420,32 @@ export function ckLevelTargets(startStake, days = CK_OFFICIAL_LADDER.days) {
   return targets;
 }
 
-export function ckOfficialLadderView() {
-  const progress = ckOfficialLadderLevel();
-  const rollover = ckOfficialRollover();
+// Merges a verified, auto-settled result onto its matching day, without ever
+// touching days that already carry a manually-entered result. Only fields a
+// settlement produces (result/statResult/returnAud/note/verifiedAt/source/
+// legResults) are overlaid; nothing is invented for days with no override.
+export function ckApplyLadderOverrides(days = CK_OFFICIAL_LADDER.days, overridesByDay = {}) {
+  if (!overridesByDay || typeof overridesByDay !== "object") return days;
+  return days.map((day) => {
+    const ov = overridesByDay[String(day.day)];
+    if (!ov || day.result === "WON" || day.result === "LOST" || day.result === "VOID") return day;
+    return {
+      ...day,
+      result: ov.result,
+      statResult: ov.statResult,
+      returnAud: Number.isFinite(Number(ov.returnAud)) ? Number(ov.returnAud) : day.returnAud,
+      note: ov.note || day.note,
+      settledBy: "auto-box-score",
+      verifiedAt: ov.verifiedAt || null,
+      source: ov.source || null,
+    };
+  });
+}
+
+export function ckOfficialLadderView(overridesByDay = {}) {
+  const days = ckApplyLadderOverrides(CK_OFFICIAL_LADDER.days, overridesByDay);
+  const progress = ckOfficialLadderLevel(days);
+  const rollover = ckOfficialRollover(days);
   return {
     name: CK_OFFICIAL_LADDER.name,
     source: "Ai_Tiffany",
@@ -437,17 +460,17 @@ export function ckOfficialLadderView() {
     complete: progress.complete,
     tier: progress.tier,
     multiplier: progress.multiplier,
-    compound: ckOfficialLadderCompound(),
-    joinToday: ckLadderJoinToday(),
+    compound: ckOfficialLadderCompound(days),
+    joinToday: ckLadderJoinToday(days),
     progressPct: progress.progressPct,
     rolloverBalance: rollover.balance,
     rollover,
-    days: CK_OFFICIAL_LADDER.days.map(ckOfficialLadderCard),
-    lastThreeProps: ckLastTiffanyProps(),
-    pendingPicks: ckPendingTiffanyPicks(),
-    pendingSlot: ckDisplayLadderCard(ckActivePendingSlot()),
-    resultedBets: ckResultedTiffanyBets(),
-    betHistory: ckTiffanyBetHistory(),
+    days: days.map(ckOfficialLadderCard),
+    lastThreeProps: ckLastTiffanyProps(days),
+    pendingPicks: ckPendingTiffanyPicks(days),
+    pendingSlot: ckDisplayLadderCard(ckActivePendingSlot(days)),
+    resultedBets: ckResultedTiffanyBets(days),
+    betHistory: ckTiffanyBetHistory(days),
     tiffanyAiPicks: CK_TIFFANY_AI_PICKS.filter((row) => row.publishToMembers !== false),
     minCombinedOdds: CK_MIN_LADDER_ODDS,
     startedFromLevel: 1,

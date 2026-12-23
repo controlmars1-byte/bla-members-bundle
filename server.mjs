@@ -3922,7 +3922,8 @@ function ckGuestLockTiffany(row) {
 }
 async function ckOfficialLadderState(kv2) {
   const mod = await ckLoadOfficialLadder();
-  const view = mod.ckOfficialLadderView();
+  const overrides = (await kv2.get("ladder/official-overrides")) || {};
+  const view = mod.ckOfficialLadderView(overrides);
   const saved = await kv2.get("ladder/official") || {};
   const next = { ...saved, level: view.level, done: view.done, source: "Ai_Tiffany", tier: view.tier, updatedAt: saved.updatedAt || new Date().toISOString() };
   if (saved.level !== view.level || saved.done !== view.done) await kv2.set("ladder/official", { ...next, updatedAt: new Date().toISOString() });
@@ -4566,6 +4567,28 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     if (m !== "GET" && m !== "POST") return deny(405, "GET or POST only");
     const slip = await ckBuildAutoSlip(kv2, user, now, { persist: true });
     return json2(200, slip);
+  }
+  if (route === "ladder/verify-official") {
+    // Verified-only: checks the live day against the official ESPN box score and,
+    // only if that source is an official final with a parsed stat line for every
+    // leg, records the result. Anything ambiguous is reported back, never guessed,
+    // and the ladder stays PENDING. A day that already has a manual result is
+    // never touched. Every attempt (settled or not) is appended to the audit log.
+    if (m !== "POST") return deny(405, "POST only");
+    const rulesMod = await ckLoadOfficialLadder();
+    const { ckLadderAutoSettleDay } = await import("./site/ladder-auto-settle.mjs");
+    const overrides = (await kv2.get("ladder/official-overrides")) || {};
+    const view = rulesMod.ckOfficialLadderView(overrides);
+    const day = rulesMod.CK_OFFICIAL_LADDER.days.find((d) => d.day === view.level);
+    if (!day) return deny(404, "No active ladder day to verify.");
+    const outcome = await ckLadderAutoSettleDay(day, {});
+    const logEntry = { day: day.day, checkedAt: new Date().toISOString(), ...outcome };
+    const log = (await kv2.get("ladder/settlement-log")) || [];
+    await kv2.set("ladder/settlement-log", [...log, logEntry].slice(-200));
+    if (outcome.settled) {
+      await kv2.set("ladder/official-overrides", { ...overrides, [String(day.day)]: outcome });
+    }
+    return json2(200, { day: day.day, ...outcome });
   }
   return deny(404, "Unknown ladder route.");
 }
