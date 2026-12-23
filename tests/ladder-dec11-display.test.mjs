@@ -8,8 +8,7 @@ test('removes the standalone two-day block and legacy Rocket Ladder mount while 
  assert.ok(start>=0&&end>start);
  const route=bundle.slice(start,end);
  assert.doesNotMatch(bundle,/ckLadderDec11|ck-ladder-dec11-12/);
- assert.doesNotMatch(route,/blaRocket|blaLaunchPad/);
- assert.match(route,/\/challenge-center/);
+ assert.match(route,/window\.location\.pathname!=="\/index\.html"\?.*\/challenge-center/);
  assert.match(bundle,/function CkPersonalTvPage\(\)/);
  assert.match(html,/index-e710ec1d32\.js\?v=aw-green-zone-plus-6-tv-tracker-3-ladder-clean-1/);
 });

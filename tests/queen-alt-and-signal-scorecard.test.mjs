@@ -269,5 +269,5 @@ test('dashboard Challenge Center removes in-page Rocket Ladder mount and routes 
   const bundle = readFileSync(new URL('../site/assets/index-e710ec1d32.js', import.meta.url), 'utf8');
   assert.doesNotMatch(bundle, /challenge:"Rocket Ladder Challenge"/);
   assert.doesNotMatch(bundle, /\["ladder","Rocket Ladder Challenge"/);
-  assert.match(bundle, /if\(c==="challenges"\|\|c==="ladder"\)\{window\.location\.assign\("\/challenge-center"\);return\}/);
+  assert.match(bundle, /if\(\(c==="challenges"\|\|c==="ladder"\)&&window\.location\.pathname!=="\/index\.html"\)\{window\.location\.assign\("\/challenge-center"\);return\}/);
 });
