@@ -144,17 +144,9 @@ export function renderPropScorecardHtml({
         </div>
       </header>
 
-      <p class="cks-sub" style="margin:0 0 12px;">
-        ${
-          isBeginner
-            ? 'Freezes qualifying Top-Group player targets before tip-off with their original pregame score, saved line, and green checks. Tap any Signal below to filter Elite Props by that single Signal.'
-            : 'Pre-tip frozen Elite Props audit. Tap any Signal below to run a strict 2-filter intersection (Elite Props + 1 Signal). Scores are research indicators (never win probabilities), are never recalculated post-tip, and missing historical snapshots are never backfilled.'
-        }
-      </p>
-
       <!-- Actual Hit Rate & Complete Grade Counts Summary -->
       <section class="cks-neon-summary" aria-label="All Results Summary">
-        <h3>${activeSignal ? `${esc(activeSignalLabel)} Summary` : 'All Results Summary'}</h3>
+        <h3 class="cks-results-ink">RESULTS</h3>
         <p class="cks-neon-summary-sub">
           <span>${activeSignal ? `Elite Props + ${esc(activeSignalLabel)} (${summary.total} of ${overallSummary.total} Elite)` : 'All Elite · Overall Record'}</span>
           ${activeSignal ? `<button type="button" class="cks-btn cks-btn-sm cks-sc-clear-signal" data-act="scorecard-signal" data-signal="" data-testid="ck-scorecard-clear-signal">Show All Elite (${overallSummary.total}) ✕</button>` : ''}
@@ -165,7 +157,7 @@ export function renderPropScorecardHtml({
           <div class="cks-sc-kpi is-red"><small>Losses</small><strong data-testid="ck-sc-count-misses">${summary.misses}</strong></div>
           <div class="cks-sc-kpi is-gold"><small>Hit Rate</small><strong data-testid="ck-scorecard-hitrate" aria-label="${esc(hitRateText)}">${summary.hitRatePct == null ? '—' : summary.hitRatePct.toFixed(1) + '%'}</strong></div>
         </div>
-        <p class="cks-neon-audit"><span>Frozen Pre-Tip</span> · <span>Actual Hit Rate (Hits / Decided): ${esc(hitRateText)}</span> · Pushes / Voids: <span data-testid="ck-sc-count-pushes-voids">${summary.pushes}P · ${summary.voids}V</span> · Pending Finals: <span data-testid="ck-sc-count-pending">${summary.pending}</span></p>
+        <p class="cks-results-info"><span>Frozen Pre-Tip</span> · <a href="/settings?slate=${encodeURIComponent(selectedDateKey || '')}&amp;signal=${encodeURIComponent(activeSignal)}#signal-results-info" aria-label="How Signal Results work: Actual Hit Rate (Hits / Decided) and grading details">How Signal Results work</a></p>
       </section>
 
       <section class="cks-neon-signals" aria-label="Individual signal results" data-testid="ck-scorecard-signals">

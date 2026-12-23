@@ -119,6 +119,13 @@
 
     <section class="ck-glass rounded-3xl p-6" data-testid="settings-nba-guides">
       <p class="text-xs font-black uppercase tracking-widest text-emerald-300">Info</p>
+      <details id="signal-results-info" class="mt-3 mb-5">
+        <summary class="font-black cursor-pointer">How Signal Results work</summary>
+        <p class="mt-2 text-sm">We save qualifying Elite Props before tip-off with their original line, score and checks. Choose a Signal to see only Elite Props matching that Signal. A score is a research indicator, not a chance of winning. We never recalculate scores after tip-off or fill in missing history.</p>
+        <p class="mt-2 text-sm">Hit rate is wins divided by decided props (wins plus losses). Pending finals, pushes and voids do not count as decisions.</p>
+        <p class="mt-2 text-sm" id="signal-results-audit" aria-live="polite">Open this topic from Signal Results to see the selected slate and its counts.</p>
+      </details>
+      <script type="module" src="/court-kings/results-settings-info.js"></script>
       <h2 class="text-2xl font-black mt-1">NBA research guides</h2>
       <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
         <li><a class="text-emerald-300 underline" href="/nba-rebound-props-guide.html">How to research NBA rebound props</a></li>
