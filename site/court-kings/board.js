@@ -301,13 +301,62 @@ function zoneToneClass(oppRank, side, enabled) {
 }
 
 const COURT_ZONE_SPOTS = Object.freeze({
-  rim: { x: 170, y: 40, labelY: 55, short: 'Rim' },
-  paint: { x: 146, y: 76, labelY: 82, short: 'Paint' },
-  midRange: { x: 112, y: 118, labelY: 124, short: 'Mid-Range' },
-  leftCorner: { x: 19, y: 44, labelY: 64, short: 'L Corner 3' },
-  rightCorner: { x: 321, y: 44, labelY: 64, short: 'R Corner 3' },
-  aboveArc: { x: 214, y: 164, labelY: 174, short: 'Above Break 3' },
+  rim: { x: 432, y: 318, rankX: 382, rankY: 304, short: 'Rim' },
+  paint: { x: 486, y: 410, rankX: 428, rankY: 400, short: 'Paint' },
+  midRange: { x: 534, y: 472, rankX: 466, rankY: 468, short: 'Mid-Range' },
+  leftCorner: { x: 162, y: 438, rankX: 132, rankY: 378, short: 'L Corner 3' },
+  rightCorner: { x: 642, y: 336, rankX: 684, rankY: 286, short: 'R Corner 3' },
+  aboveArc: { x: 604, y: 538, rankX: 498, rankY: 586, short: 'Above Break 3' },
 });
+
+const GRAFFITI_GLYPH_W = 76;
+const GRAFFITI_GLYPH_H = 92;
+const GRAFFITI_SHEET_W = 836;
+const GRAFFITI_SHEET_H = 552;
+
+function resolveGraffitiNumeralStyle(oppRank, side) {
+  const clamped = Math.max(1, Math.min(30, Math.round(oppRank)));
+  const fav = side === 'under' ? (31 - clamped) : clamped;
+  // Scale from compact (#1 tough defense = 0.72) up to big bold (#30 favorable green/teal = 1.00)
+  const scale = Number((0.72 + ((fav - 1) / 29) * 0.28).toFixed(3));
+  let rowIdx = 2; // Steel Blue / Grey (#16 style)
+  if (fav >= 21) rowIdx = 0;      // Teal / Emerald Cyan (#24 / #30 favorable green style)
+  else if (fav >= 17) rowIdx = 5; // Slate / Silver (#21 style)
+  else if (fav >= 14) rowIdx = 2; // Steel Blue / Grey (#16 style)
+  else if (fav >= 10) rowIdx = 3; // Gold / Yellow (#10 style)
+  else if (fav >= 6) rowIdx = 1;  // Orange / Coral (#8 style)
+  else rowIdx = 4;                // Deep Red / Coral (#11 toughest defense style)
+  return { rowIdx, scale };
+}
+
+function renderGraffitiRankGlyphs(zoneId, rawRank, side, enabled) {
+  if (!enabled || typeof rawRank !== 'number' || !Number.isFinite(rawRank)) return '';
+  const rank = Math.round(rawRank);
+  if (rank < 1 || rank > 30) return '';
+  const spot = COURT_ZONE_SPOTS[zoneId];
+  if (!spot) return '';
+  const { rowIdx, scale } = resolveGraffitiNumeralStyle(rank, side);
+  const chars = ['#', ...String(rank).split('')];
+  const gw = Math.round(GRAFFITI_GLYPH_W * scale);
+  const gh = Math.round(GRAFFITI_GLYPH_H * scale);
+  const kern = Math.round(-16 * scale);
+  const totalW = chars.length * gw + (chars.length - 1) * kern;
+  let curX = Math.round(spot.rankX - totalW / 2);
+  const topY = Math.round(spot.rankY - gh / 2);
+
+  const slices = chars
+    .map(ch => {
+      const colIdx = ch === '#' ? 0 : Number(ch) + 1;
+      const sx = colIdx * GRAFFITI_GLYPH_W;
+      const sy = rowIdx * GRAFFITI_GLYPH_H;
+      const x = curX;
+      curX += gw + kern;
+      return `<svg x="${x}" y="${topY}" width="${gw}" height="${gh}" viewBox="${sx} ${sy} ${GRAFFITI_GLYPH_W} ${GRAFFITI_GLYPH_H}" overflow="hidden" aria-hidden="true"><image href="/court-kings/court-art/Graffiti-Numerals-Sprite.webp" x="0" y="0" width="${GRAFFITI_SHEET_W}" height="${GRAFFITI_SHEET_H}"/></svg>`;
+    })
+    .join('');
+
+  return `<g class="cks-graffiti-rank" data-zone-rank="${esc(zoneId)}" data-rank="${rank}" transform="rotate(-8 ${spot.rankX} ${spot.rankY})" pointer-events="none"><title>#${rank}</title>${slices}</g>`;
+}
 
 function resolveActiveCourtZone(row, pickedZoneId) {
   const z = row?.zones || {};
@@ -334,7 +383,6 @@ function renderInteractiveCourtStage(row, pickedZoneId, isBeginner = false) {
   const side = row.side;
   const isThreeOnly = row.zoneMode === 'three';
   const activeId = resolveActiveCourtZone(row, pickedZoneId);
-  const rankLabel = id => (typeof z[id]?.oppRank === 'number' ? `#${z[id].oppRank}` : '—');
   const zoneAttrs = (id, is3) => {
     const enabled = !isThreeOnly || is3;
     const tone = zoneToneClass(z[id]?.oppRank, side, enabled);
@@ -344,12 +392,12 @@ function renderInteractiveCourtStage(row, pickedZoneId, isBeginner = false) {
   };
 
   const spot = COURT_ZONE_SPOTS[activeId] || COURT_ZONE_SPOTS.aboveArc;
-  const hoopX = 170;
-  const hoopY = 20;
-  const ctrlX = Math.round((spot.x + hoopX) / 2);
+  const hoopX = 432;
+  const hoopY = 128;
+  const ctrlX = Math.round((spot.x + hoopX) / 2 + (spot.x >= hoopX ? 34 : -26));
   const dist = Math.hypot(spot.x - hoopX, spot.y - hoopY);
-  const ctrlY = Math.max(4, Math.round(Math.min(spot.y, hoopY) - Math.min(34, dist * 0.24)));
-  const arcD = `M ${spot.x} ${spot.y - 3} Q ${ctrlX} ${ctrlY} ${hoopX} ${hoopY}`;
+  const ctrlY = Math.max(22, Math.round(Math.min(spot.y, hoopY) - Math.min(110, dist * 0.22)));
+  const arcD = `M ${spot.x} ${spot.y - 16} Q ${ctrlX} ${ctrlY} ${hoopX} ${hoopY}`;
 
   const eligibleZones = CK_ZONES.filter(item => !isThreeOnly || item.isThree);
   let totalAtt = 0;
@@ -372,63 +420,54 @@ function renderInteractiveCourtStage(row, pickedZoneId, isBeginner = false) {
   }).join('');
 
   return `
-    <div class="cks-court-stage">
-      <div class="cks-court-deck">
-        <svg class="cks-court-svg" viewBox="0 0 340 198" role="img" aria-label="Interactive 3D half-court shot zone chart">
+    <div class="cks-court-stage cks-graffiti-court-stage">
+      <div class="cks-court-deck cks-graffiti-court-deck">
+        <svg class="cks-court-svg cks-graffiti-court-svg" viewBox="0 0 877 828" role="img" aria-label="Interactive 3D graffiti half-court shot zone chart">
           <defs>
-            <radialGradient id="cks-bball-grad" cx="34%" cy="28%" r="68%">
-              <stop offset="0%" stop-color="#ffd07b"/>
-              <stop offset="38%" stop-color="#f37b21"/>
-              <stop offset="78%" stop-color="#b94409"/>
-              <stop offset="100%" stop-color="#642003"/>
+            <radialGradient id="cks-bball-grad" cx="35%" cy="28%" r="70%">
+              <stop offset="0%" stop-color="#ffd98a"/>
+              <stop offset="34%" stop-color="#f58426"/>
+              <stop offset="76%" stop-color="#c3490c"/>
+              <stop offset="100%" stop-color="#5d1d04"/>
             </radialGradient>
-            <pattern id="cks-hardwood" width="17" height="198" patternUnits="userSpaceOnUse">
-              <line x1="0" y1="0" x2="0" y2="198" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
-            </pattern>
+            <filter id="cks-arc-glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#ffae2b" flood-opacity="0.72"/>
+            </filter>
           </defs>
 
-          <!-- Hardwood Plank Texture -->
-          <rect x="0" y="0" width="340" height="198" fill="url(#cks-hardwood)" pointer-events="none"/>
+          <!-- Authentic Gemini 3D Isometric Graffiti Half-Court Base Plate -->
+          <image href="/court-kings/court-art/Graffiti-Half-Court-Base.webp" x="0" y="0" width="877" height="828" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>
 
-          <!-- Interactive 6 Half-Court Shot Zones -->
-          <path ${zoneAttrs('aboveArc', true)} d="M 34 64 L 34 192 L 306 192 L 306 64 A 136 124 0 0 1 34 64 Z" stroke-width="1.5"/>
-          <rect ${zoneAttrs('leftCorner', true)} x="4" y="6" width="30" height="72" stroke-width="1.5"/>
-          <rect ${zoneAttrs('rightCorner', true)} x="306" y="6" width="30" height="72" stroke-width="1.5"/>
-          <path ${zoneAttrs('midRange', false)} d="M 34 6 L 306 6 L 306 64 A 136 124 0 0 1 34 64 Z" stroke-width="1.5"/>
-          <rect ${zoneAttrs('paint', false)} x="122" y="6" width="96" height="94" stroke-width="1.5"/>
-          <path ${zoneAttrs('rim', false)} d="M 140 24 A 30 30 0 0 0 200 24 Z" stroke-width="1.5"/>
+          <!-- Aligned Isometric Interactive 6 Half-Court Shot Zones -->
+          <polygon ${zoneAttrs('aboveArc', true)} points="207,450 340,548 566,534 686,394 794,578 316,722"/>
+          <polygon ${zoneAttrs('leftCorner', true)} points="59,326 118,308 207,450 145,470"/>
+          <polygon ${zoneAttrs('rightCorner', true)} points="572,224 625,207 746,356 686,394"/>
+          <polygon ${zoneAttrs('midRange', false)} points="122,308 292,270 374,456 518,422 474,324 572,224 686,394 566,534 340,548 207,450"/>
+          <polygon ${zoneAttrs('paint', false)} points="328,356 474,324 518,422 374,456"/>
+          <polygon ${zoneAttrs('rim', false)} points="292,270 426,238 474,324 328,356"/>
 
-          <!-- Free-Throw Circle & Court Apron Details -->
-          <path d="M 140 100 A 30 30 0 0 0 200 100" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" pointer-events="none"/>
-          <path d="M 140 100 A 30 30 0 0 1 200 100" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.1" stroke-dasharray="3 3" pointer-events="none"/>
+          <!-- Dynamic Verified 1-30 Gemini 3D Graffiti Rank Numerals -->
+          ${renderGraffitiRankGlyphs('leftCorner', z.leftCorner?.oppRank, side, true)}
+          ${renderGraffitiRankGlyphs('rightCorner', z.rightCorner?.oppRank, side, true)}
+          ${renderGraffitiRankGlyphs('rim', z.rim?.oppRank, side, !isThreeOnly)}
+          ${renderGraffitiRankGlyphs('paint', z.paint?.oppRank, side, !isThreeOnly)}
+          ${renderGraffitiRankGlyphs('midRange', z.midRange?.oppRank, side, !isThreeOnly)}
+          ${renderGraffitiRankGlyphs('aboveArc', z.aboveArc?.oppRank, side, true)}
 
-          <!-- 3D Backboard, Stanchion, Net & Gold Hoop -->
-          <line x1="170" y1="3" x2="170" y2="11" stroke="rgba(255,255,255,0.45)" stroke-width="2.4" pointer-events="none"/>
-          <rect x="150" y="10" width="40" height="3.2" rx="1.2" fill="rgba(255,255,255,0.86)" stroke="#0f172a" stroke-width="0.7" pointer-events="none"/>
-          <path d="M 165 21 L 167 30 M 170 22 L 170 31 M 175 21 L 173 30 M 166 26 L 174 26" stroke="rgba(255,255,255,0.48)" stroke-width="0.9" pointer-events="none"/>
-          <circle cx="170" cy="20" r="5.6" fill="none" stroke="#f5c451" stroke-width="2.3" pointer-events="none"/>
+          <!-- Parabolic 3D Glowing Dashed Gold Shot Arc to 3D Hoop -->
+          <path class="cks-shot-arc cks-graffiti-shot-arc" d="${arcD}" filter="url(#cks-arc-glow)"/>
 
-          <!-- Zone Rank Labels -->
-          <text class="cks-zone-rank-txt" x="19" y="${COURT_ZONE_SPOTS.leftCorner.labelY}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="800">${rankLabel('leftCorner')}</text>
-          <text class="cks-zone-rank-txt" x="321" y="${COURT_ZONE_SPOTS.rightCorner.labelY}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="800">${rankLabel('rightCorner')}</text>
-          <text class="cks-zone-rank-txt" x="170" y="${COURT_ZONE_SPOTS.rim.labelY}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="800">${rankLabel('rim')}</text>
-          <text class="cks-zone-rank-txt" x="178" y="${COURT_ZONE_SPOTS.paint.labelY}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="800">${rankLabel('paint')}</text>
-          <text class="cks-zone-rank-txt" x="170" y="${COURT_ZONE_SPOTS.midRange.labelY}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="800">${rankLabel('midRange')}</text>
-          <text class="cks-zone-rank-txt" x="170" y="${COURT_ZONE_SPOTS.aboveArc.labelY}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="800">${rankLabel('aboveArc')}</text>
-
-          <!-- Parabolic 3D Shot Arc from Active Basketball Zone to Hoop -->
-          <path class="cks-shot-arc" d="${arcD}"/>
-
-          <!-- Interactive 3D Basketball + Floor Shadow -->
+          <!-- Interactive 3D Cartoon Graffiti Basketball + Floor Shadow -->
           <g class="cks-bball" data-testid="ck-interactive-basketball" data-zone="${esc(activeId)}">
-            <ellipse cx="${spot.x}" cy="${spot.y + 9}" rx="10" ry="3.8" fill="rgba(0,0,0,0.58)" pointer-events="none"/>
-            <ellipse cx="${spot.x}" cy="${spot.y + 8}" rx="13" ry="5.2" fill="none" stroke="rgba(245,196,81,0.55)" stroke-width="1.2" pointer-events="none"/>
+            <ellipse cx="${spot.x + 2}" cy="${spot.y + 30}" rx="32" ry="12" fill="rgba(0,0,0,0.52)" pointer-events="none"/>
+            <ellipse cx="${spot.x}" cy="${spot.y + 26}" rx="40" ry="15" fill="none" stroke="rgba(255,204,88,0.55)" stroke-width="3.2" pointer-events="none"/>
             <g class="cks-bball-orb">
-              <circle cx="${spot.x}" cy="${spot.y - 2}" r="9.2" fill="url(#cks-bball-grad)" stroke="#2c1002" stroke-width="0.9"/>
-              <path d="M ${spot.x - 9} ${spot.y - 2} Q ${spot.x} ${spot.y + 1} ${spot.x + 9} ${spot.y - 2}" fill="none" stroke="#2c1002" stroke-width="1"/>
-              <path d="M ${spot.x} ${spot.y - 11} Q ${spot.x - 2} ${spot.y - 2} ${spot.x} ${spot.y + 7}" fill="none" stroke="#2c1002" stroke-width="1"/>
-              <path d="M ${spot.x - 6.4} ${spot.y - 8.2} Q ${spot.x - 2.4} ${spot.y - 2} ${spot.x - 6.2} ${spot.y + 4.4}" fill="none" stroke="#2c1002" stroke-width="0.9"/>
-              <path d="M ${spot.x + 6.4} ${spot.y - 8.2} Q ${spot.x + 2.4} ${spot.y - 2} ${spot.x + 6.2} ${spot.y + 4.4}" fill="none" stroke="#2c1002" stroke-width="0.9"/>
+              <circle cx="${spot.x}" cy="${spot.y - 4}" r="33" fill="url(#cks-bball-grad)" stroke="#1e0c04" stroke-width="3.6"/>
+              <path d="M ${spot.x - 32} ${spot.y - 3} Q ${spot.x} ${spot.y + 9} ${spot.x + 32} ${spot.y - 5}" fill="none" stroke="#1e0c04" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M ${spot.x - 3} ${spot.y - 36} Q ${spot.x - 9} ${spot.y - 4} ${spot.x + 3} ${spot.y + 28}" fill="none" stroke="#1e0c04" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M ${spot.x - 23} ${spot.y - 26} Q ${spot.x - 9} ${spot.y - 4} ${spot.x - 21} ${spot.y + 19}" fill="none" stroke="#1e0c04" stroke-width="2.9" stroke-linecap="round"/>
+              <path d="M ${spot.x + 22} ${spot.y - 27} Q ${spot.x + 10} ${spot.y - 4} ${spot.x + 22} ${spot.y + 18}" fill="none" stroke="#1e0c04" stroke-width="2.9" stroke-linecap="round"/>
+              <ellipse cx="${spot.x - 11}" cy="${spot.y - 17}" rx="7.5" ry="3.8" transform="rotate(-28 ${spot.x - 11} ${spot.y - 17})" fill="rgba(255,244,210,0.45)"/>
             </g>
           </g>
         </svg>
@@ -437,7 +476,7 @@ function renderInteractiveCourtStage(row, pickedZoneId, isBeginner = false) {
     <div class="cks-zone-pills" role="group" aria-label="Tap a court zone to move the basketball">
       ${pillButtons}
     </div>
-    <div class="cks-zone-readout" data-testid="ck-zone-readout">
+    <div class="cks-zone-readout cks-graffiti-readout" data-testid="ck-zone-readout">
       <div class="cks-zone-readout-top">
         <span>🏀 ${esc(activeMeta.label)}</span>
         <span class="${rankTone}">${
@@ -697,7 +736,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     selectedId: null,
     mobileDrawerOpen: false,
     breakdownTrigger: null,
-    zonesTableOpen: false,
+    zonesTableOpen: true,
     pickedZoneId: null,
     pickedLogIndex: 0,
     filtersModalOpen: false,
@@ -1727,7 +1766,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       }
       if (bestZone && totalAtt > 0) {
         const share = Math.round((bestZone.att / totalAtt) * 100);
-        topZoneNote = `<p class="cks-sub" style="margin:7px 0 0;">${share}% of ${esc(selected.player)}’s tracked shots come from ${esc(bestZone.label.toLowerCase())}${bestZone.rank ? ` (${esc(selected.opp || 'opponent')} defence ranks #${bestZone.rank} of 30)` : ''}.</p>`;
+        topZoneNote = `<p class="cks-sub cks-graffiti-topnote">${share}% of ${esc(selected.player)}’s tracked shots come from ${esc(bestZone.label.toLowerCase())}${bestZone.rank ? ` (${esc(selected.opp || 'opponent')} defence ranks #${bestZone.rank} of 30)` : ''}.</p>`;
       }
     }
 
@@ -1871,10 +1910,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       ${last10BoxHtml}
 
       ${selected.isScoringMarket ? `
-        <div class="cks-card-box" data-testid="ck-breakdown-shotzones-under-last10">
-          <div class="cks-card-head">
-            <span>${isBeginner ? 'Where this player takes their shots' : 'Shot zones'}</span>
-            <span class="${b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesAvailable ? `${fmtSigned(b.zonePts)} pts` : 'Unavailable'}</span>
+        <div class="cks-card-box cks-graffiti-shotzones" data-testid="ck-breakdown-shotzones-under-last10">
+          <div class="cks-graffiti-sz-head">
+            <span class="cks-sr-only">${isBeginner ? 'Where this player takes their shots' : 'Shot zones'}</span>
+            <img class="cks-graffiti-sz-banner" src="/court-kings/court-art/Shot-Zones-Header.webp" alt="Shot Zones · Court-Kingz.com" width="851" height="382" loading="lazy">
+            <span class="cks-graffiti-sz-pts ${b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesAvailable ? `${fmtSigned(b.zonePts)} pts` : 'Unavailable'}</span>
           </div>
           ${renderInteractiveCourtStage(selected, state.pickedZoneId, isBeginner)}
           ${topZoneNote}
@@ -1883,17 +1923,19 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               ${state.zonesTableOpen ? 'Hide shot-location table' : `View all shot locations (${b.zoneAttempts} shots)`}
             </button>
             ${state.zonesTableOpen ? `
-              <table class="cks-table" style="margin-top:6px;font-size:0.75rem;">
-                <thead><tr><th>Zone</th><th>${isBeginner ? 'Shots' : 'FGA'}</th><th>Opp FG%</th><th>Rank</th></tr></thead>
-                <tbody>
-                  ${CK_ZONES.filter(z => selected.zoneMode !== 'three' || z.isThree)
-                    .map(z => {
-                      const zd = selected.zones?.[z.id];
-                      return `<tr><td>${esc(z.label)}</td><td>${zd?.fga ?? 0}</td><td>${zd?.oppFgPct != null ? `${zd.oppFgPct}%` : '—'}</td><td>${zd?.oppRank ? `#${zd.oppRank}` : '—'}</td></tr>`;
-                    })
-                    .join('')}
-                </tbody>
-              </table>
+              <div class="cks-graffiti-zones-table-wrap">
+                <table class="cks-table cks-graffiti-zones-table" style="font-size:0.76rem;">
+                  <thead><tr><th>Zone</th><th>${isBeginner ? 'Shots' : 'FGA'}</th><th>Opp FG%</th><th>Rank</th></tr></thead>
+                  <tbody>
+                    ${CK_ZONES.filter(z => selected.zoneMode !== 'three' || z.isThree)
+                      .map(z => {
+                        const zd = selected.zones?.[z.id];
+                        return `<tr><td>${esc(z.label)}</td><td>${zd?.fga ?? 0}</td><td><b>${zd?.oppFgPct != null ? `${zd.oppFgPct}%` : '—'}</b></td><td><b>${zd?.oppRank ? `#${zd.oppRank}` : '—'}</b></td></tr>`;
+                      })
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>
             ` : ''}
           ` : '<p class="cks-sub" style="margin:6px 0 0;">Shot-location breakdown unavailable; treated as neutral (0.0).</p>'}
         </div>
