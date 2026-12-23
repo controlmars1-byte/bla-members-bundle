@@ -63,6 +63,12 @@ export function renderPropScorecardHtml({
       ? [data.slateDate]
       : [];
 
+  const selectedDateKey = selectedDate || data.slateDate;
+  const chron = [...new Set(dates)].sort();
+  const index = chron.indexOf(selectedDateKey);
+  const previous = index > 0 ? chron[index - 1] : '';
+  const next = index >= 0 && index + 1 < chron.length ? chron[index + 1] : '';
+
   const visibleRows =
     tab === 'hits'
       ? hitEntries
@@ -78,25 +84,28 @@ export function renderPropScorecardHtml({
         : summary.total ? 'No decisions (pushes or voids only)' : 'No pre-tip frozen props yet';
 
   return `
-    <section class="cks-scorecard" data-testid="prop-scorecard-page" aria-labelledby="cks-sc-heading">
+    <section class="cks-scorecard cks-neon-scorecard" data-testid="prop-scorecard-page" aria-labelledby="cks-sc-heading">
       <header class="cks-sc-top">
         <div class="cks-sc-top-left">
           <button type="button" class="cks-btn cks-btn-sm" data-act="close-scorecard" data-testid="ck-back-to-board">
             ← Back to Court Kings
           </button>
-          <div>
-            <p class="ckx-eyebrow" style="margin:0;">COURT KINGZ · POSTGAME AUDIT</p>
-            <h2 id="cks-sc-heading" class="cks-top-prop-results-heading" style="margin:2px 0 0;font-size:1.18rem;">top-prop results</h2>
-          </div>
+
+        </div>
+        <div class="cks-top-prop-results-heading cks-neon-mast">
+          <h2 id="cks-sc-heading" class="cks-neon-sr">top-prop results</h2>
+          <img src="/court-kings/scorecard-art/Top-Prop-Results-Masthead.webp" alt="" width="1344" height="756" fetchpriority="high">
         </div>
         <div class="cks-sc-top-right">
           ${dates.length ? `
+            <button type="button" class="cks-btn cks-btn-sm" data-act="scorecard-step-date" data-date="${esc(previous)}" aria-label="Previous slate" ${previous ? "" : "disabled"}>‹</button>
             <label class="cks-sc-date-label">
               <span>Slate date</span>
               <select class="cks-select" data-act="scorecard-date" data-testid="ck-scorecard-date" aria-label="top-prop results slate date">
                 ${dates.map(d => `<option value="${esc(d)}" ${d === (selectedDate || data.slateDate) ? 'selected' : ''}>${esc(d)}</option>`).join('')}
               </select>
             </label>
+            <button type="button" class="cks-btn cks-btn-sm" data-act="scorecard-step-date" data-date="${esc(next)}" aria-label="Next slate" ${next ? "" : "disabled"}>›</button>
           ` : ''}
           <button type="button" class="cks-btn cks-btn-sm" data-act="refresh-scorecard" data-testid="ck-refresh-scorecard">
             Refresh Finals
@@ -113,32 +122,29 @@ export function renderPropScorecardHtml({
       </p>
 
       <!-- Actual Hit Rate & Complete Grade Counts Summary -->
+      <section class="cks-neon-summary" aria-label="All Results Summary">
+        <h3>All Results Summary</h3>
+        <p>All Elite · Overall Record</p>
       <div class="cks-sc-kpis" data-testid="ck-scorecard-summary">
-        <div class="cks-sc-kpi is-gold">
-          <small>Actual Hit Rate (Hits / Decided)</small>
-          <strong data-testid="ck-scorecard-hitrate">${esc(hitRateText)}</strong>
-        </div>
-        <div class="cks-sc-kpi">
-          <small>Frozen Pre-Tip</small>
-          <strong data-testid="ck-sc-count-total">${summary.total}</strong>
-        </div>
-        <div class="cks-sc-kpi is-green">
-          <small>Hits</small>
-          <strong data-testid="ck-sc-count-hits">${summary.hits}</strong>
-        </div>
-        <div class="cks-sc-kpi is-red">
-          <small>Misses</small>
-          <strong data-testid="ck-sc-count-misses">${summary.misses}</strong>
-        </div>
-        <div class="cks-sc-kpi is-amber">
-          <small>Pushes / Voids</small>
-          <strong data-testid="ck-sc-count-pushes-voids">${summary.pushes}P · ${summary.voids}V</strong>
-        </div>
-        <div class="cks-sc-kpi">
-          <small>Pending Finals</small>
-          <strong data-testid="ck-sc-count-pending">${summary.pending}</strong>
-        </div>
+        <div class="cks-sc-kpi"><small>Total Props</small><strong data-testid="ck-sc-count-total">${summary.total}</strong></div>
+        <div class="cks-sc-kpi is-green"><small>Wins</small><strong data-testid="ck-sc-count-hits">${summary.hits}</strong></div>
+        <div class="cks-sc-kpi is-red"><small>Losses</small><strong data-testid="ck-sc-count-misses">${summary.misses}</strong></div>
+        <div class="cks-sc-kpi is-gold"><small>Hit Rate</small><strong data-testid="ck-scorecard-hitrate" aria-label="${esc(hitRateText)}">${summary.hitRatePct == null ? '—' : summary.hitRatePct.toFixed(1) + '%'}</strong></div>
       </div>
+      <p class="cks-neon-audit"><span>Frozen Pre-Tip</span> · <span>Actual Hit Rate (Hits / Decided): ${esc(hitRateText)}</span> · Pushes / Voids: <span data-testid="ck-sc-count-pushes-voids">${summary.pushes}P · ${summary.voids}V</span> · Pending Finals: <span data-testid="ck-sc-count-pending">${summary.pending}</span></p>
+
+      </section>
+
+      <section class="cks-neon-signals" aria-label="Individual signal results">
+        ${['King', 'Queen', 'Rebound', 'Steal', 'Block'].map((signal, i) => `
+          <details class="cks-neon-signal" name="ck-scorecard-signal" ${i === 0 ? 'open' : ''}>
+            <summary>
+              <img src="/court-kings/scorecard-art/${signal}-Signal-Scorecard.webp" alt="" width="1728" height="576" loading="lazy">
+              <span><strong>${signal} Signal</strong><small>Wins: — · Losses: — · Hit rate: —</small><small>No saved breakdown</small></span>
+            </summary>
+          </details>
+        `).join('')}
+      </section>
 
       ${Array.isArray(data.missingSnapshotGames) && data.missingSnapshotGames.length ? `
         <div class="cks-nba-alert" data-testid="ck-missing-snapshot-note" role="status">
@@ -285,7 +291,7 @@ export function renderPropScorecardHtml({
                   </div>
 
                   <div class="cks-sc-card-right">
-                    <span class="cks-sc-grade ${badge.cls}" data-testid="ck-scorecard-grade">${esc(badge.label)}</span>
+                    <span class="cks-sc-grade ${badge.cls}" data-testid="ck-scorecard-grade">${row.grade === 'hit' && !isBeginner ? '<img class="cks-neon-hit" src="/court-kings/scorecard-art/Neon-Green-HIT-Scorecard.webp" alt="" width="1408" height="704" loading="lazy">' : ''}<span>${esc(badge.label)}</span></span>
                     <div class="cks-sc-orig-score" data-testid="ck-scorecard-original-score">
                       <small>Pregame Score</small>
                       <strong>${esc(scoreText)}</strong>

@@ -7124,3 +7124,39 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
   object-fit: contain;
   pointer-events: none;
 }
+
+/* Native Top Prop Results Finals Tracker; styles stay in this Scorecard view. */
+.cks-scorecard.cks-neon-scorecard {
+  max-width: 56rem;
+  margin-inline: auto;
+  padding: clamp(12px, 3vw, 30px);
+  color: #e9f5ee;
+  background: radial-gradient(ellipse at 50% 42%, #154239, #0b2521 78%);
+}
+.cks-neon-scorecard .cks-sc-top { display: grid; gap: 10px; }
+.cks-neon-scorecard .cks-sc-top-left { justify-self: start; }
+.cks-neon-scorecard .cks-neon-mast { width: 100%; margin: 0; text-align: center; }
+.cks-neon-scorecard .cks-neon-mast img { display: block; margin-inline: auto; width: min(100%, 680px); height: auto; }
+.cks-neon-scorecard .cks-neon-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cks-neon-scorecard .cks-sc-top-right { justify-self: stretch; justify-content: center; padding: 10px; gap: 12px; flex-wrap: wrap; color: #ffe0a6; background: #153932; border: 2px solid #37685c; border-radius: 14px; box-shadow: 0 4px 12px #061916aa; }
+.cks-neon-scorecard .cks-neon-summary { margin: 26px 0 16px; padding: 0 10px 10px; color: #ffdda1; text-align: center; background: linear-gradient(140deg, #173e34, #091e19); border: 5px ridge #c7a162; border-radius: 15px; box-shadow: inset 0 0 15px #0009, 0 8px 16px #04141288; }
+.cks-neon-scorecard .cks-neon-summary > h3 { margin: -17px auto 7px; width: max-content; max-width: 100%; padding: 4px 10px; background: #14332a; border: 3px ridge #c7a162; border-radius: 9px; font-size: clamp(13px, 3.8vw, 20px); text-transform: uppercase; }
+.cks-neon-scorecard .cks-neon-summary > p { margin: 0; }
+.cks-neon-scorecard .cks-neon-summary .cks-sc-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.cks-neon-scorecard .cks-neon-summary .cks-sc-kpi { min-width: 0; padding: 5px 2px; border: 2px ridge #bd9e66; border-radius: 9px; background: #0b231d; overflow-wrap: anywhere; color: #f1d7a0; }
+.cks-neon-scorecard .cks-neon-summary .is-green strong { color: #68df91; }
+.cks-neon-scorecard .cks-neon-summary .is-red strong { color: #ff8f85; }
+.cks-neon-scorecard .cks-neon-signals { display: grid; gap: 10px; margin: 0 0 16px; }
+.cks-neon-scorecard .cks-neon-signal { background: #153932; border: 2px solid #37685c; border-radius: 14px; box-shadow: 0 4px 12px #061916aa; }
+.cks-neon-scorecard .cks-neon-signal[open] { background: #0f4835; border-color: #d3b57a; box-shadow: 0 0 12px #66efaa69, inset 0 0 12px #66efaa44; }
+.cks-neon-scorecard .cks-neon-signal summary { display: grid; grid-template-columns: minmax(85px, 35%) minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px 8px; min-height: 66px; cursor: pointer; }
+.cks-neon-scorecard .cks-neon-signal summary:focus-visible { outline: 3px solid #fff4c6; outline-offset: 3px; }
+.cks-neon-scorecard .cks-neon-signal summary img { width: 100%; height: auto; max-height: 112px; object-fit: contain; }
+.cks-neon-scorecard .cks-neon-signal summary strong { color: #ffdda0; font-size: clamp(13px, 3.5vw, 21px); text-transform: uppercase; }
+.cks-neon-scorecard .cks-neon-signal summary small { display: block; color: #bfd7cb; }
+.cks-neon-scorecard .cks-neon-signal > p { margin: 0 8px 8px; text-align: right; color: #bfd7cb; }
+.cks-neon-scorecard .cks-neon-hit { width: min(50px, 100%); height: auto; margin-inline-end: 4px; vertical-align: middle; }
+.cks-neon-scorecard .cks-neon-audit { font-size: .8rem; color: #bed7ca; }
+.cks-neon-scorecard .cks-sc-kpi small { display: block; font-size: clamp(.55rem, 2.4vw, .78rem); }
+.cks-neon-scorecard .cks-sc-kpi strong { display: block; }
+.cks-neon-scorecard [data-act="scorecard-step-date"]:disabled { opacity: .4; }
