@@ -1,3 +1,4 @@
+import { paceMeterView } from './pace-meter.mjs';
 import { breakdownScorePresentation, propIndicatorTone } from './breakdown-style.mjs';
 import { austinPropsPortraitFor } from './austin-props-portrait.mjs';
 import { curryPropsPortraitFor } from './curry-props-portrait.mjs';
@@ -1723,8 +1724,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const targetExplain = explainTargetLine({ side: selected.side, line: activeLine, marketId: selected.market });
     const paceHelps = b.paceAvailable && b.pacePts > 0.05;
     const paceHurts = b.paceAvailable && b.pacePts < -0.05;
-    const paceTitle = isBeginner
-      ? 'How fast the teams usually play'
+    const beginnerPace = state.mode === 'beginner';
+    const paceMeter = beginnerPace ? paceMeterView(b) : null;
+    const paceTitle = beginnerPace
+      ? 'Game pace'
       : !b.paceAvailable
         ? 'Pace awaiting team window'
         : paceHelps
@@ -1961,9 +1964,20 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       <div class="cks-card-box" data-testid="ck-breakdown-pace-box">
         <div class="cks-card-head">
           <span>${esc(paceTitle)}</span>
-          <span data-ck-indicator="${paceTone}">${state.includePace && b.paceAvailable ? `${fmtSigned(b.pacePts)} score pts` : 'Unavailable'}</span>
+          <span data-ck-indicator="${paceTone}">${beginnerPace ? '' : state.includePace && b.paceAvailable ? `${fmtSigned(b.pacePts)} score pts` : 'Unavailable'}</span>
         </div>
-        ${b.paceAvailable ? `
+        ${paceMeter ? `
+          <div class="cks-beginner-pace" data-testid="ck-beginner-pace-meter">
+            <strong>${paceMeter.headline}</strong>
+            <div class="cks-beginner-pace-track" aria-hidden="true"><i style="left:${paceMeter.marker}%"></i></div>
+            <div class="cks-beginner-pace-labels" aria-hidden="true"><span>Slower</span><span>Normal</span><span>Faster</span></div>
+            <p>${paceMeter.trips}</p>
+            ${Number.isFinite(b.projectedStatDelta) ? `<p>Estimated change for this player: <b>${fmtSigned(b.projectedStatDelta)} ${esc(statPlain.toLowerCase())}</b>.</p>` : ''}
+            ${renderInfoDropdown('drawer-pace-note', 'Details: rating and ranks',
+              `<p>Compared with ${esc(selected.team || 'the team')}’s last ${state.paceWindow} games. The COURT KINGZ rating change is ${!state.includePace ? 'off' : fmtSigned(b.pacePts)}. It is not a change to the player’s box score.</p>` +
+              (Number.isInteger(selected.noPaceRank) && Number.isInteger(selected.withPaceRank) ? `<p class="cks-beginner-pace-ranks">Rank without pace: #${selected.noPaceRank} · With pace: #${selected.withPaceRank}</p>` : ''), state.openDrops)}
+          </div>
+        ` : !beginnerPace && b.paceAvailable ? `
           <div class="cks-pace-trio">
             <div><small>${esc(selected.team || 'Team')}</small><strong>${b.teamPace?.toFixed(1)}</strong></div>
             <div><small>${isBeginner ? 'Expected speed' : 'Matchup'}</small><strong>${b.gamePace?.toFixed(1)}</strong></div>
@@ -1980,7 +1994,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             `<p>${fmtSigned(b.paceChange, 2)} possessions per 48 minutes compared with ${esc(selected.team || 'team')}’s last ${state.paceWindow} games.${b.projectedStatDelta !== null ? ` At the same rate, that shifts expected ${esc(statPlain.toLowerCase())} by ${fmtSigned(b.projectedStatDelta, 2)}.` : ''}</p>`,
             state.openDrops
           )}
-        ` : `<p class="cks-sub" style="margin:0;">Game speed stays neutral (0.0) until verified team pace windows load.</p>`}
+        ` : `<p class="cks-sub" style="margin:0;">${beginnerPace ? 'Game speed is unavailable until both teams have pace data.' : 'Game speed stays neutral (0.0) until verified team pace windows load.'}</p>`}
       </div>
 
       <div class="cks-card-box" data-testid="ck-breakdown-defense-box">
