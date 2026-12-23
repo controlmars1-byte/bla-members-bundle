@@ -7177,6 +7177,21 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
 .cks-neon-scorecard .cks-neon-signal strong { display: block; color: #ffdda0; font-size: clamp(13px, 3.5vw, 21px); text-transform: uppercase; }
 .cks-neon-scorecard .cks-neon-signal small { display: block; color: #bfd7cb; }
 .cks-neon-scorecard .cks-sc-check-pill.is-sig { border-color: #e4c07a; color: #ffe5a4; background: rgba(245, 196, 81, 0.14); }
+/* Results typography only; the masthead and signal logos remain original artwork. */
+.cks-neon-scorecard .cks-neon-summary h3.cks-results-ink,
+.cks-neon-scorecard .cks-neon-summary .cks-sc-kpi strong {
+  font-family: Impact, "Arial Black", system-ui, sans-serif; font-style: italic;
+  font-weight: 1000; letter-spacing: -.03em; paint-order: stroke fill;
+  -webkit-text-stroke: 1.5px #101710;
+  text-shadow: 1px 2px #152018,2px 3px #081009,0 0 5px currentColor;
+}
+.cks-neon-scorecard .cks-neon-summary h3.cks-results-ink {
+  background: transparent; border: 0; color: #ffe29d; font-size: clamp(1.55rem,5vw,2.4rem);
+  transform: rotate(-2deg); line-height: 1.22;
+}
+.cks-neon-scorecard .cks-neon-summary .cks-sc-kpi strong { font-size: clamp(.95rem,3.8vw,1.65rem); }
+.cks-neon-scorecard .cks-results-info { padding-top: 8px; font-size: .85rem; }
+.cks-neon-scorecard .cks-results-info a { color: #dcf4d9; text-decoration: underline; }
 /* Signal Results panel: Rebound Signal & Steal Signal tiles only. Hide the duplicate plain-text
    name (kept in the DOM, so the button's accessible name, data-act, aria-pressed, data-testid,
    counts and selection state are all unchanged) and enlarge the existing graffiti-logo artwork
