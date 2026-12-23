@@ -1654,7 +1654,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
         <!-- 10. Add to Slip (tapping the card itself opens the breakdown) -->
         <div class="cks-bcard-actions">
-          <button type="button" class="cks-btn cks-btn-touch ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}" data-testid="ck-beginner-add-slip">
+          <button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}" data-testid="ck-beginner-add-slip">
             ${inList ? '✓ In Slip' : 'Add to Slip'}
           </button>
         </div>
@@ -3390,7 +3390,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </span>
         </td>
         <td style="text-align:right;">
-          <button type="button" class="cks-btn cks-btn-sm ${inList ? 'cks-btn-green' : ''}" data-act="toggle-list" data-id="${esc(r.id)}">
+          <button type="button" class="cks-btn cks-btn-sm cks-compact-slip ${inList ? 'cks-btn-green' : ''}" data-act="toggle-list" data-id="${esc(r.id)}">
             ${inList ? '✓ In Slip' : '+ Add'}
           </button>
         </td>
@@ -3453,8 +3453,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </div>
         </div>
         <div class="cks-mcard-actions">
-          <button type="button" class="cks-btn cks-btn-touch" style="flex:1;" data-act="open-mobile-breakdown" data-id="${esc(r.id)}">Math &amp; Zones</button>
-          <button type="button" class="cks-btn cks-btn-touch ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" style="flex:1;" data-act="toggle-list" data-id="${esc(r.id)}">
+          <button type="button" class="cks-btn cks-btn-touch cks-zones-action" style="flex:1;" data-act="open-mobile-breakdown" data-id="${esc(r.id)}">Zones</button>
+          <button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" style="flex:1;" data-act="toggle-list" data-id="${esc(r.id)}">
             ${inList ? '✓ In Slip' : '+ Add to Slip'}
           </button>
         </div>
