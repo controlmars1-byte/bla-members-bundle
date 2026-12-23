@@ -7488,3 +7488,14 @@ html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graff
   border-bottom: 0;
 }
 
+
+/* Beginner game pace: a centered diverging scale, not a progress-to-goal bar. */
+.cks-beginner-pace { color: #f4f7fa; }
+.cks-beginner-pace p { margin: .55em 0; }
+.cks-beginner-pace-track { position: relative; height: 8px; margin: 13px 4px 6px; border-radius: 6px; background: linear-gradient(90deg,#d67470,#eee 50%,#58c692); }
+.cks-beginner-pace-track::after { content: ''; position: absolute; left: 50%; height: 100%; border-left: 1px solid #21252b; }
+.cks-beginner-pace-track i { position: absolute; z-index: 1; top: 50%; transform: translate(-50%,-50%); width: 12px; height: 12px; background: #fff; border: 3px solid #101820; border-radius: 50%; outline: 1px solid white; }
+.cks-beginner-pace-labels { display: grid; grid-template-columns: repeat(3,1fr); font-size: .78rem; }
+.cks-beginner-pace-labels span:nth-child(2) { text-align: center; }
+.cks-beginner-pace-labels span:last-child { text-align: right; }
+.cks-beginner-pace-ranks { color: #fff; }
