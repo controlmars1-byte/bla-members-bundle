@@ -7104,3 +7104,23 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
     padding-inline: 8px;
   }
 }
+
+/* Existing qualified King Signal cards only; artwork is decorative, not a new control. */
+.cks-root :is(article.cks-bcard, article.cks-mcard) .cks-qualified-king-mural {
+  display: block;
+  flex: 0 0 100%;
+  width: min(100%, 210px);
+  height: auto;
+  max-width: 100%;
+  margin: -10% auto -5%;
+  pointer-events: none;
+}
+.cks-root tr.cks-row .cks-qualified-king-mural {
+  display: inline-block;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  max-width: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
