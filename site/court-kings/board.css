@@ -6915,6 +6915,11 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
   transform:rotate(-7deg); text-shadow:0 1px #fff0c3,0 3px #8f5b28,0 5px #164535,0 6px #4e8d68;
 }
 .cks-breakdown-royal .cks-breakdown-elite .cks-crown-ico { margin:0 0 2px; width:29px; height:19px; }
+/* Use the existing Elite lettering treatment, compact enough for board rows. */
+.cks-dvp-letter { display:inline-block; font:italic 950 1.12em/1.2 system-ui; transform:rotate(-5deg); text-shadow:0 1px #24201a,0 2px #183529,0 3px #172a22; }
+.cks-dvp-letter.cks-dvp-open { color:#86efac; }
+.cks-dvp-letter.cks-dvp-mid { color:#ffbf75; }
+.cks-dvp-letter.cks-dvp-tight { color:#ffa4a4; }
 /* Center the original Elite Props mural in its own mobile header row. */
 @media (max-width: 760px) {
   .cks-drawer.cks-breakdown-royal.is-mobile-open .cks-breakdown-elite {
@@ -7177,6 +7182,21 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
 .cks-neon-scorecard .cks-neon-signal strong { display: block; color: #ffdda0; font-size: clamp(13px, 3.5vw, 21px); text-transform: uppercase; }
 .cks-neon-scorecard .cks-neon-signal small { display: block; color: #bfd7cb; }
 .cks-neon-scorecard .cks-sc-check-pill.is-sig { border-color: #e4c07a; color: #ffe5a4; background: rgba(245, 196, 81, 0.14); }
+/* Results typography only; the masthead and signal logos remain original artwork. */
+.cks-neon-scorecard .cks-neon-summary h3.cks-results-ink,
+.cks-neon-scorecard .cks-neon-summary .cks-sc-kpi strong {
+  font-family: Impact, "Arial Black", system-ui, sans-serif; font-style: italic;
+  font-weight: 1000; letter-spacing: -.03em; paint-order: stroke fill;
+  -webkit-text-stroke: 1.5px #101710;
+  text-shadow: 1px 2px #152018,2px 3px #081009,0 0 5px currentColor;
+}
+.cks-neon-scorecard .cks-neon-summary h3.cks-results-ink {
+  background: transparent; border: 0; color: #ffe29d; font-size: clamp(1.55rem,5vw,2.4rem);
+  transform: rotate(-2deg); line-height: 1.22;
+}
+.cks-neon-scorecard .cks-neon-summary .cks-sc-kpi strong { font-size: clamp(.95rem,3.8vw,1.65rem); }
+.cks-neon-scorecard .cks-results-info { padding-top: 8px; font-size: .85rem; }
+.cks-neon-scorecard .cks-results-info a { color: #dcf4d9; text-decoration: underline; }
 /* Signal Results panel: Rebound Signal & Steal Signal tiles only. Hide the duplicate plain-text
    name (kept in the DOM, so the button's accessible name, data-act, aria-pressed, data-testid,
    counts and selection state are all unchanged) and enlarge the existing graffiti-logo artwork
@@ -7530,3 +7550,34 @@ html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graff
 .cks-beginner-pace-labels span:nth-child(2) { text-align: center; }
 .cks-beginner-pace-labels span:last-child { text-align: right; }
 .cks-beginner-pace-ranks { color: #fff; }
+/* Compact card actions: existing lettering treatment; no artwork or action changes. */
+html body .cks-root .cks-btn:is(.cks-zones-action, .cks-compact-slip) {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 999px;
+  padding: 0 10px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.015em;
+  white-space: normal;
+  line-height: 1.2;
+}
+html body .cks-root .cks-btn.cks-zones-action {
+  color: #9ff4d0;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  text-shadow: 0 2px 0 #071b14, 0 0 9px #65f7b255;
+}
+html body .cks-root .cks-btn:is(.cks-zones-action, .cks-compact-slip):focus-visible {
+  outline: 2px solid #b8ffe3;
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  html body .cks-root .cks-btn:is(.cks-zones-action, .cks-compact-slip) {
+    color: ButtonText;
+    text-shadow: none;
+    border-color: ButtonText;
+  }
+}
