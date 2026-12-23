@@ -701,7 +701,14 @@ export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
       };
       continue;
     }
-    const matchedRaw = evaluatedRaw.filter(e => Array.isArray(e.signals) && e.signals.includes(sig));
+    const requiredMkt =
+      sig === 'King' ? 'pts' : sig === 'Rebound' ? 'reb' : sig === 'Steal' ? 'stl' : sig === 'Block' ? 'blk' : null;
+    const matchedRaw = evaluatedRaw.filter(
+      e =>
+        Array.isArray(e.signals) &&
+        e.signals.includes(sig) &&
+        (!requiredMkt || normalizeCkMarket(e.market) === requiredMkt)
+    );
     const gradedSig = sortScorecardEntries(
       matchedRaw.map(e => gradeOneScorecardEntry(e, finalsByGame, { useQueenAlt: sig === 'Queen' }))
     );

@@ -7209,6 +7209,21 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
   display: none;
 }
 
+/* Keep King Signal clear of the left-anchored Elite Props mark in the breakdown only. */
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero-top > .cks-king-badge {
+  display: flex;
+  width: fit-content;
+  margin-inline: auto;
+}
+.cks-breakdown-chart-slip-row {
+  margin-top: 10px;
+  display: flex;
+}
+.cks-breakdown-chart-slip-row > .cks-btn {
+  width: 100%;
+  justify-content: center;
+}
+
 /* Anchor the original King graphic to its actual sibling portrait only in desktop Pro. */
 @media (min-width: 761px) {
   @supports (anchor-scope: --cks-pro-king-portrait) and (left: anchor(center)) {
