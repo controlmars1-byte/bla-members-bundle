@@ -7177,6 +7177,28 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
 .cks-neon-scorecard .cks-neon-signal strong { display: block; color: #ffdda0; font-size: clamp(13px, 3.5vw, 21px); text-transform: uppercase; }
 .cks-neon-scorecard .cks-neon-signal small { display: block; color: #bfd7cb; }
 .cks-neon-scorecard .cks-sc-check-pill.is-sig { border-color: #e4c07a; color: #ffe5a4; background: rgba(245, 196, 81, 0.14); }
+/* Signal Results panel: Rebound Signal & Steal Signal tiles only. Hide the duplicate plain-text
+   name (kept in the DOM, so the button's accessible name, data-act, aria-pressed, data-testid,
+   counts and selection state are all unchanged) and enlarge the existing graffiti-logo artwork
+   ~20%. The image's own grid track grows by the same ~20% so object-fit:contain keeps the art's
+   original aspect ratio instead of stretching it. King, Queen Alt Lines and Block are untouched. */
+.cks-neon-scorecard .cks-neon-signal-btn[data-signal="Rebound"],
+.cks-neon-scorecard .cks-neon-signal-btn[data-signal="Steal"] {
+  grid-template-columns: minmax(114px, 40.8%) minmax(0, 1fr);
+}
+.cks-neon-scorecard .cks-neon-signal[data-signal="Rebound"] .cks-neon-signal-row,
+.cks-neon-scorecard .cks-neon-signal[data-signal="Steal"] .cks-neon-signal-row {
+  grid-template-columns: minmax(102px, 42%) minmax(0, 1fr);
+}
+.cks-neon-scorecard .cks-neon-signal[data-signal="Rebound"] img,
+.cks-neon-scorecard .cks-neon-signal[data-signal="Steal"] img {
+  max-height: 134.4px;
+}
+.cks-neon-scorecard .cks-neon-signal[data-signal="Rebound"] strong,
+.cks-neon-scorecard .cks-neon-signal[data-signal="Steal"] strong {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
 
 /* Queen Alt Lines 2-line interactive chart thresholds & connected 10-game trend nodes */
 .cks-queen-alt-pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.68rem; font-style: normal; background: #3b2459; color: #f3e8ff; border: 1px solid #c4b5fd; vertical-align: middle; }
