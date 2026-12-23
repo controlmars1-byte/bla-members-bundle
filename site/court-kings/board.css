@@ -6915,6 +6915,12 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
   transform:rotate(-7deg); text-shadow:0 1px #fff0c3,0 3px #8f5b28,0 5px #164535,0 6px #4e8d68;
 }
 .cks-breakdown-royal .cks-breakdown-elite .cks-crown-ico { margin:0 0 2px; width:29px; height:19px; }
+/* Center the original Elite Props mural in its own mobile header row. */
+@media (max-width: 760px) {
+  .cks-drawer.cks-breakdown-royal.is-mobile-open .cks-breakdown-elite {
+    position:relative; top:auto; left:auto; width:max-content; margin:0 auto 4px;
+  }
+}
 html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-king-badge,
 html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-queen {
   display:inline-flex; align-items:center; gap:4px; color:#ffde8c; background:#473918;
@@ -7160,3 +7166,288 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
 .cks-neon-scorecard .cks-sc-kpi small { display: block; font-size: clamp(.55rem, 2.4vw, .78rem); }
 .cks-neon-scorecard .cks-sc-kpi strong { display: block; }
 .cks-neon-scorecard [data-act="scorecard-step-date"]:disabled { opacity: .4; }
+.cks-neon-scorecard .cks-neon-summary-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 0 0 8px; }
+.cks-neon-scorecard .cks-sc-clear-signal { border-color: #f0c96f !important; color: #ffe5a4 !important; background: #1d4a3c !important; }
+.cks-neon-scorecard .cks-neon-signal-btn { width: 100%; display: grid; grid-template-columns: minmax(95px, 34%) minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 10px; min-height: 70px; text-align: left; color: inherit; font: inherit; cursor: pointer; transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease; }
+.cks-neon-scorecard .cks-neon-signal-btn:hover { border-color: #d3b57a; transform: translateY(-1px); }
+.cks-neon-scorecard .cks-neon-signal-btn.is-active { background: #0f4835; border-color: #f2cf7c; box-shadow: 0 0 16px #66efaa75, inset 0 0 14px #66efaa40; }
+.cks-neon-scorecard .cks-neon-signal-btn img,
+.cks-neon-scorecard .cks-neon-signal-row img { width: 100%; height: auto; max-height: 112px; object-fit: contain; }
+.cks-neon-scorecard .cks-neon-signal-row { display: grid; grid-template-columns: minmax(85px, 35%) minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px 8px; min-height: 66px; }
+.cks-neon-scorecard .cks-neon-signal strong { display: block; color: #ffdda0; font-size: clamp(13px, 3.5vw, 21px); text-transform: uppercase; }
+.cks-neon-scorecard .cks-neon-signal small { display: block; color: #bfd7cb; }
+.cks-neon-scorecard .cks-sc-check-pill.is-sig { border-color: #e4c07a; color: #ffe5a4; background: rgba(245, 196, 81, 0.14); }
+
+/* Queen Alt Lines 2-line interactive chart thresholds & connected 10-game trend nodes */
+.cks-queen-alt-pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.68rem; font-style: normal; background: #3b2459; color: #f3e8ff; border: 1px solid #c4b5fd; vertical-align: middle; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line {
+  position: absolute; left: 0; right: 0; height: 0; padding: 0; background: transparent !important;
+  cursor: pointer; z-index: 4; display: flex; align-items: center; justify-content: flex-end;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-main {
+  border-top: 2px dashed #f5cf7b !important; filter: drop-shadow(0 0 3px #f5cf7b88); opacity: 0.78;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-alt {
+  border-top: 2px solid #c4b5fd !important; filter: drop-shadow(0 0 4px #a78bfa); opacity: 0.85;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-selected {
+  border-top-width: 2.5px !important; border-top-style: solid !important; border-top-color: #69ffc1 !important;
+  filter: drop-shadow(0 0 5px #69ffc1); opacity: 1;
+}
+.cks-l10-line-tag {
+  font-size: 0.56rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;
+  background: rgba(8, 25, 21, 0.88); color: #eafff5; border: 1px solid rgba(105, 255, 193, 0.45);
+  transform: translateY(-55%); pointer-events: none;
+}
+.cks-breakdown-royal .cks-breakdown-trend circle.cks-trend-dot { stroke: #0a1f19; stroke-width: 1px; fill: #f5cf7b; }
+.cks-breakdown-royal .cks-breakdown-trend circle.cks-trend-dot.is-hit { fill: #5ef2a8; }
+.cks-breakdown-royal .cks-breakdown-trend circle.cks-trend-dot.is-miss { fill: #ff7b86; }
+
+
+/* The mobile Score Heat ruler keeps its single halfway reference. */
+.cks-root article.cks-mcard .cks-mobile-heat-bar > .cks-heat-tick[style="--tick:65%"][aria-hidden="true"] {
+  display: none;
+}
+
+/* Anchor the original King graphic to its actual sibling portrait only in desktop Pro. */
+@media (min-width: 761px) {
+  @supports (anchor-scope: --cks-pro-king-portrait) and (left: anchor(center)) {
+    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-cell:has(.cks-player-name > .cks-qualified-king-mural) {
+      position: relative;
+      anchor-scope: --cks-pro-king-portrait;
+      min-block-size: 128px;
+    }
+    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-cell:has(.cks-player-name > .cks-qualified-king-mural) > .cks-avatar {
+      anchor-name: --cks-pro-king-portrait;
+    }
+    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-name:has(> .cks-qualified-king-mural)::before {
+      content: "";
+      display: inline-block;
+      flex: none;
+      width: 52px;
+      height: 52px;
+      pointer-events: none;
+    }
+    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-name > .cks-qualified-king-mural {
+      position: absolute;
+      position-anchor: --cks-pro-king-portrait;
+      inset: auto;
+      left: anchor(center);
+      top: calc(anchor(bottom) - 11.23px);
+      transform: translateX(-50%);
+      z-index: 1;
+    }
+  }
+}
+
+/* ─── 3D Graffiti Shot Zones Stage (Exact Gemini Court + Dynamic 1-30 Rank Glyphs) ─── */
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones {
+  background: radial-gradient(ellipse at 50% 34%, #1a473d 0%, #12312a 58%, #0d2520 100%) !important;
+  border: 1.5px solid rgba(94, 179, 154, 0.36) !important;
+  border-radius: 16px !important;
+  padding: 12px 12px 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 26px rgba(0, 0, 0, 0.48) !important;
+}
+.cks-graffiti-sz-head {
+  position: relative;
+  margin: 0 auto -12px;
+  max-width: 420px;
+  text-align: center;
+}
+.cks-graffiti-sz-banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.46));
+}
+.cks-graffiti-sz-pts {
+  position: absolute;
+  right: 4%;
+  bottom: 2px;
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: clamp(0.95rem, 3.6vw, 1.26rem);
+  letter-spacing: 0.01em;
+  transform: rotate(-4deg);
+  background: rgba(11, 31, 26, 0.84);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+.cks-graffiti-sz-pts.cks-pos {
+  color: #65f7b2 !important;
+  border-color: rgba(101, 247, 178, 0.55);
+  text-shadow: 0 0 10px rgba(101, 247, 178, 0.55), 0 2px 0 #071b14;
+}
+.cks-graffiti-sz-pts.cks-neg {
+  color: #ff7a6b !important;
+  border-color: rgba(255, 122, 107, 0.58);
+  text-shadow: 0 0 10px rgba(255, 92, 77, 0.58), 0 2px 0 #260807;
+}
+.cks-graffiti-sz-pts.cks-neu {
+  color: #ffd884 !important;
+  border-color: rgba(255, 216, 132, 0.48);
+  text-shadow: 0 2px 0 #1f1605;
+}
+.cks-graffiti-shotzones .cks-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-court-stage.cks-graffiti-court-stage {
+  perspective: none !important;
+  padding: 0 0 6px !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-court-deck.cks-graffiti-court-deck,
+html body :is(.cks-root, .cks-filters-portal) .cks-breakdown-royal.cks-drawer .cks-court-deck.cks-graffiti-court-deck {
+  transform: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  border-radius: 0 !important;
+}
+.cks-graffiti-court-svg {
+  max-width: 470px;
+  margin: 0 auto;
+  overflow: visible;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-court-svg .cks-zone-shape,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-court-svg .cks-zone-shape {
+  fill: rgba(255, 255, 255, 0.001) !important;
+  stroke: transparent !important;
+  stroke-width: 0 !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-court-svg .cks-zone-shape:hover {
+  fill: rgba(255, 224, 130, 0.06) !important;
+  stroke: transparent !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-court-svg .cks-zone-shape.is-zone-active,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-court-svg .cks-zone-shape.is-zone-active {
+  fill: rgba(255, 214, 102, 0.001) !important;
+  stroke: transparent !important;
+  filter: none !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-court-svg .cks-zone-dim,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-court-svg .cks-zone-dim {
+  fill: rgba(7, 19, 16, 0.42) !important;
+  stroke: transparent !important;
+  cursor: default;
+}
+.cks-graffiti-shot-arc {
+  stroke: #ffbe42 !important;
+  stroke-width: 6.2 !important;
+  stroke-dasharray: 17 13 !important;
+  stroke-linecap: round;
+  opacity: 0.96 !important;
+  filter: drop-shadow(0 2px 5px rgba(255, 174, 43, 0.72));
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pills {
+  justify-content: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-pill {
+  background: linear-gradient(180deg, #21483f 0%, #15332c 100%) !important;
+  background-color: #1a3c34 !important;
+  border: 1.5px solid rgba(132, 196, 177, 0.42) !important;
+  color: #e7f7f0 !important;
+  font-weight: 700;
+  padding: 3px 10px;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.36);
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill.is-active,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-pill.is-active,
+html body .cks-filters-portal > .cks-breakdown-royal.is-mobile-open .cks-graffiti-shotzones .cks-zone-pill.is-active {
+  background: linear-gradient(180deg, #fff1b8 0%, #f6cb64 55%, #e3a738 100%) !important;
+  background-color: #f6cb64 !important;
+  border-color: #fff2be !important;
+  color: #18251e !important;
+  box-shadow: 0 0 14px rgba(246, 203, 100, 0.62), inset 0 1px 0 #ffffff !important;
+}
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-readout-top,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-readout-top > span:first-child {
+  color: #f4fff9 !important;
+}
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-readout-top .cks-pos {
+  color: #62f4af !important;
+}
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-readout-top .cks-neg {
+  color: #ff8577 !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout.cks-graffiti-readout {
+  position: relative;
+  margin: 10px 6px 0;
+  padding: 12px 15px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #2a4641 0%, #1b312d 100%) !important;
+  border: 2px solid #7f9c95 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 18px rgba(0, 0, 0, 0.48) !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout.cks-graffiti-readout::before,
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout.cks-graffiti-readout::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 22px;
+  transform: translateY(-50%);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #cfdcd8 0%, #738883 52%, #475854 100%);
+  border: 1px solid #303f3c;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout.cks-graffiti-readout::before { left: -9px; }
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout.cks-graffiti-readout::after { right: -9px; }
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-topnote {
+  margin: 6px 8px 0;
+  padding: 9px 13px;
+  border-radius: 0 0 12px 12px;
+  background: rgba(17, 45, 38, 0.88);
+  border: 1.5px solid rgba(99, 165, 146, 0.36);
+  border-top: 0;
+  color: #eaf8f1 !important;
+  font-size: 0.84rem;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-zones-table-wrap {
+  margin-top: 10px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid rgba(114, 173, 156, 0.42);
+  background: rgba(18, 45, 39, 0.9);
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-zones-table {
+  width: 100%;
+  margin: 0 !important;
+  border-collapse: collapse;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-zones-table th {
+  padding: 8px 10px;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #a8ccc0 !important;
+  background: rgba(29, 64, 56, 0.72);
+  border-bottom: 1px solid rgba(114, 173, 156, 0.3);
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-zones-table td {
+  padding: 7px 10px;
+  color: #f1fbf6 !important;
+  border-bottom: 1px solid rgba(114, 173, 156, 0.16);
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-zones-table tr:last-child td {
+  border-bottom: 0;
+}
+

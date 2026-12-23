@@ -261,6 +261,21 @@
     pollMs: POLL_MS,
   };
 
+  global.addEventListener("pagehide", () => {
+    stopPoll();
+    closeSource();
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = 0;
+    }
+  });
+  global.addEventListener("pageshow", (event) => {
+    if (event.persisted && started && visible()) {
+      connectSse();
+      startPoll();
+    }
+  });
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })(window);
