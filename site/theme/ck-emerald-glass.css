@@ -305,3 +305,8 @@ html[data-mb-style="g"] .fm-small,
 html[data-mb-style="g"] .fm-rules {
   color: #cbd5e1 !important;
 }
+html[data-mb-style="g"] #ck-props-picks,
+html[data-mb-style="g"] .ck-picks-panel {
+  position: relative;
+  z-index: 1;
+}

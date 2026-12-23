@@ -1706,3 +1706,11 @@ html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-
 html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .ck-picks-panel p {
   color: #cbd5e1 !important;
 }
+
+/* Keep the signed-in Props Picks card above the fixed app background. */
+html .mb-main,
+html #ck-props-picks,
+html .ck-picks-panel {
+  position: relative;
+  z-index: 1;
+}

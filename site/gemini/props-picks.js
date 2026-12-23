@@ -44,7 +44,7 @@
     const box = document.createElement("section");
     box.id = "ck-props-picks";
     box.className = "ck-glass ck-picks-panel";
-    box.style.cssText = "margin:16px;padding:16px;border-radius:18px;color:#ffffff;background:rgba(13,21,18,.82);border:1px solid rgba(52,211,153,.18)";
+    box.style.cssText = "margin:16px;padding:16px;border-radius:18px;color:#ffffff;background:rgba(13,21,18,.82);border:1px solid rgba(52,211,153,.18);position:relative;z-index:1";
     box.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
       <strong class="ck-picks-title" style="color:#ffffff">My Props Picks</strong>
       <a href="/leaderboard" style="color:#34d399;font-weight:800;font-size:12px">Live NBA Leaderboard →</a>
