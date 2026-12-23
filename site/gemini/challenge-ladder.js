@@ -114,11 +114,47 @@
     }
     return out;
   }
-  function tiffanyPropsCards(payload) {
+  // An observed final result is not a ladder settlement. This marker lives
+  // only in the Challenge Center view and is never sent back to an API.
+  const daySixBox = Object.freeze({
+    gameId: "0022600421",
+    text: "HIT · Shai Gilgeous-Alexander scored 31 points",
+    source: "https://statsdmz.nba.com/pdfs/20261222/20261222_DETOKC_book.pdf#page=1",
+  });
+  function verifiedDaySix(payload) {
+    if (payload?.locked || payload?.source !== "Ai_Tiffany" || payload.level !== 6 || payload.done !== 5) return null;
+    const row = Array.isArray(payload.days) ? payload.days.find((day) => day?.day === 6) : null;
+    const leg = row?.legs?.[0];
+    if (!row || outcomeOf(row) !== "PENDING" || row.result && row.result !== "PENDING" ||
+        row.statResult && row.statResult !== "PENDING" || row.publishToMembers !== true ||
+        row.date !== "2026-12-23" || row.game !== "DET @ OKC" ||
+        !(row.gameId === daySixBox.gameId || row.note?.includes("NBA event " + daySixBox.gameId)) ||
+        row.odds !== 1.9 || row.legs?.length !== 1 || leg?.player !== "Shai Gilgeous-Alexander" ||
+        leg.market !== "Points" || leg.line !== "Over 29.5" || leg.odds !== 1.9) return null;
+    return row;
+  }
+  function tiffanyPropsCards(payload, verified) {
     const p = payload || {};
-    const rows = [].concat(p.days || [], p.betHistory || [], p.resultedBets || [], p.lastThreeProps || [], p.pendingPicks || []);
-    const level = Math.max(1, Math.min(10, Number(p.level) || 1));
+    let rows = [].concat(p.days || [], p.betHistory || [], p.resultedBets || [], p.lastThreeProps || [], p.pendingPicks || []);
+    if (verified) {
+      // Replace duplicates only in this local view; leave the underlying feeds intact.
+      rows = [{ ...verified, verifiedBoxScore: daySixBox }, ...rows.filter((row) => Number(row?.day) !== 6)];
+    }
+    const level = verified ? 7 : Math.max(1, Math.min(10, Number(p.level) || 1));
     return ladderDayCards(rows, level, "Tiffany AI");
+  }
+  function paintVerifiedHud(verified) {
+    const host = document.getElementById("hud-mult-detail");
+    if (!host) return;
+    let badge = document.getElementById("tiffany-verified-box-score");
+    if (!verified) { badge?.remove(); return; }
+    if (!badge) {
+      badge = document.createElement("div");
+      badge.id = "tiffany-verified-box-score";
+      badge.className = "text-[11px] font-semibold text-emerald-200 mt-1";
+      host.after(badge);
+    }
+    badge.textContent = "Tiffany verified results: Level 7 · 6/10 complete. Results only; no Coins settled.";
   }
 
   const daysTabs = document.querySelectorAll("[data-days-source]");
@@ -129,6 +165,8 @@
   async function paintDaysBox(official) {
     if (official) lastOfficial = official;
     const off = lastOfficial;
+    const verified = verifiedDaySix(off);
+    paintVerifiedHud(verified);
     for (const tab of daysTabs) tab.setAttribute("aria-pressed", String(tab.dataset.daysSource === daysSource));
     if (daysSource === "member") {
       const sel = document.getElementById("ladder-top-member");
@@ -141,7 +179,7 @@
       return;
     }
     if (daysTitle) daysTitle.textContent = "AI Tiffany Rocket Ladder Props";
-    if (off) renderCards(lastThreeEl, tiffanyPropsCards(off), "No published Ai_Tiffany ladder props yet.");
+    if (off) renderCards(lastThreeEl, tiffanyPropsCards(off, verified), "No published Ai_Tiffany ladder props yet.");
   }
   for (const tab of daysTabs) tab.addEventListener("click", () => {
     daysSource = tab.dataset.daysSource === "member" ? "member" : "tiffany";
@@ -159,7 +197,7 @@
         <div class="text-[11px] text-emerald-200">${esc(meta)}</div>
       </div>`;
     }).join("");
-    const outcome = outcomeOf(card);
+    const outcome = card.verifiedBoxScore ? "HIT" : outcomeOf(card);
     const kind = (card.legs || []).length > 1 ? " · 2-leg parlay" : "";
     const title = card.placeholder ? `Day ${card.day}` : `Day ${card.day || "—"} · ${card.date ? fmtDate(card.date) : "Published"} · ${outcome}${kind}`;
     const stats = [
@@ -173,6 +211,8 @@
       <div class="text-[11px] font-extrabold uppercase tracking-wider ${outcome === "HIT" ? "text-emerald-300" : "text-amber-200"}">${esc(title)}</div>
       ${stats ? `<div class="text-[12px] text-white mt-1">${esc(stats)}</div>` : (card.game ? `<div class="text-[12px] text-white mt-1">${esc(card.game)}</div>` : "")}
       <div class="mt-2 flex flex-col gap-1.5">${legs || (fallback ? `<div class="text-white">${esc(fallback)}</div>` : "")}</div>
+      ${card.verifiedBoxScore ? `<p class="text-emerald-300 font-bold mt-2" data-verified-box-score>${esc(card.verifiedBoxScore.text)}</p>
+      <p class="text-sm mt-1">Official box score only. No Coins settled. <a class="underline" href="${esc(card.verifiedBoxScore.source)}" target="_blank" rel="noopener noreferrer">NBA final box score</a></p>` : ""}
       ${card.note && card.note !== fallback ? `<p class="text-[11px] text-white mt-2">${esc(card.note)}</p>` : ""}
     </div>`;
   }
