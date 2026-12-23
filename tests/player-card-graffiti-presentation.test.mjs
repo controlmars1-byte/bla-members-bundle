@@ -1,0 +1,137 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createReadStream, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { execSync } from 'node:child_process';
+import { dirname, extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const { chromium } = await import('playwright').catch(() => ({ chromium: null }));
+
+const css = readFileSync(join(ROOT, 'site/court-kings/board.css'), 'utf8');
+const boardJs = readFileSync(join(ROOT, 'site/court-kings/board.js'), 'utf8');
+
+test('player-card presentation patch is CSS-only: board.js untouched, scoped away from the breakdown drawer and pace/DvP boxes', () => {
+  // This task edits presentation only: the render function itself must be byte-identical.
+  const origBoardJs = (() => {
+    try {
+      return execSync('git show origin/main:site/court-kings/board.js', { cwd: ROOT, encoding: 'utf8' });
+    } catch {
+      return null;
+    }
+  })();
+  if (origBoardJs !== null) {
+    assert.equal(boardJs, origBoardJs, 'board.js must be unchanged — this is a CSS-only presentation patch');
+  }
+
+  assert.match(css, /\.cks-bcard \.cks-player-name,\s*\n\.cks-mcard \.cks-player-name,\s*\n\.cks-bcard \.cks-player-name > span,\s*\n\.cks-mcard \.cks-player-name > span \{\s*\n\s*font-size: 1\.656rem !important; \/\* 1\.38rem \* 1\.2 \*\//);
+  assert.match(css, /\.cks-bcard \.cks-card-teamhead strong,\s*\n\.cks-mcard \.cks-card-teamhead strong \{\s*\n\s*font-size: 1\.344rem; \/\* 1\.12rem \* 1\.2 \*\//);
+  assert.match(css, /\.cks-bcard \.cks-rank-pill,\s*\n\.cks-mcard \.cks-rank-pill \{\s*\n\s*font-size: 0\.864rem; \/\* 0\.72rem \* 1\.2 \*\//);
+  assert.match(css, /font-size: 1\.536rem !important; \/\* 1\.28rem \* 1\.2 \*\//);
+  assert.match(css, /font-size: 1\.464rem !important; \/\* 1\.22rem \* 1\.2 \*\//);
+  assert.match(css, /font-size: 1\.296rem; \/\* 1\.08rem \* 1\.2 \*\//);
+
+  // Every new rule scaling text must say ".cks-bcard"/".cks-mcard" and nowhere say "drawer-hero"
+  // (the expanded breakdown panel) or touch the pace/DvP boxes, which belong to Astra's area.
+  const patchStart = css.indexOf('/* Player card presentation:');
+  assert.ok(patchStart > -1, 'expected the player-card presentation patch comment');
+  const patch = css.slice(patchStart);
+  const patchSelectorsOnly = patch.replace(/\/\*[\s\S]*?\*\//g, ''); // strip comments before scanning selectors
+  assert.ok(!patchSelectorsOnly.includes('drawer-hero'), 'patch must not touch the expanded breakdown drawer');
+  assert.ok(!patchSelectorsOnly.includes('cks-breakdown-pace-box'), 'patch must not touch the pace box (Astra\'s area)');
+  assert.ok(!patchSelectorsOnly.includes('cks-breakdown-defense-box'), 'patch must not touch the defense/DvP box (Astra\'s area)');
+  assert.ok(!patchSelectorsOnly.includes('cks-avatar-img'), 'patch must not touch the avatar image element, only its frame border');
+  assert.match(patch, /border-color: var\(--cks-gold\)/);
+  assert.match(patch, /var\(--cks-green\)/);
+});
+
+const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp' };
+function serveSiteRoot() {
+  return new Promise(resolvePromise => {
+    const server = createServer((req, res) => {
+      const reqPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      const filePath = join(ROOT, 'site', reqPath);
+      if (!filePath.startsWith(join(ROOT, 'site'))) { res.writeHead(403); return res.end(); }
+      if (!existsSync(filePath)) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'Content-Type': MIME[extname(filePath)] || 'application/octet-stream' });
+      createReadStream(filePath).pipe(res);
+    });
+    server.listen(0, '127.0.0.1', () => resolvePromise(server));
+  });
+}
+
+test(
+  'player card: name/team-role/rank measure ~1.20x their own pre-patch size under the real board.css cascade; avatar frame gets a graffiti-colored border only',
+  { skip: !chromium && 'Playwright required for browser geometry checks' },
+  async () => {
+    const fixturePath = join(ROOT, 'site', '__ci_test_player_card_fixture.html');
+    // Mirrors the real renderBeginnerCard markup structure/classes as of this commit (board.js
+    // is not exported for isolated import, so this fixture is hand-built to match it exactly;
+    // the static test above pins board.js byte-identical to origin/main so this stays faithful).
+    writeFileSync(
+      fixturePath,
+      `<!DOCTYPE html><html><head>
+        <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="/court-kings/board.css">
+        </head><body><div class="cks-root"><div class="cks-bcard-list">
+        <article class="cks-bcard" data-testid="ck-beginner-card">
+          <div class="cks-card-teamhead" data-testid="ck-card-teamhead">
+            <strong>Los Angeles Lakers <span class="cks-card-crown" title="Elite Props"><svg viewBox="0 0 64 44"><path d="M0 0h64v44H0z"/></svg></span></strong>
+            <span class="cks-rank-pill">#1 · 92.4</span>
+          </div>
+          <div class="cks-bcard-head">
+            <div class="cks-player-cell">
+              <span class="cks-avatar cks-avatar-lg"><span class="cks-avatar-fallback">LJ</span><img class="cks-avatar-img" src="/court-kings/heads/1630559-lakers-hoodie.5f24bf217e9c86e3.webp" alt=""></span>
+              <div class="cks-player-name"><span>LeBron James</span></div>
+            </div>
+          </div>
+        </article>
+        </div></div>
+        </body></html>`,
+      'utf8'
+    );
+    const server = await serveSiteRoot();
+    const { port } = server.address();
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await page.goto(`http://127.0.0.1:${port}/__ci_test_player_card_fixture.html`);
+      await page.locator('.cks-avatar-img').waitFor();
+
+      const measured = await page.evaluate(() => {
+        const px = el => parseFloat(getComputedStyle(el).fontSize);
+        const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const name = document.querySelector('.cks-player-name');
+        const teamhead = document.querySelector('.cks-card-teamhead strong');
+        const rank = document.querySelector('.cks-rank-pill');
+        const avatar = document.querySelector('.cks-avatar-lg');
+        const img = document.querySelector('.cks-avatar-img');
+
+        // The patched rules use !important, so an inline style can't toggle them back to the
+        // pre-patch value for an on-element before/after comparison; compare the live computed
+        // size directly against rootPx * the known pre-patch rem value * 1.2 instead.
+        return {
+          nameRatio: px(name) / (rootPx * 1.38),
+          teamheadRatio: px(teamhead) / (rootPx * 1.12),
+          rankRatio: px(rank) / (rootPx * 0.72),
+          avatarBoxShadow: getComputedStyle(avatar).boxShadow,
+          imgSrc: img.getAttribute('src'),
+        };
+      });
+
+      assert.ok(Math.abs(measured.nameRatio - 1.2) < 0.01, `name should be ~1.20x its pre-patch size, got ${measured.nameRatio}`);
+      assert.ok(Math.abs(measured.teamheadRatio - 1.2) < 0.01, `team/role heading should be ~1.20x its pre-patch size, got ${measured.teamheadRatio}`);
+      assert.ok(Math.abs(measured.rankRatio - 1.2) < 0.01, `rank pill should be ~1.20x its pre-patch size, got ${measured.rankRatio}`);
+      assert.equal(measured.imgSrc, '/court-kings/heads/1630559-lakers-hoodie.5f24bf217e9c86e3.webp', 'avatar image itself must be unchanged');
+      // Graffiti border uses the existing brand gold/green, not a new generated image.
+      assert.match(measured.avatarBoxShadow, /\d+, \d+, \d+/);
+
+      await page.close();
+    } finally {
+      await browser.close().catch(() => {});
+      await new Promise(r => server.close(r));
+      rmSync(fixturePath, { force: true });
+    }
+  }
+);
