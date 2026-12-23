@@ -47,7 +47,7 @@ import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsP
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
 import { formatEtSlateDate, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=king-signal-1';
 import { getCourtKingsSlipController } from './slip-drawer.js';
-import { renderPropScorecardHtml } from './scorecard.js?v=market-results-2';
+import { renderPropScorecardHtml } from './scorecard.js?v=neon-finals-1';
 import { renderStarCrown } from './star-crown.mjs';
 import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 import { nativePortraitFor } from './approved-native-portraits.mjs?v=1';
@@ -4313,6 +4313,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     if (act === 'refresh-scorecard') {
       void loadScorecardData(state.scorecardDate);
+      return;
+    }
+    if (act === 'scorecard-step-date') {
+      const date = String(el.dataset.date || '');
+      if (!date || !state.scorecardData?.availableDates?.includes(date)) return;
+      state.scorecardDate = date;
+      void loadScorecardData(date);
       return;
     }
     if (act === 'scorecard-tab') {

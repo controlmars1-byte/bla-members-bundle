@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {renderPropScorecardHtml} from '../site/court-kings/scorecard.js';
+import {existsSync} from 'node:fs';
+
+const base = { id:'one', snapshotKey:'one', player:'Fixture only', side:'over', market:'pts', marketLabel:'Points', line:11.5, originalScore:73.4 };
+const data = { slateDate:'2026-12-22', availableDates:['2026-12-22'], allResults:[
+  {...base, grade:'hit', finalStat:14},
+  {...base, id:'two', snapshotKey:'two', grade:'miss', finalStat:7},
+] };
+test('art is local; all five unavailable breakdowns do not masquerade as scores', ()=>{
+  const html = renderPropScorecardHtml({scorecardData:data, tab:'all'});
+  assert.equal((html.match(/No saved breakdown/g)||[]).length,5);
+  assert.equal((html.match(/class="cks-neon-hit"/g)||[]).length,1);
+  assert.match(html,/73\.4/);
+  assert.match(html,/Final: 14/);
+  assert.match(html,/Final: 7/);
+  assert.match(html,/ck-sc-count-total">2</);
+  assert.match(html,/ck-sc-count-hits">1</);
+  for(const [,file] of html.matchAll(/src="(\/court-kings\/scorecard-art\/[^"]+)"/g)) assert.ok(existsSync(new URL('../site'+file,import.meta.url)),file);
+});
+test('scorecard keeps date/refresh and does not show HIT art on misses', ()=>{
+  const html = renderPropScorecardHtml({ scorecardData:data, tab:'all', gradeFilter:'miss' });
+  assert.match(html,/data-act="scorecard-date"/);
+  assert.match(html,/data-act="refresh-scorecard"/);
+  assert.doesNotMatch(html,/class="cks-neon-hit"/);
+});
+test('date chevrons move chronologically on recorded dates and stop at either boundary', ()=>{
+  const multiDate = {...data, availableDates: ['2026-12-23','2026-12-21','2026-12-22']};
+  const center = renderPropScorecardHtml({scorecardData:multiDate, selectedDate:'2026-12-22'});
+  assert.match(center,/data-date="2026-12-21" aria-label="Previous slate"/);
+  assert.match(center,/data-date="2026-12-23" aria-label="Next slate"/);
+  const oldest = renderPropScorecardHtml({scorecardData:multiDate, selectedDate:'2026-12-21'});
+  assert.match(oldest,/data-date="" aria-label="Previous slate" disabled/);
+  const newest = renderPropScorecardHtml({scorecardData:multiDate, selectedDate:'2026-12-23'});
+  assert.match(newest,/data-date="" aria-label="Next slate" disabled/);
+});
