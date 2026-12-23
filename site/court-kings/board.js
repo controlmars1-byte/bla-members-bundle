@@ -423,18 +423,6 @@ function renderInteractiveCourtStage(row, pickedZoneId, isBeginner = false) {
     <div class="cks-court-stage cks-graffiti-court-stage">
       <div class="cks-court-deck cks-graffiti-court-deck">
         <svg class="cks-court-svg cks-graffiti-court-svg" viewBox="0 0 877 828" role="img" aria-label="Interactive 3D graffiti half-court shot zone chart">
-          <defs>
-            <radialGradient id="cks-bball-grad" cx="35%" cy="28%" r="70%">
-              <stop offset="0%" stop-color="#ffd98a"/>
-              <stop offset="34%" stop-color="#f58426"/>
-              <stop offset="76%" stop-color="#c3490c"/>
-              <stop offset="100%" stop-color="#5d1d04"/>
-            </radialGradient>
-            <filter id="cks-arc-glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#ffae2b" flood-opacity="0.72"/>
-            </filter>
-          </defs>
-
           <!-- Authentic Gemini 3D Isometric Graffiti Half-Court Base Plate -->
           <image href="/court-kings/court-art/Graffiti-Half-Court-Base.webp" x="0" y="0" width="877" height="828" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>
 
@@ -455,19 +443,22 @@ function renderInteractiveCourtStage(row, pickedZoneId, isBeginner = false) {
           ${renderGraffitiRankGlyphs('aboveArc', z.aboveArc?.oppRank, side, true)}
 
           <!-- Parabolic 3D Glowing Dashed Gold Shot Arc to 3D Hoop -->
-          <path class="cks-shot-arc cks-graffiti-shot-arc" d="${arcD}" filter="url(#cks-arc-glow)"/>
+          <path class="cks-shot-arc cks-graffiti-shot-arc" d="${arcD}"/>
 
-          <!-- Interactive 3D Cartoon Graffiti Basketball + Floor Shadow -->
+          <!-- Interactive 3D Cartoon Graffiti Basketball + Floor Shadow (ID-free so inline + mobile portal never collide) -->
           <g class="cks-bball" data-testid="ck-interactive-basketball" data-zone="${esc(activeId)}">
-            <ellipse cx="${spot.x + 2}" cy="${spot.y + 30}" rx="32" ry="12" fill="rgba(0,0,0,0.52)" pointer-events="none"/>
-            <ellipse cx="${spot.x}" cy="${spot.y + 26}" rx="40" ry="15" fill="none" stroke="rgba(255,204,88,0.55)" stroke-width="3.2" pointer-events="none"/>
+            <ellipse cx="${spot.x + 2}" cy="${spot.y + 30}" rx="32" ry="12" fill="rgba(0,0,0,0.54)" pointer-events="none"/>
+            <ellipse cx="${spot.x}" cy="${spot.y + 26}" rx="40" ry="15" fill="none" stroke="rgba(255,204,88,0.58)" stroke-width="3.2" pointer-events="none"/>
             <g class="cks-bball-orb">
-              <circle cx="${spot.x}" cy="${spot.y - 4}" r="33" fill="url(#cks-bball-grad)" stroke="#1e0c04" stroke-width="3.6"/>
+              <circle cx="${spot.x}" cy="${spot.y - 4}" r="33" fill="#c94b0d"/>
+              <circle cx="${spot.x - 4}" cy="${spot.y - 8}" r="27" fill="#ef7e22"/>
+              <circle cx="${spot.x - 9}" cy="${spot.y - 14}" r="16" fill="#ffad48" opacity="0.72"/>
+              <circle cx="${spot.x}" cy="${spot.y - 4}" r="33" fill="none" stroke="#1e0c04" stroke-width="3.8"/>
               <path d="M ${spot.x - 32} ${spot.y - 3} Q ${spot.x} ${spot.y + 9} ${spot.x + 32} ${spot.y - 5}" fill="none" stroke="#1e0c04" stroke-width="3.2" stroke-linecap="round"/>
               <path d="M ${spot.x - 3} ${spot.y - 36} Q ${spot.x - 9} ${spot.y - 4} ${spot.x + 3} ${spot.y + 28}" fill="none" stroke="#1e0c04" stroke-width="3.2" stroke-linecap="round"/>
               <path d="M ${spot.x - 23} ${spot.y - 26} Q ${spot.x - 9} ${spot.y - 4} ${spot.x - 21} ${spot.y + 19}" fill="none" stroke="#1e0c04" stroke-width="2.9" stroke-linecap="round"/>
               <path d="M ${spot.x + 22} ${spot.y - 27} Q ${spot.x + 10} ${spot.y - 4} ${spot.x + 22} ${spot.y + 18}" fill="none" stroke="#1e0c04" stroke-width="2.9" stroke-linecap="round"/>
-              <ellipse cx="${spot.x - 11}" cy="${spot.y - 17}" rx="7.5" ry="3.8" transform="rotate(-28 ${spot.x - 11} ${spot.y - 17})" fill="rgba(255,244,210,0.45)"/>
+              <ellipse cx="${spot.x - 11}" cy="${spot.y - 17}" rx="7.5" ry="3.8" transform="rotate(-28 ${spot.x - 11} ${spot.y - 17})" fill="rgba(255,246,214,0.62)"/>
             </g>
           </g>
         </svg>
@@ -1913,7 +1904,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <div class="cks-card-box cks-graffiti-shotzones" data-testid="ck-breakdown-shotzones-under-last10">
           <div class="cks-graffiti-sz-head">
             <span class="cks-sr-only">${isBeginner ? 'Where this player takes their shots' : 'Shot zones'}</span>
-            <img class="cks-graffiti-sz-banner" src="/court-kings/court-art/Shot-Zones-Header.webp" alt="Shot Zones · Court-Kingz.com" width="851" height="382" loading="lazy">
+            <img class="cks-graffiti-sz-banner" src="/court-kings/court-art/Shot-Zones-Header.webp" alt="Shot Zones · Court-Kingz.com" width="851" height="382">
             <span class="cks-graffiti-sz-pts ${b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesAvailable ? `${fmtSigned(b.zonePts)} pts` : 'Unavailable'}</span>
           </div>
           ${renderInteractiveCourtStage(selected, state.pickedZoneId, isBeginner)}

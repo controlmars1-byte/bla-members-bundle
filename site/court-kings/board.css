@@ -7322,22 +7322,26 @@ html body :is(.cks-root, .cks-filters-portal) .cks-breakdown-royal.cks-drawer .c
   margin: 0 auto;
   overflow: visible;
 }
-.cks-graffiti-court-svg .cks-zone-shape {
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-court-svg .cks-zone-shape,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-court-svg .cks-zone-shape {
   fill: rgba(255, 255, 255, 0.001) !important;
   stroke: transparent !important;
-  stroke-width: 3px;
+  stroke-width: 0 !important;
 }
-.cks-graffiti-court-svg .cks-zone-shape:hover {
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-court-svg .cks-zone-shape:hover {
   fill: rgba(255, 224, 130, 0.06) !important;
   stroke: transparent !important;
 }
-.cks-graffiti-court-svg .cks-zone-shape.is-zone-active {
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-court-svg .cks-zone-shape.is-zone-active,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-court-svg .cks-zone-shape.is-zone-active {
   fill: rgba(255, 214, 102, 0.001) !important;
   stroke: transparent !important;
-  filter: none;
+  filter: none !important;
 }
-.cks-graffiti-court-svg .cks-zone-dim {
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-court-svg .cks-zone-dim,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-court-svg .cks-zone-dim {
   fill: rgba(7, 19, 16, 0.42) !important;
+  stroke: transparent !important;
   cursor: default;
 }
 .cks-graffiti-shot-arc {
@@ -7346,14 +7350,17 @@ html body :is(.cks-root, .cks-filters-portal) .cks-breakdown-royal.cks-drawer .c
   stroke-dasharray: 17 13 !important;
   stroke-linecap: round;
   opacity: 0.96 !important;
+  filter: drop-shadow(0 2px 5px rgba(255, 174, 43, 0.72));
 }
 html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pills {
   justify-content: center;
   gap: 6px;
   margin-top: 2px;
 }
-html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill {
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-pill {
   background: linear-gradient(180deg, #21483f 0%, #15332c 100%) !important;
+  background-color: #1a3c34 !important;
   border: 1.5px solid rgba(132, 196, 177, 0.42) !important;
   color: #e7f7f0 !important;
   font-weight: 700;
@@ -7361,11 +7368,23 @@ html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-
   box-shadow: 0 3px 7px rgba(0, 0, 0, 0.36);
 }
 html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill.is-active,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-pill.is-active,
 html body .cks-filters-portal > .cks-breakdown-royal.is-mobile-open .cks-graffiti-shotzones .cks-zone-pill.is-active {
   background: linear-gradient(180deg, #fff1b8 0%, #f6cb64 55%, #e3a738 100%) !important;
+  background-color: #f6cb64 !important;
   border-color: #fff2be !important;
   color: #18251e !important;
   box-shadow: 0 0 14px rgba(246, 203, 100, 0.62), inset 0 1px 0 #ffffff !important;
+}
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-readout-top,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-readout-top > span:first-child {
+  color: #f4fff9 !important;
+}
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-readout-top .cks-pos {
+  color: #62f4af !important;
+}
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-readout-top .cks-neg {
+  color: #ff8577 !important;
 }
 html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout.cks-graffiti-readout {
   position: relative;
