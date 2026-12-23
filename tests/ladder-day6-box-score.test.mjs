@@ -46,7 +46,13 @@ test("Challenge Center shows only an exact verified Day 6 box-score HIT and a se
   assert.match(day6, /Official box score only. No Coins settled./);
   assert.match(day6, /20261222_DETOKC_book\.pdf/);
   assert.doesNotMatch(day6, /data-outcome="PENDING"|<button|data-slip/);
-  assert.match(day7, /data-outcome="PENDING"[\s\S]*Awaiting publication/);
+  assert.match(day7, /data-outcome="PENDING"/);
+  assert.match(day7, /Luka Dončić · Over 24\.5 \(25\+\) · Points/);
+  assert.match(day7, /Austin Reaves · Over 17\.5 \(18\+\) · Points/);
+  assert.match(day7, /DEN @ LAL · 1\.15 · DraftKings/);
+  assert.match(day7, /DEN @ LAL · 1\.24 · DraftKings/);
+  assert.match(day7, /Combined SGM quote unavailable from public feed/);
+  assert.match(day7, /no cash value/);
   assert.doesNotMatch(day7, /Shai|<button|data-slip/);
   assert.match(r.nodes.get("tiffany-verified-box-score").textContent, /Level 7 · 6\/10 complete.*no Coins settled/);
   assert.ok(r.requests.every(([, method]) => method === "GET"));

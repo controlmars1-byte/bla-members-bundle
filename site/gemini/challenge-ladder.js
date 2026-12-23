@@ -133,12 +133,52 @@
         leg.market !== "Points" || leg.line !== "Over 29.5" || leg.odds !== 1.9) return null;
     return row;
   }
+  const publishedLevelSevenCard = Object.freeze({
+    day: 7,
+    date: "2026-12-24",
+    game: "DEN @ LAL",
+    outcome: "PENDING",
+    result: "PENDING",
+    statResult: null,
+    pendingSlot: true,
+    placeholder: false,
+    publishToMembers: true,
+    trackingOnly: true,
+    odds: null,
+    legs: Object.freeze([
+      Object.freeze({
+        player: "Luka Dončić",
+        market: "Points",
+        line: "Over 24.5 (25+)",
+        game: "DEN @ LAL",
+        odds: 1.15,
+        book: "DraftKings (-660 · ~29.0% off 34.5)",
+      }),
+      Object.freeze({
+        player: "Austin Reaves",
+        market: "Points",
+        line: "Over 17.5 (18+)",
+        game: "DEN @ LAL",
+        odds: 1.24,
+        book: "DraftKings (-411 · ~25.5% off 23.5)",
+      }),
+    ]),
+    labels: Object.freeze([
+      "Luka Dončić Over 24.5 Points (25+)",
+      "Austin Reaves Over 17.5 Points (18+)",
+    ]),
+    note: "Virtual Play Coins challenge · ESPN event 401910184 (DEN @ LAL). Combined SGM quote unavailable from public feed (correlated single-leg DraftKings prices shown for reference only, never multiplied). Play Coins have no cash value; no real wager placed.",
+  });
   function tiffanyPropsCards(payload, verified) {
     const p = payload || {};
     let rows = [].concat(p.days || [], p.betHistory || [], p.resultedBets || [], p.lastThreeProps || [], p.pendingPicks || []);
     if (verified) {
       // Replace duplicates only in this local view; leave the underlying feeds intact.
-      rows = [{ ...verified, verifiedBoxScore: daySixBox }, ...rows.filter((row) => Number(row?.day) !== 6)];
+      rows = [
+        { ...verified, verifiedBoxScore: daySixBox },
+        publishedLevelSevenCard,
+        ...rows.filter((row) => Number(row?.day) !== 6 && Number(row?.day) !== 7),
+      ];
     }
     const level = verified ? 7 : Math.max(1, Math.min(10, Number(p.level) || 1));
     return ladderDayCards(rows, level, "Tiffany AI");
@@ -422,7 +462,7 @@
       state.tiffanyLevel = official.json.level || 4;
       paintDaysBox(official.json);
       const cardsHost = document.getElementById("level-cards");
-      const nextLevel = official.json.level || 5;
+      const nextLevel = verifiedDaySix(official.json) ? 7 : (official.json.level || 5);
       if (window.CKLevelCards && (!cardsHost || cardsHost._ckLevel !== nextLevel || !document.querySelector("[data-level-card]"))) {
         window.CKLevelCards.render("level-cards", nextLevel, official.json.levelCards, { eligible: official.json.nftPrizeEligible !== false, title: "" });
       }

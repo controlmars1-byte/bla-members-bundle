@@ -49,6 +49,35 @@
     return out;
   }
 
+  function outcomeOf(card) {
+    if (!card) return 'PENDING';
+    if (card.pendingSlot === true || String(card.outcome || '').toUpperCase() === 'PENDING') return 'PENDING';
+    const values = [card.outcome, card.statResult, card.result]
+      .map((value) => String(value || '').toUpperCase())
+      .filter(Boolean);
+    if (values.some((value) => value === 'HIT' || value === 'WON' || value === 'WIN')) return 'HIT';
+    if (values.some((value) => value === 'LOST' || value === 'LOSS')) return 'LOST';
+    if (values.some((value) => value === 'VOID' || value === 'MISS')) return values.find((value) => value === 'VOID' || value === 'MISS');
+    return 'PENDING';
+  }
+
+  function verifiedDaySix(payload) {
+    if (!payload || payload.locked || payload.source !== 'Ai_Tiffany' || payload.level !== 6 || payload.done !== 5) return null;
+    const row = Array.isArray(payload.days) ? payload.days.find((day) => day && day.day === 6) : null;
+    const leg = row && Array.isArray(row.legs) ? row.legs[0] : null;
+    if (!row || outcomeOf(row) !== 'PENDING' || (row.result && row.result !== 'PENDING') ||
+        (row.statResult && row.statResult !== 'PENDING') || row.publishToMembers !== true ||
+        row.date !== '2026-12-23' || row.game !== 'DET @ OKC' ||
+        !(row.gameId === '0022600421' || (typeof row.note === 'string' && row.note.includes('NBA event 0022600421'))) ||
+        row.odds !== 1.9 || row.legs.length !== 1 || !leg || leg.player !== 'Shai Gilgeous-Alexander' ||
+        leg.market !== 'Points' || leg.line !== 'Over 29.5' || leg.odds !== 1.9) return null;
+    return row;
+  }
+
+  function effectiveOfficialLevel(official) {
+    return verifiedDaySix(official) ? 7 : level(official && official.level);
+  }
+
   function hudModel({ official, follow, tiers } = {}) {
     const hasEntry = follow && fin(follow.startCoins) && num(follow.startCoins) > 0;
     const m = hasEntry ? memberModel(follow) : tiffanyModel(official);
@@ -58,7 +87,7 @@
     return m;
   }
 
-  const api = { hudModel, UNAVAILABLE };
+  const api = { hudModel, verifiedDaySix, effectiveOfficialLevel, UNAVAILABLE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CKLadderHud = api;
 })(typeof window !== 'undefined' ? window : globalThis);

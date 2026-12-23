@@ -5,7 +5,10 @@
       const res = await fetch("/api/ladder/official", { credentials: "same-origin", cache: "no-store" });
       if (!res.ok) return;
       const official = await res.json();
-      const level = Number(official.level) || 0;
+      const verifiedL7 = window.CKLadderHud && typeof window.CKLadderHud.verifiedDaySix === "function"
+        ? Boolean(window.CKLadderHud.verifiedDaySix(official))
+        : false;
+      const level = verifiedL7 ? 7 : (Number(official.level) || 0);
       if (!level) return;
       const levelText = document.getElementById("ui-level-text");
       if (levelText && !window.CKLadderAnimating) levelText.textContent = `Level ${level} / 10`;
