@@ -7104,3 +7104,17 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
     padding-inline: 8px;
   }
 }
+
+/* Desktop only: approved Meshy gold-and-emerald portrait overlay. */
+@media (min-width: 761px) and (forced-colors: none) {
+  .cks-avatar > .cks-avatar-star-crown {
+    /* The original square asset includes transparent padding. */
+    inset-block-start: -8%;
+    width: 42%;
+    height: auto;
+    aspect-ratio: 1;
+    background: url("./portrait-crown-emerald.b34058cd.webp") center / contain no-repeat;
+    pointer-events: none;
+  }
+  .cks-avatar > .cks-avatar-star-crown > * { visibility: hidden; }
+}
