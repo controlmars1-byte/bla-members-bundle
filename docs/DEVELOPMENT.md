@@ -1,5 +1,12 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 24 Dec 2026 (Props load: shared refresh requests and static revalidation). Keep this file current: update it in the same PR as your change.
+
+## Props load performance — 24 Dec 2026
+
+- The Props board keeps one request per endpoint (`court-kings/slate`, `court-kings/list`, `home`, `blt`) in flight. Live refreshes that arrive meanwhile run once more after it. A request older than 10 seconds no longer blocks a new one.
+- Static files carry a content `ETag`. `Cache-Control` is unchanged, so `no-cache` files are still checked on every load and an unchanged file returns an empty `304`. Signed-in gates run first.
+
 Last updated: 20 Dec 2026 (TV Mode phone remote 3D UI and live Arena/Pro/Glass sync). Keep this file current: update it in the same PR as your change.
 
 ## TV Mode phone remote 3D UI — 20 Dec 2026

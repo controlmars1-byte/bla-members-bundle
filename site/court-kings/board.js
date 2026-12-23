@@ -3875,10 +3875,27 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   hydrateSessionCache();
 
+  // One request per endpoint at a time. A refresh that arrives while one is in
+  // flight runs once more after it, so no update is lost and replies stay in order.
+  const inFlight = new Map();
+  function refetch(path, apply, fail = () => {}) {
+    const running = inFlight.get(path);
+    if (running && Date.now() - running.at < 10_000) {
+      running.again = true;
+      return;
+    }
+    const job = { at: Date.now(), again: false };
+    inFlight.set(path, job);
+    apiJson(path).then(apply).catch(fail).finally(() => {
+      if (inFlight.get(path) !== job) return;
+      inFlight.delete(path);
+      if (job.again && !disposed) refetch(path, apply, fail);
+    });
+  }
+
   function loadAllData() {
     // Progressive independent fetches so slow NBA.com stats never block rendering the prop board
-    apiJson('court-kings/slate')
-      .then(slateRes => {
+    refetch('court-kings/slate', slateRes => {
         if (disposed) return;
         if (slateRes && typeof slateRes === 'object') {
           state.slate = slateRes;
@@ -3887,8 +3904,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         }
         state.loading = false;
         render();
-      })
-      .catch(err => {
+      }, err => {
         if (disposed) return;
         if (!state.slate?.props?.length) state.error = err?.message || 'Could not load Court Kings slate.';
         state.loading = false;
@@ -3928,8 +3944,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         }
       });
 
-    apiJson('court-kings/list')
-      .then(listRes => {
+    refetch('court-kings/list', listRes => {
         if (disposed) return;
         if (Array.isArray(listRes?.items) && listRes.items.length) {
           state.universalList = listRes.items;
@@ -3937,11 +3952,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           broadcastUniversalList();
           render();
         }
-      })
-      .catch(() => {});
+      }, () => {});
 
-    apiJson('home')
-      .then(homeRes => {
+    refetch('home', homeRes => {
         if (disposed || !homeRes?.sizing) return;
         if (typeof homeRes.sizing.available === 'number' && homeRes.sizing.available > 0) {
           state.bankroll = homeRes.sizing.available;
@@ -3957,17 +3970,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           localStorage.setItem('ck.unit.value.v1', JSON.stringify({ unit: state.unitStake, currency: state.currency || 'USD' }));
         } catch {}
         render();
-      })
-      .catch(() => {});
+      }, () => {});
 
-    apiJson('blt')
-      .then(bltRes => {
+    refetch('blt', bltRes => {
         if (disposed || !bltRes || typeof bltRes !== 'object') return;
         state.coinsEnabled = Boolean(bltRes.enabled);
         state.coinsAccount = bltRes.account || null;
         render();
-      })
-      .catch(() => {});
+      }, () => {});
   }
 
   async function handleSaveMulti() {
