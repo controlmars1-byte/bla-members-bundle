@@ -197,7 +197,8 @@
         <div class="text-[11px] text-emerald-200">${esc(meta)}</div>
       </div>`;
     }).join("");
-    const outcome = card.verifiedBoxScore ? "HIT" : outcomeOf(card);
+    const verified = card.verifiedBoxScore === daySixBox;
+    const outcome = verified ? "HIT" : outcomeOf(card);
     const kind = (card.legs || []).length > 1 ? " · 2-leg parlay" : "";
     const title = card.placeholder ? `Day ${card.day}` : `Day ${card.day || "—"} · ${card.date ? fmtDate(card.date) : "Published"} · ${outcome}${kind}`;
     const stats = [
@@ -211,8 +212,8 @@
       <div class="text-[11px] font-extrabold uppercase tracking-wider ${outcome === "HIT" ? "text-emerald-300" : "text-amber-200"}">${esc(title)}</div>
       ${stats ? `<div class="text-[12px] text-white mt-1">${esc(stats)}</div>` : (card.game ? `<div class="text-[12px] text-white mt-1">${esc(card.game)}</div>` : "")}
       <div class="mt-2 flex flex-col gap-1.5">${legs || (fallback ? `<div class="text-white">${esc(fallback)}</div>` : "")}</div>
-      ${card.verifiedBoxScore ? `<p class="text-emerald-300 font-bold mt-2" data-verified-box-score>${esc(card.verifiedBoxScore.text)}</p>
-      <p class="text-sm mt-1">Official box score only. No Coins settled. <a class="underline" href="${esc(card.verifiedBoxScore.source)}" target="_blank" rel="noopener noreferrer">NBA final box score</a></p>` : ""}
+      ${verified ? `<p class="text-emerald-300 font-bold mt-2" data-verified-box-score>${esc(daySixBox.text)}</p>
+      <p class="text-sm mt-1">Official box score only. No Coins settled. <a class="underline" href="${esc(daySixBox.source)}" target="_blank" rel="noopener noreferrer">NBA final box score</a></p>` : ""}
       ${card.note && card.note !== fallback ? `<p class="text-[11px] text-white mt-2">${esc(card.note)}</p>` : ""}
     </div>`;
   }

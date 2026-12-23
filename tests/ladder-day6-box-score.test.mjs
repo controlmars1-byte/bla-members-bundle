@@ -80,3 +80,16 @@ test("different pick, no exact event match, or guest visibility never claims the
   assert.doesNotMatch(r.days.innerHTML, /Shai|data-verified-box-score/);
   assert.equal(r.nodes.has("tiffany-verified-box-score"), false);
 });
+
+test("a look-alike box-score marker in API data cannot override the result or supply a link", async () => {
+  const official = ckOfficialLadderView();
+  const row = official.days[5];
+  row.legs[0].player = "Different Player";
+  row.verifiedBoxScore = { gameId: "0022600421", text: "Unverified imported label", source: "https://example.invalid/unverified" };
+  const r = render(immutable(official));
+  await r.window.CKChallengeLadder.refresh();
+  const day6 = r.days.innerHTML.split('data-ladder-day="6"')[1].split('data-ladder-day="7"')[0];
+  assert.match(day6, /data-outcome="PENDING"/);
+  assert.doesNotMatch(day6, /data-verified-box-score|Unverified imported label|example\.invalid/);
+  assert.equal(r.nodes.has("tiffany-verified-box-score"), false);
+});
