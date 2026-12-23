@@ -7104,3 +7104,14 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
     padding-inline: 8px;
   }
 }
+
+/* Desktop player pictures: true circles (owner request, 23 Dec 2026). Mobile keeps its current shape. */
+@media (min-width: 761px) {
+  html body :is(.cks-root,.cks-filters-portal) .cks-avatar,
+  html body :is(.cks-root,.cks-filters-portal) .cks-avatar-lg,
+  html body :is(.cks-root,.cks-filters-portal) .cks-avatar-sm,
+  html body :is(.cks-root,.cks-filters-portal) .cks-drawer-hero .cks-avatar-lg,
+  html body :is(.cks-root,.cks-filters-portal) .cks-avatar-img {
+    border-radius: 50% !important;
+  }
+}
