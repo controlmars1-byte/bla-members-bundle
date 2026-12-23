@@ -6915,6 +6915,12 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
   transform:rotate(-7deg); text-shadow:0 1px #fff0c3,0 3px #8f5b28,0 5px #164535,0 6px #4e8d68;
 }
 .cks-breakdown-royal .cks-breakdown-elite .cks-crown-ico { margin:0 0 2px; width:29px; height:19px; }
+/* Center the original Elite Props mural in its own mobile header row. */
+@media (max-width: 760px) {
+  .cks-drawer.cks-breakdown-royal.is-mobile-open .cks-breakdown-elite {
+    position:relative; top:auto; left:auto; width:max-content; margin:0 auto 4px;
+  }
+}
 html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-king-badge,
 html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-queen {
   display:inline-flex; align-items:center; gap:4px; color:#ffde8c; background:#473918;
