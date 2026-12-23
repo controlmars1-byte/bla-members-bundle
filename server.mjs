@@ -4781,9 +4781,15 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
   }
   if (route === "court-kings/scorecard") {
     const svc = await getCkSlateService();
-    const slate = await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }).catch(() => null);
-    const { getGradedScorecardFromKv } = await import("./site/court-kings/scorecard-server.mjs");
-    return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate: str(url.searchParams.get("date"), 16), slate, nowMs: now }));
+    const [{ getPlayerStats }, { getGradedScorecardFromKv }] = await Promise.all([
+      import("./site/court-kings/nba-stats-server.mjs"),
+      import("./site/court-kings/scorecard-server.mjs"),
+    ]);
+    const [slate, statsData] = await Promise.all([
+      svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }).catch(() => null),
+      getPlayerStats(kv2).catch(() => null),
+    ]);
+    return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate: str(url.searchParams.get("date"), 16), slate, statsData, nowMs: now }));
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
@@ -5156,8 +5162,13 @@ async function handle(req, deps) {
       const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
       if (force || now - (globalThis.__ckLastScorecardSyncAt || 0) >= 90_000) {
         globalThis.__ckLastScorecardSyncAt = now;
-        void import("./site/court-kings/scorecard-server.mjs")
-          .then(({ syncPregameScorecardToKv }) => syncPregameScorecardToKv({ kv: kv2, slate, nowMs: now }))
+        void Promise.all([
+          import("./site/court-kings/scorecard-server.mjs"),
+          import("./site/court-kings/nba-stats-server.mjs").then(mod => mod.getPlayerStats(kv2).catch(() => null)),
+        ])
+          .then(([{ syncPregameScorecardToKv }, statsData]) =>
+            syncPregameScorecardToKv({ kv: kv2, slate, statsData, nowMs: now })
+          )
           .catch(() => null);
       }
       return json2(200, slate);
@@ -5166,10 +5177,16 @@ async function handle(req, deps) {
       if (m !== "GET") return deny(405, "GET only");
       const svc = await getCkSlateService();
       const testerCards = await ckResearchCards(kv2, now);
-      const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: false }).catch(() => null);
-      const { getGradedScorecardFromKv } = await import("./site/court-kings/scorecard-server.mjs");
+      const [{ getGradedScorecardFromKv }, { getPlayerStats }] = await Promise.all([
+        import("./site/court-kings/scorecard-server.mjs"),
+        import("./site/court-kings/nba-stats-server.mjs"),
+      ]);
+      const [slate, statsData] = await Promise.all([
+        svc.buildSlate({ kv: kv2, testerCards, forceRefresh: false }).catch(() => null),
+        getPlayerStats(kv2).catch(() => null),
+      ]);
       const requestedDate = str(url.searchParams.get("date"), 16);
-      return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate, nowMs: now }));
+      return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate, statsData, nowMs: now }));
     }
     case "court-kings/list": {
       if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");

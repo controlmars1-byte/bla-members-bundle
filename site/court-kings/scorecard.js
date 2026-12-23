@@ -1,13 +1,22 @@
 // COURT KINGZ — Separate Postgame Prop Scorecard Page (Reachable from Court Kings without adding a main nav tab)
 // Displays pre-tip frozen qualifying props graded after the official final.
-// Default Hits view orders winners by highest original pregame score first with final stat beside saved line.
-// All Results retains hits, misses, pushes, voids, and pending grades with actual hit rate and counts.
+// Supports exclusive single-select dual filtering: Elite Props + ONE Signal at a time
+// (King Signal, Queen Alt Lines, Rebound Signal, Steal Signal, Block Signal).
 
-import { beginnerMarketLabel, getExperienceMode } from '../foundations/experience-mode.js';
+import { beginnerMarketLabel } from '../foundations/experience-mode.js';
 import { summarizeScorecard } from './top-group.mjs';
 
 const esc = val =>
   String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+const SIGNAL_CODES = Object.freeze(['King', 'Queen', 'Rebound', 'Steal', 'Block']);
+const SIGNAL_DISPLAY_NAMES = Object.freeze({
+  King: 'King Signal',
+  Queen: 'Queen Alt Lines',
+  Rebound: 'Rebound Signal',
+  Steal: 'Steal Signal',
+  Block: 'Block Signal',
+});
 
 function gradeBadgeMeta(grade, isBeginner) {
   switch (grade) {
@@ -31,6 +40,7 @@ export function renderPropScorecardHtml({
   tab = 'hits', // 'hits' | 'all'
   gradeFilter = 'all', // 'all' | 'hit' | 'miss' | 'push' | 'void' | 'pending'
   selectedDate = '',
+  selectedSignal = '', // '' | 'King' | 'Queen' | 'Rebound' | 'Steal' | 'Block'
   isBeginner = false,
 } = {}) {
   const data = scorecardData || {
@@ -39,15 +49,37 @@ export function renderPropScorecardHtml({
     hits: [],
     allResults: [],
     missingSnapshotGames: [],
+    signalsAvailable: false,
+    signalsBreakdown: {},
     summary: { total: 0, hits: 0, misses: 0, pushes: 0, voids: 0, pending: 0, decided: 0, hitRatePct: null },
   };
 
-  const allEntries = (Array.isArray(data.allResults) ? data.allResults : []).filter(
+  const overallAllEntries = (Array.isArray(data.allResults) ? data.allResults : []).filter(
     e => String(e?.side || '').toLowerCase() !== 'under'
   );
-  const hitEntries = (Array.isArray(data.hits) ? data.hits : allEntries.filter(e => e.grade === 'hit')).filter(
+  const overallHitEntries = (Array.isArray(data.hits) ? data.hits : overallAllEntries.filter(e => e.grade === 'hit')).filter(
     e => String(e?.side || '').toLowerCase() !== 'under'
   );
+  const overallSummary = summarizeScorecard(overallAllEntries);
+
+  const activeSignal =
+    SIGNAL_CODES.includes(selectedSignal) && data.signalsBreakdown?.[selectedSignal]?.available
+      ? selectedSignal
+      : '';
+  const activeSignalLabel = activeSignal ? SIGNAL_DISPLAY_NAMES[activeSignal] : '';
+  const activeBucket = activeSignal ? data.signalsBreakdown[activeSignal] : null;
+
+  const allEntries = activeBucket
+    ? (Array.isArray(activeBucket.allResults) ? activeBucket.allResults : []).filter(
+        e => String(e?.side || '').toLowerCase() !== 'under'
+      )
+    : overallAllEntries;
+  const hitEntries = activeBucket
+    ? (Array.isArray(activeBucket.hits) ? activeBucket.hits : allEntries.filter(e => e.grade === 'hit')).filter(
+        e => String(e?.side || '').toLowerCase() !== 'under'
+      )
+    : overallHitEntries;
+
   const summary = summarizeScorecard(allEntries);
   const groups = new Map();
   for (const row of allEntries) {
@@ -81,7 +113,7 @@ export function renderPropScorecardHtml({
       ? `${summary.hitRatePct.toFixed(1)}% (${summary.hits} Hit${summary.hits === 1 ? '' : 's'} / ${summary.decided} Decided)`
       : summary.pending > 0
         ? `Awaiting official finals (0 Decided · ${summary.pending} Pending)`
-        : summary.total ? 'No decisions (pushes or voids only)' : 'No pre-tip frozen props yet';
+        : summary.total ? 'No decisions (pushes or voids only)' : activeSignal ? `No frozen Elite + ${activeSignalLabel} props on this slate` : 'No pre-tip frozen props yet';
 
   return `
     <section class="cks-scorecard cks-neon-scorecard" data-testid="prop-scorecard-page" aria-labelledby="cks-sc-heading">
@@ -90,7 +122,6 @@ export function renderPropScorecardHtml({
           <button type="button" class="cks-btn cks-btn-sm" data-act="close-scorecard" data-testid="ck-back-to-board">
             ← Back to Court Kings
           </button>
-
         </div>
         <div class="cks-top-prop-results-heading cks-neon-mast">
           <h2 id="cks-sc-heading" class="cks-neon-sr">top-prop results</h2>
@@ -116,34 +147,67 @@ export function renderPropScorecardHtml({
       <p class="cks-sub" style="margin:0 0 12px;">
         ${
           isBeginner
-            ? 'Freezes qualifying Top-Group player targets before tip-off with their original pregame score, saved line, and green checks. Pregame scores are never recalculated after tip-off and missing snapshots are never backfilled.'
-            : 'Pre-tip frozen qualifying group audit. Ordered highest original pregame Court Kings Score first. Scores are research indicators (never win probabilities), are never recalculated post-tip, and missing historical snapshots are never invented.'
+            ? 'Freezes qualifying Top-Group player targets before tip-off with their original pregame score, saved line, and green checks. Tap any Signal below to filter Elite Props by that single Signal.'
+            : 'Pre-tip frozen Elite Props audit. Tap any Signal below to run a strict 2-filter intersection (Elite Props + 1 Signal). Scores are research indicators (never win probabilities), are never recalculated post-tip, and missing historical snapshots are never backfilled.'
         }
       </p>
 
       <!-- Actual Hit Rate & Complete Grade Counts Summary -->
       <section class="cks-neon-summary" aria-label="All Results Summary">
-        <h3>All Results Summary</h3>
-        <p>All Elite · Overall Record</p>
-      <div class="cks-sc-kpis" data-testid="ck-scorecard-summary">
-        <div class="cks-sc-kpi"><small>Total Props</small><strong data-testid="ck-sc-count-total">${summary.total}</strong></div>
-        <div class="cks-sc-kpi is-green"><small>Wins</small><strong data-testid="ck-sc-count-hits">${summary.hits}</strong></div>
-        <div class="cks-sc-kpi is-red"><small>Losses</small><strong data-testid="ck-sc-count-misses">${summary.misses}</strong></div>
-        <div class="cks-sc-kpi is-gold"><small>Hit Rate</small><strong data-testid="ck-scorecard-hitrate" aria-label="${esc(hitRateText)}">${summary.hitRatePct == null ? '—' : summary.hitRatePct.toFixed(1) + '%'}</strong></div>
-      </div>
-      <p class="cks-neon-audit"><span>Frozen Pre-Tip</span> · <span>Actual Hit Rate (Hits / Decided): ${esc(hitRateText)}</span> · Pushes / Voids: <span data-testid="ck-sc-count-pushes-voids">${summary.pushes}P · ${summary.voids}V</span> · Pending Finals: <span data-testid="ck-sc-count-pending">${summary.pending}</span></p>
-
+        <h3>${activeSignal ? `${esc(activeSignalLabel)} Summary` : 'All Results Summary'}</h3>
+        <p class="cks-neon-summary-sub">
+          <span>${activeSignal ? `Elite Props + ${esc(activeSignalLabel)} (${summary.total} of ${overallSummary.total} Elite)` : 'All Elite · Overall Record'}</span>
+          ${activeSignal ? `<button type="button" class="cks-btn cks-btn-sm cks-sc-clear-signal" data-act="scorecard-signal" data-signal="" data-testid="ck-scorecard-clear-signal">Show All Elite (${overallSummary.total}) ✕</button>` : ''}
+        </p>
+        <div class="cks-sc-kpis" data-testid="ck-scorecard-summary">
+          <div class="cks-sc-kpi"><small>Total Props</small><strong data-testid="ck-sc-count-total">${summary.total}</strong></div>
+          <div class="cks-sc-kpi is-green"><small>Wins</small><strong data-testid="ck-sc-count-hits">${summary.hits}</strong></div>
+          <div class="cks-sc-kpi is-red"><small>Losses</small><strong data-testid="ck-sc-count-misses">${summary.misses}</strong></div>
+          <div class="cks-sc-kpi is-gold"><small>Hit Rate</small><strong data-testid="ck-scorecard-hitrate" aria-label="${esc(hitRateText)}">${summary.hitRatePct == null ? '—' : summary.hitRatePct.toFixed(1) + '%'}</strong></div>
+        </div>
+        <p class="cks-neon-audit"><span>Frozen Pre-Tip</span> · <span>Actual Hit Rate (Hits / Decided): ${esc(hitRateText)}</span> · Pushes / Voids: <span data-testid="ck-sc-count-pushes-voids">${summary.pushes}P · ${summary.voids}V</span> · Pending Finals: <span data-testid="ck-sc-count-pending">${summary.pending}</span></p>
       </section>
 
-      <section class="cks-neon-signals" aria-label="Individual signal results">
-        ${['King', 'Queen', 'Rebound', 'Steal', 'Block'].map((signal, i) => `
-          <details class="cks-neon-signal" name="ck-scorecard-signal" ${i === 0 ? 'open' : ''}>
-            <summary>
+      <section class="cks-neon-signals" aria-label="Individual signal results" data-testid="ck-scorecard-signals">
+        ${SIGNAL_CODES.map(signal => {
+          const dispName = SIGNAL_DISPLAY_NAMES[signal];
+          const bucket = data.signalsBreakdown?.[signal];
+          const isAvail = Boolean(bucket?.available);
+          const s = bucket?.summary || { total: 0, hits: 0, misses: 0, pending: 0, decided: 0, hitRatePct: null };
+          const isOn = activeSignal === signal;
+          if (!isAvail) {
+            return `
+              <div class="cks-neon-signal is-unavailable" data-signal="${esc(signal)}" data-testid="ck-scorecard-signal-${esc(signal.toLowerCase())}">
+                <div class="cks-neon-signal-row">
+                  <img src="/court-kings/scorecard-art/${signal}-Signal-Scorecard.webp" alt="" width="1728" height="576" loading="lazy">
+                  <span><strong>${esc(dispName)}</strong><small>Wins: — · Losses: — · Hit rate: —</small><small>No saved breakdown</small></span>
+                </div>
+              </div>
+            `;
+          }
+          const rateTxt = s.hitRatePct != null ? `${s.hitRatePct.toFixed(1)}%` : s.pending > 0 ? `${s.pending} pending` : '—';
+          const subLine =
+            signal === 'Queen'
+              ? `Elite Props + ~30% Alt Lines (${s.total} frozen)${isOn ? ' · Active filter' : ' · Tap to view'}`
+              : `Elite Props + ${dispName} (${s.total} frozen)${isOn ? ' · Active filter' : ' · Tap to view'}`;
+          return `
+            <button
+              type="button"
+              class="cks-neon-signal cks-neon-signal-btn ${isOn ? 'is-active' : ''}"
+              data-act="scorecard-signal"
+              data-signal="${esc(signal)}"
+              data-testid="ck-scorecard-signal-${esc(signal.toLowerCase())}"
+              aria-pressed="${isOn}"
+            >
               <img src="/court-kings/scorecard-art/${signal}-Signal-Scorecard.webp" alt="" width="1728" height="576" loading="lazy">
-              <span><strong>${signal} Signal</strong><small>Wins: — · Losses: — · Hit rate: —</small><small>No saved breakdown</small></span>
-            </summary>
-          </details>
-        `).join('')}
+              <span>
+                <strong>${esc(dispName)}</strong>
+                <small>Props: ${s.total} · Wins: ${s.hits} · Losses: ${s.misses} · Hit rate: ${esc(rateTxt)}</small>
+                <small>${esc(subLine)}</small>
+              </span>
+            </button>
+          `;
+        }).join('')}
       </section>
 
       ${Array.isArray(data.missingSnapshotGames) && data.missingSnapshotGames.length ? `
@@ -155,7 +219,7 @@ export function renderPropScorecardHtml({
 
       ${!loading && !error && markets.length ? `
         <details class="cks-card-box" open>
-          <summary style="cursor:pointer"><strong>Overs by market · full slate</strong></summary>
+          <summary style="cursor:pointer"><strong>${activeSignal ? `Overs by market · ${esc(activeSignalLabel)}` : 'Overs by market · full slate'}</strong></summary>
           <p>Sorted by hits. Hit rate uses hits and misses only. Small samples can be misleading.</p>
           <div class="cks-sc-kpis">
             ${markets.map(m => `<div>
@@ -225,16 +289,20 @@ export function renderPropScorecardHtml({
         <div class="cks-card-box" data-testid="ck-scorecard-empty">
           <p style="margin:0 0 6px;font-weight:700;">
             ${
-              tab === 'hits' && summary.total > 0
-                ? 'No official final Hits recorded yet for this frozen pregame group.'
-                : 'No pre-tip frozen qualifying props for this date.'
+              activeSignal && summary.total === 0
+                ? `No frozen props matched Elite Props + ${esc(activeSignalLabel)} on this slate.`
+                : tab === 'hits' && summary.total > 0
+                  ? 'No official final Hits recorded yet for this frozen pregame group.'
+                  : 'No pre-tip frozen qualifying props for this date.'
             }
           </p>
           <p class="cks-sub" style="margin:0;">
             ${
-              tab === 'hits' && summary.total > 0
-                ? `Switch to All Results (${summary.total}) to inspect pending games, misses, pushes, and voids with their preserved pregame scores.`
-                : 'Qualifying Top-Group props are frozen automatically before tip-off as upcoming NBA slates post. Past games without a pre-tip snapshot are never backfilled.'
+              activeSignal && summary.total === 0
+                ? `Tap "Show All Elite (${overallSummary.total})" above or choose another Signal tab.`
+                : tab === 'hits' && summary.total > 0
+                  ? `Switch to All Results (${summary.total}) to inspect pending games, misses, pushes, and voids with their preserved pregame scores.`
+                  : 'Qualifying Top-Group props are frozen automatically before tip-off as upcoming NBA slates post. Past games without a pre-tip snapshot are never backfilled.'
             }
           </p>
         </div>
@@ -254,6 +322,7 @@ export function renderPropScorecardHtml({
                     ? 'Final: Void / DNP'
                     : 'Final: Pending';
               const checks = Array.isArray(row.passedChecks) ? row.passedChecks : [];
+              const rowSignals = Array.isArray(row.signals) ? row.signals : [];
               const scoreText =
                 typeof row.originalScore === 'number'
                   ? row.originalScore.toFixed(1)
@@ -277,13 +346,14 @@ export function renderPropScorecardHtml({
                       </div>
                       <div class="cks-sc-line-compare" data-testid="ck-scorecard-line-final">
                         <span class="cks-sc-saved-line">
-                          Saved Line: <b class="${row.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${sideText} ${row.line}</b> ${esc(marketText)}
+                          ${row.isQueenAltLine ? 'Saved Alt Line' : 'Saved Line'}: <b class="${row.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${sideText} ${row.line}</b> ${esc(marketText)}${row.isQueenAltLine && Number.isFinite(row.openingLine) ? ` <small class="cks-neu">(Opening ${row.openingLine}${row.americanOdds ? ' · ' + esc(row.americanOdds) : ''})</small>` : ''}
                         </span>
                         <span class="cks-sc-final-stat ${row.grade === 'hit' ? 'cks-pos' : row.grade === 'miss' ? 'cks-neg' : 'cks-neu'}">
                           <b>${esc(finalText)}</b>
                         </span>
                       </div>
                       <div class="cks-sc-checks">
+                        ${rowSignals.map(sig => `<span class="cks-sc-check-pill is-sig">♛ ${esc(SIGNAL_DISPLAY_NAMES[sig] || sig)}</span>`).join('')}
                         ${checks.map(chk => `<span class="cks-sc-check-pill">✓ ${esc(chk)}</span>`).join('')}
                         <span class="cks-neu" style="font-size:0.76rem;">Frozen pre-tip</span>
                       </div>

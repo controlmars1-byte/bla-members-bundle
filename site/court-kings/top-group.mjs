@@ -335,9 +335,19 @@ export function formatEtSlateDate(ms = Date.now()) {
  * 2. Never mutates or recalculates `originalScore`, `line`, `side`, or `passedChecks` of an already-frozen game after tip-off.
  * 3. Deduplicates deterministically by `snapshotKey` so repeated refreshes never duplicate entries.
  */
+const SIGNAL_ORDER = Object.freeze(['King', 'Queen', 'Rebound', 'Steal', 'Block']);
+const SIGNAL_TITLE = Object.freeze({
+  King: 'King Signal',
+  Queen: 'Queen Alt Lines',
+  Rebound: 'Rebound Signal',
+  Steal: 'Steal Signal',
+  Block: 'Block Signal',
+});
+
 export function freezePregameQualifyingProps({
   existingStore = null,
   slate = null,
+  signalEvaluation = null,
   nowMs = Date.now(),
   gameStatesByKey = null, // optional Map<gameKey, 'pre' | 'in' | 'post'>
 } = {}) {
@@ -355,6 +365,7 @@ export function freezePregameQualifyingProps({
     return {
       slateDate: existingStore?.slateDate || formatEtSlateDate(nowMs),
       updatedAt: existingStore?.updatedAt || new Date(nowMs).toISOString(),
+      signalsEvaluated: Boolean(existingStore?.signalsEvaluated),
       entries: sortScorecardEntries([...entriesByKey.values()]),
       missingSnapshotGames: [...missingSnapshotGames],
     };
@@ -374,6 +385,8 @@ export function freezePregameQualifyingProps({
   for (const e of entriesByKey.values()) {
     if (e.gameKey) frozenGames.add(e.gameKey);
   }
+
+  let sawPreTipSignalEval = Boolean(existingStore?.signalsEvaluated);
 
   for (const row of allRanked) {
     const gameKey = String(row.gameKey || row.game || '').trim().toUpperCase();
@@ -408,11 +421,38 @@ export function freezePregameQualifyingProps({
       continue;
     }
 
+    const priorEntry = entriesByKey.get(snapKey);
+    let signalsEvaluated = false;
+    let signals = [];
+    let queenAltLine = row.queenAltLine || priorEntry?.queenAltLine || null;
+
+    if (signalEvaluation?.evaluated === true && signalEvaluation.idsBySignal instanceof Map) {
+      signalsEvaluated = true;
+      sawPreTipSignalEval = true;
+      signals = SIGNAL_ORDER.filter(sig => {
+        const set = signalEvaluation.idsBySignal.get(sig);
+        return set?.has(row.id) || set?.has(snapKey);
+      });
+      const evalAlt =
+        (row.id && signalEvaluation.queenAltByPropId?.get(row.id)) ||
+        signalEvaluation.queenAltByPropId?.get(snapKey) ||
+        null;
+      if (evalAlt) queenAltLine = evalAlt;
+    } else if (Array.isArray(row.signals)) {
+      signalsEvaluated = row.signalsEvaluated !== false;
+      if (signalsEvaluated) sawPreTipSignalEval = true;
+      signals = SIGNAL_ORDER.filter(sig => row.signals.includes(sig));
+    } else if (priorEntry?.signalsEvaluated === true) {
+      signalsEvaluated = true;
+      sawPreTipSignalEval = true;
+      signals = Array.isArray(priorEntry.signals) ? [...priorEntry.signals] : [];
+    }
+
     const meta = ckMarketMeta(row.market);
     const frozenRecord = {
       snapshotKey: snapKey,
       id: row.id || snapKey,
-      frozenAt: entriesByKey.get(snapKey)?.frozenAt || new Date(nowMs).toISOString(),
+      frozenAt: priorEntry?.frozenAt || new Date(nowMs).toISOString(),
       player: row.player,
       playerKey: row.playerKey || cleanPlayerKey(row.player),
       team: row.team || '',
@@ -432,6 +472,9 @@ export function freezePregameQualifyingProps({
       originalRawScore: row.rawScore,
       ruleFamily: qual.ruleFamily,
       passedChecks: qual.passedChecks,
+      signalsEvaluated,
+      signals,
+      queenAltLine,
       greenIndicators: {
         matchupGreen: qual.matchupGreen,
         shotZonesGreen: qual.shotZonesGreen,
@@ -461,6 +504,7 @@ export function freezePregameQualifyingProps({
   return {
     slateDate: existingStore?.slateDate || formatEtSlateDate(nowMs),
     updatedAt: new Date(nowMs).toISOString(),
+    signalsEvaluated: sawPreTipSignalEval,
     entries: sortScorecardEntries([...entriesByKey.values()]),
     missingSnapshotGames: [...missingSnapshotGames],
   };
@@ -507,133 +551,176 @@ export function sortScorecardEntries(entries) {
   });
 }
 
+function gradeOneScorecardEntry(entry, finalsByGame, { useQueenAlt = false } = {}) {
+  const preservedScore = entry.originalScore;
+  const preservedRawScore = entry.originalRawScore;
+  const alt = useQueenAlt && entry?.queenAltLine && Number.isFinite(entry.queenAltLine.line) ? entry.queenAltLine : null;
+  const targetLine = alt ? alt.line : entry.line;
+  const altProps = alt
+    ? {
+        openingLine: entry.line,
+        line: alt.line,
+        isQueenAltLine: true,
+        queenReductionPct: alt.reductionPct ?? null,
+        americanOdds: alt.americanOdds || entry.americanOdds || null,
+        decimalOdds: alt.decimalOdds ?? entry.decimalOdds ?? null,
+        bookmaker: alt.bookmaker || entry.bookmaker || null,
+      }
+    : {};
+
+  const gameResult =
+    (entry.espnGameId && finalsByGame.get(String(entry.espnGameId))) ||
+    (entry.gameKey && finalsByGame.get(String(entry.gameKey).toUpperCase())) ||
+    null;
+
+  if (!gameResult) {
+    return {
+      ...entry,
+      ...altProps,
+      originalScore: preservedScore,
+      originalRawScore: preservedRawScore,
+      grade: 'pending',
+      finalStat: null,
+      finalScoreLabel: null,
+      gradeNote: 'Awaiting official final',
+    };
+  }
+
+  if (gameResult.voidedGame === true) {
+    return {
+      ...entry,
+      ...altProps,
+      originalScore: preservedScore,
+      originalRawScore: preservedRawScore,
+      grade: 'void',
+      finalStat: null,
+      finalScoreLabel: gameResult.finalScoreLabel || 'Postponed / Void',
+      gradeNote: 'Game postponed or cancelled',
+    };
+  }
+
+  if (gameResult.officialFinal !== true) {
+    return {
+      ...entry,
+      ...altProps,
+      originalScore: preservedScore,
+      originalRawScore: preservedRawScore,
+      grade: 'pending',
+      finalStat: null,
+      finalScoreLabel: gameResult.finalScoreLabel || 'In progress',
+      gradeNote: 'Waiting for official final',
+    };
+  }
+
+  const pKey = entry.playerKey || cleanPlayerKey(entry.player);
+  const playerBox =
+    (entry.espnPlayerId && gameResult.playersById?.get(String(entry.espnPlayerId))) ||
+    gameResult.playersByKey?.get(pKey) ||
+    null;
+
+  if (!playerBox || playerBox.didNotPlay === true || playerBox.played === false) {
+    return {
+      ...entry,
+      ...altProps,
+      originalScore: preservedScore,
+      originalRawScore: preservedRawScore,
+      grade: 'void',
+      finalStat: null,
+      finalScoreLabel: gameResult.finalScoreLabel || 'Official Final',
+      gradeNote: 'Did not play (Void)',
+    };
+  }
+
+  const finalStat = extractBoxStatForMarket(entry.market, playerBox);
+  if (finalStat === null) {
+    return {
+      ...entry,
+      ...altProps,
+      originalScore: preservedScore,
+      originalRawScore: preservedRawScore,
+      grade: 'pending',
+      finalStat: null,
+      finalScoreLabel: gameResult.finalScoreLabel || 'Official Final',
+      gradeNote: 'Official stat pending verification',
+    };
+  }
+
+  let grade = 'miss';
+  if (finalStat === targetLine) {
+    grade = 'push';
+  } else if (
+    (entry.side === 'over' && finalStat > targetLine) ||
+    (entry.side === 'under' && finalStat < targetLine)
+  ) {
+    grade = 'hit';
+  }
+
+  return {
+    ...entry,
+    ...altProps,
+    originalScore: preservedScore,
+    originalRawScore: preservedRawScore,
+    grade,
+    finalStat,
+    minutesPlayed: typeof playerBox.minutes === 'number' ? round1(playerBox.minutes) : null,
+    finalScoreLabel: gameResult.finalScoreLabel || 'Official Final',
+    gradeNote:
+      grade === 'hit'
+        ? 'Official Final · Hit'
+        : grade === 'miss'
+          ? 'Official Final · Miss'
+          : 'Official Final · Push',
+  };
+}
+
 /**
  * Grades a frozen pregame snapshot strictly against official final box scores WITHOUT modifying `originalScore`.
- *
- * `finalsByGame` maps `gameKey` (or `espnGameId`) -> {
- *   officialFinal: boolean,
- *   voidedGame?: boolean,
- *   finalScoreLabel?: string, // e.g. 'DEN 114 · LAL 108 (Final)'
- *   playersByKey: Map<playerKey, { played: boolean, minutes: number, pts, reb, ast, fg3m, fgm, stl, blk }>
- *   playersById?: Map<espnPlayerId, ...>
- * }
  */
 export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
   const rawEntries = (Array.isArray(storeDoc?.entries) ? storeDoc.entries : []).filter(
     e => String(e?.side || '').toLowerCase() !== 'under'
   );
-  const graded = rawEntries.map(entry => {
-    // Freeze invariant: copy originalScore & line & side verbatim, never recalculate!
-    const preservedScore = entry.originalScore;
-    const preservedRawScore = entry.originalRawScore;
-
-    const gameResult =
-      (entry.espnGameId && finalsByGame.get(String(entry.espnGameId))) ||
-      (entry.gameKey && finalsByGame.get(String(entry.gameKey).toUpperCase())) ||
-      null;
-
-    if (!gameResult) {
-      return {
-        ...entry,
-        originalScore: preservedScore,
-        originalRawScore: preservedRawScore,
-        grade: 'pending',
-        finalStat: null,
-        finalScoreLabel: null,
-        gradeNote: 'Awaiting official final',
-      };
-    }
-
-    if (gameResult.voidedGame === true) {
-      return {
-        ...entry,
-        originalScore: preservedScore,
-        originalRawScore: preservedRawScore,
-        grade: 'void',
-        finalStat: null,
-        finalScoreLabel: gameResult.finalScoreLabel || 'Postponed / Void',
-        gradeNote: 'Game postponed or cancelled',
-      };
-    }
-
-    if (gameResult.officialFinal !== true) {
-      return {
-        ...entry,
-        originalScore: preservedScore,
-        originalRawScore: preservedRawScore,
-        grade: 'pending',
-        finalStat: null,
-        finalScoreLabel: gameResult.finalScoreLabel || 'In progress',
-        gradeNote: 'Waiting for official final',
-      };
-    }
-
-    const pKey = entry.playerKey || cleanPlayerKey(entry.player);
-    const playerBox =
-      (entry.espnPlayerId && gameResult.playersById?.get(String(entry.espnPlayerId))) ||
-      gameResult.playersByKey?.get(pKey) ||
-      null;
-
-    if (!playerBox || playerBox.didNotPlay === true || playerBox.played === false) {
-      return {
-        ...entry,
-        originalScore: preservedScore,
-        originalRawScore: preservedRawScore,
-        grade: 'void',
-        finalStat: null,
-        finalScoreLabel: gameResult.finalScoreLabel || 'Official Final',
-        gradeNote: 'Did not play (Void)',
-      };
-    }
-
-    const finalStat = extractBoxStatForMarket(entry.market, playerBox);
-    if (finalStat === null) {
-      return {
-        ...entry,
-        originalScore: preservedScore,
-        originalRawScore: preservedRawScore,
-        grade: 'pending',
-        finalStat: null,
-        finalScoreLabel: gameResult.finalScoreLabel || 'Official Final',
-        gradeNote: 'Official stat pending verification',
-      };
-    }
-
-    let grade = 'miss';
-    if (finalStat === entry.line) {
-      grade = 'push';
-    } else if (
-      (entry.side === 'over' && finalStat > entry.line) ||
-      (entry.side === 'under' && finalStat < entry.line)
-    ) {
-      grade = 'hit';
-    }
-
-    return {
-      ...entry,
-      originalScore: preservedScore,
-      originalRawScore: preservedRawScore,
-      grade,
-      finalStat,
-      minutesPlayed: typeof playerBox.minutes === 'number' ? round1(playerBox.minutes) : null,
-      finalScoreLabel: gameResult.finalScoreLabel || 'Official Final',
-      gradeNote:
-        grade === 'hit'
-          ? 'Official Final · Hit'
-          : grade === 'miss'
-            ? 'Official Final · Miss'
-            : 'Official Final · Push',
-    };
-  });
-
+  const graded = rawEntries.map(entry => gradeOneScorecardEntry(entry, finalsByGame, { useQueenAlt: false }));
   const orderedAll = sortScorecardEntries(graded);
   const hitsOnly = orderedAll.filter(e => e.grade === 'hit');
   const summary = summarizeScorecard(orderedAll);
+
+  const evaluatedRaw = rawEntries.filter(e => e?.signalsEvaluated === true);
+  const signalsAvailable = rawEntries.length > 0 ? evaluatedRaw.length > 0 : Boolean(storeDoc?.signalsEvaluated === true);
+  const signalsBreakdown = {};
+
+  for (const sig of SIGNAL_ORDER) {
+    if (!signalsAvailable) {
+      signalsBreakdown[sig] = {
+        available: false,
+        signal: sig,
+        label: SIGNAL_TITLE[sig],
+        summary: summarizeScorecard([]),
+        hits: [],
+        allResults: [],
+      };
+      continue;
+    }
+    const matchedRaw = evaluatedRaw.filter(e => Array.isArray(e.signals) && e.signals.includes(sig));
+    const gradedSig = sortScorecardEntries(
+      matchedRaw.map(e => gradeOneScorecardEntry(e, finalsByGame, { useQueenAlt: sig === 'Queen' }))
+    );
+    signalsBreakdown[sig] = {
+      available: true,
+      signal: sig,
+      label: SIGNAL_TITLE[sig],
+      summary: summarizeScorecard(gradedSig),
+      hits: gradedSig.filter(e => e.grade === 'hit'),
+      allResults: gradedSig,
+    };
+  }
 
   return {
     slateDate: storeDoc?.slateDate || null,
     updatedAt: storeDoc?.updatedAt || null,
     missingSnapshotGames: Array.isArray(storeDoc?.missingSnapshotGames) ? storeDoc.missingSnapshotGames : [],
+    signalsAvailable,
+    signalsBreakdown,
     hits: hitsOnly,
     allResults: orderedAll,
     summary,

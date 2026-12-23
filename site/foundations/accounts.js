@@ -11,10 +11,11 @@
 
   const $ = (sel, root) => (root || document).querySelector(sel);
 
-  function cookieJson(path, method, body) {
+  function cookieJson(path, method, body, keepalive) {
     return fetch(path, {
       method: method || "GET",
       credentials: "same-origin",
+      keepalive: !!keepalive,
       headers: body ? { "content-type": "application/json" } : {},
       body: body ? JSON.stringify(body) : undefined,
     }).then(async (r) => {
@@ -36,12 +37,15 @@
     return out;
   }
 
-  function applyState(state) {
+  const KEEP_LOCAL_THEME = new Set(["npb.mb.style", "npb.ck.theme", "npb.mb.palette"]);
+
+  function applyState(state, preserveLocalTheme) {
     if (!state || typeof state !== "object") return;
     applying = true;
     try {
       for (const [key, val] of Object.entries(state)) {
         if (!STATE_PREFIX.test(key) || SKIP_KEY.test(key)) continue;
+        if (preserveLocalTheme && KEEP_LOCAL_THEME.has(key) && localStorage.getItem(key) !== null) continue;
         localStorage.setItem(key, typeof val === "string" ? val : JSON.stringify(val));
       }
     } catch (e) {}
@@ -64,15 +68,19 @@
     return missing;
   }
 
-  async function saveState() {
+  async function saveState(keepalive) {
     if (!session || applying) return;
-    await cookieJson("/api/account/state", "PUT", { state: collectState() });
+    await cookieJson("/api/account/state", "PUT", { state: collectState() }, keepalive);
   }
 
-  function scheduleSave() {
+  function scheduleSave(immediateKey) {
     if (!session || applying) return;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { saveState().catch(() => {}); }, 400);
+    if (immediateKey && KEEP_LOCAL_THEME.has(immediateKey)) {
+      saveState(true).catch(() => {});
+      return;
+    }
+    saveTimer = setTimeout(() => { saveState(false).catch(() => {}); }, 400);
   }
 
   function hookStorage() {
@@ -82,11 +90,11 @@
     const removeItem = proto.removeItem;
     proto.setItem = function (key, value) {
       setItem.call(this, key, value);
-      if (this === localStorage) scheduleSave();
+      if (this === localStorage) scheduleSave(key);
     };
     proto.removeItem = function (key) {
       removeItem.call(this, key);
-      if (this === localStorage) scheduleSave();
+      if (this === localStorage) scheduleSave(key);
     };
     proto.__ckAccountsHooked = true;
   }
@@ -255,7 +263,7 @@
     const local = readSnap();
     const got = await cookieJson("/api/account/state");
     const server = got.ok ? got.json.state || {} : {};
-    applyState(server);
+    applyState(server, true);
     const missing = missingLocalKeys(server, local);
     if (Object.keys(missing).length) {
       const bar = $("#ck-accounts-sync");
