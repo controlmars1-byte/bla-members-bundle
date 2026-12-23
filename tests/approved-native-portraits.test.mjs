@@ -161,8 +161,9 @@ for(const i of document.images)i.loading='eager';
       assert.equal(v.native,true,p.nba);
       assert.equal(v.src,p.path);
       assert.equal(box.width,box.height,p.nba);
+      // Desktop pictures are circles (owner decision, 23 Dec 2026); phone keeps the 20 Dec rounded boxes.
       assert.deepEqual([v.bg,v.border,v.borderColor,v.borderStyle,v.radius,v.clip,v.filter],
-        ['rgb(28, 81, 63)','2px','rgb(11, 13, 18)','solid','22%',`inset(${p.clip}%)`,'none'],p.nba);
+        ['rgb(28, 81, 63)','2px','rgb(11, 13, 18)','solid',kind==='desktop'?'50%':'22%',`inset(${p.clip}%)`,'none'],p.nba);
       assert.ok(v.imgWidth>=256);
       assert.equal(v.crown,renderStarCrown(rows[i])?1:0,'preserves existing crown '+p.nba);
       const asset=PNG.sync.read(await art(p));
