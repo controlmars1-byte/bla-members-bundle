@@ -168,7 +168,10 @@ html.ck-member-signed-in header nav a[data-nav="home"] { display: none !importan
   white-space: nowrap;
   flex: none;
 }
-.ck-page-brand img { width: 34px; height: 34px; object-fit: contain; }
+.ck-page-brand img,
+.ck-public-brand img,
+.ck-site-brand img,
+.mb-top .ck-logo { width: auto !important; height: 38px !important; max-width: 64px; object-fit: contain; }
 .ck-nav-actions,
 .ck-public-actions,
 .ck-site-actions,

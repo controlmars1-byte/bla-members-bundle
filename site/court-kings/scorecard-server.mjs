@@ -8,6 +8,7 @@ import {
   freezePregameQualifyingProps,
   gradeScorecardSnapshot,
 } from './top-group.mjs';
+import { evaluatePreTipSignalSets } from './scorecard-signals.mjs';
 
 const SCORECARD_KEY_PREFIX = 'court-kings/scorecard/v1/';
 const SCORECARD_INDEX_KEY = 'court-kings/scorecard/v1/index';
@@ -195,8 +196,12 @@ export async function resolveOfficialFinalsForDate(slateDate, { fetchImpl = glob
   return finals;
 }
 
-export async function syncPregameScorecardToKv({ kv, slate, nowMs = Date.now() } = {}) {
+export async function syncPregameScorecardToKv({ kv, slate, statsData = null, nowMs = Date.now() } = {}) {
   if (!kv || !slate || !Array.isArray(slate.props)) return null;
+
+  const signalEvaluation = statsData
+    ? evaluatePreTipSignalSets({ slate, statsData, nowMs })
+    : null;
 
   // Group slate props by Eastern game date so multi-day slates freeze cleanly into their respective game dates
   const propsByDate = new Map();
@@ -220,6 +225,7 @@ export async function syncPregameScorecardToKv({ kv, slate, nowMs = Date.now() }
     const nextDoc = freezePregameQualifyingProps({
       existingStore: existing || { slateDate, entries: [], missingSnapshotGames: [] },
       slate: { ...slate, props: dateProps },
+      signalEvaluation,
       nowMs,
     });
     if (nextDoc.entries.length > 0 || existing) {
@@ -238,11 +244,12 @@ export async function getGradedScorecardFromKv({
   kv,
   requestedDate = '',
   slate = null,
+  statsData = null,
   fetchImpl = globalThis.fetch,
   nowMs = Date.now(),
 } = {}) {
   if (slate && Array.isArray(slate.props) && slate.props.length) {
-    await syncPregameScorecardToKv({ kv, slate, nowMs }).catch(() => null);
+    await syncPregameScorecardToKv({ kv, slate, statsData, nowMs }).catch(() => null);
   }
 
   const rawIndex = await kv.get(SCORECARD_INDEX_KEY);

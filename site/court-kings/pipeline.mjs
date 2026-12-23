@@ -4,6 +4,7 @@
 // Never invents stats, odds, or results: missing inputs stay null ("Unavailable" / neutral 50 baseline).
 
 import { CK_MARKETS, CK_ZONES, normalizeCkMarket, scorePropRow } from './scoring.mjs';
+import { findClosestQueenAltLine } from './queen-signal.mjs';
 
 const TEAM_ALIASES = Object.freeze({
   GS: 'GSW', NO: 'NOP', NY: 'NYK', SA: 'SAS', UTAH: 'UTA',
@@ -1053,22 +1054,52 @@ export function createCourtKingsSlateService({
     });
     const externalProps = propBatches.filter(Boolean).flat();
 
-    // Optional BALLDONTLIE /v2/odds/player_props overlay when ESPN props are absent (or in custom BDL tests)
-    if (!externalProps.length && apiKey) {
+    const hadEspnGameKeys = new Set(externalProps.map(p => p.gameKey).filter(Boolean));
+    const bdlAltOverMap = new Map();
+    const recordAltOver = (playerKey, gameKey, market, candidate) => {
+      if (!playerKey || !gameKey || !market || !candidate) return;
+      const k = `${playerKey}|${gameKey}|${market}`;
+      const arr = bdlAltOverMap.get(k) || [];
+      arr.push(candidate);
+      bdlAltOverMap.set(k, arr);
+    };
+
+    // BALLDONTLIE /v2/odds/player_props ingestion:
+    // Always collects alternate Over lines (over_under & milestone) for Queen Alt Lines (~30% reduction),
+    // and fills primary Over/Under board props for any game lacking ESPN main lines.
+    if (apiKey) {
       const bdlGamesJson = await bdlGet('/v1/games', [['dates[]', candidateDates[0]], ['dates[]', candidateDates[1]], ['per_page', '50']], apiKey);
-      const activePlayersJson = await bdlGet('/v1/players/active', [['per_page', '100']], apiKey);
       const bdlIdToPlayer = new Map();
-      for (const p of Array.isArray(activePlayersJson?.data) ? activePlayersJson.data : []) {
-        if (p?.id) {
-          bdlIdToPlayer.set(p.id, {
-            name: `${p.first_name || ''} ${p.last_name || ''}`.trim(),
-            team: normalizeTeamTri(p?.team?.abbreviation || ''),
-            position: posBucket(p.position || ''),
+      for (const meta of analytics?.playerMeta?.values?.() || []) {
+        if (meta?.bdlPlayerId && meta?.name) {
+          bdlIdToPlayer.set(meta.bdlPlayerId, {
+            name: meta.name,
+            team: meta.team || '',
+            position: meta.position || 'G',
           });
         }
       }
+      let cursor = null;
+      for (let pageIdx = 0; pageIdx < 6; pageIdx++) {
+        const params = [['per_page', '100']];
+        if (cursor) params.push(['cursor', String(cursor)]);
+        const activePlayersJson = await bdlGet('/v1/players/active', params, apiKey);
+        const list = Array.isArray(activePlayersJson?.data) ? activePlayersJson.data : [];
+        for (const p of list) {
+          if (p?.id) {
+            bdlIdToPlayer.set(p.id, {
+              name: `${p.first_name || ''} ${p.last_name || ''}`.trim(),
+              team: normalizeTeamTri(p?.team?.abbreviation || ''),
+              position: posBucket(p.position || ''),
+            });
+          }
+        }
+        const nextCursor = activePlayersJson?.meta?.next_cursor;
+        if (!nextCursor || !list.length) break;
+        cursor = nextCursor;
+      }
       const bdlCandidates = [];
-      for (const bg of Array.isArray(bdlGamesJson?.data) ? bdlGamesJson.data.slice(0, 6) : []) {
+      for (const bg of Array.isArray(bdlGamesJson?.data) ? bdlGamesJson.data.slice(0, 16) : []) {
         const away = normalizeTeamTri(bg?.visitor_team?.abbreviation || '');
         const home = normalizeTeamTri(bg?.home_team?.abbreviation || '');
         if (!away || !home || bg.postponed === true || bg.status_state === 'final') continue;
@@ -1094,35 +1125,84 @@ export function createCourtKingsSlateService({
       for (const res of bdlPropsResults) {
         if (!res) continue;
         const { bg, away, home, gameKey, eg, propsJson } = res;
+        const primaryByPlayerMkt = new Map();
         for (const item of Array.isArray(propsJson?.data) ? propsJson.data : []) {
           const mkt = BDL_PROP_MARKET_MAP[String(item?.prop_type || '').toLowerCase()];
-          const lineVal = Number(item?.line_value);
+          const rawLineVal = Number(item?.line_value);
           const pInfo = bdlIdToPlayer.get(item?.player_id);
-          if (!mkt || item?.market?.type !== 'over_under' || !Number.isFinite(lineVal) || !pInfo?.name) continue;
-          for (const [side, rawPrice] of [['over', item?.market?.over_odds], ['under', item?.market?.under_odds]]) {
-            const parsed = parseOddsPair(rawPrice);
-            if (!parsed.decimalOdds) continue;
-            externalProps.push({
-              id: `bdl-${bg.id}-${item.player_id}-${mkt}-${side}-${lineVal}`,
-              player: pInfo.name,
-              playerKey: cleanPlayerKey(pInfo.name),
-              team: pInfo.team,
-              position: pInfo.position,
-              game: `${away} @ ${home}`,
-              gameKey,
-              away,
-              home,
-              tipISO: eg?.tipISO || null,
-              espnGameId: eg?.espnGameId || null,
-              market: mkt,
-              side,
-              line: Math.round(lineVal * 10) / 10,
-              decimalOdds: parsed.decimalOdds,
-              americanOdds: parsed.americanOdds,
-              bookmaker: String(item.vendor || 'Sportsbook'),
-              source: `Live Slate · ${item.vendor || 'Sportsbook'}`,
-              coinEligible: false,
-            });
+          if (!mkt || !Number.isFinite(rawLineVal) || rawLineVal <= 0 || !pInfo?.name) continue;
+          const pKey = cleanPlayerKey(pInfo.name);
+          const mType = String(item?.market?.type || '').toLowerCase();
+          const vendor = String(item.vendor || 'Sportsbook');
+
+          if (mType === 'over_under') {
+            const line = Math.round(rawLineVal * 10) / 10;
+            const overParsed = parseOddsPair(item?.market?.over_odds);
+            if (overParsed.decimalOdds) {
+              recordAltOver(pKey, gameKey, mkt, {
+                line,
+                side: 'over',
+                decimalOdds: overParsed.decimalOdds,
+                americanOdds: overParsed.americanOdds,
+                bookmaker: vendor,
+                source: 'BALLDONTLIE',
+              });
+            }
+            if (!hadEspnGameKeys.has(gameKey)) {
+              const underParsed = parseOddsPair(item?.market?.under_odds);
+              const pmKey = `${item.player_id}|${mkt}`;
+              const dist = overParsed.decimalOdds ? Math.abs(overParsed.decimalOdds - 1.91) : 99;
+              const prev = primaryByPlayerMkt.get(pmKey);
+              if (!prev || dist < prev.dist) {
+                primaryByPlayerMkt.set(pmKey, { item, pInfo, pKey, mkt, line, vendor, overParsed, underParsed, dist });
+              }
+            }
+          } else if (mType === 'milestone') {
+            // Milestone N (e.g. 15+ points) equals Over (N - 0.5) when integer, or Over N.5 when half-point
+            const overLine = Number.isInteger(rawLineVal)
+              ? Math.round((rawLineVal - 0.5) * 10) / 10
+              : Math.round(rawLineVal * 10) / 10;
+            const mileParsed = parseOddsPair(item?.market?.odds ?? item?.market?.over_odds);
+            if (overLine > 0 && mileParsed.decimalOdds) {
+              recordAltOver(pKey, gameKey, mkt, {
+                line: overLine,
+                side: 'over',
+                decimalOdds: mileParsed.decimalOdds,
+                americanOdds: mileParsed.americanOdds,
+                bookmaker: vendor,
+                source: 'BALLDONTLIE',
+              });
+            }
+          }
+        }
+
+        if (!hadEspnGameKeys.has(gameKey)) {
+          for (const entry of primaryByPlayerMkt.values()) {
+            const { item, pInfo, pKey, mkt, line, vendor, overParsed, underParsed } = entry;
+            for (const [side, parsed] of [['over', overParsed], ['under', underParsed]]) {
+              if (!parsed?.decimalOdds) continue;
+              externalProps.push({
+                id: `bdl-${bg.id}-${item.player_id}-${mkt}-${side}-${line}`,
+                player: pInfo.name,
+                playerKey: pKey,
+                team: pInfo.team,
+                position: pInfo.position,
+                game: `${away} @ ${home}`,
+                gameKey,
+                away,
+                home,
+                tipISO: eg?.tipISO || null,
+                espnGameId: eg?.espnGameId || null,
+                market: mkt,
+                side,
+                line,
+                decimalOdds: parsed.decimalOdds,
+                americanOdds: parsed.americanOdds,
+                bookmaker: vendor,
+                source: `Live Slate · ${vendor}`,
+                coinEligible: false,
+              });
+            }
           }
         }
       }
@@ -1131,6 +1211,7 @@ export function createCourtKingsSlateService({
     return {
       games: activeEvents,
       externalProps,
+      bdlAltOverMap,
       analytics,
       rosters,
       fetchedAt: new Date(nowMs).toISOString(),
@@ -1153,6 +1234,7 @@ export function createCourtKingsSlateService({
           return cachedExternal || {
             games: [],
             externalProps: [],
+            bdlAltOverMap: new Map(),
             analytics: {
               teamPace: new Map(),
               dvpRanks: new Map(),
@@ -1190,11 +1272,36 @@ export function createCourtKingsSlateService({
     });
 
     const mergedMap = new Map();
+    const overAltPool = new Map();
+    if (ext.bdlAltOverMap instanceof Map) {
+      for (const [k, list] of ext.bdlAltOverMap.entries()) {
+        overAltPool.set(k, [...list]);
+      }
+    }
+    const pushAltPool = prop => {
+      if (!prop || prop.side !== 'over' || !Number.isFinite(prop.line) || !prop.decimalOdds) return;
+      const gKey = prop.gameKey || parseMatchupCode(prop.game || '')?.gameKey || prop.game || '';
+      if (!prop.playerKey || !gKey || !prop.market) return;
+      const k = `${prop.playerKey}|${gKey}|${prop.market}`;
+      const list = overAltPool.get(k) || [];
+      list.push({
+        line: prop.line,
+        side: 'over',
+        decimalOdds: prop.decimalOdds,
+        americanOdds: prop.americanOdds || null,
+        bookmaker: prop.bookmaker || null,
+        source: prop.source || 'Live Slate',
+      });
+      overAltPool.set(k, list);
+    };
+
     for (const c of siteCandidates) {
       const key = `${c.playerKey}|${c.gameKey || c.game}|${c.market}|${c.side}|${c.line}`;
       mergedMap.set(key, { ...c });
+      pushAltPool(c);
     }
     for (const ep of ext.externalProps || []) {
+      pushAltPool(ep);
       const key = `${ep.playerKey}|${ep.gameKey || ep.game}|${ep.market}|${ep.side}|${ep.line}`;
       if (mergedMap.has(key)) {
         const cur = mergedMap.get(key);
@@ -1354,6 +1461,16 @@ export function createCourtKingsSlateService({
         }));
       }
 
+      const altPoolKey = `${row.playerKey}|${gameKey}|${row.market}`;
+      const altCandidates = [
+        ...(overAltPool.get(altPoolKey) || []),
+        ...(Array.isArray(row.altLines) ? row.altLines : []),
+      ];
+      const queenAltLine =
+        row.side === 'over'
+          ? (row.queenAltLine || findClosestQueenAltLine(row.line, altCandidates) || null)
+          : null;
+
       const preScored = scorePropRow(
         {
           ...row,
@@ -1376,9 +1493,11 @@ export function createCourtKingsSlateService({
           paceL10,
           paceL5,
           logs,
+          queenAltLine,
         },
         { paceWindow: 10, includePace: true }
       );
+      if (queenAltLine && !preScored.queenAltLine) preScored.queenAltLine = queenAltLine;
       enrichedProps.push(preScored);
     }
 
