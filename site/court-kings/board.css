@@ -7160,3 +7160,9 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
 .cks-neon-scorecard .cks-sc-kpi small { display: block; font-size: clamp(.55rem, 2.4vw, .78rem); }
 .cks-neon-scorecard .cks-sc-kpi strong { display: block; }
 .cks-neon-scorecard [data-act="scorecard-step-date"]:disabled { opacity: .4; }
+
+
+/* The mobile Score Heat ruler keeps its single halfway reference. */
+.cks-root article.cks-mcard .cks-mobile-heat-bar > .cks-heat-tick[style="--tick:65%"][aria-hidden="true"] {
+  display: none;
+}
