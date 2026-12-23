@@ -27,16 +27,29 @@ export const SCORECARD_SIGNAL_LABELS = Object.freeze({
   Block: 'Block Signal',
 });
 
+const SIGNAL_MARKET_BY_STAT = Object.freeze({
+  REB: 'reb',
+  STL: 'stl',
+  BLK: 'blk',
+});
+
 export function selectStatLeaderSignal(rows, players, options, market) {
+  const statCode = String(market || '').toUpperCase();
+  const requiredMarket = SIGNAL_MARKET_BY_STAT[statCode];
+  if (!requiredMarket) return [];
   const elite = partitionPregameTopGroup(rows, { ...options, pinByDefault: false }).pinned;
-  const leaders = new Set(computeSeasonLeaders(players, market).map(p => p.id));
+  const leaders = new Set(computeSeasonLeaders(players, statCode).map(p => p.id));
   const best = new Map();
   for (const row of elite) {
+    if (normalizeCkMarket(row?.market) !== requiredMarket) continue;
     const ns = row.nbaStats;
+    const tg = row.topGroup;
     if (
-      !row.topGroup.shotZonesGreen ||
+      !tg?.qualifies ||
+      !tg.matchupGreen ||
+      !tg.rankGreen ||
       !leaders.has(ns?.nbaPlayerId) ||
-      !Number.isFinite(ns.seasonMpg) ||
+      !Number.isFinite(ns?.seasonMpg) ||
       ns.seasonMpg < 28
     ) {
       continue;

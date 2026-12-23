@@ -2241,7 +2241,13 @@ async function ckResearchCards(store, now, includeExpired = false) {
 let ckSlateServicePromise = null;
 async function getCkSlateService() {
   if (!ckSlateServicePromise) {
-    ckSlateServicePromise = import("./site/court-kings/pipeline.mjs").then(m => m.createCourtKingsSlateService());
+    ckSlateServicePromise = import("./site/court-kings/pipeline.mjs").then(m =>
+      m.createCourtKingsSlateService({
+        onAltLinesUpdated: () => {
+          try { ckBumpLive("props"); } catch {}
+        },
+      })
+    );
   }
   return ckSlateServicePromise;
 }

@@ -565,6 +565,7 @@ export function createCourtKingsSlateService({
   ttlMs = 15 * 60 * 1000,
   analyticsTtlMs = 45 * 60 * 1000,
   rosterTtlMs = 30 * 60 * 1000,
+  onAltLinesUpdated = () => {},
 } = {}) {
   let cachedExternal = null;
   let cachedExternalAt = 0;
@@ -577,6 +578,22 @@ export function createCourtKingsSlateService({
   const completedGameCache = new Map(); // eventId -> parsed completed game analytics object
   const propSnapshotByGame = new Map(); // gameKey -> last seen active props while game !== post
 
+  // Persistent rate-gated BALLDONTLIE alternate-line caches (autopilot hydration without HTTP 429 bursts)
+  const bdlPlayersByIdCache = new Map(); // bdlPlayerId -> { name, team, position }
+  let bdlPlayersCachedAt = 0;
+  const bdlAltOverByGameKey = new Map(); // gameKey -> Map<playerKey|gameKey|market, candidate[]>
+  const bdlGameHydratedAt = new Map(); // bdlGameId -> timestamp
+  let bdlAutopilotInflight = null;
+  let lastBdlOddsStatus = null;
+
+  const sleepUnref = ms =>
+    ms <= 0
+      ? Promise.resolve()
+      : new Promise(resolve => {
+          const timer = setTimeout(resolve, ms);
+          timer.unref?.();
+        });
+
   async function fetchJsonSafe(url, headers = { Accept: 'application/json' }, timeoutMs = 7000) {
     if (typeof fetchImpl !== 'function') return null;
     try {
@@ -587,11 +604,49 @@ export function createCourtKingsSlateService({
     }
   }
 
+  async function bdlGetStepped(path, params, apiKey, { paceMs = 0, maxRetries = 2 } = {}) {
+    if (!apiKey || typeof fetchImpl !== 'function') return { ok: false, status: 0, json: null };
+    const tryPaths = path === '/v2/odds/player_props' ? ['/v2/odds/player_props', '/nba/v2/odds/player_props'] : [path];
+    for (const candidatePath of tryPaths) {
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        if (paceMs > 0) await sleepUnref(paceMs);
+        const url = new URL(candidatePath, 'https://api.balldontlie.io');
+        for (const [k, v] of params) url.searchParams.append(k, String(v));
+        try {
+          const res = await fetchImpl(url, {
+            headers: { Accept: 'application/json', Authorization: apiKey.trim() },
+            signal: AbortSignal.timeout(9000),
+          });
+          const status = Number(res?.status) || (res?.ok ? 200 : 0);
+          if (res?.ok) {
+            const json = await res.json();
+            return { ok: true, status: 200, json };
+          }
+          if (status === 429 && attempt < maxRetries) {
+            const rawRetry = res?.headers?.get?.('retry-after');
+            const retrySec = typeof rawRetry === 'string' && /^\d+$/.test(rawRetry) ? Number(rawRetry) * 1000 : 0;
+            await sleepUnref(paceMs > 0 ? Math.max(13500, retrySec) : 0);
+            continue;
+          }
+          if (status === 404 && tryPaths.length > 1 && candidatePath === tryPaths[0]) {
+            break; // try /nba/v2/odds/player_props fallback
+          }
+          return { ok: false, status, json: null };
+        } catch {
+          if (attempt < maxRetries && paceMs > 0) {
+            await sleepUnref(2000);
+            continue;
+          }
+          return { ok: false, status: 0, json: null };
+        }
+      }
+    }
+    return { ok: false, status: 404, json: null };
+  }
+
   async function bdlGet(path, params, apiKey) {
-    if (!apiKey || typeof fetchImpl !== 'function') return null;
-    const url = new URL(path, 'https://api.balldontlie.io');
-    for (const [k, v] of params) url.searchParams.append(k, String(v));
-    return fetchJsonSafe(url, { Accept: 'application/json', Authorization: apiKey.trim() }, 7000);
+    const out = await bdlGetStepped(path, params, apiKey, { paceMs: 0, maxRetries: 0 });
+    return out.ok ? out.json : null;
   }
 
   async function refreshRosters(teamIds, nowMs) {
@@ -1064,147 +1119,273 @@ export function createCourtKingsSlateService({
       bdlAltOverMap.set(k, arr);
     };
 
-    // BALLDONTLIE /v2/odds/player_props ingestion:
-    // Always collects alternate Over lines (over_under & milestone) for Queen Alt Lines (~30% reduction),
-    // and fills primary Over/Under board props for any game lacking ESPN main lines.
-    if (apiKey) {
-      const bdlGamesJson = await bdlGet('/v1/games', [['dates[]', candidateDates[0]], ['dates[]', candidateDates[1]], ['per_page', '50']], apiKey);
-      const bdlIdToPlayer = new Map();
+    // Helper to parse BALLDONTLIE /v2/odds/player_props items into per-game alt Over lines (& fallback main props)
+    const parseBdlGamePropsInto = ({
+      bg,
+      away,
+      home,
+      gameKey,
+      eg,
+      propsData,
+      playerLookup,
+      outAltMap = null,
+      outExternalProps = null,
+      hadEspnSet = hadEspnGameKeys,
+    }) => {
+      const perGameAlt = new Map();
+      const primaryByPlayerMkt = new Map();
+      for (const item of Array.isArray(propsData) ? propsData : []) {
+        const mkt = BDL_PROP_MARKET_MAP[String(item?.prop_type || '').toLowerCase()];
+        const rawLineVal = Number(item?.line_value);
+        const pInfo = playerLookup.get(item?.player_id);
+        if (!mkt || !Number.isFinite(rawLineVal) || rawLineVal <= 0 || !pInfo?.name) continue;
+        const pKey = cleanPlayerKey(pInfo.name);
+        const mType = String(item?.market?.type || '').toLowerCase();
+        const vendor = String(item.vendor || 'Sportsbook');
+        const fullKey = `${pKey}|${gameKey}|${mkt}`;
+        const pushCandidate = cand => {
+          const gArr = perGameAlt.get(fullKey) || [];
+          gArr.push(cand);
+          perGameAlt.set(fullKey, gArr);
+          if (outAltMap) {
+            const mArr = outAltMap.get(fullKey) || [];
+            mArr.push(cand);
+            outAltMap.set(fullKey, mArr);
+          }
+        };
+
+        if (mType === 'over_under') {
+          const line = Math.round(rawLineVal * 10) / 10;
+          const overParsed = parseOddsPair(item?.market?.over_odds);
+          if (overParsed.decimalOdds) {
+            pushCandidate({
+              line,
+              side: 'over',
+              decimalOdds: overParsed.decimalOdds,
+              americanOdds: overParsed.americanOdds,
+              bookmaker: vendor,
+              source: 'BALLDONTLIE',
+            });
+          }
+          if (outExternalProps && !hadEspnSet.has(gameKey)) {
+            const underParsed = parseOddsPair(item?.market?.under_odds);
+            const pmKey = `${item.player_id}|${mkt}`;
+            const dist = overParsed.decimalOdds ? Math.abs(overParsed.decimalOdds - 1.91) : 99;
+            const prev = primaryByPlayerMkt.get(pmKey);
+            if (!prev || dist < prev.dist) {
+              primaryByPlayerMkt.set(pmKey, { item, pInfo, pKey, mkt, line, vendor, overParsed, underParsed, dist });
+            }
+          }
+        } else if (mType === 'milestone') {
+          // Milestone N (e.g. 15+ points) equals Over (N - 0.5) when integer, or Over N.5 when half-point
+          const overLine = Number.isInteger(rawLineVal)
+            ? Math.round((rawLineVal - 0.5) * 10) / 10
+            : Math.round(rawLineVal * 10) / 10;
+          const mileParsed = parseOddsPair(item?.market?.odds ?? item?.market?.over_odds);
+          if (overLine > 0 && mileParsed.decimalOdds) {
+            pushCandidate({
+              line: overLine,
+              side: 'over',
+              decimalOdds: mileParsed.decimalOdds,
+              americanOdds: mileParsed.americanOdds,
+              bookmaker: vendor,
+              source: 'BALLDONTLIE',
+            });
+          }
+        }
+      }
+
+      if (perGameAlt.size > 0) {
+        bdlAltOverByGameKey.set(gameKey, perGameAlt);
+      }
+
+      if (outExternalProps && !hadEspnSet.has(gameKey)) {
+        for (const entry of primaryByPlayerMkt.values()) {
+          const { item, pInfo, pKey, mkt, line, vendor, overParsed, underParsed } = entry;
+          for (const [side, parsed] of [['over', overParsed], ['under', underParsed]]) {
+            if (!parsed?.decimalOdds) continue;
+            outExternalProps.push({
+              id: `bdl-${bg.id}-${item.player_id}-${mkt}-${side}-${line}`,
+              player: pInfo.name,
+              playerKey: pKey,
+              team: pInfo.team,
+              position: pInfo.position,
+              game: `${away} @ ${home}`,
+              gameKey,
+              away,
+              home,
+              tipISO: eg?.tipISO || null,
+              espnGameId: eg?.espnGameId || null,
+              market: mkt,
+              side,
+              line,
+              decimalOdds: parsed.decimalOdds,
+              americanOdds: parsed.americanOdds,
+              bookmaker: vendor,
+              source: `Live Slate · ${vendor}`,
+              coinEligible: false,
+            });
+          }
+        }
+      }
+      return perGameAlt.size;
+    };
+
+    const ensureBdlPlayersLookup = async (key, paceMs) => {
       for (const meta of analytics?.playerMeta?.values?.() || []) {
-        if (meta?.bdlPlayerId && meta?.name) {
-          bdlIdToPlayer.set(meta.bdlPlayerId, {
+        if (meta?.bdlPlayerId && meta?.name && !bdlPlayersByIdCache.has(meta.bdlPlayerId)) {
+          bdlPlayersByIdCache.set(meta.bdlPlayerId, {
             name: meta.name,
             team: meta.team || '',
             position: meta.position || 'G',
           });
         }
       }
+      if (bdlPlayersByIdCache.size >= 250 && nowMs - bdlPlayersCachedAt < 6 * 60 * 60 * 1000) {
+        return bdlPlayersByIdCache;
+      }
       let cursor = null;
-      for (let pageIdx = 0; pageIdx < 6; pageIdx++) {
+      for (let pageIdx = 0; pageIdx < 8; pageIdx++) {
         const params = [['per_page', '100']];
         if (cursor) params.push(['cursor', String(cursor)]);
-        const activePlayersJson = await bdlGet('/v1/players/active', params, apiKey);
-        const list = Array.isArray(activePlayersJson?.data) ? activePlayersJson.data : [];
+        const res = await bdlGetStepped('/v1/players/active', params, key, { paceMs, maxRetries: 2 });
+        const list = Array.isArray(res.json?.data) ? res.json.data : [];
         for (const p of list) {
           if (p?.id) {
-            bdlIdToPlayer.set(p.id, {
+            bdlPlayersByIdCache.set(p.id, {
               name: `${p.first_name || ''} ${p.last_name || ''}`.trim(),
               team: normalizeTeamTri(p?.team?.abbreviation || ''),
               position: posBucket(p.position || ''),
             });
           }
         }
-        const nextCursor = activePlayersJson?.meta?.next_cursor;
+        const nextCursor = res.json?.meta?.next_cursor;
         if (!nextCursor || !list.length) break;
         cursor = nextCursor;
       }
-      const bdlCandidates = [];
-      for (const bg of Array.isArray(bdlGamesJson?.data) ? bdlGamesJson.data.slice(0, 16) : []) {
-        const away = normalizeTeamTri(bg?.visitor_team?.abbreviation || '');
-        const home = normalizeTeamTri(bg?.home_team?.abbreviation || '');
-        if (!away || !home || bg.postponed === true || bg.status_state === 'final') continue;
-        const gameKey = `${away}-${home}`;
-        if (!seenGameKeys.has(gameKey)) {
-          seenGameKeys.add(gameKey);
-          activeEvents.push({
-            espnGameId: null,
-            away,
-            home,
-            gameKey,
-            label: `${away} @ ${home}`,
-            tipISO: bg.datetime ? new Date(bg.datetime).toISOString() : null,
-            state: 'pre',
-          });
-        }
-        bdlCandidates.push({ bg, away, home, gameKey, eg: activeEvents.find(x => x.gameKey === gameKey) });
-      }
-      const bdlPropsResults = await mapBatched(bdlCandidates, 6, async entry => ({
-        ...entry,
-        propsJson: await bdlGet('/v2/odds/player_props', [['game_id', String(entry.bg.id)]], apiKey),
-      }));
-      for (const res of bdlPropsResults) {
-        if (!res) continue;
-        const { bg, away, home, gameKey, eg, propsJson } = res;
-        const primaryByPlayerMkt = new Map();
-        for (const item of Array.isArray(propsJson?.data) ? propsJson.data : []) {
-          const mkt = BDL_PROP_MARKET_MAP[String(item?.prop_type || '').toLowerCase()];
-          const rawLineVal = Number(item?.line_value);
-          const pInfo = bdlIdToPlayer.get(item?.player_id);
-          if (!mkt || !Number.isFinite(rawLineVal) || rawLineVal <= 0 || !pInfo?.name) continue;
-          const pKey = cleanPlayerKey(pInfo.name);
-          const mType = String(item?.market?.type || '').toLowerCase();
-          const vendor = String(item.vendor || 'Sportsbook');
+      if (bdlPlayersByIdCache.size > 0) bdlPlayersCachedAt = Date.now();
+      return bdlPlayersByIdCache;
+    };
 
-          if (mType === 'over_under') {
-            const line = Math.round(rawLineVal * 10) / 10;
-            const overParsed = parseOddsPair(item?.market?.over_odds);
-            if (overParsed.decimalOdds) {
-              recordAltOver(pKey, gameKey, mkt, {
-                line,
-                side: 'over',
-                decimalOdds: overParsed.decimalOdds,
-                americanOdds: overParsed.americanOdds,
-                bookmaker: vendor,
-                source: 'BALLDONTLIE',
+    // Prune alt-line caches for games no longer on the active slate
+    for (const gk of bdlAltOverByGameKey.keys()) {
+      if (activeSet.size && !activeSet.has(gk)) bdlAltOverByGameKey.delete(gk);
+    }
+
+    // Seed bdlAltOverMap with any already-hydrated game alt lines immediately
+    for (const perGameMap of bdlAltOverByGameKey.values()) {
+      for (const [k, list] of perGameMap.entries()) {
+        bdlAltOverMap.set(k, [...list]);
+      }
+    }
+
+    // BALLDONTLIE /v2/odds/player_props ingestion:
+    // - Mock/test fetchImpl or empty-ESPN fallback runs inline immediately.
+    // - Live production with ESPN main slate runs rate-gated background autopilot so zero HTTP 429 bursts occur
+    //   and pushes live SSE refreshes automatically as each game's ~30% alt lines & odds arrive!
+    const isLiveFetch = fetchImpl === globalThis.fetch;
+    if (apiKey) {
+      if (!isLiveFetch || externalProps.length === 0) {
+        const stepPace = isLiveFetch ? 2200 : 0;
+        const gamesRes = await bdlGetStepped(
+          '/v1/games',
+          [['dates[]', candidateDates[0]], ['dates[]', candidateDates[1]], ['per_page', '50']],
+          apiKey,
+          { paceMs: stepPace, maxRetries: isLiveFetch ? 2 : 0 }
+        );
+        const playerLookup = await ensureBdlPlayersLookup(apiKey, stepPace);
+        const bdlCandidates = [];
+        for (const bg of Array.isArray(gamesRes.json?.data) ? gamesRes.json.data.slice(0, 16) : []) {
+          const away = normalizeTeamTri(bg?.visitor_team?.abbreviation || '');
+          const home = normalizeTeamTri(bg?.home_team?.abbreviation || '');
+          if (!away || !home || bg.postponed === true || bg.status_state === 'final') continue;
+          const gameKey = `${away}-${home}`;
+          if (!seenGameKeys.has(gameKey)) {
+            seenGameKeys.add(gameKey);
+            activeEvents.push({
+              espnGameId: null,
+              away,
+              home,
+              gameKey,
+              label: `${away} @ ${home}`,
+              tipISO: bg.datetime ? new Date(bg.datetime).toISOString() : null,
+              state: 'pre',
+            });
+          }
+          bdlCandidates.push({ bg, away, home, gameKey, eg: activeEvents.find(x => x.gameKey === gameKey) });
+        }
+        for (const entry of bdlCandidates) {
+          const pRes = await bdlGetStepped('/v2/odds/player_props', [['game_id', String(entry.bg.id)]], apiKey, {
+            paceMs: stepPace,
+            maxRetries: isLiveFetch ? 2 : 0,
+          });
+          lastBdlOddsStatus = pRes.status;
+          if (pRes.ok) {
+            bdlGameHydratedAt.set(entry.bg.id, nowMs);
+            parseBdlGamePropsInto({
+              ...entry,
+              propsData: pRes.json?.data,
+              playerLookup,
+              outAltMap: bdlAltOverMap,
+              outExternalProps: externalProps,
+            });
+          }
+        }
+      } else if (!bdlAutopilotInflight) {
+        bdlAutopilotInflight = (async () => {
+          try {
+            // Brief startup quiet window on first run so probeBdl finishes cleanly without rate-limit collision
+            if (bdlPlayersCachedAt === 0) await sleepUnref(5500);
+            const gamesRes = await bdlGetStepped(
+              '/v1/games',
+              [['dates[]', candidateDates[0]], ['dates[]', candidateDates[1]], ['per_page', '50']],
+              apiKey,
+              { paceMs: 2400, maxRetries: 2 }
+            );
+            const bdlGames = (Array.isArray(gamesRes.json?.data) ? gamesRes.json.data : []).filter(bg => {
+              const away = normalizeTeamTri(bg?.visitor_team?.abbreviation || '');
+              const home = normalizeTeamTri(bg?.home_team?.abbreviation || '');
+              return away && home && bg.postponed !== true && bg.status_state !== 'final';
+            });
+            if (!bdlGames.length) return;
+            const playerLookup = await ensureBdlPlayersLookup(apiKey, 2600);
+            let updatedAny = false;
+            for (const bg of bdlGames.slice(0, 16)) {
+              const lastAt = bdlGameHydratedAt.get(bg.id) || 0;
+              if (Date.now() - lastAt < 18 * 60 * 1000) continue;
+              const away = normalizeTeamTri(bg?.visitor_team?.abbreviation || '');
+              const home = normalizeTeamTri(bg?.home_team?.abbreviation || '');
+              const gameKey = `${away}-${home}`;
+              const pRes = await bdlGetStepped('/v2/odds/player_props', [['game_id', String(bg.id)]], apiKey, {
+                paceMs: 2800,
+                maxRetries: 2,
               });
-            }
-            if (!hadEspnGameKeys.has(gameKey)) {
-              const underParsed = parseOddsPair(item?.market?.under_odds);
-              const pmKey = `${item.player_id}|${mkt}`;
-              const dist = overParsed.decimalOdds ? Math.abs(overParsed.decimalOdds - 1.91) : 99;
-              const prev = primaryByPlayerMkt.get(pmKey);
-              if (!prev || dist < prev.dist) {
-                primaryByPlayerMkt.set(pmKey, { item, pInfo, pKey, mkt, line, vendor, overParsed, underParsed, dist });
+              lastBdlOddsStatus = pRes.status;
+              if (pRes.status === 401 || pRes.status === 403) break;
+              if (pRes.ok) {
+                bdlGameHydratedAt.set(bg.id, Date.now());
+                const added = parseBdlGamePropsInto({
+                  bg,
+                  away,
+                  home,
+                  gameKey,
+                  eg: null,
+                  propsData: pRes.json?.data,
+                  playerLookup,
+                });
+                if (added > 0) {
+                  updatedAny = true;
+                  onAltLinesUpdated();
+                }
               }
             }
-          } else if (mType === 'milestone') {
-            // Milestone N (e.g. 15+ points) equals Over (N - 0.5) when integer, or Over N.5 when half-point
-            const overLine = Number.isInteger(rawLineVal)
-              ? Math.round((rawLineVal - 0.5) * 10) / 10
-              : Math.round(rawLineVal * 10) / 10;
-            const mileParsed = parseOddsPair(item?.market?.odds ?? item?.market?.over_odds);
-            if (overLine > 0 && mileParsed.decimalOdds) {
-              recordAltOver(pKey, gameKey, mkt, {
-                line: overLine,
-                side: 'over',
-                decimalOdds: mileParsed.decimalOdds,
-                americanOdds: mileParsed.americanOdds,
-                bookmaker: vendor,
-                source: 'BALLDONTLIE',
-              });
-            }
+            if (updatedAny) onAltLinesUpdated();
+          } catch {
+            // Keep serving verified slate safely
+          } finally {
+            bdlAutopilotInflight = null;
           }
-        }
-
-        if (!hadEspnGameKeys.has(gameKey)) {
-          for (const entry of primaryByPlayerMkt.values()) {
-            const { item, pInfo, pKey, mkt, line, vendor, overParsed, underParsed } = entry;
-            for (const [side, parsed] of [['over', overParsed], ['under', underParsed]]) {
-              if (!parsed?.decimalOdds) continue;
-              externalProps.push({
-                id: `bdl-${bg.id}-${item.player_id}-${mkt}-${side}-${line}`,
-                player: pInfo.name,
-                playerKey: pKey,
-                team: pInfo.team,
-                position: pInfo.position,
-                game: `${away} @ ${home}`,
-                gameKey,
-                away,
-                home,
-                tipISO: eg?.tipISO || null,
-                espnGameId: eg?.espnGameId || null,
-                market: mkt,
-                side,
-                line,
-                decimalOdds: parsed.decimalOdds,
-                americanOdds: parsed.americanOdds,
-                bookmaker: vendor,
-                source: `Live Slate · ${vendor}`,
-                coinEligible: false,
-              });
-            }
-          }
-        }
+        })();
       }
     }
 
@@ -1275,6 +1456,12 @@ export function createCourtKingsSlateService({
     const overAltPool = new Map();
     if (ext.bdlAltOverMap instanceof Map) {
       for (const [k, list] of ext.bdlAltOverMap.entries()) {
+        overAltPool.set(k, [...list]);
+      }
+    }
+    // Always overlay live background-hydrated BALLDONTLIE alternate Over lines immediately
+    for (const perGameMap of bdlAltOverByGameKey.values()) {
+      for (const [k, list] of perGameMap.entries()) {
         overAltPool.set(k, [...list]);
       }
     }
@@ -1543,6 +1730,9 @@ export function createCourtKingsSlateService({
         overProps: enrichedProps.filter(p => p.side === 'over').length,
         underProps: enrichedProps.filter(p => p.side === 'under').length,
         coinEligibleProps: enrichedProps.filter(p => p.coinEligible).length,
+        altLineProps: enrichedProps.filter(p => p.queenAltLine).length,
+        bdlAltGamesHydrated: bdlAltOverByGameKey.size,
+        bdlOddsStatus: lastBdlOddsStatus,
       },
     };
   }

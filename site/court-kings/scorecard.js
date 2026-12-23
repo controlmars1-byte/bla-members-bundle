@@ -125,7 +125,7 @@ export function renderPropScorecardHtml({
         </div>
         <div class="cks-top-prop-results-heading cks-neon-mast">
           <h2 id="cks-sc-heading" class="cks-neon-sr">top-prop results</h2>
-          <img src="/court-kings/scorecard-art/Top-Prop-Results-Masthead.webp" alt="" width="1344" height="756" fetchpriority="high">
+          <img src="/court-kings/scorecard-art/Top-Prop-Results-Masthead.webp?v=signal-results-2" alt="" width="1344" height="756" fetchpriority="high">
         </div>
         <div class="cks-sc-top-right">
           ${dates.length ? `
