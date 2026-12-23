@@ -7104,3 +7104,10 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
     padding-inline: 8px;
   }
 }
+
+/* Keep King Signal clear of the left-anchored Elite Props mark in the breakdown only. */
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero-top > .cks-king-badge {
+  display: flex;
+  width: fit-content;
+  margin-inline: auto;
+}
