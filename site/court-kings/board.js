@@ -1,4 +1,5 @@
 import { breakdownScorePresentation, propIndicatorTone } from './breakdown-style.mjs';
+import { austinPropsPortraitFor } from './austin-props-portrait.mjs';
 import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs';
 // COURT KINGZ — Dual-Mode (Beginner & Pro) Interactive Statistical Prop Board, 3D Cards & Universal Tray
 // Shares ONE verified statistical calculation engine (scoring.mjs + player-stats.mjs) across both modes.
@@ -192,12 +193,13 @@ function ensurePlayerCartoonFilter() {
   document.body.appendChild(svg);
 }
 
-function renderPlayerAvatar(row, sizeClass = '') {
+function renderPlayerAvatar(row, sizeClass = '', propsSurface = '') {
   const pid = row?.espnPlayerId && /^\d{1,12}$/.test(String(row.espnPlayerId)) ? String(row.espnPlayerId) : '';
   const bg = NBA_TEAM_COLORS[String(row?.team || '').toUpperCase()] || '#2b3145';
   const cls = sizeClass ? `cks-avatar ${sizeClass}` : 'cks-avatar';
-  const head = meshyHeadFor(row?.player || row?.name);
-  const native = head ? null : nativePortraitFor(row);
+  const scoped = propsSurface ? austinPropsPortraitFor(row, propsSurface) : null;
+  const head = scoped ? null : meshyHeadFor(row?.player || row?.name);
+  const native = scoped ?? (head ? null : nativePortraitFor(row));
   const imgTag = head
     ? `<img class="cks-avatar-img cks-avatar-meshy-img" src="/court-kings/heads/${esc(head)}.webp" alt="" loading="lazy" decoding="async">`
     : native
@@ -1515,7 +1517,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <!-- 1–3. Headshot, Name, Team vs Opponent, Game Date & Local Time -->
         <div class="cks-bcard-head">
           <div class="cks-player-cell">
-            ${renderPlayerAvatar(r, 'cks-avatar-lg')}
+            ${renderPlayerAvatar(r, 'cks-avatar-lg', state.view === 'rankings' ? 'beginner-card' : '')}
             <div>
               <div class="cks-player-name">
                 ${locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : ''}
@@ -3241,7 +3243,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </td>
         <td>
           <div class="cks-player-cell">
-            ${renderPlayerAvatar(r)}
+            ${renderPlayerAvatar(r, '', state.view === 'rankings' ? 'pro-desktop-row' : '')}
             <div>
               <div class="cks-player-name">
                 ${locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : ''}
@@ -3301,7 +3303,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ` : ''}
         <div class="cks-mcard-top">
           <div class="cks-player-cell">
-            ${renderPlayerAvatar(r)}
+            ${renderPlayerAvatar(r, '', state.view === 'rankings' ? 'pro-mobile-card' : '')}
             <div>
               <div class="cks-player-name">
                 ${locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : ''}
