@@ -46,6 +46,11 @@ test("rendered scorecard keeps results visible unless loading is explicitly requ
         line: 26.5,
         originalScore: 81.2,
         grade: "pending",
+        tipISO: "2026-12-19T22:00:00.000Z",
+        frozenSignalEvidence: {
+          source: "pre-tip-snapshot", version: "fixture-v1", capturedAt: "2026-12-19T20:00:00.000Z",
+          membership: { king: true, queen: false }
+        },
         passedChecks: ["Matchup"],
       },
     ],
@@ -56,33 +61,76 @@ test("rendered scorecard keeps results visible unless loading is explicitly requ
   const loaded = renderPropScorecardHtml({
     scorecardData,
     loading: false,
-    tab: "all",
-    gradeFilter: "all",
+    signalFilter: "king",
     selectedDate: "2026-12-19",
   });
   assert.match(loaded, /Actual Hit Rate \(Hits \/ Decided\)/);
   assert.match(loaded, /Frozen Pre-Tip/);
-  assert.match(loaded, /All \(1\)/);
+  assert.match(loaded, /1 saved/);
   assert.match(loaded, /Jayson Tatum/);
   assert.doesNotMatch(loaded, /Loading frozen pregame snapshots/);
 
   const refreshing = renderPropScorecardHtml({
     scorecardData,
     loading: false,
-    tab: "all",
-    gradeFilter: "all",
+    signalFilter: "king",
     selectedDate: "2026-12-19",
   });
   assert.equal(refreshing, loaded);
 
+  const missing = renderPropScorecardHtml({ scorecardData, signalFilter: "rebound" });
+  assert.match(missing, /No pre-tip signal membership is available/);
+  assert.doesNotMatch(missing, /Jayson Tatum/);
+  const queen = renderPropScorecardHtml({ scorecardData, signalFilter: "queen" });
+  assert.doesNotMatch(queen, /22 of 24 graded lines hit/);
+  assert.match(readFileSync(join(ROOT, "site/foundations/settings.js"), "utf8"), /22 of 24 lines \(91.7%\)/);
+  assert.match(queen, /No verified matches for this signal/);
+  assert.doesNotMatch(queen, /Jayson Tatum/);
+  const late = renderPropScorecardHtml({
+    scorecardData: { ...scorecardData, allResults: scorecardData.allResults.map(row => ({
+      ...row, frozenSignalEvidence: { ...row.frozenSignalEvidence, capturedAt: row.tipISO }
+    })) }, signalFilter: "king"
+  });
+  assert.match(late, /No pre-tip signal membership is available/);
+  assert.doesNotMatch(late, /Jayson Tatum/);
+
+  const unfiltered = renderPropScorecardHtml({ scorecardData });
+  assert.match(unfiltered, /Jayson Tatum/);
+  assert.doesNotMatch(unfiltered, /aria-pressed="true"/);
   const firstPaint = renderPropScorecardHtml({
     scorecardData: null,
     loading: true,
-    tab: "hits",
+    signalFilter: "rebound",
   });
   assert.match(firstPaint, /Loading frozen pregame snapshots &amp; official finals/);
 });
 
+
+test("legacy results remain archived and missing signal evidence is unavailable, not an outcome", () => {
+  // A historical Results payload stores official outcomes and green indicators, not signal membership.
+  const row = (key, grade, finalStat) => ({
+    snapshotKey: key, id: key, player: `Archive Fixture ${key}`, team: "A", game: "A at B",
+    market: "reb", marketLabel: "Rebounds", line: 7.5, side: "over", originalScore: 69.4,
+    tipISO: "2026-12-19T22:00:00.000Z", greenIndicators: {paceGreen: true, matchupGreen: true},
+    grade, finalStat
+  });
+  const scorecardData = {
+    slateDate: "2026-12-19",
+    availableDates: ["2026-12-19"],
+    allResults: [row("alpha", "hit", 9), row("beta", "miss", 7), row("gamma", "pending", null)]
+  };
+
+  const archive = renderPropScorecardHtml({ scorecardData });
+  assert.equal((archive.match(/data-testid="ck-scorecard-row"/g) || []).length, 3);
+  for (const grade of ["hit", "miss", "pending"]) assert.ok(archive.includes(`data-grade="${grade}"`));
+  assert.match(archive, /50\.0% \(1 Hit \/ 2 Decided\)/);
+  assert.equal((archive.match(/<small>Unavailable<\/small>/g) || []).length, 5);
+  for (const signalFilter of ["rebound", "steal", "block", "king", "queen"]) {
+    const filtered = renderPropScorecardHtml({ scorecardData, signalFilter });
+    assert.match(filtered, /No pre-tip signal membership is available for this slate/);
+    assert.doesNotMatch(filtered, /data-testid="ck-scorecard-row"|0 saved|0 verified/);
+  }
+});
 
 test("a pending refresh does not restore stale scroll or navigation involving the scorecard", async () => {
   const src = readFileSync(join(ROOT, "site/gemini/ck-live-refresh.js"), "utf8");

@@ -1,9 +1,8 @@
 // COURT KINGZ — Separate Postgame Prop Scorecard Page (Reachable from Court Kings without adding a main nav tab)
 // Displays pre-tip frozen qualifying props graded after the official final.
-// Default Hits view orders winners by highest original pregame score first with final stat beside saved line.
-// All Results retains hits, misses, pushes, voids, and pending grades with actual hit rate and counts.
+// Signal views use only explicit pre-tip membership. Official grades, saved lines and original scores are unmodified.
 
-import { beginnerMarketLabel, getExperienceMode } from '../foundations/experience-mode.js';
+import { beginnerMarketLabel } from '../foundations/experience-mode.js';
 import { summarizeScorecard } from './top-group.mjs';
 
 const esc = val =>
@@ -28,10 +27,10 @@ export function renderPropScorecardHtml({
   scorecardData,
   loading = false,
   error = '',
-  tab = 'hits', // 'hits' | 'all'
-  gradeFilter = 'all', // 'all' | 'hit' | 'miss' | 'push' | 'void' | 'pending'
+  signalFilter = '',
   selectedDate = '',
   isBeginner = false,
+  renderAvatar = () => '',
 } = {}) {
   const data = scorecardData || {
     slateDate: selectedDate || '',
@@ -45,9 +44,6 @@ export function renderPropScorecardHtml({
   const allEntries = (Array.isArray(data.allResults) ? data.allResults : []).filter(
     e => String(e?.side || '').toLowerCase() !== 'under'
   );
-  const hitEntries = (Array.isArray(data.hits) ? data.hits : allEntries.filter(e => e.grade === 'hit')).filter(
-    e => String(e?.side || '').toLowerCase() !== 'under'
-  );
   const summary = summarizeScorecard(allEntries);
   const groups = new Map();
   for (const row of allEntries) {
@@ -55,7 +51,7 @@ export function renderPropScorecardHtml({
     if (!groups.has(label)) groups.set(label, []);
     groups.get(label).push(row);
   }
-  const markets = Array.from(groups, ([label, rows]) => ({ label, ...summarizeScorecard(rows) }))
+  const markets = Array.from(groups, ([label, rows]) => ({ label, market: rows[0]?.market, ...summarizeScorecard(rows) }))
     .sort((a, b) => b.hits - a.hits || b.decided - a.decided);
   const dates = Array.isArray(data.availableDates) && data.availableDates.length
     ? data.availableDates
@@ -63,12 +59,39 @@ export function renderPropScorecardHtml({
       ? [data.slateDate]
       : [];
 
-  const visibleRows =
-    tab === 'hits'
-      ? hitEntries
-      : gradeFilter === 'all'
-        ? allEntries
-        : allEntries.filter(e => e.grade === gradeFilter);
+  const signals = [['rebound','Rebound Signal'], ['steal','Steal Signal'], ['block','Block Signal'], ['king','King Signal'], ['queen','Queen Signal + Alt Lines']];
+  const activeSignal = signals.some(([id]) => id === signalFilter) ? signalFilter : '';
+  const counts = Object.fromEntries(signals.map(([id]) => [id, {known:0, matched:0}]));
+  const visibleRows = activeSignal ? [] : allEntries.slice();
+  for (const row of allEntries) {
+    const evidence = row.frozenSignalEvidence;
+    // Older archives lack this field. Neither current rankings nor final outcomes prove pre-tip membership.
+    const captured = Date.parse(evidence?.capturedAt);
+    const tip = Date.parse(row.tipISO);
+    if (!evidence?.version || evidence.source !== 'pre-tip-snapshot' ||
+        !Number.isFinite(captured) || !Number.isFinite(tip) || captured >= tip) continue;
+    for (const [id] of signals) {
+      const value = evidence.membership?.[id];
+      if (typeof value !== 'boolean') continue;
+      counts[id].known++;
+      if (value) {
+        counts[id].matched++;
+        if (id === activeSignal) visibleRows.push(row);
+      }
+    }
+  }
+  const marketIcons = { pts: 'basket', ast: 'pass', reb: 'rebound', fg3m: 'basket', blk: 'defense', stl: 'defense', pa: 'pass', pr: 'rebound', ra: 'pass', pra: 'combo' };
+  const glyphs = {
+    basket: '<rect x="3" y="3" width="18" height="11" rx="2"/><path d="M7 12h10l-2 7H9zM10 13l1 5m3-5-1 5"/>',
+    pass: '<circle cx="17" cy="7" r="4"/><path d="M13 7h8m-4-4v8M3 15l5-4m-5 4 2-5m3 1-1 5M4 19h11l4-4"/>',
+    rebound: '<circle cx="12" cy="14" r="6"/><path d="M6 14h12M12 8v12M5 8l5-5 5 5M10 3v5"/>',
+    defense: '<path d="M7 21v-7L4 9l2-2 3 4V4h2v5V3h2v6V4h2v7l2-3 2 1-1 6-3 6z"/>',
+    combo: '<path d="M3 20h18M5 16v-4m5 4V8m5 8V5"/><circle cx="19" cy="7" r="3"/>',
+  };
+  const icon = market => {
+    const shape = glyphs[marketIcons[market]] || glyphs.combo;
+    return `<svg class="cks-sc-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${shape}</svg>`;
+  };
 
   const hitRateText =
     summary.hitRatePct !== null
@@ -84,10 +107,7 @@ export function renderPropScorecardHtml({
           <button type="button" class="cks-btn cks-btn-sm" data-act="close-scorecard" data-testid="ck-back-to-board">
             ← Back to Court Kings
           </button>
-          <div>
-            <p class="ckx-eyebrow" style="margin:0;">COURT KINGZ · POSTGAME AUDIT</p>
-            <h2 id="cks-sc-heading" class="cks-top-prop-results-heading" style="margin:2px 0 0;font-size:1.18rem;">top-prop results</h2>
-          </div>
+
         </div>
         <div class="cks-sc-top-right">
           ${dates.length ? `
@@ -104,42 +124,14 @@ export function renderPropScorecardHtml({
         </div>
       </header>
 
-      <p class="cks-sub" style="margin:0 0 12px;">
-        ${
-          isBeginner
-            ? 'Freezes qualifying Top-Group player targets before tip-off with their original pregame score, saved line, and green checks. Pregame scores are never recalculated after tip-off and missing snapshots are never backfilled.'
-            : 'Pre-tip frozen qualifying group audit. Ordered highest original pregame Court Kings Score first. Scores are research indicators (never win probabilities), are never recalculated post-tip, and missing historical snapshots are never invented.'
-        }
-      </p>
-
-      <!-- Actual Hit Rate & Complete Grade Counts Summary -->
-      <div class="cks-sc-kpis" data-testid="ck-scorecard-summary">
-        <div class="cks-sc-kpi is-gold">
-          <small>Actual Hit Rate (Hits / Decided)</small>
-          <strong data-testid="ck-scorecard-hitrate">${esc(hitRateText)}</strong>
-        </div>
-        <div class="cks-sc-kpi">
-          <small>Frozen Pre-Tip</small>
-          <strong data-testid="ck-sc-count-total">${summary.total}</strong>
-        </div>
-        <div class="cks-sc-kpi is-green">
-          <small>Hits</small>
-          <strong data-testid="ck-sc-count-hits">${summary.hits}</strong>
-        </div>
-        <div class="cks-sc-kpi is-red">
-          <small>Misses</small>
-          <strong data-testid="ck-sc-count-misses">${summary.misses}</strong>
-        </div>
-        <div class="cks-sc-kpi is-amber">
-          <small>Pushes / Voids</small>
-          <strong data-testid="ck-sc-count-pushes-voids">${summary.pushes}P · ${summary.voids}V</strong>
-        </div>
-        <div class="cks-sc-kpi">
-          <small>Pending Finals</small>
-          <strong data-testid="ck-sc-count-pending">${summary.pending}</strong>
-        </div>
+      <div class="cks-sc-title">
+        <p>COURT KINGZ • POSTGAME AUDIT</p>
+        <h2 id="cks-sc-heading" class="cks-top-prop-results-heading" aria-label="Top-Prop Results">
+          <svg class="cks-sc-title-crown" viewBox="0 0 40 28" aria-hidden="true"><path d="M4 6l8 8L20 2l8 12 8-8-4 19H8z" fill="currentColor" stroke="#655018" stroke-width="2"/><path d="M10 21h20" fill="none" stroke="#fff2b7" stroke-width="2"/></svg>
+          <span>TOP-PROP</span>
+          <span>RESULTS</span>
+        </h2>
       </div>
-
       ${Array.isArray(data.missingSnapshotGames) && data.missingSnapshotGames.length ? `
         <div class="cks-nba-alert" data-testid="ck-missing-snapshot-note" role="status">
           <span>No pre-tip snapshot was recorded before tip-off for <b>${esc(data.missingSnapshotGames.join(', '))}</b>. Post-tip backfilling is disabled so historical audits stay unmanipulated.</span>
@@ -148,67 +140,31 @@ export function renderPropScorecardHtml({
       ` : ''}
 
       ${!loading && !error && markets.length ? `
-        <details class="cks-card-box" open>
-          <summary style="cursor:pointer"><strong>Overs by market · full slate</strong></summary>
-          <p>Sorted by hits. Hit rate uses hits and misses only. Small samples can be misleading.</p>
-          <div class="cks-sc-kpis">
-            ${markets.map(m => `<div>
-              <small>${esc(m.label)}</small>
-              <strong>${m.hits} / ${m.decided} decided · ${m.hitRatePct == null ? '—' : m.hitRatePct.toFixed(1) + '%'}</strong>
-              <small>${m.misses} missed · ${m.pending} pending</small>
+        <details class="cks-card-box cks-sc-market-box" open>
+          <summary><strong>Overs by market · full slate</strong></summary>
+          <div class="cks-sc-market-grid">
+            ${markets.map(m => `<div class="cks-sc-market">
+              ${icon(m.market)}
+              <div>
+                <strong>${esc(m.label)}</strong>
+                <span>${m.hits} / ${m.decided} decided${m.hitRatePct == null ? '' : ' · ' + m.hitRatePct.toFixed(1) + '%'}</span>
+                <span><b>${m.pending} Pending</b> · ${m.misses} missed</span>
+              </div>
             </div>`).join('')}
           </div>
         </details>` : ''}
-      <!-- Hits vs All Results View Switcher -->
-      <div class="cks-sc-bar">
-        <div class="cks-seg" role="tablist" aria-label="top-prop results views" data-testid="ck-scorecard-tabs">
-          <button
-            type="button"
-            role="tab"
-            aria-selected="${tab === 'hits'}"
-            class="${tab === 'hits' ? 'is-active' : ''}"
-            data-act="scorecard-tab"
-            data-tab="hits"
-            data-testid="ck-scorecard-tab-hits"
-          >
-            Hits (${summary.hits})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected="${tab === 'all'}"
-            class="${tab === 'all' ? 'is-active' : ''}"
-            data-act="scorecard-tab"
-            data-tab="all"
-            data-testid="ck-scorecard-tab-all"
-          >
-            All Results (${summary.total})
-          </button>
+      <div class="cks-sc-bar" data-testid="ck-scorecard-summary">
+        <div class="cks-sc-signals" role="group" aria-label="Signal results for the selected slate" data-testid="ck-scorecard-tabs">
+          ${signals.map(([id, label]) => {
+            const count = counts[id];
+            const availability = !count.known ? 'Unavailable' :
+              count.known < allEntries.length ? `${count.matched} verified · partial` : `${count.matched} saved`;
+            return `<button type="button" class="cks-btn cks-sc-signal" aria-pressed="${activeSignal === id}" data-act="scorecard-signal" data-signal="${id}">
+              ${id === 'queen' || id === 'king' ? '<svg viewBox="0 0 24 18" aria-hidden="true"><path fill="currentColor" d="M2 4l6 5 4-7 4 7 6-5-2 11H4zM4 16h16v2H4z"/></svg>' : icon({rebound:'reb',steal:'ast',block:'blk'}[id])}
+              <strong>${label}</strong><small>${availability}</small>
+            </button>`;
+          }).join('')}
         </div>
-
-        ${tab === 'all' ? `
-          <div class="cks-sc-filters" role="group" aria-label="Filter scorecard grades">
-            ${[
-              ['all', `All (${summary.total})`],
-              ['hit', `Hits (${summary.hits})`],
-              ['miss', `Misses (${summary.misses})`],
-              ['push', `Pushes (${summary.pushes})`],
-              ['void', `Voids (${summary.voids})`],
-              ['pending', `Pending (${summary.pending})`],
-            ]
-              .map(
-                ([g, lbl]) => `
-                <button
-                  type="button"
-                  class="cks-btn cks-btn-sm ${gradeFilter === g ? 'is-active' : ''}"
-                  data-act="scorecard-grade"
-                  data-grade="${g}"
-                >${esc(lbl)}</button>
-              `
-              )
-              .join('')}
-          </div>
-        ` : ''}
       </div>
 
       ${loading ? `
@@ -218,18 +174,12 @@ export function renderPropScorecardHtml({
       ` : !visibleRows.length ? `
         <div class="cks-card-box" data-testid="ck-scorecard-empty">
           <p style="margin:0 0 6px;font-weight:700;">
-            ${
-              tab === 'hits' && summary.total > 0
-                ? 'No official final Hits recorded yet for this frozen pregame group.'
-                : 'No pre-tip frozen qualifying props for this date.'
-            }
+            ${summary.total && activeSignal && !counts[activeSignal].known
+              ? 'No pre-tip signal membership is available for this slate.'
+              : summary.total ? 'No verified matches for this signal on the selected slate.' : 'No pre-tip frozen qualifying props for this date.'}
           </p>
           <p class="cks-sub" style="margin:0;">
-            ${
-              tab === 'hits' && summary.total > 0
-                ? `Switch to All Results (${summary.total}) to inspect pending games, misses, pushes, and voids with their preserved pregame scores.`
-                : 'Qualifying Top-Group props are frozen automatically before tip-off as upcoming NBA slates post. Past games without a pre-tip snapshot are never backfilled.'
-            }
+            Archived lines are not assigned to signals after tip-off. Missing membership is not counted as a hit or miss.
           </p>
         </div>
       ` : `
@@ -262,6 +212,7 @@ export function renderPropScorecardHtml({
                 >
                   <div class="cks-sc-card-main">
                     <div class="cks-sc-rank">#${idx + 1}</div>
+                    ${renderAvatar(row)}
                     <div class="cks-sc-info">
                       <div class="cks-sc-player">
                         <strong>${esc(row.player)}</strong>
@@ -271,7 +222,7 @@ export function renderPropScorecardHtml({
                       </div>
                       <div class="cks-sc-line-compare" data-testid="ck-scorecard-line-final">
                         <span class="cks-sc-saved-line">
-                          Saved Line: <b class="${row.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${sideText} ${row.line}</b> ${esc(marketText)}
+                          Saved Line: <b class="${row.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${sideText} ${esc(row.line)}</b> ${esc(marketText)}
                         </span>
                         <span class="cks-sc-final-stat ${row.grade === 'hit' ? 'cks-pos' : row.grade === 'miss' ? 'cks-neg' : 'cks-neu'}">
                           <b>${esc(finalText)}</b>
@@ -297,6 +248,19 @@ export function renderPropScorecardHtml({
             .join('')}
         </div>
       `}
+      <details class="cks-sc-audit-note">
+        <summary>How this audit works</summary>
+        <p><strong>Actual Hit Rate (Hits / Decided):</strong> <span data-testid="ck-scorecard-hitrate">${esc(hitRateText)}</span> · <strong>Frozen Pre-Tip:</strong> <span data-testid="ck-sc-count-total">${summary.total}</span></p>
+        <p>Hit rate uses hits and misses only. Small samples can be misleading.</p>
+      <p class="cks-sub" style="margin:0 0 12px;">
+        ${
+          isBeginner
+            ? 'Freezes qualifying Top-Group player targets before tip-off with their original pregame score, saved line, and green checks. Pregame scores are never recalculated after tip-off and missing snapshots are never backfilled.'
+            : 'Pre-tip frozen qualifying group audit. Ordered highest original pregame Court Kings Score first. Scores are research indicators (never win probabilities), are never recalculated post-tip, and missing historical snapshots are never invented.'
+        }
+      </p>
+
+      </details>
     </section>
   `;
 }

@@ -436,7 +436,7 @@ test('Court Kings Prop breakdown header drops Back and the flick hint while keep
   assert.doesNotMatch(boardCss, /\.cks-drawer-close \{/);
 });
 
-test('Court Kings top-prop results button stays exact lowercase and keeps matching labels', () => {
+test('Court Kings keeps its lowercase Results shortcut and gives the new audit a clear heading and signal controls', () => {
   const boardJs = readFileSync(join(ROOT, 'site/court-kings/board.js'), 'utf8');
   const scorecardJs = readFileSync(join(ROOT, 'site/court-kings/scorecard.js'), 'utf8');
   const boardCss = readFileSync(join(ROOT, 'site/court-kings/board.css'), 'utf8');
@@ -446,8 +446,10 @@ test('Court Kings top-prop results button stays exact lowercase and keeps matchi
   assert.match(boardJs, /title="View top-prop results"/);
   assert.match(boardJs, /aria-label="top-prop results"/);
   assert.doesNotMatch(boardJs, />Prop Scorecard<\/button>/);
-  assert.match(scorecardJs, /id="cks-sc-heading"[^>]*>top-prop results<\/h2>/);
-  assert.match(scorecardJs, /aria-label="top-prop results views"/);
+  assert.match(scorecardJs, /id="cks-sc-heading"[^>]*aria-label="Top-Prop Results"/);
+  assert.match(scorecardJs, /aria-label="Signal results for the selected slate"/);
+  assert.match(scorecardJs, /'Rebound Signal'.*'Steal Signal'.*'Block Signal'.*'King Signal'.*'Queen Signal \+ Alt Lines'/);
+  assert.doesNotMatch(scorecardJs, /data-act="scorecard-(?:grade|tab)"/);
   assert.match(boardCss, /\.cks-top-prop-results-btn,\s*\.cks-top-prop-results-heading\s*\{\s*text-transform:\s*none;/);
   assert.doesNotMatch(helpJs, /Prop Scorecard/);
   assert.match(helpJs, /top-prop results/);
