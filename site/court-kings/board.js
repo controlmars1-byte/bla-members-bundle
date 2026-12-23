@@ -1612,7 +1612,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <div class="cks-mobile-heat" aria-hidden="true">
           <div class="cks-mobile-heat-row">
             <span>Matchup Score</span>
-            <b>${r.score.toFixed(1)}/100</b>
+            <b>${r.score.toFixed(1)}</b>
           </div>
           <div class="cks-mobile-heat-bar"><i style="width:${heatPct}%"></i></div>
         </div>
@@ -3444,7 +3444,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <div class="cks-mobile-heat" data-heat-tone="${heatTone}" style="--ck-fill:${heatPct ?? 0}%">
           <div class="cks-mobile-heat-row">
             <span>Score Heat</span>
-            <b>${heatPct == null ? 'Unavailable' : heatPct.toFixed(1) + '/100'}</b>
+            <b>${heatPct == null ? 'Unavailable' : heatPct.toFixed(1)}</b>
           </div>
           <div class="cks-mobile-heat-bar"${heatPct == null ? ' aria-hidden="true"' : ` role="meter" aria-label="Score Heat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${heatPct}"`}>
             <i aria-hidden="true" style="width:var(--ck-fill)"></i>

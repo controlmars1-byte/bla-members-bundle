@@ -7488,3 +7488,142 @@ html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graff
   border-bottom: 0;
 }
 
+
+/* ─── Prop Breakdown graffiti points (#04) + matchup carousel cards (#08) ─── */
+
+/* #04 · Shot Zones points badge: about 1.5× larger, bold outlined graffiti; real semantic colour and value */
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones .cks-graffiti-sz-pts {
+  font-size: clamp(1.4rem, 5.4vw, 1.9rem) !important;
+  font-weight: 900 !important;
+  line-height: 1.1;
+  padding: 3px 14px;
+  letter-spacing: 0.02em;
+  -webkit-text-stroke: 1.4px #07130f;
+  paint-order: stroke fill;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-sz-pts.cks-pos {
+  text-shadow: 0 0 6px rgba(101, 247, 178, 0.95), 0 0 16px rgba(101, 247, 178, 0.7), 0 3px 0 #04150e !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-sz-pts.cks-neg {
+  text-shadow: 0 0 6px rgba(255, 92, 77, 0.95), 0 0 16px rgba(255, 92, 77, 0.7), 0 3px 0 #260807 !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-sz-pts.cks-neu {
+  text-shadow: 0 0 6px rgba(255, 216, 132, 0.9), 0 0 14px rgba(255, 216, 132, 0.6), 0 3px 0 #1f1605 !important;
+}
+
+/* #04 · Active-zone defence readout: stronger graffiti glow, same layout */
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout.cks-graffiti-readout {
+  border-color: #9fd9c2 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 0 1px rgba(246, 203, 100, 0.28),
+    0 0 22px rgba(120, 255, 200, 0.46),
+    0 10px 22px rgba(0, 0, 0, 0.5) !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout-top > span {
+  font-weight: 900;
+  -webkit-text-stroke: 0.6px #071b14;
+  paint-order: stroke fill;
+  text-shadow: 0 0 8px rgba(255, 216, 132, 0.78), 0 2px 0 #071b14;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout-top .cks-pos {
+  color: #65f7b2 !important;
+  text-shadow: 0 0 8px rgba(101, 247, 178, 0.85), 0 2px 0 #04150e !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout-top .cks-neg {
+  color: #ff7a6b !important;
+  text-shadow: 0 0 8px rgba(255, 92, 77, 0.85), 0 2px 0 #260807 !important;
+}
+
+/* #04 · Six compact graffiti zone selectors: smaller, still selectable, with a visible tap state */
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pills {
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill {
+  padding: 3px 7px !important;
+  font-size: 0.7rem !important;
+  line-height: 1.2;
+  min-height: 0;
+  border-radius: 999px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill[aria-pressed="true"],
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill.is-active {
+  -webkit-text-stroke: 0.4px #7a5300;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill:active:not(:disabled) {
+  transform: translateY(1px) scale(0.96);
+  box-shadow: 0 0 10px rgba(246, 203, 100, 0.6), inset 0 2px 3px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* #04 · Score Heat: plain label (no graffiti), no visible /100 suffix; the 0-100 meter and 50 marker are unchanged */
+html body :is(.cks-root, .cks-filters-portal) .cks-mobile-heat-row > span {
+  font-family: inherit !important;
+  text-shadow: none !important;
+  -webkit-text-stroke: 0 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+
+/* #08 · Matchup carousel cards: real away/home team colours, compact 3D graffiti finish, layout unchanged */
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-card {
+  background:
+    linear-gradient(160deg,
+      color-mix(in srgb, var(--cks-away-color, #5A2D81) 92%, #000 8%) 0%,
+      color-mix(in srgb, var(--cks-away-color, #5A2D81) 60%, #05070d) 46%,
+      color-mix(in srgb, var(--cks-home-color, #007AC1) 60%, #05070d) 54%,
+      color-mix(in srgb, var(--cks-home-color, #007AC1) 92%, #000 8%) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  border-bottom: 5px solid rgba(0, 0, 0, 0.62) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 14px 22px -10px rgba(0, 0, 0, 0.85),
+    0 4px 0 rgba(0, 0, 0, 0.55),
+    -6px 0 14px -8px color-mix(in srgb, var(--cks-away-color, #5A2D81) 80%, transparent),
+    6px 0 14px -8px color-mix(in srgb, var(--cks-home-color, #007AC1) 80%, transparent),
+    inset 0 2px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -10px 16px -8px rgba(0, 0, 0, 0.45) !important;
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-card.is-active {
+  border-color: #d7ff6b !important;
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-head-centered {
+  color: #ffffff !important;
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(255, 255, 255, 0.35);
+  -webkit-text-stroke: 0.5px rgba(0, 0, 0, 0.6);
+  paint-order: stroke fill;
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-team-badge {
+  font-size: 0.86rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+  -webkit-text-stroke: 0.9px rgba(0, 0, 0, 0.6);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #000, 0 0 10px rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 3px 0 #000a,
+    0 0 10px -2px rgba(255, 255, 255, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.28);
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-vs-tag {
+  color: #ffe39a;
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(255, 216, 132, 0.6);
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-pace-centered {
+  color: #ffffff;
+  border-top-color: rgba(255, 255, 255, 0.4);
+  text-shadow: 0 2px 0 #000;
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-pace-centered b {
+  color: #d7ff6b;
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(215, 255, 107, 0.75);
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-pcount {
+  color: #ffe39a;
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(255, 216, 132, 0.6);
+}
