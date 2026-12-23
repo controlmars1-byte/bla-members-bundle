@@ -7166,3 +7166,34 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
 .cks-root article.cks-mcard .cks-mobile-heat-bar > .cks-heat-tick[style="--tick:65%"][aria-hidden="true"] {
   display: none;
 }
+
+/* Anchor the original King graphic to its actual sibling portrait only in desktop Pro. */
+@media (min-width: 761px) {
+  @supports (anchor-scope: --cks-pro-king-portrait) and (left: anchor(center)) {
+    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-cell:has(.cks-player-name > .cks-qualified-king-mural) {
+      position: relative;
+      anchor-scope: --cks-pro-king-portrait;
+      min-block-size: 128px;
+    }
+    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-cell:has(.cks-player-name > .cks-qualified-king-mural) > .cks-avatar {
+      anchor-name: --cks-pro-king-portrait;
+    }
+    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-name:has(> .cks-qualified-king-mural)::before {
+      content: "";
+      display: inline-block;
+      flex: none;
+      width: 52px;
+      height: 52px;
+      pointer-events: none;
+    }
+    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-name > .cks-qualified-king-mural {
+      position: absolute;
+      position-anchor: --cks-pro-king-portrait;
+      inset: auto;
+      left: anchor(center);
+      top: calc(anchor(bottom) - 11.23px);
+      transform: translateX(-50%);
+      z-index: 1;
+    }
+  }
+}
