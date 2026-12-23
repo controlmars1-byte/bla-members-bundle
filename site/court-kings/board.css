@@ -7246,6 +7246,62 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
   justify-content: center;
 }
 
+/* Player card presentation: name/team-role/rank text +20%, portrait frame border recolored
+   graffiti-style only. No markup, avatar image, eligibility, data-act, data-testid or stats
+   changed — this is CSS-only, scoped to .cks-bcard/.cks-mcard (the player card itself), leaving
+   .cks-drawer-hero (the expanded breakdown panel, with pace/DvP boxes) untouched. The crown/role
+   badge (.cks-card-crown svg) already sizes in em off the teamhead's font-size, so it scales
+   with it automatically. Values below are each existing rule's size times exactly 1.2. */
+.cks-bcard .cks-player-name,
+.cks-mcard .cks-player-name,
+.cks-bcard .cks-player-name > span,
+.cks-mcard .cks-player-name > span {
+  font-size: 1.656rem !important; /* 1.38rem * 1.2 */
+}
+.cks-bcard .cks-card-teamhead strong,
+.cks-mcard .cks-card-teamhead strong {
+  font-size: 1.344rem; /* 1.12rem * 1.2 */
+}
+.cks-bcard .cks-rank-pill,
+.cks-mcard .cks-rank-pill {
+  font-size: 0.864rem; /* 0.72rem * 1.2 */
+}
+@media (max-width: 760px) {
+  .cks-bcard .cks-card-teamhead strong,
+  .cks-mcard .cks-card-teamhead strong {
+    font-size: 1.296rem; /* 1.08rem * 1.2 */
+  }
+  .cks-bcard .cks-player-name,
+  .cks-mcard .cks-player-name,
+  .cks-bcard .cks-player-name > span,
+  .cks-mcard .cks-player-name > span {
+    font-size: 1.536rem !important; /* 1.28rem * 1.2 */
+  }
+}
+@media (max-width: 420px) {
+  .cks-bcard .cks-player-name,
+  .cks-mcard .cks-player-name,
+  .cks-bcard .cks-player-name > span,
+  .cks-mcard .cks-player-name > span {
+    font-size: 1.464rem !important; /* 1.22rem * 1.2 */
+  }
+}
+
+/* Portrait frame: graffiti-style multi-color border ring, reusing the existing brand palette
+   (no new art). The avatar image itself, its size, crop and fallback initials are unchanged.
+   Excludes .cks-avatar-native: those 58 portraits have their own protected exact-green frame
+   (tests/approved-native-portraits.test.mjs), which this patch must not touch. */
+.cks-bcard .cks-avatar-lg:not(.cks-avatar-native),
+.cks-mcard .cks-avatar:not(.cks-avatar-native) {
+  border-color: var(--cks-gold);
+  box-shadow:
+    0 0 0 2.5px rgba(255, 255, 255, 0.92),
+    0 0 0 5px var(--cks-gold),
+    0 0 0 7.5px var(--cks-green),
+    0 5px 12px rgba(0, 0, 0, 0.45),
+    inset 0 1px 2px rgba(255, 255, 255, 0.35);
+}
+
 /* Anchor the original King graphic to its actual sibling portrait only in desktop Pro. */
 @media (min-width: 761px) {
   @supports (anchor-scope: --cks-pro-king-portrait) and (left: anchor(center)) {
@@ -7486,59 +7542,5 @@ html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graff
 }
 html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-zones-table tr:last-child td {
   border-bottom: 0;
-}
-
-/* Player card presentation: name/team-role/rank text +20%, portrait frame border recolored
-   graffiti-style only. No markup, avatar image, eligibility, data-act, data-testid or stats
-   changed — this is CSS-only, scoped to .cks-bcard/.cks-mcard (the player card itself), leaving
-   .cks-drawer-hero (the expanded breakdown panel, with pace/DvP boxes) untouched. The crown/role
-   badge (.cks-card-crown svg) already sizes in em off the teamhead's font-size, so it scales
-   with it automatically. Values below are each existing rule's size times exactly 1.2. */
-.cks-bcard .cks-player-name,
-.cks-mcard .cks-player-name,
-.cks-bcard .cks-player-name > span,
-.cks-mcard .cks-player-name > span {
-  font-size: 1.656rem !important; /* 1.38rem * 1.2 */
-}
-.cks-bcard .cks-card-teamhead strong,
-.cks-mcard .cks-card-teamhead strong {
-  font-size: 1.344rem; /* 1.12rem * 1.2 */
-}
-.cks-bcard .cks-rank-pill,
-.cks-mcard .cks-rank-pill {
-  font-size: 0.864rem; /* 0.72rem * 1.2 */
-}
-@media (max-width: 760px) {
-  .cks-bcard .cks-card-teamhead strong,
-  .cks-mcard .cks-card-teamhead strong {
-    font-size: 1.296rem; /* 1.08rem * 1.2 */
-  }
-  .cks-bcard .cks-player-name,
-  .cks-mcard .cks-player-name,
-  .cks-bcard .cks-player-name > span,
-  .cks-mcard .cks-player-name > span {
-    font-size: 1.536rem !important; /* 1.28rem * 1.2 */
-  }
-}
-@media (max-width: 420px) {
-  .cks-bcard .cks-player-name,
-  .cks-mcard .cks-player-name,
-  .cks-bcard .cks-player-name > span,
-  .cks-mcard .cks-player-name > span {
-    font-size: 1.464rem !important; /* 1.22rem * 1.2 */
-  }
-}
-
-/* Portrait frame: graffiti-style multi-color border ring, reusing the existing brand palette
-   (no new art). The avatar image itself, its size, crop and fallback initials are unchanged. */
-.cks-bcard .cks-avatar-lg,
-.cks-mcard .cks-avatar {
-  border-color: var(--cks-gold);
-  box-shadow:
-    0 0 0 2.5px rgba(255, 255, 255, 0.92),
-    0 0 0 5px var(--cks-gold),
-    0 0 0 7.5px var(--cks-green),
-    0 5px 12px rgba(0, 0, 0, 0.45),
-    inset 0 1px 2px rgba(255, 255, 255, 0.35);
 }
 
