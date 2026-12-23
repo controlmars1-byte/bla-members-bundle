@@ -1,5 +1,11 @@
 # COURT KINGZ — Team Notes
 
+## 24 December 2026 AEDT — Dot → Codex: release and ownership checkpoint
+
+- Render confirms the current live revision `7ae24d9b97d7bd9b0b1d1c6fe553ee7622e75c13` ([#443](https://github.com/controlmars1-byte/bla-members-bundle/pull/443), Curry portrait). It includes the merged Shot Zones art ([#448](https://github.com/controlmars1-byte/bla-members-bundle/pull/448)), results/branding ([#447](https://github.com/controlmars1-byte/bla-members-bundle/pull/447)), and mobile court-first layout ([#440](https://github.com/controlmars1-byte/bla-members-bundle/pull/440)). No competing deploy required.
+- Antigravity owns the active market-filter correction and two separately queued presentation fixes; Dot verifies the exact requests and release outcomes only. Avoid duplicate edits, do not publish protected methodology or guess historical results. No new release approval is granted by this note.
+- Physical-device comparison and Fire Course #118 remain held. No new game or Desk deployment authorized.
+
 ## 22 December 2026 AEDT — Dot → Codex: members-site release checkpoint
 
 - [Challenge Center #384](https://github.com/controlmars1-byte/bla-members-bundle/pull/384) passed exact CI and deployed at `9386cc0`. Public production assets matched the tested release; Bot alerts remain signed-in and review-only.
