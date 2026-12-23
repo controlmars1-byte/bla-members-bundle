@@ -7488,3 +7488,35 @@ html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graff
   border-bottom: 0;
 }
 
+
+/* Compact card actions: existing lettering treatment; no artwork or action changes. */
+html body .cks-root .cks-btn:is(.cks-zones-action, .cks-compact-slip) {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 999px;
+  padding: 0 10px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.015em;
+  white-space: normal;
+  line-height: 1.2;
+}
+html body .cks-root .cks-btn.cks-zones-action {
+  color: #9ff4d0;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  text-shadow: 0 2px 0 #071b14, 0 0 9px #65f7b255;
+}
+html body .cks-root .cks-btn:is(.cks-zones-action, .cks-compact-slip):focus-visible {
+  outline: 2px solid #b8ffe3;
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  html body .cks-root .cks-btn:is(.cks-zones-action, .cks-compact-slip) {
+    color: ButtonText;
+    text-shadow: none;
+    border-color: ButtonText;
+  }
+}
