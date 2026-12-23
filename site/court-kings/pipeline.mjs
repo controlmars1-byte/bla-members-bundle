@@ -542,6 +542,20 @@ const ESPN_PROP_TYPE_MAP = Object.freeze({
   'Total Blocks': 'blk',
 });
 
+const ESPN_MILESTONE_TYPE_MAP = Object.freeze({
+  'Points Milestones': 'pts',
+  'Rebounds Milestones': 'reb',
+  'Assists Milestones': 'ast',
+  '3-Point Field Goals Milestones': 'fg3m',
+  'Steals Milestones': 'stl',
+  'Blocks Milestones': 'blk',
+  'Points + Assists + Rebounds Milestones': 'pra',
+  'Points + Rebounds Milestones': 'pr',
+  'Points + Assists Milestones': 'pa',
+  'Rebounds + Assists Milestones': 'ra',
+  'Assists + Rebounds Milestones': 'ra',
+});
+
 const BDL_PROP_MARKET_MAP = Object.freeze({
   points: 'pts',
   rebounds: 'reb',
@@ -953,7 +967,7 @@ export function createCourtKingsSlateService({
   async function fetchEspnGameProps(game, rosters) {
     const props = [];
     const items = [];
-    for (let page = 1; page <= 2; page++) {
+    for (let page = 1; page <= 3; page++) {
       const url = `https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/${game.espnGameId}/competitions/${game.espnGameId}/odds/100/propBets?lang=en&region=us&limit=500&page=${page}`;
       const json = await fetchJsonSafe(url, undefined, 6500);
       if (!Array.isArray(json?.items) || !json.items.length) break;
@@ -962,14 +976,45 @@ export function createCourtKingsSlateService({
     }
     if (!items.length) return props;
 
-    // Group into exact pairs by (athleteId, market, targetValue)
+    // Group into exact pairs by (athleteId, market, targetValue) and collect verified priced DraftKings milestones
     const grouped = new Map();
+    const milestonesByAidMkt = new Map();
     for (const item of items) {
-      const mkt = ESPN_PROP_TYPE_MAP[item?.type?.name];
-      if (!mkt) continue;
+      const typeName = item?.type?.name;
       const aid = String(item?.athlete?.$ref || '').match(/athletes\/(\d+)/)?.[1];
+      if (!aid) continue;
+
+      const mileMkt = ESPN_MILESTONE_TYPE_MAP[typeName];
+      if (mileMkt) {
+        const rawTarget = Number(
+          item?.current?.target?.value ?? String(item?.odds?.total?.value || '').replace(/\+$/, '')
+        );
+        if (Number.isFinite(rawTarget) && rawTarget > 0) {
+          const overLine = Number.isInteger(rawTarget)
+            ? Math.round((rawTarget - 0.5) * 10) / 10
+            : Math.round(rawTarget * 10) / 10;
+          const parsedMile = parseOddsPair(item?.odds?.american?.value, item?.odds?.decimal?.value);
+          if (overLine > 0 && parsedMile.decimalOdds) {
+            const mKey = `${aid}|${mileMkt}`;
+            const mList = milestonesByAidMkt.get(mKey) || [];
+            mList.push({
+              line: overLine,
+              side: 'over',
+              decimalOdds: parsedMile.decimalOdds,
+              americanOdds: parsedMile.americanOdds,
+              bookmaker: 'DraftKings',
+              source: 'DraftKings Live Slate',
+            });
+            milestonesByAidMkt.set(mKey, mList);
+          }
+        }
+        continue;
+      }
+
+      const mkt = ESPN_PROP_TYPE_MAP[typeName];
+      if (!mkt) continue;
       const lineVal = Number(item?.current?.target?.value ?? item?.odds?.total?.value);
-      if (!aid || !Number.isFinite(lineVal) || lineVal < 0) continue;
+      if (!Number.isFinite(lineVal) || lineVal < 0) continue;
       const key = `${aid}|${mkt}|${lineVal}`;
       const list = grouped.get(key) || [];
       list.push(item);
@@ -984,6 +1029,7 @@ export function createCourtKingsSlateService({
       if (!pInfo?.name || pInfo.status === 'Out') continue;
       if (pInfo.team && ![game.away, game.home].includes(pInfo.team)) continue;
 
+      const mileAlts = milestonesByAidMkt.get(`${aid}|${mkt}`) || null;
       for (const [idx, side] of [[0, 'over'], [1, 'under']]) {
         const raw = pair[idx];
         const parsedOdds = parseOddsPair(raw?.odds?.american?.value, raw?.odds?.decimal?.value);
@@ -1011,6 +1057,7 @@ export function createCourtKingsSlateService({
           bookmaker: 'DraftKings',
           source: 'DraftKings Live Slate',
           coinEligible: false,
+          ...(side === 'over' && mileAlts?.length ? { altLines: mileAlts } : {}),
         });
       }
     }

@@ -1582,7 +1582,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <div class="cks-bcard-target-plain" data-testid="ck-bcard-target-rule">${esc(targetExplain.short || targetExplain.body)}</div>
         </div>
 
-        ${state.queenSignal ? queenResearchLabel(r) : r.queenAltLine ? queenResearchLabel(r) : ''}
+        ${state.queenSignal ? queenResearchLabel(r) : ''}
         <!-- 6–8. Three Equal-Width Columns: Value Prominent on Top, Label Below + Season Games Count -->
         <div class="cks-bcard-stats" data-testid="ck-bcard-three-stats">
           <div class="cks-bcard-stat-box" data-testid="ck-bcard-stat-season">
@@ -1682,14 +1682,15 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const thirdTone = propIndicatorTone(thirdAvailable, thirdValue, 0.05);
     const ns = selected.nbaStats;
     const altObj =
-      selected.side === 'over' && selected.queenAltLine && Number.isFinite(selected.queenAltLine.line)
+      selected.side === 'over' &&
+      selected.queenAltLine &&
+      Number.isFinite(selected.queenAltLine.line) &&
+      Number.isFinite(selected.queenAltLine.decimalOdds) &&
+      selected.queenAltLine.decimalOdds > 1.001
         ? selected.queenAltLine
         : null;
     const savedChartMode = state.chartLineModeByProp[selected.id];
-    const activeLineMode =
-      altObj && (savedChartMode === 'alt' || (!savedChartMode && state.queenSignal))
-        ? 'alt'
-        : 'main';
+    const activeLineMode = altObj && savedChartMode === 'alt' ? 'alt' : 'main';
     const mainLine = Number.isFinite(selected.line) ? selected.line : null;
     const activeLine = activeLineMode === 'alt' && altObj ? altObj.line : mainLine;
     const altOddsText = altObj
@@ -1704,6 +1705,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       : selected.decimalOdds
         ? selected.decimalOdds.toFixed(2)
         : 'No listed price';
+    const mainShortPrice = selected.americanOdds || (Number.isFinite(selected.decimalOdds) ? selected.decimalOdds.toFixed(2) : '');
+    const altShortPrice = altObj ? (altObj.americanOdds || (Number.isFinite(altObj.decimalOdds) ? altObj.decimalOdds.toFixed(2) : '')) : '';
     const activeOddsText = activeLineMode === 'alt' && altObj ? altOddsText : oddsText;
     const activeBookmaker = activeLineMode === 'alt' && altObj ? (altObj.bookmaker || selected.bookmaker) : selected.bookmaker;
     const activeSlipTarget =
@@ -1738,11 +1741,16 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
     const logs = Array.isArray(selected.logs) ? selected.logs.slice(0, 10).reverse() : [];
     const evalLogOutcome = g => {
+      if (g?.void === true || g?.didNotPlay === true || String(g?.outcome || '').toLowerCase() === 'void') {
+        return 'void';
+      }
       if (typeof g?.stat === 'number' && Number.isFinite(g.stat) && Number.isFinite(activeLine)) {
         if (g.stat === activeLine) return 'push';
         return (selected.side === 'under' ? g.stat < activeLine : g.stat > activeLine) ? 'hit' : 'miss';
       }
-      return g?.outcome || '';
+      if (activeLineMode === 'alt') return '';
+      const raw = String(g?.outcome || '').toLowerCase();
+      return raw === 'hit' || raw === 'miss' || raw === 'push' || raw === 'void' ? raw : '';
     };
     const evaluatedLogs = logs.map(g => ({ ...g, activeOutcome: evalLogOutcome(g) }));
     const pickedIdx = evaluatedLogs.length ? Math.min(state.pickedLogIndex, evaluatedLogs.length - 1) : -1;
@@ -1750,7 +1758,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const maxLogVal = Math.max(
       mainLine ? mainLine * 1.15 : 0,
       altObj ? altObj.line * 1.15 : 0,
-      ...evaluatedLogs.map(g => Number(g.stat) || 0),
+      ...evaluatedLogs.map(g => (typeof g.stat === 'number' && Number.isFinite(g.stat) ? g.stat : 0)),
       1
     );
     const mainLineBottomPct = mainLine == null ? null : Math.max(0, Math.min(100, (mainLine / maxLogVal) * 100));
@@ -1758,15 +1766,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const logHits = evaluatedLogs.filter(g => g.activeOutcome === 'hit').length;
     const logMisses = evaluatedLogs.filter(g => g.activeOutcome === 'miss').length;
     const logDecisions = logHits + logMisses;
-    const connectedPoints = [];
-    const nodeCircles = [];
-    for (const [idx, g] of evaluatedLogs.entries()) {
-      if (!Number.isFinite(g.stat)) continue;
-      const cx = ((idx + 0.5) * 100) / Math.max(1, evaluatedLogs.length);
-      const cy = 100 - Math.max(0, Math.min(100, (g.stat * 100) / maxLogVal));
-      connectedPoints.push(`${cx.toFixed(2)},${cy.toFixed(2)}`);
-      nodeCircles.push({ cx: cx.toFixed(2), cy: cy.toFixed(2), outcome: g.activeOutcome });
-    }
 
     let topZoneNote = '';
     if (selected.isScoringMarket && selected.zones) {
@@ -1792,7 +1791,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const propLineFirstBoxHtml = `
       <div class="cks-card-box cks-breakdown-line-plaque" data-testid="ck-breakdown-line-first">
         <div class="cks-breakdown-quote">
-          <strong><span class="${selected.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${selected.side === 'under' ? 'Under' : 'Over'} ${esc(activeLine ?? '—')}</span> ${esc(isBeginner ? statPlain : selected.marketLabel)}${activeLineMode === 'alt' && altObj ? ' <small class="cks-queen-alt-pill">~30% Queen Alt</small>' : ''}</strong>
+          <strong><span class="${selected.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${selected.side === 'under' ? 'Under' : 'Over'} ${esc(activeLine ?? '—')}</span> ${esc(isBeginner ? statPlain : selected.marketLabel)}${activeLineMode === 'alt' && altObj ? ' <small class="cks-queen-alt-pill">~30% Alt</small>' : ''}</strong>
           <strong style="white-space:nowrap;">${esc(activeOddsText)}</strong>
         </div>
         <div class="cks-sub">${activeBookmaker ? `Best listed price at ${esc(activeBookmaker)}` : esc(selected.source || 'Court Kingz Research')}${activeLineMode === 'alt' && altObj ? ` · Opening Over ${esc(mainLine)} (${esc(altObj.reductionPct)}% reduction)` : ''}${selected.coinEligible && activeLineMode === 'main' ? ' · <span class="cks-coin-tag">Coins Ready</span>' : ''}</div>
@@ -1806,7 +1805,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       </div>
     `;
 
-    // 2. Last 10 Appearances Box (Two Interactive Lines: Opening Line & ~30% Queen Alt Line + Connected 10-Game Line)
+    // 2. Last 10 Appearances Box (Strictly 2 Straight Selectable Horizontal Lines Inside Chart: Regular BLUE & ~30% Alt GREEN)
     const last10BoxHtml = `
       <div class="cks-card-box cks-breakdown-last10" data-testid="ck-breakdown-last10-first">
         <div class="cks-card-head">
@@ -1814,58 +1813,39 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <span data-testid="ck-l10-active-hitrate">${
             logDecisions
               ? `${logHits}/${logDecisions} hit (${Math.round((100 * logHits) / logDecisions)}%)`
-              : isBeginner
-                ? esc(describeRecentTargetHistory(selected))
-                : selected.hitPct != null
-                  ? `${selected.hitPct}% hit`
-                  : 'Awaiting game logs'
+              : evaluatedLogs.length
+                ? '0/0 decided'
+                : isBeginner
+                  ? esc(describeRecentTargetHistory(selected))
+                  : selected.hitPct != null
+                    ? `${selected.hitPct}% hit`
+                    : 'Awaiting game logs'
           }</span>
-        </div>
-        <div class="cks-breakdown-line-modes" role="group" aria-label="Chart line">
-          <button
-            type="button"
-            class="cks-btn ${activeLineMode === 'main' ? 'is-active' : ''}"
-            data-act="pick-chart-line"
-            data-id="${esc(selected.id)}"
-            data-mode="main"
-            aria-pressed="${activeLineMode === 'main'}"
-          >Opening${mainLine == null ? '' : ` (Over ${mainLine} · ${oddsText})`}</button>
-          ${altObj ? `
-            <button
-              type="button"
-              class="cks-btn cks-btn-queen-alt ${activeLineMode === 'alt' ? 'is-active' : ''}"
-              data-act="pick-chart-line"
-              data-id="${esc(selected.id)}"
-              data-mode="alt"
-              aria-pressed="${activeLineMode === 'alt'}"
-            >Queen Alt (~${esc(altObj.reductionPct)}% · Over ${esc(altObj.line)} · ${esc(altOddsText)})</button>
-          ` : `
-            <button type="button" class="cks-btn" disabled aria-label="Alt line unavailable">Queen Alt (~30%)</button>
-          `}
         </div>
         <p class="cks-sub cks-breakdown-alt-note">${
           altObj
             ? activeLineMode === 'alt'
-              ? `Viewing ~${esc(altObj.reductionPct)}% reduced Queen Alt Line (Over ${esc(altObj.line)} at ${esc(altOddsText)}${altObj.bookmaker ? ' · ' + esc(altObj.bookmaker) : ''}). Tap Opening to compare.`
-              : `Tap Queen Alt above (or directly on the lower chart line) to preview Over ${esc(altObj.line)} (${esc(altOddsText)}) & add it to your slip.`
-            : 'No verified ~30% alt line posted yet for this prop.'
+              ? `Green ~${esc(altObj.reductionPct)}% alt line selected (Over ${esc(altObj.line)} · ${esc(altOddsText)}${altObj.bookmaker ? ' · ' + esc(altObj.bookmaker) : ''}). Select the blue regular line inside the chart to switch back.`
+              : `Blue regular line selected (${selected.side === 'under' ? 'Under' : 'Over'} ${esc(mainLine)} · ${esc(oddsText)}). Select the green ~${esc(altObj.reductionPct)}% alt line inside the chart for Over ${esc(altObj.line)} (${esc(altOddsText)}).`
+            : 'Verified ~30% alternate line unavailable for this prop.'
         }</p>
         ${evaluatedLogs.length ? `
           <div class="cks-l10-chart" style="--ck-log-count:${evaluatedLogs.length}" data-active-line-mode="${activeLineMode}">
-            ${mainLineBottomPct == null ? '' : `<button type="button" class="cks-l10-line is-main ${activeLineMode === 'main' ? 'is-selected' : ''}" style="bottom:${mainLineBottomPct}%" data-act="pick-chart-line" data-id="${esc(selected.id)}" data-mode="main" title="Opening line Over ${esc(mainLine)} (${esc(oddsText)})" aria-label="Select opening line Over ${esc(mainLine)}"><span class="cks-l10-line-tag">Open ${esc(mainLine)}</span></button>`}
-            ${altLineBottomPct == null ? '' : `<button type="button" class="cks-l10-line is-alt ${activeLineMode === 'alt' ? 'is-selected' : ''}" style="bottom:${altLineBottomPct}%" data-act="pick-chart-line" data-id="${esc(selected.id)}" data-mode="alt" title="Queen Alt Line Over ${esc(altObj.line)} (${esc(altOddsText)})" aria-label="Select Queen Alt Line Over ${esc(altObj.line)}"><span class="cks-l10-line-tag">Alt ${esc(altObj.line)}</span></button>`}
+            ${mainLineBottomPct == null ? '' : `<button type="button" class="cks-l10-line is-main ${activeLineMode === 'main' ? 'is-selected' : ''}" style="bottom:${mainLineBottomPct}%" data-act="pick-chart-line" data-id="${esc(selected.id)}" data-mode="main" aria-pressed="${activeLineMode === 'main'}" title="Regular line ${selected.side === 'under' ? 'Under' : 'Over'} ${esc(mainLine)} (${esc(oddsText)})" aria-label="Select regular blue line ${selected.side === 'under' ? 'Under' : 'Over'} ${esc(mainLine)} (${esc(oddsText)})"><span class="cks-l10-line-tag">Reg ${esc(mainLine)}${mainShortPrice ? ' · ' + esc(mainShortPrice) : ''}</span></button>`}
+            ${altLineBottomPct == null ? '' : `<button type="button" class="cks-l10-line is-alt ${activeLineMode === 'alt' ? 'is-selected' : ''}" style="bottom:${altLineBottomPct}%" data-act="pick-chart-line" data-id="${esc(selected.id)}" data-mode="alt" aria-pressed="${activeLineMode === 'alt'}" title="Alternate ~${esc(altObj.reductionPct)}% reduced line Over ${esc(altObj.line)} (${esc(altOddsText)})" aria-label="Select alternate green line Over ${esc(altObj.line)} (${esc(altOddsText)})"><span class="cks-l10-line-tag">Alt ${esc(altObj.line)}${altShortPrice ? ' · ' + esc(altShortPrice) : ''}</span></button>`}
             ${evaluatedLogs
               .map((g, idx) => {
-                const barPct = Math.min(100, Math.max(0, ((Number(g.stat) || 0) * 100) / maxLogVal));
+                const hasStat = typeof g.stat === 'number' && Number.isFinite(g.stat);
+                const barPct = hasStat ? Math.min(100, Math.max(0, (g.stat * 100) / maxLogVal)) : 0;
                 const cls = g.activeOutcome === 'hit' ? 'is-hit' : g.activeOutcome === 'miss' ? 'is-miss' : g.activeOutcome === 'push' ? 'is-push' : '';
-                return `<button type="button" class="cks-l10-bar ${cls} ${idx === pickedIdx ? 'is-picked' : ''}" data-act="pick-log" data-idx="${idx}" aria-pressed="${idx === pickedIdx}" aria-label="${esc(g.date)} ${esc(g.stat ?? 'unavailable')} ${esc(selected.marketLabel)}${g.activeOutcome ? ' · ' + esc(g.activeOutcome) : ''}"><span style="height:${barPct}%"></span></button>`;
+                return `<button type="button" class="cks-l10-bar ${cls} ${idx === pickedIdx ? 'is-picked' : ''}" data-act="pick-log" data-idx="${idx}" aria-pressed="${idx === pickedIdx}" aria-label="${esc(g.date)} ${esc(hasStat ? g.stat : 'unavailable')} ${esc(selected.marketLabel)}${g.activeOutcome ? ' · ' + esc(g.activeOutcome) : ''}"><span style="height:${barPct}%"></span></button>`;
               })
               .join('')}
           </div>
           <div class="cks-breakdown-log-labels" style="--ck-log-count:${evaluatedLogs.length}" aria-hidden="true">
             ${evaluatedLogs.map(g => `<span>${esc(/^\d{4}-\d{2}-\d{2}$/.test(g.date || '') ? g.date.slice(5).replace('-', '/') : (g.date || '—'))}${g.opp ? '<small>' + esc(g.opp) + '</small>' : ''}</span>`).join('')}
           </div>
-          ${pickedLog ? `<div class="cks-sub">${esc(pickedLog.date || 'Game')}${pickedLog.opp ? ` vs ${esc(pickedLog.opp)}` : ''}${pickedLog.minutes != null ? ` · ${pickedLog.minutes} min` : ''} · <b>${pickedLog.stat} ${esc(isBeginner ? statPlain.toLowerCase() : selected.marketLabel)}</b> (${pickedLog.activeOutcome === 'hit' ? 'HIT' : pickedLog.activeOutcome === 'miss' ? 'MISS' : 'PUSH'} vs ${esc(activeLine)})</div>` : ''}
+          ${pickedLog ? `<div class="cks-sub">${esc(pickedLog.date || 'Game')}${pickedLog.opp ? ` vs ${esc(pickedLog.opp)}` : ''}${pickedLog.minutes != null ? ` · ${pickedLog.minutes} min` : ''} · <b>${typeof pickedLog.stat === 'number' && Number.isFinite(pickedLog.stat) ? pickedLog.stat : '—'} ${esc(isBeginner ? statPlain.toLowerCase() : selected.marketLabel)}</b> (${pickedLog.activeOutcome === 'hit' ? 'HIT' : pickedLog.activeOutcome === 'miss' ? 'MISS' : pickedLog.activeOutcome === 'push' ? 'PUSH' : pickedLog.activeOutcome === 'void' ? 'VOID' : 'UNAVAILABLE'} vs ${esc(activeLine)})</div>` : ''}
         ` : `<div class="cks-sub">Recent game bars appear automatically when verified appearances load.</div>`}
         <div class="cks-breakdown-chart-slip-row">
           <button type="button" class="cks-btn cks-btn-sm ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(selected.id)}" data-line-mode="${activeLineMode}" data-testid="ck-chart-add-slip">
@@ -3388,7 +3368,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                 ${r.line} ${esc(r.marketLabel)}
                 ${priceLabel ? ` · <b>${esc(priceLabel)}</b>` : ''}
               </div>
-              ${state.queenSignal ? queenResearchLabel(r) : r.queenAltLine ? queenResearchLabel(r) : ''}
+              ${state.queenSignal ? queenResearchLabel(r) : ''}
               ${rowContextHtml}
             </div>
           </div>
@@ -3445,7 +3425,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                 <span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'Under' : 'Over'} ${r.line}</span>
                 ${esc(r.marketLabel)} · <b>${esc(priceLabel)}</b>
               </div>
-              ${state.queenSignal ? queenResearchLabel(r) : r.queenAltLine ? queenResearchLabel(r) : ''}
+              ${state.queenSignal ? queenResearchLabel(r) : ''}
               ${rowContextHtml}
             </div>
           </div>

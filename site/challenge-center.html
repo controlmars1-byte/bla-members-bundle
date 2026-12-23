@@ -542,6 +542,7 @@
     const hudMultDetail = document.getElementById('hud-mult-detail');
     let officialCompound = null;
     let officialJoin = null;
+    let officialVerifiedLevel7 = false;
     let myFollowEntry = null;
     function renderCashout() {
       const btn = document.getElementById('hud-cashout');
@@ -575,7 +576,7 @@
       .then((r) => (r.ok ? r.json() : null))
       .then((f) => {
         if (f && f.following && Number(f.startCoins) > 0 && Number.isFinite(Number(f.coins))) {
-          myFollowEntry = { crowns: f.crowns || null, currentLevel: f.currentLevel, startCoins: Number(f.startCoins), coins: Number(f.coins), joinedAtLevel: Number(f.joinedAtLevel) || 1, wins: Number(f.wins) || 0, minWins: Number(f.cashoutMinWins) || 4, canCashOut: f.canCashOut === true, cashoutAmount: Number(f.cashoutAmount) || 0 };
+          myFollowEntry = { target: f.target || 'tiffany_ai', crowns: f.crowns || null, currentLevel: f.currentLevel, startCoins: Number(f.startCoins), coins: Number(f.coins), joinedAtLevel: Number(f.joinedAtLevel) || 1, wins: Number(f.wins) || 0, minWins: Number(f.cashoutMinWins) || 4, canCashOut: f.canCashOut === true, cashoutAmount: Number(f.cashoutAmount) || 0 };
           renderCashout();
           try { updateUI(); } catch (_) {}
         }
@@ -912,7 +913,8 @@
     });
     const ball = new THREE.Mesh(ballGeo, ballMat);
     ball.castShadow = true;
-    ball.position.set(pedestals[4].x, pedestals[4].topY + ballRadius, 0);
+    const initPed = pedestals[Math.max(0, Math.min(pedestals.length - 1, currentLevel - 1))];
+    ball.position.set(initPed.x, initPed.topY + ballRadius, 0);
     scene.add(ball);
 
     // =========================================================================
@@ -1062,14 +1064,15 @@
 
     function resetLadder() {
       stopAutoPlay();
-      currentLevel = 6;
+      currentLevel = hudOfficialLevel || 6;
       isAnimating = false;
       activeJump = null;
       swishShot = null;
       trophyTargetScale = 0.001;
       legendSpot.intensity = 0;
       ballMat.emissiveIntensity = 0.06;
-      ball.position.set(pedestals[4].x, pedestals[4].topY + ballRadius, 0);
+      const resetPed = pedestals[Math.max(0, Math.min(pedestals.length - 1, currentLevel - 1))];
+      if (resetPed) ball.position.set(resetPed.x, resetPed.topY + ballRadius, 0);
       ball.scale.set(1, 1, 1);
       legendBanner.classList.add('hidden');
       updatePedestalStates();
@@ -1149,9 +1152,12 @@
     }
 
     function updateUI() {
+      const displayFollow = myFollowEntry && officialVerifiedLevel7 && (!myFollowEntry.target || myFollowEntry.target === 'tiffany_ai')
+        ? { ...myFollowEntry, currentLevel: Math.max(Number(myFollowEntry.currentLevel) || 0, 7) }
+        : myFollowEntry;
       const hud = window.CKLadderHud.hudModel({
         official: { level: hudOfficialLevel, compound: officialCompound },
-        follow: myFollowEntry,
+        follow: displayFollow,
         tiers: TIERS,
       });
       hudLevelStatus.textContent = hud.levelText;
@@ -1203,8 +1209,18 @@
       if (official && official.level) {
         currentLevel = official.level;
         hudOfficialLevel = official.level;
+        officialVerifiedLevel7 = Boolean(window.CKLadderHud && typeof window.CKLadderHud.verifiedDaySix === 'function' && window.CKLadderHud.verifiedDaySix(official));
+        if (officialVerifiedLevel7) {
+          currentLevel = 7;
+          hudOfficialLevel = 7;
+        }
         if (official.compound && Number.isFinite(official.compound.multiplier)) officialCompound = official.compound;
-        if (official.joinToday) { officialJoin = official.joinToday; renderJoinCompare(); }
+        if (official.joinToday) {
+          officialJoin = officialVerifiedLevel7
+            ? { ...official.joinToday, joinLevel: 7, joinDay: 7 }
+            : official.joinToday;
+          renderJoinCompare();
+        }
         const p = pedestals[currentLevel - 1];
         if (p) ball.position.set(p.x, p.topY + ballRadius, 0);
         updatePedestalStates();
