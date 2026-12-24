@@ -246,7 +246,44 @@ export function computeSlipReviewSummary(items, planningStake = 10, { verifiedCo
 }
 
 const VALID_DESTINATIONS = ['ladder', 'pro', 'both'];
-const LADDER_START_COINS = [50, 100, 150];
+const LADDER_START_COINS = [50, 100, 200];
+const MAX_UNITS = { single: 1.5, pair: 2 };
+
+// Owner rules, 25 Dec 2026: one regular line on its own, or exactly two altered lines together.
+export function slipShape(items) {
+  const list = Array.isArray(items) ? items : [];
+  const alts = list.filter(i => i.isQueenAltLine).length;
+  if (list.length === 1 && !alts) return { kind: 'single', maxUnits: MAX_UNITS.single, reason: null };
+  if (list.length === 2 && alts === 2) return { kind: 'pair', maxUnits: MAX_UNITS.pair, reason: null };
+  if (list.length === 1) return { kind: 'invalid', maxUnits: MAX_UNITS.pair, reason: 'An altered line needs a partner. Add one more altered line.' };
+  return { kind: 'invalid', maxUnits: 0, reason: list.length ? 'Pick one regular line, or two altered lines.' : 'Your slip is empty.' };
+}
+
+// What still has to be filled in before the pick can be saved. null means it is ready.
+export function slipMissing({ items, destination, units, startCoins }) {
+  const shape = slipShape(items);
+  if (shape.reason) return shape.reason;
+  if (destination !== 'pro' && !LADDER_START_COINS.includes(Number(startCoins))) return 'Choose 50, 100 or 200 coins for the Ladder.';
+  if (destination !== 'ladder') {
+    const price = buildProPick(items, units);
+    if (price.error) return price.error;
+    if (!(Number(units) > 0)) return 'Enter your Pro Bettor units.';
+    if (Number(units) > shape.maxUnits) return `The most you can put on this is ${shape.maxUnits} units.`;
+  }
+  return null;
+}
+
+// Kelly from the member's own win chance and the verified price. It never goes over the unit limit, and no edge means no stake.
+export function kellyUnits({ winPct, decimalOdds, mode, bankroll, unitValue, maxUnits }) {
+  const chance = Number(winPct);
+  if (!(chance > 0 && chance < 100)) return { units: null, note: 'Enter your own win chance, from 1 to 99.' };
+  if (!(Number(unitValue) > 0)) return { units: null, note: 'Set your unit % in Settings first.' };
+  const k = computeSimulatedKellyStake({ calibratedProb: chance / 100, calibratedProbVerified: true, decimalOdds, bankroll, mode });
+  if (!k.available) return { units: null, note: k.fraction === 0 ? 'At this price your win chance has no edge, so Kelly says no bet.' : k.reason };
+  const raw = k.stake / Number(unitValue), units = Math.floor(Math.min(raw, maxUnits) * 100 + 1e-9) / 100;
+  if (!(units > 0)) return { units: null, note: 'Kelly says this stake is too small to place.' };
+  return { units, note: raw > maxUnits ? `Kelly says more, but the limit is ${maxUnits} units.` : null };
+}
 
 // Saves the pick to the member's own ladder, starting that ladder first when they have none open.
 export async function saveLadderPick({ get, post, ids, startCoins }) {
@@ -281,6 +318,8 @@ export async function saveProPick({ get, post, item, payload, units, onStake }) 
 
 // Saves to each chosen place and reports exactly what was and was not saved.
 export async function saveSlip({ get, post, items, destination, units, startCoins, onStake }) {
+  const missing = slipMissing({ items, destination, units, startCoins });
+  if (missing) throw new Error(missing);
   const wantsLadder = destination !== 'pro', wantsPro = destination !== 'ladder';
   const pro = wantsPro ? buildProPick(items, units) : null;
   if (pro?.error) throw new Error(pro.error);
@@ -304,11 +343,11 @@ function readStoredSlip() {
       return {
         items: raw.items.map(normalizeSlipItem).filter(Boolean),
         destination: VALID_DESTINATIONS.includes(raw.destination) ? raw.destination : 'ladder',
-        units: Number.isFinite(Number(raw.units)) && Number(raw.units) > 0 ? Number(raw.units) : 1,
+        units: null, // chosen again for every pick
       };
     }
   } catch {}
-  return { items: [], destination: 'ladder', units: 1 };
+  return { items: [], destination: 'ladder', units: null };
 }
 
 function writeStoredSlip(state) {
@@ -474,7 +513,7 @@ export function getCourtKingsSlipController() {
     },
     setUnits(val) {
       const n = Number(val);
-      state.units = Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 1;
+      state.units = Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
       writeStoredSlip(state);
       listeners.forEach(fn => fn(state));
     },
@@ -502,9 +541,27 @@ export function mountGlobalCourtKingsSlip() {
 
   let acceptBusy = false;
   let acceptMessage = '';
-  let startCoins = 100;
+  let startCoins = null;
+  let stakeMode = 'units';
+  let kellyMode = 'half';
+  let winPct = '';
+  let kellyNote = '';
+  let bankroll = null;
+  const runKelly = async () => {
+    const { items } = ctrl.getState();
+    if (stakeMode !== 'kelly' || !items.length) return;
+    if (bankroll === null) {
+      try { bankroll = Number((await getJson('account/my-coins')).balance) || 0; } catch { bankroll = null; }
+    }
+    const { unit: unitValue } = readUnitValue();
+    const r = kellyUnits({ winPct, decimalOdds: items.length === 1 ? items[0].decimalOdds : null, mode: kellyMode, bankroll, unitValue, maxUnits: slipShape(items).maxUnits });
+    kellyNote = r.units ? `${kellyMode === 'full' ? 'Full' : 'Half'} Kelly: ${r.units} units.${r.note ? ' ' + r.note : ''}` : r.note;
+    ctrl.setUnits(r.units);
+  };
 
+  let typing = false; // redrawing while someone types would throw them out of the box
   const render = () => {
+    if (typing) return;
     const { items, open, destination, units } = ctrl.getState();
     // Hide floating pill on login screen when member shell isn't mounted
     const inMemberShell = Boolean(document.querySelector('.mb-top'));
@@ -515,10 +572,11 @@ export function mountGlobalCourtKingsSlip() {
     const includesPro = destination === 'pro' || destination === 'both';
     const includesLadder = destination === 'ladder' || destination === 'both';
     const { unit: unitValue, currency: unitCurrency } = readUnitValue();
-    const stakeInCoins = includesPro && unitValue ? Math.round(unitValue * units * 100) / 100 : null;
+    const stakeInCoins = includesPro && unitValue && units ? Math.round(unitValue * units * 100) / 100 : null;
     const summary = computeSlipReviewSummary(items, stakeInCoins || 0);
-    const canAcceptLadder = !includesLadder || (items.length >= 1 && items.length <= 2);
-    const canAccept = items.length > 0 && canAcceptLadder;
+    const shape = slipShape(items);
+    const missing = slipMissing({ items, destination, units, startCoins });
+    const canAccept = !missing && !acceptBusy;
 
     host.classList.toggle('is-open', open);
     host.setAttribute('data-count', String(items.length));
@@ -635,34 +693,42 @@ export function mountGlobalCourtKingsSlip() {
                 <button type="button" class="cks-slip-dest-btn ${destination === 'pro' ? 'is-on' : ''}" data-slip-act="dest" data-dest="pro" data-testid="ck-slip-dest-pro">Pro Bettor</button>
                 <button type="button" class="cks-slip-dest-btn ${destination === 'both' ? 'is-on' : ''}" data-slip-act="dest" data-dest="both" data-testid="ck-slip-dest-both">Both</button>
               </div>
-              ${includesLadder && items.length > 2 ? `<p class="cks-slip-disclaimer">Ladder Challenge takes at most 2 props — drop one, or switch to Pro Bettor only.</p>` : ''}
-
               ${includesLadder ? `
-                <label class="cks-slip-stake-row">
-                  <span>Coins to start a new ladder</span>
-                  <select data-slip-act="start-coins" data-testid="ck-slip-start-coins" aria-label="Coins to start a new ladder">
-                    ${LADDER_START_COINS.map(c => `<option value="${c}" ${c === startCoins ? 'selected' : ''}>${c}</option>`).join('')}
-                  </select>
-                </label>
-                <p class="cks-slip-disclaimer">Only used if you don't have a ladder running.</p>
+                <div class="cks-slip-choice" role="group" aria-label="Ladder Challenge coins" data-testid="ck-slip-start-coins">
+                  <span>Ladder coins</span>
+                  <div class="cks-slip-dest-row">${LADDER_START_COINS.map(c => `<button type="button" class="cks-slip-dest-btn ${c === startCoins ? 'is-on' : ''}" data-slip-act="start-coins" data-coins="${c}" aria-pressed="${c === startCoins}">${c}</button>`).join('')}</div>
+                </div>
+                <p class="cks-slip-disclaimer">Starts a new ladder. If yours is already running, its own coins carry on.</p>
               ` : ''}
 
               ${includesPro ? `
-                <label class="cks-slip-stake-row">
-                  <span>Units (Play Coins)</span>
-                  <input
-                    type="number"
-                    min="0.1"
-                    step="0.1"
-                    value="${esc(units)}"
-                    data-slip-act="units"
-                    aria-label="Units to stake"
-                  >
-                </label>
+                <div class="cks-slip-choice" role="group" aria-label="Pro Bettor stake">
+                  <span>Pro Bettor stake</span>
+                  <div class="cks-slip-dest-row">
+                    <button type="button" class="cks-slip-dest-btn ${stakeMode === 'units' ? 'is-on' : ''}" data-slip-act="stake-mode" data-mode="units" aria-pressed="${stakeMode === 'units'}">Units</button>
+                    <button type="button" class="cks-slip-dest-btn ${stakeMode === 'kelly' ? 'is-on' : ''}" data-slip-act="stake-mode" data-mode="kelly" aria-pressed="${stakeMode === 'kelly'}">Kelly stake</button>
+                  </div>
+                </div>
+                ${stakeMode === 'kelly' ? `
+                  <div class="cks-slip-dest-row" role="group" aria-label="Kelly size">
+                    <button type="button" class="cks-slip-dest-btn ${kellyMode === 'half' ? 'is-on' : ''}" data-slip-act="kelly" data-mode="half" aria-pressed="${kellyMode === 'half'}">Half Kelly</button>
+                    <button type="button" class="cks-slip-dest-btn ${kellyMode === 'full' ? 'is-on' : ''}" data-slip-act="kelly" data-mode="full" aria-pressed="${kellyMode === 'full'}">Full Kelly</button>
+                  </div>
+                  <label class="cks-slip-stake-row">
+                    <span>Your win chance %</span>
+                    <input type="number" inputmode="decimal" min="1" max="99" step="1" value="${esc(winPct)}" data-slip-act="win-pct" aria-label="Your own win chance, percent">
+                  </label>
+                  <p class="cks-slip-disclaimer" data-testid="ck-slip-kelly">${esc(kellyNote || 'Kelly needs your own win chance. We never guess it for you.')}</p>
+                ` : `
+                  <label class="cks-slip-stake-row">
+                    <span>Units (max ${shape.maxUnits})</span>
+                    <input type="number" inputmode="decimal" min="0.1" max="${shape.maxUnits}" step="0.1" value="${units === null ? '' : esc(units)}" data-slip-act="units" aria-label="Units to stake, up to ${shape.maxUnits}">
+                  </label>
+                `}
                 <div class="cks-slip-sum-row">
                   <span>Stake</span>
                   <strong data-testid="ck-slip-stake-coins">${
-                    stakeInCoins !== null ? esc(formatCoins(stakeInCoins)) : 'Set your unit % in Settings first'
+                    stakeInCoins !== null ? esc(formatCoins(stakeInCoins)) : unitValue ? '—' : 'Set your unit % in Settings first'
                   }</strong>
                 </div>
                 <div class="cks-slip-sum-row">
@@ -676,6 +742,7 @@ export function mountGlobalCourtKingsSlip() {
               <button type="button" class="cks-btn cks-btn-primary cks-slip-accept" data-slip-act="accept" data-testid="ck-slip-accept" ${canAccept ? '' : 'disabled'}>
                 ${acceptBusy ? 'Adding…' : 'Accept bet'}
               </button>
+              <p class="cks-slip-disclaimer cks-slip-missing" data-testid="ck-slip-missing" ${missing && !acceptMessage ? '' : 'hidden'}>${esc(missing || '')}</p>
               ${acceptMessage ? `<p class="cks-slip-disclaimer" data-testid="ck-slip-accept-message">${esc(acceptMessage)}</p>` : ''}
             </div>
           ` : ''}
@@ -700,16 +767,25 @@ export function mountGlobalCourtKingsSlip() {
     else if (act === 'dest') {
       acceptMessage = '';
       ctrl.setDestination(btn.dataset.dest);
+    } else if (act === 'start-coins') {
+      startCoins = Number(btn.dataset.coins);
+      acceptMessage = '';
+      render();
+    } else if (act === 'stake-mode') {
+      stakeMode = btn.dataset.mode;
+      kellyNote = '';
+      acceptMessage = '';
+      ctrl.setUnits(null);
+      runKelly();
+    } else if (act === 'kelly') {
+      kellyMode = btn.dataset.mode;
+      render();
+      runKelly();
     } else if (act === 'accept') {
       if (acceptBusy) return;
       const { items, destination, units } = ctrl.getState();
       if (!items.length) return;
-      const includesLadder = destination === 'ladder' || destination === 'both';
-      if (includesLadder && (items.length < 1 || items.length > 2)) {
-        acceptMessage = 'Ladder Challenge takes at most 2 props.';
-        render();
-        return;
-      }
+      if (slipMissing({ items, destination, units, startCoins })) return;
       acceptBusy = true;
       acceptMessage = '';
       render();
@@ -731,9 +807,16 @@ export function mountGlobalCourtKingsSlip() {
 
   host.addEventListener('input', ev => {
     const inp = ev.target;
-    if (inp?.dataset?.slipAct === 'start-coins') startCoins = Number(inp.value);
+    if (inp?.dataset?.slipAct === 'win-pct') winPct = inp.value;
     if (inp?.dataset?.slipAct === 'units') {
+      typing = true;
       ctrl.setUnits(inp.value);
+      typing = false;
+      const { items, destination, units: now } = ctrl.getState();
+      const missing = slipMissing({ items, destination, units: now, startCoins });
+      const accept = host.querySelector('[data-testid="ck-slip-accept"]'), why = host.querySelector('[data-testid="ck-slip-missing"]');
+      if (accept) accept.disabled = Boolean(missing) || acceptBusy;
+      if (why) { why.textContent = missing || ''; why.hidden = !missing; }
       const { unit: unitValue } = readUnitValue();
       const units = Number(inp.value) || 0;
       const stakeInCoins = unitValue ? Math.round(unitValue * units * 100) / 100 : null;
@@ -744,6 +827,8 @@ export function mountGlobalCourtKingsSlip() {
       if (returnEl) returnEl.textContent = summary.estimatedReturn !== null ? formatCoins(summary.estimatedReturn) : '—';
     }
   });
+
+  host.addEventListener('change', ev => { if (ev.target?.dataset?.slipAct === 'win-pct') runKelly(); });
 
   // Also mirror any click on existing [data-testid="add-to-slip"] buttons in AI Watching / Today's props into Court Kings Slip
   document.addEventListener('click', ev => {

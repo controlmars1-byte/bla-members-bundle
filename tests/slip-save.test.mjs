@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { saveSlip, normalizeSlipItem } from '../site/court-kings/slip-drawer.js';
+import { saveSlip, normalizeSlipItem, slipShape, slipMissing, kellyUnits } from '../site/court-kings/slip-drawer.js';
 
 const pick = (o = {}) => normalizeSlipItem({ id: 'p1', player: 'A Player', market: 'pts', marketLabel: 'Points', side: 'over', line: 20.5, game: 'DEN @ LAL', decimalOdds: 1.8, ...o });
 function api(run, failPro) {
   const calls = [];
   return { calls, get: async (path) => path === 'account/my-coins' ? { pro: false } : { run }, post: async (path, body) => { calls.push([path, body.action || body.kind, body]); if (failPro && path === 'props/picks') throw new Error('Over your cap'); return {}; } };
 }
+const alt = player => pick({ id: 'p' + player, player, isQueenAltLine: true, line: 14.5 });
 const save = (a, o = {}) => saveSlip({ ...a, items: [pick()], destination: 'ladder', units: 1, startCoins: 50, ...o });
 
 test('a member with no ladder starts one, then saves the pick', async () => {
@@ -23,11 +24,11 @@ test('a finished ladder resets; an open one only gets the pick', async () => {
   assert.deepEqual(b.calls.map(c => c[1]), ['picks']);
 });
 test('Pro really saves, with the real price', async () => {
-  const a = api(null); await save(a, { destination: 'pro', units: 2 });
+  const a = api(null); await save(a, { destination: 'pro', units: 1.5 });
   assert.equal(a.calls.length, 1);
   assert.equal(a.calls[0][0], 'props/picks');
   assert.equal(a.calls[0][2].odds, 1.8);
-  assert.equal(a.calls[0][2].stakeValue, 2);
+  assert.equal(a.calls[0][2].stakeValue, 1.5);
 });
 test('on the Coins ledger, Pro sends only the prop, and a lost reply is retried with the same key', async () => {
   const sent = []; let fail = true, next = null;
@@ -43,7 +44,7 @@ test('on the Coins ledger, Pro sends only the prop, and a lost reply is retried 
   assert.notEqual(sent[2][1].idempotencyKey, sent[1][1].idempotencyKey);
 });
 test('Pro never saves without a current price or with two picks, and Both then saves nothing', async () => {
-  for (const items of [[pick({ decimalOdds: null })], [pick({ oddsStale: true })], [pick(), pick({ player: 'B' })]]) {
+  for (const items of [[pick({ decimalOdds: null })], [pick({ oddsStale: true })], [alt('A'), alt('B')]]) {
     for (const destination of ['pro', 'both']) {
       const a = api(null);
       await assert.rejects(save(a, { destination, items }), /Pro Bettor needs/);
@@ -60,4 +61,40 @@ test('the official ladder result check is owner only', () => {
   const src = readFileSync(new URL('../server.mjs', import.meta.url), 'utf8');
   const route = src.split('route === "ladder/verify-official"')[1].slice(0, 900);
   assert.ok(route.indexOf('!isAdmin(user)') > 0 && route.indexOf('!isAdmin(user)') < route.indexOf('ckLoadOfficialLadder'));
+});
+
+test('one regular line, or two altered lines, and nothing else', async () => {
+  assert.deepEqual([slipShape([pick()]).maxUnits, slipShape([alt('A'), alt('B')]).maxUnits], [1.5, 2]);
+  assert.match(slipShape([alt('A')]).reason, /needs a partner/);
+  assert.match(slipShape([pick(), alt('B')]).reason, /one regular line, or two altered/);
+  for (const items of [[alt('A')], [pick(), alt('B')]]) for (const destination of ['ladder', 'pro', 'both']) {
+    const a = api(null); await assert.rejects(save(a, { items, destination })); assert.equal(a.calls.length, 0);
+  }
+  const a = api(null); await save(a, { items: [alt('A'), alt('B')], startCoins: 200 });
+  assert.deepEqual(a.calls.map(c => c[1]), ['start', 'picks']);
+});
+test('nothing can be accepted until every chosen part is filled in with an allowed value', () => {
+  const m = o => slipMissing({ items: [pick()], destination: 'both', units: 1, startCoins: 100, ...o });
+  assert.equal(m({}), null);
+  for (const startCoins of [null, 0, 75, 150, 500]) assert.match(m({ startCoins }), /50, 100 or 200/);
+  for (const units of [null, 0, -1]) assert.match(m({ units }), /Enter your Pro Bettor units/);
+  assert.match(m({ units: 1.6 }), /most you can put on this is 1\.5/);
+  assert.equal(m({ units: 1.5 }), null);
+  assert.equal(m({ destination: 'ladder', units: null }), null);
+  assert.equal(m({ destination: 'pro', startCoins: null }), null);
+});
+test('Kelly uses the member\'s own win chance, halves for Half, and never passes the unit limit', () => {
+  const k = o => kellyUnits({ winPct: 52, decimalOdds: 2, mode: 'full', bankroll: 500, unitValue: 25, maxUnits: 1.5, ...o });
+  assert.equal(k({}).units, 0.8);
+  assert.equal(k({ mode: 'half' }).units, 0.4);
+  assert.deepEqual([k({ winPct: 90 }).units, /limit is 1\.5/.test(k({ winPct: 90 }).note)], [1.5, true]);
+  assert.match(k({ winPct: 40 }).note, /no bet/);
+  for (const bad of [{ winPct: '' }, { winPct: 100 }, { decimalOdds: null }, { bankroll: null }, { unitValue: null }]) assert.equal(k(bad).units, null);
+});
+test('the server holds the same limits, and the old duplicate stake box is gone', () => {
+  const server = readFileSync(new URL('../server.mjs', import.meta.url), 'utf8');
+  assert.match(server, /CK_MAX_UNITS = \{ single: 1\.5, parlay: 2 \}/);
+  assert.match(server, /units > CK_MAX_UNITS\.single/);
+  assert.match(server, /\[50,100,200\]\.includes\(Number\(b\.startCoins\)\)/);
+  assert.doesNotMatch(readFileSync(new URL('../site/gemini/props-picks.js', import.meta.url), 'utf8'), /Stake this prop|% of Bankroll|ck-stake-modal/);
 });

@@ -1586,12 +1586,15 @@ async function ckProPicks(kv2, id) {
 function ckProReceipt(slip, acct, pct, slipsLeft) {
   return { receiptId: slip.id, idempotencyKey: slip.pro.key, acknowledgedDebitCoins: bltTok(slip.stakeC), acknowledgedVersion: 1, pick: ckProPickOf(slip), potential: bltTok(slip.potentialC), balance: bltTok(acct.balanceC), nextStake: bltTok(playUnitC(acct.balanceC, pct)), slipsLeft };
 }
+// Owner limits, 25 Dec 2026: 1.5 units on a regular single, 2 units on a two-leg altered-line pair.
+var CK_MAX_UNITS = { single: 1.5, parlay: 2 };
 async function ckProPick(kv2, user, now, b, fetchJson) {
   const id = b && typeof b.id === "string" ? b.id : "", key = b && typeof b.idempotencyKey === "string" ? b.idempotencyKey : "";
   const units = b && b.units === void 0 ? 1 : num(b && b.units), seen = num(b && b.odds);
   if (!id || id.length > 250) return deny(400, "Choose one published prop");
   if (!/^[A-Za-z0-9_-]{8,80}$/.test(key)) return deny(400, "This pick needs a request key. Refresh the page and try again.");
-  if (units === null || !(units > 0) || units > 100) return deny(400, "Enter how many units to stake");
+  if (units === null || !(units > 0)) return deny(400, "Enter how many units to stake");
+  if (units > CK_MAX_UNITS.single) return deny(400, `The most you can put on a single is ${CK_MAX_UNITS.single} units`);
   let me = await memberOf(kv2, user, now);
   if (!await ckProOpen(kv2, me, await kv2.get(BK.acct(user.id)))) return deny(409, "Your bets are tracked by hand, so this pick can't use your Coins balance");
   if (await ckOpenChosenCoins(kv2, user, me, now.toISOString())) me = await memberOf(kv2, user, now);
@@ -4293,8 +4296,8 @@ async function ckGamePersonal(kv2,uid,now,b) {
     if(b.action==='start' || b.action==='reset') {
       if(b.action==='start' && current) return deny(409,'Your ladder is already started');
       if(b.action==='reset' && !current?.finished) return deny(409,'Finish this run first');
-      const startCoins=ckStartCoinsOf(b.startCoins);
-      if(!startCoins) return deny(400,'Choose 50, 100 or 150 Coins');
+      const startCoins=[50,100,200].includes(Number(b.startCoins))?Number(b.startCoins):0;
+      if(!startCoins) return deny(400,'Choose 50, 100 or 200 Coins');
       const run={level:1,startCoins,stake:startCoins,finished:false,lastPickDay:current?.lastPickDay||null,pick:null};
       await kv2.set(key,run);return json2(200,{run});
     }
@@ -5031,6 +5034,8 @@ async function handle(req, deps) {
     const stakeAmount = r2(units * unit);
     if (stakeAmount > maxStake + 1e-9) return deny(400, `Stake cannot exceed your ${maxStakePct}% port cap ($${maxStake.toFixed(2)}).`);
     if (!(units > 0)) return deny(400, "Stake must be more than 0 units.");
+    const maxUnits = b.kind === "parlay" ? CK_MAX_UNITS.parlay : CK_MAX_UNITS.single;
+    if (mode === "units" && units > maxUnits) return deny(400, `The most you can put on this is ${maxUnits} units.`);
     const odds = num2(b.odds);
     const pick = {
       id: "pp" + (picks.length + 1) + "_" + Date.now().toString(36),
