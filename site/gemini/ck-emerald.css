@@ -460,3 +460,55 @@ body {
   html.ck-member-nav.ck-member-signed-in #ck-public-nav :is(.ck-profile-chip, .ck-profile-name) { min-width: 0; }
   html.ck-member-nav.ck-member-signed-in #ck-public-nav :is(.ck-nav-toggle, .ck-tiffany-alert-bell) { flex: 0 0 44px; }
 }
+
+/* Desktop shared header: keep exact original logo, visually suppress duplicate wordmark. */
+@media (min-width: 701px) {
+  html body .ck-page-nav,
+  html body .ck-main-nav,
+  html body #ck-public-nav {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+  html body .ck-page-brand,
+  html body .ck-public-brand,
+  html body .ck-site-brand {
+    font-size: 0 !important;
+    gap: 0;
+  }
+  html body :is(.ck-page-brand, .ck-public-brand, .ck-site-brand) img,
+  html body .ck-main-nav .ck-brand-word img {
+    width: auto !important;
+    height: 47px !important;
+    max-width: 72px;
+    object-fit: contain;
+    flex: none;
+  }
+  html body .ck-main-nav .ck-brand-word > div {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+}
+
+/* Mobile shared page/public/landing headers: keep the exact logo and accessible brand name.
+   The independent dashboard .mb-top already has its own #450 treatment. */
+@media (max-width: 700px) {
+  html body .ck-page-nav .ck-page-brand,
+  html body #ck-public-nav :is(.ck-public-brand, .ck-site-brand) {
+    font-size: 0 !important;
+    gap: 0;
+  }
+  html body :is(.ck-page-nav .ck-page-brand, #ck-public-nav .ck-public-brand, #ck-public-nav .ck-site-brand, .ck-main-nav .ck-brand-word) img {
+    width: auto !important;
+    height: clamp(46px, 11.2vw, 47.5px) !important;
+    max-width: min(68px, 22vw);
+    object-fit: contain;
+    flex: none;
+  }
+  html body .ck-main-nav .ck-brand-word > div {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+}
