@@ -32,7 +32,7 @@ function serveSiteRoot() {
 const css = readFileSync(join(ROOT, 'site/court-kings/board.css'), 'utf8');
 const scorecardSrc = readFileSync(join(ROOT, 'site/court-kings/scorecard.js'), 'utf8');
 
-test('member dashboard Signal Results panel: CSS-only, scoped strictly to data-signal="Rebound"/"Steal"', () => {
+test('member dashboard Signal Results panel: CSS-only, scoped strictly to five named Signal Results tiles', () => {
   // The outer tile (available button OR unavailable row-wrapper) carries data-signal on
   // .cks-neon-signal itself — the inner .cks-neon-signal-row div does not have its own
   // data-signal attribute, so the "unavailable" variant must be scoped as a descendant.
@@ -81,9 +81,9 @@ test('member dashboard Signal Results panel: CSS-only, scoped strictly to data-s
   assert.match(srOnlyMatch[1], /clip-path:\s*inset\(50%\)/);
   assert.doesNotMatch(srOnlyMatch[1], /display:\s*none/);
 
-  // Never touch King, Queen, or Block.
+  // The later Admin request extends the same scoped treatment to King, Queen, and Block.
   for (const signal of ['King', 'Queen', 'Block']) {
-    assert.doesNotMatch(css, new RegExp(`data-signal="${signal}"`), `expected no CSS rule scoped to ${signal}`);
+    assert.match(css, new RegExp(`data-signal="${signal}"`));
   }
 
   // Never touch the landing page, and never touch any formula/qualification source file.
@@ -105,7 +105,7 @@ test('member dashboard Signal Results panel: CSS-only, scoped strictly to data-s
 });
 
 test(
-  'Signal Results panel renders via the real renderPropScorecardHtml + real board.css + real webp art: Rebound/Steal logos measure exactly ~20% larger with no duplicate heading and no overlap; King/Queen/Block unchanged; selection and accessible name survive a click, on phone and desktop widths',
+  'Signal Results panel renders via the real renderPropScorecardHtml + real board.css + real webp art: all five logos measure exactly ~20% larger with no duplicate heading or overlap; selection and accessible name survive a click, on phone and desktop widths',
   { skip: !chromium && 'Playwright required for browser geometry checks' },
   async () => {
     const fixturePath = join(ROOT, 'site', '__ci_test_signal_panel_fixture.html');
@@ -189,7 +189,22 @@ test(
           assert.equal(byLabel[signal].strongVisible, false, `${signal} heading should be sr-only (no duplicate visible text) at ${vp.width}px`);
         }
         for (const signal of ['King', 'Queen', 'Block']) {
-          assert.equal(byLabel[signal].strongVisible, true, `${signal} heading must stay visible at ${vp.width}px`);
+          assert.equal(byLabel[signal].strongVisible, false, `${signal} heading must be screen-reader only at ${vp.width}px`);
+        }
+        for (const signal of ['King', 'Queen', 'Block']) {
+          const dimensions = await page.locator(`.cks-neon-signal[data-signal="${signal}"]`).evaluate(tile => {
+            const row = tile.querySelector('.cks-neon-signal-row') || tile;
+            const img = tile.querySelector('img');
+            const after = img.getBoundingClientRect();
+            row.style.gridTemplateColumns = 'minmax(95px, 34%) minmax(0, 1fr)';
+            img.style.maxHeight = '112px';
+            const before = img.getBoundingClientRect();
+            row.style.gridTemplateColumns = '';
+            img.style.maxHeight = '';
+            return {ratio:after.width/before.width, aspectDrift:Math.abs(after.width/after.height-before.width/before.height)};
+          });
+          assert.ok(Math.abs(dimensions.ratio-1.2)<0.01, signal+' image 20% larger');
+          assert.ok(dimensions.aspectDrift<0.01, signal+' image aspect preserved');
         }
         // Exact ~20% enlargement AND unchanged aspect ratio, both proven on the SAME element
         // (toggle its own pre-patch grid track inline, re-measure, then restore). This is the
