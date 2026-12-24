@@ -7116,26 +7116,6 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
   }
 }
 
-/* Existing qualified King Signal cards only; artwork is decorative, not a new control. */
-.cks-root :is(article.cks-bcard, article.cks-mcard) .cks-qualified-king-mural {
-  display: block;
-  flex: 0 0 100%;
-  width: min(100%, 210px);
-  height: auto;
-  max-width: 100%;
-  margin: -10% auto -5%;
-  pointer-events: none;
-}
-.cks-root tr.cks-row .cks-qualified-king-mural {
-  display: inline-block;
-  flex: none;
-  width: 52px;
-  height: 52px;
-  max-width: 100%;
-  object-fit: contain;
-  pointer-events: none;
-}
-
 /* Native Top Prop Results Finals Tracker; styles stay in this Scorecard view. */
 .cks-scorecard.cks-neon-scorecard {
   max-width: 56rem;
@@ -7374,35 +7354,23 @@ html body :is(.cks-root, .cks-filters-portal) .cks-mcard .cks-mobile-heat-row > 
     inset 0 1px 2px rgba(255, 255, 255, 0.35);
 }
 
-/* Anchor the original King graphic to its actual sibling portrait only in desktop Pro. */
-@media (min-width: 761px) {
-  @supports (anchor-scope: --cks-pro-king-portrait) and (left: anchor(center)) {
-    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-cell:has(.cks-player-name > .cks-qualified-king-mural) {
-      position: relative;
-      anchor-scope: --cks-pro-king-portrait;
-      min-block-size: 128px;
-    }
-    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-cell:has(.cks-player-name > .cks-qualified-king-mural) > .cks-avatar {
-      anchor-name: --cks-pro-king-portrait;
-    }
-    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-name:has(> .cks-qualified-king-mural)::before {
-      content: "";
-      display: inline-block;
-      flex: none;
-      width: 52px;
-      height: 52px;
-      pointer-events: none;
-    }
-    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-name > .cks-qualified-king-mural {
-      position: absolute;
-      position-anchor: --cks-pro-king-portrait;
-      inset: auto;
-      left: anchor(center);
-      top: calc(anchor(bottom) - 11.23px);
-      transform: translateX(-50%);
-      z-index: 1;
-    }
-  }
+/* Anchor the original King graphic using the actual portrait wrapper: no browser-specific CSS anchors. */
+.cks-root :is(article.cks-bcard, article.cks-mcard, tr.cks-row) .cks-player-cell > .cks-avatar-with-king {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+.cks-root :is(article.cks-bcard, article.cks-mcard, tr.cks-row) .cks-avatar-with-king > .cks-qualified-king-mural {
+  display: block;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  max-width: 100%;
+  object-fit: contain;
+  margin: -7px 0 0;
+  pointer-events: none;
 }
 
 /* ─── 3D Graffiti Shot Zones Stage (Exact Gemini Court + Dynamic 1-30 Rank Glyphs) ─── */
