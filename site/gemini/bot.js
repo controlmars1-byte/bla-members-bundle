@@ -49,6 +49,15 @@
     return Number.isFinite(ms) ? new Date(ms).toLocaleString() : value;
   }
 
+  // Member history shows open picks plus the 30 newest finished ones in each section. Display only.
+  function latestHistory(rows, max = 30) {
+    const when = (c) => String(c.date || c.settledAt || c.at || "");
+    const pro = (c) => c.units != null || c.source === "member"; // the server marks Ladder rows "member-ladder"
+    const done = rows.filter((c) => outcomeOf(c) !== "PENDING").sort((a, b) => when(b).localeCompare(when(a)));
+    const keep = new Set([...done.filter(pro).slice(0, max), ...done.filter((c) => !pro(c)).slice(0, max)]);
+    return [...rows.filter((c) => outcomeOf(c) === "PENDING"), ...done.filter((c) => keep.has(c))];
+  }
+
   function cardHtml(card) {
     const outcome = outcomeOf(card);
     const legs = (card.legs || []).map((leg, index) => `<div class="leg-card" data-parlay-leg="${index + 1}">${esc([leg.player, leg.line, leg.market, leg.game, leg.odds ? Number(leg.odds).toFixed(2) : null].filter(Boolean).join(" · "))}</div>`).join("");
@@ -98,12 +107,6 @@
   function paintTiffany(tiffany) {
     state.tiffany = tiffany || {};
     const level = tiffany.level || 5;
-    const tier = tiffany.tier || "Sixth Man";
-    document.getElementById("tiffany-level").textContent = `Rocket Ladder Level ${level} · ${tier}`;
-    const parlay = tiffany.twoLegParlay;
-    document.getElementById("tiffany-parlay").innerHTML = parlay
-      ? cardHtml(parlay)
-      : `<p class="text-white">No published two-leg parlay yet.</p>`;
     if (window.CKLevelCards) window.CKLevelCards.render("tiffany-level-cards", level, tiffany.levelCards, { eligible: tiffany.nftPrizeEligible !== false, title: "AI Tiffany NFT Card Prizes", bare: true });
   }
 
@@ -149,12 +152,8 @@
 
   function paintFollow(follow) {
     const label = follow && follow.following ? (follow.label || "Following") : "Not following";
-    const banner = document.getElementById("follow-banner");
     const status = document.getElementById("lb-follow-status");
     const notice = document.getElementById("lb-prize-notice");
-    if (banner) banner.textContent = follow && follow.following
-      ? `${label}${follow.coins != null ? " · " + Number(follow.coins).toFixed(2) + " coins" : ""}${visiblePrizeNotice(follow.prizeNotice) ? " · " + visiblePrizeNotice(follow.prizeNotice) : ""}`
-      : "Not following. Opt in to Follow AI Tiffany or tap a ranked member.";
     if (status) status.textContent = label;
     if (notice) {
       notice.hidden = !(follow && follow.following && follow.prizeEligible === false);
@@ -274,7 +273,7 @@
       card.record ? `Record ${card.record}` : null,
       card.ladderTotal ? `Ladder ${card.level || 1}/${card.ladderTotal}` : null,
     ].filter(Boolean).join(" · ");
-    const history = card.betHistory || card.resultedBets || [];
+    const history = latestHistory(card.betHistory || card.resultedBets || []);
     document.getElementById("drawer-history").innerHTML = history.length
       ? history.map(cardHtml).join("")
       : `<p class="text-white">No resulted bets published for this member yet.</p>`;
@@ -349,9 +348,11 @@
   async function loadAlerts() {
     const host=document.getElementById('member-alert-list');if(!host)return;
     const response=await api('/api/bot/alerts');
+    // The box only takes up space while a pick is waiting for this member to accept it.
+    const alerts=response.ok?response.json.alerts||[]:[];
+    document.getElementById('member-alerts').hidden=!alerts.some(a=>!a.accepted);
     host.replaceChildren();
-    if(!response.ok){host.textContent=response.status===401?'Sign in to see alerts':'Alerts unavailable';return;}
-    for(const a of response.json.alerts||[]) {
+    for(const a of alerts) {
       const card=document.createElement('article'), text=document.createElement('p'), accept=document.createElement('button');
       text.textContent=[a.player,a.prop,a.line,a.odds!=null?'Odds '+a.odds:null,a.stake!=null?a.stake+' '+a.stakeUnit:'Stake not posted'].filter(Boolean).join(' · ');
       const msg=document.createElement('p');
@@ -360,7 +361,6 @@
       accept.onclick=async()=>{accept.disabled=true;const res=await api('/api/ladder/follow','POST',{action:'accept-alert',id:a.id});msg.textContent=res.ok?'Accepted for review. No bet placed.':res.json?.error||'Could not accept';if(!res.ok)accept.disabled=false;};
       card.append(text,msg,accept);host.append(card);
     }
-    if(!host.childElementCount)host.textContent='No new picks.';
   }
   async function boot() {
     loadAlerts().catch(()=>{});
@@ -456,8 +456,7 @@
       const res = await api("/api/ladder/follow", "POST", { target: coinsBtn.dataset.followCoins, coins: 100, autoPrepare: true });
       if (res.status === 401) { location.assign("/sign-in"); return; }
       if (!res.ok) {
-        const banner = document.getElementById("follow-banner");
-        if (banner) banner.textContent = res.json.error || "Could not follow.";
+            if (banner) banner.textContent = res.json.error || "Could not follow.";
         return;
       }
       paintFollow(res.json);

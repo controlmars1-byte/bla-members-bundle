@@ -51,6 +51,8 @@ html.ck-member-signed-in header nav a[data-nav="home"] { display: none !importan
   height: 100%;
   object-fit: cover;
 }
+.ck-dp-player { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.25), transparent 60%), var(--t); }
+.ck-dp-player img { position: absolute; inset: 0; object-position: top center; background: var(--t); filter: url(#ck-dp-cartoon) saturate(1.06) contrast(1.06); }
 .ck-profile-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .ck-site-shell {

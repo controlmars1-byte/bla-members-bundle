@@ -6,6 +6,17 @@ const positiveInt = value => Number.isSafeInteger(value) && value > 0;
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 const OFFICIAL_GAME_ID_RE = /^\d{10}$/;
 const TRI_RE = /^[A-Z]{3}$/;
+const NBA_TEAMS=new Set('ATL BOS BKN CHA CHI CLE DAL DEN DET GSW HOU IND LAC LAL MEM MIA MIL MIN NOP NYK OKC ORL PHI PHX POR SAC SAS TOR UTA WAS'.split(' '));
+
+const BDL_MARKETS = Object.freeze({ points:'pts',rebounds:'reb',assists:'ast',threes:'fg3m',three_pointers_made:'fg3m',field_goals_made:'fgm',fgm:'fgm',points_rebounds_assists:'pra',points_rebounds:'pr',points_assists:'pa',rebounds_assists:'ra',steals:'stl',blocks:'blk' });
+const americanDecimal = raw => {
+  const str=String(raw??'').trim();
+  if(!/^[+-]?\d{3,5}$/.test(str))return null;
+  const n=Number(str);
+  if(!Number.isSafeInteger(n)||Math.abs(n)<100)return null;
+  const d=n>0?1+n/100:1+100/Math.abs(n);
+  return Math.round(d*100)/100;
+};
 
 export function bdlQuoteProvenance(item, requestedGameId, { line, side, market, decimalOdds, nowMs }) {
   if (
@@ -37,6 +48,11 @@ export function bdlQuoteProvenance(item, requestedGameId, { line, side, market, 
   }
   const kind = item.market?.type;
   if (kind !== 'over_under' && !(kind === 'milestone' && side === 'over')) return null;
+  // Validate the actual raw quote—not a caller's similarly named selection.
+  const rawLine=Number(item.line_value),actualLine=kind==='milestone'&&Number.isInteger(rawLine)?rawLine-.5:rawLine;
+  const rawOdds=kind==='milestone'?(item.market.odds??item.market.over_odds):item.market[side==='over'?'over_odds':'under_odds'];
+  if(!Number.isFinite(rawLine)||rawLine<=0||actualLine!==line||
+     BDL_MARKETS[String(item.prop_type||'').toLowerCase()]!==market||americanDecimal(rawOdds)!==decimalOdds)return null;
   return {
     source: 'BALLDONTLIE',
     quoteId: String(item.id),
@@ -48,6 +64,10 @@ export function bdlQuoteProvenance(item, requestedGameId, { line, side, market, 
     side,
     line,
     decimalOdds,
+    rawLineValue: item.line_value,
+    rawAmericanOdds: rawOdds,
+    providerPropType: item.prop_type,
+    providerMarketType: kind,
     expiresAt: quoted + MAX_AGE_MS,
   };
 }
@@ -57,6 +77,8 @@ export function readOnlyQuoteFields(quote, nowMs) {
     quote &&
     Number.isFinite(nowMs) &&
     Number.isFinite(quote.expiresAt) &&
+    quote.source==='BALLDONTLIE' && typeof quote.quoteId==='string' && /^\d+$/.test(quote.quoteId) &&
+    quote.expiresAt===Date.parse(quote.quotedAt)+MAX_AGE_MS &&
     Date.parse(quote.quotedAt) <= nowMs &&
     nowMs < quote.expiresAt
       ? quote
@@ -107,7 +129,7 @@ export function normalizeOfficialActiveRosterSnapshot(raw, { season, capturedAt 
   const idx = Object.fromEntries(table.headers.map((h, i) => [h, i]));
   const seenIds = new Set();
   const activeRows = [];
-  const teamsSeen = new Set();
+  const teamsSeen = new Set(), idsByTeam=new Map(), teamsById=new Map();
 
   for (const row of table.rowSet) {
     if (!Array.isArray(row) || row.length !== table.headers.length) return null;
@@ -122,8 +144,10 @@ export function normalizeOfficialActiveRosterSnapshot(raw, { season, capturedAt 
     seenIds.add(id);
 
     // Inactive / unrostered players in the current season index are skipped, never marked active
+    if (![0,1].includes(rosterStatus)) return null;
     if (rosterStatus !== 1) continue;
-    if (!positiveInt(teamId) || !TRI_RE.test(team) || team === 'TOT') return null;
+    if (!positiveInt(teamId) || !NBA_TEAMS.has(team) || (idsByTeam.has(team)&&idsByTeam.get(team)!==teamId) || (teamsById.has(teamId)&&teamsById.get(teamId)!==team)) return null;
+    idsByTeam.set(team,teamId);teamsById.set(teamId,team);
 
     teamsSeen.add(team);
     activeRows.push({
@@ -131,7 +155,8 @@ export function normalizeOfficialActiveRosterSnapshot(raw, { season, capturedAt 
       name,
       team,
       active: true,
-      traded: false,
+      traded: null, // current active roster does not itself prove absence of a recent trade
+      currentTeamVerified: true,
     });
   }
 
@@ -174,13 +199,13 @@ export function normalizeOfficialScoreboardSnapshot(raw, { capturedAt } = {}) {
     if (
       !OFFICIAL_GAME_ID_RE.test(gameId) ||
       seen.has(gameId) ||
-      !TRI_RE.test(away) ||
-      !TRI_RE.test(home) ||
+      !NBA_TEAMS.has(away) ||
+      !NBA_TEAMS.has(home) ||
       away === home ||
       typeof tipUTC !== 'string' ||
       !ISO_RE.test(tipUTC) ||
       !Number.isFinite(Date.parse(tipUTC)) ||
-      !Number.isInteger(status)
+      ![1,2,3].includes(status)
     ) {
       return null;
     }
@@ -261,7 +286,7 @@ export function validateOfficialFinalAndQuarterMinutes(rawBox, { expectedGameId,
         let allVerified = true;
         for (const q of requiredPeriods) {
           const qBox = periodBoxes[q]?.game ?? periodBoxes[q];
-          if (String(qBox?.gameId ?? '') !== String(expectedGameId)) {
+          if (String(qBox?.gameId ?? '') !== String(expectedGameId) || qBox?.period !== q) {
             allVerified = false;
             break;
           }
@@ -276,17 +301,21 @@ export function validateOfficialFinalAndQuarterMinutes(rawBox, { expectedGameId,
           }
           const row = match[0];
           if (String(row.played) === '0') {
+            const raw=row?.statistics?.minutes??row?.min;
+            if(raw!=null&&parseVerifiedPeriodSeconds(raw)!==0){allVerified=false;break}
             perQuarter[q] = 0;
-          } else {
+          } else if(String(row.played)==='1') {
             const sec = parseVerifiedPeriodSeconds(row?.statistics?.minutes ?? row?.min);
-            if (sec === null) {
+            if (sec === null||sec>720) {
               allVerified = false;
               break;
             }
             perQuarter[q] = sec;
-          }
+          } else {allVerified=false;break}
         }
-        if (allVerified) {
+        const finalPlayer=[...homePlayers,...awayPlayers].find(p=>Number(p.personId??p.playerId)===pid);
+        const finalSeconds=String(finalPlayer?.played)==='0'?0:parseVerifiedPeriodSeconds(finalPlayer?.statistics?.minutes??finalPlayer?.min);
+        if (allVerified&&finalSeconds!==null&&Object.values(perQuarter).reduce((a,b)=>a+b,0)<=finalSeconds) {
           quarterMinutesByPlayer.set(String(pid), {
             q1ToQ3Seconds: perQuarter[1] + perQuarter[2] + perQuarter[3],
             q4Seconds: perQuarter[4],

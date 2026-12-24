@@ -17,7 +17,9 @@
   <meta property="og:title" content="3D NBA Ladder Challenge | COURT KINGZ" />
   <meta property="og:description" content="Play the 3D NBA ladder challenge with virtual coins: pick a source, start at today&#39;s level and climb ten levels. Play coins have no cash value." />
   <meta property="og:url" content="https://court-kingz.com/challenge-center" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
   <link rel="stylesheet" href="/gemini/level-cards.css" />
   <link rel="preload" as="image" href="/art/ladder/street-steps.webp" />
@@ -252,6 +254,20 @@
   <link rel="stylesheet" href="/gemini/street-arena.css" />
   <link rel="stylesheet" href="/gemini/ladder-props.css" />
 <link rel="stylesheet" href="/gemini/graffiti-art.css" />
+<link rel="stylesheet" href="/gemini/matchup-font.css" />
+  <style>
+    /* Challenge Center only (owner request, 24 Dec 2026). Coin balance sits where the title was; the row keeps its old height. */
+    .ck-arena-heading { justify-content: flex-start; position: relative; }
+    #ladder-arena-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .ck-arena-heading { min-height: 43.19px; }
+    .ck-arena-coins { display: flex; align-items: center; gap: .4rem; margin: 0; white-space: nowrap; position: relative; }
+    .ck-arena-coins-label { font-size: .875rem; font-weight: 800; letter-spacing: 0; text-transform: none; }
+    @media (max-width: 350px) { .ck-arena-heading { min-height: 48px; } } /* the title wrapped to three lines here */
+    /* Logo drawn 1.3x larger. A transform takes no space, so the header and everything below stay put. */
+    body > header.ck-page-nav > .ck-page-brand { position: relative; z-index: 1; }
+    body > header.ck-page-nav > .ck-page-brand > img { transform: scale(1.3); transform-origin: 0 45%; filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.55)); }
+    @media (max-width: 380px) { body > header.ck-page-nav > .ck-page-brand > img { transform: scale(1.2); transform-origin: 70% 50%; } }
+  </style>
 </head>
 <body class="p-3 sm:p-5 lg:p-6">
   <header class="ck-page-nav mb-4">
@@ -281,15 +297,10 @@
       <!-- CENTER MAIN VIEWPORT: THREE.JS 3D CANVAS -->
       <section class="sa-arena glass-card rounded-2xl p-3 flex flex-col gap-2.5" aria-labelledby="ladder-arena-title">
         <div class="ck-arena-heading">
-          <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" aria-hidden="true"></span>
-            <h1 id="ladder-arena-title" class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">
-              NBA Ladder Challenge 10 Levels
-            </h1>
-          </div>
+          <h1 id="ladder-arena-title" class="sr-only">NBA Ladder Challenge 10 Levels</h1>
           <div class="ck-arena-coins" data-ladder-total-coins hidden role="status">
-            <span class="ck-arena-coins-label">Coin balance</span>
-            <span class="tabular-nums"><span id="header-balance" data-ladder-total-coins-value>—</span> coins</span>
+            <span class="ck-arena-coins-label">Coin Balance</span> <span class="tabular-nums" aria-hidden="true">$<span id="header-balance" data-ladder-total-coins-value>—</span></span>
+            <span class="sr-only" data-ladder-total-coins-exact></span>
           </div>
         </div>
 
@@ -402,16 +413,12 @@
       <article class="glass-card rounded-2xl p-4 ladder-last-three">
         <div class="lp-head">
           <h2 data-days-title><img src="/art/ladder-props/title.webp" alt="AI LADDER CHALLENGE PROPS"></h2>
-          <div role="group" aria-label="Ladder source" class="lp-tabs">
-            <button type="button" data-days-source="tiffany" aria-pressed="true"><img src="/art/ladder-props/tab-tiffany.webp" alt="Tiffany AI"></button>
-            <button type="button" data-days-source="member" aria-pressed="false"><img src="/art/ladder-props/tab-member.webp" alt="Member"></button>
-          </div>
         </div>
         <p class="text-[12px] text-amber-200 mt-1" data-min-odds-rule>Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of $1.50.</p>
         <div id="tiffany-last-three" class="lp-grid text-sm text-white" aria-live="polite"></div>
       </article>
       <article class="glass-card rounded-2xl p-4 ladder-board-panel" data-rocket-ladder-board>
-        <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Rocket Ladder Leaderboard</h2>
+        <h2 class="ck-mu-title text-xs font-extrabold uppercase tracking-wider text-white">Rocket Ladder Leaderboard</h2>
         <p class="text-[11px] text-emerald-300 mt-1">Rocket Ladder Challenge only. Tap a name for resulted bets. Follow starts at 100 coins, compounded from the level you join.</p>
         <div class="rocket-board-split mt-3">
           <div class="rocket-board-half">
@@ -1093,7 +1100,7 @@
     // 10. UI RENDERING & EVENT HANDLERS
     // =========================================================================
     function updatePedestalStates() {
-      window.CKStreetArena?.render({ done: lastGreenCourt, level: hudOfficialLevel, status: window.CKLadderHud.courtResultStatus(officialCourtRecord, hudOfficialLevel) });
+      window.CKStreetArena?.render({ done: lastGreenCourt, level: hudOfficialLevel, status: window.CKLadderHud.courtResultStatus(officialCourtRecord, hudOfficialLevel), props: window.CKStreetArena.courtProps(officialCourtRecord) });
       pedestals.forEach((p) => {
         const active = p.level <= lastGreenCourt;
         const isCurrent = active && p.level === lastGreenCourt;
@@ -1398,6 +1405,7 @@
   <p data-copy-status role="status" class="text-center text-sm"></p>
   <script src="/gemini/member-copy.js" defer></script>
   <script src="/gemini/ck-leaderboard-preview.js" defer></script>
+  <script src="/gemini/day7-reference.js" defer></script>
   <script src="/gemini/challenge-ladder.js?v=arena-coins-1" defer></script>
   <script src="/gemini/challenge-center.js?v=arena-coins-1" defer></script>
   <script src="/gemini/profile.js" defer></script>

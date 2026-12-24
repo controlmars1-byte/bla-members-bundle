@@ -19,7 +19,7 @@
   const lockBadge = document.querySelector("[data-display-lock-badge]");
   if (lockBadge) lockBadge.hidden = !locked;
   if (profile && profile.avatar) avatar = profile.avatar;
-  window.CKProfile.renderPicker(document.querySelector("[data-avatar-picker]"), avatar, (next) => { avatar = next; }, { compact: true });
+  window.CKProfile.renderPicker(document.querySelector("[data-avatar-picker]"), avatar, (next) => { avatar = next; }, { compact: true, starter: profile && profile.starter });
 
   document.querySelector("[data-account-email]").textContent = session.email || session.username || "Signed in";
   const capForm = document.querySelector("[data-stake-cap-form]");
@@ -57,7 +57,7 @@
     const json = await res.json().catch(() => ({}));
     status.hidden = false;
     status.classList.toggle("is-err", !res.ok);
-    status.textContent = res.ok ? "DP saved. Your photo or emoji now updates across Court Kingz." : (json.error || "Could not save DP.");
+    status.textContent = res.ok ? "DP saved. It now updates across Court Kingz." : (json.error || "Could not save DP.");
     if (res.ok) {
       const sessionNext = await window.CKProfile.loadSession();
       window.CK_SESSION = sessionNext;

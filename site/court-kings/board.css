@@ -4672,12 +4672,6 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   min-width: 0;
 }
 
-.ck-prog3d-crown {
-  color: #f5c451;
-  font-size: 0.92rem;
-  line-height: 1;
-  filter: drop-shadow(0 0 8px rgba(245, 196, 81, 0.55));
-}
 
 .ck-prog3d-title strong {
   font-size: 0.72rem;
@@ -8162,3 +8156,41 @@ html body :is(.cks-rail, .cks-filters-portal) .cks-cat-3d-tab .cks-badge { min-w
 html body .cks-rail .cks-cat-3d-tab { padding-inline: 7px; }
 html body .cks-rail .cks-cat-3d-lbl { font-size: 0.7rem; letter-spacing: -0.01em; }
 @media (max-width: 1160px) { html body .cks-rail { display: none; } } /* Its filters open from the Filters button here, so the frame would be empty. */
+
+/* Props player photos: owner-approved 1.3× frames and full portrait, no decorative star overlay.
+   Scope includes the Props Top 50 stat table and portrait in Prop Breakdown, not slip/profile/branding.
+   The King Signal badge and qualified mural, native backing/clip/position and source art stay intact. */
+.cks-root tr.cks-row .cks-player-cell .cks-avatar {
+  width: 98.8px; height: 98.8px;
+}
+.cks-root .cks-inline-top50 .cks-player-cell .cks-avatar-sm {
+  width: 72.8px; height: 72.8px;
+}
+.cks-root :is(article.cks-bcard, article.cks-mcard) .cks-player-cell .cks-avatar {
+  width: 171.6px; height: 202.8px; max-width: 100%;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero .cks-avatar.cks-avatar-lg {
+  width: clamp(91px,24.7vw,126.1px); height: auto !important; aspect-ratio: 1;
+}
+.cks-root :is(article.cks-bcard, article.cks-mcard, tr.cks-row, .cks-inline-top50) .cks-player-cell .cks-avatar .cks-avatar-img,
+:is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero .cks-avatar .cks-avatar-img {
+  object-fit: contain;
+  object-position: center;
+}
+.cks-root :is(article.cks-bcard, article.cks-mcard, tr.cks-row, .cks-inline-top50) .cks-player-cell .cks-avatar .cks-avatar-star-crown,
+:is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero .cks-avatar .cks-avatar-star-crown {
+  display: none !important;
+}
+@media (max-width: 760px) {
+  .cks-root :is(article.cks-bcard, article.cks-mcard) .cks-player-cell .cks-avatar {
+    width: 153.4px; height: 184.6px;
+  }
+}
+@media (max-width: 760px) and (forced-colors: none) {
+  .cks-root article.cks-mcard .cks-player-cell .cks-avatar {
+    width: 135.2px !important; height: 135.2px !important;
+  }
+}
+
+/* End Props player photos 1.3× */
+

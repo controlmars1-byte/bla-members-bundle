@@ -22,7 +22,7 @@
       <form class="ck-setup-card" data-setup-form>
         <p class="ck-setup-kicker">Court Kingz profile</p>
         <h2>Set up your profile</h2>
-        <p class="ck-setup-lead">Choose the name and DP other members will see.</p>
+        <p class="ck-setup-lead">Choose the name other members will see. Upload your own photo now or later.</p>
         <label class="ck-setup-field">Display Name
           <input name="displayName" maxlength="40" required autocomplete="nickname" data-testid="setup-display-name" />
         </label>

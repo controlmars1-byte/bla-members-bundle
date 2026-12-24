@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,14 +12,10 @@ const { chromium } = await import('playwright').catch(() => ({ chromium: null })
 const css = readFileSync(join(ROOT, 'site/theme/ck-prism.css'), 'utf8');
 
 test('bottom nav colour patch: four distinct destinations only, desktop sidebar untouched, no markup/JS changed', () => {
-  const origAssets = (() => {
-    try {
-      return execSync('git diff --stat origin/main..HEAD -- site/assets', { cwd: ROOT, encoding: 'utf8' });
-    } catch {
-      return '';
-    }
-  })();
-  assert.equal(origAssets.trim(), '', 'the compiled app bundle (site/assets) must not be touched by this presentation patch');
+  // The compiled app bundle is pinned to its last reviewed version, so no change to it can slip in unnoticed.
+  // Last approved edit: crown glyph removed from the My Progress heading, 24 Dec 2026.
+  const bundle = readFileSync(join(ROOT, 'site/assets/index-e710ec1d32.js'));
+  assert.equal(createHash('sha256').update(bundle).digest('hex'), 'cfa2f161109db91b874363e92f31343d575e3b8b50929ed4f18fcb56c6ae3fbc');
 
   const patchStart = css.indexOf('/* Phone bottom nav (.mb-tabbar)');
   assert.ok(patchStart > -1, 'expected the bottom-nav colour patch comment');

@@ -7,7 +7,7 @@ const css = read('site/gemini/graffiti-art.css');
 const js = read('site/gemini/graffiti-art.js');
 
 test('every painted file used by the site exists, and every shipped file is used', () => {
-  const used = new Set([...css.matchAll(/\/art\/graffiti\/([\w-]+\.webp)/g)].map(m => m[1]));
+  const used = new Set([...(css + read('site/gemini/matchup-font.css')).matchAll(/\/art\/graffiti\/([\w-]+\.webp)/g)].map(m => m[1]));
   for (const f of used) assert.ok(existsSync(new URL(`../site/art/graffiti/${f}`, import.meta.url)), f);
   assert.deepEqual(readdirSync(new URL('../site/art/graffiti', import.meta.url)).filter(f => !used.has(f)), []);
   for (const m of js.matchAll(/: "([a-z][a-z0-9-]+)"/g)) assert.match(css, new RegExp(`\\[data-gfx="${m[1]}"\\]`), m[1]);

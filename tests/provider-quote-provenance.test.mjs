@@ -41,12 +41,17 @@ test('provider IDs and source date preserved, not settlement identity or funding
     side: 'over',
     line: 21.5,
     decimalOdds: 1.91,
+    rawLineValue:'21.5',rawAmericanOdds:-110,providerPropType:'points',providerMarketType:'over_under',
     expiresAt: Date.parse(row.updated_at) + 30 * 60 * 1000,
   });
   assert.equal(p.eventId, undefined);
   assert.equal(p.playerId, undefined);
   assert.equal(p.coinEligible, undefined);
+  assert.equal(bdlQuoteProvenance(row,888,{...input,decimalOdds:1.92}),null);
+  assert.equal(bdlQuoteProvenance(row,888,{...input,line:20.5}),null);
+  assert.equal(bdlQuoteProvenance(row,888,{...input,market:'reb'}),null);
   assert.equal(readOnlyQuoteFields(p, nowMs).quoteId, '5002');
+  assert.equal(readOnlyQuoteFields({...p,expiresAt:p.expiresAt+1000},nowMs).quoteId,null,'cache cannot extend lifetime');
 });
 
 test('never infer missing ID, event, vendor or timestamp; reject wrong event, future and stale quotes', () => {
@@ -234,7 +239,7 @@ test('mixed ESPN + BDL slate attaches genuine BDL providerQuote to matching regu
             updated_at: '2026-12-24T09:23:15.769Z',
             prop_type: 'points',
             line_value: '8.5',
-            market: { type: 'over_under', over_odds: -112, under_odds: -108 },
+            market: { type: 'over_under', over_odds: -115, under_odds: -108 },
           },
           {
             id: 88002,
@@ -270,9 +275,9 @@ test('mixed ESPN + BDL slate attaches genuine BDL providerQuote to matching regu
   assert.equal(ptsOver.decimalOdds, ptsOver.providerQuote.decimalOdds);
   assert.equal(ptsOver.coinEligible, false);
 
-  assert.ok(ptsUnder?.providerQuote, 'regular Under on ESPN+BDL slate receives genuine BDL providerQuote');
-  assert.equal(ptsUnder.providerQuote.quoteId, '88001');
-  assert.equal(ptsUnder.providerQuote.side, 'under');
+  assert.ok(ptsUnder);
+  assert.equal(ptsUnder.providerQuote ?? null,null,'mismatching live BDL price is not substituted into the ESPN display');
+  assert.equal(ptsUnder.americanOdds,'-111');
 
   assert.ok(ptsOver.queenAltLine?.providerQuote, 'alt Over receives genuine BDL milestone providerQuote');
   assert.equal(ptsOver.queenAltLine.providerQuote.quoteId, '88002');
@@ -290,7 +295,7 @@ test('official NBA 30-team active roster, 10-digit scoreboard, final boxscore, a
   for (const tri of THIRTY_TEAMS) {
     for (let i = 0; i < 12; i += 1) {
       pid += 1;
-      rowSet.push([pid, `Player ${pid}`, 1, 1610612700 + i, tri]);
+      rowSet.push([pid, `Player ${pid}`, 1, 1610612700 + THIRTY_TEAMS.indexOf(tri), tri]);
     }
   }
   // Inactive / waived row should be omitted cleanly, never marked active
@@ -313,6 +318,7 @@ test('official NBA 30-team active roster, 10-digit scoreboard, final boxscore, a
   assert.equal(roster.complete, true);
   assert.equal(roster.teamsCount, 30);
   assert.equal(roster.rows.length, 360);
+  assert.ok(roster.rows.every(r=>r.traded===null&&r.currentTeamVerified===true),'active roster does not invent trade status');
   assert.equal(roster.rows.some(r => r.id === 99999), false);
 
   // Reject season-totals substitute (LeagueDashPlayerStats) and incomplete <30-team response
@@ -396,10 +402,10 @@ test('official NBA 30-team active roster, 10-digit scoreboard, final boxscore, a
   const finalCheck = validateOfficialFinalAndQuarterMinutes(makePeriodBox('PT32M00.00S'), {
     expectedGameId: '0022600010',
     periodBoxes: {
-      1: makePeriodBox('PT10M00.00S'),
-      2: makePeriodBox('PT11M00.00S'),
-      3: makePeriodBox('PT11M00.00S'),
-      4: makePeriodBox('PT00M00.00S'),
+      1: {...makePeriodBox('PT10M00.00S'),period:1},
+      2: {...makePeriodBox('PT11M00.00S'),period:2},
+      3: {...makePeriodBox('PT11M00.00S'),period:3},
+      4: {...makePeriodBox('PT00M00.00S'),period:4},
     },
   });
   assert.ok(finalCheck);
@@ -416,11 +422,13 @@ test('official NBA 30-team active roster, 10-digit scoreboard, final boxscore, a
   const ambigCheck = validateOfficialFinalAndQuarterMinutes(makePeriodBox('PT32M00.00S'), {
     expectedGameId: '0022600010',
     periodBoxes: {
-      1: makePeriodBox('PT10M00.00S'),
-      2: makePeriodBox('PT11M00.00S'),
-      3: makePeriodBox('PT11M00.00S'),
-      4: makePeriodBox('0'),
+      1: {...makePeriodBox('PT10M00.00S'),period:1},
+      2: {...makePeriodBox('PT11M00.00S'),period:2},
+      3: {...makePeriodBox('PT11M00.00S'),period:3},
+      4: {...makePeriodBox('0'),period:4},
     },
   });
   assert.equal(ambigCheck.quarterMinutesByPlayer.has('1001'), false);
+  const repeated=validateOfficialFinalAndQuarterMinutes(makePeriodBox('PT32M00.00S'),{expectedGameId:'0022600010',periodBoxes:{1:makePeriodBox('PT08M00.00S'),2:makePeriodBox('PT08M00.00S'),3:makePeriodBox('PT08M00.00S'),4:makePeriodBox('PT08M00.00S')}});
+  assert.equal(repeated.quarterMinutesByPlayer.has('1001'),false,'same full-game ID does not establish quarter identity');
 });

@@ -1236,6 +1236,8 @@ export function createCourtKingsSlateService({
             decimalOdds: parsed.decimalOdds,
             americanOdds: parsed.americanOdds,
             vendor,
+            team: normalizeTeamTri(pInfo.team || ''),
+            providerTipISO: bg.datetime,
             providerQuote: prov,
           };
           const gArr = perGameRegular.get(regKey) || [];
@@ -1841,30 +1843,30 @@ export function createCourtKingsSlateService({
       for (const candidate of altCandidates) {
         if (candidate.source === 'BALLDONTLIE' || candidate.providerQuote) {
           // Candidate objects may be cached; don't turn cache hydration into a new provider timestamp.
-          Object.assign(candidate, readOnlyQuoteFields(candidate.providerQuote, nowMs));
+          Object.assign(candidate, readOnlyQuoteFields(lastBdlOddsStatus === 401 || lastBdlOddsStatus === 403 ? null : candidate.providerQuote, nowMs));
         }
       }
       if (row.providerQuote) {
-        Object.assign(row, readOnlyQuoteFields(row.providerQuote, nowMs));
+        Object.assign(row, readOnlyQuoteFields(lastBdlOddsStatus === 401 || lastBdlOddsStatus === 403 ? null : row.providerQuote, nowMs));
       }
       if (!row.providerQuote) {
-        const regKey = `${row.playerKey}|${gameKey}|${row.market}|${row.side}|${Math.round(Number(row.line) * 10) / 10}`;
-        const regCands = (regularQuotePool.get(regKey) || [])
-          .map(c => ({ ...c, active: readOnlyQuoteFields(c.providerQuote, nowMs).providerQuote }))
-          .filter(c => c.active);
-        if (regCands.length) {
-          const prefVendor = String(row.bookmaker || '').trim().toLowerCase();
-          regCands.sort((a, b) => {
-            const aMatch = prefVendor && String(a.vendor || '').trim().toLowerCase() === prefVendor ? 1 : 0;
-            const bMatch = prefVendor && String(b.vendor || '').trim().toLowerCase() === prefVendor ? 1 : 0;
-            if (aMatch !== bMatch) return bMatch - aMatch;
-            return b.decimalOdds - a.decimalOdds;
-          });
-          const bestReg = regCands[0];
-          row.decimalOdds = bestReg.decimalOdds;
-          row.americanOdds = bestReg.americanOdds;
-          row.bookmaker = bestReg.vendor || row.bookmaker;
-          Object.assign(row, readOnlyQuoteFields(bestReg.providerQuote, nowMs));
+        const regKey = `${row.playerKey}|${gameKey}|${row.market}|${row.side}|${row.line}`;
+        const vendor = String(row.bookmaker || '').trim().toLowerCase();
+        const tipMs = Date.parse(row.tipISO || gamesMap.get(gameKey)?.tipISO || '');
+        const regCands = vendor && team && Number.isFinite(tipMs) &&
+          lastBdlOddsStatus !== 401 && lastBdlOddsStatus !== 403
+          ? (regularQuotePool.get(regKey) || [])
+              .map(c => ({ ...c, active: readOnlyQuoteFields(c.providerQuote, nowMs).providerQuote }))
+              .filter(c => c.active && c.team === team && Date.parse(c.providerTipISO) === tipMs &&
+                String(c.vendor || '').trim().toLowerCase() === vendor &&
+                c.decimalOdds === row.decimalOdds && c.americanOdds === row.americanOdds)
+          : [];
+        const identities = new Set(regCands.map(c => [c.active.providerEventId,c.active.providerPlayerId].join('|')));
+        // The display line, price and bookmaker remain EXACTLY unchanged.
+        // Source identity is still provider-specific; not settlement authority.
+        if (identities.size === 1) {
+          regCands.sort((a,b)=>Date.parse(b.active.quotedAt)-Date.parse(a.active.quotedAt));
+          Object.assign(row, readOnlyQuoteFields(regCands[0].active, nowMs));
         }
       }
       const regularL10 = computeExactLineLastTen(logs, row.line, row.side);
@@ -1960,5 +1962,8 @@ export function createCourtKingsSlateService({
     };
   }
 
-  return { buildSlate, getExternalSlate };
+  // The last verified roster already in memory, or nothing. Never fetches.
+  const cachedRosterRows = () => (cachedRosters?.byId instanceof Map ? [...cachedRosters.byId.values()] : []);
+
+  return { buildSlate, getExternalSlate, cachedRosterRows };
 }

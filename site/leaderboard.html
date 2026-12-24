@@ -19,7 +19,9 @@
   <meta property="og:description" content="See the top 10 players on the COURT KINGZ NBA prop ladder leaderboard and follow their picks with virtual coins." />
   <meta property="og:url" content="https://court-kingz.com/leaderboard" />
   <meta name="twitter:card" content="summary" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -156,6 +158,8 @@
     ::-webkit-scrollbar-thumb { background: rgba(52, 211, 153, 0.35); border-radius: 999px; }
   </style>
 <link rel="stylesheet" href="/gemini/graffiti-art.css" />
+<link rel="stylesheet" href="/gemini/matchup-font.css" />
+<link rel="stylesheet" href="/gemini/leaderboard-graffiti.css" />
 </head>
 <body class="p-3 sm:p-5 lg:p-6">
   <header id="rocket-leaderboard-header" class="ck-page-nav mb-4">
@@ -178,60 +182,53 @@
   </header>
 
   <div class="max-w-[1440px] mx-auto flex flex-col gap-4" data-full-leaderboard>
-    <section class="glass-card rounded-2xl p-4 sm:p-5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Full leaderboard</p>
-          <h1 class="text-2xl font-black text-white mt-1">Rocket Ladder &amp; Professional Bettors</h1>
+    <h1 class="sr-only">Leaderboard: Ladder Challenge and Professional Bettors</h1>
+    <section class="lbg">
+      <div class="lbg-tabs" role="tablist" aria-label="Leaderboards">
+        <button type="button" class="lbg-tab is-on" role="tab" id="lb-tab-rocket" aria-controls="lb-panel-rocket" aria-selected="true" data-lb-tab="rocket"><img src="/art/leaderboard/tab-ladder.webp" width="144" height="164" alt="" /><span>Ladder Challenge</span></button>
+        <button type="button" class="lbg-tab" role="tab" id="lb-tab-pro" aria-controls="lb-panel-pro" aria-selected="false" data-lb-tab="pro"><img src="/art/leaderboard/tab-pro.webp" width="144" height="144" alt="" /><span>Professional Bettors</span></button>
+      </div>
+      <section class="lb-board" id="lb-panel-rocket" role="tabpanel" aria-labelledby="lb-tab-rocket" data-lb-board="rocket">
+        <div class="lbg-head">
+          <div><h2><img src="/art/leaderboard/title-ladder.webp" width="900" height="130" alt="Ladder Challenge" /></h2>
+          <p>Rankings combine Ladder Completions + COURT KINGZ Coins</p></div>
+          <span class="preview-badge" data-lb-demo-badge hidden>Demo / Preview Leaderboard Entries</span>
         </div>
-        <span class="preview-badge" data-lb-demo-badge>Demo / Preview Leaderboard Entries</span>
-      </div>
-      <p class="text-sm text-slate-300 mt-3">Rocket Ladder rankings combine Ladder Completions + COURT KINGZ Coins. Scroll past 20 to see 30th and beyond. Professional Bettors rank by units, then coins.</p>
-      <div class="lb-tabs mt-4" role="tablist" aria-label="Full leaderboard boards">
-        <button type="button" class="lb-tab is-on" role="tab" aria-selected="true" data-lb-tab="rocket">Rocket Ladder</button>
-        <button type="button" class="lb-tab" role="tab" aria-selected="false" data-lb-tab="pro">Professional Bettors</button>
-      </div>
-    </section>
-
-    <section class="glass-card rounded-2xl overflow-hidden lb-board" data-lb-board="rocket">
-      <div class="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-black uppercase tracking-wider text-white">Rocket Ladder</h2>
-        <span class="text-[11px] font-semibold text-emerald-300">Rankings combine Ladder Completions + COURT KINGZ Coins</span>
-      </div>
-      <div class="full-lb-scroll overflow-x-auto">
+        <div class="full-lb-scroll overflow-x-auto" tabindex="0" role="region" aria-label="Ladder Challenge ranks 1 to 50">
         <table class="w-full text-left border-collapse min-w-[680px]">
           <thead>
-            <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/5 bg-slate-950/40">
-              <th class="py-3 px-4 font-bold">Rank</th>
-              <th class="py-3 px-4 font-bold">Member</th>
-              <th class="py-3 px-4 font-bold">Ladder completion</th>
-              <th class="py-3 px-4 font-bold text-right">Coins</th>
+            <tr>
+              <th scope="col" class="py-2 px-4 font-bold">Rank</th>
+              <th scope="col" class="py-2 px-4 font-bold">Member</th>
+              <th scope="col" class="py-2 px-4 font-bold">Ladder completion</th>
+              <th scope="col" class="py-2 px-4 font-bold text-right">Coins</th>
             </tr>
           </thead>
-          <tbody id="full-rocket-lb" class="divide-y divide-white/5 text-sm"></tbody>
+          <tbody id="full-rocket-lb" class="text-sm"></tbody>
         </table>
-      </div>
-    </section>
-
-    <section class="glass-card rounded-2xl overflow-hidden lb-board" data-lb-board="pro" hidden>
-      <div class="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-black uppercase tracking-wider text-white">Professional Bettors</h2>
-        <span class="text-[11px] font-semibold text-emerald-300">Ranked top to bottom by units, then coins</span>
-      </div>
-      <div class="full-lb-scroll overflow-x-auto">
+        </div>
+      </section>
+      <section class="lb-board" id="lb-panel-pro" role="tabpanel" aria-labelledby="lb-tab-pro" data-lb-board="pro" hidden>
+        <div class="lbg-head">
+          <div><h2><img src="/art/leaderboard/title-pro.webp" width="900" height="135" alt="Professional Bettors" /></h2>
+          <p>Ranked top to bottom by units, then coins</p></div>
+          <span class="preview-badge" data-lb-demo-badge hidden>Demo / Preview Leaderboard Entries</span>
+        </div>
+        <div class="full-lb-scroll overflow-x-auto" tabindex="0" role="region" aria-label="Professional Bettors ranks 1 to 50">
         <table class="w-full text-left border-collapse min-w-[680px]">
           <thead>
-            <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/5 bg-slate-950/40">
-              <th class="py-3 px-4 font-bold">Rank</th>
-              <th class="py-3 px-4 font-bold">Bettor</th>
-              <th class="py-3 px-4 font-bold">Units</th>
-              <th class="py-3 px-4 font-bold">Strike</th>
-              <th class="py-3 px-4 font-bold text-right">Coins</th>
+            <tr>
+              <th scope="col" class="py-2 px-4 font-bold">Rank</th>
+              <th scope="col" class="py-2 px-4 font-bold">Bettor</th>
+              <th scope="col" class="py-2 px-4 font-bold">Units</th>
+              <th scope="col" class="py-2 px-4 font-bold">Strike</th>
+              <th scope="col" class="py-2 px-4 font-bold text-right">Coins</th>
             </tr>
           </thead>
-          <tbody id="full-pro-lb" class="divide-y divide-white/5 text-sm"></tbody>
+          <tbody id="full-pro-lb" class="text-sm"></tbody>
         </table>
-      </div>
+        </div>
+      </section>
     </section>
 
     <section class="glass-card rounded-2xl p-4" data-follow-panel>
