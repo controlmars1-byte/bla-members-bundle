@@ -38,3 +38,13 @@ test('art never edits text, links or data, and every page loads it', () => {
 test('Elite badge is only for real Elite Props that are not King Signals', () => {
   for (const line of css.split('\n').filter(l => l.includes('is-pinned-top'))) assert.match(line, /\.is-pinned-top:not\(\.is-king-signal\)/);
 });
+
+test('painted FILTERS and + ADD keep the native label, and other slip labels stay as text', () => {
+  const vm = createRequire(import.meta.url)('node:vm');
+  const root = {}; vm.runInNewContext(js, { globalThis: root, window: undefined, String });
+  const art = (s, n) => { const m = root.CKGraffitiMatch(s, n); return m && [m.art, m.count]; };
+  assert.deepEqual(Array.from(art('Filters (2)', { filters: 'filters' })), ['filters', '(2)']);
+  assert.deepEqual(Array.from(art('+ Add', { '+ add': 'add' })), ['add', '']);
+  for (const plain of ['✓ In Slip', '+ Add to Slip', '+ Add Alt Over 4.5 (-140) to Slip']) assert.equal(art(plain, { '+ add': 'add' }), null, plain);
+  assert.match(js, /filters: "filters"/); assert.match(js, /\.cks-table \[data-act='toggle-list'\]/);
+});
