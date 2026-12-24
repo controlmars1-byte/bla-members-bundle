@@ -1,3 +1,4 @@
+import { unsettledLadderView } from './helpers/unsettled-day6.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,7 +7,7 @@ const win={};
 new Function('window',readFileSync(new URL('../site/gemini/ladder-hud.js',import.meta.url),'utf8'))(win);
 const {adminHistoryPreview,hudModel}=win.CKLadderHud;
 test('Admin supplied historical arithmetic is a separate non-settled example',()=>{
- const official=ckOfficialLadderView();
+ const official=unsettledLadderView();
  const before=JSON.stringify(official);
  const p=adminHistoryPreview(official);
  assert.equal(p.multiplier,'21.06×');
@@ -19,7 +20,7 @@ test('Admin supplied historical arithmetic is a separate non-settled example',()
  assert.equal(hudModel({official,follow:{startCoins:50,coins:50,wins:0,currentLevel:7}}).profit,'+0.00 coins');
 });
 test('locked, changed, missing, losing or conflicting histories do not show the example',()=>{
- const source=ckOfficialLadderView();
+ const source=unsettledLadderView();
  assert.equal(adminHistoryPreview({...source,locked:true}),null);
  assert.equal(adminHistoryPreview({...source,days:source.days.slice(0,5)}),null);
  for(const changes of [{odds:1.55},{game:'other'},{outcome:'LOST',result:'LOST',statResult:null}]){
@@ -28,7 +29,7 @@ test('locked, changed, missing, losing or conflicting histories do not show the 
 });
 
 test('Court 6 remains green while next-up Court 7 is pending; move only on confirmed result',()=>{
- const source=ckOfficialLadderView();
+ const source=unsettledLadderView();
  const {lastVerifiedCourt}=win.CKLadderHud;
  assert.equal(lastVerifiedCourt(source),6);
  assert.equal(lastVerifiedCourt({...source,locked:true}),5);

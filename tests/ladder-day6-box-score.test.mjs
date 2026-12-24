@@ -1,3 +1,4 @@
+import { unsettledLadderView } from './helpers/unsettled-day6.mjs';
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -32,7 +33,7 @@ function render(payload, signed = true) {
   return { window, days, nodes, requests, follow, signed, data };
 }
 test("Challenge Center shows only an exact verified Day 6 box-score HIT and a separately labeled Level 7", async () => {
-  const official = immutable(ckOfficialLadderView());
+  const official = immutable(unsettledLadderView());
   assert.match(html, /src="\/gemini\/challenge-ladder\.js"/);
   assert.match(html, /id="hud-mult-detail"/);
   const r = render(official);
@@ -67,7 +68,7 @@ test("Challenge Center shows only an exact verified Day 6 box-score HIT and a se
   assert.equal(official.pendingSlot.outcome, "PENDING", "settlement feed is not reclassified");
 });
 test("different pick, no exact event match, or guest visibility never claims the verified Level 7", async () => {
-  const base = ckOfficialLadderView();
+  const base = unsettledLadderView();
   for (const change of [
     row => { row.legs[0].line = "Over 30.5"; },
     row => { row.note = row.note.replace("0022600421", "0022600499"); },
@@ -88,7 +89,7 @@ test("different pick, no exact event match, or guest visibility never claims the
 });
 
 test("a look-alike box-score marker in API data cannot override the result or supply a link", async () => {
-  const official = ckOfficialLadderView();
+  const official = unsettledLadderView();
   const row = official.days[5];
   row.legs[0].player = "Different Player";
   row.verifiedBoxScore = { gameId: "0022600421", text: "Unverified imported label", source: "https://example.invalid/unverified" };
@@ -98,4 +99,23 @@ test("a look-alike box-score marker in API data cannot override the result or su
   assert.match(day6, /data-outcome="PENDING"/);
   assert.doesNotMatch(day6, /data-verified-box-score|Unverified imported label|example\.invalid/);
   assert.equal(r.nodes.has("tiffany-verified-box-score"), false);
+});
+
+test("once Level 6 is settled it shows a real HIT, and the published Level 7 card stays up", async () => {
+  const official = immutable(ckOfficialLadderView());
+  assert.equal(official.level, 7);
+  const r = render(official);
+  await r.window.CKChallengeLadder.refresh();
+  const day6 = r.days.innerHTML.split('data-ladder-day="6"')[1].split('data-ladder-day="7"')[0];
+  const day7 = r.days.innerHTML.split('data-ladder-day="7"')[1].split('data-ladder-day="8"')[0];
+  assert.match(day6, /data-outcome="HIT"/);
+  assert.doesNotMatch(r.days.innerHTML, /No Coins settled/);
+  assert.equal(r.nodes.has("tiffany-verified-box-score"), false);
+  assert.match(day7, /data-outcome="PENDING"/);
+  assert.match(day7, /Luka Dončić/);
+  const recorded = structuredClone(ckOfficialLadderView());
+  recorded.days.push({ day: 7, date: "2026-12-24", outcome: "PENDING", publishToMembers: true, legs: [{ player: "Someone Else", market: "Points", line: "8+" }] });
+  const later = render(immutable(recorded));
+  await later.window.CKChallengeLadder.refresh();
+  assert.doesNotMatch(later.days.innerHTML, /Luka Dončić/);
 });

@@ -127,11 +127,11 @@ test("a signed-in member who starts with 500 coins has a 500 account bankroll, n
     assert.equal(afterUpdate.bankroll, 750);
 
     const official = await (await fetch(s.origin + "/api/ladder/official", { headers: { cookie: await ckTestCookie(s.origin) } })).json();
-    assert.equal(official.lastThreeProps[1].day, 5);
+    assert.equal(official.lastThreeProps[1].day, 6);
     assert.equal(official.lastThreeProps[1].outcome, "HIT");
-    assert.equal(official.lastThreeProps[2].day, 4);
+    assert.equal(official.lastThreeProps[2].day, 5);
     assert.equal(official.lastThreeProps[2].outcome, "HIT");
-    assert.equal(official.lastThreeProps[3].day, 3);
+    assert.equal(official.lastThreeProps[3].day, 4);
     assert.equal(official.lastThreeProps[3].outcome, "HIT");
     const day1 = (official.days || []).find((day) => day.day === 1);
     assert.ok(day1, "Day 1 official ladder card stays published");

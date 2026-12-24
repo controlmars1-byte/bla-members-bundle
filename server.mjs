@@ -4581,6 +4581,7 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     // and the ladder stays PENDING. A day that already has a manual result is
     // never touched. Every attempt (settled or not) is appended to the audit log.
     if (m !== "POST") return deny(405, "POST only");
+    if (!isAdmin(user)) return deny(403, "Owner only.");
     const rulesMod = await ckLoadOfficialLadder();
     const { ckLadderAutoSettleDay } = await import("./site/ladder-auto-settle.mjs");
     const overrides = (await kv2.get("ladder/official-overrides")) || {};
