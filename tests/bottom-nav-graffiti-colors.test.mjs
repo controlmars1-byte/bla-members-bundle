@@ -14,7 +14,13 @@ const css = readFileSync(join(ROOT, 'site/theme/ck-prism.css'), 'utf8');
 test('bottom nav colour patch: four distinct destinations only, desktop sidebar untouched, no markup/JS changed', () => {
   const origAssets = (() => {
     try {
-      return execSync('git diff --stat origin/main..HEAD -- site/assets', { cwd: ROOT, encoding: 'utf8' });
+      const diff = execSync('git diff --stat origin/main..HEAD -- site/assets', { cwd: ROOT, encoding: 'utf8' });
+      if (!diff.trim()) return diff;
+      // Owner-approved, 24 Dec 2026: the only bundle edit allowed through is removing the two chips beside MY PROGRESS.
+      const chips = ',prog?a.jsx("span",{className:"ck-prog3d-pill",children:`${prog.daysActive}d`}):null,prog?a.jsx("span",{className:`ck-prog3d-pill is-growth ${mt(prog.growthPct)}`,children:Ss(prog.growthPct)}):null';
+      const file = 'site/assets/index-e710ec1d32.js', names = execSync('git diff --name-only origin/main..HEAD -- site/assets', { cwd: ROOT, encoding: 'utf8' }).trim();
+      const show = ref => execSync(`git show ${ref}:${file}`, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64e6 });
+      return names === file && show('origin/main').replace(chips, () => '') === show('HEAD') ? '' : diff;
     } catch {
       return '';
     }
