@@ -30,7 +30,6 @@ html:not(.ck-auth-on) .fa-pop {
 }
 .ck-acc[hidden],
 .ck-acc [hidden],
-.ck-acc-sync[hidden] { display: none !important; }
 .ck-acc.ck-acc-inline {
   position: static;
   inset: auto;
@@ -499,36 +498,9 @@ html:not(.ck-show-extra-whop-signin) .ck-acc-whop-note {
   text-transform: uppercase;
 }
 
-.ck-acc-sync {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: max(76px, calc(env(safe-area-inset-bottom) + 68px));
-  z-index: 390;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  padding: 12px 14px;
-  border-radius: 16px;
-  border: 1px solid rgba(198, 188, 255, 0.28);
-  background: rgba(12, 8, 28, 0.94);
-  color: #f6f4ff;
-  box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.8);
-}
-.ck-acc-sync[hidden] { display: none; }
-.ck-acc-sync p { margin: 0; flex: 1 1 180px; font-size: 13px; line-height: 1.4; }
-.ck-acc-sync button {
-  min-height: 40px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 0;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-.ck-acc-sync .is-primary { background: #7c5cff; color: #fff; }
-.ck-acc-sync .is-ghost { background: transparent; color: #dcd3ff; border: 1px solid rgba(198, 188, 255, 0.28); }
+.ck-acc-device-add { min-height: 44px; margin-top: 10px; padding: 8px 16px; border: 1px solid #35cd95; border-radius: 10px; background: #0f5c3e; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.ck-acc-device-add[hidden] { display: none; }
+.ck-acc-device-add:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 html[data-mb-style="d"] .ck-acc {
   background:
