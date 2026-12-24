@@ -67,7 +67,7 @@ export async function commitCoinSlip(request,ctx){
     check(!multi||quote.legs[0].playerId!==quote.legs[1].playerId,'Select two different players');
     // Trusted destination adapter uses only this transaction for all reads/writes.
     // It must compute eligibility, caps, selected slot ownership/version and debit.
-    const dest=await prepareDestination({uow,uid,destination,slot,account,quote});
+    const dest=await prepareDestination({uow,uid,destination,slot,account,quote,requestedMinor:debitMinor});
     check(dest&&dest.destination===destination&&dest.slot===slot&&dest.locked===false&&cents(dest.debitMinor)&&dest.debitMinor===debitMinor&&id(dest.slipId)&&typeof dest.stage==='function','Destination or stake unavailable');
     const cutoff=Math.min(quote.expiresAt,...quote.legs.map(l=>Math.min(l.tipAt,l.expiresAt)));
     check(Number.isFinite(cutoff)&&Number.isFinite(clock())&&cutoff>clock(),'Quote expired or game locked');
@@ -87,7 +87,7 @@ export async function commitCoinSlip(request,ctx){
 // an account-scoped, approved unit plan; no unit value is taken from the browser.
 // Ladder, Both, and multi stay closed until their own settlement/storage exists.
 export function regularProDestination({loadApprovedPlan,makeSlip,clock}){
-  return async ({uow,uid,destination,slot,account,quote})=>{
+  return async ({uow,uid,destination,slot,account,quote,requestedMinor})=>{
     check(destination==='pro'&&slot===null&&quote.legs.length===1,'Only single Pro is supported');
     const [l]=quote.legs;
     check(l.kind==='regular'&&l.settlementLeg?.playerId===l.playerId&&l.settlementLeg.gameId===l.eventId&&l.settlementLeg.lineNum===l.line&&l.settlementLeg.odds===quote.decimalOdds,'Missing settlement identity');
@@ -95,11 +95,12 @@ export function regularProDestination({loadApprovedPlan,makeSlip,clock}){
     check(typeof sl.player==='string'&&sl.player&&typeof sl.market==='string'&&sl.market&&['over','under'].includes(sl.side),'Incomplete settlement leg');
     const cfg=await uow.get('blt/config');
     check(cfg?.enabled===true&&account?.uid===uid&&!account.frozen,'Coins unavailable');
-    const plan=await loadApprovedPlan({uow,uid,account,quote});
+    const plan=await loadApprovedPlan({uow,uid,account,quote,requestedMinor});
     check(plan?.eligible===true&&cents(plan.stakeMinor)&&cents(plan.capMinor)&&plan.stakeMinor<=plan.capMinor&&plan.stakeMinor<=account.balanceC&&Number.isFinite(plan.units)&&plan.units>0,'Stake outside current coin plan');
     const key='props/picks/'+uid,sk='blt/slips/'+uid;
     const picks=await uow.get(key,()=>[]),slips=await uow.get(sk,()=>[]),open=await uow.get('blt/open',()=>[]);
-    check(!picks.some(p=>(p.kind||'single')==='single'&&p.result==='PENDING'),'Settle open single first');
+    // Owner policy: at most two accepted Pro slips per play day, checked in the
+    // trusted current-balance plan. Pending slips retain their original stake.
     const now=clock(),slip=makeSlip(uid,[structuredClone(sl)],plan.stakeMinor,now);
     check(slip?.uid===uid&&id(slip.id)&&slip.status==='open'&&slip.stakeC===plan.stakeMinor&&slip.odds===quote.decimalOdds,'Invalid ledger slip');
     const pick={id:slip.id,ledgerSlipId:slip.id,kind:'single',player:sl.player,market:sl.market,side:sl.side,line:l.line,game:sl.game||'',odds:slip.odds,stakeMode:'units',stakeValue:plan.units,units:plan.units,stakeMinor:plan.stakeMinor,result:'PENDING',createdAt:slip.createdAt};

@@ -7,6 +7,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {randomBytes,webcrypto} from 'node:crypto';
 import {createServer} from 'node:http';
+import {currentProPlan} from '../current-pro-plan.mjs';
 import {commitCoinSlip,inCoinTransaction,regularProDestination} from '../funded-coin-server.mjs';
 let PGlite;try{({PGlite}=await import('@electric-sql/pglite'))}catch(e){if(e.code!=='ERR_MODULE_NOT_FOUND')throw e}
 test('offline authenticated regular Pro route: actual session, policy, SQL receipt, exclusion and rollback',{skip:!PGlite&&'requires disposable embedded PG'},async()=>{
@@ -22,7 +23,7 @@ test('offline authenticated regular Pro route: actual session, policy, SQL recei
     take('var PLAY_MAX_LEGS','var playRulesOut'),
     take('var COOKIE2 =','async function ckIssueSession'),take('function readCookie','var setCookie'),
     take('async function userFrom','// Paid membership checkout'),
-    '({bltPost,bltNewSlip,playDayState,signSession,userFrom})'
+    '({bltPost,bltNewSlip,playDayState,playDayStartMs,signSession,userFrom})'
   ].join('\n'),{process:{env:{}},TextEncoder,TextDecoder,btoa,atob,crypto:webcrypto,ckSessions:sessions,ckRevokedSessions:revoked,mem:new Map(),blaDiskOn:false,blaDbOn:true,CK_ACCOUNT_PREFIX:'ck:'});
   const token=async(sub,roles=['member'])=>{
     const sid=randomBytes(24).toString('base64url'),exp=Math.floor(now/1000)+3600;
@@ -65,11 +66,10 @@ test('offline authenticated regular Pro route: actual session, policy, SQL recei
           const q=await uow.get('fixture/quote/'+ids[0]);if(!q)return null;
           return {verified:true,source:'fixture',decimalOdds:q.decimalOdds,legs:[q],expiresAt:q.expiresAt};
         },
-        prepareDestination:regularProDestination({clock,makeSlip:actual.bltNewSlip,loadApprovedPlan:async({uow,uid,account})=>{
+        prepareDestination:regularProDestination({clock,makeSlip:actual.bltNewSlip,loadApprovedPlan:async({uow,uid,account,requestedMinor})=>{
           const slips=await uow.get('blt/slips/'+uid,()=>[]);
           const policy=await actual.playDayState(uow,uid,account,slips,now,2);
-          return {eligible:!!policy.choice&&policy.slips<policy.maxSlips&&policy.unitC>=100&&policy.spentC+policy.unitC<=policy.budgetC,
-            stakeMinor:policy.unitC,capMinor:Math.min(policy.unitC,policy.budgetC-policy.spentC),units:1};
+          return currentProPlan({account,slips,dayStartMs:actual.playDayStartMs(now),requestedMinor});
         }})
       });return send(200,result);
     }catch{return send(409,{error:'No funded receipt'})}
@@ -104,7 +104,19 @@ test('offline authenticated regular Pro route: actual session, policy, SQL recei
     // Cross-account reuse must never return the first member's receipt.
     const separate=await post(req,otherCookie);assert.equal(separate.status,200);assert.notEqual(separate.body.receiptId,a.body.receiptId);
     assert.equal((await read('blt/acct/'+other)).balanceC,9900);
-    await put('fixture/quote/'+leg.quoteId,{...quote,expiresAt:now-1000});
+    // New 500-coin account, 3% saved: settled credits affect the next quote,
+// never pending estimates. Replays are not counted a second time.
+await put('blt/acct/'+other,{uid:other,balanceC:50000,months:[],playPct:3});
+await put('blt/slips/'+other,[]);
+await put('props/picks/'+other,[]);
+const first=await post({...req,idempotencyKey:'plan-a',expectedVersion:1,debitMinor:1500},otherCookie);
+assert.equal(first.status,200);
+const second=await post({...req,idempotencyKey:'plan-b',expectedVersion:2,debitMinor:925},otherCookie);
+assert.equal(second.status,200);
+assert.deepEqual(await post({...req,idempotencyKey:'plan-b',expectedVersion:2,debitMinor:925},otherCookie),second);
+assert.equal((await post({...req,idempotencyKey:'plan-c',expectedVersion:3,debitMinor:100},otherCookie)).status,409);
+assert.equal((await read('blt/acct/'+other)).balanceC,47575);
+await put('fixture/quote/'+leg.quoteId,{...quote,expiresAt:now-1000});
     assert.equal((await post({...req,idempotencyKey:'stale',expectedVersion:1})).status,409);
     funded=false;assert.equal((await post()).status,404);
   }finally{await new Promise(r=>server.close(r));await db.close()}
