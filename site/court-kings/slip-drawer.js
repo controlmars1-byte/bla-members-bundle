@@ -266,7 +266,13 @@ export function buildProPick(items, units) {
 }
 
 // Saves to each chosen place and reports exactly what was and was not saved.
-export async function saveSlip({ get, post, items, destination, units, startCoins }) {
+export async function saveSlip({ get, post, items, destination, units, startCoins, fundedIntent, commitFunded }) {
+  // Never fall through to two legacy saves if an authoritative funded commit is requested.
+  // No production caller/transport is enabled until the authenticated server contract lands.
+  if (fundedIntent !== undefined) {
+    const { commitFundedSlip } = await import('./funded-slip-contract.mjs');
+    return commitFundedSlip({ items, destination, intent: fundedIntent, commit: commitFunded });
+  }
   const wantsLadder = destination !== 'pro', wantsPro = destination !== 'ladder';
   const pro = wantsPro ? buildProPick(items, units) : null;
   if (pro?.error) throw new Error(pro.error);
