@@ -112,7 +112,11 @@ export const CK_OFFICIAL_LADDER = {
         { player: "Shai Gilgeous-Alexander", market: "Points", line: "Over 29.5", lineNum: 29.5, side: "over", odds: 1.9 },
       ],
       odds: 1.9,
-      note: "Level 6 retry: Shai Gilgeous-Alexander Over 29.5 Points (30+) vs Detroit, NBA event 0022600421 (Dec 22 US / Dec 23 Melbourne). Odds 1.90 are owner-supplied only and NOT independently market-verified. Play Coins only.",
+      // Settled 24 Dec 2026 with owner approval, from the official NBA final box score (31 points).
+      result: "WON",
+      statResult: "HIT",
+      source: "https://statsdmz.nba.com/pdfs/20261222/20261222_DETOKC_book.pdf#page=1",
+      note: "Level 6 retry: Shai Gilgeous-Alexander Over 29.5 Points (30+) vs Detroit, NBA event 0022600421 (Dec 22 US / Dec 23 Melbourne). Scored 31 in the official NBA box score. Confirmed HIT. Odds 1.90 are owner-supplied only and NOT independently market-verified. Play Coins only.",
       // Audit trail: earlier attempts at this level stay here, untouched, and never count toward progress.
       priorAttempts: [
         {

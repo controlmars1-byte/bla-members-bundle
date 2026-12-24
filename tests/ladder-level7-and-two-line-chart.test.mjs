@@ -1,3 +1,4 @@
+import { unsettledLadderView } from './helpers/unsettled-day6.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,7 +10,7 @@ test('Challenge Center reconciles Level 7 display progression and dynamic Play C
   new Function('window', readFileSync(new URL('../site/gemini/ladder-hud.js', import.meta.url), 'utf8'))(win);
   const { hudModel, verifiedDaySix, effectiveOfficialLevel, UNAVAILABLE } = win.CKLadderHud;
 
-  const official = ckOfficialLadderView();
+  const official = unsettledLadderView();
   assert.ok(verifiedDaySix(official), 'verifiedDaySix matches canonical Day 6 SGA 31-pt event 0022600421');
   assert.equal(effectiveOfficialLevel(official), 7, 'effective display level advances to Level 7');
 

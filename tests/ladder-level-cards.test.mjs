@@ -137,15 +137,14 @@ test("challenge center and bot pages publish the transferred level cards", () =>
   assert.match(cardsJs, /🔒 Unlock at Level/);
 });
 
-test("official Level 6 ladder API unlocks cards 1-6 and keeps 7-10 locked", async () => {
+test("official Level 7 ladder API unlocks cards 1-7 and keeps 8-10 locked", async () => {
   const s = await startServer();
   try {
     const official = await (await fetch(s.origin + "/api/ladder/official", { headers: { cookie: await ckTestCookie(s.origin) } })).json();
-    assert.equal(official.level, 6);
+    assert.equal(official.level, 7);
     assert.equal(official.levelCards.length, 10);
-    assert.deepEqual(official.levelCards.filter((card) => card.unlocked).map((card) => card.level), [1, 2, 3, 4, 5, 6]);
+    assert.deepEqual(official.levelCards.filter((card) => card.unlocked).map((card) => card.level), [1, 2, 3, 4, 5, 6, 7]);
     assert.deepEqual(official.levelCards.filter((card) => !card.unlocked).map((card) => card.lockLabel), [
-      "Unlock at Level 7",
       "Unlock at Level 8",
       "Unlock at Level 9",
       "Unlock at Level 10",
@@ -155,12 +154,12 @@ test("official Level 6 ladder API unlocks cards 1-6 and keeps 7-10 locked", asyn
     assert.equal(official.levelCards[0].prizeType, "NFT Card");
     assert.equal(official.nftPrizeEligible, true);
     assert.equal(official.startedFromLevel, 1);
-    assert.equal(official.levelCardSummary.unlockedCount, 6);
+    assert.equal(official.levelCardSummary.unlockedCount, 7);
 
     const bot = await (await fetch(s.origin + "/api/bot-hub", { headers: { cookie: await ckTestCookie(s.origin) } })).json();
-    assert.equal(bot.tiffany.level, 6);
-    assert.equal(bot.tiffany.levelCards.filter((card) => card.unlocked).length, 6);
-    assert.equal(bot.tiffany.levelCards[6].unlocked, false);
+    assert.equal(bot.tiffany.level, 7);
+    assert.equal(bot.tiffany.levelCards.filter((card) => card.unlocked).length, 7);
+    assert.equal(bot.tiffany.levelCards[7].unlocked, false);
 
     const page = await (await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } })).text();
     assert.match(page, /id="level-cards"/);

@@ -169,6 +169,11 @@
     ]),
     note: "Virtual Play Coins challenge · ESPN event 401910184 (DEN @ LAL). Combined SGM quote unavailable from public feed (correlated single-leg DraftKings prices shown for reference only, never multiplied). Play Coins have no cash value; no real wager placed.",
   });
+  function awaitingDaySeven(p) {
+    if (p.locked || p.source !== "Ai_Tiffany" || p.level !== 7 || p.done !== 6 || !Array.isArray(p.days)) return false;
+    const six = p.days.find((day) => day?.day === 6);
+    return six?.date === "2026-12-23" && outcomeOf(six) === "HIT" && !p.days.some((day) => day?.day === 7);
+  }
   function tiffanyPropsCards(payload, verified) {
     const p = payload || {};
     let rows = [].concat(p.days || [], p.betHistory || [], p.resultedBets || [], p.lastThreeProps || [], p.pendingPicks || []);
@@ -180,6 +185,8 @@
         ...rows.filter((row) => Number(row?.day) !== 6 && Number(row?.day) !== 7),
       ];
     }
+    // Level 6 is settled. Until Day 7 is recorded in the official ladder, keep showing its published card.
+    else if (awaitingDaySeven(p)) rows = [publishedLevelSevenCard, ...rows];
     const level = verified ? 7 : Math.max(1, Math.min(10, Number(p.level) || 1));
     return ladderDayCards(rows, level, "Tiffany AI");
   }

@@ -225,6 +225,43 @@ export function computeSlipReviewSummary(items, planningStake = 10, { verifiedCo
 }
 
 const VALID_DESTINATIONS = ['ladder', 'pro', 'both'];
+const LADDER_START_COINS = [50, 100, 150];
+
+// Saves the pick to the member's own ladder, starting that ladder first when they have none open.
+export async function saveLadderPick({ get, post, ids, startCoins }) {
+  const { run } = await get('ladder/personal?mode=member-game');
+  const starting = !run || run.finished;
+  if (starting) await post('ladder/personal', { mode: 'member-game', action: run ? 'reset' : 'start', startCoins });
+  await post('ladder/personal', { mode: 'member-game', action: 'picks', ids, shared: false });
+  return starting ? `Your ladder started with ${startCoins} Play Coins, and your pick is saved at Level 1.` : `Saved to your ladder at Level ${run.level}.`;
+}
+
+// Builds the Pro Bettor record, or says why it can't be saved. A price is never guessed.
+export function buildProPick(items, units) {
+  if (items.length !== 1) return { error: 'Pro Bettor needs one pick: a combined price for two picks is not available.' };
+  const [i] = items;
+  if (i.oddsStatus !== 'verified') return { error: 'Pro Bettor needs a current price for this pick.' };
+  return { payload: { kind: 'single', player: i.player, market: i.marketLabel, side: i.side, line: i.line, game: i.game, odds: i.decimalOdds, stakeMode: 'units', stakeValue: units } };
+}
+
+// Saves to each chosen place and reports exactly what was and was not saved.
+export async function saveSlip({ get, post, items, destination, units, startCoins }) {
+  const wantsLadder = destination !== 'pro', wantsPro = destination !== 'ladder';
+  const pro = wantsPro ? buildProPick(items, units) : null;
+  if (pro?.error) throw new Error(pro.error);
+  const done = [];
+  if (wantsLadder) done.push(await saveLadderPick({ get, post, ids: items.slice(0, 2).map(i => i.id), startCoins }));
+  if (wantsPro) {
+    try {
+      await post('props/picks', pro.payload);
+      done.push('Saved to Pro Bettor.');
+    } catch (e) {
+      if (!wantsLadder) throw e;
+      return { proFailed: true, message: `${done[0]} Pro Bettor was not saved: ${e.message}` };
+    }
+  }
+  return { proFailed: false, message: `${done.join(' ')} Play Coins only, no real-money wager.` };
+}
 
 function readStoredSlip() {
   try {
@@ -281,6 +318,13 @@ function readUnitValue() {
     if (Number.isFinite(unit) && unit > 0) return { unit, currency: raw?.currency || 'USD' };
   } catch {}
   return { unit: null, currency: 'USD' };
+}
+
+async function getJson(path) {
+  const res = await fetch(`/api/${path}`, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error || `Request failed (${res.status})`);
+  return data;
 }
 
 async function postJson(path, payload) {
@@ -414,6 +458,7 @@ export function mountGlobalCourtKingsSlip() {
 
   let acceptBusy = false;
   let acceptMessage = '';
+  let startCoins = 100;
 
   const render = () => {
     const { items, open, destination, units } = ctrl.getState();
@@ -548,6 +593,16 @@ export function mountGlobalCourtKingsSlip() {
               </div>
               ${includesLadder && items.length > 2 ? `<p class="cks-slip-disclaimer">Ladder Challenge takes at most 2 props — drop one, or switch to Pro Bettor only.</p>` : ''}
 
+              ${includesLadder ? `
+                <label class="cks-slip-stake-row">
+                  <span>Coins to start a new ladder</span>
+                  <select data-slip-act="start-coins" data-testid="ck-slip-start-coins" aria-label="Coins to start a new ladder">
+                    ${LADDER_START_COINS.map(c => `<option value="${c}" ${c === startCoins ? 'selected' : ''}>${c}</option>`).join('')}
+                  </select>
+                </label>
+                <p class="cks-slip-disclaimer">Only used if you don't have a ladder running.</p>
+              ` : ''}
+
               ${includesPro ? `
                 <label class="cks-slip-stake-row">
                   <span>Units (Play Coins)</span>
@@ -603,7 +658,7 @@ export function mountGlobalCourtKingsSlip() {
       ctrl.setDestination(btn.dataset.dest);
     } else if (act === 'accept') {
       if (acceptBusy) return;
-      const { items, destination } = ctrl.getState();
+      const { items, destination, units } = ctrl.getState();
       if (!items.length) return;
       const includesLadder = destination === 'ladder' || destination === 'both';
       if (includesLadder && (items.length < 1 || items.length > 2)) {
@@ -614,12 +669,12 @@ export function mountGlobalCourtKingsSlip() {
       acceptBusy = true;
       acceptMessage = '';
       render();
-      (includesLadder
-        ? postJson('ladder/personal', { mode: 'member-game', action: 'picks', ids: items.slice(0, 2).map(i => i.id), shared: false })
-        : Promise.resolve())
-        .then(() => {
+      saveSlip({ get: getJson, post: postJson, items, destination, units, startCoins })
+        .then(({ proFailed, message }) => {
           acceptBusy = false;
-          acceptMessage = 'Added. Play Coins only — no real-money wager was placed.';
+          acceptMessage = message;
+          // The ladder part is already saved, so a retry must only send the Pro part.
+          if (proFailed) ctrl.setDestination('pro');
           render();
         })
         .catch(e => {
@@ -632,6 +687,7 @@ export function mountGlobalCourtKingsSlip() {
 
   host.addEventListener('input', ev => {
     const inp = ev.target;
+    if (inp?.dataset?.slipAct === 'start-coins') startCoins = Number(inp.value);
     if (inp?.dataset?.slipAct === 'units') {
       ctrl.setUnits(inp.value);
       const { unit: unitValue } = readUnitValue();
