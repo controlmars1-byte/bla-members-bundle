@@ -106,9 +106,9 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.doesNotMatch(html, /Next Auto-Prepared Ladder Slip/);
   assert.doesNotMatch(html, /auto-slip-card/);
   assert.doesNotMatch(html, /Follow \/ Copy Bet|id="btn-follow-member"|id="follow-member"|Open Live NBA Leaderboard/);
-  assert.match(html, /Manage ladder preferences/);
-  assert.match(html, /id="stop-ladder-auto-prepare"[^>]*>Turn off auto-preparation<\/button>/);
-  assert.match(html, /data-ladder-auto-prep-status role="status"/);
+  // Owner, 25 Dec 2026: no preferences box. Everyone in the Ladder Challenge shares, and people are told before they start.
+  assert.doesNotMatch(html, /Manage ladder preferences|Turn off sharing|stop-sharing-ladder/);
+  assert.match(html, /Everyone in the Ladder Challenge can see each other's ladder picks, including yours\./);
   assert.match(html, /View Full Leaderboard/);
   assert.match(html, /id="level-cards"/);
   assert.match(html, /\/gemini\/challenge-ladder\.js/);

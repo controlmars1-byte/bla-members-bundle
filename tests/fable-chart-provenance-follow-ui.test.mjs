@@ -329,7 +329,7 @@ test(
       assert.match(leaderboard, /id="lb-follow-tiffany"/);
       assert.match(leaderboard, /id="lb-unfollow"/);
       const challenge = readFileSync(resolve(ROOT, 'site/challenge-center.html'), 'utf8');
-      assert.match(challenge, /href="\/leaderboard#lb-unfollow"/);
+      assert.doesNotMatch(challenge, /data-ladder-preferences/); // box removed (owner, 25 Dec 2026); leaving a ladder lives on the Leaderboard page
 
       // Open Luka Prop Breakdown -> thicker green alt line, keyboard toggle, and one Add button for the picked line
       await page.locator('[data-act="view-details"][data-id="bdl-888-132-pts-over-34.5"]').first().click();

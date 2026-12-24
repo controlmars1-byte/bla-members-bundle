@@ -35,6 +35,7 @@ import {
 } from './player-stats.mjs';
 import {
   beginnerMarketLabel,
+  buildBeginnerConsiderations,
   buildUnderstandingThisPlayer,
   completeOnboarding,
   describeOpponentDefensePlain,
@@ -1581,6 +1582,16 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }).join('');
   }
 
+  // Two or three plain points about the player, on the Beginner card and in Player Details.
+  function renderThingsToKnow(r) {
+    const points = buildBeginnerConsiderations(r).slice(0, 3);
+    return points.length ? `
+      <div class="cks-know" data-testid="ck-things-to-know">
+        <div class="cks-bcard-consider-title">Things to know</div>
+        <ul class="cks-bcard-consider">${points.map(c => `<li><span class="cks-dot is-${c.tone}" aria-hidden="true"></span><span>${esc(c.text)}</span></li>`).join('')}</ul>
+      </div>` : '';
+  }
+
   // Season average, last 7 average and playing time: on the phone card, and in Player Details on desktop.
   function renderBeginnerStatTiles(r) {
     const ns = r.nbaStats;
@@ -1677,6 +1688,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ${tile('Last 5', l5.pct === null ? '—' : l5.pct + '%', heat(l5.pct === null ? NaN : l5.pct), l5.pct === null ? 'Not enough decided games' : `${l5.hits} of ${l5.decided} decided games`)}
         </div>
         ${state.ps.threePaMode && ns?.fg3aPerGame != null ? `<div class="cks-sub">3-point shots: <b>${ns.fg3aPerGame.toFixed(1)}</b> tried · <b>${ns.fg3mPerGame?.toFixed(1) ?? '—'}</b> made</div>` : ''}
+        ${renderThingsToKnow(r)}
         <button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}" data-testid="ck-beginner-add-slip">
           ${inList ? '✓ In Slip' : '<span class="cks-plus">+</span> Add to Slip'}
         </button>
@@ -1829,6 +1841,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <div class="cks-sub">${activeBookmaker ? `Best listed price at ${esc(activeBookmaker)}` : esc(selected.source || 'Court Kingz Research')}${activeLineMode === 'alt' && altObj ? ` · Opening Over ${esc(mainLine)} (${esc(altObj.reductionPct)}% reduction)` : ''}${selected.coinEligible && activeLineMode === 'main' ? ' · <span class="cks-coin-tag">Coins Ready</span>' : ''}</div>
         <div class="cks-bcard-target-plain" data-testid="ck-detail-target-rule" style="margin-top:6px;">${esc(targetExplain.short || targetExplain.body)}</div>
         ${tilesInDetails ? renderBeginnerStatTiles(selected) : ''}
+        ${isBeginner ? renderThingsToKnow(selected) : ''}
         ${renderInfoDropdown(
           'drawer-understand',
           'Understanding this player',

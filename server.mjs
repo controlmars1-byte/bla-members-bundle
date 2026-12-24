@@ -1058,6 +1058,7 @@ async function blaNotifView(kv2, userId, memberTopics = false) {
       items.push({ id: "c" + c.id, forum: "live", kind: "live", title: c.game.label + ": " + c.text.slice(0, 80), at: c.at, unread: !p.seenAt || String(c.at) > p.seenAt });
     }
   }
+  if (memberTopics) for (const w of await ckWatchedPicks(kv2, userId)) items.push({ ...w, forum: "ladder", kind: "rocket-challenge", unread: !p.seenAt || String(w.at) > p.seenAt });
   items.sort((x, y) => String(y.at).localeCompare(String(x.at)));
   const out = { prefs, items: items.slice(0, 30), unread: items.filter((i) => i.unread).length };
   if (memberTopics) {
@@ -3669,6 +3670,9 @@ async function ckBuildPublicLeaderboards(kv2) {
   const allTimeFinishers = [];
   for (const id of ids) {
     const ident = await ckIdentity(kv2, id);
+    if (/@/.test(ident.displayName || "")) ident.displayName = "Member"; // never an email address on a public board
+    // Board rules (owner, 25 Dec 2026): the admin is never ranked, and a member needs at least one hit to be listed.
+    const acctUser = ckUserFromPublicId(id), staff = ckUserIsAdmin(acctUser, ckAccountFromPublic({ id })) || String(ident.displayName).toLowerCase().replace(/[^a-z]/g, "") === "courtkingz";
     const member = await kv2.get(K.member(id));
     const rec = recordOf(member && member.entries || []);
     const start = member && member.settings && member.settings.startBankroll || 500;
@@ -3702,9 +3706,11 @@ async function ckBuildPublicLeaderboards(kv2) {
     const discoveryLevel = gameRun ? Math.max(1, Math.min(10, Number(gameRun.level) || 1)) : memberLevel;
     const completedRuns = Number(personal.completedLadders) || 0;
     const coins = r2(typeof personal.balance === "number" ? personal.balance : 0);
+    const ladderHits = Math.max(discoveryLevel - 1, completedRuns, (Array.isArray(personal.history) ? personal.history : []).filter((h) => h && h.result === "WON").length);
     if (started || gameRun) {
       ladderLeaders.push({
         id,
+        staff, hits: ladderHits,
         displayName: ident.displayName,
         avatar: ident.avatar,
         level: discoveryLevel,
@@ -3745,6 +3751,7 @@ async function ckBuildPublicLeaderboards(kv2) {
     }
     progress.push({
       id,
+      staff, hits: propPicks.length ? won : Number(rec.won) || 0,
       displayName: ident.displayName,
       avatar: ident.avatar,
       units: Math.round(units * 100) / 100,
@@ -3788,6 +3795,8 @@ async function ckBuildPublicLeaderboards(kv2) {
   ladder.sort((a, b) => b.amount - a.amount || b.completedLadders - a.completedLadders || String(a.displayName).localeCompare(b.displayName));
   activeClimbers.sort((a, b) => b.level - a.level || String(a.displayName).localeCompare(b.displayName));
   allTimeFinishers.sort((a, b) => b.completedLadders - a.completedLadders || b.level - a.level || b.coins - a.coins || String(a.displayName).localeCompare(b.displayName));
+  // AI Tiffany sits on the Pro Bettor board too. She has no settled unit picks yet, so no units or strike are claimed.
+  progress.push({ id: "tiffany_ai", displayName: "AI Tiffany", units: 0, record: "0-0", strike: null, hits: 0, followable: true });
   const official = await ckOfficialLadderState(kv2);
   ladderLeaders.sort((a, b) => b.level - a.level || String(a.displayName).localeCompare(b.displayName));
   return {
@@ -4323,7 +4332,8 @@ async function ckGamePersonal(kv2,uid,now,b) {
     const svc=await getCkSlateService();
     const [slate,games]=await Promise.all([svc.buildSlate({kv:kv2,testerCards:await ckResearchCards(kv2,now),forceRefresh:false}),ckGameSchedule(now)]);
     const clock=ckLadderNow(new Date());
-    let run;try {run=lockPick(current,b.ids,slate.props||[],games,clock,bltMarket,b.shared);}catch(e){return deny(409,e.message);}
+    // Owner rule, 25 Dec 2026: every new ladder pick is shared with all members.
+    let run;try {run=lockPick(current,b.ids,slate.props||[],games,clock,bltMarket,true);}catch(e){return deny(409,e.message);}
     // Save the review alert with the publication, not when a follower first opens Bot.
     run.alert=memberAlert(run.pick,uid);
     await kv2.set(key,run);return json2(200,{run});
@@ -4344,7 +4354,40 @@ async function ckCopyState(kv2,uid,now) {
     if(saved?.tip!==memo.tip || saved?.closed!==memo.closed)await kv2.set(key,memo);
     return {tip:memo.tip,locked:!!locked||!fresh.tip,reason:locked?'Locked until tomorrow':fresh.reason};
   });
-  return {target:explicit ? explicit.target : (old?.following?old.target:null) || null,viewer:uid,...state};
+  return {target:explicit ? explicit.target : (old?.following?old.target:null) || null,viewer:uid,watching:Object.keys(await kv2.get(ckWatchKey(uid))||{}),...state};
+}
+// The bell on a leaderboard row: that member's shared picks land in this member's notifications. It copies nothing.
+const ckWatchKey = uid => 'ladder/watch/' + uid;
+async function ckWatchMember(kv2,uid,now,b) {
+  if(Object.keys(b).some(k=>!['action','target','on'].includes(k)) || typeof b.on!=='boolean') return deny(400,'Choose a member and on or off');
+  return blaLocked(ckWatchKey(uid),async()=>{
+    const list={...await kv2.get(ckWatchKey(uid))||{}};
+    if(b.on) {
+      const allowed=new Set(await kv2.get(K.members)||[]);for(const raw of ckUsers.keys())allowed.add(CK_ACCOUNT_PREFIX+raw);
+      if(typeof b.target!=='string' || (b.target!=='tiffany_ai'&&!allowed.has(b.target)) || b.target===uid) return deny(400,'Choose another listed member');
+      if(!list[b.target] && Object.keys(list).length>=50) return deny(409,'You can have 50 bells on. Turn one off first.');
+      list[b.target]=list[b.target]||now.toISOString();
+    } else delete list[b.target];
+    await kv2.set(ckWatchKey(uid),list);
+    return json2(200,{watching:Object.keys(list)});
+  });
+}
+async function ckWatchedPicks(kv2,uid) {
+  const list=await kv2.get(ckWatchKey(uid))||{}, out=[];
+  if(!Object.keys(list).length) return out;
+  const {memberAlert}=await ckGameRules();
+  for(const [id,since] of Object.entries(list)) {
+    if(id==='tiffany_ai') {
+      const now=ckLadderNow(new Date());
+      for(const item of await ckTiffanyReviewRecords(kv2,await ckGameSchedule(now),now)) if(String(item.postedAt)>=String(since)) out.push({at:item.postedAt,id:'w'+item.id.slice(0,20),title:`AI Tiffany: ${item.player} ${item.line} ${item.prop}`.slice(0,140)});
+      continue;
+    }
+    const run=await kv2.get(ckGameKey(id)), pref=await kv2.get('ladder/copy/'+id), item=memberAlert(run?.pick,id);
+    if(!item || run.alert?.id!==item.id || String(item.postedAt)<String(since) || (pref?.allowCopy===false && !(Date.parse(pref.updatedAt)<Date.parse(item.postedAt)))) continue;
+    const name=await ckPublicName(kv2,id); // never show an email address as a name
+    out.push({at:item.postedAt,id:'w'+blaHash('sha256').update(item.id).digest('hex').slice(0,20),title:`${/@/.test(name)?'A member':name}: ${item.player} ${item.line} ${item.prop}`.slice(0,140)});
+  }
+  return out;
 }
 async function ckCopyMember(kv2,uid,now,b) {
   if(b.action==='stop-copy' && Object.keys(b).length===1) return blaLocked(ckCopyKey(uid),async()=>{
@@ -4361,8 +4404,24 @@ async function ckCopyMember(kv2,uid,now,b) {
     return json2(200,{...state,target:b.target});
   });
 }
+// Tiffany's own published, still-open picks.
+async function ckTiffanyReviewRecords(kv2,games,clock) {
+  const {tiffanyReviewAlert}=await ckGameRules(), records=[];
+  const official=await ckOfficialLadderState(kv2), rules=await ckLoadOfficialLadder();
+  const slot=rules.CK_OFFICIAL_LADDER.days.find(day=>day.day===official.pendingSlot?.day);
+  const value=await kv2.get('tiffany/unit-value-pro') || rules.CK_TIFFANY_UNIT_VALUE_PRO;
+  const published=rules.ckTiffanyAlertLadderBet(official), unit=rules.ckTiffanyAlertUnitValueBet(value);
+  for(const [type,card,origin] of [['ladder',published,slot],['unit',unit,value]]) {
+    const fields=tiffanyReviewAlert(type,card,origin,games,clock);
+    if(!fields)continue;
+    const postedAt=new Date(origin.postedAt).toISOString();
+    const id=blaHash('sha256').update(JSON.stringify([type,postedAt,card.level,fields])).digest('hex').slice(0,32);
+    records.push({id,source:'tiffany_ai',postedAt,...fields});
+  }
+  return records;
+}
 async function ckBotPickAlerts(kv2,uid,now) {
-  const {openAlertPublication,memberAlert,tiffanyReviewAlert}=await ckGameRules();
+  const {openAlertPublication,memberAlert}=await ckGameRules();
   const games=await ckGameSchedule(now);
   const clock=ckLadderNow(new Date());
   const copy=await kv2.get(ckCopyKey(uid)), legacy=await kv2.get('ladder/follow/'+uid);
@@ -4378,17 +4437,7 @@ async function ckBotPickAlerts(kv2,uid,now) {
     // Legacy personal picks have no verified publication/locked pick stake.
     // Never expose a member's balance as the stake of a shared pick.
   }
-  const official=await ckOfficialLadderState(kv2), rules=await ckLoadOfficialLadder();
-  const slot=rules.CK_OFFICIAL_LADDER.days.find(day=>day.day===official.pendingSlot?.day);
-  const value=await kv2.get('tiffany/unit-value-pro') || rules.CK_TIFFANY_UNIT_VALUE_PRO;
-  const published=rules.ckTiffanyAlertLadderBet(official), unit=rules.ckTiffanyAlertUnitValueBet(value);
-  for(const [type,card,origin] of [['ladder',published,slot],['unit',unit,value]]) {
-    const fields=tiffanyReviewAlert(type,card,origin,games,clock);
-    if(!fields)continue;
-    const postedAt=new Date(origin.postedAt).toISOString();
-    const id=blaHash('sha256').update(JSON.stringify([type,postedAt,card.level,fields])).digest('hex').slice(0,32);
-    records.push({id,source:'tiffany_ai',postedAt,...fields});
-  }
+  records.push(...await ckTiffanyReviewRecords(kv2,games,clock));
   const seen=await kv2.get('bot/accepted/'+uid)||[];
   return records.map(r=>({...r,accepted:seen.includes(r.id)}));
 }
@@ -4463,7 +4512,8 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
       return json2(200, ckPersonalLadderView(row, bankroll, currency, official));
     }
     if (action === "allow-copy") {
-      row = { ...row, allowCopy: b.allowCopy !== false && b.allow !== false };
+      if (b.allowCopy === false || b.allow === false) return deny(409, "Everyone in the Ladder Challenge shares their ladder picks.");
+      row = { ...row, allowCopy: true };
       await kv2.set(key, row);
       await kv2.set("ladder/copy/" + user.id, { allowCopy: !!row.allowCopy, updatedAt: now.toISOString() });
       return json2(200, ckPersonalLadderView(row, bankroll, currency, official));
@@ -4552,6 +4602,7 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     if (m !== "POST") return deny(405, "GET or POST only");
     const b = await body(req);
     if (b.action === 'copy-member' || b.action==='stop-copy') return ckCopyMember(kv2,user.id,now,b);
+    if (b.action === 'watch-member') return ckWatchMember(kv2,user.id,now,b);
     if (b.action === 'accept-alert') {
       if (typeof b.id !== 'string' || b.id.length > 500) return deny(400,'Choose a current alert');
       const key='bot/accepted/'+user.id;
@@ -4863,7 +4914,7 @@ async function fetchPropsPick(req, user, kv2, now, payload) {
 }
 async function ckPublicName(kv2, id) {
   const ident = await ckIdentity(kv2, id);
-  return ident.displayName || "Member";
+  return ident.displayName && !/@/.test(ident.displayName) ? ident.displayName : "Member"; // never an email address
 }
 async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest = true) {
   if (m !== "GET") return deny(401, "Sign in required");
