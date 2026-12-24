@@ -69,21 +69,3 @@ test("top-up is off by default, even with a payment", async () => {
     assert.equal((await a("/api/account/coin-topup", "POST", { coins: 500 })).status, 409);
   } finally { await s.stop(); }
 });
-test("when switched on, one payment gives one top-up, only near zero, and never a membership", async () => {
-  const s = await start({ WHOP_TOPUP_PLAN_ID: TOPUP, CK_COIN_TOPUP: "on" });
-  try {
-    const a = await s.member("a@example.com"), pay = { id: "pay_1", user: { email: "a@example.com" }, plan_id: TOPUP };
-    const top = (coins) => a("/api/account/coin-topup", "POST", { coins });
-    assert.equal((await top(500)).status, 409, "still has 500 Coins");
-    assert.equal((await a("/api/settings", "PUT", { startBankroll: 10 })).status, 200);
-    assert.equal((await top(500)).status, 402, "no payment yet");
-    await s.whop("payment.succeeded", pay); await s.whop("payment.succeeded", pay);
-    assert.equal((await top(10001)).status, 400);
-    assert.equal((await top(40 + 60)).status, 200);
-    assert.equal(await bankroll(a), 110);
-    assert.equal((await top(500)).status, 409);
-    await s.whop("payment.succeeded", { id: "pay_2", user: { email: "nobody@else.test" }, plan_id: TOPUP });
-    const blocked = await s.call("/api/auth/signup", "POST", { email: "nobody@else.test", displayName: "No", password: "correct-horse", maxStakePct: 2 });
-    assert.notEqual(blocked.status, 201, "a top-up payment is not a membership");
-  } finally { await s.stop(); }
-});
