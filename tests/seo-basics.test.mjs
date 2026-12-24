@@ -64,3 +64,7 @@ test("guides: unique title and description, canonical, valid JSON-LD, working li
   assert.equal(descs.size, GUIDES.length);
   assert.match(read("landing.html"), /href="\/nba-props-guides-faq\.html"/);
 });
+
+test("home page never suggests play coins turn into money", () => {
+  assert.doesNotMatch(read("landing.html"), /coins into dollars/i);
+});
