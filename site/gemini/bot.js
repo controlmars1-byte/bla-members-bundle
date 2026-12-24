@@ -226,7 +226,7 @@
 
   function paintYourCards(level, cards, label, eligible) {
     const levelEl = document.getElementById("your-level");
-    if (levelEl) levelEl.textContent = eligible === true ? `Personal Rocket Ladder Level ${level || 1}` : `Follow / preview ladder Level ${level || 1} · NFT prizes locked`;
+    if (levelEl) levelEl.textContent = eligible === true ? `Personal Rocket Ladder Level ${level || 1}` : `Follow / preview ladder Level ${level || 1}`;
     if (window.CKLevelCards) window.CKLevelCards.render("your-level-cards", level || 1, cards, { eligible: eligible === true, title: label || "Your Bot NFT Card Prizes" });
   }
 
@@ -238,6 +238,13 @@
     const parlayFields = document.getElementById("parlay-fields");
     if (singleFields) singleFields.hidden = state.unitMode !== "single";
     if (parlayFields) parlayFields.hidden = state.unitMode !== "parlay";
+  }
+
+  // Suppress only the known NFT-specific wording; preserve general prize eligibility.
+  function visiblePrizeNotice(value) {
+    return String(value || "")
+      .replace(" and NFT cards.", ".")
+      .replace(" NFT cards unlock only when following from Level 1 through completion.", "");
   }
 
   function paintFollowedLadder(followed) {
@@ -252,7 +259,7 @@
     const prize = document.getElementById("followed-ladder-prize");
     if (prize) {
       prize.hidden = followed.prizeEligible !== false;
-      prize.textContent = followed.prizeNotice || "";
+      prize.textContent = visiblePrizeNotice(followed.prizeNotice);
     }
     document.getElementById("followed-ladder-pending").innerHTML = pendingSlotHtml(followed.pendingBet, followed.level);
   }
@@ -263,12 +270,12 @@
     const status = document.getElementById("lb-follow-status");
     const notice = document.getElementById("lb-prize-notice");
     if (banner) banner.textContent = follow && follow.following
-      ? `${label}${follow.coins != null ? " · " + Number(follow.coins).toFixed(2) + " coins" : ""}${follow.prizeNotice ? " · " + follow.prizeNotice : ""}`
+      ? `${label}${follow.coins != null ? " · " + Number(follow.coins).toFixed(2) + " coins" : ""}${visiblePrizeNotice(follow.prizeNotice) ? " · " + visiblePrizeNotice(follow.prizeNotice) : ""}`
       : "Not following. Opt in to Follow AI Tiffany or tap a ranked member.";
     if (status) status.textContent = label;
     if (notice) {
       notice.hidden = !(follow && follow.following && follow.prizeEligible === false);
-      notice.textContent = follow && follow.prizeNotice ? follow.prizeNotice : "";
+      notice.textContent = follow ? visiblePrizeNotice(follow.prizeNotice) : "";
     }
     paintFollowedLadder(follow && follow.followedLadder);
   }

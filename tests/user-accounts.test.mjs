@@ -76,7 +76,7 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     assert.match(accountsJs, /data-paid-membership/);
     assert.match(accountsJs, /2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate<\/small>Picks<\/span> by Tiffany AI/);
     assert.match(accountsJs, /90% hit rate/);
-    assert.match(accountsJs, /Unlock NBA player NFT cards/);
+    assert.doesNotMatch(accountsJs, /Unlock NBA player NFT cards/);
     assert.match(accountsJs, /Let AI Prep Your Bets While You Sleep/);
     assert.match(accountsJs, /\/membership\/checkout\/monthly/);
     assert.match(accountsJs, /\/membership\/checkout\/season/);
