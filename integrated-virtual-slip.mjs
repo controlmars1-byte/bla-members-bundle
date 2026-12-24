@@ -44,7 +44,7 @@ export async function commitIntegratedVirtualSlip(request,context){
     const old=await uow.get(receiptKey);
     if(old){need(old.fingerprint===fingerprint,'Request key reused with changed intent');return old.receipt}
     need((await uow.get(vk,0))===expectedVersion,'Refresh wallet');
-    const quote=await resolveQuote({uow,uid,quoteIds:chosen.map(x=>x[1]),combinedQuoteId});
+    const quote=await resolveQuote({uow,uid,quoteIds:chosen.map(x=>x[1]),selectionIds:chosen.map(x=>x[0]),combinedQuoteId});
     need(quote&&quote.verified===true&&Array.isArray(quote.legs)&&quote.legs.length===legs.length&&quote.decimalOdds===decimalOdds&&quote.combinedQuoteId===combinedQuoteId,'Verified quote changed');
     for(const [i,l] of quote.legs.entries()){
       const c=chosen[i];need(l&&identity(l)&&id(l.source)&&l.id===c[0]&&l.quoteId===c[1]&&l.line===c[2]&&l.decimalOdds===c[3]&&l.kind===(multi?'alt':'regular')&&l.open===true,'Selection changed or identity unavailable');

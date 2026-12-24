@@ -42,16 +42,17 @@ export function createAuthenticatedVirtualSlipAdapter(deps){
 // official mapping is a separate authenticated data record, not inferred.
 // No timestamp taken from ingestion time. No source or mapping means no quote.
 export function serverQuoteResolver({loadQuote,loadOfficialMapping,loadCombination,clock}){
-  return async({uow,quoteIds,combinedQuoteId})=>{
+  return async({uow,quoteIds,selectionIds,combinedQuoteId})=>{
     if(!Array.isArray(quoteIds)||![1,2].includes(quoteIds.length)||new Set(quoteIds).size!==quoteIds.length)return null;
     const legs=[];
-    for(const quoteId of quoteIds){
-      const q=await loadQuote({uow,quoteId});
+    for(const [index,quoteId] of quoteIds.entries()){
+      const selectionId=selectionIds?.[index];
+      const q=await loadQuote({uow,quoteId,selectionId});
       if(!q||q.quoteId!==quoteId||q.source!=='BALLDONTLIE'||!id(q.providerEventId)||!id(q.providerPlayerId)||!id(q.vendor)||
         !id(q.quotedAt)||!Number.isFinite(q.line)||!goodOdds(q.decimalOdds)||!['regular','alt'].includes(q.kind)||!['over','under'].includes(q.side))return null;
       const quoted=Date.parse(q.quotedAt),now=clock(),expires=Math.min(quoted+1800000,Number(q.expiresAt));
       if(!Number.isFinite(quoted)||quoted>now||!Number.isFinite(expires)||expires<=now)return null;
-      const map=await loadOfficialMapping({uow,providerEventId:q.providerEventId,providerPlayerId:q.providerPlayerId});
+      const map=await loadOfficialMapping({uow,providerEventId:q.providerEventId,providerPlayerId:q.providerPlayerId,quoteId,selectionId});
       if(!map||map.verified!==true||map.providerEventId!==q.providerEventId||map.providerPlayerId!==q.providerPlayerId||
         !/^\d{10}$/.test(String(map.officialGameId))||!/^\d+$/.test(String(map.officialPlayerId))||!id(map.evidence)||
         !Number.isFinite(map.tipAt)||map.tipAt<=now||map.status!=='scheduled')return null;
