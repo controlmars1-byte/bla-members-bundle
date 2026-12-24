@@ -836,10 +836,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   let welcomeStep = 1;
   let welcomeSaved = { coins: 500, pct: 2, username: '' };
   let welcomeBusy = false;
+  let welcomeMax = 10000;
   const welcomeStore = () => { try { return window.localStorage; } catch { return null; } };
   const welcomeIsPhone = () => typeof window !== 'undefined' && window.innerWidth <= 760;
   function paintWelcome(error = '') {
-    welcomePopupEl.innerHTML = welcomePopupHtml({ isPhone: welcomeIsPhone(), step: welcomeStep, coins: welcomeSaved.coins, pct: welcomeSaved.pct, username: welcomeSaved.username || '', error });
+    welcomePopupEl.innerHTML = welcomePopupHtml({ isPhone: welcomeIsPhone(), step: welcomeStep, coins: welcomeSaved.coins, pct: welcomeSaved.pct, username: welcomeSaved.username || '', error, max: welcomeMax });
     welcomeRefresh();
   }
   function syncWelcomePopup() {
@@ -850,6 +851,17 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (!ready || (!state.onboardingDone && !welcomeIsPhone())) return;
     welcomeOpen = true;
     paintWelcome();
+    loadWelcomeLimit();
+  }
+  // Yearly members can start higher. Update the limit in place so nothing typed is lost.
+  function loadWelcomeLimit() {
+    apiJson('account/welcome-setup').then(r => {
+      const max = Number(r?.maxCoins), input = welcomePopupEl.querySelector('[data-wp-coins]');
+      if (!(max > welcomeMax) || !input) return;
+      welcomeMax = max; input.max = String(max);
+      input.closest('label').firstChild.textContent = `Starting play Coins (100 to ${max.toLocaleString('en-US')})`;
+      welcomeRefresh();
+    }).catch(() => {});
   }
   function closeWelcomePopup() {
     markWelcomeSeen(welcomeStore());
@@ -864,16 +876,16 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   });
   function welcomeRefresh() {
     const { coins, pct, username } = welcomeInputs();
-    const unit = coinsPerUnit(coins, pct);
+    const unit = coinsPerUnit(coins, pct, welcomeMax);
     const out = welcomePopupEl.querySelector('[data-wp-result]');
-    if (out) out.textContent = unit == null ? 'Enter a whole number from 100 to 10,000 play Coins.' : `${pct}% of ${Number(coins).toLocaleString('en-US')} play Coins = ${unit.toLocaleString('en-US')} play Coins per unit`;
+    if (out) out.textContent = unit == null ? `Enter a whole number from 100 to ${welcomeMax.toLocaleString('en-US')} play Coins.` : `${pct}% of ${Number(coins).toLocaleString('en-US')} play Coins = ${unit.toLocaleString('en-US')} play Coins per unit`;
     const save = welcomePopupEl.querySelector('[data-act="welcome-save"]');
     if (save) save.disabled = !/^[A-Za-z0-9_]{3,12}$/.test(username) || unit == null || !Number.isInteger(Number(coins)) || welcomeBusy;
   }
   async function welcomeSave() {
     const { coins, pct, username } = welcomeInputs();
     if (!/^[A-Za-z0-9_]{3,12}$/.test(username)) return;
-    if (welcomeBusy || coinsPerUnit(coins, pct) == null || !Number.isInteger(Number(coins))) return;
+    if (welcomeBusy || coinsPerUnit(coins, pct, welcomeMax) == null || !Number.isInteger(Number(coins))) return;
     welcomeBusy = true; welcomeRefresh();
     try {
       const res = await apiJson('account/welcome-setup', 'POST', { coins: Number(coins), pct, username });
