@@ -2,21 +2,7 @@
 import { evaluateTopGroupQualification } from './top-group.mjs?v=consolidated-9';
 
 import { normalizeCkMarket } from './scoring.mjs';
-
-// How high a player must rank this season in the prop's own stat, per game (owner rule, 25 Dec 2026).
-// Combined markets rank the combined number, never the separate ranks. Queen uses every row; the Rebound, Steal and Block Signals use their own row.
-export const QUEEN_RANK_RULES = Object.freeze({
-  pts: { fields: ['PTS'], top: 50 },
-  ast: { fields: ['AST'], top: 20 },
-  fg3m: { fields: ['FG3M'], top: 20 },
-  reb: { fields: ['REB'], top: 20 },
-  pra: { fields: ['PTS', 'REB', 'AST'], top: 50 },
-  pa: { fields: ['PTS', 'AST'], top: 50 },
-  pr: { fields: ['PTS', 'REB'], top: 50 },
-  ra: { fields: ['REB', 'AST'], top: 30 },
-  stl: { fields: ['STL'], top: 10 },
-  blk: { fields: ['BLK'], top: 10 },
-});
+import { LEADERBOARD_BY_CODE, SEASON_RANK_PRESETS, computePerGameLeaders } from './player-stats.mjs';
 
 const esc = val =>
   String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -161,7 +147,7 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
 }
 
 // Saved with each new frozen Queen result. Entries without it were frozen under the earlier Queen rule.
-export const QUEEN_RULE_VERSION = 'elite-alt-rank-2-2026-12-25';
+export const QUEEN_RULE_VERSION = 'elite-alt-rank-3-2026-12-25';
 
 /** A real posted Over quote below the regular line, with a real price. Never an estimate. */
 export function genuineQueenAlt(row) {
@@ -172,19 +158,12 @@ export function genuineQueenAlt(row) {
     alt.stale !== true && alt.oddsStale !== true);
 }
 
-/** Per-game leaders for each market: Map<market, Set<nbaPlayerId>>. Empty unless the season stats are fresh. No minimum games. */
+/** Season leaders for each market: Map<market, Set<nbaPlayerId>>. Empty unless the season stats are fresh. */
 export function queenLeaders(stats) {
   const leaders = new Map();
   if (stats?.status !== 'fresh' || !Array.isArray(stats.players)) return leaders;
-  for (const [market, { fields, top }] of Object.entries(QUEEN_RANK_RULES)) {
-    const ranked = [];
-    for (const p of stats.players) {
-      if (!Number.isSafeInteger(p?.id) || p.id <= 0 || !Number.isInteger(p.GP) || p.GP < 1 ||
-          !fields.every(f => Number.isFinite(p[f]) && p[f] >= 0)) continue;
-      ranked.push({ id: p.id, total: fields.reduce((sum, f) => sum + p[f], 0), gp: p.GP });
-    }
-    ranked.sort((a, b) => b.total * a.gp - a.total * b.gp || a.id - b.id);
-    leaders.set(market, new Set(ranked.slice(0, top).map(r => r.id)));
+  for (const { code } of SEASON_RANK_PRESETS) {
+    leaders.set(LEADERBOARD_BY_CODE.get(code).ckMarket, new Set(computePerGameLeaders(stats.players, code).map(p => p.id)));
   }
   return leaders;
 }

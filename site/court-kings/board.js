@@ -5,7 +5,7 @@ import { breakdownScorePresentation, propIndicatorTone } from './breakdown-style
 import { austinPropsPortraitFor } from './austin-props-portrait.mjs';
 import { curryPropsPortraitFor } from './curry-props-portrait.mjs';
 import { jokicPropsPortraitFor } from './jokic-props-portrait.mjs';
-import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-3';
+import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-4';
 // COURT KINGZ — Dual-Mode (Beginner & Pro) Interactive Statistical Prop Board, 3D Cards & Universal Tray
 // Shares ONE verified statistical calculation engine (scoring.mjs + player-stats.mjs) across both modes.
 import {
@@ -19,25 +19,21 @@ import {
 import {
   DEFAULT_PLAYER_STATS_FILTERS,
   LEADERBOARD_BY_CODE,
-  LEADERBOARD_MARKETS,
+  SEASON_RANK_PRESETS,
   buildPlayerStatsFilterContext,
-  computeSeasonLeaders,
   topPerGameScorerIds,
   countActivePlayerStatsFilters,
   formatMelbourneUpdated,
   formatSeasonDisplay,
   hasAnyPlayerStatsFilter,
   isPropOnMelbourneToday,
-  labelYear,
   normalizeNbaTeam,
   normalizePlayerName,
   regularSeason,
-  top50PresetLabel,
+  seasonRankLabel,
 } from './player-stats.mjs';
 import {
-  beginnerLeaderboardLabel,
   beginnerMarketLabel,
-  buildBeginnerConsiderations,
   buildUnderstandingThisPlayer,
   completeOnboarding,
   describeOpponentDefensePlain,
@@ -51,7 +47,7 @@ import {
 import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt } from './welcome-popup.mjs?v=5';
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
 import { formatEtSlateDate, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=king-signal-2';
-import { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-3';
+import { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-4';
 import { getCourtKingsSlipController } from './slip-drawer.js';
 import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-1';
 import { renderStarCrown } from './star-crown.mjs';
@@ -1472,8 +1468,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   function renderInlineTop50Panel(ds, isBeginner) {
     if (!state.ps.leaderboard || !state.ps.inspectTop50) return '';
     const code = state.ps.leaderboard;
-    const year = labelYear(ds.now);
-    const title = isBeginner ? beginnerLeaderboardLabel(code, year) : top50PresetLabel(code, ds.now);
+    const title = seasonRankLabel(code);
     if (!ds.psContext.statsAvailable) {
       return `
         <section class="cks-inline-top50" aria-label="${esc(title)} complete leaderboard">
@@ -1512,10 +1507,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       <section class="cks-inline-top50" aria-label="${esc(title)} complete leaderboard">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
           <div>
-            <strong>${esc(title)} · Complete Top 50 (${visibleLeaders.length})</strong>
-            <div class="cks-sub">Ranked by verified ${esc(formatSeasonDisplay(state.statsData.season))} Regular Season totals</div>
+            <strong>${esc(title)}</strong>
           </div>
-          <button type="button" class="cks-btn cks-btn-sm" data-act="toggle-inspect-top50">Hide Top 50</button>
+          <button type="button" class="cks-btn cks-btn-sm" data-act="toggle-inspect-top50">Hide list</button>
         </div>
         <div class="cks-inline-top50-scroll">
           <table class="cks-table" style="font-size:0.78rem;">
@@ -1568,19 +1562,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }).join('');
   }
 
-  function renderBeginnerCard(r, selected, locallyQualifiedKing) {
+  // Season average, last 7 average and playing time: on the phone card, and in Player Details on desktop.
+  function renderBeginnerStatTiles(r) {
     const ns = r.nbaStats;
-    const inList = slipCtrl.has(r);
-    const starred = state.watchlist.has(r.id);
-    const statPlain = beginnerMarketLabel(r.market, r.marketLabel);
-    const targetExplain = explainTargetLine({ side: r.side, line: r.line, marketId: r.market });
-    const hitSentence = describeRecentTargetHistory(r);
-    const considerations = buildBeginnerConsiderations(r);
-    const understanding = buildUnderstandingThisPlayer(r);
-    const gameMatchup = teamMatchupLabel(r.team, r.opp, r.game || 'Upcoming matchup');
-    const timeStr = fmtFullGameTime(r.tipISO);
-    const teamHeader = `${esc(teamCityName(r.team))}${r.isPinnedTopGroup ? ` <span class="cks-card-crown" title="Elite Props" aria-label="Elite Props">${CK_CROWN_SVG}</span>` : ''}`;
-
     const hasSeasonAvg = Boolean(ns && typeof ns.seasonMarketAvg === 'number');
     const seasonAvgText = hasSeasonAvg ? ns.seasonMarketAvg.toFixed(1) : 'Unavailable';
 
@@ -1597,6 +1581,45 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
     const hasMpg = Boolean(ns && typeof ns.seasonMpg === 'number');
     const mpgValText = hasMpg ? String(ns.seasonMpgDisplay) : 'Unavailable';
+    return `
+      <div class="cks-bcard-stats" data-testid="ck-bcard-three-stats">
+        <div class="cks-bcard-stat-box" data-testid="ck-bcard-stat-season">
+          <strong class="cks-bcard-stat-val ${hasSeasonAvg ? '' : 'is-unavail'}">${esc(seasonAvgText)}</strong>
+          <span class="cks-bcard-stat-lbl">
+            <span class="cks-lbl-wide">Season Average</span>
+            <span class="cks-lbl-narrow">Season avg</span>
+          </span>
+          ${ns?.gp ? `<small class="cks-bcard-stat-sub" data-testid="ck-bcard-gp">${ns.gp} games</small>` : ''}
+        </div>
+        <div class="cks-bcard-stat-box" data-testid="ck-bcard-stat-last7">
+          <strong class="cks-bcard-stat-val ${hasLast7Avg ? '' : 'is-unavail'}">${esc(last7AvgText)}</strong>
+          <span class="cks-bcard-stat-lbl">
+            <span class="cks-lbl-wide">Last 7 Average</span>
+            <span class="cks-lbl-narrow">Last 7 avg</span>
+          </span>
+        </div>
+        <div class="cks-bcard-stat-box" data-testid="ck-bcard-stat-mpg">
+          <strong class="cks-bcard-stat-val ${hasMpg ? '' : 'is-unavail'}">${esc(mpgValText)}${hasMpg ? '<span class="cks-val-unit"> min</span>' : ''}</strong>
+          <span class="cks-bcard-stat-lbl">
+            <span class="cks-lbl-wide">Playing Time</span>
+            <span class="cks-lbl-narrow">Min/game</span>
+          </span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderBeginnerCard(r, selected, locallyQualifiedKing) {
+    const ns = r.nbaStats;
+    const inList = slipCtrl.has(r);
+    const starred = state.watchlist.has(r.id);
+    const statPlain = beginnerMarketLabel(r.market, r.marketLabel);
+    const targetExplain = explainTargetLine({ side: r.side, line: r.line, marketId: r.market });
+    const hitSentence = describeRecentTargetHistory(r);
+    const gameMatchup = teamMatchupLabel(r.team, r.opp, r.game || 'Upcoming matchup');
+    const timeStr = fmtFullGameTime(r.tipISO);
+    const teamHeader = `${esc(teamCityName(r.team))}${r.isPinnedTopGroup ? ` <span class="cks-card-crown" title="Elite Props" aria-label="Elite Props">${CK_CROWN_SVG}</span>` : ''}`;
+
     const cardTeamColor = NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed';
     const heatPct = Math.max(8, Math.min(100, Math.round(r.score)));
 
@@ -1639,31 +1662,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
 
         ${rowAltLine(r)}
-        <!-- 6–8. Three Equal-Width Columns: Value Prominent on Top, Label Below + Season Games Count -->
-        <div class="cks-bcard-stats" data-testid="ck-bcard-three-stats">
-          <div class="cks-bcard-stat-box" data-testid="ck-bcard-stat-season">
-            <strong class="cks-bcard-stat-val ${hasSeasonAvg ? '' : 'is-unavail'}">${esc(seasonAvgText)}</strong>
-            <span class="cks-bcard-stat-lbl">
-              <span class="cks-lbl-wide">Season Average</span>
-              <span class="cks-lbl-narrow">Season avg</span>
-            </span>
-            ${ns?.gp ? `<small class="cks-bcard-stat-sub" data-testid="ck-bcard-gp">${ns.gp} games</small>` : ''}
-          </div>
-          <div class="cks-bcard-stat-box" data-testid="ck-bcard-stat-last7">
-            <strong class="cks-bcard-stat-val ${hasLast7Avg ? '' : 'is-unavail'}">${esc(last7AvgText)}</strong>
-            <span class="cks-bcard-stat-lbl">
-              <span class="cks-lbl-wide">Last 7 Average</span>
-              <span class="cks-lbl-narrow">Last 7 avg</span>
-            </span>
-          </div>
-          <div class="cks-bcard-stat-box" data-testid="ck-bcard-stat-mpg">
-            <strong class="cks-bcard-stat-val ${hasMpg ? '' : 'is-unavail'}">${esc(mpgValText)}${hasMpg ? '<span class="cks-val-unit"> min</span>' : ''}</strong>
-            <span class="cks-bcard-stat-lbl">
-              <span class="cks-lbl-wide">Playing Time</span>
-              <span class="cks-lbl-narrow">Min/game</span>
-            </span>
-          </div>
-        </div>
+        <!-- 6–8. Phones only. On desktop these are in Player Details. -->
+        ${renderBeginnerStatTiles(r)}
 
         <!-- Mobile HoopsLive Heat Meter & Tap Cue -->
         <div class="cks-mobile-heat" aria-hidden="true">
@@ -1679,35 +1679,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             Three-point shooting: <b>${ns.fg3aPerGame.toFixed(1)} attempts</b> per game · <b>${ns.fg3mPerGame?.toFixed(1) ?? '—'} made</b> (${ns.fg3Pct !== null ? `${ns.fg3Pct.toFixed(1)}%` : '—'})
           </div>
         ` : ''}
-
-        <!-- 9. Things to consider & Understanding (inline on desktop; inside Full Details on mobile) -->
-        <div class="cks-bcard-desktop-extra">
-          ${considerations.length ? `
-            <div>
-              <div class="cks-bcard-consider-title">Things to consider</div>
-              <ul class="cks-bcard-consider">
-                ${considerations
-                  .map(
-                    c => `
-                    <li>
-                      <span class="cks-dot ${c.tone === 'green' ? 'is-green' : c.tone === 'amber' ? 'is-amber' : ''}" aria-hidden="true"></span>
-                      <span>${esc(c.text)}</span>
-                    </li>
-                  `
-                  )
-                  .join('')}
-              </ul>
-            </div>
-          ` : ''}
-
-          <!-- Section 14: Expandable "Understanding this player" dropdown -->
-          ${renderInfoDropdown(
-            `understand-${r.id}`,
-            'Understanding this player',
-            `<p>${esc(understanding.join(' '))}</p>`,
-            state.openDrops
-          )}
-        </div>
 
         <!-- 10. Add to Slip (tapping the card itself opens the breakdown) -->
         <div class="cks-bcard-actions">
@@ -1851,6 +1822,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
 
     const understanding = buildUnderstandingThisPlayer(selected);
+    // Desktop Beginner cards are compact, so their three stats live here instead (and are not repeated in the summary below).
+    const tilesInDetails = isBeginner && window.innerWidth > 760;
 
     // 1. Propline Box — MOVED TO FIRST BOX (TOP) IMMEDIATELY AFTER PLAYER HEADER (Tiffany Requirement #63)
     const propLineFirstBoxHtml = `
@@ -1861,6 +1834,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
         <div class="cks-sub">${activeBookmaker ? `Best listed price at ${esc(activeBookmaker)}` : esc(selected.source || 'Court Kingz Research')}${activeLineMode === 'alt' && altObj ? ` · Opening Over ${esc(mainLine)} (${esc(altObj.reductionPct)}% reduction)` : ''}${selected.coinEligible && activeLineMode === 'main' ? ' · <span class="cks-coin-tag">Coins Ready</span>' : ''}</div>
         <div class="cks-bcard-target-plain" data-testid="ck-detail-target-rule" style="margin-top:6px;">${esc(targetExplain.short || targetExplain.body)}</div>
+        ${tilesInDetails ? renderBeginnerStatTiles(selected) : ''}
         ${renderInfoDropdown(
           'drawer-understand',
           'Understanding this player',
@@ -2089,10 +2063,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
         ${ns ? `
           <ul class="cks-waterfall" style="margin:6px 0 0;">
-            <li><span>${isBeginner ? 'Average minutes per game' : 'Season MPG'}</span><b>${esc(ns.seasonMpgDisplay)} ${isBeginner ? 'min' : 'MPG'}${ns.smallSample ? ` · <span class="cks-warn-tag cks-warn-sample">${isBeginner ? 'Limited history' : 'Small Sample'}</span>` : ''}</b></li>
+            ${tilesInDetails && !ns.smallSample ? '' : `<li><span>${isBeginner ? 'Average minutes per game' : 'Season MPG'}</span><b>${esc(ns.seasonMpgDisplay)} ${isBeginner ? 'min' : 'MPG'}${ns.smallSample ? ` · <span class="cks-warn-tag cks-warn-sample">${isBeginner ? 'Limited history' : 'Small Sample'}</span>` : ''}</b></li>`}
             <li><span>${isBeginner ? 'Last 5 games playing time' : 'Recent appearances MPG'}</span><b>${ns.isFullLast5 ? `${ns.recentMpg.toFixed(1)} ${isBeginner ? 'min (last 5 games)' : 'MPG (Last 5)'}` : ns.isPartialRecent ? `${ns.recentMpg.toFixed(1)} min (${ns.recentGames} games — partial)` : 'We don’t have enough verified games (<3)'}</b></li>
             <li><span>${isBeginner ? 'Recent playing-time change' : 'Minutes difference'}</span><b>${ns.deltaMpg !== null ? `${minutesDeltaHtml(ns.deltaMpg)} min` : 'Unavailable'} ${renderRoleWarningBadge(ns, isBeginner)}</b></li>
-            <li><span>${esc(isBeginner ? `${statPlain} season total / average` : `${selected.marketLabel} season total / avg`)}</span><b>${ns.seasonMarketTotal !== null ? `${ns.seasonMarketTotal} (${ns.seasonMarketAvg.toFixed(1)} per game)` : 'Unavailable'}</b></li>
+            <li><span>${esc(isBeginner ? `${statPlain} season total${tilesInDetails ? '' : ' / average'}` : `${selected.marketLabel} season total / avg`)}</span><b>${ns.seasonMarketTotal !== null ? `${ns.seasonMarketTotal}${tilesInDetails ? '' : ` (${ns.seasonMarketAvg.toFixed(1)} per game)`}` : 'Unavailable'}</b></li>
             <li><span>${isBeginner ? 'Player league rank (#1 = highest total)' : 'Player production rank (#1 = highest)'}</span><b>${ns.productionRank ? `#${ns.productionRank} of ${ns.productionTotalPlayers}` : 'Unavailable'}</b></li>
             <li><span>${isBeginner ? 'Opponent defence rank (#1 = toughest)' : 'Opponent defense rank (#1 = fewest allowed)'}</span><b>${selected.dvpVerified?.teamsRanked === 30 ? `#${selected.dvpVerified.unscaledRank} of 30 (${selected.dvpVerified.oppGames}G)` : selected.dvpRank ? `#${selected.dvpRank}` : 'Unavailable'}</b></li>
             <li><span>${isBeginner ? 'Three-point shots attempted' : '3-point volume (FG3A)'}</span><b>${ns.fg3aPerGame !== null ? `${ns.fg3aPerGame.toFixed(1)} attempts · ${ns.fg3mPerGame?.toFixed(1) ?? '—'} made (${ns.fg3Pct !== null ? `${ns.fg3Pct.toFixed(1)}%` : '—'})` : 'Unavailable'}</b></li>
@@ -2313,9 +2287,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         const mLabel = isBeginner
           ? beginnerMarketLabel(state.market, state.market)
           : CK_MARKETS.find(m => m.id === state.market)?.label || state.market;
-        const lbTitle = isBeginner
-          ? beginnerLeaderboardLabel(lbMeta.code, labelYear(ds.now))
-          : top50PresetLabel(lbMeta.code, ds.now);
+        const lbTitle = seasonRankLabel(lbMeta.code);
         notes.push({
           text: `Selected category (${mLabel}) doesn’t match ${lbTitle}.`,
           act: 'fix-market-all',
@@ -2409,7 +2381,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   function renderCategory3dSection(ds, isBeginner) {
     const ps = state.ps;
-    const year = labelYear(ds.now);
     const activeMarket = state.market || 'all';
     const pairedLbCode = CATEGORY_TO_LB_CODE[activeMarket] || '';
     const isThreeCat = activeMarket === 'fg3m';
@@ -2424,9 +2395,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       const lbActive = Boolean(pairedLbCode && ps.leaderboard === pairedLbCode);
       const lbCnt = pairedLbCode ? countPreviewMatches(ds, {}, { leaderboard: pairedLbCode }) : 0;
       const lbLabel = pairedLbCode
-        ? isBeginner
-          ? beginnerLeaderboardLabel(pairedLbCode, year)
-          : top50PresetLabel(pairedLbCode, ds.now)
+        ? seasonRankLabel(pairedLbCode)
         : '';
 
       const zonesCnt = countPreviewMatches(ds, { zones: true }, {});
@@ -2465,7 +2434,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               <label class="cks-check-item ${ps.inspectTop50 ? 'is-checked' : ''}" style="margin-top:5px;">
                 <span style="display:inline-flex;align-items:center;gap:8px;">
                   <input type="checkbox" data-act="ps-inspect-top50" ${ps.inspectTop50 ? 'checked' : ''}>
-                  <span>${isBeginner ? 'Show complete Top 50 list' : 'Inspect complete Top 50 inline'}</span>
+                  <span>Show full list</span>
                 </span>
               </label>
             ` : ''}
@@ -2638,7 +2607,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   function renderBeginnerFiltersHtml(ds, ranked, diagnostics) {
     const ps = state.ps;
-    const year = labelYear(ds.now);
     const conflicts = collectConflictExplanations(diagnostics, ranked.length, ds, true);
 
     const g1Html = renderCategory3dSection(ds, true);
@@ -2867,15 +2835,15 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       )}
     `;
 
-    // 06 — All Top 50 Season Leaders
+    // 06 — Season top players
     const g6Html = `
-      <div class="cks-preset-grid" role="group" aria-label="All Top 50 season leaders">
-        ${LEADERBOARD_MARKETS.map(m => {
+      <div class="cks-preset-grid" role="group" aria-label="Season top players">
+        ${SEASON_RANK_PRESETS.map(m => {
           const active = ps.leaderboard === m.code;
           const cnt = countPreviewMatches(ds, {}, { leaderboard: m.code });
           return `
             <button type="button" class="cks-preset-btn ${active ? 'is-active' : ''}" data-act="ps-leaderboard" data-code="${m.code}" aria-pressed="${active}">
-              <span>${esc(beginnerLeaderboardLabel(m.code, year))}</span>
+              <span>${esc(m.label)}</span>
               <span class="cks-badge">${ds.psContext.statsAvailable ? cnt : '—'}</span>
             </button>
           `;
@@ -2885,16 +2853,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <label class="cks-check-item ${ps.inspectTop50 ? 'is-checked' : ''}" style="margin-top:7px;">
           <span style="display:inline-flex;align-items:center;gap:10px;">
             <input type="checkbox" data-act="ps-inspect-top50" ${ps.inspectTop50 ? 'checked' : ''}>
-            <span>Show full Top 50 list</span>
+            <span>Show full list</span>
           </span>
         </label>
       ` : ''}
-      ${renderInfoDropdown(
-        'f-leaders-info',
-        'How Top 50 works',
-        `<p>Top 50 NBA players by total ${esc(formatSeasonDisplay(state.statsData?.season || regularSeason()))} regular-season stats.</p>`,
-        state.openDrops
-      )}
     `;
 
     // 07 — Sort results
@@ -2937,7 +2899,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       ${renderCollapsibleSection('s05', '03', 'Under & tough D', Boolean(ps.underSignals || ps.hideRisingFromUnder || ps.toughMatchup || ps.underMinGp10 || ps.lowPer36), 's05', g3Html)}
       ${renderCollapsibleSection('s08', '04', 'Matchup & form', Boolean(state.match || state.zones || state.helps || state.aligned || state.hurts || state.form || state.full || state.only), 's08', g4Html)}
       ${renderCollapsibleSection('s07', '05', '3PA & Reb + Ast', Boolean(ps.threePaMode || String(ps.l10RaMin || '').trim()), 's07', g5Html)}
-      ${renderCollapsibleSection('s03', '06', 'All Top 50 leaders', Boolean(ps.leaderboard), 's03', g6Html)}
+      ${renderCollapsibleSection('s03', '06', 'Season top players', Boolean(ps.leaderboard), 's03', g6Html)}
     `;
   }
 
@@ -3143,16 +3105,15 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       )}
     `;
 
-    // 06 — All Top 50 Season Leaderboards (10 presets)
-    const updatedInfo = state.statsData?.updated ? ` · Updated ${formatMelbourneUpdated(state.statsData.updated)} (Melbourne)` : '';
+    // 06 — Season top players (10 presets)
     const s03Html = `
-      <div class="cks-preset-grid" role="group" aria-label="Season Top 50 leaderboards">
-        ${LEADERBOARD_MARKETS.map(m => {
+      <div class="cks-preset-grid" role="group" aria-label="Season top players">
+        ${SEASON_RANK_PRESETS.map(m => {
           const active = ps.leaderboard === m.code;
           const cnt = countPreviewMatches(ds, {}, { leaderboard: m.code });
           return `
             <button type="button" class="cks-preset-btn ${active ? 'is-active' : ''}" data-act="ps-leaderboard" data-code="${m.code}" aria-pressed="${active}">
-              <span>${esc(top50PresetLabel(m.code, ds.now))}</span>
+              <span>${esc(m.label)}</span>
               <span class="cks-badge">${ds.psContext.statsAvailable ? cnt : '—'}</span>
             </button>
           `;
@@ -3162,16 +3123,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <label class="cks-check-item ${ps.inspectTop50 ? 'is-checked' : ''}" style="margin-top:7px;">
           <span style="display:inline-flex;align-items:center;gap:10px;">
             <input type="checkbox" data-act="ps-inspect-top50" ${ps.inspectTop50 ? 'checked' : ''}>
-            <span>Show full Top 50 list</span>
+            <span>Show full list</span>
           </span>
         </label>
       ` : ''}
-      ${renderInfoDropdown(
-        'pro-s03-info',
-        'How Top 50 works',
-        `<p>League-wide Top 50 by official NBA.com ${esc(formatSeasonDisplay(state.statsData?.season || regularSeason()))} Regular Season TOTALS (combo components summed before ranking; competition tie ranks 1, 2, 2, 4)${esc(updatedInfo)}.</p>`,
-        state.openDrops
-      )}
     `;
 
     // 07 — Sort by
@@ -3218,7 +3173,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       ${renderCollapsibleSection('s05', '03', 'Under Signals & tough matchups', Boolean(ps.underSignals || ps.hideRisingFromUnder || ps.toughMatchup || ps.underMinGp10 || ps.lowPer36), 's05', s05Html)}
       ${renderCollapsibleSection('s08', '04', 'Matchup & form', Boolean(state.aligned || state.helps || state.hurts || state.match || state.zones || state.only || state.form || state.full), 's08', s08Html)}
       ${renderCollapsibleSection('s07', '05', '3PA & Reb + Ast', Boolean(ps.threePaMode || String(ps.l10RaMin || '').trim()), 's07', s07Html)}
-      ${renderCollapsibleSection('s03', '06', 'All Top 50 leaderboards', Boolean(ps.leaderboard), 's03', s03Html)}
+      ${renderCollapsibleSection('s03', '06', 'Season top players', Boolean(ps.leaderboard), 's03', s03Html)}
     `;
   }
 
@@ -3298,7 +3253,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   function buildActiveFilterChips(now, isBeginner) {
     const chips = [];
     const ps = state.ps;
-    const year = labelYear(now);
     if (state.game) {
       const gObj = state.slate.games.find(x => x.gameKey === state.game);
       chips.push({ kind: 'game', label: gObj?.label || state.game });
@@ -3315,7 +3269,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (ps.leaderboard) {
       chips.push({
         kind: 'ps:leaderboard',
-        label: isBeginner ? beginnerLeaderboardLabel(ps.leaderboard, year) : top50PresetLabel(ps.leaderboard, now),
+        label: seasonRankLabel(ps.leaderboard),
       });
     }
     if (ps.minutesMin === 27 || ps.minutesMin === 30) {
@@ -3722,7 +3676,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ${state.ps.leaderboard ? `
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;">
               <button type="button" class="cks-btn cks-btn-sm ${state.ps.inspectTop50 ? 'is-active' : ''}" data-act="toggle-inspect-top50">
-                ${state.ps.inspectTop50 ? 'Hide complete Top 50' : `Inspect complete ${isBeginner ? beginnerLeaderboardLabel(state.ps.leaderboard, labelYear(ds.now)) : top50PresetLabel(state.ps.leaderboard, ds.now)}`}
+                ${state.ps.inspectTop50 ? 'Hide list' : `Show list: ${esc(seasonRankLabel(state.ps.leaderboard))}`}
               </button>
             </div>
           ` : ''}

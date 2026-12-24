@@ -37,6 +37,10 @@ html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .c
 html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-gfx-word { font: 400 1.25em/1.15 var(--ck-mu-plain); letter-spacing: .03em; }
 html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal :is(.cks-breakdown-slip-row, .cks-breakdown-chart-slip-row) .cks-btn { display: inline-block; line-height: 1.35; white-space: normal; max-width: 100%; }
 
+/* Player Details, Beginner on desktop: the three moved stats. Labels only; the values stay in the normal font. */
+html body .cks-filters-portal .cks-drawer.cks-breakdown-royal .cks-bcard-stats { margin: 8px 0; }
+html body .cks-filters-portal .cks-drawer.cks-breakdown-royal .cks-bcard-stat-lbl { font: 400 .95rem/1.15 var(--ck-mu-plain); letter-spacing: .03em; color: #ffd36b !important; text-shadow: var(--ck-mu-edge); }
+
 /* Challenge Center: prop cards */
 .lp-row b { font-family: var(--ck-mu-plain); font-weight: 400; letter-spacing: .02em; color: #ffd36b; text-shadow: var(--ck-mu-edge); }
 .lp-card:not(.is-reference) .lp-row > span { font-family: var(--ck-mu-plain); font-weight: 400; letter-spacing: .03em; }
