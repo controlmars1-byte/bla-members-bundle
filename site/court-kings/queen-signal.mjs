@@ -3,10 +3,20 @@ import { evaluateTopGroupQualification } from './top-group.mjs?v=consolidated-9'
 
 import { normalizeCkMarket } from './scoring.mjs';
 
-const fieldsByMarket = new Map([
-  ['pts', ['PTS']], ['reb', ['REB']], ['ast', ['AST']], ['ra', ['REB', 'AST']],
-  ['pa', ['PTS', 'AST']], ['pr', ['PTS', 'REB']], ['pra', ['PTS', 'REB', 'AST']],
-]);
+// Queen only: how high a player must rank this season in the prop's own stat, per game (owner rule, 25 Dec 2026).
+// Combined markets rank the combined number, never the separate ranks. Rebounds + Assists keeps its earlier top 50.
+export const QUEEN_RANK_RULES = Object.freeze({
+  pts: { fields: ['PTS'], top: 50 },
+  ast: { fields: ['AST'], top: 20 },
+  fg3m: { fields: ['FG3M'], top: 20 },
+  reb: { fields: ['REB'], top: 30 },
+  pra: { fields: ['PTS', 'REB', 'AST'], top: 50 },
+  pa: { fields: ['PTS', 'AST'], top: 50 },
+  pr: { fields: ['PTS', 'REB'], top: 50 },
+  ra: { fields: ['REB', 'AST'], top: 50 },
+  stl: { fields: ['STL'], top: 10 },
+  blk: { fields: ['BLK'], top: 10 },
+});
 
 const esc = val =>
   String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -150,28 +160,44 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
   };
 }
 
-// Rank the whole eligible league first. A low-minute top-50 player still occupies a rank.
+// Saved with each new frozen Queen result. Entries without it were frozen under the earlier Queen rule.
+export const QUEEN_RULE_VERSION = 'elite-alt-rank-2026-12-25';
+
+/** A real posted Over quote below the regular line, with a real price. Never an estimate. */
+export function genuineQueenAlt(row) {
+  const alt = row?.queenAltLine;
+  return Boolean(alt && row.side === 'over' && Number.isFinite(row.line) &&
+    Number.isFinite(alt.line) && alt.line > 0 && alt.line < row.line &&
+    Number.isFinite(alt.decimalOdds) && alt.decimalOdds > 1.001 &&
+    alt.stale !== true && alt.oddsStale !== true);
+}
+
+/** Per-game leaders for each market: Map<market, Set<nbaPlayerId>>. Empty unless the season stats are fresh. No minimum games. */
 export function queenLeaders(stats) {
   const leaders = new Map();
   if (stats?.status !== 'fresh' || !Array.isArray(stats.players)) return leaders;
-  for (const [market, fields] of fieldsByMarket) {
+  for (const [market, { fields, top }] of Object.entries(QUEEN_RANK_RULES)) {
     const ranked = [];
     for (const p of stats.players) {
-      if (!Number.isSafeInteger(p?.id) || p.id <= 0 || !Number.isInteger(p.GP) || p.GP < 20 ||
+      if (!Number.isSafeInteger(p?.id) || p.id <= 0 || !Number.isInteger(p.GP) || p.GP < 1 ||
           !fields.every(f => Number.isFinite(p[f]) && p[f] >= 0)) continue;
       ranked.push({ id: p.id, total: fields.reduce((sum, f) => sum + p[f], 0), gp: p.GP });
     }
     ranked.sort((a, b) => b.total * a.gp - a.total * b.gp || a.id - b.id);
-    leaders.set(market, new Set(ranked.slice(0, 50).map(r => r.id)));
+    leaders.set(market, new Set(ranked.slice(0, top).map(r => r.id)));
   }
   return leaders;
 }
 
-export function queenPicks(rows, {stats, postedRows = rows, includePace = true, slateStale = false, nowMs = Date.now(), requireAltLine = false} = {}) {
-  if (!includePace || slateStale || stats?.status !== 'fresh' || !Array.isArray(rows)) return [];
+/**
+ * Queen Alt Lines = Elite Overs + the player's season rank in that exact stat + a genuine posted alternate Over quote.
+ * The Elite test is the shared one. There is no separate games, minutes or pace gate. No season stats means no Queen picks.
+ */
+export function queenPicks(rows, {stats, postedRows = rows, includePace = true, slateStale = false, nowMs = Date.now()} = {}) {
+  if (slateStale || !Array.isArray(rows)) return [];
   const leaders = queenLeaders(stats);
   const posted = new Map((Array.isArray(postedRows) ? postedRows : []).map(r => [r?.id, r]));
-  return rows.filter(r => {
+  const picks = rows.filter(r => {
     const original = posted.get(r?.id);
     // General board scoring has legacy defaults to points/over. Don't inherit those for Queen.
     if (!original || original.side !== 'over' || normalizeCkMarket(original.market) !== r.market ||
@@ -179,27 +205,25 @@ export function queenPicks(rows, {stats, postedRows = rows, includePace = true, 
     const tip = Date.parse(r?.tipISO);
     if (!r?.id || (r.gameState && r.gameState !== 'pre') || !Number.isFinite(tip) || tip <= nowMs ||
         r.side !== 'over' || !Number.isFinite(r.line) || r.line <= 0 || r.oddsStale === true ||
-        !leaders.get(r.market)?.has(r.nbaStats?.nbaPlayerId) ||
-        !Number.isFinite(r.nbaStats?.seasonMpg) || r.nbaStats.seasonMpg < 30) return false;
-    if (requireAltLine && !(r.queenAltLine && Number.isFinite(r.queenAltLine.line))) return false;
-    const q = evaluateTopGroupQualification(r, {includePace, slateStale});
-    return q.qualifies && q.paceGreen;
+        !leaders.get(r.market)?.has(r.nbaStats?.nbaPlayerId) || !genuineQueenAlt(r)) return false;
+    return evaluateTopGroupQualification(r, {includePace, slateStale}).qualifies;
   });
+  // Two regular lines can lead to the same alternate offer. Keep one: the higher score, whatever the view order.
+  const score = r => Number.isFinite(r.rawScore) ? r.rawScore : Number(r.score) || 0;
+  const best = new Map();
+  const offer = r => r.playerKey || r.player ? [r.playerKey || r.player, r.gameKey || r.game || r.tipISO, r.market, r.queenAltLine.line].join('|') : r.id;
+  for (const r of picks) {
+    const prev = best.get(offer(r));
+    if (!prev || score(r) > score(prev) || (score(r) === score(prev) && String(r.id) < String(prev.id))) best.set(offer(r), r);
+  }
+  return picks.filter(r => best.get(offer(r)) === r);
 }
 
-export function queenResearchLabel(row) {
-  if (row?.side !== 'over' || !Number.isFinite(row.line) || row.line <= 0) return '';
+export function queenResearchLabel(row, name = 'Queen Alt Line') {
+  if (!genuineQueenAlt(row)) return '';
   const alt = row.queenAltLine;
-  if (alt && Number.isFinite(alt.line) && alt.line > 0 && alt.line < row.line) {
-    const price = alt.americanOdds
-      ? `${alt.americanOdds}${Number.isFinite(alt.decimalOdds) ? ' (' + alt.decimalOdds.toFixed(2) + ')' : ''}`
-      : Number.isFinite(alt.decimalOdds)
-        ? alt.decimalOdds.toFixed(2)
-        : '';
-    return `<small class="cks-queen-research">Queen Alt Line (~${esc(alt.reductionPct)}% less): Over ${esc(alt.line)}${price ? ' · ' + esc(price) : ''}${alt.bookmaker ? ' · ' + esc(alt.bookmaker) : ''}</small>`;
-  }
-  const threshold = Number((row.line * 0.7).toFixed(3));
-  return '<small class="cks-queen-research">Queen research only · 30% lower: Over ' + threshold + ' (not a posted line)</small>';
+  const price = alt.americanOdds ? `${alt.americanOdds} (${alt.decimalOdds.toFixed(2)})` : alt.decimalOdds.toFixed(2);
+  return `<small class="cks-queen-research">${esc(name)} (~${esc(alt.reductionPct)}% less): Over ${esc(alt.line)} · ${esc(price)}${alt.bookmaker ? ' · ' + esc(alt.bookmaker) : ''}</small>`;
 }
 
 export const QUEEN_CROWN = '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="19" height="19"><g fill="#e2e8f0" stroke="#8995ab" stroke-width="1.1" stroke-linejoin="round"><path d="M3 7q3 6 5 2l4-6 4 6q2 4 5-2l-2.5 10h-13z"/><rect x="5" y="18" width="14" height="3" rx="1.5"/><circle cx="3" cy="7" r="1.6"/><circle cx="12" cy="3" r="1.6"/><circle cx="21" cy="7" r="1.6"/></g><path fill="#7c3aed" d="m12 9 2.6 3.2-2.6 3.2-2.6-3.2z"/></svg>';
