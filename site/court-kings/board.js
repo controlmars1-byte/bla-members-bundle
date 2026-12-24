@@ -1818,7 +1818,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const last10BoxHtml = `
       <div class="cks-card-box cks-breakdown-last10" data-testid="ck-breakdown-last10-first">
         <div class="cks-card-head">
-          <span>${isBeginner ? 'Last 10 games played' : 'Last 10 appearances'}</span>
+          <span>Last Ten</span>
           <span data-testid="ck-l10-active-hitrate">${
             logDecisions
               ? `${logHits}/${logDecisions} hit (${Math.round((100 * logHits) / logDecisions)}%)`
