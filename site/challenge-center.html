@@ -254,6 +254,7 @@
   <link rel="stylesheet" href="/gemini/street-arena.css" />
   <link rel="stylesheet" href="/gemini/ladder-props.css" />
 <link rel="stylesheet" href="/gemini/graffiti-art.css" />
+<link rel="stylesheet" href="/gemini/matchup-font.css" />
   <style>
     /* Challenge Center only (owner request, 24 Dec 2026). Coin balance sits where the title was; the row keeps its old height. */
     .ck-arena-heading { justify-content: flex-start; position: relative; }
@@ -421,7 +422,7 @@
         <div id="tiffany-last-three" class="lp-grid text-sm text-white" aria-live="polite"></div>
       </article>
       <article class="glass-card rounded-2xl p-4 ladder-board-panel" data-rocket-ladder-board>
-        <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Rocket Ladder Leaderboard</h2>
+        <h2 class="ck-mu-title text-xs font-extrabold uppercase tracking-wider text-white">Rocket Ladder Leaderboard</h2>
         <p class="text-[11px] text-emerald-300 mt-1">Rocket Ladder Challenge only. Tap a name for resulted bets. Follow starts at 100 coins, compounded from the level you join.</p>
         <div class="rocket-board-split mt-3">
           <div class="rocket-board-half">
@@ -1103,7 +1104,7 @@
     // 10. UI RENDERING & EVENT HANDLERS
     // =========================================================================
     function updatePedestalStates() {
-      window.CKStreetArena?.render({ done: lastGreenCourt, level: hudOfficialLevel, status: window.CKLadderHud.courtResultStatus(officialCourtRecord, hudOfficialLevel) });
+      window.CKStreetArena?.render({ done: lastGreenCourt, level: hudOfficialLevel, status: window.CKLadderHud.courtResultStatus(officialCourtRecord, hudOfficialLevel), props: window.CKStreetArena.courtProps(officialCourtRecord) });
       pedestals.forEach((p) => {
         const active = p.level <= lastGreenCourt;
         const isCurrent = active && p.level === lastGreenCourt;

@@ -51,7 +51,32 @@
     const won = state.done ? `Level${state.done > 1 ? "s 1 to " + state.done : " 1"} won.` : "No levels won yet.";
     return state.done >= 10 ? "All ten levels won." : `${won} Level ${state.level} is ${courtState(state.level, state) === "miss" ? "a miss" : "pending"}.`;
   }
-  const api = { COURTS, project, courtState, courtLabel, summary };
+  // The published picks, shortened to fit a court: "TATUM 4+ 2PM". Thresholds are never changed, and a level without a published pick stays empty.
+  const MARKETS = { points: "PTS", rebounds: "REB", assists: "ASS", steals: "STL", blocks: "BLK", "points + rebounds + assists": "PRA", "points + rebounds": "PR", "points + assists": "PA", "rebounds + assists": "RA", "double-double": "DBL-DBL", "made two-pointers": "2PM", "made three-pointers": "3PM", "three-pointers made": "3PM" };
+  function courtProps(official) {
+    const out = {};
+    for (const day of (official && !official.locked && Array.isArray(official.days) && official.days) || []) {
+      const legs = (day.legs || []).filter((l) => l && typeof l === "object" && l.player && l.market);
+      if (!legs.length || !(day.day >= 1 && day.day <= 10)) continue;
+      const parts = legs.slice(0, 2).map((l) => {
+        const names = String(l.player).replace(/\s+(jr|sr|ii|iii|iv)\.?$/i, "").trim().split(/\s+/), line = String(l.line ?? "").trim();
+        return [names[names.length - 1], [/^yes$/i.test(line) ? "" : line, MARKETS[String(l.market).toLowerCase()] || l.market].filter(Boolean).join(" ")];
+      });
+      out[day.day] = { lines: parts.map((p) => p.join(" ")), split: parts.length === 1 ? parts[0] : null, full: legs.map((l) => [l.player, l.line, l.market].filter(Boolean).join(" ")).join(" and ") };
+    }
+    return out;
+  }
+  // Where the words may go: left of the ball on its own court, right of it on the court above, otherwise everything before the level badge.
+  const wordZone = (level, done) => (level === done ? [0.05, 0.39] : level === done + 1 ? [0.46, 0.72] : [0.07, 0.8]);
+  function wordLayout(level, done, prop) {
+    const lines = prop.split && (level === done || level === done + 1) ? prop.split : prop.lines; // beside the ball there is only room for name over pick
+    const [a, b, c, d] = COURTS[level - 1], [from, to] = wordZone(level, done), dx = c[0] - b[0], dy = c[1] - b[1], long = Math.hypot(dx, dy);
+    const deep = (a[1] + (b[0] - a[0]) * (d[1] - a[1]) / (d[0] - a[0])) - b[1]; // how tall the court looks at one spot
+    const need = Math.max(...lines.map((t) => [...t].reduce((n, ch) => n + (ch === " " ? 0.26 : /[.'\u2019]/.test(ch) ? 0.25 : /[MW]/i.test(ch) ? 0.73 : 0.57), 0)));
+    const size = Math.min(deep * (lines.length > 1 ? 0.6 : 0.95), (to - from) * long * 0.96 / need), at = project(level, (from + to) / 2, 0.5);
+    return { lines, size, slope: [dx / long, dy / long], rows: lines.map((_, i) => [at[0], at[1] + (i - (lines.length - 1) / 2) * size * 0.8]) };
+  }
+  const api = { COURTS, project, courtState, courtLabel, summary, courtProps, wordLayout };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
   const el = (name, attrs) => { const n = document.createElementNS(NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
@@ -90,15 +115,30 @@
     const x = (centre(Math.max(1, shown.done || shown.level || 1))[0] - VIEW[0]) / VIEW[2];
     scroller.scrollTo({ left: x * stage.offsetWidth - scroller.clientWidth / 2, behavior: smooth ? "smooth" : "auto" });
   }
+  function paintProps(state) {
+    stage.querySelectorAll(".sa-prop").forEach((n) => n.remove());
+    for (const [level, prop] of Object.entries(state.props)) {
+      const { lines, size, slope, rows } = wordLayout(Number(level), state.done, prop);
+      lines.forEach((text, i) => {
+        const word = document.createElement("span"); word.className = "sa-prop"; word.dataset.prop = level; word.textContent = text;
+        place(word, rows[i]); word.style.fontSize = (size / VIEW[2] * 100).toFixed(3) + "cqw";
+        // Follows the long side of its court and leans back a little, like paint on the ground.
+        word.style.transform = `translate(-50%,-50%) matrix(${slope[0].toFixed(4)},${slope[1].toFixed(4)},-0.2,0.86,0,0)`;
+        stage.append(word);
+      });
+    }
+  }
   let active = false;
   function render(next) {
     const shell = document.querySelector(".canvas-shell");
     if (!shell) return;
     if (!stage) { active = true; build(shell); }
-    const state = { done: Math.max(0, Math.min(10, Number(next.done) || 0)), level: Number(next.level) || 0, status: next.status || "PENDING" };
-    if (shown && shown.done === state.done && shown.level === state.level && shown.status === state.status) return;
+    const state = { done: Math.max(0, Math.min(10, Number(next.done) || 0)), level: Number(next.level) || 0, status: next.status || "PENDING", props: next.props || {} };
+    const words = JSON.stringify(state.props);
+    if (shown && shown.done === state.done && shown.level === state.level && shown.status === state.status && shown.words === words) return;
     const moved = shown && shown.level && state.done > shown.done && shown.done > 0;
-    shown = state;
+    shown = { ...state, words };
+    paintProps(state);
     for (let level = 1; level <= 10; level++) {
       const kind = courtState(level, state);
       svg.querySelector(`[data-court="${level}"]`).dataset.state = kind;
@@ -106,7 +146,7 @@
       const step = strip.children[level - 1]; step.dataset.state = kind;
       step.setAttribute("aria-label", `Level ${level}: ${{ hit: "won", pending: "pending", miss: "miss", future: "not reached" }[kind]}`);
     }
-    stage.setAttribute("aria-label", "Street court with ten levels. " + summary(state));
+    stage.setAttribute("aria-label", "Street court with ten levels. " + summary(state) + Object.entries(state.props).map(([level, p]) => ` Level ${level}: ${p.full}.`).join(""));
     // The ball rests only on a court that has really been won.
     ball.hidden = state.done < 1;
     if (state.done) {
