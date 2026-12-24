@@ -1512,6 +1512,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     `;
   }
 
+  // Presentation only: keep full qualification wording accessible; never alter the passed checks.
+  function renderCompactCardChecks(checks) {
+    return checks.map(c => {
+      const short = c === 'Green Matchup' ? 'Matchup' : c === 'Green Shot Zones' ? 'Zones' : c.replace(/^(L5 \d+%) \(\d+\/\d+\)$/, '$1');
+      return `<span class="cks-check-pill" data-check-kind="${c === 'Score 60+' ? 'threshold' : 'reason'}" title="${esc(c)}" aria-label="${esc(c)}">${esc(short)}</span>`;
+    }).join('');
+  }
+
   function renderBeginnerCard(r, selected, locallyQualifiedKing) {
     const ns = r.nbaStats;
     const inList = slipCtrl.has(r);
@@ -1553,7 +1561,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
         ${r.isPinnedTopGroup ? `
           <div class="cks-pinned-strip" data-testid="ck-pinned-badge">
-            <span class="cks-pinned-checks">${(r.topGroup?.passedChecks || []).map(c => `<span class="cks-check-pill">${esc(c)}</span>`).join('')}</span>
+            <span class="cks-pinned-checks">${renderCompactCardChecks(r.topGroup?.passedChecks || [])}</span>
             <strong>Score ${r.score.toFixed(1)}</strong>
           </div>
         ` : ''}
@@ -1614,7 +1622,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <div class="cks-mobile-heat" aria-hidden="true">
           <div class="cks-mobile-heat-row">
             <span>Matchup Score</span>
-            <b>${r.score.toFixed(1)}/100</b>
+            <b>${r.score.toFixed(1)}</b>
           </div>
           <div class="cks-mobile-heat-bar"><i style="width:${heatPct}%"></i></div>
         </div>
@@ -3410,7 +3418,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
         ${r.isPinnedTopGroup ? `
           <div class="cks-pinned-strip">
-            <span class="cks-pinned-checks">${(r.topGroup?.passedChecks || []).map(c => `<span class="cks-check-pill">${esc(c)}</span>`).join('')}</span>
+            <span class="cks-pinned-checks">${renderCompactCardChecks(r.topGroup?.passedChecks || [])}</span>
           </div>
         ` : ''}
         <div class="cks-mcard-top">
@@ -3440,7 +3448,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <div class="cks-mobile-heat" data-heat-tone="${heatTone}" style="--ck-fill:${heatPct ?? 0}%">
           <div class="cks-mobile-heat-row">
             <span>Score Heat</span>
-            <b>${heatPct == null ? 'Unavailable' : heatPct.toFixed(1) + '/100'}</b>
+            <b>${heatPct == null ? 'Unavailable' : heatPct.toFixed(1)}</b>
           </div>
           <div class="cks-mobile-heat-bar"${heatPct == null ? ' aria-hidden="true"' : ` role="meter" aria-label="Score Heat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${heatPct}"`}>
             <i aria-hidden="true" style="width:var(--ck-fill)"></i>
