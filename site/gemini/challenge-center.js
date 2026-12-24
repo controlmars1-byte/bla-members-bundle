@@ -38,7 +38,12 @@
     } catch (e) {}
     if (current !== coinRefresh) return;
     const show = Number.isFinite(bankroll) && bankroll >= 0;
-    el.textContent = show ? bankroll.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
+    // Shown as a whole number only. The exact balance stays in the account and in the screen-reader and hover text.
+    el.textContent = show ? Math.round(bankroll).toLocaleString("en-US") : "—";
+    const exact = show ? `${bankroll.toLocaleString("en-US", { maximumFractionDigits: 2 })} play Coins, no cash value` : "";
+    const exactEl = document.querySelector("[data-ladder-total-coins-exact]");
+    if (exactEl) exactEl.textContent = exact;
+    pill.title = exact;
     pill.hidden = !show;
   }
 
