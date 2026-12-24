@@ -74,14 +74,29 @@ for(const i of document.images)i.loading='eager';
   }).listen(0,'127.0.0.1');
   await once(server,'listening');t.after(()=>new Promise(done=>server.close(done)));
   const origin='http://127.0.0.1:'+server.address().port;
+  for(const path of [target,old,'/court-kings/heads/1628369.webp']){
+    const res=await fetch(origin+path);
+    assert.equal(res.status,200,'fixture serves '+path);
+    assert.equal(res.headers.get('content-type'),'image/webp','fixture image MIME '+path);
+    assert.equal(sha(Buffer.from(await res.arrayBuffer())),sha(await bytes(path)),'fixture exact bytes '+path);
+  }
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined});t.after(()=>browser.close());
   for(const width of [390,1440]){
     const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
     await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
-    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    const errors=[],imageRequests=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('response',r=>{if(r.request().resourceType()==='image')imageRequests.push({url:r.url(),status:r.status(),type:r.headers()['content-type']})});
+    page.on('requestfailed',r=>{if(r.resourceType()==='image')imageRequests.push({url:r.url(),failure:r.failure()?.errorText})});
     await page.goto(origin+'/fixture');
     await page.waitForFunction(()=>document.querySelectorAll('#root img.cks-avatar-img').length===8);
-    await page.evaluate(()=>Promise.all([...document.querySelectorAll('#root img.cks-avatar-img')].map(img=>img.decode())));
+    await page.evaluate(()=>{for(const img of document.querySelectorAll('#root img.cks-avatar-img'))img.loading='eager'});
+    await page.waitForFunction(()=>[...document.querySelectorAll('#root img.cks-avatar-img')].every(img=>img.complete));
+    const decoded=await page.evaluate(()=>Promise.all([...document.querySelectorAll('#root img.cks-avatar-img')].map(async img=>{
+      try{await img.decode();return {src:img.getAttribute('src'),width:img.naturalWidth,height:img.naturalHeight,ok:true}}
+      catch(e){return {src:img.getAttribute('src'),currentSrc:img.currentSrc,width:img.naturalWidth,height:img.naturalHeight,error:e.message}}
+    })));
+    assert.ok(decoded.every(x=>x.ok&&x.width>0&&x.height>0),'each actual rendered image decodes at '+width+': '+JSON.stringify({decoded,imageRequests}));
     const observed=await page.evaluate(()=>{
       const read=id=>{const el=document.getElementById(id),img=el.querySelector('img.cks-avatar-img'),c=el.querySelector('.cks-avatar-star-crown');return {src:img.getAttribute('src'),width:img.naturalWidth,height:img.naturalHeight,fit:getComputedStyle(img).objectFit,crown:c?getComputedStyle(c).display:null}};
       return {selected:[0,1,2,3,4].map(i=>read('s'+i)),wrong:read('wrong'),unscoped:read('unscoped'),other:read('other')};
