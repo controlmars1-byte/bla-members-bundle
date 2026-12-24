@@ -119,10 +119,10 @@ function assertLanding(html) {
   assert.doesNotMatch(html, /\$549/);
 }
 
-test("landing page is served at /, /home, and /landing for signed-out visitors", async () => {
+test("the full page with sign-in and plans is served at /signup and /sign-in", async () => {
   const s = await startServer();
   try {
-    for (const path of ["/", "/home", "/landing"]) {
+    for (const path of ["/signup", "/sign-in"]) {
       const res = await fetch(s.origin + path);
       const html = await res.text();
       assert.equal(res.status, 200, path);
@@ -171,6 +171,31 @@ test("landing page is served at /, /home, and /landing for signed-out visitors",
     assert.match(boardHtml, /Rocket Ladder/);
     assert.match(boardHtml, /Professional Bettors/);
     assert.match(boardHtml, /Demo \/ Preview Leaderboard Entries/);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("guests get the short home page at /, with search tags, plans and sign-in", async () => {
+  const s = await startServer();
+  try {
+    for (const path of ["/", "/home", "/landing"]) {
+      const res = await fetch(s.origin + path);
+      const html = await res.text();
+      assert.equal(res.status, 200, path);
+      assert.match(html, /data-testid="home-join-cta"/, path);
+      assert.match(html, /href="\/membership\/checkout\/monthly"/);
+      assert.match(html, /href="\/signup"[^>]*data-testid="home-all-plans"/);
+      assert.match(html, /href="\/sign-in"/);
+      assert.match(html, /<title>NBA Player Prop Stats/);
+      assert.match(html, /<link rel="canonical" href="https:\/\/court-kingz\.com\/"/);
+      assert.match(html, /google-site-verification/);
+      assert.equal((html.match(/id=GTM-TBKPG534/g) || []).length, 1);
+      assert.doesNotMatch(html, /noindex|landing-preview|coins into dollars/i);
+      assert.match(html, /up to 10,000 on monthly/);
+      assert.match(html, /no cash value/);
+      for (const [, url] of html.matchAll(/(?:src|href)="(\/(?:art|brand|icons)\/[^"]+|\/home\.css|\/nba-props-guides-faq\.html)"/g)) assert.equal((await fetch(s.origin + url)).status, 200, url);
+    }
   } finally {
     await s.stop();
   }

@@ -68,7 +68,7 @@ async function startServer() {
 test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages", async () => {
   const s = await startServer();
   try {
-    const landing = await (await fetch(s.origin + "/")).text();
+    const landing = await (await fetch(s.origin + "/signup")).text();
     assert.match(landing, /href="\/dashboard#\/\?member=court-kings"/);
     assert.match(landing, /href="\/challenge-center"/);
     assert.match(landing, /href="\/hub"/);
