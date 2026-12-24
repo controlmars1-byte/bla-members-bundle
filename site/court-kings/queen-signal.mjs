@@ -12,30 +12,111 @@ const esc = val =>
   String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 /**
+ * Computes exact Last-10 threshold outcomes for a specific numeric line and side ('over' | 'under').
+ * Pushes (stat === line), voids/DNPs, and missing stats are excluded from the decided denominator.
+ */
+export function computeExactLineLastTen(logs = [], line, side = 'over') {
+  const threshold = Number(line);
+  if (!Array.isArray(logs)) {
+    return { total: 0, hits: 0, misses: 0, pushes: 0, voids: 0, missing: 0, decided: 0, hitRatePct: null };
+  }
+  if (!Number.isFinite(threshold) || threshold <= 0) {
+    return { total: 0, hits: 0, misses: 0, pushes: 0, voids: 0, missing: 0, decided: 0, hitRatePct: null };
+  }
+  const windowLogs = logs.slice(0, 10);
+  const isUnder = String(side || 'over').toLowerCase() === 'under';
+  let hits = 0;
+  let misses = 0;
+  let pushes = 0;
+  let voids = 0;
+  let missing = 0;
+  for (const g of windowLogs) {
+    if (g?.void === true || g?.didNotPlay === true || String(g?.outcome || '').toLowerCase() === 'void') {
+      voids += 1;
+      continue;
+    }
+    const stat = typeof g?.stat === 'number' && Number.isFinite(g.stat) ? g.stat : null;
+    if (stat === null) {
+      missing += 1;
+      continue;
+    }
+    if (Math.abs(stat - threshold) < 1e-9) {
+      pushes += 1;
+    } else if (isUnder ? stat < threshold : stat > threshold) {
+      hits += 1;
+    } else {
+      misses += 1;
+    }
+  }
+  const decided = hits + misses;
+  return {
+    total: windowLogs.length,
+    hits,
+    misses,
+    pushes,
+    voids,
+    missing,
+    decided,
+    hitRatePct: decided > 0 ? Math.round((hits / decided) * 1000) / 10 : null,
+  };
+}
+
+/**
  * Given a prop's opening/main Over line and verified posted Over alt-line candidates (e.g. from BALLDONTLIE),
  * returns the single posted alternate Over line (< mainLine) closest to a 30% reduction (0.70 * mainLine),
- * preserving its verified sportsbook odds. Never fabricates unposted lines or odds.
+ * preserving its verified sportsbook odds, quote provenance, and exact Last-10 counts.
+ * Fails closed on stale, unauthorized, mismatched, or unpriced offers; never interpolates unposted lines.
  */
-export function findClosestQueenAltLine(mainLine, candidates = []) {
+export function findClosestQueenAltLine(mainLine, candidates = [], context = {}) {
   const base = Number(mainLine);
   if (!Number.isFinite(base) || base <= 0 || !Array.isArray(candidates) || !candidates.length) return null;
+  if (context?.stale === true || context?.unauthorized === true) return null;
   const targetLine = Number((base * 0.7).toFixed(3));
+  const preferredVendor = context?.preferredVendor ? String(context.preferredVendor).trim().toLowerCase() : '';
+  const ctxMarket = context?.market ? normalizeCkMarket(context.market) : '';
+  const ctxEventId = context?.eventId ? String(context.eventId) : '';
+  const ctxPlayerId = context?.playerId ? String(context.playerId) : '';
+  const nowMs = Number.isFinite(Number(context?.nowMs)) ? Number(context.nowMs) : null;
+  const maxQuoteAgeMs = Number.isFinite(Number(context?.maxQuoteAgeMs)) && Number(context.maxQuoteAgeMs) > 0
+    ? Number(context.maxQuoteAgeMs)
+    : null;
+
   const byLine = new Map();
   for (const raw of candidates) {
     if (!raw || typeof raw !== 'object') continue;
+    if (raw.stale === true || raw.oddsStale === true || raw.unauthorized === true) continue;
+    if (nowMs !== null && maxQuoteAgeMs !== null && (raw.quotedAt || raw.updatedAt)) {
+      const qMs = Date.parse(raw.quotedAt || raw.updatedAt);
+      if (Number.isFinite(qMs) && nowMs - qMs > maxQuoteAgeMs) continue;
+    }
     if (raw.side && String(raw.side).toLowerCase() !== 'over') continue;
+    if (ctxMarket && raw.market && normalizeCkMarket(raw.market) !== ctxMarket) continue;
+    if (ctxEventId && raw.eventId && String(raw.eventId) !== ctxEventId) continue;
+    if (ctxPlayerId && raw.playerId && String(raw.playerId) !== ctxPlayerId) continue;
+
     const line = Math.round(Number(raw.line) * 10) / 10;
     const dec = Number(raw.decimalOdds);
     if (!Number.isFinite(line) || line <= 0 || line >= base - 1e-9) continue;
     if (!Number.isFinite(dec) || dec <= 1.001 || dec > 1000) continue;
+
+    const vendor = String(raw.vendor || raw.bookmaker || '').trim() || null;
+    const sameVendor = Boolean(preferredVendor && vendor && vendor.toLowerCase() === preferredVendor);
     const prev = byLine.get(line);
-    if (!prev || dec > prev.decimalOdds) {
+    if (!prev || (sameVendor && !prev.sameVendor) || (sameVendor === prev.sameVendor && dec > prev.decimalOdds)) {
       byLine.set(line, {
         line,
         decimalOdds: Math.round(dec * 100) / 100,
         americanOdds: raw.americanOdds || null,
-        bookmaker: raw.bookmaker || null,
+        bookmaker: raw.bookmaker || vendor,
+        vendor: vendor || raw.bookmaker || null,
         source: raw.source || 'BALLDONTLIE',
+        quoteId: raw.quoteId != null ? String(raw.quoteId) : null,
+        quotedAt: raw.quotedAt || raw.updatedAt || null,
+        eventId: raw.eventId != null ? String(raw.eventId) : (ctxEventId || null),
+        playerId: raw.playerId != null ? String(raw.playerId) : (ctxPlayerId || null),
+        market: raw.market ? normalizeCkMarket(raw.market) : (ctxMarket || null),
+        marketType: raw.marketType || null,
+        sameVendor,
       });
     }
   }
@@ -44,9 +125,11 @@ export function findClosestQueenAltLine(mainLine, candidates = []) {
     const da = Math.abs(a.line - targetLine);
     const db = Math.abs(b.line - targetLine);
     if (Math.abs(da - db) > 1e-9) return da - db;
+    if (a.sameVendor !== b.sameVendor) return a.sameVendor ? -1 : 1;
     return a.line - b.line || b.decimalOdds - a.decimalOdds;
   });
   const best = sorted[0];
+  const l10 = Array.isArray(context?.logs) ? computeExactLineLastTen(context.logs, best.line, 'over') : null;
   return {
     line: best.line,
     targetLine,
@@ -54,7 +137,16 @@ export function findClosestQueenAltLine(mainLine, candidates = []) {
     decimalOdds: best.decimalOdds,
     americanOdds: best.americanOdds,
     bookmaker: best.bookmaker,
+    vendor: best.vendor,
     source: best.source,
+    quoteId: best.quoteId,
+    quotedAt: best.quotedAt,
+    eventId: best.eventId,
+    playerId: best.playerId,
+    market: best.market,
+    side: 'over',
+    marketType: best.marketType,
+    ...(l10 ? { l10 } : {}),
   };
 }
 
