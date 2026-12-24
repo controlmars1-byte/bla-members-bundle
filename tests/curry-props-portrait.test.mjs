@@ -28,7 +28,7 @@ test('Curry uses exact normalized NBA identity in the three existing rankings su
 });
 
 test('leaves Austin, legacy portraits and all out-of-scope surfaces alone', () => {
-  for (const surface of ['',undefined,'expanded','leaderboard','watchlist','mylist','slip','global']) {
+  for (const surface of ['',undefined,'expanded','leaderboard','watchlist','mylist','slip','global', 'props-drawer', 'props-top50']) {
     assert.equal(curryPropsPortraitFor(curry,surface),null);
   }
   for (const surface of targets) {
@@ -38,7 +38,7 @@ test('leaves Austin, legacy portraits and all out-of-scope surfaces alone', () =
   }
   const board=readFileSync(new URL('../site/court-kings/board.js',import.meta.url),'utf8');
   assert.match(board,/austinPropsPortraitFor\(row, propsSurface\) \?\? curryPropsPortraitFor\(row, propsSurface\)/);
-  assert.match(board,/renderPlayerAvatar\(selected, 'cks-avatar-lg'\)/);
+  assert.match(board,/renderPlayerAvatar\(selected, 'cks-avatar-lg', 'props-drawer'\)/);
   assert.equal((board.match(/locallyQualifiedKing && r.isKingSignal === true \? CK_QUALIFIED_KING_MURAL/g)||[]).length,3);
 });
 
