@@ -547,10 +547,22 @@ test('Court Kings Bet Slip: preserves exact payout math on verified odds and fla
   assert.equal(leg2.oddsStatus, 'verified');
   assert.notEqual(buildSlipSelectionKey(leg1), buildSlipSelectionKey(leg2));
 
-  const verifiedSummary = computeSlipReviewSummary([leg1, leg2], 20);
-  assert.equal(verifiedSummary.allVerified, true);
-  assert.equal(verifiedSummary.combinedDecimalOdds, 3.53);
-  assert.equal(verifiedSummary.estimatedReturn, 70.6);
+  const singleSummary = computeSlipReviewSummary([leg1], 20);
+  assert.equal(singleSummary.allVerified, true);
+  assert.equal(singleSummary.combinedDecimalOdds, 1.91);
+  assert.equal(singleSummary.estimatedReturn, 38.2);
+
+  const unquotedMulti = computeSlipReviewSummary([leg1, leg2], 20);
+  assert.equal(unquotedMulti.allVerified, true);
+  assert.equal(unquotedMulti.combinedDecimalOdds, null, 'multi without verifiedCombinedQuote never multiplies single-leg prices');
+  assert.equal(unquotedMulti.combinedQuoteUnavailable, true);
+  assert.equal(unquotedMulti.estimatedReturn, null);
+
+  const quotedMulti = computeSlipReviewSummary([leg1, leg2], 20, { verifiedCombinedQuote: 3.53 });
+  assert.equal(quotedMulti.allVerified, true);
+  assert.equal(quotedMulti.combinedDecimalOdds, 3.53);
+  assert.equal(quotedMulti.combinedQuoteUnavailable, false);
+  assert.equal(quotedMulti.estimatedReturn, 70.6);
 
   const missingLeg = normalizeSlipItem({
     player: 'Jayson Tatum',
