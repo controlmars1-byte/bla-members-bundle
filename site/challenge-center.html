@@ -237,6 +237,26 @@
       font-size: 15px; border: 1px solid rgba(255,255,255,0.16);
     }
     [data-lb-board][hidden] { display: none !important; }
+
+    /* Compact Tiffany-only card layout preview; approved artwork is a separate layer. */
+    #tiffany-last-three .tiffany-compact-card { min-width: 0; }
+    #tiffany-last-three .tiffany-compact-summary {
+      box-sizing: border-box; display: grid; grid-template-rows: 16px 16px 16px;
+      gap: 2px; align-content: center; height: 68px; width: 100%;
+      padding: 5px 10px; border: 1px solid rgba(251,191,36,.25);
+      border-radius: 12px; background: rgba(2, 44, 34, .4); color: #fff;
+      font-size: 12px; line-height: 16px; cursor: pointer; list-style: none;
+    }
+    #tiffany-last-three .tiffany-compact-summary::-webkit-details-marker { display:none; }
+    #tiffany-last-three .tiffany-compact-summary > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #tiffany-last-three .tiffany-compact-head { display: flex; gap: 8px; align-items: center; font-weight: 800; }
+    #tiffany-last-three .tiffany-compact-head > :last-child { margin-inline-start: auto; }
+    #tiffany-last-three [data-compact-status="HIT"] { color:#6ee7b7; }
+    #tiffany-last-three [data-compact-status="MISS"] { color:#fca5a5; }
+    #tiffany-last-three [data-compact-status="PENDING"] { color:#fcd34d; }
+    #tiffany-last-three [data-compact-status="VOID"] { color:#d1d5db; }
+    #tiffany-last-three .tiffany-compact-card[open] > div { margin-top:4px; }
+    #tiffany-last-three .tiffany-compact-summary:focus-visible { outline: 2px solid #6ee7b7; outline-offset: 2px; }
   </style>
   <link rel="stylesheet" href="/gemini/street-arena.css" />
 </head>
@@ -420,7 +440,7 @@
     <section class="grid grid-cols-1 gap-4" data-ladder-panels>
       <article class="glass-card rounded-2xl p-4 ladder-last-three">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-white" data-days-title>AI Tiffany Rocket Ladder Props</h2>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-white" data-days-title>AI Tiffany Ladder Props</h2>
           <div role="group" aria-label="Ladder source" class="flex gap-1.5">
             <button type="button" data-days-source="tiffany" aria-pressed="true" class="px-3 py-2 rounded-xl text-[11px] font-black uppercase border border-emerald-400/40 text-emerald-200 aria-pressed:bg-emerald-500 aria-pressed:text-slate-950 [&[aria-pressed=true]]:bg-emerald-500 [&[aria-pressed=true]]:text-slate-950">Tiffany AI</button>
             <button type="button" data-days-source="member" aria-pressed="false" class="px-3 py-2 rounded-xl text-[11px] font-black uppercase border border-emerald-400/40 text-emerald-200 [&[aria-pressed=true]]:bg-emerald-500 [&[aria-pressed=true]]:text-slate-950">Member</button>

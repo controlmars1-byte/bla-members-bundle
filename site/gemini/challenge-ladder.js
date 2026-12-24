@@ -225,8 +225,8 @@
       renderCards(lastThreeEl, ladderDayCards(card.betHistory || card.resultedBets || [], Math.max(1, Math.min(10, Number(card.level) || 1)), card.displayName || "Member"), "No bets published for this member yet.");
       return;
     }
-    if (daysTitle) daysTitle.textContent = "AI Tiffany Rocket Ladder Props";
-    if (off) renderCards(lastThreeEl, tiffanyPropsCards(off, verified), "No published Ai_Tiffany ladder props yet.");
+    if (daysTitle) daysTitle.textContent = "AI Tiffany Ladder Props";
+    if (off) renderCards(lastThreeEl, tiffanyPropsCards(off, verified), "No published Ai_Tiffany ladder props yet.", true);
   }
   for (const tab of daysTabs) tab.addEventListener("click", () => {
     daysSource = tab.dataset.daysSource === "member" ? "member" : "tiffany";
@@ -265,9 +265,42 @@
     </div>`;
   }
 
-  function renderCards(el, cards, empty) {
+  // Layout-only preview, awaiting owner-approved art. The original complete
+  // card is always retained in the native, keyboard-accessible disclosure.
+  const compactMarketNames = Object.freeze({
+    points:"PTS", rebounds:"REB", assists:"AST", steals:"STL", blocks:"BLK",
+    "points + rebounds + assists":"PRA", "points + rebounds":"PR",
+    "points + assists":"PA", "rebounds + assists":"RA", "double-double":"DD",
+    "made two-pointers":"2PM", "made three-pointers":"3PM", "three-pointers made":"3PM",
+  });
+  function compactLegText(leg) {
+    const name = String(leg.player || "").trim().split(/\s+/);
+    const player = name.length > 1 ? `${[...name[0]][0]}. ${name.slice(1).join(" ")}` : name[0];
+    const line = String(leg.line ?? "").replace(/^over\s+/i, "O").replace(/^under\s+/i, "U").replace(/^(O|U)(\d+(?:\.\d+)?)\s*\(\d+\+\)$/i, "$1$2");
+    const rawMarket = String(leg.market || "");
+    const market = compactMarketNames[rawMarket.toLowerCase()] || rawMarket;
+    return [player, line, market].filter(Boolean).join(" · ");
+  }
+  function compactTiffanyCardHtml(card, expanded) {
+    const verified = card.verifiedBoxScore === daySixBox;
+    const outcome = verified ? "HIT" : outcomeOf(card);
+    const displayed = outcome === "LOST" ? "MISS" : outcome;
+    const legs = (card.legs || []).map(compactLegText);
+    const content = legs.length ? legs : [(card.labels || []).join(" + ") || (card.placeholder ? card.note : "View published details")];
+    const description = (card.legs || []).map(leg => [leg.player, leg.line, leg.market].filter(Boolean).join(" · ")).join("; ") || content.join("; ");
+    return `<details class="tiffany-compact-card" data-compact-day="${esc(card.day || "")}"${expanded ? " open" : ""}>
+      <summary class="tiffany-compact-summary" aria-label="${esc(`Day ${card.day || "—"} · ${displayed}${verified ? " · box score only" : ""}. ${description}. Toggle full details.`)}">
+        <span class="tiffany-compact-head"><span>Day ${esc(card.day || "—")}</span><span class="tiffany-compact-status" data-compact-status="${esc(displayed)}">${esc(displayed)}${verified ? " · result only" : ""}</span><span aria-hidden="true">⌄</span></span>
+        <span title="${esc(content[0] || "")}">${esc(content[0] || "")}</span>
+        <span title="${esc(content.slice(1).join(" + "))}">${esc(content.slice(1).join(" + "))}</span>
+      </summary>
+      ${cardHtml(card)}
+    </details>`;
+  }
+  function renderCards(el, cards, empty, compactTiffany = false) {
     if (!el) return;
-    el.innerHTML = cards && cards.length ? cards.map(cardHtml).join("") : `<p class="text-white">${esc(empty)}</p>`;
+    const openDays = new Set(Array.from(el.querySelectorAll?.("details.tiffany-compact-card[open]") || [], item => item.dataset.compactDay));
+    el.innerHTML = cards && cards.length ? cards.map(card => compactTiffany ? compactTiffanyCardHtml(card, openDays.has(String(card.day || ""))) : cardHtml(card)).join("") : `<p class="text-white">${esc(empty)}</p>`;
   }
 
   async function json(url, method, body) {

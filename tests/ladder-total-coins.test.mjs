@@ -83,7 +83,7 @@ test("challenge center total coins bind to the signed-in account bankroll", () =
   assert.match(ladderJs, /paintLadderTotalCoins\(false\)/);
   assert.match(centerJs, /refreshAccountCoins/);
   assert.match(centerJs, /state\.bankroll/);
-  assert.match(html, /AI Tiffany Rocket Ladder Props/);
+  assert.match(html, /AI Tiffany Ladder Props/);
   assert.match(html, /Walker Kessler|challenge-ladder\.js/);
 });
 
@@ -141,7 +141,7 @@ test("a signed-in member who starts with 500 coins has a 500 account bankroll, n
     assert.doesNotMatch(page, /7,220/);
     assert.doesNotMatch(page, /7220/);
     assert.match(page, /id="header-balance"/);
-    assert.match(page, /AI Tiffany Rocket Ladder Props/);
+    assert.match(page, /AI Tiffany Ladder Props/);
   } finally {
     await s.stop();
   }
