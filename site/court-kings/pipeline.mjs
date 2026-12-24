@@ -1858,5 +1858,8 @@ export function createCourtKingsSlateService({
     };
   }
 
-  return { buildSlate, getExternalSlate };
+  // The last verified roster already in memory, or nothing. Never fetches.
+  const cachedRosterRows = () => (cachedRosters?.byId instanceof Map ? [...cachedRosters.byId.values()] : []);
+
+  return { buildSlate, getExternalSlate, cachedRosterRows };
 }
