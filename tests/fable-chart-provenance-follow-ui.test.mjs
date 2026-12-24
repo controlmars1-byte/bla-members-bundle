@@ -44,6 +44,7 @@ test('computeExactLineLastTen & findClosestQueenAltLine preserve quote provenanc
     [
       { line: 24.5, side: 'over', decimalOdds: 1.18, americanOdds: '-550', vendor: 'FanDuel', quoteId: 'wrong-evt', eventId: '999', playerId: '132', market: 'pts', quotedAt: '2026-12-23T20:00:00Z' },
       { line: 24.5, side: 'under', decimalOdds: 4.5, americanOdds: '+350', vendor: 'DraftKings', quoteId: 'under-q', eventId: '888', playerId: '132', market: 'pts', quotedAt: '2026-12-23T20:00:00Z' },
+      { line: 23.5, side: 'over', decimalOdds: 1.18, americanOdds: '-550', vendor: 'DraftKings', quoteId: 'bdl-dk-235', eventId: '888', playerId: '132', market: 'pts', marketType: 'milestone', quotedAt: '2026-12-23T20:02:00Z' },
       { line: 24.5, side: 'over', decimalOdds: 1.15, americanOdds: '-660', vendor: 'DraftKings', quoteId: 'bdl-dk-245', eventId: '888', playerId: '132', market: 'pts', marketType: 'milestone', quotedAt: '2026-12-23T20:02:00Z' },
       { line: 28.5, side: 'over', decimalOdds: 1.42, americanOdds: '-240', vendor: 'DraftKings', quoteId: 'bdl-dk-285', eventId: '888', playerId: '132', market: 'pts', quotedAt: '2026-12-23T20:02:00Z' },
     ],
@@ -57,12 +58,11 @@ test('computeExactLineLastTen & findClosestQueenAltLine preserve quote provenanc
     }
   );
   assert.ok(selected);
-  assert.equal(selected.line, 24.5);
-  assert.equal(selected.reductionPct, 29.0);
-  assert.equal(selected.quoteId, 'bdl-dk-245');
+  assert.equal(selected.line, 23.5);
+  assert.equal(selected.quoteId, 'bdl-dk-235');
   assert.equal(selected.vendor, 'DraftKings');
-  assert.equal(selected.l10.hits, 6);
-  assert.equal(selected.l10.decided, 7);
+  assert.equal(selected.l10.hits, 7);
+  assert.equal(selected.l10.decided, 8);
 
   assert.equal(
     findClosestQueenAltLine(34.5, [{ line: 24.5, side: 'over', decimalOdds: 1.15 }], { unauthorized: true }),

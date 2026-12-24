@@ -96,9 +96,10 @@ test('pipeline ingests BALLDONTLIE milestone & over_under alt lines alongside ES
         ok: true,
         json: async () => ({
           data: [
-            // 28.5 * 0.70 = 19.95 -> milestone "20" (20+ = Over 19.5) is 0.45 away!
+            // 28.5 * 0.70 = 19.95 -> milestone "20" (20+ = Over 19.5) hits 0/5 round threshold -> steps down to 19 (19+ = Over 18.5)
             { player_id: 132, prop_type: 'points', line_value: '25', vendor: 'FanDuel', market: { type: 'milestone', odds: -210 } },
             { player_id: 132, prop_type: 'points', line_value: '20', vendor: 'FanDuel', market: { type: 'milestone', odds: -420 } },
+            { player_id: 132, prop_type: 'points', line_value: '19', vendor: 'FanDuel', market: { type: 'milestone', odds: -460 } },
             { player_id: 132, prop_type: 'points', line_value: '15', vendor: 'FanDuel', market: { type: 'milestone', odds: -1100 } },
           ],
         }),
@@ -116,8 +117,8 @@ test('pipeline ingests BALLDONTLIE milestone & over_under alt lines alongside ES
   const overProps = slate.props.filter(p => p.side === 'over');
   assert.equal(overProps.length, 1, 'keeps single main Over row on board');
   assert.ok(overProps[0].queenAltLine, 'attaches verified ~30% BDL alt line');
-  assert.equal(overProps[0].queenAltLine.line, 19.5);
-  assert.equal(overProps[0].queenAltLine.americanOdds, '-420');
+  assert.equal(overProps[0].queenAltLine.line, 18.5);
+  assert.equal(overProps[0].queenAltLine.americanOdds, '-460');
   assert.equal(overProps[0].queenAltLine.bookmaker, 'FanDuel');
 });
 
