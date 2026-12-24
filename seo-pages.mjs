@@ -77,7 +77,7 @@ ${GA_TAG}
 <meta name="robots" content="index,follow,max-snippet:-1">
 ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>` : ""}
 <style>${CSS}</style></head><body>
-<header class="top"><div><b>COURT KINGZ</b><a href="/">Home</a><a href="/nba/players">NBA player stats</a><a href="/leaderboard">Leaderboard</a><a href="/nba-last-10-hit-rate-guide.html">Hit-rate guide</a></div></header>
+<header class="top"><div><b>COURT KINGZ</b><a href="/">Home</a><a href="/nba/players">NBA player stats</a><a href="/nba-props-guides-faq.html">Guides &amp; FAQ</a><a href="/nba-last-10-hit-rate-guide.html">Hit-rate guide</a></div></header>
 <main>${body}</main>
 <script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a");if(!a)return;var t=a.classList.contains("cta")?"cta_click":(/^\/nba\/player\//.test(a.getAttribute("href")||"")?"player_page_click":"");if(t){window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:t,link_url:a.getAttribute("href"),page_path:location.pathname});}});</script></body></html>`;
 }
@@ -124,7 +124,7 @@ ${Number.isFinite(p.FG3_PCT) ? `<tr><td>3-point %</td><td>${fmt(p.FG3_PCT * 100)
 </tbody></table></div>
 <h2>Recent form</h2>${l10}${l5}
 <h2>How to use these numbers</h2>
-<p>Season averages show a player's typical output; the last-10 and last-5 figures show whether recent games are running above or below that. Compare them with the thresholds you follow, and check minutes and role changes before drawing conclusions. Past results do not predict future games. Read our <a href="/nba-last-10-hit-rate-guide.html">last-10 hit-rate guide</a> and <a href="/nba-rebound-props-guide.html">rebound research guide</a>.</p>
+<p>Season averages show a player's typical output; the last-10 and last-5 figures show whether recent games are running above or below that. Compare them with the thresholds you follow, and check minutes and role changes before drawing conclusions. Past results do not predict future games. Read our <a href="/nba-last-10-hit-rate-guide.html">last-10 hit-rate guide</a> and our guides to <a href="/nba-points-props-guide.html">points</a>, <a href="/nba-rebound-props-guide.html">rebounds</a> and <a href="/nba-assist-props-guide.html">assists</a>.</p>
 <div class="card"><strong>Play the free Court Kingz ladder challenge</strong><p class="small">Climb ten levels using virtual play coins. Coins are play-only: they cannot be bought, sold or cashed out and have no real-world value.</p><a class="cta" href="/challenge-center">Start the ladder challenge</a></div>
 ${more}
 <p class="small">Source: official NBA.com ${esc(season)} regular-season statistics${updated ? `, refreshed ${esc(updated.slice(0, 10))}` : ""}. This page is general information, not betting advice.</p>`;
@@ -158,13 +158,19 @@ export function renderIndexPage(players, stats) {
   });
 }
 
+// Only pages guests can read. /challenge-center and /leaderboard serve a noindex
+// members-only page to guests (and to Google), so they stay out of the sitemap.
 const STATIC_URLS = [
   ["/", "daily", "1.0"],
-  ["/challenge-center", "daily", "0.8"],
-  ["/leaderboard", "daily", "0.7"],
   ["/nba/players", "daily", "0.8"],
+  ["/nba-props-guides-faq.html", "monthly", "0.7"],
+  ["/what-is-an-nba-player-prop.html", "monthly", "0.5"],
+  ["/nba-points-props-guide.html", "monthly", "0.5"],
   ["/nba-rebound-props-guide.html", "monthly", "0.5"],
+  ["/nba-assist-props-guide.html", "monthly", "0.5"],
+  ["/nba-steals-blocks-props-guide.html", "monthly", "0.5"],
   ["/nba-last-10-hit-rate-guide.html", "monthly", "0.5"],
+  ["/nba-ladder-challenge-guide.html", "monthly", "0.5"],
 ];
 
 export function renderSitemap(players, stats) {

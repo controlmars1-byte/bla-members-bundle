@@ -548,7 +548,7 @@ test("landing AI bet-prep section explains Grok, ChatGPT, Dot, and Claude, with 
   assert.match(html, /Level 10 Target/);
   assert.match(html, /10,000 Coins/);
   assert.match(html, /Use Bot/);
-  assert.match(html, /Turn 10,000 Coins into Dollars/);
+  assert.match(html, /Climb to 10,000 Coins/);
   assert.doesNotMatch(html, />Progression</);
   assert.doesNotMatch(html, /Turn 10,000 coins into real money/);
 });

@@ -220,6 +220,9 @@ function renderPlayerAvatar(row, sizeClass = '', propsSurface = '') {
 const CK_KING_CROWN_SVG = '<svg class="cks-king-crown" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11 2h2v2h2v2h-2v2.6l3.4 4L22 9l-2.6 9H4.6L2 9l5.6 3.6 3.4-4V6H9V4h2V2zM5 20h14v2H5v-2z"/></svg>';
 const CK_KING_SIGNAL_BADGE = `<span class="cks-king-badge">${CK_KING_CROWN_SVG} King Signal</span>`;
 const CK_QUALIFIED_KING_MURAL = `<img class="cks-qualified-king-mural" src="/court-kings/luka-king-signal.458ff037.webp" alt="King Signal" width="1024" height="1024" loading="lazy" decoding="async">`;
+function withQualifiedKingPortrait(avatar, mural) {
+  return mural ? `<span class="cks-avatar-with-king">${avatar}${mural}</span>` : avatar;
+}
 const CK_CROWN_SVG = '<svg class="cks-crown-ico" viewBox="0 0 64 44" aria-hidden="true" focusable="false"><path fill="currentColor" d="M32 2c3 5 6 7 6 13 0 3-2 5-6 7-4-2-6-4-6-7 0-6 3-8 6-13zM6 8c5 3 9 7 9 13 0 2-1 4-3 5l-5-4c-2-3-2-9-1-14zm52 0c1 5 1 11-1 14l-5 4c-2-1-3-3-3-5 0-6 4-10 9-13zM8 30l8-5 8 5 8-8 8 8 8-5 8 5-3 10H11L8 30zm5 12h38v2H13v-2z"/><circle cx="20" cy="37" r="2" fill="#0b1a12"/><circle cx="32" cy="37" r="2.6" fill="#0b1a12"/><circle cx="44" cy="37" r="2" fill="#0b1a12"/></svg>';
 async function apiJson(path, method = 'GET', payload = undefined) {
   const opts = {
@@ -1568,10 +1571,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <!-- 1–3. Headshot, Name, Team vs Opponent, Game Date & Local Time -->
         <div class="cks-bcard-head">
           <div class="cks-player-cell">
-            ${renderPlayerAvatar(r, 'cks-avatar-lg', state.view === 'rankings' ? 'beginner-card' : '')}
+            ${withQualifiedKingPortrait(renderPlayerAvatar(r, 'cks-avatar-lg', state.view === 'rankings' ? 'beginner-card' : ''), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
             <div>
               <div class="cks-player-name">
-                ${locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : ''}
                 <span>${esc(r.player)}</span>
                 ${r.questionable ? '<span class="cks-q-badge" title="Questionable on injury report">Questionable</span>' : ''}
               </div>
@@ -1818,7 +1820,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const last10BoxHtml = `
       <div class="cks-card-box cks-breakdown-last10" data-testid="ck-breakdown-last10-first">
         <div class="cks-card-head">
-          <span>${isBeginner ? 'Last 10 games played' : 'Last 10 appearances'}</span>
+          <span>Last Ten</span>
           <span data-testid="ck-l10-active-hitrate">${
             logDecisions
               ? `${logHits}/${logDecisions} hit (${Math.round((100 * logHits) / logDecisions)}%)`
@@ -3368,10 +3370,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </td>
         <td>
           <div class="cks-player-cell">
-            ${renderPlayerAvatar(r, '', state.view === 'rankings' ? 'pro-desktop-row' : '')}
+            ${withQualifiedKingPortrait(renderPlayerAvatar(r, '', state.view === 'rankings' ? 'pro-desktop-row' : ''), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
             <div>
               <div class="cks-player-name">
-                ${locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : ''}
                 <span>${`<button type="button" class="cks-pro-name-link" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button>`}</span>
                 <small class="cks-neu">${esc(teamCityName(r.team))}</small>
                 ${r.isPinnedTopGroup ? `<span class="cks-top-pin-tag" title="${esc((r.topGroup?.passedChecks || []).join(' + '))}">${CK_CROWN_SVG} Elite Props</span>` : ''}
@@ -3428,10 +3429,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ` : ''}
         <div class="cks-mcard-top">
           <div class="cks-player-cell">
-            ${renderPlayerAvatar(r, '', state.view === 'rankings' ? 'pro-mobile-card' : '')}
+            ${withQualifiedKingPortrait(renderPlayerAvatar(r, '', state.view === 'rankings' ? 'pro-mobile-card' : ''), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
             <div>
               <div class="cks-player-name">
-                ${locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : ''}
                 <span>${esc(r.player)}</span>
                 ${r.questionable ? '<span class="cks-q-badge">Q</span>' : ''}
                 ${r.coinEligible ? '<span class="cks-coin-tag">Coins</span>' : ''}

@@ -17,7 +17,11 @@ test('Shot Zones points badge is enlarged with outlined graffiti and keeps seman
   assert.match(css, /\.cks-graffiti-sz-pts \{\s*font-size: clamp\(1\.4rem, 5\.4vw, 1\.9rem\) !important;/);
   assert.match(css, /\.cks-graffiti-sz-pts\.cks-pos \{/);
   assert.match(css, /\.cks-graffiti-sz-pts\.cks-neg \{/);
-  assert.match(css, /-webkit-text-stroke: 1\.4px #07130f;/);
+  assert.match(css, /-webkit-text-stroke: 0\.35px #07130f;/);
+  assert.match(css, /-webkit-text-fill-color: currentColor !important;/);
+  assert.match(css, /cks-graffiti-sz-pts\.cks-pos \{\s*color: #a8ffd2 !important/);
+  assert.match(css, /cks-graffiti-sz-pts\.cks-neg \{\s*color: #ffaaa0 !important/);
+  assert.match(css, /cks-graffiti-sz-pts\.cks-neu \{\s*color: #ffe3a0 !important/);
 });
 
 test('six zone selectors stay compact and keep the selected and tap states', () => {

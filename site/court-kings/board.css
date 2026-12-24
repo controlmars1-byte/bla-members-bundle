@@ -7116,26 +7116,6 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
   }
 }
 
-/* Existing qualified King Signal cards only; artwork is decorative, not a new control. */
-.cks-root :is(article.cks-bcard, article.cks-mcard) .cks-qualified-king-mural {
-  display: block;
-  flex: 0 0 100%;
-  width: min(100%, 210px);
-  height: auto;
-  max-width: 100%;
-  margin: -10% auto -5%;
-  pointer-events: none;
-}
-.cks-root tr.cks-row .cks-qualified-king-mural {
-  display: inline-block;
-  flex: none;
-  width: 52px;
-  height: 52px;
-  max-width: 100%;
-  object-fit: contain;
-  pointer-events: none;
-}
-
 /* Native Top Prop Results Finals Tracker; styles stay in this Scorecard view. */
 .cks-scorecard.cks-neon-scorecard {
   max-width: 56rem;
@@ -7216,6 +7196,21 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
 }
 .cks-neon-scorecard .cks-neon-signal[data-signal="Rebound"] strong,
 .cks-neon-scorecard .cks-neon-signal[data-signal="Steal"] strong {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* Extend the same accessible logo-only treatment to the three remaining Signal Results tiles. */
+.cks-neon-scorecard .cks-neon-signal-btn:is([data-signal="King"],[data-signal="Queen"],[data-signal="Block"]) {
+  grid-template-columns: minmax(114px, 40.8%) minmax(0, 1fr);
+}
+.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Block"]) .cks-neon-signal-row {
+  grid-template-columns: minmax(102px, 42%) minmax(0, 1fr);
+}
+.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Block"]) img {
+  max-height: 134.4px;
+}
+.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Block"]) strong {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
 }
@@ -7374,35 +7369,23 @@ html body :is(.cks-root, .cks-filters-portal) .cks-mcard .cks-mobile-heat-row > 
     inset 0 1px 2px rgba(255, 255, 255, 0.35);
 }
 
-/* Anchor the original King graphic to its actual sibling portrait only in desktop Pro. */
-@media (min-width: 761px) {
-  @supports (anchor-scope: --cks-pro-king-portrait) and (left: anchor(center)) {
-    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-cell:has(.cks-player-name > .cks-qualified-king-mural) {
-      position: relative;
-      anchor-scope: --cks-pro-king-portrait;
-      min-block-size: 128px;
-    }
-    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-cell:has(.cks-player-name > .cks-qualified-king-mural) > .cks-avatar {
-      anchor-name: --cks-pro-king-portrait;
-    }
-    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-name:has(> .cks-qualified-king-mural)::before {
-      content: "";
-      display: inline-block;
-      flex: none;
-      width: 52px;
-      height: 52px;
-      pointer-events: none;
-    }
-    html.ck-auth-on[data-ck-mode="pro"] .cks-root tr.cks-row .cks-player-name > .cks-qualified-king-mural {
-      position: absolute;
-      position-anchor: --cks-pro-king-portrait;
-      inset: auto;
-      left: anchor(center);
-      top: calc(anchor(bottom) - 11.23px);
-      transform: translateX(-50%);
-      z-index: 1;
-    }
-  }
+/* Anchor the original King graphic using the actual portrait wrapper: no browser-specific CSS anchors. */
+.cks-root :is(article.cks-bcard, article.cks-mcard, tr.cks-row) .cks-player-cell > .cks-avatar-with-king {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+.cks-root :is(article.cks-bcard, article.cks-mcard, tr.cks-row) .cks-avatar-with-king > .cks-qualified-king-mural {
+  display: block;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  max-width: 100%;
+  object-fit: contain;
+  margin: -7px 0 0;
+  pointer-events: none;
 }
 
 /* ─── 3D Graffiti Shot Zones Stage (Exact Gemini Court + Dynamic 1-30 Rank Glyphs) ─── */
@@ -7668,17 +7651,25 @@ html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzon
   line-height: 1.1;
   padding: 3px 14px;
   letter-spacing: 0.02em;
-  -webkit-text-stroke: 1.4px #07130f;
+  /* Keep the live glyph opaque in the mobile drawer and all appearance modes.
+     Restrained edge/glow prevents a dark stroke and bloom from swallowing its fill. */
+  -webkit-text-stroke: 0.35px #07130f;
+  -webkit-text-fill-color: currentColor !important;
   paint-order: stroke fill;
+  opacity: 1;
+  background: #102a23;
 }
-html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-sz-pts.cks-pos {
-  text-shadow: 0 0 6px rgba(101, 247, 178, 0.95), 0 0 16px rgba(101, 247, 178, 0.7), 0 3px 0 #04150e !important;
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones .cks-graffiti-sz-pts.cks-pos {
+  color: #a8ffd2 !important;
+  text-shadow: 0 1px 1px #04150e, 0 0 6px rgba(101, 247, 178, 0.48) !important;
 }
-html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-sz-pts.cks-neg {
-  text-shadow: 0 0 6px rgba(255, 92, 77, 0.95), 0 0 16px rgba(255, 92, 77, 0.7), 0 3px 0 #260807 !important;
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones .cks-graffiti-sz-pts.cks-neg {
+  color: #ffaaa0 !important;
+  text-shadow: 0 1px 1px #260807, 0 0 6px rgba(255, 92, 77, 0.42) !important;
 }
-html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-sz-pts.cks-neu {
-  text-shadow: 0 0 6px rgba(255, 216, 132, 0.9), 0 0 14px rgba(255, 216, 132, 0.6), 0 3px 0 #1f1605 !important;
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones .cks-graffiti-sz-pts.cks-neu {
+  color: #ffe3a0 !important;
+  text-shadow: 0 1px 1px #1f1605, 0 0 6px rgba(255, 216, 132, 0.42) !important;
 }
 
 /* #04 · Active-zone defence readout: stronger graffiti glow, same layout */

@@ -43,10 +43,11 @@ test('Challenge Center reconciles Level 7 display progression and dynamic Play C
     assert.equal(memberHud.profit, expProfit);
   }
 
-  // Challenge Center HTML places 3D basketball on Level 7 pedestal when verifiedDaySix holds
+  // Next-up Level 7 label remains; ball stays on last verified Court 6.
   const html = readFileSync(new URL('../site/challenge-center.html', import.meta.url), 'utf8');
   assert.match(html, /officialVerifiedLevel7 = Boolean\(window\.CKLadderHud && typeof window\.CKLadderHud\.verifiedDaySix === 'function'/);
-  assert.match(html, /if \(officialVerifiedLevel7\) \{\s*currentLevel = 7;\s*hudOfficialLevel = 7;\s*\}/);
+  assert.match(html, /if \(officialVerifiedLevel7\) \{\s*hudOfficialLevel = 7;\s*\}/);
+  assert.match(html, /lastGreenCourt = window\.CKLadderHud\.lastVerifiedCourt\(official\);\s*currentLevel = Math\.max\(1, lastGreenCourt\);/);
   assert.match(html, /Math\.max\(Number\(myFollowEntry\.currentLevel\) \|\| 0, 7\)/);
 });
 
