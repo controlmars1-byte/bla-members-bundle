@@ -8101,3 +8101,14 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
 
 /* Selectable chart thresholds only; keep decorative lines noninteractive. */
 html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal button.cks-l10-line[data-act="pick-chart-line"] { pointer-events: auto; }
+/* Approved Props toolbar: compact desktop search, full-width phone input, three adjacent actions. */
+.cks-search-filter-row {display:flex; position:relative; min-width:0; flex:0 1 320px;}
+.cks-search-filter-row > .cks-search-wrap {position:relative; inset:auto; transform:none; width:100%; max-width:320px; min-width:0;}
+.cks-top-mode-tools {display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:flex-start;}
+@media (max-width:760px) {
+  html body .cks-topbar .cks-search-filter-row {width:100%; display:flex; flex:1 1 100%;}
+  html body .cks-topbar .cks-search-filter-row > .cks-search-wrap {width:100%; max-width:none; display:flex; flex:1 1 100%;}
+  html body .cks-topbar .cks-top-right-tools {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap:5px;}
+  html body .cks-topbar .cks-top-right-tools > button {min-width:0; width:100%; padding-inline:4px; white-space:normal; line-height:1.1; min-height:44px;}
+  html body .cks-topbar .cks-top-mode-tools {margin:0 0 8px; justify-content:flex-start;}
+}

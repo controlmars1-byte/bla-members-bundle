@@ -774,13 +774,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     <div class="cks-topbar-head">
       <div class="cks-top-actions">
         <div class="cks-search-filter-row">
-          <button
-            type="button"
-            class="cks-btn cks-top-filters-btn"
-            data-act="open-filters"
-            data-role="top-filters-btn"
-            data-testid="ck-top-filters-btn"
-          >Filters</button>
           <div class="cks-search-wrap">
             <input
               type="search"
@@ -800,7 +793,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             data-testid="ck-open-scorecard-btn"
             title="View top-prop results"
             aria-label="top-prop results"
-          >top-prop results</button>
+          >Top Prop Results</button>
           <button
             type="button"
             class="cks-btn cks-btn-sm"
@@ -809,14 +802,16 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             data-role="top-leaders-btn"
             data-testid="ck-top-leaders-btn"
             title="The 50 highest scorers this season."
-          >Top 50 scorers</button>
+          >Top 50 Scorers</button>
           <button
             type="button"
-            class="cks-btn cks-btn-sm"
-            data-act="toggle-slip"
-            data-role="top-slip-btn"
-            data-testid="ck-board-slip-btn"
-          >Bet Slip (0)</button>
+            class="cks-btn cks-top-filters-btn"
+            data-act="open-filters"
+            data-role="top-filters-btn"
+            data-testid="ck-top-filters-btn"
+          >Filters</button>
+        </div>
+        <div class="cks-top-mode-tools">
           <div class="ckx-mode-switch" role="group" aria-label="Court Kings experience mode" data-testid="ck-board-mode-switch">
             <button type="button" class="ckx-mode-btn" data-act="set-mode" data-mode="beginner">Beginner</button>
             <button type="button" class="ckx-mode-btn" data-act="set-mode" data-mode="pro">Pro</button>
@@ -3616,15 +3611,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       topLeadersBtn.classList.toggle('is-active', state.ps.leaderboard === 'PTS');
       topLeadersBtn.setAttribute('aria-pressed', String(state.ps.leaderboard === 'PTS'));
     }
-    const topSlipBtn = headerEl.querySelector('[data-role="top-slip-btn"]');
-    if (topSlipBtn) {
-      const slipState = slipCtrl.getState();
-      topSlipBtn.textContent = `Bet Slip (${slipState.items.length})`;
-      topSlipBtn.classList.toggle('is-active', Boolean(slipState.open));
-    }
     const searchInput = headerEl.querySelector('[data-act="search"]');
     if (searchInput) {
-      searchInput.placeholder = isBeginner ? 'Search any player or NBA team…' : 'Search players or teams…';
+      searchInput.placeholder = 'Search Players';
       if (document.activeElement !== searchInput && searchInput.value !== state.q) {
         searchInput.value = state.q;
       }
