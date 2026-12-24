@@ -74,11 +74,11 @@ export async function commitIntegratedVirtualSlip(request,context){
       if(ladderAction==='fresh'){
         need(expectedSlotVersion===0&&!existing&&slots.length<5,'Slot already occupied');
         ladderMinor=ladderEntryCoins*100;
-        stage={slot,entryId:makeId(),version:1,stage:1,action:'fresh',stakeMinor:ladderMinor,escrowMinor:ladderMinor,status:'pending',legs:quote.legs,decimalOdds};
+        stage={slot,entryId:makeId(),version:1,stage:1,action:'fresh',stakeMinor:ladderMinor,escrowMinor:ladderMinor,initialInvestedMinor:ladderMinor,settledBalanceMinor:ladderMinor,netPrincipalAdjustmentMinor:0,lastCompletedLevel:0,historyComplete:true,settledStages:[],settledAttempts:[],complete:false,status:'pending',legs:quote.legs,decimalOdds,combinedQuoteId,pending:{stage:1,status:'PENDING',quoteId:combinedQuoteId??quote.legs[0].quoteId,quoteVerified:true,decimalOdds,stakeMinor:ladderMinor}};
         slots.push(stage);
       }else{
-        need(existing&&existing.version===expectedSlotVersion&&existing.status==='ready'&&existing.stage>=1&&existing.stage<10&&integer(existing.escrowMinor)&&existing.escrowMinor>0,'Running slot not eligible to advance');
-        stage={...existing,version:existing.version+1,stage:existing.stage+1,action:'stage',stakeMinor:existing.escrowMinor,status:'pending',legs:quote.legs,decimalOdds};
+        need(existing&&existing.version===expectedSlotVersion&&existing.status==='ready'&&Number.isInteger(existing.lastCompletedLevel)&&existing.lastCompletedLevel>=0&&existing.lastCompletedLevel<10&&integer(existing.escrowMinor)&&existing.escrowMinor>0,'Running slot not eligible to advance');
+        stage={...existing,version:existing.version+1,stage:existing.lastCompletedLevel+1,action:'stage',stakeMinor:existing.escrowMinor,status:'pending',legs:quote.legs,decimalOdds,combinedQuoteId,pending:{stage:existing.lastCompletedLevel+1,status:'PENDING',quoteId:combinedQuoteId??quote.legs[0].quoteId,quoteVerified:true,decimalOdds,stakeMinor:existing.escrowMinor}};
         slots[slots.indexOf(existing)]=stage;
       }
       need(ladderMinor===expectedLadderDebitMinor,'Ladder stake changed');

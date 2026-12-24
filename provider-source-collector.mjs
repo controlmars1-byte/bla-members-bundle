@@ -60,6 +60,15 @@ async function allPages(readBdlPage,path,params,maxPages){
   }
   return fail(path,'page-limit');
 }
+async function oneOddsResponse(readBdlPage,gameId){
+  // Official BALLDONTLIE player-props endpoint returns all props; it is
+  // not cursor-paginated. Never require fabricated next_cursor metadata.
+  let r;try{r=await readBdlPage('/v2/odds/player_props',[['game_id',gameId]])}catch{return fail('/v2/odds/player_props','request-failed')}
+  const status=Number(r?.status);
+  if(r?.ok!==true||status!==200)return fail('/v2/odds/player_props',Number.isInteger(status)?'http-'+status:'request-failed');
+  if(!Array.isArray(r.json?.data)||r.json?.meta?.next_cursor!=null)return fail('/v2/odds/player_props','incomplete-odds-response');
+  return {ok:true,rows:r.json.data};
+}
 function officialRows(raw){
   const games=raw?.scoreboard?.games;
   if(!Array.isArray(games)||!games.length)return null;
@@ -90,7 +99,7 @@ export async function collectExistingProviderSnapshot({readBdlPage,readOfficialS
   if(gameIds.length>16||gameIds.some(x=>!/^\d+$/.test(x)||!one(games.rows,g=>String(g?.id)===x)))return fail('provider-games','identity-unavailable');
   const props=[];
   for(const gameId of gameIds){
-    const odds=await allPages(readBdlPage,'/v2/odds/player_props',[['game_id',gameId]],10);
+    const odds=await oneOddsResponse(readBdlPage,gameId);
     if(!odds.ok)return odds;
     if(odds.rows.some(r=>String(r?.game_id)!==gameId))return fail('provider-odds','game-mismatch');
     props.push(...odds.rows);

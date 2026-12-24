@@ -43,7 +43,7 @@ test('isolated PG: Both commits two distinct debits once; full rollback; slot es
     const slots=await read('ladder/slots/'+uid);
     // Fixture represents a separately confirmed settled slot escrow and readiness;
     // no result synthesized by this transaction.
-    slots[0]={...slots[0],status:'ready',escrowMinor:7500};
+    slots[0]={...slots[0],status:'ready',escrowMinor:7500,lastCompletedLevel:1};
     await put('ladder/slots/'+uid,slots);
     const next={...req,destination:'ladder',expectedVersion:1,expectedSlotVersion:1,idempotencyKey:'stage',proMode:null,units:null,expectedProDebitMinor:0,ladderAction:'stage',ladderEntryCoins:null,expectedLadderDebitMinor:0};
     const roll=await go(next);assert.equal(roll.acknowledgedDebitCoins,0);assert.equal(roll.debits.ladderTxId,null);assert.equal(roll.stage.stakeMinor,7500);assert.equal(roll.stage.stage,2);

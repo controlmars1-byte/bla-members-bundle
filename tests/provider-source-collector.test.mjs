@@ -17,7 +17,7 @@ function setup(){
   const roster={source:'NBA:official-current-roster',complete:true,capturedAt:now-1000,rows:[{id:123,name:'Fixture Player',team:'LAL',active:true,traded:false}]};
   const paths=[];
   const cfg={clock:()=>now,candidateDates:['2026-12-24'],parseOddsPair,
-    readBdlPage:async(path,params)=>{paths.push(path);const rows=path==='/v1/games'?games:path==='/v1/players/active'?players:[item];return {ok:true,status:200,json:{data:rows,meta:{next_cursor:null}}}},
+    readBdlPage:async(path,params)=>{paths.push(path);const rows=path==='/v1/games'?games:path==='/v1/players/active'?players:[item];return {ok:true,status:200,json:{data:rows,meta:path==='/v2/odds/player_props'?{per_page:rows.length}:{next_cursor:null}}}},
     readServerSlate:async()=>({props:[prop]}),readOfficialScoreboard:async()=>scoreboard,readOfficialRosterSnapshot:async()=>roster};
   return {cfg,prop,item,paths,roster};
 }
