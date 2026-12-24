@@ -211,7 +211,7 @@ export function renderPropScorecardHtml({
 
       ${!loading && !error && markets.length ? `
         <details class="cks-card-box" open>
-          <summary style="cursor:pointer"><strong>${activeSignal ? `Overs by market · ${esc(activeSignalLabel)}` : 'Overs by market · full slate'}</strong></summary>
+          <summary style="cursor:pointer"><strong><span data-gfx-label="overs-by-market">Overs by market</span> · ${activeSignal ? esc(activeSignalLabel) : 'full slate'}</strong></summary>
           <p>Sorted by hits. Hit rate uses hits and misses only. Small samples can be misleading.</p>
           <div class="cks-sc-kpis">
             ${markets.map(m => `<div>
