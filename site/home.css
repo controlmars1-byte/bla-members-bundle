@@ -469,42 +469,21 @@ a {
   opacity: 0.82;
 }
 
-.ck-legal-stack {
-  margin-top: 14px;
-  display: grid;
-  gap: 8px;
-}
-
 .ck-legal-item {
-  border-radius: 12px;
-  background: rgba(11, 25, 21, 0.65);
-  border: 1px solid rgba(173, 188, 181, 0.12);
-  padding: 10px 14px;
-}
-
-.ck-legal-item summary {
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--ck-text);
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.ck-legal-item summary::-webkit-details-marker {
   display: none;
 }
-
-.ck-legal-item summary::after {
-  content: "+";
-  color: var(--ck-accent);
-  font-weight: 800;
+.ck-legal-item:target {
+  display: block;
+  margin-top: 12px;
+  padding: 0 4px;
 }
-
-.ck-legal-item[open] summary::after {
-  content: "−";
+.ck-legal-item h2 {
+  font-size: .9rem;
+  margin: 0;
+}
+.ck-legal-close {
+  display: inline-block;
+  margin-top: 10px;
 }
 
 .ck-legal-item p {
@@ -570,10 +549,6 @@ a {
     text-align: left;
   }
 
-  .ck-legal-stack {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: start;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
