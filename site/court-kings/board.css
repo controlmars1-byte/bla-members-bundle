@@ -8248,3 +8248,31 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
 .cks-sc-card-right > .cks-sc-grade { flex: 0 0 auto; width: auto; max-width: max-content; }
 .cks-sc-card-right > .cks-sc-grade > .cks-neon-hit { flex: none; width: 34px; height: auto; }
 .cks-sc-card-right > .cks-sc-orig-score { flex: none; white-space: nowrap; }
+
+/* Bet Slip choices: comfortable to tap, and it says what is still missing. */
+.cks-slip-choice { display: grid; gap: 2px; font-size: 0.82rem; font-weight: 700; }
+.cks-slip-choice .cks-slip-dest-btn, .cks-slip-dest-row > .cks-slip-dest-btn { min-height: 44px; }
+.cks-slip-missing { color: #ffd36b; font-weight: 700; }
+
+/* Prop Breakdown: the matchup grade is the big number and lifts out of its box. */
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill:nth-child(2) strong,
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill:nth-child(2) strong * {
+  font-size: 30px !important; line-height: 1 !important; opacity: 1 !important;
+  text-shadow: 0 1px 0 #0a5a3b, 0 2px 0 #084a30, 0 3px 0 #063a26, 0 6px 10px rgba(0,0,0,.6) !important;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill:nth-child(2) strong * { color: inherit !important; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal :is(.cks-drawer-hero-pills, .cks-hero-pill:nth-child(2)) { overflow: visible; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill:nth-child(2) strong { position: relative; z-index: 2; }
+@media (max-width: 760px) {
+  html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero-pills { margin-top: 24px; }
+  html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill:nth-child(2) strong { display: block; margin-top: -24px; }
+  html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill:nth-child(2) strong,
+  html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill:nth-child(2) strong * { font-size: 42px !important; }
+}
+
+/* The open Bet Slip sits above the player panel, which used to cover it on phones, and scrolls as one piece. */
+.cks-slip-host.is-open { z-index: 100000; }
+.cks-slip-host.is-open .cks-slip-drawer { max-height: min(720px, calc(100dvh - 104px)); overflow-y: auto; overscroll-behavior: contain; }
+.cks-slip-host.is-open .cks-slip-drawer > :is(.cks-slip-body, .cks-slip-foot) { flex: none; overflow: visible; max-height: none; }
+.cks-slip-host.is-open .cks-slip-head { position: sticky; top: 0; z-index: 2; background: var(--cks-panel, #101a17); }
+@media (max-width: 760px) { .cks-slip-host.is-open .cks-slip-drawer { max-height: min(82dvh, calc(100dvh - 150px)); } }
