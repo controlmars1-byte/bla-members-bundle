@@ -1,3 +1,4 @@
+import { bdlQuoteProvenance, readOnlyQuoteFields } from './provider-quote-provenance.mjs';
 // Automated daily NBA slate discovery, full 10-market live prop ingestion,
 // 30-team L5/L10 Pace, DvP (#1-#30), 6-zone half-court shot defense, player L10 logs,
 // BALLDONTLIE compatibility, and site prop unifier for Court Kings.
@@ -1007,7 +1008,7 @@ export function createCourtKingsSlateService({
               bookmaker: 'DraftKings',
               vendor: 'DraftKings',
               source: 'DraftKings Live Slate',
-              quoteId: item?.id != null ? String(item.id) : `espn-100-${game.espnGameId}-${aid}-${mileMkt}-${overLine}`,
+              quoteId: item?.id != null ? String(item.id) : null,
               quotedAt: item?.lastUpdated || null,
               eventId: String(game.espnGameId),
               playerId: String(aid),
@@ -1199,7 +1200,9 @@ export function createCourtKingsSlateService({
         const pKey = cleanPlayerKey(pInfo.name);
         const mType = String(item?.market?.type || '').toLowerCase();
         const vendor = String(item.vendor || 'Sportsbook');
-        const quotedAt = item?.updated_at || new Date(nowMs).toISOString();
+        const providerFields = (line, side, decimalOdds) => readOnlyQuoteFields(
+          bdlQuoteProvenance(item, bg.id, { line, side, market: mkt, decimalOdds, nowMs }), nowMs
+        );
         const fullKey = `${pKey}|${gameKey}|${mkt}`;
         const pushCandidate = cand => {
           const gArr = perGameAlt.get(fullKey) || [];
@@ -1224,8 +1227,7 @@ export function createCourtKingsSlateService({
               bookmaker: vendor,
               vendor,
               source: 'BALLDONTLIE',
-              quoteId: item?.id != null ? String(item.id) : `bdl-${bg.id}-${item.player_id}-${mkt}-ou-${line}`,
-              quotedAt,
+              ...providerFields(line, 'over', overParsed.decimalOdds),
               eventId: String(bg.id),
               playerId: String(item.player_id),
               market: mkt,
@@ -1256,8 +1258,7 @@ export function createCourtKingsSlateService({
               bookmaker: vendor,
               vendor,
               source: 'BALLDONTLIE',
-              quoteId: item?.id != null ? String(item.id) : `bdl-${bg.id}-${item.player_id}-${mkt}-ms-${overLine}`,
-              quotedAt,
+              ...providerFields(overLine, 'over', mileParsed.decimalOdds),
               eventId: String(bg.id),
               playerId: String(item.player_id),
               market: mkt,
@@ -1296,6 +1297,7 @@ export function createCourtKingsSlateService({
               americanOdds: parsed.americanOdds,
               bookmaker: vendor,
               source: `Live Slate · ${vendor}`,
+              ...readOnlyQuoteFields(bdlQuoteProvenance(item, bg.id, { line, side, market: mkt, decimalOdds: parsed.decimalOdds, nowMs }), nowMs),
               coinEligible: false,
             });
           }
@@ -1590,6 +1592,7 @@ export function createCourtKingsSlateService({
         americanOdds: prop.americanOdds || null,
         bookmaker: prop.bookmaker || null,
         source: prop.source || 'Live Slate',
+        ...(prop.providerQuote ? readOnlyQuoteFields(prop.providerQuote, nowMs) : {}),
       });
       overAltPool.set(k, list);
     };
@@ -1608,6 +1611,7 @@ export function createCourtKingsSlateService({
           cur.decimalOdds = ep.decimalOdds;
           cur.americanOdds = ep.americanOdds;
           cur.bookmaker = ep.bookmaker || cur.bookmaker;
+          Object.assign(cur, readOnlyQuoteFields(ep.providerQuote, nowMs));
         }
         if (!cur.espnGameId && ep.espnGameId) cur.espnGameId = ep.espnGameId;
         if (!cur.espnPlayerId && ep.espnPlayerId) cur.espnPlayerId = ep.espnPlayerId;
@@ -1765,6 +1769,13 @@ export function createCourtKingsSlateService({
         ...(overAltPool.get(altPoolKey) || []),
         ...(Array.isArray(row.altLines) ? row.altLines : []),
       ];
+      for (const candidate of altCandidates) {
+        if (candidate.source === 'BALLDONTLIE' || candidate.providerQuote) {
+          // Candidate objects may be cached; don't turn cache hydration into a new provider timestamp.
+          Object.assign(candidate, readOnlyQuoteFields(candidate.providerQuote, nowMs));
+        }
+      }
+      if (row.providerQuote) Object.assign(row, readOnlyQuoteFields(row.providerQuote, nowMs));
       const regularL10 = computeExactLineLastTen(logs, row.line, row.side);
       const queenAltLine =
         row.side === 'over'
