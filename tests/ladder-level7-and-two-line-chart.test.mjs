@@ -95,9 +95,10 @@ test('existing #449 pipeline provider selects nearest ~30% DraftKings alt Over l
         json: async () => ({
           pageCount: 1,
           items: [
-            // Luka Doncic Total Points 34.5 (-109 / -117) -> 70% target = 24.15 -> nearest milestone 25+ (Over 24.5 @ -660 / 1.15)
+            // Luka Doncic Total Points 34.5 (-109 / -117) -> 70% target = 24.15 -> nearest milestone 25+ (Over 24.5), stepped down under Q-ALT-ROUND to 24+ (Over 23.5)
             { athlete: { $ref: 'http://sports.core.api.espn.com/v2/athletes/3945274' }, type: { name: 'Total Points' }, current: { target: { value: 34.5 } }, odds: { american: { value: '-109' }, decimal: { value: '1.91' } } },
             { athlete: { $ref: 'http://sports.core.api.espn.com/v2/athletes/3945274' }, type: { name: 'Total Points' }, current: { target: { value: 34.5 } }, odds: { american: { value: '-117' }, decimal: { value: '1.85' } } },
+            { athlete: { $ref: 'http://sports.core.api.espn.com/v2/athletes/3945274' }, type: { name: 'Points Milestones' }, current: { target: { value: 24 } }, odds: { american: { value: '-550' }, decimal: { value: '1.18' }, total: { value: '24+' } } },
             { athlete: { $ref: 'http://sports.core.api.espn.com/v2/athletes/3945274' }, type: { name: 'Points Milestones' }, current: { target: { value: 25 } }, odds: { american: { value: '-660' }, decimal: { value: '1.15' }, total: { value: '25+' } } },
             { athlete: { $ref: 'http://sports.core.api.espn.com/v2/athletes/3945274' }, type: { name: 'Points Milestones' }, current: { target: { value: 30 } }, odds: { american: { value: '-251' }, decimal: { value: '1.39' }, total: { value: '30+' } } },
             // Austin Reaves Total Points 23.5 (-114 / -111) -> 70% target = 16.45 -> nearest milestone 18+ (Over 17.5 @ -411 / 1.24, closer than Over 14.5 @ -950)
@@ -130,9 +131,9 @@ test('existing #449 pipeline provider selects nearest ~30% DraftKings alt Over l
 
   assert.ok(luka?.queenAltLine);
   assert.equal(luka.line, 34.5);
-  assert.equal(luka.queenAltLine.line, 24.5);
-  assert.equal(luka.queenAltLine.americanOdds, '-660');
-  assert.equal(luka.queenAltLine.decimalOdds, 1.15);
+  assert.equal(luka.queenAltLine.line, 23.5);
+  assert.equal(luka.queenAltLine.americanOdds, '-550');
+  assert.equal(luka.queenAltLine.decimalOdds, 1.18);
   assert.equal(luka.queenAltLine.bookmaker, 'DraftKings');
 
   assert.ok(reaves?.queenAltLine);

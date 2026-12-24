@@ -4,7 +4,7 @@
 // Never invents stats, odds, or results: missing inputs stay null ("Unavailable" / neutral 50 baseline).
 
 import { CK_MARKETS, CK_ZONES, normalizeCkMarket, scorePropRow } from './scoring.mjs';
-import { computeExactLineLastTen, findClosestQueenAltLine } from './queen-signal.mjs';
+import { computeExactLineLastTen, findClosestQueenAltLine, resolveProspectiveQueenAltLine } from './queen-signal.mjs';
 
 const TEAM_ALIASES = Object.freeze({
   GS: 'GSW', NO: 'NOP', NY: 'NYK', SA: 'SAS', UTAH: 'UTA',
@@ -1768,13 +1768,11 @@ export function createCourtKingsSlateService({
       const regularL10 = computeExactLineLastTen(logs, row.line, row.side);
       const queenAltLine =
         row.side === 'over'
-          ? (row.queenAltLine ||
-             findClosestQueenAltLine(row.line, altCandidates, {
-               preferredVendor: row.bookmaker || null,
-               market: row.market,
-               logs,
-             }) ||
-             null)
+          ? resolveProspectiveQueenAltLine(row.line, row.queenAltLine, altCandidates, {
+              preferredVendor: row.bookmaker || null,
+              market: row.market,
+              logs,
+            })
           : null;
 
       const preScored = scorePropRow(

@@ -89,6 +89,19 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
       const qMs = Date.parse(raw.quotedAt || raw.updatedAt);
       if (Number.isFinite(qMs) && nowMs - qMs > maxQuoteAgeMs) continue;
     }
+    if (nowMs !== null && (raw.quotedAt || raw.updatedAt)) {
+      const qMs = Date.parse(raw.quotedAt || raw.updatedAt);
+      if (Number.isFinite(qMs) && qMs > nowMs) continue;
+    }
+    if (raw.providerQuote) {
+      if (nowMs !== null) {
+        if (Number.isFinite(raw.providerQuote.expiresAt) && nowMs >= raw.providerQuote.expiresAt) continue;
+        if (raw.providerQuote.quotedAt) {
+          const pqMs = Date.parse(raw.providerQuote.quotedAt);
+          if (Number.isFinite(pqMs) && pqMs > nowMs) continue;
+        }
+      }
+    }
     if (raw.side && String(raw.side).toLowerCase() !== 'over') continue;
     if (ctxMarket && raw.market && normalizeCkMarket(raw.market) !== ctxMarket) continue;
     if (ctxEventId && raw.eventId && String(raw.eventId) !== ctxEventId) continue;
@@ -116,6 +129,7 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
         playerId: raw.playerId != null ? String(raw.playerId) : (ctxPlayerId || null),
         market: raw.market ? normalizeCkMarket(raw.market) : (ctxMarket || null),
         marketType: raw.marketType || null,
+        ...(raw.providerQuote ? { providerQuote: raw.providerQuote } : {}),
         sameVendor,
       });
     }
@@ -128,7 +142,20 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
     if (a.sameVendor !== b.sameVendor) return a.sameVendor ? -1 : 1;
     return a.line - b.line || b.decimalOdds - a.decimalOdds;
   });
-  const best = sorted[0];
+  let best = sorted[0];
+
+  const effectiveMarket = normalizeCkMarket(best.market || ctxMarket || '');
+  if (effectiveMarket === 'pts') {
+    const achievedThreshold = Math.floor(best.line) + 1;
+    if (achievedThreshold >= 5 && achievedThreshold % 5 === 0) {
+      const requiredThreshold = achievedThreshold - 1;
+      const requiredLine = Math.round((requiredThreshold - 0.5) * 10) / 10;
+      const steppedDown = byLine.get(requiredLine);
+      if (!steppedDown) return null;
+      best = steppedDown;
+    }
+  }
+
   const l10 = Array.isArray(context?.logs) ? computeExactLineLastTen(context.logs, best.line, 'over') : null;
   return {
     line: best.line,
@@ -146,8 +173,70 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
     market: best.market,
     side: 'over',
     marketType: best.marketType,
+    ...(best.providerQuote ? { providerQuote: best.providerQuote } : {}),
     ...(l10 ? { l10 } : {}),
   };
+}
+
+export function resolveProspectiveQueenAltLine(mainLine, preselectedAlt, candidates = [], context = {}) {
+  if (!preselectedAlt || typeof preselectedAlt !== 'object') {
+    return findClosestQueenAltLine(mainLine, candidates, context);
+  }
+  const direct = findClosestQueenAltLine(mainLine, [preselectedAlt], context);
+  if (direct) {
+    return direct;
+  }
+  if (context?.stale === true || context?.unauthorized === true) return null;
+  const base = Number(mainLine);
+  if (!Number.isFinite(base) || base <= 0) return null;
+  if (preselectedAlt.stale === true || preselectedAlt.oddsStale === true || preselectedAlt.unauthorized === true) return null;
+  if (preselectedAlt.side && String(preselectedAlt.side).toLowerCase() !== 'over') return null;
+
+  const ctxMarket = context?.market ? normalizeCkMarket(context.market) : '';
+  const ctxEventId = context?.eventId ? String(context.eventId) : '';
+  const ctxPlayerId = context?.playerId ? String(context.playerId) : '';
+  if (ctxMarket && preselectedAlt.market && normalizeCkMarket(preselectedAlt.market) !== ctxMarket) return null;
+  if (ctxEventId && preselectedAlt.eventId && String(preselectedAlt.eventId) !== ctxEventId) return null;
+  if (ctxPlayerId && preselectedAlt.playerId && String(preselectedAlt.playerId) !== ctxPlayerId) return null;
+
+  const line = Math.round(Number(preselectedAlt.line) * 10) / 10;
+  const dec = Number(preselectedAlt.decimalOdds);
+  if (!Number.isFinite(line) || line <= 0 || line >= base - 1e-9) return null;
+  if (!Number.isFinite(dec) || dec <= 1.001 || dec > 1000) return null;
+
+  const nowMs = Number.isFinite(Number(context?.nowMs)) ? Number(context.nowMs) : null;
+  const maxQuoteAgeMs = Number.isFinite(Number(context?.maxQuoteAgeMs)) && Number(context.maxQuoteAgeMs) > 0
+    ? Number(context.maxQuoteAgeMs)
+    : null;
+  if (nowMs !== null && maxQuoteAgeMs !== null && (preselectedAlt.quotedAt || preselectedAlt.updatedAt)) {
+    const qMs = Date.parse(preselectedAlt.quotedAt || preselectedAlt.updatedAt);
+    if (Number.isFinite(qMs) && nowMs - qMs > maxQuoteAgeMs) return null;
+  }
+  if (nowMs !== null && (preselectedAlt.quotedAt || preselectedAlt.updatedAt)) {
+    const qMs = Date.parse(preselectedAlt.quotedAt || preselectedAlt.updatedAt);
+    if (Number.isFinite(qMs) && qMs > nowMs) return null;
+  }
+  if (preselectedAlt.providerQuote && nowMs !== null) {
+    if (Number.isFinite(preselectedAlt.providerQuote.expiresAt) && nowMs >= preselectedAlt.providerQuote.expiresAt) return null;
+    if (preselectedAlt.providerQuote.quotedAt) {
+      const pqMs = Date.parse(preselectedAlt.providerQuote.quotedAt);
+      if (Number.isFinite(pqMs) && pqMs > nowMs) return null;
+    }
+  }
+
+  const preMarket = normalizeCkMarket(preselectedAlt.market || ctxMarket || '');
+  if (preMarket !== 'pts') return null;
+
+  const achievedThreshold = Math.floor(line) + 1;
+  if (!(achievedThreshold >= 5 && achievedThreshold % 5 === 0)) return null;
+
+  const requiredThreshold = achievedThreshold - 1;
+  const requiredLine = Math.round((requiredThreshold - 0.5) * 10) / 10;
+
+  const exactLowerCandidates = (Array.isArray(candidates) ? candidates : []).filter(
+    c => c && Math.round(Number(c.line) * 10) / 10 === requiredLine
+  );
+  return findClosestQueenAltLine(mainLine, exactLowerCandidates, context);
 }
 
 // Rank the whole eligible league first. A low-minute top-50 player still occupies a rank.
