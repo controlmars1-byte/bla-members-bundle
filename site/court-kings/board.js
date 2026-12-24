@@ -5017,12 +5017,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (state.filtersModalOpen || state.guideModalOpen || state.mobileDrawerOpen) return;
     const active = document.activeElement;
     if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) && active.type !== 'checkbox' && active.type !== 'radio' && active.type !== 'button') return;
-    const y = window.scrollY;
+    // render() keeps the scroll position itself; never move the page again after the data arrives.
     void loadAllData();
     if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardDate);
-    else window.requestAnimationFrame(() => {
-      if (!disposed && state.subPage === 'board') window.scrollTo(0, y);
-    });
   }
   window.addEventListener('ck:live-refresh', onLiveRefresh);
   window.addEventListener('hashchange', onHashChange);

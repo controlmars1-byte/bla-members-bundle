@@ -18,6 +18,13 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // Live refresh no longer moves the page (25 Dec 2026).
+  for (const [next, prior] of [
+    ["    // render() keeps the scroll position itself; never move the page again after the data arrives.\n    void loadAllData();\n    if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardDate);\n", "    const y = window.scrollY;\n    void loadAllData();\n    if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardDate);\n    else window.requestAnimationFrame(() => {\n      if (!disposed && state.subPage === 'board') window.scrollTo(0, y);\n    });\n"],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'approved scroll fix must occur once: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Signal buttons: the visible explanation under each one is removed (25 Dec 2026).
   for (const [next, prior] of [
     ["import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-3';\n", "import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-2';\n"],
