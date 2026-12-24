@@ -131,7 +131,96 @@
     return { prices, multiplier:product.toFixed(2)+'×', value:coins(amount), gain:signed(amount-50),
       daySixSettled:outcomeOf(rows[5]) === 'HIT', today: pendingToday ? { multiplier:scenarioProduct.toFixed(2)+'×', value:coins(scenarioAmount), gain:signed(scenarioAmount-50) } : null };
   }
-  const api = { hudModel, verifiedDaySix, effectiveOfficialLevel, lastVerifiedCourt, courtResultStatus, adminHistoryPreview, UNAVAILABLE };
+  // Future server snapshot boundary. This model is intentionally NOT connected to legacy
+  // follow/currentLevel or canonical Tiffany data, localStorage, or the account total.
+  // Amounts are integer hundredths of virtual Play Coins; adjustments are non-return
+  // principal movements (transfer/re-entry reconciliation), NOT stage P&L.
+  function slotLedgerModel(snapshot, expectedSlot) {
+    const out = { mode: 'ledger-slot', slot: expectedSlot, invested: UNAVAILABLE, balance: UNAVAILABLE,
+      profit: UNAVAILABLE, multiplier: UNAVAILABLE, lastCompletedLevel: null, pending: null };
+    const amount = v => Number.isSafeInteger(v) && v >= 0;
+    const validLevel = v => Number.isInteger(v) && v >= 0 && v <= 10;
+    const id = v => typeof v === 'string' && v.trim().length > 0;
+    if (!snapshot || !Number.isInteger(expectedSlot) || expectedSlot < 1 || expectedSlot > 5 ||
+        snapshot.slot !== expectedSlot || !id(snapshot.entryId) || !Number.isSafeInteger(snapshot.version) ||
+        snapshot.version < 0 || snapshot.complete !== true) return out;
+    if (amount(snapshot.initialInvestedMinor) && snapshot.initialInvestedMinor > 0)
+      out.invested = coins(snapshot.initialInvestedMinor / 100);
+    if (amount(snapshot.settledBalanceMinor)) out.balance = coins(snapshot.settledBalanceMinor / 100);
+    if (out.invested !== UNAVAILABLE && out.balance !== UNAVAILABLE &&
+        Number.isSafeInteger(snapshot.netPrincipalAdjustmentMinor) &&
+        Number.isSafeInteger(snapshot.initialInvestedMinor + snapshot.netPrincipalAdjustmentMinor) &&
+        snapshot.initialInvestedMinor + snapshot.netPrincipalAdjustmentMinor >= 0) {
+      const net = snapshot.settledBalanceMinor - snapshot.initialInvestedMinor - snapshot.netPrincipalAdjustmentMinor;
+      if (Number.isSafeInteger(net)) out.profit = signed(net / 100);
+    }
+    if (validLevel(snapshot.lastCompletedLevel)) out.lastCompletedLevel = snapshot.lastCompletedLevel;
+    // A transfer may start at a different stage; the slot history includes completed returns
+    // since this entry began, not someone else's earlier picks or their historical X.
+    const stages = snapshot.settledStages;
+    if (snapshot.historyComplete !== true || !Array.isArray(stages) ||
+        new Set(stages.map(s => s?.receiptId)).size !== stages.length) return out;
+    let factor = 1;
+    for (const stage of stages) {
+      if (!stage || !id(stage.receiptId) || !validLevel(stage.stage) || stage.stage === 0 ||
+          !['HIT','LOSS','VOID'].includes(stage.outcome)) return out;
+      if (stage.outcome === 'VOID') continue;
+      if (!amount(stage.stakeMinor) || stage.stakeMinor === 0 || !amount(stage.returnMinor) ||
+          stage.priceVerified !== true || !Number.isFinite(stage.decimalOdds) || stage.decimalOdds <= 1 ||
+          (stage.outcome === 'LOSS' && stage.returnMinor !== 0) ||
+          (stage.outcome === 'HIT' && Math.abs(stage.returnMinor - Math.round(stage.stakeMinor * stage.decimalOdds)) > 1)) return out;
+      factor *= stage.returnMinor / stage.stakeMinor;
+      if (!Number.isFinite(factor)) return out;
+    }
+    out.multiplier = factor.toFixed(2) + '×';
+    const q = snapshot.pending;
+    // A complete, server-quoted PENDING next stage can never change settled values.
+    if (q && q.status === 'PENDING' && q.quoteVerified === true && id(q.quoteId) &&
+        out.lastCompletedLevel !== null && out.lastCompletedLevel < 10 &&
+        q.stage === out.lastCompletedLevel + 1 && Number.isFinite(q.decimalOdds) &&
+        q.decimalOdds > 1 && q.decimalOdds <= 1000 && amount(q.stakeMinor) &&
+        q.stakeMinor > 0 && q.stakeMinor <= snapshot.settledBalanceMinor &&
+        q.stakeMinor === snapshot.settledBalanceMinor && out.profit !== UNAVAILABLE) {
+      const value = Math.round(q.stakeMinor * q.decimalOdds);
+      const gain = value - snapshot.initialInvestedMinor - snapshot.netPrincipalAdjustmentMinor;
+      if (Number.isSafeInteger(value) && Number.isSafeInteger(gain) && Number.isFinite(factor * q.decimalOdds))
+        out.pending = { tone: 'orange', label: 'Pending · if win (projection only)',
+          balance: coins(value / 100), profit: signed(gain / 100), multiplier: (factor * q.decimalOdds).toFixed(2) + '×' };
+    }
+    return out;
+  }
+
+  // Presentation helper for the independent preview fixture: production will invoke this only
+  // after the signed-in, selected-slot response is authoritative. No writes or fallback.
+  function paintSlotLedgerHud(element, model) {
+    if (!element || !model) return;
+    const rows = [
+      ['Last completed court', model.lastCompletedLevel === null ? UNAVAILABLE : String(model.lastCompletedLevel)],
+      ['Invested Play Coins', model.invested], ['Settled balance', model.balance],
+      ['Settled profit (net of transfers)', model.profit], ['Settled multiplier', model.multiplier],
+    ];
+    element.replaceChildren();
+    const doc = element.ownerDocument;
+    const settled = doc.createElement('section');
+    settled.setAttribute('aria-label', 'Settled virtual ladder');
+    for (const [label, value] of rows) {
+      const row = doc.createElement('p'); row.textContent = label + ': ' + value; settled.append(row);
+    }
+    element.append(settled);
+    const pending = doc.createElement('section');
+    pending.setAttribute('aria-label','Pending projection');
+    pending.style.color = '#fbbf24';
+    pending.style.border = '1px solid #f59e0b';
+    pending.style.padding = '0.6rem';
+    pending.style.borderRadius = '0.6rem';
+    pending.style.marginTop = '0.5rem';
+    pending.textContent = model.pending
+      ? model.pending.label + ' · ' + model.pending.balance + ' · ' + model.pending.profit + ' · ' + model.pending.multiplier
+      : 'Pending projection: ' + UNAVAILABLE;
+    element.append(pending);
+  }
+
+  const api = { slotLedgerModel, paintSlotLedgerHud, hudModel, verifiedDaySix, effectiveOfficialLevel, lastVerifiedCourt, courtResultStatus, adminHistoryPreview, UNAVAILABLE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CKLadderHud = api;
 })(typeof window !== 'undefined' ? window : globalThis);
