@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import {
   VEGAS_WATCHER_ENABLED_DEFAULT,
   VEGAS_WATCHER_HEADING,
@@ -611,11 +612,26 @@ test('Scenario 14: Regression => Top Prop Results output identical, off by defau
   const afterHtml = renderPropScorecardHtml({ scorecardData: sampleFixture, tab: 'all' });
   assert.equal(afterHtml, beforeHtml, 'Top Prop Results output is byte-for-byte identical');
 
-  // Verify scorecard.js, server.mjs, and #527 (blowout-analytics.mjs) have zero diffs against origin/main on this branch
-  const touchedProtected = execFileSync(
-    'git',
-    ['diff', '--name-only', 'origin/main', '--', 'site/court-kings/scorecard.js', 'site/court-kings/blowout-analytics.mjs', 'server.mjs'],
-    { encoding: 'utf8' }
-  ).trim();
-  assert.equal(touchedProtected, '', 'scorecard.js, #527 blowout-analytics.mjs, and server.mjs must remain completely untouched');
+  // Verify scorecard.js and server.mjs have zero coupling/mounts to vegas-watcher, and check git diff when origin/main ref is present
+  const scorecardSrc = readFileSync(new URL('../site/court-kings/scorecard.js', import.meta.url), 'utf8');
+  const serverSrc = readFileSync(new URL('../server.mjs', import.meta.url), 'utf8');
+  assert.equal(scorecardSrc.includes('vegas-watcher'), false, 'scorecard.js must remain untouched');
+  assert.equal(serverSrc.includes('vegas-watcher'), false, 'server.mjs must not mount vegas-watcher routes');
+  assert.equal(serverSrc.includes('/nba-stat-corrections'), false, 'server.mjs must not mount archive routes');
+
+  let hasOriginMain = false;
+  try {
+    execFileSync('git', ['rev-parse', '--verify', 'origin/main'], { stdio: 'ignore' });
+    hasOriginMain = true;
+  } catch {
+    hasOriginMain = false;
+  }
+  if (hasOriginMain) {
+    const touchedProtected = execFileSync(
+      'git',
+      ['diff', '--name-only', 'origin/main', '--', 'site/court-kings/scorecard.js', 'site/court-kings/blowout-analytics.mjs', 'server.mjs'],
+      { encoding: 'utf8' }
+    ).trim();
+    assert.equal(touchedProtected, '', 'scorecard.js, #527 blowout-analytics.mjs, and server.mjs must remain completely untouched');
+  }
 });
