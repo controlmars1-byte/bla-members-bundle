@@ -32,6 +32,11 @@ html body .cks-root .cks-table .cks-prop-line :is(.cks-side-o, .cks-side-u) { fo
 html.ck-art-role-falling .cks-root :is(.cks-mcard, .cks-table, .cks-drawer) .cks-warn-tag.cks-warn-falling, html.ck-art-minutes-increasing .cks-root :is(.cks-mcard, .cks-table, .cks-drawer) .cks-warn-tag.cks-warn-inc { box-sizing: border-box; height: 30px; margin: 0 0 2px; padding: 0; border: 0 !important; border-radius: 0; box-shadow: none !important; transform: none; font-size: 0 !important; line-height: 0; color: transparent !important; text-shadow: none; vertical-align: middle; background: url("/art/graffiti/role-falling.webp") center / contain no-repeat !important; width: 124px; }
 html.ck-art-minutes-increasing .cks-root :is(.cks-mcard, .cks-table, .cks-drawer) .cks-warn-tag.cks-warn-inc { background-image: url("/art/graffiti/minutes-increasing.webp") !important; width: 190px; }
 
+/* Prop Breakdown: the SCORE heading beside the painted Matchup and Shot Zones, and the words on the slip buttons. Numbers and odds stay normal. */
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-score-tile > span { display: inline-block; font: 400 19px/1.1 var(--ck-mu) !important; text-transform: uppercase; letter-spacing: .01em !important; text-align: center; white-space: nowrap; text-shadow: var(--ck-mu-rim) !important; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-gfx-word { font: 400 1.25em/1.15 var(--ck-mu-plain); letter-spacing: .03em; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal :is(.cks-breakdown-slip-row, .cks-breakdown-chart-slip-row) .cks-btn { display: inline-block; line-height: 1.35; white-space: normal; max-width: 100%; }
+
 /* Challenge Center: prop cards */
 .lp-row b { font-family: var(--ck-mu-plain); font-weight: 400; letter-spacing: .02em; color: #ffd36b; text-shadow: var(--ck-mu-edge); }
 .lp-card:not(.is-reference) .lp-row > span { font-family: var(--ck-mu-plain); font-weight: 400; letter-spacing: .03em; }

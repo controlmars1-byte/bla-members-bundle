@@ -1916,7 +1916,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ` : `<div class="cks-sub">Recent game bars appear automatically when verified appearances load.</div>`}
         <div class="cks-breakdown-chart-slip-row">
           <button type="button" class="cks-btn cks-btn-sm ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(selected.id)}" data-line-mode="${activeLineMode}" data-testid="ck-chart-add-slip">
-            ${inList ? (activeLineMode === 'alt' && altObj ? `✓ Alt Over ${altObj.line} in Slip` : '✓ In Slip') : activeLineMode === 'alt' && altObj ? `+ Add Alt Over ${altObj.line} (${altOddsText}) to Slip` : `+ Add Opening Over ${mainLine ?? '—'} (${oddsText}) to Slip`}
+            ${inList ? (activeLineMode === 'alt' && altObj ? `<span class="cks-gfx-word">✓ Alt Over</span> ${altObj.line} <span class="cks-gfx-word">in Slip</span>` : '<span class="cks-gfx-word">✓ In Slip</span>') : activeLineMode === 'alt' && altObj ? `<span class="cks-gfx-word">+ Add Alt Over</span> ${altObj.line} (${altOddsText}) <span class="cks-gfx-word">to Slip</span>` : `<span class="cks-gfx-word">+ Add Opening Over</span> ${mainLine ?? '—'} (${oddsText}) <span class="cks-gfx-word">to Slip</span>`}
           </button>
         </div>
       </div>
@@ -1953,7 +1953,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
         <div class="cks-breakdown-slip-row">
           <button type="button" class="cks-btn cks-btn-sm ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(selected.id)}" data-line-mode="${activeLineMode}">
-            ${inList ? (activeLineMode === 'alt' && altObj ? `✓ Alt Over ${altObj.line} in Slip` : '✓ In Slip') : activeLineMode === 'alt' && altObj ? `+ Add Alt Over ${altObj.line} (${altOddsText}) to Slip` : isBeginner ? 'Save Player' : '+ Add to Slip'}
+            ${inList ? (activeLineMode === 'alt' && altObj ? `<span class="cks-gfx-word">✓ Alt Over</span> ${altObj.line} <span class="cks-gfx-word">in Slip</span>` : '<span class="cks-gfx-word">✓ In Slip</span>') : activeLineMode === 'alt' && altObj ? `<span class="cks-gfx-word">+ Add Alt Over</span> ${altObj.line} (${altOddsText}) <span class="cks-gfx-word">to Slip</span>` : isBeginner ? '<span class="cks-gfx-word">Save Player</span>' : '<span class="cks-gfx-word">+ Add to Slip</span>'}
           </button>
         </div>
         <div class="cks-drawer-hero-pills" aria-label="Quick matchup highlights">

@@ -128,3 +128,13 @@ test('approved badge art replaces only its own two labels, keeps the words, and 
     }
   } finally { await browser.close(); await new Promise(r => server.close(r)); }
 });
+
+test('Prop Breakdown: SCORE heading and slip words use the approved font; numbers, odds and accessible text do not change', () => {
+  const read = p => readFileSync(new URL('../site/' + p, import.meta.url), 'utf8');
+  const css = read('gemini/matchup-font.css'), board = read('court-kings/board.js');
+  assert.match(css, /\.cks-breakdown-score-tile > span \{[^}]*var\(--ck-mu\)/);
+  assert.match(css, /\.cks-gfx-word \{[^}]*var\(--ck-mu-plain\)/);
+  const words = [...board.matchAll(/<span class="cks-gfx-word">([^<]*)<\/span>/g)].map(m => m[1]);
+  assert.ok(words.includes('+ Add to Slip') && words.includes('+ Add Alt Over'));
+  for (const w of words) assert.doesNotMatch(w, /[0-9$]/, 'no number is ever in the graffiti span');
+});

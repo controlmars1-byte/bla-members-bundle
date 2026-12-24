@@ -18,6 +18,14 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // Slip button words use the approved graffiti font; numbers and odds stay plain (25 Dec 2026).
+  for (const [next, prior] of [
+    ["            ${inList ? (activeLineMode === 'alt' && altObj ? `<span class=\"cks-gfx-word\">✓ Alt Over</span> ${altObj.line} <span class=\"cks-gfx-word\">in Slip</span>` : '<span class=\"cks-gfx-word\">✓ In Slip</span>') : activeLineMode === 'alt' && altObj ? `<span class=\"cks-gfx-word\">+ Add Alt Over</span> ${altObj.line} (${altOddsText}) <span class=\"cks-gfx-word\">to Slip</span>` : `<span class=\"cks-gfx-word\">+ Add Opening Over</span> ${mainLine ?? '—'} (${oddsText}) <span class=\"cks-gfx-word\">to Slip</span>`}\n", "            ${inList ? (activeLineMode === 'alt' && altObj ? `✓ Alt Over ${altObj.line} in Slip` : '✓ In Slip') : activeLineMode === 'alt' && altObj ? `+ Add Alt Over ${altObj.line} (${altOddsText}) to Slip` : `+ Add Opening Over ${mainLine ?? '—'} (${oddsText}) to Slip`}\n"],
+    ["            ${inList ? (activeLineMode === 'alt' && altObj ? `<span class=\"cks-gfx-word\">✓ Alt Over</span> ${altObj.line} <span class=\"cks-gfx-word\">in Slip</span>` : '<span class=\"cks-gfx-word\">✓ In Slip</span>') : activeLineMode === 'alt' && altObj ? `<span class=\"cks-gfx-word\">+ Add Alt Over</span> ${altObj.line} (${altOddsText}) <span class=\"cks-gfx-word\">to Slip</span>` : isBeginner ? '<span class=\"cks-gfx-word\">Save Player</span>' : '<span class=\"cks-gfx-word\">+ Add to Slip</span>'}\n", "            ${inList ? (activeLineMode === 'alt' && altObj ? `✓ Alt Over ${altObj.line} in Slip` : '✓ In Slip') : activeLineMode === 'alt' && altObj ? `+ Add Alt Over ${altObj.line} (${altOddsText}) to Slip` : isBeginner ? 'Save Player' : '+ Add to Slip'}\n"],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'approved slip label edit must occur once: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Queen Alt Lines = Elite Overs with a real posted alt quote; Pro-only Alt Lines switch (25 Dec 2026).
   // Reverse only these exact approved edits; every other byte stays pinned.
   for (const [next, prior] of [
