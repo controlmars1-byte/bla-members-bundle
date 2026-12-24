@@ -7175,25 +7175,26 @@ async function userFrom(req, cfg, nowSec) {
 }
 // Paid membership checkout. Swap the three live Whop plans in this one server config:
 // WHOP_TRIAL_CHECKOUT_URL (default https://whop.com/checkout/plan_D5sWx7m44aqTI)
-// WHOP_MONTHLY_CHECKOUT_URL (default https://whop.com/checkout/plan_eqnD51i2LEK8T)
-// WHOP_SEASON_CHECKOUT_URL (default https://whop.com/checkout/plan_gb2hOfVGp2CgH)
+// WHOP_MONTHLY_CHECKOUT_URL (default https://whop.com/checkout/plan_jKZMb0qknNC6N)
+// WHOP_SEASON_CHECKOUT_URL (default https://whop.com/checkout/plan_xMdXNopVjP0Wc)
 // WHOP_PRODUCT_ID (default prod_ixtITiNH8FzLG)
-// WHOP_TRIAL_PRICE (default Free), WHOP_MONTHLY_PRICE (default A$9.99 / month) and WHOP_SEASON_PRICE (default A$99/year)
+// WHOP_TRIAL_PRICE (default Free), WHOP_MONTHLY_PRICE (default US$9.99 / month) and WHOP_SEASON_PRICE (default US$149/year)
 // Verification also accepts the previous monthly plan_HZ4SCbTGa16Ci if a test member already holds it.
 var CK_WHOP_PRODUCT_ID_DEFAULT = "prod_ixtITiNH8FzLG";
 var CK_WHOP_TRIAL_PLAN_ID_DEFAULT = "plan_D5sWx7m44aqTI";
-var CK_WHOP_MONTHLY_PLAN_ID_DEFAULT = "plan_eqnD51i2LEK8T";
-var CK_WHOP_SEASON_PLAN_ID_DEFAULT = "plan_gb2hOfVGp2CgH";
+var CK_WHOP_MONTHLY_PLAN_ID_DEFAULT = "plan_jKZMb0qknNC6N";
+var CK_WHOP_SEASON_PLAN_ID_DEFAULT = "plan_xMdXNopVjP0Wc";
 var CK_WHOP_LEGACY_MONTHLY_PLAN_ID_DEFAULT = "plan_HZ4SCbTGa16Ci";
+var CK_WHOP_OLD_MONTHLY_PLAN_ID = "plan_eqnD51i2LEK8T", CK_WHOP_OLD_SEASON_PLAN_ID = "plan_gb2hOfVGp2CgH";
 var CK_WHOP_TRIAL_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_D5sWx7m44aqTI";
-var CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_eqnD51i2LEK8T";
-var CK_WHOP_SEASON_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_gb2hOfVGp2CgH";
+var CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_jKZMb0qknNC6N";
+var CK_WHOP_SEASON_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_xMdXNopVjP0Wc";
 var CK_WHOP_TRIAL_PRICE_DEFAULT = "Free";
-var CK_WHOP_MONTHLY_PRICE_DEFAULT = "A$9.99 / month";
-var CK_WHOP_SEASON_PRICE_DEFAULT = "A$99/year";
+var CK_WHOP_MONTHLY_PRICE_DEFAULT = "US$9.99 / month";
+var CK_WHOP_SEASON_PRICE_DEFAULT = "US$149/year";
 var CK_WHOP_TRIAL_DETAIL_DEFAULT = "Free, 24 hours, no card required — limited to 1 day of AI's prop alert.";
-var CK_WHOP_MONTHLY_DETAIL_DEFAULT = "A$9.99/mo, card required, A$0.00 due today — 3 days worth of AI Watching bets (Limited-time offer — first 100 clients only). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled.";
-var CK_WHOP_SEASON_DETAIL_DEFAULT = "A$99/yr, card required, A$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged A$99/yr unless cancelled.";
+var CK_WHOP_MONTHLY_DETAIL_DEFAULT = "US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Renews monthly until cancelled.";
+var CK_WHOP_SEASON_DETAIL_DEFAULT = "US$149/yr, card required, US$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged US$149/yr unless cancelled.";
 var CK_MEMBERSHIP_BENEFITS = ["AI's picks", "Access to the ladder challenge", "Coins"];
 function ckHttpsUrl(raw, fallback) {
   try {
@@ -7227,7 +7228,7 @@ function ckMembershipPlans() {
     },
     {
       id: "monthly",
-      name: "Monthly (3-Day Free Trial)",
+      name: "Monthly (Founder Price)",
       planId: String(process.env.WHOP_MONTHLY_PLAN_ID || "").trim() || ckPlanIdFromUrl(monthlyUrl, CK_WHOP_MONTHLY_PLAN_ID_DEFAULT),
       checkoutUrl: monthlyUrl,
       checkoutPath: "/membership/checkout/monthly",
@@ -7248,6 +7249,8 @@ function ckMembershipPlans() {
 function ckWhopAllowedPlanIds() {
   const ids = ckMembershipPlans().map((plan) => plan.planId);
   ids.push(String(process.env.WHOP_LEGACY_MONTHLY_PLAN_ID || "").trim() || CK_WHOP_LEGACY_MONTHLY_PLAN_ID_DEFAULT);
+  // Members who joined on the earlier A$ plans keep their access.
+  ids.push(CK_WHOP_OLD_MONTHLY_PLAN_ID, CK_WHOP_OLD_SEASON_PLAN_ID);
   return new Set(ids.filter(Boolean));
 }
 function ckWhopPlanIdFromRow(row) {
@@ -7404,13 +7407,13 @@ async function ckIsYearlyMember(user) {
   if (!email) return false;
   const yearly = ckMembershipPlans().find((plan) => plan.id === "season").planId;
   const stored = ckPaidMemberMap()[email];
-  if (stored && stored.active && stored.planId) return stored.planId === yearly;
+  if (stored && stored.active && stored.planId) return stored.planId === yearly || stored.planId === CK_WHOP_OLD_SEASON_PLAN_ID;
   try {
     const accountId = String(process.env.WHOP_ACCOUNT_ID || "").trim() || CK_WHOP_ACCOUNT_ID_DEFAULT;
     const productId = String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT;
-    for (const row of await ckWhopListAll("/memberships?plan_id=" + encodeURIComponent(yearly) + "&account_id=" + encodeURIComponent(accountId))) {
-      if (ckWhopPlanIdFromRow(row) === yearly && await ckWhopMembershipEmailMatches(row, email, productId)) {
-        await ckRememberPaidEmail(email, true, { source: "api", planId: yearly });
+    for (const planId of [yearly, CK_WHOP_OLD_SEASON_PLAN_ID]) for (const row of await ckWhopListAll("/memberships?plan_id=" + encodeURIComponent(planId) + "&account_id=" + encodeURIComponent(accountId))) {
+      if (ckWhopPlanIdFromRow(row) === planId && await ckWhopMembershipEmailMatches(row, email, productId)) {
+        await ckRememberPaidEmail(email, true, { source: "api", planId });
         return true;
       }
     }

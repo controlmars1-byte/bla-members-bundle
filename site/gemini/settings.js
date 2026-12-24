@@ -21,32 +21,6 @@
   if (profile && profile.avatar) avatar = profile.avatar;
   window.CKProfile.renderPicker(document.querySelector("[data-avatar-picker]"), avatar, (next) => { avatar = next; }, { compact: true });
 
-  const styles = [
-    ["g", "Emerald & Gold Glass"],
-    ["f", "Arena"],
-    ["c", "Pro"],
-    ["d", "Glass"],
-    ["n", "Neon"],
-    ["elite", "Black & Gold"],
-  ];
-  const current = localStorage.getItem("ck.appearance.black-gold:" + session.id) === "on"
-    ? "elite"
-    : (localStorage.getItem("npb.mb.style") || "g");
-  const grid = document.querySelector("[data-style-grid]");
-  grid.innerHTML = styles.map(([id, label]) => `<button type="button" class="ck-style-btn${current === id ? " is-on" : ""}" data-style="${id}">${label}</button>`).join("");
-  grid.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-style]");
-    if (!btn) return;
-    const id = btn.dataset.style;
-    grid.querySelectorAll("[data-style]").forEach((el) => el.classList.toggle("is-on", el === btn));
-    if (id === "elite") {
-      localStorage.setItem("ck.appearance.black-gold:" + session.id, "on");
-    } else {
-      localStorage.removeItem("ck.appearance.black-gold:" + session.id);
-      localStorage.setItem("npb.mb.style", id);
-    }
-  });
-
   document.querySelector("[data-account-email]").textContent = session.email || session.username || "Signed in";
   const capForm = document.querySelector("[data-stake-cap-form]");
   if (capForm) {
