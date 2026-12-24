@@ -191,9 +191,20 @@
     @media (max-width: 900px) {
       /* Honor the existing auth UI's hidden flag so a duplicate sign-in link does not widen the viewport. */
       header.ck-page-nav [data-signed-out][hidden] { display: none !important; }
-      header.glass-card [data-ladder-total-coins]:not([hidden]) {
-        display: inline-flex !important;
-      }
+    }
+    .ck-arena-heading {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; padding-inline: .25rem;
+    }
+    .ck-arena-heading > div:first-child { min-width: 0; }
+    .ck-arena-coins {
+      display: grid; justify-items: end; flex: 0 0 auto; margin-inline-start: auto;
+      gap: .15rem; padding: .35rem .65rem; border-radius: .75rem;
+      border: 1px solid rgba(52, 211, 153, .28); background: rgba(2, 6, 23, .72);
+      color: #fff; font-size: .875rem; font-weight: 800; line-height: 1.15; text-align: right;
+    }
+    .ck-arena-coins[hidden] { display: none; }
+    .ck-arena-coins-label {
+      color: #a7f3d0; font-size: .625rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase;
     }
     @media (min-width: 1024px) {
       [data-ladder-panels] {
@@ -263,53 +274,21 @@
   <!-- Main Dashboard Container -->
   <div class="sa-page max-w-[1440px] mx-auto flex flex-col gap-4">
 
-    <!-- TOP HEADER -->
-    <div class="sa-top">
-    <div class="sa-title">
-      <h1><b>Court Kingz</b> • Rocket Ladder Challenge</h1>
-      <p>10-Level 3D Arena • Rule the court. Every court has a king.</p>
-    </div>
-    <header class="glass-card rounded-2xl px-4 py-3 mt-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Rewards Badge -->
-      <div class="flex items-center gap-3 bg-emerald-950/55 border border-emerald-400/20 rounded-xl px-3 py-2">
-        <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-300/30 to-emerald-500/20 border border-amber-400/30 flex items-center justify-center text-xl shadow-inner">
-          🏆
-        </div>
-        <div class="leading-tight">
-          <div class="text-[11px] font-bold tracking-wider uppercase text-emerald-400">Rewards</div>
-          <div class="text-xs text-slate-300">Weekly NBA Ladder Bonus</div>
-        </div>
-      </div>
-
-      <!-- Balance Pill & Avatar -->
-      <div class="flex items-center gap-2.5 ml-auto sm:ml-0">
-        <div class="flex items-center gap-2 bg-slate-950/70 border border-emerald-400/25 rounded-full pl-3.5 pr-1.5 py-1.5" data-wallet-pill data-ladder-total-coins hidden>
-          <span class="text-emerald-400 font-bold text-sm" aria-hidden="true">$</span>
-          <span id="header-balance" class="font-extrabold text-sm tracking-tight text-white tabular-nums" data-ladder-total-coins-value aria-live="polite">—</span>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300 pr-1">coins</span>
-        </div>
-        <a class="ck-profile-chip" href="/profile" data-signed-in hidden data-profile-chip>
-          <span class="ck-profile-dp" data-profile-dp></span>
-          <span class="ck-profile-name" data-profile-name>Member</span>
-        </a>
-      </div>
-    </header>
-    </div>
-
     <!-- MAIN GRID: STREET ARENA, PROGRESS PANELS, JOIN CONTROLS -->
     <div class="sa-main grid grid-cols-1 gap-4 items-stretch">
 
       <!-- CENTER MAIN VIEWPORT: THREE.JS 3D CANVAS -->
-      <section class="sa-arena glass-card rounded-2xl p-3 flex flex-col gap-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+      <section class="sa-arena glass-card rounded-2xl p-3 flex flex-col gap-2.5" aria-labelledby="ladder-arena-title">
+        <div class="ck-arena-heading">
           <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
-            <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" aria-hidden="true"></span>
+            <h1 id="ladder-arena-title" class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">
               NBA Ladder Challenge 10 Levels
-            </h2>
+            </h1>
           </div>
-          <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-400">
-            <span id="hud-fps-tier" class="empty:hidden px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300"></span>
+          <div class="ck-arena-coins" data-ladder-total-coins hidden role="status">
+            <span class="ck-arena-coins-label">Coin balance</span>
+            <span class="tabular-nums"><span id="header-balance" data-ladder-total-coins-value>—</span> coins</span>
           </div>
         </div>
 
@@ -533,7 +512,6 @@
     let isAnimating = false;
     let isAutoPlaying = false;
     let autoPlayTimer = null;
-    let balance = 0;
     let cameraShake = 0;
 
     // UI References
@@ -595,7 +573,6 @@
       box.textContent = `Join today: you start at Level ${officialJoin.joinLevel} with ${stake} coins, growing from Day ${officialJoin.joinDay}. A member who started on Day 1 with ${d1.stake} coins is already on ${d1.now.toFixed(2)} coins${miss}.`;
     }
     document.querySelectorAll('input[name="ladder-view-coins"]').forEach((el) => el.addEventListener('change', renderJoinCompare));
-    const hudFpsTier = document.getElementById('hud-fps-tier');
     const levelPopup = document.getElementById('level-popup');
     const popupTitle = document.getElementById('popup-title');
     const popupSub = document.getElementById('popup-sub');
@@ -1179,7 +1156,6 @@
       const cr = myFollowEntry && myFollowEntry.crowns;
       const crownText = myFollowEntry ? (cr && cr.awarded ? ` · 👑 ${cr.pending} crowns won` : cr && cr.pending ? ` · 👑 ${cr.pending} crowns (finish Level 10 to win 20)` : ' · 👑 crowns start at Level 7') : '';
       hudMultDetail.textContent = `Earned multiplier · ${hud.detail}${crownText}`;
-      hudFpsTier.textContent = hud.tierText;
 
       renderStepPills();
       renderLeaderboard();
@@ -1191,21 +1167,6 @@
     btnReset?.addEventListener('click', resetLadder);
 
     let signedIn = false;
-    const formatAccountCoins = (value) => {
-      const n = Number(value);
-      return Number.isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
-    };
-    const paintAccountCoins = (signed, bankroll) => {
-      const el = document.getElementById('header-balance');
-      const pill = document.querySelector('[data-ladder-total-coins]');
-      if (!el) return;
-      if (!signed) {
-        el.textContent = 'Sign in';
-        if (pill) pill.hidden = true;
-        return;
-      }
-      el.textContent = formatAccountCoins(bankroll);
-    };
     async function personalApi(action, extra) {
       const res = await fetch('/api/ladder/personal', {
         method: action ? 'POST' : 'GET',
@@ -1253,20 +1214,9 @@
         updateUI();
       }
     }).catch(() => {});
-    fetch('/api/session', { credentials: 'same-origin' }).then(async (res) => {
+    fetch('/api/session', { credentials: 'same-origin', cache: 'no-store' }).then((res) => {
       signedIn = res.ok;
-      if (!signedIn) {
-        paintAccountCoins(false);
-        return;
-      }
-      const state = await personalApi();
-      if (state.ok) {
-        balance = state.json.bankroll;
-        paintAccountCoins(true, state.json.bankroll);
-      } else {
-        paintAccountCoins(true, null);
-      }
-    }).catch(() => { paintAccountCoins(false); });
+    }).catch(() => { signedIn = false; });
 
     // Subtle Mouse Parallax Orbit
     let mouseX = 0;
@@ -1447,8 +1397,8 @@
   <p data-copy-status role="status" class="text-center text-sm"></p>
   <script src="/gemini/member-copy.js" defer></script>
   <script src="/gemini/ck-leaderboard-preview.js" defer></script>
-  <script src="/gemini/challenge-ladder.js" defer></script>
-  <script src="/gemini/challenge-center.js" defer></script>
+  <script src="/gemini/challenge-ladder.js?v=arena-coins-1" defer></script>
+  <script src="/gemini/challenge-center.js?v=arena-coins-1" defer></script>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-tiffany-alerts.js" defer></script>
   <script src="/gemini/ck-nav.js" defer></script>
