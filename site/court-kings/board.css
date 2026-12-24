@@ -3458,6 +3458,8 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   gap: 14px;
   color: #f4f2ff;
 }
+.ckai-wrap > *, .ckai-step { min-width: 0; }
+.ckai-log-form > * { max-width: 100%; min-width: 0; }
 
 .ckai-hero {
   position: relative;
