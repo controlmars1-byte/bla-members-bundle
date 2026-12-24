@@ -7177,42 +7177,45 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
 .cks-neon-scorecard .cks-neon-summary .cks-sc-kpi strong { font-size: clamp(.95rem,3.8vw,1.65rem); }
 .cks-neon-scorecard .cks-results-info { padding-top: 8px; font-size: .85rem; }
 .cks-neon-scorecard .cks-results-info a { color: #dcf4d9; text-decoration: underline; }
-/* Signal Results panel: Rebound Signal & Steal Signal tiles only. Hide the duplicate plain-text
-   name (kept in the DOM, so the button's accessible name, data-act, aria-pressed, data-testid,
-   counts and selection state are all unchanged) and enlarge the existing graffiti-logo artwork
-   ~20%. The image's own grid track grows by the same ~20% so object-fit:contain keeps the art's
-   original aspect ratio instead of stretching it. King, Queen Alt Lines and Block are untouched. */
-.cks-neon-scorecard .cks-neon-signal-btn[data-signal="Rebound"],
-.cks-neon-scorecard .cks-neon-signal-btn[data-signal="Steal"] {
-  grid-template-columns: minmax(114px, 40.8%) minmax(0, 1fr);
+/* Signal Results panel: all five named tiles (King, Queen, Rebound, Steal, Block).
+   Hide only the duplicate plain-text heading (kept in the DOM via sr-only so the button's
+   accessible name, data-act, aria-pressed, data-testid, counts/hit-rate/description and
+   selection state are all unchanged) and enlarge all five existing graffiti-logo artworks to
+   DOUBLE (2.0x) their pre-patch baseline while preserving aspect ratio without clipping. */
+.cks-neon-scorecard .cks-neon-signal-btn:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) {
+  grid-template-columns: minmax(190px, 68%) minmax(0, 1fr);
 }
-.cks-neon-scorecard .cks-neon-signal[data-signal="Rebound"] .cks-neon-signal-row,
-.cks-neon-scorecard .cks-neon-signal[data-signal="Steal"] .cks-neon-signal-row {
-  grid-template-columns: minmax(102px, 42%) minmax(0, 1fr);
+.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) .cks-neon-signal-row {
+  grid-template-columns: minmax(170px, 70%) minmax(0, 1fr);
 }
-.cks-neon-scorecard .cks-neon-signal[data-signal="Rebound"] img,
-.cks-neon-scorecard .cks-neon-signal[data-signal="Steal"] img {
-  max-height: 134.4px;
+.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) img {
+  max-height: 224px;
 }
-.cks-neon-scorecard .cks-neon-signal[data-signal="Rebound"] strong,
-.cks-neon-scorecard .cks-neon-signal[data-signal="Steal"] strong {
+.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) strong {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
 }
-
-/* Extend the same accessible logo-only treatment to the three remaining Signal Results tiles. */
-.cks-neon-scorecard .cks-neon-signal-btn:is([data-signal="King"],[data-signal="Queen"],[data-signal="Block"]) {
-  grid-template-columns: minmax(114px, 40.8%) minmax(0, 1fr);
-}
-.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Block"]) .cks-neon-signal-row {
-  grid-template-columns: minmax(102px, 42%) minmax(0, 1fr);
-}
-.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Block"]) img {
-  max-height: 134.4px;
-}
-.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Block"]) strong {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+@media (max-width: 640px) {
+  .cks-neon-scorecard .cks-neon-signal-btn:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]),
+  .cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) .cks-neon-signal-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .cks-neon-scorecard .cks-neon-signal-btn:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) img {
+    width: 66%;
+    max-width: 100%;
+    height: auto;
+    max-height: 224px;
+    justify-self: start;
+  }
+  .cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) .cks-neon-signal-row img {
+    width: 71%;
+    max-width: 100%;
+    height: auto;
+    max-height: 224px;
+    justify-self: start;
+  }
 }
 
 /* Prop Breakdown 2-straight-line interactive chart thresholds: Regular BLUE & ~30% Alt GREEN */
