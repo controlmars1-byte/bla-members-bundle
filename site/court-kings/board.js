@@ -57,6 +57,7 @@ import { renderStarCrown } from './star-crown.mjs';
 import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 import { nativePortraitFor } from './approved-native-portraits.mjs?v=1';
 import { dvpMark } from './dvp-grade.mjs';
+import { createStableRenderer } from './stable-render.mjs';
 
 const WATCHLIST_KEY = 'ck.stats.watchlist.v1';
 const LOCAL_LIST_KEY = 'ck.universal.props.v1';
@@ -828,6 +829,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   const filtersPortalEl = document.createElement('div');
   filtersPortalEl.className = 'cks-root cks-filters-portal';
   document.body.appendChild(filtersPortalEl);
+  // Same prop: change only what differs. New prop, page or list: a normal fresh render.
+  const stablePortal = createStableRenderer(filtersPortalEl);
+  const stableBody = createStableRenderer(bodyEl);
   try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'props_board_open', guest: guestVisitor() }); } catch {}
   const welcomePopupEl = document.createElement('div');
   welcomePopupEl.className = 'cks-root cks-wp-host';
@@ -3524,6 +3528,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       welcomeEl.innerHTML = '';
       headerEl.hidden = true;
       filtersPortalEl.innerHTML = '';
+      stablePortal.reset();
+      stableBody.reset();
       const html = renderPropScorecardHtml({
         scorecardData: state.scorecardData,
         loading: state.scorecardLoading,
@@ -3678,7 +3684,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const activeChips = buildActiveFilterChips(ds.now, isBeginner);
     const conflicts = collectConflictExplanations(diagnostics, orderedRows.length, ds, isBeginner);
 
-    bodyEl.innerHTML = `
+    stableBody.render(`
       <div class="cks-grid">
         <!-- Left Navigation & Zero-Scrollbar Simple-English / Pro Filters Rail -->
         <aside class="cks-rail" aria-label="Court Kings views and filters">
@@ -3818,13 +3824,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ${renderBreakdownPanel(selected, isBeginner)}
         </aside>
       </div>
-    `;
+    `, { keep: priorBreakdownId === String(selected?.id ?? '') });
 
     const hostApp = container.closest?.('[data-ck-appearance]')?.getAttribute('data-ck-appearance');
     if (hostApp) filtersPortalEl.setAttribute('data-ck-appearance', hostApp);
     else filtersPortalEl.removeAttribute('data-ck-appearance');
 
-    filtersPortalEl.innerHTML = `
+    stablePortal.render(`
       ${renderFiltersModal(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}
 
       ${state.mobileDrawerOpen && selected ? `
@@ -3859,7 +3865,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </div>
         </div>
       ` : ''}
-    `;
+    `);
 
     const nextModalEl =
       filtersPortalEl.querySelector('.cks-filters-dialog-body') ||

@@ -96,13 +96,21 @@ test('player-card presentation is CSS-only except independently approved score a
     "          cacheSessionSlate(() => sessionStorage, SLATE_SESSION_KEY, slateRes);\n",
     "          try { sessionStorage.setItem(SLATE_SESSION_KEY, JSON.stringify({ at: Date.now(), data: slateRes })); } catch {}\n"
   ],
+  // Prop Breakdown flicker fix: the same HTML, applied without rebuilding the open panel.
+  ["import { createStableRenderer } from './stable-render.mjs';\n", ""],
+  ["  // Same prop: change only what differs. New prop, page or list: a normal fresh render.\n  const stablePortal = createStableRenderer(filtersPortalEl);\n  const stableBody = createStableRenderer(bodyEl);\n", ""],
+  ["      stablePortal.reset();\n      stableBody.reset();\n", ""],
+  ["    stableBody.render(`\n", "    bodyEl.innerHTML = `\n"],
+  ["    `, { keep: priorBreakdownId === String(selected?.id ?? '') });\n", "    `;\n"],
+  ["    stablePortal.render(`\n", "    filtersPortalEl.innerHTML = `\n"],
+  ["    `);\n\n    const nextModalEl", "    `;\n\n    const nextModalEl"],
   [
     "import { cacheSessionSlate } from './slate-session-cache.mjs';\nimport { paceMeterView } from './pace-meter.mjs';\n",
     "import { paceMeterView } from './pace-meter.mjs';\n"
   ]
 ]) {
     assert.equal(approvedBoard.split(next).length, 2, 'exact approved Props hunk must occur once: ' + next);
-    approvedBoard = approvedBoard.replace(next, prior);
+    approvedBoard = approvedBoard.replace(next, () => prior);
   }
   const kingWrapper = "function withQualifiedKingPortrait(avatar, mural) {\n  return mural ? `<span class=\"cks-avatar-with-king\">${avatar}${mural}</span>` : avatar;\n}\n";
   assert.equal(approvedBoard.split(kingWrapper).length, 2, 'exact approved King wrapper must occur once');
