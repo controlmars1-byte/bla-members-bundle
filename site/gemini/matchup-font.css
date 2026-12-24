@@ -14,7 +14,8 @@
 html body :is(.cks-root, .cks-filters-portal) :is(.cks-mcard, .cks-bcard, .cks-drawer) .cks-player-name > span:first-child:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) { font-family: var(--ck-mu) !important; font-weight: 400 !important; font-style: normal !important; letter-spacing: .01em !important; text-transform: none !important; text-shadow: var(--ck-mu-rim) !important; }
 /* Props: Over/Under, threshold and market. The price is the <b> (or the second <strong> in Player Details) and stays normal. */
 html body .cks-root :is(.cks-mcard, .cks-table) .cks-prop-line, .cks-root .cks-bcard-stat-label, .cks-root .cks-bcard-target-val,
-html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-quote > strong:first-child { font-family: var(--ck-mu-plain) !important; font-weight: 400 !important; font-style: normal !important; letter-spacing: .02em; text-shadow: var(--ck-mu-edge) !important; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-quote > strong:first-child,
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-quote > strong:first-child :is(.cks-side-o, .cks-side-u) { font-family: var(--ck-mu-plain) !important; font-weight: 400 !important; font-style: normal !important; letter-spacing: .02em; text-shadow: var(--ck-mu-edge) !important; }
 html body .cks-root :is(.cks-mcard, .cks-table) .cks-prop-line b { font-family: Inter, system-ui, sans-serif !important; font-weight: 700 !important; letter-spacing: normal; text-shadow: none !important; }
 
 /* Desktop rows are small: same letters in one gold colour. The single O / U keeps its normal font so it can't be read as a zero. */
