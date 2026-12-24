@@ -4672,12 +4672,6 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   min-width: 0;
 }
 
-.ck-prog3d-crown {
-  color: #f5c451;
-  font-size: 0.92rem;
-  line-height: 1;
-  filter: drop-shadow(0 0 8px rgba(245, 196, 81, 0.55));
-}
 
 .ck-prog3d-title strong {
   font-size: 0.72rem;
