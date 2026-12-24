@@ -7668,17 +7668,25 @@ html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzon
   line-height: 1.1;
   padding: 3px 14px;
   letter-spacing: 0.02em;
-  -webkit-text-stroke: 1.4px #07130f;
+  /* Keep the live glyph opaque in the mobile drawer and all appearance modes.
+     Restrained edge/glow prevents a dark stroke and bloom from swallowing its fill. */
+  -webkit-text-stroke: 0.35px #07130f;
+  -webkit-text-fill-color: currentColor !important;
   paint-order: stroke fill;
+  opacity: 1;
+  background: #102a23;
 }
-html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-sz-pts.cks-pos {
-  text-shadow: 0 0 6px rgba(101, 247, 178, 0.95), 0 0 16px rgba(101, 247, 178, 0.7), 0 3px 0 #04150e !important;
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones .cks-graffiti-sz-pts.cks-pos {
+  color: #a8ffd2 !important;
+  text-shadow: 0 1px 1px #04150e, 0 0 6px rgba(101, 247, 178, 0.48) !important;
 }
-html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-sz-pts.cks-neg {
-  text-shadow: 0 0 6px rgba(255, 92, 77, 0.95), 0 0 16px rgba(255, 92, 77, 0.7), 0 3px 0 #260807 !important;
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones .cks-graffiti-sz-pts.cks-neg {
+  color: #ffaaa0 !important;
+  text-shadow: 0 1px 1px #260807, 0 0 6px rgba(255, 92, 77, 0.42) !important;
 }
-html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-sz-pts.cks-neu {
-  text-shadow: 0 0 6px rgba(255, 216, 132, 0.9), 0 0 14px rgba(255, 216, 132, 0.6), 0 3px 0 #1f1605 !important;
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones .cks-graffiti-sz-pts.cks-neu {
+  color: #ffe3a0 !important;
+  text-shadow: 0 1px 1px #1f1605, 0 0 6px rgba(255, 216, 132, 0.42) !important;
 }
 
 /* #04 · Active-zone defence readout: stronger graffiti glow, same layout */
