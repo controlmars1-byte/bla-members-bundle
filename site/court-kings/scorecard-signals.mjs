@@ -139,6 +139,7 @@ export function evaluatePreTipSignalSets({
 
   const hasVerifiedAltLines = overRanked.some(r => r?.queenAltLine && Number.isFinite(r.queenAltLine.line));
   const queens = queenPicks(overRanked, {
+    stats: statsData,
     postedRows: activeProps,
     includePace: true,
     slateStale: false,

@@ -1,13 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { queenPicks, queenResearchLabel, findClosestQueenAltLine, QUEEN_CROWN } from '../site/court-kings/queen-signal.mjs';
+import { queenPicks, queenLeaders, QUEEN_RANK_RULES, queenResearchLabel, findClosestQueenAltLine, QUEEN_CROWN } from '../site/court-kings/queen-signal.mjs';
 import { evaluateTopGroupQualification } from '../site/court-kings/top-group.mjs';
 const alt=(line=13.5,overrides={})=>({line,reductionPct:30.8,decimalOdds:1.25,americanOdds:'-400',bookmaker:'DraftKings',...overrides});
 const row=(market='pts', overrides={})=>({id:market,line:19.5,market,side:'over',decimalOdds:1.84,
   tipISO:'2030-01-01T00:00:00Z',gameState:'pre',nbaStats:{nbaPlayerId:1,seasonMpg:30},queenAltLine:alt(),
   dvpRank:12,l5HitPct:80,rawScore:65,rankDelta:1,breakdown:{defenseAvailable:true,defensePts:1,zonesAvailable:true,zonePts:1,paceAvailable:true,pacePts:0.06},...overrides});
-const opts={nowMs:Date.UTC(2026,11,22)};
+const stat=(id,p={})=>({id,GP:3,PTS:60,REB:30,AST:24,FG3M:9,STL:6,BLK:6,...p});
+const stats={status:'fresh',players:[stat(1)]};
+const opts={stats,nowMs:Date.UTC(2026,11,22)};
 test('Queen = every Elite Over with a real alt quote, in any market, same row object and same quote',()=>{
   const rs=['pts','ast','reb','pa','pr','ra','pra','fg3m','stl','blk'].map(m=>row(m));
   const before=structuredClone(rs);
@@ -16,11 +18,35 @@ test('Queen = every Elite Over with a real alt quote, in any market, same row ob
   assert.match(queenResearchLabel(rs[0]),/Queen Alt Line \(~30\.8% less\): Over 13\.5 · -400 \(1\.25\) · DraftKings/);
   assert.match(queenResearchLabel(rs[0],'Alt Line'),/>Alt Line \(~30\.8% less\): Over 13\.5/);
 });
-test('the four old Queen-only gates no longer matter: season rank, games, minutes, green pace',()=>{
-  for(const change of [{nbaStats:null},{nbaStats:{nbaPlayerId:999,seasonMpg:12,gp:3}},
+test('the old Queen-only games, minutes and green pace gates no longer matter',()=>{
+  for(const change of [{nbaStats:{nbaPlayerId:1,seasonMpg:12,gp:3}},
     {breakdown:{...row().breakdown,pacePts:-1}},{breakdown:{...row().breakdown,paceAvailable:false,pacePts:null}}])
     assert.equal(queenPicks([row('pts',change)],opts).length,1,JSON.stringify(change));
   assert.equal(queenPicks([row()],{...opts,includePace:false}).length,1,'a points Elite Over does not need pace');
+});
+for(const [market,top,fields] of [['pts',50,['PTS']],['ast',20,['AST']],['fg3m',20,['FG3M']],['reb',30,['REB']],['pra',50,['PTS','REB','AST']],
+  ['pa',50,['PTS','AST']],['pr',50,['PTS','REB']],['ra',50,['REB','AST']],['stl',10,['STL']],['blk',10,['BLK']]]){
+  test(`cutoff ${market}: rank ${top} is in, rank ${top+1} is out, on the exact ${fields.join('+')} per game`,()=>{
+    // Player n ranks nth in this stat only. Every other stat is reversed, so using the wrong stat would fail.
+    const all=['PTS','REB','AST','FG3M','STL','BLK'];
+    const players=Array.from({length:60},(_,i)=>stat(i+1,Object.fromEntries(all.map(f=>[f,fields.includes(f)?600-i*6:i*6]))));
+    const at=n=>queenPicks([row(market,{nbaStats:{nbaPlayerId:n}})],{...opts,stats:{status:'fresh',players}}).length;
+    assert.equal(QUEEN_RANK_RULES[market].top,top);
+    assert.deepEqual([at(1),at(top),at(top+1)],[1,1,0]);
+  });
+}
+test('ranking is per game and uses the combined number, not combined ranks or season totals',()=>{
+  const players=Array.from({length:50},(_,i)=>stat(i+2,{GP:40,PTS:i<25?680:80,REB:i<25?20:280}));
+  players.push(stat(1,{GP:20,PTS:160,REB:100}),stat(100,{PTS:null}));
+  const ranks=queenLeaders({status:'fresh',players});
+  assert.ok(ranks.get('pr').has(1));assert.ok(!ranks.get('pr').has(100));assert.ok(!ranks.get('pts').has(100));
+});
+test('no definitive rank means unavailable: stale, missing or unmatched stats, or a market without a rule',()=>{
+  for(const s of [null,undefined,{...stats,status:'stale'},{status:'fresh'},{status:'fresh',players:[stat(1,{PTS:null})]},{status:'fresh',players:[stat(1,{GP:0})]}])
+    assert.deepEqual(queenPicks([row()],{...opts,stats:s}),[]);
+  assert.deepEqual(queenPicks([row('pts',{nbaStats:null})],opts),[]);
+  assert.deepEqual(queenPicks([row('pts',{nbaStats:{nbaPlayerId:999}})],opts),[]);
+  assert.deepEqual(queenPicks([row('fgm')],opts),[]);
 });
 test('the shared Elite test still decides',()=>{
   for(const change of [{l5HitPct:65},{rawScore:59},{breakdown:{...row().breakdown,defensePts:-1}},{breakdown:{...row().breakdown,zonePts:0}},{}]){

@@ -279,7 +279,7 @@ test('Top Prop Results 54-play Elite slate filters exclusively through 1 Signal 
   assert.ok(frozen.entries.filter(e => !e.signals.includes('Queen')).every(e => !('queenRule' in e)));
 
   // The board and the freeze use one selector: same players, same quotes.
-  const board = queenPicks(rankCourtKingsBoard(props, { includePace: true, paceWindow: 10, side: 'Over', market: 'all' }).map(r => ({ ...r, queenAltLine: r.queenAltLine || props.find(p => p.id === r.id).queenAltLine })), { postedRows: props, nowMs });
+  const board = queenPicks(rankCourtKingsBoard(props, { includePace: true, paceWindow: 10, side: 'Over', market: 'all' }).map(r => ({ ...r, queenAltLine: r.queenAltLine || props.find(p => p.id === r.id).queenAltLine, nbaStats: { nbaPlayerId: 1000 + Number(r.id.split('-')[1]) } })), { stats: statsData, postedRows: props, nowMs });
   assert.deepEqual(board.map(r => r.id).sort(), queenRows.map(e => e.id).sort());
 
   // After tip nothing is recalculated, even if the quote changes.
