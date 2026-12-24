@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" class="ck-auth-pending">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bot page preview | COURT KINGZ</title>
+<link rel="stylesheet" href="./bot-preview.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to picks</a>
+<p class="notice"><strong>Preview only.</strong> The live Bot page has not changed.</p>
+<header class="top">
+  <a class="brand" href="/"><img src="/brand/ck-logo.png" alt="Court Kingz" width="83" height="61"></a>
+  <nav aria-label="Primary">
+    <a href="/dashboard#/?member=court-kings"><img src="/art/graffiti/nav-props.webp" alt="Props"></a>
+    <a href="/challenge-center"><img src="/art/graffiti/nav-challenge-center.webp" alt="Challenge Center"></a>
+    <a href="/leaderboard"><img src="/art/graffiti/nav-leaderboard.webp" alt="Leaderboard"></a>
+    <a href="/bot" aria-current="page"><img src="/art/graffiti/nav-bot.webp" alt="Bot"></a>
+  </nav>
+</header>
+<main id="main">
+  <h1 class="sr">Bot: AI Tiffany and my picks</h1>
+  <form class="filters" aria-label="Filters for both panels">
+    <label>Dates<select id="f-range"><option value="all">All dates</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
+    <label>Slate day<select id="f-slate"><option value="all">All slates</option></select></label>
+    <fieldset><legend class="sr">Pick type</legend>
+      <label class="chip"><input type="radio" name="kind" value="all" checked><span>All</span></label>
+      <label class="chip"><input type="radio" name="kind" value="ladder"><span>Ladder</span></label>
+      <label class="chip"><input type="radio" name="kind" value="pro"><span>Pro Bettor</span></label>
+    </fieldset>
+    <p>These filters change both panels together.</p>
+  </form>
+  <fieldset class="follow" id="follow">
+    <legend>Whose picks do you want marked?</legend>
+    <label class="chip"><input type="radio" name="follow" value="ladder"><span>Follow Ladder</span></label>
+    <label class="chip"><input type="radio" name="follow" value="pro"><span>Follow Pro Bettor</span></label>
+    <label class="chip"><input type="radio" name="follow" value="both"><span>Follow Both</span></label>
+    <label class="chip"><input type="radio" name="follow" value="own" checked><span>My Own</span></label>
+    <p>This only marks Tiffany's picks for you to look at. It never places a pick or uses your Coins.</p>
+  </fieldset>
+  <div class="tabs" role="tablist" aria-label="Choose a panel">
+    <button type="button" role="tab" id="tab-tiffany" aria-controls="panel-tiffany" aria-selected="true">AI Tiffany</button>
+    <button type="button" role="tab" id="tab-member" aria-controls="panel-member" aria-selected="false" tabindex="-1">My Picks</button>
+  </div>
+  <div class="panels">
+    <section class="panel" id="panel-tiffany" aria-labelledby="h-tiffany">
+      <header><img class="face" src="./art/tiffany-dp.png" alt="" width="72" height="72"><div><h2 id="h-tiffany"><img src="./art/ai-tiffany.webp" alt="AI Tiffany"></h2><p id="sub-tiffany">Published picks</p></div></header>
+      <div class="score" id="score-tiffany"></div>
+      <div class="lists" id="list-tiffany" aria-live="polite"><p class="empty">Loading Tiffany's published picks…</p></div>
+    </section>
+    <section class="panel" id="panel-member" aria-labelledby="h-member">
+      <header><span class="face initial" id="initial" aria-hidden="true"><img src="./art/icon-crown.webp" alt=""></span><div><h2 id="h-member"><img src="./art/my-picks.webp" alt="My Picks"></h2><p id="sub-member">Checking sign-in…</p></div></header>
+      <div class="score" id="score-member"></div>
+      <div class="lists" id="list-member" aria-live="polite"></div>
+    </section>
+  </div>
+</main>
+<script type="module" src="./bot-preview.js"></script>
+</body>
+</html>
