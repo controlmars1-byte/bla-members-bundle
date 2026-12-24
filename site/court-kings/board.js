@@ -4,6 +4,7 @@ import { paceMeterView } from './pace-meter.mjs';
 import { breakdownScorePresentation, propIndicatorTone } from './breakdown-style.mjs';
 import { austinPropsPortraitFor } from './austin-props-portrait.mjs';
 import { curryPropsPortraitFor } from './curry-props-portrait.mjs';
+import { jokicPropsPortraitFor } from './jokic-props-portrait.mjs';
 import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs?v=queen-alt-1';
 // COURT KINGZ — Dual-Mode (Beginner & Pro) Interactive Statistical Prop Board, 3D Cards & Universal Tray
 // Shares ONE verified statistical calculation engine (scoring.mjs + player-stats.mjs) across both modes.
@@ -205,7 +206,7 @@ function renderPlayerAvatar(row, sizeClass = '', propsSurface = '') {
   const bg = NBA_TEAM_COLORS[String(row?.team || '').toUpperCase()] || '#2b3145';
   const cls = sizeClass ? `cks-avatar ${sizeClass}` : 'cks-avatar';
   const scoped = propsSurface
-    ? austinPropsPortraitFor(row, propsSurface) ?? curryPropsPortraitFor(row, propsSurface)
+    ? austinPropsPortraitFor(row, propsSurface) ?? curryPropsPortraitFor(row, propsSurface) ?? jokicPropsPortraitFor(row, propsSurface)
     : null;
   const head = scoped ? null : meshyHeadFor(row?.player || row?.name);
   const native = scoped ?? (head ? null : nativePortraitFor(row));
@@ -1515,7 +1516,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                     <td><b style="color:var(--cks-gold);">#${p.rank}</b></td>
                     <td>
                       <div class="cks-player-cell">
-                        ${renderPlayerAvatar({ player: p.name, team: p.team, espnPlayerId: espnId, nbaStats: { nbaPlayerId: p.id } }, 'cks-avatar-sm')}
+                        ${renderPlayerAvatar({ player: p.name, team: p.team, espnPlayerId: espnId, nbaStats: { nbaPlayerId: p.id } }, 'cks-avatar-sm', 'props-top50')}
                         <span>${esc(p.name)}</span>
                       </div>
                     </td>
@@ -1915,7 +1916,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
         <div class="cks-drawer-hero-main">
           <div class="cks-player-cell">
-            ${renderPlayerAvatar(selected, 'cks-avatar-lg')}
+            ${renderPlayerAvatar(selected, 'cks-avatar-lg', 'props-drawer')}
             <div>
               <div class="cks-player-name"><span>${esc(selected.player)}</span>${selected.questionable ? ' <span class="cks-q-badge">Q</span>' : ''}</div>
               <div class="cks-prop-line">${esc([teamCityName(selected.team), selected.verifiedPosition || selected.position, selected.opp ? `vs ${teamCityName(selected.opp)}` : selected.game].filter(Boolean).join(' · '))}</div>

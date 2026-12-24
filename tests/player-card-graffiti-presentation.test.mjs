@@ -18,6 +18,28 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // Owner-approved Jokić portrait-only resolver: reverse these four exact scoped hunks.
+  for (const [next, prior] of [
+    [
+      "import { curryPropsPortraitFor } from './curry-props-portrait.mjs';\nimport { jokicPropsPortraitFor } from './jokic-props-portrait.mjs';\n",
+      "import { curryPropsPortraitFor } from './curry-props-portrait.mjs';\n"
+    ],
+    [
+      "austinPropsPortraitFor(row, propsSurface) ?? curryPropsPortraitFor(row, propsSurface) ?? jokicPropsPortraitFor(row, propsSurface)\n",
+      "austinPropsPortraitFor(row, propsSurface) ?? curryPropsPortraitFor(row, propsSurface)\n"
+    ],
+    [
+      "renderPlayerAvatar({ player: p.name, team: p.team, espnPlayerId: espnId, nbaStats: { nbaPlayerId: p.id } }, 'cks-avatar-sm', 'props-top50')",
+      "renderPlayerAvatar({ player: p.name, team: p.team, espnPlayerId: espnId, nbaStats: { nbaPlayerId: p.id } }, 'cks-avatar-sm')"
+    ],
+    [
+      "renderPlayerAvatar(selected, 'cks-avatar-lg', 'props-drawer')",
+      "renderPlayerAvatar(selected, 'cks-avatar-lg')"
+    ]
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'approved Jokić portrait hunk must occur once: ' + next);
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Draft Remove Alt Lines visibility toggle: reverse only these exact hunks before original checksum.
   for (const [next, prior] of [
     ["    state.aligned = false;\n    state.removeAltLines = true;\n", "    state.aligned = false;\n"],
