@@ -1,10 +1,10 @@
-// Play rules (owner request 20 Dec 2026): 1-2 legs, 1-5% entry size capped by bracket, 2 slips and 5% a play day.
+// Play rules: 1-2 legs, 2 slips a play day, and 1-5% of the CURRENT balance per slip (owner decision 24 Dec 2026).
 // Local only: throwaway test accounts, a fake NBA feed and EXAMPLE players on a copy of server.mjs.
 // Run: node --test tests/bl-tokens.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, symlinkSync } from "node:fs";
+import { mkdtempSync, existsSync, readFileSync, writeFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,7 +25,12 @@ const work = mkdtempSync(join(tmpdir(), "bla-play-"));
 const src = readFileSync(join(ROOT, "server.mjs"), "utf8");
 const roleLine = '    roles: ["member"],\n    iat: nowSec,';
 assert.equal(src.split(roleLine).length, 2, "test-login role line not found");
-writeFileSync(join(work, "server.mjs"), src.replace(roleLine, '    roles: matched.user.startsWith("boss") ? ["admin", "member"] : ["member"],\n    iat: nowSec,'));
+// Pro Bettor reads the published slate. Here it is a small EXAMPLE slate in a file, so a test can change a price.
+const slateLine = "async function getCkSlateService() {\n", slateFile = join(work, "slate.json");
+assert.equal(src.split(slateLine).length, 2, "slate service not found");
+writeFileSync(join(work, "server.mjs"), src.replace(roleLine, '    roles: matched.user.startsWith("boss") ? ["admin", "member"] : ["member"],\n    iat: nowSec,')
+  .replace(slateLine, slateLine + `  return { buildSlate: async () => ({ props: JSON.parse((await import("node:fs")).readFileSync(${JSON.stringify(slateFile)}, "utf8")) }) };\n`));
+if (existsSync(join(ROOT, "member-ladder-game.mjs"))) symlinkSync(join(ROOT, "member-ladder-game.mjs"), join(work, "member-ladder-game.mjs"));
 symlinkSync(join(ROOT, "site"), join(work, "site"));
 symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const env0 = { DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"), SESSION_SECRET: randomBytes(36).toString("base64url"),
@@ -106,7 +111,7 @@ test("BLA_PLAY_RULES=on switches the rules on with no admin step, and an admin c
   } finally { await s.stop(); }
 });
 
-test("play rules: legs, entry size, bracket, daily slips and daily limit", async (t) => {
+test("play rules: legs, entry size, current balance and daily slips", async (t) => {
   resetFeed();
   const s = await startServer();
   try {
@@ -127,41 +132,44 @@ test("play rules: legs, entry size, bracket, daily slips and daily limit", async
       const ok = await s.api(me, "blt/play-pct", "PUT", { pct: 5 });
       assert.equal(ok.status, 200); assert.equal(ok.json.choice, 5);
     });
-    await t.test("exactly 1,000 Coins is the 2% bracket: max stake 20, daily limit 40", async () => {
+    await t.test("5% of 1,000 Coins is a 50 Coin stake, with no balance bracket or daily total", async () => {
       const v = await view();
       assert.equal(v.rules.enabled, true); assert.equal(v.limits.maxLegs, 2);
-      assert.deepEqual([v.rules.today.opening, v.rules.today.bracketPct, v.rules.today.effectivePct, v.rules.today.maxStake, v.rules.today.limit, v.rules.today.maxSlips], [1000, 2, 2, 20, 40, 2]);
+      assert.deepEqual([v.rules.today.balance, v.rules.today.effectivePct, v.rules.today.maxStake, v.rules.today.maxSlips], [1000, 5, 50, 2]);
     });
     await t.test("refused slips change nothing", async () => {
       const bad = [
         [{ mode: "multi", stake: 10, legs: [POD, GIA, ZIO] }, 400, /1 or 2 legs/],
-        [{ mode: "singles", stake: 21, legs: [POD] }, 409, /max stake today is 20\.00/],
+        [{ mode: "singles", stake: 51, legs: [POD] }, 409, /max stake right now is 50\.00/],
+        [{ mode: "singles", stake: 50, legs: [POD, GIA] }, 409, /max stake on slip 2 is 47\.50/],
         [{ mode: "singles", stake: 5, legs: [POD, GIA, ZIO] }, 409, /2 slips per day/],
       ];
       for (const [b, code, re] of bad) { const r = await s.api(me, "blt/slips", "POST", b); assert.equal(r.status, code, JSON.stringify(b)); assert.match(r.json.error, re); }
       assert.equal((await view()).account.balance, 1000);
     });
     await t.test("a two-leg slip counts as one slip; the third slip of the day is refused", async () => {
-      const a = await s.api(me, "blt/slips", "POST", { mode: "multi", stake: 20, legs: [POD, GIA] });
+      const a = await s.api(me, "blt/slips", "POST", { mode: "multi", stake: 50, legs: [POD, GIA] });
       assert.equal(a.status, 201, JSON.stringify(a.json)); assert.equal(a.json.placed[0].kind, "parlay");
-      assert.equal((await s.api(me, "blt/slips", "POST", { mode: "singles", stake: 20, legs: [ZIO] })).status, 201);
+      const over = await s.api(me, "blt/slips", "POST", { mode: "singles", stake: 50, legs: [ZIO] });
+      assert.equal(over.status, 409, "recalculated after the first slip"); assert.match(over.json.error, /47\.50/);
+      assert.equal((await s.api(me, "blt/slips", "POST", { mode: "singles", stake: 47.5, legs: [ZIO] })).status, 201);
       const c = await s.api(me, "blt/slips", "POST", { mode: "singles", stake: 1, legs: [SIA] });
       assert.equal(c.status, 409); assert.match(c.json.error, /0 left today/);
       const v = await view();
-      assert.deepEqual([v.rules.today.used, v.rules.today.left, v.rules.today.slips, v.account.balance], [40, 0, 2, 960]);
+      assert.deepEqual([v.rules.today.used, v.rules.today.slips, v.account.balance], [97.5, 2, 902.5]);
     });
-    await t.test("a win settled today does not refill today's limit", async () => {
+    await t.test("winnings compound into the next stake, and don't add slips", async () => {
       finalBox("0022600101", [{ home: false, p: P("Brandin Podziemski", { points: 14 }) }, { home: true, p: P("Zion Williamson", { points: 25 }) }]);
       await s.api(boss, "blt/admin/settle", "POST", {});
       const v = await view();
-      assert.ok(v.account.balance > 960, "the win paid out");
-      assert.deepEqual([v.rules.today.opening, v.rules.today.limit, v.rules.today.left], [1000, 40, 0]);
+      assert.equal(v.account.balance, 992.75, "47.50 at 1.90 paid 90.25");
+      assert.deepEqual([v.rules.today.balance, v.rules.today.maxStake, v.rules.today.slips], [992.75, 49.63, 2]);
     });
     await t.test("a changed entry size starts on the next play day", async () => {
       const r = await s.api(me, "blt/play-pct", "PUT", { pct: 1 });
       assert.equal(r.status, 200); assert.equal(r.json.choice, 5); assert.equal(r.json.nextChoice.pct, 1);
       assert.ok(r.json.starts > (await view()).rules.today.day);
-      assert.equal((await view()).rules.today.effectivePct, 2);
+      assert.equal((await view()).rules.today.effectivePct, 5);
     });
     await t.test("Tiffany_AI's admin slips are not member entries", async () => {
       await s.api(boss, "blt/admin/ai-open", "POST", {});
@@ -172,23 +180,46 @@ test("play rules: legs, entry size, bracket, daily slips and daily limit", async
   } finally { await s.stop(); }
 });
 
-for (const [start, pick, bracket, maxStake, limit] of [[500, 5, 1, 5, 10], [10000, 5, 3, 300, 500], [12000, 5, 5, 600, 600], [12000, 2, 5, 240, 480]]) {
-  test(`opening ${start} with ${pick}% chosen: ${bracket}% bracket, max stake ${maxStake}, daily limit ${limit}`, async () => {
-    resetFeed();
-    const s = await startServer();
-    try {
-      const me = await s.login("tester@example.com"), boss = await s.login("boss@example.com");
-      await s.api(boss, "blt/admin/config", "PUT", { enabled: true, startBalance: start, playRules: true });
-      assert.equal((await s.api(me, "blt/open", "POST", { playPct: pick })).status, 201);
-      const today = (await s.api(me, "blt")).json.rules.today;
-      assert.deepEqual([today.bracketPct, today.effectivePct, today.maxStake, today.limit], [bracket, Math.min(pick, bracket), maxStake, limit]);
-      assert.equal((await s.api(me, "blt/slips", "POST", { mode: "singles", stake: maxStake, legs: [POD] })).status, 201);
-      const second = await s.api(me, "blt/slips", "POST", { mode: "singles", stake: maxStake, legs: [GIA] });
-      if (limit >= 2 * maxStake) assert.equal(second.status, 201);
-      else { assert.equal(second.status, 409); assert.match(second.json.error, /over today's limit/); }
-    } finally { await s.stop(); }
-  });
-}
+test("Pro Bettor takes Coins, uses the server's price, settles itself and compounds", async () => {
+  resetFeed();
+  const prop = (id, player, market, line, odds, gameId, more = {}) => { const g = feed.games[gameId]; return { id, coinEligible: true, away: g.away, home: g.home, tipISO: g.tip, player, market, side: "over", line, decimalOdds: odds, ...more }; };
+  const slate = [prop("zion", "Zion Williamson", "PTS", 19.5, 1.9, "0022600101"), prop("pod", "Brandin Podziemski", "PTS", 9.5, 1.5, "0022600101"), prop("old", "Pascal Siakam", "REB", 6, 2, "0022600102", { oddsStale: true }), prop("late", "Example Late", "PTS", 6, 2, "0022600103"), prop("gia", "Giannis Antetokounmpo", "PTS", 20.5, 2, "0022600102")];
+  writeFileSync(slateFile, JSON.stringify(slate));
+  const s = await startServer();
+  try {
+    const me = await s.login("tester@example.com"), boss = await s.login("boss@example.com"), free = await s.login("free@example.com");
+    const pro = (id, key, more = {}) => s.api(me, "account/pro-pick", "POST", { id, idempotencyKey: key, units: 1, ...more });
+    const coins = async () => (await s.api(me, "account/my-coins")).json;
+    assert.equal((await coins()).pro, false, "the ledger is not open yet");
+    await s.api(boss, "blt/admin/config", "PUT", { enabled: true, startBalance: 500, playRules: true });
+    assert.equal((await s.api(free, "account/pro-pick", "POST", { id: "zion", idempotencyKey: "key-free-1" })).status, 403);
+    await s.api(me, "settings", "PUT", { startBankroll: 1000 });
+    await s.api(me, "account/stake-cap", "PUT", { maxStakePct: 5 });
+    assert.equal((await coins()).pro, true);
+    for (const [id, more, code] of [["nope", {}, 409], ["old", {}, 409], ["late", {}, 409], ["zion", { odds: 5 }, 409], ["zion", { units: 1.1 }, 409], ["zion", { units: -1 }, 400]]) assert.equal((await pro(id, "key-refused", more)).status, code, id + JSON.stringify(more));
+    assert.equal((await coins()).balance, 1000, "refused picks change nothing");
+
+    const a = await pro("zion", "key-000001", { odds: 1.9, stake: 1, line: 0.5 });
+    assert.equal(a.status, 201, JSON.stringify(a.json));
+    assert.deepEqual([a.json.acknowledgedDebitCoins, a.json.balance, a.json.nextStake, a.json.pick.odds, a.json.pick.line, a.json.slipsLeft], [50, 950, 47.5, 1.9, 19.5, 1]);
+    const again = await pro("zion", "key-000001");
+    assert.deepEqual([again.status, again.json.receiptId, again.json.replay, (await coins()).balance], [200, a.json.receiptId, true, 950], "a retry never charges twice");
+    assert.equal((await pro("pod", "key-000001")).status, 409, "a key belongs to one pick");
+    assert.equal((await pro("zion", "key-000002")).status, 409, "the same pick can't be open twice");
+    assert.equal((await s.api(me, "props/picks/settle", "POST", { id: a.json.receiptId, result: "WON" })).status, 409, "a member can't grade it");
+    const [b, c] = await Promise.all([pro("pod", "key-000003"), pro("gia", "key-000004")]);
+    assert.deepEqual([b.status, c.status].sort(), [201, 409], "two at once still can't pass the daily limit");
+    assert.equal((await coins()).balance, 902.5);
+
+    finalBox("0022600101", [{ home: true, p: P("Zion Williamson", { points: 25 }) }, { home: false, p: P("Brandin Podziemski", { points: 4 }) }]);
+    finalBox("0022600102", [{ home: true, p: P("Giannis Antetokounmpo", { points: 4 }) }]);
+    await s.api(boss, "blt/admin/settle", "POST", {}); await s.api(boss, "blt/admin/settle", "POST", {});
+    assert.equal((await coins()).balance, 997.5, "50 at 1.90 pays 95, once");
+    const picks = (await s.api(me, "props/picks")).json.picks;
+    assert.deepEqual(picks.map((p) => [p.auto, p.result]), [[true, "WON"], [true, "LOST"]]);
+    assert.equal((await s.api(me, "blt")).json.rules.today.maxStake, 49.87, "5% of the new balance");
+  } finally { await s.stop(); }
+});
 
 test("ladder entries are paid from Coins, cash out after 4 wins pays the full total, and the house ledger tracks it", async () => {
   resetFeed();

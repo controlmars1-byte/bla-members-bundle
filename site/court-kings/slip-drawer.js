@@ -265,8 +265,22 @@ export function buildProPick(items, units) {
   return { payload: { kind: 'single', player: i.player, market: i.marketLabel, side: i.side, line: i.line, game: i.game, odds: i.decimalOdds, stakeMode: 'units', stakeValue: units } };
 }
 
+// Members on the Coins ledger: the server prices the pick, takes the stake and settles it from the box score.
+// The same key is sent again if the reply is lost, so a retry can never take the stake twice.
+let proTry = null;
+export async function saveProPick({ get, post, item, payload, units, onStake }) {
+  const { pro } = await get('account/my-coins');
+  if (!pro) { await post('props/picks', payload); return 'Saved to Pro Bettor.'; }
+  const sig = JSON.stringify([item.id, item.decimalOdds, units]);
+  if (proTry?.sig !== sig) proTry = { sig, key: `pro-${crypto.randomUUID()}` };
+  const r = await post('account/pro-pick', { id: item.id, odds: item.decimalOdds, units, idempotencyKey: proTry.key });
+  proTry = null;
+  onStake?.(r.nextStake);
+  return `Saved to Pro Bettor: ${r.acknowledgedDebitCoins} Coins at ${r.pick.odds}. Balance ${r.balance} Coins. It settles itself after the game.`;
+}
+
 // Saves to each chosen place and reports exactly what was and was not saved.
-export async function saveSlip({ get, post, items, destination, units, startCoins }) {
+export async function saveSlip({ get, post, items, destination, units, startCoins, onStake }) {
   const wantsLadder = destination !== 'pro', wantsPro = destination !== 'ladder';
   const pro = wantsPro ? buildProPick(items, units) : null;
   if (pro?.error) throw new Error(pro.error);
@@ -274,8 +288,7 @@ export async function saveSlip({ get, post, items, destination, units, startCoin
   if (wantsLadder) done.push(await saveLadderPick({ get, post, ids: items.slice(0, 2).map(i => i.id), startCoins }));
   if (wantsPro) {
     try {
-      await post('props/picks', pro.payload);
-      done.push('Saved to Pro Bettor.');
+      done.push(await saveProPick({ get, post, item: items[0], payload: pro.payload, units, onStake }));
     } catch (e) {
       if (!wantsLadder) throw e;
       return { proFailed: true, message: `${done[0]} Pro Bettor was not saved: ${e.message}` };
@@ -346,6 +359,12 @@ async function getJson(path) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data?.error || `Request failed (${res.status})`);
   return data;
+}
+
+// The next stake is worked out from the balance the server just returned, so winnings and stakes always count.
+function rememberUnit(unit) {
+  if (!(Number(unit) > 0)) return;
+  try { localStorage.setItem('ck.unit.value.v1', JSON.stringify({ unit: Number(unit), currency: readUnitValue().currency })); } catch {}
 }
 
 async function postJson(path, payload) {
@@ -694,7 +713,7 @@ export function mountGlobalCourtKingsSlip() {
       acceptBusy = true;
       acceptMessage = '';
       render();
-      saveSlip({ get: getJson, post: postJson, items, destination, units, startCoins })
+      saveSlip({ get: getJson, post: postJson, items, destination, units, startCoins, onStake: rememberUnit })
         .then(({ proFailed, message }) => {
           acceptBusy = false;
           acceptMessage = message;

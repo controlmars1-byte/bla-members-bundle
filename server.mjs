@@ -1151,18 +1151,12 @@ var BLT_SETTLER = "AI settler";
 // ---- Play rules (owner request, 20 Dec 2026). On when the Render env var BLA_PLAY_RULES=on, or when an admin sets
 // PUT blt/admin/config {playRules:true}; an admin's explicit true/false overrides the env var. ----
 // Coins are play-only: no real-world value, not purchasable, transferable or redeemable. For members (not Tiffany_AI):
-// each slip has 1 or 2 legs, on any listed line. Each member chooses a whole 1-5% entry size; the bracket of the play
-// day's opening balance caps it. Up to 2 slips a play day, never more than 5% of the opening balance in total, and
-// wins settled during the day never add to that day's limit. A changed entry size starts on the next play day.
-var PLAY_MAX_LEGS = 2, PLAY_MAX_SLIPS_PER_DAY = 2, PLAY_DAILY_CAP_PCT = 5, PLAY_MAX_ENTRY_CAP = 7;
-// Opening balance in Coins "up to and including" -> max %. Exact boundaries take the lower bracket.
-var PLAY_BRACKETS = [[500, 1], [1e3, 2], [1e4, 3], [Infinity, 5]];
+// each slip has 1 or 2 legs, on any listed line, and up to 2 slips a play day. Each member chooses a whole 1-5% size.
+// Owner decision, 24 Dec 2026: the stake is that % of the CURRENT balance, worked out again after every slip, so
+// winnings compound into the next stake. This replaced the balance brackets and the daily total on the opening balance.
+var PLAY_MAX_LEGS = 2, PLAY_MAX_SLIPS_PER_DAY = 2, PLAY_MAX_ENTRY_CAP = 7;
 var PLAY_DAY_TZ = process.env.BLA_PLAY_DAY_TZ || "Australia/Sydney";
-function playBracketPct(openingC) {
-  const t = openingC / 100;
-  for (const [max, pct] of PLAY_BRACKETS) if (t <= max) return pct;
-  return 1;
-}
+var playUnitC = (balanceC, pct) => pct ? Math.floor(Math.max(0, balanceC) * pct / 100) : 0;
 function playDayId(ms, tz = PLAY_DAY_TZ) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
 }
@@ -1181,29 +1175,19 @@ function playChoiceFor(acct, day) {
   if (acct.playPctNext && day >= acct.playPctNext.from) return acct.playPctNext.pct;
   return playValidPct(acct.playPct) ? acct.playPct : null;
 }
-// Today's limits for one account. Opening = balance at the play-day cutover (the starting balance of an account
-// opened today counts). Stakes made today count once, even if a slip later voids: no refill during the day.
+// The limits for one account right now: the next stake is a share of the current balance.
 async function playDayState(uow, uid, acct, slips, nowMs, gameCount) {
-  const startMs = playDayStartMs(nowMs), startMo = new Date(startMs).toISOString().slice(0, 7), day = playDayId(nowMs);
-  let afterC = 0;
-  for (const mo of acct.months || []) {
-    if (mo < startMo) continue;
-    for (const t of await uow.get(BK.tx(uid, mo), () => [])) if (Date.parse(t.at) >= startMs && t.type !== "start") afterC += t.amountC;
-  }
-  const openingC = Math.max(0, acct.balanceC - afterC);
+  const startMs = playDayStartMs(nowMs), day = playDayId(nowMs);
   const today = slips.filter((x) => Date.parse(x.createdAt) >= startMs);
-  const choice = playChoiceFor(acct, day), bracket = playBracketPct(openingC), pct = choice ? Math.min(choice, bracket) : null;
-  const unitC = pct ? Math.floor(openingC * pct / 100) : 0;
-  const budgetC = Math.min(PLAY_MAX_SLIPS_PER_DAY * unitC, Math.floor(openingC * PLAY_DAILY_CAP_PCT / 100));
+  const choice = playChoiceFor(acct, day), unitC = playUnitC(acct.balanceC, choice);
   const spentC = today.reduce((a, x) => a + x.stakeC, 0);
   const maxSlips = Math.min(PLAY_MAX_SLIPS_PER_DAY, PLAY_MAX_ENTRY_CAP, Number.isInteger(gameCount) ? gameCount : PLAY_MAX_SLIPS_PER_DAY);
-  return { day, startMs, openingC, choice, bracket, pct, unitC, budgetC, spentC, slips: today.length, maxSlips };
+  return { day, startMs, balanceC: acct.balanceC, choice, pct: choice, unitC, spentC, slips: today.length, maxSlips, slipsLeft: Math.max(0, maxSlips - today.length) };
 }
 var playRulesOut = (enabled, acct, ps) => ({
-  enabled, maxLegs: PLAY_MAX_LEGS, maxSlipsPerDay: PLAY_MAX_SLIPS_PER_DAY, dailyCapPct: PLAY_DAILY_CAP_PCT, dayTimeZone: PLAY_DAY_TZ,
-  brackets: PLAY_BRACKETS.map(([max, pct]) => ({ upTo: max === Infinity ? null : max, pct })),
+  enabled, maxLegs: PLAY_MAX_LEGS, maxSlipsPerDay: PLAY_MAX_SLIPS_PER_DAY, dayTimeZone: PLAY_DAY_TZ,
   choice: acct && playValidPct(acct.playPct) ? acct.playPct : null, nextChoice: acct && acct.playPctNext ? acct.playPctNext : null,
-  today: ps ? { day: ps.day, opening: bltTok(ps.openingC), bracketPct: ps.bracket, effectivePct: ps.pct, maxStake: bltTok(ps.unitC), limit: bltTok(ps.budgetC), used: bltTok(ps.spentC), left: bltTok(Math.max(0, ps.budgetC - ps.spentC)), slips: ps.slips, maxSlips: ps.maxSlips } : null
+  today: ps ? { day: ps.day, balance: bltTok(ps.balanceC), effectivePct: ps.pct, maxStake: bltTok(ps.unitC), used: bltTok(ps.spentC), slips: ps.slips, maxSlips: ps.maxSlips } : null
 });
 // Tiffany_AI (Prompts 2 and 4): as bookmaker she posts priced markets with a liability cap; as competitor she has her
 // own token account, placed through the same rules as members (tip-off lock, balance, settlement). Her bankroll is a
@@ -1577,6 +1561,72 @@ async function ckOpenChosenCoins(kv2, user, me, nowIso) {
     return true;
   });
 }
+// ---- Pro Bettor picks on the Coins ledger (owner decision, 24 Dec 2026) ----
+// One published prop per slip. The server reads the price, line and game from the current slate, takes the stake from
+// the balance, and the box-score settler pays it. The browser only names the prop, so it can't set a price or a result.
+var ckProOpen = async (kv2, me, acct) => (await bltCfg(kv2)).enabled && (acct ? !!acct.linked : !me.entries.length);
+var CK_PRO_RESULT = { won: "WON", lost: "LOST", void: "VOID" };
+function ckProPickOf(slip) {
+  const l = slip.legs[0];
+  return { id: slip.id, auto: true, kind: "single", player: l.player, market: BLT_MARKET_NAMES[l.market] || l.market, side: l.side, line: l.lineNum, game: l.game, odds: slip.odds, stakeMode: "pct", stakeValue: slip.pro.pct, pct: slip.pro.pct, units: slip.pro.units, coins: bltTok(slip.stakeC), result: CK_PRO_RESULT[slip.status] || "PENDING", createdAt: slip.createdAt, settledAt: slip.settledAt || void 0 };
+}
+// Every Pro Bettor pick a member has: the hand-tracked ones, then the ones the ledger settles itself.
+async function ckProPicks(kv2, id) {
+  return [...await kv2.get("props/picks/" + id) || [], ...(await kv2.get(BK.slips(id)) || []).filter((x) => x.pro).map(ckProPickOf)];
+}
+function ckProReceipt(slip, acct, pct, slipsLeft) {
+  return { receiptId: slip.id, idempotencyKey: slip.pro.key, acknowledgedDebitCoins: bltTok(slip.stakeC), acknowledgedVersion: 1, pick: ckProPickOf(slip), potential: bltTok(slip.potentialC), balance: bltTok(acct.balanceC), nextStake: bltTok(playUnitC(acct.balanceC, pct)), slipsLeft };
+}
+async function ckProPick(kv2, user, now, b, fetchJson) {
+  const id = b && typeof b.id === "string" ? b.id : "", key = b && typeof b.idempotencyKey === "string" ? b.idempotencyKey : "";
+  const units = b && b.units === void 0 ? 1 : num(b && b.units), seen = num(b && b.odds);
+  if (!id || id.length > 250) return deny(400, "Choose one published prop");
+  if (!/^[A-Za-z0-9_-]{8,80}$/.test(key)) return deny(400, "This pick needs a request key. Refresh the page and try again.");
+  if (units === null || !(units > 0) || units > 100) return deny(400, "Enter how many units to stake");
+  let me = await memberOf(kv2, user, now);
+  if (!await ckProOpen(kv2, me, await kv2.get(BK.acct(user.id)))) return deny(409, "Your bets are tracked by hand, so this pick can't use your Coins balance");
+  if (await ckOpenChosenCoins(kv2, user, me, now.toISOString())) me = await memberOf(kv2, user, now);
+  const pct = ckMaxStakePctFor(user, me), unitPct = Math.min(me.settings.unitPct * 100 || pct, 5);
+  const saved = (await kv2.get(BK.slips(user.id)) || []).find((x) => x.pro && x.pro.key === key);
+  let leg = null, games = [];
+  if (!saved) {
+    const { slateLeg } = await ckGameRules(), svc = await getCkSlateService();
+    try {
+      const [slate, sched] = await Promise.all([svc.buildSlate({ kv: kv2, testerCards: await ckResearchCards(kv2, now), forceRefresh: false }), bltGames(fetchJson, now.getTime())]);
+      games = sched;
+      const s = slateLeg(id, slate.props || [], games, now, bltMarket), g = games.find((x) => x.gameId === s.gameId);
+      leg = { player: s.player, market: s.market, side: s.side, lineNum: s.lineNum, odds: r22(s.odds), gameId: s.gameId, game: `${g.away} @ ${g.home}`, tipUTC: s.tipUTC, propId: id, result: null, stat: null };
+    } catch (e) {
+      return deny(409, e.message || "That prop can't be checked right now. Try again shortly.");
+    }
+    if (seen !== null && Math.abs(r22(seen) - leg.odds) > 1e-6) return deny(409, `The price is now ${leg.odds.toFixed(2)}. Remove this pick, add it again and check the new price.`);
+  }
+  return blaLocked(BLT_LOCK, async () => {
+    const uow = bltUow(kv2), nowIso = now.toISOString();
+    const acct = await uow.get(BK.acct(user.id)), slips = await uow.get(BK.slips(user.id), () => []);
+    if (!acct) return deny(409, "Choose your starting Coins in Settings first");
+    const ps = await playDayState(uow, user.id, acct, slips, now.getTime(), games.length || void 0);
+    const again = slips.find((x) => x.pro && x.pro.key === key);
+    if (again) return again.legs[0].propId === id ? json2(200, { ...ckProReceipt(again, acct, unitPct, ps.slipsLeft), replay: true }) : deny(409, "That request was already used for another pick");
+    if (!leg) return deny(409, "Try that pick again");
+    if (acct.frozen) return deny(403, "Your Coins account is frozen" + (acct.frozenReason ? ": " + acct.frozenReason : ""));
+    const same = slips.find((x) => x.status === "open" && x.pro && bltName(x.legs[0].player) === bltName(leg.player) && x.legs[0].market === leg.market && x.legs[0].gameId === leg.gameId);
+    if (same) return deny(409, "You already have an open Pro Bettor pick on this player and market");
+    if (ps.slipsLeft < 1) return deny(409, `You've used your ${ps.maxSlips} slip${ps.maxSlips === 1 ? "" : "s"} for today`);
+    const stakeC = Math.floor(acct.balanceC * unitPct / 100 * units + 1e-6), capC = playUnitC(acct.balanceC, pct);
+    if (stakeC > capC) return deny(409, `Your max stake right now is ${bltTok(capC).toFixed(2)} Coins (${pct}% of your balance of ${bltTok(acct.balanceC).toFixed(2)})`);
+    if (stakeC < 100) return deny(409, "That stake is under 1 Coin. Raise your bet size in Settings or stake more units.");
+    const slip = { ...bltNewSlip(user.id, [leg], stakeC, now.getTime()), pro: { key, units: r22(units), pct: r22(unitPct * units) } };
+    await bltPost(uow, user.id, "stake", -stakeC, nowIso, { slipId: slip.id, ref: "stake:" + slip.id, audit: { by: bltWho(user), source: "Pro Bettor" } });
+    slips.push(slip);
+    const open = await uow.get(BK.open, () => []);
+    open.push({ uid: user.id, slipId: slip.id, games: [leg.gameId], at: nowIso });
+    uow.put(BK.slips(user.id), slips);
+    uow.put(BK.open, open);
+    await uow.commit();
+    return json2(201, ckProReceipt(slip, acct, unitPct, ps.slipsLeft - 1));
+  });
+}
 async function ckMyCoins(kv2, user, now) {
   const me = await memberOf(kv2, user, now);
   const acct = await kv2.get(BK.acct(user.id));
@@ -1586,7 +1636,7 @@ async function ckMyCoins(kv2, user, now) {
   const ladder = follow.following && follow.entryPaid ? Number(follow.startCoins) || 0 : 0;
   const chosen = !!(me.welcomeSetup && me.welcomeSetup.done) || me.settings.startBankroll !== MEMBER_START_BANKROLL;
   return {
-    linked, chosen, balance: sizingView(me).bankroll, started: me.settings.startBankroll, inPlay: r2(bltTok(slipsC) + ladder),
+    linked, chosen, pro: await ckProOpen(kv2, me, acct), balance: sizingView(me).bankroll, started: me.settings.startBankroll, inPlay: r2(bltTok(slipsC) + ladder),
     maxCoins: await ckMaxStartCoins(user), optIn: { enabled: ckTopupOn() },
     recent: linked ? (await bltWallet(kv2, acct)).recent : []
   };
@@ -1740,11 +1790,14 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
           const ps = await playDayState(uow, uid, acct, await uow.get(BK.slips(uid), () => []), nowMs, games.length);
           if (!ps.choice) return deny(409, "Choose your entry size (1 to 5%) in Settings before placing a slip");
           if (acct.playPctNext && ps.day >= acct.playPctNext.from) { acct.playPct = acct.playPctNext.pct; delete acct.playPctNext; uow.put(BK.acct(uid), acct); }
-          const slipsLeft = Math.max(0, ps.maxSlips - ps.slips), leftC = Math.max(0, ps.budgetC - ps.spentC);
+          const slipsLeft = ps.slipsLeft;
           if (groups.length > slipsLeft) return deny(409, `Daily limit: ${ps.maxSlips} slip${ps.maxSlips === 1 ? "" : "s"} per day. You have ${slipsLeft} left today.`);
           if (ps.unitC < 100) return deny(409, "Your entry size is under 1 Coin today, so slips are paused until your balance grows");
-          if (stakeC > ps.unitC) return deny(409, `Your max stake today is ${bltTok(ps.unitC).toFixed(2)} Coins (${ps.pct}% of your opening balance of ${bltTok(ps.openingC).toFixed(2)})`);
-          if (stakeC * groups.length > leftC) return deny(409, `That goes over today's limit of ${bltTok(ps.budgetC).toFixed(2)} Coins (${PLAY_DAILY_CAP_PCT}% of your opening balance). You have ${bltTok(leftC).toFixed(2)} left today.`);
+          // Several singles sent together are still separate slips: each one is measured after the stake before it.
+          for (let i = 0; i < groups.length; i++) {
+            const nowC = ps.balanceC - stakeC * i, maxC = playUnitC(nowC, ps.pct);
+            if (stakeC > maxC) return deny(409, `Your max stake ${i ? "on slip " + (i + 1) : "right now"} is ${bltTok(maxC).toFixed(2)} Coins (${ps.pct}% of your balance of ${bltTok(nowC).toFixed(2)})`);
+          }
         }
         if (acct.balanceC < stakeC * groups.length) return deny(409, `Not enough Coins: ${groups.length > 1 ? groups.length + " singles at " : ""}${bltTok(stakeC).toFixed(2)} needs ${bltTok(stakeC * groups.length).toFixed(2)}, you have ${bltTok(acct.balanceC).toFixed(2)}`);
         const slips = await uow.get(BK.slips(uid), () => []), open = await uow.get(BK.open, () => []), made = [];
@@ -3571,7 +3624,7 @@ async function ckMemberBetHistory(kv2, id) {
       labels: [],
       source: "member-ladder",
     }));
-  const propPicks = await kv2.get("props/picks/" + id) || [];
+  const propPicks = await ckProPicks(kv2, id);
   const unitBets = propPicks
     .filter((pick) => pick && (pick.result === "WON" || pick.result === "LOST" || pick.result === "VOID"))
     .map(ckPickHistoryCard);
@@ -3592,7 +3645,7 @@ async function ckBuildPublicLeaderboards(kv2) {
     const start = member && member.settings && member.settings.startBankroll || 500;
     const unitPct = member && member.settings && member.settings.unitPct || 0.02;
     const unit = Math.max(1, start * unitPct);
-    const propPicks = await kv2.get("props/picks/" + id) || [];
+    const propPicks = await ckProPicks(kv2, id);
     let units = 0;
     let won = 0;
     let lost = 0;
@@ -4918,7 +4971,8 @@ async function handle(req, deps) {
     const unit = Math.max(0.01, sizing.unit || 10);
     const bankroll = Math.max(unit, sizing.bankroll || 500);
     if (route === "props/picks" && m === "GET") {
-      return json2(200, { picks: await kv2.get(key) || [], unit, bankroll });
+      await bltSettleSoon(kv2, deps.fetchJson || bltFetch, now.getTime(), false).catch(() => null);
+      return json2(200, { picks: await ckProPicks(kv2, user.id), unit, bankroll });
     }
     if (m !== "POST") return deny(405, "POST only");
     const b = await body(req);
@@ -4927,6 +4981,7 @@ async function handle(req, deps) {
       const id = str(b.id, 40);
       const result = String(b.result || "").toUpperCase();
       if (!["WON", "LOST", "VOID"].includes(result)) return deny(400, "Mark the pick WON, LOST, or VOID.");
+      if ((await kv2.get(BK.slips(user.id)) || []).some((x) => x.id === id)) return deny(409, "This pick settles itself from the official box score.");
       const next = picks.map((p) => p.id === id ? { ...p, result, settledAt: now.toISOString() } : p);
       if (!next.some((p) => p.id === id)) return deny(404, "Pick not found.");
       await kv2.set(key, next);
@@ -5065,12 +5120,25 @@ async function handle(req, deps) {
     }
     const next = { ...me, settings: { ...me.settings, maxStakePct, unitPct: maxStakePct / 100 } };
     await kv2.set(K.member(user.id), next);
+    // One bet size everywhere: a linked Coins account uses the same % from the next slip.
+    await blaLocked(BLT_LOCK, async () => {
+      const uow = bltUow(kv2), coins = await uow.get(BK.acct(user.id));
+      if (!coins || !coins.linked) return;
+      coins.playPct = maxStakePct; coins.playPctSetAt = now.toISOString(); delete coins.playPctNext;
+      uow.put(BK.acct(user.id), coins);
+      await uow.commit();
+    });
     return json2(200, { ok: true, maxStakePct, allowed: [1, 2, 3, 4, 5] });
   }
   if (route === "account/my-coins") {
     if (m !== "GET") return deny(405, "GET only");
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
     return json2(200, await ckMyCoins(kv2, user, now));
+  }
+  if (route === "account/pro-pick") {
+    if (m !== "POST") return deny(405, "POST only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    return ckProPick(kv2, user, now, await body(req), deps.fetchJson || bltFetch);
   }
   if (route === "account/coin-topup") {
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
