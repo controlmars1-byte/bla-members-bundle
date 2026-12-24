@@ -8087,3 +8087,14 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.65), 0 0 8px rgba(34, 197, 94, 0.4);
 }
 
+
+/* Keep desktop Pro MATCHUP heading on one line, including its sort arrow. */
+@media (min-width: 761px) {
+  html .cks-table .cks-th-btn[data-col="matchup"] {
+    font-size: 0.6rem;
+    letter-spacing: 0;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+  }
+}
