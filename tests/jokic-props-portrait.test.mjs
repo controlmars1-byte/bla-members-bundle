@@ -104,7 +104,7 @@ for(const i of document.images)i.loading='eager';
     });
     assert.deepEqual(errors,[]);
     for(const x of observed.selected)assert.deepEqual(x,{src:target,width:1024,height:1024,fit:'contain',crown:'none'});
-    assert.equal(observed.wrong.src,old);assert.equal(observed.unscoped.src,old);assert.equal(observed.other.src,'/court-kings/heads/1628369.webp');
+    assert.equal(observed.wrong.src,old);assert.equal(observed.unscoped.src,old);assert.match(observed.other.src,/^\/court-kings\/heads\/1628369-hoodie\.[0-9a-f]{16}\.webp$/);
     await page.close();
   }
 });
