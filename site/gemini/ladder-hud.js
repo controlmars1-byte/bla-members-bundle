@@ -78,6 +78,20 @@
     return verifiedDaySix(official) ? 7 : level(official && official.level);
   }
 
+  function courtResultStatus(official, court) {
+    const row = Array.isArray(official?.days) ? official.days.find(d => d?.day === court) : null;
+    const status = [row?.result, row?.statResult, row?.outcome].map(x => String(x || '').toUpperCase());
+    if (status.some(x => x === 'LOST' || x === 'MISS' || x === 'LOSS')) return 'MISS';
+    if (status.some(x => x === 'VOID' || x === 'PUSH')) return 'REPLAY';
+    return 'PENDING';
+  }
+
+  function lastVerifiedCourt(official) {
+    if (!official || official.source !== 'Ai_Tiffany' || !Number.isInteger(official.done) || official.done < 0 || official.done > 10) return 0;
+    // The exact verified Day 6 display override is not a settled wallet mutation.
+    return verifiedDaySix(official) ? 6 : official.done;
+  }
+
   function hudModel({ official, follow, tiers } = {}) {
     const hasEntry = follow && fin(follow.startCoins) && num(follow.startCoins) > 0;
     const m = hasEntry ? memberModel(follow) : tiffanyModel(official);
@@ -87,7 +101,37 @@
     return m;
   }
 
-  const api = { hudModel, verifiedDaySix, effectiveOfficialLevel, UNAVAILABLE };
+  // Display-only scenario for the Admin-supplied combined prices; never pass to memberModel,
+  // compound, wallet, settlement, cashout or slip acceptance.
+  function adminHistoryPreview(official) {
+    if (!official || official.locked || official.source !== 'Ai_Tiffany' || !Array.isArray(official.days)) return null;
+    const dates = ['2026-12-06','2026-12-07','2026-12-09','2026-12-11','2026-12-20','2026-12-23'];
+    const prices = [1.40,1.88,1.50,1.80,1.56,1.90];
+    const games = ['BOS vs DET','SAC @ DEN','SAS @ MEM','UTA @ LAL · SAS @ BOS','ORL @ ATL','DET @ OKC'];
+    const rows = dates.map((date,i) => official.days.find(d => d.day === i+1 && d.date === date && d.game === games[i]));
+    if (rows.some(d => !d) || rows.slice(0,5).some(d => outcomeOf(d) !== 'HIT')) return null;
+    if (outcomeOf(rows[5]) !== 'HIT' && !verifiedDaySix(official)) return null;
+    // Preserve authoritative pricing where available. A discrepancy suppresses the scenario.
+    if (rows.some((d,i) => fin(d.odds) && num(d.odds) !== prices[i])) return null;
+    if (!fin(official.compound?.startStake) || num(official.compound.startStake) !== 50) return null;
+    const product = prices.reduce((m,d) => m*d,1);
+    const amount = Math.round(50*product*100)/100;
+    // Admin-declared individual D7 prices: this product is not a verified combined quote.
+    // Restrict to the current historical window; do not use an example after Day 7 settles.
+    const d7 = official.days.find(d => d.day === 7);
+    const status7 = [d7?.result,d7?.statResult,d7?.outcome].map(x=>String(x||'').toUpperCase());
+    const final7 = status7.some(x => ['HIT','WON','WIN','LOST','LOSS','MISS','VOID','PUSH'].includes(x));
+    // If a replacement or later-day pick is published, the old illustrative prices no longer apply.
+    const expectedPlayers = new Set(['Luka Doncic','Austin Reaves']);
+    const samePick = !d7 || (d7.date === '2026-12-24' && d7.legs?.length === 2 &&
+      d7.legs.every(leg => expectedPlayers.delete(String(leg.player).normalize('NFD').replace(/[\u0300-\u036f]/g,'')) && String(leg.market).toLowerCase() === 'points'));
+    const pendingToday = !final7 && samePick && official.done <= 6;
+    const scenarioProduct = product * 1.15 * 1.24;
+    const scenarioAmount = Math.round(50*scenarioProduct*100)/100;
+    return { prices, multiplier:product.toFixed(2)+'×', value:coins(amount), gain:signed(amount-50),
+      daySixSettled:outcomeOf(rows[5]) === 'HIT', today: pendingToday ? { multiplier:scenarioProduct.toFixed(2)+'×', value:coins(scenarioAmount), gain:signed(scenarioAmount-50) } : null };
+  }
+  const api = { hudModel, verifiedDaySix, effectiveOfficialLevel, lastVerifiedCourt, courtResultStatus, adminHistoryPreview, UNAVAILABLE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CKLadderHud = api;
 })(typeof window !== 'undefined' ? window : globalThis);
