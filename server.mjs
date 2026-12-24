@@ -7599,6 +7599,9 @@ async function servePublicPage(req, res, head) {
   if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
     return serveStatic("/landing.html", req, res, head);
   }
+  if (clean === "/landing-preview" || clean === "/landing-preview.html") {
+    return serveStatic("/landing-preview.html", req, res, head);
+  }
   if (clean === "/login") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
     return redirectPublic(res, "/sign-in" + u.search);
