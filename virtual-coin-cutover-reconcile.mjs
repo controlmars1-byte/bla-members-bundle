@@ -76,10 +76,10 @@ export function reconcileCoinSnapshot(rows,{disputedEntries=0}={}){
   }
   for(const [k,v] of data)if(k.startsWith('ladder/slots/')){
     const uid=k.slice(13);
-    if(!knownAccounts.has(uid)||!Array.isArray(v)||v.length>5||new Set(v.map(x=>x?.slot)).size!==v.length){flag('slot-shape');continue}
+    if(!knownAccounts.has(uid)||!Array.isArray(v)||new Set(v.map(x=>x?.slot)).size!==v.length){flag('slot-shape');continue}
     for(const row of v){
       slots++;
-      if(!Number.isInteger(row.slot)||row.slot<1||row.slot>5||typeof row.entryId!=='string'||!int(row.version)||row.version<1||!int(row.escrowMinor)||row.escrowMinor<0||![5000,10000,20000].includes(row.initialInvestedMinor)){flag('slot-shape');continue}
+      if(!Number.isInteger(row.slot)||row.slot<1||!Number.isSafeInteger(row.slot)||typeof row.entryId!=='string'||!int(row.version)||row.version<1||!int(row.escrowMinor)||row.escrowMinor<0||![5000,10000,20000].includes(row.initialInvestedMinor)){flag('slot-shape');continue}
       if(knownSlots.has(row.entryId)){flag('duplicate-entry-id');continue}
       const opening=[...knownTx.values()].filter(t=>t.uid===uid&&t.slipId===row.entryId&&t.type==='stake');
       if(opening.length!==1||opening[0].amountC!==-row.initialInvestedMinor)flag('slot-debit-reconcile');

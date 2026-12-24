@@ -22,9 +22,9 @@ export function nextEligibleTiffanySlate({slates,enteredAt,now}){
   return good[0]||null;
 }
 export async function commitFreshTiffanyEntry(request,context){
-  const {uid,transaction,clock,bltPost,makeId,authorizeAccount,loadUpcomingSlates}=context;
+  const {uid,transaction,clock,bltPost,makeId,authorizeAccount,loadUpcomingSlates,dynamicRuns=false}=context;
   const {slot,startCoins,idempotencyKey,expectedVersion,expectedSlotVersion,source}=request;
-  need(id(uid)&&id(idempotencyKey)&&source==='tiffany_ai'&&Number.isInteger(slot)&&slot>=1&&slot<=5&&[50,100,200].includes(startCoins)&&integer(expectedVersion)&&expectedVersion<Number.MAX_SAFE_INTEGER&&expectedSlotVersion===0,'Invalid fresh Ladder entry');
+  need(id(uid)&&id(idempotencyKey)&&source==='tiffany_ai'&&Number.isInteger(slot)&&slot>=1&&(dynamicRuns||slot<=5)&&Number.isSafeInteger(slot)&&[50,100,200].includes(startCoins)&&integer(expectedVersion)&&expectedVersion<Number.MAX_SAFE_INTEGER&&expectedSlotVersion===0,'Invalid fresh Ladder entry');
   need(typeof transaction==='function'&&typeof clock==='function'&&typeof authorizeAccount==='function'&&typeof bltPost==='function'&&typeof makeId==='function'&&typeof loadUpcomingSlates==='function','Ladder entry unavailable');
   const fingerprint=JSON.stringify(['fresh-tiffany',slot,startCoins,idempotencyKey,expectedVersion,expectedSlotVersion,source]);
   const rk='blt/slip-receipt/'+uid+'/'+idempotencyKey,vk='blt/slip-version/'+uid,sk='ladder/slots/'+uid;
@@ -35,7 +35,7 @@ export async function commitFreshTiffanyEntry(request,context){
     if(replay){need(replay.fingerprint===fingerprint,'Request key already used');return replay.receipt}
     need((await uow.get(vk,0))===expectedVersion,'Refresh wallet');
     const slots=await uow.get(sk,()=>[]);
-    need(Array.isArray(slots)&&slots.length<5&&!slots.some(x=>x.slot===slot),'Slot unavailable');
+    need(Array.isArray(slots)&&(dynamicRuns||slots.length<5)&&!slots.some(x=>x.slot===slot),'Slot unavailable');
     const stakeMinor=startCoins*100;
     need(account.balanceC>=stakeMinor,'Not enough virtual Coins for exact entry');
     const enteredAt=clock();need(Number.isFinite(enteredAt),'Entry timestamp unavailable');
@@ -88,3 +88,4 @@ export function createAuthenticatedFreshTiffanyAdapter(deps){
     }catch{return json(409,{error:'No Ladder receipt. Refresh before retrying with the same key.'})}
   }
 }
+

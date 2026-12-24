@@ -47,7 +47,7 @@ const style = n => { const s = getComputedStyle(n); return { font: s.fontFamily.
 test('live text at phone and desktop size: names, prop labels and minutes change use the font; prices and averages do not', { skip: !chromium }, async () => {
   const server = createServer((req, res) => {
     const path = new URL(req.url, 'http://x').pathname;
-    if (path === '/fixture') { res.setHeader('Content-Type', 'text/html'); return res.end('<!doctype html><html class="ck-auth-on"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/court-kings/board.css"><link rel="stylesheet" href="/gemini/matchup-font.css"><body style="margin:0;background:#06100c"><div id="app"></div><script type="module">import {mountCourtKings} from "/court-kings/board.js";mountCourtKings(document.querySelector("#app"));</script>'); }
+    if (path === '/fixture') { res.setHeader('Content-Type', 'text/html'); return res.end('<!doctype html><html class="ck-auth-on"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/court-kings/board.css"><link rel="stylesheet" href="/gemini/graffiti-art.css"><link rel="stylesheet" href="/gemini/matchup-font.css"><body style="margin:0;background:#06100c"><div id="app"></div><script type="module">import {mountCourtKings} from "/court-kings/board.js";mountCourtKings(document.querySelector("#app"));</script>' + (req.url.includes('art') ? '<script src="/gemini/graffiti-art.js"></script>' : '')); }
     if (path === '/letters') { res.setHeader('Content-Type', 'text/html'); return res.end('<!doctype html><link rel="stylesheet" href="/gemini/matchup-font.css"><body>'); }
     if (path.startsWith('/api/')) { res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify(path.endsWith('/slate') ? slate : path.endsWith('/player-stats') ? stats : { props: [], items: [], players: [], entries: [], bets: [] })); }
     const p = resolve(root + '/site', '.' + path); if (!p.startsWith(root + '/site/') || !existsSync(p)) { res.statusCode = 404; return res.end(); }
@@ -91,6 +91,40 @@ test('live text at phone and desktop size: names, prop labels and minutes change
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
       if (process.env.ARTIFACT_DIR) for (const n of ['CLIMBER', 'FALLER']) await row(n).screenshot({ path: `${process.env.ARTIFACT_DIR}/font-${n}-${width}.png` });
       assert.deepEqual(errors, []); await page.close();
+    }
+  } finally { await browser.close(); await new Promise(r => server.close(r)); }
+});
+
+test('approved badge art replaces only its own two labels, keeps the words, and falls back to text', { skip: !chromium }, async () => {
+  let blockArt = false;
+  const server = createServer((req, res) => {
+    const path = new URL(req.url, 'http://x').pathname;
+    if (path === '/fixture') { res.setHeader('Content-Type', 'text/html'); return res.end('<!doctype html><html class="ck-auth-on"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/court-kings/board.css"><link rel="stylesheet" href="/gemini/graffiti-art.css"><link rel="stylesheet" href="/gemini/matchup-font.css"><body style="margin:0;background:#06100c"><div id="app"></div><script type="module">import {mountCourtKings} from "/court-kings/board.js";mountCourtKings(document.querySelector("#app"));</script><script src="/gemini/graffiti-art.js"></script>'); }
+    if (path.startsWith('/api/')) { res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify(path.endsWith('/slate') ? slate : path.endsWith('/player-stats') ? stats : { props: [], items: [], players: [], entries: [], bets: [] })); }
+    const p = resolve(root + '/site', '.' + path); if (!p.startsWith(root + '/site/') || !existsSync(p) || (blockArt && /role-falling|minutes-increasing/.test(path))) { res.statusCode = 404; return res.end(); }
+    res.setHeader('Content-Type', ({ '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' })[extname(p)] || 'application/octet-stream'); res.end(readFileSync(p));
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, headless: true, args: ['--no-sandbox'] });
+  try {
+    for (const [width, blocked] of [[320, false], [390, false], [1440, false], [390, true]]) {
+      blockArt = blocked;
+      const page = await browser.newPage({ viewport: { width, height: 900 } }); page.setDefaultTimeout(10000);
+      await page.addInitScript(() => { localStorage.setItem('ck.experience.mode.v1', 'pro'); localStorage.setItem('ck.experience.onboarding.v1', '1'); localStorage.setItem('ck.welcome.popup.v1', '1'); });
+      await page.route('https://**/*', r => r.fulfill({ json: {} })); await page.goto(`http://127.0.0.1:${server.address().port}/fixture`);
+      const row = name => page.locator(width < 761 ? '.cks-mcard' : '.cks-table tbody tr').filter({ hasText: name }).first();
+      await row('FALLER').locator('.cks-warn-tag').waitFor(); await page.waitForLoadState('networkidle');
+      const look = n => row(n).locator('.cks-warn-tag').evaluate(e => { const s = getComputedStyle(e), b = e.getBoundingClientRect(), c = e.closest('.cks-mcard,tr').getBoundingClientRect(); return { text: e.textContent, art: (s.backgroundImage.match(/graffiti\/([\w-]+)\.webp/) || [])[1] || null, size: parseFloat(s.fontSize) > 9 ? 'text' : parseFloat(s.fontSize), inside: b.left >= c.left && b.right <= c.right && b.height >= 18 }; });
+      assert.deepEqual(await look('FALLER'), { text: 'Role Falling', art: blocked ? null : 'role-falling', size: blocked ? 'text' : 0, inside: true });
+      assert.deepEqual(await look('CLIMBER'), { text: 'Minutes increasing', art: blocked ? null : 'minutes-increasing', size: blocked ? 'text' : 0, inside: true });
+      assert.deepEqual(await look('RISER'), { text: 'ROLE RISING', art: null, size: 'text', inside: true }, 'no art was supplied for this one, so it stays text');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll at ${width}`);
+      if (width < 761 && !blocked) { // every card control still answers with the badge art on
+        const card = row('FALLER'); await card.locator('[data-act="toggle-list"]').click(); assert.match(await card.locator('[data-act="toggle-list"]').innerText(), /In Slip/);
+        await card.locator('[data-act="open-mobile-breakdown"]').first().click(); await page.locator('.cks-drawer.is-mobile-open').waitFor(); await page.locator('.cks-drawer.is-mobile-open [data-act="close-drawer"]').first().click(); await page.waitForTimeout(250); assert.equal(await page.locator('.cks-drawer.is-mobile-open').count(), 0);
+      }
+      if (process.env.ARTIFACT_DIR && !blocked) for (const n of ['CLIMBER', 'FALLER']) await row(n).screenshot({ path: `${process.env.ARTIFACT_DIR}/badge-${n}-${width}.png` });
+      await page.close();
     }
   } finally { await browser.close(); await new Promise(r => server.close(r)); }
 });

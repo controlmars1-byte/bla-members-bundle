@@ -5,8 +5,8 @@ import {exactOfficialLegResult} from './integrated-pro-settlement.mjs';
 const need=(v,m)=>{if(!v)throw Error(m)};
 const int=v=>Number.isSafeInteger(v)&&v>=0;
 function slotState(uow,uid){return uow.get('ladder/slots/'+uid,()=>[])}
-export async function attachWaitingTiffanyPick({uid,slot,expectedVersion,expectedSlotVersion,idempotencyKey,transaction,clock,loadPublishedPick,resolveQuote}){
-  need(typeof uid==='string'&&uid&&Number.isInteger(slot)&&slot>=1&&slot<=5&&int(expectedVersion)&&int(expectedSlotVersion)&&
+export async function attachWaitingTiffanyPick({uid,slot,expectedVersion,expectedSlotVersion,idempotencyKey,transaction,clock,loadPublishedPick,resolveQuote,dynamicRuns=false}){
+  need(typeof uid==='string'&&uid&&Number.isInteger(slot)&&slot>=1&&(dynamicRuns||slot<=5)&&Number.isSafeInteger(slot)&&int(expectedVersion)&&int(expectedSlotVersion)&&
     typeof idempotencyKey==='string'&&/^[A-Za-z0-9_.:@-]{1,160}$/.test(idempotencyKey),'Invalid slot intent');
   const fingerprint=JSON.stringify(['attach-tiffany',slot,expectedVersion,expectedSlotVersion,idempotencyKey]);
   return transaction(async uow=>{
@@ -44,8 +44,8 @@ export async function attachWaitingTiffanyPick({uid,slot,expectedVersion,expecte
     uow.put(rk,{fingerprint,receipt});return receipt;
   });
 }
-export async function settleLadderAttempt({uid,slot,entryId,attemptVersion,transaction,clock,loadOfficialFinal}){
-  need(typeof uid==='string'&&uid&&Number.isInteger(slot)&&slot>=1&&slot<=5&&typeof entryId==='string'&&entryId&&int(attemptVersion),'Missing Ladder attempt');
+export async function settleLadderAttempt({uid,slot,entryId,attemptVersion,transaction,clock,loadOfficialFinal,dynamicRuns=false}){
+  need(typeof uid==='string'&&uid&&Number.isInteger(slot)&&slot>=1&&(dynamicRuns||slot<=5)&&Number.isSafeInteger(slot)&&typeof entryId==='string'&&entryId&&int(attemptVersion),'Missing Ladder attempt');
   return transaction(async uow=>{
     const mode=await uow.get('blt/atomic-writer-mode'),account=await uow.get('blt/acct/'+uid),sk='ladder/slots/'+uid,vk='blt/slip-version/'+uid;
     need(mode?.mode==='atomic-fixture-v2'&&account?.uid===uid,'Authoritative ledger unavailable');
@@ -93,3 +93,4 @@ export async function settleLadderAttempt({uid,slot,entryId,attemptVersion,trans
     uow.put(rk,receipt);return receipt;
   });
 }
+

@@ -24,13 +24,13 @@ function parlayPlan({account,mode,units,quote}){
   return {stakeMinor:Math.floor(account.balanceC*f),units:null,unitPct:account.playPct,mode};
 }
 export async function commitIntegratedVirtualSlip(request,context){
-  const {uid,transaction,resolveQuote,clock,bltPost,makeId,authorizeAccount,dailyExposureGate,requireDailyExposure}=context;
+  const {uid,transaction,resolveQuote,clock,bltPost,makeId,authorizeAccount,dailyExposureGate,requireDailyExposure,dynamicRuns=false}=context;
   need(id(uid)&&typeof transaction==='function'&&typeof resolveQuote==='function'&&typeof clock==='function'&&typeof bltPost==='function'&&typeof authorizeAccount==='function'&&typeof makeId==='function','Server funding unavailable');
   const {destination,slot,expectedVersion,expectedSlotVersion,idempotencyKey:key,legs,combinedQuoteId,decimalOdds,proMode,units,ladderAction,ladderEntryCoins,expectedProDebitMinor,expectedLadderDebitMinor}=request;
   const pro=destination==='pro'||destination==='both',ladder=destination==='ladder'||destination==='both';
   need((pro||ladder)&&id(key)&&integer(expectedVersion)&&expectedVersion<Number.MAX_SAFE_INTEGER&&integer(expectedProDebitMinor)&&integer(expectedLadderDebitMinor),'Invalid intent');
   need(pro?['units','kelly-full','kelly-half'].includes(proMode):proMode===null&&units===null&&expectedProDebitMinor===0,'Invalid Pro selection');
-  need(ladder?(Number.isInteger(slot)&&slot>=1&&slot<=5&&integer(expectedSlotVersion)&&expectedSlotVersion<Number.MAX_SAFE_INTEGER&&['fresh','stage'].includes(ladderAction)):slot===null&&expectedSlotVersion===null&&ladderAction===null&&ladderEntryCoins===null&&expectedLadderDebitMinor===0,'Invalid ladder selection');
+  need(ladder?(Number.isInteger(slot)&&slot>=1&&(dynamicRuns||slot<=5)&&Number.isSafeInteger(slot)&&integer(expectedSlotVersion)&&expectedSlotVersion<Number.MAX_SAFE_INTEGER&&['fresh','stage'].includes(ladderAction)):slot===null&&expectedSlotVersion===null&&ladderAction===null&&ladderEntryCoins===null&&expectedLadderDebitMinor===0,'Invalid ladder selection');
   need(!ladder||(ladderAction==='fresh'?[50,100,200].includes(ladderEntryCoins):ladderEntryCoins===null),'Invalid ladder entry');
   need(Array.isArray(legs)&&[1,2].includes(legs.length)&&decimal(decimalOdds),'One regular or two alternate legs required');
   need(!ladder||decimalOdds>=1.5,'Ladder accepted price must be at least 1.50');
@@ -70,10 +70,10 @@ export async function commitIntegratedVirtualSlip(request,context){
     const slotsKey='ladder/slots/'+uid,slots=ladder?await uow.get(slotsKey,()=>[]):[];
     let stage=null,ladderMinor=0;
     if(ladder){
-      need(Array.isArray(slots)&&slots.length<=5&&new Set(slots.map(x=>x.slot)).size===slots.length,'Reconcile slots');
+      need(Array.isArray(slots)&&(dynamicRuns||slots.length<=5)&&new Set(slots.map(x=>x.slot)).size===slots.length,'Reconcile slots');
       const existing=slots.find(x=>x.slot===slot);
       if(ladderAction==='fresh'){
-        need(expectedSlotVersion===0&&!existing&&slots.length<5,'Slot already occupied');
+        need(expectedSlotVersion===0&&!existing&&(dynamicRuns||slots.length<5),'Slot already occupied');
         ladderMinor=ladderEntryCoins*100;
         stage={slot,entryId:makeId(),version:1,stage:1,action:'fresh',stakeMinor:ladderMinor,escrowMinor:ladderMinor,initialInvestedMinor:ladderMinor,settledBalanceMinor:ladderMinor,netPrincipalAdjustmentMinor:0,lastCompletedLevel:0,historyComplete:true,settledStages:[],settledAttempts:[],complete:false,status:'pending',legs:quote.legs,decimalOdds,combinedQuoteId,pending:{stage:1,status:'PENDING',quoteId:combinedQuoteId??quote.legs[0].quoteId,quoteVerified:true,decimalOdds,stakeMinor:ladderMinor}};
         slots.push(stage);
