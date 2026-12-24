@@ -1,3 +1,5 @@
+import { cacheSessionSlate } from './slate-session-cache.mjs';
+import { resolveDefaultProp } from './default-prop-preview.mjs';
 import { paceMeterView } from './pace-meter.mjs';
 import { breakdownScorePresentation, propIndicatorTone } from './breakdown-style.mjs';
 import { austinPropsPortraitFor } from './austin-props-portrait.mjs';
@@ -733,6 +735,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     openDrops: new Set(),
     visibleLimit: 64,
     selectedId: null,
+    explicitSelectedId: null,
     mobileDrawerOpen: false,
     breakdownTrigger: null,
     zonesTableOpen: true,
@@ -3402,7 +3405,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </div>
         </td>
         <td><span class="${dvpTone}" data-ck-indicator="${propIndicatorTone(b.defenseAvailable, b.defensePts)}">${r.opp ? `${esc(r.opp)} ` : ''}${dvpMark(r.dvpRank)}</span></td>
-        <td><span class="${zoneTone}">${b.zonesSkipped || !b.zonesAvailable ? '—' : fmtSigned(b.zonePts)}</span></td>
+        <td><span class="${zoneTone}">${b.zonesSkipped ? '<span aria-hidden="true">N/A</span><span class="cks-sr-only">Shot zones not applicable to this market</span>' : !b.zonesAvailable ? 'Unavailable' : fmtSigned(b.zonePts)}</span></td>
         <td><span class="${paceTone}" data-ck-indicator="${propIndicatorTone(state.includePace && b.paceAvailable, b.pacePts, 0.05)}">${!b.paceAvailable ? '—' : fmtSigned(b.pacePts)}</span></td>
         <td>${fmtRankDelta(r.rankDelta)}</td>
         <td style="text-align:right;">
@@ -3459,7 +3462,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
         <div class="cks-mcard-metrics">
           <span>DvP: <b data-ck-indicator="${propIndicatorTone(b.defenseAvailable, b.defensePts)}">${dvpMark(r.dvpRank)}</b></span>
-          <span>Zones: <b class="${!b.zonesSkipped && b.zonesAvailable && b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesSkipped || !b.zonesAvailable ? '—' : fmtSigned(b.zonePts)}</b></span>
+          <span>Zones: <b class="${!b.zonesSkipped && b.zonesAvailable && b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesSkipped ? '<span aria-hidden="true">N/A</span><span class="cks-sr-only">Shot zones not applicable to this market</span>' : !b.zonesAvailable ? 'Unavailable' : fmtSigned(b.zonePts)}</b></span>
           <span>Pace: <b data-ck-indicator="${propIndicatorTone(state.includePace && b.paceAvailable, b.pacePts, 0.05)}">${b.paceAvailable ? fmtSigned(b.pacePts) : '—'}</b></span>
         </div>
         <div class="cks-mobile-heat" data-heat-tone="${heatTone}" style="--ck-fill:${heatPct ?? 0}%">
@@ -3567,8 +3570,16 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const visibleRemaining = pinByDefault ? visible.filter(r => !r.isPinnedTopGroup) : visible;
     const uniquePlayers = new Set(orderedRows.map(r => r.playerKey || r.player)).size;
 
-    let selected = orderedRows.find(r => r.id === state.selectedId) || orderedRows[0] || null;
-    if (selected && state.selectedId !== selected.id) state.selectedId = selected.id;
+    const explicitSelection = orderedRows.find(r => r.id === state.explicitSelectedId);
+    if (!explicitSelection) state.explicitSelectedId = null;
+    const selected = explicitSelection || (isMobileViewport
+      ? orderedRows.find(r => r.id === state.selectedId) || orderedRows[0] || null
+      : resolveDefaultProp(visible, ds.kingIds));
+    if (state.selectedId !== selected?.id) {
+      state.selectedId = selected?.id ?? null;
+      state.pickedLogIndex = 0;
+      state.pickedZoneId = null;
+    }
     if (!selected && state.mobileDrawerOpen) closeMobileDrawer({ renderAfterClose: false });
 
     const baseFilterCount = [
@@ -3904,7 +3915,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         if (slateRes && typeof slateRes === 'object') {
           state.slate = slateRes;
           state.error = '';
-          try { sessionStorage.setItem(SLATE_SESSION_KEY, JSON.stringify({ at: Date.now(), data: slateRes })); } catch {}
+          cacheSessionSlate(() => sessionStorage, SLATE_SESSION_KEY, slateRes);
         }
         state.loading = false;
         render();
@@ -4288,6 +4299,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     if (act === 'select-row' || act === 'view-details' || act === 'open-mobile-breakdown') {
       state.selectedId = el.dataset.id;
+      state.explicitSelectedId = el.dataset.id;
       state.pickedLogIndex = 0;
       state.pickedZoneId = null;
       // Neutral table cells still only select when the inline preview is visible.
