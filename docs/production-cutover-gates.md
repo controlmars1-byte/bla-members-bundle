@@ -48,3 +48,12 @@ authentication failure. The #513 no-network collector consumes that trusted
 getter and existing official schedule/roster evidence; rejects missing raw
 line/odds/type fields or unknown trade state. It makes no fetch calls itself.
 No real current snapshot or genuine combined quote has been made available yet.
+
+End-to-end native synthetic fixture: internal already-cached raw quote rows,
+exact canonical official event/person IDs, independently supplied pair evidence
+and native signed member session commit separate Pro and Ladder debits in a
+single disposable PostgreSQL transaction. Missing combined offer and
+mismatched combined price reject. Wrong final identity and partial VOID without
+adjusted combined quote hold both settlements. Correct final synthetic evidence
+credits Pro once and rolls only Ladder escrow, leaving the gross daily cap
+unchanged. This is contract evidence, not a live quote or official result.

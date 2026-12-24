@@ -425,6 +425,8 @@ export function freezePregameQualifyingProps({
     let signalsEvaluated = false;
     let signals = [];
     let queenAltLine = row.queenAltLine || priorEntry?.queenAltLine || null;
+    let queenRule = priorEntry?.queenRule || null;
+    let queenQuoteCapturedAt = priorEntry?.queenQuoteCapturedAt || null;
 
     if (signalEvaluation?.evaluated === true && signalEvaluation.idsBySignal instanceof Map) {
       signalsEvaluated = true;
@@ -438,6 +440,8 @@ export function freezePregameQualifyingProps({
         signalEvaluation.queenAltByPropId?.get(snapKey) ||
         null;
       if (evalAlt) queenAltLine = evalAlt;
+      queenRule = signals.includes('Queen') ? signalEvaluation.queenRule || null : null;
+      queenQuoteCapturedAt = queenRule && queenAltLine ? new Date(nowMs).toISOString() : null;
     } else if (Array.isArray(row.signals)) {
       signalsEvaluated = row.signalsEvaluated !== false;
       if (signalsEvaluated) sawPreTipSignalEval = true;
@@ -475,6 +479,7 @@ export function freezePregameQualifyingProps({
       signalsEvaluated,
       signals,
       queenAltLine,
+      ...(queenRule ? { queenRule, queenQuoteCapturedAt } : {}),
       greenIndicators: {
         matchupGreen: qual.matchupGreen,
         shotZonesGreen: qual.shotZonesGreen,
@@ -562,9 +567,10 @@ function gradeOneScorecardEntry(entry, finalsByGame, { useQueenAlt = false } = {
         line: alt.line,
         isQueenAltLine: true,
         queenReductionPct: alt.reductionPct ?? null,
-        americanOdds: alt.americanOdds || entry.americanOdds || null,
-        decimalOdds: alt.decimalOdds ?? entry.decimalOdds ?? null,
-        bookmaker: alt.bookmaker || entry.bookmaker || null,
+        // Entries saved with a rule version never borrow the regular line's price or book.
+        americanOdds: alt.americanOdds || (entry.queenRule ? null : entry.americanOdds) || null,
+        decimalOdds: alt.decimalOdds ?? (entry.queenRule ? null : entry.decimalOdds) ?? null,
+        bookmaker: alt.bookmaker || (entry.queenRule ? null : entry.bookmaker) || null,
       }
     : {};
 

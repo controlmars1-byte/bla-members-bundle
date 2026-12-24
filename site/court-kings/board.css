@@ -7285,6 +7285,7 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
   display: flex;
 }
 .cks-breakdown-chart-slip-row > .cks-btn {
+  display: inline-block; /* its label mixes graffiti words with plain numbers */
   width: 100%;
   justify-content: center;
 }
