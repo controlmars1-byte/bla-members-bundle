@@ -135,6 +135,6 @@ test('Prop Breakdown: SCORE heading and slip words use the approved font; number
   assert.match(css, /\.cks-breakdown-score-tile > span \{[^}]*var\(--ck-mu\)/);
   assert.match(css, /\.cks-gfx-word \{[^}]*var\(--ck-mu-plain\)/);
   const words = [...board.matchAll(/<span class="cks-gfx-word">([^<]*)<\/span>/g)].map(m => m[1]);
-  assert.ok(words.includes('+ Add to Slip') && words.includes('+ Add Alt to Slip'));
+  assert.ok(words.includes('+ Add to Slip') && words.includes('+ Add Alt'));
   for (const w of words) assert.doesNotMatch(w, /[0-9$]/, 'no number is ever in the graffiti span');
 });

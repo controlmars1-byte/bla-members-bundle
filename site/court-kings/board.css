@@ -8386,3 +8386,7 @@ html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-b3, .cks-mcard) .cks-btn[data
 .cks-know .cks-bcard-consider { margin: 0; padding: 0; gap: 5px; }
 .cks-know .cks-bcard-consider li { font-size: 13px; line-height: 1.4; }
 .cks-know .cks-dot.is-red { background: #ff6b6b; }
+
+/* Prop breakdown: normal and alt slip buttons sit side by side. */
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-slip-row { display: flex; justify-content: center; gap: 8px; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-slip-row > .cks-btn { flex: 0 1 180px; min-width: 0; }
