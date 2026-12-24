@@ -1,4 +1,5 @@
 import { bdlQuoteProvenance, readOnlyQuoteFields } from './provider-quote-provenance.mjs';
+import { createBdlHydrationEvidence } from './provider-hydration-evidence.mjs';
 // Automated daily NBA slate discovery, full 10-market live prop ingestion,
 // 30-team L5/L10 Pace, DvP (#1-#30), 6-zone half-court shot defense, player L10 logs,
 // BALLDONTLIE compatibility, and site prop unifier for Court Kings.
@@ -582,6 +583,7 @@ export function createCourtKingsSlateService({
   rosterTtlMs = 30 * 60 * 1000,
   onAltLinesUpdated = () => {},
 } = {}) {
+  const rawBdlEvidence = createBdlHydrationEvidence({ clock: () => now().getTime() });
   let cachedExternal = null;
   let cachedExternalAt = 0;
   let inflightExternal = null;
@@ -1360,10 +1362,12 @@ export function createCourtKingsSlateService({
         return bdlPlayersByIdCache;
       }
       let cursor = null;
+      const rawPlayerPages=[];
       for (let pageIdx = 0; pageIdx < 8; pageIdx++) {
         const params = [['per_page', '100']];
         if (cursor) params.push(['cursor', String(cursor)]);
         const res = await bdlGetStepped('/v1/players/active', params, key, { paceMs, maxRetries: 2 });
+        rawPlayerPages.push({requestedCursor:cursor==null?null:String(cursor),response:res,capturedAt:now().getTime()});
         const list = Array.isArray(res.json?.data) ? res.json.data : [];
         for (const p of list) {
           if (p?.id) {
@@ -1378,6 +1382,7 @@ export function createCourtKingsSlateService({
         if (!nextCursor || !list.length) break;
         cursor = nextCursor;
       }
+      rawBdlEvidence.observePlayerPages(rawPlayerPages);
       if (bdlPlayersByIdCache.size > 0) bdlPlayersCachedAt = Date.now();
       return bdlPlayersByIdCache;
     };
@@ -1416,6 +1421,7 @@ export function createCourtKingsSlateService({
           apiKey,
           { paceMs: stepPace, maxRetries: isLiveFetch ? 2 : 0 }
         );
+        rawBdlEvidence.observeGames(gamesRes);
         if (gamesRes.status === 401 || gamesRes.status === 403) {
           lastBdlOddsStatus = gamesRes.status;
           bdlAltOverByGameKey.clear();
@@ -1450,6 +1456,7 @@ export function createCourtKingsSlateService({
               paceMs: stepPace,
               maxRetries: isLiveFetch ? 2 : 0,
             });
+            rawBdlEvidence.observeOdds(entry.bg.id,pRes);
             lastBdlOddsStatus = pRes.status;
             if (pRes.status === 401 || pRes.status === 403) {
               bdlAltOverByGameKey.clear();
@@ -1485,6 +1492,7 @@ export function createCourtKingsSlateService({
               apiKey,
               { paceMs: 2400, maxRetries: 2 }
             );
+            rawBdlEvidence.observeGames(gamesRes);
             if (gamesRes.status === 401 || gamesRes.status === 403) {
               lastBdlOddsStatus = gamesRes.status;
               bdlAltOverByGameKey.clear();
@@ -1510,6 +1518,7 @@ export function createCourtKingsSlateService({
                 paceMs: 2800,
                 maxRetries: 2,
               });
+              rawBdlEvidence.observeOdds(bg.id,pRes);
               lastBdlOddsStatus = pRes.status;
               if (pRes.status === 401 || pRes.status === 403) {
                 bdlAltOverByGameKey.clear();
@@ -1965,5 +1974,7 @@ export function createCourtKingsSlateService({
   // The last verified roster already in memory, or nothing. Never fetches.
   const cachedRosterRows = () => (cachedRosters?.byId instanceof Map ? [...cachedRosters.byId.values()] : []);
 
-  return { buildSlate, getExternalSlate, cachedRosterRows };
+  // Internal evidence only, never serialised by buildSlate or the public API.
+  const readExistingRawBdlEvidence=()=>getBdlKey()?rawBdlEvidence.read():null;
+  return { buildSlate, getExternalSlate, cachedRosterRows, readExistingRawBdlEvidence };
 }

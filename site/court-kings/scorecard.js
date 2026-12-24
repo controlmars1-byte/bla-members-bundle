@@ -342,7 +342,7 @@ export function renderPropScorecardHtml({
                       </div>
                       <div class="cks-sc-line-compare" data-testid="ck-scorecard-line-final">
                         <span class="cks-sc-saved-line">
-                          ${row.isQueenAltLine ? 'Saved Alt Line' : 'Saved Line'}: <b class="${row.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${sideText} ${row.line}</b> ${esc(marketText)}${row.isQueenAltLine && Number.isFinite(row.openingLine) ? ` <small class="cks-neu">(Opening ${row.openingLine}${row.americanOdds ? ' · ' + esc(row.americanOdds) : ''})</small>` : ''}
+                          ${row.isQueenAltLine ? 'Saved Alt Line' : 'Saved Line'}: <b class="${row.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${sideText} ${row.line}</b> ${esc(marketText)}${row.isQueenAltLine && Number.isFinite(row.openingLine) ? ` <small class="cks-neu">(Opening ${row.openingLine}${row.americanOdds ? ' · ' + esc(row.americanOdds) : row.queenRule && Number.isFinite(row.decimalOdds) ? ' · ' + row.decimalOdds.toFixed(2) : ''})</small>` : ''}
                         </span>
                         <span class="cks-sc-final-stat ${row.grade === 'hit' ? 'cks-pos' : row.grade === 'miss' ? 'cks-neg' : 'cks-neu'}">
                           <b>${esc(finalText)}</b>
@@ -351,7 +351,7 @@ export function renderPropScorecardHtml({
                       <div class="cks-sc-checks">
                         ${rowSignals.map(sig => `<span class="cks-sc-check-pill is-sig">♛ ${esc(SIGNAL_DISPLAY_NAMES[sig] || sig)}</span>`).join('')}
                         ${checks.map(chk => `<span class="cks-sc-check-pill">✓ ${esc(chk)}</span>`).join('')}
-                        <span class="cks-neu" style="font-size:0.76rem;">Frozen pre-tip</span>
+                        <span class="cks-neu" style="font-size:0.76rem;">Frozen pre-tip${activeSignal === 'Queen' && !row.queenRule ? ' · Earlier Queen rule' : ''}</span>
                       </div>
                       ${renderStampNotes(stamps.flags(row))}
                     </div>

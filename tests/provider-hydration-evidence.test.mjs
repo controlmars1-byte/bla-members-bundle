@@ -1,0 +1,32 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {createBdlHydrationEvidence} from '../site/court-kings/provider-hydration-evidence.mjs';
+import {createCourtKingsSlateService} from '../site/court-kings/pipeline.mjs';
+const now=Date.parse('2026-12-24T09:22:00Z'),game={id:888,datetime:'2026-12-25T17:00:00Z',status_state:'scheduled',visitor_team:{abbreviation:'DEN',private_extra:'not copied'},home_team:{abbreviation:'LAL'}};
+const player={id:132,first_name:'Fixture',last_name:'Player',team:{abbreviation:'LAL'},position:'G',extra:'not copied'};
+const prop={id:5002,game_id:888,player_id:132,vendor:'draftkings',updated_at:'2026-12-24T09:21:00Z',prop_type:'points',line_value:'14.5',market:{type:'over_under',over_odds:-110,under_odds:-115},extra:'not copied'};
+const ok=(rows,meta={next_cursor:null})=>({ok:true,status:200,json:{data:rows,meta}});
+test('internal evidence requires complete native pages; whitelists source fields, freshness, no creds and auth invalidation',()=>{
+ let clock=now;const cache=createBdlHydrationEvidence({clock:()=>clock});
+ cache.observeGames(ok([game]));cache.observePlayerPages([{requestedCursor:null,response:ok([player],{next_cursor:'second'}),capturedAt:now}]);
+ cache.observeOdds(888,ok([prop],{per_page:1}));assert.equal(cache.read(),null,'incomplete player pages are not authority');
+ const p2={...player,id:133,first_name:'Second'};
+ cache.observePlayerPages([{requestedCursor:null,response:ok([player],{next_cursor:'second'}),capturedAt:now-1000},{requestedCursor:'second',response:ok([p2]),capturedAt:now}]);
+ const got=cache.read();assert.ok(got);assert.equal(got.providerPlayers.capturedAt,now-1000);assert.equal(got.providerOdds[0].rows[0].market.over_odds,-110);assert.equal(got.providerOdds[0].rows[0].updated_at,prop.updated_at);assert.equal(got.providerPlayers.rows[0].extra,undefined);assert.equal(got.providerGames.rows[0].visitor_team.private_extra,undefined);assert.equal(got.providerOdds[0].rows[0].extra,undefined);
+ got.providerOdds[0].rows[0].vendor='changed';assert.equal(cache.read().providerOdds[0].rows[0].vendor,'draftkings');
+ clock=now+1800000;assert.equal(cache.read(),null);clock=now;cache.observeOdds(888,{ok:false,status:401});assert.equal(cache.read(),null);
+});
+test('actual pipeline internally exposes already-fetched native raw source only, no extra requests or public fields',async()=>{
+ let clock=now,denied=false,key='fixture-only',calls=[];
+ const fake=async(url)=>{const u=String(url);if(u.includes('balldontlie.io')){calls.push(new URL(u).pathname);if(denied)return {ok:false,status:401,json:async()=>({})};
+   if(u.includes('/v1/games'))return {ok:true,status:200,json:async()=>ok([game]).json};
+   if(u.includes('/v1/players/active'))return {ok:true,status:200,json:async()=>ok([player]).json};
+   if(u.includes('/v2/odds/player_props'))return {ok:true,status:200,json:async()=>ok([prop],{per_page:1}).json};
+   }return {ok:true,status:200,json:async()=>({events:[],data:[],items:[],meta:{next_cursor:null}})}};
+ const svc=createCourtKingsSlateService({fetchImpl:fake,getBdlKey:()=>key,now:()=>new Date(clock),ttlMs:1}),kv={get:async()=>null};
+ const slate=await svc.buildSlate({kv,forceRefresh:true}),before=calls.length,snap=svc.readExistingRawBdlEvidence();assert.ok(snap);assert.equal(calls.length,before);
+ assert.equal(snap.providerGames.rows[0].id,888);assert.equal(snap.providerPlayers.rows[0].id,132);assert.equal(snap.providerOdds[0].rows[0].id,5002);
+ assert.equal(slate.providerGames,undefined);assert.equal(slate.providerPlayers,undefined);assert.equal(slate.providerOdds,undefined);
+ assert.ok(slate.props.every(p=>!p.coinEligible));assert.ok(!JSON.stringify(snap).includes(key));
+ key='';assert.equal(svc.readExistingRawBdlEvidence(),null);key='fixture-only';
+ denied=true;clock+=10000;await svc.buildSlate({kv,forceRefresh:true});assert.equal(svc.readExistingRawBdlEvidence(),null);
+});

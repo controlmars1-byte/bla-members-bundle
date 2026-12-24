@@ -15,7 +15,7 @@ import {
   selectKingSignal,
   buildScorecardSnapshotKey,
 } from './top-group.mjs';
-import { queenPicks } from './queen-signal.mjs';
+import { queenPicks, QUEEN_RULE_VERSION } from './queen-signal.mjs';
 
 export const SCORECARD_SIGNALS = Object.freeze(['King', 'Queen', 'Rebound', 'Steal', 'Block']);
 
@@ -144,7 +144,6 @@ export function evaluatePreTipSignalSets({
     includePace: true,
     slateStale: false,
     nowMs,
-    requireAltLine: hasVerifiedAltLines,
   });
 
   const rebounds = selectStatLeaderSignal(overRanked, statsData.players, { includePace: true, slateStale: false }, 'REB');
@@ -181,5 +180,6 @@ export function evaluatePreTipSignalSets({
     hasVerifiedAltLines,
     idsBySignal,
     queenAltByPropId,
+    queenRule: QUEEN_RULE_VERSION,
   };
 }
