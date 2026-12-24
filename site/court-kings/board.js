@@ -3346,6 +3346,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   function gamePickPanel() { return ''; }
+  function formatCardDecimalOdds(row) {
+    const raw = row?.decimalOdds;
+    if (typeof raw !== 'number' || !Number.isFinite(raw) || raw <= 1) return '';
+    return `$${raw.toFixed(2)}`;
+  }
   function renderProTableRow(r, selected, locallyQualifiedKing) {
     const b = r.breakdown;
     const inList = slipCtrl.has(r);
@@ -3353,7 +3358,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const dvpTone = !r.dvpRank ? 'cks-neu' : b.defensePts > 0 ? 'cks-pos' : b.defensePts < 0 ? 'cks-neg' : 'cks-neu';
     const zoneTone = b.zonesSkipped || !b.zonesAvailable ? 'cks-neu' : b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu';
     const paceTone = !b.paceAvailable ? 'cks-neu' : b.pacePts > 0.05 ? 'cks-pos' : b.pacePts < -0.05 ? 'cks-neg' : 'cks-neu';
-    const priceLabel = r.americanOdds || (r.decimalOdds ? r.decimalOdds.toFixed(2) : '');
+    const priceLabel = formatCardDecimalOdds(r);
     const rowContextHtml = renderNbaRowContext(r, state.ps);
     return `
       <tr class="cks-row ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-row' : ''}" data-act="select-row" data-id="${esc(r.id)}" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}">
@@ -3405,7 +3410,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   function renderProMobileCard(r, selected, locallyQualifiedKing) {
     const b = r.breakdown;
     const inList = slipCtrl.has(r);
-    const priceLabel = r.americanOdds || (r.decimalOdds ? r.decimalOdds.toFixed(2) : 'No price');
+    const priceLabel = formatCardDecimalOdds(r) || 'No price';
     const rowContextHtml = renderNbaRowContext(r, state.ps, true);
     const cardTeamColor = NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed';
     const heatPct = Number.isFinite(r.score) ? Math.max(0, Math.min(100, r.score)) : null;

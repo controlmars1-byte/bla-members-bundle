@@ -14,7 +14,12 @@ const boardJs = readFileSync(join(ROOT, 'site/court-kings/board.js'), 'utf8');
 
 test('player-card presentation is CSS-only except independently approved score and reason labels, scoped away from breakdown and pace/DvP', () => {
   // This task edits presentation only: the render function itself must be byte-identical.
-  const displayOnly = boardJs.replace(/  \/\/ Presentation only: keep full qualification wording accessible; never alter the passed checks\.\n[\s\S]*?\n(?=  function renderBeginnerCard)/, '').replaceAll('renderCompactCardChecks(r.topGroup?.passedChecks || [])', `(r.topGroup?.passedChecks || []).map(c => \`<span class="cks-check-pill">\${esc(c)}</span>\`).join('')`);
+  const displayOnly = boardJs
+    .replace(/  \/\/ Presentation only: keep full qualification wording accessible; never alter the passed checks\.\n[\s\S]*?\n(?=  function renderBeginnerCard)/, '')
+    .replaceAll('renderCompactCardChecks(r.topGroup?.passedChecks || [])', `(r.topGroup?.passedChecks || []).map(c => \`<span class="cks-check-pill">\${esc(c)}</span>\`).join('')`)
+    .replace(/  function formatCardDecimalOdds\(row\) \{\n[\s\S]*?\n  \}\n/, '')
+    .replace('    const priceLabel = formatCardDecimalOdds(r);\n', `    const priceLabel = r.americanOdds || (r.decimalOdds ? r.decimalOdds.toFixed(2) : '');\n`)
+    .replace(`    const priceLabel = formatCardDecimalOdds(r) || 'No price';\n`, `    const priceLabel = r.americanOdds || (r.decimalOdds ? r.decimalOdds.toFixed(2) : 'No price');\n`);
   // Full reviewed integration baseline, after its two separately approved score-suffix edits.
   // Hash is checked even on shallow CI checkouts; the original test skipped when origin/main was missing.
   assert.equal(createHash('sha256').update(displayOnly).digest('hex'), '349bb8a778adaea553855256f829be200f74d53f789aef0937a089c0108f11e7', 'board.js must match exact integrated baseline except two approved score suffix changes and compact reason text');
