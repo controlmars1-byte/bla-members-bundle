@@ -1,4 +1,4 @@
-// Starting Coins: chosen once, 10,000 on monthly, 100,000 on yearly. Top-up stays off unless both Render settings are present.
+// Starting Coins: chosen once, 10,000 on monthly, no plan limit on yearly. Top-up stays off unless both Render settings are present.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -33,17 +33,17 @@ async function start(extra = {}) {
 const setup = (coins, username) => ["/api/account/welcome-setup", "POST", { coins, pct: 2, username }];
 const bankroll = async (as) => (await as("/api/home")).json.sizing.bankroll;
 
-test("monthly stops at 10,000 and yearly at 100,000", async () => {
+test("monthly stops at 10,000 and yearly has no plan limit", async () => {
   const s = await start();
   try {
     assert.equal(await s.whop("membership.activated", { user: { email: "y@example.com" }, plan_id: YEARLY, status: "active" }), 200);
     assert.equal(await s.whop("membership.activated", { user: { email: "m@example.com" }, plan_id: MONTHLY, status: "active" }), 200);
     const y = await s.member("y@example.com"), m = await s.member("m@example.com"), unknown = await s.member("u@example.com");
-    assert.equal((await y("/api/account/welcome-setup")).json.maxCoins, 100000);
+    assert.equal((await y("/api/account/welcome-setup")).json.maxCoins, 10000000);
     for (const as of [m, unknown]) { assert.equal((await as("/api/account/welcome-setup")).json.maxCoins, 10000); assert.equal((await as(...setup(10001, "Too1"))).status, 400); }
-    assert.equal((await y(...setup(100001, "Yearly1"))).status, 400);
-    assert.equal((await y(...setup(60000, "Yearly1"))).status, 200);
-    assert.equal(await bankroll(y), 60000);
+    assert.equal((await y(...setup(10000001, "Yearly1"))).status, 400);
+    assert.equal((await y(...setup(250000, "Yearly1"))).status, 200);
+    assert.equal(await bankroll(y), 250000);
   } finally { await s.stop(); }
 });
 test("starting Coins are chosen once; Settings can't add more", async () => {

@@ -865,7 +865,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       const max = Number(r?.maxCoins), input = welcomePopupEl.querySelector('[data-wp-coins]');
       if (!(max > welcomeMax) || !input) return;
       welcomeMax = max; input.max = String(max);
-      input.closest('label').firstChild.textContent = `Starting play Coins (100 to ${max.toLocaleString('en-US')})`;
+      input.closest('label').firstChild.textContent = 'Starting play Coins (100 or more, no limit on your yearly plan)';
       welcomeRefresh();
     }).catch(() => {});
   }
