@@ -52,10 +52,12 @@ export function memberPro(answer) {
   return { counted, byHand };
 }
 
-export function applyFilters(slips, { range = 'all', slate = 'all', kind = 'all' } = {}, today = dayOf(new Date())) {
-  const days = Number(range), from = days ? new Date(Date.parse(`${today}T00:00:00Z`) - (days - 1) * 864e5).toISOString().slice(0, 10) : null;
-  return slips.filter(s => (kind === 'all' || s.kind === kind) && (slate === 'all' || s.date === slate) && (!from || (s.date && s.date >= from)))
-    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+// What a history list shows: every open pick, plus the 30 newest finished ones. Display only; hit rates use every record.
+export const HISTORY_MAX = 30;
+export function latest(slips, max = HISTORY_MAX) {
+  const byDate = (a, b) => String(b.date || '').localeCompare(String(a.date || ''));
+  const done = slips.filter(s => s.status !== 'pending').sort(byDate), keep = new Set(done.slice(0, max));
+  return { rows: slips.filter(s => s.status === 'pending' || keep.has(s)).sort(byDate), finished: done.length, hidden: Math.max(0, done.length - max) };
 }
 
 export function tally(slips) {
@@ -64,4 +66,3 @@ export function tally(slips) {
   const settled = t.hit + t.miss;
   return { ...t, settled, rate: settled ? t.hit / settled : null };
 }
-export const slateDays = (...lists) => [...new Set(lists.flat().map(s => s.date).filter(Boolean))].sort().reverse();

@@ -91,7 +91,7 @@ test("bot page, nav, and tabbed layout are published", async () => {
   assert.doesNotMatch(html, /Copy a Top Leaderboard Member/);
   assert.doesNotMatch(html, /Run Your Own Personal Ladder/);
   assert.doesNotMatch(html, /Build a Two-Leg Altered-Lines Parlay/);
-  assert.match(html, /never places real bets automatically/);
+  assert.match(html, /It never places a pick or uses your Coins/);
   assert.match(html, /Full Resulted Bets History/);
   assert.doesNotMatch(html, /your-bot-ladder-board/);
   assert.match(html, /Rocket Ladder Leaderboard/);
@@ -154,7 +154,9 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.equal(api.tiffany.pendingPicks[0].outcome, "PENDING");
     assert.equal(api.tiffany.twoLegParlay, null);
     assert.equal(api.tiffany.minCombinedOdds, 1.5);
-    assert.match(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /minimum combined odds of \$1\.50/);
+    assert.doesNotMatch(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /Slips are prepared for review|follow-banner|data-min-odds-rule/);
+    assert.match(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /It never places a pick or uses your Coins/);
+    assert.match(readFileSync(join(ROOT, "site/settings.html"), "utf8"), /combined odds of \$1\.50 or more/);
     assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /minimum combined odds of \$1\.50/);
     assert.ok(api.tiffany.resultedBets.length >= 4);
     assert.equal(api.tiffany.resultedBets[0].outcome, "HIT");
