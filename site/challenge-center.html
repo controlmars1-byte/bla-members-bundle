@@ -175,10 +175,6 @@
     [data-ladder-preferences] a { color: #a7f3d0; text-decoration: underline; }
     [data-ladder-preferences] p { margin: .5rem 0; }
     [data-ladder-preferences] button { min-height: 44px; padding: 0 .6rem; text-decoration: underline; }
-    [data-member-game] {box-sizing:border-box;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:.65rem;padding:.75rem;border-radius:.8rem;border:1px solid #396753;background:#082d22;}
-    [data-member-game] > div {min-width:0;}
-    [data-member-game] button,[data-member-game] select {min-height:36px;}
-    @media(max-width:520px){[data-member-game]{grid-template-columns:1fr;}[data-member-game] button,[data-member-game] select{min-height:44px;}}
     .rocket-board-split { display: flex; flex-direction: column; gap: 12px; }
     .rocket-board-half {
       display: flex; flex-direction: column;
@@ -360,14 +356,6 @@
           </div>
 
         </div>
-        <section class="grid w-full grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-emerald-400/30 bg-emerald-950/70 p-3" data-member-game aria-label="Member ladder">
-          <div><h2 class="font-bold">Your Ladder</h2><p data-run-day>Day 1 of 10</p>
-            <button type="button" class="btn-emerald rounded-lg px-3 py-2" data-run-props disabled>Pick today's prop</button>
-            <span data-run-result role="status" class="font-bold"></span></div>
-          <div><h2 class="font-bold">Start your own ladder</h2><label>Coins <select class="bg-slate-900 rounded p-1" aria-label="Starting Coins"><option>50</option><option>100</option><option>150</option></select></label>
-            <button type="button" data-run-start disabled class="btn-emerald rounded-lg px-3 py-2">Start ladder</button>
-            <p class="text-xs text-emerald-200">Top 20 featured · Any member can be copied</p></div>
-        </section>
       </section>
 
       <!-- Pick a source and an amount, then Start Ladder Challenge joins at the ladder's current level. -->
