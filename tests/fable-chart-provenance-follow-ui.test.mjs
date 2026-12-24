@@ -179,7 +179,7 @@ test('pipeline records BALLDONTLIE quoteId/vendor/time provenance, rejects wrong
 });
 
 test(
-  'Prop Breakdown thicker green alt line, keyboard toggle, dual Opening/Alt controls, and zero-mutation Follow Tiffany_AI beside Props search',
+  'Prop Breakdown thicker green alt line, keyboard toggle, dual Opening/Alt controls, and no Tiffany follow controls beside Props search',
   { skip: !chromium },
   async () => {
     const nowPlusDay = new Date(Date.now() + 86400000).toISOString();
@@ -296,17 +296,31 @@ test(
         localStorage.setItem('ck.welcome.popup.v1', '1');
       });
       await page.goto(`http://127.0.0.1:${server.address().port}/fixture`, { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('[data-testid="ck-props-follow-tiffany"]', { timeout: 10000 });
-
-      const followBtn = page.getByTestId('ck-props-follow-tiffany');
-      assert.match(await followBtn.innerText(), /Follow Tiffany_AI/);
-      assert.equal(await followBtn.getAttribute('href'), '/challenge-center');
-      assert.equal(await followBtn.evaluate(el => Boolean(el.closest('.cks-search-wrap'))), true);
-
-      // Verify following state links directly to original funded Opt Out (/leaderboard#lb-unfollow)
-      followState = { following: true, target: 'tiffany_ai', startCoins: 50 };
+      // Tiffany controls are absent from Props in both states, with other member management intact.
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const nextState of [{ following: false }, { following: true, target: 'tiffany_ai' }]) {
+          followState = nextState;
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('[data-testid="ck-props-follow-tiffany-host"]', { state: 'attached' });
+          assert.equal(await page.getByTestId('ck-props-follow-tiffany').count(), 0);
+          assert.equal(await page.getByTestId('ck-props-follow-tiffany-host').isVisible(), false);
+        }
+        followState = { following: true, target: 'example-member' };
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        const manage = page.getByTestId('ck-props-follow-tiffany');
+        await manage.waitFor();
+        assert.equal(await manage.innerText(), 'Following Member · Manage');
+        assert.equal(await manage.getAttribute('href'), '/challenge-center');
+      }
+      await page.setViewportSize({ width: 1366, height: 900 });
+      followState = { following: true, target: 'tiffany_ai' };
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.waitForFunction(() => document.querySelector('[data-testid="ck-props-follow-tiffany"]')?.getAttribute('href') === '/leaderboard#lb-unfollow');
+      const leaderboard = readFileSync(resolve(ROOT, 'site/leaderboard.html'), 'utf8');
+      assert.match(leaderboard, /id="lb-follow-tiffany"/);
+      assert.match(leaderboard, /id="lb-unfollow"/);
+      const challenge = readFileSync(resolve(ROOT, 'site/challenge-center.html'), 'utf8');
+      assert.match(challenge, /href="\/leaderboard#lb-unfollow"/);
 
       // Open Luka Prop Breakdown -> thicker green alt line, keyboard toggle, and dual Opening + Alt buttons
       await page.locator('[data-act="view-details"][data-id="bdl-888-132-pts-over-34.5"]').first().click();
