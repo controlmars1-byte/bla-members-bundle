@@ -3,6 +3,11 @@
 // Keeps filters, selections, and scroll position untouched across opening, closing, and tab navigation.
 
 import { beginnerMarketLabel, getExperienceMode } from '../foundations/experience-mode.js';
+import {
+  ensureFableAltAndFollowUi,
+  getRegisteredSlateProp,
+  isRegisteredSlateStale,
+} from './fable-alt-ui.mjs';
 
 export const CK_SLIP_STORAGE_KEY = 'ck.sportsbook.slip.v1';
 const CK_SLIP_OPEN_KEY = 'ck.sportsbook.slip.open.v1';
@@ -40,20 +45,23 @@ export function normalizeSlipItem(raw) {
   const lineVal = typeof raw.line === 'number' ? raw.line : Number(raw.lineNum ?? String(raw.line || '').replace(/[^0-9.]/g, ''));
   if (!Number.isFinite(lineVal)) return null;
 
-  const rawDec = raw.decimalOdds ?? raw.odds ?? null;
+  const isQueenAltLine = Boolean(raw.isQueenAltLine === true || raw.selectionKind === 'alt');
+  const regProp = getRegisteredSlateProp(raw.id);
+  const regAlt = isQueenAltLine ? regProp?.queenAltLine : null;
+
+  const rawDec = raw.decimalOdds ?? raw.odds ?? regAlt?.decimalOdds ?? null;
   const decNum = rawDec !== null && rawDec !== '' ? Number(rawDec) : NaN;
   const hasVerifiedDecimal = Number.isFinite(decNum) && decNum > 1.001 && decNum <= 1000;
   const decimalOdds = hasVerifiedDecimal ? Math.round(decNum * 100) / 100 : null;
 
-  let americanOdds = typeof raw.americanOdds === 'string' && raw.americanOdds.trim() ? raw.americanOdds.trim() : null;
+  let americanOdds = typeof raw.americanOdds === 'string' && raw.americanOdds.trim() ? raw.americanOdds.trim() : (regAlt?.americanOdds || null);
   if (!americanOdds && decimalOdds !== null) {
     const us = decimalOdds >= 2 ? Math.round((decimalOdds - 1) * 100) : -Math.round(100 / (decimalOdds - 1));
     americanOdds = us > 0 ? `+${us}` : String(us);
   }
 
-  const oddsStale = Boolean(raw.oddsStale === true || raw.stale === true);
+  const oddsStale = Boolean(raw.oddsStale === true || raw.stale === true || regAlt?.stale === true || isRegisteredSlateStale());
   const oddsStatus = decimalOdds === null ? 'missing' : oddsStale ? 'stale' : 'verified';
-  const isQueenAltLine = Boolean(raw.isQueenAltLine === true || raw.selectionKind === 'alt');
 
   const probNum = Number(raw.calibratedProb);
   const hasVerifiedCalibratedProb =
@@ -61,6 +69,14 @@ export function normalizeSlipItem(raw) {
     Number.isFinite(probNum) &&
     probNum > 0 &&
     probNum < 1;
+
+  const vendor = raw.vendor || raw.bookmaker || raw.book || regAlt?.vendor || regAlt?.bookmaker || regProp?.bookmaker || null;
+  const source = raw.source || regAlt?.source || regProp?.source || null;
+  const quoteId = raw.quoteId || regAlt?.quoteId || null;
+  const quotedAt = raw.quotedAt || raw.lastUpdated || regAlt?.quotedAt || regProp?.updated || null;
+  const reductionPct = isQueenAltLine ? (raw.reductionPct ?? regAlt?.reductionPct ?? null) : null;
+  const l10 = raw.l10 || (isQueenAltLine ? regAlt?.l10 : regProp?.regularL10) || null;
+  const tipISO = raw.tipISO || raw.tipUTC || regProp?.tipISO || regProp?.tipUTC || null;
 
   const slipKey = buildSlipSelectionKey({ ...raw, side, line: lineVal });
   const baseKey = buildSlipBaseKey(raw);
@@ -79,9 +95,14 @@ export function normalizeSlipItem(raw) {
     line: Math.round(lineVal * 10) / 10,
     decimalOdds,
     americanOdds,
-    bookmaker: raw.bookmaker || raw.book || null,
-    source: raw.source || null,
-    quotedAt: raw.quotedAt || raw.lastUpdated || null,
+    bookmaker: vendor,
+    vendor,
+    source,
+    quoteId,
+    quotedAt,
+    reductionPct,
+    l10,
+    tipISO,
     isQueenAltLine,
     selectionKind: isQueenAltLine ? 'alt' : 'regular',
     calibratedProb: hasVerifiedCalibratedProb ? probNum : null,
@@ -310,7 +331,10 @@ function formatCoins(amount) {
 let singleton = null;
 
 export function getCourtKingsSlipController() {
-  if (singleton) return singleton;
+  if (singleton) {
+    ensureFableAltAndFollowUi(singleton);
+    return singleton;
+  }
 
   const state = {
     ...readStoredSlip(),
@@ -398,6 +422,7 @@ export function getCourtKingsSlipController() {
   };
 
   singleton = controller;
+  ensureFableAltAndFollowUi(controller);
   return controller;
 }
 
