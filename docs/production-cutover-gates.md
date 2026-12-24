@@ -17,7 +17,7 @@ end-to-end owner acceptance; prior acceptance does not prove actual production.
    is tested with native fixture sessions only; it is not mounted.
 3. Inventory every writer and reader: welcome/setup/settings, manual tracker,
    Pro and admin, BLT timer/GET-triggered settlement, follow/start/swap/cashout
-   and auto-copy/crowns, membership prefs/init, any topup marker. Hold actual
+   and auto-copy/crowns, membership prefs/init, any topup marker. #551 profile starter/DP is a separate profile write and ckSaveUser updates native identity SQL; preserve random avatar and profile records exactly, and do not access or mutate identity credentials, session tables or permissions for Coin migration. Hold actual
    topup/redeemable-value paths. Existing cached KV setJSON returns before
    persistence; do not confuse memory success with durable transaction receipt.
 4. Rehearse read-only snapshot reconciliation with authorized disposable copy.
@@ -29,7 +29,7 @@ end-to-end owner acceptance; prior acceptance does not prove actual production.
    counts are not yet provided. Separate owner-authoritative writer roles,
    deployment stops/drains and role/permission changes require explicit approval.
 5. Rehearse settlement replay, loss, VOID, combined partial-void hold, rollover,
-   Level10 and after-Level4 virtual escrow release/cashout, swap and exact
+   Level10-only virtual escrow completion (no early cashout), swap and exact
    receipt; no actual wallet release path until complete. Document rollback after
    a committed write: quiesce, reconcile, keep durable history; not a blind
    rollback to old memory snapshots. Never delete accepted receipts or balances.

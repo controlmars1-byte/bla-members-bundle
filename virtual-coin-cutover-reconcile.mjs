@@ -3,7 +3,7 @@
 // account writes. Outputs contain counts and hashes, not user IDs/records.
 import {createHash} from 'node:crypto';
 const int=x=>Number.isSafeInteger(x);
-const protectedKey=k=>/^(blt\/|ladder\/|rocket\/|props\/picks\/|members\/|members$|whop\/topup-payments$)/.test(k);
+const protectedKey=k=>/^(blt\/|ladder\/|rocket\/|props\/picks\/|members\/|members$|profile\/|whop\/topup-payments$)/.test(k);
 function canonical(v){
   if(Array.isArray(v))return v.map(canonical);
   if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));
@@ -111,7 +111,20 @@ export function reconcileCoinSnapshot(rows,{disputedEntries=0}={}){
       else if(stage.action!=='stage'||receipt.acknowledgedSlotVersion<2)flag('slot-rollover-receipt-link');
     }
   }
-  for(const entry of knownSlots.values())if(!entry.opening||!receiptDebits.has(entry.opening))flag('slot-opening-receipt-missing');
+  const releasedTx=new Set();
+  for(const [k,v] of data)if(k.startsWith('blt/ladder-release-receipt/')){
+    const tail=k.slice('blt/ladder-release-receipt/'.length),i=tail.lastIndexOf('/'),uid=tail.slice(0,i),entryId=tail.slice(i+1),r=v?.receipt,slot=knownSlots.get(entryId),tx=knownTx.get(r?.txId);
+    if(!r||!slot||slot.uid!==uid||r.entryId!==entryId||r.slot!==slot.row.slot||r.virtualOnly!==true||r.reason!=='completion'||slot.row.status!=='released'||slot.row.lastCompletedLevel!==10||
+       slot.row.escrowMinor!==0||slot.row.releasedMinor!==r.releasedMinor||slot.row.releaseReceiptId!==r.receiptId||slot.row.releaseTxId!==r.txId||slot.row.version!==r.acknowledgedSlotVersion||
+       !tx||tx.uid!==uid||tx.slipId!==entryId||tx.type!=='ladder-release'||!int(r.releasedMinor)||r.releasedMinor<=0||tx.amountC!==r.releasedMinor||r.releasedMinor!==slot.row.settledBalanceMinor||releasedTx.has(tx.id)||
+       !int(r.acknowledgedVersion)||r.acknowledgedVersion>(data.get('blt/slip-version/'+uid)??0))flag('completion-release-reconcile');
+    else releasedTx.add(tx.id);
+  }
+  for(const t of knownTx.values())if(t.type==='ladder-release'&&!releasedTx.has(t.id))flag('orphan-completion-credit');
+  for(const entry of knownSlots.values()){
+    if(!entry.opening||!receiptDebits.has(entry.opening))flag('slot-opening-receipt-missing');
+    if(entry.row.status==='released'&&!releasedTx.has(entry.row.releaseTxId))flag('completion-receipt-missing');
+  }
   for(const slip of knownSlips.values())if(slip.settlementMode==='atomic-pro-v2'){
     const debit=[...knownTx.values()].filter(t=>t.uid===slip.uid&&t.slipId===slip.id&&t.type==='stake');
     if(debit.length!==1||!receiptDebits.has(debit[0].id))flag('pro-opening-receipt-missing');

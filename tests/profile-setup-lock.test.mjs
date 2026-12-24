@@ -59,7 +59,6 @@ test("profile setup markup stays compact and settings locks identity fields", ()
   assert.match(setupJs, /completeSetup: true/);
   assert.match(setupCss, /max-width: 380px/);
   assert.match(setupCss, /ck-upload-pill/);
-  assert.match(setupCss, /ck-avatar-grid-compact/);
   assert.match(settings, /Synced automatically — managed via your membership account/);
   assert.match(settings, /Locked — display names cannot be changed after setup/);
   assert.match(settings, /data-testid="settings-email"/);
@@ -82,7 +81,9 @@ test("profile keeps its editor and header but omits the deleted summary", () => 
   assert.doesNotMatch(script, /data-hub-|\/api\/(home|rocket|ladder\/personal)/);
 });
 
-test("new members start incomplete, lock display name after setup, and keep DP editable", async () => {
+const PHOTO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+test("new members start incomplete, lock display name after setup, and change their DP only by uploading", async () => {
   const s = await startServer();
   try {
     const created = await fetch(s.origin + "/api/auth/signup", {
@@ -110,19 +111,27 @@ test("new members start incomplete, lock display name after setup, and keep DP e
     assert.equal(setup.status, 200);
     const saved = await setup.json();
     assert.equal(saved.displayName, "Court Ace");
-    assert.equal(saved.avatar.id, "trophy");
+    assert.equal(saved.avatar.id, "crown", "an emoji cannot be chosen; no roster is loaded here, so the ordinary crown shows");
     assert.equal(saved.profileSetupComplete, true);
     assert.equal(saved.displayNameLocked, true);
 
     const rename = await fetch(s.origin + "/api/account/profile", {
       method: "PUT",
       headers: { cookie, origin: s.origin, "content-type": "application/json" },
-      body: JSON.stringify({ displayName: "Renamed King", avatar: { kind: "preset", id: "flame" } }),
+      body: JSON.stringify({ displayName: "Renamed King", avatar: { kind: "upload", dataUrl: PHOTO } }),
     });
     assert.equal(rename.status, 200);
     const locked = await rename.json();
     assert.equal(locked.displayName, "Court Ace");
-    assert.equal(locked.avatar.id, "flame");
+    assert.equal(locked.avatar.dataUrl, PHOTO);
+    const put = (avatar) => fetch(s.origin + "/api/account/profile", { method: "PUT", headers: { cookie, origin: s.origin, "content-type": "application/json" }, body: JSON.stringify({ avatar }) });
+    assert.equal((await put({ kind: "upload", dataUrl: "data:image/png;base64," + "A".repeat(130000) })).status, 400, "too big is refused, not swapped for a crown");
+    assert.equal((await put({ kind: "upload", dataUrl: "https://example.com/x.png" })).status, 400);
+    const picked = await (await put({ kind: "player", id: "3945274", team: "LAL" })).json();
+    assert.notEqual(picked.avatar.kind, "player", "nobody can pick a player head for themselves");
+    assert.equal((await (await put({ kind: "upload", dataUrl: PHOTO })).json()).avatar.dataUrl, PHOTO);
+    const session2 = await (await fetch(s.origin + "/api/session", { headers: { cookie } })).json();
+    assert.equal(session2.avatar.dataUrl, PHOTO);
 
     const emailChange = await fetch(s.origin + "/api/account/profile", {
       method: "PUT",
@@ -142,7 +151,7 @@ test("new members start incomplete, lock display name after setup, and keep DP e
     assert.equal(after.displayName, "Court Ace");
     assert.equal(after.email, "setup@example.com");
     assert.equal(after.username, "SetupKing");
-    assert.equal(after.avatar.id, "flame");
+    assert.equal(after.avatar.dataUrl, PHOTO);
 
     const dash = await fetch(s.origin + "/dashboard", { headers: { cookie } });
     assert.equal(dash.status, 200);

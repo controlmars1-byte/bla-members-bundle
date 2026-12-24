@@ -3,12 +3,6 @@
 .lp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
 .lp-head h2 { margin: 0; min-width: 0; line-height: 0; }
 .lp-head h2 img { height: clamp(34px, 4.4vw, 58px); width: auto; max-width: 100%; object-fit: contain; object-position: left; }
-.lp-tabs { display: flex; gap: 10px; }
-.lp-tabs button { min-height: 44px; padding: 2px; border: 0; border-radius: 99px; background: none; cursor: pointer; opacity: .5; filter: saturate(.6); }
-.lp-tabs button:hover { opacity: .85; }
-.lp-tabs button[aria-pressed="true"] { opacity: 1; filter: drop-shadow(0 0 7px rgba(57, 255, 170, .55)); }
-.lp-tabs button:focus-visible, .lp-face:focus-visible { outline: 2px solid #24f0ff; outline-offset: 3px; }
-.lp-tabs img { display: block; height: 40px; width: auto; border-radius: 99px; }
 .lp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; margin-top: 14px; }
 .lp-card { --c: #94a3b8; min-width: 0; }
 .lp-card.is-hit { --c: #39ff7a; } .lp-card.is-pending { --c: #ffb020; } .lp-card.is-miss, .lp-card.is-reference { --c: #ff6b77; } .lp-row > .lp-missed, .lp-wait.lp-missed { color: #ffa3ab; }
@@ -31,4 +25,4 @@ summary.lp-face:hover { filter: brightness(1.12); }
 .lp-card[open] > div { margin-top: 6px; }
 .lp-note { grid-column: 1 / -1; margin: 0; color: #c4cdd6; }
 @media (max-width: 1024px) { .lp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .lp-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; } .lp-head h2 img { height: auto; width: 100%; } .lp-tabs { width: 100%; } }
+@media (max-width: 640px) { .lp-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; } .lp-head h2 img { height: auto; width: 100%; } 

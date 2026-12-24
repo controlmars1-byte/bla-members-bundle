@@ -12,12 +12,7 @@ test("the days box always lists Days 1-10, has no hard-coded pending pick and no
   assert.doesNotMatch(box, /overflow|max-h/);
 });
 
-test("Tiffany / Member switch is labelled, remembered, and Member reads only your own records", () => {
-  assert.match(html, /data-days-source="tiffany"/);
-  assert.match(html, /data-days-source="member"/);
-  assert.match(html, /role="group" aria-label="Ladder source"/);
-  assert.match(js, /ck\.ladder\.daysSource/);
-  assert.match(js, /ladder\/personal\?mode=member-game/);
-  const own = js.slice(js.indexOf("async function paintDaysBox"), js.indexOf("for (const tab of daysTabs) tab.addEventListener"));
-  assert.doesNotMatch(own, /follow-card|ladder-top-member/, "never another member's history");
+test("the old Tiffany / Member source chooser is gone and the box reads only the published ladder", () => {
+  assert.doesNotMatch(html, /data-days-source|lp-tabs|Ladder source/);
+  assert.doesNotMatch(js, /daysTabs|daysSource|ownAcceptedPicks/);
 });

@@ -24,6 +24,7 @@ function sample(){
     row('blt/slip-version/fresh',1),
     row('blt/slip-receipt/fresh/new',{receipt:{idempotencyKey:'new',receiptId:'r1',destination:'ladder',slot:1,stage:{slot:1,entryId:'entry1',stage:1,action:'fresh'},acknowledgedSlotVersion:1,acknowledgedVersion:1,acknowledgedDebitCoins:50,debits:{proMinor:0,ladderMinor:5000,proTxId:null,ladderTxId:'i'}}}),
     row('members/fresh',{id:'fresh',settings:{unitPct:.02},prefs:{theme:'green'}}),
+    row('profile/fresh',{displayName:'Fixture',starter:{kind:'player',id:'123',team:'LAL'},starterPending:false}),
     row('ladder/history/official',{day6:{odds:1.9,result:'HIT'},day7:{result:'PENDING'}})
   ];
 }
@@ -51,7 +52,8 @@ test('orphan month, duplicate tx, bad chain, corrupt receipt, wrong open index a
     r=>r.find(x=>x.key==='blt/slip-receipt/fresh/new').value.receipt.debits.ladderMinor=1000,
     r=>r.find(x=>x.key==='blt/open').value[0].slipId='missing',
     r=>r.push(row('blt/slip-receipt/legacy/old',{receipt:{receiptId:'old',idempotencyKey:'old'}})),
-    r=>r.find(x=>x.key==='members/fresh').value.prefs.theme='red'
+    r=>r.find(x=>x.key==='members/fresh').value.prefs.theme='red',
+    r=>r.find(x=>x.key==='profile/fresh').value.starter.id='999'
   ]){const changed=structuredClone(rows);mutate(changed);assert.equal(gate(rows,changed).ready,false)}
   assert.equal(protectedSnapshotFingerprint(rows).hash,protectedSnapshotFingerprint([...rows].reverse()).hash);
 });
@@ -66,4 +68,16 @@ test('a same debit cannot fund multiple receipts or a different slot; every slot
     r=>r.find(x=>x.key==='blt/slip-receipt/fresh/new').value.receipt.stage.entryId='wrong',
     r=>r.find(x=>x.key==='blt/slip-receipt/fresh/new').value.receipt.destination='pro'
   ]){const rows=sample();mutate(rows);assert.equal(gate(rows).ready,false)}
+});
+
+test('Level10 virtual completion credit must link its exact run and receipt, otherwise cutover blocks',()=>{
+ const r=sample(),a=r.find(x=>x.key==='blt/acct/fresh').value,j=r.find(x=>x.key==='blt/tx/fresh/'+mo).value,slot=r.find(x=>x.key==='ladder/slots/fresh').value[0];
+ a.balanceC=55000;j.push(tx('release','fresh','ladder-release',10000,45000,'entry1'));
+ Object.assign(slot,{status:'released',version:11,lastCompletedLevel:10,escrowMinor:0,settledBalanceMinor:10000,releasedMinor:10000,releaseReceiptId:'virtual-release:entry1',releaseTxId:'release'});
+ r.find(x=>x.key==='blt/slip-version/fresh').value=12;
+ r.push(row('blt/ladder-release-receipt/fresh/entry1',{receipt:{virtualOnly:true,entryId:'entry1',slot:1,reason:'completion',releasedMinor:10000,receiptId:'virtual-release:entry1',txId:'release',acknowledgedVersion:12,acknowledgedSlotVersion:11}}));
+ assert.equal(gate(r).ready,true);
+ for(const corrupt of [rows=>rows.pop(),rows=>rows.at(-1).value.receipt.reason='after-four',rows=>rows.at(-1).value.receipt.releasedMinor=10001,rows=>rows.find(x=>x.key==='ladder/slots/fresh').value[0].lastCompletedLevel=4]){
+   const b=structuredClone(r);corrupt(b);assert.equal(gate(b).ready,false);
+ }
 });
