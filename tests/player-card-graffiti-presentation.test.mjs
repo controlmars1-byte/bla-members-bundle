@@ -18,6 +18,13 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // Results: scorecard cache version
+  for (const [next, prior] of [
+    ["import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-2';\n", "import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-1';\n"],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'ghosted analytics: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Desktop Beginner cards three across; Elite two greens over 60; one Add button under the chart (25 Dec 2026).
   for (const [next, prior] of [
     ["import { queenPicks, queenResearchLabel, genuineQueenAlt, exactLineHitRate, proAltRowHtml, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-8';\n", "import { queenPicks, queenResearchLabel, genuineQueenAlt, proAltRowHtml, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-7';\n"],

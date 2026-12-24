@@ -26,8 +26,15 @@ export function analyzeStamps(rows) {
   const byRow = new Map(list.map((row, i) => [row.snapshotKey, result.annotated[i]]));
   const games = new Set(list.filter((_, i) => result.annotated[i].blowoutAnalytics.isBlowout).map(r => String(r.espnGameId || r.gameKey)));
   const decidedRows = result.annotated.filter(a => DECIDED.includes(a.grade));
+  // Separate analytics count: also leaves out verified fourth-quarter ghosted rows, hits and misses alike.
+  const left = (hit, a) => a.grade === hit && (a.blowoutAnalytics.isBlowout || a.ghostedAnalytics.isGhosted);
+  const alsoGhosted = { excludedHits: decidedRows.filter(a => left('hit', a)).length, excludedMisses: decidedRows.filter(a => left('miss', a)).length };
+  const hits = result.raw.hits - alsoGhosted.excludedHits;
+  const decided = result.raw.decided - alsoGhosted.excludedHits - alsoGhosted.excludedMisses;
+  Object.assign(alsoGhosted, { hits, decided, hitRatePct: decided > 0 ? Math.round((hits / decided) * 1000) / 10 : null });
   return {
     ...result,
+    alsoGhosted,
     blowoutGames: games.size,
     q4Unknown: decidedRows.filter(a => a.ghostedAnalytics.analyticsClass === 'unknown_unclassified').length,
     flags(row) {
@@ -54,9 +61,11 @@ export function renderStampNotes({ blowout, ghosted }) {
   }${ghosted ? '<span data-testid="ck-stamp-q4-ghosted">Played earlier, 0:00 in the 4th quarter</span>' : ''}</div>`;
 }
 
-export function renderAdjustedPanel(a, scope) {
+// `withGhosted` is Top Prop Results only: Signal Results keeps the blowout view alone.
+export function renderAdjustedPanel(a, scope, { withGhosted = false } = {}) {
   if (!a.raw.decided) return '';
-  const { raw, analyticNonBlowout: adj, excluded } = a;
+  const { raw, analyticNonBlowout: adj, excluded, alsoGhosted: g } = a;
+  const showGhosted = withGhosted && a.ghostedSummary.ghostedCount > 0;
   return `
       <section class="cks-adjusted" aria-label="Blowout-adjusted view" data-testid="ck-blowout-adjusted">
         <h3>Blowout-adjusted view</h3>
@@ -64,13 +73,14 @@ export function renderAdjustedPanel(a, scope) {
         <dl>
           <div><dt>Full record</dt><dd data-testid="ck-adj-raw">${pct(raw.hitRatePct)}</dd><dd>${raw.hits} of ${raw.decided} hit</dd></div>
           <div><dt>Without blowouts</dt><dd data-testid="ck-adj-rate">${pct(adj.hitRatePct)}</dd><dd>${adj.hits} of ${adj.decided} hit</dd></div>
-          <div><dt>Left out</dt><dd data-testid="ck-adj-excluded">${excluded.decided}</dd><dd>${plural(excluded.hits, 'hit')}, ${plural(excluded.misses, 'miss', 'misses')}</dd></div>
+          <div><dt>Left out</dt><dd data-testid="ck-adj-excluded">${excluded.decided}</dd><dd>${plural(excluded.hits, 'hit')}, ${plural(excluded.misses, 'miss', 'misses')}</dd></div>${showGhosted ? `
+          <div><dt>Without blowouts or ghosted</dt><dd data-testid="ck-adj-ghosted-rate">${pct(g.hitRatePct)}</dd><dd>${g.hits} of ${g.decided} hit</dd></div>` : ''}
         </dl>
         <details>
           <summary>How this works</summary>
           <p>A blowout is a game with an official final margin of ${a.threshold} points or more (${plural(a.blowoutGames, 'game')} here). Every hit and every miss from that game is left out of this view only. The full record above never changes.</p>
           <p>${a.missingMarginCount ? `${plural(a.missingMarginCount, 'decided prop')} had no verified final margin, so ${a.missingMarginCount === 1 ? 'it stays' : 'they stay'} in and ${a.missingMarginCount === 1 ? 'is' : 'are'} not stamped.` : 'Every decided prop here has a verified final margin.'}</p>
-          <p>Fourth-Quarter Ghosted means the player appeared earlier and official quarter minutes show 0:00 in the 4th. It is context only, removes nothing from any rate and says nothing about why. Stamped: ${a.ghostedSummary.ghostedCount}. Not known: ${a.q4Unknown}.</p>
+          <p>Fourth-Quarter Ghosted means the player appeared earlier and official quarter minutes show 0:00 in the 4th. ${showGhosted ? `It says nothing about why. Only the "Without blowouts or ghosted" number leaves these out: ${plural(g.excludedHits, 'hit')} and ${plural(g.excludedMisses, 'miss', 'misses')} in total with blowouts. Players who sit the 4th often miss, so that number can look better than the full record.` : 'It is context only, removes nothing from any rate and says nothing about why.'} Stamped: ${a.ghostedSummary.ghostedCount}. Not known: ${a.q4Unknown}.</p>
           <p>Neither stamp changes a result, Coins, the Ladder or any slip.</p>
         </details>
       </section>`;
