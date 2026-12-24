@@ -305,7 +305,7 @@
     if (finishersEl) {
       finishersEl.innerHTML = finishers.length
         ? finishers.map((row) => `<div class="rocket-row flex items-center justify-between gap-3">
-            <div><span class="text-emerald-300 font-extrabold mr-2">#${esc(row.rank)}</span>${memberButton(row)}<div class="text-[12px] text-emerald-200 mt-1">Level ${esc(row.level || 1)} · ${esc(Number(row.coins || 0).toFixed(2))} coins</div></div>
+            <div><span class="text-emerald-300 font-extrabold mr-2">#${esc(row.rank)}</span>${memberButton(row)}<div class="text-[12px] text-emerald-200 mt-1">Level ${esc(row.level || 1)} · <span title="${esc(Number(row.coins || 0).toFixed(2))} Play Coins">${esc(Math.round(Number(row.coins || 0)).toLocaleString('en-US'))}</span> coins</div></div>
             <div class="flex items-center gap-2">
               <span class="runs-pill">${esc(row.runsBadge || ((row.completedLadders || 0) + "×"))} · ${esc(row.runsLabel || ((row.completedLadders || 0) + " runs"))}</span>
               ${followBtn(row)}
