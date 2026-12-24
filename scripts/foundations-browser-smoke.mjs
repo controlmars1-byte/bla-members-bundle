@@ -151,7 +151,8 @@ try {
       if(route.request().method()==='GET'){
         if(url.origin==='https://www.googletagmanager.com' && route.request().resourceType()==='script') return route.fulfill({contentType:'text/javascript',body:'',headers});
         if(url.href==='https://cdn.tailwindcss.com/' && route.request().resourceType()==='script') return route.fulfill({contentType:'text/javascript',body:'',headers});
-        if(url.href==='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap' && route.request().resourceType()==='stylesheet') return route.fulfill({contentType:'text/css',body:'',headers});
+        // The site font, and the street sign-in page's font (Inter plus Montserrat headings).
+        if(['https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap','https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@800;900&display=swap'].includes(url.href) && route.request().resourceType()==='stylesheet') return route.fulfill({contentType:'text/css',body:'',headers});
         if(url.href==='https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js' && route.request().resourceType()==='script') return route.fulfill({contentType:'text/javascript',body:threeSource,headers});
       }
       if(url.origin==='https://site.api.espn.com' && url.pathname==='/apis/site/v2/sports/basketball/nba/scoreboard'){
