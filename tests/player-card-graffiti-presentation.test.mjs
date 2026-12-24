@@ -18,6 +18,16 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // 25 Dec: Things to know points are back on Beginner cards and in Player Details.
+  for (const [next, prior] of [
+    ["  buildBeginnerConsiderations,\n", ""],
+    ["  // Two or three plain points about the player, on the Beginner card and in Player Details.\n  function renderThingsToKnow(r) {\n    const points = buildBeginnerConsiderations(r).slice(0, 3);\n    return points.length ? `\n      <div class=\"cks-know\" data-testid=\"ck-things-to-know\">\n        <div class=\"cks-bcard-consider-title\">Things to know</div>\n        <ul class=\"cks-bcard-consider\">${points.map(c => `<li><span class=\"cks-dot is-${c.tone}\" aria-hidden=\"true\"></span><span>${esc(c.text)}</span></li>`).join('')}</ul>\n      </div>` : '';\n  }\n\n", ""],
+    ["        ${renderThingsToKnow(r)}\n", ""],
+    ["        ${isBeginner ? renderThingsToKnow(selected) : ''}\n", ""],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'things to know: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // 25 Dec: Questionable stamp, painted # ranks, plain-English pace and graffiti Add badge.
   for (const [next, prior] of [
     ["// Every # rank uses the painted numerals: green helps the bet, red hurts it, gold is in between.\nfunction oppRankTone(rank, side) {\n  if (typeof rank !== 'number' || !Number.isFinite(rank)) return 'mid';\n  if (rank <= 10) return side === 'under' ? 'good' : 'bad';\n  if (rank >= 21) return side === 'under' ? 'bad' : 'good';\n  return 'mid';\n}\n\nfunction rankArt(rank, tone = 'mid') {\n  const glyphs = String(rank).split('').map(d => `<i style=\"--g:${Number(d) + 1}\"></i>`).join('');\n  return `<span class=\"cks-rank-art is-${tone}\"><span class=\"cks-sr-only\">#${rank}</span><span aria-hidden=\"true\"><i style=\"--g:0\"></i>${glyphs}</span></span>`;\n}\n\n", ""],

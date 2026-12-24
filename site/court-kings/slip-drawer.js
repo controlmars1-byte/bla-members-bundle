@@ -300,7 +300,7 @@ export async function saveLadderPick({ get, post, ids, startCoins }) {
   const starting = !run || run.finished;
   if (starting && !LADDER_START_COINS.includes(Number(startCoins))) throw new Error('Choose 50, 100 or 200 coins to enter the Ladder.');
   if (starting) await post('ladder/personal', { mode: 'member-game', action: run ? 'reset' : 'start', startCoins });
-  await post('ladder/personal', { mode: 'member-game', action: 'picks', ids, shared: false });
+  await post('ladder/personal', { mode: 'member-game', action: 'picks', ids, shared: true });
   return starting ? `Your ladder started with ${startCoins} Play Coins, and your pick is saved at Level 1.` : `Saved to your ladder at Level ${run.level}.`;
 }
 
@@ -744,6 +744,8 @@ export function mountGlobalCourtKingsSlip() {
                   </select>
                 </label>
               ` : ''}
+
+              ${includesLadder ? '<p class="cks-slip-running" data-testid="ck-slip-ladder-open">Every member can see your ladder picks.</p>' : ''}
 
               ${includesPro ? `
                 ${sizes.length ? `

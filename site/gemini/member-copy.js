@@ -3,11 +3,24 @@
   const message=s=>{const out=document.querySelector('[data-copy-status]');if(out)out.textContent=s;};
   function paint(){
     const stop=document.querySelector('[data-stop-copy]');if(stop){stop.hidden=!current?.target;stop.disabled=pending;}
+    const locked=current?.locked, following=current?.target;
     for(const b of document.querySelectorAll('[data-ck-copy]')) {
-      const self=current?.viewer===b.dataset.ckCopy, active=current?.target===b.dataset.ckCopy;
-      b.disabled=pending || !current || self || active || current.locked;
-      b.textContent=self?'You':current?.locked?current.reason:active?'Copying':current?.target?'Swap':'Copy';
+      const id=b.dataset.ckCopy, self=current?.viewer===id, active=following===id, swap=b.dataset.act==='swap';
+      const pro=!swap&&!b.parentElement?.querySelector('[data-act="swap"]');
+      // Swap trades the ladder you copy now for this one, so it only works while you copy someone else.
+      b.disabled=pending||!current||self||active||locked||(swap?!following:Boolean(following)&&!pro);
+      b.hidden=self;
+      b.classList.toggle('is-on',!swap&&active);
+      b.textContent=swap?'Swap':active?'Copying':'Copy';
+      b.title=self?'':locked?current.reason||'Locked':active?'You copy this member now':swap?(following?'Swap the ladder you copy now for this one':'Copy a ladder first, then you can swap'):following&&!pro?'You already copy a ladder. Use Swap.':'Copy every pick this member shares. No Coins are spent.';
     }
+    for(const b of document.querySelectorAll('[data-ck-watch]')) {
+      const on=Boolean(current?.watching?.includes(b.dataset.ckWatch));
+      b.disabled=pending||!current;b.hidden=current?.viewer===b.dataset.ckWatch;
+      b.classList.toggle('is-on',on);b.setAttribute('aria-pressed',String(on));
+      b.title=on?'Bell is on: you get a notification when they share a pick':'Get a notification when they share a pick. You are not in their bets.';
+    }
+    const why=document.querySelector('[data-copy-status]');if(why&&locked&&!why.textContent.trim())why.textContent='Copy and Swap: '+(current.reason||'locked')+'. The bell still works.';
   }
   async function refresh(){
     const id=++version;
@@ -19,6 +32,16 @@
     paint();
   }
   document.addEventListener('click',async e=>{
+    const w=e.target.closest('[data-ck-watch]');
+    if(w&&!w.disabled&&!pending){
+      const on=w.getAttribute('aria-pressed')!=='true';pending=true;paint();
+      try{
+        const r=await fetch('/api/ladder/follow',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({action:'watch-member',target:w.dataset.ckWatch,on})});
+        const d=await r.json().catch(()=>({}));
+        message(r.ok?(on?'Bell on for '+w.dataset.name+'. You get a notification when they share a pick. You are not in their bets.':'Bell off for '+w.dataset.name+'.'):d.error||'Could not change the bell');
+      }catch{message('Could not change the bell');}finally{pending=false;await refresh();}
+      return;
+    }
     const b=e.target.closest('[data-ck-copy],[data-stop-copy]');if(!b||b.disabled||pending)return;
     const stop=b.hasAttribute('data-stop-copy');
     pending=true;paint();

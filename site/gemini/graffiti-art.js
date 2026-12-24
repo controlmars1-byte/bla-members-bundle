@@ -11,6 +11,7 @@
     [".cks-root th", { rank: "rank" }],
     [".cks-top-right-tools > button", { "top prop results": "top-prop-results", "top 50 scorers": "top-50-scorers", filters: "filters" }],
     [".cks-table [data-act='toggle-list']", { "+ add": "add" }],
+    [":is(.cks-b3, .cks-mcard) [data-act='toggle-list']", { "+ add to slip": "add" }],
     [".cks-mobile-heat-row > span", { "score heat": "score-heat" }],
     [".ck-prog3d-title > strong", { "my progress": "my-progress" }],
     ["[data-gfx-label='overs-by-market']", { "overs by market": "overs-by-market" }],

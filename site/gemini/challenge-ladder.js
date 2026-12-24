@@ -3,15 +3,13 @@
   const climbersEl = document.getElementById("rocket-active-climbers");
   const finishersEl = document.getElementById("rocket-all-time-finishers");
   const preferences = document.querySelector("[data-ladder-preferences]");
-  const sharing = document.querySelector("[data-copy-preference]");
   const prep = document.querySelector("[data-auto-preference]");
   const prepStatus = document.querySelector("[data-ladder-auto-prep-status]");
   const prepConfirmed = "Auto-preparation is off. You’re still following.";
   let followReadRevision = 0;
   const active = document.querySelector("[data-follow-preference]");
-  const prefStatus = document.querySelector("[data-ladder-preference-status]");
   const potPanel = document.getElementById("follow-pot-panel");
-  const state = { target: "", pct: 1, bankroll: 0, maxStakePct: 2, tiffanyLevel: 4, signed: false, following: false, shares: false, autoPrepare: true };
+  const state = { target: "", pct: 1, bankroll: 0, maxStakePct: 2, tiffanyLevel: 4, signed: false, following: false, autoPrepare: true };
 
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -267,10 +265,9 @@
   function paintPreferences() {
     if (!preferences) return;
     const hasFollow = state.signed && state.following;
-    sharing.hidden = !state.signed || !state.shares;
     prep.hidden = !hasFollow || !state.autoPrepare;
     active.hidden = !hasFollow;
-    preferences.hidden = !hasFollow && sharing.hidden;
+    preferences.hidden = !hasFollow;
     if (hasFollow && !state.autoPrepare) {
       if (prepStatus.textContent !== prepConfirmed) prepStatus.textContent = prepConfirmed;
     } else if (!hasFollow || prepStatus.textContent === prepConfirmed) {
@@ -445,7 +442,7 @@
     const session = await json("/api/session");
     state.signed = session.ok;
     if (!state.signed) {
-      state.shares = state.following = false;
+      state.following = false;
       paintPreferences();
       return;
     }
@@ -454,7 +451,6 @@
     if (follow.ok && revision === followReadRevision) paintFollow(follow.json);
     const personal = await json("/api/ladder/personal");
     if (personal.ok) {
-      state.shares = personal.json.allowCopy === true;
       paintPreferences();
       state.bankroll = Number(personal.json.bankroll || state.bankroll || 0);
       state.maxStakePct = Number(personal.json.maxStakePct || 2);
@@ -494,22 +490,6 @@
       paintPreferences();
     } catch {
       prepStatus.textContent = "Could not confirm the change. Refresh to check your setting.";
-    } finally { button.disabled = false; }
-  });
-
-  // Revoking sharing uses the existing preference route only; never start a ladder as a fallback.
-  document.getElementById("stop-sharing-ladder")?.addEventListener("click", async (event) => {
-    if (!state.signed || !state.shares) return;
-    const button = event.currentTarget;
-    button.disabled = true;
-    try {
-      const res = await json("/api/ladder/personal", "POST", { action: "allow-copy", allowCopy: false });
-      if (!res.ok || res.json.allowCopy !== false) throw new Error();
-      state.shares = false;
-      prefStatus.textContent = "Sharing is off.";
-      paintPreferences();
-    } catch {
-      prefStatus.textContent = "Could not confirm the change. Refresh to check your setting.";
     } finally { button.disabled = false; }
   });
 

@@ -174,11 +174,6 @@
     .ladder-picker-member[hidden] { display: none; }
     .ladder-picker-member select { padding: .4rem; }
     .ladder-picker-note { margin: 0; color: #aabcb5; font-size: .75rem; }
-    [data-ladder-preferences] { color: #cbd5e1; font-size: .875rem; }
-    [data-ladder-preferences] summary { width: fit-content; padding: .7rem 0; cursor: pointer; color: #a7f3d0; font-weight: 700; }
-    [data-ladder-preferences] a { color: #a7f3d0; text-decoration: underline; }
-    [data-ladder-preferences] p { margin: .5rem 0; }
-    [data-ladder-preferences] button { min-height: 44px; padding: 0 .6rem; text-decoration: underline; }
     .rocket-board-split { display: flex; flex-direction: column; gap: 12px; }
     .rocket-board-half {
       display: flex; flex-direction: column;
@@ -375,6 +370,7 @@
             <label><input type="radio" name="ladder-view-coins" value="200"><span>$200</span></label>
           </div>
         </fieldset>
+        <p class="ladder-picker-note" data-ladder-open-note>Everyone in the Ladder Challenge can see each other's ladder picks, including yours.</p>
         <button type="button" id="ladder-start" class="btn-emerald w-full py-2 rounded-xl text-xs font-black uppercase" data-ladder-start>Start Ladder Challenge</button>
         <p class="ladder-picker-note" data-ladder-start-status role="status" aria-live="polite"></p>
         <!-- NFT prize card sits right under Start Ladder Challenge, no separate box (owner request, 21 Dec 2026). -->
@@ -384,20 +380,6 @@
       </aside>
     </div>
 
-    <details data-ladder-preferences hidden>
-      <summary>Manage ladder preferences</summary>
-      <div data-copy-preference hidden>
-        <span>Sharing your ladder picks is on.</span>
-        <button type="button" id="stop-sharing-ladder">Turn off sharing</button>
-      </div>
-      <div data-auto-preference hidden>
-        <span>Auto-preparation is on.</span>
-        <button type="button" id="stop-ladder-auto-prepare">Turn off auto-preparation</button>
-      </div>
-      <p data-ladder-auto-prep-status role="status"></p>
-      <p data-follow-preference hidden><a href="/leaderboard#lb-unfollow">Manage your active follow or opt out</a></p>
-      <p data-ladder-preference-status role="status"></p>
-    </details>
 
     <section class="glass-card rounded-2xl p-4" data-admin-history-preview hidden aria-labelledby="admin-history-title">
       <h2 id="admin-history-title" class="text-xs font-extrabold uppercase tracking-wider text-white">Tiffany AI historical example · virtual Coins only</h2>
@@ -1410,7 +1392,7 @@
   <script src="/gemini/member-copy.js" defer></script>
   <script src="/gemini/ck-leaderboard-preview.js" defer></script>
   <script src="/gemini/day7-reference.js" defer></script>
-  <script src="/gemini/challenge-ladder.js?v=arena-coins-2" defer></script>
+  <script src="/gemini/challenge-ladder.js?v=arena-coins-3" defer></script>
   <script src="/gemini/challenge-center.js?v=arena-coins-1" defer></script>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-tiffany-alerts.js" defer></script>

@@ -38,3 +38,17 @@
   .lbg [data-ck-copy] { white-space: normal; max-width: calc(100% - 34px); font-size: 12px; }
   html body header.ck-page-nav .ck-nav-actions { gap: 2px; } html body header.ck-page-nav .ck-profile-name { max-width: 34px; }
 }
+
+/* Leaderboard row actions: Copy, Swap and the bell. */
+.lb-actions { display: inline-flex; gap: 6px; margin-left: auto; padding-left: 8px; }
+.lb-act { min-height: 44px; min-width: 44px; padding: 4px 12px; border: 2px solid #0b3d27; border-radius: 10px 8px 11px 8px; cursor: pointer; background: linear-gradient(180deg, #4ff0a4, #14b26d 55%, #0b7f4c); box-shadow: 0 3px 0 #064a2c, inset 0 2px 0 rgba(255,255,255,.4); color: #fff; font: 400 16px/1 "CK Matchup Plain", "CK Street", Inter, sans-serif; letter-spacing: .03em; text-shadow: 0 2px 0 #06351f; }
+.lb-act.is-swap { border-color: #123a6b; background: linear-gradient(180deg, #7cc4ff, #2f86e0 55%, #1a58a6); box-shadow: 0 3px 0 #0d315f, inset 0 2px 0 rgba(255,255,255,.4); text-shadow: 0 2px 0 #0d315f; }
+.lb-act.is-bell { display: inline-grid; place-items: center; padding: 0; border-color: #6b6b75; background: linear-gradient(180deg, #3a3a42, #131316); box-shadow: 0 3px 0 #000; }
+.lb-act.is-bell svg { fill: #c9c9d1; }
+.lb-act.is-bell.is-on { border-color: #ffe9b0; background: linear-gradient(180deg, #ffe48a, #ffb52e 55%, #f08a00); box-shadow: 0 0 12px rgba(255,181,46,.7); }
+.lb-act.is-bell.is-on svg { fill: #1d1000; }
+.lb-act.is-on:not(.is-bell) { outline: 2px solid #fff; }
+.lb-act:disabled { opacity: .45; cursor: not-allowed; }
+.lb-act.is-on:disabled { opacity: 1; }
+.lb-act[hidden] { display: none; }
+@media (max-width: 760px) { .lb-actions { display: flex; flex-basis: 100%; justify-content: flex-start; margin: 4px 0 2px; padding: 0; } .lb-actions .lb-act { flex: none; margin: 0; } }

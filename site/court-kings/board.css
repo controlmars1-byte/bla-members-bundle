@@ -8376,3 +8376,13 @@ html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-b3, .cks-mcard) .cks-btn[data
 .cks-plus { font-size: 1.55em; line-height: .7; color: #ffd84a; }
 /* The left panel already holds the filters on wide screens, so the top Filters badge only shows where that panel is hidden. */
 @media (min-width: 1161px) { html:not(#ck-a):not(#ck-b) body .cks-topbar .cks-top-filters-btn { display: none !important; } }
+/* The painted Add button from Pro, bigger, on the player cards. */
+html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-b3, .cks-mcard) .cks-btn[data-act="toggle-list"][data-gfx="add"]:not(#_) { background: var(--gi) center / contain no-repeat !important; width: 128px !important; height: 62px !important; min-height: 62px !important; aspect-ratio: auto; padding: 0 !important; border: 0 !important; box-shadow: none !important; transform: none; font-size: 0 !important; color: transparent !important; text-shadow: none !important; margin: 2px auto !important; }
+.cks-btn[data-gfx="add"] .cks-plus { font-size: 0; }
+
+/* Things to know: two or three plain points about the player. */
+.cks-know { margin: 4px 0 2px; padding: 8px 10px; border: 1px solid rgba(77,255,160,.28); border-radius: 10px; background: rgba(3,16,12,.45); text-align: left; }
+.cks-know .cks-bcard-consider-title { margin: 0 0 5px; font: 400 15px/1.2 var(--ck-mu-plain); color: #ffd36b; letter-spacing: .02em; }
+.cks-know .cks-bcard-consider { margin: 0; padding: 0; gap: 5px; }
+.cks-know .cks-bcard-consider li { font-size: 13px; line-height: 1.4; }
+.cks-know .cks-dot.is-red { background: #ff6b6b; }
