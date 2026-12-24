@@ -280,7 +280,11 @@ export async function saveProPick({ get, post, item, payload, units, onStake }) 
 }
 
 // Saves to each chosen place and reports exactly what was and was not saved.
-export async function saveSlip({ get, post, items, destination, units, startCoins, onStake }) {
+export async function saveSlip({ get, post, items, destination, units, startCoins, onStake, fundedIntent, commitFunded }) {
+  if (fundedIntent !== undefined) {
+    const { commitFundedSlip } = await import('./funded-slip-contract.mjs');
+    return commitFundedSlip({ items, destination, intent: fundedIntent, commit: commitFunded });
+  }
   const wantsLadder = destination !== 'pro', wantsPro = destination !== 'ladder';
   const pro = wantsPro ? buildProPick(items, units) : null;
   if (pro?.error) throw new Error(pro.error);
@@ -489,7 +493,46 @@ export function getCourtKingsSlipController() {
   return controller;
 }
 
-export function mountGlobalCourtKingsSlip() {
+// An explicit fixture snapshot is read-only; production does not supply it.
+export function renderLadderSlotFixture(snapshot) {
+  const rows = Array.isArray(snapshot?.slots) ? snapshot.slots : [];
+  const invalid = rows.some(r => !r || !Number.isInteger(r.slot) || r.slot < 1 || r.slot > 5) ||
+    new Set(rows.map(r => r.slot)).size !== rows.length;
+  const cards = Array.from({length:5}, (_, i) => {
+    const slot = i + 1;
+    const row = !invalid && rows.find(r => r.slot === slot);
+    const known = row && Number.isInteger(row.version) && row.version >= 0 &&
+      Number.isInteger(row.level) && row.level >= 1 && row.level <= 10 &&
+      Number.isFinite(row.balance) && row.balance >= 0 && typeof row.locked === 'boolean';
+    const status = known ? (row.locked ? 'Locked' : 'Read only') : 'Unavailable';
+    return `<li class="cks-slip-item" data-testid="ck-slot-fixture-${slot}"><strong>Ladder ${slot}</strong> · ${status}${known ? ` · Level ${row.level} · ${esc(formatCoins(row.balance))} Play Coins` : ''}</li>`;
+  }).join('');
+  return `<section role="group" aria-label="Read-only ladder preview" data-testid="ck-slot-fixture"><p>Five ladder slots · preview only · not connected to your account</p><ul class="cks-slip-list">${cards}</ul><p>Entry, swaps and replacement are unavailable until the ledger is connected.</p></section>`;
+}
+
+export function renderFundedRuleFixture({ destination, items, snapshot } = {}) {
+  const pro = destination === 'both' || destination === 'pro';
+  const ladder = destination === 'both' || destination === 'ladder';
+  const multi = Array.isArray(items) && items.length === 2 && items.every(i=>i.selectionKind === 'alt');
+  const quote = snapshot?.planningIntent;
+  const calibrated = multi && typeof quote?.combinedQuoteId === 'string' && quote.combinedQuoteId.trim() &&
+    Number.isFinite(quote.combinedDecimalOdds) && quote.combinedDecimalOdds > 1 &&
+    quote.jointProbabilityVerified === true && Number.isFinite(quote.jointProbability) &&
+    quote.jointProbability > 0 && quote.jointProbability < 1 &&
+    quote.jointProbability * quote.combinedDecimalOdds > 1;
+  const unitPct = Number.isInteger(quote?.unitPct) && quote.unitPct >= 1 && quote.unitPct <= 5
+    ? quote.unitPct + '%' : 'Unavailable';
+  return `<section aria-label="Virtual slip rules preview" class="cks-slip-summary" data-testid="ck-funded-rules-fixture">
+  <p>Read-only preview · no funded entry controls available</p>
+  ${pro ? `<p>Pro Bettor stake · ${multi ? '2u' : '1.5u'} maximum · saved unit ${esc(unitPct)} of settled balance</p>
+    <p>${calibrated ? 'Full Kelly / Half Kelly (verified fixture only)' : 'Kelly unavailable'}</p>` : ''}
+  ${ladder ? `<p>New Ladder entry · 50 / 100 / 200 Play Coins</p>
+    <p>Existing active stage · rolls escrow, no additional entry debit</p>` : ''}
+  ${destination === 'both' ? '<p>Pro stake and fresh Ladder entry separate; one atomic confirmation only.</p>' : ''}
+  </section>`;
+}
+
+export function mountGlobalCourtKingsSlip({ fixtureSlotSnapshot } = {}) {
   if (typeof document === 'undefined') return null;
   const ctrl = getCourtKingsSlipController();
   if (document.getElementById('ck-global-slip-host')) return ctrl;
@@ -518,7 +561,7 @@ export function mountGlobalCourtKingsSlip() {
     const stakeInCoins = includesPro && unitValue ? Math.round(unitValue * units * 100) / 100 : null;
     const summary = computeSlipReviewSummary(items, stakeInCoins || 0);
     const canAcceptLadder = !includesLadder || (items.length >= 1 && items.length <= 2);
-    const canAccept = items.length > 0 && canAcceptLadder;
+    const canAccept = fixtureSlotSnapshot === undefined && items.length > 0 && canAcceptLadder;
 
     host.classList.toggle('is-open', open);
     host.setAttribute('data-count', String(items.length));
@@ -637,7 +680,9 @@ export function mountGlobalCourtKingsSlip() {
               </div>
               ${includesLadder && items.length > 2 ? `<p class="cks-slip-disclaimer">Ladder Challenge takes at most 2 props — drop one, or switch to Pro Bettor only.</p>` : ''}
 
-              ${includesLadder ? `
+              ${fixtureSlotSnapshot !== undefined ? renderFundedRuleFixture({ destination, items, snapshot: fixtureSlotSnapshot }) : ''}
+              ${includesLadder && fixtureSlotSnapshot !== undefined ? renderLadderSlotFixture(fixtureSlotSnapshot) : ''}
+              ${includesLadder && fixtureSlotSnapshot === undefined ? `
                 <label class="cks-slip-stake-row">
                   <span>Coins to start a new ladder</span>
                   <select data-slip-act="start-coins" data-testid="ck-slip-start-coins" aria-label="Coins to start a new ladder">
@@ -647,7 +692,7 @@ export function mountGlobalCourtKingsSlip() {
                 <p class="cks-slip-disclaimer">Only used if you don't have a ladder running.</p>
               ` : ''}
 
-              ${includesPro ? `
+              ${includesPro && fixtureSlotSnapshot === undefined ? `
                 <label class="cks-slip-stake-row">
                   <span>Units (Play Coins)</span>
                   <input
@@ -701,7 +746,7 @@ export function mountGlobalCourtKingsSlip() {
       acceptMessage = '';
       ctrl.setDestination(btn.dataset.dest);
     } else if (act === 'accept') {
-      if (acceptBusy) return;
+      if (acceptBusy || fixtureSlotSnapshot !== undefined) return;
       const { items, destination, units } = ctrl.getState();
       if (!items.length) return;
       const includesLadder = destination === 'ladder' || destination === 'both';
