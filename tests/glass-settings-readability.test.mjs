@@ -7,8 +7,9 @@ const css = readFileSync(new URL("../site/theme/ck-prism.css", import.meta.url),
 const boardCss = readFileSync(new URL("../site/court-kings/board.css", import.meta.url), "utf8");
 const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
 
-test("Glass stays available on a phone and still applies the light theme", () => {
-  assert.match(bundle, /\.filter\(b=>mobile\|\|b\.id!=="d"\)/);
+// The member site has one fixed look since 24 Dec 2026; the style list and its light theme stay in the code.
+test("Glass is no longer offered in Settings, and its light theme code is intact", () => {
+  assert.doesNotMatch(bundle, /availStyles/);
   assert.match(bundle, /function Ya\(e,t=\$s\(\)\)\{return e===kc&&!t\?QS:e\}/);
   assert.match(bundle, /fu=\[\{id:"g",label:"Emerald & Gold Glass"\},\{id:"f",label:"Arena"\},\{id:"c",label:"Pro"\},\{id:"d",label:"Glass"\},\{id:"n",label:"Neon"\}\]/);
   assert.match(bundle, /e==="e"\|\|e==="d"\?t\.setAttribute\("data-theme","light"\)/);
