@@ -23,13 +23,13 @@ const env0 = {
 };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 const TRIAL_CHECKOUT = "https://whop.com/checkout/plan_D5sWx7m44aqTI";
-const MONTHLY_CHECKOUT = "https://whop.com/checkout/plan_eqnD51i2LEK8T";
-const SEASON_CHECKOUT = "https://whop.com/checkout/plan_gb2hOfVGp2CgH";
+const MONTHLY_CHECKOUT = "https://whop.com/checkout/plan_jKZMb0qknNC6N";
+const SEASON_CHECKOUT = "https://whop.com/checkout/plan_xMdXNopVjP0Wc";
 const BENEFITS = ["AI's picks", "Access to the ladder challenge", "Coins"];
 const PAGE_BENEFITS = ["by Tiffany AI", "Unlock NBA player NFT cards", "Let AI Prep Your Bets While You Sleep"];
 const TRIAL_COPY = "Free, 24 hours, no card required — limited to 1 day of AI's prop alert.";
-const MONTHLY_COPY = "A$9.99/mo, card required, A$0.00 due today — 3 days worth of AI Watching bets (Limited-time offer — first 100 clients only). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled.";
-const SEASON_COPY = "A$99/yr, card required, A$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged A$99/yr unless cancelled.";
+const MONTHLY_COPY = "US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Renews monthly until cancelled.";
+const SEASON_COPY = "US$149/yr, card required, US$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged US$149/yr unless cancelled.";
 
 async function startServer(extra = {}) {
   const port = await freePort();
@@ -63,13 +63,13 @@ function assertNoOldPrices(text, label) {
 
 function assertThreePlans(text, label) {
   assert.match(text, /24-Hour Free Trial \(No Card Required\)/, label);
-  assert.match(text, /Monthly \(3-Day Free Trial\)/, label);
+  assert.match(text, /Monthly \(Founder Price\)/, label);
   assert.match(text, /Yearly Season Pass \(7-Day Free Trial\)/, label);
   assert.match(text, /Free, 24 hours, no card required — limited to 1 day of AI's prop alert/, label);
-  assert.match(text, /3 days worth of AI Watching bets/, label);
+  assert.match(text, /Renews monthly until cancelled/, label);
   assert.match(text, /Limited-time offer — first 100 clients only/, label);
   assert.match(text, /7 days worth of AI Watching bets/, label);
-  assert.match(text, /A\$0\.00 due today/, label);
+  assert.match(text, /US\$0\.00 due today/, label);
   assert.match(text, /href="\/membership\/checkout\/trial-24h"/, label);
   assert.match(text, /href="\/membership\/checkout\/monthly"/, label);
   assert.match(text, /href="\/membership\/checkout\/season"/, label);
@@ -85,14 +85,14 @@ test("landing and sign-in source keep paid membership benefits and all three Who
   assert.match(membership[0], /90% hit rate/);
   assertThreePlans(membership[0], "landing membership");
   assert.equal((membership[0].match(/data-membership-plan="/g) || []).length, 3);
-  assert.equal((membership[0].match(/Start monthly trial/g) || []).length, 1);
+  assert.equal((membership[0].match(/Join monthly/g) || []).length, 1);
   assert.equal((membership[0].match(/Join yearly season pass/g) || []).length, 1);
   assert.match(membership[0], /membership-plan-grid/);
   assert.match(landing, /align-items: stretch/);
   assert.match(landing, /\.membership-plan-card \{\s*display: flex;\s*flex-direction: column;/);
   assert.match(landing, /\.membership-plan-cta \{\s*margin-top: auto;/);
-  assert.match(membership[0], /A\$9\.99 \/ month/);
-  assert.match(membership[0], /A\$99\/year/);
+  assert.match(membership[0], /US\$9\.99 \/ month/);
+  assert.match(membership[0], /US\$149\/year/);
   assert.doesNotMatch(membership[0], /plan_4V3Yv974Q1QZL/);
   assert.match(membership[0], /id="account"/);
   assert.match(membership[0], /Choose Your Control Mode/);
@@ -128,8 +128,8 @@ test("landing and sign-in source keep paid membership benefits and all three Who
   assert.match(server, /WHOP_MONTHLY_CHECKOUT_URL/);
   assert.match(server, /WHOP_SEASON_CHECKOUT_URL/);
   assert.match(server, /https:\/\/whop.com\/checkout\/plan_D5sWx7m44aqTI/);
-  assert.match(server, /https:\/\/whop.com\/checkout\/plan_eqnD51i2LEK8T/);
-  assert.match(server, /https:\/\/whop.com\/checkout\/plan_gb2hOfVGp2CgH/);
+  assert.match(server, /https:\/\/whop.com\/checkout\/plan_jKZMb0qknNC6N/);
+  assert.match(server, /https:\/\/whop.com\/checkout\/plan_xMdXNopVjP0Wc/);
   assert.match(server, /plan_HZ4SCbTGa16Ci/);
   assert.doesNotMatch(server, /plan_4V3Yv974Q1QZL/);
   assert.match(server, /prod_ixtITiNH8FzLG/);
@@ -153,13 +153,13 @@ test("public membership API and checkout redirects use the three live Whop plans
     assert.equal(json.plans[0].detail, TRIAL_COPY);
     assert.equal(json.plans[1].id, "monthly");
     assert.equal(json.plans[1].checkoutUrl, MONTHLY_CHECKOUT);
-    assert.equal(json.plans[1].planId, "plan_eqnD51i2LEK8T");
-    assert.equal(json.plans[1].priceLabel, "A$9.99 / month");
+    assert.equal(json.plans[1].planId, "plan_jKZMb0qknNC6N");
+    assert.equal(json.plans[1].priceLabel, "US$9.99 / month");
     assert.equal(json.plans[1].detail, MONTHLY_COPY);
     assert.equal(json.plans[2].id, "season");
     assert.equal(json.plans[2].checkoutUrl, SEASON_CHECKOUT);
-    assert.equal(json.plans[2].planId, "plan_gb2hOfVGp2CgH");
-    assert.equal(json.plans[2].priceLabel, "A$99/year");
+    assert.equal(json.plans[2].planId, "plan_xMdXNopVjP0Wc");
+    assert.equal(json.plans[2].priceLabel, "US$149/year");
     assert.equal(json.plans[2].name, "Yearly Season Pass (7-Day Free Trial)");
     assert.equal(json.plans[2].detail, SEASON_COPY);
 
@@ -211,8 +211,8 @@ test("all three Whop checkout URLs and prices can be swapped from one server con
     WHOP_MONTHLY_PLAN_ID: "plan_monthlyswap",
     WHOP_SEASON_PLAN_ID: "plan_seasonswap",
     WHOP_TRIAL_PRICE: "Free",
-    WHOP_MONTHLY_PRICE: "A$9.99 / month",
-    WHOP_SEASON_PRICE: "A$99/year",
+    WHOP_MONTHLY_PRICE: "US$9.99 / month",
+    WHOP_SEASON_PRICE: "US$149/year",
   });
   try {
     const json = await (await fetch(s.origin + "/api/membership")).json();

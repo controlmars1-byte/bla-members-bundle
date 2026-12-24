@@ -171,7 +171,7 @@ test("signed-in members keep Props, Challenge Center, Hub, Settings, Coins, Bank
     }
     const settings = await fetch(s.origin + "/settings", { headers: { cookie }, redirect: "manual" });
     assert.equal(settings.status, 200);
-    assert.match(await settings.text(), /Dashboard Style/);
+    assert.match(await settings.text(), /My Coins/);
 
     for (const path of ["/api/home", "/api/research", "/api/blt", "/api/rocket", "/api/notifications", "/api/court-kings/slate"]) {
       const res = await fetch(s.origin + path, { headers: { cookie } });

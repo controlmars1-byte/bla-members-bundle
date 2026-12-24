@@ -106,10 +106,10 @@ function assertLanding(html) {
   assert.match(html, /href="\/membership\/checkout\/monthly"/);
   assert.match(html, /href="\/membership\/checkout\/season"/);
   assert.match(html, /24-Hour Free Trial \(No Card Required\)/);
-  assert.match(html, /A\$9\.99 \/ month/);
-  assert.match(html, /A\$99\/year/);
+  assert.match(html, /US\$9\.99 \/ month/);
+  assert.match(html, /US\$149\/year/);
   assert.match(html, /1 day of AI's prop alert/);
-  assert.match(html, /3 days worth of AI Watching bets/);
+  assert.match(html, /Renews monthly until cancelled/);
   assert.match(html, /Limited-time offer — first 100 clients only/);
   assert.match(html, /Yearly Season Pass/);
   assert.match(html, /7 days worth of AI Watching bets/);
@@ -234,7 +234,7 @@ test("authenticated members bypass the guest page while invalid sessions do not"
     assert.equal(settings.status, 200);
     const settingsHtml = await settings.text();
     assert.match(settingsHtml, /Display Name/);
-    assert.match(settingsHtml, /Dashboard Style/);
+    assert.doesNotMatch(settingsHtml, /Dashboard Style/);
 
     const login = await fetch(s.origin + "/sign-in", { headers: { cookie }, redirect: "manual" });
     assert.equal(login.status, 302);
@@ -414,12 +414,12 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.match(html, /Aggressive \(High Risk\)/);
   assert.match(html, /High Risk Warning/);
   assert.match(html, /href="\/signup"/);
-  assert.match(html, /A\$9\.99 \/ month/);
-  assert.match(html, /3 days worth of AI Watching bets/);
+  assert.match(html, /US\$9\.99 \/ month/);
+  assert.match(html, /Renews monthly until cancelled/);
   assert.match(html, /Limited-time offer — first 100 clients only/);
   assert.match(html, /href="\/membership\/checkout\/trial-24h"/);
   assert.match(html, /href="\/membership\/checkout\/monthly"/);
-  assert.match(html, /A\$99\/year/);
+  assert.match(html, /US\$149\/year/);
   assert.match(html, /7 days worth of AI Watching bets/);
   assert.match(html, /href="\/membership\/checkout\/season"/);
   assert.match(html, /1 day of AI's prop alert/);
@@ -519,13 +519,13 @@ test("landing AI bet-prep section explains Grok, ChatGPT, Dot, and Claude, with 
   assert.match(block, /Grok, ChatGPT, Dot, and Claude can get your bets ready for you/);
   assert.match(block, /They copy COURT KINGZ AI bets if you toggle auto-copy on, or you can supply your own bets/);
   assert.match(block, /You stay in control and confirm every bet yourself/);
-  assert.match(block, /We recommend using ChatGPT Dot — a free AI agent run by ChatGPT that can log into your browser, pull live odds, and build your bet slips ready for you to place manually \(it never places bets itself\)\. All you pay is your A\$9\.99\/month COURT KINGZ membership — Dot is completely free\./);
+  assert.match(block, /We recommend using ChatGPT Dot — a free AI agent run by ChatGPT that can log into your browser, pull live odds, and build your bet slips ready for you to place manually \(it never places bets itself\)\. All you pay is your US\$9\.99\/month COURT KINGZ membership — Dot is completely free\./);
   assert.match(promptBox, /Paste into Grok, ChatGPT, Dot, or Claude/);
   assert.match(block, /data-ai-prep-one-step/);
   assert.doesNotMatch(block, /data-ai-prep-steps/);
   assert.doesNotMatch(block, /<li class="ai-prep-step/);
   assert.match(block, /1-Step Setup/);
-  assert.match(block, /Copy &amp; paste the prompt below into <strong>ChatGPT Dot<\/strong> \(free — all you pay is your A\$9\.99\/mo COURT KINGZ membership\) and turn notifications on\./);
+  assert.match(block, /Copy &amp; paste the prompt below into <strong>ChatGPT Dot<\/strong> \(free — all you pay is your US\$9\.99\/mo COURT KINGZ membership\) and turn notifications on\./);
   assert.match(block, /Dot asks which sportsbook you use, sends your login link and keeps you signed in \(alerting you with the browser login link in chat if you ever log out\), and whenever COURT KINGZ AI posts its bets, Dot loads them into your bet slip and pings you so you just open your sportsbook and tap Accept \(Dot never places bets itself\)\./);
   assert.doesNotMatch(block, /Step 2/);
   assert.doesNotMatch(block, /Step 3/);

@@ -111,8 +111,8 @@ test("GET /sign-in with no session cookie returns 200 and renders the Whop-only 
       assertSignInForm(html, path);
       assert.match(html, /ck-auth-focus/, path);
       assert.match(html, /24-Hour Free Trial \(No Card Required\)/, path);
-      assert.match(html, /A\$9\.99 \/ month/, path);
-      assert.match(html, /A\$99\/year/, path);
+      assert.match(html, /US\$9\.99 \/ month/, path);
+      assert.match(html, /US\$149\/year/, path);
     }
     const landing = await (await fetch(s.origin + "/signup")).text();
     assert.match(landing, /href="\/sign-in"/);
