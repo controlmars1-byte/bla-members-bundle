@@ -152,14 +152,16 @@ test('Pregame Top-Group Pinning: points-based prop with green Matchup + green Ra
   assert.equal(bookerEval.rankGreen, true);
   assert.equal(bookerEval.shotZonesGreen, false);
   assert.equal(bookerEval.l5InForm, true);
-  assert.equal(bookerEval.qualifies, false, 'points-based prop without green Shot Zones must NOT qualify');
+  assert.equal(bookerEval.paceGreen, true);
+  assert.equal(bookerEval.qualifies, bookerEval.scoreHigh, 'green Matchup + green Pace is two greens, so only the score decides');
 
   const coldEval = evaluateTopGroupQualification(ranked.find(r => r.id === 'pts-not-in-form-l5-60'), { includePace: true });
   assert.equal(coldEval.matchupGreen, true);
   assert.equal(coldEval.shotZonesGreen, true);
   assert.equal(coldEval.l5InForm, false);
   assert.equal(coldEval.l5HitPct, 60);
-  assert.equal(coldEval.qualifies, false, 'prop with Last 5 = 60% (<= 70%) must NOT qualify');
+  assert.equal(coldEval.qualifies, true, 'Last 5 is no longer a requirement');
+  assert.ok(!coldEval.passedChecks.some(c => c.startsWith('L5')), 'and is not listed as a passed check below 70%');
 
   const sgaEval = evaluateTopGroupQualification(ranked.find(r => r.id === 'fgm-alt-qualifies'), { includePace: true });
   assert.equal(sgaEval.qualifies, true);
@@ -167,14 +169,10 @@ test('Pregame Top-Group Pinning: points-based prop with green Matchup + green Ra
   assert.ok(sgaEval.passedChecks.includes('L5 80% (4/5)'));
 
   const partitioned = partitionPregameTopGroup(ranked, { includePace: true });
-  assert.deepEqual(
-    partitioned.pinned.map(r => r.id),
-    ['fgm-alt-qualifies'],
-    'only the prop with green Matchup + green Shot Zones + L5 > 70% is pinned at the top'
-  );
-  assert.ok(partitioned.remaining.some(r => r.id === 'pts-green-rank-no-zones'));
-  assert.ok(partitioned.remaining.some(r => r.id === 'pts-not-in-form-l5-60'));
-  assert.equal(partitioned.ordered[0].id, 'fgm-alt-qualifies', 'pinned qualifying prop appears above higher-unqualified props by default');
+  const elite = ranked.filter(r => evaluateTopGroupQualification(r, { includePace: true }).qualifies).map(r => r.id).sort();
+  assert.deepEqual(partitioned.pinned.map(r => r.id).sort(), elite);
+  assert.ok(elite.includes('fgm-alt-qualifies') && elite.includes('pts-not-in-form-l5-60'));
+  assert.ok(partitioned.ordered.slice(0, elite.length).every(r => elite.includes(r.id)), 'qualifying props appear above the rest by default');
 });
 
 test('Pregame Top-Group Pinning: rebounds/assists/RA prop with green Matchup + green Rank + L5 > 70% qualifies WITHOUT Shot Zones, and stale/missing evidence never counts', () => {
@@ -230,7 +228,7 @@ test('Pregame Top-Group Pinning: rebounds/assists/RA prop with green Matchup + g
   assert.equal(qual.rankGreen, true);
   assert.equal(qual.shotZonesGreen, false);
   assert.equal(qual.l5InForm, true);
-  assert.equal(qual.qualifies, true, 'Rebounds prop qualifies with green Matchup + green Rank + L5 > 70% without Shot Zones');
+  assert.equal(qual.qualifies, true, 'Rebounds prop qualifies with green Matchup + green Pace, without Shot Zones');
 
   // Stale evidence must fail closed and never count as green
   const staleQual = evaluateTopGroupQualification(sabonis, { includePace: true, slateStale: true });
@@ -240,15 +238,20 @@ test('Pregame Top-Group Pinning: rebounds/assists/RA prop with green Matchup + g
   const missingDvp = scorePropRow({ ...props[0], dvpRank: null });
   assert.equal(evaluateTopGroupQualification(missingDvp).qualifies, false, 'missing Matchup DvP never counts as green');
 
-  // Missing Last 5 logs must fail closed
-  const missingL5 = { ...sabonis, logs: [] };
-  assert.equal(evaluateTopGroupQualification(missingL5).qualifies, false, 'missing Last 5 form never qualifies');
+  // Last 5 is not required: missing logs or a cold run do not remove an Elite Prop
+  assert.equal(evaluateTopGroupQualification({ ...sabonis, logs: [] }).qualifies, true);
+  assert.equal(evaluateTopGroupQualification({ ...sabonis, logs: [], l5HitPct: 20 }).qualifies, true);
 
-  // 70% Last 5 meets the 70%+ hit rate requirement
-  const exact70 = { ...sabonis, logs: [], l5HitPct: 70 };
-  assert.equal(evaluateTopGroupQualification(exact70).qualifies, true, '70% meets 70%+ Last 5 rule');
+  // Any two of Matchup, Shot Zones and Pace; one is not enough; rank never counts as a second green
+  const points = { ...sabonis, market: 'pts', rawScore: 61, score: 61 };
+  const greens = (m, z, p) => evaluateTopGroupQualification({ ...points, breakdown: { ...points.breakdown, defensePts: m ? 5 : -5, zonesAvailable: true, zonesSkipped: false, zonePts: z ? 2 : -2, paceAvailable: true, pacePts: p ? 2 : -2 } }).qualifies;
+  assert.deepEqual([greens(1, 1, 0), greens(1, 0, 1), greens(0, 1, 1), greens(1, 1, 1)], [true, true, true, true]);
+  assert.deepEqual([greens(1, 0, 0), greens(0, 1, 0), greens(0, 0, 1), greens(0, 0, 0)], [false, false, false, false]);
+  assert.equal(evaluateTopGroupQualification(points, { includePace: false }).qualifies, false, 'pace switched off cannot be a green');
 
-  // Score below 60 must NOT qualify even with 2 green stats and L5 >= 70%
+  // The score must be over 60
+  assert.equal(evaluateTopGroupQualification({ ...sabonis, score: 60, rawScore: 60 }).qualifies, false);
+  assert.equal(evaluateTopGroupQualification({ ...sabonis, score: 60.1, rawScore: 60.1 }).qualifies, true);
   const lowScore = { ...sabonis, score: 59.9, rawScore: 59.9 };
   const lowScoreEval = evaluateTopGroupQualification(lowScore, { includePace: true });
   assert.equal(lowScoreEval.matchupGreen, true);
@@ -357,7 +360,7 @@ test('Postgame Prop Scorecard: freezes pre-tip props, deduplicates refreshes, bl
         zones: buildFullZones(24),
       },
       {
-        id: 'excluded-out-of-form-over',
+        id: 'excluded-one-green-over',
         player: 'Slumping Wing',
         team: 'DEN',
         opp: 'LAL',
@@ -367,12 +370,12 @@ test('Postgame Prop Scorecard: freezes pre-tip props, deduplicates refreshes, bl
         market: 'Points',
         side: 'over',
         line: 16.5,
-        dvpRank: 28,
+        dvpRank: 2, // one green at most -> excluded
         hits: 7,
         misses: 3,
-        logs: buildLast5Logs(3, { line: 16.5 }), // 3/5 = 60% <= 70% -> excluded
+        logs: buildLast5Logs(3, { line: 16.5 }),
         paceL10: { team: 99, opp: 102 },
-        zones: buildFullZones(28),
+        zones: buildFullZones(3),
       },
       {
         id: 'excluded-under-prop',

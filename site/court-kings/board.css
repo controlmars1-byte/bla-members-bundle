@@ -7270,7 +7270,7 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
 
 
 /* The mobile Score Heat ruler keeps its single halfway reference. */
-.cks-root article.cks-mcard .cks-mobile-heat-bar > .cks-heat-tick[style="--tick:65%"][aria-hidden="true"] {
+.cks-root article.cks-mcard .cks-mobile-heat-bar > .cks-heat-tick[style="--tick:60%"][aria-hidden="true"] {
   display: none;
 }
 
@@ -8196,7 +8196,46 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
 /* End Props player photos 1.3× */
 
 
-/* Beginner, desktop only: compact cards. Their three stats and the target sentence are in Player Details. */
-@media (min-width: 761px) {
-  html body .cks-root .cks-bcard > .cks-bcard-stats, html body .cks-root .cks-bcard .cks-bcard-target-plain { display: none !important; }
-}
+/* ─── Beginner desktop cards: three across, no side panel (owner-approved 25 Dec 2026). Pro and phones never use these. ─── */
+.cks-grid.is-beginner .cks-main { padding: 8px; }
+.cks-grid.is-beginner .cks-bcard-grid { grid-template-columns: repeat(auto-fill, minmax(max(224px, calc((100% - 16px) / 3)), 1fr)); gap: 8px; }
+html body .cks-root article.cks-b3 { gap: 6px; padding: 9px 10px; border-radius: 13px; min-width: 0; cursor: pointer; }
+.cks-b3 .cks-b3-top { display: flex; align-items: center; gap: 6px; min-height: 34px; }
+.cks-b3 .cks-b3-top .cks-star { margin-left: auto; }
+.cks-b3 .cks-b3-score { font-size: 1.3rem; line-height: 1; white-space: nowrap; }
+.cks-b3 .cks-b3-score b { font-size: 1.65rem; font-weight: inherit; margin-left: 4px; }
+.cks-b3 .is-green { --t: #4dffa6; } .cks-b3 .is-orange { --t: #ffb04a; } .cks-b3 .is-red { --t: #ff7a80; } .cks-b3 .is-unknown { --t: #a9bdb3; }
+.cks-b3 .cks-b3-score, .cks-b3 .cks-b3-tiles strong { color: var(--t); }
+html body .cks-root article.cks-b3 .cks-player-cell { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 10px; width: 100%; text-align: left; }
+html body .cks-root article.cks-b3 .cks-bcard-head { display: block; padding: 0; }
+html body .cks-root article.cks-b3 .cks-player-cell > .cks-avatar, html body .cks-root article.cks-b3 .cks-player-cell > .cks-avatar-with-king .cks-avatar { width: 84px; height: 99px; margin: 0; }
+html body .cks-root article.cks-b3 .cks-player-cell > div:last-child { text-align: left; align-items: flex-start; }
+html body .cks-root article.cks-b3 .cks-player-name { justify-content: flex-start; text-align: left; font-size: 1.15rem; }
+html body .cks-root article.cks-b3 .cks-player-name > span:first-child { white-space: normal !important; overflow: visible !important; text-align: left; font-size: clamp(.92rem, 1.25vw, 1.15rem) !important; line-height: 1.12; }
+html body .cks-root article.cks-b3 .cks-player-name > span:first-child { overflow-wrap: normal !important; word-break: normal !important; hyphens: none; }
+html body .cks-root article.cks-b3 .cks-q-badge { font-size: .68rem !important; line-height: 1.2; padding: 1px 6px; margin-top: 2px; }
+.cks-b3 .cks-b3-name { all: unset; cursor: pointer; } .cks-b3 .cks-b3-name:focus-visible { outline: 2px solid #ffd45a; outline-offset: 3px; border-radius: 4px; }
+.cks-b3 .cks-b3-team { font-size: .92rem; line-height: 1.2; margin-top: 3px; }
+html body .cks-root article.cks-b3 .cks-bcard-meta, html body .cks-root article.cks-b3 .cks-bcard-meta * { margin: 2px 0 0; font-size: .74rem !important; line-height: 1.3; text-align: left; }
+.cks-b3 .cks-b3-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 9px; border: 1px solid var(--cks-border); border-radius: 9px; background: rgba(0, 0, 0, .25); font-size: .95rem; font-weight: 700; }
+.cks-b3 .cks-b3-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; text-align: center; }
+.cks-b3 .cks-b3-tiles > div { padding: 5px 2px; border: 1px solid color-mix(in srgb, var(--t) 45%, transparent); border-radius: 8px; background: rgba(0, 0, 0, .22); }
+.cks-b3 .cks-b3-tiles strong, .cks-b3 .cks-b3-tiles strong * { display: block; font-size: 1rem; line-height: 1.15; color: var(--t) !important; }
+.cks-b3 .cks-b3-tiles strong * { display: inline; }
+.cks-b3 .cks-b3-tiles span { font-size: .7rem; color: var(--cks-muted); }
+.cks-b3 .cks-compact-slip { width: 100%; min-height: 40px; }
+.cks-b3 .cks-queen-research { margin: 0; font-size: .75rem; }
+@media (min-width: 1161px) { .cks-grid.is-beginner { grid-template-columns: 266px minmax(0, 1fr); } }
+.cks-b3 .cks-b3-line b { white-space: nowrap; }
+
+/* Last Ten as real 3D columns: a front, a lit top and a shaded side. Heights still come only from the real stat. */
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-chart { height: 158px; padding: 20px 12px 8px 6px; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar > span { --c1: #6b7f77; --c2: #40524a; --c3: #22302a; position: relative; width: 66%; margin-right: 9px; border: 0; border-radius: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--c1) 80%, #fff), var(--c1) 30%, var(--c2)); box-shadow: 0 5px 9px rgba(0, 0, 0, .55); }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar.is-hit > span { --c1: #35e08a; --c2: #179a55; --c3: #0a5a30; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar.is-miss > span { --c1: #ff6a70; --c2: #c92d36; --c3: #75131a; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar.is-push > span { --c1: #ffc95c; --c2: #cf8a14; --c3: #7a4d06; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar > span::before, html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar > span::after { content: ""; position: absolute; pointer-events: none; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar > span::before { left: 0; right: 0; bottom: 100%; height: 7px; background: color-mix(in srgb, var(--c1) 60%, #fff); transform: skewX(-50deg); transform-origin: 0 100%; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar > span::after { left: 100%; top: 0; bottom: 0; width: 8.3px; background: linear-gradient(180deg, var(--c2), var(--c3)); transform: skewY(-40deg); transform-origin: 0 0; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar.is-picked > span { outline: 0; filter: brightness(1.18) drop-shadow(0 0 5px #ffe29d); }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-selected .cks-l10-line-tag { border-color: #4dffa6 !important; box-shadow: 0 0 10px rgba(77, 255, 166, .8); }
