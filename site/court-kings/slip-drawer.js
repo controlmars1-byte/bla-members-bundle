@@ -321,6 +321,7 @@ export async function saveProPick({ get, post, item, payload, units, onStake }) 
   const sig = JSON.stringify([item.id, item.decimalOdds, units]);
   if (proTry?.sig !== sig) proTry = { sig, key: `pro-${crypto.randomUUID()}` };
   const r = await post('account/pro-pick', { id: item.id, odds: item.decimalOdds, units, idempotencyKey: proTry.key });
+  try { window.dispatchEvent(new Event('ck:coins-change')); } catch { /* not in a browser */ }
   proTry = null;
   onStake?.(r.nextStake);
   return `Saved to Pro Bettor: ${r.acknowledgedDebitCoins} Coins at ${r.pick.odds}. Balance ${r.balance} Coins. It settles itself after the game.`;

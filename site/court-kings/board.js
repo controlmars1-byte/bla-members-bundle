@@ -1678,7 +1678,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
         ${state.ps.threePaMode && ns?.fg3aPerGame != null ? `<div class="cks-sub">3-point shots: <b>${ns.fg3aPerGame.toFixed(1)}</b> tried · <b>${ns.fg3mPerGame?.toFixed(1) ?? '—'}</b> made</div>` : ''}
         <button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}" data-testid="ck-beginner-add-slip">
-          ${inList ? '✓ In Slip' : 'Add to Slip'}
+          ${inList ? '✓ In Slip' : '<span class="cks-plus">+</span> Add to Slip'}
         </button>
       </article>
     `;
@@ -3461,7 +3461,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <div class="cks-mcard-actions">
           <button type="button" class="cks-btn cks-btn-touch cks-zones-action" style="flex:1;" data-act="open-mobile-breakdown" data-id="${esc(r.id)}">Zones</button>
           <button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" style="flex:1;" data-act="toggle-list" data-id="${esc(r.id)}">
-            ${inList ? '✓ In Slip' : '+ Add to Slip'}
+            ${inList ? '✓ In Slip' : '<span class="cks-plus">+</span> Add to Slip'}
           </button>
         </div>
       </article>

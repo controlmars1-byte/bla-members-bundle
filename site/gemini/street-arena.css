@@ -1,6 +1,6 @@
 /* Rocket Ladder street design (owner-approved, 24 Dec 2026). Loaded only on the Challenge Center. */
 :root{--sa-green:#00ff88;--sa-orange:#ff771c;--sa-cyan:#00d8ff;--sa-gold:#ffb800;--sa-panel:rgba(18,18,24,.86)}
-body{background:radial-gradient(circle at 12% 0,rgba(208,20,136,.10),transparent 34%),radial-gradient(circle at 88% 6%,rgba(0,216,255,.09),transparent 34%),#0c0c0f}
+body{background:#050506}
 .sa-page .glass-card{background:var(--sa-panel);border-color:rgba(255,255,255,.1)}
 
 /* title */

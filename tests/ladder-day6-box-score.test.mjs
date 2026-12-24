@@ -35,7 +35,7 @@ function render(payload, signed = true) {
 }
 test("Challenge Center shows only an exact verified Day 6 box-score HIT and a separately labeled Level 7", async () => {
   const official = immutable(unsettledLadderView());
-  assert.match(html, /src="\/gemini\/challenge-ladder\.js(?:\?v=arena-coins-1)?"/);
+  assert.match(html, /src="\/gemini\/challenge-ladder\.js(?:\?v=arena-coins-\d+)?"/);
   assert.match(html, /id="hud-mult-detail"/);
   const r = render(official);
   await r.window.CKChallengeLadder.refresh();

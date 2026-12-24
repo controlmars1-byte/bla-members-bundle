@@ -260,6 +260,7 @@
       headers: body ? { "content-type": "application/json" } : {},
       body: body ? JSON.stringify(body) : undefined,
     });
+    if (res.ok && body && /\/api\/ladder\//.test(url)) window.CKLadderBalls?.refresh(); // a new ladder gets its basketball straight away
     return { ok: res.ok, status: res.status, json: await res.json().catch(() => ({})) };
   }
 
