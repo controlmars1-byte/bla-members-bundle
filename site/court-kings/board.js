@@ -54,6 +54,7 @@ import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2';
 import { renderStarCrown } from './star-crown.mjs';
 import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 import { nativePortraitFor } from './approved-native-portraits.mjs?v=1';
+import { dvpMark } from './dvp-grade.mjs';
 
 const WATCHLIST_KEY = 'ck.stats.watchlist.v1';
 const LOCAL_LIST_KEY = 'ck.universal.props.v1';
@@ -1655,7 +1656,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
         <!-- 10. Add to Slip (tapping the card itself opens the breakdown) -->
         <div class="cks-bcard-actions">
-          <button type="button" class="cks-btn cks-btn-touch ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}" data-testid="ck-beginner-add-slip">
+          <button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}" data-testid="ck-beginner-add-slip">
             ${inList ? '✓ In Slip' : 'Add to Slip'}
           </button>
         </div>
@@ -1895,7 +1896,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <span>Score</span>
           </div>
           <div class="cks-hero-pill is-${defenseTone}">
-            <strong>${selected.dvpRank ? `#${selected.dvpRank}` : '—'}</strong>
+            <strong>${dvpMark(selected.dvpRank)}</strong>
             <span>Matchup</span>
           </div>
           <div class="cks-hero-pill is-${thirdTone}">
@@ -1983,6 +1984,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <span data-ck-indicator="${defenseTone}">${selected.dvpRank ? `#${selected.dvpRank} of 30` : 'Unavailable'}</span>
         </div>
         <div class="cks-sub">
+          ${selected.dvpRank ? 'Opponent allowance: A+ allows the most; F− allows the least. This is not a hit rate.' : ''}
           ${
             isBeginner
               ? esc(describeOpponentDefensePlain(selected) || 'We don’t have enough verified opponent defence data yet.')
@@ -3373,7 +3375,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             </div>
           </div>
         </td>
-        <td><span class="${dvpTone}" data-ck-indicator="${propIndicatorTone(b.defenseAvailable, b.defensePts)}">${r.opp ? `${esc(r.opp)} ` : ''}${r.dvpRank ? `#${r.dvpRank}` : '—'}</span></td>
+        <td><span class="${dvpTone}" data-ck-indicator="${propIndicatorTone(b.defenseAvailable, b.defensePts)}">${r.opp ? `${esc(r.opp)} ` : ''}${dvpMark(r.dvpRank)}</span></td>
         <td><span class="${zoneTone}">${b.zonesSkipped || !b.zonesAvailable ? '—' : fmtSigned(b.zonePts)}</span></td>
         <td><span class="${paceTone}" data-ck-indicator="${propIndicatorTone(state.includePace && b.paceAvailable, b.pacePts, 0.05)}">${!b.paceAvailable ? '—' : fmtSigned(b.pacePts)}</span></td>
         <td>${fmtRankDelta(r.rankDelta)}</td>
@@ -3384,7 +3386,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </span>
         </td>
         <td style="text-align:right;">
-          <button type="button" class="cks-btn cks-btn-sm ${inList ? 'cks-btn-green' : ''}" data-act="toggle-list" data-id="${esc(r.id)}">
+          <button type="button" class="cks-btn cks-btn-sm cks-compact-slip ${inList ? 'cks-btn-green' : ''}" data-act="toggle-list" data-id="${esc(r.id)}">
             ${inList ? '✓ In Slip' : '+ Add'}
           </button>
         </td>
@@ -3431,7 +3433,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </div>
         </div>
         <div class="cks-mcard-metrics">
-          <span>DvP: <b data-ck-indicator="${propIndicatorTone(b.defenseAvailable, b.defensePts)}">${r.dvpRank ? `#${r.dvpRank}` : '—'}</b></span>
+          <span>DvP: <b data-ck-indicator="${propIndicatorTone(b.defenseAvailable, b.defensePts)}">${dvpMark(r.dvpRank)}</b></span>
           <span>Zones: <b class="${!b.zonesSkipped && b.zonesAvailable && b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesSkipped || !b.zonesAvailable ? '—' : fmtSigned(b.zonePts)}</b></span>
           <span>Pace: <b data-ck-indicator="${propIndicatorTone(state.includePace && b.paceAvailable, b.pacePts, 0.05)}">${b.paceAvailable ? fmtSigned(b.pacePts) : '—'}</b></span>
         </div>
@@ -3447,8 +3449,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </div>
         </div>
         <div class="cks-mcard-actions">
-          <button type="button" class="cks-btn cks-btn-touch" style="flex:1;" data-act="open-mobile-breakdown" data-id="${esc(r.id)}">Math &amp; Zones</button>
-          <button type="button" class="cks-btn cks-btn-touch ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" style="flex:1;" data-act="toggle-list" data-id="${esc(r.id)}">
+          <button type="button" class="cks-btn cks-btn-touch cks-zones-action" style="flex:1;" data-act="open-mobile-breakdown" data-id="${esc(r.id)}">Zones</button>
+          <button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" style="flex:1;" data-act="toggle-list" data-id="${esc(r.id)}">
             ${inList ? '✓ In Slip' : '+ Add to Slip'}
           </button>
         </div>
