@@ -5,7 +5,7 @@
 
 import { beginnerMarketLabel } from '../foundations/experience-mode.js';
 import { summarizeScorecard } from './top-group.mjs';
-import { analyzeStamps, renderAdjustedPanel, renderStampArt, renderStampNotes } from './scorecard-stamps.mjs';
+import { analyzeStamps, renderAdjustedPanel, renderStampArt, renderStampNotes } from './scorecard-stamps.mjs?v=2';
 
 const esc = val =>
   String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -162,7 +162,7 @@ export function renderPropScorecardHtml({
         <p class="cks-results-info"><span>Frozen Pre-Tip</span> · <a href="/settings?slate=${encodeURIComponent(selectedDateKey || '')}&amp;signal=${encodeURIComponent(activeSignal)}#signal-results-info" aria-label="How Signal Results work: Actual Hit Rate (Hits / Decided) and grading details">How Signal Results work</a></p>
       </section>
 
-      ${loading || error ? '' : renderAdjustedPanel(stamps, activeSignal ? `Elite Props + ${activeSignalLabel}` : 'All Elite Props')}
+      ${loading || error ? '' : renderAdjustedPanel(stamps, activeSignal ? `Elite Props + ${activeSignalLabel}` : 'All Elite Props', { withGhosted: !activeSignal })}
       <section class="cks-neon-signals" aria-label="Individual signal results" data-testid="ck-scorecard-signals">
         ${SIGNAL_CODES.map(signal => {
           const dispName = SIGNAL_DISPLAY_NAMES[signal];
