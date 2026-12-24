@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { saveSlip, normalizeSlipItem, slipShape, slipMissing, kellyUnits } from '../site/court-kings/slip-drawer.js';
+import { saveSlip, normalizeSlipItem, slipShape, slipMissing, kellyUnits, kellySizes } from '../site/court-kings/slip-drawer.js';
 
 const pick = (o = {}) => normalizeSlipItem({ id: 'p1', player: 'A Player', market: 'pts', marketLabel: 'Points', side: 'over', line: 20.5, game: 'DEN @ LAL', decimalOdds: 1.8, ...o });
 function api(run, failPro) {
@@ -65,7 +65,7 @@ test('the official ladder result check is owner only', () => {
 
 test('one regular line, or two altered lines, and nothing else', async () => {
   assert.deepEqual([slipShape([pick()]).maxUnits, slipShape([alt('A'), alt('B')]).maxUnits], [1.5, 2]);
-  assert.match(slipShape([alt('A')]).reason, /needs a partner/);
+  assert.match(slipShape([alt('A')]).reason, /add one more leg \(ALT leg\)/);
   assert.match(slipShape([pick(), alt('B')]).reason, /one regular line, or two altered/);
   for (const items of [[alt('A')], [pick(), alt('B')]]) for (const destination of ['ladder', 'pro', 'both']) {
     const a = api(null); await assert.rejects(save(a, { items, destination })); assert.equal(a.calls.length, 0);
@@ -97,4 +97,20 @@ test('the server holds the same limits, and the old duplicate stake box is gone'
   assert.match(server, /units > CK_MAX_UNITS\.single/);
   assert.match(server, /\[50,100,200\]\.includes\(Number\(b\.startCoins\)\)/);
   assert.doesNotMatch(readFileSync(new URL('../site/gemini/props-picks.js', import.meta.url), 'utf8'), /Stake this prop|% of Bankroll|ck-stake-modal/);
+});
+
+test('coins are only asked for when entering a ladder, never when one is already running', async () => {
+  assert.match(slipMissing({ items: [pick()], destination: 'ladder', startCoins: null }), /50, 100 or 200/);
+  assert.equal(slipMissing({ items: [pick()], destination: 'ladder', startCoins: null, ladderRunning: true }), null);
+  const open = api({ finished: false, level: 2 }); assert.match((await save(open, { startCoins: null, ladderRunning: true })).message, /Level 2/);
+  assert.deepEqual(open.calls.map(c => c[1]), ['picks']);
+  const over = api({ finished: true, level: 10 });
+  await assert.rejects(save(over, { startCoins: null, ladderRunning: true }), /coins to enter/);
+  assert.equal(over.calls.length, 0, 'a ladder that ended meanwhile is never restarted with a made-up amount');
+});
+
+test('Kelly sizes: both on two altered lines; a single gets Half under $2.00 and Full too under $1.69', () => {
+  assert.deepEqual(kellySizes([alt('A'), alt('B')]), ['half', 'full']);
+  for (const [price, sizes] of [[1.4, 'half,full'], [1.68, 'half,full'], [1.69, 'half'], [1.99, 'half'], [2, ''], [2.4, '']]) assert.equal(kellySizes([pick({ decimalOdds: price })]).join(), sizes, String(price));
+  for (const items of [[], [alt('A')], [pick({ decimalOdds: null })], [pick({ decimalOdds: 1.4, oddsStale: true })]]) assert.deepEqual(kellySizes(items), []);
 });

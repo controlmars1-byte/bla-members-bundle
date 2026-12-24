@@ -87,10 +87,13 @@ test('regular-line slip holds max 1 selection and never mixes with alternate', (
   assert.equal(s2.items.length, 1);
   assert.equal(s2.items[0].id, 'reaves-reg');
 
-  // Adding an alternate line to a regular slip switches to alternate-only (never mixes)
+  // An alternate line on top of a regular line is refused, and the regular line stays
   const s3 = applySlipSelectionRule(s1.items, reavesAlt);
-  assert.equal(s3.items.length, 1);
-  assert.equal(s3.items[0].isQueenAltLine, true);
+  assert.equal(s3.added, false);
+  assert.match(s3.reason, /needs another ALT line/);
+  assert.deepEqual(s3.items.map(i => i.id), ['luka-reg']);
+  // The same player and stat may still switch between the two lines
+  assert.equal(applySlipSelectionRule(s1.items, lukaAlt).items[0].isQueenAltLine, true);
 });
 
 test('alternate-only slip allows up to 2 distinct alternates, blocks 3rd leg, and replaces same player/event/market', () => {
@@ -106,8 +109,12 @@ test('alternate-only slip allows up to 2 distinct alternates, blocks 3rd leg, an
   assert.equal(s3.added, false);
   assert.equal(s3.items.length, 2);
 
-  // Switching same player/event/market to regular replaces slip (no duplicate allocation)
-  const s4 = applySlipSelectionRule(s2.items, lukaReg);
+  // A regular line can't push its way into a pair of alternates
+  const blocked = applySlipSelectionRule(s2.items, lukaReg);
+  assert.equal(blocked.added, false);
+  assert.equal(blocked.items.length, 2);
+  // On its own, the same player and stat can switch back to the regular line
+  const s4 = applySlipSelectionRule(s1.items, lukaReg);
   assert.equal(s4.items.length, 1);
   assert.equal(s4.items[0].id, 'luka-reg');
   assert.equal(s4.items[0].isQueenAltLine, false);
