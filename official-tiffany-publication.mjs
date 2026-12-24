@@ -28,7 +28,7 @@ function nextDay(baseDone,records){
 export async function publishOfficialTiffanyPick(request,{actor,transaction,clock,loadBaseProgress,resolveQuote,makeId}){
   need(actor?.owner===true&&id(actor.id),'Owner publication required');
   const {day,idempotencyKey:key,expectedRevision,legs,combinedQuoteId,decimalOdds}=request;
-  need(Number.isInteger(day)&&day>=1&&day<=10&&id(key)&&integer(expectedRevision)&&expectedRevision<Number.MAX_SAFE_INTEGER&&Array.isArray(legs)&&[1,2].includes(legs.length)&&price(decimalOdds),'Invalid publication intent');
+  need(Number.isInteger(day)&&day>=1&&day<=10&&id(key)&&integer(expectedRevision)&&expectedRevision<Number.MAX_SAFE_INTEGER&&Array.isArray(legs)&&[1,2].includes(legs.length)&&price(decimalOdds)&&decimalOdds>=1.5,'Invalid publication intent');
   const multi=legs.length===2;
   need(multi?id(combinedQuoteId):combinedQuoteId===null,'Verified combined price required');
   const selected=legs.map(l=>{need(l&&id(l.id)&&id(l.quoteId)&&Number.isFinite(l.line)&&price(l.decimalOdds),'Invalid publication selection');return [l.id,l.quoteId,l.line,l.decimalOdds]});

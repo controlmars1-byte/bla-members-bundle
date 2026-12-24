@@ -24,7 +24,7 @@ function parlayPlan({account,mode,units,quote}){
   return {stakeMinor:Math.floor(account.balanceC*f),units:null,unitPct:account.playPct,mode};
 }
 export async function commitIntegratedVirtualSlip(request,context){
-  const {uid,transaction,resolveQuote,clock,bltPost,makeId,authorizeAccount}=context;
+  const {uid,transaction,resolveQuote,clock,bltPost,makeId,authorizeAccount,dailyExposureGate,requireDailyExposure}=context;
   need(id(uid)&&typeof transaction==='function'&&typeof resolveQuote==='function'&&typeof clock==='function'&&typeof bltPost==='function'&&typeof authorizeAccount==='function'&&typeof makeId==='function','Server funding unavailable');
   const {destination,slot,expectedVersion,expectedSlotVersion,idempotencyKey:key,legs,combinedQuoteId,decimalOdds,proMode,units,ladderAction,ladderEntryCoins,expectedProDebitMinor,expectedLadderDebitMinor}=request;
   const pro=destination==='pro'||destination==='both',ladder=destination==='ladder'||destination==='both';
@@ -33,6 +33,7 @@ export async function commitIntegratedVirtualSlip(request,context){
   need(ladder?(Number.isInteger(slot)&&slot>=1&&slot<=5&&integer(expectedSlotVersion)&&expectedSlotVersion<Number.MAX_SAFE_INTEGER&&['fresh','stage'].includes(ladderAction)):slot===null&&expectedSlotVersion===null&&ladderAction===null&&ladderEntryCoins===null&&expectedLadderDebitMinor===0,'Invalid ladder selection');
   need(!ladder||(ladderAction==='fresh'?[50,100,200].includes(ladderEntryCoins):ladderEntryCoins===null),'Invalid ladder entry');
   need(Array.isArray(legs)&&[1,2].includes(legs.length)&&decimal(decimalOdds),'One regular or two alternate legs required');
+  need(!ladder||decimalOdds>=1.5,'Ladder accepted price must be at least 1.50');
   const multi=legs.length===2;
   need(multi?id(combinedQuoteId):combinedQuoteId===null,'Combined price unavailable');
   const chosen=legs.map(l=>{need(l&&id(l.id)&&id(l.quoteId)&&Number.isFinite(l.line)&&decimal(l.decimalOdds),'Invalid selected price');return [l.id,l.quoteId,l.line,l.decimalOdds]});
@@ -85,6 +86,11 @@ export async function commitIntegratedVirtualSlip(request,context){
     }
     const proMinor=plan?.stakeMinor||0,total=proMinor+ladderMinor;
     need(integer(total)&&total<=account.balanceC,'Insufficient virtual Coins for all selected destinations');
+    if(pro&&requireDailyExposure===true){
+      need(typeof dailyExposureGate==='function','Authoritative daily cap unavailable');
+      const daily=await dailyExposureGate({uow,uid,account,proMinor,ladderMinor});
+      need(daily?.eligible===true,daily?.reason||'Daily 10% aggregate maximum exceeded');
+    }
     need(clock()<cutoff,'Game/price locked');
     const now=new Date(clock()).toISOString(),rid=makeId();
     let proTxId=null,ladderTxId=null;

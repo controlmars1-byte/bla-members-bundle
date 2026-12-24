@@ -1,9 +1,9 @@
-import { applyFilters, memberLadder, memberPro, slateDays, tally, tiffanyLadder } from './bot-records.mjs';
+import { HISTORY_MAX, latest, memberLadder, memberPro, tally, tiffanyLadder } from './bot-records.mjs';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const LABEL = { hit: '✓ Hit', miss: '✕ Miss', pending: '◷ Pending', void: '– Void', unavailable: '? No result' };
-const state = { filters: { range: 'all', slate: 'all', kind: 'all' }, follow: 'own', tiffany: null, member: null, byHand: [], signedIn: false, memberError: '', nextLevel: null };
+const state = { follow: 'own', tiffany: null, member: null, byHand: [], signedIn: false, memberError: '', nextLevel: null };
 
 // Read-only by design: these panels have no way to send anything to the server.
 async function read(path) {
@@ -23,11 +23,16 @@ function card(s, marked) {
   if (s.note) { const d = el('details'); d.append(el('summary', '', 'Result notes'), el('p', '', s.note)); a.append(d); }
   return a;
 }
+function cards(slips, mark) {
+  const { rows, finished, hidden } = latest(slips), out = rows.map(s => card(s, mark && follows(s)));
+  if (hidden) out.push(el('p', 'small', `Showing the latest ${HISTORY_MAX} of ${finished} results. The hit rate counts all of them.`));
+  return out;
+}
 function group(kind, slips, emptyText, mark) {
   const g = el('section', 'group'), h = el('h3'), img = el('img');
   img.src = `/art/bot/${kind === 'ladder' ? 'ladder' : 'pro-bettor'}.webp`; img.alt = kind === 'ladder' ? 'Ladder' : 'Pro Bettor';
   h.append(img); g.append(h);
-  if (!slips.length) g.append(el('p', 'empty', emptyText)); else for (const s of slips) g.append(card(s, mark && follows(s)));
+  if (!slips.length) g.append(el('p', 'empty', emptyText)); else g.append(...cards(slips, mark));
   return g;
 }
 function score(node, slips) {
@@ -39,33 +44,24 @@ function score(node, slips) {
   node.replaceChildren(big, bar, dl, el('p', 'small', `${t.settled && t.settled < 20 ? `Based on only ${t.settled} result${t.settled === 1 ? '' : 's'}, so it can change a lot. ` : ''}Hit rate is hits ÷ (hits + misses). Pending and void picks are left out.${t.unavailable ? ` ${t.unavailable} with no recorded result.` : ''} Coins profit or loss: not available yet.`));
 }
 function signIn(text) { const box = el('div', 'guest'), a = el('a', 'cta', 'Sign in'); a.href = '/sign-in'; box.append(el('p', '', text), a); return box; }
-const shown = kind => state.filters.kind === 'all' || state.filters.kind === kind;
 
 function paint() {
   if (state.tiffany) {
-    const slips = applyFilters(state.tiffany, state.filters); score($('score-tiffany'), slips);
-    const out = [];
-    if (shown('ladder')) out.push(group('ladder', slips.filter(s => s.kind === 'ladder'), 'No Ladder picks for these filters.', true));
-    if (shown('pro')) out.push(group('pro', [], 'Tiffany has no published Pro Bettor results yet.', true));
-    if (state.nextLevel && shown('ladder')) out[0].querySelector('h3').after(el('p', 'next', `Level ${state.nextLevel}: next pick not published yet.`));
-    $('list-tiffany').replaceChildren(...out);
+    score($('score-tiffany'), state.tiffany);
+    const ladder = group('ladder', state.tiffany.filter(s => s.kind === 'ladder'), 'No Ladder picks yet.', true);
+    if (state.nextLevel) ladder.querySelector('h3').after(el('p', 'next', `Level ${state.nextLevel}: next pick not published yet.`));
+    $('list-tiffany').replaceChildren(ladder, group('pro', [], 'Tiffany has no published Pro Bettor results yet.', true));
   }
   if (state.signedIn && state.member) {
-    const slips = applyFilters(state.member, state.filters); score($('score-member'), slips);
-    const out = [];
-    if (shown('ladder')) { const g = group('ladder', slips.filter(s => s.kind === 'ladder'), 'No Ladder pick for these filters.'); g.append(el('p', 'small', 'The site keeps your latest Ladder pick only, so this is not your full Ladder history.')); out.push(g); }
-    if (shown('pro')) {
-      const g = group('pro', slips.filter(s => s.kind === 'pro'), 'No accepted Pro Bettor slips for these filters.'), hand = applyFilters(state.byHand, state.filters);
-      if (hand.length) { const d = el('details', 'hand'); d.append(el('summary', '', `Tracked by hand (${hand.length}), not counted`), ...hand.map(s => card(s))); g.append(d); }
-      out.push(g);
+    score($('score-member'), state.member);
+    const ladder = group('ladder', state.member.filter(s => s.kind === 'ladder'), 'No Ladder pick yet.');
+    ladder.append(el('p', 'small', 'The site keeps your latest Ladder pick only, so this is not your full Ladder history.'));
+    const pro = group('pro', state.member.filter(s => s.kind === 'pro'), 'No accepted Pro Bettor slips yet.');
+    if (state.byHand.length) {
+      const d = el('details', 'hand'); d.append(el('summary', '', `Tracked by hand (${state.byHand.length}), not counted`), ...cards(state.byHand)); pro.append(d);
     }
-    $('list-member').replaceChildren(...out);
+    $('list-member').replaceChildren(ladder, pro);
   }
-}
-function slates() {
-  const sel = $('f-slate'), days = slateDays(state.tiffany || [], state.member || []);
-  sel.replaceChildren(new Option('All slates', 'all'), ...days.map(d => new Option(niceDay(d), d)));
-  sel.value = days.includes(state.filters.slate) ? state.filters.slate : (state.filters.slate = 'all');
 }
 function select(which, focus) {
   $('bot-panels').dataset.panel = which;
@@ -75,10 +71,6 @@ for (const w of ['tiffany', 'member']) {
   $(`tab-${w}`).addEventListener('click', () => select(w));
   $(`tab-${w}`).addEventListener('keydown', e => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { e.preventDefault(); select(e.key === 'Home' ? 'tiffany' : e.key === 'End' ? 'member' : w === 'tiffany' ? 'member' : 'tiffany', true); } });
 }
-document.querySelector('.filters').addEventListener('submit', e => e.preventDefault());
-$('f-range').addEventListener('change', e => { state.filters.range = e.target.value; paint(); });
-$('f-slate').addEventListener('change', e => { state.filters.slate = e.target.value; paint(); });
-for (const r of document.querySelectorAll('[name=kind]')) r.addEventListener('change', () => { state.filters.kind = r.value; paint(); });
 const KEY = 'ck.bot.mark';
 for (const r of document.querySelectorAll('[name=follow]')) r.addEventListener('change', () => { state.follow = r.value; try { localStorage.setItem(KEY, r.value); } catch {} paint(); });
 try { const saved = document.querySelector(`[name=follow][value="${localStorage.getItem(KEY)}"]`); if (saved) { saved.checked = true; state.follow = saved.value; } } catch {}
@@ -104,6 +96,6 @@ async function loadMember() {
     const p = memberPro(pro); state.member = [...memberLadder(ladder), ...p.counted]; state.byHand = p.byHand;
   } catch { $('list-member').replaceChildren(el('p', 'empty', "Your picks can't be loaded right now. Refresh to try again.")); }
 }
-async function refresh() { await Promise.all([loadTiffany(), loadMember()]); slates(); paint(); $('bot-panels').dataset.ready = '1'; }
+async function refresh() { await Promise.all([loadTiffany(), loadMember()]); paint(); $('bot-panels').dataset.ready = '1'; }
 await refresh();
 window.CKLiveRefresh?.register(() => refresh());

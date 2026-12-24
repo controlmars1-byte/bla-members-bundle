@@ -29,6 +29,7 @@ test('isolated PG: Both commits two distinct debits once; full rollback; slot es
   };
   const go=r=>commitIntegratedVirtualSlip(r,ctx);
   try{
+    await assert.rejects(go({...req,decimalOdds:1.49,legs:[{...l1,decimalOdds:1.49}]}),/at least 1.50/);
     fault=true;await assert.rejects(go(req),/inject/);fault=false;
     assert.equal((await read('blt/acct/'+uid)).balanceC,50000);
     assert.equal(await read('blt/slips/'+uid),undefined);assert.equal(await read('ladder/slots/'+uid),undefined);
@@ -78,6 +79,9 @@ await assert.rejects(commitIntegratedVirtualSlip({...req,idempotencyKey:'low-fun
 assert.equal((await read('blt/acct/'+low)).balanceC,4000);
 assert.equal(await read('blt/tx/'+low+'/2026-12'),undefined);
 assert.equal(await read('ladder/slots/'+low),undefined);
+const lower={...l1,decimalOdds:1.49};
+const onlyPro=await commitIntegratedVirtualSlip({...req,destination:'pro',slot:null,expectedSlotVersion:null,idempotencyKey:'low-pro',legs:[lower],decimalOdds:1.49,proMode:'units',units:1,expectedProDebitMinor:120,ladderAction:null,ladderEntryCoins:null,expectedLadderDebitMinor:0},{...ctx,uid:low,resolveQuote:async()=>({verified:true,legs:[lower],expiresAt:lower.expiresAt,decimalOdds:1.49,combinedQuoteId:null})});
+assert.equal(onlyPro.acknowledgedDebitCoins,1.2);
 quoteMode='alt';
 now+=600000;
 await assert.rejects(go({...pro,expectedVersion:version,idempotencyKey:'expired'}),/locked/);

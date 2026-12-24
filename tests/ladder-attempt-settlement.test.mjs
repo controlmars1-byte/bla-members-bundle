@@ -35,6 +35,9 @@ test('isolated playable Ladder path: fresh 50, waiting, exact simulated final VO
    const first=await commitFreshTiffanyEntry({slot:1,startCoins:50,idempotencyKey:'fresh',expectedVersion:0,expectedSlotVersion:0,source:'tiffany_ai'},ctx);
    assert.equal(first.acknowledgedDebitCoins,50);assert.equal((await read('blt/acct/'+uid)).balanceC,45000);
    const attach=()=>attachWaitingTiffanyPick({uid,slot:1,expectedVersion:1,expectedSlotVersion:1,idempotencyKey:'attach',transaction,clock:()=>now,loadPublishedPick:async()=>published,resolveQuote:ctx.resolveQuote});
+   const goodQuote=quote,goodPublished=published;
+   quote={...quote,decimalOdds:1.49,legs:[{...leg,decimalOdds:1.49}]};published={...published,decimalOdds:1.49,selections:[{...leg,decimalOdds:1.49}]};assert.deepEqual(await attach(),{ok:false,waiting:true});
+   quote=goodQuote;published=goodPublished;
    published.earliestTipAt=now-1;assert.deepEqual(await attach(),{ok:false,waiting:true});
    published.earliestTipAt=now+100000;const a=await attach();assert.equal(a.acknowledgedDebitCoins,0);assert.deepEqual(await attach(),a);assert.equal((await slot()).stage,1);
    let entry=await slot();now+=200000;boxIdMismatch=true;assert.match((await settle(entry)).reason,/Exact/);boxIdMismatch=false;

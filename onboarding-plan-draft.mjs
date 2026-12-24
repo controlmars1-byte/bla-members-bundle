@@ -5,7 +5,7 @@ const PRESETS=Object.freeze(['crown','basketball','hoop','king','court','flame',
 const RESERVED=/^(admin|administrator|court|courtkingz|courtkings|kingz|tiffany|tiffany_ai|mars|marscontrol|support|whop|claude|moderator|staff|owner|member|system|null|undefined)$/i;
 const UNIT_CHOICES=Object.freeze([
   {pct:1,tone:'bright-green',textTone:'dark'},
-  {pct:2,tone:'green',textTone:'dark'},
+  {pct:2,tone:'green',textTone:'dark',recommended:true},
   {pct:3,tone:'orange',textTone:'dark'},
   {pct:4,tone:'orange-red',textTone:'light'},
   {pct:5,tone:'dark-red',textTone:'light'}
@@ -36,7 +36,7 @@ export function buildOnboardingDraft({entitlement,coins=500,pct=2}={}){
   const validCoins=Number.isSafeInteger(coins)&&coins>=b.min&&coins<=b.max;
   return {ready:true,mode:m,fields:[...identityFields,{id:'coins',label:'Starting Play Coins (virtual only)',min:b.min,max:b.max,technicalMax:m==='paid-yearly'},{id:'pct',label:'Unit size (% of current available Play Coins)'}],
     info:['Choose starting virtual Play Coins once. They have no cash value.','Unit percentage can be changed later in Settings for future entries only.'],
-    units:UNIT_CHOICES.map(c=>({...c,label:c.pct+'%',ariaLabel:c.pct+' percent unit size'+(validCoins?', '+(coins*c.pct/100).toLocaleString('en-US',{maximumFractionDigits:2})+' Play Coins per unit':''),selected:c.pct===pct,coinsPerUnit:validCoins?coins*c.pct/100:null})),
+    units:UNIT_CHOICES.map(c=>({...c,label:c.pct+'%'+(c.recommended?' (Recommended default)':''),ariaLabel:c.pct+' percent unit size'+(c.recommended?', recommended default':'')+(validCoins?', '+(coins*c.pct/100).toLocaleString('en-US',{maximumFractionDigits:2})+' Play Coins per unit':''),selected:c.pct===pct,coinsPerUnit:validCoins?coins*c.pct/100:null})),
     submitLabel:'Save and continue',settingsAddCoins:{visible:false,status:'policy-review-required'},changesEntitlements:false,connectsCoinLedger:false};
 }
 export function validateOnboardingDraft({entitlement,payload,usernameAvailable}){

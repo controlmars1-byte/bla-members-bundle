@@ -13,7 +13,7 @@ test('paid setup whole 1–5% accessible colors and starting plan limits',()=>{
  const p=buildOnboardingDraft({entitlement:monthly,coins:500,pct:2});
  assert.deepEqual(p.fields.map(x=>x.id),['username','avatar','coins','pct']);
  assert.deepEqual(p.units.map(x=>x.tone),['bright-green','green','orange','orange-red','dark-red']);
- assert.deepEqual(p.units.map(x=>x.coinsPerUnit),[5,10,15,20,25]);assert.equal(p.units[1].selected,true);
+ assert.deepEqual(p.units.map(x=>x.coinsPerUnit),[5,10,15,20,25]);assert.equal(p.units[1].selected,true);assert.equal(p.units[1].label,'2% (Recommended default)');
  assert.match(p.units[1].ariaLabel,/2 percent.*10 Play Coins/);assert.equal(p.settingsAddCoins.visible,false);
  assert.equal(val(monthly,{...identity,coins:10000,pct:5}).ok,true);
  assert.equal(val(monthly,{...identity,coins:10001,pct:2}).ok,false);

@@ -43,6 +43,7 @@ test('native admin durable pre-tip registry: missing/late/valid/void/retry/hit, 
     const missing=await post('verify',{publicationId:'missing',expectedRevision:0});
     assert.equal((await missing.json()).reason,'No immutable pre-tip publication');
     assert.equal((await post('publish',request(0,'member'),member)).status,403);
+    assert.equal((await post('publish',{...request(0,'low-price'),decimalOdds:1.49})).status,409);
     assert.equal((await post('publish',{...request(0,'backdate'),postedAt:'2026-12-24T00:00:00Z'})).status,400);
     now+=200000;assert.equal((await post('publish',request(0,'late'))).status,409);
     assert.equal(await read('ladder/official-publications/v1'),undefined);

@@ -2,6 +2,7 @@
 // Nothing here is imported by server.mjs. Do not enable before coordinated DB
 // cutover, genuine provider/official identity mapping, and official settlement.
 import {commitIntegratedVirtualSlip} from './integrated-virtual-slip.mjs';
+import {confirmedProDailyGate} from './daily-virtual-exposure.mjs';
 const id=x=>typeof x==='string'&&x.trim().length>0;
 const integer=n=>Number.isSafeInteger(n);
 const goodOdds=n=>Number.isFinite(n)&&n>1&&n<=1000;
@@ -9,7 +10,7 @@ const ALLOWED=new Set(['destination','slot','expectedVersion','expectedSlotVersi
 const LEG_FIELDS=new Set(['id','quoteId','line','decimalOdds']);
 const json=(status,value)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 export function createAuthenticatedVirtualSlipAdapter(deps){
-  const {userFrom,sameOrigin,entitled,ready,transaction,resolveQuote,bltPost,clock,makeId}=deps;
+  const {userFrom,sameOrigin,entitled,ready,transaction,resolveQuote,bltPost,clock,makeId,accountingDayStart}=deps;
   return async request=>{
     if(request.method!=='POST')return json(405,{error:'POST only'});
     if(!sameOrigin(request))return json(403,{error:'Origin not allowed'});
@@ -27,7 +28,8 @@ export function createAuthenticatedVirtualSlipAdapter(deps){
          !Array.isArray(value.legs)||value.legs.some(l=>!l||Object.keys(l).some(k=>!LEG_FIELDS.has(k))))return json(400,{error:'Server-controlled fields not accepted'});
       // Native member settings and ledger choice are checked under the same
       // transaction. No silent fallback to another balance or stale user cache.
-      const receipt=await commitIntegratedVirtualSlip(value,{uid:member.id,transaction,resolveQuote,bltPost,clock,makeId,
+      const receipt=await commitIntegratedVirtualSlip(value,{uid:member.id,transaction,resolveQuote,bltPost,clock,makeId,requireDailyExposure:true,
+        dailyExposureGate:async args=>{const now=clock();return confirmedProDailyGate({...args,now,dayStartMs:typeof accountingDayStart==='function'?accountingDayStart(now):NaN})},
         authorizeAccount:async({uow,uid,account})=>{
           const mode=await uow.get('blt/atomic-writer-mode'),m=await uow.get('members/'+uid);
           const cfg=await uow.get('blt/config');

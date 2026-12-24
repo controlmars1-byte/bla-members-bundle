@@ -26,7 +26,7 @@ export async function attachWaitingTiffanyPick({uid,slot,expectedVersion,expecte
        typeof p.slateId!=='string'||!Number.isFinite(p.earliestTipAt)||p.earliestTipAt<=Math.max(entry.enteredAt,now)||
        !Array.isArray(p.selections)||![1,2].includes(p.selections.length))return {ok:false,waiting:true};
     const q=await resolveQuote({uow,uid,quoteIds:p.selections.map(x=>x.quoteId),selectionIds:p.selections.map(x=>x.id),combinedQuoteId:p.combinedQuoteId??null});
-    if(!q?.verified||!Array.isArray(q.legs)||q.legs.length!==p.selections.length||!Number.isFinite(q.decimalOdds)||q.decimalOdds<=1||
+    if(!q?.verified||!Array.isArray(q.legs)||q.legs.length!==p.selections.length||!Number.isFinite(q.decimalOdds)||q.decimalOdds<1.5||
        q.combinedQuoteId!==(p.combinedQuoteId??null)||q.decimalOdds!==p.decimalOdds)return {ok:false,waiting:true};
     if(q.legs.some((l,i)=>l.open!==true||l.id!==p.selections[i].id||l.quoteId!==p.selections[i].quoteId||
       l.line!==p.selections[i].line||l.decimalOdds!==p.selections[i].decimalOdds||

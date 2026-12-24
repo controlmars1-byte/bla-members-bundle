@@ -49,6 +49,15 @@
     return Number.isFinite(ms) ? new Date(ms).toLocaleString() : value;
   }
 
+  // Member history shows open picks plus the 30 newest finished ones in each section. Display only.
+  function latestHistory(rows, max = 30) {
+    const when = (c) => String(c.date || c.settledAt || c.at || "");
+    const pro = (c) => c.units != null || c.source === "member"; // the server marks Ladder rows "member-ladder"
+    const done = rows.filter((c) => outcomeOf(c) !== "PENDING").sort((a, b) => when(b).localeCompare(when(a)));
+    const keep = new Set([...done.filter(pro).slice(0, max), ...done.filter((c) => !pro(c)).slice(0, max)]);
+    return [...rows.filter((c) => outcomeOf(c) === "PENDING"), ...done.filter((c) => keep.has(c))];
+  }
+
   function cardHtml(card) {
     const outcome = outcomeOf(card);
     const legs = (card.legs || []).map((leg, index) => `<div class="leg-card" data-parlay-leg="${index + 1}">${esc([leg.player, leg.line, leg.market, leg.game, leg.odds ? Number(leg.odds).toFixed(2) : null].filter(Boolean).join(" · "))}</div>`).join("");
@@ -143,12 +152,8 @@
 
   function paintFollow(follow) {
     const label = follow && follow.following ? (follow.label || "Following") : "Not following";
-    const banner = document.getElementById("follow-banner");
     const status = document.getElementById("lb-follow-status");
     const notice = document.getElementById("lb-prize-notice");
-    if (banner) banner.textContent = follow && follow.following
-      ? `${label}${follow.coins != null ? " · " + Number(follow.coins).toFixed(2) + " coins" : ""}${visiblePrizeNotice(follow.prizeNotice) ? " · " + visiblePrizeNotice(follow.prizeNotice) : ""}`
-      : "Not following. Opt in to Follow AI Tiffany or tap a ranked member.";
     if (status) status.textContent = label;
     if (notice) {
       notice.hidden = !(follow && follow.following && follow.prizeEligible === false);
@@ -268,7 +273,7 @@
       card.record ? `Record ${card.record}` : null,
       card.ladderTotal ? `Ladder ${card.level || 1}/${card.ladderTotal}` : null,
     ].filter(Boolean).join(" · ");
-    const history = card.betHistory || card.resultedBets || [];
+    const history = latestHistory(card.betHistory || card.resultedBets || []);
     document.getElementById("drawer-history").innerHTML = history.length
       ? history.map(cardHtml).join("")
       : `<p class="text-white">No resulted bets published for this member yet.</p>`;
@@ -451,8 +456,7 @@
       const res = await api("/api/ladder/follow", "POST", { target: coinsBtn.dataset.followCoins, coins: 100, autoPrepare: true });
       if (res.status === 401) { location.assign("/sign-in"); return; }
       if (!res.ok) {
-        const banner = document.getElementById("follow-banner");
-        if (banner) banner.textContent = res.json.error || "Could not follow.";
+            if (banner) banner.textContent = res.json.error || "Could not follow.";
         return;
       }
       paintFollow(res.json);

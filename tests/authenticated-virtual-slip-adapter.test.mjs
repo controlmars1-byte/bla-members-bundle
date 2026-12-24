@@ -9,9 +9,9 @@ test('authenticated adapter + protected key role test in disposable PG',{skip:!P
   const now=Date.parse('2026-12-24T02:00:00Z'),uid='ck:user_fixture1',secret=randomBytes(40).toString('hex'),sessions=new Map();
   const native=runInNewContext([
     cut('var BK =','var BLT_LOCK'),cut('class BltErr','var bltTok'),cut('async function bltPost','// ---- NBA feeds'),
-    cut('var COOKIE2 =','async function ckIssueSession'),cut('function readCookie','var setCookie'),cut('async function userFrom','// Paid membership checkout'),
-    '({bltPost,signSession,userFrom})'
-  ].join('\n'),{TextEncoder,TextDecoder,btoa,atob,crypto:webcrypto,ckSessions:sessions,ckRevokedSessions:new Set(),mem:new Map(),blaDiskOn:true,blaDbOn:true,CK_ACCOUNT_PREFIX:'ck:'});
+    cut('var PLAY_MAX_LEGS','var playRulesOut'),cut('var COOKIE2 =','async function ckIssueSession'),cut('function readCookie','var setCookie'),cut('async function userFrom','// Paid membership checkout'),
+    '({bltPost,signSession,userFrom,playDayStartMs})'
+  ].join('\n'),{process:{env:{}},TextEncoder,TextDecoder,btoa,atob,crypto:webcrypto,ckSessions:sessions,ckRevokedSessions:new Set(),mem:new Map(),blaDiskOn:true,blaDbOn:true,CK_ACCOUNT_PREFIX:'ck:'});
   const sid=randomBytes(24).toString('base64url'),exp=now/1000+3600;
   sessions.set(sid,{id:sid,userId:'user_fixture1',exp});
   const cookie=await native.signSession({sub:'user_fixture1',sid,exp,roles:['member']},secret);
@@ -21,8 +21,9 @@ test('authenticated adapter + protected key role test in disposable PG',{skip:!P
   await db.exec('CREATE TABLE bla_kv(key text PRIMARY KEY,value jsonb NOT NULL,updated_at timestamptz DEFAULT now()); CREATE ROLE ck_atomic NOLOGIN; CREATE ROLE ck_legacy NOLOGIN; GRANT SELECT,INSERT,UPDATE,DELETE ON bla_kv TO ck_atomic,ck_legacy');
   await put('blt/config',{enabled:true});
   await put('blt/atomic-writer-mode',{mode:'atomic-fixture-v2'});
-  await put('blt/acct/'+uid,{uid,balanceC:50000,months:[],playPct:2,linked:true});
+  await put('blt/acct/'+uid,{uid,balanceC:50000,months:['2026-12'],playPct:2,linked:true});
   await put('members/'+uid,{id:uid,settings:{unitPct:.02,maxStakePct:2}});
+  await put('blt/tx/'+uid+'/2026-12',[{id:'start-fixture',uid,type:'start',amountC:50000,prevC:0,newC:50000,at:new Date(now-86400000).toISOString(),ref:'start:'+uid}]);
   // Local disposable migration proof. Existing production role owns its DB
   // and MUST be separated/withdrawn during approved real cutover; no prod SQL.
   await db.exec(`
@@ -43,7 +44,7 @@ test('authenticated adapter + protected key role test in disposable PG',{skip:!P
   let seq=0,ready=false,mapping=true,entitled=true,fresh=true;
   const provider={selectionId:'prop',source:'BALLDONTLIE',quoteId:'quote',providerEventId:'bdl-game',providerPlayerId:'bdl-player',vendor:'synthetic-fixture',quotedAt:new Date(now-1000).toISOString(),expiresAt:now+60000,kind:'regular',market:'PTS',side:'over',line:14.5,decimalOdds:1.5};
   const resolveQuote=serverQuoteResolver({clock:()=>now,loadQuote:async()=>({...provider,quotedAt:fresh?provider.quotedAt:new Date(now-2000000).toISOString()}),loadOfficialMapping:async()=>mapping?{verified:true,providerEventId:provider.providerEventId,providerPlayerId:provider.providerPlayerId,officialGameId:'0022600101',officialPlayerId:'123',evidence:'synthetic fixture',tipAt:now+120000,status:'scheduled'}:null,loadCombination:async()=>null});
-  const handler=createAuthenticatedVirtualSlipAdapter({transaction,resolveQuote,clock:()=>now,bltPost:native.bltPost,makeId:()=> 'id'+(++seq),ready:async()=>ready,entitled:async()=>entitled,
+  const handler=createAuthenticatedVirtualSlipAdapter({transaction,resolveQuote,clock:()=>now,bltPost:native.bltPost,makeId:()=> 'id'+(++seq),ready:async()=>ready,entitled:async()=>entitled,accountingDayStart:native.playDayStartMs,
     userFrom:req=>native.userFrom(req,{sessionSecret:secret},now/1000),sameOrigin:req=>req.headers.get('origin')==='http://fixture.invalid'});
   const req={destination:'pro',slot:null,expectedVersion:0,expectedSlotVersion:null,idempotencyKey:'one',legs:[{id:'prop',quoteId:'quote',decimalOdds:1.5,line:14.5}],combinedQuoteId:null,decimalOdds:1.5,proMode:'units',units:1,ladderAction:null,ladderEntryCoins:null,expectedProDebitMinor:1000,expectedLadderDebitMinor:0};
   const post=(payload=req,headers={})=>handler(new Request('http://fixture.invalid/api/test/coins',{method:'POST',headers:{origin:'http://fixture.invalid',cookie:'bl_session='+cookie,'content-type':'application/json',...headers},body:JSON.stringify(payload)}));

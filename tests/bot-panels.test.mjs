@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { applyFilters, memberLadder, memberPro, tally, tiffanyLadder } from '../site/gemini/bot-records.mjs';
+import { latest, memberLadder, memberPro, tally, tiffanyLadder } from '../site/gemini/bot-records.mjs';
 const { chromium } = await import('playwright').catch(() => ({}));
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -36,11 +36,29 @@ test('member results count only when the site settled them; hand-marked wins nev
   assert.deepEqual(memberLadder({ run: null }), []);
 });
 
-test('date, slate and type filters behave the same for any list', () => {
-  const s = tiffanyLadder(official);
-  assert.deepEqual(applyFilters(s, { slate: '2026-12-08' }).map(x => x.id), ['t-2']);
-  assert.equal(applyFilters(s, { kind: 'pro' }).length, 0);
-  assert.deepEqual(applyFilters(s, { range: '7' }, '2026-12-13').map(x => x.date), ['2026-12-09', '2026-12-08']);
+test('history lists show the 30 newest results and every open pick; the hit rate still counts everything', () => {
+  const day = i => new Date(Date.UTC(2026, 9, 1 + i)).toISOString().slice(0, 10);
+  const make = n => Array.from({ length: n }, (_, i) => ({ id: i, date: day(i), status: i % 2 ? 'hit' : 'miss' }));
+  for (const [n, shown, hidden] of [[0, 0, 0], [1, 1, 0], [30, 30, 0], [31, 30, 1], [75, 30, 45]]) {
+    const all = make(n), copy = structuredClone(all), r = latest(all);
+    assert.deepEqual([r.rows.length, r.hidden, r.finished], [shown, hidden, n]);
+    assert.deepEqual(r.rows.map(x => x.id), all.map(x => x.id).reverse().slice(0, 30), 'newest first');
+    assert.deepEqual(all, copy, 'source records untouched'); assert.equal(tally(all).settled, n);
+  }
+  const open = Array.from({ length: 25 }, (_, i) => ({ id: `p${i}`, date: day(-i), status: 'pending' }));
+  assert.equal(latest([...make(60), ...open]).rows.filter(x => x.status === 'pending').length, 25, 'open picks are never capped');
+});
+
+test('member detail history uses the same limit on the Bot and Challenge Center pages', () => {
+  for (const f of ['bot.js', 'challenge-ladder.js']) {
+    const src = read(`site/gemini/${f}`), at = src.indexOf('  function latestHistory('), body = src.slice(at, src.indexOf('\n  }\n', at) + 5);
+    const run = new Function('outcomeOf', `${body}; return latestHistory;`)(c => c.outcome);
+    const make = (n, extra) => Array.from({ length: n }, (_, i) => ({ date: `2026-${String(1 + (i / 28 | 0)).padStart(2, '0')}-${String(1 + i % 28).padStart(2, '0')}`, outcome: ['HIT', 'MISS', 'VOID'][i % 3], ...extra }));
+    for (const n of [0, 1, 30, 31]) assert.equal(run(make(n)).length, Math.min(n, 30), f);
+    const mixed = run([{ outcome: 'PENDING' }, ...make(40), ...make(40, { units: 1 })]);
+    assert.equal(mixed.length, 61, 'one open pick, 30 Ladder and 30 Pro, no shared limit');
+    const dates = mixed.slice(1).map(c => c.date); assert.deepEqual(dates, [...dates].sort().reverse());
+  }
 });
 
 test('panels are read-only, carry no mockup numbers, and replace the old canned picks', () => {
@@ -74,6 +92,7 @@ test('panels work for guests and members, by keyboard, on phone and desktop', { 
   await new Promise(r => web.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${web.address().port}`, browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
   try {
+    assert.doesNotMatch(section, /All dates|All slates|These filters|f-slate/);
     for (const width of [320, 390, 768, 1024, 1440]) for (member of [false, true]) {
       calls.length = 0;
       const page = await browser.newPage({ viewport: { width, height: 900 } }), errors = [];
@@ -94,10 +113,6 @@ test('panels work for guests and members, by keyboard, on phone and desktop', { 
       const mine = page.locator('#panel-member'), text = await mine.innerText();
       if (member) {
         assert.match(text, /50\.0%/); assert.match(text, /not counted/); assert.equal(await mine.locator('img[src="x"]').count(), 0);
-        await page.locator('#f-slate').selectOption('2026-12-08');
-        assert.match(await mine.locator('.score').innerText(), /1 of 2 settled/);
-        await page.locator('[name=kind][value=pro]').focus(); await page.keyboard.press('Space');
-        assert.match(await mine.locator('.score').innerText(), /0 of 1 settled/);
       } else {
         assert.match(text, /Sign in to see your own picks/); assert.doesNotMatch(text, /Test (Three|Four)/);
         assert.equal(calls.some(c => /personal|picks/.test(c)), false, 'guests trigger no member requests');
