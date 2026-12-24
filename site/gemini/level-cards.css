@@ -308,3 +308,17 @@
 .ck-level-cards-inline { margin-top: 0.75rem; }
 .ck-level-cards-inline .ck-swipe-stage { max-width: 100%; }
 .ck-level-cards-inline .ck-level-card { aspect-ratio: 9 / 7; max-width: 100%; width: 100%; }
+
+/* NFT prize presentation is paused. Collapse the entire deck and its unused layout track. */
+html body .ck-level-cards,
+html body [data-testid="nft-prize-deck"] { display: none !important; }
+html body .bot-level-row:has(> #tiffany-level-cards) { grid-template-columns: minmax(0, 1fr) !important; }
+
+/* While the deck is paused, consecutive left-column cards keep one natural grid gap,
+   including when preferences or the illustrative-history panel are absent. */
+@media (min-width: 1024px) {
+  .sa-page:has(> [data-ladder-preferences][hidden]) > [data-admin-history-preview]:not([hidden]) { grid-row: 5 / 6; }
+  .sa-page:has(> [data-ladder-preferences][hidden]) .ladder-last-three,
+  .sa-page:has(> [data-admin-history-preview][hidden]) .ladder-last-three { grid-row: 6 / 9; }
+  .sa-page:has(> [data-ladder-preferences][hidden]):has(> [data-admin-history-preview][hidden]) .ladder-last-three { grid-row: 5 / 9; }
+}

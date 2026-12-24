@@ -96,11 +96,11 @@ function assertLanding(html) {
   assert.doesNotMatch(html, /View Top Prop Results/);
   assert.doesNotMatch(html, /Challenge Center • Level 10/);
   assert.doesNotMatch(html, /Challenge Center · Level 10/);
-  assert.match(html, /Choose a ladder, track your progress, compare your results with other members, and unlock NFT card rewards at each level\./);
+  assert.match(html, /Choose a ladder, track your progress and compare your results with other members\./);
   assert.match(html, /id="membership"/);
   assert.match(html, /2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate<\/small>Picks<\/span> by Tiffany AI/);
   assert.match(html, /90% hit rate/);
-  assert.match(html, /Unlock NBA player NFT cards/);
+  assert.doesNotMatch(html, /Unlock NBA player NFT cards/);
   assert.match(html, /Let AI Prep Your Bets While You Sleep/);
   assert.match(html, /href="\/membership\/checkout\/trial-24h"/);
   assert.match(html, /href="\/membership\/checkout\/monthly"/);
@@ -280,7 +280,7 @@ test("landing source files keep the approved public copy", () => {
   assert.match(accounts, /data-paid-membership/);
   assert.match(accounts, /2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate<\/small>Picks<\/span> by Tiffany AI/);
   assert.match(accounts, /90% hit rate/);
-  assert.match(accounts, /Unlock NBA player NFT cards/);
+  assert.doesNotMatch(accounts, /Unlock NBA player NFT cards/);
   assert.match(accounts, /Let AI Prep Your Bets While You Sleep/);
 });
 
@@ -309,15 +309,15 @@ test("landing feature cards keep icon titles and omit descriptions and arrow row
   assert.doesNotMatch(html, /View Top Prop Results/);
 });
 
-test("landing ladder callout drops the Level 10 badge and mentions NFT card rewards", () => {
+test("landing ladder callout drops the Level 10 badge and does not advertise paused NFT cards", () => {
   const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   const banner = html.match(/<section id="cta-banner"[\s\S]*?<\/section>/);
   assert.ok(banner, "cta banner");
   assert.doesNotMatch(banner[0], /Challenge Center • Level 10/);
   assert.doesNotMatch(banner[0], /Challenge Center · Level 10/);
   assert.match(banner[0], /Start Your <span class="text-gold-gradient">NBA Ladder Challenge<\/span>/);
-  assert.match(banner[0], /Choose a ladder, track your progress, compare your results with other members, and unlock NFT card rewards at each level\./);
-  assert.doesNotMatch(banner[0], /Choose a ladder, track your progress and compare your results with other members\./);
+  assert.doesNotMatch(banner[0], /NFT/i);
+  assert.match(banner[0], /Choose a ladder, track your progress and compare your results with other members\./);
 });
 
 test("landing hero subtitle uses the Crown Rating copy", () => {
@@ -330,7 +330,7 @@ test("landing hero subtitle uses the Crown Rating copy", () => {
   assert.match(subtitle[1], /<strong class="text-emerald-300">Crown Rating<\/strong>/);
 });
 
-test("landing 10-level Rocket Ladder preview uses a 100-coin start, $1.50 min odds, 10,000+ Level 10 target, and NFT Card rewards", () => {
+test("landing 10-level Rocket Ladder preview uses a 100-coin start, $1.50 min odds, 10,000+ Level 10 target, with the NFT presentation paused", () => {
   const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   const preview = html.match(/<section id="ladder-preview"[\s\S]*?<\/section>/);
   assert.ok(preview, "ladder preview section");
@@ -341,10 +341,10 @@ test("landing 10-level Rocket Ladder preview uses a 100-coin start, $1.50 min od
   assert.match(section, /Compound past 10,000\+ Coins by Level 10/);
   assert.match(section, /Minimum \$1\.50 odds every level/);
   assert.match(section, /1-leg single or 2-leg combined altered-lines parlay max/);
-  assert.match(section, /NFT Card unlocked at every level/);
+  assert.doesNotMatch(section, /NFT Card unlocked at every level|id="preview-reward"/);
   assert.match(section, /Join Climb/);
   assert.match(section, /id="tier-strip"/);
-  assert.match(section, /grid grid-cols-1 sm:grid-cols-3 gap-2.5/);
+  assert.match(section, /grid grid-cols-1 sm:grid-cols-2 gap-2.5/);
   assert.match(section, /Court Kingz recommends following each step\./);
   assert.match(section, /Set up your AI once and skip daily research\. Your AI screens the slate, prepares your picks, and sends instant alerts — just review and tap accept\. Full research tools stay available on-site anytime you want to dig deeper\./);
   assert.doesNotMatch(section, /King Cods/);
@@ -365,7 +365,7 @@ test("landing 10-level Rocket Ladder preview uses a 100-coin start, $1.50 min od
   assert.match(html, /reward: 'NFT Card'/);
   assert.match(html, /Min \/ Target Odds/);
   assert.match(html, /Rollover Pot/);
-  assert.match(html, /Reward Unlocked/);
+  assert.doesNotMatch(html, /Reward Unlocked/);
 
   const odds = [...html.matchAll(/\{ level: (\d+), odds: ([0-9.]+)/g)].map((m) => ({
     level: Number(m[1]),
@@ -424,7 +424,7 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.match(html, /1 day of AI's prop alert/);
   assert.match(html, /2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate<\/small>Picks<\/span> by Tiffany AI/);
   assert.match(html, /90% hit rate/);
-  assert.match(html, /Unlock NBA player NFT cards/);
+  assert.doesNotMatch(html, /Unlock NBA player NFT cards/);
   assert.match(html, /Let AI Prep Your Bets While You Sleep/);
   assert.match(html, /id="account"/);
   assert.match(html, /Choose Your Control Mode/);

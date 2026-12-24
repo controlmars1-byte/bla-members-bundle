@@ -185,7 +185,7 @@ test("non-members cannot open the prop page, while the ladder board stays public
     assert.match(accounts, /Paid Whop members sign in with Whop/);
     assert.match(accounts, /2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate<\/small>Picks<\/span> by Tiffany AI/);
     assert.match(accounts, /90% hit rate/);
-    assert.match(accounts, /Unlock NBA player NFT cards/);
+    assert.doesNotMatch(accounts, /Unlock NBA player NFT cards/);
     assert.match(accounts, /Let AI Prep Your Bets While You Sleep/);
     assert.match(accounts, /membershipRequired/);
     assert.match(accounts, /data-acc-checkout/);
