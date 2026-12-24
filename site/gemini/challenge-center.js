@@ -29,8 +29,11 @@
     try {
       const session = await fetch("/api/session", { credentials: "same-origin", cache: "no-store" });
       if (session.ok) {
-        const personal = await fetch("/api/ladder/personal", { credentials: "same-origin", cache: "no-store" });
-        if (personal.ok) bankroll = (await personal.json()).bankroll;
+        const roles = (await session.json()).roles;
+        if (Array.isArray(roles) && (roles.includes("member") || roles.includes("admin"))) {
+          const personal = await fetch("/api/ladder/personal", { credentials: "same-origin", cache: "no-store" });
+          if (personal.ok) bankroll = (await personal.json()).bankroll;
+        }
       }
     } catch (e) {}
     if (current !== coinRefresh) return;

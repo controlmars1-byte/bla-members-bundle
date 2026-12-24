@@ -110,13 +110,17 @@ const response = (data, ok = true) => ({ ok, json: async () => data });
 const flush = () => new Promise(setImmediate);
 
 test("only valid bankroll reads after a paid session populate the private arena pill", async () => {
-  let paid = false;
+  let roles = null;
   let wallet = response({ bankroll: 642.5, balance: 12, settledBalance: 200 });
-  const view = mountBalance((url) => url === "/api/session" ? response({}, paid) : url === "/api/ladder/personal" ? wallet : response({}, false));
+  const view = mountBalance((url) => url === "/api/session" ? response({ roles }, roles !== null) : url === "/api/ladder/personal" ? wallet : response({}, false));
   await flush();
   assert.deepEqual(view.calls, ["/api/session"], "signed out and unpaid sessions cannot fetch the balance");
   assert.equal(view.pill.hidden, true);
-  paid = true;
+  roles = ["community"];
+  await view.refresh();
+  assert.equal(view.pill.hidden, true);
+  assert.ok(!view.calls.includes("/api/ladder/personal"), "forums-only accounts cannot request the balance");
+  roles = ["member"];
   await view.refresh();
   assert.equal(view.pill.hidden, false);
   assert.equal(view.amount.textContent, "642.50", "use account bankroll, not a ladder balance");
@@ -136,7 +140,7 @@ test("only valid bankroll reads after a paid session populate the private arena 
 test("a delayed authorized balance cannot reappear after a denied session refresh", async () => {
   let paid = true;
   let oldBalance;
-  const view = mountBalance((url) => url === "/api/session" ? response({}, paid)
+  const view = mountBalance((url) => url === "/api/session" ? response({ roles: ["member"] }, paid)
     : url === "/api/ladder/personal" ? new Promise((resolve) => { oldBalance = resolve; })
     : response({}, false));
   await flush();
