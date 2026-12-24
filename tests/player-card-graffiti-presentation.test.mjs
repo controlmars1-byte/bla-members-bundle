@@ -18,6 +18,36 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // Approved #516 toolbar (24 Dec 2026): reverse only these exact edits. No player-card code is involved.
+  for (const [next, prior] of [
+  [
+    "        <div class=\"cks-search-filter-row\">\n          <div class=\"cks-search-wrap\">\n",
+    "        <div class=\"cks-search-filter-row\">\n          <button\n            type=\"button\"\n            class=\"cks-btn cks-top-filters-btn\"\n            data-act=\"open-filters\"\n            data-role=\"top-filters-btn\"\n            data-testid=\"ck-top-filters-btn\"\n          >Filters</button>\n          <div class=\"cks-search-wrap\">\n"
+  ],
+  [
+    "          >Top Prop Results</button>\n",
+    "          >top-prop results</button>\n"
+  ],
+  [
+    "          >Top 50 Scorers</button>\n",
+    "          >Top 50 scorers</button>\n"
+  ],
+  [
+    "            class=\"cks-btn cks-top-filters-btn\"\n            data-act=\"open-filters\"\n            data-role=\"top-filters-btn\"\n            data-testid=\"ck-top-filters-btn\"\n          >Filters</button>\n        </div>\n        <div class=\"cks-top-mode-tools\">\n",
+    "            class=\"cks-btn cks-btn-sm\"\n            data-act=\"toggle-slip\"\n            data-role=\"top-slip-btn\"\n            data-testid=\"ck-board-slip-btn\"\n          >Bet Slip (0)</button>\n"
+  ],
+  [
+    "    }\n    const searchInput = headerEl.querySelector('[data-act=\"search\"]');\n",
+    "    }\n    const topSlipBtn = headerEl.querySelector('[data-role=\"top-slip-btn\"]');\n    if (topSlipBtn) {\n      const slipState = slipCtrl.getState();\n      topSlipBtn.textContent = `Bet Slip (${slipState.items.length})`;\n      topSlipBtn.classList.toggle('is-active', Boolean(slipState.open));\n    }\n    const searchInput = headerEl.querySelector('[data-act=\"search\"]');\n"
+  ],
+  [
+    "      searchInput.placeholder = 'Search Players';\n",
+    "      searchInput.placeholder = isBeginner ? 'Search any player or NBA team…' : 'Search players or teams…';\n"
+  ]
+]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'approved toolbar edit must occur once: ' + next);
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   for (const [next, prior] of [
     ["    // The score normalizer strips explicit void markers; preserve only those\n    // markers for the chart from the same visible slate prop, not for scoring.\n    const sourceLogRows = (state.slate.props || []).filter(row => row.id === selected.id);\n    const sourceChartLogs = sourceLogRows.length === 1 ? sourceLogRows[0].logs : null;\n    const logs = Array.isArray(selected.logs) ? selected.logs.slice(0, 10).map((g, idx) => {\n      const raw = Array.isArray(sourceChartLogs) ? sourceChartLogs[idx] : null;\n      return raw && raw.date === g.date && raw.stat === g.stat &&\n        (raw.void === true || raw.didNotPlay === true || String(raw.outcome || '').toLowerCase() === 'void')\n        ? { ...g, void: true } : g;\n    }).reverse() : [];", "    const logs = Array.isArray(selected.logs) ? selected.logs.slice(0, 10).reverse() : [];"],
     ["              : evaluatedLogs.length\n                ? '0/0 decided'\n                : activeLineMode === 'alt'\n                  ? 'Awaiting game logs'\n                  : isBeginner\n                    ? esc(describeRecentTargetHistory(selected))\n                    : selected.hitPct != null\n                      ? `${selected.hitPct}% hit`\n                      : 'Awaiting game logs'", "              : evaluatedLogs.length\n                ? '0/0 decided'\n                : isBeginner\n                  ? esc(describeRecentTargetHistory(selected))\n                  : selected.hitPct != null\n                    ? `${selected.hitPct}% hit`\n                    : 'Awaiting game logs'"],

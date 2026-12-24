@@ -263,7 +263,7 @@ test(
       const path = new URL(req.url, 'http://x').pathname;
       if (path === '/fixture') {
         res.setHeader('Content-Type', 'text/html');
-        return res.end(`<!doctype html><html class="ck-auth-on"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/court-kings/board.css"></head><body style="margin:0;background:#06100c"><header class="mb-top"></header><div id="app"></div><script type="module">import {mountCourtKings} from "/court-kings/board.js";import {mountGlobalCourtKingsSlip} from "/court-kings/slip-drawer.js";mountGlobalCourtKingsSlip();mountCourtKings(document.querySelector("#app"));</script></body></html>`);
+        return res.end(`<!doctype html><html class="ck-auth-on"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/court-kings/board.css"><style>body{margin:0;padding-top:56px}</style></head><body style="margin:0;background:#06100c"><header class="mb-top"></header><div id="app"></div><script type="module">import {mountCourtKings} from "/court-kings/board.js";import {mountGlobalCourtKingsSlip} from "/court-kings/slip-drawer.js";mountGlobalCourtKingsSlip();mountCourtKings(document.querySelector("#app"));</script></body></html>`);
       }
       if (path === '/api/court-kings/slate') {
         res.setHeader('Content-Type', 'application/json');
@@ -308,6 +308,15 @@ test(
         }
         followState = { following: true, target: 'example-member' };
         await page.reload({ waitUntil: 'domcontentloaded' });
+        // Search must sit above the three buttons, never over them, and Filters must be tappable.
+        const [search, tools] = await page.evaluate(() => ['.cks-search-filter-row', '.cks-top-right-tools'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, right: r.right }; }));
+        if (width === 390) {
+          assert.ok(tools.top >= search.bottom - 1, `search covers the buttons: ${search.bottom} > ${tools.top}`);
+          assert.ok(tools.right <= 390);
+        }
+        assert.deepEqual(await page.locator('.cks-top-right-tools > button').allInnerTexts(), ['Top Prop Results', 'Top 50 Scorers', 'Filters']);
+        assert.equal(await page.getByTestId('ck-board-slip-btn').count(), 0);
+        await page.getByTestId('ck-top-filters-btn').click({ trial: true });
         const manage = page.getByTestId('ck-props-follow-tiffany');
         await manage.waitFor();
         assert.equal(await manage.innerText(), 'Following Member · Manage');
