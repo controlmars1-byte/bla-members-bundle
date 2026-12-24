@@ -26,7 +26,7 @@ export function reconcileCoinSnapshot(rows,{disputedEntries=0}={}){
   const data=new Map(rows.map(r=>[r.key,r.value]));
   const errors={};const flag=k=>errors[k]=(errors[k]||0)+1;
   let accounts=0,transactions=0,slips=0,receipts=0,slots=0,legacyManual=0;
-  const knownTx=new Map(),knownSlips=new Map(),knownAccounts=new Set(),receiptIds=new Set();
+  const knownTx=new Map(),knownSlips=new Map(),knownAccounts=new Set(),receiptIds=new Set(),receiptDebits=new Set(),knownSlots=new Map();
   for(const [k,a] of data)if(k.startsWith('blt/acct/')){
     accounts++;const uid=k.slice(9);knownAccounts.add(uid);
     if(a?.uid!==uid||!int(a.balanceC)||a.balanceC<0||!Array.isArray(a.months)||new Set(a.months).size!==a.months.length){flag('account-shape');continue}
@@ -79,7 +79,11 @@ export function reconcileCoinSnapshot(rows,{disputedEntries=0}={}){
     if(!knownAccounts.has(uid)||!Array.isArray(v)||v.length>5||new Set(v.map(x=>x?.slot)).size!==v.length){flag('slot-shape');continue}
     for(const row of v){
       slots++;
-      if(!Number.isInteger(row.slot)||row.slot<1||row.slot>5||typeof row.entryId!=='string'||!int(row.version)||row.version<1||!int(row.escrowMinor)||row.escrowMinor<0)flag('slot-shape');
+      if(!Number.isInteger(row.slot)||row.slot<1||row.slot>5||typeof row.entryId!=='string'||!int(row.version)||row.version<1||!int(row.escrowMinor)||row.escrowMinor<0||![5000,10000,20000].includes(row.initialInvestedMinor)){flag('slot-shape');continue}
+      if(knownSlots.has(row.entryId)){flag('duplicate-entry-id');continue}
+      const opening=[...knownTx.values()].filter(t=>t.uid===uid&&t.slipId===row.entryId&&t.type==='stake');
+      if(opening.length!==1||opening[0].amountC!==-row.initialInvestedMinor)flag('slot-debit-reconcile');
+      knownSlots.set(row.entryId,{uid,row,opening:opening[0]?.id});
     }
   }
   for(const [k,value] of data)if(k.startsWith('blt/slip-receipt/')){
@@ -91,11 +95,28 @@ export function reconcileCoinSnapshot(rows,{disputedEntries=0}={}){
     if(!int(d.proMinor)||!int(d.ladderMinor)||d.proMinor<0||d.ladderMinor<0||receipt.acknowledgedDebitCoins!==(d.proMinor+d.ladderMinor)/100||
        !int(receipt.acknowledgedVersion)||receipt.acknowledgedVersion>(data.get('blt/slip-version/'+uid)??0)){flag('receipt-shape');continue}
     for(const [n,txId] of [[d.proMinor,d.proTxId],[d.ladderMinor,d.ladderTxId]]){
+      if(n>0&&receiptDebits.has(txId))flag('reused-receipt-debit');
+      if(n>0)receiptDebits.add(txId);
       const tx=knownTx.get(txId);
       if(n===0?txId!==null:!tx||tx.uid!==uid||tx.type!=='stake'||tx.amountC!==-n)flag('receipt-debit-reconcile');
     }
     if(d.proMinor&&d.ladderMinor&&d.proTxId===d.ladderTxId)flag('duplicate-receipt-debit');
+    const ptx=knownTx.get(d.proTxId),ltx=knownTx.get(d.ladderTxId),pro=receipt.destination==='pro'||receipt.destination==='both',ladder=receipt.destination==='ladder'||receipt.destination==='both';
+    if(!pro&&!ladder||pro!==(d.proMinor>0)||!ladder&&d.ladderMinor!==0)flag('receipt-destination-mismatch');
+    if(pro){const slip=knownSlips.get(ptx?.slipId);if(!slip||slip.uid!==uid||slip.settlementMode!=='atomic-pro-v2'||slip.stakeC!==d.proMinor||slip.pro?.key!==key)flag('pro-receipt-link');}
+    if(ladder){
+      const stage=receipt.stage,entry=knownSlots.get(stage?.entryId);
+      if(!entry||entry.uid!==uid||entry.row.slot!==receipt.slot||stage.slot!==receipt.slot||!int(receipt.acknowledgedSlotVersion)||receipt.acknowledgedSlotVersion<1||receipt.acknowledgedSlotVersion>entry.row.version)flag('slot-receipt-link');
+      else if(d.ladderMinor>0){if(stage.action!=='fresh'||stage.stage!==1||receipt.acknowledgedSlotVersion!==1||ltx?.slipId!==entry.row.entryId||entry.opening!==d.ladderTxId||d.ladderMinor!==entry.row.initialInvestedMinor)flag('slot-opening-receipt-link');}
+      else if(stage.action!=='stage'||receipt.acknowledgedSlotVersion<2)flag('slot-rollover-receipt-link');
+    }
   }
+  for(const entry of knownSlots.values())if(!entry.opening||!receiptDebits.has(entry.opening))flag('slot-opening-receipt-missing');
+  for(const slip of knownSlips.values())if(slip.settlementMode==='atomic-pro-v2'){
+    const debit=[...knownTx.values()].filter(t=>t.uid===slip.uid&&t.slipId===slip.id&&t.type==='stake');
+    if(debit.length!==1||!receiptDebits.has(debit[0].id))flag('pro-opening-receipt-missing');
+  }
+
   for(const [k,v] of data)if(k.startsWith('props/picks/')&&Array.isArray(v))legacyManual+=v.filter(p=>!p?.ledgerSlipId).length;
   // Externally disputed old 500→490 evidence is preserved and quarantined;
   // balance arithmetic can be internally coherent despite a wrong historical
@@ -115,3 +136,4 @@ export function checkWriterCutover({before,after,dbQueuePending,memoryDirty,lega
   };
   return {ready:Object.values(gates).every(Boolean),gates,before:initial,after:final};
 }
+

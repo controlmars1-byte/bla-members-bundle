@@ -20,9 +20,9 @@ function sample(){
     row('blt/open',[{uid:'open',slipId:'s2'}]),
     row('blt/acct/fresh',{uid:'fresh',balanceC:45000,months:[mo],linked:true}),
     row('blt/tx/fresh/'+mo,[tx('h','fresh','start',50000,0),tx('i','fresh','stake',-5000,50000,'entry1')]),
-    row('ladder/slots/fresh',[{slot:1,version:1,entryId:'entry1',escrowMinor:5000,status:'pending'}]),
+    row('ladder/slots/fresh',[{slot:1,version:1,entryId:'entry1',initialInvestedMinor:5000,escrowMinor:5000,status:'pending'}]),
     row('blt/slip-version/fresh',1),
-    row('blt/slip-receipt/fresh/new',{receipt:{idempotencyKey:'new',receiptId:'r1',acknowledgedVersion:1,acknowledgedDebitCoins:50,debits:{proMinor:0,ladderMinor:5000,proTxId:null,ladderTxId:'i'}}}),
+    row('blt/slip-receipt/fresh/new',{receipt:{idempotencyKey:'new',receiptId:'r1',destination:'ladder',slot:1,stage:{slot:1,entryId:'entry1',stage:1,action:'fresh'},acknowledgedSlotVersion:1,acknowledgedVersion:1,acknowledgedDebitCoins:50,debits:{proMinor:0,ladderMinor:5000,proTxId:null,ladderTxId:'i'}}}),
     row('members/fresh',{id:'fresh',settings:{unitPct:.02},prefs:{theme:'green'}}),
     row('ladder/history/official',{day6:{odds:1.9,result:'HIT'},day7:{result:'PENDING'}})
   ];
@@ -54,4 +54,16 @@ test('orphan month, duplicate tx, bad chain, corrupt receipt, wrong open index a
     r=>r.find(x=>x.key==='members/fresh').value.prefs.theme='red'
   ]){const changed=structuredClone(rows);mutate(changed);assert.equal(gate(rows,changed).ready,false)}
   assert.equal(protectedSnapshotFingerprint(rows).hash,protectedSnapshotFingerprint([...rows].reverse()).hash);
+});
+
+
+test('a same debit cannot fund multiple receipts or a different slot; every slot opening must match one durable receipt',()=>{
+  for(const mutate of [
+    r=>{const dup=structuredClone(r.find(x=>x.key==='blt/slip-receipt/fresh/new'));dup.key='blt/slip-receipt/fresh/new2';dup.value.receipt.idempotencyKey='new2';dup.value.receipt.receiptId='r2';r.push(dup)},
+    r=>r.find(x=>x.key==='ladder/slots/fresh').value[0].entryId='orphan',
+    r=>r.find(x=>x.key==='ladder/slots/fresh').value[0].initialInvestedMinor=10000,
+    r=>r.splice(r.findIndex(x=>x.key==='blt/slip-receipt/fresh/new'),1),
+    r=>r.find(x=>x.key==='blt/slip-receipt/fresh/new').value.receipt.stage.entryId='wrong',
+    r=>r.find(x=>x.key==='blt/slip-receipt/fresh/new').value.receipt.destination='pro'
+  ]){const rows=sample();mutate(rows);assert.equal(gate(rows).ready,false)}
 });

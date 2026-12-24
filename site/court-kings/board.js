@@ -57,6 +57,7 @@ import { renderStarCrown } from './star-crown.mjs';
 import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 import { nativePortraitFor } from './approved-native-portraits.mjs?v=1';
 import { dvpMark } from './dvp-grade.mjs';
+import { createStableRenderer } from './stable-render.mjs';
 
 const WATCHLIST_KEY = 'ck.stats.watchlist.v1';
 const LOCAL_LIST_KEY = 'ck.universal.props.v1';
@@ -534,15 +535,21 @@ function renderRoleWarningBadge(ns, isBeginner = false) {
   return '';
 }
 
+// The signed change only; the averages around it stay plain. Zero or unknown gets no colour.
+function minutesDeltaHtml(delta) {
+  const text = fmtSigned(delta, 1), n = parseFloat(String(text).replace('−', '-'));
+  return `<span class="cks-min-delta${n > 0 ? ' is-up' : n < 0 ? ' is-down' : ''}">${esc(text)}</span>`;
+}
+
 function renderRecentMpgText(ns) {
-  if (!ns) return 'L5: Unavailable';
+  if (!ns) return 'LAST 5 Unavailable';
   if (ns.isFullLast5 && typeof ns.recentMpg === 'number') {
-    return `L5: ${ns.recentMpg.toFixed(1)} MPG (${fmtSigned(ns.deltaMpg, 1)})`;
+    return `LAST 5 ${ns.recentMpg.toFixed(1)} MPG ${minutesDeltaHtml(ns.deltaMpg)}`;
   }
   if (ns.isPartialRecent && typeof ns.recentMpg === 'number') {
     return `Partial (${ns.recentGames}G): ${ns.recentMpg.toFixed(1)} MPG`;
   }
-  return 'L5: Unavailable';
+  return 'LAST 5 Unavailable';
 }
 
 function renderNbaRowContext(row, ps, showCardMinutes = false) {
@@ -561,7 +568,7 @@ function renderNbaRowContext(row, ps, showCardMinutes = false) {
     ps.hideRisingFromUnder ||
     Boolean(ns.warning);
   if (showMinutes && Number.isFinite(ns.seasonMpg)) {
-    bits.push(`${esc(ns.seasonMpgDisplay)} MPG (${ns.gp} GP) · ${esc(renderRecentMpgText(ns))}`);
+    bits.push(renderRecentMpgText(ns)); // the season average lives in Player Details only
   }
   if (ps.threePaMode && ns.fg3aPerGame !== null) {
     bits.push(
@@ -828,6 +835,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   const filtersPortalEl = document.createElement('div');
   filtersPortalEl.className = 'cks-root cks-filters-portal';
   document.body.appendChild(filtersPortalEl);
+  // Same prop: change only what differs. New prop, page or list: a normal fresh render.
+  const stablePortal = createStableRenderer(filtersPortalEl);
+  const stableBody = createStableRenderer(bodyEl);
   try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'props_board_open', guest: guestVisitor() }); } catch {}
   const welcomePopupEl = document.createElement('div');
   welcomePopupEl.className = 'cks-root cks-wp-host';
@@ -2062,7 +2072,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <ul class="cks-waterfall" style="margin:6px 0 0;">
             <li><span>${isBeginner ? 'Average minutes per game' : 'Season MPG'}</span><b>${esc(ns.seasonMpgDisplay)} ${isBeginner ? 'min' : 'MPG'}${ns.smallSample ? ` · <span class="cks-warn-tag cks-warn-sample">${isBeginner ? 'Limited history' : 'Small Sample'}</span>` : ''}</b></li>
             <li><span>${isBeginner ? 'Last 5 games playing time' : 'Recent appearances MPG'}</span><b>${ns.isFullLast5 ? `${ns.recentMpg.toFixed(1)} ${isBeginner ? 'min (last 5 games)' : 'MPG (Last 5)'}` : ns.isPartialRecent ? `${ns.recentMpg.toFixed(1)} min (${ns.recentGames} games — partial)` : 'We don’t have enough verified games (<3)'}</b></li>
-            <li><span>${isBeginner ? 'Recent playing-time change' : 'Minutes difference'}</span><b>${ns.deltaMpg !== null ? `${fmtSigned(ns.deltaMpg, 1)} min` : 'Unavailable'} ${renderRoleWarningBadge(ns, isBeginner)}</b></li>
+            <li><span>${isBeginner ? 'Recent playing-time change' : 'Minutes difference'}</span><b>${ns.deltaMpg !== null ? `${minutesDeltaHtml(ns.deltaMpg)} min` : 'Unavailable'} ${renderRoleWarningBadge(ns, isBeginner)}</b></li>
             <li><span>${esc(isBeginner ? `${statPlain} season total / average` : `${selected.marketLabel} season total / avg`)}</span><b>${ns.seasonMarketTotal !== null ? `${ns.seasonMarketTotal} (${ns.seasonMarketAvg.toFixed(1)} per game)` : 'Unavailable'}</b></li>
             <li><span>${isBeginner ? 'Player league rank (#1 = highest total)' : 'Player production rank (#1 = highest)'}</span><b>${ns.productionRank ? `#${ns.productionRank} of ${ns.productionTotalPlayers}` : 'Unavailable'}</b></li>
             <li><span>${isBeginner ? 'Opponent defence rank (#1 = toughest)' : 'Opponent defense rank (#1 = fewest allowed)'}</span><b>${selected.dvpVerified?.teamsRanked === 30 ? `#${selected.dvpVerified.unscaledRank} of 30 (${selected.dvpVerified.oppGames}G)` : selected.dvpRank ? `#${selected.dvpRank}` : 'Unavailable'}</b></li>
@@ -3524,6 +3534,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       welcomeEl.innerHTML = '';
       headerEl.hidden = true;
       filtersPortalEl.innerHTML = '';
+      stablePortal.reset();
+      stableBody.reset();
       const html = renderPropScorecardHtml({
         scorecardData: state.scorecardData,
         loading: state.scorecardLoading,
@@ -3678,7 +3690,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const activeChips = buildActiveFilterChips(ds.now, isBeginner);
     const conflicts = collectConflictExplanations(diagnostics, orderedRows.length, ds, isBeginner);
 
-    bodyEl.innerHTML = `
+    stableBody.render(`
       <div class="cks-grid">
         <!-- Left Navigation & Zero-Scrollbar Simple-English / Pro Filters Rail -->
         <aside class="cks-rail" aria-label="Court Kings views and filters">
@@ -3818,13 +3830,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ${renderBreakdownPanel(selected, isBeginner)}
         </aside>
       </div>
-    `;
+    `, { keep: priorBreakdownId === String(selected?.id ?? '') });
 
     const hostApp = container.closest?.('[data-ck-appearance]')?.getAttribute('data-ck-appearance');
     if (hostApp) filtersPortalEl.setAttribute('data-ck-appearance', hostApp);
     else filtersPortalEl.removeAttribute('data-ck-appearance');
 
-    filtersPortalEl.innerHTML = `
+    stablePortal.render(`
       ${renderFiltersModal(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}
 
       ${state.mobileDrawerOpen && selected ? `
@@ -3859,7 +3871,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </div>
         </div>
       ` : ''}
-    `;
+    `);
 
     const nextModalEl =
       filtersPortalEl.querySelector('.cks-filters-dialog-body') ||

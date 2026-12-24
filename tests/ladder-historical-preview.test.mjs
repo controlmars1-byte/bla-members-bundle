@@ -14,7 +14,7 @@ test('Admin supplied historical arithmetic is a separate non-settled example',()
  assert.equal(p.value,'1,053.17 coins');
  assert.equal(p.gain,'+1,003.17 coins');
  assert.equal(p.daySixSettled,false);
- assert.deepEqual(p.today,{multiplier:'30.04×',value:'1,501.82 coins',gain:'+1,451.82 coins'});
+ assert.equal(p.today,null); // the Day 7 game is over: no "if you win today" example
  assert.equal(JSON.stringify(official),before);
  assert.equal(hudModel({official}).multiplier,'Unavailable');
  assert.equal(hudModel({official,follow:{startCoins:50,coins:50,wins:0,currentLevel:7}}).profit,'+0.00 coins');
