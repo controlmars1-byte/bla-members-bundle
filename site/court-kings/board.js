@@ -1,3 +1,4 @@
+import { resolveDefaultProp } from './default-prop-preview.mjs';
 import { paceMeterView } from './pace-meter.mjs';
 import { breakdownScorePresentation, propIndicatorTone } from './breakdown-style.mjs';
 import { austinPropsPortraitFor } from './austin-props-portrait.mjs';
@@ -733,6 +734,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     openDrops: new Set(),
     visibleLimit: 64,
     selectedId: null,
+    explicitSelectedId: null,
     mobileDrawerOpen: false,
     breakdownTrigger: null,
     zonesTableOpen: true,
@@ -3567,8 +3569,16 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const visibleRemaining = pinByDefault ? visible.filter(r => !r.isPinnedTopGroup) : visible;
     const uniquePlayers = new Set(orderedRows.map(r => r.playerKey || r.player)).size;
 
-    let selected = orderedRows.find(r => r.id === state.selectedId) || orderedRows[0] || null;
-    if (selected && state.selectedId !== selected.id) state.selectedId = selected.id;
+    const explicitSelection = orderedRows.find(r => r.id === state.explicitSelectedId);
+    if (!explicitSelection) state.explicitSelectedId = null;
+    const selected = explicitSelection || (isMobileViewport
+      ? orderedRows.find(r => r.id === state.selectedId) || orderedRows[0] || null
+      : resolveDefaultProp(visible, ds.kingIds));
+    if (state.selectedId !== selected?.id) {
+      state.selectedId = selected?.id ?? null;
+      state.pickedLogIndex = 0;
+      state.pickedZoneId = null;
+    }
     if (!selected && state.mobileDrawerOpen) closeMobileDrawer({ renderAfterClose: false });
 
     const baseFilterCount = [
@@ -4288,6 +4298,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     if (act === 'select-row' || act === 'view-details' || act === 'open-mobile-breakdown') {
       state.selectedId = el.dataset.id;
+      state.explicitSelectedId = el.dataset.id;
       state.pickedLogIndex = 0;
       state.pickedZoneId = null;
       // Neutral table cells still only select when the inline preview is visible.
