@@ -8200,8 +8200,8 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
 .cks-grid.is-beginner .cks-main { padding: 8px; }
 .cks-grid.is-beginner .cks-bcard-grid { grid-template-columns: repeat(auto-fill, minmax(max(224px, calc((100% - 16px) / 3)), 1fr)); gap: 8px; }
 html body .cks-root article.cks-b3 { gap: 6px; padding: 9px 10px; border-radius: 13px; min-width: 0; cursor: pointer; }
-.cks-b3 .cks-b3-top { display: flex; align-items: center; gap: 6px; min-height: 34px; }
-.cks-b3 .cks-b3-top .cks-star { margin-left: auto; }
+.cks-b3 .cks-b3-top { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; }
+.cks-b3 .cks-b3-top .cks-star { margin-left: 0; }
 .cks-b3 .cks-b3-score { font-size: 1.3rem; line-height: 1; white-space: nowrap; }
 .cks-b3 .cks-b3-score b { font-size: 1.65rem; font-weight: inherit; margin-left: 4px; }
 .cks-b3 .is-green { --t: #4dffa6; } .cks-b3 .is-orange { --t: #ffb04a; } .cks-b3 .is-red { --t: #ff7a80; } .cks-b3 .is-unknown { --t: #a9bdb3; }
@@ -8286,3 +8286,93 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
 /* Graffiti badge beside the units: a Kelly stake can be used on this pick. */
 .cks-kelly-badge { display: block; width: 100%; min-height: 48px; margin: 8px 0 6px; padding: 6px 12px; border: 2px solid #0b3d27; border-radius: 14px; cursor: pointer; background: linear-gradient(180deg, #4ff0a4 0%, #14b26d 55%, #0b7f4c 100%); box-shadow: 0 4px 0 #064a2c, 0 8px 16px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.45); color: #fff; font: 400 1.32rem/1.1 var(--ck-mu-plain, "CK Matchup Plain"), "CK Street", Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; text-shadow: 0 2px 0 #06351f, 1px 0 0 #06351f, -1px 0 0 #06351f, 0 -1px 0 #06351f; }
 .cks-kelly-badge:active { transform: translateY(2px); box-shadow: 0 2px 0 #064a2c; }
+
+/* Questionable: an orange 3D graffiti stamp, no box, on an angle, for every player listed as questionable. */
+html:not(#ck-a):not(#ck-b) body .cks-player-name { overflow: visible !important; }
+html:not(#ck-a):not(#ck-b) body .cks-player-name > .cks-q-badge {
+  display: inline-block !important; flex: 0 0 auto !important; width: auto !important; margin: 0 !important; padding: .1em .12em !important; border: 0 !important; box-shadow: none !important; overflow: visible !important;
+  background: linear-gradient(180deg, #ffd27a 0%, #ff9a2e 45%, #f05a00 100%) !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent !important;
+  font: 400 19px/1 var(--ck-mu-plain, "CK Matchup Plain"), "CK Street", Inter, sans-serif !important; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; text-shadow: none !important;
+  filter: drop-shadow(.8px 0 0 #3a1200) drop-shadow(-.8px 0 0 #3a1200) drop-shadow(0 -.8px 0 #3a1200) drop-shadow(1px 2px 0 #6b2200) drop-shadow(1px 1px 0 #3a1200) drop-shadow(0 3px 4px rgba(0,0,0,.6));
+  transform: rotate(-7deg); transform-origin: center; position: relative; z-index: 3; pointer-events: none;
+}
+/* On the desktop table it is stamped across the portrait, so rows keep their height. */
+html:not(#ck-a):not(#ck-b) body .cks-table .cks-player-cell { position: relative; }
+html:not(#ck-a):not(#ck-b) body .cks-table .cks-player-name > .cks-q-badge { position: absolute; left: -1px; bottom: 6px; font-size: 13.5px !important; transform: rotate(-9deg); }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-player-name { text-align: center; }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-player-name > .cks-q-badge { justify-self: center; align-self: center; margin: 2px auto 6px !important; font-size: 34px !important; transform: rotate(-6deg); }
+
+/* Favourite star: graffiti artwork, big in the Prop Breakdown, filled gold once saved. */
+html:not(#ck-a):not(#ck-b) body .cks-star { background: url("/art/stars/star-off.svg") center / 30px 30px no-repeat !important; color: transparent !important; text-shadow: none !important; }
+html:not(#ck-a):not(#ck-b) body .cks-star.is-on { background-image: url("/art/stars/star-on.svg") !important; }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-drawer-topbar .cks-star { width: 62px !important; height: 62px !important; min-width: 62px; background-size: 58px 58px !important; rotate: 8deg; filter: drop-shadow(0 4px 5px rgba(0,0,0,.55)); }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-drawer-topbar .cks-star.is-on { filter: drop-shadow(0 0 9px rgba(255,196,80,.75)); }
+
+/* Last Ten chart: thicker glowing lines, with big graffiti labels: blue for the regular line, green for the alternate. */
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line::before { height: 0 !important; border: 0 solid !important; border-top-width: 5px !important; border-radius: 3px; opacity: 1 !important; }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line.is-main::before { border-top-color: #4fa8ff !important; box-shadow: 0 0 6px #4fa8ff, 0 0 14px rgba(60,150,255,.95), 0 0 24px rgba(60,150,255,.55) !important; }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line.is-alt::before { border-top-color: #2bff8d !important; border-top-width: 6px !important; box-shadow: 0 0 6px #2bff8d, 0 0 14px rgba(20,255,130,.95), 0 0 24px rgba(20,255,130,.55) !important; }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line .cks-l10-line-tag {
+  top: auto !important; bottom: calc(50% + 6px) !important; padding: 5px 10px 6px !important; border-width: 2px !important; border-radius: 10px !important; background: rgba(4,12,18,.86) !important; opacity: 1 !important; transform: none !important;
+  font: 400 20px/1 var(--ck-mu-plain, "CK Matchup Plain"), "CK Street", Inter, sans-serif !important; letter-spacing: .03em; font-style: normal !important; white-space: nowrap;
+}
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line.is-main .cks-l10-line-tag { color: #6fbcff !important; border-color: #4fa8ff !important; text-shadow: 0 1px 0 #04223f, 1px 2px 0 #0b4f94 !important; box-shadow: 0 0 10px rgba(79,168,255,.55) !important; }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line.is-alt .cks-l10-line-tag { color: #4dffa0 !important; border-color: #2bff8d !important; text-shadow: 0 1px 0 #032b17, 1px 2px 0 #0a7a43 !important; box-shadow: 0 0 10px rgba(43,255,141,.5) !important; }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line.is-selected .cks-l10-line-tag { outline: 2px solid #fff; outline-offset: 1px; }
+
+/* Painted # ranks, cut from the court numerals: green helps the bet, red hurts it, gold is in between. */
+.cks-rank-art { margin-right: .3em; --h: 1.75em; --w: calc(var(--h) * .826); display: inline-block; white-space: nowrap; vertical-align: middle; line-height: 0; transform: rotate(-4deg); }
+.cks-rank-art i { display: inline-block; width: var(--w); height: var(--h); margin-right: calc(var(--w) * -.2); background: url("/court-kings/court-art/Graffiti-Numerals-Sprite.webp") calc(var(--g) * var(--w) * -1) calc(var(--row, 3) * var(--h) * -1) / calc(var(--w) * 11) calc(var(--h) * 6) no-repeat; }
+.cks-rank-art.is-good { --row: 0; }
+.cks-rank-art.is-bad { --row: 4; }
+.cks-rank-art.is-good i, .cks-graffiti-rank.is-good image { filter: hue-rotate(-42deg) saturate(1.35); }
+.cks-graffiti-zones-table .cks-rank-art { --h: 2.3em; }
+
+/* Player cards: painted city name, big painted # and green graffiti badges. */
+html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-mcard, .cks-bcard) .cks-card-teamhead strong { font-family: var(--ck-mu) !important; font-weight: 400 !important; font-style: normal !important; letter-spacing: .01em !important; text-shadow: var(--ck-mu-rim) !important; }
+html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-mcard, .cks-bcard) .cks-rank-pill { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; height: auto; }
+html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-mcard, .cks-bcard) .cks-rank-pill .cks-rank-art { --h: 36px; margin: -6px 0; }
+html:not(#ck-a):not(#ck-b) body .cks-root .cks-mcard .cks-pinned-checks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 7px; padding: 4px 0 6px; }
+html:not(#ck-a):not(#ck-b) body .cks-root .cks-mcard .cks-pinned-checks > * {
+  padding: 5px 10px 6px !important; border: 2px solid #0b3d27 !important; border-radius: 10px !important; background: linear-gradient(180deg, #4ff0a4 0%, #14b26d 55%, #0b7f4c 100%) !important; box-shadow: 0 3px 0 #064a2c, 0 6px 12px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.45) !important;
+  color: #fff !important; font: 400 17px/1 var(--ck-mu-plain) !important; letter-spacing: .04em !important; white-space: nowrap; text-shadow: 0 2px 0 #06351f, 1px 0 0 #06351f, -1px 0 0 #06351f, 0 -1px 0 #06351f !important; transform: rotate(-3deg);
+}
+html:not(#ck-a):not(#ck-b) body .cks-root .cks-mcard .cks-pinned-checks > :nth-child(even) { transform: rotate(2.5deg); }
+
+/* Shot zone tabs: graffiti badges, all six on one line at every width (two-word names stack inside their badge). */
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-shotzones .cks-zone-pills { display: flex !important; flex-wrap: nowrap !important; justify-content: center; align-items: stretch; gap: 5px !important; margin-inline: -6px !important; padding: 6px 0 8px !important; overflow: visible !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-shotzones .cks-zone-pill {
+  flex: 0 1 auto !important; min-width: 0 !important; min-height: 44px !important; margin: 0 !important; padding: 4px 6px 5px !important; display: flex !important; align-items: center; justify-content: center; text-align: center; white-space: normal !important;
+  border: 2px solid #0b3d27 !important; border-radius: 10px !important; background: linear-gradient(180deg, #2fbf82 0%, #13835a 55%, #0a5a3c 100%) !important; box-shadow: 0 3px 0 #04301e, 0 6px 12px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.35) !important;
+  color: #fff !important; font: 400 clamp(11px, 3.1vw, 16px)/1.05 var(--ck-mu-plain) !important; letter-spacing: .02em !important; text-shadow: 0 2px 0 #06351f, 1px 0 0 #06351f, -1px 0 0 #06351f, 0 -1px 0 #06351f !important; transform: rotate(-2deg) !important;
+}
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-shotzones .cks-zone-pill:nth-child(even) { transform: rotate(2deg) !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-shotzones .cks-zone-pill.is-active { border-color: #5a3200 !important; background: linear-gradient(180deg, #ffe48a 0%, #ffb52e 55%, #e07a00 100%) !important; box-shadow: 0 3px 0 #5a3200, 0 0 14px rgba(255,190,60,.75), inset 0 2px 0 rgba(255,255,255,.6) !important; text-shadow: 0 2px 0 #5a2c00, 1px 0 0 #5a2c00, -1px 0 0 #5a2c00, 0 -1px 0 #5a2c00 !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-shotzones .cks-zone-pill:disabled { opacity: .4; }
+@media (max-width: 760px) { html:not(#ck-a):not(#ck-b) body .cks-graffiti-shotzones .cks-zone-pill { max-width: 66px; } }
+
+/* Shot-location table: columns sized so zone names stay whole and two-digit painted ranks fit. */
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table { table-layout: fixed !important; width: 100% !important; min-width: 0 !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table :is(th, td) { padding-inline: 8px !important; white-space: normal !important; overflow-wrap: normal !important; word-break: normal !important; width: auto; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table th:nth-child(1) { width: 32% !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table th:nth-child(2) { width: 16% !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table th:nth-child(3) { width: 25% !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table th:nth-child(4) { width: 27% !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table td:nth-child(4) { padding-inline: 4px !important; }
+@media (max-width: 360px) { html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table .cks-rank-art { --h: 1.9em; margin-right: 0; } }
+
+/* My Progress: the Start bankroll / Current / Growth / Days active boxes are removed. The summary row above already shows the bankroll. */
+html body [data-testid="my-progress"] > .mb-kpis { display: none !important; }
+/* My Progress headings in the painted graffiti lettering. */
+html:not(#ck-a):not(#ck-b) body .ck-prog3d-drawer :is(.mb-subhead, .mm-title) { font: 400 28px/1.2 var(--ck-mu) !important; letter-spacing: .01em !important; text-transform: uppercase; text-shadow: var(--ck-mu-rim) !important; }
+
+/* Player cards: Add to Slip is a small graffiti badge that wraps its words, with a big painted plus. */
+html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-b3, .cks-mcard) .cks-btn[data-act="toggle-list"] {
+  flex: 0 0 auto !important; justify-self: center; align-self: center; width: max-content !important; max-width: 100%; min-width: 0 !important; min-height: 44px !important; height: auto !important; margin: 4px auto !important; padding: 4px 14px 5px !important;
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; white-space: nowrap !important;
+  border: 2px solid #0b3d27 !important; border-radius: 11px 9px 12px 8px !important; background: linear-gradient(180deg, #4ff0a4 0%, #14b26d 55%, #0b7f4c 100%) !important; box-shadow: 0 3px 0 #064a2c, 0 6px 12px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.45) !important;
+  color: #fff !important; font: 400 17px/1 var(--ck-mu-plain) !important; font-style: normal !important; letter-spacing: .03em !important; text-shadow: 0 2px 0 #06351f, 1px 0 0 #06351f, -1px 0 0 #06351f, 0 -1px 0 #06351f !important; transform: rotate(-2deg);
+}
+.cks-plus { font-size: 1.55em; line-height: .7; color: #ffd84a; }
+/* The left panel already holds the filters on wide screens, so the top Filters badge only shows where that panel is hidden. */
+@media (min-width: 1161px) { html:not(#ck-a):not(#ck-b) body .cks-topbar .cks-top-filters-btn { display: none !important; } }

@@ -295,6 +295,7 @@ test("My Coins: the ledger opens with the member's chosen Coins, and one balance
     assert.equal((await s.api(me, "ladder/follow", "POST", { target: bossId, coins: 50 })).json.entryPaid, true);
     mine = (await s.api(me, "account/my-coins")).json;
     assert.deepEqual([mine.balance, mine.inPlay, mine.recent[0].type], [3950, 50, "stake"]);
+    assert.deepEqual([mine.progress.nextPayout, mine.progress.pnl, mine.progress.strike, mine.progress.points.map((p) => p.balance)], [null, 0, null, [4000, 3950]], "My Progress reads the ledger");
     assert.equal((await s.api(me, "home")).json.sizing.bankroll, 3950, "the shown balance is the ledger balance");
     // A member who never chose starts on the default 500, and joining a ladder now costs Coins.
     const join = await s.api(other, "ladder/follow", "POST", { target: bossId, coins: 10 });

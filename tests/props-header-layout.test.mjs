@@ -47,7 +47,9 @@ test('props toolbar, header switch, logo and filter sidebar layout', { skip: chr
       assert.equal(await page.locator('[data-testid="ck-board-mode-switch"]').count(), 1, `${width}: one switch`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}: no sideways overflow`);
       const [search, results, scorers, filter, logo] = await Promise.all(['.cks-search-wrap', '.cks-top-prop-results-btn', '[data-testid="ck-top-leaders-btn"]', '.cks-top-filters-btn', '.ck-public-brand img'].map(box));
-      assert.ok(filter.x > scorers.x + scorers.width - 1 && scorers.x > results.x, `${width}: order kept`);
+      // Owner, 25 Dec: the left panel holds the filters on wide screens, so the badge shows only where that panel is hidden.
+      assert.equal(filter === null, width > 1160, `${width}: Filters badge only without the left panel`);
+      assert.ok((!filter || filter.x > scorers.x + scorers.width - 1) && scorers.x > results.x, `${width}: order kept`);
       assert.ok(Math.abs(logo.width / logo.height - 309 / 227) < 0.02, `${width}: logo not distorted`);
       if (width > 900) assert.ok(Math.abs(logo.height - 61.1) < 0.6, `${width}: logo ${logo.height}`); else assert.ok(logo.height < 56, `${width}: small-screen logo unchanged`);
       const sw = page.locator('.ck-public-actions [data-testid="ck-board-mode-switch"]');

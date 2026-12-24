@@ -197,8 +197,8 @@ const r2 = (n) => Math.round(Number(n) * 100) / 100;
 // Running ladder multiplier: the odds of each won day multiplied together, Day 1 onward, so
 // startStake x multiplier = what the stake has grown to. Days without recorded odds are listed
 // in missingDays and left out of the product; nothing is estimated.
-export const CK_LADDER_JOIN_STAKES = Object.freeze([50, 100, 150]);
-export const CK_LADDER_JOIN_RULE = "Join Tiffany's ladder or a member's ladder at any time with 50, 100 or 150 coins. You start at the level the ladder is on that day, and your coins grow by each winning day's odds from the day you join. Earlier days you missed are not added, so a member who started at Level 1 has had more winning days multiply their coins. A bigger entry can help make up for joining late. Ladders joined after Level 1 are follow-only: no prizes or NFT cards.";
+export const CK_LADDER_JOIN_STAKES = Object.freeze([50, 100, 200]);
+export const CK_LADDER_JOIN_RULE = "Join Tiffany's ladder or a member's ladder at any time with 50, 100 or 200 coins. You start at the level the ladder is on that day, and your coins grow by each winning day's odds from the day you join. Earlier days you missed are not added, so a member who started at Level 1 has had more winning days multiply their coins. A bigger entry can help make up for joining late. Ladders joined after Level 1 are follow-only: no prizes or NFT cards.";
 
 export function ckOfficialLadderCompound(days = CK_OFFICIAL_LADDER.days, { fromDay = 1, stake = CK_OFFICIAL_LADDER.startStakeAud } = {}) {
   let mult = 1;

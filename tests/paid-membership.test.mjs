@@ -28,7 +28,7 @@ const SEASON_CHECKOUT = "https://whop.com/checkout/plan_xMdXNopVjP0Wc";
 const BENEFITS = ["AI's picks", "Access to the ladder challenge", "Coins"];
 const PAGE_BENEFITS = ["by Tiffany AI", "Let AI Prep Your Bets While You Sleep"];
 const TRIAL_COPY = "Free, 24 hours, no card required — limited to 1 day of AI's prop alert.";
-const MONTHLY_COPY = "US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Renews monthly until cancelled.";
+const MONTHLY_COPY = "US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Promotion price: monthly goes back to US$19.95/mo when the offer ends. Renews monthly until cancelled.";
 const SEASON_COPY = "US$149/yr, card required, US$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged US$149/yr unless cancelled.";
 
 async function startServer(extra = {}) {

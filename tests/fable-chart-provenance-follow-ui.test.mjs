@@ -316,7 +316,7 @@ test(
         }
         assert.deepEqual(await page.locator('.cks-top-right-tools > button').allInnerTexts(), ['Top Prop Results', 'Top 50 Scorers', 'Filters']);
         assert.equal(await page.getByTestId('ck-board-slip-btn').count(), 0);
-        await page.getByTestId('ck-top-filters-btn').click({ trial: true });
+        if (width <= 1160) await page.getByTestId('ck-top-filters-btn').click({ trial: true });
         const manage = page.getByTestId('ck-props-follow-tiffany');
         await manage.waitFor();
         assert.equal(await manage.innerText(), 'Following Member · Manage');

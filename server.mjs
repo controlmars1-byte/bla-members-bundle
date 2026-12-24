@@ -1651,7 +1651,23 @@ async function ckMyCoins(kv2, user, now) {
   return {
     linked, chosen, pro: await ckProOpen(kv2, me, acct), balance, started: me.settings.startBankroll, inPlay,
     maxCoins: await ckMaxStartCoins(user), ...await ckCoinOffers(kv2, user, balance, inPlay),
-    recent: linked ? (await bltWallet(kv2, acct)).recent : []
+    recent: linked ? (await bltWallet(kv2, acct)).recent : [],
+    progress: linked ? await ckCoinProgress(kv2, user.id, acct) : null
+  };
+}
+// My Progress, read straight from the Coins ledger. Display only: nothing here writes to a slip or a balance.
+// The next payout is what the open pick that finishes first pays back if it wins.
+async function ckCoinProgress(kv2, id, acct) {
+  const slips = await kv2.get(BK.slips(id)) || [], open = slips.filter((x) => x.status === "open");
+  const ends = (x) => Math.max(...x.legs.map((l) => Date.parse(l.tipUTC) || 0));
+  const next = [...open].sort((a, b) => ends(a) - ends(b))[0] || null;
+  const won = slips.filter((x) => x.status === "won").length, lost = slips.filter((x) => x.status === "lost").length;
+  const pnlC = slips.filter((x) => x.status === "won" || x.status === "lost").reduce((n, x) => n + (x.payoutC || 0) - x.stakeC, 0);
+  const tx = (await bltAllTx(kv2, acct, 5e3)).slice(0, 60).reverse();
+  return {
+    nextPayout: next ? bltTok(next.potentialC) : null, nextPick: next ? next.legs.map((l) => l.player).join(" + ") : null, open: open.length,
+    pnl: bltTok(pnlC), won, lost, strike: won + lost ? Math.round(100 * won / (won + lost)) : null,
+    points: tx.map((t) => ({ at: t.at, balance: bltTok(t.newC) }))
   };
 }
 var bltAcctOut = (a) => a ? { balance: bltTok(a.balanceC), frozen: !!a.frozen, frozenReason: a.frozen ? a.frozenReason || null : null, promo: bltTok(a.promoC), adjust: bltTok(a.adjustC), createdAt: a.createdAt } : null;
@@ -3866,7 +3882,7 @@ function ckStakePctOf(value) {
 }
 function ckStartCoinsOf(value) {
   const n = Number(value);
-  return n === 50 || n === 100 || n === 150 ? n : 0;
+  return n === 50 || n === 100 || n === 150 || n === 200 ? n : 0; // 150 only for runs that started before 25 Dec 2026
 }
 var CK_MIN_LADDER_ODDS = 1.5;
 function ckCombinedOdds(legs, fallback) {
@@ -4401,7 +4417,7 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     if (action === "start") {
       if (b && b.startCoins != null && b.startCoins !== "") {
         const startCoins = ckStartCoinsOf(b.startCoins);
-        if (!startCoins) return deny(400, "Choose 50, 100, or 150 starting coins. 150 is the maximum.");
+        if (!startCoins || startCoins === 150) return deny(400, "Choose 50, 100 or 200 starting coins. 200 is the maximum.");
         row = {
           startCoins,
           startingStake: startCoins,
@@ -4452,7 +4468,7 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
       await kv2.set("ladder/copy/" + user.id, { allowCopy: !!row.allowCopy, updatedAt: now.toISOString() });
       return json2(200, ckPersonalLadderView(row, bankroll, currency, official));
     }
-    if (!ckStakePctOf(row.stakePct) && !ckStartCoinsOf(row.startCoins)) return deny(409, "Start your personal ladder with 50, 100, or 150 coins first.");
+    if (!ckStakePctOf(row.stakePct) && !ckStartCoinsOf(row.startCoins)) return deny(409, "Start your personal ladder with 50, 100 or 200 coins first.");
     if (action === "record") {
       const result = String(b.result || "").toUpperCase();
       if (!["WON", "LOST", "VOID"].includes(result)) return deny(400, "Mark the ladder slip WON, LOST, or VOID.");
@@ -7306,7 +7322,7 @@ var CK_WHOP_TRIAL_PRICE_DEFAULT = "Free";
 var CK_WHOP_MONTHLY_PRICE_DEFAULT = "US$9.99 / month";
 var CK_WHOP_SEASON_PRICE_DEFAULT = "US$149/year";
 var CK_WHOP_TRIAL_DETAIL_DEFAULT = "Free, 24 hours, no card required — limited to 1 day of AI's prop alert.";
-var CK_WHOP_MONTHLY_DETAIL_DEFAULT = "US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Renews monthly until cancelled.";
+var CK_WHOP_MONTHLY_DETAIL_DEFAULT = "US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Promotion price: monthly goes back to US$19.95/mo when the offer ends. Renews monthly until cancelled.";
 var CK_WHOP_SEASON_DETAIL_DEFAULT = "US$149/yr, card required, US$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged US$149/yr unless cancelled.";
 var CK_MEMBERSHIP_BENEFITS = ["AI's picks", "Access to the ladder challenge", "Coins"];
 function ckHttpsUrl(raw, fallback) {

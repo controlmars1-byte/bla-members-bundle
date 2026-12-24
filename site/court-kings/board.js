@@ -324,19 +324,27 @@ const GRAFFITI_GLYPH_H = 92;
 const GRAFFITI_SHEET_W = 836;
 const GRAFFITI_SHEET_H = 552;
 
+// Every # rank uses the painted numerals: green helps the bet, red hurts it, gold is in between.
+function oppRankTone(rank, side) {
+  if (typeof rank !== 'number' || !Number.isFinite(rank)) return 'mid';
+  if (rank <= 10) return side === 'under' ? 'good' : 'bad';
+  if (rank >= 21) return side === 'under' ? 'bad' : 'good';
+  return 'mid';
+}
+
+function rankArt(rank, tone = 'mid') {
+  const glyphs = String(rank).split('').map(d => `<i style="--g:${Number(d) + 1}"></i>`).join('');
+  return `<span class="cks-rank-art is-${tone}"><span class="cks-sr-only">#${rank}</span><span aria-hidden="true"><i style="--g:0"></i>${glyphs}</span></span>`;
+}
+
 function resolveGraffitiNumeralStyle(oppRank, side) {
   const clamped = Math.max(1, Math.min(30, Math.round(oppRank)));
   const fav = side === 'under' ? (31 - clamped) : clamped;
   // Scale from compact (#1 tough defense = 0.72) up to big bold (#30 favorable green/teal = 1.00)
   const scale = Number((0.72 + ((fav - 1) / 29) * 0.28).toFixed(3));
-  let rowIdx = 2; // Steel Blue / Grey (#16 style)
-  if (fav >= 21) rowIdx = 0;      // Teal / Emerald Cyan (#24 / #30 favorable green style)
-  else if (fav >= 17) rowIdx = 5; // Slate / Silver (#21 style)
-  else if (fav >= 14) rowIdx = 2; // Steel Blue / Grey (#16 style)
-  else if (fav >= 10) rowIdx = 3; // Gold / Yellow (#10 style)
-  else if (fav >= 6) rowIdx = 1;  // Orange / Coral (#8 style)
-  else rowIdx = 4;                // Deep Red / Coral (#11 toughest defense style)
-  return { rowIdx, scale };
+  const tone = oppRankTone(clamped, side);
+  const rowIdx = tone === 'good' ? 0 : tone === 'bad' ? 4 : 3; // green, red, gold
+  return { rowIdx, scale, tone };
 }
 
 function renderGraffitiRankGlyphs(zoneId, rawRank, side, enabled) {
@@ -345,7 +353,7 @@ function renderGraffitiRankGlyphs(zoneId, rawRank, side, enabled) {
   if (rank < 1 || rank > 30) return '';
   const spot = COURT_ZONE_SPOTS[zoneId];
   if (!spot) return '';
-  const { rowIdx, scale } = resolveGraffitiNumeralStyle(rank, side);
+  const { rowIdx, scale, tone } = resolveGraffitiNumeralStyle(rank, side);
   const chars = ['#', ...String(rank).split('')];
   const gw = Math.round(GRAFFITI_GLYPH_W * scale);
   const gh = Math.round(GRAFFITI_GLYPH_H * scale);
@@ -365,7 +373,7 @@ function renderGraffitiRankGlyphs(zoneId, rawRank, side, enabled) {
     })
     .join('');
 
-  return `<g class="cks-graffiti-rank" data-zone-rank="${esc(zoneId)}" data-rank="${rank}" transform="rotate(-8 ${spot.rankX} ${spot.rankY})" pointer-events="none"><title>#${rank}</title>${slices}</g>`;
+  return `<g class="cks-graffiti-rank is-${tone}" data-zone-rank="${esc(zoneId)}" data-rank="${rank}" transform="rotate(-8 ${spot.rankX} ${spot.rankY})" pointer-events="none"><title>#${rank}</title>${slices}</g>`;
 }
 
 function resolveActiveCourtZone(row, pickedZoneId) {
@@ -482,7 +490,7 @@ function renderInteractiveCourtStage(row, pickedZoneId, isBeginner = false) {
         <span>🏀 ${esc(activeMeta.label)}</span>
         <span class="${rankTone}">${
           activeRank !== null
-            ? `${esc(row.opp || 'Opp')} #${activeRank} of 30${activeData?.oppFgPct != null ? ` · ${activeData.oppFgPct}% FG` : ''}`
+            ? `${esc(row.opp || 'Opp')} ${rankArt(activeRank, oppRankTone(activeRank, side))} of 30${activeData?.oppFgPct != null ? ` · ${activeData.oppFgPct}% FG` : ''}`
             : 'Defence rank unavailable'
         }</span>
       </div>
@@ -1542,7 +1550,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                   const espnId = liveProp?.espnPlayerId || espnMap[normalizePlayerName(p.name)] || '';
                   return `
                   <tr>
-                    <td><b style="color:var(--cks-gold);">#${p.rank}</b></td>
+                    <td><b>${rankArt(p.rank)}</b></td>
                     <td>
                       <div class="cks-player-cell">
                         ${renderPlayerAvatar({ player: p.name, team: p.team, espnPlayerId: espnId, nbaStats: { nbaPlayerId: p.id } }, 'cks-avatar-sm', 'props-top50')}
@@ -1639,7 +1647,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     return `
       <article class="cks-bcard cks-b3 ${r.isKingSignal ? 'is-king-signal' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-testid="ck-beginner-card" data-act="view-details" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" data-id="${esc(r.id)}" style="--card-team:${esc(NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed')};">
         <div class="cks-b3-top" data-testid="ck-card-teamhead">
-          <span class="cks-b3-score is-${scoreTone}"><span class="cks-sr-only">Rank </span>#${r.displayRank} <b><span class="cks-sr-only">Score </span>${r.score.toFixed(1)}</b></span>
+          <span class="cks-b3-score is-${scoreTone}"><span class="cks-sr-only">Rank </span>${rankArt(r.displayRank, { green: 'good', red: 'bad' }[scoreTone] || 'mid')} <b><span class="cks-sr-only">Score </span>${r.score.toFixed(1)}</b></span>
           ${r.isPinnedTopGroup ? `<span class="cks-elite-stamp" role="img" aria-label="Elite Props" title="Elite Props: ${esc((r.topGroup?.passedChecks || []).join(' + '))}" data-testid="ck-pinned-badge"></span>` : ''}
           <button type="button" class="cks-star ${starred ? 'is-on' : ''}" data-act="star" data-id="${esc(r.id)}" aria-label="Bookmark ${esc(r.player)}">${starred ? '★' : '☆'}</button>
         </div>
@@ -1649,7 +1657,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <div>
               <div class="cks-player-name">
                 <span><button type="button" class="cks-b3-name" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button></span>
-                ${r.questionable ? '<span class="cks-q-badge" title="Questionable on injury report">Questionable</span>' : ''}
+                ${r.questionable ? '<span class="cks-q-badge" title="Questionable on the injury report">Questionable</span>' : ''}
               </div>
               <div class="cks-b3-team">${esc(teamCityName(r.team))}</div>
               <div class="cks-bcard-meta">${r.opp ? `vs ${esc(teamCityName(r.opp))} · ` : ''}${esc(fmtFullGameTime(r.tipISO))}</div>
@@ -1670,7 +1678,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
         ${state.ps.threePaMode && ns?.fg3aPerGame != null ? `<div class="cks-sub">3-point shots: <b>${ns.fg3aPerGame.toFixed(1)}</b> tried · <b>${ns.fg3mPerGame?.toFixed(1) ?? '—'}</b> made</div>` : ''}
         <button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}" data-testid="ck-beginner-add-slip">
-          ${inList ? '✓ In Slip' : 'Add to Slip'}
+          ${inList ? '✓ In Slip' : '<span class="cks-plus">+</span> Add to Slip'}
         </button>
       </article>
     `;
@@ -1803,7 +1811,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       }
       if (bestZone && totalAtt > 0) {
         const share = Math.round((bestZone.att / totalAtt) * 100);
-        topZoneNote = `<p class="cks-sub cks-graffiti-topnote">${share}% of ${esc(selected.player)}’s tracked shots come from ${esc(bestZone.label.toLowerCase())}${bestZone.rank ? ` (${esc(selected.opp || 'opponent')} defence ranks #${bestZone.rank} of 30)` : ''}.</p>`;
+        topZoneNote = `<p class="cks-sub cks-graffiti-topnote">${share}% of ${esc(selected.player)}’s tracked shots come from ${esc(bestZone.label.toLowerCase())}${bestZone.rank ? ` (${esc(selected.opp || 'opponent')} defence ranks ${rankArt(bestZone.rank, oppRankTone(bestZone.rank, selected.side))} of 30)` : ''}.</p>`;
       }
     }
 
@@ -1897,7 +1905,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <div class="cks-player-cell">
             ${renderPlayerAvatar(selected, 'cks-avatar-lg', 'props-drawer')}
             <div>
-              <div class="cks-player-name"><span>${esc(selected.player)}</span>${selected.questionable ? ' <span class="cks-q-badge">Q</span>' : ''}</div>
+              <div class="cks-player-name"><span>${esc(selected.player)}</span>${selected.questionable ? ' <span class="cks-q-badge" title="Questionable on the injury report">Questionable</span>' : ''}</div>
               <div class="cks-prop-line">${esc([teamCityName(selected.team), selected.verifiedPosition || selected.position, selected.opp ? `vs ${teamCityName(selected.opp)}` : selected.game].filter(Boolean).join(' · '))}</div>
             </div>
           </div>
@@ -1952,7 +1960,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                     ${CK_ZONES.filter(z => selected.zoneMode !== 'three' || z.isThree)
                       .map(z => {
                         const zd = selected.zones?.[z.id];
-                        return `<tr><td>${esc(z.label)}</td><td>${zd?.fga ?? 0}</td><td><b>${zd?.oppFgPct != null ? `${zd.oppFgPct}%` : '—'}</b></td><td><b>${zd?.oppRank ? `#${zd.oppRank}` : '—'}</b></td></tr>`;
+                        return `<tr><td>${esc(z.label)}</td><td>${zd?.fga ?? 0}</td><td><b>${zd?.oppFgPct != null ? `${zd.oppFgPct}%` : '—'}</b></td><td><b>${zd?.oppRank ? rankArt(zd.oppRank, oppRankTone(zd.oppRank, selected.side)) : '—'}</b></td></tr>`;
                       })
                       .join('')}
                   </tbody>
@@ -1973,11 +1981,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <strong>${paceMeter.headline}</strong>
             <div class="cks-beginner-pace-track" aria-hidden="true"><i style="left:${paceMeter.marker}%"></i></div>
             <div class="cks-beginner-pace-labels" aria-hidden="true"><span>Slower</span><span>Normal</span><span>Faster</span></div>
+            <p><b>Pace means how fast the game is.</b> A faster game gives each team more turns with the ball. More turns means more chances to shoot, score and pass.</p>
             <p>${paceMeter.trips}</p>
-            ${Number.isFinite(b.projectedStatDelta) ? `<p>Estimated change for this player: <b>${fmtSigned(b.projectedStatDelta)} ${esc(statPlain.toLowerCase())}</b>.</p>` : ''}
-            ${renderInfoDropdown('drawer-pace-note', 'Details: rating and ranks',
-              `<p>Compared with ${esc(selected.team || 'the team')}’s last ${state.paceWindow} games. The COURT KINGZ rating change is ${!state.includePace ? 'off' : fmtSigned(b.pacePts)}. It is not a change to the player’s box score.</p>` +
-              (Number.isInteger(selected.noPaceRank) && Number.isInteger(selected.withPaceRank) ? `<p class="cks-beginner-pace-ranks">Rank without pace: #${selected.noPaceRank} · With pace: #${selected.withPaceRank}</p>` : ''), state.openDrops)}
+            ${Number.isFinite(b.teamPace) && Number.isFinite(b.gamePace) ? `<p class="cks-pace-example"><b>Example:</b> ${esc(selected.team || 'this team')} normally gets about ${b.teamPace.toFixed(1)} turns with the ball in a game. In this game we expect about ${b.gamePace.toFixed(1)}.</p>` : ''}
+            ${Number.isFinite(b.projectedStatDelta) ? `<p><b>What it could mean for ${esc(selected.player)}:</b> ${Math.abs(b.projectedStatDelta) < 0.05 ? `almost no change to ${esc(statPlain.toLowerCase())}.` : `about <b>${Math.abs(b.projectedStatDelta).toFixed(1)} ${b.projectedStatDelta > 0 ? 'more' : 'fewer'} ${esc(statPlain.toLowerCase())}</b> than normal.${Math.abs(b.projectedStatDelta) < 0.5 ? ' That is less than half of one, so it is only a small change.' : ''}`} This is a guess from the numbers, not a promise.</p>` : ''}
+            ${renderInfoDropdown('drawer-pace-note', 'How this changes the score and rank',
+              `<p>We looked at how fast ${esc(selected.team || 'the team')} played in the last ${state.paceWindow} games.</p>` +
+              `<p>${!state.includePace ? 'Pace is switched off, so it does not change the COURT KINGZ score.' : Math.abs(b.pacePts) < 0.05 ? 'The speed of this game does not change the COURT KINGZ score.' : `Because of the speed of this game, we ${b.pacePts > 0 ? 'added' : 'took off'} <b>${Math.abs(b.pacePts).toFixed(1)}</b> ${b.pacePts > 0 ? 'to' : 'from'} this prop’s COURT KINGZ score out of 100. Think of it like ${b.pacePts > 0 ? 'bonus marks' : 'losing marks'} on a test. These are not points in the real game.`}</p>` +
+              (Number.isInteger(selected.noPaceRank) && Number.isInteger(selected.withPaceRank) ? `<p class="cks-beginner-pace-ranks">Think of our list like a race, where #1 is first. If we ignore speed, this prop is ${rankArt(selected.noPaceRank)}. When we count speed, it ${selected.withPaceRank < selected.noPaceRank ? 'moves up to' : selected.withPaceRank > selected.noPaceRank ? 'drops to' : 'stays at'} ${rankArt(selected.withPaceRank, selected.withPaceRank < selected.noPaceRank ? 'good' : selected.withPaceRank > selected.noPaceRank ? 'bad' : 'mid')}.</p>` : ''), state.openDrops)}
           </div>
         ` : !beginnerPace && b.paceAvailable ? `
           <div class="cks-pace-trio">
@@ -1986,8 +1997,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <div><small>${esc(selected.opp || 'Opponent')}</small><strong>${b.oppPace?.toFixed(1)}</strong></div>
           </div>
           <div style="display:flex;justify-content:space-between;font-size:0.76rem;margin-top:6px;padding-top:6px;border-top:1px solid var(--cks-border);">
-            <span>${isBeginner ? 'Without speed' : 'No pace'} <b>#${selected.noPaceRank}</b></span>
-            <span>${isBeginner ? 'With speed' : 'With pace'} <b>#${selected.withPaceRank}</b></span>
+            <span>${isBeginner ? 'Without speed' : 'No pace'} <b>${rankArt(selected.noPaceRank)}</b></span>
+            <span>${isBeginner ? 'With speed' : 'With pace'} <b>${rankArt(selected.withPaceRank, selected.withPaceRank < selected.noPaceRank ? 'good' : selected.withPaceRank > selected.noPaceRank ? 'bad' : 'mid')}</b></span>
             <span>${fmtRankDelta(selected.rankDelta)}</span>
           </div>
           ${renderInfoDropdown(
@@ -2002,7 +2013,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       <div class="cks-card-box" data-testid="ck-breakdown-defense-box">
         <div class="cks-card-head">
           <span>${isBeginner ? 'How this opponent defends similar players' : `Defense vs ${selected.verifiedPosition || selected.position || 'Position'}`}</span>
-          <span data-ck-indicator="${defenseTone}">${selected.dvpRank ? `#${selected.dvpRank} of 30` : 'Unavailable'}</span>
+          <span data-ck-indicator="${defenseTone}">${selected.dvpRank ? `${rankArt(selected.dvpRank, oppRankTone(selected.dvpRank, selected.side))} of 30` : 'Unavailable'}</span>
         </div>
         <div class="cks-sub">
           ${selected.dvpRank ? 'Opponent allowance: A+ allows the most; F− allows the least. This is not a hit rate.' : ''}
@@ -2019,7 +2030,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       <div class="cks-card-box" data-testid="ck-breakdown-math-box">
         <div class="cks-card-head">
           <span>${isBeginner ? 'Matchup indicator breakdown' : 'Matchup score math'}</span>
-          <strong>Rank #${selected.displayRank} · ${heat.label} / 100</strong>
+          <strong>Rank ${rankArt(selected.displayRank, selected.score > 60 ? 'good' : selected.score >= 50 ? 'mid' : 'bad')} · ${heat.label} / 100</strong>
         </div>
         <ul class="cks-waterfall">
           <li><span>${isBeginner ? 'Neutral starting point' : 'Starting baseline'}</span><span>50.0</span></li>
@@ -2048,8 +2059,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <li><span>${isBeginner ? 'Last 5 games playing time' : 'Recent appearances MPG'}</span><b>${ns.isFullLast5 ? `${ns.recentMpg.toFixed(1)} ${isBeginner ? 'min (last 5 games)' : 'MPG (Last 5)'}` : ns.isPartialRecent ? `${ns.recentMpg.toFixed(1)} min (${ns.recentGames} games — partial)` : 'We don’t have enough verified games (<3)'}</b></li>
             <li><span>${isBeginner ? 'Recent playing-time change' : 'Minutes difference'}</span><b>${ns.deltaMpg !== null ? `${minutesDeltaHtml(ns.deltaMpg)} min` : 'Unavailable'} ${renderRoleWarningBadge(ns, isBeginner)}</b></li>
             <li><span>${esc(isBeginner ? `${statPlain} season total${tilesInDetails ? '' : ' / average'}` : `${selected.marketLabel} season total / avg`)}</span><b>${ns.seasonMarketTotal !== null ? `${ns.seasonMarketTotal}${tilesInDetails ? '' : ` (${ns.seasonMarketAvg.toFixed(1)} per game)`}` : 'Unavailable'}</b></li>
-            <li><span>${isBeginner ? 'Player league rank (#1 = highest total)' : 'Player production rank (#1 = highest)'}</span><b>${ns.productionRank ? `#${ns.productionRank} of ${ns.productionTotalPlayers}` : 'Unavailable'}</b></li>
-            <li><span>${isBeginner ? 'Opponent defence rank (#1 = toughest)' : 'Opponent defense rank (#1 = fewest allowed)'}</span><b>${selected.dvpVerified?.teamsRanked === 30 ? `#${selected.dvpVerified.unscaledRank} of 30 (${selected.dvpVerified.oppGames}G)` : selected.dvpRank ? `#${selected.dvpRank}` : 'Unavailable'}</b></li>
+            <li><span>${isBeginner ? 'Player league rank (#1 = highest total)' : 'Player production rank (#1 = highest)'}</span><b>${ns.productionRank ? `${rankArt(ns.productionRank, oppRankTone(31 - Math.ceil((ns.productionRank / ns.productionTotalPlayers) * 30), selected.side))} of ${ns.productionTotalPlayers}` : 'Unavailable'}</b></li>
+            <li><span>${isBeginner ? 'Opponent defence rank (#1 = toughest)' : 'Opponent defense rank (#1 = fewest allowed)'}</span><b>${selected.dvpVerified?.teamsRanked === 30 ? `${rankArt(selected.dvpVerified.unscaledRank, oppRankTone(selected.dvpVerified.unscaledRank, selected.side))} of 30 (${selected.dvpVerified.oppGames}G)` : selected.dvpRank ? rankArt(selected.dvpRank, oppRankTone(selected.dvpRank, selected.side)) : 'Unavailable'}</b></li>
             <li><span>${isBeginner ? 'Three-point shots attempted' : '3-point volume (FG3A)'}</span><b>${ns.fg3aPerGame !== null ? `${ns.fg3aPerGame.toFixed(1)} attempts · ${ns.fg3mPerGame?.toFixed(1) ?? '—'} made (${ns.fg3Pct !== null ? `${ns.fg3Pct.toFixed(1)}%` : '—'})` : 'Unavailable'}</b></li>
             ${selected.market === 'ra' ? `<li><span>${isBeginner ? 'Last 10 games rebounds + assists' : 'Last 10 RA/G'}</span><b>${ns.l10Ra?.available ? `${ns.l10Ra.last10Ra.toFixed(1)} per game (${fmtSigned(ns.l10Ra.deltaRa, 1)} vs season)` : 'Unavailable (<10G)'}</b></li>` : ''}
           </ul>
@@ -3362,7 +3373,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                 <span>${`<button type="button" class="cks-pro-name-link" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button>`}</span>
                 ${r.isPinnedTopGroup ? `<span class="cks-top-pin-tag cks-elite-stamp" role="img" aria-label="Elite Props" title="Elite Props: ${esc((r.topGroup?.passedChecks || []).join(' + '))}"></span>` : ''}
                 <small class="cks-neu">${esc(teamCityName(r.team))}</small>
-                ${r.questionable ? '<span class="cks-q-badge">Q</span>' : ''}
+                ${r.questionable ? '<span class="cks-q-badge" title="Questionable on the injury report">Questionable</span>' : ''}
                 ${r.coinEligible ? '<span class="cks-coin-tag">Coins</span>' : ''}
               </div>
               <div class="cks-prop-line">
@@ -3406,7 +3417,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       <article class="cks-mcard ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-act="view-details" data-id="${esc(r.id)}" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" style="--card-team:${esc(cardTeamColor)};">
         <div class="cks-card-teamhead" data-testid="ck-card-teamhead">
           <strong>${esc(teamCityName(r.team))}${r.isPinnedTopGroup ? ` <span class="cks-card-crown" title="Elite Props" aria-label="Elite Props">${CK_CROWN_SVG}</span>` : ''}</strong>
-          <span class="cks-rank-pill">#${r.displayRank}</span>
+          <span class="cks-rank-pill">${rankArt(r.displayRank, heatTone === 'green' ? 'good' : heatTone === 'red' ? 'bad' : 'mid')}</span>
         </div>
         ${r.isPinnedTopGroup ? `
           <div class="cks-pinned-strip">
@@ -3419,7 +3430,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <div>
               <div class="cks-player-name">
                 <span>${esc(r.player)}</span>
-                ${r.questionable ? '<span class="cks-q-badge">Q</span>' : ''}
+                ${r.questionable ? '<span class="cks-q-badge" title="Questionable on the injury report">Questionable</span>' : ''}
                 ${r.coinEligible ? '<span class="cks-coin-tag">Coins</span>' : ''}
               </div>
               <div class="cks-prop-line">
@@ -3450,7 +3461,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <div class="cks-mcard-actions">
           <button type="button" class="cks-btn cks-btn-touch cks-zones-action" style="flex:1;" data-act="open-mobile-breakdown" data-id="${esc(r.id)}">Zones</button>
           <button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" style="flex:1;" data-act="toggle-list" data-id="${esc(r.id)}">
-            ${inList ? '✓ In Slip' : '+ Add to Slip'}
+            ${inList ? '✓ In Slip' : '<span class="cks-plus">+</span> Add to Slip'}
           </button>
         </div>
       </article>

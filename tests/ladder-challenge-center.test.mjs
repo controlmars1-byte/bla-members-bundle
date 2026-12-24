@@ -86,7 +86,7 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(picker, /<span>\$50<\/span>/);
   assert.match(picker, /Tiffany_Ai Picks/);
   assert.match(picker, />Member</);
-  assert.deepEqual([...picker.matchAll(/name="ladder-view-coins" value="(\d+)"/g)].map((match) => Number(match[1])), [50, 100, 150]);
+  assert.deepEqual([...picker.matchAll(/name="ladder-view-coins" value="(\d+)"/g)].map((match) => Number(match[1])), [50, 100, 200]);
   assert.doesNotMatch(picker, /Start Your Own Ladder Challenge|Start Personal Ladder|Ladder Status|Multiplier|Est\. Payout|Total Prize Pool|btn-climb/);
   assert.match(html, /AI LADDER CHALLENGE PROPS/);
   assert.doesNotMatch(html, /Last 3 Props/);
@@ -280,10 +280,10 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
   }
 });
 
-test("personal ladder coin pull accepts 50, 100, and 150 starting coins and rejects amounts above 150", async () => {
+test("personal ladder coin pull accepts 50, 100 and 200 starting coins and rejects anything else", async () => {
   const s = await startServer();
   try {
-    for (const startCoins of [50, 100, 150]) {
+    for (const startCoins of [50, 100, 200]) {
       const cookie = await signup(s.origin, `coins${startCoins}@example.com`, `Coins ${startCoins}`);
       const started = await fetch(s.origin + "/api/ladder/personal", {
         method: "POST",
@@ -298,14 +298,14 @@ test("personal ladder coin pull accepts 50, 100, and 150 starting coins and reje
       assert.equal(state.balance, startCoins);
     }
 
-    const cookie = await signup(s.origin, "coins200@example.com", "Coins 200");
+    const cookie = await signup(s.origin, "coins300@example.com", "Coins 300");
     const rejected = await fetch(s.origin + "/api/ladder/personal", {
       method: "POST",
       headers: { cookie, origin: s.origin, "content-type": "application/json" },
-      body: JSON.stringify({ action: "start", startCoins: 200 }),
+      body: JSON.stringify({ action: "start", startCoins: 150 }),
     });
     assert.equal(rejected.status, 400);
-    assert.match((await rejected.json()).error, /150 is the maximum/);
+    assert.match((await rejected.json()).error, /200 is the maximum/);
   } finally {
     await s.stop();
   }
