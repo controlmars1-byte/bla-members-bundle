@@ -7735,9 +7735,8 @@ async function servePublicPage(req, res, head) {
   const u = new URL(req.url || "/", "http://x");
   const clean = (u.pathname.replace(/\/+$/, "") || "/");
   if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
-    // Guests get the short public home page. Signed-in members keep the full one. Both live at the same address, so neither is cached.
-    const page = await signedInMember(req) ? "/landing.html" : "/home.html";
-    return serveStatic(page, req, res, head);
+    if (await signedInMember(req)) return redirectPublic(res, "/dashboard" + u.search);
+    return serveStatic("/home.html", req, res, head);
   }
   if (clean === "/login") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
