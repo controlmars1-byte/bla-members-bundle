@@ -136,13 +136,21 @@ test("sign-in page is Whop-only with no email or password inputs", async () => {
       assert.match(html, /Sign in with Google/, path);
       assert.match(html, /Sign in with Apple/, path);
       assert.match(html, /Sign in with Email/, path);
-      assert.match(html, /data-testid="whop-methods" hidden/, path);
-      assert.match(html, /class="ck-acc-whop-note" hidden/, path);
-      assert.match(html, /Pay:/, path);
-      assert.match(html, />Apple Pay</, path);
-      assert.match(html, />Google Pay</, path);
-      assert.match(html, />Card</, path);
-      assert.match(html, /Join COURT KINGZ membership/, path);
+      if (path === "/signup") {
+        assert.match(html, /data-testid="whop-methods" hidden/, path);
+        assert.match(html, /class="ck-acc-whop-note" hidden/, path);
+        assert.match(html, /Pay:/, path);
+        assert.match(html, />Apple Pay</, path);
+        assert.match(html, />Google Pay</, path);
+        assert.match(html, />Card</, path);
+        assert.match(html, /Join COURT KINGZ membership/, path);
+      } else {
+        // The street sign-in page: every button goes through the one real Whop route.
+        const links = html.match(/<a [^>]*Sign in with (?:Google|Apple|Email)"/g);
+        assert.equal(links.length, 3);
+        for (const a of links) assert.match(a, /href="\/auth\/whop"/);
+        assert.match(html, /All sign-in options open Whop/);
+      }
       assert.doesNotMatch(html, /<input[^>]*name="username"/, path);
       assert.doesNotMatch(html, /<input[^>]*name="password"/, path);
       assert.doesNotMatch(html, /Forgot password\?/, path);

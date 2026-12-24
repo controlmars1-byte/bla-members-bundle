@@ -7752,7 +7752,7 @@ async function servePublicPage(req, res, head) {
   if (clean === "/membership/checkout/season") return redirectPublic(res, ckMembershipCheckoutUrl("season"));
   if (clean === "/sign-in" || clean === "/signup") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
-    return serveStatic("/landing.html", req, res, head);
+    return serveStatic(clean === "/sign-in" ? "/sign-in.html" : "/landing.html", req, res, head);
   }
   if (clean === "/reset-password") {
     return serveStatic("/landing.html", req, res, head);

@@ -197,7 +197,7 @@ test("non-members cannot open the prop page, while the ladder board stays public
 test("landing sign-in and signup pages serve the Whop-gated form, block unpaid users, and let a paid member register", async () => {
   const s = await startServer();
   try {
-    for (const path of ["/sign-in", "/signup"]) {
+    for (const path of ["/signup"]) {
       const html = await (await fetch(s.origin + path)).text();
       assert.match(html, /id="account"/, path);
       assert.match(html, /foundations\/accounts\.js/, path);

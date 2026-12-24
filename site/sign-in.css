@@ -1,0 +1,42 @@
+/* Street sign-in page (owner's design, 24 Dec 2026). */
+:root{--flame:#FF5E2B;--gold:#FFB800;--panel:rgba(18,18,24,.86);--line:rgba(255,119,28,.28);--text:#fff;--soft:#B0B5C0;--muted:#9AA0AE;--accent:#FF8A3D}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;background:#0c0c0f}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;color:var(--text);overflow-x:hidden}
+.si-page{position:relative;min-height:100vh;min-height:100dvh;display:flex}
+/* The art stops short of the panel, so the lettering and the dunker are never hidden behind it. */
+.si-art{position:absolute;inset:0 420px 0 0;background:url("/art/sign-in/street-court.webp") 33% center/cover no-repeat;-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}
+.si-nav{position:absolute;z-index:3;top:calc(20px + env(safe-area-inset-top));left:calc(24px + env(safe-area-inset-left))}
+.si-back{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:50px;background:rgba(0,0,0,.68);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:.875rem;font-weight:600;text-decoration:none}
+.si-back:hover{background:rgba(0,0,0,.88)}
+.si-wrap{position:relative;z-index:2;margin-left:auto;width:100%;max-width:500px;display:flex;align-items:center;padding:32px}
+.si-panel{width:100%;padding:44px 36px 32px;text-align:center;background:var(--panel);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.6),0 0 40px rgba(255,94,43,.08)}
+.si-slogan{display:inline-flex;align-items:center;gap:7px;color:var(--gold);font:800 .75rem Montserrat,Inter,sans-serif;letter-spacing:.15em;text-transform:uppercase}
+h1{margin:10px 0 6px;font:900 2.4rem/1.1 Montserrat,"Arial Black",sans-serif;letter-spacing:-.02em}
+.si-sub{color:var(--soft);font-size:.9375rem;margin-bottom:26px}
+.si-msg{margin:0 0 18px;padding:12px 14px;border-radius:10px;text-align:left;font-size:.875rem;line-height:1.45;background:rgba(255,184,0,.12);border:1px solid rgba(255,184,0,.4)}
+.si-whop{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:12px;background:linear-gradient(135deg,#D8401A,#B93210);color:#fff;font-size:1.0625rem;font-weight:700;text-decoration:none;box-shadow:0 4px 20px rgba(255,94,43,.38);transition:transform .2s,box-shadow .2s}
+.si-whop:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(255,94,43,.6)}
+.si-whop:active{transform:translateY(1px)}
+.si-or{display:flex;align-items:center;gap:12px;margin:24px 0 16px;color:var(--muted);font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.si-or::before,.si-or::after{content:"";flex:1;border-bottom:1px solid rgba(255,255,255,.12)}
+.si-alts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.si-alts a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:.875rem;font-weight:600;text-decoration:none}
+.si-alts a:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.28)}
+.si-note{text-wrap:balance;margin-top:14px;color:var(--muted);font-size:.75rem;line-height:1.45}
+.si-join{margin-top:22px;color:var(--soft);font-size:.9375rem}
+.si-join a,.si-foot a{color:var(--accent);font-weight:600}
+.si-join a:hover,.si-foot a:hover{color:var(--gold)}
+.si-foot{margin-top:24px;padding-top:18px;border-top:1px solid rgba(255,255,255,.08);color:var(--muted);font-size:.75rem}
+a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (max-width:1179px){
+  .si-page{flex-direction:column}
+  .si-art{position:relative;inset:auto;height:43vh;height:43svh;min-height:230px;background-image:url("/art/sign-in/street-court-mobile.webp");background-position:center;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+  .si-nav{top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left))}
+  .si-wrap{flex:1;max-width:560px;margin:-20px auto 0;padding:0;align-items:stretch}
+  .si-panel{padding:26px 24px calc(24px + env(safe-area-inset-bottom));background:rgba(14,14,18,.95);border-radius:24px 24px 0 0;border-bottom:0}
+  h1{font-size:2rem}
+  .si-sub{margin-bottom:20px}
+}
+@media (max-width:1179px) and (orientation:portrait) and (max-width:600px){.si-art{height:min(43svh,68vw)}}
+@media (prefers-reduced-motion:reduce){.si-whop{transition:none}}

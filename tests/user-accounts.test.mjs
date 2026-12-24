@@ -61,9 +61,6 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     const home = await fetch(s.origin + "/sign-in");
     const html = await home.text();
     assert.equal(home.status, 200);
-    assert.match(html, /foundations\/accounts\.js/);
-    assert.match(html, /id="account"/);
-    assert.match(html, /Choose Your Control Mode/);
     assert.match(html, /Sign in with Whop/);
     assert.match(html, /href="\/auth\/whop"/);
     assert.doesNotMatch(html, /data-testid="account-password"/);

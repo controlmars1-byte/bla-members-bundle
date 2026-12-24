@@ -103,7 +103,14 @@ test("GET /dashboard with no session cookie returns 302 to /sign-in", async () =
 test("GET /sign-in with no session cookie returns 200 and renders the Whop-only Sign In card", async () => {
   const s = await startServer();
   try {
-    for (const path of ["/sign-in", "/signup", "/sign-in?receipt_id=rcpt_test_123"]) {
+    for (const path of ["/sign-in", "/sign-in?receipt_id=rcpt_test_123"]) {
+      const res = await fetch(s.origin + path, { redirect: "manual" }), html = await res.text();
+      assert.equal(res.status, 200, path);
+      assert.match(html, /href="\/auth\/whop"/, path);
+      assert.match(html, /href="\/signup"/, path);
+      assert.doesNotMatch(html, /<input/, path);
+    }
+    for (const path of ["/signup"]) {
       const res = await fetch(s.origin + path, { redirect: "manual" });
       const html = await res.text();
       assert.equal(res.status, 200, path);
