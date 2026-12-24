@@ -157,6 +157,12 @@ test('player-card presentation is CSS-only except independently approved score a
     assert.equal(approvedBoard.split(next).length, 2, 'approved signal explainer removal must occur once: ' + next.slice(0, 60));
     approvedBoard = approvedBoard.replace(next, () => prior);
   }
+  // Shorter alt slip button (25 Dec 2026).
+  {
+    const next = "            ${inList ? (activeLineMode === 'alt' && altObj ? `<span class=\"cks-gfx-word\">\u2713 Alt Over</span> ${altObj.line} <span class=\"cks-gfx-word\">in Slip</span>` : '<span class=\"cks-gfx-word\">\u2713 In Slip</span>') : activeLineMode === 'alt' && altObj ? '<span class=\"cks-gfx-word\">+ Add Alt to Slip</span>' : isBeginner ? '<span class=\"cks-gfx-word\">Save Player</span>' : '<span class=\"cks-gfx-word\">+ Add to Slip</span>'}\n", prior = "            ${inList ? (activeLineMode === 'alt' && altObj ? `<span class=\"cks-gfx-word\">\u2713 Alt Over</span> ${altObj.line} <span class=\"cks-gfx-word\">in Slip</span>` : '<span class=\"cks-gfx-word\">\u2713 In Slip</span>') : activeLineMode === 'alt' && altObj ? `<span class=\"cks-gfx-word\">+ Add Alt Over</span> ${altObj.line} (${altOddsText}) <span class=\"cks-gfx-word\">to Slip</span>` : isBeginner ? '<span class=\"cks-gfx-word\">Save Player</span>' : '<span class=\"cks-gfx-word\">+ Add to Slip</span>'}\n";
+    assert.equal(approvedBoard.split(next).length, 2, 'approved shorter alt button must occur once');
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Slip button words use the approved graffiti font; numbers and odds stay plain (25 Dec 2026).
   for (const [next, prior] of [
     ["            ${inList ? (activeLineMode === 'alt' && altObj ? `<span class=\"cks-gfx-word\">✓ Alt Over</span> ${altObj.line} <span class=\"cks-gfx-word\">in Slip</span>` : '<span class=\"cks-gfx-word\">✓ In Slip</span>') : activeLineMode === 'alt' && altObj ? `<span class=\"cks-gfx-word\">+ Add Alt Over</span> ${altObj.line} (${altOddsText}) <span class=\"cks-gfx-word\">to Slip</span>` : `<span class=\"cks-gfx-word\">+ Add Opening Over</span> ${mainLine ?? '—'} (${oddsText}) <span class=\"cks-gfx-word\">to Slip</span>`}\n", "            ${inList ? (activeLineMode === 'alt' && altObj ? `✓ Alt Over ${altObj.line} in Slip` : '✓ In Slip') : activeLineMode === 'alt' && altObj ? `+ Add Alt Over ${altObj.line} (${altOddsText}) to Slip` : `+ Add Opening Over ${mainLine ?? '—'} (${oddsText}) to Slip`}\n"],

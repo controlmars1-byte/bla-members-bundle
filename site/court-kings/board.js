@@ -1929,7 +1929,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
         <div class="cks-breakdown-slip-row">
           <button type="button" class="cks-btn cks-btn-sm ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(selected.id)}" data-line-mode="${activeLineMode}">
-            ${inList ? (activeLineMode === 'alt' && altObj ? `<span class="cks-gfx-word">✓ Alt Over</span> ${altObj.line} <span class="cks-gfx-word">in Slip</span>` : '<span class="cks-gfx-word">✓ In Slip</span>') : activeLineMode === 'alt' && altObj ? `<span class="cks-gfx-word">+ Add Alt Over</span> ${altObj.line} (${altOddsText}) <span class="cks-gfx-word">to Slip</span>` : isBeginner ? '<span class="cks-gfx-word">Save Player</span>' : '<span class="cks-gfx-word">+ Add to Slip</span>'}
+            ${inList ? (activeLineMode === 'alt' && altObj ? `<span class="cks-gfx-word">✓ Alt Over</span> ${altObj.line} <span class="cks-gfx-word">in Slip</span>` : '<span class="cks-gfx-word">✓ In Slip</span>') : activeLineMode === 'alt' && altObj ? '<span class="cks-gfx-word">+ Add Alt to Slip</span>' : isBeginner ? '<span class="cks-gfx-word">Save Player</span>' : '<span class="cks-gfx-word">+ Add to Slip</span>'}
           </button>
         </div>
         <div class="cks-drawer-hero-pills" aria-label="Quick matchup highlights">
