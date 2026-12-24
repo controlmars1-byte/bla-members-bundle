@@ -5,7 +5,7 @@ import { breakdownScorePresentation, propIndicatorTone } from './breakdown-style
 import { austinPropsPortraitFor } from './austin-props-portrait.mjs';
 import { curryPropsPortraitFor } from './curry-props-portrait.mjs';
 import { jokicPropsPortraitFor } from './jokic-props-portrait.mjs';
-import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-4';
+import { queenPicks, queenResearchLabel, genuineQueenAlt, proAltRowHtml, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-7';
 // COURT KINGZ — Dual-Mode (Beginner & Pro) Interactive Statistical Prop Board, 3D Cards & Universal Tray
 // Shares ONE verified statistical calculation engine (scoring.mjs + player-stats.mjs) across both modes.
 import {
@@ -1041,8 +1041,18 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   // Queen shows the genuine alternate quote in both modes. Otherwise only Pro with Alt Lines on does.
   function rowAltLine(r) {
     if (guestVisitor()) return '';
-    if (state.queenSignal) return queenResearchLabel(r);
-    return proAltLinesOn() ? queenResearchLabel(r, 'Alt Line') : '';
+    if (state.mode === 'pro') return state.queenSignal || proAltLinesOn() ? proAltRowHtml(r, sourceLogsOf(r), state.queenSignal ? 'Queen Alt Line' : 'Alt Line') : '';
+    return state.queenSignal ? queenResearchLabel(r) : '';
+  }
+  // The slate's own game logs keep the void markers that scoring removes.
+  function sourceLogsOf(r) {
+    return (state.slate.props || []).find(p => p.id === r.id)?.logs || r.logs;
+  }
+  // Pro: the alternate price sits beside the regular one, as "regular – alternate". Same posted prices, nothing calculated.
+  function proOddsHtml(r, regular) {
+    const alt = !guestVisitor() && (state.queenSignal || proAltLinesOn()) && genuineQueenAlt(r) ? formatCardDecimalOdds(r.queenAltLine) : '';
+    if (!alt) return esc(regular);
+    return `<span class="cks-sr-only">Regular line price </span>${esc(regular)} – <span class="cks-sr-only">alternate Over ${esc(r.queenAltLine.line)} price </span>${esc(alt)}`;
   }
 
   function setFilterFlag(key, nextVal) {
@@ -1166,7 +1176,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const visibleRanked = proAltLinesOn() && !state.queenSignal ? ranked : ranked.filter(r => !isAltListRow(r));
 
     if (state.queenSignal) {
-      const picks = queenPicks(visibleRanked, { stats: state.statsData, postedRows: state.slate.props, includePace: state.includePace,
+      const picks = queenPicks(visibleRanked, { postedRows: state.slate.props, includePace: state.includePace,
         slateStale: Boolean(state.slate?.stale), nowMs: ds.now.getTime() });
       ds.signalIds = new Set(picks.map(r => r.id));
       return { ranked: picks, diagnostics, ds };
@@ -3379,15 +3389,15 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <div>
               <div class="cks-player-name">
                 <span>${`<button type="button" class="cks-pro-name-link" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button>`}</span>
+                ${r.isPinnedTopGroup ? `<span class="cks-top-pin-tag cks-elite-stamp" role="img" aria-label="Elite Props" title="Elite Props: ${esc((r.topGroup?.passedChecks || []).join(' + '))}"></span>` : ''}
                 <small class="cks-neu">${esc(teamCityName(r.team))}</small>
-                ${r.isPinnedTopGroup ? `<span class="cks-top-pin-tag" title="${esc((r.topGroup?.passedChecks || []).join(' + '))}">${CK_CROWN_SVG} Elite Props</span>` : ''}
                 ${r.questionable ? '<span class="cks-q-badge">Q</span>' : ''}
                 ${r.coinEligible ? '<span class="cks-coin-tag">Coins</span>' : ''}
               </div>
               <div class="cks-prop-line">
                 <span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'U' : 'O'}</span>
                 ${r.line} ${esc(r.marketLabel)}
-                ${priceLabel ? ` · <b>${esc(priceLabel)}</b>` : ''}
+                ${priceLabel ? ` · <b>${proOddsHtml(r, priceLabel)}</b>` : ''}
               </div>
               ${rowAltLine(r)}
               ${rowContextHtml}
@@ -3443,7 +3453,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               </div>
               <div class="cks-prop-line">
                 <span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'Under' : 'Over'} ${r.line}</span>
-                ${esc(r.marketLabel)} · <b>${esc(priceLabel)}</b>
+                ${esc(r.marketLabel)} · <b>${proOddsHtml(r, priceLabel)}</b>
               </div>
               ${rowAltLine(r)}
               ${rowContextHtml}

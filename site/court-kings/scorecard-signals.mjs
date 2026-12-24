@@ -37,7 +37,7 @@ export function selectStatLeaderSignal(rows, players, options, market) {
   const requiredMarket = SIGNAL_MARKET_BY_STAT[statCode];
   if (!requiredMarket) return [];
   const elite = partitionPregameTopGroup(rows, { ...options, pinByDefault: false }).pinned;
-  // Per-game season rank, from the same lists Queen uses: rebounds top 30, steals top 10, blocks top 15 who are also top 30 rebounders.
+  // Per-game season rank, from the shared season lists: rebounds top 30, steals top 10, blocks top 15 who are also top 30 rebounders.
   const leaders = queenLeaders({ status: 'fresh', players }).get(requiredMarket) || new Set();
   const best = new Map();
   for (const row of elite) {
@@ -139,7 +139,6 @@ export function evaluatePreTipSignalSets({
 
   const hasVerifiedAltLines = overRanked.some(r => r?.queenAltLine && Number.isFinite(r.queenAltLine.line));
   const queens = queenPicks(overRanked, {
-    stats: statsData,
     postedRows: activeProps,
     includePace: true,
     slateStale: false,

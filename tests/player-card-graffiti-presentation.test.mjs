@@ -18,6 +18,18 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // Pro rows: alternate price, L5 and L10, Elite Props stamp; Queen has no rank check (25 Dec 2026).
+  for (const [next, prior] of [
+    ["import { queenPicks, queenResearchLabel, genuineQueenAlt, proAltRowHtml, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-7';\n", "import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-4';\n"],
+    ["    if (state.mode === 'pro') return state.queenSignal || proAltLinesOn() ? proAltRowHtml(r, sourceLogsOf(r), state.queenSignal ? 'Queen Alt Line' : 'Alt Line') : '';\n    return state.queenSignal ? queenResearchLabel(r) : '';\n  }\n  // The slate's own game logs keep the void markers that scoring removes.\n  function sourceLogsOf(r) {\n    return (state.slate.props || []).find(p => p.id === r.id)?.logs || r.logs;\n  }\n  // Pro: the alternate price sits beside the regular one, as \"regular – alternate\". Same posted prices, nothing calculated.\n  function proOddsHtml(r, regular) {\n    const alt = !guestVisitor() && (state.queenSignal || proAltLinesOn()) && genuineQueenAlt(r) ? formatCardDecimalOdds(r.queenAltLine) : '';\n    if (!alt) return esc(regular);\n    return `<span class=\"cks-sr-only\">Regular line price </span>${esc(regular)} – <span class=\"cks-sr-only\">alternate Over ${esc(r.queenAltLine.line)} price </span>${esc(alt)}`;\n", "    if (state.queenSignal) return queenResearchLabel(r);\n    return proAltLinesOn() ? queenResearchLabel(r, 'Alt Line') : '';\n"],
+    ["      const picks = queenPicks(visibleRanked, { postedRows: state.slate.props, includePace: state.includePace,\n", "      const picks = queenPicks(visibleRanked, { stats: state.statsData, postedRows: state.slate.props, includePace: state.includePace,\n"],
+    ["                ${r.isPinnedTopGroup ? `<span class=\"cks-top-pin-tag cks-elite-stamp\" role=\"img\" aria-label=\"Elite Props\" title=\"Elite Props: ${esc((r.topGroup?.passedChecks || []).join(' + '))}\"></span>` : ''}\n                <small class=\"cks-neu\">${esc(teamCityName(r.team))}</small>\n", "                <small class=\"cks-neu\">${esc(teamCityName(r.team))}</small>\n                ${r.isPinnedTopGroup ? `<span class=\"cks-top-pin-tag\" title=\"${esc((r.topGroup?.passedChecks || []).join(' + '))}\">${CK_CROWN_SVG} Elite Props</span>` : ''}\n"],
+    ["                ${priceLabel ? ` · <b>${proOddsHtml(r, priceLabel)}</b>` : ''}\n", "                ${priceLabel ? ` · <b>${esc(priceLabel)}</b>` : ''}\n"],
+    ["                ${esc(r.marketLabel)} · <b>${proOddsHtml(r, priceLabel)}</b>\n", "                ${esc(r.marketLabel)} · <b>${esc(priceLabel)}</b>\n"],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'approved Pro row edit must occur once: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Season presets; desktop Beginner card stats moved into Player Details (25 Dec 2026).
   for (const [next, prior] of [
     ["import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-4';\n", "import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-3';\n"],
