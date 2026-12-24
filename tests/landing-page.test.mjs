@@ -119,10 +119,10 @@ function assertLanding(html) {
   assert.doesNotMatch(html, /\$549/);
 }
 
-test("the full page with sign-in and plans is served at /signup and /sign-in", async () => {
+test("the full page with sign-in and plans is served at /signup, and /sign-in is the short street page", async () => {
   const s = await startServer();
   try {
-    for (const path of ["/signup", "/sign-in"]) {
+    for (const path of ["/signup"]) {
       const res = await fetch(s.origin + path);
       const html = await res.text();
       assert.equal(res.status, 200, path);
@@ -141,10 +141,9 @@ test("the full page with sign-in and plans is served at /signup and /sign-in", a
     const login = await fetch(s.origin + "/sign-in", { redirect: "manual" });
     const loginHtml = await login.text();
     assert.equal(login.status, 200);
-    assert.match(loginHtml, /foundations\/accounts\.js/);
-    assert.match(loginHtml, /id="account"/);
-    assert.match(loginHtml, /id="membership"/);
-    assert.match(loginHtml, /Choose Your Control Mode/);
+    assert.match(loginHtml, /Every Court Has A King/);
+    assert.match(loginHtml, /href="\/signup"/);
+    for (const art of ["/sign-in.css", "/art/sign-in/street-court.webp", "/art/sign-in/street-court-mobile.webp"]) assert.equal((await fetch(s.origin + art)).status, 200, art);
 
     const signup = await fetch(s.origin + "/signup", { redirect: "manual" });
     const signupHtml = await signup.text();

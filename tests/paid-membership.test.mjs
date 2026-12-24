@@ -186,11 +186,10 @@ test("public membership API and checkout redirects use the three live Whop plans
     assertNoOldPrices(landing, "served landing");
 
     const signIn = await (await fetch(s.origin + "/sign-in")).text();
-    assert.match(signIn, /foundations\/accounts\.js/);
-    assert.match(signIn, /\/membership\.js/);
-    assert.match(signIn, /id="account"/);
-    assert.match(signIn, /Choose Your Control Mode/);
+    assert.match(signIn, /href="\/signup"/);
     const signup = await (await fetch(s.origin + "/signup")).text();
+    assert.match(signup, /\/membership\.js/);
+    assert.match(signup, /Choose Your Control Mode/);
     assert.match(signup, /id="account"/);
     assert.match(signup, /foundations\/accounts\.js/);
   } finally {
