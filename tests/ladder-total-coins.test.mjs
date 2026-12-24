@@ -81,7 +81,7 @@ test("only the original court heading, one nested balance and the primary profil
   assert.match(html, /<header class="ck-page-nav\b[\s\S]*?<a class="ck-profile-chip" href="\/profile" data-signed-in hidden data-profile-chip/);
   assert.equal((html.match(/ hidden data-profile-chip>/g) || []).length, 1);
   assert.match(html, /id="ladder-canvas"/);
-  assert.match(html, /AI Tiffany Rocket Ladder Props/);
+  assert.match(html, /AI LADDER CHALLENGE PROPS/);
   assert.match(html, /id="hud-main-mult"/);
 });
 
@@ -207,7 +207,7 @@ test("a signed-in member who starts with 500 coins has a 500 account bankroll, n
     assert.doesNotMatch(page, /7,220/);
     assert.doesNotMatch(page, /7220/);
     assert.match(page, /id="header-balance"/);
-    assert.match(page, /AI Tiffany Rocket Ladder Props/);
+    assert.match(page, /AI LADDER CHALLENGE PROPS/);
   } finally {
     await s.stop();
   }
