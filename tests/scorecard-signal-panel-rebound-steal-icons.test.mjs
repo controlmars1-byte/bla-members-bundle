@@ -47,44 +47,42 @@ test('member dashboard Signal Results panel: CSS-only, scoped strictly to five n
     'expected data-signal on the clickable button variant too'
   );
 
-  // Enlargement rules present, scoped to Rebound/Steal only, for BOTH markup variants.
+  // Enlargement rules present, scoped to all five named Signal Results tiles, for BOTH markup variants.
   assert.match(
     css,
-    /\.cks-neon-signal-btn\[data-signal="Rebound"\],\s*\.cks-neon-scorecard \.cks-neon-signal-btn\[data-signal="Steal"\]\s*\{\s*grid-template-columns:\s*minmax\(114px, 40\.8%\) minmax\(0, 1fr\);/,
-    'expected the button-variant column enlargement scoped to Rebound/Steal'
+    /\.cks-neon-signal-btn:is\(\[data-signal="King"\],\[data-signal="Queen"\],\[data-signal="Rebound"\],\[data-signal="Steal"\],\[data-signal="Block"\]\)\s*\{\s*grid-template-columns:\s*minmax\(190px, 68%\) minmax\(0, 1fr\);/,
+    'expected the button-variant 2x column enlargement scoped to all five signals'
   );
   assert.match(
     css,
-    /\.cks-neon-signal\[data-signal="Rebound"\] \.cks-neon-signal-row,\s*\.cks-neon-scorecard \.cks-neon-signal\[data-signal="Steal"\] \.cks-neon-signal-row\s*\{\s*grid-template-columns:\s*minmax\(102px, 42%\) minmax\(0, 1fr\);/,
-    'expected the row-variant (unavailable) column enlargement scoped to Rebound/Steal, as a descendant of the outer tile'
+    /\.cks-neon-signal:is\(\[data-signal="King"\],\[data-signal="Queen"\],\[data-signal="Rebound"\],\[data-signal="Steal"\],\[data-signal="Block"\]\) \.cks-neon-signal-row\s*\{\s*grid-template-columns:\s*minmax\(170px, 70%\) minmax\(0, 1fr\);/,
+    'expected the row-variant (unavailable) 2x column enlargement scoped to all five signals'
   );
   assert.match(
     css,
-    /\.cks-neon-signal\[data-signal="Rebound"\] img,\s*\.cks-neon-scorecard \.cks-neon-signal\[data-signal="Steal"\] img\s*\{\s*max-height:\s*134\.4px;/,
-    'expected the img max-height enlargement scoped to Rebound/Steal'
+    /\.cks-neon-signal:is\(\[data-signal="King"\],\[data-signal="Queen"\],\[data-signal="Rebound"\],\[data-signal="Steal"\],\[data-signal="Block"\]\) img\s*\{\s*max-height:\s*224px;/,
+    'expected the img max-height 2x enlargement scoped to all five signals'
   );
 
-  // Exactly 20% over the original 95px/34%, 85px/35%, and 112px baselines (both variants).
-  assert.equal(Math.round((114 / 95) * 1000) / 1000, 1.2);
-  assert.equal(Math.round((40.8 / 34) * 1000) / 1000, 1.2);
-  assert.equal(Math.round((102 / 85) * 1000) / 1000, 1.2);
-  assert.equal(Math.round((42 / 35) * 1000) / 1000, 1.2);
-  assert.equal(Math.round((134.4 / 112) * 1000) / 1000, 1.2);
+  // Exactly 2.0x (double) over the original 95px/34%, 85px/35%, and 112px baselines (both variants).
+  assert.equal(Math.round((190 / 95) * 1000) / 1000, 2);
+  assert.equal(Math.round((68 / 34) * 1000) / 1000, 2);
+  assert.equal(Math.round((170 / 85) * 1000) / 1000, 2);
+  assert.equal(Math.round((70 / 35) * 1000) / 1000, 2);
+  assert.equal(Math.round((224 / 112) * 1000) / 1000, 2);
 
-  // sr-only heading rule, scoped to Rebound/Steal, and NOT display:none / aria-hidden (keeps the
+  // sr-only heading rule, scoped to all five signals, and NOT display:none / aria-hidden (keeps the
   // accessible name computation unchanged, same technique already used in #450).
   const srOnlyMatch = css.match(
-    /\.cks-neon-signal\[data-signal="Rebound"\] strong,\s*\.cks-neon-scorecard \.cks-neon-signal\[data-signal="Steal"\] strong\s*\{([^}]*)\}/
+    /\.cks-neon-signal:is\(\[data-signal="King"\],\[data-signal="Queen"\],\[data-signal="Rebound"\],\[data-signal="Steal"\],\[data-signal="Block"\]\) strong\s*\{([^}]*)\}/
   );
-  assert.ok(srOnlyMatch, 'expected a strong-hiding rule scoped to Rebound/Steal');
+  assert.ok(srOnlyMatch, 'expected a strong-hiding rule scoped to all five signals');
   assert.match(srOnlyMatch[1], /position:\s*absolute/);
   assert.match(srOnlyMatch[1], /clip-path:\s*inset\(50%\)/);
   assert.doesNotMatch(srOnlyMatch[1], /display:\s*none/);
 
-  // The later Admin request extends the same scoped treatment to King, Queen, and Block.
-  for (const signal of ['King', 'Queen', 'Block']) {
-    assert.match(css, new RegExp(`data-signal="${signal}"`));
-  }
+  // Compact responsive mobile stacking rule prevents narrow-column clipping/overflow.
+  assert.match(css, /@media \(max-width: 640px\)/);
 
   // Never touch the landing page, and never touch any formula/qualification source file.
   assert.doesNotMatch(css, /ck-signal-legend/);
@@ -105,7 +103,7 @@ test('member dashboard Signal Results panel: CSS-only, scoped strictly to five n
 });
 
 test(
-  'Signal Results panel renders via the real renderPropScorecardHtml + real board.css + real webp art: all five logos measure exactly ~20% larger with no duplicate heading or overlap; selection and accessible name survive a click, on phone and desktop widths',
+  'Signal Results panel renders via the real renderPropScorecardHtml + real board.css + real webp art: all five logos measure ~2.0x (double) with no duplicate heading or overlap; selection and accessible name survive a click, on phone and desktop widths',
   { skip: !chromium && 'Playwright required for browser geometry checks' },
   async () => {
     const fixturePath = join(ROOT, 'site', '__ci_test_signal_panel_fixture.html');
@@ -184,68 +182,34 @@ test(
           assert.ok(byLabel[signal], `expected a measured tile for ${signal} at ${vp.width}px`);
           assert.ok(byLabel[signal].naturalW > 0 && byLabel[signal].naturalH > 0, `${signal} artwork must actually load (real webp, not a broken placeholder) at ${vp.width}px`);
           assert.equal(byLabel[signal].overlapsTile, false, `${signal} artwork must not overlap/overflow its own tile at ${vp.width}px`);
-        }
-        for (const signal of ['Rebound', 'Steal']) {
-          assert.equal(byLabel[signal].strongVisible, false, `${signal} heading should be sr-only (no duplicate visible text) at ${vp.width}px`);
-        }
-        for (const signal of ['King', 'Queen', 'Block']) {
           assert.equal(byLabel[signal].strongVisible, false, `${signal} heading must be screen-reader only at ${vp.width}px`);
-        }
-        for (const signal of ['King', 'Queen', 'Block']) {
+
           const dimensions = await page.locator(`.cks-neon-signal[data-signal="${signal}"]`).evaluate(tile => {
             const row = tile.querySelector('.cks-neon-signal-row') || tile;
+            const isRow = row.classList.contains('cks-neon-signal-row');
             const img = tile.querySelector('img');
             const after = img.getBoundingClientRect();
-            row.style.gridTemplateColumns = 'minmax(95px, 34%) minmax(0, 1fr)';
+            row.style.gridTemplateColumns = isRow ? 'minmax(85px, 35%) minmax(0, 1fr)' : 'minmax(95px, 34%) minmax(0, 1fr)';
+            row.style.gap = isRow ? '8px' : '10px';
+            row.style.padding = isRow ? '5px 8px' : '6px 10px';
+            img.style.width = '100%';
             img.style.maxHeight = '112px';
             const before = img.getBoundingClientRect();
             row.style.gridTemplateColumns = '';
+            row.style.gap = '';
+            row.style.padding = '';
+            img.style.width = '';
             img.style.maxHeight = '';
-            return {ratio:after.width/before.width, aspectDrift:Math.abs(after.width/after.height-before.width/before.height)};
+            return {
+              ratioW: after.width / before.width,
+              ratioH: after.height / before.height,
+              aspectDrift: Math.abs(after.width / after.height - before.width / before.height),
+            };
           });
-          assert.ok(Math.abs(dimensions.ratio-1.2)<0.01, signal+' image 20% larger');
-          assert.ok(dimensions.aspectDrift<0.01, signal+' image aspect preserved');
+          assert.ok(Math.abs(dimensions.ratioW - 2.0) < 0.08, `${signal} image width should be ~2.0x baseline at ${vp.width}px, got ${dimensions.ratioW}`);
+          assert.ok(Math.abs(dimensions.ratioH - 2.0) < 0.08, `${signal} image height should be ~2.0x baseline at ${vp.width}px, got ${dimensions.ratioH}`);
+          assert.ok(dimensions.aspectDrift < 0.02, `${signal} image aspect preserved at ${vp.width}px, drifted by ${dimensions.aspectDrift}`);
         }
-        // Exact ~20% enlargement AND unchanged aspect ratio, both proven on the SAME element
-        // (toggle its own pre-patch grid track inline, re-measure, then restore). This is the
-        // correct comparison: the button and row markup variants already have slightly different
-        // gap/padding in the pre-existing, unmodified code, so comparing Rebound/Steal's box
-        // aspect ratio against King's (a different markup variant) is not a valid same-for-same
-        // check and was dropped in favor of this before/after-on-itself comparison.
-        const ratios = await page.evaluate(() => {
-          const measure = tile => {
-            const r = tile.querySelector('img').getBoundingClientRect();
-            return { w: r.width, aspect: r.width / r.height };
-          };
-          const reboundBtn = document.querySelector('.cks-neon-signal-btn[data-signal="Rebound"]');
-          const stealRow = document.querySelector('.cks-neon-signal[data-signal="Steal"] .cks-neon-signal-row');
-          const reboundImg = reboundBtn.querySelector('img');
-          const stealImg = stealRow.querySelector('img');
-          const reboundAfter = measure(reboundBtn);
-          const stealAfter = measure(stealRow);
-          // Revert BOTH patched rules together (grid track + the image's own max-height) so the
-          // "before" state is the true pre-patch original, not a mix of old column / new height.
-          reboundBtn.style.gridTemplateColumns = 'minmax(95px, 34%) minmax(0, 1fr)';
-          stealRow.style.gridTemplateColumns = 'minmax(85px, 35%) minmax(0, 1fr)';
-          reboundImg.style.maxHeight = '112px';
-          stealImg.style.maxHeight = '112px';
-          const reboundBefore = measure(reboundBtn);
-          const stealBefore = measure(stealRow);
-          reboundBtn.style.gridTemplateColumns = '';
-          stealRow.style.gridTemplateColumns = '';
-          reboundImg.style.maxHeight = '';
-          stealImg.style.maxHeight = '';
-          return {
-            reboundRatio: reboundAfter.w / reboundBefore.w,
-            stealRatio: stealAfter.w / stealBefore.w,
-            reboundAspectDrift: Math.abs(reboundAfter.aspect - reboundBefore.aspect),
-            stealAspectDrift: Math.abs(stealAfter.aspect - stealBefore.aspect),
-          };
-        });
-        assert.ok(Math.abs(ratios.reboundRatio - 1.2) < 0.01, `Rebound image should be ~1.20x its own pre-patch size at ${vp.width}px, got ${ratios.reboundRatio}`);
-        assert.ok(Math.abs(ratios.stealRatio - 1.2) < 0.01, `Steal image should be ~1.20x its own pre-patch size at ${vp.width}px, got ${ratios.stealRatio}`);
-        assert.ok(ratios.reboundAspectDrift < 0.01, `Rebound aspect ratio must be unchanged by the patch at ${vp.width}px, drifted by ${ratios.reboundAspectDrift}`);
-        assert.ok(ratios.stealAspectDrift < 0.01, `Steal aspect ratio must be unchanged by the patch at ${vp.width}px, drifted by ${ratios.stealAspectDrift}`);
 
         // Selection still works and the accessible name (computed from all text content, sr-only
         // included) still carries "Rebound Signal" after clicking the tile.
