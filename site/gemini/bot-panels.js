@@ -3,7 +3,7 @@ import { HISTORY_MAX, latest, memberLadder, memberPro, tally, tiffanyLadder } fr
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const LABEL = { hit: '✓ Hit', miss: '✕ Miss', pending: '◷ Pending', void: '– Void', unavailable: '? No result' };
-const state = { follow: 'own', tiffany: null, member: null, byHand: [], signedIn: false, memberError: '', nextLevel: null };
+const state = { follow: 'own', tiffany: null, member: null, byHand: [], signedIn: false, memberError: '', nextLevel: null, reference: null };
 
 // Read-only by design: these panels have no way to send anything to the server.
 async function read(path) {
@@ -28,6 +28,20 @@ function cards(slips, mark) {
   if (hidden) out.push(el('p', 'small', `Showing the latest ${HISTORY_MAX} of ${finished} results. The hit rate counts all of them.`));
   return out;
 }
+// A pick the site published before the game that the official ladder has not recorded. Shown with its box score,
+// kept out of every total above it.
+function referenceCard(r) {
+  const a = el('article', 'slip is-reference'), head = el('div', 'slip-head');
+  head.dataset.reference = 'day-7';
+  head.append(el('span', 'step', `Level ${r.day}, published reference`), el('span', 'badge', 'Target missed'));
+  const legs = el('ul');
+  for (const l of r.legs) { const li = el('li', '', `${l.player} ${l.line} ${l.market}`); li.append(el('span', l.reached ? 'leg hit' : 'leg miss', `${l.reached ? '✓ Hit' : '✕ Miss'}: scored ${l.scored}, needed ${l.need}`)); legs.append(li); }
+  a.append(head, legs, el('p', 'meta', [niceDay(r.date), r.game, `Single prices ${r.legs.map(l => l.odds.toFixed(2)).join(' and ')}, no combined odds`].join(' · ')), el('p', 'why', r.summary), el('p', 'meta', r.status));
+  const d = el('details'), links = el('p');
+  r.sources.forEach((s, i) => { const link = el('a', '', s.label); link.href = s.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; if (i) links.append(' · '); links.append(link); });
+  d.append(el('summary', '', 'Result notes'), el('p', '', `${r.final}. ${r.note}`), links); a.append(d);
+  return a;
+}
 function group(kind, slips, emptyText, mark) {
   const g = el('section', 'group'), h = el('h3'), img = el('img');
   img.src = `/art/bot/${kind === 'ladder' ? 'ladder' : 'pro-bettor'}.webp`; img.alt = kind === 'ladder' ? 'Ladder' : 'Pro Bettor';
@@ -48,8 +62,10 @@ function signIn(text) { const box = el('div', 'guest'), a = el('a', 'cta', 'Sign
 function paint() {
   if (state.tiffany) {
     score($('score-tiffany'), state.tiffany);
+    if (state.reference) $('score-tiffany').append(el('p', 'small', 'Day 7 is not counted here: its published reference missed by one point, and the official ladder has not recorded it yet.'));
     const ladder = group('ladder', state.tiffany.filter(s => s.kind === 'ladder'), 'No Ladder picks yet.', true);
-    if (state.nextLevel) ladder.querySelector('h3').after(el('p', 'next', `Level ${state.nextLevel}: next pick not published yet.`));
+    if (state.reference) ladder.querySelector('h3').after(referenceCard(state.reference));
+    else if (state.nextLevel) ladder.querySelector('h3').after(el('p', 'next', `Level ${state.nextLevel}: next pick not published yet.`));
     $('list-tiffany').replaceChildren(ladder, group('pro', [], 'Tiffany has no published Pro Bettor results yet.', true));
   }
   if (state.signedIn && state.member) {
@@ -82,6 +98,7 @@ async function loadTiffany() {
     if (d.locked === true) { state.tiffany = null; $('list-tiffany').replaceChildren(signIn("Tiffany's picks and results are for signed-in members.")); return; }
     state.tiffany = tiffanyLadder(d);
     const next = (d.pendingPicks || []).find(p => p.placeholder || !p.legs?.length); state.nextLevel = next ? next.day : null;
+    const seven = window.CKDaySeven; state.reference = seven?.awaiting(d) ? seven.daySeven : null;
   } catch { $('list-tiffany').replaceChildren(el('p', 'empty', "Tiffany's picks can't be loaded right now. Refresh to try again.")); }
 }
 async function loadMember() {
