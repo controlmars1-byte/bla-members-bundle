@@ -73,6 +73,8 @@
   let held = {};
   let ownLook = {}; // this device's colour theme where it differs from the account's: stays on each side as it is
   let accountKnown = false;
+  let tracking = false;
+  const early = new Set(); // changed by the page while the account was still loading
   const fitsAccount = ([k, v]) => k.length <= 180 && v.length <= 65536; // the server's own limits
   window.CKDeviceImport = {
     // { ready, count: can be added, tooBig: can only stay on this device }
@@ -126,15 +128,31 @@
     look();
   }
 
+  // Changes this member made while signed in that have not reached the account yet, by name only. If the page closes first,
+  // the next page finishes exactly those. Anything else on the device keeps waiting for the member's own choice.
+  const UNSAVED = "ck.accounts.unsaved.v1";
+  function readUnsaved() {
+    try { const u = JSON.parse(sessionStorage.getItem(UNSAVED) || "null"); return u && session && u.user === session.id && Array.isArray(u.keys) ? u.keys : []; } catch (e) { return []; }
+  }
+  function writeUnsaved(keys) {
+    try { if (keys.length) sessionStorage.setItem(UNSAVED, JSON.stringify({ user: session.id, keys })); else sessionStorage.removeItem(UNSAVED); } catch (e) {}
+  }
+  function noteUnsaved(key) {
+    if (!session || applying || typeof key !== "string" || !STATE_PREFIX.test(key) || SKIP_KEY.test(key)) return;
+    const keys = readUnsaved(); if (!keys.includes(key)) writeUnsaved([...keys, key]);
+  }
+
   async function saveState(keepalive) {
     if (!session || applying) return;
     const state = collectState();
     for (const kept of [held, ownLook]) for (const [k, v] of Object.entries(kept)) { if (state[k] === v) delete state[k]; else delete kept[k]; }
-    await cookieJson("/api/account/state", "PUT", { state }, keepalive);
+    const sending = new Map(readUnsaved().map((k) => [k, state[k]]));
+    const done = await cookieJson("/api/account/state", "PUT", { state }, keepalive);
+    if (done.ok) writeUnsaved(readUnsaved().filter((k) => !sending.has(k) || (localStorage.getItem(k) ?? undefined) !== sending.get(k)));
   }
 
   function scheduleSave(immediateKey) {
-    if (!session || applying) return;
+    if (!session || applying || !accountKnown) return;
     clearTimeout(saveTimer);
     if (immediateKey && KEEP_LOCAL_THEME.has(immediateKey)) {
       saveState(true).catch(() => {});
@@ -149,8 +167,11 @@
     const setItem = proto.setItem;
     const removeItem = proto.removeItem;
     proto.setItem = function (key, value) {
+      const was = this === localStorage ? this.getItem(key) : null;
       setItem.call(this, key, value);
-      if (this === localStorage) scheduleSave(key);
+      if (this !== localStorage) return;
+      if (was !== String(value)) { if (tracking) noteUnsaved(key); else if (!applying) early.add(String(key)); }
+      scheduleSave(key);
     };
     proto.removeItem = function (key) {
       removeItem.call(this, key);
@@ -313,14 +334,20 @@
   async function afterAuth() {
     const local = readSnap();
     const got = await cookieJson("/api/account/state").catch(() => ({ ok: false }));
-    accountKnown = got.ok;
     const server = got.ok ? got.json.state || {} : {};
-    if (got.ok) applyState(server, true);
+    const changed = [...new Set([...readUnsaved(), ...[...early].filter((k) => STATE_PREFIX.test(k) && !SKIP_KEY.test(k) && localStorage.getItem(k) !== local[k])])].filter((k) => localStorage.getItem(k) !== null);
+    const unfinished = got.ok ? changed : [];
+    if (changed.length) writeUnsaved(changed); // kept by name even when the account could not be read this time
+    tracking = true;
+    if (got.ok) applyState(Object.fromEntries(Object.entries(server).filter(([k]) => !unfinished.includes(k))), true);
     // No pop-up and no upload here. If the account could not be read, everything on the device is left alone.
     held = got.ok ? missingLocalKeys(server, local) : { ...local };
+    for (const k of unfinished) delete held[k];
     ownLook = Object.fromEntries(Object.entries(local).filter(([k, v]) => KEEP_LOCAL_THEME.has(k) && k in server && server[k] !== v));
     if (got.ok && !Object.keys(held).length) { try { sessionStorage.removeItem(LOCAL_SNAP); } catch (e) {} }
-    hookStorage();
+    for (const k of unfinished) delete ownLook[k];
+    accountKnown = got.ok;
+    if (unfinished.length) scheduleSave();
     watchSettings();
   }
 
@@ -349,6 +376,7 @@
     gateHeaderBell(false);
     ensureUi();
     snapshotLocal();
+    hookStorage();
     watchLogout();
     const sess = await cookieJson("/api/session");
     const path = location.pathname.replace(/\/+$/, "") || "/";

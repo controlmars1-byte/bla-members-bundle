@@ -54,7 +54,14 @@ for (const width of [390, 1440]) test(`device items wait quietly until the membe
     await page.evaluate(() => localStorage.setItem('ck.new.setting', '1')); await page.waitForTimeout(700);
     assert.equal(writes.length, 1); assert.deepEqual([writes[0][1], writes[0][2].state['ck.new.setting'], 'bla.bets.v1' in writes[0][2].state, 'ck.big' in writes[0][2].state], ['/api/account/state', '1', false, false]);
 
-    broken = true; await settle('/hub2'); assert.equal(await page.locator('[data-device-import]').count(), 0, 'account unreadable: no offer'); assert.equal(writes.length, 1); assert.deepEqual(await device(), before); broken = false;
+    // Changed, then left the page before the half-second save: the next page finishes that one change and nothing else.
+    await page.evaluate(() => { localStorage.setItem('ck.left.early', 'yes'); location.href = '/hub'; }); await page.waitForTimeout(1500);
+    assert.equal(account['ck.left.early'], 'yes'); assert.ok(!('bla.bets.v1' in account) && !('ck.big' in account)); assert.deepEqual(await device(), before);
+    writes.length = 1; await settle('/hub'); assert.equal(writes.length, 1, 'finished once, then quiet');
+
+    broken = true; await settle('/hub2'); assert.equal(await page.locator('[data-device-import]').count(), 0, 'account unreadable: no offer'); assert.equal(writes.length, 1); assert.deepEqual(await device(), before);
+    await page.evaluate(() => localStorage.setItem('ck.while.down', '1')); await page.waitForTimeout(700); assert.equal(writes.length, 1); broken = false;
+    await settle('/hub'); assert.equal(account['ck.while.down'], '1', 'saved once the account can be read again'); assert.ok(!('bla.bets.v1' in account)); writes.length = 1;
 
     // The member's own choice, in Settings.
     await settle('/hub2'); const box = page.locator('[data-device-import]'); await box.waitFor();
