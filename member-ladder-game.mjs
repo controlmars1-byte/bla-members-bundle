@@ -9,18 +9,20 @@ export function copyWindow(games, now) {
   const locked = +now >= tip || today.some(g => g.status !== 1);
   return {locked,reason:locked?'Locked until tomorrow':null,tip:new Date(tip).toISOString()};
 }
+// One published prop as a priced leg. The price, line and game always come from the current slate, never the browser.
+export function slateLeg(id, props, games, now, marketOf) {
+  const matches=props.filter(p=>p.id===id && p.coinEligible===true && !p.stale && !p.oddsStale);
+  if(matches.length!==1) fail('Choose a current Coins-ready prop');
+  const p=matches[0], tip=Date.parse(p.tipISO), market=marketOf(p.bltMarket || p.market);
+  const events=games.filter(g=>g.away===p.away && g.home===p.home && Date.parse(g.tipUTC)===tip && /^\d{10}$/.test(g.gameId));
+  if(events.length!==1 || events[0].status!==1 || !(tip>+now)) fail('Game unavailable or past tip-off');
+  if (!market || !['under','over'].includes(p.side) || !p.player || !Number.isFinite(p.decimalOdds) || p.decimalOdds<=1 || !Number.isFinite(p.line) || p.line<0) fail('Missing verified price or line');
+  return {id, gameId:events[0].gameId, tipUTC:events[0].tipUTC, player:p.player,market,side:p.side,lineNum:p.line,odds:p.decimalOdds};
+}
 export function lockPick(run, ids, props, games, now, marketOf, shared=false) {
   if (!run || run.finished || run.pick?.status === 'PENDING') fail('No open ladder day');
   if (!Array.isArray(ids) || ids.length < 1 || ids.length > 2 || new Set(ids).size !== ids.length || ids.some(x=>typeof x !== 'string' || x.length>250)) fail('Choose one or two different props');
-  const legs = ids.map(id => {
-    const matches=props.filter(p=>p.id===id && p.coinEligible===true && !p.stale && !p.oddsStale);
-    if(matches.length!==1) fail('Choose a current Coins-ready prop');
-    const p=matches[0], tip=Date.parse(p.tipISO), market=marketOf(p.bltMarket || p.market);
-    const events=games.filter(g=>g.away===p.away && g.home===p.home && Date.parse(g.tipUTC)===tip && /^\d{10}$/.test(g.gameId));
-    if(events.length!==1 || events[0].status!==1 || !(tip>+now)) fail('Game unavailable or past tip-off');
-    if (!market || !['under','over'].includes(p.side) || !p.player || !Number.isFinite(p.decimalOdds) || p.decimalOdds<=1 || !Number.isFinite(p.line) || p.line<0) fail('Missing verified price or line');
-    return {id, gameId:events[0].gameId, tipUTC:events[0].tipUTC, player:p.player,market,side:p.side,lineNum:p.line,odds:p.decimalOdds};
-  });
+  const legs = ids.map(id => slateLeg(id, props, games, now, marketOf));
   const day=dayOf(legs[0].tipUTC);
   if(legs.some(l=>dayOf(l.tipUTC)!==day) || (run.lastPickDay && day<=run.lastPickDay)) fail('One entry per game day');
   if(new Set(legs.map(l=>JSON.stringify([l.gameId,l.player,l.market]))).size!==legs.length) fail('Choose different player markets');
