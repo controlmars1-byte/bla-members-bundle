@@ -585,3 +585,10 @@ a {
     transition: none;
   }
 }
+
+.ck-latest-hit { box-sizing:border-box; width:min(90%,42rem); margin:1.5rem auto; padding:1.15rem 1.45rem; border:1px solid #567465; border-radius:1rem; background:#10241c; color:#fff; text-align:left; }
+.ck-latest-hit h2 { margin:.25em 0; font-size:clamp(1.35rem,4vw,2rem); }
+.ck-latest-hit p { margin:.4em 0; }
+.ck-latest-hit.ck-verified [data-hit-level] { color:#91ffc3; font-weight:800; }
+.ck-plans { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; padding:.5rem 1rem; }
+.ck-plans a { display:inline-flex;align-items:center; min-height:44px; padding:.1rem .9rem; color:#f3ffe5; border:1px solid #638b72; border-radius:.55rem; }
