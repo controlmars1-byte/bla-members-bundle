@@ -6,7 +6,7 @@ import { saveSlip, normalizeSlipItem } from '../site/court-kings/slip-drawer.js'
 const pick = (o = {}) => normalizeSlipItem({ id: 'p1', player: 'A Player', market: 'pts', marketLabel: 'Points', side: 'over', line: 20.5, game: 'DEN @ LAL', decimalOdds: 1.8, ...o });
 function api(run, failPro) {
   const calls = [];
-  return { calls, get: async () => ({ run }), post: async (path, body) => { calls.push([path, body.action || body.kind, body]); if (failPro && path === 'props/picks') throw new Error('Over your cap'); return {}; } };
+  return { calls, get: async (path) => path === 'account/my-coins' ? { pro: false } : { run }, post: async (path, body) => { calls.push([path, body.action || body.kind, body]); if (failPro && path === 'props/picks') throw new Error('Over your cap'); return {}; } };
 }
 const save = (a, o = {}) => saveSlip({ ...a, items: [pick()], destination: 'ladder', units: 1, startCoins: 50, ...o });
 
@@ -28,6 +28,19 @@ test('Pro really saves, with the real price', async () => {
   assert.equal(a.calls[0][0], 'props/picks');
   assert.equal(a.calls[0][2].odds, 1.8);
   assert.equal(a.calls[0][2].stakeValue, 2);
+});
+test('on the Coins ledger, Pro sends only the prop, and a lost reply is retried with the same key', async () => {
+  const sent = []; let fail = true, next = null;
+  const a = { get: async () => ({ pro: true }), post: async (path, body) => { sent.push([path, body]); if (fail) { fail = false; throw new Error('Network lost'); } return { acknowledgedDebitCoins: 50, balance: 950, nextStake: 47.5, pick: { odds: 1.8 } }; } };
+  await assert.rejects(save(a, { destination: 'pro' }), /Network lost/);
+  const r = await save(a, { destination: 'pro', onStake: (v) => { next = v; } });
+  assert.equal(sent[0][0], 'account/pro-pick');
+  assert.equal(sent[0][1].idempotencyKey, sent[1][1].idempotencyKey);
+  assert.deepEqual(Object.keys(sent[0][1]).sort(), ['id', 'idempotencyKey', 'odds', 'units']);
+  assert.equal(next, 47.5);
+  assert.match(r.message, /50 Coins at 1\.8\. Balance 950/);
+  await save(a, { destination: 'pro' });
+  assert.notEqual(sent[2][1].idempotencyKey, sent[1][1].idempotencyKey);
 });
 test('Pro never saves without a current price or with two picks, and Both then saves nothing', async () => {
   for (const items of [[pick({ decimalOdds: null })], [pick({ oddsStale: true })], [pick(), pick({ player: 'B' })]]) {

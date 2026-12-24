@@ -179,7 +179,7 @@ test("non-members cannot open the prop page, while the ladder board stays public
     assert.match(shell, /\/membership\/checkout\/monthly/);
     assert.match(shell, /\/membership\/checkout\/season/);
     assert.match(shell, /1 day of AI's prop alert/);
-    assert.match(shell, /3 days worth of AI Watching bets/);
+    assert.match(shell, /Renews monthly until cancelled/);
     assert.match(shell, /7 days worth of AI Watching bets/);
     const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
     assert.match(accounts, /Paid Whop members sign in with Whop/);
@@ -203,8 +203,8 @@ test("landing sign-in and signup pages serve the Whop-gated form, block unpaid u
       assert.match(html, /foundations\/accounts\.js/, path);
       assert.match(html, /Choose Your Control Mode/, path);
       assert.match(html, /24-Hour Free Trial \(No Card Required\)/, path);
-      assert.match(html, /A\$9\.99 \/ month/, path);
-      assert.match(html, /A\$99\/year/, path);
+      assert.match(html, /US\$9\.99 \/ month/, path);
+      assert.match(html, /US\$149\/year/, path);
       assert.match(html, /1 day of AI's prop alert/, path);
     }
 
@@ -270,6 +270,8 @@ test("Whop verification accepts active memberships from all three live plans and
       ["trial-member@example.com", "plan_D5sWx7m44aqTI"],
       ["monthly-member@example.com", "plan_eqnD51i2LEK8T"],
       ["season-member@example.com", "plan_gb2hOfVGp2CgH"],
+      ["us-monthly@example.com", "plan_jKZMb0qknNC6N"],
+      ["us-season@example.com", "plan_xMdXNopVjP0Wc"],
       ["legacy-member@example.com", "plan_HZ4SCbTGa16Ci"],
     ];
     for (const [email, planId] of plans) {

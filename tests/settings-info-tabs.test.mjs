@@ -17,8 +17,11 @@ test('Settings Info section has compact accessible tabs for Ladder Challenge, Pr
   // Existing truthful content preserved across tabs
   assert.match(html, /Rocket Ladder/);
   assert.match(html, /Joining a ladder late/);
+  assert.match(html, /available entry choices shown on screen/);
   assert.match(html, /Cash out &amp; Crowns/);
-  assert.match(html, /NFT Card prizes/);
+  assert.doesNotMatch(html, /NFT/i);
+  assert.doesNotMatch(html, /50,\s*100\s*or\s*150/);
+  assert.doesNotMatch(html, /50\/100\/200/);
   assert.match(html, /Prop scores \(0–100\)/);
   assert.match(html, /Top Props/);
   assert.match(html, /Props filters/);

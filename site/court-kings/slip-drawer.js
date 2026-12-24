@@ -265,10 +265,22 @@ export function buildProPick(items, units) {
   return { payload: { kind: 'single', player: i.player, market: i.marketLabel, side: i.side, line: i.line, game: i.game, odds: i.decimalOdds, stakeMode: 'units', stakeValue: units } };
 }
 
+// Members on the Coins ledger: the server prices the pick, takes the stake and settles it from the box score.
+// The same key is sent again if the reply is lost, so a retry can never take the stake twice.
+let proTry = null;
+export async function saveProPick({ get, post, item, payload, units, onStake }) {
+  const { pro } = await get('account/my-coins');
+  if (!pro) { await post('props/picks', payload); return 'Saved to Pro Bettor.'; }
+  const sig = JSON.stringify([item.id, item.decimalOdds, units]);
+  if (proTry?.sig !== sig) proTry = { sig, key: `pro-${crypto.randomUUID()}` };
+  const r = await post('account/pro-pick', { id: item.id, odds: item.decimalOdds, units, idempotencyKey: proTry.key });
+  proTry = null;
+  onStake?.(r.nextStake);
+  return `Saved to Pro Bettor: ${r.acknowledgedDebitCoins} Coins at ${r.pick.odds}. Balance ${r.balance} Coins. It settles itself after the game.`;
+}
+
 // Saves to each chosen place and reports exactly what was and was not saved.
-export async function saveSlip({ get, post, items, destination, units, startCoins, fundedIntent, commitFunded }) {
-  // Never fall through to two legacy saves if an authoritative funded commit is requested.
-  // No production caller/transport is enabled until the authenticated server contract lands.
+export async function saveSlip({ get, post, items, destination, units, startCoins, onStake, fundedIntent, commitFunded }) {
   if (fundedIntent !== undefined) {
     const { commitFundedSlip } = await import('./funded-slip-contract.mjs');
     return commitFundedSlip({ items, destination, intent: fundedIntent, commit: commitFunded });
@@ -280,8 +292,7 @@ export async function saveSlip({ get, post, items, destination, units, startCoin
   if (wantsLadder) done.push(await saveLadderPick({ get, post, ids: items.slice(0, 2).map(i => i.id), startCoins }));
   if (wantsPro) {
     try {
-      await post('props/picks', pro.payload);
-      done.push('Saved to Pro Bettor.');
+      done.push(await saveProPick({ get, post, item: items[0], payload: pro.payload, units, onStake }));
     } catch (e) {
       if (!wantsLadder) throw e;
       return { proFailed: true, message: `${done[0]} Pro Bettor was not saved: ${e.message}` };
@@ -352,6 +363,12 @@ async function getJson(path) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data?.error || `Request failed (${res.status})`);
   return data;
+}
+
+// The next stake is worked out from the balance the server just returned, so winnings and stakes always count.
+function rememberUnit(unit) {
+  if (!(Number(unit) > 0)) return;
+  try { localStorage.setItem('ck.unit.value.v1', JSON.stringify({ unit: Number(unit), currency: readUnitValue().currency })); } catch {}
 }
 
 async function postJson(path, payload) {
@@ -491,6 +508,28 @@ export function renderLadderSlotFixture(snapshot) {
     return `<li class="cks-slip-item" data-testid="ck-slot-fixture-${slot}"><strong>Ladder ${slot}</strong> · ${status}${known ? ` · Level ${row.level} · ${esc(formatCoins(row.balance))} Play Coins` : ''}</li>`;
   }).join('');
   return `<section role="group" aria-label="Read-only ladder preview" data-testid="ck-slot-fixture"><p>Five ladder slots · preview only · not connected to your account</p><ul class="cks-slip-list">${cards}</ul><p>Entry, swaps and replacement are unavailable until the ledger is connected.</p></section>`;
+}
+
+export function renderFundedRuleFixture({ destination, items, snapshot } = {}) {
+  const pro = destination === 'both' || destination === 'pro';
+  const ladder = destination === 'both' || destination === 'ladder';
+  const multi = Array.isArray(items) && items.length === 2 && items.every(i=>i.selectionKind === 'alt');
+  const quote = snapshot?.planningIntent;
+  const calibrated = multi && typeof quote?.combinedQuoteId === 'string' && quote.combinedQuoteId.trim() &&
+    Number.isFinite(quote.combinedDecimalOdds) && quote.combinedDecimalOdds > 1 &&
+    quote.jointProbabilityVerified === true && Number.isFinite(quote.jointProbability) &&
+    quote.jointProbability > 0 && quote.jointProbability < 1 &&
+    quote.jointProbability * quote.combinedDecimalOdds > 1;
+  const unitPct = Number.isInteger(quote?.unitPct) && quote.unitPct >= 1 && quote.unitPct <= 5
+    ? quote.unitPct + '%' : 'Unavailable';
+  return `<section aria-label="Virtual slip rules preview" class="cks-slip-summary" data-testid="ck-funded-rules-fixture">
+  <p>Read-only preview · no funded entry controls available</p>
+  ${pro ? `<p>Pro Bettor stake · ${multi ? '2u' : '1.5u'} maximum · saved unit ${esc(unitPct)} of settled balance</p>
+    <p>${calibrated ? 'Full Kelly / Half Kelly (verified fixture only)' : 'Kelly unavailable'}</p>` : ''}
+  ${ladder ? `<p>New Ladder entry · 50 / 100 / 200 Play Coins</p>
+    <p>Existing active stage · rolls escrow, no additional entry debit</p>` : ''}
+  ${destination === 'both' ? '<p>Pro stake and fresh Ladder entry separate; one atomic confirmation only.</p>' : ''}
+  </section>`;
 }
 
 export function mountGlobalCourtKingsSlip({ fixtureSlotSnapshot } = {}) {
@@ -641,6 +680,7 @@ export function mountGlobalCourtKingsSlip({ fixtureSlotSnapshot } = {}) {
               </div>
               ${includesLadder && items.length > 2 ? `<p class="cks-slip-disclaimer">Ladder Challenge takes at most 2 props — drop one, or switch to Pro Bettor only.</p>` : ''}
 
+              ${fixtureSlotSnapshot !== undefined ? renderFundedRuleFixture({ destination, items, snapshot: fixtureSlotSnapshot }) : ''}
               ${includesLadder && fixtureSlotSnapshot !== undefined ? renderLadderSlotFixture(fixtureSlotSnapshot) : ''}
               ${includesLadder && fixtureSlotSnapshot === undefined ? `
                 <label class="cks-slip-stake-row">
@@ -652,7 +692,7 @@ export function mountGlobalCourtKingsSlip({ fixtureSlotSnapshot } = {}) {
                 <p class="cks-slip-disclaimer">Only used if you don't have a ladder running.</p>
               ` : ''}
 
-              ${includesPro ? `
+              ${includesPro && fixtureSlotSnapshot === undefined ? `
                 <label class="cks-slip-stake-row">
                   <span>Units (Play Coins)</span>
                   <input
@@ -718,7 +758,7 @@ export function mountGlobalCourtKingsSlip({ fixtureSlotSnapshot } = {}) {
       acceptBusy = true;
       acceptMessage = '';
       render();
-      saveSlip({ get: getJson, post: postJson, items, destination, units, startCoins })
+      saveSlip({ get: getJson, post: postJson, items, destination, units, startCoins, onStake: rememberUnit })
         .then(({ proFailed, message }) => {
           acceptBusy = false;
           acceptMessage = message;

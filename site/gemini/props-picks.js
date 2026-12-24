@@ -120,7 +120,7 @@
           <div class="ck-picks-row" style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px;color:#ffffff">
             <span style="color:#ffffff">${p.player} · ${p.side} ${p.line} ${p.market}<br><small style="color:#34d399">${p.units} U · ${p.pct}% bankroll · running ${book.netUnits >= 0 ? "+" : ""}${book.netUnits.toFixed(2)} U</small></span>
             <span>
-              ${p.result === "PENDING" ? `<button data-settle="${p.id}" data-result="WON">W</button> <button data-settle="${p.id}" data-result="LOST">L</button>` : (p.result === "WON" ? "HIT" : p.result)}
+              ${p.auto && p.result === "PENDING" ? "Settles after the game" : p.result === "PENDING" ? `<button data-settle="${p.id}" data-result="WON">W</button> <button data-settle="${p.id}" data-result="LOST">L</button>` : (p.result === "WON" ? "HIT" : p.result)}
             </span>
           </div>`).join("");
         list.querySelectorAll("[data-settle]").forEach((btn) => {

@@ -22,12 +22,9 @@
       min-height: 44px; border-radius: 12px; border: 1px solid rgba(52,211,153,0.25);
       background: rgba(8,15,12,0.8); color: #fff; padding: 10px 12px;
     }
-    .ck-style-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
-    .ck-style-btn {
       min-height: 52px; border-radius: 14px; border: 1px solid rgba(52,211,153,0.22);
       background: rgba(8,15,12,0.72); color: #e2e8f0; font-weight: 800; cursor: pointer;
     }
-    .ck-style-btn.is-on { border-color: rgba(251,191,36,0.7); box-shadow: 0 0 16px rgba(245,158,11,0.22); color: #fff; }
     .ck-info-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; border-bottom: 1px solid rgba(52,211,153,0.18); padding-bottom: 8px; }
     .ck-info-tab {
       min-height: 36px; padding: 6px 12px; border-radius: 999px;
@@ -117,7 +114,7 @@
     <section class="ck-glass rounded-3xl p-6">
       <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Stake Cap</p>
       <h2 class="text-2xl font-black mt-1">Max Stake % of Port</h2>
-      <p class="text-sm text-white mt-2">This cap applies to unit bets, the two-leg parlay, and the Ladder Challenge.</p>
+      <p class="text-sm text-white mt-2">Each bet is up to this share of your balance right now. It is worked out again after every slip, with winnings included.</p>
       <form data-stake-cap-form class="mt-4">
         <label class="ck-field">Max stake
           <select name="maxStakePct" data-testid="settings-max-stake">
@@ -131,13 +128,6 @@
         <button class="ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider" type="submit">Save stake cap</button>
         <p class="text-sm text-emerald-300 mt-3" data-stake-cap-status hidden></p>
       </form>
-    </section>
-
-    <section class="ck-glass rounded-3xl p-6">
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Dashboard</p>
-      <h2 class="text-2xl font-black mt-1">Dashboard Style</h2>
-      <p class="text-sm text-slate-300 mt-2">Choose how Props looks. Existing styles stay available.</p>
-      <div class="ck-style-grid mt-4" data-style-grid></div>
     </section>
 
     <section class="ck-glass rounded-3xl p-6">
@@ -172,15 +162,11 @@
         </details>
         <details class="ck-info-item">
           <summary>Joining a ladder late</summary>
-          <p>Join Tiffany&#39;s or a member&#39;s ladder any time with 50, 100 or 150 Coins. You start at the level it&#39;s on that day and grow with each winning day from then. Late joiners follow only: no NFT Card prizes.</p>
+          <p>Join Tiffany&#39;s or a member&#39;s ladder any time using the available entry choices shown on screen. You start at the level it&#39;s on that day and grow with each winning day from then.</p>
         </details>
         <details class="ck-info-item">
           <summary>Cash out &amp; Crowns</summary>
           <p>Cash out opens after 4 wins and pays your full total in Coins. From Level 7 you hold Crowns equal to your level (7, 8, 9). Finish Level 10 to win 20 Crowns. Cashing out or losing keeps none.</p>
-        </details>
-        <details class="ck-info-item">
-          <summary>NFT Card prizes</summary>
-          <p>Each ladder level unlocks one NFT Card, 10 in all. Only ladders started from Level 1 qualify.</p>
         </details>
       </div>
       <div class="ck-info-panel" role="tabpanel" id="info-panel-props" aria-labelledby="info-tab-props" data-info-panel="props" hidden>
@@ -204,7 +190,7 @@
         </details>
         <details class="ck-info-item">
           <summary>Coins &amp; slips</summary>
-          <p>Coins are play-only and have no real-world value. Each slip has 1 or 2 legs. Up to 2 slips a day, and never more than 5% of your opening balance a day. Pick your entry size (1–5%) below; your balance can lower it: up to 500 Coins 1%, up to 1,000 Coins 2%, up to 10,000 Coins 3%, above that 5%.</p>
+          <p>Coins are play-only and have no real-world value. Each slip has 1 or 2 legs. Up to 2 slips a day. Each stake is your chosen 1–5% of your balance right now, worked out again after every slip, so winnings count towards the next one. Pick your entry size (1–5%) below; your balance can lower it: up to 500 Coins 1%, up to 1,000 Coins 2%, up to 10,000 Coins 3%, above that 5%.</p>
         </details>
         <div class="mt-4">
           <h3 class="text-sm font-black uppercase tracking-wider text-emerald-300">NBA research guides</h3>
