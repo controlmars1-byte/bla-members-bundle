@@ -310,3 +310,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Bot Setup fits the smallest phones. */
+.ckai-wrap > *, .ckai-wrap .ckai-step { min-width: 0; }
+.ckai-wrap .ckai-log-form > * { max-width: 100%; min-width: 0; }
+.ckai-wrap .ckai-step-grid { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }

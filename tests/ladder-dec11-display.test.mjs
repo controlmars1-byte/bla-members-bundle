@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const bundle=readFileSync(new URL('../site/assets/index-e710ec1d32.js',import.meta.url),'utf8');
 const html=readFileSync(new URL('../site/index.html',import.meta.url),'utf8');
-test('removes the standalone two-day block and legacy Rocket Ladder mount while routing to NBA 10-Level Ladder Challenge',()=>{
+test('removes the standalone two-day block and legacy Ladder Challenge mount while routing to NBA 10-Level Ladder Challenge',()=>{
  const start=bundle.indexOf('case"ladder":'), end=bundle.indexOf('case"bankroll":',start);
  assert.ok(start>=0&&end>start);
  const route=bundle.slice(start,end);
