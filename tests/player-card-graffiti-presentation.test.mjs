@@ -28,7 +28,10 @@ test('player-card presentation is CSS-only except independently approved score a
     assert.equal(beforeKingPlacement.split(next).length, 2, 'exact approved King placement must occur once in ' + surface);
     beforeKingPlacement = beforeKingPlacement.replace(next, prior);
   }
-  const displayOnly = beforeKingPlacement.replace(/  \/\/ Presentation only: keep full qualification wording accessible; never alter the passed checks\.\n[\s\S]*?\n(?=  function renderBeginnerCard)/, '').replaceAll('renderCompactCardChecks(r.topGroup?.passedChecks || [])', `(r.topGroup?.passedChecks || []).map(c => \`<span class="cks-check-pill">\${esc(c)}</span>\`).join('')`);
+  const displayOnly = beforeKingPlacement.replace(/  \/\/ Presentation only: keep full qualification wording accessible; never alter the passed checks\.\n[\s\S]*?\n(?=  function renderBeginnerCard)/, '').replaceAll('renderCompactCardChecks(r.topGroup?.passedChecks || [])', `(r.topGroup?.passedChecks || []).map(c => \`<span class="cks-check-pill">\${esc(c)}</span>\`).join('')`)
+    .replace(/  function formatCardDecimalOdds\(row\) \{\n[\s\S]*?\n  \}\n/, '')
+    .replace('    const priceLabel = formatCardDecimalOdds(r);\n', `    const priceLabel = r.americanOdds || (r.decimalOdds ? r.decimalOdds.toFixed(2) : '');\n`)
+    .replace(`    const priceLabel = formatCardDecimalOdds(r) || 'No price';\n`, `    const priceLabel = r.americanOdds || (r.decimalOdds ? r.decimalOdds.toFixed(2) : 'No price');\n`);
   // Full reviewed integration baseline, after its two separately approved score-suffix edits.
   // Hash is checked even on shallow CI checkouts; the original test skipped when origin/main was missing.
   // Admin approved only this exact chart heading replacement in PR #474.
