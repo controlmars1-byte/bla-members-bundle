@@ -1635,9 +1635,10 @@ async function ckMyCoins(kv2, user, now) {
   const slipsC = (await kv2.get(BK.slips(user.id)) || []).filter((x) => x.status === "open").reduce((n, x) => n + x.stakeC, 0);
   const ladder = follow.following && follow.entryPaid ? Number(follow.startCoins) || 0 : 0;
   const chosen = !!(me.welcomeSetup && me.welcomeSetup.done) || me.settings.startBankroll !== MEMBER_START_BANKROLL;
+  const balance = sizingView(me).bankroll, inPlay = r2(bltTok(slipsC) + ladder);
   return {
-    linked, chosen, pro: await ckProOpen(kv2, me, acct), balance: sizingView(me).bankroll, started: me.settings.startBankroll, inPlay: r2(bltTok(slipsC) + ladder),
-    maxCoins: await ckMaxStartCoins(user), optIn: { enabled: ckTopupOn() },
+    linked, chosen, pro: await ckProOpen(kv2, me, acct), balance, started: me.settings.startBankroll, inPlay,
+    maxCoins: await ckMaxStartCoins(user), ...await ckCoinOffers(kv2, user, balance, inPlay),
     recent: linked ? (await bltWallet(kv2, acct)).recent : []
   };
 }
@@ -5140,11 +5141,12 @@ async function handle(req, deps) {
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
     return ckProPick(kv2, user, now, await body(req), deps.fetchJson || bltFetch);
   }
-  if (route === "account/coin-topup") {
+  if (route === "account/coin-topup" || route === "account/coin-add") {
+    const kind = route === "account/coin-add" ? "add" : "again";
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
-    if (m === "GET") return json2(200, { enabled: ckTopupOn(), maxCoins: CK_TOPUP_MAX_COINS });
+    if (m === "GET") return json2(200, { enabled: ckTopupOn(kind), maxCoins: kind === "add" ? await ckMaxStartCoins(user) : CK_TOPUP_MAX_COINS });
     if (m !== "POST") return deny(405, "GET or POST only");
-    return ckCoinTopup(kv2, user, now, await body(req));
+    return ckCoinTopup(kv2, user, now, await body(req), kind);
   }
   if (route === "account/welcome-setup") {
     // One-time starting play-Coin bankroll + unit % for brand-new members. Member-scoped and idempotent.
@@ -7492,51 +7494,85 @@ async function ckIsYearlyMember(user) {
 async function ckMaxStartCoins(user) {
   return isAdmin(user) || await ckIsYearlyMember(user) ? CK_START_COINS_YEARLY : CK_START_COINS_MONTHLY;
 }
-// Paid top-up: OFF unless CK_COIN_TOPUP=on and WHOP_TOPUP_PLAN_ID are both set in Render. Owner decision pending on
-// legal and Whop review, so nothing in the site links to it. Each verified Whop payment can be used once.
+// Paid Coins: two separate one-off purchases, each OFF until its own switch and Whop plan are both set in Render.
+// Owner decision, 24 Dec 2026: both stay hidden until a lawyer and Whop have checked them.
+//  again = "Opt in again", only after losing every Coin (CK_COIN_TOPUP=on, WHOP_TOPUP_PLAN_ID)
+//  add   = "Add to bankroll", while the member still has Coins (CK_COIN_ADD=on, WHOP_ADD_COINS_PLAN_ID). A monthly
+//          member's balance plus Coins in play can never be taken above 10,000 by adding.
+// Each verified Whop payment can be used once, and only for the purchase it paid for.
 var CK_TOPUP_MAX_COINS = 1e4, CK_TOPUP_BELOW_COINS = 1, CK_TOPUP_KEY = "whop/topup-payments";
-function ckTopupPlanId() {
-  return String(process.env.WHOP_TOPUP_PLAN_ID || "").trim();
+function ckTopupPlanId(kind = "again") {
+  return String((kind === "add" ? process.env.WHOP_ADD_COINS_PLAN_ID : process.env.WHOP_TOPUP_PLAN_ID) || "").trim();
 }
-function ckTopupOn() {
+function ckTopupOn(kind = "again") {
+  if (kind === "add") return process.env.CK_COIN_ADD === "on" && !!ckTopupPlanId("add") && ckTopupPlanId("add") !== ckTopupPlanId();
   return process.env.CK_COIN_TOPUP === "on" && !!ckTopupPlanId();
 }
+function ckTopupKindOfPlan(planId) {
+  return !planId ? null : planId === ckTopupPlanId() ? "again" : planId === ckTopupPlanId("add") ? "add" : null;
+}
 async function ckRecordTopupPayment(kv2, email, type, data) {
-  const paymentId = String(data && data.id || "");
-  if (!ckTopupOn() || !email || !paymentId || type !== "payment.succeeded") return;
+  const paymentId = String(data && data.id || ""), kind = ckTopupKindOfPlan(ckWhopEventPlanId(data));
+  if (!kind || !ckTopupOn(kind) || !email || !paymentId || type !== "payment.succeeded") return;
   await blaLocked(CK_TOPUP_KEY, async () => {
     const all = await kv2.get(CK_TOPUP_KEY) || {};
     if (Object.values(all).some((rows) => rows.some((row) => row.id === paymentId))) return;
-    await kv2.set(CK_TOPUP_KEY, { ...all, [email]: [...all[email] || [], { id: paymentId, at: new Date().toISOString(), usedAt: null }] });
+    await kv2.set(CK_TOPUP_KEY, { ...all, [email]: [...all[email] || [], { id: paymentId, kind, at: new Date().toISOString(), usedAt: null }] });
   });
 }
-async function ckCoinTopup(kv2, user, now, b) {
-  if (!ckTopupOn()) return deny(409, "Opting in again isn't available yet.");
+var ckUnusedPayment = (all, email, kind) => (all && all[email] || []).find((row) => !row.usedAt && (row.kind || "again") === kind);
+// What this member may buy or use right now. Switched-off purchases say only that they are off.
+async function ckCoinOffers(kv2, user, balance, inPlay) {
+  const out = { optIn: { enabled: ckTopupOn() }, add: { enabled: ckTopupOn("add") } };
+  if (!out.optIn.enabled && !out.add.enabled) return out;
+  const all = await kv2.get(CK_TOPUP_KEY), email = ckNormEmail(user.email), lost = balance < CK_TOPUP_BELOW_COINS && !(inPlay > 0);
+  if (out.optIn.enabled) Object.assign(out.optIn, { can: lost, max: CK_TOPUP_MAX_COINS, paid: !!ckUnusedPayment(all, email, "again") });
+  if (out.add.enabled) {
+    const max = Math.max(0, Math.floor(await ckMaxStartCoins(user) - balance - inPlay));
+    Object.assign(out.add, { can: !lost && max >= 100, max, paid: !!ckUnusedPayment(all, email, "add") });
+  }
+  return out;
+}
+async function ckCoinTopup(kv2, user, now, b, kind = "again") {
+  const add = kind === "add";
+  if (!ckTopupOn(kind)) return deny(409, add ? "Adding to your bankroll isn't available yet." : "Opting in again isn't available yet.");
   const coins = Number(b && b.coins);
-  if (!Number.isInteger(coins) || coins < 100 || coins > CK_TOPUP_MAX_COINS) return deny(400, "Choose 100 to 10,000 play Coins.");
-  const email = ckNormEmail(user.email);
+  if (!Number.isInteger(coins) || coins < 100 || !add && coins > CK_TOPUP_MAX_COINS) return deny(400, add ? "Choose 100 play Coins or more." : "Choose 100 to 10,000 play Coins.");
+  const email = ckNormEmail(user.email), top = add ? await ckMaxStartCoins(user) : 0;
   return blaLocked(CK_TOPUP_KEY, async () => {
-    const me = await memberOf(kv2, user, now);
-    const acct = await kv2.get(BK.acct(user.id));
-    const open = (await kv2.get(BK.open) || []).some((row) => row.uid === user.id) || me.entries.some((e) => e.result === "PENDING");
-    const follow = await kv2.get("ladder/follow/" + user.id);
-    if (open || follow && follow.following && follow.entryPaid) return deny(409, "You still have Coins in play. Wait for those results first.");
-    if ((acct ? bltTok(acct.balanceC) : sizingView(me).bankroll) >= CK_TOPUP_BELOW_COINS) return deny(409, "You can opt in again once you've lost all your Coins.");
-    const all = await kv2.get(CK_TOPUP_KEY) || {};
-    const payment = (all[email] || []).find((row) => !row.usedAt);
-    if (!payment) return deny(402, "No unused top-up payment was found.");
-    const at = now.toISOString();
-    // Mark the payment used first, so a failure can never credit it twice.
-    payment.usedAt = at; payment.coins = coins;
-    await kv2.set(CK_TOPUP_KEY, all);
-    if (acct) await blaLocked(BLT_LOCK, async () => {
-      const uow = bltUow(kv2);
-      await bltPost(uow, user.id, "promo", coins * 100, at, { ref: "topup:" + payment.id, audit: { by: "system", reason: "Coin top-up" } });
-      await uow.commit();
+    const all = await kv2.get(CK_TOPUP_KEY) || {}, at = now.toISOString();
+    // The Coins lock covers the check, the payment and the credit, so a slip settling now can't slip past the limit.
+    return blaLocked(BLT_LOCK, async () => {
+      const me = await memberOf(kv2, user, now), acct = await kv2.get(BK.acct(user.id));
+      if (acct && acct.frozen) return deny(403, "Your Coins account is frozen");
+      const follow = await kv2.get("ladder/follow/" + user.id), ladder = follow && follow.following && follow.entryPaid ? Number(follow.startCoins) || 0 : 0;
+      const open = (await kv2.get(BK.open) || []).some((row) => row.uid === user.id) || me.entries.some((e) => e.result === "PENDING");
+      const balance = acct ? bltTok(acct.balanceC) : sizingView(me).bankroll;
+      if (add) {
+        const inPlay = bltTok((await kv2.get(BK.slips(user.id)) || []).filter((x) => x.status === "open").reduce((n, x) => n + x.stakeC, 0)) + ladder;
+        if (balance + inPlay < CK_TOPUP_BELOW_COINS) return deny(409, "You have no Coins left, so opt in again instead.");
+        const room = Math.max(0, Math.floor(top - balance - inPlay));
+        if (coins > room) return deny(409, room >= 100 ? `You can add up to ${room.toLocaleString("en-US")} play Coins right now.` : `Your plan's limit is ${top.toLocaleString("en-US")} play Coins, so you can't add more right now.`);
+      } else {
+        if (open || ladder) return deny(409, "You still have Coins in play. Wait for those results first.");
+        if (balance >= CK_TOPUP_BELOW_COINS) return deny(409, "You can opt in again once you've lost all your Coins.");
+      }
+      const payment = ckUnusedPayment(all, email, kind);
+      if (!payment) return deny(402, add ? "No unused payment for adding to your bankroll was found." : "No unused opt-in payment was found.");
+      // Mark the payment used first, so a failure can never credit it twice.
+      payment.usedAt = at; payment.coins = coins;
+      await kv2.set(CK_TOPUP_KEY, all);
+      if (acct) {
+        const uow = bltUow(kv2);
+        await bltPost(uow, user.id, "promo", coins * 100, at, { ref: "topup:" + payment.id, audit: { by: "system", reason: add ? "Added to bankroll" : "Opted in again" } });
+        await uow.commit();
+      }
+      // "You started with" keeps the first choice when Coins are added; a linked balance already comes from the ledger.
+      const startBankroll = add && acct && acct.linked ? me.settings.startBankroll : r23(me.settings.startBankroll + coins);
+      const { coinBalance, ...plain } = me;
+      await kv2.set(K.member(user.id), { ...plain, settings: { ...me.settings, startBankroll }, coinTopups: [...me.coinTopups || [], { paymentId: payment.id, kind, coins, at }] });
+      return json2(200, { ok: true, coins, sizing: sizingView(await memberOf(kv2, user, now)) });
     });
-    const next = { ...me, settings: { ...me.settings, startBankroll: r23(me.settings.startBankroll + coins) }, coinTopups: [...me.coinTopups || [], { paymentId: payment.id, coins, at }] };
-    await kv2.set(K.member(user.id), next);
-    return json2(200, { ok: true, coins, sizing: sizingView(next) });
   });
 }
 function ckWhopHeader(req, name) {
@@ -7617,8 +7653,8 @@ async function ckHandleWhopWebhook(req, res) {
   }
   const data = event && event.data || {};
   const email = ckWhopEventEmail(data);
-  if (ckTopupPlanId() && ckWhopEventPlanId(data) === ckTopupPlanId()) {
-    // A Coin top-up is never a membership.
+  if (ckTopupKindOfPlan(ckWhopEventPlanId(data))) {
+    // Paid Coins are never a membership.
     await ckRecordTopupPayment(kv(), email, event.type, data);
   } else if (email && ckWhopEventAllowed(data)) {
     await ckRememberPaidEmail(email, ckWhopEventActive(event.type, data), { source: "webhook", type: event.type || "", planId: ckWhopEventPlanId(data) });
@@ -7817,6 +7853,10 @@ async function servePublicPage(req, res, head) {
   if (clean === "/auth/callback" || clean === "/api/auth/whop/callback") return serveWhopOauthPage(req, res, "callback");
   if (clean === "/membership/checkout" || clean === "/membership/checkout/monthly") return redirectPublic(res, ckMembershipCheckoutUrl("monthly"));
   if (clean === "/membership/checkout/trial-24h" || clean === "/membership/checkout/trial") return redirectPublic(res, ckMembershipCheckoutUrl("trial-24h"));
+  if (clean === "/membership/checkout/coins-again" || clean === "/membership/checkout/coins-add") {
+    const kind = clean.endsWith("add") ? "add" : "again";
+    return redirectPublic(res, ckTopupOn(kind) ? "https://whop.com/checkout/" + encodeURIComponent(ckTopupPlanId(kind)) + "/" : "/settings");
+  }
   if (clean === "/membership/checkout/season") return redirectPublic(res, ckMembershipCheckoutUrl("season"));
   if (clean === "/sign-in" || clean === "/signup") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");

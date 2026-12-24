@@ -328,3 +328,47 @@ test("opting in again: hidden switch, only after losing everything, one payment 
     assert.equal((await optIn(800)).status, 402, "a payment works once");
   } finally { await s.stop(); }
 });
+
+test("Add to bankroll: hidden until switched on, its own payment, and monthly members never go above 10,000", async () => {
+  resetFeed();
+  const SECRET = "test-hook", ADD = "plan_testadd", AGAIN = "plan_testagain";
+  const { createHmac } = await import("node:crypto");
+  for (const env of [{}, { WHOP_ADD_COINS_PLAN_ID: ADD }, { CK_COIN_ADD: "on" }]) {
+    const off = await startServer(env);
+    try {
+      const me = await off.login("tester@example.com"), mine = (await off.api(me, "account/my-coins")).json;
+      assert.deepEqual([mine.add, mine.optIn], [{ enabled: false }, { enabled: false }]);
+      assert.equal((await off.api(me, "account/coin-add", "POST", { coins: 100 })).status, 409);
+      assert.equal((await off.raw("/membership/checkout/coins-add", { redirect: "manual" })).headers.get("location"), "/settings");
+    } finally { await off.stop(); }
+  }
+  const s = await startServer({ WHOP_WEBHOOK_SECRET: SECRET, WHOP_ADD_COINS_PLAN_ID: ADD, CK_COIN_ADD: "on", WHOP_TOPUP_PLAN_ID: AGAIN, CK_COIN_TOPUP: "on" });
+  try {
+    const me = await s.login("tester@example.com"), boss = await s.login("boss@example.com");
+    const who = (await s.api(me, "me")).json;
+    await s.api(boss, "blt/admin/config", "PUT", { enabled: true, startBalance: 500 });
+    await s.api(me, "settings", "PUT", { startBankroll: 9000 });
+    const pay = (id, plan_id) => { const raw = JSON.stringify({ type: "payment.succeeded", data: { id, plan_id, user: { email: who.email || "tester@example.com" } } }), ts = String(Math.floor(Date.now() / 1000));
+      return s.raw("/api/whop/webhook", { method: "POST", headers: { "webhook-id": "m", "webhook-timestamp": ts, "webhook-signature": "v1," + createHmac("sha256", SECRET).update("m." + ts + "." + raw).digest("base64") }, body: raw }); };
+    const add = (coins) => s.api(me, "account/coin-add", "POST", { coins }), coins = async () => (await s.api(me, "account/my-coins")).json;
+    assert.match((await s.raw("/membership/checkout/coins-add", { redirect: "manual" })).headers.get("location"), /plan_testadd/);
+    await pay("pay_again", AGAIN);
+    assert.equal((await add(500)).status, 402, "an opt-in payment can't be used to add");
+    await pay("pay_add", ADD); await pay("pay_add", ADD);
+    const before = await coins();
+    assert.deepEqual([before.add.can, before.add.max, before.add.paid, before.optIn.can], [true, 1000, true, false]);
+    for (const [n, code] of [[1001, 409], [99, 400], [100.5, 400]]) assert.equal((await add(n)).status, code, String(n));
+    const both = await Promise.all([add(600), add(600)]);
+    assert.deepEqual(both.map((r) => r.status).sort(), [200, 409], "two at once can't pass the limit");
+    const after = await coins();
+    assert.deepEqual([after.balance, after.started, after.add.max, after.add.paid], [9600, 9000, 400, false]);
+    assert.equal((await add(100)).status, 402, "one payment, one use");
+    const uid = (await s.api(boss, "blt/admin")).json.accounts[0].uid;
+    await s.api(boss, "blt/admin/adjust", "POST", { uid, amount: -9600, reason: "test: lost it all" });
+    const lost = await coins();
+    assert.deepEqual([lost.add.can, lost.optIn.can], [false, true]);
+    assert.equal((await add(100)).status, 409);
+    assert.equal((await s.api(me, "account/coin-topup", "POST", { coins: 1000 })).status, 200);
+    assert.equal((await coins()).balance, 1000);
+  } finally { await s.stop(); }
+});
