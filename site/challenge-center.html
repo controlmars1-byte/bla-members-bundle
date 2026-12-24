@@ -20,10 +20,12 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
   <link rel="stylesheet" href="/gemini/level-cards.css" />
+  <link rel="preload" as="image" href="/art/ladder/street-steps.webp" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet" />
 
   <!-- Three.js r170 via ES Module Import Map -->
   <script type="importmap">
@@ -236,6 +238,7 @@
     }
     [data-lb-board][hidden] { display: none !important; }
   </style>
+  <link rel="stylesheet" href="/gemini/street-arena.css" />
 </head>
 <body class="p-3 sm:p-5 lg:p-6">
   <header class="ck-page-nav mb-4">
@@ -257,10 +260,15 @@
     </div>
   </header>
   <!-- Main Dashboard Container -->
-  <div class="max-w-[1440px] mx-auto flex flex-col gap-4">
+  <div class="sa-page max-w-[1440px] mx-auto flex flex-col gap-4">
 
     <!-- TOP HEADER -->
-    <header class="glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="sa-top">
+    <div class="sa-title">
+      <h1><b>Court Kingz</b> • Rocket Ladder Challenge</h1>
+      <p>10-Level 3D Arena • Rule the court. Every court has a king.</p>
+    </div>
+    <header class="glass-card rounded-2xl px-4 py-3 mt-3 flex flex-wrap items-center justify-between gap-3">
       <!-- Rewards Badge -->
       <div class="flex items-center gap-3 bg-emerald-950/55 border border-emerald-400/20 rounded-xl px-3 py-2">
         <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-300/30 to-emerald-500/20 border border-amber-400/30 flex items-center justify-center text-xl shadow-inner">
@@ -269,19 +277,6 @@
         <div class="leading-tight">
           <div class="text-[11px] font-bold tracking-wider uppercase text-emerald-400">Rewards</div>
           <div class="text-xs text-slate-300">Weekly NBA Ladder Bonus</div>
-        </div>
-      </div>
-
-      <!-- Center Branding -->
-      <div class="flex items-center gap-2.5 text-center mx-auto sm:mx-0">
-        <img src="/brand/ck-logo.png" alt="Court Kingz" class="w-9 h-9 rounded-xl object-contain border border-emerald-400/35" width="36" height="36" />
-        <div>
-          <h1 class="text-base sm:text-lg font-black tracking-wide text-white leading-none">
-            NBA <span class="text-emerald-gradient">LADDER</span> CHALLENGE
-          </h1>
-          <p class="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-amber-300/90 font-semibold mt-0.5">
-            Court Kingz • 10-Level 3D Arena
-          </p>
         </div>
       </div>
 
@@ -298,12 +293,13 @@
         </a>
       </div>
     </header>
+    </div>
 
-    <!-- MAIN GRID: LEFT PANEL + 3D VIEWPORT -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+    <!-- MAIN GRID: STREET ARENA, PROGRESS PANELS, JOIN CONTROLS -->
+    <div class="sa-main grid grid-cols-1 gap-4 items-stretch">
 
       <!-- CENTER MAIN VIEWPORT: THREE.JS 3D CANVAS -->
-      <section class="lg:col-span-9 lg:col-start-4 lg:row-start-1 glass-card rounded-2xl p-3 flex flex-col gap-2.5">
+      <section class="sa-arena glass-card rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2 px-1">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
@@ -319,23 +315,6 @@
         <!-- 3D Canvas Container -->
         <div class="canvas-shell w-full h-[460px] sm:h-[535px] lg:h-[595px]">
           <canvas id="ladder-canvas"></canvas>
-
-          <!-- Top-Left Crisp HUD Overlay -->
-          <div class="pointer-events-none absolute top-4 left-4 z-10 flex flex-col gap-1.5">
-            <div id="hud-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-emerald-400/35 w-fit">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span id="hud-level-status" class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-300">LEVEL —</span>
-            </div>
-            <div id="hud-main-mult" class="text-4xl sm:text-5xl font-black tracking-tight text-emerald-gradient drop-shadow-[0_6px_24px_rgba(52,211,153,0.45)] tabular-nums leading-none mt-1">
-              —
-            </div>
-            <div class="flex flex-col gap-0.5 mt-1 text-xs font-extrabold tabular-nums drop-shadow" data-hud-money>
-              <span class="text-slate-200">Invested <span id="hud-invested">—</span></span>
-              <span class="text-amber-300">Profit <span id="hud-profit">—</span></span>
-            </div>
-            <div id="hud-mult-detail" class="text-[11px] font-semibold text-emerald-200/90 mt-1"></div>
-            <button type="button" id="hud-cashout" hidden class="pointer-events-auto mt-2 w-fit px-3 py-1.5 rounded-xl text-[11px] font-black uppercase bg-amber-400 text-slate-950 disabled:opacity-50 disabled:cursor-not-allowed">Cash out</button>
-          </div>
 
           <!-- Dynamic Center Level-Up Popup Overlay -->
           <div id="level-popup" class="pointer-events-none absolute inset-x-0 top-14 z-20 flex justify-center opacity-0">
@@ -358,8 +337,30 @@
         </div>
       </section>
 
+      <!-- Settled money is green and pending is orange. A projection is never added to settled Coins. -->
+      <section class="sa-stats" aria-label="Ladder progress">
+        <article class="sa-card sa-settled" data-hud-money>
+          <h2>Settled progress</h2>
+          <span class="sa-chip" id="sa-settled-level">Level —</span>
+          <div class="sa-row"><span>Invested</span><b id="hud-invested">—</b></div>
+          <div class="sa-row"><span>Settled balance</span><b id="hud-balance">—</b></div>
+          <div class="sa-row"><span>Profit</span><b id="hud-profit" class="sa-up">—</b></div>
+          <div class="sa-row"><span>Earned multiplier</span><b id="hud-main-mult">—</b></div>
+          <div id="hud-mult-detail" class="sa-note"></div>
+          <button type="button" id="hud-cashout" hidden class="mt-2 w-full px-3 py-2 rounded-xl text-[11px] font-black uppercase bg-amber-400 text-slate-950 disabled:opacity-50 disabled:cursor-not-allowed">Cash out</button>
+        </article>
+        <article class="sa-card sa-pending">
+          <h2>Pending</h2>
+          <span class="sa-chip" id="hud-badge"><span id="hud-level-status">LEVEL —</span></span>
+          <div class="sa-row"><span>Projected balance</span><b data-sa-projected>Unavailable</b></div>
+          <div class="sa-row"><span>Projected profit</span><b data-sa-projected>Unavailable</b></div>
+          <div class="sa-row"><span>Next multiplier</span><b data-sa-projected>Unavailable</b></div>
+          <p class="sa-note">Shown only when a confirmed combined price is available. Pending is not earned.</p>
+        </article>
+      </section>
+
       <!-- Pick a source and an amount, then Start Ladder Challenge joins at the ladder's current level. -->
-      <aside class="lg:col-span-3 lg:col-start-1 lg:row-start-1 glass-card ladder-picker" aria-labelledby="ladder-picker-title" data-ladder-picker>
+      <aside class="glass-card ladder-picker" aria-labelledby="ladder-picker-title" data-ladder-picker>
         <h2 id="ladder-picker-title">Top 10 ladder leaderboard</h2>
         <fieldset>
           <legend>Choose a source</legend>
@@ -495,6 +496,7 @@
 
   <!-- THREE.JS r170 3D APPLICATION LOGIC -->
   <script src="/gemini/ladder-hud.js" defer></script>
+  <script src="/gemini/street-arena.js" defer></script>
   <script type="module">
     import * as THREE from 'three';
 
@@ -1112,6 +1114,7 @@
     // 10. UI RENDERING & EVENT HANDLERS
     // =========================================================================
     function updatePedestalStates() {
+      window.CKStreetArena?.render({ done: lastGreenCourt, level: hudOfficialLevel, status: window.CKLadderHud.courtResultStatus(officialCourtRecord, hudOfficialLevel) });
       pedestals.forEach((p) => {
         const active = p.level <= lastGreenCourt;
         const isCurrent = active && p.level === lastGreenCourt;
@@ -1169,6 +1172,8 @@
       hudLevelStatus.textContent = hud.levelText;
       document.getElementById('hud-invested').textContent = hud.invested;
       document.getElementById('hud-profit').textContent = hud.profit;
+      document.getElementById('hud-balance').textContent = hud.balance;
+      document.getElementById('sa-settled-level').textContent = lastGreenCourt ? `Level ${lastGreenCourt} completed • Settled` : 'No level settled yet';
       hudMainMult.textContent = hud.multiplier;
       const cr = myFollowEntry && myFollowEntry.crowns;
       const crownText = myFollowEntry ? (cr && cr.awarded ? ` · 👑 ${cr.pending} crowns won` : cr && cr.pending ? ` · 👑 ${cr.pending} crowns (finish Level 10 to win 20)` : ' · 👑 crowns start at Level 7') : '';
@@ -1290,6 +1295,7 @@
 
     function animate() {
       requestAnimationFrame(animate);
+      if (window.CKStreetArena?.isActive()) return; // The street arena is showing, so the old 3D scene does no work.
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
 

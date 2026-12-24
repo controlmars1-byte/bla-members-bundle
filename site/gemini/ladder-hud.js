@@ -19,8 +19,9 @@
     const start = num(follow.startCoins);
     const now = num(follow.coins);
     const wins = num(follow.wins);
-    const out = { mode: 'member', level: level(follow.currentLevel), multiplier: UNAVAILABLE, invested: UNAVAILABLE, profit: UNAVAILABLE, detail: '' };
+    const out = { mode: 'member', level: level(follow.currentLevel), multiplier: UNAVAILABLE, invested: UNAVAILABLE, balance: UNAVAILABLE, profit: UNAVAILABLE, detail: '' };
     if (start > 0) out.invested = coins(start);
+    if (start > 0 && Number.isFinite(now)) out.balance = coins(now);
     if (start > 0 && Number.isFinite(now)) out.profit = signed(Math.round((now - start) * 100) / 100);
     if (start > 0 && Number.isFinite(now) && wins > 0) {
       out.multiplier = (now / start).toFixed(2) + '\u00d7';
@@ -36,12 +37,13 @@
 
   function tiffanyModel(official) {
     const c = official && official.compound;
-    const out = { mode: 'tiffany', level: level(official && official.level), multiplier: UNAVAILABLE, invested: UNAVAILABLE, profit: UNAVAILABLE, detail: "Tiffany AI's ladder" };
+    const out = { mode: 'tiffany', level: level(official && official.level), multiplier: UNAVAILABLE, invested: UNAVAILABLE, balance: UNAVAILABLE, profit: UNAVAILABLE, detail: "Tiffany AI's ladder" };
     if (!c) return out;
     if (fin(c.startStake) && num(c.startStake) > 0) out.invested = coins(num(c.startStake));
     const missing = Array.isArray(c.missingDays) ? c.missingDays : [];
     if (c.complete === true && missing.length === 0 && fin(c.multiplier)) {
       out.multiplier = num(c.multiplier).toFixed(2) + '\u00d7';
+      if (fin(c.stakeNow)) out.balance = coins(num(c.stakeNow));
       if (fin(c.stakeNow) && fin(c.startStake)) out.profit = signed(Math.round((num(c.stakeNow) - num(c.startStake)) * 100) / 100);
     } else if (missing.length) {
       out.detail = "Tiffany AI's ladder \u00b7 Day " + missing.join(' & ') + ' odds not recorded';

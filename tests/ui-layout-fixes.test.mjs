@@ -259,7 +259,7 @@ test("dashboard challenge hashes open the Gemini 3D ladder Challenge Center", as
 
     const challenge = await (await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } })).text();
     assert.match(challenge, /ladder-canvas/);
-    assert.match(challenge, /NBA .*LADDER.* CHALLENGE|LADDER/);
+    assert.match(challenge, /Rocket Ladder Challenge/);
     assert.match(challenge, /\/gemini\/ck-nav\.js/);
 
     const settings = await fetch(s.origin + "/settings", { redirect: "manual" });
