@@ -3,6 +3,9 @@
 // sportsbook alt-line enforcement, personalised Grok bot prompt generation, decision tracking,
 // Challenge Center sync (Live 3PM Challenge & Rocket Ladder Challenge), and AI notifications.
 
+// Entries saved before 24 Dec 2026 use the old name. They are shown under the new one and left as saved.
+export const currentChallengeName = text => String(text ?? '').replace(/Rocket Ladder(?: Challenge)?/g, 'Ladder Challenge');
+
 export const SPORTSBOOK_OPTIONS = Object.freeze([
   { id: 'sportsbet', label: 'Sportsbet', defaultAltLines: true },
   { id: 'ladbrokes', label: 'Ladbrokes', defaultAltLines: true },
@@ -140,7 +143,7 @@ export function normalizeAiProfile(raw = {}) {
 export function buildGrokAssistantPrompt(rawProfile, { memberName = 'Member', topProps = [], challengeStatus = null } = {}) {
   const p = normalizeAiProfile(rawProfile);
   const challenges = [];
-  if (p.connectRocketLadder) challenges.push('Rocket Ladder Challenge');
+  if (p.connectRocketLadder) challenges.push('Ladder Challenge');
 
   const topPropsLines = Array.isArray(topProps) && topProps.length
     ? topProps
@@ -153,8 +156,8 @@ export function buildGrokAssistantPrompt(rawProfile, { memberName = 'Member', to
     : '  - Pull live qualifying COURT KINGZ Top Props (2 green stats + Score 60+ + Last 5 70%+ hit rate).';
 
   const ladderLine = challengeStatus?.rocketLevel
-    ? `Rocket Ladder Challenge: Level ${challengeStatus.rocketLevel}/10`
-    : 'Rocket Ladder Challenge: 10 Days · 10 Levels · One Mission';
+    ? `Ladder Challenge: Level ${challengeStatus.rocketLevel}/10`
+    : 'Ladder Challenge: 10 Days · 10 Levels · One Mission';
 
   return [
     `You are my personal COURT KINGZ AI sports analyst powered by Grok.`,
@@ -182,7 +185,7 @@ export function buildGrokAssistantPrompt(rawProfile, { memberName = 'Member', to
     `3. In ${p.modeLabel}, track every decision (player, market, line, unit coins, rationale, challenge tag) and relay concise alert updates for:`,
     `   - New qualifying Top Prop or Challenge entry`,
     `   - Unit sizing & hard-budget check`,
-    `   - Rocket Ladder milestone updates`,
+    `   - Ladder Challenge milestone updates`,
     `   - Official final confirmation (Hit / Miss / Push / Void)`,
     ``,
     `MANDATORY SAFETY & COMPLIANCE GUARDRAILS`,
@@ -206,7 +209,7 @@ export function createGrokDecision(rawProfile, input = {}) {
     id: input.id || `dec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
     createdAt: now,
     title: String(input.title || 'COURT KINGZ AI Selection').slice(0, 140),
-    challenge: input.challenge || 'Court Kings AI', // 'Live 3PM Challenge' | 'Rocket Ladder Challenge' | 'Court Kings AI'
+    challenge: input.challenge || 'Court Kings AI', // 'Live 3PM Challenge' | 'Ladder Challenge' | 'Court Kings AI'
     betFormat: p.betFormatLabel,
     mode: p.mode,
     unitPct: p.unitPct,
@@ -252,7 +255,7 @@ export function summarizeAiPerformance(rawProfile, decisions = []) {
     const coins = Number(d.unitCoins) || 0;
     const odds = Number(d.decimalOdds) > 1 ? Number(d.decimalOdds) : 1.9;
     if (d.challenge === 'Live 3PM Challenge') live3pmCount++;
-    if (d.challenge === 'Rocket Ladder Challenge') rocketCount++;
+    if (currentChallengeName(d.challenge) === 'Ladder Challenge') rocketCount++;
 
     if (d.status === 'pending') {
       pending++;

@@ -68,7 +68,7 @@ test("Middling Hub end to end", async (t) => {
     assert.equal((await s.api(pilot, "mh")).json.me.bp.balance, 45, "9 launched levels x 5");
     assert.equal((await s.api(pilot, "mh")).json.me.bp.balance, 45, "not twice");
   });
-  await t.test("a Rocket Ladder launch adds +5, once", async () => {
+  await t.test("a Ladder Challenge launch adds +5, once", async () => {
     assert.equal((await s.api(me, "rocket/advance", "POST", { trackId: "T1" })).status, 200);
     const h = (await s.api(me, "mh/bp")).json;
     assert.equal(h.balance, 5); assert.equal(h.tx[0].type, "rocket"); assert.equal(h.tx[0].prev, 0); assert.equal(h.tx[0].next, 5);
