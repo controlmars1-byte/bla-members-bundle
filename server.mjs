@@ -7351,8 +7351,9 @@ async function ckHasPaidMembership(user) {
   return false;
 }
 // ---- Starting Coins and top-ups (owner rules, 24 Dec 2026) ----
-// Monthly and trial members start with up to 10,000 Coins, yearly members with up to 100,000. Unknown plans get the lower limit.
-var CK_START_COINS_MONTHLY = 1e4, CK_START_COINS_YEARLY = 1e5;
+// Monthly and trial members start with up to 10,000 Coins, yearly members with as many as they like. Unknown plans get the lower limit.
+// 10,000,000 is only the largest number the site stores, not a plan limit.
+var CK_START_COINS_MONTHLY = 1e4, CK_START_COINS_YEARLY = 1e7;
 async function ckIsYearlyMember(user) {
   const email = ckNormEmail(user && user.email);
   if (!email) return false;
