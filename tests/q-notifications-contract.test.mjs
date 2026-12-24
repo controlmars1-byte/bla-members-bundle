@@ -688,6 +688,11 @@ test('Q-NOTIFICATIONS: live server auth/entitlement, preserved Settings AI Notif
 
     // Explicit click on push opt-in triggers permission request once
     await page.click('[data-ck-notify-push-optin]');
+    const expectedSubstr = perm === 'denied' ? 'in-app notification bell only' : 'Browser push + in-app bell active';
+    await page.waitForFunction(expected => {
+      const el = document.querySelector('[data-ck-notify-push-status]');
+      return Boolean(el && el.textContent && el.textContent.includes(expected));
+    }, expectedSubstr);
     assert.equal(await page.evaluate(() => window.__permRequests), 1);
     const statusText = await page.locator('[data-ck-notify-push-status]').textContent();
     if (perm === 'denied') {
