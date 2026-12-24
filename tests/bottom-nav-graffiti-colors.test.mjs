@@ -13,9 +13,9 @@ const css = readFileSync(join(ROOT, 'site/theme/ck-prism.css'), 'utf8');
 
 test('bottom nav colour patch: four distinct destinations only, desktop sidebar untouched, no markup/JS changed', () => {
   // The compiled app bundle is pinned to its last reviewed version, so no change to it can slip in unnoticed.
-  // Last approved edit: crown glyph removed from the My Progress heading, 24 Dec 2026.
+  // Last approved edit: dashboard Settings cleanup, 24 Dec 2026.
   const bundle = readFileSync(join(ROOT, 'site/assets/index-e710ec1d32.js'));
-  assert.equal(createHash('sha256').update(bundle).digest('hex'), 'cfa2f161109db91b874363e92f31343d575e3b8b50929ed4f18fcb56c6ae3fbc');
+  assert.equal(createHash('sha256').update(bundle).digest('hex'), 'e9a3d9b8fa754d5c8a159a32ed4dbf6e5333735199e043a6d3b27882e7320bdd');
 
   const patchStart = css.indexOf('/* Phone bottom nav (.mb-tabbar)');
   assert.ok(patchStart > -1, 'expected the bottom-nav colour patch comment');

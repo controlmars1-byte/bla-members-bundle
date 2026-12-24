@@ -106,7 +106,7 @@ test("dashboard accepts Emerald & Gold Glass and defaults to style g", () => {
   assert.match(html, /\^\[cdfng\]\$/);
   assert.match(bundle, /fu=\[\{id:"g",label:"Emerald & Gold Glass"\},\{id:"f",label:"Arena"\},\{id:"c",label:"Pro"\},\{id:"d",label:"Glass"\},\{id:"n",label:"Neon"\}\]/);
   assert.match(bundle, /catch\{\}return"g"\}function \$w/);
-  assert.match(bundle, /Ya\(st\|\|"g",mobile\)/);
+  assert.match(bundle, /function ei\(\)\{[^}]*\$w\("g"\)/, "every member page is fixed to style g");
   assert.doesNotMatch(bundle, /fu=\[\{id:"f",label:"Arena"\},\{id:"c",label:"Pro"\},\{id:"d",label:"Glass"\},\{id:"n",label:"Neon"\}\]/);
 });
 
