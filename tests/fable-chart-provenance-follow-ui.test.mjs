@@ -364,6 +364,9 @@ test(
       assert.equal(await add.getAttribute('data-line-mode'), 'alt');
       assert.match(await add.getAttribute('aria-label'), /^Add to slip: alternate Over 24\.5 Points, -660 \(1\.15\) at DraftKings$/);
 
+      // The line's own label is tappable too, not just the thin line
+      await page.locator('.cks-filters-portal .cks-drawer.is-mobile-open .cks-l10-line.is-main .cks-l10-line-tag').click();
+      await page.waitForFunction(() => document.querySelector('.cks-filters-portal .cks-drawer.is-mobile-open [data-testid="ck-chart-picked-line"]')?.textContent === 'Over 34.5 Points');
       // Missing alt line disables only Alt button with explanation
       await page.keyboard.press('Escape');
       await page.locator('[data-act="view-details"][data-id="bdl-888-333-stl-over-1.5"]').first().click();

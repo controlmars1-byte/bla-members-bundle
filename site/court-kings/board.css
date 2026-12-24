@@ -8239,3 +8239,7 @@ html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .c
 html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar > span::after { left: 100%; top: 0; bottom: 0; width: 8.3px; background: linear-gradient(180deg, var(--c2), var(--c3)); transform: skewY(-40deg); transform-origin: 0 0; }
 html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar.is-picked > span { outline: 0; filter: brightness(1.18) drop-shadow(0 0 5px #ffe29d); }
 html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-selected .cks-l10-line-tag { border-color: #4dffa6 !important; box-shadow: 0 0 10px rgba(77, 255, 166, .8); }
+
+/* Phones: the line's own label is the natural thing to tap, so it picks the line, with a finger-sized area around it. */
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line .cks-l10-line-tag { pointer-events: auto; cursor: pointer; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line .cks-l10-line-tag::after { content: ""; position: absolute; inset: -9px -6px; }
