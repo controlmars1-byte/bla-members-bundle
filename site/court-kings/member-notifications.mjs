@@ -1,18 +1,42 @@
 // Admin Q-NOTIFICATIONS server contract & HTTP router for COURT KINGZ.
-// Preserves existing Settings AI Notifications (/api/notifications*), enforces strict opt-in,
-// lock-screen privacy, idempotency, rate limits, test isolation, and Play Coins review-only actions.
-import { createHash } from 'node:crypto';
+// Preserves existing Settings AI Notifications (/api/notifications*), enforces independent opt-in
+// Email (with mandatory ownership verification, single-recipient authorized transport, address-change
+// & unsubscribe revocation) and Browser Push (individual browser permission) — either, both, or neither —
+// across Tiffany AI, followed Leaderboard members, and AI Watching when actually published and eligible.
+import { createHash, randomBytes } from 'node:crypto';
 
 const DEFAULT_PREFS = () => ({
   tiffany: { on: false, since: null, updatedAt: null, revokedAt: null },
+  aiWatching: { on: false, since: null, updatedAt: null, revokedAt: null },
   members: {},
+  emailChannel: {
+    enabled: false,
+    verified: false,
+    maskedEmail: null,
+    pendingVerification: false,
+    updatedAt: null,
+    verifiedAt: null,
+    revokedAt: null,
+  },
   pushDevice: { enabled: false, permission: 'default', updatedAt: null, revokedAt: null },
+});
+
+const DEFAULT_EMAIL_PRIVATE = () => ({
+  verifiedEmail: null,
+  pendingEmail: null,
+  verifyTokenHash: null,
+  verifyExpiresAt: null,
+  unsubTokenHash: null,
+  unsubToken: null,
+  consentVersion: 0,
 });
 
 const NO_STORE_HEADERS = Object.freeze({
   'content-type': 'application/json; charset=utf-8',
   'cache-control': 'no-store',
 });
+
+const sha256Hex = val => createHash('sha256').update(String(val)).digest('hex');
 
 export function isGuestUser(user) {
   return !user || !user.id || user.id === 'guest' || (Array.isArray(user.roles) && user.roles.includes('guest'));
@@ -23,8 +47,33 @@ export function isEntitledMember(user) {
   return user.roles.includes('member') || user.roles.includes('admin');
 }
 
+export function normalizeNotificationEmail(raw) {
+  const s = String(raw ?? '').trim().toLowerCase();
+  if (!s || s.length > 254) return null;
+  if (!/^[^\s@<>,"';:\\]+@[^\s@<>,"';:\\]+\.[^\s@<>,"';:\\]{2,}$/.test(s)) return null;
+  return s;
+}
+
+export function maskEmailAddress(email) {
+  const norm = normalizeNotificationEmail(email);
+  if (!norm) return null;
+  const [local, domain] = norm.split('@');
+  const maskedLocal =
+    local.length <= 2
+      ? `${local[0] || '*'}***`
+      : `${local[0]}***${local[local.length - 1]}`;
+  return `${maskedLocal}@${domain}`;
+}
+
+export function safeReviewPath(rawPath) {
+  const s = String(rawPath || '/bot').trim();
+  if (!s.startsWith('/') || s.startsWith('//') || /[\r\n\t]/.test(s)) return '/bot';
+  return s;
+}
+
 export function safePublicPublisherName(publisherId, rawName) {
   if (publisherId === 'tiffany_ai') return 'Tiffany AI';
+  if (publisherId === 'ai_watching') return 'AI Watching';
   const cleaned = String(rawName ?? '')
     .replace(/[\u0000-\u001f\u007f]/g, '')
     .trim();
@@ -42,12 +91,26 @@ export function safePublicPublisherName(publisherId, rawName) {
 
 export async function getUserPrefs(kv, uid) {
   const saved = await kv.get('pick-notify/prefs/' + uid);
-  if (!saved || typeof saved !== 'object') return DEFAULT_PREFS();
+  const base = DEFAULT_PREFS();
+  if (!saved || typeof saved !== 'object') return base;
   return {
-    tiffany: { ...DEFAULT_PREFS().tiffany, ...(saved.tiffany || {}) },
+    tiffany: { ...base.tiffany, ...(saved.tiffany || {}) },
+    aiWatching: { ...base.aiWatching, ...(saved.aiWatching || {}) },
     members: saved.members && typeof saved.members === 'object' ? { ...saved.members } : {},
-    pushDevice: { ...DEFAULT_PREFS().pushDevice, ...(saved.pushDevice || {}) },
+    emailChannel: { ...base.emailChannel, ...(saved.emailChannel || {}) },
+    pushDevice: { ...base.pushDevice, ...(saved.pushDevice || {}) },
   };
+}
+
+async function getEmailPrivate(kv, uid) {
+  const saved = await kv.get('pick-notify/email-private/' + uid);
+  if (!saved || typeof saved !== 'object') return DEFAULT_EMAIL_PRIVATE();
+  return { ...DEFAULT_EMAIL_PRIVATE(), ...saved };
+}
+
+async function setEmailPrivate(kv, uid, rec) {
+  await kv.set('pick-notify/email-private/' + uid, rec);
+  return rec;
 }
 
 async function trackSubscriberIndex(kv, uid, hasAnyActive) {
@@ -60,6 +123,7 @@ async function trackSubscriberIndex(kv, uid, hasAnyActive) {
 
 function hasAnyActiveSubscription(prefs) {
   if (prefs?.tiffany?.on) return true;
+  if (prefs?.aiWatching?.on) return true;
   for (const sub of Object.values(prefs?.members || {})) {
     if (sub?.on) return true;
   }
@@ -73,9 +137,346 @@ export async function setUserPrefs(kv, uid, prefs) {
 }
 
 export function resolveDeliveryMode(prefs) {
-  const pd = prefs?.pushDevice || {};
-  if (pd.enabled && pd.permission === 'granted') return 'browser_push_and_in_app';
+  const emailOn = Boolean(prefs?.emailChannel?.enabled && prefs?.emailChannel?.verified);
+  const pushOn = Boolean(prefs?.pushDevice?.enabled && prefs?.pushDevice?.permission === 'granted');
+  if (emailOn && pushOn) return 'email_and_browser_push';
+  if (emailOn) return 'email_only';
+  if (pushOn) return 'browser_push_only';
   return 'in_app_only';
+}
+
+function isTestEnvironment(env, options = {}) {
+  return Boolean(
+    options.testMode === true ||
+      env?.NODE_ENV === 'test' ||
+      env?.BLA_TEST_NOW
+  );
+}
+
+async function sendSingleRecipientMail({ to, subject, text, html, meta }, kv, env, options = {}) {
+  const cleanTo = normalizeNotificationEmail(to);
+  if (!cleanTo) {
+    return { ok: false, status: 'invalid_recipient', realEmailSent: false };
+  }
+  // Never allow bulk arrays, CC, or BCC
+  const message = {
+    to: cleanTo,
+    subject: String(subject || 'COURT KINGZ Notification'),
+    text: String(text || ''),
+    html: String(html || ''),
+  };
+
+  if (isTestEnvironment(env, options)) {
+    const captured = {
+      ...meta,
+      toMasked: maskEmailAddress(cleanTo),
+      toRecipientHash: sha256Hex(cleanTo).slice(0, 16),
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    };
+    if (Array.isArray(options.mockMailOutbox)) {
+      options.mockMailOutbox.push({ ...captured, to: cleanTo });
+    }
+    if (kv) {
+      const box = (await kv.get('pick-notify/test-mail-outbox')) || [];
+      box.unshift({ ...captured, to: cleanTo });
+      await kv.set('pick-notify/test-mail-outbox', box.slice(0, 50));
+    }
+    return { ok: true, status: 'test_isolated_mock_sent', realEmailSent: false };
+  }
+
+  if (env?.CK_PICK_EMAIL_LIVE !== '1') {
+    return { ok: false, status: 'production_gated_off', realEmailSent: false };
+  }
+
+  if (typeof options.mailTransport !== 'function') {
+    return { ok: false, status: 'provider_unconfigured', realEmailSent: false };
+  }
+
+  try {
+    const res = await options.mailTransport(message);
+    if (res && res.ok) {
+      return { ok: true, status: 'delivered', realEmailSent: true, transport: res.transport || 'authorized' };
+    }
+    return { ok: false, status: res?.skipped ? 'provider_unconfigured' : 'delivery_failed', realEmailSent: false };
+  } catch {
+    return { ok: false, status: 'delivery_failed', realEmailSent: false };
+  }
+}
+
+export async function requestEmailVerification(
+  kv,
+  uid,
+  { email },
+  now,
+  env = process.env,
+  options = {}
+) {
+  const normalized = normalizeNotificationEmail(email);
+  if (!normalized) {
+    const err = new Error('Enter a valid email address.');
+    err.status = 400;
+    err.code = 'INVALID_EMAIL';
+    throw err;
+  }
+
+  const currentDate = now ? new Date(now) : new Date();
+  const nowMs = currentDate.getTime();
+  const nowIso = currentDate.toISOString();
+
+  const prefs = await getUserPrefs(kv, uid);
+  const priv = await getEmailPrivate(kv, uid);
+
+  // Changing or re-entering an email immediately revokes any previous consent and invalidates old tokens
+  if (priv.verifyTokenHash) {
+    await kv.set('pick-notify/email-verify-token/' + priv.verifyTokenHash, null);
+  }
+  if (priv.unsubTokenHash) {
+    await kv.set('pick-notify/email-unsub-token/' + priv.unsubTokenHash, null);
+  }
+  const hadPriorConsent = Boolean(priv.verifiedEmail || prefs.emailChannel?.verified || prefs.emailChannel?.enabled);
+
+  const nextConsentVersion = (Number(priv.consentVersion) || 0) + 1;
+  const rawVerifyToken = randomBytes(24).toString('base64url');
+  const verifyTokenHash = sha256Hex(rawVerifyToken);
+  const verifyExpiresAt = nowMs + 30 * 60 * 1000;
+
+  const nextPriv = {
+    verifiedEmail: null,
+    pendingEmail: normalized,
+    verifyTokenHash,
+    verifyExpiresAt,
+    unsubTokenHash: null,
+    unsubToken: null,
+    consentVersion: nextConsentVersion,
+  };
+  await setEmailPrivate(kv, uid, nextPriv);
+  await kv.set('pick-notify/email-verify-token/' + verifyTokenHash, {
+    uid,
+    consentVersion: nextConsentVersion,
+    expiresAt: verifyExpiresAt,
+  });
+
+  prefs.emailChannel = {
+    enabled: false,
+    verified: false,
+    maskedEmail: maskEmailAddress(normalized),
+    pendingVerification: true,
+    updatedAt: nowIso,
+    verifiedAt: null,
+    revokedAt: hadPriorConsent ? nowIso : prefs.emailChannel?.revokedAt || null,
+  };
+  await setUserPrefs(kv, uid, prefs);
+
+  const siteOrigin = String(options.siteOrigin || env?.SITE_ORIGIN || 'https://court-kingz.com').replace(/\/+$/, '');
+  const verifyUrl = `${siteOrigin}/settings?verifyEmailToken=${encodeURIComponent(rawVerifyToken)}`;
+
+  const mailRes = await sendSingleRecipientMail(
+    {
+      to: normalized,
+      subject: 'COURT KINGZ — Verify your alert email address',
+      text: `Confirm ownership of this email address to enable COURT KINGZ pick review notifications:\n${verifyUrl}\n\nThis link expires in 30 minutes. If you did not request this, ignore this email.`,
+      html: `<p>Confirm ownership of this email address to enable COURT KINGZ pick review notifications:</p><p><a href="${verifyUrl}">Verify email address</a></p><p>This link expires in 30 minutes. COURT KINGZ notifications open the review page only and never place or fund bets automatically.</p>`,
+      meta: { kind: 'verify_ownership', uid, verifyToken: rawVerifyToken, verifyUrl, at: nowIso },
+    },
+    kv,
+    env,
+    options
+  );
+
+  return {
+    ok: true,
+    prefs,
+    deliveryMode: resolveDeliveryMode(prefs),
+    previousConsentRevoked: hadPriorConsent,
+    verificationMailStatus: mailRes.status,
+    realEmailSent: mailRes.realEmailSent,
+  };
+}
+
+export async function verifyEmailOwnership(kv, { token, uid = null }, now) {
+  const cleanToken = String(token ?? '').trim();
+  if (!cleanToken || cleanToken.length < 16) {
+    const err = new Error('Valid verification token required.');
+    err.status = 400;
+    err.code = 'INVALID_VERIFY_TOKEN';
+    throw err;
+  }
+
+  const currentDate = now ? new Date(now) : new Date();
+  const nowMs = currentDate.getTime();
+  const nowIso = currentDate.toISOString();
+
+  const tokenHash = sha256Hex(cleanToken);
+  const lookup = await kv.get('pick-notify/email-verify-token/' + tokenHash);
+  if (!lookup || !lookup.uid) {
+    const err = new Error('Verification link is invalid or already used.');
+    err.status = 400;
+    err.code = 'INVALID_OR_USED_TOKEN';
+    throw err;
+  }
+  if (uid && lookup.uid !== uid) {
+    const err = new Error('Verification token belongs to a different account.');
+    err.status = 403;
+    err.code = 'TOKEN_ACCOUNT_MISMATCH';
+    throw err;
+  }
+
+  const ownerUid = lookup.uid;
+  const priv = await getEmailPrivate(kv, ownerUid);
+  if (
+    !priv.pendingEmail ||
+    priv.verifyTokenHash !== tokenHash ||
+    priv.consentVersion !== lookup.consentVersion ||
+    !Number.isFinite(priv.verifyExpiresAt) ||
+    nowMs > priv.verifyExpiresAt
+  ) {
+    await kv.set('pick-notify/email-verify-token/' + tokenHash, null);
+    const err = new Error('Verification token expired or superseded.');
+    err.status = 410;
+    err.code = 'EXPIRED_VERIFY_TOKEN';
+    throw err;
+  }
+
+  // Consume single-use verification token
+  await kv.set('pick-notify/email-verify-token/' + tokenHash, null);
+
+  const rawUnsubToken = randomBytes(24).toString('base64url');
+  const unsubTokenHash = sha256Hex(rawUnsubToken);
+  const verifiedEmail = priv.pendingEmail;
+
+  await setEmailPrivate(kv, ownerUid, {
+    verifiedEmail,
+    pendingEmail: null,
+    verifyTokenHash: null,
+    verifyExpiresAt: null,
+    unsubTokenHash,
+    unsubToken: rawUnsubToken,
+    consentVersion: priv.consentVersion,
+  });
+  await kv.set('pick-notify/email-unsub-token/' + unsubTokenHash, {
+    uid: ownerUid,
+    consentVersion: priv.consentVersion,
+  });
+
+  const prefs = await getUserPrefs(kv, ownerUid);
+  prefs.emailChannel = {
+    enabled: true,
+    verified: true,
+    maskedEmail: maskEmailAddress(verifiedEmail),
+    pendingVerification: false,
+    updatedAt: nowIso,
+    verifiedAt: nowIso,
+    revokedAt: null,
+  };
+  await setUserPrefs(kv, ownerUid, prefs);
+
+  return {
+    ok: true,
+    prefs,
+    deliveryMode: resolveDeliveryMode(prefs),
+  };
+}
+
+export async function setEmailChannelEnabled(kv, uid, { enabled }, nowIso) {
+  if (typeof enabled !== 'boolean') {
+    const err = new Error('Boolean enabled value required.');
+    err.status = 400;
+    throw err;
+  }
+  const now = nowIso || new Date().toISOString();
+  const prefs = await getUserPrefs(kv, uid);
+  const priv = await getEmailPrivate(kv, uid);
+
+  if (enabled && (!prefs.emailChannel?.verified || !priv.verifiedEmail)) {
+    const err = new Error('Verify email ownership before enabling email notifications.');
+    err.status = 409;
+    err.code = 'EMAIL_NOT_VERIFIED';
+    throw err;
+  }
+
+  prefs.emailChannel = {
+    ...prefs.emailChannel,
+    enabled,
+    updatedAt: now,
+    revokedAt: !enabled ? now : null,
+  };
+  await setUserPrefs(kv, uid, prefs);
+  return {
+    ok: true,
+    prefs,
+    deliveryMode: resolveDeliveryMode(prefs),
+  };
+}
+
+export async function unsubscribeEmailChannel(kv, { token = null, uid = null }, nowIso) {
+  const now = nowIso || new Date().toISOString();
+  let targetUid = uid;
+
+  if (token) {
+    const cleanToken = String(token).trim();
+    const unsubHash = sha256Hex(cleanToken);
+    const lookup = await kv.get('pick-notify/email-unsub-token/' + unsubHash);
+    if (!lookup || !lookup.uid) {
+      const err = new Error('Unsubscribe link is invalid or already used.');
+      err.status = 400;
+      err.code = 'INVALID_UNSUB_TOKEN';
+      throw err;
+    }
+    const privCheck = await getEmailPrivate(kv, lookup.uid);
+    if (privCheck.unsubTokenHash !== unsubHash || privCheck.consentVersion !== lookup.consentVersion) {
+      await kv.set('pick-notify/email-unsub-token/' + unsubHash, null);
+      const err = new Error('Unsubscribe token was already superseded.');
+      err.status = 400;
+      err.code = 'SUPERSEDED_UNSUB_TOKEN';
+      throw err;
+    }
+    targetUid = lookup.uid;
+    await kv.set('pick-notify/email-unsub-token/' + unsubHash, null);
+  }
+
+  if (!targetUid) {
+    const err = new Error('Unsubscribe requires a valid token or signed-in member.');
+    err.status = 401;
+    throw err;
+  }
+
+  const priv = await getEmailPrivate(kv, targetUid);
+  if (priv.verifyTokenHash) {
+    await kv.set('pick-notify/email-verify-token/' + priv.verifyTokenHash, null);
+  }
+  if (priv.unsubTokenHash) {
+    await kv.set('pick-notify/email-unsub-token/' + priv.unsubTokenHash, null);
+  }
+  await setEmailPrivate(kv, targetUid, {
+    verifiedEmail: null,
+    pendingEmail: null,
+    verifyTokenHash: null,
+    verifyExpiresAt: null,
+    unsubTokenHash: null,
+    unsubToken: null,
+    consentVersion: (Number(priv.consentVersion) || 0) + 1,
+  });
+
+  const prefs = await getUserPrefs(kv, targetUid);
+  prefs.emailChannel = {
+    enabled: false,
+    verified: false,
+    maskedEmail: null,
+    pendingVerification: false,
+    updatedAt: now,
+    verifiedAt: null,
+    revokedAt: now,
+  };
+  await setUserPrefs(kv, targetUid, prefs);
+
+  return {
+    ok: true,
+    revoked: true,
+    prefs,
+    deliveryMode: resolveDeliveryMode(prefs),
+  };
 }
 
 export async function updateSubscription(kv, uid, { targetId, on, demo }, nowIso, allowedMembers = new Set()) {
@@ -101,6 +502,16 @@ export async function updateSubscription(kv, uid, { targetId, on, demo }, nowIso
       prefs.tiffany.revokedAt = null;
     } else if (!on && prev) {
       prefs.tiffany.revokedAt = now;
+    }
+  } else if (targetId === 'ai_watching') {
+    const prev = Boolean(prefs.aiWatching.on);
+    prefs.aiWatching.on = on;
+    prefs.aiWatching.updatedAt = now;
+    if (on && !prev) {
+      prefs.aiWatching.since = now;
+      prefs.aiWatching.revokedAt = null;
+    } else if (!on && prev) {
+      prefs.aiWatching.revokedAt = now;
     }
   } else {
     if (
@@ -155,21 +566,31 @@ export async function updatePushDevice(kv, uid, { enabled, permission, explicitG
   };
 }
 
-export function sanitizeNotificationPayloads({ eventId, publisherId, publisherName, postedAt, expiresAt }) {
+export function sanitizeNotificationPayloads({
+  eventId,
+  publisherId,
+  publisherName,
+  postedAt,
+  expiresAt,
+  reviewUrl = '/bot',
+}) {
   const displayName = safePublicPublisherName(publisherId, publisherName);
+  const safePath = safeReviewPath(reviewUrl);
   const genericBody =
     publisherId === 'tiffany_ai'
       ? 'Tiffany AI posted a new published pick to review.'
-      : `${displayName} posted a new shared pick to review.`;
+      : publisherId === 'ai_watching'
+        ? 'AI Watching published a new pre-game entry to review.'
+        : `${displayName} posted a new shared pick to review.`;
 
-  // Strictly generic lock-screen / browser notification payload:
+  // Strictly generic lock-screen / browser / email summary:
   // ZERO player names, prop lines, odds, stakes, balances, emails, or credentials.
   const pushPayload = Object.freeze({
     eventId,
     tag: eventId,
     title: 'COURT KINGZ',
     body: genericBody,
-    reviewUrl: '/bot',
+    reviewUrl: safePath,
     genericOnly: true,
   });
 
@@ -177,17 +598,38 @@ export function sanitizeNotificationPayloads({ eventId, publisherId, publisherNa
     id: eventId,
     eventId,
     publisherId,
-    publisherType: publisherId === 'tiffany_ai' ? 'tiffany_ai' : 'member',
+    publisherType:
+      publisherId === 'tiffany_ai'
+        ? 'tiffany_ai'
+        : publisherId === 'ai_watching'
+          ? 'ai_watching'
+          : 'member',
     publisherName: displayName,
-    title: 'New published pick to review',
+    title: publisherId === 'ai_watching' ? 'New AI Watching entry to review' : 'New published pick to review',
     body: genericBody,
-    reviewUrl: '/bot',
+    reviewUrl: safePath,
     createdAt: postedAt,
     expiresAt,
     unread: true,
   };
 
   return { pushPayload, inboxItem };
+}
+
+function buildGenericReviewEmail({ siteOrigin, reviewPath, genericBody, unsubToken, eventId }) {
+  const base = String(siteOrigin || 'https://court-kingz.com').replace(/\/+$/, '');
+  const reviewHref = `${base}${safeReviewPath(reviewPath)}`;
+  const unsubHref = unsubToken
+    ? `${base}/api/pick-notifications/email/unsubscribe?token=${encodeURIComponent(unsubToken)}`
+    : `${base}/settings`;
+
+  return {
+    subject: 'COURT KINGZ — New published entry ready to review',
+    text: `${genericBody}\n\nOpen COURT KINGZ to review (sign-in required; never places or funds a slip automatically):\n${reviewHref}\n\nUnsubscribe from COURT KINGZ email notifications:\n${unsubHref}\nRef: ${eventId}`,
+    html: `<p>${genericBody}</p><p><a href="${reviewHref}">Review on COURT KINGZ</a> (sign-in required; never places or funds a slip automatically).</p><p><a href="${unsubHref}">Unsubscribe from email alerts</a></p>`,
+    reviewHref,
+    unsubHref,
+  };
 }
 
 export async function publishPickNotificationEvent({
@@ -209,7 +651,8 @@ export async function publishPickNotificationEvent({
   if (!publisherId || typeof publisherId !== 'string') {
     return { ok: false, status: 400, code: 'INVALID_PUBLISHER', error: 'Invalid publisher' };
   }
-  if (publisherId !== 'tiffany_ai' && (publisherId.startsWith('demo:') || (allowedMembers.size > 0 && !allowedMembers.has(publisherId)))) {
+  const isSpecialSource = publisherId === 'tiffany_ai' || publisherId === 'ai_watching';
+  if (!isSpecialSource && (publisherId.startsWith('demo:') || (allowedMembers.size > 0 && !allowedMembers.has(publisherId)))) {
     return { ok: false, status: 400, code: 'UNLISTED_PUBLISHER', error: 'Publisher is not an authorized member' };
   }
   if (!pick || typeof pick !== 'object') {
@@ -221,20 +664,38 @@ export async function publishPickNotificationEvent({
   if (publisherId === 'tiffany_ai' && pick.publishToMembers !== true) {
     return { ok: false, status: 422, code: 'UNPUBLISHED_TIFFANY_PICK', error: 'Tiffany pick is not published to members' };
   }
-  if (publisherId !== 'tiffany_ai' && pick.shared !== true) {
+  if (publisherId === 'ai_watching' && pick.published !== true && pick.publishToMembers !== true) {
+    return { ok: false, status: 422, code: 'UNPUBLISHED_AI_WATCHING', error: 'AI Watching entry is not published' };
+  }
+  if (!isSpecialSource && pick.shared !== true) {
     return { ok: false, status: 422, code: 'UNSHARED_MEMBER_PICK', error: 'Member pick is not marked shared' };
   }
   if (pick.allowCopy === false) {
     return { ok: false, status: 422, code: 'WITHDRAWN_PICK', error: 'Withdrawn picks never notify' };
   }
-  if (publisherId !== 'tiffany_ai' && typeof isPublisherAllowCopy === 'function') {
+  if (!isSpecialSource && typeof isPublisherAllowCopy === 'function') {
     const allowedShare = await isPublisherAllowCopy(publisherId, pick);
     if (allowedShare === false) {
       return { ok: false, status: 422, code: 'WITHDRAWN_PICK', error: 'Publisher disabled copy/sharing' };
     }
   }
-  if (pick.status !== 'PENDING') {
-    return { ok: false, status: 422, code: 'NON_PENDING_PICK', error: 'Only pending published picks can notify' };
+
+  if (publisherId === 'ai_watching') {
+    if (pick.status && !['PENDING', 'ACTIVE', 'OPEN'].includes(String(pick.status).toUpperCase())) {
+      return { ok: false, status: 422, code: 'NON_ACTIVE_AI_WATCHING', error: 'Only active pre-tip AI Watching entries notify' };
+    }
+    const hasSubject = Boolean(pick.player || (Array.isArray(pick.legs) && pick.legs.length > 0));
+    if (!hasSubject) {
+      return { ok: false, status: 422, code: 'INCOMPLETE_AI_WATCHING', error: 'Eligible AI Watching subject required' };
+    }
+  } else {
+    if (pick.status !== 'PENDING') {
+      return { ok: false, status: 422, code: 'NON_PENDING_PICK', error: 'Only pending published picks can notify' };
+    }
+    const odds = Number(pick.odds ?? pick.decimalOdds ?? 0);
+    if (!Number.isFinite(odds) || odds <= 1) {
+      return { ok: false, status: 422, code: 'UNVERIFIED_ODDS', error: 'Verified decimal odds > 1.0 required' };
+    }
   }
 
   const postedAt = typeof pick.postedAt === 'string' ? pick.postedAt : null;
@@ -245,10 +706,10 @@ export async function publishPickNotificationEvent({
 
   const legs = Array.isArray(pick.legs) ? pick.legs : [];
   const tipTimes = legs
-    .map(l => Date.parse(l?.tipUTC || l?.tipISO || l?.expiresAt || ''))
+    .map(l => Date.parse(l?.tipUTC || l?.tipISO || l?.tipAEDT || l?.expiresAt || ''))
     .filter(t => Number.isFinite(t));
-  if (pick.tipUTC && Number.isFinite(Date.parse(pick.tipUTC))) {
-    tipTimes.push(Date.parse(pick.tipUTC));
+  for (const topTip of [pick.tipUTC, pick.tipISO, pick.tipAEDT, pick.expiresAt]) {
+    if (topTip && Number.isFinite(Date.parse(topTip))) tipTimes.push(Date.parse(topTip));
   }
   const earliestTip = tipTimes.length > 0 ? Math.min(...tipTimes) : postedMs + 24 * 3600 * 1000;
   const maxExpiry = postedMs + 24 * 3600 * 1000;
@@ -257,11 +718,6 @@ export async function publishPickNotificationEvent({
     return { ok: false, status: 422, code: 'EXPIRED_PUBLICATION', error: 'Expired or started game cannot notify' };
   }
   const expiresAt = new Date(expiryMs).toISOString();
-
-  const odds = Number(pick.odds ?? pick.decimalOdds ?? 0);
-  if (!Number.isFinite(odds) || odds <= 1) {
-    return { ok: false, status: 422, code: 'UNVERIFIED_ODDS', error: 'Verified decimal odds > 1.0 required' };
-  }
 
   // Deterministic stable event ID for deduplication/idempotency
   const canonicalLegs = legs.map(l => [
@@ -273,12 +729,12 @@ export async function publishPickNotificationEvent({
   ]);
   const eventKeyData = [
     publisherId,
-    pick.kind || 'pick',
-    pick.canonicalKey || pick.id || JSON.stringify(canonicalLegs),
+    pick.kind || (publisherId === 'ai_watching' ? 'ai_watching' : 'pick'),
+    pick.canonicalKey || pick.id || JSON.stringify([pick.player || '', pick.market || '', pick.line ?? '', canonicalLegs]),
     postedAt,
     pick.level ?? pick.day ?? null,
   ];
-  const eventId = 'pne_' + createHash('sha256').update(JSON.stringify(eventKeyData)).digest('hex').slice(0, 32);
+  const eventId = 'pne_' + sha256Hex(JSON.stringify(eventKeyData)).slice(0, 32);
 
   const eventStorageKey = 'pick-notify/event/' + eventId;
   const existingEvent = await kv.get(eventStorageKey);
@@ -301,13 +757,20 @@ export async function publishPickNotificationEvent({
   activeTimestamps.push(nowMs);
   await kv.set(rateLimitKey, { timestamps: activeTimestamps });
 
-  const rawPublisherName = publisherId === 'tiffany_ai' ? 'Tiffany AI' : await getDisplayName(publisherId);
+  const rawPublisherName =
+    publisherId === 'tiffany_ai'
+      ? 'Tiffany AI'
+      : publisherId === 'ai_watching'
+        ? 'AI Watching'
+        : await getDisplayName(publisherId);
+  const reviewPath = safeReviewPath(pick.reviewUrl || '/bot');
   const { pushPayload, inboxItem } = sanitizeNotificationPayloads({
     eventId,
     publisherId,
     publisherName: rawPublisherName,
     postedAt,
     expiresAt,
+    reviewUrl: reviewPath,
   });
 
   const eventRecord = {
@@ -316,7 +779,7 @@ export async function publishPickNotificationEvent({
     publisherName: inboxItem.publisherName,
     postedAt,
     expiresAt,
-    reviewUrl: '/bot',
+    reviewUrl: reviewPath,
     createdAt: nowIso,
   };
   await kv.set(eventStorageKey, eventRecord);
@@ -331,11 +794,8 @@ export async function publishPickNotificationEvent({
     ? [...new Set(options.recipientIds)]
     : [...new Set([...indexedSubscribers, ...allowedMembers])];
 
-  const isTestMode = Boolean(
-    options.testMode === true ||
-      env?.NODE_ENV === 'test' ||
-      env?.BLA_TEST_NOW
-  );
+  const isTestMode = isTestEnvironment(env, options);
+  const siteOrigin = String(options.siteOrigin || env?.SITE_ORIGIN || 'https://court-kingz.com').replace(/\/+$/, '');
 
   const receipts = [];
   let deliveredCount = 0;
@@ -349,6 +809,9 @@ export async function publishPickNotificationEvent({
     if (publisherId === 'tiffany_ai') {
       subscribed = Boolean(recipientPrefs.tiffany?.on && recipientPrefs.tiffany?.since);
       subSince = recipientPrefs.tiffany?.since || null;
+    } else if (publisherId === 'ai_watching') {
+      subscribed = Boolean(recipientPrefs.aiWatching?.on && recipientPrefs.aiWatching?.since);
+      subSince = recipientPrefs.aiWatching?.since || null;
     } else {
       const mSub = recipientPrefs.members?.[publisherId];
       subscribed = Boolean(mSub?.on && mSub?.since);
@@ -362,43 +825,105 @@ export async function publishPickNotificationEvent({
       options.recipientUsers?.[recipientId] ||
       (typeof getRecipientUser === 'function' ? await getRecipientUser(recipientId) : { id: recipientId, roles: ['member'] });
 
-    const receiptId = 'rcpt_' + createHash('sha256').update(eventId + ':' + recipientId).digest('hex').slice(0, 20);
+    const receiptId = 'rcpt_' + sha256Hex(eventId + ':' + recipientId).slice(0, 20);
 
     if (!isEntitledMember(resolvedUser)) {
-      const skipped = {
+      receipts.push({
         receiptId,
         eventId,
         recipientId,
         inAppStatus: 'skipped_unentitled',
+        emailStatus: 'skipped_unentitled',
         pushStatus: 'skipped_unentitled',
+        realEmailSent: false,
         realPushSent: false,
         deliveredAt: nowIso,
-      };
-      receipts.push(skipped);
+      });
       continue;
     }
 
-    const inboxKey = 'pick-notify/inbox/' + recipientId;
-    const inbox = (await kv.get(inboxKey)) || [];
-    if (!inbox.some(i => i.eventId === eventId)) {
-      inbox.unshift({ ...inboxItem });
-      await kv.set(inboxKey, inbox.slice(0, 50));
+    // 1. In-app notification bell/inbox (deduplicated per eventId + recipientId)
+    const inAppDedupKey = `pick-notify/dedup/${eventId}:${recipientId}:inapp`;
+    let inAppStatus = 'duplicate_skipped';
+    if (!(await kv.get(inAppDedupKey))) {
+      const inboxKey = 'pick-notify/inbox/' + recipientId;
+      const inbox = (await kv.get(inboxKey)) || [];
+      if (!inbox.some(i => i.eventId === eventId)) {
+        inbox.unshift({ ...inboxItem });
+        await kv.set(inboxKey, inbox.slice(0, 50));
+      }
+      await kv.set(inAppDedupKey, { at: nowIso });
+      inAppStatus = 'delivered';
     }
 
+    // 2. Independent Email channel (single verified recipient only, zero bulk lists, opens review page)
+    const emailDedupKey = `pick-notify/dedup/${eventId}:${recipientId}:email`;
+    const ec = recipientPrefs.emailChannel || {};
+    const privEmail = await getEmailPrivate(kv, recipientId);
+    let emailStatus = 'not_opted_in';
+    let realEmailSent = false;
+
+    if (await kv.get(emailDedupKey)) {
+      emailStatus = 'duplicate_skipped';
+    } else if (ec.enabled && ec.verified && privEmail.verifiedEmail) {
+      const builtEmail = buildGenericReviewEmail({
+        siteOrigin,
+        reviewPath,
+        genericBody: pushPayload.body,
+        unsubToken: privEmail.unsubToken,
+        eventId,
+      });
+      const mailOut = await sendSingleRecipientMail(
+        {
+          to: privEmail.verifiedEmail,
+          subject: builtEmail.subject,
+          text: builtEmail.text,
+          html: builtEmail.html,
+          meta: {
+            kind: 'pick_alert',
+            eventId,
+            publisherId,
+            recipientId,
+            reviewUrl: builtEmail.reviewHref,
+            unsubUrl: builtEmail.unsubHref,
+            unsubToken: privEmail.unsubToken,
+            at: nowIso,
+          },
+        },
+        kv,
+        env,
+        options
+      );
+      emailStatus = mailOut.status;
+      realEmailSent = mailOut.realEmailSent;
+      if (mailOut.ok) {
+        await kv.set(emailDedupKey, { at: nowIso, status: emailStatus });
+      }
+    } else if (ec.pendingVerification && !ec.verified) {
+      emailStatus = 'unverified_blocked';
+    } else if (ec.revokedAt) {
+      emailStatus = 'revoked';
+    }
+
+    // 3. Independent Browser Push channel (individual browser permission, deduplicated)
+    const pushDedupKey = `pick-notify/dedup/${eventId}:${recipientId}:push`;
+    const pd = recipientPrefs.pushDevice || {};
     let pushStatus = 'not_opted_in_in_app_only';
     let realPushSent = false;
-    const pd = recipientPrefs.pushDevice || {};
 
-    if (pd.enabled && pd.permission === 'granted') {
+    if (await kv.get(pushDedupKey)) {
+      pushStatus = 'duplicate_skipped';
+    } else if (pd.enabled && pd.permission === 'granted') {
       if (isTestMode) {
-        // Hard test isolation: never fire real external/browser push notifications during tests
         pushStatus = 'test_isolated_dry_run';
         realPushSent = false;
+        await kv.set(pushDedupKey, { at: nowIso, status: pushStatus });
       } else if (typeof options.pushTransport === 'function') {
         try {
           await options.pushTransport({ recipientId, pushPayload });
           pushStatus = 'delivered';
           realPushSent = true;
+          await kv.set(pushDedupKey, { at: nowIso, status: pushStatus });
         } catch {
           pushStatus = 'transport_error_in_app_only';
         }
@@ -417,8 +942,10 @@ export async function publishPickNotificationEvent({
       receiptId,
       eventId,
       recipientId,
-      inAppStatus: 'delivered',
+      inAppStatus,
+      emailStatus,
       pushStatus,
+      realEmailSent,
       realPushSent,
       deliveredAt: nowIso,
     };
@@ -649,6 +1176,33 @@ async function parseJsonBody(req, deps) {
 
 export async function handlePickNotificationsApi(req, route, m, user, kv, now, env = process.env, deps = {}) {
   const jsonRes = (status, payload) => new Response(JSON.stringify(payload), { status, headers: NO_STORE_HEADERS });
+  const currentNow = now ? new Date(now) : new Date();
+  const nowIso = currentNow.toISOString();
+  const nowMs = currentNow.getTime();
+  const subPath = String(route || '').replace(/^\/?(?:api\/)?pick-notifications\/?/, '').replace(/\/+$/, '');
+  const lock = typeof deps.lock === 'function' ? deps.lock : (_k, fn) => fn();
+
+  // Public token-based one-click email unsubscribe works even when signed out
+  if (subPath === 'email/unsubscribe' && (m === 'POST' || m === 'GET')) {
+    let token = null;
+    try {
+      token = new URL(req.url).searchParams.get('token');
+    } catch {}
+    if (!token && m === 'POST') {
+      const body = await parseJsonBody(req, deps);
+      token = body?.token || null;
+    }
+    const authedUid = !isGuestUser(user) && isEntitledMember(user) ? user.id : null;
+    if (!token && !authedUid) {
+      return jsonRes(401, { error: 'Unsubscribe token or signed-in member required' });
+    }
+    try {
+      const out = await unsubscribeEmailChannel(kv, { token, uid: token ? null : authedUid }, nowIso);
+      return jsonRes(200, { ok: true, revoked: true, deliveryMode: out.deliveryMode });
+    } catch (e) {
+      return jsonRes(e.status || 400, { ok: false, code: e.code || 'UNSUB_FAILED', error: e.message });
+    }
+  }
 
   if (isGuestUser(user)) {
     return jsonRes(401, { error: 'Sign in required' });
@@ -661,11 +1215,18 @@ export async function handlePickNotificationsApi(req, route, m, user, kv, now, e
   const getDisplayName = deps.getDisplayName || (id => id);
   const getRecipientUser = deps.getRecipientUser || null;
   const isPublisherAllowCopy = deps.isMemberAllowCopy || null;
-  const lock = typeof deps.lock === 'function' ? deps.lock : (_k, fn) => fn();
-  const currentNow = now ? new Date(now) : new Date();
-  const nowIso = currentNow.toISOString();
-  const nowMs = currentNow.getTime();
-  const subPath = String(route || '').replace(/^\/?(?:api\/)?pick-notifications\/?/, '').replace(/\/+$/, '');
+  const mailOptions = {
+    mailTransport: deps.mailTransport || null,
+    siteOrigin: deps.siteOrigin || env?.SITE_ORIGIN || 'https://court-kingz.com',
+  };
+
+  if (m === 'GET' && subPath === 'test-mail-outbox') {
+    if (!isTestEnvironment(env)) {
+      return jsonRes(404, { error: 'Not found' });
+    }
+    const outbox = (await kv.get('pick-notify/test-mail-outbox')) || [];
+    return jsonRes(200, { ok: true, outbox });
+  }
 
   if (m === 'GET' && (subPath === '' || subPath === 'state')) {
     const prefs = await getUserPrefs(kv, user.id);
@@ -682,10 +1243,51 @@ export async function handlePickNotificationsApi(req, route, m, user, kv, now, e
       inbox: validInbox,
       unreadCount: validInbox.filter(i => i.unread).length,
       copyState,
+      emailLiveEnabled: Boolean(env?.CK_PICK_EMAIL_LIVE === '1'),
       pushProviderConfigured: Boolean(env?.CK_WEB_PUSH_PROVIDER_ENABLED === '1'),
       reviewUrl: '/bot',
       neverPlacesBets: true,
       swapContractConfirmed: false,
+    });
+  }
+
+  if (m === 'POST' && subPath === 'email/request-verify') {
+    const body = await parseJsonBody(req, deps);
+    return lock('pick-notify:' + user.id, async () => {
+      try {
+        const out = await requestEmailVerification(kv, user.id, body, currentNow, env, mailOptions);
+        return jsonRes(200, out);
+      } catch (e) {
+        return jsonRes(e.status || 400, { ok: false, code: e.code || 'EMAIL_VERIFY_REQUEST_FAILED', error: e.message });
+      }
+    });
+  }
+
+  if (m === 'POST' && subPath === 'email/verify') {
+    const body = await parseJsonBody(req, deps);
+    return lock('pick-notify:' + user.id, async () => {
+      try {
+        const out = await verifyEmailOwnership(kv, { token: body.token, uid: user.id }, currentNow);
+        return jsonRes(200, out);
+      } catch (e) {
+        return jsonRes(e.status || 400, { ok: false, code: e.code || 'EMAIL_VERIFY_FAILED', error: e.message });
+      }
+    });
+  }
+
+  if (m === 'PUT' && subPath === 'email') {
+    const body = await parseJsonBody(req, deps);
+    return lock('pick-notify:' + user.id, async () => {
+      try {
+        if (typeof body.email === 'string') {
+          const out = await requestEmailVerification(kv, user.id, body, currentNow, env, mailOptions);
+          return jsonRes(200, out);
+        }
+        const out = await setEmailChannelEnabled(kv, user.id, body, nowIso);
+        return jsonRes(200, out);
+      } catch (e) {
+        return jsonRes(e.status || 400, { ok: false, code: e.code || 'EMAIL_UPDATE_FAILED', error: e.message });
+      }
     });
   }
 
@@ -765,8 +1367,8 @@ export async function handlePickNotificationsApi(req, route, m, user, kv, now, e
     if (!isAdmin && publisherId !== user.id) {
       return jsonRes(403, { error: 'Not authorized to publish for another member' });
     }
-    if (publisherId === 'tiffany_ai' && !isAdmin) {
-      return jsonRes(403, { error: 'Only admin may publish Tiffany AI notifications' });
+    if ((publisherId === 'tiffany_ai' || publisherId === 'ai_watching') && !isAdmin) {
+      return jsonRes(403, { error: 'Only admin may publish Tiffany AI or AI Watching notifications' });
     }
     const result = await publishPickNotificationEvent({
       publisherId,
@@ -774,7 +1376,7 @@ export async function handlePickNotificationsApi(req, route, m, user, kv, now, e
       kv,
       now: currentNow,
       env,
-      options: body.options || {},
+      options: { ...(body.options || {}), ...mailOptions },
       allowedMembers,
       getDisplayName,
       getRecipientUser,

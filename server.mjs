@@ -4316,6 +4316,7 @@ async function ckGamePersonal(kv2,uid,now,b) {
           kv: kv2,
           now: clock,
           env: process.env,
+          options: { mailTransport: deps.mailTransport, siteOrigin: deps.siteOrigin },
           allowedMembers: await deps.getAllowedMembers(),
           getDisplayName: deps.getDisplayName,
           getRecipientUser: deps.getRecipientUser,
@@ -4330,6 +4331,8 @@ function ckPickNotificationDeps(kv2, viewerUser, now) {
   return {
     readBody: body,
     lock: blaLocked,
+    siteOrigin: String(process.env.SITE_ORIGIN || "https://court-kingz.com"),
+    mailTransport: (msg) => ckSendPasswordResetEmail(msg),
     getAllowedMembers: async () => {
       const allowed = new Set((await kv2.get(K.members)) || []);
       for (const raw of ckUsers.keys()) allowed.add(CK_ACCOUNT_PREFIX + raw);
@@ -4337,6 +4340,7 @@ function ckPickNotificationDeps(kv2, viewerUser, now) {
     },
     getDisplayName: async (id) => {
       if (id === "tiffany_ai") return "Tiffany AI";
+      if (id === "ai_watching") return "AI Watching";
       const profile = (await kv2.get(K.profile(id)).catch(() => null)) || {};
       if (profile.displayName && !String(profile.displayName).includes("@")) return profile.displayName;
       const ident = await ckIdentity(kv2, id).catch(() => null);
@@ -5012,6 +5016,11 @@ async function handle(req, deps) {
   }
   if (route === "bot/feed") return blaBotFeed(req, kv2, now);
   if (route === "forum/bot-moderate") return f2BotModerate(req, kv2, now);
+  if (route === "pick-notifications/email/unsubscribe" && (m === "POST" || m === "GET")) {
+    const { handlePickNotificationsApi } = await import("./site/court-kings/member-notifications.mjs");
+    const clock = ckLadderNow(now);
+    return handlePickNotificationsApi(req, route, m, user, kv2, clock, process.env, ckPickNotificationDeps(kv2, user, clock));
+  }
   if (!user || !user.id) {
     if (m === "GET" && ckPublicApiRoute(route)) user = { id: "guest", email: null, roles: ["guest"] };
     else return deny(401, "Sign in required");

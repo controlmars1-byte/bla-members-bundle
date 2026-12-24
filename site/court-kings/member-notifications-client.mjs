@@ -1,12 +1,15 @@
 /**
  * @file member-notifications-client.mjs
  * @description Headless browser contract & DOM binder for COURT KINGZ Q-NOTIFICATIONS:
- * - Settings Tiffany AI opt-in toggle (alongside existing Settings AI Notifications section)
- * - In-app notification bell & inbox list (works independently of browser push permission)
- * - Browser push device opt-in ONLY on explicit user click + granted permission (never on load, never for guests)
- * - Denied/unsupported browser push clean fallback to in-app bell/list + revocation
+ * - Settings AI Notifications independent channels:
+ *   1. Email notifications (enter email -> verify ownership before alerts -> toggle on/off -> change address or unsubscribe revokes prior consent)
+ *   2. Browser Push (explicit click gesture + individual browser permission; denied/unsupported clean fallback)
+ *   Users may enable either, both, or neither.
+ * - Independent sources (only when actually published and eligible):
+ *   Tiffany AI, followed Leaderboard members, and AI Watching.
+ * - In-app notification bell & inbox list (works independently of Email/Push)
  * - Leaderboard 3-button member actions: COPY (existing Play Coins /bot review workflow), SWAP (409 fail-closed until Admin confirms standalone contract), BELL (per-member opt-in state)
- * - Hard test isolation: never fires real OS/browser Notification or ServiceWorker showNotification in test mode.
+ * - Hard test isolation: never sends real emails or fires real OS/browser notifications during tests.
  */
 
 const esc = val =>
@@ -29,7 +32,9 @@ export class CKNotificationClient {
       entitled: false,
       prefs: {
         tiffany: { on: false, since: null },
+        aiWatching: { on: false, since: null },
         members: {},
+        emailChannel: { enabled: false, verified: false, maskedEmail: null, pendingVerification: false },
         pushDevice: { enabled: false, permission: this.detectBrowserPermission() },
       },
       deliveryMode: 'in_app_only',
@@ -52,10 +57,6 @@ export class CKNotificationClient {
     return window.Notification.permission || 'default';
   }
 
-  /**
-   * Loads signed-in state from server WITHOUT ever requesting browser push permission
-   * and WITHOUT prompting or calling member endpoints when `isGuest` is true.
-   */
   async loadState() {
     if (this.isGuest || !this.fetchImpl) {
       this.state.authenticated = false;
@@ -108,10 +109,75 @@ export class CKNotificationClient {
     return { ok: res.ok, status: res.status, ...json };
   }
 
-  /**
-   * Enables browser push ONLY when invoked from an explicit user click gesture.
-   * Never prompts guests; falls back cleanly to in-app bell/list on denied/unsupported.
-   */
+  async requestEmailVerification(email) {
+    if (this.isGuest || !this.fetchImpl) {
+      return { ok: false, status: 401, error: 'Sign in required' };
+    }
+    const res = await this.fetchImpl(`${this.apiBase}/email/request-verify`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: String(email ?? '').trim() }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.prefs) {
+      this.state.prefs = json.prefs;
+      this.state.deliveryMode = json.deliveryMode || this.state.deliveryMode;
+    }
+    return { ok: res.ok, status: res.status, ...json };
+  }
+
+  async verifyEmailToken(token) {
+    if (this.isGuest || !this.fetchImpl) {
+      return { ok: false, status: 401, error: 'Sign in required' };
+    }
+    const res = await this.fetchImpl(`${this.apiBase}/email/verify`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token: String(token ?? '').trim() }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.prefs) {
+      this.state.prefs = json.prefs;
+      this.state.deliveryMode = json.deliveryMode || this.state.deliveryMode;
+    }
+    return { ok: res.ok, status: res.status, ...json };
+  }
+
+  async setEmailEnabled(enabled) {
+    if (this.isGuest || !this.fetchImpl) {
+      return { ok: false, status: 401, error: 'Sign in required' };
+    }
+    const res = await this.fetchImpl(`${this.apiBase}/email`, {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ enabled: Boolean(enabled) }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.prefs) {
+      this.state.prefs = json.prefs;
+      this.state.deliveryMode = json.deliveryMode || this.state.deliveryMode;
+    }
+    return { ok: res.ok, status: res.status, ...json };
+  }
+
+  async unsubscribeEmail(token = null) {
+    if (!this.fetchImpl) return { ok: false, status: 500 };
+    const res = await this.fetchImpl(`${this.apiBase}/email/unsubscribe`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(token ? { token } : {}),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok) {
+      await this.loadState();
+    }
+    return { ok: res.ok, status: res.status, ...json };
+  }
+
   async enableBrowserPushFromClick(clickEvent) {
     if (this.isGuest) {
       return { ok: false, status: 401, deliveryMode: 'none', reason: 'guest_blocked' };
@@ -129,7 +195,7 @@ export class CKNotificationClient {
       try {
         await navigator.serviceWorker.register('/bla-notify-sw.js', { scope: '/bla-notify/' });
       } catch {
-        // Service worker registration failure does not block in-app fallback
+        // Service worker failure does not block in-app/email fallback
       }
     }
 
@@ -174,13 +240,9 @@ export class CKNotificationClient {
       this.state.prefs = json.prefs;
       this.state.deliveryMode = json.deliveryMode || 'in_app_only';
     }
-    return { ok: res.ok, status: res.status, deliveryMode: 'in_app_only' };
+    return { ok: res.ok, status: res.status, deliveryMode: this.state.deliveryMode };
   }
 
-  /**
-   * Displays a strictly generic browser notification when opted in & granted.
-   * Hard-blocked in testMode so zero real OS notifications ever fire during tests.
-   */
   showGenericBrowserNotification(pushPayload) {
     if (!pushPayload || !this.state.prefs?.pushDevice?.enabled) {
       return { shown: false, reason: 'push_not_enabled' };
@@ -242,7 +304,7 @@ export class CKNotificationClient {
   paintContainer(root) {
     if (!root) return;
 
-    // 1. Settings Tiffany AI opt-in toggle
+    // 1. Settings independent source toggles: Tiffany AI & AI Watching
     root.querySelectorAll('[data-ck-notify-tiffany]').forEach(btn => {
       const on = Boolean(this.state.prefs?.tiffany?.on);
       btn.disabled = !this.state.entitled;
@@ -250,7 +312,43 @@ export class CKNotificationClient {
       btn.dataset.state = on ? 'on' : 'off';
     });
 
-    // 2. Push device opt-in / fallback status
+    root.querySelectorAll('[data-ck-notify-ai-watching]').forEach(btn => {
+      const on = Boolean(this.state.prefs?.aiWatching?.on);
+      btn.disabled = !this.state.entitled;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.dataset.state = on ? 'on' : 'off';
+    });
+
+    // 2. Settings independent Email notifications controls
+    const ec = this.state.prefs?.emailChannel || {};
+    root.querySelectorAll('[data-ck-notify-email-toggle]').forEach(btn => {
+      const on = Boolean(ec.enabled && ec.verified);
+      btn.disabled = !this.state.entitled || !ec.verified;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.dataset.state = on ? 'on' : 'off';
+    });
+
+    root.querySelectorAll('[data-ck-notify-email-unsub]').forEach(btn => {
+      btn.disabled = !this.state.entitled || (!ec.verified && !ec.pendingVerification);
+    });
+
+    root.querySelectorAll('[data-ck-notify-email-status]').forEach(el => {
+      if (!this.state.entitled) {
+        el.textContent = 'Sign in with an active membership to manage email alerts.';
+      } else if (ec.verified && ec.enabled) {
+        el.textContent = `Email notifications active (${ec.maskedEmail || 'verified'})`;
+      } else if (ec.verified && !ec.enabled) {
+        el.textContent = `Email verified (${ec.maskedEmail || 'verified'}) — paused`;
+      } else if (ec.pendingVerification) {
+        el.textContent = `Verification pending for ${ec.maskedEmail || 'entered email'} — verify ownership before alerts start`;
+      } else if (ec.revokedAt) {
+        el.textContent = 'Email notifications unsubscribed';
+      } else {
+        el.textContent = 'Email notifications off';
+      }
+    });
+
+    // 3. Settings independent Browser Push controls
     root.querySelectorAll('[data-ck-notify-push-status]').forEach(el => {
       const pd = this.state.prefs?.pushDevice || {};
       if (!this.state.entitled) {
@@ -266,7 +364,7 @@ export class CKNotificationClient {
       }
     });
 
-    // 3. In-app notification bell & inbox list
+    // 4. In-app notification bell & inbox list
     root.querySelectorAll('[data-ck-notify-bell]').forEach(bell => {
       bell.setAttribute('aria-expanded', this.panelOpen ? 'true' : 'false');
       const badge = bell.querySelector('[data-ck-notify-badge]');
@@ -285,14 +383,14 @@ export class CKNotificationClient {
               item => `<div class="ck-pick-notify-item" data-ck-notify-item="${esc(item.eventId)}">
                 <strong>${esc(item.title)}</strong>
                 <p>${esc(item.body)}</p>
-                <a href="${esc(item.reviewUrl || '/bot')}" data-ck-notify-open="${esc(item.eventId)}">Review on Bot</a>
+                <a href="${esc(item.reviewUrl || '/bot')}" data-ck-notify-open="${esc(item.eventId)}">Review on COURT KINGZ</a>
               </div>`
             )
             .join('')
         : '<p data-ck-notify-empty>No new pick notifications.</p>';
     });
 
-    // 4. Leaderboard 3-button member rows: COPY, SWAP, BELL
+    // 5. Leaderboard 3-button member rows: COPY, SWAP, BELL
     const copyTarget = this.state.copyState?.target || null;
     const copyLocked = Boolean(this.state.copyState?.locked);
 
@@ -320,7 +418,6 @@ export class CKNotificationClient {
       }
 
       if (swapBtn) {
-        // Standalone SWAP stays disabled until Admin confirms exact contract
         swapBtn.disabled = blocked || !this.state.swapContractConfirmed;
         swapBtn.dataset.swapPendingContract = 'true';
       }
@@ -339,6 +436,20 @@ export class CKNotificationClient {
 
   bindContainer(root) {
     if (!root) return () => {};
+
+    const onSubmit = async e => {
+      const emailForm = e.target.closest('[data-ck-notify-email-form]');
+      if (!emailForm) return;
+      e.preventDefault();
+      if (!this.state.entitled) return;
+      const input = emailForm.querySelector('[data-ck-notify-email-input]');
+      const res = await this.requestEmailVerification(input ? input.value : '');
+      this.statusMessage = res.ok
+        ? 'Verification sent — confirm ownership before email alerts begin.'
+        : res.error || 'Could not start email verification.';
+      this.paintContainer(root);
+    };
+
     const onClick = async e => {
       const tiffanyBtn = e.target.closest('[data-ck-notify-tiffany]');
       if (tiffanyBtn) {
@@ -355,12 +466,52 @@ export class CKNotificationClient {
         return;
       }
 
+      const aiWatchBtn = e.target.closest('[data-ck-notify-ai-watching]');
+      if (aiWatchBtn) {
+        e.preventDefault();
+        if (aiWatchBtn.disabled) return;
+        const nextOn = !Boolean(this.state.prefs?.aiWatching?.on);
+        const res = await this.setSubscription('ai_watching', nextOn);
+        this.statusMessage = res.ok
+          ? nextOn
+            ? 'Subscribed to AI Watching published entries.'
+            : 'Unsubscribed from AI Watching alerts.'
+          : res.error || 'Could not update AI Watching alerts.';
+        this.paintContainer(root);
+        return;
+      }
+
+      const emailToggleBtn = e.target.closest('[data-ck-notify-email-toggle]');
+      if (emailToggleBtn) {
+        e.preventDefault();
+        if (emailToggleBtn.disabled) return;
+        const nextEnabled = !Boolean(this.state.prefs?.emailChannel?.enabled);
+        const res = await this.setEmailEnabled(nextEnabled);
+        this.statusMessage = res.ok
+          ? nextEnabled
+            ? 'Email notifications enabled.'
+            : 'Email notifications paused.'
+          : res.error || 'Verify email ownership first.';
+        this.paintContainer(root);
+        return;
+      }
+
+      const emailUnsubBtn = e.target.closest('[data-ck-notify-email-unsub]');
+      if (emailUnsubBtn) {
+        e.preventDefault();
+        if (emailUnsubBtn.disabled) return;
+        const res = await this.unsubscribeEmail();
+        this.statusMessage = res.ok ? 'Email notifications unsubscribed.' : res.error || 'Could not unsubscribe.';
+        this.paintContainer(root);
+        return;
+      }
+
       const pushOptInBtn = e.target.closest('[data-ck-notify-push-optin]');
       if (pushOptInBtn) {
         e.preventDefault();
         const res = await this.enableBrowserPushFromClick(e);
         this.statusMessage = res.fallbackToInApp
-          ? 'Browser push unavailable — in-app notification bell remains active.'
+          ? 'Browser push unavailable — in-app/email choices remain active.'
           : 'Browser push notifications enabled.';
         this.paintContainer(root);
         return;
@@ -436,9 +587,13 @@ export class CKNotificationClient {
       this.paintContainer(root);
     };
 
+    root.addEventListener('submit', onSubmit);
     root.addEventListener('click', onClick);
     this.paintContainer(root);
-    return () => root.removeEventListener('click', onClick);
+    return () => {
+      root.removeEventListener('submit', onSubmit);
+      root.removeEventListener('click', onClick);
+    };
   }
 }
 

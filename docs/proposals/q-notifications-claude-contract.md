@@ -1,27 +1,43 @@
 # Q-NOTIFICATIONS & Leaderboard 3-Button Action Contract for Claude
 
 ## Scope & File Isolation
-This contract provides the backend endpoints (`server.mjs` → `site/court-kings/member-notifications.mjs`) and headless browser controller (`site/court-kings/member-notifications-client.mjs`) so Claude can wire the **Leaderboard visual redesign** and **Settings AI Notifications** without overlapping visual HTML/CSS edits:
+This contract provides the backend endpoints (`server.mjs` → `site/court-kings/member-notifications.mjs`) and headless browser controller (`site/court-kings/member-notifications-client.mjs`) so Claude can wire **Settings AI Notifications** and the **Leaderboard visual redesign** without overlapping visual HTML/CSS edits:
 - **Untouched & preserved:** Existing `GET /api/notifications`, `PUT /api/notifications/prefs`, `POST /api/notifications/seen` (`ai-watching`, `today-bets`, `rocket-challenge`), `/bla-notify-sw.js`, `site/settings.html`, `site/leaderboard.html`, and `site/gemini/*`.
 
 ---
 
-## 1. HTTP Contract (`/api/pick-notifications/*`)
-All endpoints return `cache-control: no-store`, reject guests with `401 Sign in required`, and reject free/unentitled accounts (`roles` lacking `member`/`admin`) with `403 Members only`.
-
-| Method & Path | Request Body | Purpose |
-| --- | --- | --- |
-| `GET /api/pick-notifications/state` | — | Returns `{ prefs, deliveryMode, inbox, unreadCount, copyState, pushProviderConfigured, reviewUrl: "/bot", neverPlacesBets: true, swapContractConfirmed: false }`. Prunes expired items. |
-| `PUT /api/pick-notifications/subscriptions` | `{ targetId: "tiffany_ai" \| memberId, on: boolean }` | Opts in/out of Tiffany AI or an authorized non-demo Leaderboard member. Fresh `since` timestamp prevents replaying older picks; `on: false` revokes immediately. |
-| `PUT /api/pick-notifications/push-device` | `{ enabled: boolean, permission: "default"\|"granted"\|"denied"\|"unsupported", explicitGesture: boolean }` | Enables browser push **only** when `enabled && explicitGesture && permission === "granted"`; otherwise falls back cleanly to `deliveryMode: "in_app_only"`. |
-| `POST /api/pick-notifications/seen` | `{ eventId?: string }` | Marks a single notification or all inbox items read. |
-| `POST /api/pick-notifications/row-actions` | `{ rows: [{ id, demo, unavailable, allowCopy, quoteVerified }] }` | Batch-evaluates `{ copy, swap, bell }` states for rendered Leaderboard rows. |
-| `POST /api/pick-notifications/leaderboard-action` | `{ action: "copy"\|"swap"\|"toggle-bell", rowId, demo?, unavailable?, on?, quoteVerified? }` | Executes one of the 3 Leaderboard member actions under Play Coins review-only rules (`autoWager: false`, `autoFund: false`). |
+## 1. Independent Opt-In Channels & Sources Matrix
+- **Independent Delivery Channels (Users may enable either, both, or neither):**
+  1. **Email Notifications (`prefs.emailChannel`):** Member enters an email address and **must verify ownership** via single-use hashed token before any alerts are sent (`409 EMAIL_NOT_VERIFIED` if toggled on prior to verification). Uses the existing authorized single-recipient mail delivery adapter (`Cloudflare Email Sending → Webhook → Resend`, gated off until `CK_PICK_EMAIL_LIVE=1`, **never** bulk lists or exposed raw addresses; state returns only `maskedEmail` such as `p***r@example.test`). Changing the email address or unsubscribing immediately revokes previous consent and invalidates prior tokens.
+  2. **Browser Push (`prefs.pushDevice`):** Enabled **only** after an explicit user click gesture + `Notification.permission === "granted"` (never auto-enabled, never prompts guests or on page load); `denied` or `unsupported` cleanly falls back to in-app/email choices.
+  3. **In-App Notification Bell / List (`inbox`):** Always available to subscribed entitled members regardless of Email or Browser Push state.
+- **Independent Eligible Sources (Notify only when actually published & pre-tip eligible):**
+  1. **Tiffany AI (`targetId: "tiffany_ai"`):** Requires `publishToMembers === true`, `status === "PENDING"`, verified pre-tip schedule, and `odds > 1`.
+  2. **Followed Leaderboard Member (`targetId: "<ck:user_...>"`):** Real non-demo listed member with `shared === true`, `allowCopy !== false`, `status === "PENDING"`, pre-tip schedule, and `odds > 1`.
+  3. **AI Watching (`targetId: "ai_watching"`):** Requires `published === true`, active pre-tip schedule, and non-draft/non-private status.
+- **Deduplication & Privacy:** One deduplicated event per opted channel (`pick-notify/dedup/<eventId>:<recipientId>:<channel>`). Both Email and Browser Push payloads contain generic non-sensitive copy only and open the site's authenticated review page (`/bot`), never exposing private pick details to unauthorized readers and never auto-funding or placing a slip.
 
 ---
 
-## 2. DOM Hooks for Claude (`CKNotificationClient.bindContainer(root)`)
-Import `createPickNotificationClient` from `/court-kings/member-notifications-client.mjs`:
+## 2. HTTP Contract (`/api/pick-notifications/*`)
+All endpoints return `cache-control: no-store`. One-click token unsubscribe (`email/unsubscribe?token=...`) works signed out; all other routes reject guests (`401`) and free/community accounts (`403`).
+
+| Method & Path | Request Body | Purpose |
+| --- | --- | --- |
+| `GET /api/pick-notifications/state` | — | Returns `{ prefs, deliveryMode, inbox, unreadCount, copyState, emailLiveEnabled, pushProviderConfigured, reviewUrl: "/bot", neverPlacesBets: true, swapContractConfirmed: false }`. |
+| `PUT /api/pick-notifications/subscriptions` | `{ targetId: "tiffany_ai" \| "ai_watching" \| memberId, on: boolean }` | Independent opt-in/out per source. Fresh `since` blocks stale replay; `on: false` revokes immediately. |
+| `POST /api/pick-notifications/email/request-verify` | `{ email: string }` | Enters/changes alert email, revokes any prior email consent, and dispatches single-use 30-min ownership verification token. |
+| `POST /api/pick-notifications/email/verify` | `{ token: string }` | Verifies ownership of pending email and enables `emailChannel`. |
+| `PUT /api/pick-notifications/email` | `{ enabled: boolean }` or `{ email: string }` | Toggles verified Email channel on/off (`409 EMAIL_NOT_VERIFIED` if unverified), or changes email (revoking prior consent). |
+| `POST` / `GET /api/pick-notifications/email/unsubscribe` | `{ token?: string }` or `?token=...` | Immediately revokes email consent and clears stored private address (works signed in or via one-click email token). |
+| `PUT /api/pick-notifications/push-device` | `{ enabled: boolean, permission, explicitGesture: boolean }` | Enables Browser Push only when `enabled && explicitGesture && permission === "granted"`. |
+| `POST /api/pick-notifications/seen` | `{ eventId?: string }` | Marks one or all in-app notifications read. |
+| `POST /api/pick-notifications/row-actions` | `{ rows: [...] }` | Batch-evaluates `{ copy, swap, bell }` states for Leaderboard rows. |
+| `POST /api/pick-notifications/leaderboard-action` | `{ action: "copy"\|"swap"\|"toggle-bell", rowId, demo?, unavailable?, on?, quoteVerified? }` | Executes Leaderboard member actions (`autoWager: false`, `autoFund: false`). |
+
+---
+
+## 3. DOM Hooks for Claude (`CKNotificationClient.bindContainer(root)`)
 ```js
 import { createPickNotificationClient } from '/court-kings/member-notifications-client.mjs';
 const notifyClient = createPickNotificationClient({ isGuest: !session });
@@ -29,31 +45,25 @@ await notifyClient.loadState(); // Never calls Notification.requestPermission()
 notifyClient.bindContainer(document.body);
 ```
 
-### Settings Section Hooks (Inside Existing AI Notifications Section)
-- `[data-ck-notify-tiffany]` — Toggle button (`aria-pressed="true|false"`) subscribing to Tiffany AI when her actually published pending pick is posted.
-- `[data-ck-notify-push-optin]` — Explicit user-click button requesting browser push permission (`enableBrowserPushFromClick(clickEvent)`). Never auto-run on page load or for guests.
-- `[data-ck-notify-push-revoke]` — Explicit button turning browser push off while keeping in-app bell alerts active.
-- `[data-ck-notify-push-status]` — Live status text showing active push vs denied/unsupported in-app fallback.
+### Settings AI Notifications Controls
+- **Sources:**
+  - `[data-ck-notify-tiffany]` — Toggle button (`aria-pressed="true|false"`) for Tiffany AI published picks.
+  - `[data-ck-notify-ai-watching]` — Toggle button (`aria-pressed="true|false"`) for AI Watching published entries.
+- **Email Notifications (Independent Channel 1):**
+  - `form[data-ck-notify-email-form]` containing `input[data-ck-notify-email-input]` — Submits email for ownership verification (changing address revokes prior consent).
+  - `[data-ck-notify-email-toggle]` — Toggle button (`aria-pressed="true|false"`, disabled until `emailChannel.verified === true`).
+  - `[data-ck-notify-email-unsub]` — Revokes/unsubscribes email alerts immediately.
+  - `[data-ck-notify-email-status]` — Live masked status text.
+- **Browser Push (Independent Channel 2):**
+  - `[data-ck-notify-push-optin]`, `[data-ck-notify-push-revoke]`, `[data-ck-notify-push-status]`.
 
-### Header In-App Bell & Inbox Panel Hooks
-- `[data-ck-notify-bell]` (with child `[data-ck-notify-badge]`) — Toggles `[data-ck-notify-panel]`. Works independently even when browser push is `denied`, `unsupported`, or off.
-- Clicking any item (`[data-ck-notify-open="<eventId>"]`) marks it read and navigates to `/bot` for explicit member review.
-
-### Leaderboard Member Row Hooks (3 Buttons: `COPY`, `SWAP`, `BELL`)
-Place on each Leaderboard row element:
-- `data-ck-lb-row`
-- `data-member-id="<ck:user_...>"` (omit or mark `data-demo="true"` / `data-demo-row="rocket|pro"` on demo rows; `data-self="true"` on viewer's own row; `data-unavailable="true"` on unavailable rows)
-- Inside each row:
-  1. `<button type="button" data-ck-lb-copy>Copy</button>` — Reuses exact existing `ckCopyMember` → `/api/bot/alerts` Play Coins review workflow (`neverPlacesBets: true`, `autoWager: false`, `autoFund: false`).
-  2. `<button type="button" data-ck-lb-swap disabled>Swap</button>` — Held disabled (`data-swap-pending-contract="true"`); server returns `409 SWAP_CONTRACT_UNCONFIRMED` until Admin confirms standalone `SWAP` behavior.
-  3. `<button type="button" data-ck-lb-bell aria-pressed="false" aria-label="Member pick notifications">...</button>` — Independent per-member notification bell opt-in toggle.
-- Demo, unavailable, and self rows automatically keep **all three buttons disabled** on both client and server.
+### Leaderboard Row Controls (`[data-ck-lb-row]`)
+- `[data-ck-lb-copy]` (existing `ckCopyMember` → `/api/bot/alerts` Play Coins review workflow), `[data-ck-lb-swap]` (held disabled / `409 SWAP_CONTRACT_UNCONFIRMED`), `[data-ck-lb-bell]` (per-member `aria-pressed` alert toggle). Demo, unavailable, and self rows disable all 3 buttons.
 
 ---
 
-## 3. Privacy, Push Provider & Open `SWAP` Question
-- **Lock-screen privacy:** Browser/push payloads are strictly generic (`title: "COURT KINGZ"`, `body: "<Public Display Name | Tiffany AI> posted a new shared pick to review."`, `reviewUrl: "/bot"`). Member emails, credentials, hidden slips, private drafts, balances, stakes, lines, and odds are never placed on the lock screen.
-- **Authorized provider blocker:** Foreground browser notifications reuse the existing `/bla-notify-sw.js` + Web `Notification` API; background offline Web Push remains `pushProviderConfigured: false` (`provider_unconfigured_in_app_only`) because no authorized VAPID keypair/Web Push service is configured in environment (no new external service or credentials added).
-- **Exact Open `SWAP` Question for Admin:** On `main` (`member-copy.js` + `ckCopyMember`), `"Copy"` and `"Swap"` were previously two labels of a single `ladder/member-copy/<uid>` button (`"Copy"` when no target is active; `"Swap"` on another member's row to switch your single active copied member before the day's first tip-off). With **separate `COPY` and `SWAP` buttons** side-by-side on every Leaderboard row, should clicking **`SWAP`**:
-  1. Switch the viewer's existing single pre-first-tip `ladder/member-copy` review target from Member A to Member B (enabled only when already copying another member before first tip), **or**
-  2. Open the Play Coins review drawer on `/bot` / Props to replace an existing staged slip leg or unlocked `#513` participation slot (`1..5`) with that member's published eligible pick after explicit confirmation?
+## 4. Remaining Production Gates & Open `SWAP` Question
+- **Email & Background Push Production Gate:** Outbound notification email reuses `ckSendPasswordResetEmail` (`Cloudflare Email Sending → Webhook → Resend`) and stays gated off (`CK_PICK_EMAIL_LIVE !== "1"`) until verified data and Admin release approval; background VAPID Web Push remains `pushProviderConfigured: false` (foreground browser notifications reuse `/bla-notify-sw.js` + Web `Notification`).
+- **Exact Open `SWAP` Question for Admin:** With separate **`COPY`** and **`SWAP`** buttons side-by-side on every Leaderboard row, should **`SWAP`**:
+  1. Switch the viewer's existing single pre-first-tip `ladder/member-copy` review target from Member A → Member B, **or**
+  2. Open the Play Coins review drawer on `/bot` / Props to replace a staged slip leg or unlocked `#513` participation slot (`1..5`) after explicit confirmation?

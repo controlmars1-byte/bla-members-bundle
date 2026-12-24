@@ -13,6 +13,11 @@ import { pbkdf2Sync, randomBytes } from 'node:crypto';
 import {
   updateSubscription,
   updatePushDevice,
+  requestEmailVerification,
+  verifyEmailOwnership,
+  setEmailChannelEnabled,
+  unsubscribeEmailChannel,
+  resolveDeliveryMode,
   sanitizeNotificationPayloads,
   publishPickNotificationEvent,
   evaluateLeaderboardRowActions,
@@ -303,7 +308,253 @@ test('Q-NOTIFICATIONS: lock-screen privacy, email/credential scrubbing, and reje
   assert.equal(sanitizedFromEmail.inboxItem.reviewUrl, '/bot');
 });
 
-test('Q-NOTIFICATIONS: live server auth/entitlement, preserved Settings AI Notifications, 3 Leaderboard actions, and mobile/desktop Playwright UI', async t => {
+test('Q-NOTIFICATIONS: verified Email + Browser Push channel matrix (either/both/neither), address-change/unsubscribe revocation, failure isolation, and AI Watching source', async () => {
+  const kv = createMockKv();
+  const allowed = new Set(['ck:email_only', 'ck:push_only', 'ck:both', 'ck:neither', 'ck:unverified']);
+  const mockMailOutbox = [];
+  const t0 = '2026-12-24T08:00:00.000Z';
+
+  // 1. Mandatory ownership verification before email alerts
+  await assert.rejects(
+    () => setEmailChannelEnabled(kv, 'ck:unverified', { enabled: true }, t0),
+    err => err.status === 409 && err.code === 'EMAIL_NOT_VERIFIED'
+  );
+  const reqUnv = await requestEmailVerification(
+    kv,
+    'ck:unverified',
+    { email: 'unverified.fake@example.test' },
+    t0,
+    { NODE_ENV: 'test' },
+    { testMode: true, mockMailOutbox, siteOrigin: 'https://court-kingz.com' }
+  );
+  assert.equal(reqUnv.realEmailSent, false);
+  assert.equal(reqUnv.prefs.emailChannel.enabled, false);
+  assert.equal(reqUnv.prefs.emailChannel.verified, false);
+  assert.equal(reqUnv.prefs.emailChannel.pendingVerification, true);
+  assert.equal(reqUnv.prefs.emailChannel.maskedEmail, 'u***e@example.test', 'masks email in user prefs');
+  await assert.rejects(
+    () => setEmailChannelEnabled(kv, 'ck:unverified', { enabled: true }, t0),
+    err => err.status === 409 && err.code === 'EMAIL_NOT_VERIFIED'
+  );
+
+  // Helper to verify email for a fake test user
+  const verifyFakeUserEmail = async (uid, fakeEmail) => {
+    const beforeLen = mockMailOutbox.length;
+    await requestEmailVerification(
+      kv,
+      uid,
+      { email: fakeEmail },
+      t0,
+      { NODE_ENV: 'test' },
+      { testMode: true, mockMailOutbox, siteOrigin: 'https://court-kingz.com' }
+    );
+    assert.equal(mockMailOutbox.length, beforeLen + 1);
+    const verifyMsg = mockMailOutbox[mockMailOutbox.length - 1];
+    assert.equal(verifyMsg.kind, 'verify_ownership');
+    assert.equal(verifyMsg.to, fakeEmail);
+    // Wrong account cannot claim another user's verification token
+    await assert.rejects(
+      () => verifyEmailOwnership(kv, { token: verifyMsg.verifyToken, uid: 'ck:wrong_user' }, t0),
+      err => err.status === 403 && err.code === 'TOKEN_ACCOUNT_MISMATCH'
+    );
+    const verified = await verifyEmailOwnership(kv, { token: verifyMsg.verifyToken, uid }, t0);
+    assert.equal(verified.prefs.emailChannel.enabled, true);
+    assert.equal(verified.prefs.emailChannel.verified, true);
+    // Single-use token cannot be reused
+    await assert.rejects(
+      () => verifyEmailOwnership(kv, { token: verifyMsg.verifyToken, uid }, t0),
+      err => err.status === 400 && err.code === 'INVALID_OR_USED_TOKEN'
+    );
+  };
+
+  // Configure 4 matrix users + 1 unverified user, all subscribed to AI Watching
+  await verifyFakeUserEmail('ck:email_only', 'email.only@example.test');
+  await verifyFakeUserEmail('ck:both', 'both.channels@example.test');
+  await updatePushDevice(kv, 'ck:push_only', { enabled: true, permission: 'granted', explicitGesture: true }, t0);
+  await updatePushDevice(kv, 'ck:both', { enabled: true, permission: 'granted', explicitGesture: true }, t0);
+
+  for (const uid of allowed) {
+    await updateSubscription(kv, uid, { targetId: 'ai_watching', on: true }, t0, allowed);
+  }
+
+  assert.equal(resolveDeliveryMode((await handlePickNotificationsApi(new Request('http://localhost/api/pick-notifications/state'), 'pick-notifications/state', 'GET', { id: 'ck:email_only', roles: ['member'] }, kv, new Date(t0), { NODE_ENV: 'test' })).ok ? (await (await handlePickNotificationsApi(new Request('http://localhost/api/pick-notifications/state'), 'pick-notifications/state', 'GET', { id: 'ck:email_only', roles: ['member'] }, kv, new Date(t0), { NODE_ENV: 'test' })).json()).prefs : {}), 'email_only');
+
+  // 2. AI Watching unpublished / draft / expired entries are rejected
+  for (const badAiWatch of [
+    { id: 'aw-unpub', published: false, player: 'Watch Star', market: 'Points', line: 'Over 21.5', postedAt: '2026-12-24T08:10:00.000Z', tipAEDT: '2026-12-24T14:00:00.000Z' },
+    { id: 'aw-draft', published: true, draft: true, player: 'Watch Star', market: 'Points', line: 'Over 21.5', postedAt: '2026-12-24T08:10:00.000Z', tipAEDT: '2026-12-24T14:00:00.000Z' },
+    { id: 'aw-past', published: true, player: 'Watch Star', market: 'Points', line: 'Over 21.5', postedAt: '2026-12-24T08:10:00.000Z', tipAEDT: '2026-12-24T07:59:00.000Z' },
+  ]) {
+    const rej = await publishPickNotificationEvent({
+      publisherId: 'ai_watching',
+      pick: badAiWatch,
+      kv,
+      now: '2026-12-24T08:10:00.000Z',
+      env: { NODE_ENV: 'test' },
+      options: { testMode: true, mockMailOutbox },
+      allowedMembers: allowed,
+    });
+    assert.equal(rej.ok, false);
+  }
+
+  // 3. Publish eligible AI Watching entry across all 5 recipients (either, both, neither, unverified)
+  mockMailOutbox.length = 0;
+  const aiPub = await publishPickNotificationEvent({
+    publisherId: 'ai_watching',
+    pick: {
+      id: 'aw-live-1',
+      published: true,
+      player: 'Confidential Watch Player',
+      market: 'Points',
+      line: 'Over 22.5',
+      postedAt: '2026-12-24T08:15:00.000Z',
+      tipAEDT: '2026-12-24T14:00:00.000Z',
+    },
+    kv,
+    now: '2026-12-24T08:15:00.000Z',
+    env: { NODE_ENV: 'test' },
+    options: { testMode: true, mockMailOutbox, siteOrigin: 'https://court-kingz.com' },
+    allowedMembers: allowed,
+  });
+
+  assert.equal(aiPub.ok, true);
+  assert.equal(aiPub.deliveredCount, 5);
+  const byUser = new Map(aiPub.receipts.map(r => [r.recipientId, r]));
+
+  assert.equal(byUser.get('ck:email_only').emailStatus, 'test_isolated_mock_sent');
+  assert.equal(byUser.get('ck:email_only').pushStatus, 'not_opted_in_in_app_only');
+  assert.equal(byUser.get('ck:push_only').emailStatus, 'not_opted_in');
+  assert.equal(byUser.get('ck:push_only').pushStatus, 'test_isolated_dry_run');
+  assert.equal(byUser.get('ck:both').emailStatus, 'test_isolated_mock_sent');
+  assert.equal(byUser.get('ck:both').pushStatus, 'test_isolated_dry_run');
+  assert.equal(byUser.get('ck:neither').emailStatus, 'not_opted_in');
+  assert.equal(byUser.get('ck:neither').pushStatus, 'not_opted_in_in_app_only');
+  assert.equal(byUser.get('ck:unverified').emailStatus, 'unverified_blocked');
+
+  // Exactly 2 single-recipient mock alert emails sent (ck:email_only and ck:both), zero bulk lists, zero leaked pick details or raw emails in receipts!
+  assert.equal(mockMailOutbox.length, 2);
+  assert.ok(!JSON.stringify(aiPub.receipts).includes('@example.test'), 'receipts never expose raw emails');
+  for (const m of mockMailOutbox) {
+    assert.equal(typeof m.to, 'string', 'single recipient string only, never bulk list');
+    assert.ok(!m.to.includes(','));
+    assert.match(m.text, /https:\/\/court-kingz\.com\/bot/);
+    assert.match(m.text, /\/api\/pick-notifications\/email\/unsubscribe\?token=/);
+    assert.ok(!m.text.includes('Confidential Watch Player'), 'email never exposes private pick details');
+    assert.ok(!m.text.includes('22.5'), 'email never exposes line');
+  }
+
+  // 4. Changing email address immediately revokes previous consent until new address is verified
+  const oldUnsubToken = mockMailOutbox.find(m => m.to === 'email.only@example.test').unsubToken;
+  const addrChange = await requestEmailVerification(
+    kv,
+    'ck:email_only',
+    { email: 'new.address@example.test' },
+    '2026-12-24T08:20:00.000Z',
+    { NODE_ENV: 'test' },
+    { testMode: true, mockMailOutbox }
+  );
+  assert.equal(addrChange.previousConsentRevoked, true);
+  assert.equal(addrChange.prefs.emailChannel.enabled, false);
+  assert.equal(addrChange.prefs.emailChannel.verified, false);
+  // Old unsubscribe token was superseded immediately on address change
+  await assert.rejects(
+    () => unsubscribeEmailChannel(kv, { token: oldUnsubToken }, '2026-12-24T08:21:00.000Z'),
+    err => err.status === 400
+  );
+
+  // 5. One-click unsubscribe token on ck:both revokes email consent while keeping Browser Push active!
+  const bothUnsubToken = mockMailOutbox.find(m => m.to === 'both.channels@example.test')?.unsubToken;
+  assert.ok(bothUnsubToken);
+  const unsubOut = await unsubscribeEmailChannel(kv, { token: bothUnsubToken }, '2026-12-24T08:22:00.000Z');
+  assert.equal(unsubOut.revoked, true);
+  assert.equal(unsubOut.prefs.emailChannel.enabled, false);
+  assert.equal(unsubOut.prefs.emailChannel.verified, false);
+  assert.equal(unsubOut.prefs.pushDevice.enabled, true, 'Browser Push remains independently enabled');
+  assert.equal(unsubOut.deliveryMode, 'browser_push_only');
+
+  // Next publication sends 0 emails to both ck:email_only (unverified new address) and ck:both (unsubscribed), while ck:both still gets push
+  mockMailOutbox.length = 0;
+  const aiPub2 = await publishPickNotificationEvent({
+    publisherId: 'ai_watching',
+    pick: {
+      id: 'aw-live-2',
+      published: true,
+      player: 'Second Watch Player',
+      market: 'Rebounds',
+      line: 'Over 9.5',
+      postedAt: '2026-12-24T08:25:00.000Z',
+      tipAEDT: '2026-12-24T14:00:00.000Z',
+    },
+    kv,
+    now: '2026-12-24T08:25:00.000Z',
+    env: { NODE_ENV: 'test' },
+    options: { testMode: true, mockMailOutbox },
+    allowedMembers: allowed,
+  });
+  assert.equal(mockMailOutbox.length, 0, 'zero alert emails after address-change and unsubscribe revocation');
+  const bothRcpt2 = aiPub2.receipts.find(r => r.recipientId === 'ck:both');
+  assert.equal(bothRcpt2.emailStatus, 'revoked');
+  assert.equal(bothRcpt2.pushStatus, 'test_isolated_dry_run');
+
+  // 6. Production gate & single-channel transport failure isolation (non-test env check with mock callbacks only)
+  await verifyFakeUserEmail('ck:failure_case', 'fail.mail@example.test');
+  allowed.add('ck:failure_case');
+  await updatePushDevice(kv, 'ck:failure_case', { enabled: true, permission: 'granted', explicitGesture: true }, t0);
+  await updateSubscription(kv, 'ck:failure_case', { targetId: 'ai_watching', on: true }, t0, allowed);
+
+  let realMailTransportCalled = 0;
+  const gatedOffPub = await publishPickNotificationEvent({
+    publisherId: 'ai_watching',
+    pick: {
+      id: 'aw-prod-gated',
+      published: true,
+      player: 'Gated Watch',
+      postedAt: '2026-12-24T08:30:00.000Z',
+      tipAEDT: '2026-12-24T14:00:00.000Z',
+    },
+    kv,
+    now: '2026-12-24T08:30:00.000Z',
+    env: { NODE_ENV: 'production', CK_PICK_EMAIL_LIVE: '0' },
+    options: {
+      recipientIds: ['ck:failure_case'],
+      mailTransport: async () => {
+        realMailTransportCalled += 1;
+        return { ok: true };
+      },
+    },
+    allowedMembers: allowed,
+  });
+  assert.equal(realMailTransportCalled, 0, 'production gate off prevents any mailTransport call');
+  assert.equal(gatedOffPub.receipts[0].emailStatus, 'production_gated_off');
+
+  let pushDeliveredInMock = 0;
+  const isolatedFailPub = await publishPickNotificationEvent({
+    publisherId: 'ai_watching',
+    pick: {
+      id: 'aw-mail-fail',
+      published: true,
+      player: 'Fail Watch',
+      postedAt: '2026-12-24T08:31:00.000Z',
+      tipAEDT: '2026-12-24T14:00:00.000Z',
+    },
+    kv,
+    now: '2026-12-24T08:31:00.000Z',
+    env: { NODE_ENV: 'production', CK_PICK_EMAIL_LIVE: '1' },
+    options: {
+      recipientIds: ['ck:failure_case'],
+      mailTransport: async () => ({ ok: false }),
+      pushTransport: async () => {
+        pushDeliveredInMock += 1;
+      },
+    },
+    allowedMembers: allowed,
+  });
+  assert.equal(isolatedFailPub.receipts[0].emailStatus, 'delivery_failed');
+  assert.equal(isolatedFailPub.receipts[0].pushStatus, 'delivered', 'mail failure does not block Browser Push channel');
+  assert.equal(pushDeliveredInMock, 1);
+});
+
+test('Q-NOTIFICATIONS: live server auth/entitlement, preserved Settings AI Notifications, verified Email + signed-out unsubscribe, 3 Leaderboard actions, and mobile/desktop Playwright UI', async t => {
   const temp = await mkdtemp(join(tmpdir(), 'ck-qnotify-'));
   t.after(() => rm(temp, { recursive: true, force: true }));
 
@@ -437,7 +688,21 @@ test('Q-NOTIFICATIONS: live server auth/entitlement, preserved Settings AI Notif
   const legacyPrefsJson = await legacyPrefsPut.json();
   assert.equal(legacyPrefsJson.topicPrefs['today-bets'], true, 'existing Settings AI Notifications untouched');
 
-  // 3. Reader subscribes to AuthorKing via Leaderboard BELL action; demo & self rows rejected
+  // 3. Reader verifies fake alert email over live HTTP API -> receives mock alert email when Author publishes -> signed-out one-click unsubscribe revokes!
+  assert.equal((await api('pick-notifications/email', readerCookie, 'PUT', { enabled: true })).status, 409, 'cannot enable email before ownership verification');
+  const reqVerifyRes = await api('pick-notifications/email/request-verify', readerCookie, 'POST', {
+    email: 'reader.alerts@example.test',
+  });
+  assert.equal(reqVerifyRes.status, 200);
+  const outbox1 = (await (await api('pick-notifications/test-mail-outbox', readerCookie)).json()).outbox;
+  assert.equal(outbox1[0].kind, 'verify_ownership');
+  const verifyRes = await api('pick-notifications/email/verify', readerCookie, 'POST', {
+    token: outbox1[0].verifyToken,
+  });
+  assert.equal(verifyRes.status, 200);
+  assert.equal((await verifyRes.json()).prefs.emailChannel.verified, true);
+
+  // 4. Reader subscribes to AuthorKing via Leaderboard BELL action; demo & self rows rejected
   const demoReject = await api('pick-notifications/leaderboard-action', readerCookie, 'POST', {
     action: 'copy',
     rowId: 'LegendLane_10',
@@ -459,7 +724,7 @@ test('Q-NOTIFICATIONS: live server auth/entitlement, preserved Settings AI Notif
   assert.equal(bellOn.status, 200);
   assert.equal((await bellOn.json()).subscribed, true);
 
-  // 4. SWAP fails closed with 409 SWAP_CONTRACT_UNCONFIRMED (zero automatic coin/target mutation)
+  // 5. SWAP fails closed with 409 SWAP_CONTRACT_UNCONFIRMED (zero automatic coin/target mutation)
   const swapRes = await api('pick-notifications/leaderboard-action', readerCookie, 'POST', {
     action: 'swap',
     rowId: 'ck:user_BLATESTER1',
@@ -470,7 +735,7 @@ test('Q-NOTIFICATIONS: live server auth/entitlement, preserved Settings AI Notif
   assert.equal(swapJson.autoWager, false);
   assert.equal(swapJson.autoFund, false);
 
-  // 5. COPY rejects unverified selection, and succeeds for real member reusing Play Coins review workflow (no Coins spent)
+  // 6. COPY rejects unverified selection, and succeeds for real member reusing Play Coins review workflow (no Coins spent)
   const unverifiedCopy = await api('pick-notifications/leaderboard-action', readerCookie, 'POST', {
     action: 'copy',
     rowId: 'ck:user_BLATESTER1',
@@ -488,7 +753,7 @@ test('Q-NOTIFICATIONS: live server auth/entitlement, preserved Settings AI Notif
   assert.equal(validCopyJson.autoWager, false);
   assert.equal(validCopyJson.reviewUrl, '/bot');
 
-  // 6. AuthorKing starts member ladder & publishes shared pick -> Reader receives generic notification in inbox AND review alert in /api/bot/alerts!
+  // 7. AuthorKing starts member ladder & publishes shared pick -> Reader receives generic notification in inbox + mock review email + review alert in /api/bot/alerts!
   assert.equal(
     (await api('ladder/personal', authorCookie, 'POST', { mode: 'member-game', action: 'start', startCoins: 100 })).status,
     200
@@ -505,14 +770,30 @@ test('Q-NOTIFICATIONS: live server auth/entitlement, preserved Settings AI Notif
   assert.equal(readerState.unreadCount, 1, 'Reader receives 1 unread in-app notification on Author shared pick publish');
   assert.equal(readerState.inbox[0].publisherName, 'AuthorKing');
   assert.equal(readerState.inbox[0].reviewUrl, '/bot');
+  assert.equal(readerState.prefs.emailChannel.maskedEmail, 'r***s@example.test', 'state masks Reader email');
+  assert.ok(!JSON.stringify(readerState).includes('reader.alerts@example.test'), 'never exposes full email in state JSON');
   assert.ok(!JSON.stringify(readerState.inbox[0]).includes('Author@example.com'));
   assert.ok(!JSON.stringify(readerState.inbox[0]).includes('Test Star'));
+
+  const outboxAfterPick = (await (await api('pick-notifications/test-mail-outbox', readerCookie)).json()).outbox;
+  const pickEmail = outboxAfterPick.find(m => m.kind === 'pick_alert');
+  assert.ok(pickEmail, 'verified email channel captured 1 mock review email');
+  assert.equal(pickEmail.to, 'reader.alerts@example.test');
+  assert.match(pickEmail.text, /\/bot/);
+  assert.ok(!pickEmail.text.includes('Test Star'), 'mock alert email never exposes private pick details');
+
+  // Signed-out one-click GET unsubscribe link revokes email consent cleanly without session cookie!
+  const signedOutUnsub = await fetch(pickEmail.unsubUrl, { method: 'GET' });
+  assert.equal(signedOutUnsub.status, 200);
+  const afterUnsubState = await (await api('pick-notifications/state', readerCookie)).json();
+  assert.equal(afterUnsubState.prefs.emailChannel.enabled, false);
+  assert.equal(afterUnsubState.prefs.emailChannel.verified, false);
 
   const botAlerts = await (await api('bot/alerts', readerCookie)).json();
   assert.equal(botAlerts.neverPlacesBets, true);
   assert.equal(botAlerts.alerts.some(a => a.source === 'ck:user_BLATESTER1'), true, 'COPY routed pick into existing /api/bot/alerts review queue');
 
-  // 7. Playwright mobile (390x844) & desktop (1440x900) browser contract verification
+  // 8. Playwright mobile (390x844) & desktop (1440x900) browser contract verification
   if (!chromium) return;
   let browser;
   try {
@@ -563,6 +844,8 @@ test('Q-NOTIFICATIONS: live server auth/entitlement, preserved Settings AI Notif
     .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
     .lb-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px; border: 1px solid rgba(52,211,153,0.25); border-radius: 12px; margin-top: 8px; }
     .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    input { min-height: 40px; padding: 6px 10px; border-radius: 10px; max-width: 100%; box-sizing: border-box; }
     button { min-height: 40px; padding: 6px 12px; border-radius: 10px; font-weight: 700; }
   </style>
   <script>
@@ -587,9 +870,21 @@ test('Q-NOTIFICATIONS: live server auth/entitlement, preserved Settings AI Notif
   </header>
   <aside data-ck-notify-panel hidden></aside>
   <section aria-label="AI Notifications">
-    <button type="button" data-ck-notify-tiffany aria-pressed="false">Tiffany AI Picks</button>
-    <button type="button" data-ck-notify-push-optin>Enable Browser Push</button>
-    <button type="button" data-ck-notify-push-revoke>Disable Browser Push</button>
+    <div class="actions">
+      <button type="button" data-ck-notify-tiffany aria-pressed="false">Tiffany AI Picks</button>
+      <button type="button" data-ck-notify-ai-watching aria-pressed="false">AI Watching</button>
+    </div>
+    <form data-ck-notify-email-form>
+      <input type="email" data-ck-notify-email-input placeholder="you@example.test" />
+      <button type="submit" data-ck-notify-email-submit>Verify Email</button>
+      <button type="button" data-ck-notify-email-toggle aria-pressed="false">Email Toggle</button>
+      <button type="button" data-ck-notify-email-unsub>Unsubscribe Email</button>
+    </form>
+    <p data-ck-notify-email-status></p>
+    <div class="actions">
+      <button type="button" data-ck-notify-push-optin>Enable Browser Push</button>
+      <button type="button" data-ck-notify-push-revoke>Disable Browser Push</button>
+    </div>
     <p data-ck-notify-push-status></p>
   </section>
   <section aria-label="Leaderboard">
@@ -650,10 +945,12 @@ test('Q-NOTIFICATIONS: live server auth/entitlement, preserved Settings AI Notif
     await page.waitForFunction(() => window.__ready === true);
     assert.equal(await page.evaluate(() => window.__permRequests), 0, 'guest never prompted on load');
     assert.equal(await page.locator('[data-ck-notify-tiffany]').isDisabled(), true);
+    assert.equal(await page.locator('[data-ck-notify-ai-watching]').isDisabled(), true);
+    assert.equal(await page.locator('[data-ck-notify-email-toggle]').isDisabled(), true);
     await ctx.close();
   }
 
-  // Mobile (390x844) with denied push fallback + Desktop (1440x900) with granted push + inbox review navigation
+  // Mobile (390x844) with denied push + Email verify flow, and Desktop (1440x900) with granted push + AI Watching toggle
   for (const [vp, perm] of [
     [{ width: 390, height: 844 }, 'denied'],
     [{ width: 1440, height: 900 }, 'granted'],
@@ -694,20 +991,29 @@ test('Q-NOTIFICATIONS: live server auth/entitlement, preserved Settings AI Notif
       return Boolean(el && el.textContent && el.textContent.includes(expected));
     }, expectedSubstr);
     assert.equal(await page.evaluate(() => window.__permRequests), 1);
-    const statusText = await page.locator('[data-ck-notify-push-status]').textContent();
-    if (perm === 'denied') {
-      assert.match(statusText, /in-app notification bell only/);
-    } else {
-      assert.match(statusText, /Browser push \+ in-app bell active/);
-    }
 
-    // In-app bell works independently in both denied and granted modes, and clicking review opens /bot
     if (vp.width === 390) {
+      // Email toggle starts disabled before verification; submitting fake email displays pending masked verification status
+      assert.equal(await page.locator('[data-ck-notify-email-toggle]').isDisabled(), true);
+      await page.fill('[data-ck-notify-email-input]', 'mobile.fake@example.test');
+      await page.click('[data-ck-notify-email-submit]');
+      await page.waitForFunction(() => {
+        const el = document.querySelector('[data-ck-notify-email-status]');
+        return Boolean(el && el.textContent && el.textContent.includes('Verification pending for m***e@example.test'));
+      });
+
+      // In-app bell works independently even when push is denied & email pending, and clicking review opens /bot
       assert.equal(await page.locator('[data-ck-notify-badge]').textContent(), '1');
       await page.click('[data-ck-notify-bell]');
       await page.click('[data-ck-notify-open]');
       await page.waitForFunction(() => window.__navigatedTo === '/bot');
       assert.equal(await page.evaluate(() => window.__navigatedTo), '/bot');
+    } else {
+      // Desktop: toggle AI Watching source on
+      await page.click('[data-ck-notify-ai-watching]');
+      await page.waitForFunction(
+        () => document.querySelector('[data-ck-notify-ai-watching]')?.getAttribute('aria-pressed') === 'true'
+      );
     }
 
     // Hard test isolation: zero real browser Notification instances constructed
