@@ -254,9 +254,11 @@
 <link rel="stylesheet" href="/gemini/graffiti-art.css" />
   <style>
     /* Challenge Center only (owner request, 24 Dec 2026). Coin balance sits where the title was; the row keeps its old height. */
-    .ck-arena-heading { justify-content: flex-start; min-height: 20px; position: relative; }
+    .ck-arena-heading { justify-content: flex-start; position: relative; }
     #ladder-arena-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .ck-arena-coins { margin: 0; text-align: left; }
+    .ck-arena-heading { min-height: 43.19px; }
+    .ck-arena-coins { display: flex; align-items: center; gap: .4rem; margin: 0; white-space: nowrap; position: relative; }
+    .ck-arena-coins-label { font-size: .875rem; font-weight: 800; letter-spacing: 0; text-transform: none; }
     @media (max-width: 350px) { .ck-arena-heading { min-height: 48px; } } /* the title wrapped to three lines here */
     /* Logo drawn 1.3x larger. A transform takes no space, so the header and everything below stay put. */
     body > header.ck-page-nav > .ck-page-brand { position: relative; z-index: 1; }
@@ -294,8 +296,8 @@
         <div class="ck-arena-heading">
           <h1 id="ladder-arena-title" class="sr-only">NBA Ladder Challenge 10 Levels</h1>
           <div class="ck-arena-coins" data-ladder-total-coins hidden role="status">
-            <span class="ck-arena-coins-label">Coin balance</span>
-            <span class="tabular-nums"><span id="header-balance" data-ladder-total-coins-value>—</span> coins</span>
+            <span class="ck-arena-coins-label">Coin Balance</span> <span class="tabular-nums" aria-hidden="true">$<span id="header-balance" data-ladder-total-coins-value>—</span></span>
+            <span class="sr-only" data-ladder-total-coins-exact></span>
           </div>
         </div>
 

@@ -77,7 +77,7 @@ test("only the original court heading, one nested balance and the primary profil
   const arena = html.match(/<section class="sa-arena\b[\s\S]*?<\/section>/)?.[0];
   assert.match(arena, /<h1 id="ladder-arena-title" class="sr-only">NBA Ladder Challenge 10 Levels<\/h1>\s*<div class="ck-arena-coins"/, "title is for screen readers only and the live balance leads the row");
   assert.match(html, /body > header\.ck-page-nav > \.ck-page-brand > img \{ transform: scale\(1\.3\)/, "bigger logo takes no layout space");
-  assert.match(arena, /data-ladder-total-coins hidden role="status"[\s\S]*?Coin balance[\s\S]*?id="header-balance" data-ladder-total-coins-value>—/);
+  assert.match(arena, /data-ladder-total-coins hidden role="status"[\s\S]*?Coin Balance<\/span> <span[^>]*>\$<span id="header-balance" data-ladder-total-coins-value>—/);
   assert.equal((html.match(/id="header-balance"/g) || []).length, 1);
   assert.match(html, /<header class="ck-page-nav\b[\s\S]*?<a class="ck-profile-chip" href="\/profile" data-signed-in hidden data-profile-chip/);
   assert.equal((html.match(/ hidden data-profile-chip>/g) || []).length, 1);
@@ -124,11 +124,17 @@ test("only valid bankroll reads after a paid session populate the private arena 
   roles = ["member"];
   await view.refresh();
   assert.equal(view.pill.hidden, false);
-  assert.equal(view.amount.textContent, "642.50", "use account bankroll, not a ladder balance");
+  assert.equal(view.amount.textContent, "643", "account bankroll, not a ladder balance, to the nearest whole number");
+  assert.equal(view.pill.title, "642.5 play Coins, no cash value", "the exact balance stays available");
+  for (const [exact, shown] of [[490, "490"], [489.49, "489"], [489.5, "490"], [12345.67, "12,346"]]) {
+    wallet = response({ bankroll: exact });
+    await view.refresh();
+    assert.equal(view.amount.textContent, shown);
+  }
   wallet = response({ bankroll: 0 });
   await view.refresh();
   assert.equal(view.pill.hidden, false);
-  assert.equal(view.amount.textContent, "0.00", "zero is a valid balance");
+  assert.equal(view.amount.textContent, "0", "zero is a valid balance");
   wallet = response({ bankroll: null });
   await view.refresh();
   assert.equal(view.pill.hidden, true);
