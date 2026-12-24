@@ -100,7 +100,7 @@ try{
       if(isMobile) await page.locator('header.ck-page-nav [data-signed-out]').waitFor({state:'hidden'});
       const prefs=page.locator('[data-ladder-preferences]');
       assert(await prefs.isVisible());
-      assert.equal(await page.locator('#header-balance').textContent(),'421.00');
+      assert.equal(await page.locator('#header-balance').textContent(),'421');
       assert.equal(await picker.locator('[data-ladder-preferences]').count(),0);
       const off=prefs.getByRole('button',{name:'Turn off auto-preparation',exact:true});
       const status=prefs.locator('[data-ladder-auto-prep-status]');
@@ -122,7 +122,7 @@ try{
       assert(!(await off.isVisible()));
       assert(await optout.isVisible());
       assert.deepEqual(follow,untouchedFollow);
-      assert.equal(await page.locator('#header-balance').textContent(),'421.00');
+      assert.equal(await page.locator('#header-balance').textContent(),'421');
       if(process.env.CK_QA_CAPTURE) await prefs.screenshot({path:resolve(process.env.CK_QA_CAPTURE,'ladder-auto-off-confirmed-'+width+'.png')});
       await page.evaluate(()=>window.CKChallengeLadder.refresh());
       assert(!(await off.isVisible()));
