@@ -3402,7 +3402,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           </div>
         </td>
         <td><span class="${dvpTone}" data-ck-indicator="${propIndicatorTone(b.defenseAvailable, b.defensePts)}">${r.opp ? `${esc(r.opp)} ` : ''}${dvpMark(r.dvpRank)}</span></td>
-        <td><span class="${zoneTone}">${b.zonesSkipped || !b.zonesAvailable ? '—' : fmtSigned(b.zonePts)}</span></td>
+        <td><span class="${zoneTone}">${b.zonesSkipped ? '<span aria-hidden="true">N/A</span><span class="cks-sr-only">Shot zones not applicable to this market</span>' : !b.zonesAvailable ? 'Unavailable' : fmtSigned(b.zonePts)}</span></td>
         <td><span class="${paceTone}" data-ck-indicator="${propIndicatorTone(state.includePace && b.paceAvailable, b.pacePts, 0.05)}">${!b.paceAvailable ? '—' : fmtSigned(b.pacePts)}</span></td>
         <td>${fmtRankDelta(r.rankDelta)}</td>
         <td style="text-align:right;">
@@ -3459,7 +3459,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
         <div class="cks-mcard-metrics">
           <span>DvP: <b data-ck-indicator="${propIndicatorTone(b.defenseAvailable, b.defensePts)}">${dvpMark(r.dvpRank)}</b></span>
-          <span>Zones: <b class="${!b.zonesSkipped && b.zonesAvailable && b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesSkipped || !b.zonesAvailable ? '—' : fmtSigned(b.zonePts)}</b></span>
+          <span>Zones: <b class="${!b.zonesSkipped && b.zonesAvailable && b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}">${b.zonesSkipped ? '<span aria-hidden="true">N/A</span><span class="cks-sr-only">Shot zones not applicable to this market</span>' : !b.zonesAvailable ? 'Unavailable' : fmtSigned(b.zonePts)}</b></span>
           <span>Pace: <b data-ck-indicator="${propIndicatorTone(state.includePace && b.paceAvailable, b.pacePts, 0.05)}">${b.paceAvailable ? fmtSigned(b.pacePts) : '—'}</b></span>
         </div>
         <div class="cks-mobile-heat" data-heat-tone="${heatTone}" style="--ck-fill:${heatPct ?? 0}%">
