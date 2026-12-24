@@ -4305,8 +4305,63 @@ async function ckGamePersonal(kv2,uid,now,b) {
     let run;try {run=lockPick(current,b.ids,slate.props||[],games,clock,bltMarket,b.shared);}catch(e){return deny(409,e.message);}
     // Save the review alert with the publication, not when a follower first opens Bot.
     run.alert=memberAlert(run.pick,uid);
-    await kv2.set(key,run);return json2(200,{run});
+    await kv2.set(key,run);
+    if (run.pick?.shared === true) {
+      try {
+        const { publishPickNotificationEvent } = await import("./site/court-kings/member-notifications.mjs");
+        const deps = ckPickNotificationDeps(kv2, null, clock);
+        await publishPickNotificationEvent({
+          publisherId: uid,
+          pick: run.pick,
+          kv: kv2,
+          now: clock,
+          env: process.env,
+          allowedMembers: await deps.getAllowedMembers(),
+          getDisplayName: deps.getDisplayName,
+          getRecipientUser: deps.getRecipientUser,
+          isPublisherAllowCopy: deps.isMemberAllowCopy,
+        });
+      } catch {}
+    }
+    return json2(200,{run});
   });
+}
+function ckPickNotificationDeps(kv2, viewerUser, now) {
+  return {
+    readBody: body,
+    lock: blaLocked,
+    getAllowedMembers: async () => {
+      const allowed = new Set((await kv2.get(K.members)) || []);
+      for (const raw of ckUsers.keys()) allowed.add(CK_ACCOUNT_PREFIX + raw);
+      return allowed;
+    },
+    getDisplayName: async (id) => {
+      if (id === "tiffany_ai") return "Tiffany AI";
+      const profile = (await kv2.get(K.profile(id)).catch(() => null)) || {};
+      if (profile.displayName && !String(profile.displayName).includes("@")) return profile.displayName;
+      const ident = await ckIdentity(kv2, id).catch(() => null);
+      return (ident && ident.displayName) || "Court Kingz Member";
+    },
+    getRecipientUser: async (id) => {
+      const raw = String(id || "").startsWith(CK_ACCOUNT_PREFIX) ? String(id).slice(CK_ACCOUNT_PREFIX.length) : "";
+      const acct = raw && ckUsers.get(raw);
+      if (acct) {
+        const roles = acct.role === "admin" ? ["admin", "member"] : acct.role === "community" ? ["community"] : ["member"];
+        return { id, roles };
+      }
+      const listed = new Set((await kv2.get(K.members)) || []);
+      return listed.has(id) ? { id, roles: ["member"] } : { id, roles: [] };
+    },
+    isMemberAllowCopy: async (id) => {
+      const pref = await kv2.get("ladder/copy/" + id);
+      if (pref && typeof pref.allowCopy === "boolean") return pref.allowCopy;
+      const personal = await kv2.get("ladder/personal/" + id);
+      if (personal && personal.allowCopy === false) return false;
+      return true;
+    },
+    getCopyState: (uid) => ckCopyState(kv2, uid || (viewerUser && viewerUser.id), now),
+    copyMember: (target) => ckCopyMember(kv2, viewerUser.id, now, { action: "copy-member", target }),
+  };
 }
 async function ckCopyState(kv2,uid,now) {
   const explicit=await kv2.get(ckCopyKey(uid));
@@ -4970,6 +5025,11 @@ async function handle(req, deps) {
     if(!user?.id || user.id==='guest' || user.roles?.includes('guest')) return deny(401,'Sign in required');
     if(m!=='GET') return deny(405,'GET only');
     return json2(200,{alerts:await ckBotPickAlerts(kv2,user.id,ckLadderNow(now)),neverPlacesBets:true});
+  }
+  if (route === "pick-notifications" || route.startsWith("pick-notifications/")) {
+    const { handlePickNotificationsApi } = await import("./site/court-kings/member-notifications.mjs");
+    const clock = ckLadderNow(now);
+    return handlePickNotificationsApi(req, route, m, user, kv2, clock, process.env, ckPickNotificationDeps(kv2, user, clock));
   }
   if (route === "bot-hub" || route === "bot-hub/slip") return handleBotApi(req, route, m, user, kv2, now);
   if (route === "props/picks" || route === "props/picks/settle") {
