@@ -1,3 +1,4 @@
+import { cacheSessionSlate } from './slate-session-cache.mjs';
 import { paceMeterView } from './pace-meter.mjs';
 import { breakdownScorePresentation, propIndicatorTone } from './breakdown-style.mjs';
 import { austinPropsPortraitFor } from './austin-props-portrait.mjs';
@@ -3904,7 +3905,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         if (slateRes && typeof slateRes === 'object') {
           state.slate = slateRes;
           state.error = '';
-          try { sessionStorage.setItem(SLATE_SESSION_KEY, JSON.stringify({ at: Date.now(), data: slateRes })); } catch {}
+          cacheSessionSlate(() => sessionStorage, SLATE_SESSION_KEY, slateRes);
         }
         state.loading = false;
         render();
