@@ -27,6 +27,13 @@ export function buildSlipSelectionKey(raw) {
   return `${player}|${game}|${market}|${side}|${Number.isFinite(line) ? line : raw?.id || ''}`;
 }
 
+export function buildSlipBaseKey(raw) {
+  const player = cleanKeyPart(raw?.player);
+  const game = cleanKeyPart(raw?.gameKey || raw?.game);
+  const market = cleanKeyPart(raw?.market || raw?.marketLabel);
+  return `${player}|${game}|${market}`;
+}
+
 export function normalizeSlipItem(raw) {
   if (!raw || typeof raw !== 'object' || !raw.player) return null;
   const side = String(raw.side || 'over').toLowerCase().startsWith('u') ? 'under' : 'over';
@@ -46,10 +53,20 @@ export function normalizeSlipItem(raw) {
 
   const oddsStale = Boolean(raw.oddsStale === true || raw.stale === true);
   const oddsStatus = decimalOdds === null ? 'missing' : oddsStale ? 'stale' : 'verified';
+  const isQueenAltLine = Boolean(raw.isQueenAltLine === true || raw.selectionKind === 'alt');
+
+  const probNum = Number(raw.calibratedProb);
+  const hasVerifiedCalibratedProb =
+    raw.calibratedProbVerified === true &&
+    Number.isFinite(probNum) &&
+    probNum > 0 &&
+    probNum < 1;
 
   const slipKey = buildSlipSelectionKey({ ...raw, side, line: lineVal });
+  const baseKey = buildSlipBaseKey(raw);
   return {
     slipKey,
+    baseKey,
     id: raw.id || slipKey,
     player: String(raw.player).trim(),
     team: String(raw.team || '').trim(),
@@ -63,27 +80,130 @@ export function normalizeSlipItem(raw) {
     decimalOdds,
     americanOdds,
     bookmaker: raw.bookmaker || raw.book || null,
+    source: raw.source || null,
+    quotedAt: raw.quotedAt || raw.lastUpdated || null,
+    isQueenAltLine,
+    selectionKind: isQueenAltLine ? 'alt' : 'regular',
+    calibratedProb: hasVerifiedCalibratedProb ? probNum : null,
+    calibratedProbVerified: hasVerifiedCalibratedProb,
     oddsStale,
     oddsStatus, // 'verified' | 'stale' | 'missing'
     addedAt: typeof raw.addedAt === 'number' ? raw.addedAt : Date.now(),
   };
 }
 
-/**
- * Pure existing payout math:
- * - Multiplies verified non-stale decimal odds across selections (rounded to 2 decimals).
- * - Never invents odds when any leg is missing or stale.
- */
-export function computeSlipReviewSummary(items, planningStake = 10) {
+export function applySlipSelectionRule(existingItems, incomingItem) {
+  const list = Array.isArray(existingItems) ? existingItems : [];
+  if (!incomingItem) return { items: list, added: false, reason: 'Invalid selection.' };
+
+  const incomingKind = incomingItem.isQueenAltLine ? 'alt' : 'regular';
+  const sameBaseIdx = list.findIndex(i => (i.baseKey || buildSlipBaseKey(i)) === incomingItem.baseKey);
+
+  const exactIdx = list.findIndex(i => i.slipKey === incomingItem.slipKey);
+  if (exactIdx >= 0) {
+    const next = list.slice();
+    next[exactIdx] = incomingItem;
+    return { items: next, added: true, replaced: true, reason: null };
+  }
+
+  if (sameBaseIdx >= 0) {
+    if (incomingKind === 'regular') {
+      return { items: [incomingItem], added: true, replaced: true, reason: 'Replaced with regular line (1 selection max).' };
+    }
+    const otherAlts = list.filter((i, idx) => idx !== sameBaseIdx && i.isQueenAltLine);
+    return { items: [incomingItem, ...otherAlts].slice(0, 2), added: true, replaced: true, reason: 'Replaced with alternate line.' };
+  }
+
+  if (incomingKind === 'regular') {
+    return {
+      items: [incomingItem],
+      added: true,
+      replaced: list.length > 0,
+      reason: list.length > 0 ? 'Regular-line slip holds 1 selection max.' : null,
+    };
+  }
+
+  if (list.some(i => !i.isQueenAltLine)) {
+    return {
+      items: [incomingItem],
+      added: true,
+      replaced: true,
+      reason: 'Switched to alternate-only slip (regular and alternate cannot be combined).',
+    };
+  }
+
+  if (list.length >= 2) {
+    return {
+      items: list,
+      added: false,
+      replaced: false,
+      reason: 'Alternate-only slip allows up to 2 distinct selections.',
+    };
+  }
+
+  return { items: [incomingItem, ...list], added: true, replaced: false, reason: null };
+}
+
+export function computeSimulatedKellyStake({
+  calibratedProb = null,
+  calibratedProbVerified = false,
+  decimalOdds = null,
+  bankroll = null,
+  mode = 'half',
+} = {}) {
+  const p = Number(calibratedProb);
+  const d = Number(decimalOdds);
+  const bal = Number(bankroll);
+  if (calibratedProbVerified !== true || !Number.isFinite(p) || p <= 0 || p >= 1) {
+    return { available: false, stake: null, fraction: null, reason: 'Validated calibrated probability unavailable.' };
+  }
+  if (!Number.isFinite(d) || d <= 1.001 || d > 1000) {
+    return { available: false, stake: null, fraction: null, reason: 'Verified quoted odds unavailable.' };
+  }
+  if (!Number.isFinite(bal) || bal <= 0) {
+    return { available: false, stake: null, fraction: null, reason: 'Virtual balance unavailable.' };
+  }
+  const b = d - 1;
+  const q = 1 - p;
+  const edge = b * p - q;
+  if (edge <= 0) {
+    return { available: false, stake: null, fraction: 0, edge, reason: 'Non-positive edge; Kelly stake rejected.' };
+  }
+  const fullFraction = edge / b;
+  const fraction = mode === 'full' ? fullFraction : fullFraction * 0.5;
+  const cappedFraction = Math.min(1, Math.max(0, fraction));
+  const stake = Math.round(bal * cappedFraction * 100) / 100;
+  return {
+    available: stake > 0,
+    mode: mode === 'full' ? 'full' : 'half',
+    fraction: Math.round(cappedFraction * 10000) / 10000,
+    edge: Math.round(edge * 10000) / 10000,
+    stake,
+    reason: null,
+  };
+}
+
+export function computeSlipReviewSummary(items, planningStake = 10, { verifiedCombinedQuote = null } = {}) {
   const list = Array.isArray(items) ? items : [];
   const verifiedItems = list.filter(i => i.oddsStatus === 'verified' && typeof i.decimalOdds === 'number' && i.decimalOdds > 1);
   const missingCount = list.filter(i => i.oddsStatus === 'missing').length;
   const staleCount = list.filter(i => i.oddsStatus === 'stale').length;
   const allVerified = list.length > 0 && verifiedItems.length === list.length;
 
-  const combinedDecimalOdds = allVerified
-    ? Math.round(verifiedItems.reduce((acc, item) => acc * item.decimalOdds, 1) * 100) / 100
-    : null;
+  let combinedDecimalOdds = null;
+  let combinedQuoteUnavailable = false;
+  if (list.length === 1 && allVerified) {
+    combinedDecimalOdds = Math.round(verifiedItems[0].decimalOdds * 100) / 100;
+  } else if (list.length > 1) {
+    const quoteNum = Number(verifiedCombinedQuote);
+    if (allVerified && Number.isFinite(quoteNum) && quoteNum > 1.001 && quoteNum <= 1000) {
+      combinedDecimalOdds = Math.round(quoteNum * 100) / 100;
+    } else {
+      combinedDecimalOdds = null;
+      combinedQuoteUnavailable = true;
+    }
+  }
+
   const stakeNum = Number(planningStake);
   const validStake = Number.isFinite(stakeNum) && stakeNum > 0 ? Math.round(stakeNum * 100) / 100 : null;
   const estimatedReturn =
@@ -98,6 +218,7 @@ export function computeSlipReviewSummary(items, planningStake = 10) {
     staleCount,
     allVerified,
     combinedDecimalOdds,
+    combinedQuoteUnavailable,
     planningStake: validStake,
     estimatedReturn,
   };
@@ -219,12 +340,9 @@ export function getCourtKingsSlipController() {
     add(raw, { autoOpen = true } = {}) {
       const item = normalizeSlipItem(raw);
       if (!item) return false;
-      const existingIdx = state.items.findIndex(i => i.slipKey === item.slipKey);
-      if (existingIdx >= 0) {
-        state.items[existingIdx] = item;
-      } else {
-        state.items = [item, ...state.items].slice(0, 24);
-      }
+      const result = applySlipSelectionRule(state.items, item);
+      if (!result.added) return false;
+      state.items = result.items;
       if (autoOpen) state.open = true;
       emit();
       return true;
@@ -237,7 +355,9 @@ export function getCourtKingsSlipController() {
         emit();
         return false;
       }
-      state.items = [item, ...state.items].slice(0, 24);
+      const result = applySlipSelectionRule(state.items, item);
+      if (!result.added) return false;
+      state.items = result.items;
       if (autoOpen) state.open = true;
       emit();
       return true;
