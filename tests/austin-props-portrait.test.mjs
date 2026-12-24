@@ -28,7 +28,7 @@ test('only explicitly scoped Props surfaces accept exact Austin IDs, independent
 });
 
 test('does not replace the portrait in global, expanded, list or other surfaces', () => {
-  for (const surface of ['', undefined, 'desktop', 'expanded', 'leaderboard', 'watchlist', 'mylist', 'global', 'slip']) {
+  for (const surface of ['', undefined, 'desktop', 'expanded', 'leaderboard', 'watchlist', 'mylist', 'global', 'slip', 'props-drawer', 'props-top50']) {
     assert.equal(austinPropsPortraitFor(austin, surface), null);
   }
 });
@@ -36,7 +36,7 @@ test('does not replace the portrait in global, expanded, list or other surfaces'
 test('native renderer opts in once per ranking presentation and retains original drawer and scoring routes', () => {
   const board = readFileSync(new URL('../site/court-kings/board.js', import.meta.url), 'utf8');
   for (const surface of targets) assert.equal((board.match(new RegExp(`state\\.view === 'rankings' \\? '${surface}' : ''`, 'g')) || []).length, 1);
-  assert.match(board, /renderPlayerAvatar\(selected, 'cks-avatar-lg'\)/);
+  assert.match(board, /renderPlayerAvatar\(selected, 'cks-avatar-lg', 'props-drawer'\)/);
   assert.match(board, /renderPlayerAvatar\(item, 'cks-avatar-sm'\)/);
   assert.equal((board.match(/locallyQualifiedKing && r.isKingSignal === true \? CK_QUALIFIED_KING_MURAL/g) || []).length, 3);
 });
