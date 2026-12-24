@@ -57,7 +57,7 @@ test("guests get the locked card, not the bet pages", async () => {
       assert.equal(r.status, 200, path);
       assert.match(html, /data-testid="members-only"/, path);
       assert.match(html, /Join to see/, path);
-      assert.match(html, /href="\/#membership"/, path);
+      assert.match(html, /href="\/signup"/, path);
       assert.doesNotMatch(html, /bot\.js|leaderboard\.js|challenge-center\.js/, path);
     }
   } finally { await s.stop(); }

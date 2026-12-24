@@ -84,7 +84,7 @@ test("direct /hub still serves the Hub page after the tab is hidden", async () =
     const hubHtml = await hub.text();
     assert.match(hubHtml, /\/assets\/index-e710ec1d32\.js/);
     assert.match(hubHtml, /public-shell\.js/);
-    const landing = await (await fetch(s.origin + "/")).text();
+    const landing = await (await fetch(s.origin + "/signup")).text();
     assert.match(landing, /href="\/hub"[^>]*hidden/);
     assert.match(landing, /href="\/challenge-center"/);
     assert.match(landing, /href="\/leaderboard"/);
