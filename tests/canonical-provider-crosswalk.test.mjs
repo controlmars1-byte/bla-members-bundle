@@ -37,3 +37,29 @@ test('quote resolver binds same provider quote ID to exact selection side, and f
  assert.equal(await resolve({uow:{},quoteIds:['9991'],combinedQuoteId:null}),null);
  assert.equal(await make({...f,providerGames:null})({uow:{},quoteIds:['9991'],selectionIds:['fixture-over'],combinedQuoteId:null}),null);
 });
+
+test('pair price requires exact trusted source selections, safe source time and explicit calibrated joint evidence',async()=>{
+ const f=fixture(),q1={...f.selection.providerQuote,quoteId:'9991'},q2={...q1,quoteId:'9992',providerPlayerId:'133',line:9.5,decimalOdds:1.25};
+ f.selection.kind='alt';f.selection.providerQuote=q1;
+ const second={...f.selection,id:'fixture-second',player:'Second Fixture',line:9.5,decimalOdds:1.25,providerQuote:q2};f.selections.push(second);
+ f.providerPlayers.rows.push({id:133,first_name:'Second',last_name:'Fixture',team:{abbreviation:'LAL'}});
+ f.officialRoster.rows.push({id:124,name:'Second Fixture',team:'LAL',active:true,traded:false});
+ const both=[f.selection,second],selectionIds=both.map(l=>l.id),quoteIds=both.map(l=>l.providerQuote.quoteId),combinedQuoteId='synthetic-combo-evidence';
+ const selections=both.map(l=>({selectionId:l.id,...Object.fromEntries(['quoteId','providerEventId','providerPlayerId','vendor','market','side','line','decimalOdds','quotedAt'].map(k=>[k,l.providerQuote[k]]))}));
+ const c={verified:true,source:'synthetic-fixture',priceEvidence:'provider-combined',evidenceId:'fixture-only',vendor:'fixture',quoteId:combinedQuoteId,quotedAt:new Date(now-1000).toISOString(),expiresAt:now+10000,decimalOdds:1.71,legSelections:selections,
+ probabilityEvidence:{calibrated:true,source:'synthetic-joint-model',evidenceId:'synthetic-calibration',combinedQuoteId,decimalOdds:1.71,selectionIds,jointProbability:.65,asOf:new Date(now-1000).toISOString()}};
+ const make=(combo,snap=f)=>serverQuoteResolver({...createCanonicalQuoteLoaders({readSnapshot:async()=>snap,clock:()=>now}),loadCombination:async()=>combo,clock:()=>now});
+ const req={uow:{},quoteIds,selectionIds,combinedQuoteId};
+ const resolved=await make(c)(req);assert.equal(resolved.decimalOdds,1.71);assert.notEqual(resolved.decimalOdds,1.5*1.25);assert.equal(resolved.probabilityCalibrated,true);assert.equal(resolved.jointProbability,.65);
+ for(const mutate of [
+   x=>delete x.priceEvidence,x=>x.priceEvidence='individual-product',x=>delete x.evidenceId,x=>delete x.legSelections,x=>x.legSelections[0].side='under',
+   x=>x.legSelections[0].line=13.5,x=>x.legSelections[0].selectionId='different',x=>x.legSelections[1].providerPlayerId='132',
+   x=>x.legSelections[0].decimalOdds=1.4,x=>x.legSelections[0].quotedAt=new Date(now-2000).toISOString(),
+   x=>x.vendor='other',x=>x.quotedAt=new Date(now+1).toISOString(),x=>x.quotedAt=new Date(now-1800001).toISOString(),
+   x=>x.expiresAt=now,x=>x.legSelections[1]=x.legSelections[0]
+ ]){const bad=structuredClone(c);mutate(bad);assert.equal(await make(bad)(req),null)}
+ assert.equal(await make(null)(req),null);
+ for(const mutate of [x=>delete x.probabilityEvidence,x=>x.probabilityEvidence.combinedQuoteId='wrong',x=>x.probabilityEvidence.selectionIds=['wrong',selectionIds[1]],x=>x.probabilityEvidence.decimalOdds=1.8,x=>x.probabilityEvidence.asOf=new Date(now+1).toISOString(),x=>x.probabilityEvidence.jointProbability=1]){
+   const bad=structuredClone(c);mutate(bad);const q=await make(bad)(req);assert.ok(q);assert.equal(q.probabilityCalibrated,false);assert.equal(q.jointProbability,null);
+ }
+});

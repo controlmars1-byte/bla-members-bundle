@@ -1,0 +1,40 @@
+# Play Coin and Ladder release gate (staged, no production action)
+
+Owner accepted the original private synthetic session (500 initial Coins,
+100 entry debits to 400, synthetic HIT and MISS). The subsequent unlimited active
+run scope, 10-item cursor and dedicated future-source switch need separate
+end-to-end owner acceptance; prior acceptance does not prove actual production.
+
+## Evidence required before any production cutover
+1. Authorized raw current quote capture, provenance, current official exact game
+   and player crosswalk, final stat source, and no stale/synthetic/future source
+   values. Pair prices use a genuine independent combined offer bound to both
+   exact selections, not multiplied display values. Kelly disabled if separately
+   calibrated joint evidence cannot be verified.
+2. Durable authenticated own-wallet/own-run projection and receipt APIs on the
+   authoritative writer, including existing historical and free/paid boundaries;
+   no request may fall back to old memory writer. The staged GET/POST contract
+   is tested with native fixture sessions only; it is not mounted.
+3. Inventory every writer and reader: welcome/setup/settings, manual tracker,
+   Pro and admin, BLT timer/GET-triggered settlement, follow/start/swap/cashout
+   and auto-copy/crowns, membership prefs/init, any topup marker. Hold actual
+   topup/redeemable-value paths. Existing cached KV setJSON returns before
+   persistence; do not confuse memory success with durable transaction receipt.
+4. Rehearse read-only snapshot reconciliation with authorized disposable copy.
+   Compare counts and exact protected-key hash, ledger chain, slip receipts,
+   escrow entries and source-receipt identities plus prior unresolved disputes.
+   Native legacy flush can requeue after denial; require zero dirty queue,
+   no active flush, no scheduled retry or error, no stale memory owners,
+   no active old process, all writer-gate coverage evidenced. Actual production
+   counts are not yet provided. Separate owner-authoritative writer roles,
+   deployment stops/drains and role/permission changes require explicit approval.
+5. Rehearse settlement replay, loss, VOID, combined partial-void hold, rollover,
+   Level10 and after-Level4 virtual escrow release/cashout, swap and exact
+   receipt; no actual wallet release path until complete. Document rollback after
+   a committed write: quiesce, reconcile, keep durable history; not a blind
+   rollback to old memory snapshots. Never delete accepted receipts or balances.
+6. Fresh current-base hosted full checks, independent production-like disposable
+   acceptance and exact owner-approved cutover. Rollout only the tested feature,
+   preserve all live data, verify UI/health; if any gate fails, keep held.
+
+No actual member, provider credential, role, route, payment or payout has changed.

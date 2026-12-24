@@ -27,7 +27,7 @@ function sample(){
     row('ladder/history/official',{day6:{odds:1.9,result:'HIT'},day7:{result:'PENDING'}})
   ];
 }
-const gate=(before,after=structuredClone(before),extra={})=>checkWriterCutover({before,after,dbQueuePending:0,memoryDirty:0,legacyProcessesActive:0,coveredWriters:WRITER_GATES,...extra});
+const gate=(before,after=structuredClone(before),extra={})=>checkWriterCutover({before,after,dbQueuePending:0,memoryDirty:0,pendingDbFlush:false,dbFlushError:null,scheduledLegacyRetry:false,legacyProcessesActive:0,coveredWriters:WRITER_GATES,...extra});
 test('preserve legacy, manual, paid/unpaid, open and settled histories without migration mutation',()=>{
   const rows=sample(),r=gate(rows);
   assert.equal(r.ready,true);
@@ -40,7 +40,7 @@ test('preserve legacy, manual, paid/unpaid, open and settled histories without m
 });
 test('cutover blocks dirty queue, active legacy process or incomplete route coverage',()=>{
   const rows=sample();
-  for(const extra of [{dbQueuePending:1},{memoryDirty:1},{legacyProcessesActive:1},{coveredWriters:WRITER_GATES.slice(1)}])assert.equal(gate(rows,structuredClone(rows),extra).ready,false);
+  for(const extra of [{dbQueuePending:1},{memoryDirty:1},{pendingDbFlush:true},{dbFlushError:'legacy retry'},{scheduledLegacyRetry:true},{legacyProcessesActive:1},{coveredWriters:WRITER_GATES.slice(1)}])assert.equal(gate(rows,structuredClone(rows),extra).ready,false);
 });
 test('orphan month, duplicate tx, bad chain, corrupt receipt, wrong open index and changed prefs fail closed',()=>{
   const rows=sample();

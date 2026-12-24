@@ -3,7 +3,7 @@
 // account writes. Outputs contain counts and hashes, not user IDs/records.
 import {createHash} from 'node:crypto';
 const int=x=>Number.isSafeInteger(x);
-const protectedKey=k=>/^(blt\/|ladder\/|rocket\/|props\/picks\/|members\/|members$)/.test(k);
+const protectedKey=k=>/^(blt\/|ladder\/|rocket\/|props\/picks\/|members\/|members$|whop\/topup-payments$)/.test(k);
 function canonical(v){
   if(Array.isArray(v))return v.map(canonical);
   if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));
@@ -125,12 +125,12 @@ export function reconcileCoinSnapshot(rows,{disputedEntries=0}={}){
   else if(disputedEntries)flag('disputed-legacy-needs-review');
   return {ok:Object.keys(errors).length===0,fingerprint,counts:{accounts,transactions,slips,receipts,slots,legacyManual},errors};
 }
-export function checkWriterCutover({before,after,dbQueuePending,memoryDirty,legacyProcessesActive,coveredWriters,disputedEntries=0}){
+export function checkWriterCutover({before,after,dbQueuePending,memoryDirty,pendingDbFlush,dbFlushError,scheduledLegacyRetry,legacyProcessesActive,coveredWriters,disputedEntries=0}){
   const initial=reconcileCoinSnapshot(before,{disputedEntries}),final=reconcileCoinSnapshot(after,{disputedEntries});
   const gates={
     fingerprintsPreserved:initial.fingerprint.hash===final.fingerprint.hash&&initial.fingerprint.keyCount===final.fingerprint.keyCount,
     ledgerReconciled:initial.ok&&final.ok,
-    queuesDrained:dbQueuePending===0&&memoryDirty===0,
+    queuesDrained:dbQueuePending===0&&memoryDirty===0&&pendingDbFlush===false&&dbFlushError===null&&scheduledLegacyRetry===false,
     oldWritersStopped:legacyProcessesActive===0,
     writerCoverage:WRITER_GATES.every(k=>Array.isArray(coveredWriters)&&coveredWriters.includes(k))
   };

@@ -45,12 +45,12 @@ export function createAuthenticatedVirtualSlipAdapter(deps){
 // No timestamp taken from ingestion time. No source or mapping means no quote.
 export function serverQuoteResolver({loadQuote,loadOfficialMapping,loadCombination,clock}){
   return async({uow,quoteIds,selectionIds,combinedQuoteId})=>{
-    if(!Array.isArray(quoteIds)||![1,2].includes(quoteIds.length)||new Set(quoteIds).size!==quoteIds.length)return null;
-    const legs=[];
+    if(!Array.isArray(quoteIds)||![1,2].includes(quoteIds.length)||new Set(quoteIds).size!==quoteIds.length||!Array.isArray(selectionIds)||selectionIds.length!==quoteIds.length||new Set(selectionIds).size!==selectionIds.length||selectionIds.some(x=>!id(x)))return null;
+    const legs=[],sourceSelections=[];
     for(const [index,quoteId] of quoteIds.entries()){
       const selectionId=selectionIds?.[index];
       const q=await loadQuote({uow,quoteId,selectionId});
-      if(!q||q.quoteId!==quoteId||q.source!=='BALLDONTLIE'||!id(q.providerEventId)||!id(q.providerPlayerId)||!id(q.vendor)||
+      if(!q||q.quoteId!==quoteId||q.selectionId!==selectionId||q.source!=='BALLDONTLIE'||!id(q.providerEventId)||!id(q.providerPlayerId)||!id(q.vendor)||
         !id(q.quotedAt)||!Number.isFinite(q.line)||!goodOdds(q.decimalOdds)||!['regular','alt'].includes(q.kind)||!['over','under'].includes(q.side))return null;
       const quoted=Date.parse(q.quotedAt),now=clock(),expires=Math.min(quoted+1800000,Number(q.expiresAt));
       if(!Number.isFinite(quoted)||quoted>now||!Number.isFinite(expires)||expires<=now)return null;
@@ -58,18 +58,29 @@ export function serverQuoteResolver({loadQuote,loadOfficialMapping,loadCombinati
       if(!map||map.verified!==true||map.providerEventId!==q.providerEventId||map.providerPlayerId!==q.providerPlayerId||
         !/^\d{10}$/.test(String(map.officialGameId))||!/^\d+$/.test(String(map.officialPlayerId))||!id(map.evidence)||
         !Number.isFinite(map.tipAt)||map.tipAt<=now||map.status!=='scheduled')return null;
+      sourceSelections.push({selectionId:q.selectionId,quoteId:q.quoteId,providerEventId:q.providerEventId,providerPlayerId:q.providerPlayerId,vendor:q.vendor,market:q.market,side:q.side,line:q.line,decimalOdds:q.decimalOdds,quotedAt:q.quotedAt});
       legs.push({id:q.selectionId,quoteId:q.quoteId,source:q.source,kind:q.kind,gameId:String(map.officialGameId),playerId:String(map.officialPlayerId),market:q.market,side:q.side,line:q.line,decimalOdds:q.decimalOdds,open:true,tipAt:map.tipAt,expiresAt:expires});
     }
     if(legs.length===1){
       if(combinedQuoteId!==null)return null;
       return {verified:true,combinedQuoteId:null,decimalOdds:legs[0].decimalOdds,expiresAt:legs[0].expiresAt,legs};
     }
-    const c=await loadCombination({uow,combinedQuoteId});
-    if(!c||c.verified!==true||!id(c.source)||c.quoteId!==combinedQuoteId||!goodOdds(c.decimalOdds)||
-       !Array.isArray(c.legQuoteIds)||c.legQuoteIds.length!==2||!quoteIds.every(q=>c.legQuoteIds.includes(q))||
-       !Number.isFinite(c.expiresAt)||c.expiresAt<=clock())return null;
-    return {verified:true,combinedQuoteId,decimalOdds:c.decimalOdds,expiresAt:c.expiresAt,legs,
-      probabilityCalibrated:c.probabilityCalibrated===true,jointProbability:c.jointProbability,probabilitySource:c.probabilitySource};
+    // A pair price is its own trusted provider record. A raw prop ID can
+    // cover both Over and Under, so quote IDs alone never prove the pair.
+    if(!id(combinedQuoteId)||legs.some(l=>l.kind!=='alt')||legs[0].playerId===legs[1].playerId)return null;
+    const c=await loadCombination({uow,combinedQuoteId,sourceSelections});
+    const now=clock(),quoted=Date.parse(c?.quotedAt),expires=Math.min(quoted+1800000,Number(c?.expiresAt),...legs.map(l=>l.expiresAt));
+    if(!c||c.verified!==true||c.priceEvidence!=='provider-combined'||!id(c.source)||!id(c.evidenceId)||!id(c.vendor)||c.quoteId!==combinedQuoteId||!goodOdds(c.decimalOdds)||
+       !Number.isFinite(quoted)||quoted>now||!Number.isFinite(expires)||expires<=now||
+       !Array.isArray(c.legSelections)||c.legSelections.length!==2||new Set(c.legSelections.map(l=>l?.selectionId)).size!==2||
+       !sourceSelections.every(l=>l.vendor===c.vendor&&c.legSelections.some(m=>m&&Object.keys(l).every(k=>m[k]===l[k]))))return null;
+    // Kelly is an optional separate calibrated joint estimate bound to the
+    // exact pair quote; a caller's estimate/independence product is never used.
+    const p=c.probabilityEvidence,calibrated=p?.calibrated===true&&id(p.source)&&id(p.evidenceId)&&p.combinedQuoteId===combinedQuoteId&&
+       p.decimalOdds===c.decimalOdds&&Array.isArray(p.selectionIds)&&p.selectionIds.length===2&&new Set(p.selectionIds).size===2&&selectionIds.every(id=>p.selectionIds.includes(id))&&
+       Number.isFinite(p.jointProbability)&&p.jointProbability>0&&p.jointProbability<1&&Number.isFinite(Date.parse(p.asOf))&&Date.parse(p.asOf)<=now&&Date.parse(p.asOf)>=now-1800000;
+    return {verified:true,combinedQuoteId,decimalOdds:c.decimalOdds,expiresAt:expires,legs,
+      probabilityCalibrated:calibrated===true,jointProbability:calibrated?p.jointProbability:null,probabilitySource:calibrated?p.source:null};
   };
 }
 // Staged future-only settings migration: ledger and KV member record agree
