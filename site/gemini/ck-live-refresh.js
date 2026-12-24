@@ -13,6 +13,12 @@
   let queued = false;
   let lastReason = "";
   let seenVisible = false;
+  // The last time the person moved the page themselves (wheel, touch, keys, scrollbar). Loading data takes a moment,
+  // and the page must never be pulled back to where it was before they moved.
+  let movedAt = -Infinity;
+  const now = () => (global.performance && global.performance.now ? global.performance.now() : Date.now());
+  const moved = () => { movedAt = now(); };
+  for (const type of ["wheel", "touchstart", "touchmove", "keydown", "pointerdown"]) global.addEventListener(type, moved, { passive: true, capture: true });
 
   function visible() {
     return document.visibilityState === "visible";
@@ -48,6 +54,7 @@
   function snapshotUi() {
     const active = document.activeElement;
     return {
+      at: now(),
       scrollX: global.scrollX || 0,
       scrollY: global.scrollY || 0,
       hash: location.hash,
@@ -68,7 +75,8 @@
     // The Scorecard keeps its content in place during background refresh.
     // A pre-fetch snapshot must not undo a scroll or navigation made meanwhile.
     if (!snap || isScorecardRoute(snap.hash) || isScorecardRoute(location.hash)) return;
-    global.scrollTo(snap.scrollX, snap.scrollY);
+    // Skip if they moved during the refresh, or just before it (a flick keeps gliding after the finger lifts).
+    if (!(movedAt > snap.at - 1500)) global.scrollTo(snap.scrollX, snap.scrollY);
     if (snap.hash && location.hash !== snap.hash && history.replaceState) {
       history.replaceState(null, "", location.pathname + location.search + snap.hash);
     }

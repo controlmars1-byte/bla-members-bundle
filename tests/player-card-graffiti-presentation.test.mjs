@@ -18,6 +18,33 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // Live refresh no longer moves the page (25 Dec 2026).
+  for (const [next, prior] of [
+    ["    // render() keeps the scroll position itself; never move the page again after the data arrives.\n    void loadAllData();\n    if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardDate);\n", "    const y = window.scrollY;\n    void loadAllData();\n    if (state.subPage === 'scorecard') void loadScorecardData(state.scorecardDate);\n    else window.requestAnimationFrame(() => {\n      if (!disposed && state.subPage === 'board') window.scrollTo(0, y);\n    });\n"],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'approved scroll fix must occur once: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
+  // Signal buttons: the visible explanation under each one is removed (25 Dec 2026).
+  for (const [next, prior] of [
+    ["import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-3';\n", "import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-2';\n"],
+    ["import { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-3';\n", "import { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-2';\n"],
+    ["          aria-pressed=\"${state.reboundSignal}\" title=\"Rebound Signal\"\n", "          aria-pressed=\"${state.reboundSignal}\" title=\"Rebounds only · Elite Props · Top 50 rebounders · 28+ MPG · Green matchup &amp; rank · Highest score per player per day\"\n"],
+    ["        <button type=\"button\" class=\"cks-btn cks-btn-sm\" data-act=\"quick-filter\" data-filter=\"blockSignal\"\n          aria-pressed=\"${state.blockSignal}\" title=\"Block Signal\"\n", "        ${state.reboundSignal ? '<span class=\"cks-sub\">Rebounds only · Elite Props · Top 50 rebounders · 28+ MPG · Best score per player per day</span>' : ''}\n        <button type=\"button\" class=\"cks-btn cks-btn-sm\" data-act=\"quick-filter\" data-filter=\"blockSignal\"\n          aria-pressed=\"${state.blockSignal}\" title=\"Blocks only · Elite Props · Top 50 shot blockers · 28+ MPG · Green matchup &amp; rank · Highest score per player per day\"\n"],
+    ["        <button type=\"button\" class=\"cks-btn cks-btn-sm\" data-act=\"quick-filter\" data-filter=\"stealSignal\"\n          aria-pressed=\"${state.stealSignal}\" title=\"Steal Signal\"\n", "        ${state.blockSignal ? '<span class=\"cks-sub\">Blocks only · Elite Props · Top 50 shot blockers · 28+ MPG · Best score per player per day</span>' : ''}\n        <button type=\"button\" class=\"cks-btn cks-btn-sm\" data-act=\"quick-filter\" data-filter=\"stealSignal\"\n          aria-pressed=\"${state.stealSignal}\" title=\"Steals only · Elite Props · Top 50 players by steals · 28+ MPG · Green matchup &amp; rank · Highest score per player per day\"\n"],
+    ["        <button type=\"button\" class=\"cks-btn cks-btn-sm cks-king-filter\" data-act=\"quick-filter\" data-filter=\"kingSignal\"\n          aria-pressed=\"${state.kingSignal}\" title=\"King Signal\">\n          ${CK_KING_CROWN_SVG} King Signal${state.kingSignal ? ' ✓' : ''}\n        </button>\n", "        ${state.stealSignal ? '<span class=\"cks-sub\">Steals only · Elite Props · Top 50 players by steals · 28+ MPG · Best score per player per day</span>' : ''}\n        <button type=\"button\" class=\"cks-btn cks-btn-sm cks-king-filter\" data-act=\"quick-filter\" data-filter=\"kingSignal\"\n          aria-pressed=\"${state.kingSignal}\" title=\"Elite points · Top 30 by PPG · 28+ MPG · Green matchup, shot zones and pace · One line per player per slate\">\n          ${CK_KING_CROWN_SVG} King Signal${state.kingSignal ? ' ✓' : ''}\n        </button>\n        ${state.kingSignal ? '<span class=\"cks-sub\">Best qualifying Elite Points line per player per slate · Top 30 by PPG · 28+ MPG · Green matchup, pace and shot zones</span>' : ''}\n"],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'approved signal explainer removal must occur once: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
+  // Slip button words use the approved graffiti font; numbers and odds stay plain (25 Dec 2026).
+  for (const [next, prior] of [
+    ["            ${inList ? (activeLineMode === 'alt' && altObj ? `<span class=\"cks-gfx-word\">✓ Alt Over</span> ${altObj.line} <span class=\"cks-gfx-word\">in Slip</span>` : '<span class=\"cks-gfx-word\">✓ In Slip</span>') : activeLineMode === 'alt' && altObj ? `<span class=\"cks-gfx-word\">+ Add Alt Over</span> ${altObj.line} (${altOddsText}) <span class=\"cks-gfx-word\">to Slip</span>` : `<span class=\"cks-gfx-word\">+ Add Opening Over</span> ${mainLine ?? '—'} (${oddsText}) <span class=\"cks-gfx-word\">to Slip</span>`}\n", "            ${inList ? (activeLineMode === 'alt' && altObj ? `✓ Alt Over ${altObj.line} in Slip` : '✓ In Slip') : activeLineMode === 'alt' && altObj ? `+ Add Alt Over ${altObj.line} (${altOddsText}) to Slip` : `+ Add Opening Over ${mainLine ?? '—'} (${oddsText}) to Slip`}\n"],
+    ["            ${inList ? (activeLineMode === 'alt' && altObj ? `<span class=\"cks-gfx-word\">✓ Alt Over</span> ${altObj.line} <span class=\"cks-gfx-word\">in Slip</span>` : '<span class=\"cks-gfx-word\">✓ In Slip</span>') : activeLineMode === 'alt' && altObj ? `<span class=\"cks-gfx-word\">+ Add Alt Over</span> ${altObj.line} (${altOddsText}) <span class=\"cks-gfx-word\">to Slip</span>` : isBeginner ? '<span class=\"cks-gfx-word\">Save Player</span>' : '<span class=\"cks-gfx-word\">+ Add to Slip</span>'}\n", "            ${inList ? (activeLineMode === 'alt' && altObj ? `✓ Alt Over ${altObj.line} in Slip` : '✓ In Slip') : activeLineMode === 'alt' && altObj ? `+ Add Alt Over ${altObj.line} (${altOddsText}) to Slip` : isBeginner ? 'Save Player' : '+ Add to Slip'}\n"],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'approved slip label edit must occur once: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Queen Alt Lines = Elite Overs with a real posted alt quote; Pro-only Alt Lines switch (25 Dec 2026).
   // Reverse only these exact approved edits; every other byte stays pinned.
   for (const [next, prior] of [

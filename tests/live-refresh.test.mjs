@@ -147,6 +147,14 @@ test("client refresh hook skips busy inputs and restores scroll", async () => {
   await window.CKLiveRefresh.refresh();
   assert.equal(refreshed, 1);
   assert.equal(window.scrollY, 240);
+  // Reported 25 Dec 2026: scrolling while a refresh loads must never be undone when it finishes.
+  for (const type of ["wheel", "touchmove", "keydown", "pointerdown"]) {
+    window.scrollY = 0;
+    window.CKLiveRefresh.register(async () => { window.scrollY = 900; for (const fn of listeners[type]) fn({ type }); });
+    await window.CKLiveRefresh.refresh();
+    assert.equal(window.scrollY, 900, type + ": keeps the place the person scrolled to");
+  }
+  assert.doesNotMatch(readFileSync(join(ROOT, "site/court-kings/board.js"), "utf8").split("function onLiveRefresh()")[1].split("\n  }\n")[0], /scrollTo/);
   assert.equal(window.CKLiveRefresh.pollMs, 15000);
   assert.equal(window.CKLiveRefresh.busy(), false);
   window.CKLiveRefresh.stop();
