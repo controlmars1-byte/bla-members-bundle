@@ -10,6 +10,13 @@ function getPrivateTvStats() {
   return privateTvStatsLoad ??= import("./bdl-tv-tracker-feed.mjs").then(({createBdlTrackerFeed}) =>
     createBdlTrackerFeed(process.env.BALLDONTLIE_API_KEY));
 }
+let ckQuarterMinutesLoad;
+// Results-page context only. Nothing that settles a slip, ladder or balance calls this.
+function ckQuarterMinutes(eventIds) {
+  ckQuarterMinutesLoad ??= import("./bdl-quarter-minutes.mjs").then(({createBdlQuarterMinutes}) =>
+    createBdlQuarterMinutes(process.env.BALLDONTLIE_API_KEY));
+  return ckQuarterMinutesLoad.then(read => read(eventIds));
+}
 import { fileURLToPath } from "node:url";
 
 // render/blobs-shim.ts
@@ -4888,7 +4895,7 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
       svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }).catch(() => null),
       getPlayerStats(kv2).catch(() => null),
     ]);
-    return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate: str(url.searchParams.get("date"), 16), slate, statsData, nowMs: now }));
+    return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate: str(url.searchParams.get("date"), 16), slate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes }));
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
@@ -5315,7 +5322,7 @@ async function handle(req, deps) {
         getPlayerStats(kv2).catch(() => null),
       ]);
       const requestedDate = str(url.searchParams.get("date"), 16);
-      return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate, statsData, nowMs: now }));
+      return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes }));
     }
     case "court-kings/list": {
       if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");

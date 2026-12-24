@@ -19,7 +19,9 @@
   <meta property="og:description" content="See the top 10 players on the COURT KINGZ NBA prop ladder leaderboard and follow their picks with virtual coins." />
   <meta property="og:url" content="https://court-kingz.com/leaderboard" />
   <meta name="twitter:card" content="summary" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -37,23 +39,23 @@
       position: sticky !important;
       top: 0 !important;
     }
-    /* Rocket Leaderboard only: enlarge the original transparent header artwork. */
+    /* Rocket Leaderboard only: 2.0x original desktop, 1.5x original tablet/mobile (preserves aspect ratio). */
     @media (min-width: 901px) {
+      html body #rocket-leaderboard-header.ck-page-nav .ck-page-brand img {
+        height: 94px !important;
+        max-width: 144px;
+      }
+    }
+    @media (min-width: 701px) and (max-width: 900px) {
       html body #rocket-leaderboard-header.ck-page-nav .ck-page-brand img {
         height: 70.5px !important;
         max-width: 108px;
       }
     }
-    @media (min-width: 701px) and (max-width: 900px) {
-      html body #rocket-leaderboard-header.ck-page-nav .ck-page-brand img {
-        height: 61.1px !important;
-        max-width: 93.6px;
-      }
-    }
     @media (max-width: 700px) {
       html body #rocket-leaderboard-header.ck-page-nav .ck-page-brand img {
-        height: clamp(59.8px, 14.56vw, 61.75px) !important;
-        max-width: min(88.4px, 28.6vw);
+        height: clamp(69px, 16.8vw, 71.25px) !important;
+        max-width: min(102px, 33vw);
       }
       html body header.ck-page-nav {
         padding-inline: 8px;
@@ -155,6 +157,7 @@
     ::-webkit-scrollbar-track { background: #070e0b; }
     ::-webkit-scrollbar-thumb { background: rgba(52, 211, 153, 0.35); border-radius: 999px; }
   </style>
+<link rel="stylesheet" href="/gemini/graffiti-art.css" />
 </head>
 <body class="p-3 sm:p-5 lg:p-6">
   <header id="rocket-leaderboard-header" class="ck-page-nav mb-4">
@@ -251,5 +254,6 @@
   <script src="/gemini/member-copy.js" defer></script>
   <script src="/gemini/ck-leaderboard-preview.js" defer></script>
   <script src="/gemini/leaderboard.js" defer></script>
+<script src="/gemini/graffiti-art.js" defer></script>
 </body>
 </html>

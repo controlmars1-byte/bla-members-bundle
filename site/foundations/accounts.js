@@ -152,7 +152,6 @@
           <p class="ck-acc-member-lead">Paid membership includes:</p>
           <ul class="ck-acc-member-benefits" data-membership-benefits>
             <li class="ck-acc-benefit-picks">2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate</small>Picks</span> by Tiffany AI</li>
-            <li>Unlock NBA player NFT cards</li>
             <li>Let AI Prep Your Bets While You Sleep</li>
           </ul>
           <div class="ck-acc-modes" data-control-modes>

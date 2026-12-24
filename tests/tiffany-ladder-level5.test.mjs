@@ -63,10 +63,10 @@ test("Day 3 and Day 4 are settled WON/HIT and the official ladder is Level 7", (
 test("Bot tab keeps Tiffany Rocket Ladder props and drops the duplicate pending picks section", () => {
   const html = readFileSync(join(ROOT, "site/bot.html"), "utf8");
   const js = readFileSync(join(ROOT, "site/gemini/bot.js"), "utf8");
-  assert.match(html, /Rocket Ladder Level 7/);
-  assert.match(html, /AI Tiffany Rocket Ladder Props/);
+  assert.doesNotMatch(html, /Current AI Level/);
+  assert.match(html, /id="list-tiffany"/);
   assert.doesNotMatch(html, /Last 3 Ladder Props/);
-  assert.match(html, /Two-Leg Parlay Unit Bet/);
+  assert.doesNotMatch(html, /Two-Leg Parlay Unit Bet/);
   assert.doesNotMatch(html, /data-box="your-bot"/);
   assert.match(html, /data-box="ai-tiffany"/);
   assert.match(html, /Rocket Ladder Leaderboard/);

@@ -19,27 +19,36 @@
     } catch (e) {}
   }
 
+  let coinRefresh = 0;
   async function refreshAccountCoins() {
+    const pill = document.querySelector("[data-ladder-total-coins]");
     const el = document.getElementById("header-balance");
-    if (!el) return;
+    if (!pill || !el) return;
+    const current = ++coinRefresh;
+    let bankroll;
     try {
       const session = await fetch("/api/session", { credentials: "same-origin", cache: "no-store" });
-      if (!session.ok) {
-        el.textContent = "Sign in";
-        const pill = document.querySelector("[data-ladder-total-coins]");
-        if (pill) pill.hidden = true;
-        return;
+      if (session.ok) {
+        const roles = (await session.json()).roles;
+        if (Array.isArray(roles) && (roles.includes("member") || roles.includes("admin"))) {
+          const personal = await fetch("/api/ladder/personal", { credentials: "same-origin", cache: "no-store" });
+          if (personal.ok) bankroll = (await personal.json()).bankroll;
+        }
       }
-      const personal = await fetch("/api/ladder/personal", { credentials: "same-origin", cache: "no-store" });
-      if (!personal.ok) {
-        el.textContent = "—";
-        return;
-      }
-      const state = await personal.json();
-      const n = Number(state.bankroll);
-      el.textContent = Number.isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
     } catch (e) {}
+    if (current !== coinRefresh) return;
+    const show = Number.isFinite(bankroll) && bankroll >= 0;
+    // Shown as a whole number only. The exact balance stays in the account and in the screen-reader and hover text.
+    el.textContent = show ? Math.round(bankroll).toLocaleString("en-US") : "—";
+    const exact = show ? `${bankroll.toLocaleString("en-US", { maximumFractionDigits: 2 })} play Coins, no cash value` : "";
+    const exactEl = document.querySelector("[data-ladder-total-coins-exact]");
+    if (exactEl) exactEl.textContent = exact;
+    pill.title = exact;
+    pill.hidden = !show;
   }
+
+  // Balance visibility belongs only to this account lookup, not the shared profile chrome.
+  refreshAccountCoins();
 
   async function refreshChallengeCenter() {
     if (window.CKChallengeLadder && typeof window.CKChallengeLadder.refresh === "function") {

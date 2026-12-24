@@ -29,7 +29,9 @@
   <meta property="og:url" content="https://court-kingz.com/" />
   <meta name="twitter:card" content="summary" />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"COURT KINGZ","url":"https://court-kingz.com/","description":"Free NBA player prop research: hit rates, last-10-game stats and a play-coin ladder challenge. Play coins have no cash value."}</script>
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -574,6 +576,7 @@
 
   </style>
   <link rel="stylesheet" href="/foundations/accounts.css" />
+<link rel="stylesheet" href="/gemini/graffiti-art.css" />
 </head>
 <body class="antialiased selection:bg-emerald-400/30 selection:text-emerald-100">
 
@@ -811,9 +814,8 @@
             <p class="text-sm sm:text-base text-slate-300 mt-3 leading-relaxed">
               Paid membership unlocks the full Court Kingz experience.
             </p>
-            <ul class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left" data-membership-benefits>
+            <ul class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left" data-membership-benefits>
               <li class="ck-acc-benefit-picks rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate</small>Picks</span> by Tiffany AI</li>
-              <li class="rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">Unlock NBA player NFT cards</li>
               <li class="rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">Let AI Prep Your Bets While You Sleep</li>
             </ul>
             <div class="mt-6 text-left" data-control-modes>
@@ -940,7 +942,6 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
                   <p class="ck-acc-member-lead">Paid membership includes:</p>
                   <ul class="ck-acc-member-benefits" data-membership-benefits>
                     <li class="ck-acc-benefit-picks">2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate</small>Picks</span> by Tiffany AI</li>
-                    <li>Unlock NBA player NFT cards</li>
                     <li>Let AI Prep Your Bets While You Sleep</li>
                   </ul>
                   <div class="ck-acc-modes" data-control-modes>
@@ -999,7 +1000,7 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
             </p>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
             <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-3">
               <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Target Goal</div>
               <div class="text-sm sm:text-base font-black text-gold-gradient mt-0.5">Compound past 10,000+ Coins by Level 10</div>
@@ -1008,11 +1009,6 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
               <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Odds Rule</div>
               <div class="text-sm sm:text-base font-black text-emerald-300 mt-0.5">Minimum $1.50 odds every level</div>
               <div class="text-[11px] text-slate-400 mt-1">1-leg single or 2-leg combined altered-lines parlay max.</div>
-            </div>
-            <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-3">
-              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Reward</div>
-              <div class="text-sm sm:text-base font-black text-white mt-0.5">NFT Card unlocked at every level</div>
-              <div class="text-[11px] text-slate-400 mt-1">Ladders started from Level 1.</div>
             </div>
           </div>
 
@@ -1038,7 +1034,7 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
               </div>
             </div>
 
-            <div class="md:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="md:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3 min-w-0">
                 <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Min / Target Odds</div>
                 <div id="preview-odds" class="text-lg sm:text-xl font-black text-emerald-gradient tabular-nums mt-0.5">$1.50</div>
@@ -1047,10 +1043,6 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
               <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3 min-w-0">
                 <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Rollover Pot</div>
                 <div id="preview-pot" class="text-lg sm:text-xl font-black text-gold-gradient tabular-nums mt-0.5 break-words">150.00</div>
-              </div>
-              <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3 min-w-0">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Reward Unlocked</div>
-                <div id="preview-reward" class="text-sm sm:text-base font-black text-white mt-0.5">NFT Card</div>
               </div>
             </div>
 
@@ -1475,7 +1467,7 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
               Start Your <span class="text-gold-gradient">NBA Ladder Challenge</span>
             </h2>
             <p class="text-sm sm:text-base text-slate-300 mt-3 leading-relaxed">
-              Choose a ladder, track your progress, compare your results with other members, and unlock NFT card rewards at each level.
+              Choose a ladder, track your progress and compare your results with other members.
             </p>
             <div class="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-3 mt-6">
               <a href="/challenge-center" class="btn-emerald w-full sm:w-auto px-7 py-3.5 rounded-xl text-sm font-black uppercase tracking-wider text-center">
@@ -1569,7 +1561,7 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
       { level: 7, odds: 1.65, climb: true, icon: '💫', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
       { level: 8, odds: 1.68, climb: true, icon: '💫', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
       { level: 9, odds: 1.72, climb: true, icon: '🥇', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
-      { level: 10, odds: 1.75, climb: true, icon: '🏆', desc: 'Final rollover clears 10,000+ coins from the 100-coin start and unlocks the Level 10 NFT Card.' },
+      { level: 10, odds: 1.75, climb: true, icon: '🏆', desc: 'Final rollover clears 10,000+ coins from the 100-coin start.' },
     ];
 
     const r2 = (n) => Math.round(Number(n) * 100) / 100;
@@ -1637,7 +1629,7 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
         ? 'Target above $1.50 to stay on pace for 10,000+ coins'
         : 'Minimum $1.50 odds';
       previewPot.textContent = `${formatCoins(t.pot)} coins`;
-      previewReward.textContent = t.reward;
+      if (previewReward) previewReward.textContent = t.reward;
     }
 
     renderTierStrip();
@@ -2245,5 +2237,6 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
   <script src="/membership.js" defer></script>
   <script src="/foundations/accounts.js" defer></script>
   <script src="/landing.js" defer></script>
+<script src="/gemini/graffiti-art.js" defer></script>
 </body>
 </html>

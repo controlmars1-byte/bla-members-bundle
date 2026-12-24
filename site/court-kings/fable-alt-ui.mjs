@@ -355,30 +355,19 @@ function mountFollowTiffanyBesideSearch(doc) {
   const searchWrap = doc.querySelector('.cks-topbar .cks-search-wrap');
   if (!searchWrap || searchWrap.querySelector('[data-testid="ck-props-follow-tiffany-host"]')) return;
 
-  searchWrap.classList.add('has-tiffany-follow');
   const host = doc.createElement('div');
   host.className = 'cks-tiffany-follow-host';
+  host.style.display = 'none';
   host.setAttribute('data-testid', 'ck-props-follow-tiffany-host');
 
   let followState = { loaded: false, following: false, target: null, startCoins: null };
 
   const renderFollow = () => {
-    const isTiffany = followState.following && (!followState.target || followState.target === 'tiffany_ai');
-    const isOtherMember = followState.following && followState.target && followState.target !== 'tiffany_ai';
-
-    if (isTiffany) {
-      // Preserve original funded Opt Out flow on /leaderboard#lb-unfollow (zero toolbar data mutation)
-      host.innerHTML = `
-        <a
-          href="/leaderboard#lb-unfollow"
-          class="cks-tiffany-follow-btn is-following"
-          data-testid="ck-props-follow-tiffany"
-          title="Following Tiffany_AI Ladder${followState.startCoins ? ` (${esc(followState.startCoins)} Coins)` : ''}. Manage or use funded Opt Out."
-        >✓ Tiffany_AI · Opt Out</a>
-      `;
-      return;
-    }
-
+    const isOtherMember = Boolean(followState.following && followState.target && followState.target !== 'tiffany_ai');
+    searchWrap.classList.toggle('has-tiffany-follow', isOtherMember);
+    host.style.display = isOtherMember ? '' : 'none';
+    host.innerHTML = '';
+    // Tiffany follow/opt-out controls remain on Challenge Center and Leaderboard.
     if (isOtherMember) {
       host.innerHTML = `
         <a
@@ -391,14 +380,7 @@ function mountFollowTiffanyBesideSearch(doc) {
       return;
     }
 
-    host.innerHTML = `
-      <a
-        href="/challenge-center"
-        class="cks-tiffany-follow-btn"
-        data-testid="ck-props-follow-tiffany"
-        title="Follow Tiffany_AI Ladder on Challenge Center"
-      >♛ Follow Tiffany_AI</a>
-    `;
+
   };
 
   const refreshFollowState = async () => {

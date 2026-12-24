@@ -677,6 +677,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     state.form = false;
     state.cushion = false;
     state.aligned = false;
+    state.removeAltLines = true;
     if (state.ps.leaderboard === 'PTS') state.ps.leaderboard = '';
     if (state.ps.roleMode === 'rising') state.ps.roleMode = '';
     if (state.ps.threePaMode === '6.0+') state.ps.threePaMode = '';
@@ -710,6 +711,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     sort: 'score',
     dir: 'desc',
     queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false,
+    removeAltLines: true,
     aligned: false,
     helps: false,
     hurts: false,
@@ -774,13 +776,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     <div class="cks-topbar-head">
       <div class="cks-top-actions">
         <div class="cks-search-filter-row">
-          <button
-            type="button"
-            class="cks-btn cks-top-filters-btn"
-            data-act="open-filters"
-            data-role="top-filters-btn"
-            data-testid="ck-top-filters-btn"
-          >Filters</button>
           <div class="cks-search-wrap">
             <input
               type="search"
@@ -800,7 +795,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             data-testid="ck-open-scorecard-btn"
             title="View top-prop results"
             aria-label="top-prop results"
-          >top-prop results</button>
+          >Top Prop Results</button>
           <button
             type="button"
             class="cks-btn cks-btn-sm"
@@ -809,14 +804,16 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             data-role="top-leaders-btn"
             data-testid="ck-top-leaders-btn"
             title="The 50 highest scorers this season."
-          >Top 50 scorers</button>
+          >Top 50 Scorers</button>
           <button
             type="button"
-            class="cks-btn cks-btn-sm"
-            data-act="toggle-slip"
-            data-role="top-slip-btn"
-            data-testid="ck-board-slip-btn"
-          >Bet Slip (0)</button>
+            class="cks-btn cks-top-filters-btn"
+            data-act="open-filters"
+            data-role="top-filters-btn"
+            data-testid="ck-top-filters-btn"
+          >Filters</button>
+        </div>
+        <div class="cks-top-mode-tools">
           <div class="ckx-mode-switch" role="group" aria-label="Court Kings experience mode" data-testid="ck-board-mode-switch">
             <button type="button" class="ckx-mode-btn" data-act="set-mode" data-mode="beginner">Beginner</button>
             <button type="button" class="ckx-mode-btn" data-act="set-mode" data-mode="pro">Pro</button>
@@ -1138,15 +1135,19 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return rich ? { ...r, nbaStats: rich.nbaStats, toughEval: rich.toughEval, queenAltLine: r.queenAltLine || rich.queenAltLine || null } : r;
     });
 
+    const canShowAltLinesInList = () => state.mode === 'pro' && !guestVisitor() && state.removeAltLines === false;
+    const isAltListRow = r => Boolean(r?.isQueenAltLine === true || r?.isAltLine === true || r?.selectionKind === 'alt');
+    const visibleRanked = canShowAltLinesInList() ? ranked : ranked.filter(r => !isAltListRow(r));
+
     if (state.queenSignal) {
       const hasAltLines = ds.preScored.some(r => r?.queenAltLine && Number.isFinite(r.queenAltLine.line));
-      const picks = queenPicks(ranked, { stats: state.statsData, postedRows: state.slate.props, includePace: state.includePace,
+      const picks = queenPicks(visibleRanked, { stats: state.statsData, postedRows: state.slate.props, includePace: state.includePace,
         slateStale: Boolean(state.slate?.stale), nowMs: ds.now.getTime(), requireAltLine: hasAltLines });
       ds.signalIds = new Set(picks.map(r => r.id));
       return { ranked: picks, diagnostics, ds };
     }
     if (state.kingSignal) {
-      const picks = ranked.filter(r => ds.kingIds.has(r.id));
+      const picks = visibleRanked.filter(r => ds.kingIds.has(r.id));
       ds.signalIds = ds.kingIds;
       return { ranked: picks, diagnostics, ds };
     }
@@ -1165,11 +1166,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         includePace: state.includePace, slateStale: Boolean(state.slate?.stale),
       }, state.stealSignal ? 'STL' : state.blockSignal ? 'BLK' : 'REB');
       const sigSet = new Set(sigMatches.map(r => r.id));
-      const picks = ranked.filter(r => sigSet.has(r.id));
+      const picks = visibleRanked.filter(r => sigSet.has(r.id));
       ds.signalIds = sigSet;
       return { ranked: picks, diagnostics, ds };
     }
-    return { ranked, diagnostics, ds };
+    return { ranked: visibleRanked, diagnostics, ds };
   }
 
   function countPreviewMatches(ds, stateOverrides = {}, psOverrides = {}) {
@@ -1608,7 +1609,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <div class="cks-bcard-target-plain" data-testid="ck-bcard-target-rule">${esc(targetExplain.short || targetExplain.body)}</div>
         </div>
 
-        ${state.queenSignal ? queenResearchLabel(r) : ''}
+        ${state.mode === 'pro' && !guestVisitor() && state.removeAltLines === false && state.queenSignal ? queenResearchLabel(r) : ''}
         <!-- 6–8. Three Equal-Width Columns: Value Prominent on Top, Label Below + Season Games Count -->
         <div class="cks-bcard-stats" data-testid="ck-bcard-three-stats">
           <div class="cks-bcard-stat-box" data-testid="ck-bcard-stat-season">
@@ -2580,6 +2581,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ${QUEEN_CROWN} Queen Alt Lines${state.queenSignal ? ' ✓' : ''}
         </button>
         ${state.queenSignal ? '<span class="cks-sub">Elite Overs · Closest ~30% reduced posted Alt Line + odds · Top 50 per game in exact stat (20+ games) · 30+ MPG · Green Pace.</span>' : ''}
+        ${state.mode === 'pro' && !guestVisitor() ? `
+          <button type="button" class="cks-btn cks-btn-sm cks-remove-alt-toggle ${state.removeAltLines ? 'is-active' : ''}" data-act="quick-filter" data-filter="removeAltLines"
+            data-testid="ck-remove-alt-lines-toggle" aria-pressed="${state.removeAltLines}"
+            title="Default ON keeps main Props list regular-only. Turn OFF to show verified alternate rows alongside regular lines. Opened Prop Breakdown chart always keeps both lines.">
+            ${state.removeAltLines ? 'Remove Alt Lines: ON ✓' : 'Remove Alt Lines: OFF'}
+          </button>
+        ` : ''}
         <button type="button" class="cks-btn cks-btn-sm" data-act="quick-filter" data-filter="reboundSignal"
           aria-pressed="${state.reboundSignal}" title="Rebounds only · Elite Props · Top 50 rebounders · 28+ MPG · Green matchup &amp; rank · Highest score per player per day"
           style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #42dcfa;background:${state.reboundSignal ? '#42dcfa' : '#072333'};color:${state.reboundSignal ? '#041624' : '#72eaff'};">
@@ -3342,6 +3350,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       chips.push({ kind: 'ps:l10RaMin', label: isBeginner ? `Last 10 Reb+Ast ≥ ${ps.l10RaMin}` : `L10 RA ≥ ${ps.l10RaMin}/G` });
     }
     if (state.queenSignal) chips.push({ kind: 'flag:queenSignal', label: 'Queen Alt Lines' });
+    if (state.mode === 'pro' && !guestVisitor() && state.removeAltLines === false) {
+      chips.push({ kind: 'flag:removeAltLines', label: 'Alt Lines Shown' });
+    }
     if (state.reboundSignal) chips.push({ kind: 'flag:reboundSignal', label: 'Rebound Signal' });
     if (state.blockSignal) chips.push({ kind: 'flag:blockSignal', label: 'Block Signal' });
     if (state.stealSignal) chips.push({ kind: 'flag:stealSignal', label: 'Steal Signal' });
@@ -3410,7 +3421,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                 ${r.line} ${esc(r.marketLabel)}
                 ${priceLabel ? ` · <b>${esc(priceLabel)}</b>` : ''}
               </div>
-              ${state.queenSignal ? queenResearchLabel(r) : ''}
+              ${state.mode === 'pro' && !guestVisitor() && state.removeAltLines === false && state.queenSignal ? queenResearchLabel(r) : ''}
               ${rowContextHtml}
             </div>
           </div>
@@ -3466,7 +3477,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                 <span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'Under' : 'Over'} ${r.line}</span>
                 ${esc(r.marketLabel)} · <b>${esc(priceLabel)}</b>
               </div>
-              ${state.queenSignal ? queenResearchLabel(r) : ''}
+              ${state.mode === 'pro' && !guestVisitor() && state.removeAltLines === false && state.queenSignal ? queenResearchLabel(r) : ''}
               ${rowContextHtml}
             </div>
           </div>
@@ -3616,15 +3627,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       topLeadersBtn.classList.toggle('is-active', state.ps.leaderboard === 'PTS');
       topLeadersBtn.setAttribute('aria-pressed', String(state.ps.leaderboard === 'PTS'));
     }
-    const topSlipBtn = headerEl.querySelector('[data-role="top-slip-btn"]');
-    if (topSlipBtn) {
-      const slipState = slipCtrl.getState();
-      topSlipBtn.textContent = `Bet Slip (${slipState.items.length})`;
-      topSlipBtn.classList.toggle('is-active', Boolean(slipState.open));
-    }
     const searchInput = headerEl.querySelector('[data-act="search"]');
     if (searchInput) {
-      searchInput.placeholder = isBeginner ? 'Search any player or NBA team…' : 'Search players or teams…';
+      searchInput.placeholder = 'Search Players';
       if (document.activeElement !== searchInput && searchInput.value !== state.q) {
         searchInput.value = state.q;
       }
@@ -4465,7 +4470,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         if (sIn) sIn.value = '';
       } else if (chip.startsWith('flag:')) {
         const k = chip.slice(5);
-        setFilterFlag(k, false);
+        setFilterFlag(k, k === 'removeAltLines');
       } else if (chip.startsWith('ps:')) {
         const k = chip.slice(3);
         if (k === 'leaderboard') { state.ps.leaderboard = ''; state.ps.inspectTop50 = false; }
@@ -4571,7 +4576,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       Object.assign(state, {
         aligned: false, helps: false, hurts: false, match: false,
         zones: false, only: false, form: false, cushion: false, full: false,
-        queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false, game: '', q: '', market: 'all', side: 'Over', view: 'rankings', sort: 'score', dir: 'desc',
+        queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false, removeAltLines: true, game: '', q: '', market: 'all', side: 'Over', view: 'rankings', sort: 'score', dir: 'desc',
         ps: { ...DEFAULT_PLAYER_STATS_FILTERS },
         visibleLimit: 64,
         filtersScrollY: keepFiltersScroll,
@@ -4813,6 +4818,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   const onGlobalModeChange = () => {
     const prevScroll = window.scrollY;
     state.mode = getExperienceMode();
+    if (state.mode !== 'pro') {
+      state.removeAltLines = true;
+    }
     state.onboardingDone = isOnboardingCompleted();
     render();
     window.scrollTo({ top: prevScroll, behavior: 'instant' in window ? 'instant' : 'auto' });

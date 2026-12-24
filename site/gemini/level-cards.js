@@ -1,4 +1,6 @@
 (function () {
+  // Presentation paused while the NFT cards are redesigned; data and eligibility remain unchanged.
+  const SHOW_NFT_PRIZE_DECK = false;
   const FALLBACK = [
     { level: 1, rocketName: "Starter", badge: "🚀", description: "Complete your first verified Rocket Ladder level.", name: "Rookie Launch NFT", rarity: "COMMON", tier: "common", edition: "#001", perk: "Collectible Starter Foil Card", boostPoints: 0, ladderTier: "Rookie", multiplier: 1.2 },
     { level: 2, rocketName: "Ignition", badge: "🔥", description: "Build momentum with your second verified level.", name: "Ignition Spark NFT", rarity: "COMMON", tier: "common", edition: "#002", perk: "Flame-Edge Collectible Card", boostPoints: 0, ladderTier: "Prospect", multiplier: 1.4 },
@@ -194,6 +196,13 @@
     if (!el) return cardsFor(level, source, options);
     const opts = options || {};
     const cards = cardsFor(level, source, opts);
+    if (!SHOW_NFT_PRIZE_DECK) {
+      el.hidden = true;
+      el.removeAttribute("tabindex");
+      el.replaceChildren();
+      return cards;
+    }
+    el.hidden = false;
     const unlocked = cards.filter((card) => card.unlocked);
     const state = deckState(el.id || "level-cards");
     if (el._ckLevel !== clamp(level)) state.index = Math.max(0, clamp(level) - 1);

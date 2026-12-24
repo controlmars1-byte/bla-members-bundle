@@ -1,0 +1,172 @@
+/* Approved graffiti art on the existing controls (owner's original transparent files, 24 Dec 2026).
+   Presentation only. Labels are matched to their real text by graffiti-art.js. */
+[data-gfx] {
+  display: inline-block !important; position: relative; box-sizing: border-box; height: var(--gh, 24px) !important; width: auto; min-width: 0 !important; min-height: 0 !important; max-width: 100%;
+  aspect-ratio: var(--ga); padding: 0 !important; border: 0 !important; overflow: hidden; vertical-align: middle; flex: none;
+  color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; box-shadow: none !important; transform: none;
+  text-indent: 120%; white-space: nowrap; letter-spacing: normal !important;
+  background: var(--gi) left center / contain no-repeat !important;
+}
+[data-gfx][hidden] { display: none !important; }
+[data-gfx="nav-props"] { --ga: 167/96; --gi: url("/art/graffiti/nav-props.webp"); }
+[data-gfx="nav-challenge-center"] { --ga: 523/96; --gi: url("/art/graffiti/nav-challenge-center.webp"); }
+[data-gfx="nav-leaderboard"] { --ga: 385/96; --gi: url("/art/graffiti/nav-leaderboard.webp"); }
+[data-gfx="nav-bot"] { --ga: 143/96; --gi: url("/art/graffiti/nav-bot.webp"); }
+[data-gfx="enter"] { --ga: 328/150; --gi: url("/art/graffiti/enter.webp"); }
+[data-gfx="filters-sorting"] { --ga: 640/147; --gi: url("/art/graffiti/filters-sorting.webp"); }
+[data-gfx="player-details"] { --ga: 568/120; --gi: url("/art/graffiti/player-details.webp"); }
+[data-gfx="prop-breakdown"] { --ga: 659/120; --gi: url("/art/graffiti/prop-breakdown.webp"); }
+[data-gfx="matchup"] { --ga: 402/120; --gi: url("/art/graffiti/matchup.webp"); }
+[data-gfx="shot-zones"] { --ga: 508/120; --gi: url("/art/graffiti/shot-zones.webp"); }
+[data-gfx="score-heat"] { --ga: 443/120; --gi: url("/art/graffiti/score-heat.webp"); }
+[data-gfx="my-progress"] { --ga: 517/120; --gi: url("/art/graffiti/my-progress.webp"); }
+[data-gfx="overs-by-market"] { --ga: 648/120; --gi: url("/art/graffiti/overs-by-market.webp"); }
+[data-gfx="game-pace"] { --ga: 456/120; --gi: url("/art/graffiti/game-pace.webp"); }
+[data-gfx="rank"] { --ga: 292/120; --gi: url("/art/graffiti/rank.webp"); }
+[data-gfx="top-prop-results"] { --ga: 640/189; --gi: url("/art/graffiti/top-prop-results.webp"); }
+[data-gfx="top-50-scorers"] { --ga: 640/187; --gi: url("/art/graffiti/top-50-scorers.webp"); }
+[data-gfx="add"] { --ga: 300/116; --gi: url("/art/graffiti/add.webp"); }
+[data-gfx="filters"] { --ga: 420/179; --gi: url("/art/graffiti/filters.webp"); }
+
+/* Top menu: painted words. The open page is bright with a gold-to-green slash; the rest are slightly dimmed. */
+[data-gfx^="nav-"] { --gh: clamp(28px, 2.9vw, 42px); opacity: .8; transition: opacity .15s ease, filter .15s ease; }
+[data-gfx^="nav-"]:hover { opacity: 1; filter: drop-shadow(0 0 6px rgba(27, 255, 150, .55)); }
+[data-gfx^="nav-"]:is(.is-on, [aria-current="page"]) { opacity: 1; filter: drop-shadow(0 0 7px rgba(255, 212, 90, .6)); }
+[data-gfx^="nav-"]::before, [data-gfx^="nav-"]::after { content: none !important; }
+.ck-nav-drawer-link[data-gfx] { --gh: 40px; margin: 8px 12px; max-width: calc(100% - 24px); }
+[data-gfx="enter"] { --gh: 44px; transition: filter .15s ease; }
+[data-gfx="enter"]:hover { filter: drop-shadow(0 0 9px rgba(27, 255, 150, .6)); }
+[data-gfx]:is(a, button):focus-visible { outline: 2px solid #1bff96 !important; outline-offset: 3px; }
+
+/* Labels */
+[data-gfx="filters-sorting"] { --gh: 40px; }
+.cks-rail-head:has([data-gfx]) { flex-wrap: wrap; }
+[data-gfx="filters-sorting"][data-gfx-count]:not([data-gfx-count=""]) { overflow: visible; text-indent: 0; font-size: 0 !important; margin-right: 46px; }
+[data-gfx="filters-sorting"][data-gfx-count]:not([data-gfx-count=""])::after { content: attr(data-gfx-count); position: absolute; left: calc(100% + 5px); top: 50%; transform: translateY(-50%); font: 800 .8rem Inter, sans-serif; color: #ffd45a; -webkit-text-fill-color: #ffd45a; }
+[data-gfx="player-details"], [data-gfx="prop-breakdown"] { --gh: 34px; }
+[data-gfx="my-progress"] { --gh: 30px; }
+[data-gfx="overs-by-market"] { --gh: 30px; }
+[data-gfx="score-heat"] { --gh: 21px; }
+.cks-hero-pill > [data-gfx] { --gh: 20px; margin-inline: auto; background-position: center !important; }
+.cks-graffiti-sz-banner { content: url("/art/graffiti/shot-zones.webp"); max-width: 300px; }
+
+/* Sidebar frame: corners keep their shape while the sides stretch with the live filters. */
+@media (min-width: 1161px) {
+  html body .cks-rail { box-sizing: border-box; border: 0 solid transparent; border-width: 22px 17px; padding: 0 2px; border-radius: 0;
+    border-image: url("/art/graffiti/sidebar-frame.webp") 240 175 240 175 / 66px 48px stretch; background: linear-gradient(180deg, #081a13, #05110c) padding-box; }
+}
+
+/* Signal buttons: same buttons and actions, painted faces. Selected is shown by a glow and a tick. */
+html body :is(.cks-rail, .cks-filters-portal) [data-act="quick-filter"][data-filter$="Signal"] {
+  position: relative; display: block !important; width: 100% !important; max-width: 300px; height: auto; min-height: 44px; aspect-ratio: 560/136; padding: 0 !important; border: 0 !important; border-radius: 8px;
+  overflow: hidden; text-indent: 120%; white-space: nowrap; color: transparent !important; box-shadow: none !important; background: var(--gi) center / 100% 100% no-repeat !important; opacity: .92;
+}
+html body :is(.cks-rail, .cks-filters-portal) [data-act="quick-filter"][data-filter$="Signal"] svg { display: none; }
+html body :is(.cks-rail, .cks-filters-portal) [data-act="quick-filter"][data-filter$="Signal"]:hover { opacity: 1; filter: brightness(1.12); }
+html body :is(.cks-rail, .cks-filters-portal) [data-act="quick-filter"][data-filter$="Signal"][aria-pressed="true"] { opacity: 1; filter: brightness(1.15) drop-shadow(0 0 7px #1bff96); }
+html body :is(.cks-rail, .cks-filters-portal) [data-act="quick-filter"][data-filter$="Signal"][aria-pressed="true"]::after { content: "\2713"; position: absolute; right: 5px; top: 4px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: #1bff96; color: #05110c; font: 900 11px/1 Inter, sans-serif; text-indent: 0; }
+[data-filter="queenSignal"] { --gi: url("/art/graffiti/signal-queen.webp"); }
+[data-filter="reboundSignal"] { --gi: url("/art/graffiti/signal-rebound.webp"); }
+[data-filter="blockSignal"] { --gi: url("/art/graffiti/signal-block.webp"); }
+[data-filter="stealSignal"] { --gi: url("/art/graffiti/signal-steal.webp"); }
+[data-filter="kingSignal"] { --gi: url("/art/graffiti/signal-king.webp"); }
+
+/* Left page menu. Phones keep readable text, because the painted words would be too small there. */
+html body .mb-side-i:is([data-main-nav="court-kings"], [data-main-nav="challenges"], [data-main-nav="leaderboard"], [data-main-nav="settings"]) {
+  position: relative; display: block; width: 100%; height: auto; min-height: 44px; aspect-ratio: 560/153; padding: 0; border: 0 !important; overflow: hidden; text-indent: 120%; white-space: nowrap; color: transparent !important; box-shadow: none !important;
+  background: var(--gi) center / 100% 100% no-repeat !important; opacity: .82; transition: opacity .15s ease, filter .15s ease;
+}
+html body .mb-side-i[data-main-nav] > svg { opacity: 0; position: absolute; }
+html body .mb-side-i[data-main-nav]:hover { opacity: 1; }
+html body .mb-side-i[data-main-nav].is-on { opacity: 1; filter: brightness(1.12) drop-shadow(0 0 8px rgba(27, 255, 150, .6)); }
+html body .mb-side-i[data-main-nav="court-kings"]:not(.is-on) { filter: saturate(.7) brightness(.8); }
+.mb-side-i[data-main-nav="court-kings"] { --gi: url("/art/graffiti/menu-court-kings.webp"); }
+.mb-side-i[data-main-nav="challenges"] { --gi: url("/art/graffiti/menu-challenges.webp"); }
+.mb-side-i[data-main-nav="leaderboard"] { --gi: url("/art/graffiti/menu-leaderboard.webp"); }
+.mb-side-i[data-main-nav="settings"] { --gi: url("/art/graffiti/menu-settings.webp"); }
+
+/* Elite Props badge: only on real Elite Props that are not King Signals. King artwork is unchanged. */
+.cks-root :is(article.cks-bcard, article.cks-mcard).is-pinned-top:not(.is-king-signal) .cks-player-cell { position: relative; }
+.cks-root :is(article.cks-bcard, article.cks-mcard).is-pinned-top:not(.is-king-signal) .cks-player-cell > .cks-avatar { margin-bottom: 52px; overflow: visible; }
+.cks-root :is(article.cks-bcard, article.cks-mcard).is-pinned-top:not(.is-king-signal) .cks-player-cell > .cks-avatar::after {
+  content: ""; position: absolute; z-index: 4; left: 50%; top: calc(100% - 14px); transform: translateX(-50%); width: 92px; height: 71px; pointer-events: none; background: url("/art/graffiti/elite-props.webp") center / contain no-repeat;
+}
+.cks-root :is(article.cks-bcard, article.cks-mcard).is-pinned-top:not(.is-king-signal) .cks-player-cell > .cks-avatar > .cks-avatar-img { border-radius: inherit; }
+html body .cks-breakdown-royal .cks-drawer-hero-top:not(:has(.cks-king-badge)) > .cks-breakdown-elite { width: 84px; height: 65px; padding: 0; transform: none; font-size: 0; color: transparent; text-shadow: none; background: url("/art/graffiti/elite-props.webp") center / contain no-repeat; }
+html body .cks-breakdown-royal .cks-drawer-hero-top:not(:has(.cks-king-badge)) > .cks-breakdown-elite .cks-crown-ico { display: none; }
+/* The painted badge takes over from the small crown on these cards; the crown's spoken label stays. */
+.cks-root :is(article.cks-bcard, article.cks-mcard).is-pinned-top:not(.is-king-signal) .cks-card-crown svg { opacity: 0; width: 1px; }
+
+/* Toolbar. Top Prop Results and Top 50 Scorers are painted; Filters keeps live text so its count can change. */
+html body .cks-topbar .cks-top-right-tools > button[data-gfx]:not(#_) { background: var(--gi) center / contain no-repeat !important; --gh: 50px; min-height: 44px !important; background-position: center !important; transition: filter .15s ease; }
+html body .cks-topbar .cks-top-right-tools > [data-gfx]:hover { filter: brightness(1.12); }
+html body .cks-topbar .cks-top-right-tools > [data-gfx].is-active { filter: brightness(1.1) drop-shadow(0 0 7px #1bff96); }
+html body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn { min-height: 46px; padding-inline: 20px; font-size: 1.2rem; text-transform: uppercase; color: #ffd45a; -webkit-text-fill-color: #ffd45a; text-shadow: 0 2px 0 #040907; border: 3px solid transparent; border-radius: 10px;
+  background: linear-gradient(135deg, #14211a, #0a1510) padding-box, linear-gradient(120deg, #ffd45a, #6d5420 38%, #4b5a50 60%, #8fe33b) border-box; }
+html body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn.is-active { box-shadow: 0 0 10px rgba(27, 255, 150, .6); }
+@media (max-width: 760px) {
+  html body .cks-topbar .cks-top-right-tools > button[data-gfx]:not(#_) { background: var(--gi) center / contain no-repeat !important; height: 44px !important; aspect-ratio: auto; width: 100%; }
+  html body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn { min-height: 44px; padding-inline: 4px; font-size: 1rem; }
+}
+
+/* Search: painted backplate. Once someone taps or types, a plain dark field covers the lettering so their text is clear. */
+html body .cks-topbar .cks-search-filter-row > .cks-search-wrap { aspect-ratio: 1200/183; background: url("/art/graffiti/search-players.webp") center / 100% 100% no-repeat; padding: 5px 7px; box-sizing: border-box; border: 0; }
+html body .cks-topbar .cks-search-filter-row > .cks-search-wrap > .cks-search { width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0 12px; border: 0 !important; border-radius: 5px; background: transparent !important; box-shadow: none !important; }
+html body .cks-topbar .cks-search-filter-row > .cks-search-wrap > .cks-search:placeholder-shown:not(:focus)::placeholder { color: transparent !important; -webkit-text-fill-color: transparent; opacity: 0; }
+html body .cks-topbar .cks-search-filter-row > .cks-search-wrap > .cks-search:is(:focus, :not(:placeholder-shown)) { background: #14282c !important; color: #f4fbf7 !important; -webkit-text-fill-color: currentColor; }
+html body .cks-topbar .cks-search-filter-row > .cks-search-wrap:focus-within { outline: 2px solid #1bff96; outline-offset: 2px; border-radius: 8px; }
+
+/* Wide toolbar (owner request, 24 Dec 2026, after #521): Search fills the spare width, Top Prop Results and Top 50
+   Scorers sit together in the middle, and Filters takes the old Beginner | Pro place on the right. The switch itself
+   moves to the signed-in header (header-mode.js). Phones, 760px and under, keep their approved layout.
+   The backplate is sliced so its lettering never stretches. */
+html.ck-guest .ckx-mode-switch { display: none !important; }
+.cks-top-mode-tools:empty, .cks-top-mode-tools:not(:has(*)) { display: none; }
+@media (min-width: 761px) {
+  html body .cks-topbar .cks-top-actions { gap: 10px 16px; flex-wrap: wrap; }
+  html body .cks-topbar .cks-search-filter-row { flex: 1 1 260px; max-width: none; }
+  html body .cks-topbar .cks-search-filter-row > .cks-search-wrap { width: 100%; max-width: none; height: 52px; aspect-ratio: auto; background: none; border-image: url("/art/graffiti/search-players.webp") 0 330 0 550 fill / 0 94px 0 156px stretch; }
+  html body .cks-topbar .cks-top-right-tools { flex: 0 0 auto; flex-wrap: nowrap; }
+  html body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn { margin-left: 9px; }
+  .ck-public-actions > .ckx-mode-switch { flex: none; margin-right: 2px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  html body .cks-topbar .cks-search-filter-row { flex-basis: 100%; }
+  html body .cks-topbar .cks-top-right-tools { flex: 1 1 100%; display: grid; grid-template-columns: 1fr auto auto 1fr; }
+  html body .cks-topbar .cks-top-right-tools > button:first-child { grid-column: 2; }
+  html body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn { grid-column: 4; justify-self: end; }
+}
+
+/* Signed-in desktop logo 1.3x (owner request, 24 Dec 2026): 64x47 becomes 83x61, same artwork and shape.
+   Phones, tablets with the menu button, guests, and the Rocket Leaderboard's own approved size are unchanged. */
+@media (min-width: 901px) {
+  html.ck-member-signed-in header:not(#rocket-leaderboard-header):not(#_) :is(.ck-page-brand, .ck-public-brand, .ck-site-brand, .ck-brand-word) > img[src="/brand/ck-logo.png"] { width: auto !important; height: 61.1px !important; max-width: 84px; }
+}
+
+/* Filter sidebar scrolls with the page (owner request, 24 Dec 2026): no inner scrollbar, height limit or pinning.
+   It ends where its filters end. The phone filter drawer and the Player Details panel are not affected. */
+@media (min-width: 1161px) {
+  html body .cks-grid > .cks-rail { position: static; top: auto; align-self: start; height: auto; max-height: none; overflow: visible; overscroll-behavior: auto; }
+}
+
+html body .cks-breakdown-royal :is(.cks-king-badge, .cks-breakdown-queen) > svg { width: 20px; height: 20px; background: url("/art/graffiti/icon-king.webp") center / contain no-repeat; }
+html body .cks-breakdown-royal .cks-breakdown-queen > svg { background-image: url("/art/graffiti/icon-queen.webp"); }
+html body .cks-breakdown-royal :is(.cks-king-badge, .cks-breakdown-queen) > svg > * { display: none; }
+
+/* Painted FILTERS and + ADD (owner's corrected art, 24 Dec 2026). Same buttons, labels and clicks. A live filter count
+   shows as a small number on the corner. Once a pick is in the slip its button goes back to the plain "In Slip" look. */
+html body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn[data-gfx]:not(#_) { overflow: visible; font-size: 0; box-shadow: none !important; }
+html body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn[data-gfx][data-gfx-count]:not([data-gfx-count=""])::after { content: attr(data-gfx-count); position: absolute; right: -7px; top: -5px; padding: 1px 6px; border-radius: 9px; background: #06100c; border: 1px solid #ffd45a; font: 800 .75rem/1.3 Inter, sans-serif; color: #ffd45a; -webkit-text-fill-color: #ffd45a; text-indent: 0; }
+html body .cks-table .cks-compact-slip[data-gfx="add"]:not(#_) { background: var(--gi) center / contain no-repeat !important; width: 84px; height: 44px !important; aspect-ratio: auto; border-radius: 8px; }
+html body .cks-table .cks-compact-slip[data-gfx="add"]:hover { filter: brightness(1.14); }
+
+/* Rank heading stays a real table cell. */
+th[data-gfx="rank"] { display: table-cell !important; aspect-ratio: auto; min-width: 48px !important; background: var(--gi) center / auto 20px no-repeat !important; }
+
+/* Filter icons on the controls that already had a plain symbol. */
+:is(.cks-rail, .cks-filters-portal) .ckx-what-btn > span[aria-hidden="true"] { flex: none; width: 22px; height: 22px; padding: 0; border: 0; overflow: hidden; text-indent: 40px; background: url("/art/graffiti/icon-help.webp") center / contain no-repeat; }
+html body .cks-rail .ckx-what-btn { max-width: 100%; white-space: normal; text-align: left; box-sizing: border-box; }
+html body :is(.cks-rail, .cks-filters-portal) .cks-check-item input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0; border: 2px solid #b98a35; border-radius: 4px; background: #0b1a14; }
+html body :is(.cks-rail, .cks-filters-portal) .cks-check-item input[type="checkbox"]:checked { border-color: transparent; background: url("/art/graffiti/icon-check.webp") center / 118% no-repeat; }
+@media (max-width: 480px) { [data-gfx="my-progress"] { --gh: 24px; } }
+@media (prefers-reduced-motion: reduce) { [data-gfx], .mb-side-i { transition: none !important; } }

@@ -179,7 +179,7 @@ test('pipeline records BALLDONTLIE quoteId/vendor/time provenance, rejects wrong
 });
 
 test(
-  'Prop Breakdown thicker green alt line, keyboard toggle, dual Opening/Alt controls, and zero-mutation Follow Tiffany_AI beside Props search',
+  'Prop Breakdown thicker green alt line, keyboard toggle, dual Opening/Alt controls, and no Tiffany follow controls beside Props search',
   { skip: !chromium },
   async () => {
     const nowPlusDay = new Date(Date.now() + 86400000).toISOString();
@@ -263,7 +263,7 @@ test(
       const path = new URL(req.url, 'http://x').pathname;
       if (path === '/fixture') {
         res.setHeader('Content-Type', 'text/html');
-        return res.end(`<!doctype html><html class="ck-auth-on"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/court-kings/board.css"></head><body style="margin:0;background:#06100c"><header class="mb-top"></header><div id="app"></div><script type="module">import {mountCourtKings} from "/court-kings/board.js";import {mountGlobalCourtKingsSlip} from "/court-kings/slip-drawer.js";mountGlobalCourtKingsSlip();mountCourtKings(document.querySelector("#app"));</script></body></html>`);
+        return res.end(`<!doctype html><html class="ck-auth-on"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/court-kings/board.css"><style>body{margin:0;padding-top:56px}</style></head><body style="margin:0;background:#06100c"><header class="mb-top"></header><div id="app"></div><script type="module">import {mountCourtKings} from "/court-kings/board.js";import {mountGlobalCourtKingsSlip} from "/court-kings/slip-drawer.js";mountGlobalCourtKingsSlip();mountCourtKings(document.querySelector("#app"));</script></body></html>`);
       }
       if (path === '/api/court-kings/slate') {
         res.setHeader('Content-Type', 'application/json');
@@ -296,17 +296,40 @@ test(
         localStorage.setItem('ck.welcome.popup.v1', '1');
       });
       await page.goto(`http://127.0.0.1:${server.address().port}/fixture`, { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('[data-testid="ck-props-follow-tiffany"]', { timeout: 10000 });
-
-      const followBtn = page.getByTestId('ck-props-follow-tiffany');
-      assert.match(await followBtn.innerText(), /Follow Tiffany_AI/);
-      assert.equal(await followBtn.getAttribute('href'), '/challenge-center');
-      assert.equal(await followBtn.evaluate(el => Boolean(el.closest('.cks-search-wrap'))), true);
-
-      // Verify following state links directly to original funded Opt Out (/leaderboard#lb-unfollow)
-      followState = { following: true, target: 'tiffany_ai', startCoins: 50 };
+      // Tiffany controls are absent from Props in both states, with other member management intact.
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const nextState of [{ following: false }, { following: true, target: 'tiffany_ai' }]) {
+          followState = nextState;
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('[data-testid="ck-props-follow-tiffany-host"]', { state: 'attached' });
+          assert.equal(await page.getByTestId('ck-props-follow-tiffany').count(), 0);
+          assert.equal(await page.getByTestId('ck-props-follow-tiffany-host').isVisible(), false);
+        }
+        followState = { following: true, target: 'example-member' };
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        // Search must sit above the three buttons, never over them, and Filters must be tappable.
+        const [search, tools] = await page.evaluate(() => ['.cks-search-filter-row', '.cks-top-right-tools'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, right: r.right }; }));
+        if (width === 390) {
+          assert.ok(tools.top >= search.bottom - 1, `search covers the buttons: ${search.bottom} > ${tools.top}`);
+          assert.ok(tools.right <= 390);
+        }
+        assert.deepEqual(await page.locator('.cks-top-right-tools > button').allInnerTexts(), ['Top Prop Results', 'Top 50 Scorers', 'Filters']);
+        assert.equal(await page.getByTestId('ck-board-slip-btn').count(), 0);
+        await page.getByTestId('ck-top-filters-btn').click({ trial: true });
+        const manage = page.getByTestId('ck-props-follow-tiffany');
+        await manage.waitFor();
+        assert.equal(await manage.innerText(), 'Following Member · Manage');
+        assert.equal(await manage.getAttribute('href'), '/challenge-center');
+      }
+      await page.setViewportSize({ width: 1366, height: 900 });
+      followState = { following: true, target: 'tiffany_ai' };
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.waitForFunction(() => document.querySelector('[data-testid="ck-props-follow-tiffany"]')?.getAttribute('href') === '/leaderboard#lb-unfollow');
+      const leaderboard = readFileSync(resolve(ROOT, 'site/leaderboard.html'), 'utf8');
+      assert.match(leaderboard, /id="lb-follow-tiffany"/);
+      assert.match(leaderboard, /id="lb-unfollow"/);
+      const challenge = readFileSync(resolve(ROOT, 'site/challenge-center.html'), 'utf8');
+      assert.match(challenge, /href="\/leaderboard#lb-unfollow"/);
 
       // Open Luka Prop Breakdown -> thicker green alt line, keyboard toggle, and dual Opening + Alt buttons
       await page.locator('[data-act="view-details"][data-id="bdl-888-132-pts-over-34.5"]').first().click();

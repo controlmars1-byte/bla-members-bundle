@@ -526,3 +526,7 @@ html body .ck-main-nav .ck-brand-word > img[src="/brand/ck-logo.png"] {
   object-fit: contain;
   flex: none;
 }
+
+/* Temporarily hide only the old Launch Pad NFT deck and its NFT-only intro. Keep progress, boost, and victory content. */
+html body .lp-wrap .lp-swipe-wrap,
+html body .lp-wrap .lp-head > div:first-child { display: none !important; }

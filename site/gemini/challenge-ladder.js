@@ -109,7 +109,7 @@
     for (let day = 1; day <= 10; day++) {
       const card = byDay.get(day);
       if (card && ((card.legs || []).length || outcomeOf(card) !== "PENDING")) { out.push({ ...card, day, outcome: outcomeOf(card) }); continue; }
-      const state = day === level ? "Awaiting publication" : day < level ? "No record" : "Upcoming";
+      const state = day === level ? "Awaiting publication" : day < level ? "Unavailable" : "Upcoming";
       out.push({ day, outcome: "PENDING", pendingSlot: day === level, legs: [], note: `${who}: ${state}`, placeholder: true });
     }
     return out;
@@ -205,9 +205,9 @@
   }
 
   const daysTabs = document.querySelectorAll("[data-days-source]");
-  const daysTitle = document.querySelector("[data-days-title]");
   let lastOfficial = null;
   let daysSource = "tiffany";
+  let daysPaint = 0;
   try { daysSource = localStorage.getItem("ck.ladder.daysSource") === "member" ? "member" : "tiffany"; } catch (_) {}
   async function paintDaysBox(official) {
     if (official) lastOfficial = official;
@@ -215,25 +215,45 @@
     const verified = verifiedDaySix(off);
     paintVerifiedHud(verified);
     for (const tab of daysTabs) tab.setAttribute("aria-pressed", String(tab.dataset.daysSource === daysSource));
+    const turn = ++daysPaint;
     if (daysSource === "member") {
-      const sel = document.getElementById("ladder-top-member");
-      const id = (sel && sel.value) || "";
-      if (!id) { if (daysTitle) daysTitle.textContent = "Member ladder"; renderCards(lastThreeEl, [], "Choose a Top 10 member in the picker to see their Days 1–10."); return; }
-      const res = await json("/api/public/follow-card?id=" + encodeURIComponent(id));
-      const card = res.json || {};
-      if (daysTitle) daysTitle.textContent = `${card.displayName || "Member"} ladder`;
-      renderCards(lastThreeEl, ladderDayCards(card.betHistory || card.resultedBets || [], Math.max(1, Math.min(10, Number(card.level) || 1)), card.displayName || "Member"), "No bets published for this member yet.");
+      const mine = await ownAcceptedPicks();
+      if (turn !== daysPaint) return; // Another tab or refresh was chosen while this loaded.
+      renderCards(lastThreeEl, mine.cards, mine.empty);
+      if (lastThreeEl && mine.note) lastThreeEl.innerHTML += `<p class="lp-note">${esc(mine.note)}</p>`;
       return;
     }
-    if (daysTitle) daysTitle.textContent = "AI Tiffany Rocket Ladder Props";
-    if (off) renderCards(lastThreeEl, tiffanyPropsCards(off, verified), "No published Ai_Tiffany ladder props yet.");
+    if (off?.locked) renderCards(lastThreeEl, [], "Sign in to see Tiffany's published Ladder picks.");
+    else if (off) renderCards(lastThreeEl, tiffanyPropsCards(off, verified), "No published Ladder picks yet.");
+  }
+  // Only the signed-in member's own records: their Ladder pick, and other members' open Ladder picks they accepted themselves.
+  // Neither answer names or exposes another member, and this never reads anyone else's history.
+  async function ownAcceptedPicks() {
+    const [own, alerts] = await Promise.all([json("/api/ladder/personal?mode=member-game"), json("/api/bot/alerts")]);
+    if (own.status === 401) return { cards: [], empty: "Sign in to see the Ladder picks you accepted." };
+    if (!own.ok) return { cards: [], empty: "Your accepted picks are unavailable right now. Refresh to try again." };
+    const pick = own.json.run && own.json.run.pick, cards = [];
+    if (pick) cards.push({ day: pick.level, date: pick.day, odds: pick.odds, outcome: pick.status, result: pick.status, memberPick: true,
+      legs: (pick.legs || []).map((l) => ({ player: l.player, market: l.market, line: `${l.side === "under" ? "Under" : "Over"} ${l.lineNum}`, odds: l.odds })), note: "Your accepted Ladder pick. Play Coins only." });
+    for (const a of (alerts.ok && alerts.json.alerts) || []) {
+      if (a.accepted !== true || !a.source || a.source === "tiffany_ai") continue;
+      const players = String(a.player || "").split(" + "), props = String(a.prop || "").split(" + "), lines = String(a.line || "").split(" + ");
+      cards.push({ day: null, heading: "Accepted pick", date: a.postedAt, odds: a.odds, outcome: "PENDING", result: "PENDING", memberPick: true,
+        legs: players.map((player, i) => ({ player, market: props[i] || "", line: (lines[i] || "").replace(/^./, (c) => c.toUpperCase()) })), note: "Another member's Ladder pick that you accepted for review. No bet was placed." });
+    }
+    return { cards, empty: "You have no accepted Ladder picks yet.", note: cards.length ? "The site keeps your latest Ladder pick only. Earlier history is unavailable." : "" };
   }
   for (const tab of daysTabs) tab.addEventListener("click", () => {
     daysSource = tab.dataset.daysSource === "member" ? "member" : "tiffany";
     try { localStorage.setItem("ck.ladder.daysSource", daysSource); } catch (_) {}
     paintDaysBox();
   });
-  if (topMember) topMember.addEventListener("change", () => { if (daysSource === "member") paintDaysBox(); });
+  for (const tab of daysTabs) tab.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const other = [...daysTabs].find((t) => t !== tab);
+    if (other) { other.focus(); other.click(); }
+  });
 
   function cardHtml(card) {
     const legs = (card.legs || []).map((leg, index) => {
@@ -265,9 +285,38 @@
     </div>`;
   }
 
+  // Compact card (layout groundwork from #518): equal-size summary, and the complete original card one tap or key press away.
+  const compactMarkets = Object.freeze({ points: "PTS", rebounds: "REB", assists: "AST", steals: "STL", blocks: "BLK", "points + rebounds + assists": "PRA",
+    "points + rebounds": "PR", "points + assists": "PA", "rebounds + assists": "RA", "double-double": "Double-double", "made two-pointers": "2PM", "made three-pointers": "3PM", "three-pointers made": "3PM" });
+  function shortName(value) {
+    const parts = String(value || "").trim().split(/\s+/);
+    return parts.length > 1 ? `${[...parts[0]][0]}. ${parts.slice(1).join(" ")}` : parts[0];
+  }
+  function compactDate(value) {
+    const ms = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? value + "T12:00:00Z" : value);
+    return Number.isFinite(ms) ? new Date(ms).toLocaleDateString("en-AU", { day: "numeric", month: "short", ...(String(value).length === 10 ? { timeZone: "UTC" } : {}) }) : "";
+  }
+  function compactCardHtml(card, open) {
+    const verified = card.verifiedBoxScore === daySixBox;
+    const raw = verified ? "HIT" : outcomeOf(card), shown = raw === "LOST" ? "MISS" : raw, status = card.placeholder ? "" : shown.toLowerCase();
+    const name = card.heading || `${card.memberPick ? "Level" : "Day"} ${card.day || "—"}`;
+    const waiting = card.placeholder ? String(card.note || "").split(": ").pop() : "";
+    const legs = (card.legs || []).length ? card.legs : waiting ? [] : [{ player: (card.labels || []).join(" + ") || "Details unavailable" }];
+    const rows = legs.map((leg) => `<span class="lp-row"><b>${esc(leg.market ? shortName(leg.player) : leg.player)}</b><span>${esc([/^yes$/i.test(leg.line) ? "" : leg.line, compactMarkets[String(leg.market || "").toLowerCase()] || leg.market].filter(Boolean).join(" "))}</span></span>`).join("");
+    const price = card.odds ? `Odds ${Number(card.odds).toFixed(2)}` : waiting ? "" : "Odds unavailable";
+    const badge = status ? `<img class="lp-badge" src="/art/ladder-props/${esc(status)}.webp" alt="${esc(shown)}">` : `<span class="lp-wait">${esc(waiting)}</span>`;
+    const face = `<span class="lp-top"><span class="lp-day">${esc(name)}${card.date ? ` <small>${esc(compactDate(card.date))}</small>` : ""}</span>${badge}</span>
+        <span class="lp-rows">${rows || `<span class="lp-none">${esc(waiting === "Upcoming" ? "Not published yet" : waiting === "Unavailable" ? "Record unavailable" : "Next pick not published yet")}</span>`}</span>
+        <span class="lp-meta"><span>${esc(card.game || "")}</span><span>${esc(price)}${verified ? " · box score only" : ""}</span></span>`;
+    // An unpublished day has nothing to open. It keeps the same marker so days stay addressable.
+    if (card.placeholder) return `<div class="lp-card is-empty" data-ladder-day="${esc(card.day || "")}" data-outcome="${esc(raw)}"><div class="lp-face">${face}</div></div>`;
+    const key = `${name}|${card.date || ""}|${legs.map((l) => l.player).join()}`;
+    return `<details class="lp-card is-${esc(status)}" data-lp-key="${esc(key)}"${open.has(key) ? " open" : ""}><summary class="lp-face">${face}</summary>${cardHtml(card)}</details>`;
+  }
   function renderCards(el, cards, empty) {
     if (!el) return;
-    el.innerHTML = cards && cards.length ? cards.map(cardHtml).join("") : `<p class="text-white">${esc(empty)}</p>`;
+    const open = new Set(Array.from(el.querySelectorAll?.("details.lp-card[open]") || [], (d) => d.dataset.lpKey));
+    el.innerHTML = cards && cards.length ? cards.map((card) => compactCardHtml(card, open)).join("") : `<p class="lp-note">${esc(empty)}</p>`;
   }
 
   async function json(url, method, body) {
@@ -278,23 +327,6 @@
       body: body ? JSON.stringify(body) : undefined,
     });
     return { ok: res.ok, status: res.status, json: await res.json().catch(() => ({})) };
-  }
-
-  function formatAccountCoins(value) {
-    const n = Number(value);
-    return Number.isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
-  }
-
-  function paintLadderTotalCoins(signedIn, bankroll) {
-    const el = document.getElementById("header-balance");
-    const pill = document.querySelector("[data-ladder-total-coins]");
-    if (!el) return;
-    if (!signedIn) {
-      el.textContent = "Sign in";
-      if (pill) pill.hidden = true;
-      return;
-    }
-    el.textContent = formatAccountCoins(bankroll);
   }
 
   function paintPreferences() {
@@ -480,7 +512,6 @@
     if (!state.signed) {
       state.shares = state.following = false;
       paintPreferences();
-      paintLadderTotalCoins(false);
       return;
     }
     const revision = followReadRevision;
@@ -492,9 +523,6 @@
       paintPreferences();
       state.bankroll = Number(personal.json.bankroll || state.bankroll || 0);
       state.maxStakePct = Number(personal.json.maxStakePct || 2);
-      paintLadderTotalCoins(true, personal.json.bankroll);
-    } else {
-      paintLadderTotalCoins(true, null);
     }
   }
 
