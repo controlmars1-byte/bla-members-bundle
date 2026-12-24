@@ -258,7 +258,7 @@
   // Member history shows open picks plus the 30 newest finished ones in each section. Display only.
   function latestHistory(rows, max = 30) {
     const when = (c) => String(c.date || c.settledAt || c.at || "");
-    const pro = (c) => c.units != null || /pro/i.test(c.source || c.kind || "");
+    const pro = (c) => c.units != null || c.source === "member"; // the server marks Ladder rows "member-ladder"
     const done = rows.filter((c) => outcomeOf(c) !== "PENDING").sort((a, b) => when(b).localeCompare(when(a)));
     const keep = new Set([...done.filter(pro).slice(0, max), ...done.filter((c) => !pro(c)).slice(0, max)]);
     return [...rows.filter((c) => outcomeOf(c) === "PENDING"), ...done.filter((c) => keep.has(c))];
