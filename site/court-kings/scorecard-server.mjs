@@ -44,6 +44,33 @@ function parseDashPair(str) {
   return m ? [Number(m[1]), Number(m[2])] : [null, null];
 }
 
+// Final score as printed by the official scoreboard. Anything else is unverified, never zero.
+function strictScore(v) {
+  const s = typeof v === 'number' ? String(v) : typeof v === 'string' ? v.trim() : '';
+  return /^\d{2,3}$/.test(s) ? Number(s) : null;
+}
+
+// Display-only analytics facts. The scoreboard and that same event's box-score header must agree on
+// event ID, both teams and both scores; otherwise the margin stays unverified (null). Never used to grade.
+function verifiedFinalScore({ eventId, away, home, awayComp, homeComp, summary }) {
+  const header = summary?.header;
+  const comp = Array.isArray(header?.competitions) && header.competitions.length === 1 ? header.competitions[0] : null;
+  if (!eventId || !away || !home || !comp || String(header?.id ?? comp.id ?? '') !== eventId) return null;
+  if (comp.status?.type?.completed !== true) return null;
+  const side = ha => {
+    const found = (Array.isArray(comp.competitors) ? comp.competitors : []).filter(c => c?.homeAway === ha);
+    return found.length === 1 ? found[0] : null;
+  };
+  const a = side('away');
+  const h = side('home');
+  if (normalizeTeamTri(a?.team?.abbreviation || '') !== away || normalizeTeamTri(h?.team?.abbreviation || '') !== home) return null;
+  const awayScore = strictScore(awayComp?.score);
+  const homeScore = strictScore(homeComp?.score);
+  if (awayScore === null || homeScore === null || awayScore === homeScore) return null;
+  if (strictScore(a?.score) !== awayScore || strictScore(h?.score) !== homeScore) return null;
+  return { eventId, gameKey: `${away}-${home}`, awayScore, homeScore, finalMargin: Math.abs(homeScore - awayScore), source: 'espn_scoreboard_and_boxscore' };
+}
+
 async function fetchJsonWithTimeout(url, fetchImpl = globalThis.fetch, timeoutMs = 6500) {
   if (typeof fetchImpl !== 'function') return null;
   const ac = new AbortController();
@@ -184,6 +211,7 @@ export async function resolveOfficialFinalsForDate(slateDate, { fetchImpl = glob
         voidedGame: false,
         state: 'post',
         finalScoreLabel: scoreText,
+        verifiedScore: verifiedFinalScore({ eventId, away, home, awayComp, homeComp, summary }),
         playersByKey,
         playersById,
       };
@@ -240,6 +268,24 @@ export async function syncPregameScorecardToKv({ kv, slate, statsData = null, no
   return latestDoc;
 }
 
+// Adds verified final score and quarter minutes to rows that were already graded. Grades, final stats,
+// lines, scores and summaries are left exactly as graded; unverified facts are simply absent.
+export function attachScorecardContext(graded, finals, quarters = null) {
+  const addTo = row => {
+    if (!['hit', 'miss', 'push'].includes(row?.grade)) return row;
+    const eventId = row.espnGameId ? String(row.espnGameId) : '';
+    const game = String(row.gameKey || '').toUpperCase();
+    const score = (eventId ? finals.get(eventId) : finals.get(game))?.verifiedScore || null;
+    const out = { ...row };
+    if (score && score.gameKey === game && (!eventId || score.eventId === eventId)) out.verifiedScore = score;
+    const quarter = eventId && row.espnPlayerId ? quarters?.get?.(eventId)?.get?.(String(row.espnPlayerId)) : null;
+    if (quarter) out.quarterRecord = quarter;
+    return out;
+  };
+  const signalsBreakdown = Object.fromEntries(Object.entries(graded.signalsBreakdown || {}).map(([k, b]) => [k, { ...b, hits: b.hits.map(addTo), allResults: b.allResults.map(addTo) }]));
+  return { ...graded, hits: graded.hits.map(addTo), allResults: graded.allResults.map(addTo), signalsBreakdown };
+}
+
 export async function getGradedScorecardFromKv({
   kv,
   requestedDate = '',
@@ -247,6 +293,7 @@ export async function getGradedScorecardFromKv({
   statsData = null,
   fetchImpl = globalThis.fetch,
   nowMs = Date.now(),
+  quarterMinutes = null,
 } = {}) {
   if (slate && Array.isArray(slate.props) && slate.props.length) {
     await syncPregameScorecardToKv({ kv, slate, statsData, nowMs }).catch(() => null);
@@ -283,7 +330,12 @@ export async function getGradedScorecardFromKv({
     storeDoc.missingSnapshotGames = [...missing];
   }
 
-  const graded = gradeScorecardSnapshot(storeDoc, finals);
+  // Quarter minutes are context for a stamp only: they are joined after the finals and never reach grading.
+  const eventIds = [...new Set(storeDoc.entries.map(e => String(e?.espnGameId || '')).filter(id => finals.get(id)?.officialFinal === true))];
+  const quarters = typeof quarterMinutes === 'function' && eventIds.length
+    ? await Promise.resolve().then(() => quarterMinutes(eventIds)).catch(() => null)
+    : null;
+  const graded = attachScorecardContext(gradeScorecardSnapshot(storeDoc, finals), finals, quarters);
   return {
     ok: true,
     slateDate: targetDate,

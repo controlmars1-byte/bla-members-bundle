@@ -5,6 +5,7 @@
 
 import { beginnerMarketLabel } from '../foundations/experience-mode.js';
 import { summarizeScorecard } from './top-group.mjs';
+import { analyzeStamps, renderAdjustedPanel, renderStampArt, renderStampNotes } from './scorecard-stamps.mjs';
 
 const esc = val =>
   String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -81,6 +82,7 @@ export function renderPropScorecardHtml({
     : overallHitEntries;
 
   const summary = summarizeScorecard(allEntries);
+  const stamps = analyzeStamps(allEntries);
   const groups = new Map();
   for (const row of allEntries) {
     const label = row.marketLabel || row.market || 'Other';
@@ -160,6 +162,7 @@ export function renderPropScorecardHtml({
         <p class="cks-results-info"><span>Frozen Pre-Tip</span> · <a href="/settings?slate=${encodeURIComponent(selectedDateKey || '')}&amp;signal=${encodeURIComponent(activeSignal)}#signal-results-info" aria-label="How Signal Results work: Actual Hit Rate (Hits / Decided) and grading details">How Signal Results work</a></p>
       </section>
 
+      ${loading || error ? '' : renderAdjustedPanel(stamps, activeSignal ? `Elite Props + ${activeSignalLabel}` : 'All Elite Props')}
       <section class="cks-neon-signals" aria-label="Individual signal results" data-testid="ck-scorecard-signals">
         ${SIGNAL_CODES.map(signal => {
           const dispName = SIGNAL_DISPLAY_NAMES[signal];
@@ -327,6 +330,7 @@ export function renderPropScorecardHtml({
                   data-grade="${esc(row.grade || 'pending')}"
                   data-snapshot-key="${esc(row.snapshotKey)}"
                 >
+                  ${renderStampArt(stamps.flags(row))}
                   <div class="cks-sc-card-main">
                     <div class="cks-sc-rank">#${idx + 1}</div>
                     <div class="cks-sc-info">
@@ -349,6 +353,7 @@ export function renderPropScorecardHtml({
                         ${checks.map(chk => `<span class="cks-sc-check-pill">✓ ${esc(chk)}</span>`).join('')}
                         <span class="cks-neu" style="font-size:0.76rem;">Frozen pre-tip</span>
                       </div>
+                      ${renderStampNotes(stamps.flags(row))}
                     </div>
                   </div>
 
