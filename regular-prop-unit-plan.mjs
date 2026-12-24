@@ -14,6 +14,7 @@ function units100(x){
 }
 export function regularPropUnitPlan({account,selection,accepted,units}){
   const key=identity(selection),u=units100(units);
+  if(selection?.selectionKind!=='regular'||selection?.slipKind!=='single')return {eligible:false,reason:'Regular props are single only'};
   const balance=account?.balanceC,pct=account?.playPct;
   if(!key||u===null||!Number.isSafeInteger(balance)||balance<0||!Number.isInteger(pct)||pct<1||pct>5||!Array.isArray(accepted)||account.frozen)return {eligible:false,reason:'Invalid account, selection or unit size'};
   let used=0;
