@@ -436,13 +436,13 @@ test('Court Kings Prop breakdown header drops Back and the flick hint while keep
   assert.doesNotMatch(boardCss, /\.cks-drawer-close \{/);
 });
 
-test('Court Kings top-prop results button stays exact lowercase and keeps matching labels', () => {
+test('Court Kings Top Prop Results button uses the approved capitals and keeps matching labels', () => {
   const boardJs = readFileSync(join(ROOT, 'site/court-kings/board.js'), 'utf8');
   const scorecardJs = readFileSync(join(ROOT, 'site/court-kings/scorecard.js'), 'utf8');
   const boardCss = readFileSync(join(ROOT, 'site/court-kings/board.css'), 'utf8');
   const helpJs = readFileSync(join(ROOT, 'site/foundations/experience-shell.js'), 'utf8');
 
-  assert.match(boardJs, /data-testid="ck-open-scorecard-btn"[\s\S]*?>top-prop results<\/button>/);
+  assert.match(boardJs, /data-testid="ck-open-scorecard-btn"[\s\S]*?>Top Prop Results<\/button>/);
   assert.match(boardJs, /title="View top-prop results"/);
   assert.match(boardJs, /aria-label="top-prop results"/);
   assert.doesNotMatch(boardJs, />Prop Scorecard<\/button>/);
