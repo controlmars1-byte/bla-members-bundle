@@ -59,7 +59,7 @@ export function formatSeasonDisplay(season) {
 }
 
 /**
- * The one season-rank list behind the side-panel presets, Queen Alt Lines and the Rebound, Steal and Block Signals
+ * The one season-rank list behind the side-panel presets and the Rebound, Steal and Block Signals
  * (owner-confirmed order, labels and cutoffs, 25 Dec 2026). Ranked per game in the exact stat; combos rank the combined number.
  * `also`: must be inside that second list too. Each list is ranked on its own first, then compared; nobody is moved up to fill a gap.
  */

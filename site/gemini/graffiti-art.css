@@ -170,3 +170,9 @@ html body :is(.cks-rail, .cks-filters-portal) .cks-check-item input[type="checkb
 html body :is(.cks-rail, .cks-filters-portal) .cks-check-item input[type="checkbox"]:checked { border-color: transparent; background: url("/art/graffiti/icon-check.webp") center / 118% no-repeat; }
 @media (max-width: 480px) { [data-gfx="my-progress"] { --gh: 24px; } }
 @media (prefers-reduced-motion: reduce) { [data-gfx], .mb-side-i { transition: none !important; } }
+
+/* Pro table: the approved Elite Props stamp beside the player's name, on qualifying rows only. It takes no extra row height. */
+html body .cks-root .cks-table .cks-player-name > .cks-elite-stamp { display: inline-block; flex: none; width: 42px; height: 33px; margin: -7px 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; vertical-align: middle; background: url("/art/graffiti/elite-props-concept1.webp") center / contain no-repeat; }
+html body .cks-root .cks-table .cks-player-name:has(> .cks-elite-stamp) > span:first-child { flex: 0 1 auto !important; width: auto !important; max-width: calc(100% - 50px) !important; min-width: 0; }
+html body .cks-root .cks-table .cks-player-name > .cks-elite-stamp ~ small { flex: 1 0 100%; line-height: 26px; }
+.cks-root .cks-alt-rate { font-weight: 400; white-space: nowrap; margin-right: 6px; }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { queenPicks, queenLeaders, queenResearchLabel, findClosestQueenAltLine, QUEEN_CROWN } from '../site/court-kings/queen-signal.mjs';
+import { queenPicks, queenLeaders, queenResearchLabel, exactLineHitRate, proAltRowHtml, findClosestQueenAltLine, QUEEN_CROWN } from '../site/court-kings/queen-signal.mjs';
 import { selectStatLeaderSignal } from '../site/court-kings/scorecard-signals.mjs';
 import { evaluateTopGroupQualification } from '../site/court-kings/top-group.mjs';
 const alt=(line=13.5,overrides={})=>({line,reductionPct:30.8,decimalOdds:1.25,americanOdds:'-400',bookmaker:'DraftKings',...overrides});
@@ -10,7 +10,7 @@ const row=(market='pts', overrides={})=>({id:market,line:19.5,market,side:'over'
   dvpRank:12,l5HitPct:80,rawScore:65,rankDelta:1,breakdown:{defenseAvailable:true,defensePts:1,zonesAvailable:true,zonePts:1,paceAvailable:true,pacePts:0.06},...overrides});
 const stat=(id,p={})=>({id,GP:3,PTS:60,REB:30,AST:24,FG3M:9,STL:6,BLK:6,...p});
 const stats={status:'fresh',players:[stat(1)]};
-const opts={stats,nowMs:Date.UTC(2026,11,22)};
+const opts={nowMs:Date.UTC(2026,11,22)};
 test('Queen = every Elite Over with a real alt quote, in any market, same row object and same quote',()=>{
   const rs=['pts','ast','reb','pa','pr','ra','pra','fg3m','stl','blk'].map(m=>row(m));
   const before=structuredClone(rs);
@@ -25,16 +25,6 @@ test('the old Queen-only games, minutes and green pace gates no longer matter',(
     assert.equal(queenPicks([row('pts',change)],opts).length,1,JSON.stringify(change));
   assert.equal(queenPicks([row()],{...opts,includePace:false}).length,1,'a points Elite Over does not need pace');
 });
-for(const [market,top,fields] of [['pts',50,['PTS']],['ast',20,['AST']],['fg3m',20,['FG3M']],['reb',30,['REB']],['pra',50,['PTS','REB','AST']],
-  ['pa',50,['PTS','AST']],['pr',50,['PTS','REB']],['ra',30,['REB','AST']],['stl',10,['STL']],['blk',15,['BLK']]]){
-  test(`cutoff ${market}: rank ${top} is in, rank ${top+1} is out, on the exact ${fields.join('+')} per game`,()=>{
-    // Player n ranks nth in this stat only. Every other stat is reversed, so using the wrong stat would fail.
-    const all=['PTS','REB','AST','FG3M','STL','BLK'];
-    const players=Array.from({length:60},(_,i)=>stat(i+1,Object.fromEntries(all.map(f=>[f,fields.includes(f)||(market==='blk'&&f==='REB')?600-i*6:i*6]))));
-    const at=n=>queenPicks([row(market,{nbaStats:{nbaPlayerId:n}})],{...opts,stats:{status:'fresh',players}}).length;
-    assert.deepEqual([at(1),at(top),at(top+1)],[1,1,0]);
-  });
-}
 test('Rebound top 30, Steal top 10, Block top 15 inside the rebound top 30, all per game; still Elite, 28+ minutes and best line per player per day',()=>{
   // Season totals run the other way (more games for lower ranks), so ranking totals would fail.
   const players=Array.from({length:60},(_,i)=>stat(i+1,{GP:10+i,REB:(12-i*.1)*(10+i),STL:(3-i*.02)*(10+i),BLK:(3-i*.02)*(10+i)}));
@@ -56,12 +46,10 @@ test('ranking is per game and uses the combined number, not combined ranks or se
   const ranks=queenLeaders({status:'fresh',players});
   assert.ok(ranks.get('pr').has(1));assert.ok(!ranks.get('pr').has(100));assert.ok(!ranks.get('pts').has(100));
 });
-test('no definitive rank means unavailable: stale, missing or unmatched stats, or a market without a rule',()=>{
-  for(const s of [null,undefined,{...stats,status:'stale'},{status:'fresh'},{status:'fresh',players:[stat(1,{PTS:null})]},{status:'fresh',players:[stat(1,{GP:0})]}])
-    assert.deepEqual(queenPicks([row()],{...opts,stats:s}),[]);
-  assert.deepEqual(queenPicks([row('pts',{nbaStats:null})],opts),[]);
-  assert.deepEqual(queenPicks([row('pts',{nbaStats:{nbaPlayerId:999}})],opts),[]);
-  assert.deepEqual(queenPicks([row('fgm')],opts),[]);
+test('Queen has no season-rank check: unranked players and missing season stats still show when Elite with a real alt',()=>{
+  for(const s of [null,{status:'stale'},{status:'fresh',players:[]}])assert.equal(queenPicks([row()],{...opts,stats:s}).length,1);
+  assert.equal(queenPicks([row('pts',{nbaStats:null})],opts).length,1);
+  assert.equal(queenPicks([row('reb',{nbaStats:{nbaPlayerId:999}})],opts).length,1);
 });
 test('the shared Elite test still decides',()=>{
   for(const change of [{l5HitPct:65},{rawScore:59},{breakdown:{...row().breakdown,defensePts:-1}},{breakdown:{...row().breakdown,zonePts:0}},{}]){
@@ -75,6 +63,20 @@ test('no real priced alt quote means not in Queen and no label: never an estimat
     const r=row('pts',{queenAltLine});
     assert.deepEqual(queenPicks([r],opts),[]);assert.equal(queenResearchLabel(r),'');
   }
+});
+test('Pro alt row: L5 and L10 at the exact alternate line; pushes, voids and missing games never count',()=>{
+  const g=(...s)=>s.map(x=>x==='void'?{stat:30,void:true}:{stat:x});
+  const logs=g(20,14,13.5,12,'void',15,16,null,10,18);
+  assert.deepEqual(exactLineHitRate(logs,13.5,'over',5),{pct:67,hits:2,decided:3});
+  assert.deepEqual(exactLineHitRate(logs,13.5,'over',10),{pct:71,hits:5,decided:7});
+  assert.deepEqual(exactLineHitRate(logs,13.5,'under',10),{pct:29,hits:2,decided:7});
+  assert.equal(exactLineHitRate(logs,19.5,'over',10).hits,1,'the regular line gives a different answer, so it is never reused');
+  for(const few of [[],null,g(20,21),g('void','void','void',20,20)])assert.equal(exactLineHitRate(few,13.5,'over',5).pct,null);
+  const html=proAltRowHtml(row(),logs);
+  assert.match(html,/Alt Line \(~30\.8% less\): Over 13\.5 · /);assert.match(html,/>L5 – 67%</);assert.match(html,/>L10 – 71%</);
+  assert.doesNotMatch(html,/DraftKings|1\.25|-400|\$/,'the book is in the breakdown and the price is beside the regular one');
+  assert.match(proAltRowHtml(row(),g(20,21)),/>L5 – —<.*not enough decided games/);
+  assert.equal(proAltRowHtml(row('pts',{queenAltLine:null}),logs),'');
 });
 test('two regular lines leading to one alternate offer give one Queen pick, in any order',()=>{
   const a=row('pts',{id:'a',player:'P',gameKey:'G'}),b=row('pts',{id:'b',player:'P',gameKey:'G',line:20.5,rawScore:70});
