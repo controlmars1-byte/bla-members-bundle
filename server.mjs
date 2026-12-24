@@ -20,7 +20,7 @@ function ckQuarterMinutes(eventIds) {
 import { fileURLToPath } from "node:url";
 
 // render/blobs-shim.ts
-import { gunzipSync, gzipSync } from "node:zlib";
+import { brotliCompress, constants as zlibConstants, gunzipSync, gzip } from "node:zlib";
 import { readFileSync as blaReadFileSync, writeFileSync as blaWriteFileSync, renameSync as blaRenameSync, statSync as blaStatSync } from "node:fs";
 function loadSeed() {
   const raw = process.env.DATA_SEED;
@@ -2359,12 +2359,37 @@ async function ckResearchCards(store, now, includeExpired = false) {
   return [...cards.values()].filter(row => includeExpired || Date.parse(row.tipAEDT) > now.getTime()).map(row => includeExpired ? row : ckWithBdlPilot(ckWithBdlBatch(row)));
 }
 let ckSlateServicePromise = null;
+// Finished-game stats, kept across restarts (public box-score data only).
+const CK_GAMES_KEY = "court-kings/finished-games";
+const ckGzip = (buf, level = 6) => new Promise((ok, no) => gzip(buf, { level }, (e, out) => e ? no(e) : ok(out)));
+// The built prop list is the same for everyone who may see it, so it is built once and shared for a few seconds.
+const ckSlateMemo = new Map();
+async function ckSharedSlate(kind, build) {
+  if (process.env.NODE_ENV === "test") return JSON.stringify(await build());
+  const hit = ckSlateMemo.get(kind), now = Date.now();
+  if (hit && hit.body && now - hit.at < 10_000) return hit.body;
+  const run = hit?.run || build().then((slate) => { const body = JSON.stringify(slate); ckSlateMemo.set(kind, { at: Date.now(), body }); return body; })
+    .catch((e) => { ckSlateMemo.delete(kind); throw e; });
+  ckSlateMemo.set(kind, { ...hit, run });
+  if (hit && hit.body && now - hit.at < 120_000) { run.catch(() => {}); return hit.body; }
+  return run;
+}
+const ckJsonBody = (body) => new Response(body, { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 async function getCkSlateService() {
   if (!ckSlateServicePromise) {
     ckSlateServicePromise = import("./site/court-kings/pipeline.mjs").then(m =>
       m.createCourtKingsSlateService({
         onAltLinesUpdated: () => {
+          ckSlateMemo.clear();
           try { ckBumpLive("props"); } catch {}
+        },
+        async loadGames() {
+          const saved = await kv().get(CK_GAMES_KEY);
+          return saved?.gz ? JSON.parse(gunzipSync(Buffer.from(saved.gz, "base64")).toString("utf8")) : null;
+        },
+        async saveGames(games) {
+          const gz = await ckGzip(Buffer.from(JSON.stringify(games)));
+          await kv().set(CK_GAMES_KEY, { v: 1, count: games.length, at: new Date().toISOString(), gz: gz.toString("base64") });
         },
       })
     );
@@ -4950,8 +4975,7 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
   if (route === "court-kings/slate") {
     const svc = await getCkSlateService();
     const testerCards = (await ckResearchCards(kv2, now)).filter((row) => !ckAiWatchingSource(row && (row.source || "AI Watching Card")));
-    const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: false });
-    return json2(200, ckPublicSlate(slate));
+    return ckJsonBody(await ckSharedSlate("public", async () => ckPublicSlate(await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: false }))));
   }
   if (route === "court-kings/player-stats") {
     const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
@@ -5373,19 +5397,24 @@ async function handle(req, deps) {
       const force = m === "POST" && admin;
       const svc = await getCkSlateService();
       const testerCards = await ckResearchCards(kv2, now);
-      const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
-      if (force || now - (globalThis.__ckLastScorecardSyncAt || 0) >= 90_000) {
-        globalThis.__ckLastScorecardSyncAt = now;
-        void Promise.all([
-          import("./site/court-kings/scorecard-server.mjs"),
-          import("./site/court-kings/nba-stats-server.mjs").then(mod => mod.getPlayerStats(kv2).catch(() => null)),
-        ])
-          .then(([{ syncPregameScorecardToKv }, statsData]) =>
-            syncPregameScorecardToKv({ kv: kv2, slate, statsData, nowMs: now })
-          )
-          .catch(() => null);
-      }
-      return json2(200, slate);
+      const make = async () => {
+        const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
+        if (force || now - (globalThis.__ckLastScorecardSyncAt || 0) >= 90_000) {
+          globalThis.__ckLastScorecardSyncAt = now;
+          void Promise.all([
+            import("./site/court-kings/scorecard-server.mjs"),
+            import("./site/court-kings/nba-stats-server.mjs").then(mod => mod.getPlayerStats(kv2).catch(() => null)),
+          ])
+            .then(([{ syncPregameScorecardToKv }, statsData]) =>
+              syncPregameScorecardToKv({ kv: kv2, slate, statsData, nowMs: now })
+            )
+            .catch(() => null);
+        }
+      return slate;
+      };
+      if (!force) return ckJsonBody(await ckSharedSlate("member", make));
+      ckSlateMemo.clear();
+      return json2(200, await make());
     }
     case "court-kings/scorecard": {
       if (m !== "GET") return deny(405, "GET only");
@@ -7864,7 +7893,7 @@ async function api(req, res) {
   const ct = String(h["content-type"] || "");
   const acceptsGzip = /\bgzip\b/i.test(String(req.headers["accept-encoding"] || ""));
   if (acceptsGzip && !h["content-encoding"] && rawBuf.length > 1024 && /^(application\/json|text\/)/i.test(ct)) {
-    const gz = gzipSync(rawBuf, { level: 5 });
+    const gz = await ckGzip(rawBuf, 5);
     h["content-encoding"] = "gzip";
     h["vary"] = h["vary"] ? `${h["vary"]}, Accept-Encoding` : "Accept-Encoding";
     delete h["content-length"];
@@ -8083,19 +8112,53 @@ async function serveStatic(pathname, req, res, head) {
     file = path.join(ROOT, "index.html");
   }
   const ext = path.extname(file).toLowerCase();
-  const cache = p.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache";
-  const body2 = await readFile(file);
+  const image = [".webp", ".png", ".jpg", ".jpeg", ".svg", ".woff2", ".woff", ".gif", ".ico"].includes(ext);
+  // Files whose name carries a fingerprint never change. Other pictures and fonts are re-checked every 10 minutes;
+  // code and pages are checked each time, and an unchanged one costs a tiny "not modified" instead of a download.
+  const cache = p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
+    : image ? "public, max-age=600, stale-while-revalidate=86400" : "no-cache";
   const ctype = TYPES[ext] || "application/octet-stream";
-  const acceptsGzip = /\bgzip\b/i.test(String(req?.headers?.["accept-encoding"] || ""));
-  const compressible = [".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt", ".xml", ".webmanifest"].includes(ext);
-  if (!head && acceptsGzip && compressible && body2.length > 1024) {
-    const gz = gzipSync(body2, { level: 5 });
-    res.writeHead(200, { "content-type": ctype, "content-encoding": "gzip", "vary": "Accept-Encoding", "cache-control": cache, ...SEC });
-    res.end(gz);
+  const info = await stat(file);
+  const etag = await ckFileTag(file, info);
+  const base = { "content-type": ctype, "cache-control": cache, etag, ...SEC };
+  if (String(req?.headers?.["if-none-match"] || "").split(",").some((t) => t.trim() === etag)) {
+    res.writeHead(304, base);
+    res.end();
     return;
   }
-  res.writeHead(200, { "content-type": ctype, "cache-control": cache, ...SEC });
-  res.end(head ? void 0 : body2);
+  const compressible = [".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt", ".xml", ".webmanifest"].includes(ext);
+  const accepts = String(req?.headers?.["accept-encoding"] || "");
+  const enc = /\bbr\b/i.test(accepts) ? "br" : /\bgzip\b/i.test(accepts) ? "gzip" : "";
+  if (!head && enc && compressible && info.size > 1024) {
+    const out = await ckPacked(file, etag, enc);
+    res.writeHead(200, { ...base, "content-encoding": enc, "vary": "Accept-Encoding" });
+    res.end(out);
+    return;
+  }
+  res.writeHead(200, base);
+  res.end(head ? void 0 : await readFile(file));
+}
+// The tag is a fingerprint of the file's own bytes, so an update only re-downloads what really changed.
+const ckFileTags = new Map();
+function ckFileTag(file, info) {
+  const stamp = info.size + ":" + info.mtimeMs, hit = ckFileTags.get(file);
+  if (hit && hit.stamp === stamp) return hit.tag;
+  const tag = readFile(file).then((raw) => `W/"${blaHash("sha256").update(raw).digest("hex").slice(0, 20)}"`);
+  tag.catch(() => ckFileTags.delete(file));
+  ckFileTags.set(file, { stamp, tag });
+  return tag;
+}
+// Each file is squeezed once, then served from memory until it changes.
+const ckPackedFiles = new Map();
+function ckPacked(file, etag, enc) {
+  const key = enc + ":" + file, hit = ckPackedFiles.get(key);
+  if (hit && hit.etag === etag) return hit.body;
+  const body = readFile(file).then((raw) => enc === "gzip" ? ckGzip(raw) : new Promise((ok, no) =>
+    brotliCompress(raw, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 6, [zlibConstants.BROTLI_PARAM_SIZE_HINT]: raw.length } }, (e, out) => e ? no(e) : ok(out))));
+  body.catch(() => ckPackedFiles.delete(key));
+  if (ckPackedFiles.size > 600) ckPackedFiles.clear();
+  ckPackedFiles.set(key, { etag, body });
+  return body;
 }
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
 import { assignStarter, cleanPlayerDp, nextAvatar, topListPlayers } from "./site/member-starter-dp.mjs";
