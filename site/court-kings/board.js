@@ -5,7 +5,7 @@ import { breakdownScorePresentation, propIndicatorTone } from './breakdown-style
 import { austinPropsPortraitFor } from './austin-props-portrait.mjs';
 import { curryPropsPortraitFor } from './curry-props-portrait.mjs';
 import { jokicPropsPortraitFor } from './jokic-props-portrait.mjs';
-import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs?v=queen-alt-1';
+import { queenPicks, queenResearchLabel, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-1';
 // COURT KINGZ — Dual-Mode (Beginner & Pro) Interactive Statistical Prop Board, 3D Cards & Universal Tray
 // Shares ONE verified statistical calculation engine (scoring.mjs + player-stats.mjs) across both modes.
 import {
@@ -53,7 +53,7 @@ import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stat
 import { formatEtSlateDate, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=king-signal-2';
 import { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-2';
 import { getCourtKingsSlipController } from './slip-drawer.js';
-import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2';
+import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-1';
 import { renderStarCrown } from './star-crown.mjs';
 import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 import { nativePortraitFor } from './approved-native-portraits.mjs?v=1';
@@ -63,6 +63,7 @@ import { createStableRenderer } from './stable-render.mjs';
 const WATCHLIST_KEY = 'ck.stats.watchlist.v1';
 const LOCAL_LIST_KEY = 'ck.universal.props.v1';
 const AUTO_TV_KEY = 'ck.stats.autotv.v1';
+const PRO_ALT_LINES_KEY = 'ck.pro.altlines.v1';
 
 const esc = val =>
   String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -685,7 +686,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     state.form = false;
     state.cushion = false;
     state.aligned = false;
-    state.removeAltLines = true;
     if (state.ps.leaderboard === 'PTS') state.ps.leaderboard = '';
     if (state.ps.roleMode === 'rising') state.ps.roleMode = '';
     if (state.ps.threePaMode === '6.0+') state.ps.threePaMode = '';
@@ -719,7 +719,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     sort: 'score',
     dir: 'desc',
     queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false,
-    removeAltLines: true,
+    proAltLines: readJsonStorage(PRO_ALT_LINES_KEY, true) !== false,
     aligned: false,
     helps: false,
     hurts: false,
@@ -1030,6 +1030,17 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
   }
 
+  // Pro only: Alt Lines switch. On by default; the member's choice is kept on this device and never reaches Beginner.
+  function proAltLinesOn() {
+    return state.mode === 'pro' && !guestVisitor() && state.proAltLines;
+  }
+  // Queen shows the genuine alternate quote in both modes. Otherwise only Pro with Alt Lines on does.
+  function rowAltLine(r) {
+    if (guestVisitor()) return '';
+    if (state.queenSignal) return queenResearchLabel(r);
+    return proAltLinesOn() ? queenResearchLabel(r, 'Alt Line') : '';
+  }
+
   function setFilterFlag(key, nextVal) {
     const val = Boolean(nextVal);
     state[key] = val;
@@ -1044,6 +1055,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     } else if (val && (key === 'queenSignal' || key === 'kingSignal') && ['reb', 'blk', 'stl'].includes(state.market)) {
       state.market = 'all';
     }
+    if (val && key === 'queenSignal' && state.side === 'Under') state.side = 'Over';
     if (val && (key === 'helps' || key === 'aligned')) state.hurts = false;
     if (val && key === 'hurts') {
       state.helps = false;
@@ -1146,14 +1158,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return rich ? { ...r, nbaStats: rich.nbaStats, toughEval: rich.toughEval, queenAltLine: r.queenAltLine || rich.queenAltLine || null } : r;
     });
 
-    const canShowAltLinesInList = () => state.mode === 'pro' && !guestVisitor() && state.removeAltLines === false;
     const isAltListRow = r => Boolean(r?.isQueenAltLine === true || r?.isAltLine === true || r?.selectionKind === 'alt');
-    const visibleRanked = canShowAltLinesInList() ? ranked : ranked.filter(r => !isAltListRow(r));
+    const visibleRanked = proAltLinesOn() && !state.queenSignal ? ranked : ranked.filter(r => !isAltListRow(r));
 
     if (state.queenSignal) {
-      const hasAltLines = ds.preScored.some(r => r?.queenAltLine && Number.isFinite(r.queenAltLine.line));
-      const picks = queenPicks(visibleRanked, { stats: state.statsData, postedRows: state.slate.props, includePace: state.includePace,
-        slateStale: Boolean(state.slate?.stale), nowMs: ds.now.getTime(), requireAltLine: hasAltLines });
+      const picks = queenPicks(visibleRanked, { postedRows: state.slate.props, includePace: state.includePace,
+        slateStale: Boolean(state.slate?.stale), nowMs: ds.now.getTime() });
       ds.signalIds = new Set(picks.map(r => r.id));
       return { ranked: picks, diagnostics, ds };
     }
@@ -1620,7 +1630,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <div class="cks-bcard-target-plain" data-testid="ck-bcard-target-rule">${esc(targetExplain.short || targetExplain.body)}</div>
         </div>
 
-        ${state.mode === 'pro' && !guestVisitor() && state.removeAltLines === false && state.queenSignal ? queenResearchLabel(r) : ''}
+        ${rowAltLine(r)}
         <!-- 6–8. Three Equal-Width Columns: Value Prominent on Top, Label Below + Season Games Count -->
         <div class="cks-bcard-stats" data-testid="ck-bcard-three-stats">
           <div class="cks-bcard-stat-box" data-testid="ck-bcard-stat-season">
@@ -2588,15 +2598,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <div class="cks-side-pace-row">${renderWhatButton('score', 'What does Matchup Score mean?')}</div>
         `}
         <button type="button" class="cks-btn cks-btn-sm cks-queen-filter" data-act="quick-filter" data-filter="queenSignal"
-          aria-pressed="${state.queenSignal}" title="Elite Overs · ~30% Reduced Alt Lines · Top 50 in exact stat per game · 30+ season MPG · Green Pace">
+          aria-pressed="${state.queenSignal}" title="Queen Alt Lines">
           ${QUEEN_CROWN} Queen Alt Lines${state.queenSignal ? ' ✓' : ''}
         </button>
-        ${state.queenSignal ? '<span class="cks-sub">Elite Overs · Closest ~30% reduced posted Alt Line + odds · Top 50 per game in exact stat (20+ games) · 30+ MPG · Green Pace.</span>' : ''}
-        ${state.mode === 'pro' && !guestVisitor() ? `
-          <button type="button" class="cks-btn cks-btn-sm cks-remove-alt-toggle ${state.removeAltLines ? 'is-active' : ''}" data-act="quick-filter" data-filter="removeAltLines"
-            data-testid="ck-remove-alt-lines-toggle" aria-pressed="${state.removeAltLines}"
-            title="Default ON keeps main Props list regular-only. Turn OFF to show verified alternate rows alongside regular lines. Opened Prop Breakdown chart always keeps both lines.">
-            ${state.removeAltLines ? 'Remove Alt Lines: ON ✓' : 'Remove Alt Lines: OFF'}
+        ${state.mode === 'pro' && !guestVisitor() && !state.queenSignal ? `
+          <button type="button" class="cks-btn cks-btn-sm cks-pro-alt-toggle ${state.proAltLines ? 'is-active' : ''}" data-act="toggle-pro-alt"
+            data-testid="ck-pro-alt-lines-toggle" aria-pressed="${state.proAltLines}" title="Show the real posted alternate line under each regular line">
+            ${state.proAltLines ? 'Alt Lines: ON ✓' : 'Alt Lines: OFF'}
           </button>
         ` : ''}
         <button type="button" class="cks-btn cks-btn-sm" data-act="quick-filter" data-filter="reboundSignal"
@@ -3361,9 +3369,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       chips.push({ kind: 'ps:l10RaMin', label: isBeginner ? `Last 10 Reb+Ast ≥ ${ps.l10RaMin}` : `L10 RA ≥ ${ps.l10RaMin}/G` });
     }
     if (state.queenSignal) chips.push({ kind: 'flag:queenSignal', label: 'Queen Alt Lines' });
-    if (state.mode === 'pro' && !guestVisitor() && state.removeAltLines === false) {
-      chips.push({ kind: 'flag:removeAltLines', label: 'Alt Lines Shown' });
-    }
     if (state.reboundSignal) chips.push({ kind: 'flag:reboundSignal', label: 'Rebound Signal' });
     if (state.blockSignal) chips.push({ kind: 'flag:blockSignal', label: 'Block Signal' });
     if (state.stealSignal) chips.push({ kind: 'flag:stealSignal', label: 'Steal Signal' });
@@ -3432,7 +3437,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                 ${r.line} ${esc(r.marketLabel)}
                 ${priceLabel ? ` · <b>${esc(priceLabel)}</b>` : ''}
               </div>
-              ${state.mode === 'pro' && !guestVisitor() && state.removeAltLines === false && state.queenSignal ? queenResearchLabel(r) : ''}
+              ${rowAltLine(r)}
               ${rowContextHtml}
             </div>
           </div>
@@ -3488,7 +3493,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                 <span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'Under' : 'Over'} ${r.line}</span>
                 ${esc(r.marketLabel)} · <b>${esc(priceLabel)}</b>
               </div>
-              ${state.mode === 'pro' && !guestVisitor() && state.removeAltLines === false && state.queenSignal ? queenResearchLabel(r) : ''}
+              ${rowAltLine(r)}
               ${rowContextHtml}
             </div>
           </div>
@@ -4421,6 +4426,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       render();
       return;
     }
+    if (act === 'toggle-pro-alt') {
+      state.proAltLines = !state.proAltLines;
+      writeJsonStorage(PRO_ALT_LINES_KEY, state.proAltLines);
+      render();
+      return;
+    }
     if (act === 'toggle-pace') {
       state.includePace = !state.includePace;
       render();
@@ -4483,7 +4494,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         if (sIn) sIn.value = '';
       } else if (chip.startsWith('flag:')) {
         const k = chip.slice(5);
-        setFilterFlag(k, k === 'removeAltLines');
+        setFilterFlag(k, false);
       } else if (chip.startsWith('ps:')) {
         const k = chip.slice(3);
         if (k === 'leaderboard') { state.ps.leaderboard = ''; state.ps.inspectTop50 = false; }
@@ -4589,7 +4600,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       Object.assign(state, {
         aligned: false, helps: false, hurts: false, match: false,
         zones: false, only: false, form: false, cushion: false, full: false,
-        queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false, removeAltLines: true, game: '', q: '', market: 'all', side: 'Over', view: 'rankings', sort: 'score', dir: 'desc',
+        queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false, game: '', q: '', market: 'all', side: 'Over', view: 'rankings', sort: 'score', dir: 'desc',
         ps: { ...DEFAULT_PLAYER_STATS_FILTERS },
         visibleLimit: 64,
         filtersScrollY: keepFiltersScroll,
@@ -4831,9 +4842,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   const onGlobalModeChange = () => {
     const prevScroll = window.scrollY;
     state.mode = getExperienceMode();
-    if (state.mode !== 'pro') {
-      state.removeAltLines = true;
-    }
     state.onboardingDone = isOnboardingCompleted();
     render();
     window.scrollTo({ top: prevScroll, behavior: 'instant' in window ? 'instant' : 'auto' });

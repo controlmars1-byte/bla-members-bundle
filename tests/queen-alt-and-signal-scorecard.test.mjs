@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { findClosestQueenAltLine, queenResearchLabel } from '../site/court-kings/queen-signal.mjs';
+import { findClosestQueenAltLine, queenPicks, queenResearchLabel, QUEEN_RULE_VERSION } from '../site/court-kings/queen-signal.mjs';
 import { createCourtKingsSlateService } from '../site/court-kings/pipeline.mjs';
 import { freezePregameQualifyingProps, gradeScorecardSnapshot } from '../site/court-kings/top-group.mjs';
 import { evaluatePreTipSignalSets } from '../site/court-kings/scorecard-signals.mjs';
 import { renderPropScorecardHtml } from '../site/court-kings/scorecard.js';
+import { rankCourtKingsBoard } from '../site/court-kings/scoring.mjs';
 
 test('findClosestQueenAltLine picks posted alt Over line closest to 30% reduction with real odds', () => {
   // 20.5 * 0.70 = 14.35 -> closest posted Over line is 14.5
@@ -263,6 +264,47 @@ test('Top Prop Results 54-play Elite slate filters exclusively through 1 Signal 
   assert.match(queenHtml, /Saved Alt Line:/);
   assert.match(queenHtml, /Over 14\.5/);
   assert.match(queenHtml, /Opening 20\.5/);
+  assert.doesNotMatch(queenHtml, /Earlier Queen rule/);
+
+  // Each new Queen entry keeps the real quote, when it was captured and which rule chose it. Other rows are untouched.
+  const queenRows = frozen.entries.filter(e => e.signals.includes('Queen'));
+  assert.equal(queenRows.length, 3);
+  for (const e of queenRows) {
+    assert.equal(e.queenRule, QUEEN_RULE_VERSION);
+    assert.equal(e.queenQuoteCapturedAt, new Date(nowMs).toISOString());
+    assert.equal(e.queenAltLine.line, 14.5);
+    assert.equal(e.queenAltLine.decimalOdds, 1.32);
+    assert.ok(e.greenIndicators.matchupGreen && Number.isFinite(e.originalRawScore));
+  }
+  assert.ok(frozen.entries.filter(e => !e.signals.includes('Queen')).every(e => !('queenRule' in e)));
+
+  // The board and the freeze use one selector: same players, same quotes.
+  const board = queenPicks(rankCourtKingsBoard(props, { includePace: true, paceWindow: 10, side: 'Over', market: 'all' }).map(r => ({ ...r, queenAltLine: r.queenAltLine || props.find(p => p.id === r.id).queenAltLine })), { postedRows: props, nowMs });
+  assert.deepEqual(board.map(r => r.id).sort(), queenRows.map(e => e.id).sort());
+
+  // After tip nothing is recalculated, even if the quote changes.
+  const later = structuredClone(slate);
+  for (const p of later.props) if (p.queenAltLine) p.queenAltLine.line = 10.5;
+  const afterTip = Date.parse(tipISO) + 60000;
+  const kept = freezePregameQualifyingProps({ existingStore: frozen, slate: later, signalEvaluation: evaluatePreTipSignalSets({ slate: later, statsData, nowMs: afterTip }), nowMs: afterTip });
+  assert.deepEqual(kept.entries, frozen.entries);
+
+  // An older entry keeps its own result and is labelled; void and pending never count in the hit rate.
+  const old = structuredClone(frozen);
+  for (const e of old.entries) { delete e.queenRule; delete e.queenQuoteCapturedAt; }
+  const oldGraded = gradeScorecardSnapshot(old, finals);
+  assert.deepEqual(oldGraded.signalsBreakdown.Queen.summary, graded.signalsBreakdown.Queen.summary);
+  assert.match(renderPropScorecardHtml({ scorecardData: oldGraded, tab: 'all', selectedSignal: 'Queen' }), /Earlier Queen rule/);
+  playersByKey.get('elite player 5').pts = 9;
+  playersByKey.get('elite player 6').didNotPlay = true;
+  const mixed = gradeScorecardSnapshot(frozen, finals).signalsBreakdown.Queen.summary;
+  assert.deepEqual([mixed.hits, mixed.misses, mixed.voids, mixed.hitRatePct], [1, 1, 1, 50]);
+  assert.equal(gradeScorecardSnapshot(frozen, new Map()).signalsBreakdown.Queen.summary.hitRatePct, null);
+
+  // A new entry with no American price never shows the regular line's price as if it were the alternate's.
+  const noAmerican = structuredClone(frozen);
+  for (const e of noAmerican.entries) if (e.queenRule) e.queenAltLine.americanOdds = null;
+  assert.ok(gradeScorecardSnapshot(noAmerican, finals).signalsBreakdown.Queen.allResults.every(e => e.americanOdds === null && e.decimalOdds === 1.32));
 });
 
 test('dashboard Challenge Center removes in-page Rocket Ladder mount and routes directly to /challenge-center', () => {
