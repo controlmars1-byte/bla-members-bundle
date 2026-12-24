@@ -96,7 +96,7 @@ try{
       assert(await board.getByRole('heading',{name:'Top 11 preview'}).isVisible());
       assert.equal(await page.locator('.ladder-follow-panel, #follow-member, #btn-follow-tiffany, #auto-prepare, #btn-start-ladder').count(),0);
       assert.equal(await board.getByRole('link',{name:'View Full Leaderboard'}).getAttribute('href'),'/leaderboard');
-      assert.equal(await page.getByRole('heading',{name:'AI Tiffany Rocket Ladder Props'}).count(),1);
+      assert.equal(await page.getByRole('heading',{name:'AI Tiffany Ladder Props'}).count(),1);
       if(isMobile) await page.locator('header.ck-page-nav [data-signed-out]').waitFor({state:'hidden'});
       const prefs=page.locator('[data-ladder-preferences]');
       assert(await prefs.isVisible());
