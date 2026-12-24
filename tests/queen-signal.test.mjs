@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { queenPicks, queenLeaders, QUEEN_RANK_RULES, queenResearchLabel, findClosestQueenAltLine, QUEEN_CROWN } from '../site/court-kings/queen-signal.mjs';
+import { queenPicks, queenLeaders, queenResearchLabel, findClosestQueenAltLine, QUEEN_CROWN } from '../site/court-kings/queen-signal.mjs';
 import { selectStatLeaderSignal } from '../site/court-kings/scorecard-signals.mjs';
 import { evaluateTopGroupQualification } from '../site/court-kings/top-group.mjs';
 const alt=(line=13.5,overrides={})=>({line,reductionPct:30.8,decimalOdds:1.25,americanOdds:'-400',bookmaker:'DraftKings',...overrides});
@@ -25,24 +25,27 @@ test('the old Queen-only games, minutes and green pace gates no longer matter',(
     assert.equal(queenPicks([row('pts',change)],opts).length,1,JSON.stringify(change));
   assert.equal(queenPicks([row()],{...opts,includePace:false}).length,1,'a points Elite Over does not need pace');
 });
-for(const [market,top,fields] of [['pts',50,['PTS']],['ast',20,['AST']],['fg3m',20,['FG3M']],['reb',20,['REB']],['pra',50,['PTS','REB','AST']],
-  ['pa',50,['PTS','AST']],['pr',50,['PTS','REB']],['ra',30,['REB','AST']],['stl',10,['STL']],['blk',10,['BLK']]]){
+for(const [market,top,fields] of [['pts',50,['PTS']],['ast',20,['AST']],['fg3m',20,['FG3M']],['reb',30,['REB']],['pra',50,['PTS','REB','AST']],
+  ['pa',50,['PTS','AST']],['pr',50,['PTS','REB']],['ra',30,['REB','AST']],['stl',10,['STL']],['blk',15,['BLK']]]){
   test(`cutoff ${market}: rank ${top} is in, rank ${top+1} is out, on the exact ${fields.join('+')} per game`,()=>{
     // Player n ranks nth in this stat only. Every other stat is reversed, so using the wrong stat would fail.
     const all=['PTS','REB','AST','FG3M','STL','BLK'];
-    const players=Array.from({length:60},(_,i)=>stat(i+1,Object.fromEntries(all.map(f=>[f,fields.includes(f)?600-i*6:i*6]))));
+    const players=Array.from({length:60},(_,i)=>stat(i+1,Object.fromEntries(all.map(f=>[f,fields.includes(f)||(market==='blk'&&f==='REB')?600-i*6:i*6]))));
     const at=n=>queenPicks([row(market,{nbaStats:{nbaPlayerId:n}})],{...opts,stats:{status:'fresh',players}}).length;
-    assert.equal(QUEEN_RANK_RULES[market].top,top);
     assert.deepEqual([at(1),at(top),at(top+1)],[1,1,0]);
   });
 }
-test('Rebound top 20, Steal top 10 and Block top 10, all per game; still Elite, 28+ minutes and best line per player per day',()=>{
+test('Rebound top 30, Steal top 10, Block top 15 inside the rebound top 30, all per game; still Elite, 28+ minutes and best line per player per day',()=>{
   // Season totals run the other way (more games for lower ranks), so ranking totals would fail.
   const players=Array.from({length:60},(_,i)=>stat(i+1,{GP:10+i,REB:(12-i*.1)*(10+i),STL:(3-i*.02)*(10+i),BLK:(3-i*.02)*(10+i)}));
   const pick=(market,n,change={})=>selectStatLeaderSignal([row(market,{nbaStats:{nbaPlayerId:n,seasonMpg:28},...change})],players,{},{reb:'REB',stl:'STL',blk:'BLK'}[market]).length;
-  assert.deepEqual([pick('reb',1),pick('reb',20),pick('reb',21)],[1,1,0]);
+  assert.deepEqual([pick('reb',1),pick('reb',30),pick('reb',31)],[1,1,0]);
   assert.equal(pick('reb',1,{nbaStats:{nbaPlayerId:1,seasonMpg:27.9}}),0);assert.equal(pick('reb',1,{l5HitPct:60}),0);
-  for(const m of ['stl','blk'])assert.deepEqual([pick(m,1),pick(m,10),pick(m,11)],[1,1,0]);
+  assert.deepEqual([pick('stl',1),pick('stl',10),pick('stl',11)],[1,1,0]);
+  assert.deepEqual([pick('blk',1),pick('blk',15),pick('blk',16)],[1,1,0]);
+  const weak=players.map(p=>p.id===3?{...p,REB:0}:p);
+  assert.equal(selectStatLeaderSignal([row('blk',{nbaStats:{nbaPlayerId:3,seasonMpg:30}})],weak,{},'BLK').length,0,'a top blocker who is not a top 30 rebounder is out');
+  assert.equal(selectStatLeaderSignal([row('blk',{nbaStats:{nbaPlayerId:16,seasonMpg:30}})],weak,{},'BLK').length,0,'and rank 16 does not move up');
   const two=[row('reb',{id:'a',nbaStats:{nbaPlayerId:1,seasonMpg:30}}),row('reb',{id:'b',rawScore:70,nbaStats:{nbaPlayerId:1,seasonMpg:30}})];
   assert.deepEqual(selectStatLeaderSignal(two,players,{},'REB').map(r=>r.id),['b']);
   assert.deepEqual(selectStatLeaderSignal(two,[],{},'REB'),[]);
