@@ -25,6 +25,8 @@
 [data-gfx="rank"] { --ga: 292/120; --gi: url("/art/graffiti/rank.webp"); }
 [data-gfx="top-prop-results"] { --ga: 640/189; --gi: url("/art/graffiti/top-prop-results.webp"); }
 [data-gfx="top-50-scorers"] { --ga: 640/187; --gi: url("/art/graffiti/top-50-scorers.webp"); }
+[data-gfx="add"] { --ga: 300/116; --gi: url("/art/graffiti/add.webp"); }
+[data-gfx="filters"] { --ga: 420/179; --gi: url("/art/graffiti/filters.webp"); }
 
 /* Top menu: painted words. The open page is bright with a gold-to-green slash; the rest are slightly dimmed. */
 [data-gfx^="nav-"] { --gh: clamp(28px, 2.9vw, 42px); opacity: .8; transition: opacity .15s ease, filter .15s ease; }
@@ -39,8 +41,8 @@
 /* Labels */
 [data-gfx="filters-sorting"] { --gh: 40px; }
 .cks-rail-head:has([data-gfx]) { flex-wrap: wrap; }
-[data-gfx="filters-sorting"]:not([data-gfx-count=""]) { overflow: visible; text-indent: 0; font-size: 0 !important; margin-right: 46px; }
-[data-gfx="filters-sorting"]:not([data-gfx-count=""])::after { content: attr(data-gfx-count); position: absolute; left: calc(100% + 5px); top: 50%; transform: translateY(-50%); font: 800 .8rem Inter, sans-serif; color: #ffd45a; -webkit-text-fill-color: #ffd45a; }
+[data-gfx="filters-sorting"][data-gfx-count]:not([data-gfx-count=""]) { overflow: visible; text-indent: 0; font-size: 0 !important; margin-right: 46px; }
+[data-gfx="filters-sorting"][data-gfx-count]:not([data-gfx-count=""])::after { content: attr(data-gfx-count); position: absolute; left: calc(100% + 5px); top: 50%; transform: translateY(-50%); font: 800 .8rem Inter, sans-serif; color: #ffd45a; -webkit-text-fill-color: #ffd45a; }
 [data-gfx="player-details"], [data-gfx="prop-breakdown"] { --gh: 34px; }
 [data-gfx="my-progress"] { --gh: 30px; }
 [data-gfx="overs-by-market"] { --gh: 30px; }
@@ -150,6 +152,13 @@ html.ck-guest .ckx-mode-switch { display: none !important; }
 html body .cks-breakdown-royal :is(.cks-king-badge, .cks-breakdown-queen) > svg { width: 20px; height: 20px; background: url("/art/graffiti/icon-king.webp") center / contain no-repeat; }
 html body .cks-breakdown-royal .cks-breakdown-queen > svg { background-image: url("/art/graffiti/icon-queen.webp"); }
 html body .cks-breakdown-royal :is(.cks-king-badge, .cks-breakdown-queen) > svg > * { display: none; }
+
+/* Painted FILTERS and + ADD (owner's corrected art, 24 Dec 2026). Same buttons, labels and clicks. A live filter count
+   shows as a small number on the corner. Once a pick is in the slip its button goes back to the plain "In Slip" look. */
+html body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn[data-gfx]:not(#_) { overflow: visible; font-size: 0; box-shadow: none !important; }
+html body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn[data-gfx][data-gfx-count]:not([data-gfx-count=""])::after { content: attr(data-gfx-count); position: absolute; right: -7px; top: -5px; padding: 1px 6px; border-radius: 9px; background: #06100c; border: 1px solid #ffd45a; font: 800 .75rem/1.3 Inter, sans-serif; color: #ffd45a; -webkit-text-fill-color: #ffd45a; text-indent: 0; }
+html body .cks-table .cks-compact-slip[data-gfx="add"]:not(#_) { background: var(--gi) center / contain no-repeat !important; width: 84px; height: 44px !important; aspect-ratio: auto; border-radius: 8px; }
+html body .cks-table .cks-compact-slip[data-gfx="add"]:hover { filter: brightness(1.14); }
 
 /* Rank heading stays a real table cell. */
 th[data-gfx="rank"] { display: table-cell !important; aspect-ratio: auto; min-width: 48px !important; background: var(--gi) center / auto 20px no-repeat !important; }
