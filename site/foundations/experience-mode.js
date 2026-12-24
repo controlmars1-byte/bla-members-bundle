@@ -152,27 +152,9 @@ export const BEGINNER_MARKET_LABELS = Object.freeze({
   blk: 'Blocked shots',
 });
 
-export const BEGINNER_LEADERBOARD_NAMES = Object.freeze({
-  PTS: 'Top 50 point scorers',
-  REB: 'Top 50 rebounders',
-  AST: 'Top 50 assist providers',
-  '3PM': 'Top 50 three-point scorers',
-  PRA: 'Top 50 points, rebounds and assists',
-  PR: 'Top 50 points and rebounds',
-  PA: 'Top 50 points and assists',
-  RA: 'Top 50 rebounds and assists',
-  STL: 'Top 50 steals',
-  BLK: 'Top 50 blocked shots',
-});
-
 export function beginnerMarketLabel(marketId, fallback = '') {
   const key = String(marketId || '').toLowerCase();
   return BEGINNER_MARKET_LABELS[key] || fallback || marketId;
-}
-
-export function beginnerLeaderboardLabel(code, year) {
-  const base = BEGINNER_LEADERBOARD_NAMES[code] || `Top 50 ${code}`;
-  return year ? `${base} (${year})` : base;
 }
 
 // ─── Reusable Basketball & Statistical Glossary (Click/Tap Accessible) ───────
@@ -271,8 +253,8 @@ export const CK_GLOSSARY = Object.freeze({
     body: 'Opponent Defensive Rank (#1 allows the fewest, #30 allows the most) measures how tough the opposing team is against that position. Player Production Rank (#1 = highest player season total) measures a player’s own output. Raw low season totals are never auto-required for Under Signals so playing time is never double-counted.',
   },
   leaderboards: {
-    title: 'How do Season Top 50 Leaderboards work?',
-    body: 'Ranks all NBA players league-wide by official Regular Season TOTALS (not per-game averages). For combined stats like PRA, PR, PA, and RA, each component total is summed before ranking. Ties share the same competition rank (1, 2, 2, 4).',
+    title: 'What are Season top players?',
+    body: 'NBA players ranked across the league this season in the stat shown.',
   },
   per36: {
     title: 'What is Low Per-36 Production?',
