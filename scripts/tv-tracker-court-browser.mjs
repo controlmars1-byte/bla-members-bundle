@@ -163,6 +163,7 @@ try {
  await pa.locator('[data-rocket-ladder-board]').waitFor();
  const cards=pa.locator('#tiffany-last-three');
  const actualDay4=cards.locator('[data-ladder-day="4"][data-outcome="HIT"]');
+ await cards.locator('details:has([data-ladder-day="4"]) > summary').click(); // Compact cards open to the full original details.
  await actualDay4.locator('[data-parlay-leg]').first().waitFor();
  assert.equal(await actualDay4.locator('[data-parlay-leg]').count(),2);
  assert.match(await actualDay4.innerText(),/Walker Kessler/);

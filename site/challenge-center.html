@@ -250,6 +250,7 @@
     [data-lb-board][hidden] { display: none !important; }
   </style>
   <link rel="stylesheet" href="/gemini/street-arena.css" />
+  <link rel="stylesheet" href="/gemini/ladder-props.css" />
 <link rel="stylesheet" href="/gemini/graffiti-art.css" />
 </head>
 <body class="p-3 sm:p-5 lg:p-6">
@@ -399,15 +400,15 @@
     </section>
     <section class="grid grid-cols-1 gap-4" data-ladder-panels>
       <article class="glass-card rounded-2xl p-4 ladder-last-three">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-white" data-days-title>AI Tiffany Rocket Ladder Props</h2>
-          <div role="group" aria-label="Ladder source" class="flex gap-1.5">
-            <button type="button" data-days-source="tiffany" aria-pressed="true" class="px-3 py-2 rounded-xl text-[11px] font-black uppercase border border-emerald-400/40 text-emerald-200 aria-pressed:bg-emerald-500 aria-pressed:text-slate-950 [&[aria-pressed=true]]:bg-emerald-500 [&[aria-pressed=true]]:text-slate-950">Tiffany AI</button>
-            <button type="button" data-days-source="member" aria-pressed="false" class="px-3 py-2 rounded-xl text-[11px] font-black uppercase border border-emerald-400/40 text-emerald-200 [&[aria-pressed=true]]:bg-emerald-500 [&[aria-pressed=true]]:text-slate-950">Member</button>
+        <div class="lp-head">
+          <h2 data-days-title><img src="/art/ladder-props/title.webp" alt="AI LADDER CHALLENGE PROPS"></h2>
+          <div role="group" aria-label="Ladder source" class="lp-tabs">
+            <button type="button" data-days-source="tiffany" aria-pressed="true"><img src="/art/ladder-props/tab-tiffany.webp" alt="Tiffany AI"></button>
+            <button type="button" data-days-source="member" aria-pressed="false"><img src="/art/ladder-props/tab-member.webp" alt="Member"></button>
           </div>
         </div>
         <p class="text-[12px] text-amber-200 mt-1" data-min-odds-rule>Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of $1.50.</p>
-        <div id="tiffany-last-three" class="mt-3 flex flex-col gap-2 text-sm text-white"></div>
+        <div id="tiffany-last-three" class="lp-grid text-sm text-white" aria-live="polite"></div>
       </article>
       <article class="glass-card rounded-2xl p-4 ladder-board-panel" data-rocket-ladder-board>
         <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Rocket Ladder Leaderboard</h2>
