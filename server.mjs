@@ -4886,6 +4886,12 @@ async function handle(req, deps) {
   const url = new URL(req.url);
   const route = url.pathname.replace(/^\/(\.netlify\/functions\/api|api)\/?/, "").replace(/\/+$/, "");
   const m = req.method.toUpperCase();
+  if (route === "public/latest-ladder-hit") {
+    if (m !== "GET") return deny(405, "GET only");
+    const mod = await ckLoadOfficialLadder();
+    const overrides = await kv2.get("ladder/official-overrides");
+    return json2(200, { hit: mod.ckPublicLatestLadderHit(mod.CK_OFFICIAL_LADDER.days, overrides) });
+  }
   if (route === "membership") {
     if (m !== "GET" && m !== "HEAD") return deny(405, "GET only");
     return json2(200, ckMembershipOffer());
@@ -7735,9 +7741,8 @@ async function servePublicPage(req, res, head) {
   const u = new URL(req.url || "/", "http://x");
   const clean = (u.pathname.replace(/\/+$/, "") || "/");
   if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
-    // Guests get the short public home page. Signed-in members keep the full one. Both live at the same address, so neither is cached.
-    const page = await signedInMember(req) ? "/landing.html" : "/home.html";
-    return serveStatic(page, req, res, head);
+    if (await signedInMember(req)) return redirectPublic(res, "/dashboard" + u.search);
+    return serveStatic("/home.html", req, res, head);
   }
   if (clean === "/login") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
