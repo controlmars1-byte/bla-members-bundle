@@ -313,33 +313,40 @@ export function classifyFourthQuarterGhosted(entry) {
   };
 }
 
+function finiteNonNegScore(v) {
+  if (v === null || v === undefined || typeof v === 'boolean') return null;
+  if (typeof v === 'string' && v.trim() === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
 /**
  * Extracts verified absolute final score margin from a completed scorecard entry.
- * Returns null when final score is missing, pending, or unparseable (never guesses).
+ * Returns null when final score is missing, pending, or unparseable (never guesses, never coerces null to 0).
  */
 export function parseOfficialFinalMargin(entry) {
   if (!entry || typeof entry !== 'object') return null;
   if (entry.grade === 'pending') return null;
 
-  const explicit = Number(entry.finalMargin);
-  if (Number.isFinite(explicit) && explicit >= 0) {
+  const explicit = finiteNonNegScore(entry.finalMargin);
+  if (explicit !== null) {
     return Math.round(explicit);
   }
 
-  const away = Number(entry.awayScore);
-  const home = Number(entry.homeScore);
-  if (Number.isFinite(away) && Number.isFinite(home) && away >= 0 && home >= 0) {
+  const away = finiteNonNegScore(entry.awayScore);
+  const home = finiteNonNegScore(entry.homeScore);
+  if (away !== null && home !== null) {
     return Math.abs(Math.round(home - away));
   }
 
   const label = typeof entry.finalScoreLabel === 'string' ? entry.finalScoreLabel.trim() : '';
   if (label) {
-    // Matches e.g. "Final: DEN 98 – LAL 121", "DEN 98 - LAL 121", "98-121"
+    // Matches e.g. "Final: DEN 98 – LAL 121", "DEN 98 - LAL 121", "98-121", "98–121"
     const m = label.match(/(\d{2,3})\s*(?:[-–—]|@|\s+[A-Z]{2,4}\s+)\s*(?:[A-Z]{2,4}\s+)?(\d{2,3})/);
     if (m) {
-      const s1 = Number(m[1]);
-      const s2 = Number(m[2]);
-      if (Number.isFinite(s1) && Number.isFinite(s2)) {
+      const s1 = finiteNonNegScore(m[1]);
+      const s2 = finiteNonNegScore(m[2]);
+      if (s1 !== null && s2 !== null) {
         return Math.abs(s1 - s2);
       }
     }

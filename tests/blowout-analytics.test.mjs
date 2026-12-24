@@ -11,11 +11,21 @@ import {
   summarizeWithBlowoutExclusion,
 } from '../site/court-kings/blowout-analytics.mjs';
 
-test('parseOfficialFinalMargin reads explicit margin, scores, or finalScoreLabel and returns null when unavailable or pending', () => {
+test('parseOfficialFinalMargin reads explicit margin, scores, or finalScoreLabel and never coerces null/empty/boolean to 0', () => {
   assert.equal(parseOfficialFinalMargin({ grade: 'miss', finalMargin: 23 }), 23);
   assert.equal(parseOfficialFinalMargin({ grade: 'hit', awayScore: 98, homeScore: 121 }), 23);
   assert.equal(parseOfficialFinalMargin({ grade: 'miss', finalScoreLabel: 'Final: DEN 98 – LAL 121' }), 23);
   assert.equal(parseOfficialFinalMargin({ grade: 'hit', finalScoreLabel: 'BOS 114 - MIA 94' }), 20);
+  // Regression: finalMargin: null must NOT coerce via Number(null) === 0; must fall through to 98–121 -> 23
+  assert.equal(parseOfficialFinalMargin({ grade: 'miss', finalMargin: null, finalScoreLabel: '98–121' }), 23);
+  assert.equal(parseOfficialFinalMargin({ grade: 'hit', finalMargin: null, awayScore: 98, homeScore: 121 }), 23);
+  // Regression: one or both null/empty/boolean scores without valid label must return null (unknown), never 0 or 121
+  assert.equal(parseOfficialFinalMargin({ grade: 'miss', awayScore: null, homeScore: 121 }), null);
+  assert.equal(parseOfficialFinalMargin({ grade: 'miss', awayScore: 98, homeScore: null }), null);
+  assert.equal(parseOfficialFinalMargin({ grade: 'miss', awayScore: null, homeScore: null }), null);
+  assert.equal(parseOfficialFinalMargin({ grade: 'miss', finalMargin: '', awayScore: '', homeScore: '   ' }), null);
+  assert.equal(parseOfficialFinalMargin({ grade: 'miss', finalMargin: false, awayScore: false, homeScore: 110 }), null);
+  assert.equal(classifyBlowoutAnalytics({ grade: 'miss', awayScore: null, homeScore: 121 }).analyticsClass, 'included_margin_unavailable');
   assert.equal(parseOfficialFinalMargin({ grade: 'pending', awayScore: 98, homeScore: 121 }), null);
   assert.equal(parseOfficialFinalMargin({ grade: 'miss' }), null);
 });
