@@ -1034,6 +1034,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   function proAltLinesOn() {
     return state.mode === 'pro' && !guestVisitor() && state.proAltLines;
   }
+  // Top of the filters: Pro gets the one Remove Alt Lines switch here. Beginner, Queen and guests keep the count.
+  function altSwitchOrCount(count, isBeginner) {
+    if (state.mode !== 'pro' || guestVisitor() || state.queenSignal) {
+      return `<div class="cks-sub" style="margin:0 0 8px;">${count} matching ${isBeginner ? 'results' : 'props'}</div>`;
+    }
+    const removed = !state.proAltLines;
+    return `<button type="button" class="cks-btn cks-btn-sm ${removed ? 'is-active' : ''}" style="margin:0 0 8px;min-height:40px;" data-act="toggle-pro-alt" data-testid="ck-remove-alt-lines-toggle" aria-pressed="${removed}">Remove Alt Lines: ${removed ? 'ON' : 'OFF'}</button>`;
+  }
   // Queen shows the genuine alternate quote in both modes. Otherwise only Pro with Alt Lines on does.
   function rowAltLine(r) {
     if (guestVisitor()) return '';
@@ -2601,12 +2609,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           aria-pressed="${state.queenSignal}" title="Queen Alt Lines">
           ${QUEEN_CROWN} Queen Alt Lines${state.queenSignal ? ' ✓' : ''}
         </button>
-        ${state.mode === 'pro' && !guestVisitor() && !state.queenSignal ? `
-          <button type="button" class="cks-btn cks-btn-sm cks-pro-alt-toggle ${state.proAltLines ? 'is-active' : ''}" data-act="toggle-pro-alt"
-            data-testid="ck-pro-alt-lines-toggle" aria-pressed="${state.proAltLines}" title="Show the real posted alternate line under each regular line">
-            ${state.proAltLines ? 'Alt Lines: ON ✓' : 'Alt Lines: OFF'}
-          </button>
-        ` : ''}
         <button type="button" class="cks-btn cks-btn-sm" data-act="quick-filter" data-filter="reboundSignal"
           aria-pressed="${state.reboundSignal}" title="Rebounds only · Elite Props · Top 50 rebounders · 28+ MPG · Green matchup &amp; rank · Highest score per player per day"
           style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #42dcfa;background:${state.reboundSignal ? '#42dcfa' : '#072333'};color:${state.reboundSignal ? '#041624' : '#72eaff'};">
@@ -3259,7 +3261,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <span>Filters &amp; sorting${totalActiveFilters ? ` (${totalActiveFilters})` : ''}</span>
           ${totalActiveFilters || state.q || state.market !== 'all' ? `<button type="button" class="cks-th-btn" style="color:var(--cks-gold);" data-act="reset-filters">${isBeginner ? 'Clear filters' : 'Reset all'}</button>` : ''}
         </div>
-        <div class="cks-sub" style="margin:0 0 8px;">${ranked.length} matching ${isBeginner ? 'results' : 'props'}</div>
+        ${altSwitchOrCount(ranked.length, isBeginner)}
         <div class="cks-rail-filters-body">
           ${renderFiltersSectionsHtml(ds, ranked, diagnostics, isBeginner)}
         </div>
@@ -3279,7 +3281,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <div class="cks-filters-dialog-head">
             <div>
               <strong>Filters &amp; sorting${totalActiveFilters ? ` (${totalActiveFilters} active)` : ''}</strong>
-              <div class="cks-sub">${ranked.length} matching ${isBeginner ? 'results' : 'props'}</div>
+              ${altSwitchOrCount(ranked.length, isBeginner)}
             </div>
             <button type="button" class="cks-btn cks-btn-sm" data-act="close-modals" data-testid="ck-filters-close">Close</button>
           </div>

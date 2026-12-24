@@ -133,7 +133,7 @@ test(
     const REG = '[data-id="reg-luka-pts-30.5"]:visible';
     const NOALT = '[data-id="reg-noalt-pts-20.5"]:visible';
     const label = page => page.evaluate(() => [...document.querySelectorAll('.cks-queen-research')].filter(e => e.offsetParent).map(e => e.textContent));
-    const toggle = page => page.getByTestId('ck-pro-alt-lines-toggle');
+    const toggle = page => page.locator('[data-testid="ck-remove-alt-lines-toggle"]');
     const press = (page, sel) => page.evaluate(s => document.querySelector(s).click(), sel);
     const setMode = (page, m) => page.evaluate(async mode => (await import('/foundations/experience-mode.js')).setExperienceMode(mode), m);
     const open = async (width, path, mode) => {
@@ -175,14 +175,21 @@ test(
 
         // Pro: on by default, off on request, remembered after a reload, hidden while Queen is on.
         await setMode(page, 'pro');
-        await page.waitForFunction(() => document.querySelector('[data-testid="ck-pro-alt-lines-toggle"]')?.getAttribute('aria-pressed') === 'true');
+        await page.waitForFunction(() => document.querySelector('[data-testid="ck-remove-alt-lines-toggle"]')?.getAttribute('aria-pressed') === 'false');
         assert.ok((await label(page)).length, `Pro ${width}: alt lines on by default`);
+        if (width < 1000) await press(page, '[data-act="open-filters"]');
+        await toggle(page).locator('visible=true').first().waitFor();
+        assert.equal(await toggle(page).locator('visible=true').count(), 1, `Pro ${width}: exactly one switch on screen`);
+        assert.equal(await toggle(page).locator('visible=true').innerText(), 'Remove Alt Lines: OFF');
+        assert.equal(await page.getByText(/matching props/).locator('visible=true').count(), 0, `Pro ${width}: the switch replaces the count`);
+        if (process.env.QUEEN_SHOTS) await page.screenshot({ path: `${process.env.QUEEN_SHOTS}/pro-${width}.png` });
+        if (width < 1000) await page.keyboard.press('Escape');
         for (const l of await label(page)) assert.match(l, real);
-        await press(page, '[data-testid="ck-pro-alt-lines-toggle"]');
+        await press(page, '[data-testid="ck-remove-alt-lines-toggle"]');
         assert.deepEqual(await label(page), []);
         await page.reload();
         await page.locator(REG).first().waitFor();
-        assert.equal(await toggle(page).getAttribute('aria-pressed'), 'false', `Pro ${width}: choice remembered`);
+        assert.equal(await toggle(page).first().getAttribute('aria-pressed'), 'true', `Pro ${width}: choice remembered`);
         assert.deepEqual(await label(page), []);
         await press(page, '[data-filter="queenSignal"]');
         await page.waitForFunction(() => document.querySelector('.cks-queen-research'));
@@ -190,10 +197,10 @@ test(
         await press(page, '[data-filter="queenSignal"]');
 
         // Pro ON never leaks into Beginner.
-        await press(page, '[data-testid="ck-pro-alt-lines-toggle"]');
+        await press(page, '[data-testid="ck-remove-alt-lines-toggle"]');
         assert.ok((await label(page)).length);
         await setMode(page, 'beginner');
-        await page.waitForFunction(() => !document.querySelector('[data-testid="ck-pro-alt-lines-toggle"]'));
+        await page.waitForFunction(() => !document.querySelector('[data-testid="ck-remove-alt-lines-toggle"]'));
         assert.deepEqual(await label(page), [], `Beginner ${width}: nothing left over from Pro`);
         await page.close();
 
