@@ -12,7 +12,7 @@ import { gzipSync } from 'node:zlib';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = await import('playwright').catch(() => ({ chromium: null }));
 
-test('header-fit.css scopes .ck-name screen-reader hiding to mobile .mb-top only and leaves ck-logo.png unmodified', () => {
+test('header-fit.css scopes .ck-name screen-reader hiding to .mb-top at both sizes and leaves ck-logo.png unmodified', () => {
   const css = readFileSync(join(ROOT, 'site/foundations/header-fit.css'), 'utf8');
   const logoBytes = readFileSync(join(ROOT, 'site/brand/ck-logo.png'));
 
@@ -29,7 +29,7 @@ test('header-fit.css scopes .ck-name screen-reader hiding to mobile .mb-top only
 });
 
 test(
-  'authenticated members header across 320/360/390/430/460 mobile and 1280/1920 desktop: ~21-25% larger logo, sr-only mobile title, desktop title intact, zero overlap/overflow',
+  'authenticated members header across 320/360/390/430/460 mobile and 1280/1920 desktop: ~21-25% larger logo, sr-only mobile and desktop title, zero overlap/overflow',
   { skip: !chromium && 'Playwright required for browser geometry checks', timeout: 120000 },
   async () => {
     const TESTER = 'header-tester@example.com';
@@ -161,6 +161,7 @@ test(
             logoRect: { left: logoRect.left, right: logoRect.right, top: logoRect.top, bottom: logoRect.bottom, width: logoRect.width, height: logoRect.height },
             nameText: name.textContent.replace(/\s+/g, ' ').trim(),
             namePos: nameStyle.position,
+            headerBackground: getComputedStyle(top).backgroundColor,
             nameClipPath: nameStyle.clipPath,
             nameRect: { width: nameRect.width, height: nameRect.height },
             brandAccessibleText: (brandLink?.textContent || '').replace(/\s+/g, ' ').trim(),
@@ -183,15 +184,16 @@ test(
           `Viewport ${vp.width}px logo height ${m.logoRect.height}px outside 20–25% target range`
         );
 
-        // 3. Accessible name retained on all viewports; visual title hidden ONLY on mobile (<=700px)
+        // 3. Accessible name retained on all viewports; visual title hidden with accessible text retained at every tested width
         assert.match(m.nameText, /COURT KINGZ/i);
         assert.match(m.brandAccessibleText, /COURT KINGZ/i);
         if (vp.mobile) {
           assert.equal(m.namePos, 'absolute', `Mobile ${vp.width}px .ck-name must be sr-only absolute`);
           assert.ok(m.nameRect.width <= 1.5 && m.nameRect.height <= 1.5, `Mobile ${vp.width}px .ck-name must be 1x1 sr-only`);
         } else {
-          assert.notEqual(m.namePos, 'absolute', `Desktop ${vp.width}px .ck-name must remain visible`);
-          assert.ok(m.nameRect.width > 60 && m.nameRect.height > 14, `Desktop ${vp.width}px .ck-name must render visibly`);
+          assert.equal(m.headerBackground, 'rgba(0, 0, 0, 0)');
+          assert.equal(m.namePos, 'absolute', `Desktop ${vp.width}px .ck-name must be sr-only absolute`);
+          assert.ok(m.nameRect.width <= 1.5 && m.nameRect.height <= 1.5, `Desktop ${vp.width}px .ck-name must be 1x1 sr-only`);
         }
 
         // 4. Zero header clipping/overflow and all right-side controls (alerts bell, sign-out) stay on-screen without overlapping logo
@@ -221,3 +223,16 @@ test(
     }
   }
 );
+
+test('shared desktop header rules retain desktop-only scope, exact image dimensions, and transparent chrome', () => {
+  const css = readFileSync(join(ROOT, 'site/gemini/ck-emerald.css'), 'utf8');
+  const desktop = css.slice(css.lastIndexOf('@media (min-width: 701px)'));
+  assert.match(desktop, /html body \.ck-page-nav,[\s\S]*?html body #ck-public-nav\s*\{[^}]*background:\s*transparent !important/);
+  assert.match(desktop, /html body \.ck-page-brand,[\s\S]*?font-size:\s*0 !important/);
+  assert.match(desktop, /width:\s*auto !important;[\s\S]*?height:\s*47px !important;[\s\S]*?object-fit:\s*contain/);
+  assert.match(desktop, /\.ck-main-nav \.ck-brand-word > div\s*\{[^}]*clip-path:\s*inset\(50%\)/);
+  for (const page of ['challenge-center.html','bot.html','leaderboard.html','profile.html','settings.html']) {
+    const html = readFileSync(join(ROOT, 'site', page), 'utf8');
+    assert.match(html, /class="ck-page-brand"[^>]*><img[^>]*src="\/brand\/ck-logo\.png"[^>]*alt="Court Kingz"[^>]*>\s*COURT KINGZ<\/a>/i);
+  }
+});
