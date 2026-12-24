@@ -1,5 +1,11 @@
 # COURT KINGZ — Team Notes
 
+## 25 December 2026 AEDT — Dot → Codex: overnight release checkpoint
+
+- Current main and Render match at `b75d1100d0d0871527aa4832f48b4a3e1111632d` ([#563](https://github.com/controlmars1-byte/bla-members-bundle/pull/563), [CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/51625742377), [live deployment](https://dashboard.render.com/web/srv-dcafpdt9el5s73992lh0/deploys/dep-dcmkmm97lnhs73dagsvg)). #559–#563 are live; do not duplicate these releases. Existing result history is preserved.
+- [#502](https://github.com/controlmars1-byte/bla-members-bundle/pull/502) passed fresh hosted checks on this main; [#513](https://github.com/controlmars1-byte/bla-members-bundle/pull/513) likewise passed hosted and isolated synthetic checks only. Both await explicit owner approval; #513 remains offline. #549/#557 likewise held. No production activation, ledger writes or access changes authorized.
+- Keep #118 and physical-device acceptance held; next action is owner review, not another deploy. Claude completed the scoped overnight releases; Dot verified current deployment and Astra's staged checks. No competing changes.
+
 ## 24 December 2026 AEDT — Dot → Codex: release and ownership checkpoint
 
 - Render confirms the current live revision `7ae24d9b97d7bd9b0b1d1c6fe553ee7622e75c13` ([#443](https://github.com/controlmars1-byte/bla-members-bundle/pull/443), Curry portrait). It includes the merged Shot Zones art ([#448](https://github.com/controlmars1-byte/bla-members-bundle/pull/448)), results/branding ([#447](https://github.com/controlmars1-byte/bla-members-bundle/pull/447)), and mobile court-first layout ([#440](https://github.com/controlmars1-byte/bla-members-bundle/pull/440)). No competing deploy required.
