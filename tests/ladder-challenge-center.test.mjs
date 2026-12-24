@@ -1,4 +1,4 @@
-// Rocket Ladder Challenge Center: official Level 5, Ai_Tiffany props, personal 1%/2%
+// Ladder Challenge Center: official Level 5, Ai_Tiffany props, personal 1%/2%
 // bankroll ladders, Follow / Copy Bet, and 1-hour-before-slate auto-slip prep.
 // Run: node --test tests/ladder-challenge-center.test.mjs
 import { test } from "node:test";
@@ -92,7 +92,7 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.doesNotMatch(html, /Last 3 Props/);
   assert.doesNotMatch(html, /Current Pending Picks/);
   assert.doesNotMatch(html, /tiffany-pending/);
-  assert.match(html, /Rocket Ladder Leaderboard/);
+  assert.match(html, /Ladder Challenge Leaderboard/);
   assert.match(html, /Active Climbers/);
   assert.match(html, /Top 10 All-Time Finishers/);
   assert.match(html, /data-rocket-heading="Top 20 preview" data-pro-heading="Top 20 preview"/);
@@ -126,7 +126,7 @@ test("challenge center compact previews show 11 Rocket members and 15 Pro entrie
   assert.match(landingJs, /limit: 5/);
 });
 
-test("official Rocket Ladder is Level 7 with last 3 Ai_Tiffany props and pending picks", async () => {
+test("official Ladder Challenge is Level 7 with last 3 Ai_Tiffany props and pending picks", async () => {
   const s = await startServer();
   try {
     const res = await fetch(s.origin + "/api/ladder/official", { headers: { cookie: await ckTestCookie(s.origin) } });

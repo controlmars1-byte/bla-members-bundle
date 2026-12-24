@@ -47,6 +47,19 @@
     });
   }
 
+  // Same sign-out request and redirect as the rest of the site. The server ends the session, so
+  // the page only leaves once that has worked.
+  const logOut = document.querySelector("[data-log-out]");
+  logOut?.addEventListener("click", async () => {
+    const failed = document.querySelector("[data-log-out-status]");
+    logOut.disabled = true;
+    failed.hidden = true;
+    const res = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => null);
+    if (res && res.ok) { location.assign("/"); return; }
+    logOut.disabled = false;
+    failed.hidden = false;
+  });
+
   const session = await refreshProfileHub();
   await bindProfileEditor(session);
   window.CKProfileHub = { refresh: refreshProfileHub };

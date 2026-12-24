@@ -1,4 +1,4 @@
-// Official Ai_Tiffany Rocket Ladder: Day 3 and Day 4 settled WON/HIT, Level 5,
+// Official Ai_Tiffany Ladder Challenge: Day 3 and Day 4 settled WON/HIT, Level 5,
 // and Day 5 pending single Dyson Daniels 8+ Rebounds at 1.56.
 // Run: node --test tests/tiffany-ladder-level5.test.mjs
 import { test } from "node:test";
@@ -60,7 +60,7 @@ test("Day 3 and Day 4 are settled WON/HIT and the official ladder is Level 7", (
   assert.equal(view.rolloverBalance, 390.07);
 });
 
-test("Bot tab keeps Tiffany Rocket Ladder props and drops the duplicate pending picks section", () => {
+test("Bot tab keeps Tiffany Ladder Challenge props and drops the duplicate pending picks section", () => {
   const html = readFileSync(join(ROOT, "site/bot.html"), "utf8");
   const js = readFileSync(join(ROOT, "site/gemini/bot.js"), "utf8");
   assert.doesNotMatch(html, /Current AI Level/);
@@ -69,7 +69,7 @@ test("Bot tab keeps Tiffany Rocket Ladder props and drops the duplicate pending 
   assert.doesNotMatch(html, /Two-Leg Parlay Unit Bet/);
   assert.doesNotMatch(html, /data-box="your-bot"/);
   assert.match(html, /data-box="ai-tiffany"/);
-  assert.match(html, /Rocket Ladder Leaderboard/);
+  assert.match(html, /Ladder Challenge Leaderboard/);
   assert.doesNotMatch(html, /Pending Picks/);
   assert.doesNotMatch(html, /tiffany-pending/);
   assert.doesNotMatch(js, /tiffany-pending/);

@@ -2189,7 +2189,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
                 <div class="cks-card-box" style="margin-top:0;">
                   <div class="cks-card-head">
-                    <span>Multi Builder (2+ Legs) &amp; Rocket Ladder</span>
+                    <span>Multi Builder (2+ Legs) &amp; Ladder Challenge</span>
                     <span>${combinedOdds ? `Combined: ${combinedOdds.toFixed(2)}x` : 'Enter leg odds'}</span>
                   </div>
                   <div class="cks-field-row">
@@ -4033,7 +4033,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ...(item.bookmaker ? { bookie: item.bookmaker } : {}),
       });
       if (res?.sizing?.available) state.bankroll = res.sizing.available;
-      state.actionFeedback = `Logged ${res.entry?.trackId || 'bet'} to My Bets (eligible for Rocket Ladder verification once settled HIT)!`;
+      state.actionFeedback = `Logged ${res.entry?.trackId || 'bet'} to My Bets (eligible for Ladder Challenge verification once settled HIT)!`;
       notify(state.actionFeedback);
     } catch (err) {
       state.actionFeedback = err.message;

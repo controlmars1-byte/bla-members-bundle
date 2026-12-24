@@ -94,7 +94,7 @@ test("bot page, nav, and tabbed layout are published", async () => {
   assert.match(html, /It never places a pick or uses your Coins/);
   assert.match(html, /Full Resulted Bets History/);
   assert.doesNotMatch(html, /your-bot-ladder-board/);
-  assert.match(html, /Rocket Ladder Leaderboard/);
+  assert.match(html, /Ladder Challenge Leaderboard/);
   assert.match(html, /Active Climbers/);
   assert.match(html, /Top 10 All-Time Finishers/);
   assert.match(html, /data-rocket-ladder-board/);
@@ -130,7 +130,7 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.doesNotMatch(body, /Current AI Level|id="tiffany-level"/);
     assert.doesNotMatch(body, /Last 3 Ladder Props/);
     assert.doesNotMatch(body, /Two-Leg Parlay Unit Bet/);
-    assert.match(body, /Rocket Ladder Leaderboard/);
+    assert.match(body, /Ladder Challenge Leaderboard/);
     assert.match(body, /Active Climbers/);
     assert.match(body, /Top 10 All-Time Finishers/);
     assert.doesNotMatch(body, /Pending Picks/);
@@ -434,7 +434,7 @@ test("Follow Bet records joinedAtLevel and prizeEligible, including mid-ladder j
   }
 });
 
-test("Rocket Ladder submissions reject combined odds under $1.50", async () => {
+test("Ladder Challenge submissions reject combined odds under $1.50", async () => {
   const s = await startServer();
   try {
     const user = await signup(s.origin, "minodds@example.com", "Min Odds", 2);
@@ -523,7 +523,7 @@ async function climbLadder(origin, cookie, wins, odds = 1.5) {
   }
 }
 
-test("Rocket Ladder board ranks Level 7-10 climbers and all-time finishers, and Follow starts 100 coins", async () => {
+test("Ladder Challenge board ranks Level 7-10 climbers and all-time finishers, and Follow starts 100 coins", async () => {
   const s = await startServer();
   try {
     const climber7 = await signup(s.origin, "climb7@example.com", "Climb Seven", 2);
@@ -597,7 +597,7 @@ test("Rocket Ladder board ranks Level 7-10 climbers and all-time finishers, and 
     const centerJs = readFileSync(join(ROOT, "site/gemini/challenge-ladder.js"), "utf8");
     assert.match(html, /data-follow-coins|Follow/);
     assert.match(js, /data-follow-coins/);
-    assert.match(center, /Rocket Ladder Leaderboard/);
+    assert.match(center, /Ladder Challenge Leaderboard/);
     assert.match(centerJs, /data-follow-coins/);
     assert.match(centerJs, /coins: 100/);
     assert.match(js, /refreshRocketBoard/);

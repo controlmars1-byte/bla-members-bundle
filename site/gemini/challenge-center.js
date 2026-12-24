@@ -13,8 +13,8 @@
       const levelText = document.getElementById("ui-level-text");
       if (levelText && !window.CKLadderAnimating) levelText.textContent = `Level ${level} / 10`;
       const copy = document.querySelector("[data-ladder-panels] .text-emerald-300");
-      if (copy && /Official Rocket Ladder is on Level/.test(copy.textContent || "")) {
-        copy.textContent = `Official Rocket Ladder is on Level ${level}. Picks below are the published Ai_Tiffany ladder cards.`;
+      if (copy && /Official Ladder Challenge is on Level/.test(copy.textContent || "")) {
+        copy.textContent = `Official Ladder Challenge is on Level ${level}. Picks below are the published Ai_Tiffany ladder cards.`;
       }
     } catch (e) {}
   }
