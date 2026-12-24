@@ -1,0 +1,102 @@
+/* Rocket Ladder street design (owner-approved, 24 Dec 2026). Loaded only on the Challenge Center. */
+:root{--sa-green:#00ff88;--sa-orange:#ff771c;--sa-cyan:#00d8ff;--sa-gold:#ffb800;--sa-panel:rgba(18,18,24,.86)}
+body{background:radial-gradient(circle at 12% 0,rgba(208,20,136,.10),transparent 34%),radial-gradient(circle at 88% 6%,rgba(0,216,255,.09),transparent 34%),#0c0c0f}
+.sa-page .glass-card{background:var(--sa-panel);border-color:rgba(255,255,255,.1)}
+
+/* title */
+.sa-title{text-align:center;padding:8px 8px 4px}
+.sa-title h1{font:900 clamp(1.45rem,4.2vw,2.5rem)/1.05 Montserrat,"Arial Black",Inter,sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:#fff}
+.sa-title h1 b{color:var(--sa-orange);font-weight:900;text-shadow:0 0 22px rgba(255,119,28,.45)}
+.sa-title p{margin-top:6px;color:var(--sa-green);font:800 clamp(.68rem,1.9vw,.9rem)/1.4 Montserrat,Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+
+/* arena */
+.canvas-shell{background:#0b0b0e;border-color:rgba(255,255,255,.12)}
+.canvas-shell.sa-on{height:auto!important;aspect-ratio:968/530}
+.canvas-shell.sa-on #ladder-canvas{position:absolute;inset:0;opacity:0;pointer-events:none}
+.sa-scroll{display:none}
+.sa-on .sa-scroll{display:block;position:absolute;inset:0;z-index:2;overflow:auto hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+.sa-scroll::-webkit-scrollbar{display:none}
+.sa-stage{position:relative;height:100%;aspect-ratio:968/530;min-width:100%;container-type:inline-size}
+.sa-art,.sa-stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none}
+.sa-court{--c:#a7abb5;--f:transparent}
+.sa-court[data-state=hit]{--c:#5dffb0;--f:rgba(0,255,136,.13);filter:drop-shadow(0 0 3px rgba(0,255,136,.95)) drop-shadow(0 0 9px rgba(0,255,136,.5))}
+.sa-court[data-state=pending]{--c:#ffc182;--f:rgba(255,119,28,.36);filter:drop-shadow(0 0 3px rgba(255,119,28,.95)) drop-shadow(0 0 10px rgba(255,119,28,.6));animation:sa-pulse 2s ease-in-out infinite alternate}
+.sa-court[data-state=miss]{--c:#ff9a9a;--f:rgba(239,68,68,.26);filter:drop-shadow(0 0 4px rgba(239,68,68,.9))}
+.sa-floor{fill:var(--f);transition:fill .6s}
+.sa-lines{fill:none;stroke:var(--c);stroke-width:1.5;stroke-linejoin:round;transition:stroke .6s}
+.sa-court:not([data-state]) .sa-lines,.sa-court[data-state=future] .sa-lines{stroke-width:1;opacity:.6}
+@keyframes sa-pulse{from{opacity:.78}to{opacity:1}}
+.sa-tag{position:absolute;z-index:3;transform:translate(-50%,-50%) skewY(7deg);padding:.18em .5em;border-radius:.3em;background:rgba(12,14,18,.86);border:1px solid rgba(255,255,255,.28);color:#c9cdd6;font:800 max(10px,1.75cqw)/1.15 Montserrat,Inter,sans-serif;white-space:nowrap}
+.sa-tag[data-state=hit]{color:#5dffb0;border-color:#19d982;background:rgba(3,38,24,.9);box-shadow:0 0 12px rgba(0,255,136,.35)}
+.sa-tag[data-state=pending]{color:#ffc182;border-color:var(--sa-orange);background:rgba(58,24,3,.92);box-shadow:0 0 14px rgba(255,119,28,.5)}
+.sa-tag[data-state=miss]{color:#ffb4b4;border-color:#ef4444;background:rgba(60,8,8,.92)}
+
+/* ball: always resting on the last won court */
+.sa-ball{position:absolute;z-index:4;width:6.6cqw;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
+.sa-ball[hidden]{display:none}
+.sa-ball i{position:absolute;display:block}
+.sa-hop{inset:0;top:-46%;height:100%;animation:sa-hop .62s cubic-bezier(.3,.55,.45,1) infinite alternate}
+.sa-spin{inset:0;border-radius:50%;background:url(/art/ladder/ball-spin.webp) 0 0/4800% 100% no-repeat;animation:sa-spin 3.2s steps(47) infinite;filter:drop-shadow(0 0 .5cqw rgba(0,255,136,.55))}
+.sa-shadow{left:8%;right:8%;top:40%;height:26%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.85),rgba(0,0,0,.4) 60%,transparent);animation:sa-shadow .62s cubic-bezier(.3,.55,.45,1) infinite alternate}
+.sa-ripple{left:-10%;right:-10%;top:32%;height:44%;border:2px solid rgba(93,255,176,.9);border-radius:50%;animation:sa-ripple 1.24s ease-out infinite}
+@keyframes sa-hop{0%{transform:translateY(2%) scale(1.08,.91)}14%{transform:translateY(-8%) scale(1)}100%{transform:translateY(-58%) scale(1)}}
+@keyframes sa-shadow{0%{transform:scale(1.05);opacity:1}100%{transform:scale(.5);opacity:.42}}
+@keyframes sa-ripple{0%{transform:scale(.45);opacity:.95}70%,100%{transform:scale(1.3);opacity:0}}
+@keyframes sa-spin{from{background-position:0 0}to{background-position:100% 0}}
+.sa-travel{transition:left 1s cubic-bezier(.45,0,.4,1),top 1s cubic-bezier(.5,-.9,.5,1)}
+
+/* level strip: the whole climb at a glance */
+.sa-strip{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:0;padding:0;list-style:none}
+.sa-strip li{display:grid;place-items:center;height:26px;border-radius:6px;background:#17181e;border:1px solid rgba(255,255,255,.14);color:#a9aeba;font:800 .75rem Montserrat,Inter,sans-serif}
+.sa-strip [data-state=hit]{background:rgba(0,255,136,.16);border-color:#19d982;color:#7dffc0}
+.sa-strip [data-state=pending]{background:rgba(255,119,28,.24);border-color:var(--sa-orange);color:#ffc994}
+.sa-strip [data-state=miss]{background:rgba(239,68,68,.22);border-color:#ef4444;color:#ffb4b4}
+
+/* green and orange panels */
+.sa-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-width:0}
+.sa-card{min-width:0;border-radius:14px;padding:12px 14px;border:1px solid}
+.sa-card h2{font:800 .82rem Montserrat,Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#fff}
+.sa-settled{background:linear-gradient(180deg,rgba(8,66,44,.75),rgba(9,26,21,.95) 46%);border-color:rgba(25,217,130,.6)}
+.sa-pending{background:linear-gradient(180deg,rgba(94,44,8,.8),rgba(32,20,12,.95) 46%);border-color:rgba(255,119,28,.65)}
+.sa-chip{display:block;margin:10px 0 8px;padding:5px 9px;border-radius:7px;border:1px solid;font:800 .72rem/1.35 Montserrat,Inter,sans-serif;text-transform:uppercase}
+.sa-settled .sa-chip{color:#7dffc0;border-color:rgba(25,217,130,.6);background:rgba(0,255,136,.08)}
+.sa-pending .sa-chip{color:#ffc182;border-color:rgba(255,119,28,.7);background:rgba(255,119,28,.1)}
+.sa-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;padding:4px 0;font-size:.82rem;color:#c3c8d2}
+.sa-row b{color:#fff;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.sa-settled .sa-row b.sa-up{color:#5dffb0}
+.sa-note{margin-top:6px;font-size:.75rem;line-height:1.4;color:#c3c8d2}
+.sa-stats #hud-main-mult{font-size:1.05rem;color:#7dffc0;-webkit-text-fill-color:currentColor;background:none}
+
+/* ladder day cards in the same green, orange and grey */
+#tiffany-last-three{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;align-items:start}
+#tiffany-last-three>[data-ladder-day]{background:#14151a;border-color:rgba(255,255,255,.14)}
+#tiffany-last-three>[data-outcome=HIT]{background:rgba(6,42,28,.6);border-color:rgba(25,217,130,.6)}
+#tiffany-last-three>[data-outcome=PENDING]:has([data-parlay-leg]){background:rgba(58,28,6,.6);border-color:rgba(255,119,28,.75);box-shadow:0 0 16px rgba(255,119,28,.18)}
+.ladder-picker-options input:checked+span{border-color:var(--sa-cyan);background:rgba(0,216,255,.12);color:#fff}
+[data-compact-leaderboard] [data-ck-copy]{padding:3px 10px;border-radius:8px;border:1px solid rgba(25,217,130,.6);color:#7dffc0;font-size:.72rem;font-weight:800}
+#ladder-start{background:linear-gradient(135deg,#d8401a,#b93210);color:#fff;min-height:46px;box-shadow:0 4px 18px rgba(255,94,43,.35)}
+
+@media (max-width:640px){
+  .canvas-shell.sa-on{aspect-ratio:auto;height:300px!important}
+  .sa-stage{min-width:0;width:max-content}
+  .sa-card{padding:10px 11px}
+  .sa-stats{gap:8px}
+  .sa-row{font-size:.78rem}
+}
+@media (min-width:1024px){
+  .sa-page{display:grid!important;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);grid-template-rows:repeat(7,auto) 1fr;gap:16px;align-items:start}
+  .sa-main,.sa-page>[data-ladder-panels]{display:contents!important}
+  .sa-page>.sa-top{grid-area:1/1/2/3}
+  .sa-main>.sa-arena{grid-area:2/1/4/2}
+  .sa-stats{grid-area:2/2/3/3}
+  .sa-page .ladder-board-panel{grid-area:3/2/9/3}
+  .sa-main>.ladder-picker{grid-area:4/1/5/2}
+  .sa-page>[data-ladder-preferences]{grid-area:5/1/6/2}
+  .sa-page>[data-admin-history-preview]{grid-area:6/1/7/2}
+  .sa-page .ladder-last-three{grid-area:7/1/9/2}
+  .sa-page>#member-drawer{grid-column:1/3}
+}
+@media (prefers-reduced-motion:reduce){
+  .sa-ball i,.sa-court{animation:none!important}
+  .sa-hop{transform:none}.sa-ripple{display:none}.sa-travel{transition:none}
+}

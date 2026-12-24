@@ -189,7 +189,7 @@
   <footer class="ck-footer">
     <div class="ck-shell">
       <div class="ck-footer-bar">
-        <nav class="ck-footer-links" aria-label="Essential links">
+        <nav id="footer-links" class="ck-footer-links" aria-label="Essential links">
           <a href="#terms">Terms</a>
           <a href="#privacy">Privacy</a>
           <a href="#support">Support</a>
@@ -201,35 +201,37 @@
       </div>
 
       <div class="ck-legal-stack">
-        <details id="terms" class="ck-legal-item">
-          <summary>Terms</summary>
+        <section id="terms" class="ck-legal-item" aria-labelledby="terms-heading" tabindex="-1">
+          <h2 id="terms-heading">Terms</h2>
           <p>
             COURT KINGZ provides NBA statistical research and simulated Play Coin challenges only. It is not a sportsbook, does not accept real wagers, and makes no profit guarantees. Play Coins have no cash value.
           </p>
-        </details>
+                  <a class="ck-legal-close" href="#footer-links">Close</a>
+        </section>
 
-        <details id="privacy" class="ck-legal-item">
-          <summary>Privacy</summary>
+        <section id="privacy" class="ck-legal-item" aria-labelledby="privacy-heading" tabindex="-1">
+          <h2 id="privacy-heading">Privacy</h2>
           <p>
             Membership checkout and sign-in are processed securely through Whop. Account profile details and simulated challenge progress are stored only to operate your COURT KINGZ membership.
           </p>
-        </details>
+                  <a class="ck-legal-close" href="#footer-links">Close</a>
+        </section>
 
-        <details id="support" class="ck-legal-item">
-          <summary>Support</summary>
+        <section id="support" class="ck-legal-item" aria-labelledby="support-heading" tabindex="-1">
+          <h2 id="support-heading">Support</h2>
           <p>
             Manage billing or cancellation anytime via your Whop membership portal. Already a member? <a href="/sign-in">Sign in here</a> or visit <a href="/nba-props-guides-faq.html">Guides &amp; FAQ</a>.
           </p>
-        </details>
+                  <a class="ck-legal-close" href="#footer-links">Close</a>
+        </section>
       </div>
     </div>
   </footer>
   <script>
-    // Footer links open the matching note; clicks on Join are counted like the rest of the site.
+    // Clicks on Join are counted like the rest of the site.
     document.addEventListener("click", function (e) {
       var a = e.target.closest && e.target.closest("a"); if (!a) return;
       var h = a.getAttribute("href") || "";
-      if (h.charAt(0) === "#") { var d = document.getElementById(h.slice(1)); if (d && d.tagName === "DETAILS") d.open = true; }
       if (h.indexOf("/membership/checkout") === 0) { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: "cta_click", link_url: h, page_path: location.pathname }); }
     });
   </script>
