@@ -201,7 +201,7 @@ test("guests get the short home page at /, with search tags, plans and sign-in",
   }
 });
 
-test("authenticated members keep the landing page at / and open the dashboard at /dashboard", async () => {
+test("authenticated members bypass the guest page while invalid sessions do not", async () => {
   const s = await startServer();
   try {
     const created = await fetch(s.origin + "/api/auth/signup", {
@@ -212,10 +212,14 @@ test("authenticated members keep the landing page at / and open the dashboard at
     assert.equal(created.status, 201);
     const cookie = s.cookieOf(created);
 
-    const home = await fetch(s.origin + "/", { headers: { cookie } });
-    const homeHtml = await home.text();
-    assert.equal(home.status, 200);
-    assertLanding(homeHtml);
+    for (const path of ["/", "/home", "/landing", "/landing.html"]) {
+      const home = await fetch(s.origin + path, { headers: { cookie }, redirect: "manual" });
+      assert.equal(home.status, 302);
+      assert.equal(home.headers.get("location"), "/dashboard");
+      assert.equal(home.headers.get("cache-control"), "no-store");
+    }
+    const invalid = await fetch(s.origin + "/", { headers: { cookie: "ck_session=expired.invalid" } });
+    assert.match(await invalid.text(), /data-testid="home-join-cta"/);
 
     const dash = await fetch(s.origin + "/dashboard", { headers: { cookie } });
     const dashHtml = await dash.text();
