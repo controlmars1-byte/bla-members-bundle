@@ -19,7 +19,7 @@ export const WRITER_GATES=Object.freeze([
   'account-open-welcome-settings','member-prefs-and-initialization','manual-tracker-and-settle',
   'legacy-pro-and-picks-settle','blt-admin-and-market','blt-post-and-void-reverse','automatic-settler',
   'ladder-follow-start-swap-cashout-refund','personal-copy-auto-slip-crowns','rocket-progress',
-  'paid-topup-disabled','durable-projection-readers'
+  'paid-topup-disabled','legacy-client-user-state-nonauthoritative','durable-projection-readers'
 ]);
 export function reconcileCoinSnapshot(rows,{disputedEntries=0}={}){
   const fingerprint=protectedSnapshotFingerprint(rows);

@@ -19,6 +19,8 @@ test('staged native authenticated dynamic wallet read, ten-run cursor and privat
    await put('members/'+u,{id:u,settings:{unitPct:.02,maxStakePct:2}});
    await transaction(uow=>native.bltPost(uow,u,'start',100000,new Date(native.playDayStartMs(now)-1000).toISOString(),{ref:'fixture-start:'+u}));
  }
+ // Browser-synced state may hold obsolete or forged hints; it cannot fund or change authoritative reads.
+ await put('user-state/'+uid,{'ck.walletBalance':'999999999','ck.unitPct':'5','ck.activeRuns':'[{"entryId":"fake"}]'});
  await put('blt/config',{enabled:true});await put('blt/atomic-writer-mode',{mode:'atomic-fixture-v2'});
  const handler=createAuthenticatedDynamicLadderAdapter({transaction,clock:()=>now,bltPost:native.bltPost,makeId:()=> 'dynamic'+(++seq),ready:async()=>ready,entitled:async()=>entitled,accountingDayStart:native.playDayStartMs,
    userFrom:req=>native.userFrom(req,{sessionSecret:secret},now/1000),sameOrigin:req=>req.headers.get('origin')===origin,loadUpcomingSlates:async()=>[],resolveQuote:async()=>null,

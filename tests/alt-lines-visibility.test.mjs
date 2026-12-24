@@ -116,7 +116,7 @@ test(
         return res.end(JSON.stringify(slate));
       }
       if (path === '/api/court-kings/player-stats') {
-        // Luka leads scoring; the second player with a real alt quote is only 51st.
+        // Luka leads scoring; the second player with a real alt quote is only 51st, which Queen does not check.
         const p = (id, name, PTS) => ({ id, name, team: 'LAL', GP: 5, MIN: 60, PTS, REB: 10, AST: 10, STL: 2, BLK: 2, FG3M: 5, FG3A: 12 });
         res.setHeader('Content-Type', 'application/json');
         return res.end(JSON.stringify({ status: 'fresh', season: '2026-27', updated: new Date().toISOString(), players: [
@@ -175,9 +175,9 @@ test(
         // Queen on: only the Elite Over with a real quote, no season stats needed, still no switch.
         await press(page, '[data-filter="queenSignal"]');
         await page.waitForFunction(() => [...document.querySelectorAll('.cks-queen-research')].some(e => e.offsetParent));
-        for (const l of await label(page)) assert.match(l, real);
+        assert.ok((await label(page)).some(l => real.test(l)));
         assert.equal(await page.locator(NOALT).count(), 0, `Queen ${width}: no quote, not listed`);
-        assert.equal(await page.locator(LOW).count(), 0, `Queen ${width}: Elite with a real quote but ranked 51st is not listed`);
+        assert.ok(await page.locator(LOW).count(), `Queen ${width}: a lower-ranked Elite player with a real quote is listed too`);
         assert.ok(await page.locator(REG).count());
         assert.equal(await toggle(page).count(), 0, `Queen ${width}: no switch`);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Queen ${width}: no sideways scroll`);
@@ -201,7 +201,9 @@ test(
         assert.equal(await page.getByText(/matching props/).locator('visible=true').count(), 0, `Pro ${width}: the switch replaces the count`);
         if (process.env.QUEEN_SHOTS) await page.screenshot({ path: `${process.env.QUEEN_SHOTS}/pro-${width}.png` });
         if (width < 1000) await page.keyboard.press('Escape');
-        assert.ok((await label(page)).some(l => real.test(l)));
+        assert.ok((await label(page)).some(l => /Alt Line \(~29\.5% less\): Over 21\.5 · .*L5 – \d+%.*L10 – \d+%/.test(l)), JSON.stringify(await label(page)));
+        for (const l of await label(page)) assert.doesNotMatch(l, /DraftKings|1\.18/);
+        assert.ok(await page.evaluate(() => [...document.querySelectorAll('.cks-prop-line b')].some(b => b.offsetParent && /\$1\.91 – .*\$1\.18/.test(b.textContent))), `Pro ${width}: regular price, dash, alternate price`);
         await press(page, '[data-testid="ck-remove-alt-lines-toggle"]');
         assert.deepEqual(await label(page), []);
         await page.reload();

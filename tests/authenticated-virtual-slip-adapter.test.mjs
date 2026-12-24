@@ -20,6 +20,7 @@ test('authenticated adapter + protected key role test in disposable PG',{skip:!P
   const put=(k,v)=>db.query('INSERT INTO bla_kv(key,value) VALUES($1,$2::jsonb) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value',[k,JSON.stringify(v)]);
   await db.exec('CREATE TABLE bla_kv(key text PRIMARY KEY,value jsonb NOT NULL,updated_at timestamptz DEFAULT now()); CREATE ROLE ck_atomic NOLOGIN; CREATE ROLE ck_legacy NOLOGIN; GRANT SELECT,INSERT,UPDATE,DELETE ON bla_kv TO ck_atomic,ck_legacy');
   await put('blt/config',{enabled:true});
+  await put('whop/topup-payments',{fixture:'no-topup'});
   await put('blt/atomic-writer-mode',{mode:'atomic-fixture-v2'});
   await put('blt/acct/'+uid,{uid,balanceC:50000,months:['2026-12'],playPct:2,linked:true});
   await put('members/'+uid,{id:uid,settings:{unitPct:.02,maxStakePct:2}});
@@ -28,7 +29,7 @@ test('authenticated adapter + protected key role test in disposable PG',{skip:!P
   // and MUST be separated/withdrawn during approved real cutover; no prod SQL.
   await db.exec(`
     CREATE FUNCTION protected_coin_key(k text) RETURNS boolean LANGUAGE SQL IMMUTABLE AS $$
-      SELECT k ~ '^(blt/|ladder/|rocket/|props/picks/|members/|members$)' $$;
+      SELECT k ~ '^(blt/|ladder/|rocket/|props/picks/|members/|members$|whop/topup-payments$)' $$;
     CREATE FUNCTION guard_coin_writer() RETURNS trigger LANGUAGE plpgsql AS $$
     BEGIN
       IF current_user <> 'ck_atomic' AND
@@ -57,7 +58,10 @@ test('authenticated adapter + protected key role test in disposable PG',{skip:!P
       "UPDATE bla_kv SET value='{}' WHERE key='blt/acct/ck:user_fixture1'",
       "INSERT INTO bla_kv VALUES('ladder/slots/ck:user_fixture1','[]',now())",
       "DELETE FROM bla_kv WHERE key='blt/config'",
-      "UPDATE bla_kv SET key='unprotected' WHERE key='members/ck:user_fixture1'"
+      "UPDATE bla_kv SET key='unprotected' WHERE key='members/ck:user_fixture1'",
+      "UPDATE bla_kv SET value='{ }' WHERE key='whop/topup-payments'",
+      "DELETE FROM bla_kv WHERE key='whop/topup-payments'",
+      "UPDATE bla_kv SET key='whop/topup-payments' WHERE key='unrelated/example'"
     ])await assert.rejects(db.exec(sql),/Protected Coin key/);
     await db.exec('RESET ROLE');
     assert.equal((await post()).status,503);ready=true;

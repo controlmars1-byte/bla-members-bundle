@@ -18,7 +18,9 @@ end-to-end owner acceptance; prior acceptance does not prove actual production.
 3. Inventory every writer and reader: welcome/setup/settings, manual tracker,
    Pro and admin, BLT timer/GET-triggered settlement, follow/start/swap/cashout
    and auto-copy/crowns, membership prefs/init, any topup marker. #551 profile starter/DP is a separate profile write and ckSaveUser updates native identity SQL; preserve random avatar and profile records exactly, and do not access or mutate identity credentials, session tables or permissions for Coin migration. Hold actual
-   topup/redeemable-value paths. Existing cached KV setJSON returns before
+   topup/redeemable-value paths including the separate protected marker
+   whop/topup-payments; existing browser-synced ck_user_state/user-state keys
+   are non-authoritative, must never supply balance/unit/run/receipt authority. Existing cached KV setJSON returns before
    persistence; do not confuse memory success with durable transaction receipt.
 4. Rehearse read-only snapshot reconciliation with authorized disposable copy.
    Compare counts and exact protected-key hash, ledger chain, slip receipts,

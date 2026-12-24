@@ -2,21 +2,7 @@
 import { evaluateTopGroupQualification } from './top-group.mjs?v=consolidated-9';
 
 import { normalizeCkMarket } from './scoring.mjs';
-
-// How high a player must rank this season in the prop's own stat, per game (owner rule, 25 Dec 2026).
-// Combined markets rank the combined number, never the separate ranks. Queen uses every row; the Rebound, Steal and Block Signals use their own row.
-export const QUEEN_RANK_RULES = Object.freeze({
-  pts: { fields: ['PTS'], top: 50 },
-  ast: { fields: ['AST'], top: 20 },
-  fg3m: { fields: ['FG3M'], top: 20 },
-  reb: { fields: ['REB'], top: 20 },
-  pra: { fields: ['PTS', 'REB', 'AST'], top: 50 },
-  pa: { fields: ['PTS', 'AST'], top: 50 },
-  pr: { fields: ['PTS', 'REB'], top: 50 },
-  ra: { fields: ['REB', 'AST'], top: 30 },
-  stl: { fields: ['STL'], top: 10 },
-  blk: { fields: ['BLK'], top: 10 },
-});
+import { LEADERBOARD_BY_CODE, SEASON_RANK_PRESETS, computePerGameLeaders } from './player-stats.mjs';
 
 const esc = val =>
   String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -161,7 +147,7 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
 }
 
 // Saved with each new frozen Queen result. Entries without it were frozen under the earlier Queen rule.
-export const QUEEN_RULE_VERSION = 'elite-alt-rank-2-2026-12-25';
+export const QUEEN_RULE_VERSION = 'elite-alt-2-2026-12-25';
 
 /** A real posted Over quote below the regular line, with a real price. Never an estimate. */
 export function genuineQueenAlt(row) {
@@ -172,30 +158,22 @@ export function genuineQueenAlt(row) {
     alt.stale !== true && alt.oddsStale !== true);
 }
 
-/** Per-game leaders for each market: Map<market, Set<nbaPlayerId>>. Empty unless the season stats are fresh. No minimum games. */
+/** Season leaders for the Rebound, Steal and Block Signals: Map<market, Set<nbaPlayerId>>. Empty unless the season stats are fresh. */
 export function queenLeaders(stats) {
   const leaders = new Map();
   if (stats?.status !== 'fresh' || !Array.isArray(stats.players)) return leaders;
-  for (const [market, { fields, top }] of Object.entries(QUEEN_RANK_RULES)) {
-    const ranked = [];
-    for (const p of stats.players) {
-      if (!Number.isSafeInteger(p?.id) || p.id <= 0 || !Number.isInteger(p.GP) || p.GP < 1 ||
-          !fields.every(f => Number.isFinite(p[f]) && p[f] >= 0)) continue;
-      ranked.push({ id: p.id, total: fields.reduce((sum, f) => sum + p[f], 0), gp: p.GP });
-    }
-    ranked.sort((a, b) => b.total * a.gp - a.total * b.gp || a.id - b.id);
-    leaders.set(market, new Set(ranked.slice(0, top).map(r => r.id)));
+  for (const { code } of SEASON_RANK_PRESETS) {
+    leaders.set(LEADERBOARD_BY_CODE.get(code).ckMarket, new Set(computePerGameLeaders(stats.players, code).map(p => p.id)));
   }
   return leaders;
 }
 
 /**
- * Queen Alt Lines = Elite Overs + the player's season rank in that exact stat + a genuine posted alternate Over quote.
- * The Elite test is the shared one. There is no separate games, minutes or pace gate. No season stats means no Queen picks.
+ * Queen Alt Lines = Elite Overs that have a genuine posted alternate Over quote (owner decision, 25 Dec 2026).
+ * The Elite test is the shared one. There is no separate season rank, games, minutes or pace gate.
  */
-export function queenPicks(rows, {stats, postedRows = rows, includePace = true, slateStale = false, nowMs = Date.now()} = {}) {
+export function queenPicks(rows, {postedRows = rows, includePace = true, slateStale = false, nowMs = Date.now()} = {}) {
   if (slateStale || !Array.isArray(rows)) return [];
-  const leaders = queenLeaders(stats);
   const posted = new Map((Array.isArray(postedRows) ? postedRows : []).map(r => [r?.id, r]));
   const picks = rows.filter(r => {
     const original = posted.get(r?.id);
@@ -205,7 +183,7 @@ export function queenPicks(rows, {stats, postedRows = rows, includePace = true, 
     const tip = Date.parse(r?.tipISO);
     if (!r?.id || (r.gameState && r.gameState !== 'pre') || !Number.isFinite(tip) || tip <= nowMs ||
         r.side !== 'over' || !Number.isFinite(r.line) || r.line <= 0 || r.oddsStale === true ||
-        !leaders.get(r.market)?.has(r.nbaStats?.nbaPlayerId) || !genuineQueenAlt(r)) return false;
+        !genuineQueenAlt(r)) return false;
     return evaluateTopGroupQualification(r, {includePace, slateStale}).qualifies;
   });
   // Two regular lines can lead to the same alternate offer. Keep one: the higher score, whatever the view order.
@@ -224,6 +202,24 @@ export function queenResearchLabel(row, name = 'Queen Alt Line') {
   const alt = row.queenAltLine;
   const price = alt.americanOdds ? `${alt.americanOdds} (${alt.decimalOdds.toFixed(2)})` : alt.decimalOdds.toFixed(2);
   return `<small class="cks-queen-research">${esc(name)} (~${esc(alt.reductionPct)}% less): Over ${esc(alt.line)} · ${esc(price)}${alt.bookmaker ? ' · ' + esc(alt.bookmaker) : ''}</small>`;
+}
+
+// Hit rate at one exact line and side. Pushes, voids and missing games are left out; under 3 decided games is not enough.
+export function exactLineHitRate(logs, line, side, games) {
+  const r = computeExactLineLastTen(Array.isArray(logs) ? logs.slice(0, games) : [], line, side);
+  return { pct: r.decided >= 3 ? Math.round(r.hitRatePct) : null, hits: r.hits, decided: r.decided };
+}
+
+/** Pro alternate row: the line, then its own last 5 and last 10 hit rates. The price is beside the regular one; the book is in the breakdown. */
+export function proAltRowHtml(row, logs, name = 'Alt Line') {
+  if (!genuineQueenAlt(row)) return '';
+  const alt = row.queenAltLine;
+  const rate = games => {
+    const r = exactLineHitRate(logs, alt.line, 'over', games);
+    const spoken = r.pct === null ? `not enough decided games in the last ${games}` : `last ${games}: ${r.pct}%, ${r.hits} of ${r.decided} decided games over ${alt.line}`;
+    return `<span class="cks-alt-rate" title="${esc(spoken[0].toUpperCase() + spoken.slice(1))}"><span aria-hidden="true">L${games} – ${r.pct === null ? '—' : r.pct + '%'}</span><span class="cks-sr-only">${esc(spoken)}</span></span>`;
+  };
+  return `<small class="cks-queen-research">${esc(name)} (~${esc(alt.reductionPct)}% less): Over ${esc(alt.line)} · ${rate(5)} ${rate(10)}</small>`;
 }
 
 export const QUEEN_CROWN = '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="19" height="19"><g fill="#e2e8f0" stroke="#8995ab" stroke-width="1.1" stroke-linejoin="round"><path d="M3 7q3 6 5 2l4-6 4 6q2 4 5-2l-2.5 10h-13z"/><rect x="5" y="18" width="14" height="3" rx="1.5"/><circle cx="3" cy="7" r="1.6"/><circle cx="12" cy="3" r="1.6"/><circle cx="21" cy="7" r="1.6"/></g><path fill="#7c3aed" d="m12 9 2.6 3.2-2.6 3.2-2.6-3.2z"/></svg>';

@@ -8195,3 +8195,8 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
 
 /* End Props player photos 1.3× */
 
+
+/* Beginner, desktop only: compact cards. Their three stats and the target sentence are in Player Details. */
+@media (min-width: 761px) {
+  html body .cks-root .cks-bcard > .cks-bcard-stats, html body .cks-root .cks-bcard .cks-bcard-target-plain { display: none !important; }
+}
