@@ -853,6 +853,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     paintWelcome();
     loadWelcomeLimit();
   }
+  function closeWelcomePopup() {
+    markWelcomeSeen(welcomeStore());
+    welcomeOpen = false;
+    welcomeStep = 1;
+    welcomePopupEl.innerHTML = '';
+  }
   // Yearly members can start higher. Update the limit in place so nothing typed is lost.
   function loadWelcomeLimit() {
     apiJson('account/welcome-setup').then(r => {
@@ -862,12 +868,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       input.closest('label').firstChild.textContent = `Starting play Coins (100 to ${max.toLocaleString('en-US')})`;
       welcomeRefresh();
     }).catch(() => {});
-  }
-  function closeWelcomePopup() {
-    markWelcomeSeen(welcomeStore());
-    welcomeOpen = false;
-    welcomeStep = 1;
-    welcomePopupEl.innerHTML = '';
   }
   const welcomeInputs = () => ({
     coins: welcomePopupEl.querySelector('[data-wp-coins]')?.value,
