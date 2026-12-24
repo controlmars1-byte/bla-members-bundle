@@ -29,6 +29,7 @@ function render(payload, signed = true) {
     requests.push([url, options?.method ?? "GET"]);
     return Promise.resolve(json(data.get(url) || {}, data.has(url) && (signed || !["/api/ladder/follow", "/api/ladder/personal", "/api/session"].includes(url))));
   };
+  vm.runInNewContext(readFileSync(new URL("../site/gemini/day7-reference.js", import.meta.url), "utf8"), { window });
   vm.runInNewContext(code, { document, window, fetch: get, Event, localStorage: { getItem: () => "" } });
   return { window, days, nodes, requests, follow, signed, data };
 }
@@ -47,7 +48,7 @@ test("Challenge Center shows only an exact verified Day 6 box-score HIT and a se
   assert.match(day6, /Official box score only. No Coins settled./);
   assert.match(day6, /20261222_DETOKC_book\.pdf/);
   assert.doesNotMatch(day6, /data-outcome="PENDING"|<button|data-slip/);
-  assert.match(day7, /data-outcome="PENDING"/);
+  assert.match(day7, /data-outcome="REFERENCE"/);
   assert.match(day7, /Luka Dončić · Over 24\.5 \(25\+\) · Points/);
   assert.match(day7, /Austin Reaves · Over 17\.5 \(18\+\) · Points/);
   assert.match(day7, /DEN @ LAL · 1\.15 · DraftKings/);
@@ -101,7 +102,7 @@ test("a look-alike box-score marker in API data cannot override the result or su
   assert.equal(r.nodes.has("tiffany-verified-box-score"), false);
 });
 
-test("once Level 6 is settled it shows a real HIT, and the published Level 7 card stays up", async () => {
+test("once Level 6 is settled it shows a real HIT, and the published Level 7 reference shows its box score", async () => {
   const official = immutable(ckOfficialLadderView());
   assert.equal(official.level, 7);
   const r = render(official);
@@ -111,7 +112,7 @@ test("once Level 6 is settled it shows a real HIT, and the published Level 7 car
   assert.match(day6, /data-outcome="HIT"/);
   assert.doesNotMatch(r.days.innerHTML, /No Coins settled/);
   assert.equal(r.nodes.has("tiffany-verified-box-score"), false);
-  assert.match(day7, /data-outcome="PENDING"/);
+  assert.match(day7, /data-outcome="REFERENCE"/);
   assert.match(day7, /Luka Dončić/);
   const recorded = structuredClone(ckOfficialLadderView());
   recorded.days.push({ day: 7, date: "2026-12-24", outcome: "PENDING", publishToMembers: true, legs: [{ player: "Someone Else", market: "Points", line: "8+" }] });

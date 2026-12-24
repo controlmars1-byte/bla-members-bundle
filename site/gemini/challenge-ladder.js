@@ -133,47 +133,9 @@
         leg.market !== "Points" || leg.line !== "Over 29.5" || leg.odds !== 1.9) return null;
     return row;
   }
-  const publishedLevelSevenCard = Object.freeze({
-    day: 7,
-    date: "2026-12-24",
-    game: "DEN @ LAL",
-    outcome: "PENDING",
-    result: "PENDING",
-    statResult: null,
-    pendingSlot: true,
-    placeholder: false,
-    publishToMembers: true,
-    trackingOnly: true,
-    odds: null,
-    legs: Object.freeze([
-      Object.freeze({
-        player: "Luka Dončić",
-        market: "Points",
-        line: "Over 24.5 (25+)",
-        game: "DEN @ LAL",
-        odds: 1.15,
-        book: "DraftKings (-660 · ~29.0% off 34.5)",
-      }),
-      Object.freeze({
-        player: "Austin Reaves",
-        market: "Points",
-        line: "Over 17.5 (18+)",
-        game: "DEN @ LAL",
-        odds: 1.24,
-        book: "DraftKings (-411 · ~25.5% off 23.5)",
-      }),
-    ]),
-    labels: Object.freeze([
-      "Luka Dončić Over 24.5 Points (25+)",
-      "Austin Reaves Over 17.5 Points (18+)",
-    ]),
-    note: "Virtual Play Coins challenge · ESPN event 401910184 (DEN @ LAL). Combined SGM quote unavailable from public feed (correlated single-leg DraftKings prices shown for reference only, never multiplied). Play Coins have no cash value; no real wager placed.",
-  });
-  function awaitingDaySeven(p) {
-    if (p.locked || p.source !== "Ai_Tiffany" || p.level !== 7 || p.done !== 6 || !Array.isArray(p.days)) return false;
-    const six = p.days.find((day) => day?.day === 6);
-    return six?.date === "2026-12-23" && outcomeOf(six) === "HIT" && !p.days.some((day) => day?.day === 7);
-  }
+  // The Day 7 picks this page published before the game, with the box score beside them. Display only.
+  const reference = window.CKDaySeven;
+  const daySevenRows = reference ? [reference.daySeven] : [];
   function tiffanyPropsCards(payload, verified) {
     const p = payload || {};
     let rows = [].concat(p.days || [], p.betHistory || [], p.resultedBets || [], p.lastThreeProps || [], p.pendingPicks || []);
@@ -181,12 +143,12 @@
       // Replace duplicates only in this local view; leave the underlying feeds intact.
       rows = [
         { ...verified, verifiedBoxScore: daySixBox },
-        publishedLevelSevenCard,
+        ...daySevenRows,
         ...rows.filter((row) => Number(row?.day) !== 6 && Number(row?.day) !== 7),
       ];
     }
-    // Level 6 is settled. Until Day 7 is recorded in the official ladder, keep showing its published card.
-    else if (awaitingDaySeven(p)) rows = [publishedLevelSevenCard, ...rows];
+    // Level 6 is settled. Until Day 7 is recorded in the official ladder, show the published reference.
+    else if (reference?.awaiting(p)) rows = [...daySevenRows, ...rows];
     const level = verified ? 7 : Math.max(1, Math.min(10, Number(p.level) || 1));
     return ladderDayCards(rows, level, "Tiffany AI");
   }
@@ -270,11 +232,12 @@
       const meta = [leg.game, leg.odds ? Number(leg.odds).toFixed(2) : null, leg.book, leg.availability].filter(Boolean).join(" · ");
       return `<div class="rounded-lg bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="${index + 1}">
         <div class="font-bold text-white">${esc(label || (card.labels || []).join(" + "))}</div>
-        <div class="text-[11px] text-emerald-200">${esc(meta)}</div>
+        <div class="text-[11px] text-emerald-200">${esc(meta)}</div>${card.reference ? `
+        <div class="text-[12px] font-bold ${leg.reached ? "text-emerald-300" : "text-rose-300"}" data-reference-leg="${leg.reached ? "HIT" : "MISS"}">${leg.reached ? "✓ Hit" : "✕ Miss"} · scored ${esc(leg.scored)}, needed ${esc(leg.need)}</div>` : ""}
       </div>`;
     }).join("");
     const verified = card.verifiedBoxScore === daySixBox;
-    const outcome = verified ? "HIT" : outcomeOf(card);
+    const outcome = verified ? "HIT" : card.reference ? "REFERENCE" : outcomeOf(card);
     const kind = (card.legs || []).length > 1 ? " · 2-leg parlay" : "";
     const title = card.placeholder ? `Day ${card.day}` : `Day ${card.day || "—"} · ${card.date ? fmtDate(card.date) : "Published"} · ${outcome}${kind}`;
     const stats = [
@@ -290,6 +253,10 @@
       <div class="mt-2 flex flex-col gap-1.5">${legs || (fallback ? `<div class="text-white">${esc(fallback)}</div>` : "")}</div>
       ${verified ? `<p class="text-emerald-300 font-bold mt-2" data-verified-box-score>${esc(daySixBox.text)}</p>
       <p class="text-sm mt-1">Official box score only. No Coins settled. <a class="underline" href="${esc(daySixBox.source)}" target="_blank" rel="noopener noreferrer">NBA final box score</a></p>` : ""}
+      ${card.reference ? `<p class="text-rose-200 font-bold mt-2" data-reference-summary>${esc(card.summary)}</p>
+      <p class="text-[12px] text-white mt-1">${esc(card.final)}</p>
+      <p class="text-[12px] text-amber-200 mt-1" data-reference-status>${esc(card.status)}</p>
+      <p class="text-[12px] mt-1">${card.sources.map((s) => `<a class="underline" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)}</a>`).join(" · ")}</p>` : ""}
       ${card.note && card.note !== fallback ? `<p class="text-[11px] text-white mt-2">${esc(card.note)}</p>` : ""}
     </div>`;
   }
@@ -307,16 +274,16 @@
   }
   function compactCardHtml(card, open) {
     const verified = card.verifiedBoxScore === daySixBox;
-    const raw = verified ? "HIT" : outcomeOf(card), shown = raw === "LOST" ? "MISS" : raw, status = card.placeholder ? "" : shown.toLowerCase();
+    const raw = verified ? "HIT" : card.reference ? "REFERENCE" : outcomeOf(card), shown = raw === "LOST" ? "MISS" : raw, status = card.placeholder ? "" : shown.toLowerCase();
     const name = card.heading || `${card.memberPick ? "Level" : "Day"} ${card.day || "—"}`;
     const waiting = card.placeholder ? String(card.note || "").split(": ").pop() : "";
     const legs = (card.legs || []).length ? card.legs : waiting ? [] : [{ player: (card.labels || []).join(" + ") || "Details unavailable" }];
-    const rows = legs.map((leg) => `<span class="lp-row"><b>${esc(leg.market ? shortName(leg.player) : leg.player)}</b><span>${esc([/^yes$/i.test(leg.line) ? "" : leg.line, compactMarkets[String(leg.market || "").toLowerCase()] || leg.market].filter(Boolean).join(" "))}</span></span>`).join("");
+    const rows = legs.map((leg) => card.reference ? `<span class="lp-row"><b>${esc(shortName(leg.player))}</b><span class="${leg.reached ? "" : "lp-missed"}">${leg.reached ? "✓" : "✕"} ${esc(leg.scored)} of ${esc(leg.need)}+ PTS</span></span>` : `<span class="lp-row"><b>${esc(leg.market ? shortName(leg.player) : leg.player)}</b><span>${esc([/^yes$/i.test(leg.line) ? "" : leg.line, compactMarkets[String(leg.market || "").toLowerCase()] || leg.market].filter(Boolean).join(" "))}</span></span>`).join("");
     const price = card.odds ? `Odds ${Number(card.odds).toFixed(2)}` : waiting ? "" : "Odds unavailable";
-    const badge = status ? `<img class="lp-badge" src="/art/ladder-props/${esc(status)}.webp" alt="${esc(shown)}">` : `<span class="lp-wait">${esc(waiting)}</span>`;
+    const badge = card.reference ? `<span class="lp-wait lp-missed">Target missed</span>` : status ? `<img class="lp-badge" src="/art/ladder-props/${esc(status)}.webp" alt="${esc(shown)}">` : `<span class="lp-wait">${esc(waiting)}</span>`;
     const face = `<span class="lp-top"><span class="lp-day">${esc(name)}${card.date ? ` <small>${esc(compactDate(card.date))}</small>` : ""}</span>${badge}</span>
         <span class="lp-rows">${rows || `<span class="lp-none">${esc(waiting === "Upcoming" ? "Not published yet" : waiting === "Unavailable" ? "Record unavailable" : "Next pick not published yet")}</span>`}</span>
-        <span class="lp-meta"><span>${esc(card.game || "")}</span><span>${esc(price)}${verified ? " · box score only" : ""}</span></span>`;
+        <span class="lp-meta"><span>${esc(card.game || "")}</span><span>${esc(card.reference ? "Reference only" : price)}${verified ? " · box score only" : ""}</span></span>`;
     // An unpublished day has nothing to open. It keeps the same marker so days stay addressable.
     if (card.placeholder) return `<div class="lp-card is-empty" data-ladder-day="${esc(card.day || "")}" data-outcome="${esc(raw)}"><div class="lp-face">${face}</div></div>`;
     const key = `${name}|${card.date || ""}|${legs.map((l) => l.player).join()}`;

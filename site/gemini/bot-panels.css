@@ -36,3 +36,5 @@
   .bp .panel { border-width: 15px; border-image-width: 36px; padding: 10px 6px 12px; } .bp .face { width: 58px; height: 58px; } .bp .panel h2 img { height: 38px; }
   .bp .follow .chip { flex: 1 1 calc(50% - 8px); }
 }
+.bp .is-reference { --c: #ff6b77; border-style: dashed; } .bp .is-reference .leg { display: block; font-size: .88rem; font-weight: 600; } .bp .is-reference .hit { color: #6ff0a2; } .bp .is-reference .miss, .bp .is-reference .why { color: #ffa3ab; }
+.bp .is-reference .why { margin: 6px 0; font-weight: 700; } .bp .is-reference a { color: inherit; text-decoration: underline; }
