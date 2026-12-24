@@ -56,7 +56,7 @@ async function measure(page){
     const a=document.querySelector('.cks-avatar'),i=a.querySelector('img'),c=a.querySelector('.cks-avatar-star-crown'),name=document.querySelector('.identity'),b=document.querySelector('.cks-king-badge'),m=document.querySelector('.cks-qualified-king-mural');
     const box=e=>e?.getBoundingClientRect().toJSON();
     const ac=getComputedStyle(a),ic=getComputedStyle(i);
-    return {avatar:box(a),image:box(i),name:box(name),badge:box(b),mural:box(m),fit:ic.objectFit,position:ic.objectPosition,bg:ac.backgroundColor,radius:ac.borderTopLeftRadius,clip:ic.clipPath,filter:ic.filter,src:i.getAttribute('src'),crown:c?getComputedStyle(c).display:null,body:document.documentElement.scrollWidth, viewport:innerWidth};
+    return {layoutWidth:parseFloat(ac.width),layoutHeight:parseFloat(ac.height),avatar:box(a),image:box(i),name:box(name),badge:box(b),mural:box(m),fit:ic.objectFit,position:ic.objectPosition,bg:ac.backgroundColor,radius:ac.borderTopLeftRadius,clip:ic.clipPath,filter:ic.filter,src:i.getAttribute('src'),crown:c?getComputedStyle(c).display:null,body:document.documentElement.scrollWidth, viewport:innerWidth};
   });
 }
 const approx=(n,w,msg)=>assert.ok(Math.abs(n-w)<=0.6,msg+' got '+n+' want '+w);
@@ -75,7 +75,14 @@ test('real board.css cascade: 30% full-frame growth all relevant phone/desktop c
     const tag=[width,surface,native?'native':'meshy',kind].join('/');
     await page.setViewportSize({width,height:940});
     await page.setContent(content(surface,native,kind));
-    const set=async style=>page.evaluate(s=>{document.getElementById('board-css').textContent=s},style);
+    const set=async style=>page.evaluate(async s=>{
+      document.getElementById('board-css').textContent=s;
+      // The existing 0.2s mobile drawer entrance scales the entire sheet from .98 to 1.
+      // Wait for finite animations to settle before testing painted client bounds.
+      document.body.getBoundingClientRect();
+      await Promise.all(document.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{})));
+      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+    },style);
     await set(before);await page.locator('.cks-avatar .cks-avatar-img').evaluate(img=>img.decode());const old=await measure(page);
     assert.ok(old.avatar.width>0&&old.avatar.height>0,'visible fixture '+tag);
     await set(css);const v=await measure(page);
@@ -83,8 +90,10 @@ test('real board.css cascade: 30% full-frame growth all relevant phone/desktop c
       approx(v.avatar.width,old.avatar.width,tag+' outside scope width');approx(v.avatar.height,old.avatar.height,tag+' outside scope height');
       assert.equal(v.fit,old.fit);assert.equal(v.crown,old.crown);continue;
     }
-    approx(v.avatar.width,old.avatar.width*1.3,tag+' width');
-    approx(v.avatar.height,old.avatar.height*1.3,tag+' height');
+    approx(v.layoutWidth,old.layoutWidth*1.3,tag+' computed width');
+    approx(v.layoutHeight,old.layoutHeight*1.3,tag+' computed height');
+    approx(v.avatar.width,old.avatar.width*1.3,tag+' stable painted width');
+    approx(v.avatar.height,old.avatar.height*1.3,tag+' stable painted height');
     assert.equal(v.fit,'contain',tag);assert.match(v.position,/50% 50%|center/,tag);
     assert.equal(v.src,old.src,tag);assert.equal(v.bg,old.bg,tag);assert.equal(v.radius,old.radius,tag);assert.equal(v.clip,old.clip,tag);assert.equal(v.filter,old.filter,tag);
     if(kind!=='normal')assert.equal(v.crown,'none',tag);
