@@ -1,4 +1,4 @@
-// Rocket Ladder level unlock cards transferred from the old Launch Pad NFT prize vault.
+// Ladder Challenge level unlock cards transferred from the old Launch Pad NFT prize vault.
 // Run: node --test tests/ladder-level-cards.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -69,7 +69,7 @@ async function signup(origin, email, displayName) {
   return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 }
 
-test("all 10 transferred Rocket Ladder level cards exist with original NFT prize data", () => {
+test("all 10 transferred Ladder Challenge level cards exist with original NFT prize data", () => {
   assert.equal(CK_ROCKET_LEVEL_CARDS.length, 10);
   assert.deepEqual(CK_ROCKET_LEVEL_CARDS.map((card) => card.level), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.deepEqual(CK_ROCKET_LEVEL_CARDS.map((card) => card.name), [

@@ -235,3 +235,11 @@
 @media (min-width: 900px) {
   .ck-setup-card { width: 372px; }
 }
+
+/* Log Out, on the profile page only. */
+.ck-profile-logout { margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(52, 211, 153, 0.18); }
+.ck-profile-logout button { width: 100%; min-height: 48px; border: 1px solid #ff8f95; border-radius: 12px; background: transparent; color: #ffc4c8; font: inherit; font-weight: 800; cursor: pointer; }
+.ck-profile-logout button:hover { background: rgba(255, 100, 104, 0.12); }
+.ck-profile-logout button:focus-visible { outline: 2px solid #ffc4c8; outline-offset: 3px; }
+.ck-profile-logout button:disabled { opacity: 0.6; cursor: default; }
+.ck-profile-logout p { margin: 10px 0 0; color: #ffc4c8; font-size: 14px; }

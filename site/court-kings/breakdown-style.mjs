@@ -2,7 +2,7 @@
 export function breakdownScorePresentation(score) {
   if (!Number.isFinite(score)) return { fill: 0, label: '—', tone: 'unknown', value: null };
   const value = Math.max(0, Math.min(100, score));
-  return { fill: value, label: value.toFixed(1), tone: value >= 65 ? 'green' : value >= 50 ? 'orange' : 'red', value };
+  return { fill: value, label: value.toFixed(1), tone: value > 60 ? 'green' : value >= 50 ? 'orange' : 'red', value };
 }
 
 // Use the scorer's signed contributions and availability, not the displayed rank.

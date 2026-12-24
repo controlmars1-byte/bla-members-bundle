@@ -128,7 +128,7 @@
       <td class="py-3 px-3 sm:px-6 font-black ${rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${medal(rank)}</td>
       <td class="py-3 px-3 sm:px-6"><div class="flex items-center gap-2 sm:gap-3">${avatar(row)}<span class="font-bold text-white">${safeText(row.name)}</span>${copyButton(row)}</div></td>
       <td class="py-3 px-3 sm:px-6 text-slate-200 font-semibold">Level ${row.level} — ${tier}${completionBadge(row)}</td>
-      <td class="py-3 px-3 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${Number(row.coins || 0).toLocaleString("en-US")}</td>
+      <td class="py-3 px-3 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${wholeCoins(row.coins)}</td>
     </tr>`;
   }
   function proRowHtml(row, rank) {
@@ -137,8 +137,15 @@
       <td class="py-3 px-4 sm:px-6"><div class="flex items-center gap-3">${avatar(row)}<span class="font-bold text-white">${safeText(row.name)}</span>${copyButton(row)}</div></td>
       <td class="py-3 px-4 sm:px-6 font-bold text-white tabular-nums">${Number(row.units || 0).toFixed(1)} U</td>
       <td class="py-3 px-4 sm:px-6 font-semibold text-amber-300 tabular-nums">${row.strike == null ? "—" : row.strike + "%"}</td>
-      <td class="py-3 px-4 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${Number(row.coins || 0).toLocaleString("en-US")}</td>
+      <td class="py-3 px-4 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${wholeCoins(row.coins)}</td>
     </tr>`;
+  }
+
+  // Whole Play Coins on screen; the exact balance is in the hover text. Ranking still uses the exact number.
+  function wholeCoins(value) {
+    const n = Number(value) || 0;
+    const exact = n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    return `<span title="${exact} Play Coins">${Math.round(n).toLocaleString("en-US")}</span>`;
   }
 
   // The full Leaderboard page: real members only, ranks 1 to 50, never a made-up name or balance.
@@ -152,7 +159,7 @@
       const rank = i + 1, row = rows[i];
       const line = rank === 21 ? `<tr class="lbg-line"><td colspan="${cols}">Top 20 · Scroll for 21–50</td></tr>` : "";
       if (!row) return `${line}<tr class="is-open"><td>${fullRank(rank)}</td><td>Open spot</td>${`<td>${dash}</td>`.repeat(cols - 2)}</tr>`;
-      const coins = row.coinsKnown ? Number(row.coins).toLocaleString("en-US") : dash;
+      const coins = row.coinsKnown ? wholeCoins(row.coins) : dash;
       const middle = kind === "pro"
         ? `<td>${Number(row.units || 0).toFixed(1)} U</td><td>${row.strike == null ? dash : row.strike + "%"}</td>`
         : `<td>Level ${row.level} — ${TIERS[row.level - 1] || "Rookie"}${completionBadge(row)}</td>`;

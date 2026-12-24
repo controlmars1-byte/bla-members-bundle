@@ -32,7 +32,9 @@ function stableTieBreak(a, b) {
   return String(a?.id || a?.snapshotKey || '').localeCompare(String(b?.id || b?.snapshotKey || ''));
 }
 
-export const TOP_PROP_MIN_SCORE = 60;
+export const TOP_PROP_MIN_SCORE = 60; // the score must be over this
+// Saved with each new frozen result. Entries without it were frozen under the earlier Elite rule.
+export const ELITE_RULE_VERSION = 'two-greens-over-60-2026-12-25';
 export const TOP_PROP_MIN_L5_PCT = 70;
 
 /**
@@ -115,16 +117,11 @@ export function evaluateLast5Form(row, { stale = false } = {}) {
 }
 
 /**
- * Evaluates whether a scored & ranked Court Kings prop qualifies as a ♛ Top Prop:
- *   2 Green Stats + High Score (60+) + Last 5 Hit Rate (70%+) = Top Prop
- *
- * Rules:
- * - Points-based markets (PTS, PR, PA, PRA, 3PM, FGM, including alternate lines):
- *   require green Matchup AND green Shot Zones (2 green stats) + Score >= 60 + Last 5 >= 70%.
- * - All other markets (REB, AST, RA, STL, BLK, including alternate lines):
- *   require green Matchup AND green Rank (2 green stats) + Score >= 60 + Last 5 >= 70%. Shot Zones are NOT required.
- * - Missing or stale evidence never counts as green or in-form.
- * - Pace is NOT required.
+ * Elite Props (owner rule, 25 Dec 2026): any two greens out of Matchup, Shot Zones and Pace, plus a score over 60.
+ * - Shot Zones only exist for points-based markets, so other markets need green Matchup and green Pace.
+ * - Rank comes from pace, so it is recorded but never counted as a second green.
+ * - Last 5 is recorded for display and is no longer a requirement.
+ * - Missing or stale evidence never counts as green.
  */
 export function evaluateTopGroupQualification(row, { includePace = true, slateStale = false } = {}) {
   if (!row || typeof row !== 'object') {
@@ -182,7 +179,6 @@ export function evaluateTopGroupQualification(row, { includePace = true, slateSt
       row.rankDelta > 0
   );
 
-  // Recorded for display transparency only; never required for qualification
   const paceGreen = Boolean(
     !paceStale &&
       b.paceAvailable === true &&
@@ -190,23 +186,23 @@ export function evaluateTopGroupQualification(row, { includePace = true, slateSt
       b.pacePts > 0.05
   );
 
-  // High Score requirement: 60+
+  // Score requirement: over 60
   const scoreVal = typeof row.rawScore === 'number' && Number.isFinite(row.rawScore)
     ? row.rawScore
     : Number(row.score);
-  const scoreHigh = Boolean(!rowStale && Number.isFinite(scoreVal) && scoreVal >= TOP_PROP_MIN_SCORE);
+  const scoreHigh = Boolean(!rowStale && Number.isFinite(scoreVal) && scoreVal > TOP_PROP_MIN_SCORE);
 
-  // Last 5 in-form requirement: >= 70% hit rate over verified Last 5 appearances
+  // Last 5 is shown and saved, never required
   const l5 = evaluateLast5Form(row, { stale: rowStale });
   const l5InForm = Boolean(l5.inForm);
 
-  const twoGreenStats = pointsBased ? matchupGreen && shotZonesGreen : matchupGreen && rankGreen;
-  const qualifies = twoGreenStats && scoreHigh && l5InForm;
+  const greens = [matchupGreen, pointsBased && shotZonesGreen, includePace !== false && paceGreen].filter(Boolean).length;
+  const qualifies = greens >= 2 && scoreHigh;
   const passedChecks = [];
   if (matchupGreen) passedChecks.push('Green Matchup');
   if (pointsBased && shotZonesGreen) passedChecks.push('Green Shot Zones');
-  if (!pointsBased && rankGreen) passedChecks.push('Green Rank');
-  if (scoreHigh) passedChecks.push('Score 60+');
+  if (includePace !== false && paceGreen) passedChecks.push('Green Pace');
+  if (scoreHigh) passedChecks.push('Score over 60');
   if (l5InForm) {
     passedChecks.push(
       typeof l5.hits === 'number' && typeof l5.decisions === 'number' && l5.decisions > 0
@@ -475,6 +471,7 @@ export function freezePregameQualifyingProps({
       originalScore: row.score,
       originalRawScore: row.rawScore,
       ruleFamily: qual.ruleFamily,
+      eliteRule: ELITE_RULE_VERSION,
       passedChecks: qual.passedChecks,
       signalsEvaluated,
       signals,

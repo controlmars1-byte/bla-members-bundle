@@ -224,21 +224,20 @@ try {
       await page.getByTestId('settings-tab-tools').click();
       await page.getByTestId('lolnba-nav').waitFor();
       assert.equal(await page.getByTestId('lolnba-nav').count(),1);
-      await page.getByTestId('settings-tab-display').click();
-      assert.equal(await page.getByTestId('settings-tv-mode').count(),1);
-      assert.equal(await page.getByTestId('settings-my-tracker').count(),1);
       assert.equal(await page.getByTestId('currency-select').count(),1);
-      await page.getByTestId('settings-theme-engine').getByRole('radio',{name:'Classic Styles',exact:true}).click();
-      const styles=page.getByTestId('settings-styles');
-      await styles.getByRole('radio',{name:'Neon',exact:true}).click();
-      await page.waitForFunction(()=>document.documentElement.dataset.mbStyle==='n');
-      await page.reload({waitUntil:'domcontentloaded'});
-      await page.waitForFunction(()=>document.querySelector('.mb-top') && document.documentElement.dataset.mbStyle==='n');
-      await navigation.getByRole('button',{name:'Settings',exact:true}).click();
-      await styles.getByRole('radio',{name:profile.isMobile?'Glass':'Pro',exact:true}).click();
-      await page.waitForFunction(style=>document.documentElement.dataset.mbStyle===style,profile.isMobile?'d':'c');
-      await styles.getByRole('radio',{name:'Arena',exact:true}).click();
-      await page.waitForFunction(()=>document.documentElement.dataset.mbStyle==='f');
+      assert.equal(await page.getByRole('tab',{name:'Display & Viewing'}).count(),0);
+      assert.equal(await page.locator('[data-testid="settings-hub"] :is([data-testid="settings-tv-mode"],[data-testid="settings-my-tracker"])').count(),0);
+      await page.getByTestId('settings-bot-ai-tabs').getByRole('tab',{name:'Bot Setup',exact:true}).click();
+      assert.equal(await page.getByTestId('settings-tv-mode').getAttribute('href'),'/live?tv=1&layout=5&style=f#/live?tv=1');
+      assert.equal(await page.getByTestId('settings-my-tracker').count(),1);
+      await page.getByRole('heading',{name:'Seven-Step Bot Setup',exact:true}).waitFor();
+      await page.getByTestId('ckai-tab-alerts').click();
+      await page.getByTestId('ckai-notifications-panel').waitFor();
+      // An old saved style, or one in the address, no longer changes the member site and is not erased.
+      await page.evaluate(()=>{localStorage.setItem('npb.mb.style','n');localStorage.setItem('npb.ck.theme','legacy');localStorage.setItem('npb.mb.palette','blue');localStorage.setItem('npb.tv.style','c')});
+      await page.goto(origin+'/dashboard?style=c&palette=blue#/?member=court-kings',{waitUntil:'domcontentloaded'});
+      await navigation.getByRole('button',{name:'Settings',exact:true}).waitFor();
+      assert.deepEqual(await page.evaluate(()=>{const d=document.documentElement;return [d.dataset.mbStyle,d.dataset.mbPalette,d.dataset.ckTheme??null,localStorage.getItem('npb.mb.style'),localStorage.getItem('npb.tv.style')]}),['g','gold',null,'n','c']);
       if(profile.isMobile){
         await page.goto(origin+'/live?tv=1&layout=5&style=f#/live?tv=1',{waitUntil:'domcontentloaded'});
         await navigation.getByRole('button',{name:'Settings',exact:true}).waitFor();

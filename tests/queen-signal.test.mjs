@@ -30,7 +30,7 @@ test('Rebound top 30, Steal top 10, Block top 15 inside the rebound top 30, all 
   const players=Array.from({length:60},(_,i)=>stat(i+1,{GP:10+i,REB:(12-i*.1)*(10+i),STL:(3-i*.02)*(10+i),BLK:(3-i*.02)*(10+i)}));
   const pick=(market,n,change={})=>selectStatLeaderSignal([row(market,{nbaStats:{nbaPlayerId:n,seasonMpg:28},...change})],players,{},{reb:'REB',stl:'STL',blk:'BLK'}[market]).length;
   assert.deepEqual([pick('reb',1),pick('reb',30),pick('reb',31)],[1,1,0]);
-  assert.equal(pick('reb',1,{nbaStats:{nbaPlayerId:1,seasonMpg:27.9}}),0);assert.equal(pick('reb',1,{l5HitPct:60}),0);
+  assert.equal(pick('reb',1,{nbaStats:{nbaPlayerId:1,seasonMpg:27.9}}),0);assert.equal(pick('reb',1,{rawScore:60}),0);assert.equal(pick('reb',1,{l5HitPct:20}),1);
   assert.deepEqual([pick('stl',1),pick('stl',10),pick('stl',11)],[1,1,0]);
   assert.deepEqual([pick('blk',1),pick('blk',15),pick('blk',16)],[1,1,0]);
   const weak=players.map(p=>p.id===3?{...p,REB:0}:p);
@@ -56,7 +56,9 @@ test('the shared Elite test still decides',()=>{
     const r=row('pts',change);
     assert.equal(queenPicks([r],opts).length===1,evaluateTopGroupQualification(r).qualifies,JSON.stringify(change));
   }
-  assert.equal(queenPicks([row('reb',{rankDelta:0})],opts).length,0,'rebounds need green rank, as Elite does');
+  const red={...row().breakdown,pacePts:-1};
+  assert.equal(queenPicks([row('reb',{breakdown:red})],opts).length,0,'rebounds have no shot zones, so they need green matchup and green pace');
+  assert.equal(queenPicks([row('pts',{breakdown:red})],opts).length,1,'points can use matchup and shot zones');
 });
 test('no real priced alt quote means not in Queen and no label: never an estimate',()=>{
   for(const queenAltLine of [null,undefined,alt(null),alt(19.5),alt(25.5),alt(13.5,{decimalOdds:null}),alt(13.5,{decimalOdds:1}),alt(13.5,{stale:true})]){
