@@ -50,7 +50,7 @@ test('panels are read-only, carry no mockup numbers, and replace the old canned 
   assert.doesNotMatch(read('site/gemini/bot.js'), /Dyson Daniels|CANONICAL/, 'an old pick is never shown as pending');
   const used = new Set([...(html + src + read('site/gemini/bot-panels.css')).matchAll(/\/art\/bot\/([\w-]+\.(?:webp|png))/g)].map(m => m[1]));
   for (const f of used) assert.ok(existsSync(new URL(`../site/art/bot/${f}`, import.meta.url)), f);
-  for (const keep of ['member-alert-list', 'follow-bet-panel', 'tiffany-level-cards', 'rocket-active-climbers', 'bot-rocket-lb', 'member-drawer', 'tiffany-parlay']) assert.match(html, new RegExp(`id="${keep}"`), `${keep} still works below the panels`);
+  for (const keep of ['member-alert-list', 'follow-bet-panel', 'tiffany-level-cards', 'rocket-active-climbers', 'bot-rocket-lb', 'member-drawer', 'member-alerts']) assert.match(html, new RegExp(`id="${keep}"`), `${keep} still works below the panels`);
 });
 
 const exe = process.env.CHROME_BIN || undefined;

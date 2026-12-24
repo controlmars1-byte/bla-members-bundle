@@ -127,9 +127,9 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.match(body, /data-box="ai-tiffany"/);
     assert.doesNotMatch(body, /data-box="your-bot"/);
     assert.match(body, /href="\/leaderboard"/);
-    assert.match(body, /Rocket Ladder Level 7/);
+    assert.doesNotMatch(body, /Current AI Level|id="tiffany-level"/);
     assert.doesNotMatch(body, /Last 3 Ladder Props/);
-    assert.match(body, /Two-Leg Parlay Unit Bet/);
+    assert.doesNotMatch(body, /Two-Leg Parlay Unit Bet/);
     assert.match(body, /Rocket Ladder Leaderboard/);
     assert.match(body, /Active Climbers/);
     assert.match(body, /Top 10 All-Time Finishers/);
