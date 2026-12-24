@@ -49,7 +49,7 @@ let chromium;
 try {({chromium}=require('playwright'))} catch(e) {if(process.env.CI||e.code!=='MODULE_NOT_FOUND')throw e}
 test('real renderer on phone/desktop serves the full Jokić export, hides only the photograph crown, preserves fallback on wrong ID', {skip:!chromium&&'Playwright required in CI',timeout:120000}, async t=>{
   const site=fileURLToPath(new URL('../site/',import.meta.url));
-  const fixture=`<!doctype html><html class="ck-auth-on"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/court-kings/board.css"><main class="cks-root" id="root"></main><script type="module">
+  const fixture=`<!doctype html><html class="ck-auth-on"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/court-kings/board.css"><main class="cks-root" id="root"></main><script type="module">
 import {renderPlayerAvatar} from '/court-kings/board.js';
 const row=${JSON.stringify(jokic)};
 const choices=${JSON.stringify(surfaces)};
@@ -64,7 +64,7 @@ for(const i of document.images)i.loading='eager';
   const server=createServer(async(req,res)=>{
     try{
       const path=new URL(req.url,'http://127.0.0.1').pathname;
-      if(path==='/fixture'){res.writeHead(200,{'Content-Type':'text/html'});return res.end(fixture)}
+      if(path==='/fixture'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fixture)}
       const file=resolve(site,'.'+path);
       if(!file.startsWith(site.endsWith(sep)?site:site+sep))throw Error('outside site');
       let data=await readFile(file);
@@ -89,6 +89,7 @@ for(const i of document.images)i.loading='eager';
     page.on('response',r=>{if(r.request().resourceType()==='image')imageRequests.push({url:r.url(),status:r.status(),type:r.headers()['content-type']})});
     page.on('requestfailed',r=>{if(r.resourceType()==='image')imageRequests.push({url:r.url(),failure:r.failure()?.errorText})});
     await page.goto(origin+'/fixture');
+    assert.equal(await page.evaluate(()=>document.characterSet),'UTF-8','fixture matches production charset');
     await page.waitForFunction(()=>document.querySelectorAll('#root img.cks-avatar-img').length===8);
     await page.evaluate(()=>{for(const img of document.querySelectorAll('#root img.cks-avatar-img'))img.loading='eager'});
     await page.waitForFunction(()=>[...document.querySelectorAll('#root img.cks-avatar-img')].every(img=>img.complete));
