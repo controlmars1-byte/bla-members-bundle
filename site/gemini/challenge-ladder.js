@@ -166,57 +166,15 @@
     badge.textContent = "Tiffany verified results: Level 7 · 6/10 complete. Results only; no Coins settled.";
   }
 
-  const daysTabs = document.querySelectorAll("[data-days-source]");
   let lastOfficial = null;
-  let daysSource = "tiffany";
-  let daysPaint = 0;
-  try { daysSource = localStorage.getItem("ck.ladder.daysSource") === "member" ? "member" : "tiffany"; } catch (_) {}
   async function paintDaysBox(official) {
     if (official) lastOfficial = official;
     const off = lastOfficial;
     const verified = verifiedDaySix(off);
     paintVerifiedHud(verified);
-    for (const tab of daysTabs) tab.setAttribute("aria-pressed", String(tab.dataset.daysSource === daysSource));
-    const turn = ++daysPaint;
-    if (daysSource === "member") {
-      const mine = await ownAcceptedPicks();
-      if (turn !== daysPaint) return; // Another tab or refresh was chosen while this loaded.
-      renderCards(lastThreeEl, mine.cards, mine.empty);
-      if (lastThreeEl && mine.note) lastThreeEl.innerHTML += `<p class="lp-note">${esc(mine.note)}</p>`;
-      return;
-    }
     if (off?.locked) renderCards(lastThreeEl, [], "Sign in to see Tiffany's published Ladder picks.");
     else if (off) renderCards(lastThreeEl, tiffanyPropsCards(off, verified), "No published Ladder picks yet.");
   }
-  // Only the signed-in member's own records: their Ladder pick, and other members' open Ladder picks they accepted themselves.
-  // Neither answer names or exposes another member, and this never reads anyone else's history.
-  async function ownAcceptedPicks() {
-    const [own, alerts] = await Promise.all([json("/api/ladder/personal?mode=member-game"), json("/api/bot/alerts")]);
-    if (own.status === 401) return { cards: [], empty: "Sign in to see the Ladder picks you accepted." };
-    if (!own.ok) return { cards: [], empty: "Your accepted picks are unavailable right now. Refresh to try again." };
-    const pick = own.json.run && own.json.run.pick, cards = [];
-    if (pick) cards.push({ day: pick.level, date: pick.day, odds: pick.odds, outcome: pick.status, result: pick.status, memberPick: true,
-      legs: (pick.legs || []).map((l) => ({ player: l.player, market: l.market, line: `${l.side === "under" ? "Under" : "Over"} ${l.lineNum}`, odds: l.odds })), note: "Your accepted Ladder pick. Play Coins only." });
-    for (const a of (alerts.ok && alerts.json.alerts) || []) {
-      if (a.accepted !== true || !a.source || a.source === "tiffany_ai") continue;
-      const players = String(a.player || "").split(" + "), props = String(a.prop || "").split(" + "), lines = String(a.line || "").split(" + ");
-      cards.push({ day: null, heading: "Accepted pick", date: a.postedAt, odds: a.odds, outcome: "PENDING", result: "PENDING", memberPick: true,
-        legs: players.map((player, i) => ({ player, market: props[i] || "", line: (lines[i] || "").replace(/^./, (c) => c.toUpperCase()) })), note: "Another member's Ladder pick that you accepted for review. No bet was placed." });
-    }
-    return { cards, empty: "You have no accepted Ladder picks yet.", note: cards.length ? "The site keeps your latest Ladder pick only. Earlier history is unavailable." : "" };
-  }
-  for (const tab of daysTabs) tab.addEventListener("click", () => {
-    daysSource = tab.dataset.daysSource === "member" ? "member" : "tiffany";
-    try { localStorage.setItem("ck.ladder.daysSource", daysSource); } catch (_) {}
-    paintDaysBox();
-  });
-  for (const tab of daysTabs) tab.addEventListener("keydown", (e) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    e.preventDefault();
-    const other = [...daysTabs].find((t) => t !== tab);
-    if (other) { other.focus(); other.click(); }
-  });
-
   // Member history shows open picks plus the 30 newest finished ones in each section. Display only.
   function latestHistory(rows, max = 30) {
     const when = (c) => String(c.date || c.settledAt || c.at || "");
@@ -275,7 +233,7 @@
   function compactCardHtml(card, open) {
     const verified = card.verifiedBoxScore === daySixBox;
     const raw = verified ? "HIT" : card.reference ? "REFERENCE" : outcomeOf(card), shown = raw === "LOST" ? "MISS" : raw, status = card.placeholder ? "" : shown.toLowerCase();
-    const name = card.heading || `${card.memberPick ? "Level" : "Day"} ${card.day || "—"}`;
+    const name = `Day ${card.day || "—"}`;
     const waiting = card.placeholder ? String(card.note || "").split(": ").pop() : "";
     const legs = (card.legs || []).length ? card.legs : waiting ? [] : [{ player: (card.labels || []).join(" + ") || "Details unavailable" }];
     const rows = legs.map((leg) => card.reference ? `<span class="lp-row"><b>${esc(shortName(leg.player))}</b><span class="${leg.reached ? "" : "lp-missed"}">${leg.reached ? "✓" : "✕"} ${esc(leg.scored)} of ${esc(leg.need)}+ PTS</span></span>` : `<span class="lp-row"><b>${esc(leg.market ? shortName(leg.player) : leg.player)}</b><span>${esc([/^yes$/i.test(leg.line) ? "" : leg.line, compactMarkets[String(leg.market || "").toLowerCase()] || leg.market].filter(Boolean).join(" "))}</span></span>`).join("");

@@ -223,7 +223,7 @@ function getStore(_o) {
 // parameterised queries through the extended protocol, so values are never pasted into SQL.
 import { connect as blaNetConnect } from "node:net";
 import { connect as blaTlsConnect } from "node:tls";
-import { createHash as blaHash, createHmac as blaHmac, pbkdf2Sync as blaPbkdf2, randomBytes as blaRand, scrypt as blaScrypt, timingSafeEqual } from "node:crypto";
+import { createHash as blaHash, createHmac as blaHmac, pbkdf2Sync as blaPbkdf2, randomBytes as blaRand, randomInt as blaRandInt, scrypt as blaScrypt, timingSafeEqual } from "node:crypto";
 class BlaPg {
   constructor(url) {
     const u = new URL(url);
@@ -5056,6 +5056,7 @@ async function handle(req, deps) {
         name: ident.displayName,
         displayName: ident.displayName,
         avatar: ident.avatar,
+        starter: cleanPlayerDp((await kv2.get(K.profile(user.id)) || {}).starter),
         username: flags.username || ident.username,
         email: flags.email,
         profileSetupComplete: flags.profileSetupComplete,
@@ -5085,21 +5086,24 @@ async function handle(req, deps) {
       return deny(400, "Enter a display name.");
     }
     if (!displayName) return deny(400, "Enter a display name.");
-    const avatar = b && b.avatar != null ? ckNormAvatar(b.avatar) : ident.avatar;
+    const own = await kv2.get(K.profile(user.id)) || {};
+    const choice = b && b.avatar != null ? nextAvatar({ requested: b.avatar, current: ident.avatar, profile: own, normalize: ckNormAvatar }) : { avatar: ident.avatar };
+    if (choice.error) return deny(400, choice.error);
+    const avatar = choice.avatar || ident.avatar;
     const completeSetup = Boolean(b && b.completeSetup) || flags.profileSetupComplete;
     const rawId = String(user.id).replace(/^ck:/, "");
     const acct = ckUsers.get(rawId);
     if (acct) {
       acct.displayName = displayName;
-      acct.avatar = avatar;
+      acct.avatar = avatar.kind !== "upload" && (own.starterPending === true || own.starter) ? null : avatar;
       acct.profileSetupComplete = completeSetup;
       await ckSaveUser(acct);
     }
-    await ckWriteProfileRecord(kv2, user, {
+    await blaLocked(K.profile(user.id), () => ckWriteProfileRecord(kv2, user, {
       displayName,
-      avatar,
+      ...(own.starterPending === true && avatar.kind !== "upload" ? {} : { avatar }),
       profileSetupComplete: completeSetup,
-    });
+    }));
     return json2(200, {
       ok: true,
       name: displayName,
@@ -5184,7 +5188,7 @@ async function handle(req, deps) {
       if (!acct.profileSetupComplete) { acct.displayName = uname; acct.profileSetupComplete = true; }
       await ckSaveUser(acct);
     }
-    if (acct && acct.displayName === uname) await ckWriteProfileRecord(kv2, user, { displayName: uname, avatar: ckNormAvatar(acct.avatar), profileSetupComplete: true });
+    if (acct && acct.displayName === uname) await ckWriteProfileRecord(kv2, user, { displayName: uname, ...(acct.avatar ? { avatar: ckNormAvatar(acct.avatar) } : {}), profileSetupComplete: true });
     const next = { ...me, settings: { ...me.settings, startBankroll: coins, unitPct: pct / 100, maxStakePct: pct }, welcomeSetup: { done: true, at: Number(now) || Date.now(), coins, pct, username: uname } };
     await kv2.set(K.member(user.id), next);
     await ckOpenChosenCoins(kv2, user, next, now.toISOString());
@@ -6068,6 +6072,8 @@ function ckNormAvatar(v) {
     if (v.kind === "upload" && typeof v.dataUrl === "string" && /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(v.dataUrl) && v.dataUrl.length <= 120000) {
       return { kind: "upload", dataUrl: v.dataUrl };
     }
+    const player = cleanPlayerDp(v);
+    if (player) return player;
   }
   return { kind: "preset", id: "crown" };
 }
@@ -6077,6 +6083,26 @@ function ckPublicUser(u) {
 function ckUserFromPublicId(id) {
   const raw = String(id || "").replace(/^ck:/, "");
   return ckUsers.get(raw) || null;
+}
+// Gives a brand-new member their one random player head. Waits briefly at most; a slow or empty roster never holds up sign-in.
+async function ckEnsureStarter(kv2, publicId) {
+  const key = K.profile(publicId);
+  if ((await kv2.get(key) || {}).starterPending !== true) return;
+  const run = assignStarter({
+    id: publicId,
+    lock: (fn) => blaLocked(key, fn),
+    read: () => kv2.get(key),
+    write: (_, next) => kv2.set(key, next),
+    // Saved rankings and the roster in memory only: neither line can start a download.
+    rows: async () => {
+      const { regularSeason } = await import("./site/court-kings/player-stats.mjs");
+      const saved = await kv2.get(`court-kings/nba-traditional/v3/${regularSeason()}`);
+      return topListPlayers((await getCkSlateService()).cachedRosterRows(), saved && saved.players);
+    },
+    hasPhoto: async (id) => (await ckServeHeadshot(id)).status === 200,
+    random: (n) => blaRandInt(n),
+  }).catch(() => null);
+  await Promise.race([run, new Promise((res) => { setTimeout(res, 2500).unref(); })]);
 }
 async function ckIdentity(kv2, id) {
   const user = ckUserFromPublicId(id);
@@ -6198,7 +6224,7 @@ async function ckAccountsMigrateAndLoad(db) {
   await db.query("CREATE INDEX IF NOT EXISTS ck_password_resets_user_idx ON ck_password_resets (user_id)");
   const users = await db.query("SELECT id, email, username, display_name, password_hash, role FROM ck_users");
   for (const r of users) {
-    ckIndexUser({ id: r.id, email: r.email || "", username: r.username || "", displayName: r.display_name, passwordHash: r.password_hash, role: r.role || "member", avatar: ckNormAvatar(null) });
+    ckIndexUser({ id: r.id, email: r.email || "", username: r.username || "", displayName: r.display_name, passwordHash: r.password_hash, role: r.role || "member", avatar: null });
   }
   const sessions = await db.query("SELECT id, user_id, EXTRACT(EPOCH FROM expires_at)::bigint AS exp FROM ck_sessions WHERE expires_at > now()");
   for (const r of sessions) ckSessions.set(r.id, { id: r.id, userId: r.user_id, exp: Number(r.exp) });
@@ -6608,7 +6634,7 @@ async function handleSignup(req, cfg, nowSec) {
   const email = ckNormEmail(b && b.email);
   const username = ckNormUsername(b && b.username);
   const displayName = ckNormDisplay(b && (b.displayName || b.name));
-  const avatar = ckNormAvatar(b && b.avatar);
+  const avatar = b && b.avatar != null ? ckNormAvatar(b.avatar) : null;
   const password = b && typeof b.password === "string" ? b.password : "";
   if (!email && !username) return json4(400, { error: "Enter an email or a username." });
   if (b && b.email && !email) return json4(400, { error: "Enter a valid email address." });
@@ -6638,7 +6664,7 @@ async function handleSignup(req, cfg, nowSec) {
   try {
     await kv().set(K.profile(CK_ACCOUNT_PREFIX + user.id), {
       displayName: user.displayName,
-      avatar: user.avatar,
+      ...(user.avatar ? { avatar: user.avatar } : { starterPending: true }),
       profileSetupComplete: false,
     });
   } catch (e) {}
@@ -7077,13 +7103,14 @@ async function ckEnsureWhopMemberUser({ email, username, name }) {
     email: normEmail,
     username: nextUsername,
     displayName,
-    avatar: ckNormAvatar(null),
+    avatar: null,
     passwordHash: await ckHashPassword(blaRand(24).toString("hex")),
     role: ckRoleFor(normEmail, nextUsername),
     maxStakePct: 2,
     profileSetupComplete: false
   };
   await ckSaveUser(user);
+  try { await ckWriteProfileRecord(kv(), { id: CK_ACCOUNT_PREFIX + user.id }, { displayName, profileSetupComplete: false, starterPending: true }); } catch (e) {}
   return user;
 }
 async function handleWhopOAuthStart(req, cfg, nowSec) {
@@ -7225,7 +7252,9 @@ async function authRoute(req, route, cfg, f, nowSec) {
     const publicUser = { id: CK_ACCOUNT_PREFIX + s2.sub, email: s2.email, roles: s2.roles };
     let flags = { profileSetupComplete: true, displayNameLocked: !(s2.roles || []).includes("admin"), email: s2.email, username: (live && live.username) || s2.username };
     try { flags = await ckProfileFlags(kv(), publicUser); } catch (e) {}
-    return json4(200, { id: publicUser.id, username: (live && live.username) || s2.username, name: (live && live.displayName) || s2.name, avatar: ckNormAvatar(live && live.avatar), email: s2.email, roles: s2.roles, exp: nowSec + ttl, profileSetupComplete: flags.profileSetupComplete, displayNameLocked: flags.displayNameLocked, emailLocked: true, usernameLocked: true }, setCookie(token, ttl, req));
+    let avatar = ckNormAvatar(live && live.avatar);
+    try { await ckEnsureStarter(kv(), publicUser.id); avatar = (await ckIdentity(kv(), publicUser.id)).avatar; } catch (e) {}
+    return json4(200, { id: publicUser.id, username: (live && live.username) || s2.username, name: (live && live.displayName) || s2.name, avatar, email: s2.email, roles: s2.roles, exp: nowSec + ttl, profileSetupComplete: flags.profileSetupComplete, displayNameLocked: flags.displayNameLocked, emailLocked: true, usernameLocked: true }, setCookie(token, ttl, req));
   }
   if (route === "auth/logout") {
     if (req.method !== "POST") return json4(405, { error: "POST only" });
@@ -7995,6 +8024,7 @@ async function serveStatic(pathname, req, res, head) {
   res.end(head ? void 0 : body2);
 }
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
+import { assignStarter, cleanPlayerDp, nextAvatar, topListPlayers } from "./site/member-starter-dp.mjs";
 const gameOnline = createLolnbaRoute({
   origin: () => configFromEnv(key => process.env[key]).origin,
   async verifyMember(req) {
