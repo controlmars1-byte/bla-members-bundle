@@ -84,10 +84,6 @@
     .choice.is-on, .pct-pick.is-on { border-color: rgba(251,191,36,0.7); box-shadow: 0 0 16px rgba(245,158,11,0.22); }
     .pct-pick:disabled { opacity: 0.4; cursor: not-allowed; }
     .leg-card { border-radius: 12px; border: 1px solid rgba(52,211,153,0.2); background: rgba(2,8,6,0.7); padding: 10px 12px; color: #fff; }
-    .bot-level-row { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: stretch; }
-    @media (min-width: 768px) { .bot-level-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-    .bot-level-row .level-hero { justify-content: center; }
-    .bot-level-row .ck-level-cards-inline { margin-top: 0; }
     .level-hero {
       display: flex; flex-direction: column; align-items: stretch; gap: 12px;
       padding: 14px 16px; border-radius: 16px;
@@ -208,21 +204,10 @@
   </div>
     </section>
 
-    <article class="glass-card rounded-2xl p-4" data-box="ai-tiffany" data-bot-panel="ai-tiffany">
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">AI Tiffany</p>
-      <h2 class="text-xl font-black text-white mt-1">AI Tiffany <span class="text-emerald-300">Ai_Tiffany</span></h2>
-      <!-- Current AI Level and its NFT prize card side by side (owner request, 21 Dec 2026). -->
-      <div class="bot-level-row mt-3">
-        <div class="level-hero">
-          <div>
-            <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">Current AI Level</p>
-            <p id="tiffany-level" class="text-2xl font-black text-white mt-1">Rocket Ladder Level 7</p>
-          </div>
-          <button type="button" class="px-4 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950" data-follow-bet="tiffany_ai">Follow Bet</button>
-        </div>
-        <div id="tiffany-level-cards" class="ck-level-cards ck-level-cards-inline"></div>
-      </div>
-      <div class="mt-4">
+    <article class="glass-card rounded-2xl p-4" data-box="ai-tiffany" data-bot-panel="ai-tiffany" aria-label="Rocket Ladder Leaderboard">
+      <!-- NFT cards are paused; the empty holder stays so they can return without rework. -->
+      <div id="tiffany-level-cards" class="ck-level-cards ck-level-cards-inline" hidden style="display:none"></div>
+      <div>
         <section data-rocket-ladder-board>
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-200">Rocket Ladder Leaderboard</h3>
           <p class="text-[12px] text-white mt-1">Rocket Ladder Challenge only. Tap a name for resulted bets. Follow starts at 100 coins, compounded from the level you join.</p>
@@ -261,9 +246,6 @@
           </div>
         </section>
       </div>
-      <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-200 mt-4">Two-Leg Parlay Unit Bet</h3>
-      <p class="text-[12px] text-white mt-1">Prepared 1 hour before the next slate from Tiffany’s published two-leg card.</p>
-      <div id="tiffany-parlay" class="mt-2"></div>
     </article>
 
     <aside id="member-drawer" class="member-drawer rounded-2xl p-4" hidden>
@@ -298,7 +280,7 @@
         <button type="button" id="follow-bet-cancel" class="px-4 py-2 rounded-xl text-xs font-black uppercase border border-white/15">Cancel</button>
       </div>
     </section>
-    <section aria-labelledby="member-alert-title" class="glass-card rounded-2xl p-4"><h2 id="member-alert-title" class="text-lg font-bold">Alerts</h2><p class="text-sm">Accept to review. No bet is placed.</p><div id="member-alert-list" class="grid gap-3" aria-live="polite"></div></section>
+    <section id="member-alerts" aria-labelledby="member-alert-title" class="glass-card rounded-2xl p-4" hidden><h2 id="member-alert-title" class="text-lg font-bold">Alerts</h2><p class="text-sm">Accept to review. No bet is placed.</p><div id="member-alert-list" class="grid gap-3" aria-live="polite"></div></section>
   </main>
 
   <script src="/gemini/ck-live-refresh.js" defer></script>

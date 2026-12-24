@@ -98,12 +98,6 @@
   function paintTiffany(tiffany) {
     state.tiffany = tiffany || {};
     const level = tiffany.level || 5;
-    const tier = tiffany.tier || "Sixth Man";
-    document.getElementById("tiffany-level").textContent = `Rocket Ladder Level ${level} · ${tier}`;
-    const parlay = tiffany.twoLegParlay;
-    document.getElementById("tiffany-parlay").innerHTML = parlay
-      ? cardHtml(parlay)
-      : `<p class="text-white">No published two-leg parlay yet.</p>`;
     if (window.CKLevelCards) window.CKLevelCards.render("tiffany-level-cards", level, tiffany.levelCards, { eligible: tiffany.nftPrizeEligible !== false, title: "AI Tiffany NFT Card Prizes", bare: true });
   }
 
@@ -349,9 +343,11 @@
   async function loadAlerts() {
     const host=document.getElementById('member-alert-list');if(!host)return;
     const response=await api('/api/bot/alerts');
+    // The box only takes up space while a pick is waiting for this member to accept it.
+    const alerts=response.ok?response.json.alerts||[]:[];
+    document.getElementById('member-alerts').hidden=!alerts.some(a=>!a.accepted);
     host.replaceChildren();
-    if(!response.ok){host.textContent=response.status===401?'Sign in to see alerts':'Alerts unavailable';return;}
-    for(const a of response.json.alerts||[]) {
+    for(const a of alerts) {
       const card=document.createElement('article'), text=document.createElement('p'), accept=document.createElement('button');
       text.textContent=[a.player,a.prop,a.line,a.odds!=null?'Odds '+a.odds:null,a.stake!=null?a.stake+' '+a.stakeUnit:'Stake not posted'].filter(Boolean).join(' · ');
       const msg=document.createElement('p');
@@ -360,7 +356,6 @@
       accept.onclick=async()=>{accept.disabled=true;const res=await api('/api/ladder/follow','POST',{action:'accept-alert',id:a.id});msg.textContent=res.ok?'Accepted for review. No bet placed.':res.json?.error||'Could not accept';if(!res.ok)accept.disabled=false;};
       card.append(text,msg,accept);host.append(card);
     }
-    if(!host.childElementCount)host.textContent='No new picks.';
   }
   async function boot() {
     loadAlerts().catch(()=>{});
