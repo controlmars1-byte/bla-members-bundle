@@ -34,6 +34,12 @@
       }
     }
   }
+  // Painted minutes badges: the live text label stays on screen until its own picture has really loaded, and if it never does.
+  for (const name of ["role-falling", "minutes-increasing"]) {
+    const img = new Image();
+    img.onload = () => document.documentElement.classList.add(`ck-art-${name}`);
+    img.src = `/art/graffiti/${name}.webp`;
+  }
   let queued = false;
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } };
   paint();
