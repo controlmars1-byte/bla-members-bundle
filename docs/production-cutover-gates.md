@@ -38,3 +38,13 @@ end-to-end owner acceptance; prior acceptance does not prove actual production.
    preserve all live data, verify UI/health; if any gate fails, keep held.
 
 No actual member, provider credential, role, route, payment or payout has changed.
+
+## No-new-call source evidence option
+The separate #502 source lane stages an internal (never public) ephemeral
+raw-evidence getter from the already existing successful BDL hydration responses.
+It requires complete active-player pagination and game responses, exact
+source timestamps, selected raw offers, bounded memory, and invalidation on
+authentication failure. The #513 no-network collector consumes that trusted
+getter and existing official schedule/roster evidence; rejects missing raw
+line/odds/type fields or unknown trade state. It makes no fetch calls itself.
+No real current snapshot or genuine combined quote has been made available yet.
