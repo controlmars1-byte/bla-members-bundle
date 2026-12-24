@@ -577,3 +577,19 @@ test("landing AI bet-prep section explains Grok, ChatGPT, Dot, and Claude, with 
   assert.doesNotMatch(html, />Progression</);
   assert.doesNotMatch(html, /Turn 10,000 coins into real money/);
 });
+
+test("guest footer exposes its unchanged legal notes via compact fragment links, not three accordion boxes", () => {
+  const html = readFileSync(join(ROOT, "site/home.html"), "utf8");
+  const css = readFileSync(join(ROOT, "site/home.css"), "utf8");
+  for (const id of ["terms", "privacy", "support"]) {
+    assert.ok(html.includes('href="#'+id+'"'));
+    assert.ok(html.includes('<section id="'+id+'" class="ck-legal-item"'));
+  }
+  assert.match(html, /COURT KINGZ provides NBA statistical research/);
+  assert.match(html, /Membership checkout and sign-in are processed securely through Whop/);
+  assert.match(html, /Manage billing or cancellation anytime/);
+  assert.equal((html.match(/class="ck-legal-close"/g) || []).length, 3);
+  assert.doesNotMatch(html, /<details id="(?:terms|privacy|support)"/);
+  assert.match(css, /\.ck-legal-item \{\s*display: none/);
+  assert.match(css, /\.ck-legal-item:target \{\s*display: block/);
+});
