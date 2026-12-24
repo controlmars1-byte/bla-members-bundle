@@ -37,6 +37,19 @@ export function isRegisteredSlateStale() {
   return slateStaleFlag;
 }
 
+// Same text as before. The words get the graffiti font; the line, odds and book stay in the normal font.
+function setSlipLabel(btn, text) {
+  if (btn.textContent === text) return;
+  const [, head, rest, tail] = /^(\S+ (?:Add )?(?:Opening|Alt) \S+)(.*?)( in Slip)?$/.exec(text) || [null, '', text];
+  const word = s => {
+    const el = btn.ownerDocument.createElement('span');
+    el.className = 'cks-gfx-word';
+    el.textContent = s.trim();
+    return el;
+  };
+  btn.replaceChildren(...(head ? [word(head)] : []), rest, ...(tail ? [' ', word(tail)] : []));
+}
+
 function formatVisibleOdds(americanOdds, decimalOdds) {
   const dec = Number(decimalOdds);
   const hasDec = Number.isFinite(dec) && dec > 1.001;
@@ -284,7 +297,7 @@ export function syncPropBreakdownDualButtons(doc, slipCtrl) {
     const nextMainText = mainInSlip
       ? `✓ Opening ${sideWord} ${mainLine ?? '—'} in Slip`
       : `+ Add Opening ${sideWord} ${mainLine ?? '—'} (${mainOddsText})`;
-    if (mainBtn.textContent !== nextMainText) mainBtn.textContent = nextMainText;
+    setSlipLabel(mainBtn, nextMainText);
 
     // 2. Distinct compact Add Alt Line button right beside it
     if (!rowEl.classList.contains('is-dual-fable')) rowEl.classList.add('is-dual-fable');
@@ -322,7 +335,7 @@ export function syncPropBreakdownDualButtons(doc, slipCtrl) {
       const nextAltText = altInSlip
         ? `✓ Alt Over ${altLineVal}${srcSuffix} in Slip`
         : `+ Add Alt Over ${altLineVal} (${altOddsText}${srcSuffix})`;
-      if (altBtn.textContent !== nextAltText) altBtn.textContent = nextAltText;
+      setSlipLabel(altBtn, nextAltText);
       const nextAltTitle = `Stage verified ~${rawAlt?.reductionPct ?? 30}% alternate Over ${altLineVal} (${altOddsText}${srcSuffix})`;
       if (altBtn.title !== nextAltTitle) altBtn.title = nextAltTitle;
       if (noteEl) noteEl.remove();

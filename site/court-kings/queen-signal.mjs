@@ -3,17 +3,17 @@ import { evaluateTopGroupQualification } from './top-group.mjs?v=consolidated-9'
 
 import { normalizeCkMarket } from './scoring.mjs';
 
-// Queen only: how high a player must rank this season in the prop's own stat, per game (owner rule, 25 Dec 2026).
-// Combined markets rank the combined number, never the separate ranks. Rebounds + Assists keeps its earlier top 50.
+// How high a player must rank this season in the prop's own stat, per game (owner rule, 25 Dec 2026).
+// Combined markets rank the combined number, never the separate ranks. Queen uses every row; the Rebound, Steal and Block Signals use their own row.
 export const QUEEN_RANK_RULES = Object.freeze({
   pts: { fields: ['PTS'], top: 50 },
   ast: { fields: ['AST'], top: 20 },
   fg3m: { fields: ['FG3M'], top: 20 },
-  reb: { fields: ['REB'], top: 30 },
+  reb: { fields: ['REB'], top: 20 },
   pra: { fields: ['PTS', 'REB', 'AST'], top: 50 },
   pa: { fields: ['PTS', 'AST'], top: 50 },
   pr: { fields: ['PTS', 'REB'], top: 50 },
-  ra: { fields: ['REB', 'AST'], top: 50 },
+  ra: { fields: ['REB', 'AST'], top: 30 },
   stl: { fields: ['STL'], top: 10 },
   blk: { fields: ['BLK'], top: 10 },
 });
@@ -161,7 +161,7 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
 }
 
 // Saved with each new frozen Queen result. Entries without it were frozen under the earlier Queen rule.
-export const QUEEN_RULE_VERSION = 'elite-alt-rank-2026-12-25';
+export const QUEEN_RULE_VERSION = 'elite-alt-rank-2-2026-12-25';
 
 /** A real posted Over quote below the regular line, with a real price. Never an estimate. */
 export function genuineQueenAlt(row) {
