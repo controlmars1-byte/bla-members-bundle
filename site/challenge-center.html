@@ -1156,8 +1156,11 @@
         tiers: TIERS,
       });
       hudLevelStatus.textContent = hud.levelText;
-      document.getElementById('hud-invested').textContent = hud.invested;
-      document.getElementById('hud-profit').textContent = hud.profit;
+      for (const [id, exact] of [['hud-invested', hud.invested], ['hud-profit', hud.profit]]) {
+        const el = document.getElementById(id);
+        el.textContent = window.CKLadderHud.whole(exact);
+        el.title = 'Exact: ' + exact;
+      }
       document.getElementById('hud-balance').textContent = hud.balance;
       document.getElementById('sa-settled-level').textContent = lastGreenCourt ? `Level ${lastGreenCourt} completed • Settled` : 'No level settled yet';
       hudMainMult.textContent = hud.multiplier;
