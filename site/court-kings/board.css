@@ -7220,6 +7220,21 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
   overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 
+/* Extend the same accessible logo-only treatment to the three remaining Signal Results tiles. */
+.cks-neon-scorecard .cks-neon-signal-btn:is([data-signal="King"],[data-signal="Queen"],[data-signal="Block"]) {
+  grid-template-columns: minmax(114px, 40.8%) minmax(0, 1fr);
+}
+.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Block"]) .cks-neon-signal-row {
+  grid-template-columns: minmax(102px, 42%) minmax(0, 1fr);
+}
+.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Block"]) img {
+  max-height: 134.4px;
+}
+.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Block"]) strong {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
 /* Prop Breakdown 2-straight-line interactive chart thresholds: Regular BLUE & ~30% Alt GREEN */
 .cks-queen-alt-pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.68rem; font-style: normal; background: rgba(16, 185, 129, 0.22); color: #d1fae5; border: 1px solid #34d399; vertical-align: middle; }
 html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line {
