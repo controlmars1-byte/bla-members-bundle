@@ -114,7 +114,7 @@ test("GET /sign-in with no session cookie returns 200 and renders the Whop-only 
       assert.match(html, /A\$9\.99 \/ month/, path);
       assert.match(html, /A\$99\/year/, path);
     }
-    const landing = await (await fetch(s.origin + "/")).text();
+    const landing = await (await fetch(s.origin + "/signup")).text();
     assert.match(landing, /href="\/sign-in"/);
     assert.match(landing, />Sign In</);
     assert.match(landing, /href="\/dashboard#\/\?member=court-kings"/);

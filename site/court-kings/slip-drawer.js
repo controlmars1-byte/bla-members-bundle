@@ -476,7 +476,24 @@ export function getCourtKingsSlipController() {
   return controller;
 }
 
-export function mountGlobalCourtKingsSlip() {
+// An explicit fixture snapshot is read-only; production does not supply it.
+export function renderLadderSlotFixture(snapshot) {
+  const rows = Array.isArray(snapshot?.slots) ? snapshot.slots : [];
+  const invalid = rows.some(r => !r || !Number.isInteger(r.slot) || r.slot < 1 || r.slot > 5) ||
+    new Set(rows.map(r => r.slot)).size !== rows.length;
+  const cards = Array.from({length:5}, (_, i) => {
+    const slot = i + 1;
+    const row = !invalid && rows.find(r => r.slot === slot);
+    const known = row && Number.isInteger(row.version) && row.version >= 0 &&
+      Number.isInteger(row.level) && row.level >= 1 && row.level <= 10 &&
+      Number.isFinite(row.balance) && row.balance >= 0 && typeof row.locked === 'boolean';
+    const status = known ? (row.locked ? 'Locked' : 'Read only') : 'Unavailable';
+    return `<li class="cks-slip-item" data-testid="ck-slot-fixture-${slot}"><strong>Ladder ${slot}</strong> · ${status}${known ? ` · Level ${row.level} · ${esc(formatCoins(row.balance))} Play Coins` : ''}</li>`;
+  }).join('');
+  return `<section role="group" aria-label="Read-only ladder preview" data-testid="ck-slot-fixture"><p>Five ladder slots · preview only · not connected to your account</p><ul class="cks-slip-list">${cards}</ul><p>Entry, swaps and replacement are unavailable until the ledger is connected.</p></section>`;
+}
+
+export function mountGlobalCourtKingsSlip({ fixtureSlotSnapshot } = {}) {
   if (typeof document === 'undefined') return null;
   const ctrl = getCourtKingsSlipController();
   if (document.getElementById('ck-global-slip-host')) return ctrl;
@@ -505,7 +522,7 @@ export function mountGlobalCourtKingsSlip() {
     const stakeInCoins = includesPro && unitValue ? Math.round(unitValue * units * 100) / 100 : null;
     const summary = computeSlipReviewSummary(items, stakeInCoins || 0);
     const canAcceptLadder = !includesLadder || (items.length >= 1 && items.length <= 2);
-    const canAccept = items.length > 0 && canAcceptLadder;
+    const canAccept = fixtureSlotSnapshot === undefined && items.length > 0 && canAcceptLadder;
 
     host.classList.toggle('is-open', open);
     host.setAttribute('data-count', String(items.length));
@@ -624,7 +641,8 @@ export function mountGlobalCourtKingsSlip() {
               </div>
               ${includesLadder && items.length > 2 ? `<p class="cks-slip-disclaimer">Ladder Challenge takes at most 2 props — drop one, or switch to Pro Bettor only.</p>` : ''}
 
-              ${includesLadder ? `
+              ${includesLadder && fixtureSlotSnapshot !== undefined ? renderLadderSlotFixture(fixtureSlotSnapshot) : ''}
+              ${includesLadder && fixtureSlotSnapshot === undefined ? `
                 <label class="cks-slip-stake-row">
                   <span>Coins to start a new ladder</span>
                   <select data-slip-act="start-coins" data-testid="ck-slip-start-coins" aria-label="Coins to start a new ladder">
@@ -688,7 +706,7 @@ export function mountGlobalCourtKingsSlip() {
       acceptMessage = '';
       ctrl.setDestination(btn.dataset.dest);
     } else if (act === 'accept') {
-      if (acceptBusy) return;
+      if (acceptBusy || fixtureSlotSnapshot !== undefined) return;
       const { items, destination, units } = ctrl.getState();
       if (!items.length) return;
       const includesLadder = destination === 'ladder' || destination === 'both';

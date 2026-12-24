@@ -29,3 +29,19 @@ test('regular single funded Pro request has no slot and does not use multi price
     return {...receipt,destination:'pro',slot:null};
   }});
 });
+
+import { renderLadderSlotFixture } from '../site/court-kings/slip-drawer.js';
+test('read-only drawer fixture renders five slots and never invents missing balances',()=>{
+  const page = renderLadderSlotFixture({slots:[{slot:2,level:6,balance:50,locked:true,version:3}]});
+  assert.equal((page.match(/data-testid="ck-slot-fixture-[1-5]"/g)||[]).length,5);
+  assert.match(page,/Ladder 2<\/strong> · Locked · Level 6 · 50/);
+  assert.equal((page.match(/Unavailable/g)||[]).length,4);
+  assert.match(page,/not connected to your account/);
+  assert.doesNotMatch(page,/<button|<select/);
+});
+test('duplicate IDs, sixth slot and malformed balance cannot display an invented balance',()=>{
+  const x={slot:1,level:1,balance:50,locked:false,version:0};
+  for(const slots of [[x,x],[x,{...x,slot:6}],[{...x,balance:null}]]) {
+    assert.equal((renderLadderSlotFixture({slots}).match(/Unavailable/g)||[]).length,5);
+  }
+});

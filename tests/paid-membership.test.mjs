@@ -176,7 +176,7 @@ test("public membership API and checkout redirects use the three live Whop plans
     assert.equal(season.status, 302);
     assert.equal(season.headers.get("location"), SEASON_CHECKOUT);
 
-    const landing = await (await fetch(s.origin + "/")).text();
+    const landing = await (await fetch(s.origin + "/signup")).text();
     assert.match(landing, /id="membership"/);
     assertBenefits(landing, PAGE_BENEFITS);
     assert.match(landing, /90% hit rate/);
