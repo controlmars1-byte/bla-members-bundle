@@ -5,7 +5,7 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 const LABEL = { hit: '✓ Hit', miss: '✕ Miss', pending: '◷ Pending', void: '– Void', unavailable: '? No result' };
 const state = { filters: { range: 'all', slate: 'all', kind: 'all' }, follow: 'own', tiffany: null, member: null, byHand: [], signedIn: false, memberError: '', nextLevel: null };
 
-// Read-only by design: this page has no way to send anything to the server.
+// Read-only by design: these panels have no way to send anything to the server.
 async function read(path) {
   const res = await fetch(path, { method: 'GET', credentials: 'same-origin', headers: { accept: 'application/json' } });
   if (!res.ok) throw Object.assign(new Error('unavailable'), { status: res.status });
@@ -25,7 +25,7 @@ function card(s, marked) {
 }
 function group(kind, slips, emptyText, mark) {
   const g = el('section', 'group'), h = el('h3'), img = el('img');
-  img.src = `./art/${kind === 'ladder' ? 'ladder' : 'pro-bettor'}.webp`; img.alt = kind === 'ladder' ? 'Ladder' : 'Pro Bettor';
+  img.src = `/art/bot/${kind === 'ladder' ? 'ladder' : 'pro-bettor'}.webp`; img.alt = kind === 'ladder' ? 'Ladder' : 'Pro Bettor';
   h.append(img); g.append(h);
   if (!slips.length) g.append(el('p', 'empty', emptyText)); else for (const s of slips) g.append(card(s, mark && follows(s)));
   return g;
@@ -68,7 +68,7 @@ function slates() {
   sel.value = days.includes(state.filters.slate) ? state.filters.slate : (state.filters.slate = 'all');
 }
 function select(which, focus) {
-  document.body.dataset.panel = which;
+  $('bot-panels').dataset.panel = which;
   for (const w of ['tiffany', 'member']) { const t = $(`tab-${w}`), on = w === which; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); }
 }
 for (const w of ['tiffany', 'member']) {
@@ -79,7 +79,7 @@ document.querySelector('.filters').addEventListener('submit', e => e.preventDefa
 $('f-range').addEventListener('change', e => { state.filters.range = e.target.value; paint(); });
 $('f-slate').addEventListener('change', e => { state.filters.slate = e.target.value; paint(); });
 for (const r of document.querySelectorAll('[name=kind]')) r.addEventListener('change', () => { state.filters.kind = r.value; paint(); });
-const KEY = 'ck.bot.preview.follow';
+const KEY = 'ck.bot.mark';
 for (const r of document.querySelectorAll('[name=follow]')) r.addEventListener('change', () => { state.follow = r.value; try { localStorage.setItem(KEY, r.value); } catch {} paint(); });
 try { const saved = document.querySelector(`[name=follow][value="${localStorage.getItem(KEY)}"]`); if (saved) { saved.checked = true; state.follow = saved.value; } } catch {}
 
@@ -87,7 +87,7 @@ select('tiffany');
 async function loadTiffany() {
   try {
     const d = await read('/api/ladder/official');
-    if (d.locked === true) { $('list-tiffany').replaceChildren(signIn("Tiffany's picks and results are for signed-in members.")); return; }
+    if (d.locked === true) { state.tiffany = null; $('list-tiffany').replaceChildren(signIn("Tiffany's picks and results are for signed-in members.")); return; }
     state.tiffany = tiffanyLadder(d);
     const next = (d.pendingPicks || []).find(p => p.placeholder || !p.legs?.length); state.nextLevel = next ? next.day : null;
   } catch { $('list-tiffany').replaceChildren(el('p', 'empty', "Tiffany's picks can't be loaded right now. Refresh to try again.")); }
@@ -104,5 +104,6 @@ async function loadMember() {
     const p = memberPro(pro); state.member = [...memberLadder(ladder), ...p.counted]; state.byHand = p.byHand;
   } catch { $('list-member').replaceChildren(el('p', 'empty', "Your picks can't be loaded right now. Refresh to try again.")); }
 }
-await Promise.all([loadTiffany(), loadMember()]);
-slates(); paint(); document.documentElement.dataset.ready = '1';
+async function refresh() { await Promise.all([loadTiffany(), loadMember()]); slates(); paint(); $('bot-panels').dataset.ready = '1'; }
+await refresh();
+window.CKLiveRefresh?.register(() => refresh());

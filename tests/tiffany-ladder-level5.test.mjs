@@ -64,7 +64,7 @@ test("Bot tab keeps Tiffany Rocket Ladder props and drops the duplicate pending 
   const html = readFileSync(join(ROOT, "site/bot.html"), "utf8");
   const js = readFileSync(join(ROOT, "site/gemini/bot.js"), "utf8");
   assert.match(html, /Rocket Ladder Level 7/);
-  assert.match(html, /AI Tiffany Rocket Ladder Props/);
+  assert.match(html, /id="list-tiffany"/);
   assert.doesNotMatch(html, /Last 3 Ladder Props/);
   assert.match(html, /Two-Leg Parlay Unit Bet/);
   assert.doesNotMatch(html, /data-box="your-bot"/);
