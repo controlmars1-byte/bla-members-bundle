@@ -19,6 +19,19 @@ test('player-card presentation is CSS-only except independently approved score a
   const kingWrapper = "function withQualifiedKingPortrait(avatar, mural) {\n  return mural ? `<span class=\"cks-avatar-with-king\">${avatar}${mural}</span>` : avatar;\n}\n";
   assert.equal(boardJs.split(kingWrapper).length, 2, 'exact approved King wrapper must occur once');
   let beforeKingPlacement = boardJs.replace(kingWrapper, '');
+  // Owner-approved starting-Coin limit in the welcome popup (24 Dec 2026): reverse only these exact edits.
+  for (const [next, prior] of [
+    ['  let welcomeMax = 10000;\n', ''],
+    ["error, max: welcomeMax });", 'error });'],
+    ['    loadWelcomeLimit();\n', ''],
+    ['coinsPerUnit(coins, pct, welcomeMax);', 'coinsPerUnit(coins, pct);'],
+    ["`Enter a whole number from 100 to ${welcomeMax.toLocaleString('en-US')} play Coins.`", "'Enter a whole number from 100 to 10,000 play Coins.'"],
+    ['coinsPerUnit(coins, pct, welcomeMax) == null', 'coinsPerUnit(coins, pct) == null'],
+  ]) {
+    assert.equal(beforeKingPlacement.split(next).length, 2, 'approved Coin-limit edit must occur once: ' + next);
+    beforeKingPlacement = beforeKingPlacement.replace(next, prior);
+  }
+  beforeKingPlacement = beforeKingPlacement.replace(/  \/\/ Yearly members can start higher\.[^\n]*\n  function loadWelcomeLimit\(\) \{\n[\s\S]*?\n  \}\n/, '');
   for (const surface of ['beginner-card','pro-desktop-row','pro-mobile-card']) {
     const cls = surface === 'beginner-card' ? 'cks-avatar-lg' : '';
     const baseCall = "renderPlayerAvatar(r, '" + cls + "', state.view === 'rankings' ? '" + surface + "' : '')";

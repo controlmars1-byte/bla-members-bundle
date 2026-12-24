@@ -5029,13 +5029,21 @@ async function handle(req, deps) {
     await kv2.set(K.member(user.id), next);
     return json2(200, { ok: true, maxStakePct, allowed: [1, 2, 3, 4, 5] });
   }
+  if (route === "account/coin-topup") {
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    if (m === "GET") return json2(200, { enabled: ckTopupOn(), maxCoins: CK_TOPUP_MAX_COINS });
+    if (m !== "POST") return deny(405, "GET or POST only");
+    return ckCoinTopup(kv2, user, now, await body(req));
+  }
   if (route === "account/welcome-setup") {
     // One-time starting play-Coin bankroll + unit % for brand-new members. Member-scoped and idempotent.
-    if (m !== "POST") return deny(405, "POST only");
+    if (m !== "POST" && m !== "GET") return deny(405, "GET or POST only");
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    const maxCoins = await ckMaxStartCoins(user);
+    if (m === "GET") return json2(200, { maxCoins });
     const b = await body(req);
     const coins = Number(b && b.coins), pct = Number(b && b.pct);
-    if (!Number.isInteger(coins) || coins < 100 || coins > 10000) return deny(400, "Choose 100 to 10,000 play Coins.");
+    if (!Number.isInteger(coins) || coins < 100 || coins > maxCoins) return deny(400, `Choose 100 to ${maxCoins.toLocaleString("en-US")} play Coins.`);
     if (!ckNormMaxStakePct(pct)) return deny(400, "Choose a unit of 1%, 2%, 3%, 4%, or 5%.");
     const uname = typeof (b && b.username) === "string" ? b.username.trim().replace(/^@/, "") : "";
     if (!/^[A-Za-z0-9_]{3,12}$/.test(uname)) return deny(400, "Pick a username of 3 to 12 letters, numbers or underscores.");
@@ -5770,6 +5778,12 @@ async function handle(req, deps) {
       const startBankroll = num2(b.startBankroll) ?? me.settings.startBankroll;
       const startDate = b.startDate === void 0 ? me.settings.startDate : ymd2(b.startDate);
       const unitPct = num2(b.unitPct) ?? me.settings.unitPct;
+      // Starting Coins are chosen once (owner rule, 24 Dec 2026): in the welcome setup, or here while still on the default.
+      if (r23(startBankroll) !== me.settings.startBankroll && !admin) {
+        if (me.welcomeSetup && me.welcomeSetup.done || me.settings.startBankroll !== MEMBER_START_BANKROLL) return deny(409, "Your starting Coins are set once and can't be changed.");
+        const maxCoins = await ckMaxStartCoins(user);
+        if (startBankroll > maxCoins) return deny(400, `Choose up to ${maxCoins.toLocaleString("en-US")} play Coins.`);
+      }
       if (startBankroll < 10 || startBankroll > 1e7) return deny(400, me.settings.currency === "AUD" ? "Starting bankroll must be A$10 to A$10,000,000" : "Starting bankroll must be US$10 to US$10,000,000");
       if (!startDate) return deny(400, "Start date must be yyyy-mm-dd");
       if (unitPct < 1e-3 || unitPct > 0.1) return deny(400, "Unit % must be between 0.1% and 10%");
@@ -7241,7 +7255,9 @@ async function ckRememberPaidEmail(email, active, extra = {}) {
   const nextEmail = ckNormEmail(email);
   if (!nextEmail) return;
   const map = { ...ckPaidMemberMap() };
-  if (active) map[nextEmail] = { active: true, at: Date.now(), ...extra };
+  // Signing in with Whop does not say which plan it is, so keep a plan we already know.
+  const known = map[nextEmail] && map[nextEmail].planId;
+  if (active) map[nextEmail] = { active: true, at: Date.now(), ...known ? { planId: known } : {}, ...extra, ...known && !extra.planId ? { planId: known } : {} };
   else delete map[nextEmail];
   mem.set(CK_WHOP_PAID_KEY, map);
   if (blaDiskOn) {
@@ -7334,6 +7350,78 @@ async function ckHasPaidMembership(user) {
   }
   return false;
 }
+// ---- Starting Coins and top-ups (owner rules, 24 Dec 2026) ----
+// Monthly and trial members start with up to 10,000 Coins, yearly members with up to 100,000. Unknown plans get the lower limit.
+var CK_START_COINS_MONTHLY = 1e4, CK_START_COINS_YEARLY = 1e5;
+async function ckIsYearlyMember(user) {
+  const email = ckNormEmail(user && user.email);
+  if (!email) return false;
+  const yearly = ckMembershipPlans().find((plan) => plan.id === "season").planId;
+  const stored = ckPaidMemberMap()[email];
+  if (stored && stored.active && stored.planId) return stored.planId === yearly;
+  try {
+    const accountId = String(process.env.WHOP_ACCOUNT_ID || "").trim() || CK_WHOP_ACCOUNT_ID_DEFAULT;
+    const productId = String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT;
+    for (const row of await ckWhopListAll("/memberships?plan_id=" + encodeURIComponent(yearly) + "&account_id=" + encodeURIComponent(accountId))) {
+      if (ckWhopPlanIdFromRow(row) === yearly && await ckWhopMembershipEmailMatches(row, email, productId)) {
+        await ckRememberPaidEmail(email, true, { source: "api", planId: yearly });
+        return true;
+      }
+    }
+  } catch {
+  }
+  return false;
+}
+async function ckMaxStartCoins(user) {
+  return isAdmin(user) || await ckIsYearlyMember(user) ? CK_START_COINS_YEARLY : CK_START_COINS_MONTHLY;
+}
+// Paid top-up: OFF unless CK_COIN_TOPUP=on and WHOP_TOPUP_PLAN_ID are both set in Render. Owner decision pending on
+// legal and Whop review, so nothing in the site links to it. Each verified Whop payment can be used once.
+var CK_TOPUP_MAX_COINS = 1e4, CK_TOPUP_BELOW_COINS = 50, CK_TOPUP_KEY = "whop/topup-payments";
+function ckTopupPlanId() {
+  return String(process.env.WHOP_TOPUP_PLAN_ID || "").trim();
+}
+function ckTopupOn() {
+  return process.env.CK_COIN_TOPUP === "on" && !!ckTopupPlanId();
+}
+async function ckRecordTopupPayment(kv2, email, type, data) {
+  const paymentId = String(data && data.id || "");
+  if (!ckTopupOn() || !email || !paymentId || type !== "payment.succeeded") return;
+  await blaLocked(CK_TOPUP_KEY, async () => {
+    const all = await kv2.get(CK_TOPUP_KEY) || {};
+    if (Object.values(all).some((rows) => rows.some((row) => row.id === paymentId))) return;
+    await kv2.set(CK_TOPUP_KEY, { ...all, [email]: [...all[email] || [], { id: paymentId, at: new Date().toISOString(), usedAt: null }] });
+  });
+}
+async function ckCoinTopup(kv2, user, now, b) {
+  if (!ckTopupOn()) return deny(409, "Coin top-ups aren't available.");
+  const coins = Number(b && b.coins);
+  if (!Number.isInteger(coins) || coins < 100 || coins > CK_TOPUP_MAX_COINS) return deny(400, "Choose 100 to 10,000 play Coins.");
+  const email = ckNormEmail(user.email);
+  return blaLocked(CK_TOPUP_KEY, async () => {
+    const me = await memberOf(kv2, user, now);
+    const acct = await kv2.get(BK.acct(user.id));
+    const open = (await kv2.get(BK.open) || []).some((row) => row.uid === user.id) || me.entries.some((e) => e.result === "PENDING");
+    const follow = await kv2.get("ladder/follow/" + user.id);
+    if (open || follow && follow.following && follow.entryPaid) return deny(409, "You still have Coins in play. Wait for those results first.");
+    if ((acct ? bltTok(acct.balanceC) : sizingView(me).bankroll) >= CK_TOPUP_BELOW_COINS) return deny(409, "Top-ups open once you have under 50 Coins left.");
+    const all = await kv2.get(CK_TOPUP_KEY) || {};
+    const payment = (all[email] || []).find((row) => !row.usedAt);
+    if (!payment) return deny(402, "No unused top-up payment was found.");
+    const at = now.toISOString();
+    // Mark the payment used first, so a failure can never credit it twice.
+    payment.usedAt = at; payment.coins = coins;
+    await kv2.set(CK_TOPUP_KEY, all);
+    if (acct) await blaLocked(BLT_LOCK, async () => {
+      const uow = bltUow(kv2);
+      await bltPost(uow, user.id, "promo", coins * 100, at, { ref: "topup:" + payment.id, audit: { by: "system", reason: "Coin top-up" } });
+      await uow.commit();
+    });
+    const next = { ...me, settings: { ...me.settings, startBankroll: r23(me.settings.startBankroll + coins) }, coinTopups: [...me.coinTopups || [], { paymentId: payment.id, coins, at }] };
+    await kv2.set(K.member(user.id), next);
+    return json2(200, { ok: true, coins, sizing: sizingView(next) });
+  });
+}
 function ckWhopHeader(req, name) {
   const headers = req.headers || {};
   const value = headers[name] || headers[name.toLowerCase()];
@@ -7412,7 +7500,10 @@ async function ckHandleWhopWebhook(req, res) {
   }
   const data = event && event.data || {};
   const email = ckWhopEventEmail(data);
-  if (email && ckWhopEventAllowed(data)) {
+  if (ckTopupPlanId() && ckWhopEventPlanId(data) === ckTopupPlanId()) {
+    // A Coin top-up is never a membership.
+    await ckRecordTopupPayment(kv(), email, event.type, data);
+  } else if (email && ckWhopEventAllowed(data)) {
     await ckRememberPaidEmail(email, ckWhopEventActive(event.type, data), { source: "webhook", type: event.type || "", planId: ckWhopEventPlanId(data) });
   }
   res.writeHead(200, { "content-type": "application/json", ...SEC });

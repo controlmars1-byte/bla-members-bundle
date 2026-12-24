@@ -29,15 +29,15 @@ export function sizingLine(bankroll, unit) {
 export const COIN_SETUP_MIN = 100;
 export const COIN_SETUP_MAX = 10000;
 export const UNIT_PCT_CHOICES = Object.freeze([1, 2, 3, 4, 5]);
-export function coinsPerUnit(coins, pct) {
+export function coinsPerUnit(coins, pct, max = COIN_SETUP_MAX) {
   const c = Number(coins), p = Number(pct);
-  if (!(Number.isFinite(c) && c >= COIN_SETUP_MIN && c <= COIN_SETUP_MAX && UNIT_PCT_CHOICES.includes(p))) return null;
+  if (!(Number.isFinite(c) && c >= COIN_SETUP_MIN && c <= max && UNIT_PCT_CHOICES.includes(p))) return null;
   return Math.round(c * p) / 100;
 }
 
 // Review-only research prompt for Grok, ChatGPT, Dot or Claude. No sportsbook, real money, logins or bet actions.
-export function reviewOnlyPrompt({ coins, pct } = {}) {
-  const unit = coinsPerUnit(coins, pct);
+export function reviewOnlyPrompt({ coins, pct, max } = {}) {
+  const unit = coinsPerUnit(coins, pct, max);
   const sizing = unit == null
     ? 'I will tell you my play-Coin bankroll and unit size when I start.'
     : `My play-Coin bankroll is ${money(coins)} Coins and my unit preference is ${pct}%, which is ${money(unit)} Coins per unit at the start. Each unit is that percentage of my available balance at the time, so it recalculates as my balance changes.`;
@@ -56,7 +56,7 @@ export function connectPhoneHref(isPhone) {
 }
 
 export const USERNAME_RE = /^[A-Za-z0-9_]{3,12}$/;
-export function welcomePopupHtml({ isPhone, step = 1, coins = 500, pct = 2, error = '', username = '' } = {}) {
+export function welcomePopupHtml({ isPhone, step = 1, coins = 500, pct = 2, error = '', username = '', max = COIN_SETUP_MAX } = {}) {
   const head = `
     <div class="cks-wp-backdrop"></div>
     <section class="cks-wp ${isPhone ? 'is-sheet' : 'is-modal'}" role="dialog" aria-modal="true" aria-labelledby="cks-wp-title" data-testid="ck-welcome-popup" data-step="${step}">
@@ -65,12 +65,12 @@ export function welcomePopupHtml({ isPhone, step = 1, coins = 500, pct = 2, erro
   if (step === 1) {
     return head + `
       <h2 id="cks-wp-title">Set up your play Coins</h2>
-      <p class="cks-sub">Pick your starting bankroll and your unit size. Coins are play-only and have no real-world value.</p>
+      <p class="cks-sub">Pick your starting bankroll and your unit size. You choose your starting Coins once, so pick carefully. Coins are play-only and have no real-world value.</p>
       <label class="cks-sub">Choose your username (3 to 12 letters, numbers or _). Shown on leaderboards, so don't use your real name or email.
         <input type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" value="${username}" data-wp-username data-testid="ck-welcome-username" placeholder="e.g. HoopKing23">
       </label>
-      <label class="cks-sub">Starting play Coins (${COIN_SETUP_MIN} to ${COIN_SETUP_MAX.toLocaleString('en-US')})
-        <input type="number" min="${COIN_SETUP_MIN}" max="${COIN_SETUP_MAX}" step="1" value="${coins}" data-wp-coins inputmode="numeric" data-testid="ck-welcome-coins">
+      <label class="cks-sub">Starting play Coins (${COIN_SETUP_MIN} to ${max.toLocaleString('en-US')})
+        <input type="number" min="${COIN_SETUP_MIN}" max="${max}" step="1" value="${coins}" data-wp-coins inputmode="numeric" data-testid="ck-welcome-coins">
       </label>
       <p class="cks-sub">Unit size: one unit is this % of your available balance</p>
       <div class="cks-wp-pcts" role="group" aria-label="Unit percentage">${UNIT_PCT_CHOICES.map(p => `<button type="button" data-wp-pct="${p}" class="${p === pct ? 'is-on' : ''}">${p}%</button>`).join('')}</div>
@@ -86,7 +86,7 @@ export function welcomePopupHtml({ isPhone, step = 1, coins = 500, pct = 2, erro
   return head + `
     <h2 id="cks-wp-title">Copy this into your AI chat</h2>
     <p class="cks-sub">Paste it into ChatGPT, Grok, Dot or Claude and let your AI assistant take it from there. Review-only research: no bets, no logins, play Coins only.</p>
-    <textarea readonly rows="8" data-wp-prompt data-testid="ck-welcome-prompt">${reviewOnlyPrompt({ coins, pct })}</textarea>
+    <textarea readonly rows="8" data-wp-prompt data-testid="ck-welcome-prompt">${reviewOnlyPrompt({ coins, pct, max })}</textarea>
     <div class="cks-wp-actions">
       <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-copy" data-testid="ck-welcome-copy">Copy prompt</button>
       <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-done" data-testid="ck-welcome-done">Start using Props</button>
