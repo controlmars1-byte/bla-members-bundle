@@ -114,6 +114,39 @@ html body .cks-topbar .cks-search-filter-row > .cks-search-wrap > .cks-search:pl
 html body .cks-topbar .cks-search-filter-row > .cks-search-wrap > .cks-search:is(:focus, :not(:placeholder-shown)) { background: #14282c !important; color: #f4fbf7 !important; -webkit-text-fill-color: currentColor; }
 html body .cks-topbar .cks-search-filter-row > .cks-search-wrap:focus-within { outline: 2px solid #1bff96; outline-offset: 2px; border-radius: 8px; }
 
+/* Wide toolbar (owner request, 24 Dec 2026, after #521): Search fills the spare width, Top Prop Results and Top 50
+   Scorers sit together in the middle, and Filters takes the old Beginner | Pro place on the right. The switch itself
+   moves to the signed-in header (header-mode.js). Phones, 760px and under, keep their approved layout.
+   The backplate is sliced so its lettering never stretches. */
+html.ck-guest .ckx-mode-switch { display: none !important; }
+.cks-top-mode-tools:empty, .cks-top-mode-tools:not(:has(*)) { display: none; }
+@media (min-width: 761px) {
+  html body .cks-topbar .cks-top-actions { gap: 10px 16px; flex-wrap: wrap; }
+  html body .cks-topbar .cks-search-filter-row { flex: 1 1 260px; max-width: none; }
+  html body .cks-topbar .cks-search-filter-row > .cks-search-wrap { width: 100%; max-width: none; height: 52px; aspect-ratio: auto; background: none; border-image: url("/art/graffiti/search-players.webp") 0 330 0 550 fill / 0 94px 0 156px stretch; }
+  html body .cks-topbar .cks-top-right-tools { flex: 0 0 auto; flex-wrap: nowrap; }
+  html body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn { margin-left: 9px; }
+  .ck-public-actions > .ckx-mode-switch { flex: none; margin-right: 2px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  html body .cks-topbar .cks-search-filter-row { flex-basis: 100%; }
+  html body .cks-topbar .cks-top-right-tools { flex: 1 1 100%; display: grid; grid-template-columns: 1fr auto auto 1fr; }
+  html body .cks-topbar .cks-top-right-tools > button:first-child { grid-column: 2; }
+  html body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn { grid-column: 4; justify-self: end; }
+}
+
+/* Signed-in desktop logo 1.3x (owner request, 24 Dec 2026): 64x47 becomes 83x61, same artwork and shape.
+   Phones, tablets with the menu button, guests, and the Rocket Leaderboard's own approved size are unchanged. */
+@media (min-width: 901px) {
+  html.ck-member-signed-in header:not(#rocket-leaderboard-header):not(#_) :is(.ck-page-brand, .ck-public-brand, .ck-site-brand, .ck-brand-word) > img[src="/brand/ck-logo.png"] { width: auto !important; height: 61.1px !important; max-width: 84px; }
+}
+
+/* Filter sidebar scrolls with the page (owner request, 24 Dec 2026): no inner scrollbar, height limit or pinning.
+   It ends where its filters end. The phone filter drawer and the Player Details panel are not affected. */
+@media (min-width: 1161px) {
+  html body .cks-grid > .cks-rail { position: static; top: auto; align-self: start; height: auto; max-height: none; overflow: visible; overscroll-behavior: auto; }
+}
+
 html body .cks-breakdown-royal :is(.cks-king-badge, .cks-breakdown-queen) > svg { width: 20px; height: 20px; background: url("/art/graffiti/icon-king.webp") center / contain no-repeat; }
 html body .cks-breakdown-royal .cks-breakdown-queen > svg { background-image: url("/art/graffiti/icon-queen.webp"); }
 html body .cks-breakdown-royal :is(.cks-king-badge, .cks-breakdown-queen) > svg > * { display: none; }
