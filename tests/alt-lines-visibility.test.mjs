@@ -64,6 +64,12 @@ function makeFixtureSlate() {
         source: 'BALLDONTLIE', tipISO: futureTip, dvpRank: 26, avgMinutes: 33, zones, logs: makeLogs([34, 24, 32, 28, 36, 22, 31, 29, 19, 33]),
       },
       {
+        id: 'reg-lowrank-pts-20.5', player: 'Low Rank', playerKey: 'lowrank', team: 'LAL', opp: 'DEN', game: 'DEN @ LAL', gameKey: 'DEN-LAL',
+        market: 'pts', marketLabel: 'Points', side: 'over', line: 20.5, decimalOdds: 1.91, americanOdds: '-109', bookmaker: 'DraftKings',
+        source: 'BALLDONTLIE', tipISO: futureTip, dvpRank: 26, avgMinutes: 33, zones, logs: makeLogs([34, 24, 32, 28, 36, 22, 31, 29, 19, 33]),
+        queenAltLine: { line: 14.5, targetLine: 14.35, reductionPct: 29.3, decimalOdds: 1.2, americanOdds: '-500', bookmaker: 'DraftKings', source: 'BALLDONTLIE' },
+      },
+      {
         id: 'alt-luka-pts-21.5',
         player: 'Luka Doncic',
         playerKey: 'lukadoncic',
@@ -109,6 +115,14 @@ test(
         res.setHeader('Content-Type', 'application/json');
         return res.end(JSON.stringify(slate));
       }
+      if (path === '/api/court-kings/player-stats') {
+        // Luka leads scoring; the second player with a real alt quote is only 51st.
+        const p = (id, name, PTS) => ({ id, name, team: 'LAL', GP: 5, MIN: 60, PTS, REB: 10, AST: 10, STL: 2, BLK: 2, FG3M: 5, FG3A: 12 });
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify({ status: 'fresh', season: '2026-27', updated: new Date().toISOString(), players: [
+          p(1629029, 'Luka Doncic', 170), p(9001, 'Low Rank', 20), ...Array.from({ length: 49 }, (_, i) => p(8000 + i, `Scorer ${i}`, 100)),
+        ] }));
+      }
       if (path.startsWith('/api/')) {
         res.setHeader('Content-Type', 'application/json');
         return res.end(JSON.stringify({ ok: true, following: false, props: [], items: [], players: [], entries: [], bets: [] }));
@@ -147,6 +161,7 @@ test(
       await page.locator(REG).first().waitFor({ timeout: 10000 });
       return page;
     };
+    const LOW = '[data-id="reg-lowrank-pts-20.5"]:visible';
     const real = /Over 21\.5 · -550 \(1\.18\) · DraftKings/;
 
     try {
@@ -162,6 +177,8 @@ test(
         await page.waitForFunction(() => [...document.querySelectorAll('.cks-queen-research')].some(e => e.offsetParent));
         for (const l of await label(page)) assert.match(l, real);
         assert.equal(await page.locator(NOALT).count(), 0, `Queen ${width}: no quote, not listed`);
+        assert.equal(await page.locator(LOW).count(), 0, `Queen ${width}: Elite with a real quote but ranked 51st is not listed`);
+        assert.ok(await page.locator(REG).count());
         assert.equal(await toggle(page).count(), 0, `Queen ${width}: no switch`);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Queen ${width}: no sideways scroll`);
         if (process.env.QUEEN_SHOTS) await page.screenshot({ path: `${process.env.QUEEN_SHOTS}/queen-${width}.png` });
@@ -184,7 +201,7 @@ test(
         assert.equal(await page.getByText(/matching props/).locator('visible=true').count(), 0, `Pro ${width}: the switch replaces the count`);
         if (process.env.QUEEN_SHOTS) await page.screenshot({ path: `${process.env.QUEEN_SHOTS}/pro-${width}.png` });
         if (width < 1000) await page.keyboard.press('Escape');
-        for (const l of await label(page)) assert.match(l, real);
+        assert.ok((await label(page)).some(l => real.test(l)));
         await press(page, '[data-testid="ck-remove-alt-lines-toggle"]');
         assert.deepEqual(await label(page), []);
         await page.reload();

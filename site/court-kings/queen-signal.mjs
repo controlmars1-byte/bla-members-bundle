@@ -3,6 +3,21 @@ import { evaluateTopGroupQualification } from './top-group.mjs?v=consolidated-9'
 
 import { normalizeCkMarket } from './scoring.mjs';
 
+// Queen only: how high a player must rank this season in the prop's own stat, per game (owner rule, 25 Dec 2026).
+// Combined markets rank the combined number, never the separate ranks. Rebounds + Assists keeps its earlier top 50.
+export const QUEEN_RANK_RULES = Object.freeze({
+  pts: { fields: ['PTS'], top: 50 },
+  ast: { fields: ['AST'], top: 20 },
+  fg3m: { fields: ['FG3M'], top: 20 },
+  reb: { fields: ['REB'], top: 30 },
+  pra: { fields: ['PTS', 'REB', 'AST'], top: 50 },
+  pa: { fields: ['PTS', 'AST'], top: 50 },
+  pr: { fields: ['PTS', 'REB'], top: 50 },
+  ra: { fields: ['REB', 'AST'], top: 50 },
+  stl: { fields: ['STL'], top: 10 },
+  blk: { fields: ['BLK'], top: 10 },
+});
+
 const esc = val =>
   String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
@@ -146,7 +161,7 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
 }
 
 // Saved with each new frozen Queen result. Entries without it were frozen under the earlier Queen rule.
-export const QUEEN_RULE_VERSION = 'elite-alt-2026-12-25';
+export const QUEEN_RULE_VERSION = 'elite-alt-rank-2026-12-25';
 
 /** A real posted Over quote below the regular line, with a real price. Never an estimate. */
 export function genuineQueenAlt(row) {
@@ -157,12 +172,30 @@ export function genuineQueenAlt(row) {
     alt.stale !== true && alt.oddsStale !== true);
 }
 
+/** Per-game leaders for each market: Map<market, Set<nbaPlayerId>>. Empty unless the season stats are fresh. No minimum games. */
+export function queenLeaders(stats) {
+  const leaders = new Map();
+  if (stats?.status !== 'fresh' || !Array.isArray(stats.players)) return leaders;
+  for (const [market, { fields, top }] of Object.entries(QUEEN_RANK_RULES)) {
+    const ranked = [];
+    for (const p of stats.players) {
+      if (!Number.isSafeInteger(p?.id) || p.id <= 0 || !Number.isInteger(p.GP) || p.GP < 1 ||
+          !fields.every(f => Number.isFinite(p[f]) && p[f] >= 0)) continue;
+      ranked.push({ id: p.id, total: fields.reduce((sum, f) => sum + p[f], 0), gp: p.GP });
+    }
+    ranked.sort((a, b) => b.total * a.gp - a.total * b.gp || a.id - b.id);
+    leaders.set(market, new Set(ranked.slice(0, top).map(r => r.id)));
+  }
+  return leaders;
+}
+
 /**
- * Queen Alt Lines = Elite Overs that have a genuine posted alternate Over quote (owner rule, 25 Dec 2026).
- * The Elite test is the shared one. There is no separate season rank, games, minutes or pace gate.
+ * Queen Alt Lines = Elite Overs + the player's season rank in that exact stat + a genuine posted alternate Over quote.
+ * The Elite test is the shared one. There is no separate games, minutes or pace gate. No season stats means no Queen picks.
  */
-export function queenPicks(rows, {postedRows = rows, includePace = true, slateStale = false, nowMs = Date.now()} = {}) {
+export function queenPicks(rows, {stats, postedRows = rows, includePace = true, slateStale = false, nowMs = Date.now()} = {}) {
   if (slateStale || !Array.isArray(rows)) return [];
+  const leaders = queenLeaders(stats);
   const posted = new Map((Array.isArray(postedRows) ? postedRows : []).map(r => [r?.id, r]));
   const picks = rows.filter(r => {
     const original = posted.get(r?.id);
@@ -172,7 +205,7 @@ export function queenPicks(rows, {postedRows = rows, includePace = true, slateSt
     const tip = Date.parse(r?.tipISO);
     if (!r?.id || (r.gameState && r.gameState !== 'pre') || !Number.isFinite(tip) || tip <= nowMs ||
         r.side !== 'over' || !Number.isFinite(r.line) || r.line <= 0 || r.oddsStale === true ||
-        !genuineQueenAlt(r)) return false;
+        !leaders.get(r.market)?.has(r.nbaStats?.nbaPlayerId) || !genuineQueenAlt(r)) return false;
     return evaluateTopGroupQualification(r, {includePace, slateStale}).qualifies;
   });
   // Two regular lines can lead to the same alternate offer. Keep one: the higher score, whatever the view order.
