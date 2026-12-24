@@ -167,7 +167,7 @@ test("the full page with sign-in and plans is served at /signup, and /sign-in is
     const board = await fetch(s.origin + "/leaderboard", { headers: { cookie: await ckTestCookie(s.origin) } });
     assert.equal(board.status, 200);
     const boardHtml = await board.text();
-    assert.match(boardHtml, /Rocket Ladder/);
+    assert.match(boardHtml, /Ladder Challenge/);
     assert.match(boardHtml, /Professional Bettors/);
     assert.match(boardHtml, /Demo \/ Preview Leaderboard Entries/);
   } finally {
@@ -476,11 +476,16 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.equal((preview.match(/demo: true/g) || []).length, 64);
 });
 
-test("full leaderboard page serves 30-plus preview rows on both boards", async () => {
+test("full leaderboard page shows ranks 1 to 50 from real members only, never demo rows", async () => {
   const html = readFileSync(join(ROOT, "site/leaderboard.html"), "utf8");
   const preview = readFileSync(join(ROOT, "site/gemini/ck-leaderboard-preview.js"), "utf8");
   assert.match(html, /data-full-leaderboard/);
-  assert.match(html, /Rocket Ladder/);
+  assert.match(html, /Ladder Challenge/);
+  assert.doesNotMatch(html, /Rocket Ladder/);
+  assert.match(readFileSync(join(ROOT, "site/gemini/leaderboard.js"), "utf8"), /limit: 50,\s*liveOnly: true/);
+  assert.match(preview, /opts\.liveOnly \? \[\] : ROCKET_DEMO/);
+  assert.match(preview, /opts\.liveOnly \? \[\] : PRO_DEMO/);
+  assert.match(preview, /Array\.from\(\{ length: 50 \}/);
   assert.match(html, /Professional Bettors/);
   assert.match(html, /id="full-rocket-lb"/);
   assert.match(html, /id="full-pro-lb"/);
