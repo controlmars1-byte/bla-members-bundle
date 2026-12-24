@@ -7306,7 +7306,7 @@ var CK_WHOP_TRIAL_PRICE_DEFAULT = "Free";
 var CK_WHOP_MONTHLY_PRICE_DEFAULT = "US$9.99 / month";
 var CK_WHOP_SEASON_PRICE_DEFAULT = "US$149/year";
 var CK_WHOP_TRIAL_DETAIL_DEFAULT = "Free, 24 hours, no card required — limited to 1 day of AI's prop alert.";
-var CK_WHOP_MONTHLY_DETAIL_DEFAULT = "US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Renews monthly until cancelled.";
+var CK_WHOP_MONTHLY_DETAIL_DEFAULT = "US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Promotion price: monthly goes back to US$19.95/mo when the offer ends. Renews monthly until cancelled.";
 var CK_WHOP_SEASON_DETAIL_DEFAULT = "US$149/yr, card required, US$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged US$149/yr unless cancelled.";
 var CK_MEMBERSHIP_BENEFITS = ["AI's picks", "Access to the ladder challenge", "Coins"];
 function ckHttpsUrl(raw, fallback) {

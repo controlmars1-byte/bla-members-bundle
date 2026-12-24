@@ -241,9 +241,9 @@
         <li>Access to the ladder challenge</li>
         <li>Coins</li>
       </ul>
-      <p class="ck-member-lock-offer">24-Hour Free Trial: Free, 24 hours, no card required — limited to 1 day of AI's prop alert. Monthly: US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Renews monthly until cancelled. Yearly Season Pass: US$149/yr, card required, US$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged US$149/yr unless cancelled.</p>
+      <p class="ck-member-lock-offer">24-Hour Free Trial: Free, 24 hours, no card required — limited to 1 day of AI's prop alert. Monthly: US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Promotion price: monthly goes back to US$19.95/mo when the offer ends. Renews monthly until cancelled. Yearly Season Pass: US$149/yr, card required, US$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged US$149/yr unless cancelled.</p>
       <a class="ck-member-lock-cta is-trial" href="/membership/checkout/trial-24h">Start 24-hour free trial · Free</a>
-      <a class="ck-member-lock-cta" href="/membership/checkout/monthly">Join monthly · US$9.99 / month</a>
+      <a class="ck-member-lock-cta" href="/membership/checkout/monthly">Join monthly · US$9.99 / month (limited time)</a>
       <a class="ck-member-lock-cta is-season" href="/membership/checkout/season">Join yearly season pass · US$149/year</a>
       <a class="ck-member-lock-signin" href="/sign-in">Already a paid member? Sign in</a>
       <button type="button" class="ck-member-lock-close" data-lock-close>Keep browsing</button>

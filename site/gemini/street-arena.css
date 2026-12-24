@@ -45,12 +45,21 @@ body{background:radial-gradient(circle at 12% 0,rgba(208,20,136,.10),transparent
 @keyframes sa-spin{from{background-position:0 0}to{background-position:100% 0}}
 .sa-travel{transition:left 1s cubic-bezier(.45,0,.4,1),top 1s cubic-bezier(.5,-.9,.5,1)}
 
-/* level strip: the whole climb at a glance */
-.sa-strip{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:0;padding:0;list-style:none}
-.sa-strip li{display:grid;place-items:center;height:26px;border-radius:6px;background:#17181e;border:1px solid rgba(255,255,255,.14);color:#a9aeba;font:800 .75rem Montserrat,Inter,sans-serif}
-.sa-strip [data-state=hit]{background:rgba(0,255,136,.16);border-color:#19d982;color:#7dffc0}
-.sa-strip [data-state=pending]{background:rgba(255,119,28,.24);border-color:var(--sa-orange);color:#ffc994}
-.sa-strip [data-state=miss]{background:rgba(239,68,68,.22);border-color:#ef4444;color:#ffb4b4}
+/* one basketball for each ladder the member is in */
+#ladder-balls{margin-top:4px}
+.lb-row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px clamp(3px,1vw,10px);padding:6px 0}
+.lb-ball{width:clamp(40px,10.8vw,64px);aspect-ratio:1;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;transition:transform .15s}
+.lb-ball img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+.lb-ball:hover{transform:translateY(-2px)}
+.lb-ball[aria-expanded=true]{transform:scale(1.12);box-shadow:0 0 0 3px #00ff88,0 0 18px rgba(0,255,136,.6)}
+.lb-ball:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.lb-panel{display:grid;gap:4px;margin:8px 0 2px;padding:12px 14px;border:1px solid rgba(25,217,130,.6);border-radius:12px;background:rgba(6,34,24,.92);color:#fff;text-align:center}
+.lb-panel[hidden]{display:none}
+.lb-panel strong{color:#ffd36b}
+.lb-panel span{font-weight:700}
+.lb-panel small,.lb-empty{color:#cfe6db;font-size:.82rem}
+.lb-empty{margin:6px 0 2px;text-align:center}
+@media (prefers-reduced-motion:reduce){.lb-ball{transition:none}}
 
 /* green and orange panels */
 .sa-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-width:0}

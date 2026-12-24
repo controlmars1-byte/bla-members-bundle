@@ -80,7 +80,7 @@
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
   const el = (name, attrs) => { const n = document.createElementNS(NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
-  let stage, svg, ball, strip, scroller, shown = null;
+  let stage, svg, ball, scroller, shown = null;
   function build(shell) {
     scroller = document.createElement("div"); scroller.className = "sa-scroll"; scroller.tabIndex = 0;
     stage = document.createElement("div"); stage.className = "sa-stage"; stage.setAttribute("role", "img");
@@ -101,9 +101,6 @@
     ball = document.createElement("div"); ball.className = "sa-ball"; ball.hidden = true;
     ball.innerHTML = '<i class="sa-ripple"></i><i class="sa-shadow"></i><i class="sa-hop"><i class="sa-spin"></i></i>';
     stage.append(ball); scroller.append(stage); shell.prepend(scroller);
-    strip = document.createElement("ol"); strip.className = "sa-strip"; strip.setAttribute("aria-label", "Ladder levels");
-    for (let level = 1; level <= 10; level++) { const li = document.createElement("li"); li.dataset.step = level; li.textContent = level; strip.append(li); }
-    shell.after(strip);
     img.src = "/art/ladder/street-steps.webp";
   }
   function place(node, [x, y]) {
@@ -143,8 +140,6 @@
       const kind = courtState(level, state);
       svg.querySelector(`[data-court="${level}"]`).dataset.state = kind;
       const tag = stage.querySelector(`[data-tag="${level}"]`); tag.dataset.state = kind; tag.textContent = courtLabel(level, state);
-      const step = strip.children[level - 1]; step.dataset.state = kind;
-      step.setAttribute("aria-label", `Level ${level}: ${{ hit: "won", pending: "pending", miss: "miss", future: "not reached" }[kind]}`);
     }
     stage.setAttribute("aria-label", "Street court with ten levels. " + summary(state) + Object.entries(state.props).map(([level, p]) => ` Level ${level}: ${p.full}.`).join(""));
     // The ball rests only on a court that has really been won.
