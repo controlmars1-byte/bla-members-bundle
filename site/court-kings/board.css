@@ -8098,3 +8098,6 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
     word-break: normal !important;
   }
 }
+
+/* Selectable chart thresholds only; keep decorative lines noninteractive. */
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal button.cks-l10-line[data-act="pick-chart-line"] { pointer-events: auto; }

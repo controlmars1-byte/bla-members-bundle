@@ -1765,7 +1765,16 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             ? `Pace hurts this ${selected.side}`
             : 'Neutral game pace';
 
-    const logs = Array.isArray(selected.logs) ? selected.logs.slice(0, 10).reverse() : [];
+    // The score normalizer strips explicit void markers; preserve only those
+    // markers for the chart from the same visible slate prop, not for scoring.
+    const sourceLogRows = (state.slate.props || []).filter(row => row.id === selected.id);
+    const sourceChartLogs = sourceLogRows.length === 1 ? sourceLogRows[0].logs : null;
+    const logs = Array.isArray(selected.logs) ? selected.logs.slice(0, 10).map((g, idx) => {
+      const raw = Array.isArray(sourceChartLogs) ? sourceChartLogs[idx] : null;
+      return raw && raw.date === g.date && raw.stat === g.stat &&
+        (raw.void === true || raw.didNotPlay === true || String(raw.outcome || '').toLowerCase() === 'void')
+        ? { ...g, void: true } : g;
+    }).reverse() : [];
     const evalLogOutcome = g => {
       if (g?.void === true || g?.didNotPlay === true || String(g?.outcome || '').toLowerCase() === 'void') {
         return 'void';
@@ -1841,11 +1850,13 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               ? `${logHits}/${logDecisions} hit (${Math.round((100 * logHits) / logDecisions)}%)`
               : evaluatedLogs.length
                 ? '0/0 decided'
-                : isBeginner
-                  ? esc(describeRecentTargetHistory(selected))
-                  : selected.hitPct != null
-                    ? `${selected.hitPct}% hit`
-                    : 'Awaiting game logs'
+                : activeLineMode === 'alt'
+                  ? 'Awaiting game logs'
+                  : isBeginner
+                    ? esc(describeRecentTargetHistory(selected))
+                    : selected.hitPct != null
+                      ? `${selected.hitPct}% hit`
+                      : 'Awaiting game logs'
           }</span>
         </div>
         <p class="cks-sub cks-breakdown-alt-note">${
