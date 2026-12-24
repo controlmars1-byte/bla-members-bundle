@@ -58,8 +58,26 @@ export function formatSeasonDisplay(season) {
   return String(season || '').replace('-', '–');
 }
 
-export function top50PresetLabel(code, date = new Date()) {
-  return `Top 50 - ${code} (${labelYear(date)})`;
+/**
+ * The one season-rank list behind the side-panel presets and the Rebound, Steal and Block Signals
+ * (owner-confirmed order, labels and cutoffs, 25 Dec 2026). Ranked per game in the exact stat; combos rank the combined number.
+ * `also`: must be inside that second list too. Each list is ranked on its own first, then compared; nobody is moved up to fill a gap.
+ */
+export const SEASON_RANK_PRESETS = Object.freeze([
+  { code: 'PRA', top: 50, label: 'Top 50 Points, Rebounds & Assists' },
+  { code: 'PR', top: 50, label: 'Top 50 Points & Rebounds' },
+  { code: 'PTS', top: 50, label: 'Top 50 Point Scorers' },
+  { code: 'PA', top: 50, label: 'Top 50 Points & Assists' },
+  { code: 'RA', top: 30, label: 'Top 30 Assists & Rebounds' },
+  { code: 'REB', top: 30, label: 'Top 30 Rebounders' },
+  { code: 'AST', top: 20, label: 'Top 20 Assists' },
+  { code: '3PM', top: 20, label: 'Top 20 Three-Pointers Made' },
+  { code: 'STL', top: 10, label: 'Top 10 Steals' },
+  { code: 'BLK', top: 15, also: 'REB', label: 'Top 15 Blocks' },
+]);
+
+export function seasonRankLabel(code) {
+  return SEASON_RANK_PRESETS.find(p => p.code === code)?.label || code;
 }
 
 export function formatMelbourneUpdated(ts) {
@@ -328,6 +346,27 @@ export function computeSeasonLeaders(players = [], marketCode) {
     row.rank = idx > 0 && row.total === top50[idx - 1].total ? top50[idx - 1].rank : idx + 1;
   });
   return top50;
+}
+
+/** Per-game leaders for one preset, highest first. Players missing any part of the stat are left out, never guessed. */
+export function computePerGameLeaders(players = [], marketCode) {
+  const preset = SEASON_RANK_PRESETS.find(p => p.code === marketCode);
+  if (!preset) return [];
+  const meta = LEADERBOARD_BY_CODE.get(preset.code);
+  const rows = [];
+  for (const p of Array.isArray(players) ? players : []) {
+    const total = Number.isSafeInteger(p?.id) && p.id > 0 ? playerMarketTotal(p, meta.code) : null;
+    if (total === null || total < 0) continue;
+    rows.push({ ...p, marketCode: meta.code, ckMarket: meta.ckMarket, total, average: total / p.GP,
+      mpg: typeof p.MIN === 'number' && Number.isFinite(p.MIN) ? p.MIN / p.GP : null });
+  }
+  // Cross-multiplied so equal averages compare as exactly equal. NBA id breaks a tie at the cutoff.
+  rows.sort((a, b) => b.total * a.GP - a.total * b.GP || a.id - b.id);
+  const top = rows.slice(0, preset.top);
+  top.forEach((row, i) => { row.rank = i > 0 && row.total * top[i - 1].GP === top[i - 1].total * row.GP ? top[i - 1].rank : i + 1; });
+  if (!preset.also) return top;
+  const other = new Set(computePerGameLeaders(players, preset.also).map(p => p.id));
+  return top.filter(p => other.has(p.id));
 }
 
 /**
@@ -751,7 +790,7 @@ export function buildPlayerStatsFilterContext({
   let leadersList = [];
   let leadersById = new Map();
   if (filters.leaderboard && statsAvailable) {
-    leadersList = computeSeasonLeaders(players, filters.leaderboard);
+    leadersList = computePerGameLeaders(players, filters.leaderboard);
     leadersById = new Map(leadersList.map(row => [row.id, row]));
   }
 

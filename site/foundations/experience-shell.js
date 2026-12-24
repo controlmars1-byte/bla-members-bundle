@@ -41,7 +41,7 @@ const MEMBER_BOX_GUIDES = Object.freeze({
     beginner:
       'Your private logbook of saved singles and combined slips so you can review settled results over time.',
     pro:
-      'Private ledger of logged singles and multis with settlement status, ROI tracking, and Rocket Ladder verification eligibility.',
+      'Private ledger of logged singles and multis with settlement status, ROI tracking, and Ladder Challenge verification eligibility.',
   },
 });
 

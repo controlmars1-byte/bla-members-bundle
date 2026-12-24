@@ -63,7 +63,7 @@ function ladderMarkup(data, highlight) {
   const wrap = node('section');
   wrap.className = 'ck-tv-ladder-panel' + (highlight ? ' is-hot' : '');
   wrap.setAttribute('data-testid', 'ck-tv-ladder-panel');
-  wrap.append(node('h2', 'Rocket Ladder Challenge'));
+  wrap.append(node('h2', 'Ladder Challenge'));
   wrap.append(node('p', 'Level ' + (data?.level || '—') + ' · ' + (data?.done || 0) + '/' + (data?.total || 10) + ' · tracking only. This site never places bets.'));
   const list = node('ol');
   for (const day of days) {
@@ -96,7 +96,7 @@ export async function fillLadderPanel(highlight = false) {
     host.replaceChildren(ladderMarkup(data, highlight));
     return data;
   } catch {
-    host.replaceChildren(node('p', 'Rocket Ladder is unavailable right now.'));
+    host.replaceChildren(node('p', 'Ladder Challenge is unavailable right now.'));
     return null;
   }
 }

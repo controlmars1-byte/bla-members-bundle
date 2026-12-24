@@ -32,6 +32,28 @@ html body .cks-root .cks-table .cks-prop-line :is(.cks-side-o, .cks-side-u) { fo
 html.ck-art-role-falling .cks-root :is(.cks-mcard, .cks-table, .cks-drawer) .cks-warn-tag.cks-warn-falling, html.ck-art-minutes-increasing .cks-root :is(.cks-mcard, .cks-table, .cks-drawer) .cks-warn-tag.cks-warn-inc { box-sizing: border-box; height: 30px; margin: 0 0 2px; padding: 0; border: 0 !important; border-radius: 0; box-shadow: none !important; transform: none; font-size: 0 !important; line-height: 0; color: transparent !important; text-shadow: none; vertical-align: middle; background: url("/art/graffiti/role-falling.webp") center / contain no-repeat !important; width: 124px; }
 html.ck-art-minutes-increasing .cks-root :is(.cks-mcard, .cks-table, .cks-drawer) .cks-warn-tag.cks-warn-inc { background-image: url("/art/graffiti/minutes-increasing.webp") !important; width: 190px; }
 
+/* Prop Breakdown: the SCORE heading beside the painted Matchup and Shot Zones, and the words on the slip buttons. Numbers and odds stay normal. */
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-score-tile > span { display: inline-block; font: 400 19px/1.1 var(--ck-mu) !important; text-transform: uppercase; letter-spacing: .01em !important; text-align: center; white-space: nowrap; text-shadow: var(--ck-mu-rim) !important; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-gfx-word { font: 400 1.25em/1.15 var(--ck-mu-plain); letter-spacing: .03em; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-slip-row .cks-btn { display: inline-block; line-height: 1.35; white-space: normal; max-width: 100%; }
+
+/* Player Details, Beginner on desktop: the three moved stats. Labels only; the values stay in the normal font. */
+html body .cks-filters-portal .cks-drawer.cks-breakdown-royal .cks-bcard-stats { margin: 8px 0; }
+html body .cks-filters-portal .cks-drawer.cks-breakdown-royal .cks-bcard-stat-lbl { font: 400 .95rem/1.15 var(--ck-mu-plain); letter-spacing: .03em; color: #ffd36b !important; text-shadow: var(--ck-mu-edge); }
+
+/* Desktop Beginner cards: rank and score, team. The colour comes from the score; prices and stats stay in the normal font. */
+html body .cks-root .cks-b3 .cks-b3-score { font-family: var(--ck-mu-plain); font-weight: 400; letter-spacing: .02em; text-shadow: var(--ck-mu-edge); }
+html body .cks-root .cks-b3 .cks-b3-team { font-family: var(--ck-mu-plain); font-weight: 400; letter-spacing: .03em; color: #d9efe4; }
+
+/* Under the Last Ten chart: the line picked on the chart, then one 3D Add button. */
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-chart-slip-row { display: grid; justify-items: center; gap: 8px; margin: 12px 0 8px; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-slip-pick { margin: 0; padding: 6px 16px 5px; border: 2px solid #4dffa6; border-radius: 9px; background: rgba(0, 0, 0, .3); box-shadow: 0 0 12px rgba(77, 255, 166, .45); color: #fff !important; font: 400 1.25rem/1.1 var(--ck-mu-plain); letter-spacing: .03em; text-shadow: var(--ck-mu-edge); text-align: center; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-chart-slip-row > .cks-btn.cks-slip-3d { width: min(100%, 210px) !important; min-height: 46px; border: 2px solid #9dffd0 !important; border-radius: 9px 15px 9px 15px; background: linear-gradient(180deg, #6ff0b0, #1fae6a 45%, #0c5f39) !important; box-shadow: 0 6px 0 #063a22, 0 9px 14px rgba(0, 0, 0, .5), inset 0 2px 0 rgba(255, 255, 255, .45) !important; color: #fff !important; font: 400 1.5rem/1 var(--ck-mu-plain) !important; letter-spacing: .06em; text-shadow: 1px 1px 0 #04190f, 2px 3px 0 #063a22; text-align: center; transform: skewX(-5deg); }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-chart-slip-row > .cks-btn.cks-slip-3d:active { transform: skewX(-5deg) translateY(5px); box-shadow: 0 1px 0 #063a22 !important; }
+
+/* Rank, score and team name on the prop cards: phone, Beginner and Pro. Sizes and row heights do not change. */
+html body .cks-root .cks-mcard :is(.cks-card-teamhead > strong, .cks-rank-pill, .cks-mobile-heat-row > b), html body .cks-root .cks-table tr.cks-row :is(.cks-score-val, td:first-child > .cks-neu, .cks-player-name > small) { font-family: var(--ck-mu-plain) !important; font-weight: 400 !important; font-style: normal !important; letter-spacing: .03em; text-shadow: var(--ck-mu-edge); }
+
 /* Challenge Center: prop cards */
 .lp-row b { font-family: var(--ck-mu-plain); font-weight: 400; letter-spacing: .02em; color: #ffd36b; text-shadow: var(--ck-mu-edge); }
 .lp-card:not(.is-reference) .lp-row > span { font-family: var(--ck-mu-plain); font-weight: 400; letter-spacing: .03em; }

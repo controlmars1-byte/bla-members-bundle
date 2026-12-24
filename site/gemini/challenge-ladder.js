@@ -204,7 +204,7 @@
       card.stakeAud != null ? `Stake A$${Number(card.stakeAud).toFixed(2)}` : null,
       card.returnAud != null ? `Return A$${Number(card.returnAud).toFixed(2)}` : null,
     ].filter(Boolean).join(" · ");
-    const fallback = (card.labels || []).join(" + ") || (stats ? "" : (card.note || "Personal Rocket Ladder result"));
+    const fallback = (card.labels || []).join(" + ") || (stats ? "" : (card.note || "Personal Ladder Challenge result"));
     return `<div class="rounded-xl border border-amber-400/25 bg-emerald-950/40 p-3" data-ladder-day="${esc(card.day || "")}" data-outcome="${esc(outcome)}">
       <div class="text-[11px] font-extrabold uppercase tracking-wider ${outcome === "HIT" ? "text-emerald-300" : "text-amber-200"}">${esc(title)}</div>
       ${stats ? `<div class="text-[12px] text-white mt-1">${esc(stats)}</div>` : (card.game ? `<div class="text-[12px] text-white mt-1">${esc(card.game)}</div>` : "")}
@@ -305,7 +305,7 @@
     if (finishersEl) {
       finishersEl.innerHTML = finishers.length
         ? finishers.map((row) => `<div class="rocket-row flex items-center justify-between gap-3">
-            <div><span class="text-emerald-300 font-extrabold mr-2">#${esc(row.rank)}</span>${memberButton(row)}<div class="text-[12px] text-emerald-200 mt-1">Level ${esc(row.level || 1)} · ${esc(Number(row.coins || 0).toFixed(2))} coins</div></div>
+            <div><span class="text-emerald-300 font-extrabold mr-2">#${esc(row.rank)}</span>${memberButton(row)}<div class="text-[12px] text-emerald-200 mt-1">Level ${esc(row.level || 1)} · <span title="${esc(Number(row.coins || 0).toFixed(2))} Play Coins">${esc(Math.round(Number(row.coins || 0)).toLocaleString('en-US'))}</span> coins</div></div>
             <div class="flex items-center gap-2">
               <span class="runs-pill">${esc(row.runsBadge || ((row.completedLadders || 0) + "×"))} · ${esc(row.runsLabel || ((row.completedLadders || 0) + " runs"))}</span>
               ${followBtn(row)}

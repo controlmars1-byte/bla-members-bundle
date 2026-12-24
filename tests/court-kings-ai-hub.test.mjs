@@ -69,7 +69,7 @@ test('Step 6 Personalised Grok Prompt includes member settings, Challenge Center
   assert.match(prompt, /AI Single-Leg Bets/);
   assert.match(prompt, /3% \(300 virtual coins per unit\)/);
   assert.doesNotMatch(prompt, /Live 3PM Challenge/);
-  assert.match(prompt, /Rocket Ladder Challenge/);
+  assert.match(prompt, /Ladder Challenge/);
   assert.match(prompt, /NEVER ask for, accept, or store my sportsbook password/);
   assert.match(prompt, /approved sportsbook integration/);
   assert.match(prompt, /Stephen Curry/);
@@ -78,7 +78,7 @@ test('Step 6 Personalised Grok Prompt includes member settings, Challenge Center
 test('Step 7 Performance Summary tracks virtual coins, pending/confirmed decisions, hit rate, and Challenge counts', () => {
   const profile = normalizeAiProfile({ referenceBankroll: 10000, unitPct: 2, hardBudgetCoins: 1000 });
   const d1 = createGrokDecision(profile, { title: 'Curry Over 4.5 3PM', challenge: 'Live 3PM Challenge', decimalOdds: 2.0, status: 'hit' });
-  const d2 = createGrokDecision(profile, { title: 'Jokic Over 27.5 PTS', challenge: 'Rocket Ladder Challenge', decimalOdds: 1.9, status: 'miss' });
+  const d2 = createGrokDecision(profile, { title: 'Jokic Over 27.5 PTS', challenge: 'Ladder Challenge', decimalOdds: 1.9, status: 'miss' });
   const d3 = createGrokDecision(profile, { title: 'Tatum Over 2.5 3PM', challenge: 'Live 3PM Challenge', decimalOdds: 1.85, status: 'pending' });
   const n1 = createAiNotification({ title: 'Grok Alert', body: 'Tracked decision', challenge: 'Live 3PM Challenge', severity: 'success' });
 

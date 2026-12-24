@@ -7,6 +7,11 @@
   const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
   const fin = (v) => Number.isFinite(num(v));
   const coins = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' coins';
+  // For the screen only: "1,053.17 coins" becomes "1,053 coins". The model keeps the exact amount, and it stays in the hover text.
+  const whole = (text) => String(text).replace(/^([+\u2212]?)([\d,]+\.\d+)( coins)$/, (_, sign, n, unit) => {
+    const v = Math.round(Number(n.replace(/,/g, '')));
+    return (v === 0 ? '' : sign) + v.toLocaleString('en-US') + unit;
+  });
   const signed = (n) => (n >= 0 ? '+' : '\u2212') + coins(Math.abs(n));
   const level = (v) => (fin(v) ? Math.max(1, Math.min(10, Math.round(num(v)))) : null);
 
@@ -122,7 +127,7 @@
     return { prices, multiplier:product.toFixed(2)+'×', value:coins(amount), gain:signed(amount-50),
       daySixSettled:outcomeOf(rows[5]) === 'HIT', today: null };
   }
-  const api = { hudModel, verifiedDaySix, effectiveOfficialLevel, lastVerifiedCourt, courtResultStatus, adminHistoryPreview, UNAVAILABLE };
+  const api = { hudModel, whole, verifiedDaySix, effectiveOfficialLevel, lastVerifiedCourt, courtResultStatus, adminHistoryPreview, UNAVAILABLE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CKLadderHud = api;
 })(typeof window !== 'undefined' ? window : globalThis);

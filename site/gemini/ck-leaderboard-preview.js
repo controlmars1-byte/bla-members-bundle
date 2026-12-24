@@ -100,6 +100,7 @@
       level: Math.max(1, Math.min(10, Number(row.level) || 1)),
       coins: Number(row.coins != null ? row.coins : row.balance != null ? row.balance : row.amount || 0),
       completions: Number(row.completions != null ? row.completions : row.completedLadders || 0),
+      coinsKnown: [row.coins, row.balance, row.amount].some((v) => v != null && Number.isFinite(Number(v))),
       units: Number(row.units || 0),
       strike: row.strike == null ? null : Number(row.strike),
       glyph: ["👑","🏀","🎯","🤴","🔥","⭐","🏆","🏟️"][idx % 8],
@@ -127,7 +128,7 @@
       <td class="py-3 px-3 sm:px-6 font-black ${rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${medal(rank)}</td>
       <td class="py-3 px-3 sm:px-6"><div class="flex items-center gap-2 sm:gap-3">${avatar(row)}<span class="font-bold text-white">${safeText(row.name)}</span>${copyButton(row)}</div></td>
       <td class="py-3 px-3 sm:px-6 text-slate-200 font-semibold">Level ${row.level} — ${tier}${completionBadge(row)}</td>
-      <td class="py-3 px-3 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${Number(row.coins || 0).toLocaleString("en-US")}</td>
+      <td class="py-3 px-3 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${wholeCoins(row.coins)}</td>
     </tr>`;
   }
   function proRowHtml(row, rank) {
@@ -136,21 +137,47 @@
       <td class="py-3 px-4 sm:px-6"><div class="flex items-center gap-3">${avatar(row)}<span class="font-bold text-white">${safeText(row.name)}</span>${copyButton(row)}</div></td>
       <td class="py-3 px-4 sm:px-6 font-bold text-white tabular-nums">${Number(row.units || 0).toFixed(1)} U</td>
       <td class="py-3 px-4 sm:px-6 font-semibold text-amber-300 tabular-nums">${row.strike == null ? "—" : row.strike + "%"}</td>
-      <td class="py-3 px-4 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${Number(row.coins || 0).toLocaleString("en-US")}</td>
+      <td class="py-3 px-4 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${wholeCoins(row.coins)}</td>
     </tr>`;
+  }
+
+  // Whole Play Coins on screen; the exact balance is in the hover text. Ranking still uses the exact number.
+  function wholeCoins(value) {
+    const n = Number(value) || 0;
+    const exact = n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    return `<span title="${exact} Play Coins">${Math.round(n).toLocaleString("en-US")}</span>`;
+  }
+
+  // The full Leaderboard page: real members only, ranks 1 to 50, never a made-up name or balance.
+  const dash = '<span aria-hidden="true">—</span><span class="sr-only">none</span>';
+  function fullRank(rank) {
+    return rank <= 3 ? `<img class="lbg-medal" src="/art/leaderboard/medal-${rank}.webp" alt="#${rank}" width="120" height="${rank === 1 ? 160 : 126}" />` : `#${rank}`;
+  }
+  function fullRows(rows, kind) {
+    const cols = kind === "pro" ? 5 : 4;
+    return Array.from({ length: 50 }, (_, i) => {
+      const rank = i + 1, row = rows[i];
+      const line = rank === 21 ? `<tr class="lbg-line"><td colspan="${cols}">Top 20 · Scroll for 21–50</td></tr>` : "";
+      if (!row) return `${line}<tr class="is-open"><td>${fullRank(rank)}</td><td>Open spot</td>${`<td>${dash}</td>`.repeat(cols - 2)}</tr>`;
+      const coins = row.coinsKnown ? wholeCoins(row.coins) : dash;
+      const middle = kind === "pro"
+        ? `<td>${Number(row.units || 0).toFixed(1)} U</td><td>${row.strike == null ? dash : row.strike + "%"}</td>`
+        : `<td>Level ${row.level} — ${TIERS[row.level - 1] || "Rookie"}${completionBadge(row)}</td>`;
+      return `${line}<tr data-demo-row="live"${rank === 1 ? ' class="is-first"' : ""}><td>${fullRank(rank)}</td><td><div class="flex items-center gap-2">${avatar(row)}<span class="font-bold">${safeText(row.name)}</span>${copyButton(row)}</div></td>${middle}<td>${coins}</td></tr>`;
+    }).join("");
   }
 
   function paintBoard(opts) {
     const rocketBody = document.getElementById(opts.rocketBodyId);
     const proBody = document.getElementById(opts.proBodyId);
     const limit = opts.limit || 0;
-    const rocket = mergeLive(ROCKET_DEMO, opts.liveRocket, "rocket");
-    const pro = mergeLive(PRO_DEMO, opts.livePro, "pro");
+    const rocket = mergeLive(opts.liveOnly ? [] : ROCKET_DEMO, opts.liveRocket, "rocket");
+    const pro = mergeLive(opts.liveOnly ? [] : PRO_DEMO, opts.livePro, "pro");
     const rocketLimit = opts.rocketLimit || limit;
     const rocketView = rocketLimit ? rocket.slice(0, rocketLimit) : rocket;
     const proView = limit ? pro.slice(0, limit) : pro;
-    if (rocketBody) rocketBody.innerHTML = rocketView.map((row, idx) => rocketRowHtml(row, idx + 1)).join("");
-    if (proBody) proBody.innerHTML = proView.map((row, idx) => proRowHtml(row, idx + 1)).join("");
+    if (rocketBody) rocketBody.innerHTML = opts.liveOnly ? fullRows(rocketView, "rocket") : rocketView.map((row, idx) => rocketRowHtml(row, idx + 1)).join("");
+    if (proBody) proBody.innerHTML = opts.liveOnly ? fullRows(proView, "pro") : proView.map((row, idx) => proRowHtml(row, idx + 1)).join("");
     if(document.querySelector('[data-copy-status]'))document.dispatchEvent(new Event('ck:copy-rows'));
     const demoLeft = rocketView.some((row) => row.demo) || proView.some((row) => row.demo);
     document.querySelectorAll("[data-lb-demo-badge]").forEach((el) => { el.hidden = !demoLeft; });
@@ -159,6 +186,12 @@
   function bindTabs(root) {
     const scope = root || document;
     scope.querySelectorAll("[data-lb-tab]").forEach((btn) => {
+      if (btn.closest(".lbg-tabs")) btn.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        const other = [...scope.querySelectorAll("[data-lb-tab]")].find((b) => b !== btn);
+        other.focus(); other.click();
+      });
       btn.addEventListener("click", () => {
         const tab = btn.getAttribute("data-lb-tab");
         scope.querySelectorAll("[data-lb-tab]").forEach((other) => {

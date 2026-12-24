@@ -112,7 +112,7 @@
 
   function paintYourCards(level, cards, label, eligible) {
     const levelEl = document.getElementById("your-level");
-    if (levelEl) levelEl.textContent = eligible === true ? `Personal Rocket Ladder Level ${level || 1}` : `Follow / preview ladder Level ${level || 1}`;
+    if (levelEl) levelEl.textContent = eligible === true ? `Personal Ladder Challenge Level ${level || 1}` : `Follow / preview ladder Level ${level || 1}`;
     if (window.CKLevelCards) window.CKLevelCards.render("your-level-cards", level || 1, cards, { eligible: eligible === true, title: label || "Your Bot NFT Card Prizes" });
   }
 
@@ -209,7 +209,7 @@
             <div>${memberButton(row)}<div class="text-[12px] text-emerald-200 mt-1">Level ${esc(row.level || 1)} / ${esc(row.ladderTotal || 10)}${row.tier ? " · " + esc(row.tier) : ""}</div></div>
             <button type="button" class="px-3 py-2 rounded-xl text-[11px] font-black uppercase bg-emerald-500 text-slate-950" data-follow-bet="${esc(row.id)}">Follow Bet</button>
           </div>`).join("")
-        : `<p class="text-white">No active Rocket Ladder members yet.</p>`;
+        : `<p class="text-white">No active Ladder Challenge members yet.</p>`;
     }
     paintRocketBoard();
     bindMemberButtons();
@@ -253,7 +253,7 @@
       : `<p class="text-white">No members are on Levels 7–10 yet.</p>`;
     finishersEl.innerHTML = finishers.length
       ? finishers.map((row) => `<div class="leg-card flex items-center justify-between gap-3">
-          <div><span class="text-emerald-300 font-extrabold mr-2">#${esc(row.rank)}</span>${memberButton(row)}<div class="text-[12px] text-emerald-200 mt-1">Level ${esc(row.level || 1)} · ${esc(Number(row.coins || 0).toFixed(2))} coins</div></div>
+          <div><span class="text-emerald-300 font-extrabold mr-2">#${esc(row.rank)}</span>${memberButton(row)}<div class="text-[12px] text-emerald-200 mt-1">Level ${esc(row.level || 1)} · <span title="${esc(Number(row.coins || 0).toFixed(2))} Play Coins">${esc(Math.round(Number(row.coins || 0)).toLocaleString('en-US'))}</span> coins</div></div>
           <div class="flex items-center gap-2">
             <span class="runs-pill">${esc(row.runsBadge || ((row.completedLadders || 0) + "×"))} · ${esc(row.runsLabel || ((row.completedLadders || 0) + " runs"))}</span>
             ${followBtn(row)}

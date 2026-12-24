@@ -48,8 +48,8 @@
   }
 
   function paint(v) {
-    $("balance").textContent = num(v.balance);
-    $("inplay").textContent = num(v.inPlay);
+    // Whole numbers up top; the exact amounts are in the hover text and in the activity list below.
+    for (const [id, value] of [["balance", v.balance], ["inplay", v.inPlay]]) { $(id).textContent = Math.round(Number(value || 0)).toLocaleString("en-US"); $(id).title = num(value) + " Play Coins"; }
     $("started").textContent = v.chosen || v.linked ? num(v.started) : "Not chosen yet";
     form.hidden = v.chosen || v.linked;
     const input = form.elements.coins;

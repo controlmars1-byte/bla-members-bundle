@@ -6,7 +6,6 @@ import { normalizeCkMarket, rankCourtKingsBoard, scorePropRow } from './scoring.
 import {
   DEFAULT_PLAYER_STATS_FILTERS,
   buildPlayerStatsFilterContext,
-  computeSeasonLeaders,
   topPerGameScorerIds,
 } from './player-stats.mjs';
 import {
@@ -15,7 +14,7 @@ import {
   selectKingSignal,
   buildScorecardSnapshotKey,
 } from './top-group.mjs';
-import { queenPicks } from './queen-signal.mjs';
+import { queenPicks, queenLeaders, QUEEN_RULE_VERSION } from './queen-signal.mjs';
 
 export const SCORECARD_SIGNALS = Object.freeze(['King', 'Queen', 'Rebound', 'Steal', 'Block']);
 
@@ -38,7 +37,8 @@ export function selectStatLeaderSignal(rows, players, options, market) {
   const requiredMarket = SIGNAL_MARKET_BY_STAT[statCode];
   if (!requiredMarket) return [];
   const elite = partitionPregameTopGroup(rows, { ...options, pinByDefault: false }).pinned;
-  const leaders = new Set(computeSeasonLeaders(players, statCode).map(p => p.id));
+  // Per-game season rank, from the shared season lists: rebounds top 30, steals top 10, blocks top 15 who are also top 30 rebounders.
+  const leaders = queenLeaders({ status: 'fresh', players }).get(requiredMarket) || new Set();
   const best = new Map();
   for (const row of elite) {
     if (normalizeCkMarket(row?.market) !== requiredMarket) continue;
@@ -139,12 +139,10 @@ export function evaluatePreTipSignalSets({
 
   const hasVerifiedAltLines = overRanked.some(r => r?.queenAltLine && Number.isFinite(r.queenAltLine.line));
   const queens = queenPicks(overRanked, {
-    stats: statsData,
     postedRows: activeProps,
     includePace: true,
     slateStale: false,
     nowMs,
-    requireAltLine: hasVerifiedAltLines,
   });
 
   const rebounds = selectStatLeaderSignal(overRanked, statsData.players, { includePace: true, slateStale: false }, 'REB');
@@ -181,5 +179,6 @@ export function evaluatePreTipSignalSets({
     hasVerifiedAltLines,
     idsBySignal,
     queenAltByPropId,
+    queenRule: QUEEN_RULE_VERSION,
   };
 }
