@@ -789,6 +789,8 @@ var blaIdList = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string")
 var blaCleanText = (v, max) => typeof v === "string" ? v.replace(/[<>]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "";
 // Rocket Ladder Challenge (7 Dec 2026, test branch).
 var BLA_ROCKET_LEVELS = 10;
+// Saved ledger text keeps its original words; members see the current name.
+var ckShownName = (v) => typeof v === "string" ? v.replace(/Rocket Ladder(?: Challenge)?/g, "Ladder Challenge") : v;
 var blaLocks = /* @__PURE__ */ new Map();
 function blaLocked(key, fn) {
   const run = (blaLocks.get(key) || Promise.resolve()).then(fn, fn);
@@ -2567,7 +2569,7 @@ async function bpHistory(kv2, uid, limit) {
   if (!a) return { balance: 0, earned: 0, spent: 0, tx: [] };
   const out = [];
   for (const mo of [...a.months].sort().reverse()) {
-    for (const t of [...await kv2.get(BPK.tx(uid, mo)) ?? []].reverse()) out.push({ id: t.id, amount: t.amount, type: t.type, reason: t.reason, prev: t.prev, next: t.next, at: t.at });
+    for (const t of [...await kv2.get(BPK.tx(uid, mo)) ?? []].reverse()) out.push({ id: t.id, amount: t.amount, type: t.type, reason: ckShownName(t.reason), prev: t.prev, next: t.next, at: t.at });
     if (out.length >= limit) break;
   }
   return { balance: a.balance, earned: a.earned, spent: a.spent, tx: out.slice(0, limit) };
@@ -3169,16 +3171,16 @@ if (!process.env.BLA_BLT_NO_TIMER) {
 // COURT KINGZ Launch Pad achievements. Existing Rocket Ladder remains the sole source of level completion.
 var LP_STATE_KEY = (uid) => "launchpad/" + uid;
 var LP_LEVELS = [
-  { name:"Starter", description:"Complete your first verified Rocket Ladder level.", badge:"🚀" },
+  { name:"Starter", description:"Complete your first verified Ladder Challenge level.", badge:"🚀" },
   { name:"Ignition", description:"Build momentum with your second verified level.", badge:"🔥" },
-  { name:"Blue Flame", description:"Reach the third stage of your Rocket Ladder journey.", badge:"💠" },
+  { name:"Blue Flame", description:"Reach the third stage of your Ladder Challenge journey.", badge:"💠" },
   { name:"Reinforced Hull", description:"Strengthen your run with a fourth completed level.", badge:"🛡️" },
   { name:"Twin Engines", description:"Unlock twin-engine flight at level five.", badge:"⚡" },
   { name:"Orbit", description:"Reach Orbit at level six and unlock the 5X eligible reward multiplier.", badge:"🪐" },
   { name:"Advanced Flight", description:"Push beyond Orbit with a seventh completed level.", badge:"🌌" },
   { name:"Hyperdrive", description:"Reach Hyperdrive at level eight.", badge:"💫" },
   { name:"Elite", description:"Enter the Elite tier at level nine.", badge:"👑" },
-  { name:"Victory", description:"Complete all ten existing Rocket Ladder levels.", badge:"🏆" }
+  { name:"Victory", description:"Complete all ten existing Ladder Challenge levels.", badge:"🏆" }
 ];
 var LP_BP_PER_LEVEL = typeof MH_ROCKET_BP === "number" ? MH_ROCKET_BP : 5;
 var LP_VICTORY_BONUS_C = 1000000; // 10,000 Coins, stored in hundredths.
@@ -3192,7 +3194,7 @@ function lpAchievementData(levels) {
       status: record ? "completed" : levelNo === done + 1 ? "next" : "locked",
       achievedAt: record ? record.at || (record.slip && record.slip.date) || null : null,
       boostPoints: LP_BP_PER_LEVEL,
-      boostPointsSource: "existing Rocket Ladder reward; do not post a second award"
+      boostPointsSource: "existing Ladder Challenge reward; do not post a second award"
     };
   });
 }
@@ -3377,7 +3379,7 @@ async function lpRoute(req, route, m, user, admin, kv2, deps, now, url) {
       return blaLocked("lp:"+uid,async()=>{
         const current = await kv2.get(LP_STATE_KEY(uid)) || {};
         const currentLevels = blaRocketLevelsOf(await kv2.get(K.rocket(uid)));
-        if (currentLevels.length < LP_LEVELS.length) return deny(409,"Complete all ten Rocket Ladder levels before claiming Victory.");
+        if (currentLevels.length < LP_LEVELS.length) return deny(409,"Complete all ten Ladder Challenge levels before claiming Victory.");
         if (!current.victoryClass50OptInAt) return deny(409,"Opt in to the virtual $50 classification first. No payment is required.");
         if (current.victoryClaimedAt) return deny(409,"The Victory bonus has already been claimed.");
         const cfg = await bltCfg(kv2);
@@ -3627,7 +3629,7 @@ async function ckMemberBetHistory(kv2, id) {
       odds: row.odds || null,
       stakeAud: row.stake || null,
       returnAud: row.balance || null,
-      note: "Personal Rocket Ladder result",
+      note: "Personal Ladder Challenge result",
       legs: Array.isArray(personal.picks) ? personal.picks : [],
       labels: [],
       source: "member-ladder",
@@ -3872,7 +3874,7 @@ function ckCombinedOdds(legs, fallback) {
   return Math.round(prices.reduce((prod, n) => prod * n, 1) * 100) / 100;
 }
 function ckMinLadderOddsError(odds) {
-  if (!(Number(odds) >= CK_MIN_LADDER_ODDS)) return "Rocket Ladder bets need minimum combined odds of $1.50.";
+  if (!(Number(odds) >= CK_MIN_LADDER_ODDS)) return "Ladder Challenge bets need minimum combined odds of $1.50.";
   return null;
 }
 function ckFollowStakePctOf(value) {
@@ -4149,7 +4151,7 @@ async function ckFollowSourcePicks(kv2, follow, official) {
       sourceLabel: "Tiffany_ai (AI Ladders)",
       legs: current ? current.legs : [],
       cards: pending,
-      note: current ? "Copied from Ai_Tiffany pending Rocket Ladder picks." : "No pending Ai_Tiffany ladder picks are published.",
+      note: current ? "Copied from Ai_Tiffany pending Ladder Challenge picks." : "No pending Ai_Tiffany ladder picks are published.",
     };
   }
   const memberId = String(follow.target);
@@ -4498,7 +4500,7 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
         odds: Number.isFinite(Number(leg && leg.odds)) ? Number(leg.odds) : null,
       })).filter((leg) => leg.player) : [];
       if (picks.length) {
-        if (picks.length > 2) return deny(400, "Rocket Ladder bets allow one single or one 2-leg parlay.");
+        if (picks.length > 2) return deny(400, "Ladder Challenge bets allow one single or one 2-leg parlay.");
         const oddsError = ckMinLadderOddsError(ckCombinedOdds(picks, b.odds));
         if (oddsError) return deny(400, oddsError);
       }

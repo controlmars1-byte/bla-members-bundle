@@ -138,7 +138,10 @@ test('player-card presentation is CSS-only except independently approved score a
   // Admin approved only this exact chart heading replacement in PR #474.
   // Restore the exact prior source for the whole-file hash; all other bytes remain pinned.
   assert.equal((displayOnly.match(/<span>Last Ten<\/span>/g) || []).length, 1);
-  const headingRestored = displayOnly.replace('<span>Last Ten</span>', "<span>${isBeginner ? 'Last 10 games played' : 'Last 10 appearances'}</span>");
+  const headingRestored = displayOnly.replace('<span>Last Ten</span>', "<span>${isBeginner ? 'Last 10 games played' : 'Last 10 appearances'}</span>")
+    // Admin approved the visible name change, 24 Dec 2026: these two phrases only.
+    .replace('Multi Builder (2+ Legs) &amp; Ladder Challenge</span>', 'Multi Builder (2+ Legs) &amp; Rocket Ladder</span>')
+    .replace('(eligible for Ladder Challenge verification', '(eligible for Rocket Ladder verification');
   assert.equal(createHash('sha256').update(headingRestored).digest('hex'), '349bb8a778adaea553855256f829be200f74d53f789aef0937a089c0108f11e7', 'board.js must match exact integrated baseline except approved score suffixes, compact reason text, King placement and single Last Ten heading');
 
   assert.match(css, /\.cks-bcard \.cks-player-name,\s*\n\.cks-mcard \.cks-player-name,\s*\n\.cks-bcard \.cks-player-name > span,\s*\n\.cks-mcard \.cks-player-name > span \{\s*\n\s*font-size: 1\.656rem !important; \/\* 1\.38rem \* 1\.2 \*\//);

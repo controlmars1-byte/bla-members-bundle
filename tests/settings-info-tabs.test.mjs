@@ -15,7 +15,7 @@ test('Settings Info section has compact accessible tabs for Ladder Challenge, Pr
   assert.match(html, /role="tabpanel"\s+id="info-panel-results"[^>]*aria-labelledby="info-tab-results"[^>]*hidden/);
 
   // Existing truthful content preserved across tabs
-  assert.match(html, /Rocket Ladder/);
+  assert.match(html, /Ladder Challenge/);
   assert.match(html, /Joining a ladder late/);
   assert.match(html, /available entry choices shown on screen/);
   assert.match(html, /Cash out &amp; Crowns/);

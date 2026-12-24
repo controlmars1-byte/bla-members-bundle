@@ -167,7 +167,7 @@ test("the full page with sign-in and plans is served at /signup, and /sign-in is
     const board = await fetch(s.origin + "/leaderboard", { headers: { cookie: await ckTestCookie(s.origin) } });
     assert.equal(board.status, 200);
     const boardHtml = await board.text();
-    assert.match(boardHtml, /Rocket Ladder/);
+    assert.match(boardHtml, /Ladder Challenge/);
     assert.match(boardHtml, /Professional Bettors/);
     assert.match(boardHtml, /Demo \/ Preview Leaderboard Entries/);
   } finally {
@@ -330,13 +330,13 @@ test("landing hero subtitle uses the Crown Rating copy", () => {
   assert.match(subtitle[1], /<strong class="text-emerald-300">Crown Rating<\/strong>/);
 });
 
-test("landing 10-level Rocket Ladder preview uses a 100-coin start, $1.50 min odds, 10,000+ Level 10 target, with the NFT presentation paused", () => {
+test("landing 10-level Ladder Challenge preview uses a 100-coin start, $1.50 min odds, 10,000+ Level 10 target, with the NFT presentation paused", () => {
   const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   const preview = html.match(/<section id="ladder-preview"[\s\S]*?<\/section>/);
   assert.ok(preview, "ladder preview section");
   const section = preview[0];
 
-  assert.match(section, /10-Level Rocket Ladder Preview/);
+  assert.match(section, /10-Level Ladder Challenge Preview/);
   assert.match(section, /100 Coins/);
   assert.match(section, /Compound past 10,000\+ Coins by Level 10/);
   assert.match(section, /Minimum \$1\.50 odds every level/);
@@ -480,7 +480,7 @@ test("full leaderboard page serves 30-plus preview rows on both boards", async (
   const html = readFileSync(join(ROOT, "site/leaderboard.html"), "utf8");
   const preview = readFileSync(join(ROOT, "site/gemini/ck-leaderboard-preview.js"), "utf8");
   assert.match(html, /data-full-leaderboard/);
-  assert.match(html, /Rocket Ladder/);
+  assert.match(html, /Ladder Challenge/);
   assert.match(html, /Professional Bettors/);
   assert.match(html, /id="full-rocket-lb"/);
   assert.match(html, /id="full-pro-lb"/);
@@ -567,7 +567,7 @@ test("landing AI bet-prep section explains Grok, ChatGPT, Dot, and Claude, with 
   assert.match(js, /navigator\.clipboard/);
 
   assert.match(html, /RULE THE COURT/);
-  assert.match(html, /10-Level Rocket Ladder Preview/);
+  assert.match(html, /10-Level Ladder Challenge Preview/);
   assert.match(html, /The Complete <span class="text-emerald-gradient">Court Kingz<\/span> Ecosystem/);
   assert.match(html, /Top 5 Leaderboards/);
   assert.match(html, /Start Your <span class="text-gold-gradient">NBA Ladder Challenge<\/span>/);

@@ -92,7 +92,7 @@ try{
       assert.equal(await board.locator('#challenge-pro-lb tr').count(),15);
       await board.getByRole('tab',{name:'Professional Bettors'}).click();
       assert(await board.getByRole('heading',{name:'Top 15 preview'}).isVisible());
-      await board.getByRole('tab',{name:'Rocket Ladder'}).click();
+      await board.getByRole('tab',{name:'Ladder Challenge'}).click();
       assert(await board.getByRole('heading',{name:'Top 11 preview'}).isVisible());
       assert.equal(await page.locator('.ladder-follow-panel, #follow-member, #btn-follow-tiffany, #auto-prepare, #btn-start-ladder').count(),0);
       assert.equal(await board.getByRole('link',{name:'View Full Leaderboard'}).getAttribute('href'),'/leaderboard');
