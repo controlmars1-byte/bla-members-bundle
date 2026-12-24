@@ -1562,6 +1562,35 @@ async function bltOpenAccount(uow, uid, cfg, nowIso, extra) {
   if (cfg.startBalanceC > 0) await bltPost(uow, uid, "start", cfg.startBalanceC, nowIso, { ref: "start:" + uid, audit: { by: "system", reason: "Starting balance" } });
   return a;
 }
+// Opens a member's ledger account with the Coins they already have on screen, so nothing is added or lost (owner rule,
+// 24 Dec 2026: members choose their own starting Coins). Members who track bets by hand keep their current setup.
+async function ckOpenChosenCoins(kv2, user, me, nowIso) {
+  if (!(await bltCfg(kv2)).enabled || me.entries.length || await kv2.get(BK.acct(user.id))) return false;
+  const startC = Math.round(sizingView(me).bankroll * 100);
+  if (!Number.isSafeInteger(startC) || startC < 0) return false;
+  const pct = ckMaxStakePctFor(user, me);
+  return blaLocked(BLT_LOCK, async () => {
+    const uow = bltUow(kv2);
+    if (await uow.get(BK.acct(user.id))) return false;
+    await bltOpenAccount(uow, user.id, { startBalanceC: startC }, nowIso, { linked: true, ...playValidPct(pct) ? { playPct: pct, playPctSetAt: nowIso } : {} });
+    await uow.commit();
+    return true;
+  });
+}
+async function ckMyCoins(kv2, user, now) {
+  const me = await memberOf(kv2, user, now);
+  const acct = await kv2.get(BK.acct(user.id));
+  const linked = !!(acct && acct.linked);
+  const follow = await kv2.get("ladder/follow/" + user.id) || {};
+  const slipsC = (await kv2.get(BK.slips(user.id)) || []).filter((x) => x.status === "open").reduce((n, x) => n + x.stakeC, 0);
+  const ladder = follow.following && follow.entryPaid ? Number(follow.startCoins) || 0 : 0;
+  const chosen = !!(me.welcomeSetup && me.welcomeSetup.done) || me.settings.startBankroll !== MEMBER_START_BANKROLL;
+  return {
+    linked, chosen, balance: sizingView(me).bankroll, started: me.settings.startBankroll, inPlay: r2(bltTok(slipsC) + ladder),
+    maxCoins: await ckMaxStartCoins(user), optIn: { enabled: ckTopupOn() },
+    recent: linked ? (await bltWallet(kv2, acct)).recent : []
+  };
+}
 var bltAcctOut = (a) => a ? { balance: bltTok(a.balanceC), frozen: !!a.frozen, frozenReason: a.frozen ? a.frozenReason || null : null, promo: bltTok(a.promoC), adjust: bltTok(a.adjustC), createdAt: a.createdAt } : null;
 var bltCfgOut = (c) => ({ enabled: c.enabled, playRules: !!c.playRules, startBalance: bltTok(c.startBalanceC), updatedAt: c.updatedAt, updatedBy: c.updatedBy });
 var bltWho = (user) => user.email || user.id;
@@ -1637,7 +1666,12 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
         if (await uow.get(BK.acct(user.id))) return deny(409, "Your Coins account is already open");
         const pick = ob && ob.playPct !== void 0 && ob.playPct !== null ? Number(ob.playPct) : null;
         if (pick !== null && !playValidPct(pick)) return deny(400, "Choose an entry size of 1, 2, 3, 4 or 5%");
-        await bltOpenAccount(uow, user.id, cfg, nowIso, pick ? { playPct: pick, playPctSetAt: nowIso } : null);
+        const mine = await memberOf(kv2, user, now);
+        const shownC = Math.round(sizingView(mine).bankroll * 100);
+        const chose = !mine.entries.length && (mine.welcomeSetup && mine.welcomeSetup.done || mine.settings.startBankroll !== MEMBER_START_BANKROLL);
+        const openCfg = chose ? { ...cfg, startBalanceC: shownC } : cfg;
+        const linked = !mine.entries.length && openCfg.startBalanceC === shownC;
+        await bltOpenAccount(uow, user.id, openCfg, nowIso, { ...linked ? { linked: true } : {}, ...pick ? { playPct: pick, playPctSetAt: nowIso } : {} });
         await uow.commit();
         return null;
       });
@@ -1969,7 +2003,7 @@ function blaMemberCur(m) {
 function sizingView(m) {
   m = blaMemberCur(m);
   const cur = m.settings.currency === "AUD" ? "AUD" : "USD";
-  const s2 = sizingFor(m.settings.startBankroll, m.entries.map((e) => ({ stake: e.stake, result: e.result, pnl: e.pnl })), m.settings.unitPct);
+  const s2 = Number.isFinite(m.coinBalance) ? sizingFor(m.coinBalance, [], m.settings.unitPct) : sizingFor(m.settings.startBankroll, m.entries.map((e) => ({ stake: e.stake, result: e.result, pnl: e.pnl })), m.settings.unitPct);
   return { ...s2, currency: cur, label: `Next bet 1u = ${money(s2.unit, cur)} (${pctLabel(s2.pct)} of available ${money(s2.available, cur)})` };
 }
 function careerAsMember(bot, me) {
@@ -2017,7 +2051,10 @@ async function memberOf(kv2, u, now) {
     const base = m.settings ? m : { ...m, settings: { startBankroll: m.start ?? LEGACY_MEMBER_START_AUD, startDate: melbourneToday(new Date(m.createdAt)), unitPct: 0.02 } };
     const mm = blaMemberCur(base);
     if (mm !== base) await kv2.set(K.member(u.id), mm);
-    return mm;
+    // A linked ledger account is the member's real Coin balance. Read it fresh every time, never from the saved copy.
+    const { coinBalance, ...plain } = mm;
+    const acct = await kv2.get(BK.acct(u.id));
+    return acct && acct.linked ? { ...plain, coinBalance: bltTok(acct.balanceC) } : plain;
   }
   const capPct = ckMaxStakePctFor(u, null);
   const fresh = { id: u.id, email: u.email, settings: { startBankroll: MEMBER_START_BANKROLL, startDate: melbourneToday(now), unitPct: capPct / 100, maxStakePct: capPct, currency: "USD" }, entries: [], createdAt: now.toISOString() };
@@ -4509,7 +4546,8 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
       await blaLocked(key, () => kv2.set(key, cleared));
       return json2(200, { ...cleared, label: "Not following", prizeEligible: null, joinedAtLevel: null, neverPlacesBets: true });
     }
-    const cap = await ckMemberBankroll(kv2, user, now);
+    let cap = await ckMemberBankroll(kv2, user, now);
+    if (Number(b.coins ?? b.startCoins) > 0 && await ckOpenChosenCoins(kv2, user, cap.me, now.toISOString())) cap = await ckMemberBankroll(kv2, user, now);
     const requestedCoins = Number(b.coins ?? b.startCoins);
     const useCoins = Number.isFinite(requestedCoins) && requestedCoins > 0;
     const stakePct = ckFollowStakePctOf(b.stakePct ?? b.pct) || 1;
@@ -5029,6 +5067,11 @@ async function handle(req, deps) {
     await kv2.set(K.member(user.id), next);
     return json2(200, { ok: true, maxStakePct, allowed: [1, 2, 3, 4, 5] });
   }
+  if (route === "account/my-coins") {
+    if (m !== "GET") return deny(405, "GET only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    return json2(200, await ckMyCoins(kv2, user, now));
+  }
   if (route === "account/coin-topup") {
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
     if (m === "GET") return json2(200, { enabled: ckTopupOn(), maxCoins: CK_TOPUP_MAX_COINS });
@@ -5067,6 +5110,7 @@ async function handle(req, deps) {
     if (acct && acct.displayName === uname) await ckWriteProfileRecord(kv2, user, { displayName: uname, avatar: ckNormAvatar(acct.avatar), profileSetupComplete: true });
     const next = { ...me, settings: { ...me.settings, startBankroll: coins, unitPct: pct / 100, maxStakePct: pct }, welcomeSetup: { done: true, at: Number(now) || Date.now(), coins, pct, username: uname } };
     await kv2.set(K.member(user.id), next);
+    await ckOpenChosenCoins(kv2, user, next, now.toISOString());
     return json2(200, { ok: true, already: false, saved: { coins, pct, username: uname }, sizing: sizingView(next) });
   }
   if (route === "account/password") {
@@ -5780,7 +5824,7 @@ async function handle(req, deps) {
       const unitPct = num2(b.unitPct) ?? me.settings.unitPct;
       // Starting Coins are chosen once (owner rule, 24 Dec 2026): in the welcome setup, or here while still on the default.
       if (r23(startBankroll) !== me.settings.startBankroll && !admin) {
-        if (me.welcomeSetup && me.welcomeSetup.done || me.settings.startBankroll !== MEMBER_START_BANKROLL) return deny(409, "Your starting Coins are set once and can't be changed.");
+        if (Number.isFinite(me.coinBalance) || me.welcomeSetup && me.welcomeSetup.done || me.settings.startBankroll !== MEMBER_START_BANKROLL) return deny(409, "Your starting Coins are set once and can't be changed.");
         const maxCoins = await ckMaxStartCoins(user);
         if (startBankroll > maxCoins) return deny(400, `Choose up to ${maxCoins.toLocaleString("en-US")} play Coins.`);
       }
@@ -5790,6 +5834,7 @@ async function handle(req, deps) {
       const settings = { startBankroll: r23(startBankroll), startDate, unitPct, currency: me.settings.currency === "AUD" ? "AUD" : "USD" };
       const next = { ...me, settings };
       await kv2.set(K.member(user.id), next);
+      if (settings.startBankroll !== me.settings.startBankroll && !Number.isFinite(me.coinBalance)) await ckOpenChosenCoins(kv2, user, next, now.toISOString());
       return json2(200, { settings, sizing: sizingView(next) });
     }
     case "picks": {
@@ -7378,7 +7423,7 @@ async function ckMaxStartCoins(user) {
 }
 // Paid top-up: OFF unless CK_COIN_TOPUP=on and WHOP_TOPUP_PLAN_ID are both set in Render. Owner decision pending on
 // legal and Whop review, so nothing in the site links to it. Each verified Whop payment can be used once.
-var CK_TOPUP_MAX_COINS = 1e4, CK_TOPUP_BELOW_COINS = 50, CK_TOPUP_KEY = "whop/topup-payments";
+var CK_TOPUP_MAX_COINS = 1e4, CK_TOPUP_BELOW_COINS = 1, CK_TOPUP_KEY = "whop/topup-payments";
 function ckTopupPlanId() {
   return String(process.env.WHOP_TOPUP_PLAN_ID || "").trim();
 }
@@ -7395,7 +7440,7 @@ async function ckRecordTopupPayment(kv2, email, type, data) {
   });
 }
 async function ckCoinTopup(kv2, user, now, b) {
-  if (!ckTopupOn()) return deny(409, "Coin top-ups aren't available.");
+  if (!ckTopupOn()) return deny(409, "Opting in again isn't available yet.");
   const coins = Number(b && b.coins);
   if (!Number.isInteger(coins) || coins < 100 || coins > CK_TOPUP_MAX_COINS) return deny(400, "Choose 100 to 10,000 play Coins.");
   const email = ckNormEmail(user.email);
@@ -7405,7 +7450,7 @@ async function ckCoinTopup(kv2, user, now, b) {
     const open = (await kv2.get(BK.open) || []).some((row) => row.uid === user.id) || me.entries.some((e) => e.result === "PENDING");
     const follow = await kv2.get("ladder/follow/" + user.id);
     if (open || follow && follow.following && follow.entryPaid) return deny(409, "You still have Coins in play. Wait for those results first.");
-    if ((acct ? bltTok(acct.balanceC) : sizingView(me).bankroll) >= CK_TOPUP_BELOW_COINS) return deny(409, "Top-ups open once you have under 50 Coins left.");
+    if ((acct ? bltTok(acct.balanceC) : sizingView(me).bankroll) >= CK_TOPUP_BELOW_COINS) return deny(409, "You can opt in again once you've lost all your Coins.");
     const all = await kv2.get(CK_TOPUP_KEY) || {};
     const payment = (all[email] || []).find((row) => !row.usedAt);
     if (!payment) return deny(402, "No unused top-up payment was found.");

@@ -68,7 +68,8 @@ async function startServer(extra = {}) {
   const login = async (user) => { const r = await fetch(origin + "/api/auth/test-login", { method: "POST", headers: { "content-type": "application/json", origin }, body: JSON.stringify({ username: user, password: PW }) }); assert.equal(r.status, 200); return r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; "); };
   const api = async (cookie, path, method = "GET", body) => { const r = await fetch(origin + "/api/" + path, { method, headers: { cookie, origin, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, json: await r.json().catch(() => null) }; };
   const stop = () => new Promise((res) => { child.once("exit", res); child.kill("SIGTERM"); });
-  return { login, api, stop };
+  const raw = (path, init) => fetch(origin + path, init);
+  return { login, api, raw, stop };
 }
 const leg = (player, market, lineNum, odds, game, side = "over") => ({ player, market, lineNum, odds, game, side });
 const POD = leg("Brandin Podziemski", "PTS", 9.5, 1.18, "GSW @ NOP"), GIA = leg("Giannis Antetokounmpo", "2PM", 8.5, 1.3, "MIA @ IND");
@@ -242,5 +243,57 @@ test("crowns match the level from Level 7 and are kept only by finishing Level 1
     assert.equal(seen[9].awarded, true);
     assert.equal(seen[9].total, 20);
     assert.equal((await s.api(me, "ladder/follow")).json.crowns.total, 20, "crowns are awarded once");
+  } finally { await s.stop(); }
+});
+
+test("My Coins: the ledger opens with the member's chosen Coins, and one balance is shown everywhere", async () => {
+  resetFeed();
+  const s = await startServer();
+  try {
+    const me = await s.login("tester@example.com"), other = await s.login("pilot@example.com"), boss = await s.login("boss@example.com");
+    await s.api(boss, "blt/admin/config", "PUT", { enabled: true, startBalance: 500 });
+    const before = (await s.api(me, "account/my-coins")).json;
+    assert.deepEqual([before.linked, before.chosen, before.balance, before.maxCoins], [false, false, 500, 10000]);
+    assert.equal((await s.api(me, "settings", "PUT", { startBankroll: 4000 })).status, 200);
+    let mine = (await s.api(me, "account/my-coins")).json;
+    assert.deepEqual([mine.linked, mine.chosen, mine.balance, mine.started, mine.inPlay], [true, true, 4000, 4000, 0]);
+    assert.equal((await s.api(me, "blt")).json.account.balance, 4000);
+    assert.equal((await s.api(me, "settings", "PUT", { startBankroll: 9000 })).status, 409, "chosen once");
+    const bossId = (await s.api(boss, "me")).json.id;
+    await s.api(boss, "ladder/personal", "POST", { action: "start", stakePct: 1 });
+    assert.equal((await s.api(me, "ladder/follow", "POST", { target: bossId, coins: 50 })).json.entryPaid, true);
+    mine = (await s.api(me, "account/my-coins")).json;
+    assert.deepEqual([mine.balance, mine.inPlay, mine.recent[0].type], [3950, 50, "stake"]);
+    assert.equal((await s.api(me, "home")).json.sizing.bankroll, 3950, "the shown balance is the ledger balance");
+    // A member who never chose starts on the default 500, and joining a ladder now costs Coins.
+    const join = await s.api(other, "ladder/follow", "POST", { target: bossId, coins: 10 });
+    assert.equal(join.json.entryPaid, true);
+    assert.equal((await s.api(other, "account/my-coins")).json.balance, 490);
+  } finally { await s.stop(); }
+});
+
+test("opting in again: hidden switch, only after losing everything, one payment once, never a membership", async () => {
+  resetFeed();
+  const SECRET = "test-hook", PLAN = "plan_testoptin";
+  const { createHmac } = await import("node:crypto");
+  const s = await startServer({ WHOP_WEBHOOK_SECRET: SECRET, WHOP_TOPUP_PLAN_ID: PLAN, CK_COIN_TOPUP: "on" });
+  try {
+    const me = await s.login("tester@example.com"), boss = await s.login("boss@example.com");
+    const who = (await s.api(me, "me")).json;
+    await s.api(boss, "blt/admin/config", "PUT", { enabled: true, startBalance: 500 });
+    assert.equal((await s.api(me, "settings", "PUT", { startBankroll: 1000 })).status, 200);
+    const pay = (id) => { const raw = JSON.stringify({ type: "payment.succeeded", data: { id, plan_id: PLAN, user: { email: who.email || "tester@example.com" } } }), ts = String(Math.floor(Date.now() / 1000));
+      return s.raw("/api/whop/webhook", { method: "POST", headers: { "webhook-id": "m", "webhook-timestamp": ts, "webhook-signature": "v1," + createHmac("sha256", SECRET).update("m." + ts + "." + raw).digest("base64") }, body: raw }); };
+    const optIn = (coins) => s.api(me, "account/coin-topup", "POST", { coins });
+    assert.equal((await pay("pay_1")).status, 200); assert.equal((await pay("pay_1")).status, 200);
+    assert.equal((await optIn(500)).status, 409, "still has Coins");
+    const uid = (await s.api(boss, "blt/admin")).json.accounts[0].uid;
+    assert.equal((await s.api(boss, "blt/admin/adjust", "POST", { uid, amount: -1000, reason: "test: lost it all" })).status < 300, true);
+    assert.equal((await optIn(10001)).status, 400);
+    assert.equal((await optIn(800)).status, 200);
+    assert.equal((await s.api(me, "account/my-coins")).json.balance, 800);
+    assert.equal((await optIn(800)).status, 409, "no stacking");
+    assert.equal((await s.api(boss, "blt/admin/adjust", "POST", { uid, amount: -800, reason: "test: lost it all" })).status < 300, true);
+    assert.equal((await optIn(800)).status, 402, "a payment works once");
   } finally { await s.stop(); }
 });
