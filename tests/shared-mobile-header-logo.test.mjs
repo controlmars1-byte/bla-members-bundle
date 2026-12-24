@@ -46,6 +46,8 @@ test('actual shared route header markup at phone widths hides only duplicate let
    assert.match(actual.text,/COURT KINGZ/i,`${route} has accessible brand text`);
    assert.equal(actual.src,'/brand/ck-logo.png');assert.equal(actual.loaded,true);if(route==='landing'){const target=Math.max(46,Math.min(55,width*.164-6.5));assert.ok(Math.abs(actual.image-target)<.15);assert.ok(Math.abs(actual.logoWidth/actual.image-309/227)<.02);assert.equal(actual.border,'0px');assert.equal(actual.radius,'0px');assert.equal(actual.shadow,'none');assert.equal(actual.bg,'rgba(0, 0, 0, 0)');}
    else if(route==='leaderboard'){const target=width>900?94:width>700?70.5:Math.max(69,Math.min(71.25,width*.168));assert.ok(Math.abs(actual.image-target)<.15, `leaderboard width ${width}: logo ${actual.image}`);assert.ok(Math.abs(actual.logoWidth/actual.image-309/227)<.02);}
+   // Challenge Center draws the same-size logo larger with a transform (owner request, 24 Dec 2026): layout size must not change.
+   else if(route==='challenge-center'){const scale=width<=380?1.2:1.3;assert.ok(Math.abs(actual.image/scale-await brand.locator('img').evaluate(i=>parseFloat(getComputedStyle(i).height)))<.15,`challenge-center width ${width}: drawn ${actual.image}`);assert.ok(actual.image/scale>=45.9&&actual.image/scale<=47.6);}
    else assert.ok(actual.image>=45.9&&actual.image<=47.6,`${route} width ${width}: logo ${actual.image}`);
    if(route==='landing')assert.equal(actual.clip,'inset(50%)');else assert.equal(actual.font,0,`${route} duplicate direct text width ${width}`);
    if(width<=700)assert.ok(actual.width<=(route==='leaderboard'?104:80),`${route} brand width ${actual.width}`);
