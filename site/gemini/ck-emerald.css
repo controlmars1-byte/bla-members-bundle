@@ -500,7 +500,7 @@ body {
     font-size: 0 !important;
     gap: 0;
   }
-  html body :is(.ck-page-nav .ck-page-brand, #ck-public-nav .ck-public-brand, #ck-public-nav .ck-site-brand, .ck-main-nav .ck-brand-word) img {
+  html body :is(.ck-page-nav .ck-page-brand, #ck-public-nav .ck-public-brand, #ck-public-nav .ck-site-brand) img {
     width: auto !important;
     height: clamp(46px, 11.2vw, 47.5px) !important;
     max-width: min(68px, 22vw);
@@ -511,4 +511,18 @@ body {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
   }
+}
+
+/* Landing header graffiti artwork only: remove its decorative tile, modestly enlarge
+   the original transparent PNG. Other page and members logos remain unchanged. */
+html body .ck-main-nav .ck-brand-word > img[src="/brand/ck-logo.png"] {
+  width: auto !important;
+  height: clamp(46px, calc(16.4vw - 6.5px), 55px) !important;
+  max-width: min(80px, 24vw);
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  object-fit: contain;
+  flex: none;
 }
