@@ -161,25 +161,8 @@
   </header>
 
   <main class="max-w-[1440px] mx-auto flex flex-col gap-4">
-    <section class="glass-card rounded-2xl px-4 py-3">
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Court Kingz Bot</p>
-      <h1 class="text-2xl font-black text-white mt-1">AI Tiffany</h1>
-      <p class="text-sm text-white mt-2">Slips are prepared for review 1 hour before the next NBA slate. This site never places real bets automatically.</p>
-      <p class="text-sm text-amber-200 mt-2" data-min-odds-rule>Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of $1.50.</p>
-      <p id="follow-banner" class="text-sm text-amber-200 mt-2">Not following</p>
-    </section>
-
+    <h1 class="sr-only">AI Tiffany</h1>
     <section class="bp" id="bot-panels" aria-label="AI Tiffany and my picks">
-  <form class="filters" aria-label="Filters for both panels">
-    <label>Dates<select id="f-range"><option value="all">All dates</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
-    <label>Slate day<select id="f-slate"><option value="all">All slates</option></select></label>
-    <fieldset><legend class="sr">Pick type</legend>
-      <label class="chip"><input type="radio" name="kind" value="all" checked><span>All</span></label>
-      <label class="chip"><input type="radio" name="kind" value="ladder"><span>Ladder</span></label>
-      <label class="chip"><input type="radio" name="kind" value="pro"><span>Pro Bettor</span></label>
-    </fieldset>
-    <p>These filters change both panels together.</p>
-  </form>
   <fieldset class="follow" id="follow">
     <legend>Whose picks do you want marked?</legend>
     <label class="chip"><input type="radio" name="follow" value="ladder"><span>Follow Ladder</span></label>
