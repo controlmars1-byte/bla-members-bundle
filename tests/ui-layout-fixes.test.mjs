@@ -106,7 +106,7 @@ test("dashboard accepts Emerald & Gold Glass and defaults to style g", () => {
   assert.match(html, /\^\[cdfng\]\$/);
   assert.match(bundle, /fu=\[\{id:"g",label:"Emerald & Gold Glass"\},\{id:"f",label:"Arena"\},\{id:"c",label:"Pro"\},\{id:"d",label:"Glass"\},\{id:"n",label:"Neon"\}\]/);
   assert.match(bundle, /catch\{\}return"g"\}function \$w/);
-  assert.match(bundle, /Ya\(st\|\|"g",mobile\)/);
+  assert.match(bundle, /function ei\(\)\{[^}]*\$w\("g"\)/, "every member page is fixed to style g");
   assert.doesNotMatch(bundle, /fu=\[\{id:"f",label:"Arena"\},\{id:"c",label:"Pro"\},\{id:"d",label:"Glass"\},\{id:"n",label:"Neon"\}\]/);
 });
 
@@ -259,7 +259,7 @@ test("dashboard challenge hashes open the Gemini 3D ladder Challenge Center", as
 
     const challenge = await (await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } })).text();
     assert.match(challenge, /ladder-canvas/);
-    assert.match(challenge, /Rocket Ladder Challenge/);
+    assert.match(challenge, /Ladder Challenge/);
     assert.match(challenge, /\/gemini\/ck-nav\.js/);
 
     const settings = await fetch(s.origin + "/settings", { redirect: "manual" });

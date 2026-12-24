@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const app = read('site/assets/index-e710ec1d32.js'), html = read('site/index.html'), hub = read('site/court-kings/ai-hub-ui.js');
+const settings = app.slice(app.indexOf("function blaSettingsHub("), app.indexOf("function blaSettingsHub(") + 9000);
+
+test('dashboard Settings: no Display & Viewing tab, no style pickers; odds and currency are kept', () => {
+  assert.doesNotMatch(app, /Display & Viewing|APPEARANCE & PREFERENCES|settings-theme-engine|Classic Styles|applyCkTheme/);
+  for (const keep of ['["tools","Tools & Account"],["info","Help & Info"]', 'settings-odds-currency', 'Notification settings', 'Calculators', 'lolnba-nav']) assert.ok(settings.includes(keep), keep);
+  assert.ok(settings.includes('a.jsx(blaOddsSetting,{})') && settings.includes('a.jsx(Tb,{})'));
+});
+
+test('My Tracker and TV Mode moved to the top of Bot Setup, with the same links and the same member checks', () => {
+  const card = app.slice(app.indexOf('function blaLiveViewing('), app.indexOf('function blaSettingsHub('));
+  assert.match(card, /u&&!u\.community\?a\.jsx\("a",\{className:"ckx-set-link-btn",href:ckTrackerPage/);
+  assert.match(card, /!blaComm\.v\?a\.jsxs\("a",\{className:"ckx-set-link-btn",href:wg/);
+  assert.match(app, /wg="\/live\?tv=1&layout=5&style=f#\/live\?tv=1"/, 'TV Mode address unchanged');
+  assert.match(app, /case"bot":case"bot-setup":return a\.jsxs\(a\.Fragment,\{children:\[a\.jsx\(blaLiveViewing,\{home:i\}\),a\.jsx\(BlaCourtKingzAiHub,[\s\S]{0,140}?a\.jsx\(Vk,\{home:i\}\)\]\}\)/, 'every old Bot link still opens the full page, bot record included');
+});
+
+test('one look on the member site; TV Mode still reads its style exactly as before', () => {
+  const script = html.slice(html.indexOf('(function () {\n        try {'), html.indexOf('})();', html.indexOf('npb.ck.theme')) + 5);
+  const boot = (search, hash, store) => {
+    const at = {};
+    vm.runInNewContext(script, { URLSearchParams, location: { search, hash }, localStorage: { getItem: k => store[k] ?? null }, document: { documentElement: { setAttribute: (k, v) => { at[k] = v; } } } });
+    return [at['data-mb-style'], at['data-mb-palette'], at['data-ck-theme'] ?? null];
+  };
+  const stale = { 'npb.mb.style': 'n', 'npb.mb.palette': 'blue', 'npb.ck.theme': 'legacy' };
+  assert.deepEqual(boot('', '#/?member=settings', stale), ['g', 'violet', null]);
+  assert.deepEqual(boot('?style=c&palette=blue', '', {}), ['g', 'violet', null]);
+  for (const s of ['c', 'd', 'f']) assert.equal(boot(`?tv=1&layout=5&style=${s}`, '#/live?tv=1', stale)[0], s);
+  assert.deepEqual(boot('', '#/live?tv=1', stale), ['n', 'blue', 'legacy']);
+  assert.match(app, /bc="npb\.tv\.style"/, 'TV Mode has its own saved style');
+});
+
+test('bot page: seven steps under the new name, notifications and saved data kept, performance tab gone', () => {
+  assert.doesNotMatch(hub, /Performance &amp; Challenges|data-ckai-tab="dashboard"|7-Step/);
+  assert.match(hub, /<h3>Seven-Step Bot Setup<\/h3>/);
+  for (const n of [1, 4, 5, 6, 7]) assert.ok(hub.includes(`>Step ${n}</span>`), `step ${n}`);
+  for (const keep of ['Research like a pro. Powered by AI.', 'ckai-copy-grok', 'ckai-notifications-panel', 'ckai-performance-grid', 'data-ckai-log-form', 'data-ckai-settle']) assert.ok(hub.includes(keep), keep);
+});

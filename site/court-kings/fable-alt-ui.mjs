@@ -37,27 +37,6 @@ export function isRegisteredSlateStale() {
   return slateStaleFlag;
 }
 
-// Same text as before. The words get the graffiti font; the line, odds and book stay in the normal font.
-function setSlipLabel(btn, text) {
-  if (btn.textContent === text) return;
-  const [, head, rest, tail] = /^(\S+ (?:Add )?(?:Opening|Alt) \S+)(.*?)( in Slip)?$/.exec(text) || [null, '', text];
-  const word = s => {
-    const el = btn.ownerDocument.createElement('span');
-    el.className = 'cks-gfx-word';
-    el.textContent = s.trim();
-    return el;
-  };
-  btn.replaceChildren(...(head ? [word(head)] : []), rest, ...(tail ? [' ', word(tail)] : []));
-}
-
-function formatVisibleOdds(americanOdds, decimalOdds) {
-  const dec = Number(decimalOdds);
-  const hasDec = Number.isFinite(dec) && dec > 1.001;
-  if (americanOdds && String(americanOdds).trim()) {
-    return `${String(americanOdds).trim()}${hasDec ? ` (${dec.toFixed(2)})` : ''}`;
-  }
-  return hasDec ? dec.toFixed(2) : 'No listed price';
-}
 
 function injectFableStyles(doc) {
   if (doc.getElementById('ck-fable-addendum-d-styles')) return;
@@ -88,42 +67,6 @@ function injectFableStyles(doc) {
       box-shadow: 0 0 10px rgba(74, 222, 128, 0.96) !important;
     }
 
-    /* Dual regular Add Opening Over + distinct compact Add Alt Line row */
-    .cks-breakdown-chart-slip-row.is-dual-fable {
-      display: grid !important;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 6px;
-      align-items: stretch;
-    }
-    @media (max-width: 460px) {
-      .cks-breakdown-chart-slip-row.is-dual-fable {
-        grid-template-columns: 1fr;
-      }
-    }
-    .cks-breakdown-chart-slip-row.is-dual-fable > .cks-btn {
-      min-width: 0;
-      white-space: normal;
-      line-height: 1.2;
-      padding: 7px 8px;
-      font-size: 0.76rem;
-    }
-    html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-btn-alt-compact:not(:disabled):not(.cks-btn-green) {
-      background: linear-gradient(180deg, #134e35, #0b3322) !important;
-      border-color: #34d399 !important;
-      color: #ecfdf5 !important;
-    }
-    html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-btn-alt-compact:disabled {
-      opacity: 0.58 !important;
-      cursor: not-allowed !important;
-      border-style: dashed !important;
-    }
-    .cks-alt-unavail-note {
-      grid-column: 1 / -1;
-      margin: 2px 0 0;
-      font-size: 0.7rem;
-      color: #cbd5e1;
-      text-align: center;
-    }
 
     /* Question #33: Compact Follow Tiffany_AI control beside Props search */
     .cks-topbar .cks-search-wrap.has-tiffany-follow {
@@ -218,152 +161,6 @@ function injectFableStyles(doc) {
   doc.head.appendChild(style);
 }
 
-function parseMainBtnFallback(mainBtn, scope) {
-  const id = mainBtn?.dataset?.id || '';
-  const mainChartLine = scope?.querySelector('.cks-l10-line.is-main');
-  const altChartLine = scope?.querySelector('.cks-l10-line.is-alt');
-  let mainLine = null;
-  let mainOdds = '';
-  const mTitle = mainChartLine?.getAttribute('title') || '';
-  const mm = mTitle.match(/(?:Over|Under)\s+([0-9.]+)\s*\((.+)\)$/i);
-  if (mm) {
-    mainLine = Number(mm[1]);
-    mainOdds = mm[2];
-  }
-  let altObj = null;
-  const aTitle = altChartLine?.getAttribute('title') || '';
-  const am = aTitle.match(/~([0-9.]+)%\s+reduced\s+line\s+Over\s+([0-9.]+)\s*\((.+)\)$/i);
-  if (am) {
-    altObj = {
-      line: Number(am[2]),
-      reductionPct: Number(am[1]),
-      americanOdds: am[3].split(' ')[0],
-      decimalOdds: null,
-      oddsLabel: am[3],
-      vendor: null,
-    };
-  }
-  return { id, mainLine, mainOdds, altObj };
-}
-
-export function syncPropBreakdownDualButtons(doc, slipCtrl) {
-  const rows = doc.querySelectorAll('.cks-breakdown-chart-slip-row');
-  rows.forEach(rowEl => {
-    const mainBtn = rowEl.querySelector('[data-testid="ck-chart-add-slip"]');
-    if (!mainBtn) return;
-    const scope = rowEl.closest('.cks-drawer') || doc;
-    const propId = mainBtn.dataset.id || '';
-    if (!propId) return;
-
-    const regProp = getRegisteredSlateProp(propId);
-    const fb = parseMainBtnFallback(mainBtn, scope);
-    const sideWord = regProp?.side === 'under' ? 'Under' : 'Over';
-    const mainLine = regProp?.line ?? fb.mainLine;
-    const mainOddsText = regProp
-      ? formatVisibleOdds(regProp.americanOdds, regProp.decimalOdds)
-      : (fb.mainOdds || 'Listed');
-
-    const rawAlt = regProp?.queenAltLine;
-    const hasVerifiedAlt =
-      !slateStaleFlag &&
-      regProp?.oddsStale !== true &&
-      (regProp ? regProp.side === 'over' : Boolean(fb.altObj)) &&
-      ((rawAlt &&
-        Number.isFinite(Number(rawAlt.line)) &&
-        Number.isFinite(Number(rawAlt.decimalOdds)) &&
-        Number(rawAlt.decimalOdds) > 1.001 &&
-        rawAlt.stale !== true) ||
-        (!regProp && Boolean(fb.altObj)));
-
-    const altLineVal = hasVerifiedAlt ? (rawAlt ? Number(rawAlt.line) : fb.altObj.line) : null;
-    const altOddsText = hasVerifiedAlt
-      ? rawAlt
-        ? formatVisibleOdds(rawAlt.americanOdds, rawAlt.decimalOdds)
-        : fb.altObj.oddsLabel
-      : '';
-    const altVendor = hasVerifiedAlt ? (rawAlt?.vendor || rawAlt?.bookmaker || regProp?.bookmaker || '') : '';
-
-    // 1. Keep regular button ALWAYS pinned to Opening line (data-line-mode="main")
-    if (mainBtn.dataset.lineMode !== 'main') mainBtn.dataset.lineMode = 'main';
-    const mainInSlip = regProp
-      ? slipCtrl.has(regProp)
-      : slipCtrl.getState().items.some(i => i.id === propId && !i.isQueenAltLine);
-    if (mainBtn.classList.contains('cks-btn-green') !== mainInSlip) {
-      mainBtn.classList.toggle('cks-btn-green', mainInSlip);
-    }
-    if (mainBtn.classList.contains('cks-btn-gold') !== !mainInSlip) {
-      mainBtn.classList.toggle('cks-btn-gold', !mainInSlip);
-    }
-    const nextMainText = mainInSlip
-      ? `✓ Opening ${sideWord} ${mainLine ?? '—'} in Slip`
-      : `+ Add Opening ${sideWord} ${mainLine ?? '—'} (${mainOddsText})`;
-    setSlipLabel(mainBtn, nextMainText);
-
-    // 2. Distinct compact Add Alt Line button right beside it
-    if (!rowEl.classList.contains('is-dual-fable')) rowEl.classList.add('is-dual-fable');
-    let altBtn = rowEl.querySelector('[data-testid="ck-chart-add-alt-slip"]');
-    if (!altBtn) {
-      altBtn = doc.createElement('button');
-      altBtn.type = 'button';
-      altBtn.setAttribute('data-testid', 'ck-chart-add-alt-slip');
-      mainBtn.after(altBtn);
-    }
-
-    let noteEl = rowEl.querySelector('[data-testid="ck-chart-alt-unavail-note"]');
-    if (hasVerifiedAlt) {
-      const altId = `${propId}::alt-${altLineVal}`;
-      const altTarget = regProp
-        ? {
-            ...regProp,
-            id: altId,
-            line: altLineVal,
-            decimalOdds: rawAlt.decimalOdds,
-            americanOdds: rawAlt.americanOdds,
-            bookmaker: altVendor || regProp.bookmaker,
-            isQueenAltLine: true,
-          }
-        : altId;
-      const altInSlip = slipCtrl.has(altTarget);
-      if (altBtn.disabled) altBtn.disabled = false;
-      if (altBtn.hasAttribute('aria-disabled')) altBtn.removeAttribute('aria-disabled');
-      const nextAltClass = `cks-btn cks-btn-sm cks-btn-alt-compact${altInSlip ? ' cks-btn-green' : ''}`;
-      if (altBtn.className !== nextAltClass) altBtn.className = nextAltClass;
-      if (altBtn.dataset.act !== 'toggle-list') altBtn.dataset.act = 'toggle-list';
-      if (altBtn.dataset.id !== propId) altBtn.dataset.id = propId;
-      if (altBtn.dataset.lineMode !== 'alt') altBtn.dataset.lineMode = 'alt';
-      const srcSuffix = altVendor ? ` · ${altVendor}` : '';
-      const nextAltText = altInSlip
-        ? `✓ Alt Over ${altLineVal}${srcSuffix} in Slip`
-        : `+ Add Alt Over ${altLineVal} (${altOddsText}${srcSuffix})`;
-      setSlipLabel(altBtn, nextAltText);
-      const nextAltTitle = `Stage verified ~${rawAlt?.reductionPct ?? 30}% alternate Over ${altLineVal} (${altOddsText}${srcSuffix})`;
-      if (altBtn.title !== nextAltTitle) altBtn.title = nextAltTitle;
-      if (noteEl) noteEl.remove();
-    } else {
-      if (!altBtn.disabled) altBtn.disabled = true;
-      if (altBtn.getAttribute('aria-disabled') !== 'true') altBtn.setAttribute('aria-disabled', 'true');
-      if (altBtn.hasAttribute('data-act')) altBtn.removeAttribute('data-act');
-      if (altBtn.hasAttribute('data-line-mode')) altBtn.removeAttribute('data-line-mode');
-      const nextDisabledClass = 'cks-btn cks-btn-sm cks-btn-alt-compact';
-      if (altBtn.className !== nextDisabledClass) altBtn.className = nextDisabledClass;
-      if (altBtn.textContent !== 'Alt Line Unavailable') altBtn.textContent = 'Alt Line Unavailable';
-      const unavailReason = slateStaleFlag
-        ? 'Alternate line disabled: provider feed is stale.'
-        : regProp?.side === 'under'
-          ? 'Alternate ~30% reduction applies to Over props only.'
-          : 'No verified ~30% alternate offer from provider — Opening line & chart stay active.';
-      if (altBtn.title !== unavailReason) altBtn.title = unavailReason;
-      if (!noteEl) {
-        noteEl = doc.createElement('p');
-        noteEl.className = 'cks-alt-unavail-note';
-        noteEl.setAttribute('data-testid', 'ck-chart-alt-unavail-note');
-        rowEl.appendChild(noteEl);
-      }
-      if (noteEl.textContent !== unavailReason) noteEl.textContent = unavailReason;
-    }
-  });
-}
-
 function mountFollowTiffanyBesideSearch(doc) {
   const searchWrap = doc.querySelector('.cks-topbar .cks-search-wrap');
   if (!searchWrap || searchWrap.querySelector('[data-testid="ck-props-follow-tiffany-host"]')) return;
@@ -428,7 +225,6 @@ let mountedDoc = null;
 export function ensureFableAltAndFollowUi(slipCtrl) {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   if (mountedDoc === document) {
-    syncPropBreakdownDualButtons(document, slipCtrl);
     mountFollowTiffanyBesideSearch(document);
     return;
   }
@@ -482,7 +278,6 @@ export function ensureFableAltAndFollowUi(slipCtrl) {
     scheduled = false;
     isSyncing = true;
     try {
-      syncPropBreakdownDualButtons(document, slipCtrl);
       mountFollowTiffanyBesideSearch(document);
     } finally {
       isSyncing = false;

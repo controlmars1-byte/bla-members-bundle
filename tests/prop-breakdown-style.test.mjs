@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {breakdownScorePresentation, propIndicatorTone} from '../site/court-kings/breakdown-style.mjs';
 test('Breakdown portrays score bands without changing score or inventing a missing value', () => {
-  for (const [score, tone] of [[49.9,'red'],[50,'orange'],[64.9,'orange'],[65,'green'],[75.5,'green']]) {
+  for (const [score, tone] of [[49.9,'red'],[50,'orange'],[60,'orange'],[60.1,'green'],[75.5,'green']]) {
     assert.deepEqual(breakdownScorePresentation(score), {fill:score,label:score.toFixed(1),tone,value:score});
   }
   for (const value of [null, undefined, NaN, Infinity, '75']) {
