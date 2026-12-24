@@ -7297,6 +7297,83 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
   justify-content: center;
 }
 
+/* Compact pinned reason pills; scope to the two player-card layouts only. */
+html body .cks-root :is(.cks-bcard,.cks-mcard) .cks-pinned-checks { gap: 3px; }
+html body .cks-root :is(.cks-bcard,.cks-mcard) .cks-pinned-checks .cks-check-pill {
+  font-size: .7rem; padding: 2px 6px; line-height: 1.2;
+}
+html body .cks-root :is(.cks-bcard,.cks-mcard) .cks-pinned-checks [data-check-kind="threshold"] {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); border: 0; white-space: nowrap;
+}
+
+/* #04 · Score Heat label: existing outlined graffiti lettering, unchanged accessible text. */
+html body :is(.cks-root, .cks-filters-portal) .cks-mcard .cks-mobile-heat-row > span {
+  font-weight: 900;
+  font-style: italic;
+  color: #f0d99f;
+  letter-spacing: .025em;
+  -webkit-text-stroke: .5px #071b14;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #071b14, 0 0 8px #ffd88477;
+}
+
+/* Player card presentation: name/team-role/rank text +20%, portrait frame border recolored
+   graffiti-style only. No markup, avatar image, eligibility, data-act, data-testid or stats
+   changed — this is CSS-only, scoped to .cks-bcard/.cks-mcard (the player card itself), leaving
+   .cks-drawer-hero (the expanded breakdown panel, with pace/DvP boxes) untouched. The crown/role
+   badge (.cks-card-crown svg) already sizes in em off the teamhead's font-size, so it scales
+   with it automatically. Values below are each existing rule's size times exactly 1.2. */
+.cks-bcard .cks-player-name,
+.cks-mcard .cks-player-name,
+.cks-bcard .cks-player-name > span,
+.cks-mcard .cks-player-name > span {
+  font-size: 1.656rem !important; /* 1.38rem * 1.2 */
+}
+.cks-bcard .cks-card-teamhead strong,
+.cks-mcard .cks-card-teamhead strong {
+  font-size: 1.344rem; /* 1.12rem * 1.2 */
+}
+.cks-bcard .cks-rank-pill,
+.cks-mcard .cks-rank-pill {
+  font-size: 0.864rem; /* 0.72rem * 1.2 */
+}
+@media (max-width: 760px) {
+  .cks-bcard .cks-card-teamhead strong,
+  .cks-mcard .cks-card-teamhead strong {
+    font-size: 1.296rem; /* 1.08rem * 1.2 */
+  }
+  .cks-bcard .cks-player-name,
+  .cks-mcard .cks-player-name,
+  .cks-bcard .cks-player-name > span,
+  .cks-mcard .cks-player-name > span {
+    font-size: 1.536rem !important; /* 1.28rem * 1.2 */
+  }
+}
+@media (max-width: 420px) {
+  .cks-bcard .cks-player-name,
+  .cks-mcard .cks-player-name,
+  .cks-bcard .cks-player-name > span,
+  .cks-mcard .cks-player-name > span {
+    font-size: 1.464rem !important; /* 1.22rem * 1.2 */
+  }
+}
+
+/* Portrait frame: graffiti-style multi-color border ring, reusing the existing brand palette
+   (no new art). The avatar image itself, its size, crop and fallback initials are unchanged.
+   Excludes .cks-avatar-native: those 58 portraits have their own protected exact-green frame
+   (tests/approved-native-portraits.test.mjs), which this patch must not touch. */
+.cks-bcard .cks-avatar-lg:not(.cks-avatar-native),
+.cks-mcard .cks-avatar:not(.cks-avatar-native) {
+  border-color: var(--cks-gold);
+  box-shadow:
+    0 0 0 2.5px rgba(255, 255, 255, 0.92),
+    0 0 0 5px var(--cks-gold),
+    0 0 0 7.5px var(--cks-green),
+    0 5px 12px rgba(0, 0, 0, 0.45),
+    inset 0 1px 2px rgba(255, 255, 255, 0.35);
+}
+
 /* Anchor the original King graphic to its actual sibling portrait only in desktop Pro. */
 @media (min-width: 761px) {
   @supports (anchor-scope: --cks-pro-king-portrait) and (left: anchor(center)) {
@@ -7580,4 +7657,134 @@ html body .cks-root .cks-btn:is(.cks-zones-action, .cks-compact-slip):focus-visi
     text-shadow: none;
     border-color: ButtonText;
   }
+}
+
+/* ─── Prop Breakdown graffiti points (#04) + matchup carousel cards (#08) ─── */
+
+/* #04 · Shot Zones points badge: about 1.5× larger, bold outlined graffiti; real semantic colour and value */
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones .cks-graffiti-sz-pts {
+  font-size: clamp(1.4rem, 5.4vw, 1.9rem) !important;
+  font-weight: 900 !important;
+  line-height: 1.1;
+  padding: 3px 14px;
+  letter-spacing: 0.02em;
+  -webkit-text-stroke: 1.4px #07130f;
+  paint-order: stroke fill;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-sz-pts.cks-pos {
+  text-shadow: 0 0 6px rgba(101, 247, 178, 0.95), 0 0 16px rgba(101, 247, 178, 0.7), 0 3px 0 #04150e !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-sz-pts.cks-neg {
+  text-shadow: 0 0 6px rgba(255, 92, 77, 0.95), 0 0 16px rgba(255, 92, 77, 0.7), 0 3px 0 #260807 !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-sz-pts.cks-neu {
+  text-shadow: 0 0 6px rgba(255, 216, 132, 0.9), 0 0 14px rgba(255, 216, 132, 0.6), 0 3px 0 #1f1605 !important;
+}
+
+/* #04 · Active-zone defence readout: stronger graffiti glow, same layout */
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout.cks-graffiti-readout {
+  border-color: #9fd9c2 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 0 1px rgba(246, 203, 100, 0.28),
+    0 0 22px rgba(120, 255, 200, 0.46),
+    0 10px 22px rgba(0, 0, 0, 0.5) !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout-top > span {
+  font-weight: 900;
+  -webkit-text-stroke: 0.6px #071b14;
+  paint-order: stroke fill;
+  text-shadow: 0 0 8px rgba(255, 216, 132, 0.78), 0 2px 0 #071b14;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout-top .cks-pos {
+  color: #65f7b2 !important;
+  text-shadow: 0 0 8px rgba(101, 247, 178, 0.85), 0 2px 0 #04150e !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout-top .cks-neg {
+  color: #ff7a6b !important;
+  text-shadow: 0 0 8px rgba(255, 92, 77, 0.85), 0 2px 0 #260807 !important;
+}
+
+/* #04 · Six compact graffiti zone selectors: smaller, still selectable, with a visible tap state */
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pills {
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill {
+  padding: 3px 7px !important;
+  font-size: 0.7rem !important;
+  line-height: 1.2;
+  min-height: 0;
+  border-radius: 999px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill[aria-pressed="true"],
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill.is-active {
+  -webkit-text-stroke: 0.4px #7a5300;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill:active:not(:disabled) {
+  transform: translateY(1px) scale(0.96);
+  box-shadow: 0 0 10px rgba(246, 203, 100, 0.6), inset 0 2px 3px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* #08 · Matchup carousel cards: real away/home team colours, compact 3D graffiti finish, layout unchanged */
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-card {
+  background:
+    linear-gradient(160deg,
+      color-mix(in srgb, var(--cks-away-color, #5A2D81) 92%, #000 8%) 0%,
+      color-mix(in srgb, var(--cks-away-color, #5A2D81) 60%, #05070d) 46%,
+      color-mix(in srgb, var(--cks-home-color, #007AC1) 60%, #05070d) 54%,
+      color-mix(in srgb, var(--cks-home-color, #007AC1) 92%, #000 8%) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  border-bottom: 5px solid rgba(0, 0, 0, 0.62) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 14px 22px -10px rgba(0, 0, 0, 0.85),
+    0 4px 0 rgba(0, 0, 0, 0.55),
+    -6px 0 14px -8px color-mix(in srgb, var(--cks-away-color, #5A2D81) 80%, transparent),
+    6px 0 14px -8px color-mix(in srgb, var(--cks-home-color, #007AC1) 80%, transparent),
+    inset 0 2px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -10px 16px -8px rgba(0, 0, 0, 0.45) !important;
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-card.is-active {
+  border-color: #d7ff6b !important;
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-head-centered {
+  color: #ffffff !important;
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(255, 255, 255, 0.35);
+  -webkit-text-stroke: 0.5px rgba(0, 0, 0, 0.6);
+  paint-order: stroke fill;
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-team-badge {
+  font-size: 0.86rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+  -webkit-text-stroke: 0.9px rgba(0, 0, 0, 0.6);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #000, 0 0 10px rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 3px 0 #000a,
+    0 0 10px -2px rgba(255, 255, 255, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.28);
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-vs-tag {
+  color: #ffe39a;
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(255, 216, 132, 0.6);
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-pace-centered {
+  color: #ffffff;
+  border-top-color: rgba(255, 255, 255, 0.4);
+  text-shadow: 0 2px 0 #000;
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-pace-centered b {
+  color: #d7ff6b;
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(215, 255, 107, 0.75);
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-pcount {
+  color: #ffe39a;
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(255, 216, 132, 0.6);
 }
