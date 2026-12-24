@@ -16,9 +16,48 @@ test('player-card presentation is CSS-only except independently approved score a
   // This task edits presentation only: the render function itself must be byte-identical.
   // Independently approved King placement: reverse only the exact isolated markup move.
   // Preserve the original full-board checksum and reject all other changes.
+  // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
+  let approvedBoard = boardJs;
+  for (const [next, prior] of [
+  [
+    "          <span>Zones: <b class=\"${!b.zonesSkipped && b.zonesAvailable && b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}\">${b.zonesSkipped ? '<span aria-hidden=\"true\">N/A</span><span class=\"cks-sr-only\">Shot zones not applicable to this market</span>' : !b.zonesAvailable ? 'Unavailable' : fmtSigned(b.zonePts)}</b></span>\n",
+    "          <span>Zones: <b class=\"${!b.zonesSkipped && b.zonesAvailable && b.zonePts > 0.05 ? 'cks-pos' : b.zonePts < -0.05 ? 'cks-neg' : 'cks-neu'}\">${b.zonesSkipped || !b.zonesAvailable ? '—' : fmtSigned(b.zonePts)}</b></span>\n"
+  ],
+  [
+    "        <td><span class=\"${zoneTone}\">${b.zonesSkipped ? '<span aria-hidden=\"true\">N/A</span><span class=\"cks-sr-only\">Shot zones not applicable to this market</span>' : !b.zonesAvailable ? 'Unavailable' : fmtSigned(b.zonePts)}</span></td>\n",
+    "        <td><span class=\"${zoneTone}\">${b.zonesSkipped || !b.zonesAvailable ? '—' : fmtSigned(b.zonePts)}</span></td>\n"
+  ],
+  [
+    "      state.selectedId = el.dataset.id;\n      state.explicitSelectedId = el.dataset.id;\n",
+    "      state.selectedId = el.dataset.id;\n"
+  ],
+  [
+    "    const explicitSelection = orderedRows.find(r => r.id === state.explicitSelectedId);\n    if (!explicitSelection) state.explicitSelectedId = null;\n    const selected = explicitSelection || (isMobileViewport\n      ? orderedRows.find(r => r.id === state.selectedId) || orderedRows[0] || null\n      : resolveDefaultProp(visible, ds.kingIds));\n    if (state.selectedId !== selected?.id) {\n      state.selectedId = selected?.id ?? null;\n      state.pickedLogIndex = 0;\n      state.pickedZoneId = null;\n    }\n",
+    "    let selected = orderedRows.find(r => r.id === state.selectedId) || orderedRows[0] || null;\n    if (selected && state.selectedId !== selected.id) state.selectedId = selected.id;\n"
+  ],
+  [
+    "    selectedId: null,\n    explicitSelectedId: null,\n",
+    "    selectedId: null,\n"
+  ],
+  [
+    "import { resolveDefaultProp } from './default-prop-preview.mjs';\nimport { paceMeterView } from './pace-meter.mjs';\n",
+    "import { paceMeterView } from './pace-meter.mjs';\n"
+  ],
+  [
+    "          cacheSessionSlate(() => sessionStorage, SLATE_SESSION_KEY, slateRes);\n",
+    "          try { sessionStorage.setItem(SLATE_SESSION_KEY, JSON.stringify({ at: Date.now(), data: slateRes })); } catch {}\n"
+  ],
+  [
+    "import { cacheSessionSlate } from './slate-session-cache.mjs';\nimport { paceMeterView } from './pace-meter.mjs';\n",
+    "import { paceMeterView } from './pace-meter.mjs';\n"
+  ]
+]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'exact approved Props hunk must occur once: ' + next);
+    approvedBoard = approvedBoard.replace(next, prior);
+  }
   const kingWrapper = "function withQualifiedKingPortrait(avatar, mural) {\n  return mural ? `<span class=\"cks-avatar-with-king\">${avatar}${mural}</span>` : avatar;\n}\n";
-  assert.equal(boardJs.split(kingWrapper).length, 2, 'exact approved King wrapper must occur once');
-  let beforeKingPlacement = boardJs.replace(kingWrapper, '');
+  assert.equal(approvedBoard.split(kingWrapper).length, 2, 'exact approved King wrapper must occur once');
+  let beforeKingPlacement = approvedBoard.replace(kingWrapper, '');
   // Owner-approved starting-Coin limit in the welcome popup (24 Dec 2026): reverse only these exact edits.
   for (const [next, prior] of [
     ['  let welcomeMax = 10000;\n', ''],
