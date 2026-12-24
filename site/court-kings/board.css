@@ -7210,7 +7210,7 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
     justify-self: start;
   }
   .cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) .cks-neon-signal-row img {
-    width: 68%;
+    width: 71%;
     max-width: 100%;
     height: auto;
     max-height: 224px;
