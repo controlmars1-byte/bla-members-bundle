@@ -12,12 +12,26 @@ const { chromium } = await import('playwright').catch(() => ({ chromium: null })
 const css = readFileSync(join(ROOT, 'site/court-kings/board.css'), 'utf8');
 const boardJs = readFileSync(join(ROOT, 'site/court-kings/board.js'), 'utf8');
 
-test('player-card presentation is CSS-only except independently approved score and reason labels, scoped away from breakdown and pace/DvP', () => {
+test('player-card presentation is CSS-only except independently approved score and reason labels and King placement, scoped away from breakdown and pace/DvP', () => {
   // This task edits presentation only: the render function itself must be byte-identical.
-  const displayOnly = boardJs.replace(/  \/\/ Presentation only: keep full qualification wording accessible; never alter the passed checks\.\n[\s\S]*?\n(?=  function renderBeginnerCard)/, '').replaceAll('renderCompactCardChecks(r.topGroup?.passedChecks || [])', `(r.topGroup?.passedChecks || []).map(c => \`<span class="cks-check-pill">\${esc(c)}</span>\`).join('')`);
+  // Independently approved King placement: reverse only the exact isolated markup move.
+  // Preserve the original full-board checksum and reject all other changes.
+  const kingWrapper = "function withQualifiedKingPortrait(avatar, mural) {\n  return mural ? `<span class=\"cks-avatar-with-king\">${avatar}${mural}</span>` : avatar;\n}\n";
+  assert.equal(boardJs.split(kingWrapper).length, 2, 'exact approved King wrapper must occur once');
+  let beforeKingPlacement = boardJs.replace(kingWrapper, '');
+  for (const surface of ['beginner-card','pro-desktop-row','pro-mobile-card']) {
+    const cls = surface === 'beginner-card' ? 'cks-avatar-lg' : '';
+    const baseCall = "renderPlayerAvatar(r, '" + cls + "', state.view === 'rankings' ? '" + surface + "' : '')";
+    const gate = "locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : ''";
+    const next = '${withQualifiedKingPortrait(' + baseCall + ', ' + gate + ')}\n            <div>\n              <div class="cks-player-name">';
+    const prior = '${' + baseCall + '}\n            <div>\n              <div class="cks-player-name">\n                ${' + gate + '}';
+    assert.equal(beforeKingPlacement.split(next).length, 2, 'exact approved King placement must occur once in ' + surface);
+    beforeKingPlacement = beforeKingPlacement.replace(next, prior);
+  }
+  const displayOnly = beforeKingPlacement.replace(/  \/\/ Presentation only: keep full qualification wording accessible; never alter the passed checks\.\n[\s\S]*?\n(?=  function renderBeginnerCard)/, '').replaceAll('renderCompactCardChecks(r.topGroup?.passedChecks || [])', `(r.topGroup?.passedChecks || []).map(c => \`<span class="cks-check-pill">\${esc(c)}</span>\`).join('')`);
   // Full reviewed integration baseline, after its two separately approved score-suffix edits.
   // Hash is checked even on shallow CI checkouts; the original test skipped when origin/main was missing.
-  assert.equal(createHash('sha256').update(displayOnly).digest('hex'), '349bb8a778adaea553855256f829be200f74d53f789aef0937a089c0108f11e7', 'board.js must match exact integrated baseline except two approved score suffix changes and compact reason text');
+  assert.equal(createHash('sha256').update(displayOnly).digest('hex'), '349bb8a778adaea553855256f829be200f74d53f789aef0937a089c0108f11e7', 'board.js must match exact integrated baseline except two approved score suffix changes, compact reason text and King placement');
 
   assert.match(css, /\.cks-bcard \.cks-player-name,\s*\n\.cks-mcard \.cks-player-name,\s*\n\.cks-bcard \.cks-player-name > span,\s*\n\.cks-mcard \.cks-player-name > span \{\s*\n\s*font-size: 1\.656rem !important; \/\* 1\.38rem \* 1\.2 \*\//);
   assert.match(css, /\.cks-bcard \.cks-card-teamhead strong,\s*\n\.cks-mcard \.cks-card-teamhead strong \{\s*\n\s*font-size: 1\.344rem; \/\* 1\.12rem \* 1\.2 \*\//);
