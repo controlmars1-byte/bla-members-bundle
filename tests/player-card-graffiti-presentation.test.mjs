@@ -118,6 +118,13 @@ test('player-card presentation is CSS-only except independently approved score a
     "          cacheSessionSlate(() => sessionStorage, SLATE_SESSION_KEY, slateRes);\n",
     "          try { sessionStorage.setItem(SLATE_SESSION_KEY, JSON.stringify({ at: Date.now(), data: slateRes })); } catch {}\n"
   ],
+  // Concept 1 graffiti font: signed minutes change without brackets, season average only in Player Details.
+  ["// The signed change only; the averages around it stay plain. Zero or unknown gets no colour.\nfunction minutesDeltaHtml(delta) {\n  const text = fmtSigned(delta, 1), n = parseFloat(String(text).replace('−', '-'));\n  return `<span class=\"cks-min-delta${n > 0 ? ' is-up' : n < 0 ? ' is-down' : ''}\">${esc(text)}</span>`;\n}\n\n", ""],
+  ["    return `LAST 5 ${ns.recentMpg.toFixed(1)} MPG ${minutesDeltaHtml(ns.deltaMpg)}`;", "    return `L5: ${ns.recentMpg.toFixed(1)} MPG (${fmtSigned(ns.deltaMpg, 1)})`;"],
+  ["  if (!ns) return 'LAST 5 Unavailable';", "  if (!ns) return 'L5: Unavailable';"],
+  ["  return 'LAST 5 Unavailable';\n}", "  return 'L5: Unavailable';\n}"],
+  ["    bits.push(renderRecentMpgText(ns)); // the season average lives in Player Details only", "    bits.push(`${esc(ns.seasonMpgDisplay)} MPG (${ns.gp} GP) · ${esc(renderRecentMpgText(ns))}`);"],
+  ["`${minutesDeltaHtml(ns.deltaMpg)} min`", "`${fmtSigned(ns.deltaMpg, 1)} min`"],
   // Prop Breakdown flicker fix: the same HTML, applied without rebuilding the open panel.
   ["import { createStableRenderer } from './stable-render.mjs';\n", ""],
   ["  // Same prop: change only what differs. New prop, page or list: a normal fresh render.\n  const stablePortal = createStableRenderer(filtersPortalEl);\n  const stableBody = createStableRenderer(bodyEl);\n", ""],
