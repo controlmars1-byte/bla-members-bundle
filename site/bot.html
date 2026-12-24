@@ -140,6 +140,7 @@
     }
   </style>
 <link rel="stylesheet" href="/gemini/graffiti-art.css" />
+<link rel="stylesheet" href="/gemini/bot-panels.css" />
 </head>
 <body class="p-3 sm:p-5 lg:p-6">
   <header class="ck-page-nav mb-4">
@@ -170,10 +171,42 @@
       <p id="follow-banner" class="text-sm text-amber-200 mt-2">Not following</p>
     </section>
 
-    <div class="bot-tabs" role="tablist" aria-label="Bot sections">
-      <button type="button" class="bot-tab is-on" role="tab" aria-selected="true" data-bot-tab="ai-tiffany">AI Tiffany</button>
-      <button type="button" class="bot-tab" role="tab" aria-selected="false" data-bot-tab="resulted-bets">Resulted Bets</button>
-    </div>
+    <section class="bp" id="bot-panels" aria-label="AI Tiffany and my picks">
+  <form class="filters" aria-label="Filters for both panels">
+    <label>Dates<select id="f-range"><option value="all">All dates</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
+    <label>Slate day<select id="f-slate"><option value="all">All slates</option></select></label>
+    <fieldset><legend class="sr">Pick type</legend>
+      <label class="chip"><input type="radio" name="kind" value="all" checked><span>All</span></label>
+      <label class="chip"><input type="radio" name="kind" value="ladder"><span>Ladder</span></label>
+      <label class="chip"><input type="radio" name="kind" value="pro"><span>Pro Bettor</span></label>
+    </fieldset>
+    <p>These filters change both panels together.</p>
+  </form>
+  <fieldset class="follow" id="follow">
+    <legend>Whose picks do you want marked?</legend>
+    <label class="chip"><input type="radio" name="follow" value="ladder"><span>Follow Ladder</span></label>
+    <label class="chip"><input type="radio" name="follow" value="pro"><span>Follow Pro Bettor</span></label>
+    <label class="chip"><input type="radio" name="follow" value="both"><span>Follow Both</span></label>
+    <label class="chip"><input type="radio" name="follow" value="own" checked><span>My Own</span></label>
+    <p>This only marks Tiffany's picks for you to look at. It never places a pick or uses your Coins.</p>
+  </fieldset>
+  <div class="tabs" role="tablist" aria-label="Choose a panel">
+    <button type="button" role="tab" id="tab-tiffany" aria-controls="panel-tiffany" aria-selected="true">AI Tiffany</button>
+    <button type="button" role="tab" id="tab-member" aria-controls="panel-member" aria-selected="false" tabindex="-1">My Picks</button>
+  </div>
+  <div class="panels">
+    <section class="panel" id="panel-tiffany" aria-labelledby="h-tiffany">
+      <header><img class="face" src="/art/bot/tiffany-dp.png" alt="" width="72" height="72"><div><h2 id="h-tiffany"><img src="/art/bot/ai-tiffany.webp" alt="AI Tiffany"></h2><p id="sub-tiffany">Published picks</p></div></header>
+      <div class="score" id="score-tiffany"></div>
+      <div class="lists" id="list-tiffany" aria-live="polite"><p class="empty">Loading Tiffany's published picks…</p></div>
+    </section>
+    <section class="panel" id="panel-member" aria-labelledby="h-member">
+      <header><span class="face initial" id="initial" aria-hidden="true"><img src="/art/bot/icon-crown.webp" alt=""></span><div><h2 id="h-member"><img src="/art/bot/my-picks.webp" alt="My Picks"></h2><p id="sub-member">Checking sign-in…</p></div></header>
+      <div class="score" id="score-member"></div>
+      <div class="lists" id="list-member" aria-live="polite"></div>
+    </section>
+  </div>
+    </section>
 
     <article class="glass-card rounded-2xl p-4" data-box="ai-tiffany" data-bot-panel="ai-tiffany">
       <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">AI Tiffany</p>
@@ -189,11 +222,7 @@
         </div>
         <div id="tiffany-level-cards" class="ck-level-cards ck-level-cards-inline"></div>
       </div>
-      <div class="bot-props-grid mt-4">
-        <section>
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">AI Tiffany Rocket Ladder Props</h3>
-          <div id="tiffany-last-three" class="mt-2 flex flex-col gap-2"></div>
-        </section>
+      <div class="mt-4">
         <section data-rocket-ladder-board>
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-200">Rocket Ladder Leaderboard</h3>
           <p class="text-[12px] text-white mt-1">Rocket Ladder Challenge only. Tap a name for resulted bets. Follow starts at 100 coins, compounded from the level you join.</p>
@@ -237,20 +266,6 @@
       <div id="tiffany-parlay" class="mt-2"></div>
     </article>
 
-    <article class="glass-card rounded-2xl p-4" data-bot-panel="resulted-bets" hidden>
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Resulted Bets</p>
-      <h2 class="text-xl font-black text-white mt-1">AI Tiffany Rocket Ladder Results</h2>
-      <div class="level-hero mt-3">
-        <div>
-          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">AI Level</p>
-          <p id="resulted-level" class="text-2xl font-black text-white mt-1">Level 5 · Sixth Man</p>
-        </div>
-        <a href="#ai-tiffany" class="text-xs font-black uppercase text-emerald-300" data-bot-tab-link="ai-tiffany">Open AI Tiffany tab</a>
-      </div>
-      <div id="resulted-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3"></div>
-      <div id="resulted-bets" class="mt-3 flex flex-col gap-2"></div>
-    </article>
-
     <aside id="member-drawer" class="member-drawer rounded-2xl p-4" hidden>
       <div class="flex items-start justify-between gap-3">
         <div>
@@ -290,6 +305,7 @@
   <script src="/gemini/level-cards.js" defer></script>
   <script src="/gemini/ck-leaderboard-preview.js" defer></script>
   <script src="/gemini/bot.js" defer></script>
+  <script type="module" src="/gemini/bot-panels.js"></script>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-tiffany-alerts.js" defer></script>
   <script src="/gemini/ck-nav.js" defer></script>

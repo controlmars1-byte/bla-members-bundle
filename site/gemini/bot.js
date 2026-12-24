@@ -17,63 +17,6 @@
     return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   }
 
-  const CANONICAL_PENDING = {
-    day: 5,
-    outcome: "PENDING",
-    result: "PENDING",
-    pendingSlot: true,
-    odds: 1.56,
-    note: "Level 5 single. Dyson Daniels 8+ Rebounds at 1.56.",
-    legs: [{ player: "Dyson Daniels", market: "Rebounds", line: "8+", odds: 1.56 }],
-    labels: ["Dyson Daniels 8+ Rebounds"],
-  };
-  const CANONICAL_HITS = [
-    {
-      day: 4,
-      date: "2026-12-11",
-      game: "UTA @ LAL · SAS @ BOS",
-      outcome: "HIT",
-      result: "HIT",
-      odds: null,
-      note: "Two-day challenge. Combined odds unavailable. Confirmed HIT.",
-      legs: [
-        { player: "Walker Kessler", market: "Double-double", line: "Yes", game: "UTA @ LAL" },
-        { player: "Victor Wembanyama", market: "Made two-pointers", line: "8+", game: "SAS @ BOS", availability: "Questionable" },
-      ],
-      labels: ["Walker Kessler — Double-double", "Victor Wembanyama — 8+ made two-pointers"],
-    },
-    {
-      day: 3,
-      date: "2026-12-09",
-      game: "SAS @ MEM",
-      outcome: "HIT",
-      result: "HIT",
-      odds: null,
-      note: "Wembanyama 50 PRA (40+ target), Castle 4 assists (4+ target). Confirmed HIT.",
-      legs: [
-        { player: "Victor Wembanyama", market: "PRA", line: "40+", game: "SAS @ MEM" },
-        { player: "Stephon Castle", market: "Assists", line: "4+", game: "SAS @ MEM" },
-      ],
-      labels: ["Victor Wembanyama 40+ PRA", "Stephon Castle 4+ Assists"],
-    },
-    {
-      day: 2,
-      date: "2026-12-07",
-      game: "SAC @ DEN",
-      outcome: "HIT",
-      result: "HIT",
-      odds: 1.88,
-      stakeAud: 70,
-      returnAud: 131.6,
-      note: "Same-book PointsBet. Combined 1.88 (1.18 × 1.59).",
-      legs: [
-        { player: "Nikola Jokić", market: "Points", line: "18+", game: "SAC @ DEN", odds: 1.18, book: "PointsBet" },
-        { player: "Domantas Sabonis", market: "AR", line: "16+", game: "SAC @ DEN", odds: 1.59, book: "PointsBet" },
-      ],
-      labels: ["Jokić Points 18+", "Sabonis AR 16+"],
-    },
-  ];
-
   function outcomeOf(card) {
     if (!card) return "PENDING";
     if (card.pendingSlot === true || String(card.outcome || "").toUpperCase() === "PENDING") return "PENDING";
@@ -84,52 +27,6 @@
     if (values.some((value) => value === "LOST" || value === "LOSS")) return "LOST";
     if (values.some((value) => value === "VOID" || value === "MISS")) return values.find((value) => value === "VOID" || value === "MISS");
     return "PENDING";
-  }
-
-  function normalizePendingCard(card) {
-    const source = card && Array.isArray(card.legs) && card.legs.length ? card : CANONICAL_PENDING;
-    const legs = (source.legs || []).map((leg) => ({ ...leg }));
-    const dyson = legs.find((leg) => /dyson daniels/i.test(String(leg.player || "")));
-    if (!dyson || legs.length !== 1) return { ...CANONICAL_PENDING };
-    dyson.line = "8+";
-    dyson.market = dyson.market || "Rebounds";
-    dyson.odds = 1.56;
-    return {
-      ...CANONICAL_PENDING,
-      ...source,
-      day: source.day || 5,
-      outcome: "PENDING",
-      result: "PENDING",
-      pendingSlot: true,
-      odds: 1.56,
-      legs,
-      labels: ["Dyson Daniels 8+ Rebounds"],
-      note: source.note && /1\.56/.test(source.note) ? source.note : CANONICAL_PENDING.note,
-    };
-  }
-
-  function lastThreeHitCards(tiffany) {
-    const pool = []
-      .concat(tiffany.lastThreeProps || [])
-      .concat(tiffany.betHistory || [])
-      .concat(tiffany.resultedBets || [])
-      .concat(tiffany.days || []);
-    const seen = new Set();
-    const hits = [];
-    for (const card of pool) {
-      if (!card || outcomeOf(card) !== "HIT") continue;
-      const key = String(card.day || "") + "|" + ((card.legs || []).map((leg) => leg.player).join("+") || (card.labels || []).join("+"));
-      if (seen.has(key)) continue;
-      seen.add(key);
-      hits.push({ ...card, outcome: "HIT", result: "HIT" });
-    }
-    hits.sort((a, b) => Number(b.day || 0) - Number(a.day || 0));
-    return hits.length >= 3 ? hits.slice(0, 3) : CANONICAL_HITS.map((card) => ({ ...card }));
-  }
-
-  function tiffanyPropsCards(tiffany) {
-    const pending = normalizePendingCard(tiffany.pendingSlot || (tiffany.lastThreeProps || []).find((card) => outcomeOf(card) === "PENDING") || tiffany.pendingBet);
-    return [pending, ...lastThreeHitCards(tiffany || {})];
   }
 
   function outcomeClass(outcome) {
@@ -182,7 +79,7 @@
     return { ok: res.ok, status: res.status, json: await res.json().catch(() => ({})) };
   }
 
-  const BOT_TABS = ["ai-tiffany", "resulted-bets"];
+  const BOT_TABS = ["ai-tiffany"];
 
   function setTab(tab) {
     const next = BOT_TABS.includes(tab) ? tab : "ai-tiffany";
@@ -203,24 +100,10 @@
     const level = tiffany.level || 5;
     const tier = tiffany.tier || "Sixth Man";
     document.getElementById("tiffany-level").textContent = `Rocket Ladder Level ${level} · ${tier}`;
-    document.getElementById("resulted-level").textContent = `Level ${level} · ${tier}`;
-    const propsCards = tiffanyPropsCards(tiffany);
-    const pending = propsCards[0];
-    document.getElementById("tiffany-last-three").innerHTML = propsCards.map((card) => outcomeOf(card) === "PENDING" ? pendingSlotHtml(card, level) : cardHtml(card)).join("");
     const parlay = tiffany.twoLegParlay;
     document.getElementById("tiffany-parlay").innerHTML = parlay
       ? cardHtml(parlay)
       : `<p class="text-white">No published two-leg parlay yet.</p>`;
-    const history = tiffany.betHistory || tiffany.days || [];
-    const resulted = tiffany.resultedBets || history.filter((card) => ["HIT", "LOST", "MISS"].includes(outcomeOf(card)));
-    const hits = resulted.filter((card) => outcomeOf(card) === "HIT").length;
-    document.getElementById("resulted-stats").innerHTML = [
-      ["Level", `${level} / ${tiffany.total || 10}`],
-      ["Cleared", String(tiffany.done ?? hits)],
-      ["Resulted", String(resulted.length)],
-      ["Days shown", String(history.length || 4)],
-    ].map(([label, value]) => `<div class="leg-card"><div class="text-[11px] uppercase text-amber-200 font-extrabold">${esc(label)}</div><div class="text-lg font-black mt-1">${esc(value)}</div></div>`).join("");
-    document.getElementById("resulted-bets").innerHTML = pendingSlotHtml(pending, level) + ((resulted.length ? resulted : history.filter((card) => outcomeOf(card) !== "PENDING")).map(cardHtml).join("") || `<p class="text-white">No resulted Ai_Tiffany ladder bets yet.</p>`);
     if (window.CKLevelCards) window.CKLevelCards.render("tiffany-level-cards", level, tiffany.levelCards, { eligible: tiffany.nftPrizeEligible !== false, title: "AI Tiffany NFT Card Prizes", bare: true });
   }
 
