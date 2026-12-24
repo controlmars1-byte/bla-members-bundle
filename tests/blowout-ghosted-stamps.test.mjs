@@ -138,3 +138,19 @@ test('scope: only the results page uses the stamps; settlement, Ladder and Coins
   assert.equal(server.split('quarterMinutes: ckQuarterMinutes').length - 1, 2);
   assert.doesNotMatch(server, /blowout/i);
 });
+
+test('ghosted leaves only its own labelled number, on Top Prop Results only, hits and misses alike', async () => {
+  const { map } = await finals({ sb: [100, 110] });
+  const both = new Map([['401000001', new Map([['11', { ...ghost, playerId: '11' }], ['12', ghost]])]]);
+  for (const [q, hits, decided, rate] of [[quarters, 1, 1, 100], [both, 0, 0, null]]) {
+    const data = attachScorecardContext(gradeScorecardSnapshot(store, map), map, q);
+    const a = analyzeStamps(data.allResults);
+    assert.deepEqual([a.alsoGhosted.hits, a.alsoGhosted.decided, a.alsoGhosted.hitRatePct], [hits, decided, rate]);
+    assert.deepEqual([a.raw.hits, a.raw.misses, a.analyticNonBlowout.decided], [1, 1, 2], 'full record and blowout view do not move');
+    const page = selectedSignal => renderPropScorecardHtml({ scorecardData: data, tab: 'all', selectedSignal });
+    assert.match(page(''), /ck-scorecard-hitrate"[^>]*>50\.0%[\s\S]*Without blowouts or ghosted[\s\S]*can look better than the full record/);
+    assert.doesNotMatch(page('King'), /ck-adj-ghosted-rate/);
+  }
+  const plain = attachScorecardContext(gradeScorecardSnapshot(store, map), map);
+  assert.doesNotMatch(renderPropScorecardHtml({ scorecardData: plain, tab: 'all', selectedSignal: '' }), /ck-adj-ghosted-rate/, 'nothing verified, nothing extra shown');
+});
