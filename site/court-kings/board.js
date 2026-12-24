@@ -5,7 +5,7 @@ import { breakdownScorePresentation, propIndicatorTone } from './breakdown-style
 import { austinPropsPortraitFor } from './austin-props-portrait.mjs';
 import { curryPropsPortraitFor } from './curry-props-portrait.mjs';
 import { jokicPropsPortraitFor } from './jokic-props-portrait.mjs';
-import { queenPicks, queenResearchLabel, genuineQueenAlt, proAltRowHtml, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-7';
+import { queenPicks, queenResearchLabel, genuineQueenAlt, exactLineHitRate, proAltRowHtml, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-8';
 // COURT KINGZ — Dual-Mode (Beginner & Pro) Interactive Statistical Prop Board, 3D Cards & Universal Tray
 // Shares ONE verified statistical calculation engine (scoring.mjs + player-stats.mjs) across both modes.
 import {
@@ -46,7 +46,7 @@ import {
 } from '../foundations/experience-mode.js';
 import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt } from './welcome-popup.mjs?v=5';
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
-import { formatEtSlateDate, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=king-signal-2';
+import { formatEtSlateDate, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=two-greens-1';
 import { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-4';
 import { getCourtKingsSlipController } from './slip-drawer.js';
 import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-1';
@@ -1567,8 +1567,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   // Presentation only: keep full qualification wording accessible; never alter the passed checks.
   function renderCompactCardChecks(checks) {
     return checks.map(c => {
-      const short = c === 'Green Matchup' ? 'Matchup' : c === 'Green Shot Zones' ? 'Zones' : c.replace(/^(L5 \d+%) \(\d+\/\d+\)$/, '$1');
-      return `<span class="cks-check-pill" data-check-kind="${c === 'Score 60+' ? 'threshold' : 'reason'}" title="${esc(c)}" aria-label="${esc(c)}">${esc(short)}</span>`;
+      const short = c === 'Green Matchup' ? 'Matchup' : c === 'Green Shot Zones' ? 'Zones' : c === 'Green Pace' ? 'Pace' : c.replace(/^(L5 \d+%) \(\d+\/\d+\)$/, '$1');
+      return `<span class="cks-check-pill" data-check-kind="${c === 'Score over 60' ? 'threshold' : 'reason'}" title="${esc(c)}" aria-label="${esc(c)}">${esc(short)}</span>`;
     }).join('');
   }
 
@@ -1619,83 +1619,58 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     `;
   }
 
+  // Desktop Beginner card, three across. Everything else about the player opens in Player Details.
   function renderBeginnerCard(r, selected, locallyQualifiedKing) {
+    const b = r.breakdown;
     const ns = r.nbaStats;
     const inList = slipCtrl.has(r);
     const starred = state.watchlist.has(r.id);
-    const statPlain = beginnerMarketLabel(r.market, r.marketLabel);
-    const targetExplain = explainTargetLine({ side: r.side, line: r.line, marketId: r.market });
-    const hitSentence = describeRecentTargetHistory(r);
-    const gameMatchup = teamMatchupLabel(r.team, r.opp, r.game || 'Upcoming matchup');
-    const timeStr = fmtFullGameTime(r.tipISO);
-    const teamHeader = `${esc(teamCityName(r.team))}${r.isPinnedTopGroup ? ` <span class="cks-card-crown" title="Elite Props" aria-label="Elite Props">${CK_CROWN_SVG}</span>` : ''}`;
-
-    const cardTeamColor = NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed';
-    const heatPct = Math.max(8, Math.min(100, Math.round(r.score)));
-
+    const price = formatCardDecimalOdds(r);
+    const l5 = exactLineHitRate(sourceLogsOf(r), r.line, r.side, 5);
+    // Colour only. Last 5: 70% and over green, 50% to under 70% orange, under 50% red.
+    const heat = v => (!Number.isFinite(v) ? 'unknown' : v >= 70 ? 'green' : v >= 50 ? 'orange' : 'red');
+    const scoreTone = breakdownScorePresentation(r.score).tone;
+    const zones = r.isScoringMarket;
+    const zoneOk = b.zonesAvailable && !b.zonesSkipped;
+    const rankOk = state.includePace && b.paceAvailable && Number.isInteger(r.rankDelta);
+    const tile = (label, value, tone, title) =>
+      `<div class="is-${tone}" title="${esc(title)}"><strong>${value}</strong><span>${label}</span></div>`;
     return `
-      <article class="cks-bcard ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-testid="ck-beginner-card" data-act="view-details" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" data-id="${esc(r.id)}" style="--card-team:${esc(cardTeamColor)};">
-        <div class="cks-card-teamhead" data-testid="ck-card-teamhead">
-          <strong>${teamHeader}</strong>
-          <span class="cks-rank-pill" title="Matchup score ${r.score.toFixed(1)}">#${r.displayRank} · ${r.score.toFixed(1)}</span>
+      <article class="cks-bcard cks-b3 ${r.isKingSignal ? 'is-king-signal' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-testid="ck-beginner-card" data-act="view-details" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" data-id="${esc(r.id)}" style="--card-team:${esc(NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed')};">
+        <div class="cks-b3-top" data-testid="ck-card-teamhead">
+          <span class="cks-b3-score is-${scoreTone}"><span class="cks-sr-only">Rank </span>#${r.displayRank} <b><span class="cks-sr-only">Score </span>${r.score.toFixed(1)}</b></span>
+          ${r.isPinnedTopGroup ? `<span class="cks-elite-stamp" role="img" aria-label="Elite Props" title="Elite Props: ${esc((r.topGroup?.passedChecks || []).join(' + '))}" data-testid="ck-pinned-badge"></span>` : ''}
           <button type="button" class="cks-star ${starred ? 'is-on' : ''}" data-act="star" data-id="${esc(r.id)}" aria-label="Bookmark ${esc(r.player)}">${starred ? '★' : '☆'}</button>
         </div>
-        ${r.isPinnedTopGroup ? `
-          <div class="cks-pinned-strip" data-testid="ck-pinned-badge">
-            <span class="cks-pinned-checks">${renderCompactCardChecks(r.topGroup?.passedChecks || [])}</span>
-            <strong>Score ${r.score.toFixed(1)}</strong>
-          </div>
-        ` : ''}
-        <!-- 1–3. Headshot, Name, Team vs Opponent, Game Date & Local Time -->
         <div class="cks-bcard-head">
           <div class="cks-player-cell">
             ${withQualifiedKingPortrait(renderPlayerAvatar(r, 'cks-avatar-lg', state.view === 'rankings' ? 'beginner-card' : ''), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
             <div>
               <div class="cks-player-name">
-                <span>${esc(r.player)}</span>
+                <span><button type="button" class="cks-b3-name" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button></span>
                 ${r.questionable ? '<span class="cks-q-badge" title="Questionable on injury report">Questionable</span>' : ''}
               </div>
-              <div class="cks-bcard-meta"><strong>${esc(gameMatchup)}</strong> · ${esc(timeStr)}</div>
+              <div class="cks-b3-team">${esc(teamCityName(r.team))}</div>
+              <div class="cks-bcard-meta">${r.opp ? `vs ${esc(teamCityName(r.opp))} · ` : ''}${esc(fmtFullGameTime(r.tipISO))}</div>
             </div>
           </div>
         </div>
-
-        <!-- 4–5. Statistic Researched & Current Statistical Target (Help buttons moved to Settings → Info) -->
-        <div class="cks-bcard-target">
-          <div>
-            <div class="cks-bcard-stat-label">${esc(statPlain)}</div>
-            <div class="cks-bcard-target-val">
-              Target: <span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'Under' : 'Over'} ${r.line}</span>
-            </div>
-          </div>
-          <div class="cks-bcard-target-plain" data-testid="ck-bcard-target-rule">${esc(targetExplain.short || targetExplain.body)}</div>
+        <div class="cks-b3-line">
+          <span><span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'Under' : 'Over'} ${r.line}</span> ${esc(beginnerMarketLabel(r.market, r.marketLabel))}</span>
+          ${price ? `<b>${esc(price)}</b>` : ''}
         </div>
-
         ${rowAltLine(r)}
-        <!-- 6–8. Phones only. On desktop these are in Player Details. -->
-        ${renderBeginnerStatTiles(r)}
-
-        <!-- Mobile HoopsLive Heat Meter & Tap Cue -->
-        <div class="cks-mobile-heat" aria-hidden="true">
-          <div class="cks-mobile-heat-row">
-            <span>Matchup Score</span>
-            <b>${r.score.toFixed(1)}</b>
-          </div>
-          <div class="cks-mobile-heat-bar"><i style="width:${heatPct}%"></i></div>
+        <div class="cks-b3-tiles">
+          ${tile('Matchup', dvpMark(r.dvpRank), propIndicatorTone(b.defenseAvailable, b.defensePts), 'How this opponent defends similar players')}
+          ${zones
+            ? tile('Shot zones', zoneOk ? fmtSigned(b.zonePts) : '—', propIndicatorTone(zoneOk, b.zonePts, 0.05), 'Where the player shoots against this opponent')
+            : tile('Rank', rankOk ? fmtRankDelta(r.rankDelta) : '—', propIndicatorTone(rankOk, r.rankDelta), 'Places gained or lost once game speed is counted')}
+          ${tile('Last 5', l5.pct === null ? '—' : l5.pct + '%', heat(l5.pct === null ? NaN : l5.pct), l5.pct === null ? 'Not enough decided games' : `${l5.hits} of ${l5.decided} decided games`)}
         </div>
-
-        ${state.ps.threePaMode && ns?.fg3aPerGame != null ? `
-          <div class="cks-sub" style="padding:7px 10px;border-radius:9px;background:rgba(245,196,81,0.08);border:1px solid rgba(245,196,81,0.24);color:var(--cks-text);">
-            Three-point shooting: <b>${ns.fg3aPerGame.toFixed(1)} attempts</b> per game · <b>${ns.fg3mPerGame?.toFixed(1) ?? '—'} made</b> (${ns.fg3Pct !== null ? `${ns.fg3Pct.toFixed(1)}%` : '—'})
-          </div>
-        ` : ''}
-
-        <!-- 10. Add to Slip (tapping the card itself opens the breakdown) -->
-        <div class="cks-bcard-actions">
-          <button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}" data-testid="ck-beginner-add-slip">
-            ${inList ? '✓ In Slip' : 'Add to Slip'}
-          </button>
-        </div>
+        ${state.ps.threePaMode && ns?.fg3aPerGame != null ? `<div class="cks-sub">3-point shots: <b>${ns.fg3aPerGame.toFixed(1)}</b> tried · <b>${ns.fg3mPerGame?.toFixed(1) ?? '—'}</b> made</div>` : ''}
+        <button type="button" class="cks-btn cks-btn-touch cks-compact-slip ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(r.id)}" data-testid="ck-beginner-add-slip">
+          ${inList ? '✓ In Slip' : 'Add to Slip'}
+        </button>
       </article>
     `;
   }
@@ -1854,6 +1829,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       </div>
     `;
 
+    // The short stat name for the line picked on the chart: Points, Assists, Rebounds…
+    const pickedStat = CK_MARKETS.find(m => m.id === selected.market)?.label || selected.marketLabel;
     // 2. Last 10 Appearances Box (Strictly 2 Straight Selectable Horizontal Lines Inside Chart: Regular BLUE & ~30% Alt GREEN)
     const last10BoxHtml = `
       <div class="cks-card-box cks-breakdown-last10" data-testid="ck-breakdown-last10-first">
@@ -1873,13 +1850,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                       : 'Awaiting game logs'
           }</span>
         </div>
-        <p class="cks-sub cks-breakdown-alt-note">${
-          altObj
-            ? activeLineMode === 'alt'
-              ? `Green ~${esc(altObj.reductionPct)}% alt line selected (Over ${esc(altObj.line)} · ${esc(altOddsText)}${altObj.bookmaker ? ' · ' + esc(altObj.bookmaker) : ''}). Select the blue regular line inside the chart to switch back.`
-              : `Blue regular line selected (${selected.side === 'under' ? 'Under' : 'Over'} ${esc(mainLine)} · ${esc(oddsText)}). Select the green ~${esc(altObj.reductionPct)}% alt line inside the chart for Over ${esc(altObj.line)} (${esc(altOddsText)}).`
-            : 'Verified ~30% alternate line unavailable for this prop.'
-        }</p>
+        <p class="cks-sub cks-breakdown-alt-note">${altObj ? 'Tap a line on the chart, then press Add.' : 'No alternate line for this prop.'}</p>
         ${evaluatedLogs.length ? `
           <div class="cks-l10-chart" style="--ck-log-count:${evaluatedLogs.length}" data-active-line-mode="${activeLineMode}">
             ${mainLineBottomPct == null ? '' : `<button type="button" class="cks-l10-line is-main ${activeLineMode === 'main' ? 'is-selected' : ''}" style="bottom:${mainLineBottomPct}%" data-act="pick-chart-line" data-id="${esc(selected.id)}" data-mode="main" aria-pressed="${activeLineMode === 'main'}" title="Regular line ${selected.side === 'under' ? 'Under' : 'Over'} ${esc(mainLine)} (${esc(oddsText)})" aria-label="Select regular blue line ${selected.side === 'under' ? 'Under' : 'Over'} ${esc(mainLine)} (${esc(oddsText)})"><span class="cks-l10-line-tag">Reg ${esc(mainLine)}${mainShortPrice ? ' · ' + esc(mainShortPrice) : ''}</span></button>`}
@@ -1899,9 +1870,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ${pickedLog ? `<div class="cks-sub">${esc(pickedLog.date || 'Game')}${pickedLog.opp ? ` vs ${esc(pickedLog.opp)}` : ''}${pickedLog.minutes != null ? ` · ${pickedLog.minutes} min` : ''} · <b>${typeof pickedLog.stat === 'number' && Number.isFinite(pickedLog.stat) ? pickedLog.stat : '—'} ${esc(isBeginner ? statPlain.toLowerCase() : selected.marketLabel)}</b> (${pickedLog.activeOutcome === 'hit' ? 'HIT' : pickedLog.activeOutcome === 'miss' ? 'MISS' : pickedLog.activeOutcome === 'push' ? 'PUSH' : pickedLog.activeOutcome === 'void' ? 'VOID' : 'UNAVAILABLE'} vs ${esc(activeLine)})</div>` : ''}
         ` : `<div class="cks-sub">Recent game bars appear automatically when verified appearances load.</div>`}
         <div class="cks-breakdown-chart-slip-row">
-          <button type="button" class="cks-btn cks-btn-sm ${inList ? 'cks-btn-green' : 'cks-btn-gold'}" data-act="toggle-list" data-id="${esc(selected.id)}" data-line-mode="${activeLineMode}" data-testid="ck-chart-add-slip">
-            ${inList ? (activeLineMode === 'alt' && altObj ? `<span class="cks-gfx-word">✓ Alt Over</span> ${altObj.line} <span class="cks-gfx-word">in Slip</span>` : '<span class="cks-gfx-word">✓ In Slip</span>') : activeLineMode === 'alt' && altObj ? `<span class="cks-gfx-word">+ Add Alt Over</span> ${altObj.line} (${altOddsText}) <span class="cks-gfx-word">to Slip</span>` : `<span class="cks-gfx-word">+ Add Opening Over</span> ${mainLine ?? '—'} (${oddsText}) <span class="cks-gfx-word">to Slip</span>`}
-          </button>
+          <p class="cks-slip-pick" data-testid="ck-chart-picked-line" aria-live="polite">${activeLineMode === 'alt' && altObj ? 'Alt' : selected.side === 'under' ? 'Under' : 'Over'} ${esc(activeLine ?? '—')} ${esc(pickedStat)}</p>
+          <button type="button" class="cks-btn cks-slip-3d ${inList ? 'cks-btn-green' : ''}" data-act="toggle-list" data-id="${esc(selected.id)}" data-line-mode="${activeLineMode}" data-testid="ck-chart-add-slip" aria-label="${inList ? 'Remove from slip:' : 'Add to slip:'} ${activeLineMode === 'alt' && altObj ? 'alternate ' : ''}${selected.side === 'under' ? 'Under' : 'Over'} ${esc(activeLine ?? '—')} ${esc(pickedStat)}, ${esc(activeOddsText)}${activeBookmaker ? ' at ' + esc(activeBookmaker) : ''}">${inList ? '✓ Added' : 'Add'}</button>
         </div>
       </div>
     `;
@@ -2219,7 +2189,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
                 <div class="cks-card-box" style="margin-top:0;">
                   <div class="cks-card-head">
-                    <span>Multi Builder (2+ Legs) &amp; Rocket Ladder</span>
+                    <span>Multi Builder (2+ Legs) &amp; Ladder Challenge</span>
                     <span>${combinedOdds ? `Combined: ${combinedOdds.toFixed(2)}x` : 'Enter leg odds'}</span>
                   </div>
                   <div class="cks-field-row">
@@ -3411,7 +3381,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <td style="text-align:right;">
           <span class="cks-score-cell">
             <span class="cks-score-val" data-ck-indicator="${breakdownScorePresentation(r.score).tone}">${breakdownScorePresentation(r.score).label}</span>
-            <span class="cks-score-bar ${r.score >= 65 ? 'is-hi' : r.score >= 50 ? 'is-low' : 'is-bad'}"><span style="width:${Math.round(r.score)}%"></span></span>
+            <span class="cks-score-bar ${r.score > 60 ? 'is-hi' : r.score >= 50 ? 'is-low' : 'is-bad'}"><span style="width:${Math.round(r.score)}%"></span></span>
           </span>
         </td>
         <td style="text-align:right;">
@@ -3430,7 +3400,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const rowContextHtml = renderNbaRowContext(r, state.ps, true);
     const cardTeamColor = NBA_TEAM_COLORS[String(r.team || '').toUpperCase()] || '#7c3aed';
     const heatPct = Number.isFinite(r.score) ? Math.max(0, Math.min(100, r.score)) : null;
-    const heatTone = heatPct == null ? 'unknown' : heatPct >= 65 ? 'green' : heatPct >= 50 ? 'amber' : 'red';
+    const heatTone = heatPct == null ? 'unknown' : heatPct > 60 ? 'green' : heatPct >= 50 ? 'amber' : 'red';
     return `
       <article class="cks-mcard ${r.isKingSignal ? 'is-king-signal' : ''} ${selected?.id === r.id ? 'is-selected' : ''} ${r.isPinnedTopGroup ? 'is-pinned-top' : ''}" data-act="view-details" data-id="${esc(r.id)}" data-pinned="${r.isPinnedTopGroup ? 'true' : 'false'}" style="--card-team:${esc(cardTeamColor)};">
         <div class="cks-card-teamhead" data-testid="ck-card-teamhead">
@@ -3473,7 +3443,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <div class="cks-mobile-heat-bar"${heatPct == null ? ' aria-hidden="true"' : ` role="meter" aria-label="Score Heat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${heatPct}"`}>
             <i aria-hidden="true" style="width:var(--ck-fill)"></i>
             <span class="cks-heat-tick" style="--tick:50%" aria-hidden="true">50</span>
-            <span class="cks-heat-tick" style="--tick:65%" aria-hidden="true">65</span>
+            <span class="cks-heat-tick" style="--tick:60%" aria-hidden="true">60</span>
           </div>
         </div>
         <div class="cks-mcard-actions">
@@ -3659,7 +3629,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const conflicts = collectConflictExplanations(diagnostics, orderedRows.length, ds, isBeginner);
 
     stableBody.render(`
-      <div class="cks-grid">
+      <div class="cks-grid ${isBeginner ? 'is-beginner' : ''}">
         <!-- Left Navigation & Zero-Scrollbar Simple-English / Pro Filters Rail -->
         <aside class="cks-rail" aria-label="Court Kings views and filters">
           ${renderInlineRailFilters(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}
@@ -3793,12 +3763,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           `}
         </section>
 
-        <!-- Right Prop Breakdown Drawer (Desktop) -->
-        <aside class="cks-drawer cks-breakdown-royal" aria-label="Prop breakdown" data-prop="${esc(selected?.id)}">
+        <!-- Right Prop Breakdown Drawer (Pro desktop). Beginner opens the same panel as a popup. -->
+        ${isBeginner ? '' : `<aside class="cks-drawer cks-breakdown-royal" aria-label="Prop breakdown" data-prop="${esc(selected?.id)}">
           ${renderBreakdownPanel(selected, isBeginner)}
-        </aside>
+        </aside>`}
       </div>
-    `, { keep: priorBreakdownId === String(selected?.id ?? '') });
+    `, { keep: isBeginner || priorBreakdownId === String(selected?.id ?? '') });
 
     const hostApp = container.closest?.('[data-ck-appearance]')?.getAttribute('data-ck-appearance');
     if (hostApp) filtersPortalEl.setAttribute('data-ck-appearance', hostApp);
@@ -4063,7 +4033,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ...(item.bookmaker ? { bookie: item.bookmaker } : {}),
       });
       if (res?.sizing?.available) state.bankroll = res.sizing.available;
-      state.actionFeedback = `Logged ${res.entry?.trackId || 'bet'} to My Bets (eligible for Rocket Ladder verification once settled HIT)!`;
+      state.actionFeedback = `Logged ${res.entry?.trackId || 'bet'} to My Bets (eligible for Ladder Challenge verification once settled HIT)!`;
       notify(state.actionFeedback);
     } catch (err) {
       state.actionFeedback = err.message;

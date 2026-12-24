@@ -179,7 +179,7 @@ test('pipeline records BALLDONTLIE quoteId/vendor/time provenance, rejects wrong
 });
 
 test(
-  'Prop Breakdown thicker green alt line, keyboard toggle, dual Opening/Alt controls, and no Tiffany follow controls beside Props search',
+  'Prop Breakdown thicker green alt line, keyboard toggle, one Add button for the picked line, and no Tiffany follow controls beside Props search',
   { skip: !chromium },
   async () => {
     const nowPlusDay = new Date(Date.now() + 86400000).toISOString();
@@ -331,9 +331,9 @@ test(
       const challenge = readFileSync(resolve(ROOT, 'site/challenge-center.html'), 'utf8');
       assert.match(challenge, /href="\/leaderboard#lb-unfollow"/);
 
-      // Open Luka Prop Breakdown -> thicker green alt line, keyboard toggle, and dual Opening + Alt buttons
+      // Open Luka Prop Breakdown -> thicker green alt line, keyboard toggle, and one Add button for the picked line
       await page.locator('[data-act="view-details"][data-id="bdl-888-132-pts-over-34.5"]').first().click();
-      await page.waitForSelector('.cks-filters-portal .cks-drawer.is-mobile-open [data-testid="ck-chart-add-alt-slip"]', { timeout: 5000 });
+      await page.waitForSelector('.cks-filters-portal .cks-drawer.is-mobile-open [data-testid="ck-chart-add-slip"]', { timeout: 5000 });
 
       const metrics = await page.evaluate(() => {
         const scope = document.querySelector('.cks-filters-portal .cks-drawer.is-mobile-open');
@@ -343,27 +343,36 @@ test(
           mainWidth: parseFloat(getComputedStyle(mainL, '::before').borderTopWidth),
           altWidth: parseFloat(getComputedStyle(altL, '::before').borderTopWidth),
           hitrate: scope.querySelector('[data-testid="ck-l10-active-hitrate"]').textContent.trim(),
-          openBtn: scope.querySelector('[data-testid="ck-chart-add-slip"]').textContent.trim(),
-          altBtn: scope.querySelector('[data-testid="ck-chart-add-alt-slip"]').textContent.trim(),
+          picked: scope.querySelector('[data-testid="ck-chart-picked-line"]').textContent.trim(),
+          buttons: [...scope.querySelectorAll('.cks-breakdown-chart-slip-row button')].map(b => [b.textContent.trim(), b.dataset.lineMode, b.getAttribute('aria-label')]),
         };
       });
       assert.ok(metrics.altWidth > metrics.mainWidth);
       assert.equal(metrics.hitrate, '4/9 hit (44%)');
-      assert.match(metrics.openBtn, /Add Opening Over 34\.5/);
-      assert.match(metrics.altBtn, /Add Alt Over 24\.5 \(-660 \(1\.15\) · DraftKings\)/);
+      // One Add button; the line picked on the chart shows above it
+      assert.equal(metrics.picked, 'Over 34.5 Points');
+      assert.equal(metrics.buttons.length, 1);
+      assert.deepEqual(metrics.buttons[0].slice(0, 2), ['Add', 'main']);
+      assert.match(metrics.buttons[0][2], /^Add to slip: Over 34\.5 Points, .* at /);
 
       const mainChartBtn = page.locator('.cks-filters-portal .cks-drawer.is-mobile-open .cks-l10-line.is-main').first();
       await mainChartBtn.focus();
       await page.keyboard.press('ArrowDown');
       await page.waitForFunction(() => document.querySelector('.cks-filters-portal .cks-drawer.is-mobile-open [data-testid="ck-l10-active-hitrate"]')?.textContent?.includes('8/9 hit (89%)'));
-      assert.match(await page.locator('.cks-filters-portal .cks-drawer.is-mobile-open [data-testid="ck-chart-add-slip"]').innerText(), /Add Opening Over 34\.5/);
+      const add = page.locator('.cks-filters-portal .cks-drawer.is-mobile-open [data-testid="ck-chart-add-slip"]');
+      assert.equal(await page.locator('.cks-filters-portal .cks-drawer.is-mobile-open [data-testid="ck-chart-picked-line"]').textContent(), 'Alt 24.5 Points');
+      assert.equal(await add.getAttribute('data-line-mode'), 'alt');
+      assert.match(await add.getAttribute('aria-label'), /^Add to slip: alternate Over 24\.5 Points, -660 \(1\.15\) at DraftKings$/);
 
+      // The line's own label is tappable too, not just the thin line
+      await page.locator('.cks-filters-portal .cks-drawer.is-mobile-open .cks-l10-line.is-main .cks-l10-line-tag').click();
+      await page.waitForFunction(() => document.querySelector('.cks-filters-portal .cks-drawer.is-mobile-open [data-testid="ck-chart-picked-line"]')?.textContent === 'Over 34.5 Points');
       // Missing alt line disables only Alt button with explanation
       await page.keyboard.press('Escape');
       await page.locator('[data-act="view-details"][data-id="bdl-888-333-stl-over-1.5"]').first().click();
-      await page.waitForFunction(() => document.querySelector('.cks-filters-portal .cks-drawer.is-mobile-open [data-testid="ck-chart-add-alt-slip"]')?.disabled === true);
-      assert.equal(await page.locator('.cks-filters-portal .cks-drawer.is-mobile-open [data-testid="ck-chart-add-slip"]').isDisabled(), false);
-      assert.match(await page.locator('.cks-filters-portal .cks-drawer.is-mobile-open [data-testid="ck-chart-alt-unavail-note"]').innerText(), /No verified ~30% alternate offer/);
+      await page.waitForFunction(() => /No alternate line/.test(document.querySelector('.cks-filters-portal .cks-drawer.is-mobile-open .cks-breakdown-alt-note')?.textContent || ''));
+      assert.equal(await add.isDisabled(), false);
+      assert.equal(await page.locator('.cks-filters-portal .cks-drawer.is-mobile-open .cks-l10-line.is-alt').count(), 0);
       assert.equal(mutatingRequests, 0, 'zero POST/mutating requests emitted by chart/provenance/Follow UI');
 
       await page.close();

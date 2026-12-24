@@ -153,7 +153,7 @@ export function buildGrokAssistantPrompt(rawProfile, { memberName = 'Member', to
             `  ${i + 1}. ${r.player} (${r.team || 'NBA'}) — ${r.side === 'under' ? 'Under' : 'Over'} ${r.line} ${r.marketLabel || r.market} | Score ${Number(r.score || 0).toFixed(1)}${r.topGroup?.l5HitPct != null ? ` | L5 ${Math.round(r.topGroup.l5HitPct)}%` : ''}`
         )
         .join('\n')
-    : '  - Pull live qualifying COURT KINGZ Top Props (2 green stats + Score 60+ + Last 5 70%+ hit rate).';
+    : '  - Pull live qualifying COURT KINGZ Top Props (2 greens from Matchup, Shot Zones and Pace + Score over 60).';
 
   const ladderLine = challengeStatus?.rocketLevel
     ? `Ladder Challenge: Level ${challengeStatus.rocketLevel}/10`
@@ -176,7 +176,7 @@ export function buildGrokAssistantPrompt(rawProfile, { memberName = 'Member', to
     `- Active Challenges: ${challenges.length ? challenges.join(' + ') : 'None selected'}`,
     `- ${ladderLine}`,
     ``,
-    `CURRENT COURT KINGZ TOP PROPS (2 GREEN STATS + SCORE 60+ + LAST 5 70%+)`,
+    `CURRENT COURT KINGZ TOP PROPS (2 GREENS + SCORE OVER 60)`,
     topPropsLines,
     ``,
     `WORKFLOW & BACKGROUND ALERT RULES`,

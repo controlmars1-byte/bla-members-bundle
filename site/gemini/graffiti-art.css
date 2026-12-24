@@ -86,12 +86,12 @@ html body .mb-side-i[data-main-nav="court-kings"]:not(.is-on) { filter: saturate
 .mb-side-i[data-main-nav="settings"] { --gi: url("/art/graffiti/menu-settings.webp"); }
 
 /* Elite Props badge: only on real Elite Props that are not King Signals. King artwork is unchanged. */
-.cks-root :is(article.cks-bcard, article.cks-mcard).is-pinned-top:not(.is-king-signal) .cks-player-cell { position: relative; }
-.cks-root :is(article.cks-bcard, article.cks-mcard).is-pinned-top:not(.is-king-signal) .cks-player-cell > .cks-avatar { margin-bottom: 52px; overflow: visible; }
-.cks-root :is(article.cks-bcard, article.cks-mcard).is-pinned-top:not(.is-king-signal) .cks-player-cell > .cks-avatar::after {
+.cks-root :is(article.cks-bcard:not(.cks-b3), article.cks-mcard).is-pinned-top:not(.is-king-signal) .cks-player-cell { position: relative; }
+.cks-root :is(article.cks-bcard:not(.cks-b3), article.cks-mcard).is-pinned-top:not(.is-king-signal) .cks-player-cell > .cks-avatar { margin-bottom: 52px; overflow: visible; }
+.cks-root :is(article.cks-bcard:not(.cks-b3), article.cks-mcard).is-pinned-top:not(.is-king-signal) .cks-player-cell > .cks-avatar::after {
   content: ""; position: absolute; z-index: 4; left: 50%; top: calc(100% - 14px); transform: translateX(-50%); width: 92px; height: 71px; pointer-events: none; background: url("/art/graffiti/elite-props-concept1.webp") center / contain no-repeat;
 }
-.cks-root :is(article.cks-bcard, article.cks-mcard).is-pinned-top:not(.is-king-signal) .cks-player-cell > .cks-avatar > .cks-avatar-img { border-radius: inherit; }
+.cks-root :is(article.cks-bcard:not(.cks-b3), article.cks-mcard).is-pinned-top:not(.is-king-signal) .cks-player-cell > .cks-avatar > .cks-avatar-img { border-radius: inherit; }
 html body .cks-breakdown-royal .cks-drawer-hero-top:not(:has(.cks-king-badge)) > .cks-breakdown-elite { width: 84px; height: 65px; padding: 0; transform: none; font-size: 0; color: transparent; text-shadow: none; background: url("/art/graffiti/elite-props-concept1.webp") center / contain no-repeat; }
 html body .cks-breakdown-royal .cks-drawer-hero-top:not(:has(.cks-king-badge)) > .cks-breakdown-elite .cks-crown-ico { display: none; }
 /* The painted badge takes over from the small crown on these cards; the crown's spoken label stays. */
@@ -176,3 +176,6 @@ html body .cks-root .cks-table .cks-player-name > .cks-elite-stamp { display: in
 html body .cks-root .cks-table .cks-player-name:has(> .cks-elite-stamp) > span:first-child { flex: 0 1 auto !important; width: auto !important; max-width: calc(100% - 50px) !important; min-width: 0; }
 html body .cks-root .cks-table .cks-player-name > .cks-elite-stamp ~ small { flex: 1 0 100%; line-height: 26px; }
 .cks-root .cks-alt-rate { font-weight: 400; white-space: nowrap; margin-right: 6px; }
+
+/* Desktop Beginner cards: the same stamp, small, beside the rank and score. */
+html body .cks-root .cks-b3 .cks-elite-stamp { flex: none; width: 42px; height: 33px; background: url("/art/graffiti/elite-props-concept1.webp") center / contain no-repeat; }

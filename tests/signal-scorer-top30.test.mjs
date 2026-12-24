@@ -33,10 +33,11 @@ test('only current, confirmed Elite points lines from qualified top scorers with
   const a = fixture('a');
   const b = a.breakdown;
   assert.equal(selectKingSignal([a], opts).length, 1);
+  assert.equal(selectKingSignal([{...a,l5HitPct:40}], opts).length, 1, 'Last 5 is no longer an Elite requirement');
   for(const override of [
-    {market:'pra'}, {market:'3pm'}, {line:null}, {side:null}, {dvpRank:null}, {l5HitPct:40},
+    {market:'pra'}, {market:'3pm'}, {line:null}, {side:null}, {dvpRank:null},
     {stale:true}, {oddsStale:true}, {matchupStale:true}, {paceStale:true}, {zonesStale:true},
-    {rawScore:59.9}, {tipISO:null}, {tipISO:'2026-12-16T12:30:00Z'}, {gameState:'post'},
+    {rawScore:60}, {tipISO:null}, {tipISO:'2026-12-16T12:30:00Z'}, {gameState:'post'},
     {nbaStats:{nbaPlayerId:1,seasonMpg:27.99}}, {nbaStats:{nbaPlayerId:4,seasonMpg:32}}, {nbaStats:{}},
     {breakdown:{...b,paceAvailable:false}}, {breakdown:{...b,pacePts:0}}, {breakdown:{...b,zonePts:0}},
     {breakdown:{...b,defensePts:0}},
