@@ -218,7 +218,7 @@ test("authenticated members bypass the guest page while invalid sessions do not"
       assert.equal(home.headers.get("location"), "/dashboard");
       assert.equal(home.headers.get("cache-control"), "no-store");
     }
-    const invalid = await fetch(s.origin + "/", { headers: { cookie: "ck_session=expired.invalid" } });
+    const invalid = await fetch(s.origin + "/", { headers: { cookie: "bl_session=expired.invalid" } });
     assert.match(await invalid.text(), /data-testid="home-join-cta"/);
 
     const dash = await fetch(s.origin + "/dashboard", { headers: { cookie } });
