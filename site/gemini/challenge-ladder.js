@@ -280,23 +280,6 @@
     return { ok: res.ok, status: res.status, json: await res.json().catch(() => ({})) };
   }
 
-  function formatAccountCoins(value) {
-    const n = Number(value);
-    return Number.isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
-  }
-
-  function paintLadderTotalCoins(signedIn, bankroll) {
-    const el = document.getElementById("header-balance");
-    const pill = document.querySelector("[data-ladder-total-coins]");
-    if (!el) return;
-    if (!signedIn) {
-      el.textContent = "Sign in";
-      if (pill) pill.hidden = true;
-      return;
-    }
-    el.textContent = formatAccountCoins(bankroll);
-  }
-
   function paintPreferences() {
     if (!preferences) return;
     const hasFollow = state.signed && state.following;
@@ -480,7 +463,6 @@
     if (!state.signed) {
       state.shares = state.following = false;
       paintPreferences();
-      paintLadderTotalCoins(false);
       return;
     }
     const revision = followReadRevision;
@@ -492,9 +474,6 @@
       paintPreferences();
       state.bankroll = Number(personal.json.bankroll || state.bankroll || 0);
       state.maxStakePct = Number(personal.json.maxStakePct || 2);
-      paintLadderTotalCoins(true, personal.json.bankroll);
-    } else {
-      paintLadderTotalCoins(true, null);
     }
   }
 
