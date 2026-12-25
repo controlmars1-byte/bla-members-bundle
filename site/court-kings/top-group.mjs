@@ -34,7 +34,7 @@ function stableTieBreak(a, b) {
 
 export const TOP_PROP_MIN_SCORE = 60; // the score must be over this
 // Saved with each new frozen result. Entries without it were frozen under the earlier Elite rule.
-export const ELITE_RULE_VERSION = 'two-greens-over-60-2026-12-25';
+export const ELITE_RULE_VERSION = 'two-greens-l5-over-60-2026-12-25';
 export const TOP_PROP_MIN_L5_PCT = 70;
 
 /**
@@ -192,12 +192,12 @@ export function evaluateTopGroupQualification(row, { includePace = true, slateSt
     : Number(row.score);
   const scoreHigh = Boolean(!rowStale && Number.isFinite(scoreVal) && scoreVal > TOP_PROP_MIN_SCORE);
 
-  // Last 5 is shown and saved, never required
+  // Last 5 at 70% of decided games (at least 3) is required again (owner, 25 Dec 2026); the signals run through Elite so they inherit it.
   const l5 = evaluateLast5Form(row, { stale: rowStale });
   const l5InForm = Boolean(l5.inForm);
 
   const greens = [matchupGreen, pointsBased && shotZonesGreen, includePace !== false && paceGreen].filter(Boolean).length;
-  const qualifies = greens >= 2 && scoreHigh;
+  const qualifies = greens >= 2 && scoreHigh && l5InForm;
   const passedChecks = [];
   if (matchupGreen) passedChecks.push('Green Matchup');
   if (pointsBased && shotZonesGreen) passedChecks.push('Green Shot Zones');

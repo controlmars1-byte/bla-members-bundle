@@ -48,6 +48,7 @@ export function selectStatLeaderSignal(rows, players, options, market) {
       !tg?.qualifies ||
       !tg.matchupGreen ||
       !tg.rankGreen ||
+      (requiredMarket === 'reb' && !tg.paceGreen) ||
       !leaders.has(ns?.nbaPlayerId) ||
       !Number.isFinite(ns?.seasonMpg) ||
       ns.seasonMpg < 28
@@ -143,6 +144,7 @@ export function evaluatePreTipSignalSets({
     includePace: true,
     slateStale: false,
     nowMs,
+    leaders: queenLeaders({ status: 'fresh', players: statsData.players }),
   });
 
   const rebounds = selectStatLeaderSignal(overRanked, statsData.players, { includePace: true, slateStale: false }, 'REB');

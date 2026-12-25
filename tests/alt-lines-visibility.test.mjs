@@ -117,7 +117,7 @@ test(
       }
       if (path === '/api/court-kings/player-stats') {
         // Luka leads scoring; the second player with a real alt quote is only 51st, which Queen does not check.
-        const p = (id, name, PTS) => ({ id, name, team: 'LAL', GP: 5, MIN: 60, PTS, REB: 10, AST: 10, STL: 2, BLK: 2, FG3M: 5, FG3A: 12 });
+        const p = (id, name, PTS) => ({ id, name, team: 'LAL', GP: 5, MIN: 140, PTS, REB: 10, AST: 10, STL: 2, BLK: 2, FG3M: 5, FG3A: 12 });
         res.setHeader('Content-Type', 'application/json');
         return res.end(JSON.stringify({ status: 'fresh', season: '2026-27', updated: new Date().toISOString(), players: [
           p(1629029, 'Luka Doncic', 170), p(9001, 'Low Rank', 20), ...Array.from({ length: 49 }, (_, i) => p(8000 + i, `Scorer ${i}`, 100)),
@@ -177,7 +177,7 @@ test(
         await page.waitForFunction(() => [...document.querySelectorAll('.cks-queen-research')].some(e => e.offsetParent));
         assert.ok((await label(page)).some(l => real.test(l)));
         assert.equal(await page.locator(NOALT).count(), 0, `Queen ${width}: no quote, not listed`);
-        assert.ok(await page.locator(LOW).count(), `Queen ${width}: a lower-ranked Elite player with a real quote is listed too`);
+        assert.equal(await page.locator(LOW).count(), 0, `Queen ${width}: a player outside the points top 50 is not listed`);
         assert.ok(await page.locator(REG).count());
         assert.equal(await toggle(page).count(), 0, `Queen ${width}: no switch`);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Queen ${width}: no sideways scroll`);

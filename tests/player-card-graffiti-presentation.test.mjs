@@ -18,6 +18,14 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // Queen rank, minutes and last-5 rules; Rebound pace (owner, 25 Dec)
+  for (const [next, prior] of [
+    ["import { queenPicks, queenLeaders, queenResearchLabel, genuineQueenAlt, exactLineHitRate, proAltRowHtml, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-9';\n", "import { queenPicks, queenResearchLabel, genuineQueenAlt, exactLineHitRate, proAltRowHtml, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-8';\n"],
+    ["        slateStale: Boolean(state.slate?.stale), nowMs: ds.now.getTime(),\n        leaders: ds.psContext.statsAvailable && state.statsData?.status === 'fresh' ? queenLeaders(state.statsData) : null });\n", "        slateStale: Boolean(state.slate?.stale), nowMs: ds.now.getTime() });\n"],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'queen3: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Pro single units max 2
   for (const [next, prior] of [
   ]) {
