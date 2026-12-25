@@ -99,8 +99,8 @@ test("alert bell, bot banner hooks, and Grok Bot 2-hour prompt are wired without
   const landing = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   assert.match(js, /\/api\/tiffany-ai\/alerts/);
   assert.match(js, /ck\.tiffany\.alert\.lastSeenId/);
-  assert.match(js, /Auto-Check with Grok Bot \(Every 2 Hours\)/);
-  assert.match(js, /https:\/\/court-kingz.com\/api\/tiffany-ai\/alerts every 2 hours/);
+  assert.match(js, /Auto-Check with Grok Bot \(Every 4 Hours\)/);
+  assert.match(js, /https:\/\/court-kingz.com\/api\/tiffany-ai\/alerts every 4 hours/);
   assert.match(js, /data-ck-tiffany-alert-bell/);
   assert.match(js, /Mark as read/);
   assert.match(nav, /ck-tiffany-alerts\.js/);
