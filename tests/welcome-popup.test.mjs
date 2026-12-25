@@ -29,15 +29,18 @@ test("phone enters the TV code; desktop shows the TV page with the QR", () => {
   assert.equal(connectPhoneHref(false), "/live?tv=1");
 });
 
-test("two steps: details + real save first, then copy prompt; Skip on step 1; no QR", () => {
-  const one = welcomePopupHtml({ isPhone: true, step: 1 });
-  for (const t of ["STEP 1 OF 2", "Set up your play Coins", "100 to 10,000", "Save and continue", "welcome-save", "Skip for now", "is-sheet", "recalculated from the new balance"]) assert.ok(one.includes(t), t);
+test("one compact screen: prompt + one/several sources, username, coins, unit % (2% recommended), one Save & Start", () => {
+  const one = welcomePopupHtml({ isPhone: true });
+  for (const t of ["Connect your AI", "Claude (our top pick)", "ChatGPT, MiniMax or Grok", "data-wp-mode=\"one\"", "Several sources · recommended", "data-wp-prompt", "Copy prompt", "data-wp-username", "100 to 10,000", "2% recommended", "Save &amp; Start", "welcome-save", "is-sheet", "Profile"]) assert.ok(one.includes(t), t);
   for (const p of [1, 2, 3, 4, 5]) assert.ok(one.includes(`data-wp-pct="${p}"`), "pct " + p);
-  const two = welcomePopupHtml({ isPhone: false, step: 2, coins: 500, pct: 2 });
-  for (const t of ["STEP 2 OF 2", "Copy this into your AI chat", "Copy prompt", "Start using Props", "is-modal", 'href="/live?tv=1"']) assert.ok(two.includes(t), t);
-  assert.doesNotMatch(two, /Preview for now/);
-  assert.match(welcomePopupHtml({ isPhone: true, step: 2 }), /href="\/tv-connect"/);
-  assert.doesNotMatch(one + two, /<img|<canvas|qr/i);
+  assert.match(one, /data-wp-pct="2" class="is-on"/);
+  assert.equal((one.match(/data-act="welcome-save"/g) || []).length, 1);
+  assert.doesNotMatch(one, /Skip for now|STEP \d OF|email/i);
+  assert.match(welcomePopupHtml({ isPhone: false }), /is-modal/);
+  assert.doesNotMatch(one, /<img|<canvas|qr/i);
+  assert.match(reviewOnlyPrompt({ coins: 500, pct: 2, mode: "one" }), /ONE authorized/);
+  assert.match(reviewOnlyPrompt({ coins: 500, pct: 2, mode: "many" }), /SEVERAL authorized/);
+  assert.doesNotMatch(reviewOnlyPrompt({ coins: 500, pct: 2, mode: "many" }), /sportsbook|\bbanned?\b|deposit/i);
 });
 
 test("settings keeps a permanent pairing shortcut", async () => {
