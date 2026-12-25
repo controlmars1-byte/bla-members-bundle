@@ -18,6 +18,14 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // Welcome popup two steps (26 Dec): reverse only these exact edits first.
+  for (const [next, prior] of [
+    ["    const modeBtn = ev.target.closest('[data-wp-mode]');\n    if (modeBtn) {\n      welcomeMode = modeBtn.dataset.wpMode === 'one' ? 'one' : 'many';\n      welcomePopupEl.querySelectorAll('[data-wp-mode]').forEach(x => x.closest('.cks-wp-pcard')?.classList.toggle('is-on', x === modeBtn));\n      const ta = welcomePopupEl.querySelector('[data-wp-prompt]');\n      const c = Number(welcomePopupEl.querySelector('[data-wp-coins]')?.value);\n      const pc = Number(welcomePopupEl.querySelector('[data-wp-pct].is-on')?.dataset.wpPct);\n      if (ta) ta.value = reviewOnlyPrompt({ coins: c, pct: pc, max: welcomeMax, mode: welcomeMode });\n      return;\n    }\n    const el = ev.target.closest('[data-act]');\n    if (!el) return;\n    const act = el.dataset.act;\n    if (act === 'welcome-copy') {\n      const ta = welcomePopupEl.querySelector('[data-wp-prompt]');\n      const txt = el.dataset.copyText || ta?.value || '';\n      try { void navigator.clipboard.writeText(txt); } catch { ta?.select?.(); }\n      el.textContent = 'Copied';\n      return;\n    }\n    if (act === 'welcome-save')", "    const el = ev.target.closest('[data-act]');\n    if (!el) return;\n    const act = el.dataset.act;\n    if (act === 'welcome-save')"],
+    ["welcome-popup.mjs?v=8';\n", "welcome-popup.mjs?v=7';\n"],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'two-step popup: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Post-sign-in setup overlay: reverse only these exact edits before the prior welcome-popup hunks.
   for (const [next, prior] of [
     ["import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt, normalizeAiPrompt } from './welcome-popup.mjs?v=7';\n", "import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt } from './welcome-popup.mjs?v=6';\n"],
