@@ -20,11 +20,11 @@
     const was = (i) => ((old.querySelectorAll(".ck-prog3d-tile > b")[i] || {}).textContent || "").replace(/(US|A)?\$/, "");
     const wasStrike = (old.querySelector(".ck-prog3d-tile.is-ring .ck-prog3d-rmeta > b") || {}).textContent || "";
     const p = linked || { nextPayout: null, open: 0, pnl: Number(was(2).replace("\u2212", "-").replace(/[+,]/g, "")) || 0, won: 0, lost: 0, strike: null, said: wasStrike };
-    const from = linked || data, week = Number(from.weekPnl) || 0, up = Number(from.weekProfit) || 0, down = Number(from.weekLoss) || 0;
+    const st = data.stats || {}, week = Number(st.weekPnl) || 0;
     box.dataset.coins = "on";
     let grid = box.querySelector(".ck-prog3d-grid.is-coins");
     const strike = old.querySelectorAll(".ck-prog3d-tile.is-ring");
-    const key = JSON.stringify([data.balance, data.inPlay, week, up, down, p]);
+    const key = JSON.stringify([data.balance, data.inPlay, st, p]);
     if (!grid || grid.dataset.key !== key) {
       const next = el("div", "ck-prog3d-grid is-coins");
       next.dataset.key = key;
@@ -32,9 +32,9 @@
         tile("Bankroll", usd(data.balance)),
         tile("Next payout", p.nextPayout == null ? "\u2014" : usd(p.nextPayout), p.nextPayout == null ? "" : "pos"),
         tile("Weekly P&L", (week > 0 ? "+" : week < 0 ? "\u2212" : "") + usd(Math.abs(week)), week > 0 ? "pos" : week < 0 ? "neg" : ""),
-        tile("Weekly profit", usd(up), up ? "pos" : ""),
-        tile("Weekly losses", usd(down), down ? "neg" : ""),
-        tile("My strike", p.strike == null ? (/[1-9]/.test(p.said || "") ? p.said : "\u2014") : p.strike + "%"),
+        tile("Weekly hits", String(st.weekHits || 0), st.weekHits ? "pos" : ""),
+        tile("Weekly missed", String(st.weekMissed || 0), st.weekMissed ? "neg" : ""),
+        tile("My strike", st.totalStrike == null ? "\u2014" : st.totalStrike + "%"),
         tile("Bot strike", strike[1] ? strike[1].querySelector("b").textContent : "\u2014")
       );
       if (grid) grid.replaceWith(next); else head.after(next);

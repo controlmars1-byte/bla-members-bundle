@@ -276,8 +276,8 @@ try {
       assert.equal(await page.getByRole('button',{name:'Join round when available'}).isDisabled(),true);
       await assertNoOverflow(page,`${profile.name} One-Way`);await capture(page,`${profile.name}-one-way`);
 
-      await openRoute(page,'trophy-room','[data-testid="boost-leaderboard"]');
-      await page.getByRole('heading',{name:'COURT KINGZ LEADERBOARD'}).waitFor();
+      await openRoute(page,'trophy-room','.ck-dash-lb');
+      await page.locator('.ck-dash-lb').getByRole('tab',{name:'Professional Bettors'}).waitFor();
       assert.match(page.url(),/member=leaderboard$/,'old Trophy Room links open the Leaderboard');
       assert.equal(await page.locator('.tr-museum,[data-tr-slot]').count(),0,'trophy museum is not mounted');
       assert.equal(await page.getByTestId('trophy-nested-tabs').count(),0,'Trophies and Leaderboard nested tabs are gone');

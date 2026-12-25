@@ -9,6 +9,11 @@
   gtag('js', new Date());
 </script>
   <meta charset="UTF-8" />
+  <script>
+    // One settings page (owner, 26 Dec 2026): this address opens it on the dashboard.
+    try { sessionStorage.setItem("bla.tab", "settings"); sessionStorage.setItem("ck.settings.go", JSON.stringify({ tab: "info", at: (location.hash || "#settings-info").slice(1), search: location.search })); } catch (e) {}
+    location.replace("/dashboard#/?member=settings");
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>COURT KINGZ — Info</title>
   <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />
@@ -37,7 +42,7 @@
     .ck-info-item p, .ck-info-item ul { margin-top: 6px; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
     .ck-info-item ul { padding-left: 18px; list-style: disc; }
   </style>
-<link rel="stylesheet" href="/gemini/graffiti-art.css" />
+<link rel="stylesheet" href="/gemini/graffiti-art.css?v=menu-2" />
 </head>
 <body class="ck-site-shell">
   <header class="ck-page-nav">
@@ -76,6 +81,15 @@
           <summary>Entry coins &amp; who can see your picks</summary>
           <p>You enter the ladder with $50, $100 or $200 in Play Coins. These coins come off your balance. A miss ends the ladder. After 4 hits you can cash out, or go on to Level 10.</p>
           <p>Everyone in the Ladder Challenge can see each other&#39;s ladder picks, including yours.</p>
+        </details>
+        <details class="ck-info-item">
+          <summary>How the leaderboards work</summary>
+          <ul>
+            <li><strong>Ladder Challenge</strong>: ranked by strike rate, which is the 10-level ladders you completed out of the ladders you finished. A ladder is finished when you complete Level 10 or miss. Cashing out early does not count for or against you. Ties go to the member with more completed ladders, then the higher level.</li>
+            <li><strong>Professional Bettors</strong>: ranked by hit rate, which is winning bets out of all settled bets. Ties go to the member with more weeks in a row in profit.</li>
+            <li><strong>Weeks up in a row</strong>: how many weeks running your weekly P&amp;L was positive. Weeks start on Monday, Sydney time. A week with a loss or no profit starts the count again.</li>
+          </ul>
+          <p>You need at least one hit to be listed. The admin is never ranked.</p>
         </details>
         <details class="ck-info-item">
           <summary>Joining a ladder late</summary>
@@ -127,11 +141,12 @@
           <ul>
             <li><strong>Bankroll</strong>: the Play Coins you have now, after open bets are taken out.</li>
             <li><strong>Next payout</strong>: what your next bet to finish pays back if it hits.</li>
-            <li><strong>Weekly P&amp;L</strong>: what you won or lost on bets and ladders that finished this week. <strong>Weekly profit</strong> adds up the winners and <strong>Weekly losses</strong> adds up the losers. It starts again every Monday, Sydney time.</li>
+            <li><strong>Weekly P&amp;L</strong>: what you won or lost on bets and ladders that finished this week. <strong>Weekly hits</strong> and <strong>Weekly missed</strong> count your winning and losing bets, Ladder Challenge picks included. They start again every Monday, Sydney time.</li>
             <li><strong>My strike</strong> and <strong>Bot strike</strong>: the share of finished bets that hit, for you and for Tiffany AI. A dash means no results yet.</li>
-            <li><strong>My Bets</strong>: your pending singles, parlays and Ladder Challenge picks. They show as soon as you accept.</li>
+            <li><strong>My Bets</strong>: your pending singles, parlays and Ladder Challenge picks. They show as soon as you accept. You can cancel one any time before tip-off, and the stake comes back.</li>
             <li><strong>Copy Bets</strong>: pending ladder picks from the members you copy. You get an alert when they place one.</li>
             <li><strong>Results</strong>: every bet that hit or missed.</li>
+            <li><strong>Your profile card</strong>: other members can open it from the leaderboard. It shows your weekly P&amp;L, hits and misses, your total strike rate and your total P&amp;L since you joined. It never shows your email, your balance or your open bets.</li>
           </ul>
           <p>The $ sign means Play Coins. They have no cash value and can&#39;t be withdrawn.</p>
         </details>
@@ -156,9 +171,9 @@
   </main>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-tiffany-alerts.js" defer></script>
-  <script src="/gemini/ck-nav.js" defer></script>
+  <script src="/gemini/ck-nav.js?v=menu-2" defer></script>
   <script src="/gemini/info.js" defer></script>
   <script type="module" src="/court-kings/results-settings-info.js"></script>
-<script src="/gemini/graffiti-art.js" defer></script>
+<script src="/gemini/graffiti-art.js?v=menu-2" defer></script>
 </body>
 </html>

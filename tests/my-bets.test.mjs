@@ -39,13 +39,31 @@ test('the pictures only show in a box with no pending bets, and text is escaped'
   assert.match(box.CKMyBets.boxHtml([], 'None', '/a.webp'), /<img class="ckmb-art"/);
   const html = box.CKMyBets.boxHtml([row], 'None', '/a.webp');
   assert.doesNotMatch(html, /<img/); assert.match(html, /&lt;img&gt;/); assert.match(html, /Missed/); assert.match(html, /−10 Coins/);
-  assert.match(readFileSync(new URL('../site/index.html', import.meta.url), 'utf8'), /src="\/gemini\/my-bets\.js" defer/);
+  assert.match(readFileSync(new URL('../site/index.html', import.meta.url), 'utf8'), /src="\/gemini\/my-bets\.js[^"]*" defer/);
 });
 
 test('My Progress boxes: dollar signs, Weekly P&L, and no small text under the numbers', () => {
   const js = readFileSync(new URL('../site/gemini/progress-coins.js', import.meta.url), 'utf8'), info = readFileSync(new URL('../site/info.html', import.meta.url), 'utf8');
-  assert.match(js, /tile\("Weekly P&L"/); assert.match(js, /tile\("Bankroll", usd\(/); assert.match(js, /usd\(p\.nextPayout\)/);
+  assert.match(js, /tile\("Weekly P&L"/); assert.match(js, /tile\("Bankroll", usd\(/); assert.match(js, /usd\(p\.nextPayout\)/); assert.match(js, /tile\("Weekly hits"/); assert.match(js, /tile\("Weekly missed"/);
   assert.doesNotMatch(js, /My P&L"|ck-prog-note|No results yet|Tiffany AI/);
   assert.match(info, /How My Progress works/); assert.match(info, /The \$ sign means Play Coins\. They have no cash value/);
   assert.match(readFileSync(new URL('../server.mjs', import.meta.url), 'utf8'), /bltPeriodStart\("week", nowMs\)/);
+});
+
+test('leaderboards: 10-level strike rate, and weeks in a row in profit', async () => {
+  const { ladderStrike, weeksUp } = await import('../site/leaderboard-rank.mjs');
+  const hit = (level) => ({ status: 'HIT', level });
+  assert.deepEqual(ladderStrike([hit(9), hit(10), { status: 'MISS', level: 3 }, { status: 'VOID', level: 10 }, hit(10)]), { ladderWins: 2, ladderRuns: 3, ladderStrike: 66.7 });
+  assert.equal(ladderStrike([hit(3)]).ladderStrike, null, 'a ladder still going is not a result');
+  const monday = (ms) => { const d = new Date(ms); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString(); };
+  const now = Date.parse('2026-12-23T00:00:00Z'), at = (day, net) => ({ at: `2026-12-${day}T01:00:00Z`, net });
+  assert.equal(weeksUp([at('22', 1), at('15', 3), at('16', -1), at('08', 2), at('01', -5)], monday, now), 3);
+  assert.equal(weeksUp([at('22', -1), at('15', 3)], monday, now), 1, 'a week still being played does not end the run');
+  assert.equal(weeksUp([at('15', -3), at('08', 9)], monday, now), 0); assert.equal(weeksUp([], monday, now), 0);
+});
+
+test('the menu lists Top Prop Results right under Props, in the menu lettering', () => {
+  const read = (f) => readFileSync(new URL('../site/gemini/' + f, import.meta.url), 'utf8');
+  assert.deepEqual([...read('ck-nav.js').matchAll(/href: "[^"]+", label: "([^"]+)"/g)].map((m) => m[1]).slice(1, 5), ['Props', 'Top Prop Results', 'Challenge Center', 'Leaderboard']);
+  assert.match(read('graffiti-art.js'), /"top prop results": "nav-top-prop-results"/); assert.match(read('graffiti-art.css'), /nav-top-prop-results\.webp/);
 });

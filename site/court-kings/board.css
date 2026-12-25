@@ -8507,3 +8507,6 @@ html body .cks-neon-scorecard .cks-neon-signal img + span { position: absolute; 
 .cks-sc-market-more { flex: none; color: #ffdda0; } .cks-sc-market[open] .cks-sc-market-more { color: #fff; }
 .cks-sc-market > .cks-sc-list { padding: 0 8px 10px; }
 @media (min-width: 641px) { html body .cks-neon-scorecard .cks-neon-signal-btn img { width: 68%; } html body .cks-neon-scorecard .cks-neon-signal .cks-neon-signal-row img { width: 70%; } }
+.ckmb-side { flex: none; display: grid; gap: 6px; justify-items: end; }
+.ckmb-cancel { min-height: 34px; padding: 4px 10px; border: 1px solid #ff9aa2; border-radius: 9px; background: rgba(255,107,119,.14); color: #fff; font-size: 11px; font-weight: 800; cursor: pointer; } .ckmb-cancel[data-sure] { background: #b3202c; }
+.cks-slip-done { margin: 0 0 6px; font-weight: 700; color: #8df0a8; }

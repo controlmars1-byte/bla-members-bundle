@@ -9,7 +9,7 @@
     const kind = r.type === "Copy" ? `Copy · ${r.who || "Member"}${r.level ? ` · Day ${r.level}` : ""}` : r.type === "Ladder" ? `Ladder Challenge${r.level ? ` · Level ${r.level}` : ""}` : r.type;
     const legs = r.legs && r.legs.length ? r.legs.map((l) => `<b>${esc(l.player)}</b>${l.pick ? " " + esc(l.pick) : ""}`).join("<br>") : "Pick details were not saved";
     const facts = [r.odds ? `${r.odds.toFixed(2)}x` : "", r.stake ? `Stake ${num(r.stake)}${r.unit ? " " + r.unit : ""}` : "", r.pnl != null && r.status !== "PENDING" ? `${r.pnl > 0 ? "+" : r.pnl < 0 ? "\u2212" : ""}${num(Math.abs(r.pnl))}${r.unit ? " " + r.unit : ""}` : "", day(r.at)].filter(Boolean).join(" · ");
-    return `<li class="ckmb-row" data-status="${esc(r.status)}"><span class="ckmb-main"><small>${esc(kind)}</small><span>${legs}</span><small>${esc(facts)}</small></span><em>${SAY[r.status] || "Pending"}</em></li>`;
+    return `<li class="ckmb-row" data-status="${esc(r.status)}"><span class="ckmb-main"><small>${esc(kind)}</small><span>${legs}</span><small>${esc(facts)}</small></span><span class="ckmb-side"><em>${r.cancelled ? "Cancelled" : SAY[r.status] || "Pending"}</em>${r.canCancel ? `<button type="button" class="ckmb-cancel" data-ckmb-cancel="${esc(r.id)}">Cancel bet</button>` : ""}</span></li>`;
   }
   function boxHtml(rows, empty, art) {
     if (rows.length) return `<ul class="ckmb-list">${rows.map(rowHtml).join("")}</ul>`;
@@ -86,13 +86,33 @@
 
   // The alert: "Sam placed a bet. Check your Copy Bets." The app's own bell also lists it and sends the phone alert when alerts are on.
   const SEEN = "ck.copybets.seen";
-  function toast(items) {
+  function toast(items, own) {
     let box = document.getElementById("ckmb-toast");
     if (!box) { box = document.createElement("div"); box.id = "ckmb-toast"; box.setAttribute("role", "status"); document.body.append(box); }
     const more = items.length > 1 ? ` (and ${items.length - 1} more)` : "", ask = typeof Notification !== "undefined" && Notification.permission === "default";
-    box.innerHTML = `<p>${esc(items[0].title)}${more}</p><div><button type="button" data-ckmb="see">See Copy Bets</button>${ask ? '<button type="button" data-ckmb="alerts">Turn on alerts</button>' : ""}<button type="button" data-ckmb="close" aria-label="Close">\u2715</button></div>`;
+    box.innerHTML = `<p>${esc(items[0].title)}${more}</p><div>${own ? "" : '<button type="button" data-ckmb="see">See Copy Bets</button>'}${ask ? '<button type="button" data-ckmb="alerts">Turn on alerts</button>' : ""}<button type="button" data-ckmb="close" aria-label="Close">\u2715</button></div>`;
     box.hidden = false;
   }
+  // Two taps: Cancel bet, then Yes, cancel. The server refuses once the game has started.
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest && e.target.closest("[data-ckmb-cancel]");
+    if (!btn || btn.disabled) return;
+    if (btn.dataset.sure !== "1") {
+      btn.dataset.sure = "1"; btn.textContent = "Yes, cancel it";
+      setTimeout(() => { if (btn.isConnected && !btn.disabled) { delete btn.dataset.sure; btn.textContent = "Cancel bet"; } }, 5000);
+      return;
+    }
+    btn.disabled = true; btn.textContent = "Cancelling\u2026";
+    let title = "Could not cancel that bet. Please try again.";
+    try {
+      const r = await fetch("/api/account/cancel-bet", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: btn.dataset.ckmbCancel }) });
+      const d = await r.json().catch(() => ({}));
+      title = r.ok ? d.message : d.error || title;
+    } catch (_) { /* the message above is shown */ }
+    btn.disabled = false; delete btn.dataset.sure; btn.textContent = "Cancel bet";
+    toast([{ title }], true);
+    window.dispatchEvent(new Event("ck:coins-change"));
+  });
   async function alertsOn() {
     try {
       if (navigator.serviceWorker) await navigator.serviceWorker.register("/bla-notify-sw.js", { scope: "/bla-notify/" }).catch(() => null);

@@ -1,0 +1,34 @@
+/* Settings and Info cards inside the dashboard Settings page. The plain pages use Tailwind; these are the few rules the cards need here. */
+.ck-set-embed { display: grid; gap: 14px; margin-top: 14px; color: #f1f5f9; } .ck-set-embed[hidden], .ck-set-embed [hidden] { display: none !important; }
+.ck-set-embed > section { border-radius: 20px; padding: 20px 18px; min-width: 0; }
+.ck-set-embed :is(h1, h2, h3, p, ul) { margin: 0; } .ck-set-embed :is(h1, h2) { margin-top: 4px; font-size: 21px; font-weight: 900; line-height: 1.25; color: #fff; }
+.ck-set-embed section > p:first-child { font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #6ee7b7; }
+.ck-set-embed p { font-size: 14px; line-height: 1.5; color: #d5dee8; } .ck-set-embed strong { color: #fff; } .ck-set-embed a:not([class*="ck-btn"]) { color: #6ee7b7; font-weight: 700; }
+.ck-set-embed .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; } .ck-set-embed ul.grid { grid-template-columns: 1fr; gap: 4px; }
+.ck-set-embed .text-2xl:not(h1, h2) { font-size: 23px; font-weight: 900; } .ck-set-embed .text-emerald-300 { color: #6ee7b7; }
+.ck-set-embed .mt-1 { margin-top: 4px; } .ck-set-embed .mt-2 { margin-top: 8px; } .ck-set-embed .mt-3 { margin-top: 12px; } .ck-set-embed .mt-4 { margin-top: 16px; } .ck-set-embed .mt-5 { margin-top: 20px; }
+.ck-set-embed .flex { display: flex; flex-wrap: wrap; gap: 12px; } .ck-set-embed :is(.ck-btn-emerald, .ck-btn-gold) { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 20px; border-radius: 12px; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; text-decoration: none; }
+.ck-set-embed textarea { width: 100%; box-sizing: border-box; border-radius: 12px; border: 1px solid rgba(52,211,153,.25); background: rgba(8,15,12,.8); color: #fff; padding: 10px 12px; font: inherit; }
+.ck-set-embed .ck-field { display: grid; gap: 6px; margin-bottom: 14px; font-size: 13px; color: #cbd5e1; }
+.ck-set-embed .ck-field input, .ck-set-embed .ck-field select {
+      min-height: 44px; border-radius: 12px; border: 1px solid rgba(52,211,153,0.25);
+      background: rgba(8,15,12,0.8); color: #fff; padding: 10px 12px;
+    }
+.ck-set-embed .ck-info-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; border-bottom: 1px solid rgba(52,211,153,0.18); padding-bottom: 8px; }
+.ck-set-embed .ck-info-tab {
+      min-height: 36px; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid rgba(52,211,153,0.22); background: rgba(8,15,12,0.72);
+      color: #cbd5e1; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+.ck-set-embed .ck-info-tab[aria-selected="true"] {
+      border-color: rgba(52,211,153,0.75); background: rgba(16,185,129,0.16); color: #fff;
+    }
+.ck-set-embed .ck-info-tab:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+.ck-set-embed .ck-info-panel { margin-top: 14px; }
+.ck-set-embed .ck-info-panel[hidden] { display: none; }
+.ck-set-embed .ck-info-item { border-radius: 12px; border: 1px solid rgba(52,211,153,0.16); background: rgba(8,15,12,0.55); padding: 10px 12px; }
+.ck-set-embed .ck-info-item + .ck-info-item { margin-top: 8px; }
+.ck-set-embed .ck-info-item summary { font-weight: 800; font-size: 14px; cursor: pointer; color: #f8fafc; }
+.ck-set-embed .ck-info-item p, .ck-set-embed .ck-info-item ul { margin-top: 6px; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
+.ck-set-embed .ck-info-item ul { padding-left: 18px; list-style: disc; }
+.ck-set-embed .p-4 { padding: 16px; } .ck-set-embed .rounded-2xl { border: 1px solid rgba(52,211,153,.25); border-radius: 16px; }

@@ -1188,7 +1188,8 @@ function playChoiceFor(acct, day) {
 // The limits for one account right now: the next stake is a share of the current balance.
 async function playDayState(uow, uid, acct, slips, nowMs, gameCount) {
   const startMs = playDayStartMs(nowMs), day = playDayId(nowMs);
-  const today = slips.filter((x) => Date.parse(x.createdAt) >= startMs);
+  // A bet the member cancelled before tip-off gives its place back.
+  const today = slips.filter((x) => Date.parse(x.createdAt) >= startMs && !(x.settlement && x.settlement.source === "cancelled"));
   const choice = playChoiceFor(acct, day), unitC = playUnitC(acct.balanceC, choice);
   const spentC = today.reduce((a, x) => a + x.stakeC, 0);
   const maxSlips = Math.min(PLAY_MAX_SLIPS_PER_DAY, PLAY_MAX_ENTRY_CAP, Number.isInteger(gameCount) ? gameCount : PLAY_MAX_SLIPS_PER_DAY);
@@ -1707,15 +1708,92 @@ async function ckMyBets(kv2, user, now) {
   await ckLadderSweep(kv2, id, now).catch(() => null);
   const [me, slips, hand, log, follows, kept] = await Promise.all([memberOf(kv2, user, now), kv2.get(BK.slips(id)), kv2.get("props/picks/" + id), kv2.get(ckGameResultsKey(id)), ckCopyTargets(kv2, id), kv2.get(ckCopyLogKey(id))]);
   const mine = [...(slips || []).map((s) => slipRow(s, BLT_MARKET_NAMES)), ...(hand || []).map((p) => handRow(p, BLT_MARKET_NAMES)), ...(me.entries || []).map(entryRow), ...ownLadderRows(run, log || [], BLT_MARKET_NAMES)];
+  // What can still be cancelled: pending bets whose first game has not tipped off.
+  const clock = +ckLadderNow(now), early = (legs) => legs.length > 0 && legs.every((l) => Date.parse(l.tipUTC) > clock), can = new Set();
+  for (const s of slips || []) if (s.status === "open" && s.pro && early(s.legs)) can.add(s.id);
+  for (const x of hand || []) if (x.result === "PENDING") can.add(x.id);
+  if (run && !run.finished && run.pick && run.pick.status === "PENDING" && early(run.pick.legs)) can.add("own-" + run.pick.postedAt);
+  for (const r of mine) if (can.has(r.id)) r.canCancel = true;
   const live = (await Promise.all(follows.map((f) => ckCopyRowsOf(kv2, f).catch(() => [])))).flat();
   return groupBets({ mine, copy: [...live, ...kept || []] });
 }
-// The same three weekly figures for members who track bets by hand.
-function ckHandWeek(entries, nowMs) {
-  const since = Date.parse(bltPeriodStart("week", nowMs));
-  const nets = (entries || []).filter((e) => (e.result === "WON" || e.result === "LOST") && Date.parse(e.settledAt) >= since).map((e) => Number(e.pnl) || 0);
-  const weekProfit = r2(nets.filter((n) => n > 0).reduce((n, x) => n + x, 0)), weekLoss = r2(nets.filter((n) => n < 0).reduce((n, x) => n - x, 0));
-  return { weekPnl: r2(weekProfit - weekLoss), weekProfit, weekLoss };
+// Cancelling one of your own bets before tip-off (owner, 26 Dec 2026). A Pro Bettor stake comes straight back. A ladder
+// pick is taken off and the ladder stays at its level with its Coins, so another pick can be made. Never after tip-off.
+const ckCancelLogKey = uid => 'ladder/cancel-log/' + uid;
+async function ckCancelBet(kv2, user, now, b) {
+  const id = b && typeof b.id === "string" ? b.id : "", uid = user.id, clock = +ckLadderNow(now), nowIso = ckLadderNow(now).toISOString();
+  if (!id || id.length > 80 || Object.keys(b).some((k) => k !== "id")) return deny(400, "Choose one of your pending bets");
+  const late = "The game has started, so this bet can't be cancelled.", gone = "That bet is not pending any more.";
+  const legText = (l) => `${l.player} ${l.side === "under" ? "under" : "over"} ${l.lineNum ?? l.line} ${BLT_MARKET_NAMES[l.market] || l.market}`;
+  let what = null, ladder = false, refunded = 0;
+  if (id.startsWith("own-")) {
+    const key = ckGameKey(uid), bad = await blaLocked(key, async () => {
+      const run = await kv2.get(key), pick = run && run.pick;
+      if (!pick || run.finished || pick.status !== "PENDING" || "own-" + pick.postedAt !== id) return deny(409, gone);
+      if (!pick.legs.every((l) => Date.parse(l.tipUTC) > clock)) return deny(409, late);
+      const { alert, ...rest } = run, before = new Date(Date.parse(pick.day + "T00:00:00Z") - 864e5).toISOString().slice(0, 10);
+      await kv2.set(key, { ...rest, pick: null, lastPickDay: before });
+      what = pick.legs.map(legText).join(" + "); ladder = true;
+      return null;
+    });
+    if (bad) return bad;
+  } else {
+    const slip = (await kv2.get(BK.slips(uid)) || []).find((x) => x.id === id);
+    if (slip) {
+      const bad = await blaLocked(BLT_LOCK, async () => {
+        const uow = bltUow(kv2), slips = await uow.get(BK.slips(uid), () => []), s = slips.find((x) => x.id === id);
+        if (!s || s.status !== "open" || !s.pro) return deny(409, gone);
+        if (!s.legs.every((l) => Date.parse(l.tipUTC) > clock)) return deny(409, late);
+        await bltApplySettlement(uow, s, s.legs.map(() => ({ result: "VOID", why: "Cancelled by the member" })), "VOID", nowIso, { by: bltWho(user), source: "cancelled", reason: "Cancelled before tip-off" });
+        uow.put(BK.slips(uid), slips);
+        uow.put(BK.open, (await uow.get(BK.open, () => [])).filter((o) => o.slipId !== id));
+        await uow.commit();
+        what = s.legs.map(legText).join(" + "); refunded = bltTok(s.stakeC);
+        return null;
+      });
+      if (bad) return bad;
+    } else {
+      const key = "props/picks/" + uid, picks = await kv2.get(key) || [], x = picks.find((q) => q.id === id);
+      if (!x || x.result !== "PENDING") return deny(409, gone);
+      await kv2.set(key, picks.map((q) => q.id === id ? { ...q, result: "VOID", cancelled: true, settledAt: nowIso } : q));
+      what = (x.legs && x.legs.length ? x.legs : [x]).map(legText).join(" + ");
+    }
+  }
+  const title = `Bet cancelled: ${what}${refunded ? `. $${refunded.toFixed(2)} Play Coins returned` : ladder ? ". Your ladder stays at its level" : ""}`;
+  const entry = { id: "x" + blaHash("sha256").update(uid + id + nowIso).digest("hex").slice(0, 20), at: nowIso, what, ladder, title: title.slice(0, 200) };
+  await blaLocked(ckCancelLogKey(uid), async () => kv2.set(ckCancelLogKey(uid), [entry, ...await kv2.get(ckCancelLogKey(uid)) || []].slice(0, 20)));
+  return json2(200, { ok: true, message: entry.title, refunded });
+}
+// Hits, misses and Play Coin P&L for one member, this week (from Monday, Sydney time) and since they started.
+// Every settled bet counts once: singles, parlays, hand-tracked bets and their own Ladder Challenge picks.
+async function ckMemberStats(kv2, id, me, acct, nowMs, progress = null) {
+  const { ladderStrike } = await import("./site/leaderboard-rank.mjs");
+  const since = Date.parse(bltPeriodStart("week", nowMs)), sum = (xs) => r2(xs.reduce((n, x) => n + (Number(x) || 0), 0));
+  const [slips, hand, log] = await Promise.all([kv2.get(BK.slips(id)), kv2.get("props/picks/" + id), kv2.get(ckGameResultsKey(id))]);
+  const entries = (me && me.entries || []).filter((e) => e.result === "WON" || e.result === "LOST");
+  const bets = [
+    ...(slips || []).filter((x) => x.status === "won" || x.status === "lost").map((x) => ({ hit: x.status === "won", at: x.settledAt })),
+    ...[...(hand || []).filter((x) => x.result === "WON" || x.result === "LOST"), ...entries].map((x) => ({ hit: x.result === "WON", at: x.settledAt })),
+    ...(log || []).filter((x) => x.status === "HIT" || x.status === "MISS").map((x) => ({ hit: x.status === "HIT", at: x.tipUTC }))
+  ];
+  const week = bets.filter((x) => Date.parse(x.at) >= since), hits = bets.filter((x) => x.hit).length, weekHits = week.filter((x) => x.hit).length;
+  const p = progress || (acct && acct.linked ? await ckCoinProgress(kv2, id, acct, nowMs) : null);
+  return {
+    weekPnl: p ? p.weekPnl : sum(entries.filter((e) => Date.parse(e.settledAt) >= since).map((e) => e.pnl)), weekHits, weekMissed: week.length - weekHits,
+    totalPnl: p ? p.pnl : sum(entries.map((e) => e.pnl)), hits, missed: bets.length - hits, totalStrike: bets.length ? Math.round(1000 * hits / bets.length) / 10 : null,
+    ...ladderStrike(log || [])
+  };
+}
+// The stat card on a member's profile page. Members only. It never carries an email, a balance, an open bet or a stake.
+async function ckMemberCard(kv2, user, rawId, now) {
+  const id = String(rawId || "").trim() || user.id;
+  const listed = new Set(await kv2.get(K.members) ?? []);
+  for (const raw of ckUsers.keys()) listed.add(CK_ACCOUNT_PREFIX + raw);
+  if (id !== user.id && !listed.has(id)) return deny(404, "That member was not found.");
+  if (id !== user.id && ckUserIsAdmin(ckUserFromPublicId(id), ckAccountFromPublic({ id }))) return deny(404, "That member was not found.");
+  const [ident, me, acct] = await Promise.all([ckIdentity(kv2, id), kv2.get(K.member(id)), kv2.get(BK.acct(id))]);
+  const run = await kv2.get(ckGameKey(id));
+  return json2(200, { id, mine: id === user.id, displayName: await ckPublicName(kv2, id), avatar: ident.avatar, level: run && !run.finished ? Math.max(1, Math.min(10, Number(run.level) || 1)) : null, stats: await ckMemberStats(kv2, id, me, acct, now.getTime()) });
 }
 async function ckMyCoins(kv2, user, now) {
   await ckLadderSweep(kv2, user.id, now);
@@ -1727,12 +1805,13 @@ async function ckMyCoins(kv2, user, now) {
   const chosen = !!(me.welcomeSetup && me.welcomeSetup.done) || me.settings.startBankroll !== MEMBER_START_BANKROLL;
   const own = await kv2.get(ckGameKey(user.id)), ownIn = own?.paid && !own.finished ? Number(own.startCoins) || 0 : 0;
   const balance = sizingView(me).bankroll, inPlay = r2(bltTok(slipsC) + ladder + ownIn);
+  const progress = linked ? await ckCoinProgress(kv2, user.id, acct, now.getTime()) : null;
   return {
     linked, chosen, pro: await ckProOpen(kv2, me, acct), balance, started: me.settings.startBankroll, inPlay,
     maxCoins: await ckMaxStartCoins(user), ...await ckCoinOffers(kv2, user, balance, inPlay),
     recent: linked ? (await bltWallet(kv2, acct)).recent : [],
-    ...ckHandWeek(me.entries, now.getTime()),
-    progress: linked ? await ckCoinProgress(kv2, user.id, acct, now.getTime()) : null
+    stats: await ckMemberStats(kv2, user.id, me, acct, now.getTime(), progress),
+    progress
   };
 }
 // My Progress, read straight from the Coins ledger. Display only: nothing here writes to a slip or a balance.
@@ -1757,10 +1836,9 @@ async function ckCoinProgress(kv2, id, acct, nowMs = Date.now()) {
   // Weekly P&L (owner, 26 Dec 2026): bets and ladders that finished since Monday, Sydney time.
   const week = Date.parse(bltPeriodStart("week", nowMs)), inWeek = (at) => Date.parse(at) >= week;
   const weekNets = [...slips.filter((x) => (x.status === "won" || x.status === "lost") && inWeek(x.settledAt)).map((x) => (x.payoutC || 0) - x.stakeC), ...[...runs.values()].filter((r) => r.ended && inWeek(r.at)).map((r) => r.outC - r.inC)];
-  const weekUpC = weekNets.filter((n) => n > 0).reduce((n, x) => n + x, 0), weekDownC = weekNets.filter((n) => n < 0).reduce((n, x) => n - x, 0);
   return {
     nextPayout: next ? bltTok(next.potentialC) : null, nextPick: next ? next.legs.map((l) => l.player).join(" + ") : null, open: open.length,
-    pnl: bltTok(pnlC + ladderC), weekPnl: bltTok(weekUpC - weekDownC), weekProfit: bltTok(weekUpC), weekLoss: bltTok(weekDownC), won, lost, strike: won + lost ? Math.round(100 * won / (won + lost)) : null,
+    pnl: bltTok(pnlC + ladderC), weekPnl: bltTok(weekNets.reduce((n, x) => n + x, 0)), won, lost, strike: won + lost ? Math.round(100 * won / (won + lost)) : null,
     points: tx.map((t) => ({ at: t.at, balance: bltTok(t.newC) }))
   };
 }
@@ -3782,6 +3860,7 @@ async function ckMemberBetHistory(kv2, id) {
   return { ladderBets, unitBets, resultedBets: [...ladderBets, ...unitBets], personal };
 }
 async function ckBuildPublicLeaderboards(kv2) {
+  const { ladderStrike, weeksUp } = await import("./site/leaderboard-rank.mjs");
   const ids = new Set(await kv2.get(K.members) ?? []);
   for (const raw of ckUsers.keys()) ids.add(CK_ACCOUNT_PREFIX + raw);
   const progress = [];
@@ -3813,6 +3892,8 @@ async function ckBuildPublicLeaderboards(kv2) {
       }
     }
     if (!propPicks.length) units = rec.pnl != null ? rec.pnl / unit : 0;
+    const settled = propPicks.length ? propPicks.filter((x) => x.result === "WON" || x.result === "LOST").map((x) => ({ at: x.settledAt, net: (x.units || 0) * (x.result === "WON" ? Math.max(0, (x.odds || 1.91) - 1) : -1) })) : (member && member.entries || []).filter((e) => e.result === "WON" || e.result === "LOST").map((e) => ({ at: e.settledAt, net: Number(e.pnl) }));
+    const weekStreak = weeksUp(settled, (ms) => bltPeriodStart("week", ms), Date.now());
     const decided = won + lost;
     const strike = decided ? Math.round((won / decided) * 1000) / 10 : rec.strike;
     const bankroll = start + units * unit;
@@ -3827,7 +3908,8 @@ async function ckBuildPublicLeaderboards(kv2) {
     const discoveryLevel = gameRun ? Math.max(1, Math.min(10, Number(gameRun.level) || 1)) : memberLevel;
     const completedRuns = Number(personal.completedLadders) || 0;
     // A ladder entered with Coins shows the Coins riding on it now.
-    const running = !!(gameRun && !gameRun.finished), settledHits = (await kv2.get(ckGameResultsKey(id)) || []).filter((r) => r.status === "HIT").length;
+    const running = !!(gameRun && !gameRun.finished), gameLog = await kv2.get(ckGameResultsKey(id)) || [], settledHits = gameLog.filter((r) => r.status === "HIT").length;
+    const tenLevel = ladderStrike(gameLog);
     const coins = r2(running && gameRun.paid ? Number(gameRun.stake) || 0 : typeof personal.balance === "number" ? personal.balance : 0);
     const ladderHits = Math.max(discoveryLevel - 1, completedRuns, settledHits, (Array.isArray(personal.history) ? personal.history : []).filter((h) => h && h.result === "WON").length);
     if (started || gameRun) {
@@ -3840,7 +3922,8 @@ async function ckBuildPublicLeaderboards(kv2) {
         tier: names[discoveryLevel - 1],
         ladderTotal: 10,
         coins,
-        completedLadders: completedRuns,
+        completedLadders: completedRuns + tenLevel.ladderWins,
+        ...tenLevel,
         running,
         followable: true,
       });
@@ -3882,6 +3965,7 @@ async function ckBuildPublicLeaderboards(kv2) {
       record: `${won}-${lost}`,
       bankrollProgress: `${units >= 0 ? "+" : ""}${units.toFixed(2)} U · $${bankroll.toFixed(0)}`,
       strike,
+      weekStreak,
       level: memberLevel,
       ladderTotal: 10,
       followable: true,
@@ -3915,14 +3999,16 @@ async function ckBuildPublicLeaderboards(kv2) {
       joinedAtLevel: 1,
     });
   }
-  progress.sort((a, b) => b.units - a.units || String(a.displayName).localeCompare(b.displayName));
+  // Pro Bettors: hit rate first, then weeks in a row in profit.
+  progress.sort((a, b) => (b.strike ?? -1) - (a.strike ?? -1) || b.weekStreak - a.weekStreak || b.units - a.units || String(a.displayName).localeCompare(b.displayName));
   ladder.sort((a, b) => b.amount - a.amount || b.completedLadders - a.completedLadders || String(a.displayName).localeCompare(b.displayName));
   activeClimbers.sort((a, b) => b.level - a.level || String(a.displayName).localeCompare(b.displayName));
   allTimeFinishers.sort((a, b) => b.completedLadders - a.completedLadders || b.level - a.level || b.coins - a.coins || String(a.displayName).localeCompare(b.displayName));
   // AI Tiffany sits on the Pro Bettor board too. She has no settled unit picks yet, so no units or strike are claimed.
   progress.push({ id: "tiffany_ai", displayName: "AI Tiffany", units: 0, record: "0-0", strike: null, hits: 0, followable: true });
   const official = await ckOfficialLadderState(kv2);
-  ladderLeaders.sort((a, b) => b.level - a.level || String(a.displayName).localeCompare(b.displayName));
+  // Ladder Challenge: strike rate over finished 10-level ladders, then how many were completed, then the level now.
+  ladderLeaders.sort((a, b) => (b.ladderStrike ?? -1) - (a.ladderStrike ?? -1) || b.completedLadders - a.completedLadders || b.level - a.level || String(a.displayName).localeCompare(b.displayName));
   return {
     progress: progress.map((row, i) => ({ ...row, rank: i + 1 })),
     tiffany: { id: "tiffany_ai", displayName: "Tiffany_ai", sourceLabel: "Tiffany_ai (AI Ladders)", level: official.level, tier: official.tier, followable: true, allowCopy: true, ladderTotal: 10 },
@@ -4721,6 +4807,9 @@ async function ckWatchedPicks(kv2,uid) {
   for(const f of await ckCopyTargets(kv2,uid)) { list[f.target]=f.since||f.joinedAt||f.updatedAt||new Date().toISOString(); copied.add(f.target); }
   // A copied member's new bet says so, and points to Copy Bets. A bell alone keeps the short title.
   const say=(id,who,item)=>({title:`${who}${copied.has(id)?' placed a bet. Check your Copy Bets':''}: ${item.player} ${item.line} ${item.prop}`.slice(0,160),...(copied.has(id)?{copied:true}:{})});
+  // Your own cancelled bets, and a cancelled ladder pick from anyone you copy.
+  for(const x of await kv2.get(ckCancelLogKey(uid))||[]) out.push({at:x.at,id:x.id,title:x.title});
+  for(const id of copied) if(id!=='tiffany_ai') for(const x of await kv2.get(ckCancelLogKey(id))||[]) if(x.ladder && String(x.at)>=String(list[id])) out.push({at:x.at,id:x.id,copied:true,title:`${await ckPublicName(kv2,id)} cancelled a bet: ${x.what}`.slice(0,160)});
   Object.assign(list,await kv2.get(ckWatchKey(uid))||{});
   if(!Object.keys(list).length) return out;
   const {memberAlert}=await ckGameRules();
@@ -5577,6 +5666,16 @@ async function handle(req, deps) {
     if (m !== "GET") return deny(405, "GET only");
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
     return json2(200, await ckMyCoins(kv2, user, now));
+  }
+  if (route === "account/cancel-bet") {
+    if (m !== "POST") return deny(405, "POST only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    return ckCancelBet(kv2, user, now, await body(req) || {});
+  }
+  if (route === "account/member-card") {
+    if (m !== "GET") return deny(405, "GET only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    return ckMemberCard(kv2, user, new URL(req.url).searchParams.get("id"), now);
   }
   if (route === "account/my-bets") {
     if (m !== "GET") return deny(405, "GET only");

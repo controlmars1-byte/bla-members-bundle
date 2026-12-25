@@ -463,7 +463,7 @@ test("landing refresh keeps published Tiffany legs and adds pitch, staking, memb
   assert.match(html, /scroll-snap-type: x mandatory/);
   assert.match(html, /touch-action: pan-x/);
   assert.match(html, /-webkit-overflow-scrolling: touch/);
-  assert.match(html, /Rankings combine Ladder Completions \+ COURT KINGZ Coins/);
+  assert.match(html, /Members are ranked by strike rate/);
   assert.match(html, /18\+ Gamble Responsibly/);
   assert.match(html, /View Full Leaderboard →/);
   assert.match(html, /Top 5 Leaderboards/);
@@ -504,7 +504,7 @@ test("full leaderboard page shows ranks 1 to 50 from real members only, never de
   assert.match(html, /Professional Bettors/);
   assert.match(html, /id="full-rocket-lb"/);
   assert.match(html, /id="full-pro-lb"/);
-  assert.match(html, /Rankings combine Ladder Completions \+ COURT KINGZ Coins/);
+  assert.match(html, /Ranked by strike rate: 10-level ladders completed/);
   assert.match(html, /lb-complete-mult/);
   assert.equal((preview.match(/name: "/g) || []).length >= 64, true);
   assert.match(preview, /Level \$\{row.level\} — \$\{tier\}\$\{completionBadge\(row\)\}/);

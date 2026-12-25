@@ -52,7 +52,7 @@
     }
   });
 
-  document.querySelector("[data-sign-out]")?.addEventListener("click", async () => {
+  document.querySelector("[data-testid=settings-change-password] [data-sign-out]")?.addEventListener("click", async () => {
     await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" });
     location.assign("/");
   });
