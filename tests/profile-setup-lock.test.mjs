@@ -59,12 +59,14 @@ test("profile setup markup stays compact and settings locks identity fields", ()
   assert.match(setupJs, /completeSetup: true/);
   assert.match(setupCss, /max-width: 380px/);
   assert.match(setupCss, /ck-upload-pill/);
-  assert.match(settings, /Synced automatically — managed via your membership account/);
-  assert.match(settings, /Locked — display names cannot be changed after setup/);
-  assert.match(settings, /data-testid="settings-email"/);
-  assert.match(settings, /readonly/);
+  assert.match(settings, /href="\/profile"/);
+  assert.match(settings, /Display Name, DP, and bankroll % are on/);
+  assert.doesNotMatch(settings, /data-testid="settings-email"/);
+  assert.doesNotMatch(settings, /data-stake-cap-form/);
   assert.match(profile, /Synced automatically — managed via your membership account/);
+  assert.match(profile, /Locked — display names cannot be changed after setup/);
   assert.match(profile, /data-testid="profile-avatar-picker"/);
+  assert.match(profile, /data-testid="profile-bankroll"/);
 });
 
 test("profile keeps its editor and header but omits the deleted summary", () => {

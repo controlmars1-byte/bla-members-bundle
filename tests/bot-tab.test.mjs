@@ -156,7 +156,7 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.equal(api.tiffany.minCombinedOdds, 1.35);
     assert.doesNotMatch(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /Slips are prepared for review|follow-banner|data-min-odds-rule/);
     assert.match(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /It never places a pick or uses your Coins/);
-    assert.match(readFileSync(join(ROOT, "site/settings.html"), "utf8"), /combined odds of \$1\.35 or more/);
+    assert.match(readFileSync(join(ROOT, "site/info.html"), "utf8"), /combined odds of \$1\.35 or more/);
     assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /minimum combined odds of \$1\.35/);
     assert.ok(api.tiffany.resultedBets.length >= 4);
     assert.equal(api.tiffany.resultedBets[0].outcome, "HIT");

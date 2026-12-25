@@ -98,6 +98,9 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
     const settings = await fetch(s.origin + "/settings", { redirect: "manual" });
     assert.equal(settings.status, 302);
     assert.equal(settings.headers.get("location"), "/sign-in");
+    const info = await fetch(s.origin + "/info", { redirect: "manual" });
+    assert.equal(info.status, 302);
+    assert.equal(info.headers.get("location"), "/sign-in");
 
     const dash = await fetch(s.origin + "/dashboard", { redirect: "manual" });
     assert.equal(dash.status, 302);
@@ -172,6 +175,9 @@ test("signed-in members keep Props, Challenge Center, Hub, Settings, Coins, Bank
     const settings = await fetch(s.origin + "/settings", { headers: { cookie }, redirect: "manual" });
     assert.equal(settings.status, 200);
     assert.match(await settings.text(), /My Coins/);
+    const info = await fetch(s.origin + "/info", { headers: { cookie }, redirect: "manual" });
+    assert.equal(info.status, 200);
+    assert.match(await info.text(), /How COURT KINGZ works/);
 
     for (const path of ["/api/home", "/api/research", "/api/blt", "/api/rocket", "/api/notifications", "/api/court-kings/slate"]) {
       const res = await fetch(s.origin + path, { headers: { cookie } });
