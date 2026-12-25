@@ -1636,9 +1636,9 @@ async function ckProPicks(kv2, id) {
 function ckProReceipt(slip, acct, pct, slipsLeft) {
   return { receiptId: slip.id, idempotencyKey: slip.pro.key, acknowledgedDebitCoins: bltTok(slip.stakeC), acknowledgedVersion: 1, pick: ckProPickOf(slip), potential: bltTok(slip.potentialC), balance: bltTok(acct.balanceC), nextStake: bltTok(playUnitC(acct.balanceC, pct)), slipsLeft };
 }
-// Owner limits, 25 Dec 2026: 1.5 units on a regular single, 2 units on a two-leg altered-line pair.
+// Owner limits, 25 Dec 2026 (raised from 1.5): 2 units on a regular single, 2 units on a two-leg altered-line pair.
 var usDay = (iso) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-var CK_MAX_UNITS = { single: 1.5, parlay: 2 };
+var CK_MAX_UNITS = { single: 2, parlay: 2 };
 async function ckProPick(kv2, user, now, b, fetchJson) {
   // One regular line, or two altered lines together (owner, 25 Dec 2026).
   const pair = Array.isArray(b && b.ids), ids = pair ? b.ids : [b && b.id], id = ids.join("|"), key = b && typeof b.idempotencyKey === "string" ? b.idempotencyKey : "";

@@ -18,6 +18,12 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // Pro single units max 2
+  for (const [next, prior] of [
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'units2: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // 25 Dec: decimal odds on the Last Ten chart; the breakdown button just says Add to Slip.
   // The same opened details under the phone card.
   // Owner request, 25 Dec 2026: the price reads "$1.91 / Alt $1.18".
