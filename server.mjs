@@ -1,3 +1,4 @@
+import { parseRetired, isRetired, planRemoval, scrub } from "./account-retire.mjs";
 import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);
 
 // render/server.ts
@@ -6599,6 +6600,28 @@ async function ckAccountsMigrateAndLoad(db) {
   }
   console.log(`members accounts: loaded ${users.length} users, ${sessions.length} sessions`);
 }
+async function ckRetireAccounts() {
+  for (const r of parseRetired(process.env.CK_RETIRED_ACCOUNTS)) {
+    const user = ckUsers.get(r.id), admins = String(process.env.ADMIN_WHOP_USER_IDS || "").split(",").map((x) => x.trim());
+    const owner = admins.includes(r.id) || !!user && (user.role === "admin" || ckRoleFor(user.email, user.username) === "admin");
+    const entries = [...mem].filter(([k]) => !k.startsWith("session/"));
+    const plan = planRemoval(r, user, entries, owner), sids = [...ckSessions.values()].filter((x) => x.userId === r.id).map((x) => x.id);
+    const go = plan.ok && process.env.CK_RETIRE_MODE === "delete";
+    console.log(`[accounts] ${go ? "removing" : "plan only"} ${r.id}: account=${!!user} sessions=${sids.length} ` + JSON.stringify({ ok: plan.ok, why: plan.why, drop: plan.drop, edit: plan.edit, kept: plan.kept }));
+    if (!go) continue;
+    for (const sid of sids) await ckDropSession(sid);
+    for (const k of plan.edit) await blaLocked(k, () => kv().set(k, scrub(mem.get(k), r.id)));
+    for (const k of plan.drop) { mem.delete(k); blaWritten.delete(k); await ckDbQuery("DELETE FROM bla_kv WHERE key = $1", [k]); }
+    if (blaFileOn) blaSaveNow();
+    for (const [h, x] of ckPasswordResets) if (x.userId === r.id) ckPasswordResets.delete(h);
+    ckUserState.delete(r.id);
+    if (user) { ckUsers.delete(r.id); ckUsersByEmail.delete(user.email); ckUsersByName.delete(String(user.username || "").toLowerCase()); }
+    await ckDbQuery("DELETE FROM ck_user_state WHERE user_id = $1", [r.id]);
+    await ckDbQuery("DELETE FROM ck_password_resets WHERE user_id = $1", [r.id]);
+    await ckDbQuery("DELETE FROM ck_sessions WHERE user_id = $1", [r.id]);
+    await ckDbQuery("DELETE FROM ck_users WHERE id = $1", [r.id]);
+  }
+}
 async function ckSeedTestAccounts(cfg) {
   for (const a of listTestMemberAccounts(cfg)) {
     if (ckUsers.has(a.sub)) continue;
@@ -6731,6 +6754,8 @@ function listTestMemberAccounts(cfg) {
   const uc = (cfg.testCommunityUser || "").trim();
   const hc = (cfg.testCommunityPasswordHash || "").trim();
   if (uc && hc) out.push({ user: uc, hash: hc, sub: "user_BLAFREEREADER", community: true });
+  // A removed account is not made again at the next restart, and can't sign in.
+  if (process.env.CK_RETIRE_MODE === "delete") return out.filter((a) => !isRetired(parseRetired(process.env.CK_RETIRED_ACCOUNTS), a.sub, a));
   return out;
 }
 var MAX_ATTEMPTS = 5;
@@ -8509,6 +8534,9 @@ async function blaBoot() {
 }
 blaBoot().then(async () => {
   ckHydrateSessionsFromKv();
+  await ckRetireAccounts();
+  // The outgoing copy of the site can still save for a moment during a deploy, so look once more after it has gone.
+  if (process.env.CK_RETIRE_MODE === "delete") setTimeout(() => { void ckRetireAccounts().catch((e) => console.error("[accounts]", e?.message)); }, 180000).unref?.();
   await ckSeedTestAccounts(configFromEnv((k) => process.env[k]));
   if (seedLoaded()) await ckImportCardBatch(kv());
   if (process.env.BALLDONTLIE_API_KEY && process.env.NODE_ENV !== "test") {
