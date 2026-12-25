@@ -3912,6 +3912,26 @@ async function ckBuildPublicLeaderboards(kv2) {
     allTimeFinishers: allTimeFinishers.slice(0, 10).map((row, i) => ({ ...row, rank: i + 1 })),
   };
 }
+// This projection deliberately uses ONLY the existing published leaderboard record.
+// Do not read additional accounts, wallets, picks, or settlement receipts for other members here.
+function ckSharedMemberProfile(boards, id) {
+  const eligible = row => row && row.id === id && !row.staff && row.id !== "tiffany_ai" && Number(row.hits) > 0;
+  const pro = (boards.progress || []).find(eligible);
+  const ladder = (boards.ladderLeaders || []).find(eligible);
+  const row = pro || ladder;
+  if (!row) return null;
+  const displayName = typeof row.displayName === "string" && row.displayName.trim() && !row.displayName.includes("@") ? row.displayName.trim() : "Member";
+  // Legacy fallback records can carry a strike rate with a mismatched 0-0 record.
+  // Suppress them rather than invent a denominator or claim a verified history.
+  const match = pro && /^(\d+)-(\d+)$/.exec(pro.record || "");
+  const wins = match ? Number(match[1]) : 0;
+  const total = match ? wins + Number(match[2]) : 0;
+  const rate = total ? Math.round(wins / total * 1000) / 10 : null;
+  const hitRate = total > 0 && Number.isSafeInteger(total) && rate === pro.strike && wins === pro.hits
+    ? { percent: rate, hits: wins, decided: total, timeframe: "All settled results in the published Pro Bettor record" }
+    : null;
+  return { displayName, hitRate, details: "locked" };
+}
 async function ckPublicFollowCard(kv2, rawId) {
   const id = String(rawId || "").trim();
   const boards = await ckBuildPublicLeaderboards(kv2);
@@ -5311,6 +5331,15 @@ async function handle(req, deps) {
     else return deny(401, "Sign in required");
   }
   if (user.roles && user.roles.includes("guest")) return handleGuestApi(req, route, m, kv2, deps, now, url);
+  if (route === "member-profile") {
+    if (m !== "GET") return deny(405, "GET only");
+    if (!user.roles?.some(role => role === "member" || role === "admin" || role === "stats")) return deny(403, "Member access required");
+    const target = url.searchParams.get("id");
+    if (target === null) return json2(200, { available: true, viewer: user.id });
+    if (!target || target.length > 160 || target === user.id || target === "tiffany_ai") return deny(404, "Member profile unavailable");
+    const profile = ckSharedMemberProfile(await ckBuildPublicLeaderboards(kv2), target);
+    return profile ? json2(200, profile) : deny(404, "Member profile unavailable");
+  }
   if (m === "GET" && (route === "public/leaderboards" || route === "public/follow-card" || route === "public/challenge")) {
     return handleGuestApi(req, route, m, kv2, deps, now, url, false);
   }
