@@ -1,0 +1,46 @@
+export const BUSINESS='biz_4eXi39tBpy1nVH';
+const rows=[
+ ['free-stats','Free Stats','plan_d582bq4nrbVn2','prod_KYuQZ3sxZyWd7','Free','No expiry or card. Stats only; Play Coins and member picks are locked.'],
+ ['trial-30d','30 Day Free Ladder Trial','plan_uuDafwEap311V','prod_QVHNmbvkMYr9p','Free','30 days of virtual Play Coins. No card, automatic charge or renewal.'],
+ ['monthly','Monthly','plan_prd0NULF05CV0','prod_Ilp4blDUykBLi','US$9.99 / month','Renews monthly until cancelled. Virtual Play Coins.'],
+ ['lifetime','Lifetime','plan_mf4OfqPB3FNgB','prod_Wn5nl4NveYi2k','US$99.99 once','One payment, no renewal or expiry. Virtual Play Coins.']
+];
+export const TIERS=Object.freeze(rows.map(([id,name,planId,productId,priceLabel,detail])=>Object.freeze({id,name,planId,productId,priceLabel,detail,checkoutPath:'/membership/checkout/'+id,checkoutUrl:'https://whop.com/checkout/'+planId+'/'})));
+export function tierEnabled(env){return env.CK_WHOP_TIER_MODE==='four';}
+const ident=v=>typeof v==='string'?v:v?.id;
+function epoch(v){if(typeof v==='number'&&Number.isFinite(v))return v<1e12?v*1000:v;const n=Date.parse(v||'');return Number.isFinite(n)?n:null;}
+export function classify(row,userId,tier,now){
+ if(!row||!userId||ident(row.user_id||row.user)!==userId)return null;
+ if((row.company_id||row.account_id||ident(row.company))&&ident(row.company_id||row.account_id||row.company)!==BUSINESS)return null;
+ if(ident(row.plan_id||row.plan)!==tier.planId||ident(row.product_id||row.product)!==tier.productId)return null;
+ if(!['active','trialing','completed'].includes(String(row.status).toLowerCase()))return null;
+ if(tier.id==='free-stats')return {tier:tier.id,role:'stats'};
+ if(tier.id==='trial-30d'){
+   const start=epoch(row.created_at||row.started_at), end=epoch(row.expires_at||row.renewal_period_end);
+   if(start===null||start>now||now>=start+30*86400000||(end!==null&&now>=end))return null;
+ }
+ if(tier.id==='monthly'){
+   const end=epoch(row.renewal_period_end||row.expires_at);
+   if(end===null||now>=end||String(row.status).toLowerCase()!=='active')return null;
+ }
+ return {tier:tier.id,role:'member'};
+}
+export async function lookupTier({userId,fetchPage,fetchAccess,now=Date.now()}){
+ if(!/^user_[A-Za-z0-9]+$/.test(userId||''))return null;
+ // Exact business + plan query; require matching product, user, plan, and active product access.
+ for(const tier of [...TIERS].reverse()){
+   let after='';
+   for(let i=0;i<10;i++){
+     const page=await fetchPage({business:BUSINESS,tier,after});
+     if(!page||!Array.isArray(page.data))return null;
+     if(page.data.some(row=>classify(row,userId,tier,now))){
+       const access=await fetchAccess(userId,tier.productId);
+       if(access?.has_access===true)return classify(page.data.find(row=>classify(row,userId,tier,now)),userId,tier,now);
+     }
+     if(!page.page_info?.has_next_page)break;
+     if(!page.page_info.end_cursor||page.page_info.end_cursor===after)return null;
+     after=page.page_info.end_cursor;
+   }
+ }
+ return null;
+}

@@ -1,0 +1,35 @@
+# Four-tier checkout cutover (review only)
+This change is not activated by default. To exercise the new mode on an isolated preview,
+set CK_WHOP_TIER_MODE=four. No production configuration, Whop permissions, charges, customer
+accounts, or credentials are changed here. All four plan/product mappings are immutable
+in whop-four-tiers.mjs; the old monthly, season and trial URLs cannot override them in new mode.
+
+The signed Whop OAuth callback (existing state, PKCE and fresh code exchange) requires a
+verified email and actual Whop user ID. Membership checks query current membership records
+for that user and exact new business + plan, then require exact product and active product
+access. This includes reevaluation of existing sessions, not simply a signed "member" role.
+Unknown/failed queries deny access. A trial may never extend past 30 days from its creation;
+if it also independently holds Free Stats, expiry downgrades it to that tier; otherwise it
+signs out. The free identity can read player stats and headshots only. The locked badge is
+presentation, not the permission boundary. Old purchase/coin-checkout configuration is
+not enabled in new mode. Whop owns actual plan charging/renewal settings.
+
+Review gates:
+- Owner must verify the new business has correct app/client authorization, callback URL,
+  API key scope, and actual membership/userinfo response schema (verified email, membership
+  user/company, plan, product, creation and renewal/expiry fields). Do not reuse an app or
+  API credential from the old business unless Whop explicitly verifies its permission.
+  No secret values in the PR. A missing or unexpected field fails closed.
+- Confirm no-card/no-auto-renew trial and one-time lifetime settings in Whop. Do not initiate
+  test checkout with real payment or grant test access to an actual user.
+- Review reauthentication/migration of old members, whose old-business cached grants are
+  deliberately not trusted in the new mode; approved existing admin/test identities remain
+  separate. Public/guest sensitive API routes are restricted in the new mode. Confirm a
+  safe migration and acceptable API performance before activating. Keep production unchanged
+  until security and owner review.
+- New views are interim, no landing-artwork redesign. Old /membership/checkout/season
+  and /trial-24h routes redirect to lifetime and 30-day trial in new mode.
+- GA4 is separate; only after analytics consent and authoritative creation should sign_up
+  be emitted. No personal identifiers or tokens. No analytics changes here.
+
+Tests: node --test tests/whop-four-tiers.test.mjs tests/paid-membership.test.mjs tests/whop-signin.test.mjs
