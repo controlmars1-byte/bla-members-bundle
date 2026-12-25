@@ -300,27 +300,40 @@ export async function saveLadderPick({ get, post, ids, startCoins }) {
   const starting = !run || run.finished;
   if (starting && !LADDER_START_COINS.includes(Number(startCoins))) throw new Error('Choose 50, 100 or 200 coins to enter the Ladder.');
   if (starting) await post('ladder/personal', { mode: 'member-game', action: run ? 'reset' : 'start', startCoins });
-  await post('ladder/personal', { mode: 'member-game', action: 'picks', ids, shared: true });
+  try { await post('ladder/personal', { mode: 'member-game', action: 'picks', ids, shared: true }); }
+  finally { try { window.dispatchEvent(new Event('ck:coins-change')); } catch { /* not in a browser */ } }
   return starting ? `Your ladder started with ${startCoins} Play Coins, and your pick is saved at Level 1.` : `Saved to your ladder at Level ${run.level}.`;
 }
 
+// Two altered lines on Play Coins pay the two listed prices multiplied, the same way the ladder does (owner, 25 Dec 2026).
+// It is worked out from both current prices, never guessed, and it is not a sportsbook quote.
+export function pairPrice(items) {
+  if (slipShape(items).kind !== 'pair' || items.some(i => i.oddsStatus !== 'verified')) return null;
+  return Math.round(items[0].decimalOdds * items[1].decimalOdds * 100) / 100;
+}
+const slipSummary = (items, stake) => computeSlipReviewSummary(items, stake, { verifiedCombinedQuote: pairPrice(items) });
+
 // Builds the Pro Bettor record, or says why it can't be saved. A price is never guessed.
 export function buildProPick(items, units) {
-  if (items.length !== 1) return { error: 'Pro Bettor needs one pick: a combined price for two picks is not available.' };
+  const { kind, reason } = slipShape(items);
+  if (kind === 'invalid') return { error: `Pro Bettor needs a valid slip. ${reason}` };
+  if (items.some(i => i.oddsStatus !== 'verified')) return { error: `Pro Bettor needs a current price for ${kind === 'pair' ? 'both picks' : 'this pick'}.` };
+  if (kind === 'pair') return { pair: true, payload: null };
   const [i] = items;
-  if (i.oddsStatus !== 'verified') return { error: 'Pro Bettor needs a current price for this pick.' };
   return { payload: { kind: 'single', player: i.player, market: i.marketLabel, side: i.side, line: i.line, game: i.game, odds: i.decimalOdds, stakeMode: 'units', stakeValue: units } };
 }
 
 // Members on the Coins ledger: the server prices the pick, takes the stake and settles it from the box score.
 // The same key is sent again if the reply is lost, so a retry can never take the stake twice.
 let proTry = null;
-export async function saveProPick({ get, post, item, payload, units, onStake }) {
+export async function saveProPick({ get, post, items, payload, units, onStake }) {
   const { pro } = await get('account/my-coins');
+  const pair = items.length > 1, odds = pair ? pairPrice(items) : items[0].decimalOdds;
+  if (!pro && pair) throw new Error('Choose your starting Coins in Settings first, then save two ALT lines.');
   if (!pro) { await post('props/picks', payload); return 'Saved to Pro Bettor.'; }
-  const sig = JSON.stringify([item.id, item.decimalOdds, units]);
+  const sig = JSON.stringify([items.map(i => i.id), odds, units]);
   if (proTry?.sig !== sig) proTry = { sig, key: `pro-${crypto.randomUUID()}` };
-  const r = await post('account/pro-pick', { id: item.id, odds: item.decimalOdds, units, idempotencyKey: proTry.key });
+  const r = await post('account/pro-pick', { ...(pair ? { ids: items.map(i => i.id) } : { id: items[0].id }), odds, units, idempotencyKey: proTry.key });
   try { window.dispatchEvent(new Event('ck:coins-change')); } catch { /* not in a browser */ }
   proTry = null;
   onStake?.(r.nextStake);
@@ -338,7 +351,7 @@ export async function saveSlip({ get, post, items, destination, units, startCoin
   if (wantsLadder) done.push(await saveLadderPick({ get, post, ids: items.slice(0, 2).map(i => i.id), startCoins }));
   if (wantsPro) {
     try {
-      done.push(await saveProPick({ get, post, item: items[0], payload: pro.payload, units, onStake }));
+      done.push(await saveProPick({ get, post, items, payload: pro.payload, units, onStake }));
     } catch (e) {
       if (!wantsLadder) throw e;
       return { proFailed: true, message: `${done[0]} Pro Bettor was not saved: ${e.message}` };
@@ -580,7 +593,7 @@ export function mountGlobalCourtKingsSlip() {
       try { bankroll = Number((await getJson('account/my-coins')).balance) || 0; } catch { bankroll = null; }
     }
     const { unit: unitValue } = readUnitValue();
-    const r = kellyUnits({ winPct, decimalOdds: computeSlipReviewSummary(items).combinedDecimalOdds, mode: kellyMode, bankroll, unitValue, maxUnits: slipShape(items).maxUnits });
+    const r = kellyUnits({ winPct, decimalOdds: slipSummary(items).combinedDecimalOdds, mode: kellyMode, bankroll, unitValue, maxUnits: slipShape(items).maxUnits });
     kellyNote = r.units ? `${kellyMode === 'full' ? 'Full' : 'Half'} Kelly: ${r.units} units.${r.note ? ' ' + r.note : ''}` : r.note;
     ctrl.setUnits(r.units);
   };
@@ -609,7 +622,7 @@ export function mountGlobalCourtKingsSlip() {
     const includesLadder = destination === 'ladder' || destination === 'both';
     const { unit: unitValue, currency: unitCurrency } = readUnitValue();
     const stakeInCoins = includesPro && unitValue && units ? Math.round(unitValue * units * 100) / 100 : null;
-    const summary = computeSlipReviewSummary(items, stakeInCoins || 0);
+    const summary = slipSummary(items, stakeInCoins || 0);
     const shape = slipShape(items);
     const sizes = kellySizes(items);
     const kelly = sizes.length > 0 && stakeMode === 'kelly';
@@ -718,7 +731,7 @@ export function mountGlobalCourtKingsSlip() {
           ${items.length ? `
             <div class="cks-slip-summary">
               <div class="cks-slip-sum-row">
-                <span>${items.length === 1 ? 'Single verified odds' : `Combined (${items.length} selections)`}</span>
+                <span>${items.length === 1 ? 'Single verified odds' : shape.kind === 'pair' ? 'Both prices multiplied' : `Combined (${items.length} selections)`}</span>
                 <strong data-testid="ck-slip-combined-odds">${
                   summary.combinedDecimalOdds !== null
                     ? `${summary.combinedDecimalOdds.toFixed(2)}x`
@@ -734,7 +747,7 @@ export function mountGlobalCourtKingsSlip() {
                 <button type="button" class="cks-slip-dest-btn ${destination === 'both' ? 'is-on' : ''}" data-slip-act="dest" data-dest="both" data-testid="ck-slip-dest-both">Both</button>
               </div>
               ${includesLadder && ladderRunning() ? `
-                <p class="cks-slip-running" data-testid="ck-slip-ladder-running">Adds to your ladder at <b>Level ${esc(ladder.level)}</b>. Your coins carry on.</p>
+                <p class="cks-slip-running" data-testid="ck-slip-ladder-running">Adds to your ladder at <b>Level ${esc(ladder.level)}</b>. ${ladder.paid === undefined && !ladder.lastPickDay ? `This first pick takes your ${esc(ladder.startCoins)} coins to enter.` : 'Your coins carry on.'}</p>
               ` : includesLadder ? `
                 <label class="cks-slip-stake-row">
                   <span>Coins to enter the ladder</span>
@@ -743,6 +756,7 @@ export function mountGlobalCourtKingsSlip() {
                     ${LADDER_START_COINS.map(c => `<option value="${c}" ${c === startCoins ? 'selected' : ''}>${c}</option>`).join('')}
                   </select>
                 </label>
+                <p class="cks-slip-running">These coins come off your balance. A miss ends the ladder. After 4 hits you can cash out, or go on to Level 10.</p>
               ` : ''}
 
               ${includesLadder ? '<p class="cks-slip-running" data-testid="ck-slip-ladder-open">Every member can see your ladder picks.</p>' : ''}
@@ -873,7 +887,7 @@ export function mountGlobalCourtKingsSlip() {
       const { unit: unitValue } = readUnitValue();
       const units = Number(inp.value) || 0;
       const stakeInCoins = unitValue ? Math.round(unitValue * units * 100) / 100 : null;
-      const summary = computeSlipReviewSummary(ctrl.getState().items, stakeInCoins || 0);
+      const summary = slipSummary(ctrl.getState().items, stakeInCoins || 0);
       const stakeEl = host.querySelector('[data-testid="ck-slip-stake-coins"]');
       if (stakeEl) stakeEl.textContent = stakeInCoins !== null ? formatCoins(stakeInCoins) : 'Set your unit % in Settings first';
       const returnEl = host.querySelector('[data-testid="ck-slip-est-return"]');

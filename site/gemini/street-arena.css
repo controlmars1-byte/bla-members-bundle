@@ -109,3 +109,4 @@ body{background:#050506}
   .sa-ball i,.sa-court{animation:none!important}
   .sa-hop{transform:none}.sa-ripple{display:none}.sa-travel{transition:none}
 }
+.lb-cash{min-height:44px;margin:8px auto 0;padding:6px 18px;border:2px solid #5a3200;border-radius:10px;background:linear-gradient(180deg,#ffe48a,#ffb52e 55%,#f08a00);color:#1d1000;font:900 15px/1.2 Inter,sans-serif;cursor:pointer}

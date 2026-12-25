@@ -20,9 +20,10 @@ test('a ladder without a published pick says so and never invents one', () => {
   const [e] = entries({ follow: { following: true, target: 'x', targetName: 'Sam', currentLevel: 3, followedLadder: { pendingBet: { placeholder: true, legs: [] } } } });
   assert.deepEqual([e.name, e.level, e.picks, e.odds, e.status], ['Sam', 3, [], null, 'Next pick not published yet']);
 });
-test('there is artwork for every ball, the old 1 to 10 row is gone, and the balls only read', () => {
+test('there is artwork for every ball, the old 1 to 10 row is gone, and the only thing a ball can change is the member\'s own cash out', () => {
   assert.equal(MAX, 7);
   for (let i = 1; i <= MAX; i++) assert.ok(statSync(new URL(`../site/art/ladder/balls/${i}.webp`, import.meta.url)).size < 60000);
   assert.doesNotMatch(read('site/gemini/street-arena.js') + read('site/gemini/street-arena.css'), /sa-strip/);
-  assert.doesNotMatch(read('site/gemini/ladder-balls.js'), /POST|method:/);
+  assert.deepEqual([...read('site/gemini/ladder-balls.js').matchAll(/action: "([a-z-]+)"/g)].map(m => m[1]), ['cashout']);
+  assert.equal((read('site/gemini/ladder-balls.js').match(/method:/g) || []).length, 1);
 });
