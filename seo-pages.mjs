@@ -158,6 +158,34 @@ export function renderIndexPage(players, stats) {
   });
 }
 
+// An isolated guest presentation of exactly the same five publicly listed fields.
+// No member shell, private stat sources, account or dashboard script.
+export function renderFreeStatsPage(players, stats) {
+  // Use the same public eligibility and ordering, even if called with an unfiltered list.
+  const listed = eligiblePlayers({ players });
+  const season = seasonLabel(stats);
+  const updated = updatedIso(stats);
+  const rows = listed.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${esc(p.team === "TOT" ? "-" : p.team)}</td><td>${fmt(perGame(p.PTS,p.GP))}</td><td>${fmt(perGame(p.REB,p.GP))}</td><td>${fmt(perGame(p.AST,p.GP))}</td></tr>`).join("");
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free NBA Stats | COURT KINGZ</title>
+<meta name="description" content="Free NBA season per-game points, rebounds and assists.">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="${SITE_ORIGIN}/nba/players">
+<link rel="icon" href="/icons/favicon-32.png">
+<link rel="stylesheet" href="/free-nba-stats.css">
+</head><body><main class="free-stats">
+<header class="free-stats__hero">
+<img class="free-stats__brand" src="/brand/ck-logo.png" alt="COURT KINGZ" width="96" height="96">
+<div><span class="free-stats__eyebrow">FREE NBA STATS</span><h1>KNOW THE GAME BETTER</h1><p>Season ${esc(season)} · Regular-season per-game averages</p></div>
+</header>
+${listed.length ? `<section class="free-stats__panel" aria-labelledby="free-stats-heading"><div class="free-stats__toolbar"><div><h2 id="free-stats-heading">Player stats</h2><p>Points · Rebounds · Assists</p></div><div class="free-stats__search" hidden data-free-search><label for="free-player-search"><img src="/art/graffiti/search-players.webp" alt="Search players"></label><input id="free-player-search" type="search" autocomplete="off" placeholder="Player name"></div></div>
+<p class="free-stats__count" role="status" data-free-count>${listed.length} ${listed.length === 1 ? "player" : "players"}</p>
+<table><caption class="free-stats__sr">Published NBA per-game season averages</caption><thead><tr><th scope="col">Player</th><th scope="col">Team</th><th scope="col"><abbr title="Points per game">PPG</abbr></th><th scope="col"><abbr title="Rebounds per game">RPG</abbr></th><th scope="col"><abbr title="Assists per game">APG</abbr></th></tr></thead><tbody data-free-rows>${rows}</tbody></table><p class="free-stats__empty" data-free-empty hidden>No matching players.</p></section>` : `<section class="free-stats__panel"><h2>Stats temporarily unavailable</h2><p>NBA statistics are updating. Please try again shortly.</p></section>`}
+<footer>Source: official NBA.com regular-season statistics${updated ? `, refreshed ${esc(updated.slice(0,10))}` : ""}. General information only.</footer>
+</main><script src="/free-nba-stats.js" defer></script></body></html>`;
+}
+
 // Only pages guests can read. /challenge-center and /leaderboard serve a noindex
 // members-only page to guests (and to Google), so they stay out of the sitemap.
 const STATIC_URLS = [
