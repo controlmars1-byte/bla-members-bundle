@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { coinsPerUnit, reviewOnlyPrompt, COIN_SETUP_MAX, UNIT_PCT_CHOICES, welcomeEligible, welcomeSeen, markWelcomeSeen, sizingLine, connectPhoneHref, welcomePopupHtml, WELCOME_SEEN_KEY } from "../site/court-kings/welcome-popup.mjs";
+import { coinsPerUnit, reviewOnlyPrompt, normalizeAiPrompt, COIN_SETUP_MAX, UNIT_PCT_CHOICES, welcomeEligible, welcomeSeen, markWelcomeSeen, sizingLine, connectPhoneHref, welcomePopupHtml, WELCOME_SEEN_KEY } from "../site/court-kings/welcome-popup.mjs";
 
 const mem = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 
@@ -10,6 +10,8 @@ test("shows once, only for new signed-in members", () => {
   assert.equal(welcomeEligible({ guest: true, onboardingCompleted: false, seen: false }), false);
   assert.equal(welcomeEligible({ guest: false, onboardingCompleted: true, seen: false }), false);
   assert.equal(welcomeEligible({ guest: false, onboardingCompleted: false, seen: true }), false);
+  assert.equal(welcomeEligible({ guest: false, onboardingCompleted: true, seen: false, setupDone: false }), true);
+  assert.equal(welcomeEligible({ guest: false, onboardingCompleted: false, seen: false, setupDone: true }), false);
   const s = mem();
   assert.equal(welcomeSeen(s), false);
   markWelcomeSeen(s);
@@ -29,23 +31,25 @@ test("phone enters the TV code; desktop shows the TV page with the QR", () => {
   assert.equal(connectPhoneHref(false), "/live?tv=1");
 });
 
-test("one compact screen: prompt + one/several sources, username, coins, unit % (2% recommended), one Save & Start", () => {
+test("setup overlay asks for username, AI prompt, Play Coins bankroll, and 1-5% allocation", () => {
   const one = welcomePopupHtml({ isPhone: true });
-  for (const t of ["Connect your AI", "Claude (our top pick)", "ChatGPT, MiniMax or Grok", "data-wp-mode=\"one\"", "Several sources · recommended", "data-wp-prompt", "Copy prompt", "data-wp-username", "100 to 10,000", "2% recommended", "Save &amp; Start", "welcome-save", "is-sheet", "Profile"]) assert.ok(one.includes(t), t);
+  for (const t of ["Finish your setup", "data-wp-username", "data-wp-prompt", "AI prompt", "Starting bankroll in Play Coins", "100 to 10,000", "Bankroll percentage allocation", "2% recommended", "Save &amp; Start", "welcome-save", "is-sheet", "Play Coins only", "no cash value", "Profile, Settings, and AI"]) assert.ok(one.includes(t), t);
   for (const p of [1, 2, 3, 4, 5]) assert.ok(one.includes(`data-wp-pct="${p}"`), "pct " + p);
-  assert.match(one, /data-wp-pct="2" class="is-on"/);
+  assert.match(one, /data-wp-pct="2"[^>]*class="is-on"/);
   assert.equal((one.match(/data-act="welcome-save"/g) || []).length, 1);
-  assert.doesNotMatch(one, /Skip for now|STEP \d OF|email/i);
+  assert.doesNotMatch(one, /Skip for now|STEP \d OF|email|guaranteed|sure win|proven/i);
   assert.match(welcomePopupHtml({ isPhone: false }), /is-modal/);
   assert.doesNotMatch(one, /<img|<canvas|qr/i);
-  assert.match(reviewOnlyPrompt({ coins: 500, pct: 2, mode: "one" }), /ONE authorized/);
-  assert.match(reviewOnlyPrompt({ coins: 500, pct: 2, mode: "many" }), /SEVERAL authorized/);
-  assert.doesNotMatch(reviewOnlyPrompt({ coins: 500, pct: 2, mode: "many" }), /sportsbook|\bbanned?\b|deposit/i);
+  assert.match(one, /<textarea[^>]*data-wp-prompt/);
+  assert.doesNotMatch(one, /<textarea[^>]*readonly/);
+  assert.equal(normalizeAiPrompt("short"), "");
+  assert.ok(normalizeAiPrompt(reviewOnlyPrompt({ coins: 500, pct: 2 })).length >= 12);
 });
 
 test("settings keeps a permanent pairing shortcut", async () => {
   const html = await readFile(new URL("../site/settings.html", import.meta.url), "utf8");
   assert.match(html, /settings-tv-pairing[\s\S]*href="\/live\?tv=1"[\s\S]*href="\/tv-connect"/);
+  assert.match(html, /data-testid="settings-saved-prompt"/);
 });
 
 test("preview math with synthetic values: 1-5% of up to 10,000; nothing out of range", () => {
@@ -69,8 +73,19 @@ test("prompt is review-only: no sportsbook, real money, logins or bet actions", 
   assert.doesNotMatch(t, /sportsbook|deposit|wager with/i);
 });
 
-test("popup preview saves nothing", async () => {
+test("overlay loads setup state, saves through welcome-setup and stake-cap, and stays dismissed after completion", async () => {
   const board = await readFile(new URL("../site/court-kings/board.js", import.meta.url), "utf8");
-  const start = board.indexOf("function syncWelcomePopup"), end = board.indexOf("function closeWelcomePopup");
-  assert.doesNotMatch(board.slice(start, end), /apiJson|fetch\(|setItem/);
+  const css = await readFile(new URL("../site/court-kings/board.css", import.meta.url), "utf8");
+  const setupJs = await readFile(new URL("../site/gemini/profile-setup.js", import.meta.url), "utf8");
+  assert.match(board, /account\/welcome-setup/);
+  assert.match(board, /account\/stake-cap/);
+  assert.match(board, /aiPrompt: prompt/);
+  assert.match(board, /welcomeSetupDone = true/);
+  assert.match(css, /backdrop-filter:blur\(16px\)/);
+  assert.match(css, /cks-wp-setup/);
+  assert.match(setupJs, /setup\.done !== true/);
+  const profile = await readFile(new URL("../site/profile.html", import.meta.url), "utf8");
+  const ai = await readFile(new URL("../site/court-kings/ai-hub-ui.js", import.meta.url), "utf8");
+  assert.match(profile, /data-testid="profile-saved-prompt"/);
+  assert.match(ai, /data-testid="ckai-saved-prompt"/);
 });

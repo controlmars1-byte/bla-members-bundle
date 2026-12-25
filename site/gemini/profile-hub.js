@@ -10,6 +10,25 @@
     return session;
   }
 
+  async function paintSavedSetup(profile) {
+    const box = document.querySelector("[data-testid=profile-setup-saved]");
+    if (!box) return;
+    const setup = await fetch("/api/account/welcome-setup", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).catch(() => null);
+    const cap = await fetch("/api/account/stake-cap", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).catch(() => null);
+    const saved = setup && setup.saved;
+    const prompt = (profile && profile.aiPrompt) || (saved && saved.aiPrompt) || "";
+    if (!saved && !prompt) { box.hidden = true; return; }
+    box.hidden = false;
+    const userEl = box.querySelector("[data-testid=profile-saved-username]");
+    const coinsEl = box.querySelector("[data-testid=profile-saved-coins]");
+    const pctEl = box.querySelector("[data-testid=profile-saved-pct]");
+    const promptEl = box.querySelector("[data-testid=profile-saved-prompt]");
+    if (userEl) userEl.textContent = (saved && saved.username) || (profile && profile.username) || "";
+    if (coinsEl) coinsEl.textContent = saved && saved.coins != null ? `${Number(saved.coins).toLocaleString("en-US")} Play Coins` : "";
+    if (pctEl) pctEl.textContent = `${(saved && saved.pct) || (cap && cap.maxStakePct) || ""}%`;
+    if (promptEl) promptEl.value = prompt;
+  }
+
   async function bindProfileEditor(session) {
     const form = document.querySelector("[data-profile-form]");
     if (!form || !window.CKProfile || !session) return;
@@ -19,6 +38,7 @@
     form.displayName.value = (profile && (profile.displayName || profile.name)) || session.name || "";
     if (form.email) form.email.value = (profile && profile.email) || session.email || "";
     if (form.username) form.username.value = (profile && profile.username) || session.username || "";
+    await paintSavedSetup(profile);
     form.displayName.readOnly = locked;
     const lockNote = document.querySelector("[data-display-lock-note]");
     if (lockNote) lockNote.hidden = !locked;

@@ -222,6 +222,22 @@
 }
 .ck-setup-status.is-err,
 .ck-profile-save-status.is-err { color: #fda4af; }
+.ck-setup-saved { margin-top: 16px; }
+.ck-setup-saved textarea,
+[data-testid="settings-saved-prompt"] {
+  width: 100%;
+  min-height: 110px;
+  box-sizing: border-box;
+  border-radius: 11px;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  background: rgba(8, 15, 12, 0.72);
+  color: #f8fafc;
+  padding: 8px 11px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  resize: vertical;
+}
 .ck-profile-page-wrap {
   width: min(720px, calc(100% - 24px));
   margin: 0 auto;

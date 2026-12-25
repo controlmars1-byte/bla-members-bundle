@@ -4130,6 +4130,24 @@ function ckNormMaxStakePct(value) {
   const n = Number(value);
   return n === 1 || n === 2 || n === 3 || n === 4 || n === 5 ? n : 0;
 }
+function ckNormAiPrompt(value) {
+  const text = String(value ?? "").replace(/\r\n/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim();
+  if (!text) return "";
+  if (text.length < 12 || text.length > 4000) return null;
+  return text;
+}
+async function ckMemberAiPrompt(kv2, user) {
+  const profile = await kv2.get(K.profile(user.id)) || {};
+  if (typeof profile.aiPrompt === "string" && profile.aiPrompt.trim()) return profile.aiPrompt;
+  const me = await kv2.get(K.member(user.id)) || {};
+  return (me.welcomeSetup && typeof me.welcomeSetup.aiPrompt === "string" && me.welcomeSetup.aiPrompt) || "";
+}
+async function ckWelcomeSetupDone(kv2, user, now) {
+  const rawId = String(user && user.id || "").replace(/^ck:/, "");
+  if (typeof TEST_MEMBER_SUB !== "undefined" && [TEST_MEMBER_SUB, TEST_MEMBER_SUB_2, TEST_MEMBER_SUB_3].includes(rawId)) return true;
+  const me = await memberOf(kv2, user, now);
+  return !!(me.welcomeSetup && me.welcomeSetup.done) || (me.entries || []).length > 0 || me.settings.startBankroll !== MEMBER_START_BANKROLL;
+}
 function ckMaxStakePctFor(user, member) {
   const rawId = user && user.id ? String(user.id).replace(/^ck:/, "") : "";
   const acct = rawId && typeof ckUsers !== "undefined" ? ckUsers.get(rawId) : null;
@@ -5414,6 +5432,8 @@ async function handle(req, deps) {
         displayNameLocked: flags.displayNameLocked,
         emailLocked: true,
         usernameLocked: true,
+        aiPrompt: await ckMemberAiPrompt(kv2, user),
+        welcomeSetupComplete: await ckWelcomeSetupDone(kv2, user, now),
       });
     }
     if (m !== "PUT") return deny(405, "GET or PUT only");
@@ -5515,7 +5535,14 @@ async function handle(req, deps) {
     if (m !== "POST" && m !== "GET") return deny(405, "GET or POST only");
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
     const maxCoins = await ckMaxStartCoins(user);
-    if (m === "GET") return json2(200, { maxCoins });
+    if (m === "GET") {
+      const me = await memberOf(kv2, user, now);
+      const done = await ckWelcomeSetupDone(kv2, user, now);
+      const saved = me.welcomeSetup && me.welcomeSetup.done
+        ? { coins: me.welcomeSetup.coins, pct: me.welcomeSetup.pct, username: me.welcomeSetup.username || null, aiPrompt: me.welcomeSetup.aiPrompt || await ckMemberAiPrompt(kv2, user) || null }
+        : null;
+      return json2(200, { maxCoins, done, saved, aiPrompt: (saved && saved.aiPrompt) || await ckMemberAiPrompt(kv2, user) || null });
+    }
     const b = await body(req);
     const coins = Number(b && b.coins), pct = Number(b && b.pct);
     if (!Number.isInteger(coins) || coins < 100 || coins > maxCoins) return deny(400, `Choose 100 to ${maxCoins.toLocaleString("en-US")} play Coins.`);
@@ -5523,6 +5550,9 @@ async function handle(req, deps) {
     const uname = typeof (b && b.username) === "string" ? b.username.trim().replace(/^@/, "") : "";
     if (!/^[A-Za-z0-9_]{3,12}$/.test(uname)) return deny(400, "Pick a username of 3 to 12 letters, numbers or underscores.");
     if (/^(admin|administrator|court|courtkingz|courtkings|kingz|tiffany|tiffany_ai|mars|marscontrol|support|whop|claude|moderator|staff|owner|member|system|null|undefined)$/i.test(uname)) return deny(409, "That username is reserved. Try another.");
+    const promptProvided = b && Object.prototype.hasOwnProperty.call(b, "aiPrompt");
+    const aiPrompt = promptProvided ? ckNormAiPrompt(b.aiPrompt) : "";
+    if (promptProvided && !aiPrompt) return deny(400, "Enter an AI prompt of 12 to 4,000 characters.");
     const me = await memberOf(kv2, user, now);
     const selfRaw = String(user.id).replace(/^ck:/, "");
     if (!(me.welcomeSetup && me.welcomeSetup.done)) {
@@ -5530,7 +5560,7 @@ async function handle(req, deps) {
         if (uid !== selfRaw && String(other.displayName || "").toLowerCase() === uname.toLowerCase()) return deny(409, "That username is taken. Try another.");
       }
     }
-    if (me.welcomeSetup && me.welcomeSetup.done) return json2(200, { ok: true, already: true, saved: { coins: me.welcomeSetup.coins, pct: me.welcomeSetup.pct, username: me.welcomeSetup.username || null }, sizing: sizingView(me) });
+    if (me.welcomeSetup && me.welcomeSetup.done) return json2(200, { ok: true, already: true, saved: { coins: me.welcomeSetup.coins, pct: me.welcomeSetup.pct, username: me.welcomeSetup.username || null, aiPrompt: me.welcomeSetup.aiPrompt || null }, sizing: sizingView(me) });
     if ((me.entries || []).length > 0 || me.settings.startBankroll !== MEMBER_START_BANKROLL) return deny(409, "Your play-Coin setup already exists. Change your bankroll % in Profile.");
     const rawId = String(user.id).replace(/^ck:/, "");
     const acct = ckUsers.get(rawId);
@@ -5539,11 +5569,14 @@ async function handle(req, deps) {
       if (!acct.profileSetupComplete) { acct.displayName = uname; acct.profileSetupComplete = true; }
       await ckSaveUser(acct);
     }
-    if (acct && acct.displayName === uname) await ckWriteProfileRecord(kv2, user, { displayName: uname, ...(acct.avatar ? { avatar: ckNormAvatar(acct.avatar) } : {}), profileSetupComplete: true });
-    const next = { ...me, settings: { ...me.settings, startBankroll: coins, unitPct: pct / 100, maxStakePct: pct }, welcomeSetup: { done: true, at: Number(now) || Date.now(), coins, pct, username: uname } };
+    await ckWriteProfileRecord(kv2, user, {
+      ...(acct && acct.displayName === uname ? { displayName: uname, ...(acct.avatar ? { avatar: ckNormAvatar(acct.avatar) } : {}), profileSetupComplete: true } : { profileSetupComplete: true }),
+      ...(aiPrompt ? { aiPrompt } : {}),
+    });
+    const next = { ...me, settings: { ...me.settings, startBankroll: coins, unitPct: pct / 100, maxStakePct: pct }, welcomeSetup: { done: true, at: Number(now) || Date.now(), coins, pct, username: uname, ...(aiPrompt ? { aiPrompt } : {}) } };
     await kv2.set(K.member(user.id), next);
     await ckOpenChosenCoins(kv2, user, next, now.toISOString());
-    return json2(200, { ok: true, already: false, saved: { coins, pct, username: uname }, sizing: sizingView(next) });
+    return json2(200, { ok: true, already: false, saved: { coins, pct, username: uname, aiPrompt: aiPrompt || null }, sizing: sizingView(next) });
   }
   if (route === "account/password") {
     if (m !== "PUT") return deny(405, "PUT only");
@@ -7872,7 +7905,32 @@ async function handleWhopOAuthStart(req, cfg, nowSec) {
   });
   return ckRedirectWithCookies(ckWhopAuthorizeUrl() + "?" + params.toString(), [ckWhopOauthCookie(packed, 600, req)]);
 }
-async function ckExchangeWhopCode(req, cfg, code, verifier) {
+function ckWhopSafeDiagText(value) {
+  let s = String(value ?? "").trim();
+  if (!s) return null;
+  s = s.replace(/\b(?:access_token|refresh_token|id_token|client_secret|code|state|authorization)\b\s*[:=]\s*\S+/gi, "[redacted]");
+  s = s.replace(/\bBearer\s+\S+/gi, "Bearer [redacted]");
+  s = s.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[redacted]");
+  s = s.replace(/\b[A-Za-z0-9_\-+/=]{24,}\b/g, "[redacted]");
+  s = s.replace(/[\r\n\t]+/g, " ").trim();
+  return s ? s.slice(0, 80) : null;
+}
+function ckWhopSafeErrorCode(payload) {
+  if (payload == null) return null;
+  if (typeof payload === "string" || typeof payload === "number") return ckWhopSafeDiagText(payload);
+  if (typeof payload !== "object") return null;
+  const pick = (v) => (typeof v === "string" || typeof v === "number") ? ckWhopSafeDiagText(v) : null;
+  const err = pick(payload.error);
+  const desc = pick(payload.error_description);
+  if (err && desc && err !== desc) return (err + ": " + desc).slice(0, 80);
+  return err || desc || null;
+}
+function ckWhopNoteHttpFail(diag, status, payload) {
+  if (!diag) return;
+  diag.status = typeof status === "number" ? status : null;
+  diag.errorCode = ckWhopSafeErrorCode(payload);
+}
+async function ckExchangeWhopCode(req, cfg, code, verifier, diag) {
   const body = {
     grant_type: "authorization_code",
     code,
@@ -7887,16 +7945,23 @@ async function ckExchangeWhopCode(req, cfg, code, verifier) {
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(body)
   });
-  if (!res.ok) return null;
   const json = await res.json().catch(() => null);
-  return json && typeof json.access_token === "string" && json.access_token.length > 10 ? json : null;
+  if (!res.ok || !(json && typeof json.access_token === "string" && json.access_token.length > 10)) {
+    ckWhopNoteHttpFail(diag, res.status, json);
+    return null;
+  }
+  return json;
 }
-async function ckWhopUserInfo(accessToken) {
+async function ckWhopUserInfo(accessToken, diag) {
   const res = await fetch(ckWhopUserinfoUrl(), {
     headers: { authorization: "Bearer " + accessToken, accept: "application/json" }
   });
-  if (!res.ok) return null;
-  return await res.json().catch(() => null);
+  const json = await res.json().catch(() => null);
+  if (!res.ok) {
+    ckWhopNoteHttpFail(diag, res.status, json);
+    return null;
+  }
+  return json;
 }
 async function ckWhopBridgeAccess(accessToken) {
   const bridge = String(process.env.WHOP_BRIDGE_URL || "").trim();
@@ -7915,19 +7980,34 @@ async function ckWhopBridgeAccess(accessToken) {
 async function handleWhopOAuthCallback(req, cfg, nowSec) {
   if (req.method !== "GET" && req.method !== "HEAD") return json4(405, { error: "GET only" });
   const clearOauth = ckWhopOauthCookie("", 0, req);
-  const fail = (reason) => ckRedirectWithCookies("/sign-in?reason=" + encodeURIComponent(reason || "whop"), [clearOauth]);
-  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32 || !ckWhopClientId()) return fail("whop");
+  const fail = (reason, step, status, errorCode) => {
+    if (!reason || reason === "whop") {
+      console.warn("[whop-oauth] callback_fail", {
+        step: step || "unknown",
+        status: typeof status === "number" ? status : null,
+        errorCode: errorCode || null
+      });
+    }
+    return ckRedirectWithCookies("/sign-in?reason=" + encodeURIComponent(reason || "whop"), [clearOauth]);
+  };
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32 || !ckWhopClientId()) return fail("whop", "missing_config");
   const url = new URL(req.url);
-  if (url.searchParams.get("error")) return fail("whop");
+  const oauthError = url.searchParams.get("error");
+  if (oauthError) return fail("whop", "whop_error", null, ckWhopSafeDiagText(oauthError));
   const code = String(url.searchParams.get("code") || "");
   const state = String(url.searchParams.get("state") || "");
   const stored = await ckReadOauthState(readCookie(req, CK_WHOP_OAUTH_COOKIE), cfg.sessionSecret, nowSec);
-  if (!code || !state || !stored || stored.state !== state) return fail("whop");
-  const tokens = await ckExchangeWhopCode(req, cfg, code, stored.verifier);
-  if (!tokens) return fail("whop");
-  const info = await ckWhopUserInfo(tokens.access_token);
+  if (!code || !state) return fail("whop", "missing_code_or_state");
+  if (!stored) return fail("whop", "missing_or_invalid_cookie");
+  if (stored.state !== state) return fail("whop", "state_mismatch");
+  const tokenDiag = {};
+  const tokens = await ckExchangeWhopCode(req, cfg, code, stored.verifier, tokenDiag);
+  if (!tokens) return fail("whop", "token_exchange_failed", tokenDiag.status, tokenDiag.errorCode);
+  const infoDiag = {};
+  const info = await ckWhopUserInfo(tokens.access_token, infoDiag);
+  if (!info) return fail("whop", "userinfo_failed", infoDiag.status, infoDiag.errorCode);
   const email = ckNormEmail(info && (info.email || info.email_address));
-  if (!email) return fail("whop");
+  if (!email) return fail("whop", "missing_email");
   const whopUserId = String(info && (info.sub || info.id) || "").trim();
   const adminIds = String(process.env.ADMIN_WHOP_USER_IDS || "").split(",").map((s) => s.trim()).filter(Boolean);
   const bridge = await ckWhopBridgeAccess(tokens.access_token);
@@ -7938,7 +8018,7 @@ async function handleWhopOAuthCallback(req, cfg, nowSec) {
     username: info && (info.preferred_username || info.username),
     name: info && (info.name || info.preferred_username)
   });
-  if (!user) return fail("whop");
+  if (!user) return fail("whop", "member_upsert_failed");
   const paid = ckApprovedAccount(user) || adminIds.includes(whopUserId) || bridgeOk || productOk || await ckHasPaidMembership(user);
   if (!paid) return fail("membership");
   await ckRememberPaidEmail(email, true, { source: "whop-oauth", userId: whopUserId });

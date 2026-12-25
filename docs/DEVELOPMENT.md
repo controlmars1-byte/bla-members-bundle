@@ -10,6 +10,15 @@ Last updated: 25 Dec 2026 (Email-only /join with inbox verification). Keep this 
 - `/join` keeps the **Forgot password?** link and the already-registered recovery block from the password-reset flow, so an existing password account can reset or sign in.
 - Each math-check ticket now includes a nonce, so two people who get the same sum in the same second cannot cancel each other's correct answer.
 
+Last updated: 25 Dec 2026 (transparent post-sign-in setup overlay). Keep this file current: update it in the same PR as your change.
+
+## Transparent post-sign-in setup overlay — 25 Dec 2026
+
+- After a member signs in, Props shows one frosted-glass setup overlay until the account save is complete. It asks for username, a personal AI prompt, starting Play Coins bankroll, and a 1–5% bankroll allocation.
+- The overlay saves through `POST /api/account/welcome-setup` and `PUT /api/account/stake-cap`. Saved values appear on Profile, Settings, and the AI hub. Play Coins only, no cash value.
+- The older first-run profile-setup modal stays in the repo for locked identity fields, and it does not open while welcome setup is still pending, so members do not get two stacked modals.
+- Rank table, past results, receipt ledger, and Pro layout stay unchanged.
+
 Last updated: 25 Dec 2026 (Red and black COURT KINGZ landing page). Keep this file current: update it in the same PR as your change.
 
 ## Red and black COURT KINGZ landing page — 25 Dec 2026

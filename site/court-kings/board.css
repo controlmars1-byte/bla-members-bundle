@@ -8417,3 +8417,18 @@ html body .cks-root .cks-elite-solo > .cks-drawer.cks-elite-solo-details { displ
 .cks-wp-copy{width:100%;min-height:36px;margin:4px 0;border-radius:10px;border:1px solid rgba(57,255,140,.5);background:rgba(57,255,140,.15);color:#9dffc9;font-weight:800;cursor:pointer}
 .cks-wp-start{width:100%;margin-top:8px;font-family:"CK Street",Impact,sans-serif;font-size:1.15rem;letter-spacing:.06em;text-transform:uppercase}
 .cks-wp-graffiti .cks-wp-foot{font-size:.7rem;text-align:center}
+
+/* Post-sign-in setup overlay: frosted glass over the live app, crisp type on desktop and 390x844. */
+.cks-wp-backdrop{background:rgba(3,8,7,.46)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.cks-wp.cks-wp-setup{background:linear-gradient(165deg,rgba(8,14,12,.58),rgba(5,9,8,.66))!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(167,243,208,.42);box-shadow:0 24px 60px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12);color:#f8fafc}
+.cks-wp-setup h2,.cks-wp-setup .cks-sub,.cks-wp-setup label{color:#f8fafc}
+.cks-wp-setup .cks-sub{color:#e2e8f0}
+.cks-wp-setup textarea,.cks-wp-setup input{background:rgba(3,10,8,.72);color:#fff;border:1px solid rgba(167,243,208,.45);opacity:1;font-size:.92rem}
+.cks-wp-setup textarea{min-height:7.2rem;resize:vertical;line-height:1.4}
+.cks-wp-setup .cks-wp-pcts button{min-height:42px;color:#f8fafc;background:rgba(3,10,8,.62);border-color:rgba(167,243,208,.4)}
+.cks-wp-setup .cks-wp-pcts button.is-on{background:linear-gradient(180deg,#f5c451,#d9a62e);color:#2a1c00;border-color:#f5c451}
+.cks-wp.cks-wp-setup.is-modal,.cks-wp.cks-wp-setup.is-sheet{left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 24px));max-height:min(92dvh,844px);border-radius:18px;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+@media (max-width: 420px) {
+  .cks-wp.cks-wp-setup.is-sheet,.cks-wp.cks-wp-setup.is-modal{width:calc(100vw - 20px);padding:14px 12px calc(14px + env(safe-area-inset-bottom))}
+  .cks-wp-setup h2{font-size:1.28rem}
+}
