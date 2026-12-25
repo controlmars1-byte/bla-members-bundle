@@ -120,3 +120,11 @@ test("guest / uses the red and black landing, main CTAs go to /signup, free CTA 
     await s.stop();
   }
 });
+
+test("the landing page has no header: the hero is the first thing on it and keeps its buttons and sign-in link", () => {
+  const html = readFileSync(new URL("../site/redblack-landing.html", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /ck-nav|ck-logo-navbar-redblack/);
+  assert.match(html, /<main id="main-content">\s*<section class="ck-hero"/);
+  assert.match(html, /landing-main-cta/); assert.match(html, /landing-free-cta/);
+  assert.match(html, /Already a member\? <a href="\/sign-in">Sign in<\/a>/);
+});
