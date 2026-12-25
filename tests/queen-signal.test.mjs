@@ -10,7 +10,7 @@ const row=(market='pts', overrides={})=>({id:market,line:19.5,market,side:'over'
   dvpRank:12,l5HitPct:80,rawScore:65,rankDelta:1,breakdown:{defenseAvailable:true,defensePts:1,zonesAvailable:true,zonePts:1,paceAvailable:true,pacePts:0.06},...overrides});
 const stat=(id,p={})=>({id,GP:3,PTS:60,REB:30,AST:24,FG3M:9,STL:6,BLK:6,...p});
 const stats={status:'fresh',players:[stat(1)]};
-const opts={nowMs:Date.UTC(2026,11,22)};
+const opts={nowMs:Date.UTC(2026,11,22),leaders:queenLeaders(stats)};
 test('Queen = every Elite Over with a real alt quote, in any market, same row object and same quote',()=>{
   const rs=['pts','ast','reb','pa','pr','ra','pra','fg3m','stl','blk'].map(m=>row(m));
   const before=structuredClone(rs);
@@ -19,10 +19,12 @@ test('Queen = every Elite Over with a real alt quote, in any market, same row ob
   assert.match(queenResearchLabel(rs[0]),/Queen Alt Line: Over 13\.5 · -400 \(1\.25\) · DraftKings/);
   assert.match(queenResearchLabel(rs[0],'Alt Line'),/>Alt Line: Over 13\.5/);
 });
-test('the old Queen-only games, minutes and green pace gates no longer matter',()=>{
-  for(const change of [{nbaStats:{nbaPlayerId:1,seasonMpg:12,gp:3}},
-    {breakdown:{...row().breakdown,pacePts:-1}},{breakdown:{...row().breakdown,paceAvailable:false,pacePts:null}}])
-    assert.equal(queenPicks([row('pts',change)],opts).length,1,JSON.stringify(change));
+test('Queen needs 28+ minutes and a last 5 at 70%+, and has no games-played or pace-only gate',()=>{
+  assert.equal(queenPicks([row('pts',{nbaStats:{nbaPlayerId:1,seasonMpg:27.9}})],opts).length,0,'under 28 minutes');
+  assert.equal(queenPicks([row('pts',{nbaStats:{nbaPlayerId:1,seasonMpg:28,gp:3}})],opts).length,1,'28 minutes, any games played');
+  assert.equal(queenPicks([row('pts',{l5Hits:3,l5Misses:2,l5HitPct:60})],opts).length,0,'two misses in the last 5');
+  assert.equal(queenPicks([row('pts',{l5Hits:4,l5Misses:1,l5HitPct:80})],opts).length,1,'one miss in the last 5 is allowed');
+  assert.equal(queenPicks([row('pts',{breakdown:{...row().breakdown,pacePts:-1}})],opts).length,1,'matchup and shot zones are two greens');
   assert.equal(queenPicks([row()],{...opts,includePace:false}).length,1,'a points Elite Over does not need pace');
 });
 test('Rebound top 30, Steal top 10, Block top 15 inside the rebound top 30, all per game; still Elite, 28+ minutes and best line per player per day',()=>{
@@ -30,7 +32,7 @@ test('Rebound top 30, Steal top 10, Block top 15 inside the rebound top 30, all 
   const players=Array.from({length:60},(_,i)=>stat(i+1,{GP:10+i,REB:(12-i*.1)*(10+i),STL:(3-i*.02)*(10+i),BLK:(3-i*.02)*(10+i)}));
   const pick=(market,n,change={})=>selectStatLeaderSignal([row(market,{nbaStats:{nbaPlayerId:n,seasonMpg:28},...change})],players,{},{reb:'REB',stl:'STL',blk:'BLK'}[market]).length;
   assert.deepEqual([pick('reb',1),pick('reb',30),pick('reb',31)],[1,1,0]);
-  assert.equal(pick('reb',1,{nbaStats:{nbaPlayerId:1,seasonMpg:27.9}}),0);assert.equal(pick('reb',1,{rawScore:60}),0);assert.equal(pick('reb',1,{l5HitPct:20}),1);
+  assert.equal(pick('reb',1,{nbaStats:{nbaPlayerId:1,seasonMpg:27.9}}),0);assert.equal(pick('reb',1,{rawScore:60}),0);assert.equal(pick('reb',1,{l5HitPct:20}),0,'last 5 under 70%');assert.equal(pick('reb',1,{breakdown:{...row().breakdown,pacePts:-1}}),0,'rebounds need green pace');assert.equal(pick('stl',1,{l5HitPct:20}),0);
   assert.deepEqual([pick('stl',1),pick('stl',10),pick('stl',11)],[1,1,0]);
   assert.deepEqual([pick('blk',1),pick('blk',15),pick('blk',16)],[1,1,0]);
   const weak=players.map(p=>p.id===3?{...p,REB:0}:p);
@@ -46,13 +48,14 @@ test('ranking is per game and uses the combined number, not combined ranks or se
   const ranks=queenLeaders({status:'fresh',players});
   assert.ok(ranks.get('pr').has(1));assert.ok(!ranks.get('pr').has(100));assert.ok(!ranks.get('pts').has(100));
 });
-test('Queen has no season-rank check: unranked players and missing season stats still show when Elite with a real alt',()=>{
-  for(const s of [null,{status:'stale'},{status:'fresh',players:[]}])assert.equal(queenPicks([row()],{...opts,stats:s}).length,1);
-  assert.equal(queenPicks([row('pts',{nbaStats:null})],opts).length,1);
-  assert.equal(queenPicks([row('reb',{nbaStats:{nbaPlayerId:999}})],opts).length,1);
+test('Queen needs the player in the locked season rank for the prop\'s own stat; missing season stats fail closed',()=>{
+  for(const l of [null,undefined,new Map()])assert.equal(queenPicks([row()],{nowMs:opts.nowMs,leaders:l}).length,0);
+  assert.equal(queenPicks([row('pts',{nbaStats:null})],opts).length,0);
+  assert.equal(queenPicks([row('reb',{nbaStats:{nbaPlayerId:999,seasonMpg:30}})],opts).length,0,'not a top rebounder');
+  assert.equal(queenPicks([row('pts')],opts).length,1);
 });
 test('the shared Elite test still decides',()=>{
-  for(const change of [{l5HitPct:65},{rawScore:59},{breakdown:{...row().breakdown,defensePts:-1}},{breakdown:{...row().breakdown,zonePts:0}},{}]){
+  for(const change of [{rawScore:59},{breakdown:{...row().breakdown,defensePts:-1}},{breakdown:{...row().breakdown,zonePts:0}},{}]){
     const r=row('pts',change);
     assert.equal(queenPicks([r],opts).length===1,evaluateTopGroupQualification(r).qualifies,JSON.stringify(change));
   }

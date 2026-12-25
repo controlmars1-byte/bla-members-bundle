@@ -6,7 +6,7 @@ import { austinPropsPortraitFor } from './austin-props-portrait.mjs';
 import { curryPropsPortraitFor } from './curry-props-portrait.mjs';
 import { jokicPropsPortraitFor } from './jokic-props-portrait.mjs';
 import { hoodiePropsPortraitFor } from './hoodie-props-portraits.mjs';
-import { queenPicks, queenResearchLabel, genuineQueenAlt, exactLineHitRate, proAltRowHtml, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-8';
+import { queenPicks, queenLeaders, queenResearchLabel, genuineQueenAlt, exactLineHitRate, proAltRowHtml, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-9';
 // COURT KINGZ — Dual-Mode (Beginner & Pro) Interactive Statistical Prop Board, 3D Cards & Universal Tray
 // Shares ONE verified statistical calculation engine (scoring.mjs + player-stats.mjs) across both modes.
 import {
@@ -1187,7 +1187,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
     if (state.queenSignal) {
       const picks = queenPicks(visibleRanked, { postedRows: state.slate.props, includePace: state.includePace,
-        slateStale: Boolean(state.slate?.stale), nowMs: ds.now.getTime() });
+        slateStale: Boolean(state.slate?.stale), nowMs: ds.now.getTime(),
+        leaders: ds.psContext.statsAvailable && state.statsData?.status === 'fresh' ? queenLeaders(state.statsData) : null });
       ds.signalIds = new Set(picks.map(r => r.id));
       return { ranked: picks, diagnostics, ds };
     }

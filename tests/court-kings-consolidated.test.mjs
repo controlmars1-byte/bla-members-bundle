@@ -160,8 +160,7 @@ test('Pregame Top-Group Pinning: points-based prop with green Matchup + green Ra
   assert.equal(coldEval.shotZonesGreen, true);
   assert.equal(coldEval.l5InForm, false);
   assert.equal(coldEval.l5HitPct, 60);
-  assert.equal(coldEval.qualifies, true, 'Last 5 is no longer a requirement');
-  assert.ok(!coldEval.passedChecks.some(c => c.startsWith('L5')), 'and is not listed as a passed check below 70%');
+  assert.equal(coldEval.qualifies, false, 'Last 5 at 70% is required for Elite again');
 
   const sgaEval = evaluateTopGroupQualification(ranked.find(r => r.id === 'fgm-alt-qualifies'), { includePace: true });
   assert.equal(sgaEval.qualifies, true);
@@ -171,7 +170,7 @@ test('Pregame Top-Group Pinning: points-based prop with green Matchup + green Ra
   const partitioned = partitionPregameTopGroup(ranked, { includePace: true });
   const elite = ranked.filter(r => evaluateTopGroupQualification(r, { includePace: true }).qualifies).map(r => r.id).sort();
   assert.deepEqual(partitioned.pinned.map(r => r.id).sort(), elite);
-  assert.ok(elite.includes('fgm-alt-qualifies') && elite.includes('pts-not-in-form-l5-60'));
+  assert.ok(elite.includes('fgm-alt-qualifies') && !elite.includes('pts-not-in-form-l5-60'));
   assert.ok(partitioned.ordered.slice(0, elite.length).every(r => elite.includes(r.id)), 'qualifying props appear above the rest by default');
 });
 
@@ -239,8 +238,9 @@ test('Pregame Top-Group Pinning: rebounds/assists/RA prop with green Matchup + g
   assert.equal(evaluateTopGroupQualification(missingDvp).qualifies, false, 'missing Matchup DvP never counts as green');
 
   // Last 5 is not required: missing logs or a cold run do not remove an Elite Prop
-  assert.equal(evaluateTopGroupQualification({ ...sabonis, logs: [] }).qualifies, true);
-  assert.equal(evaluateTopGroupQualification({ ...sabonis, logs: [], l5HitPct: 20 }).qualifies, true);
+  // Last 5 at 70% is required: missing logs or a cold run remove an Elite Prop
+  assert.equal(evaluateTopGroupQualification({ ...sabonis, logs: [] }).qualifies, false);
+  assert.equal(evaluateTopGroupQualification({ ...sabonis, logs: [], l5HitPct: 20 }).qualifies, false);
 
   // Any two of Matchup, Shot Zones and Pace; one is not enough; rank never counts as a second green
   const points = { ...sabonis, market: 'pts', rawScore: 61, score: 61 };

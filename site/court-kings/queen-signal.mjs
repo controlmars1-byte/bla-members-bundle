@@ -147,7 +147,7 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
 }
 
 // Saved with each new frozen Queen result. Entries without it were frozen under the earlier Queen rule.
-export const QUEEN_RULE_VERSION = 'elite-alt-2-2026-12-25';
+export const QUEEN_RULE_VERSION = 'elite-alt-3-2026-12-25';
 
 /** A real posted Over quote below the regular line, with a real price. Never an estimate. */
 export function genuineQueenAlt(row) {
@@ -170,10 +170,12 @@ export function queenLeaders(stats) {
 
 /**
  * Queen Alt Lines = Elite Overs that have a genuine posted alternate Over quote (owner decision, 25 Dec 2026).
- * The Elite test is the shared one. There is no separate season rank, games, minutes or pace gate.
+ * Elite (score over 60, any two greens, last 5 at 70%+), 28+ minutes, and the player ranks in the locked season table for the prop's own stat. No games-played rule.
  */
-export function queenPicks(rows, {postedRows = rows, includePace = true, slateStale = false, nowMs = Date.now()} = {}) {
-  if (slateStale || !Array.isArray(rows)) return [];
+export const QUEEN_MIN_MPG = 28;
+export function queenPicks(rows, {postedRows = rows, includePace = true, slateStale = false, nowMs = Date.now(), leaders = null} = {}) {
+  // Needs fresh season stats (leaders from queenLeaders): the rank for the prop's own stat is part of the rule, so missing stats fail closed.
+  if (slateStale || !Array.isArray(rows) || !(leaders instanceof Map)) return [];
   const posted = new Map((Array.isArray(postedRows) ? postedRows : []).map(r => [r?.id, r]));
   const picks = rows.filter(r => {
     const original = posted.get(r?.id);
@@ -184,7 +186,12 @@ export function queenPicks(rows, {postedRows = rows, includePace = true, slateSt
     if (!r?.id || (r.gameState && r.gameState !== 'pre') || !Number.isFinite(tip) || tip <= nowMs ||
         r.side !== 'over' || !Number.isFinite(r.line) || r.line <= 0 || r.oddsStale === true ||
         !genuineQueenAlt(r)) return false;
-    return evaluateTopGroupQualification(r, {includePace, slateStale}).qualifies;
+    // Owner rule, 25 Dec 2026: 28+ minutes, a top-ranked player for this prop's own stat (locked table), no games-played rule.
+    const ns = r.nbaStats;
+    if (!Number.isFinite(ns?.seasonMpg) || ns.seasonMpg < QUEEN_MIN_MPG || !leaders.get(r.market)?.has(ns?.nbaPlayerId)) return false;
+    const q = evaluateTopGroupQualification(r, {includePace, slateStale});
+    // Elite itself now needs the last 5 at 70% or better of decided games, so Queen inherits it.
+    return q.qualifies;
   });
   // Two regular lines can lead to the same alternate offer. Keep one: the higher score, whatever the view order.
   const score = r => Number.isFinite(r.rawScore) ? r.rawScore : Number(r.score) || 0;
