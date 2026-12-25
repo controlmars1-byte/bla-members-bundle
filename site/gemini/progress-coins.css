@@ -15,9 +15,7 @@ html:not(#ck-a):not(#ck-b) body .ck-prog3d-tile > b.is-neg { color: #ff6b6b !imp
 html:not(#ck-a):not(#ck-b) body .ck-prog3d-tile :is(span, .ck-prog3d-rmeta > span) { font: 400 13px/1.2 var(--ck-mu-plain) !important; letter-spacing: .04em !important; color: var(--pt) !important; text-transform: uppercase; }
 .ck-prog-note { display: block; font-size: 11px; line-height: 1.25; color: #d6d6dc; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 html:not(#ck-a):not(#ck-b) body .ck-prog3d-toggle { font: 400 15px/1 var(--ck-mu-plain) !important; letter-spacing: .03em !important; color: #fff !important; border: 2px solid #5a3200 !important; border-radius: 10px !important; background: linear-gradient(180deg, #ffd66b, #ff9a1f 60%, #e06a00) !important; text-shadow: 0 2px 0 #5a2c00 !important; box-shadow: 0 3px 0 #5a2c00 !important; min-height: 40px; }
-.ck-coin-line { margin: 0 0 14px; } .ck-coin-line figcaption { font: 400 17px/1.3 var(--ck-mu-plain); color: #ffb52e; }
-.ck-coin-line svg { width: 100%; height: auto; } .ck-coin-line polyline { fill: none; stroke: #2bff8d; stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 0 4px #2bff8d); }
-[data-testid="my-progress"][data-line="on"] > .mb-twocol { display: none; }
+.ck-prog3d[data-coins="on"] [data-testid="my-progress"] > .mb-twocol { display: none; }
 @media (max-width: 360px) { html:not(#ck-a):not(#ck-b) body .ck-prog3d-tile > span { font-size: 11px !important; letter-spacing: 0 !important; } .ck-prog3d-tile { padding-inline: 3px !important; } }
 
 /* Black theme: the purple bars, buttons and pop-ups are black. Team colours stay. */

@@ -22,7 +22,6 @@
       b.classList.toggle('is-on',on);b.setAttribute('aria-pressed',String(on));
       b.title=on?'Bell is on: you get a notification when they share a pick':'Get a notification when they share a pick. You are not in their bets.';
     }
-    const why=document.querySelector('[data-copy-status]');if(why&&locked&&!why.textContent.trim())why.textContent='Copy and Swap: '+(current.reason||'locked')+'. The bell still works.';
   }
   // An entry that has already won is never thrown away here: it is cashed out on the Challenge Center.
   async function leaveLadder(target){

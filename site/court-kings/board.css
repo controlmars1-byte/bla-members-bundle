@@ -8300,7 +8300,7 @@ html:not(#ck-a):not(#ck-b) body .cks-player-name > .cks-q-badge {
 html:not(#ck-a):not(#ck-b) body .cks-table .cks-player-cell { position: relative; }
 html:not(#ck-a):not(#ck-b) body .cks-table .cks-player-name > .cks-q-badge { position: absolute; left: -1px; bottom: 6px; font-size: 13.5px !important; transform: rotate(-9deg); }
 html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-player-name { text-align: center; }
-html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-player-name > .cks-q-badge { justify-self: center; align-self: center; margin: 2px auto 6px !important; font-size: 34px !important; transform: rotate(-6deg); }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-player-name > .cks-q-badge { justify-self: center; align-self: center; margin: 2px auto 6px !important; font-size: 20px !important; transform: rotate(-6deg); }
 
 /* Favourite star: graffiti artwork, big in the Prop Breakdown, filled gold once saved. */
 html:not(#ck-a):not(#ck-b) body .cks-star { background: url("/art/stars/star-off.svg") center / 30px 30px no-repeat !important; color: transparent !important; text-shadow: none !important; }
@@ -8386,3 +8386,13 @@ html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-b3, .cks-mcard) .cks-btn[data
 .cks-know .cks-bcard-consider { margin: 0; padding: 0; gap: 5px; }
 .cks-know .cks-bcard-consider li { font-size: 13px; line-height: 1.4; }
 .cks-know .cks-dot.is-red { background: #ff6b6b; }
+
+/* Prop breakdown: normal and alt slip buttons sit side by side. */
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-slip-row { display: flex; justify-content: center; gap: 8px; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-slip-row > .cks-btn { flex: 0 1 180px; min-width: 0; }
+
+/* Beginner: one filtered Elite Props card, opened up with its details and Last Ten chart. */
+.cks-root .cks-elite-solo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 14px; align-items: start; }
+.cks-root .cks-elite-solo > .cks-bcard-grid { grid-template-columns: minmax(0, 1fr); }
+html body .cks-root .cks-elite-solo > .cks-drawer.cks-elite-solo-details { display: grid !important; gap: 12px; position: static !important; inset: auto; transform: none; width: auto; max-width: none; height: auto; max-height: none !important; overflow: visible !important; visibility: visible; opacity: 1; min-width: 0; padding: 12px; }
+@media (min-width: 900px) { .cks-root .cks-elite-solo { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); } }

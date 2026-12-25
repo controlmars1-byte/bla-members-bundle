@@ -36,10 +36,7 @@ function referenceCard(r) {
   head.append(el('span', 'step', `Level ${r.day}, published reference`), el('span', 'badge', 'Target missed'));
   const legs = el('ul');
   for (const l of r.legs) { const li = el('li', '', `${l.player} ${l.line} ${l.market}`); li.append(el('span', l.reached ? 'leg hit' : 'leg miss', `${l.reached ? '✓ Hit' : '✕ Miss'}: scored ${l.scored}, needed ${l.need}`)); legs.append(li); }
-  a.append(head, legs, el('p', 'meta', [niceDay(r.date), r.game, `Single prices ${r.legs.map(l => l.odds.toFixed(2)).join(' and ')}, no combined odds`].join(' · ')), el('p', 'why', r.summary), el('p', 'meta', r.status));
-  const d = el('details'), links = el('p');
-  r.sources.forEach((s, i) => { const link = el('a', '', s.label); link.href = s.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; if (i) links.append(' · '); links.append(link); });
-  d.append(el('summary', '', 'Result notes'), el('p', '', `${r.final}. ${r.note}`), links); a.append(d);
+  a.append(head, legs, el('p', 'why', r.summary));
   return a;
 }
 function group(kind, slips, emptyText, mark) {

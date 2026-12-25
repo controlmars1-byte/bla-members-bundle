@@ -58,7 +58,7 @@ for (const width of [390, 1440]) test(`Bot page and Challenge Center show the mi
     assert.equal(await slip.count(), 1);
     const text = await slip.innerText();
     assert.match(text, /Target missed/i); assert.match(text, /Miss: scored 24, needed 25/); assert.match(text, /Hit: scored 18, needed 18/);
-    assert.match(text, /no combined odds/); assert.match(text, /not recorded in the official ladder/);
+    assert.doesNotMatch(text, /no combined odds|not recorded in the official ladder|Result notes/); // owner removed these, 25 Dec
     assert.doesNotMatch(await list.innerText(), /next pick not published/);
     const total = await page.locator('#score-tiffany').innerText();
     assert.match(total, /6 of 6 settled/); assert.match(total, /Day 7 is not counted here/);
