@@ -49,3 +49,9 @@ test('My Progress boxes: dollar signs, Weekly P&L, and no small text under the n
   assert.match(info, /How My Progress works/); assert.match(info, /The \$ sign means Play Coins\. They have no cash value/);
   assert.match(readFileSync(new URL('../server.mjs', import.meta.url), 'utf8'), /bltPeriodStart\("week", nowMs\)/);
 });
+
+test('the menu lists Top Prop Results right under Props, in the menu lettering', () => {
+  const read = (f) => readFileSync(new URL('../site/gemini/' + f, import.meta.url), 'utf8');
+  assert.deepEqual([...read('ck-nav.js').matchAll(/href: "[^"]+", label: "([^"]+)"/g)].map((m) => m[1]).slice(1, 5), ['Props', 'Top Prop Results', 'Challenge Center', 'Leaderboard']);
+  assert.match(read('graffiti-art.js'), /"top prop results": "nav-top-prop-results"/); assert.match(read('graffiti-art.css'), /nav-top-prop-results\.webp/);
+});

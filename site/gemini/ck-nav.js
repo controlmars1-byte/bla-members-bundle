@@ -5,9 +5,9 @@
   const LINKS = [
     { href: "/", label: "Home", match: (path) => path === "/" || path === "/home" || path === "/landing" },
     { href: "/dashboard#/?member=court-kings", label: "Props", match: (path, hash) => !/view=scorecard/.test(hash || "") && (path === "/dashboard" || path === "/props") && (!hash || hash === "#" || /member=court-kings/.test(hash)) },
+    { href: "/dashboard#/?member=court-kings&view=scorecard", label: "Top Prop Results", match: (path, hash) => path === "/dashboard" && /view=scorecard/.test(hash || "") },
     { href: "/challenge-center", label: "Challenge Center", match: (path) => path === "/challenge-center" },
     { href: "/leaderboard", label: "Leaderboard", match: (path) => path === "/leaderboard" },
-    { href: "/dashboard#/?member=court-kings&view=scorecard", label: "Top Prop Results", match: (path, hash) => path === "/dashboard" && /view=scorecard/.test(hash || "") },
     { href: "/bot", label: "Bot", match: (path) => path === "/bot" },
     { href: "/hub", label: "The Hub", match: (path) => path === "/hub" },
   ];
