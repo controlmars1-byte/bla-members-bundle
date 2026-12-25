@@ -222,8 +222,8 @@ try {
       assert.equal(await page.locator('.ck-shell,.ck-new-nav').count(),0);
       await navigation.getByRole('button',{name:'Settings',exact:true}).click();
       await page.getByTestId('settings-tab-tools').click();
-      await page.getByTestId('lolnba-nav').waitFor();
-      assert.equal(await page.getByTestId('lolnba-nav').count(),1);
+      await page.getByTestId('currency-select').waitFor();
+      assert.equal(await page.getByTestId('lolnba-nav').count(),0,'3D Game tile is hidden from members until it is finished');
       assert.equal(await page.getByTestId('currency-select').count(),1);
       assert.equal(await page.getByRole('tab',{name:'Display & Viewing'}).count(),0);
       assert.equal(await page.locator('[data-testid="settings-hub"] :is([data-testid="settings-tv-mode"],[data-testid="settings-my-tracker"])').count(),0);
