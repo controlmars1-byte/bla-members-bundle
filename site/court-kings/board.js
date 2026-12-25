@@ -1738,8 +1738,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       : selected.decimalOdds
         ? selected.decimalOdds.toFixed(2)
         : 'No listed price';
-    const mainShortPrice = selected.americanOdds || (Number.isFinite(selected.decimalOdds) ? selected.decimalOdds.toFixed(2) : '');
-    const altShortPrice = altObj ? (altObj.americanOdds || (Number.isFinite(altObj.decimalOdds) ? altObj.decimalOdds.toFixed(2) : '')) : '';
+    // The Last Ten chart shows decimal prices.
+    const chartOdds = (dec, other) => Number(dec) > 1 ? `$${Number(dec).toFixed(2)}` : other;
+    const mainShortPrice = chartOdds(selected.decimalOdds, selected.americanOdds || '');
+    const altShortPrice = altObj ? chartOdds(altObj.decimalOdds, altObj.americanOdds || '') : '';
     const activeOddsText = activeLineMode === 'alt' && altObj ? altOddsText : oddsText;
     const activeBookmaker = activeLineMode === 'alt' && altObj ? (altObj.bookmaker || selected.bookmaker) : selected.bookmaker;
     const activeSlipTarget =
@@ -1878,8 +1880,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <p class="cks-sub cks-breakdown-alt-note">${altObj ? 'Tap a line on the chart, then press Add.' : 'No alternate line for this prop.'}</p>
         ${evaluatedLogs.length ? `
           <div class="cks-l10-chart" style="--ck-log-count:${evaluatedLogs.length}" data-active-line-mode="${activeLineMode}">
-            ${mainLineBottomPct == null ? '' : `<button type="button" class="cks-l10-line is-main ${activeLineMode === 'main' ? 'is-selected' : ''}" style="bottom:${mainLineBottomPct}%" data-act="pick-chart-line" data-id="${esc(selected.id)}" data-mode="main" aria-pressed="${activeLineMode === 'main'}" title="Regular line ${selected.side === 'under' ? 'Under' : 'Over'} ${esc(mainLine)} (${esc(oddsText)})" aria-label="Select regular blue line ${selected.side === 'under' ? 'Under' : 'Over'} ${esc(mainLine)} (${esc(oddsText)})"><span class="cks-l10-line-tag">Reg ${esc(mainLine)}${mainShortPrice ? ' · ' + esc(mainShortPrice) : ''}</span></button>`}
-            ${altLineBottomPct == null ? '' : `<button type="button" class="cks-l10-line is-alt ${activeLineMode === 'alt' ? 'is-selected' : ''}" style="bottom:${altLineBottomPct}%" data-act="pick-chart-line" data-id="${esc(selected.id)}" data-mode="alt" aria-pressed="${activeLineMode === 'alt'}" title="Alternate ~${esc(altObj.reductionPct)}% reduced line Over ${esc(altObj.line)} (${esc(altOddsText)})" aria-label="Select alternate green line Over ${esc(altObj.line)} (${esc(altOddsText)})"><span class="cks-l10-line-tag">Alt ${esc(altObj.line)}${altShortPrice ? ' · ' + esc(altShortPrice) : ''}</span></button>`}
+            ${mainLineBottomPct == null ? '' : `<button type="button" class="cks-l10-line is-main ${activeLineMode === 'main' ? 'is-selected' : ''}" style="bottom:${mainLineBottomPct}%" data-act="pick-chart-line" data-id="${esc(selected.id)}" data-mode="main" aria-pressed="${activeLineMode === 'main'}" title="Regular line ${selected.side === 'under' ? 'Under' : 'Over'} ${esc(mainLine)} (${esc(chartOdds(selected.decimalOdds, oddsText))})" aria-label="Select regular blue line ${selected.side === 'under' ? 'Under' : 'Over'} ${esc(mainLine)} (${esc(chartOdds(selected.decimalOdds, oddsText))})"><span class="cks-l10-line-tag">Reg ${esc(mainLine)}${mainShortPrice ? ' · ' + esc(mainShortPrice) : ''}</span></button>`}
+            ${altLineBottomPct == null ? '' : `<button type="button" class="cks-l10-line is-alt ${activeLineMode === 'alt' ? 'is-selected' : ''}" style="bottom:${altLineBottomPct}%" data-act="pick-chart-line" data-id="${esc(selected.id)}" data-mode="alt" aria-pressed="${activeLineMode === 'alt'}" title="Alternate ~${esc(altObj.reductionPct)}% reduced line Over ${esc(altObj.line)} (${esc(chartOdds(altObj.decimalOdds, altOddsText))})" aria-label="Select alternate green line Over ${esc(altObj.line)} (${esc(chartOdds(altObj.decimalOdds, altOddsText))})"><span class="cks-l10-line-tag">Alt ${esc(altObj.line)}${altShortPrice ? ' · ' + esc(altShortPrice) : ''}</span></button>`}
             ${evaluatedLogs
               .map((g, idx) => {
                 const hasStat = typeof g.stat === 'number' && Number.isFinite(g.stat);

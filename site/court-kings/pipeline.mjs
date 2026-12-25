@@ -580,6 +580,8 @@ export function createCourtKingsSlateService({
   analyticsTtlMs = 45 * 60 * 1000,
   rosterTtlMs = 30 * 60 * 1000,
   onAltLinesUpdated = () => {},
+  loadGames = async () => null,
+  saveGames = async () => {},
 } = {}) {
   let cachedExternal = null;
   let cachedExternalAt = 0;
@@ -700,6 +702,7 @@ export function createCourtKingsSlateService({
       }
     });
 
+    if (cachedRosters && byId.size < 100 && cachedRosters.byId.size > byId.size) return cachedRosters; // keep the fuller lists
     cachedRosters = { byId, byKey };
     cachedRostersAt = nowMs;
     return cachedRosters;
@@ -810,15 +813,31 @@ export function createCourtKingsSlateService({
     };
   }
 
+  // Finished games never change, so they are saved. A restart, or a spell when ESPN doesn't answer, then keeps every
+  // stat instead of starting from nothing and asking ESPN for about 230 games at once.
+  let savedGamesLoaded = false;
+  const RETRY_WEAK_MS = 60 * 1000;
+  async function restoreSavedGames() {
+    if (savedGamesLoaded) return;
+    savedGamesLoaded = true;
+    try {
+      for (const g of (await loadGames()) || []) {
+        if (g?.id && !completedGameCache.has(g.id)) completedGameCache.set(g.id, { ...g, teams: new Map(g.teams) });
+      }
+    } catch { /* start empty, as before */ }
+  }
+
   async function refreshCompletedAnalytics(apiKey, nowMs) {
     if (cachedAnalytics && nowMs - cachedAnalyticsAt < analyticsTtlMs) return cachedAnalytics;
+
+    await restoreSavedGames();
 
     // 1. Discover completed NBA games across the last 28 days via ESPN scoreboards
     const lookbackDays = Array.from({ length: 28 }, (_, idx) => formatEtDate(nowMs, -(idx + 1)));
     const scoreboards = await mapBatched(lookbackDays, 14, async d => {
       const ymd = d.replace(/-/g, '');
       const json = await fetchJsonSafe(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${ymd}`, undefined, 5500);
-      return { date: d, events: Array.isArray(json?.events) ? json.events : [] };
+      return { date: d, failed: !json, events: Array.isArray(json?.events) ? json.events : [] };
     });
 
     const finalEvents = [];
@@ -833,13 +852,23 @@ export function createCourtKingsSlateService({
       }
     }
 
+    // Saved games in the window count even when a day's scoreboard didn't load.
+    for (const g of completedGameCache.values()) {
+      if (!seenEventIds.has(g.id) && lookbackDays.includes(g.date)) {
+        seenEventIds.add(g.id);
+        finalEvents.push({ id: g.id, date: g.date });
+      }
+    }
+    finalEvents.sort((a, b) => b.date.localeCompare(a.date));
+
     // Cap to 230 most recent final games (~15 games per NBA team -> full 30-team, >=10 opp-game coverage)
     const targetFinals = finalEvents.slice(0, 230);
     const missingFinals = targetFinals.filter(e => !completedGameCache.has(e.id));
-    await mapBatched(missingFinals, 20, async ev => {
+    let added = 0;
+    await mapBatched(missingFinals, 12, async ev => {
       const summary = await fetchJsonSafe(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${ev.id}`, undefined, 6500);
       const parsed = summary ? parseCompletedSummary(ev.id, ev.date, summary) : null;
-      if (parsed) completedGameCache.set(ev.id, parsed);
+      if (parsed) { completedGameCache.set(ev.id, parsed); added += 1; }
     });
     // Bound cache size
     if (completedGameCache.size > 310) {
@@ -848,6 +877,14 @@ export function createCourtKingsSlateService({
     }
 
     const parsedGames = targetFinals.map(e => completedGameCache.get(e.id)).filter(Boolean);
+    if (added) void Promise.resolve(saveGames(parsedGames.map(g => ({ ...g, teams: [...g.teams] })))).catch(() => {});
+    // A thin answer is tried again in a minute, not kept for 45, and never replaces a fuller one.
+    const weak = scoreboards.filter(s => !s || s.failed).length > 4 || parsedGames.length < targetFinals.length * 0.8 || !parsedGames.length;
+    const analyticsStamp = weak ? nowMs - analyticsTtlMs + RETRY_WEAK_MS : nowMs;
+    if (weak && cachedAnalytics && cachedAnalytics.gameCount > parsedGames.length) {
+      cachedAnalyticsAt = analyticsStamp;
+      return cachedAnalytics;
+    }
 
     if (parsedGames.length) {
       const zoneDefenseTotals = new Map(); // tri -> { rim: {fgm, fga}, ... }
@@ -904,6 +941,8 @@ export function createCourtKingsSlateService({
       const activeSeasonTag = inferRegularSeasonTag(nowMs);
       const { teamPace, dvpRanks, zoneDefenseRanks } = finalizeAnalyticsFromGames(parsedGames, zoneDefenseTotals, activeSeasonTag);
       cachedAnalytics = {
+        gameCount: parsedGames.length,
+        weak,
         teamPace,
         dvpRanks,
         zoneDefenseRanks,
@@ -912,7 +951,7 @@ export function createCourtKingsSlateService({
         playerLogsByKey,
         playerMeta,
       };
-      cachedAnalyticsAt = nowMs;
+      cachedAnalyticsAt = analyticsStamp;
       return cachedAnalytics;
     }
 
@@ -945,13 +984,15 @@ export function createCourtKingsSlateService({
       cachedAnalytics = {
         teamPace,
         dvpRanks,
+        gameCount: 0,
+        weak: true,
         zoneDefenseRanks: new Map(),
         playerZoneTotals: new Map(),
         playerLogsById: new Map(),
         playerLogsByKey,
         playerMeta,
       };
-      cachedAnalyticsAt = nowMs;
+      cachedAnalyticsAt = analyticsStamp;
       return cachedAnalytics;
     }
 
@@ -1509,8 +1550,17 @@ export function createCourtKingsSlateService({
     if (!inflightExternal) {
       inflightExternal = refreshExternalSlate(nowMs)
         .then(res => {
+          // No ESPN games or thin stats means ESPN didn't answer: look again in a minute, and keep the last full slate.
+          const linked = r => (r?.games || []).filter(g => g.espnGameId).length;
+          const thin = res.analytics?.weak === true || ((res.games || []).length > 0 && !linked(res));
+          const stamp = thin ? nowMs - ttlMs + RETRY_WEAK_MS : nowMs;
+          if (thin && linked(cachedExternal) && !linked(res)) {
+            cachedExternalAt = stamp;
+            inflightExternal = null;
+            return cachedExternal;
+          }
           cachedExternal = res;
-          cachedExternalAt = nowMs;
+          cachedExternalAt = stamp;
           inflightExternal = null;
           return res;
         })

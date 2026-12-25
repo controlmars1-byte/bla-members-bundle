@@ -326,10 +326,9 @@ test(
       followState = { following: true, target: 'tiffany_ai' };
       await page.reload({ waitUntil: 'domcontentloaded' });
       const leaderboard = readFileSync(resolve(ROOT, 'site/leaderboard.html'), 'utf8');
-      assert.match(leaderboard, /id="lb-follow-tiffany"/);
-      assert.match(leaderboard, /id="lb-unfollow"/);
+      assert.doesNotMatch(leaderboard, /data-follow-panel/); // box removed (owner, 25 Dec 2026); the Copying button on the board stops a copy
       const challenge = readFileSync(resolve(ROOT, 'site/challenge-center.html'), 'utf8');
-      assert.doesNotMatch(challenge, /data-ladder-preferences/); // box removed (owner, 25 Dec 2026); leaving a ladder lives on the Leaderboard page
+      assert.doesNotMatch(challenge, /data-ladder-preferences/); // box removed (owner, 25 Dec 2026); leaving a ladder is the Copying button on the Leaderboard
 
       // Open Luka Prop Breakdown -> thicker green alt line, keyboard toggle, and one Add button for the picked line
       await page.locator('[data-act="view-details"][data-id="bdl-888-132-pts-over-34.5"]').first().click();
