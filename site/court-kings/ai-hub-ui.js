@@ -225,12 +225,6 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
                 <span class="ckai-step-num">Step 1</span>
                 <h4>Choose Your Sportsbook</h4>
                 <p class="ckai-muted">Choose and fund your own sportsbook independently. 2-leg parlays require alternate lines — otherwise <b>AI Single-Leg Bets</b> are automatically selected.</p>
-                <label class="ckai-field">
-                  <span>Independent sportsbook</span>
-                  <select data-ckai-input="sportsbookId">
-                    ${SPORTSBOOK_OPTIONS.map(s => `<option value="${s.id}" ${p.sportsbookId === s.id ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}
-                  </select>
-                </label>
                 <label class="ckai-check">
                   <input type="checkbox" data-ckai-check="supportsAltLines" ${p.supportsAltLines ? 'checked' : ''} />
                   <span>My sportsbook supports alternate lines for 2-leg parlays</span>
