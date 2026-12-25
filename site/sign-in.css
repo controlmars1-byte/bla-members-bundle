@@ -21,6 +21,7 @@ h1{margin:10px 0 6px;font:900 2.4rem/1.1 Montserrat,"Arial Black",sans-serif;let
 .si-form{display:grid;gap:8px;margin-top:20px;text-align:left}
 .si-form label{color:var(--soft);font-size:.8125rem;font-weight:600}
 .si-form input[type=text],.si-form input[type=email],.si-form input[type=password]{width:100%;min-height:48px;padding:0 14px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#fff;font:inherit;font-size:1rem}
+.si-form[hidden]{display:none}
 .si-form input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .si-form .si-stay{display:flex;align-items:center;gap:10px;margin-top:4px;color:#fff;font-size:.9375rem;cursor:pointer}
 .si-form .si-stay input{width:20px;height:20px;accent-color:var(--flame)}
