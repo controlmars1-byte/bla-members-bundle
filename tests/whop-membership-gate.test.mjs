@@ -338,3 +338,22 @@ test("free month: sign up with an email, one 30-day trial per email (aliases inc
     await s.stop();
   }
 });
+
+test("free month ends, and a stranger can't turn someone else's paid email into their account", async () => {
+  const s = await startServer({ CK_TRIAL_DAYS: "0.00003" });
+  const post = (path, body) => fetch(s.origin + path, { method: "POST", headers: { origin: s.origin, "content-type": "application/json" }, body: JSON.stringify(body) });
+  try {
+    const made = await post("/api/auth/signup", { email: "victim@example.com", username: "squatter", displayName: "Squatter", password: "squatter-pass-1" });
+    assert.equal(made.status, 201, await made.clone().text());
+    await new Promise((r) => setTimeout(r, 3500));
+    const ended = await post("/api/auth/login", { login: "squatter", password: "squatter-pass-1" });
+    assert.ok([401, 403].includes(ended.status), "after the month the account is paused: " + ended.status);
+    // The real owner pays on Whop with that email. The unchecked website account must NOT become paid.
+    const paid = await postWebhook(s.origin, { type: "membership.activated", data: { status: "active", product_id: "prod_ixtITiNH8FzLG", user: { email: "victim@example.com" } } });
+    assert.equal(paid.status, 200);
+    const still = await post("/api/auth/login", { login: "squatter", password: "squatter-pass-1" });
+    assert.ok([401, 403].includes(still.status), "an email nobody checked can't inherit a paid membership: " + still.status);
+  } finally {
+    await s.stop();
+  }
+});
