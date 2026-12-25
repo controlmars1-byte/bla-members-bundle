@@ -20,10 +20,16 @@ test('a ladder without a published pick says so and never invents one', () => {
   const [e] = entries({ follow: { following: true, target: 'x', targetName: 'Sam', currentLevel: 3, followedLadder: { pendingBet: { placeholder: true, legs: [] } } } });
   assert.deepEqual([e.name, e.level, e.picks, e.odds, e.status], ['Sam', 3, [], null, 'Next pick not published yet']);
 });
-test('there is artwork for every ball, the old 1 to 10 row is gone, and the only thing a ball can change is the member\'s own cash out', () => {
+test('every joined ladder is its own ball, with its own level, coins and swap', () => {
+  const f = (target, o = {}) => ({ following: true, target, targetName: target, entryPaid: true, coins: 80, myLevel: 5, wins: 4, canCashOut: true, canSwap: true, followedLadder: { sourceLabel: target, level: 2, pendingBet: null }, ...o });
+  const list = entries({ follow: { ...f('a'), ladders: [f('a'), f('b', { canCashOut: false, canSwap: false })] }, own: { level: 1, finished: false, paid: true, stake: 50 } });
+  assert.deepEqual(list.map(e => [e.target, e.level, e.coins, e.canCashOut, e.canSwap]), [['a', 5, 80, true, true], ['b', 5, 80, false, false], ['own', 1, 50, false, true]]);
+  assert.equal(entries({ follow: { ladders: Array.from({ length: 9 }, (_, i) => f('m' + i)) } }).length, 7);
+});
+test('there is artwork for every ball, the old 1 to 10 row is gone, and a ball can only cash out or swap a ladder', () => {
   assert.equal(MAX, 7);
   for (let i = 1; i <= MAX; i++) assert.ok(statSync(new URL(`../site/art/ladder/balls/${i}.webp`, import.meta.url)).size < 60000);
   assert.doesNotMatch(read('site/gemini/street-arena.js') + read('site/gemini/street-arena.css'), /sa-strip/);
-  assert.deepEqual([...read('site/gemini/ladder-balls.js').matchAll(/action: "([a-z-]+)"/g)].map(m => m[1]), ['cashout']);
-  assert.equal((read('site/gemini/ladder-balls.js').match(/method:/g) || []).length, 1);
+  assert.deepEqual([...read('site/gemini/ladder-balls.js').matchAll(/action: "([a-z-]+)"/g)].map(m => m[1]), ['cashout', 'cashout', 'swap']);
+  assert.equal((read('site/gemini/ladder-balls.js').match(/method:/g) || []).length, 2);
 });

@@ -42,6 +42,8 @@ test('daily copy cutoff is the first tip, never the next future game',()=>{
   assert.equal(copyWindow(double,new Date(tip)).locked,true);
   assert.equal(copyWindow(double,new Date('2026-12-20T01:00:00Z')).reason,'Locked until tomorrow');
   assert.equal(copyWindow([],now).locked,true);
+  const later=[{...games[0],tipUTC:'2026-12-24T17:00:00Z'}];
+  assert.deepEqual([copyWindow(later,new Date('2026-12-24T01:00:00Z')).locked,copyWindow(later,new Date('2026-12-24T17:00:00Z')).locked],[false,true],'a day with no games stays open until the next first tip');
   assert.equal(copyWindow([{...games[0],tipUTC:'2026-12-21T00:00:00Z'}],new Date('2026-12-20T23:00:00Z')).locked,false);
 });
 test('alerts require an explicit, fresh publication and verified pre-tip games',()=>{
