@@ -7750,14 +7750,17 @@ function ckWhopPlanIdFromRow(row) {
     row.plan_id || (typeof plan === "string" ? plan : plan && plan.id) || row.membership && (row.membership.plan_id || (typeof membershipPlan === "string" ? membershipPlan : membershipPlan && membershipPlan.id)) || ""
   ).trim();
 }
+// Public marketing/checkout hold only. Legacy auth plan mapping above stays unchanged.
+const CK_PUBLIC_CHECKOUT_HOLD="/signup?membership=hold";
+function ckPublicHeldPlans(){
+  return [
+    {id:"trial-30d",name:"30 Day Free Ladder Trial",priceLabel:"Free",detail:"Full member access for one 30-day trial, with virtual Play Coins. No card, automatic charge or renewal. After expiry, choose Monthly or Lifetime to continue."},
+    {id:"monthly",name:"Monthly",priceLabel:"US$9.99 / month",detail:"Renews monthly until cancelled. Virtual Play Coins."},
+    {id:"lifetime",name:"Lifetime",priceLabel:"US$99.99 once",detail:"One payment, no renewal or expiry. Virtual Play Coins."},
+  ].map(t=>({...t,checkoutPath:CK_PUBLIC_CHECKOUT_HOLD,available:false}));
+}
 function ckMembershipOffer() {
-  const plans = ckMembershipPlans();
-  return {
-    productId: String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT,
-    checkoutPath: "/membership/checkout/monthly",
-    benefits: CK_MEMBERSHIP_BENEFITS.slice(),
-    plans
-  };
+  return {checkoutOpen:false,checkoutPath:CK_PUBLIC_CHECKOUT_HOLD,benefits:CK_MEMBERSHIP_BENEFITS.slice(),plans:ckPublicHeldPlans()};
 }
 function ckMembershipCheckoutUrl(plan) {
   const plans = ckMembershipPlans();
@@ -7772,10 +7775,10 @@ function ckMembershipGateOn() {
 }
 function ckMembershipDenied() {
   return json4(403, {
-    error: "Paid Court Kingz membership is required before you can sign in. Join the 24-Hour Free Trial, Monthly, or Yearly Season Pass on Whop first, then return here with the same email.",
+    error: "Paid Court Kingz membership is required before you can sign in. Membership checkout is temporarily on hold; existing members can sign in with their Whop account.",
     membershipRequired: true,
-    checkoutPath: "/membership/checkout/monthly",
-    plans: ckMembershipPlans().map((plan) => ({ id: plan.id, name: plan.name, checkoutPath: plan.checkoutPath, priceLabel: plan.priceLabel }))
+    checkoutPath: CK_PUBLIC_CHECKOUT_HOLD,
+    plans: ckPublicHeldPlans()
   });
 }
 function ckTestPaidEmail(email) {
@@ -8277,13 +8280,11 @@ async function servePublicPage(req, res, head) {
   }
   if (clean === "/auth/whop" || clean === "/api/auth/whop") return serveWhopOauthPage(req, res, "start");
   if (clean === "/auth/callback" || clean === "/api/auth/whop/callback") return serveWhopOauthPage(req, res, "callback");
-  if (clean === "/membership/checkout" || clean === "/membership/checkout/monthly") return redirectPublic(res, ckMembershipCheckoutUrl("monthly"));
-  if (clean === "/membership/checkout/trial-24h" || clean === "/membership/checkout/trial") return redirectPublic(res, ckMembershipCheckoutUrl("trial-24h"));
+  if (/^\/membership\/checkout(?:\/|$)/.test(clean)&&!["/membership/checkout/coins-add","/membership/checkout/coins-again"].includes(clean)) return redirectPublic(res, CK_PUBLIC_CHECKOUT_HOLD);
   if (clean === "/membership/checkout/coins-again" || clean === "/membership/checkout/coins-add") {
     const kind = clean.endsWith("add") ? "add" : "again";
     return redirectPublic(res, ckTopupOn(kind) ? "https://whop.com/checkout/" + encodeURIComponent(ckTopupPlanId(kind)) + "/" : "/settings");
   }
-  if (clean === "/membership/checkout/season") return redirectPublic(res, ckMembershipCheckoutUrl("season"));
   if (clean === "/sign-in" || clean === "/signup") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
     return serveStatic(clean === "/sign-in" ? "/sign-in.html" : "/landing.html", req, res, head);
@@ -8326,6 +8327,7 @@ async function servePublicPage(req, res, head) {
     if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
     return serveStatic("/settings.html", req, res, head);
   }
+  if (clean === "/stats/free") return redirectPublic(res, "/signup");
   if (clean === "/sitemap.xml" || clean === "/stats/free" || clean === "/nba/players" || clean.startsWith("/nba/player/")) {
     if (await serveSeoPage(clean, req, res, head)) return;
   }
@@ -8373,7 +8375,29 @@ async function serveSeoPage(clean, req, res, head) {
   const neighbours = [...players.slice(Math.max(0, idx - 4), idx), ...players.slice(idx + 1, idx + 5)];
   return send(200, "text/html; charset=utf-8", seo.renderPlayerPage(player, stats, neighbours), "public, max-age=600");
 }
+function ckPublicHoldCopy(html,kind){
+  let out=html;
+  if(kind==="home"){
+    out=out.replace(/href="\/membership\/checkout\/monthly"\s+class="ck-cta-primary"\s+data-whop-checkout="monthly"/,'href="/signup" class="ck-cta-primary"')
+      .replace("See monthly and yearly plans","See All Plans")
+      .replace("Verified Whop checkout · Plan pricing, renewal &amp; cancellation terms confirmed at checkout.","30-day no-card membership trial. Checkout temporarily on hold.");
+  }
+  if(kind==="landing"){
+    const cards=ckPublicHeldPlans().map(t=>`<article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="${t.id}"><div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">${t.name}</div><div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1">${t.priceLabel}</div><p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">${t.detail}</p><p class="membership-plan-cta" aria-disabled="true">Checkout on hold</p></article>`).join("");
+    out=out.replace(/(<div class="membership-plan-grid mt-4" data-membership-plan-row>)[\s\S]*?(?=\s*<div id="account")/,'<p role="status" class="text-sm text-slate-200 text-center">Membership checkout is temporarily unavailable while sign-in is verified. No payment is being taken.</p>$1'+cards+"</div>");
+    // Admin asked public prompt and setup copy removed before new landing assets arrive.
+    out=out.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"").replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/textarea>\s*<\/div>/g,"");
+  }
+  if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: US$9.99 / month. Lifetime: US$99.99 once. Checkout temporarily unavailable.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
+  return out.replace(/href="\/membership\/checkout(?!\/coins-)[^"]*"/g,'href="/signup?membership=hold"').replace(/data-whop-checkout="[^"]*"/g,"").replace(/Open monthly trial checkout|Open yearly season pass checkout/g,"Membership checkout on hold").replace(/Pay US\$9\.99\/mo/g,"Membership checkout on hold");
+}
 async function serveStatic(pathname, req, res, head) {
+  const publicHeldKinds={"/home.html":"home","/landing.html":"landing","/public-shell.js":"public-shell","/foundations/accounts.js":"accounts"};
+  if(publicHeldKinds[pathname]){
+    const file=path.join(ROOT,pathname),html=ckPublicHoldCopy(await readFile(file,"utf8"),publicHeldKinds[pathname]);
+    res.writeHead(200,{...SEC,"content-type":pathname.endsWith(".js")?"text/javascript; charset=utf-8":"text/html; charset=utf-8","cache-control":"no-store"});
+    return res.end(head?undefined:html);
+  }
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
   if (blockLolnbaInternals(p) || /^court-kings\/(nba-stats-server|pipeline|scorecard-server)\.mjs$/i.test(p.replace(/^\/+/, ""))) {
     res.writeHead(404, { "content-type": "text/plain", ...SEC });

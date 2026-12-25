@@ -57,7 +57,7 @@ async function startServer() {
   return { origin, cookieOf, stop };
 }
 
-function assertLanding(html) {
+function assertLanding(html,held=false) {
   assert.match(html, /EVERY COURT HAS A/);
   assert.match(html, /KING\./);
   assert.match(html, /\/brand\/ck-logo\.png/);
@@ -102,6 +102,11 @@ function assertLanding(html) {
   assert.match(html, /90% hit rate/);
   assert.doesNotMatch(html, /Unlock NBA player NFT cards/);
   assert.match(html, /Let AI Prep Your Bets While You Sleep/);
+  if(held){
+    assert.doesNotMatch(html,/Lifetime Free Stats Account/);assert.match(html,/30 Day Free Ladder Trial/);
+    assert.match(html,/US\$9\.99 \/ month/);assert.match(html,/US\$99\.99 once/);assert.match(html,/Checkout on hold/);
+    assert.doesNotMatch(html,/id="ai-bet-prep"|id="ai-bet-prompt"|US\$149|US\$19\.95/);
+  }else{
   assert.match(html, /href="\/membership\/checkout\/trial-24h"/);
   assert.match(html, /href="\/membership\/checkout\/monthly"/);
   assert.match(html, /href="\/membership\/checkout\/season"/);
@@ -115,6 +120,7 @@ function assertLanding(html) {
   assert.match(html, /7 days worth of AI Watching bets/);
   assert.doesNotMatch(html, /plan_HZ4SCbTGa16Ci/);
   assert.match(html, /id="ai-bet-prep"/);
+  }
   assert.doesNotMatch(html, /A\$79/);
   assert.doesNotMatch(html, /\$549/);
 }
@@ -126,7 +132,7 @@ test("the full page with sign-in and plans is served at /signup, and /sign-in is
       const res = await fetch(s.origin + path);
       const html = await res.text();
       assert.equal(res.status, 200, path);
-      assertLanding(html);
+      assertLanding(html,true);
       assert.match(html, /foundations\/accounts\.js/);
       assert.match(html, /id="account"/);
       assert.match(html, /Choose Your Control Mode/);
@@ -183,8 +189,8 @@ test("guests get the short home page at /, with search tags, plans and sign-in",
       const html = await res.text();
       assert.equal(res.status, 200, path);
       assert.match(html, /data-testid="home-join-cta"/, path);
-      assert.match(html, /href="\/membership\/checkout\/monthly"/);
-      assert.match(html, /href="\/signup"[^>]*data-testid="home-all-plans"/);
+      assert.match(html, /href="\/signup" class="ck-cta-primary"/);
+      assert.match(html, /href="\/signup"[^>]*data-testid="home-all-plans"/);assert.doesNotMatch(html,/href="\/stats\/free"/);
       assert.match(html, /href="\/sign-in"/);
       assert.match(html, /<title>NBA Player Prop Stats/);
       assert.match(html, /<link rel="canonical" href="https:\/\/court-kingz\.com\/"/);
