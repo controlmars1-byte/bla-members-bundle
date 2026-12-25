@@ -555,24 +555,6 @@
       filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.45));
     }
     /* Compact, public guide to existing Props icons. */
-    #prop-signal-legend { padding: 0 1rem 1.25rem; }
-    .ck-signal-legend-frame { max-width: 75rem; margin-inline: auto; padding: 1rem; border: 1px solid var(--glass-border); border-radius: 1rem; background: var(--glass-bg); color: #f5faf7; }
-    .ck-signal-legend-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .65rem 1rem; margin-block-end: .9rem; }
-    .ck-signal-legend-heading h2 { margin: 0; font-size: clamp(1.2rem, 2.4vw, 1.65rem); line-height: 1.2; font-weight: 850; }
-    .ck-signal-legend-heading p { margin: .3rem 0 0; font-size: .88rem; color: #bfd2c8; line-height: 1.45; }
-    .ck-signal-legend-heading a { display: inline-flex; align-items: center; gap: .4rem; color: #a0efcd; padding: .55rem 0; font-size: .87rem; font-weight: 750; text-underline-offset: .2em; text-decoration: underline; }
-    .ck-signal-legend-heading a:focus-visible { outline: 2px solid #8bebbb; outline-offset: 3px; border-radius: 2px; }
-    .ck-signal-legend-list { display: grid; margin: 0; padding: 0; list-style: none; gap: .5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .ck-signal-legend-list li { min-width: 0; padding: .55rem .65rem .65rem; background: #172821; border: 1px solid #2d493c; border-radius: .65rem; }
-    .ck-signal-legend-icon { display: flex; align-items: center; justify-content: center; width: 1.65rem; height: 1.65rem; margin-bottom: .3rem; border-radius: .35rem; color: #efcd80; background: #3b2e15; }
-    .ck-signal-legend-icon svg { width: 1.1rem; height: 1.1rem; }
-    .ck-signal-legend-list li:nth-child(2) .ck-signal-legend-icon { background: #352641; }
-    .ck-signal-legend-list li:nth-child(3) .ck-signal-legend-icon { color: #72eaff; background: #072333; }
-    .ck-signal-legend-list li:nth-child(4) .ck-signal-legend-icon { color: #dac6ff; background: #201538; }
-    .ck-signal-legend-list li:nth-child(5) .ck-signal-legend-icon { color: #ffda93; background: #301f0b; }
-    .ck-signal-legend-list h3 { margin: 0; font-size: .875rem; line-height: 1.25; font-weight: 800; }
-    .ck-signal-legend-list p { margin: .25rem 0 0; color: #c2d5cd; font-size: .8rem; line-height: 1.4; }
-    @media (min-width: 760px) { .ck-signal-legend-list { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 
   </style>
   <link rel="stylesheet" href="/foundations/accounts.css" />
@@ -1202,45 +1184,6 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
       </div>
     </section>
 
-
-    <section id="prop-signal-legend" aria-labelledby="prop-signal-heading">
-      <div class="ck-signal-legend-frame">
-        <div class="ck-signal-legend-heading">
-          <div>
-            <h2 id="prop-signal-heading">What the signals mean</h2>
-            <p>Use the icons on the Props board to find the type of player props you want to research.</p>
-          </div>
-          <a href="/dashboard#/?member=court-kings">Explore Props <span aria-hidden="true">→</span></a>
-        </div>
-        <ul class="ck-signal-legend-list" role="list">
-          <li>
-            <span class="ck-signal-legend-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11 2h2v2h2v2h-2v2.6l3.4 4L22 9l-2.6 9H4.6L2 9l5.6 3.6 3.4-4V6H9V4h2V2zM5 20h14v2H5v-2z"/></svg></span>
-            <h3>King Signal</h3>
-            <p>Focus on player scoring props.</p>
-          </li>
-          <li>
-            <span class="ck-signal-legend-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><g fill="#e2e8f0" stroke="#8995ab" stroke-width="1.1" stroke-linejoin="round"><path d="M3 7q3 6 5 2l4-6 4 6q2 4 5-2l-2.5 10h-13z"/><rect x="5" y="18" width="14" height="3" rx="1.5"/><circle cx="3" cy="7" r="1.6"/><circle cx="12" cy="3" r="1.6"/><circle cx="21" cy="7" r="1.6"/></g><path fill="#7c3aed" d="m12 9 2.6 3.2-2.6 3.2-2.6-3.2z"/></svg></span>
-            <h3>Queen Alt Lines</h3>
-            <p>Compare props across several stat categories.</p>
-          </li>
-          <li>
-            <span class="ck-signal-legend-icon"><svg focusable="false" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 12 19 5"/><circle cx="8" cy="15" r="1" fill="currentColor"/></svg></span>
-            <h3>Rebound Signal</h3>
-            <p>Focus on player rebound props.</p>
-          </li>
-          <li>
-            <span class="ck-signal-legend-icon"><svg focusable="false" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 22 7v10l-10 5-10-5V7L12 2Zm0 20V12L2 7m10 5 10-5" stroke-linejoin="round"/></svg></span>
-            <h3>Block Signal</h3>
-            <p>Focus on player blocked-shot props.</p>
-          </li>
-          <li>
-            <span class="ck-signal-legend-icon"><svg focusable="false" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 12V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-7a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v6l2-2c2-1 3 1 2 2l-5 7c-2 3-9 3-11-1l-4-7c-1-2 1-3 2-2l2 2Z" stroke-linejoin="round"/></svg></span>
-            <h3>Steal Signal</h3>
-            <p>Focus on player steal props.</p>
-          </li>
-        </ul>
-      </div>
-    </section>
 
     <!-- =================================================================== -->
     <!-- 4b. STAKING MODES                                                   -->
