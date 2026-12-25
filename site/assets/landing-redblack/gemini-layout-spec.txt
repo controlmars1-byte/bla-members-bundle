@@ -1,0 +1,25 @@
+Source: Gemini chat "Court Kingz Previews" https://gemini.google.com/app/4dcfddc3eb652c06
+(Batch 3 reply: manifest + handoff notes. No HTML/CSS code block was present in the chat; only the notes below.)
+
+THEME: red-and-black street-basketball graffiti aesthetic. Zero mockup crops, zero real-money/sportsbook logos, zero team/league/streaming marks, zero fabricated numbers/claims, zero baked personal details. Live main site and /sign-in untouched.
+
+BATCH 3 (carousel order)
+1 Whop Store Header    3:1 Full-Bleed JPG     ck-whop-banner-redblack-3x1.jpg   (centered safe band, no bottom text)
+2 Shared CTA Buttons   16:9 Transparent PNG   ck-ui-cta-backplate-red.png       (empty pill; live HTML text on top)
+3 Shared Footer        16:9 Transparent PNG   ck-badge-18plus-play-coins.png    (18+ • PLAY COINS ONLY)
+4 Social-Proof Row     1:1 Transparent PNG    ck-icon-member-avatar.png
+5 "All This, Low Cost" 1  1:1 PNG  ck-mini-01-ladder.png
+6 "All This, Low Cost" 2  1:1 PNG  ck-mini-02-ai-slips.png
+7 "All This, Low Cost" 3  1:1 PNG  ck-mini-03-top20.png
+8 "All This, Low Cost" 4  1:1 PNG  ck-mini-04-tv-mode.png
+9 "All This, Low Cost" 5  1:1 PNG  ck-mini-05-results.png
+10 "All This, Low Cost" 6 1:1 PNG  ck-mini-06-point-score.png
+(Mini strip alternative: reuse Boxes 1, 2, 3, 7, 8, 9 icons.)
+
+BATCH 2: ck-box-07-see-receipts, ck-box-08-big-screen-tv, ck-box-09-point-score, ck-box-10-stop-parlays-club, ck-top20-panel-01-browse, ck-top20-panel-02-copy, ck-top20-panel-03-play-coins, ck-logo-navbar-redblack (16:9), ck-hdr-climb-the-ladder (16:9), ck-hdr-copy-the-top-20 (16:9) — all .png
+BATCH 1: ck-signup-hero-redblack-16x9.jpg, ck-whop-landing-layout-redblack-9x16.jpg, ck-whop-cover-redblack-16x9.jpg, ck-top20-hero-redblack-16x9.jpg, ck-box-01-ladder.png .. ck-box-06-disciplined-pro.png
+
+HANDOFF & POST-PROCESSING NOTES (verbatim summary)
+- Formats: 25 transparent 1K PNGs; 5 full-bleed 1K JPGs (/signup hero, Copy Top 20 hero, Whop 9:16 layout, Whop 16:9 cover, Whop 3:1 banner). No .webp/zip from chat.
+- Build pass: sharp/cwebp — alpha-trim transparent PNGs with uniform 6px safe margin (keep neon glow), generate .webp plus .png/.jpg fallbacks.
+- Dynamic HTML only: CTA copy (SIGN UP FREE, JOIN ON WHOP, etc.), box labels, benefit pills, live Top 20 data as real accessible HTML/CSS over empty CTA backplate and clean hero plates.

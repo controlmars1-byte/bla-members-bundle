@@ -151,7 +151,7 @@ test("public offer lists the free month, Monthly and Lifetime, and checkout goes
       assert.equal(r.headers.get("location"),want,path);
     }
     const home=await (await fetch(s.origin+"/")).text(),landing=await(await fetch(s.origin+"/signup")).text();
-    assert.match(home,/href="\/signup" class="ck-cta-primary"/);assert.match(home,/See All Plans/);assert.doesNotMatch(home,/href="\/stats\/free"/);assert.equal((await fetch(s.origin+"/stats/free",{redirect:"manual"})).headers.get("location"),"/signup");
+    assert.match(home,/href="\/signup"[^>]*data-testid="landing-main-cta"/);assert.match(home,/SEE ALL PLANS/);assert.match(home,/href="\/join"/);assert.doesNotMatch(home,/href="\/stats\/free"/);assert.equal((await fetch(s.origin+"/stats/free",{redirect:"manual"})).headers.get("location"),"/signup");
     for(const path of ["/signup","/reset-password","/public-shell.js","/foundations/accounts.js"]){
       const html=await(await fetch(s.origin+path)).text();
       assert.doesNotMatch(html,/https:\/\/whop.com\/checkout|US\$19\.95|US\$149|Yearly Season Pass|24-Hour Free Trial|yearly season pass/i,path);
