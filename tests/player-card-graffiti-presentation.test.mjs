@@ -20,6 +20,12 @@ test('player-card presentation is CSS-only except independently approved score a
   let approvedBoard = boardJs;
   // 25 Dec: decimal odds on the Last Ten chart; the breakdown button just says Add to Slip.
   // The same opened details under the phone card.
+  // Owner request, 25 Dec 2026: the price reads "$1.91 / Alt $1.18".
+  {
+    const next = '</span>${esc(regular)} / Alt <span class="cks-sr-only">Over ${esc(r.queenAltLine.line)} price </span>';
+    assert.ok(approvedBoard.includes(next), 'alt price wording');
+    approvedBoard = approvedBoard.replace(next, () => '</span>${esc(regular)} – <span class="cks-sr-only">alternate Over ${esc(r.queenAltLine.line)} price </span>');
+  }
   // Owner request, 25 Dec 2026: on phone cards the alt line sits inside the line box.
   for (const [next, prior] of [["<b>${proOddsHtml(r, priceLabel)}</b>\n                ${rowAltLine(r)}\n              </div>\n", "<b>${proOddsHtml(r, priceLabel)}</b>\n              </div>\n              ${rowAltLine(r)}\n"]]) {
     assert.ok(approvedBoard.includes(next), 'alt line inside the line box');

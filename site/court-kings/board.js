@@ -1062,7 +1062,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   function proOddsHtml(r, regular) {
     const alt = !guestVisitor() && (state.queenSignal || proAltLinesOn()) && genuineQueenAlt(r) ? formatCardDecimalOdds(r.queenAltLine) : '';
     if (!alt) return esc(regular);
-    return `<span class="cks-sr-only">Regular line price </span>${esc(regular)} – <span class="cks-sr-only">alternate Over ${esc(r.queenAltLine.line)} price </span>${esc(alt)}`;
+    return `<span class="cks-sr-only">Regular line price </span>${esc(regular)} / Alt <span class="cks-sr-only">Over ${esc(r.queenAltLine.line)} price </span>${esc(alt)}`;
   }
 
   function setFilterFlag(key, nextVal) {
