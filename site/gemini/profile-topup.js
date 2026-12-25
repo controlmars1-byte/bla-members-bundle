@@ -7,28 +7,27 @@
   const num = (n) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
   const say = (t) => { const s = $("status"); s.textContent = t; s.hidden = !t; };
 
-  function offer(v) {
-    const form = document.createElement("form"), p = document.createElement("p");
-    p.className = "ck-profile-edit-lead";
-    p.textContent = "One payment lets you add Coins. You can add up to " + num(v.max) + " right now. Play Coins have no cash value and can't be cashed out.";
-    form.append(p);
-    if (!v.paid) {
-      const a = document.createElement("a");
-      a.className = "ck-profile-save-dp"; a.style.display = "inline-block"; a.style.textAlign = "center";
-      a.href = "/membership/checkout/coins-add"; a.textContent = "Top up with Whop";
-      form.append(a);
-      return form;
-    }
+  // One row: how many Coins on the left, a big Top up button on the right.
+  function row(v, room, noLimit) {
+    const add = v.add || {}, form = document.createElement("form"), line = document.createElement("div");
     const label = document.createElement("label"), input = document.createElement("input"), b = document.createElement("button");
-    label.className = "ck-profile-lock-field"; label.textContent = "Payment received. How many Coins?";
-    Object.assign(input, { type: "number", name: "coins", min: "100", max: String(v.max), step: "1", required: true, inputMode: "numeric" });
+    form.noValidate = true;
+    line.style.cssText = "display:flex;gap:12px;align-items:flex-end;flex-wrap:nowrap;margin-top:12px";
+    label.className = "ck-profile-lock-field"; label.style.flex = "1 1 auto"; label.style.minWidth = "0";
+    label.append(document.createTextNode(noLimit ? "How many Coins? (no limit)" : "How many Coins? (up to " + num(room) + ")"));
+    Object.assign(input, { type: "number", name: "coins", min: "100", step: "1", required: true, inputMode: "numeric", placeholder: "100" });
+    if (!noLimit) input.max = String(room);
     label.append(input);
-    b.type = "submit"; b.className = "ck-profile-save-dp"; b.textContent = "Top up Coins";
-    form.append(label, b);
+    b.type = "submit"; b.className = "ck-profile-save-dp"; b.textContent = "Top up";
+    b.style.cssText = "flex:0 0 auto;width:auto;min-width:120px;margin:0;padding:14px 28px;font-size:16px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;border-radius:14px";
+    line.append(label, b); form.append(line);
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const coins = Number(input.value);
-      if (!Number.isInteger(coins) || coins < 100 || coins > v.max) { say("Choose a whole number from 100 to " + num(v.max) + "."); return; }
+      if (!Number.isInteger(coins) || coins < 100) { say("Type how many Coins, a whole number from 100."); return; }
+      if (!noLimit && coins > room) { say(room >= 100 ? "The most you can add right now is " + num(room) + " Coins." : "You're at your plan's limit of 10,000 Coins. A yearly membership has no limit."); return; }
+      if (!add.enabled) { say("Top-ups aren't open yet. Please check back soon."); return; }
+      if (!add.paid) { window.location.href = "/membership/checkout/coins-add"; return; }
       if (!window.confirm("Add " + num(coins) + " Coins? This uses your payment.")) return;
       b.disabled = true;
       try {
@@ -46,15 +45,8 @@
     $("balance").textContent = "Your balance: " + num(v.balance) + " Coins" + (v.inPlay ? " (" + num(v.inPlay) + " in play)" : "") + ".";
     const noLimit = Number(v.maxCoins) > 10000;
     $("limit").textContent = noLimit ? "Your yearly plan has no top-up limit." : "Your plan holds up to 10,000 Coins. A yearly membership has no limit.";
-    const add = v.add;
-    const area = $("offers");
-    if (add && add.enabled && add.can) area.replaceChildren(offer(add));
-    else {
-      const p = document.createElement("p");
-      p.className = "ck-lock-note";
-      p.textContent = add && add.enabled ? "You're at your plan's Coin limit, so there's nothing to top up right now." : "Top-ups aren't open yet.";
-      area.replaceChildren(p);
-    }
+    const room = v.add && v.add.enabled ? Number(v.add.max) : Math.max(0, Math.floor(Number(v.maxCoins) - Number(v.balance || 0) - Number(v.inPlay || 0)));
+    $("offers").replaceChildren(row(v, room, noLimit));
     box.hidden = false;
   }
   async function load() {
