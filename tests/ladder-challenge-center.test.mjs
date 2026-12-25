@@ -152,7 +152,7 @@ test("official Ladder Challenge is Level 7 with last 3 Ai_Tiffany props and pend
     assert.equal(official.lastThreeProps[0].outcome, "PENDING");
     assert.equal(official.lastThreeProps[0].day, 7);
     assert.equal(official.lastThreeProps[0].legs.length, 0);
-    assert.equal(official.minCombinedOdds, 1.5);
+    assert.equal(official.minCombinedOdds, 1.35);
     assert.equal(official.lastThreeProps.length, 4);
     assert.deepEqual(official.lastThreeProps.map((card) => card.day), [7, 6, 5, 4]);
     assert.ok(official.lastThreeProps.slice(1).every((card) => card.outcome === "HIT" && card.result === "HIT"));

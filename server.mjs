@@ -3994,7 +3994,7 @@ function ckStartCoinsOf(value) {
   const n = Number(value);
   return n === 50 || n === 100 || n === 150 || n === 200 ? n : 0; // 150 only for runs that started before 25 Dec 2026
 }
-var CK_MIN_LADDER_ODDS = 1.5;
+var CK_MIN_LADDER_ODDS = 1.35;
 function ckCombinedOdds(legs, fallback) {
   const published = Number(fallback);
   if (Number.isFinite(published) && published > 1) return Math.round(published * 100) / 100;
@@ -4003,7 +4003,7 @@ function ckCombinedOdds(legs, fallback) {
   return Math.round(prices.reduce((prod, n) => prod * n, 1) * 100) / 100;
 }
 function ckMinLadderOddsError(odds) {
-  if (!(Number(odds) >= CK_MIN_LADDER_ODDS)) return "Ladder Challenge bets need minimum combined odds of $1.50.";
+  if (!(Number(odds) >= CK_MIN_LADDER_ODDS)) return "Ladder Challenge bets need minimum combined odds of $1.35.";
   return null;
 }
 function ckFollowStakePctOf(value) {
@@ -5069,7 +5069,7 @@ async function handleBotApi(req, route, m, user, kv2, now) {
     days: official.days,
     twoLegParlay: parlayCard && Array.isArray(parlayCard.legs) && parlayCard.legs.length === 2 ? parlayCard : null,
     pendingBet: parlayCard,
-    minCombinedOdds: official.minCombinedOdds || 1.5,
+    minCombinedOdds: official.minCombinedOdds || 1.35,
     startedFromLevel: 1,
     nftPrizeEligible: true,
     nftPrizeNote: official.nftPrizeNote,

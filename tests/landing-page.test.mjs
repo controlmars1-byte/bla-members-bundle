@@ -330,7 +330,7 @@ test("landing hero subtitle uses the Crown Rating copy", () => {
   assert.match(subtitle[1], /<strong class="text-emerald-300">Crown Rating<\/strong>/);
 });
 
-test("landing 10-level Ladder Challenge preview uses a 100-coin start, $1.50 min odds, 10,000+ Level 10 target, with the NFT presentation paused", () => {
+test("landing 10-level Ladder Challenge preview uses a 100-coin start, $1.35 min odds, 10,000+ Level 10 target, with the NFT presentation paused", () => {
   const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   const preview = html.match(/<section id="ladder-preview"[\s\S]*?<\/section>/);
   assert.ok(preview, "ladder preview section");
@@ -339,7 +339,7 @@ test("landing 10-level Ladder Challenge preview uses a 100-coin start, $1.50 min
   assert.match(section, /10-Level Ladder Challenge Preview/);
   assert.match(section, /100 Coins/);
   assert.match(section, /Compound past 10,000\+ Coins by Level 10/);
-  assert.match(section, /Minimum \$1\.50 odds every level/);
+  assert.match(section, /Minimum \$1\.35 odds every level/);
   assert.match(section, /1-leg single or 2-leg combined altered-lines parlay max/);
   assert.doesNotMatch(section, /NFT Card unlocked at every level|id="preview-reward"/);
   assert.match(section, /Join Climb/);
@@ -359,7 +359,7 @@ test("landing 10-level Ladder Challenge preview uses a 100-coin start, $1.50 min
   assert.doesNotMatch(html, /Golden basketball aura, vertical light beam/);
 
   assert.match(html, /const START_COINS = 100;/);
-  assert.match(html, /const MIN_ODDS = 1\.5;/);
+  assert.match(html, /const MIN_ODDS = 1\.35;/);
   assert.match(html, /\{ level: 1, odds: 1\.50/);
   assert.match(html, /\{ level: 10, odds: 1\.75/);
   assert.match(html, /reward: 'NFT Card'/);
@@ -374,9 +374,9 @@ test("landing 10-level Ladder Challenge preview uses a 100-coin start, $1.50 min
   assert.equal(odds.length, 10);
   assert.deepEqual(odds.map((row) => row.level), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   for (const row of odds) {
-    assert.ok(row.odds >= 1.5, `Level ${row.level} odds ${row.odds} must be at least $1.50`);
+    assert.ok(row.odds >= 1.35, `Level ${row.level} odds ${row.odds} must be at least $1.35`);
   }
-  assert.ok(odds.some((row) => row.odds === 1.5), "early levels can sit at the $1.50 minimum");
+  assert.ok(odds.some((row) => row.odds === 1.5), "early levels target $1.50");
   assert.ok(odds.some((row) => row.odds > 1.5), "key climb levels use higher target odds");
 
   const r2 = (n) => Math.round(n * 100) / 100;
@@ -564,7 +564,7 @@ test("landing AI bet-prep section explains Grok, ChatGPT, Dot, and Claude, with 
   assert.match(prompt, /build those bets into my bet slip with stakes calculated and ready\. Never click Place Bet/);
   assert.match(prompt, /Send me an alert notification right away so I only have to review and accept\/place the bet/);
   assert.match(prompt, /Light \(Conservative\) 2%–4% bankroll formula/);
-  assert.match(prompt, /1-leg single or 2-leg combined altered-lines parlay max, minimum combined odds of \$1\.50/);
+  assert.match(prompt, /1-leg single or 2-leg combined altered-lines parlay max, minimum combined odds of \$1\.35/);
   assert.match(prompt, /Stop before placing the bet\. Show me the full slip so I can review and confirm it myself/);
   assert.match(prompt, /Never place, submit, or confirm a bet for me/);
   assert.match(js, /data-copy-prompt/);

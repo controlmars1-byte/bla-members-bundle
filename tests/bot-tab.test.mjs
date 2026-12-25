@@ -153,11 +153,11 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.equal(api.tiffany.pendingPicks.length, 1);
     assert.equal(api.tiffany.pendingPicks[0].outcome, "PENDING");
     assert.equal(api.tiffany.twoLegParlay, null);
-    assert.equal(api.tiffany.minCombinedOdds, 1.5);
+    assert.equal(api.tiffany.minCombinedOdds, 1.35);
     assert.doesNotMatch(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /Slips are prepared for review|follow-banner|data-min-odds-rule/);
     assert.match(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /It never places a pick or uses your Coins/);
-    assert.match(readFileSync(join(ROOT, "site/settings.html"), "utf8"), /combined odds of \$1\.50 or more/);
-    assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /minimum combined odds of \$1\.50/);
+    assert.match(readFileSync(join(ROOT, "site/settings.html"), "utf8"), /combined odds of \$1\.35 or more/);
+    assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /minimum combined odds of \$1\.35/);
     assert.ok(api.tiffany.resultedBets.length >= 4);
     assert.equal(api.tiffany.resultedBets[0].outcome, "HIT");
     assert.equal(api.tiffany.resultedBets[2].outcome, "HIT");
@@ -434,7 +434,7 @@ test("Follow Bet records joinedAtLevel and prizeEligible, including mid-ladder j
   }
 });
 
-test("Ladder Challenge submissions reject combined odds under $1.50", async () => {
+test("Ladder Challenge submissions reject combined odds under $1.35", async () => {
   const s = await startServer();
   try {
     const user = await signup(s.origin, "minodds@example.com", "Min Odds", 2);
@@ -446,10 +446,10 @@ test("Ladder Challenge submissions reject combined odds under $1.50", async () =
     const under = await fetch(s.origin + "/api/ladder/personal", {
       method: "POST",
       headers: { cookie: user.cookie, origin: s.origin, "content-type": "application/json" },
-      body: JSON.stringify({ action: "record", result: "WON", odds: 1.49 }),
+      body: JSON.stringify({ action: "record", result: "WON", odds: 1.34 }),
     });
     assert.equal(under.status, 400);
-    assert.match((await under.json()).error, /minimum combined odds of \$1\.50/);
+    assert.match((await under.json()).error, /minimum combined odds of \$1\.35/);
 
     const shortParlay = await fetch(s.origin + "/api/ladder/personal", {
       method: "POST",
@@ -457,7 +457,7 @@ test("Ladder Challenge submissions reject combined odds under $1.50", async () =
       body: JSON.stringify({
         action: "picks",
         picks: [
-          { player: "Moussa Diabate", market: "Rebounds", line: "8+", odds: 1.09 },
+          { player: "Moussa Diabate", market: "Rebounds", line: "8+", odds: 1.05 },
           { player: "Naz Reid", market: "Rebounds", line: "6+", odds: 1.26 },
         ],
       }),
@@ -484,11 +484,11 @@ test("Ladder Challenge submissions reject combined odds under $1.50", async () =
         ladderPath: "personal",
         unitMode: "single",
         ladderPct: 1,
-        single: { player: "EXAMPLE Guard", market: "PTS", line: "20.5", odds: 1.4 },
+        single: { player: "EXAMPLE Guard", market: "PTS", line: "20.5", odds: 1.3 },
       }),
     });
     assert.equal(botUnder.status, 400);
-    assert.match((await botUnder.json()).error, /minimum combined odds of \$1\.50/);
+    assert.match((await botUnder.json()).error, /minimum combined odds of \$1\.35/);
 
     const botOk = await fetch(s.origin + "/api/bot-hub", {
       method: "POST",

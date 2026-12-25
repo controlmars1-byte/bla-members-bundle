@@ -696,7 +696,7 @@
                   <span class="text-[10px] font-extrabold uppercase tracking-widest text-white">Interactive 3D Arena</span>
                 </div>
                 <div class="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-amber-400/30 text-[10px] font-bold text-amber-300">
-                  $1.50 min odds
+                  $1.35 min odds
                 </div>
               </div>
 
@@ -927,7 +927,7 @@ STAKING
 Use my chosen stake. If I have not chosen a stake, follow the Light (Conservative) 2%–4% bankroll formula unless I tell you otherwise. Never raise the stake on your own.
 
 LADDER CHALLENGE
-If the pick is for the Ladder Challenge: one pick a day, 1-leg single or 2-leg combined altered-lines parlay max, minimum combined odds of $1.50. Virtual coins have no cash value.
+If the pick is for the Ladder Challenge: one pick a day, 1-leg single or 2-leg combined altered-lines parlay max, minimum combined odds of $1.35. Virtual coins have no cash value.
 
 MANUAL CONFIRMATION
 Stop before placing the bet. Show me the full slip so I can review and confirm it myself. Never place, submit, or confirm a bet for me.</textarea>
@@ -1008,7 +1008,7 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
             </div>
             <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-3">
               <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Odds Rule</div>
-              <div class="text-sm sm:text-base font-black text-emerald-300 mt-0.5">Minimum $1.50 odds every level</div>
+              <div class="text-sm sm:text-base font-black text-emerald-300 mt-0.5">Minimum $1.35 odds every level</div>
               <div class="text-[11px] text-slate-400 mt-1">1-leg single or 2-leg combined altered-lines parlay max.</div>
             </div>
           </div>
@@ -1030,7 +1030,7 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
                   Level 1 Rollover
                 </div>
                 <div id="preview-effect-desc" class="text-xs text-slate-300 mt-0.5">
-                  Base level at the $1.50 minimum. Roll the full pot into the next climb.
+                  Base level. Roll the full pot into the next climb.
                 </div>
               </div>
             </div>
@@ -1039,7 +1039,7 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
               <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3 min-w-0">
                 <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Min / Target Odds</div>
                 <div id="preview-odds" class="text-lg sm:text-xl font-black text-emerald-gradient tabular-nums mt-0.5">$1.50</div>
-                <div id="preview-odds-note" class="text-[10px] text-slate-400 mt-1">Minimum $1.50</div>
+                <div id="preview-odds-note" class="text-[10px] text-slate-400 mt-1">Minimum $1.35</div>
               </div>
               <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3 min-w-0">
                 <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Rollover Pot</div>
@@ -1548,15 +1548,15 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
 
     // -----------------------------------------------------------------------
     // A. INTERACTIVE 10-LEVEL ROCKET LADDER PREVIEW
-    // 100-coin start compounding to 10,000+ coins. Min odds $1.50 every level.
+    // 100-coin start compounding to 10,000+ coins. Min odds $1.35 every level.
     // -----------------------------------------------------------------------
     const START_COINS = 100;
-    const MIN_ODDS = 1.5;
+    const MIN_ODDS = 1.35;
     const LEVELS = [
-      { level: 1, odds: 1.50, climb: false, icon: '🚀', desc: 'Base level at the $1.50 minimum. Roll the full pot into the next climb.' },
-      { level: 2, odds: 1.50, climb: false, icon: '🚀', desc: 'Stay on the $1.50 floor and keep the 100-coin rollover compounding.' },
-      { level: 3, odds: 1.52, climb: true, icon: '🔥', desc: 'Target odds above $1.50 keep the 10-level path on pace for 10,000+ coins.' },
-      { level: 4, odds: 1.55, climb: true, icon: '🔥', desc: 'Target odds above $1.50 keep the 10-level path on pace for 10,000+ coins.' },
+      { level: 1, odds: 1.50, climb: false, icon: '🚀', desc: 'Base level. Roll the full pot into the next climb.' },
+      { level: 2, odds: 1.50, climb: false, icon: '🚀', desc: 'Stay steady and keep the 100-coin rollover compounding.' },
+      { level: 3, odds: 1.52, climb: true, icon: '🔥', desc: 'Target odds above $1.35 keep the 10-level path on pace for 10,000+ coins.' },
+      { level: 4, odds: 1.55, climb: true, icon: '🔥', desc: 'Target odds above $1.35 keep the 10-level path on pace for 10,000+ coins.' },
       { level: 5, odds: 1.60, climb: true, icon: '⭐', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
       { level: 6, odds: 1.62, climb: true, icon: '⭐', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
       { level: 7, odds: 1.65, climb: true, icon: '💫', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
@@ -1627,8 +1627,8 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
       previewEffectDesc.textContent = t.desc;
       previewOdds.textContent = formatOdds(t.odds);
       previewOddsNote.textContent = t.odds > MIN_ODDS
-        ? 'Target above $1.50 to stay on pace for 10,000+ coins'
-        : 'Minimum $1.50 odds';
+        ? 'Target above $1.35 to stay on pace for 10,000+ coins'
+        : 'Minimum $1.35 odds';
       previewPot.textContent = `${formatCoins(t.pot)} coins`;
       if (previewReward) previewReward.textContent = t.reward;
     }
