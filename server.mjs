@@ -7861,8 +7861,7 @@ async function handleJoinStart(req, cfg, nowSec) {
       if (ckTrialMap()[ckTrialEmailKey(email)]) return json4(409, { error: "That email has already used its free month. Sign in with Whop to continue as a paid member." });
     }
   }
-  if (!emailJoin && process.env.CK_SIGNUP_CHALLENGE !== "off" && !ckChallengeOk(b, cfg, nowSec)) return json4(400, { error: "Please answer the quick check to show you're not a bot.", challenge: true });
-  if (emailJoin && process.env.CK_SIGNUP_CHALLENGE !== "off" && !ckChallengeOk(b, cfg, nowSec)) return json4(400, { error: "Please answer the quick check to show you're not a bot.", challenge: true });
+  // No quick check here: the emailed code proves the inbox (limits per IP and per email still apply).
   const displayName = ckNormDisplay(b && (b.displayName || b.name)) || (email.split("@")[0].replace(/[^A-Za-z0-9 _.-]/g, "").slice(0, 24) || "Member");
   const stay = !(b && b.stay === false);
   const code = String(blaRandInt(0, 1000000)).padStart(6, "0");

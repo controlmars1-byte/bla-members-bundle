@@ -85,7 +85,7 @@ async function ask(origin) {
   return { ticket: j.ticket, sum: Number(m[1]) + Number(m[2]) };
 }
 
-test("/join is email-only and keeps Play Coins copy, bot check, honeypot, and Stay signed in", async () => {
+test("/join is email-only and keeps Play Coins copy, no quick-check box, honeypot, and Stay signed in", async () => {
   const s = await startServer();
   try {
     const html = await (await fetch(s.origin + "/join")).text();
@@ -95,6 +95,7 @@ test("/join is email-only and keeps Play Coins copy, bot check, honeypot, and St
     assert.doesNotMatch(html, /id="js-pass"/);
     assert.match(html, /Stay signed in/);
     assert.match(html, /name="website"/);
+    assert.doesNotMatch(html, /Quick check|js-check/);
     assert.match(html, /Play Coins only, no cash value/);
     assert.doesNotMatch(html, /guaranteed|sure win|proven/i);
     const signIn = await (await fetch(s.origin + "/sign-in")).text();
@@ -105,16 +106,15 @@ test("/join is email-only and keeps Play Coins copy, bot check, honeypot, and St
   }
 });
 
-test("email-only join needs the bot check, sends a hashed inbox code, and creates the account only after verification", async () => {
+test("email-only join needs no quick check, sends a hashed inbox code, and creates the account only after verification", async () => {
   const s = await startServer();
   try {
-    const startBare = await s.api("/api/auth/join/start", "POST", { email: "join.one@example.com" });
-    assert.equal(startBare.status, 400);
+    // No quick check on /join: the emailed code is the proof.
     const c1 = await ask(s.origin);
     const trap = await s.api("/api/auth/join/start", "POST", { email: "join.one@example.com", challengeTicket: c1.ticket, challengeAnswer: String(c1.sum), website: "http://spam.example" });
     assert.equal(trap.status, 400);
     const c2 = await ask(s.origin);
-    const started = await s.api("/api/auth/join/start", "POST", { email: "Join.One@example.com", displayName: "Join One", stay: false, challengeTicket: c2.ticket, challengeAnswer: String(c2.sum) });
+    const started = await s.api("/api/auth/join/start", "POST", { email: "Join.One@example.com", displayName: "Join One", stay: false });
     assert.equal(started.status, 200, JSON.stringify(started.json));
     assert.equal(started.json.pending, true);
     assert.equal((await fetch(s.origin + "/api/session")).status, 401);

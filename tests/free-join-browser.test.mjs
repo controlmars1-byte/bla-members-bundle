@@ -65,9 +65,8 @@ test("browser: Start free, no card -> /join email form -> inbox code -> signed i
     assert.equal(await page.locator("input[type=email]").count(), 1);
     assert.equal(await page.locator("input[type=password]").count(), 0, "join is email-only");
     await page.fill("#js-email", "smoke.test@example.com");
-    const answer = async (pg) => { await pg.waitForFunction(() => /\d+ \+ \d+/.test(document.querySelector("[data-check-label]").textContent)); const m = /(\d+) \+ (\d+)/.exec(await pg.locator("[data-check-label]").innerText()); await pg.fill("#js-check", String(Number(m[1]) + Number(m[2]))); };
     assert.equal(await page.locator("#js-stay").isChecked(), true, "Stay signed in is ticked by default");
-    await answer(page);
+    assert.equal(await page.locator("#js-check").count(), 0, "no quick-check box");
     await page.click("button[type=submit]");
     await page.waitForSelector("[data-testid=free-join-code-form]:not([hidden])");
     const inbox = await (await fetch(s.origin + "/api/auth/join/test-inbox")).json();
@@ -81,7 +80,6 @@ test("browser: Start free, no card -> /join email form -> inbox code -> signed i
     const other = await (await browser.newContext()).newPage();
     await other.goto(s.origin + "/join");
     await other.fill("#js-email", "Smoke.Test+again@example.com");
-    await other.waitForFunction(() => /\d+ \+ \d+/.test(document.querySelector("[data-check-label]").textContent)); const mm = /(\d+) \+ (\d+)/.exec(await other.locator("[data-check-label]").innerText()); await other.fill("#js-check", String(Number(mm[1]) + Number(mm[2])));
     await other.click("button[type=submit]");
     await other.waitForFunction(() => /already used its free month/.test(document.querySelector("[data-si-msg]").textContent));
   } finally {
