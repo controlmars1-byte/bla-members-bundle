@@ -78,7 +78,7 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     assert.match(accountsJs, /90% hit rate/);
     assert.doesNotMatch(accountsJs, /Unlock NBA player NFT cards/);
     assert.match(accountsJs, /Let AI Prep Your Bets While You Sleep/);
-    assert.match(accountsJs,/\/signup\?membership=hold/);assert.doesNotMatch(accountsJs,/\/membership\/checkout\/monthly|\/membership\/checkout\/season/);
+    assert.doesNotMatch(accountsJs,/membership=hold/);assert.match(accountsJs,/\/membership\/checkout\/monthly/);
     assert.match(accountsJs, /After you join, sign in with Whop/);
     assert.doesNotMatch(accountsJs, /ck-acc-plans/);
     assert.doesNotMatch(accountsJs, /data-membership-plan=/);

@@ -104,7 +104,7 @@ function assertLanding(html,held=false) {
   assert.match(html, /Let AI Prep Your Bets While You Sleep/);
   if(held){
     assert.doesNotMatch(html,/Lifetime Free Stats Account/);assert.match(html,/30 Day Free Ladder Trial/);
-    assert.match(html,/US\$9\.99 \/ month/);assert.match(html,/US\$99\.99 once/);assert.match(html,/Checkout on hold/);
+    assert.match(html,/US\$9\.99 \/ month/);assert.match(html,/US\$99\.99 once/);assert.match(html,/Pay on Whop/);
     assert.doesNotMatch(html,/id="ai-bet-prep"|id="ai-bet-prompt"|US\$149|US\$19\.95/);
   }else{
   assert.match(html, /href="\/membership\/checkout\/trial-24h"/);
