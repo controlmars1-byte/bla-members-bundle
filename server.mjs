@@ -7007,6 +7007,31 @@ function sameOrigin(req, cfg) {
   }
   return allowed.has(origin) || sameHostRequest(req, origin);
 }
+// Bot check for the free month. Made here, no outside service and no keys: a small sum whose answer is sealed in a
+// signed ticket that runs out in 10 minutes and works once per answer.
+var ckChallengeUsed = new Map();
+function ckChallengeSeal(a, b, exp, secret) {
+  return blaHmac("sha256", secret).update("signup-challenge." + a + "." + b + "." + exp).digest("base64url");
+}
+async function handleSignupChallenge(req, cfg, nowSec) {
+  if (req.method !== "GET") return json4(405, { error: "GET only" });
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32) return json4(503, { error: "Sign-in is not configured." });
+  const a = blaRandInt(3, 10), b = blaRandInt(3, 10), exp = nowSec + 600;
+  return json4(200, { question: `What is ${a} + ${b}?`, ticket: `${a}.${b}.${exp}.${ckChallengeSeal(a, b, exp, cfg.sessionSecret)}` });
+}
+function ckChallengeOk(b, cfg, nowSec) {
+  const parts = String(b && b.challengeTicket || "").split(".");
+  if (parts.length !== 4) return false;
+  const [a, c, exp, seal] = parts;
+  if (!(Number(exp) > nowSec) || !/^\d+$/.test(a) || !/^\d+$/.test(c)) return false;
+  const want = ckChallengeSeal(a, c, exp, cfg.sessionSecret);
+  if (seal.length !== want.length || !timingSafeEqual(Buffer.from(seal), Buffer.from(want))) return false;
+  if (Number(String(b.challengeAnswer || "").trim()) !== Number(a) + Number(c)) return false;
+  for (const [k, e] of ckChallengeUsed) if (e < nowSec) ckChallengeUsed.delete(k);
+  if (ckChallengeUsed.has(seal)) return false;
+  ckChallengeUsed.set(seal, Number(exp));
+  return true;
+}
 async function handleSignup(req, cfg, nowSec) {
   if (req.method !== "POST") return json4(405, { error: "POST only" });
   if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
@@ -7034,6 +7059,8 @@ async function handleSignup(req, cfg, nowSec) {
     if (!await ckHasPaidMembership({ email, role: ckRoleFor(email, username) }, { skipTrial: true })) {
       if (!ckFreeTrialOn()) return ckMembershipDenied();
       if (ckTrialMap()[ckTrialEmailKey(email)]) return json4(409, { error: "That email has already used its free month. Sign in with Whop to continue as a paid member." });
+      if (process.env.CK_SIGNUP_CHALLENGE !== "off" && !ckChallengeOk(b, cfg, nowSec)) return json4(400, { error: "Please answer the quick check to show you're not a bot.", challenge: true });
+      if (b && typeof b.website === "string" && b.website.trim()) return json4(400, { error: "Something went wrong. Please try again." });
       trialEndsAt = Date.now() + CK_TRIAL_DAYS * 24 * 3600 * 1000;
     }
   }
@@ -7058,7 +7085,7 @@ async function handleSignup(req, cfg, nowSec) {
     });
   } catch (e) {}
   clear(ip);
-  const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
+  const ttl = b && b.stay === false ? 12 * 3600 : cfg.sessionTtlSec ?? DEFAULT_TTL;
   const pub = ckPublicUser(user);
   const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
   return json4(201, { ok: true, user: pub, roles: pub.roles }, setCookie(token, ttl, req));
@@ -7664,6 +7691,7 @@ async function authRoute(req, route, cfg, f, nowSec) {
     if (s2) await ckDropSession(s2.sid);
     return json4(200, { ok: true }, clearCookie(req));
   }
+  if (route === "auth/challenge") return handleSignupChallenge(req, cfg, nowSec);
   if (route === "auth/signup") return handleSignup(req, cfg, nowSec);
   if (route === "auth/login") return handleLogin(req, cfg, nowSec);
   if (route === "auth/test-login") return handleTestLogin(req, cfg, nowSec);
@@ -7774,7 +7802,7 @@ function ckWhopPlanIdFromRow(row) {
 const CK_PUBLIC_CHECKOUT_HOLD="/signup";
 function ckPublicHeldPlans(){
   return [
-    {id:"trial-30d",name:"30 Day Free Ladder Trial",priceLabel:"Free",detail:"Full member access for one 30-day trial, with virtual Play Coins. Sign up on the website with email + password: no card, no automatic charge. (On Whop the free month asks for a card.) To keep your account after the month, pay on Whop with the same email.",checkoutPath:"/signup",altPath:"/membership/checkout/trial-24h"},
+    {id:"trial-30d",name:"30 Day Free Ladder Trial",priceLabel:"Free",detail:"Full member access for one 30-day trial, with virtual Play Coins. Sign up on the website with email + password: no card, no automatic charge. (On Whop the free month asks for a card.) To keep your account after the month, pay on Whop with the same email.",checkoutPath:"/join",altPath:"/membership/checkout/trial-24h"},
     {id:"monthly",name:"Monthly",priceLabel:"US$9.99 / month",detail:"Renews monthly until cancelled. Virtual Play Coins. Pay on Whop with the same email as your account to keep it.",checkoutPath:"/membership/checkout/monthly"},
     {id:"lifetime",name:"Lifetime",priceLabel:"US$99.99 once",detail:"One payment, no renewal or expiry. Virtual Play Coins. Pay on Whop with the same email as your account to keep it.",checkoutPath:"/membership/checkout/lifetime"},
   ].map(t=>({...t,available:true}));
@@ -8353,6 +8381,10 @@ async function servePublicPage(req, res, head) {
   if (clean === "/membership/checkout/coins-again" || clean === "/membership/checkout/coins-add") {
     const kind = clean.endsWith("add") ? "add" : "again";
     return redirectPublic(res, ckTopupOn(kind) ? "https://whop.com/checkout/" + encodeURIComponent(ckTopupPlanId(kind)) + "/" : "/settings");
+  }
+  if (clean === "/join") {
+    if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
+    return serveStatic("/join.html", req, res, head);
   }
   if (clean === "/sign-in" || clean === "/signup") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");

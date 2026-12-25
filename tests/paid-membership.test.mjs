@@ -144,7 +144,7 @@ test("public offer lists the free month, Monthly and Lifetime, and checkout goes
     assert.equal(offer.status,200);assert.equal(json.checkoutOpen,true);
     assert.deepEqual(json.plans.map(p=>p.id),["trial-30d","monthly","lifetime"]);
     assert.deepEqual(json.plans.map(p=>p.priceLabel),["Free","US$9.99 / month","US$99.99 once"]);
-    assert.deepEqual(json.plans.map(p=>p.checkoutPath),["/signup","/membership/checkout/monthly","/membership/checkout/lifetime"]);assert.ok(json.plans.every(p=>p.checkoutUrl===undefined&&p.available));
+    assert.deepEqual(json.plans.map(p=>p.checkoutPath),["/join","/membership/checkout/monthly","/membership/checkout/lifetime"]);assert.ok(json.plans.every(p=>p.checkoutUrl===undefined&&p.available));
     for(const path of ["/membership/checkout","/membership/checkout/monthly","/membership/checkout/season","/membership/checkout/trial","/membership/checkout/trial-24h","/membership/checkout/trial-30d","/membership/checkout/free-stats","/membership/checkout/lifetime"]){
       const r=await fetch(s.origin+path,{redirect:"manual"});assert.equal(r.status,302);
       const want=path.endsWith("free-stats")?"/signup":/trial|free/.test(path)?"https://whop.com/checkout/plan_uuDafwEap311V/":/season|lifetime/.test(path)?"https://whop.com/checkout/plan_mf4OfqPB3FNgB/":"https://whop.com/checkout/plan_prd0NULF05CV0/";

@@ -313,7 +313,7 @@ test("Whop verification accepts active memberships from all three live plans and
 });
 
 test("free month: sign up with an email, one 30-day trial per email (aliases included), then a paused account", async () => {
-  const s = await startServer();
+  const s = await startServer({ CK_SIGNUP_CHALLENGE: "off" });
   const post = (path, body, cookie) => fetch(s.origin + path, {
     method: "POST",
     headers: { origin: s.origin, "content-type": "application/json", ...(cookie ? { cookie } : {}) },
@@ -340,7 +340,7 @@ test("free month: sign up with an email, one 30-day trial per email (aliases inc
 });
 
 test("free month ends, and a stranger can't turn someone else's paid email into their account", async () => {
-  const s = await startServer({ CK_TRIAL_DAYS: "0.00003" });
+  const s = await startServer({ CK_TRIAL_DAYS: "0.00003", CK_SIGNUP_CHALLENGE: "off" });
   const post = (path, body) => fetch(s.origin + path, { method: "POST", headers: { origin: s.origin, "content-type": "application/json" }, body: JSON.stringify(body) });
   try {
     const made = await post("/api/auth/signup", { email: "victim@example.com", username: "squatter", displayName: "Squatter", password: "squatter-pass-1" });
@@ -353,6 +353,28 @@ test("free month ends, and a stranger can't turn someone else's paid email into 
     assert.equal(paid.status, 200);
     const still = await post("/api/auth/login", { login: "squatter", password: "squatter-pass-1" });
     assert.ok([401, 403].includes(still.status), "an email nobody checked can't inherit a paid membership: " + still.status);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("free month needs the bot check: no answer or a wrong answer is refused, the right answer works once, a filled trap field is refused", async () => {
+  const s = await startServer();
+  const post = (body) => fetch(s.origin + "/api/auth/signup", { method: "POST", headers: { origin: s.origin, "content-type": "application/json" }, body: JSON.stringify(body) });
+  const ask = async () => { const j = await (await fetch(s.origin + "/api/auth/challenge")).json(); const m = /(\d+) \+ (\d+)/.exec(j.question); return { ticket: j.ticket, sum: Number(m[1]) + Number(m[2]) }; };
+  try {
+    const base = { email: "bot.check@example.com", displayName: "Bot", password: "correct-horse" };
+    assert.equal((await post(base)).status, 400, "no check at all");
+    const c1 = await ask();
+    assert.equal((await post({ ...base, challengeTicket: c1.ticket, challengeAnswer: String(c1.sum + 1) })).status, 400, "wrong answer");
+    const c2 = await ask();
+    assert.equal((await post({ ...base, challengeTicket: c2.ticket, challengeAnswer: String(c2.sum), website: "http://spam.example" })).status, 400, "trap field filled");
+    const c3 = await ask();
+    const ok = await post({ ...base, challengeTicket: c3.ticket, challengeAnswer: String(c3.sum), stay: false });
+    assert.equal(ok.status, 201, await ok.clone().text());
+    assert.match(ok.headers.getSetCookie().join(";"), /Max-Age=43200/, "unticked stay-signed-in = 12 hours");
+    const again = await post({ ...base, email: "bot.check2@example.com", challengeTicket: c3.ticket, challengeAnswer: String(c3.sum) });
+    assert.equal(again.status, 400, "a ticket can't be used twice");
   } finally {
     await s.stop();
   }
