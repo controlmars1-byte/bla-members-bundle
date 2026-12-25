@@ -136,24 +136,24 @@ test("landing and sign-in source keep paid membership benefits and all three Who
   assertNoOldPrices(server, "server.mjs");
 });
 
-test("public offer lists four approved plans but all signup routes hold locally", async () => {
+test("public offer lists three approved plans but all signup routes hold locally", async () => {
   const s = await startServer();
   try {
     const offer=await fetch(s.origin+"/api/membership"), json=await offer.json();
     assert.equal(offer.status,200);assert.equal(json.checkoutOpen,false);
-    assert.deepEqual(json.plans.map(p=>p.id),["free-stats","trial-30d","monthly","lifetime"]);
-    assert.deepEqual(json.plans.map(p=>p.priceLabel),["Free","Free","US$9.99 / month","US$99.99 once"]);
+    assert.deepEqual(json.plans.map(p=>p.id),["trial-30d","monthly","lifetime"]);
+    assert.deepEqual(json.plans.map(p=>p.priceLabel),["Free","US$9.99 / month","US$99.99 once"]);
     assert.ok(json.plans.every(p=>p.checkoutUrl===undefined&&p.checkoutPath==="/signup?membership=hold"&&!p.available));
     for(const path of ["/membership/checkout","/membership/checkout/monthly","/membership/checkout/season","/membership/checkout/trial","/membership/checkout/trial-24h","/membership/checkout/trial-30d","/membership/checkout/free-stats","/membership/checkout/lifetime"]){
       const r=await fetch(s.origin+path,{redirect:"manual"});assert.equal(r.status,302);assert.equal(r.headers.get("location"),"/signup?membership=hold");
     }
     const home=await (await fetch(s.origin+"/")).text(),landing=await(await fetch(s.origin+"/signup")).text();
-    assert.match(home,/href="\/signup" class="ck-cta-primary"/);assert.match(home,/See All Plans/);assert.match(home,/href="\/stats\/free"/);
+    assert.match(home,/href="\/signup" class="ck-cta-primary"/);assert.match(home,/See All Plans/);assert.doesNotMatch(home,/href="\/stats\/free"/);assert.equal((await fetch(s.origin+"/stats/free",{redirect:"manual"})).headers.get("location"),"/signup");
     for(const path of ["/signup","/reset-password","/public-shell.js","/foundations/accounts.js"]){
       const html=await(await fetch(s.origin+path)).text();
       assert.doesNotMatch(html,/https:\/\/whop.com\/checkout|US\$19\.95|US\$149|Yearly Season Pass|24-Hour Free Trial|yearly season pass/i,path);
     }
-    assert.match(landing,/Lifetime Free Stats Account/);assert.match(landing,/30 Day Free Ladder Trial/);assert.match(landing,/US\$99\.99 once/);assert.match(landing,/Checkout on hold/);assert.match(landing,/href="\/stats\/free"/);assert.doesNotMatch(landing,/id="ai-bet-prep"|id="ai-bet-prompt"/);
+    assert.doesNotMatch(landing,/Lifetime Free Stats Account/);assert.match(landing,/30 Day Free Ladder Trial/);assert.match(landing,/US\$99\.99 once/);assert.match(landing,/Checkout on hold/);assert.doesNotMatch(landing,/href="\/stats\/free"/);assert.match(landing,/one 30-day trial/);assert.doesNotMatch(landing,/id="ai-bet-prep"|id="ai-bet-prompt"/);
     const signIn=await(await fetch(s.origin+"/sign-in")).text();assert.match(signIn,/href="\/signup"/);assert.match(signIn,/href="\/auth\/whop"/);
   }finally{await s.stop()}
 });

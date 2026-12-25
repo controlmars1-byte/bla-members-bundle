@@ -103,7 +103,7 @@ function assertLanding(html,held=false) {
   assert.doesNotMatch(html, /Unlock NBA player NFT cards/);
   assert.match(html, /Let AI Prep Your Bets While You Sleep/);
   if(held){
-    assert.match(html,/Lifetime Free Stats Account/);assert.match(html,/30 Day Free Ladder Trial/);
+    assert.doesNotMatch(html,/Lifetime Free Stats Account/);assert.match(html,/30 Day Free Ladder Trial/);
     assert.match(html,/US\$9\.99 \/ month/);assert.match(html,/US\$99\.99 once/);assert.match(html,/Checkout on hold/);
     assert.doesNotMatch(html,/id="ai-bet-prep"|id="ai-bet-prompt"|US\$149|US\$19\.95/);
   }else{
@@ -190,7 +190,7 @@ test("guests get the short home page at /, with search tags, plans and sign-in",
       assert.equal(res.status, 200, path);
       assert.match(html, /data-testid="home-join-cta"/, path);
       assert.match(html, /href="\/signup" class="ck-cta-primary"/);
-      assert.match(html, /href="\/signup"[^>]*data-testid="home-all-plans"/);assert.match(html,/href="\/stats\/free"/);
+      assert.match(html, /href="\/signup"[^>]*data-testid="home-all-plans"/);assert.doesNotMatch(html,/href="\/stats\/free"/);
       assert.match(html, /href="\/sign-in"/);
       assert.match(html, /<title>NBA Player Prop Stats/);
       assert.match(html, /<link rel="canonical" href="https:\/\/court-kingz\.com\/"/);

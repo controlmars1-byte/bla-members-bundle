@@ -7754,8 +7754,7 @@ function ckWhopPlanIdFromRow(row) {
 const CK_PUBLIC_CHECKOUT_HOLD="/signup?membership=hold";
 function ckPublicHeldPlans(){
   return [
-    {id:"free-stats",name:"Lifetime Free Stats Account",priceLabel:"Free",detail:"No expiry or card. Read-only NBA player stats; no account Coins or member picks."},
-    {id:"trial-30d",name:"30 Day Free Ladder Trial",priceLabel:"Free",detail:"30 days of virtual Play Coins. No card, automatic charge or renewal."},
+    {id:"trial-30d",name:"30 Day Free Ladder Trial",priceLabel:"Free",detail:"Full member access for one 30-day trial, with virtual Play Coins. No card, automatic charge or renewal. After expiry, choose Monthly or Lifetime to continue."},
     {id:"monthly",name:"Monthly",priceLabel:"US$9.99 / month",detail:"Renews monthly until cancelled. Virtual Play Coins."},
     {id:"lifetime",name:"Lifetime",priceLabel:"US$99.99 once",detail:"One payment, no renewal or expiry. Virtual Play Coins."},
   ].map(t=>({...t,checkoutPath:CK_PUBLIC_CHECKOUT_HOLD,available:false}));
@@ -8328,6 +8327,7 @@ async function servePublicPage(req, res, head) {
     if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
     return serveStatic("/settings.html", req, res, head);
   }
+  if (clean === "/stats/free") return redirectPublic(res, "/signup");
   if (clean === "/sitemap.xml" || clean === "/stats/free" || clean === "/nba/players" || clean.startsWith("/nba/player/")) {
     if (await serveSeoPage(clean, req, res, head)) return;
   }
@@ -8380,16 +8380,15 @@ function ckPublicHoldCopy(html,kind){
   if(kind==="home"){
     out=out.replace(/href="\/membership\/checkout\/monthly"\s+class="ck-cta-primary"\s+data-whop-checkout="monthly"/,'href="/signup" class="ck-cta-primary"')
       .replace("See monthly and yearly plans","See All Plans")
-      .replace(/(<a href="\/signup" class="ck-cta-secondary" data-testid="home-all-plans">[\s\S]*?<\/a>)/,'$1<a href="/stats/free" class="ck-cta-secondary" data-testid="home-free-stats">Free NBA Stats</a>')
-      .replace("Verified Whop checkout · Plan pricing, renewal &amp; cancellation terms confirmed at checkout.","Membership checkout temporarily unavailable. Browse plans or free NBA stats.");
+      .replace("Verified Whop checkout · Plan pricing, renewal &amp; cancellation terms confirmed at checkout.","30-day no-card membership trial. Checkout temporarily on hold.");
   }
   if(kind==="landing"){
-    const cards=ckPublicHeldPlans().map(t=>`<article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="${t.id}"><div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">${t.name}</div><div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1">${t.priceLabel}</div><p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">${t.detail}</p><p class="membership-plan-cta" aria-disabled="true">Checkout on hold</p>${t.id==="free-stats"?'<a href="/stats/free" class="membership-plan-cta btn-emerald rounded-xl">Browse free NBA stats without an account</a>':""}</article>`).join("");
+    const cards=ckPublicHeldPlans().map(t=>`<article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="${t.id}"><div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">${t.name}</div><div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1">${t.priceLabel}</div><p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">${t.detail}</p><p class="membership-plan-cta" aria-disabled="true">Checkout on hold</p></article>`).join("");
     out=out.replace(/(<div class="membership-plan-grid mt-4" data-membership-plan-row>)[\s\S]*?(?=\s*<div id="account")/,'<p role="status" class="text-sm text-slate-200 text-center">Membership checkout is temporarily unavailable while sign-in is verified. No payment is being taken.</p>$1'+cards+"</div>");
     // Admin asked public prompt and setup copy removed before new landing assets arrive.
     out=out.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"").replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/textarea>\s*<\/div>/g,"");
   }
-  if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">Lifetime Free Stats Account: Free. 30 Day Free Ladder Trial: Free. Monthly: US$9.99 / month. Lifetime: US$99.99 once. Checkout temporarily unavailable.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-cta" href="/stats/free">Free NBA Stats</a><a class="ck-member-lock-signin"');
+  if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: US$9.99 / month. Lifetime: US$99.99 once. Checkout temporarily unavailable.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
   return out.replace(/href="\/membership\/checkout(?!\/coins-)[^"]*"/g,'href="/signup?membership=hold"').replace(/data-whop-checkout="[^"]*"/g,"").replace(/Open monthly trial checkout|Open yearly season pass checkout/g,"Membership checkout on hold").replace(/Pay US\$9\.99\/mo/g,"Membership checkout on hold");
 }
 async function serveStatic(pathname, req, res, head) {

@@ -217,7 +217,7 @@ test("landing sign-in and signup pages serve the Whop-gated form, block unpaid u
     const blockedJson = await blocked.json();
     assert.equal(blockedJson.membershipRequired, true);
     assert.match(blockedJson.error, /Paid Court Kingz membership is required/);
-    assert.equal(blockedJson.plans.length,4);assert.ok(blockedJson.plans.every(p=>p.checkoutPath==="/signup?membership=hold"&&!p.available));
+    assert.equal(blockedJson.plans.length,3);assert.ok(blockedJson.plans.every(p=>p.checkoutPath==="/signup?membership=hold"&&!p.available));
 
     const paid = await postWebhook(s.origin, {
       type: "membership.activated",
