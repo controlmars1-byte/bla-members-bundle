@@ -241,6 +241,15 @@ test('Top Prop Results 54-play Elite slate filters exclusively through 1 Signal 
 
   const graded = gradeScorecardSnapshot(frozen, finals);
   assert.equal(graded.summary.total, 54);
+  // Both lines per signal: Queen grades on its alt line and shows the regular line; King shows regular and "unavailable" alt when no real quote was saved.
+  const qb = graded.signalsBreakdown.Queen;
+  assert.equal(qb.summary.hits, 3);
+  assert.equal(qb.regularSummary.hits, 0, 'players 5-7 scored 17-18 vs the regular 20.5');
+  assert.equal(qb.regularSummary.misses, 3);
+  const kb = graded.signalsBreakdown.King;
+  assert.equal(kb.altSummary.total, 0);
+  assert.equal(kb.altSummary.unavailable, kb.summary.total);
+  assert.match(renderPropScorecardHtml({ scorecardData: graded, tab: 'all' }), /Alt line: 3-0[\s\S]*Regular line: 0-3/);
   assert.equal(graded.signalsAvailable, true);
   assert.equal(graded.signalsBreakdown.King.summary.total, 4);
   assert.equal(graded.signalsBreakdown.King.summary.hits, 4);
