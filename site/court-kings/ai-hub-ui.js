@@ -200,29 +200,6 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
 
     container.innerHTML = `
       <div class="ckai-wrap" data-testid="court-kingz-ai-hub">
-        <!-- Flagship Hero Banner -->
-        <section class="ckai-hero">
-          <div class="ckai-hero-top">
-            <span class="ckai-eyebrow">♛ COURT KINGZ AI · GROK BOT POWERED</span>
-            <span class="ckai-status-pill ${p.grokConnected ? 'is-live' : ''}">
-              ${p.grokConnected ? '● Grok Connected' : '○ Setup Ready'} · ${esc(p.mode === 'autopilot' ? 'AI Autopilot (Sim)' : 'Manual Research')}
-            </span>
-          </div>
-          <h2 class="ckai-hero-title">Research like a pro. Powered by AI.</h2>
-          <p class="ckai-hero-sub">
-            Your personal AI sports analyst. Explore the statistics, track your decisions, understand your results and compete against other members. <strong>Track every decision.</strong>
-          </p>
-          <div class="ckai-hero-chips">
-            <span class="ckai-chip"><b>Bankroll:</b> ${esc(fmtCoins(perf.currentCoins))}</span>
-            <span class="ckai-chip"><b>Unit (${p.unitPct}%):</b> ${esc(fmtCoins(p.unitCoins))}</span>
-            <span class="ckai-chip"><b>Format:</b> ${esc(p.betFormatLabel)}</span>
-            <span class="ckai-chip"><b>Sportsbook:</b> ${esc(p.sportsbookName)}</span>
-          </div>
-          <div class="ckai-safety-strip">
-            <span>🛡️ Virtual coins are tracking units only — COURT KINGZ never holds or moves customer funds. Grok never receives sportsbook passwords.</span>
-          </div>
-        </section>
-
         <!-- Tab switcher -->
         <div class="ckai-tabs" role="tablist" aria-label="COURT KINGZ AI sections">
           <button type="button" role="tab" aria-selected="${activeTab === 'onboarding'}" class="ckai-tab ${activeTab === 'onboarding' ? 'is-on' : ''}" data-ckai-tab="onboarding" data-testid="ckai-tab-onboarding">
