@@ -59,3 +59,12 @@ test('Step 7 performance card is absent without removing stored decisions or not
   assert.doesNotMatch(hub, /<span class="ckai-step-num">Step 7<\/span>|data-testid="ckai-track-step"|data-testid="ckai-performance-grid"/);
   for (const keep of ['loadAiDecisions', 'addAiDecision', 'settleAiDecision', 'ckai-notifications-panel']) assert.ok(hub.includes(keep), keep);
 });
+
+test('Bot Setup hides headline and all-time graphs, but preserves history and My Progress', () => {
+  const bot = app.slice(app.indexOf("function Vk({home:e})"), app.indexOf("function Yk("));
+  assert.doesNotMatch(bot, /bot-headline|bot-chart|bot-alltime|Bankroll growth|W \/ L · pending/);
+  assert.match(bot, /data-testid":"bot-history"/);
+  assert.match(bot, /data-testid":"bot-history-empty"/);
+  assert.match(app, /data-testid":"my-progress"/);
+  assert.match(app, /my-bankroll-chart/);
+});
