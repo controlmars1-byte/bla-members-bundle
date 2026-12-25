@@ -9,6 +9,15 @@ Last updated: 25 Dec 2026 (transparent post-sign-in setup overlay). Keep this fi
 - The older first-run profile-setup modal stays in the repo for locked identity fields, and it does not open while welcome setup is still pending, so members do not get two stacked modals.
 - Rank table, past results, receipt ledger, and Pro layout stay unchanged.
 
+Last updated: 25 Dec 2026 (Bankroll % on Profile, Settings redo, Info page). Keep this file current: update it in the same PR as your change.
+
+## Bankroll %, Settings redo, and Info page — 25 Dec 2026
+
+- The play-Coin **bankroll %** (1–5% unit size) now lives on `/profile`. It still loads and saves through `GET`/`PUT /api/account/stake-cap`. Settings no longer shows Max Stake % of Port.
+- `/settings` is a shorter account page: My Coins, password, TV pairing, and links to Profile and Info. The duplicate DP editor and the Info dump are gone from Settings.
+- `/info` is the member Info page. It keeps the Ladder Challenge, Props & Signals, and Signal Results tabs, including `#signal-results-info`. Old `/settings#signal-results-info` links redirect to `/info`. Top Prop Results now opens Info for grading details.
+- Play Coins stay play-only. Rank table, results, receipt ledger, member records, and the Pro layout are unchanged.
+
 Last updated: 20 Dec 2026 (TV Mode phone remote 3D UI and live Arena/Pro/Glass sync). Keep this file current: update it in the same PR as your change.
 
 ## TV Mode phone remote 3D UI — 20 Dec 2026

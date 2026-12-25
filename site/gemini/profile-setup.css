@@ -243,6 +243,40 @@
   margin: 0 auto;
   padding: 18px 0 28px;
 }
+.ck-profile-page-wrap .ck-profile-edit-card + .ck-profile-edit-card { margin-top: 14px; }
+.ck-profile-page-links {
+  margin: 16px auto 0;
+  width: min(480px, 100%);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+}
+.ck-profile-page-links a { color: #6ee7b7; text-decoration: none; }
+.ck-profile-page-links a:hover { text-decoration: underline; }
+.ck-bankroll-pcts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.ck-bankroll-pcts button {
+  min-height: 42px;
+  border-radius: 11px;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  background: rgba(8, 15, 12, 0.86);
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ck-bankroll-pcts button.is-on {
+  border-color: rgba(52, 211, 153, 0.85);
+  background: rgba(16, 185, 129, 0.2);
+  color: #fff;
+}
+.ck-bankroll-pcts button:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+#profile-bankroll .ck-profile-save-dp { margin-top: 4px; }
 @media (max-width: 420px) {
   .ck-setup-card { width: min(360px, 100%); padding: 14px 12px 12px; }
   .ck-avatar-grid-compact { grid-template-columns: repeat(4, minmax(0, 1fr)); }

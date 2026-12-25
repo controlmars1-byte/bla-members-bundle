@@ -120,8 +120,12 @@ test("browser: transparent setup overlay appears after sign-in, saves 4 fields, 
     await page.goto(s.origin + "/settings", { waitUntil: "domcontentloaded" });
     await page.getByTestId("settings-saved-username").filter({ hasText: "OverlayAce" }).waitFor();
     assert.match(await page.getByTestId("settings-saved-coins").innerText(), /750/);
-    assert.equal(await page.getByTestId("settings-max-stake").inputValue(), "4");
+    assert.match(await page.getByTestId("settings-saved-pct").innerText(), /4%/);
     assert.equal(await page.getByTestId("settings-saved-prompt").inputValue(), prompt);
+
+    await page.goto(s.origin + "/profile", { waitUntil: "domcontentloaded" });
+    await page.getByTestId("profile-bankroll").waitFor();
+    assert.equal(await page.locator("[data-bankroll-pct='4']").getAttribute("aria-pressed"), "true");
 
     await page.goto(s.origin + "/dashboard#/?member=bot", { waitUntil: "domcontentloaded" });
     await page.getByTestId("ckai-saved-prompt").waitFor({ timeout: 15000 });

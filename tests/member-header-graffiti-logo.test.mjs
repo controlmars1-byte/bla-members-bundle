@@ -231,7 +231,7 @@ test('shared desktop header rules retain desktop-only scope, exact image dimensi
   assert.match(desktop, /html body \.ck-page-brand,[\s\S]*?font-size:\s*0 !important/);
   assert.match(desktop, /width:\s*auto !important;[\s\S]*?height:\s*47px !important;[\s\S]*?object-fit:\s*contain/);
   assert.match(desktop, /\.ck-main-nav \.ck-brand-word > div\s*\{[^}]*clip-path:\s*inset\(50%\)/);
-  for (const page of ['challenge-center.html','bot.html','leaderboard.html','profile.html','settings.html']) {
+  for (const page of ['challenge-center.html','bot.html','leaderboard.html','profile.html','settings.html','info.html']) {
     const html = readFileSync(join(ROOT, 'site', page), 'utf8');
     assert.match(html, /class="ck-page-brand"[^>]*><img[^>]*src="\/brand\/ck-logo\.png"[^>]*alt="Court Kingz"[^>]*>\s*COURT KINGZ<\/a>/i);
   }

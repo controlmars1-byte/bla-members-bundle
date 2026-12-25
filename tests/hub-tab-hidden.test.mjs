@@ -38,6 +38,7 @@ test("Hub tab is hidden behind a restore flag while the Hub view stays wired", (
     "site/bot.html",
     "site/profile.html",
     "site/settings.html",
+    "site/info.html",
   ]) {
     const src = readFileSync(join(ROOT, page), "utf8");
     assert.match(src, /href="\/hub"[^>]*hidden[^>]*data-ck-hub-tab/, page);
