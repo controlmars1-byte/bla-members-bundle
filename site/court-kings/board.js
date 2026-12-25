@@ -1696,7 +1696,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     `;
   }
 
-  function renderBreakdownPanel(selected, isBeginner) {
+  function renderBreakdownPanel(selected, isBeginner, inline = false) {
     if (!selected) {
       return `
         <div class="cks-card-box">
@@ -1902,6 +1902,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
       </div>
     `;
+
+    // A lone filtered Elite Props card opens up in place: the line details and the Last Ten chart.
+    if (inline) return propLineFirstBoxHtml + last10BoxHtml;
 
     const heroTeamColor = NBA_TEAM_COLORS[String(selected.team || '').toUpperCase()] || '#7c3aed';
     return `
@@ -3724,9 +3727,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <!-- BEGINNER MODE: Clean 3D Guided Player Cards with Pinned Top Group -->
             <div data-testid="ck-beginner-results">
               ${visiblePinned.length ? `
+                ${visiblePinned.length === 1 && visibleRemaining.length && (activeFilterCount || state.q || state.market !== 'all') ? `
+                <div class="cks-elite-solo" data-testid="ck-elite-solo">
+                  <div class="cks-bcard-grid">${renderBeginnerCard(visiblePinned[0], selected, ds.kingIds.has(visiblePinned[0].id))}</div>
+                  <div class="cks-drawer cks-breakdown-royal cks-elite-solo-details">${renderBreakdownPanel(visiblePinned[0], true, true)}</div>
+                </div>` : `
                 <div class="cks-bcard-grid" style="margin-bottom:14px;">
                   ${visiblePinned.map(r => renderBeginnerCard(r, selected, ds.kingIds.has(r.id))).join('')}
-                </div>
+                </div>`}
                 ${visibleRemaining.length ? `
                   <div class="cks-group-banner is-remaining" data-testid="ck-remaining-group-section">
                     <span>Other Results (${partitioned.remaining.length})</span>
@@ -3779,6 +3787,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <div class="cks-mobile-cards">
               ${visiblePinned.length ? `
                 ${visiblePinned.map(r => renderProMobileCard(r, selected, ds.kingIds.has(r.id))).join('')}
+                ${isMobileViewport && state.mode === 'beginner' && visiblePinned.length === 1 && visibleRemaining.length && (activeFilterCount || state.q || state.market !== 'all') ? `
+                  <div class="cks-elite-solo" data-testid="ck-elite-solo"><div class="cks-drawer cks-breakdown-royal cks-elite-solo-details">${renderBreakdownPanel(visiblePinned[0], true, true)}</div></div>
+                ` : ''}
                 ${visibleRemaining.length ? `
                   <div class="cks-group-banner is-remaining">
                     <span>Remaining Props (${partitioned.remaining.length})</span>

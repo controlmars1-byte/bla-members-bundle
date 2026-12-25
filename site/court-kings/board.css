@@ -8390,3 +8390,9 @@ html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-b3, .cks-mcard) .cks-btn[data
 /* Prop breakdown: normal and alt slip buttons sit side by side. */
 html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-slip-row { display: flex; justify-content: center; gap: 8px; }
 html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-slip-row > .cks-btn { flex: 0 1 180px; min-width: 0; }
+
+/* Beginner: one filtered Elite Props card, opened up with its details and Last Ten chart. */
+.cks-root .cks-elite-solo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 14px; align-items: start; }
+.cks-root .cks-elite-solo > .cks-bcard-grid { grid-template-columns: minmax(0, 1fr); }
+html body .cks-root .cks-elite-solo > .cks-drawer.cks-elite-solo-details { display: grid !important; gap: 12px; position: static !important; inset: auto; transform: none; width: auto; max-width: none; height: auto; max-height: none !important; overflow: visible !important; visibility: visible; opacity: 1; min-width: 0; padding: 12px; }
+@media (min-width: 900px) { .cks-root .cks-elite-solo { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); } }
