@@ -350,7 +350,7 @@
       <aside class="glass-card ladder-picker" aria-label="Ladder leaderboard source and amount" data-ladder-picker>
         <fieldset aria-label="Choose a source">
           <div class="ladder-picker-options">
-            <label><input type="radio" name="ladder-view-source" value="tiffany_ai" checked><span>Tiffany_Ai Picks</span></label>
+            <label><input type="radio" name="ladder-view-source" value="tiffany_ai" checked><span>AI Picks</span></label>
             <label hidden><input type="radio" name="ladder-view-source" value="member"><span>Member</span></label>
           </div>
         </fieldset>
@@ -360,15 +360,13 @@
             <option value="">Member rankings unavailable</option>
           </select>
         </div>
-        <fieldset>
-          <legend>Amount</legend>
+        <fieldset aria-label="Amount">
           <div class="ladder-picker-options ladder-picker-coins">
             <label><input type="radio" name="ladder-view-coins" value="50" checked><span>$50</span></label>
             <label><input type="radio" name="ladder-view-coins" value="100"><span>$100</span></label>
             <label><input type="radio" name="ladder-view-coins" value="200"><span>$200</span></label>
           </div>
         </fieldset>
-        <p class="ladder-picker-note" data-ladder-open-note>Everyone in the Ladder Challenge can see each other's ladder picks, including yours.</p>
         <button type="button" id="ladder-start" class="btn-emerald w-full py-2 rounded-xl text-xs font-black uppercase" data-ladder-start>Start Ladder Challenge</button>
         <p class="ladder-picker-note" data-ladder-start-status role="status" aria-live="polite"></p>
         <!-- NFT prize card sits right under Start Ladder Challenge, no separate box (owner request, 21 Dec 2026). -->

@@ -749,17 +749,10 @@ export function mountGlobalCourtKingsSlip() {
               ${includesLadder && ladderRunning() ? `
                 <p class="cks-slip-running" data-testid="ck-slip-ladder-running">Adds to your ladder at <b>Level ${esc(ladder.level)}</b>. ${ladder.paid === undefined && !ladder.lastPickDay ? `This first pick takes your ${esc(ladder.startCoins)} coins to enter.` : 'Your coins carry on.'}</p>
               ` : includesLadder ? `
-                <label class="cks-slip-stake-row">
-                  <span>Coins to enter the ladder</span>
-                  <select data-slip-act="start-coins" data-testid="ck-slip-start-coins" aria-label="Coins to enter the ladder">
-                    <option value="" ${startCoins ? '' : 'selected'}>Choose</option>
-                    ${LADDER_START_COINS.map(c => `<option value="${c}" ${c === startCoins ? 'selected' : ''}>${c}</option>`).join('')}
-                  </select>
-                </label>
-                <p class="cks-slip-running">These coins come off your balance. A miss ends the ladder. After 4 hits you can cash out, or go on to Level 10.</p>
+                <div class="cks-slip-coin-boxes" role="group" aria-label="Coins to enter the ladder" data-testid="ck-slip-start-coins">
+                  ${LADDER_START_COINS.map(c => `<button type="button" class="cks-slip-coin-box ${c === startCoins ? 'is-on' : ''}" data-slip-act="start-coin-pick" data-coins="${c}" aria-pressed="${c === startCoins}">$${c}</button>`).join('')}
+                </div>
               ` : ''}
-
-              ${includesLadder ? '<p class="cks-slip-running" data-testid="ck-slip-ladder-open">Every member can see your ladder picks.</p>' : ''}
 
               ${includesPro ? `
                 ${sizes.length ? `
@@ -827,7 +820,11 @@ export function mountGlobalCourtKingsSlip() {
       ctrl.clear();
       acceptMessage = '';
     } else if (act === 'remove') ctrl.remove(btn.dataset.slipKey);
-    else if (act === 'dest') {
+    else if (act === 'start-coin-pick') {
+      startCoins = Number(btn.dataset.coins) || null;
+      acceptMessage = '';
+      render();
+    } else if (act === 'dest') {
       acceptMessage = '';
       ctrl.setDestination(btn.dataset.dest);
     } else if (act === 'stake-mode') {
