@@ -7,6 +7,18 @@
 
   const emailEl = document.querySelector("[data-account-email]");
   if (emailEl) emailEl.textContent = session.email || session.username || "Signed in";
+  const profile = await fetch("/api/account/profile", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).catch(() => null);
+  const setup = await fetch("/api/account/welcome-setup", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).catch(() => null);
+  const saved = setup && setup.saved;
+  const prompt = (profile && profile.aiPrompt) || (saved && saved.aiPrompt) || "";
+  const userSaved = document.querySelector("[data-testid=settings-saved-username]");
+  const coinsSaved = document.querySelector("[data-testid=settings-saved-coins]");
+  const pctSaved = document.querySelector("[data-testid=settings-saved-pct]");
+  const promptSaved = document.querySelector("[data-testid=settings-saved-prompt]");
+  if (userSaved) userSaved.textContent = (saved && saved.username) || (profile && profile.username) || session.username || "";
+  if (coinsSaved) coinsSaved.textContent = saved && saved.coins != null ? `${Number(saved.coins).toLocaleString("en-US")} Play Coins` : "";
+  if (pctSaved) pctSaved.textContent = saved && saved.pct != null ? `${saved.pct}%` : "";
+  if (promptSaved) promptSaved.value = prompt;
   if ((session.roles || []).includes("admin")) {
     const admin = document.querySelector("[data-admin-tools]");
     if (admin) admin.hidden = false;

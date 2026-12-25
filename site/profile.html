@@ -66,6 +66,16 @@
         <button class="ck-profile-save-dp" type="submit">Save DP</button>
         <p class="ck-profile-save-status" data-profile-status hidden></p>
       </form>
+      <section class="ck-setup-saved" data-testid="profile-setup-saved" hidden>
+        <p class="ck-profile-edit-kicker">Saved setup</p>
+        <p class="ck-profile-edit-lead">Username, AI prompt, starting Play Coins, and bankroll percentage from your first sign-in. Play Coins only, no cash value.</p>
+        <p class="ck-lock-note">Username: <strong data-testid="profile-saved-username"></strong></p>
+        <p class="ck-lock-note">Starting Play Coins: <strong data-testid="profile-saved-coins"></strong></p>
+        <p class="ck-lock-note">Bankroll allocation: <strong data-testid="profile-saved-pct"></strong></p>
+        <label class="ck-profile-lock-field">AI prompt
+          <textarea readonly rows="5" data-testid="profile-saved-prompt"></textarea>
+        </label>
+      </section>
       <div class="ck-profile-logout">
         <button type="button" data-log-out data-testid="profile-log-out">Log Out</button>
         <p role="alert" data-log-out-status hidden>Could not log you out. Check your connection and try again.</p>
