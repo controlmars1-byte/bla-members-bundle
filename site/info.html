@@ -9,6 +9,11 @@
   gtag('js', new Date());
 </script>
   <meta charset="UTF-8" />
+  <script>
+    // One settings page (owner, 26 Dec 2026): this address opens it on the dashboard.
+    try { sessionStorage.setItem("bla.tab", "settings"); sessionStorage.setItem("ck.settings.go", JSON.stringify({ tab: "info", at: (location.hash || "#settings-info").slice(1), search: location.search })); } catch (e) {}
+    location.replace("/dashboard#/?member=settings");
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>COURT KINGZ — Info</title>
   <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />

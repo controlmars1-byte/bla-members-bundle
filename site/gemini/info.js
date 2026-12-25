@@ -31,5 +31,5 @@
       selectTab(tabs[next].getAttribute("data-info-tab"), true);
     });
   });
-  if (location.hash === "#signal-results-info") selectTab("results", false);
+  if (location.hash === "#signal-results-info" || (window.CK_INFO_GO && window.CK_INFO_GO.at === "signal-results-info")) selectTab("results", false);
 })();

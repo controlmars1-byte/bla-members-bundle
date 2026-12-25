@@ -43,8 +43,7 @@ test('Info page has compact accessible tabs for Ladder Challenge, Props & Signal
   assert.match(infoJs, /ArrowRight/);
   assert.match(infoJs, /ArrowLeft/);
 
-  // Settings no longer hosts the Info dump; old Signal Results links still land on Info
-  assert.doesNotMatch(settings, /role="tablist"\s+aria-label="Settings info topics"/);
-  assert.match(settings, /href="\/info"/);
+  // One settings page: both addresses open the dashboard Settings page, which brings in these cards. Old Signal Results links still work.
   assert.match(settings, /location\.hash === "#signal-results-info"/);
+  for (const page of [html, settings]) assert.match(page, /location\.replace\("\/dashboard#\/\?member=settings"\)/);
 });

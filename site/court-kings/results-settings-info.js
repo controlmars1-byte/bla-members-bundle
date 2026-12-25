@@ -15,10 +15,11 @@ export function describeSignalAudit(data, date, signal) {
 
 async function openAudit() {
   const details = document.getElementById('signal-results-info');
-  if (!details || location.hash !== '#signal-results-info') return;
+  const go = window.CK_INFO_GO?.at === 'signal-results-info' ? window.CK_INFO_GO : null; // opened inside the dashboard Settings page
+  if (!details || (!go && location.hash !== '#signal-results-info')) return;
   details.open = true;
   const output = document.getElementById('signal-results-audit');
-  const params = new URLSearchParams(location.search);
+  const params = new URLSearchParams(go ? go.search : location.search);
   const date = params.get('slate') || '', signal = params.get('signal') || '';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || (signal && !names.has(signal))) return;
   output.textContent = 'Loading saved results…';

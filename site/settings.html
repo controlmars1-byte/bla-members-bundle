@@ -9,6 +9,11 @@
   gtag('js', new Date());
 </script>
   <meta charset="UTF-8" />
+  <script>
+    // One settings page (owner, 26 Dec 2026): this address opens it on the dashboard.
+    try { sessionStorage.setItem("bla.tab", "settings"); sessionStorage.setItem("ck.settings.go", JSON.stringify(location.hash === "#signal-results-info" ? { tab: "info", at: "signal-results-info", search: location.search } : { tab: "tools" })); } catch (e) {}
+    location.replace("/dashboard#/?member=settings");
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>COURT KINGZ — Settings</title>
   <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />
@@ -143,9 +148,6 @@
       <a href="/dashboard#/?member=settings" class="ck-btn-gold inline-flex mt-4 px-5 py-3 rounded-xl text-sm uppercase tracking-wider">Open admin dashboard</a>
     </section>
   </main>
-  <script>
-    if (location.hash === "#signal-results-info") location.replace("/info" + location.search + location.hash);
-  </script>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-tiffany-alerts.js" defer></script>
   <script src="/gemini/ck-nav.js" defer></script>
