@@ -28,11 +28,22 @@
     e.preventDefault();
     const fd = new FormData(e.target);
     const status = document.querySelector("[data-password-status]");
+    const next = String(fd.get("next") || "");
+    const confirm = String(fd.get("confirm") || "");
+    status.hidden = false;
+    if (next.length < 8) {
+      status.textContent = "Password must be at least 8 characters.";
+      return;
+    }
+    if (next !== confirm) {
+      status.textContent = "New passwords do not match.";
+      return;
+    }
     const res = await fetch("/api/account/password", {
       method: "PUT",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ current: fd.get("current"), next: fd.get("next") }),
+      body: JSON.stringify({ current: fd.get("current"), next, confirm }),
     });
     const json = await res.json().catch(() => ({}));
     if (status) {

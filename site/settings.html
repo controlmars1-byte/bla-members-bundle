@@ -100,17 +100,20 @@
       </label>
     </section>
 
-    <section class="ck-glass rounded-3xl p-6">
+    <section class="ck-glass rounded-3xl p-6" data-testid="settings-change-password">
       <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Account</p>
-      <h2 class="text-2xl font-black mt-1">Account Basics</h2>
+      <h2 class="text-2xl font-black mt-1">Change Password</h2>
       <p class="text-sm text-slate-300 mt-3" data-account-email></p>
       <p class="text-sm text-slate-300 mt-2">Display Name, DP, and bankroll % are on <a class="text-emerald-300 font-bold" href="/profile">Profile</a>.</p>
       <form data-password-form class="mt-4">
         <label class="ck-field">Current password
-          <input name="current" type="password" autocomplete="current-password" minlength="8" required />
+          <input name="current" type="password" autocomplete="current-password" required data-testid="settings-current-password" />
         </label>
         <label class="ck-field">New password
-          <input name="next" type="password" autocomplete="new-password" minlength="8" required />
+          <input name="next" type="password" autocomplete="new-password" minlength="8" required data-testid="settings-new-password" />
+        </label>
+        <label class="ck-field">Confirm new password
+          <input name="confirm" type="password" autocomplete="new-password" minlength="8" required data-testid="settings-confirm-password" />
         </label>
         <button class="ck-btn-gold px-5 py-3 rounded-xl text-sm uppercase tracking-wider" type="submit">Update password</button>
         <p class="text-sm mt-3" data-password-status hidden></p>
