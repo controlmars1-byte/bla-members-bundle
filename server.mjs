@@ -7417,7 +7417,7 @@ async function handleForgotPassword(req, cfg, nowSec) {
         const tokenHash = ckPasswordResetHash(rawToken);
         const expiresAt = nowSec + ckPasswordResetTtlSec();
         await ckStorePasswordReset(user.id, tokenHash, expiresAt);
-        const resetUrl = `${ckPasswordResetOrigin(req, cfg)}/sign-in?reset_token=${rawToken}`;
+        const resetUrl = `${ckPasswordResetOrigin(req, cfg)}/reset-password?token=${encodeURIComponent(rawToken)}`;
         const content = ckPasswordResetEmailContent({ resetUrl, username: user.username || user.displayName, email: user.email });
         await ckSendPasswordResetEmail({ to: user.email, resetUrl, rawToken, ...content });
       }
@@ -8704,8 +8704,12 @@ async function servePublicPage(req, res, head) {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
     return serveStatic(clean === "/sign-in" ? "/sign-in.html" : "/landing.html", req, res, head);
   }
+  if (clean === "/forgot-password") {
+    if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
+    return serveStatic("/forgot-password.html", req, res, head);
+  }
   if (clean === "/reset-password") {
-    return serveStatic("/landing.html", req, res, head);
+    return serveStatic("/reset-password.html", req, res, head);
   }
   if (clean === "/dashboard" || clean.startsWith("/dashboard/") || clean === "/index.html") {
     if (!(await requireDashboardMember(req, res))) return;
