@@ -5297,8 +5297,26 @@ async function handle(req, deps) {
   const route = url.pathname.replace(/^\/(\.netlify\/functions\/api|api)\/?/, "").replace(/\/+$/, "");
   const m = req.method.toUpperCase();
   if (route === "membership") {
+    if(ckFourTiers()){if(m!=="GET"&&m!=="HEAD")return deny(405,"GET only");const {TIERS}=await import("./whop-four-tiers.mjs");const plans=ckFourCheckoutsOpen()?TIERS:TIERS.map(({checkoutUrl,...t})=>({...t,checkoutPath:"/signup?membership=hold"}));return json2(200,{plans,checkoutPath:ckFourCheckoutsOpen()?"/membership/checkout/monthly":"/signup?membership=hold",checkoutOpen:ckFourCheckoutsOpen()});}
     if (m !== "GET" && m !== "HEAD") return deny(405, "GET only");
     return json2(200, ckMembershipOffer());
+  }
+  if(ckFourTiers() && route==="whop-tier/welcome"){
+    if(!user?.roles?.includes("member")||isAdmin(user))return deny(403,"Member access required");
+    const key="whop-tier/welcome/"+user.id;
+    if(m==="GET")return json2(200,{pending:(await kv2.get(key))?.pending===true});
+    if(m!=="POST")return deny(405,"GET or POST only");
+    const b=await body(req);
+    if(!b||Object.keys(b).length!==1||b.done!==true)return deny(400,"Confirm dismissal.");
+    if (!(await kv2.get(key))?.pending) return json2(200,{ok:true,already:true});
+    const saved=(await kv2.get(K.member(user.id)))?.welcomeSetup;
+    if (!saved?.done || !Number.isInteger(saved.coins) || saved.coins<100 || saved.coins>10000 || ![1,2,3,4,5].includes(saved.pct) || !/^[A-Za-z0-9_]{3,12}$/.test(saved.username||"")) return deny(409,"Complete valid Play Coin setup first.");
+    await kv2.set(key,{pending:false});return json2(200,{ok:true});
+  }
+  if(ckFourTiers() && (!user || user.roles?.includes("stats"))){
+    if(m==="GET"&&["court-kings/player-stats","court-kings/headshot"].includes(route))return handleGuestApi(req,route,m,kv2,deps,now,url);
+
+    return deny(user?403:401,"Member access required");
   }
   if (route === "tiffany-ai/alerts") {
     if (m !== "GET" && m !== "HEAD") return deny(405, "GET only");
@@ -5514,7 +5532,8 @@ async function handle(req, deps) {
     // One-time starting play-Coin bankroll + unit % for brand-new members. Member-scoped and idempotent.
     if (m !== "POST" && m !== "GET") return deny(405, "GET or POST only");
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
-    const maxCoins = await ckMaxStartCoins(user);
+    const cap = await ckMaxStartCoins(user);
+    const maxCoins = ckFourTiers() && (await kv2.get("whop-tier/welcome/"+user.id))?.pending ? Math.min(cap,10000) : cap;
     if (m === "GET") return json2(200, { maxCoins });
     const b = await body(req);
     const coins = Number(b && b.coins), pct = Number(b && b.pct);
@@ -6907,6 +6926,14 @@ async function verifySession(token, secret, nowSec) {
     if (typeof d.exp !== "number" || d.exp <= nowSec) return null;
     if (typeof d.sid !== "string" || !/^[A-Za-z0-9_-]{16,80}$/.test(d.sid)) return null;
     if (ckRevokedSessions.has(d.sid)) return null;
+    if(ckFourTiers()){
+      const account=ckUsers.get(d.sub);
+      if(!account)return null;
+      const tier=await ckNewAccountTier(account);
+      if(!tier)return null;
+      const admin=account.role==="admin";
+      d.roles=admin?["admin","member"]:[tier.role];
+    }
     let stored = ckSessions.get(d.sid);
     if (!stored) {
       const kv = mem.get("session/" + d.sid);
@@ -7008,6 +7035,7 @@ function sameOrigin(req, cfg) {
   return allowed.has(origin) || sameHostRequest(req, origin);
 }
 async function handleSignup(req, cfg, nowSec) {
+  if(ckFourTiers())return json4(403,{error:"Sign in through Whop."});
   if (req.method !== "POST") return json4(405, { error: "POST only" });
   if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
   if (!cfg.sessionSecret || cfg.sessionSecret.length < 32) return json4(503, { error: "Sign-in is not configured." });
@@ -7466,6 +7494,74 @@ async function ckReadOauthState(token, secret, nowSec) {
     return null;
   }
 }
+const ckFourTiers = () => process.env.CK_WHOP_TIER_MODE === "four";
+const ckFourCheckoutsOpen=()=>ckFourTiers()&&process.env.CK_WHOP_CHECKOUTS_APPROVED==="on";
+const CK_TRIAL_TABLE="CREATE TABLE IF NOT EXISTS ck_trial_history (user_id text PRIMARY KEY, email_hash text NOT NULL UNIQUE, membership_id text NOT NULL UNIQUE, first_started_at text NOT NULL)";
+async function ckRecordFirstTrial(email,record){
+  if(!ckNormEmail(email)||!record?.userId)return false;
+  const emailHash=blaHash("sha256").update("court-kingz/trial/v1:"+ckNormEmail(email)).digest("hex");
+  const args=[record.userId,emailHash,record.membershipId,record.createdAt];
+  try {
+    if(blaDbOn){
+      if(!Array.isArray(await ckDbQuery(CK_TRIAL_TABLE)))return false;
+      if(!Array.isArray(await ckDbQuery("INSERT INTO ck_trial_history(user_id,email_hash,membership_id,first_started_at) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING user_id",args)))return false;
+      const rows=await ckDbQuery("SELECT user_id,email_hash,membership_id,first_started_at FROM ck_trial_history WHERE user_id=$1 OR email_hash=$2",args.slice(0,2));
+      return rows?.length===1&&[rows[0].user_id,rows[0].email_hash,rows[0].membership_id,rows[0].first_started_at].every((v,i)=>v===args[i]);
+    }
+    // Separate persistent local test/preview file only at loopback origin. No in-memory production fallback.
+    const origin=new URL(process.env.SITE_ORIGIN||"");
+    if(!["localhost","127.0.0.1","[::1]"].includes(origin.hostname)||!process.env.CK_TRIAL_HISTORY_SQLITE)return false;
+    const {DatabaseSync}=await import("node:sqlite");
+    const db=new DatabaseSync(process.env.CK_TRIAL_HISTORY_SQLITE);
+    try{
+      db.exec(CK_TRIAL_TABLE);
+      db.prepare("INSERT INTO ck_trial_history(user_id,email_hash,membership_id,first_started_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING").run(...args);
+      const rows=db.prepare("SELECT user_id,email_hash,membership_id,first_started_at FROM ck_trial_history WHERE user_id=? OR email_hash=?").all(...args.slice(0,2));
+      return rows.length===1&&[rows[0].user_id,rows[0].email_hash,rows[0].membership_id,rows[0].first_started_at].every((v,i)=>v===args[i]);
+    }finally{db.close();}
+  }catch{return false}
+}
+async function ckNewTierFor(id,email) {
+  if (!ckFourTiers() || !id) return null;
+  try {
+    const {lookupTier}=await import("./whop-four-tiers.mjs");
+    return await lookupTier({userId:id,recordFirstTrial:r=>ckRecordFirstTrial(email,r),
+      fetchPage:({business,tier,after})=>ckWhopFetch("/memberships?"+new URLSearchParams({account_id:business,variant_id:tier.planId,product_id:tier.productId,first:"100",...(after?{after}:{}),user_id:id})),
+      fetchAccess:(user,product)=>ckWhopFetch("/users/"+encodeURIComponent(user)+"/access/"+encodeURIComponent(product))});
+  } catch { return null; }
+}
+async function ckNewAccountTier(account) {
+  if (!account) return null;
+  if (ckApprovedAccount(account)) return {role:account.role==="community"?"stats":"member",tier:"existing-approved"};
+  const binding=ckPaidMemberMap()[ckNormEmail(account.email)];
+  return binding?.source==="whop-tier-oauth" ? ckNewTierFor(binding.userId,account.email) : null;
+}
+async function ckNewWhopIssue(req,cfg,nowSec,info,asJson,clearOauth) {
+  const fail = () => asJson ? ckMembershipDenied() : ckRedirectWithCookies("/sign-in?reason=membership",[clearOauth]);
+  const email=ckNormEmail(info?.email||info?.email_address), userId=String(info?.sub||info?.id||"");
+  if(!email||!userId||info.email_verified!==true)return fail();
+  const existing=ckFindUser(email);
+  const approved=existing&&ckApprovedAccount(existing);
+  const tier=approved?{role:existing.role==="community"?"stats":"member",tier:"existing-approved"}:await ckNewTierFor(userId,email);
+  if(!tier)return fail();
+  const binding=ckPaidMemberMap()[email];
+  if(binding?.source==="whop-tier-oauth"&&binding.userId!==userId)return fail();
+  // Do not attach a new identity to an admin email/username or upgrade roles on self-reported claims.
+  if(!existing&&(ckAdminEmails().includes(email)||ckAdminEmails().includes(ckUsernameFromEmail(email).toLowerCase())))return fail();
+  const account=existing||await ckEnsureWhopMemberUser({email,name:info.name});
+  if(!account||(!existing&&account.role==="admin"))return fail();
+  if(!approved)await ckRememberPaidEmail(email,true,{source:"whop-tier-oauth",userId,tier:tier.tier,membershipId:tier.membershipId,planId:tier.planId});
+  const roles=approved&&account.role==="admin"?["admin","member"]:[tier.role];
+  const ttl=cfg.sessionTtlSec??DEFAULT_TTL,token=await ckIssueSession({sub:account.id,username:account.username||email,name:account.displayName,email,roles},cfg.sessionSecret,ttl,nowSec);
+  const cookie=setCookie(token,ttl,req);
+  let destination=tier.role==="stats"?"/free-stats":"/dashboard";
+  if(!existing&&!approved&&tier.role==="member"){
+    await kv().set("whop-tier/welcome/"+CK_ACCOUNT_PREFIX+account.id,{pending:true});
+    destination="/member-welcome";
+  }
+  if(tier.role==="member"&&(await kv().get("whop-tier/welcome/"+CK_ACCOUNT_PREFIX+account.id))?.pending)destination="/member-welcome";
+  return asJson?json4(200,{ok:true,user:{...ckPublicUser(account),roles},roles},cookie):ckRedirectWithCookies(destination,[cookie,clearOauth]);
+}
 async function ckWhopUserHasProductAccess(userId) {
   const id = String(userId || "").trim();
   if (!id) return false;
@@ -7499,7 +7595,8 @@ async function ckEnsureWhopMemberUser({ email, username, name }) {
 async function handleWhopOAuthStart(req, cfg, nowSec) {
   if (req.method !== "GET" && req.method !== "HEAD") return json4(405, { error: "GET only" });
   if (await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec)) {
-    return ckRedirectWithCookies("/dashboard");
+    const signed=await verifySession(readCookie(req,COOKIE2),cfg.sessionSecret,nowSec);
+    return ckRedirectWithCookies(signed?.roles?.includes("stats")?"/free-stats":"/dashboard");
   }
   const clientId = ckWhopClientId();
   if (!cfg.sessionSecret || cfg.sessionSecret.length < 32 || !clientId) {
@@ -7577,6 +7674,7 @@ async function handleWhopOAuthCallback(req, cfg, nowSec) {
   const info = await ckWhopUserInfo(tokens.access_token);
   const email = ckNormEmail(info && (info.email || info.email_address));
   if (!email) return fail("whop");
+  if (ckFourTiers()) return ckNewWhopIssue(req,cfg,nowSec,info,false,clearOauth);
   const whopUserId = String(info && (info.sub || info.id) || "").trim();
   const adminIds = String(process.env.ADMIN_WHOP_USER_IDS || "").split(",").map((s) => s.trim()).filter(Boolean);
   const bridge = await ckWhopBridgeAccess(tokens.access_token);
@@ -7597,6 +7695,7 @@ async function handleWhopOAuthCallback(req, cfg, nowSec) {
   return ckRedirectWithCookies("/dashboard", [setCookie(token, ttl, req), clearOauth]);
 }
 async function handleWhopOAuthPost(req, cfg, nowSec) {
+  if(ckFourTiers())return json4(405,{error:"Use secure Whop authorization redirect."});
   if (req.method !== "POST") return json4(405, { error: "POST only" });
   if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
   if (!cfg.sessionSecret || cfg.sessionSecret.length < 32 || !ckWhopClientId()) return json4(503, { error: "Whop sign-in is not configured." });
@@ -7629,7 +7728,7 @@ async function authRoute(req, route, cfg, f, nowSec) {
     const s2 = await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec);
     if (!s2) return json4(401, { error: "signed out" });
     const live = ckUsers.get(s2.sub);
-    if (live && !await ckHasPaidMembership(live)) return json4(401, { error: "signed out" });
+    if (live && !s2.roles.includes("stats") && !await ckHasPaidMembership(live)) return json4(401, { error: "signed out" });
     const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
     const token = await ckRefreshSession(s2, cfg.sessionSecret, ttl, nowSec);
     const publicUser = { id: CK_ACCOUNT_PREFIX + s2.sub, email: s2.email, roles: s2.roles };
@@ -7772,10 +7871,10 @@ function ckMembershipGateOn() {
 }
 function ckMembershipDenied() {
   return json4(403, {
-    error: "Paid Court Kingz membership is required before you can sign in. Join the 24-Hour Free Trial, Monthly, or Yearly Season Pass on Whop first, then return here with the same email.",
+    error: ckFourTiers()?"A verified Court Kingz entitlement is required. Choose a plan and sign in with Whop.":"Paid Court Kingz membership is required before you can sign in. Join the 24-Hour Free Trial, Monthly, or Yearly Season Pass on Whop first, then return here with the same email.",
     membershipRequired: true,
     checkoutPath: "/membership/checkout/monthly",
-    plans: ckMembershipPlans().map((plan) => ({ id: plan.id, name: plan.name, checkoutPath: plan.checkoutPath, priceLabel: plan.priceLabel }))
+    plans: ckFourTiers()?[]:ckMembershipPlans().map((plan) => ({ id: plan.id, name: plan.name, checkoutPath: plan.checkoutPath, priceLabel: plan.priceLabel }))
   });
 }
 function ckTestPaidEmail(email) {
@@ -7814,7 +7913,7 @@ async function ckWhopFetch(path) {
   const key = String(process.env.WHOP_API_KEY || "").trim();
   if (!key) return null;
   const res = await fetch("https://api.whop.com/api/v1" + path, {
-    headers: { Authorization: "Bearer " + key, Accept: "application/json" }
+    headers: { Authorization: "Bearer " + key, Accept: "application/json", ...(ckFourTiers()?{"Api-Version-Date":"2026-12-23"}:{}) }
   });
   if (!res.ok) return null;
   return res.json().catch(() => null);
@@ -7871,6 +7970,7 @@ async function ckWhopApiEmailHasAccess(email) {
   return false;
 }
 async function ckHasPaidMembership(user) {
+  if(ckFourTiers())return (await ckNewAccountTier(user))?.role==="member";
   if (!ckMembershipGateOn()) return true;
   if (ckApprovedAccount(user)) return true;
   const email = ckNormEmail(user && user.email);
@@ -7892,6 +7992,7 @@ async function ckHasPaidMembership(user) {
 // 10,000,000 is only the largest number the site stores, not a plan limit.
 var CK_START_COINS_MONTHLY = 1e4, CK_START_COINS_YEARLY = 1e7;
 async function ckIsYearlyMember(user) {
+  if(ckFourTiers())return false;
   const email = ckNormEmail(user && user.email);
   if (!email) return false;
   const yearly = ckMembershipPlans().find((plan) => plan.id === "season").planId;
@@ -7924,6 +8025,7 @@ function ckTopupPlanId(kind = "again") {
   return String((kind === "add" ? process.env.WHOP_ADD_COINS_PLAN_ID : process.env.WHOP_TOPUP_PLAN_ID) || "").trim();
 }
 function ckTopupOn(kind = "again") {
+  if(ckFourTiers())return false;
   if (kind === "add") return process.env.CK_COIN_ADD === "on" && !!ckTopupPlanId("add") && ckTopupPlanId("add") !== ckTopupPlanId();
   return process.env.CK_COIN_TOPUP === "on" && !!ckTopupPlanId();
 }
@@ -8082,7 +8184,7 @@ async function ckHandleWhopWebhook(req, res) {
   if (ckTopupKindOfPlan(ckWhopEventPlanId(data))) {
     // Paid Coins are never a membership.
     await ckRecordTopupPayment(kv(), email, event.type, data);
-  } else if (email && ckWhopEventAllowed(data)) {
+  } else if (!ckFourTiers() && email && ckWhopEventAllowed(data)) {
     await ckRememberPaidEmail(email, ckWhopEventActive(event.type, data), { source: "webhook", type: event.type || "", planId: ckWhopEventPlanId(data) });
   }
   res.writeHead(200, { "content-type": "application/json", ...SEC });
@@ -8277,6 +8379,20 @@ async function servePublicPage(req, res, head) {
   }
   if (clean === "/auth/whop" || clean === "/api/auth/whop") return serveWhopOauthPage(req, res, "start");
   if (clean === "/auth/callback" || clean === "/api/auth/whop/callback") return serveWhopOauthPage(req, res, "callback");
+  if(ckFourTiers() && /^\/membership\/checkout(?:\/|$)/.test(clean) && !/coins-(add|again)$/.test(clean)){
+    const {TIERS}=await import("./whop-four-tiers.mjs");
+    const raw=clean.split("/")[3]||"monthly", id=({"season":"lifetime","trial-24h":"trial-30d","trial":"trial-30d"})[raw]||raw;
+    const tier=TIERS.find(x=>x.id===id);if(!tier){res.writeHead(404,SEC);return res.end();}
+    return redirectPublic(res,ckFourCheckoutsOpen()?tier.checkoutUrl:"/signup?membership=hold");
+  }
+  if(ckFourTiers() && clean === "/member-welcome"){
+    const access=await pageMemberAccess(req);
+    if(!access.ok)return redirectPublic(res,"/sign-in");
+    if(access.user.roles.includes("admin")||!(await kv().get("whop-tier/welcome/"+access.user.id))?.pending)return redirectPublic(res,"/dashboard");
+    const html=await readFile(path.join(path.dirname(fileURLToPath(import.meta.url)),"member-welcome-preview.html"));
+    res.writeHead(200,{...SEC,"content-type":"text/html; charset=utf-8","cache-control":"no-store"});return res.end(head?undefined:html);
+  }
+  if(ckFourTiers() && ["/stats/free","/free-stats","/free-stats-preview.html"].includes(clean))return redirectPublic(res,"/signup");
   if (clean === "/membership/checkout" || clean === "/membership/checkout/monthly") return redirectPublic(res, ckMembershipCheckoutUrl("monthly"));
   if (clean === "/membership/checkout/trial-24h" || clean === "/membership/checkout/trial") return redirectPublic(res, ckMembershipCheckoutUrl("trial-24h"));
   if (clean === "/membership/checkout/coins-again" || clean === "/membership/checkout/coins-add") {
@@ -8286,6 +8402,13 @@ async function servePublicPage(req, res, head) {
   if (clean === "/membership/checkout/season") return redirectPublic(res, ckMembershipCheckoutUrl("season"));
   if (clean === "/sign-in" || clean === "/signup") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
+    if(ckFourTiers() && (clean==="/signup"||clean==="/sign-in")){
+      const {TIERS}=await import("./whop-four-tiers.mjs");
+      const html=await readFile(path.join(ROOT,clean==="/sign-in"?"sign-in.html":"landing.html"),"utf8");
+      const cards=TIERS.map(t=>`<article class="membership-plan-card glass-card rounded-3xl p-4 text-center"><strong>${t.name}</strong><div>${t.priceLabel}</div><p>${t.detail}</p>${ckFourCheckoutsOpen()?`<a class="membership-plan-cta btn-emerald rounded-xl" href="${t.checkoutPath}">Choose ${t.name}</a>`:`<p class="membership-plan-cta" aria-disabled="true">Checkout on hold</p>`}</article>`).join("");
+      const out=ckFourTierCtaCopy(html.replace(/(<div class="membership-plan-grid mt-4" data-membership-plan-row>)[\s\S]*?(?=\s*<div id="account")/,"$1"+cards+"</div>"),"landing");
+      res.writeHead(200,{...SEC,"content-type":"text/html; charset=utf-8","cache-control":"no-store"});return res.end(head?undefined:out);
+    }
     return serveStatic(clean === "/sign-in" ? "/sign-in.html" : "/landing.html", req, res, head);
   }
   if (clean === "/reset-password") {
@@ -8373,7 +8496,30 @@ async function serveSeoPage(clean, req, res, head) {
   const neighbours = [...players.slice(Math.max(0, idx - 4), idx), ...players.slice(idx + 1, idx + 5)];
   return send(200, "text/html; charset=utf-8", seo.renderPlayerPage(player, stats, neighbours), "public, max-age=600");
 }
+function ckFourTierCtaCopy(html,kind) {
+  let out=html.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"")
+    .replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/textarea>\s*<\/div>/g,"")
+    .replace(/href="\/membership\/checkout\/season"/g,'href="/membership/checkout/lifetime"')
+    .replace(/data-whop-checkout="season"/g,'data-whop-checkout="lifetime"')
+    .replace(/href="\/membership\/checkout\/trial-24h"/g,'href="/membership/checkout/trial-30d"')
+    .replace(/data-whop-checkout="trial-24h"/g,'data-whop-checkout="trial-30d"')
+    .replace(/Open yearly season pass checkout/g,"Open lifetime checkout")
+    .replace(/Open monthly trial checkout/g,"Open monthly checkout")
+    .replace(/Paid Whop members sign in with Whop/g,"Sign in with Whop");
+  if(kind==="home")out=out.replace(/href="\/membership\/checkout\/monthly"\s+class="ck-cta-primary"\s+data-whop-checkout="monthly"/,'href="/signup" class="ck-cta-primary"');
+  if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or automatic charge. Monthly: US$9.99 / month. Lifetime: US$99.99 once.</p><a class="ck-member-lock-cta" href="/signup">See plans</a><a class="ck-member-lock-signin"').replace(/Public props and the ladder board stay open\./,"Public NBA player stats stay open.");
+  if(!ckFourCheckoutsOpen())out=out.replace(/href="\/membership\/checkout[^"]*"/g,'href="/signup?membership=hold"');
+  return out;
+}
 async function serveStatic(pathname, req, res, head) {
+  if(ckFourTiers()){
+    const kinds={"/home.html":"home","/public-shell.js":"public-shell","/foundations/accounts.js":"accounts"};
+    if(kinds[pathname]){
+      const file=path.join(ROOT,pathname),html=ckFourTierCtaCopy(await readFile(file,"utf8"),kinds[pathname]);
+      res.writeHead(200,{...SEC,"content-type":pathname.endsWith(".js")?"text/javascript; charset=utf-8":"text/html; charset=utf-8","cache-control":"no-store"});
+      return res.end(head?undefined:html);
+    }
+  }
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
   if (blockLolnbaInternals(p) || /^court-kings\/(nba-stats-server|pipeline|scorecard-server)\.mjs$/i.test(p.replace(/^\/+/, ""))) {
     res.writeHead(404, { "content-type": "text/plain", ...SEC });

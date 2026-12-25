@@ -142,7 +142,7 @@ test("the full page with sign-in and plans is served at /signup, and /sign-in is
     const loginHtml = await login.text();
     assert.equal(login.status, 200);
     assert.match(loginHtml, /Every Court Has A King/);
-    assert.match(loginHtml, /href="\/signup"/);
+    assert.doesNotMatch(loginHtml, /href="\/signup"|Not a member yet|Guides and FAQ/);
     for (const art of ["/sign-in.css", "/art/sign-in/street-court.webp", "/art/sign-in/street-court-mobile.webp"]) assert.equal((await fetch(s.origin + art)).status, 200, art);
 
     const signup = await fetch(s.origin + "/signup", { redirect: "manual" });

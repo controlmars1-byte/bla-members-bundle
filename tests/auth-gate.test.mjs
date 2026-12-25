@@ -107,7 +107,7 @@ test("GET /sign-in with no session cookie returns 200 and renders the Whop-only 
       const res = await fetch(s.origin + path, { redirect: "manual" }), html = await res.text();
       assert.equal(res.status, 200, path);
       assert.match(html, /href="\/auth\/whop"/, path);
-      assert.match(html, /href="\/signup"/, path);
+      assert.doesNotMatch(html, /href="\/signup"|Not a member yet|Guides and FAQ/, path);
       assert.doesNotMatch(html, /<input/, path);
     }
     for (const path of ["/signup"]) {
