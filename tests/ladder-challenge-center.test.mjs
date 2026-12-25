@@ -81,7 +81,7 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /id="hud-level-status"[^>]*>LEVEL —</);
   const picker = html.match(/<aside[^>]*data-ladder-picker[^>]*>([\s\S]*?)<\/aside>/)?.[1];
   assert.ok(picker);
-  assert.match(picker, /Top 10 ladder leaderboard/);
+  assert.doesNotMatch(picker, /Top 10 ladder leaderboard|<legend>Choose a source/);
   assert.match(picker, /Start Ladder Challenge/);
   assert.match(picker, /<span>\$50<\/span>/);
   assert.match(picker, /Tiffany_Ai Picks/);
