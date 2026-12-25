@@ -357,6 +357,7 @@ export async function saveSlip({ get, post, items, destination, units, startCoin
       return { proFailed: true, message: `${done[0]} Pro Bettor was not saved: ${e.message}` };
     }
   }
+  try { window.dispatchEvent(new Event('ck:bets-change')); } catch { /* not in a browser */ } // My Progress shows it straight away
   return { proFailed: false, message: `${done.join(' ')} Play Coins only, no real-money wager.` };
 }
 

@@ -8467,3 +8467,28 @@ html body .cks-root .cks-elite-solo > .cks-drawer.cks-elite-solo-details { displ
 .cks-wp-setup textarea{min-height:2.6rem;font-size:.7rem}
 .cks-wp-optional{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 0;font-size:.74rem;color:#e2e8f0}
 .cks-wp-optional .cks-wp-copy{width:auto;margin:0;min-height:28px;padding:0 10px;font-size:.72rem}
+
+/* My Progress bets (owner, 26 Dec 2026): My Bets, Copy Bets, Results. Small white text; pictures only when nothing is pending. */
+#bla-mybets.ckmb-on { display: flex; flex-direction: column; }
+#bla-mybets.ckmb-on > .ckmb-mine { order: 1; } #bla-mybets.ckmb-on > .ckmb-copy { order: 4; } #bla-mybets.ckmb-on > .ckmb-done { order: 5; }
+#bla-mybets.ckmb-on > div:not(.ckmb) { order: 2; } #bla-mybets.ckmb-on > .mm { order: 3; }
+#bla-mybets.ckmb-on:not(.ckmb-hand) > div:not(.ckmb), #bla-mybets.ckmb-on:not(.ckmb-multis) > .mm { display: none; }
+#bla-mybets.ckmb-hand tr:has(td):not(:has(.mb-pend)) { display: none; }
+.ckmb-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.ckmb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; background: rgba(0,0,0,.28); }
+html:not(#ck-a) body .ckmb :is(.ckmb-row, .ckmb-row span, .ckmb-row b, .ckmb-row small, .ckmb-empty) { color: #fff !important; font-size: 12px; line-height: 1.35; }
+.ckmb-main { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+html:not(#ck-a) body .ckmb .ckmb-row small { font-size: 11px; opacity: .85; }
+.ckmb-row em { flex: none; font-style: normal; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; color: #ffd36b; }
+.ckmb-row[data-status="HIT"] em { color: #4ff0a4; } .ckmb-row[data-status="MISS"] em { color: #ff9aa2; } .ckmb-row[data-status="VOID"] em { color: #d5dbe3; }
+.ckmb-done .ckmb-list { max-height: 420px; overflow-y: auto; }
+.ckmb-art { display: block; width: min(100%, 280px); height: 140px; object-fit: cover; border-radius: 14px; margin: 6px auto 0; }
+.ckmb-empty { margin: 8px 0 0; }
+.ckmb-has-charts > [data-testid="my-progress"] { display: none; }
+.ckmb-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.ckmb-chart { margin: 0; padding: 10px; border: 1px solid rgba(255,255,255,.18); border-radius: 12px; background: rgba(0,0,0,.28); color: #fff; font-size: 12px; }
+.ckmb-chart figcaption { display: flex; justify-content: space-between; } .ckmb-chart small { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; }
+.ckmb-chart svg { display: block; width: 100%; height: 90px; } .ckmb-chart polyline { fill: none; stroke: #4ff0a4; stroke-width: 2; vector-effect: non-scaling-stroke; }
+#ckmb-toast { position: fixed; z-index: 9999; left: 12px; right: 12px; top: 76px; margin: 0 auto; max-width: 420px; padding: 12px 14px; border: 2px solid #35cd95; border-radius: 14px; background: #101a17; color: #fff; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+#ckmb-toast[hidden] { display: none; } #ckmb-toast p { margin: 0 0 10px; } #ckmb-toast div { display: flex; gap: 8px; flex-wrap: wrap; }
+#ckmb-toast button { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #ffb52e; background: #14151a; color: #fff; font-weight: 800; cursor: pointer; } #ckmb-toast [data-ckmb="close"] { margin-left: auto; }

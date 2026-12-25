@@ -1699,6 +1699,17 @@ async function ckProPick(kv2, user, now, b, fetchJson) {
     return json2(201, ckProReceipt(slip, acct, unitPct, ps.slipsLeft - 1));
   });
 }
+// My Bets, Copy Bets and Results in My Progress. Only this member's own saved bets, plus the ladders they copy.
+async function ckMyBets(kv2, user, now) {
+  const { slipRow, handRow, entryRow, ownLadderRows, groupBets } = await import("./my-bets.mjs"), id = user.id;
+  await bltSettleSoon(kv2, bltFetch, now.getTime(), false).catch(() => null);
+  const run = await ckGameSettle(kv2, id, now).catch(() => kv2.get(ckGameKey(id)));
+  await ckLadderSweep(kv2, id, now).catch(() => null);
+  const [me, slips, hand, log, follows, kept] = await Promise.all([memberOf(kv2, user, now), kv2.get(BK.slips(id)), kv2.get("props/picks/" + id), kv2.get(ckGameResultsKey(id)), ckCopyTargets(kv2, id), kv2.get(ckCopyLogKey(id))]);
+  const mine = [...(slips || []).map((s) => slipRow(s, BLT_MARKET_NAMES)), ...(hand || []).map((p) => handRow(p, BLT_MARKET_NAMES)), ...(me.entries || []).map(entryRow), ...ownLadderRows(run, log || [], BLT_MARKET_NAMES)];
+  const live = (await Promise.all(follows.map((f) => ckCopyRowsOf(kv2, f).catch(() => [])))).flat();
+  return groupBets({ mine, copy: [...live, ...kept || []] });
+}
 async function ckMyCoins(kv2, user, now) {
   await ckLadderSweep(kv2, user.id, now);
   const me = await memberOf(kv2, user, now);
@@ -1713,12 +1724,13 @@ async function ckMyCoins(kv2, user, now) {
     linked, chosen, pro: await ckProOpen(kv2, me, acct), balance, started: me.settings.startBankroll, inPlay,
     maxCoins: await ckMaxStartCoins(user), ...await ckCoinOffers(kv2, user, balance, inPlay),
     recent: linked ? (await bltWallet(kv2, acct)).recent : [],
-    progress: linked ? await ckCoinProgress(kv2, user.id, acct) : null
+    weekPnl: r2((me.entries || []).filter((e) => (e.result === "WON" || e.result === "LOST") && Date.parse(e.settledAt) >= Date.parse(bltPeriodStart("week", now.getTime()))).reduce((n, e) => n + (Number(e.pnl) || 0), 0)),
+    progress: linked ? await ckCoinProgress(kv2, user.id, acct, now.getTime()) : null
   };
 }
 // My Progress, read straight from the Coins ledger. Display only: nothing here writes to a slip or a balance.
 // The next payout is what the open pick that finishes first pays back if it wins.
-async function ckCoinProgress(kv2, id, acct) {
+async function ckCoinProgress(kv2, id, acct, nowMs = Date.now()) {
   const slips = await kv2.get(BK.slips(id)) || [], open = slips.filter((x) => x.status === "open");
   const ends = (x) => Math.max(...x.legs.map((l) => Date.parse(l.tipUTC) || 0));
   const next = [...open].sort((a, b) => ends(a) - ends(b))[0] || null;
@@ -1731,13 +1743,17 @@ async function ckCoinProgress(kv2, id, acct) {
     const m = /^(own-ladder-entry|own-ladder-end|ladder-entry|ladder-cashout|ladder-refund):(.+)$/.exec(t.ref || "");
     if (!m) continue;
     const r = runs.get(m[2]) || { inC: 0, outC: 0, ended: false };
-    if (m[1].endsWith("entry")) r.inC -= t.amountC; else { r.outC += t.amountC; r.ended = true; }
+    if (m[1].endsWith("entry")) r.inC -= t.amountC; else { r.outC += t.amountC; r.ended = true; r.at = t.at; }
     runs.set(m[2], r);
   }
   const ladderC = [...runs.values()].filter((r) => r.ended).reduce((n, r) => n + r.outC - r.inC, 0);
+  // Weekly P&L (owner, 26 Dec 2026): bets and ladders that finished since Monday, Sydney time.
+  const week = Date.parse(bltPeriodStart("week", nowMs)), inWeek = (at) => Date.parse(at) >= week;
+  const weekC = slips.filter((x) => (x.status === "won" || x.status === "lost") && inWeek(x.settledAt)).reduce((n, x) => n + (x.payoutC || 0) - x.stakeC, 0)
+    + [...runs.values()].filter((r) => r.ended && inWeek(r.at)).reduce((n, r) => n + r.outC - r.inC, 0);
   return {
     nextPayout: next ? bltTok(next.potentialC) : null, nextPick: next ? next.legs.map((l) => l.player).join(" + ") : null, open: open.length,
-    pnl: bltTok(pnlC + ladderC), won, lost, strike: won + lost ? Math.round(100 * won / (won + lost)) : null,
+    pnl: bltTok(pnlC + ladderC), weekPnl: bltTok(weekC), won, lost, strike: won + lost ? Math.round(100 * won / (won + lost)) : null,
     points: tx.map((t) => ({ at: t.at, balance: bltTok(t.newC) }))
   };
 }
@@ -4502,7 +4518,21 @@ async function ckLadderSweep(kv2,uid,now) {
     }
   });
 }
+// The copied picks that already have a result are kept when an entry ends or moves, so Results still shows them later.
+const ckCopyLogKey = uid => 'ladder/copy-log/' + uid;
+async function ckCopyRowsOf(kv2,f) {
+  const {copyRows}=await import('./my-bets.mjs');
+  if(f.target==='tiffany_ai') return copyRows(f,await ckOfficialLadderState(kv2),BLT_MARKET_NAMES);
+  return copyRows(f,{run:await kv2.get(ckGameKey(f.target)),log:await kv2.get(ckGameResultsKey(f.target))||[]},BLT_MARKET_NAMES);
+}
+const ckCopyDone = (kv2,f) => ckCopyRowsOf(kv2,f).then(rows=>rows.filter(r=>r.status!=='PENDING')).catch(()=>[]);
+async function ckKeepCopies(uow,uid,rows) {
+  if(!rows.length) return;
+  const old=await uow.get(ckCopyLogKey(uid),()=>[]), ids=new Set(rows.map(r=>r.id));
+  uow.put(ckCopyLogKey(uid),[...old.filter(r=>!ids.has(r.id)),...rows].slice(-300));
+}
 async function ckEndFollow(kv2,uid,f,c,now,type,reason) {
+  const kept=await ckCopyDone(kv2,f);
   return blaLocked(BLT_LOCK,async()=>{
     const uow=bltUow(kv2), nowIso=now.toISOString(), payC=type==='loss'?0:type==='void'?Math.round(f.startCoins*100):Math.round((f.entryPaid?c.coins:c.coins-c.startCoins)*100);
     const acct=await uow.get(BK.acct(uid));
@@ -4515,6 +4545,7 @@ async function ckEndFollow(kv2,uid,f,c,now,type,reason) {
       house.log=[{uid,target:f.target,investedC:Math.round(c.startCoins*100),paidC:payC,wins:c.wins,joinedAtLevel:f.joinedAtLevel,at:nowIso},...(house.log||[])].slice(0,500);
     }
     uow.put(CK_LADDER_HOUSE_KEY,house);
+    await ckKeepCopies(uow,uid,kept);
     await ckPutFollow(uow,uid,f,null);
     await uow.commit();
     return payC;
@@ -4541,11 +4572,13 @@ async function ckSwapLadder(kv2,uid,now,b) {
     if(to==='own' ? run&&!run.finished : all.some(f=>f.target===to)) return deny(409,'You are already in that ladder.');
     if((await ckLadderNowState(kv2,from==='own'?uid:from,now)).playing) return deny(409,"This ladder's game has started. You can swap after the result.");
     let who='My own ladder', view;
+    const kept=entry?await ckCopyDone(kv2,entry):[];
     const done=await blaLocked(BLT_LOCK,async()=>{
       const uow=bltUow(kv2);
       if(!(await uow.get(BK.acct(uid)))) throw new BltErr(409,'Open a Coins account first.');
       const c=entry?await ckCompoundFollowCoins(kv2,entry):{startCoins:run.startCoins,coins:run.stake,wins:run.wins||0};
       if(c.lost || !(c.coins>0)) throw new BltErr(409,'That ladder is over.');
+      await ckKeepCopies(uow,uid,kept);
       const joinedAtLevel=entry?Number(entry.joinedAtLevel)||1:Math.max(1,run.level-(run.wins||0)), level=Math.min(10,joinedAtLevel+c.wins);
       if(to==='own') {
         uow.put(ckGameKey(uid),{level,startCoins:c.startCoins,stake:c.coins,finished:false,lastPickDay:run?.lastPickDay||null,pick:null,paid:true,wins:c.wins,entryId:entry.joinedAt});
@@ -4578,7 +4611,7 @@ async function ckGameSettle(kv2,uid,now) {
     if(next===run) return run;
     // Members who joined this ladder are paid from this list. It is saved first, once per pick.
     const log=await kv2.get(ckGameResultsKey(uid))||[];
-    if(!log.some(r=>r.postedAt===run.pick.postedAt)) await kv2.set(ckGameResultsKey(uid),[...log,{postedAt:run.pick.postedAt,tipUTC:new Date(Math.min(...run.pick.legs.map(l=>Date.parse(l.tipUTC)))).toISOString(),day:run.pick.day,level:run.pick.level,status:next.pick.status,odds:next.pick.status==='HIT'?next.stake/run.stake:null}].slice(-300));
+    if(!log.some(r=>r.postedAt===run.pick.postedAt)) await kv2.set(ckGameResultsKey(uid),[...log,{postedAt:run.pick.postedAt,tipUTC:new Date(Math.min(...run.pick.legs.map(l=>Date.parse(l.tipUTC)))).toISOString(),day:run.pick.day,level:run.pick.level,status:next.pick.status,odds:next.pick.status==='HIT'?next.stake/run.stake:null,pickOdds:run.pick.odds,stake:run.pick.stake??run.stake,legs:run.pick.legs.map(l=>({player:l.player,market:l.market,side:l.side,lineNum:l.lineNum}))}].slice(-300));
     if(run.paid) {
       if(next.pick.status==='HIT') next={...next,wins:(run.wins||0)+1};
       if(next.pick.status==='MISS') next={...next,finished:true,lost:true,endedAt:now.toISOString()};
@@ -4666,20 +4699,34 @@ async function ckWatchMember(kv2,uid,now,b) {
     return json2(200,{watching:Object.keys(list)});
   });
 }
+// Everyone this member copies: each ladder they joined, and the member picked with the Copy button.
+async function ckCopyTargets(kv2,uid) {
+  const [follows,copy]=await Promise.all([ckFollows(kv2,uid),kv2.get(ckCopyKey(uid))]), out=[...follows];
+  if(copy?.target && copy.target!==uid && !out.some(f=>f.target===copy.target)) {
+    const pref=copy.target==='tiffany_ai'?null:await kv2.get('ladder/copy/'+copy.target);
+    if(pref?.allowCopy!==false) out.push({target:copy.target,targetName:copy.target==='tiffany_ai'?'Tiffany_ai (AI Ladders)':await ckPublicName(kv2,copy.target),since:copy.since,joinedAt:copy.since});
+  }
+  return out;
+}
 async function ckWatchedPicks(kv2,uid) {
-  const list=await kv2.get(ckWatchKey(uid))||{}, out=[];
+  // Copying someone sends their new picks here too, the same as turning their bell on.
+  const list={}, out=[], copied=new Set();
+  for(const f of await ckCopyTargets(kv2,uid)) { list[f.target]=f.since||f.joinedAt||f.updatedAt||new Date().toISOString(); copied.add(f.target); }
+  // A copied member's new bet says so, and points to Copy Bets. A bell alone keeps the short title.
+  const say=(id,who,item)=>({title:`${who}${copied.has(id)?' placed a bet. Check your Copy Bets':''}: ${item.player} ${item.line} ${item.prop}`.slice(0,160),...(copied.has(id)?{copied:true}:{})});
+  Object.assign(list,await kv2.get(ckWatchKey(uid))||{});
   if(!Object.keys(list).length) return out;
   const {memberAlert}=await ckGameRules();
   for(const [id,since] of Object.entries(list)) {
     if(id==='tiffany_ai') {
       const now=ckLadderNow(new Date());
-      for(const item of await ckTiffanyReviewRecords(kv2,await ckGameSchedule(now),now)) if(String(item.postedAt)>=String(since)) out.push({at:item.postedAt,id:'w'+item.id.slice(0,20),title:`AI Tiffany: ${item.player} ${item.line} ${item.prop}`.slice(0,140)});
+      for(const item of await ckTiffanyReviewRecords(kv2,await ckGameSchedule(now),now)) if(String(item.postedAt)>=String(since)) out.push({at:item.postedAt,id:'w'+item.id.slice(0,20),...say(id,'AI Tiffany',item)});
       continue;
     }
     const run=await kv2.get(ckGameKey(id)), pref=await kv2.get('ladder/copy/'+id), item=memberAlert(run?.pick,id);
     if(!item || run.alert?.id!==item.id || String(item.postedAt)<String(since) || (pref?.allowCopy===false && !(Date.parse(pref.updatedAt)<Date.parse(item.postedAt)))) continue;
     const name=await ckPublicName(kv2,id); // never show an email address as a name
-    out.push({at:item.postedAt,id:'w'+blaHash('sha256').update(item.id).digest('hex').slice(0,20),title:`${/@/.test(name)?'A member':name}: ${item.player} ${item.line} ${item.prop}`.slice(0,140)});
+    out.push({at:item.postedAt,id:'w'+blaHash('sha256').update(item.id).digest('hex').slice(0,20),...say(id,/@/.test(name)?'A member':name,item)});
   }
   return out;
 }
@@ -5523,6 +5570,11 @@ async function handle(req, deps) {
     if (m !== "GET") return deny(405, "GET only");
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
     return json2(200, await ckMyCoins(kv2, user, now));
+  }
+  if (route === "account/my-bets") {
+    if (m !== "GET") return deny(405, "GET only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    return json2(200, await ckMyBets(kv2, user, now));
   }
   if (route === "account/pro-pick") {
     if (m !== "POST") return deny(405, "POST only");
