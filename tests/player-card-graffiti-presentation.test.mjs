@@ -26,6 +26,13 @@ test('player-card presentation is CSS-only except independently approved score a
     assert.equal(approvedBoard.split(next).length, 2, 'queen3: ' + next.slice(0, 60));
     approvedBoard = approvedBoard.replace(next, () => prior);
   }
+  // King signal: top 40 scorers per game (owner, 25 Dec)
+  for (const [next, prior] of [
+    ["      scorerIds: psContext.statsAvailable && state.statsData?.status === 'fresh' ? topPerGameScorerIds(state.statsData.players, 40) : new Set(),\n", "      scorerIds: psContext.statsAvailable && state.statsData?.status === 'fresh' ? topPerGameScorerIds(state.statsData.players, 30) : new Set(),\n"],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'king40: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Pro single units max 2
   for (const [next, prior] of [
   ]) {

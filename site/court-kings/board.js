@@ -1109,7 +1109,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       r?.market === 'pts' && ['over', 'under'].includes(r.side) && Number.isFinite(r.line)
     ).map(r => r.id));
     const kings = selectKingSignal(preScored.filter(r => validInputs.has(r.id)), {
-      scorerIds: psContext.statsAvailable && state.statsData?.status === 'fresh' ? topPerGameScorerIds(state.statsData.players, 30) : new Set(),
+      scorerIds: psContext.statsAvailable && state.statsData?.status === 'fresh' ? topPerGameScorerIds(state.statsData.players, 40) : new Set(),
       includePace: state.includePace, slateStale: Boolean(state.slate?.stale), nowMs: now.getTime(),
     });
     return { now, psContext, preScored, kingIds: new Set(kings.map(r => r.id)) };

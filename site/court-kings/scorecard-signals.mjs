@@ -119,7 +119,7 @@ export function evaluatePreTipSignalSets({
   const kings = selectKingSignal(
     preScored.filter(r => validPtsIds.has(r.id)),
     {
-      scorerIds: topPerGameScorerIds(statsData.players, 30),
+      scorerIds: topPerGameScorerIds(statsData.players, 40),
       includePace: true,
       slateStale: false,
       nowMs,
