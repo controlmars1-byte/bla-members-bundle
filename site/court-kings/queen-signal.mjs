@@ -201,7 +201,7 @@ export function queenResearchLabel(row, name = 'Queen Alt Line') {
   if (!genuineQueenAlt(row)) return '';
   const alt = row.queenAltLine;
   const price = alt.americanOdds ? `${alt.americanOdds} (${alt.decimalOdds.toFixed(2)})` : alt.decimalOdds.toFixed(2);
-  return `<small class="cks-queen-research">${esc(name)} (~${esc(alt.reductionPct)}% less): Over ${esc(alt.line)} · ${esc(price)}${alt.bookmaker ? ' · ' + esc(alt.bookmaker) : ''}</small>`;
+  return `<small class="cks-queen-research">${esc(name)}: Over ${esc(alt.line)} · ${esc(price)}${alt.bookmaker ? ' · ' + esc(alt.bookmaker) : ''}</small>`;
 }
 
 // Hit rate at one exact line and side. Pushes, voids and missing games are left out; under 3 decided games is not enough.
@@ -219,7 +219,7 @@ export function proAltRowHtml(row, logs, name = 'Alt Line') {
     const spoken = r.pct === null ? `not enough decided games in the last ${games}` : `last ${games}: ${r.pct}%, ${r.hits} of ${r.decided} decided games over ${alt.line}`;
     return `<span class="cks-alt-rate" title="${esc(spoken[0].toUpperCase() + spoken.slice(1))}"><span aria-hidden="true">L${games} – ${r.pct === null ? '—' : r.pct + '%'}</span><span class="cks-sr-only">${esc(spoken)}</span></span>`;
   };
-  return `<small class="cks-queen-research">${esc(name)} (~${esc(alt.reductionPct)}% less): Over ${esc(alt.line)} · ${rate(5)} ${rate(10)}</small>`;
+  return `<small class="cks-queen-research">${esc(name)}: Over ${esc(alt.line)} · ${rate(5)} ${rate(10)}</small>`;
 }
 
 export const QUEEN_CROWN = '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="19" height="19"><g fill="#e2e8f0" stroke="#8995ab" stroke-width="1.1" stroke-linejoin="round"><path d="M3 7q3 6 5 2l4-6 4 6q2 4 5-2l-2.5 10h-13z"/><rect x="5" y="18" width="14" height="3" rx="1.5"/><circle cx="3" cy="7" r="1.6"/><circle cx="12" cy="3" r="1.6"/><circle cx="21" cy="7" r="1.6"/></g><path fill="#7c3aed" d="m12 9 2.6 3.2-2.6 3.2-2.6-3.2z"/></svg>';

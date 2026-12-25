@@ -24,7 +24,7 @@ test('findClosestQueenAltLine picks posted alt Over line closest to 30% reductio
   assert.equal(alt.reductionPct, 29.3);
 
   const label = queenResearchLabel({ side: 'over', line: 20.5, queenAltLine: alt });
-  assert.match(label, /Queen Alt Line \(~29\.3% less\): Over 14\.5 · -320 \(1\.31\) · FanDuel/);
+  assert.match(label, /Queen Alt Line: Over 14\.5 · -320 \(1\.31\) · FanDuel/);
 
   // Fails closed when no lower posted line exists
   assert.equal(findClosestQueenAltLine(20.5, [{ line: 20.5, decimalOdds: 1.91 }]), null);
