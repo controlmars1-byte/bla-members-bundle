@@ -214,11 +214,13 @@ a { color: inherit; }
   object-fit: cover;
 }
 
-.ck-section { padding: 56px 0; }
+.ck-section { padding: 36px 0; }
 .ck-section h2 { font-size: clamp(36px, 6vw, 64px); margin-bottom: 18px; }
 .ck-section-hdr {
   width: min(640px, 100%);
-  margin: 0 auto 18px;
+  max-height: 168px;
+  object-fit: contain;
+  margin: 0 auto 12px;
 }
 .ck-section-lead { max-width: 640px; margin: 0 auto 28px; text-align: center; }
 
