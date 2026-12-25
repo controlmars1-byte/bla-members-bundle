@@ -42,7 +42,8 @@ test('after payment the member tops up and the server gets the amount', async ()
 });
 test('yearly has no limit; switched-off top-ups say so on press', async () => {
   let r = await run({ balance: 1, maxCoins: 10000000, add: { enabled: true, can: true, max: 99999, paid: true } });
-  assert.match(await r.page.locator('#profile-topup').innerText(), /no top-up limit/);
+  assert.match(await r.page.locator('#profile-topup').innerText(), /How many Coins\? \(no limit\)/);
+  assert.doesNotMatch(await r.page.locator('#profile-topup').innerText(), /Your balance|plan holds|yearly plan/);
   assert.equal(await r.page.locator('input[name=coins]').getAttribute('max'), null); await r.b.close();
   r = await run({ balance: 1, maxCoins: 10000, add: { enabled: false } });
   await r.page.fill('input[name=coins]', '500'); await r.page.click('button:has-text("Top up")');

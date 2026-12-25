@@ -28,7 +28,7 @@
       if (!noLimit && coins > room) { say(room >= 100 ? "The most you can add right now is " + num(room) + " Coins." : "You're at your plan's limit of 10,000 Coins. A yearly membership has no limit."); return; }
       if (!add.enabled) { say("Top-ups aren't open yet. Please check back soon."); return; }
       if (!add.paid) { window.location.href = "/membership/checkout/coins-add"; return; }
-      if (!window.confirm("Add " + num(coins) + " Coins? This uses your payment.")) return;
+      if (!window.confirm("Add " + num(coins) + " Coins?" + (add.free ? "" : " This uses your payment."))) return;
       b.disabled = true;
       try {
         const r = await fetch("/api/account/coin-add", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ coins }) });
@@ -42,9 +42,7 @@
   }
 
   function paint(v) {
-    $("balance").textContent = "Your balance: " + num(v.balance) + " Coins" + (v.inPlay ? " (" + num(v.inPlay) + " in play)" : "") + ".";
     const noLimit = Number(v.maxCoins) > 10000;
-    $("limit").textContent = noLimit ? "Your yearly plan has no top-up limit." : "Your plan holds up to 10,000 Coins. A yearly membership has no limit.";
     const room = v.add && v.add.enabled ? Number(v.add.max) : Math.max(0, Math.floor(Number(v.maxCoins) - Number(v.balance || 0) - Number(v.inPlay || 0)));
     $("offers").replaceChildren(row(v, room, noLimit));
     box.hidden = false;

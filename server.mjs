@@ -5506,7 +5506,7 @@ async function handle(req, deps) {
   if (route === "account/coin-topup" || route === "account/coin-add") {
     const kind = route === "account/coin-add" ? "add" : "again";
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
-    if (m === "GET") return json2(200, { enabled: ckTopupOn(kind), maxCoins: kind === "add" ? await ckMaxStartCoins(user) : CK_TOPUP_MAX_COINS });
+    if (m === "GET") return json2(200, { enabled: ckTopupOn(kind) || kind === "add" && ckFreeAdd(), maxCoins: kind === "add" ? await ckMaxStartCoins(user) : CK_TOPUP_MAX_COINS });
     if (m !== "POST") return deny(405, "GET or POST only");
     return ckCoinTopup(kv2, user, now, await body(req), kind);
   }
@@ -7927,6 +7927,11 @@ function ckTopupOn(kind = "again") {
   if (kind === "add") return process.env.CK_COIN_ADD === "on" && !!ckTopupPlanId("add") && ckTopupPlanId("add") !== ckTopupPlanId();
   return process.env.CK_COIN_TOPUP === "on" && !!ckTopupPlanId();
 }
+// Owner decision, 25 Dec 2026: "Add to bankroll" is open to every member as free play Coins, up to the plan limit.
+// If the paid add switch is ever turned on, it takes over. CK_FREE_TOPUP=off closes the free one.
+function ckFreeAdd() {
+  return !ckTopupOn("add") && process.env.CK_FREE_TOPUP !== "off";
+}
 function ckTopupKindOfPlan(planId) {
   return !planId ? null : planId === ckTopupPlanId() ? "again" : planId === ckTopupPlanId("add") ? "add" : null;
 }
@@ -7942,19 +7947,19 @@ async function ckRecordTopupPayment(kv2, email, type, data) {
 var ckUnusedPayment = (all, email, kind) => (all && all[email] || []).find((row) => !row.usedAt && (row.kind || "again") === kind);
 // What this member may buy or use right now. Switched-off purchases say only that they are off.
 async function ckCoinOffers(kv2, user, balance, inPlay) {
-  const out = { optIn: { enabled: ckTopupOn() }, add: { enabled: ckTopupOn("add") } };
+  const free = ckFreeAdd(), out = { optIn: { enabled: ckTopupOn() }, add: { enabled: free || ckTopupOn("add") } };
   if (!out.optIn.enabled && !out.add.enabled) return out;
   const all = await kv2.get(CK_TOPUP_KEY), email = ckNormEmail(user.email), lost = balance < CK_TOPUP_BELOW_COINS && !(inPlay > 0);
   if (out.optIn.enabled) Object.assign(out.optIn, { can: lost, max: CK_TOPUP_MAX_COINS, paid: !!ckUnusedPayment(all, email, "again") });
   if (out.add.enabled) {
     const max = Math.max(0, Math.floor(await ckMaxStartCoins(user) - balance - inPlay));
-    Object.assign(out.add, { can: !lost && max >= 100, max, paid: !!ckUnusedPayment(all, email, "add") });
+    Object.assign(out.add, free ? { free: true, can: max >= 100, max, paid: true } : { can: !lost && max >= 100, max, paid: !!ckUnusedPayment(all, email, "add") });
   }
   return out;
 }
 async function ckCoinTopup(kv2, user, now, b, kind = "again") {
-  const add = kind === "add";
-  if (!ckTopupOn(kind)) return deny(409, add ? "Adding to your bankroll isn't available yet." : "Opting in again isn't available yet.");
+  const add = kind === "add", free = add && ckFreeAdd();
+  if (!free && !ckTopupOn(kind)) return deny(409, add ? "Adding to your bankroll isn't available yet." : "Opting in again isn't available yet.");
   const coins = Number(b && b.coins);
   if (!Number.isInteger(coins) || coins < 100 || !add && coins > CK_TOPUP_MAX_COINS) return deny(400, add ? "Choose 100 play Coins or more." : "Choose 100 to 10,000 play Coins.");
   const email = ckNormEmail(user.email), top = add ? await ckMaxStartCoins(user) : 0;
@@ -7969,18 +7974,20 @@ async function ckCoinTopup(kv2, user, now, b, kind = "again") {
       const balance = acct ? bltTok(acct.balanceC) : sizingView(me).bankroll;
       if (add) {
         const inPlay = bltTok((await kv2.get(BK.slips(user.id)) || []).filter((x) => x.status === "open").reduce((n, x) => n + x.stakeC, 0)) + ladder;
-        if (balance + inPlay < CK_TOPUP_BELOW_COINS) return deny(409, "You have no Coins left, so opt in again instead.");
+        if (!free && balance + inPlay < CK_TOPUP_BELOW_COINS) return deny(409, "You have no Coins left, so opt in again instead.");
         const room = Math.max(0, Math.floor(top - balance - inPlay));
         if (coins > room) return deny(409, room >= 100 ? `You can add up to ${room.toLocaleString("en-US")} play Coins right now.` : `Your plan's limit is ${top.toLocaleString("en-US")} play Coins, so you can't add more right now.`);
       } else {
         if (open || ladder) return deny(409, "You still have Coins in play. Wait for those results first.");
         if (balance >= CK_TOPUP_BELOW_COINS) return deny(409, "You can opt in again once you've lost all your Coins.");
       }
-      const payment = ckUnusedPayment(all, email, kind);
+      const payment = free ? { id: "free-" + user.id + "-" + now.getTime() } : ckUnusedPayment(all, email, kind);
       if (!payment) return deny(402, add ? "No unused payment for adding to your bankroll was found." : "No unused opt-in payment was found.");
       // Mark the payment used first, so a failure can never credit it twice.
-      payment.usedAt = at; payment.coins = coins;
-      await kv2.set(CK_TOPUP_KEY, all);
+      if (!free) {
+        payment.usedAt = at; payment.coins = coins;
+        await kv2.set(CK_TOPUP_KEY, all);
+      }
       if (acct) {
         const uow = bltUow(kv2);
         await bltPost(uow, user.id, "promo", coins * 100, at, { ref: "topup:" + payment.id, audit: { by: "system", reason: add ? "Added to bankroll" : "Opted in again" } });
@@ -7989,7 +7996,7 @@ async function ckCoinTopup(kv2, user, now, b, kind = "again") {
       // "You started with" keeps the first choice when Coins are added; a linked balance already comes from the ledger.
       const startBankroll = add && acct && acct.linked ? me.settings.startBankroll : r23(me.settings.startBankroll + coins);
       const { coinBalance, ...plain } = me;
-      await kv2.set(K.member(user.id), { ...plain, settings: { ...me.settings, startBankroll }, coinTopups: [...me.coinTopups || [], { paymentId: payment.id, kind, coins, at }] });
+      await kv2.set(K.member(user.id), { ...plain, settings: { ...me.settings, startBankroll }, coinTopups: [...(me.coinTopups || []).slice(-99), { paymentId: payment.id, kind, coins, at }] });
       return json2(200, { ok: true, coins, sizing: sizingView(await memberOf(kv2, user, now)) });
     });
   });
