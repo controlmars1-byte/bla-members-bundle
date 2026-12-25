@@ -110,6 +110,7 @@
       c2: "#065f46",
       demo: false,
       id: row.id || row.displayName,
+      profileEligible: !!row.id && row.id !== "tiffany_ai" && !row.staff && Number(row.hits) > 0,
     }));
     const seen = new Set(liveRows.map((row) => String(row.name).toLowerCase()));
     // Made-up preview names are gone once the real board has loaded (owner, 25 Dec 2026: start fresh).
@@ -162,6 +163,9 @@
     return rank <= 3 ? `<img class="lbg-medal" src="/art/leaderboard/medal-${rank}.webp" alt="#${rank}" width="120" height="${rank === 1 ? 160 : 126}" />` : `#${rank}`;
   }
   function fullRows(rows, kind) {
+    const memberName = row => row.profileEligible && !row.demo
+      ? `<button type="button" class="ck-member-name font-bold" data-member-profile="${safeText(row.id)}" hidden>${safeText(row.name)}</button><span class="font-bold" data-member-name>${safeText(row.name)}</span>`
+      : `<span class="font-bold">${safeText(row.name)}</span>`;
     const cols = kind === "pro" ? 5 : 4;
     return Array.from({ length: 50 }, (_, i) => {
       const rank = i + 1, row = rows[i];
@@ -171,7 +175,7 @@
       const middle = kind === "pro"
         ? `<td>${Number(row.units || 0).toFixed(1)} U</td><td>${row.strike == null ? dash : row.strike + "%"}</td>`
         : `<td>Level ${row.level} — ${TIERS[row.level - 1] || "Rookie"}${completionBadge(row)}</td>`;
-      return `${line}<tr data-demo-row="live"${rank === 1 ? ' class="is-first"' : ""}><td>${fullRank(rank)}</td><td><div class="flex items-center gap-2">${avatar(row)}<span class="font-bold">${safeText(row.name)}</span>${copyButton(row,kind)}</div></td>${middle}<td>${coins}</td></tr>`;
+      return `${line}<tr data-demo-row="live"${rank === 1 ? ' class="is-first"' : ""}><td>${fullRank(rank)}</td><td><div class="flex items-center gap-2">${avatar(row)}${memberName(row)}${copyButton(row,kind)}</div></td>${middle}<td>${coins}</td></tr>`;
     }).join("");
   }
 
@@ -187,6 +191,7 @@
     if (rocketBody) rocketBody.innerHTML = opts.liveOnly ? fullRows(rocketView, "rocket") : rocketView.map((row, idx) => rocketRowHtml(row, idx + 1)).join("");
     if (proBody) proBody.innerHTML = opts.liveOnly ? fullRows(proView, "pro") : proView.map((row, idx) => proRowHtml(row, idx + 1)).join("");
     if(document.querySelector('[data-copy-status]'))document.dispatchEvent(new Event('ck:copy-rows'));
+    if(opts.liveOnly)document.dispatchEvent(new Event('ck:member-profile-rows'));
     const demoLeft = rocketView.some((row) => row.demo) || proView.some((row) => row.demo);
     document.querySelectorAll("[data-lb-demo-badge]").forEach((el) => { el.hidden = !demoLeft; });
   }

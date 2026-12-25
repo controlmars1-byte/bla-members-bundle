@@ -1,0 +1,17 @@
+.ck-member-name { border: 0; padding: 0; background: transparent; color: inherit; text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.ck-member-name[hidden] { display: none; }
+.ck-member-name:focus-visible,.ck-member-profile button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 4px; }
+.ck-member-profile { color: #f8fafc; width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 0; border: 1px solid #31dca2; border-radius: 18px; background: #080f0b; box-shadow: 0 12px 70px #000b; }
+.ck-member-profile::backdrop { background: #000b; }
+.ck-member-profile__header { position: relative; padding: 26px 22px; background: radial-gradient(ellipse at 80% 100%, #124c32 0%, transparent 60%), repeating-linear-gradient(125deg, transparent 0 20px, #ffffff09 21px 22px), #09170e; border-bottom: 3px solid #31dca2; }
+.ck-member-profile__header img { width: 62px; height: 62px; object-fit: contain; }
+.ck-member-profile__header h2 { font-size: clamp(1.65rem, 5vw, 2.7rem); font-weight: 900; line-height: 1.15; text-shadow: 2px 2px #126743; overflow-wrap: anywhere; margin: 12px 0 0; }
+.ck-member-profile__header p { letter-spacing: .16em; font-weight: 900; color: #a7f3d0; font-size: .8rem; }
+.ck-member-profile__close { position: absolute; top: 14px; right: 14px; min-height: 44px; min-width: 44px; border: 1px solid #8ca99a; border-radius: 9px; padding: 8px 12px; background: #07110b; color: #fff; }
+.ck-member-profile__body { padding: 20px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.ck-member-profile__card { padding: 16px; border: 1px solid #365244; border-radius: 12px; background: #102019; }
+.ck-member-profile__card h3 { font-size: .9rem; color: #b6d9c8; font-weight: 800; margin: 0 0 8px; }
+.ck-member-profile__card strong { display: block; color: #f4fff8; font-size: 2rem; font-weight: 900; }
+.ck-member-profile__card p { font-size: .9rem; color: #c4d5cb; overflow-wrap: anywhere; }
+.ck-member-profile__full { grid-column: 1/-1; }
+@media(max-width:480px) { .ck-member-profile__body { grid-template-columns: 1fr; padding: 14px; } .ck-member-profile__header { padding: 20px 14px; } }
