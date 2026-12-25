@@ -46,7 +46,7 @@ import {
   isOnboardingCompleted,
   setExperienceMode,
 } from '../foundations/experience-mode.js';
-import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt, normalizeAiPrompt } from './welcome-popup.mjs?v=7';
+import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt, normalizeAiPrompt } from './welcome-popup.mjs?v=8';
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
 import { formatEtSlateDate, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=two-greens-1';
 import { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-4';
@@ -952,9 +952,26 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       welcomeRefresh();
       return;
     }
+    const modeBtn = ev.target.closest('[data-wp-mode]');
+    if (modeBtn) {
+      welcomeMode = modeBtn.dataset.wpMode === 'one' ? 'one' : 'many';
+      welcomePopupEl.querySelectorAll('[data-wp-mode]').forEach(x => x.closest('.cks-wp-pcard')?.classList.toggle('is-on', x === modeBtn));
+      const ta = welcomePopupEl.querySelector('[data-wp-prompt]');
+      const c = Number(welcomePopupEl.querySelector('[data-wp-coins]')?.value);
+      const pc = Number(welcomePopupEl.querySelector('[data-wp-pct].is-on')?.dataset.wpPct);
+      if (ta) ta.value = reviewOnlyPrompt({ coins: c, pct: pc, max: welcomeMax, mode: welcomeMode });
+      return;
+    }
     const el = ev.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act;
+    if (act === 'welcome-copy') {
+      const ta = welcomePopupEl.querySelector('[data-wp-prompt]');
+      const txt = el.dataset.copyText || ta?.value || '';
+      try { void navigator.clipboard.writeText(txt); } catch { ta?.select?.(); }
+      el.textContent = 'Copied';
+      return;
+    }
     if (act === 'welcome-save') { ev.preventDefault(); void welcomeSave(); }
   });
   welcomePopupEl.addEventListener('input', welcomeRefresh);
