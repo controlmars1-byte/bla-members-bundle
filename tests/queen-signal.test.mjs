@@ -114,3 +114,18 @@ test('separate accessible Queen control, resets and plain research text in all t
   for(const n of ['Rebound','Block','Steal','King'])assert.match(s,new RegExp(n.toLowerCase()+'Signal\\}" title="'+n+' Signal"'));
   assert.doesNotMatch(s,/removeAltLines|Top 50 per game in exact stat|30\+ season MPG/);
 });
+
+test('the Alt price lights up only with matchup, zones and pace all green and a perfect last 5 on the Alt line', async () => {
+  const { altAllGreen, exactLineHitRate } = await import('../site/court-kings/queen-signal.mjs');
+  const src = readFileSync(new URL('../site/court-kings/queen-signal.mjs', import.meta.url), 'utf8');
+  assert.match(src, /l5\.pct === 100 && l5\.decided === 5/);
+  const logs = Array.from({ length: 5 }, (_, i) => ({ date: `2026-12-${20 - i}`, gameId: String(i), stat: 9 }));
+  assert.equal(altAllGreen(null, []), false); assert.equal(altAllGreen({ breakdown: {} }, logs), false);
+  const row = (more = {}) => ({ side: 'over', line: 8.5, queenAltLine: { line: 4.5, decimalOdds: 1.13 }, breakdown: { defenseAvailable: true, defensePts: 9, zonesAvailable: true, zonePts: 0.8, paceAvailable: true, pacePts: 6, ...more } });
+  assert.deepEqual(exactLineHitRate(logs, 4.5, 'over', 5), { pct: 100, hits: 5, decided: 5 });
+  assert.equal(altAllGreen(row(), logs), true);
+  for (const more of [{ defensePts: -1 }, { zonePts: 0 }, { zonesSkipped: true }, { pacePts: -2 }, { paceAvailable: false }]) assert.equal(altAllGreen(row(more), logs), false, JSON.stringify(more));
+  assert.equal(altAllGreen(row(), [{ ...logs[0], stat: 2 }, ...logs.slice(1)]), false, 'one miss in five');
+  assert.equal(altAllGreen(row(), logs.slice(1)), false, 'only four games');
+  assert.equal(altAllGreen(row(), logs, false), false, 'pace switched off');
+});

@@ -8510,3 +8510,13 @@ html body .cks-neon-scorecard .cks-neon-signal img + span { position: absolute; 
 .ckmb-side { flex: none; display: grid; gap: 6px; justify-items: end; }
 .ckmb-cancel { min-height: 34px; padding: 4px 10px; border: 1px solid #ff9aa2; border-radius: 9px; background: rgba(255,107,119,.14); color: #fff; font-size: 11px; font-weight: 800; cursor: pointer; } .ckmb-cancel[data-sure] { background: #b3202c; }
 .cks-slip-done { margin: 0 0 6px; font-weight: 700; color: #8df0a8; }
+
+/* Filters: whatever is switched on glows blue (owner, 26 Dec 2026). */
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters, .cks-filters-dialog) :is(button, [role="tab"]):is(.is-active, [aria-pressed="true"], [aria-selected="true"]):not(:disabled) { border-color: #4fb4ff !important; box-shadow: 0 0 0 1px #4fb4ff, 0 0 16px 2px rgba(47,150,255,.8), inset 0 0 14px rgba(47,150,255,.45) !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters, .cks-filters-dialog) :is(button, [role="tab"]):is(.is-active, [aria-pressed="true"], [aria-selected="true"]):not(:disabled):not(:has(img)):not([data-gfx]):not([data-filter$="Signal"]) { background: linear-gradient(180deg, #1f6fd0, #0d3f86) !important; color: #fff !important; }
+html body :is(.cks-rail-filters, .cks-filters-dialog) :is(.cks-qs-row, .cks-qs-chips, .cks-nav-row) { padding-block: 6px; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters, .cks-filters-dialog) [data-filter$="Signal"]:is(.is-active, [aria-pressed="true"]) { filter: brightness(1.12) drop-shadow(0 0 5px #4fb4ff) drop-shadow(0 0 14px rgba(47,150,255,.95)) !important; border-radius: 14px; }
+/* All-green Alt price: bigger and glowing, without changing the row's height. */
+.cks-alt-hot { display: inline-block; margin: 0 .3em 0 .28em; font-weight: 900; color: #4dff9d !important; transform: scale(1.3); transform-origin: 50% 55%; text-shadow: 0 0 6px rgba(43,255,141,.95), 0 0 16px rgba(43,255,141,.75), 0 2px 0 #042414 !important; animation: cks-alt-hot 1.8s ease-in-out infinite; }
+@keyframes cks-alt-hot { 50% { transform: scale(1.4); text-shadow: 0 0 9px #2bff8d, 0 0 24px rgba(43,255,141,.95), 0 2px 0 #042414; } }
+@media (prefers-reduced-motion: reduce) { .cks-alt-hot { animation: none; } }

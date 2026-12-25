@@ -218,6 +218,15 @@ export function exactLineHitRate(logs, line, side, games) {
 }
 
 /** Pro alternate row: the line, then its own last 5 and last 10 hit rates. The price is beside the regular one; the book is in the breakdown. */
+// The Alt price lights up only when matchup, shot zones and pace are all green and all of the last 5 decided games cleared the Alt line.
+// Markets with no shot zones never qualify. It describes past games; it is not a prediction.
+export function altAllGreen(row, logs, includePace = true) {
+  const b = row && row.breakdown;
+  if (!b || !genuineQueenAlt(row)) return false;
+  const l5 = exactLineHitRate(logs, row.queenAltLine.line, 'over', 5);
+  return Boolean(b.defenseAvailable) && b.defensePts > 0 && !b.zonesSkipped && Boolean(b.zonesAvailable) && b.zonePts > 0.05
+    && Boolean(includePace && b.paceAvailable) && b.pacePts > 0.05 && l5.pct === 100 && l5.decided === 5;
+}
 export function proAltRowHtml(row, logs, name = 'Alt Line') {
   if (!genuineQueenAlt(row)) return '';
   const alt = row.queenAltLine;
