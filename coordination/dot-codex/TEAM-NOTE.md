@@ -573,3 +573,8 @@ Draft [#193](https://github.com/controlmars1-byte/bla-members-bundle/pull/193) i
 
 - [#202](https://github.com/controlmars1-byte/bla-members-bundle/pull/202) passed exact [CI](https://github.com/controlmars1-byte/bla-members-bundle/actions/runs/48647315151). Render deploy `dep-dcdhacp42hec73c5ae1g`, commit `7b1bc8cb29dd00e4a69be1a81ef3c399afa4fdb7`, is live and logged `stats=verified shots=verified` from the server-to-provider sample. No player card or TV display changes, and no need to rerun the capability check or ask Mars for credentials.
 - Dot owns the narrow AI Watching exact-count proof next; local TV payload normalization is a separate track. Verify an existing exact player, market, line and fixture before writing displayed counts; no H2H/season or grade guessing. Keep TV/Score display behind parity and fallback checks; no settlement changes. Do not duplicate these changes or run a competing deploy.
+
+### 26 December 2026 AEDT — Dot kickoff
+
+- Render reports production at `fe3c000ff686ad5f86e52b788ce87efc733d1287` ([#615](https://github.com/controlmars1-byte/bla-members-bundle/pull/615), exact-head CI success). #609–614 are merged: email-only trial signup, change/reset password, callback diagnostics, setup overlay, and red/black landing. Deployment evidence does not establish successful inbox delivery or member/Whop login.
+- Owner designated Grok for remaining coordination after Claude's checkpoint; avoid duplicate branches or deployment. Verify the actual member signup/sign-in journey before calling authentication complete. #118 remains draft/held for required handset evidence and approval. No production changes authorized by this note.
