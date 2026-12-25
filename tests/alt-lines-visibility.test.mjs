@@ -203,7 +203,7 @@ test(
         if (width < 1000) await page.keyboard.press('Escape');
         assert.ok((await label(page)).some(l => /Alt Line \(~29\.5% less\): Over 21\.5 · .*L5 – \d+%.*L10 – \d+%/.test(l)), JSON.stringify(await label(page)));
         for (const l of await label(page)) assert.doesNotMatch(l, /DraftKings|1\.18/);
-        assert.ok(await page.evaluate(() => [...document.querySelectorAll('.cks-prop-line b')].some(b => b.offsetParent && /\$1\.91 – .*\$1\.18/.test(b.textContent))), `Pro ${width}: regular price, dash, alternate price`);
+        assert.ok(await page.evaluate(() => [...document.querySelectorAll('.cks-prop-line b')].some(b => b.offsetParent && /\$1\.91 \/ Alt .*\$1\.18/.test(b.textContent))), `Pro ${width}: regular price / Alt price`);
         await press(page, '[data-testid="ck-remove-alt-lines-toggle"]');
         assert.deepEqual(await label(page), []);
         await page.reload();
