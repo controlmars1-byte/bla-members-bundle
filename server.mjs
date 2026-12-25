@@ -7688,20 +7688,22 @@ async function userFrom(req, cfg, nowSec) {
 // WHOP_TRIAL_PRICE (default Free), WHOP_MONTHLY_PRICE (default US$9.99 / month) and WHOP_SEASON_PRICE (default US$149/year)
 // Verification also accepts the previous monthly plan_HZ4SCbTGa16Ci if a test member already holds it.
 var CK_WHOP_PRODUCT_ID_DEFAULT = "prod_ixtITiNH8FzLG";
-var CK_WHOP_TRIAL_PLAN_ID_DEFAULT = "plan_D5sWx7m44aqTI";
-var CK_WHOP_MONTHLY_PLAN_ID_DEFAULT = "plan_jKZMb0qknNC6N";
-var CK_WHOP_SEASON_PLAN_ID_DEFAULT = "plan_xMdXNopVjP0Wc";
+// New COURT-KINGZ Whop store plans (set by the owner, 25 Dec 2026). The earlier store's plans stay accepted below so existing members keep access.
+var CK_WHOP_TRIAL_PLAN_ID_DEFAULT = "plan_uuDafwEap311V";
+var CK_WHOP_MONTHLY_PLAN_ID_DEFAULT = "plan_prd0NULF05CV0";
+var CK_WHOP_SEASON_PLAN_ID_DEFAULT = "plan_mf4OfqPB3FNgB";
+var CK_WHOP_PREV_STORE_PLAN_IDS = ["plan_D5sWx7m44aqTI", "plan_jKZMb0qknNC6N", "plan_xMdXNopVjP0Wc"];
 var CK_WHOP_LEGACY_MONTHLY_PLAN_ID_DEFAULT = "plan_HZ4SCbTGa16Ci";
 var CK_WHOP_OLD_MONTHLY_PLAN_ID = "plan_eqnD51i2LEK8T", CK_WHOP_OLD_SEASON_PLAN_ID = "plan_gb2hOfVGp2CgH";
-var CK_WHOP_TRIAL_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_D5sWx7m44aqTI";
-var CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_jKZMb0qknNC6N";
-var CK_WHOP_SEASON_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_xMdXNopVjP0Wc";
+var CK_WHOP_TRIAL_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_uuDafwEap311V/";
+var CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_prd0NULF05CV0/";
+var CK_WHOP_SEASON_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_mf4OfqPB3FNgB/";
 var CK_WHOP_TRIAL_PRICE_DEFAULT = "Free";
 var CK_WHOP_MONTHLY_PRICE_DEFAULT = "US$9.99 / month";
-var CK_WHOP_SEASON_PRICE_DEFAULT = "US$149/year";
-var CK_WHOP_TRIAL_DETAIL_DEFAULT = "Free, 24 hours, no card required — limited to 1 day of AI's prop alert.";
-var CK_WHOP_MONTHLY_DETAIL_DEFAULT = "US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Promotion price: monthly goes back to US$19.95/mo when the offer ends. Renews monthly until cancelled.";
-var CK_WHOP_SEASON_DETAIL_DEFAULT = "US$149/yr, card required, US$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged US$149/yr unless cancelled.";
+var CK_WHOP_SEASON_PRICE_DEFAULT = "US$99.99 once";
+var CK_WHOP_TRIAL_DETAIL_DEFAULT = "Free for 30 days. On Whop a card is needed; to start with no card, sign up on the website with email + password.";
+var CK_WHOP_MONTHLY_DETAIL_DEFAULT = "US$9.99/month. Renews monthly until cancelled. Use the same email as your Court Kingz account to keep your account.";
+var CK_WHOP_SEASON_DETAIL_DEFAULT = "US$99.99 one-time payment, no renewal or expiry. Use the same email as your Court Kingz account to keep your account.";
 var CK_MEMBERSHIP_BENEFITS = ["AI's picks", "Access to the ladder challenge", "Coins"];
 function ckHttpsUrl(raw, fallback) {
   try {
@@ -7726,7 +7728,7 @@ function ckMembershipPlans() {
   return [
     {
       id: "trial-24h",
-      name: "24-Hour Free Trial (No Card Required)",
+      name: "30 Day Free Month",
       planId: String(process.env.WHOP_TRIAL_PLAN_ID || "").trim() || ckPlanIdFromUrl(trialUrl, CK_WHOP_TRIAL_PLAN_ID_DEFAULT),
       checkoutUrl: trialUrl,
       checkoutPath: "/membership/checkout/trial-24h",
@@ -7735,7 +7737,7 @@ function ckMembershipPlans() {
     },
     {
       id: "monthly",
-      name: "Monthly (Founder Price)",
+      name: "Monthly",
       planId: String(process.env.WHOP_MONTHLY_PLAN_ID || "").trim() || ckPlanIdFromUrl(monthlyUrl, CK_WHOP_MONTHLY_PLAN_ID_DEFAULT),
       checkoutUrl: monthlyUrl,
       checkoutPath: "/membership/checkout/monthly",
@@ -7744,7 +7746,7 @@ function ckMembershipPlans() {
     },
     {
       id: "season",
-      name: "Yearly Season Pass (7-Day Free Trial)",
+      name: "Lifetime (All-Access)",
       planId: String(process.env.WHOP_SEASON_PLAN_ID || "").trim() || ckPlanIdFromUrl(seasonUrl, CK_WHOP_SEASON_PLAN_ID_DEFAULT),
       checkoutUrl: seasonUrl,
       checkoutPath: "/membership/checkout/season",
@@ -7757,7 +7759,7 @@ function ckWhopAllowedPlanIds() {
   const ids = ckMembershipPlans().map((plan) => plan.planId);
   ids.push(String(process.env.WHOP_LEGACY_MONTHLY_PLAN_ID || "").trim() || CK_WHOP_LEGACY_MONTHLY_PLAN_ID_DEFAULT);
   // Members who joined on the earlier A$ plans keep their access.
-  ids.push(CK_WHOP_OLD_MONTHLY_PLAN_ID, CK_WHOP_OLD_SEASON_PLAN_ID);
+  ids.push(CK_WHOP_OLD_MONTHLY_PLAN_ID, CK_WHOP_OLD_SEASON_PLAN_ID, ...CK_WHOP_PREV_STORE_PLAN_IDS);
   return new Set(ids.filter(Boolean));
 }
 function ckWhopPlanIdFromRow(row) {
@@ -7769,16 +7771,16 @@ function ckWhopPlanIdFromRow(row) {
   ).trim();
 }
 // Public marketing/checkout hold only. Legacy auth plan mapping above stays unchanged.
-const CK_PUBLIC_CHECKOUT_HOLD="/signup?membership=hold";
+const CK_PUBLIC_CHECKOUT_HOLD="/signup";
 function ckPublicHeldPlans(){
   return [
-    {id:"trial-30d",name:"30 Day Free Ladder Trial",priceLabel:"Free",detail:"Full member access for one 30-day trial, with virtual Play Coins. No card, automatic charge or renewal. After expiry, choose Monthly or Lifetime to continue."},
-    {id:"monthly",name:"Monthly",priceLabel:"US$9.99 / month",detail:"Renews monthly until cancelled. Virtual Play Coins."},
-    {id:"lifetime",name:"Lifetime",priceLabel:"US$99.99 once",detail:"One payment, no renewal or expiry. Virtual Play Coins."},
-  ].map(t=>({...t,checkoutPath:CK_PUBLIC_CHECKOUT_HOLD,available:false}));
+    {id:"trial-30d",name:"30 Day Free Ladder Trial",priceLabel:"Free",detail:"Full member access for one 30-day trial, with virtual Play Coins. Sign up on the website with email + password: no card, no automatic charge. (On Whop the free month asks for a card.) To keep your account after the month, pay on Whop with the same email.",checkoutPath:"/signup",altPath:"/membership/checkout/trial-24h"},
+    {id:"monthly",name:"Monthly",priceLabel:"US$9.99 / month",detail:"Renews monthly until cancelled. Virtual Play Coins. Pay on Whop with the same email as your account to keep it.",checkoutPath:"/membership/checkout/monthly"},
+    {id:"lifetime",name:"Lifetime",priceLabel:"US$99.99 once",detail:"One payment, no renewal or expiry. Virtual Play Coins. Pay on Whop with the same email as your account to keep it.",checkoutPath:"/membership/checkout/lifetime"},
+  ].map(t=>({...t,available:true}));
 }
 function ckMembershipOffer() {
-  return {checkoutOpen:false,checkoutPath:CK_PUBLIC_CHECKOUT_HOLD,benefits:CK_MEMBERSHIP_BENEFITS.slice(),plans:ckPublicHeldPlans()};
+  return {checkoutOpen:true,checkoutPath:"/signup",benefits:CK_MEMBERSHIP_BENEFITS.slice(),plans:ckPublicHeldPlans()};
 }
 function ckMembershipCheckoutUrl(plan) {
   const plans = ckMembershipPlans();
@@ -7793,7 +7795,7 @@ function ckMembershipGateOn() {
 }
 function ckMembershipDenied() {
   return json4(403, {
-    error: "Paid Court Kingz membership is required before you can sign in. Membership checkout is temporarily on hold; existing members can sign in with their Whop account.",
+    error: "Paid Court Kingz membership is required before you can sign in. Start your free 30 days on the website, or sign in with your Whop account.",
     membershipRequired: true,
     checkoutPath: CK_PUBLIC_CHECKOUT_HOLD,
     plans: ckPublicHeldPlans()
@@ -8342,7 +8344,12 @@ async function servePublicPage(req, res, head) {
   }
   if (clean === "/auth/whop" || clean === "/api/auth/whop") return serveWhopOauthPage(req, res, "start");
   if (clean === "/auth/callback" || clean === "/api/auth/whop/callback") return serveWhopOauthPage(req, res, "callback");
-  if (/^\/membership\/checkout(?:\/|$)/.test(clean)&&!["/membership/checkout/coins-add","/membership/checkout/coins-again"].includes(clean)) return redirectPublic(res, CK_PUBLIC_CHECKOUT_HOLD);
+  if (/^\/membership\/checkout(?:\/|$)/.test(clean)&&!["/membership/checkout/coins-add","/membership/checkout/coins-again"].includes(clean)) {
+    const which = clean.slice("/membership/checkout".length).replace(/^\/+|\/+$/g, "");
+    if (which === "free-stats") return redirectPublic(res, "/signup");
+    const planId = { trial: "trial-24h", "trial-24h": "trial-24h", "trial-30d": "trial-24h", free: "trial-24h", lifetime: "season", season: "season", monthly: "monthly" }[which] || "monthly";
+    return redirectPublic(res, ckMembershipCheckoutUrl(planId));
+  }
   if (clean === "/membership/checkout/coins-again" || clean === "/membership/checkout/coins-add") {
     const kind = clean.endsWith("add") ? "add" : "again";
     return redirectPublic(res, ckTopupOn(kind) ? "https://whop.com/checkout/" + encodeURIComponent(ckTopupPlanId(kind)) + "/" : "/settings");
@@ -8442,16 +8449,16 @@ function ckPublicHoldCopy(html,kind){
   if(kind==="home"){
     out=out.replace(/href="\/membership\/checkout\/monthly"\s+class="ck-cta-primary"\s+data-whop-checkout="monthly"/,'href="/signup" class="ck-cta-primary"')
       .replace("See monthly and yearly plans","See All Plans")
-      .replace("Verified Whop checkout · Plan pricing, renewal &amp; cancellation terms confirmed at checkout.","30-day no-card membership trial. Checkout temporarily on hold.");
+      .replace("Verified Whop checkout · Plan pricing, renewal &amp; cancellation terms confirmed at checkout.","30-day free trial with no card: sign up on the website. To keep your account, pay on Whop with the same email.");
   }
   if(kind==="landing"){
-    const cards=ckPublicHeldPlans().map(t=>`<article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="${t.id}"><div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">${t.name}</div><div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1">${t.priceLabel}</div><p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">${t.detail}</p><p class="membership-plan-cta" aria-disabled="true">Checkout on hold</p></article>`).join("");
-    out=out.replace(/(<div class="membership-plan-grid mt-4" data-membership-plan-row>)[\s\S]*?(?=\s*<div id="account")/,'<p role="status" class="text-sm text-slate-200 text-center">Membership checkout is temporarily unavailable while sign-in is verified. No payment is being taken.</p>$1'+cards+"</div>");
+    const cards=ckPublicHeldPlans().map(t=>`<article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="${t.id}"><div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">${t.name}</div><div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1">${t.priceLabel}</div><p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">${t.detail}</p><a class="membership-plan-cta" href="${t.checkoutPath}">${t.id==="trial-30d"?"Start free, no card":"Pay on Whop"}</a>${t.altPath?`<p class="text-[11px] text-slate-400 mt-2"><a href="${t.altPath}">Prefer Whop? The free month there needs a card.</a></p>`:""}</article>`).join("");
+    out=out.replace(/(<div class="membership-plan-grid mt-4" data-membership-plan-row>)[\s\S]*?(?=\s*<div id="account")/,'<p role="status" class="text-sm text-slate-200 text-center">Start free on the website with email + password, no card. To keep your account later, pay on Whop with the same email.</p>$1'+cards+"</div>");
     // Admin asked public prompt and setup copy removed before new landing assets arrive.
     out=out.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"").replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/textarea>\s*<\/div>/g,"");
   }
-  if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: US$9.99 / month. Lifetime: US$99.99 once. Checkout temporarily unavailable.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
-  return out.replace(/href="\/membership\/checkout(?!\/coins-)[^"]*"/g,'href="/signup?membership=hold"').replace(/data-whop-checkout="[^"]*"/g,"").replace(/Open monthly trial checkout|Open yearly season pass checkout/g,"Membership checkout on hold").replace(/Pay US\$9\.99\/mo/g,"Membership checkout on hold");
+  if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: US$9.99 / month. Lifetime: US$99.99 once. Free month: sign up with email + password. To keep your account, pay on Whop with the same email.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
+  return out.replace(/data-whop-checkout="[^"]*"/g,"").replace(/Open monthly trial checkout/g,"Pay on Whop (monthly)").replace(/Open yearly season pass checkout/g,"Pay on Whop (lifetime)").replace(/Pay US\$9\.99\/mo/g,"Pay on Whop");
 }
 async function serveStatic(pathname, req, res, head) {
   const publicHeldKinds={"/home.html":"home","/landing.html":"landing","/public-shell.js":"public-shell","/foundations/accounts.js":"accounts"};
