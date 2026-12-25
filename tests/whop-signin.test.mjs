@@ -119,7 +119,38 @@ test("signed-in members visiting /sign-in are redirected to /dashboard", async (
   }
 });
 
-test("sign-in page is Whop-only with no email or password inputs", async () => {
+test("email/username form sign-in: Stay signed in keeps 90 days, unticked is short, wrong password is refused", async () => {
+  const s = await startServer();
+  try {
+    const created = await fetch(s.origin + "/api/auth/signup", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ email: "formuser@example.com", displayName: "Form User", password: "correct-horse" }),
+    });
+    assert.equal(created.status, 201, await created.clone().text());
+    const post = (fields) => fetch(s.origin + "/api/auth/login", {
+      method: "POST", redirect: "manual",
+      headers: { origin: s.origin, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(fields).toString(),
+    });
+    const maxAge = (res) => Number((res.headers.getSetCookie().join(";").match(/Max-Age=(\d+)/i) || [])[1]);
+    const stay = await post({ login: "formuser@example.com", password: "correct-horse", stay: "1" });
+    assert.equal(stay.status, 302);
+    assert.equal(stay.headers.get("location"), "/dashboard");
+    assert.equal(maxAge(stay), NINETY_DAYS);
+    const brief = await post({ login: "formuser@example.com", password: "correct-horse" });
+    assert.equal(brief.headers.get("location"), "/dashboard");
+    assert.equal(maxAge(brief), 12 * 3600);
+    const bad = await post({ login: "formuser@example.com", password: "wrong-password", stay: "1" });
+    assert.equal(bad.status, 302);
+    assert.equal(bad.headers.get("location"), "/sign-in?reason=login");
+    assert.equal(bad.headers.getSetCookie().length, 0);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("sign-in page keeps the Whop button and adds an email/username box; /signup has none", async () => {
   const s = await startServer();
   try {
     for (const path of ["/sign-in", "/signup", "/login"]) {
@@ -151,8 +182,16 @@ test("sign-in page is Whop-only with no email or password inputs", async () => {
         for (const a of links) assert.match(a, /href="\/auth\/whop"/);
         assert.match(html, /All sign-in options open Whop/);
       }
-      assert.doesNotMatch(html, /<input[^>]*name="username"/, path);
-      assert.doesNotMatch(html, /<input[^>]*name="password"/, path);
+      if (path === "/signup") {
+        assert.doesNotMatch(html, /<input[^>]*name="username"/, path);
+        assert.doesNotMatch(html, /<input[^>]*name="password"/, path);
+      } else {
+        // The street sign-in page keeps its Whop button and adds one email/username sign-in box.
+        assert.match(html, /<form[^>]*action="\/api\/auth\/login"[^>]*method="post"|<form[^>]*method="post"[^>]*action="\/api\/auth\/login"/, path);
+        assert.match(html, /<input[^>]*name="login"/, path);
+        assert.match(html, /<input[^>]*name="password"[^>]*type="password"|<input[^>]*type="password"[^>]*name="password"/, path);
+        assert.match(html, /Stay signed in/, path);
+      }
       assert.doesNotMatch(html, /Forgot password\?/, path);
       assert.doesNotMatch(html, /Create Account/, path);
     }

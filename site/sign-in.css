@@ -18,6 +18,14 @@ h1{margin:10px 0 6px;font:900 2.4rem/1.1 Montserrat,"Arial Black",sans-serif;let
 .si-whop{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:12px;background:linear-gradient(135deg,#D8401A,#B93210);color:#fff;font-size:1.0625rem;font-weight:700;text-decoration:none;box-shadow:0 4px 20px rgba(255,94,43,.38);transition:transform .2s,box-shadow .2s}
 .si-whop:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(255,94,43,.6)}
 .si-whop:active{transform:translateY(1px)}
+.si-form{display:grid;gap:8px;margin-top:20px;text-align:left}
+.si-form label{color:var(--soft);font-size:.8125rem;font-weight:600}
+.si-form input[type=text],.si-form input[type=password]{width:100%;min-height:48px;padding:0 14px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#fff;font:inherit;font-size:1rem}
+.si-form input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.si-form .si-stay{display:flex;align-items:center;gap:10px;margin-top:4px;color:#fff;font-size:.9375rem;cursor:pointer}
+.si-form .si-stay input{width:20px;height:20px;accent-color:var(--flame)}
+.si-submit{min-height:50px;margin-top:6px;border:0;border-radius:12px;background:linear-gradient(135deg,#D8401A,#B93210);color:#fff;font:700 1.0625rem Inter,sans-serif;cursor:pointer}
+.si-submit:hover{box-shadow:0 6px 28px rgba(255,94,43,.6)}
 .si-or{display:flex;align-items:center;gap:12px;margin:24px 0 16px;color:var(--muted);font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
 .si-or::before,.si-or::after{content:"";flex:1;border-bottom:1px solid rgba(255,255,255,.12)}
 .si-alts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
