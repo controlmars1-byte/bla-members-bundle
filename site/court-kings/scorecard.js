@@ -159,7 +159,7 @@ export function renderPropScorecardHtml({
           <div class="cks-sc-kpi is-red"><small>Losses</small><strong data-testid="ck-sc-count-misses">${summary.misses}</strong></div>
           <div class="cks-sc-kpi is-gold"><small>Hit Rate</small><strong data-testid="ck-scorecard-hitrate" aria-label="${esc(hitRateText)}">${summary.hitRatePct == null ? '—' : summary.hitRatePct.toFixed(1) + '%'}</strong></div>
         </div>
-        <p class="cks-results-info"><span>Frozen Pre-Tip</span> · <a href="/settings?slate=${encodeURIComponent(selectedDateKey || '')}&amp;signal=${encodeURIComponent(activeSignal)}#signal-results-info" aria-label="How Signal Results work: Actual Hit Rate (Hits / Decided) and grading details">How Signal Results work</a></p>
+        <p class="cks-results-info"><span>Frozen Pre-Tip</span> · <a href="/info?slate=${encodeURIComponent(selectedDateKey || '')}&amp;signal=${encodeURIComponent(activeSignal)}#signal-results-info" aria-label="How Signal Results work: Actual Hit Rate (Hits / Decided) and grading details">How Signal Results work</a></p>
       </section>
 
       ${loading || error ? '' : renderAdjustedPanel(stamps, activeSignal ? `Elite Props + ${activeSignalLabel}` : 'All Elite Props', { withGhosted: !activeSignal })}

@@ -80,7 +80,7 @@ test("new member saves coins and unit once; idempotent; Settings % edit keeps th
     assert.deepEqual(aj.saved, { coins: 500, pct: 2, username: "WsOne" }, "replay returns the ORIGINAL saved values");
     assert.equal(aj.sizing.bankroll, 500, "second call must not change or re-credit the balance");
     assert.equal(aj.sizing.unit, 10);
-    // Settings: change the unit % only
+    // Profile: change the bankroll % only
     const cap = await post(s, u, "/api/account/stake-cap", "PUT", { maxStakePct: 3 });
     assert.equal(cap.status, 200);
     const home = await (await fetch(s.origin + "/api/home", { headers: { cookie: u.cookie } })).json();

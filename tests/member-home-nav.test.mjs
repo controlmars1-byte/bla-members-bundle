@@ -282,6 +282,7 @@ test("nav source hides Home for signed-in members and keeps guest Home links", (
     "site/bot.html",
     "site/profile.html",
     "site/settings.html",
+    "site/info.html",
   ]) {
     const html = readFileSync(join(ROOT, page), "utf8");
     assert.match(html, /data-ck-home-tab[^>]*>Home</, page);
@@ -304,7 +305,7 @@ test("logged-in members do not see the Home tab while guests still do", async ()
     assert.equal(session.status, 200);
 
     const guestPages = ["/signup"];
-    const memberPages = ["/", "/challenge-center", "/leaderboard", "/bot", "/dashboard", "/profile", "/settings"];
+    const memberPages = ["/", "/challenge-center", "/leaderboard", "/bot", "/dashboard", "/profile", "/settings", "/info"];
 
     await withChrome(async (cdp) => {
       for (const path of guestPages) {

@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const html = readFileSync(new URL('../site/settings.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../site/info.html', import.meta.url), 'utf8');
+const settings = readFileSync(new URL('../site/settings.html', import.meta.url), 'utf8');
+const infoJs = readFileSync(new URL('../site/gemini/info.js', import.meta.url), 'utf8');
 
-test('Settings Info section has compact accessible tabs for Ladder Challenge, Props & Signals, and Signal Results', () => {
+test('Info page has compact accessible tabs for Ladder Challenge, Props & Signals, and Signal Results', () => {
   assert.match(html, /role="tablist"\s+aria-label="Settings info topics"/);
   assert.match(html, /id="info-tab-ladder"[^>]*aria-selected="true"[^>]*aria-controls="info-panel-ladder"[^>]*>Ladder Challenge<\/button>/);
   assert.match(html, /id="info-tab-props"[^>]*aria-selected="false"[^>]*aria-controls="info-panel-props"[^>]*>Props &amp; Signals<\/button>/);
@@ -28,15 +30,21 @@ test('Settings Info section has compact accessible tabs for Ladder Challenge, Pr
   assert.match(html, /Coins &amp; slips/);
   assert.match(html, /\/nba-rebound-props-guide\.html/);
   assert.match(html, /\/nba-last-10-hit-rate-guide\.html/);
-  assert.match(html, /Honest note: No system guarantees a win every bet/);
+  assert.match(html, /Honest note: No system can promise a win on every bet/);
+  assert.match(html, /href="\/profile"/);
 
   // Deep link and results-settings-info.js hooks preserved
   assert.match(html, /id="signal-results-info"/);
   assert.match(html, /id="signal-results-audit"/);
-  assert.match(html, /location\.hash === '#signal-results-info'/);
+  assert.match(infoJs, /location\.hash === "#signal-results-info"/);
   assert.match(html, /src="\/court-kings\/results-settings-info\.js"/);
 
   // Keyboard navigation supported
-  assert.match(html, /ArrowRight/);
-  assert.match(html, /ArrowLeft/);
+  assert.match(infoJs, /ArrowRight/);
+  assert.match(infoJs, /ArrowLeft/);
+
+  // Settings no longer hosts the Info dump; old Signal Results links still land on Info
+  assert.doesNotMatch(settings, /role="tablist"\s+aria-label="Settings info topics"/);
+  assert.match(settings, /href="\/info"/);
+  assert.match(settings, /location\.hash === "#signal-results-info"/);
 });

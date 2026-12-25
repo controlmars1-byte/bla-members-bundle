@@ -238,8 +238,10 @@ test("authenticated members bypass the guest page while invalid sessions do not"
     const settings = await fetch(s.origin + "/settings", { headers: { cookie } });
     assert.equal(settings.status, 200);
     const settingsHtml = await settings.text();
-    assert.match(settingsHtml, /Display Name/);
+    assert.match(settingsHtml, /<h1>Settings<\/h1>/);
+    assert.match(settingsHtml, /My Coins/);
     assert.doesNotMatch(settingsHtml, /Dashboard Style/);
+    assert.doesNotMatch(settingsHtml, /Max Stake % of Port/);
 
     const login = await fetch(s.origin + "/sign-in", { headers: { cookie }, redirect: "manual" });
     assert.equal(login.status, 302);
