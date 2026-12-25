@@ -1,5 +1,5 @@
 /* One basketball for each Ladder Challenge the member is in, up to seven. Tap a ball to see that ladder's props.
-   Read only: it shows entries the server already holds and never joins, leaves or changes one. */
+   It shows entries the server already holds. The one thing it can change is cashing out your own ladder, after two taps. */
 (function (root) {
   const MAX = 7;
   const legText = (l) => [l.player, l.line, l.market].filter((v) => v !== undefined && v !== null && String(v).trim() !== "" && !/^yes$/i.test(String(v))).join(" ");
@@ -14,7 +14,7 @@
     }
     if (own && !own.finished) {
       const p = own.pick;
-      out.push({ id: "own", name: "My own ladder", level: Number(own.level) || null, picks: ((p && p.legs) || []).map((l) => [l.player, l.side ? l.side[0].toUpperCase() + l.side.slice(1) : "", l.lineNum ?? l.line, l.market].filter((v) => v !== "" && v !== undefined && v !== null).join(" ")), odds: Number(p && p.odds) || null, status: p ? { PENDING: "Pending", HIT: "Hit", MISS: "Miss", VOID: "Void" }[p.status] || "Pending" : "Add your next pick from Props" });
+      out.push({ id: "own", name: "My own ladder", level: Number(own.level) || null, picks: ((p && p.legs) || []).map((l) => [l.player, l.side ? l.side[0].toUpperCase() + l.side.slice(1) : "", l.lineNum ?? l.line, l.market].filter((v) => v !== "" && v !== undefined && v !== null).join(" ")), odds: Number(p && p.odds) || null, status: p ? { PENDING: "Pending", HIT: "Hit", MISS: "Miss", VOID: "Void" }[p.status] || "Pending" : "Add your next pick from Props", coins: own.paid ? Number(own.stake) || 0 : 0, canCashOut: own.canCashOut === true, wins: Number(own.wins) || 0, after: Number(own.cashOutAfter) || 4 });
     }
     return out.slice(0, MAX);
   }
@@ -29,7 +29,7 @@
     const chosen = list.find((e) => e.id === open);
     host.innerHTML = list.length
       ? `<div class="lb-row" role="group" aria-label="Your Ladder Challenges">${list.map((e, i) => `<button type="button" class="lb-ball" data-ball="${esc(e.id)}" aria-expanded="${e.id === open}" aria-controls="lb-panel" aria-label="Ladder ${i + 1}: ${esc(e.name)}${e.level ? ", level " + e.level : ""}"><img src="/art/ladder/balls/${i + 1}.webp" alt="" width="224" height="223"></button>`).join("")}</div>
-        <div id="lb-panel" class="lb-panel" aria-live="polite" ${chosen ? "" : "hidden"}>${chosen ? `<strong>${esc(chosen.name)}${chosen.level ? ` · Level ${chosen.level}` : ""}</strong>${chosen.picks.map((p) => `<span>${esc(p)}</span>`).join("")}<small>${chosen.odds ? `Odds ${chosen.odds.toFixed(2)} · ` : ""}${esc(chosen.status)}</small>` : ""}</div>`
+        <div id="lb-panel" class="lb-panel" aria-live="polite" ${chosen ? "" : "hidden"}>${chosen ? `<strong>${esc(chosen.name)}${chosen.level ? ` · Level ${chosen.level}` : ""}</strong>${chosen.picks.map((p) => `<span>${esc(p)}</span>`).join("")}<small>${chosen.odds ? `Odds ${chosen.odds.toFixed(2)} · ` : ""}${esc(chosen.status)}</small>${chosen.coins ? `<small>${chosen.coins.toLocaleString("en-US", { maximumFractionDigits: 2 })} coins riding · ${chosen.canCashOut ? "You can cash out now" : `Cash out opens after ${chosen.after} hits (${chosen.wins} so far)`}</small>` : ""}${chosen.canCashOut ? `<button type="button" class="lb-cash" data-cash-out>Cash out ${chosen.coins.toLocaleString("en-US", { maximumFractionDigits: 2 })} coins</button>` : ""}<span role="status" data-cash-note></span>` : ""}</div>`
       : `<p class="lb-empty">You're not in a Ladder Challenge yet. Join one and your first basketball appears here.</p>`;
   }
   async function load() {
@@ -39,7 +39,17 @@
     if (!host) {
       host = document.createElement("div"); host.id = "ladder-balls";
       shell.after(host);
-      host.addEventListener("click", (e) => {
+      host.addEventListener("click", async (e) => {
+        const cash = e.target.closest("[data-cash-out]");
+        if (cash) {
+          if (!cash.dataset.armed) { cash.dataset.armed = "1"; cash.textContent = "Tap again to cash out and end this ladder"; return; }
+          cash.disabled = true;
+          const r = await fetch("/api/ladder/personal", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "member-game", action: "cashout" }) }).catch(() => null);
+          const d = r ? await r.json().catch(() => ({})) : {};
+          if (r && r.ok) { open = null; await load(); window.dispatchEvent(new Event("ck:coins-change")); }
+          else { cash.disabled = false; const note = host.querySelector("[data-cash-note]"); if (note) note.textContent = d.error || "Could not cash out. Please try again."; }
+          return;
+        }
         const b = e.target.closest("[data-ball]");
         if (!b) return;
         open = open === b.dataset.ball ? null : b.dataset.ball;

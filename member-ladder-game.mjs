@@ -1,4 +1,4 @@
-// Member challenges track nonredeemable Coins. This module cannot post a wallet transaction.
+// Member challenges track nonredeemable Coins. This module cannot post a wallet transaction: server.mjs does that.
 export const dayOf = t => new Intl.DateTimeFormat('en-CA', {timeZone:process.env.BLA_PLAY_DAY_TZ || 'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
 const round = n => Math.round(n * 100) / 100;
 function fail(message) { throw new Error(message); }

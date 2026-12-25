@@ -300,7 +300,8 @@ export async function saveLadderPick({ get, post, ids, startCoins }) {
   const starting = !run || run.finished;
   if (starting && !LADDER_START_COINS.includes(Number(startCoins))) throw new Error('Choose 50, 100 or 200 coins to enter the Ladder.');
   if (starting) await post('ladder/personal', { mode: 'member-game', action: run ? 'reset' : 'start', startCoins });
-  await post('ladder/personal', { mode: 'member-game', action: 'picks', ids, shared: true });
+  try { await post('ladder/personal', { mode: 'member-game', action: 'picks', ids, shared: true }); }
+  finally { try { window.dispatchEvent(new Event('ck:coins-change')); } catch { /* not in a browser */ } }
   return starting ? `Your ladder started with ${startCoins} Play Coins, and your pick is saved at Level 1.` : `Saved to your ladder at Level ${run.level}.`;
 }
 
@@ -734,7 +735,7 @@ export function mountGlobalCourtKingsSlip() {
                 <button type="button" class="cks-slip-dest-btn ${destination === 'both' ? 'is-on' : ''}" data-slip-act="dest" data-dest="both" data-testid="ck-slip-dest-both">Both</button>
               </div>
               ${includesLadder && ladderRunning() ? `
-                <p class="cks-slip-running" data-testid="ck-slip-ladder-running">Adds to your ladder at <b>Level ${esc(ladder.level)}</b>. Your coins carry on.</p>
+                <p class="cks-slip-running" data-testid="ck-slip-ladder-running">Adds to your ladder at <b>Level ${esc(ladder.level)}</b>. ${ladder.paid === undefined && !ladder.lastPickDay ? `This first pick takes your ${esc(ladder.startCoins)} coins to enter.` : 'Your coins carry on.'}</p>
               ` : includesLadder ? `
                 <label class="cks-slip-stake-row">
                   <span>Coins to enter the ladder</span>
@@ -743,6 +744,7 @@ export function mountGlobalCourtKingsSlip() {
                     ${LADDER_START_COINS.map(c => `<option value="${c}" ${c === startCoins ? 'selected' : ''}>${c}</option>`).join('')}
                   </select>
                 </label>
+                <p class="cks-slip-running">These coins come off your balance. A miss ends the ladder. After 4 hits you can cash out, or go on to Level 10.</p>
               ` : ''}
 
               ${includesLadder ? '<p class="cks-slip-running" data-testid="ck-slip-ladder-open">Every member can see your ladder picks.</p>' : ''}
