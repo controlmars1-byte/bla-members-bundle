@@ -37,6 +37,7 @@
         <h1>Join Free</h1>
         <p class="si-sub">30 days of full member access with Play Coins. Just an email and a password. No card.</p>
         <p class="si-msg" data-si-msg role="status" hidden></p>
+        <p class="si-recover" data-join-recover hidden>That email is already registered. <a href="/forgot-password">Forgot password?</a> or <a href="/sign-in">Sign in</a></p>
         <form class="si-form" data-testid="free-signup-form" novalidate>
           <label for="js-email">Email</label>
           <input id="js-email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required />
@@ -48,6 +49,7 @@
           <label class="si-stay" for="js-stay"><input id="js-stay" name="stay" type="checkbox" value="1" checked /> Stay signed in</label>
           <button class="si-submit" type="submit">Create free account</button>
         </form>
+        <p class="si-forgot"><a href="/forgot-password" data-testid="forgot-password">Forgot password?</a></p>
         <p class="si-note">You pick your username on your first visit. To keep your account after the free month, pay on Whop with the same email.</p>
         <p class="si-join">Already a member? <a href="/sign-in">Sign in</a></p>
         <p class="si-foot">Play Coins only, no cash value. <a href="/nba-props-guides-faq">Guides and FAQ</a></p>
@@ -56,14 +58,14 @@
   </div>
   <script>
     (function () {
-      var form = document.querySelector("[data-testid=free-signup-form]"), box = document.querySelector("[data-si-msg]"), busy = false, ticket = "";
+      var form = document.querySelector("[data-testid=free-signup-form]"), box = document.querySelector("[data-si-msg]"), recover = document.querySelector("[data-join-recover]"), busy = false, ticket = "";
       function loadCheck() {
         fetch("/api/auth/challenge", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
           ticket = j.ticket || ""; document.querySelector("[data-check-label]").textContent = "Quick check: " + (j.question || "are you human?"); form.check.value = "";
         }).catch(function () {});
       }
       loadCheck();
-      function say(t) { box.textContent = t; box.hidden = !t; }
+      function say(t, registered) { box.textContent = t; box.hidden = !t; if (recover) recover.hidden = !registered; }
       form.addEventListener("submit", function (e) {
         e.preventDefault();
         if (busy) return;
@@ -77,7 +79,9 @@
           .then(function (x) {
             if (x.ok) { location.assign("/dashboard"); return; }
             busy = false; loadCheck();
-            say(x.j && x.j.error ? x.j.error : "Something went wrong. Please try again.");
+            var err = x.j && x.j.error ? x.j.error : "Something went wrong. Please try again.";
+            var registered = /already registered/i.test(err);
+            say(registered ? "" : err, registered);
           })
           .catch(function () { busy = false; say("Couldn't reach the site. Please try again."); });
       });

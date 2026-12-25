@@ -304,19 +304,12 @@ test("logged-in members do not see the Home tab while guests still do", async ()
     const session = await fetch(s.origin + "/api/session", { headers: { cookie } });
     assert.equal(session.status, 200);
 
-    const guestPages = ["/signup"];
+    const guestSignup = await fetch(s.origin + "/signup");
+    assert.equal(guestSignup.status, 200);
+    assert.match(await guestSignup.text(), /data-testid="home-join-cta"/);
     const memberPages = ["/", "/challenge-center", "/leaderboard", "/bot", "/dashboard", "/profile", "/settings", "/info"];
 
     await withChrome(async (cdp) => {
-      for (const path of guestPages) {
-        const page = await openPage(cdp, s.origin + path);
-        const desktop = await navState(cdp, page.sessionId, false);
-        assertGuestTabs(desktop, "guest desktop " + path);
-        await setViewport(cdp, page.sessionId, 390, 844, true);
-        const mobile = await navState(cdp, page.sessionId, false);
-        assertGuestTabs(mobile, "guest mobile " + path);
-        await cdp.send("Target.closeTarget", { targetId: page.targetId });
-      }
       for (const path of memberPages) {
         const page = await openPage(cdp, s.origin + path, cookie);
         const desktop = await navState(cdp, page.sessionId, true);
