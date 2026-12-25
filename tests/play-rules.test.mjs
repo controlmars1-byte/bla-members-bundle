@@ -240,7 +240,7 @@ test("tomorrow's live board: a regular line, and two ALT lines on Pro and on the
     let n = 0; const pro = (more) => s.api(me, "account/pro-pick", "POST", { idempotencyKey: "key-espn-" + n++, units: 1, ...more });
     const coins = async () => (await s.api(me, "account/my-coins")).json.balance;
     const pair = ["e1::alt-15.5", "e2::alt-5.5"];
-    for (const [more, code] of [[{ id: "e1::alt-15.5" }, 400], [{ ids: ["e1", "e2::alt-5.5"] }, 400], [{ ids: ["e1::alt-15.5", "e1::alt-15.5"] }, 400], [{ ids: ["e1::alt-14.5", "e2::alt-5.5"] }, 409], [{ ids: ["e1::alt-", "e2::alt-5.5"] }, 409], [{ id: "e4" }, 409], [{ ids: pair, units: 2.5 }, 400], [{ id: "e1", units: 1.6 }, 400], [{ ids: pair, odds: 9 }, 409]]) { const r = await pro(more); assert.equal(r.status, code, JSON.stringify([more, r.json])); }
+    for (const [more, code] of [[{ id: "e1::alt-15.5" }, 400], [{ ids: ["e1", "e2::alt-5.5"] }, 400], [{ ids: ["e1::alt-15.5", "e1::alt-15.5"] }, 400], [{ ids: ["e1::alt-14.5", "e2::alt-5.5"] }, 409], [{ ids: ["e1::alt-", "e2::alt-5.5"] }, 409], [{ id: "e4" }, 409], [{ ids: pair, units: 2.5 }, 400], [{ id: "e1", units: 2.1 }, 400], [{ ids: pair, odds: 9 }, 409]]) { const r = await pro(more); assert.equal(r.status, code, JSON.stringify([more, r.json])); }
     assert.equal(await coins(), 1000, "refused picks change nothing");
     const a = await pro({ ids: pair, units: 2, odds: 2.1 });
     assert.equal(a.status, 201, JSON.stringify(a.json));

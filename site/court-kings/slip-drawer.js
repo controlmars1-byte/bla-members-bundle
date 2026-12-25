@@ -247,7 +247,7 @@ export function computeSlipReviewSummary(items, planningStake = 10, { verifiedCo
 
 const VALID_DESTINATIONS = ['ladder', 'pro', 'both'];
 const LADDER_START_COINS = [50, 100, 200];
-const MAX_UNITS = { single: 1.5, pair: 2 };
+const MAX_UNITS = { single: 2, pair: 2 };
 
 // Owner rules, 25 Dec 2026: one regular line on its own, or exactly two altered lines together.
 export function slipShape(items) {

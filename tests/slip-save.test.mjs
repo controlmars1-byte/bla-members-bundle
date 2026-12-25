@@ -72,7 +72,7 @@ test('the official ladder result check is owner only', () => {
 });
 
 test('one regular line, or two altered lines, and nothing else', async () => {
-  assert.deepEqual([slipShape([pick()]).maxUnits, slipShape([alt('A'), alt('B')]).maxUnits], [1.5, 2]);
+  assert.deepEqual([slipShape([pick()]).maxUnits, slipShape([alt('A'), alt('B')]).maxUnits], [2, 2]);
   assert.match(slipShape([alt('A')]).reason, /add one more leg \(ALT leg\)/);
   assert.match(slipShape([pick(), alt('B')]).reason, /one regular line, or two altered/);
   for (const items of [[alt('A')], [pick(), alt('B')]]) for (const destination of ['ladder', 'pro', 'both']) {
@@ -86,8 +86,8 @@ test('nothing can be accepted until every chosen part is filled in with an allow
   assert.equal(m({}), null);
   for (const startCoins of [null, 0, 75, 150, 500]) assert.match(m({ startCoins }), /50, 100 or 200/);
   for (const units of [null, 0, -1]) assert.match(m({ units }), /Enter your Pro Bettor units/);
-  assert.match(m({ units: 1.6 }), /most you can put on this is 1\.5/);
-  assert.equal(m({ units: 1.5 }), null);
+  assert.match(m({ units: 2.1 }), /most you can put on this is 2/);
+  assert.equal(m({ units: 2 }), null);
   assert.equal(m({ destination: 'ladder', units: null }), null);
   assert.equal(m({ destination: 'pro', startCoins: null }), null);
 });
@@ -101,7 +101,7 @@ test('Kelly uses the member\'s own win chance, halves for Half, and never passes
 });
 test('the server holds the same limits, and the old duplicate stake box is gone', () => {
   const server = readFileSync(new URL('../server.mjs', import.meta.url), 'utf8');
-  assert.match(server, /CK_MAX_UNITS = \{ single: 1\.5, parlay: 2 \}/);
+  assert.match(server, /CK_MAX_UNITS = \{ single: 2, parlay: 2 \}/);
   assert.match(server, /units > maxUnits\) return deny\(400/);
   assert.match(server, /\[50,100,200\]\.includes\(Number\(b\.startCoins\)\)/);
   assert.doesNotMatch(readFileSync(new URL('../site/gemini/props-picks.js', import.meta.url), 'utf8'), /Stake this prop|% of Bankroll|ck-stake-modal/);
