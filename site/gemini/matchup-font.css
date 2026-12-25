@@ -67,3 +67,36 @@ html body .cks-root .cks-mcard :is(.cks-card-teamhead > strong, .cks-rank-pill, 
 
 /* Prop breakdown: the picked-game line under Last Ten uses the graffiti font. */
 html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-last10 > .cks-sub:not(.cks-breakdown-alt-note), html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-last10 > .cks-sub:not(.cks-breakdown-alt-note) b { font-family: var(--ck-mu-plain) !important; font-weight: 400 !important; font-style: normal !important; font-size: 16px; letter-spacing: .03em; color: #fff; text-align: center; text-shadow: 0 2px 0 #000; }
+
+/* Shot Zones: see-through street-court box (25 Dec 2026). Orange key and arcs, spray paint, painted border. */
+html:not(#ck-a):not(#ck-b) body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones { border: 3px solid transparent !important; border-radius: 20px 12px 22px 14px !important; background:
+  radial-gradient(circle at 50% 100%, transparent 0 88px, rgba(255,255,255,.16) 89px 91px, transparent 92px 150px, rgba(255,150,40,.2) 151px 153px, transparent 154px) padding-box,
+  radial-gradient(34% 22% at 0% 0%, rgba(255,62,170,.26), transparent 70%) padding-box, radial-gradient(36% 24% at 100% 18%, rgba(40,150,255,.24), transparent 70%) padding-box,
+  radial-gradient(40% 24% at 4% 78%, rgba(20,224,160,.22), transparent 70%) padding-box, radial-gradient(34% 22% at 100% 96%, rgba(255,150,40,.28), transparent 70%) padding-box,
+  repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 1px, transparent 1px 16px) padding-box, repeating-linear-gradient(-45deg, rgba(255,255,255,.045) 0 1px, transparent 1px 16px) padding-box,
+  linear-gradient(rgba(4,8,8,.22), rgba(4,8,8,.22)) padding-box,
+  linear-gradient(135deg, #ff8a1f, #ff3eaa 30%, #2896ff 55%, #14e0a0 75%, #ffb52e) border-box !important;
+  box-shadow: 0 0 16px rgba(255,138,31,.35), 0 4px 0 rgba(0,0,0,.45) !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones :is(.cks-zone-readout.cks-graffiti-readout, .cks-graffiti-topnote, .cks-graffiti-zones-table-wrap) { background: rgba(6,10,12,.28) !important; border: 2px dashed rgba(255,181,46,.6) !important; box-shadow: none !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-zones-table :is(th, td) { background: transparent !important; }
+
+/* Last Ten hit count: bigger, painted letters. */
+html:not(#ck-a):not(#ck-b) body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal [data-testid="ck-l10-active-hitrate"] { font: 400 24px/1.15 var(--ck-mu-plain) !important; font-style: normal !important; letter-spacing: .03em; color: #6dffab !important; text-shadow: 0 2px 0 #06462a, 0 3px 0 #000, 0 0 10px rgba(0,255,136,.6) !important; }
+
+/* Prop card Zones button: painted badge to sit beside + Add. */
+html:not(#ck-a):not(#ck-b) body .cks-root .cks-btn.cks-zones-action { font: 400 24px/1 var(--ck-mu-plain) !important; font-style: normal !important; text-transform: uppercase; letter-spacing: .05em; color: #ffd36b !important; text-shadow: 0 2px 0 #3a1d5c, 0 3px 0 #000, 0 0 8px rgba(255,62,170,.55) !important; border: 3px solid #35cd95 !important; border-radius: 7px 16px 8px 14px !important; background:
+  radial-gradient(45% 80% at 0% 0%, rgba(255,62,170,.55), transparent 70%), radial-gradient(45% 80% at 100% 100%, rgba(40,150,255,.55), transparent 70%),
+  repeating-linear-gradient(0deg, rgba(0,0,0,.3) 0 2px, transparent 2px 13px), linear-gradient(180deg, #33383b, #14171a) !important; box-shadow: 0 0 0 2px #000, 0 5px 0 #000, 0 0 12px rgba(53,205,149,.45) !important; transform: rotate(-1.5deg); }
+
+/* Challenge Center ladder picker: centred graffiti boxes. */
+html body .ladder-picker { text-align: center; }
+html body .ladder-picker h2, html body .ladder-picker legend { font: 400 20px/1.25 var(--ck-mu-plain) !important; letter-spacing: .03em; color: #ffd36b !important; text-align: center; width: 100%; }
+html body .ladder-picker .ladder-picker-options label[hidden] { display: none !important; }
+html body .ladder-picker .ladder-picker-options { justify-content: center; }
+html body .ladder-picker .ladder-picker-options:not(.ladder-picker-coins) { grid-template-columns: minmax(0, 260px) !important; }
+html:not(#ck-a):not(#ck-b) body .ladder-picker .ladder-picker-options label > span { font: 400 19px/1.2 var(--ck-mu-plain) !important; letter-spacing: .04em; text-align: center; justify-content: center; color: #fff !important; text-shadow: 0 2px 0 #000; border: 3px solid #35cd95 !important; border-radius: 8px 16px 9px 14px !important; box-shadow: 0 0 0 2px #000, 0 5px 0 #000 !important; background:
+  radial-gradient(45% 80% at 0% 0%, rgba(255,62,170,.45), transparent 70%), radial-gradient(45% 80% at 100% 100%, rgba(40,150,255,.45), transparent 70%),
+  repeating-linear-gradient(0deg, rgba(0,0,0,.3) 0 2px, transparent 2px 13px), linear-gradient(180deg, #2c3134, #101316) !important; }
+html:not(#ck-a):not(#ck-b) body .ladder-picker .ladder-picker-options input:checked + span { border-color: #ffb52e !important; color: #ffd36b !important; box-shadow: 0 0 0 2px #000, 0 5px 0 #000, 0 0 16px rgba(255,181,46,.8) !important; }
+html:not(#ck-a):not(#ck-b) body .ladder-picker #ladder-start { font: 400 21px/1.2 var(--ck-mu-plain) !important; letter-spacing: .04em; text-shadow: 0 2px 0 #5a1000 !important; border: 3px solid #ffd36b !important; border-radius: 9px 18px 10px 16px !important; box-shadow: 0 0 0 2px #000, 0 6px 0 #000, 0 0 16px rgba(255,90,30,.6) !important; background:
+  radial-gradient(30% 90% at 0% 0%, rgba(255,62,170,.6), transparent 70%), radial-gradient(30% 90% at 100% 100%, rgba(255,181,46,.6), transparent 70%), linear-gradient(180deg, #ff6a2a, #b72c0c) !important; }
