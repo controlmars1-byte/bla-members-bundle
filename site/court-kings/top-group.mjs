@@ -715,11 +715,19 @@ export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
     const gradedSig = sortScorecardEntries(
       matchedRaw.map(e => gradeOneScorecardEntry(e, finalsByGame, { useQueenAlt: sig === 'Queen' }))
     );
+    // Both lines, per signal: Queen is graded on its alt line (the regular line is shown alongside);
+    // every other signal is graded on the regular line, with the alt line alongside where a real one was saved.
+    const hasAlt = e => Number.isFinite(e?.queenAltLine?.line);
+    const regularSummary = sig === 'Queen' ? summarizeScorecard(matchedRaw.map(e => gradeOneScorecardEntry(e, finalsByGame, { useQueenAlt: false }))) : null;
+    const altRaw = sig === 'Queen' ? [] : matchedRaw.filter(hasAlt);
+    const altSummary = sig === 'Queen' ? null : { ...summarizeScorecard(altRaw.map(e => gradeOneScorecardEntry(e, finalsByGame, { useQueenAlt: true }))), unavailable: matchedRaw.length - altRaw.length };
     signalsBreakdown[sig] = {
       available: true,
       signal: sig,
       label: SIGNAL_TITLE[sig],
       summary: summarizeScorecard(gradedSig),
+      ...(regularSummary ? { regularSummary } : {}),
+      ...(altSummary ? { altSummary } : {}),
       hits: gradedSig.filter(e => e.grade === 'hit'),
       allResults: gradedSig,
     };
