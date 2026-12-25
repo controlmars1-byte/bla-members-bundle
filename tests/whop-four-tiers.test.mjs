@@ -58,7 +58,7 @@ test('isolated HTTP sign-in with PKCE/state and all four checkout and tier fixtu
  const coin=await req('/api/account/my-coins',signed);assert.equal(coin.status,i===0?403:200);
  const {chromium}=await import('playwright').catch(()=>({chromium:null}));
  if(chromium && (i===0||i===1)){
-   const browser=await chromium.launch();
+   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined});
    try{for(const viewport of [{width:390,height:844},{width:1280,height:800}]){
      const context=await browser.newContext({viewport});
      try{
