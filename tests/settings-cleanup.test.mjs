@@ -6,8 +6,11 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const app = read('site/assets/index-e710ec1d32.js'), html = read('site/index.html'), hub = read('site/court-kings/ai-hub-ui.js');
 const settings = app.slice(app.indexOf("function blaSettingsHub("), app.indexOf("function blaSettingsHub(") + 9000);
 
-test('dashboard Settings: no Display & Viewing tab, no style pickers; odds and currency are kept', () => {
+test('dashboard Settings: old style pickers stay removed; exactly three site styles, odds and currency remain', () => {
   assert.doesNotMatch(app, /Display & Viewing|APPEARANCE & PREFERENCES|settings-theme-engine|Classic Styles|applyCkTheme/);
+  const picker = app.slice(app.indexOf('function blaSiteStylePicker('), app.indexOf('function blaSettingsHub('));
+  assert.deepEqual(JSON.parse(picker.match(/const options=(\[.*?\]);/)[1]), [['green','Black and green'],['red','Red and black'],['black','Black']]);
+  assert.ok(settings.includes('a.jsx(blaSiteStylePicker,{})'));
   for (const keep of ['["tools","Tools & Account"],["info","Help & Info"]', 'settings-odds-currency', 'Notification settings', 'Calculators', 'lolnba-nav']) assert.ok(settings.includes(keep), keep);
   assert.ok(settings.includes('a.jsx(blaOddsSetting,{})') && settings.includes('a.jsx(Tb,{})'));
 });
@@ -20,7 +23,7 @@ test('My Tracker and TV Mode moved to the top of Bot Setup, with the same links 
   assert.match(app, /case"bot":case"bot-setup":return a\.jsxs\(a\.Fragment,\{children:\[a\.jsx\(blaLiveViewing,\{home:i\}\),a\.jsx\(BlaCourtKingzAiHub,[\s\S]{0,140}?a\.jsx\(Vk,\{home:i\}\)\]\}\)/, 'every old Bot link still opens the full page, bot record included');
 });
 
-test('one look on the member site; TV Mode still reads its style exactly as before', () => {
+test('member site ignores legacy style preferences; TV Mode still reads its own style', () => {
   const script = html.slice(html.indexOf('(function () {\n        try {'), html.indexOf('})();', html.indexOf('npb.ck.theme')) + 5);
   const boot = (search, hash, store) => {
     const at = {};

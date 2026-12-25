@@ -129,6 +129,19 @@ try {
 
   await page.locator(".mb-side-i").filter({ hasText: "Settings" }).click();
   await page.getByTestId("settings-tab-tools").click();
+  // Exercise the actual Settings picker through a normal test member session.
+  const styleCard = page.getByTestId("settings-site-style");
+  for (const [label, value, canvas] of [
+    ["Red and black", "red", "rgb(8, 5, 6)"],
+    ["Black", "black", "rgb(3, 3, 3)"],
+    ["Black and green", "green", null],
+  ]) {
+    const button = styleCard.getByRole("button", {name:label, exact:true});
+    await button.click();
+    assert.equal(await button.getAttribute("aria-pressed"), "true");
+    assert.equal(await page.locator("html").getAttribute("data-site-style"), value);
+    if (canvas) assert.equal(await page.locator("body").evaluate(el=>getComputedStyle(el).backgroundColor), canvas);
+  }
   await page.locator('[data-set="calc-middle"]').click();
   await page.getByTestId("tool-middle").waitFor();
   const add = page.getByRole("button", { name: "Add to Pending", exact: true });
