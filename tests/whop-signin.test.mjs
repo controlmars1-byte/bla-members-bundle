@@ -192,7 +192,8 @@ test("sign-in page keeps the Whop button and adds an email/username box; /signup
         assert.match(html, /<input[^>]*name="password"[^>]*type="password"|<input[^>]*type="password"[^>]*name="password"/, path);
         assert.match(html, /Stay signed in/, path);
       }
-      assert.doesNotMatch(html, /Forgot password\?/, path);
+      if (path === "/signup") assert.doesNotMatch(html, /Forgot password\?/, path);
+      else assert.match(html, /Forgot password\?/, path);
       assert.doesNotMatch(html, /Create Account/, path);
     }
     const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");

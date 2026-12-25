@@ -50,3 +50,9 @@ a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.si-whop{transition:none}}
 
 .si-hp{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;min-height:0!important;opacity:0!important}
+[hidden]{display:none!important}
+.si-forgot{margin:12px 0 0;text-align:right}
+.si-forgot a,.si-recover a,.si-join a{color:var(--accent);font-weight:600}
+.si-forgot a:hover,.si-recover a:hover{color:var(--gold)}
+.si-recover{margin:0 0 16px;padding:12px 14px;border-radius:10px;text-align:left;font-size:.875rem;line-height:1.45;background:rgba(255,184,0,.12);border:1px solid rgba(255,184,0,.4)}
+.si-form input[readonly]{opacity:.78;cursor:default}

@@ -96,19 +96,30 @@ function signWebhook(raw) {
   return { id, ts, sig };
 }
 
-test("sign-in page is Whop-only and no longer shows the local password reset form", async () => {
+test("sign-in, join, forgot-password and reset-password pages expose the email reset flow", async () => {
   const s = await startServer();
   try {
     const html = await (await fetch(s.origin + "/sign-in")).text();
     assert.match(html, /Sign in with Whop/);
-    assert.doesNotMatch(html, /Forgot password\?/);
-    assert.doesNotMatch(html, /Send reset link/);
-    assert.doesNotMatch(html, /Create Password/);
+    assert.match(html, /Forgot password\?/);
+    assert.match(html, /href="\/forgot-password"/);
+    const join = await (await fetch(s.origin + "/join")).text();
+    assert.match(join, /Forgot password\?/);
+    assert.match(join, /href="\/forgot-password"/);
+    assert.match(join, /already registered/);
+    assert.match(join, /href="\/sign-in"/);
+    const forgot = await fetch(s.origin + "/forgot-password", { redirect: "manual" });
+    assert.equal(forgot.status, 200);
+    const forgotHtml = await forgot.text();
+    assert.match(forgotHtml, /Send reset link/);
+    assert.match(forgotHtml, /\/api\/auth\/forgot-password/);
     const resetPage = await fetch(s.origin + "/reset-password?token=abc", { redirect: "manual" });
     assert.equal(resetPage.status, 200);
+    const resetHtml = await resetPage.text();
+    assert.match(resetHtml, /Save new password/);
+    assert.match(resetHtml, /\/api\/auth\/reset-password/);
     const accounts = await (await fetch(s.origin + "/foundations/accounts.js")).text();
     assert.match(accounts, /Sign in with Whop/);
-    assert.doesNotMatch(accounts, /Forgot password\?/);
   } finally {
     await s.stop();
   }
@@ -145,7 +156,8 @@ test("forgot-password is privacy-safe for known and unknown emails, hashes token
     assert.match(mail.html, /#10b981/);
     assert.match(mail.html, /Create Password/);
     assert.match(mail.html, /Whop username stays the same/);
-    assert.match(mail.resetUrl, /\/sign-in\?reset_token=/);
+    assert.match(mail.resetUrl, /\/reset-password\?token=/);
+    assert.doesNotMatch(mail.resetUrl, /reset_token=/);
     assert.equal(mail.rawToken.length, 64);
     assert.match(mail.rawToken, /^[0-9a-f]{64}$/);
 
