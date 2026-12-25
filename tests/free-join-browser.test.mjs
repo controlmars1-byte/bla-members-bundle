@@ -1,4 +1,4 @@
-// Real-browser smoke: the "Start free, no card" button leads to a form that makes a no-card free account.
+// Real-browser smoke: the "Start free, no card" button leads to an email-only form that confirms the inbox, then opens the dashboard.
 // Run: node --test tests/free-join-browser.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
-import { createHmac, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 const { chromium } = await import("playwright").catch(() => ({}));
 
@@ -25,6 +25,7 @@ const env0 = {
   WHOP_WEBHOOK_SECRET: WEBHOOK_SECRET,
   ADMIN_EMAILS: "owner@example.com",
   BLA_NBA_SCOREBOARD_URL: "http://127.0.0.1:9/none.json",
+  JOIN_EMAIL_TEST_CAPTURE: "1",
 };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 
@@ -50,7 +51,7 @@ async function startServer(extra = {}) {
 }
 
 
-test("browser: Start free, no card -> /join form -> free account -> signed in to the dashboard", { skip: !chromium }, async () => {
+test("browser: Start free, no card -> /join email form -> inbox code -> signed in to the dashboard", { skip: !chromium }, async () => {
   const s = await startServer();
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, headless: true, args: ["--no-sandbox"] });
   try {
@@ -62,23 +63,24 @@ test("browser: Start free, no card -> /join form -> free account -> signed in to
     await page.waitForURL("**/join");
     assert.equal(await page.locator("[data-testid=free-signup-form]").count(), 1, "the form is on the page");
     assert.equal(await page.locator("input[type=email]").count(), 1);
-    // A short password is refused before anything is sent.
+    assert.equal(await page.locator("input[type=password]").count(), 0, "join is email-only");
     await page.fill("#js-email", "smoke.test@example.com");
-    await page.fill("#js-pass", "short");
-    await page.click("button[type=submit]");
-    assert.match(await page.locator("[data-si-msg]").innerText(), /8 characters/);
-    await page.fill("#js-pass", "correct-horse-1");
     const answer = async (pg) => { await pg.waitForFunction(() => /\d+ \+ \d+/.test(document.querySelector("[data-check-label]").textContent)); const m = /(\d+) \+ (\d+)/.exec(await pg.locator("[data-check-label]").innerText()); await pg.fill("#js-check", String(Number(m[1]) + Number(m[2]))); };
     assert.equal(await page.locator("#js-stay").isChecked(), true, "Stay signed in is ticked by default");
     await answer(page);
-    await Promise.all([page.waitForURL("**/dashboard**", { timeout: 15000 }), page.click("button[type=submit]")]);
+    await page.click("button[type=submit]");
+    await page.waitForSelector("[data-testid=free-join-code-form]:not([hidden])");
+    const inbox = await (await fetch(s.origin + "/api/auth/join/test-inbox")).json();
+    const mail = inbox.emails.find((row) => row.to === "smoke.test@example.com");
+    assert.ok(mail && /^\d{6}$/.test(mail.code), "inbox code was captured");
+    await page.fill("#js-code", mail.code);
+    await Promise.all([page.waitForURL("**/dashboard**", { timeout: 15000 }), page.click("[data-testid=free-join-code-form] button[type=submit]")]);
     const session = await page.request.get(s.origin + "/api/session");
-    assert.equal(session.status(), 200, "signed in after creating the free account");
+    assert.equal(session.status(), 200, "signed in after confirming the inbox code");
     // The same email can't start a second free month.
     const other = await (await browser.newContext()).newPage();
     await other.goto(s.origin + "/join");
     await other.fill("#js-email", "Smoke.Test+again@example.com");
-    await other.fill("#js-pass", "correct-horse-2");
     await other.waitForFunction(() => /\d+ \+ \d+/.test(document.querySelector("[data-check-label]").textContent)); const mm = /(\d+) \+ (\d+)/.exec(await other.locator("[data-check-label]").innerText()); await other.fill("#js-check", String(Number(mm[1]) + Number(mm[2])));
     await other.click("button[type=submit]");
     await other.waitForFunction(() => /already used its free month/.test(document.querySelector("[data-si-msg]").textContent));

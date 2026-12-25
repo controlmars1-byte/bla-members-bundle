@@ -6407,6 +6407,8 @@ var ckRevokedSessions = new Set();
 var ckUserState = new Map();
 var ckPasswordResets = new Map();
 var ckPasswordResetInbox = [];
+var ckJoinCodes = new Map();
+var ckJoinEmailInbox = [];
 var ckAccountsReady = Promise.resolve();
 function ckNormEmail(v) {
   const s = typeof v === "string" ? v.trim().toLowerCase() : "";
@@ -6578,6 +6580,19 @@ async function ckAccountsMigrateAndLoad(db) {
     created_at timestamptz NOT NULL DEFAULT now()
   )`);
   await db.query("CREATE INDEX IF NOT EXISTS ck_password_resets_user_idx ON ck_password_resets (user_id)");
+  await db.query(`CREATE TABLE IF NOT EXISTS ck_join_codes (
+    email text PRIMARY KEY,
+    code_hash text NOT NULL,
+    token_hash text NOT NULL,
+    display_name text,
+    stay boolean NOT NULL DEFAULT true,
+    purpose text NOT NULL,
+    attempts integer NOT NULL DEFAULT 0,
+    expires_at timestamptz NOT NULL,
+    used_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`);
+  await db.query("CREATE UNIQUE INDEX IF NOT EXISTS ck_join_codes_token_uidx ON ck_join_codes (token_hash)");
   const users = await db.query("SELECT id, email, username, display_name, password_hash, role FROM ck_users");
   for (const r of users) {
     ckIndexUser({ id: r.id, email: r.email || "", username: r.username || "", displayName: r.display_name, passwordHash: r.password_hash, role: r.role || "member", avatar: null });
@@ -6596,6 +6611,10 @@ async function ckAccountsMigrateAndLoad(db) {
   const resets = await db.query("SELECT token_hash, user_id, EXTRACT(EPOCH FROM expires_at)::bigint AS exp, used_at FROM ck_password_resets WHERE used_at IS NULL AND expires_at > now()");
   for (const r of resets) {
     ckPasswordResets.set(r.token_hash, { tokenHash: r.token_hash, userId: r.user_id, expiresAt: Number(r.exp), usedAt: null });
+  }
+  const joins = await db.query("SELECT email, code_hash, token_hash, display_name, stay, purpose, attempts, EXTRACT(EPOCH FROM expires_at)::bigint AS exp FROM ck_join_codes WHERE used_at IS NULL AND expires_at > now()");
+  for (const r of joins) {
+    ckJoinCodes.set(r.email, { email: r.email, codeHash: r.code_hash, tokenHash: r.token_hash, displayName: r.display_name || "", stay: r.stay !== false, purpose: r.purpose || "signup", attempts: Number(r.attempts) || 0, expiresAt: Number(r.exp), usedAt: null });
   }
   console.log(`members accounts: loaded ${users.length} users, ${sessions.length} sessions`);
 }
@@ -7284,12 +7303,16 @@ async function ckPostJson(url, headers, body) {
   const res = await send(url, { method: "POST", headers, body: JSON.stringify(body) });
   return res;
 }
-async function ckSendPasswordResetEmail(message) {
-  if (String(process.env.PASSWORD_RESET_TEST_CAPTURE || "") === "1") {
-    ckPasswordResetInbox.push({ ...message, at: Date.now() });
+function ckJoinEmailCaptureOn() {
+  return String(process.env.JOIN_EMAIL_TEST_CAPTURE || process.env.PASSWORD_RESET_TEST_CAPTURE || "") === "1";
+}
+async function ckSendAuthEmail(message, kind) {
+  const label = kind === "join" ? "Join verification" : "Password reset";
+  if (kind === "join" ? ckJoinEmailCaptureOn() : String(process.env.PASSWORD_RESET_TEST_CAPTURE || "") === "1") {
+    (kind === "join" ? ckJoinEmailInbox : ckPasswordResetInbox).push({ ...message, at: Date.now() });
     return { ok: true, transport: "capture" };
   }
-  if (typeof globalThis.__ckPasswordResetSend === "function") {
+  if (kind !== "join" && typeof globalThis.__ckPasswordResetSend === "function") {
     return globalThis.__ckPasswordResetSend(message);
   }
   const from = ckPasswordResetFrom();
@@ -7304,7 +7327,7 @@ async function ckSendPasswordResetEmail(message) {
       html: message.html,
       text: message.text
     });
-    if (!res.ok) console.error("[auth] Password reset email failed: Cloudflare Email Sending HTTP " + res.status);
+    if (!res.ok) console.error("[auth] " + label + " email failed: Cloudflare Email Sending HTTP " + res.status);
     return { ok: res.ok, transport: "cloudflare" };
   }
   const webhook = String(process.env.CLOUDFLARE_EMAIL_WEBHOOK_URL || "").trim();
@@ -7319,7 +7342,7 @@ async function ckSendPasswordResetEmail(message) {
       text: message.text,
       from: from.header
     });
-    if (!res.ok) console.error("[auth] Password reset email failed: Cloudflare email webhook HTTP " + res.status);
+    if (!res.ok) console.error("[auth] " + label + " email failed: Cloudflare email webhook HTTP " + res.status);
     return { ok: res.ok, transport: "cloudflare-webhook" };
   }
   const resend = String(process.env.RESEND_API_KEY || "").trim();
@@ -7332,11 +7355,14 @@ async function ckSendPasswordResetEmail(message) {
       html: message.html,
       text: message.text
     });
-    if (!res.ok) console.error("[auth] Password reset email failed: Resend HTTP " + res.status);
+    if (!res.ok) console.error("[auth] " + label + " email failed: Resend HTTP " + res.status);
     return { ok: res.ok, transport: "resend" };
   }
-  console.warn("[auth] Password reset email skipped: RESEND_API_KEY not configured");
+  console.warn("[auth] " + label + " email skipped: RESEND_API_KEY not configured");
   return { ok: false, skipped: true };
+}
+async function ckSendPasswordResetEmail(message) {
+  return ckSendAuthEmail(message, "reset");
 }
 async function ckStorePasswordReset(userId, tokenHash, expiresAt) {
   for (const [hash, row] of ckPasswordResets) {
@@ -7441,6 +7467,280 @@ function handlePasswordResetTestInbox(req) {
     ok: true,
     emails: ckPasswordResetInbox.map((row) => ({ to: row.to, subject: row.subject, text: row.text, html: row.html, resetUrl: row.resetUrl, rawToken: row.rawToken })),
     tokens: [...ckPasswordResets.values()].map((row) => ({ tokenHash: row.tokenHash, userId: row.userId, expiresAt: row.expiresAt, usedAt: row.usedAt }))
+  });
+}
+var CK_JOIN_OK = "We've sent a 6-digit code and a sign-in link to that email. Check your inbox and spam folder.";
+var CK_EMAIL_JOIN_KEY = "auth/email-join";
+function ckJoinTtlSec() {
+  const n = Number(process.env.JOIN_CODE_TTL_SEC);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 15 * 60;
+}
+function ckEmailJoinMap() {
+  const stored = mem.get(CK_EMAIL_JOIN_KEY);
+  return stored && typeof stored === "object" ? stored : {};
+}
+function ckIsEmailJoinAccount(email) {
+  const key = ckNormEmail(email);
+  return Boolean(key && ckEmailJoinMap()[key]);
+}
+function ckRememberEmailJoin(email) {
+  const key = ckNormEmail(email);
+  if (!key) return;
+  const map = { ...ckEmailJoinMap(), [key]: true };
+  mem.set(CK_EMAIL_JOIN_KEY, map);
+  if (blaDiskOn) {
+    blaWritten.set(CK_EMAIL_JOIN_KEY, structuredClone(map));
+    blaSaveSoon();
+    blaDbQueue(CK_EMAIL_JOIN_KEY);
+  }
+}
+function ckJoinEmailContent({ code, magicUrl, email, purpose }) {
+  const safeUrl = ckHtmlEsc(magicUrl);
+  const safeEmail = ckHtmlEsc(email || "");
+  const safeCode = ckHtmlEsc(code);
+  const signingIn = purpose === "signin";
+  const subject = signingIn ? "Your COURT KINGZ sign-in code" : "Your COURT KINGZ free-account code";
+  const heading = signingIn ? "Sign in to COURT KINGZ" : "Confirm your free COURT KINGZ account";
+  const lead = signingIn
+    ? "Use this one-time code, or tap the button, to sign in. Play Coins only, no cash value."
+    : "Use this one-time code, or tap the button, to confirm your email and start your free month. Play Coins only, no cash value.";
+  const text = [
+    "COURT KINGZ",
+    "EVERY GAME HAS A KING",
+    "",
+    heading,
+    "",
+    lead,
+    "",
+    `Email: ${email || ""}`,
+    `Code: ${code}`,
+    "",
+    magicUrl,
+    "",
+    "This code and link expire in 15 minutes and can be used once.",
+    "If you did not ask for this, you can ignore this email."
+  ].join("\n");
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:0;background:#06090e;color:#f8fafc;font-family:Inter,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#06090e;padding:28px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#0d131c;border:1px solid rgba(245,197,66,0.28);border-radius:22px;overflow:hidden;">
+        <tr><td style="padding:26px 28px 8px;text-align:center;">
+          <div style="font-size:28px;line-height:1;color:#f5c542;">♛</div>
+          <div style="margin-top:10px;letter-spacing:0.18em;font-weight:800;color:#f5c542;font-size:13px;">COURT KINGZ</div>
+          <div style="margin-top:4px;letter-spacing:0.16em;color:#c6c0ea;font-size:10px;">EVERY GAME HAS A KING</div>
+        </td></tr>
+        <tr><td style="padding:8px 28px 28px;">
+          <h1 style="margin:12px 0 10px;font-size:26px;line-height:1.2;color:#ffffff;">${ckHtmlEsc(heading)}</h1>
+          <p style="margin:0 0 14px;color:#d6d3f0;font-size:15px;line-height:1.55;">${ckHtmlEsc(lead)}</p>
+          <p style="margin:0 0 6px;color:#f5c542;font-size:12px;letter-spacing:0.12em;font-weight:800;">ONE-TIME CODE</p>
+          <p style="margin:0 0 16px;color:#f8fafc;font-size:28px;letter-spacing:0.28em;font-weight:800;">${safeCode}</p>
+          <p style="margin:0 0 16px;color:#f8fafc;font-size:14px;line-height:1.5;">Email: <strong>${safeEmail}</strong></p>
+          <p style="margin:0 0 22px;text-align:center;">
+            <a href="${safeUrl}" style="display:inline-block;background:#10b981;color:#042414;text-decoration:none;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;padding:14px 22px;border-radius:12px;">${signingIn ? "Sign in" : "Confirm email"}</a>
+          </p>
+          <p style="margin:0;color:#9d96cb;font-size:12px;line-height:1.5;">This code and link expire in 15 minutes and can be used once. If you did not ask for this email, you can ignore it. Play Coins only, no cash value.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+  return { subject, text, html };
+}
+async function ckStoreJoinCode(rec) {
+  ckJoinCodes.set(rec.email, rec);
+  await ckDbQuery(
+    `INSERT INTO ck_join_codes (email, code_hash, token_hash, display_name, stay, purpose, attempts, expires_at, used_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,to_timestamp($8),NULL)
+     ON CONFLICT (email) DO UPDATE SET code_hash = EXCLUDED.code_hash, token_hash = EXCLUDED.token_hash, display_name = EXCLUDED.display_name, stay = EXCLUDED.stay, purpose = EXCLUDED.purpose, attempts = 0, expires_at = EXCLUDED.expires_at, used_at = NULL`,
+    [rec.email, rec.codeHash, rec.tokenHash, rec.displayName || null, rec.stay !== false, rec.purpose, rec.attempts || 0, rec.expiresAt]
+  );
+}
+async function ckLoadJoinByEmail(email) {
+  const local = ckJoinCodes.get(email);
+  if (local) return local;
+  const rows = await ckDbQuery("SELECT email, code_hash, token_hash, display_name, stay, purpose, attempts, EXTRACT(EPOCH FROM expires_at)::bigint AS exp, EXTRACT(EPOCH FROM used_at)::bigint AS used FROM ck_join_codes WHERE email = $1", [email]);
+  const r = rows && rows[0];
+  if (!r) return null;
+  const rec = { email: r.email, codeHash: r.code_hash, tokenHash: r.token_hash, displayName: r.display_name || "", stay: r.stay !== false, purpose: r.purpose || "signup", attempts: Number(r.attempts) || 0, expiresAt: Number(r.exp), usedAt: r.used ? Number(r.used) : null };
+  ckJoinCodes.set(email, rec);
+  return rec;
+}
+async function ckLoadJoinByToken(tokenHash) {
+  for (const rec of ckJoinCodes.values()) if (rec.tokenHash === tokenHash) return rec;
+  const rows = await ckDbQuery("SELECT email, code_hash, token_hash, display_name, stay, purpose, attempts, EXTRACT(EPOCH FROM expires_at)::bigint AS exp, EXTRACT(EPOCH FROM used_at)::bigint AS used FROM ck_join_codes WHERE token_hash = $1", [tokenHash]);
+  const r = rows && rows[0];
+  if (!r) return null;
+  const rec = { email: r.email, codeHash: r.code_hash, tokenHash: r.token_hash, displayName: r.display_name || "", stay: r.stay !== false, purpose: r.purpose || "signup", attempts: Number(r.attempts) || 0, expiresAt: Number(r.exp), usedAt: r.used ? Number(r.used) : null };
+  ckJoinCodes.set(rec.email, rec);
+  return rec;
+}
+function ckJoinUsable(rec, nowSec) {
+  return !!(rec && !rec.usedAt && rec.expiresAt > nowSec && (rec.attempts || 0) < 5);
+}
+async function ckMarkJoinUsed(rec, nowSec) {
+  rec.usedAt = nowSec;
+  ckJoinCodes.set(rec.email, rec);
+  await ckDbQuery("UPDATE ck_join_codes SET used_at = to_timestamp($2) WHERE email = $1", [rec.email, nowSec]);
+}
+async function ckIssueJoinSession(user, stay, cfg, nowSec, req) {
+  const ttl = stay === false ? 12 * 3600 : cfg.sessionTtlSec ?? DEFAULT_TTL;
+  const pub = ckPublicUser(user);
+  const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
+  return { ttl, pub, cookie: setCookie(token, ttl, req) };
+}
+async function ckFinishJoin(rec, cfg, nowSec, req) {
+  const email = rec.email;
+  let user = ckFindUser(email);
+  if (rec.purpose === "signin") {
+    if (!user || !ckIsEmailJoinAccount(email)) return { error: "That code is invalid or has expired.", status: 400 };
+  } else {
+    if (user && !ckIsEmailJoinAccount(email)) return { error: "That email is already registered. Sign in with your password or Whop.", status: 409 };
+    if (!user) {
+      if (ckMembershipGateOn()) {
+        if (!await ckHasPaidMembership({ email, role: ckRoleFor(email, "") }, { skipTrial: true })) {
+          if (!ckFreeTrialOn()) return { error: "A paid membership is required.", status: 403, denied: true };
+          if (ckTrialMap()[ckTrialEmailKey(email)]) return { error: "That email has already used its free month. Sign in with Whop to continue as a paid member.", status: 409 };
+        }
+      }
+      const username = ckUsernameFromEmail(email);
+      const displayName = ckNormDisplay(rec.displayName) || username;
+      user = {
+        id: "user_" + blaRand(12).toString("hex"),
+        email,
+        username,
+        displayName,
+        avatar: null,
+        passwordHash: await ckHashPassword(blaRand(24).toString("hex")),
+        role: ckRoleFor(email, username),
+        maxStakePct: 2,
+        profileSetupComplete: false
+      };
+      await ckSaveUser(user);
+      ckRememberEmailJoin(email);
+      if (ckMembershipGateOn() && !await ckHasPaidMembership({ email, role: user.role }, { skipTrial: true })) {
+        const startedAt = Date.now();
+        ckRememberTrialEmail(email, startedAt, startedAt + CK_TRIAL_DAYS * 24 * 3600 * 1000, { verified: true, emailJoin: true });
+      }
+      try {
+        await kv().set(K.profile(CK_ACCOUNT_PREFIX + user.id), {
+          displayName: user.displayName,
+          starterPending: true,
+          profileSetupComplete: false
+        });
+      } catch (e) {}
+    }
+  }
+  if (!await ckHasPaidMembership(user)) return { error: "This account is paused. Sign in with Whop to continue as a paid member.", status: 403, denied: true };
+  await ckMarkJoinUsed(rec, nowSec);
+  const session = await ckIssueJoinSession(user, rec.stay, cfg, nowSec, req);
+  return { ok: true, user: session.pub, cookie: session.cookie };
+}
+async function handleJoinStart(req, cfg, nowSec) {
+  if (req.method !== "POST") return json4(405, { error: "POST only" });
+  if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32) return json4(503, { error: "Sign-in is not configured." });
+  const ip = clientKey(req);
+  if (limited(ip, nowSec) || ckPasswordResetLimited("join:" + ip, nowSec)) return json4(429, { error: "Too many attempts. Try again later." });
+  const b = await req.json().catch(() => null);
+  const email = ckNormEmail(b && b.email);
+  if (!email) return json4(400, { error: "Enter a valid email address." });
+  if (ckPasswordResetLimited("join-email:" + email, nowSec)) return json4(429, { error: "Too many attempts. Try again later." });
+  ckPasswordResetHit("join:" + ip, nowSec);
+  ckPasswordResetHit("join-email:" + email, nowSec);
+  if (b && typeof b.website === "string" && b.website.trim()) return json4(400, { error: "Something went wrong. Please try again." });
+  const existing = ckFindUser(email);
+  const emailJoin = existing && ckIsEmailJoinAccount(email);
+  if (existing && !emailJoin) return json4(409, { error: "That email is already registered. Sign in with your password or Whop." });
+  if (!emailJoin && ckMembershipGateOn()) {
+    if (!await ckHasPaidMembership({ email, role: ckRoleFor(email, "") }, { skipTrial: true })) {
+      if (!ckFreeTrialOn()) return ckMembershipDenied();
+      if (ckTrialMap()[ckTrialEmailKey(email)]) return json4(409, { error: "That email has already used its free month. Sign in with Whop to continue as a paid member." });
+    }
+  }
+  if (!emailJoin && process.env.CK_SIGNUP_CHALLENGE !== "off" && !ckChallengeOk(b, cfg, nowSec)) return json4(400, { error: "Please answer the quick check to show you're not a bot.", challenge: true });
+  if (emailJoin && process.env.CK_SIGNUP_CHALLENGE !== "off" && !ckChallengeOk(b, cfg, nowSec)) return json4(400, { error: "Please answer the quick check to show you're not a bot.", challenge: true });
+  const displayName = ckNormDisplay(b && (b.displayName || b.name)) || (email.split("@")[0].replace(/[^A-Za-z0-9 _.-]/g, "").slice(0, 24) || "Member");
+  const stay = !(b && b.stay === false);
+  const code = String(blaRandInt(0, 1000000)).padStart(6, "0");
+  const rawToken = blaRand(32).toString("hex");
+  const rec = {
+    email,
+    codeHash: ckPasswordResetHash(code),
+    tokenHash: ckPasswordResetHash(rawToken),
+    displayName,
+    stay,
+    purpose: emailJoin ? "signin" : "signup",
+    attempts: 0,
+    expiresAt: nowSec + ckJoinTtlSec(),
+    usedAt: null
+  };
+  await ckStoreJoinCode(rec);
+  const magicUrl = `${ckPasswordResetOrigin(req, cfg)}/join/verify?token=${rawToken}`;
+  const content = ckJoinEmailContent({ code, magicUrl, email, purpose: rec.purpose });
+  let sent;
+  try {
+    sent = await ckSendAuthEmail({ to: email, magicUrl, rawToken, code, ...content }, "join");
+  } catch (e) {
+    console.error("[auth] Join verification email failed:", e && e.message);
+    sent = { ok: false };
+  }
+  if (!sent || !sent.ok) {
+    rec.usedAt = nowSec;
+    ckJoinCodes.set(email, rec);
+    await ckDbQuery("UPDATE ck_join_codes SET used_at = to_timestamp($2) WHERE email = $1", [email, nowSec]);
+    return json4(503, { error: "We couldn't send the verification email. Please try again later." });
+  }
+  return json4(200, { ok: true, pending: true, message: CK_JOIN_OK });
+}
+async function handleJoinVerify(req, cfg, nowSec) {
+  if (req.method !== "POST") return json4(405, { error: "POST only" });
+  if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32) return json4(503, { error: "Sign-in is not configured." });
+  const ip = clientKey(req);
+  if (limited(ip, nowSec)) return json4(429, { error: "Too many attempts. Try again later." });
+  const b = await req.json().catch(() => null);
+  const email = ckNormEmail(b && b.email);
+  const code = String(b && b.code || "").replace(/\s+/g, "");
+  if (!email || !/^\d{6}$/.test(code)) return json4(400, { error: "Enter the 6-digit code from your email." });
+  const rec = await ckLoadJoinByEmail(email);
+  if (!ckJoinUsable(rec, nowSec)) return json4(400, { error: "That code is invalid or has expired." });
+  const want = Buffer.from(rec.codeHash);
+  const got = Buffer.from(ckPasswordResetHash(code));
+  if (want.length !== got.length || !timingSafeEqual(want, got)) {
+    rec.attempts = (rec.attempts || 0) + 1;
+    ckJoinCodes.set(email, rec);
+    await ckDbQuery("UPDATE ck_join_codes SET attempts = $2 WHERE email = $1", [email, rec.attempts]);
+    fail2(ip, nowSec);
+    return json4(400, { error: "That code is invalid or has expired." });
+  }
+  if (b && b.stay === false) rec.stay = false;
+  if (b && b.stay === true) rec.stay = true;
+  const done = await ckFinishJoin(rec, cfg, nowSec, req);
+  if (!done.ok) return done.denied ? ckMembershipDenied() : json4(done.status || 400, { error: done.error });
+  clear(ip);
+  return json4(201, { ok: true, user: done.user, roles: done.user.roles }, done.cookie);
+}
+async function handleJoinMagic(req, cfg, nowSec) {
+  if (req.method !== "GET") return json4(405, { error: "GET only" });
+  const token = String(new URL(req.url).searchParams.get("token") || "").trim();
+  const rec = token ? await ckLoadJoinByToken(ckPasswordResetHash(token)) : null;
+  if (!ckJoinUsable(rec, nowSec) || !cfg.sessionSecret || cfg.sessionSecret.length < 32) {
+    return new Response(null, { status: 302, headers: { location: "/join?reason=verify", "cache-control": "no-store" } });
+  }
+  const done = await ckFinishJoin(rec, cfg, nowSec, req);
+  if (!done.ok) return new Response(null, { status: 302, headers: { location: "/join?reason=verify", "cache-control": "no-store" } });
+  return new Response(null, { status: 302, headers: { location: "/dashboard", "cache-control": "no-store", "set-cookie": done.cookie } });
+}
+function handleJoinTestInbox(req) {
+  if (!ckJoinEmailCaptureOn()) return json4(404, { error: "not found" });
+  if (req.method !== "GET") return json4(405, { error: "GET only" });
+  return json4(200, {
+    ok: true,
+    emails: ckJoinEmailInbox.map((row) => ({ to: row.to, subject: row.subject, text: row.text, html: row.html, magicUrl: row.magicUrl, rawToken: row.rawToken, code: row.code })),
+    pending: [...ckJoinCodes.values()].map((row) => ({ email: row.email, codeHash: row.codeHash, tokenHash: row.tokenHash, purpose: row.purpose, expiresAt: row.expiresAt, usedAt: row.usedAt, attempts: row.attempts }))
   });
 }
 var CK_WHOP_OAUTH_COOKIE = "ck_whop_oauth";
@@ -7693,6 +7993,9 @@ async function authRoute(req, route, cfg, f, nowSec) {
   }
   if (route === "auth/challenge") return handleSignupChallenge(req, cfg, nowSec);
   if (route === "auth/signup") return handleSignup(req, cfg, nowSec);
+  if (route === "auth/join/start") return handleJoinStart(req, cfg, nowSec);
+  if (route === "auth/join/verify") return handleJoinVerify(req, cfg, nowSec);
+  if (route === "auth/join/test-inbox") return handleJoinTestInbox(req);
   if (route === "auth/login") return handleLogin(req, cfg, nowSec);
   if (route === "auth/test-login") return handleTestLogin(req, cfg, nowSec);
   if (route === "auth/forgot-password") return handleForgotPassword(req, cfg, nowSec);
@@ -7729,7 +8032,7 @@ var CK_WHOP_SEASON_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_mf4Ofq
 var CK_WHOP_TRIAL_PRICE_DEFAULT = "Free";
 var CK_WHOP_MONTHLY_PRICE_DEFAULT = "US$9.99 / month";
 var CK_WHOP_SEASON_PRICE_DEFAULT = "US$99.99 once";
-var CK_WHOP_TRIAL_DETAIL_DEFAULT = "Free for 30 days. On Whop a card is needed; to start with no card, sign up on the website with email + password.";
+var CK_WHOP_TRIAL_DETAIL_DEFAULT = "Free for 30 days. On Whop a card is needed; to start with no card, sign up on the website with email only.";
 var CK_WHOP_MONTHLY_DETAIL_DEFAULT = "US$9.99/month. Renews monthly until cancelled. Use the same email as your Court Kingz account to keep your account.";
 var CK_WHOP_SEASON_DETAIL_DEFAULT = "US$99.99 one-time payment, no renewal or expiry. Use the same email as your Court Kingz account to keep your account.";
 var CK_MEMBERSHIP_BENEFITS = ["AI's picks", "Access to the ladder challenge", "Coins"];
@@ -7802,7 +8105,7 @@ function ckWhopPlanIdFromRow(row) {
 const CK_PUBLIC_CHECKOUT_HOLD="/signup";
 function ckPublicHeldPlans(){
   return [
-    {id:"trial-30d",name:"30 Day Free Ladder Trial",priceLabel:"Free",detail:"Full member access for one 30-day trial, with virtual Play Coins. Sign up on the website with email + password: no card, no automatic charge. (On Whop the free month asks for a card.) To keep your account after the month, pay on Whop with the same email.",checkoutPath:"/join",altPath:"/membership/checkout/trial-24h"},
+    {id:"trial-30d",name:"30 Day Free Ladder Trial",priceLabel:"Free",detail:"Full member access for one 30-day trial, with virtual Play Coins. Sign up on the website with email only: no password, no card, no automatic charge. (On Whop the free month asks for a card.) To keep your account after the month, pay on Whop with the same email.",checkoutPath:"/join",altPath:"/membership/checkout/trial-24h"},
     {id:"monthly",name:"Monthly",priceLabel:"US$9.99 / month",detail:"Renews monthly until cancelled. Virtual Play Coins. Pay on Whop with the same email as your account to keep it.",checkoutPath:"/membership/checkout/monthly"},
     {id:"lifetime",name:"Lifetime",priceLabel:"US$99.99 once",detail:"One payment, no renewal or expiry. Virtual Play Coins. Pay on Whop with the same email as your account to keep it.",checkoutPath:"/membership/checkout/lifetime"},
   ].map(t=>({...t,available:true}));
@@ -8386,6 +8689,11 @@ async function servePublicPage(req, res, head) {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
     return serveStatic("/join.html", req, res, head);
   }
+  if (clean === "/join/verify") {
+    const cfg = configFromEnv((k) => process.env[k]);
+    const result = await handleJoinMagic(pageFetchRequest(req), cfg, Math.floor(Date.now() / 1000));
+    return writePageFetchResponse(res, result);
+  }
   if (clean === "/sign-in" || clean === "/signup") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
     return serveStatic(clean === "/sign-in" ? "/sign-in.html" : "/landing.html", req, res, head);
@@ -8489,11 +8797,11 @@ function ckPublicHoldCopy(html,kind){
   }
   if(kind==="landing"){
     const cards=ckPublicHeldPlans().map(t=>`<article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="${t.id}"><div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">${t.name}</div><div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1">${t.priceLabel}</div><p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">${t.detail}</p><a class="membership-plan-cta" href="${t.checkoutPath}">${t.id==="trial-30d"?"Start free, no card":"Pay on Whop"}</a>${t.altPath?`<p class="text-[11px] text-slate-400 mt-2"><a href="${t.altPath}">Prefer Whop? The free month there needs a card.</a></p>`:""}</article>`).join("");
-    out=out.replace(/(<div class="membership-plan-grid mt-4" data-membership-plan-row>)[\s\S]*?(?=\s*<div id="account")/,'<p role="status" class="text-sm text-slate-200 text-center">Start free on the website with email + password, no card. To keep your account later, pay on Whop with the same email.</p>$1'+cards+"</div>");
+    out=out.replace(/(<div class="membership-plan-grid mt-4" data-membership-plan-row>)[\s\S]*?(?=\s*<div id="account")/,'<p role="status" class="text-sm text-slate-200 text-center">Start free on the website with email only, no password, no card. To keep your account later, pay on Whop with the same email.</p>$1'+cards+"</div>");
     // Admin asked public prompt and setup copy removed before new landing assets arrive.
     out=out.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"").replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/textarea>\s*<\/div>/g,"");
   }
-  if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: US$9.99 / month. Lifetime: US$99.99 once. Free month: sign up with email + password. To keep your account, pay on Whop with the same email.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
+  if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: US$9.99 / month. Lifetime: US$99.99 once. Free month: sign up with email only, no password. To keep your account, pay on Whop with the same email.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
   return out.replace(/data-whop-checkout="[^"]*"/g,"").replace(/Open monthly trial checkout/g,"Pay on Whop (monthly)").replace(/Open yearly season pass checkout/g,"Pay on Whop (lifetime)").replace(/Pay US\$9\.99\/mo/g,"Pay on Whop");
 }
 async function serveStatic(pathname, req, res, head) {

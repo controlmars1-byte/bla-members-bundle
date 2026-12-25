@@ -1,5 +1,13 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 25 Dec 2026 (Email-only /join with inbox verification). Keep this file current: update it in the same PR as your change.
+
+## Email-only free sign-up on /join — 25 Dec 2026
+
+- `/join` asks for an email only. There is no password field. After the math + honeypot bot check, the site emails a one-time 6-digit code and a magic link. The free account is created only after that inbox check.
+- Delivery reuses the existing auth mail transport: Cloudflare Email Sending (`CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_EMAIL_API_TOKEN`), then `CLOUDFLARE_EMAIL_WEBHOOK_URL`, then Resend (`RESEND_API_KEY`, optional `RESEND_API_URL`). From address stays `PASSWORD_RESET_FROM_EMAIL` (default `COURT KINGZ <noreply@court-kingz.com>`). If no transport is configured, `/join` does not create the account.
+- One free month per email, the bot check, **Stay signed in**, and Play Coins-only copy stay in place. Existing password sign-in and Whop sign-in are unchanged. Members who joined with email only can request another code on `/join`.
+
 Last updated: 25 Dec 2026 (Bankroll % on Profile, Settings redo, Info page). Keep this file current: update it in the same PR as your change.
 
 ## Bankroll %, Settings redo, and Info page — 25 Dec 2026
