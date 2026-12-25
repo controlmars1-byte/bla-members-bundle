@@ -11,16 +11,19 @@ const ident=v=>typeof v==='string'?v:v?.id;
 function epoch(v){if(typeof v==='number'&&Number.isFinite(v))return v<1e12?v*1000:v;const n=Date.parse(v||'');return Number.isFinite(n)?n:null;}
 export function classify(row,userId,tier,now){
  if(!row||!userId||!/^mem_[A-Za-z0-9]+$/.test(row.id||"")||ident(row.user_id||row.user)!==userId)return null;
- if((row.company_id||row.account_id||ident(row.company))&&ident(row.company_id||row.account_id||row.company)!==BUSINESS)return null;
- if(ident(row.plan_id||row.plan)!==tier.planId||ident(row.product_id||row.product)!==tier.productId)return null;
+ const accountTags=[row.account_id,row.company_id,row.account,row.company].map(ident).filter(Boolean);
+ const variantTags=[row.variant_id,row.plan_id,row.variant,row.plan].map(ident).filter(Boolean);
+ const productTags=[row.product_id,row.product].map(ident).filter(Boolean);
+ if(!accountTags.length||accountTags.some(x=>x!==BUSINESS)||!variantTags.length||variantTags.some(x=>x!==tier.planId)||!productTags.length||productTags.some(x=>x!==tier.productId))return null;
  if(!['active','trialing','completed'].includes(String(row.status).toLowerCase()))return null;
+ const expiry=epoch(row.expires_at);if(expiry!==null&&now>=expiry)return null;
  if(tier.id==='free-stats')return {tier:tier.id,role:'stats',membershipId:row.id,planId:tier.planId};
  if(tier.id==='trial-30d'){
-   const start=epoch(row.created_at||row.started_at), end=epoch(row.expires_at||row.renewal_period_end);
+   const start=epoch(row.created_at||row.started_at),ends=[row.expires_at,row.current_period_end,row.renewal_period_end].map(epoch).filter(x=>x!==null),end=ends.length?Math.min(...ends):null;
    if(start===null||start>now||now>=start+30*86400000||(end!==null&&now>=end))return null;
  }
  if(tier.id==='monthly'){
-   const end=epoch(row.renewal_period_end||row.expires_at);
+   const ends=[row.current_period_end,row.renewal_period_end,row.expires_at].map(epoch).filter(x=>x!==null),end=ends.length?Math.min(...ends):null;
    if(end===null||now>=end||String(row.status).toLowerCase()!=='active')return null;
  }
  return {tier:tier.id,role:'member',membershipId:row.id,planId:tier.planId};

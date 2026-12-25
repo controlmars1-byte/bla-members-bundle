@@ -43,3 +43,20 @@ Its optional generic in-app notification subscription is a single separate recor
 no picks or data about the underlying update. No actual email or external transmission occurs.
 The selected account ID and exact Whop membership/plan ID are saved as identity provenance, not
 cached authorization; recheck fresh plan records on every session validation.
+
+Current documented Whop API contract (2026-12-23): GET /api/v1/memberships
+with account_id, user_id, variant_id (plan_ tag) and product_id; use the
+member:basic:read permission. Require the returned account.id, user_id,
+variant_id, product_id and mem_ identity; enforce current_period_end and
+expires_at. Any conflicting legacy fields deny. See
+https://docs.whop.com/api-reference/memberships/list-memberships .
+OAuth requires app registration under the intended new business, exact
+redirect URL and openid profile email scopes:
+https://docs.whop.com/developer/guides/oauth .
+Privately configure WHOP_CLIENT_ID, WHOP_CLIENT_SECRET if issued, WHOP_API_KEY,
+and WHOP_REDIRECT_URI=https://court-kingz.com/auth/callback on the intended
+staging service. Preserve SESSION_SECRET and admin controls. Never expose
+or paste any secret. Verify the separate product check-access endpoint
+with the scoped key; do not grant access if it is unavailable. The new
+business currently has no registered/authorized apps according to the
+owner's browser check, so live credentials and callback are unverified.
