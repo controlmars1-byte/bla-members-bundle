@@ -162,6 +162,12 @@ test('signed-in personal, copy/swap, ranking, private assistant records and no-s
   assert.deepEqual((await (await ladder(a,'record')).json()).run,final);
   const after=await bets(a);assert.equal(after.mine.length,0);assert.deepEqual(after.done.map(x=>[x.type,x.status,x.legs[0].player]),[['Ladder','HIT','Test Star']],'a settled pick moves to Results');
   assert.deepEqual((await bets(b)).done.map(x=>[x.type,x.status]),[['Copy','HIT']]);
+  assert.equal((await api('account/member-card?id='+encodeURIComponent(author))).status,401,'members only');
+  assert.equal((await api('account/member-card?id=ck:nobody',b)).status,404);
+  const card=await (await api('account/member-card?id='+encodeURIComponent(author),b)).json();
+  assert.equal(card.mine,false);assert.deepEqual([card.stats.hits,card.stats.missed,card.stats.totalStrike,card.stats.ladderRuns],[1,0,100,0]);
+  assert.doesNotMatch(JSON.stringify(card),/@example|balance|bankroll|startCoins|stake/i,'no email, balance or stake');
+  assert.equal((await (await api('account/member-card',a)).json()).mine,true);
   board=await(await api('public/leaderboards')).json();assert.equal(board.ladderLeaders.find(r=>r.id===author).level,2);
   assert.ok(!board.ladder.some(r=>r.id===author));assert.deepEqual(await alerts(b),[],'past-tip posts disappear even after restart');
   const legacy=await(await api('ladder/personal',a)).json();assert.equal(legacy.started,false);

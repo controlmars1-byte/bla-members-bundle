@@ -1710,12 +1710,36 @@ async function ckMyBets(kv2, user, now) {
   const live = (await Promise.all(follows.map((f) => ckCopyRowsOf(kv2, f).catch(() => [])))).flat();
   return groupBets({ mine, copy: [...live, ...kept || []] });
 }
-// The same three weekly figures for members who track bets by hand.
-function ckHandWeek(entries, nowMs) {
-  const since = Date.parse(bltPeriodStart("week", nowMs));
-  const nets = (entries || []).filter((e) => (e.result === "WON" || e.result === "LOST") && Date.parse(e.settledAt) >= since).map((e) => Number(e.pnl) || 0);
-  const weekProfit = r2(nets.filter((n) => n > 0).reduce((n, x) => n + x, 0)), weekLoss = r2(nets.filter((n) => n < 0).reduce((n, x) => n - x, 0));
-  return { weekPnl: r2(weekProfit - weekLoss), weekProfit, weekLoss };
+// Hits, misses and Play Coin P&L for one member, this week (from Monday, Sydney time) and since they started.
+// Every settled bet counts once: singles, parlays, hand-tracked bets and their own Ladder Challenge picks.
+async function ckMemberStats(kv2, id, me, acct, nowMs, progress = null) {
+  const { ladderStrike } = await import("./site/leaderboard-rank.mjs");
+  const since = Date.parse(bltPeriodStart("week", nowMs)), sum = (xs) => r2(xs.reduce((n, x) => n + (Number(x) || 0), 0));
+  const [slips, hand, log] = await Promise.all([kv2.get(BK.slips(id)), kv2.get("props/picks/" + id), kv2.get(ckGameResultsKey(id))]);
+  const entries = (me && me.entries || []).filter((e) => e.result === "WON" || e.result === "LOST");
+  const bets = [
+    ...(slips || []).filter((x) => x.status === "won" || x.status === "lost").map((x) => ({ hit: x.status === "won", at: x.settledAt })),
+    ...[...(hand || []).filter((x) => x.result === "WON" || x.result === "LOST"), ...entries].map((x) => ({ hit: x.result === "WON", at: x.settledAt })),
+    ...(log || []).filter((x) => x.status === "HIT" || x.status === "MISS").map((x) => ({ hit: x.status === "HIT", at: x.tipUTC }))
+  ];
+  const week = bets.filter((x) => Date.parse(x.at) >= since), hits = bets.filter((x) => x.hit).length, weekHits = week.filter((x) => x.hit).length;
+  const p = progress || (acct && acct.linked ? await ckCoinProgress(kv2, id, acct, nowMs) : null);
+  return {
+    weekPnl: p ? p.weekPnl : sum(entries.filter((e) => Date.parse(e.settledAt) >= since).map((e) => e.pnl)), weekHits, weekMissed: week.length - weekHits,
+    totalPnl: p ? p.pnl : sum(entries.map((e) => e.pnl)), hits, missed: bets.length - hits, totalStrike: bets.length ? Math.round(1000 * hits / bets.length) / 10 : null,
+    ...ladderStrike(log || [])
+  };
+}
+// The stat card on a member's profile page. Members only. It never carries an email, a balance, an open bet or a stake.
+async function ckMemberCard(kv2, user, rawId, now) {
+  const id = String(rawId || "").trim() || user.id;
+  const listed = new Set(await kv2.get(K.members) ?? []);
+  for (const raw of ckUsers.keys()) listed.add(CK_ACCOUNT_PREFIX + raw);
+  if (id !== user.id && !listed.has(id)) return deny(404, "That member was not found.");
+  if (id !== user.id && ckUserIsAdmin(ckUserFromPublicId(id), ckAccountFromPublic({ id }))) return deny(404, "That member was not found.");
+  const [ident, me, acct] = await Promise.all([ckIdentity(kv2, id), kv2.get(K.member(id)), kv2.get(BK.acct(id))]);
+  const run = await kv2.get(ckGameKey(id));
+  return json2(200, { id, mine: id === user.id, displayName: await ckPublicName(kv2, id), avatar: ident.avatar, level: run && !run.finished ? Math.max(1, Math.min(10, Number(run.level) || 1)) : null, stats: await ckMemberStats(kv2, id, me, acct, now.getTime()) });
 }
 async function ckMyCoins(kv2, user, now) {
   await ckLadderSweep(kv2, user.id, now);
@@ -1727,12 +1751,13 @@ async function ckMyCoins(kv2, user, now) {
   const chosen = !!(me.welcomeSetup && me.welcomeSetup.done) || me.settings.startBankroll !== MEMBER_START_BANKROLL;
   const own = await kv2.get(ckGameKey(user.id)), ownIn = own?.paid && !own.finished ? Number(own.startCoins) || 0 : 0;
   const balance = sizingView(me).bankroll, inPlay = r2(bltTok(slipsC) + ladder + ownIn);
+  const progress = linked ? await ckCoinProgress(kv2, user.id, acct, now.getTime()) : null;
   return {
     linked, chosen, pro: await ckProOpen(kv2, me, acct), balance, started: me.settings.startBankroll, inPlay,
     maxCoins: await ckMaxStartCoins(user), ...await ckCoinOffers(kv2, user, balance, inPlay),
     recent: linked ? (await bltWallet(kv2, acct)).recent : [],
-    ...ckHandWeek(me.entries, now.getTime()),
-    progress: linked ? await ckCoinProgress(kv2, user.id, acct, now.getTime()) : null
+    stats: await ckMemberStats(kv2, user.id, me, acct, now.getTime(), progress),
+    progress
   };
 }
 // My Progress, read straight from the Coins ledger. Display only: nothing here writes to a slip or a balance.
@@ -1757,10 +1782,9 @@ async function ckCoinProgress(kv2, id, acct, nowMs = Date.now()) {
   // Weekly P&L (owner, 26 Dec 2026): bets and ladders that finished since Monday, Sydney time.
   const week = Date.parse(bltPeriodStart("week", nowMs)), inWeek = (at) => Date.parse(at) >= week;
   const weekNets = [...slips.filter((x) => (x.status === "won" || x.status === "lost") && inWeek(x.settledAt)).map((x) => (x.payoutC || 0) - x.stakeC), ...[...runs.values()].filter((r) => r.ended && inWeek(r.at)).map((r) => r.outC - r.inC)];
-  const weekUpC = weekNets.filter((n) => n > 0).reduce((n, x) => n + x, 0), weekDownC = weekNets.filter((n) => n < 0).reduce((n, x) => n - x, 0);
   return {
     nextPayout: next ? bltTok(next.potentialC) : null, nextPick: next ? next.legs.map((l) => l.player).join(" + ") : null, open: open.length,
-    pnl: bltTok(pnlC + ladderC), weekPnl: bltTok(weekUpC - weekDownC), weekProfit: bltTok(weekUpC), weekLoss: bltTok(weekDownC), won, lost, strike: won + lost ? Math.round(100 * won / (won + lost)) : null,
+    pnl: bltTok(pnlC + ladderC), weekPnl: bltTok(weekNets.reduce((n, x) => n + x, 0)), won, lost, strike: won + lost ? Math.round(100 * won / (won + lost)) : null,
     points: tx.map((t) => ({ at: t.at, balance: bltTok(t.newC) }))
   };
 }
@@ -5585,6 +5609,11 @@ async function handle(req, deps) {
     if (m !== "GET") return deny(405, "GET only");
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
     return json2(200, await ckMyCoins(kv2, user, now));
+  }
+  if (route === "account/member-card") {
+    if (m !== "GET") return deny(405, "GET only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    return ckMemberCard(kv2, user, new URL(req.url).searchParams.get("id"), now);
   }
   if (route === "account/my-bets") {
     if (m !== "GET") return deny(405, "GET only");

@@ -44,7 +44,7 @@ test('the pictures only show in a box with no pending bets, and text is escaped'
 
 test('My Progress boxes: dollar signs, Weekly P&L, and no small text under the numbers', () => {
   const js = readFileSync(new URL('../site/gemini/progress-coins.js', import.meta.url), 'utf8'), info = readFileSync(new URL('../site/info.html', import.meta.url), 'utf8');
-  assert.match(js, /tile\("Weekly P&L"/); assert.match(js, /tile\("Bankroll", usd\(/); assert.match(js, /usd\(p\.nextPayout\)/);
+  assert.match(js, /tile\("Weekly P&L"/); assert.match(js, /tile\("Bankroll", usd\(/); assert.match(js, /usd\(p\.nextPayout\)/); assert.match(js, /tile\("Weekly hits"/); assert.match(js, /tile\("Weekly missed"/);
   assert.doesNotMatch(js, /My P&L"|ck-prog-note|No results yet|Tiffany AI/);
   assert.match(info, /How My Progress works/); assert.match(info, /The \$ sign means Play Coins\. They have no cash value/);
   assert.match(readFileSync(new URL('../server.mjs', import.meta.url), 'utf8'), /bltPeriodStart\("week", nowMs\)/);

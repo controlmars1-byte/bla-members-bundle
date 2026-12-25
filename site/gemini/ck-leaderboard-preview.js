@@ -130,6 +130,8 @@
     return ` <span class="lb-complete-mult" title="${n} full ladder completion${n === 1 ? "" : "s"}" style="display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid rgba(250,204,21,0.58);background:rgba(250,204,21,0.16);color:#facc15;font-size:11px;font-weight:900;letter-spacing:0.04em;vertical-align:middle;line-height:1.35">x${n}</span>`;
   }
   const safeText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // A member's name opens their stat card.
+  const nameLink=row=>row.demo||!row.id||row.id==='tiffany_ai'||!/^ck:/.test(row.id)?safeText(row.name):`<a class="lb-name" href="/profile?member=${encodeURIComponent(row.id)}">${safeText(row.name)}</a>`;
 // Ladder board: Copy, Swap and a bell. Pro Bettor board: Copy and a bell. member-copy.js decides which are usable.
   const copyButton=(row,kind)=>{
     if(row.demo||!row.id||!document.querySelector('[data-copy-status]'))return '';
@@ -140,7 +142,7 @@
     const tier = TIERS[(Number(row.level) || 1) - 1] || "Rookie";
     return `<tr class="${rank === 1 ? "bg-gradient-to-r from-amber-400/[0.09] to-transparent " : ""}hover:bg-white/[0.03] transition" data-demo-row="${row.demo ? "rocket" : "live"}">
       <td class="py-3 px-3 sm:px-6 font-black ${rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${medal(rank)}</td>
-      <td class="py-3 px-3 sm:px-6"><div class="flex items-center gap-2 sm:gap-3">${avatar(row)}<span class="font-bold text-white">${safeText(row.name)}</span>${copyButton(row)}</div></td>
+      <td class="py-3 px-3 sm:px-6"><div class="flex items-center gap-2 sm:gap-3">${avatar(row)}<span class="font-bold text-white">${nameLink(row)}</span>${copyButton(row)}</div></td>
       <td class="py-3 px-3 sm:px-6 text-slate-200 font-semibold">Level ${row.level} — ${tier}${completionBadge(row)}${row.ladderRuns ? ` · ${row.ladderStrike}% strike` : ""}</td>
       <td class="py-3 px-3 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${wholeCoins(row.coins)}</td>
     </tr>`;
@@ -148,7 +150,7 @@
   function proRowHtml(row, rank) {
     return `<tr class="${rank === 1 ? "bg-gradient-to-r from-amber-400/[0.09] to-transparent " : ""}hover:bg-white/[0.03] transition" data-demo-row="${row.demo ? "pro" : "live"}">
       <td class="py-3 px-4 sm:px-6 font-black ${rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${medal(rank)}</td>
-      <td class="py-3 px-4 sm:px-6"><div class="flex items-center gap-3">${avatar(row)}<span class="font-bold text-white">${safeText(row.name)}</span>${copyButton(row,"pro")}</div></td>
+      <td class="py-3 px-4 sm:px-6"><div class="flex items-center gap-3">${avatar(row)}<span class="font-bold text-white">${nameLink(row)}</span>${copyButton(row,"pro")}</div></td>
       <td class="py-3 px-4 sm:px-6 font-bold text-white tabular-nums">${Number(row.units || 0).toFixed(1)} U</td>
       <td class="py-3 px-4 sm:px-6 font-semibold text-amber-300 tabular-nums">${row.strike == null ? "—" : row.strike + "%"}</td>
       <td class="py-3 px-4 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${wholeCoins(row.coins)}</td>
@@ -176,7 +178,7 @@
       const middle = kind === "pro"
         ? `<td>${row.strike == null ? dash : row.strike + "% hit rate"}</td><td>${row.weekStreak ? `${row.weekStreak} week${row.weekStreak === 1 ? "" : "s"} up` : dash}</td><td>${Number(row.units || 0).toFixed(1)} U</td>`
         : `<td>${row.ladderRuns ? `${row.ladderStrike}% strike <small>(${row.ladderWins} of ${row.ladderRuns})</small>` : dash}</td><td>Level ${row.level}${completionBadge(row)}</td>`;
-      return `${line}<tr data-demo-row="live"${rank === 1 ? ' class="is-first"' : ""}><td>${fullRank(rank)}</td><td><div class="flex items-center gap-2">${avatar(row)}<span class="font-bold">${safeText(row.name)}</span>${copyButton(row,kind)}</div></td>${middle}</tr>`;
+      return `${line}<tr data-demo-row="live"${rank === 1 ? ' class="is-first"' : ""}><td>${fullRank(rank)}</td><td><div class="flex items-center gap-2">${avatar(row)}<span class="font-bold">${nameLink(row)}</span>${copyButton(row,kind)}</div></td>${middle}</tr>`;
     }).join("");
   }
 
