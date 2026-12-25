@@ -89,7 +89,7 @@ async function startServer(extra = {}) {
   });
   const cookieOf = (r) => r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
   const stop = () => new Promise((res) => { child.once("exit", res); child.kill("SIGTERM"); });
-  return { origin, cookieOf, stop };
+  return { origin, cookieOf, stop, output: () => output };
 }
 
 function cookieNamed(res, name) {
@@ -246,6 +246,61 @@ test("Continue with Whop reconnects a paid member and sets the 90-day session co
     const again = await fetch(s.origin + "/sign-in", { headers: { cookie: sessionCookie.split(";")[0] }, redirect: "manual" });
     assert.equal(again.status, 302);
     assert.equal(again.headers.get("location"), "/dashboard");
+  } finally {
+    await s.stop();
+    await mock.stop();
+  }
+});
+
+async function waitForOutput(s, needle) {
+  for (let i = 0; i < 40; i++) {
+    if (s.output().includes(needle)) return s.output();
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return s.output();
+}
+
+function assertNoOauthSecrets(logs, secrets) {
+  for (const secret of secrets) {
+    if (secret) assert.equal(logs.includes(secret), false, "log leaked a secret or PII value");
+  }
+}
+
+test("Whop OAuth callback failures log a safe step and never leak secrets", async () => {
+  const mock = await startMockWhop();
+  const s = await startServer({
+    WHOP_OAUTH_AUTHORIZE_URL: mock.origin + "/oauth/authorize",
+    WHOP_OAUTH_TOKEN_URL: mock.origin + "/oauth/token",
+    WHOP_OAUTH_USERINFO_URL: mock.origin + "/oauth/userinfo",
+    WHOP_CLIENT_SECRET: "whop_client_secret_must_not_log",
+  });
+  try {
+    const start = await fetch(s.origin + "/auth/whop", { redirect: "manual" });
+    const loc = new URL(start.headers.get("location"));
+    const state = loc.searchParams.get("state");
+    const oauthCookie = cookieNamed(start, "ck_whop_oauth").split(";")[0];
+    const cookieValue = oauthCookie.slice("ck_whop_oauth=".length);
+
+    const missingCookie = await fetch(s.origin + "/auth/callback?code=whop-code-ok&state=" + encodeURIComponent(state), { redirect: "manual" });
+    assert.equal(missingCookie.status, 302);
+    assert.equal(missingCookie.headers.get("location"), "/sign-in?reason=whop");
+    let logs = await waitForOutput(s, "missing_or_invalid_cookie");
+    assert.match(logs, /\[whop-oauth\] callback_fail/);
+    assert.match(logs, /missing_or_invalid_cookie/);
+    assertNoOauthSecrets(logs, [state, "whop-code-ok", cookieValue, "whop_client_secret_must_not_log", "whop-return@example.com"]);
+
+    const badCode = "whop-code-bad-secret-value";
+    const tokenFail = await fetch(s.origin + "/auth/callback?code=" + badCode + "&state=" + encodeURIComponent(state), {
+      headers: { cookie: oauthCookie },
+      redirect: "manual",
+    });
+    assert.equal(tokenFail.status, 302);
+    assert.equal(tokenFail.headers.get("location"), "/sign-in?reason=whop");
+    logs = await waitForOutput(s, "token_exchange_failed");
+    assert.match(logs, /token_exchange_failed/);
+    assert.match(logs, /invalid_grant/);
+    assert.match(logs, /\b400\b/);
+    assertNoOauthSecrets(logs, [state, badCode, cookieValue, "whop_client_secret_must_not_log", "whop_access_token_ok"]);
   } finally {
     await s.stop();
     await mock.stop();

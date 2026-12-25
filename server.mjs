@@ -7599,7 +7599,32 @@ async function handleWhopOAuthStart(req, cfg, nowSec) {
   });
   return ckRedirectWithCookies(ckWhopAuthorizeUrl() + "?" + params.toString(), [ckWhopOauthCookie(packed, 600, req)]);
 }
-async function ckExchangeWhopCode(req, cfg, code, verifier) {
+function ckWhopSafeDiagText(value) {
+  let s = String(value ?? "").trim();
+  if (!s) return null;
+  s = s.replace(/\b(?:access_token|refresh_token|id_token|client_secret|code|state|authorization)\b\s*[:=]\s*\S+/gi, "[redacted]");
+  s = s.replace(/\bBearer\s+\S+/gi, "Bearer [redacted]");
+  s = s.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[redacted]");
+  s = s.replace(/\b[A-Za-z0-9_\-+/=]{24,}\b/g, "[redacted]");
+  s = s.replace(/[\r\n\t]+/g, " ").trim();
+  return s ? s.slice(0, 80) : null;
+}
+function ckWhopSafeErrorCode(payload) {
+  if (payload == null) return null;
+  if (typeof payload === "string" || typeof payload === "number") return ckWhopSafeDiagText(payload);
+  if (typeof payload !== "object") return null;
+  const pick = (v) => (typeof v === "string" || typeof v === "number") ? ckWhopSafeDiagText(v) : null;
+  const err = pick(payload.error);
+  const desc = pick(payload.error_description);
+  if (err && desc && err !== desc) return (err + ": " + desc).slice(0, 80);
+  return err || desc || null;
+}
+function ckWhopNoteHttpFail(diag, status, payload) {
+  if (!diag) return;
+  diag.status = typeof status === "number" ? status : null;
+  diag.errorCode = ckWhopSafeErrorCode(payload);
+}
+async function ckExchangeWhopCode(req, cfg, code, verifier, diag) {
   const body = {
     grant_type: "authorization_code",
     code,
@@ -7614,16 +7639,23 @@ async function ckExchangeWhopCode(req, cfg, code, verifier) {
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(body)
   });
-  if (!res.ok) return null;
   const json = await res.json().catch(() => null);
-  return json && typeof json.access_token === "string" && json.access_token.length > 10 ? json : null;
+  if (!res.ok || !(json && typeof json.access_token === "string" && json.access_token.length > 10)) {
+    ckWhopNoteHttpFail(diag, res.status, json);
+    return null;
+  }
+  return json;
 }
-async function ckWhopUserInfo(accessToken) {
+async function ckWhopUserInfo(accessToken, diag) {
   const res = await fetch(ckWhopUserinfoUrl(), {
     headers: { authorization: "Bearer " + accessToken, accept: "application/json" }
   });
-  if (!res.ok) return null;
-  return await res.json().catch(() => null);
+  const json = await res.json().catch(() => null);
+  if (!res.ok) {
+    ckWhopNoteHttpFail(diag, res.status, json);
+    return null;
+  }
+  return json;
 }
 async function ckWhopBridgeAccess(accessToken) {
   const bridge = String(process.env.WHOP_BRIDGE_URL || "").trim();
@@ -7642,19 +7674,34 @@ async function ckWhopBridgeAccess(accessToken) {
 async function handleWhopOAuthCallback(req, cfg, nowSec) {
   if (req.method !== "GET" && req.method !== "HEAD") return json4(405, { error: "GET only" });
   const clearOauth = ckWhopOauthCookie("", 0, req);
-  const fail = (reason) => ckRedirectWithCookies("/sign-in?reason=" + encodeURIComponent(reason || "whop"), [clearOauth]);
-  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32 || !ckWhopClientId()) return fail("whop");
+  const fail = (reason, step, status, errorCode) => {
+    if (!reason || reason === "whop") {
+      console.warn("[whop-oauth] callback_fail", {
+        step: step || "unknown",
+        status: typeof status === "number" ? status : null,
+        errorCode: errorCode || null
+      });
+    }
+    return ckRedirectWithCookies("/sign-in?reason=" + encodeURIComponent(reason || "whop"), [clearOauth]);
+  };
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32 || !ckWhopClientId()) return fail("whop", "missing_config");
   const url = new URL(req.url);
-  if (url.searchParams.get("error")) return fail("whop");
+  const oauthError = url.searchParams.get("error");
+  if (oauthError) return fail("whop", "whop_error", null, ckWhopSafeDiagText(oauthError));
   const code = String(url.searchParams.get("code") || "");
   const state = String(url.searchParams.get("state") || "");
   const stored = await ckReadOauthState(readCookie(req, CK_WHOP_OAUTH_COOKIE), cfg.sessionSecret, nowSec);
-  if (!code || !state || !stored || stored.state !== state) return fail("whop");
-  const tokens = await ckExchangeWhopCode(req, cfg, code, stored.verifier);
-  if (!tokens) return fail("whop");
-  const info = await ckWhopUserInfo(tokens.access_token);
+  if (!code || !state) return fail("whop", "missing_code_or_state");
+  if (!stored) return fail("whop", "missing_or_invalid_cookie");
+  if (stored.state !== state) return fail("whop", "state_mismatch");
+  const tokenDiag = {};
+  const tokens = await ckExchangeWhopCode(req, cfg, code, stored.verifier, tokenDiag);
+  if (!tokens) return fail("whop", "token_exchange_failed", tokenDiag.status, tokenDiag.errorCode);
+  const infoDiag = {};
+  const info = await ckWhopUserInfo(tokens.access_token, infoDiag);
+  if (!info) return fail("whop", "userinfo_failed", infoDiag.status, infoDiag.errorCode);
   const email = ckNormEmail(info && (info.email || info.email_address));
-  if (!email) return fail("whop");
+  if (!email) return fail("whop", "missing_email");
   const whopUserId = String(info && (info.sub || info.id) || "").trim();
   const adminIds = String(process.env.ADMIN_WHOP_USER_IDS || "").split(",").map((s) => s.trim()).filter(Boolean);
   const bridge = await ckWhopBridgeAccess(tokens.access_token);
@@ -7665,7 +7712,7 @@ async function handleWhopOAuthCallback(req, cfg, nowSec) {
     username: info && (info.preferred_username || info.username),
     name: info && (info.name || info.preferred_username)
   });
-  if (!user) return fail("whop");
+  if (!user) return fail("whop", "member_upsert_failed");
   const paid = ckApprovedAccount(user) || adminIds.includes(whopUserId) || bridgeOk || productOk || await ckHasPaidMembership(user);
   if (!paid) return fail("membership");
   await ckRememberPaidEmail(email, true, { source: "whop-oauth", userId: whopUserId });
