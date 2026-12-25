@@ -25,6 +25,12 @@ test('one or two distinct eligible legs, at least 1.35, locked before confirmed 
   assert.throws(()=>lock(lock()));
   assert.equal(memberAlert(lock().pick,'a').stake,100);assert.equal(memberAlert(lock(base,['p0'],props,now,false).pick,'a'),null);
 });
+test('two-leg parlay needs 1.27, a single still needs 1.35',()=>{
+  const p2=[{...props[0],decimalOdds:1.1},{...props[1],decimalOdds:1.2}],p1=[{...props[0],decimalOdds:1.3},props[1]];
+  assert.equal(lock(base,['p0','p1'],p2).pick.odds,1.32);
+  assert.throws(()=>lock(base,['p0','p1'],[{...props[0],decimalOdds:1.1},{...props[1],decimalOdds:1.15}]),/1\.27/);
+  assert.throws(()=>lock(base,['p0'],p1),/1\.35/);
+});
 test('only verified final with matching event, player and complete statistics can advance once',async()=>{
   const run=lock();const result=()=>({result:'WON'});
   for(const wrong of [{...box,gameId:'bad'},{...box,gameStatus:2},{...box,homeTeam:{players:[{name:'Player 0',played:1,statistics:{}}]}},null])

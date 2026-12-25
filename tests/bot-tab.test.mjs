@@ -156,8 +156,8 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.equal(api.tiffany.minCombinedOdds, 1.35);
     assert.doesNotMatch(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /Slips are prepared for review|follow-banner|data-min-odds-rule/);
     assert.match(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /It never places a pick or uses your Coins/);
-    assert.match(readFileSync(join(ROOT, "site/info.html"), "utf8"), /combined odds of \$1\.35 or more/);
-    assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /minimum combined odds of \$1\.35/);
+    assert.match(readFileSync(join(ROOT, "site/info.html"), "utf8"), /single at odds of \$1\.35 or more, or a 2-leg parlay at combined odds of \$1\.27 or more/);
+    assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /2-leg parlay needs minimum combined odds of \$1\.27/);
     assert.ok(api.tiffany.resultedBets.length >= 4);
     assert.equal(api.tiffany.resultedBets[0].outcome, "HIT");
     assert.equal(api.tiffany.resultedBets[2].outcome, "HIT");
@@ -458,11 +458,26 @@ test("Ladder Challenge submissions reject combined odds under $1.35", async () =
         action: "picks",
         picks: [
           { player: "Moussa Diabate", market: "Rebounds", line: "8+", odds: 1.05 },
-          { player: "Naz Reid", market: "Rebounds", line: "6+", odds: 1.26 },
+          { player: "Naz Reid", market: "Rebounds", line: "6+", odds: 1.19 },
         ],
       }),
     });
     assert.equal(shortParlay.status, 400);
+    assert.match((await shortParlay.json()).error, /2-leg parlays need minimum combined odds of \$1\.27/);
+
+    // 2-leg parlay at 1.30 x 1.00 range: 1.05 x 1.26 = 1.32 is fine now ($1.27 minimum), a single at 1.30 is still under $1.35.
+    const lowParlay = await fetch(s.origin + "/api/ladder/personal", {
+      method: "POST",
+      headers: { cookie: user.cookie, origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "picks",
+        picks: [
+          { player: "Moussa Diabate", market: "Rebounds", line: "8+", odds: 1.05 },
+          { player: "Naz Reid", market: "Rebounds", line: "6+", odds: 1.26 },
+        ],
+      }),
+    });
+    assert.equal(lowParlay.status, 200);
 
     const okParlay = await fetch(s.origin + "/api/ladder/personal", {
       method: "POST",
