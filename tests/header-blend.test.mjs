@@ -55,6 +55,7 @@ test("member pages keep the shared emerald nav stylesheet", () => {
     "site/leaderboard.html",
     "site/profile.html",
     "site/settings.html",
+    "site/info.html",
     "site/index.html",
   ]) {
     assert.match(read(page), /\/gemini\/ck-emerald\.css/, page);

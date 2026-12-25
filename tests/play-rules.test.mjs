@@ -130,7 +130,7 @@ test("play rules: legs, entry size, current balance and daily slips", async (t) 
       assert.equal((await s.api(me, "blt/open", "POST", { playPct: 9 })).status, 400);
       assert.equal((await s.api(me, "blt/open", "POST", {})).status, 201);
       const r = await s.api(me, "blt/slips", "POST", { mode: "singles", stake: 5, legs: [POD] });
-      assert.equal(r.status, 409); assert.match(r.json.error, /Choose your entry size/);
+      assert.equal(r.status, 409); assert.match(r.json.error, /Choose your bankroll %/);
       for (const bad of [0, 6, 2.5, "x"]) assert.equal((await s.api(me, "blt/play-pct", "PUT", { pct: bad })).status, 400, String(bad));
       const ok = await s.api(me, "blt/play-pct", "PUT", { pct: 5 });
       assert.equal(ok.status, 200); assert.equal(ok.json.choice, 5);

@@ -71,18 +71,35 @@
         <p role="alert" data-log-out-status hidden>Could not log you out. Check your connection and try again.</p>
       </div>
     </section>
+    <section class="ck-profile-edit-card" id="profile-bankroll" data-testid="profile-bankroll" hidden>
+      <p class="ck-profile-edit-kicker">Play Coins</p>
+      <h2>Bankroll %</h2>
+      <p class="ck-profile-edit-lead">Each unit is this share of your play-Coin bankroll right now. It is worked out again after every slip. Play Coins are play-only and have no cash value.</p>
+      <div class="ck-bankroll-pcts" role="group" aria-label="Bankroll percentage">
+        <button type="button" data-bankroll-pct="1" aria-pressed="false">1%</button>
+        <button type="button" data-bankroll-pct="2" aria-pressed="false">2%</button>
+        <button type="button" data-bankroll-pct="3" aria-pressed="false">3%</button>
+        <button type="button" data-bankroll-pct="4" aria-pressed="false">4%</button>
+        <button type="button" data-bankroll-pct="5" aria-pressed="false">5%</button>
+      </div>
+      <p class="ck-lock-note">2% is the usual starting choice. Your balance can still cap a slip.</p>
+      <button class="ck-profile-save-dp" type="button" data-bankroll-save data-testid="profile-bankroll-save">Save bankroll %</button>
+      <p class="ck-profile-save-status" role="status" data-bankroll-status hidden></p>
+    </section>
     <section class="ck-profile-edit-card" id="profile-topup" data-testid="profile-topup" hidden>
       <h2>Add Coin</h2>
       <p class="ck-profile-edit-lead">Add more Coins to your bankroll. Max 10,000 on monthly.</p>
       <div data-topup-offers></div>
       <p class="ck-profile-save-status" role="status" data-topup-status hidden></p>
     </section>
+    <p class="ck-profile-page-links"><a href="/settings">Settings</a> · <a href="/info">Info</a></p>
   </main>
   <script src="/gemini/ck-live-refresh.js" defer></script>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-tiffany-alerts.js" defer></script>
   <script src="/gemini/ck-nav.js" defer></script>
   <script src="/gemini/profile-hub.js" defer></script>
+  <script src="/gemini/profile-bankroll.js" defer></script>
   <script src="/gemini/profile-topup.js" defer></script>
 <script src="/gemini/graffiti-art.js" defer></script>
 </body>

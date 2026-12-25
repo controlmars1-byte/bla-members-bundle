@@ -286,7 +286,7 @@ export function slipMissing({ items, destination, units, startCoins, ladderRunni
 export function kellyUnits({ winPct, decimalOdds, mode, bankroll, unitValue, maxUnits }) {
   const chance = Number(winPct);
   if (!(chance > 0 && chance < 100)) return { units: null, note: 'Enter your own win chance, from 1 to 99.' };
-  if (!(Number(unitValue) > 0)) return { units: null, note: 'Set your unit % in Settings first.' };
+  if (!(Number(unitValue) > 0)) return { units: null, note: 'Set your bankroll % in Profile first.' };
   const k = computeSimulatedKellyStake({ calibratedProb: chance / 100, calibratedProbVerified: true, decimalOdds, bankroll, mode });
   if (!k.available) return { units: null, note: k.fraction === 0 ? 'At this price your win chance has no edge, so Kelly says no bet.' : k.reason };
   const raw = k.stake / Number(unitValue), units = Math.floor(Math.min(raw, maxUnits) * 100 + 1e-9) / 100;
@@ -790,7 +790,7 @@ export function mountGlobalCourtKingsSlip() {
                 <div class="cks-slip-sum-row">
                   <span>Stake</span>
                   <strong data-testid="ck-slip-stake-coins">${
-                    stakeInCoins !== null ? esc(formatCoins(stakeInCoins)) : unitValue ? '—' : 'Set your unit % in Settings first'
+                    stakeInCoins !== null ? esc(formatCoins(stakeInCoins)) : unitValue ? '—' : 'Set your bankroll % in Profile first'
                   }</strong>
                 </div>
                 <div class="cks-slip-sum-row">
@@ -889,7 +889,7 @@ export function mountGlobalCourtKingsSlip() {
       const stakeInCoins = unitValue ? Math.round(unitValue * units * 100) / 100 : null;
       const summary = slipSummary(ctrl.getState().items, stakeInCoins || 0);
       const stakeEl = host.querySelector('[data-testid="ck-slip-stake-coins"]');
-      if (stakeEl) stakeEl.textContent = stakeInCoins !== null ? formatCoins(stakeInCoins) : 'Set your unit % in Settings first';
+      if (stakeEl) stakeEl.textContent = stakeInCoins !== null ? formatCoins(stakeInCoins) : 'Set your bankroll % in Profile first';
       const returnEl = host.querySelector('[data-testid="ck-slip-est-return"]');
       if (returnEl) returnEl.textContent = summary.estimatedReturn !== null ? formatCoins(summary.estimatedReturn) : '—';
     }

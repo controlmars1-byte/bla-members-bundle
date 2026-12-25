@@ -1687,7 +1687,7 @@ async function ckProPick(kv2, user, now, b, fetchJson) {
     const stakeC = Math.floor(acct.balanceC * unitPct / 100 * units + 1e-6), capPct = r22(Math.min(5, pct * maxUnits)), capC = Math.floor(acct.balanceC * capPct / 100 + 1e-6);
     // The unit is the member's own % from Settings, so 1.5 or 2 units may pass it. 5% of the balance is still the ceiling.
     if (stakeC > capC) return deny(409, `Your max stake right now is ${bltTok(capC).toFixed(2)} Coins (${capPct}% of your balance of ${bltTok(acct.balanceC).toFixed(2)})`);
-    if (stakeC < 100) return deny(409, "That stake is under 1 Coin. Raise your bet size in Settings or stake more units.");
+    if (stakeC < 100) return deny(409, "That stake is under 1 Coin. Raise your bet size in Profile or stake more units.");
     const slip = { ...bltNewSlip(user.id, legs, stakeC, now.getTime()), pro: { key, units: r22(units), pct: r22(unitPct * units) } };
     await bltPost(uow, user.id, "stake", -stakeC, nowIso, { slipId: slip.id, ref: "stake:" + slip.id, audit: { by: bltWho(user), source: "Pro Bettor" } });
     slips.push(slip);
@@ -1888,7 +1888,7 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
         if (acct.frozen) return deny(403, "Your Coins account is frozen" + (acct.frozenReason ? ": " + acct.frozenReason : ""));
         if (cfg.playRules && !asAi) {
           const ps = await playDayState(uow, uid, acct, await uow.get(BK.slips(uid), () => []), nowMs, games.length);
-          if (!ps.choice) return deny(409, "Choose your entry size (1 to 5%) in Settings before placing a slip");
+          if (!ps.choice) return deny(409, "Choose your bankroll % (1 to 5%) in Profile before placing a slip");
           if (acct.playPctNext && ps.day >= acct.playPctNext.from) { acct.playPct = acct.playPctNext.pct; delete acct.playPctNext; uow.put(BK.acct(uid), acct); }
           const slipsLeft = ps.slipsLeft;
           if (groups.length > slipsLeft) return deny(409, `Daily limit: ${ps.maxSlips} slip${ps.maxSlips === 1 ? "" : "s"} per day. You have ${slipsLeft} left today.`);
@@ -5531,7 +5531,7 @@ async function handle(req, deps) {
       }
     }
     if (me.welcomeSetup && me.welcomeSetup.done) return json2(200, { ok: true, already: true, saved: { coins: me.welcomeSetup.coins, pct: me.welcomeSetup.pct, username: me.welcomeSetup.username || null }, sizing: sizingView(me) });
-    if ((me.entries || []).length > 0 || me.settings.startBankroll !== MEMBER_START_BANKROLL) return deny(409, "Your play-Coin setup already exists. Change your unit % in Settings.");
+    if ((me.entries || []).length > 0 || me.settings.startBankroll !== MEMBER_START_BANKROLL) return deny(409, "Your play-Coin setup already exists. Change your bankroll % in Profile.");
     const rawId = String(user.id).replace(/^ck:/, "");
     const acct = ckUsers.get(rawId);
     if (acct) {
@@ -8427,6 +8427,10 @@ async function servePublicPage(req, res, head) {
   if (clean === "/settings") {
     if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
     return serveStatic("/settings.html", req, res, head);
+  }
+  if (clean === "/info") {
+    if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
+    return serveStatic("/info.html", req, res, head);
   }
   if (clean === "/stats/free") return redirectPublic(res, "/signup");
   if (clean === "/sitemap.xml" || clean === "/stats/free" || clean === "/nba/players" || clean.startsWith("/nba/player/")) {
