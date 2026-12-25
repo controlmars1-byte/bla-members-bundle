@@ -171,7 +171,7 @@
     const verified = verifiedDaySix(off);
     paintVerifiedHud(verified);
     if (off?.locked) renderCards(lastThreeEl, [], "Sign in to see Tiffany's published Ladder picks.");
-    else if (off) renderCards(lastThreeEl, tiffanyPropsCards(off, verified), "No published Ladder picks yet.");
+    else if (off) renderStacks(lastThreeEl, tiffanyPropsCards(off, verified), off.completedRuns, "No published Ladder picks yet.");
   }
   // Member history shows open picks plus the 30 newest finished ones in each section. Display only.
   function latestHistory(rows, max = 30) {
@@ -251,6 +251,88 @@
     el.innerHTML = cards && cards.length ? cards.map((card) => compactCardHtml(card, open)).join("") : `<p class="lp-note">${esc(empty)}</p>`;
   }
 
+  // History stacks (owner request, 25 Dec 2026): one Ladder run is one pile of the same day cards, latest on top.
+  // Display only: it reads the recorded days, never adds one, and changes no grade, level or balance.
+  const stackAt = new Map();
+  function runState(days) {
+    if (days.some((c) => c.reference || ["MISS", "LOST"].includes(outcomeOf(c)))) return "miss";
+    return days.some((c) => Number(c.day) === 10 && outcomeOf(c) === "HIT") ? "slam" : "active";
+  }
+  function recordedDays(cards) {
+    return (cards || []).filter((c) => c && !c.placeholder && Number(c.day) >= 1 && Number(c.day) <= 10).sort((a, b) => Number(b.day) - Number(a.day));
+  }
+  function stackHtml(key, cards, open) {
+    const days = recordedDays(cards);
+    if (!days.length) return "";
+    const state = runState(days), latest = Number(days[0].day), saved = stackAt.get(key);
+    const at = saved && saved.latest === latest ? Math.min(saved.at, days.length - 1) : 0;
+    stackAt.set(key, { latest, at });
+    const under = days.slice(1).map((c, i) => `<span class="lp-under${outcomeOf(c) === "HIT" ? " is-hit" : ""}" style="--i:${i + 1}" aria-hidden="true"></span>`).join("");
+    const faces = days.map((c, i) => {
+      let html = compactCardHtml(c, open);
+      // Only a finished Day 10 is a SLAM DUNK.
+      if (state === "slam" && i === 0) html = html.replace(/<img class="lp-badge"[^>]*>/, '<span class="lp-wait lp-slam">SLAM DUNK</span>');
+      return i === at ? html : html.replace(/^<(details|div) /, "<$1 hidden ");
+    }).join("");
+    return `<div class="lp-stack" data-run="${esc(key)}" data-state="${state}" style="--depth:${days.length - 1}">
+      <div class="lp-deck">${under}${faces}</div>${days.length > 1 ? `
+      <div class="lp-nav"><button type="button" data-lp-step="1"${at === days.length - 1 ? " disabled" : ""}>‹ Back</button><span aria-live="polite">Day ${esc(days[at].day)} · ${at + 1} of ${days.length}</span><button type="button" data-lp-step="-1"${at === 0 ? " disabled" : ""}>Next ›</button></div>` : ""}
+    </div>`;
+  }
+  function stepStack(stack, by) {
+    const cards = Array.from(stack.querySelectorAll(".lp-deck > .lp-card")), state = stackAt.get(stack.dataset.run);
+    const at = Math.max(0, Math.min(cards.length - 1, state.at + by));
+    if (at === state.at) return;
+    state.at = at;
+    cards.forEach((card, i) => { card.open = false; card.hidden = i !== at; });
+    const label = stack.querySelector(".lp-nav span"), day = (cards[at].querySelector("[data-ladder-day]") || cards[at]).dataset.ladderDay;
+    if (label) label.textContent = `Day ${day} · ${at + 1} of ${cards.length}`;
+    stack.querySelector('[data-lp-step="1"]').disabled = at === cards.length - 1;
+    stack.querySelector('[data-lp-step="-1"]').disabled = at === 0;
+  }
+  // Swipe right goes back a day, swipe left comes forward. A swipe never opens the card.
+  function wireStacks(el) {
+    if (!el?.addEventListener) return;
+    let start = null, swiped = false;
+    el.addEventListener("pointerdown", (e) => { swiped = false; const deck = e.target.closest?.(".lp-face"); start = deck ? { x: e.clientX, y: e.clientY, stack: deck.closest(".lp-stack") } : null; });
+    el.addEventListener("pointercancel", () => { start = null; });
+    // A sideways drag is ours: stop the browser treating it as a fling, which would swallow the next tap.
+    el.addEventListener("touchmove", (e) => {
+      const t = e.touches?.[0];
+      if (start && t && e.cancelable && Math.abs(t.clientX - start.x) > Math.abs(t.clientY - start.y)) e.preventDefault();
+    }, { passive: false });
+    el.addEventListener("pointerup", (e) => {
+      if (!start?.stack) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (Math.abs(dx) > 10) swiped = true;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) stepStack(start.stack, dx > 0 ? 1 : -1);
+      start = null;
+    });
+    el.addEventListener("click", (e) => {
+      if (swiped && e.detail) { swiped = false; e.preventDefault(); return; }
+      const button = e.target.closest?.("[data-lp-step]");
+      if (button) stepStack(button.closest(".lp-stack"), Number(button.dataset.lpStep));
+    }, true);
+    el.addEventListener("keydown", (e) => {
+      const stack = e.target.closest?.(".lp-stack");
+      if (!stack || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      e.preventDefault();
+      stepStack(stack, e.key === "ArrowLeft" ? 1 : -1);
+      stack.querySelector(".lp-deck > :not([hidden]) > summary")?.focus();
+    });
+  }
+  // The current run first, then up to ten finished runs that the official feed really records, newest first.
+  function renderStacks(el, cards, completed, empty) {
+    if (!el) return;
+    const open = new Set(Array.from(el.querySelectorAll?.("details.lp-card[open]") || [], (d) => d.dataset.lpKey));
+    const past = (Array.isArray(completed) ? completed : []).map((run) => ({ run, days: recordedDays(run?.days) }))
+      .filter((r) => r.days.length && runState(r.days) !== "active")
+      .sort((a, b) => String(b.days[0].date || "").localeCompare(String(a.days[0].date || ""))).slice(0, 10)
+      .map((r, i) => stackHtml(`past:${r.run.id || r.days[0].date || i}`, r.days, open)).join("");
+    const current = stackHtml("current", cards, open);
+    el.innerHTML = current || past ? current + (past ? `<div class="lp-archive" aria-label="Completed Ladder Challenge runs">${past}</div>` : "") : `<p class="lp-note">${esc(empty)}</p>`;
+  }
+
   async function json(url, method, body) {
     const res = await fetch(url, {
       method: method || "GET",
@@ -281,6 +363,8 @@
     if (follow.bankroll) state.bankroll = Number(follow.bankroll);
     paintPreferences();
   }
+
+  wireStacks(lastThreeEl);
 
   function memberButton(row) {
     const id = row.id || row.displayName;
