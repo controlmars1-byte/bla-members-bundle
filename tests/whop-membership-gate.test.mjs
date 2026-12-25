@@ -202,10 +202,10 @@ test("landing sign-in and signup pages serve the Whop-gated form, block unpaid u
       assert.match(html, /id="account"/, path);
       assert.match(html, /foundations\/accounts\.js/, path);
       assert.match(html, /Choose Your Control Mode/, path);
-      assert.match(html, /24-Hour Free Trial \(No Card Required\)/, path);
+      assert.match(html, /30 Day Free Ladder Trial/, path);
       assert.match(html, /US\$9\.99 \/ month/, path);
-      assert.match(html, /US\$149\/year/, path);
-      assert.match(html, /1 day of AI's prop alert/, path);
+      assert.match(html, /US\$99\.99 once/, path);
+      assert.match(html, /Checkout on hold/, path);
     }
 
     const blocked = await fetch(s.origin + "/api/auth/signup", {
@@ -217,9 +217,7 @@ test("landing sign-in and signup pages serve the Whop-gated form, block unpaid u
     const blockedJson = await blocked.json();
     assert.equal(blockedJson.membershipRequired, true);
     assert.match(blockedJson.error, /Paid Court Kingz membership is required/);
-    assert.equal(blockedJson.plans[0].checkoutPath, "/membership/checkout/trial-24h");
-    assert.equal(blockedJson.plans[1].checkoutPath, "/membership/checkout/monthly");
-    assert.equal(blockedJson.plans[2].checkoutPath, "/membership/checkout/season");
+    assert.equal(blockedJson.plans.length,4);assert.ok(blockedJson.plans.every(p=>p.checkoutPath==="/signup?membership=hold"&&!p.available));
 
     const paid = await postWebhook(s.origin, {
       type: "membership.activated",

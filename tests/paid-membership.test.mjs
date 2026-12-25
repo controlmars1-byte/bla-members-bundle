@@ -136,95 +136,28 @@ test("landing and sign-in source keep paid membership benefits and all three Who
   assertNoOldPrices(server, "server.mjs");
 });
 
-test("public membership API and checkout redirects use the three live Whop plans", async () => {
+test("public offer lists four approved plans but all signup routes hold locally", async () => {
   const s = await startServer();
   try {
-    const offer = await fetch(s.origin + "/api/membership");
-    assert.equal(offer.status, 200);
-    const json = await offer.json();
-    assert.equal(json.productId, "prod_ixtITiNH8FzLG");
-    assert.deepEqual(json.benefits, BENEFITS);
-    assert.equal(json.plans.length, 3);
-    assert.equal(json.plans[0].id, "trial-24h");
-    assert.equal(json.plans[0].checkoutUrl, TRIAL_CHECKOUT);
-    assert.equal(json.plans[0].planId, "plan_D5sWx7m44aqTI");
-    assert.equal(json.plans[0].priceLabel, "Free");
-    assert.equal(json.plans[0].checkoutPath, "/membership/checkout/trial-24h");
-    assert.equal(json.plans[0].detail, TRIAL_COPY);
-    assert.equal(json.plans[1].id, "monthly");
-    assert.equal(json.plans[1].checkoutUrl, MONTHLY_CHECKOUT);
-    assert.equal(json.plans[1].planId, "plan_jKZMb0qknNC6N");
-    assert.equal(json.plans[1].priceLabel, "US$9.99 / month");
-    assert.equal(json.plans[1].detail, MONTHLY_COPY);
-    assert.equal(json.plans[2].id, "season");
-    assert.equal(json.plans[2].checkoutUrl, SEASON_CHECKOUT);
-    assert.equal(json.plans[2].planId, "plan_xMdXNopVjP0Wc");
-    assert.equal(json.plans[2].priceLabel, "US$149/year");
-    assert.equal(json.plans[2].name, "Yearly Season Pass (7-Day Free Trial)");
-    assert.equal(json.plans[2].detail, SEASON_COPY);
-
-    const trial = await fetch(s.origin + "/membership/checkout/trial-24h", { redirect: "manual" });
-    assert.equal(trial.status, 302);
-    assert.equal(trial.headers.get("location"), TRIAL_CHECKOUT);
-    const monthly = await fetch(s.origin + "/membership/checkout/monthly", { redirect: "manual" });
-    assert.equal(monthly.status, 302);
-    assert.equal(monthly.headers.get("location"), MONTHLY_CHECKOUT);
-    const fallback = await fetch(s.origin + "/membership/checkout", { redirect: "manual" });
-    assert.equal(fallback.status, 302);
-    assert.equal(fallback.headers.get("location"), MONTHLY_CHECKOUT);
-    const season = await fetch(s.origin + "/membership/checkout/season", { redirect: "manual" });
-    assert.equal(season.status, 302);
-    assert.equal(season.headers.get("location"), SEASON_CHECKOUT);
-
-    const landing = await (await fetch(s.origin + "/signup")).text();
-    assert.match(landing, /id="membership"/);
-    assertBenefits(landing, PAGE_BENEFITS);
-    assert.match(landing, /90% hit rate/);
-    assert.match(landing, /href="\/membership\/checkout\/trial-24h"/);
-    assert.match(landing, /href="\/membership\/checkout\/monthly"/);
-    assert.match(landing, /href="\/membership\/checkout\/season"/);
-    assertNoOldPrices(landing, "served landing");
-
-    const signIn = await (await fetch(s.origin + "/sign-in")).text();
-    assert.match(signIn, /href="\/signup"/);
-    const signup = await (await fetch(s.origin + "/signup")).text();
-    assert.match(signup, /\/membership\.js/);
-    assert.match(signup, /Choose Your Control Mode/);
-    assert.match(signup, /id="account"/);
-    assert.match(signup, /foundations\/accounts\.js/);
-  } finally {
-    await s.stop();
-  }
+    const offer=await fetch(s.origin+"/api/membership"), json=await offer.json();
+    assert.equal(offer.status,200);assert.equal(json.checkoutOpen,false);
+    assert.deepEqual(json.plans.map(p=>p.id),["free-stats","trial-30d","monthly","lifetime"]);
+    assert.deepEqual(json.plans.map(p=>p.priceLabel),["Free","Free","US$9.99 / month","US$99.99 once"]);
+    assert.ok(json.plans.every(p=>p.checkoutUrl===undefined&&p.checkoutPath==="/signup?membership=hold"&&!p.available));
+    for(const path of ["/membership/checkout","/membership/checkout/monthly","/membership/checkout/season","/membership/checkout/trial","/membership/checkout/trial-24h","/membership/checkout/trial-30d","/membership/checkout/free-stats","/membership/checkout/lifetime"]){
+      const r=await fetch(s.origin+path,{redirect:"manual"});assert.equal(r.status,302);assert.equal(r.headers.get("location"),"/signup?membership=hold");
+    }
+    const home=await (await fetch(s.origin+"/")).text(),landing=await(await fetch(s.origin+"/signup")).text();
+    assert.match(home,/href="\/signup" class="ck-cta-primary"/);assert.match(home,/See All Plans/);assert.match(home,/href="\/stats\/free"/);
+    for(const path of ["/signup","/reset-password","/public-shell.js","/foundations/accounts.js"]){
+      const html=await(await fetch(s.origin+path)).text();
+      assert.doesNotMatch(html,/https:\/\/whop.com\/checkout|US\$19\.95|US\$149|Yearly Season Pass|24-Hour Free Trial|yearly season pass/i,path);
+    }
+    assert.match(landing,/Lifetime Free Stats Account/);assert.match(landing,/30 Day Free Ladder Trial/);assert.match(landing,/US\$99\.99 once/);assert.match(landing,/Checkout on hold/);assert.match(landing,/href="\/stats\/free"/);assert.doesNotMatch(landing,/id="ai-bet-prep"|id="ai-bet-prompt"/);
+    const signIn=await(await fetch(s.origin+"/sign-in")).text();assert.match(signIn,/href="\/signup"/);assert.match(signIn,/href="\/auth\/whop"/);
+  }finally{await s.stop()}
 });
-
-test("all three Whop checkout URLs and prices can be swapped from one server config", async () => {
-  const trialUrl = "https://whop.com/checkout/plan_trialswap";
-  const monthlyUrl = "https://whop.com/checkout/plan_monthlyswap";
-  const seasonUrl = "https://whop.com/checkout/plan_seasonswap";
-  const s = await startServer({
-    WHOP_TRIAL_CHECKOUT_URL: trialUrl,
-    WHOP_MONTHLY_CHECKOUT_URL: monthlyUrl,
-    WHOP_SEASON_CHECKOUT_URL: seasonUrl,
-    WHOP_PRODUCT_ID: "prod_ixtITiNH8FzLG",
-    WHOP_TRIAL_PLAN_ID: "plan_trialswap",
-    WHOP_MONTHLY_PLAN_ID: "plan_monthlyswap",
-    WHOP_SEASON_PLAN_ID: "plan_seasonswap",
-    WHOP_TRIAL_PRICE: "Free",
-    WHOP_MONTHLY_PRICE: "US$9.99 / month",
-    WHOP_SEASON_PRICE: "US$149/year",
-  });
-  try {
-    const json = await (await fetch(s.origin + "/api/membership")).json();
-    assert.equal(json.plans[0].checkoutUrl, trialUrl);
-    assert.equal(json.plans[1].checkoutUrl, monthlyUrl);
-    assert.equal(json.plans[2].checkoutUrl, seasonUrl);
-    const trial = await fetch(s.origin + "/membership/checkout/trial-24h", { redirect: "manual" });
-    assert.equal(trial.headers.get("location"), trialUrl);
-    const monthly = await fetch(s.origin + "/membership/checkout/monthly", { redirect: "manual" });
-    assert.equal(monthly.headers.get("location"), monthlyUrl);
-    const season = await fetch(s.origin + "/membership/checkout/season", { redirect: "manual" });
-    assert.equal(season.headers.get("location"), seasonUrl);
-  } finally {
-    await s.stop();
-  }
+test("legacy checkout env overrides cannot bypass public hold",async()=>{
+ const s=await startServer({WHOP_TRIAL_CHECKOUT_URL:"https://whop.com/checkout/plan_trialswap",WHOP_MONTHLY_CHECKOUT_URL:"https://whop.com/checkout/plan_monthlyswap",WHOP_SEASON_CHECKOUT_URL:"https://whop.com/checkout/plan_seasonswap"});
+ try{for(const path of ["/membership/checkout/trial-24h","/membership/checkout/monthly","/membership/checkout/season"]){const r=await fetch(s.origin+path,{redirect:"manual"});assert.equal(r.headers.get("location"),"/signup?membership=hold");}assert.doesNotMatch(JSON.stringify(await(await fetch(s.origin+"/api/membership")).json()),/plan_trialswap|plan_monthlyswap|plan_seasonswap/);}finally{await s.stop()}
 });
