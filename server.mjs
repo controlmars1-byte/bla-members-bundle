@@ -7112,7 +7112,8 @@ async function handleLogin(req, cfg, nowSec) {
     return ckMembershipDenied();
   }
   clear(ip);
-  const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
+  // "Stay signed in" ticked (or a client that sends no choice) keeps the normal long session; unticked = 12 hours.
+  const ttl = b && ckFormLoginRequest(req) && !b.stay ? 12 * 3600 : cfg.sessionTtlSec ?? DEFAULT_TTL;
   const pub = ckPublicUser(user);
   const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
   return ckLoginResult(req, 200, { ok: true, user: pub, roles: pub.roles }, setCookie(token, ttl, req));
