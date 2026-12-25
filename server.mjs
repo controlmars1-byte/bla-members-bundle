@@ -5336,9 +5336,36 @@ async function handle(req, deps) {
     if(m!=="POST")return deny(405,"GET or POST only");
     const b=await body(req);
     if(!b||Object.keys(b).length!==1||b.done!==true)return deny(400,"Confirm dismissal.");
+    if (!(await kv2.get(key))?.pending) return json2(200,{ok:true,already:true});
+    const saved=(await kv2.get(K.member(user.id)))?.welcomeSetup;
+    if (!saved?.done || !Number.isInteger(saved.coins) || saved.coins<100 || saved.coins>10000 || ![1,2,3,4,5].includes(saved.pct) || !/^[A-Za-z0-9_]{3,12}$/.test(saved.username||"")) return deny(409,"Complete valid Play Coin setup first.");
     await kv2.set(key,{pending:false});return json2(200,{ok:true});
   }
   if(ckFourTiers() && (!user || user.roles?.includes("stats"))){
+    if (user?.roles?.includes("stats") && route==="whop-tier/stats-welcome") {
+      const key="whop-tier/stats-welcome/"+user.id;
+      const state=await kv2.get(key);
+      if(m==="GET") return json2(200,{pending:state?.pending===true,username:state?.username||null});
+      if(m!=="POST")return deny(405,"GET or POST only");
+      const b=await body(req);
+      if(!b||Object.keys(b).length!==1||typeof b.username!=="string")return deny(400,"Username only.");
+      const name=b.username.trim(),low=name.toLowerCase();
+      if(!/^[A-Za-z0-9_]{3,12}$/.test(name))return deny(400,"Use 3 to 12 letters, numbers or underscores.");
+      if(BLA_RESERVED_NAMES.test(name)||/^(court|courtkingz|courtkings|kingz|tiffany|tiffany_ai|mars|marscontrol|whop|claude|owner|member|null|undefined)$/i.test(name))return deny(409,"That username is reserved.");
+      return blaLocked("usernames",async()=>{
+        const current=await kv2.get(key);
+        if(!current?.pending)return current?.username?json2(200,{ok:true,already:true,username:current.username}):deny(409,"No pending username setup.");
+        const idx=await kv2.get(K.usernames)??{};
+        if(idx[low]&&idx[low]!==user.id)return deny(409,"That username is taken.");
+        for(const [uid,acct] of ckUsers) if("ck:"+uid!==user.id&&[acct.username,acct.displayName].some(v=>String(v||"").toLowerCase()===low))return deny(409,"That username is taken.");
+        if(!blaRateOk("stats-uname:"+user.id,5,864e5,now.getTime()))return deny(429,"Too many attempts today.");
+        const profile=await kv2.get(K.profile(user.id))??{};
+        await kv2.set(K.usernames,{...idx,[low]:user.id});
+        await kv2.set(K.profile(user.id),{...profile,username:name,setAt:now.toISOString()});
+        await kv2.set(key,{pending:false,username:name});
+        return json2(200,{ok:true,username:name});
+      });
+    }
     if(m==="GET"&&["court-kings/player-stats","court-kings/headshot"].includes(route))return handleGuestApi(req,route,m,kv2,deps,now,url);
     if(user?.roles?.includes("stats")&&["free-stats/aggregates","free-stats/notification"].includes(route))return ckFreeStatsMemberApi(req,route,m,user,kv2,now);
     return deny(user?403:401,"Member access required");
@@ -5557,7 +5584,8 @@ async function handle(req, deps) {
     // One-time starting play-Coin bankroll + unit % for brand-new members. Member-scoped and idempotent.
     if (m !== "POST" && m !== "GET") return deny(405, "GET or POST only");
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
-    const maxCoins = await ckMaxStartCoins(user);
+    const cap = await ckMaxStartCoins(user);
+    const maxCoins = ckFourTiers() && (await kv2.get("whop-tier/welcome/"+user.id))?.pending ? Math.min(cap,10000) : cap;
     if (m === "GET") return json2(200, { maxCoins });
     const b = await body(req);
     const coins = Number(b && b.coins), pct = Number(b && b.pct);
@@ -7556,7 +7584,7 @@ async function ckNewWhopIssue(req,cfg,nowSec,info,asJson,clearOauth) {
   if(!existing&&!approved&&tier.role==="member"){
     await kv().set("whop-tier/welcome/"+CK_ACCOUNT_PREFIX+account.id,{pending:true});
     destination="/member-welcome";
-  }
+  } else if(!existing&&!approved&&tier.role==="stats"){await kv().set("whop-tier/stats-welcome/"+CK_ACCOUNT_PREFIX+account.id,{pending:true});}
   return asJson?json4(200,{ok:true,user:{...ckPublicUser(account),roles},roles},cookie):ckRedirectWithCookies(destination,[cookie,clearOauth]);
 }
 async function ckWhopUserHasProductAccess(userId) {
