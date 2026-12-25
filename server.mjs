@@ -1710,6 +1710,13 @@ async function ckMyBets(kv2, user, now) {
   const live = (await Promise.all(follows.map((f) => ckCopyRowsOf(kv2, f).catch(() => [])))).flat();
   return groupBets({ mine, copy: [...live, ...kept || []] });
 }
+// The same three weekly figures for members who track bets by hand.
+function ckHandWeek(entries, nowMs) {
+  const since = Date.parse(bltPeriodStart("week", nowMs));
+  const nets = (entries || []).filter((e) => (e.result === "WON" || e.result === "LOST") && Date.parse(e.settledAt) >= since).map((e) => Number(e.pnl) || 0);
+  const weekProfit = r2(nets.filter((n) => n > 0).reduce((n, x) => n + x, 0)), weekLoss = r2(nets.filter((n) => n < 0).reduce((n, x) => n - x, 0));
+  return { weekPnl: r2(weekProfit - weekLoss), weekProfit, weekLoss };
+}
 async function ckMyCoins(kv2, user, now) {
   await ckLadderSweep(kv2, user.id, now);
   const me = await memberOf(kv2, user, now);
@@ -1724,7 +1731,7 @@ async function ckMyCoins(kv2, user, now) {
     linked, chosen, pro: await ckProOpen(kv2, me, acct), balance, started: me.settings.startBankroll, inPlay,
     maxCoins: await ckMaxStartCoins(user), ...await ckCoinOffers(kv2, user, balance, inPlay),
     recent: linked ? (await bltWallet(kv2, acct)).recent : [],
-    weekPnl: r2((me.entries || []).filter((e) => (e.result === "WON" || e.result === "LOST") && Date.parse(e.settledAt) >= Date.parse(bltPeriodStart("week", now.getTime()))).reduce((n, e) => n + (Number(e.pnl) || 0), 0)),
+    ...ckHandWeek(me.entries, now.getTime()),
     progress: linked ? await ckCoinProgress(kv2, user.id, acct, now.getTime()) : null
   };
 }
@@ -1749,11 +1756,11 @@ async function ckCoinProgress(kv2, id, acct, nowMs = Date.now()) {
   const ladderC = [...runs.values()].filter((r) => r.ended).reduce((n, r) => n + r.outC - r.inC, 0);
   // Weekly P&L (owner, 26 Dec 2026): bets and ladders that finished since Monday, Sydney time.
   const week = Date.parse(bltPeriodStart("week", nowMs)), inWeek = (at) => Date.parse(at) >= week;
-  const weekC = slips.filter((x) => (x.status === "won" || x.status === "lost") && inWeek(x.settledAt)).reduce((n, x) => n + (x.payoutC || 0) - x.stakeC, 0)
-    + [...runs.values()].filter((r) => r.ended && inWeek(r.at)).reduce((n, r) => n + r.outC - r.inC, 0);
+  const weekNets = [...slips.filter((x) => (x.status === "won" || x.status === "lost") && inWeek(x.settledAt)).map((x) => (x.payoutC || 0) - x.stakeC), ...[...runs.values()].filter((r) => r.ended && inWeek(r.at)).map((r) => r.outC - r.inC)];
+  const weekUpC = weekNets.filter((n) => n > 0).reduce((n, x) => n + x, 0), weekDownC = weekNets.filter((n) => n < 0).reduce((n, x) => n - x, 0);
   return {
     nextPayout: next ? bltTok(next.potentialC) : null, nextPick: next ? next.legs.map((l) => l.player).join(" + ") : null, open: open.length,
-    pnl: bltTok(pnlC + ladderC), weekPnl: bltTok(weekC), won, lost, strike: won + lost ? Math.round(100 * won / (won + lost)) : null,
+    pnl: bltTok(pnlC + ladderC), weekPnl: bltTok(weekUpC - weekDownC), weekProfit: bltTok(weekUpC), weekLoss: bltTok(weekDownC), won, lost, strike: won + lost ? Math.round(100 * won / (won + lost)) : null,
     points: tx.map((t) => ({ at: t.at, balance: bltTok(t.newC) }))
   };
 }

@@ -35,3 +35,13 @@ test('date chevrons move chronologically on recorded dates and stop at either bo
   const newest = renderPropScorecardHtml({scorecardData:multiDate, selectedDate:'2026-12-23'});
   assert.match(newest,/data-date="" aria-label="Next slate" disabled/);
 });
+test('each market is one drop-down with its own player props, and the result filters sit above the Results box', () => {
+  const row = (player, marketLabel, grade) => ({ player, market: marketLabel, marketLabel, side: 'over', line: 1.5, game: 'A @ B', grade, snapshotKey: player });
+  const rows = [row('Steal One', 'Steals', 'pending'), row('Point One', 'Points', 'hit'), row('Steal Two', 'Steals', 'miss')];
+  const html = renderPropScorecardHtml({ scorecardData: { slateDate: '2026-12-26', allResults: rows }, tab: 'all' });
+  assert.ok(html.indexOf('ck-scorecard-tabs') < html.indexOf('ck-scorecard-summary'), 'filters are at the top');
+  const markets = [...html.matchAll(/<details class="cks-sc-market" data-market="([^"]+)"[\s\S]*?<\/details>/g)];
+  assert.deepEqual(markets.map(m => m[1]), ['Points', 'Steals']);
+  assert.match(markets[1][0], /Steal One[\s\S]*Steal Two/); assert.doesNotMatch(markets[1][0], /Point One/);
+  assert.equal(html.match(/data-testid="ck-scorecard-row"/g).length, 3, 'no player card is shown twice');
+});
