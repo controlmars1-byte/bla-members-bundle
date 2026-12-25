@@ -8402,3 +8402,18 @@ html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .c
 .cks-root .cks-elite-solo > .cks-bcard-grid { grid-template-columns: minmax(0, 1fr); }
 html body .cks-root .cks-elite-solo > .cks-drawer.cks-elite-solo-details { display: grid !important; gap: 12px; position: static !important; inset: auto; transform: none; width: auto; max-width: none; height: auto; max-height: none !important; overflow: visible !important; visibility: visible; opacity: 1; min-width: 0; padding: 12px; }
 @media (min-width: 900px) { .cks-root .cks-elite-solo { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); } }
+
+/* Welcome popup (single screen): transparent graffiti street look, compact. */
+.cks-wp.cks-wp-graffiti{background:linear-gradient(165deg,rgba(10,14,12,.52),rgba(6,9,8,.58))!important;border:2px dashed rgba(57,255,140,.55);box-shadow:0 0 0 1px rgba(255,64,64,.35),0 18px 50px rgba(0,0,0,.45),0 0 28px rgba(57,255,140,.18);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);padding:14px 16px;max-height:94dvh;overflow:auto}
+.cks-wp.cks-wp-graffiti.is-modal{width:min(430px,94vw)}
+.cks-wp-graffiti h2{font-family:"CK Street",Impact,sans-serif;font-size:1.55rem;letter-spacing:.04em;text-transform:uppercase;text-shadow:2px 2px 0 rgba(255,64,64,.7),0 0 14px rgba(57,255,140,.5);margin:0 0 2px}
+.cks-wp-graffiti .cks-sub{font-size:.8rem;margin:3px 0;line-height:1.35}
+.cks-wp-graffiti .cks-wp-modenote{font-size:.72rem;opacity:.85}
+.cks-wp-modes,.cks-wp-graffiti .cks-wp-pcts{display:flex;gap:6px;margin:6px 0}
+.cks-wp-modes button{flex:1;min-height:38px;border-radius:10px;border:1px dashed rgba(57,255,140,.5);background:rgba(7,27,18,.5);color:#d9f5e6;font-weight:800;font-size:.78rem}
+.cks-wp-modes button.is-on{background:rgba(57,255,140,.85);color:#04170e;border-style:solid}
+.cks-wp-graffiti textarea{font-size:.7rem;min-height:2.6rem;resize:none;opacity:.8;background:rgba(3,15,10,.45)}
+.cks-wp-graffiti input{background:rgba(3,15,10,.45)}
+.cks-wp-copy{width:100%;min-height:36px;margin:4px 0;border-radius:10px;border:1px solid rgba(57,255,140,.5);background:rgba(57,255,140,.15);color:#9dffc9;font-weight:800;cursor:pointer}
+.cks-wp-start{width:100%;margin-top:8px;font-family:"CK Street",Impact,sans-serif;font-size:1.15rem;letter-spacing:.06em;text-transform:uppercase}
+.cks-wp-graffiti .cks-wp-foot{font-size:.7rem;text-align:center}
