@@ -89,3 +89,20 @@ owner's browser check, so live credentials and callback are unverified.
   before opening sales (CK_WHOP_CHECKOUTS_APPROVED=on). All four verified routes open only then.
 - Earlier optional Free Stats notification is explicitly removed, including the server route.
   Free Stats read-only page has no Coins, paid navigation, notification preferences or copy.
+
+## Latest scope correction — archived free account; one trial per identity
+The Free Stats product was archived (0 users, owner verified); earlier offer, login
+fallback, aggregate and alerts are superseded. Keep historical/source records, no deletion.
+Only 30-day no-card/no-renewal trial, monthly and lifetime are public offers. After trial
+expiry no free entitlement is granted. A valid paid entitlement independently takes precedence.
+
+Trial access requires a complete historical Whop list including all statuses, exact business,
+variant, product, verified user and membership ID. The earliest membership is recorded before
+access and never overwritten. A unique verified Whop ID, normalized-email hash and first membership
+ID are stored in a separate durable PostgreSQL table, so replacement/deletion of provider rows
+cannot reset a locally observed trial. Incomplete history or failed storage/query denies trial.
+The approved private loopback preview may use a separate persistent CK_TRIAL_HISTORY_SQLITE
+file; no production memory fallback. Before activation verify provider controls independently
+prevent repeated trial redemption and that the historical list is complete. If provider cannot
+supply history for prior never-observed/deleted memberships, hold activation until resolved.
+No pricing discounts, rewards or new paid services in this change.
