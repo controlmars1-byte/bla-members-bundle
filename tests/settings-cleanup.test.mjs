@@ -47,3 +47,10 @@ test('the AI hub starts with its existing tabs and has no marketing hero or empt
   assert.doesNotMatch(hub, /Research like a pro\. Powered by AI\.|class="ckai-hero"|COURT KINGZ AI · GROK BOT POWERED/);
   for (const keep of ['ckai-tab-onboarding', 'ckai-tab-alerts', 'ckai-onboarding-wizard']) assert.ok(hub.includes(keep), keep);
 });
+
+test('Step 1 no longer displays the sportsbook picker but retains the format controls', () => {
+  assert.doesNotMatch(hub, /data-ckai-input="sportsbookId"|<span>Independent sportsbook<\/span>/);
+  assert.match(hub, /data-ckai-check="supportsAltLines"/);
+  assert.match(hub, /data-testid="ckai-format-status"/);
+  for (const keep of ['two_leg_alt_parlay', 'single_leg', 'ckai-tab-onboarding']) assert.ok(hub.includes(keep), keep);
+});
