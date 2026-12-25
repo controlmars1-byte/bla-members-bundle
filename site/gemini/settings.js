@@ -22,6 +22,17 @@
   window.CKProfile.renderPicker(document.querySelector("[data-avatar-picker]"), avatar, (next) => { avatar = next; }, { compact: true, starter: profile && profile.starter });
 
   document.querySelector("[data-account-email]").textContent = session.email || session.username || "Signed in";
+  const setup = await fetch("/api/account/welcome-setup", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null).catch(() => null);
+  const saved = setup && setup.saved;
+  const prompt = (profile && profile.aiPrompt) || (saved && saved.aiPrompt) || "";
+  const userSaved = document.querySelector("[data-testid=settings-saved-username]");
+  const coinsSaved = document.querySelector("[data-testid=settings-saved-coins]");
+  const pctSaved = document.querySelector("[data-testid=settings-saved-pct]");
+  const promptSaved = document.querySelector("[data-testid=settings-saved-prompt]");
+  if (userSaved) userSaved.textContent = (saved && saved.username) || (profile && profile.username) || session.username || "";
+  if (coinsSaved) coinsSaved.textContent = saved && saved.coins != null ? `${Number(saved.coins).toLocaleString("en-US")} Play Coins` : "";
+  if (pctSaved) pctSaved.textContent = saved && saved.pct != null ? `${saved.pct}%` : "";
+  if (promptSaved) promptSaved.value = prompt;
   const capForm = document.querySelector("[data-stake-cap-form]");
   if (capForm) {
     fetch("/api/account/stake-cap", { credentials: "same-origin" }).then((r) => r.json()).then((cap) => {
