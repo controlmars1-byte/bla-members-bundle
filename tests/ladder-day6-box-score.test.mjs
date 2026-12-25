@@ -39,8 +39,9 @@ test("Challenge Center shows only an exact verified Day 6 box-score HIT and a se
   assert.match(html, /id="hud-mult-detail"/);
   const r = render(official);
   await r.window.CKChallengeLadder.refresh();
-  const day6 = r.days.innerHTML.split('data-ladder-day="6"')[1].split('data-ladder-day="7"')[0];
-  const day7 = r.days.innerHTML.split('data-ladder-day="7"')[1].split('data-ladder-day="8"')[0];
+  // One card per recorded day, latest first: Day 7, then Day 6.
+  const [day7, day6] = r.days.innerHTML.split(/(?=<details )/).slice(1).map((card) => card.split("</details>")[0]);
+  assert.match(day7, /data-ladder-day="7"/); assert.match(day6, /data-ladder-day="6"/);
   assert.match(day6, /data-outcome="HIT"/);
   assert.match(day6, /Over 29\.5/);
   assert.match(day6, /1\.90/);
@@ -107,8 +108,9 @@ test("once Level 6 is settled it shows a real HIT, and the published Level 7 ref
   assert.equal(official.level, 7);
   const r = render(official);
   await r.window.CKChallengeLadder.refresh();
-  const day6 = r.days.innerHTML.split('data-ladder-day="6"')[1].split('data-ladder-day="7"')[0];
-  const day7 = r.days.innerHTML.split('data-ladder-day="7"')[1].split('data-ladder-day="8"')[0];
+  // Latest first: Day 7, then Day 6, then Day 5.
+  const day7 = r.days.innerHTML.split('data-ladder-day="7"')[1].split('data-ladder-day="6"')[0];
+  const day6 = r.days.innerHTML.split('data-ladder-day="6"')[1].split('data-ladder-day="5"')[0];
   assert.match(day6, /data-outcome="HIT"/);
   assert.doesNotMatch(r.days.innerHTML, /No Coins settled/);
   assert.equal(r.nodes.has("tiffany-verified-box-score"), false);

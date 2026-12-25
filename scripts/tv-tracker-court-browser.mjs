@@ -163,13 +163,16 @@ try {
  await pa.locator('[data-rocket-ladder-board]').waitFor();
  const cards=pa.locator('#tiffany-last-three');
  const actualDay4=cards.locator('[data-ladder-day="4"][data-outcome="HIT"]');
- await cards.locator('details:has([data-ladder-day="4"]) > summary').click(); // Compact cards open to the full original details.
+ // One stack per run: the latest recorded day is in front, so step back to Day 4.
+ const day4Card=cards.locator('details:has([data-ladder-day="4"])');
+ assert.ok(Number(await cards.locator('[data-run="current"] details:not([hidden]) [data-ladder-day]').getAttribute('data-ladder-day'))>4,'latest day is in front');
+ while(!await day4Card.isVisible()) await cards.locator('[data-run="current"] [data-lp-step="1"]').click();
+ await day4Card.locator(':scope > summary').click(); // Compact cards open to the full original details.
  await actualDay4.locator('[data-parlay-leg]').first().waitFor();
  assert.equal(await actualDay4.locator('[data-parlay-leg]').count(),2);
  assert.match(await actualDay4.innerText(),/Walker Kessler/);
  assert.match(await actualDay4.innerText(),/Victor Wembanyama/);
- const currentPending=cards.locator('[data-outcome="PENDING"]').first();
- assert.ok(Number(await currentPending.getAttribute('data-ladder-day'))>4,'completed Day 4 stays in history');
+
 
  // Exercise the archived reveal interaction with four fictional rows in a
  // separate test browser, not by resetting the real ladder to a prior date.

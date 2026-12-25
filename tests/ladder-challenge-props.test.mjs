@@ -19,12 +19,14 @@ async function show(source, answers = {}) {
 
 test('published ladder: real days, compact names, live results, and unpublished days are never badged', async () => {
   const { out } = await show('tiffany');
-  assert.equal((out.match(/class="lp-card/g) || []).length, 10);
+  assert.equal((out.match(/class="lp-card/g) || []).length, 6, 'recorded days only, no future placeholders');
+  assert.equal((out.match(/class="lp-stack"/g) || []).length, 1);
+  assert.match(out, /^<div class="lp-stack" data-run="current" data-state="active"/);
+  assert.equal(out.match(/data-ladder-day="(\d+)"/)[1], '6', 'latest day is on top');
   assert.match(out, /<b>S\. Gilgeous-Alexander<\/b>/);
   assert.match(out, /Shai Gilgeous-Alexander · Over 29\.5 · Points/, 'full original details stay inside the card');
   assert.equal((out.match(/ladder-props\/hit\.webp/g) || []).length, 6);
-  const day9 = out.split('data-ladder-day="9"')[1].split('data-ladder-day="10"')[0];
-  assert.match(day9, /Upcoming/); assert.doesNotMatch(day9, /\.webp|Odds/);
+  assert.doesNotMatch(out, /Upcoming|data-ladder-day="(7|8|9|10)"|SLAM DUNK/);
 });
 
 test('a device that last used the removed Member choice sees the published ladder, and nothing extra is read or written', async () => {

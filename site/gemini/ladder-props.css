@@ -25,4 +25,22 @@ summary.lp-face:hover { filter: brightness(1.12); }
 .lp-card[open] > div { margin-top: 6px; }
 .lp-note { grid-column: 1 / -1; margin: 0; color: #c4cdd6; }
 @media (max-width: 1024px) { .lp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .lp-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; } .lp-head h2 img { height: auto; width: 100%; } 
+@media (max-width: 640px) { .lp-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; } .lp-head h2 img { height: auto; width: 100%; }
+}
+
+/* History: one pile per Ladder run. The cards are unchanged; older days peek out behind the top one. */
+.lp-stack { min-width: 0; }
+.lp-deck { position: relative; isolation: isolate; padding-bottom: calc(var(--depth) * 3px); }
+.lp-deck > .lp-card > .lp-face { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.lp-under { box-sizing: border-box; position: absolute; z-index: -1; top: calc(var(--i) * 3px); left: calc(var(--i) * 1px); right: calc(var(--i) * 1px); height: 194px; border: 17px solid transparent; border-image: url("/art/ladder-props/frame-neutral.webp") 62 62 62 62 fill / 30px stretch; filter: brightness(.75); pointer-events: none; }
+.lp-under:nth-child(1) { z-index: -1; } .lp-under:nth-child(2) { z-index: -2; } .lp-under:nth-child(3) { z-index: -3; } .lp-under:nth-child(4) { z-index: -4; } .lp-under:nth-child(5) { z-index: -5; }
+.lp-under:nth-child(6) { z-index: -6; } .lp-under:nth-child(7) { z-index: -7; } .lp-under:nth-child(8) { z-index: -8; } .lp-under:nth-child(9) { z-index: -9; }
+.lp-under.is-hit { border-image-source: url("/art/ladder-props/frame-hit.webp"); }
+.lp-deck > .lp-card[open] > div { margin-top: calc(6px + var(--depth) * 3px); }
+.lp-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px; font-weight: 700; color: #c4cdd6; }
+.lp-nav button { min-height: 40px; min-width: 72px; border: 1px solid rgba(255,181,46,.55); border-radius: 10px; background: #14151a; color: #f8fafc; font-weight: 800; cursor: pointer; }
+.lp-nav button:disabled { opacity: .35; cursor: default; }
+.lp-wait.lp-slam { color: #ffd36b; font-weight: 900; }
+.lp-archive { grid-column: 1 / -1; display: grid; gap: 14px; max-height: 70vh; overflow-y: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; padding-right: 4px; }
+@media (max-width: 1024px) { .lp-archive { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .lp-archive { grid-template-columns: minmax(0, 1fr); } }
