@@ -5289,6 +5289,34 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
   return deny(401, "Sign in required");
 }
 
+async function ckFreeStatsMemberApi(req,route,m,user,kv2,now){
+  const {freeTop20,aggregateRate,freeAlert}=await import("./whop-four-tiers.mjs");
+  const boards=await ckBuildPublicLeaderboards(kv2),rows=freeTop20(boards.ladderLeaders,user.id),key="free-stats/watch/"+user.id;
+  if(route==="free-stats/aggregates"){
+    if(m!=="GET")return deny(405,"GET only");
+    const members=await Promise.all(rows.map(async r=>({id:r.id,rank:r.rank,name:r.displayName,hitRate:aggregateRate(await kv2.get(ckGameResultsKey(r.id))||[])})));
+    const official=await ckOfficialLadderState(kv2);
+    return json2(200,{members,aiHitRate:aggregateRate(official.resultedBets),locked:true});
+  }
+  if(route!=="free-stats/notification")return deny(403,"Member access required");
+  return blaLocked(key,async()=>{
+    let selected=await kv2.get(key);
+    if(m==="POST"){
+      const b=await body(req);
+      if(!b||Object.keys(b).length!==1||(!Object.hasOwn(b,"target")))return deny(400,"Choose one Top 20 member or turn the notification off.");
+      if(b.target!==null&&(!rows.some(r=>r.id===b.target)))return deny(400,"Choose an eligible Top 20 Ladder member");
+      // Single record, never creates copy/follow/pick preferences or sends external messages.
+      if(b.target!==null&&selected?.target&&selected.target!==b.target)return deny(409,"Turn off your current notification before choosing another.");
+      if(b.target===null||!selected)await kv2.set(key,b.target===null?null:{target:b.target,since:now.toISOString()});
+      selected=await kv2.get(key);
+    }else if(m!=="GET")return deny(405,"GET or POST only");
+    const target=rows.find(r=>r.id===selected?.target);
+    const run=target?await kv2.get(ckGameKey(target.id)):null;
+    const pref=target?await kv2.get("ladder/copy/"+target.id):null;
+    const alert=target&&run?.alert?.source===target.id&&pref?.allowCopy!==false&&freeAlert(run,selected.since,+now);
+    return json2(200,{target:target?.id||null,notification:alert?"Your selected Top 20 Ladder member posted an update.":null,locked:true});
+  });
+}
 async function handle(req, deps) {
   let { user, kv: kv2 } = deps;
   const now = (deps.now ?? (() => /* @__PURE__ */ new Date()))();
@@ -5301,8 +5329,18 @@ async function handle(req, deps) {
     if (m !== "GET" && m !== "HEAD") return deny(405, "GET only");
     return json2(200, ckMembershipOffer());
   }
+  if(ckFourTiers() && route==="whop-tier/welcome"){
+    if(!user?.roles?.includes("member")||isAdmin(user))return deny(403,"Member access required");
+    const key="whop-tier/welcome/"+user.id;
+    if(m==="GET")return json2(200,{pending:(await kv2.get(key))?.pending===true});
+    if(m!=="POST")return deny(405,"GET or POST only");
+    const b=await body(req);
+    if(!b||Object.keys(b).length!==1||b.done!==true)return deny(400,"Confirm dismissal.");
+    await kv2.set(key,{pending:false});return json2(200,{ok:true});
+  }
   if(ckFourTiers() && (!user || user.roles?.includes("stats"))){
     if(m==="GET"&&["court-kings/player-stats","court-kings/headshot"].includes(route))return handleGuestApi(req,route,m,kv2,deps,now,url);
+    if(user?.roles?.includes("stats")&&["free-stats/aggregates","free-stats/notification"].includes(route))return ckFreeStatsMemberApi(req,route,m,user,kv2,now);
     return deny(user?403:401,"Member access required");
   }
   if (route === "tiffany-ai/alerts") {
@@ -7510,10 +7548,15 @@ async function ckNewWhopIssue(req,cfg,nowSec,info,asJson,clearOauth) {
   if(!existing&&(ckAdminEmails().includes(email)||ckAdminEmails().includes(ckUsernameFromEmail(email).toLowerCase())))return fail();
   const account=existing||await ckEnsureWhopMemberUser({email,name:info.name});
   if(!account||(!existing&&account.role==="admin"))return fail();
-  if(!approved)await ckRememberPaidEmail(email,true,{source:"whop-tier-oauth",userId,tier:tier.tier});
+  if(!approved)await ckRememberPaidEmail(email,true,{source:"whop-tier-oauth",userId,tier:tier.tier,membershipId:tier.membershipId,planId:tier.planId});
   const roles=approved&&account.role==="admin"?["admin","member"]:[tier.role];
   const ttl=cfg.sessionTtlSec??DEFAULT_TTL,token=await ckIssueSession({sub:account.id,username:account.username||email,name:account.displayName,email,roles},cfg.sessionSecret,ttl,nowSec);
-  const cookie=setCookie(token,ttl,req),destination=tier.role==="stats"?"/free-stats":"/dashboard";
+  const cookie=setCookie(token,ttl,req);
+  let destination=tier.role==="stats"?"/free-stats":"/dashboard";
+  if(!existing&&!approved&&tier.role==="member"){
+    await kv().set("whop-tier/welcome/"+CK_ACCOUNT_PREFIX+account.id,{pending:true});
+    destination="/member-welcome";
+  }
   return asJson?json4(200,{ok:true,user:{...ckPublicUser(account),roles},roles},cookie):ckRedirectWithCookies(destination,[cookie,clearOauth]);
 }
 async function ckWhopUserHasProductAccess(userId) {
@@ -8339,6 +8382,13 @@ async function servePublicPage(req, res, head) {
     const tier=TIERS.find(x=>x.id===id);if(!tier){res.writeHead(404,SEC);return res.end();}
     return redirectPublic(res,tier.checkoutUrl);
   }
+  if(ckFourTiers() && clean === "/member-welcome"){
+    const access=await pageMemberAccess(req);
+    if(!access.ok)return redirectPublic(res,"/sign-in");
+    if(access.user.roles.includes("admin")||!(await kv().get("whop-tier/welcome/"+access.user.id))?.pending)return redirectPublic(res,"/dashboard");
+    const html=await readFile(path.join(path.dirname(fileURLToPath(import.meta.url)),"member-welcome-preview.html"));
+    res.writeHead(200,{...SEC,"content-type":"text/html; charset=utf-8","cache-control":"no-store"});return res.end(head?undefined:html);
+  }
   if(ckFourTiers() && clean === "/free-stats"){
     const cfg=configFromEnv(k=>process.env[k]),session=await userFrom({headers:pageRequestHeaders(req)},cfg,Math.floor(Date.now()/1000));
     if(!session)return redirectPublic(res,"/sign-in");
@@ -8358,7 +8408,7 @@ async function servePublicPage(req, res, head) {
       const {TIERS}=await import("./whop-four-tiers.mjs");
       const html=await readFile(path.join(ROOT,clean==="/sign-in"?"sign-in.html":"landing.html"),"utf8");
       const cards=TIERS.map(t=>`<article class="membership-plan-card glass-card rounded-3xl p-4 text-center"><strong>${t.name}</strong><div>${t.priceLabel}</div><p>${t.detail}</p><a class="membership-plan-cta btn-emerald rounded-xl" href="${t.checkoutPath}">Choose ${t.name}</a></article>`).join("");
-      const out=html.replace(/(<div class="membership-plan-grid mt-4" data-membership-plan-row>)[\s\S]*?(?=\s*<div id="account")/,"$1"+cards+"</div>").replace(/Open yearly season pass checkout/g,"Open lifetime checkout").replace(/Paid Whop members sign in with Whop/g,"Sign in with Whop");
+      const out=ckFourTierCtaCopy(html.replace(/(<div class="membership-plan-grid mt-4" data-membership-plan-row>)[\s\S]*?(?=\s*<div id="account")/,"$1"+cards+"</div>"),"landing");
       res.writeHead(200,{...SEC,"content-type":"text/html; charset=utf-8","cache-control":"no-store"});return res.end(head?undefined:out);
     }
     return serveStatic(clean === "/sign-in" ? "/sign-in.html" : "/landing.html", req, res, head);
@@ -8445,7 +8495,29 @@ async function serveSeoPage(clean, req, res, head) {
   const neighbours = [...players.slice(Math.max(0, idx - 4), idx), ...players.slice(idx + 1, idx + 5)];
   return send(200, "text/html; charset=utf-8", seo.renderPlayerPage(player, stats, neighbours), "public, max-age=600");
 }
+function ckFourTierCtaCopy(html,kind) {
+  let out=html.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"")
+    .replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/textarea>\s*<\/div>/g,"")
+    .replace(/href="\/membership\/checkout\/season"/g,'href="/membership/checkout/lifetime"')
+    .replace(/data-whop-checkout="season"/g,'data-whop-checkout="lifetime"')
+    .replace(/href="\/membership\/checkout\/trial-24h"/g,'href="/membership/checkout/trial-30d"')
+    .replace(/data-whop-checkout="trial-24h"/g,'data-whop-checkout="trial-30d"')
+    .replace(/Open yearly season pass checkout/g,"Open lifetime checkout")
+    .replace(/Open monthly trial checkout/g,"Open monthly checkout")
+    .replace(/Paid Whop members sign in with Whop/g,"Sign in with Whop");
+  if(kind==="home")out=out.replace(/href="\/membership\/checkout\/monthly"\s+class="ck-cta-primary"\s+data-whop-checkout="monthly"/,'href="/signup" class="ck-cta-primary"');
+  if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">Lifetime Free Stats Account: Free, no card. 30 Day Free Ladder Trial: Free, no automatic charge. Monthly: US$9.99 / month. Lifetime: US$99.99 once.</p><a class="ck-member-lock-cta" href="/signup">See plans</a><a class="ck-member-lock-signin"').replace(/Public props and the ladder board stay open\./,"Public NBA player stats stay open.");
+  return out;
+}
 async function serveStatic(pathname, req, res, head) {
+  if(ckFourTiers()){
+    const kinds={"/home.html":"home","/public-shell.js":"public-shell","/foundations/accounts.js":"accounts"};
+    if(kinds[pathname]){
+      const file=path.join(ROOT,pathname),html=ckFourTierCtaCopy(await readFile(file,"utf8"),kinds[pathname]);
+      res.writeHead(200,{...SEC,"content-type":pathname.endsWith(".js")?"text/javascript; charset=utf-8":"text/html; charset=utf-8","cache-control":"no-store"});
+      return res.end(head?undefined:html);
+    }
+  }
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
   if (blockLolnbaInternals(p) || /^court-kings\/(nba-stats-server|pipeline|scorecard-server)\.mjs$/i.test(p.replace(/^\/+/, ""))) {
     res.writeHead(404, { "content-type": "text/plain", ...SEC });

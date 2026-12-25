@@ -33,3 +33,13 @@ Review gates:
   be emitted. No personal identifiers or tokens. No analytics changes here.
 
 Tests: node --test tests/whop-four-tiers.test.mjs tests/paid-membership.test.mjs tests/whop-signin.test.mjs
+
+Update: New-tier guest homepage Join goes to /signup; modal pay links and old plan aliases map
+to the current intended plans. Public signup AI prompt and setup section are removed; first-time
+verified trial/paid members get an optional two-step review-only prompt + server-authorized Coin
+setup at /member-welcome. A free identity never receives that modal or any wallet access.
+Lifetime Free Stats Account can read aggregate Top 20 Ladder hit rates and AI ladder hit rate only.
+Its optional generic in-app notification subscription is a single separate record with a server cap,
+no picks or data about the underlying update. No actual email or external transmission occurs.
+The selected account ID and exact Whop membership/plan ID are saved as identity provenance, not
+cached authorization; recheck fresh plan records on every session validation.
