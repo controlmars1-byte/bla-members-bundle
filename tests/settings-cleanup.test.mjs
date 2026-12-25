@@ -38,8 +38,8 @@ test('one look on the member site; TV Mode still reads its style exactly as befo
 test('bot page: six steps under the new name, notifications and saved data kept, performance tab gone', () => {
   assert.doesNotMatch(hub, /Performance &amp; Challenges|data-ckai-tab="dashboard"|7-Step/);
   assert.match(hub, /<h3>Six-Step Bot Setup<\/h3>/);
-  for (const n of [1, 4, 5, 6]) assert.ok(hub.includes(`>Step ${n}</span>`), `step ${n}`);
-  assert.match(hub, /Steps 2 &amp; 3<\/span>/);
+  for (const n of [1, 5, 6]) assert.ok(hub.includes(`>Step ${n}</span>`), `step ${n}`);
+  assert.match(hub, /Steps 2 to 4<\/span>/);
   for (const keep of ['ckai-copy-grok', 'ckai-notifications-panel']) assert.ok(hub.includes(keep), keep);
 });
 

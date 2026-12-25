@@ -287,8 +287,8 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
 
               <!-- STEP 2 & 3 -->
               <div class="ckai-step">
-                <span class="ckai-step-num">Steps 2 &amp; 3</span>
-                <h4>Define Bankroll &amp; Virtual Coins</h4>
+                <span class="ckai-step-num">Steps 2 to 4</span>
+                <h4>Choose your bankroll &amp; percentage</h4>
                 <p class="ckai-muted">Enter your private sportsbook reference amount. For example, a <b>$10,000</b> deposit displays as <b>10,000 virtual coins</b>. Coins are tracking units only — COURT KINGZ never holds or moves money.</p>
                 <label class="ckai-field">
                   <span>Private reference bankroll ($ → virtual coins)</span>
@@ -302,12 +302,7 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
                       .join('')}
                   </tbody>
                 </table>
-              </div>
-
-              <!-- STEP 4 -->
-              <div class="ckai-step">
-                <span class="ckai-step-num">Step 4</span>
-                <h4>Personalise Unit Size (2%–5%) &amp; Hard Budget</h4>
+                <h4 style="margin-top:14px;">Choose your percentage (2%–5%) &amp; hard budget</h4>
                 <p class="ckai-muted">Set a hard budget limit and pick a conservative unit between <b>2% and 5%</b> of your virtual bankroll.</p>
                 <div class="ckai-seg" data-testid="ckai-unit-presets">
                   ${[2, 3, 4, 5]
