@@ -20,6 +20,11 @@ test('player-card presentation is CSS-only except independently approved score a
   let approvedBoard = boardJs;
   // 25 Dec: decimal odds on the Last Ten chart; the breakdown button just says Add to Slip.
   // The same opened details under the phone card.
+  // Owner request, 25 Dec 2026: on phone cards the alt line sits inside the line box.
+  for (const [next, prior] of [["<b>${proOddsHtml(r, priceLabel)}</b>\n                ${rowAltLine(r)}\n              </div>\n", "<b>${proOddsHtml(r, priceLabel)}</b>\n              </div>\n              ${rowAltLine(r)}\n"]]) {
+    assert.ok(approvedBoard.includes(next), 'alt line inside the line box');
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   {
     const next = "                ${visiblePinned.map(r => renderProMobileCard(r, selected, ds.kingIds.has(r.id))).join('')}\n                ${isMobileViewport && state.mode === 'beginner' && visiblePinned.length === 1 && visibleRemaining.length && (activeFilterCount || state.q || state.market !== 'all') ? `\n                  <div class=\"cks-elite-solo\" data-testid=\"ck-elite-solo\"><div class=\"cks-drawer cks-breakdown-royal cks-elite-solo-details\">${renderBreakdownPanel(visiblePinned[0], true, true)}</div></div>\n                ` : ''}\n", prior = "                ${visiblePinned.map(r => renderProMobileCard(r, selected, ds.kingIds.has(r.id))).join('')}\n";
     assert.equal(approvedBoard.split(next).length, 2, 'approved phone solo Elite edit must occur once');

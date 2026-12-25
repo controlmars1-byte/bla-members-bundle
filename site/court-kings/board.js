@@ -3460,8 +3460,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
               <div class="cks-prop-line">
                 <span class="${r.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${r.side === 'under' ? 'Under' : 'Over'} ${r.line}</span>
                 ${esc(r.marketLabel)} · <b>${proOddsHtml(r, priceLabel)}</b>
+                ${rowAltLine(r)}
               </div>
-              ${rowAltLine(r)}
               ${rowContextHtml}
             </div>
           </div>

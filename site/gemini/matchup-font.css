@@ -100,3 +100,7 @@ html:not(#ck-a):not(#ck-b) body .ladder-picker .ladder-picker-options label > sp
 html:not(#ck-a):not(#ck-b) body .ladder-picker .ladder-picker-options input:checked + span { border-color: #ffb52e !important; color: #ffd36b !important; box-shadow: 0 0 0 2px #000, 0 5px 0 #000, 0 0 16px rgba(255,181,46,.8) !important; }
 html:not(#ck-a):not(#ck-b) body .ladder-picker #ladder-start { font: 400 21px/1.2 var(--ck-mu-plain) !important; letter-spacing: .04em; text-shadow: 0 2px 0 #5a1000 !important; border: 3px solid #ffd36b !important; border-radius: 9px 18px 10px 16px !important; box-shadow: 0 0 0 2px #000, 0 6px 0 #000, 0 0 16px rgba(255,90,30,.6) !important; background:
   radial-gradient(30% 90% at 0% 0%, rgba(255,62,170,.6), transparent 70%), radial-gradient(30% 90% at 100% 100%, rgba(255,181,46,.6), transparent 70%), linear-gradient(180deg, #ff6a2a, #b72c0c) !important; }
+
+/* Phone cards: the alt line sits inside the line box (owner request, 25 Dec). The alt line itself is heavy green graffiti, its hit rates thin graffiti. */
+html body .cks-root .cks-mcard .cks-prop-line .cks-queen-research { display: block; margin: 4px 0 0; padding-top: 4px; border-top: 1px solid rgba(110,216,250,.3); font: 400 .9rem/1.45 var(--ck-mu-plain) !important; letter-spacing: .03em; color: #4dffa0; -webkit-text-stroke: .5px #4dffa0; text-shadow: var(--ck-mu-edge) !important; }
+html body .cks-root .cks-mcard .cks-prop-line .cks-queen-research .cks-alt-rate { display: inline-block; margin: 0 .3em; color: #eafff4; -webkit-text-stroke: 0; }
