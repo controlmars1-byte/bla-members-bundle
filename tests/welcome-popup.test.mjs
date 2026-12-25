@@ -89,3 +89,14 @@ test("overlay loads setup state, saves through welcome-setup and stake-cap, and 
   assert.match(profile, /data-testid="profile-saved-prompt"/);
   assert.match(ai, /data-testid="ckai-saved-prompt"/);
 });
+
+test("Prompt 1 (one source) is the owner's exact wording", async () => {
+  const { reviewOnlyPrompt: r } = await import("../site/court-kings/welcome-popup.mjs");
+  assert.equal(r({ coins: 500, pct: 2, mode: "one" }), "Act as my COURT KINGZ NBA research assistant. Use my selected authorized NBA statistics provider. Follow the current COURT KINGZ site rules, verify player availability, matchup, minutes, pace and recent performance, and explain your findings in plain English. Never invent missing data. Use virtual Play Coins only and leave every game decision to me.");
+});
+
+test("Prompt 2 (several sources) is the owner's exact wording and is the default in the popup", async () => {
+  const want = "Act as my COURT KINGZ NBA research assistant. Cross-check publicly available or authorized basketball statistics from multiple providers. Compare their data, flag discrepancies and explain the evidence behind each finding. Follow the current COURT KINGZ site rules. Never fabricate statistics or automate real-money wagering. Use virtual Play Coins only.";
+  assert.equal(reviewOnlyPrompt({ coins: 500, pct: 2, mode: "many" }), want);
+  assert.ok(welcomePopupHtml({ isPhone: false }).includes(want));
+});

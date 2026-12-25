@@ -47,8 +47,19 @@ export function normalizeAiPrompt(value) {
   return text;
 }
 
+// Prompt 1 (owner's exact wording, 26 Dec 2026).
+export const SINGLE_SOURCE_PROMPT = 'Act as my COURT KINGZ NBA research assistant. Use my selected authorized NBA statistics provider. Follow the current COURT KINGZ site rules, verify player availability, matchup, minutes, pace and recent performance, and explain your findings in plain English. Never invent missing data. Use virtual Play Coins only and leave every game decision to me.';
+
+// Prompt 2 (owner's exact wording, 26 Dec 2026).
+export const MULTI_SOURCE_PROMPT = 'Act as my COURT KINGZ NBA research assistant. Cross-check publicly available or authorized basketball statistics from multiple providers. Compare their data, flag discrepancies and explain the evidence behind each finding. Follow the current COURT KINGZ site rules. Never fabricate statistics or automate real-money wagering. Use virtual Play Coins only.';
+
+// Prompt 3, optional (owner's exact wording, 26 Dec 2026).
+export const NEWS_PROMPT = 'Act as my NBA news assistant. Ask me which teams and players to follow, what time I want updates and how long before tip-off. Research verified injury reports, lineup changes, minutes updates and relevant NBA news. Send a concise opt-in summary with source links. Alert me only to meaningful changes. Let me pause or cancel updates anytime.';
+
 // Review-only research prompt for Grok, ChatGPT, Dot or Claude. No sportsbook, real money, logins or bet actions.
 export function reviewOnlyPrompt({ coins, pct, max, mode } = {}) {
+  if (mode === 'one') return SINGLE_SOURCE_PROMPT;
+  if (mode === 'many') return MULTI_SOURCE_PROMPT;
   const unit = coinsPerUnit(coins, pct, max);
   const sizing = unit == null
     ? 'I will tell you my play-Coin bankroll and unit size when I start.'
@@ -74,25 +85,29 @@ export function welcomePopupHtml({ isPhone, coins = 500, pct = 2, error = '', us
   return `
     <div class="cks-wp-backdrop" data-testid="ck-welcome-backdrop"></div>
     <section class="cks-wp cks-wp-graffiti cks-wp-setup ${isPhone ? 'is-sheet' : 'is-modal'}" role="dialog" aria-modal="true" aria-labelledby="cks-wp-title" data-testid="ck-welcome-popup">
-      <p class="ckx-eyebrow">WELCOME TO COURT KINGZ</p>
+      <p class="cks-wp-welcome" data-testid="ck-welcome-graffiti">Welcome to Court Kingz</p>
       <h2 id="cks-wp-title">Finish your setup</h2>
-      <p class="cks-sub">Choose your handle, AI prompt, starting Play Coins bankroll, and bankroll percentage. Play Coins only, no cash value.</p>
+      <p class="cks-sub cks-wp-lead">Choose your handle, AI prompt, starting Play Coins bankroll and bankroll percentage. Play Coins only, no cash value.</p>
+      <p class="cks-wp-step">Step 1 · Put this prompt into your AI</p>
+      <div class="cks-wp-modes" role="group" aria-label="Prompt choice">
+        <div class="cks-wp-pcard ${mode === 'one' ? 'is-on' : ''}"><button type="button" data-wp-mode="one" data-testid="ck-welcome-mode-one">One source</button><button type="button" class="cks-wp-copy" data-act="welcome-copy" data-copy-text="${esc(SINGLE_SOURCE_PROMPT)}" data-testid="ck-welcome-copy-one">Copy</button></div>
+        <div class="cks-wp-pcard ${mode !== 'one' ? 'is-on' : ''}"><button type="button" data-wp-mode="many" data-testid="ck-welcome-mode-many">Several sources <em>(recommended)</em></button><button type="button" class="cks-wp-copy" data-act="welcome-copy" data-copy-text="${esc(MULTI_SOURCE_PROMPT)}" data-testid="ck-welcome-copy-many">Copy</button></div>
+      </div>
+      <textarea rows="2" maxlength="${AI_PROMPT_MAX}" data-wp-prompt data-testid="ck-welcome-prompt" spellcheck="false" aria-label="Your saved AI prompt">${esc(prompt)}</textarea>
+      <p class="cks-wp-step">Step 2 · Set your settings</p>
       <label class="cks-sub">Username
         <input type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(username)}" data-wp-username data-testid="ck-welcome-username" placeholder="3 to 12 letters, numbers or _">
       </label>
-      <label class="cks-sub">AI prompt
-        <textarea rows="6" maxlength="${AI_PROMPT_MAX}" data-wp-prompt data-testid="ck-welcome-prompt" spellcheck="false">${esc(prompt)}</textarea>
-      </label>
-      <p class="cks-sub cks-wp-modenote">This prompt is saved to your account for your AI scout and strategy notes. Edit it before you save.</p>
       <label class="cks-sub">Starting bankroll in Play Coins (${COIN_SETUP_MIN} to ${max.toLocaleString('en-US')})
         <input type="number" min="${COIN_SETUP_MIN}" max="${max}" step="1" value="${coins}" data-wp-coins inputmode="numeric" data-testid="ck-welcome-coins">
       </label>
       <p class="cks-sub">Play Coins only. They have no cash value and cannot be cashed out.</p>
       <p class="cks-sub">Bankroll percentage allocation <strong>(2% recommended)</strong></p>
       <div class="cks-wp-pcts" role="group" aria-label="Bankroll percentage allocation">${UNIT_PCT_CHOICES.map(p => `<button type="button" data-wp-pct="${p}" data-testid="ck-welcome-pct-${p}" class="${p === pct ? 'is-on' : ''}">${p}%</button>`).join('')}</div>
+      <div class="cks-wp-optional"><span>Optional · NBA news alerts prompt</span><button type="button" class="cks-wp-copy" data-act="welcome-copy" data-copy-text="${esc(NEWS_PROMPT)}" data-testid="ck-welcome-copy-news">Copy</button></div>
       <p class="cks-wp-size" data-wp-result data-testid="ck-welcome-result"></p>
       ${error ? `<p class="cks-wp-error" role="alert" data-testid="ck-welcome-error">${esc(error)}</p>` : ''}
-      <button type="button" class="cks-btn cks-wp-btn cks-wp-start" data-act="welcome-save" data-testid="ck-welcome-save">Save &amp; Start</button>
+      <button type="button" class="cks-btn cks-wp-btn cks-wp-start cks-wp-start-small" data-act="welcome-save" data-testid="ck-welcome-save">Save &amp; Start</button>
       <p class="cks-sub cks-wp-foot">You can review these saved values in Profile, Settings, and AI. Play Coins only, no cash value.</p>
     </section>`;
 }
