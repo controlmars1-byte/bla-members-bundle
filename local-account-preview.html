@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>COURT KINGZ · Local account preview</title>
+<style>*{box-sizing:border-box}body{max-width:38rem;margin:2rem auto;padding:1rem;color:#f8f8f8;background:#16181b;font:1rem/1.55 system-ui}fieldset{border:1px solid #888;padding:1rem}label{display:block;margin:.7rem 0}input,select,button{font:inherit;min-height:44px;padding:.4rem}input{display:block;width:100%}button{color:#111;background:#fff;border:0;border-radius:.25rem;margin:.3rem 0}a{color:#99d9ff}small{display:block}section{margin:1.5rem 0}[hidden]{display:none!important}output{display:block;font-weight:600}</style>
+<main><h1>COURT KINGZ account</h1><p>Private preview. No Whop account needed. Your existing Whop sign-in stays separate.</p>
+<section id="entry"><form id="auth"><fieldset><legend>Sign in or create a free account</legend><label>Action <select id="mode"><option value="login">Sign in</option><option value="signup">Create free account</option></select></label>
+<label>Username <input id="handle" autocomplete="username" required pattern="[a-zA-Z0-9_]{3,12}" maxlength="12"></label>
+<label id="nameLabel" hidden>Display name <input id="display" maxlength="40"></label>
+<label>Password <input id="password" type="password" autocomplete="current-password" minlength="12" maxlength="200" required></label>
+<button>Continue</button></fieldset></form></section>
+<section id="account" hidden><h2 id="greeting"></h2><p id="tier"></p><p>Account ID: <code id="accountId"></code></p>
+<p><a href="/nba-props-guides-faq.html">Browse the free NBA guides</a></p>
+<div id="wallet" hidden><p><a href="/dashboard">Open member dashboard</a> · <a href="/profile">Edit profile picture</a></p>
+<p id="balance"></p><form id="coins"><fieldset><legend id="coinTitle"></legend><label>Play Coins <input id="amount" type="number" min="100" step="1" required></label><label id="pctLabel">Unit size <select id="pct"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select>%</label><button id="coinBtn"></button></fieldset></form></div>
+<button id="exit" type="button">Sign out</button></section><output id="status" role="status" aria-live="polite"></output></main>
+<script type="module">
+const el=id=>document.getElementById(id); let who=null,myCoins,locked=false;
+const status=s=>el("status").textContent=s;
+async function api(route,data){const r=await fetch("/api/"+route,{method:data===undefined?"GET":"POST",cache:"no-store",credentials:"same-origin",headers:data===undefined?{}:{"Content-Type":"application/json"},body:data===undefined?undefined:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error||"Request failed"),{status:r.status});return j}
+el("mode").onchange=()=>{const creating=el("mode").value==="signup";el("nameLabel").hidden=!creating;el("display").required=creating;el("password").autocomplete=creating?"new-password":"current-password";};
+async function show(){el("entry").hidden=!!who;el("account").hidden=!who;if(!who)return;el("greeting").textContent=who.name;el("tier").textContent=who.member?"Lifetime member · Play Coins only":"Free account · No Play Coins";el("accountId").textContent=who.id;el("wallet").hidden=!who.member;if(!who.member)return;
+el("coins").hidden=true;myCoins=await api("account/my-coins");const chosen=!!myCoins.chosen;const max=chosen?myCoins.add?.max:myCoins.maxCoins;
+el("balance").textContent=chosen?"Balance: "+myCoins.balance+" Play Coins.":"Choose your starting Play Coins.";el("amount").value="";el("amount").max=String(max||0);
+el("coinTitle").textContent=chosen?"Top up Play Coins":"Starting balance";el("pctLabel").hidden=chosen;el("coinBtn").textContent=chosen?"Add Play Coins":"Save starting balance";
+el("coins").hidden=chosen?(!myCoins.add?.free||!myCoins.add?.can):false;}
+el("auth").onsubmit=async e=>{e.preventDefault();if(locked)return;locked=true;try{who=await api("local-account/"+el("mode").value,{username:el("handle").value,displayName:el("display").value,password:el("password").value});el("password").value="";await show();status("Signed in.");}catch(err){status(err.message)}finally{locked=false}};
+el("coins").onsubmit=async e=>{e.preventDefault();if(locked||!who?.member)return;locked=true;el("coinBtn").disabled=true;try{const coins=Number(el("amount").value);await api(myCoins.chosen?"account/coin-add":"account/welcome-setup",myCoins.chosen?{coins}:{coins,pct:Number(el("pct").value),username:who.username});await show();status("Balance updated.");}catch(err){el("coins").hidden=true;status(err.message+" Refresh to check your balance before trying again.");}finally{locked=false;el("coinBtn").disabled=false}};
+el("exit").onclick=async()=>{try{await api("local-account/logout",{});who=null;await show();status("Signed out.");}catch(err){status(err.message)}};
+try{who=await api("local-account/session");await show()}catch(err){if(err.status!==401)status(err.message)}
+</script></html>

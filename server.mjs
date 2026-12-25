@@ -6896,7 +6896,7 @@ async function signSession(data, secret) {
   const body2 = b64u(enc2.encode(JSON.stringify(data)));
   return body2 + "." + b64u(await hmac(secret, body2));
 }
-async function verifySession(token, secret, nowSec) {
+async function verifySession(token, secret, nowSec, allowLocalFree = false) {
   if (!token || !secret || secret.length < 32) return null;
   const m = /^([A-Za-z0-9_-]{10,4000})\.([A-Za-z0-9_-]{43})$/.exec(token);
   if (!m) return null;
@@ -6907,6 +6907,10 @@ async function verifySession(token, secret, nowSec) {
     if (typeof d.exp !== "number" || d.exp <= nowSec) return null;
     if (typeof d.sid !== "string" || !/^[A-Za-z0-9_-]{16,80}$/.test(d.sid)) return null;
     if (ckRevokedSessions.has(d.sid)) return null;
+    if (ckLocalId(d.sub)) {
+      const row = await ckLocalRecord(d.sub);
+      if (!row || d.roles.length !== 1 || (d.roles[0] === "local-free" ? !allowLocalFree : d.roles[0] !== "member" || !ckLifetime(row))) return null;
+    }
     let stored = ckSessions.get(d.sid);
     if (!stored) {
       const kv = mem.get("session/" + d.sid);
@@ -7624,7 +7628,83 @@ async function handleWhopOAuthPost(req, cfg, nowSec) {
   const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
   return json4(200, { ok: true, user: pub, roles: pub.roles }, setCookie(token, ttl, req));
 }
+// Isolated non-Whop preview. A free cookie never authenticates a member API.
+// Only an offline, verified lifetime grant can receive a normal member cookie.
+const ckLocalId = id => /^user_L[0-9a-f]{24}$/.test(String(id || "").replace(/^ck:/, ""));
+let ckLocalStorePromise;
+async function ckLocalEnabled() {
+  if (process.env.CK_LOCAL_ACCOUNTS !== "staging") return false;
+  return (await import("./local-account-preview.mjs")).previewEnabled(process.env);
+}
+async function ckLocalStore() {
+  if (!await ckLocalEnabled()) throw new Error("disabled");
+  ckLocalStorePromise ??= import("./local-account-preview.mjs").then(m=>m.makeStore({env:process.env,pgQuery:ckDbQuery})).catch(e=>{ckLocalStorePromise=null; throw e;});
+  return ckLocalStorePromise;
+}
+async function ckLocalRecord(id) {
+  try { return ckLocalId(id) && await (await ckLocalStore()).byId(String(id).replace(/^ck:/,"")); }
+  catch { return null; }
+}
+const ckLifetime = r => !!r && Number(r.lifetime) === 1 && !!ckNormEmail(r.verified_email);
+async function ckLocalRoute(req, route, cfg, now) {
+  if (!await ckLocalEnabled()) return json4(404,{error:"Not found"});
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32) return json4(503,{error:"Sign-in is unavailable."});
+  const freeCookie = "ck_local_free";
+  const localSession = async () => {
+    for (const name of [COOKIE2, freeCookie]) {
+      const s = await verifySession(readCookie(req,name),cfg.sessionSecret,now,name===freeCookie);
+      if (s && name === COOKIE2 && !ckLocalId(s.sub)) return null;
+      if (s && ckLocalId(s.sub)) return { s,name };
+    }
+    return null;
+  };
+  if (route === "local-account/session") {
+    if (req.method !== "GET") return json4(405,{error:"GET only"});
+    const signed=await localSession();
+    if (!signed) return json4(401,{error:"Signed out"});
+    return json4(200,{id:signed.s.sub,username:signed.s.username,name:signed.s.name,member:signed.s.roles.includes("member")});
+  }
+  if (req.method !== "POST") return json4(405,{error:"POST only"});
+  if (!sameOrigin(req,cfg)) return json4(403,{error:"Bad origin"});
+  if (route === "local-account/logout") {
+    const signed=await localSession();
+    if (signed) await ckDropSession(signed.s.sid);
+    return json4(200,{ok:true},signed ? clearCookie(req).replace(COOKIE2+"=",signed.name+"=") : undefined);
+  }
+  if (!["local-account/signup","local-account/login"].includes(route)) return json4(404,{error:"Not found"});
+  if (await verifySession(readCookie(req,COOKIE2),cfg.sessionSecret,now)) return json4(409,{error:"Use a separate browser profile to keep your current member session untouched."});
+  if ((req.headers.get("content-type")||"").split(";")[0]!=="application/json") return json4(415,{error:"JSON required"});
+  const ip="local-account:"+clientKey(req);
+  if (limited(ip,now)) return json4(429,{error:"Try again later."});
+  const b=await req.json().catch(()=>null);
+  const key=ckNormUsername(b?.username).toLowerCase(), pass=b?.password;
+  if (!key || key.length>12 || typeof pass!=="string" || pass.length<12 || pass.length>200) return json4(400,{error:"Use a 3–12 character handle and a password of 12–200 characters."});
+  let store;
+  try { store=await ckLocalStore(); } catch { return json4(503,{error:"Isolated account store unavailable."}); }
+  if (route==="local-account/signup") {
+    fail2(ip,now);
+    const name=ckNormDisplay(b.displayName);
+    if (!name || ["admin","administrator","whop","owner","support","staff","system","tiffany","tiffany_ai","marscontrol","moderator"].includes(key)) return json4(400,{error:"Choose another display name or handle."});
+    const id="user_L"+blaRand(12).toString("hex");
+    const inserted=await store.create(id,key,name,await ckHashPassword(pass));
+    if (!inserted) return json4(409,{error:"Choose another handle."});
+  }
+  const r=await store.byKey(key);
+  const ok=await ckVerifyScrypt(pass,r?.password_hash||"scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+  if (!r || !ok) { fail2(ip,now); return json4(401,{error:"Incorrect username or password."}); }
+  const member=ckLifetime(r);
+  const data={sub:r.id,username:r.handle_key,name:r.display_name,email:member?ckNormEmail(r.verified_email):null,roles:[member?"member":"local-free"]};
+  if(member) {
+    const p=await kv().get(K.profile(CK_ACCOUNT_PREFIX+r.id))||{};
+    if(!p.displayName) await kv().set(K.profile(CK_ACCOUNT_PREFIX+r.id),{...p,displayName:r.display_name,username:r.handle_key,profileSetupComplete:true});
+  }
+  const ttl=cfg.sessionTtlSec??DEFAULT_TTL, token=await ckIssueSession(data,cfg.sessionSecret,ttl,now);
+  const cookie=setCookie(token,ttl,req).replace(COOKIE2+"=",(member?COOKIE2:freeCookie)+"=");
+  return json4(route.endsWith("signup")?201:200,{id:r.id,username:r.handle_key,name:r.display_name,member},cookie);
+}
+
 async function authRoute(req, route, cfg, f, nowSec) {
+  if (route.startsWith("local-account/")) return ckLocalRoute(req,route,cfg,nowSec);
   if (route === "session") {
     const s2 = await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec);
     if (!s2) return json4(401, { error: "signed out" });
@@ -7871,6 +7951,7 @@ async function ckWhopApiEmailHasAccess(email) {
   return false;
 }
 async function ckHasPaidMembership(user) {
+  if (ckLocalId(user?.id)) return ckLifetime(await ckLocalRecord(user.id));
   if (!ckMembershipGateOn()) return true;
   if (ckApprovedAccount(user)) return true;
   const email = ckNormEmail(user && user.email);
@@ -7911,6 +7992,7 @@ async function ckIsYearlyMember(user) {
   return false;
 }
 async function ckMaxStartCoins(user) {
+  if (ckLocalId(user?.id)) return CK_START_COINS_MONTHLY;
   return isAdmin(user) || await ckIsYearlyMember(user) ? CK_START_COINS_YEARLY : CK_START_COINS_MONTHLY;
 }
 // Paid Coins: two separate one-off purchases, each OFF until its own switch and Whop plan are both set in Render.
@@ -7959,6 +8041,7 @@ async function ckCoinOffers(kv2, user, balance, inPlay) {
 }
 async function ckCoinTopup(kv2, user, now, b, kind = "again") {
   const add = kind === "add", free = add && ckFreeAdd();
+  if (ckLocalId(user.id) && !free) return deny(403, "Local test membership supports free Play Coins only.");
   if (!free && !ckTopupOn(kind)) return deny(409, add ? "Adding to your bankroll isn't available yet." : "Opting in again isn't available yet.");
   const coins = Number(b && b.coins);
   if (!Number.isInteger(coins) || coins < 100 || !add && coins > CK_TOPUP_MAX_COINS) return deny(400, add ? "Choose 100 play Coins or more." : "Choose 100 to 10,000 play Coins.");
@@ -7973,7 +8056,9 @@ async function ckCoinTopup(kv2, user, now, b, kind = "again") {
       const open = (await kv2.get(BK.open) || []).some((row) => row.uid === user.id) || me.entries.some((e) => e.result === "PENDING");
       const balance = acct ? bltTok(acct.balanceC) : sizingView(me).bankroll;
       if (add) {
-        const inPlay = bltTok((await kv2.get(BK.slips(user.id)) || []).filter((x) => x.status === "open").reduce((n, x) => n + x.stakeC, 0)) + ladder;
+        const localRun = ckLocalId(user.id) ? await kv2.get(ckGameKey(user.id)) : null;
+        const localEntry = localRun?.paid && !localRun.finished ? Number(localRun.startCoins) || 0 : 0;
+        const inPlay = bltTok((await kv2.get(BK.slips(user.id)) || []).filter((x) => x.status === "open").reduce((n, x) => n + x.stakeC, 0)) + ladder + localEntry;
         if (!free && balance + inPlay < CK_TOPUP_BELOW_COINS) return deny(409, "You have no Coins left, so opt in again instead.");
         const room = Math.max(0, Math.floor(top - balance - inPlay));
         if (coins > room) return deny(409, room >= 100 ? `You can add up to ${room.toLocaleString("en-US")} play Coins right now.` : `Your plan's limit is ${top.toLocaleString("en-US")} play Coins, so you can't add more right now.`);
@@ -8270,6 +8355,12 @@ async function servePublicPage(req, res, head) {
   if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard" + u.search);
     return serveStatic("/home.html", req, res, head);
+  }
+  if (clean === "/local-account") {
+    if (!await ckLocalEnabled()) { res.writeHead(404,SEC); return res.end(); }
+    const html=await readFile(path.join(path.dirname(fileURLToPath(import.meta.url)),"local-account-preview.html"));
+    res.writeHead(200,{...SEC,"content-type":"text/html; charset=utf-8","cache-control":"no-store"});
+    return res.end(head?undefined:html);
   }
   if (clean === "/login") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
