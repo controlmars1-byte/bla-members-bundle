@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
-import { randomBytes } from "node:crypto";
+import { pbkdf2Sync, randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 import { findOwner, isOwnerEmail, isTopGunAccount, keepAccount, OWNER_DISPLAY, OWNER_PASSWORD_HASH } from "../account-retire.mjs";
 import { ckOfficialLadderView } from "../site/ladder-official.mjs";
@@ -194,6 +194,25 @@ test("purge does not run when the owner email is missing", async (t) => {
     assert.equal(again.status, 200);
   });
   assert.match(log, /owner email not found/);
+});
+
+test("CI-style startup keeps seeded test members when the owner email is absent", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "ck-owner-ci-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const secret = randomBytes(40).toString("hex");
+  const salt = randomBytes(16);
+  const hash = "pbkdf2-sha256$100000$" + salt.toString("base64url") + "$" + pbkdf2Sync(SIGNUP_PW, salt, 100000, 32, "sha256").toString("base64url");
+  await withServer(dir, {
+    SESSION_SECRET: secret,
+    env: { NODE_ENV: "", TEST_MEMBER_USER: "tracker-a@example.com", TEST_MEMBER_PASSWORD_HASH: hash, TEST_MEMBER_USER_2: "tracker-b@example.com", TEST_MEMBER_PASSWORD_HASH_2: hash },
+  }, async ({ api, origin }) => {
+    const a = await fetch(origin + "/api/auth/test-login", { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ username: "tracker-a@example.com", password: SIGNUP_PW }) });
+    const b = await fetch(origin + "/api/auth/test-login", { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ username: "tracker-b@example.com", password: SIGNUP_PW }) });
+    assert.equal(a.status, 200);
+    assert.equal(b.status, 200);
+    const owner = await api("", "/api/auth/login", "POST", { login: OWNER_EMAIL, password: OWNER_TEMP });
+    assert.notEqual(owner.status, 200);
+  });
 });
 
 test("live startup creates the owner admin when that email is missing", async (t) => {

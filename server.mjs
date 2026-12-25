@@ -6746,7 +6746,8 @@ async function ckPurgeAccountsExceptOwner() {
   ckRetire ??= retire;
   let owner = retire.findOwner(ckUsers.values());
   if (!owner) {
-    if (process.env.NODE_ENV === "test") {
+    const live = process.env.NODE_ENV === "production" || !!process.env.DATABASE_URL || (blaFileOn && (process.env.BLA_DATA_DIR || "/var/data") === "/var/data");
+    if (!live) {
       console.warn("[accounts] owner purge skipped: owner email not found");
       return;
     }
