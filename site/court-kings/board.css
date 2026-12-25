@@ -8432,3 +8432,24 @@ html body .cks-root .cks-elite-solo > .cks-drawer.cks-elite-solo-details { displ
   .cks-wp.cks-wp-setup.is-sheet,.cks-wp.cks-wp-setup.is-modal{width:calc(100vw - 20px);padding:14px 12px calc(14px + env(safe-area-inset-bottom))}
   .cks-wp-setup h2{font-size:1.28rem}
 }
+
+/* Welcome popup: two steps, graffiti headings, small centred Save & Start. */
+.cks-wp-welcome{font-family:"CK Street",Impact,sans-serif;font-size:1.05rem;letter-spacing:.12em;text-transform:uppercase;color:#ff5a5a;text-shadow:2px 2px 0 rgba(0,0,0,.6);margin:0 0 2px;text-align:center}
+.cks-wp-setup h2{font-family:"CK Street",Impact,sans-serif;font-size:1.9rem;letter-spacing:.05em;text-transform:uppercase;text-align:center;color:#fff;text-shadow:3px 3px 0 rgba(255,64,64,.75),0 0 18px rgba(57,255,140,.35);margin:.05em 0 .3em}
+.cks-wp-step{font-family:"CK Street",Impact,sans-serif;font-size:.95rem;letter-spacing:.06em;text-transform:uppercase;color:#9dffc9;margin:10px 0 4px}
+.cks-wp-setup .cks-wp-modes{display:flex;gap:6px;margin:4px 0}
+.cks-wp-setup .cks-wp-modes button{flex:1;min-height:40px;border-radius:10px;border:1px dashed rgba(167,243,208,.55);background:rgba(3,10,8,.55);color:#f8fafc;font-weight:800;font-size:.8rem}
+.cks-wp-setup .cks-wp-modes button em{font-style:normal;font-weight:600;opacity:.85}
+.cks-wp-setup .cks-wp-modes button.is-on{background:rgba(57,255,140,.85);color:#04170e;border-style:solid}
+.cks-wp-setup textarea{min-height:5.2rem}
+.cks-wp-setup .cks-wp-start{display:block;width:auto;min-width:150px;margin:12px auto 4px;padding:8px 22px;min-height:40px;font-size:1.05rem;transform:rotate(-1deg)}
+
+.cks-wp-setup .cks-wp-modes{align-items:stretch}
+.cks-wp-pcard{flex:1;display:flex;gap:4px;align-items:center;border:1px dashed rgba(167,243,208,.55);border-radius:10px;padding:3px;background:rgba(3,10,8,.55)}
+.cks-wp-pcard.is-on{border-style:solid;background:rgba(57,255,140,.2)}
+.cks-wp-setup .cks-wp-pcard button[data-wp-mode]{flex:1;min-height:34px;border:0;background:none;color:#f8fafc;font-size:.72rem;line-height:1.15;text-align:left;padding:2px 4px}
+.cks-wp-setup .cks-wp-pcard.is-on button[data-wp-mode]{color:#9dffc9}
+.cks-wp-setup .cks-wp-pcard .cks-wp-copy{width:auto;margin:0;min-height:30px;padding:0 8px;font-size:.72rem}
+.cks-wp-setup textarea{min-height:2.6rem;font-size:.7rem}
+.cks-wp-optional{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 0;font-size:.74rem;color:#e2e8f0}
+.cks-wp-optional .cks-wp-copy{width:auto;margin:0;min-height:28px;padding:0 10px;font-size:.72rem}
