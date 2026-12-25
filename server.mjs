@@ -7524,7 +7524,7 @@ async function ckNewTierFor(id) {
   try {
     const {lookupTier}=await import("./whop-four-tiers.mjs");
     return await lookupTier({userId:id,
-      fetchPage:({business,tier,after})=>ckWhopFetch("/memberships?"+new URLSearchParams({account_id:business,plan_id:tier.planId,first:"100",...(after?{after}:{}),user_id:id})),
+      fetchPage:({business,tier,after})=>ckWhopFetch("/memberships?"+new URLSearchParams({account_id:business,variant_id:tier.planId,product_id:tier.productId,first:"100",...(after?{after}:{}),user_id:id})),
       fetchAccess:(user,product)=>ckWhopFetch("/users/"+encodeURIComponent(user)+"/access/"+encodeURIComponent(product))});
   } catch { return null; }
 }
@@ -7910,7 +7910,7 @@ async function ckWhopFetch(path) {
   const key = String(process.env.WHOP_API_KEY || "").trim();
   if (!key) return null;
   const res = await fetch("https://api.whop.com/api/v1" + path, {
-    headers: { Authorization: "Bearer " + key, Accept: "application/json" }
+    headers: { Authorization: "Bearer " + key, Accept: "application/json", ...(ckFourTiers()?{"Api-Version-Date":"2026-12-23"}:{}) }
   });
   if (!res.ok) return null;
   return res.json().catch(() => null);
