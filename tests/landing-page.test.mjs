@@ -125,19 +125,20 @@ function assertLanding(html,held=false) {
   assert.doesNotMatch(html, /\$549/);
 }
 
-test("the full page with sign-in and plans is served at /signup, and /sign-in is the short street page", async () => {
+test("the moved home page with plans is served at /signup, and /sign-in is the short street page", async () => {
   const s = await startServer();
   try {
     for (const path of ["/signup"]) {
       const res = await fetch(s.origin + path);
       const html = await res.text();
       assert.equal(res.status, 200, path);
-      assertLanding(html,true);
-      assert.match(html, /foundations\/accounts\.js/);
-      assert.match(html, /id="account"/);
-      assert.match(html, /Choose Your Control Mode/);
-      assert.match(html, /AI Control/);
-      assert.match(html, /Professional Mode \(Your Own Control\)/);
+      assert.match(html, /data-testid="home-join-cta"/, path);
+      assert.match(html, /KNOW THE GAME/);
+      assert.match(html, /id="membership"/);
+      assert.match(html, /30 Day Free Ladder Trial/);
+      assert.match(html, /Start free, no card/);
+      assert.match(html, /href="\/join"/);
+      assert.match(html, /href="\/sign-in"/);
     }
 
     const legacy = await fetch(s.origin + "/login", { redirect: "manual" });
@@ -154,9 +155,9 @@ test("the full page with sign-in and plans is served at /signup, and /sign-in is
     const signup = await fetch(s.origin + "/signup", { redirect: "manual" });
     const signupHtml = await signup.text();
     assert.equal(signup.status, 200);
-    assert.match(signupHtml, /foundations\/accounts\.js/);
-    assert.match(signupHtml, /id="account"/);
+    assert.match(signupHtml, /data-testid="home-join-cta"/);
     assert.match(signupHtml, /id="membership"/);
+    assert.match(signupHtml, /Pay on Whop/);
 
     const dash = await fetch(s.origin + "/dashboard", { redirect: "manual" });
     assert.equal(dash.status, 302);
@@ -181,26 +182,32 @@ test("the full page with sign-in and plans is served at /signup, and /sign-in is
   }
 });
 
-test("guests get the short home page at /, with search tags, plans and sign-in", async () => {
+test("guests get the red and black landing page at /, with search tags, plans and sign-in", async () => {
   const s = await startServer();
   try {
     for (const path of ["/", "/home", "/landing"]) {
       const res = await fetch(s.origin + path);
       const html = await res.text();
       assert.equal(res.status, 200, path);
-      assert.match(html, /data-testid="home-join-cta"/, path);
-      assert.match(html, /href="\/signup" class="ck-cta-primary"/);
-      assert.match(html, /href="\/signup"[^>]*data-testid="home-all-plans"/);assert.doesNotMatch(html,/href="\/stats\/free"/);
+      assert.match(html, /data-testid="landing-main-cta"/, path);
+      assert.match(html, /href="\/signup"[^>]*data-testid="landing-main-cta"/);
+      assert.match(html, /href="\/join"[^>]*data-testid="landing-free-cta"/);
       assert.match(html, /href="\/sign-in"/);
       assert.match(html, /<title>NBA Player Prop Stats/);
       assert.match(html, /<link rel="canonical" href="https:\/\/court-kingz\.com\/"/);
       assert.match(html, /google-site-verification/);
       assert.equal((html.match(/id=GTM-TBKPG534/g) || []).length, 1);
-      assert.doesNotMatch(html, /noindex|landing-preview|coins into dollars/i);
-      assert.match(html, /up to 10,000 on monthly/);
-      assert.match(html, /no cash value/);
-      for (const [, url] of html.matchAll(/(?:src|href)="(\/(?:art|brand|icons)\/[^"]+|\/home\.css|\/nba-props-guides-faq\.html)"/g)) assert.equal((await fetch(s.origin + url)).status, 200, url);
+      assert.doesNotMatch(html, /noindex|landing-preview|coins into dollars|guaranteed|sure win|proven/i);
+      assert.match(html, /Play Coins only/);
+      assert.match(html, /ck-signup-hero-redblack-16x9\.webp/);
+      for (const [, url] of html.matchAll(/(?:src|href)="(\/assets\/landing-redblack\/[^"]+|\/redblack-landing\.(?:css|js)|\/nba-props-guides-faq\.html)"/g)) assert.equal((await fetch(s.origin + url)).status, 200, url);
     }
+    const moved = await (await fetch(s.origin + "/signup")).text();
+    assert.match(moved, /data-testid="home-join-cta"/);
+    assert.match(moved, /See All Plans/);
+    assert.match(moved, /Start free, no card/);
+    assert.match(moved, /href="\/join"/);
+    assert.doesNotMatch(moved, /href="\/stats\/free"/);
   } finally {
     await s.stop();
   }
@@ -224,7 +231,7 @@ test("authenticated members bypass the guest page while invalid sessions do not"
       assert.equal(home.headers.get("cache-control"), "no-store");
     }
     const invalid = await fetch(s.origin + "/", { headers: { cookie: "bl_session=expired.invalid" } });
-    assert.match(await invalid.text(), /data-testid="home-join-cta"/);
+    assert.match(await invalid.text(), /data-testid="landing-main-cta"/);
 
     const dash = await fetch(s.origin + "/dashboard", { headers: { cookie } });
     const dashHtml = await dash.text();

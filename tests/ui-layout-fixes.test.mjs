@@ -250,8 +250,8 @@ test("dashboard challenge hashes open the Gemini 3D ladder Challenge Center", as
     assert.equal(dashGuest.headers.get("location"), "/sign-in");
     const landing = await (await fetch(s.origin + "/signup")).text();
     assert.doesNotMatch(landing, /title="Click or hover to bounce the 3D basketball!"/);
-    assert.match(landing, /id="hero-canvas"/);
-    assert.match(landing, /\/gemini\/ck-nav\.js/);
+    assert.match(landing, /data-testid="home-join-cta"/);
+    assert.match(landing, /id="membership"/);
 
     const dash = readFileSync(join(ROOT, "site/index.html"), "utf8");
     assert.match(dash, /\/challenge-center/);

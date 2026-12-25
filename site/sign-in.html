@@ -47,6 +47,7 @@
           <label class="si-stay" for="si-stay"><input id="si-stay" name="stay" type="checkbox" value="1" checked /> Stay signed in</label>
           <button class="si-submit" type="submit">Sign in</button>
         </form>
+        <p class="si-forgot"><a href="/forgot-password" data-testid="forgot-password">Forgot password?</a></p>
         <p class="si-or"><span>or continue with</span></p>
         <div class="si-alts" data-testid="whop-methods">
           <a href="/auth/whop" aria-label="Sign in with Google"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.7h5.2c-.2 1.2-1.5 3.6-5.2 3.6-3.1 0-5.7-2.6-5.7-5.7S8.9 6.1 12 6.1c1.8 0 3 .7 3.7 1.4l2.5-2.4C16.7 3.7 14.6 2.8 12 2.8 6.9 2.8 2.8 6.9 2.8 12S6.9 21.2 12 21.2c5.3 0 8.8-3.7 8.8-9 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#34A853" d="M3.9 7.4 6.8 9.5C7.6 7.5 9.6 6.1 12 6.1c1.8 0 3 .7 3.7 1.4l2.5-2.4C16.7 3.7 14.6 2.8 12 2.8 8.3 2.8 5.1 4.9 3.9 7.4z"/><path fill="#4A90E2" d="M12 21.2c2.5 0 4.6-.8 6.1-2.3l-3.1-2.4c-.8.6-1.9 1-3 1-2.3 0-4.3-1.6-5-3.7l-3 2.3C5.1 19.1 8.3 21.2 12 21.2z"/><path fill="#FBBC05" d="M7 13.8c-.2-.6-.3-1.2-.3-1.8s.1-1.2.3-1.8L3.9 7.4C3.3 8.8 2.8 10.3 2.8 12s.5 3.2 1.1 4.6L7 13.8z"/></svg>Google</a>
@@ -66,7 +67,7 @@
         membership: "We couldn't find a paid membership for that Whop account. Sign in with the account you paid with, or see the plans below.",
         whop: "Whop sign-in didn't finish. Please try again.",
         login: "That email, username or password did not match. Please try again."
-      }[q.get("reason")] || (q.has("receipt_id") ? "Thanks for joining. Sign in with the same Whop account you used at checkout." : "");
+      }[q.get("reason")] || (q.get("reset") === "ok" ? "Your password was updated. Sign in with your new password." : "") || (q.has("receipt_id") ? "Thanks for joining. Sign in with the same Whop account you used at checkout." : "");
       if (text) { box.textContent = text; box.hidden = false; }
     })();
   </script>

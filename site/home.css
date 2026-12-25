@@ -497,6 +497,57 @@ a {
   color: var(--ck-accent);
 }
 
+.ck-plans {
+  margin: 12px 0 36px;
+  padding: 22px 18px;
+  border: 1px solid var(--ck-border);
+  border-radius: var(--ck-radius);
+  background: var(--ck-surface);
+}
+.ck-plans h2 {
+  margin: 0 0 8px;
+  font-family: Oswald, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ck-plans > p {
+  margin: 0 0 16px;
+  color: var(--ck-muted);
+}
+.ck-plan-grid {
+  display: grid;
+  gap: 12px;
+}
+.ck-plan-card {
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--ck-border);
+  background: var(--ck-surface-elevated);
+  text-align: center;
+}
+.ck-plan-name {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ck-accent);
+}
+.ck-plan-price {
+  margin-top: 6px;
+  font-size: 28px;
+  font-weight: 800;
+}
+.ck-plan-card p {
+  color: var(--ck-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ck-plan-card .ck-cta-primary {
+  display: inline-flex;
+  margin-top: 8px;
+}
+.ck-plan-alt a { color: var(--ck-muted); }
+
 /* Tablet & Desktop */
 @media (min-width: 720px) {
   .ck-topbar {
@@ -513,6 +564,10 @@ a {
 
   .ck-cta-stack {
     margin-top: 26px;
+  }
+
+  .ck-plan-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .ck-feature-grid {
