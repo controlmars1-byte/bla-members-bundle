@@ -7029,26 +7029,32 @@ function sameOrigin(req, cfg) {
 // Bot check for the free month. Made here, no outside service and no keys: a small sum whose answer is sealed in a
 // signed ticket that runs out in 10 minutes and works once per answer.
 var ckChallengeUsed = new Map();
-function ckChallengeSeal(a, b, exp, secret) {
-  return blaHmac("sha256", secret).update("signup-challenge." + a + "." + b + "." + exp).digest("base64url");
+function ckChallengeSeal(a, b, exp, secret, nonce = "") {
+  return blaHmac("sha256", secret).update("signup-challenge." + a + "." + b + "." + exp + (nonce ? "." + nonce : "")).digest("base64url");
 }
 async function handleSignupChallenge(req, cfg, nowSec) {
   if (req.method !== "GET") return json4(405, { error: "GET only" });
   if (!cfg.sessionSecret || cfg.sessionSecret.length < 32) return json4(503, { error: "Sign-in is not configured." });
   const a = blaRandInt(3, 10), b = blaRandInt(3, 10), exp = nowSec + 600;
-  return json4(200, { question: `What is ${a} + ${b}?`, ticket: `${a}.${b}.${exp}.${ckChallengeSeal(a, b, exp, cfg.sessionSecret)}` });
+  // Same-second challenges can share a+b. A nonce keeps each ticket unique so one used answer cannot reject another.
+  const nonce = blaRand(8).toString("hex");
+  return json4(200, { question: `What is ${a} + ${b}?`, ticket: `${a}.${b}.${exp}.${nonce}.${ckChallengeSeal(a, b, exp, cfg.sessionSecret, nonce)}` });
 }
 function ckChallengeOk(b, cfg, nowSec) {
   const parts = String(b && b.challengeTicket || "").split(".");
-  if (parts.length !== 4) return false;
-  const [a, c, exp, seal] = parts;
+  if (parts.length !== 4 && parts.length !== 5) return false;
+  const a = parts[0], c = parts[1], exp = parts[2];
+  const nonce = parts.length === 5 ? parts[3] : "";
+  const seal = parts.length === 5 ? parts[4] : parts[3];
   if (!(Number(exp) > nowSec) || !/^\d+$/.test(a) || !/^\d+$/.test(c)) return false;
-  const want = ckChallengeSeal(a, c, exp, cfg.sessionSecret);
+  if (nonce && !/^[0-9a-f]{16}$/.test(nonce)) return false;
+  const want = ckChallengeSeal(a, c, exp, cfg.sessionSecret, nonce);
   if (seal.length !== want.length || !timingSafeEqual(Buffer.from(seal), Buffer.from(want))) return false;
   if (Number(String(b.challengeAnswer || "").trim()) !== Number(a) + Number(c)) return false;
   for (const [k, e] of ckChallengeUsed) if (e < nowSec) ckChallengeUsed.delete(k);
-  if (ckChallengeUsed.has(seal)) return false;
-  ckChallengeUsed.set(seal, Number(exp));
+  const usedKey = nonce ? seal + "." + nonce : seal;
+  if (ckChallengeUsed.has(usedKey)) return false;
+  ckChallengeUsed.set(usedKey, Number(exp));
   return true;
 }
 async function handleSignup(req, cfg, nowSec) {

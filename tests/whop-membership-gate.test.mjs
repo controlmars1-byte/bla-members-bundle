@@ -375,6 +375,12 @@ test("free month needs the bot check: no answer or a wrong answer is refused, th
     assert.match(ok.headers.getSetCookie().join(";"), /Max-Age=43200/, "unticked stay-signed-in = 12 hours");
     const again = await post({ ...base, email: "bot.check2@example.com", challengeTicket: c3.ticket, challengeAnswer: String(c3.sum) });
     assert.equal(again.status, 400, "a ticket can't be used twice");
+    const tickets = [];
+    for (let i = 0; i < 24; i++) tickets.push((await ask()).ticket);
+    assert.equal(new Set(tickets).size, tickets.length, "each bot-check ticket is unique, even in the same second");
+    const fresh = await ask();
+    const second = await post({ email: "bot.check3@example.com", displayName: "Bot Three", password: "correct-horse", challengeTicket: fresh.ticket, challengeAnswer: String(fresh.sum) });
+    assert.equal(second.status, 201, await second.clone().text());
   } finally {
     await s.stop();
   }
