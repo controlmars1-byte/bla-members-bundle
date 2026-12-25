@@ -16,8 +16,8 @@ test('Queen = every Elite Over with a real alt quote, in any market, same row ob
   const before=structuredClone(rs);
   const picks=queenPicks(rs,opts); assert.deepEqual(picks,rs); assert.deepEqual(rs,before);
   assert.strictEqual(picks[0],rs[0]); assert.strictEqual(picks[0].queenAltLine,rs[0].queenAltLine);
-  assert.match(queenResearchLabel(rs[0]),/Queen Alt Line \(~30\.8% less\): Over 13\.5 · -400 \(1\.25\) · DraftKings/);
-  assert.match(queenResearchLabel(rs[0],'Alt Line'),/>Alt Line \(~30\.8% less\): Over 13\.5/);
+  assert.match(queenResearchLabel(rs[0]),/Queen Alt Line: Over 13\.5 · -400 \(1\.25\) · DraftKings/);
+  assert.match(queenResearchLabel(rs[0],'Alt Line'),/>Alt Line: Over 13\.5/);
 });
 test('the old Queen-only games, minutes and green pace gates no longer matter',()=>{
   for(const change of [{nbaStats:{nbaPlayerId:1,seasonMpg:12,gp:3}},
@@ -75,7 +75,7 @@ test('Pro alt row: L5 and L10 at the exact alternate line; pushes, voids and mis
   assert.equal(exactLineHitRate(logs,19.5,'over',10).hits,1,'the regular line gives a different answer, so it is never reused');
   for(const few of [[],null,g(20,21),g('void','void','void',20,20)])assert.equal(exactLineHitRate(few,13.5,'over',5).pct,null);
   const html=proAltRowHtml(row(),logs);
-  assert.match(html,/Alt Line \(~30\.8% less\): Over 13\.5 · /);assert.match(html,/>L5 – 67%</);assert.match(html,/>L10 – 71%</);
+  assert.match(html,/Alt Line: Over 13\.5 · /);assert.match(html,/>L5 – 67%</);assert.match(html,/>L10 – 71%</);
   assert.doesNotMatch(html,/DraftKings|1\.25|-400|\$/,'the book is in the breakdown and the price is beside the regular one');
   assert.match(proAltRowHtml(row(),g(20,21)),/>L5 – —<.*not enough decided games/);
   assert.equal(proAltRowHtml(row('pts',{queenAltLine:null}),logs),'');
