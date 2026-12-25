@@ -31,7 +31,7 @@ test("the whole NFT deck is hidden and empty without changing level-nine catalog
 test("there is no NFT promotion in visible public/signup/Settings copy", () => {
   const publicMarkup = read("site/landing.html").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
   for (const html of [publicMarkup, read("site/foundations/accounts.js"), read("site/foundations/settings.js")]) assert.doesNotMatch(html, /\bNFTs?\b/i);
-  assert.match(publicMarkup, /Minimum \$1\.50 odds every level/);
+  assert.match(publicMarkup, /Minimum \$1\.35 odds every level/);
   assert.match(publicMarkup, /Rollover Pot/);
   assert.match(read("site/foundations/settings.js"), /Late joiners follow only/);
 });

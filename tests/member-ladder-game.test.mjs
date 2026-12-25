@@ -16,7 +16,7 @@ const games=[{away:'BOS',home:'LAL',gameId:'0022601234',status:1,tipUTC:tip}];
 const base={level:1,stake:100,startCoins:100}, props=[0,1].map(i=>({id:'p'+i,coinEligible:true,away:'BOS',home:'LAL',player:'Player '+i,market:'PTS',side:'over',line:12.5,tipISO:tip,decimalOdds:i?1.2:1.6}));
 const lock=(r=base,ids=['p0'],p=props,n=now,share=true)=>lockPick(r,ids,p,games,n,x=>x,share);
 const box={gameId:games[0].gameId,gameStatus:3,homeTeam:{players:props.map(p=>({name:p.player,played:'1',statistics:{points:14}}))}};
-test('one or two distinct eligible legs, at least 1.50, locked before confirmed tip',()=>{
+test('one or two distinct eligible legs, at least 1.35, locked before confirmed tip',()=>{
   assert.equal(lock().pick.odds,1.6);assert.equal(lock(base,['p0','p1']).pick.odds,1.92);
   for(const x of [[],['p1'],['p0','p0'],['p0','p1','p2'],['absent']])assert.throws(()=>lock(base,x));
   assert.throws(()=>lock(base,['p0'],[{...props[0],coinEligible:false}]));

@@ -6,7 +6,7 @@ import { CK_NFT_LEVEL1_ONLY_NOTE, ckLevelCardSummary, ckLevelCardsFor, ckNftPriz
 
 export { CK_NFT_LEVEL1_ONLY_NOTE, ckLevelCardSummary, ckLevelCardsFor, ckNftPrizeEligible };
 
-export const CK_MIN_LADDER_ODDS = 1.5;
+export const CK_MIN_LADDER_ODDS = 1.35;
 
 export const CK_LADDER_TIERS = [
   { level: 1, name: "Rookie", mult: 1.2 },
