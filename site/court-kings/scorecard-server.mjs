@@ -12,6 +12,8 @@ import { evaluatePreTipSignalSets } from './scorecard-signals.mjs';
 
 const SCORECARD_KEY_PREFIX = 'court-kings/scorecard/v1/';
 const SCORECARD_INDEX_KEY = 'court-kings/scorecard/v1/index';
+// Fresh start, owner request 25 Dec 2026: days before this are archived (kept in storage and still openable by date, just not listed).
+export const SCORECARD_FRESH_START = '2026-12-25';
 const FINAL_BOX_CACHE = new Map();
 const FINAL_BOX_TTL_MS = 3 * 60 * 1000;
 
@@ -263,8 +265,10 @@ export async function syncPregameScorecardToKv({ kv, slate, statsData = null, no
     }
   }
 
-  const sortedDates = [...datesSet].sort().slice(-21);
-  await kv.set(SCORECARD_INDEX_KEY, { dates: sortedDates, updatedAt: new Date(nowMs).toISOString() });
+  const all = [...datesSet].sort();
+  const archived = [...new Set([...(Array.isArray(rawIndex?.archived) ? rawIndex.archived : []), ...all.filter(d => d < SCORECARD_FRESH_START)])].sort();
+  const sortedDates = all.filter(d => d >= SCORECARD_FRESH_START).slice(-21);
+  await kv.set(SCORECARD_INDEX_KEY, { dates: sortedDates, archived, updatedAt: new Date(nowMs).toISOString() });
   return latestDoc;
 }
 
@@ -300,7 +304,8 @@ export async function getGradedScorecardFromKv({
   }
 
   const rawIndex = await kv.get(SCORECARD_INDEX_KEY);
-  const availableDates = Array.isArray(rawIndex?.dates) ? [...rawIndex.dates].sort().reverse() : [];
+  const availableDates = Array.isArray(rawIndex?.dates) ? rawIndex.dates.filter(d => d >= SCORECARD_FRESH_START).sort().reverse() : [];
+  const archivedDates = [...new Set([...(Array.isArray(rawIndex?.archived) ? rawIndex.archived : []), ...(Array.isArray(rawIndex?.dates) ? rawIndex.dates.filter(d => d < SCORECARD_FRESH_START) : [])])].sort().reverse();
   const todayEt = formatEtSlateDate(nowMs);
   if (!availableDates.includes(todayEt)) availableDates.unshift(todayEt);
 
@@ -340,6 +345,7 @@ export async function getGradedScorecardFromKv({
     ok: true,
     slateDate: targetDate,
     availableDates: [...new Set(availableDates)],
+    archivedDates,
     ...graded,
   };
 }
