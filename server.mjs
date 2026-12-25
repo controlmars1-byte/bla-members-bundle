@@ -3995,6 +3995,7 @@ function ckStartCoinsOf(value) {
   return n === 50 || n === 100 || n === 150 || n === 200 ? n : 0; // 150 only for runs that started before 25 Dec 2026
 }
 var CK_MIN_LADDER_ODDS = 1.35;
+var CK_MIN_PARLAY_ODDS = 1.27; // 2-leg parlays only; singles stay at CK_MIN_LADDER_ODDS
 function ckCombinedOdds(legs, fallback) {
   const published = Number(fallback);
   if (Number.isFinite(published) && published > 1) return Math.round(published * 100) / 100;
@@ -4002,7 +4003,11 @@ function ckCombinedOdds(legs, fallback) {
   if (!prices.length || (Array.isArray(legs) && prices.length !== legs.length)) return null;
   return Math.round(prices.reduce((prod, n) => prod * n, 1) * 100) / 100;
 }
-function ckMinLadderOddsError(odds) {
+function ckMinLadderOddsError(odds, legCount) {
+  if (Number(legCount) === 2) {
+    if (!(Number(odds) >= CK_MIN_PARLAY_ODDS)) return "Ladder Challenge 2-leg parlays need minimum combined odds of $1.27.";
+    return null;
+  }
   if (!(Number(odds) >= CK_MIN_LADDER_ODDS)) return "Ladder Challenge bets need minimum combined odds of $1.35.";
   return null;
 }
@@ -4814,7 +4819,7 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
       const odds = Number(b.odds);
       const publishedOdds = Number.isFinite(odds) && odds > 1 ? odds : null;
       if (result === "WON" || result === "LOST") {
-        const oddsError = ckMinLadderOddsError(publishedOdds);
+        const oddsError = ckMinLadderOddsError(publishedOdds, Array.isArray(row.picks) ? row.picks.length : 0);
         if (oddsError) return deny(400, oddsError);
       }
       const stake = r2(row.balance || row.startingStake);
@@ -4859,7 +4864,7 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
       })).filter((leg) => leg.player) : [];
       if (picks.length) {
         if (picks.length > 2) return deny(400, "Ladder Challenge bets allow one single or one 2-leg parlay.");
-        const oddsError = ckMinLadderOddsError(ckCombinedOdds(picks, b.odds));
+        const oddsError = ckMinLadderOddsError(ckCombinedOdds(picks, b.odds), picks.length);
         if (oddsError) return deny(400, oddsError);
       }
       row = { ...row, picks };
@@ -5088,6 +5093,7 @@ async function handleBotApi(req, route, m, user, kv2, now) {
     twoLegParlay: parlayCard && Array.isArray(parlayCard.legs) && parlayCard.legs.length === 2 ? parlayCard : null,
     pendingBet: parlayCard,
     minCombinedOdds: official.minCombinedOdds || 1.35,
+    minParlayOdds: CK_MIN_PARLAY_ODDS,
     startedFromLevel: 1,
     nftPrizeEligible: true,
     nftPrizeNote: official.nftPrizeNote,
@@ -5155,7 +5161,7 @@ async function handleBotApi(req, route, m, user, kv2, now) {
     const legs = Array.isArray(b.legs) ? b.legs : [];
     if (legs.length !== 2) return deny(400, "A two-leg parlay needs exactly 2 legs with your altered lines.");
     if (legs.length >= 3) return deny(400, "Multis of 3 or more legs are not allowed.");
-    const oddsError = ckMinLadderOddsError(ckCombinedOdds(legs, b.odds));
+    const oddsError = ckMinLadderOddsError(ckCombinedOdds(legs, b.odds), legs.length);
     if (oddsError) return deny(400, oddsError);
     const posted = await fetchPropsPick(req, user, kv2, now, { kind: "parlay", legs, player: legs[0].player, market: legs[0].market, line: legs[0].line, stakeMode: "pct", stakeValue: Math.min(Number(b.stakePct) || ladderPct, cap.maxStakePct), odds: b.odds });
     if (posted) return posted;
