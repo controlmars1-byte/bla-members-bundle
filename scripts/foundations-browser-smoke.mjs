@@ -230,7 +230,10 @@ try {
       await page.getByTestId('settings-bot-ai-tabs').getByRole('tab',{name:'Bot Setup',exact:true}).click();
       assert.equal(await page.getByTestId('settings-tv-mode').getAttribute('href'),'/live?tv=1&layout=5&style=f#/live?tv=1');
       assert.equal(await page.getByTestId('settings-my-tracker').count(),1);
-      await page.getByRole('heading',{name:'Seven-Step Bot Setup',exact:true}).waitFor();
+      await page.getByRole('heading',{name:'Six-Step Bot Setup',exact:true}).waitFor();
+      assert.equal(await page.locator('.ckai-hero,[data-ckai-input="sportsbookId"],[data-testid="ckai-track-step"]').count(),0,'removed marketing hero, sportsbook picker and Step 7 stay absent');
+      assert.equal(await page.locator('[data-ckai-check="supportsAltLines"]').count(),1,'existing format eligibility stays available');
+      assert.equal(await page.locator('[data-testid="bot-headline"],[data-testid="bot-chart"],[data-testid="bot-alltime"]').count(),0,'headline performance presentation is hidden');
       await page.getByTestId('ckai-tab-alerts').click();
       await page.getByTestId('ckai-notifications-panel').waitFor();
       // An old saved style, or one in the address, no longer changes the member site and is not erased.
