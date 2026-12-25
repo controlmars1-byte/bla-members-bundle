@@ -3,7 +3,10 @@ export const dayOf = t => new Intl.DateTimeFormat('en-CA', {timeZone:process.env
 const round = n => Math.round(n * 100) / 100;
 function fail(message) { throw new Error(message); }
 export function copyWindow(games, now) {
-  const today = games.filter(g => Number.isFinite(Date.parse(g.tipUTC)) && dayOf(g.tipUTC) === dayOf(now));
+  const onDay = day => games.filter(g => Number.isFinite(Date.parse(g.tipUTC)) && dayOf(g.tipUTC) === day);
+  let today = onDay(dayOf(now));
+  // A day with no games is open until the next game day's first tip.
+  if (!today.length) { const next = games.map(g => Date.parse(g.tipUTC)).filter(t => t > +now); if (next.length) today = onDay(dayOf(Math.min(...next))); }
   if (!today.length) return {locked:true, reason:'Schedule unavailable', tip:null};
   const tip = Math.min(...today.map(g => Date.parse(g.tipUTC)));
   const locked = +now >= tip || today.some(g => g.status !== 1);

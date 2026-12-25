@@ -52,3 +52,7 @@
 .lb-act.is-on:disabled { opacity: 1; }
 .lb-act[hidden] { display: none; }
 @media (max-width: 760px) { .lb-actions { display: flex; flex-basis: 100%; justify-content: flex-start; margin: 4px 0 2px; padding: 0; } .lb-actions .lb-act { flex: none; margin: 0; } }
+
+.lb-swap-box{width:min(92vw,380px);padding:18px;border:2px solid #2f86e0;border-radius:14px;background:#0a0f14;color:#fff;font:600 15px/1.4 Inter,sans-serif;text-align:center}
+.lb-swap-box::backdrop{background:rgba(0,0,0,.72)}
+.lb-swap-box .lb-act{display:block;width:100%;margin-top:10px}

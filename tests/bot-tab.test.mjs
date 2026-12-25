@@ -588,7 +588,7 @@ test("Ladder Challenge board ranks Level 7-10 climbers and all-time finishers, a
     });
     assert.equal(cappedFollow.status, 200);
     const cappedJson = await cappedFollow.json();
-    assert.equal(cappedJson.startCoins, 10);
+    assert.equal(cappedJson.startCoins, 100, 'the entry is exactly what was chosen, never cut down');
     assert.equal(cappedJson.prizeEligible, false);
 
     const html = readFileSync(join(ROOT, "site/bot.html"), "utf8");

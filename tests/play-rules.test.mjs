@@ -266,7 +266,7 @@ test("tomorrow's live board: a regular line, and two ALT lines on Pro and on the
   } finally { await s.stop(); }
 });
 
-test("ladder entries are paid from Coins, cash out after 4 wins pays the full total, and the house ledger tracks it", async () => {
+test("ladder entries are paid from Coins, only settled results move them, and the house ledger tracks it", async () => {
   resetFeed();
   const s = await startServer();
   try {
@@ -275,29 +275,19 @@ test("ladder entries are paid from Coins, cash out after 4 wins pays the full to
     assert.equal((await s.api(me, "blt/open", "POST", {})).status, 201);
     const bossId = (await s.api(boss, "me")).json.id;
     await s.api(boss, "ladder/personal", "POST", { action: "start", stakePct: 1 });
-    const join = await s.api(me, "ladder/follow", "POST", { target: bossId, coins: 10 });
+    const join = await s.api(me, "ladder/follow", "POST", { target: bossId, coins: 50 });
     assert.equal(join.status, 200, JSON.stringify(join.json));
     assert.equal(join.json.entryPaid, true);
-    assert.equal((await s.api(me, "blt")).json.account.balance, 990);
+    assert.equal((await s.api(me, "blt")).json.account.balance, 950);
     assert.equal((await s.api(me, "ladder/follow", "POST", { action: "cashout" })).status, 409);
     for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 5)), await s.api(boss, "ladder/personal", "POST", { action: "record", result: "WON", odds: 1.5 });
     const view = (await s.api(me, "ladder/follow")).json;
-    assert.equal(view.wins, 4);
-    assert.equal(view.canCashOut, true);
-    assert.equal(view.cashoutAmount, 50.63);
-    assert.equal(view.crowns.onLevel, 5);
-    assert.equal(view.crowns.pending, 0);
-    const out = await s.api(me, "ladder/follow", "POST", { action: "cashout" });
-    assert.equal(out.status, 200, JSON.stringify(out.json));
-    assert.equal(out.json.paid, 50.63);
-    assert.equal((await s.api(me, "blt")).json.account.balance, 1040.63);
+    assert.deepEqual([view.wins, view.canCashOut, view.coins], [0, false, 50], "results a member types in never move Coins");
     assert.equal((await s.api(me, "ladder/follow", "POST", { action: "cashout" })).status, 409);
     assert.equal((await s.api(me, "ladder/house")).status, 403);
-    const house = (await s.api(boss, "ladder/house")).json;
-    assert.equal(house.unlimited, true);
-    assert.equal(house.entriesIn, 10);
-    assert.equal(house.paidOut, 50.63);
-    assert.equal(house.cashouts, 1);
+    assert.equal((await s.api(boss, "ladder/house")).json.entriesIn, 50);
+    assert.equal((await s.api(me, "ladder/follow", "POST", { action: "unfollow" })).status, 200);
+    assert.equal((await s.api(me, "blt")).json.account.balance, 1000, "leaving before any result hands the entry back");
   } finally { await s.stop(); }
 });
 
@@ -308,7 +298,7 @@ test("crowns match the level from Level 7 and are kept only by finishing Level 1
     const me = await s.login("tester@example.com"), boss = await s.login("boss@example.com");
     const bossId = (await s.api(boss, "me")).json.id;
     await s.api(boss, "ladder/personal", "POST", { action: "start", stakePct: 1 });
-    assert.equal((await s.api(me, "ladder/follow", "POST", { target: bossId, coins: 10 })).status, 200);
+    assert.equal((await s.api(me, "ladder/follow", "POST", { target: bossId, coins: 50 })).status, 200);
     const seen = [];
     for (let i = 0; i < 10; i++) {
       await new Promise((r) => setTimeout(r, 5));
@@ -343,9 +333,9 @@ test("My Coins: the ledger opens with the member's chosen Coins, and one balance
     assert.deepEqual([mine.progress.nextPayout, mine.progress.pnl, mine.progress.strike, mine.progress.points.map((p) => p.balance)], [null, 0, null, [4000, 3950]], "My Progress reads the ledger");
     assert.equal((await s.api(me, "home")).json.sizing.bankroll, 3950, "the shown balance is the ledger balance");
     // A member who never chose starts on the default 500, and joining a ladder now costs Coins.
-    const join = await s.api(other, "ladder/follow", "POST", { target: bossId, coins: 10 });
+    const join = await s.api(other, "ladder/follow", "POST", { target: bossId, coins: 50 });
     assert.equal(join.json.entryPaid, true);
-    assert.equal((await s.api(other, "account/my-coins")).json.balance, 490);
+    assert.equal((await s.api(other, "account/my-coins")).json.balance, 450);
   } finally { await s.stop(); }
 });
 
