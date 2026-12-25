@@ -7585,6 +7585,7 @@ async function ckNewWhopIssue(req,cfg,nowSec,info,asJson,clearOauth) {
     await kv().set("whop-tier/welcome/"+CK_ACCOUNT_PREFIX+account.id,{pending:true});
     destination="/member-welcome";
   } else if(!existing&&!approved&&tier.role==="stats"){await kv().set("whop-tier/stats-welcome/"+CK_ACCOUNT_PREFIX+account.id,{pending:true});}
+  if(tier.role==="member"&&(await kv().get("whop-tier/welcome/"+CK_ACCOUNT_PREFIX+account.id))?.pending)destination="/member-welcome";
   return asJson?json4(200,{ok:true,user:{...ckPublicUser(account),roles},roles},cookie):ckRedirectWithCookies(destination,[cookie,clearOauth]);
 }
 async function ckWhopUserHasProductAccess(userId) {
