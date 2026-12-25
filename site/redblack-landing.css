@@ -172,9 +172,11 @@ a { color: inherit; }
   background: #000;
 }
 .ck-banner-strip img {
+  /* Show the whole crown, ball and name: never crop. The art fades to black at its edges. */
   width: 100%;
-  max-height: 220px;
-  object-fit: cover;
+  height: auto;
+  max-height: 420px;
+  object-fit: contain;
 }
 
 .ck-section { padding: 36px 0; }
@@ -350,5 +352,4 @@ a { color: inherit; }
   .ck-mini-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ck-live-list li { grid-template-columns: 36px 1fr; }
   .ck-live-meta { grid-column: 2; }
-  .ck-banner-strip img { max-height: 140px; }
 }

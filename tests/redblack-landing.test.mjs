@@ -128,3 +128,11 @@ test("the landing page has no header: the hero is the first thing on it and keep
   assert.match(html, /landing-main-cta/); assert.match(html, /landing-free-cta/);
   assert.match(html, /Already a member\? <a href="\/sign-in">Sign in<\/a>/);
 });
+
+test("the store banner shows the whole crown and ball: it is never cropped", () => {
+  const css = readFileSync(new URL("../site/redblack-landing.css", import.meta.url), "utf8");
+  const rules = [...css.matchAll(/\.ck-banner-strip img \{([^}]*)\}/g)].map((m) => m[1]);
+  assert.equal(rules.length, 1);
+  assert.match(rules[0], /object-fit: contain/);
+  assert.doesNotMatch(rules[0], /object-fit: cover/);
+});
