@@ -7028,9 +7028,14 @@ async function handleSignup(req, cfg, nowSec) {
   if (password.length > 200) return json4(400, { error: "Password is too long." });
   if (email && ckUsersByEmail.has(email)) return json4(409, { error: "That email is already registered." });
   if (username && ckUsersByName.has(username.toLowerCase())) return json4(409, { error: "That username is already taken." });
+  let trialEndsAt = 0;
   if (ckMembershipGateOn()) {
-    if (!email) return json4(400, { error: "Enter the email used for your Whop membership." });
-    if (!await ckHasPaidMembership({ email, role: ckRoleFor(email, username) })) return ckMembershipDenied();
+    if (!email) return json4(400, { error: "Enter your email address." });
+    if (!await ckHasPaidMembership({ email, role: ckRoleFor(email, username) }, { skipTrial: true })) {
+      if (!ckFreeTrialOn()) return ckMembershipDenied();
+      if (ckTrialMap()[ckTrialEmailKey(email)]) return json4(409, { error: "That email has already used its free month. Sign in with Whop to continue as a paid member." });
+      trialEndsAt = Date.now() + CK_TRIAL_DAYS * 24 * 3600 * 1000;
+    }
   }
   const user = {
     id: "user_" + blaRand(12).toString("hex"),
@@ -7044,6 +7049,7 @@ async function handleSignup(req, cfg, nowSec) {
     profileSetupComplete: false,
   };
   await ckSaveUser(user);
+  if (trialEndsAt) ckRememberTrialEmail(email, Date.now(), trialEndsAt, { verified: false });
   try {
     await kv().set(K.profile(CK_ACCOUNT_PREFIX + user.id), {
       displayName: user.displayName,
@@ -7478,7 +7484,18 @@ async function ckEnsureWhopMemberUser({ email, username, name }) {
   const normEmail = ckNormEmail(email);
   if (!normEmail) return null;
   const existingId = ckUsersByEmail.get(normEmail);
-  if (existingId) return ckUsers.get(existingId) || null;
+  if (existingId) {
+    const found = ckUsers.get(existingId) || null;
+    // Whop has checked this email. If the account was made on the website with an unchecked email, the password it was
+    // made with may belong to someone else: replace it and sign out every session, so only the real owner gets in.
+    if (found && ckTrialUnverified(found)) {
+      found.passwordHash = await ckHashPassword(blaRand(24).toString("hex"));
+      await ckSaveUser(found);
+      for (const [sid, s] of [...ckSessions]) if (s && s.userId === found.id) await ckDropSession(sid);
+      ckRememberTrialEmail(normEmail, ckTrialMap()[ckTrialEmailKey(normEmail)].startedAt, ckTrialMap()[ckTrialEmailKey(normEmail)].endsAt, { verified: true });
+    }
+    return found;
+  }
   let nextUsername = ckNormUsername(username) || ckUsernameFromEmail(normEmail);
   if (ckUsersByName.has(nextUsername.toLowerCase())) nextUsername = ckUsernameFromEmail(normEmail);
   const displayName = ckNormDisplay(name) || nextUsername;
@@ -7790,6 +7807,48 @@ function ckTestPaidEmail(email) {
   if (listed.includes(email) || listed.includes("*")) return true;
   return listed.some((row) => row.startsWith("*@") && email.endsWith(row.slice(1)));
 }
+// ---- Free 30-day trial: one per email, no card, no Whop needed. After it ends the account is kept but paused. ----
+// A free-trial account is made with an email nobody has checked. Only the trial counts for it until the owner proves the
+// email (signing in with Whop does that, since Whop checked it). This stops a stranger from signing up with someone
+// else's email and then inheriting that person's paid membership.
+function ckTrialUnverified(user) {
+  const rec = user && user.email ? ckTrialMap()[ckTrialEmailKey(user.email)] : null;
+  return Boolean(rec && rec.verified === false);
+}
+var CK_TRIAL_KEY = "whop/trial-emails";
+var CK_TRIAL_DAYS = Number(process.env.CK_TRIAL_DAYS) > 0 ? Number(process.env.CK_TRIAL_DAYS) : 30;
+function ckFreeTrialOn() {
+  return String(process.env.CK_FREE_TRIAL || "on").trim().toLowerCase() !== "off";
+}
+// Same person, same key: lower-case, drop +tags, ignore dots on Gmail, so aliases can't restart the month.
+function ckTrialEmailKey(email) {
+  const e = ckNormEmail(email);
+  if (!e) return "";
+  let [local, domain] = e.split("@");
+  local = local.split("+")[0];
+  if (domain === "gmail.com" || domain === "googlemail.com") { local = local.replace(/\./g, ""); domain = "gmail.com"; }
+  return local + "@" + domain;
+}
+function ckTrialMap() {
+  const stored = mem.get(CK_TRIAL_KEY);
+  return stored && typeof stored === "object" ? stored : {};
+}
+function ckRememberTrialEmail(email, startedAt, endsAt, extra = {}) {
+  const key = ckTrialEmailKey(email);
+  if (!key) return;
+  const map = { ...ckTrialMap(), [key]: { ...ckTrialMap()[key], startedAt, endsAt, ...extra } };
+  mem.set(CK_TRIAL_KEY, map);
+  if (blaDiskOn) {
+    blaWritten.set(CK_TRIAL_KEY, structuredClone(map));
+    blaSaveSoon();
+    blaDbQueue(CK_TRIAL_KEY);
+  }
+}
+// The trial lives in the saved trial list (keyed by email), so it survives restarts.
+function ckTrialActive(user, nowMs = Date.now()) {
+  const rec = user && user.email ? ckTrialMap()[ckTrialEmailKey(user.email)] : null;
+  return Boolean(rec && Number(rec.endsAt) > nowMs);
+}
 function ckPaidMemberMap() {
   const stored = mem.get(CK_WHOP_PAID_KEY);
   return stored && typeof stored === "object" ? stored : {};
@@ -7876,11 +7935,13 @@ async function ckWhopApiEmailHasAccess(email) {
   }
   return false;
 }
-async function ckHasPaidMembership(user) {
+async function ckHasPaidMembership(user, opts = {}) {
   if (!ckMembershipGateOn()) return true;
   if (ckApprovedAccount(user)) return true;
+  if (!opts.skipTrial && ckTrialActive(user)) return true;
   const email = ckNormEmail(user && user.email);
   if (!email) return false;
+  if (!opts.skipTrial && ckTrialUnverified(user)) return false;
   if (ckTestPaidEmail(email)) return true;
   const stored = ckPaidMemberMap()[email];
   if (stored && stored.active) return true;
