@@ -61,3 +61,9 @@ test('leaderboards: 10-level strike rate, and weeks in a row in profit', async (
   assert.equal(weeksUp([at('22', -1), at('15', 3)], monday, now), 1, 'a week still being played does not end the run');
   assert.equal(weeksUp([at('15', -3), at('08', 9)], monday, now), 0); assert.equal(weeksUp([], monday, now), 0);
 });
+
+test('the menu lists Top Prop Results right under Props, in the menu lettering', () => {
+  const read = (f) => readFileSync(new URL('../site/gemini/' + f, import.meta.url), 'utf8');
+  assert.deepEqual([...read('ck-nav.js').matchAll(/href: "[^"]+", label: "([^"]+)"/g)].map((m) => m[1]).slice(1, 5), ['Props', 'Top Prop Results', 'Challenge Center', 'Leaderboard']);
+  assert.match(read('graffiti-art.js'), /"top prop results": "nav-top-prop-results"/); assert.match(read('graffiti-art.css'), /nav-top-prop-results\.webp/);
+});
