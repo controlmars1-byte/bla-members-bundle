@@ -8492,3 +8492,18 @@ html:not(#ck-a) body .ckmb .ckmb-row small { font-size: 11px; opacity: .85; }
 #ckmb-toast { position: fixed; z-index: 9999; left: 12px; right: 12px; top: 76px; margin: 0 auto; max-width: 420px; padding: 12px 14px; border: 2px solid #35cd95; border-radius: 14px; background: #101a17; color: #fff; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
 #ckmb-toast[hidden] { display: none; } #ckmb-toast p { margin: 0 0 10px; } #ckmb-toast div { display: flex; gap: 8px; flex-wrap: wrap; }
 #ckmb-toast button { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #ffb52e; background: #14151a; color: #fff; font-weight: 800; cursor: pointer; } #ckmb-toast [data-ckmb="close"] { margin-left: auto; }
+
+/* Top Prop Results: each signal card is just its artwork, centred. The figures stay for screen readers, and tapping a card shows them in the Results box above. */
+html body .cks-neon-scorecard .cks-neon-signal.cks-neon-signal-btn, html body .cks-neon-scorecard .cks-neon-signal[data-signal] .cks-neon-signal-row { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; position: relative; }
+html body .cks-neon-scorecard .cks-neon-signal img { margin-inline: auto; }
+html body .cks-neon-scorecard .cks-neon-signal img + span { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Each market is one card; tapping it drops down that market's player props. */
+.cks-sc-market-list { display: grid; gap: 10px; }
+.cks-sc-market { border: 2px solid #b99a5b; border-radius: 14px; background: linear-gradient(180deg, #173f34, #0e2a23); }
+.cks-sc-market > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; min-height: 60px; cursor: pointer; list-style: none; }
+.cks-sc-market > summary::-webkit-details-marker { display: none; }
+.cks-sc-market > summary:focus-visible { outline: 3px solid #fff4c6; outline-offset: 2px; }
+.cks-sc-market > summary small { display: block; color: #d9e6df; } .cks-sc-market > summary strong { color: #8df0a8; font-size: 1.05rem; }
+.cks-sc-market-more { flex: none; color: #ffdda0; } .cks-sc-market[open] .cks-sc-market-more { color: #fff; }
+.cks-sc-market > .cks-sc-list { padding: 0 8px 10px; }
+@media (min-width: 641px) { html body .cks-neon-scorecard .cks-neon-signal-btn img { width: 68%; } html body .cks-neon-scorecard .cks-neon-signal .cks-neon-signal-row img { width: 70%; } }

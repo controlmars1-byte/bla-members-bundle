@@ -10,6 +10,12 @@ import { analyzeStamps, renderAdjustedPanel, renderStampArt, renderStampNotes } 
 const esc = val =>
   String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
+// Market drop-downs a member opened stay open when the results refresh.
+const openMarkets = new Set();
+if (typeof document !== 'undefined') document.addEventListener('toggle', e => {
+  const d = e.target;
+  if (d?.classList?.contains('cks-sc-market') && d.isConnected) openMarkets[d.open ? 'add' : 'delete'](d.dataset.market);
+}, true);
 const SIGNAL_CODES = Object.freeze(['King', 'Queen', 'Rebound', 'Steal', 'Block']);
 const SIGNAL_DISPLAY_NAMES = Object.freeze({
   King: 'King Signal',
@@ -117,6 +123,70 @@ export function renderPropScorecardHtml({
         ? `Awaiting official finals (0 Decided · ${summary.pending} Pending)`
         : summary.total ? 'No decisions (pushes or voids only)' : activeSignal ? `No frozen Elite + ${activeSignalLabel} props on this slate` : 'No pre-tip frozen props yet';
 
+  const renderRow = (row, idx) => {
+              const badge = gradeBadgeMeta(row.grade, isBeginner);
+              const marketText = isBeginner
+                ? beginnerMarketLabel(row.market, row.marketLabel)
+                : row.marketLabel;
+              const sideText = row.side === 'under' ? 'Under' : 'Over';
+              const finalText =
+                typeof row.finalStat === 'number'
+                  ? `Final: ${row.finalStat}`
+                  : row.grade === 'void'
+                    ? 'Final: Void / DNP'
+                    : 'Final: Pending';
+              const checks = Array.isArray(row.passedChecks) ? row.passedChecks : [];
+              const rowSignals = Array.isArray(row.signals) ? row.signals : [];
+              const scoreText =
+                typeof row.originalScore === 'number'
+                  ? row.originalScore.toFixed(1)
+                  : String(row.originalScore ?? '—');
+
+              return `
+                <article
+                  class="cks-sc-card is-grade-${esc(row.grade || 'pending')}"
+                  data-testid="ck-scorecard-row"
+                  data-grade="${esc(row.grade || 'pending')}"
+                  data-snapshot-key="${esc(row.snapshotKey)}"
+                >
+                  ${renderStampArt(stamps.flags(row))}
+                  <div class="cks-sc-card-main">
+                    <div class="cks-sc-rank">#${idx + 1}</div>
+                    <div class="cks-sc-info">
+                      <div class="cks-sc-player">
+                        <strong>${esc(row.player)}</strong>
+                        ${row.team ? `<small class="cks-neu">${esc(row.team)}</small>` : ''}
+                        <span class="cks-neu">· ${esc(row.game)}</span>
+                        ${row.finalScoreLabel ? `<span class="cks-sc-final-game">${esc(row.finalScoreLabel)}</span>` : ''}
+                      </div>
+                      <div class="cks-sc-line-compare" data-testid="ck-scorecard-line-final">
+                        <span class="cks-sc-saved-line">
+                          ${row.isQueenAltLine ? 'Saved Alt Line' : 'Saved Line'}: <b class="${row.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${sideText} ${row.line}</b> ${esc(marketText)}${row.isQueenAltLine && Number.isFinite(row.openingLine) ? ` <small class="cks-neu">(Opening ${row.openingLine}${row.americanOdds ? ' · ' + esc(row.americanOdds) : row.queenRule && Number.isFinite(row.decimalOdds) ? ' · ' + row.decimalOdds.toFixed(2) : ''})</small>` : ''}
+                        </span>
+                        <span class="cks-sc-final-stat ${row.grade === 'hit' ? 'cks-pos' : row.grade === 'miss' ? 'cks-neg' : 'cks-neu'}">
+                          <b>${esc(finalText)}</b>
+                        </span>
+                      </div>
+                      <div class="cks-sc-checks">
+                        ${rowSignals.map(sig => `<span class="cks-sc-check-pill is-sig">♛ ${esc(SIGNAL_DISPLAY_NAMES[sig] || sig)}</span>`).join('')}
+                        ${checks.map(chk => `<span class="cks-sc-check-pill">✓ ${esc(chk)}</span>`).join('')}
+                        <span class="cks-neu" style="font-size:0.76rem;">Frozen pre-tip${activeSignal === 'Queen' && !row.queenRule ? ' · Earlier Queen rule' : ''}</span>
+                      </div>
+                      ${renderStampNotes(stamps.flags(row))}
+                    </div>
+                  </div>
+
+                  <div class="cks-sc-card-right">
+                    <span class="cks-sc-grade ${badge.cls}" data-testid="ck-scorecard-grade">${row.grade === 'hit' && !isBeginner ? '<img class="cks-neon-hit" src="/court-kings/scorecard-art/Neon-Green-HIT-Scorecard.webp" alt="" width="1408" height="704" loading="lazy">' : ''}<span>${esc(badge.label)}</span></span>
+                    <div class="cks-sc-orig-score" data-testid="ck-scorecard-original-score">
+                      <small>Pregame Score</small>
+                      <strong>${esc(scoreText)}</strong>
+                    </div>
+                  </div>
+                </article>
+              `;
+  };
+
   return `
     <section class="cks-scorecard cks-neon-scorecard" data-testid="prop-scorecard-page" aria-labelledby="cks-sc-heading">
       <header class="cks-sc-top">
@@ -145,6 +215,58 @@ export function renderPropScorecardHtml({
           </button>
         </div>
       </header>
+
+      <!-- Hits vs All Results View Switcher -->
+      <div class="cks-sc-bar">
+        <div class="cks-seg" role="tablist" aria-label="top-prop results views" data-testid="ck-scorecard-tabs">
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${tab === 'hits'}"
+            class="${tab === 'hits' ? 'is-active' : ''}"
+            data-act="scorecard-tab"
+            data-tab="hits"
+            data-testid="ck-scorecard-tab-hits"
+          >
+            Hits (${summary.hits})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${tab === 'all'}"
+            class="${tab === 'all' ? 'is-active' : ''}"
+            data-act="scorecard-tab"
+            data-tab="all"
+            data-testid="ck-scorecard-tab-all"
+          >
+            All Results (${summary.total})
+          </button>
+        </div>
+
+        ${tab === 'all' ? `
+          <div class="cks-sc-filters" role="group" aria-label="Filter scorecard grades">
+            ${[
+              ['all', `All (${summary.total})`],
+              ['hit', `Hits (${summary.hits})`],
+              ['miss', `Misses (${summary.misses})`],
+              ['push', `Pushes (${summary.pushes})`],
+              ['void', `Voids (${summary.voids})`],
+              ['pending', `Pending (${summary.pending})`],
+            ]
+              .map(
+                ([g, lbl]) => `
+                <button
+                  type="button"
+                  class="cks-btn cks-btn-sm ${gradeFilter === g ? 'is-active' : ''}"
+                  data-act="scorecard-grade"
+                  data-grade="${g}"
+                >${esc(lbl)}</button>
+              `
+              )
+              .join('')}
+          </div>
+        ` : ''}
+      </div>
 
       <!-- Actual Hit Rate & Complete Grade Counts Summary -->
       <section class="cks-neon-summary" aria-label="All Results Summary">
@@ -218,70 +340,6 @@ export function renderPropScorecardHtml({
         </div>
       ` : ''}
 
-      ${!loading && !error && markets.length ? `
-        <details class="cks-card-box" open>
-          <summary style="cursor:pointer"><strong><span data-gfx-label="overs-by-market">Overs by market</span> · ${activeSignal ? esc(activeSignalLabel) : 'full slate'}</strong></summary>
-          <p>Sorted by hits. Hit rate uses hits and misses only. Small samples can be misleading.</p>
-          <div class="cks-sc-kpis">
-            ${markets.map(m => `<div>
-              <small>${esc(m.label)}</small>
-              <strong>${m.hits} / ${m.decided} decided · ${m.hitRatePct == null ? '—' : m.hitRatePct.toFixed(1) + '%'}</strong>
-              <small>${m.misses} missed · ${m.pending} pending</small>
-            </div>`).join('')}
-          </div>
-        </details>` : ''}
-      <!-- Hits vs All Results View Switcher -->
-      <div class="cks-sc-bar">
-        <div class="cks-seg" role="tablist" aria-label="top-prop results views" data-testid="ck-scorecard-tabs">
-          <button
-            type="button"
-            role="tab"
-            aria-selected="${tab === 'hits'}"
-            class="${tab === 'hits' ? 'is-active' : ''}"
-            data-act="scorecard-tab"
-            data-tab="hits"
-            data-testid="ck-scorecard-tab-hits"
-          >
-            Hits (${summary.hits})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected="${tab === 'all'}"
-            class="${tab === 'all' ? 'is-active' : ''}"
-            data-act="scorecard-tab"
-            data-tab="all"
-            data-testid="ck-scorecard-tab-all"
-          >
-            All Results (${summary.total})
-          </button>
-        </div>
-
-        ${tab === 'all' ? `
-          <div class="cks-sc-filters" role="group" aria-label="Filter scorecard grades">
-            ${[
-              ['all', `All (${summary.total})`],
-              ['hit', `Hits (${summary.hits})`],
-              ['miss', `Misses (${summary.misses})`],
-              ['push', `Pushes (${summary.pushes})`],
-              ['void', `Voids (${summary.voids})`],
-              ['pending', `Pending (${summary.pending})`],
-            ]
-              .map(
-                ([g, lbl]) => `
-                <button
-                  type="button"
-                  class="cks-btn cks-btn-sm ${gradeFilter === g ? 'is-active' : ''}"
-                  data-act="scorecard-grade"
-                  data-grade="${g}"
-                >${esc(lbl)}</button>
-              `
-              )
-              .join('')}
-          </div>
-        ` : ''}
-      </div>
-
       ${loading ? `
         <div class="cks-card-box"><p role="status" style="margin:0;">Loading frozen pregame snapshots &amp; official finals…</p></div>
       ` : error ? `
@@ -308,73 +366,21 @@ export function renderPropScorecardHtml({
           </p>
         </div>
       ` : `
-        <div class="cks-sc-list" data-testid="ck-scorecard-rows">
-          ${visibleRows
-            .map((row, idx) => {
-              const badge = gradeBadgeMeta(row.grade, isBeginner);
-              const marketText = isBeginner
-                ? beginnerMarketLabel(row.market, row.marketLabel)
-                : row.marketLabel;
-              const sideText = row.side === 'under' ? 'Under' : 'Over';
-              const finalText =
-                typeof row.finalStat === 'number'
-                  ? `Final: ${row.finalStat}`
-                  : row.grade === 'void'
-                    ? 'Final: Void / DNP'
-                    : 'Final: Pending';
-              const checks = Array.isArray(row.passedChecks) ? row.passedChecks : [];
-              const rowSignals = Array.isArray(row.signals) ? row.signals : [];
-              const scoreText =
-                typeof row.originalScore === 'number'
-                  ? row.originalScore.toFixed(1)
-                  : String(row.originalScore ?? '—');
-
-              return `
-                <article
-                  class="cks-sc-card is-grade-${esc(row.grade || 'pending')}"
-                  data-testid="ck-scorecard-row"
-                  data-grade="${esc(row.grade || 'pending')}"
-                  data-snapshot-key="${esc(row.snapshotKey)}"
-                >
-                  ${renderStampArt(stamps.flags(row))}
-                  <div class="cks-sc-card-main">
-                    <div class="cks-sc-rank">#${idx + 1}</div>
-                    <div class="cks-sc-info">
-                      <div class="cks-sc-player">
-                        <strong>${esc(row.player)}</strong>
-                        ${row.team ? `<small class="cks-neu">${esc(row.team)}</small>` : ''}
-                        <span class="cks-neu">· ${esc(row.game)}</span>
-                        ${row.finalScoreLabel ? `<span class="cks-sc-final-game">${esc(row.finalScoreLabel)}</span>` : ''}
-                      </div>
-                      <div class="cks-sc-line-compare" data-testid="ck-scorecard-line-final">
-                        <span class="cks-sc-saved-line">
-                          ${row.isQueenAltLine ? 'Saved Alt Line' : 'Saved Line'}: <b class="${row.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${sideText} ${row.line}</b> ${esc(marketText)}${row.isQueenAltLine && Number.isFinite(row.openingLine) ? ` <small class="cks-neu">(Opening ${row.openingLine}${row.americanOdds ? ' · ' + esc(row.americanOdds) : row.queenRule && Number.isFinite(row.decimalOdds) ? ' · ' + row.decimalOdds.toFixed(2) : ''})</small>` : ''}
-                        </span>
-                        <span class="cks-sc-final-stat ${row.grade === 'hit' ? 'cks-pos' : row.grade === 'miss' ? 'cks-neg' : 'cks-neu'}">
-                          <b>${esc(finalText)}</b>
-                        </span>
-                      </div>
-                      <div class="cks-sc-checks">
-                        ${rowSignals.map(sig => `<span class="cks-sc-check-pill is-sig">♛ ${esc(SIGNAL_DISPLAY_NAMES[sig] || sig)}</span>`).join('')}
-                        ${checks.map(chk => `<span class="cks-sc-check-pill">✓ ${esc(chk)}</span>`).join('')}
-                        <span class="cks-neu" style="font-size:0.76rem;">Frozen pre-tip${activeSignal === 'Queen' && !row.queenRule ? ' · Earlier Queen rule' : ''}</span>
-                      </div>
-                      ${renderStampNotes(stamps.flags(row))}
-                    </div>
-                  </div>
-
-                  <div class="cks-sc-card-right">
-                    <span class="cks-sc-grade ${badge.cls}" data-testid="ck-scorecard-grade">${row.grade === 'hit' && !isBeginner ? '<img class="cks-neon-hit" src="/court-kings/scorecard-art/Neon-Green-HIT-Scorecard.webp" alt="" width="1408" height="704" loading="lazy">' : ''}<span>${esc(badge.label)}</span></span>
-                    <div class="cks-sc-orig-score" data-testid="ck-scorecard-original-score">
-                      <small>Pregame Score</small>
-                      <strong>${esc(scoreText)}</strong>
-                    </div>
-                  </div>
-                </article>
-              `;
-            })
-            .join('')}
-        </div>
+        <section class="cks-card-box cks-sc-markets" data-testid="ck-scorecard-rows">
+          <p class="cks-sc-markets-head"><strong><span data-gfx-label="overs-by-market">Overs by market</span> · ${activeSignal ? esc(activeSignalLabel) : 'full slate'}</strong></p>
+          <p>Tap a market to see its players.</p>
+          <div class="cks-sc-market-list">
+            ${markets.map(m => ({ ...m, rows: visibleRows.map((row, idx) => ({ row, idx })).filter(x => (x.row.marketLabel || x.row.market || 'Other') === m.label) })).filter(m => m.rows.length).map(m => `<details class="cks-sc-market" data-market="${esc(m.label)}" data-testid="ck-scorecard-market" ${openMarkets.has(m.label) ? 'open' : ''}>
+              <summary>
+                <span><small>${esc(m.label)}</small>
+                <strong>${m.hits} / ${m.decided} decided · ${m.hitRatePct == null ? '—' : m.hitRatePct.toFixed(1) + '%'}</strong>
+                <small>${m.misses} missed · ${m.pending} pending</small></span>
+                <b class="cks-sc-market-more" aria-hidden="true">${m.rows.length} ▾</b>
+              </summary>
+              <div class="cks-sc-list">${m.rows.map(({ row, idx }) => renderRow(row, idx)).join('')}</div>
+            </details>`).join('')}
+          </div>
+        </section>
       `}
     </section>
   `;
