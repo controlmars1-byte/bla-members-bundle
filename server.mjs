@@ -1188,7 +1188,8 @@ function playChoiceFor(acct, day) {
 // The limits for one account right now: the next stake is a share of the current balance.
 async function playDayState(uow, uid, acct, slips, nowMs, gameCount) {
   const startMs = playDayStartMs(nowMs), day = playDayId(nowMs);
-  const today = slips.filter((x) => Date.parse(x.createdAt) >= startMs);
+  // A bet the member cancelled before tip-off gives its place back.
+  const today = slips.filter((x) => Date.parse(x.createdAt) >= startMs && !(x.settlement && x.settlement.source === "cancelled"));
   const choice = playChoiceFor(acct, day), unitC = playUnitC(acct.balanceC, choice);
   const spentC = today.reduce((a, x) => a + x.stakeC, 0);
   const maxSlips = Math.min(PLAY_MAX_SLIPS_PER_DAY, PLAY_MAX_ENTRY_CAP, Number.isInteger(gameCount) ? gameCount : PLAY_MAX_SLIPS_PER_DAY);
@@ -1707,8 +1708,61 @@ async function ckMyBets(kv2, user, now) {
   await ckLadderSweep(kv2, id, now).catch(() => null);
   const [me, slips, hand, log, follows, kept] = await Promise.all([memberOf(kv2, user, now), kv2.get(BK.slips(id)), kv2.get("props/picks/" + id), kv2.get(ckGameResultsKey(id)), ckCopyTargets(kv2, id), kv2.get(ckCopyLogKey(id))]);
   const mine = [...(slips || []).map((s) => slipRow(s, BLT_MARKET_NAMES)), ...(hand || []).map((p) => handRow(p, BLT_MARKET_NAMES)), ...(me.entries || []).map(entryRow), ...ownLadderRows(run, log || [], BLT_MARKET_NAMES)];
+  // What can still be cancelled: pending bets whose first game has not tipped off.
+  const clock = +ckLadderNow(now), early = (legs) => legs.length > 0 && legs.every((l) => Date.parse(l.tipUTC) > clock), can = new Set();
+  for (const s of slips || []) if (s.status === "open" && s.pro && early(s.legs)) can.add(s.id);
+  for (const x of hand || []) if (x.result === "PENDING") can.add(x.id);
+  if (run && !run.finished && run.pick && run.pick.status === "PENDING" && early(run.pick.legs)) can.add("own-" + run.pick.postedAt);
+  for (const r of mine) if (can.has(r.id)) r.canCancel = true;
   const live = (await Promise.all(follows.map((f) => ckCopyRowsOf(kv2, f).catch(() => [])))).flat();
   return groupBets({ mine, copy: [...live, ...kept || []] });
+}
+// Cancelling one of your own bets before tip-off (owner, 26 Dec 2026). A Pro Bettor stake comes straight back. A ladder
+// pick is taken off and the ladder stays at its level with its Coins, so another pick can be made. Never after tip-off.
+const ckCancelLogKey = uid => 'ladder/cancel-log/' + uid;
+async function ckCancelBet(kv2, user, now, b) {
+  const id = b && typeof b.id === "string" ? b.id : "", uid = user.id, clock = +ckLadderNow(now), nowIso = ckLadderNow(now).toISOString();
+  if (!id || id.length > 80 || Object.keys(b).some((k) => k !== "id")) return deny(400, "Choose one of your pending bets");
+  const late = "The game has started, so this bet can't be cancelled.", gone = "That bet is not pending any more.";
+  const legText = (l) => `${l.player} ${l.side === "under" ? "under" : "over"} ${l.lineNum ?? l.line} ${BLT_MARKET_NAMES[l.market] || l.market}`;
+  let what = null, ladder = false, refunded = 0;
+  if (id.startsWith("own-")) {
+    const key = ckGameKey(uid), bad = await blaLocked(key, async () => {
+      const run = await kv2.get(key), pick = run && run.pick;
+      if (!pick || run.finished || pick.status !== "PENDING" || "own-" + pick.postedAt !== id) return deny(409, gone);
+      if (!pick.legs.every((l) => Date.parse(l.tipUTC) > clock)) return deny(409, late);
+      const { alert, ...rest } = run, before = new Date(Date.parse(pick.day + "T00:00:00Z") - 864e5).toISOString().slice(0, 10);
+      await kv2.set(key, { ...rest, pick: null, lastPickDay: before });
+      what = pick.legs.map(legText).join(" + "); ladder = true;
+      return null;
+    });
+    if (bad) return bad;
+  } else {
+    const slip = (await kv2.get(BK.slips(uid)) || []).find((x) => x.id === id);
+    if (slip) {
+      const bad = await blaLocked(BLT_LOCK, async () => {
+        const uow = bltUow(kv2), slips = await uow.get(BK.slips(uid), () => []), s = slips.find((x) => x.id === id);
+        if (!s || s.status !== "open" || !s.pro) return deny(409, gone);
+        if (!s.legs.every((l) => Date.parse(l.tipUTC) > clock)) return deny(409, late);
+        await bltApplySettlement(uow, s, s.legs.map(() => ({ result: "VOID", why: "Cancelled by the member" })), "VOID", nowIso, { by: bltWho(user), source: "cancelled", reason: "Cancelled before tip-off" });
+        uow.put(BK.slips(uid), slips);
+        uow.put(BK.open, (await uow.get(BK.open, () => [])).filter((o) => o.slipId !== id));
+        await uow.commit();
+        what = s.legs.map(legText).join(" + "); refunded = bltTok(s.stakeC);
+        return null;
+      });
+      if (bad) return bad;
+    } else {
+      const key = "props/picks/" + uid, picks = await kv2.get(key) || [], x = picks.find((q) => q.id === id);
+      if (!x || x.result !== "PENDING") return deny(409, gone);
+      await kv2.set(key, picks.map((q) => q.id === id ? { ...q, result: "VOID", cancelled: true, settledAt: nowIso } : q));
+      what = (x.legs && x.legs.length ? x.legs : [x]).map(legText).join(" + ");
+    }
+  }
+  const title = `Bet cancelled: ${what}${refunded ? `. $${refunded.toFixed(2)} Play Coins returned` : ladder ? ". Your ladder stays at its level" : ""}`;
+  const entry = { id: "x" + blaHash("sha256").update(uid + id + nowIso).digest("hex").slice(0, 20), at: nowIso, what, ladder, title: title.slice(0, 200) };
+  await blaLocked(ckCancelLogKey(uid), async () => kv2.set(ckCancelLogKey(uid), [entry, ...await kv2.get(ckCancelLogKey(uid)) || []].slice(0, 20)));
+  return json2(200, { ok: true, message: entry.title, refunded });
 }
 // Hits, misses and Play Coin P&L for one member, this week (from Monday, Sydney time) and since they started.
 // Every settled bet counts once: singles, parlays, hand-tracked bets and their own Ladder Challenge picks.
@@ -4753,6 +4807,9 @@ async function ckWatchedPicks(kv2,uid) {
   for(const f of await ckCopyTargets(kv2,uid)) { list[f.target]=f.since||f.joinedAt||f.updatedAt||new Date().toISOString(); copied.add(f.target); }
   // A copied member's new bet says so, and points to Copy Bets. A bell alone keeps the short title.
   const say=(id,who,item)=>({title:`${who}${copied.has(id)?' placed a bet. Check your Copy Bets':''}: ${item.player} ${item.line} ${item.prop}`.slice(0,160),...(copied.has(id)?{copied:true}:{})});
+  // Your own cancelled bets, and a cancelled ladder pick from anyone you copy.
+  for(const x of await kv2.get(ckCancelLogKey(uid))||[]) out.push({at:x.at,id:x.id,title:x.title});
+  for(const id of copied) if(id!=='tiffany_ai') for(const x of await kv2.get(ckCancelLogKey(id))||[]) if(x.ladder && String(x.at)>=String(list[id])) out.push({at:x.at,id:x.id,copied:true,title:`${await ckPublicName(kv2,id)} cancelled a bet: ${x.what}`.slice(0,160)});
   Object.assign(list,await kv2.get(ckWatchKey(uid))||{});
   if(!Object.keys(list).length) return out;
   const {memberAlert}=await ckGameRules();
@@ -5609,6 +5666,11 @@ async function handle(req, deps) {
     if (m !== "GET") return deny(405, "GET only");
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
     return json2(200, await ckMyCoins(kv2, user, now));
+  }
+  if (route === "account/cancel-bet") {
+    if (m !== "POST") return deny(405, "POST only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    return ckCancelBet(kv2, user, now, await body(req) || {});
   }
   if (route === "account/member-card") {
     if (m !== "GET") return deny(405, "GET only");

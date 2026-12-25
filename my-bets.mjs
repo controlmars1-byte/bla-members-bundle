@@ -15,9 +15,9 @@ export function legText(l, names = {}) {
 const row = (x) => ({ pnl: null, level: null, who: null, unit: 'Coins', ...x, odds: n2(x.odds), stake: n2(x.stake), status: statusOf(x.status) });
 
 // Single and two-leg Pro Bettor slips on the Coins ledger.
-export const slipRow = (s, names) => row({ id: s.id, type: s.legs.length > 1 ? 'Parlay' : 'Single', legs: s.legs.map((l) => legText(l, names)), odds: s.odds, stake: s.stakeC / 100, status: s.status, at: s.settledAt || s.createdAt, pnl: s.status === 'won' || s.status === 'lost' ? n2(((s.payoutC || 0) - s.stakeC) / 100) : null });
+export const slipRow = (s, names) => row({ id: s.id, type: s.legs.length > 1 ? 'Parlay' : 'Single', legs: s.legs.map((l) => legText(l, names)), odds: s.odds, stake: s.stakeC / 100, status: s.status, at: s.settledAt || s.createdAt, ...(s.settlement && s.settlement.source === 'cancelled' ? { cancelled: true } : {}), pnl: s.status === 'won' || s.status === 'lost' ? n2(((s.payoutC || 0) - s.stakeC) / 100) : null });
 // Pro Bettor picks from before the Coins ledger, counted in units.
-export const handRow = (p, names) => row({ id: p.id, type: p.kind === 'parlay' ? 'Parlay' : 'Single', legs: (p.legs && p.legs.length ? p.legs : [p]).map((l) => legText(l, names)), odds: p.odds, stake: p.units, unit: 'units', status: p.result, at: p.settledAt || p.createdAt });
+export const handRow = (p, names) => row({ id: p.id, type: p.kind === 'parlay' ? 'Parlay' : 'Single', legs: (p.legs && p.legs.length ? p.legs : [p]).map((l) => legText(l, names)), odds: p.odds, stake: p.units, unit: 'units', status: p.result, at: p.settledAt || p.createdAt, ...(p.cancelled ? { cancelled: true } : {}) });
 // Bets a member typed in by hand.
 export const entryRow = (e) => row({ id: e.trackId, type: (e.legs || []).length > 1 ? 'Parlay' : 'Single', legs: (e.legs && e.legs.length ? e.legs : [e.label || 'My bet']).map((l) => legText(l)), odds: e.odds, stake: e.stake, unit: '', status: e.result, at: e.settledAt || e.date, pnl: n2(e.pnl), manual: true });
 // The member's own ladder: the pick waiting now, and every result the site has recorded.

@@ -39,7 +39,7 @@ test('the pictures only show in a box with no pending bets, and text is escaped'
   assert.match(box.CKMyBets.boxHtml([], 'None', '/a.webp'), /<img class="ckmb-art"/);
   const html = box.CKMyBets.boxHtml([row], 'None', '/a.webp');
   assert.doesNotMatch(html, /<img/); assert.match(html, /&lt;img&gt;/); assert.match(html, /Missed/); assert.match(html, /−10 Coins/);
-  assert.match(readFileSync(new URL('../site/index.html', import.meta.url), 'utf8'), /src="\/gemini\/my-bets\.js" defer/);
+  assert.match(readFileSync(new URL('../site/index.html', import.meta.url), 'utf8'), /src="\/gemini\/my-bets\.js[^"]*" defer/);
 });
 
 test('My Progress boxes: dollar signs, Weekly P&L, and no small text under the numbers', () => {

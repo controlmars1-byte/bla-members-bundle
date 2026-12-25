@@ -33,6 +33,7 @@ writeFileSync(join(work, "server.mjs"), src.replace(roleLine, '    roles: matche
 if (existsSync(join(ROOT, "member-ladder-game.mjs"))) symlinkSync(join(ROOT, "member-ladder-game.mjs"), join(work, "member-ladder-game.mjs"));
 symlinkSync(join(ROOT, "site"), join(work, "site"));
 symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
+symlinkSync(join(ROOT, "my-bets.mjs"), join(work, "my-bets.mjs"));
 const env0 = { DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"), SESSION_SECRET: randomBytes(36).toString("base64url"),
   TEST_MEMBER_USER: "tester@example.com", TEST_MEMBER_PASSWORD_HASH: hash(PW), TEST_MEMBER_USER_2: "boss@example.com", TEST_MEMBER_PASSWORD_HASH_2: hash(PW),
   TEST_MEMBER_USER_3: "pilot@example.com", TEST_MEMBER_PASSWORD_HASH_3: hash(PW), TEST_COMMUNITY_USER: "free@example.com", TEST_COMMUNITY_PASSWORD_HASH: hash(PW) };
@@ -202,6 +203,15 @@ test("Pro Bettor takes Coins, uses the server's price, settles itself and compou
     for (const [id, more, code] of [["nope", {}, 409], ["old", {}, 409], ["late", {}, 409], ["zion", { odds: 5 }, 409], ["zion", { units: 1.1 }, 409], ["zion", { units: -1 }, 400]]) assert.equal((await pro(id, "key-refused", more)).status, code, id + JSON.stringify(more));
     assert.equal((await coins()).balance, 1000, "refused picks change nothing");
 
+    const x = await pro("gia", "key-cancel1");
+    assert.deepEqual([x.status, x.json.balance, x.json.slipsLeft], [201, 950, 1]);
+    assert.deepEqual((await s.api(me, "account/my-bets")).json.mine.map((r) => [r.id, r.canCancel]), [[x.json.receiptId, true]]);
+    const off = await s.api(me, "account/cancel-bet", "POST", { id: x.json.receiptId });
+    assert.deepEqual([off.status, off.json.refunded, (await coins()).balance], [200, 50, 1000], "a cancelled bet hands its stake back once");
+    assert.equal((await s.api(me, "account/cancel-bet", "POST", { id: x.json.receiptId })).status, 409);
+    assert.equal((await coins()).balance, 1000);
+    assert.equal((await s.api(me, "account/my-bets")).json.done[0].cancelled, true);
+
     const a = await pro("zion", "key-000001", { odds: 1.9, stake: 1, line: 0.5 });
     assert.equal(a.status, 201, JSON.stringify(a.json));
     assert.deepEqual([a.json.acknowledgedDebitCoins, a.json.balance, a.json.nextStake, a.json.pick.odds, a.json.pick.line, a.json.slipsLeft], [50, 950, 47.5, 1.9, 19.5, 1]);
@@ -219,7 +229,7 @@ test("Pro Bettor takes Coins, uses the server's price, settles itself and compou
     await s.api(boss, "blt/admin/settle", "POST", {}); await s.api(boss, "blt/admin/settle", "POST", {});
     assert.equal((await coins()).balance, 997.5, "50 at 1.90 pays 95, once");
     const picks = (await s.api(me, "props/picks")).json.picks;
-    assert.deepEqual(picks.map((p) => [p.auto, p.result]), [[true, "WON"], [true, "LOST"]]);
+    assert.deepEqual(picks.filter((p) => p.result !== "VOID").map((p) => [p.auto, p.result]), [[true, "WON"], [true, "LOST"]]);
     assert.equal((await s.api(me, "blt")).json.rules.today.maxStake, 49.87, "5% of the new balance");
   } finally { await s.stop(); }
 });

@@ -676,6 +676,7 @@ export function mountGlobalCourtKingsSlip() {
         <div class="cks-slip-body">
           ${!items.length ? `
             <div class="cks-slip-empty" data-testid="ck-slip-empty">
+              ${acceptMessage ? `<p class="cks-slip-done" role="status" data-testid="ck-slip-accept-message">✓ ${esc(acceptMessage)} See it in My Bets.</p>` : ''}
               <p style="margin:0 0 4px;font-weight:700;color:var(--cks-text, #f5f7fc);">Your Court Kings slip is empty.</p>
               <p style="margin:0;font-size:0.82rem;color:var(--cks-muted, #9da5ba);">Select <b>+ Add to Slip</b> on any player row or card to review lines and verified odds side-by-side while browsing.</p>
             </div>
@@ -855,6 +856,7 @@ export function mountGlobalCourtKingsSlip() {
           checkLadder(true);
           // The ladder part is already saved, so a retry must only send the Pro part.
           if (proFailed) ctrl.setDestination('pro');
+          else { ctrl.clear(); startCoins = null; } // accepted bets leave the slip and live in My Bets
           render();
         })
         .catch(e => {
