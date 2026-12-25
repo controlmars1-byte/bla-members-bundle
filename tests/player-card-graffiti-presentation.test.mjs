@@ -18,6 +18,19 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // Welcome popup: single compact screen (prompt, username, coins, unit %, Save & Start)
+  for (const [next, prior] of [
+    ["import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt } from './welcome-popup.mjs?v=6';\n", "import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt } from './welcome-popup.mjs?v=5';\n"],
+    ["  let welcomeMode = 'many';\n", "  let welcomeStep = 1;\n"],
+    ["    welcomePopupEl.innerHTML = welcomePopupHtml({ isPhone: welcomeIsPhone(), mode: welcomeMode, coins: welcomeSaved.coins, pct: welcomeSaved.pct, username: welcomeSaved.username || '', error, max: welcomeMax });\n", "    welcomePopupEl.innerHTML = welcomePopupHtml({ isPhone: welcomeIsPhone(), step: welcomeStep, coins: welcomeSaved.coins, pct: welcomeSaved.pct, username: welcomeSaved.username || '', error, max: welcomeMax });\n"],
+    ["    welcomeOpen = false;\n    welcomePopupEl.innerHTML = '';\n", "    welcomeOpen = false;\n    welcomeStep = 1;\n    welcomePopupEl.innerHTML = '';\n"],
+    ["    const promptBox = welcomePopupEl.querySelector('[data-wp-prompt]');\n    if (promptBox) promptBox.value = reviewOnlyPrompt({ coins: Number(coins), pct, max: welcomeMax, mode: welcomeMode });\n", ""],
+    ["      welcomeBusy = false;\n      closeWelcomePopup();\n", "      welcomeStep = 2;\n      welcomeBusy = false;\n      paintWelcome();\n"],
+    ["    const modeBtn = ev.target.closest('[data-wp-mode]');\n    if (modeBtn) {\n      welcomeMode = modeBtn.dataset.wpMode === 'one' ? 'one' : 'many';\n      welcomePopupEl.querySelectorAll('[data-wp-mode]').forEach(x => x.classList.toggle('is-on', x === modeBtn));\n      welcomeRefresh();\n      return;\n    }\n    const el = ev.target.closest('[data-act]');\n    if (!el) return;\n    const act = el.dataset.act;\n    if (act === 'welcome-save') { ev.preventDefault(); void welcomeSave(); }\n", "    const el = ev.target.closest('[data-act]');\n    if (!el) return;\n    const act = el.dataset.act;\n    if (act === 'welcome-skip' || act === 'welcome-done') { ev.preventDefault(); closeWelcomePopup(); }\n    else if (act === 'welcome-save') { ev.preventDefault(); void welcomeSave(); }\n"],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'welcome single screen: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Queen rank, minutes and last-5 rules; Rebound pace (owner, 25 Dec)
   for (const [next, prior] of [
     ["import { queenPicks, queenLeaders, queenResearchLabel, genuineQueenAlt, exactLineHitRate, proAltRowHtml, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-9';\n", "import { queenPicks, queenResearchLabel, genuineQueenAlt, exactLineHitRate, proAltRowHtml, QUEEN_CROWN } from './queen-signal.mjs?v=queen-elite-8';\n"],

@@ -36,7 +36,7 @@ export function coinsPerUnit(coins, pct, max = COIN_SETUP_MAX) {
 }
 
 // Review-only research prompt for Grok, ChatGPT, Dot or Claude. No sportsbook, real money, logins or bet actions.
-export function reviewOnlyPrompt({ coins, pct, max } = {}) {
+export function reviewOnlyPrompt({ coins, pct, max, mode } = {}) {
   const unit = coinsPerUnit(coins, pct, max);
   const sizing = unit == null
     ? 'I will tell you my play-Coin bankroll and unit size when I start.'
@@ -47,8 +47,9 @@ export function reviewOnlyPrompt({ coins, pct, max } = {}) {
     sizing + ' Coins are play-only: they cannot be bought, sold or cashed out and have no real-world value.',
     'Review only. Explain the reasoning behind each prop I show you and what could make it wrong.',
     'Do not place, suggest placing, or automate any bet. Do not ask for or store any password, login, account number or payment detail.',
+    mode === 'one' ? 'Use ONE authorized basketball statistics source for this research, and name it.' : mode === 'many' ? 'Compare SEVERAL authorized basketball statistics sources. Pick the best source for each question and spread your requests across them so no single source is overused.' : '',
     'Past results do not predict future games.',
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 export function connectPhoneHref(isPhone) {
@@ -56,41 +57,31 @@ export function connectPhoneHref(isPhone) {
 }
 
 export const USERNAME_RE = /^[A-Za-z0-9_]{3,12}$/;
-export function welcomePopupHtml({ isPhone, step = 1, coins = 500, pct = 2, error = '', username = '', max = COIN_SETUP_MAX } = {}) {
-  const head = `
+export function welcomePopupHtml({ isPhone, coins = 500, pct = 2, error = '', username = '', max = COIN_SETUP_MAX, mode = 'many' } = {}) {
+  return `
     <div class="cks-wp-backdrop"></div>
-    <section class="cks-wp ${isPhone ? 'is-sheet' : 'is-modal'}" role="dialog" aria-modal="true" aria-labelledby="cks-wp-title" data-testid="ck-welcome-popup" data-step="${step}">
-      <p class="ckx-eyebrow">WELCOME TO PROPS · STEP ${step} OF 2</p>`;
-  const foot = `<p class="cks-sub cks-wp-foot">You can change your unit % any time in Settings.</p></section>`;
-  if (step === 1) {
-    return head + `
-      <h2 id="cks-wp-title">Set up your play Coins</h2>
-      <p class="cks-sub">Pick your starting bankroll and your unit size. You choose your starting Coins once, so pick carefully. Coins are play-only and have no real-world value.</p>
-      <label class="cks-sub">Choose your username (3 to 12 letters, numbers or _). Shown on leaderboards, so don't use your real name or email.
-        <input type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" value="${username}" data-wp-username data-testid="ck-welcome-username" placeholder="e.g. HoopKing23">
+    <section class="cks-wp cks-wp-graffiti ${isPhone ? 'is-sheet' : 'is-modal'}" role="dialog" aria-modal="true" aria-labelledby="cks-wp-title" data-testid="ck-welcome-popup">
+      <p class="ckx-eyebrow">WELCOME TO COURT KINGZ</p>
+      <h2 id="cks-wp-title">Connect your AI</h2>
+      <p class="cks-sub">Copy this prompt into Claude (our top pick), ChatGPT, MiniMax or Grok.</p>
+      <div class="cks-wp-modes" role="group" aria-label="Statistics sources">
+        <button type="button" data-wp-mode="one" class="${mode === 'one' ? 'is-on' : ''}">One source</button>
+        <button type="button" data-wp-mode="many" class="${mode === 'many' ? 'is-on' : ''}">Several sources · recommended</button>
+      </div>
+      <p class="cks-sub cks-wp-modenote">One source uses a single site. Several lets the AI pick the best and spread requests, so no one site is overused.</p>
+      <textarea readonly rows="2" data-wp-prompt data-testid="ck-welcome-prompt">${reviewOnlyPrompt({ coins, pct, max, mode })}</textarea>
+      <button type="button" class="cks-wp-copy" data-act="welcome-copy" data-testid="ck-welcome-copy">Copy prompt</button>
+      <label class="cks-sub">Username
+        <input type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" value="${username}" data-wp-username data-testid="ck-welcome-username" placeholder="3 to 12 letters, numbers or _">
       </label>
       <label class="cks-sub">Starting play Coins (${COIN_SETUP_MIN} to ${max.toLocaleString('en-US')})
         <input type="number" min="${COIN_SETUP_MIN}" max="${max}" step="1" value="${coins}" data-wp-coins inputmode="numeric" data-testid="ck-welcome-coins">
       </label>
-      <p class="cks-sub">Unit size: one unit is this % of your available balance</p>
+      <p class="cks-sub">Unit % of your balance <strong>(2% recommended)</strong></p>
       <div class="cks-wp-pcts" role="group" aria-label="Unit percentage">${UNIT_PCT_CHOICES.map(p => `<button type="button" data-wp-pct="${p}" class="${p === pct ? 'is-on' : ''}">${p}%</button>`).join('')}</div>
       <p class="cks-wp-size" data-wp-result data-testid="ck-welcome-result"></p>
-      <p class="cks-sub">After each bet your balance changes, so the next unit is recalculated from the new balance.</p>
       ${error ? `<p class="cks-wp-error" role="alert" data-testid="ck-welcome-error">${error}</p>` : ''}
-      <div class="cks-wp-actions">
-        <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-save" data-testid="ck-welcome-save">Save and continue</button>
-      </div>
-      <button type="button" class="cks-wp-skip" data-act="welcome-skip">Skip for now</button>
-      ${foot}`;
-  }
-  return head + `
-    <h2 id="cks-wp-title">Copy this into your AI chat</h2>
-    <p class="cks-sub">Paste it into ChatGPT, Grok, Dot or Claude and let your AI assistant take it from there. Review-only research: no bets, no logins, play Coins only.</p>
-    <textarea readonly rows="8" data-wp-prompt data-testid="ck-welcome-prompt">${reviewOnlyPrompt({ coins, pct, max })}</textarea>
-    <div class="cks-wp-actions">
-      <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-copy" data-testid="ck-welcome-copy">Copy prompt</button>
-      <button type="button" class="cks-btn cks-wp-btn" data-act="welcome-done" data-testid="ck-welcome-done">Start using Props</button>
-    </div>
-    <p class="cks-sub">Pair a TV later: <a href="/live?tv=1" data-act="welcome-go">TV Mode</a> · <a href="${connectPhoneHref(isPhone)}" data-act="welcome-go">Connect Phone</a></p>
-    ${foot}`;
+      <button type="button" class="cks-btn cks-wp-btn cks-wp-start" data-act="welcome-save" data-testid="ck-welcome-save">Save &amp; Start</button>
+      <p class="cks-sub cks-wp-foot">Top up coins and change your unit % any time in your Profile. Play Coins only, no cash value.</p>
+    </section>`;
 }
