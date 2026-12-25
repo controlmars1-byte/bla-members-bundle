@@ -64,7 +64,8 @@ test("native signup, login, session, logout and user-scoped state", async () => 
     assert.match(html, /Sign in with Whop/);
     assert.match(html, /href="\/auth\/whop"/);
     assert.doesNotMatch(html, /data-testid="account-password"/);
-    assert.doesNotMatch(html, /Forgot password\?/);
+    assert.match(html, /Forgot password\?/);
+    assert.match(html, /href="\/forgot-password"/);
     const dashHtml = readFileSync(join(ROOT, "site/index.html"), "utf8");
     const jsName = (dashHtml.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/) || [])[0];
     assert.ok(jsName, "compiled app is linked");
