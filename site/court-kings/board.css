@@ -8435,8 +8435,15 @@ html body .cks-root .cks-elite-solo > .cks-drawer.cks-elite-solo-details { displ
 
 /* Ladder slip: three boxed 3D graffiti entry buttons ($50 / $100 / $200) in place of the drop box. */
 .cks-slip-coin-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0 12px; }
-.cks-slip-coin-box { font-family: "CK Street", Inter, sans-serif; font-size: 1.55rem; font-weight: 800; letter-spacing: .05em; min-height: 58px; color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px rgba(255,62,170,.55); cursor: pointer; border: 3px solid #35cd95; border-radius: 8px 16px 9px 14px; box-shadow: 0 0 0 2px #000, 0 5px 0 #000; background: radial-gradient(45% 80% at 0% 0%, rgba(255,62,170,.45), transparent 70%), radial-gradient(45% 80% at 100% 100%, rgba(40,150,255,.45), transparent 70%), repeating-linear-gradient(0deg, rgba(0,0,0,.3) 0 2px, transparent 2px 13px), linear-gradient(180deg, #2c3134, #101316); transform: rotate(-1deg); }
+.cks-slip-coin-label { margin: 10px 0 0; }
+.cks-slip-coin-box { font: 400 1.6rem/1.1 var(--ck-mu-plain, "CK Matchup Plain"), "CK Street", Inter, sans-serif; letter-spacing: .05em; min-height: 58px; color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px rgba(255,62,170,.55); cursor: pointer; border: 3px solid #35cd95; border-radius: 8px 16px 9px 14px; box-shadow: 0 0 0 2px #000, 0 5px 0 #000; background: radial-gradient(45% 80% at 0% 0%, rgba(255,62,170,.45), transparent 70%), radial-gradient(45% 80% at 100% 100%, rgba(40,150,255,.45), transparent 70%), repeating-linear-gradient(0deg, rgba(0,0,0,.3) 0 2px, transparent 2px 13px), linear-gradient(180deg, #2c3134, #101316); transform: rotate(-1deg); }
 .cks-slip-coin-box:nth-child(2) { transform: rotate(.8deg); }
 .cks-slip-coin-box:nth-child(3) { transform: rotate(-.6deg); }
 .cks-slip-coin-box:active { transform: translateY(3px); box-shadow: 0 0 0 2px #000, 0 2px 0 #000; }
 .cks-slip-coin-box.is-on { border-color: #ffb52e; color: #ffd36b; box-shadow: 0 0 0 2px #000, 0 5px 0 #000, 0 0 16px rgba(255,181,46,.8); }
+
+/* Kelly tag sits in the top left corner of the slip (owner, 26 Dec 2026). */
+.cks-slip-head:has(> .cks-kelly-badge) { flex-wrap: wrap; padding-top: 0; }
+.cks-slip-head > .cks-kelly-badge { flex: 0 0 auto; width: auto; min-height: 44px; margin: 0 calc(100% - 240px) 4px -13px; padding: 4px 16px 6px; font-size: 1rem; border-width: 0 2px 2px 0; border-radius: 17px 0 16px 0; }
+/* Pace ranks: "No pace" and "With pace" read white on the dark card. */
+.cks-pace-trio + div > span:nth-child(-n+2) { color: #fff !important; }

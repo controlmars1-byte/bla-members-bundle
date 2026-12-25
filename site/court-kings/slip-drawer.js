@@ -660,6 +660,7 @@ export function mountGlobalCourtKingsSlip() {
         data-testid="ck-slip-drawer"
       >
         <header class="cks-slip-head">
+          ${items.length && includesPro && sizes.length ? `<button type="button" class="cks-kelly-badge" data-slip-act="stake-mode" data-mode="kelly" data-testid="ck-slip-kelly-badge">${shape.kind === 'pair' ? 'Kelly' : sizes.includes('full') ? 'Full Kelly' : 'Half Kelly'} Available</button>` : ''}
           <div class="cks-slip-title">
             <span class="cks-slip-fab-crown" aria-hidden="true">♛</span>
             <strong>Court Kings Slip</strong>
@@ -749,6 +750,7 @@ export function mountGlobalCourtKingsSlip() {
               ${includesLadder && ladderRunning() ? `
                 <p class="cks-slip-running" data-testid="ck-slip-ladder-running">Adds to your ladder at <b>Level ${esc(ladder.level)}</b>. ${ladder.paid === undefined && !ladder.lastPickDay ? `This first pick takes your ${esc(ladder.startCoins)} coins to enter.` : 'Your coins carry on.'}</p>
               ` : includesLadder ? `
+                <p class="cks-slip-coin-label">Coins to enter the ladder</p>
                 <div class="cks-slip-coin-boxes" role="group" aria-label="Coins to enter the ladder" data-testid="ck-slip-start-coins">
                   ${LADDER_START_COINS.map(c => `<button type="button" class="cks-slip-coin-box ${c === startCoins ? 'is-on' : ''}" data-slip-act="start-coin-pick" data-coins="${c}" aria-pressed="${c === startCoins}">$${c}</button>`).join('')}
                 </div>
@@ -756,7 +758,6 @@ export function mountGlobalCourtKingsSlip() {
 
               ${includesPro ? `
                 ${sizes.length ? `
-                <button type="button" class="cks-kelly-badge" data-slip-act="stake-mode" data-mode="kelly" data-testid="ck-slip-kelly-badge">${shape.kind === 'pair' ? 'Kelly' : sizes.includes('full') ? 'Full Kelly' : 'Half Kelly'} Available</button>
                 <div class="cks-slip-choice" role="group" aria-label="Pro Bettor stake">
                   <span>Pro Bettor stake</span>
                   <div class="cks-slip-dest-row">
@@ -866,12 +867,6 @@ export function mountGlobalCourtKingsSlip() {
   host.addEventListener('input', ev => {
     const inp = ev.target;
     if (inp?.dataset?.slipAct === 'win-pct') winPct = inp.value;
-    if (inp?.dataset?.slipAct === 'start-coins') {
-      startCoins = Number(inp.value) || null;
-      acceptMessage = '';
-      render();
-      host.querySelector('[data-slip-act="start-coins"]')?.focus();
-    }
     if (inp?.dataset?.slipAct === 'units') {
       typing = true;
       ctrl.setUnits(inp.value);
