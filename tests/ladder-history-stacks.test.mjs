@@ -55,6 +55,11 @@ for (const width of [390, 1440]) test(`one stack per run at ${width}px: swipe, b
     assert.equal(Math.round((await top.locator('summary').boundingBox()).height), 194, 'same card size');
     if (process.env.ARTIFACT_DIR) await box.screenshot({ path: `${process.env.ARTIFACT_DIR}/stack-${width}.png` });
 
+    // Phones hide the Back / Next row from view; it stays there for screen readers.
+    const step = (name) => { const b = stack.getByRole('button', { name }); return width < 800 ? b.evaluate((e) => e.click()) : b.click(); };
+    assert.equal((await stack.locator('.lp-nav').boundingBox()).height <= 1, width < 800, 'row hidden on phones only');
+    const tilt = await stack.locator('.lp-under').first().evaluate((e) => getComputedStyle(e).transform);
+    assert.equal(tilt !== 'none', width < 800, 'the card behind tips out on phones');
     const swipe = async (dx) => {
       const face = top.locator('summary'); await face.scrollIntoViewIfNeeded();
       const b = await face.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
@@ -75,9 +80,9 @@ for (const width of [390, 1440]) test(`one stack per run at ${width}px: swipe, b
     await tap(); assert.equal(await opened(), 1, 'one tap opens');
     assert.match(await top.innerText(), /Shai Gilgeous-Alexander · Over 29\.5 · Points/);
     await tap(); assert.equal(await opened(), 0, 'tap again closes');
-    await tap(); await stack.getByRole('button', { name: /Back/ }).click();
+    await tap(); await step(/Back/);
     assert.equal(await label(), 'Day 5 · 3 of 7'); assert.equal(await opened(), 0, 'changing day closes details');
-    await stack.getByRole('button', { name: /Next/ }).click(); assert.equal(await label(), 'Day 6 · 2 of 7');
+    await step(/Next/); assert.equal(await label(), 'Day 6 · 2 of 7');
     await top.locator('summary').focus(); await page.keyboard.press('ArrowRight'); assert.equal(await label(), 'Day 7 · 1 of 7');
     assert.ok(await stack.getByRole('button', { name: /Next/ }).isDisabled());
     await page.keyboard.press('ArrowLeft'); assert.equal(await label(), 'Day 6 · 2 of 7');

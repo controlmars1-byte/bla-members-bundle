@@ -122,3 +122,11 @@ test('Kelly sizes: both on two altered lines; a single gets Half under $2.00 and
   for (const [price, sizes] of [[1.4, 'half,full'], [1.68, 'half,full'], [1.69, 'half'], [1.99, 'half'], [2, ''], [2.4, '']]) assert.equal(kellySizes([pick({ decimalOdds: price })]).join(), sizes, String(price));
   for (const items of [[], [alt('A')], [pick({ decimalOdds: null })], [pick({ decimalOdds: 1.4, oddsStale: true })]]) assert.deepEqual(kellySizes(items), []);
 });
+
+test('the ladder slip shows three coin boxes, the Kelly tag in the header, and no moved notes', () => {
+  const src = readFileSync(new URL('../site/court-kings/slip-drawer.js', import.meta.url), 'utf8');
+  assert.match(src, /LADDER_START_COINS\.map\(c => `<button type="button" class="cks-slip-coin-box/);
+  assert.doesNotMatch(src, /<select data-slip-act="start-coins"|These coins come off your balance|Every member can see your ladder picks/);
+  assert.ok(src.indexOf('ck-slip-kelly-badge') < src.indexOf('<div class="cks-slip-title">'), 'Kelly tag comes first in the header');
+  assert.match(readFileSync(new URL('../site/info.html', import.meta.url), 'utf8'), /These coins come off your balance\. A miss ends the ladder\./);
+});

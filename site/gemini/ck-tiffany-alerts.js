@@ -4,7 +4,7 @@
   const BANNER_KEY = "ck.tiffany.alert.bannerDismissedId";
   const ENDPOINT = "/api/tiffany-ai/alerts";
   const GROK_PROMPT = [
-    "Check https://court-kingz.com/api/tiffany-ai/alerts every 2 hours.",
+    "Check https://court-kingz.com/api/tiffany-ai/alerts every 4 hours.",
     "Read the JSON and compare alertId with the last alertId you saved.",
     "If alertId is new and activeCount is greater than 0, alert me that Tiffany AI has new bets waiting to be accepted.",
     "Include the Ladder Challenge bet and the Unit Value Professional bet from the JSON: pick, player, market, line, units, odds, bookmaker, status, and postedAt.",
@@ -129,7 +129,7 @@
         <a href="/bot" class="ck-tiffany-alert-copy-btn" style="display:inline-flex;align-items:center;text-decoration:none;">Open Bot</a>
       </div>
       <details class="ck-tiffany-alert-grok">
-        <summary>Auto-Check with Grok Bot (Every 2 Hours)</summary>
+        <summary>Auto-Check with Grok Bot (Every 4 Hours)</summary>
         <pre data-ck-tiffany-alert-prompt>${esc(GROK_PROMPT)}</pre>
         <button type="button" class="ck-tiffany-alert-copy-btn" data-ck-tiffany-alert-copy>Copy prompt</button>
       </details>`;

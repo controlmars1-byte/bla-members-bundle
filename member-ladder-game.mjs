@@ -43,7 +43,8 @@ export function lockPick(run, ids, props, games, now, marketOf, shared=false) {
   const alts=ids.filter(x=>x.includes('::alt-')).length;
   if(alts && alts!==2) fail('An ALT line needs a second ALT line');
   const odds=round(legs.reduce((n,l)=>n*l.odds,1));
-  if(odds<1.35) fail('Combined odds must be at least 1.35');
+  const minOdds=legs.length===2?1.27:1.35;
+  if(odds<minOdds) fail('Combined odds must be at least '+minOdds.toFixed(2));
   return {...run,lastPickDay:day,pick:{day,level:run.level,status:'PENDING',postedAt:now.toISOString(),stake:run.stake,shared:shared===true,odds,legs}};
 }
 const statKeys={PTS:['points'],REB:['reboundsTotal'],AST:['assists'],STL:['steals'],BLK:['blocks'], '3PM':['threePointersMade'], '2PM':['fieldGoalsMade','threePointersMade'],PRA:['points','reboundsTotal','assists'],PA:['points','assists'],PR:['points','reboundsTotal'],RA:['reboundsTotal','assists'],DD:['points','reboundsTotal','assists','steals','blocks']};

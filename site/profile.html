@@ -76,6 +76,10 @@
           <textarea readonly rows="5" data-testid="profile-saved-prompt"></textarea>
         </label>
       </section>
+      <section class="ck-setup-saved" data-testid="profile-ai-mode">
+        <p class="ck-profile-edit-kicker">AI mode</p>
+        <div data-ck-ai-mode></div>
+      </section>
       <div class="ck-profile-logout">
         <button type="button" data-log-out data-testid="profile-log-out">Log Out</button>
         <p role="alert" data-log-out-status hidden>Could not log you out. Check your connection and try again.</p>
@@ -110,6 +114,7 @@
   <script src="/gemini/ck-nav.js" defer></script>
   <script src="/gemini/profile-hub.js" defer></script>
   <script src="/gemini/profile-bankroll.js" defer></script>
+  <script src="/gemini/ck-ai-mode.js" defer></script>
   <script src="/gemini/profile-topup.js" defer></script>
 <script src="/gemini/graffiti-art.js" defer></script>
 </body>

@@ -25,6 +25,12 @@ test('one or two distinct eligible legs, at least 1.35, locked before confirmed 
   assert.throws(()=>lock(lock()));
   assert.equal(memberAlert(lock().pick,'a').stake,100);assert.equal(memberAlert(lock(base,['p0'],props,now,false).pick,'a'),null);
 });
+test('two-leg parlay needs 1.27, a single still needs 1.35',()=>{
+  const p2=[{...props[0],decimalOdds:1.1},{...props[1],decimalOdds:1.2}],p1=[{...props[0],decimalOdds:1.3},props[1]];
+  assert.equal(lock(base,['p0','p1'],p2).pick.odds,1.32);
+  assert.throws(()=>lock(base,['p0','p1'],[{...props[0],decimalOdds:1.1},{...props[1],decimalOdds:1.15}]),/1\.27/);
+  assert.throws(()=>lock(base,['p0'],p1),/1\.35/);
+});
 test('only verified final with matching event, player and complete statistics can advance once',async()=>{
   const run=lock();const result=()=>({result:'WON'});
   for(const wrong of [{...box,gameId:'bad'},{...box,gameStatus:2},{...box,homeTeam:{players:[{name:'Player 0',played:1,statistics:{}}]}},null])
@@ -120,7 +126,14 @@ test('signed-in personal, copy/swap, ranking, private assistant records and no-s
   const rec=(await alerts(b)).find(r=>r.source===author);assert.ok(rec);assert.equal(rec.stake,100);
   assert.equal((await alerts(c)).some(r=>r.id===rec.id),false);
   const belled=(await nf(c)).filter(x=>/^(Author|A member|Member): Test Star/.test(x.title));assert.equal(belled.length,1,'the bell brings the shared pick');assert.equal(belled[0].unread,true);assert.doesNotMatch(belled[0].title,/@/,'never an email address');
-  assert.equal((await nf(b)).some(x=>/^(Author|A member|Member): Test Star/.test(x.title)),false,'only for members with the bell on');
+  const pinged=(await nf(b)).filter(x=>x.copied&&/^(Author|A member|Member) placed a bet\. Check your Copy Bets: Test Star/.test(x.title));assert.equal(pinged.length,1,'copying a member brings their new bet to notifications');assert.equal(pinged[0].unread,true);assert.equal(belled[0].copied,undefined);
+  const bets=async cookie=>{const r=await api('account/my-bets',cookie);assert.equal(r.status,200);return r.json();};
+  assert.equal((await api('account/my-bets')).status,401);
+  const mineA=await bets(a),copyB=await bets(b),noneC=await bets(c);
+  assert.deepEqual(mineA.mine.map(x=>[x.type,x.level,x.status,x.legs[0].player]),[['Ladder',1,'PENDING','Test Star']],'an accepted ladder pick is in My Bets');
+  assert.deepEqual(copyB.copy.map(x=>[x.type,x.status,x.legs[0].player]),[['Copy','PENDING','Test Star']],'it goes to Copy Bets of the member copying');
+  assert.equal(copyB.mine.length,0);assert.deepEqual([noneC.mine,noneC.copy,noneC.done],[[],[],[]]);
+  assert.doesNotMatch(JSON.stringify(copyB),/@example/);assert.equal(copyB.copy[0].stake,null,'the other member\'s stake is not shown');
   assert.equal((await (await api('ladder/follow?mode=member-copy',c)).json()).target,null,'a bell never copies');
   assert.equal((await api('ladder/personal',a,{action:'allow-copy',allowCopy:false})).status,409,'nobody in the Ladder Challenge can turn sharing off');
   assert.equal((await alerts(b)).some(r=>r.source===author),true,'the pick stays shared');
@@ -147,6 +160,8 @@ test('signed-in personal, copy/swap, ranking, private assistant records and no-s
   const settled=await ladder(a,'record');assert.equal(settled.status,200);const final=(await settled.json()).run;
   assert.equal(final.level,2);assert.equal(final.pick.status,'HIT');assert.equal(final.stake,160);
   assert.deepEqual((await (await ladder(a,'record')).json()).run,final);
+  const after=await bets(a);assert.equal(after.mine.length,0);assert.deepEqual(after.done.map(x=>[x.type,x.status,x.legs[0].player]),[['Ladder','HIT','Test Star']],'a settled pick moves to Results');
+  assert.deepEqual((await bets(b)).done.map(x=>[x.type,x.status]),[['Copy','HIT']]);
   board=await(await api('public/leaderboards')).json();assert.equal(board.ladderLeaders.find(r=>r.id===author).level,2);
   assert.ok(!board.ladder.some(r=>r.id===author));assert.deepEqual(await alerts(b),[],'past-tip posts disappear even after restart');
   const legacy=await(await api('ladder/personal',a)).json();assert.equal(legacy.started,false);

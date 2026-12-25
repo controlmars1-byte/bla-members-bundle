@@ -81,10 +81,11 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /id="hud-level-status"[^>]*>LEVEL —</);
   const picker = html.match(/<aside[^>]*data-ladder-picker[^>]*>([\s\S]*?)<\/aside>/)?.[1];
   assert.ok(picker);
-  assert.match(picker, /Top 10 ladder leaderboard/);
+  assert.doesNotMatch(picker, /Top 10 ladder leaderboard|<legend>Choose a source/);
   assert.match(picker, /Start Ladder Challenge/);
   assert.match(picker, /<span>\$50<\/span>/);
-  assert.match(picker, /Tiffany_Ai Picks/);
+  assert.match(picker, /<span>AI Picks<\/span>/);
+  assert.doesNotMatch(picker, /Tiffany_Ai/);
   assert.match(picker, />Member</);
   assert.deepEqual([...picker.matchAll(/name="ladder-view-coins" value="(\d+)"/g)].map((match) => Number(match[1])), [50, 100, 200]);
   assert.doesNotMatch(picker, /Start Your Own Ladder Challenge|Start Personal Ladder|Ladder Status|Multiplier|Est\. Payout|Total Prize Pool|btn-climb/);
@@ -108,7 +109,7 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.doesNotMatch(html, /Follow \/ Copy Bet|id="btn-follow-member"|id="follow-member"|Open Live NBA Leaderboard/);
   // Owner, 25 Dec 2026: no preferences box. Everyone in the Ladder Challenge shares, and people are told before they start.
   assert.doesNotMatch(html, /Manage ladder preferences|Turn off sharing|stop-sharing-ladder/);
-  assert.match(html, /Everyone in the Ladder Challenge can see each other's ladder picks, including yours\./);
+  assert.doesNotMatch(html, /Everyone in the Ladder Challenge can see each other's ladder picks/); // moved to the Info page
   assert.match(html, /View Full Leaderboard/);
   assert.match(html, /id="level-cards"/);
   assert.match(html, /\/gemini\/challenge-ladder\.js/);

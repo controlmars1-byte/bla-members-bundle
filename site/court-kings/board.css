@@ -8433,6 +8433,20 @@ html body .cks-root .cks-elite-solo > .cks-drawer.cks-elite-solo-details { displ
   .cks-wp-setup h2{font-size:1.28rem}
 }
 
+/* Ladder slip: three boxed 3D graffiti entry buttons ($50 / $100 / $200) in place of the drop box. */
+.cks-slip-coin-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0 12px; }
+.cks-slip-coin-label { margin: 10px 0 0; }
+.cks-slip-coin-box { font: 400 1.6rem/1.1 var(--ck-mu-plain, "CK Matchup Plain"), "CK Street", Inter, sans-serif; letter-spacing: .05em; min-height: 58px; color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px rgba(255,62,170,.55); cursor: pointer; border: 3px solid #35cd95; border-radius: 8px 16px 9px 14px; box-shadow: 0 0 0 2px #000, 0 5px 0 #000; background: radial-gradient(45% 80% at 0% 0%, rgba(255,62,170,.45), transparent 70%), radial-gradient(45% 80% at 100% 100%, rgba(40,150,255,.45), transparent 70%), repeating-linear-gradient(0deg, rgba(0,0,0,.3) 0 2px, transparent 2px 13px), linear-gradient(180deg, #2c3134, #101316); transform: rotate(-1deg); }
+.cks-slip-coin-box:nth-child(2) { transform: rotate(.8deg); }
+.cks-slip-coin-box:nth-child(3) { transform: rotate(-.6deg); }
+.cks-slip-coin-box:active { transform: translateY(3px); box-shadow: 0 0 0 2px #000, 0 2px 0 #000; }
+.cks-slip-coin-box.is-on { border-color: #ffb52e; color: #ffd36b; box-shadow: 0 0 0 2px #000, 0 5px 0 #000, 0 0 16px rgba(255,181,46,.8); }
+
+/* Kelly tag sits in the top left corner of the slip (owner, 26 Dec 2026). */
+.cks-slip-head:has(> .cks-kelly-badge) { flex-wrap: wrap; padding-top: 0; }
+.cks-slip-head > .cks-kelly-badge { flex: 0 0 auto; width: auto; min-height: 44px; margin: 0 calc(100% - 240px) 4px -13px; padding: 4px 16px 6px; font-size: 1rem; border-width: 0 2px 2px 0; border-radius: 17px 0 16px 0; }
+/* Pace ranks: "No pace" and "With pace" read white on the dark card. */
+.cks-pace-trio + div > span:nth-child(-n+2) { color: #fff !important; }
 /* Welcome popup: two steps, graffiti headings, small centred Save & Start. */
 .cks-wp-welcome{font-family:"CK Street",Impact,sans-serif;font-size:1.05rem;letter-spacing:.12em;text-transform:uppercase;color:#ff5a5a;text-shadow:2px 2px 0 rgba(0,0,0,.6);margin:0 0 2px;text-align:center}
 .cks-wp-setup h2{font-family:"CK Street",Impact,sans-serif;font-size:1.9rem;letter-spacing:.05em;text-transform:uppercase;text-align:center;color:#fff;text-shadow:3px 3px 0 rgba(255,64,64,.75),0 0 18px rgba(57,255,140,.35);margin:.05em 0 .3em}
@@ -8453,3 +8467,28 @@ html body .cks-root .cks-elite-solo > .cks-drawer.cks-elite-solo-details { displ
 .cks-wp-setup textarea{min-height:2.6rem;font-size:.7rem}
 .cks-wp-optional{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 0;font-size:.74rem;color:#e2e8f0}
 .cks-wp-optional .cks-wp-copy{width:auto;margin:0;min-height:28px;padding:0 10px;font-size:.72rem}
+
+/* My Progress bets (owner, 26 Dec 2026): My Bets, Copy Bets, Results. Small white text; pictures only when nothing is pending. */
+#bla-mybets.ckmb-on { display: flex; flex-direction: column; }
+#bla-mybets.ckmb-on > .ckmb-mine { order: 1; } #bla-mybets.ckmb-on > .ckmb-copy { order: 4; } #bla-mybets.ckmb-on > .ckmb-done { order: 5; }
+#bla-mybets.ckmb-on > div:not(.ckmb) { order: 2; } #bla-mybets.ckmb-on > .mm { order: 3; }
+#bla-mybets.ckmb-on:not(.ckmb-hand) > div:not(.ckmb), #bla-mybets.ckmb-on:not(.ckmb-multis) > .mm { display: none; }
+#bla-mybets.ckmb-hand tr:has(td):not(:has(.mb-pend)) { display: none; }
+.ckmb-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.ckmb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; background: rgba(0,0,0,.28); }
+html:not(#ck-a) body .ckmb :is(.ckmb-row, .ckmb-row span, .ckmb-row b, .ckmb-row small, .ckmb-empty) { color: #fff !important; font-size: 12px; line-height: 1.35; }
+.ckmb-main { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+html:not(#ck-a) body .ckmb .ckmb-row small { font-size: 11px; opacity: .85; }
+.ckmb-row em { flex: none; font-style: normal; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; color: #ffd36b; }
+.ckmb-row[data-status="HIT"] em { color: #4ff0a4; } .ckmb-row[data-status="MISS"] em { color: #ff9aa2; } .ckmb-row[data-status="VOID"] em { color: #d5dbe3; }
+.ckmb-done .ckmb-list { max-height: 420px; overflow-y: auto; }
+.ckmb-art { display: block; width: min(100%, 280px); height: 140px; object-fit: cover; border-radius: 14px; margin: 6px auto 0; }
+.ckmb-empty { margin: 8px 0 0; }
+.ckmb-has-charts > [data-testid="my-progress"] { display: none; }
+.ckmb-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.ckmb-chart { margin: 0; padding: 10px; border: 1px solid rgba(255,255,255,.18); border-radius: 12px; background: rgba(0,0,0,.28); color: #fff; font-size: 12px; }
+.ckmb-chart figcaption { display: flex; justify-content: space-between; } .ckmb-chart small { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; }
+.ckmb-chart svg { display: block; width: 100%; height: 90px; } .ckmb-chart polyline { fill: none; stroke: #4ff0a4; stroke-width: 2; vector-effect: non-scaling-stroke; }
+#ckmb-toast { position: fixed; z-index: 9999; left: 12px; right: 12px; top: 76px; margin: 0 auto; max-width: 420px; padding: 12px 14px; border: 2px solid #35cd95; border-radius: 14px; background: #101a17; color: #fff; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+#ckmb-toast[hidden] { display: none; } #ckmb-toast p { margin: 0 0 10px; } #ckmb-toast div { display: flex; gap: 8px; flex-wrap: wrap; }
+#ckmb-toast button { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #ffb52e; background: #14151a; color: #fff; font-weight: 800; cursor: pointer; } #ckmb-toast [data-ckmb="close"] { margin-left: auto; }

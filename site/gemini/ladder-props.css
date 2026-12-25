@@ -44,3 +44,12 @@ summary.lp-face:hover { filter: brightness(1.12); }
 .lp-archive { grid-column: 1 / -1; display: grid; gap: 14px; max-height: 70vh; overflow-y: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; padding-right: 4px; }
 @media (max-width: 1024px) { .lp-archive { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .lp-archive { grid-template-columns: minmax(0, 1fr); } }
+
+/* Phones: no Back / Next row (it stays for screen readers); the card behind tips out so people see they can flick. */
+@media (max-width: 760px) {
+  .lp-nav { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .lp-stack { position: relative; }
+  .lp-deck:has(> .lp-under) { padding-top: 24px; padding-bottom: calc(var(--depth) * 3px + 8px); }
+  .lp-deck > .lp-under:nth-child(1) { top: 14px; left: 8px; right: 8px; transform: rotate(4deg); filter: brightness(1.25); }
+  .lp-deck > .lp-under:nth-child(2) { top: 16px; left: 10px; right: 10px; transform: rotate(-3deg); filter: brightness(1); }
+}
