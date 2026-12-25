@@ -5551,6 +5551,8 @@ async function handle(req, deps) {
     const current = b && typeof b.current === "string" ? b.current : "";
     const next = b && typeof b.next === "string" ? b.next : "";
     if (next.length < 8) return deny(400, "Password must be at least 8 characters.");
+    const confirm = b && typeof (b.confirm || b.confirmPassword || b.nextConfirm) === "string" ? String(b.confirm || b.confirmPassword || b.nextConfirm) : next;
+    if (confirm !== next) return deny(400, "New passwords do not match.");
     const rawId = String(user.id).replace(/^ck:/, "");
     const acct = ckUsers.get(rawId);
     if (!acct) return deny(404, "Account not found.");
@@ -6647,6 +6649,158 @@ async function ckSaveUser(u) {
     "INSERT INTO ck_users (id, email, username, display_name, password_hash, role) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, username = EXCLUDED.username, display_name = EXCLUDED.display_name, password_hash = EXCLUDED.password_hash, role = EXCLUDED.role",
     [u.id, u.email || null, u.username || null, u.displayName, u.passwordHash, u.role]
   );
+  await ckPersistUsersBag();
+}
+var CK_USERS_KV = "accounts/users";
+async function ckPersistUsersBag() {
+  if (!blaDiskOn) return;
+  const bag = {};
+  for (const [id, u] of ckUsers) bag[id] = { id: u.id, email: u.email || "", username: u.username || "", displayName: u.displayName, passwordHash: u.passwordHash, role: u.role || "member", avatar: u.avatar || null, maxStakePct: u.maxStakePct, profileSetupComplete: u.profileSetupComplete, membershipStatus: u.membershipStatus || null };
+  mem.set(CK_USERS_KV, bag);
+  blaWritten.set(CK_USERS_KV, structuredClone(bag));
+  blaSaveSoon();
+  blaDbQueue(CK_USERS_KV);
+}
+function ckHydrateUsersFromKv() {
+  const bag = mem.get(CK_USERS_KV);
+  if (!bag || typeof bag !== "object") return;
+  if (blaDbOn) {
+    for (const u of ckUsers.values()) {
+      const saved = bag[u.id];
+      if (saved && saved.membershipStatus) u.membershipStatus = saved.membershipStatus;
+    }
+    return;
+  }
+  for (const u of Object.values(bag)) {
+    if (!u || typeof u !== "object" || typeof u.id !== "string" || ckUsers.has(u.id)) continue;
+    ckIndexUser({ id: u.id, email: u.email || "", username: u.username || "", displayName: u.displayName || "Member", passwordHash: u.passwordHash || "", role: u.role || "member", avatar: u.avatar || null, maxStakePct: u.maxStakePct, profileSetupComplete: u.profileSetupComplete, membershipStatus: u.membershipStatus || null });
+  }
+}
+async function ckDropStoredAccount(r, user, retire) {
+  const owner = false;
+  const entries = [...mem].filter(([k]) => !k.startsWith("session/"));
+  const plan = retire.planRemoval(r, user, entries, owner, { ignoreFollowBlock: true });
+  const sids = [...ckSessions.values()].filter((x) => x.userId === r.id).map((x) => x.id);
+  if (!plan.ok) {
+    console.log("[accounts] owner purge kept " + r.id + ": " + plan.why);
+    return false;
+  }
+  for (const sid of sids) await ckDropSession(sid);
+  for (const k of plan.edit) await blaLocked(k, () => kv().set(k, retire.scrub(mem.get(k), r.id)));
+  for (const k of plan.drop) { mem.delete(k); blaWritten.delete(k); await ckDbQuery("DELETE FROM bla_kv WHERE key = $1", [k]); }
+  if (blaFileOn) blaSaveNow();
+  for (const [h, x] of ckPasswordResets) if (x.userId === r.id) ckPasswordResets.delete(h);
+  ckUserState.delete(r.id);
+  if (user) { ckUsers.delete(r.id); if (user.email) ckUsersByEmail.delete(user.email); ckUsersByName.delete(String(user.username || "").toLowerCase()); }
+  await ckDbQuery("DELETE FROM ck_user_state WHERE user_id = $1", [r.id]);
+  await ckDbQuery("DELETE FROM ck_password_resets WHERE user_id = $1", [r.id]);
+  await ckDbQuery("DELETE FROM ck_sessions WHERE user_id = $1", [r.id]);
+  await ckDbQuery("DELETE FROM ck_users WHERE id = $1", [r.id]);
+  return true;
+}
+function ckLapsedBag() {
+  const stored = mem.get("admin/lapsed-members");
+  return stored && typeof stored === "object" ? stored : { emails: {}, ids: {} };
+}
+function ckMembershipLapsed(user) {
+  if (!user) return false;
+  if (user.membershipStatus === "lapsed" || user.membershipStatus === "expired" || user.membershipStatus === "inactive") return true;
+  const bag = ckLapsedBag();
+  const email = ckNormEmail(user.email);
+  return !!(user.id && bag.ids && bag.ids[user.id] || email && bag.emails && bag.emails[email]);
+}
+async function ckMarkMembershipLapsed(user) {
+  if (!user) return;
+  user.role = "member";
+  user.membershipStatus = "lapsed";
+  const bag = ckLapsedBag();
+  const next = { emails: { ...(bag.emails || {}) }, ids: { ...(bag.ids || {}) } };
+  if (user.id) next.ids[user.id] = true;
+  const email = ckNormEmail(user.email);
+  if (email) {
+    next.emails[email] = true;
+    await ckRememberPaidEmail(email, false);
+    const trialKey = ckTrialEmailKey(email);
+    if (trialKey && ckTrialMap()[trialKey]) ckRememberTrialEmail(email, ckTrialMap()[trialKey].startedAt || Date.now(), Date.now() - 1000, { verified: ckTrialMap()[trialKey].verified === true });
+  }
+  await kv().set("admin/lapsed-members", next);
+  await ckSaveUser(user);
+  for (const sid of [...ckSessions.values()].filter((x) => x.userId === user.id).map((x) => x.id)) await ckDropSession(sid);
+}
+async function ckClearMembershipLapsed(email, userId) {
+  const bag = ckLapsedBag();
+  const next = { emails: { ...(bag.emails || {}) }, ids: { ...(bag.ids || {}) } };
+  const norm = ckNormEmail(email);
+  if (norm) delete next.emails[norm];
+  if (userId) delete next.ids[userId];
+  await kv().set("admin/lapsed-members", next);
+}
+async function ckPurgeAccountsExceptOwner() {
+  let retire;
+  try {
+    retire = await import("./account-retire.mjs");
+  } catch (e) {
+    console.warn("[accounts] owner purge skipped: cleanup module missing");
+    return;
+  }
+  ckRetire ??= retire;
+  let owner = retire.findOwner(ckUsers.values());
+  if (!owner) {
+    if (process.env.NODE_ENV === "test") {
+      console.warn("[accounts] owner purge skipped: owner email not found");
+      return;
+    }
+    owner = {
+      id: "user_" + blaRand(12).toString("hex"),
+      email: retire.OWNER_EMAIL,
+      username: "",
+      displayName: retire.OWNER_DISPLAY,
+      passwordHash: retire.OWNER_PASSWORD_HASH,
+      role: "admin",
+      avatar: null,
+      membershipStatus: null,
+      profileSetupComplete: true
+    };
+    await ckSaveUser(owner);
+    try {
+      await kv().set(K.profile(CK_ACCOUNT_PREFIX + owner.id), { displayName: retire.OWNER_DISPLAY, profileSetupComplete: true });
+      const idx = await kv().get(K.members) ?? [];
+      if (Array.isArray(idx) && !idx.includes(CK_ACCOUNT_PREFIX + owner.id)) await kv().set(K.members, [...idx, CK_ACCOUNT_PREFIX + owner.id]);
+    } catch (e) {}
+    console.log("[accounts] owner account created");
+  }
+  owner.role = "admin";
+  owner.displayName = retire.OWNER_DISPLAY;
+  owner.membershipStatus = null;
+  if (!mem.get(retire.PASSWORD_MARKER)) {
+    owner.passwordHash = retire.OWNER_PASSWORD_HASH;
+    await ckSaveUser(owner);
+    await kv().set(retire.PASSWORD_MARKER, { at: new Date().toISOString(), email: retire.OWNER_EMAIL });
+    console.log("[accounts] owner password set once");
+  } else {
+    await ckSaveUser(owner);
+  }
+  try {
+    await kv().set(K.profile(CK_ACCOUNT_PREFIX + owner.id), { ...(await kv().get(K.profile(CK_ACCOUNT_PREFIX + owner.id)) || {}), displayName: retire.OWNER_DISPLAY });
+  } catch (e) {}
+  if (mem.get(retire.PURGE_MARKER)) return;
+  let removed = 0;
+  for (const user of [...ckUsers.values()]) {
+    if (retire.isOwnerEmail(user.email)) continue;
+    if (retire.isTopGunAccount(user)) {
+      await ckMarkMembershipLapsed(user);
+      console.log("[accounts] kept Top Gun as a lapsed member " + user.id);
+      continue;
+    }
+    const target = retire.retireTargetFor(user) || { id: user.id, name: String(user.id).toLowerCase() };
+    if (await ckDropStoredAccount(target, user, retire)) removed += 1;
+  }
+  const keepIds = new Set([...ckUsers.keys()].map((id) => CK_ACCOUNT_PREFIX + id));
+  const idx = await kv().get(K.members) ?? [];
+  if (Array.isArray(idx)) await kv().set(K.members, idx.filter((id) => keepIds.has(id) || id === "tiffany_ai"));
+  await kv().set(retire.PURGE_MARKER, { at: new Date().toISOString(), kept: [...ckUsers.keys()] });
+  await ckPersistUsersBag();
+  console.log("[accounts] owner purge removed " + removed + " pre-existing accounts");
 }
 function ckHydrateSessionsFromKv() {
   for (const [k, v] of mem) {
@@ -6758,6 +6912,7 @@ function listTestMemberAccounts(cfg) {
   if (uc && hc) out.push({ user: uc, hash: hc, sub: "user_BLAFREEREADER", community: true });
   // A removed account is not made again at the next restart, and can't sign in.
   if (ckRetire && process.env.CK_RETIRE_MODE === "delete") return out.filter((a) => !ckRetire.isRetired(ckRetire.parseRetired(process.env.CK_RETIRED_ACCOUNTS), a.sub, a));
+  if (mem.get("admin/owner-only-accounts-v1")) return out.filter((a) => ckUsers.has(a.sub));
   return out;
 }
 var MAX_ATTEMPTS = 5;
@@ -7887,8 +8042,10 @@ async function ckRememberPaidEmail(email, active, extra = {}) {
   const map = { ...ckPaidMemberMap() };
   // Signing in with Whop does not say which plan it is, so keep a plan we already know.
   const known = map[nextEmail] && map[nextEmail].planId;
-  if (active) map[nextEmail] = { active: true, at: Date.now(), ...known ? { planId: known } : {}, ...extra, ...known && !extra.planId ? { planId: known } : {} };
-  else delete map[nextEmail];
+  if (active) {
+    map[nextEmail] = { active: true, at: Date.now(), ...known ? { planId: known } : {}, ...extra, ...known && !extra.planId ? { planId: known } : {} };
+    void ckClearMembershipLapsed(nextEmail);
+  } else delete map[nextEmail];
   mem.set(CK_WHOP_PAID_KEY, map);
   if (blaDiskOn) {
     blaWritten.set(CK_WHOP_PAID_KEY, structuredClone(map));
@@ -7966,6 +8123,7 @@ async function ckWhopApiEmailHasAccess(email) {
 async function ckHasPaidMembership(user, opts = {}) {
   if (!ckMembershipGateOn()) return true;
   if (ckApprovedAccount(user)) return true;
+  if (ckMembershipLapsed(user)) return false;
   if (!opts.skipTrial && ckTrialActive(user)) return true;
   const email = ckNormEmail(user && user.email);
   if (!email) return false;
@@ -8670,11 +8828,13 @@ async function blaBoot() {
   console.error("members storage: DATABASE NOT REACHABLE, running from memory only");
 }
 blaBoot().then(async () => {
+  ckHydrateUsersFromKv();
   ckHydrateSessionsFromKv();
   await ckRetireAccounts();
   // The outgoing copy of the site can still save for a moment during a deploy, so look once more after it has gone.
   if (process.env.CK_RETIRE_MODE === "delete") setTimeout(() => { void ckRetireAccounts().catch((e) => console.error("[accounts]", e?.message)); }, 180000).unref?.();
   await ckSeedTestAccounts(configFromEnv((k) => process.env[k]));
+  await ckPurgeAccountsExceptOwner();
   if (seedLoaded()) await ckImportCardBatch(kv());
   if (process.env.BALLDONTLIE_API_KEY && process.env.NODE_ENV !== "test") {
     void import("./bdl-feed-probe.mjs")
