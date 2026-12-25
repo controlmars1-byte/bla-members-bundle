@@ -1707,6 +1707,97 @@ html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-
   color: #cbd5e1 !important;
 }
 
+/* Member style is independent of mb-style (the legacy TV skins).
+   Green intentionally has no colour overrides. Scope high-priority paint to the
+   alternate palettes: legacy board sheets set paint !important on mobile, too. */
+html[data-site-style="red"] {
+  --ck-style-bg: #080506;
+  --ck-style-panel: #140d0f;
+  --ck-style-raised: #251419;
+  --ck-style-accent: #ff5565;
+  --ck-style-hi: #ff8790;
+  --ck-style-lo: #9d162d;
+  --ck-style-rgb: 255, 85, 101;
+  --ck-style-ink: #210309;
+}
+html[data-site-style="black"] {
+  --ck-style-bg: #030303;
+  --ck-style-panel: #090909;
+  --ck-style-raised: #151515;
+  --ck-style-accent: #d6d6d6;
+  --ck-style-hi: #f2f2f2;
+  --ck-style-lo: #a4a4a4;
+  --ck-style-rgb: 214, 214, 214;
+  --ck-style-ink: #080808;
+}
+@layer ck-member-colours {
+  html:is([data-site-style="red"],[data-site-style="black"]):not(.tv) {
+    --pr-canvas: var(--ck-style-bg) !important;
+    --pr-canvas-2: #000 !important;
+    --pr-text: #f5f5f5 !important;
+    --pr-muted: #c5c5c5 !important;
+    --pr-dim: #aaa !important;
+    --pr-glass: var(--ck-style-panel) !important;
+    --pr-glass-2: var(--ck-style-raised) !important;
+    --pr-well: var(--ck-style-panel) !important;
+    --pr-lip: #030303 !important;
+    --pr-acc: var(--ck-style-accent) !important;
+    --pr-acc-hi: var(--ck-style-hi) !important;
+    --pr-acc-lo: var(--ck-style-lo) !important;
+    --pr-acc-bright: var(--ck-style-hi) !important;
+    --pr-acc-ink: var(--ck-style-hi) !important;
+    --pr-on-acc: var(--ck-style-ink) !important;
+    --pr-acc-rgb: var(--ck-style-rgb) !important;
+    --pr-grad: linear-gradient(160deg,var(--pr-acc-hi),var(--pr-acc)) !important;
+    --pr-grad-soft: rgba(var(--pr-acc-rgb),.12) !important;
+    --pr-line: rgba(var(--pr-acc-rgb),.22) !important;
+    --pr-line-strong: rgba(var(--pr-acc-rgb),.52) !important;
+    --ck-accent-hover: var(--pr-acc-hi) !important;
+    --ck-accent-surface: var(--pr-grad-soft) !important;
+    --ckx-surface: var(--pr-glass) !important;
+    --ckx-card: var(--pr-glass-2) !important;
+    & .ck-foundation-content {
+      --ck-bg: var(--pr-canvas) !important;
+      --ck-panel: var(--pr-glass) !important;
+      --ck-chrome: var(--pr-glass) !important;
+      --ck-muted-panel: var(--pr-glass-2) !important;
+      --ck-stage: var(--pr-glass) !important;
+      --ck-cyan: var(--pr-acc) !important;
+    }
+    &, & body, & :is(.app-bg,.app-bg-veil,.mb-layout,.mb-main,.cks-root,.cks-filters-portal) {
+      background: var(--pr-canvas) !important;
+      color: var(--pr-text) !important;
+    }
+    & :is(.mb-box,.mb-side,.mb-tabbar,.ck-public-nav,.ckx-set-card,.cks-topbar,.cks-search-filter-row,
+      .cks-top-right-tools,.cks-top-games,.cks-toolbar,.cks-rail,.cks-quickstart,.cks-card,.cks-main,
+      .cks-filters-dialog,.cks-filters-dialog-head,.cks-filters-dialog-body,.cks-filters-dialog-foot,
+      .cks-drawer,.cks-fsec,.cks-fsec-head,.cks-seg,.fm-card,.fm-reply,.cks-row,.ck-picks-panel) {
+      background: var(--pr-glass) !important;
+      color: var(--pr-text) !important;
+      border-color: var(--pr-line) !important;
+    }
+    & :is(.cks-bcard,.cks-mcard,.cks-search,.cks-select,.cks-btn,.cks-top-filters-btn,.cks-qs-chip,
+      .cks-game-card,.cks-check-item,.cks-nav-btn,.cks-preset-btn,.cks-cat-3d-tab,.cks-cat-chip-3d,
+      .cks-bcard-target,.cks-bcard-stat-box,.cks-mcard-metrics,.cks-pill,.cks-rank-pill,.cks-badge,
+      .ckx-set-link-btn,.bla-set-i,.fm-navb,.fm-chip,.ckx-settings-tab,.cks-row.is-selected) {
+      background: var(--pr-glass-2) !important;
+      border-color: var(--pr-line) !important;
+      color: var(--pr-text) !important;
+    }
+    & :is(.ckx-settings-tab.is-on,.ck-site-style-options [aria-pressed="true"],.mb-btn:not(.is-ghost),
+      .cks-btn-gold,.ckx-mode-btn.is-on,.cks-seg button.is-active,.cks-cat-chip-3d.is-active) {
+      background: var(--pr-grad) !important;
+      color: var(--pr-on-acc) !important;
+      border-color: var(--pr-acc) !important;
+    }
+    & :is(.ckx-eyebrow,.mb-tab.is-on,.mb-side-i.is-on,.mb-brand small) { color: var(--pr-acc-hi) !important; }
+  }
+}
+.ck-site-style-options { display:flex; flex-wrap:wrap; gap:.5rem; }
+.ck-site-style-options button { display:inline-flex; align-items:center; gap:.35rem; }
+.ck-site-style-options button[aria-pressed="true"] { outline:2px solid currentColor; outline-offset:2px; }
+.ck-site-style-options button:focus-visible { outline:3px dashed currentColor; outline-offset:3px; }
+
 /* Phone bottom nav (.mb-tabbar): each destination gets its own graffiti-style accent colour,
    reusing hues already in the brand palette, applied to the icon + label only via `color`
    (icons use stroke="currentColor"). Destinations (data-main-nav, set by the app itself),

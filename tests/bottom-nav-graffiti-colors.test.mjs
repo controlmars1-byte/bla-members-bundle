@@ -13,9 +13,9 @@ const css = readFileSync(join(ROOT, 'site/theme/ck-prism.css'), 'utf8');
 
 test('bottom nav colour patch: four distinct destinations only, desktop sidebar untouched, no markup/JS changed', () => {
   // The compiled app bundle is pinned to its last reviewed version, so no change to it can slip in unnoticed.
-  // Last approved edit: Settings cleanup and the Ladder Challenge name, 25 Dec 2026.
+  // Last approved edit: the three dashboard site styles, 25 Dec 2026.
   const bundle = readFileSync(join(ROOT, 'site/assets/index-e710ec1d32.js'));
-  assert.equal(createHash('sha256').update(bundle).digest('hex'), 'cd197870e9bd07dc69ea1ac8b864f1d724297e073dbde21f059a9c726d2f133c');
+  assert.equal(createHash('sha256').update(bundle).digest('hex'), 'aebe6ddd81b94327a8c4caa0bfc13e167ee6e1230522995a17cc1a0d0e7c5ed2');
 
   const patchStart = css.indexOf('/* Phone bottom nav (.mb-tabbar)');
   assert.ok(patchStart > -1, 'expected the bottom-nav colour patch comment');

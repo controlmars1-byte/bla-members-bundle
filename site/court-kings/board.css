@@ -8396,3 +8396,20 @@ html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .c
 .cks-root .cks-elite-solo > .cks-bcard-grid { grid-template-columns: minmax(0, 1fr); }
 html body .cks-root .cks-elite-solo > .cks-drawer.cks-elite-solo-details { display: grid !important; gap: 12px; position: static !important; inset: auto; transform: none; width: auto; max-width: none; height: auto; max-height: none !important; overflow: visible !important; visibility: visible; opacity: 1; min-width: 0; padding: 12px; }
 @media (min-width: 900px) { .cks-root .cks-elite-solo { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); } }
+
+/* Alternate member colours only. Keep statistical hit/loss colours and all board geometry. */
+@layer ck-member-colours {
+  html:is([data-site-style="red"],[data-site-style="black"]):not(.tv) :is(.cks-root,.cks-filters-portal) {
+    --cks-bg: var(--pr-canvas) !important;
+    --cks-panel: var(--pr-glass) !important;
+    --cks-panel-top: var(--pr-glass-2) !important;
+    --cks-card: var(--pr-glass) !important;
+    --cks-card-top: var(--pr-glass-2) !important;
+    --cks-chip: var(--pr-glass-2) !important;
+    --cks-border: var(--pr-line) !important;
+    --cks-rim: var(--pr-line-strong) !important;
+    --cks-text: var(--pr-text) !important;
+    --cks-muted: var(--pr-muted) !important;
+    --cks-hot: var(--ck-accent-surface) !important;
+  }
+}
