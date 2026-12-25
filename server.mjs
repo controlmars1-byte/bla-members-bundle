@@ -8364,7 +8364,7 @@ async function servePublicPage(req, res, head) {
   const clean = (u.pathname.replace(/\/+$/, "") || "/");
   if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard" + u.search);
-    return serveStatic("/home.html", req, res, head);
+    return serveStatic("/redblack-landing.html", req, res, head);
   }
   if (clean === "/login") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
@@ -8388,7 +8388,7 @@ async function servePublicPage(req, res, head) {
   }
   if (clean === "/sign-in" || clean === "/signup") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
-    return serveStatic(clean === "/sign-in" ? "/sign-in.html" : "/landing.html", req, res, head);
+    return serveStatic(clean === "/sign-in" ? "/sign-in.html" : "/home.html", req, res, head);
   }
   if (clean === "/reset-password") {
     return serveStatic("/landing.html", req, res, head);
@@ -8483,9 +8483,13 @@ async function serveSeoPage(clean, req, res, head) {
 function ckPublicHoldCopy(html,kind){
   let out=html;
   if(kind==="home"){
-    out=out.replace(/href="\/membership\/checkout\/monthly"\s+class="ck-cta-primary"\s+data-whop-checkout="monthly"/,'href="/signup" class="ck-cta-primary"')
+    out=out.replace(/href="\/membership\/checkout\/monthly"\s+class="ck-cta-primary"\s+data-whop-checkout="monthly"/,'href="#membership" class="ck-cta-primary"')
       .replace("See monthly and yearly plans","See All Plans")
       .replace("Verified Whop checkout · Plan pricing, renewal &amp; cancellation terms confirmed at checkout.","30-day free trial with no card: sign up on the website. To keep your account, pay on Whop with the same email.");
+    const cards=ckPublicHeldPlans().map(t=>`<article class="ck-plan-card" data-membership-plan="${t.id}"><div class="ck-plan-name">${t.name}</div><div class="ck-plan-price">${t.priceLabel}</div><p>${t.detail}</p><a class="ck-cta-primary" href="${t.checkoutPath}">${t.id==="trial-30d"?"Start free, no card":"Pay on Whop"}</a>${t.altPath?`<p class="ck-plan-alt"><a href="${t.altPath}">Prefer Whop? The free month there needs a card.</a></p>`:""}</article>`).join("");
+    if(!out.includes('data-membership-plan-row')){
+      out=out.replace('<section class="ck-features"', `<section class="ck-plans" id="membership" aria-labelledby="plans-heading"><h2 id="plans-heading">Choose a plan</h2><p>Start free on the website with email + password, no card. To keep your account later, pay on Whop with the same email.</p><div class="ck-plan-grid" data-membership-plan-row>${cards}</div></section><section class="ck-features"`);
+    }
   }
   if(kind==="landing"){
     const cards=ckPublicHeldPlans().map(t=>`<article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="${t.id}"><div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">${t.name}</div><div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1">${t.priceLabel}</div><p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">${t.detail}</p><a class="membership-plan-cta" href="${t.checkoutPath}">${t.id==="trial-30d"?"Start free, no card":"Pay on Whop"}</a>${t.altPath?`<p class="text-[11px] text-slate-400 mt-2"><a href="${t.altPath}">Prefer Whop? The free month there needs a card.</a></p>`:""}</article>`).join("");
