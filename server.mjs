@@ -1,4 +1,3 @@
-import { parseRetired, isRetired, planRemoval, scrub } from "./account-retire.mjs";
 import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);
 
 // render/server.ts
@@ -6600,17 +6599,20 @@ async function ckAccountsMigrateAndLoad(db) {
   }
   console.log(`members accounts: loaded ${users.length} users, ${sessions.length} sessions`);
 }
+var ckRetire = null; // loaded at start-up, only when accounts are listed
 async function ckRetireAccounts() {
-  for (const r of parseRetired(process.env.CK_RETIRED_ACCOUNTS)) {
+  if (!process.env.CK_RETIRED_ACCOUNTS) return;
+  ckRetire ??= await import("./account-retire.mjs");
+  for (const r of ckRetire.parseRetired(process.env.CK_RETIRED_ACCOUNTS)) {
     const user = ckUsers.get(r.id), admins = String(process.env.ADMIN_WHOP_USER_IDS || "").split(",").map((x) => x.trim());
     const owner = admins.includes(r.id) || !!user && (user.role === "admin" || ckRoleFor(user.email, user.username) === "admin");
     const entries = [...mem].filter(([k]) => !k.startsWith("session/"));
-    const plan = planRemoval(r, user, entries, owner), sids = [...ckSessions.values()].filter((x) => x.userId === r.id).map((x) => x.id);
+    const plan = ckRetire.planRemoval(r, user, entries, owner), sids = [...ckSessions.values()].filter((x) => x.userId === r.id).map((x) => x.id);
     const go = plan.ok && process.env.CK_RETIRE_MODE === "delete";
     console.log(`[accounts] ${go ? "removing" : "plan only"} ${r.id}: account=${!!user} sessions=${sids.length} ` + JSON.stringify({ ok: plan.ok, why: plan.why, drop: plan.drop, edit: plan.edit, kept: plan.kept }));
     if (!go) continue;
     for (const sid of sids) await ckDropSession(sid);
-    for (const k of plan.edit) await blaLocked(k, () => kv().set(k, scrub(mem.get(k), r.id)));
+    for (const k of plan.edit) await blaLocked(k, () => kv().set(k, ckRetire.scrub(mem.get(k), r.id)));
     for (const k of plan.drop) { mem.delete(k); blaWritten.delete(k); await ckDbQuery("DELETE FROM bla_kv WHERE key = $1", [k]); }
     if (blaFileOn) blaSaveNow();
     for (const [h, x] of ckPasswordResets) if (x.userId === r.id) ckPasswordResets.delete(h);
@@ -6755,7 +6757,7 @@ function listTestMemberAccounts(cfg) {
   const hc = (cfg.testCommunityPasswordHash || "").trim();
   if (uc && hc) out.push({ user: uc, hash: hc, sub: "user_BLAFREEREADER", community: true });
   // A removed account is not made again at the next restart, and can't sign in.
-  if (process.env.CK_RETIRE_MODE === "delete") return out.filter((a) => !isRetired(parseRetired(process.env.CK_RETIRED_ACCOUNTS), a.sub, a));
+  if (ckRetire && process.env.CK_RETIRE_MODE === "delete") return out.filter((a) => !ckRetire.isRetired(ckRetire.parseRetired(process.env.CK_RETIRED_ACCOUNTS), a.sub, a));
   return out;
 }
 var MAX_ATTEMPTS = 5;
