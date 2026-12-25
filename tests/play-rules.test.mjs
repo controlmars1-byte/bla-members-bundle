@@ -43,6 +43,7 @@ const H = 36e5, iso = (ms) => new Date(ms).toISOString();
 const feed = { games: {}, boxes: {} };
 function resetFeed() {
   const t = Date.now();
+  feed.espn = null; feed.espnBox = null;
   feed.games = {
     "0022600101": { away: "GSW", home: "NOP", status: 1, tip: iso(t + 3 * H) },
     "0022600102": { away: "MIA", home: "IND", status: 1, tip: iso(t + 2 * H) },
@@ -57,6 +58,8 @@ function finalBox(id, players) {
 }
 const nba = http.createServer((req, res) => {
   const send = (code, body) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
+  if (req.url.startsWith("/espn.json")) return send(200, { events: feed.espn || [] });
+  if (req.url.startsWith("/espnbox/")) return feed.espnBox ? send(200, feed.espnBox) : send(404, {});
   if (req.url === "/scoreboard.json") return send(200, { scoreboard: { gameDate: "2026-12-07", games: Object.entries(feed.games).map(([gameId, g]) => ({ gameId, gameStatus: g.status, gameStatusText: g.status === 1 ? "7:00 pm ET" : g.status === 2 ? "Q2 5:00" : "Final", gameTimeUTC: g.tip, awayTeam: { teamTricode: g.away, score: 0 }, homeTeam: { teamTricode: g.home, score: 0 } })) } });
   const m = req.url.match(/^\/box\/(\d{10})\.json$/);
   if (m && feed.boxes[m[1]]) return send(200, feed.boxes[m[1]]);
@@ -68,7 +71,7 @@ test.after(() => nba.close());
 
 async function startServer(extra = {}) {
   const port = await freePort(); const origin = `http://localhost:${port}`;
-  const child = spawn(process.execPath, ["server.mjs"], { cwd: work, env: { ...process.env, ...env0, PORT: String(port), SITE_ORIGIN: origin, BLA_NBA_SCOREBOARD_URL: `http://127.0.0.1:${nbaPort}/scoreboard.json`, BLA_NBA_BOX_URL: `http://127.0.0.1:${nbaPort}/box/{id}.json`, BLA_BLT_NO_CACHE: "1", BLA_BLT_NO_TIMER: "1", ...extra }, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, ["server.mjs"], { cwd: work, env: { ...process.env, ...env0, PORT: String(port), SITE_ORIGIN: origin, BLA_NBA_SCOREBOARD_URL: `http://127.0.0.1:${nbaPort}/scoreboard.json`, BLA_ESPN_SCOREBOARD_URL: `http://127.0.0.1:${nbaPort}/espn.json?d={dates}`, BLA_ESPN_BOX_URL: `http://127.0.0.1:${nbaPort}/espnbox/{id}`, BLA_NBA_BOX_URL: `http://127.0.0.1:${nbaPort}/box/{id}.json`, BLA_BLT_NO_CACHE: "1", BLA_BLT_NO_TIMER: "1", ...extra }, stdio: ["ignore", "pipe", "pipe"] });
   await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("server did not start")), 15000); child.stdout.on("data", (d) => { if (String(d).includes("members server up")) { clearTimeout(t); res(); } }); child.once("exit", (c) => rej(new Error("server exited " + c))); });
   const login = async (user) => { const r = await fetch(origin + "/api/auth/test-login", { method: "POST", headers: { "content-type": "application/json", origin }, body: JSON.stringify({ username: user, password: PW }) }); assert.equal(r.status, 200); return r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; "); };
   const api = async (cookie, path, method = "GET", body) => { const r = await fetch(origin + "/api/" + path, { method, headers: { cookie, origin, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, json: await r.json().catch(() => null) }; };
@@ -218,6 +221,48 @@ test("Pro Bettor takes Coins, uses the server's price, settles itself and compou
     const picks = (await s.api(me, "props/picks")).json.picks;
     assert.deepEqual(picks.map((p) => [p.auto, p.result]), [[true, "WON"], [true, "LOST"]]);
     assert.equal((await s.api(me, "blt")).json.rules.today.maxStake, 49.87, "5% of the new balance");
+  } finally { await s.stop(); }
+});
+
+test("tomorrow's live board: a regular line, and two ALT lines on Pro and on the ladder, save and settle from ESPN", async () => {
+  resetFeed(); feed.games = {};
+  const tip = iso(Date.now() + 3 * H), ev = (state, name) => ({ id: "401909097", date: tip.slice(0, 16) + "Z", status: { type: { state, name } }, competitions: [{ competitors: [{ homeAway: "home", team: { abbreviation: "NY" } }, { homeAway: "away", team: { abbreviation: "SA" } }] }] });
+  feed.espn = [ev("pre", "STATUS_SCHEDULED")];
+  const tipISO = iso(Date.parse(tip.slice(0, 16) + "Z"));
+  const row = (id, pid, player, market, line, odds, alt, price) => ({ id, coinEligible: false, espnGameId: "401909097", espnPlayerId: pid, bookmaker: "DraftKings", away: "SAS", home: "NYK", tipISO, player, market, side: "over", line, decimalOdds: odds, queenAltLine: { line: alt, side: "over", decimalOdds: price } });
+  writeFileSync(slateFile, JSON.stringify([row("e1", "11", "Example One", "PTS", 19.5, 1.9, 15.5, 1.4), row("e2", "12", "Example Two", "REB", 7.5, 1.8, 5.5, 1.5), row("e3", "13", "Example Three", "AST", 5.5, 1.8, 3.5, 1.5), { ...row("e4", "14", "Example Four", "PTS", 5.5, 1.8, 3.5, 1.5), bookmaker: null }]));
+  const s = await startServer();
+  try {
+    const me = await s.login("tester@example.com"), boss = await s.login("boss@example.com");
+    await s.api(boss, "blt/admin/config", "PUT", { enabled: true, startBalance: 500, playRules: true });
+    await s.api(me, "settings", "PUT", { startBankroll: 1000 });
+    await s.api(me, "account/stake-cap", "PUT", { maxStakePct: 2 });
+    let n = 0; const pro = (more) => s.api(me, "account/pro-pick", "POST", { idempotencyKey: "key-espn-" + n++, units: 1, ...more });
+    const coins = async () => (await s.api(me, "account/my-coins")).json.balance;
+    const pair = ["e1::alt-15.5", "e2::alt-5.5"];
+    for (const [more, code] of [[{ id: "e1::alt-15.5" }, 400], [{ ids: ["e1", "e2::alt-5.5"] }, 400], [{ ids: ["e1::alt-15.5", "e1::alt-15.5"] }, 400], [{ ids: ["e1::alt-14.5", "e2::alt-5.5"] }, 409], [{ ids: ["e1::alt-", "e2::alt-5.5"] }, 409], [{ id: "e4" }, 409], [{ ids: pair, units: 2.5 }, 400], [{ id: "e1", units: 1.6 }, 400], [{ ids: pair, odds: 9 }, 409]]) { const r = await pro(more); assert.equal(r.status, code, JSON.stringify([more, r.json])); }
+    assert.equal(await coins(), 1000, "refused picks change nothing");
+    const a = await pro({ ids: pair, units: 2, odds: 2.1 });
+    assert.equal(a.status, 201, JSON.stringify(a.json));
+    assert.deepEqual([a.json.acknowledgedDebitCoins, a.json.balance, a.json.pick.odds, a.json.pick.kind, a.json.pick.legs.map((l) => l.line)], [40, 960, 2.1, "parlay", [15.5, 5.5]]);
+    const lad = (b) => s.api(me, "ladder/personal", "POST", { mode: "member-game", ...b });
+    assert.equal((await lad({ action: "start", startCoins: 100 })).status, 200);
+    assert.equal((await lad({ action: "picks", ids: ["e1::alt-15.5"], shared: true })).status, 409, "a lone ALT is refused");
+    const l = await lad({ action: "picks", ids: ["e1::alt-15.5", "e3::alt-3.5"], shared: true });
+    assert.equal(l.status, 200, JSON.stringify(l.json));
+    assert.deepEqual([l.json.run.pick.odds, l.json.run.pick.legs.map((x) => x.lineNum)], [2.1, [15.5, 3.5]]);
+
+    const keys = ["minutes", "points", "fieldGoalsMade-fieldGoalsAttempted", "threePointFieldGoalsMade-threePointFieldGoalsAttempted", "freeThrowsMade-freeThrowsAttempted", "rebounds", "assists", "turnovers", "steals", "blocks"];
+    const at = (id, name, pts, reb, ast, dnp) => ({ didNotPlay: !!dnp, athlete: { id, displayName: name }, stats: dnp ? [] : ["30", String(pts), "5-9", "2-4", "4-4", String(reb), String(ast), "1", "0", "0"] });
+    const fill = (k) => Array.from({ length: 5 }, (_, i) => at(k + i, "Filler " + k + i, 2, 2, 2));
+    const summary = (state, completed, list) => ({ header: { id: "401909097", competitions: [{ status: { type: { state, completed, name: "STATUS_FINAL" } } }] }, boxscore: { players: [{ statistics: [{ keys, athletes: list }] }, { statistics: [{ keys, athletes: fill("9") }] }] } });
+    feed.espn = [ev("post", "STATUS_FINAL")];
+    feed.espnBox = summary("post", true, []);
+    await s.api(boss, "blt/admin/settle", "POST", {});
+    assert.equal(await coins(), 860, "an empty final box settles nothing");
+    feed.espnBox = summary("post", true, [...fill("8"), at("11", "Example One", 16, 1, 1), at("12", "Example Two", 0, 0, 0, true)]);
+    await s.api(boss, "blt/admin/settle", "POST", {}); await s.api(boss, "blt/admin/settle", "POST", {});
+    assert.equal(await coins(), 916, "one leg hit at 1.40 and one did not play: 40 pays 56, once");
   } finally { await s.stop(); }
 });
 
