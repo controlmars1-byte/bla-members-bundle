@@ -8332,10 +8332,10 @@ html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line.is
 html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-mcard, .cks-bcard) .cks-card-teamhead strong { font-family: var(--ck-mu) !important; font-weight: 400 !important; font-style: normal !important; letter-spacing: .01em !important; text-shadow: var(--ck-mu-rim) !important; }
 html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-mcard, .cks-bcard) .cks-rank-pill { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; height: auto; }
 html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-mcard, .cks-bcard) .cks-rank-pill .cks-rank-art { --h: 36px; margin: -6px 0; }
-html:not(#ck-a):not(#ck-b) body .cks-root .cks-mcard .cks-pinned-checks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 7px; padding: 4px 0 6px; }
+html:not(#ck-a):not(#ck-b) body .cks-root .cks-mcard .cks-pinned-checks { display: flex; flex-wrap: nowrap; justify-content: center; gap: clamp(3px, 1.4vw, 7px); padding: 4px 0 6px; }
 html:not(#ck-a):not(#ck-b) body .cks-root .cks-mcard .cks-pinned-checks > * {
-  padding: 5px 10px 6px !important; border: 2px solid #0b3d27 !important; border-radius: 10px !important; background: linear-gradient(180deg, #4ff0a4 0%, #14b26d 55%, #0b7f4c 100%) !important; box-shadow: 0 3px 0 #064a2c, 0 6px 12px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.45) !important;
-  color: #fff !important; font: 400 17px/1 var(--ck-mu-plain) !important; letter-spacing: .04em !important; white-space: nowrap; text-shadow: 0 2px 0 #06351f, 1px 0 0 #06351f, -1px 0 0 #06351f, 0 -1px 0 #06351f !important; transform: rotate(-3deg);
+  min-width: 0; padding: 5px clamp(4px, 1.8vw, 10px) 6px !important; border: 2px solid #0b3d27 !important; border-radius: 10px !important; background: linear-gradient(180deg, #4ff0a4 0%, #14b26d 55%, #0b7f4c 100%) !important; box-shadow: 0 3px 0 #064a2c, 0 6px 12px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.45) !important;
+  color: #fff !important; font: 400 clamp(11px, 3.6vw, 17px)/1 var(--ck-mu-plain) !important; letter-spacing: .03em !important; white-space: nowrap; text-shadow: 0 2px 0 #06351f, 1px 0 0 #06351f, -1px 0 0 #06351f, 0 -1px 0 #06351f !important; transform: rotate(-3deg);
 }
 html:not(#ck-a):not(#ck-b) body .cks-root .cks-mcard .cks-pinned-checks > :nth-child(even) { transform: rotate(2.5deg); }
 
