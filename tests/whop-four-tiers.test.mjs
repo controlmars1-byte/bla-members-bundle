@@ -56,6 +56,32 @@ test('isolated HTTP sign-in with PKCE/state and all four checkout and tier fixtu
  const callback=await req('/auth/callback?code=fixture'+i+'&state='+location.searchParams.get('state'),oauth);assert.equal(callback.headers.get('location'),i===0?'/free-stats':'/member-welcome');
  const signed=callback.headers.getSetCookie().find(c=>c.startsWith('bl_session=')).split(';')[0];const session=await(await req('/api/session',signed)).json();assert.deepEqual(session.roles,[i===0?'stats':'member']);
  const coin=await req('/api/account/my-coins',signed);assert.equal(coin.status,i===0?403:200);
+ const {chromium}=await import('playwright').catch(()=>({chromium:null}));
+ if(chromium && (i===0||i===1)){
+   const browser=await chromium.launch();
+   try{for(const viewport of [{width:390,height:844},{width:1280,height:800}]){
+     const context=await browser.newContext({viewport});
+     try{
+       const split=signed.indexOf('=');await context.addCookies([{name:signed.slice(0,split),value:signed.slice(split+1),url:base}]);
+       const page=await context.newPage();await page.goto(base+(i===0?'/free-stats':'/member-welcome'));
+       const dialog=page.getByRole('dialog');await dialog.waitFor({state:'visible'});
+       assert.ok(await dialog.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;}));
+       if(i===0){
+         assert.equal(await dialog.locator('input').count(),1);
+         assert.equal(await dialog.locator('select,textarea').count(),0);
+         await dialog.getByLabel('Username').focus();await page.keyboard.type('FreeStats');
+       }else{
+         await dialog.getByLabel('AI research prompt').waitFor();
+         await dialog.getByRole('button',{name:'Continue'}).focus();await page.keyboard.press('Enter');
+         await dialog.getByLabel('Leaderboard username').waitFor();
+         assert.equal(await dialog.getByLabel('Unit percentage').inputValue(),'2');
+         const coins=dialog.getByLabel('Starting Play Coins');assert.equal(await coins.getAttribute('min'),'100');assert.equal(await coins.getAttribute('max'),'10000');
+         await dialog.getByRole('button',{name:'Back'}).focus();await page.keyboard.press('Enter');await dialog.getByLabel('AI research prompt').waitFor();
+       }
+     }finally{await context.close();}
+   }}finally{await browser.close();}
+ }
+
  if(i!==0){const welcome=await(await req('/api/whop-tier/welcome',signed)).json();assert.equal(welcome.pending,true);assert.match(await(await req('/member-welcome',signed)).text(),/Review NBA statistics/);
  const finish=()=>req('/api/whop-tier/welcome',signed,{method:'POST',headers:{'content-type':'application/json'},body:'{"done":true}'});
  assert.equal((await finish()).status,409);
