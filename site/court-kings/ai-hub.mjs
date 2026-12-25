@@ -88,7 +88,7 @@ export function normalizeAiProfile(raw = {}) {
     typeof input.supportsAltLines === 'boolean' ? input.supportsAltLines : sbMatch.defaultAltLines;
 
   // Hard rule: sportsbooks without alternate lines MUST use AI Single-Leg Bets
-  const requestedFormat = input.betFormat === 'single_leg' ? 'single_leg' : 'two_leg_alt_parlay';
+  const requestedFormat = ['single_leg', 'both'].includes(input.betFormat) ? input.betFormat : 'two_leg_alt_parlay';
   const betFormat = supportsAltLines ? requestedFormat : 'single_leg';
   const betFormatLockedReason = supportsAltLines
     ? null
@@ -110,14 +110,14 @@ export function normalizeAiProfile(raw = {}) {
         : round2(rawBudget)
       : round2(startingCoins * 0.15);
 
-  const mode = input.mode === 'autopilot' ? 'autopilot' : 'manual';
+  const mode = input.mode === 'autopilot' && betFormat !== 'both' ? 'autopilot' : 'manual';
 
   return {
     sportsbookId,
     sportsbookName,
     supportsAltLines,
     betFormat,
-    betFormatLabel: betFormat === 'two_leg_alt_parlay' ? '2-Leg Alt-Line Parlays' : 'AI Single-Leg Bets',
+    betFormatLabel: betFormat === 'both' ? 'Both (Research only)' : betFormat === 'two_leg_alt_parlay' ? '2-Leg Alt-Line Parlays' : 'AI Single-Leg Bets',
     betFormatLockedReason,
     referenceBankroll,
     startingCoins,
@@ -142,6 +142,7 @@ export function normalizeAiProfile(raw = {}) {
  */
 export function buildGrokAssistantPrompt(rawProfile, { memberName = 'Member', topProps = [], challengeStatus = null } = {}) {
   const p = normalizeAiProfile(rawProfile);
+  if (p.betFormat === 'both') return 'Both is read-only. Choose one format for a virtual Play Coins educational review. No selection logging, coin commitments, automation, real-money activity or provider access.';
   const challenges = [];
   if (p.connectRocketLadder) challenges.push('Ladder Challenge');
 
@@ -197,6 +198,7 @@ export function buildGrokAssistantPrompt(rawProfile, { memberName = 'Member', to
 
 export function createGrokDecision(rawProfile, input = {}) {
   const p = normalizeAiProfile(rawProfile);
+  if (p.betFormat === 'both') throw new Error('Both is research only; new decision tracking is unavailable.');
   const now = input.createdAt || new Date().toISOString();
   const unitCoins = typeof input.unitCoins === 'number' && Number.isFinite(input.unitCoins) && input.unitCoins > 0
     ? round2(input.unitCoins)
@@ -302,4 +304,13 @@ export function summarizeAiPerformance(rawProfile, decisions = []) {
     live3pmCount,
     rocketCount,
   };
+}
+
+/** Explicit per-review choice, never a decision, stake, acceptance or ledger mutation. */
+export function describeBothReview(rawProfile, format) {
+  const p = normalizeAiProfile(rawProfile);
+  if (p.betFormat !== 'both' || !p.supportsAltLines) return null;
+  if (format === 'single_leg') return 'Single-Leg: review one individual statistic in a virtual Play Coins example. No coins are committed.';
+  if (format === 'two_leg_alt_parlay') return '2-Leg Alt: review two alternate-line statistics together in a virtual Play Coins example. No coins are committed.';
+  return null;
 }
