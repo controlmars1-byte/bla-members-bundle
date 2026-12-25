@@ -19,6 +19,12 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="/gemini/graffiti-art.css" />
+<link rel="stylesheet" href="/gemini/matchup-font.css?v=alt-2" />
+<style>
+  /* Add Coin card: graffiti heading and button (owner, 25 Dec 2026) */
+  html body #profile-topup h2 { font: 400 40px/1.15 var(--ck-mu) !important; letter-spacing: .03em; text-transform: uppercase; }
+  html body #profile-topup button { font: 400 24px/1.2 var(--ck-mu) !important; letter-spacing: .04em; white-space: nowrap; }
+</style>
 </head>
 <body class="ck-site-shell">
   <header class="ck-page-nav">
@@ -66,10 +72,8 @@
       </div>
     </section>
     <section class="ck-profile-edit-card" id="profile-topup" data-testid="profile-topup" hidden>
-      <p class="ck-profile-edit-kicker">Play Coins</p>
-      <h2>Top up Coins</h2>
-      <p class="ck-profile-edit-lead" data-topup-balance></p>
-      <p class="ck-lock-note" data-topup-limit></p>
+      <h2>Add Coin</h2>
+      <p class="ck-profile-edit-lead">Add more Coins to your bankroll. Max 10,000 on monthly.</p>
       <div data-topup-offers></div>
       <p class="ck-profile-save-status" role="status" data-topup-status hidden></p>
     </section>

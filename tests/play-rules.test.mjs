@@ -370,7 +370,7 @@ test("Add to bankroll: hidden until switched on, its own payment, and monthly me
   const SECRET = "test-hook", ADD = "plan_testadd", AGAIN = "plan_testagain";
   const { createHmac } = await import("node:crypto");
   for (const env of [{}, { WHOP_ADD_COINS_PLAN_ID: ADD }, { CK_COIN_ADD: "on" }]) {
-    const off = await startServer(env);
+    const off = await startServer({ CK_FREE_TOPUP: "off", ...env });
     try {
       const me = await off.login("tester@example.com"), mine = (await off.api(me, "account/my-coins")).json;
       assert.deepEqual([mine.add, mine.optIn], [{ enabled: false }, { enabled: false }]);
@@ -406,5 +406,21 @@ test("Add to bankroll: hidden until switched on, its own payment, and monthly me
     assert.equal((await add(100)).status, 409);
     assert.equal((await s.api(me, "account/coin-topup", "POST", { coins: 1000 })).status, 200);
     assert.equal((await coins()).balance, 1000);
+  } finally { await s.stop(); }
+});
+
+test("Free top up is open to members with no payment, and monthly members never go above 10,000", async () => {
+  resetFeed();
+  const s = await startServer({});
+  try {
+    const me = await s.login("tester@example.com");
+    await s.api(me, "settings", "PUT", { startBankroll: 9000 });
+    const mine = async () => (await s.api(me, "account/my-coins")).json, add = (coins) => s.api(me, "account/coin-add", "POST", { coins });
+    assert.deepEqual((await mine()).add, { enabled: true, free: true, can: true, max: 1000, paid: true });
+    assert.equal((await add(1001)).status, 409);
+    const both = await Promise.all([add(600), add(600)]);
+    assert.deepEqual(both.map((r) => r.status).sort(), [200, 409], "two at once can't pass the limit");
+    assert.equal((await mine()).add.max, 400);
+    assert.equal((await mine()).optIn.enabled, false, "the paid opt-in stays off");
   } finally { await s.stop(); }
 });

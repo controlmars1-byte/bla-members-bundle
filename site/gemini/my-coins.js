@@ -16,7 +16,7 @@
     const card = document.createElement("form"), h = document.createElement("h3"), p = document.createElement("p");
     card.className = "mt-4 rounded-2xl border border-emerald-400/20 p-4";
     h.className = "text-sm font-black"; h.textContent = o.title;
-    p.className = "text-sm text-slate-300 mt-1"; p.textContent = o.text + " Up to " + num(v.max) + " right now. Play Coins have no cash value and can't be cashed out.";
+    p.className = "text-sm text-slate-300 mt-1"; p.textContent = (v.free ? "Add free play Coins." : o.text) + " Up to " + num(v.max) + " right now. Play Coins have no cash value and can't be cashed out.";
     card.append(h, p);
     if (!v.paid) {
       const a = document.createElement("a");
@@ -26,7 +26,7 @@
       return card;
     }
     const label = document.createElement("label"), input = document.createElement("input"), button = document.createElement("button");
-    label.className = "ck-field mt-3"; label.textContent = "Payment received. How many Coins?";
+    label.className = "ck-field mt-3"; label.textContent = v.free ? "How many Coins?" : "Payment received. How many Coins?";
     Object.assign(input, { type: "number", name: "coins", min: "100", max: String(v.max), step: "1", required: true, inputMode: "numeric" });
     label.append(input);
     button.type = "submit"; button.className = "ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider mt-3"; button.textContent = o.title;
@@ -34,7 +34,7 @@
     card.addEventListener("submit", async (event) => {
       event.preventDefault();
       const coins = Number(input.value);
-      if (!window.confirm(o.title + " with " + num(coins) + " Coins? This uses your payment.")) return;
+      if (!window.confirm(o.title + " with " + num(coins) + " Coins?" + (v.free ? "" : " This uses your payment."))) return;
       button.disabled = true;
       try {
         const r = await fetch("/api/" + o.path, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ coins }) });
