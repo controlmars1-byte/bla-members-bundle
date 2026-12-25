@@ -3782,6 +3782,7 @@ async function ckMemberBetHistory(kv2, id) {
   return { ladderBets, unitBets, resultedBets: [...ladderBets, ...unitBets], personal };
 }
 async function ckBuildPublicLeaderboards(kv2) {
+  const { ladderStrike, weeksUp } = await import("./site/leaderboard-rank.mjs");
   const ids = new Set(await kv2.get(K.members) ?? []);
   for (const raw of ckUsers.keys()) ids.add(CK_ACCOUNT_PREFIX + raw);
   const progress = [];
@@ -3813,6 +3814,8 @@ async function ckBuildPublicLeaderboards(kv2) {
       }
     }
     if (!propPicks.length) units = rec.pnl != null ? rec.pnl / unit : 0;
+    const settled = propPicks.length ? propPicks.filter((x) => x.result === "WON" || x.result === "LOST").map((x) => ({ at: x.settledAt, net: (x.units || 0) * (x.result === "WON" ? Math.max(0, (x.odds || 1.91) - 1) : -1) })) : (member && member.entries || []).filter((e) => e.result === "WON" || e.result === "LOST").map((e) => ({ at: e.settledAt, net: Number(e.pnl) }));
+    const weekStreak = weeksUp(settled, (ms) => bltPeriodStart("week", ms), Date.now());
     const decided = won + lost;
     const strike = decided ? Math.round((won / decided) * 1000) / 10 : rec.strike;
     const bankroll = start + units * unit;
@@ -3827,7 +3830,8 @@ async function ckBuildPublicLeaderboards(kv2) {
     const discoveryLevel = gameRun ? Math.max(1, Math.min(10, Number(gameRun.level) || 1)) : memberLevel;
     const completedRuns = Number(personal.completedLadders) || 0;
     // A ladder entered with Coins shows the Coins riding on it now.
-    const running = !!(gameRun && !gameRun.finished), settledHits = (await kv2.get(ckGameResultsKey(id)) || []).filter((r) => r.status === "HIT").length;
+    const running = !!(gameRun && !gameRun.finished), gameLog = await kv2.get(ckGameResultsKey(id)) || [], settledHits = gameLog.filter((r) => r.status === "HIT").length;
+    const tenLevel = ladderStrike(gameLog);
     const coins = r2(running && gameRun.paid ? Number(gameRun.stake) || 0 : typeof personal.balance === "number" ? personal.balance : 0);
     const ladderHits = Math.max(discoveryLevel - 1, completedRuns, settledHits, (Array.isArray(personal.history) ? personal.history : []).filter((h) => h && h.result === "WON").length);
     if (started || gameRun) {
@@ -3840,7 +3844,8 @@ async function ckBuildPublicLeaderboards(kv2) {
         tier: names[discoveryLevel - 1],
         ladderTotal: 10,
         coins,
-        completedLadders: completedRuns,
+        completedLadders: completedRuns + tenLevel.ladderWins,
+        ...tenLevel,
         running,
         followable: true,
       });
@@ -3882,6 +3887,7 @@ async function ckBuildPublicLeaderboards(kv2) {
       record: `${won}-${lost}`,
       bankrollProgress: `${units >= 0 ? "+" : ""}${units.toFixed(2)} U · $${bankroll.toFixed(0)}`,
       strike,
+      weekStreak,
       level: memberLevel,
       ladderTotal: 10,
       followable: true,
@@ -3915,14 +3921,16 @@ async function ckBuildPublicLeaderboards(kv2) {
       joinedAtLevel: 1,
     });
   }
-  progress.sort((a, b) => b.units - a.units || String(a.displayName).localeCompare(b.displayName));
+  // Pro Bettors: hit rate first, then weeks in a row in profit.
+  progress.sort((a, b) => (b.strike ?? -1) - (a.strike ?? -1) || b.weekStreak - a.weekStreak || b.units - a.units || String(a.displayName).localeCompare(b.displayName));
   ladder.sort((a, b) => b.amount - a.amount || b.completedLadders - a.completedLadders || String(a.displayName).localeCompare(b.displayName));
   activeClimbers.sort((a, b) => b.level - a.level || String(a.displayName).localeCompare(b.displayName));
   allTimeFinishers.sort((a, b) => b.completedLadders - a.completedLadders || b.level - a.level || b.coins - a.coins || String(a.displayName).localeCompare(b.displayName));
   // AI Tiffany sits on the Pro Bettor board too. She has no settled unit picks yet, so no units or strike are claimed.
   progress.push({ id: "tiffany_ai", displayName: "AI Tiffany", units: 0, record: "0-0", strike: null, hits: 0, followable: true });
   const official = await ckOfficialLadderState(kv2);
-  ladderLeaders.sort((a, b) => b.level - a.level || String(a.displayName).localeCompare(b.displayName));
+  // Ladder Challenge: strike rate over finished 10-level ladders, then how many were completed, then the level now.
+  ladderLeaders.sort((a, b) => (b.ladderStrike ?? -1) - (a.ladderStrike ?? -1) || b.completedLadders - a.completedLadders || b.level - a.level || String(a.displayName).localeCompare(b.displayName));
   return {
     progress: progress.map((row, i) => ({ ...row, rank: i + 1 })),
     tiffany: { id: "tiffany_ai", displayName: "Tiffany_ai", sourceLabel: "Tiffany_ai (AI Ladders)", level: official.level, tier: official.tier, followable: true, allowCopy: true, ladderTotal: 10 },
