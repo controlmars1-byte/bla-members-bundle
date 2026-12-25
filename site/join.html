@@ -41,8 +41,6 @@
         <form class="si-form" data-testid="free-signup-form" novalidate>
           <label for="js-email">Email</label>
           <input id="js-email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required />
-          <label for="js-check" data-check-label>Quick check: are you human?</label>
-          <input id="js-check" name="check" type="text" inputmode="numeric" autocomplete="off" maxlength="3" required />
           <input class="si-hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
           <label class="si-stay" for="js-stay"><input id="js-stay" name="stay" type="checkbox" value="1" checked /> Stay signed in</label>
           <button class="si-submit" type="submit">Email me a code</button>
@@ -61,14 +59,8 @@
   </div>
   <script>
     (function () {
-      var form = document.querySelector("[data-testid=free-signup-form]"), codeForm = document.querySelector("[data-testid=free-join-code-form]"), box = document.querySelector("[data-si-msg]"), recover = document.querySelector("[data-join-recover]"), busy = false, ticket = "", pendingEmail = "";
+      var form = document.querySelector("[data-testid=free-signup-form]"), codeForm = document.querySelector("[data-testid=free-join-code-form]"), box = document.querySelector("[data-si-msg]"), recover = document.querySelector("[data-join-recover]"), busy = false, pendingEmail = "";
       var q = new URLSearchParams(location.search);
-      function loadCheck() {
-        fetch("/api/auth/challenge", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
-          ticket = j.ticket || ""; document.querySelector("[data-check-label]").textContent = "Quick check: " + (j.question || "are you human?"); form.check.value = "";
-        }).catch(function () {});
-      }
-      loadCheck();
       function say(t, registered) { box.textContent = t; box.hidden = !t; if (recover) recover.hidden = !registered; }
       if (q.get("reason") === "verify") say("That code or link is invalid or has expired. Enter your email to get a new one.");
       form.addEventListener("submit", function (e) {
@@ -78,7 +70,7 @@
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say("Please enter a valid email address.");
         var name = email.split("@")[0].replace(/[^A-Za-z0-9 _.-]/g, "").slice(0, 24) || "Member";
         busy = true; say("");
-        fetch("/api/auth/join/start", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: email, displayName: name, stay: form.stay.checked, challengeTicket: ticket, challengeAnswer: form.check.value, website: form.website.value }) })
+        fetch("/api/auth/join/start", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: email, displayName: name, stay: form.stay.checked, website: form.website.value }) })
           .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
           .then(function (x) {
             busy = false;
@@ -90,7 +82,6 @@
               codeForm.code.focus();
               return;
             }
-            loadCheck();
             var err = x.j && x.j.error ? x.j.error : "Something went wrong. Please try again.";
             var registered = /already registered/i.test(err);
             say(registered ? "" : err, registered);
