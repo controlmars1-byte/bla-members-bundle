@@ -39,5 +39,11 @@ test('bot page: seven steps under the new name, notifications and saved data kep
   assert.doesNotMatch(hub, /Performance &amp; Challenges|data-ckai-tab="dashboard"|7-Step/);
   assert.match(hub, /<h3>Seven-Step Bot Setup<\/h3>/);
   for (const n of [1, 4, 5, 6, 7]) assert.ok(hub.includes(`>Step ${n}</span>`), `step ${n}`);
-  for (const keep of ['Research like a pro. Powered by AI.', 'ckai-copy-grok', 'ckai-notifications-panel', 'ckai-performance-grid', 'data-ckai-log-form', 'data-ckai-settle']) assert.ok(hub.includes(keep), keep);
+  for (const keep of ['ckai-copy-grok', 'ckai-notifications-panel', 'ckai-performance-grid', 'data-ckai-log-form', 'data-ckai-settle']) assert.ok(hub.includes(keep), keep);
+});
+
+test('the AI hub starts with its existing tabs and has no marketing hero or empty wrapper', () => {
+  assert.match(hub, /data-testid="court-kingz-ai-hub">\s*<!-- Tab switcher -->\s*<div class="ckai-tabs"/);
+  assert.doesNotMatch(hub, /Research like a pro\. Powered by AI\.|class="ckai-hero"|COURT KINGZ AI · GROK BOT POWERED/);
+  for (const keep of ['ckai-tab-onboarding', 'ckai-tab-alerts', 'ckai-onboarding-wizard']) assert.ok(hub.includes(keep), keep);
 });
