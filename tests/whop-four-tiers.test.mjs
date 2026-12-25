@@ -64,13 +64,14 @@ test('isolated HTTP sign-in with PKCE/state and all four checkout and tier fixtu
      try{
        const split=signed.indexOf('=');await context.addCookies([{name:signed.slice(0,split),value:signed.slice(split+1),url:base}]);
        const page=await context.newPage();await page.goto(base+(i===0?'/free-stats':'/member-welcome'));
-       const dialog=page.getByRole('dialog');await dialog.waitFor({state:'visible'});
-       assert.ok(await dialog.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;}));
        if(i===0){
-         assert.equal(await dialog.locator('input').count(),1);
-         assert.equal(await dialog.locator('select,textarea').count(),0);
-         await dialog.getByLabel('Username').focus();await page.keyboard.type('FreeStats');
+         await page.getByRole('heading',{name:'Lifetime Free Stats Account'}).waitFor();
+         assert.equal(await page.getByRole('dialog').count(),0);
+         assert.equal(await page.locator('input,select,textarea').count(),0);
+         assert.equal(await page.getByRole('button',{name:'Sign out'}).count(),1);
        }else{
+         const dialog=page.getByRole('dialog');await dialog.waitFor({state:'visible'});
+         assert.ok(await dialog.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;}));
          await dialog.getByLabel('AI research prompt').waitFor();
          await dialog.getByRole('button',{name:'Continue'}).focus();await page.keyboard.press('Enter');
          await dialog.getByLabel('Leaderboard username').waitFor();
@@ -94,20 +95,11 @@ test('isolated HTTP sign-in with PKCE/state and all four checkout and tier fixtu
  }else{assert.equal((await req('/api/whop-tier/welcome',signed)).status,403);}
 
  if(i===0){
- const statsSetup=await(await req('/api/whop-tier/stats-welcome',signed)).json();assert.equal(statsSetup.pending,true);
- const choose=body=>req('/api/whop-tier/stats-welcome',signed,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
- assert.equal((await choose({username:'admin'})).status,409);
- assert.equal((await choose({username:'FreeStats',coins:100})).status,400);
- assert.equal((await choose({username:'FreeStats'})).status,200);
- assert.equal((await choose({username:'ChangedName'})).status,200);
- assert.deepEqual(await(await req('/api/whop-tier/stats-welcome',signed)).json(),{pending:false,username:'FreeStats'});
+ assert.equal((await req('/api/whop-tier/stats-welcome',signed)).status,403);
  assert.equal((await req('/api/props/picks',signed)).status,403);assert.equal((await req('/api/tiffany-ai/alerts',signed)).status,403);assert.equal((await req('/api/account/coin-add',signed,{method:'POST',headers:{'content-type':'application/json'},body:'{"coins":100}'})).status,403);assert.match(await(await req('/free-stats',signed)).text(),/Member picks and Play Coins locked/);
- const pref=await(await req('/api/free-stats/notification',signed)).json();assert.deepEqual(pref,{target:null,notification:null,locked:true});
+ assert.equal((await req('/api/free-stats/notification',signed)).status,403);
  const stats=await(await req('/api/free-stats/aggregates',signed)).json();assert.deepEqual(Object.keys(stats).sort(),['aiHitRate','locked','members']);assert.equal(stats.members.length,2);assert.equal(stats.members[0].hitRate,50);assert.deepEqual(Object.keys(stats.members[0]).sort(),['hitRate','id','name','rank']);assert.doesNotMatch(JSON.stringify(stats),/DO_NOT_EXPOSE|bankroll|odds|1234/);
- const watch=target=>req('/api/free-stats/notification',signed,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({target})});
- assert.equal((await watch('ck:user_ranked1')).status,200);assert.equal((await watch('ck:user_ranked2')).status,409);assert.equal((await watch(null)).status,200);assert.equal((await watch('ck:user_ranked2')).status,200);
- assert.equal((await req('/api/free-stats/notification',signed,{method:'POST',headers:{'content-type':'application/json'},body:'{"target":"tiffany_ai"}'})).status,400);
- assert.equal((await req('/api/free-stats/notification',signed,{method:'POST',headers:{'content-type':'application/json'},body:'{"target":null,"copy":true}'})).status,400);}
+ assert.equal((await req('/api/free-stats/notification',signed,{method:'POST',headers:{'content-type':'application/json'},body:'{"target":null}'})).status,403);}
  }
  assert.equal((await req('/membership/checkout/season')).headers.get('location'),TIERS[3].checkoutUrl);assert.equal((await req('/membership/checkout/trial-24h')).headers.get('location'),TIERS[1].checkoutUrl);
 });
