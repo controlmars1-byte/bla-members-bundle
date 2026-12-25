@@ -8326,7 +8326,7 @@ async function servePublicPage(req, res, head) {
     if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
     return serveStatic("/settings.html", req, res, head);
   }
-  if (clean === "/sitemap.xml" || clean === "/nba/players" || clean.startsWith("/nba/player/")) {
+  if (clean === "/sitemap.xml" || clean === "/stats/free" || clean === "/nba/players" || clean.startsWith("/nba/player/")) {
     if (await serveSeoPage(clean, req, res, head)) return;
   }
   return serveStatic(u.pathname, req, res, head);
@@ -8349,6 +8349,9 @@ async function serveSeoPage(clean, req, res, head) {
     res.end(head ? undefined : body);
     return true;
   };
+  if (clean === "/stats/free") {
+    return send(players.length ? 200 : 503, "text/html; charset=utf-8", seo.renderFreeStatsPage(players, stats), players.length ? "public, max-age=600" : "no-store");
+  }
   if (!players.length) {
     if (clean === "/sitemap.xml") return false;
     res.writeHead(503, { "content-type": "text/plain; charset=utf-8", "retry-after": "300", ...SEC });

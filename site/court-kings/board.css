@@ -3781,6 +3781,12 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   gap: 6px;
 }
 
+.ckai-format-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ckai-format-seg button { overflow-wrap: anywhere; min-width: 0; }
+
 .ckai-seg button {
   flex: 1 1 80px;
   min-height: 36px;

@@ -1,4 +1,4 @@
-// COURT KINGZ AI — Interactive Hub, seven-step setup, Grok Prompt Studio,
+// COURT KINGZ AI — Interactive Hub, six-step setup, Grok Prompt Studio,
 // Challenge Center Sync (Live 3PM & Rocket Ladder) & AI Notifications UI.
 
 import {
@@ -10,6 +10,7 @@ import {
   buildGrokAssistantPrompt,
   createAiNotification,
   createGrokDecision,
+  describeBothReview,
   normalizeAiProfile,
   summarizeAiPerformance,
   currentChallengeName,
@@ -66,6 +67,7 @@ export function loadAiDecisions() {
 
 export function addAiDecision(input) {
   const profile = loadAiProfile();
+  if (profile.betFormat === 'both') return null;
   const decision = createGrokDecision(profile, input);
   const next = [decision, ...loadAiDecisions()].slice(0, 120);
   writeJson(DECISIONS_KEY, next);
@@ -79,6 +81,7 @@ export function addAiDecision(input) {
 }
 
 export function settleAiDecision(id, status) {
+  if (loadAiProfile().betFormat === 'both') return null;
   const allowed = ['hit', 'miss', 'push', 'void', 'pending'];
   if (!allowed.includes(status)) return null;
   const list = loadAiDecisions();
@@ -178,9 +181,13 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
   let draftTitle = '';
   let draftChallenge = 'Ladder Challenge';
   let draftOdds = '1.90';
+  let reviewFormat = '';
 
   const render = () => {
     const p = loadAiProfile();
+    const both = p.betFormat === 'both';
+    if (!both) reviewFormat = '';
+    const reviewDescription = describeBothReview(p, reviewFormat);
     const decisions = loadAiDecisions();
     const notifs = loadAiNotifications();
     const unread = notifs.filter(n => !n.read).length;
@@ -200,33 +207,10 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
 
     container.innerHTML = `
       <div class="ckai-wrap" data-testid="court-kingz-ai-hub">
-        <!-- Flagship Hero Banner -->
-        <section class="ckai-hero">
-          <div class="ckai-hero-top">
-            <span class="ckai-eyebrow">♛ COURT KINGZ AI · GROK BOT POWERED</span>
-            <span class="ckai-status-pill ${p.grokConnected ? 'is-live' : ''}">
-              ${p.grokConnected ? '● Grok Connected' : '○ Setup Ready'} · ${esc(p.mode === 'autopilot' ? 'AI Autopilot (Sim)' : 'Manual Research')}
-            </span>
-          </div>
-          <h2 class="ckai-hero-title">Research like a pro. Powered by AI.</h2>
-          <p class="ckai-hero-sub">
-            Your personal AI sports analyst. Explore the statistics, track your decisions, understand your results and compete against other members. <strong>Track every decision.</strong>
-          </p>
-          <div class="ckai-hero-chips">
-            <span class="ckai-chip"><b>Bankroll:</b> ${esc(fmtCoins(perf.currentCoins))}</span>
-            <span class="ckai-chip"><b>Unit (${p.unitPct}%):</b> ${esc(fmtCoins(p.unitCoins))}</span>
-            <span class="ckai-chip"><b>Format:</b> ${esc(p.betFormatLabel)}</span>
-            <span class="ckai-chip"><b>Sportsbook:</b> ${esc(p.sportsbookName)}</span>
-          </div>
-          <div class="ckai-safety-strip">
-            <span>🛡️ Virtual coins are tracking units only — COURT KINGZ never holds or moves customer funds. Grok never receives sportsbook passwords.</span>
-          </div>
-        </section>
-
         <!-- Tab switcher -->
         <div class="ckai-tabs" role="tablist" aria-label="COURT KINGZ AI sections">
           <button type="button" role="tab" aria-selected="${activeTab === 'onboarding'}" class="ckai-tab ${activeTab === 'onboarding' ? 'is-on' : ''}" data-ckai-tab="onboarding" data-testid="ckai-tab-onboarding">
-            Seven-Step Bot Setup
+            Six-Step Bot Setup
           </button>
           <button type="button" role="tab" aria-selected="${activeTab === 'alerts'}" class="ckai-tab ${activeTab === 'alerts' ? 'is-on' : ''}" data-ckai-tab="alerts" data-testid="ckai-tab-alerts">
             AI Notifications ${unread ? `<span class="ckai-badge">${unread}</span>` : ''}
@@ -236,10 +220,10 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
         ${
           activeTab === 'onboarding'
               ? `
-          <!-- 7-STEP ONBOARDING & HOW IT WORKS -->
+          <!-- 6-STEP ONBOARDING & HOW IT WORKS -->
           <section class="ckai-card" data-testid="ckai-onboarding-wizard">
             <p class="ckai-kicker">HOW IT WORKS</p>
-            <h3>Seven-Step Bot Setup</h3>
+            <h3>Six-Step Bot Setup</h3>
             <p class="ckai-muted">Configure your independent sportsbook, virtual coins and Grok bot.</p>
 
             <div class="ckai-step-grid">
@@ -248,27 +232,33 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
                 <span class="ckai-step-num">Step 1</span>
                 <h4>Choose Your Sportsbook</h4>
                 <p class="ckai-muted">Choose and fund your own sportsbook independently. 2-leg parlays require alternate lines — otherwise <b>AI Single-Leg Bets</b> are automatically selected.</p>
-                <label class="ckai-field">
-                  <span>Independent sportsbook</span>
-                  <select data-ckai-input="sportsbookId">
-                    ${SPORTSBOOK_OPTIONS.map(s => `<option value="${s.id}" ${p.sportsbookId === s.id ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}
-                  </select>
-                </label>
                 <label class="ckai-check">
                   <input type="checkbox" data-ckai-check="supportsAltLines" ${p.supportsAltLines ? 'checked' : ''} />
                   <span>My sportsbook supports alternate lines for 2-leg parlays</span>
                 </label>
                 <div class="ckai-rule-box ${p.supportsAltLines ? 'is-ok' : 'is-warn'}" data-testid="ckai-format-status">
                   <strong>Active format: ${esc(p.betFormatLabel)}</strong>
-                  <span>${esc(p.betFormatLockedReason || 'Alternate lines enabled — you can choose 2-Leg Alt-Line Parlays or AI Single-Leg Bets.')}</span>
+                  <span>${esc(p.betFormatLockedReason || 'Alternate lines enabled — choose a single format or Both for read-only research.')}</span>
                 </div>
                 ${
                   p.supportsAltLines
                     ? `
-                  <div class="ckai-seg">
-                    <button type="button" class="${p.betFormat === 'two_leg_alt_parlay' ? 'is-on' : ''}" data-ckai-set="betFormat" data-val="two_leg_alt_parlay">2-Leg Alt-Line Parlays</button>
-                    <button type="button" class="${p.betFormat === 'single_leg' ? 'is-on' : ''}" data-ckai-set="betFormat" data-val="single_leg">AI Single-Leg Bets</button>
+                  <div class="ckai-seg ckai-format-seg">
+                    <button type="button" class="${p.betFormat === 'two_leg_alt_parlay' ? 'is-on' : ''}" data-ckai-set="betFormat" data-val="two_leg_alt_parlay">2-Leg Alt</button>
+                    <button type="button" class="${p.betFormat === 'single_leg' ? 'is-on' : ''}" data-ckai-set="betFormat" data-val="single_leg">Single-Leg</button>
+                    <button type="button" class="${both ? 'is-on' : ''}" data-ckai-set="betFormat" data-val="both">Both</button>
                   </div>
+                  ${both ? `<div class="ckai-rule-box is-warn" data-testid="ckai-both-readonly">
+                    <strong>Research only — no coin commitments</strong>
+                    <label class="ckai-field"><span>Choose one format for this review</span>
+                      <select data-ckai-review-format aria-label="Review format">
+                        <option value="">Choose review format</option>
+                        <option value="single_leg" ${reviewFormat === 'single_leg' ? 'selected' : ''}>Single-Leg</option>
+                        <option value="two_leg_alt_parlay" ${reviewFormat === 'two_leg_alt_parlay' ? 'selected' : ''}>2-Leg Alt</option>
+                      </select>
+                    </label>
+                    <span role="status">${esc(reviewDescription || 'Select one format to review.')}</span>
+                  </div>` : ''}
                 `
                     : ''
                 }
@@ -328,7 +318,7 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
                     <strong>Manual Research</strong>
                     <span>Grok researches, alerts &amp; logs every decision while you place any real bets yourself.</span>
                   </button>
-                  <button type="button" class="ckai-mode-card ${p.mode === 'autopilot' ? 'is-on' : ''}" data-ckai-set="mode" data-val="autopilot" data-testid="ckai-mode-autopilot">
+                  <button type="button" class="ckai-mode-card ${p.mode === 'autopilot' ? 'is-on' : ''}" data-ckai-set="mode" data-val="autopilot" data-testid="ckai-mode-autopilot" ${both ? 'disabled' : ''}>
                     <strong>AI Autopilot (Simulated)</strong>
                     <span>Simulated competition mode using virtual coins &amp; your ${p.unitPct}% unit on Challenge Center &amp; Leaderboards.</span>
                   </button>
@@ -352,73 +342,15 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
                   <h4 style="margin:4px 0 0;">Connect Grok — Your Personalised AI Research Prompt</h4>
                 </div>
                 <div class="ckai-row-btns">
-                  <button type="button" class="ckai-btn ckai-btn-gold" data-ckai-copy-prompt data-testid="ckai-copy-grok">Copy Grok Prompt</button>
-                  <button type="button" class="ckai-btn ckai-btn-ghost" data-ckai-test-alert>Send Test AI Alert</button>
+                  <button type="button" class="ckai-btn ckai-btn-gold" data-ckai-copy-prompt data-testid="ckai-copy-grok" ${both ? 'disabled' : ''}>Copy Grok Prompt</button>
+                  <button type="button" class="ckai-btn ckai-btn-ghost" data-ckai-test-alert ${both ? 'disabled' : ''}>Send Test AI Alert</button>
                 </div>
               </div>
-              <p class="ckai-muted">Copy and paste this personalised prompt into your Grok bot. It connects your ${esc(p.sportsbookName)} format (${esc(p.betFormatLabel)}), ${p.unitPct}% unit (${esc(fmtCoins(p.unitCoins))}), hard budget (${esc(fmtCoins(p.hardBudgetCoins))}), Ladder Challenge, and live Court Kings Top Props.</p>
+              ${both ? `<p class="ckai-muted">Both is read-only; no agent connection or automated tracking is available.</p>` : `<p class="ckai-muted">Copy and paste this personalised prompt into your Grok bot. It connects your ${esc(p.sportsbookName)} format (${esc(p.betFormatLabel)}), ${p.unitPct}% unit (${esc(fmtCoins(p.unitCoins))}), hard budget (${esc(fmtCoins(p.hardBudgetCoins))}), Ladder Challenge, and live Court Kings Top Props.</p>`}
               ${copyFeedback ? `<p class="ckai-feedback" role="status">${esc(copyFeedback)}</p>` : ''}
               <textarea class="ckai-prompt-area" rows="13" readonly spellcheck="false" data-testid="ckai-grok-textarea">${esc(grokPrompt)}</textarea>
             </div>
 
-            <!-- STEP 7: TRACK YOUR PERFORMANCE -->
-            <div class="ckai-grok-box" data-testid="ckai-track-step">
-              <span class="ckai-step-num">Step 7</span>
-              <h4 style="margin:4px 0 10px;">Track Your Performance</h4>
-          <section class="ckai-kpi-grid" aria-label="Performance tracking" data-testid="ckai-performance-grid">
-            <div class="ckai-kpi"><small>Starting Bankroll</small><strong>${esc(fmtCoins(perf.startingCoins))}</strong></div>
-            <div class="ckai-kpi is-gold"><small>Current Virtual Bankroll</small><strong>${esc(fmtCoins(perf.currentCoins))}</strong></div>
-            <div class="ckai-kpi"><small>Unit Size (${perf.unitPct}%)</small><strong>${esc(fmtCoins(perf.unitCoins))}</strong></div>
-            <div class="ckai-kpi"><small>Hard Budget Left</small><strong>${esc(fmtCoins(perf.budgetRemainingCoins))}</strong></div>
-            <div class="ckai-kpi"><small>Pending / Confirmed</small><strong>${perf.pending} / ${perf.confirmed}</strong></div>
-            <div class="ckai-kpi"><small>Confirmed Hit Rate</small><strong>${perf.hitRatePct !== null ? `${perf.hitRatePct}% (${perf.hits}-${perf.misses})` : 'No finals yet'}</strong></div>
-          </section>
-            <form class="ckai-log-form" data-ckai-log-form>
-              <input type="text" name="title" value="${esc(draftTitle)}" placeholder="e.g. Steph Curry Over 4.5 3PM (Top Prop)" required maxlength="120" />
-              <select name="challenge" aria-label="Challenge">
-                <option value="Ladder Challenge" ${draftChallenge === 'Ladder Challenge' ? 'selected' : ''}>Ladder Challenge</option>
-                <option value="Court Kings AI" ${draftChallenge === 'Court Kings AI' ? 'selected' : ''}>Court Kings AI</option>
-              </select>
-              <input type="number" name="odds" value="${esc(draftOdds)}" step="0.01" min="1.01" max="50" aria-label="Decimal odds" style="max-width:92px;" />
-              <button type="submit" class="ckai-btn ckai-btn-gold">+ Track (${esc(fmtCoins(p.unitCoins))})</button>
-            </form>
-
-            ${
-              decisions.length
-                ? `
-              <ul class="ckai-list">
-                ${decisions
-                  .slice(0, 12)
-                  .map(
-                    d => `
-                  <li class="ckai-list-item">
-                    <div>
-                      <div class="ckai-item-title">
-                        <strong>${esc(currentChallengeName(d.title))}</strong>
-                        <span class="ckai-pill is-${d.status}">${esc(d.status.toUpperCase())}</span>
-                      </div>
-                      <div class="ckai-muted">${esc(currentChallengeName(d.challenge))} · ${esc(d.betFormat)} · <b>${esc(fmtCoins(d.unitCoins))}</b> (${d.unitPct}%)${d.decimalOdds ? ` @ ${d.decimalOdds.toFixed(2)}` : ''} · ${esc(fmtTime(d.createdAt))}</div>
-                    </div>
-                    ${
-                      d.status === 'pending'
-                        ? `
-                      <div class="ckai-settle-btns">
-                        <button type="button" class="ckai-mini is-hit" data-ckai-settle="${esc(d.id)}" data-status="hit">Hit</button>
-                        <button type="button" class="ckai-mini is-miss" data-ckai-settle="${esc(d.id)}" data-status="miss">Miss</button>
-                        <button type="button" class="ckai-mini" data-ckai-settle="${esc(d.id)}" data-status="void">Void</button>
-                      </div>
-                    `
-                        : ''
-                    }
-                  </li>
-                `
-                  )
-                  .join('')}
-              </ul>
-            `
-                : `<p class="ckai-muted" style="margin:10px 0 0;">No tracked decisions yet. Log a selection above or copy your personalised Grok prompt in Step 6.</p>`
-            }
-            </div>
           </section>
         `
               : `
@@ -430,7 +362,7 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
                 <h3>Live Alerts Relayed from Grok (${unread} unread)</h3>
               </div>
               <div class="ckai-row-btns">
-                <button type="button" class="ckai-btn ckai-btn-ghost" data-ckai-test-alert>+ Simulate Grok Alert</button>
+                <button type="button" class="ckai-btn ckai-btn-ghost" data-ckai-test-alert ${both ? 'disabled' : ''}>+ Simulate Grok Alert</button>
                 ${unread ? `<button type="button" class="ckai-btn ckai-btn-gold" data-ckai-mark-read>Mark All Read</button>` : ''}
               </div>
             </div>
@@ -476,6 +408,7 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
 
     const setBtn = ev.target.closest('[data-ckai-set]');
     if (setBtn) {
+      reviewFormat = '';
       const key = setBtn.dataset.ckaiSet;
       const val = key === 'unitPct' ? Number(setBtn.dataset.val) : setBtn.dataset.val;
       saveAiProfile({ [key]: val });
@@ -498,6 +431,7 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
 
     if (ev.target.closest('[data-ckai-test-alert]')) {
       const p = loadAiProfile();
+      if (p.betFormat === 'both') return;
       pushAiNotification({
         title: 'Grok Alert · Ladder Challenge',
         body: `Verified Top Prop matched (${p.betFormatLabel}). Sizing check passed: ${p.unitPct}% unit (${fmtCoins(p.unitCoins)}) within ${fmtCoins(p.hardBudgetCoins)} hard budget.`,
@@ -510,6 +444,7 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
     }
 
     if (ev.target.closest('[data-ckai-copy-prompt]')) {
+      if (loadAiProfile().betFormat === 'both') return;
       const p = saveAiProfile({ grokConnected: true, onboardingCompleted: true });
       const prompt = buildGrokAssistantPrompt(p, { memberName, topProps: readCachedTopProps() });
       try {
@@ -531,6 +466,12 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
   };
 
   const onChange = ev => {
+    const review = ev.target.closest('[data-ckai-review-format]');
+    if (review) {
+      reviewFormat = describeBothReview(loadAiProfile(), review.value) ? review.value : '';
+      render();
+      return;
+    }
     const inp = ev.target.closest('[data-ckai-input]');
     if (inp) {
       const key = inp.dataset.ckaiInput;
@@ -557,6 +498,7 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
     const form = ev.target.closest('[data-ckai-log-form]');
     if (!form) return;
     ev.preventDefault();
+    if (loadAiProfile().betFormat === 'both') return;
     const title = form.elements.title?.value?.trim();
     const challenge = form.elements.challenge?.value || 'Court Kings AI';
     const odds = Number(form.elements.odds?.value);

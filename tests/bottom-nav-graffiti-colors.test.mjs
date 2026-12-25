@@ -13,9 +13,9 @@ const css = readFileSync(join(ROOT, 'site/theme/ck-prism.css'), 'utf8');
 
 test('bottom nav colour patch: four distinct destinations only, desktop sidebar untouched, no markup/JS changed', () => {
   // The compiled app bundle is pinned to its last reviewed version, so no change to it can slip in unnoticed.
-  // Last approved edit: the three dashboard site styles, 25 Dec 2026.
+  // Last approved edits: dashboard site styles and owner Bot Setup presentation cleanup.
   const bundle = readFileSync(join(ROOT, 'site/assets/index-e710ec1d32.js'));
-  assert.equal(createHash('sha256').update(bundle).digest('hex'), '36d6472f6cf3734826cdccb4be0a254b703651aaaccbe935a94dfd2497b8b1dd');
+  assert.equal(createHash('sha256').update(bundle).digest('hex'), '856661f3d3a820f7786f425708f0cc6c7f685b60c6be94df44973c582517401c');
 
   const patchStart = css.indexOf('/* Phone bottom nav (.mb-tabbar)');
   assert.ok(patchStart > -1, 'expected the bottom-nav colour patch comment');

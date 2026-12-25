@@ -6,6 +6,7 @@ import {
   calculateUnitCoins,
   createAiNotification,
   createGrokDecision,
+  describeBothReview,
   normalizeAiProfile,
   summarizeAiPerformance,
 } from '../site/court-kings/ai-hub.mjs';
@@ -94,4 +95,56 @@ test('Step 7 Performance Summary tracks virtual coins, pending/confirmed decisio
   assert.equal(perf.live3pmCount, 2);
   assert.equal(perf.rocketCount, 1);
   assert.equal(perf.budgetRemainingCoins, 800);
+});
+
+test('Both is a persisted research preference, requires an explicit supported review format, and cannot create decisions', () => {
+  const both = normalizeAiProfile({ supportsAltLines: true, betFormat: 'both', mode: 'autopilot', referenceBankroll: 10000, hardBudgetCoins: 1000, unitPct: 2 });
+  assert.equal(both.betFormat, 'both');
+  assert.equal(both.mode, 'manual');
+  assert.equal(both.hardBudgetCoins, 1000);
+  assert.equal(both.unitCoins, 200);
+  assert.equal(normalizeAiProfile(both).betFormat, 'both');
+  assert.equal(normalizeAiProfile({ ...both, supportsAltLines: false }).betFormat, 'single_leg');
+  assert.equal(describeBothReview(both, ''), null);
+  assert.equal(describeBothReview(both, 'both'), null);
+  assert.match(describeBothReview(both, 'single_leg'), /Single-Leg.*No coins are committed/);
+  assert.match(describeBothReview(both, 'two_leg_alt_parlay'), /2-Leg Alt.*No coins are committed/);
+  assert.equal(describeBothReview({ ...both, supportsAltLines: false }, 'two_leg_alt_parlay'), null);
+  assert.throws(() => createGrokDecision(both, { betFormat: 'single_leg' }), /research only/);
+  assert.match(buildGrokAssistantPrompt(both), /No selection logging, coin commitments, automation/);
+  const old = createGrokDecision({ ...both, betFormat: 'single_leg' }, { id: 'old' });
+  assert.equal(old.betFormat, 'AI Single-Leg Bets');
+  assert.equal(summarizeAiPerformance(both, [old]).pendingCoins, 200);
+});
+
+test('Both UI allows only explicit review and cannot append or settle a local decision', async () => {
+  const { mountCourtKingzAiHub, addAiDecision, settleAiDecision } = await import('../site/court-kings/ai-hub-ui.js');
+  const old = createGrokDecision({ supportsAltLines: true, betFormat: 'single_leg' }, { id: 'old' });
+  const storage = new Map([
+    ['ck.ai.profile.v1', JSON.stringify({ supportsAltLines: true, betFormat: 'both' })],
+    ['ck.ai.decisions.v1', JSON.stringify([old])],
+  ]);
+  const oldStorage = globalThis.localStorage, oldWindow = globalThis.window;
+  globalThis.localStorage = { getItem: key => storage.get(key), setItem: (key, val) => storage.set(key, val) };
+  globalThis.window = { addEventListener() {}, removeEventListener() {}, dispatchEvent() {} };
+  const listeners = new Map();
+  const container = { innerHTML: '', addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener() {} };
+  try {
+    const before = storage.get('ck.ai.decisions.v1');
+    let dispose = mountCourtKingzAiHub(container);
+    assert.match(container.innerHTML, /data-val="both">Both/);
+    assert.match(container.innerHTML, /Research only — no coin commitments/);
+    assert.match(container.innerHTML, /Choose review format/);
+    assert.doesNotMatch(container.innerHTML, /data-ckai-log-form|ckai-hero|data-ckai-input="sportsbookId"|ckai-track-step/);
+    assert.match(container.innerHTML, /Six-Step Bot Setup/);
+    listeners.get('change')({ target: { closest: selector => selector === '[data-ckai-review-format]' ? { value: 'single_leg' } : null } });
+    assert.match(container.innerHTML, /Single-Leg: review one individual statistic/);
+    assert.equal(addAiDecision({ title: 'No' }), null);
+    assert.equal(settleAiDecision('old', 'hit'), null);
+    assert.equal(storage.get('ck.ai.decisions.v1'), before);
+    dispose();
+  } finally {
+    if (oldStorage === undefined) delete globalThis.localStorage; else globalThis.localStorage = oldStorage;
+    if (oldWindow === undefined) delete globalThis.window; else globalThis.window = oldWindow;
+  }
 });
