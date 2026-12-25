@@ -162,20 +162,18 @@ test("sign-in page keeps the Whop button and adds an email/username box; /signup
       } else {
         assert.equal(res.status, 200, path);
       }
-      assert.match(html, /Sign in with Whop/, path);
-      assert.match(html, /href="\/auth\/whop"/, path);
-      assert.match(html, /Sign in with Google/, path);
-      assert.match(html, /Sign in with Apple/, path);
-      assert.match(html, /Sign in with Email/, path);
       if (path === "/signup") {
-        assert.match(html, /data-testid="whop-methods" hidden/, path);
-        assert.match(html, /class="ck-acc-whop-note" hidden/, path);
-        assert.match(html, /Pay:/, path);
-        assert.match(html, />Apple Pay</, path);
-        assert.match(html, />Google Pay</, path);
-        assert.match(html, />Card</, path);
-        assert.match(html, /Join COURT KINGZ membership/, path);
+        assert.match(html, /data-testid="home-join-cta"/, path);
+        assert.match(html, /Start free, no card/, path);
+        assert.match(html, /href="\/join"/, path);
+        assert.match(html, /Pay on Whop/, path);
+        assert.match(html, /href="\/sign-in"/, path);
       } else {
+        assert.match(html, /Sign in with Whop/, path);
+        assert.match(html, /href="\/auth\/whop"/, path);
+        assert.match(html, /Sign in with Google/, path);
+        assert.match(html, /Sign in with Apple/, path);
+        assert.match(html, /Sign in with Email/, path);
         // The street sign-in page: every button goes through the one real Whop route.
         const links = html.match(/<a [^>]*Sign in with (?:Google|Apple|Email)"/g);
         assert.equal(links.length, 3);

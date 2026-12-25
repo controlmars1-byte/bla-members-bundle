@@ -199,13 +199,12 @@ test("landing sign-in and signup pages serve the Whop-gated form, block unpaid u
   try {
     for (const path of ["/signup"]) {
       const html = await (await fetch(s.origin + path)).text();
-      assert.match(html, /id="account"/, path);
-      assert.match(html, /foundations\/accounts\.js/, path);
-      assert.match(html, /Choose Your Control Mode/, path);
+      assert.match(html, /data-testid="home-join-cta"/, path);
       assert.match(html, /30 Day Free Ladder Trial/, path);
       assert.match(html, /US\$9\.99 \/ month/, path);
       assert.match(html, /US\$99\.99 once/, path);
       assert.match(html, /Pay on Whop/, path);
+      assert.match(html, /Start free, no card/, path);
     }
 
     const blocked = await fetch(s.origin + "/api/auth/signup", {

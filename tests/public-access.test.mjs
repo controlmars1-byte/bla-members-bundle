@@ -69,11 +69,10 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
   const s = await startServer();
   try {
     const landing = await (await fetch(s.origin + "/signup")).text();
-    assert.match(landing, /href="\/dashboard#\/\?member=court-kings"/);
-    assert.match(landing, /href="\/challenge-center"/);
-    assert.match(landing, /href="\/hub"/);
-    assert.doesNotMatch(landing, /data-settings-link/);
     assert.match(landing, /href="\/sign-in"/);
+    assert.match(landing, /Start free, no card/);
+    assert.match(landing, /href="\/join"/);
+    assert.doesNotMatch(landing, /data-settings-link/);
 
     const props = await fetch(s.origin + "/props", { redirect: "manual" });
     assert.equal(props.status, 302);

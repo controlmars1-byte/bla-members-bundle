@@ -10,6 +10,16 @@ Last updated: 25 Dec 2026 (Email-only /join with inbox verification). Keep this 
 - `/join` keeps the **Forgot password?** link and the already-registered recovery block from the password-reset flow, so an existing password account can reset or sign in.
 - Each math-check ticket now includes a nonce, so two people who get the same sum in the same second cannot cancel each other's correct answer.
 
+Last updated: 25 Dec 2026 (Red and black COURT KINGZ landing page). Keep this file current: update it in the same PR as your change.
+
+## Red and black COURT KINGZ landing page — 25 Dec 2026
+
+- Guests now get the red and black COURT KINGZ landing page at `/`, `/home`, and `/landing`. Signed-in members still go to `/dashboard`.
+- The previous short home page moved to `/signup`. That page now carries the live plans: **Start free, no card** → `/join`, Monthly and Lifetime **Pay on Whop** checkout links.
+- Main landing CTAs go to `/signup`. The free CTA goes to `/join`. **Sign in** stays `/sign-in`.
+- Landing art is the finished Gemini red-and-black `.webp` set under `site/assets/landing-redblack/`. CTA labels, box titles, and the live Top 20 are real HTML over the empty backplate and hero plates.
+- Play Coins stay play-only. Rank table, results, receipt ledger, member records, Pro layout, and `/sign-in` are unchanged.
+
 Last updated: 25 Dec 2026 (Bankroll % on Profile, Settings redo, Info page). Keep this file current: update it in the same PR as your change.
 
 ## Bankroll %, Settings redo, and Info page — 25 Dec 2026

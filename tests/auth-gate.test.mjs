@@ -117,16 +117,17 @@ test("GET /sign-in with no session cookie returns 200 and renders the Whop-only 
       const html = await res.text();
       assert.equal(res.status, 200, path);
       assert.equal(res.headers.get("location"), null, path);
-      assertSignInForm(html, path);
-      assert.match(html, /ck-auth-focus/, path);
+      assert.match(html, /data-testid="home-join-cta"/, path);
       assert.match(html, /30 Day Free Ladder Trial/, path);
       assert.match(html, /US\$9\.99 \/ month/, path);
       assert.match(html, /US\$99\.99 once/, path);
+      assert.match(html, /Start free, no card/, path);
+      assert.match(html, /href="\/join"/, path);
     }
     const landing = await (await fetch(s.origin + "/signup")).text();
     assert.match(landing, /href="\/sign-in"/);
-    assert.match(landing, />Sign In</);
-    assert.match(landing, /href="\/dashboard#\/\?member=court-kings"/);
+    assert.match(landing, /Sign In/);
+    assert.match(landing, /KNOW THE GAME/);
   } finally {
     await s.stop();
   }
