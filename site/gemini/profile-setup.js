@@ -102,6 +102,11 @@
     const roles = session.roles || [];
     if (roles.includes("admin")) return;
     if (session.profileSetupComplete !== false) return;
+    // The post-sign-in welcome overlay is the single first-run setup. Skip this modal while that save is still open.
+    try {
+      const setup = await fetch("/api/account/welcome-setup", { credentials: "same-origin" }).then((r) => r.ok ? r.json() : null);
+      if (setup && setup.done !== true) return;
+    } catch (e) {}
     const el = ensureOverlay();
     const form = el.querySelector("[data-setup-form]");
     form.displayName.value = session.name && session.name !== "Member" ? session.name : "";

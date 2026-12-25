@@ -46,7 +46,7 @@ import {
   isOnboardingCompleted,
   setExperienceMode,
 } from '../foundations/experience-mode.js';
-import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt } from './welcome-popup.mjs?v=6';
+import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt, normalizeAiPrompt } from './welcome-popup.mjs?v=7';
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
 import { formatEtSlateDate, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=two-greens-1';
 import { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-4';
@@ -851,27 +851,44 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   document.body.appendChild(welcomePopupEl);
   let welcomeOpen = false;
   let welcomeMode = 'many';
-  let welcomeSaved = { coins: 500, pct: 2, username: '' };
+  let welcomeSaved = { coins: 500, pct: 2, username: '', aiPrompt: '' };
   let welcomeBusy = false;
   let welcomeMax = 10000;
+  let welcomeSetupDone = null;
+  let welcomeSetupFetchStarted = false;
   const welcomeStore = () => { try { return window.localStorage; } catch { return null; } };
   const welcomeIsPhone = () => typeof window !== 'undefined' && window.innerWidth <= 760;
   function paintWelcome(error = '') {
-    welcomePopupEl.innerHTML = welcomePopupHtml({ isPhone: welcomeIsPhone(), mode: welcomeMode, coins: welcomeSaved.coins, pct: welcomeSaved.pct, username: welcomeSaved.username || '', error, max: welcomeMax });
+    welcomePopupEl.innerHTML = welcomePopupHtml({ isPhone: welcomeIsPhone(), mode: welcomeMode, coins: welcomeSaved.coins, pct: welcomeSaved.pct, username: welcomeSaved.username || '', aiPrompt: welcomeSaved.aiPrompt || '', error, max: welcomeMax });
     welcomeRefresh();
   }
   function syncWelcomePopup() {
     if (welcomeOpen || disposed) return;
-    const eligible = welcomeEligible({ guest: guestVisitor(), onboardingCompleted: isOnboardingCompleted(), seen: welcomeSeen(welcomeStore()) });
-    // Desktop: wait until the Beginner/Pro banner is answered so two popups never stack.
-    const ready = eligible || (state.welcomeAfterBanner && !guestVisitor() && !welcomeSeen(welcomeStore()));
-    if (!ready || (!state.onboardingDone && !welcomeIsPhone())) return;
+    if (guestVisitor() || welcomeSeen(welcomeStore()) || welcomeSetupDone === true) return;
+    if (welcomeSetupDone == null) {
+      if (welcomeSetupFetchStarted) return;
+      welcomeSetupFetchStarted = true;
+      apiJson('account/welcome-setup').then(r => {
+        welcomeSetupDone = r && r.done === true;
+        const max = Number(r?.maxCoins);
+        if (max > welcomeMax) welcomeMax = max;
+        if (!disposed) { syncWelcomePopup(); renderWelcomeBanner(); }
+      }).catch(() => {
+        welcomeSetupDone = isOnboardingCompleted();
+        if (!disposed) syncWelcomePopup();
+      });
+      return;
+    }
+    const eligible = welcomeEligible({ guest: guestVisitor(), onboardingCompleted: isOnboardingCompleted(), seen: welcomeSeen(welcomeStore()), setupDone: welcomeSetupDone });
+    if (!eligible) return;
     welcomeOpen = true;
     paintWelcome();
     loadWelcomeLimit();
+    renderWelcomeBanner();
   }
   function closeWelcomePopup() {
     markWelcomeSeen(welcomeStore());
+    welcomeSetupDone = true;
     welcomeOpen = false;
     welcomePopupEl.innerHTML = '';
   }
@@ -881,7 +898,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       const max = Number(r?.maxCoins), input = welcomePopupEl.querySelector('[data-wp-coins]');
       if (!(max > welcomeMax) || !input) return;
       welcomeMax = max; input.max = String(max);
-      input.closest('label').firstChild.textContent = 'Starting play Coins (100 or more, no limit on your yearly plan)';
+      input.closest('label').firstChild.textContent = 'Starting Play Coins (100 or more, no limit on your yearly plan)';
       welcomeRefresh();
     }).catch(() => {});
   }
@@ -889,32 +906,34 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     coins: welcomePopupEl.querySelector('[data-wp-coins]')?.value,
     username: (welcomePopupEl.querySelector('[data-wp-username]')?.value || '').trim().replace(/^@/, ''),
     pct: Number(welcomePopupEl.querySelector('[data-wp-pct].is-on')?.dataset.wpPct),
+    aiPrompt: welcomePopupEl.querySelector('[data-wp-prompt]')?.value || '',
   });
   function welcomeRefresh() {
-    const { coins, pct, username } = welcomeInputs();
+    const { coins, pct, username, aiPrompt } = welcomeInputs();
     const unit = coinsPerUnit(coins, pct, welcomeMax);
     const out = welcomePopupEl.querySelector('[data-wp-result]');
-    if (out) out.textContent = unit == null ? `Enter a whole number from 100 to ${welcomeMax.toLocaleString('en-US')} play Coins.` : `${pct}% of ${Number(coins).toLocaleString('en-US')} play Coins = ${unit.toLocaleString('en-US')} play Coins per unit`;
-    const promptBox = welcomePopupEl.querySelector('[data-wp-prompt]');
-    if (promptBox) promptBox.value = reviewOnlyPrompt({ coins: Number(coins), pct, max: welcomeMax, mode: welcomeMode });
+    if (out) out.textContent = unit == null ? `Enter a whole number from 100 to ${welcomeMax.toLocaleString('en-US')} Play Coins.` : `${pct}% of ${Number(coins).toLocaleString('en-US')} Play Coins = ${unit.toLocaleString('en-US')} Play Coins per unit`;
     const save = welcomePopupEl.querySelector('[data-act="welcome-save"]');
-    if (save) save.disabled = !/^[A-Za-z0-9_]{3,12}$/.test(username) || unit == null || !Number.isInteger(Number(coins)) || welcomeBusy;
+    if (save) save.disabled = !/^[A-Za-z0-9_]{3,12}$/.test(username) || !normalizeAiPrompt(aiPrompt) || unit == null || !Number.isInteger(Number(coins)) || welcomeBusy;
   }
   async function welcomeSave() {
-    const { coins, pct, username } = welcomeInputs();
-    if (!/^[A-Za-z0-9_]{3,12}$/.test(username)) return;
+    const { coins, pct, username, aiPrompt } = welcomeInputs();
+    const prompt = normalizeAiPrompt(aiPrompt);
+    if (!/^[A-Za-z0-9_]{3,12}$/.test(username) || !prompt) return;
     if (welcomeBusy || coinsPerUnit(coins, pct, welcomeMax) == null || !Number.isInteger(Number(coins))) return;
     welcomeBusy = true; welcomeRefresh();
     try {
-      const res = await apiJson('account/welcome-setup', 'POST', { coins: Number(coins), pct, username });
+      const res = await apiJson('account/welcome-setup', 'POST', { coins: Number(coins), pct, username, aiPrompt: prompt });
       // Only ever show and copy what the server confirms it saved (a replay may keep the original values).
       const sv = res && res.saved;
       if (!sv || !Number.isFinite(Number(sv.coins)) || !Number.isFinite(Number(sv.pct))) throw new Error('Could not confirm your saved setup. Please try again.');
-      welcomeSaved = { coins: Number(sv.coins), pct: Number(sv.pct), username: sv.username || username };
+      await apiJson('account/stake-cap', 'PUT', { maxStakePct: Number(sv.pct) });
+      welcomeSaved = { coins: Number(sv.coins), pct: Number(sv.pct), username: sv.username || username, aiPrompt: sv.aiPrompt || prompt };
       state.bankroll = welcomeSaved.coins;
       state.unitStake = Math.round(welcomeSaved.coins * welcomeSaved.pct) / 100;
       try {
         localStorage.setItem('ck.unit.value.v1', JSON.stringify({ unit: state.unitStake, currency: state.currency || 'USD' }));
+        localStorage.setItem('ck.ai.personalPrompt.v1', welcomeSaved.aiPrompt);
       } catch {}
       markWelcomeSeen(welcomeStore());
       welcomeBusy = false;
@@ -933,21 +952,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       welcomeRefresh();
       return;
     }
-    const modeBtn = ev.target.closest('[data-wp-mode]');
-    if (modeBtn) {
-      welcomeMode = modeBtn.dataset.wpMode === 'one' ? 'one' : 'many';
-      welcomePopupEl.querySelectorAll('[data-wp-mode]').forEach(x => x.classList.toggle('is-on', x === modeBtn));
-      welcomeRefresh();
-      return;
-    }
     const el = ev.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act;
     if (act === 'welcome-save') { ev.preventDefault(); void welcomeSave(); }
-    else if (act === 'welcome-copy') {
-      const t = welcomePopupEl.querySelector('[data-wp-prompt]')?.value || '';
-      try { navigator.clipboard?.writeText(t); } catch {}
-    }
   });
   welcomePopupEl.addEventListener('input', welcomeRefresh);
   root.replaceChildren(welcomeEl, headerEl, bodyEl);
@@ -1397,7 +1405,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
 
   function renderWelcomeBanner() {
-    if (state.onboardingDone || (typeof window !== 'undefined' && window.innerWidth <= 760)) {
+    if (welcomeOpen || state.onboardingDone || (typeof window !== 'undefined' && window.innerWidth <= 760)) {
       welcomeEl.innerHTML = '';
       return;
     }

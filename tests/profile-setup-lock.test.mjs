@@ -57,6 +57,7 @@ test("profile setup markup stays compact and settings locks identity fields", ()
   assert.match(setupJs, /Save &amp; Continue/);
   assert.match(setupJs, /Permanent — once chosen, your display name cannot be changed/);
   assert.match(setupJs, /completeSetup: true/);
+  assert.match(setupJs, /setup\.done !== true/);
   assert.match(setupCss, /max-width: 380px/);
   assert.match(setupCss, /ck-upload-pill/);
   assert.match(settings, /href="\/profile"/);

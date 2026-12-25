@@ -182,6 +182,21 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
   let draftChallenge = 'Ladder Challenge';
   let draftOdds = '1.90';
   let reviewFormat = '';
+  let savedSetup = { username: '', coins: '', pct: '', aiPrompt: '' };
+  try { savedSetup.aiPrompt = localStorage.getItem('ck.ai.personalPrompt.v1') || ''; } catch {}
+  if (typeof fetch === 'function') {
+    fetch('/api/account/profile', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(async profile => {
+      const setup = await fetch('/api/account/welcome-setup', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).catch(() => null);
+      const saved = setup && setup.saved;
+      savedSetup = {
+        username: (saved && saved.username) || (profile && profile.username) || '',
+        coins: saved && saved.coins != null ? String(saved.coins) : '',
+        pct: saved && saved.pct != null ? String(saved.pct) : '',
+        aiPrompt: (profile && profile.aiPrompt) || (saved && saved.aiPrompt) || savedSetup.aiPrompt || '',
+      };
+      render();
+    }).catch(() => {});
+  }
 
   const render = () => {
     const p = loadAiProfile();
@@ -220,6 +235,12 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
         ${
           activeTab === 'onboarding'
               ? `
+          <section class="ckai-card" data-testid="ckai-saved-setup">
+            <p class="ckai-kicker">SAVED AT SIGN-IN</p>
+            <h3>Your AI prompt and Play Coins setup</h3>
+            <p class="ckai-muted">Username <b data-testid="ckai-saved-username">${esc(savedSetup.username || '—')}</b> · Starting bankroll <b data-testid="ckai-saved-coins">${esc(savedSetup.coins ? savedSetup.coins + ' Play Coins' : '—')}</b> · Allocation <b data-testid="ckai-saved-pct">${esc(savedSetup.pct ? savedSetup.pct + '%' : '—')}</b>. Play Coins only, no cash value.</p>
+            <textarea class="ckai-prompt-area" rows="6" readonly spellcheck="false" data-testid="ckai-saved-prompt">${esc(savedSetup.aiPrompt || '')}</textarea>
+          </section>
           <!-- 6-STEP ONBOARDING & HOW IT WORKS -->
           <section class="ckai-card" data-testid="ckai-onboarding-wizard">
             <p class="ckai-kicker">HOW IT WORKS</p>

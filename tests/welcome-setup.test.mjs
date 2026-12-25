@@ -66,18 +66,28 @@ test("new member saves coins and unit once; idempotent; Settings % edit keeps th
     for (const bad of [{ coins: 99, pct: 2 }, { coins: 10001, pct: 2 }, { coins: 500.5, pct: 2 }, { coins: 500, pct: 6 }, { coins: 500, pct: 0 }, {}].map((x) => ({ username: "Valid1", ...x })).concat([{ coins: 500, pct: 2 }, { coins: 500, pct: 2, username: "ab" }, { coins: 500, pct: 2, username: "has space" }, { coins: 500, pct: 2, username: "waytoolongname1" }])) {
       assert.equal((await post(s, u, "/api/account/welcome-setup", "POST", bad)).status, 400, JSON.stringify(bad));
     }
-    const ok = await post(s, u, "/api/account/welcome-setup", "POST", { coins: 500, pct: 2, username: "WsOne" });
+    const prompt = "Scout NBA props with verified stats only. Play Coins only.";
+    assert.equal((await post(s, u, "/api/account/welcome-setup", "POST", { coins: 500, pct: 2, username: "WsOne", aiPrompt: "short" })).status, 400);
+    const before = await (await fetch(s.origin + "/api/account/welcome-setup", { headers: { cookie: u.cookie } })).json();
+    assert.equal(before.done, false);
+    const ok = await post(s, u, "/api/account/welcome-setup", "POST", { coins: 500, pct: 2, username: "WsOne", aiPrompt: prompt });
     assert.equal(ok.status, 200);
     const j = await ok.json();
     assert.equal(j.already, false);
     assert.equal(j.sizing.bankroll, 500);
     assert.equal(j.sizing.unit, 10);
+    assert.equal(j.saved.aiPrompt, prompt);
+    const profile = await (await fetch(s.origin + "/api/account/profile", { headers: { cookie: u.cookie } })).json();
+    assert.equal(profile.aiPrompt, prompt);
+    assert.equal(profile.welcomeSetupComplete, true);
+    const capGet = await (await fetch(s.origin + "/api/account/stake-cap", { headers: { cookie: u.cookie } })).json();
+    assert.equal(capGet.maxStakePct, 2);
     // 100 and 10,000 are inclusive; every percentage 1-5 is accepted (checked on fresh members below)
-    const again = await post(s, u, "/api/account/welcome-setup", "POST", { coins: 9000, pct: 5, username: "Other" });
+    const again = await post(s, u, "/api/account/welcome-setup", "POST", { coins: 9000, pct: 5, username: "Other", aiPrompt: prompt });
     assert.equal(again.status, 200);
     const aj = await again.json();
     assert.equal(aj.already, true);
-    assert.deepEqual(aj.saved, { coins: 500, pct: 2, username: "WsOne" }, "replay returns the ORIGINAL saved values");
+    assert.deepEqual(aj.saved, { coins: 500, pct: 2, username: "WsOne", aiPrompt: prompt }, "replay returns the ORIGINAL saved values");
     assert.equal(aj.sizing.bankroll, 500, "second call must not change or re-credit the balance");
     assert.equal(aj.sizing.unit, 10);
     // Profile: change the bankroll % only
