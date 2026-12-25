@@ -13,9 +13,9 @@ const css = readFileSync(join(ROOT, 'site/theme/ck-prism.css'), 'utf8');
 
 test('bottom nav colour patch: four distinct destinations only, desktop sidebar untouched, no markup/JS changed', () => {
   // The compiled app bundle is pinned to its last reviewed version, so no change to it can slip in unnoticed.
-  // Last approved edit: owner hid the 3D Game tile from members until it is finished, 25 Dec 2026.
+  // Last approved edit: owner removed Bot Setup presentation metrics only, 25 Dec 2026.
   const bundle = readFileSync(join(ROOT, 'site/assets/index-e710ec1d32.js'));
-  assert.equal(createHash('sha256').update(bundle).digest('hex'), '493ee613f24d986e1b667bb04d18eda1c16b2d0085e6bfd85747e3cb931b4ce0');
+  assert.equal(createHash('sha256').update(bundle).digest('hex'), '7889d06e981dfcab3d09f34ac0fe1d0a349bb4707bccec5be7edf3a6fb987a2b');
 
   const patchStart = css.indexOf('/* Phone bottom nav (.mb-tabbar)');
   assert.ok(patchStart > -1, 'expected the bottom-nav colour patch comment');
