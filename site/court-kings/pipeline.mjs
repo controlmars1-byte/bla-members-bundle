@@ -1,3 +1,5 @@
+import { bdlQuoteProvenance, readOnlyQuoteFields } from './provider-quote-provenance.mjs';
+import { createBdlHydrationEvidence } from './provider-hydration-evidence.mjs';
 // Automated daily NBA slate discovery, full 10-market live prop ingestion,
 // 30-team L5/L10 Pace, DvP (#1-#30), 6-zone half-court shot defense, player L10 logs,
 // BALLDONTLIE compatibility, and site prop unifier for Court Kings.
@@ -583,6 +585,7 @@ export function createCourtKingsSlateService({
   loadGames = async () => null,
   saveGames = async () => {},
 } = {}) {
+  const rawBdlEvidence = createBdlHydrationEvidence({ clock: () => now().getTime() });
   let cachedExternal = null;
   let cachedExternalAt = 0;
   let inflightExternal = null;
@@ -598,6 +601,7 @@ export function createCourtKingsSlateService({
   const bdlPlayersByIdCache = new Map(); // bdlPlayerId -> { name, team, position }
   let bdlPlayersCachedAt = 0;
   const bdlAltOverByGameKey = new Map(); // gameKey -> Map<playerKey|gameKey|market, candidate[]>
+  const bdlRegularByGameKey = new Map(); // gameKey -> Map<playerKey|gameKey|market|side|line, candidate[]>
   const bdlAltOverGameAt = new Map(); // gameKey -> timestamp
   const BDL_ALT_MAX_AGE_MS = 30 * 60 * 1000;
   const bdlGameHydratedAt = new Map(); // bdlGameId -> timestamp
@@ -1048,7 +1052,7 @@ export function createCourtKingsSlateService({
               bookmaker: 'DraftKings',
               vendor: 'DraftKings',
               source: 'DraftKings Live Slate',
-              quoteId: item?.id != null ? String(item.id) : `espn-100-${game.espnGameId}-${aid}-${mileMkt}-${overLine}`,
+              quoteId: item?.id != null ? String(item.id) : null,
               quotedAt: item?.lastUpdated || null,
               eventId: String(game.espnGameId),
               playerId: String(aid),
@@ -1208,6 +1212,7 @@ export function createCourtKingsSlateService({
 
     const hadEspnGameKeys = new Set(externalProps.map(p => p.gameKey).filter(Boolean));
     const bdlAltOverMap = new Map();
+    const bdlRegularMap = new Map();
     const recordAltOver = (playerKey, gameKey, market, candidate) => {
       if (!playerKey || !gameKey || !market || !candidate) return;
       const k = `${playerKey}|${gameKey}|${market}`;
@@ -1216,7 +1221,7 @@ export function createCourtKingsSlateService({
       bdlAltOverMap.set(k, arr);
     };
 
-    // Helper to parse BALLDONTLIE /v2/odds/player_props items into per-game alt Over lines (& fallback main props)
+    // Helper to parse BALLDONTLIE /v2/odds/player_props items into per-game alt Over lines (& exact regular provenance)
     const parseBdlGamePropsInto = ({
       bg,
       away,
@@ -1226,10 +1231,13 @@ export function createCourtKingsSlateService({
       propsData,
       playerLookup,
       outAltMap = null,
+      outRegularMap = null,
       outExternalProps = null,
       hadEspnSet = hadEspnGameKeys,
+      observedAtMs = nowMs,
     }) => {
       const perGameAlt = new Map();
+      const perGameRegular = new Map();
       const primaryByPlayerMkt = new Map();
       for (const item of Array.isArray(propsData) ? propsData : []) {
         if (item?.game_id != null && bg?.id != null && Number(item.game_id) !== Number(bg.id)) continue;
@@ -1240,7 +1248,9 @@ export function createCourtKingsSlateService({
         const pKey = cleanPlayerKey(pInfo.name);
         const mType = String(item?.market?.type || '').toLowerCase();
         const vendor = String(item.vendor || 'Sportsbook');
-        const quotedAt = item?.updated_at || new Date(nowMs).toISOString();
+        const providerFields = (line, side, decimalOdds) => readOnlyQuoteFields(
+          bdlQuoteProvenance(item, bg.id, { line, side, market: mkt, decimalOdds, nowMs: observedAtMs }), observedAtMs
+        );
         const fullKey = `${pKey}|${gameKey}|${mkt}`;
         const pushCandidate = cand => {
           const gArr = perGameAlt.get(fullKey) || [];
@@ -1252,10 +1262,43 @@ export function createCourtKingsSlateService({
             outAltMap.set(fullKey, mArr);
           }
         };
+        const pushRegularQuote = (line, side, parsed) => {
+          if (!parsed?.decimalOdds) return;
+          const prov = bdlQuoteProvenance(item, bg.id, {
+            line,
+            side,
+            market: mkt,
+            decimalOdds: parsed.decimalOdds,
+            nowMs: observedAtMs,
+          });
+          if (!prov) return;
+          const regKey = `${pKey}|${gameKey}|${mkt}|${side}|${line}`;
+          const rec = {
+            line,
+            side,
+            decimalOdds: parsed.decimalOdds,
+            americanOdds: parsed.americanOdds,
+            vendor,
+            team: normalizeTeamTri(pInfo.team || ''),
+            providerTipISO: bg.datetime,
+            providerQuote: prov,
+          };
+          const gArr = perGameRegular.get(regKey) || [];
+          gArr.push(rec);
+          perGameRegular.set(regKey, gArr);
+          if (outRegularMap) {
+            const mArr = outRegularMap.get(regKey) || [];
+            mArr.push(rec);
+            outRegularMap.set(regKey, mArr);
+          }
+        };
 
         if (mType === 'over_under') {
           const line = Math.round(rawLineVal * 10) / 10;
           const overParsed = parseOddsPair(item?.market?.over_odds);
+          const underParsed = parseOddsPair(item?.market?.under_odds);
+          pushRegularQuote(line, 'over', overParsed);
+          pushRegularQuote(line, 'under', underParsed);
           if (overParsed.decimalOdds) {
             pushCandidate({
               line,
@@ -1265,8 +1308,7 @@ export function createCourtKingsSlateService({
               bookmaker: vendor,
               vendor,
               source: 'BALLDONTLIE',
-              quoteId: item?.id != null ? String(item.id) : `bdl-${bg.id}-${item.player_id}-${mkt}-ou-${line}`,
-              quotedAt,
+              ...providerFields(line, 'over', overParsed.decimalOdds),
               eventId: String(bg.id),
               playerId: String(item.player_id),
               market: mkt,
@@ -1274,7 +1316,6 @@ export function createCourtKingsSlateService({
             });
           }
           if (outExternalProps && !hadEspnSet.has(gameKey)) {
-            const underParsed = parseOddsPair(item?.market?.under_odds);
             const pmKey = `${item.player_id}|${mkt}`;
             const dist = overParsed.decimalOdds ? Math.abs(overParsed.decimalOdds - 1.91) : 99;
             const prev = primaryByPlayerMkt.get(pmKey);
@@ -1297,8 +1338,7 @@ export function createCourtKingsSlateService({
               bookmaker: vendor,
               vendor,
               source: 'BALLDONTLIE',
-              quoteId: item?.id != null ? String(item.id) : `bdl-${bg.id}-${item.player_id}-${mkt}-ms-${overLine}`,
-              quotedAt,
+              ...providerFields(overLine, 'over', mileParsed.decimalOdds),
               eventId: String(bg.id),
               playerId: String(item.player_id),
               market: mkt,
@@ -1310,7 +1350,10 @@ export function createCourtKingsSlateService({
 
       if (perGameAlt.size > 0) {
         bdlAltOverByGameKey.set(gameKey, perGameAlt);
-        bdlAltOverGameAt.set(gameKey, nowMs);
+        bdlAltOverGameAt.set(gameKey, observedAtMs);
+      }
+      if (perGameRegular.size > 0) {
+        bdlRegularByGameKey.set(gameKey, perGameRegular);
       }
 
       if (outExternalProps && !hadEspnSet.has(gameKey)) {
@@ -1337,12 +1380,13 @@ export function createCourtKingsSlateService({
               americanOdds: parsed.americanOdds,
               bookmaker: vendor,
               source: `Live Slate · ${vendor}`,
+              ...readOnlyQuoteFields(bdlQuoteProvenance(item, bg.id, { line, side, market: mkt, decimalOdds: parsed.decimalOdds, nowMs: observedAtMs }), observedAtMs),
               coinEligible: false,
             });
           }
         }
       }
-      return perGameAlt.size;
+      return perGameAlt.size + perGameRegular.size;
     };
 
     const ensureBdlPlayersLookup = async (key, paceMs) => {
@@ -1359,10 +1403,12 @@ export function createCourtKingsSlateService({
         return bdlPlayersByIdCache;
       }
       let cursor = null;
+      const rawPlayerPages=[];
       for (let pageIdx = 0; pageIdx < 8; pageIdx++) {
         const params = [['per_page', '100']];
         if (cursor) params.push(['cursor', String(cursor)]);
         const res = await bdlGetStepped('/v1/players/active', params, key, { paceMs, maxRetries: 2 });
+        rawPlayerPages.push({requestedCursor:cursor==null?null:String(cursor),response:res,capturedAt:now().getTime()});
         const list = Array.isArray(res.json?.data) ? res.json.data : [];
         for (const p of list) {
           if (p?.id) {
@@ -1377,6 +1423,7 @@ export function createCourtKingsSlateService({
         if (!nextCursor || !list.length) break;
         cursor = nextCursor;
       }
+      rawBdlEvidence.observePlayerPages(rawPlayerPages);
       if (bdlPlayersByIdCache.size > 0) bdlPlayersCachedAt = Date.now();
       return bdlPlayersByIdCache;
     };
@@ -1415,11 +1462,14 @@ export function createCourtKingsSlateService({
           apiKey,
           { paceMs: stepPace, maxRetries: isLiveFetch ? 2 : 0 }
         );
+        rawBdlEvidence.observeGames(gamesRes);
         if (gamesRes.status === 401 || gamesRes.status === 403) {
           lastBdlOddsStatus = gamesRes.status;
           bdlAltOverByGameKey.clear();
+          bdlRegularByGameKey.clear();
           bdlAltOverGameAt.clear();
           bdlAltOverMap.clear();
+          bdlRegularMap.clear();
         } else {
           const playerLookup = await ensureBdlPlayersLookup(apiKey, stepPace);
           const bdlCandidates = [];
@@ -1447,21 +1497,27 @@ export function createCourtKingsSlateService({
               paceMs: stepPace,
               maxRetries: isLiveFetch ? 2 : 0,
             });
+            rawBdlEvidence.observeOdds(entry.bg.id,pRes);
             lastBdlOddsStatus = pRes.status;
             if (pRes.status === 401 || pRes.status === 403) {
               bdlAltOverByGameKey.clear();
+              bdlRegularByGameKey.clear();
               bdlAltOverGameAt.clear();
               bdlAltOverMap.clear();
+              bdlRegularMap.clear();
               break;
             }
             if (pRes.ok) {
-              bdlGameHydratedAt.set(entry.bg.id, nowMs);
+              const observedAtMs = Math.max(nowMs, now().getTime());
+              bdlGameHydratedAt.set(entry.bg.id, observedAtMs);
               parseBdlGamePropsInto({
                 ...entry,
                 propsData: pRes.json?.data,
                 playerLookup,
                 outAltMap: bdlAltOverMap,
+                outRegularMap: bdlRegularMap,
                 outExternalProps: externalProps,
+                observedAtMs,
               });
             }
           }
@@ -1477,9 +1533,11 @@ export function createCourtKingsSlateService({
               apiKey,
               { paceMs: 2400, maxRetries: 2 }
             );
+            rawBdlEvidence.observeGames(gamesRes);
             if (gamesRes.status === 401 || gamesRes.status === 403) {
               lastBdlOddsStatus = gamesRes.status;
               bdlAltOverByGameKey.clear();
+              bdlRegularByGameKey.clear();
               bdlAltOverGameAt.clear();
               return;
             }
@@ -1493,7 +1551,7 @@ export function createCourtKingsSlateService({
             let updatedAny = false;
             for (const bg of bdlGames.slice(0, 16)) {
               const lastAt = bdlGameHydratedAt.get(bg.id) || 0;
-              if (Date.now() - lastAt < 18 * 60 * 1000) continue;
+              if (now().getTime() - lastAt < 18 * 60 * 1000) continue;
               const away = normalizeTeamTri(bg?.visitor_team?.abbreviation || '');
               const home = normalizeTeamTri(bg?.home_team?.abbreviation || '');
               const gameKey = `${away}-${home}`;
@@ -1501,14 +1559,17 @@ export function createCourtKingsSlateService({
                 paceMs: 2800,
                 maxRetries: 2,
               });
+              rawBdlEvidence.observeOdds(bg.id,pRes);
               lastBdlOddsStatus = pRes.status;
               if (pRes.status === 401 || pRes.status === 403) {
                 bdlAltOverByGameKey.clear();
+                bdlRegularByGameKey.clear();
                 bdlAltOverGameAt.clear();
                 break;
               }
               if (pRes.ok) {
-                bdlGameHydratedAt.set(bg.id, Date.now());
+                const observedAtMs = now().getTime();
+                bdlGameHydratedAt.set(bg.id, observedAtMs);
                 const added = parseBdlGamePropsInto({
                   bg,
                   away,
@@ -1517,6 +1578,7 @@ export function createCourtKingsSlateService({
                   eg: null,
                   propsData: pRes.json?.data,
                   playerLookup,
+                  observedAtMs,
                 });
                 if (added > 0) {
                   updatedAny = true;
@@ -1538,6 +1600,7 @@ export function createCourtKingsSlateService({
       games: activeEvents,
       externalProps,
       bdlAltOverMap,
+      bdlRegularMap,
       analytics,
       rosters,
       fetchedAt: new Date(nowMs).toISOString(),
@@ -1570,6 +1633,7 @@ export function createCourtKingsSlateService({
             games: [],
             externalProps: [],
             bdlAltOverMap: new Map(),
+            bdlRegularMap: new Map(),
             analytics: {
               teamPace: new Map(),
               dvpRanks: new Map(),
@@ -1591,13 +1655,14 @@ export function createCourtKingsSlateService({
   }
 
   async function buildSlate({ kv, testerCards = [], forceRefresh = false } = {}) {
-    const nowDate = now();
-    const nowMs = nowDate.getTime();
+    const startMs = now().getTime();
     const [researchDoc, tiffanyMarkets, ext] = await Promise.all([
       kv ? kv.get('research/latest') : null,
       kv ? kv.get('blt/markets') : [],
-      getExternalSlate(nowMs, forceRefresh),
+      getExternalSlate(startMs, forceRefresh),
     ]);
+    const nowDate = now();
+    const nowMs = Math.max(startMs, nowDate.getTime());
 
     const siteCandidates = extractSitePropCandidates({
       researchDoc,
@@ -1608,22 +1673,39 @@ export function createCourtKingsSlateService({
 
     const mergedMap = new Map();
     const overAltPool = new Map();
+    const regularQuotePool = new Map();
     if (ext.bdlAltOverMap instanceof Map) {
       for (const [k, list] of ext.bdlAltOverMap.entries()) {
         overAltPool.set(k, [...list]);
       }
     }
-    // Overlay live background-hydrated BALLDONTLIE alternate Over lines only when fresh and authorized (fail closed on stale/401)
+    if (ext.bdlRegularMap instanceof Map) {
+      for (const [k, list] of ext.bdlRegularMap.entries()) {
+        regularQuotePool.set(k, [...list]);
+      }
+    }
+    // Overlay live background-hydrated BALLDONTLIE quotes only when fresh and authorized (fail closed on stale/401)
     if (lastBdlOddsStatus !== 401 && lastBdlOddsStatus !== 403) {
       for (const [gKey, perGameMap] of bdlAltOverByGameKey.entries()) {
         const hydratedAt = bdlAltOverGameAt.get(gKey) || 0;
         if (nowMs - hydratedAt > BDL_ALT_MAX_AGE_MS) {
           bdlAltOverByGameKey.delete(gKey);
+          bdlRegularByGameKey.delete(gKey);
           bdlAltOverGameAt.delete(gKey);
           continue;
         }
         for (const [k, list] of perGameMap.entries()) {
           overAltPool.set(k, [...list]);
+        }
+      }
+      for (const [gKey, perGameRegMap] of bdlRegularByGameKey.entries()) {
+        const hydratedAt = bdlAltOverGameAt.get(gKey) || 0;
+        if (nowMs - hydratedAt > BDL_ALT_MAX_AGE_MS) {
+          bdlRegularByGameKey.delete(gKey);
+          continue;
+        }
+        for (const [k, list] of perGameRegMap.entries()) {
+          regularQuotePool.set(k, [...list]);
         }
       }
     }
@@ -1640,6 +1722,7 @@ export function createCourtKingsSlateService({
         americanOdds: prop.americanOdds || null,
         bookmaker: prop.bookmaker || null,
         source: prop.source || 'Live Slate',
+        ...(prop.providerQuote ? readOnlyQuoteFields(prop.providerQuote, nowMs) : {}),
       });
       overAltPool.set(k, list);
     };
@@ -1658,6 +1741,7 @@ export function createCourtKingsSlateService({
           cur.decimalOdds = ep.decimalOdds;
           cur.americanOdds = ep.americanOdds;
           cur.bookmaker = ep.bookmaker || cur.bookmaker;
+          Object.assign(cur, readOnlyQuoteFields(ep.providerQuote, nowMs));
         }
         if (!cur.espnGameId && ep.espnGameId) cur.espnGameId = ep.espnGameId;
         if (!cur.espnPlayerId && ep.espnPlayerId) cur.espnPlayerId = ep.espnPlayerId;
@@ -1815,6 +1899,35 @@ export function createCourtKingsSlateService({
         ...(overAltPool.get(altPoolKey) || []),
         ...(Array.isArray(row.altLines) ? row.altLines : []),
       ];
+      for (const candidate of altCandidates) {
+        if (candidate.source === 'BALLDONTLIE' || candidate.providerQuote) {
+          // Candidate objects may be cached; don't turn cache hydration into a new provider timestamp.
+          Object.assign(candidate, readOnlyQuoteFields(lastBdlOddsStatus === 401 || lastBdlOddsStatus === 403 ? null : candidate.providerQuote, nowMs));
+        }
+      }
+      if (row.providerQuote) {
+        Object.assign(row, readOnlyQuoteFields(lastBdlOddsStatus === 401 || lastBdlOddsStatus === 403 ? null : row.providerQuote, nowMs));
+      }
+      if (!row.providerQuote) {
+        const regKey = `${row.playerKey}|${gameKey}|${row.market}|${row.side}|${row.line}`;
+        const vendor = String(row.bookmaker || '').trim().toLowerCase();
+        const tipMs = Date.parse(row.tipISO || gamesMap.get(gameKey)?.tipISO || '');
+        const regCands = vendor && team && Number.isFinite(tipMs) &&
+          lastBdlOddsStatus !== 401 && lastBdlOddsStatus !== 403
+          ? (regularQuotePool.get(regKey) || [])
+              .map(c => ({ ...c, active: readOnlyQuoteFields(c.providerQuote, nowMs).providerQuote }))
+              .filter(c => c.active && c.team === team && Date.parse(c.providerTipISO) === tipMs &&
+                String(c.vendor || '').trim().toLowerCase() === vendor &&
+                c.decimalOdds === row.decimalOdds && c.americanOdds === row.americanOdds)
+          : [];
+        const identities = new Set(regCands.map(c => [c.active.providerEventId,c.active.providerPlayerId].join('|')));
+        // The display line, price and bookmaker remain EXACTLY unchanged.
+        // Source identity is still provider-specific; not settlement authority.
+        if (identities.size === 1) {
+          regCands.sort((a,b)=>Date.parse(b.active.quotedAt)-Date.parse(a.active.quotedAt));
+          Object.assign(row, readOnlyQuoteFields(regCands[0].active, nowMs));
+        }
+      }
       const regularL10 = computeExactLineLastTen(logs, row.line, row.side);
       const queenAltLine =
         row.side === 'over'
@@ -1911,5 +2024,7 @@ export function createCourtKingsSlateService({
   // The last verified roster already in memory, or nothing. Never fetches.
   const cachedRosterRows = () => (cachedRosters?.byId instanceof Map ? [...cachedRosters.byId.values()] : []);
 
-  return { buildSlate, getExternalSlate, cachedRosterRows };
+  // Internal evidence only, never serialised by buildSlate or the public API.
+  const readExistingRawBdlEvidence=()=>getBdlKey()?rawBdlEvidence.read():null;
+  return { buildSlate, getExternalSlate, cachedRosterRows, readExistingRawBdlEvidence };
 }

@@ -107,6 +107,7 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
         vendor: vendor || raw.bookmaker || null,
         source: raw.source || 'BALLDONTLIE',
         quoteId: raw.quoteId != null ? String(raw.quoteId) : null,
+        ...(raw.providerQuote ? { providerQuote: raw.providerQuote } : {}),
         quotedAt: raw.quotedAt || raw.updatedAt || null,
         eventId: raw.eventId != null ? String(raw.eventId) : (ctxEventId || null),
         playerId: raw.playerId != null ? String(raw.playerId) : (ctxPlayerId || null),
@@ -136,6 +137,7 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
     vendor: best.vendor,
     source: best.source,
     quoteId: best.quoteId,
+    ...(best.providerQuote ? { providerQuote: best.providerQuote } : {}),
     quotedAt: best.quotedAt,
     eventId: best.eventId,
     playerId: best.playerId,
@@ -230,3 +232,4 @@ export function proAltRowHtml(row, logs, name = 'Alt Line') {
 }
 
 export const QUEEN_CROWN = '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="19" height="19"><g fill="#e2e8f0" stroke="#8995ab" stroke-width="1.1" stroke-linejoin="round"><path d="M3 7q3 6 5 2l4-6 4 6q2 4 5-2l-2.5 10h-13z"/><rect x="5" y="18" width="14" height="3" rx="1.5"/><circle cx="3" cy="7" r="1.6"/><circle cx="12" cy="3" r="1.6"/><circle cx="21" cy="7" r="1.6"/></g><path fill="#7c3aed" d="m12 9 2.6 3.2-2.6 3.2-2.6-3.2z"/></svg>';
+
