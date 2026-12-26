@@ -60,3 +60,33 @@ test("schema.org JSON-LD parses; player page has a Person, hub has an ItemList; 
   assert.equal(item["@type"], "ItemList");
   assert.equal(item.itemListElement.length, 1);
 });
+
+test("public directory connects NBA individual stats to helpful indexable guides", () => {
+  const html = renderIndexPage(eligiblePlayers(stats), stats);
+  assert.match(html, /NBA individual stats and per-game averages/);
+  assert.match(html, /href="\/nba-last-10-hit-rate-guide.html"/);
+  assert.match(html, /href="\/nba-ladder-challenge-guide.html"/);
+  assert.match(html, /<th scope="col">PPG<\/th>/);
+});
+test("player metadata describes only available public data", () => {
+  const p = { ...stats.players[0], last5Complete: false, last10Games: 0 };
+  const html = renderPlayerPage(p, stats, []);
+  assert.match(html, /Season totals and recent form when available/);
+  assert.match(html, /Five-game minutes are shown when five verified appearances are available/);
+  assert.match(html, /figure appears once/);
+  assert.doesNotMatch(html, /<strong>9\.5<\/strong>/);
+});
+
+test("player page exposes computed public PRA, dated data snapshot and current free offer", () => {
+  const html = renderPlayerPage(stats.players[0], stats, []);
+  assert.match(html, /Points \+ rebounds \+ assists \(PRA\)<\/td><td>22\.0<\/td><td>550<\/td>/);
+  assert.match(html, /<time datetime="2026-12-21">2026-12-21<\/time>/);
+  assert.match(html, /href="\/join">Join free for 30 days/);
+  assert.match(html, /href="\/challenge-center">view the Challenge Center/);
+  const missing = renderPlayerPage({...stats.players[0],AST:null}, {...stats,updated:null}, []);
+  assert.doesNotMatch(missing, /<tr><td>Points \+ rebounds \+ assists/);
+  assert.doesNotMatch(missing, /<time datetime=/);
+  const hub = renderIndexPage(eligiblePlayers(stats), stats);
+  assert.match(hub, /public statistics remain available without registration/);
+  assert.match(hub, /href="\/join">Join free for 30 days/);
+});
