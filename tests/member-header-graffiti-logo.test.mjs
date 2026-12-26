@@ -69,6 +69,8 @@ test(
       stdio: ['ignore', 'pipe', 'pipe'],
     });
 
+    // The synthetic server can still flush KV files after SIGTERM. Wait for close before removing its scratch.
+    const serverClosed = new Promise(resolveClose => server.once('close', resolveClose));
     let log = '';
     await new Promise((resolveReady, reject) => {
       const timer = setTimeout(() => reject(new Error(`Server startup timed out: ${log}`)), 15000);
@@ -103,7 +105,11 @@ test(
 
       const page = await context.newPage();
       await page.goto(origin + '/app#/?member=court-kings', { waitUntil: 'domcontentloaded' });
-      await page.locator('.mb-top .ck-logo').waitFor();
+      await page.locator('.mb-top .ck-logo[data-ck-ui-logo]').waitFor();
+      await page.waitForFunction(() => {
+        const logo=document.querySelector('.mb-top .ck-logo[data-ck-ui-logo]');
+        return logo?.complete && logo.naturalWidth===2048 && logo.naturalHeight===2048;
+      });
 
       const viewports = [
         { width: 320, height: 844, mobile: true },
@@ -169,10 +175,11 @@ test(
           };
         });
 
-        // 1. Original artwork & exact aspect ratio (309:227 = 1.3612) preserved
-        assert.match(m.logoSrc, /\/brand\/ck-logo\.png/);
-        assert.deepEqual(m.logoNatural, { w: 309, h: 227 });
-        const expectedRatio = 309 / 227;
+        // 1. Owner-approved green Concept 2 art in default theme; original legacy PNG
+        // is still independently checked unmodified above. Preserve the new square asset ratio.
+        assert.equal(m.logoSrc, '/gemini/design-art/ck-logo-green-2k.webp');
+        assert.deepEqual(m.logoNatural, { w: 2048, h: 2048 });
+        const expectedRatio = 1;
         assert.ok(
           Math.abs(m.logoRect.width / m.logoRect.height - expectedRatio) < 0.035,
           `Viewport ${vp.width}px aspect ratio mismatch: ${m.logoRect.width}x${m.logoRect.height}`
@@ -219,7 +226,8 @@ test(
     } finally {
       await browser.close().catch(() => {});
       server.kill('SIGTERM');
-      rmSync(scratch, { recursive: true, force: true });
+      await serverClosed;
+      rmSync(scratch, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
     }
   }
 );

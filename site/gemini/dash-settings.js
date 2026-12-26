@@ -39,7 +39,10 @@
     if (!tabs) return;
     if (!parts) { build(); return; }
     const box = tabs.parentElement, info = tabs.querySelector('[data-testid="settings-tab-info"]');
-    for (const el of [parts.account, parts.guides]) if (el.parentElement !== box) box.append(el);
+    box.classList.add("ck-theme-settings-container");
+    let mounted = false;
+    for (const el of [parts.account, parts.guides]) if (el.parentElement !== box) { box.append(el); mounted = true; }
+    if (mounted) document.dispatchEvent(new Event("ck:settings-mounted"));
     if (go && info) { const to = go; go = null; if (to.tab === "info") { info.click(); setTimeout(() => (document.getElementById(to.at) || parts.guides).scrollIntoView({ block: "start" }), 600); } }
     const onInfo = !!info && info.getAttribute("aria-selected") === "true";
     if (parts.account.hidden !== onInfo) parts.account.hidden = onInfo;

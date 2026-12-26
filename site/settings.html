@@ -46,8 +46,10 @@
     }
   </style>
 <link rel="stylesheet" href="/gemini/graffiti-art.css?v=menu-2" />
+  <script src="/gemini/ck-ui-theme.js"></script>
+  <link rel="stylesheet" href="/gemini/ck-ui-theme.css" />
 </head>
-<body class="ck-site-shell">
+<body class="ck-site-shell ck-settings-ui">
   <header class="ck-page-nav">
     <a class="ck-page-brand" href="/"><img src="/brand/ck-logo.png" alt="Court Kingz" /> COURT KINGZ</a>
     <nav aria-label="Primary">
@@ -73,6 +75,17 @@
         <a href="/info">Info</a>
       </div>
     </header>
+
+    <section class="ck-glass rounded-3xl p-6 ck-theme-section" data-testid="settings-site-theme">
+      <p class="ck-theme-eyebrow">01 // Appearance</p>
+      <h2 class="text-2xl font-black mt-1">Site style</h2>
+      <p class="text-sm text-slate-300 mt-2">Changes menu and settings appearance only. TV mode and gameplay colors stay separate.</p>
+      <div class="ck-theme-choices" role="group" aria-label="Choose site style">
+        <button type="button" data-ck-ui-choice="green-black" aria-pressed="true"><span class="ck-theme-swatch" aria-hidden="true"></span>Black &amp; Green (Default)</button>
+        <button type="button" data-ck-ui-choice="red-black" aria-pressed="false"><span class="ck-theme-swatch" aria-hidden="true"></span>Black &amp; Red</button>
+        <button type="button" data-ck-ui-choice="black-white" aria-pressed="false"><span class="ck-theme-swatch" aria-hidden="true"></span>Full Black</button>
+      </div>
+    </section>
 
     <section class="ck-glass rounded-3xl p-6" id="my-coins" data-testid="settings-my-coins" hidden>
       <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Play Coins</p>

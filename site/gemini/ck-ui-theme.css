@@ -1,0 +1,219 @@
+/* Neon High theme palette: chrome only. Never redefine semantic props, grades, stamps or coins. */
+html[data-ck-ui-theme="green-black"] {
+  --ck-ui-base:#06070a;--ck-ui-rail:rgba(12,16,19,.94);--ck-ui-glass:rgba(12,16,19,.82);
+  --ck-ui-accent:#22ff7a;--ck-ui-ink:#05110a;--ck-ui-text:#e2e8f0;--ck-ui-muted:#94a3b8;
+  --ck-ui-border:rgba(34,255,122,.34);--ck-ui-glow:rgba(34,255,122,.22);
+  --ck-ui-plate-filter:brightness(.78) saturate(1);--ck-ui-spray-filter:none;
+}
+html[data-ck-ui-theme="red-black"] {
+  --ck-ui-base:#060609;--ck-ui-rail:rgba(15,11,14,.94);--ck-ui-glass:rgba(15,11,14,.82);
+  --ck-ui-accent:#ff2a3c;--ck-ui-ink:#fff;--ck-ui-text:#e6e8ee;--ck-ui-muted:#9a9eae;
+  --ck-ui-border:rgba(255,42,60,.40);--ck-ui-glow:rgba(255,42,60,.24);
+  --ck-ui-plate-filter:hue-rotate(-145deg) saturate(.85) brightness(.72);--ck-ui-spray-filter:hue-rotate(-145deg) saturate(1.35);
+}
+html[data-ck-ui-theme="black-white"] {
+  --ck-ui-base:#000;--ck-ui-rail:rgba(10,10,12,.96);--ck-ui-glass:rgba(8,8,10,.86);
+  --ck-ui-accent:#fff;--ck-ui-ink:#050507;--ck-ui-text:#e5e7eb;--ck-ui-muted:#9ca3af;
+  --ck-ui-border:rgba(255,255,255,.22);--ck-ui-glow:rgba(255,255,255,.11);
+  --ck-ui-plate-filter:grayscale(1) brightness(.62) contrast(1.08);--ck-ui-spray-filter:grayscale(1);
+}
+/* Exact existing art exports are gated separately. No placeholder logo, no global recolouring. */
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) {
+  background:var(--ck-ui-rail);border-color:var(--ck-ui-border);
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer {
+  background:var(--ck-ui-rail);border-color:var(--ck-ui-border);
+  box-shadow:0 14px 36px #0009,0 0 18px var(--ck-ui-glow);
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) :is(nav a,.ck-nav-toggle):focus-visible,
+.ck-settings-ui [data-ck-ui-choice]:focus-visible {
+  outline:2px solid var(--ck-ui-accent);outline-offset:3px;
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer-link.is-on {
+  border-color:var(--ck-ui-accent);box-shadow:0 0 14px var(--ck-ui-glow);
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-toggle {color:var(--ck-ui-text);border-color:var(--ck-ui-border)}
+.ck-settings-ui {background:var(--ck-ui-base);color:var(--ck-ui-text);isolation:isolate;min-height:100vh}
+.ck-settings-ui > main {position:relative;max-width:960px}
+.ck-settings-ui > main > section.ck-glass {
+  background:var(--ck-ui-glass);border:1px solid var(--ck-ui-border);
+  box-shadow:0 14px 36px #0008,0 0 18px var(--ck-ui-glow);backdrop-filter:blur(16px);
+}
+.ck-settings-ui :is(.ck-settings-head,h1,h2) {color:var(--ck-ui-text)}
+.ck-settings-ui .ck-settings-head > p:first-child {color:var(--ck-ui-accent)}
+.ck-settings-ui .ck-settings-lead {color:var(--ck-ui-muted)}
+.ck-settings-ui .ck-theme-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.ck-settings-ui [data-ck-ui-choice] {
+  min-height:88px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;
+  border:1px solid var(--ck-ui-border);border-radius:16px;padding:12px;color:var(--ck-ui-text);
+  background:var(--ck-ui-base);font:inherit;font-weight:700;text-align:center;cursor:pointer
+}
+.ck-settings-ui [data-ck-ui-choice][aria-pressed="true"] {border:2px solid var(--ck-ui-accent);box-shadow:0 0 16px var(--ck-ui-glow)}
+.ck-theme-swatch {width:34px;height:20px;border-radius:7px;border:2px solid currentColor;background:#08090b;color:#22ff7a}
+[data-ck-ui-choice="red-black"] .ck-theme-swatch {color:#ff2a3c}
+[data-ck-ui-choice="black-white"] .ck-theme-swatch {color:white;background:#000}
+.ck-settings-ui .ck-settings-tablinks {display:flex;gap:8px;margin:12px 0}
+.ck-settings-ui .ck-settings-tablinks a {border:1px solid var(--ck-ui-border);border-radius:10px;padding:10px 16px;color:var(--ck-ui-text);font-weight:800}
+.ck-settings-ui .ck-settings-tablinks a[aria-current="page"] {border-color:var(--ck-ui-accent);box-shadow:0 0 12px var(--ck-ui-glow)}
+@media(max-width:520px){.ck-settings-ui .ck-theme-choices{grid-template-columns:1fr}.ck-settings-ui [data-ck-ui-choice]{min-height:52px;flex-direction:row}.ck-settings-ui > main{padding-inline:16px}}
+@media(prefers-reduced-motion:reduce){.ck-settings-ui [data-ck-ui-choice],html[data-ck-ui-theme] .ck-nav-drawer{transition:none!important;animation:none!important}}
+
+/* Approved artwork: identical crop and responsive geometry, only route-specific color treatment. */
+html[data-ck-ui-theme] {
+  --ck-ui-court-art:url('/gemini/design-art/ck-bg-settings-court-desktop-2k.webp');
+  --ck-ui-spray-art:url('/gemini/design-art/ck-fx-spray-accent-2k.webp');
+}
+@media(max-width:767px) {
+ html[data-ck-ui-theme] {--ck-ui-court-art:url('/gemini/design-art/ck-bg-settings-court-mobile-2k.webp')}
+}
+html[data-ck-settings-route][data-ck-ui-theme] body,
+html[data-ck-ui-theme] body.ck-challenge-court {
+ background-color:var(--ck-ui-base);
+ background-image:linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.70)),var(--ck-ui-court-art);
+ background-size:cover;background-position:center;background-attachment:fixed;
+}
+/* Color treatment uses a separate fixed decorative layer behind only approved pages, never child content. */
+html[data-ck-settings-route][data-ck-ui-theme] body::before,
+html[data-ck-ui-theme] body.ck-challenge-court::before {
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.70)),var(--ck-ui-court-art) center/cover no-repeat;
+ background-size:cover;background-position:center;
+ filter:var(--ck-ui-plate-filter);
+}
+html[data-ck-settings-route][data-ck-ui-theme] body,
+html[data-ck-ui-theme] body.ck-challenge-court {isolation:isolate}
+/* Actual SPA settings view. Existing card controls retain their exact DOM and original event handlers. */
+html[data-ck-ui-theme] section[data-testid="settings-hub"] {background:var(--ck-ui-glass);border-color:var(--ck-ui-border)}
+html[data-ck-ui-theme] .ck-theme-settings-container {color:var(--ck-ui-text)}
+html[data-ck-ui-theme] .ck-theme-settings-container .ck-set-embed > section {
+ background:var(--ck-ui-glass);border:1px solid var(--ck-ui-border);border-radius:20px;
+ box-shadow:0 14px 36px #0008,0 0 16px var(--ck-ui-glow);backdrop-filter:blur(16px)
+}
+html[data-ck-ui-theme] .ck-theme-settings-container .ck-set-embed :is(h1,h2) {color:var(--ck-ui-text)}
+html[data-ck-ui-theme] .ck-theme-settings-container .ck-set-embed .ck-theme-eyebrow {color:var(--ck-ui-accent)}
+html[data-ck-ui-theme] .ck-theme-settings-container .ck-theme-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+html[data-ck-ui-theme] .ck-theme-settings-container [data-ck-ui-choice] {
+ min-height:88px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;
+ border:1px solid var(--ck-ui-border);border-radius:16px;padding:12px;color:var(--ck-ui-text);
+ background:var(--ck-ui-base);font:inherit;font-weight:700;text-align:center;cursor:pointer
+}
+html[data-ck-ui-theme] .ck-theme-settings-container [data-ck-ui-choice][aria-pressed="true"] {border:2px solid var(--ck-ui-accent);box-shadow:0 0 16px var(--ck-ui-glow)}
+html[data-ck-ui-theme] .ck-theme-settings-container [data-ck-ui-choice]:focus-visible {outline:2px solid var(--ck-ui-accent);outline-offset:3px}
+@media(max-width:520px){html[data-ck-ui-theme] .ck-theme-settings-container .ck-theme-choices {grid-template-columns:1fr}html[data-ck-ui-theme] .ck-theme-settings-container [data-ck-ui-choice]{min-height:52px;flex-direction:row}}
+/* Open-on-demand rail: never reserve width or obscure the page when closed. */
+/* Above 900px the menu button stays hidden, exactly as before the themes (ck-emerald.css). */
+@media(max-width:900px){html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-toggle {display:inline-flex!important}}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer {
+ display:none!important;position:fixed!important;inset:0 auto 0 0!important;
+ width:min(320px,calc(100vw - 16px));max-width:100%;height:100dvh;max-height:100dvh;
+ margin:0!important;padding:16px 14px;overflow:auto;flex-direction:column;
+ border-radius:0 16px 16px 0;border:1px solid var(--ck-ui-border);isolation:isolate;
+ z-index:2;gap:8px;
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer::before {
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:var(--ck-ui-spray-art) center/cover no-repeat;opacity:.26;filter:var(--ck-ui-spray-filter)
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer.is-open {display:flex!important}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer-link {min-height:42px;color:var(--ck-ui-text);background:var(--ck-ui-glass);border:1px solid var(--ck-ui-border);border-radius:12px}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer-link.is-on {border-color:var(--ck-ui-accent)}
+html[data-ck-ui-theme] .ck-nav-rail-close {color:var(--ck-ui-text);min-height:44px;align-self:flex-end;background:var(--ck-ui-base);border:1px solid var(--ck-ui-border);border-radius:10px;padding:8px 12px}
+html[data-ck-ui-theme] .ck-nav-rail-scrim {position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:1}
+html[data-ck-ui-theme] .ck-nav-rail-scrim[hidden]{display:none!important}
+html[data-ck-ui-theme].ck-nav-open :is(header.ck-page-nav,header.ck-main-nav):has(.ck-nav-drawer.is-open){z-index:2000}
+
+/* The existing fixed dashboard art otherwise masks body backgrounds. Only the Settings route
+   may opt in; leaving this route restores the original Props art without modifying it. */
+html[data-ck-ui-theme][data-ck-settings-route] body .app-bg {
+ background:linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.70)),var(--ck-ui-court-art) center/cover no-repeat!important;
+ background-position:center!important;background-size:cover!important;filter:var(--ck-ui-plate-filter);
+}
+
+/* Old desktop mobile-only menu rules used !important visibility and pointer-event locks.
+   Override only this opted-in rail, keeping closed drawers inert/hidden. */
+@media(max-width:900px){html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-toggle {
+ visibility:visible!important;pointer-events:auto!important;
+}}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer.is-open {
+ visibility:visible!important;pointer-events:auto!important;
+}
+/* Existing approved navigation graffiti only; never filter gameplay art or status graphics. */
+html[data-ck-ui-theme="red-black"] :is(header.ck-page-nav,header.ck-main-nav) [data-gfx^="nav-"] {
+ filter:hue-rotate(-145deg) saturate(1.25);
+}
+html[data-ck-ui-theme="black-white"] :is(header.ck-page-nav,header.ck-main-nav) [data-gfx^="nav-"] {
+ filter:grayscale(1) brightness(1.35) contrast(1.1);
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) [data-gfx^="nav-"]:focus-visible {
+ outline:2px solid var(--ck-ui-accent)!important;
+}
+/* Preserve original controls and labels, but use approved two-column glass presentation
+   for the imported account cards at desktop; complex account/coins cards remain full width. */
+@media(min-width:1024px){
+ html[data-ck-ui-theme] .ck-theme-settings-container [data-testid="settings-account-cards"] {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ html[data-ck-ui-theme] .ck-theme-settings-container [data-testid="settings-account-cards"] :is([data-testid="settings-my-coins"],[data-testid="settings-change-password"]){grid-column:1/-1}
+}
+html[data-ck-ui-theme] .ck-theme-choices .ck-theme-swatch {
+ width:100%;max-width:104px;height:46px;position:relative;box-sizing:border-box;
+ border:1px solid currentColor;border-radius:6px;
+ background:linear-gradient(currentColor,currentColor) 6px 6px / calc(100% - 12px) 3px no-repeat,
+ linear-gradient(#1b2228,#1b2228) 6px 14px / 28% 24px no-repeat,
+ linear-gradient(#252a2d,#252a2d) calc(100% - 6px) 14px / 50% 6px no-repeat,
+ linear-gradient(#252a2d,#252a2d) calc(100% - 6px) 24px / 50% 6px no-repeat,#08090b;
+}
+@media(max-width:520px){
+ html[data-ck-ui-theme] .ck-theme-settings-container .ck-theme-choices,.ck-settings-ui .ck-theme-choices {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ html[data-ck-ui-theme] .ck-theme-settings-container [data-ck-ui-choice],.ck-settings-ui [data-ck-ui-choice] {min-height:76px;flex-direction:column;padding:6px 3px;font-size:11px;line-height:1.2;gap:6px}
+}
+
+/* A backdrop-filtered sticky header establishes a fixed-position containing block.
+   Make the opened rail/scrim viewport-relative; preserve the closed header effect. */
+html[data-ck-ui-theme].ck-nav-open :is(header.ck-page-nav,header.ck-main-nav):has(.ck-nav-drawer.is-open) {
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;transform:none!important;
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer {
+ box-sizing:border-box;width:min(320px,calc(100vw - 16px));overscroll-behavior:contain;
+ backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+html[data-ck-ui-theme] .ck-nav-rail-scrim {
+ box-sizing:border-box;position:fixed!important;inset:0!important;width:100vw;height:100dvh;
+ touch-action:none;pointer-events:auto;
+}
+
+/* Preserve readable plain utility labels on active/hover; graffiti labels retain their
+   original transparent live text under the approved artwork. */
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer-link:not([data-gfx]) {
+ color:var(--ck-ui-text)!important;
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer-link:not([data-gfx]):is(.is-on,:hover) {
+ color:var(--ck-ui-text)!important;background:var(--ck-ui-glass);border-color:var(--ck-ui-accent);
+}
+
+/* Native modal top layer protects the viewport scrim from dashboard fixed/sticky stacking
+   contexts. Closed dialog uses native hidden state, no background layout or width changes. */
+html[data-ck-ui-theme] .ck-nav-rail-layer {
+ position:fixed!important;inset:0!important;margin:0!important;padding:0!important;border:0!important;
+ width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+ background:transparent!important;overflow:visible!important;box-sizing:border-box!important;
+}
+html[data-ck-ui-theme] .ck-nav-rail-layer:not([open]) {display:none!important}
+html[data-ck-ui-theme] .ck-nav-rail-layer::backdrop {background:transparent!important}
+
+/* Exact approved 2K transparent basketball/crown art. Existing header footprint and label
+   accessibility stay unchanged; rail gets a larger logo image without replacing nav text. */
+html[data-ck-ui-theme] header :is(.ck-page-brand,.ck-public-brand,.ck-site-brand,.ck-brand-word) img[data-ck-ui-logo] {
+ height:47px!important;width:auto!important;max-width:72px;object-fit:contain;flex:none;
+ border:0!important;background:transparent!important;box-shadow:none!important;
+}
+@media(min-width:701px){
+ html[data-ck-ui-theme].ck-member-signed-in header :is(.ck-page-brand,.ck-public-brand,.ck-site-brand,.ck-brand-word) img[data-ck-ui-logo] {height:61.1px!important;max-width:84px}
+}
+@media(max-width:700px){
+ html[data-ck-ui-theme] header :is(.ck-page-brand,.ck-public-brand,.ck-site-brand,.ck-brand-word) img[data-ck-ui-logo] {height:clamp(46px,11.2vw,47.5px)!important;max-width:min(68px,22vw)}
+}
+html[data-ck-ui-theme] .ck-nav-rail-brand {
+ display:grid;place-items:center;min-height:144px;margin:-8px 0 4px;border-bottom:1px solid var(--ck-ui-border)
+}
+html[data-ck-ui-theme] .ck-nav-rail-brand img {
+ display:block;width:160px;height:160px;max-width:100%;object-fit:contain;filter:none!important
+}
