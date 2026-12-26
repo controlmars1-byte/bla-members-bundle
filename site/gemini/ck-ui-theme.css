@@ -128,3 +128,40 @@ html[data-ck-ui-theme][data-ck-settings-route] body .app-bg {
  background:linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.70)),var(--ck-ui-court-art) center/cover no-repeat!important;
  background-position:center!important;background-size:cover!important;filter:var(--ck-ui-plate-filter);
 }
+
+/* Old desktop mobile-only menu rules used !important visibility and pointer-event locks.
+   Override only this opted-in rail, keeping closed drawers inert/hidden. */
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-toggle {
+ visibility:visible!important;pointer-events:auto!important;
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer.is-open {
+ visibility:visible!important;pointer-events:auto!important;
+}
+/* Existing approved navigation graffiti only; never filter gameplay art or status graphics. */
+html[data-ck-ui-theme="red-black"] :is(header.ck-page-nav,header.ck-main-nav) [data-gfx^="nav-"] {
+ filter:hue-rotate(-145deg) saturate(1.25);
+}
+html[data-ck-ui-theme="black-white"] :is(header.ck-page-nav,header.ck-main-nav) [data-gfx^="nav-"] {
+ filter:grayscale(1) brightness(1.35) contrast(1.1);
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) [data-gfx^="nav-"]:focus-visible {
+ outline:2px solid var(--ck-ui-accent)!important;
+}
+/* Preserve original controls and labels, but use approved two-column glass presentation
+   for the imported account cards at desktop; complex account/coins cards remain full width. */
+@media(min-width:1024px){
+ html[data-ck-ui-theme] .ck-theme-settings-container [data-testid="settings-account-cards"] {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ html[data-ck-ui-theme] .ck-theme-settings-container [data-testid="settings-account-cards"] :is([data-testid="settings-my-coins"],[data-testid="settings-change-password"]){grid-column:1/-1}
+}
+html[data-ck-ui-theme] .ck-theme-choices .ck-theme-swatch {
+ width:100%;max-width:104px;height:46px;position:relative;box-sizing:border-box;
+ border:1px solid currentColor;border-radius:6px;
+ background:linear-gradient(currentColor,currentColor) 6px 6px / calc(100% - 12px) 3px no-repeat,
+ linear-gradient(#1b2228,#1b2228) 6px 14px / 28% 24px no-repeat,
+ linear-gradient(#252a2d,#252a2d) calc(100% - 6px) 14px / 50% 6px no-repeat,
+ linear-gradient(#252a2d,#252a2d) calc(100% - 6px) 24px / 50% 6px no-repeat,#08090b;
+}
+@media(max-width:520px){
+ html[data-ck-ui-theme] .ck-theme-settings-container .ck-theme-choices,.ck-settings-ui .ck-theme-choices {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ html[data-ck-ui-theme] .ck-theme-settings-container [data-ck-ui-choice],.ck-settings-ui [data-ck-ui-choice] {min-height:76px;flex-direction:column;padding:6px 3px;font-size:11px;line-height:1.2;gap:6px}
+}

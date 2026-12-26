@@ -356,10 +356,13 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
    for(const width of [1440,1024,390,320]){
     await setViewport(cdp,sessionId,width,900,width<768);
     await waitFor('!!document.querySelector("[data-ck-nav-toggle]")');
-    await evalJS('document.querySelector("[data-ck-nav-toggle]").click()');
+    const toggle=await evalJS('(()=>{const b=document.querySelector("[data-ck-nav-toggle]"),r=b.getBoundingClientRect(),s=getComputedStyle(b);return {x:r.x+r.width/2,y:r.y+r.height/2,visible:s.visibility,pointer:s.pointerEvents,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest("[data-ck-nav-toggle]")===b}})()');
+    assert.equal(toggle.visible,"visible");assert.notEqual(toggle.pointer,"none");assert.equal(toggle.hit,true);
+    await cdp.send("Input.dispatchMouseEvent",{type:"mousePressed",x:toggle.x,y:toggle.y,button:"left",clickCount:1},sessionId);
+    await cdp.send("Input.dispatchMouseEvent",{type:"mouseReleased",x:toggle.x,y:toggle.y,button:"left",clickCount:1},sessionId);
     await waitFor('!!document.querySelector("[data-ck-nav-drawer].is-open")');
-    const menu=await evalJS('(()=>{const d=document.querySelector("[data-ck-nav-drawer].is-open");return {inert:d.inert,w:d.getBoundingClientRect().width,focused:d.contains(document.activeElement),links:[...d.querySelectorAll("a")].map(a=>a.getAttribute("href"))}})()');
-    assert.equal(menu.inert,false);assert.equal(menu.focused,true);
+    const menu=await evalJS('(()=>{const d=document.querySelector("[data-ck-nav-drawer].is-open");return {inert:d.inert,w:d.getBoundingClientRect().width,visibility:getComputedStyle(d).visibility,pointer:getComputedStyle(d).pointerEvents,focused:d.contains(document.activeElement),links:[...d.querySelectorAll("a")].map(a=>a.getAttribute("href"))}})()');
+    assert.equal(menu.inert,false);assert.equal(menu.focused,true);assert.equal(menu.visibility,"visible");assert.notEqual(menu.pointer,"none");
     assert.ok(menu.w<=width);assert.ok(menu.links.includes("/dashboard#/?member=court-kings&view=scorecard"));
     assert.ok(menu.links.includes("/settings")&&menu.links.includes("/profile"));
     await evalJS('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))');
@@ -367,10 +370,16 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
     assert.equal(await evalJS('document.activeElement.hasAttribute("data-ck-nav-toggle")'),true);
     assert.equal(await evalJS('document.querySelector("[data-ck-rail-scrim]").hidden'),true);
    }
-   await evalJS('location.hash="#/?member=court-kings"');
+   await setViewport(cdp,sessionId,1440,900,false);
+   await waitFor('!!document.querySelector("[data-main-nav=court-kings]")');
+   await evalJS('document.querySelector("[data-main-nav=court-kings]").click()');
    await waitFor('!document.documentElement.hasAttribute("data-ck-settings-route")');
    assert.equal(await evalJS('document.documentElement.getAttribute("data-ck-ui-theme")'),"red-black");
    assert.equal(await evalJS('getComputedStyle(document.querySelector(".app-bg")).backgroundImage.includes("ck-bg-settings-court")'),false);
+   await waitFor('!!document.querySelector("[data-main-nav=settings]")');
+   await evalJS('document.querySelector("[data-main-nav=settings]").click()');
+   await waitFor('document.documentElement.hasAttribute("data-ck-settings-route")');
+   assert.equal(await evalJS('getComputedStyle(document.querySelector(".app-bg")).backgroundImage.includes("ck-bg-settings-court")'),true);
    await cdp.send("Target.closeTarget",{targetId});
   });
  } finally {await s.stop();}

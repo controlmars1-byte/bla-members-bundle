@@ -11,6 +11,17 @@
   }
   settingsRoute();
   window.addEventListener('hashchange', settingsRoute);
+  // Dashboard uses replaceState for its real tab controls, which does not dispatch hashchange.
+  // Observe child mounts only; attribute updates cannot re-trigger this observer.
+  let routeQueued = false;
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(() => {
+      if (!routeQueued) {
+        routeQueued = true;
+        requestAnimationFrame(() => { routeQueued = false; settingsRoute(); });
+      }
+    }).observe(document.documentElement,{childList:true,subtree:true});
+  }
   const allowed = new Set(['green-black','red-black','black-white']);
   const normalize = value => allowed.has(value) ? value : 'green-black';
   function applyTheme(value, persist = true) {

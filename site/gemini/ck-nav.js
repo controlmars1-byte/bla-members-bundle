@@ -151,7 +151,10 @@
     headers().forEach((other) => { if (other !== header) closeDrawer(other); });
     const drawer = header.querySelector("[data-ck-nav-drawer]");
     const toggle = header.querySelector("[data-ck-nav-toggle]");
-    if (drawer) { drawer.classList.add("is-open"); drawer.inert=false; drawer.setAttribute("aria-hidden","false"); }
+    if (drawer) {
+      if(document.documentElement.hasAttribute("data-ck-ui-theme")) drawer.innerHTML=drawerHtml();
+      drawer.classList.add("is-open"); drawer.inert=false; drawer.setAttribute("aria-hidden","false");
+    }
     const scrim=header.querySelector("[data-ck-rail-scrim]"); if(scrim)scrim.hidden=false;
     if(document.documentElement.hasAttribute("data-ck-ui-theme")) drawer?.querySelector("button,a")?.focus();
     if (toggle) toggle.setAttribute("aria-expanded", "true");
