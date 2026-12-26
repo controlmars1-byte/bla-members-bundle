@@ -189,6 +189,13 @@ test('player-card presentation is CSS-only except independently approved score a
     assert.equal(approvedBoard.split(next).length, 2, 'hoodie portraits: ' + next.slice(0, 60));
     approvedBoard = approvedBoard.replace(next, () => prior);
   }
+  // Guest view: signed-out visitors cannot open member-only card actions
+  for (const [next, prior] of [
+    ["    if (guestVisitor() && ['view-details','select-row','open-mobile-breakdown','toggle-list','star','pick-log','pick-chart-line','pick-court-zone','toggle-zones-table','toggle-dock'].includes(act)) {\n      ev.preventDefault();\n      return;\n    }\n", ""],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'guest actions: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Results: Top Prop Results opens on All Results (owner request, 26 Dec 2026)
   for (const [next, prior] of [
     ["    scorecardTab: 'all', // misses must be visible under the full-slate counts\n", "    scorecardTab: 'hits',\n"],

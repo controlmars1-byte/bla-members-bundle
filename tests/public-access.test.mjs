@@ -109,7 +109,7 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
   }
 });
 
-test("logged-out visitors can read public prop stats, hub, and challenge levels only", async () => {
+test("logged-out visitors can read public prop stats and hub only; live challenge levels stay private", async () => {
   const s = await startServer();
   try {
     const home = await fetch(s.origin + "/api/home");
@@ -133,7 +133,9 @@ test("logged-out visitors can read public prop stats, hub, and challenge levels 
     assert.equal(challenge.status, 200);
     const board = await challenge.json();
     assert.equal("aiWatching" in board, false);
-    assert.ok(Array.isArray(board.leaderboards) && board.leaderboards.length >= 2);
+    assert.deepEqual(board, { guest: true, total: 10, leaderboards: [] });
+    const member = await (await fetch(s.origin + "/api/public/challenge", { headers: { cookie: await ckTestCookie(s.origin) } })).json();
+    assert.deepEqual(member.leaderboards.map((row) => row.id), ["ladder", "members"], "members keep both boards");
     assert.equal(board.leaderboards.some((row) => /AI Watching/i.test(row.name || "") || row.id === "ai-watching"), false);
     const dumped = JSON.stringify(board);
     assert.doesNotMatch(dumped, /AI Watching/i);

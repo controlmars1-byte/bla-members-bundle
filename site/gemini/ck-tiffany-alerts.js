@@ -70,7 +70,7 @@
   }
 
   function ensureBell(header) {
-    if (document.documentElement.classList.contains("ck-guest")) return;
+    if (state.signedOut || document.documentElement.classList.contains("ck-guest")) return;
     if (!header || header.querySelector("[data-ck-tiffany-alert-bell]")) return;
     const wrap = document.createElement("div");
     wrap.innerHTML = bellHtml();
@@ -257,6 +257,12 @@
     if (document.documentElement.classList.contains("ck-guest")) { state.payload=null; return; }
     try {
       const prefs = await fetch("/api/notifications", { cache: "no-store", credentials: "same-origin" });
+      if (prefs.status === 401) {
+        // Signed out: pages without the ck-guest class (Leaderboard, Ladder, landing) drop the bell too.
+        Object.assign(state, { signedOut: true, payload: null, open: false });
+        document.querySelectorAll("[data-ck-tiffany-alert-bell], #ck-tiffany-alert-panel").forEach((el) => el.remove());
+        return;
+      }
       const view = prefs.ok ? await prefs.json() : null;
       state.aiMode = !!(view && view.topicPrefs && view.topicPrefs["tiffany-picks"]);
       const res = await fetch(ENDPOINT + "?t=" + Date.now(), { cache: "no-store", credentials: "same-origin" });

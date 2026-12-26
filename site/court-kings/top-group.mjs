@@ -340,6 +340,10 @@ const SIGNAL_TITLE = Object.freeze({
   Block: 'Block Signal',
 });
 
+function isPublicPropSource(source) {
+  return ["Today's Props", 'DraftKings Live Slate', 'BALLDONTLIE'].includes(source) || /^Live Slate · [A-Za-z0-9 _-]+$/.test(source || '');
+}
+
 export function freezePregameQualifyingProps({
   existingStore = null,
   slate = null,
@@ -453,7 +457,9 @@ export function freezePregameQualifyingProps({
       snapshotKey: snapKey,
       // Only trusted public-slate sources can be published to the guest results view.
       // Unknown historic entries stay unmarked; the pre-tip-only freeze guard above prevents backfill.
-      publicSettledEligible: ["Today's Props", 'DraftKings Live Slate', 'BALLDONTLIE'].includes(row.source) || /^Live Slate · [A-Za-z0-9 _-]+$/.test(row.source || ''),
+      // Blended rows, privately sourced alt lines, and props once seen privately all stay private.
+      publicSettledEligible: priorEntry?.publicSettledEligible !== false && row[Symbol.for('ck.mixedProvenance')] !== true &&
+        isPublicPropSource(row.source) && (!queenAltLine || isPublicPropSource(queenAltLine.source)),
       id: row.id || snapKey,
       frozenAt: priorEntry?.frozenAt || new Date(nowMs).toISOString(),
       player: row.player,

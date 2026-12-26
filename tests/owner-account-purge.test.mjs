@@ -119,7 +119,8 @@ test("startup purge keeps the owner admin and Top Gun, drops junk, and protects 
     assert.equal(topgunLogin.status, 403);
     assert.equal(topgunLogin.json.membershipRequired, true);
 
-    const official = await (await fetch(origin + "/api/ladder/official")).json();
+    // Read as the owner: a guest read no longer saves anything.
+    const official = (await api(login.cookie, "/api/ladder/official")).json;
     assert.equal(official.source || official.tiffany || "Ai_Tiffany", official.source || "Ai_Tiffany");
     const days = official.days || [];
     for (const n of [1, 2, 3, 4, 5]) {

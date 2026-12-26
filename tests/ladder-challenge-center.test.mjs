@@ -243,7 +243,9 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
       }),
     });
 
-    const boards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
+    const guestBoards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
+    assert.equal(guestBoards.tiffany, null, "guests do not see a live level");
+    const boards = await (await fetch(s.origin + "/api/public/leaderboards", { headers: { cookie: one } })).json();
     assert.equal(boards.tiffany.id, "tiffany_ai");
     assert.equal(boards.tiffany.level, 7);
     assert.equal(boards.ladder.length, 0);

@@ -12,8 +12,13 @@ function publicContext(r) {
  if(q?.source==='balldontlie_box_quarter' && event && player && q.gameId===event && q.playerId===player && Number.isSafeInteger(q.q1ToQ3Seconds) && q.q1ToQ3Seconds>=0 && Number.isSafeInteger(q.q4Seconds) && q.q4Seconds>=0 && q.q4Seconds<=720) result.quarterRecord={gameId:event,playerId:player,q1ToQ3Seconds:q.q1ToQ3Seconds,q4Seconds:q.q4Seconds,source:q.source};
  return result;
 }
+// A grade is only shown when the official final stat itself agrees with it.
+function realResult(r) {
+  if (!grades.has(r?.grade) || num(r.line) === null || num(r.finalStat) === null || r.finalStat === r.line) return false;
+  return (r.side === 'under' ? r.finalStat < r.line : r.finalStat > r.line) === (r.grade === 'hit');
+}
 function publicSettledRows(value) {
-  return rows(value).filter(r => r?.publicSettledEligible === true && grades.has(r.grade)).map((r,i) => ({
+  return rows(value).filter(r => r?.publicSettledEligible === true && realResult(r)).map((r,i) => ({
     snapshotKey:`public-result-${i}`, ...publicContext(r),
     grade:r.grade, player:str(r.player), team:str(r.team), game:str(r.game),
     market:str(r.market), marketLabel:str(r.marketLabel), side:r.side==='under'?'under':'over',
@@ -50,7 +55,9 @@ export async function publishGuestScorecard(kv,graded) {
  const eligible=rows(graded?.allResults).filter(r=>r?.publicSettledEligible===true);
  if(!/^\d{4}-\d{2}-\d{2}$/.test(graded?.slateDate||'') || !eligible.length || eligible.some(r=>!['hit','miss','push','void'].includes(r.grade)))return;
  const projection=guestSettledScorecard(graded);
- await kv.set(publicCacheKey(projection.slateDate),{schema:1,projection});
+ const key=publicCacheKey(projection.slateDate),next={schema:1,projection};
+ if(JSON.stringify(await kv.get(key))===JSON.stringify(next))return;
+ await kv.set(key,next);
 }
 const done = r => {
  const values=[r?.outcome,r?.statResult,r?.result].map(v=>String(v||'').toUpperCase());
@@ -62,7 +69,7 @@ export function guestSettledTiffany(view) {
   day:num(r.day),date:str(r.date),game:str(r.game),result:done(r),outcome:done(r),
   legs:r.legs.map(l=>({player:str(l.player),market:str(l.market),line:typeof l.line==='number'?l.line:str(l.line),game:str(l.game)}))
  }));
- return {guest:true,locked:true,source:'Ai_Tiffany',name:'Ladder Challenge',total:10,totalDays:10,days,resultedBets:days,betHistory:days,pendingPicks:[],pendingSlot:null,pendingBet:null,lastThreeProps:[],tiffanyAiPicks:[]};
+ return {guest:true,locked:true,source:'Ai_Tiffany',name:'Ladder Challenge',total:10,totalDays:10,days,resultedBets:days,betHistory:days,pendingPicks:[],pendingSlot:null,pendingBet:null,twoLegParlay:null,lastThreeProps:[],tiffanyAiPicks:[]};
 }
 const publicName = r => /@/.test(String(r?.displayName||''))?'Member':str(r?.displayName)||'Member';
 export function guestAggregateLeaderboards(board) {

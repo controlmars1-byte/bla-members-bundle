@@ -40,11 +40,12 @@
       if (checked && checked.disabled) { const ok = coinInputs.find((i) => !i.disabled); if (ok) ok.checked = true; }
       if (startBtn) startBtn.disabled = coinInputs.every((i) => i.disabled);
     };
-    fetch("/api/blt", { credentials: "same-origin", cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((v) => {
+    let signedOut = false;
+    fetch("/api/blt", { credentials: "same-origin", cache: "no-store" }).then((r) => { signedOut = r.status === 401; return r.ok ? r.json() : null; }).then((v) => {
       if (v && v.account && Number.isFinite(Number(v.account.balance))) { balance = Number(v.account.balance); syncAmounts(); }
     }).catch(() => {});
     if (startBtn) startBtn.addEventListener("click", async () => {
-      if (document.documentElement.classList.contains("ck-guest")) { location.assign("/sign-in"); return; }
+      if (signedOut || document.documentElement.classList.contains("ck-guest")) { location.assign("/sign-in"); return; }
       const source = picker.querySelector('[name="ladder-view-source"]:checked');
       const target = source && source.value === "member" ? (topMember && topMember.value) : "tiffany_ai";
       if (!target) { say("Choose a member first."); return; }
@@ -171,6 +172,8 @@
     const off = lastOfficial;
     const verified = off?.guest ? false : verifiedDaySix(off);
     paintVerifiedHud(verified);
+    // Guests see finished results only: no money, live level or pending panels.
+    if (off?.guest) document.querySelectorAll(".sa-card").forEach((card) => { card.hidden = true; card.style.display = "none"; });
     if (off?.guest) renderCards(lastThreeEl, off.days || [], "No settled Ladder results yet.");
     else if (off?.locked) renderCards(lastThreeEl, [], "Sign in to see Tiffany's published Ladder picks.");
     else if (off) renderStacks(lastThreeEl, tiffanyPropsCards(off, verified), off.completedRuns, "No published Ladder picks yet.");
@@ -391,7 +394,7 @@
             <div>${memberButton(row)}<div class="text-[12px] text-emerald-200 mt-1">Level ${esc(row.level)} / ${esc(row.ladderTotal || 10)}${row.tier ? " · " + esc(row.tier) : ""}</div></div>
             ${followBtn(row)}
           </div>`).join("")
-        : `<p class="text-white">No members are on Levels 7–10 yet.</p>`;
+        : `<p class="text-white">${boards?.guest ? "Sign in to see this." : "No members are on Levels 7–10 yet."}</p>`;
     }
     if (finishersEl) {
       finishersEl.innerHTML = finishers.length
@@ -402,7 +405,7 @@
               ${followBtn(row)}
             </div>
           </div>`).join("")
-        : `<p class="text-white">No completed Level 10 runs yet.</p>`;
+        : `<p class="text-white">${boards?.guest ? "Sign in to see this." : "No completed Level 10 runs yet."}</p>`;
     }
     document.querySelectorAll("[data-member-id]").forEach((btn) => {
       btn.addEventListener("click", () => openMember(btn.dataset.memberId));

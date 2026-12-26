@@ -5437,13 +5437,13 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     return json2(200, await getPlayerStats(kv2));
   }
   if (route === "court-kings/scorecard") {
-    const [{ getGradedScorecardFromKv }, { guestSettledScorecard }] = await Promise.all([
+    const [{ getGradedScorecardFromKv }, { guestSettledScorecard, readPublishedGuestScorecard }] = await Promise.all([
       import("./site/court-kings/scorecard-server.mjs"),
       import("./site/court-kings/guest-settled-view.mjs"),
     ]);
     // Do not pass a live slate: a guest must not freeze pregame records.
     const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate: str(url.searchParams.get("date"), 16), nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes });
-    return json2(200, guestSettledScorecard(graded));
+    return json2(200, await readPublishedGuestScorecard(kv2, guestSettledScorecard(graded)));
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
@@ -5918,7 +5918,10 @@ async function handle(req, deps) {
         getPlayerStats(kv2).catch(() => null),
       ]);
       const requestedDate = str(url.searchParams.get("date"), 16);
-      return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes }));
+      const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes });
+      // Saves the guest-safe copy on the side. The member's own answer never waits for it or changes with it.
+      void import("./site/court-kings/guest-settled-view.mjs").then(mod => mod.publishGuestScorecard(kv2, graded)).catch(() => null);
+      return json2(200, graded);
     }
     case "court-kings/list": {
       if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");

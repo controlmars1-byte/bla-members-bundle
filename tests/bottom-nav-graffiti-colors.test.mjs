@@ -14,7 +14,16 @@ const css = readFileSync(join(ROOT, 'site/theme/ck-prism.css'), 'utf8');
 test('bottom nav colour patch: four distinct destinations only, desktop sidebar untouched, no markup/JS changed', () => {
   // The compiled app bundle is pinned to its last reviewed version, so no change to it can slip in unnoticed.
   // Last approved edit: owner removed Bot Setup presentation metrics only, 25 Dec 2026.
-  const bundle = readFileSync(join(ROOT, 'site/assets/index-e710ec1d32.js'));
+  // Guest view: two guards that only act for a guest. Taking exactly those two out must give back the reviewed app byte for byte,
+  // so navigation and everything signed-in is untouched. tests/guest-app-browser.test.mjs checks the same in a real browser.
+  let bundle = readFileSync(join(ROOT, 'site/assets/index-e710ec1d32.js'), 'utf8');
+  for (const guard of [
+    'if((e.guest||e.roles?.includes("guest")||i.guest||i.role==="guest")&&["slip","mybets","multi-builder","bankroll","progress"].includes(B))return null;',
+    '.filter(B=>!(e.guest||e.roles?.includes("guest")||i?.guest||i?.role==="guest")||!["slip","mybets","multi-builder","bankroll","progress"].includes(B))',
+  ]) {
+    assert.equal(bundle.split(guard).length, 2, 'each guest guard appears exactly once');
+    bundle = bundle.replace(guard, () => '');
+  }
   assert.equal(createHash('sha256').update(bundle).digest('hex'), '7889d06e981dfcab3d09f34ac0fe1d0a349bb4707bccec5be7edf3a6fb987a2b');
 
   const patchStart = css.indexOf('/* Phone bottom nav (.mb-tabbar)');
