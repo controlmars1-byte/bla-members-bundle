@@ -40,13 +40,28 @@ function gradeBadgeMeta(grade, isBeginner) {
   }
 }
 
+const dayText = (d, options) => new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', ...options }).format(new Date(d + 'T00:00:00Z'));
+const weekStart = d => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t.toISOString().slice(0, 10); };
+/** Saved days stacked as months, then weeks (Monday first), then days. The chosen day's month and week start open. */
+export function renderDatePicker(dates, selected) {
+  const list = [...new Set(dates)].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().reverse();
+  const by = (items, key) => items.reduce((m, d) => m.set(key(d), [...(m.get(key(d)) || []), d]), new Map());
+  const group = (cls, items, title, body) => `<details class="${cls}" ${items.includes(selected) ? 'open' : ''}><summary>${title}<small>${items.length} day${items.length === 1 ? '' : 's'}</small></summary>${body}</details>`;
+  return `<details class="cks-dates" data-testid="ck-scorecard-date">
+    <summary aria-label="Choose a results day">${list.includes(selected) ? dayText(selected, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'Choose a day'}</summary>
+    <div class="cks-dates-panel">${[...by(list, d => d.slice(0, 7))].map(([, month]) => group('cks-dates-month', month, dayText(month[0], { month: 'long', year: 'numeric' }),
+      [...by(month, weekStart)].map(([start, week]) => group('cks-dates-week', week, `Week of ${dayText(start, { day: 'numeric', month: 'short' })}`,
+        `<div class="cks-dates-days">${week.map(d => `<button type="button" data-act="scorecard-step-date" data-date="${esc(d)}" ${d === selected ? 'aria-current="date"' : ''}>${dayText(d, { weekday: 'short', day: 'numeric', month: 'short' })}</button>`).join('')}</div>`)).join(''))).join('')}</div>
+  </details>`;
+}
+
 // Says plainly what the 27+ minutes rule took out after the games, and keeps the original record one tap away.
 export function renderMinutesNote(rule) {
   if (!rule?.rows?.length) return '';
   const n = g => rule.rows.filter(r => r.grade === g).length, o = rule.original;
   return `<details class="cks-min-note" data-testid="ck-minutes-note">
-    <summary>27+ minutes rule: ${rule.rows.length} props taken out after the games (${n('hit')} hits, ${n('miss')} misses)</summary>
-    <p>These players averaged under 27 minutes. The rule was added on 26 December, after these games were played. Original record: ${o.hits} of ${o.decided} hit (${o.hitRatePct.toFixed(1)}%).</p>
+    <summary>${rule.older ? "Today's rules" : '27+ minutes rule'}: ${rule.rows.length} props taken out after the games (${n('hit')} hits, ${n('miss')} misses)</summary>
+    <p>${rule.older ? "This day was saved under earlier rules. These props do not meet today's Elite rules, mostly players averaging under 27 minutes." : 'These players averaged under 27 minutes. The rule was added on 26 December, after these games were played.'} Original record: ${o.hits} of ${o.decided} hit (${o.hitRatePct.toFixed(1)}%).</p>
     <ul>${rule.rows.map(r => `<li>${esc(r.player)}: Over ${esc(r.line)} ${esc(r.marketLabel)}, final ${r.finalStat ?? '—'} · ${esc(String(r.grade || '').toUpperCase())}</li>`).join('')}</ul>
   </details>`;
 }
@@ -69,7 +84,7 @@ export function renderWeekBoxes(week) {
   return `<section class="cks-week" data-testid="ck-week-results" aria-label="Results, last 7 days">
     <h3>RESULTS · LAST 7 DAYS</h3>
     <div class="cks-week-grid">${boxes.map(([id, label, value, note]) => `<div class="cks-week-box" data-week="${id}"><span>${label}</span><b>${value}</b><small>${note}</small></div>`).join('')}</div>
-    ${week?.leftOut && week.leftOut.hits + week.leftOut.misses ? `<p class="cks-week-note">Players averaging 27+ minutes only. ${week.leftOut.hits + week.leftOut.misses} earlier results (${week.leftOut.hits} hits, ${week.leftOut.misses} misses) were taken out after the games.</p>` : ''}
+    ${week?.leftOut && week.leftOut.hits + week.leftOut.misses ? `<p class="cks-week-note">Today's Elite rules on every day. ${week.leftOut.hits + week.leftOut.misses} earlier results (${week.leftOut.hits} hits, ${week.leftOut.misses} misses) were taken out after the games.</p>` : ''}
   </section>`;
 }
 
@@ -226,12 +241,7 @@ export function renderPropScorecardHtml({
         <div class="cks-sc-top-right">
           ${dates.length ? `
             <button type="button" class="cks-btn cks-btn-sm" data-act="scorecard-step-date" data-date="${esc(previous)}" aria-label="Previous slate" ${previous ? "" : "disabled"}>‹</button>
-            <label class="cks-sc-date-label">
-              <span>Slate date</span>
-              <select class="cks-select" data-act="scorecard-date" data-testid="ck-scorecard-date" aria-label="top-prop results slate date">
-                ${dates.map(d => `<option value="${esc(d)}" ${d === (selectedDate || data.slateDate) ? 'selected' : ''}>${esc(d)}</option>`).join('')}
-              </select>
-            </label>
+            ${renderDatePicker(dates, selectedDate || data.slateDate)}
             <button type="button" class="cks-btn cks-btn-sm" data-act="scorecard-step-date" data-date="${esc(next)}" aria-label="Next slate" ${next ? "" : "disabled"}>›</button>
           ` : ''}
           <button type="button" class="cks-btn cks-btn-sm" data-act="refresh-scorecard" data-testid="ck-refresh-scorecard">
