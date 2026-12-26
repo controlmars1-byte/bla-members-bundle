@@ -1,0 +1,59 @@
+/* Neon High theme palette: chrome only. Never redefine semantic props, grades, stamps or coins. */
+html[data-ck-ui-theme="green-black"] {
+  --ck-ui-base:#06070a;--ck-ui-rail:rgba(12,16,19,.94);--ck-ui-glass:rgba(12,16,19,.82);
+  --ck-ui-accent:#22ff7a;--ck-ui-ink:#05110a;--ck-ui-text:#e2e8f0;--ck-ui-muted:#94a3b8;
+  --ck-ui-border:rgba(34,255,122,.34);--ck-ui-glow:rgba(34,255,122,.22);
+  --ck-ui-plate-filter:brightness(.78) saturate(1);--ck-ui-spray-filter:none;
+}
+html[data-ck-ui-theme="red-black"] {
+  --ck-ui-base:#060609;--ck-ui-rail:rgba(15,11,14,.94);--ck-ui-glass:rgba(15,11,14,.82);
+  --ck-ui-accent:#ff2a3c;--ck-ui-ink:#fff;--ck-ui-text:#e6e8ee;--ck-ui-muted:#9a9eae;
+  --ck-ui-border:rgba(255,42,60,.40);--ck-ui-glow:rgba(255,42,60,.24);
+  --ck-ui-plate-filter:hue-rotate(-145deg) saturate(.85) brightness(.72);--ck-ui-spray-filter:hue-rotate(-145deg) saturate(1.35);
+}
+html[data-ck-ui-theme="black-white"] {
+  --ck-ui-base:#000;--ck-ui-rail:rgba(10,10,12,.96);--ck-ui-glass:rgba(8,8,10,.86);
+  --ck-ui-accent:#fff;--ck-ui-ink:#050507;--ck-ui-text:#e5e7eb;--ck-ui-muted:#9ca3af;
+  --ck-ui-border:rgba(255,255,255,.22);--ck-ui-glow:rgba(255,255,255,.11);
+  --ck-ui-plate-filter:grayscale(1) brightness(.62) contrast(1.08);--ck-ui-spray-filter:grayscale(1);
+}
+/* Exact existing art exports are gated separately. No placeholder logo, no global recolouring. */
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) {
+  background:var(--ck-ui-rail);border-color:var(--ck-ui-border);
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer {
+  background:var(--ck-ui-rail);border-color:var(--ck-ui-border);
+  box-shadow:0 14px 36px #0009,0 0 18px var(--ck-ui-glow);
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) :is(nav a,.ck-nav-toggle):focus-visible,
+.ck-settings-ui [data-ck-ui-choice]:focus-visible {
+  outline:2px solid var(--ck-ui-accent);outline-offset:3px;
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer-link.is-on {
+  border-color:var(--ck-ui-accent);box-shadow:0 0 14px var(--ck-ui-glow);
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-toggle {color:var(--ck-ui-text);border-color:var(--ck-ui-border)}
+.ck-settings-ui {background:var(--ck-ui-base);color:var(--ck-ui-text);isolation:isolate;min-height:100vh}
+.ck-settings-ui > main {position:relative;max-width:960px}
+.ck-settings-ui > main > section.ck-glass {
+  background:var(--ck-ui-glass);border:1px solid var(--ck-ui-border);
+  box-shadow:0 14px 36px #0008,0 0 18px var(--ck-ui-glow);backdrop-filter:blur(16px);
+}
+.ck-settings-ui :is(.ck-settings-head,h1,h2) {color:var(--ck-ui-text)}
+.ck-settings-ui .ck-settings-head > p:first-child {color:var(--ck-ui-accent)}
+.ck-settings-ui .ck-settings-lead {color:var(--ck-ui-muted)}
+.ck-settings-ui .ck-theme-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.ck-settings-ui [data-ck-ui-choice] {
+  min-height:88px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;
+  border:1px solid var(--ck-ui-border);border-radius:16px;padding:12px;color:var(--ck-ui-text);
+  background:var(--ck-ui-base);font:inherit;font-weight:700;text-align:center;cursor:pointer
+}
+.ck-settings-ui [data-ck-ui-choice][aria-pressed="true"] {border:2px solid var(--ck-ui-accent);box-shadow:0 0 16px var(--ck-ui-glow)}
+.ck-theme-swatch {width:34px;height:20px;border-radius:7px;border:2px solid currentColor;background:#08090b;color:#22ff7a}
+[data-ck-ui-choice="red-black"] .ck-theme-swatch {color:#ff2a3c}
+[data-ck-ui-choice="black-white"] .ck-theme-swatch {color:white;background:#000}
+.ck-settings-ui .ck-settings-tablinks {display:flex;gap:8px;margin:12px 0}
+.ck-settings-ui .ck-settings-tablinks a {border:1px solid var(--ck-ui-border);border-radius:10px;padding:10px 16px;color:var(--ck-ui-text);font-weight:800}
+.ck-settings-ui .ck-settings-tablinks a[aria-current="page"] {border-color:var(--ck-ui-accent);box-shadow:0 0 12px var(--ck-ui-glow)}
+@media(max-width:520px){.ck-settings-ui .ck-theme-choices{grid-template-columns:1fr}.ck-settings-ui [data-ck-ui-choice]{min-height:52px;flex-direction:row}.ck-settings-ui > main{padding-inline:16px}}
+@media(prefers-reduced-motion:reduce){.ck-settings-ui [data-ck-ui-choice],html[data-ck-ui-theme] .ck-nav-drawer{transition:none!important;animation:none!important}}
