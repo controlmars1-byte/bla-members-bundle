@@ -298,8 +298,9 @@ export async function getGradedScorecardFromKv({
   fetchImpl = globalThis.fetch,
   nowMs = Date.now(),
   quarterMinutes = null,
+  cachedOnly = false,
 } = {}) {
-  if (slate && Array.isArray(slate.props) && slate.props.length) {
+  if (!cachedOnly && slate && Array.isArray(slate.props) && slate.props.length) {
     await syncPregameScorecardToKv({ kv, slate, statsData, nowMs }).catch(() => null);
   }
 
@@ -321,12 +322,12 @@ export async function getGradedScorecardFromKv({
     missingSnapshotGames: [],
   };
 
-  const finals = storeDoc.entries.length
+  const finals = cachedOnly ? (FINAL_BOX_CACHE.get(targetDate.replace(/-/g, ''))?.finals || new Map()) : storeDoc.entries.length
     ? await resolveOfficialFinalsForDate(targetDate, { fetchImpl, nowMs })
     : new Map();
 
   // Also detect finished games on requested date that had no pre-tip snapshot (never backfilled!)
-  if (!storeDoc.entries.length) {
+  if (!cachedOnly && !storeDoc.entries.length) {
     const checkFinals = await resolveOfficialFinalsForDate(targetDate, { fetchImpl, nowMs });
     const missing = new Set(storeDoc.missingSnapshotGames || []);
     for (const [k, v] of checkFinals.entries()) {
