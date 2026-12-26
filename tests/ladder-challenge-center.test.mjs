@@ -84,9 +84,11 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.doesNotMatch(picker, /Top 10 ladder leaderboard|<legend>Choose a source/);
   assert.match(picker, /Start Ladder Challenge/);
   assert.match(picker, /<span>\$50<\/span>/);
-  assert.match(picker, /<span>AI Picks<\/span>/);
+  assert.match(picker, /<h2 class="ladder-copy-ai">Copy AI<\/h2>/);
+  assert.match(picker, /<div hidden>\s*<input type="radio" name="ladder-view-source" value="tiffany_ai"[^>]* checked>/);
+  assert.doesNotMatch(picker, /AI Picks/);
   assert.doesNotMatch(picker, /Tiffany_Ai/);
-  assert.match(picker, />Member</);
+  assert.match(picker, /value="member"/);
   assert.deepEqual([...picker.matchAll(/name="ladder-view-coins" value="(\d+)"/g)].map((match) => Number(match[1])), [50, 100, 200]);
   assert.doesNotMatch(picker, /Start Your Own Ladder Challenge|Start Personal Ladder|Ladder Status|Multiplier|Est\. Payout|Total Prize Pool|btn-climb/);
   assert.match(html, /AI LADDER CHALLENGE PROPS/);
