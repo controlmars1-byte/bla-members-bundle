@@ -72,6 +72,8 @@ test("player metadata describes only available public data", () => {
   const p = { ...stats.players[0], last5Complete: false, last10Games: 0 };
   const html = renderPlayerPage(p, stats, []);
   assert.match(html, /Season totals and recent form when available/);
+  assert.match(html, /12\.0 points, 6\.0 rebounds, 4\.0 assists and 32\.0 minutes per game across 25 games/);
+  assert.doesNotMatch(html, /last 7 days|seven-day game log/i);
   assert.match(html, /Five-game minutes are shown when five verified appearances are available/);
   assert.match(html, /figure appears once/);
   assert.doesNotMatch(html, /<strong>9\.5<\/strong>/);
