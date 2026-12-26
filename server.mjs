@@ -12,6 +12,10 @@ function getPrivateTvStats() {
 }
 let ckQuarterMinutesLoad;
 // Results-page context only. Nothing that settles a slip, ladder or balance calls this.
+function ckCachedQuarterMinutes(eventIds) {
+  // Never initialize the provider or start a request for a guest.
+  return ckQuarterMinutesLoad ? ckQuarterMinutesLoad.then(read => read.cached(eventIds)) : new Map();
+}
 function ckQuarterMinutes(eventIds) {
   ckQuarterMinutesLoad ??= import("./bdl-quarter-minutes.mjs").then(({createBdlQuarterMinutes}) =>
     createBdlQuarterMinutes(process.env.BALLDONTLIE_API_KEY));
@@ -3864,7 +3868,7 @@ async function ckMemberBetHistory(kv2, id) {
     .map(ckPickHistoryCard);
   return { ladderBets, unitBets, resultedBets: [...ladderBets, ...unitBets], personal };
 }
-async function ckBuildPublicLeaderboards(kv2) {
+async function ckBuildPublicLeaderboards(kv2, { guestReadOnly = false } = {}) {
   const { ladderStrike, weeksUp } = await import("./site/leaderboard-rank.mjs");
   const ids = new Set(await kv2.get(K.members) ?? []);
   for (const raw of ckUsers.keys()) ids.add(CK_ACCOUNT_PREFIX + raw);
@@ -4011,7 +4015,7 @@ async function ckBuildPublicLeaderboards(kv2) {
   allTimeFinishers.sort((a, b) => b.completedLadders - a.completedLadders || b.level - a.level || b.coins - a.coins || String(a.displayName).localeCompare(b.displayName));
   // AI Tiffany sits on the Pro Bettor board too. She has no settled unit picks yet, so no units or strike are claimed.
   progress.push({ id: "tiffany_ai", displayName: "AI Tiffany", units: 0, record: "0-0", strike: null, hits: 0, followable: true });
-  const official = await ckOfficialLadderState(kv2);
+  const official = guestReadOnly ? {} : await ckOfficialLadderState(kv2);
   // Ladder Challenge: strike rate over finished 10-level ladders, then how many were completed, then the level now.
   ladderLeaders.sort((a, b) => (b.ladderStrike ?? -1) - (a.ladderStrike ?? -1) || b.completedLadders - a.completedLadders || b.level - a.level || String(a.displayName).localeCompare(b.displayName));
   return {
@@ -5396,13 +5400,14 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
   if (route === "home") {
     return json2(200, { role: "guest", guest: true, user: { id: "guest" }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
   }
-  if (route === "ladder/official") {
-    return json2(200, ckGuestLockTiffany(await ckOfficialLadderState(kv2)));
-  }
-  if (route === "bot-hub") {
-    return handleBotApi(req, route, m, { id: "guest", roles: ["guest"] }, kv2, now);
+  if (route === "ladder/official" || route === "bot-hub") {
+    const mod = await ckLoadOfficialLadder();
+    const { guestSettledTiffany } = await import("./site/court-kings/guest-settled-view.mjs");
+    const view = guestSettledTiffany(mod.ckOfficialLadderView((await kv2.get("ladder/official-overrides")) || {}));
+    return route === "bot-hub" ? json2(200,{tiffany:view,yourBot:null,guest:true,locked:true,neverPlacesBets:true}) : json2(200,view);
   }
   if (route === "public/challenge") {
+    if (viewerIsGuest) return json2(200,{guest:true,total:10,leaderboards:[]});
     const official = ckOfficialLadderLevel();
     const ladderRows = [{ name: "Ladder Challenge", level: official.level, total: official.total }];
     const memberRows = [];
@@ -5432,23 +5437,24 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     return json2(200, await getPlayerStats(kv2));
   }
   if (route === "court-kings/scorecard") {
-    const svc = await getCkSlateService();
-    const [{ getPlayerStats }, { getGradedScorecardFromKv }] = await Promise.all([
-      import("./site/court-kings/nba-stats-server.mjs"),
+    const [{ getGradedScorecardFromKv }, { guestSettledScorecard, readPublishedGuestScorecard }] = await Promise.all([
       import("./site/court-kings/scorecard-server.mjs"),
+      import("./site/court-kings/guest-settled-view.mjs"),
     ]);
-    const [slate, statsData] = await Promise.all([
-      svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }).catch(() => null),
-      getPlayerStats(kv2).catch(() => null),
-    ]);
-    return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate: str(url.searchParams.get("date"), 16), slate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes }));
+    // Do not pass a live slate: a guest must not freeze pregame records.
+    const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate: str(url.searchParams.get("date"), 16), nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes });
+    return json2(200, await readPublishedGuestScorecard(kv2, guestSettledScorecard(graded)));
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
   if (route === "public/leaderboards") {
-    return json2(200, await ckBuildPublicLeaderboards(kv2));
+    const board = await ckBuildPublicLeaderboards(kv2,{guestReadOnly:viewerIsGuest});
+    if (!viewerIsGuest) return json2(200,board);
+    const { guestAggregateLeaderboards } = await import("./site/court-kings/guest-settled-view.mjs");
+    return json2(200,guestAggregateLeaderboards(board));
   }
   if (route === "public/follow-card") {
+    if (viewerIsGuest) return deny(401,"Sign in required");
     const card = await ckPublicFollowCard(kv2, url.searchParams.get("id") || url.searchParams.get("member") || "tiffany_ai");
     if (!card) return deny(404, "That member is not on the leaderboard.");
     return json2(200, viewerIsGuest ? ckGuestLockTiffany(card) : card);
@@ -5499,6 +5505,7 @@ async function handle(req, deps) {
   }
   if (route === "tiffany-ai/alerts") {
     if (m !== "GET" && m !== "HEAD") return deny(405, "GET only");
+    if (!user?.id || user.id === "guest" || user.roles?.includes("guest")) return deny(401,"Sign in required");
     return json2(200, await ckTiffanyAiAlerts(kv2, now));
   }
   if (route === "bot/feed") return blaBotFeed(req, kv2, now);
@@ -5911,7 +5918,10 @@ async function handle(req, deps) {
         getPlayerStats(kv2).catch(() => null),
       ]);
       const requestedDate = str(url.searchParams.get("date"), 16);
-      return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes }));
+      const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes });
+      // Saves the guest-safe copy on the side. The member's own answer never waits for it or changes with it.
+      void import("./site/court-kings/guest-settled-view.mjs").then(mod => mod.publishGuestScorecard(kv2, graded)).catch(() => null);
+      return json2(200, graded);
     }
     case "court-kings/week-results": {
       if (m !== "GET") return deny(405, "GET only");
@@ -9066,6 +9076,11 @@ async function pageMemberAccess(req) {
 async function signedInMember(req) {
   return (await pageMemberAccess(req)).ok;
 }
+// Pages a signed-out visitor may look at, read-only. An account without membership still goes to sign-in.
+async function guestPageView(req) {
+  const access = await pageMemberAccess(req);
+  return access.ok ? "member" : access.reason === "membership" ? "locked" : "guest";
+}
 function dashboardDeniedLocation(access) {
   return access && access.reason === "membership" ? "/sign-in?reason=membership" : "/sign-in";
 }
@@ -9157,15 +9172,16 @@ async function servePublicPage(req, res, head) {
     return serveStatic("/index.html", req, res, head);
   }
   if (clean === "/props") {
-    if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
-    return redirectPublic(res, "/dashboard#/?member=court-kings");
+    const view = await guestPageView(req);
+    if (view === "guest") return serveStatic("/index.html", req, res, head);
+    return redirectPublic(res, view === "member" ? "/dashboard#/?member=court-kings" : "/sign-in");
   }
   if (clean === "/challenge-center") {
-    if (!(await signedInMember(req))) return serveStatic("/members-only.html", req, res, head);
+    if ((await guestPageView(req)) === "locked") return serveStatic("/members-only.html", req, res, head);
     return serveStatic("/challenge-center.html", req, res, head);
   }
   if (clean === "/leaderboard") {
-    if (!(await signedInMember(req))) return serveStatic("/members-only.html", req, res, head);
+    if ((await guestPageView(req)) === "locked") return serveStatic("/members-only.html", req, res, head);
     return serveStatic("/leaderboard.html", req, res, head);
   }
   if (clean === "/bot") {

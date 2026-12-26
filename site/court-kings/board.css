@@ -8615,6 +8615,13 @@ html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data
 [data-box="progress"] .mb-chart,
 [data-box="progress"] .mb-chart-empty { display: none !important; }
 
+/* Signed-out Props presentation only; server still enforces private actions. */
+html.ck-guest .cks-root :is(.cks-dock,.cks-drawer,.cks-breakdown-last10,.cks-zones-action,[data-act="toggle-list"],[data-act="star"],[data-act="open-mobile-breakdown"]),
+html.ck-guest .cks-filters-portal :is(.cks-drawer,.cks-breakdown-backdrop),
+html.ck-guest .cks-week,
+html.ck-guest [data-testid="ck-compact-progress"] { display:none !important; }
+html.ck-guest .cks-root [data-act="view-details"] { cursor:default; }
+
 /* Court Kings player cards: LAST 5 MPG and role-trend pills sit in the centre of the card. */
 html body .cks-root article.cks-mcard .cks-nba-subline {
   width: 100%;

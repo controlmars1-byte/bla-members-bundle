@@ -4,7 +4,7 @@
   const BANNER_KEY = "ck.tiffany.alert.bannerDismissedId";
   const ENDPOINT = "/api/tiffany-ai/alerts";
   const GROK_PROMPT = [
-    "Check https://court-kingz.com/api/tiffany-ai/alerts every 4 hours.",
+    "Check https://court-kingz.com/api/tiffany-ai/alerts every 4 hours only through your existing authorized signed-in session. If authentication is unavailable, report that blocker; do not request or bypass access.",
     "Read the JSON and compare alertId with the last alertId you saved.",
     "If alertId is new and activeCount is greater than 0, alert me that Tiffany AI has new bets waiting to be accepted.",
     "Include the Ladder Challenge bet and the Unit Value Professional bet from the JSON: pick, player, market, line, units, odds, bookmaker, status, and postedAt.",
@@ -70,6 +70,7 @@
   }
 
   function ensureBell(header) {
+    if (state.signedOut || document.documentElement.classList.contains("ck-guest")) return;
     if (!header || header.querySelector("[data-ck-tiffany-alert-bell]")) return;
     const wrap = document.createElement("div");
     wrap.innerHTML = bellHtml();
@@ -253,12 +254,19 @@
   }
 
   async function load() {
+    if (document.documentElement.classList.contains("ck-guest")) { state.payload=null; return; }
     try {
       const prefs = await fetch("/api/notifications", { cache: "no-store", credentials: "same-origin" });
+      if (prefs.status === 401) {
+        // Signed out: pages without the ck-guest class (Leaderboard, Ladder, landing) drop the bell too.
+        Object.assign(state, { signedOut: true, payload: null, open: false });
+        document.querySelectorAll("[data-ck-tiffany-alert-bell], #ck-tiffany-alert-panel").forEach((el) => el.remove());
+        return;
+      }
       const view = prefs.ok ? await prefs.json() : null;
       state.aiMode = !!(view && view.topicPrefs && view.topicPrefs["tiffany-picks"]);
       const res = await fetch(ENDPOINT + "?t=" + Date.now(), { cache: "no-store", credentials: "same-origin" });
-      if (!res.ok) return;
+      if (!res.ok) { if (res.status===401) state.payload=null; return; }
       state.payload = await res.json();
       paint();
     } catch (e) {}

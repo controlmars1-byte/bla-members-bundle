@@ -378,6 +378,9 @@ function finalizeAnalyticsFromGames(gameEntries, zoneDefenseTotals = null, seaso
   return { teamPace, dvpRanks, zoneDefenseRanks };
 }
 
+// Internal marker: a Symbol survives object spreads but never reaches an API response.
+export const MIXED_PROVENANCE = Symbol.for('ck.mixedProvenance');
+
 export function extractSitePropCandidates({ researchDoc, testerCards = [], tiffanyMarkets = [], nowMs = Date.now() }) {
   const candidates = new Map();
   const addCandidate = raw => {
@@ -398,6 +401,8 @@ export function extractSitePropCandidates({ researchDoc, testerCards = [], tiffa
     const dedupeKey = `${cleanPlayerKey(player)}|${gameKey || gameLabel}|${market}|${parsedLine.side}|${parsedLine.line}`;
     const existing = candidates.get(dedupeKey);
     if (existing) {
+      // One prop, two feeds: the first label stays, so remember that a differently sourced card was blended in.
+      if (existing.source !== raw.source) existing[MIXED_PROVENANCE] = true;
       if (decimalOdds && (!existing.decimalOdds || decimalOdds > existing.decimalOdds)) {
         existing.decimalOdds = decimalOdds;
         existing.americanOdds = americanOdds;

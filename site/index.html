@@ -44,7 +44,7 @@
     <script>
       (function () {
         var path = (location.pathname.replace(/\/+$/, "") || "/");
-        if (path === "/dashboard" || path === "/index.html" || path === "/props" || path === "/app") {
+        if (path === "/dashboard" || path === "/index.html" || path === "/app") {
           fetch("/api/session", { credentials: "same-origin" }).then(function (res) {
             if (!res.ok) location.replace("/sign-in");
           }).catch(function () { location.replace("/sign-in"); });

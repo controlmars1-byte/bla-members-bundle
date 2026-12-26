@@ -100,6 +100,7 @@
     // The admin is never ranked, and a member needs at least one hit to be listed. AI Tiffany is always there.
     const listed = (row) => row && (row.id === "tiffany_ai" || row.hits === undefined || (!row.staff && Number(row.hits) > 0));
     const liveRows = (Array.isArray(live) ? live : []).filter(listed).map((row, idx) => ({
+      guest: row.guest === true,
       name: row.displayName || row.name || "Member",
       level: Math.max(1, Math.min(10, Number(row.level) || 1)),
       coins: Number(row.coins != null ? row.coins : row.balance != null ? row.balance : row.amount || 0),
@@ -115,7 +116,7 @@
       c1: "#34d399",
       c2: "#065f46",
       demo: false,
-      id: row.id || row.displayName,
+      id: row.guest === true ? null : row.id || row.displayName,
     }));
     const seen = new Set(liveRows.map((row) => String(row.name).toLowerCase()));
     // Made-up preview names are gone once the real board has loaded (owner, 25 Dec 2026: start fresh).
@@ -131,10 +132,10 @@
   }
   const safeText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // A member's name opens their stat card.
-  const nameLink=row=>row.demo||!row.id||row.id==='tiffany_ai'||!/^ck:/.test(row.id)?safeText(row.name):`<a class="lb-name" href="/profile?member=${encodeURIComponent(row.id)}">${safeText(row.name)}</a>`;
+  const nameLink=row=>row.guest||row.demo||!row.id||row.id==='tiffany_ai'||!/^ck:/.test(row.id)?safeText(row.name):`<a class="lb-name" href="/profile?member=${encodeURIComponent(row.id)}">${safeText(row.name)}</a>`;
 // Ladder board: Copy, Swap and a bell. Pro Bettor board: Copy and a bell. member-copy.js decides which are usable.
   const copyButton=(row,kind)=>{
-    if(row.demo||!row.id||!document.querySelector('[data-copy-status]'))return '';
+    if(row.guest||row.demo||!row.id||!document.querySelector('[data-copy-status]'))return '';
     const id=safeText(row.id),name=safeText(row.name);
     return ` <span class="lb-actions" role="group" aria-label="Actions for ${name}"><button type="button" class="lb-act" disabled data-ck-copy="${id}" data-act="copy">Copy</button>${kind==='pro'?'':`<button type="button" class="lb-act is-swap" disabled data-ck-copy="${id}" data-act="swap">Swap</button>`}<button type="button" class="lb-act is-bell" disabled data-ck-watch="${id}" data-name="${name}" aria-pressed="false" aria-label="Notify me about ${name}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 2.5a6 6 0 0 0-6 6c0 6-2.6 7.6-2.6 7.6h17.2S18 14.5 18 8.5a6 6 0 0 0-6-6zM9.8 19.2a2.3 2.3 0 0 0 4.4 0z"/></svg></button></span>`;
   };
@@ -143,8 +144,8 @@
     return `<tr class="${rank === 1 ? "bg-gradient-to-r from-amber-400/[0.09] to-transparent " : ""}hover:bg-white/[0.03] transition" data-demo-row="${row.demo ? "rocket" : "live"}">
       <td class="py-3 px-3 sm:px-6 font-black ${rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${medal(rank)}</td>
       <td class="py-3 px-3 sm:px-6"><div class="flex items-center gap-2 sm:gap-3">${avatar(row)}<span class="font-bold text-white">${nameLink(row)}</span>${copyButton(row)}</div></td>
-      <td class="py-3 px-3 sm:px-6 text-slate-200 font-semibold">Level ${row.level} — ${tier}${completionBadge(row)}${row.ladderRuns ? ` · ${row.ladderStrike}% strike` : ""}</td>
-      <td class="py-3 px-3 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${wholeCoins(row.coins)}</td>
+      <td class="py-3 px-3 sm:px-6 text-slate-200 font-semibold">${row.guest ? "Settled results" : `Level ${row.level} — ${tier}${completionBadge(row)}`}${row.ladderRuns ? ` · ${row.ladderStrike}% strike` : ""}</td>
+      <td class="py-3 px-3 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${row.guest ? "—" : wholeCoins(row.coins)}</td>
     </tr>`;
   }
   function proRowHtml(row, rank) {
@@ -153,7 +154,7 @@
       <td class="py-3 px-4 sm:px-6"><div class="flex items-center gap-3">${avatar(row)}<span class="font-bold text-white">${nameLink(row)}</span>${copyButton(row,"pro")}</div></td>
       <td class="py-3 px-4 sm:px-6 font-bold text-white tabular-nums">${Number(row.units || 0).toFixed(1)} U</td>
       <td class="py-3 px-4 sm:px-6 font-semibold text-amber-300 tabular-nums">${row.strike == null ? "—" : row.strike + "%"}</td>
-      <td class="py-3 px-4 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${wholeCoins(row.coins)}</td>
+      <td class="py-3 px-4 sm:px-6 font-black text-emerald-400 text-right tabular-nums">${row.guest ? "—" : wholeCoins(row.coins)}</td>
     </tr>`;
   }
 
@@ -177,7 +178,7 @@
       if (!row) return `${line}<tr class="is-open"><td>${fullRank(rank)}</td><td>Open spot</td>${`<td>${dash}</td>`.repeat(cols - 2)}</tr>`;
       const middle = kind === "pro"
         ? `<td>${row.strike == null ? dash : row.strike + "% hit rate"}</td><td>${row.weekStreak ? `${row.weekStreak} week${row.weekStreak === 1 ? "" : "s"} up` : dash}</td><td>${Number(row.units || 0).toFixed(1)} U</td>`
-        : `<td>${row.ladderRuns ? `${row.ladderStrike}% strike <small>(${row.ladderWins} of ${row.ladderRuns})</small>` : dash}</td><td>Level ${row.level}${completionBadge(row)}</td>`;
+        : `<td>${row.ladderRuns ? `${row.ladderStrike}% strike <small>(${row.ladderWins} of ${row.ladderRuns})</small>` : dash}</td><td>${row.guest ? "Settled results" : `Level ${row.level}${completionBadge(row)}`}</td>`;
       return `${line}<tr data-demo-row="live"${rank === 1 ? ' class="is-first"' : ""}><td>${fullRank(rank)}</td><td><div class="flex items-center gap-2">${avatar(row)}<span class="font-bold">${nameLink(row)}</span>${copyButton(row,kind)}</div></td>${middle}</tr>`;
     }).join("");
   }

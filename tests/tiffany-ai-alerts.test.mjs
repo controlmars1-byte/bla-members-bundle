@@ -68,10 +68,13 @@ test("alert helpers post a published pending pick; Unit Value stays empty", () =
   assert.equal(ckTiffanyAlertMessage(sample, { pick: "Example" }), "Tiffany AI posted 2 bets waiting: Ladder Challenge + Unit Value Pro");
 });
 
-test("GET /api/tiffany-ai/alerts returns cache-busted live Tiffany JSON", async () => {
+test("GET /api/tiffany-ai/alerts needs sign-in and returns cache-busted live Tiffany JSON", async () => {
   const s = await startServer();
   try {
-    const res = await fetch(s.origin + "/api/tiffany-ai/alerts");
+    assert.equal((await fetch(s.origin + "/api/tiffany-ai/alerts")).status, 401);
+    const made = await fetch(s.origin + "/api/auth/signup", { method: "POST", headers: { origin: s.origin, "content-type": "application/json" }, body: JSON.stringify({ email: "alerts@example.com", displayName: "Alerts", password: "correct-horse" }) });
+    const headers = { cookie: made.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") };
+    const res = await fetch(s.origin + "/api/tiffany-ai/alerts", { headers });
     assert.equal(res.status, 200);
     assert.match(String(res.headers.get("cache-control") || ""), /no-store/);
     assert.match(String(res.headers.get("content-type") || ""), /application\/json/);
@@ -84,7 +87,7 @@ test("GET /api/tiffany-ai/alerts returns cache-busted live Tiffany JSON", async 
     assert.equal(json.unitValuePro, null);
     assert.equal(json.activeCount, 0);
     assert.match(json.message, /No Tiffany AI bets are waiting/);
-    const again = await (await fetch(s.origin + "/api/tiffany-ai/alerts")).json();
+    const again = await (await fetch(s.origin + "/api/tiffany-ai/alerts", { headers })).json();
     assert.equal(again.alertId, json.alertId);
     assert.equal(again.updatedAt, json.updatedAt);
   } finally {

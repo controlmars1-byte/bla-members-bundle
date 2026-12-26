@@ -48,10 +48,15 @@ async function startServer(extra = {}) {
   return { origin, cookieOf, stop };
 }
 
-test("guests get the locked card, not the bet pages", async () => {
+test("guests can look at the Leaderboard and Ladder; Bot stays locked", async () => {
   const s = await startServer();
   try {
-    for (const path of ["/bot", "/leaderboard", "/challenge-center"]) {
+    for (const [path, script] of [["/leaderboard", /leaderboard\.js/], ["/challenge-center", /challenge-ladder\.js/]]) {
+      const html = await (await fetch(s.origin + path)).text();
+      assert.doesNotMatch(html, /data-testid="members-only"/, path);
+      assert.match(html, script, path);
+    }
+    for (const path of ["/bot"]) {
       const r = await fetch(s.origin + path);
       const html = await r.text();
       assert.equal(r.status, 200, path);
@@ -63,23 +68,24 @@ test("guests get the locked card, not the bet pages", async () => {
   } finally { await s.stop(); }
 });
 
-test("guest API responses carry no Tiffany AI bets", async () => {
+test("guest API responses carry finished Ladder results only, never an open Tiffany AI bet", async () => {
   const s = await startServer();
   try {
     const hub = await (await fetch(s.origin + "/api/bot-hub")).json();
     assert.equal(hub.locked, true);
-    for (const k of ["pendingPicks", "resultedBets", "betHistory", "days", "lastThreeProps"]) {
-      assert.deepEqual(hub.tiffany[k], [], k);
+    for (const k of ["pendingPicks", "lastThreeProps", "tiffanyAiPicks"]) assert.deepEqual(hub.tiffany[k], [], k);
+    for (const k of ["resultedBets", "betHistory", "days"]) for (const row of hub.tiffany[k]) {
+      assert.deepEqual(Object.keys(row).sort(), ["date", "day", "game", "legs", "outcome", "result"], k);
+      assert.match(row.result, /^(HIT|MISS)$/, k);
+      for (const leg of row.legs) assert.deepEqual(Object.keys(leg).sort(), ["game", "line", "market", "player"]);
     }
+    assert.doesNotMatch(JSON.stringify(hub), /"(stake|odds|balance|units|bookmaker|level|rolloverBalance)[A-Za-z]*":|PENDING/);
     assert.equal(hub.tiffany.pendingBet, null);
     assert.equal(hub.tiffany.twoLegParlay, null);
     const off = await (await fetch(s.origin + "/api/ladder/official")).json();
     assert.equal(off.locked, true);
     assert.deepEqual(off.pendingPicks, []);
-    assert.deepEqual(off.betHistory, []);
-    const card = await (await fetch(s.origin + "/api/public/follow-card?id=tiffany_ai")).json();
-    assert.equal(card.locked, true);
-    assert.deepEqual(card.pendingPicks, []);
-    assert.deepEqual(card.resultedBets, []);
+    assert.deepEqual(off, hub.tiffany, "both guest views are the same allowlisted projection");
+    assert.equal((await fetch(s.origin + "/api/public/follow-card?id=tiffany_ai")).status, 401);
   } finally { await s.stop(); }
 });

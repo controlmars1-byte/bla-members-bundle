@@ -211,6 +211,14 @@ test('player-card presentation is CSS-only except independently approved score a
     assert.equal(approvedBoard.split(next).length, 2, 'hoodie portraits: ' + next.slice(0, 60));
     approvedBoard = approvedBoard.replace(next, () => prior);
   }
+  // Guest view: signed-out visitors cannot open member-only card actions or ask for the member-only week boxes
+  for (const [next, prior] of [
+    ["    if (guestVisitor() || Date.now() - weekResultsAt < 60000) return;\n", "    if (Date.now() - weekResultsAt < 60000) return;\n"],
+    ["    if (guestVisitor() && ['view-details','select-row','open-mobile-breakdown','toggle-list','star','pick-log','pick-chart-line','pick-court-zone','toggle-zones-table','toggle-dock'].includes(act)) {\n      ev.preventDefault();\n      return;\n    }\n", ""],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'guest actions: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Results: six last-7-days boxes replace My Progress on Top Prop Results only (owner request, 26 Dec 2026)
   for (const [next, prior] of [
     ["    scorecardWeek: null,\n", ""],
