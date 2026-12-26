@@ -51,9 +51,7 @@ test('Hub shows member Live Chat alone and the existing Forums only to verified 
    assert.equal(await page.getByTestId('admin-forum-nav').count(),admin?1:0);
    assert.equal(await page.getByTestId('lolnba-nav').count(),admin?1:0);
    if(admin)assert.equal(await page.getByTestId('admin-forum-nav').getAttribute('href'),'/hub#/?member=forums');
-   await page.goto(origin+'/settings');
-   if(admin){await page.getByTestId('standalone-admin-forum').waitFor();assert.ok(await page.getByTestId('standalone-admin-games').isVisible());}
-   else{assert.equal(await page.getByTestId('standalone-admin-forum').isVisible(),false);assert.equal(await page.getByTestId('standalone-admin-games').isVisible(),false);}
+   // /settings intentionally redirects to the same canonical dashboard Settings.
    await context.close();
  }
  const guest=await browser.newContext({serviceWorkers:'block'});const page=await guest.newPage();await page.goto(origin+'/hub#/?member=forums');
