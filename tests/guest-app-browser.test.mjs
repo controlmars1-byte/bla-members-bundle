@@ -44,6 +44,13 @@ test('guest pages show stats and finished results only; the member app keeps eve
   const signup = await fetch(origin + '/api/auth/signup', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ email: 'm@example.com', displayName: 'Member', password: 'correct-horse' }) });
   assert.equal(signup.status, 201);
   const cookies = signup.headers.getSetCookie().map(c => { const [name, ...v] = c.split(';')[0].split('='); return { name, value: v.join('='), url: origin }; });
+  // Complete the ordinary one-time setup for this disposable test identity before
+  // checking the signed-in board. Never hide or bypass the real welcome overlay.
+  const cookieHeader=signup.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');
+  const setup=await fetch(origin+'/api/account/welcome-setup',{method:'POST',headers:{origin,cookie:cookieHeader,'content-type':'application/json'},body:JSON.stringify({username:'GuestQA',coins:500,pct:2,aiPrompt:'Synthetic guest access regression test prompt only.'})});
+  assert.equal(setup.status,200,await setup.clone().text());
+  const setupStatus=await fetch(origin+'/api/account/welcome-setup',{headers:{cookie:cookieHeader}});
+  assert.equal((await setupStatus.json()).done,true);
   const browser = await chromium.launch(); t.after(() => browser.close().catch(() => {}));
 
   // The member app itself still needs sign-in, and Bot stays members-only.
