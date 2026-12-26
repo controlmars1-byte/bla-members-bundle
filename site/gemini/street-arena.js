@@ -90,6 +90,8 @@
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
   const el = (name, attrs) => { const n = document.createElementNS(NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+  let own = 0; // the member's level on the ladder they are looking at, 0 when they are in none
+  const seatOf = (state) => own || state.done;
   let stage, svg, ball, scroller, treasure, shown = null;
   function build(shell) {
     scroller = document.createElement("div"); scroller.className = "sa-scroll"; scroller.tabIndex = 0;
@@ -140,7 +142,7 @@
   // On a phone the arena is wider than the screen, so keep the ball's court in view.
   function follow(smooth) {
     if (!scroller || !shown) return;
-    const x = (centre(Math.max(1, shown.done || shown.level || 1))[0] - VIEW[0]) / VIEW[2];
+    const x = (centre(Math.max(1, seatOf(shown) || shown.level || 1))[0] - VIEW[0]) / VIEW[2];
     let left = x * stage.offsetWidth - scroller.clientWidth / 2;
     // Low levels sit far left: slide over as far as the ball allows, so the balance is in view too.
     if (treasure && !treasure.hidden) left = Math.max(left, Math.min(0.84 * stage.offsetWidth - scroller.clientWidth, x * stage.offsetWidth - 48));
@@ -149,7 +151,7 @@
   function paintProps(state) {
     stage.querySelectorAll(".sa-prop").forEach((n) => n.remove());
     for (const [level, prop] of Object.entries(state.props)) {
-      const { lines, size, slope, rows } = wordLayout(Number(level), state.done, prop);
+      const { lines, size, slope, rows } = wordLayout(Number(level), seatOf(state), prop);
       lines.forEach((text, i) => {
         const word = document.createElement("span"); word.className = "sa-prop"; word.dataset.prop = level; word.textContent = text;
         place(word, rows[i]); word.style.fontSize = (size / VIEW[2] * 100).toFixed(3) + "cqw";
@@ -176,15 +178,26 @@
       const tag = stage.querySelector(`[data-tag="${level}"]`); tag.dataset.state = kind; tag.textContent = courtLabel(level, state);
     }
     stage.setAttribute("aria-label", "Street court with ten levels. " + summary(state) + Object.entries(state.props).map(([level, p]) => ` Level ${level}: ${p.full}.`).join(""));
-    // The ball rests only on a court that has really been won.
-    ball.hidden = state.done < 1;
-    if (state.done) {
-      ball.classList.toggle("sa-travel", !!moved);
-      place(ball, centre(state.done));
+    sitBall(state, !!moved);
+  }
+  // The ball waits on the member's own level in the ladder they are looking at. In no ladder, it rests on the last court that has really been won.
+  function sitBall(state, moved) {
+    const seat = seatOf(state);
+    ball.hidden = seat < 1;
+    if (seat) {
+      ball.dataset.court = seat;
+      ball.classList.toggle("sa-travel", moved);
+      place(ball, centre(seat));
       if (moved) setTimeout(() => ball.classList.remove("sa-travel"), 1100);
     }
-    follow(!!moved);
+    follow(moved);
   }
-  root.CKStreetArena = Object.assign(api, { render, isActive: () => active });
+  function seat(level) {
+    const next = Math.max(0, Math.min(10, Math.floor(Number(level)) || 0));
+    if (next === own) return;
+    own = next;
+    if (shown && stage) { paintProps(shown); sitBall(shown, !ball.hidden); }
+  }
+  root.CKStreetArena = Object.assign(api, { render, seat, isActive: () => active });
   root.addEventListener("resize", () => follow(false));
 })(typeof window !== "undefined" ? window : globalThis);

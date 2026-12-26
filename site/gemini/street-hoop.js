@@ -1,6 +1,6 @@
 /* Slingshot basketball on the street arena (owner, 27 Dec 2026). Hold the ball, pull back, let go.
    Just for fun: it never touches coins, picks, levels or results, and nothing is saved.
-   Every shot is decided only by the pull. There is no dice roll: the rim is simply small.
+   Every shot is decided only by the pull and the level the ball is on. There is no dice roll: Level 1 is very hard and it gets easier up to Level 10.
    All distances are in hundredths of the picture's width, so a shot plays the same on every screen. */
 (function (root) {
   const TALL = 100 * 530 / 968, G = 90, POWER = 8.5, MAX = 14, SMALL = 0.42;
@@ -9,15 +9,18 @@
     const n = Math.hypot(x, y), k = n > MAX ? MAX / n : 1;
     return [x * k, y * k];
   }
+  // The higher the member's level, the more a near miss is steered towards the rim: none at Level 1, most of the way at Level 10.
+  const help = (level) => 0.92 * ((Math.max(1, Math.min(10, Number(level) || 1)) - 1) / 9) ** 0.8;
   // Where a shot from (x, y) goes when the ball was pulled by [px, py].
-  function shot(x, y, [px, py]) {
-    const vx = -px * POWER, up = py * POWER, high = y - Math.max(0, up) ** 2 / (2 * G);
+  function shot(x, y, [px, py], level = 1) {
+    let vx = -px * POWER; const up = py * POWER, high = y - Math.max(0, up) ** 2 / (2 * G);
     if (up <= 0 || high > RIM.y - 1.2) return { vx, up, call: "miss", land: null, reach: Math.max(0.5, 1.6 * Math.max(0, up) / G) };
-    const land = (up + Math.sqrt(up * up - 2 * G * (y - RIM.y))) / G, off = x + vx * land - RIM.x;
+    const land = (up + Math.sqrt(up * up - 2 * G * (y - RIM.y))) / G, wide = x + vx * land - RIM.x, off = wide * (1 - help(level));
+    vx += (off - wide) / land;
     return { vx, up, off, land, reach: land, call: Math.abs(off) <= RIM.open ? "in" : Math.abs(off) <= RIM.half + RIM.ball ? "rim" : "miss" };
   }
   const at = (x, y, s, t) => [x + s.vx * t, y - s.up * t + G * t * t / 2];
-  const api = { RIM, MAX, POWER, G, clampPull, shot, at };
+  const api = { help, RIM, MAX, POWER, G, clampPull, shot, at };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
   function attach(stage, ball) {
@@ -29,6 +32,7 @@
     const toss = ball.querySelector(".sa-toss"), hint = document.createElement("i");
     hint.className = "sa-hint"; hint.textContent = "Hold, pull back, let go"; ball.append(hint);
     let held = null, busy = false, pull = [0, 0], home = [0, 0], timer = 0;
+    const level = () => Number(ball.dataset.court) || 1;
     const unit = () => stage.offsetWidth / 100;
     const show = (x, y, size) => { toss.style.transform = `translate(${((x - home[0]) * unit()).toFixed(2)}px,${((y - home[1]) * unit()).toFixed(2)}px) scale(${size.toFixed(3)})`; };
     const say = (text, kind) => { call.textContent = text; call.dataset.kind = kind; call.classList.remove("is-on"); void call.offsetWidth; call.classList.add("is-on"); };
@@ -36,7 +40,7 @@
       const [x, y] = [home[0] + pull[0], home[1] + pull[1]];
       show(x, y, 1);
       if (Math.hypot(...pull) < 1.5) { sling.replaceChildren(); return; }
-      const s = shot(x, y, pull), out = [];
+      const s = shot(x, y, pull, level()), out = [];
       for (const side of [-3.4, 3.4]) {
         const l = document.createElementNS(NS, "line"); l.setAttribute("x1", home[0] + side); l.setAttribute("y1", home[1] - 1); l.setAttribute("x2", x + side * 0.7); l.setAttribute("y2", y); out.push(l);
       }
@@ -48,7 +52,7 @@
       busy = false; clearTimeout(timer); sling.replaceChildren(); toss.style.transform = ""; ball.classList.remove("is-held", "is-flying", "in-net");
     }
     function fly() {
-      const x0 = home[0] + pull[0], y0 = home[1] + pull[1], s = shot(x0, y0, pull), begin = performance.now();
+      const x0 = home[0] + pull[0], y0 = home[1] + pull[1], s = shot(x0, y0, pull, level()), begin = performance.now();
       busy = true; sling.replaceChildren(); ball.classList.remove("is-held"); ball.classList.add("is-flying");
       let turned = null; // what happens after the ball reaches the rim
       const step = (now) => {

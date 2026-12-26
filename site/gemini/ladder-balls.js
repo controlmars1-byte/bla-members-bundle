@@ -26,9 +26,16 @@
   if (typeof document === "undefined") return;
 
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let list = [], open = null;
+  let list = [], open = null, looking = null;
+  // The court's basketball waits on the member's own level in the ladder they tapped last, or their first ladder.
+  function seatBall() {
+    if (open) looking = open;
+    const at = list.find((e) => e.id === looking) || list[0];
+    root.CKStreetArena?.seat?.(at && at.level);
+  }
   function paint(host) {
     const chosen = list.find((e) => e.id === open);
+    seatBall();
     host.innerHTML = list.length
       ? `<div class="lb-row" role="group" aria-label="Your Ladder Challenges">${list.map((e, i) => `<button type="button" class="lb-ball" data-ball="${esc(e.id)}" aria-expanded="${e.id === open}" aria-controls="lb-panel" aria-label="Ladder ${i + 1}: ${esc(e.name)}${e.level ? ", level " + e.level : ""}"><img src="/art/ladder/balls/${i + 1}.webp" alt="" width="224" height="223"></button>`).join("")}</div>
         <div id="lb-panel" class="lb-panel" aria-live="polite" ${chosen ? "" : "hidden"}>${chosen ? `<strong>${esc(chosen.name)}${chosen.level ? ` · Level ${chosen.level}` : ""}</strong>${chosen.picks.map((p) => `<span>${esc(p)}</span>`).join("")}<small>${chosen.odds ? `Odds ${chosen.odds.toFixed(2)} · ` : ""}${esc(chosen.status)}</small>${chosen.coins ? `<small>${chosen.coins.toLocaleString("en-US", { maximumFractionDigits: 2 })} coins riding · ${chosen.canCashOut ? "You can cash out now" : `Cash out opens after ${chosen.after} hits (${chosen.wins} so far)`}</small>` : ""}${chosen.canCashOut ? `<button type="button" class="lb-cash" data-cash-out>Cash out ${chosen.coins.toLocaleString("en-US", { maximumFractionDigits: 2 })} coins</button>` : ""}<span role="status" data-cash-note></span>` : ""}</div>`
