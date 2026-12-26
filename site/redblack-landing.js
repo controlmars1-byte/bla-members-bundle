@@ -23,14 +23,26 @@
       var name = esc(row.displayName || "Member");
       var level = Number(row.level) || 1;
       var tier = esc(row.tier || ("Level " + level));
+      var id = row.id || row.displayName || "";
+      var payload = esc(JSON.stringify({
+        id: row.id || null,
+        displayName: row.displayName || "Member",
+        rank: index + 1,
+        level: level,
+        tier: row.tier || "",
+        coins: row.coins,
+        units: row.units,
+        strike: row.strike
+      }));
       return (
-        "<li>" +
+        '<li class="ck-scout-row" data-scout-id="' + esc(id) + '" data-scout-row="' + payload + '" tabindex="0" role="button" aria-label="Open scout card for ' + name + '">' +
           '<span class="ck-live-rank">' + (index + 1) + "</span>" +
           "<div><strong>" + name + "</strong><div class=\"ck-live-meta\">Level " + level + " · " + tier + "</div></div>" +
           '<span class="ck-live-meta">' + esc(coinsLabel(row)) + "</span>" +
         "</li>"
       );
     }).join("");
+    if (window.CKScoutCard) window.CKScoutCard.bindRoot(list);
   }
 
   fetch("/api/public/leaderboards", { credentials: "same-origin" })

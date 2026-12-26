@@ -18,24 +18,23 @@ const boardHtml = readFileSync(join(ROOT, "site/leaderboard.html"), "utf8");
 const boardJs = readFileSync(join(ROOT, "site/gemini/leaderboard.js"), "utf8");
 const scoutJs = readFileSync(join(ROOT, "site/gemini/player-scout-card.js"), "utf8");
 const scoutCss = readFileSync(join(ROOT, "site/gemini/player-scout-card.css"), "utf8");
+const previewJs = readFileSync(join(ROOT, "site/gemini/ck-leaderboard-preview.js"), "utf8");
 
 const SAMPLE_PLAYERS = ["DunkMaster_99", "CurryCooks", "BallerPro_23", "CourtGeneral", "HoopsKing_06"];
 
-test("landing sample leaderboard rows open a scout card and keep the original Top 5 copy", () => {
-  assert.match(landing, /Sample leaderboard — Top 5/);
-  assert.match(landing, /Illustrative players and results/);
+test("landing Top 5 leaderboard rows open a scout card and keep the current board copy", () => {
+  assert.match(landing, /Top 5 Leaderboards/);
+  assert.match(landing, /Demo \/ Preview Leaderboard Entries/);
   assert.match(landing, /\/gemini\/player-scout-card\.css/);
   assert.match(landing, /\/gemini\/player-scout-card\.js/);
-  for (const name of SAMPLE_PLAYERS) {
-    assert.match(landing, new RegExp(`data-scout-player="${name}"`));
-    assert.match(landing, new RegExp(`aria-label="Open scout card for ${name}"`));
-    assert.match(landing, new RegExp(name));
-  }
-  assert.match(landing, /Level 9 — MVP/);
-  assert.match(landing, /12W Streak/);
-  assert.match(landing, /5,740/);
-  assert.match(landing, /ck-scout-row/);
   assert.match(landing, /Tap a player to open their scout card/);
+  assert.match(previewJs, /data-scout-player/);
+  assert.match(previewJs, /ck-scout-row/);
+  assert.match(previewJs, /CKScoutCard/);
+  for (const name of SAMPLE_PLAYERS) {
+    assert.match(previewJs, new RegExp(name));
+    assert.match(scoutJs, new RegExp(name));
+  }
   assert.match(scoutCss, /cursor:\s*pointer/);
   assert.match(scoutJs, /Sample Profile/);
   assert.match(scoutJs, /Follow Player/);
@@ -139,7 +138,7 @@ test("live scout cards use published history and never invent markets for empty 
   assert.equal(live.last5Picks[0].result, "HIT");
   assert.equal(live.last5Picks[1].result, "MISS");
   assert.ok(live.favoriteMarkets.includes("Rebounds") || live.favoriteMarkets.includes("3PM"));
-  assert.equal(live.stakeStyle, "Rocket Ladder · 2% flat");
+  assert.equal(live.stakeStyle, "Ladder Challenge · 2% flat");
   assert.equal(live.sample, false);
 });
 
@@ -147,9 +146,8 @@ test("live leaderboard rows open the same scout card from published member ids",
   assert.match(boardHtml, /\/gemini\/player-scout-card\.css/);
   assert.match(boardHtml, /\/gemini\/player-scout-card\.js/);
   assert.match(boardHtml, /Tap a player to open their scout card/);
-  assert.match(boardJs, /data-scout-id/);
-  assert.match(boardJs, /CKScoutCard/);
-  assert.match(boardJs, /\/api\/ladder\/follow/);
+  assert.match(previewJs, /data-scout-id/);
+  assert.match(previewJs, /CKScoutCard/);
   assert.match(scoutJs, /\/api\/public\/follow-card/);
   assert.match(scoutJs, /\/api\/ladder\/follow/);
 });
@@ -170,6 +168,7 @@ test("follow-card API exposes real ladder scout fields without fabricating histo
       SITE_ORIGIN: origin,
       DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
       SESSION_SECRET: randomBytes(36).toString("base64url"),
+      CK_SIGNUP_CHALLENGE: "off",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -185,7 +184,8 @@ test("follow-card API exposes real ladder scout fields without fabricating histo
     const landingRes = await fetch(origin + "/");
     const landingHtml = await landingRes.text();
     assert.equal(landingRes.status, 200);
-    assert.match(landingHtml, /data-scout-player="DunkMaster_99"/);
+    assert.match(landingHtml, /player-scout-card\.js/);
+    assert.match(readFileSync(join(ROOT, "site/landing.html"), "utf8"), /Top 5 Leaderboards/);
 
     const boardRes = await fetch(origin + "/leaderboard");
     assert.equal(boardRes.status, 200);
@@ -194,11 +194,12 @@ test("follow-card API exposes real ladder scout fields without fabricating histo
     const created = await fetch(origin + "/api/auth/signup", {
       method: "POST",
       headers: { origin, "content-type": "application/json" },
-      body: JSON.stringify({ email: "scout@example.com", displayName: "Scout Ace", password: "correct-horse", avatar: { kind: "preset", id: "crown" } }),
+      body: JSON.stringify({ email: "scout@example.com", username: "ScoutAce", displayName: "Scout Ace", password: "correct-horse", avatar: { kind: "preset", id: "crown" } }),
     });
-    assert.equal(created.status, 201);
+    assert.equal(created.status, 201, await created.clone().text());
     const user = await created.json();
-    const card = await (await fetch(origin + "/api/public/follow-card?id=" + encodeURIComponent(user.user.id))).json();
+    const cookie = created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+    const card = await (await fetch(origin + "/api/public/follow-card?id=" + encodeURIComponent(user.user.id), { headers: { cookie } })).json();
     assert.equal(card.displayName, "Scout Ace");
     assert.ok(Array.isArray(card.betHistory));
     assert.equal(card.betHistory.length, 0);

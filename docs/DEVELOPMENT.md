@@ -1,6 +1,13 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 26 Dec 2026 (Settings: Add to bankroll, Saved Setup, and AI Mode). Keep this file current: update it in the same PR as your change.
+Last updated: 26 Dec 2026 (Player Scout Card popup on landing and leaderboard). Keep this file current: update it in the same PR as your change.
+
+## Player Scout Card popup — 26 Dec 2026
+
+- Landing **Top 5 Leaderboards** rows and `/leaderboard` ranks are clickable. Each player opens a **Player Scout Card** with rank, ladder tier, win rate, W–L, ROI, net profit, last 5 HIT/MISS picks, favorite markets, betting style, risk tag, and a scout take.
+- Demo / preview names, including `DunkMaster_99`, `CurryCooks`, `BallerPro_23`, `CourtGeneral`, and `HoopsKing_06`, show a **Sample Profile** pill. Demo cards use only the published preview row plus the labeled sample notes; they do not call the follow API.
+- Live member cards load `GET /api/public/follow-card`. Limited history stays blank or marked limited — live cards do not invent ROI, markets, or last-5 results. Signed-in Follow uses the existing `/api/ladder/follow` API. Copy, Swap, and notify buttons stay independent of the scout card.
+- Shared UI lives in `site/gemini/player-scout-card.js` and `site/gemini/player-scout-card.css`. Close with the X button, backdrop click, or Escape.
 
 ## Settings: Add to bankroll, Saved Setup, and AI Mode — 26 Dec 2026
 

@@ -137,11 +137,32 @@
   const copyButton=(row,kind)=>{
     if(row.guest||row.demo||!row.id||!document.querySelector('[data-copy-status]'))return '';
     const id=safeText(row.id),name=safeText(row.name);
-    return ` <span class="lb-actions" role="group" aria-label="Actions for ${name}"><button type="button" class="lb-act" disabled data-ck-copy="${id}" data-act="copy">Copy</button>${kind==='pro'?'':`<button type="button" class="lb-act is-swap" disabled data-ck-copy="${id}" data-act="swap">Swap</button>`}<button type="button" class="lb-act is-bell" disabled data-ck-watch="${id}" data-name="${name}" aria-pressed="false" aria-label="Notify me about ${name}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 2.5a6 6 0 0 0-6 6c0 6-2.6 7.6-2.6 7.6h17.2S18 14.5 18 8.5a6 6 0 0 0-6-6zM9.8 19.2a2.3 2.3 0 0 0 4.4 0z"/></svg></button></span>`;
+    return ` <span class="lb-actions" role="group" aria-label="Actions for ${name}" data-scout-ignore><button type="button" class="lb-act" disabled data-ck-copy="${id}" data-act="copy" data-scout-ignore>Copy</button>${kind==='pro'?'':`<button type="button" class="lb-act is-swap" disabled data-ck-copy="${id}" data-act="swap" data-scout-ignore>Swap</button>`}<button type="button" class="lb-act is-bell" disabled data-ck-watch="${id}" data-name="${name}" data-scout-ignore aria-pressed="false" aria-label="Notify me about ${name}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 2.5a6 6 0 0 0-6 6c0 6-2.6 7.6-2.6 7.6h17.2S18 14.5 18 8.5a6 6 0 0 0-6-6zM9.8 19.2a2.3 2.3 0 0 0 4.4 0z"/></svg></button></span>`;
   };
+  function scoutAttrs(row, rank) {
+    const tier = TIERS[(Number(row.level) || 1) - 1] || "Rookie";
+    const payload = safeText(JSON.stringify({
+      id: row.id || null,
+      displayName: row.name,
+      name: row.name,
+      rank,
+      level: row.level,
+      tier,
+      coins: row.coins,
+      units: row.units,
+      strike: row.strike,
+      demo: !!row.demo,
+      guest: !!row.guest,
+    }));
+    const label = `Open scout card for ${safeText(row.name)}`;
+    if (row.demo || !row.id) {
+      return `data-scout-player="${safeText(row.name)}" data-scout-row="${payload}" tabindex="0" aria-label="${label}"`;
+    }
+    return `data-scout-id="${safeText(row.id)}" data-scout-row="${payload}" tabindex="0" aria-label="${label}"`;
+  }
   function rocketRowHtml(row, rank) {
     const tier = TIERS[(Number(row.level) || 1) - 1] || "Rookie";
-    return `<tr class="${rank === 1 ? "bg-gradient-to-r from-amber-400/[0.09] to-transparent " : ""}hover:bg-white/[0.03] transition" data-demo-row="${row.demo ? "rocket" : "live"}">
+    return `<tr class="ck-scout-row ${rank === 1 ? "bg-gradient-to-r from-amber-400/[0.09] to-transparent " : ""}hover:bg-white/[0.03] transition" data-demo-row="${row.demo ? "rocket" : "live"}" ${scoutAttrs(row, rank)}>
       <td class="py-3 px-3 sm:px-6 font-black ${rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${medal(rank)}</td>
       <td class="py-3 px-3 sm:px-6"><div class="flex items-center gap-2 sm:gap-3">${avatar(row)}<span class="font-bold text-white">${nameLink(row)}</span>${copyButton(row)}</div></td>
       <td class="py-3 px-3 sm:px-6 text-slate-200 font-semibold">${row.guest ? "Settled results" : `Level ${row.level} — ${tier}${completionBadge(row)}`}${row.ladderRuns ? ` · ${row.ladderStrike}% strike` : ""}</td>
@@ -149,7 +170,7 @@
     </tr>`;
   }
   function proRowHtml(row, rank) {
-    return `<tr class="${rank === 1 ? "bg-gradient-to-r from-amber-400/[0.09] to-transparent " : ""}hover:bg-white/[0.03] transition" data-demo-row="${row.demo ? "pro" : "live"}">
+    return `<tr class="ck-scout-row ${rank === 1 ? "bg-gradient-to-r from-amber-400/[0.09] to-transparent " : ""}hover:bg-white/[0.03] transition" data-demo-row="${row.demo ? "pro" : "live"}" ${scoutAttrs(row, rank)}>
       <td class="py-3 px-4 sm:px-6 font-black ${rank <= 3 ? "text-amber-300" : "text-emerald-400"}">${medal(rank)}</td>
       <td class="py-3 px-4 sm:px-6"><div class="flex items-center gap-3">${avatar(row)}<span class="font-bold text-white">${nameLink(row)}</span>${copyButton(row,"pro")}</div></td>
       <td class="py-3 px-4 sm:px-6 font-bold text-white tabular-nums">${Number(row.units || 0).toFixed(1)} U</td>
@@ -179,7 +200,7 @@
       const middle = kind === "pro"
         ? `<td>${row.strike == null ? dash : row.strike + "% hit rate"}</td><td>${row.weekStreak ? `${row.weekStreak} week${row.weekStreak === 1 ? "" : "s"} up` : dash}</td><td>${Number(row.units || 0).toFixed(1)} U</td>`
         : `<td>${row.ladderRuns ? `${row.ladderStrike}% strike <small>(${row.ladderWins} of ${row.ladderRuns})</small>` : dash}</td><td>${row.guest ? "Settled results" : `Level ${row.level}${completionBadge(row)}`}</td>`;
-      return `${line}<tr data-demo-row="live"${rank === 1 ? ' class="is-first"' : ""}><td>${fullRank(rank)}</td><td><div class="flex items-center gap-2">${avatar(row)}<span class="font-bold">${nameLink(row)}</span>${copyButton(row,kind)}</div></td>${middle}</tr>`;
+      return `${line}<tr class="ck-scout-row${rank === 1 ? " is-first" : ""}" data-demo-row="live" ${scoutAttrs(row, rank)}><td>${fullRank(rank)}</td><td><div class="flex items-center gap-2">${avatar(row)}<span class="font-bold">${nameLink(row)}</span>${copyButton(row,kind)}</div></td>${middle}</tr>`;
     }).join("");
   }
 
@@ -197,6 +218,7 @@
     if(document.querySelector('[data-copy-status]'))document.dispatchEvent(new Event('ck:copy-rows'));
     const demoLeft = rocketView.some((row) => row.demo) || proView.some((row) => row.demo);
     document.querySelectorAll("[data-lb-demo-badge]").forEach((el) => { el.hidden = !demoLeft; });
+    if (global.CKScoutCard) global.CKScoutCard.bindRoot(document);
   }
 
   function bindTabs(root) {

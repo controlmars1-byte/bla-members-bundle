@@ -31,7 +31,7 @@
       singlesPct: 78,
       parlaysPct: 22,
       oddsRange: "$1.55–$1.85",
-      stakeStyle: "Rocket Ladder · 2% flat",
+      stakeStyle: "Ladder Challenge · 2% flat",
       riskTag: "High-Confidence Alts",
       scoutTake: "Follow when he posts alt rebounds in the $1.55–$1.80 band; skip the rare longer-priced parlay.",
     },
@@ -65,7 +65,7 @@
       singlesPct: 64,
       parlaysPct: 36,
       oddsRange: "$1.57–$1.82",
-      stakeStyle: "Rocket Ladder · 2% flat",
+      stakeStyle: "Ladder Challenge · 2% flat",
       riskTag: "SGP Specialist",
       scoutTake: "Best followed on made-threes singles; his two-leg 3PM stacks hit less often than the straight props.",
     },
@@ -99,7 +99,7 @@
       singlesPct: 70,
       parlaysPct: 30,
       oddsRange: "$1.55–$1.78",
-      stakeStyle: "Rocket Ladder · 1% flat",
+      stakeStyle: "Ladder Challenge · 1% flat",
       riskTag: "Steady Grinder",
       scoutTake: "Follow the Points + Assists singles around $1.55–$1.70; he sizes small and rarely chases plus-money.",
     },
@@ -167,11 +167,47 @@
       singlesPct: 48,
       parlaysPct: 52,
       oddsRange: "$1.60–$1.85",
-      stakeStyle: "Rocket Ladder · 1% flat",
+      stakeStyle: "Ladder Challenge · 1% flat",
       riskTag: "SGP Specialist",
       scoutTake: "Higher-variance mixer of singles and two-leg parlays. Follow only when the combined price stays near $1.60–$1.80.",
     },
   };
+
+  const TIERS = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
+  const SCOUT_IGNORE = ".lb-follow, .lb-act, .lb-actions, [data-scout-ignore], [data-ck-copy], [data-ck-watch]";
+
+  function buildDemoScout(name, row) {
+    const level = Math.max(1, Math.min(10, Number(row && row.level) || 1));
+    const rank = row && row.rank ? Number(row.rank) : null;
+    return {
+      sample: true,
+      id: name,
+      displayName: name,
+      initials: String(name || "P").slice(0, 2).toUpperCase(),
+      avatarTone: "emerald",
+      rank,
+      rankLabel: rank ? "#" + rank : "—",
+      level,
+      tier: (row && row.tier) || TIERS[level - 1] || "Rookie",
+      winRate: row && row.strike != null ? Number(row.strike) : null,
+      record: "—",
+      roi: null,
+      netProfitCoins: row && row.coins != null ? Number(row.coins) : null,
+      netProfitUnits: row && row.units != null ? Number(row.units) : null,
+      streak: "—",
+      last5: [],
+      last5Picks: [],
+      favoriteMarkets: [],
+      topMarket: null,
+      topMarketHitRate: null,
+      singlesPct: null,
+      parlaysPct: null,
+      oddsRange: null,
+      stakeStyle: null,
+      riskTag: "Demo Preview",
+      scoutTake: "This is a demo leaderboard entry. Sign in and open the live Leaderboard to scout real climbers from their published results.",
+    };
+  }
 
   const AVATAR_TONES = {
     gold: "linear-gradient(135deg, #fcd34d, #d97706)",
@@ -337,7 +373,7 @@
 
   function stakeStyleOf(card) {
     const pct = num(card.stakePct);
-    if (pct === 1 || pct === 2) return "Rocket Ladder · " + pct + "% flat";
+    if (pct === 1 || pct === 2) return "Ladder Challenge · " + pct + "% flat";
     return null;
   }
 
@@ -689,9 +725,12 @@
     if (state.lastFocus && typeof state.lastFocus.focus === "function") state.lastFocus.focus();
   }
 
-  async function openSample(id) {
-    const scout = SAMPLE_SCOUTS[id];
-    if (!scout) return;
+  async function openSample(id, row) {
+    const scout = { ...(SAMPLE_SCOUTS[id] || buildDemoScout(id, row || {})) };
+    if (row && row.rank && scout.sample) {
+      scout.rank = Number(row.rank) || scout.rank;
+      scout.rankLabel = scout.rank ? "#" + scout.rank : scout.rankLabel;
+    }
     await refreshSession();
     openModal(scout, "sample");
   }
@@ -703,6 +742,7 @@
     try {
       const res = await fetch("/api/public/follow-card?id=" + encodeURIComponent(id), { credentials: "same-origin" });
       card = res.ok ? await res.json() : null;
+      if (res.status === 401) card = null;
     } catch (e) {
       card = null;
     }
@@ -733,15 +773,18 @@
     return event.target.closest("[data-scout-player], [data-scout-id]");
   }
 
+  function rowPayload(el) {
+    try { return el && el.dataset.scoutRow ? JSON.parse(el.dataset.scoutRow) : {}; } catch (e) { return {}; }
+  }
+
   function activate(el) {
     if (!el) return;
+    const row = rowPayload(el);
     if (el.dataset.scoutPlayer) {
-      openSample(el.dataset.scoutPlayer);
+      openSample(el.dataset.scoutPlayer, row);
       return;
     }
     if (el.dataset.scoutId) {
-      let row = {};
-      try { row = el.dataset.scoutRow ? JSON.parse(el.dataset.scoutRow) : {}; } catch (e) { row = {}; }
       openLive(el.dataset.scoutId, row);
     }
   }
@@ -759,12 +802,13 @@
         if (!el.getAttribute("role")) el.setAttribute("role", "button");
       }
       el.addEventListener("click", (event) => {
-        if (event.target.closest(".lb-follow, [data-scout-ignore]")) return;
+        if (event.target.closest(SCOUT_IGNORE)) return;
+        if (event.target.closest("a.lb-name")) event.preventDefault();
         activate(el.closest("[data-scout-player], [data-scout-id]") || el);
       });
       el.addEventListener("keydown", (event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
-        if (event.target.closest(".lb-follow, [data-scout-ignore]")) return;
+        if (event.target.closest(SCOUT_IGNORE)) return;
         event.preventDefault();
         activate(el);
       });
