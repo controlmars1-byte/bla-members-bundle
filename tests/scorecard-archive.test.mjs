@@ -2,18 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { splitByMinutesRule } from '../site/court-kings/minutes-rule.mjs';
 import { renderDatePicker } from '../site/court-kings/scorecard.js';
-import { getGradedScorecardFromKv, SCORECARD_FRESH_START } from '../site/court-kings/scorecard-server.mjs';
+import { getGradedScorecardFromKv, getWeekResults, SCORECARD_FRESH_START } from '../site/court-kings/scorecard-server.mjs';
 const mem = seed => { const m = new Map(Object.entries(seed)); return { get: async k => m.get(k) ?? null, set: async (k, v) => { m.set(k, v); }, m }; };
 const doc = d => ({ slateDate: d, updatedAt: null, entries: [], missingSnapshotGames: [] });
 const fetchImpl = async () => ({ ok: true, json: async () => ({ events: [] }) });
-test('every saved day is listed again, whether the index kept it as a date or as archived', async () => {
-  const kv = mem({ 'court-kings/scorecard/v1/index': { dates: ['2026-12-25'], archived: ['2026-12-16', '2026-12-22', '2026-12-23'] }, 'court-kings/scorecard/v1/2026-12-23': doc('2026-12-23') });
-  const nowMs = Date.parse('2026-12-25T15:00:00Z');
+test('results are listed from 25 Dec; earlier days are kept in storage but not listed or counted', async () => {
+  const kv = mem({ 'court-kings/scorecard/v1/index': { dates: ['2026-12-23', '2026-12-25', '2026-12-26'], archived: ['2026-12-21', '2026-12-22'] }, 'court-kings/scorecard/v1/2026-12-23': doc('2026-12-23') });
+  const nowMs = Date.parse('2026-12-26T15:00:00Z');
   const r = await getGradedScorecardFromKv({ kv, nowMs, fetchImpl });
-  assert.equal(SCORECARD_FRESH_START, '2026-12-17');
-  assert.deepEqual(r.availableDates, ['2026-12-25', '2026-12-23', '2026-12-22']);
-  assert.deepEqual(r.archivedDates, ['2026-12-16']);
-  assert.equal((await getGradedScorecardFromKv({ kv, nowMs, fetchImpl, requestedDate: '2026-12-23' })).slateDate, '2026-12-23');
+  assert.equal(SCORECARD_FRESH_START, '2026-12-25');
+  assert.deepEqual(r.availableDates, ['2026-12-26', '2026-12-25']);
+  assert.deepEqual(r.archivedDates, ['2026-12-23', '2026-12-22', '2026-12-21']);
+  assert.equal((await getWeekResults({ kv, nowMs, fetchImpl })).from, '2026-12-25');
+  assert.ok(kv.m.has('court-kings/scorecard/v1/2026-12-23'), 'nothing is deleted');
 });
 
 test('older days run through the current Elite rules; anything not saved or not verified stays out, and signals are not guessed', () => {

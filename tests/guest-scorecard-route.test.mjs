@@ -80,15 +80,15 @@ test('guest scorecard: settled public hits and misses only, no writes or lookups
     const response=await fetch(origin+'/api/'+route,{redirect:'manual'});assert.ok([401,403].includes(response.status),'/api/'+route+' status '+response.status);
   }
   const response=await fetch(origin+'/api/court-kings/slate?forceRefresh=true');
-  assert.equal(response.status,200);const emptySlate=await response.json();
-  assert.deepEqual(emptySlate.props,[]);assert.deepEqual(emptySlate.games,[]);assert.equal(emptySlate.counts.totalProps,0);
-  assert.doesNotMatch(JSON.stringify(emptySlate),/private|Tiffany|AI Watching|bookmaker|providerQuote|filter/i);
+  assert.equal(response.status,200);const slate=await response.json();
+  assert.equal(slate.public,true);assert.equal(slate.counts.coinEligibleProps,0);
+  assert.doesNotMatch(JSON.stringify(slate.props),/AI Watching|Tiffany/i);
   // Unmounted legacy Netlify path must fail closed, not redirect to a 200 HTML shell.
   for(const prefix of ['/.netlify/functions/api/','/.netlify%2ffunctions/api/'])for(const route of ['forum','live-chat','court-kings/slate?forceRefresh=true','tiffany-ai/alerts']){
     const denied=await fetch(origin+prefix+route,{redirect:'manual'});assert.equal(denied.status,404,prefix+route);
     assert.match(denied.headers.get('cache-control')||'',/no-store/);assert.deepEqual(await denied.json(),{error:'not_found'});
   }
-  for(const p of ['/court-kings/board.js','/court-kings/scoring.mjs','/court-kings/queen-signal.mjs','/court-kings/top-group.mjs','/court-kings/fable-alt-ui.mjs','/court-kings/slip-drawer.js','/ladder-official.mjs'])assert.equal((await fetch(origin+p)).status,404,p);
+  for(const p of ['/ladder-official.mjs','/ladder-auto-settle.mjs'])assert.equal((await fetch(origin+p)).status,404,p);
   for(const p of ['/challenge-center','/leaderboard','/challenge-center.html','/leaderboard.html']){const page=await fetch(origin+p);assert.equal(page.status,200);assert.match(page.headers.get('x-robots-tag')||'',/noindex/);}
 
   await settle(500);

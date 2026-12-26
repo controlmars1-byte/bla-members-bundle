@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { averageMinutes, evaluateTopGroupQualification, freezePregameQualifyingProps, MIN_SEASON_MPG } from '../site/court-kings/top-group.mjs';
 import { splitByMinutesRule } from '../site/court-kings/minutes-rule.mjs';
 import { getGradedScorecardFromKv, getWeekResults } from '../site/court-kings/scorecard-server.mjs';
-import { renderMinutesNote, renderPropScorecardHtml } from '../site/court-kings/scorecard.js';
+import { renderRemovedNote, renderPropScorecardHtml } from '../site/court-kings/scorecard.js';
 
 const nowMs = Date.parse('2026-12-27T00:00:00Z'), tipISO = '2026-12-27T03:00:00Z';
 const logs = minutes => Array.from({ length: 10 }, (_, i) => ({ date: `2026-12-${10 + i}`, stat: 25, minutes }));
@@ -41,18 +42,25 @@ test('25 Dec: under-27 players come out, hits as well as misses, and the page sa
   const g = await getGradedScorecardFromKv({ kv, requestedDate: '2026-12-25', fetchImpl, nowMs });
   assert.deepEqual(g.allResults.map(r => r.player), ['Jared McCain']);
   assert.equal(g.signalsBreakdown.Queen.summary.total, 1);
-  assert.deepEqual(g.minutesRule.rows.map(r => [r.player, r.grade]).sort(), [['Bennett Stirtz', 'miss'], ['Derrick Jones Jr.', 'hit']]);
-  assert.deepEqual([g.minutesRule.original.hits, g.minutesRule.original.decided], [2, 3]);
+  assert.deepEqual(g.removedAfter, { count: 2, hits: 2, decided: 3 });
+  assert.doesNotMatch(JSON.stringify(g), /minutesRule|Stirtz/, 'neither the rule nor the players leave the server');
   const w = await getWeekResults({ kv, fetchImpl, nowMs });
   assert.deepEqual([w.all, w.leftOut], [{ hits: 1, misses: 0 }, { hits: 1, misses: 1 }]);
   assert.equal(JSON.stringify(doc), before);
   const html = renderPropScorecardHtml({ scorecardData: g, week: w });
-  assert.match(html, /2 props taken out after the games \(1 hits, 1 misses\)/); assert.match(html, /Original record: 2 of 3 hit \(66\.7%\)/);
+  assert.match(html, /2 picks were taken out after the games\. Before that: 2 of 3 hit\./); assert.doesNotMatch(html, /27\+? ?min|minutes rule|under 27/i);
   assert.doesNotMatch(html, /Players averaging 27\+ minutes only/); assert.doesNotMatch(html, /earlier results \(.*\) were taken out after the games/);
   assert.equal(html.split('data-week=').length - 1, 6);
 });
 
 test('days saved under the rule need no note', () => {
   assert.equal(splitByMinutesRule({ ...doc, slateDate: '2026-12-27' }).leftOut, null);
-  assert.equal(renderMinutesNote(undefined), '');
+  assert.equal(renderRemovedNote(undefined), '');
+});
+
+test('All Results always counts the whole day and clears a signal or grade filter', () => {
+  const rows = [{ player: 'A', market: 'pts', side: 'over', line: 1, grade: 'hit', signals: ['King'] }, { player: 'B', market: 'pts', side: 'over', line: 1, grade: 'miss', signals: [] }];
+  const html = renderPropScorecardHtml({ selectedSignal: 'King', scorecardData: { slateDate: '2026-12-25', availableDates: ['2026-12-25'], allResults: rows, signalsAvailable: true, signalsBreakdown: { King: { available: true, allResults: [rows[0]], summary: {} } } } });
+  assert.match(html, /All Results \(2\)/);
+  assert.match(readFileSync(new URL('../site/court-kings/board.js', import.meta.url), 'utf8'), /if \(state\.scorecardTab === 'all'\) \{ state\.scorecardSignal = ''; state\.scorecardGrade = 'all'; \}/);
 });
