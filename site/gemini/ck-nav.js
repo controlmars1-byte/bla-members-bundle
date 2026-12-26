@@ -172,7 +172,7 @@
     const hash = location.hash || "";
     const rail = document.documentElement.hasAttribute("data-ck-ui-theme");
     const links = [...visibleLinks()];
-    if(rail && memberSignedIn) links.push({href:"/settings",label:"Settings",match:(p,h)=>p==="/settings"||p==="/info"||(p==="/dashboard"&&/member=settings/.test(h))},{href:"/profile",label:"Profile",match:p=>p==="/profile"});
+    if(rail && memberSignedIn) links.push({href:"/settings",label:"Settings",match:(p,h)=>p==="/settings"||p==="/info"||p==="/profile"||(p==="/dashboard"&&/member=settings/.test(h))}); // Profile is a tab inside Settings (owner, 27 Dec 2026).
     const logoColor=document.documentElement.getAttribute("data-ck-ui-theme")==="green-black"?"green":"red";
     return (rail ? '<button type="button" class="ck-nav-rail-close" data-ck-rail-close aria-label="Close menu">Close ×</button><div class="ck-nav-rail-brand" aria-hidden="true"><img data-ck-ui-logo src="/gemini/design-art/ck-logo-'+logoColor+'-2k.webp" alt="" width="160" height="160"></div>' : '') + links.map((item) => {
       const settingsActive = document.documentElement.hasAttribute("data-ck-settings-route");

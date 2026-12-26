@@ -66,7 +66,7 @@ test("Settings My Coins keeps the balance card and has no Add to bankroll form",
   assert.match(read("site/profile.html"), /id="profile-topup"/);
   assert.match(read("site/gemini/dash-settings.js"), /\/settings\.html\?v=no-recent-1/);
   assert.match(read("site/gemini/dash-settings.js"), /\/gemini\/my-coins\.js\?v=no-recent-1/);
-  assert.match(read("site/index.html"), /\/gemini\/dash-settings\.js\?v=no-recent-1/);
+  assert.match(read("site/index.html"), /\/gemini\/dash-settings\.js\?v=profile-1/);
 });
 
 test("Settings paints Balance, In play, and starting Coins without Add to bankroll", async () => {
