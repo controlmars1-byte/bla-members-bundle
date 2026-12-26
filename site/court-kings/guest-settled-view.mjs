@@ -41,22 +41,40 @@ export function guestSettledScorecard(doc) {
 
 // Read/write only the server-generated public projection namespace, never member records.
 const publicCacheKey=date=>`court-kings/public-settled-v1:${date}`;
+function completeProof(p,date){
+ return p?.complete===true&&p.slateDate===date&&p.source==="espn_scoreboard_and_boxscore"&&Number.isInteger(p.scheduledGames)&&p.scheduledGames>0&&p.terminalGames===p.scheduledGames&&typeof p.checkedAt==="string"&&Number.isFinite(Date.parse(p.checkedAt));
+}
+function isSettledSlate(graded){
+ const date=graded?.slateDate,eligible=rows(graded?.allResults).filter(r=>r?.publicSettledEligible===true);
+ return completeProof(graded?.slateCompletion,date)&&eligible.every(r=>['hit','miss','push','void'].includes(r.grade)&&!hasUnsettled(r));
+}
 export async function readPublishedGuestScorecard(kv,live) {
  const date=live?.slateDate;
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return live;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return null;
  const record=await kv.get(publicCacheKey(date));
- if(record?.schema!==1||record?.projection?.slateDate!==date)return live;
- // A fully settled durable record survives a cold worker restart. Fresh complete public grading
- // supersedes it on the authenticated path; guest requests never write.
- return {ok:true,guest:true,slateDate:date,availableDates:strings(live.availableDates),archivedDates:strings(live.archivedDates),...bucket(record.projection,true),signalsBreakdown:{}};
+ // A prior public projection alone never proves the entire scheduled slate ended.
+ if(record?.schema===2&&record?.projection?.slateDate===date&&completeProof(record.completion,date))
+   return {ok:true,guest:true,slateDate:date,availableDates:[date],archivedDates:[],...bucket(record.projection,true),signalsBreakdown:{}};
+ return null;
 }
 export async function publishGuestScorecard(kv,graded) {
- const eligible=rows(graded?.allResults).filter(r=>r?.publicSettledEligible===true);
- if(!/^\d{4}-\d{2}-\d{2}$/.test(graded?.slateDate||'') || !eligible.length || eligible.some(r=>!['hit','miss','push','void'].includes(r.grade)))return;
+ if(!isSettledSlate(graded))return;
  const projection=guestSettledScorecard(graded);
- const key=publicCacheKey(projection.slateDate),next={schema:1,projection};
+ const key=publicCacheKey(projection.slateDate),next={schema:2,completion:graded.slateCompletion,projection};
+ projection.availableDates=[projection.slateDate];projection.archivedDates=[];
  if(JSON.stringify(await kv.get(key))===JSON.stringify(next))return;
  await kv.set(key,next);
+}
+// Never read arbitrary requested current rows; choose newest independently verified
+// complete slate (even honest empty), with no guest provider calls or writes.
+export async function newestCompletedGuestScorecard(kv,dates,readGraded){
+ for(const date of dates){
+  const durable=await readPublishedGuestScorecard(kv,{slateDate:date});
+  if(durable)return durable;
+  const graded=await readGraded(date);
+  if(isSettledSlate(graded))return {...guestSettledScorecard(graded),availableDates:[date],archivedDates:[]};
+ }
+ return {...guestSettledScorecard({slateDate:null,allResults:[]}),slateDate:null,unavailable:true,availableDates:[],archivedDates:[]};
 }
 const done = r => {
  const values=[r?.outcome,r?.statResult,r?.result].map(v=>String(v||'').toUpperCase());

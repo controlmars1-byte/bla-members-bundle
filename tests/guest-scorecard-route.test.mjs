@@ -37,7 +37,7 @@ const status = { type:{ completed:true, state:'post', name:'STATUS_FINAL' } };
 globalThis.fetch = async input => {
   const url = String(input?.url || input); appendFileSync(${JSON.stringify(log)}, url + '\\n');
   if (process.env.FEED_DOWN) throw new Error('offline');
-  if (/scoreboard\\?dates=20261225/.test(url)) return Response.json({ events:[{ id:'401000001', status, competitions:[{ status, competitors:sides('85','131') }] }] });
+  if (/scoreboard\\?dates=20261225/.test(url)) return Response.json({ events:[{ id:'401000001', date:'2026-12-25T20:00:00Z', status, competitions:[{ status, competitors:sides('85','131') }] }] });
   if (/summary\\?event=401000001/.test(url)) return Response.json({ header:{ id:'401000001', competitions:[{ id:'401000001', status, competitors:sides('85','131') }] }, boxscore:{ players:[{ statistics:[{ keys:['minutes','points'], athletes }] }] } });
   return Response.json({}, { status: 404 });
 };`;
@@ -99,7 +99,7 @@ test('guest scorecard: settled public hits and misses only, no writes or lookups
   assert.equal(member.summary.hits, 3);
   assert.equal((await card(PARTIAL, cookie)).summary.pending, 1);
   await settle(700);
-  assert.ok(h.kv()[PUBLIC_KEY + DATE], 'official member grading saves the guest-safe copy');
+  assert.equal(h.kv()[PUBLIC_KEY + DATE]?.schema,2,'official complete slate saves trusted guest-safe copy');
   assert.equal(h.kv()[PUBLIC_KEY + PARTIAL], undefined, 'an unfinished day is never saved');
 
   const check = guest => {
@@ -110,8 +110,8 @@ test('guest scorecard: settled public hits and misses only, no writes or lookups
     assert.doesNotMatch(JSON.stringify(guest), /Private Card|Unknown History|publicSettledEligible|bookmaker|frozenAt/);
   };
   check(await card(DATE));
-  assert.deepEqual((await card(PARTIAL)).allResults, [], 'nothing pending is shown');
-  assert.deepEqual((await card(OLD)).allResults, [], 'unmarked history is not backfilled');
+  check(await card(PARTIAL)); // direct current-date request still shows newest fully complete prior slate
+  check(await card(OLD)); // direct old date input cannot select arbitrary history
   assert.deepEqual((await card(DATE, cookie)).allResults, member.allResults, 'the member answer did not move');
 
   // Cold restart with every outside site down: the saved copy still serves, still without a write or a lookup.

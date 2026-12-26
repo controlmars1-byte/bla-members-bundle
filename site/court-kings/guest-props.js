@@ -56,7 +56,7 @@ function resultHtml(data,loading,error,chosenDate,openMarkets) {
  const groups=new Map();
  for(const r of rows){if(!groups.has(r.marketLabel))groups.set(r.marketLabel,[]);groups.get(r.marketLabel).push(r);}
  const dates=[...new Set((Array.isArray(data?.availableDates)?data.availableDates:[]).map(date).filter(Boolean).concat(date(data?.slateDate)||[]))].sort();
- const selected=date(chosenDate)||date(data?.slateDate)||dates.at(-1)||'';
+ const selected=date(data?.slateDate)||dates.at(-1)||'';
  const stat=(label,value,id,tone='')=>'<div class="cks-sc-kpi '+tone+'"><small>'+label+'</small><strong data-testid="'+id+'">'+value+'</strong></div>';
  const card=(r,i)=>{
    const flags=stamps.flags(r), hit=r.grade==='hit';
@@ -71,7 +71,7 @@ function resultHtml(data,loading,error,chosenDate,openMarkets) {
  '<section class="cks-neon-summary" aria-label="Settled results summary"><h3 class="cks-results-ink">RESULTS</h3><p class="cks-neon-summary-sub">Official settled results only</p><div class="cks-sc-kpis" data-testid="ck-scorecard-summary">'+
  stat('Total Props',rows.length,'ck-sc-count-total')+stat('Wins',hits,'ck-sc-count-hits','is-green')+stat('Losses',misses,'ck-sc-count-misses','is-red')+
  stat('Hit Rate',rows.length?(100*hits/rows.length).toFixed(1)+'%':'—','ck-scorecard-hitrate','is-gold')+'</div></section>'+
- (loading?'<p role="status">Loading verified final results…</p>':error?'<p role="alert">Results are unavailable. Please try again later.</p>':!rows.length?'<p data-testid="ck-scorecard-empty" role="status">No verified settled results for this date.</p>':
+ (loading?'<p role="status">Loading verified final results…</p>':error?'<p role="alert">Results are unavailable. Please try again later.</p>':!rows.length?'<p data-testid="ck-scorecard-empty" role="status">'+(data?.unavailable?'No fully completed slate has been verified yet.':'No verified settled results for this completed slate.')+'</p>':
  '<section class="cks-card-box cks-sc-markets" data-testid="ck-scorecard-rows"><p>Tap a market to see its settled results.</p><div class="cks-sc-market-list">'+[...groups].map(([market,list])=>'<details class="cks-sc-market" data-market="'+esc(market)+'" data-testid="ck-scorecard-market"'+(openMarkets.has(market)?' open':'')+'><summary><span><small>'+esc(market)+'</small><strong>'+list.filter(r=>r.grade==='hit').length+' / '+list.length+' hit</strong></span><b class="cks-sc-market-more" aria-hidden="true">'+list.length+' ▾</b></summary><div class="cks-sc-list">'+list.map((r,i)=>card(r,i)).join('')+'</div></details>').join('')+'</div></section>')+'</section>';
 }
 
@@ -104,7 +104,7 @@ export function mountGuestCourtKings(container) {
    const data=await response.json();
    if(disposed||(kind==='results'&&id!==request))return;
    if(!response.ok||data?.guest!==true)throw Error('Unavailable public projection');
-   s.data=data;if(kind==='results')chosenDate=date(data.slateDate)||date(slateDate);
+   s.data=data;if(kind==='results')chosenDate=date(data.slateDate);
   }catch{
    if(disposed||(kind==='results'&&id!==request))return;
    s.data=null;s.error=true;
