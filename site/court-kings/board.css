@@ -8281,6 +8281,8 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
 
 /* Red warning: this slip can't be placed yet, or that pick was refused. */
 .cks-slip-warn { margin: 8px 0 2px; padding: 10px 12px; border: 1.5px solid #ff5a5f; border-radius: 10px; background: #3a0d10; color: #ffd9da; font-size: 0.86rem; font-weight: 800; line-height: 1.35; }
+/* Gold hard-rule callout: two ALT legs whose multiplied prices sit under $1.27. */
+.cks-slip-hard-rule { margin: 8px 0 2px; padding: 10px 12px; border: 1.5px solid #f5c451; border-radius: 10px; background: #3a2e0d; color: #fde68a; font-size: 0.86rem; font-weight: 800; line-height: 1.35; }
 .cks-slip-warn span { color: #ff6b70; font-size: 1.1em; }
 .cks-slip-stake-row select { min-height: 44px; min-width: 96px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--cks-border); background: #0c0f14; color: #fff; font-weight: 700; }
 .cks-slip-running { margin: 4px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid #1f8f63; background: #0d2a20; color: #d8f7e8; font-size: 0.84rem; font-weight: 700; }

@@ -157,7 +157,8 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.doesNotMatch(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /Slips are prepared for review|follow-banner|data-min-odds-rule/);
     assert.match(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /It never places a pick or uses your Coins/);
     assert.match(readFileSync(join(ROOT, "site/info.html"), "utf8"), /single at odds of \$1\.35 or more, or a 2-leg parlay at combined odds of \$1\.27 or more/);
-    assert.match(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /2-leg parlay needs minimum combined odds of \$1\.27/);
+    assert.doesNotMatch(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /Hard rule: a single needs the regular line|data-min-odds-rule|2-leg parlay needs minimum combined odds of \$1\.27/);
+    assert.match(readFileSync(join(ROOT, "site/court-kings/slip-drawer.js"), "utf8"), /Hard rule: a single needs the regular line at minimum odds of \$1\.35, and a 2-leg parlay needs minimum combined odds of \$1\.27\./);
     assert.ok(api.tiffany.resultedBets.length >= 4);
     assert.equal(api.tiffany.resultedBets[0].outcome, "HIT");
     assert.equal(api.tiffany.resultedBets[2].outcome, "HIT");
