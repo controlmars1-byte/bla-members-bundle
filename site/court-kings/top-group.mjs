@@ -123,6 +123,16 @@ export function evaluateLast5Form(row, { stale = false } = {}) {
  * - Last 5 is recorded for display and is no longer a requirement.
  * - Missing or stale evidence never counts as green.
  */
+// Owner rule, 26 Dec 2026: Elite Props, the 3PM Signal and the A+R Signal need a player averaging 27 or more minutes a game.
+// King, Queen, Rebound, Steal and Block keep their own locked 28, which is already stricter.
+export const MIN_SEASON_MPG = 27;
+/** Season average before the game. Without the season table, the average of the recent games on the card. null = unknown. */
+export function averageMinutes(row) {
+  for (const v of [row?.nbaStats?.seasonMpg, row?.seasonMpg]) if (typeof v === 'number' && Number.isFinite(v)) return v;
+  const mins = (Array.isArray(row?.logs) ? row.logs : []).slice(0, 10).map(g => g?.minutes ?? g?.min).filter(m => typeof m === 'number' && Number.isFinite(m) && m > 0);
+  return mins.length >= 3 ? mins.reduce((a, b) => a + b, 0) / mins.length : null;
+}
+
 export function evaluateTopGroupQualification(row, { includePace = true, slateStale = false } = {}) {
   if (!row || typeof row !== 'object') {
     return {
@@ -197,7 +207,9 @@ export function evaluateTopGroupQualification(row, { includePace = true, slateSt
   const l5InForm = Boolean(l5.inForm);
 
   const greens = [matchupGreen, pointsBased && shotZonesGreen, includePace !== false && paceGreen].filter(Boolean).length;
-  const qualifies = greens >= 2 && scoreHigh && l5InForm;
+  const seasonMpg = averageMinutes(row);
+  const minutesOk = seasonMpg !== null && seasonMpg >= MIN_SEASON_MPG;
+  const qualifies = greens >= 2 && scoreHigh && l5InForm && minutesOk;
   const passedChecks = [];
   if (matchupGreen) passedChecks.push('Green Matchup');
   if (pointsBased && shotZonesGreen) passedChecks.push('Green Shot Zones');
@@ -224,6 +236,8 @@ export function evaluateTopGroupQualification(row, { includePace = true, slateSt
     l5HitPct: l5.hitPct,
     l5Hits: l5.hits,
     l5Decisions: l5.decisions,
+    seasonMpg,
+    minutesOk,
     passedChecks,
   };
 }
@@ -384,7 +398,9 @@ export function freezePregameQualifyingProps({
 
   let sawPreTipSignalEval = Boolean(existingStore?.signalsEvaluated);
 
-  for (const row of allRanked) {
+  for (const ranked of allRanked) {
+    const known = signalEvaluation?.mpgById?.get(ranked.id);
+    const row = typeof known === 'number' ? { ...ranked, seasonMpg: known } : ranked;
     const gameKey = String(row.gameKey || row.game || '').trim().toUpperCase();
     const tipMs = row.tipISO ? Date.parse(row.tipISO) : NaN;
     const explicitState = gameStatesByKey instanceof Map ? gameStatesByKey.get(gameKey) : row.gameState;
@@ -408,7 +424,8 @@ export function freezePregameQualifyingProps({
       // If a prop had been tentatively captured earlier pre-tip and no longer qualifies BEFORE tip-off,
       // remove it only while the game is still strictly pre-tip.
       const existing = entriesByKey.get(snapKey);
-      if (existing) {
+      // A stats outage (minutes unknown) never drops a prop that was already saved.
+      if (existing && qual.seasonMpg !== null) {
         const exTip = existing.tipISO ? Date.parse(existing.tipISO) : NaN;
         if (Number.isFinite(exTip) && nowMs < exTip) {
           entriesByKey.delete(snapKey);
@@ -470,6 +487,7 @@ export function freezePregameQualifyingProps({
       line: row.line,
       originalScore: row.score,
       originalRawScore: row.rawScore,
+      seasonMpg: Math.round(qual.seasonMpg * 100) / 100,
       ruleFamily: qual.ruleFamily,
       eliteRule: ELITE_RULE_VERSION,
       passedChecks: qual.passedChecks,
