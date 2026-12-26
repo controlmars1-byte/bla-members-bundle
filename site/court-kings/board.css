@@ -8613,3 +8613,7 @@ html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data
 .cks-threePm-filter[aria-pressed="true"] { background:#43a047; color:#fff; }
 .cks-ar-filter { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; border:1px solid #ef9a9a; background:#2c0b0b; color:#ef9a9a; border-radius:14px; }
 .cks-ar-filter[aria-pressed="true"] { background:#e53935; color:#fff; }
+
+/* — Hide chart widgets in My Progress section — */
+[data-box="progress"] .mb-chart,
+[data-box="progress"] .mb-chart-empty { display: none !important; }

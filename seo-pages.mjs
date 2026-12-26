@@ -93,11 +93,13 @@ export function renderPlayerPage(p, stats, neighbours = []) {
   const season = seasonLabel(stats);
   const gp = p.GP;
   const ppg = perGame(p.PTS, gp), rpg = perGame(p.REB, gp), apg = perGame(p.AST, gp);
+  const praTotal = [p.PTS, p.REB, p.AST].every(Number.isFinite) ? p.PTS + p.REB + p.AST : null;
+  const pra = perGame(praTotal, gp);
   const spg = perGame(p.STL, gp), bpg = perGame(p.BLK, gp), tpg = perGame(p.FG3M, gp), mpg = perGame(p.MIN, gp);
   const team = p.team === "TOT" ? "multiple teams" : p.team;
   const updated = updatedIso(stats);
   const title = `${p.name} Stats ${season}: ${fmt(ppg)} PPG, ${fmt(rpg)} RPG, ${fmt(apg)} APG | COURT KINGZ`;
-  const description = `${p.name} (${team}) ${season} per-game stats from NBA.com: ${fmt(ppg)} points, ${fmt(rpg)} rebounds, ${fmt(apg)} assists in ${gp} games. Last-10 rebounds plus assists and minutes trend.`;
+  const description = `${p.name} (${team}) ${season} NBA player stats: ${fmt(ppg)} points, ${fmt(rpg)} rebounds and ${fmt(apg)} assists per game across ${gp} games. Season totals and recent form when available.`;
   const path = playerPath(p);
   const headId = meshyHeadFor(p.name);
   const img = headId ? `<img src="/court-kings/heads/${esc(headId)}.webp" alt="${esc(p.name)} illustration" width="96" height="96" loading="lazy">` : "";
@@ -112,20 +114,22 @@ export function renderPlayerPage(p, stats, neighbours = []) {
     : "";
   const body = `<nav class="small"><a href="/">Home</a> › <a href="/nba/players">NBA player stats</a> › ${esc(p.name)}</nav>
 <div class="card head">${img}<div><h1>${esc(p.name)} ${esc(season)} stats</h1><div class="small">${esc(team)} · ${gp} games played · ${fmt(mpg)} minutes per game</div></div></div>
-<div class="card"><h2 style="margin-top:0">Per-game averages</h2>
+<div class="card"><h2 style="margin-top:0">Per-game averages and season totals</h2>
 <table><thead><tr><th>Stat</th><th>Per game</th><th>Season total</th></tr></thead><tbody>
 <tr><td>Points</td><td>${fmt(ppg)}</td><td>${esc(p.PTS)}</td></tr>
 <tr><td>Rebounds</td><td>${fmt(rpg)}</td><td>${esc(p.REB)}</td></tr>
 <tr><td>Assists</td><td>${fmt(apg)}</td><td>${esc(p.AST)}</td></tr>
+${Number.isFinite(pra) ? `<tr><td>Points + rebounds + assists (PRA)</td><td>${fmt(pra)}</td><td>${esc(praTotal)}</td></tr>` : ""}
 <tr><td>3-pointers made</td><td>${fmt(tpg)}</td><td>${esc(p.FG3M)}</td></tr>
 <tr><td>Steals</td><td>${fmt(spg)}</td><td>${esc(p.STL)}</td></tr>
 <tr><td>Blocks</td><td>${fmt(bpg)}</td><td>${esc(p.BLK)}</td></tr>
 ${Number.isFinite(p.FG3_PCT) ? `<tr><td>3-point %</td><td>${fmt(p.FG3_PCT * 100)}%</td><td>${esc(p.FG3M)}/${esc(p.FG3A)}</td></tr>` : ""}
 </tbody></table></div>
-<h2>Recent form</h2>${l10}${l5}
+<p class="small">PRA is the sum of points, rebounds and assists; the season figure uses the same games as the individual averages. <a href="/nba-props-guides-faq.html">Read the NBA stats FAQ</a>.</p>
+<h2>Recent form: last 10 and last 5 games</h2>${updated ? `<p class="small">Stats refreshed <time datetime="${esc(updated.slice(0, 10))}">${esc(updated.slice(0, 10))}</time> (data snapshot, not last game date).</p>` : ""}${l10}${l5 || `<p class="small">Five-game minutes are shown when five verified appearances are available.</p>`}
 <h2>How to use these numbers</h2>
 <p>Season averages show a player's typical output; the last-10 and last-5 figures show whether recent games are running above or below that. Compare them with the thresholds you follow, and check minutes and role changes before drawing conclusions. Past results do not predict future games. Read our <a href="/nba-last-10-hit-rate-guide.html">last-10 hit-rate guide</a> and our guides to <a href="/nba-points-props-guide.html">points</a>, <a href="/nba-rebound-props-guide.html">rebounds</a> and <a href="/nba-assist-props-guide.html">assists</a>.</p>
-<div class="card"><strong>Play the free Court Kingz ladder challenge</strong><p class="small">Climb ten levels using virtual play coins. Coins are play-only: they cannot be bought, sold or cashed out and have no real-world value.</p><a class="cta" href="/challenge-center">Start the ladder challenge</a></div>
+<div class="card"><strong>Play the free Court Kingz ladder challenge</strong><p class="small">Climb ten levels using virtual play coins. Coins are play-only: they cannot be bought, sold or cashed out and have no real-world value.</p><a class="cta" href="/join">Join free for 30 days</a><p class="small">Email only, no card required; <a href="/challenge-center">view the Challenge Center</a>.</p></div>
 ${more}
 <p class="small">Source: official NBA.com ${esc(season)} regular-season statistics${updated ? `, refreshed ${esc(updated.slice(0, 10))}` : ""}. This page is general information, not betting advice.</p>`;
   return shell({
@@ -145,12 +149,14 @@ export function renderIndexPage(players, stats) {
   const season = seasonLabel(stats);
   const updated = updatedIso(stats);
   const title = `NBA Player Stats ${season}: Points, Rebounds & Assists Per Game | COURT KINGZ`;
-  const description = `${season} NBA per-game stats for ${players.length} rotation players, from NBA.com. Points, rebounds, assists, last-10 form and minutes trends.`;
+  const description = `Browse ${season} NBA player stats for ${players.length} rotation players: points, rebounds and assists per game from NBA.com, with season totals and recent form when available.`;
   const rows = players.map((p) => `<tr><td><a href="${esc(playerPath(p))}">${esc(p.name)}</a></td><td>${esc(p.team === "TOT" ? "-" : p.team)}</td><td>${fmt(perGame(p.PTS, p.GP))}</td><td>${fmt(perGame(p.REB, p.GP))}</td><td>${fmt(perGame(p.AST, p.GP))}</td></tr>`).join("");
   const body = `<nav class="small"><a href="/">Home</a> › NBA player stats</nav>
 <h1>NBA player stats ${esc(season)}</h1>
-<p>Per-game points, rebounds and assists for ${players.length} rotation players, taken from official NBA.com statistics${updated ? ` and refreshed ${esc(updated.slice(0, 10))}` : ""}. Open a player for last-10 form, minutes trend and season totals.</p>
-<div class="card"><table><thead><tr><th>Player</th><th>Team</th><th>PPG</th><th>RPG</th><th>APG</th></tr></thead><tbody>${rows}</tbody></table></div>
+<p>Per-game points, rebounds and assists for ${players.length} rotation players, taken from official NBA.com statistics${updated ? ` and refreshed ${esc(updated.slice(0, 10))}` : ""}. Open a player for season totals, points + rebounds + assists (PRA), last-10 form and minutes trends when available.</p>
+<div class="card"><h2 style="margin-top:0">NBA individual stats and per-game averages</h2><table><caption class="small">Regular-season player averages; PPG = points, RPG = rebounds, APG = assists per game.</caption><thead><tr><th scope="col">Player</th><th scope="col">Team</th><th scope="col">PPG</th><th scope="col">RPG</th><th scope="col">APG</th></tr></thead><tbody>${rows}</tbody></table></div>
+<p>Learn how <a href="/nba-last-10-hit-rate-guide.html">last-10 hit rates</a> describe past game samples, or browse the <a href="/nba-rebound-props-guide.html">rebound statistics guide</a> and <a href="/nba-ladder-challenge-guide.html">NBA ladder challenge guide</a>.</p>
+<p>Interested in the ten-level virtual-coin game? <a href="/join">Join free for 30 days</a> (email only, no card), or <a href="/challenge-center">view the Challenge Center</a>. These public statistics remain available without registration.</p>
 <p class="small">General information, not betting advice. Players need ${MIN_GAMES}+ games and ${MIN_MPG}+ minutes per game to be listed.</p>`;
   return shell({
     title, description, canonicalPath: "/nba/players", body,
