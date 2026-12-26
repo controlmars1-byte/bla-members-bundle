@@ -340,7 +340,10 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
     return result.result?.value;
    };
    const waitFor=async expression=>{
-    for(let i=0;i<100;i++){const result=await evalJS(expression);if(result)return result;await new Promise(r=>setTimeout(r,100));}
+    for(let i=0;i<100;i++){
+     // /settings redirects into the dashboard: an evaluate that lands mid-navigation is retried.
+     const result=await evalJS(expression).catch(error=>{if(/navigated or closed|context was destroyed|Cannot find context/i.test(error.message))return false;throw error;});
+     if(result)return result;await new Promise(r=>setTimeout(r,100));}
     const state=await evalJS('(()=>({url:location.href,theme:document.documentElement.getAttribute("data-ck-ui-theme"),choices:[...document.querySelectorAll("[data-ck-ui-choice]")].map(b=>({theme:b.dataset.ckUiChoice,visible:!!b.getClientRects().length,pressed:b.getAttribute("aria-pressed")})),logos:[...document.querySelectorAll("header img[data-ck-ui-logo]")].map(i=>({src:i.getAttribute("src"),complete:i.complete,w:i.naturalWidth}))}))()');
     assert.fail("Timed out: "+expression+" state="+JSON.stringify(state));
    };
