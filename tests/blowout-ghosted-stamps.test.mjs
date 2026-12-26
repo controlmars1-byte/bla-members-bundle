@@ -80,8 +80,8 @@ test('page: both stamps can share a card, text stays, counts and method are stat
     for (const text of ['Miss Man', 'Over 15', 'Final: 9', 'MISS', 'won by 21', '0:00 in the 4th quarter']) assert.ok(card.includes(text), text);
     assert.equal(html.split('data-stamp="blowout"').length - 1, 1, 'only the miss is stamped');
     assert.match(html, /data-testid="ck-scorecard-hitrate"[^>]*>50\.0%/, 'the main hit rate is still the raw one');
-    assert.match(html, /ck-adj-raw">50\.0%[\s\S]*ck-adj-rate">—[\s\S]*ck-adj-excluded">2<\/dd><dd>1 hit, 1 miss/);
-    assert.match(html, /20 points or more \(1 game here\)[\s\S]*Stamped: 1\. Not known: 2\./);
+    assert.match(html, /ck-live-rate">50\.0%[\s\S]*ck-live-hits">1 hit<[\s\S]*ck-live-misses">1 miss</);
+    assert.doesNotMatch(html, /Blowout-adjusted|Without blowouts/, 'the old box is gone');
   }
   assert.doesNotMatch(read('site/court-kings/scorecard-stamps.mjs'), /sportsbook|injur|benched|rigged|refund/i, 'no motive or cause is claimed');
 });
@@ -164,9 +164,6 @@ test('ghosted leaves only its own labelled number, on Top Prop Results only, hit
     assert.deepEqual([a.alsoGhosted.hits, a.alsoGhosted.decided, a.alsoGhosted.hitRatePct], [hits, decided, rate]);
     assert.deepEqual([a.raw.hits, a.raw.misses, a.analyticNonBlowout.decided], [1, 1, 2], 'full record and blowout view do not move');
     const page = selectedSignal => renderPropScorecardHtml({ scorecardData: data, tab: 'all', selectedSignal });
-    assert.match(page(''), /ck-scorecard-hitrate"[^>]*>50\.0%[\s\S]*Without blowouts or ghosted[\s\S]*can look better than the full record/);
-    assert.doesNotMatch(page('King'), /ck-adj-ghosted-rate/);
+    assert.match(page(''), /ck-scorecard-hitrate"[^>]*>50\.0%/);
   }
-  const plain = attachScorecardContext(gradeScorecardSnapshot(store, map), map);
-  assert.doesNotMatch(renderPropScorecardHtml({ scorecardData: plain, tab: 'all', selectedSignal: '' }), /ck-adj-ghosted-rate/, 'nothing verified, nothing extra shown');
 });

@@ -67,27 +67,17 @@ export function renderStampNotes({ blowout, ghosted }) {
   }${ghosted ? '<span data-testid="ck-stamp-q4-ghosted">Played earlier, 0:00 in the 4th quarter</span>' : ''}</div>`;
 }
 
-// `withGhosted` is Top Prop Results only: Signal Results keeps the blowout view alone.
-export function renderAdjustedPanel(a, scope, { withGhosted = false } = {}) {
-  if (!a.raw.decided) return '';
-  const { raw, analyticNonBlowout: adj, excluded, alsoGhosted: g } = a;
-  const showGhosted = withGhosted && a.ghostedSummary.ghostedCount > 0;
+// The live record for the day on screen (owner, 27 Dec 2026). Pending picks are counted in their own box and never in the rate.
+// No title: just the three numbers.
+export function renderLiveRecord(summary) {
+  if (!summary?.total) return '';
+  const { hits, misses, pending, hitRatePct } = summary;
   return `
-      <section class="cks-adjusted" aria-label="Blowout-adjusted view" data-testid="ck-blowout-adjusted">
-        <h3>Blowout-adjusted view</h3>
-        <p class="cks-adjusted-scope">${scope} · for research only</p>
+      <section class="cks-adjusted cks-live" aria-label="${pending ? 'Live hit rate' : 'Hit rate'}" data-testid="ck-live-record">
         <dl>
-          <div><dt>Full record</dt><dd data-testid="ck-adj-raw">${pct(raw.hitRatePct)}</dd><dd>${raw.hits} of ${raw.decided} hit</dd></div>
-          <div><dt>Without blowouts</dt><dd data-testid="ck-adj-rate">${pct(adj.hitRatePct)}</dd><dd>${adj.hits} of ${adj.decided} hit</dd></div>
-          <div><dt>Left out</dt><dd data-testid="ck-adj-excluded">${excluded.decided}</dd><dd>${plural(excluded.hits, 'hit')}, ${plural(excluded.misses, 'miss', 'misses')}</dd></div>${showGhosted ? `
-          <div><dt>Without blowouts or ghosted</dt><dd data-testid="ck-adj-ghosted-rate">${pct(g.hitRatePct)}</dd><dd>${g.hits} of ${g.decided} hit</dd></div>` : ''}
+          <div><dt>${pending ? '<i class="cks-live-dot" aria-hidden="true"></i>Live hit rate' : 'Hit rate'}</dt><dd data-testid="ck-live-rate">${pct(hitRatePct)}</dd><dd>${pending ? 'so far' : 'final'}</dd></div>
+          <div><dt>Results</dt><dd class="cks-live-hit" data-testid="ck-live-hits">${plural(hits, 'hit')}</dd><dd class="cks-live-miss" data-testid="ck-live-misses">${plural(misses, 'miss', 'misses')}</dd></div>
+          <div><dt>Pending</dt><dd data-testid="ck-live-pending">${pending}</dd><dd>${pending ? 'not counted yet' : 'all settled'}</dd></div>
         </dl>
-        <details>
-          <summary>How this works</summary>
-          <p>A blowout is a game with an official final margin of ${a.threshold} points or more (${plural(a.blowoutGames, 'game')} here). Every hit and every miss from that game is left out of this view only. The full record above never changes.</p>
-          <p>${a.missingMarginCount ? `${plural(a.missingMarginCount, 'decided prop')} had no verified final margin, so ${a.missingMarginCount === 1 ? 'it stays' : 'they stay'} in and ${a.missingMarginCount === 1 ? 'is' : 'are'} not stamped.` : 'Every decided prop here has a verified final margin.'}</p>
-          <p>Fourth-Quarter Ghosted means the player appeared earlier and official quarter minutes show 0:00 in the 4th. ${showGhosted ? `It says nothing about why. Only the "Without blowouts or ghosted" number leaves these out: ${plural(g.excludedHits, 'hit')} and ${plural(g.excludedMisses, 'miss', 'misses')} in total with blowouts. Players who sit the 4th often miss, so that number can look better than the full record.` : 'It is context only, removes nothing from any rate and says nothing about why.'} Stamped: ${a.ghostedSummary.ghostedCount}. Not known: ${a.q4Unknown}.</p>
-          <p>Neither stamp changes a result, Coins, the Ladder or any slip.</p>
-        </details>
       </section>`;
 }

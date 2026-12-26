@@ -5,7 +5,7 @@
 
 import { beginnerMarketLabel } from '../foundations/experience-mode.js';
 import { summarizeScorecard } from './top-group.mjs';
-import { analyzeStamps, renderAdjustedPanel, renderHitStamp, renderStampArt, renderStampNotes } from './scorecard-stamps.mjs?v=3';
+import { analyzeStamps, renderHitStamp, renderLiveRecord, renderStampArt, renderStampNotes } from './scorecard-stamps.mjs?v=4';
 
 const esc = val =>
   String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -312,7 +312,7 @@ export function renderPropScorecardHtml({
         ${loading || error ? '' : renderRemovedNote(data.removedAfter)}
       </section>
 
-      ${loading || error ? '' : renderAdjustedPanel(stamps, activeSignal ? `Elite Props + ${activeSignalLabel}` : 'All Elite Props', { withGhosted: !activeSignal })}
+      ${loading || error ? '' : renderLiveRecord(summary)}
       <section class="cks-neon-signals" aria-label="Individual signal results" data-testid="ck-scorecard-signals">
         ${SIGNAL_CODES.map(signal => {
           const dispName = SIGNAL_DISPLAY_NAMES[signal];
