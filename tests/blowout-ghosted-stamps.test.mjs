@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolveOfficialFinalsForDate, attachScorecardContext, getGradedScorecardFromKv } from '../site/court-kings/scorecard-server.mjs';
 import { gradeScorecardSnapshot } from '../site/court-kings/top-group.mjs';
+import { guestSettledScorecard } from '../site/court-kings/guest-settled-view.mjs';
 import { analyzeStamps } from '../site/court-kings/scorecard-stamps.mjs';
 import { renderPropScorecardHtml } from '../site/court-kings/scorecard.js';
 import { exactSeconds, quarterRecords, createBdlQuarterMinutes } from '../bdl-quarter-minutes.mjs';
@@ -26,7 +27,7 @@ async function finals({ sb = [100, 121], box = sb, completed = true, headerId = 
           { athlete: { id: '14', displayName: 'Dnp Man' }, didNotPlay: true, stats: [] }] }] }] } } });
   return { date, map: await resolveOfficialFinalsForDate(date, { fetchImpl }), fetchImpl };
 }
-const entry = (id, name, over = {}) => ({ snapshotKey: 'k' + id, player: name, playerKey: name.toLowerCase(), espnPlayerId: String(id), espnGameId: '401000001',
+const entry = (id, name, over = {}) => ({ publicSettledEligible:true, snapshotKey: 'k' + id, player: name, playerKey: name.toLowerCase(), espnPlayerId: String(id), espnGameId: '401000001',
   gameKey: 'DEN-LAL', game: 'DEN @ LAL', market: 'pts', marketLabel: 'Points', side: 'over', line: 15, originalScore: 70, signals: ['King'], signalsEvaluated: true, ...over });
 const store = { slateDate: '2026-12-01', entries: [entry(11, 'Hit Man'), entry(12, 'Miss Man'), entry(13, 'Push Man'), entry(14, 'Dnp Man')] };
 const ghost = { gameId: '401000001', playerId: '12', q1ToQ3Seconds: 1680, q4Seconds: 0, source: 'balldontlie_box_quarter' };
@@ -130,12 +131,27 @@ test('the reader uses official IDs, asks once per finished game and gives nothin
   assert.deepEqual([out.ok, out.summary.hits, out.allResults[0].verifiedScore.finalMargin], [true, 1, 21]);
 });
 
+test('guest results retain cached verified stamps without network or snapshot writes', async () => {
+ const {date}=await finals();
+ const kv={get:async k=>k.endsWith('index')?{dates:[date]}:{...store,slateDate:date},set:async()=>assert.fail('guest snapshot write')};
+ const data=await getGradedScorecardFromKv({kv,requestedDate:date,cachedOnly:true,fetchImpl:async()=>assert.fail('guest provider lookup'),quarterMinutes:()=>quarters});
+ const projected=guestSettledScorecard(data);
+ assert.deepEqual(projected.allResults.map(x=>x.grade).sort(),['hit','miss']);
+ const a=analyzeStamps(projected.allResults);
+ assert.equal(a.blowoutGames,1);
+ assert.equal(a.flags(projected.allResults.find(x=>x.grade==='miss')).ghosted,true);
+ assert.equal(a.raw.hitRatePct,50);
+ const cold=await getGradedScorecardFromKv({kv,requestedDate:'2026-12-30',cachedOnly:true,fetchImpl:async()=>assert.fail('cold guest provider lookup')});
+ assert.equal(guestSettledScorecard(cold).allResults.length,0);
+});
+
 test('scope: only the results page uses the stamps; settlement, Ladder and Coins do not', () => {
   for (const f of ['site/ladder-auto-settle.mjs', 'site/court-kings/top-group.mjs', 'site/court-kings/board.js', 'site/gemini/my-coins.js']) {
     assert.doesNotMatch(read(f), /blowout-analytics|scorecard-stamps|verifiedScore|quarterRecord/, f);
   }
   const server = read('server.mjs');
-  assert.equal(server.split('quarterMinutes: ckQuarterMinutes').length - 1, 2);
+  assert.equal(server.split('quarterMinutes: ckQuarterMinutes').length - 1, 1);
+  assert.equal(server.split('cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes').length - 1, 1);
   assert.doesNotMatch(server, /blowout/i);
 });
 

@@ -51,7 +51,7 @@ import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stat
 import { averageMinutes, formatEtSlateDate, MIN_SEASON_MPG, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=two-greens-1';
 import { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-4';
 import { getCourtKingsSlipController } from './slip-drawer.js';
-import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-2';
+import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-3';
 import { renderStarCrown } from './star-crown.mjs';
 import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 import { nativePortraitFor } from './approved-native-portraits.mjs?v=1';
@@ -1000,7 +1000,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   }
   let weekResultsAt = 0;
   async function loadWeekResults() {
-    if (Date.now() - weekResultsAt < 60000) return;
+    if (guestVisitor() || Date.now() - weekResultsAt < 60000) return;
     weekResultsAt = Date.now();
     try {
       const week = await apiJson('court-kings/week-results');
@@ -1104,11 +1104,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   function sourceLogsOf(r) {
     return (state.slate.props || []).find(p => p.id === r.id)?.logs || r.logs;
   }
-  // Pro: the alternate price sits beside the regular one, as "regular – alternate". Same posted prices, nothing calculated.
+  // Pro: the alternate price sits beside the regular one as "regular ALT LINE alternate". Same posted prices, nothing calculated.
   function proOddsHtml(r, regular) {
     const alt = !guestVisitor() && (state.queenSignal || proAltLinesOn()) && genuineQueenAlt(r) ? formatCardDecimalOdds(r.queenAltLine) : '';
     if (!alt) return esc(regular);
-    return `<span class="cks-sr-only">Regular line price </span>${esc(regular)} / Alt <span class="cks-sr-only">Over ${esc(r.queenAltLine.line)} price </span>${altAllGreen(r, sourceLogsOf(r), state.includePace) ? `<strong class="cks-alt-hot" title="Matchup, zones and pace are all green, and the last 5 games all cleared this Alt line">${esc(alt)}</strong>` : esc(alt)}`;
+    const altPrice = altAllGreen(r, sourceLogsOf(r), state.includePace)
+      ? `<strong class="cks-alt-hot" title="Matchup, zones and pace are all green, and the last 5 games all cleared this Alt line">${esc(alt)}</strong>`
+      : `<span class="cks-alt-odds-price">${esc(alt)}</span>`;
+    return `<span class="cks-sr-only">Regular line price </span><span class="cks-regular-odds">${esc(regular)}</span><span class="cks-alt-odds"><span class="cks-alt-odds-label">ALT LINE</span><span class="cks-sr-only">Over ${esc(r.queenAltLine.line)} price </span>${altPrice}</span>`;
   }
 
   function setFilterFlag(key, nextVal) {
@@ -4339,6 +4342,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const el = ev.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act;
+    if (guestVisitor() && ['view-details','select-row','open-mobile-breakdown','toggle-list','star','pick-log','pick-chart-line','pick-court-zone','toggle-zones-table','toggle-dock'].includes(act)) {
+      ev.preventDefault();
+      return;
+    }
 
     if (act === 'set-mode') {
       setExperienceMode(el.dataset.mode);

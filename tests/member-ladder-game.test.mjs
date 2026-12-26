@@ -107,7 +107,7 @@ test('signed-in personal, copy/swap, ranking, private assistant records and no-s
   assert.equal((await ladder(a,'start',{startCoins:150})).status,409);
   assert.equal((await ladder(a,'record',{result:'WON',odds:99})).status,400);
   assert.equal((await ladder(a,'picks',{ids:['one'],odds:999})).status,400);
-  let board=await (await api('public/leaderboards')).json();const author='ck:user_BLATESTER1', other=board.progress.find(r=>r.displayName==='Other').id;
+  let board=await (await api('public/leaderboards',c)).json();const author='ck:user_BLATESTER1', other=board.progress.find(r=>r.displayName==='Other').id;
   assert.ok(board.ladderLeaders.some(r=>r.id===author));assert.ok(!board.ladder.some(r=>r.id===author));
   const before=await (await api('ladder/follow',b)).json();
   assert.equal((await follow(b,author,{coins:100})).status,400);
@@ -180,12 +180,12 @@ test('signed-in personal, copy/swap, ranking, private assistant records and no-s
   assert.equal(card.mine,false);assert.deepEqual([card.stats.hits,card.stats.missed,card.stats.totalStrike,card.stats.ladderRuns],[1,0,100,0]);
   assert.doesNotMatch(JSON.stringify(card),/@example|balance|bankroll|startCoins|stake/i,'no email, balance or stake');
   assert.equal((await (await api('account/member-card',a)).json()).mine,true);
-  board=await(await api('public/leaderboards')).json();assert.equal(board.ladderLeaders.find(r=>r.id===author).level,2);
+  board=await(await api('public/leaderboards',c)).json();assert.equal(board.ladderLeaders.find(r=>r.id===author).level,2);
   assert.ok(!board.ladder.some(r=>r.id===author));assert.deepEqual(await alerts(b),[],'past-tip posts disappear even after restart');
   const legacy=await(await api('ladder/personal',a)).json();assert.equal(legacy.started,false);
   assert.equal((await api('ladder/personal',a,{action:'start',startCoins:50})).status,200);
   for(let n=0;n<3;n++)assert.equal((await api('ladder/personal',a,{action:'record',result:'WON',odds:2})).status,200);
-  board=await(await api('public/leaderboards')).json();assert.equal(board.ladderLeaders.find(r=>r.id===author).level,2,'legacy manual records cannot improve verified game rank');
+  board=await(await api('public/leaderboards',c)).json();assert.equal(board.ladderLeaders.find(r=>r.id===author).level,2,'legacy manual records cannot improve verified game rank');
   assert.equal((await api('ladder/personal',a,{action:'reset'})).status,200);
   assert.equal((await (await ladder(a,'record')).json()).run.level,2,'legacy reset leaves the verified challenge untouched');
 });

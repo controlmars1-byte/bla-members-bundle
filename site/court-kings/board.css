@@ -6846,7 +6846,7 @@ html body .cks-root .cks-row.is-king-signal > td:last-child { border-right:2px s
     background:linear-gradient(100deg,#23444b,#183b30) padding-box,linear-gradient(100deg,#6ed8fa,#5beba8) border-box;
     box-shadow:inset 0 0 7px #82f1c343,0 0 7px #7edfcc58;
   }
-  .cks-root article.cks-mcard .cks-nba-subline {text-align:start;justify-content:flex-start;gap:4px;}
+  .cks-root article.cks-mcard .cks-nba-subline {text-align:center;justify-content:center;gap:4px;}
   .cks-root article.cks-mcard :is(.cks-warn-rising,.cks-warn-inc) {color:#ffe0a2!important;border:1px solid #d1a24c;border-radius:6px;padding:3px 6px;background:#5a411c;box-shadow:0 0 7px #d2a14355;}
   .cks-root article.cks-mcard .cks-mcard-metrics {background:#102a24;border:1px solid #376453;border-radius:12px;padding:5px;}
   .cks-root article.cks-mcard .cks-mcard-metrics > span:first-child:has(.cks-pos) {border-color:#5fcadc;box-shadow:0 0 7px #4cc0d655;}
@@ -8614,3 +8614,48 @@ html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data
 /* — Hide chart widgets in My Progress section — */
 [data-box="progress"] .mb-chart,
 [data-box="progress"] .mb-chart-empty { display: none !important; }
+
+/* Signed-out Props presentation only; server still enforces private actions. */
+html.ck-guest .cks-root :is(.cks-dock,.cks-drawer,.cks-breakdown-last10,.cks-zones-action,[data-act="toggle-list"],[data-act="star"],[data-act="open-mobile-breakdown"]),
+html.ck-guest .cks-filters-portal :is(.cks-drawer,.cks-breakdown-backdrop),
+html.ck-guest .cks-week,
+html.ck-guest [data-testid="ck-compact-progress"] { display:none !important; }
+html.ck-guest .cks-root [data-act="view-details"] { cursor:default; }
+
+/* Court Kings player cards: LAST 5 MPG and role-trend pills sit in the centre of the card. */
+html body .cks-root article.cks-mcard .cks-nba-subline {
+  width: 100%;
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+/* Player cards: ALT LINE and the alt price stay together, in the same green (owner, 26 Dec 2026). */
+.cks-prop-line .cks-alt-odds {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  margin-inline-start: 0.4em;
+  white-space: nowrap !important;
+  color: #4dff9d !important;
+  font-weight: 800;
+}
+.cks-prop-line .cks-alt-odds-label,
+.cks-prop-line .cks-alt-odds-price,
+.cks-prop-line .cks-alt-odds .cks-alt-hot {
+  color: #4dff9d !important;
+  white-space: nowrap !important;
+}
+html[data-mb-style="d"] .cks-prop-line .cks-alt-odds,
+html[data-mb-style="d"] .cks-prop-line .cks-alt-odds-label,
+html[data-mb-style="d"] .cks-prop-line .cks-alt-odds-price,
+html[data-mb-style="d"] .cks-prop-line .cks-alt-odds .cks-alt-hot {
+  color: #047857 !important;
+}
+@media (max-width: 760px) {
+  html body .cks-root article.cks-mcard .cks-prop-line .cks-alt-odds {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin: 0.15em 0 0;
+  }
+}

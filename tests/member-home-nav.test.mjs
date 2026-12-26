@@ -413,7 +413,23 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
     assert.equal(state.pointer,"none");assert.equal(state.canvas,1);assert.ok(state.canvasWidth>0);assert.equal(state.startVisible,true);assert.equal(state.top10,true);
     const {data}=await cdp.send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false},challenge.sessionId);writeFileSync(join(shots,"neon-challenge-"+width+".png"),Buffer.from(data,"base64"));
    }
+   // Guest theme/menu remains read-only after the #637 route release. Clear only this test profile.
+   await cdp.send("Network.clearBrowserCookies",{},challenge.sessionId);
    await cdp.send("Target.closeTarget",{targetId:challenge.targetId});
+   const guest=await openPage(cdp,s.origin+"/props#/?member=court-kings","");
+   const gEval=async expression=>(await cdp.send("Runtime.evaluate",{expression,returnByValue:true},guest.sessionId)).result?.value;
+   for(const width of [1440,390]){
+    await setViewport(cdp,guest.sessionId,width,844,width<768);
+    for(let i=0;i<100;i++){if(await gEval('!!document.querySelector("[data-ck-nav-toggle]")&&document.documentElement.classList.contains("ck-guest")'))break;await new Promise(r=>setTimeout(r,100));}
+    await gEval('document.querySelector("[data-ck-nav-toggle]").click()');
+    for(let i=0;i<100;i++){if(await gEval('!!document.querySelector("[data-ck-nav-drawer].is-open")&&!!document.querySelector("[data-ck-nav-drawer].is-open a[href^=\\\"/props#\\\"]")'))break;await new Promise(r=>setTimeout(r,100));}
+    const links=await gEval('Array.from(document.querySelectorAll("[data-ck-nav-drawer].is-open a")).map(a=>a.getAttribute("href"))');
+    assert.ok(links.includes("/props#/?member=court-kings"),"guest Props stays on public route");
+    assert.ok(links.includes("/props#/?member=court-kings&view=scorecard"),"guest scorecard stays public route");
+    assert.ok(!links.includes("/settings")&&!links.includes("/profile"),"no guest member utility links");
+    await gEval('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))');
+   }
+   await cdp.send("Target.closeTarget",{targetId:guest.targetId});
 
   });
  } finally {await s.stop();}

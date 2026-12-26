@@ -18,6 +18,20 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // ALT LINE label on player-card odds (owner request, 26 Dec 2026)
+  {
+    const next = '    return `<span class="cks-sr-only">Regular line price </span><span class="cks-regular-odds">${esc(regular)}</span><span class="cks-alt-odds"><span class="cks-alt-odds-label">ALT LINE</span><span class="cks-sr-only">Over ${esc(r.queenAltLine.line)} price </span>${altPrice}</span>`;\n';
+    const prior = '    return `<span class="cks-sr-only">Regular line price </span>${esc(regular)} / Alt <span class="cks-sr-only">Over ${esc(r.queenAltLine.line)} price </span>${altAllGreen(r, sourceLogsOf(r), state.includePace) ? `<strong class="cks-alt-hot" title="Matchup, zones and pace are all green, and the last 5 games all cleared this Alt line">${esc(alt)}</strong>` : esc(alt)}`;\n';
+    assert.equal(approvedBoard.split(next).length, 2, 'ALT LINE label');
+    approvedBoard = approvedBoard.replace(next, () => prior);
+    const commentNext = '  // Pro: the alternate price sits beside the regular one as "regular ALT LINE alternate". Same posted prices, nothing calculated.\n';
+    const commentPrior = '  // Pro: the alternate price sits beside the regular one, as "regular – alternate". Same posted prices, nothing calculated.\n';
+    assert.equal(approvedBoard.split(commentNext).length, 2, 'ALT LINE comment');
+    approvedBoard = approvedBoard.replace(commentNext, () => commentPrior);
+    const helperNext = '    const altPrice = altAllGreen(r, sourceLogsOf(r), state.includePace)\n      ? `<strong class="cks-alt-hot" title="Matchup, zones and pace are all green, and the last 5 games all cleared this Alt line">${esc(alt)}</strong>`\n      : `<span class="cks-alt-odds-price">${esc(alt)}</span>`;\n';
+    assert.equal(approvedBoard.split(helperNext).length, 2, 'ALT LINE helper');
+    approvedBoard = approvedBoard.replace(helperNext, () => '');
+  }
   // 27+ minutes for the 3PM and A+R Signals (owner request, 26 Dec 2026)
   for (const [next, prior] of [
     ["import { averageMinutes, formatEtSlateDate, MIN_SEASON_MPG, partitionPregameTopGroup,", "import { formatEtSlateDate, partitionPregameTopGroup,"],
@@ -197,6 +211,14 @@ test('player-card presentation is CSS-only except independently approved score a
     assert.equal(approvedBoard.split(next).length, 2, 'hoodie portraits: ' + next.slice(0, 60));
     approvedBoard = approvedBoard.replace(next, () => prior);
   }
+  // Guest view: signed-out visitors cannot open member-only card actions or ask for the member-only week boxes
+  for (const [next, prior] of [
+    ["    if (guestVisitor() || Date.now() - weekResultsAt < 60000) return;\n", "    if (Date.now() - weekResultsAt < 60000) return;\n"],
+    ["    if (guestVisitor() && ['view-details','select-row','open-mobile-breakdown','toggle-list','star','pick-log','pick-chart-line','pick-court-zone','toggle-zones-table','toggle-dock'].includes(act)) {\n      ev.preventDefault();\n      return;\n    }\n", ""],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'guest actions: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Results: six last-7-days boxes replace My Progress on Top Prop Results only (owner request, 26 Dec 2026)
   for (const [next, prior] of [
     ["    scorecardWeek: null,\n", ""],
@@ -217,6 +239,7 @@ test('player-card presentation is CSS-only except independently approved score a
   }
   // Results: scorecard cache version
   for (const [next, prior] of [
+    ["import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-3';\n", "import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-2';\n"],
     ["import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-2';\n", "import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-1';\n"],
   ]) {
     assert.equal(approvedBoard.split(next).length, 2, 'ghosted analytics: ' + next.slice(0, 60));

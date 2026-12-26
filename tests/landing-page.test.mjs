@@ -164,8 +164,8 @@ test("the moved home page with plans is served at /signup, and /sign-in is the s
     assert.equal(dash.headers.get("location"), "/sign-in");
 
     const props = await fetch(s.origin + "/props", { redirect: "manual" });
-    assert.equal(props.status, 302);
-    assert.equal(props.headers.get("location"), "/sign-in");
+    assert.equal(props.status, 200, "Props is open to guests, read-only");
+    assert.match(await props.text(), /public-shell\.js/);
 
     const challenge = await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } });
     assert.equal(challenge.status, 200);

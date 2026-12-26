@@ -89,7 +89,7 @@ function assertSignInForm(html, path) {
 test("GET /dashboard with no session cookie returns 302 to /sign-in", async () => {
   const s = await startServer();
   try {
-    for (const path of ["/dashboard", "/dashboard/", "/index.html", "/props"]) {
+    for (const path of ["/dashboard", "/dashboard/", "/index.html", "/app"]) {
       const res = await fetch(s.origin + path, { redirect: "manual" });
       assert.equal(res.status, 302, path);
       assert.equal(res.headers.get("location"), "/sign-in", path);
@@ -176,6 +176,10 @@ test("authenticated member with active or trialing Whop membership can open GET 
     const blocked = await fetch(s.origin + "/dashboard", { headers: { cookie }, redirect: "manual" });
     assert.equal(blocked.status, 302);
     assert.equal(blocked.headers.get("location"), "/sign-in?reason=membership");
+    // An account whose membership ended is not a guest: it is asked to renew, as before.
+    const props = await fetch(s.origin + "/props", { headers: { cookie }, redirect: "manual" });
+    assert.equal(props.headers.get("location"), "/sign-in");
+    assert.match(await (await fetch(s.origin + "/leaderboard", { headers: { cookie } })).text(), /data-testid="members-only"/);
   } finally {
     await s.stop();
   }
