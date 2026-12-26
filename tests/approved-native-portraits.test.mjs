@@ -78,7 +78,7 @@ test('actual board avatar and production static serving: 58 exact-green frames o
   const server=spawn(process.execPath,['server.mjs'],{env:{
     PATH:process.env.PATH,NODE_ENV:'test',PORT:String(port),SITE_ORIGIN:origin,
     SESSION_SECRET:randomBytes(36).toString('base64url'),BLA_DATA_DIR:disk,
-    BLA_LADDER_NO_TIMER:'1',BLA_BLT_NO_TIMER:'1',
+    BLA_LADDER_NO_TIMER:'1',BLA_BLT_NO_TIMER:'1',WHOP_TEST_PAID_EMAILS:'*@example.com',
     DATA_SEED:gzipSync(JSON.stringify({kv:{},career:{startDate:'2026-12-01',startBankroll:100,bets:[]}})).toString('base64'),
   },stdio:'ignore'});
   t.after(async()=>{if(server.exitCode===null&&server.signalCode===null){const done=once(server,'exit');server.kill();await done;}});
@@ -89,6 +89,7 @@ test('actual board avatar and production static serving: 58 exact-green frames o
     await new Promise(r=>setTimeout(r,80));
   }
   assert.ok(up,'local site startup');
+  assert.equal((await fetch(origin+'/court-kings/board.js')).status,404,'member board is private to signed-in members');
   for(const p of NATIVE){
     const res=await fetch(origin+p.path);
     assert.equal(res.status,200,p.nba);
@@ -120,6 +121,8 @@ for(const i of document.images)i.loading='eager';
     ['desktop',{viewport:{width:1280,height:900},deviceScaleFactor:1}],
   ]){
     const context=await browser.newContext({...setup,reducedMotion:'reduce'});
+    const signup=await context.request.post(origin+'/api/auth/signup',{headers:{origin},data:{email:`portrait-${kind}@example.com`,displayName:`Portrait ${kind}`,password:'fixture-only-portrait-pass'}});
+    assert.equal(signup.status(),201,'synthetic signed-in member');
     await context.route('**/*',async route=>{
       const u=new URL(route.request().url());
       if(u.origin!==origin||u.pathname==='/api/court-kings/headshot')return route.abort();
