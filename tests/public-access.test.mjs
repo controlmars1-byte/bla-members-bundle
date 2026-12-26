@@ -65,7 +65,7 @@ async function startServer() {
   return { origin, cookieOf, stop };
 }
 
-test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages", async () => {
+test("public nav opens existing Prop Stats and Ladder, with Hub members-only", async () => {
   const s = await startServer();
   try {
     const landing = await (await fetch(s.origin + "/signup")).text();
@@ -85,9 +85,8 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
     const hub = await fetch(s.origin + "/hub", { redirect: "manual" });
     const hubHtml = await hub.text();
     assert.equal(hub.status, 200);
-    assert.match(hubHtml, /foundations\/accounts\.js/);
-    assert.match(hubHtml, /public-shell\.js/);
-    assert.match(hubHtml, /\/assets\/index-[A-Za-z0-9_-]+\.js/);
+    assert.match(hubHtml, /data-testid="members-only"/);
+    assert.doesNotMatch(hubHtml, /\/assets\/index-[A-Za-z0-9_-]+\.js/);
     const challenge = await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } });
     assert.equal(challenge.status, 200);
     assert.match(await challenge.text(), /ladder-canvas/);
@@ -109,7 +108,7 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
   }
 });
 
-test("logged-out visitors can read public prop stats and hub only; live challenge levels stay private", async () => {
+test("logged-out visitors can read approved public stats only; live challenge levels and Hub stay private", async () => {
   const s = await startServer();
   try {
     const home = await fetch(s.origin + "/api/home");
@@ -125,9 +124,9 @@ test("logged-out visitors can read public prop stats and hub only; live challeng
     assert.equal(slate.status, 200);
     const slateJson = await slate.json();
     assert.equal(slateJson.public, true);
-    for (const row of slateJson.props || []) {
-      assert.doesNotMatch(String(row.source || ""), /AI Watching/i);
-    }
+    assert.deepEqual(slateJson.props,[]);
+    assert.deepEqual(slateJson.games,[]);
+    assert.equal(slateJson.counts.totalProps,0);
 
     const challenge = await fetch(s.origin + "/api/public/challenge");
     assert.equal(challenge.status, 200);
@@ -143,8 +142,9 @@ test("logged-out visitors can read public prop stats and hub only; live challeng
     assert.doesNotMatch(dumped, /@example\.com/);
 
     const forum = await fetch(s.origin + "/api/forum?f=lines");
-    assert.equal(forum.status, 200);
-    assert.equal((await forum.json()).me.readOnly, true);
+    assert.equal(forum.status, 401);
+    assert.equal((await forum.json()).threads, undefined);
+    assert.equal((await fetch(s.origin + "/api/live-chat")).status,401);
 
     for (const path of ["/api/research", "/api/watchlist", "/api/blt", "/api/rocket", "/api/settings", "/api/notifications", "/api/picks", "/api/me"]) {
       const res = await fetch(s.origin + path);

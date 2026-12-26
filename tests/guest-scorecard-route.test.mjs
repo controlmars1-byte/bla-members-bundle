@@ -37,7 +37,7 @@ const status = { type:{ completed:true, state:'post', name:'STATUS_FINAL' } };
 globalThis.fetch = async input => {
   const url = String(input?.url || input); appendFileSync(${JSON.stringify(log)}, url + '\\n');
   if (process.env.FEED_DOWN) throw new Error('offline');
-  if (/scoreboard\\?dates=20261225/.test(url)) return Response.json({ events:[{ id:'401000001', status, competitions:[{ status, competitors:sides('85','131') }] }] });
+  if (/scoreboard\\?dates=20261225/.test(url)) return Response.json({ events:[{ id:'401000001', date:'2026-12-25T20:00:00Z', status, competitions:[{ status, competitors:sides('85','131') }] }] });
   if (/summary\\?event=401000001/.test(url)) return Response.json({ header:{ id:'401000001', competitions:[{ id:'401000001', status, competitors:sides('85','131') }] }, boxscore:{ players:[{ statistics:[{ keys:['minutes','points'], athletes }] }] } });
   return Response.json({}, { status: 404 });
 };`;
@@ -76,6 +76,21 @@ test('guest scorecard: settled public hits and misses only, no writes or lookups
   const empty = await card(DATE);
   assert.deepEqual([empty.guest, empty.allResults, empty.summary.hitRatePct], [true, [], null]);
   for (const path of ['bot-hub', 'ladder/official', 'public/leaderboards', 'public/challenge']) assert.equal((await fetch(`${origin}/api/${path}`)).status, 200, path);
+  for(const route of ['forum','forum/thread?id=synthetic','live-chat','public/follow-card','props/picks','tiffany-ai/alerts']){
+    const response=await fetch(origin+'/api/'+route,{redirect:'manual'});assert.ok([401,403].includes(response.status),'/api/'+route+' status '+response.status);
+  }
+  const response=await fetch(origin+'/api/court-kings/slate?forceRefresh=true');
+  assert.equal(response.status,200);const emptySlate=await response.json();
+  assert.deepEqual(emptySlate.props,[]);assert.deepEqual(emptySlate.games,[]);assert.equal(emptySlate.counts.totalProps,0);
+  assert.doesNotMatch(JSON.stringify(emptySlate),/private|Tiffany|AI Watching|bookmaker|providerQuote|filter/i);
+  // Unmounted legacy Netlify path must fail closed, not redirect to a 200 HTML shell.
+  for(const prefix of ['/.netlify/functions/api/','/.netlify%2ffunctions/api/'])for(const route of ['forum','live-chat','court-kings/slate?forceRefresh=true','tiffany-ai/alerts']){
+    const denied=await fetch(origin+prefix+route,{redirect:'manual'});assert.equal(denied.status,404,prefix+route);
+    assert.match(denied.headers.get('cache-control')||'',/no-store/);assert.deepEqual(await denied.json(),{error:'not_found'});
+  }
+  for(const p of ['/court-kings/board.js','/court-kings/scoring.mjs','/court-kings/queen-signal.mjs','/court-kings/top-group.mjs','/court-kings/fable-alt-ui.mjs','/court-kings/slip-drawer.js','/ladder-official.mjs'])assert.equal((await fetch(origin+p)).status,404,p);
+  for(const p of ['/challenge-center','/leaderboard','/challenge-center.html','/leaderboard.html']){const page=await fetch(origin+p);assert.equal(page.status,200);assert.match(page.headers.get('x-robots-tag')||'',/noindex/);}
+
   await settle(500);
   assert.equal(h.calls().length, callsBefore, 'a guest read never contacts a provider');
   assert.equal(h.raw(), savedBefore, 'a guest read never writes');
@@ -89,19 +104,19 @@ test('guest scorecard: settled public hits and misses only, no writes or lookups
   assert.equal(member.summary.hits, 3);
   assert.equal((await card(PARTIAL, cookie)).summary.pending, 1);
   await settle(700);
-  assert.ok(h.kv()[PUBLIC_KEY + DATE], 'official member grading saves the guest-safe copy');
+  assert.equal(h.kv()[PUBLIC_KEY + DATE]?.schema,2,'official complete slate saves trusted guest-safe copy');
   assert.equal(h.kv()[PUBLIC_KEY + PARTIAL], undefined, 'an unfinished day is never saved');
 
   const check = guest => {
     assert.deepEqual(guest.allResults.map(r => [r.player, r.grade, r.finalStat]).sort(), [['Hit Man', 'hit', 20], ['Miss Man', 'miss', 9]]);
     assert.deepEqual([guest.summary.hits, guest.summary.misses, guest.summary.pending, guest.summary.hitRatePct], [1, 1, 0, 50]);
-    assert.equal(guest.signalsBreakdown.King.summary.total, 2);
+    assert.deepEqual(guest.signalsBreakdown, {});
     assert.equal(guest.allResults[0].verifiedScore.finalMargin, 46, 'blowout is context');
     assert.doesNotMatch(JSON.stringify(guest), /Private Card|Unknown History|publicSettledEligible|bookmaker|frozenAt/);
   };
   check(await card(DATE));
-  assert.deepEqual((await card(PARTIAL)).allResults, [], 'nothing pending is shown');
-  assert.deepEqual((await card(OLD)).allResults, [], 'unmarked history is not backfilled');
+  check(await card(PARTIAL)); // direct current-date request still shows newest fully complete prior slate
+  check(await card(OLD)); // direct old date input cannot select arbitrary history
   assert.deepEqual((await card(DATE, cookie)).allResults, member.allResults, 'the member answer did not move');
 
   // Cold restart with every outside site down: the saved copy still serves, still without a write or a lookup.
@@ -156,3 +171,4 @@ test('a grade that its own final stat contradicts is not published', () => {
   const out = guestSettledScorecard({ allResults: [{ ...r, grade: 'hit', finalStat: 9 }, { ...r, grade: 'miss', finalStat: 12 }, { ...r, grade: 'hit', finalStat: null }, { ...r, grade: 'hit', finalStat: 11 }] });
   assert.deepEqual(out.allResults.map(x => x.finalStat), [11]);
 });
+
