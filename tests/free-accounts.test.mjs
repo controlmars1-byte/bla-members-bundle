@@ -39,7 +39,7 @@ async function startServer(extra = {}) {
   return { login, api, stop };
 }
 
-test("free accounts read the forums and nothing else", async (t) => {
+test("free accounts cannot read members-only picks, forum or chat", async (t) => {
   const s = await startServer();
   try {
     const free = await s.login("free@example.com"), me = (await s.login("tester@example.com")).cookie;
@@ -59,21 +59,20 @@ test("free accounts read the forums and nothing else", async (t) => {
       }
       assert.equal((await s.api(f, "bets", "POST", { label: "EXAMPLE", stake: 1, odds: 1.5 })).status, 403);
     });
-    await t.test("forums and chat are read-only", async () => {
+    await t.test("forums and chat are denied to free accounts", async () => {
       assert.equal((await s.api(me, "profile", "PUT", { username: "Tester_1" })).status, 200);
       const post = await s.api(me, "forum/post", "POST", { forum: "ladder", data: LAD, title: "EXAMPLE member post" });
       assert.equal(post.status, 200);
       const id = post.json.thread.id;
-      // Forums v2: a new post is pending, so other accounts can't see it until an admin approves it.
-      assert.equal((await s.api(f, "forum?f=ladder")).json.threads.length, 0);
-      assert.equal((await s.api(f, "forum/thread?id=" + id)).status, 404);
+      assert.equal((await s.api(f, "forum?f=ladder")).status,403);
+      assert.equal((await s.api(f, "forum/thread?id=" + id)).status,403);
       assert.equal((await s.api(f, "profile")).json.readOnly, true);
       assert.equal((await s.api(me, "profile")).json.readOnly, false);
       const chat = await s.api(f, "live-chat");
-      assert.equal(chat.status, 200); assert.equal(chat.json.me.readOnly, true);
+      assert.equal(chat.status,403); assert.equal(chat.json.msgs,undefined);
       for (const [p, b] of [["profile", { username: "Freebie" }], ["forum/post", { forum: "ladder", data: LAD, title: "EXAMPLE free post" }], ["forum/reply", { id, body: "EXAMPLE free reply" }], ["forum/like", { id }], ["forum/report", { id }], ["forum/remove", { id }], ["live-chat", { text: "EXAMPLE free chat", kind: "lag", game: { away: "MIA", home: "IND", state: "in" } }]]) {
         const r = await s.api(f, p, p === "profile" ? "PUT" : "POST", b);
-        assert.equal(r.status, 403, p); assert.match(r.json.error, /read-only/);
+        assert.equal(r.status, 403, p); assert.match(r.json.error, /read-only|No access/);
       }
     });
     await t.test("free accounts keep their own alerts", async () => {

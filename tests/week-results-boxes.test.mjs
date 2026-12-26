@@ -10,8 +10,8 @@ const box = [['1', 'A', '20'], ['2', 'B', '9'], ['3', 'C', '14'], ['4', 'D', '16
 const queen = line => ({ signals: ['Queen'], queenAltLine: { line, source: 'BALLDONTLIE' } });
 const entries = [e(1, 'A', 70), e(2, 'B', 69.9), e(3, 'C', 80, queen(10)), e(4, 'D', 61, queen(12)), e(5, 'Dnp', 90)];
 const docs = {
-  'court-kings/scorecard/v1/index': { dates: ['2026-12-24', '2026-12-26', '2026-12-27'] },
-  'court-kings/scorecard/v1/2026-12-24': { slateDate: '2026-12-24', entries },
+  'court-kings/scorecard/v1/index': { dates: ['2026-12-16', '2026-12-26', '2026-12-27'] },
+  'court-kings/scorecard/v1/2026-12-16': { slateDate: '2026-12-16', entries },
   'court-kings/scorecard/v1/2026-12-26': { slateDate: '2026-12-26', updatedAt: 'x', entries },
   'court-kings/scorecard/v1/2026-12-27': { slateDate: '2026-12-27', entries: [e(1, 'A', 75, { espnGameId: '402', gameKey: 'BOS-MIA' }), e(2, 'B', 65, { espnGameId: '402', gameKey: 'BOS-MIA' })] },
 };

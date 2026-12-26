@@ -9,12 +9,13 @@ import {
   gradeScorecardSnapshot,
 } from './top-group.mjs';
 import { evaluatePreTipSignalSets } from './scorecard-signals.mjs';
-import { splitByMinutesRule } from './minutes-rule.mjs';
+import { RULES_LIVE_FROM, splitByMinutesRule } from './minutes-rule.mjs';
 
 const SCORECARD_KEY_PREFIX = 'court-kings/scorecard/v1/';
 const SCORECARD_INDEX_KEY = 'court-kings/scorecard/v1/index';
-// Fresh start, owner request 25 Dec 2026: days before this are archived (kept in storage and still openable by date, just not listed).
-export const SCORECARD_FRESH_START = '2026-12-25';
+// The first saved day. The days before 25 Dec were archived for a day and are listed again (owner, 26 Dec 2026).
+export const SCORECARD_FRESH_START = '2026-12-17';
+const listedDates = index => [...new Set([index?.dates, index?.archived].flatMap(list => (Array.isArray(list) ? list : [])))].filter(d => d >= SCORECARD_FRESH_START).sort();
 const FINAL_BOX_CACHE = new Map();
 const FINAL_BOX_TTL_MS = 3 * 60 * 1000;
 
@@ -147,6 +148,26 @@ function parseEspnSummaryPlayerBoxes(summary) {
   return { playersByKey, playersById };
 }
 
+// The official scoreboard is the complete date schedule, not merely the games
+// that happened to have a qualifying prop. A partially finished slate is private.
+export function verifiedSlateCompletion(slateDate, events, finals, nowMs) {
+  const date=String(slateDate||"");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Array.isArray(events)||!events.length)return null;
+  const ids=events.map(e=>String(e?.id||""));
+  if(ids.some(id=>!/^\d+$/.test(id))||new Set(ids).size!==ids.length)return null;
+  for(let i=0;i<events.length;i++){
+    const ev=events[i],id=ids[i],rec=finals.get(id),comp=ev?.competitions?.[0];
+    if(!comp||!rec||rec.state!=="post")return null;
+    if(typeof ev.date!=="string"||!Number.isFinite(Date.parse(ev.date))||formatEtSlateDate(Date.parse(ev.date))!==date)return null;
+    if(rec.voidedGame!==true&&!(rec.officialFinal===true&&rec.verifiedScore?.eventId===id))return null;
+  }
+  return {complete:true,slateDate:date,source:"espn_scoreboard_and_boxscore",scheduledGames:ids.length,terminalGames:ids.length,checkedAt:new Date(nowMs).toISOString()};
+}
+export async function listGuestScorecardDates(kv,nowMs=Date.now()){
+  const today=formatEtSlateDate(nowMs),idx=await kv.get(SCORECARD_INDEX_KEY);
+  return [...new Set([today,...(Array.isArray(idx?.dates)?idx.dates:[])])].filter(d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=SCORECARD_FRESH_START&&d<=today).sort().reverse();
+}
+
 export async function resolveOfficialFinalsForDate(slateDate, { fetchImpl = globalThis.fetch, nowMs = Date.now() } = {}) {
   const ymdCompact = String(slateDate || '').replace(/-/g, '');
   if (!/^\d{8}$/.test(ymdCompact)) return new Map();
@@ -223,7 +244,8 @@ export async function resolveOfficialFinalsForDate(slateDate, { fetchImpl = glob
     })
   );
 
-  FINAL_BOX_CACHE.set(ymdCompact, { at: nowMs, finals });
+  const completion = verifiedSlateCompletion(slateDate, events, finals, nowMs);
+  FINAL_BOX_CACHE.set(ymdCompact, { at: nowMs, finals, completion });
   return finals;
 }
 
@@ -247,7 +269,7 @@ export async function syncPregameScorecardToKv({ kv, slate, statsData = null, no
   if (!propsByDate.size) return null;
 
   const rawIndex = await kv.get(SCORECARD_INDEX_KEY);
-  const datesSet = new Set(Array.isArray(rawIndex?.dates) ? rawIndex.dates : []);
+  const datesSet = new Set([...(Array.isArray(rawIndex?.dates) ? rawIndex.dates : []), ...listedDates(rawIndex)]);
   let latestDoc = null;
 
   for (const [slateDate, dateProps] of propsByDate.entries()) {
@@ -267,8 +289,8 @@ export async function syncPregameScorecardToKv({ kv, slate, statsData = null, no
   }
 
   const all = [...datesSet].sort();
-  const archived = [...new Set([...(Array.isArray(rawIndex?.archived) ? rawIndex.archived : []), ...all.filter(d => d < SCORECARD_FRESH_START)])].sort();
-  const sortedDates = all.filter(d => d >= SCORECARD_FRESH_START).slice(-21);
+  const archived = [...new Set([...(Array.isArray(rawIndex?.archived) ? rawIndex.archived : []), ...all])].filter(d => d < SCORECARD_FRESH_START).sort();
+  const sortedDates = all.filter(d => d >= SCORECARD_FRESH_START);
   await kv.set(SCORECARD_INDEX_KEY, { dates: sortedDates, archived, updatedAt: new Date(nowMs).toISOString() });
   return latestDoc;
 }
@@ -306,8 +328,8 @@ export async function getGradedScorecardFromKv({
   }
 
   const rawIndex = await kv.get(SCORECARD_INDEX_KEY);
-  const availableDates = Array.isArray(rawIndex?.dates) ? rawIndex.dates.filter(d => d >= SCORECARD_FRESH_START).sort().reverse() : [];
-  const archivedDates = [...new Set([...(Array.isArray(rawIndex?.archived) ? rawIndex.archived : []), ...(Array.isArray(rawIndex?.dates) ? rawIndex.dates.filter(d => d < SCORECARD_FRESH_START) : [])])].sort().reverse();
+  const availableDates = listedDates(rawIndex).reverse();
+  const archivedDates = [...new Set([rawIndex?.dates, rawIndex?.archived].flatMap(list => (Array.isArray(list) ? list : [])))].filter(d => d < SCORECARD_FRESH_START).sort().reverse();
   const todayEt = formatEtSlateDate(nowMs);
   if (!availableDates.includes(todayEt)) availableDates.unshift(todayEt);
 
@@ -345,10 +367,11 @@ export async function getGradedScorecardFromKv({
   const { doc, leftOut } = splitByMinutesRule(storeDoc);
   const graded = attachScorecardContext(gradeScorecardSnapshot(doc, finals), finals, quarters);
   const minutesRule = leftOut ? {
+    older: targetDate < RULES_LIVE_FROM,
     rows: gradeScorecardSnapshot(leftOut, finals).allResults.map(r => ({ player: r.player, marketLabel: r.marketLabel, line: r.line, finalStat: r.finalStat, grade: r.grade })),
     original: gradeScorecardSnapshot(storeDoc, finals).summary,
   } : null;
-  return {
+  const result = {
     ok: true,
     slateDate: targetDate,
     availableDates: [...new Set(availableDates)],
@@ -356,6 +379,9 @@ export async function getGradedScorecardFromKv({
     ...(minutesRule ? { minutesRule } : {}),
     ...graded,
   };
+  // Server-only evidence; existing authenticated JSON contract is unchanged.
+  Object.defineProperty(result,"slateCompletion",{value:FINAL_BOX_CACHE.get(targetDate.replace(/-/g,""))?.completion||null,enumerable:false});
+  return result;
 }
 
 // The six boxes on Top Prop Results: the last 7 slates since the fresh start, counted from the same frozen, officially graded rows.
@@ -369,7 +395,7 @@ const add = (a, b) => ({ hits: a.hits + b.hits, misses: a.misses + b.misses });
 export async function getWeekResults({ kv, fetchImpl = globalThis.fetch, nowMs = Date.now() } = {}) {
   const today = formatEtSlateDate(nowMs), first = formatEtSlateDate(nowMs - 6 * 86400000);
   const index = await kv.get(SCORECARD_INDEX_KEY);
-  const dates = [...new Set(Array.isArray(index?.dates) ? index.dates : [])].filter(d => d >= SCORECARD_FRESH_START && d >= first && d <= today).sort();
+  const dates = listedDates(index).filter(d => d >= first && d <= today);
   let pendingToday = 0;
   const days = await Promise.all(dates.map(async date => {
     const doc = await kv.get(`${SCORECARD_KEY_PREFIX}${date}`);

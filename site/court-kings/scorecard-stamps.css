@@ -54,3 +54,21 @@ html:has([data-testid="prop-scorecard-page"]) [data-testid="ck-compact-progress"
 .cks-min-note { margin: 0 0 14px; padding: 4px 12px; border: 1px solid #bd9e66; border-radius: 12px; background: #0b231d; color: #dcebe3; font-size: .84rem; }
 .cks-min-note summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: #ffdda0; }
 .cks-min-note ul { margin: 0 0 10px; padding-left: 18px; }
+/* Overs by market: the prop name on each box is green graffiti lettering (owner request, 26 Dec 2026). */
+.cks-neon-scorecard .cks-sc-market > summary > span > small:first-child { margin-bottom: 4px; font: 400 1.5rem/1.15 var(--ck-mu-plain, "CK Street", Inter, sans-serif); letter-spacing: .03em; color: #4dffa6; text-shadow: 1px 1px 0 #06462a, 1px 2px 0 #06462a, 0 0 7px rgba(0, 255, 136, .45); }
+/* Results day picker: months, then weeks, then days. */
+.cks-dates { min-width: 190px; text-align: left; }
+@media (max-width: 640px) { .cks-dates { order: -1; flex: 1 1 100%; } }
+.cks-dates summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; cursor: pointer; font-weight: 700; color: #fff; }
+.cks-dates > summary { border: 1px solid #bd9e66; border-radius: 11px; background: #0b231d; }
+.cks-dates summary::after { content: '▾'; color: #ffdda0; }
+.cks-dates summary::-webkit-details-marker { display: none; }
+.cks-dates details[open] > summary::after, .cks-dates[open] > summary::after { content: '▴'; }
+.cks-dates summary small { margin-left: auto; color: #bfd7cb; font-weight: 400; }
+.cks-dates-panel { margin-top: 6px; padding: 6px; border: 1px solid #bd9e66; border-radius: 12px; background: #0b231d; }
+.cks-dates-month + .cks-dates-month { border-top: 1px solid #37685c; }
+.cks-dates-month > summary { color: #ffdda0; }
+.cks-dates-week { margin: 0 0 4px 8px; border-left: 2px solid #37685c; }
+.cks-dates-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; padding: 4px 8px 10px; }
+.cks-dates-days button { min-height: 44px; border: 1px solid #37685c; border-radius: 9px; background: #12342b; color: #fff; font: inherit; font-size: .84rem; cursor: pointer; }
+.cks-dates-days button[aria-current] { border-color: #4dffa6; color: #4dffa6; font-weight: 700; }

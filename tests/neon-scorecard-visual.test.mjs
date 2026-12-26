@@ -21,7 +21,7 @@ test('art is local; all five unavailable breakdowns do not masquerade as scores'
 });
 test('scorecard keeps date/refresh and does not show HIT art on misses', ()=>{
   const html = renderPropScorecardHtml({ scorecardData:data, tab:'all', gradeFilter:'miss' });
-  assert.match(html,/data-act="scorecard-date"/);
+  assert.match(html,/data-testid="ck-scorecard-date"/);
   assert.match(html,/data-act="refresh-scorecard"/);
   assert.doesNotMatch(html,/class="cks-neon-hit"/);
 });
