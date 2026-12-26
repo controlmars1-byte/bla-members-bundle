@@ -6,7 +6,8 @@
 .cks-stamps.is-both img { max-width: 46%; }
 .cks-neon-scorecard .cks-sc-card:has(.cks-stamps) :is(.cks-sc-info, .cks-sc-card-right, .cks-sc-rank) { text-shadow: 0 1px 2px #000, 0 0 5px #000; }
 .cks-neon-scorecard .cks-sc-card:has(.cks-stamps) :is(.cks-neu, .cks-sc-saved-line, .cks-sc-final-game, small) { color: #e6efe9; }
-.cks-neon-scorecard .cks-sc-card:has(.cks-stamps) :is(.cks-sc-check-pill, .cks-sc-final-game, .cks-sc-grade) { background-color: #0b1713e0; }
+.cks-neon-scorecard .cks-sc-card:has(.cks-stamps) :is(.cks-sc-check-pill, .cks-sc-final-game, .cks-sc-grade:not(:has(.cks-neon-hit))) { background-color: #0b1713e0; }
+.cks-neon-scorecard .cks-sc-card:has(.cks-stamps) .cks-sc-grade.is-hit:has(.cks-neon-hit) { background-color: transparent; }
 .cks-stamp-notes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .cks-stamp-notes span { padding: 2px 8px; border-radius: 6px; border: 1px solid #ff7d86; background: #1c080be6; color: #ffc4c8; font-size: .76rem; font-weight: 700; }
 .cks-adjusted { margin: 0 0 16px; padding: 12px; border: 2px solid #37685c; border-radius: 14px; background: #0b231d; color: #dcebe3; text-align: center; }

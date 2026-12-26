@@ -12,6 +12,8 @@ test('art is local; all five unavailable breakdowns do not masquerade as scores'
   const html = renderPropScorecardHtml({scorecardData:data, tab:'all'});
   assert.equal((html.match(/No saved breakdown/g)||[]).length,5);
   assert.equal((html.match(/class="cks-neon-hit"/g)||[]).length,1);
+  assert.match(html, /class="cks-neon-hit"[^>]*><span class="cks-sr-only">HIT<\/span>/);
+  assert.doesNotMatch(html, /cks-neon-hit[\s\S]{0,180}<span>HIT<\/span>/);
   assert.match(html,/73\.4/);
   assert.match(html,/Final: 14/);
   assert.match(html,/Final: 7/);
