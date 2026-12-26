@@ -190,7 +190,21 @@ export function closeWelcomeDialog() {
   }
 }
 
-import { mountGlobalCourtKingsSlip } from '../court-kings/slip-drawer.js';
+// The public Props shell must not import the member slip/fable engine at module load.
+let slipModule = null, slipLoading = false;
+function hydrateMemberSlip() {
+  const path=location.pathname.replace(/\/+$/, '');
+  if(path==='/props')return; // server routes authenticated members to /dashboard.
+  const protectedPage=path==='/dashboard'||path==='/hub';
+  if(!protectedPage&&!document.documentElement.classList.contains('ck-auth-on'))return;
+  if(slipModule){slipModule.mountGlobalCourtKingsSlip();return;}
+  if(slipLoading)return;
+  slipLoading=true;
+  import('../court-kings/slip-drawer.js').then(module=>{
+    slipModule=module;slipLoading=false;
+    if(location.pathname.replace(/\/+$/, '')!=='/props'&&(protectedPage||document.documentElement.classList.contains('ck-auth-on')))module.mountGlobalCourtKingsSlip();
+  }).catch(()=>{slipLoading=false;});
+}
 
 let howItWorksBackdrop = null;
 
@@ -283,7 +297,7 @@ function hydrateShell() {
     stale.remove();
   }
   refreshMemberBoxDrops(getExperienceMode());
-  mountGlobalCourtKingsSlip();
+  hydrateMemberSlip();
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {

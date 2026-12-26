@@ -147,6 +147,26 @@ function parseEspnSummaryPlayerBoxes(summary) {
   return { playersByKey, playersById };
 }
 
+// The official scoreboard is the complete date schedule, not merely the games
+// that happened to have a qualifying prop. A partially finished slate is private.
+export function verifiedSlateCompletion(slateDate, events, finals, nowMs) {
+  const date=String(slateDate||"");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Array.isArray(events)||!events.length)return null;
+  const ids=events.map(e=>String(e?.id||""));
+  if(ids.some(id=>!/^\d+$/.test(id))||new Set(ids).size!==ids.length)return null;
+  for(let i=0;i<events.length;i++){
+    const ev=events[i],id=ids[i],rec=finals.get(id),comp=ev?.competitions?.[0];
+    if(!comp||!rec||rec.state!=="post")return null;
+    if(typeof ev.date!=="string"||!Number.isFinite(Date.parse(ev.date))||formatEtSlateDate(Date.parse(ev.date))!==date)return null;
+    if(rec.voidedGame!==true&&!(rec.officialFinal===true&&rec.verifiedScore?.eventId===id))return null;
+  }
+  return {complete:true,slateDate:date,source:"espn_scoreboard_and_boxscore",scheduledGames:ids.length,terminalGames:ids.length,checkedAt:new Date(nowMs).toISOString()};
+}
+export async function listGuestScorecardDates(kv,nowMs=Date.now()){
+  const today=formatEtSlateDate(nowMs),idx=await kv.get(SCORECARD_INDEX_KEY);
+  return [...new Set([today,...(Array.isArray(idx?.dates)?idx.dates:[])])].filter(d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=SCORECARD_FRESH_START&&d<=today).sort().reverse();
+}
+
 export async function resolveOfficialFinalsForDate(slateDate, { fetchImpl = globalThis.fetch, nowMs = Date.now() } = {}) {
   const ymdCompact = String(slateDate || '').replace(/-/g, '');
   if (!/^\d{8}$/.test(ymdCompact)) return new Map();
@@ -223,7 +243,8 @@ export async function resolveOfficialFinalsForDate(slateDate, { fetchImpl = glob
     })
   );
 
-  FINAL_BOX_CACHE.set(ymdCompact, { at: nowMs, finals });
+  const completion = verifiedSlateCompletion(slateDate, events, finals, nowMs);
+  FINAL_BOX_CACHE.set(ymdCompact, { at: nowMs, finals, completion });
   return finals;
 }
 
@@ -348,7 +369,7 @@ export async function getGradedScorecardFromKv({
     rows: gradeScorecardSnapshot(leftOut, finals).allResults.map(r => ({ player: r.player, marketLabel: r.marketLabel, line: r.line, finalStat: r.finalStat, grade: r.grade })),
     original: gradeScorecardSnapshot(storeDoc, finals).summary,
   } : null;
-  return {
+  const result = {
     ok: true,
     slateDate: targetDate,
     availableDates: [...new Set(availableDates)],
@@ -356,6 +377,9 @@ export async function getGradedScorecardFromKv({
     ...(minutesRule ? { minutesRule } : {}),
     ...graded,
   };
+  // Server-only evidence; existing authenticated JSON contract is unchanged.
+  Object.defineProperty(result,"slateCompletion",{value:FINAL_BOX_CACHE.get(targetDate.replace(/-/g,""))?.completion||null,enumerable:false});
+  return result;
 }
 
 // The six boxes on Top Prop Results: the last 7 slates since the fresh start, counted from the same frozen, officially graded rows.
