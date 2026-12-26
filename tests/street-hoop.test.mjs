@@ -5,14 +5,23 @@ const js = readFileSync(new URL('../site/gemini/street-hoop.js', import.meta.url
 const win = {}; new Function('window', js)(win);
 const H = win.CKStreetHoop;
 
-test('the slingshot is only a toy: no requests, no storage, no coins, no dice roll', () => {
-  assert.doesNotMatch(js, /fetch\(|localStorage|sessionStorage|XMLHttpRequest|Math\.random|header-balance|bankroll/);
+test('the slingshot is only a toy: no requests, no storage, no coins', () => {
+  assert.doesNotMatch(js, /fetch\(|localStorage|sessionStorage|XMLHttpRequest|header-balance|bankroll/);
 });
 test('pulling down and back sends the ball up and forward; a weak or upward pull never scores', () => {
   const s = H.shot(57.6, 25.5, [-1, 8.7]);
   assert.ok(s.vx > 0 && s.up > 0);
   for (const pull of [[0, 0], [0, -9], [2, 3]]) assert.equal(H.shot(57.6, 25.5, pull).call, 'miss');
   assert.ok(Math.hypot(...H.clampPull(50, 50)) <= H.MAX + 1e-9);
+});
+test('wind bends a shot the way the compass points, and is the only random part', () => {
+  assert.equal(js.split('Math.random').length - 1, 1, 'used once, to pick the next wind');
+  const pull = [-1, 8.7], off = (wind) => H.shot(57.6, 25.5, pull, 1, wind).off;
+  assert.ok(off({ deg: 0, speed: 12 }) > off(null) + 1, 'blows right');
+  assert.ok(off({ deg: 180, speed: 12 }) < off(null) - 1, 'blows left');
+  assert.ok(off({ deg: 0, speed: 20 }) > off({ deg: 0, speed: 5 }), 'stronger wind pushes further');
+  for (let i = 0; i < 200; i++) { const w = H.newWind(); assert.ok(w.speed >= 3 && w.speed <= 20 && w.deg >= 0 && w.deg < 360); }
+  assert.doesNotMatch(js, /createElementNS\(NS, "circle"\)/, 'no aiming dots');
 });
 test('Level 1 is very hard, and every level up makes the hoop easier', () => {
   const share = (level) => {
