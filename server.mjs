@@ -12,6 +12,10 @@ function getPrivateTvStats() {
 }
 let ckQuarterMinutesLoad;
 // Results-page context only. Nothing that settles a slip, ladder or balance calls this.
+function ckCachedQuarterMinutes(eventIds) {
+  // Never initialize the provider or start a request for a guest.
+  return ckQuarterMinutesLoad ? ckQuarterMinutesLoad.then(read => read.cached(eventIds)) : new Map();
+}
 function ckQuarterMinutes(eventIds) {
   ckQuarterMinutesLoad ??= import("./bdl-quarter-minutes.mjs").then(({createBdlQuarterMinutes}) =>
     createBdlQuarterMinutes(process.env.BALLDONTLIE_API_KEY));
@@ -5408,7 +5412,7 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
       import("./site/court-kings/guest-settled-view.mjs"),
     ]);
     // Do not pass a live slate: a guest must not freeze pregame records.
-    const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate: str(url.searchParams.get("date"), 16), nowMs: now });
+    const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate: str(url.searchParams.get("date"), 16), nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes });
     return json2(200, guestSettledScorecard(graded));
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
