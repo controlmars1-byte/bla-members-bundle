@@ -45,10 +45,15 @@ test('Hub shows member Live Chat alone and the existing Forums only to verified 
      assert.equal(requests.length,0,'ordinary member UI cannot request Forum');
    }
    assert.ok(await hub.getByRole('button',{name:'Live +EV chat',exact:true}).isVisible());
-   await page.goto(origin+'/dashboard#/?member=settings');await page.getByTestId('settings-tab-tools').click();
+   // Use the existing actual desktop Settings navigation; direct nested hash is not a public route.
+   await page.setViewportSize({width:1280,height:900});await page.goto(origin+'/dashboard#/?member=court-kings');
+   await page.locator('.mb-side-i').filter({hasText:'Settings'}).click();await page.getByTestId('settings-tab-tools').click();
    assert.equal(await page.getByTestId('admin-forum-nav').count(),admin?1:0);
    assert.equal(await page.getByTestId('lolnba-nav').count(),admin?1:0);
    if(admin)assert.equal(await page.getByTestId('admin-forum-nav').getAttribute('href'),'/hub#/?member=forums');
+   await page.goto(origin+'/settings');
+   if(admin){await page.getByTestId('standalone-admin-forum').waitFor();assert.ok(await page.getByTestId('standalone-admin-games').isVisible());}
+   else{assert.equal(await page.getByTestId('standalone-admin-forum').isVisible(),false);assert.equal(await page.getByTestId('standalone-admin-games').isVisible(),false);}
    await context.close();
  }
  const guest=await browser.newContext({serviceWorkers:'block'});const page=await guest.newPage();await page.goto(origin+'/hub#/?member=forums');
