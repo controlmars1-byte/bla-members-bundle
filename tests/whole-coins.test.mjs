@@ -20,7 +20,7 @@ test('Play Coins show as whole numbers; the model and the ledger keep the exact 
 test('every rounded figure keeps its exact amount in the hover text', () => {
   assert.match(read('gemini/ck-leaderboard-preview.js'), /title="\$\{exact\} Play Coins">\$\{Math\.round\(n\)/);
   assert.match(read('gemini/my-coins.js'), /title = num\(value\) \+ " Play Coins"/);
-  assert.match(read('gemini/my-coins.js'), /balance " \+ num\(t\.next\)/, 'the activity list stays exact');
+  assert.doesNotMatch(read('gemini/my-coins.js'), /data-coins-list|Recent activity|balance " \+ num\(t\.next\)/, 'Settings no longer paints a Recent activity list');
   assert.match(read('challenge-center.html'), /el\.title = 'Exact: ' \+ exact/);
   for (const f of ['gemini/bot.js', 'gemini/challenge-ladder.js']) assert.match(read(f), /toFixed\(2\)\)\} Play Coins">/);
 });

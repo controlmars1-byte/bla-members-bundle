@@ -16,7 +16,7 @@
     if (loading) return;
     loading = true;
     try {
-      const [set, info] = await Promise.all([page("/settings.html"), page("/info.html")]);
+      const [set, info] = await Promise.all([page("/settings.html?v=no-recent-1"), page("/info.html")]);
       const account = document.createElement("div"), guides = document.createElement("div");
       account.className = guides.className = "ck-set-embed";
       account.dataset.testid = "settings-account-cards"; guides.dataset.testid = "settings-guides";
@@ -31,7 +31,7 @@
       if (window.CKAiMode) account.querySelectorAll("[data-ck-ai-mode]").forEach((el) => window.CKAiMode.render(el, localStorage));
       // These scripts look their cards up on the page, so keep the cards there even if the member has moved to another tab.
       for (const el of [account, guides]) if (!el.isConnected) { el.hidden = true; document.body.append(el); }
-      await Promise.all([script("/gemini/settings.js?v=one-1"), script("/gemini/my-coins.js"), script("/gemini/info.js?v=one-1"), script("/court-kings/results-settings-info.js?v=one-1", true)]);
+      await Promise.all([script("/gemini/settings.js?v=one-1"), script("/gemini/my-coins.js?v=no-recent-1"), script("/gemini/info.js?v=one-1"), script("/court-kings/results-settings-info.js?v=one-1", true)]);
     } catch (_) { loading = false; setTimeout(mount, 10000); }
   }
   function mount() {
