@@ -27,7 +27,7 @@ async function finals({ sb = [100, 121], box = sb, completed = true, headerId = 
           { athlete: { id: '14', displayName: 'Dnp Man' }, didNotPlay: true, stats: [] }] }] }] } } });
   return { date, map: await resolveOfficialFinalsForDate(date, { fetchImpl }), fetchImpl };
 }
-const entry = (id, name, over = {}) => ({ snapshotKey: 'k' + id, player: name, playerKey: name.toLowerCase(), espnPlayerId: String(id), espnGameId: '401000001',
+const entry = (id, name, over = {}) => ({ publicSettledEligible:true, snapshotKey: 'k' + id, player: name, playerKey: name.toLowerCase(), espnPlayerId: String(id), espnGameId: '401000001',
   gameKey: 'DEN-LAL', game: 'DEN @ LAL', market: 'pts', marketLabel: 'Points', side: 'over', line: 15, originalScore: 70, signals: ['King'], signalsEvaluated: true, ...over });
 const store = { slateDate: '2026-12-01', entries: [entry(11, 'Hit Man'), entry(12, 'Miss Man'), entry(13, 'Push Man'), entry(14, 'Dnp Man')] };
 const ghost = { gameId: '401000001', playerId: '12', q1ToQ3Seconds: 1680, q4Seconds: 0, source: 'balldontlie_box_quarter' };
