@@ -651,6 +651,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     return html.classList.contains('ck-guest') || !html.classList.contains('ck-auth-on');
   }
 
+  // Visitors see the same cards and breakdown as members; filters, slip and saving stay members-only.
+  const PUBLIC_PAGE = location.pathname.replace(/\/+$/, '') === '/props';
+  const GUEST_BLOCKED_ACTS = new Set(['toggle-list','star','toggle-dock','toggle-slip','open-filters','toggle-filter','reset-filters','toggle-pro-alt','quick-start','ps-leaderboard','pick-market','sort-select','sort-col','scorecard-signal']);
   const GUEST_BLOCKED_VIEWS = new Set(['movers', 'mylist', 'watchlist']);
   const GUEST_BLOCKED_QS = new Set(['leaders', 'cushion', 'minutes_up', 'threes', 'form', 'defense', 'saved']);
 
@@ -3765,7 +3768,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       <div class="cks-grid ${isBeginner ? 'is-beginner' : ''}">
         <!-- Left Navigation & Zero-Scrollbar Simple-English / Pro Filters Rail -->
         <aside class="cks-rail" aria-label="Court Kings views and filters">
-          ${renderInlineRailFilters(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}
+          ${PUBLIC_PAGE ? '' : renderInlineRailFilters(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}
         </aside>
 
         <!-- Center Scored Prop Board -->
@@ -4342,7 +4345,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const el = ev.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act;
-    if (guestVisitor() && ['view-details','select-row','open-mobile-breakdown','toggle-list','star','pick-log','pick-chart-line','pick-court-zone','toggle-zones-table','toggle-dock'].includes(act)) {
+    if (guestVisitor() && GUEST_BLOCKED_ACTS.has(act)) {
       ev.preventDefault();
       return;
     }
@@ -4417,7 +4420,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       // Explicit details buttons always open the dialog, even on wide layouts.
       if (act === 'select-row') {
         const inline = bodyEl.querySelector('.cks-grid > .cks-drawer');
-        const hadCompactSheet = !guestVisitor() && !!el.closest('.cks-table') && !inline?.getClientRects().length;
+        const hadCompactSheet = !!el.closest('.cks-table') && !inline?.getClientRects().length;
         if (!hadCompactSheet) {
           render();
           return;

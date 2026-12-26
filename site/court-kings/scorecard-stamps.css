@@ -69,3 +69,6 @@ html:has([data-testid="prop-scorecard-page"]) [data-testid="ck-compact-progress"
 .cks-dates-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; padding: 4px 8px 10px; }
 .cks-dates-days button { min-height: 44px; border: 1px solid #37685c; border-radius: 9px; background: #12342b; color: #fff; font: inherit; font-size: .84rem; cursor: pointer; }
 .cks-dates-days button[aria-current] { border-color: #4dffa6; color: #4dffa6; font-weight: 700; }
+.cks-removed-note { margin: 6px 0 0; font-size: .75rem; color: #a9beb4; text-align: center; }
+/* Visitors: results only, no signal boxes. */
+html.ck-guest .cks-neon-signals { display: none !important; }

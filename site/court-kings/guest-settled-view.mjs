@@ -34,9 +34,10 @@ function bucket(value,cached=false) {
   const misses = allResults.length-hits.length;
   return {available:true,allResults,hits,summary:{total:allResults.length,hits:hits.length,misses,pushes:0,voids:0,pending:0,decided:allResults.length,hitRatePct:allResults.length?100*hits.length/allResults.length:null}};
 }
+const removed = r => Number.isSafeInteger(r?.count) && r.count > 0 && Number.isSafeInteger(r.hits) && Number.isSafeInteger(r.decided) ? {removedAfter:{count:r.count,hits:r.hits,decided:r.decided}} : {};
 export function guestSettledScorecard(doc) {
   const out = bucket(doc);
-  return {ok:true,guest:true,slateDate:str(doc?.slateDate),availableDates:strings(doc?.availableDates),archivedDates:strings(doc?.archivedDates),...out,signalsBreakdown:{} };
+  return {ok:true,guest:true,slateDate:str(doc?.slateDate),availableDates:strings(doc?.availableDates),archivedDates:strings(doc?.archivedDates),...out,...removed(doc?.removedAfter),signalsBreakdown:{} };
 }
 
 // Read/write only the server-generated public projection namespace, never member records.
@@ -54,7 +55,7 @@ export async function readPublishedGuestScorecard(kv,live) {
  const record=await kv.get(publicCacheKey(date));
  // A prior public projection alone never proves the entire scheduled slate ended.
  if(record?.schema===2&&record?.projection?.slateDate===date&&completeProof(record.completion,date))
-   return {ok:true,guest:true,slateDate:date,availableDates:[date],archivedDates:[],...bucket(record.projection,true),signalsBreakdown:{}};
+   return {ok:true,guest:true,slateDate:date,availableDates:[date],archivedDates:[],...bucket(record.projection,true),...removed(record.projection.removedAfter),signalsBreakdown:{}};
  return null;
 }
 export async function publishGuestScorecard(kv,graded) {
@@ -93,16 +94,4 @@ export function guestAggregateLeaderboards(board) {
  const progress=rows(board?.progress).filter(r=>!r.staff && (r.id==='tiffany_ai'||num(r.hits)>0)).map(r=>({guest:true,displayName:publicName(r),rank:num(r.rank),hits:num(r.hits),record:/^\d+-\d+$/.test(r.record||'')?r.record:'',strike:num(r.strike),weekStreak:num(r.weekStreak),units:num(r.units)}));
  const ladder=rows(board?.ladderLeaders).filter(r=>!r.staff && num(r.ladderRuns)>0).map(r=>({guest:true,displayName:publicName(r),rank:num(r.rank),ladderRuns:num(r.ladderRuns),ladderWins:num(r.ladderWins),ladderStrike:num(r.ladderStrike)}));
  return {guest:true,progress,ladderLeaders:ladder,ladder,tiffany:null,activeClimbers:[],allTimeFinishers:[]};
-}
-
-
-export function guestEmptySlate() {
- return {guest:true,public:true,generatedAt:null,fetchedAt:null,liveSource:'guest-stats-only',games:[],props:[],counts:{totalProps:0,coinEligibleProps:0},rosterPositions:{},espnPlayerIds:{}};
-}
-export function guestTopScorers(doc) {
- const good=['fresh','stale'].includes(doc?.status), seen=new Set();
- const players=good?rows(doc.players).filter(p=>Number.isSafeInteger(p?.id)&&p.id>0&&typeof p.name==='string'&&p.name.trim()&&/^[A-Z]{3}$/.test(p.team||'')&&Number.isInteger(p.GP)&&p.GP>0&&Number.isInteger(p.PTS)&&p.PTS>=0).map(p=>({id:p.id,name:p.name,team:p.team,GP:p.GP,PTS:p.PTS})): [];
- players.sort((a,b)=>b.PTS*a.GP-a.PTS*b.GP||a.id-b.id);
- const top=players.filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true}).slice(0,50);
- return {guest:true,season:str(doc?.season),seasonType:'Regular Season',source:'NBA.com Traditional',status:top.length?doc.status:'unavailable',updated:num(doc?.updated),players:top};
 }

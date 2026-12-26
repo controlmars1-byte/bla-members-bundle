@@ -62,48 +62,44 @@ test('guest pages show stats and finished results only; the member app keeps eve
     const n = sel => [...document.querySelectorAll(sel)].filter(x => x.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && x.getBoundingClientRect().width > 1).length;
     return { overflow: document.documentElement.scrollWidth - innerWidth, bell: n('[data-ck-tiffany-alert-bell]'), profile: n('a[href^="/profile"]'), copy: n('[data-ck-copy], [data-ck-watch]'),
       slip: n('.cks-dock, .cks-slip-fab, [data-act="toggle-slip"], [data-act="toggle-list"], [data-act="stake-coins-single"], [data-testid="ck-board-slip-btn"]'),
-      progress: n('[data-testid="ck-compact-progress"], [data-box="progress"], [data-box="mybets"], [data-box="slip"], [data-box="bankroll"], .ck-prog3d'), zones: n('.cks-zones-action, [data-act="pick-court-zone"]'), money: n('.sa-card'), week: n('.cks-week') };
+      progress: n('[data-testid="ck-compact-progress"], [data-box="progress"], [data-box="mybets"], [data-box="slip"], [data-box="bankroll"], .ck-prog3d'), money: n('.sa-card'), week: n('.cks-week') };
   });
-  const none = { bell: 0, profile: 0, copy: 0, slip: 0, progress: 0, zones: 0, money: 0, week: 0 };
+  const none = { bell: 0, profile: 0, copy: 0, slip: 0, progress: 0, money: 0, week: 0 };
 
   for (const width of [320, 390, 1440]) {
     const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height: 900 } }), p = await context.newPage(), errors = [];
     p.on('pageerror', e => errors.push(e.message)); p.on('request', r => { if (r.url().includes('/week-results')) errors.push('a guest asked for the member week boxes'); });
     const guestRequests=[];
     p.on('request',r=>{const u=new URL(r.url());if(u.origin===origin)guestRequests.push(u.pathname);});
-    await p.route('**/api/court-kings/player-stats*',r=>r.fulfill({json:{guest:true,season:'2026-27',status:'fresh',players:Array.from({length:50},(_,i)=>({id:i+1,name:'Public Scorer '+(i+1),team:'DEN',GP:25,PTS:1000-i*10}))}}));
+    await p.route('**/api/court-kings/slate*', r => r.fulfill({ json: slate }));
     const guest = async label => { const { overflow, ...rest } = await seen(p); assert.deepEqual(rest, none, `${label} at ${width}`); assert.ok(overflow <= 0, `${label} fits ${width}`); };
 
-    await p.goto(origin + '/props#/?member=court-kings'); await p.locator('[data-testid="ck-guest-scorer-row"]').first().waitFor().catch(async e=>{console.error('Guest Top50 boot diagnostic',JSON.stringify({url:p.url(),errors,requests:guestRequests,headings:await p.locator('h1,h2,[role=alert],[role=status]').allTextContents()}));throw e;});
+    await p.goto(origin + '/props#/?member=court-kings'); await p.locator('[data-act="view-details"]').first().waitFor({ state: 'attached' });
     await p.waitForTimeout(800); await guest('props');
-    assert.equal(await p.locator('[data-testid="ck-guest-scorer-row"]').count(),50);
-    assert.match(await p.locator('[data-testid="ck-guest-scorer-row"]').first().innerText(),/Public Scorer 1/);
-    assert.equal(await p.locator('[data-testid="ck-guest-scorer-row"]').nth(49).locator('th').innerText(),'Public Scorer 50');
-    const forbidden='.cks-rail, .cks-filters-dialog, .cks-filters-portal, [data-act="toggle-filter"], [data-act="ps-leaderboard"], [data-act="pick-market"], [data-act="view-details"], [data-testid="ck-board-mode-switch"], [data-role="top-games-list"]';
-    assert.equal(await p.locator(forbidden).count(),0,'no member filter/prop controls mounted');
-    const locked=p.getByTestId('ck-top-filters-btn'), prompt=p.getByRole('dialog',{name:'Members only'});
-    await locked.click();await prompt.waitFor();assert.equal(await prompt.getByRole('link',{name:'Sign in'}).getAttribute('href'),'/sign-in');
-    assert.equal(await p.locator(forbidden).count(),0);
-    await p.keyboard.press('Escape');assert.equal(await prompt.isVisible(),false);await locked.focus();
-    await p.keyboard.press('Enter');await prompt.waitFor();await prompt.getByRole('button',{name:'Close'}).click();
-    assert.equal(await locked.evaluate(el=>document.activeElement===el),true);
-    assert.equal(guestRequests.includes('/api/court-kings/slate'),false,'public props never requests the pregame slate');
-    assert.equal(guestRequests.some(path=>/\/(?:board\.js|slip-drawer\.js|fable-alt-ui\.mjs|scoring\.mjs|top-group\.mjs)$/.test(path)),false,'public module graph never requests member formula or slip code');
-    await guest('props after a tap');
+    assert.match((await p.locator('body').innerText()).toUpperCase(), /SAMPLE PLAYER/);
+    // Same cards and breakdown as a member; no filters, no signal coins.
+    const filters = () => p.evaluate(() => [...document.querySelectorAll('.cks-rail, .cks-rail-filters, .cks-filters-dialog, [data-act="open-filters"], [data-act="toggle-filter"], [data-act="ps-leaderboard"], [data-act="pick-market"], .cks-coin-tag, [data-role="top-leaders-btn"]')].filter(x => x.checkVisibility()).length);
+    assert.equal(await filters(), 0, 'no filters for visitors');
+    assert.equal(await p.locator('[data-act="toggle-filter"]').count(), 0, 'filter choices are not in the page');
+    const card = p.locator('.cks-bcard[data-act="view-details"], .cks-mcard [data-act="view-details"], .cks-mcard[data-act="view-details"], [data-act="open-mobile-breakdown"], [data-act="view-details"]').filter({ visible: true }).first();
+    await card.click(); const sheet = p.locator('.cks-breakdown-royal.is-mobile-open'); await sheet.waitFor();
+    assert.match((await sheet.innerText()).toUpperCase(), /SAMPLE PLAYER/, 'the breakdown pop-up opens');
+    assert.equal(await sheet.locator('[data-act="toggle-list"], [data-act="stake-coins-single"], [data-act="star"]').filter({ visible: true }).count(), 0, 'no slip or coins in the breakdown');
+    assert.equal(await filters(), 0);
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/sheet-${width}.png` });
+    await p.locator('.cks-breakdown-royal button[data-act="close-drawer"]').filter({ visible: true }).first().click(); await sheet.waitFor({ state: 'detached' });
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/props-${width}.png` });
     if (width < 1000) assert.deepEqual(await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.mb-tabbar .mb-tab')].map(x => [x.dataset.mainNav, getComputedStyle(x).color]))), NAV, 'guest nav');
 
     await p.getByTestId('ck-open-scorecard-btn').click();
     assert.match(await p.evaluate(()=>location.hash),/view=scorecard/);
-    const date = p.locator('[data-act="scorecard-date"]'); await date.waitFor(); assert.equal(await date.inputValue(), DATE); assert.deepEqual(await date.locator('option').evaluateAll(options=>options.map(o=>o.value)), [DATE]);
     await p.locator('[data-testid="ck-scorecard-row"]').first().waitFor({ state: 'attached' });
     await p.locator('.cks-sc-market').evaluateAll(all => all.forEach(d => { d.open = true; }));
     assert.deepEqual(await p.locator('[data-testid="ck-scorecard-row"]').evaluateAll(all => all.map(x => [x.dataset.grade, [...x.querySelectorAll('[data-stamp]')].map(i => i.dataset.stamp).join()])), [['hit', 'hit'], ['miss', 'blowout']]);
     await guest('results');
     assert.equal(await p.locator('[data-testid="ck-scorecard-row"]').count(),2);
-    assert.equal(await p.locator('.cks-neon-signal-btn, [data-act="toggle-filter"], [data-testid="ck-week-results"]').count(),0);
-    await p.getByTestId('ck-top-leaders-btn').click(); await p.getByTestId('ck-guest-top50').waitFor(); assert.equal(await p.locator('[data-testid="ck-guest-scorer-row"]').count(),50); assert.match(await p.locator('[data-testid="ck-guest-scorer-row"]').first().innerText(),/Public Scorer 1/);
-    // Back to settled results via the direct route as well.
-    await p.goto(origin + '/props#/?member=court-kings&view=scorecard');await p.getByTestId('prop-scorecard-page').waitFor();
+assert.equal(await p.locator('.cks-neon-signals, [data-testid="ck-week-results"]').filter({ visible: true }).count(),0);
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/results-${width}.png` });
 
     const navToggle=p.locator('[data-ck-nav-toggle]').first();
     if (await navToggle.isVisible()) { await navToggle.click(); await p.locator('[data-ck-nav-drawer].is-open a', { hasText: /^Leaderboard$/i }).click(); }
@@ -121,7 +117,6 @@ test('guest pages show stats and finished results only; the member app keeps eve
     const m = await mine.newPage(); await m.route('**/api/court-kings/slate*', r => r.fulfill({ json: slate }));
     await m.goto(origin + '/dashboard#/?member=court-kings'); await m.locator('[data-act="view-details"]').first().waitFor({ state: 'attached' }); await m.waitForTimeout(1500);
     const app = await seen(m); for (const k of ['bell', 'profile', 'slip', 'progress']) assert.ok(app[k] > 0, `member keeps ${k} at ${width}`);
-    assert.equal(await m.locator('[data-testid="ck-guest-top50"], [data-testid="ck-guest-filter-lock"]').count(),0);
     // Paid member filters remain the original responsive layout: modal on phone,
     // the actual inline Filters & sorting rail on desktop (top button intentionally hidden).
     if(width<=1160){await m.getByTestId('ck-top-filters-btn').click();await m.locator('.cks-filters-dialog').waitFor();await m.keyboard.press('Escape');}

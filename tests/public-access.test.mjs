@@ -124,9 +124,9 @@ test("logged-out visitors can read approved public stats only; live challenge le
     assert.equal(slate.status, 200);
     const slateJson = await slate.json();
     assert.equal(slateJson.public, true);
-    assert.deepEqual(slateJson.props,[]);
-    assert.deepEqual(slateJson.games,[]);
-    assert.equal(slateJson.counts.totalProps,0);
+    // Same player cards as members, never private picks or coins (owner, 26 Dec 2026).
+    assert.equal(slateJson.props.filter((r) => /AI Watching|Tiffany/i.test(`${r.source} ${r.bookmaker}`) || r.coinEligible).length, 0);
+    assert.equal(slateJson.counts.coinEligibleProps, 0);
 
     const challenge = await fetch(s.origin + "/api/public/challenge");
     assert.equal(challenge.status, 200);

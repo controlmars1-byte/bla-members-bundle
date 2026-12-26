@@ -55,6 +55,10 @@ export function renderDatePicker(dates, selected) {
   </details>`;
 }
 
+// One plain line, so the record stays honest without describing the filters.
+export function renderRemovedNote(r) {
+  return r?.count > 0 && r.decided > 0 ? `<p class="cks-removed-note" data-testid="ck-removed-note">${Number(r.count)} picks were taken out after the games. Before that: ${Number(r.hits)} of ${Number(r.decided)} hit.</p>` : '';
+}
 const MIN_SIGNAL_RESULTS = 5;
 // Six boxes in place of My Progress. Nothing is guessed: a box with no finished results shows a dash.
 export function renderWeekBoxes(week) {
@@ -305,6 +309,7 @@ export function renderPropScorecardHtml({
           <div class="cks-sc-kpi is-gold"><small>Hit Rate</small><strong data-testid="ck-scorecard-hitrate" aria-label="${esc(hitRateText)}">${summary.hitRatePct == null ? '—' : summary.hitRatePct.toFixed(1) + '%'}</strong></div>
         </div>
         <p class="cks-results-info"><span>Frozen Pre-Tip</span> · <a href="/info?slate=${encodeURIComponent(selectedDateKey || '')}&amp;signal=${encodeURIComponent(activeSignal)}#signal-results-info" aria-label="How Signal Results work: Actual Hit Rate (Hits / Decided) and grading details">How Signal Results work</a></p>
+        ${loading || error ? '' : renderRemovedNote(data.removedAfter)}
       </section>
 
       ${loading || error ? '' : renderAdjustedPanel(stamps, activeSignal ? `Elite Props + ${activeSignalLabel}` : 'All Elite Props', { withGhosted: !activeSignal })}

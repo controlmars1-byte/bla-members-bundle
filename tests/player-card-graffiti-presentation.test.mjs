@@ -211,10 +211,19 @@ test('player-card presentation is CSS-only except independently approved score a
     assert.equal(approvedBoard.split(next).length, 2, 'hoodie portraits: ' + next.slice(0, 60));
     approvedBoard = approvedBoard.replace(next, () => prior);
   }
+  for (const [next, prior] of [
+  // Visitors: same cards and breakdown, filters and slip members-only (owner, 26 Dec 2026).
+  ["  // Visitors see the same cards and breakdown as members; filters, slip and saving stay members-only.\n  const PUBLIC_PAGE = location.pathname.replace(/\\/+$/, '') === '/props';\n  const GUEST_BLOCKED_ACTS = new Set(['toggle-list','star','toggle-dock','toggle-slip','open-filters','toggle-filter','reset-filters','toggle-pro-alt','quick-start','ps-leaderboard','pick-market','sort-select','sort-col','scorecard-signal']);\n  const GUEST_BLOCKED_VIEWS = new Set(", "  const GUEST_BLOCKED_VIEWS = new Set("],
+  ["    if (guestVisitor() && GUEST_BLOCKED_ACTS.has(act)) {\n      ev.preventDefault();\n      return;\n    }\n", ""],
+  ["        const hadCompactSheet = !!el", "        const hadCompactSheet = !guestVisitor() && !!el"],
+  ["          ${PUBLIC_PAGE ? '' : renderInlineRailFilters(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}\n", "          ${renderInlineRailFilters(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}\n"],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'visitor cards: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Guest view: signed-out visitors cannot open member-only card actions or ask for the member-only week boxes
   for (const [next, prior] of [
     ["    if (guestVisitor() || Date.now() - weekResultsAt < 60000) return;\n", "    if (Date.now() - weekResultsAt < 60000) return;\n"],
-    ["    if (guestVisitor() && ['view-details','select-row','open-mobile-breakdown','toggle-list','star','pick-log','pick-chart-line','pick-court-zone','toggle-zones-table','toggle-dock'].includes(act)) {\n      ev.preventDefault();\n      return;\n    }\n", ""],
   ]) {
     assert.equal(approvedBoard.split(next).length, 2, 'guest actions: ' + next.slice(0, 60));
     approvedBoard = approvedBoard.replace(next, () => prior);
