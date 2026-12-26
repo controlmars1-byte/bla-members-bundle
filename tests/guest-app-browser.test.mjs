@@ -15,6 +15,7 @@ import { guestSettledScorecard } from '../site/court-kings/guest-settled-view.mj
 const { chromium } = await import('playwright').catch(() => ({ chromium: null }));
 const ROOT = fileURLToPath(new URL('../', import.meta.url)), read = f => readFileSync(join(ROOT, f), 'utf8');
 const DATE = '2026-12-25';
+const INCOMPLETE = '2026-12-26';
 const NAV = { 'court-kings': 'rgb(245, 196, 81)', challenges: 'rgb(39, 218, 142)', leaderboard: 'rgb(34, 211, 238)', settings: 'rgb(255, 92, 200)' };
 
 function fixtures() {
@@ -26,7 +27,7 @@ function fixtures() {
   const zones = Object.fromEntries(['rim', 'paint', 'mid', 'leftCorner', 'rightCorner', 'atb3'].map(z => [z, { fga: 20, fgm: 10, oppFgPct: 50, oppRank: 25 }]));
   const prop = { id: 'a', player: 'Sample Player', playerKey: 'sample player', team: 'DEN', opp: 'LAL', position: 'PG', verifiedPosition: 'PG', game: 'DEN @ LAL', gameKey: 'DEN-LAL', away: 'DEN', home: 'LAL', tipISO, market: 'pts', side: 'over', line: 15.5, decimalOdds: 1.9, americanOdds: '-111', bookmaker: 'Sample',
     source: 'DraftKings Live Slate', score: 72, rawScore: 72, zones, dvpRank: 25, hits: 7, misses: 3, sampleSize: 10, l10Pct: 70, logs: Array.from({ length: 10 }, (_, i) => ({ date: `2026-12-${20 - i}`, opp: 'LAL', stat: 12 + i, min: 34 })) };
-  return { kv: { 'members/index': [], 'court-kings/scorecard/v1/index': { dates: [DATE] }, ['court-kings/public-settled-v1:' + DATE]: { schema: 1, projection } },
+  return { kv: { 'members/index': [], 'court-kings/scorecard/v1/index': { dates: [DATE, INCOMPLETE] }, ['court-kings/public-settled-v1:' + DATE]: { schema: 2, completion: { complete:true, slateDate:DATE, source:'espn_scoreboard_and_boxscore', scheduledGames:2, terminalGames:2, checkedAt:'2026-12-26T06:00:00Z' }, projection }, ['court-kings/public-settled-v1:' + INCOMPLETE]: { schema:1, projection:{...projection,slateDate:INCOMPLETE} } },
     slate: { props: [prop], games: [{ gameKey: 'DEN-LAL', label: 'DEN @ LAL', away: 'DEN', home: 'LAL', tipISO, state: 'pre' }], counts: { totalProps: 1 }, public: true } };
 }
 
@@ -85,14 +86,14 @@ test('guest pages show stats and finished results only; the member app keeps eve
 
     await p.getByTestId('ck-open-scorecard-btn').click();
     assert.match(await p.evaluate(()=>location.hash),/view=scorecard/);
-    const date = p.locator('[data-act="scorecard-date"]'); await date.waitFor(); if (await date.inputValue() !== DATE) await date.selectOption(DATE);
+    const date = p.locator('[data-act="scorecard-date"]'); await date.waitFor(); assert.equal(await date.inputValue(), DATE); assert.deepEqual(await date.locator('option').evaluateAll(options=>options.map(o=>o.value)), [DATE]);
     await p.locator('[data-testid="ck-scorecard-row"]').first().waitFor({ state: 'attached' });
     await p.locator('.cks-sc-market').evaluateAll(all => all.forEach(d => { d.open = true; }));
     assert.deepEqual(await p.locator('[data-testid="ck-scorecard-row"]').evaluateAll(all => all.map(x => [x.dataset.grade, [...x.querySelectorAll('[data-stamp]')].map(i => i.dataset.stamp).join()])), [['hit', 'hit'], ['miss', 'blowout']]);
     await guest('results');
     assert.equal(await p.locator('[data-testid="ck-scorecard-row"]').count(),2);
     assert.equal(await p.locator('.cks-neon-signal-btn, [data-act="toggle-filter"], [data-testid="ck-week-results"]').count(),0);
-    await p.getByTestId('ck-top-leaders-btn').click();await p.getByTestId('ck-guest-top50').waitFor();
+    await p.getByTestId('ck-top-leaders-btn').click(); await p.getByTestId('ck-guest-top50').waitFor(); assert.equal(await p.locator('[data-testid="ck-guest-scorer-row"]').count(),50); assert.match(await p.locator('[data-testid="ck-guest-scorer-row"]').first().innerText(),/Public Scorer 1/);
     // Back to settled results via the direct route as well.
     await p.goto(origin + '/props#/?member=court-kings&view=scorecard');await p.getByTestId('prop-scorecard-page').waitFor();
 

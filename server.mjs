@@ -5439,7 +5439,7 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     ]);
     // Guest date input never selects unfinished rows or invokes pregame/provider writes.
     const dates=await listGuestScorecardDates(kv2,now);
-    return json2(200,await newestCompletedGuestScorecard(kv2,dates,requestedDate=>getGradedScorecardFromKv({kv:kv2,requestedDate,nowMs:now,cachedOnly:true,quarterMinutes:ckCachedQuarterMinutes})));
+    return json2(200,await newestCompletedGuestScorecard(kv2,dates,requestedDate=>getGradedScorecardFromKv({kv:kv2,requestedDate,nowMs:now,cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes})));
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
@@ -5814,7 +5814,7 @@ async function handle(req, deps) {
     const readable = m === "GET" && ["home", "forum", "forum/thread", "live-chat", "notifications", "profile"].includes(route);
     const own = route === "notifications/prefs" && m === "PUT" || route === "notifications/seen" && m === "POST";
     if (!readable && !own) return deny(403, "Free accounts are read-only. Join COURT KINGZ to post, reply, like, enter competitions and see the props.");
-    if (route === "home") return json2(200, { role: "community", community: true, user: { id: user.id, email: user.email }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
+    if (route === "home") return json2(200, { role: "community", community: true, user: { id: user.id, email: user.email }, boxes: [], prefs: {}, content: { announcement: "", greeting: "" }, aiHidden: [] });
   }
   if (route === "tv/personal-tracker/progress") {
     if (m !== "GET") return deny(405, "GET only");
