@@ -321,7 +321,11 @@ test("unit leaderboard lists members and ladder leaderboard stays Level 10 only 
       body: JSON.stringify({ action: "start", stakePct: 2 }),
     });
 
-    let boards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
+    let boards = await (await fetch(s.origin + "/api/public/leaderboards", {headers:{cookie:a.cookie}})).json();
+    const guest = await (await fetch(s.origin + "/api/public/leaderboards")).json();
+    assert.ok(guest.progress.some(row=>row.displayName==="Unit Ace" && row.units===1));
+    assert.ok(!guest.progress.some(row=>row.displayName==="Unit Pro"));
+    assert.ok(guest.progress.every(row=>row.id===undefined && row.followable===undefined));
     assert.ok(boards.progress.some((row) => row.displayName === "Unit Ace" && row.units === 1));
     assert.ok(boards.progress.some((row) => row.displayName === "Unit Pro"));
     assert.equal(boards.ladder.length, 0);
@@ -334,7 +338,7 @@ test("unit leaderboard lists members and ladder leaderboard stays Level 10 only 
       });
       assert.equal(rec.status, 200);
     }
-    boards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
+    boards = await (await fetch(s.origin + "/api/public/leaderboards", {headers:{cookie:a.cookie}})).json();
     assert.equal(boards.ladder.length, 1);
     assert.equal(boards.ladder[0].displayName, "Unit Pro");
     assert.equal(boards.ladder[0].level, 10);
@@ -552,7 +556,11 @@ test("Ladder Challenge board ranks Level 7-10 climbers and all-time finishers, a
     await climbLadder(s.origin, finisherA.cookie, 10);
     await climbLadder(s.origin, finisherB.cookie, 11);
 
-    const boards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
+    const boards = await (await fetch(s.origin + "/api/public/leaderboards",{headers:{cookie:follower.cookie}})).json();
+    const guestBoard = await (await fetch(s.origin + "/api/public/leaderboards")).json();
+    assert.deepEqual(guestBoard.activeClimbers,[]);
+    assert.deepEqual(guestBoard.allTimeFinishers,[]);
+    assert.ok(guestBoard.ladder.every(row=>row.id===undefined && row.level===undefined && row.amount===undefined));
     assert.deepEqual(boards.activeClimbers.map((row) => row.displayName), ["Finish Ace", "Finish Boss", "Climb Nine", "Climb Seven"]);
     assert.deepEqual(boards.activeClimbers.map((row) => row.level), [10, 10, 9, 7]);
     assert.equal(boards.allTimeFinishers[0].displayName, "Finish Boss");
