@@ -13,8 +13,8 @@ import { RULES_LIVE_FROM, splitByMinutesRule } from './minutes-rule.mjs';
 
 const SCORECARD_KEY_PREFIX = 'court-kings/scorecard/v1/';
 const SCORECARD_INDEX_KEY = 'court-kings/scorecard/v1/index';
-// Results are listed from 22 Dec (owner, 26 Dec 2026). Earlier days are kept in storage, just not listed or counted.
-export const SCORECARD_FRESH_START = '2026-12-22';
+// Results are listed from 25 Dec (owner, 26 Dec 2026). Earlier days are kept in storage, just not listed or counted.
+export const SCORECARD_FRESH_START = '2026-12-25';
 const listedDates = index => [...new Set([index?.dates, index?.archived].flatMap(list => (Array.isArray(list) ? list : [])))].filter(d => d >= SCORECARD_FRESH_START).sort();
 const FINAL_BOX_CACHE = new Map();
 const FINAL_BOX_TTL_MS = 3 * 60 * 1000;
