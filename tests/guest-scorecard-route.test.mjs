@@ -83,7 +83,7 @@ test('guest scorecard: settled public hits and misses only, no writes or lookups
     assert.deepEqual(emptySlate.props,[]);assert.deepEqual(emptySlate.games,[]);assert.equal(emptySlate.counts.totalProps,0);
     assert.doesNotMatch(JSON.stringify(emptySlate),/private|Tiffany|AI Watching|bookmaker|providerQuote|filter/i);
   }
-  for(const p of ['/court-kings/board.js','/court-kings/scoring.mjs','/court-kings/queen-signal.mjs','/court-kings/top-group.mjs','/ladder-official.mjs'])assert.equal((await fetch(origin+p)).status,404,p);
+  for(const p of ['/court-kings/board.js','/court-kings/scoring.mjs','/court-kings/queen-signal.mjs','/court-kings/top-group.mjs','/court-kings/fable-alt-ui.mjs','/court-kings/slip-drawer.js','/ladder-official.mjs'])assert.equal((await fetch(origin+p)).status,404,p);
   for(const p of ['/challenge-center','/leaderboard','/challenge-center.html','/leaderboard.html']){const page=await fetch(origin+p);assert.equal(page.status,200);assert.match(page.headers.get('x-robots-tag')||'',/noindex/);}
 
   await settle(500);

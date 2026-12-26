@@ -9297,7 +9297,7 @@ async function serveStatic(pathname, req, res, head) {
   }
   const noIndexShell = /^(?:challenge-center|leaderboard)\.html$/i.test(p.replace(/^\/+/, ""));
   const guestNoIndex = noIndexShell && !(await signedInMember(req));
-  const privateSource = /^(?:court-kings\/(?:board\.js|scoring\.mjs|queen-signal\.mjs|top-group\.mjs|scorecard-signals\.mjs|player-stats\.mjs|fable-alt-ui\.mjs)|ladder-official\.mjs|ladder-auto-settle\.mjs)$/i.test(p.replace(/^\/+/, ""));
+  const privateSource = /^(?:court-kings\/(?:board\.js|scoring\.mjs|queen-signal\.mjs|top-group\.mjs|scorecard-signals\.mjs|player-stats\.mjs|fable-alt-ui\.mjs|slip-drawer\.js)|ladder-official\.mjs|ladder-auto-settle\.mjs)$/i.test(p.replace(/^\/+/, ""));
   if (privateSource && !(await signedInMember(req))) {
     res.writeHead(404, { "content-type": "text/plain", "cache-control": "no-store", ...SEC });
     return res.end(head ? undefined : "not found");

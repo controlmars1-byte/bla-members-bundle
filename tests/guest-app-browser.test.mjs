@@ -67,7 +67,7 @@ test('guest pages show stats and finished results only; the member app keeps eve
     await p.route('**/api/court-kings/player-stats*',r=>r.fulfill({json:{guest:true,season:'2026-27',status:'fresh',players:Array.from({length:50},(_,i)=>({id:i+1,name:'Public Scorer '+(i+1),team:'DEN',GP:25,PTS:1000-i*10}))}}));
     const guest = async label => { const { overflow, ...rest } = await seen(p); assert.deepEqual(rest, none, `${label} at ${width}`); assert.ok(overflow <= 0, `${label} fits ${width}`); };
 
-    await p.goto(origin + '/props#/?member=court-kings'); await p.locator('[data-testid="ck-guest-scorer-row"]').first().waitFor();
+    await p.goto(origin + '/props#/?member=court-kings'); await p.locator('[data-testid="ck-guest-scorer-row"]').first().waitFor().catch(async e=>{console.error('Guest Top50 boot diagnostic',JSON.stringify({url:p.url(),errors,requests:guestRequests,headings:await p.locator('h1,h2,[role=alert],[role=status]').allTextContents()}));throw e;});
     await p.waitForTimeout(800); await guest('props');
     assert.equal(await p.locator('[data-testid="ck-guest-scorer-row"]').count(),50);
     assert.match(await p.locator('[data-testid="ck-guest-scorer-row"]').first().innerText(),/Public Scorer 1/);
@@ -81,6 +81,7 @@ test('guest pages show stats and finished results only; the member app keeps eve
     await p.keyboard.press('Enter');await prompt.waitFor();await prompt.getByRole('button',{name:'Close'}).click();
     assert.equal(await locked.evaluate(el=>document.activeElement===el),true);
     assert.equal(guestRequests.includes('/api/court-kings/slate'),false,'public props never requests the pregame slate');
+    assert.equal(guestRequests.some(path=>/\/(?:board\.js|slip-drawer\.js|fable-alt-ui\.mjs|scoring\.mjs|top-group\.mjs)$/.test(path)),false,'public module graph never requests member formula or slip code');
     await guest('props after a tap');
     if (width < 1000) assert.deepEqual(await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.mb-tabbar .mb-tab')].map(x => [x.dataset.mainNav, getComputedStyle(x).color]))), NAV, 'guest nav');
 
