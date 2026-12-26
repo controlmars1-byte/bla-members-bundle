@@ -189,3 +189,13 @@ html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer
 html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer-link:not([data-gfx]):is(.is-on,:hover) {
  color:var(--ck-ui-text)!important;background:var(--ck-ui-glass);border-color:var(--ck-ui-accent);
 }
+
+/* Native modal top layer protects the viewport scrim from dashboard fixed/sticky stacking
+   contexts. Closed dialog uses native hidden state, no background layout or width changes. */
+html[data-ck-ui-theme] .ck-nav-rail-layer {
+ position:fixed!important;inset:0!important;margin:0!important;padding:0!important;border:0!important;
+ width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+ background:transparent!important;overflow:visible!important;box-sizing:border-box!important;
+}
+html[data-ck-ui-theme] .ck-nav-rail-layer:not([open]) {display:none!important}
+html[data-ck-ui-theme] .ck-nav-rail-layer::backdrop {background:transparent!important}

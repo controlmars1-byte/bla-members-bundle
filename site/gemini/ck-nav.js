@@ -142,6 +142,8 @@
     const wasOpen = drawer?.classList.contains("is-open");
     if (drawer) { drawer.classList.remove("is-open"); drawer.inert=true; drawer.setAttribute("aria-hidden","true"); }
     const scrim=header.querySelector("[data-ck-rail-scrim]"); if(scrim)scrim.hidden=true;
+    const railLayer=header.querySelector("[data-ck-rail-layer]");
+    if(railLayer?.open && typeof railLayer.close==="function")railLayer.close();
     if(wasOpen && document.documentElement.hasAttribute("data-ck-ui-theme")) toggle?.focus();
     if (toggle) toggle.setAttribute("aria-expanded", "false");
     document.documentElement.classList.remove("ck-nav-open");
@@ -156,6 +158,8 @@
       drawer.classList.add("is-open"); drawer.inert=false; drawer.setAttribute("aria-hidden","false");
     }
     const scrim=header.querySelector("[data-ck-rail-scrim]"); if(scrim)scrim.hidden=false;
+    const railLayer=header.querySelector("[data-ck-rail-layer]");
+    if(railLayer && !railLayer.open && typeof railLayer.showModal==="function")railLayer.showModal();
     if(document.documentElement.hasAttribute("data-ck-ui-theme")) drawer?.querySelector("button,a")?.focus();
     if (toggle) toggle.setAttribute("aria-expanded", "true");
     document.documentElement.classList.add("ck-nav-open");
@@ -226,7 +230,15 @@
       drawer.setAttribute("aria-hidden",String(drawer.inert));
       if(!header.querySelector("[data-ck-rail-scrim]")){
         const scrim=document.createElement("div");scrim.className="ck-nav-rail-scrim";scrim.setAttribute("data-ck-rail-scrim","");scrim.hidden=true;scrim.setAttribute("aria-hidden","true");
-        header.append(scrim);scrim.addEventListener("click",()=>closeDrawer(header));
+        // A native modal top layer escapes app/header stacking contexts. Keep the drawer and
+        // scrim inside the same header DOM so existing navigation handlers and aria-controls stay valid.
+        const layer=document.createElement("dialog");
+        if(typeof layer.showModal==="function"){
+          layer.className="ck-nav-rail-layer";layer.setAttribute("data-ck-rail-layer","");layer.setAttribute("aria-label","Navigation menu");
+          layer.append(scrim,drawer);header.append(layer);
+          layer.addEventListener("cancel",event=>{event.preventDefault();closeDrawer(header);});
+        } else header.append(scrim);
+        scrim.addEventListener("click",()=>closeDrawer(header));
       }
     }
     toggle.addEventListener("click", (event) => {

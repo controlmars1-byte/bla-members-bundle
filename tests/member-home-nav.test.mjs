@@ -367,10 +367,11 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
     const menu=await evalJS('(()=>{const d=document.querySelector("[data-ck-nav-drawer].is-open");return {inert:d.inert,w:d.getBoundingClientRect().width,visibility:getComputedStyle(d).visibility,pointer:getComputedStyle(d).pointerEvents,focused:d.contains(document.activeElement),links:[...d.querySelectorAll("a")].map(a=>a.getAttribute("href"))}})()');
     assert.equal(menu.inert,false);assert.equal(menu.focused,true);assert.equal(menu.visibility,"visible");assert.notEqual(menu.pointer,"none");
     assert.ok(menu.w<=Math.min(width-16,width>=1024?248:320)+1);assert.ok(menu.links.includes("/dashboard#/?member=court-kings&view=scorecard"));
-    const scrim=await evalJS('(()=>{const d=document.querySelector("[data-ck-rail-scrim]"),r=d.getBoundingClientRect(),x=innerWidth-8,y=innerHeight/2;return {w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,x,y,hit:document.elementFromPoint(x,y)===d}})()');
-    assert.ok(scrim.w>=scrim.vw-1&&scrim.h>=scrim.vh-1,"scrim spans viewport");
-    assert.equal(scrim.hit,true,"outside rail is clickable scrim");
-    if(width===1440||width===390)await snap("neon-menu-"+width);
+    const scrim=await evalJS('(()=>{const d=document.querySelector("[data-ck-rail-scrim]"),r=d.getBoundingClientRect(),x=innerWidth-8,y=innerHeight/2;return {w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,x,y,hit:document.elementFromPoint(x,y)===d,modal:!!d.closest("dialog[open]"),stack:document.elementsFromPoint(x,y).slice(0,6).map(e=>({tag:e.tagName,id:e.id,classes:String(e.className),z:getComputedStyle(e).zIndex,pointer:getComputedStyle(e).pointerEvents}))}})()');
+    await snap("neon-menu-"+width);
+    assert.ok(scrim.w>=scrim.vw-1&&scrim.h>=scrim.vh-1,"scrim spans viewport: "+JSON.stringify(scrim));
+    assert.equal(scrim.modal,true,"native modal top layer");
+    assert.equal(scrim.hit,true,"outside rail is clickable scrim at "+width+": "+JSON.stringify(scrim));
     assert.ok(menu.links.includes("/settings")&&menu.links.includes("/profile"));
     if(width===390){
       await cdp.send("Input.dispatchMouseEvent",{type:"mousePressed",x:scrim.x,y:scrim.y,button:"left",clickCount:1},sessionId);
