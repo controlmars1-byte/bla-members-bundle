@@ -180,3 +180,12 @@ html[data-ck-ui-theme] .ck-nav-rail-scrim {
  touch-action:none;pointer-events:auto;
 }
 @media(min-width:1024px){html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer{width:248px}}
+
+/* Preserve readable plain utility labels on active/hover; graffiti labels retain their
+   original transparent live text under the approved artwork. */
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer-link:not([data-gfx]) {
+ color:var(--ck-ui-text)!important;
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer-link:not([data-gfx]):is(.is-on,:hover) {
+ color:var(--ck-ui-text)!important;background:var(--ck-ui-glass);border-color:var(--ck-ui-accent);
+}
