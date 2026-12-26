@@ -8521,3 +8521,95 @@ html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters, .cks-filters-dialog) [dat
 .cks-alt-hot { display: inline-block; margin: 0 .3em 0 .28em; font-weight: 900; color: #4dff9d !important; transform: scale(1.3); transform-origin: 50% 55%; text-shadow: 0 0 6px rgba(43,255,141,.95), 0 0 16px rgba(43,255,141,.75), 0 2px 0 #042414 !important; animation: cks-alt-hot 1.8s ease-in-out infinite; }
 @keyframes cks-alt-hot { 50% { transform: scale(1.4); text-shadow: 0 0 9px #2bff8d, 0 0 24px rgba(43,255,141,.95), 0 2px 0 #042414; } }
 @media (prefers-reduced-motion: reduce) { .cks-alt-hot { animation: none; } }
+
+/* ── Filter color-coding (owner, 26 Dec 2026) ──────────────────────── */
+/* Each group gets: (a) inactive accent (left border), (b) active override (bg + glow in group color). */
+/* FP = filter-panel prefix for specificity parity with the blue-glow rules. */
+
+/* — Group 1: Sky Blue — PRA/PTS/PR/PA tabs, PRA/PR/PA/PTS presets, form checkbox, +27 min — */
+:is(.cks-rail-filters,.cks-filters-dialog) :is([data-market="pra"],[data-market="pts"],[data-market="pr"],[data-market="pa"]):is(.cks-cat-3d-tab) { border-left: 3px solid rgba(86,184,255,.45); }
+:is(.cks-rail-filters,.cks-filters-dialog) :is([data-code="PRA"],[data-code="PR"],[data-code="PA"],[data-code="PTS"]):is(.cks-preset-btn) { border-left: 3px solid rgba(86,184,255,.45); }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="form"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-min="27"]) { border-left: 3px solid rgba(86,184,255,.45); }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) :is([data-market="pra"],[data-market="pts"],[data-market="pr"],[data-market="pa"]).is-active { background: linear-gradient(180deg,#2196f3,#1565c0) !important; border-color: #56b8ff !important; box-shadow: 0 0 0 1px #56b8ff, 0 0 14px 2px rgba(33,150,243,.7), inset 0 0 10px rgba(33,150,243,.35) !important; color: #fff !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) :is([data-code="PRA"],[data-code="PR"],[data-code="PA"],[data-code="PTS"]).is-active { background: linear-gradient(180deg,#2196f3,#1565c0) !important; border-color: #56b8ff !important; box-shadow: 0 0 0 1px #56b8ff, 0 0 14px 2px rgba(33,150,243,.7), inset 0 0 10px rgba(33,150,243,.35) !important; color: #fff !important; }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="form"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-min="27"]) { border-color: rgba(86,184,255,.6); background: linear-gradient(180deg,rgba(33,150,243,.18),rgba(33,150,243,.08)); border-left: 3px solid #56b8ff; }
+
+/* — Group 2: Purple — REB tab, REB preset, Rebound Signal, Pace Helps, +30 min — */
+:is(.cks-rail-filters,.cks-filters-dialog) [data-market="reb"]:is(.cks-cat-3d-tab) { border-left: 3px solid rgba(156,39,176,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) [data-code="REB"]:is(.cks-preset-btn) { border-left: 3px solid rgba(156,39,176,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="helps"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-min="30"]) { border-left: 3px solid rgba(156,39,176,.5); }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-market="reb"].is-active { background: linear-gradient(180deg,#9c27b0,#6a1b9a) !important; border-color: #ce93d8 !important; box-shadow: 0 0 0 1px #ce93d8, 0 0 14px 2px rgba(156,39,176,.7), inset 0 0 10px rgba(156,39,176,.35) !important; color: #fff !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-code="REB"].is-active { background: linear-gradient(180deg,#9c27b0,#6a1b9a) !important; border-color: #ce93d8 !important; box-shadow: 0 0 0 1px #ce93d8, 0 0 14px 2px rgba(156,39,176,.7), inset 0 0 10px rgba(156,39,176,.35) !important; color: #fff !important; }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="helps"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-min="30"]) { border-color: rgba(206,147,216,.6); background: linear-gradient(180deg,rgba(156,39,176,.18),rgba(156,39,176,.08)); border-left: 3px solid #ce93d8; }
+
+/* — Group 3: Green — 3PM tab, 3PM preset, Good Shot Zones, More Minutes, 3PM Signal — */
+:is(.cks-rail-filters,.cks-filters-dialog) [data-market="fg3m"]:is(.cks-cat-3d-tab) { border-left: 3px solid rgba(76,175,80,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) [data-code="3PM"]:is(.cks-preset-btn) { border-left: 3px solid rgba(76,175,80,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="zones"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-role-mode="rising"]) { border-left: 3px solid rgba(76,175,80,.5); }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-market="fg3m"].is-active { background: linear-gradient(180deg,#43a047,#2e7d32) !important; border-color: #81c784 !important; box-shadow: 0 0 0 1px #81c784, 0 0 14px 2px rgba(76,175,80,.7), inset 0 0 10px rgba(76,175,80,.35) !important; color: #fff !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-code="3PM"].is-active { background: linear-gradient(180deg,#43a047,#2e7d32) !important; border-color: #81c784 !important; box-shadow: 0 0 0 1px #81c784, 0 0 14px 2px rgba(76,175,80,.7), inset 0 0 10px rgba(76,175,80,.35) !important; color: #fff !important; }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="zones"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-role-mode="rising"]) { border-color: rgba(129,199,132,.6); background: linear-gradient(180deg,rgba(76,175,80,.18),rgba(76,175,80,.08)); border-left: 3px solid #81c784; }
+
+/* — Group 4a: Gray — STL tab, STL preset — */
+:is(.cks-rail-filters,.cks-filters-dialog) [data-market="stl"]:is(.cks-cat-3d-tab) { border-left: 3px solid rgba(158,158,158,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) [data-code="STL"]:is(.cks-preset-btn) { border-left: 3px solid rgba(158,158,158,.5); }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-market="stl"].is-active { background: linear-gradient(180deg,#757575,#545454) !important; border-color: #bdbdbd !important; box-shadow: 0 0 0 1px #9e9e9e, 0 0 14px 2px rgba(158,158,158,.5), inset 0 0 10px rgba(158,158,158,.25) !important; color: #fff !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-code="STL"].is-active { background: linear-gradient(180deg,#757575,#545454) !important; border-color: #bdbdbd !important; box-shadow: 0 0 0 1px #9e9e9e, 0 0 14px 2px rgba(158,158,158,.5), inset 0 0 10px rgba(158,158,158,.25) !important; color: #fff !important; }
+
+/* — Group 4b: Black — BLK tab, BLK preset — */
+:is(.cks-rail-filters,.cks-filters-dialog) [data-market="blk"]:is(.cks-cat-3d-tab) { border-left: 3px solid rgba(66,66,66,.7); }
+:is(.cks-rail-filters,.cks-filters-dialog) [data-code="BLK"]:is(.cks-preset-btn) { border-left: 3px solid rgba(66,66,66,.7); }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-market="blk"].is-active { background: linear-gradient(180deg,#333,#1a1a1a) !important; border-color: #666 !important; box-shadow: 0 0 0 1px #555, 0 0 14px 2px rgba(50,50,50,.6), inset 0 0 10px rgba(80,80,80,.3) !important; color: #fff !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-code="BLK"].is-active { background: linear-gradient(180deg,#333,#1a1a1a) !important; border-color: #666 !important; box-shadow: 0 0 0 1px #555, 0 0 14px 2px rgba(50,50,50,.6), inset 0 0 10px rgba(80,80,80,.3) !important; color: #fff !important; }
+
+/* — Group 5: Red — AST/RA tabs, AST/RA presets, Matchup+Pace checkbox, A+R Signal — */
+:is(.cks-rail-filters,.cks-filters-dialog) :is([data-market="ast"],[data-market="ra"]):is(.cks-cat-3d-tab) { border-left: 3px solid rgba(244,67,54,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) :is([data-code="AST"],[data-code="RA"]):is(.cks-preset-btn) { border-left: 3px solid rgba(244,67,54,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="aligned"]) { border-left: 3px solid rgba(244,67,54,.5); }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) :is([data-market="ast"],[data-market="ra"]).is-active { background: linear-gradient(180deg,#e53935,#c62828) !important; border-color: #ef9a9a !important; box-shadow: 0 0 0 1px #ef9a9a, 0 0 14px 2px rgba(244,67,54,.7), inset 0 0 10px rgba(244,67,54,.35) !important; color: #fff !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) :is([data-code="AST"],[data-code="RA"]).is-active { background: linear-gradient(180deg,#e53935,#c62828) !important; border-color: #ef9a9a !important; box-shadow: 0 0 0 1px #ef9a9a, 0 0 14px 2px rgba(244,67,54,.7), inset 0 0 10px rgba(244,67,54,.35) !important; color: #fff !important; }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="aligned"]) { border-color: rgba(239,154,154,.6); background: linear-gradient(180deg,rgba(244,67,54,.18),rgba(244,67,54,.08)); border-left: 3px solid #ef9a9a; }
+
+/* — Group 6: Orange — Good Defence, Pace Hurts, Tough Defence — */
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="match"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="hurts"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-key="toughMatchup"]) { border-left: 3px solid rgba(255,152,0,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="match"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="hurts"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-key="toughMatchup"]) { border-color: rgba(255,183,77,.6); background: linear-gradient(180deg,rgba(255,152,0,.18),rgba(255,152,0,.08)); border-left: 3px solid #ffb74d; }
+
+/* — Group 7: Gold — Less/Same/L5+28 min, Under signals, Hide Rising, Low Per-36 — */
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-role-mode="falling"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-role-mode="stable"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-role-mode="l5_28"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-key="underSignals"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-key="hideRisingFromUnder"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-key="lowPer36"]) { border-left: 3px solid rgba(255,193,7,.45); }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-role-mode="falling"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-role-mode="stable"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-role-mode="l5_28"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-key="underSignals"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-key="hideRisingFromUnder"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-key="lowPer36"]) { border-color: rgba(255,193,7,.6); background: linear-gradient(180deg,rgba(255,193,7,.18),rgba(255,193,7,.08)); border-left: 3px solid #ffc107; }
+
+/* — Group 8: White/Silver — Full 10 Games, Healthy Only — */
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="full"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="only"]) { border-left: 3px solid rgba(224,224,224,.4); }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="full"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="only"]) { border-color: rgba(224,224,224,.55); background: linear-gradient(180deg,rgba(224,224,224,.14),rgba(224,224,224,.06)); border-left: 3px solid #e0e0e0; }
+
+/* — Group 9: Teal — FGM tab — */
+:is(.cks-rail-filters,.cks-filters-dialog) [data-market="fgm"]:is(.cks-cat-3d-tab) { border-left: 3px solid rgba(0,150,136,.5); }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-market="fgm"].is-active { background: linear-gradient(180deg,#00897b,#00695c) !important; border-color: #80cbc4 !important; box-shadow: 0 0 0 1px #80cbc4, 0 0 14px 2px rgba(0,150,136,.7), inset 0 0 10px rgba(0,150,136,.35) !important; color: #fff !important; }
+
+/* — New signal button styles: 3PM Signal 🏀, A+R Signal — */
+.cks-threePm-filter { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; border:1px solid #81c784; background:#0d2f12; color:#a5d6a7; border-radius:14px; }
+.cks-threePm-filter[aria-pressed="true"] { background:#43a047; color:#fff; }
+.cks-ar-filter { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; border:1px solid #ef9a9a; background:#2c0b0b; color:#ef9a9a; border-radius:14px; }
+.cks-ar-filter[aria-pressed="true"] { background:#e53935; color:#fff; }

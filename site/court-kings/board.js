@@ -724,7 +724,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     q: '',
     sort: 'score',
     dir: 'desc',
-    queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false,
+    queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false, threePmSignal: false, arSignal: false,
     proAltLines: readJsonStorage(PRO_ALT_LINES_KEY, true) !== false,
     aligned: false,
     helps: false,
@@ -1099,7 +1099,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   function setFilterFlag(key, nextVal) {
     const val = Boolean(nextVal);
     state[key] = val;
-    const signalKeys = ['queenSignal', 'reboundSignal', 'blockSignal', 'stealSignal', 'kingSignal'];
+    const signalKeys = ['queenSignal', 'reboundSignal', 'blockSignal', 'stealSignal', 'kingSignal', 'threePmSignal', 'arSignal'];
     if (val && signalKeys.includes(key)) {
       for (const other of signalKeys) state[other] = other === key;
     }
@@ -1109,6 +1109,27 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       else if (state.market === sigMarketMap[key]) state.market = 'all';
     } else if (val && (key === 'queenSignal' || key === 'kingSignal') && ['reb', 'blk', 'stl'].includes(state.market)) {
       state.market = 'all';
+    }
+    // 3PM Signal combo: 3PM category + Top 20 3PM + Good Shot Zones + More Minutes + 60% hit Last 10
+    if (val && key === 'threePmSignal') {
+      state.market = 'fg3m';
+      state.zones = true;
+      state.form = true;
+      state.ps = { ...state.ps, roleMode: 'rising' };
+    } else if (!val && key === 'threePmSignal') {
+      state.zones = false;
+      state.form = false;
+      if (state.market === 'fg3m') state.market = 'all';
+      state.ps = { ...state.ps, roleMode: null };
+    }
+    // A+R Signal combo: RA category + Top 30 A+R + Matchup + Pace aligned + Pace on
+    if (val && key === 'arSignal') {
+      state.market = 'ra';
+      state.aligned = true;
+      state.includePace = true;
+    } else if (!val && key === 'arSignal') {
+      state.aligned = false;
+      if (state.market === 'ra') state.market = 'all';
     }
     if (val && key === 'queenSignal' && state.side === 'Under') state.side = 'Over';
     if (val && (key === 'helps' || key === 'aligned')) state.hurts = false;
@@ -1132,8 +1153,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       filters: state.ps,
       now,
     });
+    const nowMs = now.getTime();
     const preScored = (Array.isArray(state.slate.props) ? state.slate.props : [])
       .filter(r => r && r.status !== 'Out')
+      .filter(r => { // hide props once game tips off
+        if (!r.tipISO) return true;
+        const tip = Date.parse(r.tipISO);
+        return !Number.isFinite(tip) || tip > nowMs;
+      })
       .map(r => psContext.enrichRow(scorePropRow(r, { paceWindow: state.paceWindow, includePace: state.includePace })));
     // scorePropRow defaults unknown markets/sides for legacy display: never infer these for a signal.
     const validInputs = new Set((state.slate.props || []).filter(r =>
@@ -1246,6 +1273,11 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       const picks = visibleRanked.filter(r => sigSet.has(r.id));
       ds.signalIds = sigSet;
       return { ranked: picks, diagnostics, ds };
+    }
+    // Combo signals: 3PM and A+R use combined filters (already applied above)
+    if (state.threePmSignal || state.arSignal) {
+      ds.signalIds = new Set(visibleRanked.map(r => r.id));
+      return { ranked: visibleRanked, diagnostics, ds };
     }
     return { ranked: visibleRanked, diagnostics, ds };
   }
@@ -2648,9 +2680,20 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           aria-pressed="${state.kingSignal}" title="King Signal">
           ${CK_KING_CROWN_SVG} King Signal${state.kingSignal ? ' ✓' : ''}
         </button>
+        <button type="button" class="cks-btn cks-btn-sm cks-threePm-filter" data-act="quick-filter" data-filter="threePmSignal"
+          aria-pressed="${state.threePmSignal}" title="3PM Signal"
+          style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #81c784;background:${state.threePmSignal ? 'linear-gradient(180deg,#43a047,#2e7d32)' : '#0a2e0c'};color:${state.threePmSignal ? '#fff' : '#a5d6a7'};">
+          🏀 3PM Signal${state.threePmSignal ? ' ✓' : ''}
+        </button>
+        <button type="button" class="cks-btn cks-btn-sm cks-ar-filter" data-act="quick-filter" data-filter="arSignal"
+          aria-pressed="${state.arSignal}" title="A+R Signal"
+          style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #ef9a9a;background:${state.arSignal ? 'linear-gradient(180deg,#e53935,#b71c1c)' : '#2e0a0a'};color:${state.arSignal ? '#fff' : '#ef9a9a'};">
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14 2 9.27l6.91-1.01L12 2z" stroke-linejoin="round"/></svg>
+          A+R Signal${state.arSignal ? ' ✓' : ''}
+        </button>
       </div>
     `;
-    return renderCollapsibleSection('s00', '00', 'Over / Under & pace', state.queenSignal || state.reboundSignal || state.blockSignal || state.stealSignal || state.kingSignal || state.side !== 'Both' || !state.includePace || state.paceWindow !== 10, '', html);
+    return renderCollapsibleSection('s00', '00', 'Over / Under & pace', state.queenSignal || state.reboundSignal || state.blockSignal || state.stealSignal || state.kingSignal || state.threePmSignal || state.arSignal || state.side !== 'Both' || !state.includePace || state.paceWindow !== 10, '', html);
   }
 
   function renderBeginnerFiltersHtml(ds, ranked, diagnostics) {
@@ -3373,6 +3416,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (state.blockSignal) chips.push({ kind: 'flag:blockSignal', label: 'Block Signal' });
     if (state.stealSignal) chips.push({ kind: 'flag:stealSignal', label: 'Steal Signal' });
     if (state.kingSignal) chips.push({ kind: 'flag:kingSignal', label: 'King Signal' });
+    if (state.threePmSignal) chips.push({ kind: 'flag:threePmSignal', label: '🏀 3PM Signal' });
+    if (state.arSignal) chips.push({ kind: 'flag:arSignal', label: 'A+R Signal' });
     const flagLabels = isBeginner
       ? [
           ['aligned', 'Defence + game speed help'],
@@ -4240,7 +4285,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       Object.assign(state, {
         aligned: false, helps: false, hurts: false, match: false,
         zones: false, only: false, form: false, cushion: false, full: false,
-        queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false, game: '', market: 'all', view: 'rankings',
+        queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false, threePmSignal: false, arSignal: false, game: '', market: 'all', view: 'rankings',
         ps: { ...DEFAULT_PLAYER_STATS_FILTERS },
       });
     } else if (qs === 'leaders') {
@@ -4400,6 +4445,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       if (state.reboundSignal && nextMkt !== 'reb') state.reboundSignal = false;
       if (state.blockSignal && nextMkt !== 'blk') state.blockSignal = false;
       if (state.stealSignal && nextMkt !== 'stl') state.stealSignal = false;
+      if (state.threePmSignal && nextMkt !== 'fg3m') state.threePmSignal = false;
+      if (state.arSignal && nextMkt !== 'ra') state.arSignal = false;
       state.visibleLimit = 64;
       render();
       return;
@@ -4421,6 +4468,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       state.reboundSignal = false;
       state.blockSignal = false;
       state.stealSignal = false;
+      state.threePmSignal = false;
+      state.arSignal = false;
       state.visibleLimit = 64;
       render();
       return;
@@ -4430,6 +4479,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       state.reboundSignal = false;
       state.blockSignal = false;
       state.stealSignal = false;
+      state.threePmSignal = false;
       state.visibleLimit = 64;
       render();
       return;
@@ -4496,6 +4546,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         state.reboundSignal = false;
         state.blockSignal = false;
         state.stealSignal = false;
+        state.threePmSignal = false;
+        state.arSignal = false;
       } else if (chip === 'q') {
         state.q = '';
         const sIn = headerEl.querySelector('[data-act="search"]');
@@ -4608,7 +4660,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       Object.assign(state, {
         aligned: false, helps: false, hurts: false, match: false,
         zones: false, only: false, form: false, cushion: false, full: false,
-        queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false, game: '', q: '', market: 'all', side: 'Over', view: 'rankings', sort: 'score', dir: 'desc',
+        queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false, threePmSignal: false, arSignal: false, game: '', q: '', market: 'all', side: 'Over', view: 'rankings', sort: 'score', dir: 'desc',
         ps: { ...DEFAULT_PLAYER_STATS_FILTERS },
         visibleLimit: 64,
         filtersScrollY: keepFiltersScroll,
