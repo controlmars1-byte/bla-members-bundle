@@ -49,7 +49,15 @@ body{background:#050506}
 @keyframes sa-swish{0%,100%{transform:none}35%{transform:scale(1.02,1.05)}70%{transform:scale(1,.98)}}
 .sa-sling{z-index:6;pointer-events:none}
 .sa-sling line{stroke:#ff8a2a;stroke-width:.75;stroke-linecap:round}
-.sa-sling circle{fill:#fff;opacity:.85}
+.canvas-shell .sa-wind{position:absolute;z-index:9;left:10px;top:10px;width:62px;padding:4px 4px 5px;border-radius:12px;background:rgba(5,10,9,.78);border:1px solid rgba(255,211,107,.45);text-align:center;pointer-events:none;--w:#5dffb0}
+.sa-wind[data-force=fresh]{--w:#ffd36b}.sa-wind[data-force=strong]{--w:#ff7a5c}
+.canvas-shell:not(.sa-on) .sa-wind,.canvas-shell:has(.sa-ball[hidden]) .sa-wind{display:none}
+.sa-wind b{display:block;margin-top:3px;font:800 10px/1 Montserrat,Inter,sans-serif;color:var(--w);white-space:nowrap}
+.sa-dial{position:relative;width:52px;height:52px;margin:auto;border-radius:50%;border:2px solid #ffd36b;background:radial-gradient(circle,#1b2a26,#07100d 72%)}
+.sa-dial s{position:absolute;font:800 8px/1 Montserrat,Inter,sans-serif;color:#cfe0d8;text-decoration:none}
+.sa-dial s:nth-child(1){left:50%;top:2px;transform:translateX(-50%)}.sa-dial s:nth-child(2){right:3px;top:50%;transform:translateY(-50%)}
+.sa-dial s:nth-child(3){left:50%;bottom:2px;transform:translateX(-50%)}.sa-dial s:nth-child(4){left:3px;top:50%;transform:translateY(-50%)}
+.sa-needle{position:absolute;left:11px;top:50%;width:26px;height:12px;margin-top:-6px;background:var(--w);clip-path:polygon(0 36%,58% 36%,58% 0,100% 50%,58% 100%,58% 64%,0 64%);transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
 .sa-call{position:absolute;z-index:8;left:65.6%;top:33%;transform:translate(-50%,-50%);opacity:0;white-space:nowrap;pointer-events:none;font:400 max(17px,3.4cqw)/1 var(--ck-mu-plain,Bangers,Montserrat,sans-serif);color:#ffd36b;-webkit-text-stroke:.35em #000;paint-order:stroke fill}
 .sa-call[data-kind=in]{color:#5dffb0;font-size:max(28px,6cqw)}
 .sa-call.is-on{animation:sa-call 1.5s ease-out}
@@ -164,7 +172,7 @@ body{background:#050506}
 }
 @media (prefers-reduced-motion:reduce){
   .sa-ball i,.sa-court,.sa-coins::before,.sa-hoop.is-swish{animation:none!important}
-  .sa-hop{transform:none}.sa-ripple{display:none}.sa-travel{transition:none}
+  .sa-needle{transition:none}.sa-hop{transform:none}.sa-ripple{display:none}.sa-travel{transition:none}
 }
 .lb-cash{min-height:44px;margin:8px auto 0;padding:6px 18px;border:2px solid #5a3200;border-radius:10px;background:linear-gradient(180deg,#ffe48a,#ffb52e 55%,#f08a00);color:#1d1000;font:900 15px/1.2 Inter,sans-serif;cursor:pointer}
 
