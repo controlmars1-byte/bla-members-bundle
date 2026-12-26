@@ -76,6 +76,16 @@ test('guest scorecard: settled public hits and misses only, no writes or lookups
   const empty = await card(DATE);
   assert.deepEqual([empty.guest, empty.allResults, empty.summary.hitRatePct], [true, [], null]);
   for (const path of ['bot-hub', 'ladder/official', 'public/leaderboards', 'public/challenge']) assert.equal((await fetch(`${origin}/api/${path}`)).status, 200, path);
+  for(const prefix of ['/api/','/.netlify/functions/api/']){
+    for(const route of ['forum','forum/thread?id=synthetic','live-chat','public/follow-card','props/picks','tiffany-ai/alerts'])assert.ok([401,403].includes((await fetch(origin+prefix+route)).status),route);
+    const response=await fetch(origin+prefix+'court-kings/slate?forceRefresh=true');
+    assert.equal(response.status,200);const emptySlate=await response.json();
+    assert.deepEqual(emptySlate.props,[]);assert.deepEqual(emptySlate.games,[]);assert.equal(emptySlate.counts.totalProps,0);
+    assert.doesNotMatch(JSON.stringify(emptySlate),/private|Tiffany|AI Watching|bookmaker|providerQuote|filter/i);
+  }
+  for(const p of ['/court-kings/board.js','/court-kings/scoring.mjs','/court-kings/queen-signal.mjs','/court-kings/top-group.mjs','/ladder-official.mjs'])assert.equal((await fetch(origin+p)).status,404,p);
+  for(const p of ['/challenge-center','/leaderboard','/challenge-center.html','/leaderboard.html']){const page=await fetch(origin+p);assert.equal(page.status,200);assert.match(page.headers.get('x-robots-tag')||'',/noindex/);}
+
   await settle(500);
   assert.equal(h.calls().length, callsBefore, 'a guest read never contacts a provider');
   assert.equal(h.raw(), savedBefore, 'a guest read never writes');
@@ -95,7 +105,7 @@ test('guest scorecard: settled public hits and misses only, no writes or lookups
   const check = guest => {
     assert.deepEqual(guest.allResults.map(r => [r.player, r.grade, r.finalStat]).sort(), [['Hit Man', 'hit', 20], ['Miss Man', 'miss', 9]]);
     assert.deepEqual([guest.summary.hits, guest.summary.misses, guest.summary.pending, guest.summary.hitRatePct], [1, 1, 0, 50]);
-    assert.equal(guest.signalsBreakdown.King.summary.total, 2);
+    assert.deepEqual(guest.signalsBreakdown, {});
     assert.equal(guest.allResults[0].verifiedScore.finalMargin, 46, 'blowout is context');
     assert.doesNotMatch(JSON.stringify(guest), /Private Card|Unknown History|publicSettledEligible|bookmaker|frozenAt/);
   };
@@ -156,3 +166,4 @@ test('a grade that its own final stat contradicts is not published', () => {
   const out = guestSettledScorecard({ allResults: [{ ...r, grade: 'hit', finalStat: 9 }, { ...r, grade: 'miss', finalStat: 12 }, { ...r, grade: 'hit', finalStat: null }, { ...r, grade: 'hit', finalStat: 11 }] });
   assert.deepEqual(out.allResults.map(x => x.finalStat), [11]);
 });
+

@@ -10,8 +10,7 @@ test('guest scorecard projects only settled hit/miss, never pending or private f
  assert.equal(x.allResults.length,2);
  assert.equal(x.summary.decided,2);
  assert.equal(x.summary.hitRatePct,50);
- assert.equal(x.signalsBreakdown.King.summary.pending,0);
- assert.equal(x.signalsBreakdown.King.hits.length,1);
+ assert.deepEqual(x.signalsBreakdown,{});
  assert.equal(x.signalsBreakdown.Private,undefined);
  assert.equal(x.allResults[0].secret,undefined);
  assert.ok(!JSON.stringify(x).includes('must not disclose'));
@@ -57,3 +56,4 @@ test('guest board includes settled aggregates but no account IDs or active run f
  assert.deepEqual(b.activeClimbers,[]);
  assert.ok(!JSON.stringify(b).includes('ck:private'));
 });
+

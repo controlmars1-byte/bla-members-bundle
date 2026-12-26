@@ -1047,7 +1047,7 @@ async function blaNotifView(kv2, userId, memberTopics = false) {
   const p = await kv2.get(K.notify(userId)) ?? {};
   const on = p.on || {}, since = p.since || {}, prefs = {};
   for (const k of BLA_NOTIFY_KINDS) prefs[k] = !!on[k];
-  const doc = await kv2.get(K.forum) ?? { threads: [] };
+  const doc = memberTopics ? await kv2.get(K.forum) ?? { threads: [] } : { threads: [] };
   const items = [];
   for (const t of doc.threads) {
     if (t.removed || t.by === userId || f2Status(t) !== "approved") continue;
@@ -1055,7 +1055,7 @@ async function blaNotifView(kv2, userId, memberTopics = false) {
     if (!kinds.length) continue;
     items.push({ id: t.id, forum: t.forum, kind: kinds[0], title: t.title, at: t.at, unread: !p.seenAt || String(t.at) > p.seenAt, ...(t.tags || []).includes("steam") ? { priority: "high" } : {} });
   }
-  if (prefs.live && since.live) {
+  if (memberTopics && prefs.live && since.live) {
     const chat = await kv2.get(K.chat) ?? { msgs: [] };
     for (const c of chat.msgs) {
       if (c.removed || c.by === userId || String(c.at) < since.live || Date.now() - Date.parse(c.at) > 108e5) continue;
@@ -3794,11 +3794,6 @@ function ckPublicApiRoute(route) {
 function ckAiWatchingSource(value) {
   return /AI Watching/i.test(String(value || ""));
 }
-function ckPublicSlate(slate) {
-  const props = Array.isArray(slate && slate.props) ? slate.props.filter((row) => !ckAiWatchingSource(row && row.source)) : [];
-  const counts = slate && slate.counts && typeof slate.counts === "object" ? { ...slate.counts, totalProps: props.length, coinEligibleProps: 0 } : { totalProps: props.length };
-  return { ...slate, props, counts, public: true };
-}
 function ckOfficialLadderLevel() {
   let done = 0;
   for (const day of CK_PUBLIC_LADDER_DAYS) {
@@ -5397,8 +5392,9 @@ async function ckPublicName(kv2, id) {
 }
 async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest = true) {
   if (m !== "GET") return deny(401, "Sign in required");
+  if (route === "forum" || route.startsWith("forum/") || route === "live-chat" || route.startsWith("live-chat/")) return deny(401, "Members only");
   if (route === "home") {
-    return json2(200, { role: "guest", guest: true, user: { id: "guest" }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
+    return json2(200, { role: "guest", guest: true, user: { id: "guest" }, boxes: [], prefs: {}, content: { announcement: "", greeting: "" }, aiHidden: [] });
   }
   if (route === "ladder/official" || route === "bot-hub") {
     const mod = await ckLoadOfficialLadder();
@@ -5428,13 +5424,13 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     });
   }
   if (route === "court-kings/slate") {
-    const svc = await getCkSlateService();
-    const testerCards = (await ckResearchCards(kv2, now)).filter((row) => !ckAiWatchingSource(row && (row.source || "AI Watching Card")));
-    return ckJsonBody(await ckSharedSlate("public", async () => ckPublicSlate(await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: false }))));
+    const { guestEmptySlate } = await import("./site/court-kings/guest-settled-view.mjs");
+    // Never build or cache a member/website/Tiffany slate for a guest.
+    return json2(200, guestEmptySlate());
   }
   if (route === "court-kings/player-stats") {
-    const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
-    return json2(200, await getPlayerStats(kv2));
+    const [{ getPlayerStats },{ guestTopScorers }] = await Promise.all([import("./site/court-kings/nba-stats-server.mjs"),import("./site/court-kings/guest-settled-view.mjs")]);
+    return json2(200, guestTopScorers(await getPlayerStats(kv2)));
   }
   if (route === "court-kings/scorecard") {
     const [{ getGradedScorecardFromKv }, { guestSettledScorecard, readPublishedGuestScorecard }] = await Promise.all([
@@ -5505,7 +5501,7 @@ async function handle(req, deps) {
   }
   if (route === "tiffany-ai/alerts") {
     if (m !== "GET" && m !== "HEAD") return deny(405, "GET only");
-    if (!user?.id || user.id === "guest" || user.roles?.includes("guest")) return deny(401,"Sign in required");
+    if (!user?.id || (!user.roles?.includes("member") && !user.roles?.includes("admin"))) return deny(401,"Sign in required");
     return json2(200, await ckTiffanyAiAlerts(kv2, now));
   }
   if (route === "bot/feed") return blaBotFeed(req, kv2, now);
@@ -5515,6 +5511,13 @@ async function handle(req, deps) {
     else return deny(401, "Sign in required");
   }
   if (user.roles && user.roles.includes("guest")) return handleGuestApi(req, route, m, kv2, deps, now, url);
+  // Early private routes must not bypass the existing community-only read-only policy.
+  if (!user.roles?.includes("member") && !user.roles?.includes("admin")) {
+    if (m === "GET" && ckPublicApiRoute(route) && !["home", "forum", "forum/thread", "live-chat", "profile"].includes(route)) {
+      return handleGuestApi(req, route, m, kv2, deps, now, url);
+    }
+    if (!user.roles?.includes("community") || !(m === "GET" && ["home", "notifications", "profile"].includes(route) || route === "notifications/prefs" && m === "PUT" || route === "notifications/seen" && m === "POST")) return deny(403,"No access");
+  }
   if (m === "GET" && (route === "public/leaderboards" || route === "public/follow-card" || route === "public/challenge")) {
     return handleGuestApi(req, route, m, kv2, deps, now, url, false);
   }
@@ -8983,8 +8986,15 @@ var api_default = async (req, _ctx) => {
   const auth = await authRoute(req, route, cfg, fetch, now);
   if (auth) return auth;
   if (!sameOrigin(req, cfg)) return new Response(JSON.stringify({ error: "bad origin" }), { status: 403, headers: { "content-type": "application/json" } });
+  let user = await userFrom(req, cfg, now);
+  if (user?.roles?.includes("member") || user?.roles?.includes("admin")) {
+    const sub = String(user.id).startsWith(CK_ACCOUNT_PREFIX) ? String(user.id).slice(CK_ACCOUNT_PREFIX.length) : String(user.id);
+    const live = ckUsers.get(sub);
+    // Same existing membership validation as auth/session and page gates.
+    if (live && !await ckHasPaidMembership(live)) user = null;
+  }
   return handle(req, {
-    user: await userFrom(req, cfg, now),
+    user,
     kv: kv(),
     bot: BOT,
     fetchJson: async (url) => {
@@ -9189,6 +9199,7 @@ async function servePublicPage(req, res, head) {
     return serveStatic("/bot.html", req, res, head);
   }
   if (clean === "/hub") {
+    if (!(await signedInMember(req))) return serveStatic("/members-only.html", req, res, head);
     return serveStatic("/index.html", req, res, head);
   }
   if (clean === "/profile") {
@@ -9284,6 +9295,13 @@ async function serveStatic(pathname, req, res, head) {
     res.end("not found");
     return;
   }
+  const noIndexShell = /^(?:challenge-center|leaderboard)\.html$/i.test(p.replace(/^\/+/, ""));
+  const guestNoIndex = noIndexShell && !(await signedInMember(req));
+  const privateSource = /^(?:court-kings\/(?:board\.js|scoring\.mjs|queen-signal\.mjs|top-group\.mjs|scorecard-signals\.mjs|player-stats\.mjs|fable-alt-ui\.mjs)|ladder-official\.mjs|ladder-auto-settle\.mjs)$/i.test(p.replace(/^\/+/, ""));
+  if (privateSource && !(await signedInMember(req))) {
+    res.writeHead(404, { "content-type": "text/plain", "cache-control": "no-store", ...SEC });
+    return res.end(head ? undefined : "not found");
+  }
   let file = path.join(ROOT, p);
   if (!file.startsWith(ROOT)) {
     res.writeHead(403);
@@ -9309,12 +9327,12 @@ async function serveStatic(pathname, req, res, head) {
   const image = [".webp", ".png", ".jpg", ".jpeg", ".svg", ".woff2", ".woff", ".gif", ".ico"].includes(ext);
   // Files whose name carries a fingerprint never change. Other pictures and fonts are re-checked every 10 minutes;
   // code and pages are checked each time, and an unchanged one costs a tiny "not modified" instead of a download.
-  const cache = p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
+  const cache = privateSource || noIndexShell ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
     : image ? "public, max-age=600, stale-while-revalidate=86400" : "no-cache";
   const ctype = TYPES[ext] || "application/octet-stream";
   const info = await stat(file);
   const etag = await ckFileTag(file, info);
-  const base = { "content-type": ctype, "cache-control": cache, etag, ...SEC };
+  const base = { "content-type": ctype, "cache-control": cache, etag, ...SEC, ...(guestNoIndex ? {"x-robots-tag":"noindex, follow"} : {}) };
   if (String(req?.headers?.["if-none-match"] || "").split(",").some((t) => t.trim() === etag)) {
     res.writeHead(304, base);
     res.end();
