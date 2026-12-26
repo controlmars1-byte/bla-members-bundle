@@ -63,11 +63,15 @@ test('the shared Elite test still decides',()=>{
   assert.equal(queenPicks([row('reb',{breakdown:red})],opts).length,0,'rebounds have no shot zones, so they need green matchup and green pace');
   assert.equal(queenPicks([row('pts',{breakdown:red})],opts).length,1,'points can use matchup and shot zones');
 });
-test('no real priced alt quote means not in Queen and no label: never an estimate',()=>{
+test('no real priced alt quote means not in Queen; Over rows show unavailable label',()=>{
   for(const queenAltLine of [null,undefined,alt(null),alt(19.5),alt(25.5),alt(13.5,{decimalOdds:null}),alt(13.5,{decimalOdds:1}),alt(13.5,{stale:true})]){
     const r=row('pts',{queenAltLine});
-    assert.deepEqual(queenPicks([r],opts),[]);assert.equal(queenResearchLabel(r),'');
+    assert.deepEqual(queenPicks([r],opts),[]);
+    assert.match(queenResearchLabel(r),/unavailable/,'Over row without genuine alt shows unavailable');
   }
+  // Under rows still return empty
+  const underRow=row('pts',{side:'under',queenAltLine:null});
+  assert.equal(queenResearchLabel(underRow),'');
 });
 test('Pro alt row: L5 and L10 at the exact alternate line; pushes, voids and missing games never count',()=>{
   const g=(...s)=>s.map(x=>x==='void'?{stat:30,void:true}:{stat:x});
@@ -81,7 +85,8 @@ test('Pro alt row: L5 and L10 at the exact alternate line; pushes, voids and mis
   assert.match(html,/Alt Line: Over 13\.5 · /);assert.match(html,/>L5 – 67%</);assert.match(html,/>L10 – 71%</);
   assert.doesNotMatch(html,/DraftKings|1\.25|-400|\$/,'the book is in the breakdown and the price is beside the regular one');
   assert.match(proAltRowHtml(row(),g(20,21)),/>L5 – —<.*not enough decided games/);
-  assert.equal(proAltRowHtml(row('pts',{queenAltLine:null}),logs),'');
+  assert.match(proAltRowHtml(row('pts',{queenAltLine:null}),logs),/unavailable/,'Over row without genuine alt shows unavailable');
+  assert.equal(proAltRowHtml(row('pts',{side:'under',queenAltLine:null}),logs),'','Under row returns empty');
 });
 test('two regular lines leading to one alternate offer give one Queen pick, in any order',()=>{
   const a=row('pts',{id:'a',player:'P',gameKey:'G'}),b=row('pts',{id:'b',player:'P',gameKey:'G',line:20.5,rawScore:70});
@@ -115,17 +120,35 @@ test('separate accessible Queen control, resets and plain research text in all t
   assert.doesNotMatch(s,/removeAltLines|Top 50 per game in exact stat|30\+ season MPG/);
 });
 
-test('the Alt price lights up only with matchup, zones and pace all green and a perfect last 5 on the Alt line', async () => {
+test('the Alt price lights up: L5 5/5, scorecard >60, any 2 of DvP/Zones/Pace green, no minutes filter', async () => {
   const { altAllGreen, exactLineHitRate } = await import('../site/court-kings/queen-signal.mjs');
   const src = readFileSync(new URL('../site/court-kings/queen-signal.mjs', import.meta.url), 'utf8');
-  assert.match(src, /l5\.pct === 100 && l5\.decided === 5/);
+  assert.match(src, /l5\.pct !== 100/);
+  assert.match(src, /l5\.decided !== 5/);
+  assert.match(src, /greenCount >= 2/);
+  assert.match(src, /scorecard > 60/);
   const logs = Array.from({ length: 5 }, (_, i) => ({ date: `2026-12-${20 - i}`, gameId: String(i), stat: 9 }));
   assert.equal(altAllGreen(null, []), false); assert.equal(altAllGreen({ breakdown: {} }, logs), false);
-  const row = (more = {}) => ({ side: 'over', line: 8.5, queenAltLine: { line: 4.5, decimalOdds: 1.13 }, breakdown: { defenseAvailable: true, defensePts: 9, zonesAvailable: true, zonePts: 0.8, paceAvailable: true, pacePts: 6, ...more } });
+  const mkRow = (more = {}) => ({ side: 'over', line: 8.5, score: 65, queenAltLine: { line: 4.5, decimalOdds: 1.13 }, breakdown: { defenseAvailable: true, defensePts: 9, zonesAvailable: true, zonePts: 0.8, paceAvailable: true, pacePts: 6, ...more } });
   assert.deepEqual(exactLineHitRate(logs, 4.5, 'over', 5), { pct: 100, hits: 5, decided: 5 });
-  assert.equal(altAllGreen(row(), logs), true);
-  for (const more of [{ defensePts: -1 }, { zonePts: 0 }, { zonesSkipped: true }, { pacePts: -2 }, { paceAvailable: false }]) assert.equal(altAllGreen(row(more), logs), false, JSON.stringify(more));
-  assert.equal(altAllGreen(row(), [{ ...logs[0], stat: 2 }, ...logs.slice(1)]), false, 'one miss in five');
-  assert.equal(altAllGreen(row(), logs.slice(1)), false, 'only four games');
-  assert.equal(altAllGreen(row(), logs, false), false, 'pace switched off');
+  // All three green + scorecard >60 → true
+  assert.equal(altAllGreen(mkRow(), logs), true);
+  // Any two of three green → still true (only one missing)
+  assert.equal(altAllGreen(mkRow({ defensePts: -1 }), logs), true, 'DvP bad but Zones+Pace green → still 2');
+  assert.equal(altAllGreen(mkRow({ zonePts: 0 }), logs), true, 'Zones bad but DvP+Pace green → still 2');
+  assert.equal(altAllGreen(mkRow({ pacePts: -2 }), logs), true, 'Pace bad but DvP+Zones green → still 2');
+  // Two of three bad → false (only 1 green)
+  assert.equal(altAllGreen(mkRow({ defensePts: -1, zonePts: 0 }), logs), false, 'only Pace green → 1 of 3');
+  assert.equal(altAllGreen(mkRow({ defensePts: -1, pacePts: -2 }), logs), false, 'only Zones green → 1 of 3');
+  assert.equal(altAllGreen(mkRow({ zonePts: 0, pacePts: -2 }), logs), false, 'only DvP green → 1 of 3');
+  // Scorecard must be >60
+  assert.equal(altAllGreen({ ...mkRow(), score: 60 }, logs), false, 'scorecard exactly 60 → false');
+  assert.equal(altAllGreen({ ...mkRow(), score: 59 }, logs), false, 'scorecard 59 → false');
+  assert.equal(altAllGreen({ ...mkRow(), score: 61 }, logs), true, 'scorecard 61 → true');
+  // L5 must be perfect
+  assert.equal(altAllGreen(mkRow(), [{ ...logs[0], stat: 2 }, ...logs.slice(1)]), false, 'one miss in five');
+  assert.equal(altAllGreen(mkRow(), logs.slice(1)), false, 'only four games');
+  // Pace excluded → need DvP + Zones (2 of 2 available)
+  assert.equal(altAllGreen(mkRow(), logs, false), true, 'pace off but DvP+Zones green → 2 of 2');
+  assert.equal(altAllGreen(mkRow({ defensePts: -1 }), logs, false), false, 'pace off + DvP bad → only 1');
 });
