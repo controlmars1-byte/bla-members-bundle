@@ -23,15 +23,27 @@
     new MutationObserver(() => {
       if (!routeQueued) {
         routeQueued = true;
-        requestAnimationFrame(() => { routeQueued = false; settingsRoute(); });
+        requestAnimationFrame(() => { routeQueued = false; settingsRoute(); syncLogos(document.documentElement.getAttribute('data-ck-ui-theme')); });
       }
-    }).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current']});
+    }).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current','src']});
   }
   const allowed = new Set(['green-black','red-black','black-white']);
   const normalize = value => allowed.has(value) ? value : 'green-black';
+  // Owner-selected final artwork: Full Black intentionally shares the red logo, never a white substitute.
+  const logoFor = theme => '/gemini/design-art/ck-logo-' + (theme === 'green-black' ? 'green' : 'red') + '-2k.webp';
+  function syncLogos(theme) {
+    const src=logoFor(normalize(theme));
+    const selector = 'header :is(.ck-page-brand,.ck-public-brand,.ck-site-brand,.ck-brand-word) img[src="/brand/ck-logo.png"], header :is(.ck-page-brand,.ck-public-brand,.ck-site-brand,.ck-brand-word) img[data-ck-ui-logo], .mb-top img.ck-logo[src="/brand/ck-logo.png"], .mb-top img.ck-logo[data-ck-ui-logo], .ck-nav-rail-brand img[data-ck-ui-logo]';
+    document.querySelectorAll(selector).forEach(img => {
+      if(img.tagName!=='IMG')return;
+      if(!img.hasAttribute('data-ck-ui-logo'))img.setAttribute('data-ck-ui-logo','');
+      if(img.getAttribute('src')!==src)img.setAttribute('src',src);
+    });
+  }
   function applyTheme(value, persist = true) {
     const theme = normalize(value);
     document.documentElement.setAttribute('data-ck-ui-theme', theme);
+    syncLogos(theme);
     if (persist) { try { localStorage.setItem(key, theme); } catch (_) {} }
     document.querySelectorAll('[data-ck-ui-choice]').forEach(button => {
       const selected = button.dataset.ckUiChoice === theme;

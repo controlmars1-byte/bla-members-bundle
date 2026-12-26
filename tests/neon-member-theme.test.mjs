@@ -7,14 +7,16 @@ const code=read('site/gemini/ck-ui-theme.js');
 function boot(saved,path='/dashboard',hash='#/?member=settings',deny=false) {
  const attrs=new Map([['data-theme','oled'],['data-ck-theme','legacy']]);
  const listeners={};const button={dataset:{ckUiChoice:'red-black'},setAttribute(k,v){this[k]=v}};
- const doc={documentElement:{setAttribute(k,v){attrs.set(k,v)},getAttribute:k=>attrs.get(k),toggleAttribute(k,v){if(v)attrs.set(k,'');else attrs.delete(k)}},querySelectorAll:()=>[button],addEventListener:(k,v)=>listeners[k]=v};
+ const logo={tagName:'IMG',attrs:new Map([['src','/brand/ck-logo.png']]),hasAttribute(k){return this.attrs.has(k)},getAttribute(k){return this.attrs.get(k)},setAttribute(k,v){this.attrs.set(k,v)}};
+ const doc={documentElement:{setAttribute(k,v){attrs.set(k,v)},getAttribute:k=>attrs.get(k),toggleAttribute(k,v){if(v)attrs.set(k,'');else attrs.delete(k)}},querySelectorAll:selector=>selector.includes('img[')?[logo]:[button],addEventListener:(k,v)=>listeners[k]=v};
  let writes=[];const location={pathname:path,search:'',hash};
  vm.runInNewContext(code,{location,URLSearchParams,document:doc,window:{addEventListener:(k,v)=>listeners[k]=v},localStorage:{getItem(){if(deny)throw Error('storage denied');return saved},setItem(k,v){if(deny)throw Error('storage denied');writes.push([k,v])}}});
- return {attrs,listeners,location,button,writes};
+ return {attrs,listeners,location,button,logo,writes};
 }
 test('theme whitelist persists on click and does not touch legacy TV state',()=>{
  for(const theme of ['green-black','red-black','black-white','invalid',null]){
   const x=boot(theme);assert.equal(x.attrs.get('data-ck-ui-theme'),['green-black','red-black','black-white'].includes(theme)?theme:'green-black');
+  assert.equal(x.logo.getAttribute('src'),'/gemini/design-art/ck-logo-'+(x.attrs.get('data-ck-ui-theme')==='green-black'?'green':'red')+'-2k.webp');
   assert.equal(x.attrs.get('data-theme'),'oled');assert.equal(x.attrs.get('data-ck-theme'),'legacy');assert.equal(x.writes.length,0);
   x.listeners.click({target:{closest:()=>x.button}});assert.deepEqual(x.writes,[['ck_ui_theme','red-black']]);
   x.location.hash='#/?member=court-kings';x.listeners.hashchange();assert.equal(x.attrs.has('data-ck-settings-route'),false);

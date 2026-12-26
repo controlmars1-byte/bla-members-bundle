@@ -199,3 +199,22 @@ html[data-ck-ui-theme] .ck-nav-rail-layer {
 }
 html[data-ck-ui-theme] .ck-nav-rail-layer:not([open]) {display:none!important}
 html[data-ck-ui-theme] .ck-nav-rail-layer::backdrop {background:transparent!important}
+
+/* Exact approved 2K transparent basketball/crown art. Existing header footprint and label
+   accessibility stay unchanged; rail gets a larger logo image without replacing nav text. */
+html[data-ck-ui-theme] header :is(.ck-page-brand,.ck-public-brand,.ck-site-brand,.ck-brand-word) img[data-ck-ui-logo] {
+ height:47px!important;width:auto!important;max-width:72px;object-fit:contain;flex:none;
+ border:0!important;background:transparent!important;box-shadow:none!important;
+}
+@media(min-width:701px){
+ html[data-ck-ui-theme].ck-member-signed-in header :is(.ck-page-brand,.ck-public-brand,.ck-site-brand,.ck-brand-word) img[data-ck-ui-logo] {height:61.1px!important;max-width:84px}
+}
+@media(max-width:700px){
+ html[data-ck-ui-theme] header :is(.ck-page-brand,.ck-public-brand,.ck-site-brand,.ck-brand-word) img[data-ck-ui-logo] {height:clamp(46px,11.2vw,47.5px)!important;max-width:min(68px,22vw)}
+}
+html[data-ck-ui-theme] .ck-nav-rail-brand {
+ display:grid;place-items:center;min-height:144px;margin:-8px 0 4px;border-bottom:1px solid var(--ck-ui-border)
+}
+html[data-ck-ui-theme] .ck-nav-rail-brand img {
+ display:block;width:160px;height:160px;max-width:100%;object-fit:contain;filter:none!important
+}

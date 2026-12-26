@@ -348,6 +348,8 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
     await evalJS('document.querySelector("[data-ck-ui-choice='+theme+']").click()');
     assert.equal(await evalJS('document.documentElement.getAttribute("data-ck-ui-theme")'),theme);
     assert.equal(await evalJS('localStorage.getItem("ck_ui_theme")'),theme);
+    const color=theme==="green-black"?"green":"red";
+    await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
     assert.equal(await evalJS('document.documentElement.getAttribute("data-theme")'),legacy);
    }
    await evalJS('document.querySelector("[data-ck-ui-choice=red-black]").click()');
@@ -358,12 +360,20 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
    for(const width of [1440,1024,390,320]){
     await setViewport(cdp,sessionId,width,900,width<768);
     await waitFor('!!document.querySelector("[data-ck-nav-toggle]")');
-    if(width===1440||width===390)await snap("neon-settings-"+width);
+    if(width===1440||width===390){
+      for(const theme of ["green-black","black-white","red-black"]){
+        await evalJS('document.querySelector("[data-ck-ui-choice='+theme+']").click()');
+        const color=theme==="green-black"?"green":"red";
+        await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
+        await snap("neon-settings-"+theme+"-"+width);
+      }
+    }
     const toggle=await evalJS('(()=>{const b=document.querySelector("[data-ck-nav-toggle]"),r=b.getBoundingClientRect(),s=getComputedStyle(b);return {x:r.x+r.width/2,y:r.y+r.height/2,visible:s.visibility,pointer:s.pointerEvents,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest("[data-ck-nav-toggle]")===b}})()');
     assert.equal(toggle.visible,"visible");assert.notEqual(toggle.pointer,"none");assert.equal(toggle.hit,true);
     await cdp.send("Input.dispatchMouseEvent",{type:"mousePressed",x:toggle.x,y:toggle.y,button:"left",clickCount:1},sessionId);
     await cdp.send("Input.dispatchMouseEvent",{type:"mouseReleased",x:toggle.x,y:toggle.y,button:"left",clickCount:1},sessionId);
     await waitFor('!!document.querySelector("[data-ck-nav-drawer].is-open")');
+    await waitFor('(()=>{const i=document.querySelector(".ck-nav-drawer.is-open .ck-nav-rail-brand img");return !!i&&i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-red-2k.webp")})()');
     const menu=await evalJS('(()=>{const d=document.querySelector("[data-ck-nav-drawer].is-open");return {inert:d.inert,w:d.getBoundingClientRect().width,visibility:getComputedStyle(d).visibility,pointer:getComputedStyle(d).pointerEvents,focused:d.contains(document.activeElement),links:[...d.querySelectorAll("a")].map(a=>a.getAttribute("href"))}})()');
     assert.equal(menu.inert,false);assert.equal(menu.focused,true);assert.equal(menu.visibility,"visible");assert.notEqual(menu.pointer,"none");
     assert.ok(menu.w<=Math.min(width-16,width>=1024?248:320)+1);assert.ok(menu.links.includes("/dashboard#/?member=court-kings&view=scorecard"));
