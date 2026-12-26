@@ -333,10 +333,22 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
   const cookie=s.cookieOf(created);
   await withChrome(async cdp=>{
    const {sessionId,targetId}=await openPage(cdp,s.origin+"/settings",cookie);
-   const evalJS=async expression=>(await cdp.send("Runtime.evaluate",{expression,returnByValue:true},sessionId)).result?.value;
+   const evalJS=async expression=>{
+    const result=await cdp.send("Runtime.evaluate",{expression,returnByValue:true},sessionId);
+    if(result.exceptionDetails)throw new Error("Browser expression failed: "+expression+" "+JSON.stringify(result.exceptionDetails));
+    return result.result?.value;
+   };
    const waitFor=async expression=>{
     for(let i=0;i<100;i++){const result=await evalJS(expression);if(result)return result;await new Promise(r=>setTimeout(r,100));}
-    assert.fail("Timed out: "+expression);
+    const state=await evalJS('(()=>({url:location.href,theme:document.documentElement.getAttribute("data-ck-ui-theme"),choices:[...document.querySelectorAll("[data-ck-ui-choice]")].map(b=>({theme:b.dataset.ckUiChoice,visible:!!b.getClientRects().length,pressed:b.getAttribute("aria-pressed")})),logos:[...document.querySelectorAll("header img[data-ck-ui-logo]")].map(i=>({src:i.getAttribute("src"),complete:i.complete,w:i.naturalWidth}))}))()');
+    assert.fail("Timed out: "+expression+" state="+JSON.stringify(state));
+   };
+   const chooseTheme=async theme=>{
+    const selector=JSON.stringify('[data-ck-ui-choice="'+theme+'"]');
+    const visible='Array.from(document.querySelectorAll('+selector+')).find(b=>b.getClientRects().length>0&&!b.closest("[hidden]"))';
+    await waitFor('!!('+visible+')');
+    assert.equal(await evalJS('(()=>{const b='+visible+';if(!b)return false;b.click();return true})()'),true);
+    await waitFor('document.documentElement.getAttribute("data-ck-ui-theme")==='+JSON.stringify(theme));
    };
    await waitFor('!!document.querySelector("[data-ck-ui-choice=red-black]")');
    assert.match(await evalJS('location.hash'),/member=settings/);
@@ -345,14 +357,14 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
    const legacy=await evalJS('document.documentElement.getAttribute("data-theme")');
    const themes=["red-black","black-white","green-black"];
    for(const theme of themes){
-    await evalJS('document.querySelector("[data-ck-ui-choice='+theme+']").click()');
+    await chooseTheme(theme);
     assert.equal(await evalJS('document.documentElement.getAttribute("data-ck-ui-theme")'),theme);
     assert.equal(await evalJS('localStorage.getItem("ck_ui_theme")'),theme);
     const color=theme==="green-black"?"green":"red";
     await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
     assert.equal(await evalJS('document.documentElement.getAttribute("data-theme")'),legacy);
    }
-   await evalJS('document.querySelector("[data-ck-ui-choice=red-black]").click()');
+   await chooseTheme("red-black");
    await cdp.send("Page.reload",{},sessionId);
    await waitFor('document.readyState==="complete"&&document.documentElement.getAttribute("data-ck-ui-theme")==="red-black"');
    const shots=join(ROOT,"artifacts","foundations");mkdirSync(shots,{recursive:true});
@@ -362,7 +374,7 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
     await waitFor('!!document.querySelector("[data-ck-nav-toggle]")');
     if(width===1440||width===390){
       for(const theme of ["green-black","black-white","red-black"]){
-        await evalJS('document.querySelector("[data-ck-ui-choice='+theme+']").click()');
+        await chooseTheme(theme);
         const color=theme==="green-black"?"green":"red";
         await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
         await snap("neon-settings-"+theme+"-"+width);
