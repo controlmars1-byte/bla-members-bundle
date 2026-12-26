@@ -47,7 +47,9 @@ test('25 Dec: under-27 players come out, hits as well as misses, and the page sa
   assert.deepEqual([w.all, w.leftOut], [{ hits: 1, misses: 0 }, { hits: 1, misses: 1 }]);
   assert.equal(JSON.stringify(doc), before);
   const html = renderPropScorecardHtml({ scorecardData: g, week: w });
-  assert.match(html, /2 props taken out after the games \(1 hits, 1 misses\)/); assert.match(html, /Original record: 2 of 3 hit \(66\.7%\)/); assert.match(html, /2 earlier results \(1 hits, 1 misses\) were taken out after the games/);
+  assert.match(html, /2 props taken out after the games \(1 hits, 1 misses\)/); assert.match(html, /Original record: 2 of 3 hit \(66\.7%\)/);
+  assert.doesNotMatch(html, /Players averaging 27\+ minutes only/); assert.doesNotMatch(html, /earlier results \(.*\) were taken out after the games/);
+  assert.equal(html.split('data-week=').length - 1, 6);
 });
 
 test('days saved under the rule need no note', () => {

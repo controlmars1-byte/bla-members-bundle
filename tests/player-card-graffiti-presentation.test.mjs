@@ -217,6 +217,7 @@ test('player-card presentation is CSS-only except independently approved score a
   }
   // Results: scorecard cache version
   for (const [next, prior] of [
+    ["import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-3';\n", "import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-2';\n"],
     ["import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-2';\n", "import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-1';\n"],
   ]) {
     assert.equal(approvedBoard.split(next).length, 2, 'ghosted analytics: ' + next.slice(0, 60));
