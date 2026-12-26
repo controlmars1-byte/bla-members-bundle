@@ -18,6 +18,14 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // 27+ minutes for the 3PM and A+R Signals (owner request, 26 Dec 2026)
+  for (const [next, prior] of [
+    ["import { averageMinutes, formatEtSlateDate, MIN_SEASON_MPG, partitionPregameTopGroup,", "import { formatEtSlateDate, partitionPregameTopGroup,"],
+    ["      const picks = visibleRanked.filter(r => averageMinutes(r) >= MIN_SEASON_MPG);\n      ds.signalIds = new Set(picks.map(r => r.id));\n      return { ranked: picks, diagnostics, ds };\n", "      ds.signalIds = new Set(visibleRanked.map(r => r.id));\n      return { ranked: visibleRanked, diagnostics, ds };\n"],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, '27+ minutes: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Filter color-coding, 3PM/A+R signals, hide cards on game start (#631): reverse only these exact edits first.
   for (const [next, prior] of [
     ["    queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false, threePmSignal: false, arSignal: false,\n", "    queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false,\n"],
@@ -189,11 +197,23 @@ test('player-card presentation is CSS-only except independently approved score a
     assert.equal(approvedBoard.split(next).length, 2, 'hoodie portraits: ' + next.slice(0, 60));
     approvedBoard = approvedBoard.replace(next, () => prior);
   }
-  // Guest view: signed-out visitors cannot open member-only card actions
+  // Guest view: signed-out visitors cannot open member-only card actions or ask for the member-only week boxes
   for (const [next, prior] of [
+    ["    if (guestVisitor() || Date.now() - weekResultsAt < 60000) return;\n", "    if (Date.now() - weekResultsAt < 60000) return;\n"],
     ["    if (guestVisitor() && ['view-details','select-row','open-mobile-breakdown','toggle-list','star','pick-log','pick-chart-line','pick-court-zone','toggle-zones-table','toggle-dock'].includes(act)) {\n      ev.preventDefault();\n      return;\n    }\n", ""],
   ]) {
     assert.equal(approvedBoard.split(next).length, 2, 'guest actions: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
+  // Results: six last-7-days boxes replace My Progress on Top Prop Results only (owner request, 26 Dec 2026)
+  for (const [next, prior] of [
+    ["    scorecardWeek: null,\n", ""],
+    ["        week: state.scorecardWeek,\n", ""],
+    ["    void loadWeekResults();\n", ""],
+    [approvedBoard.slice(approvedBoard.indexOf("  let weekResultsAt = 0;\n"), approvedBoard.indexOf("  async function loadScorecardData(")), ""],
+  ]) {
+    assert.ok(next.length > 10 && next.length < 520, 'week boxes change stays small');
+    assert.equal(approvedBoard.split(next).length, 2, 'week boxes: ' + next.slice(0, 60));
     approvedBoard = approvedBoard.replace(next, () => prior);
   }
   // Results: Top Prop Results opens on All Results (owner request, 26 Dec 2026)
@@ -205,6 +225,7 @@ test('player-card presentation is CSS-only except independently approved score a
   }
   // Results: scorecard cache version
   for (const [next, prior] of [
+    ["import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-3';\n", "import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-2';\n"],
     ["import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-2';\n", "import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-1';\n"],
   ]) {
     assert.equal(approvedBoard.split(next).length, 2, 'ghosted analytics: ' + next.slice(0, 60));

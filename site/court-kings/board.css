@@ -6846,7 +6846,7 @@ html body .cks-root .cks-row.is-king-signal > td:last-child { border-right:2px s
     background:linear-gradient(100deg,#23444b,#183b30) padding-box,linear-gradient(100deg,#6ed8fa,#5beba8) border-box;
     box-shadow:inset 0 0 7px #82f1c343,0 0 7px #7edfcc58;
   }
-  .cks-root article.cks-mcard .cks-nba-subline {text-align:start;justify-content:flex-start;gap:4px;}
+  .cks-root article.cks-mcard .cks-nba-subline {text-align:center;justify-content:center;gap:4px;}
   .cks-root article.cks-mcard :is(.cks-warn-rising,.cks-warn-inc) {color:#ffe0a2!important;border:1px solid #d1a24c;border-radius:6px;padding:3px 6px;background:#5a411c;box-shadow:0 0 7px #d2a14355;}
   .cks-root article.cks-mcard .cks-mcard-metrics {background:#102a24;border:1px solid #376453;border-radius:12px;padding:5px;}
   .cks-root article.cks-mcard .cks-mcard-metrics > span:first-child:has(.cks-pos) {border-color:#5fcadc;box-shadow:0 0 7px #4cc0d655;}
@@ -8281,6 +8281,8 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
 
 /* Red warning: this slip can't be placed yet, or that pick was refused. */
 .cks-slip-warn { margin: 8px 0 2px; padding: 10px 12px; border: 1.5px solid #ff5a5f; border-radius: 10px; background: #3a0d10; color: #ffd9da; font-size: 0.86rem; font-weight: 800; line-height: 1.35; }
+/* Gold hard-rule callout: two ALT legs whose multiplied prices sit under $1.27. */
+.cks-slip-hard-rule { margin: 8px 0 2px; padding: 10px 12px; border: 1.5px solid #f5c451; border-radius: 10px; background: #3a2e0d; color: #fde68a; font-size: 0.86rem; font-weight: 800; line-height: 1.35; }
 .cks-slip-warn span { color: #ff6b70; font-size: 1.1em; }
 .cks-slip-stake-row select { min-height: 44px; min-width: 96px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--cks-border); background: #0c0f14; color: #fff; font-weight: 700; }
 .cks-slip-running { margin: 4px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid #1f8f63; background: #0d2a20; color: #d8f7e8; font-size: 0.84rem; font-weight: 700; }
@@ -8616,5 +8618,13 @@ html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data
 /* Signed-out Props presentation only; server still enforces private actions. */
 html.ck-guest .cks-root :is(.cks-dock,.cks-drawer,.cks-breakdown-last10,.cks-zones-action,[data-act="toggle-list"],[data-act="star"],[data-act="open-mobile-breakdown"]),
 html.ck-guest .cks-filters-portal :is(.cks-drawer,.cks-breakdown-backdrop),
+html.ck-guest .cks-week,
 html.ck-guest [data-testid="ck-compact-progress"] { display:none !important; }
 html.ck-guest .cks-root [data-act="view-details"] { cursor:default; }
+
+/* Court Kings player cards: LAST 5 MPG and role-trend pills sit in the centre of the card. */
+html body .cks-root article.cks-mcard .cks-nba-subline {
+  width: 100%;
+  justify-content: center !important;
+  text-align: center !important;
+}

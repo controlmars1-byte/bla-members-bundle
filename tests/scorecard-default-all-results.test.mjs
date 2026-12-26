@@ -37,4 +37,8 @@ test('every hit gets one HIT stamp, even in a blowout; loss stamps go on misses 
   assert.deepEqual(cards.map(c => [has(c, 'hit'), has(c, 'blowout')]), [[true, false], [false, true], [false, false]]);
   assert.match(cards[0], />HIT</, 'the word is kept for screen readers');
   assert.doesNotMatch(cards.join(''), /Pregame Score|Frozen pre-tip/);
+  const css = readFileSync(new URL('../site/court-kings/scorecard-stamps.css', import.meta.url), 'utf8');
+  assert.match(css, /\.cks-stamps \{[^}]*z-index: -1;[^}]*pointer-events: none;/);
+  assert.match(css, /\.cks-neon-scorecard \.cks-stamps\.is-hit \{[^}]*z-index: 2;[^}]*pointer-events: none;/);
+  assert.match(css, /\.cks-neon-scorecard \.cks-stamps\.is-hit \.cks-neon-hit \{[^}]*width: 108px;[^}]*z-index: 2;[^}]*pointer-events: none;/);
 });

@@ -54,13 +54,13 @@ test('guest pages show stats and finished results only; the member app keeps eve
     const n = sel => [...document.querySelectorAll(sel)].filter(x => x.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && x.getBoundingClientRect().width > 1).length;
     return { overflow: document.documentElement.scrollWidth - innerWidth, bell: n('[data-ck-tiffany-alert-bell]'), profile: n('a[href^="/profile"]'), copy: n('[data-ck-copy], [data-ck-watch]'),
       slip: n('.cks-dock, .cks-slip-fab, [data-act="toggle-slip"], [data-act="toggle-list"], [data-act="stake-coins-single"], [data-testid="ck-board-slip-btn"]'),
-      progress: n('[data-testid="ck-compact-progress"], [data-box="progress"], [data-box="mybets"], [data-box="slip"], [data-box="bankroll"], .ck-prog3d'), zones: n('.cks-zones-action, [data-act="pick-court-zone"]'), money: n('.sa-card') };
+      progress: n('[data-testid="ck-compact-progress"], [data-box="progress"], [data-box="mybets"], [data-box="slip"], [data-box="bankroll"], .ck-prog3d'), zones: n('.cks-zones-action, [data-act="pick-court-zone"]'), money: n('.sa-card'), week: n('.cks-week') };
   });
-  const none = { bell: 0, profile: 0, copy: 0, slip: 0, progress: 0, zones: 0, money: 0 };
+  const none = { bell: 0, profile: 0, copy: 0, slip: 0, progress: 0, zones: 0, money: 0, week: 0 };
 
   for (const width of [320, 390, 1440]) {
     const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height: 900 } }), p = await context.newPage(), errors = [];
-    p.on('pageerror', e => errors.push(e.message));
+    p.on('pageerror', e => errors.push(e.message)); p.on('request', r => { if (r.url().includes('/week-results')) errors.push('a guest asked for the member week boxes'); });
     await p.route('**/api/court-kings/slate*', r => r.fulfill({ json: slate }));
     await p.route('**/public-shell.js*', r => r.fulfill({ contentType: 'text/javascript', body: shell.replace(GATE, 'if (false && (PATH === "/dashboard"') }));
     for (const page of ['leaderboard', 'challenge-center']) await p.route(`${origin}/${page}`, r => r.fulfill({ contentType: 'text/html', body: read(`site/${page}.html`) }));

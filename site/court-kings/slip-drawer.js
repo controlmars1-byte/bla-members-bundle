@@ -311,6 +311,15 @@ export function pairPrice(items) {
   if (slipShape(items).kind !== 'pair' || items.some(i => i.oddsStatus !== 'verified')) return null;
   return Math.round(items[0].decimalOdds * items[1].decimalOdds * 100) / 100;
 }
+
+// Moved from Challenge Center (owner, 26 Dec 2026): show this only in the Bet Slip when two ALT legs combine under $1.27.
+export const LADDER_HARD_RULE =
+  'Hard rule: a single needs the regular line at minimum odds of $1.35, and a 2-leg parlay needs minimum combined odds of $1.27.';
+export const LADDER_MIN_PARLAY_ODDS = 1.27;
+export function pairHardRuleNotice(items) {
+  const combined = pairPrice(items);
+  return combined !== null && combined < LADDER_MIN_PARLAY_ODDS ? LADDER_HARD_RULE : null;
+}
 const slipSummary = (items, stake) => computeSlipReviewSummary(items, stake, { verifiedCombinedQuote: pairPrice(items) });
 
 // Builds the Pro Bettor record, or says why it can't be saved. A price is never guessed.
@@ -625,6 +634,7 @@ export function mountGlobalCourtKingsSlip() {
     const stakeInCoins = includesPro && unitValue && units ? Math.round(unitValue * units * 100) / 100 : null;
     const summary = slipSummary(items, stakeInCoins || 0);
     const shape = slipShape(items);
+    const hardRule = pairHardRuleNotice(items);
     const sizes = kellySizes(items);
     const kelly = sizes.length > 0 && stakeMode === 'kelly';
     if (!sizes.includes(kellyMode)) kellyMode = 'half';
@@ -743,6 +753,7 @@ export function mountGlobalCourtKingsSlip() {
                       : 'Awaiting verified odds'
                 }</strong>
               </div>
+              ${hardRule ? `<p class="cks-slip-hard-rule" role="status" data-testid="ck-slip-hard-rule">${esc(hardRule)}</p>` : ''}
 
               <div class="cks-slip-dest-row" role="group" aria-label="Add this slip to">
                 <button type="button" class="cks-slip-dest-btn ${destination === 'ladder' ? 'is-on' : ''}" data-slip-act="dest" data-dest="ladder" data-testid="ck-slip-dest-ladder">Ladder Challenge</button>

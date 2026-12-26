@@ -22,8 +22,8 @@
 .cks-adjusted summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #dcf4d9; text-decoration: underline; }
 .cks-adjusted details p { margin: 0 0 8px; }
 /* HIT stamp: pops out of the card's top right corner and ends above the saved line. The word HIT stays for screen readers. */
-.cks-neon-scorecard .cks-stamps.is-hit { display: block; padding: 0; overflow: visible; }
-.cks-neon-scorecard .cks-stamps.is-hit .cks-neon-hit { position: absolute; top: -24px; right: -9px; width: 108px; max-width: none; height: auto; margin: 0; opacity: 1; transform: rotate(6deg); filter: drop-shadow(0 2px 4px #000a); }
+.cks-neon-scorecard .cks-stamps.is-hit { display: block; padding: 0; overflow: visible; z-index: 2; pointer-events: none; }
+.cks-neon-scorecard .cks-stamps.is-hit .cks-neon-hit { position: absolute; top: -24px; right: -9px; width: 108px; max-width: none; height: auto; margin: 0; opacity: 1; transform: rotate(6deg); filter: drop-shadow(0 2px 4px #000a); z-index: 2; pointer-events: none; }
 .cks-neon-scorecard .cks-sc-list { gap: 26px; padding-top: 26px; }
 .cks-neon-scorecard .cks-sc-grade.is-hit { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (min-width: 641px) {
@@ -36,3 +36,21 @@
   .cks-stamps.is-both { flex-direction: column; gap: 2%; }
   .cks-stamps.is-both img { height: 49%; max-width: 74%; }
 }
+
+/* Top Prop Results only: six results boxes stand where My Progress sits on Props. Props keeps My Progress. */
+html:has([data-testid="prop-scorecard-page"]) [data-testid="ck-compact-progress"] { display: none !important; }
+.cks-week { margin: 0 0 14px; padding: 12px; border: 2px solid #bd9e66; border-radius: 14px; background: #0b231d; }
+.cks-week h3 { margin: 0 0 10px; text-align: center; color: #ffdda0; font-size: .95rem; letter-spacing: .04em; }
+.cks-week-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cks-week-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 9px 5px; border: 1px solid #37685c; border-radius: 10px; background: #12342b; text-align: center; }
+.cks-week-box span { color: #dcebe3; font-size: .76rem; font-weight: 700; }
+.cks-week-box b { color: #fff; font-size: 1.25rem; line-height: 1.2; overflow-wrap: anywhere; }
+.cks-week-box b i { font-style: normal; }
+.cks-week-box[data-week="over70"] b { color: #4dffa6; }
+.cks-week-box[data-week="best"] b { font-size: 1rem; color: #ffdda0; }
+.cks-week-box small { color: #bfd7cb; font-size: .72rem; }
+@media (min-width: 641px) { .cks-week-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .cks-week-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.cks-min-note { margin: 0 0 14px; padding: 4px 12px; border: 1px solid #bd9e66; border-radius: 12px; background: #0b231d; color: #dcebe3; font-size: .84rem; }
+.cks-min-note summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: #ffdda0; }
+.cks-min-note ul { margin: 0 0 10px; padding-left: 18px; }

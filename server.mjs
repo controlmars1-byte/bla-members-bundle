@@ -5923,6 +5923,11 @@ async function handle(req, deps) {
       void import("./site/court-kings/guest-settled-view.mjs").then(mod => mod.publishGuestScorecard(kv2, graded)).catch(() => null);
       return json2(200, graded);
     }
+    case "court-kings/week-results": {
+      if (m !== "GET") return deny(405, "GET only");
+      const { getWeekResults } = await import("./site/court-kings/scorecard-server.mjs");
+      return json2(200, await getWeekResults({ kv: kv2, nowMs: Number(now) }));
+    }
     case "court-kings/list": {
       if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");
       const listKey = `court-kings/list:${user.id}`;

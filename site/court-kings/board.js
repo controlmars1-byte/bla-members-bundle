@@ -48,10 +48,10 @@ import {
 } from '../foundations/experience-mode.js';
 import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt, normalizeAiPrompt } from './welcome-popup.mjs?v=8';
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
-import { formatEtSlateDate, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=two-greens-1';
+import { averageMinutes, formatEtSlateDate, MIN_SEASON_MPG, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=two-greens-1';
 import { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-4';
 import { getCourtKingsSlipController } from './slip-drawer.js';
-import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-2';
+import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-3';
 import { renderStarCrown } from './star-crown.mjs';
 import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 import { nativePortraitFor } from './approved-native-portraits.mjs?v=1';
@@ -704,6 +704,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     scorecardLoading: false,
     scorecardError: '',
     scorecardData: null,
+    scorecardWeek: null,
     scorecardTab: 'all', // misses must be visible under the full-slate counts
     scorecardGrade: 'all',
     scorecardDate: '',
@@ -997,7 +998,21 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return '';
     }
   }
+  let weekResultsAt = 0;
+  async function loadWeekResults() {
+    if (guestVisitor() || Date.now() - weekResultsAt < 60000) return;
+    weekResultsAt = Date.now();
+    try {
+      const week = await apiJson('court-kings/week-results');
+      if (disposed || week?.ok !== true) return;
+      state.scorecardWeek = week;
+      render();
+    } catch {
+      weekResultsAt = 0;
+    }
+  }
   async function loadScorecardData(dateParam = state.scorecardDate) {
+    void loadWeekResults();
     const request = ++scorecardRequest;
     const dateMismatch = Boolean(
       dateParam && state.scorecardData?.slateDate && dateParam !== state.scorecardData.slateDate
@@ -1276,8 +1291,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     // Combo signals: 3PM and A+R use combined filters (already applied above)
     if (state.threePmSignal || state.arSignal) {
-      ds.signalIds = new Set(visibleRanked.map(r => r.id));
-      return { ranked: visibleRanked, diagnostics, ds };
+      const picks = visibleRanked.filter(r => averageMinutes(r) >= MIN_SEASON_MPG);
+      ds.signalIds = new Set(picks.map(r => r.id));
+      return { ranked: picks, diagnostics, ds };
     }
     return { ranked: visibleRanked, diagnostics, ds };
   }
@@ -3596,6 +3612,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         selectedDate: state.scorecardDate,
         selectedSignal: state.scorecardSignal,
         isBeginner,
+        week: state.scorecardWeek,
       });
       if (html !== lastScorecardHtml) {
         lastScorecardHtml = html;

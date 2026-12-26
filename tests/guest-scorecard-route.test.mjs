@@ -114,7 +114,7 @@ test('guest scorecard: settled public hits and misses only, no writes or lookups
 
 test('member actions stay closed to guests', { timeout: 60000 }, async t => {
   const h = harness(t), origin = await h.start();
-  for (const path of ['picks', 'rocket', 'settings', 'notifications', 'watchlist', 'blt', 'me', 'tiffany-ai/alerts', 'bot/alerts', 'public/follow-card?id=tiffany_ai', 'ladder/personal?mode=member-game']) assert.equal((await fetch(`${origin}/api/${path}`)).status, 401, path);
+  for (const path of ['picks', 'rocket', 'settings', 'notifications', 'watchlist', 'blt', 'me', 'tiffany-ai/alerts', 'bot/alerts', 'court-kings/week-results', 'public/follow-card?id=tiffany_ai', 'ladder/personal?mode=member-game']) assert.equal((await fetch(`${origin}/api/${path}`)).status, 401, path);
   for (const [path, method] of [['ladder/follow', 'POST'], ['ladder/personal', 'POST'], ['court-kings/list', 'POST'], ['court-kings/slate', 'POST'], ['court-kings/scorecard', 'POST'], ['settings', 'PUT'], ['prefs', 'PUT']]) {
     const r = await fetch(`${origin}/api/${path}`, { method, headers: { origin, 'content-type': 'application/json' }, body: '{}' });
     assert.equal(r.status, 401, `${method} ${path}`);
@@ -136,7 +136,7 @@ test('where a prop came from is recorded before tip-off, and anything private or
   const row = { ...clean, id: 'p1', gameKey: 'DEN-LAL', dvpRank: 30, rankDelta: 5, score: 90, verifiedPosition: 'PG', paceL10: { team: 104, opp: 104 },
     zones: Object.fromEntries(['rim', 'paint', 'mid', 'corner3', 'atb3'].map(z => [z, { fga: 20, fgm: 10, oppFgPct: 50, oppRank: 30 }])),
     dvpVerified: { opp: 'LAL', position: 'PG', market: 'pts', season: '2026-27', oppGames: 30, teamsRanked: 30, unscaledRank: 30, scaled: false },
-    logs: Array.from({ length: 10 }, (_, i) => ({ date: `2026-12-${10 + i}`, stat: 25, min: 34 })) };
+    logs: Array.from({ length: 10 }, (_, i) => ({ date: `2026-12-${10 + i}`, stat: 25, minutes: 34 })) };
   const freeze = (over, existingStore = null, at = nowMs) => freezePregameQualifyingProps({ existingStore, slate: { props: [{ ...row, ...over }] }, nowMs: at }).entries;
   const eligible = over => { const [e] = freeze(over); assert.ok(e, 'the fixture qualifies'); return e.publicSettledEligible; };
   assert.equal(eligible({}), true);

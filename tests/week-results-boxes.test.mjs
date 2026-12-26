@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { getWeekResults } from '../site/court-kings/scorecard-server.mjs';
+import { renderPropScorecardHtml, renderWeekBoxes } from '../site/court-kings/scorecard.js';
+
+const nowMs = Date.parse('2026-12-27T20:00:00Z');
+const e = (id, player, score, over = {}) => ({ snapshotKey: 'k' + id, player, playerKey: player.toLowerCase(), espnPlayerId: String(id), espnGameId: '401', gameKey: 'DEN-LAL', game: 'DEN @ LAL', market: 'pts', marketLabel: 'Points', side: 'over', line: 15, originalScore: score, signals: ['King'], signalsEvaluated: true, ...over });
+const box = [['1', 'A', '20'], ['2', 'B', '9'], ['3', 'C', '14'], ['4', 'D', '16']];
+const queen = line => ({ signals: ['Queen'], queenAltLine: { line, source: 'BALLDONTLIE' } });
+const entries = [e(1, 'A', 70), e(2, 'B', 69.9), e(3, 'C', 80, queen(10)), e(4, 'D', 61, queen(12)), e(5, 'Dnp', 90)];
+const docs = {
+  'court-kings/scorecard/v1/index': { dates: ['2026-12-24', '2026-12-26', '2026-12-27'] },
+  'court-kings/scorecard/v1/2026-12-24': { slateDate: '2026-12-24', entries },
+  'court-kings/scorecard/v1/2026-12-26': { slateDate: '2026-12-26', updatedAt: 'x', entries },
+  'court-kings/scorecard/v1/2026-12-27': { slateDate: '2026-12-27', entries: [e(1, 'A', 75, { espnGameId: '402', gameKey: 'BOS-MIA' }), e(2, 'B', 65, { espnGameId: '402', gameKey: 'BOS-MIA' })] },
+};
+let calls = 0;
+const fetchImpl = async url => {
+  calls++;
+  const status = { type: { completed: true, state: 'post', name: 'STATUS_FINAL' } };
+  if (/dates=20261226/.test(url)) return Response.json({ events: [{ id: '401', competitions: [{ status, competitors: [{ homeAway: 'away', team: { abbreviation: 'DEN' }, score: '100' }, { homeAway: 'home', team: { abbreviation: 'LAL' }, score: '110' }] }] }] });
+  if (/event=401/.test(url)) return Response.json({ boxscore: { players: [{ statistics: [{ keys: ['minutes', 'points'], athletes: [...box.map(([id, displayName, pts]) => ({ athlete: { id, displayName }, stats: ['30', pts] })), { athlete: { id: '5', displayName: 'Dnp' }, didNotPlay: true, stats: [] }] }] }] } });
+  return Response.json({ events: [] });
+};
+const kv = { get: async k => docs[k] ?? null, set: async () => assert.fail('reading the boxes never writes') };
+
+test('the boxes count official results only, split at 70, since the fresh start', async () => {
+  const w = await getWeekResults({ kv, fetchImpl, nowMs });
+  assert.deepEqual(w.all, { hits: 2, misses: 2 }, 'voids, pending and the archived day are left out');
+  assert.deepEqual([w.over70, w.under70], [{ hits: 1, misses: 1 }, { hits: 1, misses: 1 }], 'exactly 70 counts as 70 and over');
+  assert.deepEqual([w.alt, w.regular], [{ hits: 2, misses: 0 }, { hits: 1, misses: 1 }], 'the same props on both lines');
+  assert.deepEqual([w.signals.King, w.signals.Queen], [{ hits: 1, misses: 1 }, { hits: 2, misses: 0 }]);
+  assert.equal(w.pendingToday, 2);
+  const before = calls; await getWeekResults({ kv, fetchImpl, nowMs: nowMs + 10 * 60000 });
+  assert.equal(calls - before, 1, 'a finished day is not looked up again; only today is');
+});
+
+test('boxes: plain values, a dash when there is nothing, and no best signal on a handful of results', () => {
+  const t = (hits, misses) => ({ hits, misses }), week = { all: t(41, 29), over70: t(29, 7), under70: t(12, 22), alt: t(14, 11), regular: t(10, 15), signals: { Queen: t(14, 11), King: t(2, 0) }, pendingToday: 15 };
+  const box = (html, id) => html.split(`data-week="${id}"`)[1].split('</div>')[0].replace(/<[^>]+>/g, '|');
+  const html = renderWeekBoxes(week);
+  assert.match(box(html, 'over70'), /81%.*29 of 36 hit/); assert.match(box(html, 'under70'), /35%.*12 of 34 hit/);
+  assert.match(box(html, 'total'), /41.*29/); assert.match(box(html, 'lines'), /56% \/ 40%/);
+  assert.match(box(html, 'best'), /Queen Alt Lines.*56%/, 'two lucky King results do not win'); assert.match(box(html, 'pending'), /15/);
+  assert.equal(renderWeekBoxes(null).split('<b>—').length - 1, 6); assert.doesNotMatch(renderWeekBoxes(null), /NaN|undefined/);
+  assert.equal(renderPropScorecardHtml({}).split('data-week=').length - 1, 6);
+});
+
+test('the last-7-days card keeps its six boxes and drops the 27+ minutes footnote', () => {
+  const t = (hits, misses) => ({ hits, misses });
+  const week = { all: t(41, 29), over70: t(29, 7), under70: t(12, 22), alt: t(14, 11), regular: t(10, 15), signals: { Queen: t(14, 11) }, pendingToday: 15, leftOut: t(14, 21) };
+  const html = renderWeekBoxes(week);
+  assert.equal(html.split('data-week=').length - 1, 6);
+  for (const label of ['Score 70 and over', 'Score under 70', 'Hits and misses', 'Alt line vs regular', 'Best signal', 'Pending today']) assert.match(html, new RegExp(label));
+  assert.match(html, /81%/); assert.match(html, /41/); assert.match(html, /29/); assert.match(html, /15/);
+  assert.doesNotMatch(html, /Players averaging 27\+ minutes only/);
+  assert.doesNotMatch(html, /earlier results/);
+  assert.doesNotMatch(html, /taken out after the games/);
+  assert.doesNotMatch(html, /cks-week-note/);
+  const css = readFileSync(new URL('../site/court-kings/scorecard-stamps.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /\.cks-week-note/);
+});
+
+test('My Progress is hidden on Top Prop Results only', () => {
+  const css = readFileSync(new URL('../site/court-kings/scorecard-stamps.css', import.meta.url), 'utf8');
+  assert.match(css, /html:has\(\[data-testid="prop-scorecard-page"\]\) \[data-testid="ck-compact-progress"\] \{ display: none !important; \}/);
+});
