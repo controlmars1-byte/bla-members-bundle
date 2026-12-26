@@ -20,6 +20,7 @@ const FINAL_BOX_CACHE = new Map();
 const FINAL_BOX_TTL_MS = 3 * 60 * 1000;
 // A finished game whose box score did not load is asked for again soon, and a game that was already final never drops back to pending.
 const INCOMPLETE_RETRY_MS = 15 * 1000;
+const LIVE_SLATE_TTL_MS = 60 * 1000; // while games are still on, finished ones show up within a minute
 const LAST_GOOD_FINAL = new Map(); // ESPN event ID -> its last complete official final
 
 function cleanPlayerKey(name) {
@@ -255,7 +256,8 @@ export async function resolveOfficialFinalsForDate(slateDate, { fetchImpl = glob
   );
 
   const completion = verifiedSlateCompletion(slateDate, events, finals, nowMs);
-  FINAL_BOX_CACHE.set(ymdCompact, { at: incomplete ? nowMs - FINAL_BOX_TTL_MS + INCOMPLETE_RETRY_MS : nowMs, finals, completion });
+  const keep = incomplete ? INCOMPLETE_RETRY_MS : completion?.complete ? FINAL_BOX_TTL_MS : LIVE_SLATE_TTL_MS;
+  FINAL_BOX_CACHE.set(ymdCompact, { at: nowMs - FINAL_BOX_TTL_MS + keep, finals, completion });
   return finals;
 }
 
