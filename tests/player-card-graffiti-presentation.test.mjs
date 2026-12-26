@@ -475,7 +475,11 @@ test('player-card presentation is CSS-only except independently approved score a
   // Restore the exact prior source for the whole-file hash; all other bytes remain pinned.
   assert.equal((displayOnly.match(/<span>Last Ten<\/span>/g) || []).length, 1);
   const headingRestored = displayOnly.replace('<span>Last Ten</span>', "<span>${isBeginner ? 'Last 10 games played' : 'Last 10 appearances'}</span>");
-  assert.equal(createHash('sha256').update(headingRestored).digest('hex'), '349bb8a778adaea553855256f829be200f74d53f789aef0937a089c0108f11e7', 'board.js must match exact integrated baseline except approved score suffixes, compact reason text, King placement and single Last Ten heading');
+  // Owner-approved Top Prop Results default: normalize only the exact initial-state line.
+  const scorecardAllDefault = "    scorecardTab: 'all',\n";
+  assert.equal(headingRestored.split(scorecardAllDefault).length, 2, 'exact approved initial All Results default must occur once');
+  const scorecardDefaultRestored = headingRestored.replace(scorecardAllDefault, "    scorecardTab: 'hits',\n");
+  assert.equal(createHash('sha256').update(scorecardDefaultRestored).digest('hex'), '349bb8a778adaea553855256f829be200f74d53f789aef0937a089c0108f11e7', 'board.js must match exact integrated baseline except approved score suffixes, compact reason text, King placement, single Last Ten heading and initial All Results default');
 
   assert.match(css, /\.cks-bcard \.cks-player-name,\s*\n\.cks-mcard \.cks-player-name,\s*\n\.cks-bcard \.cks-player-name > span,\s*\n\.cks-mcard \.cks-player-name > span \{\s*\n\s*font-size: 1\.656rem !important; \/\* 1\.38rem \* 1\.2 \*\//);
   assert.match(css, /\.cks-bcard \.cks-card-teamhead strong,\s*\n\.cks-mcard \.cks-card-teamhead strong \{\s*\n\s*font-size: 1\.344rem; \/\* 1\.12rem \* 1\.2 \*\//);
