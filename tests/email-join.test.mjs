@@ -22,6 +22,7 @@ const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   SESSION_SECRET: randomBytes(36).toString("base64url"),
   JOIN_EMAIL_TEST_CAPTURE: "1",
+  CK_SIGNUP_CONVERSION_ENABLED: "1",
   CLOUDFLARE_ACCOUNT_ID: "",
   CLOUDFLARE_EMAIL_API_TOKEN: "",
   CLOUDFLARE_EMAIL_WEBHOOK_URL: "",
@@ -252,4 +253,60 @@ test("join email uses Cloudflare first, then webhook, then Resend, and missing t
     await hook.close();
     await resend.close();
   }
+});
+
+async function redeemConversion(s, cookie, analyticsConsent = "granted", origin = s.origin) {
+  const r = await fetch(s.origin + "/api/auth/join/conversion", {
+    method: "POST", headers: { origin, cookie, "content-type": "application/json" },
+    body: JSON.stringify({ analyticsConsent }),
+  });
+  return { status:r.status, json:await r.json() };
+}
+test("verified new free email code earns one receipt, not form start, sign-in or denied consent", async () => {
+  const s=await startServer();
+  try {
+    const email="conversion.code@example.com";
+    assert.equal((await s.api("/api/auth/join/start","POST",{email})).status,200);
+    assert.equal((await redeemConversion(s,"")).status,401);
+    const mail=(await s.api("/api/auth/join/test-inbox")).json.emails.at(-1);
+    const verified=await s.api("/api/auth/join/verify","POST",{email,code:mail.code});
+    assert.equal(verified.status,201);
+    assert.equal((await s.api("/api/auth/join/verify","POST",{email,code:mail.code})).status,400);
+    assert.deepEqual((await redeemConversion(s,verified.cookie,"denied")).json,{eligible:false});
+    assert.equal((await redeemConversion(s,verified.cookie,"granted","https://unrelated.example")).status,403);
+    const results=await Promise.all([redeemConversion(s,verified.cookie),redeemConversion(s,verified.cookie)]);
+    assert.equal(results.filter(x=>x.json.eligible).length,1);
+    for(const r of results) assert.deepEqual(Object.keys(r.json),["eligible"]);
+    assert.deepEqual((await redeemConversion(s,verified.cookie)).json,{eligible:false});
+    assert.equal((await s.api("/api/auth/join/start","POST",{email})).status,200);
+    const again=(await s.api("/api/auth/join/test-inbox")).json.emails.at(-1);
+    const signed=await s.api("/api/auth/join/verify","POST",{email,code:again.code});
+    assert.equal(signed.status,201);
+    assert.deepEqual((await redeemConversion(s,signed.cookie)).json,{eligible:false});
+  } finally { await s.stop(); }
+});
+test("magic link uses the same one-shot receipt without changing its redirect", async () => {
+  const s=await startServer();
+  try {
+    assert.equal((await s.api("/api/auth/join/start","POST",{email:"conversion.magic@example.com"})).status,200);
+    const mail=(await s.api("/api/auth/join/test-inbox")).json.emails.at(-1);
+    const r=await fetch(mail.magicUrl,{redirect:"manual"});
+    assert.equal(r.status,302); assert.equal(r.headers.get("location"),"/dashboard");
+    const cookie=s.cookieOf(r);
+    assert.deepEqual((await redeemConversion(s,cookie)).json,{eligible:true});
+    assert.deepEqual((await redeemConversion(s,cookie)).json,{eligible:false});
+    const repeated=await fetch(mail.magicUrl,{redirect:"manual"});
+    assert.equal(repeated.headers.get("location"),"/join?reason=verify");
+  } finally { await s.stop(); }
+});
+test("production-default disabled feature issues no redemption eligibility", async () => {
+  const s=await startServer({CK_SIGNUP_CONVERSION_ENABLED:""});
+  try {
+    const email="conversion.off@example.com";
+    assert.equal((await s.api("/api/auth/join/start","POST",{email})).status,200);
+    const mail=(await s.api("/api/auth/join/test-inbox")).json.emails.at(-1);
+    const verified=await s.api("/api/auth/join/verify","POST",{email,code:mail.code});
+    assert.equal(verified.status,201);
+    assert.deepEqual((await redeemConversion(s,verified.cookie)).json,{eligible:false});
+  } finally { await s.stop(); }
 });
