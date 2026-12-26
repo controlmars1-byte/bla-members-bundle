@@ -5,7 +5,7 @@
 
 import { beginnerMarketLabel } from '../foundations/experience-mode.js';
 import { summarizeScorecard } from './top-group.mjs';
-import { analyzeStamps, renderAdjustedPanel, renderStampArt, renderStampNotes } from './scorecard-stamps.mjs?v=2';
+import { analyzeStamps, renderAdjustedPanel, renderHitStamp, renderStampArt, renderStampNotes } from './scorecard-stamps.mjs?v=3';
 
 const esc = val =>
   String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -44,7 +44,7 @@ export function renderPropScorecardHtml({
   scorecardData,
   loading = false,
   error = '',
-  tab = 'hits', // 'hits' | 'all'
+  tab = 'all', // 'hits' | 'all'
   gradeFilter = 'all', // 'all' | 'hit' | 'miss' | 'push' | 'void' | 'pending'
   selectedDate = '',
   selectedSignal = '', // '' | 'King' | 'Queen' | 'Rebound' | 'Steal' | 'Block'
@@ -137,10 +137,6 @@ export function renderPropScorecardHtml({
                     : 'Final: Pending';
               const checks = Array.isArray(row.passedChecks) ? row.passedChecks : [];
               const rowSignals = Array.isArray(row.signals) ? row.signals : [];
-              const scoreText =
-                typeof row.originalScore === 'number'
-                  ? row.originalScore.toFixed(1)
-                  : String(row.originalScore ?? '—');
 
               return `
                 <article
@@ -149,7 +145,7 @@ export function renderPropScorecardHtml({
                   data-grade="${esc(row.grade || 'pending')}"
                   data-snapshot-key="${esc(row.snapshotKey)}"
                 >
-                  ${renderStampArt(stamps.flags(row))}
+                  ${renderHitStamp(row)}${renderStampArt(stamps.flags(row))}
                   <div class="cks-sc-card-main">
                     <div class="cks-sc-rank">#${idx + 1}</div>
                     <div class="cks-sc-info">
@@ -166,21 +162,14 @@ export function renderPropScorecardHtml({
                         <span class="cks-sc-final-stat ${row.grade === 'hit' ? 'cks-pos' : row.grade === 'miss' ? 'cks-neg' : 'cks-neu'}">
                           <b>${esc(finalText)}</b>
                         </span>
+                        <span class="cks-sc-grade ${badge.cls}" data-testid="ck-scorecard-grade"><span>${esc(badge.label)}</span></span>
                       </div>
                       <div class="cks-sc-checks">
                         ${rowSignals.map(sig => `<span class="cks-sc-check-pill is-sig">♛ ${esc(SIGNAL_DISPLAY_NAMES[sig] || sig)}</span>`).join('')}
                         ${checks.map(chk => `<span class="cks-sc-check-pill">✓ ${esc(chk)}</span>`).join('')}
-                        <span class="cks-neu" style="font-size:0.76rem;">Frozen pre-tip${activeSignal === 'Queen' && !row.queenRule ? ' · Earlier Queen rule' : ''}</span>
+                        ${activeSignal === 'Queen' && !row.queenRule ? '<span class="cks-neu" style="font-size:0.76rem;">Earlier Queen rule</span>' : ''}
                       </div>
                       ${renderStampNotes(stamps.flags(row))}
-                    </div>
-                  </div>
-
-                  <div class="cks-sc-card-right">
-                    <span class="cks-sc-grade ${badge.cls}" data-testid="ck-scorecard-grade">${row.grade === 'hit' && !isBeginner ? '<img class="cks-neon-hit" src="/court-kings/scorecard-art/Neon-Green-HIT-Scorecard.webp" alt="" width="1408" height="704" loading="lazy">' : ''}<span>${esc(badge.label)}</span></span>
-                    <div class="cks-sc-orig-score" data-testid="ck-scorecard-original-score">
-                      <small>Pregame Score</small>
-                      <strong>${esc(scoreText)}</strong>
                     </div>
                   </div>
                 </article>
@@ -374,7 +363,7 @@ export function renderPropScorecardHtml({
               <summary>
                 <span><small>${esc(m.label)}</small>
                 <strong>${m.hits} / ${m.decided} decided · ${m.hitRatePct == null ? '—' : m.hitRatePct.toFixed(1) + '%'}</strong>
-                <small>${m.misses} missed · ${m.pending} pending</small></span>
+                <small>${tab === 'hits' ? 'Showing hits only' : `${m.misses} missed · ${m.pending} pending`}</small></span>
                 <b class="cks-sc-market-more" aria-hidden="true">${m.rows.length} ▾</b>
               </summary>
               <div class="cks-sc-list">${m.rows.map(({ row, idx }) => renderRow(row, idx)).join('')}</div>

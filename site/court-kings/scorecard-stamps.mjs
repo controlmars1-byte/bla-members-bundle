@@ -54,6 +54,12 @@ export function renderStampArt({ blowout, ghosted }) {
   }${ghosted ? '<img src="/court-kings/scorecard-art/stamp-q4-ghosted.webp" alt="" width="640" height="297" loading="lazy" data-stamp="q4-ghosted">' : ''}</div>`;
 }
 
+// Every hit gets the HIT stamp in the top right corner, blowout or not. Loss stamps only ever go on misses.
+export function renderHitStamp(row) {
+  if (row?.grade !== 'hit') return '';
+  return `<div class="cks-stamps is-hit" aria-hidden="true"><img class="cks-neon-hit" src="/court-kings/scorecard-art/stamp-hit.webp" alt="" width="480" height="377" loading="lazy" data-stamp="hit"></div>`;
+}
+
 export function renderStampNotes({ blowout, ghosted }) {
   if (blowout === null && !ghosted) return '';
   return `<div class="cks-stamp-notes">${

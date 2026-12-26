@@ -189,6 +189,13 @@ test('player-card presentation is CSS-only except independently approved score a
     assert.equal(approvedBoard.split(next).length, 2, 'hoodie portraits: ' + next.slice(0, 60));
     approvedBoard = approvedBoard.replace(next, () => prior);
   }
+  // Results: Top Prop Results opens on All Results (owner request, 26 Dec 2026)
+  for (const [next, prior] of [
+    ["    scorecardTab: 'all', // misses must be visible under the full-slate counts\n", "    scorecardTab: 'hits',\n"],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'results default tab: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Results: scorecard cache version
   for (const [next, prior] of [
     ["import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-2';\n", "import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-1';\n"],
