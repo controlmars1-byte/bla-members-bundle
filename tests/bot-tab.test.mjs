@@ -624,3 +624,27 @@ test("Ladder Challenge board ranks Level 7-10 climbers and all-time finishers, a
     await s.stop();
   }
 });
+
+
+test("guest public surfaces hide private member detail and pending actions", async () => {
+  const s=await startServer();
+  try {
+    for(const path of ["/api/public/follow-card?id=tiffany_ai","/api/tiffany-ai/alerts","/api/bot/alerts","/api/ladder/personal?mode=member-game"]){
+      const r=await fetch(s.origin+path);
+      assert.equal(r.status,401,path);
+    }
+    const post=await fetch(s.origin+"/api/ladder/follow",{method:"POST",headers:{origin:s.origin,"content-type":"application/json"},body:JSON.stringify({target:"tiffany_ai",coins:50})});
+    assert.equal(post.status,401);
+    const t=await (await fetch(s.origin+"/api/ladder/official")).json();
+    assert.equal(t.guest,true);
+    assert.deepEqual(t.pendingPicks,[]);
+    assert.ok(t.days.every(r=>["HIT","MISS"].includes(r.outcome)));
+    const b=await (await fetch(s.origin+"/api/public/leaderboards")).json();
+    assert.equal(b.guest,true);
+    assert.deepEqual(b.activeClimbers,[]);
+    assert.ok([...b.progress,...b.ladderLeaders].every(r=>!('id' in r)&&!('coins' in r)&&!('level' in r)));
+    const cookie=await ckTestCookie(s.origin);
+    const member=await fetch(s.origin+"/api/public/follow-card?id=tiffany_ai",{headers:{cookie}});
+    assert.equal(member.status,200);
+  } finally {await s.stop();}
+});
