@@ -205,7 +205,10 @@ export function queenPicks(rows, {postedRows = rows, includePace = true, slateSt
 }
 
 export function queenResearchLabel(row, name = 'Queen Alt Line') {
-  if (!genuineQueenAlt(row)) return '';
+  if (!genuineQueenAlt(row)) {
+    if (row && row.side === 'over') return `<small class="cks-queen-research">${esc(name)}: <span class="cks-alt-unavailable">unavailable</span></small>`;
+    return '';
+  }
   const alt = row.queenAltLine;
   const price = alt.americanOdds ? `${alt.americanOdds} (${alt.decimalOdds.toFixed(2)})` : alt.decimalOdds.toFixed(2);
   return `<small class="cks-queen-research">${esc(name)}: Over ${esc(alt.line)} · ${esc(price)}${alt.bookmaker ? ' · ' + esc(alt.bookmaker) : ''}</small>`;
@@ -224,11 +227,22 @@ export function altAllGreen(row, logs, includePace = true) {
   const b = row && row.breakdown;
   if (!b || !genuineQueenAlt(row)) return false;
   const l5 = exactLineHitRate(logs, row.queenAltLine.line, 'over', 5);
-  return Boolean(b.defenseAvailable) && b.defensePts > 0 && !b.zonesSkipped && Boolean(b.zonesAvailable) && b.zonePts > 0.05
-    && Boolean(includePace && b.paceAvailable) && b.pacePts > 0.05 && l5.pct === 100 && l5.decided === 5;
+  if (l5.pct !== 100 || l5.decided !== 5) return false;
+  // Scorecard must be strictly over 60
+  const scorecard = Number(row.score ?? row.scorecard ?? row.totalScore ?? 0);
+  if (!(scorecard > 60)) return false;
+  // Any TWO of DvP, Zones, Pace must be green (no minutes filter)
+  let greenCount = 0;
+  if (Boolean(b.defenseAvailable) && b.defensePts > 0) greenCount++;
+  if (!b.zonesSkipped && Boolean(b.zonesAvailable) && b.zonePts > 0.05) greenCount++;
+  if (Boolean(includePace && b.paceAvailable) && b.pacePts > 0.05) greenCount++;
+  return greenCount >= 2;
 }
 export function proAltRowHtml(row, logs, name = 'Alt Line') {
-  if (!genuineQueenAlt(row)) return '';
+  if (!genuineQueenAlt(row)) {
+    if (row && row.side === 'over') return `<small class="cks-queen-research">${esc(name)}: <span class="cks-alt-unavailable">unavailable</span></small>`;
+    return '';
+  }
   const alt = row.queenAltLine;
   const rate = games => {
     const r = exactLineHitRate(logs, alt.line, 'over', games);
