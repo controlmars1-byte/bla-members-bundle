@@ -9076,6 +9076,11 @@ async function pageMemberAccess(req) {
 async function signedInMember(req) {
   return (await pageMemberAccess(req)).ok;
 }
+// Pages a signed-out visitor may look at, read-only. An account without membership still goes to sign-in.
+async function guestPageView(req) {
+  const access = await pageMemberAccess(req);
+  return access.ok ? "member" : access.reason === "membership" ? "locked" : "guest";
+}
 function dashboardDeniedLocation(access) {
   return access && access.reason === "membership" ? "/sign-in?reason=membership" : "/sign-in";
 }
@@ -9167,15 +9172,16 @@ async function servePublicPage(req, res, head) {
     return serveStatic("/index.html", req, res, head);
   }
   if (clean === "/props") {
-    if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
-    return redirectPublic(res, "/dashboard#/?member=court-kings");
+    const view = await guestPageView(req);
+    if (view === "guest") return serveStatic("/index.html", req, res, head);
+    return redirectPublic(res, view === "member" ? "/dashboard#/?member=court-kings" : "/sign-in");
   }
   if (clean === "/challenge-center") {
-    if (!(await signedInMember(req))) return serveStatic("/members-only.html", req, res, head);
+    if ((await guestPageView(req)) === "locked") return serveStatic("/members-only.html", req, res, head);
     return serveStatic("/challenge-center.html", req, res, head);
   }
   if (clean === "/leaderboard") {
-    if (!(await signedInMember(req))) return serveStatic("/members-only.html", req, res, head);
+    if ((await guestPageView(req)) === "locked") return serveStatic("/members-only.html", req, res, head);
     return serveStatic("/leaderboard.html", req, res, head);
   }
   if (clean === "/bot") {

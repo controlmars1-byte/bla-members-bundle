@@ -25,18 +25,13 @@
     if (!link) return;
     const href = link.getAttribute("href") || "";
     const label = (link.textContent || "").trim();
-    if (PATH === "/dashboard" && (/member=(ladder|challenges)/.test(href) || /^Challenge Center$/i.test(label))) {
+    if ((PATH === "/dashboard" || PATH === "/props") && (/member=(ladder|challenges)/.test(href) || /^Challenge Center$/i.test(label))) {
       event.preventDefault();
       event.stopPropagation();
       location.assign("/challenge-center");
     }
   }, true);
   if (!PUBLIC[PATH] && PATH !== "/settings" && !AUTH) return;
-  if (PATH === "/props") {
-    location.replace("/dashboard#/?member=court-kings");
-    return;
-  }
-
   if (AUTH) {
     document.documentElement.classList.add("ck-ground", "ck-public-page");
     const bootAuth = async () => {
@@ -101,7 +96,7 @@
       </a>
       <nav aria-label="Primary">
         ${signedIn ? "" : `<a href="/" data-nav="home" data-ck-home-tab>HOME</a>`}
-        <a href="/dashboard#/?member=court-kings" data-nav="props">PROPS</a>
+        <a href="${signedIn ? "/dashboard" : "/props"}#/?member=court-kings" data-nav="props">PROPS</a>
         <a href="/challenge-center" data-nav="challenge">CHALLENGE CENTER</a>
         <a href="/leaderboard" data-nav="leaderboard">LEADERBOARD</a>
         <a href="/bot" data-nav="bot">BOT</a>
@@ -116,7 +111,7 @@
       </div>`;
     document.body.prepend(nav);
     const hash = location.hash || "";
-    const current = PATH === "/challenge-center" ? "challenge" : PATH === "/leaderboard" ? "leaderboard" : PATH === "/bot" ? "bot" : PATH === "/hub" ? "hub" : PATH === "/dashboard" && /member=court-kings/.test(hash) ? "props" : AUTH ? "" : PATH === "/dashboard" ? "props" : "home";
+    const current = PATH === "/challenge-center" ? "challenge" : PATH === "/leaderboard" ? "leaderboard" : PATH === "/bot" ? "bot" : PATH === "/hub" ? "hub" : PATH === "/dashboard" && /member=court-kings/.test(hash) ? "props" : AUTH ? "" : PATH === "/dashboard" || PATH === "/props" ? "props" : "home";
     nav.querySelector(`[data-nav="${current}"]`)?.classList.add("is-on");
     document.querySelectorAll("[data-public-signed-out]").forEach((el) => { el.hidden = signedIn; });
     document.querySelectorAll("[data-public-signed-in]").forEach((el) => { el.hidden = !signedIn; });
@@ -270,14 +265,19 @@
         showMembershipLock(label || "this members feature");
         return;
       }
-      if (PATH === "/dashboard" && ((act === "set-view" && view && view !== "rankings") || (act === "quick-start" && qs && qs !== "today"))) {
+      if ((PATH === "/dashboard" || PATH === "/props") && ((act === "set-view" && view && view !== "rankings") || (act === "quick-start" && qs && qs !== "today"))) {
         event.preventDefault();
         event.stopPropagation();
       }
     }, true);
     if (memberOnly.test(location.hash || "")) showMembershipLock("this members page");
     const keepGuestBoardHash = () => {
-      if (PATH !== "/dashboard") return;
+      if (PATH !== "/dashboard" && PATH !== "/props") return;
+      // Guests get the Props page only: any other part of the member app goes back to Props.
+      if (PATH === "/props" && !/(?:^|[?#&])member=court-kings(?:&|$)/.test(location.hash || "")) {
+        location.replace("#/?member=court-kings");
+        return;
+      }
       try {
         const hash = location.hash || "";
         const qIdx = hash.indexOf("?");
@@ -308,7 +308,7 @@
     try {
       signedIn = (await fetch("/api/session", { credentials: "same-origin" })).ok;
     } catch (e) {}
-    if (!signedIn && (PATH === "/dashboard" || PATH === "/props" || (PATH === "/hub" && /(?:^|[?#&])member=court-kings(?:&|$)/.test(location.hash || "")))) {
+    if (!signedIn && (PATH === "/dashboard" || (PATH === "/hub" && /(?:^|[?#&])member=court-kings(?:&|$)/.test(location.hash || "")))) {
       location.replace("/sign-in");
       return;
     }

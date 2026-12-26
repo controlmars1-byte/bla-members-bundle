@@ -75,8 +75,8 @@ test("public nav opens the existing Prop Stats, Ladder Challenge, and Hub pages"
     assert.doesNotMatch(landing, /data-settings-link/);
 
     const props = await fetch(s.origin + "/props", { redirect: "manual" });
-    assert.equal(props.status, 302);
-    assert.equal(props.headers.get("location"), "/sign-in");
+    assert.equal(props.status, 200, "Props is open to guests, read-only");
+    assert.match(await props.text(), /public-shell\.js/);
 
     const dashGuest = await fetch(s.origin + "/dashboard", { redirect: "manual" });
     assert.equal(dashGuest.status, 302);

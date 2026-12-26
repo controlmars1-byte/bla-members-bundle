@@ -1,5 +1,5 @@
 // The real pages in a real browser, as a guest and as a member, on small phone, phone and desktop.
-// Signed-out visitors are still sent to sign-in; the guest view is opened here only by lifting that gate inside the test browser.
+// Guests: /props, /leaderboard and /challenge-center, read-only. Nothing is stubbed except the prop list itself.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -45,11 +45,11 @@ test('guest pages show stats and finished results only; the member app keeps eve
   const cookies = signup.headers.getSetCookie().map(c => { const [name, ...v] = c.split(';')[0].split('='); return { name, value: v.join('='), url: origin }; });
   const browser = await chromium.launch(); t.after(() => browser.close().catch(() => {}));
 
-  // The gate itself is unchanged: without the test lifting it, a guest lands on sign-in.
-  { const c = await browser.newContext({ serviceWorkers: 'block' }), p = await c.newPage(); await p.goto(origin + '/hub#/?member=court-kings'); await p.waitForURL('**/sign-in'); await c.close(); }
+  // The member app itself still needs sign-in, and Bot stays members-only.
+  { const c = await browser.newContext({ serviceWorkers: 'block' }), p = await c.newPage(); await p.goto(origin + '/dashboard#/?member=court-kings'); await p.waitForURL(/\/sign-in/);
+    await p.goto(origin + '/bot'); assert.equal(await p.locator('[data-testid="members-only"]').count(), 1);
+    await p.goto(origin + '/props#/?member=progress'); await p.waitForFunction(() => /member=court-kings/.test(location.hash)); await c.close(); }
 
-  const GATE = 'if (!signedIn && (PATH === "/dashboard"';
-  const shell = read('site/public-shell.js'); assert.equal(shell.split(GATE).length, 2);
   const seen = p => p.evaluate(() => {
     const n = sel => [...document.querySelectorAll(sel)].filter(x => x.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && x.getBoundingClientRect().width > 1).length;
     return { overflow: document.documentElement.scrollWidth - innerWidth, bell: n('[data-ck-tiffany-alert-bell]'), profile: n('a[href^="/profile"]'), copy: n('[data-ck-copy], [data-ck-watch]'),
@@ -62,28 +62,30 @@ test('guest pages show stats and finished results only; the member app keeps eve
     const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height: 900 } }), p = await context.newPage(), errors = [];
     p.on('pageerror', e => errors.push(e.message)); p.on('request', r => { if (r.url().includes('/week-results')) errors.push('a guest asked for the member week boxes'); });
     await p.route('**/api/court-kings/slate*', r => r.fulfill({ json: slate }));
-    await p.route('**/public-shell.js*', r => r.fulfill({ contentType: 'text/javascript', body: shell.replace(GATE, 'if (false && (PATH === "/dashboard"') }));
-    for (const page of ['leaderboard', 'challenge-center']) await p.route(`${origin}/${page}`, r => r.fulfill({ contentType: 'text/html', body: read(`site/${page}.html`) }));
     const guest = async label => { const { overflow, ...rest } = await seen(p); assert.deepEqual(rest, none, `${label} at ${width}`); assert.ok(overflow <= 0, `${label} fits ${width}`); };
 
-    await p.goto(origin + '/hub#/?member=court-kings'); await p.locator('[data-act="view-details"]').first().waitFor({ state: 'attached' });
+    await p.goto(origin + '/props#/?member=court-kings'); await p.locator('[data-act="view-details"]').first().waitFor({ state: 'attached' });
     await p.waitForTimeout(800); await guest('props');
     assert.match((await p.locator('body').innerText()).toUpperCase(), /SAMPLE PLAYER/);
     await p.locator('[data-act="view-details"]').first().evaluate(el => el.click()); await p.waitForTimeout(300); await guest('props after a tap');
     if (width < 1000) assert.deepEqual(await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.mb-tabbar .mb-tab')].map(x => [x.dataset.mainNav, getComputedStyle(x).color]))), NAV, 'guest nav');
 
-    await p.goto('about:blank'); await p.goto(origin + '/hub#/?member=court-kings&view=scorecard');
+    await p.goto('about:blank'); await p.goto(origin + '/props#/?member=court-kings&view=scorecard');
     const date = p.locator('[data-act="scorecard-date"]'); await date.waitFor(); if (await date.inputValue() !== DATE) await date.selectOption(DATE);
     await p.locator('[data-testid="ck-scorecard-row"]').first().waitFor({ state: 'attached' });
     await p.locator('.cks-sc-market').evaluateAll(all => all.forEach(d => { d.open = true; }));
     assert.deepEqual(await p.locator('[data-testid="ck-scorecard-row"]').evaluateAll(all => all.map(x => [x.dataset.grade, [...x.querySelectorAll('[data-stamp]')].map(i => i.dataset.stamp).join()])), [['hit', 'hit'], ['miss', 'blowout']]);
     await guest('results');
 
-    await p.goto(origin + '/leaderboard'); await p.waitForTimeout(1500); await guest('leaderboard');
+    if (width < 1000) { await p.locator('[data-ck-nav-toggle]').first().click(); await p.locator('[data-ck-nav-drawer].is-open a', { hasText: /^Leaderboard$/i }).click(); }
+    else await p.locator('header nav a[href="/leaderboard"]').first().click();
+    await p.waitForURL('**/leaderboard');
+    await p.waitForTimeout(1500); await guest('leaderboard');
+    assert.deepEqual(await p.evaluate(() => [...new Set([...document.querySelectorAll('a[href*="member=court-kings"]')].map(a => a.getAttribute('href').split('#')[0]))]), ['/props'], 'guest menus lead to the guest Props page');
     await p.goto(origin + '/challenge-center'); await p.waitForTimeout(2000); await guest('ladder');
     const ladder = await p.locator('body').innerText();
     assert.match(ladder, /DAY 6/i); assert.doesNotMatch(ladder, /DAY 7|AWAITING PUBLICATION|No members are on Levels|No completed Level 10/i);
-    await p.locator('[data-ladder-start]').click(); await p.waitForURL('**/sign-in');
+    await p.locator('[data-ladder-start]').click(); await p.waitForURL(/\/sign-in/);
     assert.deepEqual(errors, []); await context.close();
 
     const mine = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height: 900 } }); await mine.addCookies(cookies);

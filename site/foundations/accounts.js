@@ -313,8 +313,8 @@
     watchLogout();
     const sess = await cookieJson("/api/session");
     const path = location.pathname.replace(/\/+$/, "") || "/";
-    const publicApp = path === "/challenge-center" || path === "/hub";
-    const memberApp = path === "/dashboard" || path === "/props" || path === "/index.html" || path === "/app";
+    const publicApp = path === "/challenge-center" || path === "/hub" || path === "/props"; // Props is read-only for guests
+    const memberApp = path === "/dashboard" || path === "/index.html" || path === "/app";
     if (sess.ok) {
       session = sess.json;
       gateHeaderBell(true);

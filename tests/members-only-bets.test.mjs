@@ -48,10 +48,15 @@ async function startServer(extra = {}) {
   return { origin, cookieOf, stop };
 }
 
-test("guests get the locked card, not the bet pages", async () => {
+test("guests can look at the Leaderboard and Ladder; Bot stays locked", async () => {
   const s = await startServer();
   try {
-    for (const path of ["/bot", "/leaderboard", "/challenge-center"]) {
+    for (const [path, script] of [["/leaderboard", /leaderboard\.js/], ["/challenge-center", /challenge-ladder\.js/]]) {
+      const html = await (await fetch(s.origin + path)).text();
+      assert.doesNotMatch(html, /data-testid="members-only"/, path);
+      assert.match(html, script, path);
+    }
+    for (const path of ["/bot"]) {
       const r = await fetch(s.origin + path);
       const html = await r.text();
       assert.equal(r.status, 200, path);
