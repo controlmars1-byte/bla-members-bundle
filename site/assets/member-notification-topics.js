@@ -3,6 +3,7 @@ export const memberTopics = Object.freeze({
   "ai-watching": { label: "AI Watching", title: "AI Watching has a new entry", tab: "ai-watching" },
   "today-bets": { label: "Today’s Bets", title: "Today’s Bets has a new entry", tab: "bot" },
   "rocket-challenge": { label: "Ladder Challenge updates", title: "Ladder Challenge has an update", tab: "ladder" },
+  "tiffany-picks": { label: "Tiffany_ai picks", title: "Tiffany_ai posted a new pick", tab: "bot" },
 });
 
 export function refreshMemberAlerts(prior, topicSince, snapshots, now) {

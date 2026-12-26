@@ -118,18 +118,17 @@ test("browser: transparent setup overlay appears after sign-in, saves 4 fields, 
     assert.equal(await page.getByTestId("profile-saved-prompt").inputValue(), prompt);
 
     await page.goto(s.origin + "/settings", { waitUntil: "domcontentloaded" });
-    await page.getByTestId("settings-saved-username").filter({ hasText: "OverlayAce" }).waitFor();
-    assert.match(await page.getByTestId("settings-saved-coins").innerText(), /750/);
-    assert.match(await page.getByTestId("settings-saved-pct").innerText(), /4%/);
-    assert.equal(await page.getByTestId("settings-saved-prompt").inputValue(), prompt);
     // One settings page: the account cards and the guides are both on the dashboard Settings tab.
     assert.match(page.url(), /\/dashboard#\/\?member=settings/);
     await page.getByTestId("my-coins-balance").filter({ hasText: /\d/ }).waitFor();
+    assert.equal(await page.getByTestId("settings-saved-setup").count(), 0);
+    await page.getByTestId("settings-ai-mode").waitFor();
+    await page.getByTestId("settings-change-password").waitFor();
     assert.equal(await page.getByTestId("settings-nba-guides").isVisible(), false);
     if (process.env.ARTIFACT_DIR) await page.screenshot({ path: process.env.ARTIFACT_DIR + "/one-settings.png", fullPage: true });
     await page.getByTestId("settings-tab-info").click();
     await page.getByTestId("settings-nba-guides").waitFor();
-    assert.equal(await page.getByTestId("settings-saved-prompt").isVisible(), false);
+    assert.equal(await page.getByTestId("settings-change-password").isVisible(), false);
     if (process.env.ARTIFACT_DIR) await page.screenshot({ path: process.env.ARTIFACT_DIR + "/one-info.png", fullPage: true });
     await page.goto(s.origin + "/info?slate=2026-12-26&signal=King#signal-results-info", { waitUntil: "domcontentloaded" });
     await page.locator("#signal-results-audit").filter({ hasText: /2026-12-26 · King Signal/ }).waitFor({ timeout: 20000 });

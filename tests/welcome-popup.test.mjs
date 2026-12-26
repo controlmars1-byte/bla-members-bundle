@@ -49,7 +49,7 @@ test("setup overlay asks for username, AI prompt, Play Coins bankroll, and 1-5% 
 test("settings keeps a permanent pairing shortcut", async () => {
   const html = await readFile(new URL("../site/settings.html", import.meta.url), "utf8");
   assert.match(html, /settings-tv-pairing[\s\S]*href="\/live\?tv=1"[\s\S]*href="\/tv-connect"/);
-  assert.match(html, /data-testid="settings-saved-prompt"/);
+  assert.doesNotMatch(html, /data-testid="settings-saved-prompt"|data-testid="settings-saved-setup"/);
 });
 
 test("preview math with synthetic values: 1-5% of up to 10,000; nothing out of range", () => {
