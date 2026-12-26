@@ -3859,7 +3859,7 @@ async function ckMemberBetHistory(kv2, id) {
     .map(ckPickHistoryCard);
   return { ladderBets, unitBets, resultedBets: [...ladderBets, ...unitBets], personal };
 }
-async function ckBuildPublicLeaderboards(kv2) {
+async function ckBuildPublicLeaderboards(kv2, { guestReadOnly = false } = {}) {
   const { ladderStrike, weeksUp } = await import("./site/leaderboard-rank.mjs");
   const ids = new Set(await kv2.get(K.members) ?? []);
   for (const raw of ckUsers.keys()) ids.add(CK_ACCOUNT_PREFIX + raw);
@@ -4006,7 +4006,7 @@ async function ckBuildPublicLeaderboards(kv2) {
   allTimeFinishers.sort((a, b) => b.completedLadders - a.completedLadders || b.level - a.level || b.coins - a.coins || String(a.displayName).localeCompare(b.displayName));
   // AI Tiffany sits on the Pro Bettor board too. She has no settled unit picks yet, so no units or strike are claimed.
   progress.push({ id: "tiffany_ai", displayName: "AI Tiffany", units: 0, record: "0-0", strike: null, hits: 0, followable: true });
-  const official = await ckOfficialLadderState(kv2);
+  const official = guestReadOnly ? {} : await ckOfficialLadderState(kv2);
   // Ladder Challenge: strike rate over finished 10-level ladders, then how many were completed, then the level now.
   ladderLeaders.sort((a, b) => (b.ladderStrike ?? -1) - (a.ladderStrike ?? -1) || b.completedLadders - a.completedLadders || b.level - a.level || String(a.displayName).localeCompare(b.displayName));
   return {
@@ -5366,13 +5366,14 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
   if (route === "home") {
     return json2(200, { role: "guest", guest: true, user: { id: "guest" }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
   }
-  if (route === "ladder/official") {
-    return json2(200, ckGuestLockTiffany(await ckOfficialLadderState(kv2)));
-  }
-  if (route === "bot-hub") {
-    return handleBotApi(req, route, m, { id: "guest", roles: ["guest"] }, kv2, now);
+  if (route === "ladder/official" || route === "bot-hub") {
+    const mod = await ckLoadOfficialLadder();
+    const { guestSettledTiffany } = await import("./site/court-kings/guest-settled-view.mjs");
+    const view = guestSettledTiffany(mod.ckOfficialLadderView((await kv2.get("ladder/official-overrides")) || {}));
+    return route === "bot-hub" ? json2(200,{tiffany:view,yourBot:null,guest:true,locked:true,neverPlacesBets:true}) : json2(200,view);
   }
   if (route === "public/challenge") {
+    if (viewerIsGuest) return json2(200,{guest:true,total:10,leaderboards:[]});
     const official = ckOfficialLadderLevel();
     const ladderRows = [{ name: "Ladder Challenge", level: official.level, total: official.total }];
     const memberRows = [];
@@ -5413,9 +5414,13 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
   if (route === "public/leaderboards") {
-    return json2(200, await ckBuildPublicLeaderboards(kv2));
+    const board = await ckBuildPublicLeaderboards(kv2,{guestReadOnly:viewerIsGuest});
+    if (!viewerIsGuest) return json2(200,board);
+    const { guestAggregateLeaderboards } = await import("./site/court-kings/guest-settled-view.mjs");
+    return json2(200,guestAggregateLeaderboards(board));
   }
   if (route === "public/follow-card") {
+    if (viewerIsGuest) return deny(401,"Sign in required");
     const card = await ckPublicFollowCard(kv2, url.searchParams.get("id") || url.searchParams.get("member") || "tiffany_ai");
     if (!card) return deny(404, "That member is not on the leaderboard.");
     return json2(200, viewerIsGuest ? ckGuestLockTiffany(card) : card);
