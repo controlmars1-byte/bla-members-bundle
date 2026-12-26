@@ -37,7 +37,13 @@ test('through the server: a dry run changes nothing, delete removes one account 
   let child; t.after(() => child?.kill('SIGKILL'));
   const start = async (extra = {}) => { if (child) { const gone = once(child, 'exit'); child.kill('SIGTERM'); await gone; } let log = ''; child = spawn(process.execPath, ['server.mjs'], { cwd: fileURLToPath(new URL('../', import.meta.url)), env: { ...env, ...extra } }); child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d); for (let i = 0; i < 200 && !log.includes('members server up'); i++) await new Promise(r => setTimeout(r, 50)); assert.match(log, /members server up/); return log; };
   const login = async name => { const r = await fetch(origin + '/api/auth/test-login', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: name + '@example.com', password: 'synthetic-test-only' }) }); return [r.status, r.headers.getSetCookie().map(c => c.split(';')[0]).join('; ')]; };
-  const names = async () => (await (await fetch(origin + '/api/public/leaderboards')).json()).progress.map(r => r.id);
+  // The guest projection intentionally omits account IDs; check the same
+  // authenticated leaderboard that retains member identifiers for this audit.
+  const names = async () => {
+    const [status,cookie] = await login('keeper');
+    assert.equal(status,200);
+    return (await (await fetch(origin + '/api/public/leaderboards',{headers:{cookie}})).json()).progress.map(r => r.id);
+  };
   await start();
   const [s1, c1] = await login('sample'); assert.equal(s1, 200);
   await fetch(origin + '/api/settings', { method: 'PUT', headers: { origin, cookie: c1, 'content-type': 'application/json' }, body: JSON.stringify({ startBankroll: 500 }) });
