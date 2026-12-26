@@ -4322,6 +4322,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const el = ev.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act;
+    if (guestVisitor() && ['view-details','select-row','open-mobile-breakdown','toggle-list','star','pick-log','pick-chart-line','pick-court-zone','toggle-zones-table','toggle-dock'].includes(act)) {
+      ev.preventDefault();
+      return;
+    }
 
     if (act === 'set-mode') {
       setExperienceMode(el.dataset.mode);
