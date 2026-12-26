@@ -5471,6 +5471,7 @@ async function handle(req, deps) {
   }
   if (route === "tiffany-ai/alerts") {
     if (m !== "GET" && m !== "HEAD") return deny(405, "GET only");
+    if (!user?.id || user.id === "guest" || user.roles?.includes("guest")) return deny(401,"Sign in required");
     return json2(200, await ckTiffanyAiAlerts(kv2, now));
   }
   if (route === "bot/feed") return blaBotFeed(req, kv2, now);
