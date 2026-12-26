@@ -31,6 +31,14 @@ body{background:#050506}
 .sa-tag[data-state=pending]{color:#ffc182;border-color:var(--sa-orange);background:rgba(58,24,3,.92);box-shadow:0 0 14px rgba(255,119,28,.5)}
 .sa-tag[data-state=miss]{color:#ffb4b4;border-color:#ef4444;background:rgba(60,8,8,.92)}
 
+/* the member's coins: a treasure chest on the concrete, bottom right (owner, 27 Dec 2026) */
+.sa-coins{position:absolute;z-index:2;left:54%;top:59.5%;width:36.5%;aspect-ratio:1118/757;pointer-events:none}
+.sa-coins::after{content:"";position:absolute;z-index:-1;inset:0;background:url(/art/ladder/coins-treasure.webp) 0 0/100% 100% no-repeat}
+.sa-coins[hidden]{display:none}
+.sa-coins::before{content:"";position:absolute;z-index:-2;inset:14% -4% -8%;background:radial-gradient(closest-side,rgba(0,255,120,.8),rgba(0,255,120,.32) 62%,transparent);animation:sa-pulse 2s ease-in-out infinite alternate}
+.sa-coins i{position:absolute;background:url(/art/ladder/coins-digits.webp) 0 0/1200% 100% no-repeat;filter:drop-shadow(0 0 .45cqw rgba(0,255,120,.75))}
+.sa-arena.has-treasure:has(.sa-on) .ck-arena-heading{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)}
+
 /* ball: always resting on the last won court */
 .sa-ball{position:absolute;z-index:4;width:6.6cqw;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
 .sa-ball[hidden]{display:none}
@@ -125,7 +133,7 @@ body{background:#050506}
   .sa-page>#member-drawer{grid-column:1/3}
 }
 @media (prefers-reduced-motion:reduce){
-  .sa-ball i,.sa-court{animation:none!important}
+  .sa-ball i,.sa-court,.sa-coins::before{animation:none!important}
   .sa-hop{transform:none}.sa-ripple{display:none}.sa-travel{transition:none}
 }
 .lb-cash{min-height:44px;margin:8px auto 0;padding:6px 18px;border:2px solid #5a3200;border-radius:10px;background:linear-gradient(180deg,#ffe48a,#ffb52e 55%,#f08a00);color:#1d1000;font:900 15px/1.2 Inter,sans-serif;cursor:pointer}

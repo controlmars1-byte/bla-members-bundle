@@ -76,11 +76,21 @@
     const size = Math.min(deep * (lines.length > 1 ? 0.6 : 0.95), (to - from) * long * 0.96 / need), at = project(level, (from + to) / 2, 0.5);
     return { lines, size, slope: [dx / long, dy / long], rows: lines.map((_, i) => [at[0], at[1] + (i - (lines.length - 1) / 2) * size * 0.8]) };
   }
-  const api = { COURTS, project, courtState, courtLabel, summary, courtProps, wordLayout };
+  // The painted digits, their order in the sheet and how much width each takes, in percent of the treasure picture.
+  const DIGITS = "$0123456789,", WIDE = [8.31, 8.85, 6.35, 8.85, 8.67, 9.12, 8.49, 9.03, 7.42, 9.56, 9.3, 4.83], RISE = -0.294;
+  // Centres an amount on the gold. Each next digit steps right and up, along the same 3D angle as the word Coins.
+  function coinDigits(text) {
+    const chars = [..."$" + text].map((ch) => DIGITS.indexOf(ch));
+    if (!/^\d[\d,]*$/.test(text)) return [];
+    const total = chars.reduce((n, i) => n + WIDE[i], 0), fit = Math.min(1, 62 / total);
+    let x = -total / 2;
+    return chars.map((i) => { const at = { i, dx: x * fit, dy: x * fit * RISE, fit }; x += WIDE[i]; return at; });
+  }
+  const api = { coinDigits, COURTS, project, courtState, courtLabel, summary, courtProps, wordLayout };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
   const el = (name, attrs) => { const n = document.createElementNS(NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
-  let stage, svg, ball, scroller, shown = null;
+  let stage, svg, ball, scroller, treasure, shown = null;
   function build(shell) {
     scroller = document.createElement("div"); scroller.className = "sa-scroll"; scroller.tabIndex = 0;
     stage = document.createElement("div"); stage.className = "sa-stage"; stage.setAttribute("role", "img");
@@ -101,7 +111,27 @@
     ball = document.createElement("div"); ball.className = "sa-ball"; ball.hidden = true;
     ball.innerHTML = '<i class="sa-ripple"></i><i class="sa-shadow"></i><i class="sa-hop"><i class="sa-spin"></i></i>';
     stage.append(ball); scroller.append(stage); shell.prepend(scroller);
-    img.src = "/art/ladder/street-steps.webp";
+    treasure = document.createElement("div"); treasure.className = "sa-coins"; treasure.hidden = true; treasure.setAttribute("aria-hidden", "true");
+    stage.append(treasure);
+    const pill = document.querySelector("[data-ladder-total-coins]");
+    if (pill) { new MutationObserver(paintCoins).observe(pill, { attributes: true, attributeFilter: ["hidden"], childList: true, characterData: true, subtree: true }); paintCoins(); }
+    img.src = "/art/ladder/street-steps-2.webp";
+  }
+  // The member's live balance on the treasure. It copies the balance the page already shows and never works one out.
+  function paintCoins() {
+    const pill = document.querySelector("[data-ladder-total-coins]"), value = document.querySelector("[data-ladder-total-coins-value]");
+    const text = pill && !pill.hidden && value ? value.textContent.trim() : "", digits = coinDigits(text);
+    if (treasure.dataset.amount !== text) {
+      treasure.dataset.amount = text;
+      treasure.replaceChildren(...digits.map(({ i, dx, dy, fit }) => {
+        const d = document.createElement("i");
+        d.style.cssText = `left:${(50.18 + dx).toFixed(2)}%;top:${(52.71 + 31.18 * (1 - fit) + dy).toFixed(2)}%;width:${(11.717 * fit).toFixed(3)}%;height:${(31.176 * fit).toFixed(3)}%;background-position:${(i / 11 * 100).toFixed(3)}% 0`;
+        return d;
+      }));
+    }
+    treasure.hidden = !digits.length;
+    document.querySelector(".sa-arena")?.classList.toggle("has-treasure", !!digits.length);
+    follow(false);
   }
   function place(node, [x, y]) {
     node.style.left = ((x - VIEW[0]) / VIEW[2] * 100).toFixed(2) + "%"; node.style.top = ((y - VIEW[1]) / VIEW[3] * 100).toFixed(2) + "%";
@@ -110,7 +140,10 @@
   function follow(smooth) {
     if (!scroller || !shown) return;
     const x = (centre(Math.max(1, shown.done || shown.level || 1))[0] - VIEW[0]) / VIEW[2];
-    scroller.scrollTo({ left: x * stage.offsetWidth - scroller.clientWidth / 2, behavior: smooth ? "smooth" : "auto" });
+    let left = x * stage.offsetWidth - scroller.clientWidth / 2;
+    // Low levels sit far left: slide over as far as the ball allows, so the balance is in view too.
+    if (treasure && !treasure.hidden) left = Math.max(left, Math.min(0.84 * stage.offsetWidth - scroller.clientWidth, x * stage.offsetWidth - 48));
+    scroller.scrollTo({ left, behavior: smooth ? "smooth" : "auto" });
   }
   function paintProps(state) {
     stage.querySelectorAll(".sa-prop").forEach((n) => n.remove());

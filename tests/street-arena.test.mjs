@@ -26,7 +26,7 @@ test('the arena only displays: no requests, no storage, and the ball needs a won
   assert.doesNotMatch(js, /fetch\(|localStorage|sessionStorage|XMLHttpRequest/);
   assert.match(js, /ball\.hidden = state\.done < 1/);
   assert.match(read('site/gemini/street-arena.css'), /prefers-reduced-motion:reduce/);
-  for (const f of ['street-steps.webp', 'ball-spin.webp']) assert.ok(statSync(new URL('../site/art/ladder/' + f, import.meta.url)).size < 400000);
+  for (const f of ['street-steps-2.webp', 'ball-spin.webp', 'coins-treasure.webp', 'coins-digits.webp']) assert.ok(statSync(new URL('../site/art/ladder/' + f, import.meta.url)).size < 400000);
 });
 test('settled balance is real or unavailable, and no projection is made up', () => {
   const m = hud.hudModel({ official: { level: 7, compound: { complete: true, multiplier: 2, startStake: 50, stakeNow: 100, missingDays: [] } } });
@@ -35,4 +35,13 @@ test('settled balance is real or unavailable, and no projection is made up', () 
   const html = read('site/challenge-center.html');
   assert.equal((html.match(/data-sa-projected>Unavailable</g) || []).length, 3);
   assert.doesNotMatch(read('site/gemini/street-arena.js') + html, /1,053\.17|1,579\.76/);
+});
+
+test('the balance is spelled out in painted digits, centred, and never shown for a missing value', () => {
+  const d = arena.coinDigits('304');
+  assert.deepEqual(d.map((x) => x.i), [0, 4, 1, 5]);
+  assert.ok(d[0].dx < 0 && d[0].dy > 0 && d.at(-1).dy < 0, 'climbs to the right');
+  assert.equal(arena.coinDigits('12,346').length, 7);
+  assert.ok(arena.coinDigits('1,234,567')[0].fit < 1, 'a very long balance shrinks to fit');
+  for (const bad of ['—', '', 'abc']) assert.deepEqual(arena.coinDigits(bad), []);
 });
