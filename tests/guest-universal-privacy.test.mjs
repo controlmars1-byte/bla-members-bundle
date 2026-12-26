@@ -1,16 +1,16 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {guestEmptySlate,guestTopScorers,guestSettledTiffany,guestSettledScorecard,readPublishedGuestScorecard} from '../site/court-kings/guest-settled-view.mjs';
+import {guestSettledTiffany,guestSettledScorecard,readPublishedGuestScorecard} from '../site/court-kings/guest-settled-view.mjs';
 const settled={publicSettledEligible:true,player:'Synthetic result',team:'LAL',game:'LAL @ BOS',market:'pts',marketLabel:'Points',side:'over',line:10.5,finalStat:12,grade:'hit',passedChecks:['private-rule'],signals:['private-signal'],originalScore:95};
 const marker='PRIVATE_SYNTHETIC_ONLY';
-test('guest slate returns no pending picks, private fields, filters, counts or quote data',()=>{
- const out=guestEmptySlate();assert.deepEqual(out.props,[]);assert.deepEqual(out.games,[]);assert.equal(out.counts.totalProps,0);assert.equal(out.counts.coinEligibleProps,0);
+// Owner, 26 Dec 2026: visitors see the same player cards and breakdown; no private research cards, Tiffany or AI Watching picks, or coins.
+test('guest slate drops private and Tiffany picks and never offers coins',()=>{
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8'),body=server.slice(server.indexOf('async function handleGuestApi'),server.indexOf('async function handle(req, deps)'));
- const slate=body.slice(body.indexOf('route === "court-kings/slate"'),body.indexOf('route === "court-kings/player-stats"'));assert.match(slate,/guestEmptySlate/);assert.doesNotMatch(slate,/buildSlate|testerCards|ckResearchCards|ckSharedSlate|kv2\.get/);
-});
-test('only public raw top 50 points per game, no private or non-scoring filters',()=>{
- const players=Array.from({length:58},(_,i)=>({id:i+1,name:'Synthetic '+i,team:'LAL',GP:i+1,PTS:(i+1)*(60-i),notes:marker,REB:999,filter:marker,membership:marker}));
- const out=guestTopScorers({status:'fresh',season:'2026-27',players,secret:marker});assert.equal(out.players.length,50);assert.equal(out.players[0].id,1);assert.equal(out.players.at(-1).id,50);assert.deepEqual(Object.keys(out.players[0]),['id','name','team','GP','PTS']);assert.ok(!JSON.stringify(out).includes(marker));
+ const slate=body.slice(body.indexOf('route === "court-kings/slate"'),body.indexOf('route === "court-kings/player-stats"'));assert.match(slate,/ckPublicSlate\(/);assert.match(slate,/testerCards: \[\]/);assert.doesNotMatch(slate,/ckResearchCards|kv2\.get/);
+ const src=n=>{const a=server.indexOf('function '+n+'(');return server.slice(a,server.indexOf('\n}\n',a)+2);};
+ const ckPublicSlate=new Function(src('ckAiWatchingSource')+src('ckPublicSlate')+'return ckPublicSlate;')();
+ const out=ckPublicSlate({props:[{player:'Open',source:'BALLDONTLIE',coinEligible:true},{player:marker,source:'AI Watching Card'},{player:marker,source:'Tiffany_AI Board'},{player:marker,source:'x',bookmaker:'Tiffany_AI'}],counts:{totalProps:4,coinEligibleProps:4}});
+ assert.deepEqual(out.props,[{player:'Open',source:'BALLDONTLIE',coinEligible:false}]);assert.deepEqual(out.counts,{totalProps:1,coinEligibleProps:0});assert.ok(!JSON.stringify(out).includes(marker));
 });
 test('mixed frozen/pre-tip/pending/ambiguous statuses fail closed; only settled survives',()=>{
  const rows=[settled,{...settled,player:marker,status:'FROZEN_PRETIP'},{...settled,player:marker,pending:true},{...settled,player:marker,grade:'pending'},{...settled,player:marker,publicSettledEligible:false}];

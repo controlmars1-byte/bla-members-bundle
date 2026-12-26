@@ -3794,6 +3794,12 @@ function ckPublicApiRoute(route) {
 function ckAiWatchingSource(value) {
   return /AI Watching/i.test(String(value || ""));
 }
+function ckPublicSlate(slate) {
+  const props = Array.isArray(slate && slate.props) ? slate.props.filter((row) => !ckAiWatchingSource(row && row.source) && !/tiffany/i.test(`${row?.source || ""} ${row?.bookmaker || ""}`))
+    .map((row) => ({ ...row, coinEligible: false })) : [];
+  const counts = slate && slate.counts && typeof slate.counts === "object" ? { ...slate.counts, totalProps: props.length, coinEligibleProps: 0 } : { totalProps: props.length };
+  return { ...slate, props, counts, public: true };
+}
 function ckOfficialLadderLevel() {
   let done = 0;
   for (const day of CK_PUBLIC_LADDER_DAYS) {
@@ -5424,13 +5430,13 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     });
   }
   if (route === "court-kings/slate") {
-    const { guestEmptySlate } = await import("./site/court-kings/guest-settled-view.mjs");
-    // Never build or cache a member/website/Tiffany slate for a guest.
-    return json2(200, guestEmptySlate());
+    // Visitors get the same player cards as members (owner, 26 Dec 2026), without any private research cards.
+    const svc = await getCkSlateService();
+    return ckJsonBody(await ckSharedSlate("public", async () => ckPublicSlate(await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }))));
   }
   if (route === "court-kings/player-stats") {
-    const [{ getPlayerStats },{ guestTopScorers }] = await Promise.all([import("./site/court-kings/nba-stats-server.mjs"),import("./site/court-kings/guest-settled-view.mjs")]);
-    return json2(200, guestTopScorers(await getPlayerStats(kv2)));
+    const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+    return json2(200, await getPlayerStats(kv2));
   }
   if (route === "court-kings/scorecard") {
     const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard }] = await Promise.all([
@@ -9297,7 +9303,7 @@ async function serveStatic(pathname, req, res, head) {
   }
   const noIndexShell = /^(?:challenge-center|leaderboard)\.html$/i.test(p.replace(/^\/+/, ""));
   const guestNoIndex = noIndexShell && !(await signedInMember(req));
-  const privateSource = /^(?:court-kings\/(?:board\.js|scoring\.mjs|queen-signal\.mjs|top-group\.mjs|scorecard-signals\.mjs|player-stats\.mjs|fable-alt-ui\.mjs|slip-drawer\.js)|ladder-official\.mjs|ladder-auto-settle\.mjs)$/i.test(p.replace(/^\/+/, ""));
+  const privateSource = /^(?:ladder-official\.mjs|ladder-auto-settle\.mjs)$/i.test(p.replace(/^\/+/, ""));
   if (privateSource && !(await signedInMember(req))) {
     res.writeHead(404, { "content-type": "text/plain", "cache-control": "no-store", ...SEC });
     return res.end(head ? undefined : "not found");

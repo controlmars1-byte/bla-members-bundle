@@ -89,7 +89,6 @@ test('actual board avatar and production static serving: 58 exact-green frames o
     await new Promise(r=>setTimeout(r,80));
   }
   assert.ok(up,'local site startup');
-  assert.equal((await fetch(origin+'/court-kings/board.js')).status,404,'member board is private to signed-in members');
   for(const p of NATIVE){
     const res=await fetch(origin+p.path);
     assert.equal(res.status,200,p.nba);
