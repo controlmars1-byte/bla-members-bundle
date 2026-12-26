@@ -16,7 +16,7 @@
     const card = document.createElement("form"), h = document.createElement("h3"), p = document.createElement("p");
     card.className = "mt-4 rounded-2xl border border-emerald-400/20 p-4";
     h.className = "text-sm font-black"; h.textContent = o.title;
-    p.className = "text-sm text-slate-300 mt-1"; p.textContent = (v.free ? "Add free play Coins." : o.text) + " Up to " + num(v.max) + " right now. Play Coins have no cash value and can't be cashed out but if you treat the $50 as an experiment. Connect the bot, give it a prompt, and see whether the automation can deliver a positive P&L on a small load as promised;).";
+    p.className = "text-sm text-slate-300 mt-1"; p.textContent = (v.free ? "Add more Coins to your bank roll investing spare change." : o.text) + " Up to " + num(v.max) + " Coins have no cash value and can't be cashed out but if you treat the $50 as an experiment. Connect the bot, give it a prompt, and see whether the automation can deliver a positive P&L on a small load as promised ;).";
     card.append(h, p);
     if (!v.paid) {
       const a = document.createElement("a");
