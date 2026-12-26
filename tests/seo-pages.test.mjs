@@ -76,3 +76,17 @@ test("player metadata describes only available public data", () => {
   assert.match(html, /figure appears once/);
   assert.doesNotMatch(html, /<strong>9\.5<\/strong>/);
 });
+
+test("player page exposes computed public PRA, dated data snapshot and current free offer", () => {
+  const html = renderPlayerPage(stats.players[0], stats, []);
+  assert.match(html, /Points \+ rebounds \+ assists \(PRA\)<\/td><td>22\.0<\/td><td>550<\/td>/);
+  assert.match(html, /<time datetime="2026-12-21">2026-12-21<\/time>/);
+  assert.match(html, /href="\/join">Join free for 30 days/);
+  assert.match(html, /href="\/challenge-center">view the Challenge Center/);
+  const missing = renderPlayerPage({...stats.players[0],AST:null}, {...stats,updated:null}, []);
+  assert.doesNotMatch(missing, /<tr><td>Points \+ rebounds \+ assists/);
+  assert.doesNotMatch(missing, /<time datetime=/);
+  const hub = renderIndexPage(eligiblePlayers(stats), stats);
+  assert.match(hub, /public statistics remain available without registration/);
+  assert.match(hub, /href="\/join">Join free for 30 days/);
+});
