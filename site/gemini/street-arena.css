@@ -16,7 +16,7 @@ body{background:#050506}
 .sa-scroll{display:none}
 .sa-on .sa-scroll{display:block;position:absolute;inset:0;z-index:2;overflow:auto hidden;scrollbar-width:none;overscroll-behavior-x:contain}
 .sa-scroll::-webkit-scrollbar{display:none}
-.sa-stage{position:relative;height:100%;aspect-ratio:968/530;min-width:100%;container-type:inline-size}
+.sa-stage{overflow:clip;position:relative;height:100%;aspect-ratio:968/530;min-width:100%;container-type:inline-size}
 .sa-art,.sa-stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none}
 .sa-court{--c:#a7abb5;--f:transparent}
 .sa-court[data-state=hit]{--c:#5dffb0;--f:rgba(0,255,136,.13);filter:drop-shadow(0 0 3px rgba(0,255,136,.95)) drop-shadow(0 0 9px rgba(0,255,136,.5))}
@@ -27,6 +27,8 @@ body{background:#050506}
 .sa-court:not([data-state]) .sa-lines,.sa-court[data-state=future] .sa-lines{stroke-width:1;opacity:.6}
 @keyframes sa-pulse{from{opacity:.78}to{opacity:1}}
 .sa-tag{position:absolute;z-index:3;transform:translate(-50%,-50%) skewY(7deg);padding:.18em .5em;border-radius:.3em;background:rgba(12,14,18,.86);border:1px solid rgba(255,255,255,.28);color:#c9cdd6;font:800 max(10px,1.75cqw)/1.15 Montserrat,Inter,sans-serif;white-space:nowrap}
+/* the wide PENDING and MISS badges on the top courts stay inside the picture */
+.sa-tag:is([data-tag="9"],[data-tag="10"]):is([data-state=pending],[data-state=miss]){transform:translate(-80%,-50%) skewY(7deg)}
 .sa-tag[data-state=hit]{color:#5dffb0;border-color:#19d982;background:rgba(3,38,24,.9);box-shadow:0 0 12px rgba(0,255,136,.35)}
 .sa-tag[data-state=pending]{color:#ffc182;border-color:var(--sa-orange);background:rgba(58,24,3,.92);box-shadow:0 0 14px rgba(255,119,28,.5)}
 .sa-tag[data-state=miss]{color:#ffb4b4;border-color:#ef4444;background:rgba(60,8,8,.92)}
@@ -38,6 +40,34 @@ body{background:#050506}
 .sa-coins::before{content:"";position:absolute;z-index:-2;inset:14% -4% -8%;background:radial-gradient(closest-side,rgba(0,255,120,.8),rgba(0,255,120,.32) 62%,transparent);animation:sa-pulse 2s ease-in-out infinite alternate}
 .sa-coins i{position:absolute;background:url(/art/ladder/coins-digits.webp) 0 0/1200% 100% no-repeat;filter:drop-shadow(0 0 .45cqw rgba(0,255,120,.75))}
 .sa-arena.has-treasure:has(.sa-on) .ck-arena-heading{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)}
+
+/* hoop where the side wall ends, and the slingshot (owner, 27 Dec 2026). The ball passes between the two hoop pictures. */
+.sa-hoop{position:absolute;left:58.96%;top:-0.04%;width:12%;aspect-ratio:480/600;background:0 0/100% 100% no-repeat;pointer-events:none}
+.sa-hoop-back{background-image:url(/art/ladder/hoop-back.webp)}
+.sa-hoop-front{z-index:5;background-image:url(/art/ladder/hoop-front.webp)}
+.sa-hoop.is-swish{filter:drop-shadow(0 0 .8cqw rgba(0,255,136,.95));transform-origin:55% 48%;animation:sa-swish .5s ease-out}
+@keyframes sa-swish{0%,100%{transform:none}35%{transform:scale(1.02,1.05)}70%{transform:scale(1,.98)}}
+.sa-sling{z-index:6;pointer-events:none}
+.sa-sling line{stroke:#ff8a2a;stroke-width:.75;stroke-linecap:round}
+.sa-sling circle{fill:#fff;opacity:.85}
+.sa-call{position:absolute;z-index:8;left:65.6%;top:33%;transform:translate(-50%,-50%);opacity:0;white-space:nowrap;pointer-events:none;font:400 max(17px,3.4cqw)/1 var(--ck-mu-plain,Bangers,Montserrat,sans-serif);color:#ffd36b;-webkit-text-stroke:.35em #000;paint-order:stroke fill}
+.sa-call[data-kind=in]{color:#5dffb0;font-size:max(28px,6cqw)}
+.sa-call.is-on{animation:sa-call 1.5s ease-out}
+@keyframes sa-call{0%{opacity:0;transform:translate(-50%,-20%) scale(.6)}15%,70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-90%)}}
+.sa-stage>.sa-ball{pointer-events:auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sa-ball::before{content:"";position:absolute;inset:-75% -35% -15%;border-radius:40%}
+.sa-ball .sa-toss{inset:0;transform-origin:50% 4%}
+.sa-ball.is-held{z-index:7;cursor:grabbing}
+.sa-ball.is-flying{z-index:6}
+.sa-ball.is-flying.in-net{z-index:4}
+.sa-ball:is(.is-held,.is-flying) .sa-hop{animation:none;transform:none}
+.sa-ball:is(.is-held,.is-flying) :is(.sa-ripple,.sa-shadow){visibility:hidden}
+.sa-ball.is-held .sa-spin{animation-play-state:paused}
+.sa-ball.is-flying .sa-spin{animation-duration:.8s}
+.sa-ball .sa-toss{transition:opacity .16s}
+.sa-ball.is-back .sa-toss{opacity:0}
+.sa-ball .sa-hint{left:50%;top:-185%;transform:translateX(-50%);white-space:nowrap;padding:.3em .7em;border-radius:99px;background:rgba(3,10,8,.9);border:1px solid #ffb52e;color:#ffd36b;font:800 max(10px,1.5cqw)/1.2 Montserrat,Inter,sans-serif;pointer-events:none;animation:sa-hint 7s ease 1s both}
+@keyframes sa-hint{0%,100%{opacity:0;visibility:hidden}8%,88%{opacity:1;visibility:visible}}
 
 /* ball: always resting on the last won court */
 .sa-ball{position:absolute;z-index:4;width:6.6cqw;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
@@ -133,7 +163,7 @@ body{background:#050506}
   .sa-page>#member-drawer{grid-column:1/3}
 }
 @media (prefers-reduced-motion:reduce){
-  .sa-ball i,.sa-court,.sa-coins::before{animation:none!important}
+  .sa-ball i,.sa-court,.sa-coins::before,.sa-hoop.is-swish{animation:none!important}
   .sa-hop{transform:none}.sa-ripple{display:none}.sa-travel{transition:none}
 }
 .lb-cash{min-height:44px;margin:8px auto 0;padding:6px 18px;border:2px solid #5a3200;border-radius:10px;background:linear-gradient(180deg,#ffe48a,#ffb52e 55%,#f08a00);color:#1d1000;font:900 15px/1.2 Inter,sans-serif;cursor:pointer}

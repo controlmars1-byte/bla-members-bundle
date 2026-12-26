@@ -109,13 +109,14 @@
       place(tag, project(level, 0.9, 0.55)); stage.append(tag);
     }
     ball = document.createElement("div"); ball.className = "sa-ball"; ball.hidden = true;
-    ball.innerHTML = '<i class="sa-ripple"></i><i class="sa-shadow"></i><i class="sa-hop"><i class="sa-spin"></i></i>';
+    ball.innerHTML = '<i class="sa-ripple"></i><i class="sa-shadow"></i><i class="sa-toss"><i class="sa-hop"><i class="sa-spin"></i></i></i>';
     stage.append(ball); scroller.append(stage); shell.prepend(scroller);
     treasure = document.createElement("div"); treasure.className = "sa-coins"; treasure.hidden = true; treasure.setAttribute("aria-hidden", "true");
     stage.append(treasure);
+    root.CKStreetHoop?.attach(stage, ball);
     const pill = document.querySelector("[data-ladder-total-coins]");
     if (pill) { new MutationObserver(paintCoins).observe(pill, { attributes: true, attributeFilter: ["hidden"], childList: true, characterData: true, subtree: true }); paintCoins(); }
-    img.src = "/art/ladder/street-steps-2.webp";
+    img.src = "/art/ladder/street-steps-3.webp";
   }
   // The member's live balance on the treasure. It copies the balance the page already shows and never works one out.
   function paintCoins() {
