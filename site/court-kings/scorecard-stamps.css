@@ -51,3 +51,7 @@ html:has([data-testid="prop-scorecard-page"]) [data-testid="ck-compact-progress"
 .cks-week-box small { color: #bfd7cb; font-size: .72rem; }
 @media (min-width: 641px) { .cks-week-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1000px) { .cks-week-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.cks-week-note { margin: 9px 0 0; color: #bfd7cb; font-size: .76rem; text-align: center; }
+.cks-min-note { margin: 0 0 14px; padding: 4px 12px; border: 1px solid #bd9e66; border-radius: 12px; background: #0b231d; color: #dcebe3; font-size: .84rem; }
+.cks-min-note summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: #ffdda0; }
+.cks-min-note ul { margin: 0 0 10px; padding-left: 18px; }

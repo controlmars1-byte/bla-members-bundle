@@ -48,7 +48,7 @@ import {
 } from '../foundations/experience-mode.js';
 import { welcomeEligible, welcomeSeen, markWelcomeSeen, welcomePopupHtml, coinsPerUnit, reviewOnlyPrompt, normalizeAiPrompt } from './welcome-popup.mjs?v=8';
 import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';
-import { formatEtSlateDate, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=two-greens-1';
+import { averageMinutes, formatEtSlateDate, MIN_SEASON_MPG, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=two-greens-1';
 import { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-4';
 import { getCourtKingsSlipController } from './slip-drawer.js';
 import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-2';
@@ -1291,8 +1291,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     // Combo signals: 3PM and A+R use combined filters (already applied above)
     if (state.threePmSignal || state.arSignal) {
-      ds.signalIds = new Set(visibleRanked.map(r => r.id));
-      return { ranked: visibleRanked, diagnostics, ds };
+      const picks = visibleRanked.filter(r => averageMinutes(r) >= MIN_SEASON_MPG);
+      ds.signalIds = new Set(picks.map(r => r.id));
+      return { ranked: picks, diagnostics, ds };
     }
     return { ranked: visibleRanked, diagnostics, ds };
   }

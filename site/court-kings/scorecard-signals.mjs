@@ -182,5 +182,6 @@ export function evaluatePreTipSignalSets({
     idsBySignal,
     queenAltByPropId,
     queenRule: QUEEN_RULE_VERSION,
+    mpgById: new Map(preScored.filter(r => Number.isFinite(r.nbaStats?.seasonMpg)).map(r => [r.id, r.nbaStats.seasonMpg])),
   };
 }

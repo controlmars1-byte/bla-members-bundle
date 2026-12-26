@@ -142,7 +142,7 @@ test('Top Prop Results 54-play Elite slate filters exclusively through 1 Signal 
       name: pName,
       team: 'BOS',
       GP: 25,
-      MIN: i <= 15 ? 825 : 650, // 33.0 MPG for top 15, 26.0 MPG for rest
+      MIN: i <= 15 ? 825 : 690, // 33.0 MPG for top 15; 27.6 for the rest: enough for Elite (27), not for the Signals (28)
       PTS: i <= 4 ? 750 : i <= 7 ? 520 : 220, // i=1..4 top PPG scorers, i=5..7 top 50 total PTS
       REB: i === 8 || i === 9 ? 300 : 80,
       AST: 80,
