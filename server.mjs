@@ -7974,15 +7974,42 @@ async function ckMarkJoinUsed(rec, nowSec) {
   ckJoinCodes.set(rec.email, rec);
   await ckDbQuery("UPDATE ck_join_codes SET used_at = to_timestamp($2) WHERE email = $1", [rec.email, nowSec]);
 }
-async function ckIssueJoinSession(user, stay, cfg, nowSec, req) {
+// A short-lived, server-verified receipt for a new email-verified free trial.
+const ckSignupConversionReceipts = new Map();
+const ckSignupConversionIssued = new Map();
+const CK_SIGNUP_CONVERSION_TTL_SEC = 15 * 60;
+function ckSignupConversionEnabled() {
+  return process.env.CK_SIGNUP_CONVERSION_ENABLED === "1";
+}
+function ckPruneSignupConversionReceipts(nowSec) {
+  for (const [sid, until] of ckSignupConversionReceipts) {
+    if (until <= nowSec) ckSignupConversionReceipts.delete(sid);
+  }
+  for (const [key, until] of ckSignupConversionIssued) {
+    if (until <= nowSec) ckSignupConversionIssued.delete(key);
+  }
+}
+async function ckIssueJoinSession(user, stay, cfg, nowSec, req, newFreeTrial = false) {
   const ttl = stay === false ? 12 * 3600 : cfg.sessionTtlSec ?? DEFAULT_TTL;
   const pub = ckPublicUser(user);
   const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
+  if (newFreeTrial && ckSignupConversionEnabled()) {
+    const verified = await verifySession(token, cfg.sessionSecret, nowSec);
+    ckPruneSignupConversionReceipts(nowSec);
+    // Do not store emails, user IDs or session tokens in the receipt; the existing
+    // authenticated session ID is used only server-side for one-time redemption.
+    const trialKey = blaHmac("sha256", cfg.sessionSecret).update("signup-conversion." + ckTrialEmailKey(user.email)).digest("hex");
+    if (verified && ckSignupConversionIssued.size < 10000 && !ckSignupConversionIssued.has(trialKey)) {
+      const until = nowSec + CK_SIGNUP_CONVERSION_TTL_SEC;
+      ckSignupConversionIssued.set(trialKey, until);
+      ckSignupConversionReceipts.set(verified.sid, until);
+    }
+  }
   return { ttl, pub, cookie: setCookie(token, ttl, req) };
 }
 async function ckFinishJoin(rec, cfg, nowSec, req) {
   const email = rec.email;
-  let user = ckFindUser(email);
+  let user = ckFindUser(email), newFreeTrial = false;
   if (rec.purpose === "signin") {
     if (!user || !ckIsEmailJoinAccount(email)) return { error: "That code is invalid or has expired.", status: 400 };
   } else {
@@ -8012,6 +8039,7 @@ async function ckFinishJoin(rec, cfg, nowSec, req) {
       if (ckMembershipGateOn() && !await ckHasPaidMembership({ email, role: user.role }, { skipTrial: true })) {
         const startedAt = Date.now();
         ckRememberTrialEmail(email, startedAt, startedAt + CK_TRIAL_DAYS * 24 * 3600 * 1000, { verified: true, emailJoin: true });
+        newFreeTrial = true;
       }
       try {
         await kv().set(K.profile(CK_ACCOUNT_PREFIX + user.id), {
@@ -8024,8 +8052,26 @@ async function ckFinishJoin(rec, cfg, nowSec, req) {
   }
   if (!await ckHasPaidMembership(user)) return { error: "This account is paused. Sign in with Whop to continue as a paid member.", status: 403, denied: true };
   await ckMarkJoinUsed(rec, nowSec);
-  const session = await ckIssueJoinSession(user, rec.stay, cfg, nowSec, req);
+  const session = await ckIssueJoinSession(user, rec.stay, cfg, nowSec, req, newFreeTrial);
   return { ok: true, user: session.pub, cookie: session.cookie };
+}
+async function handleJoinConversion(req, cfg, nowSec) {
+  if (req.method !== "POST") return json4(405, { error: "POST only" });
+  if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
+  if (!ckSignupConversionEnabled()) return json4(200, { eligible: false });
+  const b = await req.json().catch(() => null);
+  // The browser must have an explicit, current CMP analytics-consent grant;
+  // this value is not a substitute for actual browser-side consent handling.
+  if (b?.analyticsConsent !== "granted") return json4(200, { eligible: false });
+  const session = await verifySession(readCookie(req, COOKIE2), cfg.sessionSecret, nowSec);
+  if (!session) return json4(401, { error: "signed out" });
+  ckPruneSignupConversionReceipts(nowSec);
+  const user = ckUsers.get(session.sub);
+  if (!user || !ckTrialActive(user) || !ckSignupConversionReceipts.has(session.sid)) {
+    return json4(200, { eligible: false });
+  }
+  ckSignupConversionReceipts.delete(session.sid);
+  return json4(200, { eligible: true });
 }
 async function handleJoinStart(req, cfg, nowSec) {
   if (req.method !== "POST") return json4(405, { error: "POST only" });
@@ -8430,6 +8476,7 @@ async function authRoute(req, route, cfg, f, nowSec) {
   if (route === "auth/signup") return handleSignup(req, cfg, nowSec);
   if (route === "auth/join/start") return handleJoinStart(req, cfg, nowSec);
   if (route === "auth/join/verify") return handleJoinVerify(req, cfg, nowSec);
+  if (route === "auth/join/conversion") return handleJoinConversion(req, cfg, nowSec);
   if (route === "auth/join/test-inbox") return handleJoinTestInbox(req);
   if (route === "auth/login") return handleLogin(req, cfg, nowSec);
   if (route === "auth/test-login") return handleTestLogin(req, cfg, nowSec);
