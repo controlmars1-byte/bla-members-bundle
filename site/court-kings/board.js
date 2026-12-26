@@ -704,7 +704,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     scorecardLoading: false,
     scorecardError: '',
     scorecardData: null,
-    scorecardTab: 'hits',
+    scorecardTab: 'all', // misses must be visible under the full-slate counts
     scorecardGrade: 'all',
     scorecardDate: '',
     scorecardSignal: '',

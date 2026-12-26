@@ -21,6 +21,11 @@
 .cks-adjusted details { margin-top: 8px; text-align: left; font-size: .85rem; }
 .cks-adjusted summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #dcf4d9; text-decoration: underline; }
 .cks-adjusted details p { margin: 0 0 8px; }
+/* HIT stamp: pops out of the card's top right corner and ends above the saved line. The word HIT stays for screen readers. */
+.cks-neon-scorecard .cks-stamps.is-hit { display: block; padding: 0; overflow: visible; }
+.cks-neon-scorecard .cks-stamps.is-hit .cks-neon-hit { position: absolute; top: -24px; right: -9px; width: 108px; max-width: none; height: auto; margin: 0; opacity: 1; transform: rotate(6deg); filter: drop-shadow(0 2px 4px #000a); }
+.cks-neon-scorecard .cks-sc-list { gap: 26px; padding-top: 26px; }
+.cks-neon-scorecard .cks-sc-grade.is-hit { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (min-width: 641px) {
   .cks-stamps { justify-content: flex-end; padding-right: 180px; }
   .cks-stamps.is-both { gap: 0; }
