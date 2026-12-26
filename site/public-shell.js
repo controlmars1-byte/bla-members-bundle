@@ -95,7 +95,6 @@
         COURT KINGZ
       </a>
       <nav aria-label="Primary">
-        ${signedIn ? "" : `<a href="/" data-nav="home" data-ck-home-tab>HOME</a>`}
         <a href="${signedIn ? "/dashboard" : "/props"}#/?member=court-kings" data-nav="props">PROPS</a>
         <a href="/challenge-center" data-nav="challenge">CHALLENGE CENTER</a>
         <a href="/leaderboard" data-nav="leaderboard">LEADERBOARD</a>

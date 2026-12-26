@@ -3,7 +3,6 @@
   // Flip to true to restore The Hub tab after the Hub view is fixed.
   const CK_HUB_TAB_VISIBLE = false;
   const LINKS = [
-    { href: "/", label: "Home", match: (path) => path === "/" || path === "/home" || path === "/landing" },
     { href: "/dashboard#/?member=court-kings", label: "Props", match: (path, hash) => !/view=scorecard/.test(hash || "") && (path === "/dashboard" || path === "/props") && (!hash || hash === "#" || /member=court-kings/.test(hash)) },
     { href: "/dashboard#/?member=court-kings&view=scorecard", label: "Top Prop Results", match: (path, hash) => (path === "/dashboard" || path === "/props") && /view=scorecard/.test(hash || "") },
     { href: "/challenge-center", label: "Challenge Center", match: (path) => path === "/challenge-center" },
@@ -66,7 +65,7 @@
   const guestHref = (href) => (sessionReady ? String(href || "").replace(/^\/dashboard(?=#\/\?member=court-kings)/, "/props") : href);
 
   function visibleLinks() {
-    const links = memberSignedIn ? LINKS.filter((item) => item.label !== "Home") : LINKS.map((item) => ({ ...item, href: guestHref(item.href) }));
+    const links = memberSignedIn ? LINKS : LINKS.map((item) => ({ ...item, href: guestHref(item.href) }));
     return CK_HUB_TAB_VISIBLE ? links : links.filter((item) => item.href !== "/hub");
   }
 
@@ -88,12 +87,11 @@
       header.querySelectorAll("nav a").forEach((link) => {
         if (!memberSignedIn && guestHref(link.getAttribute("href")) !== link.getAttribute("href")) link.setAttribute("href", guestHref(link.getAttribute("href")));
         if (!isHomeNavLink(link)) return;
-        setHomeLinkVisible(link, !memberSignedIn);
+        setHomeLinkVisible(link, false); // no Home tab for anyone (owner, 26 Dec 2026); the logo still leads home
       });
       const drawer = header.querySelector("[data-ck-nav-drawer]");
       if (!drawer) return;
-      const hasHome = [...drawer.querySelectorAll("a")].some(isHomeNavLink);
-      if (memberSignedIn === hasHome) drawer.innerHTML = drawerHtml();
+      if ([...drawer.querySelectorAll("a")].some(isHomeNavLink)) drawer.innerHTML = drawerHtml();
     });
   }
 

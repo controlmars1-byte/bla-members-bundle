@@ -1,4 +1,4 @@
-// Logged-in members lose the landing Home tab; guests keep it.
+// Nobody sees a Home tab in the menu (owner, 26 Dec 2026). The logo still leads home.
 // Run: node --test tests/member-home-nav.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -237,8 +237,7 @@ async function navState(cdp, sessionId, signedIn) {
     }, sessionId);
     last = result.result?.value;
     if (last?.ready && (last.desktop.length || last.drawer.length)) {
-      if (!signedIn && last.drawerHome) return last;
-      if (signedIn && !last.desktopHome && !last.drawerHome) return last;
+      if (!last.desktopHome && !last.drawerHome) return last;
     }
     await new Promise((r) => setTimeout(r, 120));
   }
@@ -246,8 +245,8 @@ async function navState(cdp, sessionId, signedIn) {
 }
 
 function assertMemberTabs(state, page) {
-  assert.equal(state?.desktopHome, false, page + " desktop Home hidden for members: " + JSON.stringify(state));
-  assert.equal(state?.drawerHome, false, page + " drawer Home hidden for members: " + JSON.stringify(state));
+  assert.equal(state?.desktopHome, false, page + " desktop Home hidden: " + JSON.stringify(state));
+  assert.equal(state?.drawerHome, false, page + " drawer Home hidden: " + JSON.stringify(state));
   const joined = [...(state.desktop || []), ...(state.drawer || [])].join(" | ");
   assert.match(joined, /props/i, page);
   assert.match(joined, /challenge center/i, page);
@@ -257,23 +256,18 @@ function assertMemberTabs(state, page) {
   assert.equal(state.brandHome, true, page + " brand still links home");
 }
 
-function assertGuestTabs(state, page) {
-  assert.equal(state?.drawerHome, true, page + " drawer Home visible for guests: " + JSON.stringify(state));
-  if ((state?.desktop || []).length) {
-    assert.equal(state?.desktopHome, true, page + " desktop Home visible for guests: " + JSON.stringify(state));
-  }
-}
 
-test("nav source hides Home for signed-in members and keeps guest Home links", () => {
+test("nav source has no Home tab for members or guests", () => {
   const navJs = readFileSync(join(ROOT, "site/gemini/ck-nav.js"), "utf8");
   const shell = readFileSync(join(ROOT, "site/public-shell.js"), "utf8");
   assert.match(navJs, /\/api\/session/);
   assert.match(navJs, /CKProfile\.loadSession/);
-  assert.match(navJs, /memberSignedIn \? LINKS\.filter\(\(item\) => item\.label !== "Home"\)/);
+  assert.doesNotMatch(navJs, /label: "Home"/);
+  assert.match(readFileSync(join(ROOT, "site/gemini/ck-emerald.css"), "utf8"), /\nheader nav \[data-ck-home-tab\],\nheader nav a\[data-nav="home"\] \{ display: none !important; \}/);
   assert.match(navJs, /setHomeLinkVisible/);
   assert.match(navJs, /const CK_HUB_TAB_VISIBLE = false/);
   assert.match(navJs, /syncHubTabs/);
-  assert.match(shell, /signedIn \? "" : `<a href="\/" data-nav="home"/);
+  assert.doesNotMatch(shell, />HOME</);
   assert.match(shell, /const CK_HUB_TAB_VISIBLE = false/);
   for (const page of [
     "site/landing.html",
@@ -291,7 +285,7 @@ test("nav source hides Home for signed-in members and keeps guest Home links", (
   assert.match(landing, /<footer[\s\S]*<a href="\/" class="hover:text-emerald-300 transition">Home<\/a>/);
 });
 
-test("logged-in members do not see the Home tab while guests still do", async () => {
+test("neither members nor guests see a Home tab", async () => {
   const s = await startServer();
   try {
     const created = await fetch(s.origin + "/api/auth/signup", {
@@ -317,6 +311,13 @@ test("logged-in members do not see the Home tab while guests still do", async ()
         await setViewport(cdp, page.sessionId, 390, 844, true);
         const mobile = await navState(cdp, page.sessionId, true);
         assertMemberTabs(mobile, "member mobile " + path);
+        await cdp.send("Target.closeTarget", { targetId: page.targetId });
+      }
+      for (const path of ["/challenge-center", "/leaderboard", "/props", "/signup"]) {
+        const page = await openPage(cdp, s.origin + path, "");
+        assertMemberTabs(await navState(cdp, page.sessionId, false), "guest desktop " + path);
+        await setViewport(cdp, page.sessionId, 390, 844, true);
+        assertMemberTabs(await navState(cdp, page.sessionId, false), "guest mobile " + path);
         await cdp.send("Target.closeTarget", { targetId: page.targetId });
       }
     });
