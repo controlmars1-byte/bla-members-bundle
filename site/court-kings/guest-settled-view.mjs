@@ -25,3 +25,22 @@ export function guestSettledScorecard(doc) {
   }
   return {ok:true,guest:true,slateDate:str(doc?.slateDate),availableDates:strings(doc?.availableDates),archivedDates:strings(doc?.archivedDates),...out,signalsBreakdown};
 }
+
+const done = r => {
+ const values=[r?.outcome,r?.statResult,r?.result].map(v=>String(v||'').toUpperCase());
+ if(r?.reference===true || r?.trackingOnly===true || r?.pendingSlot===true || r?.publishToMembers===false || values.includes('PENDING'))return null;
+ return values.some(v=>['HIT','WON','WIN'].includes(v))?'HIT':values.some(v=>['MISS','LOST','LOSS'].includes(v))?'MISS':null;
+};
+export function guestSettledTiffany(view) {
+ const days=rows(view?.days).filter(r=>done(r)&&Array.isArray(r.legs)&&r.legs.length).map(r=>({
+  day:num(r.day),date:str(r.date),game:str(r.game),result:done(r),outcome:done(r),
+  legs:r.legs.map(l=>({player:str(l.player),market:str(l.market),line:typeof l.line==='number'?l.line:str(l.line),game:str(l.game)}))
+ }));
+ return {guest:true,locked:true,source:'Ai_Tiffany',name:'Ladder Challenge',total:10,totalDays:10,days,resultedBets:days,betHistory:days,pendingPicks:[],pendingSlot:null,pendingBet:null,lastThreeProps:[],tiffanyAiPicks:[]};
+}
+const publicName = r => /@/.test(String(r?.displayName||''))?'Member':str(r?.displayName)||'Member';
+export function guestAggregateLeaderboards(board) {
+ const progress=rows(board?.progress).filter(r=>!r.staff && (r.id==='tiffany_ai'||num(r.hits)>0)).map(r=>({guest:true,displayName:publicName(r),rank:num(r.rank),hits:num(r.hits),record:/^\d+-\d+$/.test(r.record||'')?r.record:'',strike:num(r.strike),weekStreak:num(r.weekStreak),units:num(r.units)}));
+ const ladder=rows(board?.ladderLeaders).filter(r=>!r.staff && num(r.ladderRuns)>0).map(r=>({guest:true,displayName:publicName(r),rank:num(r.rank),ladderRuns:num(r.ladderRuns),ladderWins:num(r.ladderWins),ladderStrike:num(r.ladderStrike)}));
+ return {guest:true,progress,ladderLeaders:ladder,ladder,tiffany:null,activeClimbers:[],allTimeFinishers:[]};
+}
