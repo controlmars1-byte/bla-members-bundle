@@ -66,10 +66,18 @@ for (const width of [390, 1440]) test(`Bot page and Challenge Center show the mi
     if (process.env.ARTIFACT_DIR) await page.locator('#bot-panels').screenshot({ path: `${process.env.ARTIFACT_DIR}/day7-bot-${width}.png` });
     await page.goto(`${base}/challenge-center`);
     const card = page.locator('details.lp-card.is-reference'); await card.waitFor();
-    assert.match(await card.locator('summary').innerText(), /Target missed[\s\S]*24 of 25\+[\s\S]*18 of 18\+[\s\S]*Reference only/i);
+    assert.match(await card.locator('summary.lp-face').innerText(), /Target missed[\s\S]*24 of 25\+[\s\S]*18 of 18\+[\s\S]*Reference only/i);
     for (const n of await card.locator('.lp-row > *').all()) assert.ok(await n.evaluate(e => e.scrollWidth <= e.clientWidth + 1), 'not cut off');
-    await card.locator('summary').click();
+    await card.locator('summary.lp-face').click();
+    const more = card.locator('details.lp-more');
+    assert.equal(await more.getAttribute('open'), null, 'reference detail stays collapsed until More info');
+    assert.match(await more.locator('summary').innerText(), /Day 7 · Reference · 2-leg parlay — More info/i);
+    assert.equal(await more.locator('[data-reference-summary]').isVisible(), false);
+    await more.locator('summary').click();
     assert.match(await card.innerText(), /Missed by one point/);
+    assert.match(await card.innerText(), /NBA game page/);
+    assert.match(await card.innerText(), /ESPN box score/);
+    assert.match(await card.innerText(), /Play Coins have no cash value/);
     if (process.env.ARTIFACT_DIR) await card.screenshot({ path: `${process.env.ARTIFACT_DIR}/day7-center-${width}.png` });
     assert.deepEqual(writes, []);
   } finally { await browser.close(); await new Promise(r => server.close(r)); }

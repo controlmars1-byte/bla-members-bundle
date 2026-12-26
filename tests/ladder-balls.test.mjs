@@ -26,10 +26,11 @@ test('every joined ladder is its own ball, with its own level, coins and swap', 
   assert.deepEqual(list.map(e => [e.target, e.level, e.coins, e.canCashOut, e.canSwap]), [['a', 5, 80, true, true], ['b', 5, 80, false, false], ['own', 1, 50, false, true]]);
   assert.equal(entries({ follow: { ladders: Array.from({ length: 9 }, (_, i) => f('m' + i)) } }).length, 7);
 });
-test('there is artwork for every ball, the old 1 to 10 row is gone, and a ball can only cash out or swap a ladder', () => {
+test('there is artwork for every ball, the old 1 to 10 row is gone, and a ball can only cash out a ladder', () => {
   assert.equal(MAX, 7);
   for (let i = 1; i <= MAX; i++) assert.ok(statSync(new URL(`../site/art/ladder/balls/${i}.webp`, import.meta.url)).size < 60000);
   assert.doesNotMatch(read('site/gemini/street-arena.js') + read('site/gemini/street-arena.css'), /sa-strip/);
-  assert.deepEqual([...read('site/gemini/ladder-balls.js').matchAll(/action: "([a-z-]+)"/g)].map(m => m[1]), ['cashout', 'cashout', 'swap']);
-  assert.equal((read('site/gemini/ladder-balls.js').match(/method:/g) || []).length, 2);
+  assert.deepEqual([...read('site/gemini/ladder-balls.js').matchAll(/action: "([a-z-]+)"/g)].map(m => m[1]), ['cashout', 'cashout']);
+  assert.equal((read('site/gemini/ladder-balls.js').match(/method:/g) || []).length, 1);
+  assert.doesNotMatch(read('site/gemini/ladder-balls.js'), /Swap this ladder to|data-swap-to|data-swap-go/);
 });
