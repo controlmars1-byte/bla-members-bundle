@@ -68,13 +68,91 @@
     return missing;
   }
 
+  // Items on this device that the account does not have. They stay here, untouched, and are never sent unless the member
+  // presses "Add to my account" in Settings. An item the member changes after sign-in is a normal save again.
+  let held = {};
+  let ownLook = {}; // this device's colour theme where it differs from the account's: stays on each side as it is
+  let accountKnown = false;
+  let tracking = false;
+  const early = new Set(); // changed by the page while the account was still loading
+  const fitsAccount = ([k, v]) => k.length <= 180 && v.length <= 65536; // the server's own limits
+  window.CKDeviceImport = {
+    // { ready, count: can be added, tooBig: can only stay on this device }
+    status() {
+      const all = Object.entries(held), ok = all.filter(fitsAccount).length;
+      return { ready: Boolean(session && accountKnown), count: accountKnown ? ok : 0, tooBig: accountKnown ? all.length - ok : 0 };
+    },
+    async add() {
+      if (!session || !accountKnown) return { ok: false, added: 0 };
+      const local = Object.fromEntries(Object.entries(held).filter(fitsAccount));
+      if (!Object.keys(local).length) return { ok: true, added: 0 };
+      const merged = await cookieJson("/api/account/sync", "POST", { local, mergeMissing: true }).catch(() => ({ ok: false }));
+      if (!merged.ok) return { ok: false, added: 0 };
+      const saved = Object.keys(local).filter((k) => k in (merged.json.state || {}));
+      for (const k of saved) delete held[k];
+      if (!Object.keys(held).length) { try { sessionStorage.removeItem(LOCAL_SNAP); } catch (e) {} }
+      return { ok: true, added: saved.length };
+    },
+  };
+
+  // Settings only: a quiet card with the member's own choice. It is shown when something is waiting, and never opens by itself.
+  function showDeviceCard() {
+    const tabs = document.querySelector("[data-testid=settings-combined-tabs]");
+    if (!tabs || tabs.parentElement.querySelector("[data-device-import]")) return;
+    const s = window.CKDeviceImport.status();
+    if (!s.count && !s.tooBig) return;
+    const items = (n) => `${n} saved ${n === 1 ? "item" : "items"}`;
+    const card = document.createElement("section");
+    card.className = "ckx-set-card"; card.dataset.deviceImport = ""; card.style.marginTop = "14px"; card.setAttribute("aria-labelledby", "ck-device-title");
+    card.innerHTML = `<p class="ckx-eyebrow">YOUR ACCOUNT</p><h3 id="ck-device-title">Saved on this device</h3><p data-device-text></p><button type="button" class="ck-acc-device-add">Add to my account</button><p role="status"></p>`;
+    const button = card.querySelector("button"), note = card.querySelector("[role=status]");
+    const paint = () => {
+      const now = window.CKDeviceImport.status();
+      button.hidden = !now.count;
+      card.querySelector("[data-device-text]").textContent = [
+        now.count ? `${items(now.count)} on this device ${now.count === 1 ? "is" : "are"} not in your account. You can add ${now.count === 1 ? "it" : "them"}. Nothing already in your account is replaced.` : "",
+        now.tooBig ? `${items(now.tooBig)} ${now.tooBig === 1 ? "is" : "are"} too large for your account and will stay on this device.` : ""].filter(Boolean).join(" ");
+    };
+    button.onclick = async () => {
+      button.disabled = true; note.textContent = "Adding\u2026";
+      const r = await window.CKDeviceImport.add();
+      button.disabled = false; note.textContent = r.ok ? `${items(r.added)} added to your account.` : "That could not be saved right now. Everything is still on this device.";
+      paint();
+    };
+    paint(); tabs.parentElement.appendChild(card);
+  }
+  function watchSettings() {
+    let queued = false;
+    const look = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; showDeviceCard(); }); } };
+    new MutationObserver(look).observe(document.body, { childList: true, subtree: true });
+    look();
+  }
+
+  // Changes this member made while signed in that have not reached the account yet, by name only. If the page closes first,
+  // the next page finishes exactly those. Anything else on the device keeps waiting for the member's own choice.
+  const UNSAVED = "ck.accounts.unsaved.v1";
+  function readUnsaved() {
+    try { const u = JSON.parse(sessionStorage.getItem(UNSAVED) || "null"); return u && session && u.user === session.id && Array.isArray(u.keys) ? u.keys : []; } catch (e) { return []; }
+  }
+  function writeUnsaved(keys) {
+    try { if (keys.length) sessionStorage.setItem(UNSAVED, JSON.stringify({ user: session.id, keys })); else sessionStorage.removeItem(UNSAVED); } catch (e) {}
+  }
+  function noteUnsaved(key) {
+    if (!session || applying || typeof key !== "string" || !STATE_PREFIX.test(key) || SKIP_KEY.test(key)) return;
+    const keys = readUnsaved(); if (!keys.includes(key)) writeUnsaved([...keys, key]);
+  }
+
   async function saveState(keepalive) {
     if (!session || applying) return;
-    await cookieJson("/api/account/state", "PUT", { state: collectState() }, keepalive);
+    const state = collectState();
+    for (const kept of [held, ownLook]) for (const [k, v] of Object.entries(kept)) { if (state[k] === v) delete state[k]; else delete kept[k]; }
+    const sending = new Map(readUnsaved().map((k) => [k, state[k]]));
+    const done = await cookieJson("/api/account/state", "PUT", { state }, keepalive);
+    if (done.ok) writeUnsaved(readUnsaved().filter((k) => !sending.has(k) || (localStorage.getItem(k) ?? undefined) !== sending.get(k)));
   }
 
   function scheduleSave(immediateKey) {
-    if (!session || applying) return;
+    if (!session || applying || !accountKnown) return;
     clearTimeout(saveTimer);
     if (immediateKey && KEEP_LOCAL_THEME.has(immediateKey)) {
       saveState(true).catch(() => {});
@@ -89,8 +167,11 @@
     const setItem = proto.setItem;
     const removeItem = proto.removeItem;
     proto.setItem = function (key, value) {
+      const was = this === localStorage ? this.getItem(key) : null;
       setItem.call(this, key, value);
-      if (this === localStorage) scheduleSave(key);
+      if (this !== localStorage) return;
+      if (was !== String(value)) { if (tracking) noteUnsaved(key); else if (!applying) early.add(String(key)); }
+      scheduleSave(key);
     };
     proto.removeItem = function (key) {
       removeItem.call(this, key);
@@ -176,14 +257,6 @@
       </div>`;
     if (!existing) document.body.appendChild(wrap);
 
-    const sync = document.createElement("div");
-    sync.id = "ck-accounts-sync";
-    sync.className = "ck-acc-sync";
-    sync.hidden = true;
-    sync.innerHTML = `<p>This device has unsaved bets or settings. Add them to your account without replacing what is already saved?</p>
-      <button type="button" class="is-primary" data-sync-yes>Add to my account</button>
-      <button type="button" class="is-ghost" data-sync-no>Keep account data</button>`;
-    document.body.appendChild(sync);
     applyExtraWhopSigninButtons(wrap);
     return wrap;
   }
@@ -260,29 +333,22 @@
 
   async function afterAuth() {
     const local = readSnap();
-    const got = await cookieJson("/api/account/state");
+    const got = await cookieJson("/api/account/state").catch(() => ({ ok: false }));
     const server = got.ok ? got.json.state || {} : {};
-    applyState(server, true);
-    const missing = missingLocalKeys(server, local);
-    if (Object.keys(missing).length) {
-      const bar = $("#ck-accounts-sync");
-      bar.hidden = false;
-      bar.querySelector("[data-sync-yes]").onclick = async () => {
-        const merged = await cookieJson("/api/account/sync", "POST", { local: missing, mergeMissing: true });
-        if (merged.ok) applyState(merged.json.state || {});
-        bar.hidden = true;
-        try { sessionStorage.removeItem(LOCAL_SNAP); } catch (e) {}
-        location.reload();
-      };
-      bar.querySelector("[data-sync-no]").onclick = () => {
-        bar.hidden = true;
-        try { sessionStorage.removeItem(LOCAL_SNAP); } catch (e) {}
-      };
-    } else {
-      try { sessionStorage.removeItem(LOCAL_SNAP); } catch (e) {}
-    }
-    hookStorage();
-    scheduleSave();
+    const changed = [...new Set([...readUnsaved(), ...[...early].filter((k) => STATE_PREFIX.test(k) && !SKIP_KEY.test(k) && localStorage.getItem(k) !== local[k])])].filter((k) => localStorage.getItem(k) !== null);
+    const unfinished = got.ok ? changed : [];
+    if (changed.length) writeUnsaved(changed); // kept by name even when the account could not be read this time
+    tracking = true;
+    if (got.ok) applyState(Object.fromEntries(Object.entries(server).filter(([k]) => !unfinished.includes(k))), true);
+    // No pop-up and no upload here. If the account could not be read, everything on the device is left alone.
+    held = got.ok ? missingLocalKeys(server, local) : { ...local };
+    for (const k of unfinished) delete held[k];
+    ownLook = Object.fromEntries(Object.entries(local).filter(([k, v]) => KEEP_LOCAL_THEME.has(k) && k in server && server[k] !== v));
+    if (got.ok && !Object.keys(held).length) { try { sessionStorage.removeItem(LOCAL_SNAP); } catch (e) {} }
+    for (const k of unfinished) delete ownLook[k];
+    accountKnown = got.ok;
+    if (unfinished.length) scheduleSave();
+    watchSettings();
   }
 
   function watchLogout() {
@@ -310,6 +376,7 @@
     gateHeaderBell(false);
     ensureUi();
     snapshotLocal();
+    hookStorage();
     watchLogout();
     const sess = await cookieJson("/api/session");
     const path = location.pathname.replace(/\/+$/, "") || "/";
