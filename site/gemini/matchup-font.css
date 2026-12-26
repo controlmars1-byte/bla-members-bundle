@@ -104,3 +104,7 @@ html:not(#ck-a):not(#ck-b) body .ladder-picker #ladder-start { font: 400 21px/1.
 /* Phone cards: the alt line sits inside the line box (owner request, 25 Dec). The alt line itself is heavy green graffiti, its hit rates thin graffiti. */
 html body .cks-root .cks-mcard .cks-prop-line .cks-queen-research { display: block; margin: 4px 0 0; padding-top: 4px; border-top: 1px solid rgba(110,216,250,.3); font: 400 .9rem/1.45 var(--ck-mu-plain) !important; letter-spacing: .03em; color: #4dffa0; -webkit-text-stroke: .5px #4dffa0; text-shadow: var(--ck-mu-edge) !important; }
 html body .cks-root .cks-mcard .cks-prop-line .cks-queen-research .cks-alt-rate { display: inline-block; margin: 0 .3em; color: #eafff4; -webkit-text-stroke: 0; }
+
+/* My Coins: apply the house lettering to captions only, never amounts or inputs. */
+#my-coins .ck-coins-label { font-family: var(--ck-mu-plain); font-weight: 400; letter-spacing: .02em; }
+#my-coins h2.ck-coins-label { font-family: var(--ck-mu); }
