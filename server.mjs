@@ -9123,8 +9123,14 @@ async function requireDashboardMember(req, res) {
 async function servePublicPage(req, res, head) {
   const u = new URL(req.url || "/", "http://x");
   const clean = (u.pathname.replace(/\/+$/, "") || "/");
-  if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
+  if (clean === "/") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard" + u.search);
+    // Reuse the existing guest Props route and its access checks, never a new public data path.
+    return redirectPublic(res, "/props" + u.search);
+  }
+  if (clean === "/landing-page" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
+    if (await signedInMember(req)) return redirectPublic(res, "/dashboard" + u.search);
+    if (clean !== "/landing-page") return redirectPublic(res, "/landing-page" + u.search);
     return serveStatic("/redblack-landing.html", req, res, head);
   }
   if (clean === "/login") {

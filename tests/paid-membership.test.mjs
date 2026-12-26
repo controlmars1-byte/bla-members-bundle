@@ -150,7 +150,7 @@ test("public offer lists the free month, Monthly and Lifetime, and checkout goes
       const want=path.endsWith("free-stats")?"/signup":/trial|free/.test(path)?"https://whop.com/checkout/plan_uuDafwEap311V/":/season|lifetime/.test(path)?"https://whop.com/checkout/plan_mf4OfqPB3FNgB/":"https://whop.com/checkout/plan_prd0NULF05CV0/";
       assert.equal(r.headers.get("location"),want,path);
     }
-    const home=await (await fetch(s.origin+"/")).text(),landing=await(await fetch(s.origin+"/signup")).text();
+    const home=await (await fetch(s.origin+"/landing-page")).text(),landing=await(await fetch(s.origin+"/signup")).text();
     assert.match(home,/href="\/signup"[^>]*data-testid="landing-main-cta"/);assert.match(home,/SEE ALL PLANS/);assert.match(home,/href="\/join"/);assert.doesNotMatch(home,/href="\/stats\/free"/);assert.equal((await fetch(s.origin+"/stats/free",{redirect:"manual"})).headers.get("location"),"/signup");
     for(const path of ["/signup","/reset-password","/public-shell.js","/foundations/accounts.js"]){
       const html=await(await fetch(s.origin+path)).text();

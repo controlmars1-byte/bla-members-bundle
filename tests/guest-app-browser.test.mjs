@@ -64,7 +64,10 @@ test('guest pages show stats and finished results only; the member app keeps eve
     await p.route('**/api/court-kings/slate*', r => r.fulfill({ json: slate }));
     const guest = async label => { const { overflow, ...rest } = await seen(p); assert.deepEqual(rest, none, `${label} at ${width}`); assert.ok(overflow <= 0, `${label} fits ${width}`); };
 
-    await p.goto(origin + '/props#/?member=court-kings'); await p.locator('[data-act="view-details"]').first().waitFor({ state: 'attached' });
+    await p.goto(origin + '/?utm_source=home-smoke'); await p.locator('[data-act="view-details"]').first().waitFor({ state: 'attached' });
+    assert.equal(new URL(p.url()).pathname, '/props');
+    assert.equal(new URL(p.url()).searchParams.get('utm_source'), 'home-smoke');
+    assert.match(new URL(p.url()).hash, /member=court-kings/);
     await p.waitForTimeout(800); await guest('props');
     assert.match((await p.locator('body').innerText()).toUpperCase(), /SAMPLE PLAYER/);
     await p.locator('[data-act="view-details"]').first().evaluate(el => el.click()); await p.waitForTimeout(300); await guest('props after a tap');
@@ -90,7 +93,9 @@ test('guest pages show stats and finished results only; the member app keeps eve
 
     const mine = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height: 900 } }); await mine.addCookies(cookies);
     const m = await mine.newPage(); await m.route('**/api/court-kings/slate*', r => r.fulfill({ json: slate }));
-    await m.goto(origin + '/dashboard#/?member=court-kings'); await m.locator('[data-act="view-details"]').first().waitFor({ state: 'attached' }); await m.waitForTimeout(1500);
+    await m.goto(origin + '/'); await m.locator('[data-act="view-details"]').first().waitFor({ state: 'attached' }); await m.waitForTimeout(1500);
+    assert.equal(new URL(m.url()).pathname, '/dashboard');
+    assert.match(new URL(m.url()).hash, /member=court-kings/);
     const app = await seen(m); for (const k of ['bell', 'profile', 'slip', 'progress']) assert.ok(app[k] > 0, `member keeps ${k} at ${width}`);
     if (width < 1000) assert.deepEqual(await m.evaluate(() => Object.fromEntries([...document.querySelectorAll('.mb-tabbar .mb-tab')].map(x => [x.dataset.mainNav, getComputedStyle(x).color]))), NAV, 'member nav');
     else assert.ok(await m.locator('.mb-side .mb-side-i').count() >= 4, 'member sidebar');

@@ -39,7 +39,8 @@ test("index and sitemap list pages", () => {
   assert.match(renderIndexPage(list, stats), /href="\/nba\/player\/1630700-dyson-daniels"/);
   const xml = renderSitemap(list, stats);
   assert.match(xml, /<loc>https:\/\/court-kingz\.com\/nba\/player\/1630700-dyson-daniels<\/loc><lastmod>2026-12-21<\/lastmod>/);
-  assert.match(xml, /<loc>https:\/\/court-kingz\.com\/<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/court-kingz\.com\/landing-page<\/loc>/);
+  assert.doesNotMatch(xml, /<loc>https:\/\/court-kingz\.com\/<\/loc>/);
 });
 
 test("names are HTML-escaped", () => {

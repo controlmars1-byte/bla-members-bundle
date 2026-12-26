@@ -1,4 +1,4 @@
-// Red and black COURT KINGZ landing page at /, with the previous home moved to /signup.
+// Red and black COURT KINGZ landing page at /landing-page, with the previous home moved to /signup.
 // Run: node --test tests/redblack-landing.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -92,7 +92,7 @@ test("the finished Gemini webp set is committed and served", async () => {
   }
 });
 
-test("guest / uses the red and black landing, main CTAs go to /signup, free CTA goes to /join", async () => {
+test("guest /landing-page uses the red and black landing, main CTAs go to /signup, free CTA goes to /join", async () => {
   const html = readFileSync(join(ROOT, "site/redblack-landing.html"), "utf8");
   assert.match(html, /ck-ui-cta-backplate-red\.webp/);
   assert.match(html, /id="ck-live-top20"/);
@@ -105,7 +105,7 @@ test("guest / uses the red and black landing, main CTAs go to /signup, free CTA 
 
   const s = await startServer();
   try {
-    const landing = await (await fetch(s.origin + "/")).text();
+    const landing = await (await fetch(s.origin + "/landing-page")).text();
     assert.match(landing, /SEE ALL PLANS/);
     assert.match(landing, /START FREE, NO CARD/);
     const signup = await (await fetch(s.origin + "/signup")).text();
