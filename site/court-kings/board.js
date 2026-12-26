@@ -1104,11 +1104,14 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   function sourceLogsOf(r) {
     return (state.slate.props || []).find(p => p.id === r.id)?.logs || r.logs;
   }
-  // Pro: the alternate price sits beside the regular one, as "regular – alternate". Same posted prices, nothing calculated.
+  // Pro: the alternate price sits beside the regular one as "regular ALT LINE alternate". Same posted prices, nothing calculated.
   function proOddsHtml(r, regular) {
     const alt = !guestVisitor() && (state.queenSignal || proAltLinesOn()) && genuineQueenAlt(r) ? formatCardDecimalOdds(r.queenAltLine) : '';
     if (!alt) return esc(regular);
-    return `<span class="cks-sr-only">Regular line price </span>${esc(regular)} / Alt <span class="cks-sr-only">Over ${esc(r.queenAltLine.line)} price </span>${altAllGreen(r, sourceLogsOf(r), state.includePace) ? `<strong class="cks-alt-hot" title="Matchup, zones and pace are all green, and the last 5 games all cleared this Alt line">${esc(alt)}</strong>` : esc(alt)}`;
+    const altPrice = altAllGreen(r, sourceLogsOf(r), state.includePace)
+      ? `<strong class="cks-alt-hot" title="Matchup, zones and pace are all green, and the last 5 games all cleared this Alt line">${esc(alt)}</strong>`
+      : `<span class="cks-alt-odds-price">${esc(alt)}</span>`;
+    return `<span class="cks-sr-only">Regular line price </span><span class="cks-regular-odds">${esc(regular)}</span><span class="cks-alt-odds"><span class="cks-alt-odds-label">ALT LINE</span><span class="cks-sr-only">Over ${esc(r.queenAltLine.line)} price </span>${altPrice}</span>`;
   }
 
   function setFilterFlag(key, nextVal) {
