@@ -37,6 +37,11 @@
   function mount() {
     const tabs = document.querySelector('[data-testid="settings-combined-tabs"]');
     if (!tabs) return;
+    if (!tabs.querySelector('[data-testid="settings-tab-profile"]')) {
+      const link = Object.assign(document.createElement("a"), { href: "/profile", className: "ckx-settings-tab", textContent: "Profile" });
+      link.dataset.testid = "settings-tab-profile"; link.setAttribute("role", "tab"); link.setAttribute("aria-selected", "false");
+      tabs.append(link);
+    }
     if (!parts) { build(); return; }
     const box = tabs.parentElement, info = tabs.querySelector('[data-testid="settings-tab-info"]');
     box.classList.add("ck-theme-settings-container");

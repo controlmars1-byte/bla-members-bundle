@@ -3443,6 +3443,10 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   box-shadow: 0 3px 0 rgba(49, 25, 115, 0.85), 0 8px 18px -8px rgba(139, 92, 246, 0.8);
 }
 
+/* Three tabs on one line; Profile is a link that looks like the other two. */
+a.ckx-settings-tab { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; text-decoration: none; }
+@media (max-width: 480px) { .ckx-settings-tab { flex: 1 1 auto; padding-inline: 8px; } }
+
 .ckx-settings-group-lbl {
   margin: 12px 0 8px;
   font-size: 0.72rem;

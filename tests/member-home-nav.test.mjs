@@ -406,7 +406,8 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
     assert.ok(scrim.x>scrim.railRight && scrim.x<scrim.vw,"scrim click must target content viewport outside the rail: "+JSON.stringify(scrim));
     assert.equal(scrim.modal,true,"native modal top layer");
     assert.equal(scrim.hit,true,"outside rail is clickable scrim at "+width+": "+JSON.stringify(scrim));
-    assert.ok(menu.links.includes("/settings")&&menu.links.includes("/profile"));
+    assert.ok(menu.links.includes("/settings")&&!menu.links.includes("/profile"),"Profile is a tab inside Settings, not a menu link");
+    assert.equal(await evalJS('document.querySelector(\'.ck-nav-drawer.is-open a[href="/settings"]\').dataset.gfx'),"nav-settings");
     if(width===390){
       await cdp.send("Input.dispatchMouseEvent",{type:"mousePressed",x:scrim.x,y:scrim.y,button:"left",clickCount:1},sessionId);
       await cdp.send("Input.dispatchMouseEvent",{type:"mouseReleased",x:scrim.x,y:scrim.y,button:"left",clickCount:1},sessionId);
