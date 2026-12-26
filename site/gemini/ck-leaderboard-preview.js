@@ -136,7 +136,7 @@
   const copyButton=(row,kind)=>{
     if(row.demo||!row.id||!document.querySelector('[data-copy-status]'))return '';
     const id=safeText(row.id),name=safeText(row.name);
-    return ` <span class="lb-actions" role="group" aria-label="Actions for ${name}"><button type="button" class="lb-act" disabled data-ck-copy="${id}" data-act="copy">Copy</button>${kind==='pro'?'':`<button type="button" class="lb-act is-swap" disabled data-ck-copy="${id}" data-act="swap">Swap</button>`}<button type="button" class="lb-act is-bell" disabled data-ck-watch="${id}" data-name="${name}" aria-pressed="false" aria-label="Notify me about ${name}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2.5a6 6 0 0 0-6 6c0 6-2.6 7.6-2.6 7.6h17.2S18 14.5 18 8.5a6 6 0 0 0-6-6zM9.8 19.2a2.3 2.3 0 0 0 4.4 0z"/></svg></button></span>`;
+    return ` <span class="lb-actions" role="group" aria-label="Actions for ${name}"><button type="button" class="lb-act" disabled data-ck-copy="${id}" data-act="copy">Copy</button>${kind==='pro'?'':`<button type="button" class="lb-act is-swap" disabled data-ck-copy="${id}" data-act="swap">Swap</button>`}<button type="button" class="lb-act is-bell" disabled data-ck-watch="${id}" data-name="${name}" aria-pressed="false" aria-label="Notify me about ${name}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 2.5a6 6 0 0 0-6 6c0 6-2.6 7.6-2.6 7.6h17.2S18 14.5 18 8.5a6 6 0 0 0-6-6zM9.8 19.2a2.3 2.3 0 0 0 4.4 0z"/></svg></button></span>`;
   };
   function rocketRowHtml(row, rank) {
     const tier = TIERS[(Number(row.level) || 1) - 1] || "Rookie";

@@ -110,6 +110,7 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.doesNotMatch(boardPanel, /data-compact-leaderboard|Top 10 preview|View Full Leaderboard/);
   assert.match(html, /data-lb-tab="rocket"/);
   assert.match(html, /data-lb-tab="pro"/);
+  assert.match(html, /class="lb-preview-tab is-on" data-lb-tab="rocket"/);
   assert.match(html, /Professional Bettors/);
   assert.match(html, /id="challenge-rocket-lb"/);
   assert.match(html, /id="challenge-pro-lb"/);
@@ -130,6 +131,14 @@ test("challenge center compact previews show the first 10 entries while Bot stay
   const bot = readFileSync(join(ROOT, "site/bot.html"), "utf8");
   const landingJs = readFileSync(join(ROOT, "site/landing.js"), "utf8");
   assert.match(preview, /rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 10, rocketLimit: 10/);
+  assert.match(preview, /class="lb-act is-bell"[\s\S]*fill="currentColor"/);
+  const arenaCss = readFileSync(join(ROOT, "site/gemini/street-arena.css"), "utf8");
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \.lb-act\{[^}]*var\(--ck-mu-plain\)/);
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \.lb-act\.is-bell svg\{[^}]*fill:#ffe48a/);
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \.lb-act\.is-bell\{[^}]*border-color:#ffd36b/);
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \[data-lb-tab="rocket"\]\{[^}]*color:#5dffb0/);
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \[data-lb-tab="pro"\]\{[^}]*color:#7cc4ff/);
+  assert.match(arenaCss, /lb-preview-tab\{[^}]*var\(--ck-mu-plain\)/);
   assert.match(preview, /rocket: "bot-rocket-lb", pro: "bot-pro-lb", limit: 5/);
   assert.match(preview, /limit: job\.limit/);
   assert.match(bot, /Top 5 preview/);
