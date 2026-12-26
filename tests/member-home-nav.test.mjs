@@ -392,6 +392,17 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
    await waitFor('document.documentElement.hasAttribute("data-ck-settings-route")');
    assert.equal(await evalJS('getComputedStyle(document.querySelector(".app-bg")).backgroundImage.includes("ck-bg-settings-court")'),true);
    await cdp.send("Target.closeTarget",{targetId});
+   const challenge=await openPage(cdp,s.origin+"/challenge-center",cookie);
+   const cEval=async expression=>(await cdp.send("Runtime.evaluate",{expression,returnByValue:true},challenge.sessionId)).result?.value;
+   for(const width of [1440,390]){
+    await setViewport(cdp,challenge.sessionId,width,900,width<768);
+    const state=await cEval('(()=>{const b=document.body,c=document.getElementById("ladder-canvas"),start=document.getElementById("ladder-start");return {art:getComputedStyle(b).backgroundImage,pointer:getComputedStyle(b,"::before").pointerEvents,canvas:document.querySelectorAll("#ladder-canvas").length,canvasWidth:c?.getBoundingClientRect().width,startVisible:!!start&&start.getBoundingClientRect().width>0,top10:!!document.querySelector("[data-lb-preview-title]")}})()');
+    assert.match(state.art,width===390?/ck-bg-settings-court-mobile-2k\.webp/:/ck-bg-settings-court-desktop-2k\.webp/);
+    assert.equal(state.pointer,"none");assert.equal(state.canvas,1);assert.ok(state.canvasWidth>0);assert.equal(state.startVisible,true);assert.equal(state.top10,true);
+    const {data}=await cdp.send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false},challenge.sessionId);writeFileSync(join(shots,"neon-challenge-"+width+".png"),Buffer.from(data,"base64"));
+   }
+   await cdp.send("Target.closeTarget",{targetId:challenge.targetId});
+
   });
  } finally {await s.stop();}
 });
