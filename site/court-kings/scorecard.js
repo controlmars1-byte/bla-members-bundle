@@ -40,6 +40,28 @@ function gradeBadgeMeta(grade, isBeginner) {
   }
 }
 
+const MIN_SIGNAL_RESULTS = 5;
+// Six boxes in place of My Progress. Nothing is guessed: a box with no finished results shows a dash.
+export function renderWeekBoxes(week) {
+  const rate = t => (t && t.hits + t.misses ? `${Math.round((100 * t.hits) / (t.hits + t.misses))}%` : '—');
+  const of = t => (t && t.hits + t.misses ? `${t.hits} of ${t.hits + t.misses} hit` : 'No results yet');
+  const best = Object.entries(week?.signals || {})
+    .filter(([, t]) => t.hits + t.misses >= MIN_SIGNAL_RESULTS)
+    .sort(([, a], [, b]) => b.hits / (b.hits + b.misses) - a.hits / (a.hits + a.misses) || b.hits - a.hits)[0];
+  const boxes = [
+    ['over70', 'Score 70 and over', rate(week?.over70), of(week?.over70)],
+    ['under70', 'Score under 70', rate(week?.under70), of(week?.under70)],
+    ['total', 'Hits and misses', week ? `<i class="cks-pos">${Number(week.all?.hits) || 0}</i> / <i class="cks-neg">${Number(week.all?.misses) || 0}</i>` : '—', 'Hits / misses'],
+    ['lines', 'Alt line vs regular', `${rate(week?.alt)} / ${rate(week?.regular)}`, 'Same Queen props'],
+    ['best', 'Best signal', best ? esc(SIGNAL_DISPLAY_NAMES[best[0]] || best[0]) : '—', best ? `${rate(best[1])} · ${of(best[1])}` : 'Needs 5 results'],
+    ['pending', 'Pending today', week ? String(Number(week.pendingToday) || 0) : '—', 'Waiting for finals'],
+  ];
+  return `<section class="cks-week" data-testid="ck-week-results" aria-label="Results, last 7 days">
+    <h3>RESULTS · LAST 7 DAYS</h3>
+    <div class="cks-week-grid">${boxes.map(([id, label, value, note]) => `<div class="cks-week-box" data-week="${id}"><span>${label}</span><b>${value}</b><small>${note}</small></div>`).join('')}</div>
+  </section>`;
+}
+
 export function renderPropScorecardHtml({
   scorecardData,
   loading = false,
@@ -49,6 +71,7 @@ export function renderPropScorecardHtml({
   selectedDate = '',
   selectedSignal = '', // '' | 'King' | 'Queen' | 'Rebound' | 'Steal' | 'Block'
   isBeginner = false,
+  week = null,
 } = {}) {
   const data = scorecardData || {
     slateDate: selectedDate || '',
@@ -178,6 +201,7 @@ export function renderPropScorecardHtml({
 
   return `
     <section class="cks-scorecard cks-neon-scorecard" data-testid="prop-scorecard-page" aria-labelledby="cks-sc-heading">
+      ${renderWeekBoxes(week)}
       <header class="cks-sc-top">
         <div class="cks-sc-top-left">
           <button type="button" class="cks-btn cks-btn-sm" data-act="close-scorecard" data-testid="ck-back-to-board">

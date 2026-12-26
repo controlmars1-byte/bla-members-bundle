@@ -189,6 +189,17 @@ test('player-card presentation is CSS-only except independently approved score a
     assert.equal(approvedBoard.split(next).length, 2, 'hoodie portraits: ' + next.slice(0, 60));
     approvedBoard = approvedBoard.replace(next, () => prior);
   }
+  // Results: six last-7-days boxes replace My Progress on Top Prop Results only (owner request, 26 Dec 2026)
+  for (const [next, prior] of [
+    ["    scorecardWeek: null,\n", ""],
+    ["        week: state.scorecardWeek,\n", ""],
+    ["    void loadWeekResults();\n", ""],
+    [approvedBoard.slice(approvedBoard.indexOf("  let weekResultsAt = 0;\n"), approvedBoard.indexOf("  async function loadScorecardData(")), ""],
+  ]) {
+    assert.ok(next.length > 10 && next.length < 520, 'week boxes change stays small');
+    assert.equal(approvedBoard.split(next).length, 2, 'week boxes: ' + next.slice(0, 60));
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // Results: Top Prop Results opens on All Results (owner request, 26 Dec 2026)
   for (const [next, prior] of [
     ["    scorecardTab: 'all', // misses must be visible under the full-slate counts\n", "    scorecardTab: 'hits',\n"],

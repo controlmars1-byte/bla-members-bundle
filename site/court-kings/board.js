@@ -704,6 +704,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     scorecardLoading: false,
     scorecardError: '',
     scorecardData: null,
+    scorecardWeek: null,
     scorecardTab: 'all', // misses must be visible under the full-slate counts
     scorecardGrade: 'all',
     scorecardDate: '',
@@ -997,7 +998,21 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       return '';
     }
   }
+  let weekResultsAt = 0;
+  async function loadWeekResults() {
+    if (Date.now() - weekResultsAt < 60000) return;
+    weekResultsAt = Date.now();
+    try {
+      const week = await apiJson('court-kings/week-results');
+      if (disposed || week?.ok !== true) return;
+      state.scorecardWeek = week;
+      render();
+    } catch {
+      weekResultsAt = 0;
+    }
+  }
   async function loadScorecardData(dateParam = state.scorecardDate) {
+    void loadWeekResults();
     const request = ++scorecardRequest;
     const dateMismatch = Boolean(
       dateParam && state.scorecardData?.slateDate && dateParam !== state.scorecardData.slateDate
@@ -3596,6 +3611,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         selectedDate: state.scorecardDate,
         selectedSignal: state.scorecardSignal,
         isBeginner,
+        week: state.scorecardWeek,
       });
       if (html !== lastScorecardHtml) {
         lastScorecardHtml = html;
