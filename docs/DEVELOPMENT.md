@@ -1,5 +1,16 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 26 Dec 2026 (Challenge Center combined ladder and Top 10 preview). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center combined ladder and Top 10 preview — 26 Dec 2026
+
+- `/challenge-center` puts the active ladder summary and the compact leaderboard in **one box** directly under the 3D court.
+- The **Swap this ladder to** dropdown is gone from that summary. Members swap from the leaderboard row **Swap** buttons.
+- The compact preview shows the **first 10** Ladder Challenge and Professional Bettors rows. The heading reads `Top 10 preview`. **View Full Leaderboard** stays.
+- **Settled progress**, **Pending**, **Active Climbers · Levels 7–10**, and **Top 10 All-Time Finishers** stay in place. Landing `/` and `/bot` keep their compact **Top 5** previews. `/leaderboard` stays the full page.
+- The Day 7 reference detail card is a collapsed **More info** dropdown. All published legs, scores, links, and disclaimers stay inside it.
+- Play Coins stay play-only. AI Tiffany's official Rocket Ladder, completed legs, past results, receipt ledger, member records, the locked rank table, and the Pro layout stay unchanged.
+
 Last updated: 25 Dec 2026 (Email-only /join with inbox verification). Keep this file current: update it in the same PR as your change.
 
 ## Email-only free sign-up on /join — 25 Dec 2026

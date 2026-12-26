@@ -40,7 +40,7 @@ test("Challenge Center shows only an exact verified Day 6 box-score HIT and a se
   const r = render(official);
   await r.window.CKChallengeLadder.refresh();
   // One card per recorded day, latest first: Day 7, then Day 6.
-  const [day7, day6] = r.days.innerHTML.split(/(?=<details )/).slice(1).map((card) => card.split("</details>")[0]);
+  const [day7, day6] = r.days.innerHTML.split(/(?=<details(?: hidden)? class="lp-card)/).slice(1);
   assert.match(day7, /data-ladder-day="7"/); assert.match(day6, /data-ladder-day="6"/);
   assert.match(day6, /data-outcome="HIT"/);
   assert.match(day6, /Over 29\.5/);
@@ -49,6 +49,9 @@ test("Challenge Center shows only an exact verified Day 6 box-score HIT and a se
   assert.match(day6, /Official box score only. No Coins settled./);
   assert.match(day6, /20261222_DETOKC_book\.pdf/);
   assert.doesNotMatch(day6, /data-outcome="PENDING"|<button|data-slip/);
+  assert.match(day7, /<details class="lp-more"/);
+  assert.match(day7, /Day 7 · Reference · 2-leg parlay — More info/);
+  assert.doesNotMatch(day7, /<details class="lp-more"[^>]*\sopen/);
   assert.match(day7, /data-outcome="REFERENCE"/);
   assert.match(day7, /Luka Dončić · Over 24\.5 \(25\+\) · Points/);
   assert.match(day7, /Austin Reaves · Over 17\.5 \(18\+\) · Points/);
