@@ -10,13 +10,12 @@
   // Paid Coins stay out of the page completely unless the server says that purchase is switched on and usable now.
   const OFFERS = [
     { key: "optIn", path: "account/coin-topup", pay: "/membership/checkout/coins-again", title: "Opt in again", text: "You've lost all your Coins. One payment lets you choose a new starting amount." },
-    { key: "add", path: "account/coin-add", pay: "/membership/checkout/coins-add", title: "Add to bankroll", text: "One payment lets you choose how many Coins to add." },
   ];
   function offerCard(o, v) {
     const card = document.createElement("form"), h = document.createElement("h3"), p = document.createElement("p");
     card.className = "mt-4 rounded-2xl border border-emerald-400/20 p-4";
     h.className = "text-sm font-black"; h.textContent = o.title;
-    p.className = "text-sm text-slate-300 mt-1"; p.textContent = (v.free ? "Add more Coins to your bank roll investing spare change." : o.text) + " Up to " + num(v.max) + " Coins have no cash value and can't be cashed out but if you treat the $50 as an experiment. Connect the bot, give it a prompt, and see whether the automation can deliver a positive P&L on a small load as promised ;).";
+    p.className = "text-sm text-slate-300 mt-1"; p.textContent = o.text + " Up to " + num(v.max) + " Coins have no cash value and can't be cashed out but if you treat the $50 as an experiment. Connect the bot, give it a prompt, and see whether the automation can deliver a positive P&L on a small load as promised ;).";
     card.append(h, p);
     if (!v.paid) {
       const a = document.createElement("a");
@@ -26,7 +25,7 @@
       return card;
     }
     const label = document.createElement("label"), input = document.createElement("input"), button = document.createElement("button");
-    label.className = "ck-field mt-3"; label.textContent = v.free ? "How many Coins?" : "Payment received. How many Coins?";
+    label.className = "ck-field mt-3"; label.textContent = "Payment received. How many Coins?";
     Object.assign(input, { type: "number", name: "coins", min: "100", max: String(v.max), step: "1", required: true, inputMode: "numeric" });
     label.append(input);
     button.type = "submit"; button.className = "ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider mt-3"; button.textContent = o.title;
@@ -34,7 +33,7 @@
     card.addEventListener("submit", async (event) => {
       event.preventDefault();
       const coins = Number(input.value);
-      if (!window.confirm(o.title + " with " + num(coins) + " Coins?" + (v.free ? "" : " This uses your payment."))) return;
+      if (!window.confirm(o.title + " with " + num(coins) + " Coins? This uses your payment.")) return;
       button.disabled = true;
       try {
         const r = await fetch("/api/" + o.path, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ coins }) });

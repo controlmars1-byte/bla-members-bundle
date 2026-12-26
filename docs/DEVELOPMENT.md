@@ -1,5 +1,17 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 26 Dec 2026 (Settings: Add to bankroll, Saved Setup, and AI Mode). Keep this file current: update it in the same PR as your change.
+
+## Settings: Add to bankroll, Saved Setup, and AI Mode — 26 Dec 2026
+
+- Settings > My Coins no longer shows the **Add to bankroll** box, its copy, the **How many Coins?** field, or the add button.
+- The starting-Coins line under **You started with** uses the existing **CK Matchup Plain** graffiti font in glowing green. The wording is unchanged.
+- The **Saved Setup — AI prompt and Play Coins** card is gone from Settings. The post-sign-in setup overlay and `POST /api/account/welcome-setup` stay in place. Saved username, prompt, Coins, and bankroll % still appear on Profile and the AI hub.
+- Settings **AI Mode** is one ON/OFF button. The heading is **AI Autopilot**. Turning it on saves `tiffany-picks` in the member notification prefs. Each new Tiffany_ai pick then lands in the notification bell with the pick title, summary, and a link so an AI can check the ping and prepare the Play Coins bet slip. Off stops those pings. The note still says Play Coins only and that Court Kingz never places a real bet.
+- Balance, In play, You started with, Change Password, and the rest of Settings stay in place.
+- Profile still has its Add Coin card. `POST /api/account/coin-add` and admin `POST /api/blt/admin/adjust` stay on the server.
+- Play Coins stay play-only. Rank table, results, receipt ledger, member records, and the Pro layout are unchanged.
+
 Last updated: 25 Dec 2026 (Email-only /join with inbox verification). Keep this file current: update it in the same PR as your change.
 
 ## Email-only free sign-up on /join — 25 Dec 2026
