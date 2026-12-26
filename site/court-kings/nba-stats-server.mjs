@@ -8,7 +8,7 @@ export const NBA_TRADITIONAL_PAGE_URL = season =>
   `https://www.nba.com/stats/players/traditional?Season=${encodeURIComponent(season)}&SeasonType=Regular+Season`;
 
 const CORE_INT_FIELDS = ['GP', 'PTS', 'REB', 'AST', 'FG3M', 'STL', 'BLK'];
-const OPTIONAL_INT_FIELDS = ['FG3A'];
+const OPTIONAL_INT_FIELDS = ['FG3A', 'FGM'];
 const ALL_TOTAL_FIELDS = ['MIN', ...CORE_INT_FIELDS, ...OPTIONAL_INT_FIELDS];
 const REQUIRED_HEADERS = ['PLAYER_ID', 'PLAYER_NAME', 'TEAM_ABBREVIATION', 'MIN', ...CORE_INT_FIELDS];
 const REQUIRED_LOG_HEADERS = ['SEASON_YEAR', 'PLAYER_ID', 'GAME_ID', 'GAME_DATE', 'WL', 'MIN', 'REB', 'AST'];
@@ -123,6 +123,9 @@ export function parseNbaTotals(data, season, last = 0) {
     for (const field of CORE_INT_FIELDS) {
       player[field] = parseTotalNumeric(row[field], field);
     }
+    // FGM is optional: older snapshots/header variants retain their existing statistics.
+    player.FGM = parseTotalNumeric(row.FGM, 'FGM');
+    if (player.FGM != null && player.FG3M != null && player.FGM < player.FG3M) player.FGM = null;
     player.FG3A = hasFg3a ? parseTotalNumeric(row[fieldNameFg3a()], 'FG3A') : null;
     player.FG3_PCT =
       hasFg3Pct && typeof row.FG3_PCT === 'number' && Number.isFinite(row.FG3_PCT) && row.FG3_PCT >= 0 && row.FG3_PCT <= 1
@@ -136,12 +139,14 @@ export function parseNbaTotals(data, season, last = 0) {
     if (
       prior &&
       ALL_TOTAL_FIELDS.some(f => {
-        if (f === 'FG3A' && !hasFg3a) return false;
+        if (f === 'FGM' || (f === 'FG3A' && !hasFg3a)) return false;
         return prior[f] !== player[f];
       })
     ) {
       throw new Error('Conflicting player totals');
     }
+    // A conflicting optional FGM must not invalidate the ten existing rankings, nor be guessed.
+    if (prior && prior.FGM !== player.FGM) prior.FGM = player.FGM = null;
     if (!prior || prior.team === 'TOT') {
       stints.set(stintKey, player);
     }

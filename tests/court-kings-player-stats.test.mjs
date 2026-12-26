@@ -182,6 +182,26 @@ test('traded players consolidate once, preserve verified current club when provi
   );
 });
 
+test('optional FGM comes from the existing Traditional payload and preserves legacy ranks, trades and missing values', () => {
+  const headers = [...HEADERS, 'FGM'];
+  const first = [7, 'Traded Guard', 'SAS', 10, 260, 120, 40, 51, 22, 60, 0.367, 7, 2];
+  const second = [7, 'Traded Guard', 'NYK', 3, 78, 30, 7, 3, 6, 18, 0.333, 4, 0];
+  const combined = [7, 'Traded Guard', '2TM', 13, 338, 150, 47, 54, 28, 78, 28 / 78, 11, 2];
+  const read = rows => parseNbaTotals(makeTotalsPayload(rows, 0, headers), SEASON)[0];
+  const legacy = parseNbaTotals(makeTotalsPayload([first]), SEASON)[0];
+  assert.equal(legacy.FGM, null);
+  const full = read([[...first, 42], [...second, 10], [...second, 10], [...combined, 52]]);
+  assert.equal(full.FGM, 52, 'official combined total is not doubled');
+  assert.equal(read([[...first, 42], [...second, 10], [...second, 10]]).FGM, 52, 'sum distinct stints only');
+  assert.equal(read([[...first, 42], [...second, null]]).FGM, null, 'missing stint prevents partial total');
+  const conflict = read([[...first, 42], [...first, 43]]);
+  assert.equal(conflict.FGM, null, 'conflicting optional field is discarded');
+  assert.equal(conflict.PTS, legacy.PTS, 'existing points remain available');
+  for (const invalid of [null, -1, 3.5, '42', 21]) assert.equal(read([[...first, invalid]]).FGM, null);
+  assert.deepEqual(computeSeasonLeaders([full], 'PRA').map(p => p.total), [251]);
+  assert.deepEqual(LEADERBOARD_MARKETS.map(m => m.code), Object.keys(FORMULAS), 'no shared leaderboard/filter changes');
+});
+
 test('missing statistics never become zeros, partial combos, or false minutes signals', () => {
   const missing = parseNbaTotals(
     makeTotalsPayload([[8, 'Partial Box', 'NYK', 10, null, 100, null, 40, 10, null, null, 0, 0]]),
