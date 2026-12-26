@@ -84,10 +84,13 @@ export function createBdlQuarterMinutes(key,{request=fetch,now=()=>Date.now(),wa
   return slot;
  }
  // Late answers are kept for the next refresh rather than holding the results page up.
- return async function quarterMinutes(eventIds){
+ async function quarterMinutes(eventIds){
   const ids=token?[...new Set(eventIds)].filter(x=>/^\d{7,12}$/.test(x)).slice(0,20):[];
   const slots=ids.map(id=>[id,read(id)]),busy=slots.map(([,s])=>s.task).filter(Boolean);
   if(busy.length){let t;await Promise.race([Promise.all(busy),new Promise(r=>{t=setTimeout(r,waitMs);})]);clearTimeout(t);}
   return new Map(slots.filter(([,s])=>s.value).map(([id,s])=>[id,s.value]));
- };
+ }
+ // Guest reads cannot queue a provider request or await in-flight work.
+ quarterMinutes.cached = eventIds => new Map(eventIds.filter(id=>cache.get(id)?.value).map(id=>[id,cache.get(id).value]));
+ return quarterMinutes;
 }
