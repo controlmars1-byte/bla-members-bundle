@@ -5,7 +5,7 @@
 
 import { beginnerMarketLabel } from '../foundations/experience-mode.js';
 import { summarizeScorecard } from './top-group.mjs';
-import { analyzeStamps, renderAdjustedPanel, renderStampArt, renderStampNotes } from './scorecard-stamps.mjs?v=blowout-miss-only-1';
+import { analyzeStamps, renderAdjustedPanel, renderStampArt, renderStampNotes } from './scorecard-stamps.mjs?v=2';
 
 const esc = val =>
   String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -370,15 +370,11 @@ export function renderPropScorecardHtml({
           <p class="cks-sc-markets-head"><strong><span data-gfx-label="overs-by-market">Overs by market</span> · ${activeSignal ? esc(activeSignalLabel) : 'full slate'}</strong></p>
           <p>Tap a market to see its players.</p>
           <div class="cks-sc-market-list">
-            ${markets.map(m => {
-              const rows = visibleRows.map((row, idx) => ({ row, idx })).filter(x => (x.row.marketLabel || x.row.market || 'Other') === m.label);
-              // Header counts follow the cards actually listed, so the Hits tab cannot show HIT cards under a miss tally.
-              return { ...m, rows, listed: summarizeScorecard(rows.map(x => x.row)) };
-            }).filter(m => m.rows.length).map(m => `<details class="cks-sc-market" data-market="${esc(m.label)}" data-testid="ck-scorecard-market" ${openMarkets.has(m.label) ? 'open' : ''}>
+            ${markets.map(m => ({ ...m, rows: visibleRows.map((row, idx) => ({ row, idx })).filter(x => (x.row.marketLabel || x.row.market || 'Other') === m.label) })).filter(m => m.rows.length).map(m => `<details class="cks-sc-market" data-market="${esc(m.label)}" data-testid="ck-scorecard-market" ${openMarkets.has(m.label) ? 'open' : ''}>
               <summary>
                 <span><small>${esc(m.label)}</small>
-                <strong>${m.listed.hits} / ${m.listed.decided} decided · ${m.listed.hitRatePct == null ? '—' : m.listed.hitRatePct.toFixed(1) + '%'}</strong>
-                <small>${m.listed.misses} missed · ${m.listed.pending} pending</small></span>
+                <strong>${m.hits} / ${m.decided} decided · ${m.hitRatePct == null ? '—' : m.hitRatePct.toFixed(1) + '%'}</strong>
+                <small>${m.misses} missed · ${m.pending} pending</small></span>
                 <b class="cks-sc-market-more" aria-hidden="true">${m.rows.length} ▾</b>
               </summary>
               <div class="cks-sc-list">${m.rows.map(({ row, idx }) => renderRow(row, idx)).join('')}</div>

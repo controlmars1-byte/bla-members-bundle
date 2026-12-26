@@ -32,7 +32,7 @@ const store = { slateDate: '2026-12-01', entries: [entry(11, 'Hit Man'), entry(1
 const ghost = { gameId: '401000001', playerId: '12', q1ToQ3Seconds: 1680, q4Seconds: 0, source: 'balldontlie_box_quarter' };
 const quarters = new Map([['401000001', new Map([['12', ghost]])]]);
 
-test('20+ stamps misses only; a HIT in a blowout is never stamped; 19 stamps nothing; the full record never moves', async () => {
+test('20+ stamps hits and misses alike; 19 stamps nothing; the full record never moves', async () => {
   for (const [sb, stamped] of [[[100, 120], true], [[120, 100], true], [[100, 119], false]]) {
     const { map } = await finals({ sb });
     const before = gradeScorecardSnapshot(store, map);
@@ -41,9 +41,8 @@ test('20+ stamps misses only; a HIT in a blowout is never stamped; 19 stamps not
     assert.deepEqual(after.allResults.map(r => [r.grade, r.finalStat, r.line, r.originalScore]), before.allResults.map(r => [r.grade, r.finalStat, r.line, r.originalScore]));
     const a = analyzeStamps(after.allResults);
     const flag = g => a.flags(after.allResults.find(r => r.grade === g)).blowout;
-    assert.equal(flag('hit'), null, 'a HIT never shows the Blowout stamp');
-    assert.equal(flag('miss'), stamped ? 20 : null, 'a MISS in a blowout is stamped');
-    assert.equal(flag('push'), null, 'a push is not a miss, so it is not stamped');
+    assert.equal(flag('hit'), stamped ? 20 : null);
+    assert.equal(flag('miss'), flag('hit'), 'a miss is treated exactly like a hit');
     assert.equal(flag('void'), null, 'a player who did not play is not stamped');
     assert.deepEqual([a.raw.hits, a.raw.misses, a.raw.hitRatePct], [1, 1, 50]);
     assert.deepEqual([a.excluded.hits, a.excluded.misses, a.analyticNonBlowout.decided], stamped ? [1, 1, 0] : [0, 0, 2]);
@@ -78,10 +77,7 @@ test('page: both stamps can share a card, text stays, counts and method are stat
     assert.match(card, /cks-stamps is-both/);
     assert.match(card, /stamp-blowout\.webp[\s\S]*stamp-q4-ghosted\.webp/);
     for (const text of ['Miss Man', 'Over 15', 'Final: 9', 'MISS', 'won by 21', '0:00 in the 4th quarter']) assert.ok(card.includes(text), text);
-    assert.equal(html.split('data-stamp="blowout"').length - 1, 1, 'only the miss, not the hit, push or void');
-    const hitCard = html.split('<article').find(x => x.includes('Hit Man'));
-    assert.doesNotMatch(hitCard, /stamp-blowout\.webp|ck-stamp-blowout/, 'HIT in a blowout has no Blowout stamp');
-    assert.match(card, /ck-stamp-blowout/);
+    assert.equal(html.split('data-stamp="blowout"').length - 1, 3, 'hit, miss and push, not the void');
     assert.match(html, /data-testid="ck-scorecard-hitrate"[^>]*>50\.0%/, 'the main hit rate is still the raw one');
     assert.match(html, /ck-adj-raw">50\.0%[\s\S]*ck-adj-rate">—[\s\S]*ck-adj-excluded">2<\/dd><dd>1 hit, 1 miss/);
     assert.match(html, /20 points or more \(1 game here\)[\s\S]*Stamped: 1\. Not known: 2\./);

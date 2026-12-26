@@ -39,10 +39,8 @@ export function analyzeStamps(rows) {
     q4Unknown: decidedRows.filter(a => a.ghostedAnalytics.analyticsClass === 'unknown_unclassified').length,
     flags(row) {
       const hit = byRow.get(row?.snapshotKey);
-      // Blowout is a miss-only card stamp. A HIT never shows it, even in a 20+ point game.
-      const missBlowout = row?.grade === 'miss' && hit?.blowoutAnalytics.isBlowout;
       return {
-        blowout: missBlowout ? hit.blowoutAnalytics.finalMargin : null,
+        blowout: hit?.blowoutAnalytics.isBlowout ? hit.blowoutAnalytics.finalMargin : null,
         ghosted: hit?.ghostedAnalytics.isGhosted === true,
       };
     },
