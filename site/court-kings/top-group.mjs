@@ -451,6 +451,9 @@ export function freezePregameQualifyingProps({
     const meta = ckMarketMeta(row.market);
     const frozenRecord = {
       snapshotKey: snapKey,
+      // Only trusted public-slate sources can be published to the guest results view.
+      // Unknown historic entries stay unmarked; the pre-tip-only freeze guard above prevents backfill.
+      publicSettledEligible: ["Today's Props", 'DraftKings Live Slate', 'BALLDONTLIE'].includes(row.source) || /^Live Slate · [A-Za-z0-9 _-]+$/.test(row.source || ''),
       id: row.id || snapKey,
       frozenAt: priorEntry?.frozenAt || new Date(nowMs).toISOString(),
       player: row.player,
