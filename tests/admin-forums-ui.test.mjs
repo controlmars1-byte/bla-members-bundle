@@ -22,6 +22,7 @@ test('Hub shows member Live Chat alone and the existing Forums only to verified 
    const signup=await fetch(origin+'/api/auth/signup',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({email,displayName:admin?'Hub Admin':'Hub Member',password:'correct-horse'})});
    assert.equal(signup.status,201,await signup.clone().text());
    const cookie=signup.headers.getSetCookie().map(s=>s.split(';')[0]).join('; ');
+   const setup=await fetch(origin+'/api/account/welcome-setup',{method:'POST',headers:{origin,cookie,'content-type':'application/json'},body:JSON.stringify({username:admin?'ForumAdmin':'ForumMember',coins:500,pct:2,aiPrompt:'Synthetic admin forum access test.'})});assert.equal(setup.status,200);
    assert.equal((await(await fetch(origin+'/api/profile',{headers:{cookie}})).json()).admin,admin);
    assert.equal((await(await fetch(origin+'/api/notifications',{headers:{cookie}})).json()).forumAdmin,admin);
    const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:900}});
@@ -44,6 +45,10 @@ test('Hub shows member Live Chat alone and the existing Forums only to verified 
      assert.equal(requests.length,0,'ordinary member UI cannot request Forum');
    }
    assert.ok(await hub.getByRole('button',{name:'Live +EV chat',exact:true}).isVisible());
+   await page.goto(origin+'/dashboard#/?member=settings');await page.getByTestId('settings-tab-tools').click();
+   assert.equal(await page.getByTestId('admin-forum-nav').count(),admin?1:0);
+   assert.equal(await page.getByTestId('lolnba-nav').count(),admin?1:0);
+   if(admin)assert.equal(await page.getByTestId('admin-forum-nav').getAttribute('href'),'/hub#/?member=forums');
    await context.close();
  }
  const guest=await browser.newContext({serviceWorkers:'block'});const page=await guest.newPage();await page.goto(origin+'/hub#/?member=forums');

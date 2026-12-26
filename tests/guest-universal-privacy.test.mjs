@@ -21,8 +21,10 @@ test('mixed frozen/pre-tip/pending/ambiguous statuses fail closed; only settled 
 test('cached guest settled record is re-allowlisted, never returned as arbitrary persisted object',async()=>{
  const live=guestSettledScorecard({slateDate:'2026-12-25',allResults:[settled]});
  const projection={...live,private:marker,pendingPicks:[marker],allResults:[{...live.allResults[0],private:marker},{...live.allResults[0],snapshotKey:'public-result-2',player:marker,status:'FROZEN_PRETIP'}]};
- const out=await readPublishedGuestScorecard({get:async()=>({schema:1,projection})},live);assert.equal(out.allResults.length,1);assert.equal(out.summary.pending,0);assert.ok(!JSON.stringify(out).includes(marker));
+ const out=await readPublishedGuestScorecard({get:async()=>({schema:2,completion:{complete:true,slateDate:live.slateDate,source:'espn_scoreboard_and_boxscore',scheduledGames:1,terminalGames:1,checkedAt:'2026-12-26T06:00:00Z'},projection})},live);assert.equal(out.allResults.length,1);assert.equal(out.summary.pending,0);assert.ok(!JSON.stringify(out).includes(marker));
 });
 test('guest source route guard and service worker refuse private code/API cache paths',()=>{
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8'),sw=readFileSync(new URL('../site/sw.js',import.meta.url),'utf8');assert.match(server,/privateSource && !\(await signedInMember\(req\)\)/);assert.match(server,/privateSource \|\| noIndexShell[^\n]*\? "private, no-store"/);assert.match(sw,/\.netlify\/functions\/api/);assert.match(sw,/!response.redirected/);assert.match(server,/guestNoIndex \? \{"x-robots-tag":"noindex, follow"\}/);assert.match(sw,/private\|no-store/);
 });
+
+test('public app dependency graph never eagerly imports member slip engine',()=>{const shell=readFileSync(new URL('../site/foundations/experience-shell.js',import.meta.url),'utf8');assert.doesNotMatch(shell,/^import .*slip-drawer/m);assert.match(shell,/if\(path==='\/props'\)return/);assert.match(shell,/import\('\.\.\/court-kings\/slip-drawer\.js'\)/);});

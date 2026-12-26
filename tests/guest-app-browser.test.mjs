@@ -15,6 +15,7 @@ import { guestSettledScorecard } from '../site/court-kings/guest-settled-view.mj
 const { chromium } = await import('playwright').catch(() => ({ chromium: null }));
 const ROOT = fileURLToPath(new URL('../', import.meta.url)), read = f => readFileSync(join(ROOT, f), 'utf8');
 const DATE = '2026-12-25';
+const INCOMPLETE = '2026-12-26';
 const NAV = { 'court-kings': 'rgb(245, 196, 81)', challenges: 'rgb(39, 218, 142)', leaderboard: 'rgb(34, 211, 238)', settings: 'rgb(255, 92, 200)' };
 
 function fixtures() {
@@ -26,7 +27,7 @@ function fixtures() {
   const zones = Object.fromEntries(['rim', 'paint', 'mid', 'leftCorner', 'rightCorner', 'atb3'].map(z => [z, { fga: 20, fgm: 10, oppFgPct: 50, oppRank: 25 }]));
   const prop = { id: 'a', player: 'Sample Player', playerKey: 'sample player', team: 'DEN', opp: 'LAL', position: 'PG', verifiedPosition: 'PG', game: 'DEN @ LAL', gameKey: 'DEN-LAL', away: 'DEN', home: 'LAL', tipISO, market: 'pts', side: 'over', line: 15.5, decimalOdds: 1.9, americanOdds: '-111', bookmaker: 'Sample',
     source: 'DraftKings Live Slate', score: 72, rawScore: 72, zones, dvpRank: 25, hits: 7, misses: 3, sampleSize: 10, l10Pct: 70, logs: Array.from({ length: 10 }, (_, i) => ({ date: `2026-12-${20 - i}`, opp: 'LAL', stat: 12 + i, min: 34 })) };
-  return { kv: { 'members/index': [], 'court-kings/scorecard/v1/index': { dates: [DATE] }, ['court-kings/public-settled-v1:' + DATE]: { schema: 1, projection } },
+  return { kv: { 'members/index': [], 'court-kings/scorecard/v1/index': { dates: [DATE, INCOMPLETE] }, ['court-kings/public-settled-v1:' + DATE]: { schema: 2, completion: { complete:true, slateDate:DATE, source:'espn_scoreboard_and_boxscore', scheduledGames:2, terminalGames:2, checkedAt:'2026-12-26T06:00:00Z' }, projection }, ['court-kings/public-settled-v1:' + INCOMPLETE]: { schema:1, projection:{...projection,slateDate:INCOMPLETE} } },
     slate: { props: [prop], games: [{ gameKey: 'DEN-LAL', label: 'DEN @ LAL', away: 'DEN', home: 'LAL', tipISO, state: 'pre' }], counts: { totalProps: 1 }, public: true } };
 }
 
@@ -43,6 +44,13 @@ test('guest pages show stats and finished results only; the member app keeps eve
   const signup = await fetch(origin + '/api/auth/signup', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ email: 'm@example.com', displayName: 'Member', password: 'correct-horse' }) });
   assert.equal(signup.status, 201);
   const cookies = signup.headers.getSetCookie().map(c => { const [name, ...v] = c.split(';')[0].split('='); return { name, value: v.join('='), url: origin }; });
+  // Complete the ordinary one-time setup for this disposable test identity before
+  // checking the signed-in board. Never hide or bypass the real welcome overlay.
+  const cookieHeader=signup.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');
+  const setup=await fetch(origin+'/api/account/welcome-setup',{method:'POST',headers:{origin,cookie:cookieHeader,'content-type':'application/json'},body:JSON.stringify({username:'GuestQA',coins:500,pct:2,aiPrompt:'Synthetic guest access regression test prompt only.'})});
+  assert.equal(setup.status,200,await setup.clone().text());
+  const setupStatus=await fetch(origin+'/api/account/welcome-setup',{headers:{cookie:cookieHeader}});
+  assert.equal((await setupStatus.json()).done,true);
   const browser = await chromium.launch(); t.after(() => browser.close().catch(() => {}));
 
   // The member app itself still needs sign-in, and Bot stays members-only.
@@ -66,7 +74,7 @@ test('guest pages show stats and finished results only; the member app keeps eve
     await p.route('**/api/court-kings/player-stats*',r=>r.fulfill({json:{guest:true,season:'2026-27',status:'fresh',players:Array.from({length:50},(_,i)=>({id:i+1,name:'Public Scorer '+(i+1),team:'DEN',GP:25,PTS:1000-i*10}))}}));
     const guest = async label => { const { overflow, ...rest } = await seen(p); assert.deepEqual(rest, none, `${label} at ${width}`); assert.ok(overflow <= 0, `${label} fits ${width}`); };
 
-    await p.goto(origin + '/props#/?member=court-kings'); await p.locator('[data-testid="ck-guest-scorer-row"]').first().waitFor();
+    await p.goto(origin + '/props#/?member=court-kings'); await p.locator('[data-testid="ck-guest-scorer-row"]').first().waitFor().catch(async e=>{console.error('Guest Top50 boot diagnostic',JSON.stringify({url:p.url(),errors,requests:guestRequests,headings:await p.locator('h1,h2,[role=alert],[role=status]').allTextContents()}));throw e;});
     await p.waitForTimeout(800); await guest('props');
     assert.equal(await p.locator('[data-testid="ck-guest-scorer-row"]').count(),50);
     assert.match(await p.locator('[data-testid="ck-guest-scorer-row"]').first().innerText(),/Public Scorer 1/);
@@ -80,19 +88,20 @@ test('guest pages show stats and finished results only; the member app keeps eve
     await p.keyboard.press('Enter');await prompt.waitFor();await prompt.getByRole('button',{name:'Close'}).click();
     assert.equal(await locked.evaluate(el=>document.activeElement===el),true);
     assert.equal(guestRequests.includes('/api/court-kings/slate'),false,'public props never requests the pregame slate');
+    assert.equal(guestRequests.some(path=>/\/(?:board\.js|slip-drawer\.js|fable-alt-ui\.mjs|scoring\.mjs|top-group\.mjs)$/.test(path)),false,'public module graph never requests member formula or slip code');
     await guest('props after a tap');
     if (width < 1000) assert.deepEqual(await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.mb-tabbar .mb-tab')].map(x => [x.dataset.mainNav, getComputedStyle(x).color]))), NAV, 'guest nav');
 
     await p.getByTestId('ck-open-scorecard-btn').click();
     assert.match(await p.evaluate(()=>location.hash),/view=scorecard/);
-    const date = p.locator('[data-act="scorecard-date"]'); await date.waitFor(); if (await date.inputValue() !== DATE) await date.selectOption(DATE);
+    const date = p.locator('[data-act="scorecard-date"]'); await date.waitFor(); assert.equal(await date.inputValue(), DATE); assert.deepEqual(await date.locator('option').evaluateAll(options=>options.map(o=>o.value)), [DATE]);
     await p.locator('[data-testid="ck-scorecard-row"]').first().waitFor({ state: 'attached' });
     await p.locator('.cks-sc-market').evaluateAll(all => all.forEach(d => { d.open = true; }));
     assert.deepEqual(await p.locator('[data-testid="ck-scorecard-row"]').evaluateAll(all => all.map(x => [x.dataset.grade, [...x.querySelectorAll('[data-stamp]')].map(i => i.dataset.stamp).join()])), [['hit', 'hit'], ['miss', 'blowout']]);
     await guest('results');
     assert.equal(await p.locator('[data-testid="ck-scorecard-row"]').count(),2);
     assert.equal(await p.locator('.cks-neon-signal-btn, [data-act="toggle-filter"], [data-testid="ck-week-results"]').count(),0);
-    await p.getByTestId('ck-top-leaders-btn').click();await p.getByTestId('ck-guest-top50').waitFor();
+    await p.getByTestId('ck-top-leaders-btn').click(); await p.getByTestId('ck-guest-top50').waitFor(); assert.equal(await p.locator('[data-testid="ck-guest-scorer-row"]').count(),50); assert.match(await p.locator('[data-testid="ck-guest-scorer-row"]').first().innerText(),/Public Scorer 1/);
     // Back to settled results via the direct route as well.
     await p.goto(origin + '/props#/?member=court-kings&view=scorecard');await p.getByTestId('prop-scorecard-page').waitFor();
 

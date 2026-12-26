@@ -5435,13 +5435,13 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     return json2(200, guestTopScorers(await getPlayerStats(kv2)));
   }
   if (route === "court-kings/scorecard") {
-    const [{ getGradedScorecardFromKv }, { guestSettledScorecard, readPublishedGuestScorecard }] = await Promise.all([
+    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard }] = await Promise.all([
       import("./site/court-kings/scorecard-server.mjs"),
       import("./site/court-kings/guest-settled-view.mjs"),
     ]);
-    // Do not pass a live slate: a guest must not freeze pregame records.
-    const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate: str(url.searchParams.get("date"), 16), nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes });
-    return json2(200, await readPublishedGuestScorecard(kv2, guestSettledScorecard(graded)));
+    // Guest date input never selects unfinished rows or invokes pregame/provider writes.
+    const dates=await listGuestScorecardDates(kv2,now);
+    return json2(200,await newestCompletedGuestScorecard(kv2,dates,requestedDate=>getGradedScorecardFromKv({kv:kv2,requestedDate,nowMs:now,cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes})));
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
@@ -5818,7 +5818,7 @@ async function handle(req, deps) {
     const readable = m === "GET" && ["home", "forum", "forum/thread", "live-chat", "notifications", "profile"].includes(route);
     const own = route === "notifications/prefs" && m === "PUT" || route === "notifications/seen" && m === "POST";
     if (!readable && !own) return deny(403, "Free accounts are read-only. Join COURT KINGZ to post, reply, like, enter competitions and see the props.");
-    if (route === "home") return json2(200, { role: "community", community: true, user: { id: user.id, email: user.email }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
+    if (route === "home") return json2(200, { role: "community", community: true, user: { id: user.id, email: user.email }, boxes: [], prefs: {}, content: { announcement: "", greeting: "" }, aiHidden: [] });
   }
   if (route === "tv/personal-tracker/progress") {
     if (m !== "GET") return deny(405, "GET only");
@@ -9302,7 +9302,7 @@ async function serveStatic(pathname, req, res, head) {
   }
   const noIndexShell = /^(?:challenge-center|leaderboard)\.html$/i.test(p.replace(/^\/+/, ""));
   const guestNoIndex = noIndexShell && !(await signedInMember(req));
-  const privateSource = /^(?:court-kings\/(?:board\.js|scoring\.mjs|queen-signal\.mjs|top-group\.mjs|scorecard-signals\.mjs|player-stats\.mjs|fable-alt-ui\.mjs)|ladder-official\.mjs|ladder-auto-settle\.mjs)$/i.test(p.replace(/^\/+/, ""));
+  const privateSource = /^(?:court-kings\/(?:board\.js|scoring\.mjs|queen-signal\.mjs|top-group\.mjs|scorecard-signals\.mjs|player-stats\.mjs|fable-alt-ui\.mjs|slip-drawer\.js)|ladder-official\.mjs|ladder-auto-settle\.mjs)$/i.test(p.replace(/^\/+/, ""));
   if (privateSource && !(await signedInMember(req))) {
     res.writeHead(404, { "content-type": "text/plain", "cache-control": "no-store", ...SEC });
     return res.end(head ? undefined : "not found");

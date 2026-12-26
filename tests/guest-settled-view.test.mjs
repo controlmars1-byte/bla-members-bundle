@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guestSettledScorecard, publishGuestScorecard, readPublishedGuestScorecard } from '../site/court-kings/guest-settled-view.mjs';
+import { guestSettledScorecard, publishGuestScorecard, readPublishedGuestScorecard, newestCompletedGuestScorecard } from '../site/court-kings/guest-settled-view.mjs';
 const hit={publicSettledEligible:true,grade:'hit',player:'Public example',line:17.5,finalStat:18,secret:'no'};
 const miss={publicSettledEligible:true,grade:'miss',player:'Public example 2',line:19.5,finalStat:17};
 const pending={publicSettledEligible:true,grade:'pending',player:'must not disclose'};
@@ -21,9 +21,10 @@ test('guest scorecard projects only settled hit/miss, never pending or private f
 test('completed public projection survives a cold read; guest read never writes and incomplete results cannot publish',async()=>{
  const map=new Map();let writes=0;
  const kv={get:async k=>map.get(k),set:async(k,v)=>{writes++;map.set(k,v)}};
- const partial={slateDate:'2026-12-01',allResults:[hit,pending]};
+ const proof=date=>({complete:true,slateDate:date,source:'espn_scoreboard_and_boxscore',scheduledGames:2,terminalGames:2,checkedAt:'2026-12-02T06:00:00Z'});
+ const partial={slateDate:'2026-12-01',allResults:[hit,pending],slateCompletion:proof('2026-12-01')};
  await publishGuestScorecard(kv,partial);assert.equal(writes,0);
- await publishGuestScorecard(kv,{slateDate:partial.slateDate,allResults:[hit,miss,{grade:'hit',player:'unproven historical row'}]});
+ await publishGuestScorecard(kv,{slateDate:partial.slateDate,slateCompletion:proof(partial.slateDate),allResults:[hit,miss,{grade:'hit',player:'unproven historical row'}]});
  assert.equal(writes,1);
  const cold=guestSettledScorecard({slateDate:partial.slateDate,allResults:[]});
  const result=await readPublishedGuestScorecard(kv,cold);
@@ -57,3 +58,19 @@ test('guest board includes settled aggregates but no account IDs or active run f
  assert.ok(!JSON.stringify(b).includes('ck:private'));
 });
 
+
+test('latest fully completed slate only; partial current, missing proof and old schema fail closed',async()=>{
+ const past='2026-12-25',today='2026-12-26',complete=date=>({complete:true,slateDate:date,source:'espn_scoreboard_and_boxscore',scheduledGames:2,terminalGames:2,checkedAt:'2026-12-27T06:00:00Z'});
+ const map=new Map(),kv={get:async k=>map.get(k),set:async(k,v)=>map.set(k,v)};
+ await publishGuestScorecard(kv,{slateDate:past,allResults:[hit,miss],slateCompletion:complete(past)});
+ let row={slateDate:today,allResults:[{...hit,player:'UNFINISHED_SLATE'},pending],slateCompletion:null};
+ const read=()=>Promise.resolve(row);
+ let out=await newestCompletedGuestScorecard(kv,[today,past],read);assert.equal(out.slateDate,past);assert.deepEqual(out.availableDates,[past]);assert.doesNotMatch(JSON.stringify(out),/UNFINISHED_SLATE/);
+ await publishGuestScorecard(kv,row);assert.equal(await readPublishedGuestScorecard(kv,row),null);
+ map.set('court-kings/public-settled-v1:'+today,{schema:1,projection:guestSettledScorecard(row)});
+ assert.equal(await readPublishedGuestScorecard(kv,row),null,'old cache is not slate-wide proof');
+ row={...row,allResults:[{...hit,player:'COMPLETED_SLATE'},{...pending,publicSettledEligible:false}],slateCompletion:complete(today)};
+ out=await newestCompletedGuestScorecard(kv,[today,past],read);assert.equal(out.slateDate,today);assert.equal(out.allResults.length,1);assert.match(JSON.stringify(out),/COMPLETED_SLATE/);assert.doesNotMatch(JSON.stringify(out),/must not disclose/);
+ row={slateDate:today,allResults:[],slateCompletion:complete(today)};out=await newestCompletedGuestScorecard(kv,[today,past],read);assert.equal(out.slateDate,today);assert.deepEqual(out.allResults,[]);assert.equal(out.unavailable,undefined);
+ out=await newestCompletedGuestScorecard({get:async()=>null},[today],async()=>({slateDate:today,allResults:[hit]}));assert.equal(out.unavailable,true);assert.equal(out.slateDate,null);assert.deepEqual(out.availableDates,[]);
+});
