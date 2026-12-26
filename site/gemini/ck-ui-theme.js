@@ -17,13 +17,15 @@
   let saved;
   try { saved = localStorage.getItem(key); } catch (_) {}
   applyTheme(saved, false);
-  function bind() {
-    document.querySelectorAll('[data-ck-ui-choice]').forEach(button => {
-      button.addEventListener('click', () => applyTheme(button.dataset.ckUiChoice));
-    });
+  // Actual dashboard settings cards mount asynchronously; delegated clicks preserve their wiring.
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('[data-ck-ui-choice]');
+    if (button) applyTheme(button.dataset.ckUiChoice);
+  });
+  function refreshChoices() {
     applyTheme(document.documentElement.getAttribute('data-ck-ui-theme'), false);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, {once:true});
-  else bind();
+  document.addEventListener('DOMContentLoaded', refreshChoices, {once:true});
+  document.addEventListener('ck:settings-mounted', refreshChoices);
   window.addEventListener('storage', event => { if(event.key===key)applyTheme(event.newValue, false); });
 })();
