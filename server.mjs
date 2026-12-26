@@ -5402,16 +5402,13 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     return json2(200, await getPlayerStats(kv2));
   }
   if (route === "court-kings/scorecard") {
-    const svc = await getCkSlateService();
-    const [{ getPlayerStats }, { getGradedScorecardFromKv }] = await Promise.all([
-      import("./site/court-kings/nba-stats-server.mjs"),
+    const [{ getGradedScorecardFromKv }, { guestSettledScorecard }] = await Promise.all([
       import("./site/court-kings/scorecard-server.mjs"),
+      import("./site/court-kings/guest-settled-view.mjs"),
     ]);
-    const [slate, statsData] = await Promise.all([
-      svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }).catch(() => null),
-      getPlayerStats(kv2).catch(() => null),
-    ]);
-    return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate: str(url.searchParams.get("date"), 16), slate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes }));
+    // Do not pass a live slate: a guest must not freeze pregame records.
+    const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate: str(url.searchParams.get("date"), 16), nowMs: now });
+    return json2(200, guestSettledScorecard(graded));
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
