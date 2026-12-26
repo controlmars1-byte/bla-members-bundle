@@ -6,7 +6,7 @@ const second = "2026-12-11T00:01:00.000Z";
 const third = "2026-12-11T00:02:00.000Z";
 
 test("all member categories are separate, default off and never replay content on opt-in", () => {
-  assert.deepEqual(Object.keys(memberTopics), ["ai-watching","today-bets","rocket-challenge"]);
+  assert.deepEqual(Object.keys(memberTopics), ["ai-watching","today-bets","rocket-challenge","tiffany-picks"]);
   const snapshots = {"ai-watching":["a"],"today-bets":["b"],"rocket-challenge":["c"]};
   assert.deepEqual(refreshMemberAlerts({}, {}, snapshots, first), {next:{},items:[],fresh:[]});
   const initial = refreshMemberAlerts({}, {"ai-watching":first}, snapshots, first);

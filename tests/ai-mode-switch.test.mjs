@@ -25,10 +25,19 @@ test("autopilot stays off when the read-only Both format is chosen", () => {
   assert.equal(mode.setMode(s, "autopilot"), "manual");
 });
 
-test("Settings and Profile both carry the switch", async () => {
+test("Settings and Profile both carry the switch, and Settings uses one AI Mode button", async () => {
   for (const f of ["settings.html", "profile.html"]) {
     const html = await readFile(new URL("../site/" + f, import.meta.url), "utf8");
     assert.match(html, /data-ck-ai-mode/);
     assert.match(html, /\/gemini\/ck-ai-mode\.js/);
   }
+  const settings = await readFile(new URL("../site/settings.html", import.meta.url), "utf8");
+  const js = await readFile(new URL("../site/gemini/ck-ai-mode.js", import.meta.url), "utf8");
+  assert.match(settings, /AI Autopilot/);
+  assert.doesNotMatch(settings, /Manual Research or AI Autopilot/);
+  assert.match(js, /ai-mode-toggle/);
+  assert.match(js, /tiffany-picks/);
+  assert.match(js, /check the notification and prepare the bet slip/);
+  assert.match(js, /never places a real bet/);
+  assert.doesNotMatch(js, /ai-mode-manual|Manual Research/);
 });

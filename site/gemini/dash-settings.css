@@ -4,6 +4,11 @@
 .ck-set-embed :is(h1, h2, h3, p, ul) { margin: 0; } .ck-set-embed :is(h1, h2) { margin-top: 4px; font-size: 21px; font-weight: 900; line-height: 1.25; color: #fff; }
 .ck-set-embed section > p:first-child { font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #6ee7b7; }
 .ck-set-embed p { font-size: 14px; line-height: 1.5; color: #d5dee8; } .ck-set-embed strong { color: #fff; } .ck-set-embed a:not([class*="ck-btn"]) { color: #6ee7b7; font-weight: 700; }
+.ck-set-embed #my-coins [data-coins-rule] {
+  font-family: var(--ck-mu-plain, "CK Matchup Plain"), "CK Street", Inter, sans-serif;
+  font-weight: 400; font-size: clamp(17px, 4.4vw, 20px); line-height: 1.35; letter-spacing: .03em;
+  color: #6dffab; text-shadow: 0 0 8px rgba(0, 255, 136, .95), 0 0 18px rgba(27, 255, 150, .55), 0 1px 0 #06462a;
+}
 .ck-set-embed .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; } .ck-set-embed ul.grid { grid-template-columns: 1fr; gap: 4px; }
 .ck-set-embed .text-2xl:not(h1, h2) { font-size: 23px; font-weight: 900; } .ck-set-embed .text-emerald-300 { color: #6ee7b7; }
 .ck-set-embed .mt-1 { margin-top: 4px; } .ck-set-embed .mt-2 { margin-top: 8px; } .ck-set-embed .mt-3 { margin-top: 12px; } .ck-set-embed .mt-4 { margin-top: 16px; } .ck-set-embed .mt-5 { margin-top: 20px; }

@@ -833,7 +833,7 @@ var BLA_REGIONS = ["au", "us", "uk", "ca", "nz", "global"];
 var BLA_PICKEM_BOOKS = ["PrizePicks", "Underdog", "Pick6", "Betr", "Other"];
 var BLA_VENUES = ["Kalshi", "Novig", "Polymarket", "ProphetX", "Other"];
 var BLA_NOTIFY_KINDS = ["steam", "sharp", "middling", "pickem", "ladder", "live", "rocket"];
-var BLA_MEMBER_NOTIFY_KINDS = ["ai-watching", "today-bets", "rocket-challenge"];
+var BLA_MEMBER_NOTIFY_KINDS = ["ai-watching", "today-bets", "rocket-challenge", "tiffany-picks"];
 var BLA_REPORT_REASONS = ["spam", "off-topic", "abuse", "illegal", "other"];
 var BLA_RESERVED_NAMES = /^(admin|administrator|mod|mods|moderator|support|staff|team|official|system|root|help|blacklabel|black_label|blacklabelai|masterbot|master_bot|grok|bot)$/i;
 var BLA_FORUM_MAX = 600, BLA_REPLY_MAX = 200;
@@ -1059,6 +1059,11 @@ async function blaNotifView(kv2, userId, memberTopics = false) {
     }
   }
   if (memberTopics) for (const w of await ckWatchedPicks(kv2, userId)) items.push({ ...w, forum: "ladder", kind: "rocket-challenge", unread: !p.seenAt || String(w.at) > p.seenAt });
+  if (memberTopics && on["tiffany-picks"] && since["tiffany-picks"]) {
+    for (const ping of await ckTiffanyPickPings(kv2, since["tiffany-picks"], new Date())) {
+      items.push({ ...ping, unread: !p.seenAt || String(ping.at) > p.seenAt });
+    }
+  }
   items.sort((x, y) => String(y.at).localeCompare(String(x.at)));
   const out = { prefs, items: items.slice(0, 30), unread: items.filter((i) => i.unread).length };
   if (memberTopics) {
@@ -4303,6 +4308,31 @@ async function ckOfficialLadderState(kv2) {
   const next = { ...saved, level: view.level, done: view.done, source: "Ai_Tiffany", tier: view.tier, updatedAt: saved.updatedAt || new Date().toISOString() };
   if (saved.level !== view.level || saved.done !== view.done) await kv2.set("ladder/official", { ...next, updatedAt: new Date().toISOString() });
   return { ...view, startedFromLevel: 1, nftPrizeEligible: true, nftPrizeNote: mod.CK_NFT_LEVEL1_ONLY_NOTE, levelCards: mod.ckLevelCardsFor(view.level, { eligible: true }), levelCardSummary: mod.ckLevelCardSummary(view.level, { eligible: true }), persisted: true };
+}
+async function ckTiffanyPickPings(kv2, since, now) {
+  const alerts = await ckTiffanyAiAlerts(kv2, now);
+  const out = [];
+  const add = (card, type, link) => {
+    if (!card) return;
+    const at = card.postedAt || alerts.updatedAt;
+    if (!at || String(at) < String(since)) return;
+    const pick = card.pick || [card.player, card.line, card.market].filter(Boolean).join(" ");
+    const bits = [card.player, card.line, card.market, card.odds != null ? String(card.odds) : null].filter(Boolean);
+    const summary = (type === "ladder" ? "Ladder Challenge" : "Unit Value Pro") + " pick: " + (pick || bits.join(" ") || "new Tiffany_ai pick") + (card.odds != null ? " · odds " + card.odds : "") + ". Open " + link + " to prepare the Play Coins bet slip.";
+    out.push({
+      id: "tf" + blaHash("sha256").update(JSON.stringify([type, alerts.alertId, pick, at])).digest("hex").slice(0, 20),
+      forum: "bot",
+      kind: "tiffany-picks",
+      title: ("AI Tiffany posted a pick: " + (pick || bits.join(" ") || "new pick") + " · " + link).slice(0, 160),
+      summary,
+      link,
+      pick: { type, player: card.player || null, market: card.market || null, line: card.line || null, odds: card.odds ?? null, pick: pick || null, status: card.status || "PENDING", postedAt: at },
+      at
+    });
+  };
+  add(alerts.ladderChallenge, "ladder", "/challenge-center");
+  add(alerts.unitValuePro, "unit", "/bot");
+  return out;
 }
 async function ckTiffanyAiAlerts(kv2, now) {
   const official = await ckOfficialLadderState(kv2);

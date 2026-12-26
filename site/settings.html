@@ -39,6 +39,11 @@
       background: rgba(8,15,12,0.72); color: #e2e8f0; font-size: 13px; font-weight: 800; text-decoration: none;
     }
     .ck-settings-links a:hover { border-color: rgba(52,211,153,0.7); color: #fff; }
+    .ck-coins-rule {
+      font-family: var(--ck-mu-plain, "CK Matchup Plain"), "CK Street", Inter, sans-serif;
+      font-weight: 400; font-size: clamp(17px, 4.4vw, 20px); line-height: 1.35; letter-spacing: .03em;
+      color: #6dffab; text-shadow: 0 0 8px rgba(0, 255, 136, .95), 0 0 18px rgba(27, 255, 150, .55), 0 1px 0 #06462a;
+    }
   </style>
 <link rel="stylesheet" href="/gemini/graffiti-art.css?v=menu-2" />
 </head>
@@ -84,7 +89,7 @@
         <p class="text-sm text-slate-300 mt-2" data-coins-limit></p>
         <button class="ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider mt-3" type="submit">Save my starting Coins</button>
       </form>
-      <p class="text-sm text-slate-300 mt-4" data-coins-rule></p>
+      <p class="text-sm text-slate-300 mt-4 ck-coins-rule" data-coins-rule></p>
       <div data-coins-offers hidden></div>
       <div class="mt-4" data-coins-recent hidden>
         <h3 class="text-sm font-black">Recent activity</h3>
@@ -93,21 +98,9 @@
       <p class="text-sm text-emerald-300 mt-3" role="status" data-coins-status></p>
     </section>
 
-    <section class="ck-glass rounded-3xl p-6" data-testid="settings-saved-setup">
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Saved setup</p>
-      <h2 class="text-2xl font-black mt-1">AI prompt and Play Coins</h2>
-      <p class="text-sm text-slate-300 mt-2">These values were saved at first sign-in. Play Coins only, no cash value.</p>
-      <p class="text-sm text-slate-300 mt-3">Username: <strong data-testid="settings-saved-username"></strong></p>
-      <p class="text-sm text-slate-300">Starting Play Coins: <strong data-testid="settings-saved-coins"></strong></p>
-      <p class="text-sm text-slate-300">Bankroll allocation: <strong data-testid="settings-saved-pct"></strong></p>
-      <label class="ck-field mt-3">AI prompt
-        <textarea readonly rows="6" data-testid="settings-saved-prompt"></textarea>
-      </label>
-    </section>
-
     <section class="ck-glass rounded-3xl p-6" data-testid="settings-ai-mode">
       <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">AI mode</p>
-      <h2 class="text-2xl font-black mt-1">Manual Research or AI Autopilot</h2>
+      <h2 class="text-2xl font-black mt-1">AI Autopilot</h2>
       <div data-ck-ai-mode></div>
     </section>
 
