@@ -9435,6 +9435,15 @@ var blaServer = http.createServer((req, res) => {
     ckHandleWhopWebhook(req, res).catch(done);
     return;
   }
+  // Render does not mount the old Netlify API path. Explicitly fail closed,
+  // rather than fall through to the HTML sign-in/dashboard handler.
+  let legacyApiPath=u.pathname;
+  try { legacyApiPath=path.normalize(decodeURIComponent(legacyApiPath)); } catch {}
+  if (/^\/\.netlify\/functions\/api(?:\/|$)/i.test(legacyApiPath)) {
+    res.writeHead(404,{"content-type":"application/json","cache-control":"no-store",...SEC});
+    res.end('{"error":"not_found"}');
+    return;
+  }
   if (u.pathname === "/api" || u.pathname.startsWith("/api/")) {
     api(req, res).catch(done);
     return;
