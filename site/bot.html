@@ -1,10 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google tag (Analytics) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TBKPG534"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>COURT KINGZ — Bot</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
   <link rel="stylesheet" href="/gemini/level-cards.css" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -64,6 +73,12 @@
       color: #e2e8f0;
       font-weight: 800;
     }
+    .lb-avatar {
+      width: 32px; height: 32px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 15px; border: 1px solid rgba(255,255,255,0.16);
+    }
+    [data-lb-board][hidden] { display: none !important; }
     .choice, .pct-pick {
       width: 100%; text-align: left; border-radius: 12px; padding: 10px 12px;
       border: 1px solid rgba(52,211,153,0.22); background: rgba(8,15,12,0.72); color: #fff; font-weight: 800;
@@ -97,9 +112,13 @@
       font-size: 12px;
       font-weight: 700;
     }
+    html { overflow-x: clip; }
+    body { overflow-x: visible; max-width: 100%; }
     table.bot-board { width: 100%; border-collapse: collapse; min-width: 640px; }
     .bot-board th, .bot-board td { padding: 10px 12px; text-align: left; }
     .bot-props-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .bot-props-grid > *, .glass-card, main, .lb-board { min-width: 0; max-width: 100%; }
+    .leg-card { overflow-wrap: anywhere; word-break: break-word; }
     @media (min-width: 960px) { .bot-props-grid { grid-template-columns: 1fr 1fr; } }
     .rocket-board-split { display: flex; flex-direction: column; gap: 12px; }
     .rocket-board-half {
@@ -114,8 +133,14 @@
     }
     @media (max-width: 720px) {
       .bot-tab { flex: 1 1 calc(50% - 8px); }
+      table.bot-board { min-width: 0; width: 100%; }
+      .lb-board { overflow-x: hidden; }
     }
   </style>
+<link rel="stylesheet" href="/gemini/graffiti-art.css?v=menu-3" />
+<link rel="stylesheet" href="/gemini/bot-panels.css" />
+  <script src="/gemini/ck-ui-theme.js"></script>
+  <link rel="stylesheet" href="/gemini/ck-ui-theme.css" />
 </head>
 <body class="p-3 sm:p-5 lg:p-6">
   <header class="ck-page-nav mb-4">
@@ -126,7 +151,7 @@
       <a href="/challenge-center">Challenge Center</a>
       <a href="/leaderboard">Leaderboard</a>
       <a href="/bot">Bot</a>
-      <a href="/hub">The Hub</a>
+      <a href="/hub" hidden data-ck-hub-tab>The Hub</a>
     </nav>
     <div class="flex items-center gap-2">
       <a class="ck-btn-emerald px-3 py-2 rounded-full text-xs" href="/sign-in" data-signed-out>Sign In</a>
@@ -138,40 +163,41 @@
   </header>
 
   <main class="max-w-[1440px] mx-auto flex flex-col gap-4">
-    <section class="glass-card rounded-2xl px-4 py-3">
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Court Kingz Bot</p>
-      <h1 class="text-2xl font-black text-white mt-1">AI Tiffany &amp; Your Bot</h1>
-      <p class="text-sm text-white mt-2">Slips are prepared for review 1 hour before the next NBA slate. This site never places real bets automatically.</p>
-      <p class="text-sm text-amber-200 mt-2" data-min-odds-rule>Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of $1.50.</p>
-      <p id="follow-banner" class="text-sm text-amber-200 mt-2">Not following</p>
+    <h1 class="sr-only">AI Tiffany</h1>
+    <section class="bp" id="bot-panels" aria-label="AI Tiffany and my picks">
+  <fieldset class="follow" id="follow">
+    <legend>Whose picks do you want marked?</legend>
+    <label class="chip"><input type="radio" name="follow" value="ladder"><span>Follow Ladder</span></label>
+    <label class="chip"><input type="radio" name="follow" value="pro"><span>Follow Pro Bettor</span></label>
+    <label class="chip"><input type="radio" name="follow" value="both"><span>Follow Both</span></label>
+    <label class="chip"><input type="radio" name="follow" value="own" checked><span>My Own</span></label>
+    <p>This only marks Tiffany's picks for you to look at. It never places a pick or uses your Coins.</p>
+  </fieldset>
+  <div class="tabs" role="tablist" aria-label="Choose a panel">
+    <button type="button" role="tab" id="tab-tiffany" aria-controls="panel-tiffany" aria-selected="true">AI Tiffany</button>
+    <button type="button" role="tab" id="tab-member" aria-controls="panel-member" aria-selected="false" tabindex="-1">My Picks</button>
+  </div>
+  <div class="panels">
+    <section class="panel" id="panel-tiffany" aria-labelledby="h-tiffany">
+      <header><img class="face" src="/art/bot/tiffany-dp.png" alt="" width="72" height="72"><div><h2 id="h-tiffany"><img src="/art/bot/ai-tiffany.webp" alt="AI Tiffany"></h2><p id="sub-tiffany">Published picks</p></div></header>
+      <div class="score" id="score-tiffany"></div>
+      <div class="lists" id="list-tiffany" aria-live="polite"><p class="empty">Loading Tiffany's published picks…</p></div>
+    </section>
+    <section class="panel" id="panel-member" aria-labelledby="h-member">
+      <header><span class="face initial" id="initial" aria-hidden="true"><img src="/art/bot/icon-crown.webp" alt=""></span><div><h2 id="h-member"><img src="/art/bot/my-picks.webp" alt="My Picks"></h2><p id="sub-member">Checking sign-in…</p></div></header>
+      <div class="score" id="score-member"></div>
+      <div class="lists" id="list-member" aria-live="polite"></div>
+    </section>
+  </div>
     </section>
 
-    <div class="bot-tabs" role="tablist" aria-label="Bot sections">
-      <button type="button" class="bot-tab is-on" role="tab" aria-selected="true" data-bot-tab="ai-tiffany">AI Tiffany</button>
-      <button type="button" class="bot-tab" role="tab" aria-selected="false" data-bot-tab="resulted-bets">Resulted Bets</button>
-      <button type="button" class="bot-tab" role="tab" aria-selected="false" data-bot-tab="your-bot">Your Bot</button>
-      <button type="button" class="bot-tab" role="tab" aria-selected="false" data-bot-tab="leaderboard">Leaderboard</button>
-    </div>
-
-    <article class="glass-card rounded-2xl p-4" data-box="ai-tiffany" data-bot-panel="ai-tiffany">
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">AI Tiffany</p>
-      <h2 class="text-xl font-black text-white mt-1">AI Tiffany <span class="text-emerald-300">Ai_Tiffany</span></h2>
-      <div class="level-hero mt-3">
-        <div>
-          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">Current AI Level</p>
-          <p id="tiffany-level" class="text-2xl font-black text-white mt-1">Rocket Ladder Level 5</p>
-        </div>
-        <button type="button" class="px-4 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950" data-follow-bet="tiffany_ai">Follow Bet</button>
-      </div>
-      <div id="tiffany-level-cards" class="ck-level-cards mt-3"></div>
-      <div class="bot-props-grid mt-4">
-        <section>
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">AI Tiffany Rocket Ladder Props</h3>
-          <div id="tiffany-last-three" class="mt-2 flex flex-col gap-2"></div>
-        </section>
+    <article class="glass-card rounded-2xl p-4" data-box="ai-tiffany" data-bot-panel="ai-tiffany" aria-label="Ladder Challenge Leaderboard">
+      <!-- NFT cards are paused; the empty holder stays so they can return without rework. -->
+      <div id="tiffany-level-cards" class="ck-level-cards ck-level-cards-inline" hidden style="display:none"></div>
+      <div>
         <section data-rocket-ladder-board>
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-200">Rocket Ladder Leaderboard</h3>
-          <p class="text-[12px] text-white mt-1">Rocket Ladder Challenge only. Tap a name for resulted bets. Follow starts at 100 coins, compounded from the level you join.</p>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-200">Ladder Challenge Leaderboard</h3>
+          <p class="text-[12px] text-white mt-1">Ladder Challenge only. Tap a name for resulted bets. Follow starts at 100 coins, compounded from the level you join.</p>
           <div class="rocket-board-split mt-3">
             <div class="rocket-board-half">
               <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Active Climbers · Levels 7–10</p>
@@ -182,129 +208,31 @@
               <div id="rocket-all-time-finishers" class="rocket-board-list"></div>
             </div>
           </div>
+          <div class="mt-4 rounded-xl border border-emerald-400/20 bg-slate-950/50 p-3" data-compact-leaderboard>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Top 5 preview</h3>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-200" data-lb-demo-badge>Demo / Preview Leaderboard Entries</span>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-2" role="tablist" aria-label="Compact leaderboard boards">
+              <button type="button" class="lb-subtab is-on" data-lb-tab="rocket" role="tab" aria-selected="true">Ladder Challenge</button>
+              <button type="button" class="lb-subtab" data-lb-tab="pro" role="tab" aria-selected="false">Professional Bettors</button>
+            </div>
+            <div class="lb-board mt-2 overflow-x-auto" data-lb-board="rocket">
+              <table class="bot-board w-full text-left text-sm">
+                <thead><tr class="text-[11px] uppercase text-slate-300"><th>Rank</th><th>Member</th><th>Ladder</th><th>Coins</th></tr></thead>
+                <tbody id="bot-rocket-lb"></tbody>
+              </table>
+            </div>
+            <div class="lb-board mt-2 overflow-x-auto" data-lb-board="pro" hidden>
+              <table class="bot-board w-full text-left text-sm">
+                <thead><tr class="text-[11px] uppercase text-slate-300"><th>Rank</th><th>Bettor</th><th>Units</th><th>Strike</th><th>Coins</th></tr></thead>
+                <tbody id="bot-pro-lb"></tbody>
+              </table>
+            </div>
+            <a href="/leaderboard" class="inline-flex mt-3 px-3 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950">View Full Leaderboard →</a>
+          </div>
         </section>
       </div>
-      <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-200 mt-4">Two-Leg Parlay Unit Bet</h3>
-      <p class="text-[12px] text-white mt-1">Prepared 1 hour before the next slate from Tiffany’s published two-leg card.</p>
-      <div id="tiffany-parlay" class="mt-2"></div>
-    </article>
-
-    <article class="glass-card rounded-2xl p-4" data-bot-panel="resulted-bets" hidden>
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Resulted Bets</p>
-      <h2 class="text-xl font-black text-white mt-1">AI Tiffany Rocket Ladder Results</h2>
-      <div class="level-hero mt-3">
-        <div>
-          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">AI Level</p>
-          <p id="resulted-level" class="text-2xl font-black text-white mt-1">Level 5 · Sixth Man</p>
-        </div>
-        <a href="#ai-tiffany" class="text-xs font-black uppercase text-emerald-300" data-bot-tab-link="ai-tiffany">Open AI Tiffany tab</a>
-      </div>
-      <div id="resulted-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3"></div>
-      <div id="resulted-bets" class="mt-3 flex flex-col gap-2"></div>
-    </article>
-
-    <article class="glass-card rounded-2xl p-4" data-box="your-bot" data-bot-panel="your-bot" hidden>
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Your Bot</p>
-      <h2 class="text-xl font-black text-white mt-1">Your Bot</h2>
-      <p id="your-cap" class="text-sm text-white mt-2">Sign in to use your bankroll and max stake cap.</p>
-      <p id="your-level" class="text-sm text-white mt-2">Personal Rocket Ladder Level 1</p>
-      <div id="your-level-cards" class="ck-level-cards mt-3"></div>
-      <section id="followed-ladder" class="leg-card mt-3" hidden>
-        <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">Followed Rocket Ladder</p>
-        <p id="followed-ladder-level" class="text-lg font-black text-white mt-1"></p>
-        <p id="followed-ladder-prize" class="prize-note mt-2" hidden></p>
-        <div id="followed-ladder-pending" class="mt-2"></div>
-      </section>
-      <section id="your-bot-ladder-board" class="mt-4">
-        <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">Ladder Leaderboard</h3>
-        <p class="text-[12px] text-white mt-1">Active Rocket Ladder levels. Tap a name to view resulted bets and Follow Bet so their pending pick and progress reflect on your ladder.</p>
-        <div id="your-bot-ladder-rows" class="mt-2 flex flex-col gap-2"></div>
-      </section>
-
-      <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mt-4">Ladder Challenge Path</h3>
-      <div class="grid gap-2 mt-2">
-        <button type="button" class="choice" data-ladder-path="tiffany">1. Follow AI Tiffany’s Ladder (Tiffany_ai)</button>
-        <button type="button" class="choice" data-ladder-path="member">2. Copy a Top Leaderboard Member</button>
-        <button type="button" class="choice is-on" data-ladder-path="personal">3. Run Your Own Personal Ladder</button>
-      </div>
-      <label class="block text-[12px] text-white mt-3">Copy member
-        <select id="bot-member" class="mt-1 w-full rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2"></select>
-      </label>
-      <div class="grid grid-cols-2 gap-2 mt-3">
-        <button type="button" class="choice is-on" data-ladder-pct="1">1% of Port</button>
-        <button type="button" class="choice" data-ladder-pct="2">2% of Port</button>
-      </div>
-
-      <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mt-5">Unit Betting Path</h3>
-      <div class="grid gap-2 mt-2">
-        <button type="button" class="choice" data-unit-mode="tiffany">1. Follow Tiffany AI’s Unit Bets</button>
-        <button type="button" class="choice is-on" data-unit-mode="single">2. Build Own Single Legs</button>
-        <button type="button" class="choice" data-unit-mode="parlay">3. Build a Two-Leg Altered-Lines Parlay</button>
-      </div>
-      <div id="single-fields" class="grid gap-2 mt-3">
-        <input id="single-player" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Player" />
-        <input id="single-market" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Market" />
-        <input id="single-line" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Line" />
-        <input id="single-odds" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Odds (min 1.50)" />
-      </div>
-      <div id="parlay-fields" class="grid gap-2 mt-3" hidden>
-        <input id="parlay-p1" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Leg 1 player" />
-        <input id="parlay-m1" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Leg 1 market" />
-        <input id="parlay-l1" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Leg 1 altered line" />
-        <input id="parlay-p2" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Leg 2 player" />
-        <input id="parlay-m2" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Leg 2 market" />
-        <input id="parlay-l2" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Leg 2 altered line" />
-        <input id="parlay-o1" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Leg 1 odds" />
-        <input id="parlay-o2" class="rounded-lg bg-slate-950/80 border border-emerald-400/25 text-white text-xs px-2 py-2" placeholder="Leg 2 odds" />
-      </div>
-      <p class="text-[12px] text-amber-200 mt-2">Minimum combined odds $1.50 for every Rocket Ladder single or 2-leg parlay.</p>
-      <button type="button" id="bot-save" class="mt-4 w-full py-3 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950">Save Bot Paths</button>
-      <p id="bot-status" class="text-sm text-white mt-2"></p>
-
-      <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-200 mt-5">Auto-Prepared Slip · 1 Hour Before Next Slate</h3>
-      <div id="your-slip" class="mt-2 text-sm text-white"></div>
-      <p class="text-[11px] text-white mt-3">The site prepares the slip for review and never places real bets automatically.</p>
-    </article>
-
-    <article class="glass-card rounded-2xl p-4" data-bot-panel="leaderboard" hidden>
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Leaderboard</p>
-      <h2 class="text-xl font-black text-white mt-1">Unit Leaderboard &amp; Ladder Rankings</h2>
-      <p id="lb-follow-status" class="text-sm text-white mt-2">Not following</p>
-      <p id="lb-prize-notice" class="prize-note mt-2" hidden></p>
-      <div class="flex flex-wrap gap-2 mt-3">
-        <button type="button" id="lb-follow-tiffany" class="px-3 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950" data-follow-bet="tiffany_ai">Opt in to Follow AI Tiffany</button>
-        <button type="button" id="lb-unfollow" class="px-3 py-2 rounded-xl text-xs font-black uppercase bg-slate-900/80 text-white border border-white/10">Unfollow / Switch</button>
-      </div>
-
-      <div class="flex flex-wrap gap-2 mt-4" role="tablist" aria-label="Leaderboard boards">
-        <button type="button" class="lb-subtab is-on" data-board="progress" role="tab" aria-selected="true">Unit Leaderboard</button>
-        <button type="button" class="lb-subtab" data-board="ladder" role="tab" aria-selected="false">Ladder Rankings</button>
-      </div>
-
-      <section class="mt-3 overflow-x-auto" data-panel="progress">
-        <p class="text-[11px] font-semibold text-emerald-300 mb-2">All members · ranked by net units. Tap a name for resulted bets, current level, and Follow Bet.</p>
-        <table class="bot-board">
-          <thead>
-            <tr class="text-[11px] uppercase tracking-wider text-slate-300 border-b border-white/10">
-              <th>Rank</th><th>Member</th><th>Units</th><th>Record</th><th>Level</th>
-            </tr>
-          </thead>
-          <tbody id="progress-body"></tbody>
-        </table>
-      </section>
-
-      <section class="mt-3 overflow-x-auto" data-panel="ladder" hidden>
-        <p class="text-[11px] font-semibold text-emerald-300 mb-2">Level 10 finishers only · ranked by total amount. Late joins are excluded from prizes.</p>
-        <table class="bot-board">
-          <thead>
-            <tr class="text-[11px] uppercase tracking-wider text-slate-300 border-b border-white/10">
-              <th>Rank</th><th>Member</th><th>Tier</th><th>Amount</th>
-            </tr>
-          </thead>
-          <tbody id="leaderboard-body"></tbody>
-        </table>
-      </section>
-
     </article>
 
     <aside id="member-drawer" class="member-drawer rounded-2xl p-4" hidden>
@@ -339,12 +267,18 @@
         <button type="button" id="follow-bet-cancel" class="px-4 py-2 rounded-xl text-xs font-black uppercase border border-white/15">Cancel</button>
       </div>
     </section>
+    <section id="member-alerts" aria-labelledby="member-alert-title" class="glass-card rounded-2xl p-4" hidden><h2 id="member-alert-title" class="text-lg font-bold">Alerts</h2><p class="text-sm">Accept to review. No bet is placed.</p><div id="member-alert-list" class="grid gap-3" aria-live="polite"></div></section>
   </main>
 
   <script src="/gemini/ck-live-refresh.js" defer></script>
   <script src="/gemini/level-cards.js" defer></script>
+  <script src="/gemini/ck-leaderboard-preview.js?v=strike-2" defer></script>
   <script src="/gemini/bot.js" defer></script>
+  <script src="/gemini/day7-reference.js" defer></script>
+  <script type="module" src="/gemini/bot-panels.js"></script>
   <script src="/gemini/profile.js" defer></script>
-  <script src="/gemini/ck-nav.js" defer></script>
+  <script src="/gemini/ck-tiffany-alerts.js" defer></script>
+  <script src="/gemini/ck-nav.js?v=menu-3" defer></script>
+<script src="/gemini/graffiti-art.js?v=menu-3" defer></script>
 </body>
 </html>

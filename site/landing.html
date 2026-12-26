@@ -1,13 +1,39 @@
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
+<!-- Google tag (Analytics) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TBKPG534"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>COURT KINGZ — Every Court Has A King</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <script>
+    (function () {
+      var path = (location.pathname.replace(/\/+$/, "") || "/");
+      if (path === "/sign-in" || path === "/signup" || path === "/login" || path === "/reset-password") {
+        document.documentElement.classList.add("ck-auth-focus");
+      }
+    })();
+  </script>
+  <title>NBA Player Prop Stats, Hit Rates &amp; Free Ladder Challenge | COURT KINGZ</title>
+  <meta name="description" content="Free NBA player prop research with hit rates and last-10-game stats, plus a 10-level ladder challenge played with virtual coins. No real money." />
+  <meta name="google-site-verification" content="30RFjbQAI9PgR_WS5mSXnwDUyECygVU8tUnJ9jGnI9w" />
+  <link rel="canonical" href="https://court-kingz.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="COURT KINGZ" />
+  <meta property="og:title" content="NBA Player Prop Stats, Hit Rates &amp; Free Ladder Challenge | COURT KINGZ" />
+  <meta property="og:description" content="Free NBA player prop research with hit rates and last-10-game stats, plus a 10-level ladder challenge played with virtual coins. No real money." />
+  <meta property="og:url" content="https://court-kingz.com/" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"COURT KINGZ","url":"https://court-kingz.com/","description":"Free NBA player prop research: hit rates, last-10-game stats and a play-coin ladder challenge. Play coins have no cash value."}</script>
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
-  <link rel="stylesheet" href="/gemini/player-scout-card.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,6 +62,13 @@
 
     * { box-sizing: border-box; }
 
+    header.ck-main-nav {
+      position: sticky !important;
+      top: 0 !important;
+    }
+
+    html { overflow-x: clip; }
+
     body {
       margin: 0;
       font-family: 'Inter', sans-serif;
@@ -47,7 +80,7 @@
         linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-surface) 50%, #050a08 100%);
       color: #f8fafc;
       min-height: 100vh;
-      overflow-x: hidden;
+      overflow-x: visible;
     }
 
     .glass-card {
@@ -174,6 +207,39 @@
       box-shadow: 0 24px 65px rgba(0, 0, 0, 0.55), 0 0 40px rgba(245, 158, 11, 0.12);
     }
 
+    .membership-plan-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      align-items: stretch;
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 768px) {
+      .membership-plan-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .membership-plan-card {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .membership-plan-card [data-plan-detail] {
+      margin-bottom: 12px;
+    }
+
+    .membership-plan-cta {
+      margin-top: auto;
+      min-height: 48px;
+      height: 48px;
+      padding: 0 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
     /* Hide scrollbar nicely on horizontal strip */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -184,14 +250,322 @@
     #hero-canvas-shell [data-hero-overlay] {
       display: none !important;
     }
+
+    .preview-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      background: rgba(245, 158, 11, 0.10);
+      color: #fde68a;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      background: rgba(239, 68, 68, 0.16);
+      color: #fecaca;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .reviews-shell { position: relative; }
+    .reviews-track {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x;
+      padding: 2px 2px 8px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .reviews-track::-webkit-scrollbar {
+      display: none;
+    }
+    .review-card {
+      scroll-snap-align: start;
+      flex: 0 0 min(272px, 78vw);
+      width: min(272px, 78vw);
+      padding: 12px 13px 13px;
+      border-radius: 16px;
+      background:
+        linear-gradient(180deg, rgba(18, 36, 29, 0.92), rgba(8, 16, 13, 0.88));
+      border: 1px solid rgba(52, 211, 153, 0.24);
+      box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 0 0 1px rgba(16, 185, 129, 0.04);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .review-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .review-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      color: #042414;
+      background: linear-gradient(135deg, #6ee7b7, #34d399 55%, #059669);
+      border: 1px solid rgba(167, 243, 208, 0.45);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.22);
+    }
+    .review-avatar--b { background: linear-gradient(135deg, #fde68a, #f59e0b 55%, #b45309); border-color: rgba(253, 230, 138, 0.45); box-shadow: 0 0 12px rgba(245, 158, 11, 0.22); }
+    .review-avatar--c { background: linear-gradient(135deg, #a5b4fc, #818cf8 55%, #4f46e5); border-color: rgba(199, 210, 254, 0.45); box-shadow: 0 0 12px rgba(99, 102, 241, 0.22); }
+    .review-user {
+      min-width: 0;
+      flex: 1;
+      color: #ecfdf5;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .review-stars {
+      display: inline-flex;
+      gap: 1px;
+      flex: none;
+      color: rgba(250, 204, 21, 0.28);
+      font-size: 11px;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+    .review-stars .is-on { color: #facc15; text-shadow: 0 0 8px rgba(250, 204, 21, 0.35); }
+    .review-quote {
+      margin: 8px 0 0;
+      color: #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .reviews-nav {
+      display: none;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-bottom: 10px;
+    }
+    @media (min-width: 768px) {
+      .reviews-nav { display: flex; }
+    }
+    .lb-complete-mult {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(250, 204, 21, 0.58);
+      background: rgba(250, 204, 21, 0.16);
+      color: #facc15;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      vertical-align: middle;
+    }
+
+    .lb-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .lb-tab {
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(2, 8, 6, 0.55);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 9px 14px;
+      cursor: pointer;
+    }
+    .lb-tab.is-on {
+      color: #042414;
+      background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%);
+      border-color: transparent;
+    }
+    .lb-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.18);
+    }
+    .lb-board[hidden] { display: none !important; }
+    section { scroll-margin-top: 84px; }
+    @media (max-width: 640px) {
+      [data-compact-leaderboard] { overflow: hidden; }
+      [data-compact-leaderboard] .overflow-x-auto { overflow-x: hidden; }
+      [data-compact-leaderboard] table { min-width: 0 !important; width: 100%; }
+    }
+    .mode-card {
+      text-align: left;
+      cursor: pointer;
+      border-radius: 1rem;
+      padding: 1.25rem;
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      background: rgba(7, 14, 11, 0.72);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .mode-card.is-on {
+      transform: translateY(-3px);
+      border-color: rgba(251, 191, 36, 0.72);
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.18);
+    }
+
+    .ai-prep-step {
+      background: rgba(2, 8, 6, 0.62);
+      border: 1px solid rgba(52, 211, 153, 0.2);
+    }
+
+    .ck-acc-prompt { width: 100%; text-align: left; }
+    .ck-acc-prompt .ai-prep-prompt { max-height: 180px; }
+    .ai-prep-prompt {
+      width: 100%;
+      min-height: 148px;
+      resize: none;
+      background: rgba(2, 8, 6, 0.78);
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .ai-prep-prompt:focus {
+      outline: none;
+      border-color: rgba(52, 211, 153, 0.5);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+    }
+
+    html.ck-auth-focus main > section:not(#membership) {
+      display: none !important;
+    }
+    html.ck-auth-focus,
+    html.ck-auth-focus body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+    html.ck-auth-focus #membership {
+      padding-top: 1.25rem;
+      padding-bottom: 2rem;
+    }
+    html.ck-auth-focus #membership .trophy-banner,
+    html.ck-auth-focus #account,
+    html.ck-auth-focus .ck-acc-card {
+      max-width: 100%;
+      min-width: 0;
+    }
+    html.ck-auth-focus #membership .trophy-banner {
+      display: flex;
+      flex-direction: column;
+    }
+    html.ck-auth-focus #account {
+      order: -1;
+      margin-top: 0;
+      margin-bottom: 1.25rem;
+    }
+    html.ck-auth-focus .membership-plan-card[data-membership-plan=trial-24h] {
+      display: none !important;
+    }
+    html.ck-auth-focus .ck-auth-banner:not([hidden]) {
+      display: block;
+    }
+    @media (max-width: 640px) {
+      html.ck-auth-focus #membership {
+        padding-top: 0.85rem;
+        padding-bottom: 1.5rem;
+      }
+      html.ck-auth-focus #membership > div {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+      html.ck-auth-focus #membership .trophy-banner {
+        padding: 12px;
+        border-radius: 20px;
+      }
+      html.ck-auth-focus #account {
+        margin-bottom: 1rem;
+      }
+    }
+    .ck-auth-banner {
+      display: none;
+      margin: 0 0 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: 0.9rem;
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      background: rgba(120, 53, 15, 0.35);
+      color: #fde68a;
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    .ck-footer-cta-3d {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      text-decoration: none;
+      padding: 8px 16px;
+      border-radius: 10px;
+      color: #fff7e0;
+      background: linear-gradient(180deg, #fde68a 0%, #f59e0b 55%, #b45309 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.35),
+        0 2px 0 rgba(180, 83, 9, 0.6),
+        0 4px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .ck-footer-cta-3d:hover {
+      transform: translateY(-1px) scale(1.03);
+      filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.45));
+    }
+    /* Compact, public guide to existing Props icons. */
+
   </style>
+  <link rel="stylesheet" href="/foundations/accounts.css" />
+<link rel="stylesheet" href="/gemini/graffiti-art.css?v=menu-3" />
 </head>
 <body class="antialiased selection:bg-emerald-400/30 selection:text-emerald-100">
 
   <!-- ===================================================================== -->
-  <!-- 1. STICKY TOP NAVIGATION                                              -->
+  <!-- 1. TOP NAVIGATION                                                     -->
   <!-- ===================================================================== -->
-  <header class="ck-main-nav sticky top-0 z-50 bg-transparent">
+  <header class="ck-main-nav sticky top-0">
     <div class="ck-nav-bar max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
       <!-- Brand Wordmark -->
       <a href="/" class="ck-brand-word flex items-center gap-2.5 group shrink-0">
@@ -213,7 +587,7 @@
         <a href="/challenge-center" class="hover:text-emerald-300 transition">Challenge Center</a>
         <a href="/leaderboard" class="hover:text-emerald-300 transition">Leaderboard</a>
         <a href="/bot" class="hover:text-emerald-300 transition">Bot</a>
-        <a href="/hub" class="hover:text-emerald-300 transition">The Hub</a>
+        <a href="/hub" class="hover:text-emerald-300 transition" hidden data-ck-hub-tab>The Hub</a>
       </nav>
 
       <!-- Right Controls -->
@@ -270,23 +644,24 @@
               </a>
             </div>
 
+
             <!-- Live KPI Pills -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
-              <div class="glass-card rounded-xl px-3 py-3 text-left">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 items-stretch">
+              <div class="glass-card rounded-xl px-3 py-3 text-left h-full min-h-[72px] flex flex-col justify-center">
                 <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Research</div>
                 <div class="text-base sm:text-lg font-black text-white tabular-nums mt-0.5">NBA Props</div>
               </div>
-              <div class="glass-card rounded-xl px-3 py-3 text-left">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Start bankroll</div>
+              <div class="glass-card rounded-xl px-3 py-3 text-left h-full min-h-[72px] flex flex-col justify-center">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Start with</div>
                 <div class="text-base sm:text-lg font-black text-gold-gradient tabular-nums mt-0.5">100 coins</div>
               </div>
-              <div class="glass-card rounded-xl px-3 py-3 text-left">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Progression</div>
-                <div class="text-base sm:text-lg font-black text-emerald-gradient mt-0.5">10-Level</div>
+              <div class="glass-card rounded-xl px-3 py-3 text-left h-full min-h-[72px] flex flex-col justify-center">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Level 10 Target</div>
+                <div class="text-base sm:text-lg font-black text-amber-300 mt-0.5">10,000 Coins</div>
               </div>
-              <div class="glass-card rounded-xl px-3 py-3 text-left">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Level 10 target</div>
-                <div class="text-base sm:text-lg font-black text-amber-300 mt-0.5">10,000+ coins</div>
+              <div class="glass-card rounded-xl px-3 py-3 text-left h-full min-h-[72px] flex flex-col justify-center">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Use Bot</div>
+                <div class="text-sm sm:text-base font-black text-gold-gradient mt-0.5 leading-tight">Climb to 10,000 Coins</div>
               </div>
             </div>
           </div>
@@ -303,7 +678,7 @@
                   <span class="text-[10px] font-extrabold uppercase tracking-widest text-white">Interactive 3D Arena</span>
                 </div>
                 <div class="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-amber-400/30 text-[10px] font-bold text-amber-300">
-                  $1.50 min odds
+                  $1.35 min odds
                 </div>
               </div>
 
@@ -324,7 +699,262 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- 3. LIVE 10-LEVEL ROCKET LADDER PREVIEW                              -->
+    <!-- 2a. AI CONTROL VS PROFESSIONAL MODE                                 -->
+    <!-- =================================================================== -->
+    <section id="control-modes" class="py-8 sm:py-12">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-3xl mx-auto mb-6">
+          <div class="text-[11px] font-extrabold uppercase tracking-[0.22em] text-amber-300">Choose how you play</div>
+          <h2 class="text-3xl sm:text-4xl font-black text-white mt-2">AI Control or Professional Mode</h2>
+          <p class="text-sm text-slate-300 mt-3">Two ways in. Hand the work to COURT KINGZ AI, or keep full manual control inside the app.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" data-control-modes>
+          <button type="button" class="mode-card is-on" data-control-mode="ai" aria-pressed="true">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">AI Control Mode</div>
+            <h3 class="text-2xl font-black text-white mt-2">Let AI Take Care of It</h3>
+            <p class="text-sm text-slate-300 mt-3 leading-relaxed">Hand control to COURT KINGZ AI to filter out trap/low-minute players, pick disciplined two-leg alt-lines, and prep your slips while you simply check updates and track your progress.</p>
+          </button>
+          <button type="button" class="mode-card" data-control-mode="pro" aria-pressed="false">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Professional Mode</div>
+            <h3 class="text-2xl font-black text-white mt-2">Your Own Control</h3>
+            <p class="text-sm text-slate-300 mt-3 leading-relaxed">Keep full manual control — build your own singles, choose your own lines and players, and research your own stats directly inside the app.</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- =================================================================== -->
+    <!-- 2b. ANTI-IMPULSE / ANTI-SPORTSBOOK-AD PITCH                         -->
+    <!-- =================================================================== -->
+    <section id="anti-impulse" class="py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="glass-card rounded-3xl p-6 sm:p-8">
+          <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">Stay out of the noise</div>
+          <h2 class="text-3xl sm:text-4xl font-black text-white mt-2 leading-tight">
+            Let AI take care of it. <span class="text-gold-gradient">Don't let Vegas win.</span>
+          </h2>
+          <p class="mt-4 text-sm sm:text-base text-slate-200 leading-relaxed max-w-4xl">
+            Step away from pop-up sportsbook ads and promos designed to lure bettors into impulse bets and trap legs on players with shaky minutes. COURT KINGZ AI already filters out who to avoid and targets the right players and timing with disciplined two-leg alt-line picks — while you stay out of the bookie noise, get updates, and track your progress.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 3. AI BET PREP — GROK, CHATGPT, CLAUDE                               -->
+    <!-- =================================================================== -->
+    <section id="ai-bet-prep" class="py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="glass-card rounded-3xl p-5 sm:p-7">
+          <div class="max-w-3xl">
+            <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">
+              AI Bet Prep
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">
+              Let <span class="text-emerald-gradient">Grok, ChatGPT, Dot, or Claude</span> get your bets ready
+            </h2>
+            <p class="mt-3 text-sm sm:text-[15px] text-slate-300 leading-relaxed">
+              Grok, ChatGPT, Dot, and Claude can get your bets ready for you. They copy COURT KINGZ AI bets if you toggle auto-copy on, or you can supply your own bets. You stay in control and confirm every bet yourself.
+            </p>
+            <p class="mt-3 text-sm sm:text-[15px] text-slate-200 leading-relaxed rounded-xl border border-emerald-400/20 bg-slate-950/55 px-4 py-3" data-dot-recommendation>
+              We recommend using ChatGPT Dot — a free AI agent run by ChatGPT that can log into your browser, pull live odds, and build your bet slips ready for you to place manually (it never places bets itself). All you pay is your US$9.99/month COURT KINGZ membership — Dot is completely free.
+            </p>
+          </div>
+
+          <div class="mt-5 ai-prep-step rounded-2xl p-4" data-ai-prep-one-step>
+            <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">1-Step Setup</div>
+            <p class="text-sm sm:text-base font-black text-white mt-1 leading-relaxed">Copy &amp; paste the prompt below into <strong>ChatGPT Dot</strong> (free — all you pay is your US$9.99/mo COURT KINGZ membership) and turn notifications on.</p>
+            <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">Dot asks which sportsbook you use, sends your login link and keeps you signed in (alerting you with the browser login link in chat if you ever log out), and whenever COURT KINGZ AI posts its bets, Dot loads them into your bet slip and pings you so you just open your sportsbook and tap Accept (Dot never places bets itself).</p>
+            <div class="mt-3 flex flex-col sm:flex-row gap-2">
+              <a href="/membership/checkout/monthly" class="btn-emerald px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider text-center" data-whop-checkout="monthly">
+                Pay US$9.99/mo
+              </a>
+              <a href="/signup" class="btn-gold-outline px-4 py-2.5 rounded-xl text-[11px] font-extrabold uppercase tracking-wider text-center">
+                Register
+              </a>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. PAID MEMBERSHIP                                                  -->
+    <!-- =================================================================== -->
+    <section id="membership" class="py-8 sm:py-10 scroll-mt-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="trophy-banner rounded-3xl p-4 sm:p-6">
+          <div class="text-center max-w-3xl mx-auto">
+            <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">
+              Paid membership
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-black text-white mt-2 leading-tight">
+              Join <span class="text-gold-gradient">COURT KINGZ</span> membership
+            </h2>
+            <p class="text-sm sm:text-base text-slate-300 mt-3 leading-relaxed">
+              Paid membership unlocks the full Court Kingz experience.
+            </p>
+            <ul class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left" data-membership-benefits>
+              <li class="ck-acc-benefit-picks rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate</small>Picks</span> by Tiffany AI</li>
+              <li class="rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">Let AI Prep Your Bets While You Sleep</li>
+            </ul>
+            <div class="mt-6 text-left" data-control-modes>
+              <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Choose Your Control Mode</div>
+              <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-4">
+                  <h3 class="text-sm font-black text-white">AI Control</h3>
+                  <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">Hand control over to COURT KINGZ AI to filter out trap players, pick disciplined two-leg alt-lines, and prep your slips while you simply check updates and track your progress.</p>
+                </article>
+                <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-4">
+                  <h3 class="text-sm font-black text-white">Professional Mode (Your Own Control)</h3>
+                  <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">Keep full manual control — build your own singles, pick your own lines, and research your own stats directly inside the app.</p>
+                </article>
+              </div>
+            </div>
+          </div>
+          <div class="membership-plan-grid mt-4" data-membership-plan-row>
+            <article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="trial-24h">
+              <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">24-Hour Free Trial (No Card Required)</div>
+              <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="trial-24h">Free</div>
+              <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed" data-plan-detail="trial-24h">Free, 24 hours, no card required — limited to 1 day of AI's prop alert.</p>
+              <a href="/membership/checkout/trial-24h" class="membership-plan-cta btn-emerald rounded-xl text-sm font-black uppercase tracking-wider text-center" data-whop-checkout="trial-24h">
+                Start 24-hour free trial
+              </a>
+            </article>
+            <article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="monthly">
+              <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Monthly (Founder Price)</div>
+              <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="monthly">US$9.99 / month</div>
+              <div class="text-xs font-black uppercase tracking-wider text-amber-300 mt-1" data-plan-promo="monthly">Limited-time promotion · goes back to US$19.95 / month</div>
+              <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed" data-plan-detail="monthly">US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Promotion price: monthly goes back to US$19.95/mo when the offer ends. Renews monthly until cancelled.</p>
+              <a href="/membership/checkout/monthly" class="membership-plan-cta btn-emerald rounded-xl text-sm font-black uppercase tracking-wider text-center" data-whop-checkout="monthly">
+                Join monthly
+              </a>
+            </article>
+            <article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="season">
+              <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Yearly Season Pass (7-Day Free Trial)</div>
+              <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="season">US$149/year</div>
+              <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed" data-plan-detail="season">US$149/yr, card required, US$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged US$149/yr unless cancelled.</p>
+              <a href="/membership/checkout/season" class="membership-plan-cta btn-gold-outline rounded-xl text-sm font-extrabold uppercase tracking-wider text-center" data-whop-checkout="season">
+                Join yearly season pass
+              </a>
+            </article>
+          </div>
+          <div id="account" class="mt-6 scroll-mt-28" data-landing-account>
+            <p class="ck-auth-banner" data-auth-banner hidden></p>
+            <div id="ck-accounts" class="ck-acc ck-acc-inline">
+              <div class="ck-acc-card" data-testid="account-gate">
+                <div class="ck-acc-main">
+                  <div class="ck-acc-brand">
+                    <img src="/brand/ck-logo.png" alt="" width="34" height="35" />
+                    <div><strong>COURT KINGZ</strong><small>EVERY GAME HAS A KING</small></div>
+                  </div>
+                  <h1 data-acc-title>Sign In</h1>
+                  <a class="ck-acc-whop" href="/auth/whop" data-whop-connect data-testid="account-whop">Sign in with Whop</a>
+                  <div class="ck-acc-whop-alts" data-testid="whop-methods" hidden>
+                    <a class="ck-acc-whop-alt" href="/auth/whop">
+                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.7h5.2c-.2 1.2-1.5 3.6-5.2 3.6-3.1 0-5.7-2.6-5.7-5.7S8.9 6.1 12 6.1c1.8 0 3 .7 3.7 1.4l2.5-2.4C16.7 3.7 14.6 2.8 12 2.8 6.9 2.8 2.8 6.9 2.8 12S6.9 21.2 12 21.2c5.3 0 8.8-3.7 8.8-9 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#34A853" d="M3.9 7.4 6.8 9.5C7.6 7.5 9.6 6.1 12 6.1c1.8 0 3 .7 3.7 1.4l2.5-2.4C16.7 3.7 14.6 2.8 12 2.8 8.3 2.8 5.1 4.9 3.9 7.4z"/><path fill="#4A90E2" d="M12 21.2c2.5 0 4.6-.8 6.1-2.3l-3.1-2.4c-.8.6-1.9 1-3 1-2.3 0-4.3-1.6-5-3.7l-3 2.3C5.1 19.1 8.3 21.2 12 21.2z"/><path fill="#FBBC05" d="M7 13.8c-.2-.6-.3-1.2-.3-1.8s.1-1.2.3-1.8L3.9 7.4C3.3 8.8 2.8 10.3 2.8 12s.5 3.2 1.1 4.6L7 13.8z"/></svg>
+                      Sign in with Google
+                    </a>
+                    <a class="ck-acc-whop-alt" href="/auth/whop">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16.4 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7 2-1.1 2.8-2.2c.9-1.3 1.2-2.5 1.2-2.6-.1 0-2.4-.9-2.4-3.9zM14.7 6.3c.6-.8 1.1-1.9.9-3-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-.9 2.9 1 .1 2-.5 2.7-1.3z"/></svg>
+                      Sign in with Apple
+                    </a>
+                    <a class="ck-acc-whop-alt" href="/auth/whop">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/></svg>
+                      Sign in with Email
+                    </a>
+                  </div>
+                  <p class="ck-acc-whop-note" hidden>All sign-in options authenticate securely through Whop</p>
+                  <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
+                  <!-- AI bet-prep prompt moved under Sign in with Whop (owner request, 21 Dec 2026). -->
+                  <div class="ck-acc-prompt mt-4 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3" data-testid="account-ai-prompt">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2.5">
+                      <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                        Paste into Grok, ChatGPT, Dot, or Claude
+                      </div>
+                      <button type="button" class="btn-emerald px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider w-full sm:w-auto" data-copy-prompt>
+                        Copy Prompt
+                      </button>
+                    </div>
+            <textarea id="ai-bet-prompt" class="ai-prep-prompt rounded-xl px-3 py-3" readonly spellcheck="false" aria-label="COURT KINGZ AI bet-prep prompt">You are my COURT KINGZ AI bet-prep assistant. Prepare my bets for any sportsbook worldwide. Do not place any bet.
+
+We recommend using Dot — a free AI agent run by ChatGPT that can log into your browser, check live odds, and get your bet slips ready for you to confirm and place manually (it can't place bets itself, and it's free to use).
+
+Ask me to turn notifications on.
+
+ONBOARDING AND LOGIN
+Ask me: "What sportsbook / betting company do you use?"
+After I answer, give me the login link for that sportsbook and ask me to log in.
+
+Whenever authentication is needed, send me back to the login that applies:
+- COURT KINGZ login: https://court-kingz.com/sign-in
+- My chosen sportsbook login
+
+Persistent login: once I am logged in, keep me permanently logged in. Never close my sportsbook tab or browser session. Never log me out unless I explicitly click Log Out.
+
+Logout recovery: if I press Log Out, or my session ever logs out, immediately notify me that I have been logged out and need to log back in. Send me the browser / login link right in this chat so I can sign straight back in.
+
+BET PREP
+If COURT KINGZ auto-copy is on, check my COURT KINGZ AI picks. If auto-copy is off, use only the picks I give you.
+
+Watch for when the COURT KINGZ AI agent posts its bets.
+
+On my logged-in sportsbook account, build those bets into my bet slip with stakes calculated and ready. Never click Place Bet.
+
+Send me an alert notification right away so I only have to review and accept/place the bet.
+
+STAKING
+Use my chosen stake. If I have not chosen a stake, follow the Light (Conservative) 2%–4% bankroll formula unless I tell you otherwise. Never raise the stake on your own.
+
+LADDER CHALLENGE
+If the pick is for the Ladder Challenge: one pick a day, 1-leg single or 2-leg combined altered-lines parlay max, minimum combined odds of $1.35. Virtual coins have no cash value.
+
+MANUAL CONFIRMATION
+Stop before placing the bet. Show me the full slip so I can review and confirm it myself. Never place, submit, or confirm a bet for me.</textarea>
+                  </div>
+                  <p class="ck-acc-checkout" data-acc-checkout hidden>
+                    <a href="/membership/checkout/monthly" data-whop-checkout="monthly">Open monthly trial checkout</a>
+                    <a href="/membership/checkout/season" data-whop-checkout="season">Open yearly season pass checkout</a>
+                  </p>
+                </div>
+                <aside class="ck-acc-member" data-paid-membership data-testid="paid-membership">
+                  <p class="ck-acc-member-kicker">Paid membership</p>
+                  <h2>Join COURT KINGZ membership</h2>
+                  <p class="ck-acc-member-lead">Paid membership includes:</p>
+                  <ul class="ck-acc-member-benefits" data-membership-benefits>
+                    <li class="ck-acc-benefit-picks">2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate</small>Picks</span> by Tiffany AI</li>
+                    <li>Let AI Prep Your Bets While You Sleep</li>
+                  </ul>
+                  <div class="ck-acc-modes" data-control-modes>
+                    <p class="ck-acc-member-kicker">Choose Your Control Mode</p>
+                    <article>
+                      <strong>AI Control</strong>
+                      <p>Hand control over to COURT KINGZ AI to filter out trap players, pick disciplined two-leg alt-lines, and prep your slips while you simply check updates and track your progress.</p>
+                    </article>
+                    <article>
+                      <strong>Professional Mode (Your Own Control)</strong>
+                      <p>Keep full manual control — build your own singles, pick your own lines, and research your own stats directly inside the app.</p>
+                    </article>
+                  </div>
+                  <div class="ck-acc-pay-methods" data-testid="whop-pay-methods">
+                    <span class="ck-acc-whop-methods-label">Pay:</span>
+                    <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Apple Pay</a>
+                    <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Google Pay</a>
+                    <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Card</a>
+                  </div>
+                  <p class="ck-acc-member-note"><strong>No Cash Value. All the Edge.</strong><br>Build the discipline on play coins. Run it for real on your agency bankroll.</p>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. LIVE 10-LEVEL ROCKET LADDER PREVIEW                              -->
     <!-- =================================================================== -->
     <section id="ladder-preview" class="py-10 sm:py-14">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -332,7 +962,7 @@
           <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
             <div>
               <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">
-                10-Level Rocket Ladder Preview
+                10-Level Ladder Challenge Preview
               </div>
               <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">
                 Compound <span class="text-gold-gradient">100 Coins</span> to 10,000+
@@ -353,20 +983,15 @@
             </p>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
             <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-3">
               <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Target Goal</div>
               <div class="text-sm sm:text-base font-black text-gold-gradient mt-0.5">Compound past 10,000+ Coins by Level 10</div>
             </div>
             <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-3">
               <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Odds Rule</div>
-              <div class="text-sm sm:text-base font-black text-emerald-300 mt-0.5">Minimum $1.50 odds every level</div>
+              <div class="text-sm sm:text-base font-black text-emerald-300 mt-0.5">Minimum $1.35 odds every level</div>
               <div class="text-[11px] text-slate-400 mt-1">1-leg single or 2-leg combined altered-lines parlay max.</div>
-            </div>
-            <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-3">
-              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Reward</div>
-              <div class="text-sm sm:text-base font-black text-white mt-0.5">NFT Card unlocked at every level</div>
-              <div class="text-[11px] text-slate-400 mt-1">Ladders started from Level 1. Virtual coins have no cash value.</div>
             </div>
           </div>
 
@@ -387,24 +1012,20 @@
                   Level 1 Rollover
                 </div>
                 <div id="preview-effect-desc" class="text-xs text-slate-300 mt-0.5">
-                  Base level at the $1.50 minimum. Roll the full pot into the next climb.
+                  Base level. Roll the full pot into the next climb.
                 </div>
               </div>
             </div>
 
-            <div class="md:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="md:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3 min-w-0">
                 <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Min / Target Odds</div>
                 <div id="preview-odds" class="text-lg sm:text-xl font-black text-emerald-gradient tabular-nums mt-0.5">$1.50</div>
-                <div id="preview-odds-note" class="text-[10px] text-slate-400 mt-1">Minimum $1.50</div>
+                <div id="preview-odds-note" class="text-[10px] text-slate-400 mt-1">Minimum $1.35</div>
               </div>
               <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3 min-w-0">
                 <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Rollover Pot</div>
                 <div id="preview-pot" class="text-lg sm:text-xl font-black text-gold-gradient tabular-nums mt-0.5 break-words">150.00</div>
-              </div>
-              <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3 min-w-0">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Reward Unlocked</div>
-                <div id="preview-reward" class="text-sm sm:text-base font-black text-white mt-0.5">NFT Card</div>
               </div>
             </div>
 
@@ -415,8 +1036,86 @@
             </div>
           </div>
 
-          <!-- All 10 compounding level cards -->
-          <div id="ladder-level-grid" class="mt-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 3b. AI TIFFANY COMPLETED ROCKET LADDER LEGS (published, untouched)  -->
+    <!-- =================================================================== -->
+    <section id="tiffany-completed-legs" class="py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="glass-card rounded-3xl p-5 sm:p-7">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+            <div>
+              <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">AI Tiffany Ladder Challenge</div>
+              <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">Completed legs</h2>
+              <p class="text-sm text-slate-300 mt-2">Published HIT results from AI Tiffany’s official Ladder Challenge. Legs shown exactly as settled.</p>
+            </div>
+            <a href="/challenge-center" class="btn-gold-outline px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-center">Open Challenge Center</a>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3" data-tiffany-completed-legs>
+            <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/25 p-4" data-ladder-day="4" data-outcome="HIT">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Day 4 · 2026-12-11 · HIT · 2-leg parlay</div>
+              <div class="text-[12px] text-white mt-1">UTA @ LAL · SAS @ BOS</div>
+              <div class="mt-3 flex flex-col gap-2">
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="1">
+                  <div class="font-bold text-white">Walker Kessler · Yes · Double-double</div>
+                  <div class="text-[11px] text-emerald-200">UTA @ LAL</div>
+                </div>
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="2">
+                  <div class="font-bold text-white">Victor Wembanyama · 8+ · Made two-pointers</div>
+                  <div class="text-[11px] text-emerald-200">SAS @ BOS · Questionable</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-300 mt-2">Two-day challenge. Combined odds unavailable. Confirmed HIT.</p>
+            </article>
+            <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/25 p-4" data-ladder-day="3" data-outcome="HIT">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Day 3 · 2026-12-09 · HIT · 2-leg parlay</div>
+              <div class="text-[12px] text-white mt-1">SAS @ MEM</div>
+              <div class="mt-3 flex flex-col gap-2">
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="1">
+                  <div class="font-bold text-white">Victor Wembanyama · 40+ · PRA</div>
+                  <div class="text-[11px] text-emerald-200">SAS @ MEM</div>
+                </div>
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="2">
+                  <div class="font-bold text-white">Stephon Castle · 4+ · Assists</div>
+                  <div class="text-[11px] text-emerald-200">SAS @ MEM</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-300 mt-2">Wembanyama 50 PRA (40+ target), Castle 4 assists (4+ target). Confirmed HIT.</p>
+            </article>
+            <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/25 p-4" data-ladder-day="2" data-outcome="HIT">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Day 2 · 2026-12-07 · HIT · 2-leg parlay</div>
+              <div class="text-[12px] text-white mt-1">SAC @ DEN · Odds 1.88 · Stake A$70.00 · Return A$131.60</div>
+              <div class="mt-3 flex flex-col gap-2">
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="1">
+                  <div class="font-bold text-white">Nikola Jokić · 18+ · Points</div>
+                  <div class="text-[11px] text-emerald-200">SAC @ DEN · 1.18 · PointsBet</div>
+                </div>
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="2">
+                  <div class="font-bold text-white">Domantas Sabonis · 16+ · AR</div>
+                  <div class="text-[11px] text-emerald-200">SAC @ DEN · 1.59 · PointsBet</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-300 mt-2">Same-book PointsBet. Combined 1.88 (1.18 × 1.59).</p>
+            </article>
+            <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/25 p-4" data-ladder-day="1" data-outcome="HIT">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Day 1 · 2026-12-06 · HIT · 2-leg parlay</div>
+              <div class="text-[12px] text-white mt-1">BOS vs DET · Odds 1.40 · Stake A$50.00 · Return A$70.00</div>
+              <div class="mt-3 flex flex-col gap-2">
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="1">
+                  <div class="font-bold text-white">Neemias Queta · 3+ · 2PM</div>
+                  <div class="text-[11px] text-emerald-200">BOS vs DET · 1.26 · Dabble</div>
+                </div>
+                <div class="rounded-xl bg-slate-950/70 border border-emerald-400/20 px-3 py-2" data-parlay-leg="2">
+                  <div class="font-bold text-white">Jayson Tatum · 4+ · 2PM</div>
+                  <div class="text-[11px] text-emerald-200">BOS vs DET · 1.11 · Dabble</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-300 mt-2">Queta 3, Tatum 6. Boston 117–103.</p>
+            </article>
+          </div>
         </div>
       </div>
     </section>
@@ -485,110 +1184,224 @@
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- 5. MINI LIVE LEADERBOARD TEASER                                     -->
-    <!-- =================================================================== -->
-    <section id="leaderboard" class="py-10 sm:py-14">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="glass-card rounded-3xl overflow-hidden">
-          <div class="px-6 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]"></span>
-              <h2 class="text-sm sm:text-base font-black uppercase tracking-wider text-white">
-                Sample leaderboard — Top 5
-              </h2>
-            </div>
-            <span class="text-xs font-bold text-amber-300">Illustrative players and results</span>
-          </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse min-w-[680px]">
-              <thead>
-                <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/5 bg-slate-950/45">
-                  <th class="py-3.5 px-6 font-bold">Rank</th>
-                  <th class="py-3.5 px-6 font-bold">Player</th>
-                  <th class="py-3.5 px-6 font-bold">Ladder Tier</th>
-                  <th class="py-3.5 px-6 font-bold">Points</th>
-                  <th class="py-3.5 px-6 font-bold">Win Streak</th>
-                  <th class="py-3.5 px-6 font-bold text-right">Sample coins</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-white/5 text-sm">
-                <tr class="ck-scout-row bg-gradient-to-r from-amber-400/[0.09] to-transparent hover:bg-white/[0.03] transition" data-scout-player="DunkMaster_99">
-                  <td class="py-3.5 px-6 font-black text-amber-300">🥇 #1</td>
-                  <td class="py-3.5 px-6">
-                    <button type="button" class="ck-scout-open" data-scout-player="DunkMaster_99" aria-label="Open scout card for DunkMaster_99">
-                      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-300 to-amber-600 text-slate-950 font-black text-[11px] flex items-center justify-center">DM</div>
-                      <span class="font-bold text-white">DunkMaster_99</span>
-                    </button>
-                  </td>
-                  <td class="py-3.5 px-6 text-slate-200 font-semibold">Level 9 — MVP</td>
-                  <td class="py-3.5 px-6 font-bold text-white tabular-nums">32,450 pts</td>
-                  <td class="py-3.5 px-6 font-semibold text-amber-300">12W Streak</td>
-                  <td class="py-3.5 px-6 font-black text-emerald-400 text-right tabular-nums">5,740</td>
-                </tr>
-                <tr class="ck-scout-row hover:bg-white/[0.03] transition" data-scout-player="CurryCooks">
-                  <td class="py-3.5 px-6 font-black text-slate-300">🥈 #2</td>
-                  <td class="py-3.5 px-6">
-                    <button type="button" class="ck-scout-open" data-scout-player="CurryCooks" aria-label="Open scout card for CurryCooks">
-                      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-slate-200 to-slate-500 text-slate-950 font-black text-[11px] flex items-center justify-center">CC</div>
-                      <span class="font-bold text-white">CurryCooks</span>
-                    </button>
-                  </td>
-                  <td class="py-3.5 px-6 text-slate-200 font-semibold">Level 8 — Superstar</td>
-                  <td class="py-3.5 px-6 font-bold text-white tabular-nums">28,120 pts</td>
-                  <td class="py-3.5 px-6 font-semibold text-amber-300">9W Streak</td>
-                  <td class="py-3.5 px-6 font-black text-emerald-400 text-right tabular-nums">3,250</td>
-                </tr>
-                <tr class="ck-scout-row hover:bg-white/[0.03] transition" data-scout-player="BallerPro_23">
-                  <td class="py-3.5 px-6 font-black text-amber-500">🥉 #3</td>
-                  <td class="py-3.5 px-6">
-                    <button type="button" class="ck-scout-open" data-scout-player="BallerPro_23" aria-label="Open scout card for BallerPro_23">
-                      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-orange-800 text-white font-black text-[11px] flex items-center justify-center">BP</div>
-                      <span class="font-bold text-white">BallerPro_23</span>
-                    </button>
-                  </td>
-                  <td class="py-3.5 px-6 text-slate-200 font-semibold">Level 7 — Franchise</td>
-                  <td class="py-3.5 px-6 font-bold text-white tabular-nums">25,900 pts</td>
-                  <td class="py-3.5 px-6 font-semibold text-amber-300">7W Streak</td>
-                  <td class="py-3.5 px-6 font-black text-emerald-400 text-right tabular-nums">2,180</td>
-                </tr>
-                <tr class="ck-scout-row hover:bg-white/[0.03] transition" data-scout-player="CourtGeneral">
-                  <td class="py-3.5 px-6 font-extrabold text-emerald-400">#4</td>
-                  <td class="py-3.5 px-6">
-                    <button type="button" class="ck-scout-open" data-scout-player="CourtGeneral" aria-label="Open scout card for CourtGeneral">
-                      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-400 to-teal-700 text-slate-950 font-black text-[11px] flex items-center justify-center">CG</div>
-                      <span class="font-bold text-white">CourtGeneral</span>
-                    </button>
-                  </td>
-                  <td class="py-3.5 px-6 text-slate-200 font-semibold">Level 6 — All-Star</td>
-                  <td class="py-3.5 px-6 font-bold text-white tabular-nums">21,800 pts</td>
-                  <td class="py-3.5 px-6 font-semibold text-amber-300">6W Streak</td>
-                  <td class="py-3.5 px-6 font-black text-emerald-400 text-right tabular-nums">1,500</td>
-                </tr>
-                <tr class="ck-scout-row hover:bg-white/[0.03] transition" data-scout-player="HoopsKing_06">
-                  <td class="py-3.5 px-6 font-extrabold text-emerald-400">#5</td>
-                  <td class="py-3.5 px-6">
-                    <button type="button" class="ck-scout-open" data-scout-player="HoopsKing_06" aria-label="Open scout card for HoopsKing_06">
-                      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-600 to-green-900 text-white font-black text-[11px] flex items-center justify-center">HK</div>
-                      <span class="font-bold text-white">HoopsKing_06</span>
-                    </button>
-                  </td>
-                  <td class="py-3.5 px-6 text-slate-200 font-semibold">Level 5 — Sixth Man</td>
-                  <td class="py-3.5 px-6 font-bold text-white tabular-nums">19,420 pts</td>
-                  <td class="py-3.5 px-6 font-semibold text-amber-300">5W Streak</td>
-                  <td class="py-3.5 px-6 font-black text-emerald-400 text-right tabular-nums">1,040</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="ck-scout-hint">Tap a player to open their scout card — last 5 results, ROI, and follow notes.</p>
+    <!-- =================================================================== -->
+    <!-- 4b. STAKING MODES                                                   -->
+    <!-- =================================================================== -->
+    <section id="staking-modes" class="py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-8">
+          <div class="text-[11px] font-extrabold uppercase tracking-[0.22em] text-emerald-400">Bankroll discipline</div>
+          <h2 class="text-3xl sm:text-4xl font-black text-white mt-2">Staking modes</h2>
+          <p class="text-sm text-slate-300 mt-3">Pick a sizing style that matches your bankroll. You can dial risk down as the roll grows.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <article class="glass-card rounded-xl p-5" data-stake-mode="light">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Light (Conservative)</div>
+            <h3 class="text-xl font-black text-white mt-2">Steady sizing</h3>
+            <p class="text-sm text-slate-300 mt-3 leading-relaxed">Follows the disciplined 2%–4% bankroll formula rule for steady, low-variance sizing.</p>
+          </article>
+          <article class="glass-card rounded-xl p-5" data-stake-mode="medium">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Medium (Balanced)</div>
+            <h3 class="text-xl font-black text-white mt-2">Step-up sizing</h3>
+            <p class="text-sm text-slate-300 mt-3 leading-relaxed">Balanced step-up sizing once your bankroll is established.</p>
+          </article>
+          <article class="glass-card rounded-xl p-5 border-red-400/35" data-stake-mode="aggressive">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-red-300">Aggressive (High Risk)</div>
+              <span class="risk-badge">High Risk Warning</span>
+            </div>
+            <h3 class="text-xl font-black text-white mt-2">Kelly build-up</h3>
+            <p class="text-sm text-slate-300 mt-3 leading-relaxed">Full-Kelly or half-Kelly staking option for smaller starting bankrolls trying to build up faster before dialing back down to Medium.</p>
+            <p class="mt-3 text-xs font-bold text-red-200 rounded-xl border border-red-400/35 bg-red-500/10 px-3 py-2">High Risk Warning: Aggressive staking can swing a small bankroll quickly. Use only if you accept larger drawdowns, then step back to Medium.</p>
+          </article>
         </div>
       </div>
     </section>
 
     <!-- =================================================================== -->
-    <!-- 6. CHAMPIONSHIP CALLOUT BANNER                                      -->
+    <!-- 5. TOP 20 LEADERBOARDS                                              -->
+    <!-- =================================================================== -->
+    <section id="leaderboard" class="py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="glass-card rounded-3xl overflow-hidden" data-compact-leaderboard>
+          <div class="px-5 sm:px-6 py-4 border-b border-white/10 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]"></span>
+                <h2 class="text-sm sm:text-base font-black uppercase tracking-wider text-white">Top 5 Leaderboards</h2>
+              </div>
+              <span class="preview-badge" data-lb-demo-badge>Demo / Preview Leaderboard Entries</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300">Members are ranked by strike rate: 10-level ladders for Ladder Challenge, hit rate for Professional Bettors. Compact view shows the Top 5.</p>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="lb-tabs" role="tablist" aria-label="Compact leaderboard boards">
+                <button type="button" class="lb-tab is-on" role="tab" aria-selected="true" data-lb-tab="rocket">Ladder Challenge</button>
+                <button type="button" class="lb-tab" role="tab" aria-selected="false" data-lb-tab="pro">Professional Bettors</button>
+              </div>
+              <a href="/leaderboard" class="btn-emerald px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider">View Full Leaderboard →</a>
+            </div>
+          </div>
+
+          <div class="lb-board" data-lb-board="rocket">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[520px] sm:min-w-[620px]">
+                <thead>
+                  <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/5 bg-slate-950/45">
+                    <th class="py-3 px-3 sm:px-6 font-bold">Rank</th>
+                    <th class="py-3 px-3 sm:px-6 font-bold">Member</th>
+                    <th class="py-3 px-3 sm:px-6 font-bold">Ladder completion</th>
+                    <th class="py-3 px-3 sm:px-6 font-bold text-right">Coins</th>
+                  </tr>
+                </thead>
+                <tbody id="landing-rocket-lb" class="divide-y divide-white/5 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="lb-board" data-lb-board="pro" hidden>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[620px]">
+                <thead>
+                  <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/5 bg-slate-950/45">
+                    <th class="py-3 px-4 sm:px-6 font-bold">Rank</th>
+                    <th class="py-3 px-4 sm:px-6 font-bold">Bettor</th>
+                    <th class="py-3 px-4 sm:px-6 font-bold">Units</th>
+                    <th class="py-3 px-4 sm:px-6 font-bold">Strike</th>
+                    <th class="py-3 px-4 sm:px-6 font-bold text-right">Coins</th>
+                  </tr>
+                </thead>
+                <tbody id="landing-pro-lb" class="divide-y divide-white/5 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5b. REVIEWS CAROUSEL                                                -->
+    <!-- =================================================================== -->
+    <section id="reviews" class="py-8 sm:py-12">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="reviews-nav">
+          <button type="button" class="btn-gold-outline px-3 py-2 rounded-xl text-xs font-black uppercase" data-reviews-prev aria-label="Scroll reviews left">Prev</button>
+          <button type="button" class="btn-gold-outline px-3 py-2 rounded-xl text-xs font-black uppercase" data-reviews-next aria-label="Scroll reviews right">Next</button>
+        </div>
+        <div class="reviews-shell">
+          <div id="reviews-track" class="reviews-track" tabindex="0" aria-label="Member reviews">
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@courtvision_au</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">Clean board, no noise. I actually enjoy checking the slate now.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@hoopsedge_melb</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">Two-leg alt lines finally make sense. I stick to the plan.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@ladderking_23</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <p class="review-quote">Ladder progress is easy to follow. Would love a couple more climb notes.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@paintprotect</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">No more impulse taps from bookie pop-ups. That alone is worth it.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@quickglance_syd</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">Open it between shifts, glance once, and I’m done in under a minute.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@rimreader</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <p class="review-quote">Layout is calm and readable. Live scores keep it feeling like a game.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@coinclimb_au</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">The connected AI flow keeps me disciplined without extra homework.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@twolegtheo</span><span class="review-stars" aria-label="3 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span></span></div>
+              <p class="review-quote">Solid system. I’d like more alt-line options on busy slates.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@slatewatch</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">Simple enough for a casual fan. I don’t need deep stats to follow it.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@bankrollben</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <p class="review-quote">Staking modes are clear. Medium feels right for my bankroll.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@formfirst_fay</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">Finally a setup that doesn’t push random parlays at me.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@nightslate</span><span class="review-stars" aria-label="2 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span><span>★</span></span></div>
+              <p class="review-quote">Useful board, but I want faster alerts when a line moves.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@propdesk_mel</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <p class="review-quote">Phone layout is tidy. Easy to check without getting lost.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@clutchclock</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">Zero stress. I check progress, then get back to my night.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@midrangemia</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">Love seeing ladder progress without the sportsbook noise.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@alertspeed</span><span class="review-stars" aria-label="3 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span></span></div>
+              <p class="review-quote">Good bones. Alerts could land a bit quicker on late scratches.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@morealtlines</span><span class="review-stars" aria-label="2 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span><span>★</span></span></div>
+              <p class="review-quote">Works well, but I want more alt lines when the main number is gone.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@boardboss_vic</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <p class="review-quote">Clean, calm, and easy to check between work blocks.</p>
+            </article>
+            <article class="review-card">
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@arc_reader</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <p class="review-quote">The whole flow feels premium. I just follow the steps.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="py-10 sm:py-14" aria-labelledby="faq-heading">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 id="faq-heading" class="text-2xl sm:text-3xl font-black text-white text-center mb-5">NBA player prop questions</h2>
+        <div class="grid gap-2.5">
+          <details class="glass-card rounded-xl px-4 py-3">
+            <summary class="cursor-pointer text-sm sm:text-base font-extrabold text-white">What is an NBA player prop?</summary>
+            <p class="text-sm text-slate-300 leading-relaxed mt-2">It is a question about one player’s stats in one game, such as whether he will have 8 or more rebounds. It does not depend on which team wins. <a class="text-emerald-300 underline" href="/what-is-an-nba-player-prop.html">Read the beginner’s guide</a>.</p>
+          </details>
+          <details class="glass-card rounded-xl px-4 py-3">
+            <summary class="cursor-pointer text-sm sm:text-base font-extrabold text-white">What is a player prop hit rate?</summary>
+            <p class="text-sm text-slate-300 leading-relaxed mt-2">It is how often a player reached a set number in past games. Seven times in ten games is a 70% hit rate. It describes the past and is not a prediction. <a class="text-emerald-300 underline" href="/nba-last-10-hit-rate-guide.html">How to read hit rates</a>.</p>
+          </details>
+          <details class="glass-card rounded-xl px-4 py-3">
+            <summary class="cursor-pointer text-sm sm:text-base font-extrabold text-white">How does the ladder challenge work?</summary>
+            <p class="text-sm text-slate-300 leading-relaxed mt-2">It has ten levels and is played with virtual coins. A win moves you up and a loss ends the run. <a class="text-emerald-300 underline" href="/nba-ladder-challenge-guide.html">See how the ladder works</a>.</p>
+          </details>
+          <details class="glass-card rounded-xl px-4 py-3">
+            <summary class="cursor-pointer text-sm sm:text-base font-extrabold text-white">Do play coins have any cash value?</summary>
+            <p class="text-sm text-slate-300 leading-relaxed mt-2">No. Play coins are virtual and have no cash value.</p>
+          </details>
+          <details class="glass-card rounded-xl px-4 py-3">
+            <summary class="cursor-pointer text-sm sm:text-base font-extrabold text-white">Does COURT KINGZ place bets?</summary>
+            <p class="text-sm text-slate-300 leading-relaxed mt-2">No. COURT KINGZ is a research site and never places bets.</p>
+          </details>
+        </div>
+        <p class="text-center mt-5"><a class="text-sm font-extrabold text-emerald-300 underline" href="/nba-props-guides-faq.html">All NBA prop guides and answers</a></p>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 7. CHAMPIONSHIP CALLOUT BANNER                                      -->
     <!-- =================================================================== -->
     <section id="cta-banner" class="py-12 sm:py-16">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -598,7 +1411,7 @@
               Start Your <span class="text-gold-gradient">NBA Ladder Challenge</span>
             </h2>
             <p class="text-sm sm:text-base text-slate-300 mt-3 leading-relaxed">
-              Choose a ladder, track your progress, compare your results with other members, and unlock NFT card rewards at each level.
+              Choose a ladder, track your progress and compare your results with other members.
             </p>
             <div class="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-3 mt-6">
               <a href="/challenge-center" class="btn-emerald w-full sm:w-auto px-7 py-3.5 rounded-xl text-sm font-black uppercase tracking-wider text-center">
@@ -639,7 +1452,7 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- 7. CLEAN FOOTER                                                       -->
+  <!-- 8. CLEAN FOOTER                                                       -->
   <!-- ===================================================================== -->
   <footer id="about" class="border-t border-emerald-400/15 bg-[#050a08]/90">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
@@ -650,6 +1463,7 @@
             COURT <span class="text-gold-gradient">KINGZ</span>
           </div>
           <div class="text-[11px] text-slate-400">© 2026 court-kingz.com • All rights reserved.</div>
+          <div class="text-[11px] font-bold text-amber-200 mt-1">18+ Gamble Responsibly</div>
         </div>
       </div>
 
@@ -657,12 +1471,14 @@
         <a href="/" class="hover:text-emerald-300 transition">Home</a>
         <a href="/dashboard#/?member=court-kings" class="hover:text-emerald-300 transition">Props</a>
         <a href="/challenge-center" class="hover:text-emerald-300 transition">Challenge Center</a>
-        <a href="/hub" class="hover:text-emerald-300 transition">The Hub</a>
+        <a href="/hub" class="hover:text-emerald-300 transition" hidden data-ck-hub-tab>The Hub</a>
         <a href="/leaderboard" class="hover:text-emerald-300 transition">Leaderboard</a>
+        <a href="/nba-props-guides-faq.html" class="hover:text-emerald-300 transition">Guides &amp; FAQ</a>
+        <a href="/nba/players" class="hover:text-emerald-300 transition">Player Stats</a>
       </div>
 
       <div class="flex items-center gap-2.5">
-        <a class="text-sm text-emerald-300" href="/dashboard#/?member=court-kings&amp;view=scorecard">Top Prop Results</a>
+        <a class="ck-footer-cta-3d" href="/dashboard#/?member=court-kings&amp;view=scorecard">Top Prop Results</a>
       </div>
     </div>
   </footer>
@@ -675,21 +1491,21 @@
 
     // -----------------------------------------------------------------------
     // A. INTERACTIVE 10-LEVEL ROCKET LADDER PREVIEW
-    // 100-coin start compounding to 10,000+ coins. Min odds $1.50 every level.
+    // 100-coin start compounding to 10,000+ coins. Min odds $1.35 every level.
     // -----------------------------------------------------------------------
     const START_COINS = 100;
-    const MIN_ODDS = 1.5;
+    const MIN_ODDS = 1.35;
     const LEVELS = [
-      { level: 1, odds: 1.50, climb: false, icon: '🚀', desc: 'Base level at the $1.50 minimum. Roll the full pot into the next climb.' },
-      { level: 2, odds: 1.50, climb: false, icon: '🚀', desc: 'Stay on the $1.50 floor and keep the 100-coin rollover compounding.' },
-      { level: 3, odds: 1.52, climb: true, icon: '🔥', desc: 'Target odds above $1.50 keep the 10-level path on pace for 10,000+ coins.' },
-      { level: 4, odds: 1.55, climb: true, icon: '🔥', desc: 'Target odds above $1.50 keep the 10-level path on pace for 10,000+ coins.' },
+      { level: 1, odds: 1.50, climb: false, icon: '🚀', desc: 'Base level. Roll the full pot into the next climb.' },
+      { level: 2, odds: 1.50, climb: false, icon: '🚀', desc: 'Stay steady and keep the 100-coin rollover compounding.' },
+      { level: 3, odds: 1.52, climb: true, icon: '🔥', desc: 'Target odds above $1.35 keep the 10-level path on pace for 10,000+ coins.' },
+      { level: 4, odds: 1.55, climb: true, icon: '🔥', desc: 'Target odds above $1.35 keep the 10-level path on pace for 10,000+ coins.' },
       { level: 5, odds: 1.60, climb: true, icon: '⭐', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
       { level: 6, odds: 1.62, climb: true, icon: '⭐', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
       { level: 7, odds: 1.65, climb: true, icon: '💫', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
       { level: 8, odds: 1.68, climb: true, icon: '💫', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
       { level: 9, odds: 1.72, climb: true, icon: '🥇', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
-      { level: 10, odds: 1.75, climb: true, icon: '🏆', desc: 'Final rollover clears 10,000+ coins from the 100-coin start and unlocks the Level 10 NFT Card.' },
+      { level: 10, odds: 1.75, climb: true, icon: '🏆', desc: 'Final rollover clears 10,000+ coins from the 100-coin start.' },
     ];
 
     const r2 = (n) => Math.round(Number(n) * 100) / 100;
@@ -703,7 +1519,6 @@
 
     let selectedLevelIndex = 0;
     const tierStrip = document.getElementById('tier-strip');
-    const levelGrid = document.getElementById('ladder-level-grid');
     const previewIcon = document.getElementById('preview-icon');
     const previewLevelBadge = document.getElementById('preview-level-badge');
     const previewTierName = document.getElementById('preview-tier-name');
@@ -716,7 +1531,6 @@
     function selectLevel(idx) {
       selectedLevelIndex = idx;
       renderTierStrip();
-      renderLevelGrid();
       updatePreviewCard();
     }
 
@@ -748,48 +1562,6 @@
       });
     }
 
-    function renderLevelGrid() {
-      levelGrid.innerHTML = LADDER.map((t, idx) => {
-        const active = idx === selectedLevelIndex;
-        const oddsNote = t.odds > MIN_ODDS
-          ? 'Target above $1.50 to stay on pace'
-          : 'Minimum $1.50 odds';
-        return `
-          <button
-            type="button"
-            data-idx="${idx}"
-            class="ladder-level-card text-left rounded-2xl bg-slate-950/65 border p-3.5 ${
-              active ? 'ladder-level-card-active border-amber-400/70' : 'border-white/10 hover:border-emerald-400/40'
-            }"
-          >
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-400">Level ${t.level}</div>
-              <div class="text-[10px] font-bold uppercase tracking-wider ${t.climb ? 'text-amber-300' : 'text-slate-400'}">${t.climb ? 'Climb odds' : 'Base odds'}</div>
-            </div>
-            <div class="mt-3 grid grid-cols-1 gap-2">
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Min / Target Odds</div>
-                <div class="text-base font-black text-emerald-gradient tabular-nums">${formatOdds(t.odds)}</div>
-                <div class="text-[10px] text-slate-400 mt-0.5">${oddsNote}</div>
-              </div>
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Rollover Pot</div>
-                <div class="text-base font-black text-gold-gradient tabular-nums">${formatCoins(t.pot)} coins</div>
-              </div>
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Reward Unlocked</div>
-                <div class="text-sm font-black text-white">${t.reward}</div>
-              </div>
-            </div>
-          </button>
-        `;
-      }).join('');
-
-      levelGrid.querySelectorAll('button').forEach((btn) => {
-        btn.addEventListener('click', () => selectLevel(Number(btn.dataset.idx)));
-      });
-    }
-
     function updatePreviewCard() {
       const t = LADDER[selectedLevelIndex];
       previewIcon.textContent = t.icon;
@@ -798,14 +1570,13 @@
       previewEffectDesc.textContent = t.desc;
       previewOdds.textContent = formatOdds(t.odds);
       previewOddsNote.textContent = t.odds > MIN_ODDS
-        ? 'Target above $1.50 to stay on pace for 10,000+ coins'
-        : 'Minimum $1.50 odds';
+        ? 'Target above $1.35 to stay on pace for 10,000+ coins'
+        : 'Minimum $1.35 odds';
       previewPot.textContent = `${formatCoins(t.pot)} coins`;
-      previewReward.textContent = t.reward;
+      if (previewReward) previewReward.textContent = t.reward;
     }
 
     renderTierStrip();
-    renderLevelGrid();
     updatePreviewCard();
 
     // -----------------------------------------------------------------------
@@ -945,6 +1716,330 @@
     ball.position.set(0.1, 2.9, 1.2);
     scene.add(ball);
 
+    // Gold COURT KINGZ crown sitting on the basketball
+    function makeCrownCanvasTexture(draw, size = 256) {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      draw(c.getContext('2d'), size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function makeCrownEnvMap() {
+      const equirect = makeCrownCanvasTexture((ctx, size) => {
+        const g = ctx.createLinearGradient(0, 0, 0, size);
+        g.addColorStop(0, '#1a1206');
+        g.addColorStop(0.28, '#8a5a12');
+        g.addColorStop(0.46, '#f5c542');
+        g.addColorStop(0.52, '#fff4cc');
+        g.addColorStop(0.62, '#d97706');
+        g.addColorStop(0.78, '#0f3d2e');
+        g.addColorStop(1, '#070e0b');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, size, size);
+        const shine = ctx.createRadialGradient(size * 0.72, size * 0.30, 2, size * 0.72, size * 0.30, size * 0.18);
+        shine.addColorStop(0, 'rgba(255,248,220,0.95)');
+        shine.addColorStop(1, 'rgba(255,248,220,0)');
+        ctx.fillStyle = shine;
+        ctx.fillRect(0, 0, size, size);
+        const rim = ctx.createRadialGradient(size * 0.22, size * 0.58, 2, size * 0.22, size * 0.58, size * 0.16);
+        rim.addColorStop(0, 'rgba(52,211,153,0.45)');
+        rim.addColorStop(1, 'rgba(16,185,129,0)');
+        ctx.fillStyle = rim;
+        ctx.fillRect(0, 0, size, size);
+      }, 256);
+      equirect.mapping = THREE.EquirectangularReflectionMapping;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const env = pmrem.fromEquirectangular(equirect).texture;
+      equirect.dispose();
+      pmrem.dispose();
+      return env;
+    }
+
+    function makeBrushedGoldRoughness() {
+      const tex = makeCrownCanvasTexture((ctx, size) => {
+        ctx.fillStyle = '#7a7a7a';
+        ctx.fillRect(0, 0, size, size);
+        for (let y = 0; y < size; y++) {
+          const n = 108 + Math.sin(y * 0.55) * 16 + ((y * 17) % 13) - 6;
+          ctx.fillStyle = `rgb(${n},${n},${n})`;
+          ctx.fillRect(0, y, size, 1);
+        }
+      }, 256);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      tex.colorSpace = THREE.NoColorSpace;
+      return tex;
+    }
+
+    function makeGoldAlbedoMap() {
+      const tex = makeCrownCanvasTexture((ctx, size) => {
+        const g = ctx.createLinearGradient(0, size, 0, 0);
+        g.addColorStop(0, '#8a5410');
+        g.addColorStop(0.28, '#c9921a');
+        g.addColorStop(0.52, '#f5c542');
+        g.addColorStop(0.7, '#ffe9a3');
+        g.addColorStop(1, '#f0c14a');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, size, size);
+        const streak = ctx.createLinearGradient(size * 0.38, 0, size * 0.58, 0);
+        streak.addColorStop(0, 'rgba(255,248,220,0)');
+        streak.addColorStop(0.5, 'rgba(255,248,220,0.42)');
+        streak.addColorStop(1, 'rgba(255,248,220,0)');
+        ctx.fillStyle = streak;
+        ctx.fillRect(0, 0, size, size);
+      }, 256);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      return tex;
+    }
+
+    const CROWN_PEAKS = [
+      { angle: Math.PI / 2, height: 0.492 },
+      { angle: Math.PI / 2 + (Math.PI * 2) / 5, height: 0.368 },
+      { angle: Math.PI / 2 + (Math.PI * 4) / 5, height: 0.286 },
+      { angle: Math.PI / 2 + (Math.PI * 6) / 5, height: 0.286 },
+      { angle: Math.PI / 2 + (Math.PI * 8) / 5, height: 0.368 },
+    ];
+
+    function wrapCrownAngle(a) {
+      return Math.atan2(Math.sin(a), Math.cos(a));
+    }
+
+    function crownPeakHeight(theta) {
+      let height = 0.092;
+      for (const peak of CROWN_PEAKS) {
+        const d = Math.abs(wrapCrownAngle(theta - peak.angle));
+        const half = 0.392;
+        if (d >= half) continue;
+        const arch = Math.cos((d / half) * Math.PI * 0.5);
+        const lobe = Math.pow(Math.max(0, arch), 1.48);
+        height = Math.max(height, 0.092 + (peak.height - 0.092) * lobe);
+      }
+      return height;
+    }
+
+    function buildRoyalCrownShell() {
+      const segs = 96;
+      const rows = 22;
+      const thickness = 0.032;
+      const baseY = 0.048;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      const radiusAt = (v) => 0.348 + v * 0.028;
+
+      const addSurface = (inner) => {
+        const start = positions.length / 3;
+        for (let i = 0; i <= segs; i++) {
+          const theta = (i / segs) * Math.PI * 2;
+          const top = crownPeakHeight(theta);
+          for (let j = 0; j <= rows; j++) {
+            const v = j / rows;
+            const y = baseY + (top - baseY) * v;
+            const r = radiusAt(v) + (inner ? -thickness : thickness);
+            positions.push(Math.cos(theta) * r, y, Math.sin(theta) * r);
+            uvs.push(i / segs, v);
+          }
+        }
+        for (let i = 0; i < segs; i++) {
+          for (let j = 0; j < rows; j++) {
+            const a = start + i * (rows + 1) + j;
+            const b = a + (rows + 1);
+            if (inner) indices.push(a, b, a + 1, b, b + 1, a + 1);
+            else indices.push(a, a + 1, b, b, a + 1, b + 1);
+          }
+        }
+      };
+
+      const addRim = (atTop) => {
+        const start = positions.length / 3;
+        for (let i = 0; i <= segs; i++) {
+          const theta = (i / segs) * Math.PI * 2;
+          const y = atTop ? crownPeakHeight(theta) : baseY;
+          const v = atTop ? 1 : 0;
+          const outer = radiusAt(v) + thickness;
+          const inner = radiusAt(v) - thickness;
+          positions.push(Math.cos(theta) * outer, y, Math.sin(theta) * outer);
+          positions.push(Math.cos(theta) * inner, y, Math.sin(theta) * inner);
+          uvs.push(i / segs, atTop ? 1 : 0, i / segs, atTop ? 1 : 0);
+        }
+        for (let i = 0; i < segs; i++) {
+          const a = start + i * 2;
+          if (atTop) indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+          else indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+        }
+      };
+
+      addSurface(false);
+      addSurface(true);
+      addRim(true);
+      addRim(false);
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const crownEnvMap = makeCrownEnvMap();
+    const crownRoughnessMap = makeBrushedGoldRoughness();
+    const crownAlbedoMap = makeGoldAlbedoMap();
+    const crown = new THREE.Group();
+    const crownGold = new THREE.MeshPhysicalMaterial({
+      color: 0xfff1c2,
+      map: crownAlbedoMap,
+      emissive: 0x7a4e0c,
+      emissiveIntensity: 0.12,
+      roughness: 0.15,
+      metalness: 1,
+      roughnessMap: crownRoughnessMap,
+      envMap: crownEnvMap,
+      envMapIntensity: 1.9,
+      clearcoat: 0.82,
+      clearcoatRoughness: 0.09,
+      reflectivity: 1,
+    });
+    const crownGoldPolish = new THREE.MeshPhysicalMaterial({
+      color: 0xfbbf24,
+      emissive: 0x92580a,
+      emissiveIntensity: 0.1,
+      roughness: 0.08,
+      metalness: 1,
+      envMap: crownEnvMap,
+      envMapIntensity: 2.05,
+      clearcoat: 1,
+      clearcoatRoughness: 0.05,
+    });
+    const crownVelvet = new THREE.MeshStandardMaterial({
+      color: 0x1a0c0a,
+      roughness: 0.94,
+      metalness: 0.02,
+      emissive: 0x120806,
+      emissiveIntensity: 0.18,
+    });
+
+    const bandProfile = [
+      new THREE.Vector2(0.316, -0.064),
+      new THREE.Vector2(0.386, -0.060),
+      new THREE.Vector2(0.416, -0.040),
+      new THREE.Vector2(0.422, -0.012),
+      new THREE.Vector2(0.414, 0.018),
+      new THREE.Vector2(0.426, 0.046),
+      new THREE.Vector2(0.418, 0.066),
+      new THREE.Vector2(0.378, 0.078),
+      new THREE.Vector2(0.336, 0.060),
+      new THREE.Vector2(0.320, 0.018),
+      new THREE.Vector2(0.316, -0.064),
+    ];
+    crown.add(new THREE.Mesh(new THREE.LatheGeometry(bandProfile, 64), crownGold));
+
+    const velvetWall = new THREE.Mesh(new THREE.CylinderGeometry(0.312, 0.318, 0.118, 40, 1, true), crownVelvet);
+    velvetWall.position.y = 0.004;
+    crown.add(velvetWall);
+    const velvetCap = new THREE.Mesh(new THREE.CircleGeometry(0.312, 40), crownVelvet);
+    velvetCap.rotation.x = -Math.PI / 2;
+    velvetCap.position.y = 0.058;
+    crown.add(velvetCap);
+
+    crown.add(new THREE.Mesh(buildRoyalCrownShell(), crownGold));
+
+    const lowerBevel = new THREE.Mesh(new THREE.TorusGeometry(0.412, 0.013, 12, 64), crownGoldPolish);
+    lowerBevel.rotation.x = Math.PI / 2;
+    lowerBevel.position.y = -0.048;
+    crown.add(lowerBevel);
+
+    const upperRim = new THREE.Mesh(new THREE.TorusGeometry(0.404, 0.012, 12, 64), crownGoldPolish);
+    upperRim.rotation.x = Math.PI / 2;
+    upperRim.position.y = 0.058;
+    crown.add(upperRim);
+
+    const emeraldGem = new THREE.MeshPhysicalMaterial({
+      color: 0x10b981,
+      emissive: 0x065f46,
+      emissiveIntensity: 0.28,
+      roughness: 0.08,
+      metalness: 0.12,
+      clearcoat: 1,
+      clearcoatRoughness: 0.06,
+      envMap: crownEnvMap,
+      envMapIntensity: 1.1,
+    });
+    const champagneGem = new THREE.MeshPhysicalMaterial({
+      color: 0xf5c542,
+      emissive: 0xa16207,
+      emissiveIntensity: 0.18,
+      roughness: 0.1,
+      metalness: 0.82,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.08,
+      envMap: crownEnvMap,
+      envMapIntensity: 1.25,
+    });
+    const gemBezel = new THREE.TorusGeometry(0.032, 0.0065, 8, 16);
+
+    for (let i = 0; i < 10; i++) {
+      const angle = (i / 10) * Math.PI * 2 + Math.PI / 10;
+      const gem = new THREE.Mesh(new THREE.SphereGeometry(0.026, 16, 16), i % 2 === 0 ? emeraldGem : champagneGem);
+      gem.scale.set(1, 0.78, 1);
+      gem.position.set(Math.cos(angle) * 0.412, 0.006, Math.sin(angle) * 0.412);
+      crown.add(gem);
+      const bezel = new THREE.Mesh(gemBezel, crownGoldPolish);
+      bezel.position.copy(gem.position);
+      bezel.lookAt(0, gem.position.y, 0);
+      crown.add(bezel);
+    }
+
+    for (const peak of CROWN_PEAKS) {
+      const r = 0.376;
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(peak.height > 0.42 ? 0.036 : 0.030, 18, 18), crownGoldPolish);
+      tip.position.set(Math.cos(peak.angle) * r, peak.height + 0.016, Math.sin(peak.angle) * r);
+      crown.add(tip);
+    }
+
+    const contactShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.47, 36),
+      new THREE.MeshBasicMaterial({
+        map: makeCrownCanvasTexture((ctx, size) => {
+          const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.48);
+          g.addColorStop(0, 'rgba(0,0,0,0.72)');
+          g.addColorStop(0.5, 'rgba(8,12,10,0.34)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+        }, 128),
+        transparent: true,
+        depthWrite: false,
+      })
+    );
+    contactShadow.rotation.x = -Math.PI / 2;
+    contactShadow.position.y = -0.054;
+    crown.add(contactShadow);
+
+    const crownAura = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeCrownCanvasTexture((ctx, size) => {
+        const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.06, size / 2, size / 2, size * 0.48);
+        g.addColorStop(0, 'rgba(251,191,36,0.28)');
+        g.addColorStop(0.45, 'rgba(245,197,66,0.10)');
+        g.addColorStop(1, 'rgba(245,197,66,0)');
+      }, 128),
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      opacity: 0.72,
+    }));
+    crownAura.scale.set(1.18, 1.05, 1);
+    crownAura.position.y = 0.16;
+    crown.add(crownAura);
+
+    crown.position.set(ball.position.x, ball.position.y + 0.52, ball.position.z);
+    scene.add(crown);
+
     // Ambient Floating Embers
     const emberCount = 65;
     const emberGeo = new THREE.BufferGeometry();
@@ -1031,11 +2126,15 @@
       ball.position.y = 2.75 + Math.sin(t * 2.1) * 0.28 + bounceOffsetY;
       ball.rotation.y += dt * 0.85;
       ball.rotation.x += dt * 0.35;
+      crown.position.set(ball.position.x, ball.position.y + 0.52, ball.position.z);
+      crown.rotation.y += dt * 0.28;
 
       // Glow boost decay
       if (glowBoost > 0) {
         glowBoost = Math.max(0, glowBoost - dt * 1.4);
         ball.material.emissiveIntensity = 0.14 + glowBoost * 0.65;
+        crownGold.emissiveIntensity = 0.16 + glowBoost * 0.7;
+        crownGoldPolish.emissiveIntensity = 0.12 + glowBoost * 0.55;
         pedestals.forEach((p) => (p.cap.material.emissiveIntensity = 1.0 + glowBoost * 1.8));
       }
 
@@ -1076,8 +2175,12 @@
     });
   </script>
   <script src="/gemini/profile.js" defer></script>
-  <script src="/gemini/ck-nav.js" defer></script>
+  <script src="/gemini/ck-tiffany-alerts.js" defer></script>
+  <script src="/gemini/ck-nav.js?v=menu-3" defer></script>
+  <script src="/gemini/ck-leaderboard-preview.js?v=strike-2" defer></script>
+  <script src="/membership.js" defer></script>
+  <script src="/foundations/accounts.js" defer></script>
   <script src="/landing.js" defer></script>
-  <script src="/gemini/player-scout-card.js" defer></script>
+<script src="/gemini/graffiti-art.js?v=menu-3" defer></script>
 </body>
 </html>

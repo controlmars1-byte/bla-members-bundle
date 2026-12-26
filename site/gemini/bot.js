@@ -18,10 +18,14 @@
   }
 
   function outcomeOf(card) {
-    const raw = String(card.outcome || card.statResult || card.result || "PENDING").toUpperCase();
-    if (raw === "WON" || raw === "WIN" || raw === "HIT") return "HIT";
-    if (raw === "LOST" || raw === "LOSS") return "LOST";
-    if (raw === "VOID" || raw === "MISS") return raw;
+    if (!card) return "PENDING";
+    if (card.pendingSlot === true || String(card.outcome || "").toUpperCase() === "PENDING") return "PENDING";
+    const values = [card.outcome, card.statResult, card.result]
+      .map((value) => String(value || "").toUpperCase())
+      .filter(Boolean);
+    if (values.some((value) => value === "HIT" || value === "WON" || value === "WIN")) return "HIT";
+    if (values.some((value) => value === "LOST" || value === "LOSS")) return "LOST";
+    if (values.some((value) => value === "VOID" || value === "MISS")) return values.find((value) => value === "VOID" || value === "MISS");
     return "PENDING";
   }
 
@@ -43,6 +47,15 @@
   function fmtDate(value) {
     const ms = Date.parse(value);
     return Number.isFinite(ms) ? new Date(ms).toLocaleString() : value;
+  }
+
+  // Member history shows open picks plus the 30 newest finished ones in each section. Display only.
+  function latestHistory(rows, max = 30) {
+    const when = (c) => String(c.date || c.settledAt || c.at || "");
+    const pro = (c) => c.units != null || c.source === "member"; // the server marks Ladder rows "member-ladder"
+    const done = rows.filter((c) => outcomeOf(c) !== "PENDING").sort((a, b) => when(b).localeCompare(when(a)));
+    const keep = new Set([...done.filter(pro).slice(0, max), ...done.filter((c) => !pro(c)).slice(0, max)]);
+    return [...rows.filter((c) => outcomeOf(c) === "PENDING"), ...done.filter((c) => keep.has(c))];
   }
 
   function cardHtml(card) {
@@ -75,48 +88,31 @@
     return { ok: res.ok, status: res.status, json: await res.json().catch(() => ({})) };
   }
 
+  const BOT_TABS = ["ai-tiffany"];
+
   function setTab(tab) {
-    state.tab = tab;
+    const next = BOT_TABS.includes(tab) ? tab : "ai-tiffany";
+    state.tab = next;
     document.querySelectorAll("[data-bot-tab]").forEach((btn) => {
-      const on = btn.dataset.botTab === tab;
+      const on = btn.dataset.botTab === next;
       btn.classList.toggle("is-on", on);
       btn.setAttribute("aria-selected", on ? "true" : "false");
     });
     document.querySelectorAll("[data-bot-panel]").forEach((panel) => {
-      panel.hidden = panel.dataset.botPanel !== tab;
+      panel.hidden = panel.dataset.botPanel !== next;
     });
-    if (history.replaceState) history.replaceState(null, "", "/bot#" + tab);
+    if (history.replaceState) history.replaceState(null, "", "/bot#" + next);
   }
 
   function paintTiffany(tiffany) {
     state.tiffany = tiffany || {};
     const level = tiffany.level || 5;
-    const tier = tiffany.tier || "Sixth Man";
-    document.getElementById("tiffany-level").textContent = `Rocket Ladder Level ${level} · ${tier}`;
-    document.getElementById("resulted-level").textContent = `Level ${level} · ${tier}`;
-    const pending = tiffany.pendingSlot || (tiffany.betHistory || tiffany.lastThreeProps || []).find((card) => outcomeOf(card) === "PENDING") || tiffany.pendingBet;
-    const resultedProps = (tiffany.betHistory || tiffany.lastThreeProps || tiffany.resultedBets || []).filter((card) => outcomeOf(card) !== "PENDING");
-    document.getElementById("tiffany-last-three").innerHTML = pendingSlotHtml(pending, level) + (resultedProps.map(cardHtml).join("") || "");
-    const parlay = tiffany.twoLegParlay;
-    document.getElementById("tiffany-parlay").innerHTML = parlay
-      ? cardHtml(parlay)
-      : `<p class="text-white">No published two-leg parlay yet.</p>`;
-    const history = tiffany.betHistory || tiffany.days || [];
-    const resulted = tiffany.resultedBets || history.filter((card) => ["HIT", "LOST", "MISS"].includes(outcomeOf(card)));
-    const hits = resulted.filter((card) => outcomeOf(card) === "HIT").length;
-    document.getElementById("resulted-stats").innerHTML = [
-      ["Level", `${level} / ${tiffany.total || 10}`],
-      ["Cleared", String(tiffany.done ?? hits)],
-      ["Resulted", String(resulted.length)],
-      ["Days shown", String(history.length || 4)],
-    ].map(([label, value]) => `<div class="leg-card"><div class="text-[11px] uppercase text-amber-200 font-extrabold">${esc(label)}</div><div class="text-lg font-black mt-1">${esc(value)}</div></div>`).join("");
-    document.getElementById("resulted-bets").innerHTML = pendingSlotHtml(pending, level) + ((resulted.length ? resulted : history.filter((card) => outcomeOf(card) !== "PENDING")).map(cardHtml).join("") || `<p class="text-white">No resulted Ai_Tiffany ladder bets yet.</p>`);
-    if (window.CKLevelCards) window.CKLevelCards.render("tiffany-level-cards", level, tiffany.levelCards, { eligible: tiffany.nftPrizeEligible !== false, title: "AI Tiffany NFT Card Prizes" });
+    if (window.CKLevelCards) window.CKLevelCards.render("tiffany-level-cards", level, tiffany.levelCards, { eligible: tiffany.nftPrizeEligible !== false, title: "AI Tiffany NFT Card Prizes", bare: true });
   }
 
   function paintYourCards(level, cards, label, eligible) {
     const levelEl = document.getElementById("your-level");
-    if (levelEl) levelEl.textContent = eligible === true ? `Personal Rocket Ladder Level ${level || 1}` : `Follow / preview ladder Level ${level || 1} · NFT prizes locked`;
+    if (levelEl) levelEl.textContent = eligible === true ? `Personal Ladder Challenge Level ${level || 1}` : `Follow / preview ladder Level ${level || 1}`;
     if (window.CKLevelCards) window.CKLevelCards.render("your-level-cards", level || 1, cards, { eligible: eligible === true, title: label || "Your Bot NFT Card Prizes" });
   }
 
@@ -124,8 +120,17 @@
     document.querySelectorAll("[data-ladder-path]").forEach((btn) => btn.classList.toggle("is-on", btn.dataset.ladderPath === state.ladderPath));
     document.querySelectorAll("[data-unit-mode]").forEach((btn) => btn.classList.toggle("is-on", btn.dataset.unitMode === state.unitMode));
     document.querySelectorAll("[data-ladder-pct]").forEach((btn) => btn.classList.toggle("is-on", Number(btn.dataset.ladderPct) === state.ladderPct));
-    document.getElementById("single-fields").hidden = state.unitMode !== "single";
-    document.getElementById("parlay-fields").hidden = state.unitMode !== "parlay";
+    const singleFields = document.getElementById("single-fields");
+    const parlayFields = document.getElementById("parlay-fields");
+    if (singleFields) singleFields.hidden = state.unitMode !== "single";
+    if (parlayFields) parlayFields.hidden = state.unitMode !== "parlay";
+  }
+
+  // Suppress only the known NFT-specific wording; preserve general prize eligibility.
+  function visiblePrizeNotice(value) {
+    return String(value || "")
+      .replace(" and NFT cards.", ".")
+      .replace(" NFT cards unlock only when following from Level 1 through completion.", "");
   }
 
   function paintFollowedLadder(followed) {
@@ -140,23 +145,19 @@
     const prize = document.getElementById("followed-ladder-prize");
     if (prize) {
       prize.hidden = followed.prizeEligible !== false;
-      prize.textContent = followed.prizeNotice || "";
+      prize.textContent = visiblePrizeNotice(followed.prizeNotice);
     }
     document.getElementById("followed-ladder-pending").innerHTML = pendingSlotHtml(followed.pendingBet, followed.level);
   }
 
   function paintFollow(follow) {
     const label = follow && follow.following ? (follow.label || "Following") : "Not following";
-    const banner = document.getElementById("follow-banner");
     const status = document.getElementById("lb-follow-status");
     const notice = document.getElementById("lb-prize-notice");
-    if (banner) banner.textContent = follow && follow.following
-      ? `${label}${follow.coins != null ? " · " + Number(follow.coins).toFixed(2) + " coins" : ""}${follow.prizeNotice ? " · " + follow.prizeNotice : ""}`
-      : "Not following. Opt in to Follow AI Tiffany or tap a ranked member.";
     if (status) status.textContent = label;
     if (notice) {
       notice.hidden = !(follow && follow.following && follow.prizeEligible === false);
-      notice.textContent = follow && follow.prizeNotice ? follow.prizeNotice : "";
+      notice.textContent = follow ? visiblePrizeNotice(follow.prizeNotice) : "";
     }
     paintFollowedLadder(follow && follow.followedLadder);
   }
@@ -173,29 +174,33 @@
     const progress = state.boards.progress || [];
     const ladder = (state.boards.ladder || []).filter((row) => Number(row.level) >= 10 && row.prizeEligible !== false);
     const tiffany = state.boards.tiffany;
-    progressBody.innerHTML = progress.length
-      ? progress.map((row) => `<tr>
+    if (progressBody) {
+      progressBody.innerHTML = progress.length
+        ? progress.map((row) => `<tr>
           <td class="font-extrabold text-emerald-300">#${esc(row.rank)}</td>
           <td>${memberButton(row)}</td>
           <td>${Number(row.units || 0).toFixed(2)} U</td>
           <td>${esc(row.record || "0-0")}</td>
           <td>Level ${esc(row.level || 1)} / ${esc(row.ladderTotal || 10)}</td>
         </tr>`).join("")
-      : `<tr><td colspan="5" class="py-8 text-center text-slate-300">No member progress is published yet.</td></tr>`;
+        : `<tr><td colspan="5" class="py-8 text-center text-slate-300">No member progress is published yet.</td></tr>`;
+    }
     const tiffanyRow = tiffany ? `<tr>
       <td class="font-extrabold text-amber-300">AI</td>
       <td>${memberButton({ id: "tiffany_ai", displayName: "AI Tiffany" }, "tiffany_ai")}</td>
       <td>Level ${esc(tiffany.level || 5)} — ${esc(tiffany.tier || "Sixth Man")}</td>
       <td>Official AI Ladder</td>
     </tr>` : "";
-    ladderBody.innerHTML = tiffanyRow + (ladder.length
-      ? ladder.map((row) => `<tr>
+    if (ladderBody) {
+      ladderBody.innerHTML = tiffanyRow + (ladder.length
+        ? ladder.map((row) => `<tr>
           <td class="font-extrabold text-amber-300">${esc(row.badge || ("#" + row.rank))}</td>
           <td>${memberButton(row)}</td>
           <td>Level ${esc(row.level)} — ${esc(row.tier || "Legend")}</td>
           <td>${esc(row.payout || ("$" + Number(row.amount || 0).toFixed(2)))}</td>
         </tr>`).join("")
-      : `<tr><td colspan="4" class="py-8 text-center text-slate-300">Ladder Rankings unlock at Level 10. No prize-eligible member has finished yet.</td></tr>`);
+        : `<tr><td colspan="4" class="py-8 text-center text-slate-300">Ladder Rankings unlock at Level 10. No prize-eligible member has finished yet.</td></tr>`);
+    }
     const yourBotRows = document.getElementById("your-bot-ladder-rows");
     if (yourBotRows) {
       const leaders = state.boards.ladderLeaders || [];
@@ -204,7 +209,7 @@
             <div>${memberButton(row)}<div class="text-[12px] text-emerald-200 mt-1">Level ${esc(row.level || 1)} / ${esc(row.ladderTotal || 10)}${row.tier ? " · " + esc(row.tier) : ""}</div></div>
             <button type="button" class="px-3 py-2 rounded-xl text-[11px] font-black uppercase bg-emerald-500 text-slate-950" data-follow-bet="${esc(row.id)}">Follow Bet</button>
           </div>`).join("")
-        : `<p class="text-white">No active Rocket Ladder members yet.</p>`;
+        : `<p class="text-white">No active Ladder Challenge members yet.</p>`;
     }
     paintRocketBoard();
     bindMemberButtons();
@@ -248,7 +253,7 @@
       : `<p class="text-white">No members are on Levels 7–10 yet.</p>`;
     finishersEl.innerHTML = finishers.length
       ? finishers.map((row) => `<div class="leg-card flex items-center justify-between gap-3">
-          <div><span class="text-emerald-300 font-extrabold mr-2">#${esc(row.rank)}</span>${memberButton(row)}<div class="text-[12px] text-emerald-200 mt-1">Level ${esc(row.level || 1)} · ${esc(Number(row.coins || 0).toFixed(2))} coins</div></div>
+          <div><span class="text-emerald-300 font-extrabold mr-2">#${esc(row.rank)}</span>${memberButton(row)}<div class="text-[12px] text-emerald-200 mt-1">Level ${esc(row.level || 1)} · <span title="${esc(Number(row.coins || 0).toFixed(2))} Play Coins">${esc(Math.round(Number(row.coins || 0)).toLocaleString('en-US'))}</span> coins</div></div>
           <div class="flex items-center gap-2">
             <span class="runs-pill">${esc(row.runsBadge || ((row.completedLadders || 0) + "×"))} · ${esc(row.runsLabel || ((row.completedLadders || 0) + " runs"))}</span>
             ${followBtn(row)}
@@ -268,7 +273,7 @@
       card.record ? `Record ${card.record}` : null,
       card.ladderTotal ? `Ladder ${card.level || 1}/${card.ladderTotal}` : null,
     ].filter(Boolean).join(" · ");
-    const history = card.betHistory || card.resultedBets || [];
+    const history = latestHistory(card.betHistory || card.resultedBets || []);
     document.getElementById("drawer-history").innerHTML = history.length
       ? history.map(cardHtml).join("")
       : `<p class="text-white">No resulted bets published for this member yet.</p>`;
@@ -340,7 +345,25 @@
     boot();
   }
 
+  async function loadAlerts() {
+    const host=document.getElementById('member-alert-list');if(!host)return;
+    const response=await api('/api/bot/alerts');
+    // The box only takes up space while a pick is waiting for this member to accept it.
+    const alerts=response.ok?response.json.alerts||[]:[];
+    document.getElementById('member-alerts').hidden=!alerts.some(a=>!a.accepted);
+    host.replaceChildren();
+    for(const a of alerts) {
+      const card=document.createElement('article'), text=document.createElement('p'), accept=document.createElement('button');
+      text.textContent=[a.player,a.prop,a.line,a.odds!=null?'Odds '+a.odds:null,a.stake!=null?a.stake+' '+a.stakeUnit:'Stake not posted'].filter(Boolean).join(' · ');
+      const msg=document.createElement('p');
+      msg.textContent=a.accepted?'Accepted for review':'Your bet is ready, waiting for you to press Accept';
+      accept.type='button';accept.className='btn-emerald px-3 py-2 rounded-xl';accept.textContent='Accept';accept.disabled=a.accepted;
+      accept.onclick=async()=>{accept.disabled=true;const res=await api('/api/ladder/follow','POST',{action:'accept-alert',id:a.id});msg.textContent=res.ok?'Accepted for review. No bet placed.':res.json?.error||'Could not accept';if(!res.ok)accept.disabled=false;};
+      card.append(text,msg,accept);host.append(card);
+    }
+  }
   async function boot() {
+    loadAlerts().catch(()=>{});
     const data = await api("/api/bot-hub");
     if (data.ok) paintTiffany(data.json.tiffany || {});
     const boards = await api("/api/public/leaderboards");
@@ -355,20 +378,12 @@
       };
       paintBoards();
       const rows = state.boards.progress || [];
-      document.getElementById("bot-member").innerHTML = `<option value="">Select a ranked member</option>` + rows.map((row) => `<option value="${esc(row.id || row.displayName)}">${esc(row.displayName)}</option>`).join("");
+      const memberSelect = document.getElementById("bot-member");
+      if (memberSelect) memberSelect.innerHTML = `<option value="">Select a ranked member</option>` + rows.map((row) => `<option value="${esc(row.id || row.displayName)}">${esc(row.displayName)}</option>`).join("");
     }
     const hash = (location.hash || "").replace("#", "");
-    if (["ai-tiffany", "resulted-bets", "your-bot", "leaderboard"].includes(hash)) setTab(hash);
-    else if (state.tab) {
-      document.querySelectorAll("[data-bot-tab]").forEach((btn) => {
-        const on = btn.dataset.botTab === state.tab;
-        btn.classList.toggle("is-on", on);
-        btn.setAttribute("aria-selected", on ? "true" : "false");
-      });
-      document.querySelectorAll("[data-bot-panel]").forEach((panel) => {
-        panel.hidden = panel.dataset.botPanel !== state.tab;
-      });
-    }
+    if (BOT_TABS.includes(hash)) setTab(hash);
+    else setTab(BOT_TABS.includes(state.tab) ? state.tab : "ai-tiffany");
     if (!data.json.yourBot) {
       paintFollow({ following: false });
       paintYourCards(1, null, "Your Bot NFT Card Prizes · sign in and start from Level 1", false);
@@ -380,8 +395,10 @@
     state.ladderPct = you.ladderPct === 2 ? 2 : 1;
     state.bankroll = Number(you.bankroll || 0);
     state.maxStakePct = Number(you.maxStakePct || 2);
-    if (you.followTarget) document.getElementById("bot-member").value = you.followTarget;
-    document.getElementById("your-cap").textContent = `Bankroll $${Number(you.bankroll || 0).toFixed(2)} · max stake ${you.maxStakePct}% = $${Number(you.maxStake || 0).toFixed(2)}`;
+    const memberSelect = document.getElementById("bot-member");
+    if (you.followTarget && memberSelect) memberSelect.value = you.followTarget;
+    const yourCap = document.getElementById("your-cap");
+    if (yourCap) yourCap.textContent = `Bankroll $${Number(you.bankroll || 0).toFixed(2)} · max stake ${you.maxStakePct}% = $${Number(you.maxStake || 0).toFixed(2)}`;
     const personal = you.personal || {};
     const following = !!(you.follow && you.follow.following);
     const followEligible = you.follow && you.follow.prizeEligible === true;
@@ -394,17 +411,24 @@
       btn.disabled = Number(btn.dataset.ladderPct) > Number(you.maxStakePct || 2);
     });
     const slip = you.slip || {};
-    document.getElementById("your-slip").innerHTML = `
+    const yourSlip = document.getElementById("your-slip");
+    if (yourSlip) {
+      yourSlip.innerHTML = `
       <p>Source: ${esc(slip.sourceLabel || "—")}</p>
       <p>Stake: $${Number(slip.stake || 0).toFixed(2)}</p>
       <p>Prep: 1 hour before next slate${slip.prepAtUTC ? " · " + esc(new Date(slip.prepAtUTC).toLocaleString()) : ""}</p>
       ${(slip.legs || []).map((leg) => `<div class="leg-card">${esc([leg.player, leg.line, leg.market].filter(Boolean).join(" · "))}</div>`).join("")}
     `;
+    }
     paintFollow({ ...(you.follow || { following: false }), followedLadder: you.followedLadder || (you.follow && you.follow.followedLadder) });
     paintChoices();
   }
 
   document.querySelectorAll("[data-bot-tab]").forEach((btn) => btn.addEventListener("click", () => setTab(btn.dataset.botTab)));
+  window.addEventListener("hashchange", () => {
+    const hash = (location.hash || "").replace("#", "");
+    setTab(BOT_TABS.includes(hash) ? hash : "ai-tiffany");
+  });
   document.querySelectorAll("[data-bot-tab-link]").forEach((btn) => btn.addEventListener("click", (event) => {
     event.preventDefault();
     setTab(btn.dataset.botTabLink);
@@ -432,8 +456,7 @@
       const res = await api("/api/ladder/follow", "POST", { target: coinsBtn.dataset.followCoins, coins: 100, autoPrepare: true });
       if (res.status === 401) { location.assign("/sign-in"); return; }
       if (!res.ok) {
-        const banner = document.getElementById("follow-banner");
-        if (banner) banner.textContent = res.json.error || "Could not follow.";
+            if (banner) banner.textContent = res.json.error || "Could not follow.";
         return;
       }
       paintFollow(res.json);

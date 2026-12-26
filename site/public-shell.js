@@ -1,6 +1,8 @@
 /* Public Court Kingz pages: Prop Stats, Ladder Challenge, and Hub without a full sign-in wall. */
 (function () {
   const PATH = (location.pathname.replace(/\/+$/, "") || "/");
+  // Flip to true to restore The Hub tab after the Hub view is fixed.
+  const CK_HUB_TAB_VISIBLE = false;
   const PUBLIC = {
     "/props": "#/?member=court-kings",
     "/dashboard": "#/?member=court-kings",
@@ -23,18 +25,13 @@
     if (!link) return;
     const href = link.getAttribute("href") || "";
     const label = (link.textContent || "").trim();
-    if (PATH === "/dashboard" && (/member=(ladder|challenges)/.test(href) || /^Challenge Center$/i.test(label))) {
+    if ((PATH === "/dashboard" || PATH === "/props") && (/member=(ladder|challenges)/.test(href) || /^Challenge Center$/i.test(label))) {
       event.preventDefault();
       event.stopPropagation();
       location.assign("/challenge-center");
     }
   }, true);
   if (!PUBLIC[PATH] && PATH !== "/settings" && !AUTH) return;
-  if (PATH === "/props") {
-    location.replace("/dashboard#/?member=court-kings");
-    return;
-  }
-
   if (AUTH) {
     document.documentElement.classList.add("ck-ground", "ck-public-page");
     const bootAuth = async () => {
@@ -61,7 +58,17 @@
   const gate = "/sign-in";
   const memberOnly = /(?:member=settings|member=bankroll|member=slip|member=live-alerts|member=ai-watching|member=daily-props|member=progress)/;
 
+  function hideHubTabLinks() {
+    if (CK_HUB_TAB_VISIBLE) return;
+    document.querySelectorAll('a[href="/hub"], a[data-nav="hub"], a[data-ck-hub-tab]').forEach((el) => {
+      el.hidden = true;
+      el.setAttribute("aria-hidden", "true");
+      el.style.setProperty("display", "none", "important");
+    });
+  }
+
   function ensureNav(signedIn) {
+    hideHubTabLinks();
     if (document.getElementById("ck-public-nav")) {
       document.querySelectorAll("[data-public-signed-out]").forEach((el) => { el.hidden = signedIn; });
       document.querySelectorAll("[data-public-signed-in]").forEach((el) => { el.hidden = !signedIn; });
@@ -76,6 +83,7 @@
           el.style.removeProperty("display");
         }
       });
+      hideHubTabLinks();
       return;
     }
     const nav = document.createElement("header");
@@ -87,12 +95,11 @@
         COURT KINGZ
       </a>
       <nav aria-label="Primary">
-        ${signedIn ? "" : `<a href="/" data-nav="home" data-ck-home-tab>HOME</a>`}
-        <a href="/dashboard#/?member=court-kings" data-nav="props">PROPS</a>
+        <a href="${signedIn ? "/dashboard" : "/props"}#/?member=court-kings" data-nav="props">PROPS</a>
         <a href="/challenge-center" data-nav="challenge">CHALLENGE CENTER</a>
         <a href="/leaderboard" data-nav="leaderboard">LEADERBOARD</a>
         <a href="/bot" data-nav="bot">BOT</a>
-        <a href="/hub" data-nav="hub">THE HUB</a>
+        ${CK_HUB_TAB_VISIBLE ? `<a href="/hub" data-nav="hub">THE HUB</a>` : ""}
       </nav>
       <div class="ck-public-actions ck-site-actions">
         <a class="ck-public-signin ck-site-pill" href="/sign-in" data-public-signed-out>SIGN IN</a>
@@ -103,7 +110,7 @@
       </div>`;
     document.body.prepend(nav);
     const hash = location.hash || "";
-    const current = PATH === "/challenge-center" ? "challenge" : PATH === "/leaderboard" ? "leaderboard" : PATH === "/bot" ? "bot" : PATH === "/hub" ? "hub" : PATH === "/dashboard" && /member=court-kings/.test(hash) ? "props" : AUTH ? "" : PATH === "/dashboard" ? "props" : "home";
+    const current = PATH === "/challenge-center" ? "challenge" : PATH === "/leaderboard" ? "leaderboard" : PATH === "/bot" ? "bot" : PATH === "/hub" ? "hub" : PATH === "/dashboard" && /member=court-kings/.test(hash) ? "props" : AUTH ? "" : PATH === "/dashboard" || PATH === "/props" ? "props" : "home";
     nav.querySelector(`[data-nav="${current}"]`)?.classList.add("is-on");
     document.querySelectorAll("[data-public-signed-out]").forEach((el) => { el.hidden = signedIn; });
     document.querySelectorAll("[data-public-signed-in]").forEach((el) => { el.hidden = !signedIn; });
@@ -211,6 +218,36 @@
     }
   }
 
+  function showMembershipLock(feature) {
+    if (document.getElementById("ck-member-lock")) return;
+    const box = document.createElement("div");
+    box.id = "ck-member-lock";
+    box.className = "ck-member-lock";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("data-testid", "membership-lock");
+    box.innerHTML = `<div class="ck-member-lock-card">
+      <p class="ck-member-lock-kicker">Paid membership</p>
+      <h2>Unlock ${String(feature || "members features").replace(/[<>&]/g, "")}</h2>
+      <p>Coins, bets, Add to Slip, betting, and research stay locked until you join Court Kingz on Whop. Public props and the ladder board stay open.</p>
+      <ul>
+        <li>AI's picks</li>
+        <li>Access to the ladder challenge</li>
+        <li>Coins</li>
+      </ul>
+      <p class="ck-member-lock-offer">24-Hour Free Trial: Free, 24 hours, no card required — limited to 1 day of AI's prop alert. Monthly: US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Promotion price: monthly goes back to US$19.95/mo when the offer ends. Renews monthly until cancelled. Yearly Season Pass: US$149/yr, card required, US$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged US$149/yr unless cancelled.</p>
+      <a class="ck-member-lock-cta is-trial" href="/membership/checkout/trial-24h">Start 24-hour free trial · Free</a>
+      <a class="ck-member-lock-cta" href="/membership/checkout/monthly">Join monthly · US$9.99 / month (limited time)</a>
+      <a class="ck-member-lock-cta is-season" href="/membership/checkout/season">Join yearly season pass · US$149/year</a>
+      <a class="ck-member-lock-signin" href="/sign-in">Already a paid member? Sign in</a>
+      <button type="button" class="ck-member-lock-close" data-lock-close>Keep browsing</button>
+    </div>`;
+    document.body.appendChild(box);
+    box.addEventListener("click", (event) => {
+      if (event.target === box || event.target.closest("[data-lock-close]")) box.remove();
+    });
+  }
+
   function watchMemberGates(signedIn) {
     if (signedIn) return;
     document.addEventListener("click", (event) => {
@@ -224,17 +261,22 @@
       if (memberOnly.test(href) || /^(Settings|Bankroll|Coins|AI Watching)$/i.test(label) || /Add to Slip|In Slip|Save Player|Bet Slip|Saved Players|View saved players|My Universal List/i.test(label) || /open-coins|stake-coins|toggle-list|toggle-slip/i.test(act) || /AI Watching/i.test(label)) {
         event.preventDefault();
         event.stopPropagation();
-        location.assign(gate);
+        showMembershipLock(label || "this members feature");
         return;
       }
-      if (PATH === "/dashboard" && ((act === "set-view" && view && view !== "rankings") || (act === "quick-start" && qs && qs !== "today"))) {
+      if ((PATH === "/dashboard" || PATH === "/props") && ((act === "set-view" && view && view !== "rankings") || (act === "quick-start" && qs && qs !== "today"))) {
         event.preventDefault();
         event.stopPropagation();
       }
     }, true);
-    if (memberOnly.test(location.hash || "")) location.replace(gate);
+    if (memberOnly.test(location.hash || "")) showMembershipLock("this members page");
     const keepGuestBoardHash = () => {
-      if (PATH !== "/dashboard") return;
+      if (PATH !== "/dashboard" && PATH !== "/props") return;
+      // Guests get the Props page only: any other part of the member app goes back to Props.
+      if (PATH === "/props" && !/(?:^|[?#&])member=court-kings(?:&|$)/.test(location.hash || "")) {
+        location.replace("#/?member=court-kings");
+        return;
+      }
       try {
         const hash = location.hash || "";
         const qIdx = hash.indexOf("?");
@@ -265,7 +307,11 @@
     try {
       signedIn = (await fetch("/api/session", { credentials: "same-origin" })).ok;
     } catch (e) {}
-    if (PATH === "/dashboard" && (!location.hash || location.hash === "#") && !signedIn) {
+    if (!signedIn && (PATH === "/dashboard" || (PATH === "/hub" && /(?:^|[?#&])member=court-kings(?:&|$)/.test(location.hash || "")))) {
+      location.replace("/sign-in");
+      return;
+    }
+    if (PATH === "/dashboard" && (!location.hash || location.hash === "#") && signedIn) {
       history.replaceState(null, "", "/dashboard#/?member=court-kings");
     }
     document.documentElement.classList.add("ck-ground");

@@ -227,7 +227,12 @@
   gap: 9px;
   overflow-x: auto;
   padding: 2px 1px 5px;
-  scrollbar-width: thin;
+  /* Keep native swipe, wheel and focused-card scrolling for the slate. */
+  scrollbar-width: none;
+}
+
+.cks-top-games::-webkit-scrollbar {
+  display: none;
 }
 
 .cks-sub {
@@ -957,7 +962,7 @@
   height: 76px;
   border-radius: 50%;
   background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.25), transparent 60%), var(--cks-team, var(--cks-chip));
-  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  border: 2.5px solid #0b0d12;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -967,6 +972,7 @@
   flex-shrink: 0;
   overflow: hidden;
   box-shadow:
+    0 0 0 2.5px rgba(255, 255, 255, 0.92),
     0 5px 12px rgba(0, 0, 0, 0.45),
     inset 0 1px 2px rgba(255, 255, 255, 0.35);
 }
@@ -989,6 +995,10 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
+.cks-avatar:has(.cks-avatar-img) .cks-avatar-fallback {
+  visibility: hidden;
+}
+
 .cks-avatar-img {
   position: absolute;
   inset: 0;
@@ -998,6 +1008,13 @@
   object-fit: cover;
   object-position: top center;
   background: var(--cks-team, var(--cks-chip));
+  filter: saturate(1.26) contrast(1.12);
+}
+
+.cks-root .cks-avatar-img,
+.cks-filters-portal .cks-avatar-img,
+.cks-drawer .cks-avatar-img {
+  filter: url(#cks-player-cartoon) saturate(1.06) contrast(1.06);
 }
 
 .cks-rank-pill {
@@ -1021,7 +1038,9 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cks-q-badge {
@@ -1161,7 +1180,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 }
 
 .cks-mcard-metrics {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   padding: 8px 10px;
   border-radius: 10px;
   background: var(--cks-bg);
@@ -1764,7 +1783,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 
 .cks-nba-subline {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px 7px;
   margin-top: 3px;
@@ -1980,23 +1999,33 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 }
 
 .cks-search-filter-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   flex: 1 1 280px;
   min-width: 0;
+  position: relative;
+  min-height: 44px;
 }
 
 .cks-search-filter-row .cks-search-wrap {
-  flex: 1 1 0;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(50%, calc(100% - 10.5rem));
+  max-width: min(50%, calc(100% - 10.5rem));
+  flex: none;
   min-width: 0;
-  width: auto;
 }
 
 .cks-top-filters-btn {
   flex: 0 0 auto;
   min-height: 44px;
   padding: 0 13px;
+  justify-self: start;
+  position: relative;
+  z-index: 1;
 }
 
 .cks-top-right-tools {
@@ -2050,6 +2079,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 @media (max-width: 560px) {
   .cks-search-filter-row {
     flex: 1 1 100%;
+    width: 100%;
   }
   .cks-top-right-tools {
     width: 100%;
@@ -2643,6 +2673,36 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   text-align: right;
 }
 
+.cks-slip-dest-row {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 4px;
+}
+
+.cks-slip-dest-btn {
+  flex: 1;
+  min-height: 32px;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid var(--cks-border);
+  background: var(--cks-bg);
+  color: var(--cks-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cks-slip-dest-btn.is-on {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: var(--cks-green, #10b981);
+  color: var(--cks-green, #10b981);
+}
+
+.cks-slip-accept {
+  width: 100%;
+  margin-top: 6px;
+}
+
 .cks-slip-disclaimer {
   margin: 0;
   font-size: 0.69rem;
@@ -2657,6 +2717,11 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
     bottom: 76px;
     display: flex;
     justify-content: flex-end;
+  }
+  .cks-slip-host:not(.is-open) {
+    /* Clear the dock, including its separate safe-area padding, only while the floating button is visible. */
+    bottom: 92px;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px) + max(0px, env(safe-area-inset-bottom, 0px) - 6px));
   }
   .cks-slip-drawer {
     width: 100%;
@@ -3292,7 +3357,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   }
 
   .cks-drawer.is-mobile-open .cks-drawer-hero-main .cks-player-name {
-    font-size: 1.75rem;
+    font-size: 1.45rem;
     font-weight: 900;
     justify-content: center;
   }
@@ -3377,6 +3442,10 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   border-color: rgba(255, 255, 255, 0.25);
   box-shadow: 0 3px 0 rgba(49, 25, 115, 0.85), 0 8px 18px -8px rgba(139, 92, 246, 0.8);
 }
+
+/* Three tabs on one line; Profile is a link that looks like the other two. */
+a.ckx-settings-tab { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; text-decoration: none; }
+@media (max-width: 480px) { .ckx-settings-tab { flex: 1 1 auto; padding-inline: 8px; } }
 
 .ckx-settings-group-lbl {
   margin: 12px 0 8px;
@@ -3715,6 +3784,12 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+.ckai-format-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ckai-format-seg button { overflow-wrap: anywhere; min-width: 0; }
 
 .ckai-seg button {
   flex: 1 1 80px;
@@ -4569,7 +4644,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   }
 }
 
-/* ==========================================================================
+/* ============================================================
    COMPACT 3D MY PROGRESS DOCK (Inline on Court Kings Stat / Prop Page)
    ========================================================================== */
 .ck-prog3d {
@@ -4607,12 +4682,6 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   min-width: 0;
 }
 
-.ck-prog3d-crown {
-  color: #f5c451;
-  font-size: 0.92rem;
-  line-height: 1;
-  filter: drop-shadow(0 0 8px rgba(245, 196, 81, 0.55));
-}
 
 .ck-prog3d-title strong {
   font-size: 0.72rem;
@@ -4994,7 +5063,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   stroke: rgba(15, 23, 42, 0.35);
 }
 
-/* ==========================================================================
+/* ============================================================
    MOBILE FULL CARD DETAIL: Replace purple card/button tints with light grey
    ========================================================================== */
 @media (max-width: 1160px) {
@@ -5187,7 +5256,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   }
 }
 
-/* ==========================================================================
+/* ============================================================
    LAUNCH PAD SWIPEABLE 3D COLLECTIBLE NFT PRIZE DECK
    ========================================================================== */
 .lp-swipe-wrap {
@@ -5580,7 +5649,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   color: #b45309;
 }
 
-/* ==========================================================================
+/* ============================================================
    GLASS ON A PHONE: readable prop feed and breakdown hero
    Prism keeps light Court Kings tokens, which wash out on the pale Glass cards.
    These rules apply only while Glass is selected.
@@ -5830,7 +5899,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   }
 }
 
-/* Props player copy next to 2× NBA headshots: ~2.5× desktop type.
+/* Props player copy next to 2× NBA headshots: ~1.15×–1.20× original type.
    Middle stats bar width stays unchanged; type scales down on narrow screens. */
 .cks-player-name,
 .cks-player-name > span,
@@ -5843,9 +5912,9 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 .cks-drawer .cks-player-name,
 .cks-drawer-hero .cks-player-name,
 .cks-inline-top50 .cks-player-cell > span {
-  font-size: 2.5rem;
+  font-size: 1.15rem;
   font-weight: 800;
-  line-height: 1.12;
+  line-height: 1.18;
   overflow-wrap: break-word;
   word-break: normal;
 }
@@ -5859,24 +5928,28 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
 .cks-mcard-metrics,
 .cks-table td:nth-child(n + 3),
 .cks-score-val {
-  font-size: 1.8rem;
+  font-size: 0.92rem;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .cks-bcard-stat-val,
 .cks-bcard-stat-box strong,
 .cks-bcard-target-val {
-  font-size: 2.625rem;
+  font-size: 1.22rem;
   font-weight: 800;
-  line-height: 1.12;
-  white-space: normal;
-  overflow-wrap: break-word;
+  line-height: 1.18;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .cks-bcard-stat-val.is-unavail {
-  font-size: 1.8rem;
+  font-size: 0.89rem;
   font-weight: 800;
+}
+
+.cks-bcard-stat-sub {
+  font-size: 0.82rem !important;
 }
 
 .cks-bcard-stats,
@@ -5901,7 +5974,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   .cks-mcard .cks-player-name > span,
   .cks-drawer .cks-player-name,
   .cks-drawer-hero .cks-player-name {
-    font-size: 1.5rem;
+    font-size: 1.05rem;
   }
 
   .cks-player-name small,
@@ -5911,17 +5984,21 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   .cks-bcard-stat-lbl,
   .cks-bcard-stat-sub,
   .cks-mcard-metrics {
-    font-size: 1.15rem;
+    font-size: 0.86rem;
   }
 
   .cks-bcard-stat-val,
   .cks-bcard-stat-box strong,
   .cks-bcard-target-val {
-    font-size: 1.5rem;
+    font-size: 1.10rem;
   }
 
   .cks-bcard-stat-val.is-unavail {
-    font-size: 1.05rem;
+    font-size: 0.84rem;
+  }
+
+  .cks-bcard-stat-sub {
+    font-size: 0.78rem !important;
   }
 }
 
@@ -5932,7 +6009,7 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   .cks-bcard .cks-player-name > span,
   .cks-mcard .cks-player-name,
   .cks-mcard .cks-player-name > span {
-    font-size: 1.25rem;
+    font-size: 0.98rem;
   }
 
   .cks-player-name small,
@@ -5942,13 +6019,17 @@ body:has(.mb-top) [data-testid="ck-board-mode-switch"] {
   .cks-bcard-stat-lbl,
   .cks-bcard-stat-sub,
   .cks-mcard-metrics {
-    font-size: 1.02rem;
+    font-size: 0.82rem;
   }
 
   .cks-bcard-stat-val,
   .cks-bcard-stat-box strong,
   .cks-bcard-target-val {
-    font-size: 1.25rem;
+    font-size: 1.02rem;
+  }
+
+  .cks-bcard-stat-sub {
+    font-size: 0.75rem !important;
   }
 }
 
@@ -5968,24 +6049,2616 @@ html .cks-table td:nth-child(2) {
 .cks-table .cks-player-cell > div {
   min-width: 0;
   flex: 1 1 auto;
+  width: 100%;
   max-width: 100%;
 }
 html .cks-table td,
-html .cks-table .cks-player-name,
-html .cks-table .cks-player-name > span,
 html .cks-table .cks-prop-line,
-.cks-player-name,
-.cks-player-name > span,
 .cks-prop-line,
 .cks-bcard-meta {
   overflow-wrap: anywhere !important;
   word-break: normal !important;
   max-width: 100%;
 }
-html .cks-table .cks-player-name,
-html .cks-player-name {
+
+/* Player names and the bottom MPG/stats footer stay on one line. */
+.cks-player-name,
+.cks-bcard .cks-player-name,
+.cks-mcard .cks-player-name,
+.cks-table .cks-player-name,
+.cks-drawer .cks-player-name,
+.cks-drawer-hero .cks-player-name {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+}
+.cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+.cks-bcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+.cks-mcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+.cks-table .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+.cks-drawer .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+.cks-drawer-hero .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) {
+  display: block;
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 100%;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: keep-all !important;
+  font-size: clamp(0.86rem, 0.55rem + 1.5vw, 1.15rem);
+}
+.cks-player-name > .cks-q-badge,
+.cks-player-name > .cks-coin-tag,
+.cks-player-name > .cks-top-pin-tag,
+.cks-player-name > small {
+  flex: 0 0 auto;
+  width: auto;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .cks-bcard-head {
+    position: relative;
+    padding-right: 4.75rem;
+  }
+  .cks-bcard-head > :last-child {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  .cks-bcard-head .cks-player-cell,
+  .cks-mcard .cks-player-cell {
+    width: 100%;
+    min-width: 0;
+  }
+  .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+  .cks-bcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+  .cks-mcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+  .cks-table .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) {
+    font-size: clamp(0.72rem, 0.42rem + 1.55vw, 0.98rem);
+    letter-spacing: -0.025em;
+  }
+  .cks-nba-subline,
+  .cks-nba-subline span,
+  .cks-mcard-metrics,
+  .cks-mcard-metrics span {
+    font-size: 0.68rem !important;
+    letter-spacing: -0.02em;
+  }
+}
+@media (max-width: 420px) {
+  .cks-bcard,
+  .cks-mcard {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .cks-bcard-head {
+    padding-right: 4.1rem;
+  }
+  .cks-player-cell {
+    gap: 6px;
+  }
+  .cks-player-name {
+    gap: 3px;
+  }
+  .cks-player-name > .cks-q-badge {
+    padding: 1px 4px;
+  }
+  .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+  .cks-bcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+  .cks-mcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+  .cks-table .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) {
+    font-size: clamp(0.64rem, 0.36rem + 1.35vw, 0.80rem);
+    letter-spacing: -0.035em;
+  }
+  .cks-nba-subline,
+  .cks-nba-subline span,
+  .cks-mcard-metrics,
+  .cks-mcard-metrics span {
+    font-size: 0.62rem !important;
+    letter-spacing: -0.025em;
+  }
+}
+.cks-bcard-stats,
+.cks-mcard-metrics,
+.cks-nba-subline {
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+  overflow: hidden;
+}
+.cks-bcard-stat-box,
+.cks-bcard-stat-val,
+.cks-bcard-stat-lbl,
+.cks-bcard-stat-sub,
+.cks-mcard-metrics,
+.cks-mcard-metrics span,
+.cks-nba-subline,
+.cks-nba-subline span {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: keep-all !important;
+}
+.cks-bcard-stat-val,
+.cks-bcard-stat-lbl,
+.cks-bcard-stat-sub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Props player cards: photo on top, full name underneath, readable team headers. */
+.cks-card-teamhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 2px 0 4px;
+}
+.cks-card-teamhead strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #ffffff;
+  font-size: 1.12rem;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+}
+.cks-bcard,
+.cks-mcard {
+  overflow: visible;
+  height: auto;
+  min-height: 0;
+  padding: 18px 16px 16px;
+  gap: 14px;
+}
+.cks-bcard-head,
+.cks-mcard-top {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
+  padding-right: 0;
+  position: static;
+}
+.cks-bcard-head > :last-child {
+  position: static;
+}
+.cks-bcard .cks-player-cell,
+.cks-mcard .cks-player-cell,
+.cks-drawer-hero .cks-player-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.cks-bcard .cks-player-cell > div,
+.cks-mcard .cks-player-cell > div,
+.cks-drawer-hero .cks-player-cell > div {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.cks-bcard .cks-avatar-lg,
+.cks-mcard .cks-avatar,
+.cks-drawer-hero .cks-avatar-lg {
+  width: 132px;
+  height: 156px;
+  border-radius: 22px;
+  font-size: 2rem;
+}
+.cks-bcard .cks-avatar-img,
+.cks-mcard .cks-avatar-img,
+.cks-drawer-hero .cks-avatar-img,
+.cks-avatar-img {
+  object-fit: cover;
+  object-position: top center;
+}
+.cks-bcard .cks-player-name,
+.cks-mcard .cks-player-name,
+.cks-drawer-hero .cks-player-name,
+.cks-bcard .cks-player-name > span,
+.cks-mcard .cks-player-name > span,
+.cks-drawer-hero .cks-player-name > span {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  color: #ffffff !important;
+  font-size: 1.38rem !important;
+  font-weight: 800;
+  line-height: 1.28;
+  letter-spacing: 0;
+}
+.cks-bcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+.cks-mcard .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag),
+.cks-drawer-hero .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) {
+  display: inline !important;
+  flex: 0 1 auto;
+  max-width: 100%;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  font-size: inherit !important;
+  letter-spacing: 0 !important;
+  color: #ffffff !important;
+}
+.cks-bcard-meta,
+.cks-bcard .cks-prop-line,
+.cks-mcard .cks-prop-line,
+.cks-drawer-hero .cks-prop-line {
+  color: #f8fafc !important;
+  font-size: 1.02rem !important;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  overflow-wrap: anywhere;
+}
+.cks-bcard-meta strong {
+  color: #ffffff;
+  font-weight: 800;
+}
+.cks-pinned-strip,
+.cks-bcard .cks-pinned-strip,
+.cks-mcard .cks-pinned-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  overflow: visible;
+}
+.cks-pinned-checks,
+.cks-bcard .cks-pinned-checks,
+.cks-mcard .cks-pinned-checks {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 6px;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  color: #d1fae5;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+.cks-check-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(74, 222, 128, 0.7);
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.32), rgba(16, 185, 129, 0.16));
+  color: #bbf7d0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.25);
+}
+.cks-bcard-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  flex-wrap: wrap !important;
+  white-space: normal !important;
+  overflow: visible !important;
+}
+.cks-bcard-stat-box {
+  padding: 12px 10px;
+  min-width: 0;
+}
+.cks-bcard-stat-val,
+.cks-bcard-stat-box strong,
+.cks-bcard-target-val {
+  font-size: 1.28rem !important;
+  color: #ffffff;
+  white-space: normal !important;
   overflow: visible !important;
   text-overflow: unset !important;
 }
+.cks-bcard-stat-val.is-unavail {
+  font-size: 0.95rem !important;
+  line-height: 1.25;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+}
+.cks-bcard-stat-lbl,
+.cks-bcard-stat-lbl span,
+.cks-bcard-stat-sub,
+.cks-bcard-stat-label {
+  color: #f1f5f9 !important;
+  font-size: 0.98rem !important;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+}
+.cks-mcard-metrics,
+.cks-mcard-metrics span,
+.cks-nba-subline,
+.cks-nba-subline span {
+  white-space: normal !important;
+  overflow: visible !important;
+  flex-wrap: wrap !important;
+  color: #f8fafc;
+  font-size: 0.98rem !important;
+  line-height: 1.35;
+}
+.cks-bcard-target-plain {
+  color: #f8fafc;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.cks-drawer-hero-main {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.cks-drawer-hero .cks-player-name,
+.cks-drawer-hero .cks-player-name span {
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 1.32rem !important;
+}
+.cks-drawer-hero .cks-player-cell {
+  align-items: flex-start;
+  text-align: left;
+}
+@media (max-width: 760px) {
+  .cks-bcard,
+  .cks-mcard {
+    overflow: visible;
+    padding: 16px 14px 14px;
+  }
+  .cks-card-teamhead strong {
+    font-size: 1.08rem;
+  }
+  .cks-bcard .cks-avatar-lg,
+  .cks-mcard .cks-avatar {
+    width: 118px;
+    height: 142px;
+  }
+  .cks-bcard .cks-player-name,
+  .cks-mcard .cks-player-name,
+  .cks-bcard .cks-player-name > span,
+  .cks-mcard .cks-player-name > span {
+    font-size: 1.28rem !important;
+  }
+  .cks-bcard-stats {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 420px) {
+  .cks-bcard .cks-player-name,
+  .cks-mcard .cks-player-name,
+  .cks-bcard .cks-player-name > span,
+  .cks-mcard .cks-player-name > span {
+    font-size: 1.22rem !important;
+  }
+  .cks-bcard-stat-lbl,
+  .cks-bcard-stat-sub,
+  .cks-mcard-metrics,
+  .cks-mcard-metrics span {
+    font-size: 0.95rem !important;
+  }
+}
+
+/* Signed-in Pro board: let the player identity and stats share a readable table.
+   Base the panel decision on the board itself (the member shell also consumes width). */
+@media (min-width: 761px) {
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table-wrap {
+    overflow-x: auto !important;
+  }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table {
+    min-width: 42rem;
+  }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table th:first-child { width: 3.75rem; }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table th:nth-child(3) { width: 4.25rem; }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table th:last-child { width: 4.75rem; }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table th:nth-child(2),
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table td:nth-child(2) {
+    width: 42%;
+  }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table .cks-player-name {
+    flex-wrap: wrap !important;
+    gap: 3px 6px;
+    overflow: visible !important;
+    white-space: normal !important;
+  }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) {
+    flex: 0 0 100%;
+    font: 600 1rem/1.3 "Inter Variable", Inter, system-ui, sans-serif;
+    letter-spacing: normal;
+    text-transform: none;
+    overflow: visible !important;
+    white-space: normal !important;
+    text-overflow: clip !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+  }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-table .cks-player-name > small { font-size: 0.8125rem; font-weight: 500; }
+  html.ck-auth-on[data-ck-mode="pro"] .cks-filters-portal .cks-drawer.is-mobile-open .cks-drawer-close-desktop { display: inline-flex; }
+  .cks-table .cks-pro-name-link {
+    appearance: none;
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    overflow-wrap: inherit;
+    cursor: pointer;
+  }
+  .cks-table .cks-pro-name-link:hover { text-decoration: underline; }
+  .cks-table .cks-pro-name-link:focus-visible { outline: 2px solid var(--cks-gold); outline-offset: 2px; }
+}
+
+@media (min-width: 1161px) {
+  html.ck-auth-on[data-ck-mode="pro"] .cks-board-body {
+    container: ck-pro-board / inline-size;
+  }
+  @container ck-pro-board (max-width: 84rem) {
+    html.ck-auth-on[data-ck-mode="pro"] .cks-grid { grid-template-columns: minmax(196px, 240px) minmax(0, 1fr); }
+    html.ck-auth-on[data-ck-mode="pro"] .cks-grid > .cks-drawer { display: none; }
+  }
+
+}
+
+/* Prop breakdown popup: player picture, name and team line centred (owner request, 20 Dec 2026). */
+.cks-drawer-hero .cks-drawer-hero-main {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.cks-drawer-hero .cks-player-cell {
+  align-items: center;
+  text-align: center;
+}
+.cks-drawer-hero .cks-player-name,
+.cks-drawer-hero .cks-player-name span {
+  justify-content: center;
+  text-align: center;
+}
+.cks-drawer-hero .cks-player-cell .cks-avatar-lg {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Player pictures as rounded boxes, and Meshy illustrated heads shown exactly as made (owner request, 20 Dec 2026). */
+.cks-avatar,
+.cks-avatar-lg,
+.cks-avatar-sm,
+.cks-drawer-hero .cks-avatar-lg {
+  border-radius: 22% !important;
+}
+.cks-avatar.cks-avatar-meshy {
+  background: #2f6b4f;
+}
+.cks-avatar .cks-avatar-meshy-img,
+.cks-root .cks-avatar-meshy-img,
+.cks-filters-portal .cks-avatar-meshy-img,
+.cks-drawer .cks-avatar-meshy-img {
+  object-fit: cover;
+  object-position: center;
+  background: #2f6b4f;
+  filter: none !important;
+}
+
+/* Props only: static emerald slab, raised photo bezel and recessed stat tiles. */
+@media (forced-colors: none) {
+  html:is(.ck-auth-on, .ck-auth-on[data-mb-style]) body .cks-root :is(.cks-bcard, .cks-mcard) {
+    background-image: linear-gradient(145deg, #1c3d32, #163329 35%, #0f261e 80%, #091813) !important;
+    box-shadow: inset 0 1px 0 #a4d6c147, inset 1px 0 0 #d6b86c42,
+      inset 0 -2px 0 #04140d, 0 3px 0 #071810, 0 7px 12px -6px #0009 !important;
+  }
+  html:is(.ck-auth-on, .ck-auth-on[data-mb-style]) body .cks-root :is(.cks-bcard, .cks-mcard):is(.is-selected, .is-pinned-top) {
+    border-color: var(--cks-gold, #d4af37) !important;
+  }
+  html:is(.ck-auth-on, .ck-auth-on[data-mb-style]) body .cks-root :is(.cks-bcard, .cks-mcard) :is(.cks-bcard-stat-box, .cks-bcard-target, .cks-mcard-metrics > span) {
+    background-image: linear-gradient(155deg, #193c2f, #10291f 75%) !important;
+    box-shadow: inset 0 1px 1px #b8efcf42, inset 0 -2px 0 #071c14, 0 1px 2px #0006 !important;
+  }
+  html:is(.ck-auth-on, .ck-auth-on[data-mb-style]) body .cks-root .cks-avatar {
+    box-shadow: 0 0 0 1px #8bc4a7, 0 2px 0 1px #14392a, 0 4px 4px -1px #0008 !important;
+  }
+}
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  html:is(.ck-auth-on, .ck-auth-on[data-mb-style]) body .cks-root :is(.cks-bcard, .cks-mcard):is(:hover, :active) {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* Decorative named-star crown; leaves the underlying portrait unchanged. */
+.cks-avatar-star-crown {
+  position: absolute;
+  inset-block-start: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34%;
+  height: auto;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px #000a);
+}
+
+/* Native transparent set only; exact backing and the same rounded-square frame on every viewport. */
+.cks-avatar.cks-avatar-native {
+  height: auto !important;
+  aspect-ratio: 1 / 1;
+  background: #1C513F;
+  border: 2px solid #0b0d12;
+  border-radius: 22% !important;
+}
+.cks-avatar .cks-avatar-native-img,
+.cks-root .cks-avatar-native-img,
+.cks-filters-portal .cks-avatar-native-img,
+.cks-drawer .cks-avatar-native-img {
+  inset: var(--cks-native-pad, 0%);
+  width: calc(100% - var(--cks-native-pad, 0%) - var(--cks-native-pad, 0%));
+  height: calc(100% - var(--cks-native-pad, 0%) - var(--cks-native-pad, 0%));
+  background: transparent;
+  object-fit: cover;
+  object-position: center;
+  transform: translateY(var(--cks-native-y, 0%));
+  clip-path: inset(var(--cks-native-clip, 0%));
+  filter: none !important;
+}
+
+/* Welcome popup (first run): centered modal on desktop, bottom sheet on phones. */
+.cks-wp-backdrop{position:fixed;inset:0;background:rgba(3,10,7,.72);z-index:9000}
+.cks-wp{position:fixed;z-index:9001;background:#0f2a1f;color:#f4f7f5;border:1px solid #1f3a2b;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.cks-wp.is-modal{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,92vw);border-radius:18px}
+.cks-wp.is-sheet{left:0;right:0;bottom:0;border-radius:18px 18px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.cks-wp h2{margin:.1em 0;font-size:1.3rem}
+.cks-wp-actions{display:flex;gap:10px;margin:14px 0}
+.cks-wp.is-sheet .cks-wp-actions{flex-direction:column}
+.cks-wp-btn{flex:1;min-height:48px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;text-decoration:none}
+.cks-wp-size{font-size:.9rem;color:#cfe3d8;margin:10px 0}
+.cks-wp-skip{background:none;border:0;color:#9fb8aa;text-decoration:underline;cursor:pointer;min-height:44px;padding:0}
+.cks-wp-foot{font-size:.8rem;margin:4px 0 0}
+
+.cks-wp-card{border:1px solid #1f3a2b;border-radius:12px;padding:10px 12px;margin:8px 0}
+.cks-wp-card summary{cursor:pointer;font-weight:700;min-height:32px}
+.cks-wp-card input,.cks-wp-card textarea{width:100%;background:#0b1a12;color:#f4f7f5;border:1px solid #1f3a2b;border-radius:10px;padding:8px;margin-top:4px}
+.cks-wp-pcts{display:flex;gap:6px;margin:8px 0}
+.cks-wp-pcts button{flex:1;min-height:40px;border-radius:10px;border:1px solid #1f3a2b;background:#0b1a12;color:#f4f7f5;font-weight:800}
+.cks-wp-pcts button.is-on{background:#1fa463;border-color:#1fa463}
+
+/* Welcome popup: site green theme (emerald panel, gold accent, green actions). */
+.cks-wp{background:linear-gradient(165deg,#12472f 0%,#0c2f21 55%,#081f16 100%);border:1px solid rgba(39,218,142,.38);box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);color:#f2fbf6}
+.cks-wp .ckx-eyebrow{color:#f5c451;letter-spacing:.14em}
+.cks-wp h2{color:#fff}
+.cks-wp .cks-sub{color:#b9dac8}
+.cks-wp a{color:#6fe8b0}
+.cks-wp-backdrop{background:rgba(2,14,9,.78);backdrop-filter:blur(3px)}
+.cks-wp textarea,.cks-wp input{background:#071b12;color:#f2fbf6;border:1px solid rgba(39,218,142,.35);border-radius:10px;width:100%;padding:9px;margin-top:4px}
+.cks-wp textarea:focus,.cks-wp input:focus{outline:2px solid #27da8e;outline-offset:1px}
+.cks-wp .cks-wp-btn{background:linear-gradient(180deg,#27da8e,#1aa66a);color:#04170e;border:1px solid #6fe8b0;border-radius:12px;box-shadow:0 3px 0 #0f6b44}
+.cks-wp .cks-wp-btn:hover{filter:brightness(1.08)}
+.cks-wp .cks-wp-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #0f6b44}
+.cks-wp-pcts button{background:#071b12;border:1px solid rgba(39,218,142,.35);color:#d9f5e6}
+.cks-wp-pcts button.is-on{background:linear-gradient(180deg,#f5c451,#d9a62e);border-color:#f5c451;color:#2a1c00}
+.cks-wp-size{color:#f5c451;font-weight:700}
+.cks-wp-skip{color:#b9dac8}
+.cks-wp-error{color:#ffb4a8;font-weight:700;margin:6px 0}
+.cks-wp-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* Score bar: "Focus" glossy green pill + moving candy stripes (visual only) */
+.cks-score-cell { min-width: 70px; }
+.cks-score-bar {
+  position: relative;
+  width: 68px;
+  height: 14px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #050d09, #0b1a12);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(39, 218, 142, 0.22), 0 3px 10px rgba(39, 218, 142, 0.18);
+  overflow: hidden;
+}
+.cks-score-bar > span {
+  position: relative;
+  display: block;
+  height: 100%;
+  min-width: 6px;
+  border-radius: 99px;
+  background:
+    repeating-linear-gradient(-55deg, rgba(255, 255, 255, 0.22) 0 5px, rgba(255, 255, 255, 0) 5px 10px),
+    linear-gradient(90deg, #1a9d4a 0%, #4fd12a 62%, #d9ff4d 100%);
+  background-size: 28px 100%, 100% 100%;
+  box-shadow: 0 0 8px rgba(120, 255, 80, 0.55), inset 0 -2px 3px rgba(0, 60, 20, 0.45);
+  animation: cks-bar-stripes 1.1s linear infinite;
+  overflow: hidden;
+}
+.cks-score-bar > span::after {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 1px;
+  height: 38%;
+  border-radius: 99px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0));
+}
+@keyframes cks-bar-stripes {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 28px 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cks-score-bar > span { animation: none; }
+}
+
+/* Score bar colour by score: 65+ green, 50-64 orange, under 50 red */
+.cks-score-bar.is-low > span { background: repeating-linear-gradient(-55deg, rgba(255,255,255,.22) 0 5px, rgba(255,255,255,0) 5px 10px), linear-gradient(90deg, #c2570f 0%, #ff8a2a 65%, #ffb866 100%); background-size: 28px 100%, 100% 100%; box-shadow: 0 0 8px rgba(255,138,42,.55), inset 0 -2px 3px rgba(80,25,0,.45); }
+.cks-score-bar.is-bad > span { background: repeating-linear-gradient(-55deg, rgba(255,255,255,.2) 0 5px, rgba(255,255,255,0) 5px 10px), linear-gradient(90deg, #a1161f 0%, #ec3b46 65%, #ff7a7f 100%); background-size: 28px 100%, 100% 100%; box-shadow: 0 0 8px rgba(236,59,70,.55), inset 0 -2px 3px rgba(60,0,5,.45); }
+.cks-score-bar.is-low { box-shadow: inset 0 2px 4px rgba(0,0,0,.75), 0 0 0 1px rgba(255,138,42,.25), 0 3px 10px rgba(255,138,42,.15); }
+.cks-score-bar.is-bad { box-shadow: inset 0 2px 4px rgba(0,0,0,.75), 0 0 0 1px rgba(236,59,70,.25), 0 3px 10px rgba(236,59,70,.15); }
 
 
+/* Desktop 3-column: left and right panels stay in view and scroll on their own,
+   so members never have to scroll the whole middle list to reach the end of a panel. */
+@media (min-width: 1161px) {
+  .cks-grid > .cks-rail,
+  .cks-grid > .cks-drawer {
+    position: sticky;
+    top: 12px;
+    align-self: start;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(39, 218, 142, 0.45) transparent;
+  }
+}
+
+/* Elite Props badge: white crown icon */
+.cks-crown-ico{width:1.35em;height:.95em;vertical-align:-.12em;margin-right:.3em;color:#fff;filter:drop-shadow(0 0 4px rgba(255,255,255,.45))}
+
+/* Popup panel: ~75% green glass so the Props page shows through; text stays full contrast */
+.cks-wp{background:linear-gradient(165deg,rgba(18,71,47,.75) 0%,rgba(12,47,33,.75) 55%,rgba(8,31,22,.75) 100%)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.cks-wp-backdrop{background:rgba(2,14,9,.35)!important;backdrop-filter:blur(2px)}
+
+/* Card hero: green = positive, orange = neutral, red = negative */
+.cks-hero-pill.is-red{border-color:rgba(236,59,70,.55)!important;box-shadow:inset 0 10px 18px -12px rgba(236,59,70,.65)!important}
+.cks-hero-pill.is-green{border-color:rgba(34,197,94,.55)!important}
+.cks-hero-pill.is-orange{border-color:rgba(249,115,22,.55)!important}
+.cks-hoops-score-pill.tone-pos{color:#052e16!important;background:linear-gradient(180deg,#4ade80,#22c55e)!important;border-color:#86efac!important}
+.cks-hoops-score-pill.tone-neu{color:#2a1200!important;background:linear-gradient(180deg,#fdba74,#f97316)!important;border-color:#fed7aa!important}
+.cks-hoops-score-pill.tone-neg{color:#fff!important;background:linear-gradient(180deg,#f87171,#dc2626)!important;border-color:#fecaca!important}
+
+/* Over/Under + pace controls live in the left filter rail */
+.cks-side-pace { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.cks-side-pace-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+
+/* Top-prop results page hides the whole top bar (filters, search, shortcuts, bet slip) */
+.cks-topbar[hidden],
+.cks-topbar[hidden] > * { display: none !important; }
+
+.cks-card-crown { display: inline-flex; vertical-align: middle; margin-left: 4px; }
+.cks-card-crown svg { width: 1.25em; height: 1.25em; }
+
+/* Queen Signal: rounded silver crown, violet jewel; research threshold is plain text. */
+.cks-queen-filter { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; color:#eee7ff; background:#242036; border:1px solid #b7accb; }
+.cks-queen-filter[aria-pressed="true"] { color:#21132c; background:#e4d8fa; }
+.cks-queen-research { display:block; color:#dfd3fa; font-size:.8rem; line-height:1.4; margin:.25rem 0; }
+.cks-alt-unavailable { color:#8995ab; font-style:italic; }
+
+/* King Signal: an extra gold treatment only for the one winning line per scorer/slate. */
+:is(.cks-root,.cks-filters-portal) .cks-king-filter { width:100%; display:flex; align-items:center; justify-content:center; gap:.45rem; border:1px solid #dfb659; color:#ffe09a; background:#29220f }
+:is(.cks-root,.cks-filters-portal) .cks-king-filter[aria-pressed="true"] { background:#f4d17b; color:#232012 }
+.cks-root .cks-king-badge { display:inline-flex; align-items:center; gap:.25em; font-size:.72rem; font-weight:700; color:#ffe3a0; background:#392c14; border:1px solid #cba357; border-radius:6px; padding:.08em .4em }
+html:is(:root,.ck-auth-on[data-mb-style]) body .cks-root :is(.cks-bcard,.cks-mcard).is-king-signal { border:2px solid #edc674 !important; background-image:linear-gradient(120deg,#eac06920,transparent 68%) !important; box-shadow:inset 0 0 13px #ebc46a24 }
+html body .cks-root .cks-row.is-king-signal > td { border-top:2px solid #edc674 !important; border-bottom:2px solid #edc674 !important; background-image:linear-gradient(#eac06914,#eac06914) }
+html body .cks-root .cks-row.is-king-signal > td:first-child { border-left:2px solid #edc674 }
+html body .cks-root .cks-row.is-king-signal > td:last-child { border-right:2px solid #edc674 }
+
+.cks-king-crown { width:1.1em; height:1.1em; flex:none; vertical-align:-.14em; color:#edc674 }
+:is(.cks-root,.cks-filters-portal) .cks-king-filter[aria-pressed="true"] .cks-king-crown { color:currentColor }
+
+/* Mobile Props cards only: the board, badges, dialogs and desktop table keep their layouts. */
+@media (max-width: 760px) and (forced-colors: none) {
+  html body .cks-root article.cks-mcard:not(.is-king-signal):not(.is-queen-signal) {
+    border-radius:24px !important;
+    background:linear-gradient(145deg,#0d2720,#081914) !important;
+    box-shadow:inset 0 1px 1px #f9e8b347,0 3px 0 #04100c,0 10px 23px -10px #000b !important;
+  }
+  .cks-root article.cks-mcard .cks-avatar {
+    width:104px !important; height:104px !important; border-radius:20% !important;
+    margin-block-start:13px; overflow:visible; isolation:isolate;
+  }
+  .cks-root article.cks-mcard .cks-avatar-img {border-radius:inherit;}
+  .cks-root article.cks-mcard .cks-avatar-star-crown {
+    inset-block-start:-14px; width:50%; height:auto; aspect-ratio:5/3;
+    background:url("./royal-portrait-crown.svg") center/contain no-repeat;
+    filter:drop-shadow(0 2px 2px #000a) drop-shadow(0 0 4px #efc35965);
+  }
+  .cks-root article.cks-mcard .cks-avatar-star-crown > * {visibility:hidden;}
+  .cks-root article.cks-mcard .cks-prop-line {
+    width:fit-content; max-width:100%; margin:5px auto; padding:5px 12px; border-radius:11px;
+    background:linear-gradient(#173f32,#0c2a20); border:1px solid #52ce9b88; box-shadow:inset 0 1px 1px #fff2,0 0 10px #0abc742c;
+  }
+  .cks-root article.cks-mcard .cks-mcard-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0;background:none;border:none;}
+  .cks-root article.cks-mcard .cks-mcard-metrics > span {display:flex;justify-content:center;align-items:center;gap:.25em;border:1px solid #547168;border-radius:9px;padding:5px 2px;}
+  .cks-root article.cks-mcard .cks-mcard-metrics > span:has(.cks-pos) {border-color:#45b78e;}
+  .cks-root article.cks-mcard .cks-mcard-metrics > span:has(.cks-neg) {border-color:#d57679;}
+  .cks-root article.cks-mcard .cks-mobile-heat {
+    --heat:#28d898; --lip:#b7fce1; --shade:#08794b; gap:7px; padding:2px 3px 17px;
+  }
+  .cks-root article.cks-mcard [data-heat-tone="amber"] {--heat:#ffae3d;--lip:#ffdb9a;--shade:#925012;}
+  .cks-root article.cks-mcard [data-heat-tone="red"] {--heat:#ff7379;--lip:#ffc3bf;--shade:#912f40;}
+  .cks-root article.cks-mcard [data-heat-tone="unknown"] {--heat:#b3baba;}
+  .cks-root article.cks-mcard .cks-mobile-heat-row b {color:var(--heat) !important;}
+  .cks-root article.cks-mcard .cks-mobile-heat-bar {
+    height:14px;position:relative;isolation:isolate;overflow:visible;background:linear-gradient(#081710,#04100c);border:1px solid #5d756b;border-radius:99px;
+    box-shadow:inset 0 2px 4px #000a,0 1px 1px #fff1;
+  }
+  .cks-root article.cks-mcard .cks-mobile-heat-bar::before {content:"";position:absolute;inset:1px 5px auto;height:3px;background:linear-gradient(#ffffff70,transparent);border-radius:99px;z-index:2;pointer-events:none;}
+  .cks-root article.cks-mcard .cks-mobile-heat-bar > i {height:100%;background:linear-gradient(var(--lip),var(--heat) 48%,var(--shade));box-shadow:inset 0 1px 1px #fff7;}
+  .cks-root article.cks-mcard .cks-mobile-heat-bar::after {content:"";position:absolute;top:50%;left:clamp(8px,var(--ck-fill),calc(100% - 8px));width:16px;height:16px;border-radius:100%;transform:translate(-50%,-50%);z-index:3;background:radial-gradient(circle at 34% 28%, white,var(--lip) 20%,var(--heat) 42%,var(--shade) 83%);box-shadow:0 0 9px var(--heat);}
+  .cks-root article.cks-mcard [data-heat-tone="unknown"] .cks-mobile-heat-bar::after {display:none;}
+  .cks-root article.cks-mcard .cks-heat-tick {position:absolute;left:var(--tick);top:100%;transform:translateX(-50%);padding-top:3px;color:#e7ce85;font:700 10px/1 sans-serif;}
+  .cks-root article.cks-mcard .cks-heat-tick::before {content:"";position:absolute;bottom:100%;left:50%;height:14px;width:1px;background:#e7c66a;}
+}
+@media (max-width:760px) and (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  .cks-root article.cks-mcard .cks-mobile-heat-bar::after {animation:cks-royal-heat-arrive 1s ease-out 1;}
+  @keyframes cks-royal-heat-arrive {from{box-shadow:0 0 1px var(--heat);}60%{box-shadow:0 0 12px var(--heat);}to{box-shadow:0 0 9px var(--heat);}}
+}
+/* Match the supplied card's gold inset, portrait bezel and two-tone prop tab. */
+@media (max-width:760px) and (forced-colors:none) {
+  html body .cks-root article.cks-mcard:not(.is-king-signal):not(.is-queen-signal) {
+    border:2px solid #38665c !important;
+    background:linear-gradient(140deg,#245248,#142e29 66%,#0d201c) !important;
+    box-shadow:inset 0 0 0 6px #193b34,inset 0 0 0 8px #a58e58,inset 0 0 0 9px #e6ce8b,inset 0 0 16px 11px #163b32,0 5px 12px #0008 !important;
+    padding:21px 21px 19px;
+  }
+  html body .cks-root article.cks-mcard .cks-avatar {
+    border:2px solid #c4a768 !important;
+    box-shadow:0 0 0 1px #f3d998,inset 0 1px 3px #fcf8d352,0 4px 9px #0008 !important;
+  }
+  .cks-root article.cks-mcard .cks-player-name > span:first-child:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) {
+    color:#f0d99f !important;text-shadow:0 1px 1px #382814,0 2px 4px #0008;
+  }
+  .cks-root article.cks-mcard .cks-prop-line {
+    width:100%;padding:5px 8px;border:1px solid transparent;
+    background:linear-gradient(100deg,#23444b,#183b30) padding-box,linear-gradient(100deg,#6ed8fa,#5beba8) border-box;
+    box-shadow:inset 0 0 7px #82f1c343,0 0 7px #7edfcc58;
+  }
+  .cks-root article.cks-mcard .cks-nba-subline {text-align:center;justify-content:center;gap:4px;}
+  .cks-root article.cks-mcard :is(.cks-warn-rising,.cks-warn-inc) {color:#ffe0a2!important;border:1px solid #d1a24c;border-radius:6px;padding:3px 6px;background:#5a411c;box-shadow:0 0 7px #d2a14355;}
+  .cks-root article.cks-mcard .cks-mcard-metrics {background:#102a24;border:1px solid #376453;border-radius:12px;padding:5px;}
+  .cks-root article.cks-mcard .cks-mcard-metrics > span:first-child:has(.cks-pos) {border-color:#5fcadc;box-shadow:0 0 7px #4cc0d655;}
+  .cks-root article.cks-mcard .cks-mcard-actions .cks-btn {min-height:44px;white-space:normal;}
+  .cks-root article.cks-mcard .cks-mcard-actions .cks-btn[data-act="toggle-list"] {background:linear-gradient(#33bf8b,#137351);border-color:#72cf9c;color:#fff;}
+}
+
+/* Royal Prop Breakdown only. Preserve drawer placement, scroll container and actions. */
+html body .cks-root .cks-drawer.cks-breakdown-royal,
+html body .cks-filters-portal > .cks-drawer.cks-breakdown-royal.is-mobile-open {
+  --bd-panel: linear-gradient(145deg,#1b4338,#102b26 60%,#0c1e1b);
+  --bd-tile: linear-gradient(155deg,#23483f,#102924);
+  --bd-gold: #efd08b;
+  --bd-muted: #bacdc5;
+  --bd-edge: #476d60;
+  --bd-score-color: #60e1a8;
+  --bd-score-dark: #0b845e;
+  background: var(--bd-panel) !important;
+  border-color: #3f6859 !important;
+  --cks-text:#f5fff9 !important;
+  --cks-muted:#bacdc5 !important;
+  --cks-gold:#efd08b !important;
+  --cks-card:#1a372f !important;
+  color: #f5fff9 !important;
+}
+.cks-breakdown-royal [data-score-tone="orange"] { --bd-score-color:#ffb767; --bd-score-dark:#ab5919; }
+.cks-breakdown-royal [data-score-tone="red"] { --bd-score-color:#ff8992; --bd-score-dark:#b14346; }
+.cks-breakdown-royal [data-score-tone="unknown"] { --bd-score-color:#becdc8; --bd-score-dark:#62746a; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-topbar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0 0 10px;
+  padding: 7px 0 9px;
+  border-bottom-color: #395a50 !important;
+  color: var(--bd-gold) !important;
+  background:var(--bd-tile) !important;
+}
+html body .cks-filters-portal .cks-drawer.cks-breakdown-royal.is-mobile-open .cks-drawer-topbar {
+  grid-template-columns: 1fr;
+  text-align: center;
+  position: relative;
+  min-height: 45px;
+  align-items: center;
+  padding: 4px 36px;
+}
+.cks-breakdown-royal .cks-drawer-topbar > div { justify-self: end; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal.is-mobile-open .cks-drawer-topbar > div { display:contents !important; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-close-desktop {
+  width:34px; height:34px; min-width:34px; padding:0; justify-content:center;
+  border-radius:50%; pointer-events:auto; font-size:1.3rem;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal.is-mobile-open .cks-drawer-close-desktop { display:inline-flex; position:absolute; left:0; top:50%; transform:translateY(-50%); }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-topbar .cks-star { pointer-events:auto; color:var(--bd-gold); }
+html body .cks-filters-portal > .cks-breakdown-royal.is-mobile-open .cks-drawer-topbar .cks-star {position:absolute;right:0;top:50%;transform:translateY(-50%);}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero {
+  position:relative;
+  margin:0 0 10px; padding:16px 10px 12px;
+  border:2px solid #b99954 !important; border-radius:14px;
+  background:radial-gradient(ellipse at 25% 15%,#285246,transparent 75%), var(--bd-panel) !important;
+  box-shadow:inset 0 0 0 2px #376655,inset 0 0 0 3px #e6cd8647,0 5px 8px #0007 !important;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero-top { display:block; margin:0; }
+.cks-breakdown-royal .cks-breakdown-elite {
+  display:grid; justify-items:center; position:absolute; top:3px; left:6px; z-index:1;
+  padding:3px 7px; color:#ffdc83; text-transform:uppercase; text-align:center;
+  font:italic 950 clamp(.83rem,3.5vw,1.44rem)/.87 system-ui;
+  transform:rotate(-7deg); text-shadow:0 1px #fff0c3,0 3px #8f5b28,0 5px #164535,0 6px #4e8d68;
+}
+.cks-breakdown-royal .cks-breakdown-elite .cks-crown-ico { margin:0 0 2px; width:29px; height:19px; }
+/* Use the existing Elite lettering treatment, compact enough for board rows. */
+.cks-dvp-letter { display:inline-block; font:italic 950 1.12em/1.2 system-ui; transform:rotate(-5deg); text-shadow:0 1px #24201a,0 2px #183529,0 3px #172a22; }
+.cks-dvp-letter.cks-dvp-open { color:#86efac; }
+.cks-dvp-letter.cks-dvp-mid { color:#ffbf75; }
+.cks-dvp-letter.cks-dvp-tight { color:#ffa4a4; }
+/* Center the original Elite Props mural in its own mobile header row. */
+@media (max-width: 760px) {
+  .cks-drawer.cks-breakdown-royal.is-mobile-open .cks-breakdown-elite {
+    position:relative; top:auto; left:auto; width:max-content; margin:0 auto 4px;
+  }
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-king-badge,
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-queen {
+  display:inline-flex; align-items:center; gap:4px; color:#ffde8c; background:#473918;
+  border:1px solid #ac9156; padding:2px 6px; border-radius:6px; font-size:.68rem;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-queen {color:#eadcff;background:#332643;border-color:#a399b5;}
+.cks-breakdown-queen svg {width:15px;height:14px;}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero-main { display:block; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero .cks-player-cell { gap:7px; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero .cks-avatar.cks-avatar-lg {
+  width:clamp(70px,19vw,97px); height:auto !important; aspect-ratio:1; margin-top:8px;
+  position:relative; border:2px solid #e2c378 !important; border-radius:50% !important;
+  overflow:visible; isolation:isolate; box-shadow:0 3px 7px #0009 !important;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-avatar-img { border-radius:50%; }
+.cks-breakdown-royal .cks-avatar-star-crown {
+  background:url("./royal-portrait-crown.svg") center/contain no-repeat;
+  inset-block-start:-11px; width:46%; aspect-ratio:5/3; filter:drop-shadow(0 2px 2px #000b);
+}
+.cks-breakdown-royal .cks-avatar-star-crown > * { visibility:hidden; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) { color:var(--bd-gold) !important; }
+.cks-breakdown-royal .cks-breakdown-heat {
+  height:22px; position:relative; margin:24px 5px 10px; border:2px solid #ccaa64; border-radius:99px;
+  box-shadow:inset 0 0 0 2px #719386,inset 0 1px 7px #17362d,0 4px 3px #0008; background:#102820;
+}
+.cks-breakdown-royal .cks-breakdown-heat-fill {
+  width:var(--bd-score); position:absolute; inset:3px auto 3px 0; border-radius:99px;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#14392b72 calc(10% - 1px) 10%),linear-gradient(#fff8,var(--bd-score-color),var(--bd-score-dark));
+  filter:drop-shadow(0 0 4px var(--bd-score-color));
+}
+.cks-breakdown-royal .cks-breakdown-heat-badge {
+  position:absolute; z-index:1; left:clamp(1.3rem,var(--bd-score),calc(100% - 1.3rem)); bottom:100%; transform:translate(-50%,-1px);
+  min-width:2rem; text-align:center; padding:1px 5px; border-radius:5px; font-weight:850;
+  color:var(--bd-score-color); border:1px solid var(--bd-score-color); background:#142b22;
+}
+.cks-breakdown-royal .cks-breakdown-slip-row { text-align:center; margin:4px 0 9px; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-slip-row .cks-btn { min-height:34px; border-color:#c4a660 !important; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero-pills { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill {
+  padding:6px 3px; min-width:0; border:1px solid #b5985c !important; border-radius:7px; background:var(--bd-tile) !important;
+  box-shadow:inset 0 0 0 1px #c3aa682b,0 2px 3px #0008 !important;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill span { color:var(--bd-muted) !important; white-space:normal; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill strong { color:var(--bd-gold) !important; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill.is-green strong { color:#6eecb6 !important; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill.is-orange strong { color:#ffc478 !important; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill.is-red strong { color:#ff9a9c !important; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-score-tile { border-color:var(--bd-score-color) !important; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-score-tile strong { color:var(--bd-score-color) !important; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-card-box {
+  border-color:var(--bd-edge) !important; background:var(--bd-tile) !important;
+  box-shadow:inset 0 1px 1px #b6e5d029,0 3px 7px #08191580 !important;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-card-box :is(strong,.cks-card-head) { color:#f5fff9 !important; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-card-box :is(.cks-sub,.cks-neu,.cks-bcard-target-plain) { color:var(--bd-muted) !important; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-line-plaque {
+  border:2px solid #b89a57 !important; border-radius:12px;
+  box-shadow:inset 0 0 0 2px #214f41,inset 0 0 0 3px #f5d48455,0 4px 7px #0008 !important;
+}
+.cks-breakdown-royal .cks-breakdown-quote { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-quote :is(strong,.cks-side-o,.cks-side-u) {
+  color:#f6d788 !important; font-size:clamp(.96rem,4vw,1.28rem); font-weight:950; font-style:italic;
+  line-height:1.18; text-shadow:0 1px #8f6934,0 2px 2px #001c14;
+}
+.cks-breakdown-royal .cks-breakdown-quote strong:last-child { text-align:right; }
+.cks-breakdown-royal .cks-breakdown-line-modes { display:grid; grid-template-columns:1fr 1fr; gap:3px; margin:4px auto 2px; max-width:22rem; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-line-modes .cks-btn {
+  min-width:0; min-height:32px; justify-content:center; padding-inline:4px;
+  background:#213c34 !important; border-color:#507e68 !important; color:#f4fcf8 !important; white-space:normal;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-line-modes .cks-btn[aria-pressed="true"] { background:#2c5743 !important; box-shadow:inset 0 0 5px #8db49f68; cursor:default; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-line-modes .cks-btn:disabled { color:#cec1a5 !important; opacity:.76; cursor:not-allowed; }
+.cks-breakdown-royal .cks-breakdown-alt-note { margin:4px 0 9px; text-align:center; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-chart {
+  grid-template-columns:repeat(var(--ck-log-count,10),minmax(0,1fr)); height:100px; padding:0; gap:0;
+  background:repeating-linear-gradient(0deg,#3b695950 0 1px,transparent 1px 25%),linear-gradient(#122c25,#132f29) !important;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line { left:0;right:0;border:0 !important;border-top:2px solid #69ffc1 !important;filter:drop-shadow(0 0 3px #8cffb9); }
+.cks-breakdown-royal .cks-breakdown-trend { position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:none; }
+.cks-breakdown-royal .cks-breakdown-trend polyline { stroke:#f5cf7b; stroke-width:2px; }
+.cks-breakdown-royal .cks-l10-bar { min-width:0; }
+.cks-breakdown-royal .cks-l10-bar > span { width:78%; min-height:0; }
+@media (forced-colors: active) {
+  .cks-breakdown-royal .cks-breakdown-heat-fill { background:Highlight; }
+  .cks-breakdown-royal .cks-breakdown-trend polyline { stroke:CanvasText; }
+}
+/* Canonical semantic colors: only the indicator value, not the royal trim or trend. */
+.cks-root, .cks-filters-portal {
+  --ck-indicator-green:#61e6ad;
+  --ck-indicator-orange:#ffb96e;
+  --ck-indicator-red:#ff9298;
+  --ck-indicator-unknown:#b7c8c0;
+}
+:is(.cks-root,.cks-filters-portal) [data-ck-indicator="green"] { --ck-indicator-tone:var(--ck-indicator-green); }
+:is(.cks-root,.cks-filters-portal) [data-ck-indicator="orange"] { --ck-indicator-tone:var(--ck-indicator-orange); }
+:is(.cks-root,.cks-filters-portal) [data-ck-indicator="red"] { --ck-indicator-tone:var(--ck-indicator-red); }
+:is(.cks-root,.cks-filters-portal) [data-ck-indicator="unknown"] { --ck-indicator-tone:var(--ck-indicator-unknown); }
+html body :is(.cks-root,.cks-filters-portal) [data-ck-indicator] {
+  color:var(--ck-indicator-tone) !important; text-shadow:0 0 6px color-mix(in srgb,var(--ck-indicator-tone),transparent 65%);
+}
+html body :is(.cks-root,.cks-filters-portal) [data-ck-indicator="unknown"] { text-shadow:none; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill.is-unknown strong { color:var(--ck-indicator-unknown) !important; text-shadow:none; }
+.cks-breakdown-royal .cks-breakdown-log-labels { display:grid; grid-template-columns:repeat(var(--ck-log-count,10),minmax(0,1fr)); margin:-2px 0 5px; text-align:center; color:var(--bd-muted); font-size:.54rem; }
+.cks-breakdown-royal .cks-breakdown-log-labels span { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.cks-breakdown-royal .cks-breakdown-log-labels small { display:block; font-size:inherit; }
+html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer :is(.cks-info-drop summary,.cks-info-drop-body,.cks-pace-trio,.cks-waterfall,.cks-zone-readout,.cks-zone-pill,.cks-court-deck,.cks-btn) {
+  background-color:#1c3a32 !important;
+  color:#f2fff9 !important;
+}
+html body .cks-filters-portal > .cks-breakdown-royal.is-mobile-open .cks-btn:not(.cks-btn-green) {
+  color:#f2fff9 !important; background:linear-gradient(#31554a,#18352d) !important;
+  border-color:#5a8272 !important; box-shadow:inset 0 1px #c4edd343,0 2px #133024 !important;
+}
+html body .cks-filters-portal > .cks-breakdown-royal.is-mobile-open .cks-breakdown-slip-row .cks-btn:not(.cks-btn-green) { color:#f3d389 !important; border-color:#c8a862 !important; }
+html body .cks-filters-portal > .cks-breakdown-royal.is-mobile-open .cks-zone-pill.is-active { color:#ffe2a6 !important; border-color:#e4c07a !important; }
+html body .cks-filters-portal > .cks-breakdown-royal.is-mobile-open .cks-pace-trio { background:linear-gradient(#31554a,#18352d) !important; border-color:#4d7667 !important; }
+html body .cks-filters-portal > .cks-breakdown-royal.is-mobile-open .cks-pace-trio :is(small,strong) { color:#f2fff9 !important; }
+/* Discrete brass corners spotlight the reference's three plaques without changing their semantic tones. */
+.cks-breakdown-royal :is(.cks-breakdown-line-plaque,.cks-hero-pill) {position:relative;}
+.cks-breakdown-royal :is(.cks-breakdown-line-plaque,.cks-hero-pill)::after {
+  content:""; position:absolute; inset:-2px; pointer-events:none; border:3px solid #e0bf70; border-radius:inherit;
+  clip-path:polygon(0 0,20% 0,20% 15%,80% 15%,80% 0,100% 0,100% 25%,95% 25%,95% 75%,100% 75%,100% 100%,80% 100%,80% 85%,20% 85%,20% 100%,0 100%,0 75%,5% 75%,5% 25%,0 25%);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .cks-breakdown-quote > strong:first-child {
+  font-size:clamp(1.03rem,5vw,1.48rem); text-transform:uppercase;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .cks-breakdown-quote > strong:last-child {
+  font-size:clamp(1rem,4.3vw,1.28rem);
+}
+
+/* Center the opened Prop Breakdown only. Keep the regular board and phone sheet intact. */
+.cks-filters-portal > .cks-breakdown-backdrop { display: none; }
+@media (min-width: 761px) {
+  html body .cks-filters-portal > .cks-breakdown-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 99998;
+    background: rgb(0 0 0 / 54%);
+    pointer-events: auto;
+  }
+  html body .cks-filters-portal > .cks-drawer.cks-breakdown-royal.is-mobile-open {
+    display: block;
+    box-sizing: border-box;
+    inset: 50% auto auto 50% !important;
+    transform: translate(-50%, -50%) !important;
+    width: min(46rem, calc(100vw - 2rem)) !important;
+    height: auto !important;
+    max-height: calc(100dvh - 2rem) !important;
+    overflow: auto !important;
+    overscroll-behavior: contain;
+    padding: 14px 16px 20px !important;
+    border-radius: 18px !important;
+    box-shadow: 0 20px 52px #0009 !important;
+    animation: none !important;
+  }
+  html body .cks-filters-portal > .cks-drawer.cks-breakdown-royal.is-mobile-open .cks-drawer-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    border-radius: 7px;
+  }
+}
+
+/* Center each naturally wrapped row of qualifying pills on mobile player previews only. */
+@media (max-width: 760px) {
+  .cks-mcard > .cks-pinned-strip > .cks-pinned-checks {
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+  }
+}
+
+/* On phones, keep Filters in the first grid cell and let Search use the rest. */
+@media (max-width: 760px) {
+  .cks-search-filter-row > .cks-search-wrap {
+    position: relative;
+    inset: auto;
+    transform: none;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .cks-search-filter-row > .cks-search-wrap > .cks-search {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}
+
+/* Native Top Prop Results Finals Tracker; styles stay in this Scorecard view. */
+.cks-scorecard.cks-neon-scorecard {
+  max-width: 56rem;
+  margin-inline: auto;
+  padding: clamp(12px, 3vw, 30px);
+  color: #e9f5ee;
+  background: radial-gradient(ellipse at 50% 42%, #154239, #0b2521 78%);
+}
+.cks-neon-scorecard .cks-sc-top { display: grid; gap: 10px; }
+.cks-neon-scorecard .cks-sc-top-left { justify-self: start; }
+.cks-neon-scorecard .cks-neon-mast { width: 100%; margin: 0; text-align: center; }
+.cks-neon-scorecard .cks-neon-mast img { display: block; margin-inline: auto; width: min(100%, 680px); height: auto; }
+.cks-neon-scorecard .cks-neon-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cks-neon-scorecard .cks-sc-top-right { justify-self: stretch; justify-content: center; padding: 10px; gap: 12px; flex-wrap: wrap; color: #ffe0a6; background: #153932; border: 2px solid #37685c; border-radius: 14px; box-shadow: 0 4px 12px #061916aa; }
+.cks-neon-scorecard .cks-neon-summary { margin: 26px 0 16px; padding: 0 10px 10px; color: #ffdda1; text-align: center; background: linear-gradient(140deg, #173e34, #091e19); border: 5px ridge #c7a162; border-radius: 15px; box-shadow: inset 0 0 15px #0009, 0 8px 16px #04141288; }
+.cks-neon-scorecard .cks-neon-summary > h3 { margin: -17px auto 7px; width: max-content; max-width: 100%; padding: 4px 10px; background: #14332a; border: 3px ridge #c7a162; border-radius: 9px; font-size: clamp(13px, 3.8vw, 20px); text-transform: uppercase; }
+.cks-neon-scorecard .cks-neon-summary > p { margin: 0; }
+.cks-neon-scorecard .cks-neon-summary .cks-sc-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.cks-neon-scorecard .cks-neon-summary .cks-sc-kpi { min-width: 0; padding: 5px 2px; border: 2px ridge #bd9e66; border-radius: 9px; background: #0b231d; overflow-wrap: anywhere; color: #f1d7a0; }
+.cks-neon-scorecard .cks-neon-summary .is-green strong { color: #68df91; }
+.cks-neon-scorecard .cks-neon-summary .is-red strong { color: #ff8f85; }
+.cks-neon-scorecard .cks-neon-signals { display: grid; gap: 10px; margin: 0 0 16px; }
+.cks-neon-scorecard .cks-neon-signal { background: #153932; border: 2px solid #37685c; border-radius: 14px; box-shadow: 0 4px 12px #061916aa; }
+.cks-neon-scorecard .cks-neon-signal[open] { background: #0f4835; border-color: #d3b57a; box-shadow: 0 0 12px #66efaa69, inset 0 0 12px #66efaa44; }
+.cks-neon-scorecard .cks-neon-signal summary { display: grid; grid-template-columns: minmax(85px, 35%) minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px 8px; min-height: 66px; cursor: pointer; }
+.cks-neon-scorecard .cks-neon-signal summary:focus-visible { outline: 3px solid #fff4c6; outline-offset: 3px; }
+.cks-neon-scorecard .cks-neon-signal summary img { width: 100%; height: auto; max-height: 112px; object-fit: contain; }
+.cks-neon-scorecard .cks-neon-signal summary strong { color: #ffdda0; font-size: clamp(13px, 3.5vw, 21px); text-transform: uppercase; }
+.cks-neon-scorecard .cks-neon-signal summary small { display: block; color: #bfd7cb; }
+.cks-neon-scorecard .cks-neon-signal > p { margin: 0 8px 8px; text-align: right; color: #bfd7cb; }
+.cks-neon-scorecard .cks-neon-audit { font-size: .8rem; color: #bed7ca; }
+.cks-neon-scorecard .cks-sc-kpi small { display: block; font-size: clamp(.55rem, 2.4vw, .78rem); }
+.cks-neon-scorecard .cks-sc-kpi strong { display: block; }
+.cks-neon-scorecard [data-act="scorecard-step-date"]:disabled { opacity: .4; }
+.cks-neon-scorecard .cks-neon-summary-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 0 0 8px; }
+.cks-neon-scorecard .cks-sc-clear-signal { border-color: #f0c96f !important; color: #ffe5a4 !important; background: #1d4a3c !important; }
+.cks-neon-scorecard .cks-neon-signal-btn { width: 100%; display: grid; grid-template-columns: minmax(95px, 34%) minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 10px; min-height: 70px; text-align: left; color: inherit; font: inherit; cursor: pointer; transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease; }
+.cks-neon-scorecard .cks-neon-signal-btn:hover { border-color: #d3b57a; transform: translateY(-1px); }
+.cks-neon-scorecard .cks-neon-signal-btn.is-active { background: #0f4835; border-color: #f2cf7c; box-shadow: 0 0 16px #66efaa75, inset 0 0 14px #66efaa40; }
+.cks-neon-scorecard .cks-neon-signal-btn img,
+.cks-neon-scorecard .cks-neon-signal-row img { width: 100%; height: auto; max-height: 112px; object-fit: contain; }
+.cks-neon-scorecard .cks-neon-signal-row { display: grid; grid-template-columns: minmax(85px, 35%) minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px 8px; min-height: 66px; }
+.cks-neon-scorecard .cks-neon-signal strong { display: block; color: #ffdda0; font-size: clamp(13px, 3.5vw, 21px); text-transform: uppercase; }
+.cks-neon-scorecard .cks-neon-signal small { display: block; color: #bfd7cb; }
+.cks-neon-scorecard .cks-sc-check-pill.is-sig { border-color: #e4c07a; color: #ffe5a4; background: rgba(245, 196, 81, 0.14); }
+/* Results typography only; the masthead and signal logos remain original artwork. */
+.cks-neon-scorecard .cks-neon-summary h3.cks-results-ink,
+.cks-neon-scorecard .cks-neon-summary .cks-sc-kpi strong {
+  font-family: Impact, "Arial Black", system-ui, sans-serif; font-style: italic;
+  font-weight: 1000; letter-spacing: -.03em; paint-order: stroke fill;
+  -webkit-text-stroke: 1.5px #101710;
+  text-shadow: 1px 2px #152018,2px 3px #081009,0 0 5px currentColor;
+}
+.cks-neon-scorecard .cks-neon-summary h3.cks-results-ink {
+  background: transparent; border: 0; color: #ffe29d; font-size: clamp(1.55rem,5vw,2.4rem);
+  transform: rotate(-2deg); line-height: 1.22;
+}
+.cks-neon-scorecard .cks-neon-summary .cks-sc-kpi strong { font-size: clamp(.95rem,3.8vw,1.65rem); }
+.cks-neon-scorecard .cks-results-info { padding-top: 8px; font-size: .85rem; }
+.cks-neon-scorecard .cks-results-info a { color: #dcf4d9; text-decoration: underline; }
+/* Signal Results panel: all five named tiles (King, Queen, Rebound, Steal, Block).
+   Hide only the duplicate plain-text heading (kept in the DOM via sr-only so the button's
+   accessible name, data-act, aria-pressed, data-testid, counts/hit-rate/description and
+   selection state are all unchanged) and enlarge all five existing graffiti-logo artworks to
+   DOUBLE (2.0x) their pre-patch baseline while preserving aspect ratio without clipping. */
+.cks-neon-scorecard .cks-neon-signal-btn:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) {
+  grid-template-columns: minmax(190px, 68%) minmax(0, 1fr);
+}
+.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) .cks-neon-signal-row {
+  grid-template-columns: minmax(170px, 70%) minmax(0, 1fr);
+}
+.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) img {
+  max-height: 224px;
+}
+.cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) strong {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+@media (max-width: 640px) {
+  .cks-neon-scorecard .cks-neon-signal-btn:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]),
+  .cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) .cks-neon-signal-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .cks-neon-scorecard .cks-neon-signal-btn:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) img {
+    width: 66%;
+    max-width: 100%;
+    height: auto;
+    max-height: 224px;
+    justify-self: start;
+  }
+  .cks-neon-scorecard .cks-neon-signal:is([data-signal="King"],[data-signal="Queen"],[data-signal="Rebound"],[data-signal="Steal"],[data-signal="Block"]) .cks-neon-signal-row img {
+    width: 71%;
+    max-width: 100%;
+    height: auto;
+    max-height: 224px;
+    justify-self: start;
+  }
+}
+
+/* Prop Breakdown 2-straight-line interactive chart thresholds: Regular BLUE & ~30% Alt GREEN */
+.cks-queen-alt-pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.68rem; font-style: normal; background: rgba(16, 185, 129, 0.22); color: #d1fae5; border: 1px solid #34d399; vertical-align: middle; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line {
+  position: absolute; left: 0; right: 0; height: 14px; margin-bottom: -7px; padding: 0; border: 0 !important;
+  background: transparent !important; cursor: pointer; z-index: 4; display: flex; align-items: center; justify-content: flex-end;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); pointer-events: none;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-main {
+  justify-content: flex-start; filter: none; opacity: 0.84;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-main::before {
+  border-top: 2px solid #38bdf8; box-shadow: 0 0 4px rgba(56, 189, 248, 0.55);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-alt {
+  justify-content: flex-end; filter: none; opacity: 0.86;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-alt::before {
+  border-top: 2px solid #22c55e; box-shadow: 0 0 4px rgba(34, 197, 94, 0.55);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-main.is-selected,
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-main[aria-pressed="true"] {
+  opacity: 1; z-index: 5;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-main.is-selected::before,
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-main[aria-pressed="true"]::before {
+  border-top: 3px solid #60a5fa; box-shadow: 0 0 8px rgba(96, 165, 250, 0.95);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-alt.is-selected,
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-alt[aria-pressed="true"] {
+  opacity: 1; z-index: 5;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-alt.is-selected::before,
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-alt[aria-pressed="true"]::before {
+  border-top: 3px solid #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.95);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line:focus-visible {
+  outline: 2px solid #ffe5a4; outline-offset: 1px;
+}
+.cks-l10-line-tag {
+  position: relative; z-index: 1; font-size: 0.56rem; font-weight: 800; padding: 1px 6px; border-radius: 4px;
+  background: rgba(8, 22, 28, 0.92); color: #e0f2fe; border: 1px solid rgba(56, 189, 248, 0.65);
+  transform: translateY(-62%); pointer-events: none; white-space: nowrap;
+}
+.cks-l10-line.is-alt .cks-l10-line-tag {
+  background: rgba(6, 26, 18, 0.92); color: #dcfce7; border-color: rgba(34, 197, 94, 0.72);
+  transform: translateY(62%);
+}
+.cks-l10-line.is-main.is-selected .cks-l10-line-tag {
+  background: #0c2f4d; color: #ffffff; border-color: #60a5fa; box-shadow: 0 0 6px rgba(96, 165, 250, 0.5);
+}
+.cks-l10-line.is-alt.is-selected .cks-l10-line-tag {
+  background: #083b24; color: #ffffff; border-color: #4ade80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.5);
+}
+
+
+/* The mobile Score Heat ruler keeps its single halfway reference. */
+.cks-root article.cks-mcard .cks-mobile-heat-bar > .cks-heat-tick[style="--tick:60%"][aria-hidden="true"] {
+  display: none;
+}
+
+/* Keep King Signal clear of the left-anchored Elite Props mark in the breakdown only. */
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero-top > .cks-king-badge {
+  display: flex;
+  width: fit-content;
+  margin-inline: auto;
+}
+.cks-breakdown-chart-slip-row {
+  margin-top: 10px;
+  display: flex;
+}
+.cks-breakdown-chart-slip-row > .cks-btn {
+  display: inline-block; /* its label mixes graffiti words with plain numbers */
+  width: 100%;
+  justify-content: center;
+}
+
+/* Compact pinned reason pills; scope to the two player-card layouts only. */
+html body .cks-root :is(.cks-bcard,.cks-mcard) .cks-pinned-checks { gap: 3px; }
+html body .cks-root :is(.cks-bcard,.cks-mcard) .cks-pinned-checks .cks-check-pill {
+  font-size: .7rem; padding: 2px 6px; line-height: 1.2;
+}
+html body .cks-root :is(.cks-bcard,.cks-mcard) .cks-pinned-checks [data-check-kind="threshold"] {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); border: 0; white-space: nowrap;
+}
+
+/* #04 · Score Heat label: existing outlined graffiti lettering, unchanged accessible text. */
+html body :is(.cks-root, .cks-filters-portal) .cks-mcard .cks-mobile-heat-row > span {
+  font-weight: 900;
+  font-style: italic;
+  color: #f0d99f;
+  letter-spacing: .025em;
+  -webkit-text-stroke: .5px #071b14;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #071b14, 0 0 8px #ffd88477;
+}
+
+/* Player card presentation: name/team-role/rank text +20%, portrait frame border recolored
+   graffiti-style only. No markup, avatar image, eligibility, data-act, data-testid or stats
+   changed — this is CSS-only, scoped to .cks-bcard/.cks-mcard (the player card itself), leaving
+   .cks-drawer-hero (the expanded breakdown panel, with pace/DvP boxes) untouched. The crown/role
+   badge (.cks-card-crown svg) already sizes in em off the teamhead's font-size, so it scales
+   with it automatically. Values below are each existing rule's size times exactly 1.2. */
+.cks-bcard .cks-player-name,
+.cks-mcard .cks-player-name,
+.cks-bcard .cks-player-name > span,
+.cks-mcard .cks-player-name > span {
+  font-size: 1.656rem !important; /* 1.38rem * 1.2 */
+}
+.cks-bcard .cks-card-teamhead strong,
+.cks-mcard .cks-card-teamhead strong {
+  font-size: 1.344rem; /* 1.12rem * 1.2 */
+}
+.cks-bcard .cks-rank-pill,
+.cks-mcard .cks-rank-pill {
+  font-size: 0.864rem; /* 0.72rem * 1.2 */
+}
+@media (max-width: 760px) {
+  .cks-bcard .cks-card-teamhead strong,
+  .cks-mcard .cks-card-teamhead strong {
+    font-size: 1.296rem; /* 1.08rem * 1.2 */
+  }
+  .cks-bcard .cks-player-name,
+  .cks-mcard .cks-player-name,
+  .cks-bcard .cks-player-name > span,
+  .cks-mcard .cks-player-name > span {
+    font-size: 1.536rem !important; /* 1.28rem * 1.2 */
+  }
+}
+@media (max-width: 420px) {
+  .cks-bcard .cks-player-name,
+  .cks-mcard .cks-player-name,
+  .cks-bcard .cks-player-name > span,
+  .cks-mcard .cks-player-name > span {
+    font-size: 1.464rem !important; /* 1.22rem * 1.2 */
+  }
+}
+
+/* Portrait frame: graffiti-style multi-color border ring, reusing the existing brand palette
+   (no new art). The avatar image itself, its size, crop and fallback initials are unchanged.
+   Excludes .cks-avatar-native: those 58 portraits have their own protected exact-green frame
+   (tests/approved-native-portraits.test.mjs), which this patch must not touch. */
+.cks-bcard .cks-avatar-lg:not(.cks-avatar-native),
+.cks-mcard .cks-avatar:not(.cks-avatar-native) {
+  border-color: var(--cks-gold);
+  box-shadow:
+    0 0 0 2.5px rgba(255, 255, 255, 0.92),
+    0 0 0 5px var(--cks-gold),
+    0 0 0 7.5px var(--cks-green),
+    0 5px 12px rgba(0, 0, 0, 0.45),
+    inset 0 1px 2px rgba(255, 255, 255, 0.35);
+}
+
+/* Anchor the original King graphic using the actual portrait wrapper: no browser-specific CSS anchors. */
+.cks-root :is(article.cks-bcard, article.cks-mcard, tr.cks-row) .cks-player-cell > .cks-avatar-with-king {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+.cks-root :is(article.cks-bcard, article.cks-mcard, tr.cks-row) .cks-avatar-with-king > .cks-qualified-king-mural {
+  display: block;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  max-width: 100%;
+  object-fit: contain;
+  margin: -7px 0 0;
+  pointer-events: none;
+}
+
+/* ─── 3D Graffiti Shot Zones Stage (Exact Gemini Court + Dynamic 1-30 Rank Glyphs) ─── */
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones {
+  background: radial-gradient(ellipse at 50% 34%, #1a473d 0%, #12312a 58%, #0d2520 100%) !important;
+  border: 1.5px solid rgba(94, 179, 154, 0.36) !important;
+  border-radius: 16px !important;
+  padding: 12px 12px 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 26px rgba(0, 0, 0, 0.48) !important;
+}
+.cks-graffiti-sz-head {
+  position: relative;
+  margin: 0 auto -12px;
+  max-width: 420px;
+  text-align: center;
+}
+.cks-graffiti-sz-banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.46));
+}
+.cks-graffiti-sz-pts {
+  position: absolute;
+  right: 4%;
+  bottom: 2px;
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: clamp(0.95rem, 3.6vw, 1.26rem);
+  letter-spacing: 0.01em;
+  transform: rotate(-4deg);
+  background: rgba(11, 31, 26, 0.84);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+.cks-graffiti-sz-pts.cks-pos {
+  color: #65f7b2 !important;
+  border-color: rgba(101, 247, 178, 0.55);
+  text-shadow: 0 0 10px rgba(101, 247, 178, 0.55), 0 2px 0 #071b14;
+}
+.cks-graffiti-sz-pts.cks-neg {
+  color: #ff7a6b !important;
+  border-color: rgba(255, 122, 107, 0.58);
+  text-shadow: 0 0 10px rgba(255, 92, 77, 0.58), 0 2px 0 #260807;
+}
+.cks-graffiti-sz-pts.cks-neu {
+  color: #ffd884 !important;
+  border-color: rgba(255, 216, 132, 0.48);
+  text-shadow: 0 2px 0 #1f1605;
+}
+.cks-graffiti-shotzones .cks-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-court-stage.cks-graffiti-court-stage {
+  perspective: none !important;
+  padding: 0 0 6px !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-court-deck.cks-graffiti-court-deck,
+html body :is(.cks-root, .cks-filters-portal) .cks-breakdown-royal.cks-drawer .cks-court-deck.cks-graffiti-court-deck {
+  transform: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  border-radius: 0 !important;
+}
+.cks-graffiti-court-svg {
+  max-width: 470px;
+  margin: 0 auto;
+  overflow: visible;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-court-svg .cks-zone-shape,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-court-svg .cks-zone-shape {
+  fill: rgba(255, 255, 255, 0.001) !important;
+  stroke: transparent !important;
+  stroke-width: 0 !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-court-svg .cks-zone-shape:hover {
+  fill: rgba(255, 224, 130, 0.06) !important;
+  stroke: transparent !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-court-svg .cks-zone-shape.is-zone-active,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-court-svg .cks-zone-shape.is-zone-active {
+  fill: rgba(255, 214, 102, 0.001) !important;
+  stroke: transparent !important;
+  filter: none !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-court-svg .cks-zone-dim,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-court-svg .cks-zone-dim {
+  fill: rgba(7, 19, 16, 0.42) !important;
+  stroke: transparent !important;
+  cursor: default;
+}
+.cks-graffiti-shot-arc {
+  stroke: #ffbe42 !important;
+  stroke-width: 6.2 !important;
+  stroke-dasharray: 17 13 !important;
+  stroke-linecap: round;
+  opacity: 0.96 !important;
+  filter: drop-shadow(0 2px 5px rgba(255, 174, 43, 0.72));
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pills {
+  justify-content: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-pill {
+  background: linear-gradient(180deg, #21483f 0%, #15332c 100%) !important;
+  background-color: #1a3c34 !important;
+  border: 1.5px solid rgba(132, 196, 177, 0.42) !important;
+  color: #e7f7f0 !important;
+  font-weight: 700;
+  padding: 3px 10px;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.36);
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill.is-active,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-pill.is-active,
+html body .cks-filters-portal > .cks-breakdown-royal.is-mobile-open .cks-graffiti-shotzones .cks-zone-pill.is-active {
+  background: linear-gradient(180deg, #fff1b8 0%, #f6cb64 55%, #e3a738 100%) !important;
+  background-color: #f6cb64 !important;
+  border-color: #fff2be !important;
+  color: #18251e !important;
+  box-shadow: 0 0 14px rgba(246, 203, 100, 0.62), inset 0 1px 0 #ffffff !important;
+}
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-readout-top,
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-readout-top > span:first-child {
+  color: #f4fff9 !important;
+}
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-readout-top .cks-pos {
+  color: #62f4af !important;
+}
+html body .cks-filters-portal > .cks-drawer.is-mobile-open .cks-graffiti-shotzones .cks-zone-readout-top .cks-neg {
+  color: #ff8577 !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout.cks-graffiti-readout {
+  position: relative;
+  margin: 10px 6px 0;
+  padding: 12px 15px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #2a4641 0%, #1b312d 100%) !important;
+  border: 2px solid #7f9c95 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 18px rgba(0, 0, 0, 0.48) !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout.cks-graffiti-readout::before,
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout.cks-graffiti-readout::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 22px;
+  transform: translateY(-50%);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #cfdcd8 0%, #738883 52%, #475854 100%);
+  border: 1px solid #303f3c;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout.cks-graffiti-readout::before { left: -9px; }
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout.cks-graffiti-readout::after { right: -9px; }
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-topnote {
+  margin: 6px 8px 0;
+  padding: 9px 13px;
+  border-radius: 0 0 12px 12px;
+  background: rgba(17, 45, 38, 0.88);
+  border: 1.5px solid rgba(99, 165, 146, 0.36);
+  border-top: 0;
+  color: #eaf8f1 !important;
+  font-size: 0.84rem;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-zones-table-wrap {
+  margin-top: 10px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid rgba(114, 173, 156, 0.42);
+  background: rgba(18, 45, 39, 0.9);
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-zones-table {
+  width: 100%;
+  margin: 0 !important;
+  border-collapse: collapse;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-zones-table th {
+  padding: 8px 10px;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #a8ccc0 !important;
+  background: rgba(29, 64, 56, 0.72);
+  border-bottom: 1px solid rgba(114, 173, 156, 0.3);
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-zones-table td {
+  padding: 7px 10px;
+  color: #f1fbf6 !important;
+  border-bottom: 1px solid rgba(114, 173, 156, 0.16);
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-zones-table tr:last-child td {
+  border-bottom: 0;
+}
+
+
+/* Beginner game pace: a centered diverging scale, not a progress-to-goal bar. */
+.cks-beginner-pace { color: #f4f7fa; }
+.cks-beginner-pace p { margin: .55em 0; }
+.cks-beginner-pace-track { position: relative; height: 8px; margin: 13px 4px 6px; border-radius: 6px; background: linear-gradient(90deg,#d67470,#eee 50%,#58c692); }
+.cks-beginner-pace-track::after { content: ''; position: absolute; left: 50%; height: 100%; border-left: 1px solid #21252b; }
+.cks-beginner-pace-track i { position: absolute; z-index: 1; top: 50%; transform: translate(-50%,-50%); width: 12px; height: 12px; background: #fff; border: 3px solid #101820; border-radius: 50%; outline: 1px solid white; }
+.cks-beginner-pace-labels { display: grid; grid-template-columns: repeat(3,1fr); font-size: .78rem; }
+.cks-beginner-pace-labels span:nth-child(2) { text-align: center; }
+.cks-beginner-pace-labels span:last-child { text-align: right; }
+.cks-beginner-pace-ranks { color: #fff; }
+/* Compact card actions: existing lettering treatment; no artwork or action changes. */
+html body .cks-root .cks-btn:is(.cks-zones-action, .cks-compact-slip) {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 999px;
+  padding: 0 10px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.015em;
+  white-space: normal;
+  line-height: 1.2;
+}
+html body .cks-root .cks-btn.cks-zones-action {
+  color: #9ff4d0;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  text-shadow: 0 2px 0 #071b14, 0 0 9px #65f7b255;
+}
+html body .cks-root .cks-btn:is(.cks-zones-action, .cks-compact-slip):focus-visible {
+  outline: 2px solid #b8ffe3;
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  html body .cks-root .cks-btn:is(.cks-zones-action, .cks-compact-slip) {
+    color: ButtonText;
+    text-shadow: none;
+    border-color: ButtonText;
+  }
+}
+
+/* ─── Prop Breakdown graffiti points (#04) + matchup carousel cards (#08) ─── */
+
+/* #04 · Shot Zones points badge: about 1.5× larger, bold outlined graffiti; real semantic colour and value */
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones .cks-graffiti-sz-pts {
+  font-size: clamp(1.4rem, 5.4vw, 1.9rem) !important;
+  font-weight: 900 !important;
+  line-height: 1.1;
+  padding: 3px 14px;
+  letter-spacing: 0.02em;
+  /* Keep the live glyph opaque in the mobile drawer and all appearance modes.
+     Restrained edge/glow prevents a dark stroke and bloom from swallowing its fill. */
+  -webkit-text-stroke: 0.35px #07130f;
+  -webkit-text-fill-color: currentColor !important;
+  paint-order: stroke fill;
+  opacity: 1;
+  background: #102a23;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones .cks-graffiti-sz-pts.cks-pos {
+  color: #a8ffd2 !important;
+  text-shadow: 0 1px 1px #04150e, 0 0 6px rgba(101, 247, 178, 0.48) !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones .cks-graffiti-sz-pts.cks-neg {
+  color: #ffaaa0 !important;
+  text-shadow: 0 1px 1px #260807, 0 0 6px rgba(255, 92, 77, 0.42) !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones .cks-graffiti-sz-pts.cks-neu {
+  color: #ffe3a0 !important;
+  text-shadow: 0 1px 1px #1f1605, 0 0 6px rgba(255, 216, 132, 0.42) !important;
+}
+
+/* #04 · Active-zone defence readout: stronger graffiti glow, same layout */
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout.cks-graffiti-readout {
+  border-color: #9fd9c2 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 0 1px rgba(246, 203, 100, 0.28),
+    0 0 22px rgba(120, 255, 200, 0.46),
+    0 10px 22px rgba(0, 0, 0, 0.5) !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout-top > span {
+  font-weight: 900;
+  -webkit-text-stroke: 0.6px #071b14;
+  paint-order: stroke fill;
+  text-shadow: 0 0 8px rgba(255, 216, 132, 0.78), 0 2px 0 #071b14;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout-top .cks-pos {
+  color: #65f7b2 !important;
+  text-shadow: 0 0 8px rgba(101, 247, 178, 0.85), 0 2px 0 #04150e !important;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-readout-top .cks-neg {
+  color: #ff7a6b !important;
+  text-shadow: 0 0 8px rgba(255, 92, 77, 0.85), 0 2px 0 #260807 !important;
+}
+
+/* #04 · Six compact graffiti zone selectors: smaller, still selectable, with a visible tap state */
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pills {
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill {
+  padding: 3px 7px !important;
+  font-size: 0.7rem !important;
+  line-height: 1.2;
+  min-height: 0;
+  border-radius: 999px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill[aria-pressed="true"],
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill.is-active {
+  -webkit-text-stroke: 0.4px #7a5300;
+}
+html body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-zone-pill:active:not(:disabled) {
+  transform: translateY(1px) scale(0.96);
+  box-shadow: 0 0 10px rgba(246, 203, 100, 0.6), inset 0 2px 3px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* #08 · Matchup carousel cards: real away/home team colours, compact 3D graffiti finish, layout unchanged */
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-card {
+  background:
+    linear-gradient(160deg,
+      color-mix(in srgb, var(--cks-away-color, #5A2D81) 92%, #000 8%) 0%,
+      color-mix(in srgb, var(--cks-away-color, #5A2D81) 60%, #05070d) 46%,
+      color-mix(in srgb, var(--cks-home-color, #007AC1) 60%, #05070d) 54%,
+      color-mix(in srgb, var(--cks-home-color, #007AC1) 92%, #000 8%) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  border-bottom: 5px solid rgba(0, 0, 0, 0.62) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 14px 22px -10px rgba(0, 0, 0, 0.85),
+    0 4px 0 rgba(0, 0, 0, 0.55),
+    -6px 0 14px -8px color-mix(in srgb, var(--cks-away-color, #5A2D81) 80%, transparent),
+    6px 0 14px -8px color-mix(in srgb, var(--cks-home-color, #007AC1) 80%, transparent),
+    inset 0 2px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -10px 16px -8px rgba(0, 0, 0, 0.45) !important;
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-card.is-active {
+  border-color: #d7ff6b !important;
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-head-centered {
+  color: #ffffff !important;
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(255, 255, 255, 0.35);
+  -webkit-text-stroke: 0.5px rgba(0, 0, 0, 0.6);
+  paint-order: stroke fill;
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-team-badge {
+  font-size: 0.86rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+  -webkit-text-stroke: 0.9px rgba(0, 0, 0, 0.6);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #000, 0 0 10px rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 3px 0 #000a,
+    0 0 10px -2px rgba(255, 255, 255, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.28);
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-vs-tag {
+  color: #ffe39a;
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(255, 216, 132, 0.6);
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-pace-centered {
+  color: #ffffff;
+  border-top-color: rgba(255, 255, 255, 0.4);
+  text-shadow: 0 2px 0 #000;
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-pace-centered b {
+  color: #d7ff6b;
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(215, 255, 107, 0.75);
+}
+html:not([data-mb-style="d"]) body :is(.cks-root, .cks-filters-portal) .cks-game-pcount {
+  color: #ffe39a;
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(255, 216, 132, 0.6);
+}
+
+/* === Remaining Graffiti Queue: Queen/King freestanding badges, Overs by Market 3D panels,
+   My Progress compact/expanded graffiti, and Prop Breakdown + interactive 3D graffiti chart === */
+
+/* 1. Overs by Market 3D panels inside Signal Results */
+.cks-neon-scorecard > details.cks-card-box {
+  background: linear-gradient(180deg, #13382e 0%, #0b221c 100%);
+  border: 2px solid #c9a864;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  box-shadow:
+    0 6px 0 #051410,
+    0 14px 26px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 238, 186, 0.28);
+}
+.cks-neon-scorecard > details.cks-card-box > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cks-neon-scorecard > details.cks-card-box > summary strong {
+  font-family: Impact, "Arial Black", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 1000;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  font-size: clamp(1rem, 3.4vw, 1.32rem);
+  color: #ffe29d;
+  -webkit-text-stroke: 1px #0b1912;
+  paint-order: stroke fill;
+  text-shadow: 1px 2px #091510, 0 0 8px rgba(255, 226, 157, 0.45);
+}
+.cks-neon-scorecard > details.cks-card-box > p {
+  margin: 6px 0 10px;
+  font-size: 0.78rem;
+  color: #bfd7cb;
+}
+.cks-neon-scorecard > details.cks-card-box .cks-sc-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.cks-neon-scorecard > details.cks-card-box .cks-sc-kpis > div {
+  background: linear-gradient(180deg, #174035 0%, #0d261f 100%);
+  border: 1.5px solid #b89858;
+  border-radius: 12px;
+  padding: 9px 10px;
+  box-shadow:
+    0 4px 0 #061611,
+    0 8px 14px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 240, 195, 0.24);
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.cks-neon-scorecard > details.cks-card-box .cks-sc-kpis > div:hover {
+  transform: translateY(-1px);
+  border-color: #f2cf7c;
+}
+.cks-neon-scorecard > details.cks-card-box .cks-sc-kpis > div > strong {
+  display: block;
+  margin: 2px 0;
+  font-family: Impact, "Arial Black", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 950;
+  font-size: clamp(0.88rem, 2.8vw, 1.08rem);
+  color: #86efac;
+  -webkit-text-stroke: 0.75px #081812;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #06140f, 0 0 6px rgba(134, 239, 172, 0.4);
+}
+.cks-neon-scorecard > details.cks-card-box .cks-sc-kpis > div > small {
+  display: block;
+  color: #d6ece1;
+}
+
+/* 2. My Progress compact & expanded 3D graffiti styling (dark/royal themes only) */
+html:not([data-mb-style="d"]) .ck-prog3d {
+  background:
+    radial-gradient(120% 90% at 8% 0%, rgba(245, 196, 81, 0.18), transparent 54%),
+    radial-gradient(100% 80% at 96% 100%, rgba(52, 211, 153, 0.16), transparent 55%),
+    linear-gradient(180deg, rgba(18, 45, 38, 0.96), rgba(9, 24, 20, 0.98));
+  border: 2px solid rgba(204, 170, 100, 0.72);
+  box-shadow:
+    0 6px 0 rgba(4, 14, 11, 0.92),
+    0 16px 28px -10px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 238, 186, 0.28);
+}
+html:not([data-mb-style="d"]) .ck-prog3d-title strong {
+  font-family: Impact, "Arial Black", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 1000;
+  font-size: clamp(0.88rem, 2.6vw, 1.06rem);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffe29d;
+  -webkit-text-stroke: 0.9px #0b1812;
+  paint-order: stroke fill;
+  text-shadow: 1px 2px #07140f, 0 0 8px rgba(255, 226, 157, 0.45);
+}
+html:not([data-mb-style="d"]) .ck-prog3d-tile {
+  background: linear-gradient(180deg, rgba(25, 62, 51, 0.92), rgba(12, 33, 27, 0.96));
+  border: 1.5px solid rgba(196, 166, 96, 0.48);
+  box-shadow:
+    0 4px 0 rgba(4, 14, 11, 0.85),
+    inset 0 1px 0 rgba(255, 240, 195, 0.22);
+}
+html:not([data-mb-style="d"]) .ck-prog3d-tile > b,
+html:not([data-mb-style="d"]) .ck-prog3d-rmeta > b {
+  font-family: Impact, "Arial Black", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 950;
+  letter-spacing: 0.01em;
+  -webkit-text-stroke: 0.65px #071510;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #05110d;
+}
+html:not([data-mb-style="d"]) .ck-prog3d-drawer {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(11, 31, 25, 0.9), rgba(7, 20, 16, 0.96));
+  border: 1.5px solid rgba(196, 166, 96, 0.45);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* 3. Prop Breakdown graffiti heading, freestanding Queen & King badges, hero name & 3D tiles */
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-topbar > strong {
+  font-family: Impact, "Arial Black", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 1000;
+  font-size: clamp(1.05rem, 3.6vw, 1.32rem) !important;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #ffe29d;
+  -webkit-text-stroke: 1px #0c1b14;
+  paint-order: stroke fill;
+  text-shadow: 1px 2px #07140f, 0 0 8px rgba(255, 226, 157, 0.48);
+  transform: rotate(-1.5deg);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-queen {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 2px 4px;
+  gap: 5px;
+  font-family: Impact, "Arial Black", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 1000;
+  font-size: 0.92rem;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #f3e4ff;
+  -webkit-text-stroke: 1.1px #210d36;
+  paint-order: stroke fill;
+  text-shadow: 0 2px #210d36, 0 3px 0 #4c1d95, 0 0 10px rgba(192, 132, 252, 0.6);
+  transform: rotate(-2deg);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-queen svg {
+  width: 20px;
+  height: 19px;
+  filter: drop-shadow(0 2px 2px #1c0830) drop-shadow(0 0 6px rgba(192, 132, 252, 0.72));
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-king-badge {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 2px 4px;
+  gap: 5px;
+  font-family: Impact, "Arial Black", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 1000;
+  font-size: 0.92rem;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #ffe29d;
+  -webkit-text-stroke: 1.1px #1b1203;
+  paint-order: stroke fill;
+  text-shadow: 0 2px #1b1203, 0 3px 0 #7a4f12, 0 0 10px rgba(245, 196, 81, 0.6);
+  transform: rotate(-2deg);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-king-badge .cks-king-crown {
+  width: 19px;
+  height: 19px;
+  filter: drop-shadow(0 2px 2px #1a1002) drop-shadow(0 0 6px rgba(245, 196, 81, 0.72));
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero .cks-player-name > span:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) {
+  font-family: Impact, "Arial Black", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 1000;
+  letter-spacing: 0.01em;
+  -webkit-text-stroke: 1.1px #0b1912;
+  paint-order: stroke fill;
+  text-shadow: 1px 2px #07140f, 0 3px 0 #040d0a, 0 0 8px rgba(245, 208, 122, 0.42);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill {
+  box-shadow:
+    0 4px 0 #061510,
+    inset 0 1px 0 rgba(255, 240, 195, 0.24),
+    inset 0 0 0 1px rgba(195, 170, 104, 0.2) !important;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill strong {
+  font-family: Impact, "Arial Black", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 1000;
+  font-size: clamp(1rem, 3.6vw, 1.24rem);
+  -webkit-text-stroke: 0.9px #091711;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #06130e, 0 0 6px currentColor;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-line-plaque {
+  box-shadow:
+    0 5px 0 #061510,
+    inset 0 0 0 2px #214f41,
+    inset 0 0 0 3px rgba(245, 212, 132, 0.42),
+    0 10px 18px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* 4. Prop Breakdown Last Ten graffiti heading, hit count/%, and interactive 3D graffiti chart */
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-last10 .cks-card-head > span:first-child {
+  font-family: Impact, "Arial Black", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 1000;
+  font-size: clamp(1rem, 3.4vw, 1.22rem);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #ffe29d;
+  -webkit-text-stroke: 0.95px #0b1912;
+  paint-order: stroke fill;
+  text-shadow: 1px 2px #07140f, 0 0 8px rgba(255, 226, 157, 0.45);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-last10 [data-testid="ck-l10-active-hitrate"] {
+  font-family: Impact, "Arial Black", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 950;
+  font-size: clamp(0.88rem, 2.9vw, 1.05rem);
+  color: #86efac;
+  -webkit-text-stroke: 0.75px #071610;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #05110c, 0 0 7px rgba(134, 239, 172, 0.45);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-chart {
+  height: 118px;
+  padding: 6px 4px 4px;
+  gap: 3px;
+  border: 2px solid #c9a864 !important;
+  border-radius: 12px;
+  background:
+    radial-gradient(120% 70% at 50% 100%, rgba(34, 197, 94, 0.14), transparent 62%),
+    repeating-linear-gradient(0deg, rgba(134, 239, 172, 0.14) 0 1px, transparent 1px 25%),
+    linear-gradient(180deg, #0d231d 0%, #113028 65%, #0a1e18 100%) !important;
+  box-shadow:
+    0 5px 0 #05130f,
+    inset 0 2px 10px rgba(0, 0, 0, 0.58),
+    inset 0 -3px 8px rgba(18, 60, 46, 0.45) !important;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar > span {
+  width: 82%;
+  border-radius: 6px 6px 2px 2px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    2px 0 0 rgba(0, 0, 0, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.38),
+    inset -2px 0 0 rgba(0, 0, 0, 0.24);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar.is-hit > span {
+  background: linear-gradient(180deg, #6ee7b7 0%, #22c55e 52%, #15803d 100%);
+  box-shadow:
+    2px 0 0 rgba(5, 34, 19, 0.6),
+    0 0 8px rgba(34, 197, 94, 0.38),
+    inset 0 2px 0 rgba(236, 253, 245, 0.52);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar.is-miss > span {
+  background: linear-gradient(180deg, #fda4af 0%, #ef4444 52%, #991b1b 100%);
+  box-shadow:
+    2px 0 0 rgba(48, 9, 13, 0.6),
+    0 0 8px rgba(239, 68, 68, 0.35),
+    inset 0 2px 0 rgba(255, 241, 242, 0.48);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar.is-push > span {
+  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 55%, #b45309 100%);
+  box-shadow:
+    2px 0 0 rgba(48, 25, 4, 0.6),
+    0 0 8px rgba(245, 158, 11, 0.35),
+    inset 0 2px 0 rgba(254, 249, 195, 0.5);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar.is-picked > span {
+  outline: 2px solid #ffe29d;
+  outline-offset: 1px;
+  filter: brightness(1.12);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line-tag {
+  font-family: Impact, "Arial Black", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 950;
+  font-size: 0.62rem;
+  letter-spacing: 0.02em;
+  padding: 2px 7px;
+  border-radius: 6px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.65), 0 0 8px rgba(56, 189, 248, 0.35);
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-alt .cks-l10-line-tag {
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.65), 0 0 8px rgba(34, 197, 94, 0.4);
+}
+
+
+/* Keep desktop Pro MATCHUP heading on one line, including its sort arrow. */
+@media (min-width: 761px) {
+  html .cks-table .cks-th-btn[data-col="matchup"] {
+    font-size: 0.6rem;
+    letter-spacing: 0;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+  }
+}
+
+/* Selectable chart thresholds only; keep decorative lines noninteractive. */
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal button.cks-l10-line[data-act="pick-chart-line"] { pointer-events: auto; }
+/* Approved Props toolbar: compact desktop search, full-width phone input, three adjacent actions. */
+.cks-search-filter-row {display:flex; min-width:0; flex:0 1 320px;}
+.cks-search-filter-row > .cks-search-wrap {position:relative; inset:auto; transform:none; width:100%; max-width:320px; min-width:0;}
+.cks-top-mode-tools {display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:flex-start;}
+@media (max-width:760px) {
+  html body .cks-topbar .cks-search-filter-row {width:100%; display:flex; flex:1 1 100%;}
+  html body .cks-topbar .cks-search-filter-row > .cks-search-wrap {width:100%; max-width:none; display:flex; flex:1 1 100%;}
+  html body .cks-topbar .cks-top-right-tools {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap:5px;}
+  html body .cks-topbar .cks-top-right-tools > button {min-width:0; width:100%; padding-inline:4px; white-space:normal; line-height:1.1; min-height:44px;}
+  html body .cks-topbar .cks-top-mode-tools {margin:0 0 8px; justify-content:flex-start;}
+}
+
+/* Approved sidebar and menu code (owner's Gemini package, 24 Dec 2026). Styling only: labels, order, counts and
+   filter actions are unchanged. The painted PNG frame, headings and icons go on top of this when the files arrive. */
+@font-face { font-family: "CK Street"; src: url("/fonts/barlow-condensed-latin-800-normal.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+html body .cks-rail {
+  border: 2px solid transparent;
+  background:
+    radial-gradient(circle at 85% 4%, rgba(27, 255, 150, 0.08), transparent 42%) padding-box,
+    linear-gradient(180deg, #081a13, #05110c) padding-box,
+    linear-gradient(155deg, #ffd45a 0%, #8c5e14 22%, #10b981 52%, #1bff96 74%, #e5a93b 100%) border-box;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.6), 0 0 20px rgba(27, 255, 150, 0.12);
+}
+html body .cks-rail .cks-rail-filters { border-top: 0; padding-top: 0; }
+html body :is(.cks-rail-head > span, .cks-filters-dialog-head strong) {
+  font-family: "CK Street", Inter, sans-serif; font-size: 1.32rem; font-weight: 800; line-height: 1.1;
+  letter-spacing: 0.04em; text-transform: uppercase; color: #ffd45a; text-shadow: 0 2px 0 #040907, 0 0 12px rgba(27, 255, 150, 0.35);
+}
+html body :is(.cks-rail, .cks-filters-portal) .cks-fsec { background: rgba(9, 24, 18, 0.78); border-color: rgba(27, 255, 150, 0.24); border-radius: 10px; }
+html body :is(.cks-rail, .cks-filters-portal) .cks-fsec-head { background: rgba(16, 42, 31, 0.6); }
+html body :is(.cks-rail, .cks-filters-portal) .cks-fsec-toggle > span:first-child {
+  font-family: "CK Street", Inter, sans-serif; font-size: 1.04rem; font-weight: 800; letter-spacing: 0.035em; color: #f4fbf7; text-shadow: 0 1px 0 #040907;
+}
+html body :is(.cks-rail, .cks-filters-portal) :is(.cks-nav-btn, .cks-check-item, .cks-preset-btn, .cks-cat-3d-tab) {
+  background: #0e261d; border: 1px solid rgba(27, 255, 150, 0.18); border-radius: 8px; color: #f4fbf7;
+}
+html body :is(.cks-rail, .cks-filters-portal) :is(.cks-nav-btn, .cks-check-item, .cks-preset-btn, .cks-cat-3d-tab):hover { background: #143629; border-color: #ffd45a; }
+html body :is(.cks-rail, .cks-filters-portal) :is(.cks-nav-btn.is-active, .cks-check-item.is-checked, .cks-preset-btn.is-active, .cks-cat-3d-tab.is-active) {
+  background: linear-gradient(135deg, #0d3324, #174934); border-color: #1bff96; color: #f4fbf7; box-shadow: 0 0 12px rgba(27, 255, 150, 0.24);
+}
+html body :is(.cks-rail, .cks-filters-portal) .cks-badge { color: #ffd45a; background: rgba(5, 17, 12, 0.85); border-color: rgba(229, 169, 59, 0.35); }
+html body :is(.cks-rail, .cks-filters-portal) .cks-cat-3d-tab { gap: 4px; padding-inline: 8px; }
+html body :is(.cks-rail, .cks-filters-portal) .cks-cat-3d-lbl { font-size: 0.75rem; }
+html body :is(.cks-rail, .cks-filters-portal) input[type="checkbox"] { accent-color: #1bff96; }
+/* The five signals keep their own colours. */
+html body :is(.cks-rail, .cks-filters-portal) [data-act="quick-filter"]:is([data-filter$="Signal"]) {
+  justify-content: flex-start !important; width: 100%; min-height: 40px; padding-inline: 12px; border-radius: 8px;
+  font-family: "CK Street", Inter, sans-serif; font-size: 1rem; font-weight: 800; letter-spacing: 0.03em;
+}
+/* Page menu: desktop rail and phone strip */
+html body :is(.mb-side-i, .mb-tab) > span:first-of-type { font-family: "CK Street", Inter, sans-serif; font-weight: 800; letter-spacing: 0.03em; }
+html body .mb-side-i { min-height: 44px; border-radius: 10px; border: 1px solid rgba(229, 169, 59, 0.25); background: linear-gradient(180deg, #0d2019, #081510); color: #f4fbf7; }
+html body .mb-side-i > span:first-of-type { font-size: 1.02rem; }
+html body .mb-side-i:hover { border-color: #ffd45a; }
+html body :is(.mb-side-i, .mb-tab).is-on { background: linear-gradient(90deg, #1bff96, #b8e94a 48%, #ffd45a); color: #07140f; border-color: #ffd45a; }
+html body :is(.cks-rail, .cks-filters-portal, .mb-side, .mb-tabbar) :is(button, select, input):focus-visible { outline: 2px solid #1bff96; outline-offset: 2px; }
+html body .cks-topbar .cks-top-right-tools > button { font-family: "CK Street", Inter, sans-serif; font-size: 0.98rem; font-weight: 800; letter-spacing: 0.03em; }
+html body :is(.cks-rail, .cks-filters-portal) .cks-cat-3d-tab .cks-badge { min-width: 20px; height: 19px; padding: 0 5px; font-size: 0.66rem; }
+html body .cks-rail .cks-cat-3d-tab { padding-inline: 7px; }
+html body .cks-rail .cks-cat-3d-lbl { font-size: 0.7rem; letter-spacing: -0.01em; }
+@media (max-width: 1160px) { html body .cks-rail { display: none; } } /* Its filters open from the Filters button here, so the frame would be empty. */
+
+/* Props player photos: owner-approved 1.3× frames and full portrait, no decorative star overlay.
+   Scope includes the Props Top 50 stat table and portrait in Prop Breakdown, not slip/profile/branding.
+   The King Signal badge and qualified mural, native backing/clip/position and source art stay intact. */
+.cks-root tr.cks-row .cks-player-cell .cks-avatar {
+  width: 98.8px; height: 98.8px;
+}
+.cks-root .cks-inline-top50 .cks-player-cell .cks-avatar-sm {
+  width: 72.8px; height: 72.8px;
+}
+.cks-root :is(article.cks-bcard, article.cks-mcard) .cks-player-cell .cks-avatar {
+  width: 171.6px; height: 202.8px; max-width: 100%;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero .cks-avatar.cks-avatar-lg {
+  width: clamp(91px,24.7vw,126.1px); height: auto !important; aspect-ratio: 1;
+}
+.cks-root :is(article.cks-bcard, article.cks-mcard, tr.cks-row, .cks-inline-top50) .cks-player-cell .cks-avatar .cks-avatar-img,
+:is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero .cks-avatar .cks-avatar-img {
+  object-fit: contain;
+  object-position: center;
+}
+.cks-root :is(article.cks-bcard, article.cks-mcard, tr.cks-row, .cks-inline-top50) .cks-player-cell .cks-avatar .cks-avatar-star-crown,
+:is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero .cks-avatar .cks-avatar-star-crown {
+  display: none !important;
+}
+@media (max-width: 760px) {
+  .cks-root :is(article.cks-bcard, article.cks-mcard) .cks-player-cell .cks-avatar {
+    width: 153.4px; height: 184.6px;
+  }
+}
+@media (max-width: 760px) and (forced-colors: none) {
+  .cks-root article.cks-mcard .cks-player-cell .cks-avatar {
+    width: 135.2px !important; height: 135.2px !important;
+  }
+}
+
+/* End Props player photos 1.3× */
+
+
+/* ─── Beginner desktop cards: three across, no side panel (owner-approved 25 Dec 2026). Pro and phones never use these. ─── */
+.cks-grid.is-beginner .cks-main { padding: 8px; }
+.cks-grid.is-beginner .cks-bcard-grid { grid-template-columns: repeat(auto-fill, minmax(max(224px, calc((100% - 16px) / 3)), 1fr)); gap: 8px; }
+html body .cks-root article.cks-b3 { gap: 6px; padding: 9px 10px; border-radius: 13px; min-width: 0; cursor: pointer; }
+.cks-b3 .cks-b3-top { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; }
+.cks-b3 .cks-b3-top .cks-star { margin-left: 0; }
+.cks-b3 .cks-b3-score { font-size: 1.3rem; line-height: 1; white-space: nowrap; }
+.cks-b3 .cks-b3-score b { font-size: 1.65rem; font-weight: inherit; margin-left: 4px; }
+.cks-b3 .is-green { --t: #4dffa6; } .cks-b3 .is-orange { --t: #ffb04a; } .cks-b3 .is-red { --t: #ff7a80; } .cks-b3 .is-unknown { --t: #a9bdb3; }
+.cks-b3 .cks-b3-score, .cks-b3 .cks-b3-tiles strong { color: var(--t); }
+html body .cks-root article.cks-b3 .cks-player-cell { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 10px; width: 100%; text-align: left; }
+html body .cks-root article.cks-b3 .cks-bcard-head { display: block; padding: 0; }
+html body .cks-root article.cks-b3 .cks-player-cell > .cks-avatar, html body .cks-root article.cks-b3 .cks-player-cell > .cks-avatar-with-king .cks-avatar { width: 84px; height: 99px; margin: 0; }
+html body .cks-root article.cks-b3 .cks-player-cell > div:last-child { text-align: left; align-items: flex-start; }
+html body .cks-root article.cks-b3 .cks-player-name { justify-content: flex-start; text-align: left; font-size: 1.15rem; }
+html body .cks-root article.cks-b3 .cks-player-name > span:first-child { white-space: normal !important; overflow: visible !important; text-align: left; font-size: clamp(.92rem, 1.25vw, 1.15rem) !important; line-height: 1.12; }
+html body .cks-root article.cks-b3 .cks-player-name > span:first-child { overflow-wrap: normal !important; word-break: normal !important; hyphens: none; }
+html body .cks-root article.cks-b3 .cks-q-badge { font-size: .68rem !important; line-height: 1.2; padding: 1px 6px; margin-top: 2px; }
+.cks-b3 .cks-b3-name { all: unset; cursor: pointer; } .cks-b3 .cks-b3-name:focus-visible { outline: 2px solid #ffd45a; outline-offset: 3px; border-radius: 4px; }
+.cks-b3 .cks-b3-team { font-size: .92rem; line-height: 1.2; margin-top: 3px; }
+html body .cks-root article.cks-b3 .cks-bcard-meta, html body .cks-root article.cks-b3 .cks-bcard-meta * { margin: 2px 0 0; font-size: .74rem !important; line-height: 1.3; text-align: left; }
+.cks-b3 .cks-b3-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 9px; border: 1px solid var(--cks-border); border-radius: 9px; background: rgba(0, 0, 0, .25); font-size: .95rem; font-weight: 700; }
+.cks-b3 .cks-b3-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; text-align: center; }
+.cks-b3 .cks-b3-tiles > div { padding: 5px 2px; border: 1px solid color-mix(in srgb, var(--t) 45%, transparent); border-radius: 8px; background: rgba(0, 0, 0, .22); }
+.cks-b3 .cks-b3-tiles strong, .cks-b3 .cks-b3-tiles strong * { display: block; font-size: 1rem; line-height: 1.15; color: var(--t) !important; }
+.cks-b3 .cks-b3-tiles strong * { display: inline; }
+.cks-b3 .cks-b3-tiles span { font-size: .7rem; color: var(--cks-muted); }
+.cks-b3 .cks-compact-slip { width: 100%; min-height: 40px; }
+.cks-b3 .cks-queen-research { margin: 0; font-size: .75rem; }
+@media (min-width: 1161px) { .cks-grid.is-beginner { grid-template-columns: 266px minmax(0, 1fr); } }
+.cks-b3 .cks-b3-line b { white-space: nowrap; }
+
+/* Last Ten as real 3D columns: a front, a lit top and a shaded side. Heights still come only from the real stat. */
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-chart { height: 158px; padding: 20px 12px 8px 6px; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar > span { --c1: #6b7f77; --c2: #40524a; --c3: #22302a; position: relative; width: 66%; margin-right: 9px; border: 0; border-radius: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--c1) 80%, #fff), var(--c1) 30%, var(--c2)); box-shadow: 0 5px 9px rgba(0, 0, 0, .55); }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar.is-hit > span { --c1: #35e08a; --c2: #179a55; --c3: #0a5a30; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar.is-miss > span { --c1: #ff6a70; --c2: #c92d36; --c3: #75131a; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar.is-push > span { --c1: #ffc95c; --c2: #cf8a14; --c3: #7a4d06; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar > span::before, html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar > span::after { content: ""; position: absolute; pointer-events: none; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar > span::before { left: 0; right: 0; bottom: 100%; height: 7px; background: color-mix(in srgb, var(--c1) 60%, #fff); transform: skewX(-50deg); transform-origin: 0 100%; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar > span::after { left: 100%; top: 0; bottom: 0; width: 8.3px; background: linear-gradient(180deg, var(--c2), var(--c3)); transform: skewY(-40deg); transform-origin: 0 0; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-bar.is-picked > span { outline: 0; filter: brightness(1.18) drop-shadow(0 0 5px #ffe29d); }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line.is-selected .cks-l10-line-tag { border-color: #4dffa6 !important; box-shadow: 0 0 10px rgba(77, 255, 166, .8); }
+
+/* Phones: the line's own label is the natural thing to tap, so it picks the line, with a finger-sized area around it. */
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line .cks-l10-line-tag { pointer-events: auto; cursor: pointer; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-l10-line .cks-l10-line-tag::after { content: ""; position: absolute; inset: -9px -6px; }
+
+
+/* Bet Slip choices: comfortable to tap, and it says what is still missing. */
+.cks-slip-choice { display: grid; gap: 2px; font-size: 0.82rem; font-weight: 700; }
+.cks-slip-choice .cks-slip-dest-btn, .cks-slip-dest-row > .cks-slip-dest-btn { min-height: 44px; }
+.cks-slip-missing { color: #ffd36b; font-weight: 700; }
+
+/* Prop Breakdown: the matchup grade is the big number and lifts out of its box. */
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill:nth-child(2) strong,
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill:nth-child(2) strong * {
+  font-size: 30px !important; line-height: 1 !important; opacity: 1 !important;
+  text-shadow: 0 1px 0 #0a5a3b, 0 2px 0 #084a30, 0 3px 0 #063a26, 0 6px 10px rgba(0,0,0,.6) !important;
+}
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill:nth-child(2) strong * { color: inherit !important; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal :is(.cks-drawer-hero-pills, .cks-hero-pill:nth-child(2)) { overflow: visible; }
+html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill:nth-child(2) strong { position: relative; z-index: 2; }
+@media (max-width: 760px) {
+  html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-drawer-hero-pills { margin-top: 24px; }
+  html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill:nth-child(2) strong { display: block; margin-top: -24px; }
+  html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill:nth-child(2) strong,
+  html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-hero-pill:nth-child(2) strong * { font-size: 42px !important; }
+}
+
+/* The open Bet Slip sits above the player panel, which used to cover it on phones, and scrolls as one piece. */
+.cks-slip-host.is-open { z-index: 100000; }
+.cks-slip-host.is-open .cks-slip-drawer { max-height: min(720px, calc(100dvh - 104px)); overflow-y: auto; overscroll-behavior: contain; }
+.cks-slip-host.is-open .cks-slip-drawer > :is(.cks-slip-body, .cks-slip-foot) { flex: none; overflow: visible; max-height: none; }
+.cks-slip-host.is-open .cks-slip-head { position: sticky; top: 0; z-index: 2; background: var(--cks-panel, #101a17); }
+@media (max-width: 760px) { .cks-slip-host.is-open .cks-slip-drawer { max-height: min(82dvh, calc(100dvh - 150px)); } }
+
+/* Red warning: this slip can't be placed yet, or that pick was refused. */
+.cks-slip-warn { margin: 8px 0 2px; padding: 10px 12px; border: 1.5px solid #ff5a5f; border-radius: 10px; background: #3a0d10; color: #ffd9da; font-size: 0.86rem; font-weight: 800; line-height: 1.35; }
+/* Gold hard-rule callout: two ALT legs whose multiplied prices sit under $1.27. */
+.cks-slip-hard-rule { margin: 8px 0 2px; padding: 10px 12px; border: 1.5px solid #f5c451; border-radius: 10px; background: #3a2e0d; color: #fde68a; font-size: 0.86rem; font-weight: 800; line-height: 1.35; }
+.cks-slip-warn span { color: #ff6b70; font-size: 1.1em; }
+.cks-slip-stake-row select { min-height: 44px; min-width: 96px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--cks-border); background: #0c0f14; color: #fff; font-weight: 700; }
+.cks-slip-running { margin: 4px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid #1f8f63; background: #0d2a20; color: #d8f7e8; font-size: 0.84rem; font-weight: 700; }
+
+/* Graffiti badge beside the units: a Kelly stake can be used on this pick. */
+.cks-kelly-badge { display: block; width: 100%; min-height: 48px; margin: 8px 0 6px; padding: 6px 12px; border: 2px solid #0b3d27; border-radius: 14px; cursor: pointer; background: linear-gradient(180deg, #4ff0a4 0%, #14b26d 55%, #0b7f4c 100%); box-shadow: 0 4px 0 #064a2c, 0 8px 16px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.45); color: #fff; font: 400 1.32rem/1.1 var(--ck-mu-plain, "CK Matchup Plain"), "CK Street", Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; text-shadow: 0 2px 0 #06351f, 1px 0 0 #06351f, -1px 0 0 #06351f, 0 -1px 0 #06351f; }
+.cks-kelly-badge:active { transform: translateY(2px); box-shadow: 0 2px 0 #064a2c; }
+
+/* Questionable: an orange 3D graffiti stamp, no box, on an angle, for every player listed as questionable. */
+html:not(#ck-a):not(#ck-b) body .cks-player-name { overflow: visible !important; }
+html:not(#ck-a):not(#ck-b) body .cks-player-name > .cks-q-badge {
+  display: inline-block !important; flex: 0 0 auto !important; width: auto !important; margin: 0 !important; padding: .1em .12em !important; border: 0 !important; box-shadow: none !important; overflow: visible !important;
+  background: linear-gradient(180deg, #ffd27a 0%, #ff9a2e 45%, #f05a00 100%) !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent !important;
+  font: 400 19px/1 var(--ck-mu-plain, "CK Matchup Plain"), "CK Street", Inter, sans-serif !important; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; text-shadow: none !important;
+  filter: drop-shadow(.8px 0 0 #3a1200) drop-shadow(-.8px 0 0 #3a1200) drop-shadow(0 -.8px 0 #3a1200) drop-shadow(1px 2px 0 #6b2200) drop-shadow(1px 1px 0 #3a1200) drop-shadow(0 3px 4px rgba(0,0,0,.6));
+  transform: rotate(-7deg); transform-origin: center; position: relative; z-index: 3; pointer-events: none;
+}
+/* On the desktop table it is stamped across the portrait, so rows keep their height. */
+html:not(#ck-a):not(#ck-b) body .cks-table .cks-player-cell { position: relative; }
+html:not(#ck-a):not(#ck-b) body .cks-table .cks-player-name > .cks-q-badge { position: absolute; left: -1px; bottom: 6px; font-size: 13.5px !important; transform: rotate(-9deg); }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-player-name { text-align: center; }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-player-name > .cks-q-badge { justify-self: center; align-self: center; margin: 2px auto 6px !important; font-size: 20px !important; transform: rotate(-6deg); }
+
+/* Favourite star: graffiti artwork, big in the Prop Breakdown, filled gold once saved. */
+html:not(#ck-a):not(#ck-b) body .cks-star { background: url("/art/stars/star-off.svg") center / 30px 30px no-repeat !important; color: transparent !important; text-shadow: none !important; }
+html:not(#ck-a):not(#ck-b) body .cks-star.is-on { background-image: url("/art/stars/star-on.svg") !important; }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-drawer-topbar .cks-star { width: 62px !important; height: 62px !important; min-width: 62px; background-size: 58px 58px !important; rotate: 8deg; filter: drop-shadow(0 4px 5px rgba(0,0,0,.55)); }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-drawer-topbar .cks-star.is-on { filter: drop-shadow(0 0 9px rgba(255,196,80,.75)); }
+
+/* Last Ten chart: thicker glowing lines, with big graffiti labels: blue for the regular line, green for the alternate. */
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line::before { height: 0 !important; border: 0 solid !important; border-top-width: 5px !important; border-radius: 3px; opacity: 1 !important; }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line.is-main::before { border-top-color: #4fa8ff !important; box-shadow: 0 0 6px #4fa8ff, 0 0 14px rgba(60,150,255,.95), 0 0 24px rgba(60,150,255,.55) !important; }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line.is-alt::before { border-top-color: #2bff8d !important; border-top-width: 6px !important; box-shadow: 0 0 6px #2bff8d, 0 0 14px rgba(20,255,130,.95), 0 0 24px rgba(20,255,130,.55) !important; }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line .cks-l10-line-tag {
+  top: auto !important; bottom: calc(50% + 6px) !important; padding: 5px 10px 6px !important; border-width: 2px !important; border-radius: 10px !important; background: rgba(4,12,18,.86) !important; opacity: 1 !important; transform: none !important;
+  font: 400 20px/1 var(--ck-mu-plain, "CK Matchup Plain"), "CK Street", Inter, sans-serif !important; letter-spacing: .03em; font-style: normal !important; white-space: nowrap;
+}
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line.is-main .cks-l10-line-tag { color: #6fbcff !important; border-color: #4fa8ff !important; text-shadow: 0 1px 0 #04223f, 1px 2px 0 #0b4f94 !important; box-shadow: 0 0 10px rgba(79,168,255,.55) !important; }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line.is-alt .cks-l10-line-tag { color: #4dffa0 !important; border-color: #2bff8d !important; text-shadow: 0 1px 0 #032b17, 1px 2px 0 #0a7a43 !important; box-shadow: 0 0 10px rgba(43,255,141,.5) !important; }
+html:not(#ck-a):not(#ck-b) body .cks-drawer.cks-breakdown-royal .cks-l10-line.is-selected .cks-l10-line-tag { outline: 2px solid #fff; outline-offset: 1px; }
+
+/* Painted # ranks, cut from the court numerals: green helps the bet, red hurts it, gold is in between. */
+.cks-rank-art { margin-right: .3em; --h: 1.75em; --w: calc(var(--h) * .826); display: inline-block; white-space: nowrap; vertical-align: middle; line-height: 0; transform: rotate(-4deg); }
+.cks-rank-art i { display: inline-block; width: var(--w); height: var(--h); margin-right: calc(var(--w) * -.2); background: url("/court-kings/court-art/Graffiti-Numerals-Sprite.webp") calc(var(--g) * var(--w) * -1) calc(var(--row, 3) * var(--h) * -1) / calc(var(--w) * 11) calc(var(--h) * 6) no-repeat; }
+.cks-rank-art.is-good { --row: 0; }
+.cks-rank-art.is-bad { --row: 4; }
+.cks-rank-art.is-good i, .cks-graffiti-rank.is-good image { filter: hue-rotate(-42deg) saturate(1.35); }
+.cks-graffiti-zones-table .cks-rank-art { --h: 2.3em; }
+
+/* Player cards: painted city name, big painted # and green graffiti badges. */
+html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-mcard, .cks-bcard) .cks-card-teamhead strong { font-family: var(--ck-mu) !important; font-weight: 400 !important; font-style: normal !important; letter-spacing: .01em !important; text-shadow: var(--ck-mu-rim) !important; }
+html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-mcard, .cks-bcard) .cks-rank-pill { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; height: auto; }
+html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-mcard, .cks-bcard) .cks-rank-pill .cks-rank-art { --h: 36px; margin: -6px 0; }
+html:not(#ck-a):not(#ck-b) body .cks-root .cks-mcard .cks-pinned-checks { display: flex; flex-wrap: nowrap; justify-content: center; gap: clamp(3px, 1.4vw, 7px); padding: 4px 0 6px; }
+html:not(#ck-a):not(#ck-b) body .cks-root .cks-mcard .cks-pinned-checks > * {
+  min-width: 0; padding: 5px clamp(4px, 1.8vw, 10px) 6px !important; border: 2px solid #0b3d27 !important; border-radius: 10px !important; background: linear-gradient(180deg, #4ff0a4 0%, #14b26d 55%, #0b7f4c 100%) !important; box-shadow: 0 3px 0 #064a2c, 0 6px 12px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.45) !important;
+  color: #fff !important; font: 400 clamp(11px, 3.6vw, 17px)/1 var(--ck-mu-plain) !important; letter-spacing: .03em !important; white-space: nowrap; text-shadow: 0 2px 0 #06351f, 1px 0 0 #06351f, -1px 0 0 #06351f, 0 -1px 0 #06351f !important; transform: rotate(-3deg);
+}
+html:not(#ck-a):not(#ck-b) body .cks-root .cks-mcard .cks-pinned-checks > :nth-child(even) { transform: rotate(2.5deg); }
+
+/* Shot zone tabs: graffiti badges, all six on one line at every width (two-word names stack inside their badge). */
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-shotzones .cks-zone-pills { display: flex !important; flex-wrap: nowrap !important; justify-content: center; align-items: stretch; gap: 5px !important; margin-inline: -6px !important; padding: 6px 0 8px !important; overflow: visible !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-shotzones .cks-zone-pill {
+  flex: 0 1 auto !important; min-width: 0 !important; min-height: 44px !important; margin: 0 !important; padding: 4px 6px 5px !important; display: flex !important; align-items: center; justify-content: center; text-align: center; white-space: normal !important;
+  border: 2px solid #0b3d27 !important; border-radius: 10px !important; background: linear-gradient(180deg, #2fbf82 0%, #13835a 55%, #0a5a3c 100%) !important; box-shadow: 0 3px 0 #04301e, 0 6px 12px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.35) !important;
+  color: #fff !important; font: 400 clamp(11px, 3.1vw, 16px)/1.05 var(--ck-mu-plain) !important; letter-spacing: .02em !important; text-shadow: 0 2px 0 #06351f, 1px 0 0 #06351f, -1px 0 0 #06351f, 0 -1px 0 #06351f !important; transform: rotate(-2deg) !important;
+}
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-shotzones .cks-zone-pill:nth-child(even) { transform: rotate(2deg) !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-shotzones .cks-zone-pill.is-active { border-color: #5a3200 !important; background: linear-gradient(180deg, #ffe48a 0%, #ffb52e 55%, #e07a00 100%) !important; box-shadow: 0 3px 0 #5a3200, 0 0 14px rgba(255,190,60,.75), inset 0 2px 0 rgba(255,255,255,.6) !important; text-shadow: 0 2px 0 #5a2c00, 1px 0 0 #5a2c00, -1px 0 0 #5a2c00, 0 -1px 0 #5a2c00 !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-shotzones .cks-zone-pill:disabled { opacity: .4; }
+@media (max-width: 760px) { html:not(#ck-a):not(#ck-b) body .cks-graffiti-shotzones .cks-zone-pill { max-width: 66px; } }
+
+/* Shot-location table: columns sized so zone names stay whole and two-digit painted ranks fit. */
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table { table-layout: fixed !important; width: 100% !important; min-width: 0 !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table :is(th, td) { padding-inline: 8px !important; white-space: normal !important; overflow-wrap: normal !important; word-break: normal !important; width: auto; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table th:nth-child(1) { width: 32% !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table th:nth-child(2) { width: 16% !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table th:nth-child(3) { width: 25% !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table th:nth-child(4) { width: 27% !important; }
+html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table td:nth-child(4) { padding-inline: 4px !important; }
+@media (max-width: 360px) { html:not(#ck-a):not(#ck-b) body .cks-graffiti-zones-table .cks-rank-art { --h: 1.9em; margin-right: 0; } }
+
+/* My Progress: the Start bankroll / Current / Growth / Days active boxes are removed. The summary row above already shows the bankroll. */
+html body [data-testid="my-progress"] > .mb-kpis { display: none !important; }
+/* My Progress headings in the painted graffiti lettering. */
+html:not(#ck-a):not(#ck-b) body .ck-prog3d-drawer :is(.mb-subhead, .mm-title) { font: 400 28px/1.2 var(--ck-mu) !important; letter-spacing: .01em !important; text-transform: uppercase; text-shadow: var(--ck-mu-rim) !important; }
+
+/* Player cards: Add to Slip is a small graffiti badge that wraps its words, with a big painted plus. */
+html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-b3, .cks-mcard) .cks-btn[data-act="toggle-list"] {
+  flex: 0 0 auto !important; justify-self: center; align-self: center; width: max-content !important; max-width: 100%; min-width: 0 !important; min-height: 44px !important; height: auto !important; margin: 4px auto !important; padding: 4px 14px 5px !important;
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; white-space: nowrap !important;
+  border: 2px solid #0b3d27 !important; border-radius: 11px 9px 12px 8px !important; background: linear-gradient(180deg, #4ff0a4 0%, #14b26d 55%, #0b7f4c 100%) !important; box-shadow: 0 3px 0 #064a2c, 0 6px 12px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.45) !important;
+  color: #fff !important; font: 400 17px/1 var(--ck-mu-plain) !important; font-style: normal !important; letter-spacing: .03em !important; text-shadow: 0 2px 0 #06351f, 1px 0 0 #06351f, -1px 0 0 #06351f, 0 -1px 0 #06351f !important; transform: rotate(-2deg);
+}
+.cks-plus { font-size: 1.55em; line-height: .7; color: #ffd84a; }
+/* The left panel already holds the filters on wide screens, so the top Filters badge only shows where that panel is hidden. */
+@media (min-width: 1161px) { html:not(#ck-a):not(#ck-b) body .cks-topbar .cks-top-filters-btn { display: none !important; } }
+/* The painted Add button from Pro, bigger, on the player cards. */
+html:not(#ck-a):not(#ck-b) body .cks-root :is(.cks-b3, .cks-mcard) .cks-btn[data-act="toggle-list"][data-gfx="add"]:not(#_) { background: var(--gi) center / contain no-repeat !important; width: 128px !important; height: 62px !important; min-height: 62px !important; aspect-ratio: auto; padding: 0 !important; border: 0 !important; box-shadow: none !important; transform: none; font-size: 0 !important; color: transparent !important; text-shadow: none !important; margin: 2px auto !important; }
+.cks-btn[data-gfx="add"] .cks-plus { font-size: 0; }
+
+/* Things to know: two or three plain points about the player. */
+.cks-know { margin: 4px 0 2px; padding: 8px 10px; border: 1px solid rgba(77,255,160,.28); border-radius: 10px; background: rgba(3,16,12,.45); text-align: left; }
+.cks-know .cks-bcard-consider-title { margin: 0 0 5px; font: 400 15px/1.2 var(--ck-mu-plain); color: #ffd36b; letter-spacing: .02em; }
+.cks-know .cks-bcard-consider { margin: 0; padding: 0; gap: 5px; }
+.cks-know .cks-bcard-consider li { font-size: 13px; line-height: 1.4; }
+.cks-know .cks-dot.is-red { background: #ff6b6b; }
+
+/* Prop breakdown: normal and alt slip buttons sit side by side. */
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-slip-row { display: flex; justify-content: center; gap: 8px; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-slip-row > .cks-btn { flex: 0 1 180px; min-width: 0; }
+
+/* Beginner: one filtered Elite Props card, opened up with its details and Last Ten chart. */
+.cks-root .cks-elite-solo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 14px; align-items: start; }
+.cks-root .cks-elite-solo > .cks-bcard-grid { grid-template-columns: minmax(0, 1fr); }
+html body .cks-root .cks-elite-solo > .cks-drawer.cks-elite-solo-details { display: grid !important; gap: 12px; position: static !important; inset: auto; transform: none; width: auto; max-width: none; height: auto; max-height: none !important; overflow: visible !important; visibility: visible; opacity: 1; min-width: 0; padding: 12px; }
+@media (min-width: 900px) { .cks-root .cks-elite-solo { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); } }
+
+/* Welcome popup (single screen): transparent graffiti street look, compact. */
+.cks-wp.cks-wp-graffiti{background:linear-gradient(165deg,rgba(10,14,12,.52),rgba(6,9,8,.58))!important;border:2px dashed rgba(57,255,140,.55);box-shadow:0 0 0 1px rgba(255,64,64,.35),0 18px 50px rgba(0,0,0,.45),0 0 28px rgba(57,255,140,.18);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);padding:14px 16px;max-height:94dvh;overflow:auto}
+.cks-wp.cks-wp-graffiti.is-modal{width:min(430px,94vw)}
+.cks-wp-graffiti h2{font-family:"CK Street",Impact,sans-serif;font-size:1.55rem;letter-spacing:.04em;text-transform:uppercase;text-shadow:2px 2px 0 rgba(255,64,64,.7),0 0 14px rgba(57,255,140,.5);margin:0 0 2px}
+.cks-wp-graffiti .cks-sub{font-size:.8rem;margin:3px 0;line-height:1.35}
+.cks-wp-graffiti .cks-wp-modenote{font-size:.72rem;opacity:.85}
+.cks-wp-modes,.cks-wp-graffiti .cks-wp-pcts{display:flex;gap:6px;margin:6px 0}
+.cks-wp-modes button{flex:1;min-height:38px;border-radius:10px;border:1px dashed rgba(57,255,140,.5);background:rgba(7,27,18,.5);color:#d9f5e6;font-weight:800;font-size:.78rem}
+.cks-wp-modes button.is-on{background:rgba(57,255,140,.85);color:#04170e;border-style:solid}
+.cks-wp-graffiti textarea{font-size:.7rem;min-height:2.6rem;resize:none;opacity:.8;background:rgba(3,15,10,.45)}
+.cks-wp-graffiti input{background:rgba(3,15,10,.45)}
+.cks-wp-copy{width:100%;min-height:36px;margin:4px 0;border-radius:10px;border:1px solid rgba(57,255,140,.5);background:rgba(57,255,140,.15);color:#9dffc9;font-weight:800;cursor:pointer}
+.cks-wp-start{width:100%;margin-top:8px;font-family:"CK Street",Impact,sans-serif;font-size:1.15rem;letter-spacing:.06em;text-transform:uppercase}
+.cks-wp-graffiti .cks-wp-foot{font-size:.7rem;text-align:center}
+
+/* Post-sign-in setup overlay: frosted glass over the live app, crisp type on desktop and 390x844. */
+.cks-wp-backdrop{background:rgba(3,8,7,.46)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.cks-wp.cks-wp-setup{background:linear-gradient(165deg,rgba(8,14,12,.58),rgba(5,9,8,.66))!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(167,243,208,.42);box-shadow:0 24px 60px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12);color:#f8fafc}
+.cks-wp-setup h2,.cks-wp-setup .cks-sub,.cks-wp-setup label{color:#f8fafc}
+.cks-wp-setup .cks-sub{color:#e2e8f0}
+.cks-wp-setup textarea,.cks-wp-setup input{background:rgba(3,10,8,.72);color:#fff;border:1px solid rgba(167,243,208,.45);opacity:1;font-size:.92rem}
+.cks-wp-setup textarea{min-height:7.2rem;resize:vertical;line-height:1.4}
+.cks-wp-setup .cks-wp-pcts button{min-height:42px;color:#f8fafc;background:rgba(3,10,8,.62);border-color:rgba(167,243,208,.4)}
+.cks-wp-setup .cks-wp-pcts button.is-on{background:linear-gradient(180deg,#f5c451,#d9a62e);color:#2a1c00;border-color:#f5c451}
+.cks-wp.cks-wp-setup.is-modal,.cks-wp.cks-wp-setup.is-sheet{left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 24px));max-height:min(92dvh,844px);border-radius:18px;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+@media (max-width: 420px) {
+  .cks-wp.cks-wp-setup.is-sheet,.cks-wp.cks-wp-setup.is-modal{width:calc(100vw - 20px);padding:14px 12px calc(14px + env(safe-area-inset-bottom))}
+  .cks-wp-setup h2{font-size:1.28rem}
+}
+
+/* Ladder slip: three boxed 3D graffiti entry buttons ($50 / $100 / $200) in place of the drop box. */
+.cks-slip-coin-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0 12px; }
+.cks-slip-coin-label { margin: 10px 0 0; }
+.cks-slip-coin-box { font: 400 1.6rem/1.1 var(--ck-mu-plain, "CK Matchup Plain"), "CK Street", Inter, sans-serif; letter-spacing: .05em; min-height: 58px; color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px rgba(255,62,170,.55); cursor: pointer; border: 3px solid #35cd95; border-radius: 8px 16px 9px 14px; box-shadow: 0 0 0 2px #000, 0 5px 0 #000; background: radial-gradient(45% 80% at 0% 0%, rgba(255,62,170,.45), transparent 70%), radial-gradient(45% 80% at 100% 100%, rgba(40,150,255,.45), transparent 70%), repeating-linear-gradient(0deg, rgba(0,0,0,.3) 0 2px, transparent 2px 13px), linear-gradient(180deg, #2c3134, #101316); transform: rotate(-1deg); }
+.cks-slip-coin-box:nth-child(2) { transform: rotate(.8deg); }
+.cks-slip-coin-box:nth-child(3) { transform: rotate(-.6deg); }
+.cks-slip-coin-box:active { transform: translateY(3px); box-shadow: 0 0 0 2px #000, 0 2px 0 #000; }
+.cks-slip-coin-box.is-on { border-color: #ffb52e; color: #ffd36b; box-shadow: 0 0 0 2px #000, 0 5px 0 #000, 0 0 16px rgba(255,181,46,.8); }
+
+/* Kelly tag sits in the top left corner of the slip (owner, 26 Dec 2026). */
+.cks-slip-head:has(> .cks-kelly-badge) { flex-wrap: wrap; padding-top: 0; }
+.cks-slip-head > .cks-kelly-badge { flex: 0 0 auto; width: auto; min-height: 44px; margin: 0 calc(100% - 240px) 4px -13px; padding: 4px 16px 6px; font-size: 1rem; border-width: 0 2px 2px 0; border-radius: 17px 0 16px 0; }
+/* Pace ranks: "No pace" and "With pace" read white on the dark card. */
+.cks-pace-trio + div > span:nth-child(-n+2) { color: #fff !important; }
+/* Welcome popup: two steps, graffiti headings, small centred Save & Start. */
+.cks-wp-welcome{font-family:"CK Street",Impact,sans-serif;font-size:1.05rem;letter-spacing:.12em;text-transform:uppercase;color:#ff5a5a;text-shadow:2px 2px 0 rgba(0,0,0,.6);margin:0 0 2px;text-align:center}
+.cks-wp-setup h2{font-family:"CK Street",Impact,sans-serif;font-size:1.9rem;letter-spacing:.05em;text-transform:uppercase;text-align:center;color:#fff;text-shadow:3px 3px 0 rgba(255,64,64,.75),0 0 18px rgba(57,255,140,.35);margin:.05em 0 .3em}
+.cks-wp-step{font-family:"CK Street",Impact,sans-serif;font-size:.95rem;letter-spacing:.06em;text-transform:uppercase;color:#9dffc9;margin:10px 0 4px}
+.cks-wp-setup .cks-wp-modes{display:flex;gap:6px;margin:4px 0}
+.cks-wp-setup .cks-wp-modes button{flex:1;min-height:40px;border-radius:10px;border:1px dashed rgba(167,243,208,.55);background:rgba(3,10,8,.55);color:#f8fafc;font-weight:800;font-size:.8rem}
+.cks-wp-setup .cks-wp-modes button em{font-style:normal;font-weight:600;opacity:.85}
+.cks-wp-setup .cks-wp-modes button.is-on{background:rgba(57,255,140,.85);color:#04170e;border-style:solid}
+.cks-wp-setup textarea{min-height:5.2rem}
+.cks-wp-setup .cks-wp-start{display:block;width:auto;min-width:150px;margin:12px auto 4px;padding:8px 22px;min-height:40px;font-size:1.05rem;transform:rotate(-1deg)}
+
+.cks-wp-setup .cks-wp-modes{align-items:stretch}
+.cks-wp-pcard{flex:1;display:flex;gap:4px;align-items:center;border:1px dashed rgba(167,243,208,.55);border-radius:10px;padding:3px;background:rgba(3,10,8,.55)}
+.cks-wp-pcard.is-on{border-style:solid;background:rgba(57,255,140,.2)}
+.cks-wp-setup .cks-wp-pcard button[data-wp-mode]{flex:1;min-height:34px;border:0;background:none;color:#f8fafc;font-size:.72rem;line-height:1.15;text-align:left;padding:2px 4px}
+.cks-wp-setup .cks-wp-pcard.is-on button[data-wp-mode]{color:#9dffc9}
+.cks-wp-setup .cks-wp-pcard .cks-wp-copy{width:auto;margin:0;min-height:30px;padding:0 8px;font-size:.72rem}
+.cks-wp-setup textarea{min-height:2.6rem;font-size:.7rem}
+.cks-wp-optional{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 0;font-size:.74rem;color:#e2e8f0}
+.cks-wp-optional .cks-wp-copy{width:auto;margin:0;min-height:28px;padding:0 10px;font-size:.72rem}
+
+/* My Progress bets (owner, 26 Dec 2026): My Bets, Copy Bets, Results. Small white text; pictures only when nothing is pending. */
+#bla-mybets.ckmb-on { display: flex; flex-direction: column; }
+#bla-mybets.ckmb-on > .ckmb-mine { order: 1; } #bla-mybets.ckmb-on > .ckmb-copy { order: 4; } #bla-mybets.ckmb-on > .ckmb-done { order: 5; }
+#bla-mybets.ckmb-on > div:not(.ckmb) { order: 2; } #bla-mybets.ckmb-on > .mm { order: 3; }
+#bla-mybets.ckmb-on:not(.ckmb-hand) > div:not(.ckmb), #bla-mybets.ckmb-on:not(.ckmb-multis) > .mm { display: none; }
+#bla-mybets.ckmb-hand tr:has(td):not(:has(.mb-pend)) { display: none; }
+.ckmb-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.ckmb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; background: rgba(0,0,0,.28); }
+html:not(#ck-a) body .ckmb :is(.ckmb-row, .ckmb-row span, .ckmb-row b, .ckmb-row small, .ckmb-empty) { color: #fff !important; font-size: 12px; line-height: 1.35; }
+.ckmb-main { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+html:not(#ck-a) body .ckmb .ckmb-row small { font-size: 11px; opacity: .85; }
+.ckmb-row em { flex: none; font-style: normal; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; color: #ffd36b; }
+.ckmb-row[data-status="HIT"] em { color: #4ff0a4; } .ckmb-row[data-status="MISS"] em { color: #ff9aa2; } .ckmb-row[data-status="VOID"] em { color: #d5dbe3; }
+.ckmb-done .ckmb-list { max-height: 420px; overflow-y: auto; }
+.ckmb-art { display: block; width: min(100%, 280px); height: 140px; object-fit: cover; border-radius: 14px; margin: 6px auto 0; }
+.ckmb-empty { margin: 8px 0 0; }
+.ckmb-has-charts > [data-testid="my-progress"] { display: none; }
+.ckmb-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.ckmb-chart { margin: 0; padding: 10px; border: 1px solid rgba(255,255,255,.18); border-radius: 12px; background: rgba(0,0,0,.28); color: #fff; font-size: 12px; }
+.ckmb-chart figcaption { display: flex; justify-content: space-between; } .ckmb-chart small { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; }
+.ckmb-chart svg { display: block; width: 100%; height: 90px; } .ckmb-chart polyline { fill: none; stroke: #4ff0a4; stroke-width: 2; vector-effect: non-scaling-stroke; }
+#ckmb-toast { position: fixed; z-index: 9999; left: 12px; right: 12px; top: 76px; margin: 0 auto; max-width: 420px; padding: 12px 14px; border: 2px solid #35cd95; border-radius: 14px; background: #101a17; color: #fff; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+#ckmb-toast[hidden] { display: none; } #ckmb-toast p { margin: 0 0 10px; } #ckmb-toast div { display: flex; gap: 8px; flex-wrap: wrap; }
+#ckmb-toast button { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #ffb52e; background: #14151a; color: #fff; font-weight: 800; cursor: pointer; } #ckmb-toast [data-ckmb="close"] { margin-left: auto; }
+
+/* Top Prop Results: each signal card is just its artwork, centred. The figures stay for screen readers, and tapping a card shows them in the Results box above. */
+html body .cks-neon-scorecard .cks-neon-signal.cks-neon-signal-btn, html body .cks-neon-scorecard .cks-neon-signal[data-signal] .cks-neon-signal-row { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; position: relative; }
+html body .cks-neon-scorecard .cks-neon-signal img { margin-inline: auto; }
+html body .cks-neon-scorecard .cks-neon-signal img + span { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Each market is one card; tapping it drops down that market's player props. */
+.cks-sc-market-list { display: grid; gap: 10px; }
+.cks-sc-market { border: 2px solid #b99a5b; border-radius: 14px; background: linear-gradient(180deg, #173f34, #0e2a23); }
+.cks-sc-market > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; min-height: 60px; cursor: pointer; list-style: none; }
+.cks-sc-market > summary::-webkit-details-marker { display: none; }
+.cks-sc-market > summary:focus-visible { outline: 3px solid #fff4c6; outline-offset: 2px; }
+.cks-sc-market > summary small { display: block; color: #d9e6df; } .cks-sc-market > summary strong { color: #8df0a8; font-size: 1.05rem; }
+.cks-sc-market-more { flex: none; color: #ffdda0; } .cks-sc-market[open] .cks-sc-market-more { color: #fff; }
+.cks-sc-market > .cks-sc-list { padding: 0 8px 10px; }
+@media (min-width: 641px) { html body .cks-neon-scorecard .cks-neon-signal-btn img { width: 68%; } html body .cks-neon-scorecard .cks-neon-signal .cks-neon-signal-row img { width: 70%; } }
+.ckmb-side { flex: none; display: grid; gap: 6px; justify-items: end; }
+.ckmb-cancel { min-height: 34px; padding: 4px 10px; border: 1px solid #ff9aa2; border-radius: 9px; background: rgba(255,107,119,.14); color: #fff; font-size: 11px; font-weight: 800; cursor: pointer; } .ckmb-cancel[data-sure] { background: #b3202c; }
+.cks-slip-done { margin: 0 0 6px; font-weight: 700; color: #8df0a8; }
+
+/* Filters: whatever is switched on glows blue (owner, 26 Dec 2026). */
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters, .cks-filters-dialog) :is(button, [role="tab"]):is(.is-active, [aria-pressed="true"], [aria-selected="true"]):not(:disabled) { border-color: #4fb4ff !important; box-shadow: 0 0 0 1px #4fb4ff, 0 0 16px 2px rgba(47,150,255,.8), inset 0 0 14px rgba(47,150,255,.45) !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters, .cks-filters-dialog) :is(button, [role="tab"]):is(.is-active, [aria-pressed="true"], [aria-selected="true"]):not(:disabled):not(:has(img)):not([data-gfx]):not([data-filter$="Signal"]) { background: linear-gradient(180deg, #1f6fd0, #0d3f86) !important; color: #fff !important; }
+html body :is(.cks-rail-filters, .cks-filters-dialog) :is(.cks-qs-row, .cks-qs-chips, .cks-nav-row) { padding-block: 6px; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters, .cks-filters-dialog) [data-filter$="Signal"]:is(.is-active, [aria-pressed="true"]) { filter: brightness(1.12) drop-shadow(0 0 5px #4fb4ff) drop-shadow(0 0 14px rgba(47,150,255,.95)) !important; border-radius: 14px; }
+/* All-green Alt price: bigger and glowing, without changing the row's height. */
+.cks-alt-hot { display: inline-block; margin: 0 .3em 0 .28em; font-weight: 900; color: #4dff9d !important; transform: scale(1.3); transform-origin: 50% 55%; text-shadow: 0 0 6px rgba(43,255,141,.95), 0 0 16px rgba(43,255,141,.75), 0 2px 0 #042414 !important; animation: cks-alt-hot 1.8s ease-in-out infinite; }
+@keyframes cks-alt-hot { 50% { transform: scale(1.4); text-shadow: 0 0 9px #2bff8d, 0 0 24px rgba(43,255,141,.95), 0 2px 0 #042414; } }
+@media (prefers-reduced-motion: reduce) { .cks-alt-hot { animation: none; } }
+
+/* ── Filter color-coding (owner, 26 Dec 2026) ──────────────────────── */
+/* Each group gets: (a) inactive accent (left border), (b) active override (bg + glow in group color). */
+/* FP = filter-panel prefix for specificity parity with the blue-glow rules. */
+
+/* — Group 1: Sky Blue — PRA/PTS/PR/PA tabs, PRA/PR/PA/PTS presets, form checkbox, +27 min — */
+:is(.cks-rail-filters,.cks-filters-dialog) :is([data-market="pra"],[data-market="pts"],[data-market="pr"],[data-market="pa"]):is(.cks-cat-3d-tab) { border-left: 3px solid rgba(86,184,255,.45); }
+:is(.cks-rail-filters,.cks-filters-dialog) :is([data-code="PRA"],[data-code="PR"],[data-code="PA"],[data-code="PTS"]):is(.cks-preset-btn) { border-left: 3px solid rgba(86,184,255,.45); }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="form"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-min="27"]) { border-left: 3px solid rgba(86,184,255,.45); }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) :is([data-market="pra"],[data-market="pts"],[data-market="pr"],[data-market="pa"]).is-active { background: linear-gradient(180deg,#2196f3,#1565c0) !important; border-color: #56b8ff !important; box-shadow: 0 0 0 1px #56b8ff, 0 0 14px 2px rgba(33,150,243,.7), inset 0 0 10px rgba(33,150,243,.35) !important; color: #fff !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) :is([data-code="PRA"],[data-code="PR"],[data-code="PA"],[data-code="PTS"]).is-active { background: linear-gradient(180deg,#2196f3,#1565c0) !important; border-color: #56b8ff !important; box-shadow: 0 0 0 1px #56b8ff, 0 0 14px 2px rgba(33,150,243,.7), inset 0 0 10px rgba(33,150,243,.35) !important; color: #fff !important; }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="form"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-min="27"]) { border-color: rgba(86,184,255,.6); background: linear-gradient(180deg,rgba(33,150,243,.18),rgba(33,150,243,.08)); border-left: 3px solid #56b8ff; }
+
+/* — Group 2: Purple — REB tab, REB preset, Rebound Signal, Pace Helps, +30 min — */
+:is(.cks-rail-filters,.cks-filters-dialog) [data-market="reb"]:is(.cks-cat-3d-tab) { border-left: 3px solid rgba(156,39,176,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) [data-code="REB"]:is(.cks-preset-btn) { border-left: 3px solid rgba(156,39,176,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="helps"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-min="30"]) { border-left: 3px solid rgba(156,39,176,.5); }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-market="reb"].is-active { background: linear-gradient(180deg,#9c27b0,#6a1b9a) !important; border-color: #ce93d8 !important; box-shadow: 0 0 0 1px #ce93d8, 0 0 14px 2px rgba(156,39,176,.7), inset 0 0 10px rgba(156,39,176,.35) !important; color: #fff !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-code="REB"].is-active { background: linear-gradient(180deg,#9c27b0,#6a1b9a) !important; border-color: #ce93d8 !important; box-shadow: 0 0 0 1px #ce93d8, 0 0 14px 2px rgba(156,39,176,.7), inset 0 0 10px rgba(156,39,176,.35) !important; color: #fff !important; }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="helps"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-min="30"]) { border-color: rgba(206,147,216,.6); background: linear-gradient(180deg,rgba(156,39,176,.18),rgba(156,39,176,.08)); border-left: 3px solid #ce93d8; }
+
+/* — Group 3: Green — 3PM tab, 3PM preset, Good Shot Zones, More Minutes, 3PM Signal — */
+:is(.cks-rail-filters,.cks-filters-dialog) [data-market="fg3m"]:is(.cks-cat-3d-tab) { border-left: 3px solid rgba(76,175,80,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) [data-code="3PM"]:is(.cks-preset-btn) { border-left: 3px solid rgba(76,175,80,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="zones"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-role-mode="rising"]) { border-left: 3px solid rgba(76,175,80,.5); }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-market="fg3m"].is-active { background: linear-gradient(180deg,#43a047,#2e7d32) !important; border-color: #81c784 !important; box-shadow: 0 0 0 1px #81c784, 0 0 14px 2px rgba(76,175,80,.7), inset 0 0 10px rgba(76,175,80,.35) !important; color: #fff !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-code="3PM"].is-active { background: linear-gradient(180deg,#43a047,#2e7d32) !important; border-color: #81c784 !important; box-shadow: 0 0 0 1px #81c784, 0 0 14px 2px rgba(76,175,80,.7), inset 0 0 10px rgba(76,175,80,.35) !important; color: #fff !important; }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="zones"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-role-mode="rising"]) { border-color: rgba(129,199,132,.6); background: linear-gradient(180deg,rgba(76,175,80,.18),rgba(76,175,80,.08)); border-left: 3px solid #81c784; }
+
+/* — Group 4a: Gray — STL tab, STL preset — */
+:is(.cks-rail-filters,.cks-filters-dialog) [data-market="stl"]:is(.cks-cat-3d-tab) { border-left: 3px solid rgba(158,158,158,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) [data-code="STL"]:is(.cks-preset-btn) { border-left: 3px solid rgba(158,158,158,.5); }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-market="stl"].is-active { background: linear-gradient(180deg,#757575,#545454) !important; border-color: #bdbdbd !important; box-shadow: 0 0 0 1px #9e9e9e, 0 0 14px 2px rgba(158,158,158,.5), inset 0 0 10px rgba(158,158,158,.25) !important; color: #fff !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-code="STL"].is-active { background: linear-gradient(180deg,#757575,#545454) !important; border-color: #bdbdbd !important; box-shadow: 0 0 0 1px #9e9e9e, 0 0 14px 2px rgba(158,158,158,.5), inset 0 0 10px rgba(158,158,158,.25) !important; color: #fff !important; }
+
+/* — Group 4b: Black — BLK tab, BLK preset — */
+:is(.cks-rail-filters,.cks-filters-dialog) [data-market="blk"]:is(.cks-cat-3d-tab) { border-left: 3px solid rgba(66,66,66,.7); }
+:is(.cks-rail-filters,.cks-filters-dialog) [data-code="BLK"]:is(.cks-preset-btn) { border-left: 3px solid rgba(66,66,66,.7); }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-market="blk"].is-active { background: linear-gradient(180deg,#333,#1a1a1a) !important; border-color: #666 !important; box-shadow: 0 0 0 1px #555, 0 0 14px 2px rgba(50,50,50,.6), inset 0 0 10px rgba(80,80,80,.3) !important; color: #fff !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-code="BLK"].is-active { background: linear-gradient(180deg,#333,#1a1a1a) !important; border-color: #666 !important; box-shadow: 0 0 0 1px #555, 0 0 14px 2px rgba(50,50,50,.6), inset 0 0 10px rgba(80,80,80,.3) !important; color: #fff !important; }
+
+/* — Group 5: Red — AST/RA tabs, AST/RA presets, Matchup+Pace checkbox, A+R Signal — */
+:is(.cks-rail-filters,.cks-filters-dialog) :is([data-market="ast"],[data-market="ra"]):is(.cks-cat-3d-tab) { border-left: 3px solid rgba(244,67,54,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) :is([data-code="AST"],[data-code="RA"]):is(.cks-preset-btn) { border-left: 3px solid rgba(244,67,54,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="aligned"]) { border-left: 3px solid rgba(244,67,54,.5); }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) :is([data-market="ast"],[data-market="ra"]).is-active { background: linear-gradient(180deg,#e53935,#c62828) !important; border-color: #ef9a9a !important; box-shadow: 0 0 0 1px #ef9a9a, 0 0 14px 2px rgba(244,67,54,.7), inset 0 0 10px rgba(244,67,54,.35) !important; color: #fff !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) :is([data-code="AST"],[data-code="RA"]).is-active { background: linear-gradient(180deg,#e53935,#c62828) !important; border-color: #ef9a9a !important; box-shadow: 0 0 0 1px #ef9a9a, 0 0 14px 2px rgba(244,67,54,.7), inset 0 0 10px rgba(244,67,54,.35) !important; color: #fff !important; }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="aligned"]) { border-color: rgba(239,154,154,.6); background: linear-gradient(180deg,rgba(244,67,54,.18),rgba(244,67,54,.08)); border-left: 3px solid #ef9a9a; }
+
+/* — Group 6: Orange — Good Defence, Pace Hurts, Tough Defence — */
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="match"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="hurts"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-key="toughMatchup"]) { border-left: 3px solid rgba(255,152,0,.5); }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="match"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="hurts"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-key="toughMatchup"]) { border-color: rgba(255,183,77,.6); background: linear-gradient(180deg,rgba(255,152,0,.18),rgba(255,152,0,.08)); border-left: 3px solid #ffb74d; }
+
+/* — Group 7: Gold — Less/Same/L5+28 min, Under signals, Hide Rising, Low Per-36 — */
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-role-mode="falling"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-role-mode="stable"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-role-mode="l5_28"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-key="underSignals"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-key="hideRisingFromUnder"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-key="lowPer36"]) { border-left: 3px solid rgba(255,193,7,.45); }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-role-mode="falling"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-role-mode="stable"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-role-mode="l5_28"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-key="underSignals"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-key="hideRisingFromUnder"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-key="lowPer36"]) { border-color: rgba(255,193,7,.6); background: linear-gradient(180deg,rgba(255,193,7,.18),rgba(255,193,7,.08)); border-left: 3px solid #ffc107; }
+
+/* — Group 8: White/Silver — Full 10 Games, Healthy Only — */
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="full"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item:has([data-filter="only"]) { border-left: 3px solid rgba(224,224,224,.4); }
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="full"]),
+:is(.cks-rail-filters,.cks-filters-dialog) .cks-check-item.is-checked:has([data-filter="only"]) { border-color: rgba(224,224,224,.55); background: linear-gradient(180deg,rgba(224,224,224,.14),rgba(224,224,224,.06)); border-left: 3px solid #e0e0e0; }
+
+/* — Group 9: Teal — FGM tab — */
+:is(.cks-rail-filters,.cks-filters-dialog) [data-market="fgm"]:is(.cks-cat-3d-tab) { border-left: 3px solid rgba(0,150,136,.5); }
+html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data-market="fgm"].is-active { background: linear-gradient(180deg,#00897b,#00695c) !important; border-color: #80cbc4 !important; box-shadow: 0 0 0 1px #80cbc4, 0 0 14px 2px rgba(0,150,136,.7), inset 0 0 10px rgba(0,150,136,.35) !important; color: #fff !important; }
+
+/* — New signal button styles: 3PM Signal 🏀, A+R Signal — */
+.cks-threePm-filter { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; border:1px solid #81c784; background:#0d2f12; color:#a5d6a7; border-radius:14px; }
+.cks-threePm-filter[aria-pressed="true"] { background:#43a047; color:#fff; }
+.cks-ar-filter { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; border:1px solid #ef9a9a; background:#2c0b0b; color:#ef9a9a; border-radius:14px; }
+.cks-ar-filter[aria-pressed="true"] { background:#e53935; color:#fff; }
+
+/* — Hide chart widgets in My Progress section — */
+[data-box="progress"] .mb-chart,
+[data-box="progress"] .mb-chart-empty { display: none !important; }
+
+/* Signed-out Props presentation only; server still enforces private actions. */
+html.ck-guest .cks-root :is(.cks-dock,.cks-coin-tag,.cks-rail,.cks-active-chips,.cks-top-filters-btn,[data-role="top-leaders-btn"],[data-act="toggle-list"],[data-act="star"],[data-act="toggle-slip"]),
+html.ck-guest .cks-week,
+html.ck-guest [data-testid="ck-compact-progress"] { display:none !important; }
+@media (min-width: 1161px) { html.ck-guest .cks-root .cks-grid { grid-template-columns: minmax(0, 1fr); } html.ck-guest .cks-grid > .cks-drawer { display: none; } }
+
+/* Court Kings player cards: LAST 5 MPG and role-trend pills sit in the centre of the card. */
+html body .cks-root article.cks-mcard .cks-nba-subline {
+  width: 100%;
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+/* Player cards: ALT LINE and the alt price stay together, in the same green (owner, 26 Dec 2026). */
+.cks-prop-line .cks-alt-odds {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  margin-inline-start: 0.4em;
+  white-space: nowrap !important;
+  color: #4dff9d !important;
+  font-weight: 800;
+}
+.cks-prop-line .cks-alt-odds-label,
+.cks-prop-line .cks-alt-odds-price,
+.cks-prop-line .cks-alt-odds .cks-alt-hot {
+  color: #4dff9d !important;
+  white-space: nowrap !important;
+}
+html[data-mb-style="d"] .cks-prop-line .cks-alt-odds,
+html[data-mb-style="d"] .cks-prop-line .cks-alt-odds-label,
+html[data-mb-style="d"] .cks-prop-line .cks-alt-odds-price,
+html[data-mb-style="d"] .cks-prop-line .cks-alt-odds .cks-alt-hot {
+  color: #047857 !important;
+}
+@media (max-width: 760px) {
+  html body .cks-root article.cks-mcard .cks-prop-line .cks-alt-odds {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin: 0.15em 0 0;
+  }
+}

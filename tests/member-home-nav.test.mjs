@@ -1,9 +1,9 @@
-// Logged-in members lose the landing Home tab; guests keep it.
+// Nobody sees a Home tab in the menu (owner, 26 Dec 2026). The logo still leads home.
 // Run: node --test tests/member-home-nav.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, symlinkSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, symlinkSync, existsSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,6 +20,7 @@ symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   SESSION_SECRET: randomBytes(36).toString("base64url"),
+  WHOP_TEST_PAID_EMAILS: "*@example.com",
 };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 
@@ -45,9 +46,24 @@ async function startServer() {
 }
 
 function chromeBin() {
-  return ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"].find((bin) => {
-    try { return existsSync(`/usr/bin/${bin}`) || existsSync(`/usr/local/bin/${bin}`); } catch { return false; }
-  });
+  if (process.env.CHROME_BIN) {
+    assert.ok(existsSync(process.env.CHROME_BIN), "Configured CHROME_BIN is missing");
+    return process.env.CHROME_BIN;
+  }
+  const candidates = [
+    process.env.CHROME_PATH,
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/opt/google/chrome/google-chrome",
+    "/opt/google/chrome/chrome",
+    "/usr/local/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/usr/local/share/chromium/chrome-linux/chrome",
+  ].filter(Boolean);
+  return candidates.find((bin) => {
+    try { return existsSync(bin); } catch { return false; }
+  }) || "";
 }
 
 class Cdp {
@@ -76,30 +92,52 @@ class Cdp {
 async function withChrome(fn) {
   const bin = chromeBin();
   assert.ok(bin, "Chrome is required to verify member vs guest Home tabs");
-  const port = await freePort();
   const profile = mkdtempSync(join(tmpdir(), "bla-home-nav-chrome-"));
   const chrome = spawn(bin, [
     "--headless=new",
     "--disable-gpu",
     "--no-sandbox",
     "--disable-dev-shm-usage",
-    `--remote-debugging-port=${port}`,
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--remote-debugging-address=127.0.0.1",
+    "--remote-debugging-port=0",
     `--user-data-dir=${profile}`,
     "about:blank",
   ], { stdio: ["ignore", "pipe", "pipe"] });
+  // "close" is emitted on both normal exit and spawn failure.
+  const closed = new Promise(resolve => chrome.once("close", resolve));
   let chromeOut = "";
+  let chromeExit = null;
   chrome.stderr.on("data", (d) => { chromeOut += String(d); });
   chrome.stdout.on("data", (d) => { chromeOut += String(d); });
+  chrome.once("error", (err) => {
+    chromeOut += String(err);
+    chromeExit = { code: "spawn", signal: err.message };
+  });
+  chrome.once("exit", (code, signal) => { chromeExit = { code, signal }; });
+  const portFile = join(profile, "DevToolsActivePort");
   try {
     let version;
-    for (let i = 0; i < 50; i++) {
+    const deadline = Date.now() + 30000;
+    while (Date.now() < deadline) {
+      if (chromeExit) break;
+      let port = 0;
       try {
-        const res = await fetch(`http://127.0.0.1:${port}/json/version`);
-        if (res.ok) { version = await res.json(); break; }
+        if (existsSync(portFile)) port = Number(readFileSync(portFile, "utf8").split("\n")[0]);
       } catch {}
+      if (port) {
+        try {
+          const res = await fetch(`http://127.0.0.1:${port}/json/version`);
+          if (res.ok) { version = await res.json(); break; }
+        } catch {}
+      }
       await new Promise((r) => setTimeout(r, 100));
     }
-    assert.ok(version?.webSocketDebuggerUrl, "Chrome debugging endpoint: " + chromeOut);
+    assert.ok(
+      version?.webSocketDebuggerUrl,
+      "Chrome debugging endpoint: " + (chromeExit ? JSON.stringify(chromeExit) + " " : "") + chromeOut,
+    );
     const ws = new WebSocket(version.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => {
       ws.addEventListener("open", resolve);
@@ -112,8 +150,8 @@ async function withChrome(fn) {
       ws.close();
     }
   } finally {
-    chrome.kill("SIGTERM");
-    await new Promise((res) => chrome.once("exit", res));
+    if (chrome.pid && chrome.exitCode === null && chrome.signalCode === null) chrome.kill("SIGTERM");
+    await closed;
   }
 }
 
@@ -199,8 +237,7 @@ async function navState(cdp, sessionId, signedIn) {
     }, sessionId);
     last = result.result?.value;
     if (last?.ready && (last.desktop.length || last.drawer.length)) {
-      if (!signedIn && last.drawerHome) return last;
-      if (signedIn && !last.desktopHome && !last.drawerHome) return last;
+      if (!last.desktopHome && !last.drawerHome) return last;
     }
     await new Promise((r) => setTimeout(r, 120));
   }
@@ -208,32 +245,30 @@ async function navState(cdp, sessionId, signedIn) {
 }
 
 function assertMemberTabs(state, page) {
-  assert.equal(state?.desktopHome, false, page + " desktop Home hidden for members: " + JSON.stringify(state));
-  assert.equal(state?.drawerHome, false, page + " drawer Home hidden for members: " + JSON.stringify(state));
+  assert.equal(state?.desktopHome, false, page + " desktop Home hidden: " + JSON.stringify(state));
+  assert.equal(state?.drawerHome, false, page + " drawer Home hidden: " + JSON.stringify(state));
   const joined = [...(state.desktop || []), ...(state.drawer || [])].join(" | ");
   assert.match(joined, /props/i, page);
   assert.match(joined, /challenge center/i, page);
   assert.match(joined, /leaderboard/i, page);
   assert.match(joined, /bot/i, page);
-  assert.match(joined, /hub/i, page);
+  assert.doesNotMatch(joined, /hub/i, page);
   assert.equal(state.brandHome, true, page + " brand still links home");
 }
 
-function assertGuestTabs(state, page) {
-  assert.equal(state?.drawerHome, true, page + " drawer Home visible for guests: " + JSON.stringify(state));
-  if ((state?.desktop || []).length) {
-    assert.equal(state?.desktopHome, true, page + " desktop Home visible for guests: " + JSON.stringify(state));
-  }
-}
 
-test("nav source hides Home for signed-in members and keeps guest Home links", () => {
+test("nav source has no Home tab for members or guests", () => {
   const navJs = readFileSync(join(ROOT, "site/gemini/ck-nav.js"), "utf8");
   const shell = readFileSync(join(ROOT, "site/public-shell.js"), "utf8");
   assert.match(navJs, /\/api\/session/);
   assert.match(navJs, /CKProfile\.loadSession/);
-  assert.match(navJs, /memberSignedIn \? LINKS\.filter\(\(item\) => item\.label !== "Home"\)/);
+  assert.doesNotMatch(navJs, /label: "Home"/);
+  assert.match(readFileSync(join(ROOT, "site/gemini/ck-emerald.css"), "utf8"), /\nheader nav \[data-ck-home-tab\],\nheader nav a\[data-nav="home"\] \{ display: none !important; \}/);
   assert.match(navJs, /setHomeLinkVisible/);
-  assert.match(shell, /signedIn \? "" : `<a href="\/" data-nav="home"/);
+  assert.match(navJs, /const CK_HUB_TAB_VISIBLE = false/);
+  assert.match(navJs, /syncHubTabs/);
+  assert.doesNotMatch(shell, />HOME</);
+  assert.match(shell, /const CK_HUB_TAB_VISIBLE = false/);
   for (const page of [
     "site/landing.html",
     "site/challenge-center.html",
@@ -241,6 +276,7 @@ test("nav source hides Home for signed-in members and keeps guest Home links", (
     "site/bot.html",
     "site/profile.html",
     "site/settings.html",
+    "site/info.html",
   ]) {
     const html = readFileSync(join(ROOT, page), "utf8");
     assert.match(html, /data-ck-home-tab[^>]*>Home</, page);
@@ -249,7 +285,7 @@ test("nav source hides Home for signed-in members and keeps guest Home links", (
   assert.match(landing, /<footer[\s\S]*<a href="\/" class="hover:text-emerald-300 transition">Home<\/a>/);
 });
 
-test("logged-in members do not see the Home tab while guests still do", async () => {
+test("neither members nor guests see a Home tab", async () => {
   const s = await startServer();
   try {
     const created = await fetch(s.origin + "/api/auth/signup", {
@@ -262,19 +298,12 @@ test("logged-in members do not see the Home tab while guests still do", async ()
     const session = await fetch(s.origin + "/api/session", { headers: { cookie } });
     assert.equal(session.status, 200);
 
-    const guestPages = ["/", "/challenge-center", "/leaderboard", "/bot", "/dashboard"];
-    const memberPages = ["/", "/challenge-center", "/leaderboard", "/bot", "/dashboard", "/profile", "/settings"];
+    const guestSignup = await fetch(s.origin + "/signup");
+    assert.equal(guestSignup.status, 200);
+    assert.match(await guestSignup.text(), /data-testid="home-join-cta"/);
+    const memberPages = ["/", "/challenge-center", "/leaderboard", "/bot", "/dashboard", "/profile", "/settings", "/info"];
 
     await withChrome(async (cdp) => {
-      for (const path of guestPages) {
-        const page = await openPage(cdp, s.origin + path);
-        const desktop = await navState(cdp, page.sessionId, false);
-        assertGuestTabs(desktop, "guest desktop " + path);
-        await setViewport(cdp, page.sessionId, 390, 844, true);
-        const mobile = await navState(cdp, page.sessionId, false);
-        assertGuestTabs(mobile, "guest mobile " + path);
-        await cdp.send("Target.closeTarget", { targetId: page.targetId });
-      }
       for (const path of memberPages) {
         const page = await openPage(cdp, s.origin + path, cookie);
         const desktop = await navState(cdp, page.sessionId, true);
@@ -284,8 +313,148 @@ test("logged-in members do not see the Home tab while guests still do", async ()
         assertMemberTabs(mobile, "member mobile " + path);
         await cdp.send("Target.closeTarget", { targetId: page.targetId });
       }
+      for (const path of ["/challenge-center", "/leaderboard", "/props", "/signup"]) {
+        const page = await openPage(cdp, s.origin + path, "");
+        assertMemberTabs(await navState(cdp, page.sessionId, false), "guest desktop " + path);
+        await setViewport(cdp, page.sessionId, 390, 844, true);
+        assertMemberTabs(await navState(cdp, page.sessionId, false), "guest mobile " + path);
+        await cdp.send("Target.closeTarget", { targetId: page.targetId });
+      }
     });
   } finally {
     await s.stop();
   }
+});
+
+test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and restores Props art", async () => {
+ const s = await startServer();
+ try {
+  const created=await fetch(s.origin+"/api/auth/signup",{method:"POST",headers:{origin:s.origin,"content-type":"application/json"},body:JSON.stringify({email:"theme-nav@example.com",displayName:"Theme QA",password:"correct-horse"})});
+  assert.equal(created.status,201);
+  const cookie=s.cookieOf(created);
+  await withChrome(async cdp=>{
+   const {sessionId,targetId}=await openPage(cdp,s.origin+"/settings",cookie);
+   const evalJS=async expression=>{
+    const result=await cdp.send("Runtime.evaluate",{expression,returnByValue:true},sessionId);
+    if(result.exceptionDetails)throw new Error("Browser expression failed: "+expression+" "+JSON.stringify(result.exceptionDetails));
+    return result.result?.value;
+   };
+   const waitFor=async expression=>{
+    for(let i=0;i<100;i++){
+     // /settings redirects into the dashboard: an evaluate that lands mid-navigation is retried.
+     const result=await evalJS(expression).catch(error=>{if(/navigated or closed|context was destroyed|Cannot find context/i.test(error.message))return false;throw error;});
+     if(result)return result;await new Promise(r=>setTimeout(r,100));}
+    const state=await evalJS('(()=>({url:location.href,theme:document.documentElement.getAttribute("data-ck-ui-theme"),choices:[...document.querySelectorAll("[data-ck-ui-choice]")].map(b=>({theme:b.dataset.ckUiChoice,visible:!!b.getClientRects().length,pressed:b.getAttribute("aria-pressed")})),logos:[...document.querySelectorAll("header img[data-ck-ui-logo]")].map(i=>({src:i.getAttribute("src"),complete:i.complete,w:i.naturalWidth}))}))()');
+    assert.fail("Timed out: "+expression+" state="+JSON.stringify(state));
+   };
+   const chooseTheme=async theme=>{
+    const selector=JSON.stringify('[data-ck-ui-choice="'+theme+'"]');
+    const visible='Array.from(document.querySelectorAll('+selector+')).find(b=>b.getClientRects().length>0&&!b.closest("[hidden]"))';
+    await waitFor('!!('+visible+')');
+    assert.equal(await evalJS('(()=>{const b='+visible+';if(!b)return false;b.click();return true})()'),true);
+    await waitFor('document.documentElement.getAttribute("data-ck-ui-theme")==='+JSON.stringify(theme));
+   };
+   await waitFor('!!document.querySelector("[data-ck-ui-choice=red-black]")');
+   assert.match(await evalJS('location.hash'),/member=settings/);
+   const existing=await evalJS('["settings-my-coins","settings-ai-mode","settings-change-password","settings-tv-pairing"].every(x=>!!document.querySelector("[data-testid="+x+"]"))');
+   assert.equal(existing,true,"real settings cards retained");
+   const legacy=await evalJS('document.documentElement.getAttribute("data-theme")');
+   const themes=["red-black","black-white","green-black"];
+   for(const theme of themes){
+    await chooseTheme(theme);
+    assert.equal(await evalJS('document.documentElement.getAttribute("data-ck-ui-theme")'),theme);
+    assert.equal(await evalJS('localStorage.getItem("ck_ui_theme")'),theme);
+    const color=theme==="green-black"?"green":"red";
+    await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
+    assert.equal(await evalJS('document.documentElement.getAttribute("data-theme")'),legacy);
+   }
+   await chooseTheme("red-black");
+   await cdp.send("Page.reload",{},sessionId);
+   await waitFor('document.readyState==="complete"&&document.documentElement.getAttribute("data-ck-ui-theme")==="red-black"');
+   const shots=join(ROOT,"artifacts","foundations");mkdirSync(shots,{recursive:true});
+   const snap=async name=>{const {data}=await cdp.send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false},sessionId);writeFileSync(join(shots,name+".png"),Buffer.from(data,"base64"));};
+   for(const width of [1440,1024,901,900,390,320]){
+    await setViewport(cdp,sessionId,width,900,width<768);
+    await waitFor('!!document.querySelector("[data-ck-nav-toggle]")');
+    if(width===1440||width===390){ // screenshots for every theme on desktop and phone
+      for(const theme of ["green-black","black-white","red-black"]){
+        await chooseTheme(theme);
+        const color=theme==="green-black"?"green":"red";
+        await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
+        await snap("neon-settings-"+theme+"-"+width);
+      }
+    }
+    if(width>900){
+      for(const theme of ["green-black","black-white","red-black"]){
+        await chooseTheme(theme);
+        assert.equal(await evalJS('(()=>{const b=document.querySelector("[data-ck-nav-toggle]");return !b.getClientRects().length||getComputedStyle(b).visibility==="hidden"})()'),true,theme+": menu button stays hidden at "+width);
+      }
+      continue;
+    }
+    const toggle=await evalJS('(()=>{const b=document.querySelector("[data-ck-nav-toggle]"),r=b.getBoundingClientRect(),s=getComputedStyle(b);return {x:r.x+r.width/2,y:r.y+r.height/2,visible:s.visibility,pointer:s.pointerEvents,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest("[data-ck-nav-toggle]")===b}})()');
+    assert.equal(toggle.visible,"visible");assert.notEqual(toggle.pointer,"none");assert.equal(toggle.hit,true);
+    await cdp.send("Input.dispatchMouseEvent",{type:"mousePressed",x:toggle.x,y:toggle.y,button:"left",clickCount:1},sessionId);
+    await cdp.send("Input.dispatchMouseEvent",{type:"mouseReleased",x:toggle.x,y:toggle.y,button:"left",clickCount:1},sessionId);
+    await waitFor('!!document.querySelector("[data-ck-nav-drawer].is-open")');
+    await waitFor('(()=>{const i=document.querySelector(".ck-nav-drawer.is-open .ck-nav-rail-brand img");return !!i&&i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-red-2k.webp")})()');
+    const menu=await evalJS('(()=>{const d=document.querySelector("[data-ck-nav-drawer].is-open");return {inert:d.inert,w:d.getBoundingClientRect().width,visibility:getComputedStyle(d).visibility,pointer:getComputedStyle(d).pointerEvents,focused:d.contains(document.activeElement),links:[...d.querySelectorAll("a")].map(a=>a.getAttribute("href"))}})()');
+    assert.equal(menu.inert,false);assert.equal(menu.focused,true);assert.equal(menu.visibility,"visible");assert.notEqual(menu.pointer,"none");
+    assert.ok(menu.w<=Math.min(width-16,320)+1);assert.ok(menu.links.includes("/dashboard#/?member=court-kings&view=scorecard"));
+    const scrim=await evalJS('(()=>{const d=document.querySelector("[data-ck-rail-scrim]"),r=d.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight,x=vw-8,y=vh/2,rail=document.querySelector("[data-ck-nav-drawer].is-open").getBoundingClientRect();return {w:r.width,h:r.height,vw,vh,innerWidth,innerHeight,railRight:rail.right,x,y,hit:document.elementFromPoint(x,y)===d,modal:!!d.closest("dialog[open]"),stack:document.elementsFromPoint(x,y).slice(0,6).map(e=>({tag:e.tagName,id:e.id,classes:String(e.className),z:getComputedStyle(e).zIndex,pointer:getComputedStyle(e).pointerEvents}))}})()');
+    await snap("neon-menu-"+width);
+    assert.ok(scrim.w>=scrim.vw-1&&scrim.h>=scrim.vh-1,"scrim spans viewport: "+JSON.stringify(scrim));
+    assert.ok(scrim.x>scrim.railRight && scrim.x<scrim.vw,"scrim click must target content viewport outside the rail: "+JSON.stringify(scrim));
+    assert.equal(scrim.modal,true,"native modal top layer");
+    assert.equal(scrim.hit,true,"outside rail is clickable scrim at "+width+": "+JSON.stringify(scrim));
+    assert.ok(menu.links.includes("/settings")&&!menu.links.includes("/profile"),"Profile is a tab inside Settings, not a menu link");
+    assert.equal(await evalJS('document.querySelector(\'.ck-nav-drawer.is-open a[href="/settings"]\').dataset.gfx'),"nav-settings");
+    if(width===390){
+      await cdp.send("Input.dispatchMouseEvent",{type:"mousePressed",x:scrim.x,y:scrim.y,button:"left",clickCount:1},sessionId);
+      await cdp.send("Input.dispatchMouseEvent",{type:"mouseReleased",x:scrim.x,y:scrim.y,button:"left",clickCount:1},sessionId);
+    }else await evalJS('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))');
+    assert.equal(await evalJS('document.querySelector("[data-ck-nav-drawer]").inert'),true);
+    assert.equal(await evalJS('document.activeElement.hasAttribute("data-ck-nav-toggle")'),true);
+    assert.equal(await evalJS('document.querySelector("[data-ck-rail-scrim]").hidden'),true);
+   }
+   await setViewport(cdp,sessionId,1440,900,false);
+   await waitFor('!!document.querySelector("[data-main-nav=court-kings]")');
+   await evalJS('document.querySelector("[data-main-nav=court-kings]").click()');
+   await waitFor('!document.documentElement.hasAttribute("data-ck-settings-route")');
+   assert.equal(await evalJS('document.documentElement.getAttribute("data-ck-ui-theme")'),"red-black");
+   assert.equal(await evalJS('getComputedStyle(document.querySelector(".app-bg")).backgroundImage.includes("ck-bg-settings-court")'),false);
+   await waitFor('!!document.querySelector("[data-main-nav=settings]")');
+   await evalJS('document.querySelector("[data-main-nav=settings]").click()');
+   await waitFor('!!document.querySelector("section.bla-set[data-testid=settings-hub]")');
+   await waitFor('document.documentElement.hasAttribute("data-ck-settings-route")');
+   assert.equal(await evalJS('getComputedStyle(document.querySelector(".app-bg")).backgroundImage.includes("ck-bg-settings-court")'),true);
+   await cdp.send("Target.closeTarget",{targetId});
+   const challenge=await openPage(cdp,s.origin+"/challenge-center",cookie);
+   const cEval=async expression=>(await cdp.send("Runtime.evaluate",{expression,returnByValue:true},challenge.sessionId)).result?.value;
+   for(const width of [1440,390]){
+    await setViewport(cdp,challenge.sessionId,width,900,width<768);
+    const state=await cEval('(()=>{const b=document.body,c=document.getElementById("ladder-canvas"),start=document.getElementById("ladder-start");return {art:getComputedStyle(b).backgroundImage,pointer:getComputedStyle(b,"::before").pointerEvents,canvas:document.querySelectorAll("#ladder-canvas").length,canvasWidth:c?.getBoundingClientRect().width,startVisible:!!start&&start.getBoundingClientRect().width>0,top10:!!document.querySelector("[data-lb-preview-title]")}})()');
+    assert.match(state.art,width===390?/ck-bg-settings-court-mobile-2k\.webp/:/ck-bg-settings-court-desktop-2k\.webp/);
+    assert.equal(state.pointer,"none");assert.equal(state.canvas,1);assert.ok(state.canvasWidth>0);assert.equal(state.startVisible,true);assert.equal(state.top10,true);
+    const {data}=await cdp.send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false},challenge.sessionId);writeFileSync(join(shots,"neon-challenge-"+width+".png"),Buffer.from(data,"base64"));
+   }
+   // Guest theme/menu remains read-only after the #637 route release. Clear only this test profile.
+   await cdp.send("Network.clearBrowserCookies",{},challenge.sessionId);
+   await cdp.send("Target.closeTarget",{targetId:challenge.targetId});
+   const guest=await openPage(cdp,s.origin+"/props#/?member=court-kings","");
+   const gEval=async expression=>(await cdp.send("Runtime.evaluate",{expression,returnByValue:true},guest.sessionId)).result?.value;
+   for(const width of [900,390]){
+    await setViewport(cdp,guest.sessionId,width,844,width<768);
+    for(let i=0;i<100;i++){if(await gEval('!!document.querySelector("[data-ck-nav-toggle]")&&document.documentElement.classList.contains("ck-guest")'))break;await new Promise(r=>setTimeout(r,100));}
+    await gEval('document.querySelector("[data-ck-nav-toggle]").click()');
+    for(let i=0;i<100;i++){if(await gEval('!!document.querySelector("[data-ck-nav-drawer].is-open")&&!!document.querySelector("[data-ck-nav-drawer].is-open a[href^=\\\"/props#\\\"]")'))break;await new Promise(r=>setTimeout(r,100));}
+    const links=await gEval('Array.from(document.querySelectorAll("[data-ck-nav-drawer].is-open a")).map(a=>a.getAttribute("href"))');
+    assert.ok(links.includes("/props#/?member=court-kings"),"guest Props stays on public route");
+    assert.ok(links.includes("/props#/?member=court-kings&view=scorecard"),"guest scorecard stays public route");
+    assert.ok(!links.includes("/settings")&&!links.includes("/profile"),"no guest member utility links");
+    await gEval('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))');
+   }
+   await cdp.send("Target.closeTarget",{targetId:guest.targetId});
+
+  });
+ } finally {await s.stop();}
 });

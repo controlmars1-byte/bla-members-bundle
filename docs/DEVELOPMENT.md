@@ -1,12 +1,274 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 19 Dec 2026 (Player Scout Card popup on landing and leaderboard). Keep this file current: update it in the same PR as your change.
+Last updated: 26 Dec 2026 (Settings: Add to bankroll, Saved Setup, and AI Mode). Keep this file current: update it in the same PR as your change.
 
-## Player Scout Card popup — 19 Dec 2026
+## Settings: Add to bankroll, Saved Setup, and AI Mode — 26 Dec 2026
 
-- Landing **Sample leaderboard — Top 5** rows are clickable. Each illustrative player (`DunkMaster_99`, `CurryCooks`, `BallerPro_23`, `CourtGeneral`, `HoopsKing_06`) opens a **Player Scout Card** with rank, ladder tier, win rate, W–L, ROI, net profit, last 5 HIT/MISS picks, favorite markets, betting style, risk tag, and a scout take. Sample cards show a **Sample Profile** pill. Follow on the landing page is a preview only and points guests to Sign In / the live Leaderboard.
-- `/leaderboard` progress and ladder rows open the same modal from `GET /api/public/follow-card`. Limited member history stays blank or marked limited — live cards do not invent ROI, markets, or last-5 results. Signed-in Follow uses the existing `/api/ladder/follow` API.
-- Shared UI lives in `site/gemini/player-scout-card.js` and `site/gemini/player-scout-card.css`. Close with the X button, backdrop click, or Escape.
+- Settings > My Coins no longer shows the **Add to bankroll** box, its copy, the **How many Coins?** field, or the add button.
+- The starting-Coins line under **You started with** uses the existing **CK Matchup Plain** graffiti font in glowing green. The wording is unchanged.
+- The **Saved Setup — AI prompt and Play Coins** card is gone from Settings. The post-sign-in setup overlay and `POST /api/account/welcome-setup` stay in place. Saved username, prompt, Coins, and bankroll % still appear on Profile and the AI hub.
+- Settings **AI Mode** is one ON/OFF button. The heading is **AI Autopilot**. Turning it on saves `tiffany-picks` in the member notification prefs. Each new Tiffany_ai pick then lands in the notification bell with the pick title, summary, and a link so an AI can check the ping and prepare the Play Coins bet slip. Off stops those pings. The note still says Play Coins only and that Court Kingz never places a real bet.
+- Balance, In play, You started with, Change Password, and the rest of Settings stay in place.
+- Profile still has its Add Coin card. `POST /api/account/coin-add` and admin `POST /api/blt/admin/adjust` stay on the server.
+- Play Coins stay play-only. Rank table, results, receipt ledger, member records, and the Pro layout are unchanged.
+
+Last updated: 26 Dec 2026 (Challenge Center combined ladder and Top 10 preview). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center combined ladder and Top 10 preview — 26 Dec 2026
+
+- `/challenge-center` puts the active ladder summary and the compact leaderboard in **one box** directly under the 3D court.
+- The **Swap this ladder to** dropdown is gone from that summary. Members swap from the leaderboard row **Swap** buttons.
+- The compact preview shows the **first 10** Ladder Challenge and Professional Bettors rows. The heading reads `Top 10 preview`. **View Full Leaderboard** stays.
+- **Settled progress**, **Pending**, **Active Climbers · Levels 7–10**, and **Top 10 All-Time Finishers** stay in place. Landing `/` and `/bot` keep their compact **Top 5** previews. `/leaderboard` stays the full page.
+- The Day 7 reference detail card is a collapsed **More info** dropdown. All published legs, scores, links, and disclaimers stay inside it.
+- Compact preview row controls (**Copying**, **Swap**, and the bell) use the graffiti text font and stay in visible boxes on a 390px phone. The bell icon is gold on its own bordered pill.
+- The preview tabs use graffiti text: **Ladder Challenge** glows green and **Professional Bettors** glows blue, with a clear active highlight.
+- Play Coins stay play-only. AI Tiffany's official Rocket Ladder, completed legs, past results, receipt ledger, member records, the locked rank table, and the Pro layout stay unchanged.
+
+Last updated: 25 Dec 2026 (Email-only /join with inbox verification). Keep this file current: update it in the same PR as your change.
+
+## Email-only free sign-up on /join — 25 Dec 2026
+
+- `/join` asks for an email only. There is no password field. After the math + honeypot bot check, the site emails a one-time 6-digit code and a magic link. The free account is created only after that inbox check.
+- Delivery reuses the existing auth mail transport: Cloudflare Email Sending (`CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_EMAIL_API_TOKEN`), then `CLOUDFLARE_EMAIL_WEBHOOK_URL`, then Resend (`RESEND_API_KEY`, optional `RESEND_API_URL`). From address stays `PASSWORD_RESET_FROM_EMAIL` (default `COURT KINGZ <noreply@court-kingz.com>`). If no transport is configured, `/join` does not create the account.
+- One free month per email, the bot check, **Stay signed in**, and Play Coins-only copy stay in place. Existing password sign-in and Whop sign-in are unchanged. Members who joined with email only can request another code on `/join`.
+- `/join` keeps the **Forgot password?** link and the already-registered recovery block from the password-reset flow, so an existing password account can reset or sign in.
+- Each math-check ticket now includes a nonce, so two people who get the same sum in the same second cannot cancel each other's correct answer.
+
+Last updated: 25 Dec 2026 (transparent post-sign-in setup overlay). Keep this file current: update it in the same PR as your change.
+
+## Transparent post-sign-in setup overlay — 25 Dec 2026
+
+- After a member signs in, Props shows one frosted-glass setup overlay until the account save is complete. It asks for username, a personal AI prompt, starting Play Coins bankroll, and a 1–5% bankroll allocation.
+- The overlay saves through `POST /api/account/welcome-setup` and `PUT /api/account/stake-cap`. Saved values appear on Profile, Settings, and the AI hub. Play Coins only, no cash value.
+- The older first-run profile-setup modal stays in the repo for locked identity fields, and it does not open while welcome setup is still pending, so members do not get two stacked modals.
+- Rank table, past results, receipt ledger, and Pro layout stay unchanged.
+
+Last updated: 25 Dec 2026 (Red and black COURT KINGZ landing page). Keep this file current: update it in the same PR as your change.
+
+## Red and black COURT KINGZ landing page — 25 Dec 2026
+
+- Guests now get the red and black COURT KINGZ landing page at `/`, `/home`, and `/landing`. Signed-in members still go to `/dashboard`.
+- The previous short home page moved to `/signup`. That page now carries the live plans: **Start free, no card** → `/join`, Monthly and Lifetime **Pay on Whop** checkout links.
+- Main landing CTAs go to `/signup`. The free CTA goes to `/join`. **Sign in** stays `/sign-in`.
+- Landing art is the finished Gemini red-and-black `.webp` set under `site/assets/landing-redblack/`. CTA labels, box titles, and the live Top 20 are real HTML over the empty backplate and hero plates.
+- Play Coins stay play-only. Rank table, results, receipt ledger, member records, Pro layout, and `/sign-in` are unchanged.
+
+Last updated: 25 Dec 2026 (Bankroll % on Profile, Settings redo, Info page). Keep this file current: update it in the same PR as your change.
+
+## Bankroll %, Settings redo, and Info page — 25 Dec 2026
+
+- The play-Coin **bankroll %** (1–5% unit size) now lives on `/profile`. It still loads and saves through `GET`/`PUT /api/account/stake-cap`. Settings no longer shows Max Stake % of Port.
+- `/settings` is a shorter account page: My Coins, password, TV pairing, and links to Profile and Info. The duplicate DP editor and the Info dump are gone from Settings.
+- `/info` is the member Info page. It keeps the Ladder Challenge, Props & Signals, and Signal Results tabs, including `#signal-results-info`. Old `/settings#signal-results-info` links redirect to `/info`. Top Prop Results now opens Info for grading details.
+- Play Coins stay play-only. Rank table, results, receipt ledger, member records, and the Pro layout are unchanged.
+
+Last updated: 20 Dec 2026 (TV Mode phone remote 3D UI and live Arena/Pro/Glass sync). Keep this file current: update it in the same PR as your change.
+
+## TV Mode phone remote 3D UI — 20 Dec 2026
+
+- `/tv-connect` is a Court Kingz 3D phone remote. The top **Watch** box opens Prime Video, Kayo Sports, and NBA League Pass on the phone and still sends the matching stream command to the paired TV.
+- Unpaired pairing is a compact code field and **Connect** button. Descriptive helper paragraphs are removed from the phone remote.
+- Remote keys are centered, raised 3D controls with press-down feedback. Arena, Pro, and Glass restyle the remote chassis.
+- TV Mode publishes `style` / view / size through `POST /api/tv-pairing/tv-sync` when those values change on the TV. The phone applies the matching 3D theme from `phone-state` polling and the `/api/tv-pairing/phone-socket` push, including the first paired load.
+- Pairing, phone-only Disconnect, Views 1–6, size, Refresh, Fullscreen, Exit TV Mode, sleep timer, HIT Sound, and Quick-slip stay in place. The View 2 Ladder Split watch box from main and AI Tiffany Days 1–4 HIT legs stay unchanged.
+
+Last updated: 20 Dec 2026 (TV Mode View 2 Ladder Split watch box). Keep this file current: update it in the same PR as your change.
+
+## TV Mode View 2 Ladder Split watch box — 20 Dec 2026
+
+- View 2 (`/live?tv=1&layout=2`) keeps the side-by-side Ladder Split: live game / watch pane on the left, Rocket Ladder Challenge on the right.
+- The left **No bets tracked / Top players** fallback is removed in View 2 only. That space now mounts the same `blaTvBox` watch screen used by View 1 and Multi: NBA League Pass, NBA Tap to Watch, Prime Video, and Kayo Sports open in a companion window; YouTube links can play in the box.
+- View 2 CSS keeps the split inside the 16:9 TV frame at 1920×1080 and 1280×720, with the watch box filling the left pane and the ladder panel scrolling internally instead of clipping.
+- Views 1 and 3–6, Days 1–4 HIT Rocket Ladder legs, pairing, and the phone remote stay unchanged.
+
+Last updated: 20 Dec 2026 (Challenge Center compact leaderboards show Top 15). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center Top 15 preview — 20 Dec 2026
+
+- `/challenge-center` compact Rocket Ladder and Professional Bettors leaderboard previews show **Top 15** rows. The heading reads `Top 15 preview`.
+- Landing `/` and `/bot` keep their compact **Top 5** previews. `/leaderboard` stays the full scrollable page.
+- AI Tiffany Days 1–4 HIT legs, the signed-in Challenge Center coin balance from the account bankroll, Whop sign-in, TV Mode pairing, and nav stay unchanged.
+
+Last updated: 20 Dec 2026 (TV Mode phone remote, View 2 Ladder Split, auto-confirm pairing). Keep this file current: update it in the same PR as your change.
+
+## TV Mode Pair a phone and Phone Remote — 20 Dec 2026
+
+- Signed-in members open TV Mode at `/live?tv=1`. Signed-out visitors still get `302` to `/sign-in`. There is no signed-out `/test-login` page.
+- **Pair a phone** sits in the existing TV Mode prop-list section. It shows an eight-digit code and QR for `/tv-connect`. The phone page is a public shell; pairing APIs still require the same paid member session.
+- After the signed-in phone submits the TV code, the server auto-confirms the same-member pairing. The TV does not show a **Confirm phone** second press.
+- Once paired, the entire TV pairing box hides. Disconnect happens only from `/tv-connect`. After a phone disconnect, the TV pairing box returns. The paired cookie and room stay in place across reloads until that disconnect.
+- TV Mode views are numbered **1 Slip, 2 Ladder, 3 Grid, 4 Focus, 5 Split, 6 Multi**. View 2 is the Ladder Split: live game box beside the Rocket Ladder Challenge panel.
+- After pairing, `/tv-connect` shows a Phone Remote for views 1–6, Small/Medium/Large, Refresh, Fullscreen, Exit TV Mode, NBA League Pass / Prime Video (companion window, box scores stay on the TV), Arena/Pro/Glass, sleep timer, HIT sound, and Quick-slip. Official streams are not embedded in cross-origin iframes. Remote fullscreen is best-effort and falls back to a TV fill layout when the browser blocks `requestFullscreen()`.
+- Pairing is enabled when `CK_TV_PAIRING` is unset or any value other than `0`. Set `CK_TV_PAIRING=0` to hide Pair a phone and return `404` for `/tv-connect`. Existing `SITE_ORIGIN` stays the advertised QR origin.
+- Runtime packages `qrcode` and `ws` are vendored under `node_modules` because the Render build command is `echo prebuilt` and does not run `npm install`.
+- Whop sign-in, Days 1–4 HIT Rocket Ladder legs, Challenge Center, Leaderboard, and Settings stay unchanged.
+
+Last updated: 20 Dec 2026 (Challenge Center total coins follow the signed-in account bankroll). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center total coins — 20 Dec 2026
+
+- The Rocket Ladder / Challenge Center header total-coins pill reads the signed-in member’s current account bankroll from `GET /api/ladder/personal` (`bankroll`). A new member who starts with the default 500 coins sees `500.00` coins.
+- The previous hardcoded `7,220.00` / `balance = 7220` display is gone. Signed-out visitors do not see that figure as their balance; the pill stays hidden and the readout falls back to `Sign in`.
+- Live refresh reloads the same bankroll, so a later settings or settled-bet change updates the pill. Personal ladder stakes of 50 / 100 / 150 stay separate from this account total.
+- AI Tiffany Days 1–4 HIT legs, Whop sign-in, TV Mode pairing, nav, and leaderboards stay unchanged.
+
+Last updated: 20 Dec 2026 (Tiffany AI bet alerts: JSON endpoint, nav bell, Grok Bot 2-hour prompt). Keep this file current: update it in the same PR as your change.
+
+## Tiffany AI bet alerts — 20 Dec 2026
+
+- `GET /api/tiffany-ai/alerts` returns cache-busted JSON (`Cache-Control: no-store`) from live AI Tiffany data: `alertId`, `updatedAt`, `ladderChallenge`, `unitValuePro`, `activeCount`, and `message`.
+- `alertId` is a deterministic SHA-256 key of the current active Ladder Challenge bet plus Unit Value Professional bet, so a polling bot can tell when a new leg is posted. `updatedAt` stays stable until that `alertId` changes.
+- The current published Ladder Challenge wait is Day 5 Dyson Daniels 8+ Rebounds at 1.56. Unit Value Professional stays `null` until Tiffany publishes that card. Missing fields stay `null`; picks, odds, units, and bookmakers are never invented.
+- A compact alert bell sits in the shared top nav. It lights a badge when `alertId` is newer than the last-seen id in `localStorage`. The panel shows the active Ladder Challenge and Unit Value Professional bets, Mark as read / Dismiss, and a collapsible **Auto-Check with Grok Bot (Every 2 Hours)** card with a one-click Copy prompt for `https://court-kingz.com/api/tiffany-ai/alerts`.
+- `/bot` also shows a dismissible banner for the same unread alert. Existing Bot, Hub, sticky nav, Whop sign-in, Days 1–4 HIT Rocket Ladder legs, and mobile overflow fixes stay in place.
+
+Last updated: 20 Dec 2026 (Hide extra Whop sign-in buttons; shift 90% hit rate). Keep this file current: update it in the same PR as your change.
+
+## Sign-in card: extra Whop buttons hidden — 20 Dec 2026
+
+- `/sign-in`, `/signup`, and `/login` keep **Sign in with Whop** as the only visible sign-in button.
+- **Sign in with Google**, **Sign in with Apple**, **Sign in with Email**, and the helper line **All sign-in options authenticate securely through Whop** stay in the markup and are hidden by `SHOW_EXTRA_WHOP_SIGNIN_BUTTONS = false` in `site/foundations/accounts.js`. Set that flag to `true` to restore them.
+- The paid-membership card still lists `Access to Tiffany_AI picks` with the small `90% hit rate` label, `Unlock NBA player NFT cards`, and `Turn virtual coins into real coin`. The `90% hit rate` label sits above `picks` and is shifted right so about half of the label hangs past the end of `picks`, without clipping or horizontal page overflow on desktop or `390×844`.
+- **Apple Pay**, **Google Pay**, and **Card** payment badges stay on the membership card. Days 1–4 HIT Rocket Ladder legs, the hidden Hub tab, sticky top menu, Bot tab cleanup, and site-wide mobile layout stay unchanged.
+
+Last updated: 20 Dec 2026 (Mobile layout: phone overflow, sticky header, and stacked cards). Keep this file current: update it in the same PR as your change.
+
+## Mobile layout cleanup — 20 Dec 2026
+
+- Phone viewports (`375×812` and `390×844`) keep `document.documentElement.scrollWidth` within the screen width on Home, Bot, Leaderboard, and Challenge Center.
+- `/bot` Top 5 tables no longer force a 640px minimum width on phones, so AI Tiffany’s Day 5 pending card and Days 1–4 HIT Rocket Ladder legs wrap inside the viewport instead of stretching the page.
+- `/leaderboard` and compact Top 5 tables stack each row on phones so Rank, Member, Ladder/Units, Strike, and Coins stay readable without clipping columns. Desktop table minimum widths stay in place from 761px / 721px up.
+- The sticky top menu stays one row: 44px hamburger and Sign In tap targets, and a solid mobile drawer so page copy does not show through. `/sign-in` card content and buttons are unchanged.
+
+Last updated: 20 Dec 2026 (Bot tab cleanup: AI Tiffany and Resulted Bets only). Keep this file current: update it in the same PR as your change.
+
+## Bot tab cleanup — 20 Dec 2026
+
+- `/bot` now keeps only the **AI Tiffany** and **Resulted Bets** inner views. The **Your Bot** block (heading, panel, sub-tab, cards, and Save Bot Paths CTA) and the in-page **Leaderboard** sub-tab are removed.
+- The default Bot view lands on **AI Tiffany**. Old `#your-bot` and `#leaderboard` hashes fall back to AI Tiffany instead of leaving a blank panel.
+- AI Tiffany still shows the completed Days 1–4 HIT Rocket Ladder legs, Day 5 pending pick, NFT cards, Rocket Ladder board, and two-leg parlay. Resulted Bets still shows AI Tiffany Rocket Ladder Results.
+- The top-nav **Leaderboard** link and the separate `/leaderboard` page stay in place. Hub nav is unchanged in this change.
+
+Last updated: 20 Dec 2026 (Whop-only Sign In for returning members). Keep this file current: update it in the same PR as your change.
+
+## Whop-only Sign In — 20 Dec 2026
+
+- `/sign-in`, `/signup`, and `/login` are Whop-only. The local email/username + password form, Sign In / Create Account tabs, Forgot password flow, and salted-hash password note are removed from the sign-in card.
+- The only sign-in method is the prominent **Sign in with Whop** button. It starts Whop OAuth at `/auth/whop`, returns through `/auth/callback`, verifies the Whop account and paid/trialing Court Kingz membership, then issues the 90-day persistent session cookie and opens `/dashboard`.
+- Members who already have a valid `bl_session` cookie and open `/sign-in`, `/signup`, or `/login` are sent straight to `/dashboard`.
+- The **Paid membership — Join COURT KINGZ membership** card stays under the Whop button. On `/sign-in`, the 24-Hour Free Trial (No Card Required) plan box is hidden.
+- Whop sign-in sets `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=7776000`, and `Secure` on HTTPS / `court-kingz.com`.
+- Render needs `WHOP_CLIENT_ID` for Sign in with Whop. Optional: `WHOP_CLIENT_SECRET`, `WHOP_REDIRECT_URI` (default `{SITE_ORIGIN}/auth/callback`), and `WHOP_BRIDGE_URL`.
+
+Last updated: 20 Dec 2026 (Sticky top menu bar on scroll). Keep this file current: update it in the same PR as your change.
+
+## Sticky top menu — 20 Dec 2026
+
+- The shared Court Kingz top menu stays pinned with `position: sticky; top: 0` on landing, sign-in, Challenge Center, Leaderboard, Bot, Hub, Profile, Settings, and the Props dashboard, on desktop and mobile.
+- The bar uses `z-index: 520` so it sits above page cards and tables and below membership, profile-setup, and other modal overlays. A frosted dark backdrop (`rgba(7, 14, 11, 0.88)` with blur) keeps scrolled content from showing through the links.
+- Page overflow that previously trapped sticky positioning now stays on the viewport: `html` clips horizontal spill and `body` no longer uses `overflow-x: hidden`. Landing and `/leaderboard` no longer force the top menu to `position: relative`.
+- Nav items, sign-in, membership, Props data, and AI Tiffany’s completed Days 1–4 HIT Rocket Ladder legs stay unchanged. The Hub tab remains hidden until the Hub view is fixed.
+
+Last updated: 20 Dec 2026 (Hub tab hidden until the Hub view is fixed). Keep this file current: update it in the same PR as your change.
+
+## Hub tab hidden — 20 Dec 2026
+
+- The **Hub** tab is hidden from the member desktop side nav, the member mobile tab bar, and the public desktop/mobile **The Hub** links, including the landing footer.
+- Restore flags stay in place: `BLA_HUB_TAB_VISIBLE` in the member bundle, and `CK_HUB_TAB_VISIBLE` in `site/gemini/ck-nav.js` and `site/public-shell.js`. Flip those to `true` to show the tab again.
+- The Hub view, `/hub` route, forums APIs, and remaining tabs stay in place. Direct `/hub` links still open the Hub. Signed-in `/dashboard` still defaults to Court Kings / Props.
+- Court Kings, Challenge Center, Leaders, Settings, auth, pricing, and AI Tiffany’s completed Days 1–4 Rocket Ladder legs are unchanged.
+
+Last updated: 20 Dec 2026 (Compact first-time profile setup modal and locked identity fields). Keep this file current: update it in the same PR as your change.
+
+## Compact profile setup and locked identity — 20 Dec 2026
+
+- Newly signed-in members who have not finished profile setup see a compact dark-glass **Set up your profile** modal over `/dashboard`. The card stays about 360–380px wide, with a short Display Name field, the permanent-name helper, a circular DP preview beside a compact **Upload photo** pill, and a tight emoji grid.
+- **Save & Continue** writes the display name and DP, then dismisses the modal onto the Props page.
+- After setup, **Display Name** is locked in Settings and `/profile`, and `PUT /api/account/profile` keeps the saved name even if a later request tries to rename it. Avatar photo/emoji updates still succeed.
+- **Email** and **Username** stay read-only in Settings and `/profile` with the note `Synced from Whop — manage in Whop`. The profile-update API rejects email or username changes.
+- Admin accounts can still rename when they need admin controls. Landing, sign-in, Props data, Rocket Ladder, pricing, reviews, and leaderboard stay unchanged.
+
+Last updated: 20 Dec 2026 (Strict sign-in gate on the Props dashboard). Keep this file current: update it in the same PR as your change.
+
+## Strict Props auth gate — 20 Dec 2026
+
+- `GET /dashboard`, `/dashboard/*`, `/index.html`, `/app`, and `/props` now require a valid member or admin session. Logged-out visits return `302` to `/sign-in` and never serve the Prop Stats HTML.
+- Member sessions are re-checked against Whop membership status. Cancelled or expired memberships cannot stay on `/dashboard`; they are sent to `/sign-in?reason=membership` with a clear renew message. Approved admin accounts still enter without a Whop membership.
+- `/sign-in` and `/signup` stay public. Logged-out visitors see the Sign In / Create Account form at the top of the page, including username or email, password, and the Whop email field. These routes never auto-redirect a signed-out visitor to `/dashboard`.
+- Clicking **Sign In** on `/` opens `/sign-in`. Clicking **Props** (`/dashboard#/?member=court-kings`) while signed out also lands on `/sign-in`.
+- Whop checkout can still return to `/sign-in?receipt_id=...`. The Create Account form stays on screen so the buyer can enter the Whop email, pick a username and password, then sign in and open `/dashboard`.
+- Public CSS, JS, images, Challenge Center, Leaderboard, Bot, and Hub stay reachable without a session. The 3-tier Whop pricing row and AI Tiffany Days 1–4 Rocket Ladder legs stay in place.
+
+Last updated: 20 Dec 2026 (Rocket Ladder completion badges, compact reviews, crowned 3D basketball, and a compact centered Props search bar). Keep this file current: update it in the same PR as your change.
+
+## Rocket Ladder completion badges, combined ranking, and compact reviews — 20 Dec 2026
+
+- Rocket Ladder preview rows that have finished Level 10 show a gold `xN` badge next to `Level 10 — Legend`, counting full 10-level completions. Demo Legends use `x5`, `x4`, `x3`, `x2`, and `x1`.
+- Rocket Ladder rank uses a combined standing of ladder level, Level 10 repeat completions, and COURT KINGZ Coins. The landing Top 5 board and `/leaderboard` both show a one-line note that rankings combine Ladder Completions + COURT KINGZ Coins. Demo / Preview Leaderboard Entries labeling stays in place.
+- The landing reviews carousel is a compact swipe row of dark-glass cards with initials, `@username`, gold star ratings, and short quotes. Bulky Member Notes / Short Reviews / Preview Layout / Member Feedback Template headers are gone, and the reviews section has no sample caption.
+- Landing and `/leaderboard` top nav bars use `position: relative` so they stay at the top of the page and scroll away with the document.
+- The landing 3D hero keeps the basketball and adds a glowing gold crown sitting on top of it.
+- The landing hero KPI row keeps **Start with / 100 coins**. The former Progression card is now **Level 10 Target / 10,000 Coins**, and the last card is **Use Bot / Turn 10,000 Coins into Dollars**.
+- The Court Kings Props search/filter toolbar puts **Filters** on the left and centers the **Search players or teams** field at half its previous width.
+
+Last updated: 20 Dec 2026 (Three live Whop trial tiers: 24-hour free trial, Monthly 3-day trial, Yearly Season Pass 7-day trial). Keep this file current: update it in the same PR as your change.
+
+## Three live Whop trial tiers — 20 Dec 2026
+
+- Landing, `/sign-in`, `/signup`, paid-feature lock prompts, and `GET /api/membership` now show all 3 clean live Whop tiers on product `prod_ixtITiNH8FzLG`.
+- The membership section keeps one compact side-by-side row of those 3 plan cards. Each card is a flex column and every CTA uses `margin-top: auto` with the same button height so the three checkout buttons share one baseline. The sign-in panel no longer repeats stacked Monthly and Yearly plan cards.
+- **24-Hour Free Trial (No Card Required)** — Free, 24 hours, no card required — limited to **1 day of AI's prop alert**. Checkout: `/membership/checkout/trial-24h` → `https://whop.com/checkout/plan_D5sWx7m44aqTI`.
+- **Monthly (3-Day Free Trial)** — A$9.99/mo, card required, A$0.00 due today — **3 days worth of AI Watching bets** (**Limited-time offer — first 100 clients only**). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled. Checkout: `/membership/checkout/monthly` → `https://whop.com/checkout/plan_eqnD51i2LEK8T`.
+- **Yearly Season Pass (7-Day Free Trial)** — A$99/yr, card required, A$0.00 due today — **7 days worth of AI Watching bets**. After 7 days, trial expires and card is charged A$99/yr unless cancelled. Checkout: `/membership/checkout/season` → `https://whop.com/checkout/plan_gb2hOfVGp2CgH`.
+- Checkout URLs and displayed prices stay in one server config in `server.mjs`: `WHOP_TRIAL_CHECKOUT_URL`, `WHOP_MONTHLY_CHECKOUT_URL`, `WHOP_SEASON_CHECKOUT_URL`, `WHOP_PRODUCT_ID`, `WHOP_TRIAL_PRICE`, `WHOP_MONTHLY_PRICE`, and `WHOP_SEASON_PRICE`.
+- Whop membership verification accepts active memberships from `plan_D5sWx7m44aqTI`, `plan_eqnD51i2LEK8T`, and `plan_gb2hOfVGp2CgH`, plus existing `plan_HZ4SCbTGa16Ci` if a test member already holds it.
+- Everything else on `main` stays in place: AI Tiffany’s completed Days 1–4 HIT Rocket Ladder legs, dual AI Control Mode vs Professional Mode, staking modes, 14-card preview reviews carousel, Top 5 and `/leaderboard`, AI Bet Prep, `18+ Gamble Responsibly`, and Whop-gated signup/login.
+
+Last updated: 20 Dec 2026 (Landing refresh prep: pitch, staking, membership, reviews, compact Top 5, full /leaderboard). Keep this file current: update it in the same PR as your change.
+
+## Landing refresh prep and full leaderboard — 20 Dec 2026
+
+- Public landing keeps the hero, Rocket Ladder preview, features, CTA, nav, and footer, and now also shows AI Tiffany’s published completed Rocket Ladder legs (Days 1–4 HIT) without changing official ladder data.
+- Landing and sign-in open with a side-by-side **AI Control Mode** vs **Professional Mode** split: AI filters trap/low-minute players and preps two-leg alt-line slips, while Professional Mode keeps manual singles, lines, players, and research.
+- The main-branch **AI Bet Prep** section stays on the landing page, with the Grok/ChatGPT/Claude prompt, 3-step setup, and Copy Prompt button.
+- New landing sections: anti-impulse pitch, Light/Medium/Aggressive staking modes with a High Risk Warning on Aggressive, registration plus the 24-Hour Free Trial, Monthly A$9.99, and Yearly A$99 Whop checkout, and a compact horizontal reviews carousel.
+- Landing, Bot, and Challenge Center show compact Top 5 Rocket Ladder and Professional Bettors boards with `View Full Leaderboard →`. `/leaderboard` is the full scrollable page with both tabs and 32 demo/preview rows each. Rocket Ladder ranks by combined Ladder Completions + COURT KINGZ Coins. Footer includes `18+ Gamble Responsibly`.
+- This is a prep layout for Tiffany’s review. Demo leaderboard rows stay labeled until live members take over.
+
+Last updated: 20 Dec 2026 (Landing-page sign-in and register, control modes, Monthly 3-day trial and Yearly Season Pass). Keep this file current: update it in the same PR as your change.
+
+## Paid membership on landing and sign-in — 20 Dec 2026
+
+- The public landing page (`/`, `/home`, `/landing`) now has a **Paid membership** section with the Sign In and Register form on the same page. `/sign-in` and `/signup` serve that same landing page so visitors can read the product overview, pay on Whop, and sign in or register without leaving the page. Existing landing sections, tabs, routes, and native Court Kingz login stay in place.
+- The membership / sign-in info block also shows **Choose Your Control Mode**: **AI Control** (COURT KINGZ AI filters trap players, picks disciplined two-leg alt-lines, and preps slips) and **Professional Mode (Your Own Control)** (build your own singles, pick your own lines, and research your own stats). The overview also lists Light, Medium, and Aggressive staking modes.
+- Both paid membership blocks list the same three benefits: **AI's picks**, **Access to the ladder challenge**, and **Coins**. Virtual coins still have no cash value.
+- Both pages offer the three live Whop plans on product `prod_ixtITiNH8FzLG`: **24-Hour Free Trial (No Card Required)** — Free, 24 hours, no card required — limited to 1 day of AI's prop alert; **Monthly (3-Day Free Trial)** — A$9.99/mo, card required, A$0.00 due today — 3 days worth of AI Watching bets (Limited-time offer — first 100 clients only); and **Yearly Season Pass (7-Day Free Trial)** — A$99/yr, card required, A$0.00 due today — 7 days worth of AI Watching bets.
+- 24-Hour Free Trial CTAs go to `/membership/checkout/trial-24h`, Monthly CTAs go to `/membership/checkout/monthly`, and Yearly Season Pass CTAs go to `/membership/checkout/season`. Those routes redirect to the Whop checkout URLs. The URLs and displayed prices live in one server config in `server.mjs`: `WHOP_TRIAL_CHECKOUT_URL` (default `https://whop.com/checkout/plan_D5sWx7m44aqTI`), `WHOP_MONTHLY_CHECKOUT_URL` (default `https://whop.com/checkout/plan_eqnD51i2LEK8T`), `WHOP_SEASON_CHECKOUT_URL` (default `https://whop.com/checkout/plan_gb2hOfVGp2CgH`), `WHOP_PRODUCT_ID` (default `prod_ixtITiNH8FzLG`), `WHOP_TRIAL_PRICE` (default `Free`), `WHOP_MONTHLY_PRICE` (default `A$9.99 / month`), and `WHOP_SEASON_PRICE` (default `A$99/year`). `GET /api/membership` returns that offer.
+- The landing page keeps the `#ai-bet-prep` section from `main` and the paid membership section together.
+- Whop login stays removed. Checkout is a payment link only; Court Kingz accounts still use `/api/auth/signup` and `/api/auth/login`.
+- Login and signup are Whop-gated. A visitor must first join 24-Hour Free Trial `plan_D5sWx7m44aqTI`, Monthly `plan_eqnD51i2LEK8T`, or Yearly Season Pass `plan_gb2hOfVGp2CgH` on product `prod_ixtITiNH8FzLG`, then sign in with the same email. Existing `plan_HZ4SCbTGa16Ci` memberships still verify if a test member already holds that plan. Unpaid accounts are blocked and pointed back to the paid membership CTAs. Approved admin/owner accounts in `ADMIN_EMAILS` still sign in.
+- Public visitors can still view the ladder board. The prop page at `/dashboard` now requires sign-in. Coins, bets, Add to Slip, betting, and research stay locked, and a lock prompt sends non-members to the Whop 24-Hour Free Trial, Monthly, or Yearly Season Pass checkout.
+- Render needs `WHOP_API_KEY` (membership lookup) and `WHOP_WEBHOOK_SECRET` (signed webhook at `POST /api/whop/webhook` for `membership.activated`, `membership.updated`, and `payment.succeeded`). Optional: `WHOP_ACCOUNT_ID` (default `biz_Nyls2heYiHLR5A`), `WHOP_PRODUCT_ID`. Local tests mark paid example emails with `WHOP_TEST_PAID_EMAILS`.
+
+## Court Kings empty gap above My Progress — 19 Dec 2026
+
+- Signed-in Court Kings / Props no longer leaves a tall empty band of page background between the **COURT KINGZ** header and the **MY PROGRESS** card.
+- The unused space came from `#ck-props-picks` being prepended to `document.body` before `.mb-main` existed. That card sat behind the fixed `.app-bg` (`z-index: 0`) while `#root` (`z-index: 1`) painted above it, so the card still consumed about 180px of flow height with only the background visible.
+- `site/gemini/props-picks.js` no longer falls back to `document.body`, and `site/public-shell.css` keeps any leftover body-level picks card out of the layout. Stake modal, slip unit tallies, My Progress, and the props board are unchanged.
+
+## Props type, HD headshots, and cartoon player DPs — 19 Dec 2026
+
+- Props player names, matchup/prop lines, and middle-bar stats sit at about 1.15×–1.20× the original pre-#302 type (desktop names 1.15rem, secondary copy 0.92rem, stat values 1.22rem, sub-labels 0.82rem) so rows fit comfortably beside the kept 2× NBA headshots. Mobile type scales to 1.05rem / 0.86rem / 1.10rem / 0.78rem at 760px and 0.98rem / 0.82rem / 1.02rem / 0.75rem at 420px. The mobile drawer player name is 1.45rem.
+- Each Props player name and the bottom minutes-per-game / stats footer row stay on one line on desktop and mobile (`white-space: nowrap`, responsive name clamp so long names such as Shai Gilgeous-Alexander fit, ellipsis only as a safety guard).
+- NBA player headshot DPs keep the 2× sizes from #302 and now load HD sources: ESPN full PNG `https://a.espncdn.com/i/headshots/nba/players/full/{espnId}.png` (600×436), then combiner `w=512&h=372`, then the previous `w=192&h=140` fallback. NBA CDN `1040x760` uses a different player-id space, so ESPN ids stay on the ESPN CDN.
+- Player DPs only (`.cks-avatar-img`) get a cel-shaded cartoon treatment: 9-step SVG posterize, saturation/contrast pop, a comic ink contour from edge detection, and a circular comic rim. Member/user profile avatars stay untouched.
+
+## Top-prop results scorecard stays stable on live refresh — 19 Dec 2026
+
+- The Court Kings **top-prop results** audit (`/dashboard#/?member=court-kings&view=scorecard`) shows **Loading frozen pregame snapshots & official finals…** only on the first load, or after a slate-date change clears the current snapshot.
+- Shared live SSE / 15-second polling ticks, focus refreshes, and **Refresh Finals** keep the existing hit-rate, filter pills, and graded rows on screen. The scorecard DOM is replaced only when the fetched snapshot or the selected Hits / All Results / grade filter actually changes.
+- Background scorecard fetch errors leave the last successful audit visible instead of swapping the list back to a loading or error box.
 
 ## AI Tiffany Rocket Ladder props restore — 19 Dec 2026
 
@@ -40,14 +302,14 @@ Last updated: 19 Dec 2026 (Player Scout Card popup on landing and leaderboard). 
 ## Props NBA headshots and player type — 19 Dec 2026
 
 - NBA player headshot DPs on the Props board (`/dashboard`) are twice their previous width and height (`.cks-avatar` 38→76px, large 48→96px, small 28→56px) with `object-fit: cover` and `object-position: top center`. Member/user profile avatars (nav chip, leaderboard, profile) stay at their original size.
-- Player name, team/matchup, prop line, and middle-bar stats next to those headshots use about 2.5× the previous tiny type on desktop. Narrow mobile viewports scale that type down so names and numbers wrap instead of clipping. The middle stats bar keeps its existing width.
+- Player name, team/matchup, prop line, and middle-bar stats next to those headshots were first scaled to about 2.5× in #302, then dialed back to about 1.15×–1.20× original type so the board stays readable without overflowing. The middle stats bar keeps its existing width.
 
 ## Tabbed Bot page, Resulted Bets, and Follow Bet — 19 Dec 2026
 
-- `/bot` uses four tabs: **AI Tiffany**, **Resulted Bets**, **Your Bot**, and **Leaderboard**. AI Tiffany’s Rocket Ladder is on Level 5. Her Rocket Ladder Props box always shows the active **PENDING** card first: Day 5 single Dyson Daniels 8+ Rebounds at 1.50, then every completed day. Settled winning badges say **HIT**, never **WON**. Challenge Center reads the same official ladder data.
+- `/bot` originally used four tabs: **AI Tiffany**, **Resulted Bets**, **Your Bot**, and **Leaderboard**. The later Bot tab cleanup keeps **AI Tiffany** and **Resulted Bets**. AI Tiffany’s Rocket Ladder is on Level 5. Her Rocket Ladder Props box always shows the active **PENDING** card first: Day 5 single Dyson Daniels 8+ Rebounds at 1.50, then every completed day. Settled winning badges say **HIT**, never **WON**. Challenge Center reads the same official ladder data.
 - Followers see the followed leader’s current ladder level and active pending bet on `/bot` and `/challenge-center`. Mid-ladder joins keep `prizeEligible: false`.
 - Your Bot includes a **Ladder Leaderboard** of active Rocket Ladder levels. Names open resulted-bet history and Follow Bet, which reflects the leader’s pending bet and progress onto the follower’s ladder.
-- Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of **$1.50**. `/bot` and `/challenge-center` show the rule, and the server rejects ladder submissions under 1.50.
+- Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of **$1.35** (was $1.50 until 25 Dec 2026). `/bot` and `/challenge-center` show the rule, and the server rejects ladder submissions under 1.35.
 - The Leaderboard tab includes the Unit Leaderboard for all members and Level 10 Ladder Rankings. Ranked member names, including AI Tiffany, open a detail drawer with full resulted-bet history, current level, and a **Follow Bet** button.
 - Follow Bet asks for a pot percentage of 1/2/4/5% capped by the account max stake and shows the exact dollar stake. Users can join mid-ladder. `joinedAtLevel` and `prizeEligible` are stored on follow state: Level 1 joins stay prize-eligible; joins after Level 1 are follow-only with the notice `Joined at Level X — Follow-only (no prizes). Only ladders started from Level 1 qualify for prizes.`
 - Your Bot still has 3 ladder paths and 3 unit modes, 1/2/4/5% hard stake caps, one single or one two-leg altered-lines parlay, and `neverPlacesBets: true`. The removed bell icon and `#step-pills` stay off the page.
@@ -64,14 +326,14 @@ Last updated: 19 Dec 2026 (Player Scout Card popup on landing and leaderboard). 
 ## Guest Props gates and 3D helper removal — 19 Dec 2026
 
 - The Court Kingz Prop Stats Category section no longer shows the dashed helper box that asked visitors to pick a 3D category tab. The 3D tabs, Top 50 leaderboard, and specialist filters still appear after a category is selected.
-- Logged-out visitors on `/dashboard` and `/dashboard#/?member=court-kings` see the props list only. The My Progress box stays hidden until a member is signed in. Add to Slip, slip buttons, the slip drawer, Coins, and Bankroll stay members-only.
+- Logged-out visitors can no longer open `/dashboard` or `/dashboard#/?member=court-kings`; those routes redirect to `/sign-in`. After sign-in, members see the props list. The My Progress box stays hidden until a member is signed in. Add to Slip, slip buttons, the slip drawer, Coins, and Bankroll stay members-only.
 - All AI Watching content is members-only across Props and Challenge Center, including picks, bets, levels, cards, badges, and feeds. Public Challenge Center leaderboards no longer include an AI Watching board.
 
 ## Public Prop Stats, Ladder Challenge, and Hub — 19 Dec 2026
 
 - `/`, `/home`, and `/landing` always serve the public Court Kingz landing page (`site/landing.html`), including for signed-in members.
 - Public top nav for guests is `Home` (`/`), `Props` (`/dashboard#/?member=court-kings`), `Challenge Center` (`/challenge-center`), `Leaderboard` (`/leaderboard`), `Bot` (`/bot`), and `The Hub` (`/hub`). Signed-in members keep those member tabs and do not see `Home`. Settings is not in the public top nav. Logged-out visitors see `Sign In` (`/sign-in`).
-- `/dashboard` and `/dashboard#/?member=court-kings` open the existing Court Kingz Prop Stats page for logged-out visitors with no sign-in wall. `/props` redirects to that same Prop Stats URL. `/challenge-center` opens the existing Ladder Challenge page (`#/?member=ladder`). `/hub` opens the existing Hub / Forums page (`#/?member=forums`).
+- `/dashboard` and `/dashboard#/?member=court-kings` now require a signed-in member or admin session. Logged-out visits return `302` to `/sign-in`. `/props` also redirects signed-out visitors to `/sign-in`. `/challenge-center` opens the existing Ladder Challenge page (`#/?member=ladder`). `/hub` opens the existing Hub / Forums page (`#/?member=forums`).
 - `/settings` is member-only: logged-out visits go to `/sign-in`. Signed-in visits open Settings on `/dashboard`. `/app` stays signed-in only.
 - Logged-out visitors can view the public Prop Stats list, public Challenge Center leaderboards, and The Hub. They do not see the My Progress box, Add to Slip / slip features, Coins, Bankroll, Settings, the notification bell, or any AI Watching picks, bets, levels, cards, badges, or feeds. `GET /api/public/challenge` returns Ladder Challenge and member rocket levels only. Public Prop Stats strips AI Watching sources. Coins, Bankroll, research, rocket member data, and notifications stay signed-in.
 - The landing page is a single-screen athletic poster: uppercase public nav, a three-line `MASTER / THE ART OF / NBA PROPS` hero, and at most one compact Free `$0` vs Tiffany AI `$9.99` / month strip plus a one-line footer.
@@ -121,6 +383,13 @@ The Challenge Centre card titled exactly `3PM Challenge` (`three-pm`) is removed
 
 - Glass stays in the mobile Visual style row. A saved Glass style, or `?style=d`, still applies Glass on a phone.
 - In Glass only (`data-mb-style="d"`), Settings cards use the same translucent light frosted surface as the mobile player cards. Odds, currency, display-name, Live Viewing, Tools and Help copy is dark on that surface. The display-name field matches the card instead of the near-black input fill. Arena, Pro, Neon and Black & Gold are unchanged.
+
+## Coins play rules (owner request) — 20 Dec 2026
+
+- `server.mjs`: owner-approved Coins play rules for member slips (`POST /api/blt/slips`; Tiffany_AI admin slips unaffected), switched on by the Render env var `BLA_PLAY_RULES=on` (no admin step needed) or by an admin with `PUT /api/blt/admin/config {"playRules": true}` (audited; an admin's explicit true/false overrides the env var). Off when neither is set. While off, all existing Coins behaviour is unchanged.
+- When on: 1 or 2 legs per slip on any listed line; each member chooses a whole 1–5% entry size (`playPct` on `POST /api/blt/open`, or `PUT /api/blt/play-pct`; no default, first choice applies at once, later changes start the next play day). The opening balance's bracket caps it (≤500: 1%, ≤1,000: 2%, ≤10,000: 3%, above: 5%; exact boundaries take the lower bracket). Max stake = opening × min(choice, bracket); up to 2 slips and never more than 5% of the opening balance per play day; wins settled during the day don't refill the limit. Play day = midnight to midnight in `BLA_PLAY_DAY_TZ` (default `Australia/Sydney`, not final). `GET /api/blt` adds `rules`, and `limits.maxLegs` becomes 2.
+- `site/foundations/settings.js`: "Your entry size" section, shown only when the rules are on and the member has a Coins account.
+- `tests/play-rules.test.mjs`: new.
 
 ## Compact progress contrast and Settings home — 18 Dec 2026
 

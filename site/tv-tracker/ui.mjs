@@ -1,5 +1,35 @@
+import {mountTvPairing} from '../tv-pairing/client.mjs';
 import {liveTrackerTargetReached,parseTrackerQuickEntry,resolveTrackerQuickPlayer} from './quick.mjs';
 import {espnTrackerPlayers, normalizePersonalTvEntry, personalTvProgress, trackedGameStatus} from './stats.mjs';
+const tvMarketCodes=Object.freeze({
+ PTS:'PTS',REB:'REB',AST:'AST',STL:'STL',BLK:'BLK',FG3M:'FG3M',FG2M:'FG2M',FG2A:'FG2A',DD:'DD',PR:'PR',PA:'PA',RA:'RA',PRA:'PRA',
+ '2PM':'FG2M','2PA':'FG2A','3PM':'FG3M',POINTS:'PTS',REBOUNDS:'REB',ASSISTS:'AST',
+});
+export function parseTvPick(pick){
+ if(!pick||typeof pick.player!=='string')return null;
+ const playerName=pick.player.trim();
+ const marketRaw=String(pick.market||'').trim();
+ const code=tvMarketCodes[marketRaw.toUpperCase()]||null;
+ const lineNum=Number(pick.lineNum??String(pick.line||'').replace(/[^0-9.]/g,''));
+ const side=pick.side==='under'?'under':pick.side==='at-least'||/\+$/.test(String(pick.line||'').trim())?'at-least':'over';
+ if(code&&Number.isFinite(lineNum)){
+  const entry=normalizePersonalTvEntry({gameId:'900000001',playerId:'1',market:code,side:code==='DD'?'at-least':side,line:code==='DD'?2:lineNum});
+  if(entry)return {playerName,market:entry.market,side:entry.side,line:entry.line};
+ }
+ const prop=/^(?:double[ -]double|dd)$/i.test(marketRaw)?'double-double':String(pick.line||'').trim()+' '+marketRaw;
+ return parseTrackerQuickEntry(playerName+' · '+prop);
+}
+export function tvPickGame(pick, live){
+ const tipMs=Date.parse(pick?.tip);
+ if(Number.isFinite(tipMs)){
+  const timed=live.filter(g=>Math.abs(Date.parse(g.start)-tipMs)<=120000);
+  if(timed.length===1)return timed[0];
+ }
+ const hint=String(pick?.game||'').toUpperCase();
+ if(!hint)return null;
+ const named=live.filter(g=>hint.includes(String(g.away||'').toUpperCase())&&hint.includes(String(g.home||'').toUpperCase()));
+ return named.length===1?named[0]:null;
+}
 export {espnTrackerPlayers};
 export const trackerPage='/live?my-tracker=1#/live';
 const markets=Object.freeze({PTS:'Points',REB:'Rebounds',AST:'Assists',BLK:'Blocks',STL:'Steals',FG3M:'Three-pointers made',FG2M:'Two-pointers made',FG2A:'Two-point attempts',DD:'Double-double',PR:'Points + rebounds',PA:'Points + assists',RA:'Rebounds + assists',PRA:'Points + rebounds + assists'});
@@ -120,6 +150,11 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
   const provider=liveTrackerProjection(state.entries,remote,slate,lastUpdated);
   return h(TvTrackerContext.Provider,{value:{...state,provider,group,setGroup,picks,slate,lastUpdated},children});
  }
+ function PhonePicks(){
+  const ref=S.useRef(null);
+  S.useEffect(()=>mountTvPairing(ref.current),[]);
+  return j(S.Fragment,{children:[h('link',{rel:'stylesheet',href:'/tv-pairing/pair.css'}),h('section',{ref,hidden:true,'aria-label':'Phone picks'})]});
+ }
  function Groups({picks,tiffany}){
   const state=S.useContext(TvTrackerContext),id=S.useId();
   if(!state)return null;
@@ -135,6 +170,7 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
    h('div',{className:'ck-tv-tablist',role:'tablist','aria-label':'Prop list',children:tvGroups.map(([k,name],index)=>h('button',{
     type:'button',role:'tab',id:id+'-'+k,tabIndex:group===k?0:-1,'aria-selected':group===k,'aria-controls':id+'-panel',
     onClick:()=>setGroup(k),onKeyDown:e=>key(e,index),children:name},k))}),
+   h(PhonePicks,{}),
    h('div',{id:id+'-panel',role:'tabpanel','aria-labelledby':id+'-'+group,'aria-label':label,children:
     group==='tracker'?h(Ticker,{}):group==='tiffany'?tiffany:
      selected.length?h('ul',{className:'ck-tv-saved-picks','aria-label':'Picks you selected',children:selected.map(p=>j('li',{children:[
@@ -178,14 +214,14 @@ export function createPersonalTrackerUI({React:S,jsx:h,jsxs:j,api,useLive,getLin
   if(group==='mine'&&observed){
    const canon=x=>String(x||'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
    for(const p of (Array.isArray(picks)?picks:[])){
-    if(!p||!['watch','pick'].includes(p.src)||p.ticked===false||typeof p.tip!=='string')continue;
-    const exactTip=Date.parse(p.tip);
-    const parsed=parseTrackerQuickEntry(p.player+' · '+(/^(?:double[ -]double|dd)$/i.test(p.market)?'double-double':p.line+' '+p.market));
-    if(!Number.isFinite(exactTip)||!parsed)continue;
-    const hits=live.flatMap(g=>Math.abs(Date.parse(g.start)-exactTip)<=120000&&Array.isArray(g.trackerPlayers)?g.trackerPlayers.filter(x=>canon(x.name)===canon(parsed.playerName)&&[g.home,g.away].includes(x.team)).map(player=>({g,player})):[]);
+    if(!p||!['watch','pick'].includes(p.src)||p.ticked===false)continue;
+    const parsed=parseTvPick(p);
+    const game=parsed?tvPickGame(p,live):null;
+    if(!parsed||!game||!Array.isArray(game.trackerPlayers))continue;
+    const hits=game.trackerPlayers.filter(x=>canon(x.name)===canon(parsed.playerName)&&[game.home,game.away].includes(x.team));
     if(hits.length!==1)continue;
-    const [{g,player}]=hits, entry={...parsed,gameId:String(g.id),playerId:player.id};
-    const progress=personalTvProgress(entry,{gameId:entry.gameId,state:'live',players:g.trackerPlayers});
+    const player=hits[0], entry={...parsed,gameId:String(game.id),playerId:player.id};
+    const progress=personalTvProgress(entry,{gameId:entry.gameId,state:'live',players:game.trackerPlayers});
     cards.push({id:p.key,gameId:entry.gameId,name:parsed.playerName,prop:caption(entry),...trackerCircle(entry,{...progress,phase:'live',source:'espn',observedAt:new Date(lastUpdated).toISOString()})});
    }
   }

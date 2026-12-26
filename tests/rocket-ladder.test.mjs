@@ -1,4 +1,4 @@
-// Rocket Ladder Challenge: server rules (duplicate advancement, invalid slips, double clicks,
+// Ladder Challenge: server rules (duplicate advancement, invalid slips, double clicks,
 // one level per day, admin verification, level 10, persistence, storage-off pause).
 // Local only: builds a synthetic seed and throwaway test accounts, starts server.mjs on a free port,
 // and talks to it over HTTP. Run: node --test tests/rocket-ladder.test.mjs
@@ -54,7 +54,7 @@ async function startServer(storageDir) {
   return { login, api, stop };
 }
 
-test("Rocket Ladder rules with permanent storage", async (t) => {
+test("Ladder Challenge rules with permanent storage", async (t) => {
   let s = await startServer(dataDir);
   let me = await s.login("tester@example.com"), boss = await s.login("boss@example.com"), pilot = await s.login("pilot@example.com");
   const advance = (cookie, trackId, extra) => s.api(cookie, "rocket/advance", "POST", { trackId, ...extra });
@@ -129,7 +129,7 @@ test("Rocket Ladder rules with permanent storage", async (t) => {
   await s.stop();
 });
 
-test("Rocket Ladder pauses launches while permanent storage is off", async (t) => {
+test("Ladder Challenge pauses launches while permanent storage is off", async (t) => {
   const s = await startServer(join(work, "no-disk-here"));
   const me = await s.login("tester@example.com"), boss = await s.login("boss@example.com");
   await t.test("nothing qualifies and the page is told why", async () => {
