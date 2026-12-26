@@ -44,6 +44,7 @@
       if (v && v.account && Number.isFinite(Number(v.account.balance))) { balance = Number(v.account.balance); syncAmounts(); }
     }).catch(() => {});
     if (startBtn) startBtn.addEventListener("click", async () => {
+      if (document.documentElement.classList.contains("ck-guest")) { location.assign("/sign-in"); return; }
       const source = picker.querySelector('[name="ladder-view-source"]:checked');
       const target = source && source.value === "member" ? (topMember && topMember.value) : "tiffany_ai";
       if (!target) { say("Choose a member first."); return; }
@@ -168,9 +169,10 @@
   async function paintDaysBox(official) {
     if (official) lastOfficial = official;
     const off = lastOfficial;
-    const verified = verifiedDaySix(off);
+    const verified = off?.guest ? false : verifiedDaySix(off);
     paintVerifiedHud(verified);
-    if (off?.locked) renderCards(lastThreeEl, [], "Sign in to see Tiffany's published Ladder picks.");
+    if (off?.guest) renderCards(lastThreeEl, off.days || [], "No settled Ladder results yet.");
+    else if (off?.locked) renderCards(lastThreeEl, [], "Sign in to see Tiffany's published Ladder picks.");
     else if (off) renderStacks(lastThreeEl, tiffanyPropsCards(off, verified), off.completedRuns, "No published Ladder picks yet.");
   }
   // Member history shows open picks plus the 30 newest finished ones in each section. Display only.
@@ -494,7 +496,8 @@
     const run=view.json?.run;
     const text=runBox.querySelector('[data-run-result]'), start=runBox.querySelector('[data-run-start]'),pick=runBox.querySelector('[data-run-props]');
     runBox.querySelector('[data-run-day]').textContent='Day '+(run?.level||1)+' of 10';
-    start.disabled=!view.ok || !!run&&!run.finished;
+    start.disabled=view.status!==401 && (!view.ok || !!run&&!run.finished);
+    start.dataset.guestSignIn=view.status===401?'1':'';
     start.textContent=run?.finished?'Start again':run?'Started':'Start ladder';
     start.dataset.action=run?.finished?'reset':'start';
     pick.disabled=!run || run.finished || run.pick?.status==='PENDING';
@@ -505,6 +508,7 @@
   runBox?.addEventListener('click',async e=>{
     if(e.target.closest('[data-run-props]')) location.assign('/dashboard?ladder=member#/?member=court-kings');
     const button=e.target.closest('[data-run-start]');if(!button)return;
+    if(button.dataset.guestSignIn==='1'||document.documentElement.classList.contains('ck-guest')){location.assign('/sign-in');return;}
     button.disabled=true;
     const result=await json('/api/ladder/personal','POST',{mode:'member-game',action:button.dataset.action,startCoins:Number(runBox.querySelector('select').value)});
     if(!result.ok){runBox.querySelector('[data-run-result]').textContent=result.json?.error||'Could not start';button.disabled=false;return;}
