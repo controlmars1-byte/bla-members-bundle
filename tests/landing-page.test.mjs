@@ -182,10 +182,32 @@ test("the moved home page with plans is served at /signup, and /sign-in is the s
   }
 });
 
-test("guests get the red and black landing page at /, with search tags, plans and sign-in", async () => {
+test("guests start at read-only Props; the red and black landing and its legacy aliases keep search tags, plans and sign-in", async () => {
   const s = await startServer();
   try {
-    for (const path of ["/", "/home", "/landing"]) {
+    for (const path of ["/", "/?utm_source=demo"]) {
+      const root = await fetch(s.origin + path, { redirect: "manual" });
+      assert.equal(root.status, 302);
+      assert.equal(root.headers.get("location"), "/props" + new URL(path, s.origin).search);
+      assert.equal(root.headers.get("cache-control"), "no-store");
+      const props = await fetch(s.origin + root.headers.get("location"), { redirect: "manual" });
+      assert.equal(props.status, 200);
+      const shell = await props.text();
+      assert.match(shell, /public-shell\.js/);
+      assert.match(shell, /<meta name="robots" content="noindex"/);
+      assert.doesNotMatch(shell, /data-testid="landing-main-cta"/);
+    }
+    const head = await fetch(s.origin + "/", { method: "HEAD", redirect: "manual" });
+    assert.equal(head.status, 302);
+    assert.equal(head.headers.get("location"), "/props");
+    assert.equal(await head.text(), "");
+    for (const path of ["/home", "/landing", "/landing.html", "/home?utm_source=demo"]) {
+      const legacy = await fetch(s.origin + path, { redirect: "manual" });
+      assert.equal(legacy.status, 302);
+      assert.equal(legacy.headers.get("location"), "/landing-page" + new URL(path, s.origin).search);
+      assert.equal(legacy.headers.get("cache-control"), "no-store");
+    }
+    for (const path of ["/landing-page", "/landing-page/", "/home", "/landing"]) {
       const res = await fetch(s.origin + path);
       const html = await res.text();
       assert.equal(res.status, 200, path);
@@ -194,7 +216,8 @@ test("guests get the red and black landing page at /, with search tags, plans an
       assert.match(html, /href="\/join"[^>]*data-testid="landing-free-cta"/);
       assert.match(html, /href="\/sign-in"/);
       assert.match(html, /<title>NBA Player Prop Stats/);
-      assert.match(html, /<link rel="canonical" href="https:\/\/court-kingz\.com\/"/);
+      assert.match(html, /<link rel="canonical" href="https:\/\/court-kingz\.com\/landing-page"/);
+      assert.match(html, /<meta property="og:url" content="https:\/\/court-kingz\.com\/landing-page"/);
       assert.match(html, /google-site-verification/);
       assert.equal((html.match(/id=GTM-TBKPG534/g) || []).length, 1);
       assert.doesNotMatch(html, /noindex|landing-preview|coins into dollars|guaranteed|sure win|proven/i);
@@ -224,14 +247,15 @@ test("authenticated members bypass the guest page while invalid sessions do not"
     assert.equal(created.status, 201);
     const cookie = s.cookieOf(created);
 
-    for (const path of ["/", "/home", "/landing", "/landing.html"]) {
+    for (const path of ["/", "/home", "/landing", "/landing.html", "/landing-page", "/?utm_source=demo"]) {
       const home = await fetch(s.origin + path, { headers: { cookie }, redirect: "manual" });
       assert.equal(home.status, 302);
-      assert.equal(home.headers.get("location"), "/dashboard");
+      assert.equal(home.headers.get("location"), "/dashboard" + new URL(path, s.origin).search);
       assert.equal(home.headers.get("cache-control"), "no-store");
     }
     const invalid = await fetch(s.origin + "/", { headers: { cookie: "bl_session=expired.invalid" } });
-    assert.match(await invalid.text(), /data-testid="landing-main-cta"/);
+    assert.match(await invalid.text(), /public-shell\.js/);
+    assert.equal(new URL(invalid.url).pathname, "/props");
 
     const dash = await fetch(s.origin + "/dashboard", { headers: { cookie } });
     const dashHtml = await dash.text();

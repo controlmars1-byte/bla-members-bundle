@@ -1,7 +1,8 @@
 /* Black Label Ai app shell cache. API responses and user data are never cached. */
 const CACHE_PREFIX = "bla-app-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v7";
-const SHELL = ["/landing.html", "/landing.css", "/landing.js"];
+const CACHE_NAME = CACHE_PREFIX + "v8";
+// Only the public, account-independent promotional asset is an offline shell.
+const SHELL = ["/redblack-landing.html", "/redblack-landing.css", "/redblack-landing.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -27,18 +28,12 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          const path = url.pathname.replace(/\/+$/, "") || "/";
-          const landing = path === "/" || path === "/home" || path === "/landing" || path === "/landing.html" || path === "/sign-in" || path === "/signup" || path === "/login";
-          if (landing) caches.open(CACHE_NAME).then((cache) => cache.put("/landing.html", copy));
-        }
-        return response;
-      }).catch(async () => {
+      // Never write a followed redirect into the shell cache: root, login, and signup
+      // may terminate at the authenticated dashboard. Keep navigation network-only.
+      fetch(request).catch(async () => {
         const path = url.pathname.replace(/\/+$/, "") || "/";
-        if (path === "/" || path === "/home" || path === "/landing" || path === "/landing.html" || path === "/sign-in" || path === "/signup" || path === "/login") {
-          return (await caches.match("/landing.html")) || Response.error();
+        if (path === "/landing-page" || path === "/home" || path === "/landing" || path === "/landing.html") {
+          return (await caches.match("/redblack-landing.html")) || Response.error();
         }
         return Response.error();
       })

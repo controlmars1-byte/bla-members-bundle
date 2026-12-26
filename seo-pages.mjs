@@ -195,7 +195,7 @@ ${listed.length ? `<section class="free-stats__panel" aria-labelledby="free-stat
 // Only pages guests can read. /challenge-center and /leaderboard serve a noindex
 // members-only page to guests (and to Google), so they stay out of the sitemap.
 const STATIC_URLS = [
-  ["/", "daily", "1.0"],
+  ["/landing-page", "daily", "1.0"],
   ["/nba/players", "daily", "0.8"],
   ["/nba-props-guides-faq.html", "monthly", "0.7"],
   ["/what-is-an-nba-player-prop.html", "monthly", "0.5"],

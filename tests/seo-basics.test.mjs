@@ -4,13 +4,13 @@ import { readFileSync } from "node:fs";
 const read = (p) => readFileSync(new URL("../site/" + p, import.meta.url), "utf8");
 
 test("public pages carry a description, canonical and an on-topic title", () => {
-  for (const [file, url] of [["landing.html", "/"], ["leaderboard.html", "/leaderboard"], ["challenge-center.html", "/challenge-center"]]) {
+  for (const [file, url] of [["redblack-landing.html", "/landing-page"], ["leaderboard.html", "/leaderboard"], ["challenge-center.html", "/challenge-center"]]) {
     const html = read(file);
     assert.match(html, /<meta name="description" content="[^"]{60,200}"/, file);
     assert.match(html, new RegExp(`<link rel="canonical" href="https://court-kingz.com${url}"`), file);
     assert.equal((html.match(/<title>/g) || []).length, 1, file);
   }
-  assert.match(read("landing.html"), /<title>NBA Player Prop Stats/);
+  assert.match(read("redblack-landing.html"), /<title>NBA Player Prop Stats/);
 });
 
 test("robots keeps members and the API out and points at the sitemap", () => {
@@ -19,13 +19,14 @@ test("robots keeps members and the API out and points at the sitemap", () => {
   assert.match(robots, /Disallow: \/dashboard/);
   assert.match(robots, /Sitemap: https:\/\/court-kingz\.com\/sitemap\.xml/);
   const map = read("sitemap.xml");
-  assert.ok(map.includes("<loc>https://court-kingz.com/</loc>"));
+  assert.ok(map.includes("<loc>https://court-kingz.com/landing-page</loc>"));
+  assert.ok(!map.includes("<loc>https://court-kingz.com/</loc>"));
   // Guests get a noindex members-only page here, so neither belongs in the sitemap.
   for (const p of ["/challenge-center", "/leaderboard"]) assert.ok(!map.includes(`<loc>https://court-kingz.com${p}</loc>`), p);
 });
 
 test("Google tag is on every page exactly once, inside <head>", () => {
-  for (const f of ["landing", "leaderboard", "challenge-center", "index", "bot", "profile", "settings", "nba-last-10-hit-rate-guide", "nba-rebound-props-guide"]) {
+  for (const f of ["landing", "redblack-landing", "leaderboard", "challenge-center", "index", "bot", "profile", "settings", "nba-last-10-hit-rate-guide", "nba-rebound-props-guide"]) {
     const html = read(f + ".html");
     assert.equal((html.match(/id=GTM-TBKPG534/g) || []).length, 1, f);
     assert.ok(html.indexOf("GTM-TBKPG534") < html.indexOf("</head>"), f);
@@ -33,7 +34,9 @@ test("Google tag is on every page exactly once, inside <head>", () => {
 });
 
 test("home page carries the Search Console verification tag", () => {
-  assert.match(read("landing.html"), /<meta name="google-site-verification" content="30RFjbQAI9PgR_WS5mSXnwDUyECygVU8tUnJ9jGnI9w"/);
+  for (const file of ["redblack-landing.html", "index.html"]) {
+    assert.match(read(file), /<meta name="google-site-verification" content="30RFjbQAI9PgR_WS5mSXnwDUyECygVU8tUnJ9jGnI9w"/, file);
+  }
 });
 
 test("server serves .xml (sitemap) with an XML content type", () => {
