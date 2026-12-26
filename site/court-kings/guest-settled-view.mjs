@@ -4,8 +4,17 @@ const str = v => typeof v === 'string' ? v : '';
 const num = v => typeof v === 'number' && Number.isFinite(v) ? v : null;
 const strings = v => Array.isArray(v) ? v.filter(x=>typeof x==='string') : [];
 const rows = v => Array.isArray(v) ? v : [];
+const espnId = v => /^\d{1,12}$/.test(String(v||'')) ? String(v) : '';
+function publicContext(r) {
+ const event=espnId(r.espnGameId), player=espnId(r.espnPlayerId), score=r.verifiedScore, q=r.quarterRecord;
+ const result={espnGameId:event,espnPlayerId:player,gameKey:str(r.gameKey)};
+ if(score?.source==='espn_scoreboard_and_boxscore' && event && score.eventId===event && score.gameKey===r.gameKey && Number.isSafeInteger(score.awayScore) && Number.isSafeInteger(score.homeScore) && score.finalMargin===Math.abs(score.homeScore-score.awayScore)) result.verifiedScore={finalMargin:score.finalMargin};
+ if(q?.source==='balldontlie_box_quarter' && event && player && q.gameId===event && q.playerId===player && Number.isSafeInteger(q.q1ToQ3Seconds) && q.q1ToQ3Seconds>=0 && Number.isSafeInteger(q.q4Seconds) && q.q4Seconds>=0 && q.q4Seconds<=720) result.quarterRecord={gameId:event,playerId:player,q1ToQ3Seconds:q.q1ToQ3Seconds,q4Seconds:q.q4Seconds,source:q.source};
+ return result;
+}
 function publicSettledRows(value) {
-  return rows(value).filter(r => grades.has(r?.grade)).map(r => ({
+  return rows(value).filter(r => grades.has(r?.grade)).map((r,i) => ({
+    snapshotKey:`public-result-${i}`, ...publicContext(r),
     grade:r.grade, player:str(r.player), team:str(r.team), game:str(r.game),
     market:str(r.market), marketLabel:str(r.marketLabel), side:r.side==='under'?'under':'over',
     line:num(r.line), finalStat:num(r.finalStat), originalScore:num(r.originalScore),
