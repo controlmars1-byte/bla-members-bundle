@@ -77,14 +77,14 @@ async function startServer() {
   return { origin, stop };
 }
 
-test("direct /hub still serves the Hub page after the tab is hidden", async () => {
+test("direct /hub shows members-only lock after the tab is hidden", async () => {
   const s = await startServer();
   try {
     const hub = await fetch(s.origin + "/hub", { redirect: "manual" });
     assert.equal(hub.status, 200);
     const hubHtml = await hub.text();
-    assert.match(hubHtml, /\/assets\/index-e710ec1d32\.js/);
-    assert.match(hubHtml, /public-shell\.js/);
+    assert.match(hubHtml, /data-testid="members-only"/);
+    assert.doesNotMatch(hubHtml, /\/assets\/index-e710ec1d32\.js/);
     const landing = await (await fetch(s.origin + "/signup")).text();
     assert.match(landing, /data-testid="home-join-cta"/);
     assert.match(landing, /href="\/sign-in"/);
