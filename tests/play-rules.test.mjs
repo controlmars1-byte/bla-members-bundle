@@ -41,13 +41,29 @@ const freePort = () => new Promise((res) => { const s = createServer(); s.listen
 
 // ---- a fake NBA feed: today's scoreboard and box scores, all EXAMPLE data ----
 const H = 36e5, iso = (ms) => new Date(ms).toISOString();
+const NY = "America/New_York";
+const nyYmd = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: NY, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+// Convert an America/New_York wall time to UTC so fake tips stay on one US day.
+function nyWallUtc(ymd, hour, minute = 0) {
+  const want = `${ymd}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00`;
+  let guess = Date.parse(want + "Z");
+  for (let i = 0; i < 3; i++) {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: NY, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
+    guess += Date.parse(want + "Z") - Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+  }
+  return guess;
+}
 const feed = { games: {}, boxes: {} };
 function resetFeed() {
   const t = Date.now();
   feed.espn = null; feed.espnBox = null;
+  // Pro Bettor caps slips by games on the pick's US day. Keep both open games on one
+  // America/New_York date so a run near Eastern midnight still has two slips.
+  let slateDay = nyYmd(t);
+  if (nyWallUtc(slateDay, 19) < t + 2 * H) slateDay = nyYmd(t + 24 * H);
   feed.games = {
-    "0022600101": { away: "GSW", home: "NOP", status: 1, tip: iso(t + 3 * H) },
-    "0022600102": { away: "MIA", home: "IND", status: 1, tip: iso(t + 2 * H) },
+    "0022600101": { away: "GSW", home: "NOP", status: 1, tip: iso(nyWallUtc(slateDay, 20)) },
+    "0022600102": { away: "MIA", home: "IND", status: 1, tip: iso(nyWallUtc(slateDay, 19)) },
     "0022600103": { away: "BOS", home: "NYK", status: 2, tip: iso(t - 1 * H) },
   };
   feed.boxes = {};
