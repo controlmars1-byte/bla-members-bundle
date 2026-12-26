@@ -40,8 +40,8 @@ export function analyzeStamps(rows) {
     flags(row) {
       const hit = byRow.get(row?.snapshotKey);
       return {
-        blowout: hit?.blowoutAnalytics.isBlowout ? hit.blowoutAnalytics.finalMargin : null,
-        ghosted: hit?.ghostedAnalytics.isGhosted === true,
+        blowout: hit?.blowoutAnalytics.isBlowout && hit?.grade === 'miss' ? hit.blowoutAnalytics.finalMargin : null,
+        ghosted: hit?.ghostedAnalytics.isGhosted === true && hit?.grade === 'miss',
       };
     },
   };
