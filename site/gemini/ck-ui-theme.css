@@ -57,3 +57,67 @@ html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-toggle
 .ck-settings-ui .ck-settings-tablinks a[aria-current="page"] {border-color:var(--ck-ui-accent);box-shadow:0 0 12px var(--ck-ui-glow)}
 @media(max-width:520px){.ck-settings-ui .ck-theme-choices{grid-template-columns:1fr}.ck-settings-ui [data-ck-ui-choice]{min-height:52px;flex-direction:row}.ck-settings-ui > main{padding-inline:16px}}
 @media(prefers-reduced-motion:reduce){.ck-settings-ui [data-ck-ui-choice],html[data-ck-ui-theme] .ck-nav-drawer{transition:none!important;animation:none!important}}
+
+/* Approved artwork: identical crop and responsive geometry, only route-specific color treatment. */
+html[data-ck-ui-theme] {
+  --ck-ui-court-art:url('/gemini/design-art/ck-bg-settings-court-desktop-2k.webp');
+  --ck-ui-spray-art:url('/gemini/design-art/ck-fx-spray-accent-2k.webp');
+}
+@media(max-width:767px) {
+ html[data-ck-ui-theme] {--ck-ui-court-art:url('/gemini/design-art/ck-bg-settings-court-mobile-2k.webp')}
+}
+html[data-ck-settings-route][data-ck-ui-theme] body,
+html[data-ck-ui-theme] body.ck-challenge-court {
+ background-color:var(--ck-ui-base);
+ background-image:linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.70)),var(--ck-ui-court-art);
+ background-size:cover;background-position:center;background-attachment:fixed;
+}
+/* Color treatment uses a separate fixed decorative layer behind only approved pages, never child content. */
+html[data-ck-settings-route][data-ck-ui-theme] body::before,
+html[data-ck-ui-theme] body.ck-challenge-court::before {
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.70)),var(--ck-ui-court-art) center/cover no-repeat;
+ background-size:cover;background-position:center;
+ filter:var(--ck-ui-plate-filter);
+}
+html[data-ck-settings-route][data-ck-ui-theme] body,
+html[data-ck-ui-theme] body.ck-challenge-court {isolation:isolate}
+/* Actual SPA settings view. Existing card controls retain their exact DOM and original event handlers. */
+html[data-ck-ui-theme] section[data-testid="settings-hub"] {background:var(--ck-ui-glass);border-color:var(--ck-ui-border)}
+html[data-ck-ui-theme] .ck-theme-settings-container {color:var(--ck-ui-text)}
+html[data-ck-ui-theme] .ck-theme-settings-container .ck-set-embed > section {
+ background:var(--ck-ui-glass);border:1px solid var(--ck-ui-border);border-radius:20px;
+ box-shadow:0 14px 36px #0008,0 0 16px var(--ck-ui-glow);backdrop-filter:blur(16px)
+}
+html[data-ck-ui-theme] .ck-theme-settings-container .ck-set-embed :is(h1,h2) {color:var(--ck-ui-text)}
+html[data-ck-ui-theme] .ck-theme-settings-container .ck-set-embed .ck-theme-eyebrow {color:var(--ck-ui-accent)}
+html[data-ck-ui-theme] .ck-theme-settings-container .ck-theme-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+html[data-ck-ui-theme] .ck-theme-settings-container [data-ck-ui-choice] {
+ min-height:88px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;
+ border:1px solid var(--ck-ui-border);border-radius:16px;padding:12px;color:var(--ck-ui-text);
+ background:var(--ck-ui-base);font:inherit;font-weight:700;text-align:center;cursor:pointer
+}
+html[data-ck-ui-theme] .ck-theme-settings-container [data-ck-ui-choice][aria-pressed="true"] {border:2px solid var(--ck-ui-accent);box-shadow:0 0 16px var(--ck-ui-glow)}
+html[data-ck-ui-theme] .ck-theme-settings-container [data-ck-ui-choice]:focus-visible {outline:2px solid var(--ck-ui-accent);outline-offset:3px}
+@media(max-width:520px){html[data-ck-ui-theme] .ck-theme-settings-container .ck-theme-choices {grid-template-columns:1fr}html[data-ck-ui-theme] .ck-theme-settings-container [data-ck-ui-choice]{min-height:52px;flex-direction:row}}
+/* Open-on-demand rail: never reserve width or obscure the page when closed. */
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-toggle {display:inline-flex!important}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer {
+ display:none!important;position:fixed!important;inset:0 auto 0 0!important;
+ width:min(320px,calc(100vw - 16px));max-width:100%;height:100dvh;max-height:100dvh;
+ margin:0!important;padding:16px 14px;overflow:auto;flex-direction:column;
+ border-radius:0 16px 16px 0;border:1px solid var(--ck-ui-border);isolation:isolate;
+ z-index:2;gap:8px;
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer::before {
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:var(--ck-ui-spray-art) center/cover no-repeat;opacity:.26;filter:var(--ck-ui-spray-filter)
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer.is-open {display:flex!important}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer-link {min-height:42px;color:var(--ck-ui-text);background:var(--ck-ui-glass);border:1px solid var(--ck-ui-border);border-radius:12px}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer-link.is-on {border-color:var(--ck-ui-accent)}
+html[data-ck-ui-theme] .ck-nav-rail-close {color:var(--ck-ui-text);min-height:44px;align-self:flex-end;background:var(--ck-ui-base);border:1px solid var(--ck-ui-border);border-radius:10px;padding:8px 12px}
+html[data-ck-ui-theme] .ck-nav-rail-scrim {position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:1}
+html[data-ck-ui-theme] .ck-nav-rail-scrim[hidden]{display:none!important}
+html[data-ck-ui-theme].ck-nav-open :is(header.ck-page-nav,header.ck-main-nav):has(.ck-nav-drawer.is-open){z-index:2000}
+@media(min-width:1024px) {html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer{width:248px}}

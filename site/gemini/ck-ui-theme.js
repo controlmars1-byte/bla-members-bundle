@@ -1,7 +1,16 @@
 /* Member chrome theme only. Deliberately separate from TV / dashboard appearance state. */
 (function () {
   'use strict';
+  if (/[?&]tv=1(&|$)/.test(location.search + '&' + location.hash.replace(/^[^?]*\?/, '&'))) return;
   const key = 'ck_ui_theme';
+  function settingsRoute() {
+    const path = location.pathname.replace(/\/+$/, '');
+    const isSettings = path === '/settings' || path === '/info' ||
+      (path === '/dashboard' && new URLSearchParams(location.hash.split('?')[1] || '').get('member') === 'settings');
+    document.documentElement.toggleAttribute('data-ck-settings-route', isSettings);
+  }
+  settingsRoute();
+  window.addEventListener('hashchange', settingsRoute);
   const allowed = new Set(['green-black','red-black','black-white']);
   const normalize = value => allowed.has(value) ? value : 'green-black';
   function applyTheme(value, persist = true) {
