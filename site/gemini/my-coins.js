@@ -1,10 +1,9 @@
-/* Settings > My Coins: balance, one-time starting amount and recent Coin activity. */
+/* Settings > My Coins: balance and one-time starting amount. */
 (function () {
   const box = document.getElementById("my-coins");
   if (!box) return;
   const $ = (name) => box.querySelector("[data-coins-" + name + "]");
   const num = (n) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
-  const LABEL = { start: "Starting Coins", stake: "Coins played", win: "Win", loss: "Loss", void: "Returned", promo: "Coins added", adjust: "Adjustment", reversal: "Correction" };
   const form = $("form");
 
   // Paid Coins stay out of the page completely unless the server says that purchase is switched on and usable now.
@@ -47,7 +46,7 @@
   }
 
   function paint(v) {
-    // Whole numbers up top; the exact amounts are in the hover text and in the activity list below.
+    // Whole numbers up top; the exact amounts stay in the hover text.
     for (const [id, value] of [["balance", v.balance], ["inplay", v.inPlay]]) { $(id).textContent = Math.round(Number(value || 0)).toLocaleString("en-US"); $(id).title = num(value) + " Play Coins"; }
     $("started").textContent = v.chosen || v.linked ? num(v.started) : "Not chosen yet";
     form.hidden = v.chosen || v.linked;
@@ -60,14 +59,6 @@
     const cards = OFFERS.filter((o) => v[o.key] && v[o.key].enabled && v[o.key].can).map((o) => offerCard(o, v[o.key]));
     $("offers").replaceChildren(...cards);
     $("offers").hidden = !cards.length;
-    const list = $("list");
-    list.replaceChildren(...(v.recent || []).map((t) => {
-      const li = document.createElement("li");
-      const when = new Date(t.at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-      li.textContent = when + " \u00b7 " + (LABEL[t.type] || "Activity") + (t.amount ? " " + (t.amount > 0 ? "+" : "\u2212") + num(Math.abs(t.amount)) : "") + " \u00b7 balance " + num(t.next);
-      return li;
-    }));
-    $("recent").hidden = !(v.recent || []).length;
     box.hidden = false;
   }
   async function load() {

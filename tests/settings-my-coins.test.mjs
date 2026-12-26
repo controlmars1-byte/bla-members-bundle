@@ -45,10 +45,12 @@ test("Settings My Coins keeps the balance card and has no Add to bankroll form",
   assert.match(html, /AI Autopilot/);
   assert.doesNotMatch(html, /Manual Research or AI Autopilot/);
   assert.match(html, /Change Password/);
-  assert.match(html, /my-coins\.js/);
+  assert.match(html, /my-coins\.js\?v=no-recent-1/);
   assert.match(html, /data-coins-rule/);
   assert.doesNotMatch(html, /Add to bankroll|How many Coins\?/);
+  assert.doesNotMatch(html, /Recent activity|data-coins-recent|data-coins-list/);
   assert.doesNotMatch(script, /Add to bankroll|account\/coin-add|coins-add|Add more Coins to your bank roll/);
+  assert.doesNotMatch(script, /Recent activity|data-coins-recent|\$\("list"\)|\$\("recent"\)/);
   assert.match(script, /Opt in again/);
   assert.match(script, /Your starting Coins are set once/);
   assert.match(script, /Connect your AI bot to Court Kingz, load just \$50, and let it run/);
@@ -58,8 +60,13 @@ test("Settings My Coins keeps the balance card and has no Add to bankroll form",
   assert.match(dashCss, /text-shadow: 0 0 8px rgba\(0, 255, 136, \.95\)/);
   assert.match(server, /route === "account\/coin-add"/);
   assert.match(server, /blt\/admin\/adjust/);
+  assert.match(server, /route === "account\/my-coins"/);
+  assert.match(server, /recent: linked \? \(await bltWallet\(kv2, acct\)\)\.recent : \[\]/);
   assert.match(read("site/gemini/profile-topup.js"), /account\/coin-add/);
   assert.match(read("site/profile.html"), /id="profile-topup"/);
+  assert.match(read("site/gemini/dash-settings.js"), /\/settings\.html\?v=no-recent-1/);
+  assert.match(read("site/gemini/dash-settings.js"), /\/gemini\/my-coins\.js\?v=no-recent-1/);
+  assert.match(read("site/index.html"), /\/gemini\/dash-settings\.js\?v=no-recent-1/);
 });
 
 test("Settings paints Balance, In play, and starting Coins without Add to bankroll", async () => {
@@ -89,7 +96,7 @@ test("Settings paints Balance, In play, and starting Coins without Add to bankro
   assert.match(style.glow, /rgba\(0, 255, 136/);
   assert.ok(style.size >= 17, "starting-Coins line stays readable on a phone");
   assert.equal(await page.locator("[data-coins-offers]").isHidden(), true);
-  assert.doesNotMatch(await card.innerText(), /Add to bankroll|How many Coins\?|Add more Coins to your bank roll/);
+  assert.doesNotMatch(await card.innerText(), /Add to bankroll|How many Coins\?|Add more Coins to your bank roll|Recent activity/);
   await browser.close();
 });
 
@@ -107,6 +114,36 @@ test("the starting-Coins line keeps the graffiti glow on a desktop Settings card
   assert.equal(style.color, "rgb(109, 255, 171)");
   assert.match(style.glow, /rgba\(0, 255, 136/);
   assert.doesNotMatch(await page.locator("#my-coins").innerText(), /Add to bankroll/);
+  await browser.close();
+});
+
+test("Settings My Coins hides Recent activity even when the ledger still returns it", async () => {
+  const { page, browser } = await paint({
+    balance: 304.1,
+    inPlay: 200,
+    started: 500,
+    chosen: true,
+    linked: true,
+    maxCoins: 10000,
+    add: { enabled: false },
+    optIn: { enabled: false },
+    recent: [
+      { id: "t1", type: "stake", amount: -200, next: 304.1, at: "2026-12-26T01:00:00.000Z" },
+      { id: "t2", type: "start", amount: 500, next: 500, at: "2026-12-25T01:00:00.000Z" },
+    ],
+  });
+  const card = page.locator("#my-coins");
+  const text = await card.innerText();
+  assert.match(text, /Balance/);
+  assert.match(text, /In play/);
+  assert.match(text, /You started with/);
+  assert.equal(await page.locator("[data-coins-balance]").innerText(), "304");
+  assert.equal(await page.locator("[data-coins-inplay]").innerText(), "200");
+  assert.equal(await page.locator("[data-coins-started]").innerText(), "500");
+  assert.equal(await page.locator("[data-coins-rule]").innerText(), RULE);
+  assert.equal(await page.locator("[data-coins-recent]").count(), 0);
+  assert.equal(await page.locator("[data-coins-list]").count(), 0);
+  assert.doesNotMatch(text, /Recent activity|Coins played|balance 304\.1/);
   await browser.close();
 });
 
