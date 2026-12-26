@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, symlinkSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, symlinkSync, existsSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -353,9 +353,12 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
    await evalJS('document.querySelector("[data-ck-ui-choice=red-black]").click()');
    await cdp.send("Page.reload",{},sessionId);
    await waitFor('document.readyState==="complete"&&document.documentElement.getAttribute("data-ck-ui-theme")==="red-black"');
+   const shots=join(ROOT,"artifacts","foundations");mkdirSync(shots,{recursive:true});
+   const snap=async name=>{const {data}=await cdp.send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false},sessionId);writeFileSync(join(shots,name+".png"),Buffer.from(data,"base64"));};
    for(const width of [1440,1024,390,320]){
     await setViewport(cdp,sessionId,width,900,width<768);
     await waitFor('!!document.querySelector("[data-ck-nav-toggle]")');
+    if(width===1440||width===390)await snap("neon-settings-"+width);
     const toggle=await evalJS('(()=>{const b=document.querySelector("[data-ck-nav-toggle]"),r=b.getBoundingClientRect(),s=getComputedStyle(b);return {x:r.x+r.width/2,y:r.y+r.height/2,visible:s.visibility,pointer:s.pointerEvents,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest("[data-ck-nav-toggle]")===b}})()');
     assert.equal(toggle.visible,"visible");assert.notEqual(toggle.pointer,"none");assert.equal(toggle.hit,true);
     await cdp.send("Input.dispatchMouseEvent",{type:"mousePressed",x:toggle.x,y:toggle.y,button:"left",clickCount:1},sessionId);
@@ -367,6 +370,7 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
     const scrim=await evalJS('(()=>{const d=document.querySelector("[data-ck-rail-scrim]"),r=d.getBoundingClientRect(),x=innerWidth-8,y=innerHeight/2;return {w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,x,y,hit:document.elementFromPoint(x,y)===d}})()');
     assert.ok(scrim.w>=scrim.vw-1&&scrim.h>=scrim.vh-1,"scrim spans viewport");
     assert.equal(scrim.hit,true,"outside rail is clickable scrim");
+    if(width===1440||width===390)await snap("neon-menu-"+width);
     assert.ok(menu.links.includes("/settings")&&menu.links.includes("/profile"));
     if(width===390){
       await cdp.send("Input.dispatchMouseEvent",{type:"mousePressed",x:scrim.x,y:scrim.y,button:"left",clickCount:1},sessionId);
@@ -384,6 +388,7 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
    assert.equal(await evalJS('getComputedStyle(document.querySelector(".app-bg")).backgroundImage.includes("ck-bg-settings-court")'),false);
    await waitFor('!!document.querySelector("[data-main-nav=settings]")');
    await evalJS('document.querySelector("[data-main-nav=settings]").click()');
+   await waitFor('!!document.querySelector("section.bla-set[data-testid=settings-hub]")');
    await waitFor('document.documentElement.hasAttribute("data-ck-settings-route")');
    assert.equal(await evalJS('getComputedStyle(document.querySelector(".app-bg")).backgroundImage.includes("ck-bg-settings-court")'),true);
    await cdp.send("Target.closeTarget",{targetId});

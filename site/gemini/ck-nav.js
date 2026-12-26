@@ -168,7 +168,8 @@
     const links = [...visibleLinks()];
     if(rail && memberSignedIn) links.push({href:"/settings",label:"Settings",match:(p,h)=>p==="/settings"||p==="/info"||(p==="/dashboard"&&/member=settings/.test(h))},{href:"/profile",label:"Profile",match:p=>p==="/profile"});
     return (rail ? '<button type="button" class="ck-nav-rail-close" data-ck-rail-close aria-label="Close menu">Close ×</button>' : '') + links.map((item) => {
-      const on = item.match(path, hash) ? " is-on" : "";
+      const settingsActive = document.documentElement.hasAttribute("data-ck-settings-route");
+      const on = (settingsActive ? item.href === "/settings" : item.match(path, hash)) ? " is-on" : "";
       const home = item.label === "Home" ? ' data-ck-home-tab=""' : "";
       return `<a class="ck-nav-drawer-link${on}" href="${item.href.replace(/&/g, "&amp;")}"${home}${on ? ' aria-current="page"' : ""}>${item.label}</a>`;
     }).join("");

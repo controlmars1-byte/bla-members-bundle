@@ -5,9 +5,14 @@
   const key = 'ck_ui_theme';
   function settingsRoute() {
     const path = location.pathname.replace(/\/+$/, '');
+    const dashboard = path === '/dashboard' || path === '/app' || path === '/index.html';
+    const activeNav = document.querySelector?.('[data-main-nav][aria-current="true"]');
+    const mountedSettings = document.querySelector?.('section.bla-set[data-testid^="settings-"]');
+    // Settings is a legacy nested SPA tab: the real UI may remove member=settings from the hash.
+    // Prefer mounted route/active nav once available; use direct hash only before the app mounts.
     const isSettings = path === '/settings' || path === '/info' ||
-      (path === '/dashboard' && new URLSearchParams(location.hash.split('?')[1] || '').get('member') === 'settings');
-    document.documentElement.toggleAttribute('data-ck-settings-route', isSettings);
+      (dashboard && (mountedSettings || (activeNav ? activeNav.getAttribute('data-main-nav') === 'settings' : new URLSearchParams(location.hash.split('?')[1] || '').get('member') === 'settings')));
+    document.documentElement.toggleAttribute('data-ck-settings-route', Boolean(isSettings));
   }
   settingsRoute();
   window.addEventListener('hashchange', settingsRoute);
@@ -20,7 +25,7 @@
         routeQueued = true;
         requestAnimationFrame(() => { routeQueued = false; settingsRoute(); });
       }
-    }).observe(document.documentElement,{childList:true,subtree:true});
+    }).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current']});
   }
   const allowed = new Set(['green-black','red-black','black-white']);
   const normalize = value => allowed.has(value) ? value : 'green-black';
