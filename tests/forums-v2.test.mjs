@@ -22,9 +22,14 @@ const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }
 // A throwaway copy of the server where boss@example.com signs in as an admin (test only).
 const work = mkdtempSync(join(tmpdir(), "bla-forums-"));
 const src = readFileSync(join(ROOT, "server.mjs"), "utf8");
+const gateLine='const CK_FORUM_ADMIN_ONLY = true;';
+assert.equal(src.split(gateLine).length,2,"production forum admin gate must be explicit");
+// Test only: exercise retained legacy moderation rules with the archived
+// member-access policy in a disposable copied server; never change production.
+const legacySrc = src.replace(gateLine,'const CK_FORUM_ADMIN_ONLY = false;');
 const roleLine = '    roles: ["member"],\n    iat: nowSec,';
 assert.equal(src.split(roleLine).length, 2, "test-login role line not found");
-writeFileSync(join(work, "server.mjs"), src.replace(roleLine, '    roles: matched.user.startsWith("boss") ? ["admin", "member"] : ["member"],\n    iat: nowSec,'));
+writeFileSync(join(work, "server.mjs"), legacySrc.replace(roleLine, '    roles: matched.user.startsWith("boss") ? ["admin", "member"] : ["member"],\n    iat: nowSec,'));
 symlinkSync(join(ROOT, "site"), join(work, "site"));
 symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const env0 = { DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"), SESSION_SECRET: randomBytes(36).toString("base64url"),

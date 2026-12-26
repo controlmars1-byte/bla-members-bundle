@@ -836,6 +836,7 @@ var BLA_FORUMS = { lines: { tags: ["steam", "sharp", "move", "injury"] }, pickem
 var BLA_REGIONS = ["au", "us", "uk", "ca", "nz", "global"];
 var BLA_PICKEM_BOOKS = ["PrizePicks", "Underdog", "Pick6", "Betr", "Other"];
 var BLA_VENUES = ["Kalshi", "Novig", "Polymarket", "ProphetX", "Other"];
+const CK_FORUM_ADMIN_ONLY = true;
 var BLA_NOTIFY_KINDS = ["steam", "sharp", "middling", "pickem", "ladder", "live", "rocket"];
 var BLA_MEMBER_NOTIFY_KINDS = ["ai-watching", "today-bets", "rocket-challenge", "tiffany-picks"];
 var BLA_REPORT_REASONS = ["spam", "off-topic", "abuse", "illegal", "other"];
@@ -1043,11 +1044,12 @@ function blaFindTarget(doc, b) {
   if (!t) return {};
   return { t, target: b.replyId ? t.replies.find((r) => r.id === b.replyId) : t };
 }
-async function blaNotifView(kv2, userId, memberTopics = false) {
+async function blaNotifView(kv2, userId, memberTopics = false, forumAdmin = false) {
   const p = await kv2.get(K.notify(userId)) ?? {};
   const on = p.on || {}, since = p.since || {}, prefs = {};
-  for (const k of BLA_NOTIFY_KINDS) prefs[k] = !!on[k];
-  const doc = memberTopics ? await kv2.get(K.forum) ?? { threads: [] } : { threads: [] };
+  const forumAllowed = forumAdmin || (!CK_FORUM_ADMIN_ONLY && memberTopics);
+  for (const k of forumAllowed ? BLA_NOTIFY_KINDS : ["live","rocket"]) prefs[k] = !!on[k];
+  const doc = forumAllowed ? await kv2.get(K.forum) ?? { threads: [] } : { threads: [] };
   const items = [];
   for (const t of doc.threads) {
     if (t.removed || t.by === userId || f2Status(t) !== "approved") continue;
@@ -1069,7 +1071,7 @@ async function blaNotifView(kv2, userId, memberTopics = false) {
     }
   }
   items.sort((x, y) => String(y.at).localeCompare(String(x.at)));
-  const out = { prefs, items: items.slice(0, 30), unread: items.filter((i) => i.unread).length };
+  const out = { prefs, forumAdmin: forumAllowed, items: items.slice(0, 30), unread: items.filter((i) => i.unread).length };
   if (memberTopics) {
     out.topicSince = {};
     out.topicPrefs = {};
@@ -5506,6 +5508,8 @@ async function handle(req, deps) {
   }
   if (route === "bot/feed") return blaBotFeed(req, kv2, now);
   if (route === "forum/bot-moderate") return f2BotModerate(req, kv2, now);
+  // Forum temporarily admin-only. Existing token-verified service routes above remain separate.
+  if (CK_FORUM_ADMIN_ONLY && (route === "forum" || route.startsWith("forum/")) && !user?.roles?.includes("admin")) return deny(user?.id ? 403 : 401, "Admins only");
   if (!user || !user.id) {
     if (m === "GET" && ckPublicApiRoute(route)) user = { id: "guest", email: null, roles: ["guest"] };
     else return deny(401, "Sign in required");
@@ -6184,7 +6188,7 @@ async function handle(req, deps) {
     }
     case "notifications": {
       if (m !== "GET") return deny(405, "GET only");
-      return json2(200, await blaNotifView(kv2, user.id, admin || user.roles.includes("member")));
+      return json2(200, await blaNotifView(kv2, user.id, admin || user.roles.includes("member"), admin));
     }
     case "notifications/prefs": {
       if (m !== "PUT") return deny(405, "PUT only");
@@ -6192,12 +6196,13 @@ async function handle(req, deps) {
       return blaLocked("notify:" + user.id, async () => {
         const p = await kv2.get(K.notify(user.id)) ?? {};
         const on = { ...p.on || {} }, since = { ...p.since || {} };
-        for (const k of admin || user.roles.includes("member") ? [...BLA_NOTIFY_KINDS, ...BLA_MEMBER_NOTIFY_KINDS] : BLA_NOTIFY_KINDS) if (typeof b[k] === "boolean") {
+        const forumKinds = admin || !CK_FORUM_ADMIN_ONLY ? BLA_NOTIFY_KINDS : ["live","rocket"];
+        for (const k of admin || user.roles.includes("member") ? [...forumKinds, ...BLA_MEMBER_NOTIFY_KINDS] : forumKinds) if (typeof b[k] === "boolean") {
           if (b[k] && !on[k]) since[k] = now.toISOString();
           on[k] = b[k];
         }
         await kv2.set(K.notify(user.id), { ...p, on, since });
-        return json2(200, await blaNotifView(kv2, user.id, admin || user.roles.includes("member")));
+        return json2(200, await blaNotifView(kv2, user.id, admin || user.roles.includes("member"), admin));
       });
     }
     case "notifications/seen": {
@@ -6205,7 +6210,7 @@ async function handle(req, deps) {
       return blaLocked("notify:" + user.id, async () => {
         const p = await kv2.get(K.notify(user.id)) ?? {};
         await kv2.set(K.notify(user.id), { ...p, seenAt: now.toISOString() });
-        return json2(200, await blaNotifView(kv2, user.id, admin || user.roles.includes("member")));
+        return json2(200, await blaNotifView(kv2, user.id, admin || user.roles.includes("member"), admin));
       });
     }
     case "admin/bot-inbox": {
@@ -9327,7 +9332,7 @@ async function serveStatic(pathname, req, res, head) {
   const image = [".webp", ".png", ".jpg", ".jpeg", ".svg", ".woff2", ".woff", ".gif", ".ico"].includes(ext);
   // Files whose name carries a fingerprint never change. Other pictures and fonts are re-checked every 10 minutes;
   // code and pages are checked each time, and an unchanged one costs a tiny "not modified" instead of a download.
-  const cache = privateSource || noIndexShell ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
+  const cache = privateSource || noIndexShell || /^\/?game(?:\/|$)/i.test(p) ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
     : image ? "public, max-age=600, stale-while-revalidate=86400" : "no-cache";
   const ctype = TYPES[ext] || "application/octet-stream";
   const info = await stat(file);
@@ -9382,7 +9387,7 @@ const gameOnline = createLolnbaRoute({
     try {
       member = await userFrom({ headers: new Headers(req.headers) }, cfg, Math.floor(Date.now() / 1000));
     } catch { return null; }
-    if (!member?.roles?.includes("member")) return null;
+    if (!member?.roles?.includes("admin")) return null;
     // Existing test accounts do not occupy production multiplayer seats.
     if ([TEST_MEMBER_SUB, TEST_MEMBER_SUB_2, TEST_MEMBER_SUB_3].some(id => member.id === CK_ACCOUNT_PREFIX + id)) return null;
     return member.id;
@@ -9419,8 +9424,22 @@ var blaServer = http.createServer((req, res) => {
     serveStatic("/tv-pairing/connect.html", req, res, req.method === "HEAD").catch(done);
     return;
   }
-  if (gameOnline.matches(u.pathname)) {
-    gameOnline.handle(req, res, u).catch(done);
+  // The separate Games section is temporarily admin-only, including direct pages,
+  // static assets and game session endpoints. Ladder Challenge is not a Games URL.
+  let gamePath = u.pathname;
+  try { gamePath = path.normalize(decodeURIComponent(gamePath)); } catch { res.writeHead(400); res.end(); return; }
+  if (gamePath === "/game" || gamePath.startsWith("/game/")) {
+    (async () => {
+      const access = await pageMemberAccess(req);
+      if (!access.ok || !access.user.roles.includes("admin")) {
+        res.writeHead(403, {"content-type":"text/plain; charset=utf-8","cache-control":"no-store",...SEC});
+        res.end(req.method === "HEAD" ? undefined : "Admins only");
+        return;
+      }
+      if (gameOnline.matches(u.pathname)) return gameOnline.handle(req, res, u);
+      if (!["GET","HEAD"].includes(req.method)) { res.writeHead(405); res.end(); return; }
+      return serveStatic(gamePath === "/game" || gamePath === "/game/" ? "/game/index.html" : gamePath, req, res, req.method === "HEAD");
+    })().catch(done);
     return;
   }
   if (u.pathname === "/api/live-version" || u.pathname === "/api/live-version/") {

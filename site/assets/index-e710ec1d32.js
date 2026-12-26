@@ -491,7 +491,7 @@ var BLA_LIVE_CHAT=!0;
 var BLA_PK_BOOKS=["PrizePicks","Underdog","Pick6","Betr","Other"];
 var BLA_VENUE_LIST=["Kalshi","Novig","Polymarket","ProphetX","Other"];
 var BLA_SHARP_NOTE="Prediction markets and exchanges such as Kalshi, Novig, Polymarket and ProphetX aren't legal or available everywhere, and Polymarket is blocked in Australia. Only use services that are legal where you live. Posts are information, not advice.";
-var BLA_FORUM_RULES="Members only, 18+. Share prices and reasoning, never guarantees. No spam, no repeat posts and no links to illegal betting services. Gambling Help 1800 858 858.";
+var BLA_FORUM_RULES="Admins only, 18+. Share prices and reasoning, never guarantees. No spam, no repeat posts and no links to illegal betting services. Gambling Help 1800 858 858.";
 function blaAgo(t){const s=(Date.now()-Date.parse(t))/1e3;if(!isFinite(s))return"";if(s<60)return"just now";if(s<3600)return Math.floor(s/60)+"m ago";if(s<86400)return Math.floor(s/3600)+"h ago";try{return new Date(t).toLocaleDateString("en-AU",{day:"numeric",month:"short"})}catch(e){return""}}
 function blaSigned(v){return(v<0?"−":"+")+blaMoney(Math.abs(v))}
 function blaHost(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return"link"}}
@@ -816,7 +816,7 @@ function blaForumAlerts(){
   const device=async()=>{setErr("");const m=await blaNfDevice(!dev);m?setErr(m):setDev(!dev)};
   return blaTvH("div",{className:"fm-alerts","data-testid":"forum-alerts"},
     blaTvH("section",{className:"fm-card"},a.jsx("h3",{children:"What to follow"}),a.jsx("p",{className:"fm-small",children:"New topics are off by default. Follow each one separately. Updates show here and in the bell. Device alerts work while COURT KINGZ is open."}),
-      a.jsx("ul",{className:"fm-switches",children:[...(d?.memberScope ? Object.keys(blaMemberTopics) : []),...BLA_NF_KINDS.filter(k=>k!=="live"||BLA_LIVE_CHAT)].map(k=>a.jsx("li",{children:a.jsxs("label",{className:"fm-switch",children:[a.jsx("input",{type:"checkbox",checked:!!prefs[k],disabled:!d||!!b,"data-kind":k,onChange:()=>toggle(k)}),a.jsx("span",{children:blaMemberTopics[k]?.label||BLA_NF_NAMES[k]})]})},k))}),
+      a.jsx("ul",{className:"fm-switches",children:[...(d?.memberScope ? Object.keys(blaMemberTopics) : []),...BLA_NF_KINDS.filter(k=>(d?.forumAdmin===true||k==="live"||k==="rocket")&&(k!=="live"||BLA_LIVE_CHAT))].map(k=>a.jsx("li",{children:a.jsxs("label",{className:"fm-switch",children:[a.jsx("input",{type:"checkbox",checked:!!prefs[k],disabled:!d||!!b,"data-kind":k,onChange:()=>toggle(k)}),a.jsx("span",{children:blaMemberTopics[k]?.label||BLA_NF_NAMES[k]})]})},k))}),
       a.jsx("button",{type:"button",className:"bt-btn is-ghost",onClick:device,children:dev?"Stop alerts on this device":"Also alert me on this device while Black Label is open"}),
       err?a.jsx("p",{className:"bt-warn",role:"alert",children:err}):null),
     blaTvH("section",{className:"fm-card"},blaTvH("div",{className:"fm-row"},a.jsx("h3",{children:"Latest alerts"}),d&&d.unread?a.jsx("button",{type:"button",className:"bla-linkbtn",onClick:blaNfSeen,children:"Mark all as read"}):null),
@@ -840,19 +840,23 @@ function blaForums(){
   const[sort,setSort]=S.useState("top"),[region,setRegion]=S.useState(""),[tag,setTag]=S.useState(""),[data,setData]=S.useState(null),[err,setErr]=S.useState(""),[mode,setMode]=S.useState(""),[openId,setOpenId]=S.useState(null),[flash,setFlash]=S.useState(""),[ver,setVer]=S.useState(0),[me,setMe]=S.useState(null);
   const nf=blaUseNf(),prefs=nf&&nf.prefs||{},isForum=!!BLA_FORUM_INFO[view],admin=!!(me&&me.admin),myName=me&&me.username||null,ro=!!(me&&me.readOnly);
   const go=v=>{setView(v);setMode("");setOpenId(null);setFlash("");setErr("");try{sessionStorage.setItem("bla.forum",v)}catch(e){}};
-  S.useEffect(()=>{Te("profile").then(setMe,()=>setMe({username:null,admin:!1}))},[]);S.useEffect(()=>{const nb=document.querySelector(".fm-navb.is-on");nb&&nb.scrollIntoView&&nb.scrollIntoView({block:"nearest",inline:"center"})},[view]);
+  S.useEffect(()=>{Te("profile").then(setMe,()=>setMe({username:null,admin:!1,readOnly:!0,guest:!0}))},[]);S.useEffect(()=>{const nb=document.querySelector(".fm-navb.is-on");nb&&nb.scrollIntoView&&nb.scrollIntoView({block:"nearest",inline:"center"})},[view]);
   S.useEffect(()=>{const f=()=>{const w=blaForumNav.want;if(!w)return;blaForumNav.want=null;if(w.view)go(w.view);else{go(w.forum);setSort("new");setRegion("");setTag("");setOpenId(w.thread)}};f();blaForumNav.ls.add(f);return()=>{blaForumNav.ls.delete(f)}},[]);
-  S.useEffect(()=>{if(!isForum)return;let live=!0;const q=new URLSearchParams({f:view,sort});view==="lines"&&region&&q.set("region",region);view==="lines"&&tag&&q.set("tag",tag);Te("forum?"+q.toString()).then(d=>{live&&(setData(d),setErr(""))},e=>{live&&setErr($a(e))});return()=>{live=!1}},[view,sort,region,tag,ver]);
+  S.useEffect(()=>{if(!admin||!isForum)return;let live=!0;const q=new URLSearchParams({f:view,sort});view==="lines"&&region&&q.set("region",region);view==="lines"&&tag&&q.set("tag",tag);Te("forum?"+q.toString()).then(d=>{live&&(setData(d),setErr(""))},e=>{live&&setErr($a(e))});return()=>{live=!1}},[admin,view,sort,region,tag,ver]);
   const reload=()=>setVer(v=>v+1);
   const follow=async k=>{try{await blaNfPref(k,!prefs[k])}catch(e){setErr($a(e))}};
   const chip=(cur,setter,v,l)=>a.jsx("button",{type:"button",className:"fm-chip"+(cur===v?" is-on":""),"aria-pressed":cur===v,onClick:()=>setter(v),children:l},v||"all");
+  // Role and data are authoritative; unknown profiles and ordinary members never mount Forum posts.
+  S.useEffect(()=>{if(me&&!ro&&!admin&&isForum)go("live")},[me,ro,admin,isForum]);
+  if(!me)return a.jsx("p",{role:"status",children:"Loading Hub…"});
+  if(ro||me.guest)return blaTvH("section",{className:"fm-card","data-testid":"hub-members-lock"},a.jsx("h2",{children:"Members only"}),a.jsx("p",{children:"Sign in to open Live Chat."}),a.jsx("a",{href:"/sign-in",className:"bt-btn",children:"Sign in"}));
   const list=data&&data.forum===view?data.threads:null,kinds=BLA_NF_FORUM[view]||[];
   return blaTvH("div",{className:"fm","data-testid":"forums"},
     blaTvH("nav",{className:"fm-nav","aria-label":"Hub"},
-      BLA_FORUM_LIST.map(([id,l])=>a.jsx("button",{type:"button",className:"fm-navb"+(view===id?" is-on":""),"aria-current":view===id?"page":void 0,onClick:()=>go(id),children:l},id)),a.jsx("button",{type:"button",className:"fm-navb"+(view==="live"?" is-on":""),"aria-current":view==="live"?"page":void 0,onClick:()=>go("live"),children:"Live +EV chat"},"live"),
+      admin?BLA_FORUM_LIST.map(([id,l])=>a.jsx("button",{type:"button",className:"fm-navb"+(view===id?" is-on":""),"aria-current":view===id?"page":void 0,onClick:()=>go(id),children:l},id)):null,a.jsx("button",{type:"button",className:"fm-navb"+((view==="live"||(!admin&&isForum))?" is-on":""),"aria-current":(view==="live"||(!admin&&isForum))?"page":void 0,onClick:()=>go("live"),children:"Live +EV chat"},"live"),
       
       admin?a.jsx("button",{type:"button",className:"fm-navb"+(view==="bot"?" is-on":""),"aria-current":view==="bot"?"page":void 0,onClick:()=>go("bot"),children:"Master Bot"},"bot"):null),
-    view==="live"?a.jsx(blaLiveChat,{me:{username:myName,admin,ro},onName:u=>setMe(m=>({...m||{},username:u}))}):view==="alerts"?a.jsx(blaForumAlerts,{}):view==="bot"?admin?a.jsx(blaBotInbox,{}):me?a.jsx("p",{className:"fm-small",children:"The Master Bot inbox is for admins."}):null:blaTvH(a.Fragment,{},
+    (view==="live"||(!admin&&isForum))?a.jsx(blaLiveChat,{me:{username:myName,admin,ro},onName:u=>setMe(m=>({...m||{},username:u}))}):view==="alerts"?a.jsx(blaForumAlerts,{}):view==="bot"?admin?a.jsx(blaBotInbox,{}):me?a.jsx("p",{className:"fm-small",children:"The Master Bot inbox is for admins."}):null:blaTvH(a.Fragment,{},
       ro?a.jsx(blaJoinCard,{}):null,data&&data.permanent===!1?a.jsx("p",{className:"fm-note",role:"note",children:admin?"Storage is off, so forum posts clear whenever the site restarts. Add the Render disk at /var/data to keep them.":"Heads up: forum posts are temporary for now and clear when the site restarts."}):null,
       blaTvH("header",{className:"fm-head"},a.jsx("p",{className:"fm-lead",children:BLA_FORUM_INFO[view]}),
         a.jsx("div",{className:"fm-follow",role:"group","aria-label":"Alerts for this forum",children:kinds.map(k=>a.jsxs("label",{className:"fm-switch",children:[a.jsx("input",{type:"checkbox",checked:!!prefs[k],disabled:!nf,"data-kind":k,onChange:()=>follow(k)}),a.jsx("span",{children:"Alert me: "+BLA_NF_NAMES[k].toLowerCase()})]},k))})),
@@ -911,7 +915,7 @@ function blaLiveChat({me,onName}){
 }
 /* ===== Free read-only accounts (8 Dec 2026): the members area stays paid ===== */
 var blaComm={v:!1};
-function blaJoinCard(){return a.jsxs("section",{className:"fm-card bla-join","data-testid":"join-card",children:[a.jsx("h3",{children:"Free account: read only"}),a.jsx("p",{className:"fm-small",children:"You can follow the Rocket and read the forums. Members get the props, odds and AI bets, can post, reply and like, and can enter competitions and rankings."}),a.jsx("a",{className:"bt-btn",href:Jm,target:"_blank",rel:"noopener noreferrer","data-testid":"join-link",children:"Join COURT KINGZ"})]})}
+function blaJoinCard(){return a.jsxs("section",{className:"fm-card bla-join","data-testid":"join-card",children:[a.jsx("h3",{children:"Free account: read only"}),a.jsx("p",{className:"fm-small",children:"You can view public results and leaderboards. Members get the props, odds and AI picks, Live Chat, and access to competitions and rankings."}),a.jsx("a",{className:"bt-btn",href:Jm,target:"_blank",rel:"noopener noreferrer","data-testid":"join-link",children:"Join COURT KINGZ"})]})}
 function blaRkPnl(L){const t=L.t,start=w1.startStakeAud,bal=t.balanceAud,p=bal-start,pc=Math.round((bal/start-1)*100);return a.jsxs("div",{className:"rk-pnlbox","data-testid":"rk-pnl",children:[a.jsx("span",{children:"LADDER P&L"}),a.jsx("b",{children:(p>=0?"+":"−")+Ze(Math.abs(p),"USD",2)}),a.jsx("small",{children:"Balance "+Ze(bal,"USD",2)+" from a "+Ze(start,"USD",0)+" start · "+(pc>=0?"+":"")+pc+"%"})]})}
 /* ===== Odds format: decimal or American (Tiffany, 8 Dec 2026). Display only: prices are stored and calculated in decimal. ===== */
 var blaOddsUS=(()=>{try{return localStorage.getItem("bla.odds")==="us"}catch(e){return!1}})();
