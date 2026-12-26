@@ -122,7 +122,11 @@ test('guest pages show stats and finished results only; the member app keeps eve
     await m.goto(origin + '/dashboard#/?member=court-kings'); await m.locator('[data-act="view-details"]').first().waitFor({ state: 'attached' }); await m.waitForTimeout(1500);
     const app = await seen(m); for (const k of ['bell', 'profile', 'slip', 'progress']) assert.ok(app[k] > 0, `member keeps ${k} at ${width}`);
     assert.equal(await m.locator('[data-testid="ck-guest-top50"], [data-testid="ck-guest-filter-lock"]').count(),0);
-    await m.getByTestId('ck-top-filters-btn').click();await m.locator('.cks-filters-dialog').waitFor();await m.keyboard.press('Escape');
+    // Paid member filters remain the original responsive layout: modal on phone,
+    // the actual inline Filters & sorting rail on desktop (top button intentionally hidden).
+    if(width<=1160){await m.getByTestId('ck-top-filters-btn').click();await m.locator('.cks-filters-dialog').waitFor();await m.keyboard.press('Escape');}
+    else{const rail=m.locator('.cks-rail-filters');await rail.waitFor();assert.ok(await rail.locator('[data-act="reset-filters"]').last().isEnabled());await rail.locator('[data-act="reset-filters"]').last().click();assert.equal(await m.getByTestId('ck-top-filters-btn').isVisible(),false);}
+    console.log('Guest and member privacy/filter browser verified at width',width);
     if (width < 1000) assert.deepEqual(await m.evaluate(() => Object.fromEntries([...document.querySelectorAll('.mb-tabbar .mb-tab')].map(x => [x.dataset.mainNav, getComputedStyle(x).color]))), NAV, 'member nav');
     else assert.ok(await m.locator('.mb-side .mb-side-i').count() >= 4, 'member sidebar');
     await m.goto(origin + '/challenge-center'); await m.waitForTimeout(2000);
