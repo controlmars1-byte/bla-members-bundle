@@ -55,16 +55,6 @@ export function renderDatePicker(dates, selected) {
   </details>`;
 }
 
-// Says plainly what the 27+ minutes rule took out after the games, and keeps the original record one tap away.
-export function renderMinutesNote(rule) {
-  if (!rule?.rows?.length) return '';
-  const n = g => rule.rows.filter(r => r.grade === g).length, o = rule.original;
-  return `<details class="cks-min-note" data-testid="ck-minutes-note">
-    <summary>${rule.older ? "Today's rules" : '27+ minutes rule'}: ${rule.rows.length} props taken out after the games (${n('hit')} hits, ${n('miss')} misses)</summary>
-    <p>${rule.older ? "This day was saved under earlier rules. These props do not meet today's Elite rules, mostly players averaging under 27 minutes." : 'These players averaged under 27 minutes. The rule was added on 26 December, after these games were played.'} Original record: ${o.hits} of ${o.decided} hit (${o.hitRatePct.toFixed(1)}%).</p>
-    <ul>${rule.rows.map(r => `<li>${esc(r.player)}: Over ${esc(r.line)} ${esc(r.marketLabel)}, final ${r.finalStat ?? '—'} · ${esc(String(r.grade || '').toUpperCase())}</li>`).join('')}</ul>
-  </details>`;
-}
 const MIN_SIGNAL_RESULTS = 5;
 // Six boxes in place of My Progress. Nothing is guessed: a box with no finished results shows a dash.
 export function renderWeekBoxes(week) {
@@ -272,7 +262,7 @@ export function renderPropScorecardHtml({
             data-tab="all"
             data-testid="ck-scorecard-tab-all"
           >
-            All Results (${summary.total})
+            All Results (${overallSummary.total})
           </button>
         </div>
 
@@ -317,7 +307,6 @@ export function renderPropScorecardHtml({
         <p class="cks-results-info"><span>Frozen Pre-Tip</span> · <a href="/info?slate=${encodeURIComponent(selectedDateKey || '')}&amp;signal=${encodeURIComponent(activeSignal)}#signal-results-info" aria-label="How Signal Results work: Actual Hit Rate (Hits / Decided) and grading details">How Signal Results work</a></p>
       </section>
 
-      ${loading || error ? '' : renderMinutesNote(data.minutesRule)}
       ${loading || error ? '' : renderAdjustedPanel(stamps, activeSignal ? `Elite Props + ${activeSignalLabel}` : 'All Elite Props', { withGhosted: !activeSignal })}
       <section class="cks-neon-signals" aria-label="Individual signal results" data-testid="ck-scorecard-signals">
         ${SIGNAL_CODES.map(signal => {

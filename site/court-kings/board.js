@@ -4630,6 +4630,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     if (act === 'scorecard-tab') {
       state.scorecardTab = el.dataset.tab === 'all' ? 'all' : 'hits';
+      if (state.scorecardTab === 'all') { state.scorecardSignal = ''; state.scorecardGrade = 'all'; }
       render();
       return;
     }

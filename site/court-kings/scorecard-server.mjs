@@ -9,7 +9,6 @@ import {
   gradeScorecardSnapshot,
 } from './top-group.mjs';
 import { evaluatePreTipSignalSets } from './scorecard-signals.mjs';
-import { RULES_LIVE_FROM, splitByMinutesRule } from './minutes-rule.mjs';
 
 const SCORECARD_KEY_PREFIX = 'court-kings/scorecard/v1/';
 const SCORECARD_INDEX_KEY = 'court-kings/scorecard/v1/index';
@@ -374,19 +373,12 @@ export async function getGradedScorecardFromKv({
   const quarters = typeof quarterMinutes === 'function' && eventIds.length
     ? await Promise.resolve().then(() => quarterMinutes(eventIds)).catch(() => null)
     : null;
-  const { doc, leftOut } = splitByMinutesRule(storeDoc);
-  const graded = attachScorecardContext(gradeScorecardSnapshot(doc, finals), finals, quarters);
-  const minutesRule = leftOut ? {
-    older: targetDate < RULES_LIVE_FROM,
-    rows: gradeScorecardSnapshot(leftOut, finals).allResults.map(r => ({ player: r.player, marketLabel: r.marketLabel, line: r.line, finalStat: r.finalStat, grade: r.grade })),
-    original: gradeScorecardSnapshot(storeDoc, finals).summary,
-  } : null;
+  const graded = attachScorecardContext(gradeScorecardSnapshot(storeDoc, finals), finals, quarters);
   const result = {
     ok: true,
     slateDate: targetDate,
     availableDates: [...new Set(availableDates)],
     archivedDates,
-    ...(minutesRule ? { minutesRule } : {}),
     ...graded,
   };
   // Server-only evidence; existing authenticated JSON contract is unchanged.
@@ -412,12 +404,11 @@ export async function getWeekResults({ kv, fetchImpl = globalThis.fetch, nowMs =
     const key = `${date}|${doc?.updatedAt || ''}|${doc?.entries?.length || 0}`;
     if (WEEK_DAY_CACHE.has(key)) return WEEK_DAY_CACHE.get(key);
     const finals = doc?.entries?.length ? await resolveOfficialFinalsForDate(date, { fetchImpl, nowMs }) : new Map();
-    const split = splitByMinutesRule(doc), graded = gradeScorecardSnapshot(split.doc, finals);
+    const graded = gradeScorecardSnapshot(doc, finals);
     const rows = graded.allResults, scored = rows.filter(r => typeof r.originalScore === 'number');
     if (date === today) pendingToday = graded.summary.pending;
     const queen = graded.signalsBreakdown.Queen;
     const out = {
-      leftOut: split.leftOut ? tally(gradeScorecardSnapshot(split.leftOut, finals).allResults) : zero,
       all: tally(rows), over70: tally(scored.filter(r => r.originalScore >= 70)), under70: tally(scored.filter(r => r.originalScore < 70)),
       // The same Queen props on both of their lines, so the two rates compare like with like.
       alt: tally(queen.allResults), regular: { hits: queen.regularSummary?.hits || 0, misses: queen.regularSummary?.misses || 0 },
@@ -431,5 +422,5 @@ export async function getWeekResults({ kv, fetchImpl = globalThis.fetch, nowMs =
   }));
   const total = pick => days.reduce((sum, d) => add(sum, pick(d) || zero), zero);
   const signals = Object.fromEntries(['King', 'Queen', 'Rebound', 'Steal', 'Block'].map(k => [k, total(d => d.signals[k])]));
-  return { ok: true, from: dates[0] || today, to: today, leftOut: total(d => d.leftOut), all: total(d => d.all), over70: total(d => d.over70), under70: total(d => d.under70), alt: total(d => d.alt), regular: total(d => d.regular), signals, pendingToday };
+  return { ok: true, from: dates[0] || today, to: today, all: total(d => d.all), over70: total(d => d.over70), under70: total(d => d.under70), alt: total(d => d.alt), regular: total(d => d.regular), signals, pendingToday };
 }

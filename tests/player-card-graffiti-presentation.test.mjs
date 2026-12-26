@@ -473,6 +473,8 @@ test('player-card presentation is CSS-only except independently approved score a
   ["  return 'LAST 5 Unavailable';\n}", "  return 'L5: Unavailable';\n}"],
   ["    bits.push(renderRecentMpgText(ns)); // the season average lives in Player Details only", "    bits.push(`${esc(ns.seasonMpgDisplay)} MPG (${ns.gp} GP) · ${esc(renderRecentMpgText(ns))}`);"],
   ["`${minutesDeltaHtml(ns.deltaMpg)} min`", "`${fmtSigned(ns.deltaMpg, 1)} min`"],
+  // All Results shows the whole day: it clears a signal or grade filter.
+  ["      if (state.scorecardTab === 'all') { state.scorecardSignal = ''; state.scorecardGrade = 'all'; }\n", ""],
   // Prop Breakdown flicker fix: the same HTML, applied without rebuilding the open panel.
   ["import { createStableRenderer } from './stable-render.mjs';\n", ""],
   ["  // Same prop: change only what differs. New prop, page or list: a normal fresh render.\n  const stablePortal = createStableRenderer(filtersPortalEl);\n  const stableBody = createStableRenderer(bodyEl);\n", ""],
