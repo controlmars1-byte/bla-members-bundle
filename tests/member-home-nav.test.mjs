@@ -370,16 +370,23 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
    await waitFor('document.readyState==="complete"&&document.documentElement.getAttribute("data-ck-ui-theme")==="red-black"');
    const shots=join(ROOT,"artifacts","foundations");mkdirSync(shots,{recursive:true});
    const snap=async name=>{const {data}=await cdp.send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false},sessionId);writeFileSync(join(shots,name+".png"),Buffer.from(data,"base64"));};
-   for(const width of [1440,1024,390,320]){
+   for(const width of [1440,1024,901,900,390,320]){
     await setViewport(cdp,sessionId,width,900,width<768);
     await waitFor('!!document.querySelector("[data-ck-nav-toggle]")');
-    if(width===1440||width===390){
+    if(width===1440||width===390){ // screenshots for every theme on desktop and phone
       for(const theme of ["green-black","black-white","red-black"]){
         await chooseTheme(theme);
         const color=theme==="green-black"?"green":"red";
         await waitFor('Array.from(document.querySelectorAll("header img[data-ck-ui-logo]")).some(i=>i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-'+color+'-2k.webp"))');
         await snap("neon-settings-"+theme+"-"+width);
       }
+    }
+    if(width>900){
+      for(const theme of ["green-black","black-white","red-black"]){
+        await chooseTheme(theme);
+        assert.equal(await evalJS('(()=>{const b=document.querySelector("[data-ck-nav-toggle]");return !b.getClientRects().length||getComputedStyle(b).visibility==="hidden"})()'),true,theme+": menu button stays hidden at "+width);
+      }
+      continue;
     }
     const toggle=await evalJS('(()=>{const b=document.querySelector("[data-ck-nav-toggle]"),r=b.getBoundingClientRect(),s=getComputedStyle(b);return {x:r.x+r.width/2,y:r.y+r.height/2,visible:s.visibility,pointer:s.pointerEvents,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest("[data-ck-nav-toggle]")===b}})()');
     assert.equal(toggle.visible,"visible");assert.notEqual(toggle.pointer,"none");assert.equal(toggle.hit,true);
@@ -389,7 +396,7 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
     await waitFor('(()=>{const i=document.querySelector(".ck-nav-drawer.is-open .ck-nav-rail-brand img");return !!i&&i.complete&&i.naturalWidth===2048&&i.getAttribute("src").endsWith("/ck-logo-red-2k.webp")})()');
     const menu=await evalJS('(()=>{const d=document.querySelector("[data-ck-nav-drawer].is-open");return {inert:d.inert,w:d.getBoundingClientRect().width,visibility:getComputedStyle(d).visibility,pointer:getComputedStyle(d).pointerEvents,focused:d.contains(document.activeElement),links:[...d.querySelectorAll("a")].map(a=>a.getAttribute("href"))}})()');
     assert.equal(menu.inert,false);assert.equal(menu.focused,true);assert.equal(menu.visibility,"visible");assert.notEqual(menu.pointer,"none");
-    assert.ok(menu.w<=Math.min(width-16,width>=1024?248:320)+1);assert.ok(menu.links.includes("/dashboard#/?member=court-kings&view=scorecard"));
+    assert.ok(menu.w<=Math.min(width-16,320)+1);assert.ok(menu.links.includes("/dashboard#/?member=court-kings&view=scorecard"));
     const scrim=await evalJS('(()=>{const d=document.querySelector("[data-ck-rail-scrim]"),r=d.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight,x=vw-8,y=vh/2,rail=document.querySelector("[data-ck-nav-drawer].is-open").getBoundingClientRect();return {w:r.width,h:r.height,vw,vh,innerWidth,innerHeight,railRight:rail.right,x,y,hit:document.elementFromPoint(x,y)===d,modal:!!d.closest("dialog[open]"),stack:document.elementsFromPoint(x,y).slice(0,6).map(e=>({tag:e.tagName,id:e.id,classes:String(e.className),z:getComputedStyle(e).zIndex,pointer:getComputedStyle(e).pointerEvents}))}})()');
     await snap("neon-menu-"+width);
     assert.ok(scrim.w>=scrim.vw-1&&scrim.h>=scrim.vh-1,"scrim spans viewport: "+JSON.stringify(scrim));
@@ -431,7 +438,7 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
    await cdp.send("Target.closeTarget",{targetId:challenge.targetId});
    const guest=await openPage(cdp,s.origin+"/props#/?member=court-kings","");
    const gEval=async expression=>(await cdp.send("Runtime.evaluate",{expression,returnByValue:true},guest.sessionId)).result?.value;
-   for(const width of [1440,390]){
+   for(const width of [900,390]){
     await setViewport(cdp,guest.sessionId,width,844,width<768);
     for(let i=0;i<100;i++){if(await gEval('!!document.querySelector("[data-ck-nav-toggle]")&&document.documentElement.classList.contains("ck-guest")'))break;await new Promise(r=>setTimeout(r,100));}
     await gEval('document.querySelector("[data-ck-nav-toggle]").click()');

@@ -101,7 +101,8 @@ html[data-ck-ui-theme] .ck-theme-settings-container [data-ck-ui-choice][aria-pre
 html[data-ck-ui-theme] .ck-theme-settings-container [data-ck-ui-choice]:focus-visible {outline:2px solid var(--ck-ui-accent);outline-offset:3px}
 @media(max-width:520px){html[data-ck-ui-theme] .ck-theme-settings-container .ck-theme-choices {grid-template-columns:1fr}html[data-ck-ui-theme] .ck-theme-settings-container [data-ck-ui-choice]{min-height:52px;flex-direction:row}}
 /* Open-on-demand rail: never reserve width or obscure the page when closed. */
-html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-toggle {display:inline-flex!important}
+/* Above 900px the menu button stays hidden, exactly as before the themes (ck-emerald.css). */
+@media(max-width:900px){html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-toggle {display:inline-flex!important}}
 html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer {
  display:none!important;position:fixed!important;inset:0 auto 0 0!important;
  width:min(320px,calc(100vw - 16px));max-width:100%;height:100dvh;max-height:100dvh;
@@ -120,7 +121,6 @@ html[data-ck-ui-theme] .ck-nav-rail-close {color:var(--ck-ui-text);min-height:44
 html[data-ck-ui-theme] .ck-nav-rail-scrim {position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:1}
 html[data-ck-ui-theme] .ck-nav-rail-scrim[hidden]{display:none!important}
 html[data-ck-ui-theme].ck-nav-open :is(header.ck-page-nav,header.ck-main-nav):has(.ck-nav-drawer.is-open){z-index:2000}
-@media(min-width:1024px) {html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer{width:248px}}
 
 /* The existing fixed dashboard art otherwise masks body backgrounds. Only the Settings route
    may opt in; leaving this route restores the original Props art without modifying it. */
@@ -131,9 +131,9 @@ html[data-ck-ui-theme][data-ck-settings-route] body .app-bg {
 
 /* Old desktop mobile-only menu rules used !important visibility and pointer-event locks.
    Override only this opted-in rail, keeping closed drawers inert/hidden. */
-html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-toggle {
+@media(max-width:900px){html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-toggle {
  visibility:visible!important;pointer-events:auto!important;
-}
+}}
 html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer.is-open {
  visibility:visible!important;pointer-events:auto!important;
 }
@@ -179,7 +179,6 @@ html[data-ck-ui-theme] .ck-nav-rail-scrim {
  box-sizing:border-box;position:fixed!important;inset:0!important;width:100vw;height:100dvh;
  touch-action:none;pointer-events:auto;
 }
-@media(min-width:1024px){html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer{width:248px}}
 
 /* Preserve readable plain utility labels on active/hover; graffiti labels retain their
    original transparent live text under the approved artwork. */

@@ -292,7 +292,7 @@
     }
   });
   window.addEventListener("resize", () => {
-    if (!document.documentElement.hasAttribute("data-ck-ui-theme") && window.innerWidth > 900) headers().forEach(closeDrawer);
+    if (window.innerWidth > 900) headers().forEach(closeDrawer);
   });
 
   window.addEventListener("hashchange",()=>{
