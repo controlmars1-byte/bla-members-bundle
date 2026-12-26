@@ -16,7 +16,7 @@
     const card = document.createElement("form"), h = document.createElement("h3"), p = document.createElement("p");
     card.className = "mt-4 rounded-2xl border border-emerald-400/20 p-4";
     h.className = "text-sm font-black"; h.textContent = o.title;
-    p.className = "text-sm text-slate-300 mt-1"; p.textContent = (v.free ? "Add free play Coins." : o.text) + " Up to " + num(v.max) + " right now. Play Coins have no cash value and can't be cashed out.";
+    p.className = "text-sm text-slate-300 mt-1"; p.textContent = (v.free ? "Add more Coins to your bank roll investing spare change." : o.text) + " Up to " + num(v.max) + " Coins have no cash value and can't be cashed out but if you treat the $50 as an experiment. Connect the bot, give it a prompt, and see whether the automation can deliver a positive P&L on a small load as promised ;).";
     card.append(h, p);
     if (!v.paid) {
       const a = document.createElement("a");
@@ -57,7 +57,7 @@
     input.max = String(v.maxCoins);
     $("limit").textContent = noLimit ? "Your yearly plan has no limit. The minimum is 100." : "Choose from 100 to " + num(v.maxCoins) + " on your plan.";
     $("rule").textContent = (form.hidden ? "Your starting Coins are set once. " : "You choose this once, so pick carefully. ")
-      + "Build them up with your picks. Play Coins have no cash value and can't be cashed out for money.";
+      + "Connect your AI bot to Court Kingz, load just $50, and let it run.";
     const cards = OFFERS.filter((o) => v[o.key] && v[o.key].enabled && v[o.key].can).map((o) => offerCard(o, v[o.key]));
     $("offers").replaceChildren(...cards);
     $("offers").hidden = !cards.length;

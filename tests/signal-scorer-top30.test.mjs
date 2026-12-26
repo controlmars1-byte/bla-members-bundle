@@ -64,7 +64,7 @@ test('one exact replacement control, chip, three responsive badge paths; pin bef
   assert.ok(b.includes("state.statsData?.status === 'fresh' ? topPerGameScorerIds(state.statsData.players, 40)"),'reject stale PPG/MPG leaderboard data');
   assert.equal((b.match(/data-filter="kingSignal"/g)||[]).length,1);
   assert.match(b,/flag:kingSignal/);
-  assert.ok(b.includes("signalKeys = ['queenSignal', 'reboundSignal', 'blockSignal', 'stealSignal', 'kingSignal']"));
+  assert.ok(b.includes("signalKeys = ['queenSignal', 'reboundSignal', 'blockSignal', 'stealSignal', 'kingSignal', 'threePmSignal', 'arSignal']"));
   assert.match(b,/if \(val && signalKeys.includes\(key\)\) \{\s*for \(const other of signalKeys\) state\[other\] = other === key;/);
   assert.equal((b.match(/queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false/g)||[]).length,3);
   assert.match(b,/state\.queenSignal, state\.reboundSignal, state\.blockSignal, state\.stealSignal, state\.kingSignal, state\.aligned/);
