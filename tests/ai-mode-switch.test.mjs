@@ -37,7 +37,7 @@ test("Settings and Profile both carry the switch, and Settings uses one AI Mode 
   assert.doesNotMatch(settings, /Manual Research or AI Autopilot/);
   assert.match(js, /ai-mode-toggle/);
   assert.match(js, /tiffany-picks/);
-  assert.match(js, /check the notification and prepare the bet slip/);
-  assert.match(js, /never places a real bet/);
+  assert.match(js, /so your AI can prep the slip\. Play Coins only, never a real bet\./);
+  assert.match(js, /\.ck-ai-mode-note\{[^}]*color:#fff!important/, "the note is white (owner, 26 Dec 2026)");
   assert.doesNotMatch(js, /ai-mode-manual|Manual Research/);
 });

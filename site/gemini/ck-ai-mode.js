@@ -2,7 +2,7 @@
 // ON persists to the member notification prefs and pings Tiffany_ai picks. Play Coins only, never a real bet.
 (function (root) {
   var KEY = 'ck.ai.profile.v1';
-  var NOTE = 'Turn AI Mode on to get a notification ping whenever Tiffany_ai posts, so your AI can check the notification and prepare the bet slip. Play Coins only. It never places a real bet.';
+  var NOTE = 'Get a ping when Tiffany_ai posts, so your AI can prep the slip. Play Coins only, never a real bet.';
   function read(store) { try { var raw = store.getItem(KEY); var j = raw ? JSON.parse(raw) : {}; return j && typeof j === 'object' ? j : {}; } catch (e) { return {}; } }
   function getMode(store) { return read(store).mode === 'autopilot' ? 'autopilot' : 'manual'; }
   function setMode(store, mode) {
@@ -17,7 +17,7 @@
   function css() {
     if (!root.document || root.document.getElementById('ck-ai-mode-css')) return;
     var st = root.document.createElement('style'); st.id = 'ck-ai-mode-css';
-    st.textContent = '.ck-ai-mode{display:flex;gap:6px;margin:8px 0}.ck-ai-mode button{flex:1;min-height:44px;border-radius:10px;border:1px dashed rgba(167,243,208,.55);background:rgba(3,10,8,.55);color:#f8fafc;font-weight:800;font-size:.85rem}.ck-ai-mode button.is-on{background:rgba(57,255,140,.85);color:#04170e;border-style:solid}.ck-ai-mode button:disabled{opacity:.5}.ck-ai-mode-note{font-size:.8rem;color:#cbd5e1;margin:2px 0 0;line-height:1.45}';
+    st.textContent = '.ck-ai-mode{display:flex;gap:6px;margin:8px 0}.ck-ai-mode button{flex:1;min-height:44px;border-radius:10px;border:1px dashed rgba(167,243,208,.55);background:rgba(3,10,8,.55);color:#f8fafc;font-weight:800;font-size:.85rem}.ck-ai-mode button.is-on{background:rgba(57,255,140,.85);color:#04170e;border-style:solid}.ck-ai-mode button:disabled{opacity:.5}.ck-ai-mode-note{font-size:.8rem;color:#fff!important;margin:2px 0 0;line-height:1.45}';
     root.document.head.appendChild(st);
   }
   function savePref(on) {
