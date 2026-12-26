@@ -121,3 +121,10 @@ html[data-ck-ui-theme] .ck-nav-rail-scrim {position:fixed;inset:0;background:rgb
 html[data-ck-ui-theme] .ck-nav-rail-scrim[hidden]{display:none!important}
 html[data-ck-ui-theme].ck-nav-open :is(header.ck-page-nav,header.ck-main-nav):has(.ck-nav-drawer.is-open){z-index:2000}
 @media(min-width:1024px) {html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer{width:248px}}
+
+/* The existing fixed dashboard art otherwise masks body backgrounds. Only the Settings route
+   may opt in; leaving this route restores the original Props art without modifying it. */
+html[data-ck-ui-theme][data-ck-settings-route] body .app-bg {
+ background:linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.70)),var(--ck-ui-court-art) center/cover no-repeat!important;
+ background-position:center!important;background-size:cover!important;filter:var(--ck-ui-plate-filter);
+}

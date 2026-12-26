@@ -324,3 +324,54 @@ test("logged-in members do not see the Home tab while guests still do", async ()
     await s.stop();
   }
 });
+
+test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and restores Props art", async () => {
+ const s = await startServer();
+ try {
+  const created=await fetch(s.origin+"/api/auth/signup",{method:"POST",headers:{origin:s.origin,"content-type":"application/json"},body:JSON.stringify({email:"theme-nav@example.com",displayName:"Theme QA",password:"correct-horse"})});
+  assert.equal(created.status,201);
+  const cookie=s.cookieOf(created);
+  await withChrome(async cdp=>{
+   const {sessionId,targetId}=await openPage(cdp,s.origin+"/settings",cookie);
+   const evalJS=async expression=>(await cdp.send("Runtime.evaluate",{expression,returnByValue:true},sessionId)).result?.value;
+   const waitFor=async expression=>{
+    for(let i=0;i<100;i++){const result=await evalJS(expression);if(result)return result;await new Promise(r=>setTimeout(r,100));}
+    assert.fail("Timed out: "+expression);
+   };
+   await waitFor('!!document.querySelector("[data-ck-ui-choice=red-black]")');
+   assert.match(await evalJS('location.hash'),/member=settings/);
+   const existing=await evalJS('["settings-my-coins","settings-ai-mode","settings-change-password","settings-tv-pairing"].every(x=>!!document.querySelector("[data-testid="+x+"]"))');
+   assert.equal(existing,true,"real settings cards retained");
+   const legacy=await evalJS('document.documentElement.getAttribute("data-theme")');
+   const themes=["red-black","black-white","green-black"];
+   for(const theme of themes){
+    await evalJS('document.querySelector("[data-ck-ui-choice='+theme+']").click()');
+    assert.equal(await evalJS('document.documentElement.getAttribute("data-ck-ui-theme")'),theme);
+    assert.equal(await evalJS('localStorage.getItem("ck_ui_theme")'),theme);
+    assert.equal(await evalJS('document.documentElement.getAttribute("data-theme")'),legacy);
+   }
+   await evalJS('document.querySelector("[data-ck-ui-choice=red-black]").click()');
+   await cdp.send("Page.reload",{},sessionId);
+   await waitFor('document.readyState==="complete"&&document.documentElement.getAttribute("data-ck-ui-theme")==="red-black"');
+   for(const width of [1440,1024,390,320]){
+    await setViewport(cdp,sessionId,width,900,width<768);
+    await waitFor('!!document.querySelector("[data-ck-nav-toggle]")');
+    await evalJS('document.querySelector("[data-ck-nav-toggle]").click()');
+    await waitFor('!!document.querySelector("[data-ck-nav-drawer].is-open")');
+    const menu=await evalJS('(()=>{const d=document.querySelector("[data-ck-nav-drawer].is-open");return {inert:d.inert,w:d.getBoundingClientRect().width,focused:d.contains(document.activeElement),links:[...d.querySelectorAll("a")].map(a=>a.getAttribute("href"))}})()');
+    assert.equal(menu.inert,false);assert.equal(menu.focused,true);
+    assert.ok(menu.w<=width);assert.ok(menu.links.includes("/dashboard#/?member=court-kings&view=scorecard"));
+    assert.ok(menu.links.includes("/settings")&&menu.links.includes("/profile"));
+    await evalJS('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))');
+    assert.equal(await evalJS('document.querySelector("[data-ck-nav-drawer]").inert'),true);
+    assert.equal(await evalJS('document.activeElement.hasAttribute("data-ck-nav-toggle")'),true);
+    assert.equal(await evalJS('document.querySelector("[data-ck-rail-scrim]").hidden'),true);
+   }
+   await evalJS('location.hash="#/?member=court-kings"');
+   await waitFor('!document.documentElement.hasAttribute("data-ck-settings-route")');
+   assert.equal(await evalJS('document.documentElement.getAttribute("data-ck-ui-theme")'),"red-black");
+   assert.equal(await evalJS('getComputedStyle(document.querySelector(".app-bg")).backgroundImage.includes("ck-bg-settings-court")'),false);
+   await cdp.send("Target.closeTarget",{targetId});
+  });
+ } finally {await s.stop();}
+});
