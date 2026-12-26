@@ -177,7 +177,7 @@ export function renderPropScorecardHtml({
                   </div>
 
                   <div class="cks-sc-card-right">
-                    <span class="cks-sc-grade ${badge.cls}" data-testid="ck-scorecard-grade">${row.grade === 'hit' && !isBeginner ? '<img class="cks-neon-hit" src="/court-kings/scorecard-art/Neon-Green-HIT-Scorecard.webp" alt="" width="1408" height="704" loading="lazy">' : ''}<span>${esc(badge.label)}</span></span>
+                    <span class="cks-sc-grade ${badge.cls}" data-testid="ck-scorecard-grade">${row.grade === 'hit' && !isBeginner ? '<img class="cks-neon-hit" src="/court-kings/scorecard-art/Neon-Green-HIT-Scorecard.webp" alt="" width="1408" height="704" loading="lazy"><span class="cks-sr-only">HIT</span>' : `<span>${esc(badge.label)}</span>`}</span>
                     <div class="cks-sc-orig-score" data-testid="ck-scorecard-original-score">
                       <small>Pregame Score</small>
                       <strong>${esc(scoreText)}</strong>

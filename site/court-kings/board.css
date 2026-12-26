@@ -7147,7 +7147,7 @@ html body :is(.cks-root,.cks-filters-portal) .cks-breakdown-royal.cks-drawer .ck
 .cks-neon-scorecard .cks-neon-signal summary strong { color: #ffdda0; font-size: clamp(13px, 3.5vw, 21px); text-transform: uppercase; }
 .cks-neon-scorecard .cks-neon-signal summary small { display: block; color: #bfd7cb; }
 .cks-neon-scorecard .cks-neon-signal > p { margin: 0 8px 8px; text-align: right; color: #bfd7cb; }
-.cks-neon-scorecard .cks-neon-hit { width: min(50px, 100%); height: auto; margin-inline-end: 4px; vertical-align: middle; }
+.cks-neon-scorecard .cks-neon-hit { width: min(208px, 100%); height: auto; margin-inline-end: 0; vertical-align: middle; }
 .cks-neon-scorecard .cks-neon-audit { font-size: .8rem; color: #bed7ca; }
 .cks-neon-scorecard .cks-sc-kpi small { display: block; font-size: clamp(.55rem, 2.4vw, .78rem); }
 .cks-neon-scorecard .cks-sc-kpi strong { display: block; }
@@ -8255,6 +8255,29 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
 .cks-sc-card-right > .cks-sc-grade { flex: 0 0 auto; width: auto; max-width: max-content; }
 .cks-sc-card-right > .cks-sc-grade > .cks-neon-hit { flex: none; width: 34px; height: auto; }
 .cks-sc-card-right > .cks-sc-orig-score { flex: none; white-space: nowrap; }
+
+/* Top Prop Results HIT stamp: graffiti art only, transparent, 2.5× the old 83px badge, slight tilt. */
+.cks-neon-scorecard .cks-sc-card-right > .cks-sc-grade.is-hit:has(> .cks-neon-hit) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.cks-neon-scorecard .cks-sc-card-right > .cks-sc-grade.is-hit:has(> .cks-neon-hit) > .cks-neon-hit {
+  width: 208px; /* 2.5 × the previous 83px HIT badge */
+  height: auto;
+  margin: 0;
+  transform: rotate(-8deg);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+}
+.cks-neon-scorecard .cks-sc-card-right:has(.cks-neon-hit) { align-items: center; overflow: visible; }
+.cks-neon-scorecard .cks-sc-card:has(.cks-neon-hit) { overflow: visible; }
 
 /* Bet Slip choices: comfortable to tap, and it says what is still missing. */
 .cks-slip-choice { display: grid; gap: 2px; font-size: 0.82rem; font-weight: 700; }
