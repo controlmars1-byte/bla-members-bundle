@@ -69,7 +69,6 @@ export function renderWeekBoxes(week) {
   return `<section class="cks-week" data-testid="ck-week-results" aria-label="Results, last 7 days">
     <h3>RESULTS · LAST 7 DAYS</h3>
     <div class="cks-week-grid">${boxes.map(([id, label, value, note]) => `<div class="cks-week-box" data-week="${id}"><span>${label}</span><b>${value}</b><small>${note}</small></div>`).join('')}</div>
-    ${week?.leftOut && week.leftOut.hits + week.leftOut.misses ? `<p class="cks-week-note">Players averaging 27+ minutes only. ${week.leftOut.hits + week.leftOut.misses} earlier results (${week.leftOut.hits} hits, ${week.leftOut.misses} misses) were taken out after the games.</p>` : ''}
   </section>`;
 }
 

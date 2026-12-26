@@ -47,6 +47,21 @@ test('boxes: plain values, a dash when there is nothing, and no best signal on a
   assert.equal(renderPropScorecardHtml({}).split('data-week=').length - 1, 6);
 });
 
+test('the last-7-days card keeps its six boxes and drops the 27+ minutes footnote', () => {
+  const t = (hits, misses) => ({ hits, misses });
+  const week = { all: t(41, 29), over70: t(29, 7), under70: t(12, 22), alt: t(14, 11), regular: t(10, 15), signals: { Queen: t(14, 11) }, pendingToday: 15, leftOut: t(14, 21) };
+  const html = renderWeekBoxes(week);
+  assert.equal(html.split('data-week=').length - 1, 6);
+  for (const label of ['Score 70 and over', 'Score under 70', 'Hits and misses', 'Alt line vs regular', 'Best signal', 'Pending today']) assert.match(html, new RegExp(label));
+  assert.match(html, /81%/); assert.match(html, /41/); assert.match(html, /29/); assert.match(html, /15/);
+  assert.doesNotMatch(html, /Players averaging 27\+ minutes only/);
+  assert.doesNotMatch(html, /earlier results/);
+  assert.doesNotMatch(html, /taken out after the games/);
+  assert.doesNotMatch(html, /cks-week-note/);
+  const css = readFileSync(new URL('../site/court-kings/scorecard-stamps.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /\.cks-week-note/);
+});
+
 test('My Progress is hidden on Top Prop Results only', () => {
   const css = readFileSync(new URL('../site/court-kings/scorecard-stamps.css', import.meta.url), 'utf8');
   assert.match(css, /html:has\(\[data-testid="prop-scorecard-page"\]\) \[data-testid="ck-compact-progress"\] \{ display: none !important; \}/);
