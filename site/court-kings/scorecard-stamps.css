@@ -36,3 +36,18 @@
   .cks-stamps.is-both { flex-direction: column; gap: 2%; }
   .cks-stamps.is-both img { height: 49%; max-width: 74%; }
 }
+
+/* Top Prop Results only: six results boxes stand where My Progress sits on Props. Props keeps My Progress. */
+html:has([data-testid="prop-scorecard-page"]) [data-testid="ck-compact-progress"] { display: none !important; }
+.cks-week { margin: 0 0 14px; padding: 12px; border: 2px solid #bd9e66; border-radius: 14px; background: #0b231d; }
+.cks-week h3 { margin: 0 0 10px; text-align: center; color: #ffdda0; font-size: .95rem; letter-spacing: .04em; }
+.cks-week-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cks-week-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 9px 5px; border: 1px solid #37685c; border-radius: 10px; background: #12342b; text-align: center; }
+.cks-week-box span { color: #dcebe3; font-size: .76rem; font-weight: 700; }
+.cks-week-box b { color: #fff; font-size: 1.25rem; line-height: 1.2; overflow-wrap: anywhere; }
+.cks-week-box b i { font-style: normal; }
+.cks-week-box[data-week="over70"] b { color: #4dffa6; }
+.cks-week-box[data-week="best"] b { font-size: 1rem; color: #ffdda0; }
+.cks-week-box small { color: #bfd7cb; font-size: .72rem; }
+@media (min-width: 641px) { .cks-week-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .cks-week-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

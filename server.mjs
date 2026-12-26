@@ -5913,6 +5913,11 @@ async function handle(req, deps) {
       const requestedDate = str(url.searchParams.get("date"), 16);
       return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes }));
     }
+    case "court-kings/week-results": {
+      if (m !== "GET") return deny(405, "GET only");
+      const { getWeekResults } = await import("./site/court-kings/scorecard-server.mjs");
+      return json2(200, await getWeekResults({ kv: kv2, nowMs: Number(now) }));
+    }
     case "court-kings/list": {
       if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");
       const listKey = `court-kings/list:${user.id}`;
