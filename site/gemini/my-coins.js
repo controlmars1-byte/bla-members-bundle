@@ -17,7 +17,7 @@
     card.className = "mt-4 rounded-2xl border border-emerald-400/20 p-4";
     h.className = "text-sm font-black"; h.textContent = o.title;
     p.className = "text-sm text-slate-300 mt-1"; p.textContent = (v.free ? "Add free play Coins." : o.text) + " Up to " + num(v.max) + " right now. Play Coins have no cash value and can't be cashed out.";
-    card.append(h, p);
+    if (!(o.key === "add" && v.free)) card.append(h, p);
     if (!v.paid) {
       const a = document.createElement("a");
       a.className = "ck-btn-emerald inline-block px-5 py-3 rounded-xl text-sm uppercase tracking-wider mt-3";
@@ -26,7 +26,8 @@
       return card;
     }
     const label = document.createElement("label"), input = document.createElement("input"), button = document.createElement("button");
-    label.className = "ck-field mt-3"; label.textContent = v.free ? "How many Coins?" : "Payment received. How many Coins?";
+    label.className = "ck-field mt-3"; if (!v.free) label.append("Payment received. ");
+    const caption = document.createElement("span"); caption.className = "ck-coins-label"; caption.textContent = "Coins"; label.append(caption);
     Object.assign(input, { type: "number", name: "coins", min: "100", max: String(v.max), step: "1", required: true, inputMode: "numeric" });
     label.append(input);
     button.type = "submit"; button.className = "ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider mt-3"; button.textContent = o.title;
