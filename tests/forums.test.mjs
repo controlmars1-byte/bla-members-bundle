@@ -22,20 +22,30 @@ const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }
 // A throwaway copy of the server where boss@example.com signs in as an admin (test only).
 const work = mkdtempSync(join(tmpdir(), "bla-forums-"));
 const src = readFileSync(join(ROOT, "server.mjs"), "utf8");
+const gateLine='const CK_FORUM_ADMIN_ONLY = true;';
+assert.equal(src.split(gateLine).length,2,"production forum admin gate must be explicit");
+// Test only: exercise retained legacy moderation rules with the archived
+// member-access policy in a disposable copied server; never change production.
+const legacySrc = src.replace(gateLine,'const CK_FORUM_ADMIN_ONLY = false;');
 const roleLine = '    roles: ["member"],\n    iat: nowSec,';
 assert.equal(src.split(roleLine).length, 2, "test-login role line not found");
-writeFileSync(join(work, "server.mjs"), src.replace(roleLine, '    roles: matched.user.startsWith("boss") ? ["admin", "member"] : ["member"],\n    iat: nowSec,'));
+writeFileSync(join(work, "server.mjs"), legacySrc.replace(roleLine, '    roles: matched.user.startsWith("boss") ? ["admin", "member"] : ["member"],\n    iat: nowSec,'));
 symlinkSync(join(ROOT, "site"), join(work, "site"));
 symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
+const guardedWork=mkdtempSync(join(tmpdir(),"bla-forums-guarded-"));
+// Exact production gate intact. Only synthetic test-login role fixture injected.
+writeFileSync(join(guardedWork,"server.mjs"),src.replace(roleLine,'    roles: matched.user.startsWith("boss") ? ["admin", "member"] : ["member"],\n    iat: nowSec,'));
+symlinkSync(join(ROOT,"site"),join(guardedWork,"site"));
+symlinkSync(join(ROOT,"lolnba-route.mjs"),join(guardedWork,"lolnba-route.mjs"));
 const env0 = { DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"), SESSION_SECRET: randomBytes(36).toString("base64url"),
   TEST_MEMBER_USER: "tester@example.com", TEST_MEMBER_PASSWORD_HASH: hash(PW), TEST_MEMBER_USER_2: "boss@example.com", TEST_MEMBER_PASSWORD_HASH_2: hash(PW),
   TEST_MEMBER_USER_3: "pilot@example.com", TEST_MEMBER_PASSWORD_HASH_3: hash(PW) };
 
 const LAD = { player: "EXAMPLE Player", market: "Points", side: "over", line: 20.5, odds: "1.90", level: 1, game: "EXAMPLE game" };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
-async function startServer(extra = {}) {
+async function startServer(extra = {}, guarded = false) {
   const port = await freePort(); const origin = `http://localhost:${port}`;
-  const child = spawn(process.execPath, ["server.mjs"], { cwd: work, env: { ...process.env, ...env0, PORT: String(port), SITE_ORIGIN: origin, ...extra }, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, ["server.mjs"], { cwd: guarded ? guardedWork : work, env: { ...process.env, ...env0, PORT: String(port), SITE_ORIGIN: origin, ...extra }, stdio: ["ignore", "pipe", "pipe"] });
   await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("server did not start")), 15000); child.stdout.on("data", (d) => { if (String(d).includes("members server up")) { clearTimeout(t); res(); } }); child.once("exit", (c) => rej(new Error("server exited " + c))); });
   const login = async (user) => { const r = await fetch(origin + "/api/auth/test-login", { method: "POST", headers: { "content-type": "application/json", origin }, body: JSON.stringify({ username: user, password: PW }) }); assert.equal(r.status, 200, "login " + user); return r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; "); };
   const api = async (cookie, path, method = "GET", body) => { const r = await fetch(origin + "/api/" + path, { method, headers: { ...(cookie ? { cookie } : {}), origin, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, json: await r.json().catch(() => null) }; };
@@ -53,7 +63,7 @@ async function startServer(extra = {}) {
   };
   const raw = (path, headers = {}) => fetch(origin + "/api/" + path, { headers }).then(async (r) => ({ status: r.status, json: await r.json().catch(() => null) }));
   const stop = () => new Promise((res) => { child.once("exit", res); child.kill("SIGTERM"); });
-  return { login, api: apiA, raw, stop };
+  return { origin, login, api: apiA, raw, stop };
 }
 const steam = (title, extra = {}) => ({ forum: "lines", region: "au", tags: ["steam"], title, body: "EXAMPLE note", data: { market: "EXAMPLE points over 25.5", prices: [{ book: "Book A", price: "1.90" }, { book: "Book B", price: "-120" }] }, ...extra });
 
@@ -218,4 +228,26 @@ test("the bot feed stays off without a token, and posts survive a restart when s
   assert.deepEqual((await s.api(me2, "forum?f=ladder")).json.threads.map((x) => x.title), ["EXAMPLE kept post"]);
   assert.equal((await s.api(me2, "profile")).json.username, "Keeper");
   await s.stop();
+});
+
+// Direct HTTP evidence of actual production gate, with synthetic identities only.
+test("admin-only Forum and Games deny guest and member, preserve admin and member chat",async()=>{
+ const s=await startServer({WHOP_TEST_PAID_EMAILS:"*@example.com",BLA_BOT_FEED_TOKEN:TOKEN},true);
+ try{
+  const me=await s.login("tester@example.com"),boss=await s.login("boss@example.com");
+  for(const route of ["forum?f=lines","forum/thread?id=fixture"]){assert.equal((await s.raw(route)).status,401);assert.equal((await s.api(me,route)).status,403)}
+  assert.equal((await s.api(me,"forum/post","POST",steam("EXAMPLE blocked"))).status,403);
+  assert.equal((await s.api(boss,"forum?f=lines")).status,200);
+  assert.equal((await s.raw("live-chat")).status,401); assert.equal((await s.api(me,"live-chat")).status,200);
+  const n=await s.api(me,"notifications");assert.equal(n.status,200);assert.equal(n.json.forumAdmin,false);assert.equal(n.json.prefs.steam,undefined);
+  assert.equal((await s.api(boss,"notifications")).json.forumAdmin,true);
+  // Existing separately token-authenticated service feed; no human non-admin access.
+  assert.equal((await s.raw("bot/feed")).status,401);assert.equal((await s.raw("bot/feed",{authorization:"Bearer "+TOKEN})).status,200);
+  for(const p of ["/game","/game/index.html","/game/guest","/game/online","/game%2fshot-clock.html","/game/online/api/status","/game/guest/api/status"]){
+   assert.equal((await fetch(s.origin+p,{redirect:"manual"})).status,403,p);
+   assert.equal((await fetch(s.origin+p,{headers:{cookie:me},redirect:"manual"})).status,403,p);
+  }
+  for(const p of ["/game","/game/index.html","/game/shot-clock.html"]){const r=await fetch(s.origin+p,{headers:{cookie:boss},redirect:"manual"});assert.equal(r.status,200,p);assert.match(r.headers.get("cache-control")||"",/no-store/)}
+  assert.equal((await fetch(s.origin+"/challenge-center",{headers:{cookie:me}})).status,200,"Ladder unaffected");
+ }finally{await s.stop()}
 });
