@@ -40,8 +40,8 @@ export function analyzeStamps(rows) {
     flags(row) {
       const hit = byRow.get(row?.snapshotKey);
       return {
-        blowout: hit?.blowoutAnalytics.isBlowout ? hit.blowoutAnalytics.finalMargin : null,
-        ghosted: hit?.ghostedAnalytics.isGhosted === true,
+        blowout: hit?.blowoutAnalytics.isBlowout && hit?.grade === 'miss' ? hit.blowoutAnalytics.finalMargin : null,
+        ghosted: hit?.ghostedAnalytics.isGhosted === true && hit?.grade === 'miss',
       };
     },
   };
@@ -52,6 +52,12 @@ export function renderStampArt({ blowout, ghosted }) {
   return `<div class="cks-stamps${blowout !== null && ghosted ? ' is-both' : ''}" aria-hidden="true">${
     blowout !== null ? '<img src="/court-kings/scorecard-art/stamp-blowout.webp" alt="" width="640" height="294" loading="lazy" data-stamp="blowout">' : ''
   }${ghosted ? '<img src="/court-kings/scorecard-art/stamp-q4-ghosted.webp" alt="" width="640" height="297" loading="lazy" data-stamp="q4-ghosted">' : ''}</div>`;
+}
+
+// Every hit gets the HIT stamp in the top right corner, blowout or not. Loss stamps only ever go on misses.
+export function renderHitStamp(row) {
+  if (row?.grade !== 'hit') return '';
+  return `<div class="cks-stamps is-hit" aria-hidden="true"><img class="cks-neon-hit" src="/court-kings/scorecard-art/stamp-hit.webp" alt="" width="480" height="377" loading="lazy" data-stamp="hit"></div>`;
 }
 
 export function renderStampNotes({ blowout, ghosted }) {

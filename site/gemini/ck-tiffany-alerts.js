@@ -12,7 +12,7 @@
     "Never place bets. Court Kingz never places bets automatically.",
   ].join(" ");
 
-  const state = { payload: null, open: false };
+  const state = { payload: null, open: false, aiMode: false };
 
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -36,6 +36,7 @@
 
   function unread() {
     const payload = state.payload;
+    if (!state.aiMode) return false;
     if (!payload || !payload.alertId || !payload.activeCount) return false;
     return payload.alertId !== lastSeen();
   }
@@ -255,6 +256,9 @@
   async function load() {
     if (document.documentElement.classList.contains("ck-guest")) { state.payload=null; return; }
     try {
+      const prefs = await fetch("/api/notifications", { cache: "no-store", credentials: "same-origin" });
+      const view = prefs.ok ? await prefs.json() : null;
+      state.aiMode = !!(view && view.topicPrefs && view.topicPrefs["tiffany-picks"]);
       const res = await fetch(ENDPOINT + "?t=" + Date.now(), { cache: "no-store", credentials: "same-origin" });
       if (!res.ok) { if (res.status===401) state.payload=null; return; }
       state.payload = await res.json();

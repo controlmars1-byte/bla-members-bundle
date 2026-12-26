@@ -1,5 +1,30 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+Last updated: 26 Dec 2026 (Settings: Add to bankroll, Saved Setup, and AI Mode). Keep this file current: update it in the same PR as your change.
+
+## Settings: Add to bankroll, Saved Setup, and AI Mode — 26 Dec 2026
+
+- Settings > My Coins no longer shows the **Add to bankroll** box, its copy, the **How many Coins?** field, or the add button.
+- The starting-Coins line under **You started with** uses the existing **CK Matchup Plain** graffiti font in glowing green. The wording is unchanged.
+- The **Saved Setup — AI prompt and Play Coins** card is gone from Settings. The post-sign-in setup overlay and `POST /api/account/welcome-setup` stay in place. Saved username, prompt, Coins, and bankroll % still appear on Profile and the AI hub.
+- Settings **AI Mode** is one ON/OFF button. The heading is **AI Autopilot**. Turning it on saves `tiffany-picks` in the member notification prefs. Each new Tiffany_ai pick then lands in the notification bell with the pick title, summary, and a link so an AI can check the ping and prepare the Play Coins bet slip. Off stops those pings. The note still says Play Coins only and that Court Kingz never places a real bet.
+- Balance, In play, You started with, Change Password, and the rest of Settings stay in place.
+- Profile still has its Add Coin card. `POST /api/account/coin-add` and admin `POST /api/blt/admin/adjust` stay on the server.
+- Play Coins stay play-only. Rank table, results, receipt ledger, member records, and the Pro layout are unchanged.
+
+Last updated: 26 Dec 2026 (Challenge Center combined ladder and Top 10 preview). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center combined ladder and Top 10 preview — 26 Dec 2026
+
+- `/challenge-center` puts the active ladder summary and the compact leaderboard in **one box** directly under the 3D court.
+- The **Swap this ladder to** dropdown is gone from that summary. Members swap from the leaderboard row **Swap** buttons.
+- The compact preview shows the **first 10** Ladder Challenge and Professional Bettors rows. The heading reads `Top 10 preview`. **View Full Leaderboard** stays.
+- **Settled progress**, **Pending**, **Active Climbers · Levels 7–10**, and **Top 10 All-Time Finishers** stay in place. Landing `/` and `/bot` keep their compact **Top 5** previews. `/leaderboard` stays the full page.
+- The Day 7 reference detail card is a collapsed **More info** dropdown. All published legs, scores, links, and disclaimers stay inside it.
+- Compact preview row controls (**Copying**, **Swap**, and the bell) use the graffiti text font and stay in visible boxes on a 390px phone. The bell icon is gold on its own bordered pill.
+- The preview tabs use graffiti text: **Ladder Challenge** glows green and **Professional Bettors** glows blue, with a clear active highlight.
+- Play Coins stay play-only. AI Tiffany's official Rocket Ladder, completed legs, past results, receipt ledger, member records, the locked rank table, and the Pro layout stay unchanged.
+
 Last updated: 25 Dec 2026 (Email-only /join with inbox verification). Keep this file current: update it in the same PR as your change.
 
 ## Email-only free sign-up on /join — 25 Dec 2026

@@ -52,7 +52,7 @@ for (const width of [390, 1440]) test(`one stack per run at ${width}px: swipe, b
     const label = () => stack.locator('.lp-nav span').innerText();
     assert.equal(await label(), 'Day 7 · 1 of 7');
     assert.match(await top.innerText(), /Target missed/i);
-    assert.equal(Math.round((await top.locator('summary').boundingBox()).height), 194, 'same card size');
+    assert.equal(Math.round((await top.locator('summary.lp-face').boundingBox()).height), 194, 'same card size');
     if (process.env.ARTIFACT_DIR) await box.screenshot({ path: `${process.env.ARTIFACT_DIR}/stack-${width}.png` });
 
     // Phones hide the Back / Next row from view; it stays there for screen readers.
@@ -61,7 +61,7 @@ for (const width of [390, 1440]) test(`one stack per run at ${width}px: swipe, b
     const tilt = await stack.locator('.lp-under').first().evaluate((e) => getComputedStyle(e).transform);
     assert.equal(tilt !== 'none', width < 800, 'the card behind tips out on phones');
     const swipe = async (dx) => {
-      const face = top.locator('summary'); await face.scrollIntoViewIfNeeded();
+      const face = top.locator('summary.lp-face'); await face.scrollIntoViewIfNeeded();
       const b = await face.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
       if (width < 800) {
         const cdp = await context.newCDPSession(page);
@@ -75,7 +75,7 @@ for (const width of [390, 1440]) test(`one stack per run at ${width}px: swipe, b
     await swipe(120); assert.equal(await label(), 'Day 6 · 2 of 7'); assert.equal(await opened(), 0, 'a swipe never opens');
     await swipe(120); assert.equal(await label(), 'Day 5 · 3 of 7');
     await swipe(-120); assert.equal(await label(), 'Day 6 · 2 of 7');
-    const tap = async () => { await (width < 800 ? top.locator('summary').tap() : top.locator('summary').click()); await page.waitForTimeout(600); };
+    const tap = async () => { await (width < 800 ? top.locator('summary.lp-face').tap() : top.locator('summary.lp-face').click()); await page.waitForTimeout(600); };
     await page.waitForTimeout(700); // a browser swallows a tap made in the same instant as a swipe
     await tap(); assert.equal(await opened(), 1, 'one tap opens');
     assert.match(await top.innerText(), /Shai Gilgeous-Alexander · Over 29\.5 · Points/);
@@ -83,7 +83,7 @@ for (const width of [390, 1440]) test(`one stack per run at ${width}px: swipe, b
     await tap(); await step(/Back/);
     assert.equal(await label(), 'Day 5 · 3 of 7'); assert.equal(await opened(), 0, 'changing day closes details');
     await step(/Next/); assert.equal(await label(), 'Day 6 · 2 of 7');
-    await top.locator('summary').focus(); await page.keyboard.press('ArrowRight'); assert.equal(await label(), 'Day 7 · 1 of 7');
+    await top.locator('summary.lp-face').focus(); await page.keyboard.press('ArrowRight'); assert.equal(await label(), 'Day 7 · 1 of 7');
     assert.ok(await stack.getByRole('button', { name: /Next/ }).isDisabled());
     await page.keyboard.press('ArrowLeft'); assert.equal(await label(), 'Day 6 · 2 of 7');
     await page.keyboard.press('Enter'); assert.equal(await opened(), 1, 'keyboard opens');
