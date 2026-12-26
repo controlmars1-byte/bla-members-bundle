@@ -8628,3 +8628,34 @@ html body .cks-root article.cks-mcard .cks-nba-subline {
   justify-content: center !important;
   text-align: center !important;
 }
+
+/* Player cards: ALT LINE and the alt price stay together, in the same green (owner, 26 Dec 2026). */
+.cks-prop-line .cks-alt-odds {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  margin-inline-start: 0.4em;
+  white-space: nowrap !important;
+  color: #4dff9d !important;
+  font-weight: 800;
+}
+.cks-prop-line .cks-alt-odds-label,
+.cks-prop-line .cks-alt-odds-price,
+.cks-prop-line .cks-alt-odds .cks-alt-hot {
+  color: #4dff9d !important;
+  white-space: nowrap !important;
+}
+html[data-mb-style="d"] .cks-prop-line .cks-alt-odds,
+html[data-mb-style="d"] .cks-prop-line .cks-alt-odds-label,
+html[data-mb-style="d"] .cks-prop-line .cks-alt-odds-price,
+html[data-mb-style="d"] .cks-prop-line .cks-alt-odds .cks-alt-hot {
+  color: #047857 !important;
+}
+@media (max-width: 760px) {
+  html body .cks-root article.cks-mcard .cks-prop-line .cks-alt-odds {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin: 0.15em 0 0;
+  }
+}
