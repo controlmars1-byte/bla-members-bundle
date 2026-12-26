@@ -13,7 +13,7 @@ function publicContext(r) {
  return result;
 }
 function publicSettledRows(value) {
-  return rows(value).filter(r => grades.has(r?.grade)).map((r,i) => ({
+  return rows(value).filter(r => r?.publicSettledEligible === true && grades.has(r.grade)).map((r,i) => ({
     snapshotKey:`public-result-${i}`, ...publicContext(r),
     grade:r.grade, player:str(r.player), team:str(r.team), game:str(r.game),
     market:str(r.market), marketLabel:str(r.marketLabel), side:r.side==='under'?'under':'over',
@@ -35,6 +35,23 @@ export function guestSettledScorecard(doc) {
   return {ok:true,guest:true,slateDate:str(doc?.slateDate),availableDates:strings(doc?.availableDates),archivedDates:strings(doc?.archivedDates),...out,signalsBreakdown};
 }
 
+// Read/write only the server-generated public projection namespace, never member records.
+const publicCacheKey=date=>`court-kings/public-settled-v1:${date}`;
+export async function readPublishedGuestScorecard(kv,live) {
+ const date=live?.slateDate;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return live;
+ const record=await kv.get(publicCacheKey(date));
+ if(record?.schema!==1||record?.projection?.slateDate!==date)return live;
+ // A fully settled durable record survives a cold worker restart. Fresh complete public grading
+ // supersedes it on the authenticated path; guest requests never write.
+ return {...record.projection,availableDates:live.availableDates,archivedDates:live.archivedDates};
+}
+export async function publishGuestScorecard(kv,graded) {
+ const eligible=rows(graded?.allResults).filter(r=>r?.publicSettledEligible===true);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(graded?.slateDate||'') || !eligible.length || eligible.some(r=>!['hit','miss','push','void'].includes(r.grade)))return;
+ const projection=guestSettledScorecard(graded);
+ await kv.set(publicCacheKey(projection.slateDate),{schema:1,projection});
+}
 const done = r => {
  const values=[r?.outcome,r?.statResult,r?.result].map(v=>String(v||'').toUpperCase());
  if(r?.reference===true || r?.trackingOnly===true || r?.pendingSlot===true || r?.publishToMembers===false || values.includes('PENDING'))return null;
