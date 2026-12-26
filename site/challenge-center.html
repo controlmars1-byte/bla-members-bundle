@@ -246,8 +246,8 @@
     }
     [data-lb-board][hidden] { display: none !important; }
   </style>
-  <link rel="stylesheet" href="/gemini/street-arena.css?v=balls-2" />
-  <link rel="stylesheet" href="/gemini/ladder-props.css?v=flick-1" />
+  <link rel="stylesheet" href="/gemini/street-arena.css?v=balls-4" />
+  <link rel="stylesheet" href="/gemini/ladder-props.css?v=flick-2" />
 <link rel="stylesheet" href="/gemini/graffiti-art.css?v=menu-2" />
 <link rel="stylesheet" href="/gemini/matchup-font.css" />
   <style>
@@ -321,6 +321,33 @@
             </div>
           </div>
 
+        </div>
+        <!-- Active ladder summary and the compact leaderboard share one box under the 3D court. Swap lives on each leaderboard row. -->
+        <div class="lb-combined" data-ladder-combined>
+          <div id="ladder-balls"></div>
+          <div class="lb-combined-board" data-compact-leaderboard>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-white" data-lb-preview-title data-rocket-heading="Top 10 preview" data-pro-heading="Top 10 preview">Top 10 preview</h3>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-200" data-lb-demo-badge>Demo / Preview Leaderboard Entries</span>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-2" role="tablist" aria-label="Compact leaderboard boards">
+              <button type="button" class="lb-preview-tab is-on" data-lb-tab="rocket" role="tab" aria-selected="true">Ladder Challenge</button>
+              <button type="button" class="lb-preview-tab" data-lb-tab="pro" role="tab" aria-selected="false">Professional Bettors</button>
+            </div>
+            <div class="mt-2 overflow-x-auto" data-lb-board="rocket">
+              <table class="w-full text-left text-sm">
+                <thead><tr class="text-[11px] uppercase text-slate-300"><th class="py-2">Rank</th><th>Member</th><th>Ladder</th><th>Coins</th></tr></thead>
+                <tbody id="challenge-rocket-lb"></tbody>
+              </table>
+            </div>
+            <div class="mt-2 overflow-x-auto" data-lb-board="pro" hidden>
+              <table class="w-full text-left text-sm">
+                <thead><tr class="text-[11px] uppercase text-slate-300"><th class="py-2">Rank</th><th>Bettor</th><th>Units</th><th>Strike</th><th>Coins</th></tr></thead>
+                <tbody id="challenge-pro-lb"></tbody>
+              </table>
+            </div>
+            <a href="/leaderboard" class="inline-flex mt-3 px-3 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950">View Full Leaderboard →</a>
+          </div>
         </div>
       </section>
 
@@ -398,29 +425,6 @@
             <div id="rocket-all-time-finishers" class="rocket-board-list"></div>
           </div>
         </div>
-        <div class="mt-4 rounded-xl border border-emerald-400/20 bg-slate-950/50 p-3" data-compact-leaderboard>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white" data-lb-preview-title data-rocket-heading="Top 20 preview" data-pro-heading="Top 20 preview">Top 20 preview</h3>
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-200" data-lb-demo-badge>Demo / Preview Leaderboard Entries</span>
-          </div>
-          <div class="flex flex-wrap gap-2 mt-2" role="tablist" aria-label="Compact leaderboard boards">
-            <button type="button" class="px-3 py-2 rounded-xl text-[11px] font-black uppercase bg-emerald-500 text-slate-950" data-lb-tab="rocket" role="tab" aria-selected="true">Ladder Challenge</button>
-            <button type="button" class="px-3 py-2 rounded-xl text-[11px] font-black uppercase border border-white/15 text-white" data-lb-tab="pro" role="tab" aria-selected="false">Professional Bettors</button>
-          </div>
-          <div class="mt-2 overflow-x-auto" data-lb-board="rocket">
-            <table class="w-full text-left text-sm">
-              <thead><tr class="text-[11px] uppercase text-slate-300"><th class="py-2">Rank</th><th>Member</th><th>Ladder</th><th>Coins</th></tr></thead>
-              <tbody id="challenge-rocket-lb"></tbody>
-            </table>
-          </div>
-          <div class="mt-2 overflow-x-auto" data-lb-board="pro" hidden>
-            <table class="w-full text-left text-sm">
-              <thead><tr class="text-[11px] uppercase text-slate-300"><th class="py-2">Rank</th><th>Bettor</th><th>Units</th><th>Strike</th><th>Coins</th></tr></thead>
-              <tbody id="challenge-pro-lb"></tbody>
-            </table>
-          </div>
-          <a href="/leaderboard" class="inline-flex mt-3 px-3 py-2 rounded-xl text-xs font-black uppercase bg-emerald-500 text-slate-950">View Full Leaderboard →</a>
-        </div>
       </article>
     </section>
 
@@ -453,7 +457,7 @@
   <!-- THREE.JS r170 3D APPLICATION LOGIC -->
   <script src="/gemini/ladder-hud.js" defer></script>
   <script src="/gemini/street-arena.js?v=balls-1" defer></script>
-  <script src="/gemini/ladder-balls.js?v=3" defer></script>
+  <script src="/gemini/ladder-balls.js?v=4" defer></script>
   <script type="module">
     import * as THREE from 'three';
 
@@ -1376,9 +1380,9 @@
   <script src="/gemini/level-cards.js" defer></script>
   <p data-copy-status role="status" class="text-center text-sm"></p>
   <script src="/gemini/member-copy.js?v=2" defer></script>
-  <script src="/gemini/ck-leaderboard-preview.js?v=strike-2" defer></script>
+  <script src="/gemini/ck-leaderboard-preview.js?v=bell-1" defer></script>
   <script src="/gemini/day7-reference.js" defer></script>
-  <script src="/gemini/challenge-ladder.js?v=arena-coins-4" defer></script>
+  <script src="/gemini/challenge-ladder.js?v=arena-coins-5" defer></script>
   <script src="/gemini/challenge-center.js?v=arena-coins-1" defer></script>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-tiffany-alerts.js" defer></script>

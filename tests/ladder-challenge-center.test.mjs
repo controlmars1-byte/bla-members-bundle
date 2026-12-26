@@ -96,10 +96,21 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /Ladder Challenge Leaderboard/);
   assert.match(html, /Active Climbers/);
   assert.match(html, /Top 10 All-Time Finishers/);
-  assert.match(html, /data-rocket-heading="Top 20 preview" data-pro-heading="Top 20 preview"/);
-  assert.doesNotMatch(html, /Top 5 preview/);
+  assert.match(html, /data-rocket-heading="Top 10 preview" data-pro-heading="Top 10 preview"/);
+  assert.doesNotMatch(html, /Top 5 preview|Top 20 preview/);
+  assert.match(html, /data-ladder-combined/);
+  assert.equal((html.match(/<div class="lb-combined-board" data-compact-leaderboard>/g) || []).length, 1);
+  assert.ok(html.indexOf('id="ladder-canvas"') < html.indexOf("data-ladder-combined") && html.indexOf("data-ladder-combined") < html.indexOf("Settled progress"));
+  assert.ok(html.indexOf("data-ladder-combined") < html.indexOf('id="challenge-rocket-lb"') && html.indexOf('id="challenge-rocket-lb"') < html.indexOf("Settled progress"));
+  assert.doesNotMatch(html, /Swap this ladder to|data-swap-to|data-swap-go/);
+  const boardPanel = html.match(/<article class="glass-card rounded-2xl p-4 ladder-board-panel"[\s\S]*?<\/article>/)?.[0];
+  assert.ok(boardPanel);
+  assert.match(boardPanel, /Active Climbers/);
+  assert.match(boardPanel, /Top 10 All-Time Finishers/);
+  assert.doesNotMatch(boardPanel, /data-compact-leaderboard|Top 10 preview|View Full Leaderboard/);
   assert.match(html, /data-lb-tab="rocket"/);
   assert.match(html, /data-lb-tab="pro"/);
+  assert.match(html, /class="lb-preview-tab is-on" data-lb-tab="rocket"/);
   assert.match(html, /Professional Bettors/);
   assert.match(html, /id="challenge-rocket-lb"/);
   assert.match(html, /id="challenge-pro-lb"/);
@@ -115,11 +126,19 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.match(html, /\/gemini\/challenge-ladder\.js/);
 });
 
-test("challenge center compact previews show 11 Rocket members and 15 Pro entries while Bot stays Top 5", () => {
+test("challenge center compact previews show the first 10 entries while Bot stays Top 5", () => {
   const preview = readFileSync(join(ROOT, "site/gemini/ck-leaderboard-preview.js"), "utf8");
   const bot = readFileSync(join(ROOT, "site/bot.html"), "utf8");
   const landingJs = readFileSync(join(ROOT, "site/landing.js"), "utf8");
-  assert.match(preview, /rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 20, rocketLimit: 20/);
+  assert.match(preview, /rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 10, rocketLimit: 10/);
+  assert.match(preview, /class="lb-act is-bell"[\s\S]*fill="currentColor"/);
+  const arenaCss = readFileSync(join(ROOT, "site/gemini/street-arena.css"), "utf8");
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \.lb-act\{[^}]*var\(--ck-mu-plain\)/);
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \.lb-act\.is-bell svg\{[^}]*fill:#ffe48a/);
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \.lb-act\.is-bell\{[^}]*border-color:#ffd36b/);
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \[data-lb-tab="rocket"\]\{[^}]*color:#5dffb0/);
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \[data-lb-tab="pro"\]\{[^}]*color:#7cc4ff/);
+  assert.match(arenaCss, /lb-preview-tab\{[^}]*var\(--ck-mu-plain\)/);
   assert.match(preview, /rocket: "bot-rocket-lb", pro: "bot-pro-lb", limit: 5/);
   assert.match(preview, /limit: job\.limit/);
   assert.match(bot, /Top 5 preview/);

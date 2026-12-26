@@ -182,7 +182,7 @@
     return [...rows.filter((c) => outcomeOf(c) === "PENDING"), ...done.filter((c) => keep.has(c))];
   }
 
-  function cardHtml(card) {
+  function cardHtml(card, moreOpen) {
     const legs = (card.legs || []).map((leg, index) => {
       const label = [leg.player, leg.line, leg.market].filter(Boolean).join(" · ");
       const meta = [leg.game, leg.odds ? Number(leg.odds).toFixed(2) : null, leg.book, leg.availability].filter(Boolean).join(" · ");
@@ -203,7 +203,7 @@
       card.returnAud != null ? `Return A$${Number(card.returnAud).toFixed(2)}` : null,
     ].filter(Boolean).join(" · ");
     const fallback = (card.labels || []).join(" + ") || (stats ? "" : (card.note || "Personal Ladder Challenge result"));
-    return `<div class="rounded-xl border border-amber-400/25 bg-emerald-950/40 p-3" data-ladder-day="${esc(card.day || "")}" data-outcome="${esc(outcome)}">
+    const body = `<div class="rounded-xl border border-amber-400/25 bg-emerald-950/40 p-3" data-ladder-day="${esc(card.day || "")}" data-outcome="${esc(outcome)}">
       <div class="text-[11px] font-extrabold uppercase tracking-wider ${outcome === "HIT" ? "text-emerald-300" : "text-amber-200"}">${esc(title)}</div>
       ${stats ? `<div class="text-[12px] text-white mt-1">${esc(stats)}</div>` : (card.game ? `<div class="text-[12px] text-white mt-1">${esc(card.game)}</div>` : "")}
       <div class="mt-2 flex flex-col gap-1.5">${legs || (fallback ? `<div class="text-white">${esc(fallback)}</div>` : "")}</div>
@@ -215,6 +215,10 @@
       <p class="text-[12px] mt-1">${card.sources.map((s) => `<a class="underline" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)}</a>`).join(" · ")}</p>` : ""}
       ${card.note && card.note !== fallback ? `<p class="text-[11px] text-white mt-2">${esc(card.note)}</p>` : ""}
     </div>`;
+    // The published Day 7 reference stays collapsed until the member asks for the full card.
+    if (!card.reference) return body;
+    const moreKey = `more|Day ${card.day || ""}|${card.date || ""}`;
+    return `<details class="lp-more" data-lp-key="${esc(moreKey)}"${moreOpen && moreOpen.has(moreKey) ? " open" : ""}><summary class="lp-more-summary">Day ${esc(card.day || "—")} · Reference${esc(kind)} — More info</summary>${body}</details>`;
   }
 
   // Compact card (layout groundwork from #518): equal-size summary, and the complete original card one tap or key press away.
@@ -228,7 +232,7 @@
     const ms = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? value + "T12:00:00Z" : value);
     return Number.isFinite(ms) ? new Date(ms).toLocaleDateString("en-AU", { day: "numeric", month: "short", ...(String(value).length === 10 ? { timeZone: "UTC" } : {}) }) : "";
   }
-  function compactCardHtml(card, open) {
+  function compactCardHtml(card, open, moreOpen) {
     const verified = card.verifiedBoxScore === daySixBox;
     const raw = verified ? "HIT" : card.reference ? "REFERENCE" : outcomeOf(card), shown = raw === "LOST" ? "MISS" : raw, status = card.placeholder ? "" : shown.toLowerCase();
     const name = `Day ${card.day || "—"}`;
@@ -243,12 +247,15 @@
     // An unpublished day has nothing to open. It keeps the same marker so days stay addressable.
     if (card.placeholder) return `<div class="lp-card is-empty" data-ladder-day="${esc(card.day || "")}" data-outcome="${esc(raw)}"><div class="lp-face">${face}</div></div>`;
     const key = `${name}|${card.date || ""}|${legs.map((l) => l.player).join()}`;
-    return `<details class="lp-card is-${esc(status)}" data-lp-key="${esc(key)}"${open.has(key) ? " open" : ""}><summary class="lp-face">${face}</summary>${cardHtml(card)}</details>`;
+    return `<details class="lp-card is-${esc(status)}" data-lp-key="${esc(key)}"${open.has(key) ? " open" : ""}><summary class="lp-face">${face}</summary>${cardHtml(card, moreOpen)}</details>`;
+  }
+  function openDetailKeys(el, selector) {
+    return new Set(Array.from(el.querySelectorAll?.(selector) || [], (d) => d.dataset.lpKey));
   }
   function renderCards(el, cards, empty) {
     if (!el) return;
-    const open = new Set(Array.from(el.querySelectorAll?.("details.lp-card[open]") || [], (d) => d.dataset.lpKey));
-    el.innerHTML = cards && cards.length ? cards.map((card) => compactCardHtml(card, open)).join("") : `<p class="lp-note">${esc(empty)}</p>`;
+    const open = openDetailKeys(el, "details.lp-card[open]"), moreOpen = openDetailKeys(el, "details.lp-more[open]");
+    el.innerHTML = cards && cards.length ? cards.map((card) => compactCardHtml(card, open, moreOpen)).join("") : `<p class="lp-note">${esc(empty)}</p>`;
   }
 
   // History stacks (owner request, 25 Dec 2026): one Ladder run is one pile of the same day cards, latest on top.
@@ -261,7 +268,7 @@
   function recordedDays(cards) {
     return (cards || []).filter((c) => c && !c.placeholder && Number(c.day) >= 1 && Number(c.day) <= 10).sort((a, b) => Number(b.day) - Number(a.day));
   }
-  function stackHtml(key, cards, open) {
+  function stackHtml(key, cards, open, moreOpen) {
     const days = recordedDays(cards);
     if (!days.length) return "";
     const state = runState(days), latest = Number(days[0].day), saved = stackAt.get(key);
@@ -269,7 +276,7 @@
     stackAt.set(key, { latest, at });
     const under = days.slice(1).map((c, i) => `<span class="lp-under${outcomeOf(c) === "HIT" ? " is-hit" : ""}" style="--i:${i + 1}" aria-hidden="true"></span>`).join("");
     const faces = days.map((c, i) => {
-      let html = compactCardHtml(c, open);
+      let html = compactCardHtml(c, open, moreOpen);
       // Only a finished Day 10 is a SLAM DUNK.
       if (state === "slam" && i === 0) html = html.replace(/<img class="lp-badge"[^>]*>/, '<span class="lp-wait lp-slam">SLAM DUNK</span>');
       return i === at ? html : html.replace(/^<(details|div) /, "<$1 hidden ");
@@ -284,7 +291,7 @@
     const at = Math.max(0, Math.min(cards.length - 1, state.at + by));
     if (at === state.at) return;
     state.at = at;
-    cards.forEach((card, i) => { card.open = false; card.hidden = i !== at; });
+    cards.forEach((card, i) => { card.open = false; card.querySelectorAll("details").forEach((d) => { d.open = false; }); card.hidden = i !== at; });
     const label = stack.querySelector(".lp-nav span"), day = (cards[at].querySelector("[data-ladder-day]") || cards[at]).dataset.ladderDay;
     if (label) label.textContent = `Day ${day} · ${at + 1} of ${cards.length}`;
     stack.querySelector('[data-lp-step="1"]').disabled = at === cards.length - 1;
@@ -324,12 +331,12 @@
   // The current run first, then up to ten finished runs that the official feed really records, newest first.
   function renderStacks(el, cards, completed, empty) {
     if (!el) return;
-    const open = new Set(Array.from(el.querySelectorAll?.("details.lp-card[open]") || [], (d) => d.dataset.lpKey));
+    const open = openDetailKeys(el, "details.lp-card[open]"), moreOpen = openDetailKeys(el, "details.lp-more[open]");
     const past = (Array.isArray(completed) ? completed : []).map((run) => ({ run, days: recordedDays(run?.days) }))
       .filter((r) => r.days.length && runState(r.days) !== "active")
       .sort((a, b) => String(b.days[0].date || "").localeCompare(String(a.days[0].date || ""))).slice(0, 10)
-      .map((r, i) => stackHtml(`past:${r.run.id || r.days[0].date || i}`, r.days, open)).join("");
-    const current = stackHtml("current", cards, open);
+      .map((r, i) => stackHtml(`past:${r.run.id || r.days[0].date || i}`, r.days, open, moreOpen)).join("");
+    const current = stackHtml("current", cards, open, moreOpen);
     el.innerHTML = current || past ? current + (past ? `<div class="lp-archive" aria-label="Completed Ladder Challenge runs">${past}</div>` : "") : `<p class="lp-note">${esc(empty)}</p>`;
   }
 
