@@ -165,3 +165,18 @@ html[data-ck-ui-theme] .ck-theme-choices .ck-theme-swatch {
  html[data-ck-ui-theme] .ck-theme-settings-container .ck-theme-choices,.ck-settings-ui .ck-theme-choices {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
  html[data-ck-ui-theme] .ck-theme-settings-container [data-ck-ui-choice],.ck-settings-ui [data-ck-ui-choice] {min-height:76px;flex-direction:column;padding:6px 3px;font-size:11px;line-height:1.2;gap:6px}
 }
+
+/* A backdrop-filtered sticky header establishes a fixed-position containing block.
+   Make the opened rail/scrim viewport-relative; preserve the closed header effect. */
+html[data-ck-ui-theme].ck-nav-open :is(header.ck-page-nav,header.ck-main-nav):has(.ck-nav-drawer.is-open) {
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;transform:none!important;
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer {
+ box-sizing:border-box;width:min(320px,calc(100vw - 16px));overscroll-behavior:contain;
+ backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+html[data-ck-ui-theme] .ck-nav-rail-scrim {
+ box-sizing:border-box;position:fixed!important;inset:0!important;width:100vw;height:100dvh;
+ touch-action:none;pointer-events:auto;
+}
+@media(min-width:1024px){html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-drawer{width:248px}}

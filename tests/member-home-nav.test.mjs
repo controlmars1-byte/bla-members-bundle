@@ -363,9 +363,15 @@ test("Neon chrome theme works in real Settings redirect, desktop/mobile rail and
     await waitFor('!!document.querySelector("[data-ck-nav-drawer].is-open")');
     const menu=await evalJS('(()=>{const d=document.querySelector("[data-ck-nav-drawer].is-open");return {inert:d.inert,w:d.getBoundingClientRect().width,visibility:getComputedStyle(d).visibility,pointer:getComputedStyle(d).pointerEvents,focused:d.contains(document.activeElement),links:[...d.querySelectorAll("a")].map(a=>a.getAttribute("href"))}})()');
     assert.equal(menu.inert,false);assert.equal(menu.focused,true);assert.equal(menu.visibility,"visible");assert.notEqual(menu.pointer,"none");
-    assert.ok(menu.w<=width);assert.ok(menu.links.includes("/dashboard#/?member=court-kings&view=scorecard"));
+    assert.ok(menu.w<=Math.min(width-16,width>=1024?248:320)+1);assert.ok(menu.links.includes("/dashboard#/?member=court-kings&view=scorecard"));
+    const scrim=await evalJS('(()=>{const d=document.querySelector("[data-ck-rail-scrim]"),r=d.getBoundingClientRect(),x=innerWidth-8,y=innerHeight/2;return {w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,x,y,hit:document.elementFromPoint(x,y)===d}})()');
+    assert.ok(scrim.w>=scrim.vw-1&&scrim.h>=scrim.vh-1,"scrim spans viewport");
+    assert.equal(scrim.hit,true,"outside rail is clickable scrim");
     assert.ok(menu.links.includes("/settings")&&menu.links.includes("/profile"));
-    await evalJS('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))');
+    if(width===390){
+      await cdp.send("Input.dispatchMouseEvent",{type:"mousePressed",x:scrim.x,y:scrim.y,button:"left",clickCount:1},sessionId);
+      await cdp.send("Input.dispatchMouseEvent",{type:"mouseReleased",x:scrim.x,y:scrim.y,button:"left",clickCount:1},sessionId);
+    }else await evalJS('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))');
     assert.equal(await evalJS('document.querySelector("[data-ck-nav-drawer]").inert'),true);
     assert.equal(await evalJS('document.activeElement.hasAttribute("data-ck-nav-toggle")'),true);
     assert.equal(await evalJS('document.querySelector("[data-ck-rail-scrim]").hidden'),true);
