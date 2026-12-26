@@ -71,7 +71,7 @@ test('guest pages show stats and finished results only; the member app keeps eve
     if (width < 1000) assert.deepEqual(await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.mb-tabbar .mb-tab')].map(x => [x.dataset.mainNav, getComputedStyle(x).color]))), NAV, 'guest nav');
 
     await p.goto('about:blank'); await p.goto(origin + '/props#/?member=court-kings&view=scorecard');
-    const date = p.locator('[data-act="scorecard-date"]'); await date.waitFor(); if (await date.inputValue() !== DATE) await date.selectOption(DATE);
+    const day = p.locator(`.cks-dates [data-date="${DATE}"]`); await day.waitFor({ state: 'attached' }); if (await day.getAttribute('aria-current') !== 'date') await day.evaluate(el => el.click());
     await p.locator('[data-testid="ck-scorecard-row"]').first().waitFor({ state: 'attached' });
     await p.locator('.cks-sc-market').evaluateAll(all => all.forEach(d => { d.open = true; }));
     assert.deepEqual(await p.locator('[data-testid="ck-scorecard-row"]').evaluateAll(all => all.map(x => [x.dataset.grade, [...x.querySelectorAll('[data-stamp]')].map(i => i.dataset.stamp).join()])), [['hit', 'hit'], ['miss', 'blowout']]);
