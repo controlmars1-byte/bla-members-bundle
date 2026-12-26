@@ -18,6 +18,9 @@ export const SCORECARD_FRESH_START = '2026-12-25';
 const listedDates = index => [...new Set([index?.dates, index?.archived].flatMap(list => (Array.isArray(list) ? list : [])))].filter(d => d >= SCORECARD_FRESH_START).sort();
 const FINAL_BOX_CACHE = new Map();
 const FINAL_BOX_TTL_MS = 3 * 60 * 1000;
+// A finished game whose box score did not load is asked for again soon, and a game that was already final never drops back to pending.
+const INCOMPLETE_RETRY_MS = 15 * 1000;
+const LAST_GOOD_FINAL = new Map(); // ESPN event ID -> its last complete official final
 
 function cleanPlayerKey(name) {
   return String(name || '')
@@ -181,6 +184,8 @@ export async function resolveOfficialFinalsForDate(slateDate, { fetchImpl = glob
     `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${ymdCompact}`,
     fetchImpl
   );
+  if (!Array.isArray(sb?.events) && cached) return cached.finals;
+  let incomplete = !Array.isArray(sb?.events);
   const finals = new Map();
   const events = Array.isArray(sb?.events) ? sb.events : [];
 
@@ -220,17 +225,16 @@ export async function resolveOfficialFinalsForDate(slateDate, { fetchImpl = glob
         return;
       }
 
-      const summary = eventId
-        ? await fetchJsonWithTimeout(
-            `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${encodeURIComponent(eventId)}`,
-            fetchImpl
-          )
-        : null;
+      const readSummary = () => fetchJsonWithTimeout(
+        `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${encodeURIComponent(eventId)}`,
+        fetchImpl
+      );
+      const summary = eventId ? (await readSummary()) || (await readSummary()) : null;
       const { playersByKey, playersById } = summary
         ? parseEspnSummaryPlayerBoxes(summary)
         : { playersByKey: new Map(), playersById: new Map() };
 
-      const rec = {
+      let rec = {
         officialFinal: summary ? playersByKey.size > 0 : false,
         voidedGame: false,
         state: 'post',
@@ -239,13 +243,19 @@ export async function resolveOfficialFinalsForDate(slateDate, { fetchImpl = glob
         playersByKey,
         playersById,
       };
+      if (rec.officialFinal) {
+        if (LAST_GOOD_FINAL.size > 400) LAST_GOOD_FINAL.clear();
+        LAST_GOOD_FINAL.set(eventId, rec);
+      } else if (LAST_GOOD_FINAL.has(eventId)) {
+        rec = LAST_GOOD_FINAL.get(eventId);
+      } else incomplete = true;
       if (gameKey) finals.set(gameKey, rec);
       if (eventId) finals.set(eventId, rec);
     })
   );
 
   const completion = verifiedSlateCompletion(slateDate, events, finals, nowMs);
-  FINAL_BOX_CACHE.set(ymdCompact, { at: nowMs, finals, completion });
+  FINAL_BOX_CACHE.set(ymdCompact, { at: incomplete ? nowMs - FINAL_BOX_TTL_MS + INCOMPLETE_RETRY_MS : nowMs, finals, completion });
   return finals;
 }
 
