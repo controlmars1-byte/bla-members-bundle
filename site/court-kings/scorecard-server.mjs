@@ -9,12 +9,13 @@ import {
   gradeScorecardSnapshot,
 } from './top-group.mjs';
 import { evaluatePreTipSignalSets } from './scorecard-signals.mjs';
-import { splitByMinutesRule } from './minutes-rule.mjs';
+import { RULES_LIVE_FROM, splitByMinutesRule } from './minutes-rule.mjs';
 
 const SCORECARD_KEY_PREFIX = 'court-kings/scorecard/v1/';
 const SCORECARD_INDEX_KEY = 'court-kings/scorecard/v1/index';
-// Fresh start, owner request 25 Dec 2026: days before this are archived (kept in storage and still openable by date, just not listed).
-export const SCORECARD_FRESH_START = '2026-12-25';
+// The first saved day. The days before 25 Dec were archived for a day and are listed again (owner, 26 Dec 2026).
+export const SCORECARD_FRESH_START = '2026-12-17';
+const listedDates = index => [...new Set([index?.dates, index?.archived].flatMap(list => (Array.isArray(list) ? list : [])))].filter(d => d >= SCORECARD_FRESH_START).sort();
 const FINAL_BOX_CACHE = new Map();
 const FINAL_BOX_TTL_MS = 3 * 60 * 1000;
 
@@ -268,7 +269,7 @@ export async function syncPregameScorecardToKv({ kv, slate, statsData = null, no
   if (!propsByDate.size) return null;
 
   const rawIndex = await kv.get(SCORECARD_INDEX_KEY);
-  const datesSet = new Set(Array.isArray(rawIndex?.dates) ? rawIndex.dates : []);
+  const datesSet = new Set([...(Array.isArray(rawIndex?.dates) ? rawIndex.dates : []), ...listedDates(rawIndex)]);
   let latestDoc = null;
 
   for (const [slateDate, dateProps] of propsByDate.entries()) {
@@ -288,8 +289,8 @@ export async function syncPregameScorecardToKv({ kv, slate, statsData = null, no
   }
 
   const all = [...datesSet].sort();
-  const archived = [...new Set([...(Array.isArray(rawIndex?.archived) ? rawIndex.archived : []), ...all.filter(d => d < SCORECARD_FRESH_START)])].sort();
-  const sortedDates = all.filter(d => d >= SCORECARD_FRESH_START).slice(-21);
+  const archived = [...new Set([...(Array.isArray(rawIndex?.archived) ? rawIndex.archived : []), ...all])].filter(d => d < SCORECARD_FRESH_START).sort();
+  const sortedDates = all.filter(d => d >= SCORECARD_FRESH_START);
   await kv.set(SCORECARD_INDEX_KEY, { dates: sortedDates, archived, updatedAt: new Date(nowMs).toISOString() });
   return latestDoc;
 }
@@ -327,8 +328,8 @@ export async function getGradedScorecardFromKv({
   }
 
   const rawIndex = await kv.get(SCORECARD_INDEX_KEY);
-  const availableDates = Array.isArray(rawIndex?.dates) ? rawIndex.dates.filter(d => d >= SCORECARD_FRESH_START).sort().reverse() : [];
-  const archivedDates = [...new Set([...(Array.isArray(rawIndex?.archived) ? rawIndex.archived : []), ...(Array.isArray(rawIndex?.dates) ? rawIndex.dates.filter(d => d < SCORECARD_FRESH_START) : [])])].sort().reverse();
+  const availableDates = listedDates(rawIndex).reverse();
+  const archivedDates = [...new Set([rawIndex?.dates, rawIndex?.archived].flatMap(list => (Array.isArray(list) ? list : [])))].filter(d => d < SCORECARD_FRESH_START).sort().reverse();
   const todayEt = formatEtSlateDate(nowMs);
   if (!availableDates.includes(todayEt)) availableDates.unshift(todayEt);
 
@@ -366,6 +367,7 @@ export async function getGradedScorecardFromKv({
   const { doc, leftOut } = splitByMinutesRule(storeDoc);
   const graded = attachScorecardContext(gradeScorecardSnapshot(doc, finals), finals, quarters);
   const minutesRule = leftOut ? {
+    older: targetDate < RULES_LIVE_FROM,
     rows: gradeScorecardSnapshot(leftOut, finals).allResults.map(r => ({ player: r.player, marketLabel: r.marketLabel, line: r.line, finalStat: r.finalStat, grade: r.grade })),
     original: gradeScorecardSnapshot(storeDoc, finals).summary,
   } : null;
@@ -393,7 +395,7 @@ const add = (a, b) => ({ hits: a.hits + b.hits, misses: a.misses + b.misses });
 export async function getWeekResults({ kv, fetchImpl = globalThis.fetch, nowMs = Date.now() } = {}) {
   const today = formatEtSlateDate(nowMs), first = formatEtSlateDate(nowMs - 6 * 86400000);
   const index = await kv.get(SCORECARD_INDEX_KEY);
-  const dates = [...new Set(Array.isArray(index?.dates) ? index.dates : [])].filter(d => d >= SCORECARD_FRESH_START && d >= first && d <= today).sort();
+  const dates = listedDates(index).filter(d => d >= first && d <= today);
   let pendingToday = 0;
   const days = await Promise.all(dates.map(async date => {
     const doc = await kv.get(`${SCORECARD_KEY_PREFIX}${date}`);
