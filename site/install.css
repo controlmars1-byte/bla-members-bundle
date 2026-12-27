@@ -762,6 +762,78 @@ a {
   color: var(--inst-red-hot);
 }
 
+/* Pitch video: the box keeps the clip's exact shape on wide screens and a taller 16:9 shape on phones. */
+.ck-pitch-video {
+  position: relative;
+  width: 100%;
+  margin-top: 18px;
+  aspect-ratio: 1276 / 588;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #000;
+  box-shadow: 0 0 0 1px var(--inst-border), 0 14px 30px rgba(0, 0, 0, 0.6), 0 0 24px rgba(225, 6, 0, 0.2);
+}
+
+.ck-pitch-video video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.ck-pitch-video video::cue {
+  font-family: "Inter", sans-serif;
+  font-size: 15px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #ffffff;
+}
+
+.ck-pitch-video-controls {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.ck-pitch-video-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(7, 7, 7, 0.7);
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.ck-pitch-video-controls .ck-pitch-video-sound:not([aria-pressed="true"]) {
+  border-color: rgba(255, 122, 118, 0.7);
+  background: var(--inst-red);
+}
+
+.ck-pitch-video .ck-ico-pause,
+.ck-pitch-video.is-playing .ck-ico-play {
+  display: none;
+}
+
+.ck-pitch-video.is-playing .ck-ico-pause {
+  display: inline;
+}
+
 .ck-pitch-steps {
   display: grid;
   gap: 10px;
@@ -1208,6 +1280,22 @@ a {
   .ck-tv-showcase {
     padding: 20px 16px 18px;
     border-radius: 22px;
+  }
+
+  .ck-pitch-video {
+    aspect-ratio: 16 / 9;
+    margin-top: 14px;
+    border-radius: 14px;
+  }
+
+  .ck-pitch-video-controls {
+    top: 6px;
+    left: 6px;
+    right: 6px;
+  }
+
+  .ck-pitch-video video::cue {
+    font-size: 13px;
   }
 
   .ck-inst-squircle {

@@ -9099,7 +9099,7 @@ var api_default = async (req, _ctx) => {
 // render/server.ts
 globalThis.Netlify = { env: { get: (k) => process.env[k] } };
 var ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), process.env.SITE_DIR || "site");
-var TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml; charset=utf-8" };
+var TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4", ".vtt": "text/vtt; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml; charset=utf-8" };
 var SEC = { "x-frame-options": "DENY", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" };
 async function api(req, res) {
   if (!seedLoaded()) {
@@ -9445,6 +9445,25 @@ async function serveStatic(pathname, req, res, head) {
     res.writeHead(200, { ...base, "content-encoding": enc, "vary": "Accept-Encoding" });
     res.end(out);
     return;
+  }
+  // iPhones and iPads only play a video when the server can send it in pieces (byte ranges).
+  if (ext === ".mp4") {
+    base["accept-ranges"] = "bytes";
+    const ifRange = req?.headers?.["if-range"];
+    const m = !ifRange || ifRange === etag ? /^bytes=(\d*)-(\d*)$/.exec(String(req?.headers?.range || "").trim()) : null;
+    if (m && (m[1] || m[2])) {
+      const start = m[1] ? Number(m[1]) : Math.max(0, info.size - Number(m[2]));
+      const end = m[1] && m[2] ? Math.min(Number(m[2]), info.size - 1) : info.size - 1;
+      if (start >= info.size || start > end) {
+        res.writeHead(416, { ...base, "content-range": `bytes */${info.size}` });
+        res.end();
+        return;
+      }
+      res.writeHead(206, { ...base, "content-range": `bytes ${start}-${end}/${info.size}`, "content-length": end - start + 1 });
+      res.end(head ? void 0 : (await readFile(file)).subarray(start, end + 1));
+      return;
+    }
+    base["content-length"] = info.size;
   }
   res.writeHead(200, base);
   res.end(head ? void 0 : await readFile(file));
