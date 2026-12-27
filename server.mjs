@@ -1804,6 +1804,38 @@ async function ckMemberCard(kv2, user, rawId, now) {
   const run = await kv2.get(ckGameKey(id));
   return json2(200, { id, mine: id === user.id, displayName: await ckPublicName(kv2, id), avatar: ident.avatar, level: run && !run.finished ? Math.max(1, Math.min(10, Number(run.level) || 1)) : null, stats: await ckMemberStats(kv2, id, me, acct, now.getTime()) });
 }
+// Straight Shot tokens: the member's own count, and the Token Leaders. Members only. The admin is never ranked.
+let ckTokenBoard = null;
+async function ckTokens(kv2, user, now, b) {
+  const T = await import("./game-tokens.mjs"), key = T.TOKEN_KEY(user.id);
+  let saved = await kv2.get(key);
+  if (b) {
+    if (!Array.isArray(b.events) || b.events.length > 80) return deny(400, "Send up to 80 shots at a time.");
+    const [follows, own] = await Promise.all([ckFollows(kv2, user.id).then((all) => Promise.all(all.map(async (f) => ({ ...f, ...await ckCompoundFollowCoins(kv2, f) })))), kv2.get(ckGameKey(user.id))]);
+    saved = await blaLocked(key, async () => {
+      const next = T.playTokens(await kv2.get(key), b.events, T.seatsOf(follows, own), now.getTime());
+      await kv2.set(key, next);
+      return next;
+    });
+  }
+  if (!ckTokenBoard || Date.now() - ckTokenBoard.at > 10000) {
+    const ids = new Set(await kv2.get(K.members) ?? []), rows = [];
+    for (const raw of ckUsers.keys()) ids.add(CK_ACCOUNT_PREFIX + raw);
+    for (const id of ids) {
+      const t = await kv2.get(T.TOKEN_KEY(id));
+      if (!t || !(t.tokens > 0) || ckUserIsAdmin(ckUserFromPublicId(id), ckAccountFromPublic({ id }))) continue;
+      const ident = await ckIdentity(kv2, id), name = await ckPublicName(kv2, id);
+      if (name.toLowerCase().replace(/[^a-z]/g, "") === "courtkingz") continue;
+      rows.push({ id, name, avatar: ident.avatar, tokens: t.tokens, best: t.best });
+    }
+    ckTokenBoard = { at: Date.now(), rows };
+  }
+  // The member's own row is always up to date, even while the rest of the board is a few seconds old.
+  const mine = T.mineOf(saved), rows = ckTokenBoard.rows.filter((r) => r.id !== user.id);
+  if (mine.tokens > 0 && !isAdmin(user)) rows.push({ id: user.id, name: await ckPublicName(kv2, user.id), avatar: (await ckIdentity(kv2, user.id)).avatar, tokens: mine.tokens, best: mine.best });
+  const ranked = T.rankTokens(rows), at = ranked.find((r) => r.id === user.id);
+  return json2(200, { me: { ...mine, rank: at ? at.rank : null }, players: ranked.length, top: ranked.slice(0, 10).map((r) => ({ ...r, mine: r.id === user.id })) });
+}
 async function ckMyCoins(kv2, user, now) {
   await ckLadderSweep(kv2, user.id, now);
   const me = await memberOf(kv2, user, now);
@@ -5067,6 +5099,11 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     if (!isAdmin(user)) return deny(403, "Owner only.");
     const house = await kv2.get(CK_LADDER_HOUSE_KEY) || { paidOutC: 0, entriesC: 0, cashouts: 0, log: [] };
     return json2(200, { unlimited: true, entriesIn: r2(house.entriesC / 100), paidOut: r2(house.paidOutC / 100), net: r2((house.entriesC - house.paidOutC) / 100), cashouts: house.cashouts, log: (house.log || []).slice(0, 100).map((r) => ({ ...r, invested: r2(r.investedC / 100), paid: r2(r.paidC / 100) })) });
+  }
+  if (route === "ladder/tokens") {
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    if (m !== "GET" && m !== "POST") return deny(405, "GET or POST only");
+    return ckTokens(kv2, user, now, m === "POST" ? await body(req) : null);
   }
   if (route === "ladder/follow") {
     const key = "ladder/follow/" + user.id;

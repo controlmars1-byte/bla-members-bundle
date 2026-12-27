@@ -16,7 +16,7 @@
     }
     if (own && !own.finished) {
       const p = own.pick;
-      out.push({ id: "own", name: "My own ladder", level: Number(own.level) || null, picks: ((p && p.legs) || []).map((l) => [l.player, l.side ? l.side[0].toUpperCase() + l.side.slice(1) : "", l.lineNum ?? l.line, l.market].filter((v) => v !== "" && v !== undefined && v !== null).join(" ")), odds: Number(p && p.odds) || null, status: p ? { PENDING: "Pending", HIT: "Hit", MISS: "Miss", VOID: "Void" }[p.status] || "Pending" : "Add your next pick from Props", coins: own.paid ? Number(own.stake) || 0 : 0, canCashOut: own.canCashOut === true, wins: Number(own.wins) || 0, after: Number(own.cashOutAfter) || 4, target: "own", canSwap: own.paid === true && !(own.pick && own.pick.status === "PENDING" && (own.pick.legs || []).some((l) => !(Date.parse(l.tipUTC) > Date.now()))) });
+      out.push({ id: "own", joinedAt: own.entryId || "", name: "My own ladder", level: Number(own.level) || null, picks: ((p && p.legs) || []).map((l) => [l.player, l.side ? l.side[0].toUpperCase() + l.side.slice(1) : "", l.lineNum ?? l.line, l.market].filter((v) => v !== "" && v !== undefined && v !== null).join(" ")), odds: Number(p && p.odds) || null, status: p ? { PENDING: "Pending", HIT: "Hit", MISS: "Miss", VOID: "Void" }[p.status] || "Pending" : "Add your next pick from Props", coins: own.paid ? Number(own.stake) || 0 : 0, canCashOut: own.canCashOut === true, wins: Number(own.wins) || 0, after: Number(own.cashOutAfter) || 4, target: "own", canSwap: own.paid === true && !(own.pick && own.pick.status === "PENDING" && (own.pick.legs || []).some((l) => !(Date.parse(l.tipUTC) > Date.now()))) });
     }
     return out.slice(0, MAX);
   }
@@ -26,12 +26,28 @@
   if (typeof document === "undefined") return;
 
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let list = [], open = null;
+  let list = [], open = null, looking = null;
+  // The court's basketball waits on the member's own level in the ladder they tapped last, or their first ladder.
+  function seatBall() {
+    if (open) looking = open;
+    const at = list.find((e) => e.id === looking) || list[0];
+    root.CKStreetArena?.seat?.(at && at.level, at ? `${at.id}@${at.joinedAt || ""}` : "");
+    return at;
+  }
+  // Tiffany's ladder shows only its level, with no name in front (owner, 27 Dec 2026). A member's ladder keeps the name.
+  const title = (e, name) => [e.target === "tiffany_ai" ? "" : name, e.level ? `Level ${e.level}` : ""].filter(Boolean).join(" · ") || "Your ladder";
+  // The picks of the ladder on the court, always in view under it. The state is the server's own word for the entry.
+  function live(e) {
+    if (!e) return "";
+    const state = /^hit$/i.test(e.status) ? "hit" : /^(miss|void)$/i.test(e.status) ? "miss" : "pending", word = e.picks.length ? e.status : "Waiting";
+    return `<section class="lb-live" aria-label="Your live picks"><header><span>${title(e, /^ck:/.test(e.target || "") ? `<a class="lb-name" href="/profile?member=${encodeURIComponent(e.target)}">${esc(e.name)}</a>` : esc(e.name))}</span><span class="lb-pill" data-state="${state}">${esc(word)}</span></header>${e.picks.length ? `<ul>${e.picks.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : `<ul><li>${esc(e.status)}</li></ul>`}</section>`;
+  }
   function paint(host) {
     const chosen = list.find((e) => e.id === open);
+    const near = seatBall();
     host.innerHTML = list.length
-      ? `<div class="lb-row" role="group" aria-label="Your Ladder Challenges">${list.map((e, i) => `<button type="button" class="lb-ball" data-ball="${esc(e.id)}" aria-expanded="${e.id === open}" aria-controls="lb-panel" aria-label="Ladder ${i + 1}: ${esc(e.name)}${e.level ? ", level " + e.level : ""}"><img src="/art/ladder/balls/${i + 1}.webp" alt="" width="224" height="223"></button>`).join("")}</div>
-        <div id="lb-panel" class="lb-panel" aria-live="polite" ${chosen ? "" : "hidden"}>${chosen ? `<strong>${esc(chosen.name)}${chosen.level ? ` · Level ${chosen.level}` : ""}</strong>${chosen.picks.map((p) => `<span>${esc(p)}</span>`).join("")}<small>${chosen.odds ? `Odds ${chosen.odds.toFixed(2)} · ` : ""}${esc(chosen.status)}</small>${chosen.coins ? `<small>${chosen.coins.toLocaleString("en-US", { maximumFractionDigits: 2 })} coins riding · ${chosen.canCashOut ? "You can cash out now" : `Cash out opens after ${chosen.after} hits (${chosen.wins} so far)`}</small>` : ""}${chosen.canCashOut ? `<button type="button" class="lb-cash" data-cash-out>Cash out ${chosen.coins.toLocaleString("en-US", { maximumFractionDigits: 2 })} coins</button>` : ""}<span role="status" data-cash-note></span>` : ""}</div>`
+      ? `${live(near)}<div class="lb-row" role="group" aria-label="Your Ladder Challenges">${list.map((e, i) => `<button type="button" class="lb-ball" data-ball="${esc(e.id)}" aria-expanded="${e.id === open}" aria-controls="lb-panel" aria-label="Ladder ${i + 1}: ${esc(e.name)}${e.level ? ", level " + e.level : ""}"><img src="/art/ladder/balls/${i + 1}.webp" alt="" width="224" height="223"></button>`).join("")}</div>
+        <div id="lb-panel" class="lb-panel" aria-live="polite" ${chosen ? "" : "hidden"}>${chosen ? `<strong>${title(chosen, esc(chosen.name))}</strong>${chosen.picks.map((p) => `<span>${esc(p)}</span>`).join("")}<small>${chosen.odds ? `Odds ${chosen.odds.toFixed(2)} · ` : ""}${esc(chosen.status)}</small>${chosen.coins ? `<small>${chosen.coins.toLocaleString("en-US", { maximumFractionDigits: 2 })} coins riding · ${chosen.canCashOut ? "You can cash out now" : `Cash out opens after ${chosen.after} hits (${chosen.wins} so far)`}</small>` : ""}${chosen.canCashOut ? `<button type="button" class="lb-cash" data-cash-out>Cash out ${chosen.coins.toLocaleString("en-US", { maximumFractionDigits: 2 })} coins</button>` : ""}<span role="status" data-cash-note></span>` : ""}</div>`
       : `<p class="lb-empty">You're not in a Ladder Challenge yet. Join one and your first basketball appears here.</p>`;
   }
   function bind(host) {
@@ -73,5 +89,9 @@
     paint(host);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load); else load();
+  // Keep the picks under the court fresh with the page's own live updates, at most once every 30 seconds, and never while a ladder is being cashed out.
+  let at = Date.now();
+  const follow = () => root.CKLiveRefresh?.register?.(() => { if (Date.now() - at < 30000 || document.querySelector("#ladder-balls [data-armed]")) return; at = Date.now(); return load(); });
+  if (root.CKLiveRefresh) follow(); else document.addEventListener("DOMContentLoaded", follow);
   api.refresh = load;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -132,7 +132,8 @@
   }
   const safeText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // A member's name opens their stat card.
-  const nameLink=row=>row.guest||row.demo||!row.id||row.id==='tiffany_ai'||!/^ck:/.test(row.id)?safeText(row.name):`<a class="lb-name" href="/profile?member=${encodeURIComponent(row.id)}">${safeText(row.name)}</a>`;
+  // AI Tiffany is not a member, so her name opens her own page.
+  const nameLink=row=>row.id==='tiffany_ai'&&!row.guest&&!row.demo?`<a class="lb-name" href="/bot">${safeText(row.name)}</a>`:row.guest||row.demo||!row.id||row.id==='tiffany_ai'||!/^ck:/.test(row.id)?safeText(row.name):`<a class="lb-name" href="/profile?member=${encodeURIComponent(row.id)}">${safeText(row.name)}</a>`;
 // Ladder board: Copy, Swap and a bell. Pro Bettor board: Copy and a bell. member-copy.js decides which are usable.
   const copyButton=(row,kind)=>{
     if(row.guest||row.demo||!row.id||!document.querySelector('[data-copy-status]'))return '';

@@ -381,6 +381,8 @@
   function memberButton(row) {
     const id = row.id || row.displayName;
     const name = row.displayName || row.name || "Member";
+    // A member's name opens their stat card, the same card everywhere (owner, 27 Dec 2026).
+    if (/^ck:/.test(String(id))) return `<a class="member-name-btn" href="/profile?member=${encodeURIComponent(id)}">${esc(name)}</a>`;
     return `<button type="button" class="member-name-btn" data-member-id="${esc(id)}">${esc(name)}</button>`;
   }
 

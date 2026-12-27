@@ -22,7 +22,7 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
   <link rel="stylesheet" href="/gemini/level-cards.css" />
-  <link rel="preload" as="image" href="/art/ladder/street-steps-2.webp" />
+  <link rel="preload" as="image" href="/art/ladder/street-steps-3.webp" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -155,6 +155,7 @@
     }
     .ladder-picker { min-width: 0; align-self: start; border-radius: 1rem; padding: 1rem; }
     .ladder-picker h2 { margin: 0 0 .875rem; font-size: 1.05rem; font-weight: 800; }
+    .ladder-picker .ck-arena-coins:not([hidden]) { justify-content: center; margin: -4px auto 12px; width: max-content; max-width: 100%; }
     html body .ladder-picker h2.ladder-copy-ai { font-size: 26px !important; text-shadow: 0 2px 0 #000; }
     .ladder-picker fieldset { margin: 0 0 .875rem; padding: 0; min-width: 0; border: 0; }
     .ladder-picker legend, .ladder-picker-member > label {
@@ -247,9 +248,9 @@
     }
     [data-lb-board][hidden] { display: none !important; }
   </style>
-  <link rel="stylesheet" href="/gemini/street-arena.css?v=treasure-1" />
+  <link rel="stylesheet" href="/gemini/street-arena.css?v=tokens-2" />
   <link rel="stylesheet" href="/gemini/ladder-props.css?v=flick-2" />
-<link rel="stylesheet" href="/gemini/graffiti-art.css?v=menu-3" />
+<link rel="stylesheet" href="/gemini/graffiti-art.css?v=menu-4" />
 <link rel="stylesheet" href="/gemini/matchup-font.css" />
   <style>
     /* Challenge Center only (owner request, 24 Dec 2026). Coin balance sits where the title was; the row keeps its old height. */
@@ -270,7 +271,10 @@
     @media (min-width: 701px) { html[data-ck-ui-theme] body > header.ck-page-nav { min-height: 102px !important; } }
   </style>
   <script src="/gemini/ck-ui-theme.js"></script>
-  <link rel="stylesheet" href="/gemini/ck-ui-theme.css" />
+  <!-- This page is always red and black (owner, 27 Dec 2026). The member's saved theme is not changed and returns on the next page. -->
+  <script>document.documentElement.setAttribute("data-ck-ui-theme","red-black")</script>
+  <link rel="stylesheet" href="/gemini/ck-ui-theme.css?v=menu-4" />
+  <link rel="stylesheet" href="/gemini/challenge-red.css?v=1" />
 </head>
 <body class="p-3 sm:p-5 lg:p-6 ck-challenge-court">
   <header class="ck-page-nav mb-4">
@@ -301,10 +305,6 @@
       <section class="sa-arena glass-card rounded-2xl p-3 flex flex-col gap-2.5" aria-labelledby="ladder-arena-title">
         <div class="ck-arena-heading">
           <h1 id="ladder-arena-title" class="sr-only">NBA Ladder Challenge 10 Levels</h1>
-          <div class="ck-arena-coins" data-ladder-total-coins hidden role="status">
-            <span class="ck-arena-coins-label">Coins</span> <span class="tabular-nums" aria-hidden="true">$<span id="header-balance" data-ladder-total-coins-value>—</span></span>
-            <span class="sr-only" data-ladder-total-coins-exact></span>
-          </div>
         </div>
 
         <!-- 3D Canvas Container -->
@@ -361,30 +361,32 @@
 
       <!-- Settled money is green and pending is orange. A projection is never added to settled Coins. -->
       <section class="sa-stats" aria-label="Ladder progress">
-        <article class="sa-card sa-settled" data-hud-money>
-          <h2>Settled progress</h2>
-          <span class="sa-chip" id="sa-settled-level">Level —</span>
+        <details class="sa-card sa-settled" data-hud-money>
+          <summary><h2>Settled progress</h2><span class="sa-chip" id="sa-settled-level">Level —</span></summary>
           <div class="sa-row"><span>Invested</span><b id="hud-invested">—</b></div>
           <div class="sa-row"><span>Settled balance</span><b id="hud-balance">—</b></div>
           <div class="sa-row"><span>Profit</span><b id="hud-profit" class="sa-up">—</b></div>
           <div class="sa-row"><span>Earned multiplier</span><b id="hud-main-mult">—</b></div>
           <div id="hud-mult-detail" class="sa-note"></div>
           <button type="button" id="hud-cashout" hidden class="mt-2 w-full px-3 py-2 rounded-xl text-[11px] font-black uppercase bg-amber-400 text-slate-950 disabled:opacity-50 disabled:cursor-not-allowed">Cash out</button>
-        </article>
-        <article class="sa-card sa-pending">
-          <h2>Pending</h2>
-          <span class="sa-chip" id="hud-badge"><span id="hud-level-status">LEVEL —</span></span>
+        </details>
+        <details class="sa-card sa-pending">
+          <summary><h2>Pending</h2><span class="sa-chip" id="hud-badge"><span id="hud-level-status">LEVEL —</span></span></summary>
           <div class="sa-row"><span>Projected balance</span><b data-sa-projected>Unavailable</b></div>
           <div class="sa-row"><span>Projected profit</span><b data-sa-projected>Unavailable</b></div>
           <div class="sa-row"><span>Next multiplier</span><b data-sa-projected>Unavailable</b></div>
           <p class="sa-note">Shown only when a confirmed combined price is available. Pending is not earned.</p>
-        </article>
+        </details>
       </section>
 
       <!-- Pick a source and an amount, then Start Ladder Challenge joins at the ladder's current level. -->
       <aside class="glass-card ladder-picker" aria-label="Ladder leaderboard source and amount" data-ladder-picker>
         <!-- One source, so it is a heading, not a button (owner, 27 Dec 2026). The hidden inputs keep the source for the scripts. -->
         <h2 class="ladder-copy-ai">Copy AI</h2>
+        <div class="ck-arena-coins" data-ladder-total-coins hidden role="status">
+            <span class="ck-arena-coins-label">Your Coins</span> <span class="tabular-nums" aria-hidden="true">$<span id="header-balance" data-ladder-total-coins-value>—</span></span>
+            <span class="sr-only" data-ladder-total-coins-exact></span>
+          </div>
         <div hidden>
           <input type="radio" name="ladder-view-source" value="tiffany_ai" aria-label="AI" checked>
           <input type="radio" name="ladder-view-source" value="member" aria-label="Member">
@@ -415,7 +417,7 @@
     <section class="grid grid-cols-1 gap-4" data-ladder-panels>
       <article class="glass-card rounded-2xl p-4 ladder-last-three">
         <div class="lp-head">
-          <h2 data-days-title><img src="/art/ladder-props/title.webp" alt="AI LADDER CHALLENGE PROPS"></h2>
+          <h2 data-days-title><img src="/art/ladder-props/title-red.webp" alt="AI LADDER CHALLENGE PROPS"></h2>
         </div>
         <div id="tiffany-last-three" class="lp-grid text-sm text-white" aria-live="polite"></div>
       </article>
@@ -463,8 +465,10 @@
 
   <!-- THREE.JS r170 3D APPLICATION LOGIC -->
   <script src="/gemini/ladder-hud.js" defer></script>
-  <script src="/gemini/street-arena.js?v=treasure-1" defer></script>
-  <script src="/gemini/ladder-balls.js?v=4" defer></script>
+  <script src="/gemini/street-hoop.js?v=tokens-2" defer></script>
+  <script src="/gemini/street-arena.js?v=tokens-2" defer></script>
+  <script src="/gemini/token-board.js?v=2" defer></script>
+  <script src="/gemini/ladder-balls.js?v=9" defer></script>
   <script type="module">
     import * as THREE from 'three';
 
@@ -1393,7 +1397,7 @@
   <script src="/gemini/challenge-center.js?v=arena-coins-1" defer></script>
   <script src="/gemini/profile.js" defer></script>
   <script src="/gemini/ck-tiffany-alerts.js" defer></script>
-  <script src="/gemini/ck-nav.js?v=menu-3" defer></script>
+  <script src="/gemini/ck-nav.js?v=menu-4" defer></script>
 <script src="/gemini/graffiti-art.js?v=menu-3" defer></script>
 </body>
 </html>
