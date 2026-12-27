@@ -31,7 +31,7 @@ const child = spawn(process.execPath, ["server.mjs"], { cwd: root, stdio: ["igno
   env: { PATH: process.env.PATH, SITE_ORIGIN: origin, PORT: String(port), SESSION_SECRET: secret,
     DATA_SEED: gzipSync(JSON.stringify({kv:{},career:{bets:[]}})).toString("base64"),
     NODE_ENV:"test", BLA_DATA_DIR:disk,
-    WHOP_TEST_PAID_EMAILS:racerEmails.join(","),
+    WHOP_TEST_PAID_EMAILS:racerEmails.join(","), ADMIN_EMAILS:racerEmails.join(","),
     TEST_COMMUNITY_USER:deniedAccounts[0].email, TEST_COMMUNITY_PASSWORD_HASH:hash,
     TEST_MEMBER_USER:deniedAccounts[1].email, TEST_MEMBER_PASSWORD_HASH:hash,
   } });
@@ -51,7 +51,7 @@ const pages = [];
 try {
   for (let i = 0; i < 80 && !output.includes("members server up"); i++) await delay(125);
   assert.match(output,/members server up/);
-  assert.equal((await api("join",{data:{alias:"Guest"}})).status,401);
+  assert.equal((await api("join",{data:{alias:"Guest"}})).status,403);
   for (const {email,role} of deniedAccounts) {
     const login = await fetch(origin+"/api/auth/test-login", {method:"POST", headers:{origin,"Content-Type":"application/json"},
       body:JSON.stringify({username:email,password:pass})});
@@ -59,13 +59,13 @@ try {
     const cookie = login.headers.getSetCookie().map(c=>c.split(";")[0]).join("; ");
     const session = await fetch(origin+"/api/session",{headers:{cookie}});
     assert.equal(session.status,200);assert.deepEqual((await session.json()).roles,[role]);
-    assert.equal((await api("join",{cookie,data:{alias:"Cannot join"}})).status,401,role+" fixture cannot occupy a race seat");
+    assert.equal((await api("join",{cookie,data:{alias:"Cannot join"}})).status,403,role+" non-admin fixture cannot occupy a race seat");
   }
-  assert.equal((await api("join",{cookie:"bl_session=invalid",data:{alias:"Guest"}})).status,401);
+  assert.equal((await api("join",{cookie:"bl_session=invalid",data:{alias:"Guest"}})).status,403);
   for (const p of ["pilot-3d.html","pilot.js","serve-pilot.mjs","rooms.js","%70ilot.js"])
-    assert.equal((await fetch(origin+"/game/tournament/"+p)).status,404,p);
-  assert.equal((await fetch(origin+"/game/tests/lolnba-production.browser.mjs")).status,404);
-  assert.equal((await fetch(origin+"/game/tournament/pilot-3d.js")).status,200);
+    assert.equal((await fetch(origin+"/game/tournament/"+p)).status,403,p);
+  assert.equal((await fetch(origin+"/game/tests/lolnba-production.browser.mjs")).status,403);
+  assert.equal((await fetch(origin+"/game/tournament/pilot-3d.js")).status,403);
   assert.equal((await fetch(origin+"/api/session")).status,401,"website session endpoint unchanged");
   browser = await chromium.launch({executablePath:process.env.PILOT_CHROMIUM_PATH||undefined,
     headless:true,args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
@@ -77,7 +77,10 @@ try {
       email:racerEmails[mobile?1:0], displayName:mobile?"QA Mobile":"QA Desktop",password:pass}});
     assert.equal(member.status(),201);
     const session = await context.request.get(origin+"/api/session");
-    assert.equal(session.status(),200);assert.ok((await session.json()).roles.includes("member"));
+    assert.equal(session.status(),200);assert.ok((await session.json()).roles.includes("admin"));
+    for (const p of ["pilot-3d.html","pilot.js","serve-pilot.mjs","rooms.js","%70ilot.js"]) assert.equal((await context.request.get(origin+"/game/tournament/"+p)).status(),404,p);
+    assert.equal((await context.request.get(origin+"/game/tests/lolnba-production.browser.mjs")).status(),404);
+    assert.equal((await context.request.get(origin+"/game/tournament/pilot-3d.js")).status(),200);
     if(vendor) await context.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
       r=>r.fulfill({status:200,contentType:"text/javascript",body:vendor}));
     const p = await context.newPage();
@@ -126,7 +129,7 @@ try {
   }
   const [desktop,mobile] = pages;
   assert.equal((await mobile.request.get(origin+"/game/online/api/state",{headers:{Authorization:"Bearer "+desktop.token}})).status(),401);
-  assert.equal((await api("state",{token:desktop.token})).status,401);
+  assert.equal((await api("state",{token:desktop.token})).status,403);
   for (const {p} of pages) {
     await p.waitForFunction(()=>window.raceQA?.room?.phase==="race"&&window.raceQA?.room?.tick>=5,undefined,{timeout:22_000});
     assert.equal(await p.locator("#court3d").isVisible(),true);

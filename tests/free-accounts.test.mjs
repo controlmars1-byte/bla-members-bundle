@@ -22,6 +22,11 @@ const src = readFileSync(join(ROOT, "server.mjs"), "utf8");
 const roleLine = '    roles: ["member"],\n    iat: nowSec,';
 assert.equal(src.split(roleLine).length, 2, "test-login role line not found");
 writeFileSync(join(work, "server.mjs"), src.replace(roleLine, '    roles: matched.user.startsWith("boss") ? ["admin", "member"] : ["member"],\n    iat: nowSec,'));
+const archivedWork=mkdtempSync(join(tmpdir(),"bla-free-archived-forum-"));
+const gate='const CK_FORUM_ADMIN_ONLY = true;';
+assert.equal(src.split(gate).length,2);
+writeFileSync(join(archivedWork,"server.mjs"),src.replace(gate,'const CK_FORUM_ADMIN_ONLY = false;').replace(roleLine,'    roles: matched.user.startsWith("boss") ? ["admin", "member"] : ["member"],\n    iat: nowSec,'));
+symlinkSync(join(ROOT,"site"),join(archivedWork,"site"));symlinkSync(join(ROOT,"lolnba-route.mjs"),join(archivedWork,"lolnba-route.mjs"));
 symlinkSync(join(ROOT, "site"), join(work, "site"));
 symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const env0 = { DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"), SESSION_SECRET: randomBytes(36).toString("base64url"),
@@ -29,9 +34,9 @@ const env0 = { DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("
   TEST_MEMBER_USER_3: "pilot@example.com", TEST_MEMBER_PASSWORD_HASH_3: hash(PW), TEST_COMMUNITY_USER: "free@example.com", TEST_COMMUNITY_PASSWORD_HASH: hash(PW) };
 const LAD = { player: "EXAMPLE Player", market: "Points", side: "over", line: 20.5, odds: "1.90", level: 1, game: "EXAMPLE game" };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
-async function startServer(extra = {}) {
+async function startServer(extra = {}, archived = false) {
   const port = await freePort(); const origin = `http://localhost:${port}`;
-  const child = spawn(process.execPath, ["server.mjs"], { cwd: work, env: { ...process.env, ...env0, PORT: String(port), SITE_ORIGIN: origin, BLA_NBA_SCOREBOARD_URL: "http://127.0.0.1:9/none.json", ...extra }, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, ["server.mjs"], { cwd: archived ? archivedWork : work, env: { ...process.env, ...env0, PORT: String(port), SITE_ORIGIN: origin, BLA_NBA_SCOREBOARD_URL: "http://127.0.0.1:9/none.json", ...extra }, stdio: ["ignore", "pipe", "pipe"] });
   await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("server did not start")), 15000); child.stdout.on("data", (d) => { if (String(d).includes("members server up")) { clearTimeout(t); res(); } }); child.once("exit", (c) => rej(new Error("server exited " + c))); });
   const login = async (user) => { const r = await fetch(origin + "/api/auth/test-login", { method: "POST", headers: { "content-type": "application/json", origin }, body: JSON.stringify({ username: user, password: PW }) }); assert.equal(r.status, 200); return { cookie: r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; "), roles: (await r.json()).roles }; };
   const api = async (cookie, path, method = "GET", body) => { const r = await fetch(origin + "/api/" + path, { method, headers: { cookie, origin, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, json: await r.json().catch(() => null) }; };
@@ -61,8 +66,11 @@ test("free accounts cannot read members-only picks, forum or chat", async (t) =>
     });
     await t.test("forums and chat are denied to free accounts", async () => {
       assert.equal((await s.api(me, "profile", "PUT", { username: "Tester_1" })).status, 200);
-      const post = await s.api(me, "forum/post", "POST", { forum: "ladder", data: LAD, title: "EXAMPLE member post" });
+      const boss=(await s.login("boss@example.com")).cookie;
+      assert.equal((await s.api(boss,"profile","PUT",{username:"BossAdmin"})).status,200);
+      const post = await s.api(boss, "forum/post", "POST", { forum: "ladder", data: LAD, title: "EXAMPLE admin post" });
       assert.equal(post.status, 200);
+      assert.equal((await s.api(me,"forum?f=ladder")).status,403);
       const id = post.json.thread.id;
       assert.equal((await s.api(f, "forum?f=ladder")).status,403);
       assert.equal((await s.api(f, "forum/thread?id=" + id)).status,403);
@@ -72,23 +80,24 @@ test("free accounts cannot read members-only picks, forum or chat", async (t) =>
       assert.equal(chat.status,403); assert.equal(chat.json.msgs,undefined);
       for (const [p, b] of [["profile", { username: "Freebie" }], ["forum/post", { forum: "ladder", data: LAD, title: "EXAMPLE free post" }], ["forum/reply", { id, body: "EXAMPLE free reply" }], ["forum/like", { id }], ["forum/report", { id }], ["forum/remove", { id }], ["live-chat", { text: "EXAMPLE free chat", kind: "lag", game: { away: "MIA", home: "IND", state: "in" } }]]) {
         const r = await s.api(f, p, p === "profile" ? "PUT" : "POST", b);
-        assert.equal(r.status, 403, p); assert.match(r.json.error, /read-only|No access/);
+        assert.equal(r.status, 403, p); assert.match(r.json.error, /read-only|No access|Admins only/);
       }
     });
     await t.test("free accounts keep their own alerts", async () => {
       assert.equal((await s.api(f, "notifications")).status, 200);
-      assert.equal((await s.api(f, "notifications/prefs", "PUT", { ladder: true })).json.prefs.ladder, true);
+      assert.equal((await s.api(f, "notifications/prefs", "PUT", { rocket: true, ladder: true })).json.prefs.rocket, true);
       assert.equal((await s.api(f, "notifications/seen", "POST", {})).status, 200);
       const attempt = (await s.api(f, "notifications/prefs", "PUT", {"ai-watching":true,"today-bets":true,"rocket-challenge":true})).json;
       assert.equal(attempt.topicPrefs, undefined);
       assert.equal(attempt.memberScope, undefined);
-      assert.equal(attempt.prefs.ladder, true);
+      assert.equal(attempt.prefs.ladder, undefined);
+      assert.equal(attempt.prefs.rocket, true);
     });
   } finally { await s.stop(); }
 });
 
-test("new accounts get tighter limits once storage is permanent", async () => {
-  let s = await startServer({ BLA_DATA_DIR: mkdtempSync(join(tmpdir(), "bla-free-data-")) });
+test("retained legacy new-account limits on synthetic archived Forum mechanics", async () => {
+  let s = await startServer({ BLA_DATA_DIR: mkdtempSync(join(tmpdir(), "bla-free-data-")) },true);
   try {
     const me = (await s.login("tester@example.com")).cookie;
     await s.api(me, "home");
@@ -100,7 +109,7 @@ test("new accounts get tighter limits once storage is permanent", async () => {
     const third = await s.api(me, "forum/post", "POST", { forum: "ladder", data: LAD, title: "EXAMPLE new post three" });
     assert.equal(third.status, 429); assert.match(third.json.error, /twice an hour/);
   } finally { await s.stop(); }
-  s = await startServer();
+  s = await startServer({},true);
   try {
     const me = (await s.login("tester@example.com")).cookie;
     await s.api(me, "home");

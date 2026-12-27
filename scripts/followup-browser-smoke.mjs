@@ -78,7 +78,7 @@ try {
 
   const ladderData = { player: "EXAMPLE Player", market: "Points", side: "over", line: 20.5, odds: "1.90", level: 1, game: "EXAMPLE game" };
   const makePost = async title => {
-    const r = await memberContext.request.post(origin + "/api/forum/post", { headers: { origin }, data: { forum: "ladder", title, data: ladderData } });
+    const r = await adminApi.post(origin + "/api/forum/post", { headers: { origin }, data: { forum: "ladder", title, data: ladderData } });
     assert.equal(r.status(), 200, "create forum post");
     return (await r.json()).thread.id;
   };
@@ -100,32 +100,36 @@ try {
   await page.goto(origin + "/dashboard#/?member=court-kings", { waitUntil: "domcontentloaded" });
   await page.locator('.mb-side button[data-main-nav="court-kings"], .mb-tabbar button[data-main-nav="court-kings"]').first().waitFor();
   assert.equal(await page.locator('[data-main-nav="forums"]').count(), 0, "Hub tab stays hidden in the member nav");
-  await page.goto(origin + "/hub", { waitUntil: "domcontentloaded" });
-  await page.getByTestId("forums").waitFor().catch(async error => {
-    console.error("Fixture navigation failed", new URL(page.url()).pathname, pageErrors, await page.locator("h1,h2").allTextContents());
+  const forumContext=await browser.newContext({storageState:await adminApi.storageState()});
+  const forumPage=await forumContext.newPage();forumPage.on("pageerror",e=>pageErrors.push(e.message));
+  await forumPage.goto(origin + "/hub", { waitUntil: "domcontentloaded" });
+  await forumPage.getByTestId("forums").waitFor().catch(async error => {
+    console.error("Fixture navigation failed", new URL(forumPage.url()).pathname, pageErrors, await forumPage.locator("h1,h2").allTextContents());
     throw error;
   });
-  await page.getByTestId("forums").getByRole("button", { name: "Ladder Challenge", exact: true }).click();
+  await forumPage.getByTestId("forums").getByRole("button", { name: "Ladder Challenge", exact: true }).click();
 
   const openThread = async id => {
-    const card = page.locator(`[data-testid="forum-thread"][data-id="${id}"]`);
+    const card = forumPage.locator(`[data-testid="forum-thread"][data-id="${id}"]`);
     await card.waitFor();
     await card.locator(".fm-title").click();
   };
   await openThread(pendingId);
-  await page.getByText("Replies open after approval.", { exact: true }).waitFor();
-  assert.equal(await page.locator('textarea[placeholder="Write a reply"]').count(), 0, "pending reply composer is hidden");
+  await forumPage.getByText("Replies open after approval.", { exact: true }).waitFor();
+  assert.equal(await forumPage.locator('textarea[placeholder="Write a reply"]').count(), 0, "pending reply composer is hidden");
 
   await openThread(rejectedId);
-  await page.getByText("Replies are closed on rejected posts.", { exact: true }).waitFor();
-  assert.equal(await page.locator('textarea[placeholder="Write a reply"]').count(), 0, "rejected reply composer is hidden");
+  await forumPage.getByText("Replies are closed on rejected posts.", { exact: true }).waitFor();
+  assert.equal(await forumPage.locator('textarea[placeholder="Write a reply"]').count(), 0, "rejected reply composer is hidden");
 
   await openThread(approvedId);
-  const reply = page.locator('textarea[placeholder="Write a reply"]');
+  const reply = forumPage.locator('textarea[placeholder="Write a reply"]');
   await reply.waitFor();
   await reply.fill("EXAMPLE browser approved reply");
-  await page.getByTestId("forum-reply-send").click();
-  await page.getByText("EXAMPLE browser approved reply", { exact: true }).waitFor();
+  await forumPage.getByTestId("forum-reply-send").click();
+  await forumPage.getByText("EXAMPLE browser approved reply", { exact: true }).waitFor();
+
+  await forumContext.close();
 
   await page.locator(".mb-side-i").filter({ hasText: "Settings" }).click();
   await page.getByTestId("settings-tab-tools").click();
