@@ -15,7 +15,7 @@
   function draw(data) {
     const arena = document.querySelector(".sa-arena"); if (!arena) return;
     if (!box) { box = document.createElement("section"); box.className = "tb"; box.setAttribute("aria-label", "Token leaders"); arena.append(box); }
-    const html = rows(data); if (box.innerHTML !== html) box.innerHTML = html;
+    const html = `<div class="tb-frame">${rows(data)}</div>`; if (box.innerHTML !== html) box.innerHTML = html;
   }
   function take(data) {
     last = data; draw(data);

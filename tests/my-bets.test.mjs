@@ -65,5 +65,5 @@ test('leaderboards: 10-level strike rate, and weeks in a row in profit', async (
 test('the menu lists Top Prop Results right under Props, in the menu lettering', () => {
   const read = (f) => readFileSync(new URL('../site/gemini/' + f, import.meta.url), 'utf8');
   assert.deepEqual([...read('ck-nav.js').matchAll(/href: "[^"]+", label: "([^"]+)"/g)].map((m) => m[1]).slice(0, 4), ['Props', 'Top Prop Results', 'Challenge Center', 'Leaderboard']);
-  assert.match(read('graffiti-art.js'), /"top prop results": "nav-top-prop-results"/); assert.match(read('graffiti-art.css'), /nav-top-prop-results\.webp/);
+  assert.match(read('graffiti-art.js'), /"top prop results": "nav-top-prop-results"/); assert.match(read('graffiti-art.css'), /nav-top-prop-results-green\.webp/);
 });

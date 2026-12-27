@@ -185,7 +185,7 @@
       return rail ? `<div class="ck-nav-drawer-item${on}">${anchor}</div>` : anchor;
     }).join("");
     if (!rail) return itemsHtml;
-    return `<div class="ck-nav-rail-top"><div class="ck-nav-rail-orb"><span class="ck-nav-ball3d ck-nav-ball3d-rail" data-ck-ball3d="rail" aria-hidden="true"></span><span class="ck-nav-rail-tag">COURT KINGZ</span></div><button type="button" class="ck-nav-rail-close" data-ck-rail-close aria-label="Close menu">Close ×</button></div><div class="ck-nav-rail-brand" aria-hidden="true"><img data-ck-ui-logo src="/gemini/design-art/ck-logo-${logoColor}-2k.webp" alt="" width="160" height="160"></div><div class="ck-nav-rail-links">${itemsHtml}</div>`;
+    return `<div class="ck-nav-rail-top"><div class="ck-nav-rail-orb"><span class="ck-nav-ball3d ck-nav-ball3d-rail" data-ck-ball3d="rail" aria-hidden="true"></span></div><button type="button" class="ck-nav-rail-close" data-ck-rail-close aria-label="Close menu">Close ×</button></div><div class="ck-nav-rail-brand" aria-hidden="true"><img data-ck-ui-logo src="/gemini/design-art/ck-logo-${logoColor}-2k.webp" alt="" width="160" height="160"></div><div class="ck-nav-rail-links">${itemsHtml}</div>`;
   }
 
   function syncDesktopActive(header) {

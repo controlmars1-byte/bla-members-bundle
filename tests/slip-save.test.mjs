@@ -130,3 +130,7 @@ test('the ladder slip shows three coin boxes, the Kelly tag in the header, and n
   assert.ok(src.indexOf('ck-slip-kelly-badge') < src.indexOf('<div class="cks-slip-title">'), 'Kelly tag comes first in the header');
   assert.match(readFileSync(new URL('../site/info.html', import.meta.url), 'utf8'), /These coins come off your balance\. A miss ends the ladder\./);
 });
+test('the slip heading shows only the basketball, with no crown beside it (owner, 27 Dec 2026)', async () => {
+  const { readFileSync } = await import('node:fs'); const js = readFileSync(new URL('../site/court-kings/slip-drawer.js', import.meta.url), 'utf8'), at = js.indexOf('<strong>Court Kings Slip</strong>');
+  assert.ok(at > 0); assert.doesNotMatch(js.slice(at - 260, at), /♛/);
+});

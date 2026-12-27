@@ -8,12 +8,25 @@
   background: var(--gi) left center / contain no-repeat !important;
 }
 [data-gfx][hidden] { display: none !important; }
-[data-gfx="nav-props"] { --ga: 167/96; --gi: url("/art/graffiti/nav-props.webp"); }
-[data-gfx="nav-challenge-center"] { --ga: 523/96; --gi: url("/art/graffiti/nav-challenge-center.webp"); }
-[data-gfx="nav-leaderboard"] { --ga: 385/96; --gi: url("/art/graffiti/nav-leaderboard.webp"); }
-[data-gfx="nav-top-prop-results"] { --ga: 586/96; --gi: url("/art/graffiti/nav-top-prop-results.webp"); }
-[data-gfx="nav-bot"] { --ga: 143/96; --gi: url("/art/graffiti/nav-bot.webp"); }
-[data-gfx="nav-settings"] { --ga: 263/96; --gi: url("/art/graffiti/nav-settings.webp"); }
+[data-gfx="nav-props"] { --ga: 621/150; --gi: url("/art/graffiti/nav-props-green.webp"); }
+[data-gfx="nav-challenge-center"] { --ga: 1705/150; --gi: url("/art/graffiti/nav-challenge-center-green.webp"); }
+[data-gfx="nav-leaderboard"] { --ga: 1281/150; --gi: url("/art/graffiti/nav-leaderboard-green.webp"); }
+[data-gfx="nav-top-prop-results"] { --ga: 1671/150; --gi: url("/art/graffiti/nav-top-prop-results-green.webp"); }
+[data-gfx="nav-bot"] { --ga: 364/150; --gi: url("/art/graffiti/nav-bot-green.webp"); }
+[data-gfx="nav-settings"] { --ga: 850/150; --gi: url("/art/graffiti/nav-settings-green.webp"); }
+/* Menu words in the block lettering of the logo, white with an edge in the page's colour (owner, 27 Dec 2026). */
+html:is([data-ck-page-look="red-black"],[data-ck-ui-theme="red-black"]:not([data-ck-page-look])) [data-gfx="nav-props"] { --gi: url("/art/graffiti/nav-props-red.webp"); }
+html:is([data-ck-page-look="red-black"],[data-ck-ui-theme="red-black"]:not([data-ck-page-look])) [data-gfx="nav-challenge-center"] { --gi: url("/art/graffiti/nav-challenge-center-red.webp"); }
+html:is([data-ck-page-look="red-black"],[data-ck-ui-theme="red-black"]:not([data-ck-page-look])) [data-gfx="nav-leaderboard"] { --gi: url("/art/graffiti/nav-leaderboard-red.webp"); }
+html:is([data-ck-page-look="red-black"],[data-ck-ui-theme="red-black"]:not([data-ck-page-look])) [data-gfx="nav-top-prop-results"] { --gi: url("/art/graffiti/nav-top-prop-results-red.webp"); }
+html:is([data-ck-page-look="red-black"],[data-ck-ui-theme="red-black"]:not([data-ck-page-look])) [data-gfx="nav-bot"] { --gi: url("/art/graffiti/nav-bot-red.webp"); }
+html:is([data-ck-page-look="red-black"],[data-ck-ui-theme="red-black"]:not([data-ck-page-look])) [data-gfx="nav-settings"] { --gi: url("/art/graffiti/nav-settings-red.webp"); }
+html:is([data-ck-page-look="black-white"],[data-ck-ui-theme="black-white"]:not([data-ck-page-look])) [data-gfx="nav-props"] { --gi: url("/art/graffiti/nav-props-silver.webp"); }
+html:is([data-ck-page-look="black-white"],[data-ck-ui-theme="black-white"]:not([data-ck-page-look])) [data-gfx="nav-challenge-center"] { --gi: url("/art/graffiti/nav-challenge-center-silver.webp"); }
+html:is([data-ck-page-look="black-white"],[data-ck-ui-theme="black-white"]:not([data-ck-page-look])) [data-gfx="nav-leaderboard"] { --gi: url("/art/graffiti/nav-leaderboard-silver.webp"); }
+html:is([data-ck-page-look="black-white"],[data-ck-ui-theme="black-white"]:not([data-ck-page-look])) [data-gfx="nav-top-prop-results"] { --gi: url("/art/graffiti/nav-top-prop-results-silver.webp"); }
+html:is([data-ck-page-look="black-white"],[data-ck-ui-theme="black-white"]:not([data-ck-page-look])) [data-gfx="nav-bot"] { --gi: url("/art/graffiti/nav-bot-silver.webp"); }
+html:is([data-ck-page-look="black-white"],[data-ck-ui-theme="black-white"]:not([data-ck-page-look])) [data-gfx="nav-settings"] { --gi: url("/art/graffiti/nav-settings-silver.webp"); }
 [data-gfx="enter"] { --ga: 328/150; --gi: url("/art/graffiti/enter.webp"); }
 [data-gfx="filters-sorting"] { --ga: 640/147; --gi: url("/art/graffiti/filters-sorting.webp"); }
 [data-gfx="player-details"] { --ga: 568/120; --gi: url("/art/graffiti/player-details.webp"); }

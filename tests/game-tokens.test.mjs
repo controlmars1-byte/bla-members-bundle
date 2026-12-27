@@ -42,3 +42,7 @@ test('names on the board are made safe', () => {
   const html = w.CKTokenBoard.rows({ me: { rank: 14, tokens: 5 }, players: 20, top: [{ rank: 1, id: 'ck:u1', name: '<img src=x>', tokens: 12345 }] });
   assert.doesNotMatch(html, /<img src=x>/); assert.match(html, /12,345/); assert.match(html, /profile\?member=ck%3Au1/); assert.match(html, /number 14 of 20/);
 });
+test('the board frame scales evenly: every edge is a share of its width, never fixed pixels', () => {
+  const css = readFileSync(new URL('../site/gemini/street-arena.css', import.meta.url), 'utf8'), frame = css.match(/\.tb-frame\{[^}]*\}/)[0];
+  assert.match(css, /\.tb\{container-type:inline-size/); assert.doesNotMatch(frame.match(/border-width:[^;]*;border-image:[^;]*;/)[0], /\dpx/);
+});

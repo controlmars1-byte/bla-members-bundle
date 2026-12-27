@@ -673,7 +673,6 @@ export function mountGlobalCourtKingsSlip() {
         <header class="cks-slip-head">
           ${items.length && includesPro && sizes.length ? `<button type="button" class="cks-kelly-badge" data-slip-act="stake-mode" data-mode="kelly" data-testid="ck-slip-kelly-badge">${shape.kind === 'pair' ? 'Kelly' : sizes.includes('full') ? 'Full Kelly' : 'Half Kelly'} Available</button>` : ''}
           <div class="cks-slip-title">
-            <span class="cks-slip-fab-crown" aria-hidden="true">♛</span>
             <strong>Court Kings Slip</strong>
             <span class="cks-slip-count" data-testid="ck-slip-count">${items.length}</span>
           </div>
