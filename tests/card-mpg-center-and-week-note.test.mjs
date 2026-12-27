@@ -16,7 +16,7 @@ test('Court Kings player cards center LAST 5 MPG and role-trend pills', () => {
   assert.doesNotMatch(css, /\.cks-root article\.cks-mcard \.cks-nba-subline \{text-align:start;justify-content:flex-start/);
 });
 
-test('RESULTS · LAST 7 DAYS no longer renders the 27+ minutes footnote', () => {
+test('the all-time results card never renders the 27+ minutes footnote', () => {
   const html = renderWeekBoxes({
     all: { hits: 14, misses: 21 },
     over70: { hits: 8, misses: 4 },
@@ -27,8 +27,8 @@ test('RESULTS · LAST 7 DAYS no longer renders the 27+ minutes footnote', () => 
     pendingToday: 2,
     leftOut: { hits: 14, misses: 21 },
   });
-  assert.match(html, /RESULTS · LAST 7 DAYS/);
-  assert.equal(html.split('data-week=').length - 1, 6);
+  assert.match(html, /ALL TIME RESULTS/);
+  assert.equal(html.split('data-week=').length - 1, 11);
   assert.doesNotMatch(html, /Players averaging 27\+ minutes only/);
   assert.doesNotMatch(html, /35 earlier results \(14 hits, 21 misses\) were taken out after the games/);
   assert.doesNotMatch(read('site/court-kings/scorecard.js'), /Players averaging 27\+ minutes only/);
