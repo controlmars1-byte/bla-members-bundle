@@ -9263,6 +9263,9 @@ async function servePublicPage(req, res, head) {
   if (clean === "/reset-password") {
     return serveStatic("/reset-password.html", req, res, head);
   }
+  if (clean === "/get-the-app") {
+    return serveStatic("/get-the-app.html", req, res, head);
+  }
   if (clean === "/install" || clean === "/install.html") {
     return serveStatic("/install.html", req, res, head);
   }
