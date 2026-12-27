@@ -288,9 +288,19 @@
   function watchLogout() {
     if (window.__ckAccountsLogoutHook) return;
     const orig = window.fetch.bind(window);
+    // The shared app starts member widgets even on the read-only Props board.
+    // Avoid those requests entirely. Server authentication remains authoritative.
+    const guestProps = location.pathname.replace(/\/+$/, "") === "/props" && document.documentElement.classList.contains("ck-guest");
+    const memberPaths = new Set(["/api/notifications", "/api/multis", "/api/blt", "/api/ladder/follow", "/api/court-kings/list"]);
     window.fetch = async (...args) => {
-      const res = await orig(...args);
       const url = String(args[0] && args[0].url ? args[0].url : args[0] || "");
+      if (guestProps) {
+        const target = new URL(url, location.href);
+        if (target.origin === location.origin && memberPaths.has(target.pathname)) {
+          return Response.json({ error: "Sign in required" }, { status: 401 });
+        }
+      }
+      const res = await orig(...args);
       if (url.includes("/api/auth/logout") && res.ok) {
         session = null;
         gateHeaderBell(false);

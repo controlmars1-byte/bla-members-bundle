@@ -4070,8 +4070,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         }
       });
 
-    // The public Props board has no saved list, bankroll or Coins.
-    if (location.pathname.replace(/\/+$/, '') === '/props') return;
     apiJson('court-kings/list')
       .then(listRes => {
         if (disposed) return;

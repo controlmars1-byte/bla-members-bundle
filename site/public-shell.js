@@ -312,9 +312,7 @@
       if (entry && session.status === 401) {
         const board = document.createElement("script");
         board.type = "module";
-        const src = new URL(entry.dataset.propsSrc, location.origin);
-        src.searchParams.set("guest", "props-1");
-        board.src = src.href;
+        board.src = entry.dataset.propsSrc;
         entry.replaceWith(board);
       }
     } catch (e) {}

@@ -162,7 +162,6 @@ function injectFableStyles(doc) {
 }
 
 function mountFollowTiffanyBesideSearch(doc) {
-  if (doc.location?.pathname.replace(/\/+$/, '') === '/props') return;
   const searchWrap = doc.querySelector('.cks-topbar .cks-search-wrap');
   if (!searchWrap || searchWrap.querySelector('[data-testid="ck-props-follow-tiffany-host"]')) return;
 
