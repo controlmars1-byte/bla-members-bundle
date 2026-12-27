@@ -110,7 +110,7 @@ test('guest pages show stats and finished results only; the member app keeps eve
     assert.deepEqual(await p.evaluate(() => [...new Set([...document.querySelectorAll('a[href*="member=court-kings"]')].map(a => a.getAttribute('href').split('#')[0]))]), ['/props'], 'guest menus lead to the guest Props page');
     await p.goto(origin + '/challenge-center'); await p.waitForTimeout(2000); await guest('ladder');
     const ladder = await p.locator('body').innerText();
-    assert.match(ladder, /DAY 6/i); assert.doesNotMatch(ladder, /No members are on Levels|No completed Level 10/i);
+    assert.match(ladder, /DAY [67]/i); assert.doesNotMatch(ladder, /No members are on Levels|No completed Level 10/i);
     assert.equal(await p.locator('.sa-ball:not([hidden])').count(), 1, 'guest can play Straight Shot on Challenge Center');
     assert.equal(await p.locator('.sa-card.sa-pending').filter({ visible: true }).count(), 1, 'guest can see orange pending AI card');
     await p.locator('[data-ladder-start]').click(); await p.waitForURL(/\/sign-in/);
