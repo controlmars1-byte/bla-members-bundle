@@ -16,7 +16,7 @@
     }
     if (own && !own.finished) {
       const p = own.pick;
-      out.push({ id: "own", name: "My own ladder", level: Number(own.level) || null, picks: ((p && p.legs) || []).map((l) => [l.player, l.side ? l.side[0].toUpperCase() + l.side.slice(1) : "", l.lineNum ?? l.line, l.market].filter((v) => v !== "" && v !== undefined && v !== null).join(" ")), odds: Number(p && p.odds) || null, status: p ? { PENDING: "Pending", HIT: "Hit", MISS: "Miss", VOID: "Void" }[p.status] || "Pending" : "Add your next pick from Props", coins: own.paid ? Number(own.stake) || 0 : 0, canCashOut: own.canCashOut === true, wins: Number(own.wins) || 0, after: Number(own.cashOutAfter) || 4, target: "own", canSwap: own.paid === true && !(own.pick && own.pick.status === "PENDING" && (own.pick.legs || []).some((l) => !(Date.parse(l.tipUTC) > Date.now()))) });
+      out.push({ id: "own", joinedAt: own.entryId || "", name: "My own ladder", level: Number(own.level) || null, picks: ((p && p.legs) || []).map((l) => [l.player, l.side ? l.side[0].toUpperCase() + l.side.slice(1) : "", l.lineNum ?? l.line, l.market].filter((v) => v !== "" && v !== undefined && v !== null).join(" ")), odds: Number(p && p.odds) || null, status: p ? { PENDING: "Pending", HIT: "Hit", MISS: "Miss", VOID: "Void" }[p.status] || "Pending" : "Add your next pick from Props", coins: own.paid ? Number(own.stake) || 0 : 0, canCashOut: own.canCashOut === true, wins: Number(own.wins) || 0, after: Number(own.cashOutAfter) || 4, target: "own", canSwap: own.paid === true && !(own.pick && own.pick.status === "PENDING" && (own.pick.legs || []).some((l) => !(Date.parse(l.tipUTC) > Date.now()))) });
     }
     return out.slice(0, MAX);
   }
