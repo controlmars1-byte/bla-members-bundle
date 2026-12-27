@@ -34,10 +34,10 @@ html:not(#ck-a):not(#ck-b) body .ckx-mode-switch .ckx-mode-btn:is(.is-active, [a
 html:not(#ck-a):not(#ck-b) body .ckx-mode-switch .ckx-mode-btn:not(.is-active):not([aria-pressed="true"]) { background: transparent !important; color: #c9c9d1 !important; box-shadow: none !important; }
 html:not(#ck-a):not(#ck-b) body .ckx-mode-switch { background: #0b0b0d !important; border-color: rgba(255,181,46,.5) !important; }
 
-/* Neon quick-access boxes inside My Progress (Shot Charts, Queen Alt, 3D TV Mode, Free Tokens) */
+/* Neon quick-access boxes inside My Progress (Queen Alt, Free Tokens) */
 html:not(#ck-a):not(#ck-b) body .ck-prog3d-extras {
   display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 8px !important;
   margin-top: 8px !important;
 }
@@ -60,10 +60,5 @@ html:not(#ck-a):not(#ck-b) body .ck-prog3d-extra:hover {
 }
 html:not(#ck-a):not(#ck-b) body .ck-prog3d-extra > b {
   font-size: clamp(13px, 3.6vw, 17px) !important;
-}
-@media (max-width: 640px) {
-  html:not(#ck-a):not(#ck-b) body .ck-prog3d-extras {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
 }
 
