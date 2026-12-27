@@ -27,7 +27,7 @@
   html body #profile-topup button { font: 400 24px/1.2 var(--ck-mu) !important; letter-spacing: .04em; white-space: nowrap; }
 </style>
   <script src="/gemini/ck-ui-theme.js"></script>
-  <link rel="stylesheet" href="/gemini/ck-ui-theme.css?v=menu-7" />
+  <link rel="stylesheet" href="/gemini/ck-ui-theme.css?v=menu-8" />
 </head>
 <body class="ck-site-shell">
   <header class="ck-page-nav">
@@ -81,7 +81,7 @@
       </section>
       <section class="ck-setup-saved" data-testid="profile-ai-mode">
         <p class="ck-profile-edit-kicker">AI mode</p>
-        <div data-ck-ai-mode></div>
+        <div data-ck-ai-mode data-ck-ai-note="off"></div>
       </section>
       <div class="ck-profile-logout">
         <button type="button" data-log-out data-testid="profile-log-out">Log Out</button>
@@ -99,7 +99,6 @@
         <button type="button" data-bankroll-pct="4" aria-pressed="false">4%</button>
         <button type="button" data-bankroll-pct="5" aria-pressed="false">5%</button>
       </div>
-      <p class="ck-lock-note">2% is the usual starting choice. Your balance can still cap a slip.</p>
       <button class="ck-profile-save-dp" type="button" data-bankroll-save data-testid="profile-bankroll-save">Save bankroll %</button>
       <p class="ck-profile-save-status" role="status" data-bankroll-status hidden></p>
     </section>
