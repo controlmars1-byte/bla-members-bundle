@@ -22,6 +22,7 @@
     // Shots still waiting to be sent are not in the site's count yet, so the court waits for them.
     if (!queue.length && !sending) root.CKStreetHoop?.adopt?.(data.me);
   }
+  const read = (r) => (r && r.ok ? r.json().then((d) => (d && d.me && Array.isArray(d.top) ? d : null)).catch(() => null) : null); // anything but a full answer is no answer
   const call = (init) => fetch("/api/ladder/tokens", { credentials: "same-origin", cache: "no-store", ...init });
   async function send(leaving) {
     clearTimeout(timer); timer = 0;
@@ -30,7 +31,7 @@
     try {
       const r = await call({ method: "POST", keepalive: !!leaving, headers: { "content-type": "application/json" }, body: JSON.stringify({ events }) });
       sending = false;
-      if (r.ok) take(await r.json()); else if (r.status === 401 || r.status === 403) signed = false; else if (r.status >= 500) queue = events.concat(queue).slice(-KEEP);
+      if (r.ok) { const d = await read(r); if (d) take(d); } else if (r.status === 401 || r.status === 403) signed = false; else if (r.status >= 500) queue = events.concat(queue).slice(-KEEP);
     } catch { sending = false; queue = events.concat(queue).slice(-KEEP); }
     if (queue.length) wait();
   }
@@ -42,13 +43,13 @@
   }
   root.CKTokenBoard = { note, rows, saved: () => last && last.me };
   async function start() {
-    const r = await call().catch(() => null), data = r && r.ok ? await r.json().catch(() => null) : null;
+    const r = await call().catch(() => null), data = await read(r);
     signed = !!data; ready = true;
     // The first thing noted is only which game is open, so the saved count can be shown straight away.
     if (data) { last = data; draw(data); root.CKStreetHoop?.adopt?.(data.me); if (queue.length) wait(); } else { queue = []; draw(null); }
   }
   addEventListener("pagehide", () => send(true));
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") send(true); });
-  setInterval(async () => { if (!signed || queue.length || sending || document.visibilityState !== "visible") return; const r = await call().catch(() => null); if (r && r.ok) { const d = await r.json().catch(() => null); if (d && !queue.length) take(d); } }, 45000);
+  setInterval(async () => { if (!signed || queue.length || sending || document.visibilityState !== "visible") return; const r = await call().catch(() => null); const d = await read(r); if (d && !queue.length) take(d); }, 45000);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })(typeof window !== "undefined" ? window : globalThis);
