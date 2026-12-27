@@ -1,6 +1,7 @@
-/* COURT KINGZ — Standalone App Installer Controller (/install)
+/* COURT KINGZ — Standalone App Installer & Red/Black Landing Controller (/ and /install)
    Handles native PWA beforeinstallprompt, iOS/Android/Desktop auto-detection,
-   installed standalone state, QR link copy, and approved layout preview tabs. */
+   installed standalone state, QR link copy, 4-screen mobile preview switcher,
+   and live guest Free Token carry-over banner. */
 (function () {
   let deferredPrompt = null;
   let liveDestination = "/props#/?member=court-kings";
@@ -11,6 +12,14 @@
   const detectedEl = document.querySelector("[data-install-detected]");
   const iosNonSafariEl = document.querySelector("[data-ios-nonsafari]");
   const copyBtn = document.querySelector("[data-copy-install-url]");
+  const captionEl = document.querySelector("[data-preview-caption]");
+
+  const PREVIEW_CAPTIONS = {
+    "shot-charts": "3D Graffiti Shot Zones — instant hot-zone edge & opponent defence matchup table.",
+    points: "Player Points Cards — real lines, matchup grades, and instant slip prep.",
+    queen: "Safe Queen Alt Signals — recorded 90.0% hit rate with frozen pre-tip HIT stamps.",
+    progress: "My Progress Neon Box — quick access to Shot Charts, Queen Alt 90%, 3D TV Mode & Free Tokens.",
+  };
 
   function detectEnvironment() {
     const ua = navigator.userAgent || "";
@@ -55,6 +64,25 @@
       const on = img.getAttribute("data-screen-img") === screen;
       img.classList.toggle("is-active", on);
     });
+    if (captionEl && PREVIEW_CAPTIONS[screen]) {
+      captionEl.textContent = PREVIEW_CAPTIONS[screen];
+    }
+  }
+
+  function renderGuestFreeTokens() {
+    const pill = document.getElementById("ck-guest-token-pill");
+    const txt = document.getElementById("ck-guest-token-text");
+    if (!pill || !txt) return;
+    try {
+      const raw = localStorage.getItem("ck_guest_free_tokens_v1");
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      const count = Number(parsed && parsed.tokens) || 0;
+      if (count > 0) {
+        txt.textContent = `You have ${count.toLocaleString("en-US")} Free Tokens banked — sign up to carry them straight into your account!`;
+        pill.hidden = false;
+      }
+    } catch {}
   }
 
   async function syncMemberSession() {
@@ -80,15 +108,15 @@
     if (installBtnLabel) installBtnLabel.textContent = "Launch COURT KINGZ App";
     showStatus("COURT KINGZ is installed on your device. Tap above to jump straight into the live board.");
   } else if (env.isIOS) {
-    if (detectedEl) detectedEl.textContent = "DETECTED: IPHONE / IPAD";
+    if (detectedEl) detectedEl.textContent = "IPHONE / IPAD · AI PREP + MOBILE APP";
     if (installBtnLabel) installBtnLabel.textContent = "Add to Home Screen (3 Steps Below)";
     activateTab("ios");
     if (!env.isSafari && iosNonSafariEl) iosNonSafariEl.hidden = false;
   } else if (env.isAndroid) {
-    if (detectedEl) detectedEl.textContent = "DETECTED: ANDROID";
+    if (detectedEl) detectedEl.textContent = "ANDROID · AI PREP + MOBILE APP";
     activateTab("android");
   } else {
-    if (detectedEl) detectedEl.textContent = "DESKTOP & MOBILE QR INSTALLER";
+    if (detectedEl) detectedEl.textContent = "YOU CHOOSE THE SIGNALS · YOUR AI HANDLES THE PREP";
     activateTab("qr");
   }
 
@@ -96,7 +124,7 @@
     event.preventDefault();
     deferredPrompt = event;
     if (installBtnLabel && !env.isStandalone) {
-      installBtnLabel.textContent = "Install COURT KINGZ App (1-Tap)";
+      installBtnLabel.textContent = "Download COURT KINGZ App (1-Tap)";
     }
   });
 
@@ -139,7 +167,7 @@
       showStatus("Tap Chrome's ⋮ menu in the top-right corner and choose 'Install app'.");
     } else {
       activateTab("qr");
-      showStatus("Scan the QR code with your phone camera, or click the install icon in your desktop browser's address bar.");
+      showStatus("Scan the QR code below with your phone camera, or click the install icon in your desktop browser's address bar.");
     }
     document.getElementById("ck-install-steps")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
@@ -165,5 +193,6 @@
     }
   });
 
+  renderGuestFreeTokens();
   void syncMemberSession();
 })();
