@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Alex Caruso",
+    "nba": "1627936",
+    "espn": "2991350",
+    "team": "OKC",
+    "file": "1627936-hoodie.f6e42f57879a98fa.webp",
+    "sha256": "f6e42f57879a98fae1b646cf4554b078204184af4db9290fbbd0914518a60770",
+    "originalSha256": "5691bde3e2d201235575934e0b03f83dd6150cd29f2fe66ef8e9d68a49e59dba"
+  },
+  {
+    "name": "Nic Claxton",
+    "nba": "1629651",
+    "espn": "4278067",
+    "team": "CHI",
+    "file": "1629651-hoodie.1d3c808ef12d79cb.webp",
+    "sha256": "1d3c808ef12d79cbb62f93ac42c2139ae575cd7bd506d2efd597bbc78e47f23a",
+    "originalSha256": "a995931d6da0a947bac276bd6168a6a589a40b6fef4d55683612c2dbdf445217"
+  },
+  {
+    "name": "Bennett Stirtz",
+    "nba": "1642892",
+    "espn": "5241364",
+    "team": "OKC",
+    "file": "1642892-hoodie.42dfe8b6d892ced3.webp",
+    "sha256": "42dfe8b6d892ced39b40b15aaec3c7810df49efc6ac52460e000b6969c97ffad",
+    "originalSha256": "a7c622896021a62f4884443a5484a2922c1c47606c08e04fec365ae6f433dc65"
+  },
+  {
+    "name": "Julian Strawther",
+    "nba": "1631124",
+    "espn": "4432181",
+    "team": "DEN",
+    "file": "1631124-hoodie.ce064413af4585dd.webp",
+    "sha256": "ce064413af4585dd1121f55cdc8d573ac0bd4948557dcec59b1ef5fcbf858c5a",
+    "originalSha256": "7067c303bb945e73823ff64154341ff3b69ee1991cea37ff1655648c3b80b85e"
+  },
+  {
+    "name": "T.J. McConnell",
+    "nba": "204456",
+    "espn": "2530530",
+    "team": "IND",
+    "file": "204456-hoodie.505a055a0cc7cb1d.webp",
+    "sha256": "505a055a0cc7cb1d83725a8e00e630b36269864324cc4b7c6b7a0f7c915321cd",
+    "originalSha256": "e7d95eec9851d9f47ddc59e3da62f02684630024f19690eda78c027e1e3b9861"
+  },
+  {
+    "name": "Khaman Maluach",
+    "nba": "1642863",
+    "espn": "5203685",
+    "team": "PHX",
+    "file": "1642863-hoodie.0f698814129dd11e.webp",
+    "sha256": "0f698814129dd11e0b29ee19a4e9ae2189569bc584f33c6eda51f7d74246ff46",
+    "originalSha256": "2027c90eb736333a28096e4b308e0b24bb55b458d537509f0f8249e097352163"
+  },
+  {
+    "name": "Bobby Portis Jr.",
+    "nba": "1626171",
+    "espn": "3064482",
+    "team": "MIA",
+    "file": "1626171-hoodie.058eef1345225d18.webp",
+    "sha256": "058eef1345225d18982933f309e157ffa569e0e0cb7fac0b776fcc7d5eabccac",
+    "originalSha256": "a0ce31dc4ccabfc11e34cba6a9b579aa19cc20a98575a5b8ffea8da089440746"
+  },
+  {
+    "name": "Pete Nance",
+    "nba": "1631250",
+    "espn": "4397233",
+    "team": "MIL",
+    "file": "1631250-hoodie.fe352a9816e9c2d6.webp",
+    "sha256": "fe352a9816e9c2d674cd70f88cd1add3e104ee868b276d9313d3fe44342c30eb",
+    "originalSha256": "3a7ef10c64fb05190a15036ccbfd2bf5311135fb69387f20ff07fcbe56f99ae9"
+  }
+]

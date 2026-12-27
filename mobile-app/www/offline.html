@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#040B09" />
+  <title>COURT KINGZ · Offline</title>
+  <link rel="stylesheet" href="./native-shell.css" />
+</head>
+<body>
+  <main class="ck-shell-stage">
+    <section class="ck-shell-card" aria-labelledby="offline-title">
+      <div class="ck-shell-icon" aria-hidden="true">
+        <span>CK</span>
+      </div>
+      <p class="ck-shell-kicker">CONNECTION PAUSED</p>
+      <h1 id="offline-title">Waiting for Network</h1>
+      <p>
+        COURT KINGZ streams live NBA player slates, real-time hit rates, and verified Ladder Challenge standings. Reconnect to Wi-Fi or mobile data to jump right back onto the court.
+      </p>
+      <button type="button" class="ck-shell-btn" id="ck-retry-btn">
+        Reconnect to COURT KINGZ
+      </button>
+      <div class="ck-shell-status" id="ck-offline-status" role="status" aria-live="polite">
+        Auto-reconnecting as soon as your signal returns…
+      </div>
+    </section>
+  </main>
+  <script src="./native-bridge.js"></script>
+  <script>
+    (function () {
+      var LIVE_URL = "https://court-kingz.com";
+      var statusEl = document.getElementById("ck-offline-status");
+      var retryBtn = document.getElementById("ck-retry-btn");
+
+      function attemptReconnect() {
+        if (statusEl) statusEl.textContent = "Checking connection to COURT KINGZ…";
+        if (navigator.onLine !== false) {
+          location.replace(LIVE_URL);
+        } else if (statusEl) {
+          statusEl.textContent = "Still offline — check Wi-Fi or cellular data and try again.";
+        }
+      }
+
+      retryBtn.addEventListener("click", attemptReconnect);
+      window.addEventListener("online", attemptReconnect);
+
+      var plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+      if (plugins.Network && typeof plugins.Network.addListener === "function") {
+        plugins.Network.addListener("networkStatusChange", function (state) {
+          if (state && state.connected) attemptReconnect();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

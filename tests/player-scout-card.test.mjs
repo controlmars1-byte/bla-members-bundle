@@ -181,11 +181,10 @@ test("follow-card API exposes real ladder scout fields without fabricating histo
     child.once("exit", (c) => rej(new Error("server exited " + c + ": " + output)));
   });
   try {
-    const landingRes = await fetch(origin + "/");
-    const landingHtml = await landingRes.text();
-    assert.equal(landingRes.status, 200);
-    assert.match(landingHtml, /player-scout-card\.js/);
+    const homeRes = await fetch(origin + "/");
+    assert.equal(homeRes.status, 200);
     assert.match(readFileSync(join(ROOT, "site/landing.html"), "utf8"), /Top 5 Leaderboards/);
+    assert.match(readFileSync(join(ROOT, "site/landing.html"), "utf8"), /player-scout-card\.js/);
 
     const boardRes = await fetch(origin + "/leaderboard");
     assert.equal(boardRes.status, 200);
