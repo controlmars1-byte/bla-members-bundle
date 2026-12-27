@@ -2668,9 +2668,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <span class="cks-count-line" data-testid="ck-result-count">${ranked.length} ${isBeginner ? 'results' : 'props'} · ${uniquePlayers} players</span>
         ${!isBeginner ? `
           <div class="cks-side-pace-row">
-            <button type="button" class="cks-btn cks-btn-sm ${state.includePace ? 'is-active' : ''}" data-act="toggle-pace" aria-pressed="${state.includePace}">
-              ⚡ ${state.includePace ? 'Pace on' : 'Pace off'}
-            </button>
             <select class="cks-select" aria-label="Pace sample window" data-act="pace-window">
               <option value="10" ${state.paceWindow === 10 ? 'selected' : ''}>L10 Pace</option>
               <option value="5" ${state.paceWindow === 5 ? 'selected' : ''}>L5 Pace</option>
@@ -3298,6 +3295,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           <div class="cks-nav-list" role="tablist" aria-label="Board views">
             <button type="button" class="cks-nav-btn ${state.view === 'rankings' ? 'is-active' : ''}" data-act="set-view" data-view="rankings">
               <span>${isBeginner ? 'All Players' : 'Rankings'}</span><span class="cks-badge">${state.slate.props.length}</span>
+            </button>
+            <button type="button" class="cks-nav-btn ${state.includePace ? 'is-active' : ''}" data-act="toggle-pace" aria-pressed="${state.includePace}">
+              <span>⚡ ${state.includePace ? 'Pace on' : 'Pace off'}</span>
             </button>
             <button type="button" class="cks-nav-btn ${state.view === 'mylist' ? 'is-active' : ''}" data-act="set-view" data-view="mylist">
               <span>${isBeginner ? 'Saved Players' : 'My Universal List'}</span><span class="cks-badge">${state.universalList.length}</span>
