@@ -36,6 +36,7 @@ const seed = {
 const work = mkdtempSync(join(tmpdir(), "bla-public-"));
 writeFileSync(join(work, "server.mjs"), readFileSync(join(ROOT, "server.mjs"), "utf8"));
 symlinkSync(join(ROOT, "site"), join(work, "site"));
+symlinkSync(join(ROOT, "seo-pages.mjs"), join(work, "seo-pages.mjs"));
 symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
@@ -76,7 +77,19 @@ test("public nav opens existing Prop Stats and Ladder, with Hub members-only", a
 
     const props = await fetch(s.origin + "/props", { redirect: "manual" });
     assert.equal(props.status, 200, "Props is open to guests, read-only");
-    assert.match(await props.text(), /public-shell\.js/);
+    const html = await props.text();
+    assert.match(html, /public-shell\.js/);
+    assert.match(html, /<h1>NBA player prop stats<\/h1>/);
+    assert.match(html, /<meta name="robots" content="index, follow"/);
+    assert.doesNotMatch(html, /noindex|EXAMPLE Watch|ck-tiffany-alerts\.js/i);
+    assert.deepEqual(html.match(/<link rel="canonical"[^>]*>/g), ['<link rel="canonical" href="https://court-kingz.com/props" />']);
+    for (const response of [props, await fetch(s.origin + "/props", { method: "HEAD" })]) {
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get("content-type"), /text\/html/);
+      assert.equal(response.headers.get("x-robots-tag"), null);
+      assert.equal(response.headers.get("cache-control"), "private, no-store");
+      assert.equal(response.headers.get("vary"), "Cookie");
+    }
 
     const dashGuest = await fetch(s.origin + "/dashboard", { redirect: "manual" });
     assert.equal(dashGuest.status, 302);

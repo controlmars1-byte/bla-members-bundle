@@ -305,7 +305,18 @@
     hideGuestUi();
     let signedIn = false;
     try {
-      signedIn = (await fetch("/api/session", { credentials: "same-origin" })).ok;
+      const session = await fetch("/api/session", { credentials: "same-origin" });
+      signedIn = session.ok;
+      const entry = PATH === "/props" && document.querySelector("script[data-props-src]");
+      if (entry && signedIn) return location.replace("/dashboard#/?member=court-kings");
+      if (entry && session.status === 401) {
+        const board = document.createElement("script");
+        board.type = "module";
+        const src = new URL(entry.dataset.propsSrc, location.origin);
+        src.searchParams.set("guest", "props-1");
+        board.src = src.href;
+        entry.replaceWith(board);
+      }
     } catch (e) {}
     if (!signedIn && (PATH === "/dashboard" || (PATH === "/hub" && /(?:^|[?#&])member=court-kings(?:&|$)/.test(location.hash || "")))) {
       location.replace("/sign-in");

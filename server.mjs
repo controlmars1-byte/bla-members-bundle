@@ -9282,7 +9282,16 @@ async function servePublicPage(req, res, head) {
   }
   if (clean === "/props") {
     const view = await guestPageView(req);
-    if (view === "guest") return serveStatic("/index.html", req, res, head);
+    if (view === "guest") {
+      // Never let a cached guest document replace an authenticated redirect.
+      const { renderGuestProps } = await import("./seo-pages.mjs");
+      const { cachedPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+      const shell = await readFile(path.join(ROOT, "index.html"), "utf8");
+      const stats = await cachedPlayerStats(kv()).catch(() => null);
+      const html = renderGuestProps(shell, stats);
+      res.writeHead(200, { ...SEC, "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store", vary: "Cookie" });
+      return res.end(head ? undefined : html);
+    }
     return redirectPublic(res, view === "member" ? "/dashboard#/?member=court-kings" : "/sign-in");
   }
   if (clean === "/challenge-center") {

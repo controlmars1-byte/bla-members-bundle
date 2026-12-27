@@ -341,6 +341,7 @@
   }
 
   function ensureTiffanyAlerts() {
+    if (pathOf() === "/props") return;
     if (document.querySelector('script[src^="/gemini/ck-tiffany-alerts.js"]')) return;
     const script = document.createElement("script");
     script.src = "/gemini/ck-tiffany-alerts.js?v=3d-bell-1";

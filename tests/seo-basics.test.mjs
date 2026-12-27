@@ -20,6 +20,8 @@ test("robots keeps members and the API out and points at the sitemap", () => {
   assert.match(robots, /Sitemap: https:\/\/court-kingz\.com\/sitemap\.xml/);
   const map = read("sitemap.xml");
   assert.ok(map.includes("<loc>https://court-kingz.com/</loc>"));
+  assert.ok(map.includes("<loc>https://court-kingz.com/props</loc>"));
+  assert.doesNotMatch(robots, /^Disallow: \/props/m);
   // Guests get a noindex members-only page here, so neither belongs in the sitemap.
   for (const p of ["/challenge-center", "/leaderboard"]) assert.ok(!map.includes(`<loc>https://court-kingz.com${p}</loc>`), p);
 });

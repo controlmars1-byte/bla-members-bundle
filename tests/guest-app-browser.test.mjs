@@ -58,6 +58,22 @@ test('guest pages show stats and finished results only; the member app keeps eve
     await p.goto(origin + '/bot'); assert.equal(await p.locator('[data-testid="members-only"]').count(), 1);
     await p.goto(origin + '/props#/?member=progress'); await p.waitForFunction(() => /member=court-kings/.test(location.hash)); await c.close(); }
 
+  // Robots excludes /api/. A network failure must preserve readable HTML
+  // instead of mounting the app's generic sign-in screen.
+  for (const width of [390, 1440]) {
+    const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height: 900 } });
+    const p = await c.newPage();
+    await p.route('**/api/**', r => r.abort());
+    await p.goto(origin + '/props');
+    await p.locator('#ck-public-nav').waitFor({ state: 'attached' });
+    assert.equal(await p.locator('main h1').innerText(), 'NBA player prop stats');
+    assert.equal(await p.locator('main h1').isVisible(), true);
+    assert.equal(await p.locator('input[type=password], [data-act="toggle-slip"]').count(), 0);
+    assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), 'https://court-kingz.com/props');
+    assert.equal(await p.locator('meta[name=robots]').getAttribute('content'), 'index, follow');
+    await c.close();
+  }
+
   const seen = p => p.evaluate(() => {
     const n = sel => [...document.querySelectorAll(sel)].filter(x => x.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && x.getBoundingClientRect().width > 1).length;
     return { overflow: document.documentElement.scrollWidth - innerWidth, bell: n('[data-ck-tiffany-alert-bell]'), profile: n('a[href^="/profile"]'), copy: n('[data-ck-copy], [data-ck-watch]'),
@@ -76,6 +92,10 @@ test('guest pages show stats and finished results only; the member app keeps eve
 
     await p.goto(origin + '/props#/?member=court-kings'); await p.locator('[data-act="view-details"]').first().waitFor({ state: 'attached' });
     await p.waitForTimeout(800); await guest('props');
+    const privatePaths = ['/api/notifications', '/api/multis', '/api/blt', '/api/ladder/follow', '/api/court-kings/list'];
+    assert.deepEqual(guestRequests.filter(path => privatePaths.includes(path)), []);
+    assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'), 'https://court-kingz.com/props');
+    assert.equal(await p.locator('meta[name=robots]').getAttribute('content'), 'index, follow');
     assert.match((await p.locator('body').innerText()).toUpperCase(), /SAMPLE PLAYER/);
     // Same cards and breakdown as a member; no filters, no signal coins.
     const filters = () => p.evaluate(() => [...document.querySelectorAll('.cks-rail, .cks-rail-filters, .cks-filters-dialog, [data-act="open-filters"], [data-act="toggle-filter"], [data-act="ps-leaderboard"], [data-act="pick-market"], .cks-coin-tag, [data-role="top-leaders-btn"]')].filter(x => x.checkVisibility()).length);
