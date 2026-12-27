@@ -16,7 +16,7 @@ test('pulling down and back sends the ball up and forward; a weak or upward pull
   assert.ok(Math.hypot(...H.clampPull(50, 50)) <= H.MAX + 1e-9);
 });
 test('wind bends a shot the way the compass points, and is the only random part', () => {
-  assert.equal(js.split('Math.random').length - 1, 2, 'the next wind, and where the ball hops in a Blitz');
+  assert.equal(js.split('Math.random').length - 1, 3, 'the next wind, where the ball hops in a Blitz, and which fair wind a trick shot gets');
   assert.doesNotMatch(js.slice(js.indexOf('function result('), js.indexOf('const newRun')), /random/i, 'never the result of a shot');
   const pull = [-1, 8.7], off = (wind) => H.shot(57.6, 25.5, pull, 1, wind).off;
   assert.ok(off({ deg: 0, speed: 12 }) > off(null) + 1, 'blows right');
@@ -47,10 +47,12 @@ function reach(level, opts, wind = null) {
   for (let a = 3; a < 14; a += 0.1) for (let b = -10; b < 8; b += 0.1) { if (Math.hypot(a, b) > H.MAX) continue; const r = H.result(x + b, y + a, [b, a], level, wind, opts); found[r.kind] = (found[r.kind] || 0) + 1; assert.equal(r.make, !!H.TOKENS[r.kind]); }
   return found;
 }
-test('one part of the game unlocks with each level from 2 to 7', () => {
-  assert.deepEqual(H.UNLOCKS.map(([level, id]) => [level, id]), [[2, 'blitz'], [3, 'trick'], [4, 'glass'], [5, 'fire'], [6, 'wall'], [7, 'chest']]);
-  assert.ok(Object.values(H.opened(1)).every((v) => !v)); assert.ok(Object.values(H.opened(7)).every(Boolean));
-  assert.equal(H.nextUnlock(1)[1], 'blitz'); assert.equal(H.nextUnlock(7), null);
+test('every level from 1 to 10 unlocks its own part of the game, with words that explain it', () => {
+  assert.deepEqual(H.UNLOCKS.map(([level, id]) => [level, id]), [[1, 'play'], [2, 'blitz'], [3, 'trick'], [4, 'glass'], [5, 'fire'], [6, 'wall'], [7, 'chest'], [8, 'rebound'], [9, 'ghost'], [10, 'money']]);
+  assert.ok(H.UNLOCKS.every(([, , name, how]) => name && how.length > 20));
+  assert.equal(Object.values(H.opened(1)).filter(Boolean).length, 1); assert.ok(Object.values(H.opened(10)).every(Boolean));
+  assert.equal(H.nextUnlock(1)[1], 'blitz'); assert.equal(H.nextUnlock(7)[1], 'rebound'); assert.equal(H.nextUnlock(10), null);
+  assert.deepEqual([H.GHOST.times, H.MONEY.times], [10, 100]);
   assert.equal(H.BLITZ.seconds, 24); assert.equal(H.BLITZ.times, 10); assert.equal(H.TRICK.times, 20);
 });
 test('bank, wall and chest shots only count when they are open, and each one can be made', () => {
@@ -65,3 +67,17 @@ test('streaks light the ball, a miss puts it out, and Blitz and trick shots pay 
   assert.equal(H.count(run, 'swish', { fixed: 10 }).won, 100); assert.equal(H.count(run, 'bank', { fixed: 20 }).won, 500);
   let cold = H.newRun(); for (let i = 0; i < 6; i++) cold = H.count(cold, 'swish', { fire: false }); assert.equal(cold.tokens, 60, 'no fire before it is unlocked');
 });
+test('the trick shot only counts off the glowing step, and can be made from every level that has it', () => {
+  const w = { addEventListener() {} }; new Function('window', readFileSync(new URL('../site/gemini/street-arena.js', import.meta.url), 'utf8'))(w);
+  for (let own = 3; own <= 10; own++) for (const day of [0, 1]) {
+    const n = H.glowing(day, own); assert.notEqual(n, own);
+    const [sx, sy] = w.CKStreetArena.spot(n), [x, by] = w.CKStreetArena.spot(own), y = by - 3.04, step = { x: sx, y: sy - 2, half: 3 }; let made = 0;
+    for (const speed of [3, 6, 10]) for (let d = 0; d < 16; d++) for (let a = 2; a < 14; a += 0.4) for (let b = -10; b < 10; b += 0.4) {
+      if (Math.hypot(a, b) > H.MAX) continue;
+      const r = H.result(x + b, y + a, [b, a], own, { deg: d * 22.5, speed }, { step }); if (r.kind !== 'step') continue;
+      made++; assert.ok(Math.abs(r.wall.path(r.t)[0] - H.RIM.x) < 0.01 && Math.abs(r.wall.path(r.t)[1] - H.RIM.y) < 0.01, 'ends in the hoop');
+    }
+    assert.ok(made > 5, `Level ${own}, step ${n}: ${made}`);
+  }
+});
+test('a rebound is tipped in only near the top of its bounce', () => { assert.ok(H.TIP.near * 2 / H.TIP.g < 0.2, 'the window is under a fifth of a second'); assert.equal(H.TOKENS.rebound, 50); });

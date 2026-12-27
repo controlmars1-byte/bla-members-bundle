@@ -169,7 +169,10 @@
       if (y < -70 && Math.abs(y) > Math.abs(x) * 1.3) set(false);
     };
     arena.addEventListener("pointerup", end); arena.addEventListener("pointercancel", () => { from = null; });
-    paint(); shell.after(button); shell.append(tip);
+    paint(); shell.after(button);
+    const list = document.createElement("details"); list.className = "sa-unlocks";
+    list.innerHTML = `<summary>What each level unlocks</summary><ol>${(root.CKStreetHoop?.UNLOCKS || []).map(([, , name, how]) => `<li><b>${name}</b> ${how}</li>`).join("")}</ol>`;
+    button.after(list); shell.append(tip);
   }
   // A finger's movement on the screen, seen from the court.
   const local = (x, y) => (turned() ? [y, -x] : [x, y]);
@@ -251,6 +254,6 @@
     own = next; ladder = next ? id : "";
     if (shown && stage) { paintProps(shown); sitBall(shown, !ball.hidden); }
   }
-  root.CKStreetArena = Object.assign(api, { render, seat, hop, settle, tokens, local, isActive: () => active });
+  root.CKStreetArena = Object.assign(api, { render, seat, hop, settle, tokens, local, spot: (level) => centre(level).map((n, i) => (n - VIEW[i]) / VIEW[2] * 100), isActive: () => active });
   root.addEventListener("resize", () => follow(false));
 })(typeof window !== "undefined" ? window : globalThis);

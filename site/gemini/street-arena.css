@@ -35,17 +35,17 @@ body{background:#050506}
 
 /* the game's tokens: a treasure chest on the concrete, bottom right (owner, 27 Dec 2026) */
 .sa-coins{position:absolute;z-index:2;left:54%;top:59.5%;width:36.5%;aspect-ratio:1118/757;pointer-events:none}
-.sa-coins::after{content:"";position:absolute;z-index:-1;inset:0;background:url(/art/ladder/tokens-treasure.webp) 0 0/100% 100% no-repeat}
+.sa-coins::after{content:"";position:absolute;z-index:-1;inset:0;background:url(/art/ladder/tokens-treasure-red.webp) 0 0/100% 100% no-repeat}
 .sa-coins[hidden]{display:none}
-.sa-coins::before{content:"";position:absolute;z-index:-2;inset:14% -4% -8%;background:radial-gradient(closest-side,rgba(0,255,120,.8),rgba(0,255,120,.32) 62%,transparent);animation:sa-pulse 2s ease-in-out infinite alternate}
-.sa-coins i{position:absolute;background:url(/art/ladder/coins-digits.webp) 0 0/1200% 100% no-repeat;filter:drop-shadow(0 0 .45cqw rgba(0,255,120,.75))}
+.sa-coins::before{content:"";position:absolute;z-index:-2;inset:14% -4% -8%;background:radial-gradient(closest-side,rgba(255,40,64,.75),rgba(229,25,45,.3) 62%,transparent);animation:sa-pulse 2s ease-in-out infinite alternate}
+.sa-coins i{position:absolute;background:url(/art/ladder/coins-digits-red.webp) 0 0/1200% 100% no-repeat;filter:drop-shadow(0 0 .45cqw rgba(255,59,77,.75))}
 .sa-arena .ck-arena-heading{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)}
 
 /* hoop where the side wall ends, and the slingshot (owner, 27 Dec 2026). The ball passes between the two hoop pictures. */
 .sa-hoop{position:absolute;left:58.96%;top:-0.04%;width:12%;aspect-ratio:480/600;background:0 0/100% 100% no-repeat;pointer-events:none}
 .sa-hoop-back{background-image:url(/art/ladder/hoop-back.webp)}
 .sa-hoop-front{z-index:5;background-image:url(/art/ladder/hoop-front.webp)}
-.sa-hoop.is-swish{filter:drop-shadow(0 0 .8cqw rgba(0,255,136,.95));transform-origin:55% 48%;animation:sa-swish .5s ease-out}
+.sa-hoop.is-swish{filter:drop-shadow(0 0 .8cqw rgba(255,59,77,.95));transform-origin:55% 48%;animation:sa-swish .5s ease-out}
 @keyframes sa-swish{0%,100%{transform:none}35%{transform:scale(1.02,1.05)}70%{transform:scale(1,.98)}}
 .sa-sling{z-index:6;pointer-events:none}
 .sa-sling line{stroke:#ff8a2a;stroke-width:.75;stroke-linecap:round}
@@ -62,6 +62,7 @@ body{background:#050506}
 .sa-call{position:absolute;z-index:8;left:50%;top:20%;transform:translate(-50%,-50%);opacity:0;white-space:nowrap;pointer-events:none;font:400 clamp(26px,4.4vw,52px)/1 var(--ck-mu-plain,Bangers,Montserrat,sans-serif);letter-spacing:.03em;text-transform:uppercase;color:var(--word);-webkit-text-stroke:.3em #070a08;paint-order:stroke fill}
 .sa-call[data-kind=roll],.sa-call[data-kind=fire]{color:#ffb800}
 .sa-call[data-kind=miss]{color:#d2d7e0;font-size:clamp(20px,3.2vw,38px)}
+.sa-call.is-long{font-size:clamp(19px,3vw,40px)}
 .sa-call.is-on{animation:sa-call 1.5s ease-out}
 .sa-lit{position:absolute;left:63.5%;top:7.4%;width:2.95%;height:4.1%;transform:skewY(-4deg);border:.28cqw solid var(--word);border-radius:.2cqw;box-shadow:0 0 1cqw var(--glow),inset 0 0 .8cqw var(--glow);background:var(--glow);opacity:0;pointer-events:none}
 .sa-lit.is-lit{opacity:1;animation:sa-lit .9s ease-in-out infinite alternate}
@@ -264,3 +265,28 @@ html.sa-lock,html.sa-lock body{overflow:hidden}
 .is-full .sa-score small{line-height:1.35}
 @media (min-width:1024px){.sa-page .sa-arena.is-full:not(.is-turned){--side:190px}}
 .sa-page .sa-arena.is-full :not(button){touch-action:none}
+
+.sa-ball.is-loose .sa-toss::before{content:"";position:absolute;inset:-45%;border-radius:50%;border:3px solid #ffd36b;box-shadow:0 0 14px #ffb800}
+/* Straight Shot: name, unlock list, sparks, shot clock, ghost line, glowing step, crown */
+.sa-score .sa-name{font:400 20px/1 var(--ck-mu-plain,Bangers,Montserrat,sans-serif);letter-spacing:.05em;text-transform:uppercase;color:#ff4a5b}
+.sa-arena .sa-deals{gap:6px}.sa-arena .sa-deals button{padding:6px 11px;font-size:12px}
+.sa-arena .sa-score button.is-quiet{border-color:#6d1320;background:#1c070b;color:#f0d6d9}
+.sa-unlocks{border:1px solid #6d1320;border-radius:12px;background:#0d0406;color:#f3e6e8;font:500 14px/1.45 Inter,sans-serif}
+.sa-unlocks summary{min-height:44px;display:flex;align-items:center;justify-content:center;font-weight:800;cursor:pointer}
+.sa-unlocks ol{margin:0;padding:0 14px 12px 34px;list-style:decimal;display:grid;gap:7px}
+.sa-unlocks b{display:block;color:#ff7a86}
+.is-full>.sa-unlocks{display:none}
+.sa-ghost{z-index:5;pointer-events:none}
+.sa-ghost path{fill:none;stroke:#fff;stroke-width:.55;stroke-dasharray:1.4 1.3;stroke-linecap:round;opacity:.8}
+.sa-court.is-glow{--c:#fff;--f:rgba(255,59,77,.62);filter:drop-shadow(0 0 5px #ff3b4d) drop-shadow(0 0 14px #ff3b4d);animation:sa-lit .7s ease-in-out infinite alternate}
+.sa-sparks{position:absolute;z-index:7;left:65.6%;top:16.5%;width:0;height:0;pointer-events:none}
+.sa-sparks i{position:absolute;width:.55cqw;height:.55cqw;min-width:4px;min-height:4px;border-radius:50%;background:#ffd36b;box-shadow:0 0 .8cqw #ff3b4d;opacity:0}
+.sa-sparks.is-on i{animation:sa-spark .65s ease-out}
+@keyframes sa-spark{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.3)}}
+.sa-clock{position:absolute;z-index:7;left:57.2%;top:4.5%;display:none;min-width:2.1em;padding:.16em .3em;border-radius:.25em;border:2px solid #ff3b4d;background:#0b0304;color:#ff3b4d;font:800 max(16px,2.4cqw)/1 "Courier New",monospace;text-align:center;pointer-events:none}
+.sa-stage.is-blitz .sa-clock{display:block}
+.sa-ball.is-money .sa-hop::after{content:"\1F451";position:absolute;left:50%;top:-58%;transform:translateX(-50%);font-size:max(18px,3.6cqw);line-height:1}
+.sa-ball.is-money .sa-spin{background-image:url(/art/ladder/ball-spin-gold.webp);filter:drop-shadow(0 0 1cqw #ffb800)}
+.is-full .sa-score{gap:5px}.is-full .sa-score .sa-line{gap:5px}
+.is-full .sa-score button{width:100%;padding:4px}
+@media (prefers-reduced-motion:reduce){.sa-court.is-glow,.sa-sparks.is-on i{animation:none!important}}

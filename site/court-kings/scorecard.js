@@ -296,12 +296,8 @@ export function renderPropScorecardHtml({
       </div>
 
       <!-- Actual Hit Rate & Complete Grade Counts Summary -->
-      <section class="cks-neon-summary" aria-label="All Results Summary">
-        <h3 class="cks-results-ink">RESULTS</h3>
-        <p class="cks-neon-summary-sub">
-          <span>${activeSignal ? `Elite Props + ${esc(activeSignalLabel)} (${summary.total} of ${overallSummary.total} Elite)` : 'All Elite · Overall Record'}</span>
-          ${activeSignal ? `<button type="button" class="cks-btn cks-btn-sm cks-sc-clear-signal" data-act="scorecard-signal" data-signal="" data-testid="ck-scorecard-clear-signal">Show All Elite (${overallSummary.total}) ✕</button>` : ''}
-        </p>
+      <section class="cks-neon-summary" style="padding-top:14px" aria-label="${activeSignal ? `Results: Elite Props and ${esc(activeSignalLabel)}` : 'All Results Summary'}">
+        ${activeSignal ? `<p class="cks-neon-summary-sub"><button type="button" class="cks-btn cks-btn-sm cks-sc-clear-signal" data-act="scorecard-signal" data-signal="" data-testid="ck-scorecard-clear-signal">Show All Elite (${overallSummary.total}) ✕</button></p>` : ''}
         <div class="cks-sc-kpis" data-testid="ck-scorecard-summary">
           <div class="cks-sc-kpi"><small>Total Props</small><strong data-testid="ck-sc-count-total">${summary.total}</strong></div>
           <div class="cks-sc-kpi is-green"><small>Wins</small><strong data-testid="ck-sc-count-hits">${summary.hits}</strong></div>
