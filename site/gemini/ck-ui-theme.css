@@ -400,6 +400,9 @@ html[data-ck-ui-theme] .ck-nav-rail-close:is(.is-pressed,:active) {
  transform:perspective(500px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(3px) scale(.95);
  box-shadow:0 1px 0 var(--ck-menu-depth),0 2px 6px rgba(0,0,0,.6),0 0 24px rgba(34,255,122,.82);
 }
+html[data-ck-ui-theme] .ck-nav-rail-close:focus-visible {
+ outline:2px solid var(--ck-menu-neon);outline-offset:2px;border-color:var(--ck-menu-neon);
+}
 html[data-ck-ui-theme] .ck-nav-rail-brand {
  display:grid;place-items:center;padding:2px 0 12px;margin:0 0 10px;
  border-bottom:1px solid rgba(34,255,122,.32);overflow:hidden;
@@ -516,7 +519,7 @@ html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav)
 html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) [data-gfx^="nav-"]:is(:hover,.is-on,[aria-current="page"]) {filter:drop-shadow(0 0 9px var(--ck-menu-neon,#22ff7a))!important}
 /* One letter size for every word in the menu: the longest one just fits beside the 3D chevron orb. */
 html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) .ck-nav-drawer-item > .ck-nav-drawer-link[data-gfx] {
- padding:12px 46px 12px 16px!important;background-size:auto min(28px,calc((min(100vw,var(--ck-rail-w,320px)) - 86px) / 11.4))!important;opacity:1;
+ padding:12px 48px 12px 16px!important;background-size:auto min(28px,calc((min(100vw,var(--ck-rail-w,320px)) - 98px) / 11.4))!important;opacity:1;
 }
 @media (min-width:901px) {
  html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) a[data-gfx^="nav-"] {height:clamp(14px,1.65vw,26px)!important}

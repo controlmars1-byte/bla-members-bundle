@@ -148,17 +148,49 @@
     const arena = shell.closest(".sa-arena"), button = document.createElement("button"), tip = document.createElement("span");
     button.type = "button"; button.className = "sa-full"; tip.className = "sa-tip"; tip.textContent = "Swipe up to go back";
     const paint = () => { button.textContent = full ? "\u2715" : "Play full screen"; button.setAttribute("aria-label", full ? "Close full screen" : "Play full screen"); };
+    const enterFs = () => {
+      try {
+        const req = arena.requestFullscreen || arena.webkitRequestFullscreen;
+        if (typeof req === "function") {
+          const p = req.call(arena, { navigationUI: "hide" });
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        }
+      } catch (_) {}
+    };
+    const exitFs = () => {
+      try {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          const ex = document.exitFullscreen || document.webkitExitFullscreen;
+          if (typeof ex === "function") {
+            const p = ex.call(document);
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          }
+        }
+      } catch (_) {}
+    };
     const set = (on) => {
       if (on === full) return;
       full = on;
-      // The browser's top layer keeps the game above the menu and every other box.
-      if (on) { if (arena.showPopover) { arena.setAttribute("popover", "manual"); arena.showPopover(); } arena.classList.add("is-full"); tip.classList.remove("is-on"); void tip.offsetWidth; tip.classList.add("is-on"); }
-      else { arena.classList.remove("is-full"); if (arena.hasAttribute("popover")) { arena.hidePopover(); arena.removeAttribute("popover"); } }
+      // Use native Fullscreen API (when supported) + popover top layer so mobile browsers hide URL/nav bars edge-to-edge.
+      if (on) {
+        if (arena.showPopover) { arena.setAttribute("popover", "manual"); arena.showPopover(); }
+        arena.classList.add("is-full");
+        enterFs();
+        tip.classList.remove("is-on"); void tip.offsetWidth; tip.classList.add("is-on");
+      } else {
+        arena.classList.remove("is-full");
+        if (arena.hasAttribute("popover")) { arena.hidePopover(); arena.removeAttribute("popover"); }
+        exitFs();
+      }
       document.documentElement.classList.toggle("sa-lock", on);
       arena.classList.toggle("is-turned", turned());
       paint(); follow(false); button.focus({ preventScroll: true });
     };
     button.addEventListener("click", () => set(!full));
+    document.addEventListener("fullscreenchange", () => {
+      if (full && !document.fullscreenElement && !arena.matches(":popover-open")) set(false);
+      else if (full) arena.classList.toggle("is-turned", turned());
+    });
     document.addEventListener("keydown", (e) => { if (full && e.key === "Escape" && !document.querySelector(".sa-pop:not([hidden])")) set(false); });
     root.addEventListener("resize", () => arena.classList.toggle("is-turned", turned()));
     let from = null;
