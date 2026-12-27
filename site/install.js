@@ -85,6 +85,51 @@
     } catch {}
   }
 
+  // Browsers only allow autoplay without sound, so the clip starts muted. Turning sound on restarts it from the first word.
+  function setupPitchVideo() {
+    const box = document.querySelector("[data-pitch-video]");
+    const video = box?.querySelector("video");
+    if (!video) return;
+    const playBtn = box.querySelector("[data-video-play]");
+    const soundBtn = box.querySelector("[data-video-sound]");
+    const soundLabel = box.querySelector("[data-video-sound-label]");
+    let userPaused = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+
+    const play = () => video.play().catch(() => {});
+    const paint = () => {
+      box.classList.toggle("is-playing", !video.paused);
+      playBtn.setAttribute("aria-label", video.paused ? "Play video" : "Pause video");
+      soundBtn.setAttribute("aria-pressed", String(!video.muted));
+      soundLabel.textContent = video.muted ? "Sound" : "Mute";
+    };
+    ["play", "pause", "volumechange"].forEach((name) => video.addEventListener(name, paint));
+
+    playBtn.addEventListener("click", () => {
+      userPaused = !video.paused;
+      if (video.paused) play();
+      else video.pause();
+    });
+    soundBtn.addEventListener("click", () => {
+      video.muted = !video.muted;
+      if (!video.muted) {
+        video.currentTime = 0;
+        userPaused = false;
+        play();
+      }
+    });
+
+    video.muted = true;
+    // Play only while the box is on screen.
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) video.pause();
+        else if (!userPaused) play();
+      }, { threshold: 0.25 }).observe(box);
+    } else if (!userPaused) play();
+    paint();
+  }
+  setupPitchVideo();
+
   async function syncMemberSession() {
     try {
       const res = await fetch("/api/session", { credentials: "same-origin" });
