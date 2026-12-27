@@ -38,7 +38,7 @@
   function live(e) {
     if (!e) return "";
     const state = /^hit$/i.test(e.status) ? "hit" : /^(miss|void)$/i.test(e.status) ? "miss" : "pending", word = e.picks.length ? e.status : "Waiting";
-    return `<section class="lb-live" aria-label="Your live picks"><header><span>${esc(e.name)}${e.level ? ` · Level ${e.level}` : ""}</span><span class="lb-pill" data-state="${state}">${esc(word)}</span></header>${e.picks.length ? `<ul>${e.picks.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : `<ul><li>${esc(e.status)}</li></ul>`}</section>`;
+    return `<section class="lb-live" aria-label="Your live picks"><header><span>${/^ck:/.test(e.target || "") ? `<a class="lb-name" href="/profile?member=${encodeURIComponent(e.target)}">${esc(e.name)}</a>` : esc(e.name)}${e.level ? ` · Level ${e.level}` : ""}</span><span class="lb-pill" data-state="${state}">${esc(word)}</span></header>${e.picks.length ? `<ul>${e.picks.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : `<ul><li>${esc(e.status)}</li></ul>`}</section>`;
   }
   function paint(host) {
     const chosen = list.find((e) => e.id === open);
