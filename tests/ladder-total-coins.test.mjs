@@ -75,9 +75,11 @@ const centerJs = readFileSync(join(ROOT, "site/gemini/challenge-center.js"), "ut
 test("only the original court heading, one nested balance and the primary profile chip remain", () => {
   assert.doesNotMatch(html, /Weekly NBA Ladder Bonus|Rule the court\. Every court has a king|hud-fps-tier|hud\.tierText/);
   const arena = html.match(/<section class="sa-arena\b[\s\S]*?<\/section>/)?.[0];
-  assert.match(arena, /<h1 id="ladder-arena-title" class="sr-only">NBA Ladder Challenge 10 Levels<\/h1>\s*<div class="ck-arena-coins"/, "title is for screen readers only and the live balance leads the row");
+  assert.match(arena, /<h1 id="ladder-arena-title" class="sr-only">NBA Ladder Challenge 10 Levels<\/h1>/, "title is for screen readers only");
+  assert.doesNotMatch(arena, /data-ladder-total-coins|header-balance/, "the court shows game tokens only, never the coin balance");
+  const picker = html.slice(html.indexOf('data-ladder-picker'));
   assert.match(html, /body > header\.ck-page-nav > \.ck-page-brand > img \{ transform: scale\(1\.3\)/, "bigger logo takes no layout space");
-  assert.match(arena, /data-ladder-total-coins hidden role="status"[\s\S]*?Coins<\/span> <span[^>]*>\$<span id="header-balance" data-ladder-total-coins-value>—/);
+  assert.match(picker, /data-ladder-total-coins hidden role="status"[\s\S]*?Your Coins<\/span> <span[^>]*>\$<span id="header-balance" data-ladder-total-coins-value>—/);
   assert.equal((html.match(/id="header-balance"/g) || []).length, 1);
   assert.match(html, /<header class="ck-page-nav\b[\s\S]*?<a class="ck-profile-chip" href="\/profile" data-signed-in hidden data-profile-chip/);
   assert.equal((html.match(/ hidden data-profile-chip>/g) || []).length, 1);

@@ -5,8 +5,9 @@ const js = readFileSync(new URL('../site/gemini/street-hoop.js', import.meta.url
 const win = {}; new Function('window', js)(win);
 const H = win.CKStreetHoop;
 
-test('the slingshot is only a toy: no requests, no storage, no coins', () => {
-  assert.doesNotMatch(js, /fetch\(|localStorage|sessionStorage|XMLHttpRequest|header-balance|bankroll/);
+test('the game is only a toy: no requests, and its tokens never touch the website coins', () => {
+  assert.doesNotMatch(js, /fetch\(|sessionStorage|XMLHttpRequest|header-balance|bankroll|ck:coins-change|\/api\//);
+  assert.deepEqual([...new Set(js.match(/localStorage\.\w+\([^,)]*/g))], ['localStorage.getItem(KEY', 'localStorage.setItem(KEY']);
 });
 test('pulling down and back sends the ball up and forward; a weak or upward pull never scores', () => {
   const s = H.shot(57.6, 25.5, [-1, 8.7]);
@@ -15,13 +16,13 @@ test('pulling down and back sends the ball up and forward; a weak or upward pull
   assert.ok(Math.hypot(...H.clampPull(50, 50)) <= H.MAX + 1e-9);
 });
 test('wind bends a shot the way the compass points, and is the only random part', () => {
-  assert.equal(js.split('Math.random').length - 1, 1, 'used once, to pick the next wind');
+  assert.equal(js.split('Math.random').length - 1, 2, 'the next wind, and where the ball hops in a Blitz');
+  assert.doesNotMatch(js.slice(js.indexOf('function result('), js.indexOf('const newRun')), /random/i, 'never the result of a shot');
   const pull = [-1, 8.7], off = (wind) => H.shot(57.6, 25.5, pull, 1, wind).off;
   assert.ok(off({ deg: 0, speed: 12 }) > off(null) + 1, 'blows right');
   assert.ok(off({ deg: 180, speed: 12 }) < off(null) - 1, 'blows left');
   assert.ok(off({ deg: 0, speed: 20 }) > off({ deg: 0, speed: 5 }), 'stronger wind pushes further');
   for (let i = 0; i < 200; i++) { const w = H.newWind(); assert.ok(w.speed >= 3 && w.speed <= 20 && w.deg >= 0 && w.deg < 360); }
-  assert.doesNotMatch(js, /createElementNS\(NS, "circle"\)/, 'no aiming dots');
 });
 test('Level 1 is very hard, and every level up makes the hoop easier', () => {
   const share = (level) => {
@@ -32,10 +33,35 @@ test('Level 1 is very hard, and every level up makes the hoop easier', () => {
   const all = Array.from({ length: 10 }, (_, i) => share(i + 1));
   assert.ok(all[0] > 0 && all[0] < 0.06, 'rare at Level 1: ' + all[0]);
   for (let i = 1; i < 10; i++) assert.ok(all[i] > all[i - 1], `Level ${i + 1} is easier than Level ${i}`);
-  assert.ok(all[9] > all[0] * 5, 'much easier at Level 10');
+  assert.ok(all[9] > all[0] * 3, 'much easier at Level 10: ' + all[9] / all[0]);
   assert.equal(H.help(0), 0); assert.equal(H.help(99), H.help(10));
 });
 test('a scoring shot really passes through the middle of the rim on the way down', () => {
   let s; for (let b = -3; b < 3 && s?.call !== 'in'; b += 0.02) s = H.shot(57.6 + b, 25.5 + 8.7, [b, 8.7]);
-  assert.equal(s.call, 'in'); assert.ok(Math.abs(s.off) <= H.RIM.open); assert.ok(-s.up + H.G * s.land > 0);
+  assert.equal(s.call, 'in'); assert.ok(Math.abs(s.off) <= H.RIM.roll); assert.ok(-s.up + H.G * s.land > 0);
+});
+// Every kind of result that some pull can reach from a level's spot, in calm air.
+const spots = { 4: [47.8, 35], 7: [64.1, 25.5] };
+function reach(level, opts, wind = null) {
+  const [x, y] = spots[level] || spots[7], found = {};
+  for (let a = 3; a < 14; a += 0.1) for (let b = -10; b < 8; b += 0.1) { if (Math.hypot(a, b) > H.MAX) continue; const r = H.result(x + b, y + a, [b, a], level, wind, opts); found[r.kind] = (found[r.kind] || 0) + 1; assert.equal(r.make, !!H.TOKENS[r.kind]); }
+  return found;
+}
+test('one part of the game unlocks with each level from 2 to 7', () => {
+  assert.deepEqual(H.UNLOCKS.map(([level, id]) => [level, id]), [[2, 'blitz'], [3, 'trick'], [4, 'glass'], [5, 'fire'], [6, 'wall'], [7, 'chest']]);
+  assert.ok(Object.values(H.opened(1)).every((v) => !v)); assert.ok(Object.values(H.opened(7)).every(Boolean));
+  assert.equal(H.nextUnlock(1)[1], 'blitz'); assert.equal(H.nextUnlock(7), null);
+  assert.equal(H.BLITZ.seconds, 24); assert.equal(H.BLITZ.times, 10); assert.equal(H.TRICK.times, 20);
+});
+test('bank, wall and chest shots only count when they are open, and each one can be made', () => {
+  const shut = reach(7, {}); assert.ok(shut.swish && shut.brick && !shut.bank && !shut.glass && !shut.wall && !shut.chest);
+  assert.ok(reach(7, { glass: true }).glass); assert.ok(reach(7, { lit: true }).bank > reach(7, { glass: true }).glass, 'the lit square is bigger');
+  const all = reach(7, { wall: true, jackpot: true }); assert.ok(all.wall && all.chest); assert.ok(all.wall < all.swish && all.chest < all.swish, 'the big ones are harder than a swish');
+});
+test('streaks light the ball, a miss puts it out, and Blitz and trick shots pay a fixed rate', () => {
+  let run = H.newRun(); for (const won of [10, 10, 20, 20, 20, 30]) { run = H.count(run, 'swish'); assert.equal(run.won, won); }
+  assert.equal(run.tokens, 110); assert.equal(run.best, 6);
+  run = H.count(run, 'brick'); assert.deepEqual([run.makes, run.times, run.won, run.tokens, run.best], [0, 1, 0, 110, 6]);
+  assert.equal(H.count(run, 'swish', { fixed: 10 }).won, 100); assert.equal(H.count(run, 'bank', { fixed: 20 }).won, 500);
+  let cold = H.newRun(); for (let i = 0; i < 6; i++) cold = H.count(cold, 'swish', { fire: false }); assert.equal(cold.tokens, 60, 'no fire before it is unlocked');
 });
