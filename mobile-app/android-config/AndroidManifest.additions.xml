@@ -1,0 +1,28 @@
+<!-- Merge these permissions & intent-filters into android/app/src/main/AndroidManifest.xml after `npm run cap:add:android` -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+
+  <application>
+    <activity android:name=".MainActivity" android:launchMode="singleTask" android:exported="true">
+      <!-- Verified Android App Links for https://court-kingz.com -->
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https" android:host="court-kingz.com" />
+      </intent-filter>
+
+      <!-- Custom deep-link scheme: courtkingz:// -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="courtkingz" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

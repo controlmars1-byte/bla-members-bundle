@@ -9263,6 +9263,26 @@ async function servePublicPage(req, res, head) {
   if (clean === "/reset-password") {
     return serveStatic("/reset-password.html", req, res, head);
   }
+  if (clean === "/install" || clean === "/install.html") {
+    return serveStatic("/install.html", req, res, head);
+  }
+  if (clean === "/install/qr.svg") {
+    const cfg = configFromEnv((k) => process.env[k]);
+    const targetUrl = String(cfg?.origin || "https://court-kingz.com").replace(/\/+$/, "") + "/install";
+    const { default: QRCode } = await import("qrcode");
+    const svg = await QRCode.toString(targetUrl, {
+      type: "svg",
+      margin: 1,
+      width: 220,
+      errorCorrectionLevel: "M",
+      color: { dark: "#00E89A", light: "#040B09" },
+    });
+    res.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "public, max-age=600", ...SEC });
+    return res.end(head ? undefined : svg);
+  }
+  if (clean === "/m") {
+    return redirectPublic(res, (await signedInMember(req)) ? "/dashboard#/?member=court-kings" : "/sign-in");
+  }
   if (clean === "/dashboard" || clean.startsWith("/dashboard/") || clean === "/index.html") {
     if (!(await requireDashboardMember(req, res))) return;
     return serveStatic("/index.html", req, res, head);
