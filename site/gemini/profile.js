@@ -82,7 +82,7 @@
     if (document.querySelector('script[src^="/gemini/ck-nav-ball3d.js"]')) return;
     const script = document.createElement("script");
     script.type = "module";
-    script.src = "/gemini/ck-nav-ball3d.js?v=3";
+    script.src = "/gemini/ck-nav-ball3d.js?v=4";
     document.head.appendChild(script);
   }
 

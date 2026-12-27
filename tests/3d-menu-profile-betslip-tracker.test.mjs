@@ -90,7 +90,7 @@ test('member profile card renders 3D holographic frame, spinning basketball gaug
   assert.match(css, /\.ckmc-ball-3d/);
   assert.match(css, /\.ckmc-copiers/);
   assert.match(server, /async function ckCopierCount/);
-  assert.match(server, /copiers,\s*stats:/);
+  assert.match(server, /copiers,\s*stats\b/);
 });
 
 test('member profile card API returns live count-only copiers without exposing follower identities', async (t) => {
@@ -170,14 +170,72 @@ test('member profile card API returns live count-only copiers without exposing f
 
   const alphaCard1 = await (await api('account/member-card?id=' + encodeURIComponent(alphaCard0.id), beta)).json();
   assert.equal(alphaCard1.copiers, 1);
+  assert.equal(alphaCard1.spin, undefined, 'another member card never exposes private spin state');
   assert.doesNotMatch(JSON.stringify(alphaCard1), /BetaCopier|betacopier@example\.com/i);
   assert.equal(alphaCard1.followers, undefined);
   assert.equal(alphaCard1.copierList, undefined);
+
+  // Own card exposes daily small spin ready; spinning credits Token Leaders and blocks a duplicate same-day spin.
+  assert.equal(alphaCard0.spin.small.ready, 1);
+  assert.equal(alphaCard0.spin.big.ready, 0);
+  const spinRes = await api('account/profile-spin', alpha, { ball: 'small' });
+  assert.equal(spinRes.status, 200);
+  const spun = await spinRes.json();
+  assert.equal(spun.ok, true);
+  assert.ok(spun.won >= 15 && spun.won <= 300);
+  assert.equal(spun.tokens, spun.won);
+  assert.equal(spun.spin.small.ready, 0);
+  const tokView = await (await api('ladder/tokens', alpha)).json();
+  assert.equal(tokView.me.tokens, spun.won, 'spin tokens credit Token Leaders balance directly');
+  const dupSpin = await api('account/profile-spin', alpha, { ball: 'small' });
+  assert.equal(dupSpin.status, 409);
+  const lockedBig = await api('account/profile-spin', alpha, { ball: 'big' });
+  assert.equal(lockedBig.status, 409);
 
   const stopped = await api('ladder/follow', beta, { action: 'stop-copy' });
   assert.equal(stopped.status, 200);
   const alphaCard2 = await (await api('account/member-card', alpha)).json();
   assert.equal(alphaCard2.copiers, 0);
+});
+
+test('Profile Card removes white dash, enlarges Mega Crown Ball, and awards higher tokens on Big Ball + streak unlocks', async () => {
+  const { profileSpinView, claimProfileSpin } = await import('../game-tokens.mjs');
+  const cardJs = read('site/gemini/member-card.js');
+  const cardCss = read('site/gemini/member-card.css');
+  const arenaJs = read('site/gemini/street-arena.js');
+  const arenaCss = read('site/gemini/street-arena.css');
+
+  assert.doesNotMatch(cardJs, /pct == null \? "\\u2014"/);
+  assert.match(cardJs, /ckmc-ball-big/);
+  assert.match(cardJs, /\/api\/account\/profile-spin/);
+  assert.match(cardCss, /\.ckmc-ball-big \.ckmc-ball-stage/);
+  assert.match(arenaJs, /requestFullscreen/);
+  assert.match(arenaCss, /\.is-full \.sa-full\{[\s\S]*background:#000!important/);
+  assert.doesNotMatch(arenaCss, /\.sa-ball\.is-held \.sa-spin\{animation-play-state:paused\}/);
+
+  const day0 = 1798300800000; // aligned UTC day
+  let state = null;
+  // Spin 7 consecutive days -> Day 3 hits 1.5x, Day 5 hits 2x, Day 7 unlocks a free Big Crown Ball spin.
+  let smallMid = 0;
+  for (let d = 0; d < 7; d++) {
+    const r = claimProfileSpin(state, { hits: 0, levelUps: 0, level: 1 }, 'small', day0 + d * 864e5, () => 0.5);
+    assert.equal(r.ok, true);
+    state = r.state;
+    if (d === 0) smallMid = r.won;
+    if (d === 2) assert.equal(r.mult, 1.5);
+    if (d === 4) assert.equal(r.mult, 2);
+    if (d === 6) assert.equal(r.unlockedBigFromStreak, true);
+  }
+  const viewAfter7 = profileSpinView(state, { hits: 1, levelUps: 1, level: 5 }, day0 + 6 * 864e5);
+  assert.equal(viewAfter7.small.hitBonus, 1, 'bet hit unlocks +1 small ball spin');
+  assert.equal(viewAfter7.big.ready, 2, '1 ladder level-up + 1 7-day streak bonus unlock 2 big ball spins');
+  const bigSpin = claimProfileSpin(state, { hits: 1, levelUps: 1, level: 5 }, 'big', day0 + 6 * 864e5, () => 0.5);
+  assert.equal(bigSpin.ok, true);
+  assert.ok(bigSpin.won > smallMid * 3, `Big Crown Ball (${bigSpin.won}) pays substantially more than Small Ball (${smallMid})`);
+  const jackpotSpin = claimProfileSpin(bigSpin.state, { hits: 1, levelUps: 1, level: 5 }, 'big', day0 + 6 * 864e5, () => 0.95);
+  assert.equal(jackpotSpin.ok, true);
+  assert.equal(jackpotSpin.jackpot, true);
+  assert.equal(jackpotSpin.won, 1000);
 });
 
 test('popup Bet Slip and My Progress tracker ship 3D vault, bankroll tower, and betting form waterfall', () => {

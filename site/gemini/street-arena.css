@@ -106,19 +106,20 @@ body{background:#050506}
 .sa-ball.is-flying.in-net{z-index:4}
 .sa-ball:is(.is-held,.is-flying) .sa-hop{animation:none;transform:none}
 .sa-ball:is(.is-held,.is-flying) :is(.sa-ripple,.sa-shadow){visibility:hidden}
-.sa-ball.is-held .sa-spin{animation-play-state:paused}
-.sa-ball.is-flying .sa-spin{animation-duration:.8s}
+.sa-ball.is-held .sa-spin{animation-duration:.95s}
+.sa-ball.is-flying .sa-spin{animation-duration:.5s}
 .sa-ball .sa-toss{transition:opacity .16s}
 .sa-ball.is-back .sa-toss{opacity:0}
 .sa-ball .sa-hint{left:50%;top:-185%;transform:translateX(-50%);white-space:nowrap;padding:.3em .7em;border-radius:99px;background:rgba(3,10,8,.9);border:1px solid #ffb52e;color:#ffd36b;font:800 max(10px,1.5cqw)/1.2 Montserrat,Inter,sans-serif;pointer-events:none;animation:sa-hint 7s ease 1s both}
 @keyframes sa-hint{0%,100%{opacity:0;visibility:hidden}8%,88%{opacity:1;visibility:visible}}
 
-/* ball: always resting on the last won court */
+/* ball: always resting on the last won court, constantly spinning in 3D */
 .sa-ball{position:absolute;z-index:4;width:6.6cqw;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
 .sa-ball[hidden]{display:none}
 .sa-ball i{position:absolute;display:block}
 .sa-hop{inset:0;top:-46%;height:100%;animation:sa-hop .62s cubic-bezier(.3,.55,.45,1) infinite alternate}
-.sa-spin{inset:0;border-radius:50%;background:url(/art/ladder/ball-spin.webp) 0 0/4800% 100% no-repeat;animation:sa-spin 3.2s steps(47) infinite;filter:drop-shadow(0 0 .5cqw rgba(0,255,136,.55))}
+.sa-spin{inset:0;border-radius:50%;overflow:hidden;background:url(/art/ladder/ball-spin.webp) 0 0/4800% 100% no-repeat;animation:sa-spin 1.15s steps(47) infinite;filter:drop-shadow(0 0 .5cqw rgba(0,255,136,.55));box-shadow:inset -3px -4px 7px rgba(0,0,0,.56),inset 2px 2px 5px rgba(255,255,255,.28)}
+.sa-spin::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.42),rgba(255,255,255,.08) 28%,transparent 52%,rgba(0,0,0,.44) 100%)}
 .sa-shadow{left:8%;right:8%;top:40%;height:26%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.85),rgba(0,0,0,.4) 60%,transparent);animation:sa-shadow .62s cubic-bezier(.3,.55,.45,1) infinite alternate}
 .sa-ripple{left:-10%;right:-10%;top:32%;height:44%;border:2px solid rgba(93,255,176,.9);border-radius:50%;animation:sa-ripple 1.24s ease-out infinite}
 @keyframes sa-hop{0%{transform:translateY(2%) scale(1.08,.91)}14%{transform:translateY(-8%) scale(1)}100%{transform:translateY(-58%) scale(1)}}
@@ -363,21 +364,30 @@ body{background:#050506}
   box-shadow:0 1px 0 #38060d,0 2px 6px rgba(0,0,0,.64),0 0 24px rgba(255,59,77,.75);
 }
 .sa-full:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.is-full .sa-full{position:absolute;z-index:11;right:10px;top:10px}
+.is-full .sa-full{
+  position:absolute;z-index:20;right:8px;top:8px;
+  width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;
+  display:grid;place-items:center;
+  background:#000!important;border:1.5px solid rgba(255,255,255,.35)!important;color:#fff!important;
+  font:800 14px/1 Inter,sans-serif;
+  box-shadow:0 3px 10px rgba(0,0,0,.85)!important;
+}
+.is-full .sa-full:hover{background:#121214!important;border-color:#fff!important;transform:scale(1.08)}
+.is-full .sa-full:active{transform:scale(.92)}
 .sa-ball[data-court="1"] .sa-hint{left:-40%;transform:none}
 .canvas-shell:not(.sa-on)+.sa-full,.sa-arena:not(.is-full) .sa-tip{display:none}
 .sa-tip{position:absolute;z-index:11;left:50%;bottom:10px;transform:translateX(-50%);padding:7px 14px;border-radius:99px;background:rgba(16,4,6,.92);border:1px solid #ff3b4d;color:#fff;font:800 12px/1.2 Montserrat,Inter,sans-serif;white-space:nowrap;pointer-events:none}
 .sa-tip.is-on{animation:sa-hint 5s ease both}
 html.sa-lock,html.sa-lock body{overflow:hidden}
-.sa-page .sa-arena.is-full{position:fixed;inset:0 auto auto 0;z-index:99999;width:100vw;height:100vh;width:100dvw;height:100dvh;max-width:none;max-height:none;margin:0;box-sizing:border-box;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));border:0;border-radius:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;overflow:hidden;touch-action:none;--long:100dvw;--short:100dvh;--side:118px}
+.sa-page .sa-arena.is-full{position:fixed;inset:0;z-index:99999;width:100vw;height:100vh;width:100dvw;height:100dvh;max-width:none;max-height:none;margin:0;box-sizing:border-box;padding:0;border:0;border-radius:0;background:#000!important;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;overflow:hidden;touch-action:none;--long:100dvw;--short:100dvh;--side:108px}
 .sa-page .sa-arena.is-full.is-turned{width:100dvh;height:100dvw;left:100dvw;transform:rotate(90deg);transform-origin:0 0;--long:100dvh;--short:100dvw}
 .is-full>.lb-combined{display:none}
-.is-full>.canvas-shell.sa-on{flex:none;order:2;aspect-ratio:968/530;height:auto!important;width:min(var(--long) - var(--side) - 28px,(var(--short) - 12px)*968/530)}
+.is-full>.canvas-shell.sa-on{flex:none;order:2;aspect-ratio:968/530;height:auto!important;border-radius:0;border-width:0;width:min(var(--long) - var(--side) - 6px,var(--short)*968/530)}
 .is-full .sa-stage{width:100%;min-width:100%}
-.is-full>.sa-score{order:1;flex:none;box-sizing:border-box;width:var(--side);padding:10px 6px}
-.is-full .sa-score .sa-line{flex-direction:column;gap:8px}
-.is-full .sa-score small{line-height:1.35}
-@media (min-width:1024px){.sa-page .sa-arena.is-full:not(.is-turned){--side:190px}}
+.is-full>.sa-score{order:1;flex:none;box-sizing:border-box;width:var(--side);padding:8px 5px;border-radius:10px}
+.is-full .sa-score .sa-line{flex-direction:column;gap:6px}
+.is-full .sa-score small{line-height:1.28}
+@media (min-width:1024px){.sa-page .sa-arena.is-full:not(.is-turned){--side:184px}}
 .sa-page .sa-arena.is-full :not(button,.sa-wind){touch-action:none}
 
 .sa-ball.is-loose .sa-toss::before{content:"";position:absolute;inset:-45%;border-radius:50%;border:3px solid #ffd36b;box-shadow:0 0 14px #ffb800}

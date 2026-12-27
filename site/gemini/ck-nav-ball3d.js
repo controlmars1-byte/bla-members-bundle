@@ -340,19 +340,21 @@ function createThreeWidget(host, THREE) {
   }
 
   let spinBoost = 0;
-  const boost = () => { spinBoost = Math.min(8, spinBoost + 4.4); };
-  host.addEventListener("pointerenter", boost, { passive: true });
-  host.addEventListener("click", boost, { passive: true });
+  const boost = (amt = 4.4) => { spinBoost = Math.min(20, spinBoost + amt); };
+  const burst = () => { spinBoost = Math.max(spinBoost, 16.5); };
+  host.addEventListener("pointerenter", () => boost(4.4), { passive: true });
+  host.addEventListener("click", () => boost(4.4), { passive: true });
   host._ckBallBoost = boost;
+  host._ckBallBurst = burst;
 
   const renderFrame = (dt, elapsed) => {
     syncSize();
     if (!reducedMotion()) {
       ball.rotation.y += (baseSpeed + spinBoost) * spinDir * dt;
-      ball.rotation.x = Math.sin(elapsed * 0.85) * 0.14;
+      ball.rotation.x = Math.sin(elapsed * 0.85) * 0.14 + Math.min(0.45, spinBoost * 0.025);
       pivot.position.y = Math.sin(elapsed * 2.0) * (isClassic ? 0.03 : 0.045);
-      if (ring) ring.rotation.z -= 0.52 * dt;
-      spinBoost = Math.max(0, spinBoost - dt * 3.2);
+      if (ring) ring.rotation.z -= (0.52 + spinBoost * 0.28) * dt;
+      spinBoost = Math.max(0, spinBoost - dt * (spinBoost > 8 ? 6.5 : 3.2));
     } else {
       ball.rotation.y = 0.65;
     }
@@ -393,10 +395,12 @@ function createCanvas2dWidget(host) {
   let angle = isClassic ? 0.4 * spinDir : 0.55;
   let spinBoost = 0;
 
-  const boost = () => { spinBoost = Math.min(8, spinBoost + 4.4); };
-  host.addEventListener("pointerenter", boost, { passive: true });
-  host.addEventListener("click", boost, { passive: true });
+  const boost = (amt = 4.4) => { spinBoost = Math.min(20, spinBoost + amt); };
+  const burst = () => { spinBoost = Math.max(spinBoost, 16.5); };
+  host.addEventListener("pointerenter", () => boost(4.4), { passive: true });
+  host.addEventListener("click", () => boost(4.4), { passive: true });
   host._ckBallBoost = boost;
+  host._ckBallBurst = burst;
 
   function project(x, y, z, r, cx, cy) {
     const cosA = Math.cos(angle), sinA = Math.sin(angle);
@@ -553,7 +557,7 @@ function tick(now) {
       anyActive = true;
     }
   }
-  if (widgets.size && !reducedMotion() && anyActive) {
+  if (widgets.size && !reducedMotion() && !document.hidden) {
     rafId = requestAnimationFrame(tick);
   }
 }
@@ -568,11 +572,17 @@ function ensureLoop() {
 async function mountHost(host) {
   if (!host || host.dataset.ckBall3dReady === "1") return;
   host.dataset.ckBall3dReady = "1";
-  const THREE = await loadThree();
-  if (!host.isConnected) return;
-  const widget = (THREE && createThreeWidget(host, THREE)) || createCanvas2dWidget(host);
-  widgets.set(host, widget);
+  // Paint an instant 3D-projected Canvas basketball immediately so there is never a dark-circle flash while Three.js loads.
+  const initial = createCanvas2dWidget(host);
+  widgets.set(host, initial);
   ensureLoop();
+  const THREE = await loadThree();
+  if (!host.isConnected || !THREE) return;
+  const threeWidget = createThreeWidget(host, THREE);
+  if (threeWidget) {
+    widgets.set(host, threeWidget);
+    ensureLoop();
+  }
 }
 
 function decorateProfileChips() {
@@ -618,6 +628,17 @@ function boostInside(root) {
   });
 }
 
+function spinBurst(root) {
+  if (!root) return;
+  if (root.matches?.("[data-ck-ball3d]")) {
+    root._ckBallBurst?.();
+    return;
+  }
+  root.querySelectorAll("[data-ck-ball3d]").forEach((host) => {
+    host._ckBallBurst?.();
+  });
+}
+
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) ensureLoop();
 });
@@ -638,7 +659,7 @@ if (document.body) {
   }).observe(document.body, { childList: true, subtree: true });
 }
 
-window.CKNavBall3D = { mountAll, boostInside };
+window.CKNavBall3D = { mountAll, boostInside, spinBurst };
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", mountAll, { once: true });
