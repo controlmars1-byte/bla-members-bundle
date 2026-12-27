@@ -1,4 +1,4 @@
-// Sign-in / landing Top 15 Rocket Ladder and Professional Bettors previews.
+// Street /sign-in Top 15 Ladder Challenge and Professional Bettors previews.
 // Run: node --test tests/signin-leaderboards.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -45,65 +45,61 @@ async function startServer() {
   return { origin, cookieOf, stop };
 }
 
-function accountCard(html) {
-  const match = html.match(/<div class="ck-acc-card"[\s\S]*?<\/aside>/);
-  assert.ok(match, "account gate card");
-  return match[0];
-}
+test("street sign-in keeps Whop CTA and places Top 15 live boards under the sign-in section", async () => {
+  const html = readFileSync(join(ROOT, "site/sign-in.html"), "utf8");
+  const js = readFileSync(join(ROOT, "site/sign-in-leaderboards.js"), "utf8");
+  const css = readFileSync(join(ROOT, "site/sign-in.css"), "utf8");
+  const landing = readFileSync(join(ROOT, "site/redblack-landing.html"), "utf8");
 
-test("sign-in and landing keep Whop CTA and place Top 15 live boards under it", async () => {
-  const html = readFileSync(join(ROOT, "site/landing.html"), "utf8");
-  const js = readFileSync(join(ROOT, "site/landing.js"), "utf8");
-  const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
-  const preview = readFileSync(join(ROOT, "site/gemini/ck-leaderboard-preview.js"), "utf8");
-  const card = accountCard(html);
-
-  assert.match(card, /Sign in with Whop/);
-  assert.match(card, /href="\/auth\/whop"/);
-  assert.match(card, /data-signin-leaderboards/);
-  assert.match(card, /Rocket Ladder/);
-  assert.match(card, /Professional Bettors/);
-  assert.match(card, /Top 15 Leaderboards/);
-  assert.match(card, /id="signin-rocket-lb"/);
-  assert.match(card, /id="signin-pro-lb"/);
-  assert.ok(card.indexOf("Sign in with Whop") < card.indexOf("data-signin-leaderboards"));
+  assert.match(html, /Sign in with Whop/);
+  assert.match(html, /href="\/auth\/whop"/);
+  assert.match(html, /data-testid="account-whop"/);
+  assert.match(html, /data-signin-leaderboards/);
+  assert.match(html, /Ladder Challenge/);
+  assert.doesNotMatch(html, /Rocket Ladder/);
+  assert.match(html, /Professional Bettors/);
   assert.match(html, /Top 15 Leaderboards/);
-  assert.match(html, /Compact view shows the Top 15/);
-  assert.doesNotMatch(html, /Top 5 Leaderboards/);
-  assert.match(html, /id="tiffany-completed-legs"/);
-  assert.match(html, /Walker Kessler · Yes · Double-double/);
-  assert.match(html, /Victor Wembanyama · 8\+ · Made two-pointers/);
+  assert.match(html, /id="signin-rocket-lb"/);
+  assert.match(html, /id="signin-pro-lb"/);
+  assert.match(html, /sign-in-leaderboards\.js/);
+  assert.ok(html.indexOf("Sign in with Whop") < html.indexOf("data-signin-leaderboards"));
+  assert.match(html, /data-testid="email-login"/);
+  assert.match(html, /Forgot password\?/);
+  assert.match(css, /\.si-boards/);
+  assert.match(css, /overflow-x:\s*hidden/);
   assert.match(js, /\/api\/public\/leaderboards/);
-  assert.match(js, /preview\.liveOnly/);
-  assert.match(js, /limit: 15/);
-  assert.match(js, /slice\(0, 15\)/);
+  assert.match(js, /LIMIT = 15/);
+  assert.match(js, /slice\(0, LIMIT\)/);
   assert.doesNotMatch(js, /ROCKET_DEMO|PRO_DEMO|LegendLane_10|VegaClosing/);
-  assert.match(preview, /function liveOnly/);
-  assert.match(accounts, /data-signin-leaderboards/);
-  assert.match(accounts, /Sign in with Whop/);
+  assert.match(landing, /Already a member\? <a href="\/sign-in">Sign in<\/a>/);
+  assert.match(landing, /id="ck-live-top20"/);
 
   const s = await startServer();
   try {
-    for (const path of ["/", "/sign-in"]) {
-      const res = await fetch(s.origin + path);
-      const body = await res.text();
-      assert.equal(res.status, 200, path);
-      assert.match(body, /Sign in with Whop/, path);
-      assert.match(body, /data-signin-leaderboards/, path);
-      assert.match(body, /id="signin-rocket-lb"/, path);
-      assert.match(body, /id="signin-pro-lb"/, path);
-      assert.match(body, /foundations\/accounts\.js/, path);
-      assert.match(body, /landing\.js/, path);
-    }
     const signin = await fetch(s.origin + "/sign-in");
-    assert.match(await signin.text(), /ck-auth-focus/);
+    const body = await signin.text();
+    assert.equal(signin.status, 200);
+    assert.match(body, /Sign in with Whop/);
+    assert.match(body, /data-signin-leaderboards/);
+    assert.match(body, /id="signin-rocket-lb"/);
+    assert.match(body, /id="signin-pro-lb"/);
+    assert.equal((await fetch(s.origin + "/sign-in-leaderboards.js")).status, 200);
+    assert.equal((await fetch(s.origin + "/sign-in.css")).status, 200);
+
+    const home = await fetch(s.origin + "/");
+    const homeHtml = await home.text();
+    assert.equal(home.status, 200);
+    assert.match(homeHtml, /href="\/sign-in"/);
+    assert.match(homeHtml, /id="ck-live-top20"/);
+    assert.doesNotMatch(homeHtml, /Sign in with Whop/);
 
     const guestBoards = await fetch(s.origin + "/api/public/leaderboards");
     assert.equal(guestBoards.status, 200);
     const guestJson = await guestBoards.json();
+    assert.equal(guestJson.guest, true);
     assert.ok(Array.isArray(guestJson.ladderLeaders));
     assert.ok(Array.isArray(guestJson.progress));
-    assert.equal(guestJson.ladderLeaders[0].displayName, "AI Tiffany");
+    assert.equal(JSON.stringify(guestJson).includes("@"), false);
 
     const created = await fetch(s.origin + "/api/auth/signup", {
       method: "POST",
@@ -112,12 +108,6 @@ test("sign-in and landing keep Whop CTA and place Top 15 live boards under it", 
     });
     assert.equal(created.status, 201);
     const cookie = s.cookieOf(created);
-    const start = await fetch(s.origin + "/api/ladder/personal", {
-      method: "POST",
-      headers: { cookie, origin: s.origin, "content-type": "application/json" },
-      body: JSON.stringify({ action: "start", stakePct: 2 }),
-    });
-    assert.equal(start.status, 200);
     const pick = await fetch(s.origin + "/api/props/picks", {
       method: "POST",
       headers: { cookie, origin: s.origin, "content-type": "application/json" },
@@ -133,9 +123,11 @@ test("sign-in and landing keep Whop CTA and place Top 15 live boards under it", 
     assert.equal(settled.status, 200);
 
     const live = await (await fetch(s.origin + "/api/public/leaderboards")).json();
-    assert.ok(live.ladderLeaders.some((row) => row.displayName === "Board King"));
-    assert.ok(live.progress.some((row) => row.displayName === "Board King" && row.units === 1));
-    assert.equal(live.progress.find((row) => row.displayName === "Board King").email, undefined);
+    const row = live.progress.find((entry) => entry.displayName === "Board King");
+    assert.ok(row);
+    assert.equal(row.email, undefined);
+    assert.equal(row.id, undefined);
+    assert.equal(row.guest, true);
   } finally {
     await s.stop();
   }

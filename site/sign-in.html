@@ -57,9 +57,26 @@
         <p class="si-note">All sign-in options open Whop, where you choose how to sign in.</p>
         <p class="si-join">Not a member yet? <a href="/signup">See the plans and join</a></p>
         <p class="si-foot">Play Coins only, no cash value. <a href="/nba-props-guides-faq">Guides and FAQ</a></p>
+        <div class="si-boards" data-signin-leaderboards>
+          <div class="si-boards-head">
+            <p class="si-boards-kicker">Top 15 Leaderboards</p>
+            <a href="/leaderboard">View Full Leaderboard →</a>
+          </div>
+          <section class="si-board" data-lb-board="rocket" aria-labelledby="signin-rocket-title">
+            <h2 id="signin-rocket-title">Ladder Challenge</h2>
+            <p class="si-board-status" data-signin-lb-status="rocket">Loading Ladder Challenge…</p>
+            <ol id="signin-rocket-lb" class="si-board-list"></ol>
+          </section>
+          <section class="si-board" data-lb-board="pro" aria-labelledby="signin-pro-title">
+            <h2 id="signin-pro-title">Professional Bettors</h2>
+            <p class="si-board-status" data-signin-lb-status="pro">Loading Professional Bettors…</p>
+            <ol id="signin-pro-lb" class="si-board-list"></ol>
+          </section>
+        </div>
       </div>
     </main>
   </div>
+  <script src="/sign-in-leaderboards.js" defer></script>
   <script>
     (function () {
       var q = new URLSearchParams(location.search), box = document.querySelector("[data-si-msg]");
