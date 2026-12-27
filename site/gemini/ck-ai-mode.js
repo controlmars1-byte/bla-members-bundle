@@ -42,7 +42,7 @@
       el.innerHTML = '<div class="ck-ai-mode">' +
         '<button type="button" data-ck-ai-mode-toggle data-testid="ai-mode-toggle" aria-pressed="' + (on ? 'true' : 'false') + '" class="' + (on ? 'is-on' : '') + '"' + (both && !on ? ' disabled' : '') + '>' +
         (on ? 'AI Mode ON' : 'AI Mode OFF') + '</button></div>' +
-        '<p class="ck-ai-mode-note">' + NOTE + '</p>';
+        (el.getAttribute('data-ck-ai-note') === 'off' ? '' : '<p class="ck-ai-mode-note">' + NOTE + '</p>');
     }
     paint();
     loadPref().then(function (view) {
