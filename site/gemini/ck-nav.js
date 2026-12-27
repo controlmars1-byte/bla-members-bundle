@@ -308,7 +308,7 @@
       el.style.setProperty("--ry", "0deg");
     };
     const spawnRipple = (el, ev) => {
-      if (reduced()) return;
+      if (reduced() || el.tagName === "A") return;
       const r = el.getBoundingClientRect();
       const dot = document.createElement("span");
       dot.className = "ck-nav-ripple";

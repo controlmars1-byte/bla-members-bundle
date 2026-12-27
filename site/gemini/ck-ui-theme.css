@@ -288,8 +288,6 @@ html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav)
   gap:clamp(8px,1.2vw,14px);
   padding:6px 12px 9px;
   border-radius:999px;
-  perspective:900px;
-  transform-style:preserve-3d;
   background:linear-gradient(180deg,rgba(14,32,23,.92),rgba(5,13,9,.97));
   border:1.5px solid var(--ck-menu-border);
   box-shadow:0 5px 0 rgba(3,20,11,.94),0 10px 26px rgba(0,0,0,.62),0 0 24px var(--ck-menu-glow),inset 0 1px 0 rgba(165,255,204,.28);
@@ -297,7 +295,6 @@ html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav)
  html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) a[data-gfx^="nav-"] {
   position:relative;
   overflow:hidden;
-  transform-style:preserve-3d;
   box-sizing:content-box!important;
   height:clamp(22px,1.9vw,27px)!important;
   padding:6px 13px!important;
@@ -413,7 +410,7 @@ html[data-ck-ui-theme] .ck-nav-rail-brand img {
 }
 html[data-ck-ui-theme] .ck-nav-rail-links {
  display:flex;flex-direction:column;gap:14px;width:100%;
- perspective:960px;transform-style:preserve-3d;padding-bottom:10px;
+ padding-bottom:10px;
 }
 html[data-ck-ui-theme] .ck-nav-drawer-item {
  position:relative;display:flex;align-items:center;width:100%;min-height:54px;
@@ -421,8 +418,8 @@ html[data-ck-ui-theme] .ck-nav-drawer-item {
  background:var(--ck-menu-surface);
  box-shadow:0 5px 0 var(--ck-menu-depth),0 8px 0 var(--ck-menu-depth-deep),0 12px 24px rgba(0,0,0,.65),0 0 18px var(--ck-menu-glow),inset 0 1px 0 rgba(165,255,204,.34),inset 0 -1px 0 rgba(34,255,122,.22);
  overflow:hidden;box-sizing:border-box;
- transform-style:preserve-3d;will-change:transform;
- transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(0) translateZ(0);
+ will-change:transform;
+ transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(0);
  transition:transform .24s cubic-bezier(.22,1.45,.36,1),box-shadow .2s ease,border-color .2s ease,background .2s ease;
 }
 html[data-ck-ui-theme] .ck-nav-drawer.is-open .ck-nav-drawer-item {
@@ -438,7 +435,7 @@ html[data-ck-ui-theme] .ck-nav-drawer-item:is(:hover,.is-pressed,.is-on)::before
  opacity:1;
 }
 html[data-ck-ui-theme] .ck-nav-drawer-item::after {
- content:"\203A";position:absolute;right:12px;top:50%;transform:translateY(-50%) translateZ(10px);
+ content:"\203A";position:absolute;right:12px;top:50%;transform:translateY(-50%);
  width:26px;height:26px;border-radius:999px;display:grid;place-items:center;
  font-size:18px;font-weight:900;line-height:1;color:var(--ck-menu-neon-bright);
  background:rgba(34,255,122,.14);border:1px solid rgba(34,255,122,.46);
@@ -449,12 +446,12 @@ html[data-ck-ui-theme] .ck-nav-drawer-item::after {
 html[data-ck-ui-theme] .ck-nav-drawer-item:hover {
  border-color:var(--ck-menu-neon);
  box-shadow:0 7px 0 var(--ck-menu-depth),0 10px 0 var(--ck-menu-depth-deep),0 16px 28px rgba(0,0,0,.72),0 0 28px var(--ck-menu-glow-strong),inset 0 1px 0 rgba(200,255,222,.48);
- transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-2px) translateZ(8px);
+ transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-2px);
 }
 html[data-ck-ui-theme] .ck-nav-drawer-item:hover::after {
  background:rgba(34,255,122,.26);color:#fff;
  box-shadow:0 2px 0 var(--ck-menu-depth),0 0 18px rgba(34,255,122,.78);
- transform:translate(3px,-50%) translateZ(14px) scale(1.08);
+ transform:translate(3px,-50%) scale(1.08);
 }
 html[data-ck-ui-theme] .ck-nav-drawer-item.is-on {
  border-color:var(--ck-menu-neon);
@@ -469,7 +466,7 @@ html[data-ck-ui-theme] .ck-nav-drawer-item.is-on::after {
 }
 html[data-ck-ui-theme] .ck-nav-drawer-item:is(.is-pressed,:active) {
  border-color:var(--ck-menu-neon-bright)!important;
- transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(5px) translateZ(-4px) scale(.972)!important;
+ transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(4px) scale(.975)!important;
  box-shadow:0 1px 0 var(--ck-menu-depth),0 2px 0 var(--ck-menu-depth-deep),0 4px 10px rgba(0,0,0,.7),0 0 34px rgba(34,255,122,.88),inset 0 2px 6px rgba(0,0,0,.45)!important;
 }
 html[data-ck-ui-theme] .ck-nav-drawer-item:is(.is-pressed,:active)::after {

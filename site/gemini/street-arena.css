@@ -239,7 +239,6 @@ body{background:#050506}
   color:#e6cfd2;
   padding:10px 12px 12px;
   box-shadow:0 6px 0 #38060d,0 14px 28px rgba(0,0,0,.64),0 0 22px rgba(255,59,77,.26),inset 0 1px 0 rgba(255,175,182,.26);
-  transform-style:preserve-3d;
 }
 .sa-arena .sa-score small{color:#d3b3b7}
 .sa-arena .sa-score .sa-name{
@@ -289,7 +288,6 @@ body{background:#050506}
   background:linear-gradient(155deg,rgba(46,11,18,.94) 0%,rgba(16,4,7,.97) 62%,rgba(8,2,4,.99) 100%);
   border:1.5px solid rgba(255,74,91,.78);
   box-shadow:0 5px 0 #3a060e,0 10px 22px rgba(0,0,0,.7),0 0 20px rgba(255,59,77,.38),inset 0 1px 0 rgba(255,195,200,.34);
-  transform-style:preserve-3d;
   transform:perspective(420px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(0);
   transition:transform .22s cubic-bezier(.22,1.45,.36,1),box-shadow .18s ease,border-color .18s ease;
 }
