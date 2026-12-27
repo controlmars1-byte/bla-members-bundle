@@ -129,8 +129,15 @@
     ball.querySelector(".sa-hop").prepend(layer("sa-flame", "i"));
     // The compass sits in the corner of the window, not on the picture, so it stays put when the court slides.
     const dial = layer("sa-wind");
+    dial.removeAttribute("aria-hidden");
+    dial.setAttribute("role", "button");
+    dial.setAttribute("tabindex", "0");
+    dial.setAttribute("aria-label", "Interactive wind compass: tap to check wind direction");
     dial.innerHTML = '<div class="sa-dial"><s>N</s><s>E</s><s>S</s><s>W</s><i class="sa-needle"></i></div><b></b>';
     shell.append(dial);
+    const gust = layer("sa-gust");
+    gust.innerHTML = "<i></i><i></i><i></i>";
+    shell.append(gust);
     // The score has its own bar above the court, so it never covers a pick, a badge or the coins.
     const bar = layer("sa-score"); bar.removeAttribute("aria-hidden"); shell.before(bar);
     const KEY = "ck.hoop.v1", whole = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0);
@@ -155,6 +162,7 @@
         else if (kind === "brick") { tone(210, 0.22, 0.2, "triangle"); tone(530, 0.12, 0.06, "square"); }
         else if (kind === "fence") { [820, 1230, 1710, 2380].forEach((hz, i) => tone(hz, 0.5 - i * 0.07, 0.05, "square", i * 0.018)); hiss(3200, 0.3, 0.12); }
         else if (kind === "prize") [523, 659, 784, 1047].forEach((hz, i) => tone(hz, 0.3, 0.12, "triangle", i * 0.08));
+        else if (kind === "wind") { tone(880, 0.09, 0.08, "triangle", 0); tone(1320, 0.14, 0.08, "sine", 0.05); hiss(1400, 0.28, 0.14); }
         else if (kind === "make") hiss(1900, 0.32, 0.35);
       } catch { /* no sound on this device */ }
     }
@@ -239,14 +247,56 @@
       const all = [...popup.querySelectorAll("button:not([disabled])")], end = e.shiftKey ? all[0] : all[all.length - 1];
       if (document.activeElement === end) { e.preventDefault(); (e.shiftKey ? all[all.length - 1] : all[0]).focus(); }
     });
+    const DIRS = ["E", "SE", "S", "SW", "W", "NW", "N", "NE"];
+    const compassDir = (deg) => DIRS[Math.round(((Number(deg) || 0) % 360 + 360) % 360 / 45) % 8];
     function next() {
       wind = one?.wind || (one?.step ? fair() : newWind()); if (street()) { wind.speed = Math.max(15, wind.speed); sway(); }
       turn += ((wind.deg - turn) % 360 + 540) % 360 - 180; // the short way round
       dial.querySelector(".sa-needle").style.transform = `rotate(${turn}deg)`;
       dial.querySelector("b").textContent = "Wind " + wind.speed;
       dial.dataset.force = wind.speed > 14 ? "strong" : wind.speed > 8 ? "fresh" : "light";
+      dial.setAttribute("aria-label", `Wind ${wind.speed} blowing ${compassDir(wind.deg)}. Tap to preview wind gust.`);
       square.classList.toggle("is-lit", !!can().glass);
     }
+    function pingCompass() {
+      if (!wind) return;
+      turn += 360;
+      dial.querySelector(".sa-needle").style.transform = `rotate(${turn}deg)`;
+      dial.classList.add("is-ping");
+      clearTimeout(dial._pingT);
+      dial._pingT = setTimeout(() => dial.classList.remove("is-ping"), 650);
+      const deg = Number(wind.deg) || 0;
+      const forceColor = wind.speed > 14 ? "#ff7a5c" : wind.speed > 8 ? "#ffd36b" : "#5dffb0";
+      gust.style.setProperty("--w", forceColor);
+      [...gust.children].forEach((barEl, idx) => {
+        const offset = (idx - 1) * 18;
+        barEl.style.transform = `translate(-50%,-50%) rotate(${deg}deg) translateY(${offset}px)`;
+      });
+      again(gust, "is-on");
+      hear("wind");
+      say(`Wind ${wind.speed} · ${compassDir(deg)}`, "roll");
+    }
+    dial.addEventListener("pointermove", (e) => {
+      if (still) return;
+      const r = dial.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+      dial.style.setProperty("--rx", ((0.5 - py) * 24).toFixed(1) + "deg");
+      dial.style.setProperty("--ry", ((px - 0.5) * 24).toFixed(1) + "deg");
+    }, { passive: true });
+    dial.addEventListener("pointerdown", (e) => { e.stopPropagation(); dial.classList.add("is-pressed"); });
+    for (const ev of ["pointerup", "pointercancel", "pointerleave"]) {
+      dial.addEventListener(ev, () => {
+        dial.classList.remove("is-pressed");
+        dial.style.setProperty("--rx", "0deg");
+        dial.style.setProperty("--ry", "0deg");
+      }, { passive: true });
+    }
+    dial.addEventListener("click", (e) => { e.stopPropagation(); pingCompass(); });
+    dial.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pingCompass(); }
+    });
     bar.addEventListener("click", (e) => {
       const what = e.target.closest("[data-hoop]")?.dataset.hoop;
       if (what === "sound") { mute = !mute; tally(); hear("make"); return; }
@@ -333,7 +383,7 @@
       ball.dispatchEvent(new Event("ck:ball-rest")); // a level won during the shot moves the ball now
     }
     let chance = null; // a missed ball in the air that can still be tipped in
-    shell.addEventListener("pointerdown", (e) => { if (chance && !e.target.closest("button")) { e.preventDefault(); chance(); } }, true);
+    shell.addEventListener("pointerdown", (e) => { if (chance && !e.target.closest("button, .sa-wind")) { e.preventDefault(); chance(); } }, true);
     const trail = [];
     function smoke(x, y, size) {
       trail.unshift([x, y, size]); trail.length = Math.min(trail.length, 14);

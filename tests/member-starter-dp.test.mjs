@@ -92,7 +92,8 @@ for (const width of [390, 1440]) test(`profile page at ${width}px: head shows, o
     await open(); await head.waitFor();
     assert.match(await head.locator('img').getAttribute('src'), /headshot\?id=1001$/); assert.match(await head.getAttribute('style'), /#007A33/);
     assert.match(await head.locator('img').evaluate(e => getComputedStyle(e).filter), /ck-dp-cartoon/);
-    assert.equal(await page.locator('[data-profile-chip] .ck-dp-player').count(), 1);
+    assert.equal(await page.locator('[data-profile-chip] .ck-dp-player').count(), 0);
+    assert.equal(await page.locator('[data-profile-chip] [data-ck-ball3d="profile"]').count(), 1);
     assert.deepEqual(await picker.locator('button:visible, label:visible').allInnerTexts(), ['Upload photo']);
     await picker.locator('input[type=file]').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png });
     await picker.locator('[data-dp-preview] > img').waitFor(); assert.equal(puts.length, 0, 'nothing is saved until Save DP');

@@ -110,6 +110,22 @@ html body .ckmc header p {
   color: #9ff5cd;
   text-shadow: 0 2px 0 rgba(0, 0, 0, .85);
 }
+.ckmc-copiers {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(43, 255, 141, .55);
+  background: linear-gradient(180deg, rgba(16, 185, 129, .24), rgba(6, 58, 38, .45));
+  color: #d8ffec;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 0 #042416, 0 0 12px rgba(43, 255, 141, .28), inset 0 1px 0 rgba(255, 255, 255, .24);
+}
 html body .ckmc h2 {
   margin: 18px 0 9px;
   font: 400 19px/1.1 var(--ck-mu-plain, "CK Matchup Plain"), Inter, sans-serif;
