@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#040B09" />
+  <title>COURT KINGZ</title>
+  <link rel="stylesheet" href="./native-shell.css" />
+</head>
+<body>
+  <main class="ck-shell-stage">
+    <section class="ck-shell-card" aria-labelledby="launch-title">
+      <div class="ck-shell-icon" aria-hidden="true">
+        <span>CK</span>
+      </div>
+      <p class="ck-shell-kicker">EVERY GAME HAS A KING</p>
+      <h1 id="launch-title">COURT KINGZ</h1>
+      <p>Connecting to live NBA prop stats, 3D Straight Shot arena, and the 10-Level Ladder Challenge…</p>
+      <a class="ck-shell-btn" href="https://court-kingz.com/dashboard#/?member=court-kings" id="ck-launch-now">
+        Enter COURT KINGZ
+      </a>
+      <div class="ck-shell-status" id="ck-shell-status" role="status">Syncing live board…</div>
+    </section>
+  </main>
+  <script src="./native-bridge.js"></script>
+  <script>
+    (function () {
+      var target = "https://court-kingz.com";
+      if (navigator.onLine === false) {
+        location.replace("./offline.html");
+        return;
+      }
+      setTimeout(function () {
+        location.replace(target);
+      }, 120);
+    })();
+  </script>
+</body>
+</html>
