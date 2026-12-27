@@ -72,6 +72,8 @@ html body :is(.cks-rail, .cks-filters-portal) [data-act="quick-filter"][data-fil
 [data-filter="blockSignal"] { --gi: url("/art/graffiti/signal-block.webp"); }
 [data-filter="stealSignal"] { --gi: url("/art/graffiti/signal-steal.webp"); }
 [data-filter="kingSignal"] { --gi: url("/art/graffiti/signal-king.webp"); }
+[data-filter="threePmSignal"] { --gi: url("/art/graffiti/signal-3pm.webp"); }
+[data-filter="arSignal"] { --gi: url("/art/graffiti/signal-ar.webp"); }
 
 /* Left page menu. Phones keep readable text, because the painted words would be too small there. */
 html body .mb-side-i:is([data-main-nav="court-kings"], [data-main-nav="challenges"], [data-main-nav="leaderboard"], [data-main-nav="settings"]) {

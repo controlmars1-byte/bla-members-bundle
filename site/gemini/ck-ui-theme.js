@@ -31,8 +31,13 @@
   const normalize = value => allowed.has(value) ? value : 'green-black';
   // Owner-selected final artwork: Full Black intentionally shares the red logo, never a white substitute.
   const logoFor = theme => '/gemini/design-art/ck-logo-' + (theme === 'green-black' ? 'green' : 'red') + '-2k.webp';
+  // The logo always matches the page it is on (owner, 27 Dec 2026). The Challenge Center is red, Settings follows the member's
+  // chosen theme, and every other page is green whatever theme is chosen.
+  const pageTheme = theme => location.pathname.replace(/\/+$/, '') === '/challenge-center' ? 'red-black'
+    : document.documentElement.getAttribute('data-ck-settings-route') != null ? normalize(theme) : 'green-black';
   function syncLogos(theme) {
-    const src=logoFor(normalize(theme));
+    const look=pageTheme(theme), src=logoFor(look);
+    document.documentElement.setAttribute('data-ck-page-look', look);
     const selector = 'header :is(.ck-page-brand,.ck-public-brand,.ck-site-brand,.ck-brand-word) img[src="/brand/ck-logo.png"], header :is(.ck-page-brand,.ck-public-brand,.ck-site-brand,.ck-brand-word) img[data-ck-ui-logo], .mb-top img.ck-logo[src="/brand/ck-logo.png"], .mb-top img.ck-logo[data-ck-ui-logo], .ck-nav-rail-brand img[data-ck-ui-logo]';
     document.querySelectorAll(selector).forEach(img => {
       if(img.tagName!=='IMG')return;

@@ -12,9 +12,10 @@ const esc = val =>
 
 // Market drop-downs a member opened stay open when the results refresh.
 const openMarkets = new Set();
+const shutMarkets = new Set(); // boxes the member closed themselves while a filter was on
 if (typeof document !== 'undefined') document.addEventListener('toggle', e => {
   const d = e.target;
-  if (d?.classList?.contains('cks-sc-market') && d.isConnected) openMarkets[d.open ? 'add' : 'delete'](d.dataset.market);
+  if (d?.classList?.contains('cks-sc-market') && d.isConnected) { if (d.dataset.auto) shutMarkets[d.open ? 'delete' : 'add'](d.dataset.auto); else openMarkets[d.open ? 'add' : 'delete'](d.dataset.market); }
 }, true);
 const SIGNAL_CODES = Object.freeze(['King', 'Queen', 'Rebound', 'Steal', 'Block']);
 const SIGNAL_DISPLAY_NAMES = Object.freeze({
@@ -218,6 +219,113 @@ export function renderPropScorecardHtml({
               `;
   };
 
+  // Tapping Hits, Misses, a signal or any other filter shows those cards straight under the counts, already open (owner, 27 Dec 2026).
+  // With no filter on, the signal cards come first, as before.
+  const filtered = tab === 'hits' || gradeFilter !== 'all' || Boolean(activeSignal);
+  const view = `${tab}|${gradeFilter}|${activeSignal}|`;
+  const signalCards = `
+      <section class="cks-neon-signals" aria-label="Individual signal results" data-testid="ck-scorecard-signals">
+        ${SIGNAL_CODES.map(signal => {
+          const dispName = SIGNAL_DISPLAY_NAMES[signal];
+          const bucket = data.signalsBreakdown?.[signal];
+          const isAvail = Boolean(bucket?.available);
+          const s = bucket?.summary || { total: 0, hits: 0, misses: 0, pending: 0, decided: 0, hitRatePct: null };
+          const isOn = activeSignal === signal;
+          if (!isAvail) {
+            return `
+              <div class="cks-neon-signal is-unavailable" data-signal="${esc(signal)}" data-testid="ck-scorecard-signal-${esc(signal.toLowerCase())}">
+                <div class="cks-neon-signal-row">
+                  <img src="/court-kings/scorecard-art/${signal}-Signal-Scorecard.webp" alt="" width="1728" height="576" loading="lazy">
+                  <span><strong>${esc(dispName)}</strong><small>Wins: — · Losses: — · Hit rate: —</small><small>No saved breakdown</small></span>
+                </div>
+              </div>
+            `;
+          }
+          const rateTxt = s.hitRatePct != null ? `${s.hitRatePct.toFixed(1)}%` : s.pending > 0 ? `${s.pending} pending` : '—';
+          const subLine =
+            signal === 'Queen'
+              ? `Elite Props + ~30% Alt Lines (${s.total} frozen)${isOn ? ' · Active filter' : ' · Tap to view'}`
+              : `Elite Props + ${dispName} (${s.total} frozen)${isOn ? ' · Active filter' : ' · Tap to view'}`;
+          const lineRate = x => (x && x.decided > 0 ? `${x.hits}-${x.misses} (${x.hitRatePct.toFixed(1)}%)` : x && x.pending > 0 ? `${x.pending} pending` : '—');
+          const bothLines =
+            signal === 'Queen'
+              ? `Alt line: ${lineRate(s)} · Regular line: ${lineRate(bucket.regularSummary)}`
+              : `Regular line: ${lineRate(s)} · Alt line: ${bucket.altSummary && bucket.altSummary.total ? lineRate(bucket.altSummary) : 'unavailable'}${bucket.altSummary && bucket.altSummary.total && bucket.altSummary.unavailable ? ` (${bucket.altSummary.unavailable} with no alt)` : ''}`;
+          return `
+            <button
+              type="button"
+              class="cks-neon-signal cks-neon-signal-btn ${isOn ? 'is-active' : ''}"
+              data-act="scorecard-signal"
+              data-signal="${esc(signal)}"
+              data-testid="ck-scorecard-signal-${esc(signal.toLowerCase())}"
+              aria-pressed="${isOn}"
+            >
+              <img src="/court-kings/scorecard-art/${signal}-Signal-Scorecard.webp" alt="" width="1728" height="576" loading="lazy">
+              <span>
+                <strong>${esc(dispName)}</strong>
+                <small>Props: ${s.total} · Wins: ${s.hits} · Losses: ${s.misses} · Hit rate: ${esc(rateTxt)}</small>
+                <small data-testid="ck-scorecard-lines-${esc(signal.toLowerCase())}">${esc(bothLines)}</small>
+                <small>${esc(subLine)}</small>
+              </span>
+            </button>
+          `;
+        }).join('')}
+      </section>
+
+`;
+  const resultRows = `
+      ${Array.isArray(data.missingSnapshotGames) && data.missingSnapshotGames.length ? `
+        <div class="cks-nba-alert" data-testid="ck-missing-snapshot-note" role="status">
+          <span>No pre-tip snapshot was recorded before tip-off for <b>${esc(data.missingSnapshotGames.join(', '))}</b>. Post-tip backfilling is disabled so historical audits stay unmanipulated.</span>
+          <span class="cks-status-pill cks-status-stale">No Backfill</span>
+        </div>
+      ` : ''}
+
+      ${loading ? `
+        <div class="cks-card-box"><p role="status" style="margin:0;">Loading frozen pregame snapshots &amp; official finals…</p></div>
+      ` : error ? `
+        <div class="cks-card-box"><p role="alert" style="margin:0;color:var(--cks-red);">${esc(error)}</p></div>
+      ` : !visibleRows.length ? `
+        <div class="cks-card-box" data-testid="ck-scorecard-empty">
+          <p style="margin:0 0 6px;font-weight:700;">
+            ${
+              activeSignal && summary.total === 0
+                ? `No frozen props matched Elite Props + ${esc(activeSignalLabel)} on this slate.`
+                : tab === 'hits' && summary.total > 0
+                  ? 'No official final Hits recorded yet for this frozen pregame group.'
+                  : summary.total > 0
+                    ? `None of these ${summary.total} props is a ${esc({ miss: 'miss', hit: 'hit', push: 'push', void: 'void', pending: 'pending result' }[gradeFilter] || 'match')}.`
+                  : 'No pre-tip frozen qualifying props for this date.'
+            }
+          </p>
+          <p class="cks-sub" style="margin:0;">
+            ${
+              activeSignal && summary.total === 0
+                ? `Tap "Show All Elite (${overallSummary.total})" above or choose another Signal tab.`
+                : tab === 'hits' && summary.total > 0
+                  ? `Switch to All Results (${summary.total}) to inspect pending games, misses, pushes, and voids with their preserved pregame scores.`
+                  : 'Qualifying Top-Group props are frozen automatically before tip-off as upcoming NBA slates post. Past games without a pre-tip snapshot are never backfilled.'
+            }
+          </p>
+        </div>
+      ` : `
+        <section class="cks-card-box cks-sc-markets" data-testid="ck-scorecard-rows">
+          <p class="cks-sc-markets-head"><strong><span data-gfx-label="overs-by-market">Overs by market</span> · ${activeSignal ? esc(activeSignalLabel) : 'full slate'}</strong></p>
+          <p>Tap a market to see its players.</p>
+          <div class="cks-sc-market-list">
+            ${markets.map(m => ({ ...m, rows: visibleRows.map((row, idx) => ({ row, idx })).filter(x => (x.row.marketLabel || x.row.market || 'Other') === m.label) })).filter(m => m.rows.length).map(m => `<details class="cks-sc-market" data-market="${esc(m.label)}" data-testid="ck-scorecard-market" ${filtered ? `data-auto="${esc(view + m.label)}" ${shutMarkets.has(view + m.label) ? '' : 'open'}` : openMarkets.has(m.label) ? 'open' : ''}>
+              <summary>
+                <span><small>${esc(m.label)}</small>
+                <strong>${m.hits} / ${m.decided} decided · ${m.hitRatePct == null ? '—' : m.hitRatePct.toFixed(1) + '%'}</strong>
+                <small>${tab === 'hits' ? 'Showing hits only' : `${m.misses} missed · ${m.pending} pending`}</small></span>
+                <b class="cks-sc-market-more" aria-hidden="true">${m.rows.length} ▾</b>
+              </summary>
+              <div class="cks-sc-list">${m.rows.map(({ row, idx }) => renderRow(row, idx)).join('')}</div>
+            </details>`).join('')}
+          </div>
+        </section>
+      `}
+`;
   return `
     <section class="cks-scorecard cks-neon-scorecard" data-testid="prop-scorecard-page" aria-labelledby="cks-sc-heading">
       ${renderWeekBoxes(week)}
@@ -309,103 +417,7 @@ export function renderPropScorecardHtml({
       </section>
 
       ${loading || error ? '' : renderLiveRecord(summary)}
-      <section class="cks-neon-signals" aria-label="Individual signal results" data-testid="ck-scorecard-signals">
-        ${SIGNAL_CODES.map(signal => {
-          const dispName = SIGNAL_DISPLAY_NAMES[signal];
-          const bucket = data.signalsBreakdown?.[signal];
-          const isAvail = Boolean(bucket?.available);
-          const s = bucket?.summary || { total: 0, hits: 0, misses: 0, pending: 0, decided: 0, hitRatePct: null };
-          const isOn = activeSignal === signal;
-          if (!isAvail) {
-            return `
-              <div class="cks-neon-signal is-unavailable" data-signal="${esc(signal)}" data-testid="ck-scorecard-signal-${esc(signal.toLowerCase())}">
-                <div class="cks-neon-signal-row">
-                  <img src="/court-kings/scorecard-art/${signal}-Signal-Scorecard.webp" alt="" width="1728" height="576" loading="lazy">
-                  <span><strong>${esc(dispName)}</strong><small>Wins: — · Losses: — · Hit rate: —</small><small>No saved breakdown</small></span>
-                </div>
-              </div>
-            `;
-          }
-          const rateTxt = s.hitRatePct != null ? `${s.hitRatePct.toFixed(1)}%` : s.pending > 0 ? `${s.pending} pending` : '—';
-          const subLine =
-            signal === 'Queen'
-              ? `Elite Props + ~30% Alt Lines (${s.total} frozen)${isOn ? ' · Active filter' : ' · Tap to view'}`
-              : `Elite Props + ${dispName} (${s.total} frozen)${isOn ? ' · Active filter' : ' · Tap to view'}`;
-          const lineRate = x => (x && x.decided > 0 ? `${x.hits}-${x.misses} (${x.hitRatePct.toFixed(1)}%)` : x && x.pending > 0 ? `${x.pending} pending` : '—');
-          const bothLines =
-            signal === 'Queen'
-              ? `Alt line: ${lineRate(s)} · Regular line: ${lineRate(bucket.regularSummary)}`
-              : `Regular line: ${lineRate(s)} · Alt line: ${bucket.altSummary && bucket.altSummary.total ? lineRate(bucket.altSummary) : 'unavailable'}${bucket.altSummary && bucket.altSummary.total && bucket.altSummary.unavailable ? ` (${bucket.altSummary.unavailable} with no alt)` : ''}`;
-          return `
-            <button
-              type="button"
-              class="cks-neon-signal cks-neon-signal-btn ${isOn ? 'is-active' : ''}"
-              data-act="scorecard-signal"
-              data-signal="${esc(signal)}"
-              data-testid="ck-scorecard-signal-${esc(signal.toLowerCase())}"
-              aria-pressed="${isOn}"
-            >
-              <img src="/court-kings/scorecard-art/${signal}-Signal-Scorecard.webp" alt="" width="1728" height="576" loading="lazy">
-              <span>
-                <strong>${esc(dispName)}</strong>
-                <small>Props: ${s.total} · Wins: ${s.hits} · Losses: ${s.misses} · Hit rate: ${esc(rateTxt)}</small>
-                <small data-testid="ck-scorecard-lines-${esc(signal.toLowerCase())}">${esc(bothLines)}</small>
-                <small>${esc(subLine)}</small>
-              </span>
-            </button>
-          `;
-        }).join('')}
-      </section>
-
-      ${Array.isArray(data.missingSnapshotGames) && data.missingSnapshotGames.length ? `
-        <div class="cks-nba-alert" data-testid="ck-missing-snapshot-note" role="status">
-          <span>No pre-tip snapshot was recorded before tip-off for <b>${esc(data.missingSnapshotGames.join(', '))}</b>. Post-tip backfilling is disabled so historical audits stay unmanipulated.</span>
-          <span class="cks-status-pill cks-status-stale">No Backfill</span>
-        </div>
-      ` : ''}
-
-      ${loading ? `
-        <div class="cks-card-box"><p role="status" style="margin:0;">Loading frozen pregame snapshots &amp; official finals…</p></div>
-      ` : error ? `
-        <div class="cks-card-box"><p role="alert" style="margin:0;color:var(--cks-red);">${esc(error)}</p></div>
-      ` : !visibleRows.length ? `
-        <div class="cks-card-box" data-testid="ck-scorecard-empty">
-          <p style="margin:0 0 6px;font-weight:700;">
-            ${
-              activeSignal && summary.total === 0
-                ? `No frozen props matched Elite Props + ${esc(activeSignalLabel)} on this slate.`
-                : tab === 'hits' && summary.total > 0
-                  ? 'No official final Hits recorded yet for this frozen pregame group.'
-                  : 'No pre-tip frozen qualifying props for this date.'
-            }
-          </p>
-          <p class="cks-sub" style="margin:0;">
-            ${
-              activeSignal && summary.total === 0
-                ? `Tap "Show All Elite (${overallSummary.total})" above or choose another Signal tab.`
-                : tab === 'hits' && summary.total > 0
-                  ? `Switch to All Results (${summary.total}) to inspect pending games, misses, pushes, and voids with their preserved pregame scores.`
-                  : 'Qualifying Top-Group props are frozen automatically before tip-off as upcoming NBA slates post. Past games without a pre-tip snapshot are never backfilled.'
-            }
-          </p>
-        </div>
-      ` : `
-        <section class="cks-card-box cks-sc-markets" data-testid="ck-scorecard-rows">
-          <p class="cks-sc-markets-head"><strong><span data-gfx-label="overs-by-market">Overs by market</span> · ${activeSignal ? esc(activeSignalLabel) : 'full slate'}</strong></p>
-          <p>Tap a market to see its players.</p>
-          <div class="cks-sc-market-list">
-            ${markets.map(m => ({ ...m, rows: visibleRows.map((row, idx) => ({ row, idx })).filter(x => (x.row.marketLabel || x.row.market || 'Other') === m.label) })).filter(m => m.rows.length).map(m => `<details class="cks-sc-market" data-market="${esc(m.label)}" data-testid="ck-scorecard-market" ${openMarkets.has(m.label) ? 'open' : ''}>
-              <summary>
-                <span><small>${esc(m.label)}</small>
-                <strong>${m.hits} / ${m.decided} decided · ${m.hitRatePct == null ? '—' : m.hitRatePct.toFixed(1) + '%'}</strong>
-                <small>${tab === 'hits' ? 'Showing hits only' : `${m.misses} missed · ${m.pending} pending`}</small></span>
-                <b class="cks-sc-market-more" aria-hidden="true">${m.rows.length} ▾</b>
-              </summary>
-              <div class="cks-sc-list">${m.rows.map(({ row, idx }) => renderRow(row, idx)).join('')}</div>
-            </details>`).join('')}
-          </div>
-        </section>
-      `}
+      ${filtered ? resultRows + signalCards : signalCards + resultRows}
     </section>
   `;
 }
