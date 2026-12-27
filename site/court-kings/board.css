@@ -6809,7 +6809,7 @@ html body .cks-root .cks-row.is-king-signal > td:last-child { border-right:2px s
   .cks-root article.cks-mcard .cks-mcard-metrics > span:has(.cks-pos) {border-color:#45b78e;}
   .cks-root article.cks-mcard .cks-mcard-metrics > span:has(.cks-neg) {border-color:#d57679;}
   .cks-root article.cks-mcard .cks-mobile-heat {
-    --heat:#28d898; --lip:#b7fce1; --shade:#08794b; gap:7px; padding:2px 3px 17px;
+    --heat:#28d898; --lip:#b7fce1; --shade:#08794b; gap:7px; padding:2px 3px 4px;
   }
   .cks-root article.cks-mcard [data-heat-tone="amber"] {--heat:#ffae3d;--lip:#ffdb9a;--shade:#925012;}
   .cks-root article.cks-mcard [data-heat-tone="red"] {--heat:#ff7379;--lip:#ffc3bf;--shade:#912f40;}
@@ -7279,8 +7279,8 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
 }
 
 
-/* The mobile Score Heat ruler keeps its single halfway reference. */
-.cks-root article.cks-mcard .cks-mobile-heat-bar > .cks-heat-tick[style="--tick:60%"][aria-hidden="true"] {
+/* The Score Heat bar is plain: no 50 or 60 markers (owner, 27 Dec 2026). */
+.cks-root article.cks-mcard .cks-mobile-heat-bar > .cks-heat-tick[aria-hidden="true"] {
   display: none;
 }
 
