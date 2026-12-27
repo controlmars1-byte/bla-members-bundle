@@ -19,7 +19,7 @@ if (typeof document !== 'undefined') document.addEventListener('toggle', e => {
 const SIGNAL_CODES = Object.freeze(['King', 'Queen', 'Rebound', 'Steal', 'Block']);
 const SIGNAL_DISPLAY_NAMES = Object.freeze({
   King: 'King Signal',
-  Queen: 'Queen Alt Lines',
+  Queen: 'Queen Alt',
   Rebound: 'Rebound Signal',
   Steal: 'Steal Signal',
   Block: 'Block Signal',
