@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Alex Caruso",
+    "nba": "1627936",
+    "espn": "2991350",
+    "team": "OKC",
+    "file": "1627936-hoodie.f6e42f57879a98fa.webp",
+    "sha256": "f6e42f57879a98fae1b646cf4554b078204184af4db9290fbbd0914518a60770",
+    "originalSha256": "5691bde3e2d201235575934e0b03f83dd6150cd29f2fe66ef8e9d68a49e59dba"
+  },
+  {
+    "name": "Nic Claxton",
+    "nba": "1629651",
+    "espn": "4278067",
+    "team": "CHI",
+    "file": "1629651-hoodie.1d3c808ef12d79cb.webp",
+    "sha256": "1d3c808ef12d79cbb62f93ac42c2139ae575cd7bd506d2efd597bbc78e47f23a",
+    "originalSha256": "a995931d6da0a947bac276bd6168a6a589a40b6fef4d55683612c2dbdf445217"
+  },
+  {
+    "name": "Bennett Stirtz",
+    "nba": "1642892",
+    "espn": "5241364",
+    "team": "OKC",
+    "file": "1642892-hoodie.42dfe8b6d892ced3.webp",
+    "sha256": "42dfe8b6d892ced39b40b15aaec3c7810df49efc6ac52460e000b6969c97ffad",
+    "originalSha256": "a7c622896021a62f4884443a5484a2922c1c47606c08e04fec365ae6f433dc65"
+  },
+  {
+    "name": "Julian Strawther",
+    "nba": "1631124",
+    "espn": "4432181",
+    "team": "DEN",
+    "file": "1631124-hoodie.ce064413af4585dd.webp",
+    "sha256": "ce064413af4585dd1121f55cdc8d573ac0bd4948557dcec59b1ef5fcbf858c5a",
+    "originalSha256": "7067c303bb945e73823ff64154341ff3b69ee1991cea37ff1655648c3b80b85e"
+  }
+]

@@ -202,6 +202,10 @@ export const HOODIE_ROWS = Object.freeze([
   ['1643415', '5082206', 'MIL', '8653e11f6c16b2b4'], // Brayden Burries
   ['1643509', '5041951', 'CLE', '0bd780005a94d1fd'], // Meleek Thomas
   ['1643530', '5174983', 'OKC', '6dd7017566acbcfe'], // Aday Mara
+  ['1627936', '2991350', 'OKC', 'f6e42f57879a98fa'], // Alex Caruso
+  ['1629651', '4278067', 'CHI', '1d3c808ef12d79cb'], // Nic Claxton
+  ['1642892', '5241364', 'OKC', '42dfe8b6d892ced3'], // Bennett Stirtz
+  ['1631124', '4432181', 'DEN', 'ce064413af4585dd'], // Julian Strawther
 ]);
 const BY_NBA = new Map(HOODIE_ROWS.map(r => [r[0], r]));
 const BY_ESPN = new Map(HOODIE_ROWS.map(r => [r[1], r]));
