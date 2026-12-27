@@ -15,23 +15,126 @@
     if (rows.length) return `<ul class="ckmb-list">${rows.map(rowHtml).join("")}</ul>`;
     return `${art ? `<img class="ckmb-art" src="${art}" alt="" loading="lazy" decoding="async">` : ""}<p class="ckmb-empty">${esc(empty)}</p>`;
   }
-  // One line over the member's own saved Coins balances. Fewer than two points is not a chart.
+  const amt = (n) => { const v = Math.abs(Number(n) || 0); return Number(v).toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }); };
+  const usd = (n) => (Number(n) < 0 ? "\u2212" : "") + "$" + amt(n);
+  const signedUsd = (n) => (Number(n) > 0 ? "+" : Number(n) < 0 ? "\u2212" : "") + "$" + amt(n);
+
+  // Sample down to at most max points while keeping first, last, min and max milestones.
+  function sampleSeries(values, dates, max = 10) {
+    if (values.length <= max) return values.map((v, i) => ({ v, at: dates[i] }));
+    const out = [];
+    for (let i = 0; i < max; i++) {
+      const idx = Math.round((i * (values.length - 1)) / (max - 1));
+      out.push({ v: values[idx], at: dates[idx] });
+    }
+    return out;
+  }
+
+  // 3D Isometric Bankroll Tower + Peak Range Meter for Coins balance history.
   function lineHtml(label, values, dates) {
     if (values.length < 2) return "";
     const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
-    const pts = values.map((v, i) => `${(6 + 288 * i / (values.length - 1)).toFixed(1)},${(78 - 66 * (v - lo) / span).toFixed(1)}`).join(" ");
-    return `<figure class="ckmb-chart"><figcaption>${esc(label)} <b>${num(values[values.length - 1])}</b></figcaption><svg viewBox="0 0 300 86" preserveAspectRatio="none" role="img" aria-label="${esc(`${label}: from ${num(values[0])} to ${num(values[values.length - 1])}, low ${num(lo)}, high ${num(hi)}`)}"><polyline points="${pts}"/></svg><small><span>${esc(day(dates[0]))}</span><span>Low ${num(lo)} · High ${num(hi)}</span><span>${esc(day(dates[dates.length - 1]))}</span></small></figure>`;
+    const first = values[0], last = values[values.length - 1], delta = last - first;
+    const tone = delta > 0 ? "is-pos" : delta < 0 ? "is-neg" : "is-flat";
+    const pctPos = Math.max(4, Math.min(100, Math.round(((last - lo) / span) * 100)));
+    const pts = sampleSeries(values, dates, 10);
+    const bars = pts.map((p, i) => {
+      const h = Math.max(18, Math.round(18 + ((p.v - lo) / span) * 76));
+      const isLast = i === pts.length - 1;
+      const isPeak = p.v === hi && hi > lo;
+      const barTone = isLast ? (delta < 0 ? "is-warn" : "is-live") : isPeak ? "is-peak" : "";
+      return `<div class="ckmb-col ${barTone}" style="--h:${h}%" title="${esc(`${day(p.at) || "Point"}: ${usd(p.v)}`)}"><span class="ckmb-col-val">${isLast || isPeak ? esc(num(p.v)) : ""}</span><i class="ckmb-col-bar" aria-hidden="true"></i></div>`;
+    }).join("");
+    const aria = `${label}: from ${num(first)} to ${num(last)}, low ${num(lo)}, high ${num(hi)}`;
+    return `<figure class="ckmb-chart ckmb-chart-3d ckmb-vault">
+      <figcaption>
+        <span class="ckmb-title">${esc(label)}</span>
+        <span class="ckmb-badges">
+          <b class="ckmb-hero-val">${esc(usd(last))}</b>
+          <em class="ckmb-delta ${tone}">${esc(signedUsd(delta))}</em>
+        </span>
+      </figcaption>
+      <div class="ckmb-stage" role="img" aria-label="${esc(aria)}">
+        <div class="ckmb-gridlines" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="ckmb-cols">${bars}</div>
+      </div>
+      <div class="ckmb-meter" aria-hidden="true">
+        <div class="ckmb-meter-track"><div class="ckmb-meter-fill ${tone}" style="width:${pctPos}%"></div><i class="ckmb-meter-pip" style="left:${pctPos}%"></i></div>
+      </div>
+      <small><span>${esc(day(dates[0]))}</span><span>Low ${esc(num(lo))} · Peak ${esc(num(hi))}</span><span>${esc(day(dates[dates.length - 1]))}</span></small>
+    </figure>`;
   }
+
+  // 3D Betting Form Tape + Per-Bet 3D P&L Waterfall (purpose-built for sports betting tracks).
+  function trackHtml(settled) {
+    if (!settled.length) return "";
+    let net = 0, wins = 0, losses = 0, streak = 0, streakType = "";
+    for (const r of settled) {
+      const p = Number(r.pnl) || 0;
+      net += p;
+      if (p > 0 || r.status === "HIT") {
+        wins++;
+        streak = streakType === "W" ? streak + 1 : 1;
+        streakType = "W";
+      } else if (p < 0 || r.status === "MISS") {
+        losses++;
+        streak = streakType === "L" ? streak + 1 : 1;
+        streakType = "L";
+      }
+    }
+    const recent = settled.slice(-10);
+    const maxAbs = Math.max(1, ...recent.map((r) => Math.abs(Number(r.pnl) || 0)));
+    const decided = wins + losses;
+    const hitPct = decided ? Math.round((wins / decided) * 100) : null;
+    const netTone = net > 0 ? "is-pos" : net < 0 ? "is-neg" : "is-flat";
+
+    const chips = recent.map((r) => {
+      const p = Number(r.pnl) || 0;
+      const code = p > 0 || r.status === "HIT" ? "W" : p < 0 || r.status === "MISS" ? "L" : "V";
+      const cls = code === "W" ? "is-win" : code === "L" ? "is-loss" : "is-void";
+      return `<span class="ckmb-chip ${cls}" title="${esc(`${code} ${signedUsd(p)} · ${day(r.at)}`)}">${code}</span>`;
+    }).join("");
+
+    const pillars = recent.map((r) => {
+      const p = Number(r.pnl) || 0;
+      const cls = p > 0 ? "is-up" : p < 0 ? "is-down" : "is-flat";
+      const h = Math.max(20, Math.round((Math.abs(p) / maxAbs) * 84));
+      return `<div class="ckmb-wf-slot ${cls}" title="${esc(`${signedUsd(p)} · ${day(r.at)}`)}">
+        <div class="ckmb-wf-top">${p >= 0 ? `<span class="ckmb-wf-val">${esc(signedUsd(p))}</span><i class="ckmb-wf-bar" style="--h:${h}%"></i>` : ""}</div>
+        <div class="ckmb-wf-bot">${p < 0 ? `<i class="ckmb-wf-bar" style="--h:${h}%"></i><span class="ckmb-wf-val">${esc(signedUsd(p))}</span>` : ""}</div>
+      </div>`;
+    }).join("");
+
+    const streakLabel = streak >= 2 ? `${streak}${streakType} streak` : hitPct != null ? `${wins}W-${losses}L · ${hitPct}%` : `${settled.length} settled`;
+    const aria = `My bets P&L: net ${signedUsd(net)}, ${wins} wins, ${losses} losses${hitPct != null ? ", " + hitPct + " percent hit rate" : ""}`;
+    return `<figure class="ckmb-chart ckmb-chart-3d ckmb-track">
+      <figcaption>
+        <span class="ckmb-title">My bets P&amp;L</span>
+        <span class="ckmb-badges">
+          <b class="ckmb-hero-val ${netTone}">${esc(signedUsd(net))}</b>
+          <em class="ckmb-delta ${streakType === "L" ? "is-neg" : "is-pos"}">${esc(streakLabel)}</em>
+        </span>
+      </figcaption>
+      <div class="ckmb-form-row" aria-label="Recent bet results">
+        <span class="ckmb-form-lbl">FORM</span>
+        <div class="ckmb-chips">${chips}</div>
+      </div>
+      <div class="ckmb-wf" role="img" aria-label="${esc(aria)}">
+        <i class="ckmb-wf-zero" aria-hidden="true"></i>
+        <div class="ckmb-wf-cols">${pillars}</div>
+      </div>
+      <small><span>${esc(day(settled[0].at))}</span><span>${wins}W · ${losses}L${hitPct != null ? ` (${hitPct}%)` : ""}</span><span>${esc(day(settled[settled.length - 1].at))}</span></small>
+    </figure>`;
+  }
+
   function chartsHtml(coins, bets) {
     const points = (coins && coins.progress && coins.progress.points) || [];
     const settled = bets.done.filter((r) => r.pnl != null && r.unit === "Coins").slice().reverse();
-    let sum = 0;
-    const run = settled.map((r) => (sum += r.pnl));
-    return lineHtml("My Coins balance", points.map((p) => p.balance), points.map((p) => p.at)) + (run.length ? lineHtml("My bets P&L", [0, ...run], [settled[0].at, ...settled.map((r) => r.at)]) : "");
+    return lineHtml("My Coins balance", points.map((p) => p.balance), points.map((p) => p.at)) + trackHtml(settled);
   }
   // New bets from someone this member copies, each shown once on this device.
   const freshCopies = (items, seen) => (items || []).filter((i) => i && i.copied && i.unread && !seen.includes(i.id));
-  const api = { rowHtml, boxHtml, lineHtml, chartsHtml, freshCopies };
+  const api = { rowHtml, boxHtml, lineHtml, trackHtml, chartsHtml, freshCopies };
   if (!root.document) { root.CKMyBets = api; return; }
 
   let bets = null, coins = null, busy = false, last = 0;

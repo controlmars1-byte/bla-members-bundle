@@ -162,7 +162,10 @@
     const scrim=header.querySelector("[data-ck-rail-scrim]"); if(scrim)scrim.hidden=false;
     const railLayer=header.querySelector("[data-ck-rail-layer]");
     if(railLayer && !railLayer.open && typeof railLayer.showModal==="function")railLayer.showModal();
-    if(document.documentElement.hasAttribute("data-ck-ui-theme")) drawer?.querySelector("button,a")?.focus();
+    if(document.documentElement.hasAttribute("data-ck-ui-theme")) {
+      drawer?.querySelector("button,a")?.focus();
+      window.CKNavBall3D?.mountAll?.();
+    }
     if (toggle) toggle.setAttribute("aria-expanded", "true");
     document.documentElement.classList.add("ck-nav-open");
   }
@@ -174,12 +177,37 @@
     const links = [...visibleLinks()];
     if(rail && memberSignedIn) links.push({href:"/settings",label:"Settings",match:(p,h)=>p==="/settings"||p==="/info"||p==="/profile"||(p==="/dashboard"&&/member=settings/.test(h))}); // Profile is a tab inside Settings (owner, 27 Dec 2026).
     const logoColor=document.documentElement.getAttribute("data-ck-ui-theme")==="green-black"?"green":"red";
-    return (rail ? '<button type="button" class="ck-nav-rail-close" data-ck-rail-close aria-label="Close menu">Close ×</button><div class="ck-nav-rail-brand" aria-hidden="true"><img data-ck-ui-logo src="/gemini/design-art/ck-logo-'+logoColor+'-2k.webp" alt="" width="160" height="160"></div>' : '') + links.map((item) => {
+    const itemsHtml = links.map((item) => {
       const settingsActive = document.documentElement.hasAttribute("data-ck-settings-route");
       const on = (settingsActive ? item.href === "/settings" : item.match(path, hash)) ? " is-on" : "";
       const home = item.label === "Home" ? ' data-ck-home-tab=""' : "";
-      return `<a class="ck-nav-drawer-link${on}" href="${item.href.replace(/&/g, "&amp;")}"${home}${on ? ' aria-current="page"' : ""}>${item.label}</a>`;
+      const anchor = `<a class="ck-nav-drawer-link${on}" href="${item.href.replace(/&/g, "&amp;")}"${home}${on ? ' aria-current="page"' : ""}>${item.label}</a>`;
+      return rail ? `<div class="ck-nav-drawer-item${on}">${anchor}</div>` : anchor;
     }).join("");
+    if (!rail) return itemsHtml;
+    return `<div class="ck-nav-rail-top"><div class="ck-nav-rail-orb"><span class="ck-nav-ball3d ck-nav-ball3d-rail" data-ck-ball3d="rail" aria-hidden="true"></span><span class="ck-nav-rail-tag">COURT KINGZ</span></div><button type="button" class="ck-nav-rail-close" data-ck-rail-close aria-label="Close menu">Close ×</button></div><div class="ck-nav-rail-brand" aria-hidden="true"><img data-ck-ui-logo src="/gemini/design-art/ck-logo-${logoColor}-2k.webp" alt="" width="160" height="160"></div><div class="ck-nav-rail-links">${itemsHtml}</div>`;
+  }
+
+  function syncDesktopActive(header) {
+    const nav = header.querySelector("nav:not([data-ck-nav-drawer])");
+    if (!nav) return;
+    const path = pathOf();
+    const hash = location.hash || "";
+    const settingsActive = document.documentElement.hasAttribute("data-ck-settings-route");
+    nav.querySelectorAll("a").forEach((a) => {
+      const href = (a.getAttribute("href") || "").trim();
+      const hit = LINKS.find((item) => {
+        const base = item.href.split("#")[0];
+        const linkBase = href.split("#")[0];
+        if (base === "/dashboard") return (linkBase === "/dashboard" || linkBase === "/props") && (/view=scorecard/.test(item.href) === /view=scorecard/.test(href));
+        return base === linkBase;
+      });
+      if (!hit) return;
+      const on = !settingsActive && hit.match(path, hash);
+      a.classList.toggle("is-on", on);
+      if (on) a.setAttribute("aria-current", "page");
+      else if (a.getAttribute("aria-current") === "page") a.removeAttribute("aria-current");
+    });
   }
 
   function enhance(header) {
@@ -189,6 +217,7 @@
     const nav = bar.querySelector("nav") || header.querySelector("nav:not([data-ck-nav-drawer])");
     ensureLeaderboard(nav, header);
     ensureBot(nav, header);
+    syncDesktopActive(header);
     header.classList.add("ck-main-nav");
     header.dataset.ckNavReady = "1";
 
@@ -201,6 +230,16 @@
       bar.appendChild(actions);
     }
     actions.classList.add("ck-nav-actions");
+
+    const rail = document.documentElement.hasAttribute("data-ck-ui-theme");
+    const brand = bar.querySelector(":scope > a.ck-page-brand, :scope > a.ck-public-brand, :scope > a.ck-site-brand, :scope > a.ck-brand-word");
+    if (rail && brand && !bar.querySelector("[data-ck-ball3d='bar']")) {
+      const ball = document.createElement("span");
+      ball.className = "ck-nav-ball3d ck-nav-ball3d-bar";
+      ball.setAttribute("data-ck-ball3d", "bar");
+      ball.setAttribute("aria-hidden", "true");
+      brand.insertAdjacentElement("afterend", ball);
+    }
 
     if (!header.querySelector("[data-ck-nav-toggle]")) {
       const toggle = document.createElement("button");
@@ -225,7 +264,6 @@
     const toggle = header.querySelector("[data-ck-nav-toggle]");
     const drawer = header.querySelector("[data-ck-nav-drawer]");
     if (!toggle || !drawer) return;
-    const rail=document.documentElement.hasAttribute("data-ck-ui-theme");
     if(rail){
       if(!drawer.id)drawer.id="ck-menu-"+headers().indexOf(header);
       toggle.setAttribute("aria-controls",drawer.id);
@@ -263,11 +301,28 @@
     document.head.appendChild(script);
   }
 
+  function ensureBall3d() {
+    if (!document.documentElement.hasAttribute("data-ck-ui-theme")) return;
+    if (window.CKNavBall3D) {
+      window.CKNavBall3D.mountAll();
+      return;
+    }
+    if (document.querySelector('script[src^="/gemini/ck-nav-ball3d.js"]')) return;
+    const script = document.createElement("script");
+    script.type = "module";
+    script.src = "/gemini/ck-nav-ball3d.js?v=1";
+    document.head.appendChild(script);
+  }
+
   function boot() {
-    headers().forEach(enhance);
+    headers().forEach((h) => {
+      enhance(h);
+      syncDesktopActive(h);
+    });
     syncHubTabs();
     if (sessionReady) syncHomeTabs();
     ensureTiffanyAlerts();
+    ensureBall3d();
   }
 
   document.addEventListener("click", (event) => {
@@ -296,7 +351,7 @@
   });
 
   window.addEventListener("hashchange",()=>{
-    headers().forEach(header=>{closeDrawer(header);const drawer=header.querySelector("[data-ck-nav-drawer]");if(drawer)drawer.innerHTML=drawerHtml();});
+    headers().forEach(header=>{closeDrawer(header);syncDesktopActive(header);const drawer=header.querySelector("[data-ck-nav-drawer]");if(drawer)drawer.innerHTML=drawerHtml();});
   });
   let bootTimer = 0;
   function scheduleBoot() {
