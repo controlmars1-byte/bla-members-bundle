@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="en-AU" class="ck-ground">
   <head>
+<!-- Google tag (Analytics) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TBKPG534"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
@@ -12,37 +19,37 @@
     <meta name="apple-mobile-web-app-title" content="COURT KINGZ" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=crown-ball-1" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
     <script>
       (function () {
         try {
+          // The member site has one look. Only TV Mode still reads a style here, and it keeps its own setting.
+          var tv = /[?&]tv=1(&|$)/.test(location.search + '&' + location.hash.replace(/^[^?]*\?/, '&'));
           var q = new URLSearchParams(location.search).get('style');
-          var s = q || localStorage.getItem('npb.mb.style') || 'g';
+          var s = tv ? q || localStorage.getItem('npb.mb.style') || 'g' : 'g';
           if (!/^[cdfng]$/.test(s)) s = 'g';
           var pq = new URLSearchParams(location.search).get('palette');
-          var pl = pq || localStorage.getItem('npb.mb.palette') || 'violet';
+          var pl = tv ? pq || localStorage.getItem('npb.mb.palette') || 'violet' : 'violet';
           if (!/^(violet|blue|emerald|gold)$/.test(pl)) pl = 'violet';
           document.documentElement.setAttribute('data-mb-palette', pl);
           document.documentElement.setAttribute('data-mb-style', s);
           document.documentElement.setAttribute('data-theme', s === 'd' ? 'light' : 'oled');
           var th = localStorage.getItem('npb.ck.theme');
-          if (th === 'legacy') document.documentElement.setAttribute('data-ck-theme', 'legacy');
+          if (tv && th === 'legacy') document.documentElement.setAttribute('data-ck-theme', 'legacy');
         } catch (e) { document.documentElement.setAttribute('data-mb-style', 'g'); document.documentElement.setAttribute('data-mb-palette', 'violet'); document.documentElement.setAttribute('data-theme', 'oled'); }
       })();
     </script>
     <script>
       (function () {
         var path = (location.pathname.replace(/\/+$/, "") || "/");
-        if (path === "/dashboard" || path === "/index.html" || path === "/props" || path === "/app") {
+        if (path === "/dashboard" || path === "/index.html" || path === "/app") {
           fetch("/api/session", { credentials: "same-origin" }).then(function (res) {
             if (!res.ok) location.replace("/sign-in");
           }).catch(function () { location.replace("/sign-in"); });
         }
-        if (path === "/hub" && /(?:^|[?#&])member=court-kings(?:&|$)/.test(location.hash || "")) {
-          fetch("/api/session", { credentials: "same-origin" }).then(function (res) {
-            if (!res.ok) location.replace("/sign-in");
-          }).catch(function () { location.replace("/sign-in"); });
-        }
+  // /hub#member=court-kings is the public props board (guests see it without the progress bar).
       })();
     </script>
     <script>
@@ -52,7 +59,7 @@
         }
         function goChallenge() {
           var path = (location.pathname.replace(/\/+$/, "") || "/");
-          if (path !== "/dashboard" && path !== "/hub" && path !== "/app") return;
+          if (path !== "/dashboard" && path !== "/hub" && path !== "/app" && path !== "/props") return;
           if (challengeHash(location.hash || "")) location.replace("/challenge-center");
         }
         goChallenge();
@@ -60,7 +67,7 @@
       })();
     </script>
     <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); }); }</script>
-    <script type="module" crossorigin src="/assets/index-e710ec1d32.js?v=aw-green-zone-plus-6-tv-tracker-3-ladder-clean-1-court-tabs-2-neon-props-1-rocket-1-court-kings-2-consolidated-live-1-progress-contrast-1-leaders-1-ladder-day3-card-removed-1-no-live-3pm-1-guest-progress-hidden-1-emerald-g-1-ladder-level-5-1-hit-label-1-hub-tab-hidden-1-tv-remote-1-tv-view2-watch-1"></script>
+    <script type="module" crossorigin src="/assets/index-e710ec1d32.js?v=aw-green-zone-plus-6-tv-tracker-3-ladder-clean-1-court-tabs-2-neon-props-1-rocket-1-court-kings-2-consolidated-live-1-progress-contrast-1-leaders-1-ladder-day3-card-removed-1-no-live-3pm-1-guest-progress-hidden-1-emerald-g-1-ladder-level-5-1-hit-label-1-hub-tab-hidden-1-tv-remote-1-tv-view2-watch-1-rocket-tab-view-1-nba-ladder-only-1-progress-pills-1-progress-crown-1-settings-cleanup-1-ladder-challenge-1-hide-3d-game-1-setup-overlay-1"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-W7tjwyKc.css">
     <link rel="stylesheet" href="/assets/ck-black-gold-7f2c5d230c.css" />
     <link rel="stylesheet" href="/foundations/styles.css">
@@ -70,29 +77,45 @@
     <link rel="stylesheet" href="/foundations/appearance.css">
     <link rel="stylesheet" href="/foundations/member-neon.css">
     <link rel="stylesheet" href="/foundations/experience.css?v=consolidated-1">
-    <link rel="stylesheet" href="/court-kings/board.css?v=player-dp-2x-type-118-nowrap-5-search-filter-compact-1-props-cards-readable-1">
+    <link rel="stylesheet" href="/court-kings/board.css?v=player-dp-2x-type-118-nowrap-5-search-filter-compact-1-props-cards-readable-1-pro-name-layout-2-dp-centre-1-meshy-heads-1-native-portraits-1-qualified-king-art-1-neon-finals-1-queen-alt-lines-1-graffiti-court-1-signal-results-2-two-line-chart-1-setup-overlay-1-welcome-two-steps-1-slip-coin-boxes-1-my-bets-1-signal-cards-2-cancel-1-blue-filters-1-slip-hard-rule-1-mpg-center-1-alt-line-1-visitor-cards-1-settings-tabs-1-3d-slip-track-1-kelly-wide-1">
     <link rel="stylesheet" href="/foundations/accounts.css">
     <link rel="stylesheet" href="/public-shell.css">
     <link rel="stylesheet" href="/theme/ck-ground.css">
     <link rel="stylesheet" href="/gemini/ck-emerald.css">
     <link rel="stylesheet" href="/gemini/profile-setup.css">
     <link rel="stylesheet" href="/gemini/settings-stakes.css">
-    <link rel="stylesheet" href="/theme/ck-emerald-glass.css">
+    <link rel="stylesheet" href="/theme/ck-emerald-glass.css?v=2">
+<link rel="stylesheet" href="/gemini/graffiti-art.css?v=letters-1" />
+<link rel="stylesheet" href="/gemini/matchup-font.css?v=alt-2" />
+    <link rel="stylesheet" href="/court-kings/scorecard-stamps.css?v=12">
+    <link rel="stylesheet" href="/theme/props-background.css">
+    <link rel="stylesheet" href="/gemini/progress-coins.css?v=weekly-2">
+    <link rel="stylesheet" href="/gemini/leaderboard-graffiti.css?v=strike-2">
+    <link rel="stylesheet" href="/gemini/dash-settings.css">
+    <link rel="stylesheet" href="/gemini/ck-ui-theme.css?v=menu-7" />
     <link rel="stylesheet" href="/foundations/header-fit.css">
     <link rel="stylesheet" href="/theme/ck-prism.css">
     <script src="/gemini/ck-live-refresh.js" defer></script>
     <script src="/gemini/dashboard.js" defer></script>
-    <script src="/gemini/profile.js" defer></script>
+    <script src="/gemini/profile.js?v=ball3d-1" defer></script>
     <script src="/gemini/profile-setup.js" defer></script>
     <script src="/gemini/settings-stakes.js" defer></script>
-    <script src="/gemini/ck-tiffany-alerts.js" defer></script>
-    <script src="/gemini/ck-nav.js" defer></script>
-    <script src="/gemini/props-picks.js" defer></script>
+    <script src="/gemini/ck-tiffany-alerts.js?v=3d-bell-1" defer></script>
+    <script src="/gemini/ck-nav.js?v=menu-7" defer></script>
+    <script src="/gemini/props-picks.js?v=2" defer></script>
     <script src="/membership.js" defer></script>
     <script src="/foundations/accounts.js" defer></script>
     <script src="/public-shell.js" defer></script>
+    <script src="/gemini/ck-ui-theme.js"></script>
   </head>
   <body>
     <div id="root"></div>
-  </body>
+  <script src="/gemini/graffiti-art.js?v=menu-3" defer></script>
+  <script src="/gemini/progress-coins.js?v=weekly-3" defer></script>
+  <script src="/gemini/my-bets.js?v=3d-1" defer></script>
+  <script src="/gemini/ck-leaderboard-preview.js?v=strike-2" defer></script>
+  <script src="/gemini/dash-leaders.js" defer></script>
+  <script src="/gemini/dash-settings.js?v=profile-1" defer></script>
+<script type="module" src="/gemini/header-mode.js"></script>
+</body>
 </html>

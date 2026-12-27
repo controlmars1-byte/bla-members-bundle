@@ -1,0 +1,1801 @@
+[
+{
+"name": "Kevin Durant",
+"nba": "201142",
+"espn": "3202",
+"team": "HOU",
+"file": "201142-hoodie.a152140b63d1f3b1.webp",
+"sha256": "a152140b63d1f3b1c81d9fc32aa98418e8217b190736de088d3a8546a85c145b",
+"originalSha256": "5389fefab7c3c5d4b738bbe166be93fc9240e5ca120e1a91d61ec5ffc389896f"
+},
+{
+"name": "Brook Lopez",
+"nba": "201572",
+"espn": "3448",
+"team": "LAC",
+"file": "201572-hoodie.23bb843b7f34024a.webp",
+"sha256": "23bb843b7f34024a38ca79f0f0ad655006b7162cebc6a23bcfae4c425e49950f",
+"originalSha256": "fe31f474c5ae8cd6309c5d7fbd8c9009ddb05316dfd8fe20eaef110ba38665d9"
+},
+{
+"name": "James Harden",
+"nba": "201935",
+"espn": "3992",
+"team": "CLE",
+"file": "201935-hoodie.faa373a1aa0aa32b.webp",
+"sha256": "faa373a1aa0aa32b6676f1a12bfaaeeebc1b74a10f5c824e0e11369accc67d4f",
+"originalSha256": "43f7b905211772433a7d06fceb0c476454d8de6cdbf6c7a0865923fcb7973c38"
+},
+{
+"name": "Jrue Holiday",
+"nba": "201950",
+"espn": "3995",
+"team": "POR",
+"file": "201950-hoodie.b3d8255a17f057fb.webp",
+"sha256": "b3d8255a17f057fb2b1b0b94ebac39813e7b9c8e2c3f8ba2705c26a09ed8dd19",
+"originalSha256": "7400346896447d695dfe0653b7e11c70377a489d682de6922f342a82226b34a7"
+},
+{
+"name": "Paul George",
+"nba": "202331",
+"espn": "4251",
+"team": "BOS",
+"file": "202331-hoodie.8be34ad3d809f4ce.webp",
+"sha256": "8be34ad3d809f4ce394b4052d67fd04532980fdcd71461563bcfe8ab18adb2a4",
+"originalSha256": "76bf357a2ac31e19e4f5bac9e65b696a7afb1e9795e8609ecfe80103379123e6"
+},
+{
+"name": "Kyrie Irving",
+"nba": "202681",
+"espn": "6442",
+"team": "DAL",
+"file": "202681-hoodie.5c228143424bf850.webp",
+"sha256": "5c228143424bf850a944fb92d2acf91a77d28cb14692c4f8b25b760028653581",
+"originalSha256": "cb66ade4f01a1aaa99d12ec586e58dd1ceed3ad9b19bf241fbf3e7ee8f5992f6"
+},
+{
+"name": "Klay Thompson",
+"nba": "202691",
+"espn": "6475",
+"team": "MIA",
+"file": "202691-hoodie.0ba9a1252f918b21.webp",
+"sha256": "0ba9a1252f918b21e2b58193613827161dc50b7d74a72cc2aaa2636efca6cc89",
+"originalSha256": "0daf20de4022bef2e65c2fa85febcad5ab9fe71f68717d0f68efa4a1c7b843c1"
+},
+{
+"name": "Kawhi Leonard",
+"nba": "202695",
+"espn": "6450",
+"team": "TOR",
+"file": "202695-hoodie.c3b0156f2fb1ce64.webp",
+"sha256": "c3b0156f2fb1ce646857afe386e9fe91e0170da7fe73a8ffe587eeffaed6159a",
+"originalSha256": "0105d4c4c95e3c8d5b21a69e71edf16a1ce803882439ca1c68a2f8c8292b102a"
+},
+{
+"name": "Tobias Harris",
+"nba": "202699",
+"espn": "6440",
+"team": "SAS",
+"file": "202699-hoodie.6d42f0f82819d26a.webp",
+"sha256": "6d42f0f82819d26ac127a027369e33b03919e092e03e35f1f504b5476d875ba2",
+"originalSha256": "7c528724fc468ea9c23184fbe3e587d2ef4e0041c50eecf9c70da37b44b76260"
+},
+{
+"name": "Anthony Davis",
+"nba": "203076",
+"espn": "6583",
+"team": "WAS",
+"file": "203076-hoodie.ff3d230cb0dd5376.webp",
+"sha256": "ff3d230cb0dd53765202e32d71d398ef77e731789dbfcdd6d6f1d86025954e78",
+"originalSha256": "cd0e711ddc02ffdf364d88c4e14ba5ec1e7b46d4f2ce4b94c08dc90dc16ad1cf"
+},
+{
+"name": "Damian Lillard",
+"nba": "203081",
+"espn": "6606",
+"team": "POR",
+"file": "203081-hoodie.769cd96a79ad5735.webp",
+"sha256": "769cd96a79ad57359f65d7470a7263580a4ca74305f9db2b6e45a70dcd9bcb7e",
+"originalSha256": "d8fad4ccf58cea7f702bcc0893783168c0866eb8a42f8c05f00070ddb49c0eee"
+},
+{
+"name": "Draymond Green",
+"nba": "203110",
+"espn": "6589",
+"team": "GSW",
+"file": "203110-hoodie.044aa7e72e313b0d.webp",
+"sha256": "044aa7e72e313b0d9f10441434b8678aaf10ef8de9b30ab9f5460314ee55cdd7",
+"originalSha256": "5cb371e94ff92de04e1471dffece39e0123f085ed8496eb15c24629d089b13cd"
+},
+{
+"name": "CJ McCollum",
+"nba": "203468",
+"espn": "2490149",
+"team": "ATL",
+"file": "203468-hoodie.cff15c5a1e03e342.webp",
+"sha256": "cff15c5a1e03e34200157c30d5eb09cf89273522cc38329e7f7bcb6cd3fc17ff",
+"originalSha256": "ff749037df085e7a1676f2413e13facee7d0c345fbbe63e53b80f79c393044a6"
+},
+{
+"name": "Dennis Schröder",
+"nba": "203471",
+"espn": "3032979",
+"team": "CHA",
+"file": "203471-hoodie.0f3cb210086a03da.webp",
+"sha256": "0f3cb210086a03dac9379168918c79c1ea3473a1a6e9171862915c47e77d7aa6",
+"originalSha256": "1f077f80b5fd7c069ad0a352bc1664d694cd7608afd594a64d786994b6783457"
+},
+{
+"name": "Kentavious Caldwell-Pope",
+"nba": "203484",
+"espn": "2581018",
+"team": "PHI",
+"file": "203484-hoodie.5751068551f0681c.webp",
+"sha256": "5751068551f0681c5fbacaecfa360319b97825f2c86e5d26b3dfb8398428f1bf",
+"originalSha256": "27be69ab33ab38b9ab9a9d5085513a90934c52e8d549e81c17eb1bf47cd24727"
+},
+{
+"name": "Rudy Gobert",
+"nba": "203497",
+"espn": "3032976",
+"team": "MIN",
+"file": "203497-hoodie.eda1d7f640134100.webp",
+"sha256": "eda1d7f64013410028aaccdf2e948c6009a1c1ebbca363037cd89bcd9e11649c",
+"originalSha256": "f93b86bd18200667960cb901f1b2f313f03c4c8fe06b011c671a85589eda04a2"
+},
+{
+"name": "Giannis Antetokounmpo",
+"nba": "203507",
+"espn": "3032977",
+"team": "MIA",
+"file": "203507-hoodie.4646008e1c6606c4.webp",
+"sha256": "4646008e1c6606c4169a5394a3c9d8c817b565bfa5ab5811a79d4110ab083ef3",
+"originalSha256": "04bfac94b963143548b77607c27abc79c6974d8270037b3baa8c112410b29a61"
+},
+{
+"name": "Zach LaVine",
+"nba": "203897",
+"espn": "3064440",
+"team": "SAC",
+"file": "203897-hoodie.bff8a1e4e8b3ebc5.webp",
+"sha256": "bff8a1e4e8b3ebc52cd34de2eeb0929e674f0c533954c997e1b1818424830660",
+"originalSha256": "4155f23d2a2d1945d9ff808179d2bc024d4240acea633a8c2e9051fc55a83753"
+},
+{
+"name": "Jerami Grant",
+"nba": "203924",
+"espn": "2991070",
+"team": "MEM",
+"file": "203924-hoodie.5131adbd76b25b98.webp",
+"sha256": "5131adbd76b25b98d7293703753cb7c8e143fcb043f708ec53593e1609462257",
+"originalSha256": "1cb7603937398ba310424376db8bfa1f6500b61de0692550f8038c90e6831f10"
+},
+{
+"name": "Aaron Gordon",
+"nba": "203932",
+"espn": "3064290",
+"team": "LAC",
+"file": "203932-hoodie.1a1e383b476ade60.webp",
+"sha256": "1a1e383b476ade609126bc6a86f1177b8c1248c7b7acd50adb0eb61e0ba78d90",
+"originalSha256": "95adb103837c99b0ecc5e75508b81cf2993da1808873c609e46287f7bee86423"
+},
+{
+"name": "Marcus Smart",
+"nba": "203935",
+"espn": "2990992",
+"team": "HOU",
+"file": "203935-hoodie.0a9552962d87a876.webp",
+"sha256": "0a9552962d87a8761fbaa99b5f1b634711abf53496118d1e240cafa93dad5597",
+"originalSha256": "26e752e17cbaf0bf50589a294d632145f02f26881a9fdcda6e7ba65f9d5ca8fa"
+},
+{
+"name": "Julius Randle",
+"nba": "203944",
+"espn": "3064514",
+"team": "BKN",
+"file": "203944-hoodie.0ed676c7f383984a.webp",
+"sha256": "0ed676c7f383984ad21f6a621b8fa744db68aa077cededfb2fd7792dc02bcdb8",
+"originalSha256": "4ad4d79cf621e1b67e1196f24a22f7b6f6a09d97ca636ac0e80375cd11ac40f5"
+},
+{
+"name": "Andrew Wiggins",
+"nba": "203952",
+"espn": "3059319",
+"team": "MIA",
+"file": "203952-hoodie.98eb23a8b5bf5dd9.webp",
+"sha256": "98eb23a8b5bf5dd9c4c65fe028e258458eb630a9b6866ae297cc0bcbc3ad7f50",
+"originalSha256": "e7d308973ab6aac08c80f9f0ce11f135822d53922b4d524cab786a3b8c0a5e0a"
+},
+{
+"name": "Joel Embiid",
+"nba": "203954",
+"espn": "3059318",
+"team": "PHI",
+"file": "203954-hoodie.8f9e06c3edd40ac3.webp",
+"sha256": "8f9e06c3edd40ac3a66e277b2c745248bd75156104ee4e632b21cd3bba795f14",
+"originalSha256": "21a8669afa6cf446eeb87e53684119b71ed88204080bfa48fdf49896926d5aa3"
+},
+{
+"name": "Nikola Jokić",
+"nba": "203999",
+"espn": "3112335",
+"team": "DEN",
+"originalSha256": "e111179db459106c5fcbd122b24ebb12bab154c0f1af6787dd4df087330f2256",
+"pilot": true
+},
+{
+"name": "Karl-Anthony Towns",
+"nba": "1626157",
+"espn": "3136195",
+"team": "NYK",
+"file": "1626157-hoodie.2b3602590f8c2188.webp",
+"sha256": "2b3602590f8c218804a763e08df7f5c8ea92c4b0b3e664faecad9008e9413f50",
+"originalSha256": "fa594310b67333fdd51d2e889a902d06fcf3c2812193d42f2a2dea1a527dbaf4"
+},
+{
+"name": "Kelly Oubre Jr.",
+"nba": "1626162",
+"espn": "3133603",
+"team": "IND",
+"file": "1626162-hoodie.6c956939232456c0.webp",
+"sha256": "6c956939232456c03574e7d763d983fff004f10aacdfd5a2f1276d7b4ab5a266",
+"originalSha256": "bc4f9879240bc27074f571fdeefac2702cd3bbae2e38b300f3e0b5bebd9460b7"
+},
+{
+"name": "Devin Booker",
+"nba": "1626164",
+"espn": "3136193",
+"team": "PHX",
+"file": "1626164-hoodie.59083fac812391c6.webp",
+"sha256": "59083fac812391c623294f055cdc6e1f6ebdfa1cb40eeb87284e897239c21636",
+"originalSha256": "acf7148e347ce2c234f78fb3d1e06c001417c2e345a1c41514d56dd75c936db4"
+},
+{
+"name": "Myles Turner",
+"nba": "1626167",
+"espn": "3133628",
+"team": "MIL",
+"file": "1626167-hoodie.2c7dce47ebfde2fb.webp",
+"sha256": "2c7dce47ebfde2fb45b3f9e90ea06177a644c8d2d023fbf55ff8f416d589599d",
+"originalSha256": "4a6f21a1ec6c875d66f450df640f25d33e407982303c8e6820986c4b6f9877de"
+},
+{
+"name": "Norman Powell",
+"nba": "1626181",
+"espn": "2595516",
+"team": "CHI",
+"file": "1626181-hoodie.95dbef45702c5e58.webp",
+"sha256": "95dbef45702c5e5802a2405d8f955469730cbd0c0a645352245a4874acee4b55",
+"originalSha256": "1f9163586fd0deebf1ea246ffc83dc0d63545d80509a0fb4d37b92a8d3bcec28"
+},
+{
+"name": "Domantas Sabonis",
+"nba": "1627734",
+"espn": "3155942",
+"team": "SAC",
+"file": "1627734-hoodie.279afa8b9672ec7b.webp",
+"sha256": "279afa8b9672ec7b30c3092d4ef4cb2aa78285d61a68821af7ec552a83ba41b4",
+"originalSha256": "0e224ff214ad25180c0f9dfadb97ff0a9e6e1a1fe3544df0f568511a8207b694"
+},
+{
+"name": "Kris Dunn",
+"nba": "1627739",
+"espn": "2991139",
+"team": "DEN",
+"file": "1627739-hoodie.e1deed9481d248d0.webp",
+"sha256": "e1deed9481d248d0fe057cfc4b894d3717253ebb15ed6fe8c936426c7258e316",
+"originalSha256": "72e00466f4de30e65eb622919be1db647fb6c7fee8f4bddc5b25be09ac262134"
+},
+{
+"name": "Brandon Ingram",
+"nba": "1627742",
+"espn": "3913176",
+"team": "LAC",
+"file": "1627742-hoodie.73111a87567a0dce.webp",
+"sha256": "73111a87567a0dcea714cdac8f6f5b65951be2012d67bdfd86ba781e2aa8922f",
+"originalSha256": "5692e550e9c2f9e37db3a118f8a62b008e3f8c88d4f5ad82075d348028d03513"
+},
+{
+"name": "Dejounte Murray",
+"nba": "1627749",
+"espn": "3907497",
+"team": "PHX",
+"file": "1627749-hoodie.d203e294e3bb4a1a.webp",
+"sha256": "d203e294e3bb4a1a7d8e55e82956cea727e17639026cee935b1e000d9aace80b",
+"originalSha256": "c1c560b9c42f59703f679f958bd684553654446812be74590444a734d7cf3edb"
+},
+{
+"name": "Jamal Murray",
+"nba": "1627750",
+"espn": "3936299",
+"team": "DEN",
+"file": "1627750-hoodie.4363331883baba19.webp",
+"sha256": "4363331883baba19ec4244c82f96738bc62bc25b8039a38a7a32899d3cf86789",
+"originalSha256": "314810acbc5d5f01239fcdcc1bef25c97962d8579a0c55d24bb54bf2461be883"
+},
+{
+"name": "Jakob Poeltl",
+"nba": "1627751",
+"espn": "3134908",
+"team": "TOR",
+"file": "1627751-hoodie.230325e8d7f82593.webp",
+"sha256": "230325e8d7f82593837f49995d370665c4f270e07630a0a9fa42ee2ce2b78461",
+"originalSha256": "4c813ff4bf0f59461c688ab380155a533e5acc28beba7eb8d53b0682dc8b9909"
+},
+{
+"name": "Jaylen Brown",
+"nba": "1627759",
+"espn": "3917376",
+"team": "PHI",
+"file": "1627759-hoodie.88f97ad518371d57.webp",
+"sha256": "88f97ad518371d57c489cafc62b2a06965513c3eaa1fa6a32f7a78999ab53160",
+"originalSha256": "206a65a0abff1c8838864914b2dba2b46f9fcbe25cc0acabffc91fec73c5678b"
+},
+{
+"name": "Pascal Siakam",
+"nba": "1627783",
+"espn": "3149673",
+"team": "IND",
+"file": "1627783-hoodie.83d97918e2f5c07a.webp",
+"sha256": "83d97918e2f5c07a00cf6a5338461ede1657a3c18c8dc5f0e90f42aac9e068ec",
+"originalSha256": "9cf5de9e04f07860fb2759cf5f2c9d1038ffecb2d01a2099c35c7e7d7f99e14d"
+},
+{
+"name": "Ivica Zubac",
+"nba": "1627826",
+"espn": "4017837",
+"team": "IND",
+"file": "1627826-hoodie.4728999108cd123c.webp",
+"sha256": "4728999108cd123c60384fad82524038fd5c88e075a490c4590157cbcf2dee08",
+"originalSha256": "e3b4ef22b16dfbc19630148bb4933aee928906c79d61741fa809d24fcad46fb5"
+},
+{
+"name": "Fred VanVleet",
+"nba": "1627832",
+"espn": "2991230",
+"team": "HOU",
+"file": "1627832-hoodie.207d718eb78d090b.webp",
+"sha256": "207d718eb78d090b436e7fe83e37a0e41d36888c85d9a60485bc58634e7830b3",
+"originalSha256": "2ae1e75a58b30ded8f8f8a7b5bb04a708a4174461758a42d94aabd911e300ee5"
+},
+{
+"name": "Derrick Jones Jr.",
+"nba": "1627884",
+"espn": "3936099",
+"team": "DEN",
+"file": "1627884-hoodie.07082624cbcb79ef.webp",
+"sha256": "07082624cbcb79ef628e52e86a20957ea6ec7f0cf10ca9d5f6dc5a5afab113b2",
+"originalSha256": "ba9bc5655ab41f85209d214644fc95a881a03e390a468b7c9e0136b8195c0a63"
+},
+{
+"name": "De'Aaron Fox",
+"nba": "1628368",
+"espn": "4066259",
+"team": "SAS",
+"file": "1628368-hoodie.b61a1424c4f4e021.webp",
+"sha256": "b61a1424c4f4e021542dfda453eb0ffce5e02a438c246024e0ff3b4aa1dbf48c",
+"originalSha256": "7362bf9646915f3b301dae498ce52761e801f7fc775969c900f559ed6dc95b2e"
+},
+{
+"name": "Jayson Tatum",
+"nba": "1628369",
+"espn": "4065648",
+"team": "BOS",
+"file": "1628369-hoodie.0415406da70748bd.webp",
+"sha256": "0415406da70748bdfe8e95faf2ef4f333427efa035b7daa325d154fafc637fa8",
+"originalSha256": "727bd669a76043425c98d21f1f5b89cd61156775dc8033043f6f98b136fba3f6"
+},
+{
+"name": "Lauri Markkanen",
+"nba": "1628374",
+"espn": "4066336",
+"team": "UTA",
+"file": "1628374-hoodie.4b2402e1744c68ed.webp",
+"sha256": "4b2402e1744c68ed96bca4e8048a01fb825a8d01e92b4ee9f429b67a3c02c270",
+"originalSha256": "24b171f922ddc87f8f6601aab3f9313dccdd73a6a06651932549363e64200e71"
+},
+{
+"name": "Donovan Mitchell",
+"nba": "1628378",
+"espn": "3908809",
+"team": "CLE",
+"file": "1628378-hoodie.bb29040cc4e3c460.webp",
+"sha256": "bb29040cc4e3c460e54c199b9542961bd0b85b9e2e24d736aa6e15a92ba5b82a",
+"originalSha256": "dd0555888e3c275286a5169493765b68a089c16720dea991ccb9a5506594b02d"
+},
+{
+"name": "John Collins",
+"nba": "1628381",
+"espn": "3908845",
+"team": "DET",
+"file": "1628381-hoodie.fa195859c94c019d.webp",
+"sha256": "fa195859c94c019dc1ed52ca85059589e0bdd1e98f143d80e55c723612389a62",
+"originalSha256": "bf1f5971e4edd8328c0aee3b4af780a335771d5aa62a054a72e269a3d4180f85"
+},
+{
+"name": "OG Anunoby",
+"nba": "1628384",
+"espn": "3934719",
+"team": "NYK",
+"file": "1628384-hoodie.dacd49159c14747a.webp",
+"sha256": "dacd49159c14747a86a201d569dfbea5c9b562ba67f32d5c5a3e5cf742cda522",
+"originalSha256": "9428078577378d28b3c15e3f2db99ddf2abb0d9c2b2c92f33e7d8eaedd358743"
+},
+{
+"name": "Jarrett Allen",
+"nba": "1628386",
+"espn": "4066328",
+"team": "CLE",
+"file": "1628386-hoodie.f60c67c8e0cf2d78.webp",
+"sha256": "f60c67c8e0cf2d7890b7dd5690af387fdeedb600a49d78fb5d65ffb6fe06f017",
+"originalSha256": "c76e9026b7717198e5b0c8f6c671d656c6f945dfba5972bc42e4a7227ae0a750"
+},
+{
+"name": "Bam Adebayo",
+"nba": "1628389",
+"espn": "4066261",
+"team": "MIA",
+"file": "1628389-hoodie.80497975c399f100.webp",
+"sha256": "80497975c399f10007d99250b152c518ff2ccb9fbfa397cac16f1df99494b99c",
+"originalSha256": "810881bb11754adfe96ed43bf5fbbcb9fab7412bdc717607f69156ec8d53e826"
+},
+{
+"name": "Isaiah Hartenstein",
+"nba": "1628392",
+"espn": "4222252",
+"team": "OKC",
+"file": "1628392-hoodie.012b07c1b44933f1.webp",
+"sha256": "012b07c1b44933f1a2b09714b15807636f84a82a0835d302d96e74bba12104e3",
+"originalSha256": "4aef9ec3a659835dab3f5e9fd78090fcd91baa6036ee0d3a1699a2cfb57a1120"
+},
+{
+"name": "Kyle Kuzma",
+"nba": "1628398",
+"espn": "3134907",
+"team": "MIL",
+"file": "1628398-hoodie.14f7e13fb10e1082.webp",
+"sha256": "14f7e13fb10e1082d8b1e20bffdd79670f73e7028366c7441967448c8ff1a72c",
+"originalSha256": "c6c7909ebc1a72d890eeba7145cfb0de57eb8b4bc2c423dff177c44e582256b4"
+},
+{
+"name": "Derrick White",
+"nba": "1628401",
+"espn": "3078576",
+"team": "BOS",
+"file": "1628401-hoodie.b7b27ade8096091e.webp",
+"sha256": "b7b27ade8096091e9a405988ea91874495effd4823150fad3bec9b1bb1ee721f",
+"originalSha256": "d5e431d7be7466b2e858277e588d97e983d1afba3bc2121287db7455017d2fc3"
+},
+{
+"name": "Josh Hart",
+"nba": "1628404",
+"espn": "3062679",
+"team": "NYK",
+"file": "1628404-hoodie.cd8d5d50a3d8d0eb.webp",
+"sha256": "cd8d5d50a3d8d0eb4a4fec76699154570f19d7b4ceec5a67ca0dde2695b00ea1",
+"originalSha256": "000e4a2056bd461a18b6c04f8ce0e0b6c279c18db4f486491854142878f60b7b"
+},
+{
+"name": "Dillon Brooks",
+"nba": "1628415",
+"espn": "3155526",
+"team": "PHX",
+"file": "1628415-hoodie.42bdc93e2b68af74.webp",
+"sha256": "42bdc93e2b68af7495432925a9ebc42ecc7f31fa096291d7f64b539f2d361deb",
+"originalSha256": "0f15aba970f2d0ac0667ac94851eca9a4f9b097ccc2ac9d0027e5ae56586af2a"
+},
+{
+"name": "Grayson Allen",
+"nba": "1628960",
+"espn": "3135045",
+"team": "CHA",
+"file": "1628960-hoodie.8ce8a211a830658f.webp",
+"sha256": "8ce8a211a830658f672b04fe56fa12d4711a0f037a6adde7f35de77dd99f5a83",
+"originalSha256": "73bdcf0d46cdbc40aa77fe986ee47e1bd83b2e594c31a56ab46f893ba1bed3cc"
+},
+{
+"name": "Mikal Bridges",
+"nba": "1628969",
+"espn": "3147657",
+"team": "NYK",
+"file": "1628969-hoodie.1db03a87b7231f03.webp",
+"sha256": "1db03a87b7231f032e3075e486bc57b1b04fb286406f5191c469918154c43928",
+"originalSha256": "8453b2e4760f762ca479b1735043306fe236f8af2f7e4fdbe3895fe612fda625"
+},
+{
+"name": "Miles Bridges",
+"nba": "1628970",
+"espn": "4066383",
+"team": "PHX",
+"file": "1628970-hoodie.3499e5dc19aaaa1c.webp",
+"sha256": "3499e5dc19aaaa1c8789c90f5d8152020dfc4f452675b4a5d1062b386179ea48",
+"originalSha256": "301b08c0bf358de013f3565c49a78d6dbacd5a7d3636be4998edf0ddd5e1f614"
+},
+{
+"name": "Jalen Brunson",
+"nba": "1628973",
+"espn": "3934672",
+"team": "NYK",
+"file": "1628973-hoodie.1f8464be7563c089.webp",
+"sha256": "1f8464be7563c089e0cd5a9794696cab9879f8b74fc6c5aab35d7dde85941873",
+"originalSha256": "051fe850682b2dbfd28889e513b359763abfa84dc18903f65dc033f3ed4fd1b7"
+},
+{
+"name": "Wendell Carter Jr.",
+"nba": "1628976",
+"espn": "4277847",
+"team": "ORL",
+"file": "1628976-hoodie.5f72bdf05d253b53.webp",
+"sha256": "5f72bdf05d253b5334e45de1ac0daa715600d6cbd21afc267539297c4c3bc901",
+"originalSha256": "c27f69025549bc4d08b51dc83aeed40a8ea5f9dc61e24afc4f0066aa99eceb9d"
+},
+{
+"name": "Shai Gilgeous-Alexander",
+"nba": "1628983",
+"espn": "4278073",
+"team": "OKC",
+"file": "1628983-hoodie.6ed168b0a3d9abd9.webp",
+"sha256": "6ed168b0a3d9abd916242034ac975864719c189dd01cfe107251d942c73203df",
+"originalSha256": "8838bb141000521413bcf5437d2ed25245f87b9bad5eb862d7c3669ad3f1bf83"
+},
+{
+"name": "Kevin Huerter",
+"nba": "1628989",
+"espn": "4066372",
+"team": "DET",
+"file": "1628989-hoodie.ad035429e24c7e06.webp",
+"sha256": "ad035429e24c7e0672b4106ecb437d48f26f0e02c9a3273c4f4e9da88e2fa471",
+"originalSha256": "b086ca04269d4f1e3ac4963e8f87d6df6db8975643d647478a1657d08a578779"
+},
+{
+"name": "Caleb Martin",
+"nba": "1628997",
+"espn": "3138160",
+"team": "DAL",
+"file": "1628997-hoodie.8660aeaca26560b2.webp",
+"sha256": "8660aeaca26560b21656a2fc478b1ca398ebfc945d07fc6beaee8ce9ab55b280",
+"originalSha256": "4d00737f181c815dcc55798c06e24a775e782fc806b5904f0d479bab4f4ac31b"
+},
+{
+"name": "De'Anthony Melton",
+"nba": "1629001",
+"espn": "4066436",
+"team": "GSW",
+"file": "1629001-hoodie.7c732f1e1a4d6c58.webp",
+"sha256": "7c732f1e1a4d6c58ed4e87b417bb47bcf740e22b8faaacf3dd77d02b9d3900b6",
+"originalSha256": "f76c99c389e4060ef22e46840f490edff0da487ee3b2c54203d2013c65f0ed94"
+},
+{
+"name": "Michael Porter Jr.",
+"nba": "1629008",
+"espn": "4278104",
+"team": "NOP",
+"file": "1629008-hoodie.b1f4033632712fca.webp",
+"sha256": "b1f4033632712fcac562522fb4d6e5e2d7082eaf859351773e675df1aaac7505",
+"originalSha256": "1ba592317f0480581714e61e7c40575c3f79678e65a5b23049f8116a97e1fe89"
+},
+{
+"name": "Landry Shamet",
+"nba": "1629013",
+"espn": "3914044",
+"team": "NYK",
+"file": "1629013-hoodie.6a0371fc8499a8ba.webp",
+"sha256": "6a0371fc8499a8bac77ebc24d44054b47655663f1c44a82ef26dde5abac0b88f",
+"originalSha256": "ce674e8bc1eb9b61f99ec161612acda6d06bafd30dd8440a49094d425c5883bd"
+},
+{
+"name": "Anfernee Simons",
+"nba": "1629014",
+"espn": "4351851",
+"team": "PHI",
+"file": "1629014-hoodie.472b1553fe2e639d.webp",
+"sha256": "472b1553fe2e639d7cd2c93c73bc48a234f648f89c86ab5cfab2b86f81ea7d23",
+"originalSha256": "6557002dcf53f4a510a705548a005c901ac0df05c928abf96bdbc474c22a24dd"
+},
+{
+"name": "P.J. Washington",
+"nba": "1629023",
+"espn": "4278078",
+"team": "DAL",
+"file": "1629023-hoodie.b273347f90acc268.webp",
+"sha256": "b273347f90acc2685b6e47a70ca672175827a1481b5fe16d647ce2e86d7daa68",
+"originalSha256": "a9495347d15f31e2079e033260d482bf4dff2e8f11a6423558e1711565c4902e"
+},
+{
+"name": "Kenrich Williams",
+"nba": "1629026",
+"espn": "3133626",
+"team": "OKC",
+"file": "1629026-hoodie.689e0ad8d9cedcc8.webp",
+"sha256": "689e0ad8d9cedcc8eb63a680123578b19ad635eb92f44029756242a123768aa4",
+"originalSha256": "cb1ce91dd94af007986424ba60089c7c63278b38cf5688b71d70cc811c6e74ae"
+},
+{
+"name": "Trae Young",
+"nba": "1629027",
+"espn": "4277905",
+"team": "WAS",
+"file": "1629027-hoodie.82ae1555a5afb008.webp",
+"sha256": "82ae1555a5afb00866d3d60b1e345b4594769acf57d2e68e53e5ce70a8b3b0b1",
+"originalSha256": "3595a7fd4b721f0994194d45996e59ce8e7037792bfdd122ffa5bd456213a174"
+},
+{
+"name": "Luka Dončić",
+"nba": "1629029",
+"espn": "3945274",
+"team": "LAL",
+"file": "1629029-hoodie.051b45870925abcf.webp",
+"sha256": "051b45870925abcf21a66e6ceb3ce559289349a51877a8399afe74ce3450eed7",
+"originalSha256": "2a39d6f85c74b1d0d86c554f3a70e5457763678815bd98a103f119869fbacf67"
+},
+{
+"name": "Rui Hachimura",
+"nba": "1629060",
+"espn": "4066648",
+"team": "DEN",
+"file": "1629060-hoodie.7432f1712a06b26d.webp",
+"sha256": "7432f1712a06b26dbfb8c4da708e9b376da84072ee7cc8a239f235efc36fce3b",
+"originalSha256": "e4b667f7734d0a5d13a95662e85159512a1d7b2e65e95a53ba4b9205546914ce"
+},
+{
+"name": "Duncan Robinson",
+"nba": "1629130",
+"espn": "3157465",
+"team": "DET",
+"file": "1629130-hoodie.358c14cc2ebdd328.webp",
+"sha256": "358c14cc2ebdd3289ab92dc457fec40d15758927e23a9c5446a60877120976aa",
+"originalSha256": "af9e0848f8109e3b97985b971b8884c5528a1431e5902f241e42fb5f6beadc03"
+},
+{
+"name": "Andrew Nembhard",
+"nba": "1629614",
+"espn": "4395712",
+"team": "IND",
+"file": "1629614-hoodie.76313cef3b59548b.webp",
+"sha256": "76313cef3b59548b0fef07eb8fc24af42c1c017ce62950af9f80636fdc396399",
+"originalSha256": "8bfa7f047171a8fd564ce29114570e0149858c3accc9d9a7f3c3365d7e79646f"
+},
+{
+"name": "Max Strus",
+"nba": "1629622",
+"espn": "4065778",
+"team": "LAC",
+"file": "1629622-hoodie.97542d11ae9e80ad.webp",
+"sha256": "97542d11ae9e80ad5a950c0f63c8ccd29b6d3598fb28a9473c976cce7797cfd4",
+"originalSha256": "1c4e4221bf50b2a3da1d927abec96c8cea831a99a3849523b647890916278a51"
+},
+{
+"name": "Zion Williamson",
+"nba": "1629627",
+"espn": "4395628",
+"team": "NOP",
+"file": "1629627-hoodie.340c8191e24e0397.webp",
+"sha256": "340c8191e24e039735861eee6cd3b44828b031f9f7382309570a96af09b7473d",
+"originalSha256": "7600bccbf168d06c5982ca052ff273c6f167c69aea92206061d1edffc3e75084"
+},
+{
+"name": "RJ Barrett",
+"nba": "1629628",
+"espn": "4395625",
+"team": "TOR",
+"file": "1629628-hoodie.bd603c286ac31784.webp",
+"sha256": "bd603c286ac3178440940b4f26bac4ea010b17ccd18358fd518b1d45607c7ca9",
+"originalSha256": "50f39c2ecef0f82e5c80f2e93e8ea17dddac590e71751506df9138d5a13e4b7f"
+},
+{
+"name": "Ja Morant",
+"nba": "1629630",
+"espn": "4279888",
+"team": "POR",
+"file": "1629630-hoodie.5e5be5957d72e715.webp",
+"sha256": "5e5be5957d72e71593e972635e1188af9474f1abd2f12b36bca7c1c9a1c8e289",
+"originalSha256": "b224d4be49c3afc5108a86fba96ad1f62d07306f142b03e1a75abcda37d7b804"
+},
+{
+"name": "De'Andre Hunter",
+"nba": "1629631",
+"espn": "4065732",
+"team": "SAC",
+"file": "1629631-hoodie.88af8fd55d37f1a6.webp",
+"sha256": "88af8fd55d37f1a63c148634a492c54e5d0ff3b6a8aa2b8dcdaeb6e3cd523c49",
+"originalSha256": "94f3bf9ae5c5929917223d9503dd4d7c26d36aa8bc81b8c969c0a369975592f4"
+},
+{
+"name": "Coby White",
+"nba": "1629632",
+"espn": "4395651",
+"team": "CHA",
+"file": "1629632-hoodie.33cdef5b128b4c26.webp",
+"sha256": "33cdef5b128b4c26a5f26a8c1c679c8baaa5036998c7de1f0445965f84e66351",
+"originalSha256": "74bcf20d099ea60a70e2c349a684e174934c702a9d742cadf8c47d9f43177c0f"
+},
+{
+"name": "Darius Garland",
+"nba": "1629636",
+"espn": "4396907",
+"team": "LAC",
+"file": "1629636-hoodie.a816b27bf292fae0.webp",
+"sha256": "a816b27bf292fae05761ba857199bbfbe7f9da3cb81415c052f0316b5504a653",
+"originalSha256": "e70bdeafe6a67dfc02b0f7e79f9ccd49557dff0cef7a8afc35bb7c158a3d794d"
+},
+{
+"name": "Jaxson Hayes",
+"nba": "1629637",
+"espn": "4397077",
+"team": "UTA",
+"file": "1629637-hoodie.f7ad333df3f19637.webp",
+"sha256": "f7ad333df3f196379517e9b3d8e110a60f8306067f571ef57f5394db54b11d84",
+"originalSha256": "e37225a8cfa6020214fbef55a5b6dfb84b3764f654e26cc41bf8cf8904caeaca"
+},
+{
+"name": "Nickeil Alexander-Walker",
+"nba": "1629638",
+"espn": "4278039",
+"team": "ATL",
+"file": "1629638-hoodie.ae3d431dc202e6e8.webp",
+"sha256": "ae3d431dc202e6e8cf8833086706bbdd373201781986f29acbfc5bc5f8adb77e",
+"originalSha256": "b66018d62a058f381315bd0366cb12a64b31824f62fb28edd7d1a548de242b79"
+},
+{
+"name": "Tyler Herro",
+"nba": "1629639",
+"espn": "4395725",
+"team": "MIL",
+"file": "1629639-hoodie.2ea2b1935f5e5ac4.webp",
+"sha256": "2ea2b1935f5e5ac4c94c8b2dffe7df48a9f1acd972a714b91392a68e8deb13b5",
+"originalSha256": "612bb54941558bdfdac5a8834b4585f3a343af3b0e26a08b4449afc4cce650ef"
+},
+{
+"name": "Keldon Johnson",
+"nba": "1629640",
+"espn": "4395723",
+"team": "SAS",
+"file": "1629640-hoodie.46a43ca0279894dc.webp",
+"sha256": "46a43ca0279894dcf32c0fadb1aac73fab836d4ae3a3a8f61db83a62924ad734",
+"originalSha256": "55867fabe1c99a772fee2f6bb5f2137ca357f27ac08f6b308c31906cee4362bd"
+},
+{
+"name": "Luguentz Dort",
+"nba": "1629652",
+"espn": "4397020",
+"team": "ATL",
+"file": "1629652-hoodie.137c81ec0212e2b4.webp",
+"sha256": "137c81ec0212e2b4bb5631e5a5e2df4a931eec79cff3bf3ea38cacd7efdb2c7d",
+"originalSha256": "275856e024bcf180839e9ff0886ab1019453778b98dbd936b1fc4f415cdf52ad"
+},
+{
+"name": "Daniel Gafford",
+"nba": "1629655",
+"espn": "4278049",
+"team": "DAL",
+"file": "1629655-hoodie.f81752972ba37210.webp",
+"sha256": "f81752972ba3721062ca28d6408e1dd6d673c724be0036af437330cf81a2c30d",
+"originalSha256": "17bbc5d1b48b7b444491385376c3541bb4f95588c5d09371765a733314075739"
+},
+{
+"name": "Quentin Grimes",
+"nba": "1629656",
+"espn": "4397014",
+"team": "LAL",
+"file": "1629656-hoodie.4aed2c42578d0bb5.webp",
+"sha256": "4aed2c42578d0bb5874c2eea7a99d09bc334464ad8b211f1f0a4b2c3c5aa17e3",
+"originalSha256": "8bd13d60f81372ee17c3e01a93405da059586af36f004f8610328ab1a8733dac"
+},
+{
+"name": "Ty Jerome",
+"nba": "1629660",
+"espn": "4065733",
+"team": "MEM",
+"file": "1629660-hoodie.9963904990e81bfe.webp",
+"sha256": "9963904990e81bfe510bb1c386da3e24c7822ffbb4f049bb06644d949f4d8129",
+"originalSha256": "99a5a65b148e7212e5209a64009ab66fa7a41ff86251f0db2e2cf8fafbca1566"
+},
+{
+"name": "Cameron Johnson",
+"nba": "1629661",
+"espn": "3138196",
+"team": "DEN",
+"file": "1629661-hoodie.601674784f9c949e.webp",
+"sha256": "601674784f9c949ea9360a2f3b76a9aa84694b1402e6edf56566a33b3b8fbdfd",
+"originalSha256": "c9e07f5ee6e262f960ef8b654c27d299f5583b6737f8c0ff57f8b18da8bb3457"
+},
+{
+"name": "Neemias Queta",
+"nba": "1629674",
+"espn": "4397424",
+"team": "BOS",
+"file": "1629674-hoodie.fdb76df12700d793.webp",
+"sha256": "fdb76df12700d793a029e440736580d94facd7bf1c03f4d534d7edeacb06bea1",
+"originalSha256": "ddeeecae4318bc4087bbfa2c966c10d6f77c106235a81756a4d59e16f9df0d08"
+},
+{
+"name": "Naz Reid",
+"nba": "1629675",
+"espn": "4396971",
+"team": "CHA",
+"file": "1629675-hoodie.2e2c6fae1252fecb.webp",
+"sha256": "2e2c6fae1252fecbcba0317ee76dfeafaa7690e08cc008bc7058be5f54c08fa9",
+"originalSha256": "c829b6e69cfef269e4d79fd3c82a2cae168594451e772ac5f9b3c691741d105a"
+},
+{
+"name": "Matisse Thybulle",
+"nba": "1629680",
+"espn": "3907498",
+"team": "LAL",
+"file": "1629680-hoodie.b8ba333fdc83b962.webp",
+"sha256": "b8ba333fdc83b96288f5a3eed40b84823ebadbb69e46d7b559e96901904aaa31",
+"originalSha256": "eb84a6b8d9737b192f54b4dd0ece40b1f29e2e62a42eb7a7f07c665923cc8ff6"
+},
+{
+"name": "Dean Wade",
+"nba": "1629731",
+"espn": "3912848",
+"team": "PHI",
+"file": "1629731-hoodie.90a8ca6c9d6c98b0.webp",
+"sha256": "90a8ca6c9d6c98b0c7684b1276475f26868e12f7eb2cb1575e6378104879c2a8",
+"originalSha256": "32873d3a6e5abb33f0a88890bc8c7b5270c056e1d774e9e150daea77242a84b6"
+},
+{
+"name": "Anthony Edwards",
+"nba": "1630162",
+"espn": "4594268",
+"team": "MIN",
+"file": "1630162-hoodie.b4a406e473115000.webp",
+"sha256": "b4a406e4731150007c14230c4ff0fb5a0d9c9a28faf0b2418f3faf30c16235b7",
+"originalSha256": "6c2b4b1b277cd6470bf0cec64fcd8a7500b45812b22cc40e3a1b438bb6dc3a7e"
+},
+{
+"name": "LaMelo Ball",
+"nba": "1630163",
+"espn": "4432816",
+"team": "MIN",
+"file": "1630163-hoodie.0e15178c6ab17a69.webp",
+"sha256": "0e15178c6ab17a690cec4a038f0d80c054663268795b53afcd89c0cee684d059",
+"originalSha256": "535a7f0aa3ce4814c11be3d8d2dbe0a3188237cb5890b66339fbc5aab9607ad6"
+},
+{
+"name": "Deni Avdija",
+"nba": "1630166",
+"espn": "4683021",
+"team": "POR",
+"file": "1630166-hoodie.3d855b5a98379172.webp",
+"sha256": "3d855b5a983791728727f37484a12e0ce88f109ff8bc7d8543a372f5e2b53e51",
+"originalSha256": "9e1d9c76ce7605c7069958ef6ea2c9140acc5920ac1e4a1b06476e8b01efe7b4"
+},
+{
+"name": "Onyeka Okongwu",
+"nba": "1630168",
+"espn": "4431680",
+"team": "ATL",
+"file": "1630168-hoodie.34a28d9df90b00fd.webp",
+"sha256": "34a28d9df90b00fd8e47017fc142347d688bbd7c8ecd80e7789db93519881c29",
+"originalSha256": "b9393fec042cbd9821f8b7b6e9849d1689d09e10bc868ea2385304e31bf0c725"
+},
+{
+"name": "Tyrese Haliburton",
+"nba": "1630169",
+"espn": "4396993",
+"team": "IND",
+"file": "1630169-hoodie.db9f5fe100eb8227.webp",
+"sha256": "db9f5fe100eb822756b7b3e7ca2061c9d51269e0346288599e9d60fbc0c31f7a",
+"originalSha256": "892bf1cb7a2264ece9f7e8f1f230e6561476b114c6c5916563dd58f88ab07176"
+},
+{
+"name": "Devin Vassell",
+"nba": "1630170",
+"espn": "4395630",
+"team": "SAS",
+"file": "1630170-hoodie.09bb8203783391c0.webp",
+"sha256": "09bb8203783391c00937c3fd1943d4e3391cb91705d838aedfbf1df158b434d1",
+"originalSha256": "a7ccb596af0f7a76bd2383a3f82d1db03dd65c0d243dab65575187fb9748cb8e"
+},
+{
+"name": "Isaac Okoro",
+"nba": "1630171",
+"espn": "4432822",
+"team": "CHI",
+"file": "1630171-hoodie.6a91863a2ca8270d.webp",
+"sha256": "6a91863a2ca8270df5440c31b32e0492e7ca6e0464da32105365a5fb1e69d069",
+"originalSha256": "c2795690c548f7ca1f262d291b056d108ab49ecbf8cca576df634085a074ec44"
+},
+{
+"name": "Precious Achiuwa",
+"nba": "1630173",
+"espn": "4431679",
+"team": "SAC",
+"file": "1630173-hoodie.eaf3897673759141.webp",
+"sha256": "eaf3897673759141caa31945715e5aee59e934b43ad0930cbffa80d027e8cba4",
+"originalSha256": "d89e7815492132134633d085c9269f7c02fc5dfc86ff348412337d778eeb9bbf"
+},
+{
+"name": "Aaron Nesmith",
+"nba": "1630174",
+"espn": "4396909",
+"team": "IND",
+"file": "1630174-hoodie.62cc3eb7b7488f35.webp",
+"sha256": "62cc3eb7b7488f35c861ef4636a4636271e72e7409a37792f1b91f203ac78d46",
+"originalSha256": "4f749b4c3b8daf1eb33dcc9c4f0441bdafdf5b0bf8cb42f6ebedd774642d6db8"
+},
+{
+"name": "Tyrese Maxey",
+"nba": "1630178",
+"espn": "4431678",
+"team": "PHI",
+"file": "1630178-hoodie.5ef5e7ed915c7fde.webp",
+"sha256": "5ef5e7ed915c7fde4818371635da6b647210ccad3bb0cd6a4630395c6d5236ed",
+"originalSha256": "3a7ea32609ecce1cb9b0d6183d70e1907e1e279a6f29c8acf423dfdc5f8aec4e"
+},
+{
+"name": "Saddiq Bey",
+"nba": "1630180",
+"espn": "4397136",
+"team": "NOP",
+"file": "1630180-hoodie.531ec9f79dff0b10.webp",
+"sha256": "531ec9f79dff0b10e42f92d1ae0a28f06b1d2235ac8c703bfa415d53ef868aaa",
+"originalSha256": "6da0a94d5a43a0933840ffebea108d2e951a6b7f9c62350e6cfd4f9453f208c1"
+},
+{
+"name": "Jaden McDaniels",
+"nba": "1630183",
+"espn": "4431671",
+"team": "MIN",
+"file": "1630183-hoodie.a95d448f4a8bc3a5.webp",
+"sha256": "a95d448f4a8bc3a546008c4c2efeed911e1598e79deeb3e395f6dd6ba54977d3",
+"originalSha256": "927c1440fc63ac901d2d82f22f5b53f3bf066513a72a7199a5e60ae2822869f3"
+},
+{
+"name": "Jalen Smith",
+"nba": "1630188",
+"espn": "4397189",
+"team": "CHI",
+"file": "1630188-hoodie.2b37fa79711e48d7.webp",
+"sha256": "2b37fa79711e48d7879992f02b6fc55c22100660a569513a0e7c021e6f87d71d",
+"originalSha256": "6bb05cd0cc6795295a76b8e784da5e3f6d9eab2d1ca6d58c62d429e84f39202e"
+},
+{
+"name": "Immanuel Quickley",
+"nba": "1630193",
+"espn": "4395724",
+"team": "TOR",
+"file": "1630193-hoodie.cd2ed0343d667ed0.webp",
+"sha256": "cd2ed0343d667ed04a670238e119f5cb344da9af474c5ecfd01757bcfbcec712",
+"originalSha256": "4f5ac8d5bc28e6eeefebaa688e49d735915ddab5220e38f729b095b5b1875354"
+},
+{
+"name": "Paul Reed",
+"nba": "1630194",
+"espn": "4278562",
+"team": "DET",
+"file": "1630194-hoodie.ac35d366c9b025b3.webp",
+"sha256": "ac35d366c9b025b3682c940c0fffa18509a7d9fd463ca131e428c9b106dad5fd",
+"originalSha256": "2e15ffccda798cdf47723f2cf2c3f4a92db704f0890e439937f6e4d44949e667"
+},
+{
+"name": "Isaiah Joe",
+"nba": "1630198",
+"espn": "4395702",
+"team": "DET",
+"file": "1630198-hoodie.529daac35ff307ce.webp",
+"sha256": "529daac35ff307ce0f3038607132fa6d826a8989f2c749bb57116a33aa34285f",
+"originalSha256": "fc156b26f447a8683153c3f95614fee39bfbdeecd940d2af1e62ddab1f62c8c3"
+},
+{
+"name": "Payton Pritchard",
+"nba": "1630202",
+"espn": "4066354",
+"team": "BOS",
+"file": "1630202-hoodie.a9af7f7535b5bb6b.webp",
+"sha256": "a9af7f7535b5bb6b2e1ebe16c38ab8624339060e9b707e3cdedf663a84299a4d",
+"originalSha256": "acdbe60e8b478e7abcb72285ea72683a7f6c5d8ce4805330a9fb91e87af118b7"
+},
+{
+"name": "Desmond Bane",
+"nba": "1630217",
+"espn": "4066320",
+"team": "ORL",
+"file": "1630217-hoodie.02c1e69ac25dff83.webp",
+"sha256": "02c1e69ac25dff8399a4486579392ff452abb06547192a1e24b5bc4684c3d698",
+"originalSha256": "57a7992ba190a426909f846c2d7227e7135f6ea60b5d2ded4d1352b82345f654"
+},
+{
+"name": "Jalen Green",
+"nba": "1630224",
+"espn": "4437244",
+"team": "NOP",
+"file": "1630224-hoodie.8bd57edb73d4232e.webp",
+"sha256": "8bd57edb73d4232e36624e60f8bbc5895f7cd3ff02e3e163c2ec6d0a5fdcac51",
+"originalSha256": "d56fbef8111d316c75224f5c13d237cd359c51706b419aa9d46c5d0c2411e77a"
+},
+{
+"name": "Jonathan Kuminga",
+"nba": "1630228",
+"espn": "4433247",
+"team": "MIN",
+"file": "1630228-hoodie.2000748d61ba0f9f.webp",
+"sha256": "2000748d61ba0f9f9ae7aacefd11086a8dcb619d647e7fb6cfbcec2145c4f56e",
+"originalSha256": "c6811d0166ba01fe40810522b07bf5519d40541628ca452690fc788fd7957ef5"
+},
+{
+"name": "Naji Marshall",
+"nba": "1630230",
+"espn": "4278594",
+"team": "DAL",
+"file": "1630230-hoodie.1d150988b30e08c2.webp",
+"sha256": "1d150988b30e08c2578d624f972abd94c4c0dd4713393a1a8991f555f1b62476",
+"originalSha256": "1c1f27e364554930823b7bd30d839a099ffc83a8cf652643f2e08cddc1ace7d4"
+},
+{
+"name": "Sam Merrill",
+"nba": "1630241",
+"espn": "4066757",
+"team": "CLE",
+"file": "1630241-hoodie.b4893aad6df2c464.webp",
+"sha256": "b4893aad6df2c4644ccdb893fef2b6d4890c1395d0d0f50753c90e4b33a9d364",
+"originalSha256": "3fb50d29e6384bb3aec0165ea40df12573e780aa2b997db1be960e20aad23f6f"
+},
+{
+"name": "Ayo Dosunmu",
+"nba": "1630245",
+"espn": "4397002",
+"team": "MIN",
+"file": "1630245-hoodie.db2f4b52b66ef735.webp",
+"sha256": "db2f4b52b66ef735bc456d60d24b653af88d1f11716b247720a0160e768f89a0",
+"originalSha256": "e56d7ca3c0b4df7b663e3bb93d222dd1cdca43dad14e122983f36eb558904ea3"
+},
+{
+"name": "Herbert Jones",
+"nba": "1630529",
+"espn": "4277813",
+"team": "NOP",
+"file": "1630529-hoodie.f731b4c7cd53c818.webp",
+"sha256": "f731b4c7cd53c818752a436d345e426dfceec053a2ed0332f32f4ece529689e9",
+"originalSha256": "fe7b1a3461883eee255b093312c533188d6574db71e128e9a50cbd418a24e8c9"
+},
+{
+"name": "Trey Murphy III",
+"nba": "1630530",
+"espn": "4397688",
+"team": "BKN",
+"file": "1630530-hoodie.5ddf526e1ee7f3b2.webp",
+"sha256": "5ddf526e1ee7f3b21132448fd62d1746bf3e51fc69f60cfbf1065f2fa258b393",
+"originalSha256": "d6fc69fae40322f74f60801533a9529743398e92b8460b7f0fdfd3fc0f3e1693"
+},
+{
+"name": "Franz Wagner",
+"nba": "1630532",
+"espn": "4566434",
+"team": "ORL",
+"file": "1630532-hoodie.0edda7d4ce9f238b.webp",
+"sha256": "0edda7d4ce9f238ba2dc58f251aa2f4283ecce50732494469f5a92fc3cdbffb2",
+"originalSha256": "b28ee4742f040dd114bb659288ebc81e668f976344b573f06274350842989475"
+},
+{
+"name": "Ziaire Williams",
+"nba": "1630533",
+"espn": "4433137",
+"team": "LAL",
+"file": "1630533-hoodie.5ed90f281165270e.webp",
+"sha256": "5ed90f281165270e4bcafc081b641aea7391e8f39ccefa7bb9b21d0c901d203e",
+"originalSha256": "28a00405c955ac7a160f0bbffac508bea36c82e0d465d86ba9e05b8bc28b71a1"
+},
+{
+"name": "Terrence Shannon Jr",
+"nba": "1630545",
+"espn": "4432847",
+"team": "MIN",
+"file": "1630545-hoodie.8b98ad55dd3cfae3.webp",
+"sha256": "8b98ad55dd3cfae3de293067807e69a020cde543e3e55d0ee6694132329a0cf6",
+"originalSha256": "34ab2d77124ad8a594d80b031da587ba0d14552ae9a05f3d8f957e24a9bffaaa"
+},
+{
+"name": "Day'Ron Sharpe",
+"nba": "1630549",
+"espn": "4432194",
+"team": "BKN",
+"file": "1630549-hoodie.dea759399c2608c2.webp",
+"sha256": "dea759399c2608c29febe2fe26422bbea52808ca5381aec13db3ed12ab11d449",
+"originalSha256": "0bef5a562463cb7070c47c735c02e2896cb1201d530d6864e4579639035a6859"
+},
+{
+"name": "Jalen Johnson",
+"nba": "1630552",
+"espn": "4701230",
+"team": "ATL",
+"file": "1630552-hoodie.45b6ba247e2d0efd.webp",
+"sha256": "45b6ba247e2d0efd06cfb48ceb8cb5ba430ef27d99cfae691a0ee15cd55b4055",
+"originalSha256": "b280f023a77c00af8b0bae61760a2fe625b094ad258367c7f5fb4ec8bb17edc3"
+},
+{
+"name": "Davion Mitchell",
+"nba": "1630558",
+"espn": "4278053",
+"team": "MIA",
+"file": "1630558-hoodie.5280a839e5c4f3eb.webp",
+"sha256": "5280a839e5c4f3eb61221c4a92b7a6feab5e83ccd8d58fedacc7ec33e7f3ee49",
+"originalSha256": "5b0a49ef7668f0088f5fe127d5db8c53322906fcb45bffd73e7c8e1636efdb20"
+},
+{
+"name": "Scottie Barnes",
+"nba": "1630567",
+"espn": "4433134",
+"team": "TOR",
+"file": "1630567-hoodie.a929c615d4c7d057.webp",
+"sha256": "a929c615d4c7d0571f39ef751bbaf9e273245348b00c5af95b07d637c6a5fc60",
+"originalSha256": "3062b7b4f1352d212b4812729ed50645809284f39b1bcbeab12e247498d3dac1"
+},
+{
+"name": "Julian Champagnie",
+"nba": "1630577",
+"espn": "4592479",
+"team": "SAS",
+"file": "1630577-hoodie.bcafad755881058e.webp",
+"sha256": "bcafad755881058e16638454b5f08d5e788e4c7c296d96c3a29f66f4df692f72",
+"originalSha256": "4818d62f230f0893e1bf65ce0fb18aa7f462479c320217c6cac77d2b0a81ac25"
+},
+{
+"name": "Alperen Sengun",
+"nba": "1630578",
+"espn": "4871144",
+"team": "HOU",
+"file": "1630578-hoodie.26a748a2a17a395c.webp",
+"sha256": "26a748a2a17a395cafa57b4abe9d943794c2fcfc502cab57d044a20dae4db3a9",
+"originalSha256": "2ebb4f302387494166d9c05b3f3577588743496a5ac9aba335827d973034ef3e"
+},
+{
+"name": "Josh Giddey",
+"nba": "1630581",
+"espn": "4871145",
+"team": "CHI",
+"file": "1630581-hoodie.8ee339028f9ee74c.webp",
+"sha256": "8ee339028f9ee74c2be9ac3be8b0e6f741e8c94fcf55d6fc50fb50aa1d295d19",
+"originalSha256": "e019317e6d282686ba74f8a91ce65ec6576d310abac022b155d55b2061bfa7c6"
+},
+{
+"name": "Jalen Suggs",
+"nba": "1630591",
+"espn": "4432165",
+"team": "ORL",
+"file": "1630591-hoodie.07a7ec37cf456b46.webp",
+"sha256": "07a7ec37cf456b461ff573192ce53f98fad4da6b315c760098d8d40a05ffa9bb",
+"originalSha256": "d9c3cc22eebba10dcf1c9988bddb461196c9cbf88ac511ef9240ca061066d18c"
+},
+{
+"name": "Cade Cunningham",
+"nba": "1630595",
+"espn": "4432166",
+"team": "DET",
+"file": "1630595-hoodie.10656c980b62cf22.webp",
+"sha256": "10656c980b62cf227fd9ac0636a0d6d1da878d0ad9b71092d7eff3ae21bb6368",
+"originalSha256": "87fc9e722c245bd1bda57efc3dedb0b7ce2750ed0e6d23e99264e821cba09da0"
+},
+{
+"name": "Evan Mobley",
+"nba": "1630596",
+"espn": "4432158",
+"team": "CLE",
+"file": "1630596-hoodie.72d8bf2e3ef27017.webp",
+"sha256": "72d8bf2e3ef2701742399e4b27b456866c9e306c5877819fe0cbd66c23e2c3b6",
+"originalSha256": "1866fcbf3f9d6921a7cfe97d7c6f9e86ffc6ccdc406075944af325df2f3fcb4a"
+},
+{
+"name": "Aaron Wiggins",
+"nba": "1630598",
+"espn": "4397183",
+"team": "ATL",
+"file": "1630598-hoodie.8c970011a3ee6342.webp",
+"sha256": "8c970011a3ee6342404239dde7791bb477a56cb4321db1737e635a2442744ed9",
+"originalSha256": "ec504b72fda9209ef35e3a67b0ed8c73aff68cdc643af2f57126a106692efd9d"
+},
+{
+"name": "Dyson Daniels",
+"nba": "1630700",
+"espn": "4869342",
+"team": "ATL",
+"file": "1630700-hoodie.b7e50479de4e3806.webp",
+"sha256": "b7e50479de4e38065469d57d76f8ead35fe07d121ea6a500e1fadc1d23681597",
+"originalSha256": "46c7364f97a2294c84b3b8abba4077c1aad4163bd19f678b68d7aeb9047236f2"
+},
+{
+"name": "Scoot Henderson",
+"nba": "1630703",
+"espn": "4683678",
+"team": "POR",
+"file": "1630703-hoodie.6919b933774b3c60.webp",
+"sha256": "6919b933774b3c6082d2331e7b16032e96681a2469d9e78823e0c49e6a22b595",
+"originalSha256": "3531408cd0c1f7fbb22f447f8ba78f88ea4a2ed6fb79d8f2e93a0061579ad0dd"
+},
+{
+"name": "Paolo Banchero",
+"nba": "1631094",
+"espn": "4432573",
+"team": "ORL",
+"file": "1631094-hoodie.20e9e65eb83b51c6.webp",
+"sha256": "20e9e65eb83b51c6a779507a9867641131aa0abef3d3438cb409c5a07f2b0eeb",
+"originalSha256": "6d96415640c1818f3489d0746d5313850d53e6bc428fdb1b77b83a40c5cc57d9"
+},
+{
+"name": "Jabari Smith Jr.",
+"nba": "1631095",
+"espn": "4432639",
+"team": "HOU",
+"file": "1631095-hoodie.c0ea3210908946ce.webp",
+"sha256": "c0ea3210908946ce69f8ce60166018ebda5d248b262777d59d7673f0e2926140",
+"originalSha256": "9d0030044b8136c35247dd84a7c6375ba572214c46f1ba5381530f1b70d534a7"
+},
+{
+"name": "Chet Holmgren",
+"nba": "1631096",
+"espn": "4433255",
+"team": "OKC",
+"file": "1631096-hoodie.84f861f650e0dc02.webp",
+"sha256": "84f861f650e0dc020c878ae79be7204e834e0de483e52b3180359fb6298d76c1",
+"originalSha256": "1a2c9f6ae2b1698b3d97900d3e5a91684a42846ac43a02af5c16d5a19ec5f6b2"
+},
+{
+"name": "Keegan Murray",
+"nba": "1631099",
+"espn": "4594327",
+"team": "SAC",
+"file": "1631099-hoodie.a80e24ed8cf9e1ca.webp",
+"sha256": "a80e24ed8cf9e1ca8170b232cc742ded73ac8f0d3da9312e69ea66d33ada1362",
+"originalSha256": "7ffe7581e5d31f02a98734e293ec2b70cf7f9184acc9935bac9d6a44b663ec64"
+},
+{
+"name": "Tari Eason",
+"nba": "1631106",
+"espn": "4433192",
+"team": "HOU",
+"file": "1631106-hoodie.0e2837628e82e07a.webp",
+"sha256": "0e2837628e82e07a8c9a0a727d06e2ba029e37e521484eaab73559f005d3f3fa",
+"originalSha256": "83bf29fb16058ab0c76dd6609f5112c8ba7992df311575943531115815df34e5"
+},
+{
+"name": "Jalen Williams",
+"nba": "1631114",
+"espn": "4593803",
+"team": "OKC",
+"file": "1631114-hoodie.1ccf526e153daaec.webp",
+"sha256": "1ccf526e153daaec1ad88a1cb990a124084ad94f5a18d2ccd5ffcc6d62f41a0a",
+"originalSha256": "84a6ed19fbf052138cdd568cf5f16e0b930099a8be198c63fdef928f2b502d8c"
+},
+{
+"name": "Walker Kessler",
+"nba": "1631117",
+"espn": "4433136",
+"team": "LAL",
+"file": "1631117-hoodie.823bd9f5318b5df6.webp",
+"sha256": "823bd9f5318b5df63daf65f55362e197c824d547336af2cab2d83b6f05c13c50",
+"originalSha256": "9517a094e2c2d45e2eb6ee3b89c22d2ad5c3c153c6f06f94bcbb4417215d35d6"
+},
+{
+"name": "Christian Braun",
+"nba": "1631128",
+"espn": "4431767",
+"team": "DEN",
+"file": "1631128-hoodie.49b8d9d600d7eba9.webp",
+"sha256": "49b8d9d600d7eba910f867fd0cc9c253077582028b80a79baa6e4bc7c6665f8d",
+"originalSha256": "e64b2b15e6196f1eea926ccb73ee68a907f852b7383a851d09ca29b4ada65f30"
+},
+{
+"name": "Ryan Rollins",
+"nba": "1631157",
+"espn": "4591725",
+"team": "MIL",
+"file": "1631157-hoodie.1a226fe4ad9d7201.webp",
+"sha256": "1a226fe4ad9d7201917321adef6bb7f523f0d54cafea2a96f7604ab97b11b24e",
+"originalSha256": "0a56d746f69584ab7754d04f915c78979cdc72010d93035860e2a3fc80c4502d"
+},
+{
+"name": "Jaime Jaquez Jr.",
+"nba": "1631170",
+"espn": "4432848",
+"team": "MIL",
+"file": "1631170-hoodie.786e3d597a2b67cb.webp",
+"sha256": "786e3d597a2b67cba90a34f3063b37d0ae884724cbf0454b6a5f9c58b1a62c1f",
+"originalSha256": "7ad6b43a7ad42b545380894b8900a43142e7ead5f68dfe0003fdd0c0d875e14d"
+},
+{
+"name": "Peyton Watson",
+"nba": "1631212",
+"espn": "4576087",
+"team": "CLE",
+"file": "1631212-hoodie.9695971e2502bd69.webp",
+"sha256": "9695971e2502bd696ba0f3b6728c4386283e7dd91e60c4509def2b2a488c0fa3",
+"originalSha256": "fb188e05ef84d8b8a3e2d8939e09b13b93821754843f19742d1a1ba7503baa88"
+},
+{
+"name": "Moussa Diabaté",
+"nba": "1631217",
+"espn": "4433249",
+"team": "CHA",
+"file": "1631217-hoodie.63cf4cee626b2935.webp",
+"sha256": "63cf4cee626b29354007179214d8f238b17faa513fdd282a42b13eb72d796086",
+"originalSha256": "f6a5b8b0215f5f32e386020063c6dcd628aee1e05f6fcc8836589576364d097e"
+},
+{
+"name": "Collin Gillespie",
+"nba": "1631221",
+"espn": "4278585",
+"team": "PHX",
+"file": "1631221-hoodie.131c349cbb379717.webp",
+"sha256": "131c349cbb3797171e3aa2bb33874483db05b8cd265c1ec0195b1d9e32e649bf",
+"originalSha256": "da2a651c816d7d5f60318812fa3afd182b092f0908de0cd4c214447b5edb5cee"
+},
+{
+"name": "Jake LaRavia",
+"nba": "1631222",
+"espn": "4592691",
+"team": "LAL",
+"file": "1631222-hoodie.179b25019ae04820.webp",
+"sha256": "179b25019ae048206b014357babd5b80046078f0ce74fd29f4356568422c82f6",
+"originalSha256": "a105eac634be3cb4b64235953487912e5aa31e42a7ff428177720e2d9fb5f2c1"
+},
+{
+"name": "Sidy Cissoko",
+"nba": "1631321",
+"espn": "5081727",
+"team": "POR",
+"file": "1631321-hoodie.13d51fc0494a087b.webp",
+"sha256": "13d51fc0494a087b3768862b976919ad173c191420248a976020f6ee225128df",
+"originalSha256": "fbafbc6ead68e6ad28e264f5e13d8e2b76b8828ec3a91ffa9841a42cd3e1f1ff"
+},
+{
+"name": "Victor Wembanyama",
+"nba": "1641705",
+"espn": "5104157",
+"team": "SAS",
+"file": "1641705-hoodie.c254b71e7d7f5494.webp",
+"sha256": "c254b71e7d7f549479919c385c766525bd1cacf6b20140b3ab37ef63da45d7d7",
+"originalSha256": "860710e68673761883ca401da3b8b0af398c89927023e0b1e6b29c55a1c1e656"
+},
+{
+"name": "Brandon Miller",
+"nba": "1641706",
+"espn": "4433287",
+"team": "CHA",
+"file": "1641706-hoodie.0e08bbae94d67a1e.webp",
+"sha256": "0e08bbae94d67a1e500d20befcea6bcba3b9a8995214a57e98f93a7a6b05a1b0",
+"originalSha256": "9c2cb430c46f7a7471b338645da9c201b2e661b18ac8aac20515327901f13a36"
+},
+{
+"name": "Amen Thompson",
+"nba": "1641708",
+"espn": "4684740",
+"team": "HOU",
+"file": "1641708-hoodie.e305e2405a8fb7c2.webp",
+"sha256": "e305e2405a8fb7c2603565b07b0e58b8823cdc3e44b89e25d070560208f4cfeb",
+"originalSha256": "cdd8668ad43af9f9666a8facdf1b19cf3a2f36d63c15ceae318352991df8e6fb"
+},
+{
+"name": "Ausar Thompson",
+"nba": "1641709",
+"espn": "4684742",
+"team": "DET",
+"file": "1641709-hoodie.54de9143a51f8d85.webp",
+"sha256": "54de9143a51f8d85d5f73b91f884dd4966be84373b3c7335c653628d4e888f96",
+"originalSha256": "678e21c259863a5dd9be54d8289cc63971ff8c468966ecf6d04b560363184f05"
+},
+{
+"name": "Anthony Black",
+"nba": "1641710",
+"espn": "4712849",
+"team": "ORL",
+"file": "1641710-hoodie.fd1a60d27af538d8.webp",
+"sha256": "fd1a60d27af538d8e2bb48b624172df24b3bd03687a1ada5253055af0bc41049",
+"originalSha256": "b412fe62358be4a13beceb5873e69a7e978f34dd8447ce1b43556b31502fe2c1"
+},
+{
+"name": "Keyonte George",
+"nba": "1641718",
+"espn": "4433627",
+"team": "UTA",
+"file": "1641718-hoodie.42a12b151c77cb0f.webp",
+"sha256": "42a12b151c77cb0f48871ab60ef5cd36daaf0fba4b9b73d3947447f61e74e45a",
+"originalSha256": "b3ec6ae6d979fccc3cb3a33ce3db7e2327b64ff9f5ff9c90da05828477c0085f"
+},
+{
+"name": "Noah Clowney",
+"nba": "1641730",
+"espn": "4712896",
+"team": "BKN",
+"file": "1641730-hoodie.1e9374daa128a78a.webp",
+"sha256": "1e9374daa128a78ae93bb76ba2d25170acd12e7e4a221579d24b3c37bfb118b1",
+"originalSha256": "23f4b3ade65840692b441504b5b6f6af4273a5307921dc35a372458a13b8d1eb"
+},
+{
+"name": "Bilal Coulibaly",
+"nba": "1641731",
+"espn": "5104155",
+"team": "WAS",
+"file": "1641731-hoodie.8408ca78c097c1b7.webp",
+"sha256": "8408ca78c097c1b79c47d895081b42cc61f8065dbb0566ad9873537f95571562",
+"originalSha256": "5fe5db53a677ebc8d1c6088398573bcd6a3013d258b6ab0a1d1961c06244733b"
+},
+{
+"name": "Toumani Camara",
+"nba": "1641739",
+"espn": "4431736",
+"team": "POR",
+"file": "1641739-hoodie.d50a14a7b4e2bb33.webp",
+"sha256": "d50a14a7b4e2bb33d3b96843daf9b4be4d9632dce961580321532cb7e3b387c9",
+"originalSha256": "d915f4dfc5da5675ec54f7d776913d8857b66f987de023cf2590ae603b5935ea"
+},
+{
+"name": "Brandin Podziemski",
+"nba": "1641764",
+"espn": "4709138",
+"team": "GSW",
+"file": "1641764-hoodie.f42bcc5286f91d12.webp",
+"sha256": "f42bcc5286f91d126b9085cc7437f88fb8e4837be1ba8fb11285109b60d7ea2e",
+"originalSha256": "2ca9c3138c22fa3f9db6d4b3e5316907780efee9412ddf56c843d2a030eda3de"
+},
+{
+"name": "Tristan da Silva",
+"nba": "1641783",
+"espn": "4702382",
+"team": "ORL",
+"file": "1641783-hoodie.bcf2d2fe424e3ef7.webp",
+"sha256": "bcf2d2fe424e3ef7f459ea5b7fdf3e1b05fec36e656b5f0aaf85c5fdf9acf1fd",
+"originalSha256": "5187360ca18c3e1b75f56ea151c0e700f78e66432d5a8e94d9c2c63e39ac2b25"
+},
+{
+"name": "Pelle Larsson",
+"nba": "1641796",
+"espn": "4601025",
+"team": "MIA",
+"file": "1641796-hoodie.27356d1beec2eaf8.webp",
+"sha256": "27356d1beec2eaf8bd7d5be5b3c2d322f08ce64b449708442a0c2a93ac7e7fe9",
+"originalSha256": "6bf51324abfd9fa100111f1b1483dd519331a61f6fde52cf732b9ca9225eb43b"
+},
+{
+"name": "Matas Buzelis",
+"nba": "1641824",
+"espn": "4711294",
+"team": "CHI",
+"file": "1641824-hoodie.93bf4453bf73afdd.webp",
+"sha256": "93bf4453bf73afdda685597ed95df7dfb0ac5b7442bd8841d4136e4be4f4b93c",
+"originalSha256": "c90f675af4ed835a79356637dc4c832aa477c6af14d786fa72fd412025a1084b"
+},
+{
+"name": "Zaccharie Risacher",
+"nba": "1642258",
+"espn": "5211175",
+"team": "DAL",
+"file": "1642258-hoodie.80d96256404b092f.webp",
+"sha256": "80d96256404b092f2856985cb90d0ef980b61ec6c89acb77312ce67af77004b0",
+"originalSha256": "2090e34b588644039db89629d2c0e909fd4d27ff6850ee2457a37251598843b8"
+},
+{
+"name": "Alex Sarr",
+"nba": "1642259",
+"espn": "5160992",
+"team": "WAS",
+"file": "1642259-hoodie.06209a1775e32366.webp",
+"sha256": "06209a1775e32366407765901a0d773a72f2dad9a2479507081d52539df2158f",
+"originalSha256": "39fa57651c12f99e5d04f0a689c48bd19dc199ff5b53a53baef932fe5922c18a"
+},
+{
+"name": "Stephon Castle",
+"nba": "1642264",
+"espn": "4845367",
+"team": "SAS",
+"file": "1642264-hoodie.c7e349575d0e85a1.webp",
+"sha256": "c7e349575d0e85a13f5a364a6e3d5bbda93d33c8e3d7a2e830f74f5420d188dd",
+"originalSha256": "5406aad5d6c357b8fdede133264ba3a3689ba28fd2defdf661434a1e63fd6fcb"
+},
+{
+"name": "Ja'Kobe Walter",
+"nba": "1642266",
+"espn": "4684272",
+"team": "TOR",
+"file": "1642266-hoodie.01f487c871a8239d.webp",
+"sha256": "01f487c871a8239d3429efe177a37391bdb95cd0ebac30eb86d182ed4785599f",
+"originalSha256": "468139b6b09c93fb03cbe855e1b007e0ca5d8ec30d5ffd7070b6d710b16fa551"
+},
+{
+"name": "Donovan Clingan",
+"nba": "1642270",
+"espn": "5105565",
+"team": "POR",
+"file": "1642270-hoodie.a515e75ab471156e.webp",
+"sha256": "a515e75ab471156e20e241d46330d1c1065bebdb215817ccda47c948cbcb5a76",
+"originalSha256": "3584a428c7bbdb93bb12120d57425f3b41d06d10402be7e682525a7ed5463e5d"
+},
+{
+"name": "Jared McCain",
+"nba": "1642272",
+"espn": "4683778",
+"team": "OKC",
+"file": "1642272-hoodie.6e2ef9af708cbd90.webp",
+"sha256": "6e2ef9af708cbd900e2d1c6b856077596a800d354b862d7ff851688b77e6a329",
+"originalSha256": "d9952f2716b85f6f63a09999e9f139d45f8130aa1a50115a29a1e5db9039b466"
+},
+{
+"name": "Kyshawn George",
+"nba": "1642273",
+"espn": "5174563",
+"team": "WAS",
+"file": "1642273-hoodie.4e5cbccb8ac5de63.webp",
+"sha256": "4e5cbccb8ac5de6326f7e40372779edc7a41850f68f0e1001ce30454952d7c7a",
+"originalSha256": "09eba581a15ef2d5d9cf8cfed3c1d4eb67c2e11efbf9a288f55ce8da879cfa8e"
+},
+{
+"name": "Kel'el Ware",
+"nba": "1642276",
+"espn": "5105623",
+"team": "MIL",
+"file": "1642276-hoodie.d6fccfed31642ae4.webp",
+"sha256": "d6fccfed31642ae4cedb89c3c2bb061edacd3da848c97896c4fbaad6d835acff",
+"originalSha256": "cbb1b99783a2216eeef44a5ee87384716c9505d1d6f150b4f12e2b333d31b4e0"
+},
+{
+"name": "Jaylon Tyson",
+"nba": "1642281",
+"espn": "4683747",
+"team": "CLE",
+"file": "1642281-hoodie.962764dca07e5900.webp",
+"sha256": "962764dca07e5900553be4cea4928c5871231c606b7603b9e9f4ce9208696b02",
+"originalSha256": "0fdf909385b56296ed64acb75f682a7bf251d112911620bd48d2520001dca189"
+},
+{
+"name": "Cam Spencer",
+"nba": "1642285",
+"espn": "4433083",
+"team": "MEM",
+"file": "1642285-hoodie.6961e1168fbd905d.webp",
+"sha256": "6961e1168fbd905d71a2d4aa49d744557236ff66301dcda4f9c53b548ad6ffaa",
+"originalSha256": "f5574eb39616b638873e0f102dbef14a2f8d91eb8f887b9008d5ab13c74fccbc"
+},
+{
+"name": "Oso Ighodaro",
+"nba": "1642345",
+"espn": "4601023",
+"team": "PHX",
+"file": "1642345-hoodie.7b5224f2ecab0afd.webp",
+"sha256": "7b5224f2ecab0afd49fcc631adf51701001369cd8414a82f5a31cc62fa491b97",
+"originalSha256": "91697da51eb0527aafd8e0581e4e08a9bd15fe61fece6b867bb610085d4a61cf"
+},
+{
+"name": "Jamal Shead",
+"nba": "1642347",
+"espn": "4432241",
+"team": "TOR",
+"file": "1642347-hoodie.c9c31c04e7bdbacf.webp",
+"sha256": "c9c31c04e7bdbacf443a9d08522221489efdfb773d3faf59b9a59486ad1174a7",
+"originalSha256": "b2b7d84db6ce46728bb29ae086173cc8b9eda6e0fd696f3004311dd9fa75bbaf"
+},
+{
+"name": "Ajay Mitchell",
+"nba": "1642349",
+"espn": "4900671",
+"team": "OKC",
+"file": "1642349-hoodie.ebd3be1386884029.webp",
+"sha256": "ebd3be1386884029550ec7d313b2a7d34ea370b79a965b8bb7bfd13b5e176134",
+"originalSha256": "ff7f1bec50e785c03b8961ad1711ddd40ea252732e990af63f32f5277ac3b4fa"
+},
+{
+"name": "Jaylen Wells",
+"nba": "1642377",
+"espn": "5112087",
+"team": "MEM",
+"file": "1642377-hoodie.ec73b52f3fbbe4d8.webp",
+"sha256": "ec73b52f3fbbe4d89e0ee6c28c680cda5aed21d4364d299896cb8c2dad424718",
+"originalSha256": "f645defcacf788e7182a60b3ceea60387f1ea93134be583f0636152bef88fd09"
+},
+{
+"name": "Daniss Jenkins",
+"nba": "1642450",
+"espn": "5107199",
+"team": "DET",
+"file": "1642450-hoodie.407fb541cfd1a916.webp",
+"sha256": "407fb541cfd1a9164c9be917cbbb678e3c7d2e538da36a642417a772198be1a0",
+"originalSha256": "0173e88343946685965d90817224a894485e6476f78e28f396b85b261b1db0ac"
+},
+{
+"name": "Cooper Flagg",
+"nba": "1642843",
+"espn": "5041939",
+"team": "DAL",
+"file": "1642843-hoodie.e3cb0ab71f8159e3.webp",
+"sha256": "e3cb0ab71f8159e3b22073f68942a1ece2e0cdf1fc7cc1d65aa95089c19e7056",
+"originalSha256": "4eb24e29acecdd1a7e3772b3245a299307267149567b85d4483a120aff0e91e3"
+},
+{
+"name": "Dylan Harper",
+"nba": "1642844",
+"espn": "5037871",
+"team": "SAS",
+"file": "1642844-hoodie.0f963fada27701d0.webp",
+"sha256": "0f963fada27701d088d199e7d0964695818cee3ae0fb6fe42c8e708ae26d45c7",
+"originalSha256": "823d1bc644df8a3379f3bceee8c508b032834e2d0d539d3b13c478b6acb3a1f4"
+},
+{
+"name": "VJ Edgecombe",
+"nba": "1642845",
+"espn": "5124612",
+"team": "PHI",
+"file": "1642845-hoodie.0613267183e8a325.webp",
+"sha256": "0613267183e8a3252b2c1731e7ff5373824a9a877f82307c8fec814b3f2aacfc",
+"originalSha256": "7a413da0206867113e235378c1ab0737508b6e402ed4876842e93362a3526f2b"
+},
+{
+"name": "Ace Bailey",
+"nba": "1642846",
+"espn": "4873138",
+"team": "UTA",
+"file": "1642846-hoodie.4b5db7e0b71cdf98.webp",
+"sha256": "4b5db7e0b71cdf985c5048fbad73ae09d7fb01fff6f19f141c7fe82f8c9b320f",
+"originalSha256": "48130bedde47a41b2ca348a5a14890ee057647703ed1bb4131c20a2f7904f740"
+},
+{
+"name": "Jeremiah Fears",
+"nba": "1642847",
+"espn": "5144091",
+"team": "NOP",
+"file": "1642847-hoodie.1595eb887d41ef71.webp",
+"sha256": "1595eb887d41ef71eeddec85d69ef18bc3d2f21d23472842d923c6cbc22705a3",
+"originalSha256": "504d51459c2af496e754c2f6ec0b9cd95a0fea7c376aabbe6af64d2e888756b6"
+},
+{
+"name": "Nolan Traore",
+"nba": "1642849",
+"espn": "5279130",
+"team": "BKN",
+"file": "1642849-hoodie.37a5373bde85957b.webp",
+"sha256": "37a5373bde85957beee32e1e5ee4a8bd4be6f28bae33478d3bd118f41df58888",
+"originalSha256": "799c5faf9a8f6ae3ede5d895e2616959979d362a6287c9b7069d84a4be0ee4a1"
+},
+{
+"name": "Derik Queen",
+"nba": "1642852",
+"espn": "4869780",
+"team": "NOP",
+"file": "1642852-hoodie.f81df2320770559d.webp",
+"sha256": "f81df2320770559d139ab105d54ccff2d2040cf70adeb8852cc86bca0b5ca013",
+"originalSha256": "e9a78de0f25b9db3c65033c0ff0bb1ce6cfc858448d1474b1d2e1ce6ff58d2da"
+},
+{
+"name": "Egor Dëmin",
+"nba": "1642856",
+"espn": "5175643",
+"team": "BKN",
+"file": "1642856-hoodie.84c69653faf00bfe.webp",
+"sha256": "84c69653faf00bfef4e478883ded649db1b840ba1159b76806fc5a7f8ff62449",
+"originalSha256": "b9ff60c4cae54c1982e4675f69a26588f1b12e48867bda0e9a367d78d46c1ab5"
+},
+{
+"name": "Yaxel Lendeborg",
+"nba": "1642865",
+"espn": "5175737",
+"team": "GSW",
+"file": "1642865-hoodie.2ed3c1ee6bf5febf.webp",
+"sha256": "2ed3c1ee6bf5febf58bbde08da8a8f403c0fe7c7c0afd512abf2881706f07be8",
+"originalSha256": "a502acdff350b925995912f2e03eaf4dcf3dbba288a841651a86afb901d15b78"
+},
+{
+"name": "Collin Murray-Boyles",
+"nba": "1642867",
+"espn": "5093267",
+"team": "TOR",
+"file": "1642867-hoodie.2c324a4638505ce6.webp",
+"sha256": "2c324a4638505ce6707771487d59f62240dbb4b1a969ca59e7026c2bebaa090f",
+"originalSha256": "273c00921f1c6d501c5344d1f5125ff678d1e5f3d14de139abe0bb2e583498fc"
+},
+{
+"name": "Danny Wolf",
+"nba": "1642874",
+"espn": "5107173",
+"team": "BKN",
+"file": "1642874-hoodie.10419d05376c0042.webp",
+"sha256": "10419d05376c004232c9a21f097f6137cfdb01d9c3ed342ed514484ef2224480",
+"originalSha256": "7d38c9335a57c90c068ff79d5d9bcbde5d4527554014ae070d93d6feaf9a4864"
+},
+{
+"name": "Cedric Coward",
+"nba": "1642907",
+"espn": "4903027",
+"team": "MEM",
+"file": "1642907-hoodie.de03552fda42632c.webp",
+"sha256": "de03552fda42632c30adfb056df3e860529b8fc71b736be80b8a19c66684bb2e",
+"originalSha256": "4dbdcca3834ea2ee5955c34a00c9fff3cc91687bb679537c3efde0fc5f199be2"
+},
+{
+"name": "AJ Dybantsa",
+"nba": "1643407",
+"espn": "5142718",
+"team": "WAS",
+"file": "1643407-hoodie.fc09a545009820bb.webp",
+"sha256": "fc09a545009820bbf2ad41881128c6952aa951198bc1b9fcac088e0b6c6c0266",
+"originalSha256": "133f9b36d034c8597c13071dba6bfb9283596fed567f0d3037bba56c1d14ef19"
+},
+{
+"name": "Darryn Peterson",
+"nba": "1643408",
+"espn": "5041955",
+"team": "UTA",
+"file": "1643408-hoodie.7eb8be4ad5a54359.webp",
+"sha256": "7eb8be4ad5a54359524ddecdbb034a11f9b5952cfe980019bee62041f9e77fea",
+"originalSha256": "b2219f11119e52696940174f3dcf1bc6dd41c75764b07d9932e28fbc99b73b01"
+},
+{
+"name": "Cameron Boozer",
+"nba": "1643409",
+"espn": "5041935",
+"team": "MEM",
+"file": "1643409-hoodie.c716427160d0d560.webp",
+"sha256": "c716427160d0d560c99b82f552677aaf23f3d2db7a8dc20217fe7675ed392311",
+"originalSha256": "c62c1df8f1b05c9540ead0bac01d3b51c78ee3f674ff1a786fd1157b0335a9c6"
+},
+{
+"name": "Caleb Wilson",
+"nba": "1643410",
+"espn": "5095151",
+"team": "CHI",
+"file": "1643410-hoodie.f51f88d21b52db87.webp",
+"sha256": "f51f88d21b52db87c45e95705341d11253d869f73b5d9009ffb37fe17308533b",
+"originalSha256": "05f7bb423ca70b28f4e8dcbda2c6720936b58151f92c3adb77789bbe6933d455"
+},
+{
+"name": "Darius Acuff Jr.",
+"nba": "1643411",
+"espn": "5142620",
+"team": "SAC",
+"file": "1643411-hoodie.6ab0f112dc8634f7.webp",
+"sha256": "6ab0f112dc8634f7a63375b1de958a251d423806663775f462997e1bf9eb1e23",
+"originalSha256": "5d93f70296680d119cdd6746cbcbdb7f8f92739f6168dc31082ace2db2b5de45"
+},
+{
+"name": "Kingston Flemings",
+"nba": "1643412",
+"espn": "5149077",
+"team": "ATL",
+"file": "1643412-hoodie.0177df9dd9145418.webp",
+"sha256": "0177df9dd9145418911a5a6dc098367e6b4ad56a43baac4c876d52238231dca3",
+"originalSha256": "3e6a97b1e8d684fb3411d001acc322db22cfb1fba88d0622e6cb7bdd84c0173f"
+},
+{
+"name": "Keaton Wagler",
+"nba": "1643413",
+"espn": "5254165",
+"team": "LAC",
+"file": "1643413-hoodie.ba8ccf996ed3b3a2.webp",
+"sha256": "ba8ccf996ed3b3a274c4c5cfa5a315606a7230649420e5d21f2c2fd7d0bd3db9",
+"originalSha256": "dff66b2e6eef91f2ee863217419d701e5c55d2b1e7d3b63258fc7ef1e556d9cf"
+},
+{
+"name": "Mikel Brown Jr.",
+"nba": "1643414",
+"espn": "5101761",
+"team": "BKN",
+"file": "1643414-hoodie.cef7b35cd03617d9.webp",
+"sha256": "cef7b35cd03617d9350ce8c73bed426ff7c501bb0dc206a27c281e3ebbc5503c",
+"originalSha256": "04468083dba4fbf75f82f19c4f5542d114e91a8288968088f9e411f4884e9891"
+},
+{
+"name": "Brayden Burries",
+"nba": "1643415",
+"espn": "5082206",
+"team": "MIL",
+"file": "1643415-hoodie.8653e11f6c16b2b4.webp",
+"sha256": "8653e11f6c16b2b4da26fc3813b8059da1015232d1f81afcd1021a0fe711976f",
+"originalSha256": "2bfe52b21535f5e464e64ee9d5135bc5e8e238ab9897e7e603f0689e5f111b9c"
+},
+{
+"name": "Meleek Thomas",
+"nba": "1643509",
+"espn": "5041951",
+"team": "CLE",
+"file": "1643509-hoodie.0bd780005a94d1fd.webp",
+"sha256": "0bd780005a94d1fd243dee2003c1eca5d2fd056fa327061266c7355f6a294f78",
+"originalSha256": "cad4cdcf492064ed561efd7f5ffd2847907aebe96b6a03d87d6c9f73962b2181"
+},
+{
+"name": "Aday Mara",
+"nba": "1643530",
+"espn": "5174983",
+"team": "OKC",
+"file": "1643530-hoodie.6dd7017566acbcfe.webp",
+"sha256": "6dd7017566acbcfee1ba0726471a90302b465114ad65ce7d83a373aa555f04a3",
+"originalSha256": "aa81e73cc3a05a35b9cb4587930934b9deb87846c6038fa3a7385d5306c99a6a"
+}
+]

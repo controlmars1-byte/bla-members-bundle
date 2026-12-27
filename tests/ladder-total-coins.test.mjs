@@ -2,6 +2,7 @@
 // Run: node --test tests/ladder-total-coins.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { runInNewContext } from "node:vm";
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,6 +11,18 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
+
+let ckTestCookieSeq = 0;
+async function ckTestCookie(origin) {
+  const email = "viewer" + Date.now() + "x" + (ckTestCookieSeq++) + "@example.com";
+  const created = await fetch(origin + "/api/auth/signup", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email, displayName: "Viewer " + ckTestCookieSeq, password: "correct-horse" }),
+  });
+  return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
@@ -56,23 +69,97 @@ async function signup(origin, email, displayName) {
   return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 }
 
-test("challenge center total coins bind to the signed-in account bankroll", () => {
-  const html = readFileSync(join(ROOT, "site/challenge-center.html"), "utf8");
-  const ladderJs = readFileSync(join(ROOT, "site/gemini/challenge-ladder.js"), "utf8");
-  const centerJs = readFileSync(join(ROOT, "site/gemini/challenge-center.js"), "utf8");
-  assert.doesNotMatch(html, /7,220/);
-  assert.doesNotMatch(html, /7220/);
-  assert.match(html, /id="header-balance"/);
-  assert.match(html, /data-ladder-total-coins/);
-  assert.match(html, /data-ladder-total-coins-value[^>]*>\s*—/);
-  assert.match(html, /paintAccountCoins\(true, state\.json\.bankroll\)/);
-  assert.match(html, /paintAccountCoins\(false\)/);
-  assert.match(ladderJs, /paintLadderTotalCoins\(true, personal\.json\.bankroll\)/);
-  assert.match(ladderJs, /paintLadderTotalCoins\(false\)/);
-  assert.match(centerJs, /refreshAccountCoins/);
-  assert.match(centerJs, /state\.bankroll/);
-  assert.match(html, /AI Tiffany Rocket Ladder Props/);
-  assert.match(html, /Walker Kessler|challenge-ladder\.js/);
+const html = readFileSync(join(ROOT, "site/challenge-center.html"), "utf8");
+const centerJs = readFileSync(join(ROOT, "site/gemini/challenge-center.js"), "utf8");
+
+test("only the original court heading, one nested balance and the primary profile chip remain", () => {
+  assert.doesNotMatch(html, /Weekly NBA Ladder Bonus|Rule the court\. Every court has a king|hud-fps-tier|hud\.tierText/);
+  const arena = html.match(/<section class="sa-arena\b[\s\S]*?<\/section>/)?.[0];
+  assert.match(arena, /<h1 id="ladder-arena-title" class="sr-only">NBA Ladder Challenge 10 Levels<\/h1>/, "title is for screen readers only");
+  assert.doesNotMatch(arena, /data-ladder-total-coins|header-balance/, "the court shows game tokens only, never the coin balance");
+  const picker = html.slice(html.indexOf('data-ladder-picker'));
+  assert.match(html, /body > header\.ck-page-nav > \.ck-page-brand > img \{ transform: scale\(1\.3\)/, "bigger logo takes no layout space");
+  assert.match(picker, /data-ladder-total-coins hidden role="status"[\s\S]*?Your Coins<\/span> <span[^>]*>\$<span id="header-balance" data-ladder-total-coins-value>—/);
+  assert.equal((html.match(/id="header-balance"/g) || []).length, 1);
+  assert.match(html, /<header class="ck-page-nav\b[\s\S]*?<a class="ck-profile-chip" href="\/profile" data-signed-in hidden data-profile-chip/);
+  assert.equal((html.match(/ hidden data-profile-chip>/g) || []).length, 1);
+  assert.match(html, /id="ladder-canvas"/);
+  assert.match(html, /AI LADDER CHALLENGE PROPS/);
+  assert.match(html, /id="hud-main-mult"/);
+});
+
+function mountBalance(responseFor) {
+  const pill = { hidden: true };
+  const amount = { textContent: "—" };
+  const calls = [];
+  let refresh;
+  runInNewContext(centerJs, {
+    document: {
+      querySelector: (selector) => selector === "[data-ladder-total-coins]" ? pill : null,
+      getElementById: (id) => id === "header-balance" ? amount : null,
+    },
+    window: { CKLiveRefresh: { register: (fn) => { refresh = fn; } } },
+    fetch: async (url, options) => {
+      assert.equal(options.credentials, "same-origin");
+      assert.equal(options.cache, "no-store");
+      assert.equal(options.method, undefined, "reads only");
+      calls.push(url);
+      return responseFor(url);
+    },
+  });
+  return { pill, amount, calls, refresh };
+}
+const response = (data, ok = true) => ({ ok, json: async () => data });
+const flush = () => new Promise(setImmediate);
+
+test("only valid bankroll reads after a paid session populate the private arena pill", async () => {
+  let roles = null;
+  let wallet = response({ bankroll: 642.5, balance: 12, settledBalance: 200 });
+  const view = mountBalance((url) => url === "/api/session" ? response({ roles }, roles !== null) : url === "/api/ladder/personal" ? wallet : response({}, false));
+  await flush();
+  assert.deepEqual(view.calls, ["/api/session"], "signed out and unpaid sessions cannot fetch the balance");
+  assert.equal(view.pill.hidden, true);
+  roles = ["community"];
+  await view.refresh();
+  assert.equal(view.pill.hidden, true);
+  assert.ok(!view.calls.includes("/api/ladder/personal"), "forums-only accounts cannot request the balance");
+  roles = ["member"];
+  await view.refresh();
+  assert.equal(view.pill.hidden, false);
+  assert.equal(view.amount.textContent, "643", "account bankroll, not a ladder balance, to the nearest whole number");
+  assert.equal(view.pill.title, "642.5 play Coins, no cash value", "the exact balance stays available");
+  for (const [exact, shown] of [[490, "490"], [489.49, "489"], [489.5, "490"], [12345.67, "12,346"]]) {
+    wallet = response({ bankroll: exact });
+    await view.refresh();
+    assert.equal(view.amount.textContent, shown);
+  }
+  wallet = response({ bankroll: 0 });
+  await view.refresh();
+  assert.equal(view.pill.hidden, false);
+  assert.equal(view.amount.textContent, "0", "zero is a valid balance");
+  wallet = response({ bankroll: null });
+  await view.refresh();
+  assert.equal(view.pill.hidden, true);
+  assert.equal(view.amount.textContent, "—", "do not present an unavailable read as zero");
+  wallet = response({ bankroll: 10000 }, false);
+  await view.refresh();
+  assert.equal(view.pill.hidden, true, "failed account read never uncovers the balance");
+});
+
+test("a delayed authorized balance cannot reappear after a denied session refresh", async () => {
+  let paid = true;
+  let oldBalance;
+  const view = mountBalance((url) => url === "/api/session" ? response({ roles: ["member"] }, paid)
+    : url === "/api/ladder/personal" ? new Promise((resolve) => { oldBalance = resolve; })
+    : response({}, false));
+  await flush();
+  assert.equal(typeof oldBalance, "function");
+  paid = false;
+  await view.refresh();
+  oldBalance(response({ bankroll: 987 }));
+  await flush();
+  assert.equal(view.pill.hidden, true);
+  assert.equal(view.amount.textContent, "—");
 });
 
 test("a signed-in member who starts with 500 coins has a 500 account bankroll, not 7,220", async () => {
@@ -114,22 +201,22 @@ test("a signed-in member who starts with 500 coins has a 500 account bankroll, n
     const afterUpdate = await (await fetch(s.origin + "/api/ladder/personal", { headers: { cookie } })).json();
     assert.equal(afterUpdate.bankroll, 750);
 
-    const official = await (await fetch(s.origin + "/api/ladder/official")).json();
-    assert.equal(official.lastThreeProps[1].day, 4);
+    const official = await (await fetch(s.origin + "/api/ladder/official", { headers: { cookie: await ckTestCookie(s.origin) } })).json();
+    assert.equal(official.lastThreeProps[1].day, 6);
     assert.equal(official.lastThreeProps[1].outcome, "HIT");
-    assert.equal(official.lastThreeProps[2].day, 3);
+    assert.equal(official.lastThreeProps[2].day, 5);
     assert.equal(official.lastThreeProps[2].outcome, "HIT");
-    assert.equal(official.lastThreeProps[3].day, 2);
+    assert.equal(official.lastThreeProps[3].day, 4);
     assert.equal(official.lastThreeProps[3].outcome, "HIT");
     const day1 = (official.days || []).find((day) => day.day === 1);
     assert.ok(day1, "Day 1 official ladder card stays published");
     assert.ok(day1.result === "WON" || day1.statResult === "HIT" || day1.outcome === "HIT");
 
-    const page = await (await fetch(s.origin + "/challenge-center")).text();
+    const page = await (await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } })).text();
     assert.doesNotMatch(page, /7,220/);
     assert.doesNotMatch(page, /7220/);
     assert.match(page, /id="header-balance"/);
-    assert.match(page, /AI Tiffany Rocket Ladder Props/);
+    assert.match(page, /AI LADDER CHALLENGE PROPS/);
   } finally {
     await s.stop();
   }

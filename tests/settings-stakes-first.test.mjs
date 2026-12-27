@@ -50,14 +50,19 @@ test("Settings markup puts stake and betting-mode first and keeps profile setup"
   const dash = readFileSync(join(ROOT, "site/index.html"), "utf8");
   const stakesJs = readFileSync(join(ROOT, "site/gemini/settings-stakes.js"), "utf8");
   const setupJs = readFileSync(join(ROOT, "site/gemini/profile-setup.js"), "utf8");
-  const hostAt = settings.indexOf("data-settings-stake-host");
-  const profileAt = settings.indexOf('data-testid="settings-profile-card"');
-  const styleAt = settings.indexOf("Dashboard Style");
-  assert.ok(hostAt > 0 && profileAt > hostAt, "stake host is the first Settings section");
-  assert.ok(styleAt > profileAt, "later Settings sections stay after profile");
-  assert.match(settings, /data-testid="settings-max-stake"/);
+  const stakeAt = settings.indexOf('data-testid="settings-stake-mode"');
+  const themeAt = settings.indexOf('data-testid="settings-site-theme"');
+  const coinsAt = settings.indexOf('data-testid="settings-my-coins"');
+  assert.ok(stakeAt > 0 && themeAt > stakeAt, "stake and betting mode is the first Settings section");
+  assert.ok(coinsAt > themeAt, "later Settings sections stay after the stake section");
+  assert.match(settings, /data-testid="settings-stake-2"/);
+  assert.match(settings, /data-testid="settings-stake-4"/);
+  assert.match(settings, /One-leg/);
+  assert.match(settings, /Multis/);
+  assert.match(settings, /Auto mode with AI/);
   assert.match(settings, /settings-stakes\.js/);
   assert.match(settings, /settings-stakes\.css/);
+  assert.doesNotMatch(settings, /data-stake-cap-form|settings-max-stake|Max Stake % of Port/);
   assert.match(dash, /settings-stakes\.js/);
   assert.match(dash, /settings-stakes\.css/);
   assert.match(dash, /profile-setup\.js/);
@@ -80,25 +85,25 @@ test("stake and betting-mode selections save and load through existing APIs", as
     const created = await fetch(s.origin + "/api/auth/signup", {
       method: "POST",
       headers: { origin: s.origin, "content-type": "application/json" },
-      body: JSON.stringify({ email: "stakes@example.com", username: "StakeKing", displayName: "Stake King", password: "correct-horse", maxStakePct: 2 }),
+      body: JSON.stringify({ email: "stakes@example.com", displayName: "Stake King", password: "correct-horse", maxStakePct: 2 }),
     });
     assert.equal(created.status, 201);
     const cookie = s.cookieOf(created);
 
-    const session = await (await fetch(s.origin + "/api/session", { headers: { cookie } })).json();
-    assert.equal(session.profileSetupComplete, false);
+    const welcome = await (await fetch(s.origin + "/api/account/welcome-setup", { headers: { cookie } })).json();
+    assert.equal(welcome.done, false);
 
-    const setup = await fetch(s.origin + "/api/account/profile", {
-      method: "PUT",
+    const setup = await fetch(s.origin + "/api/account/welcome-setup", {
+      method: "POST",
       headers: { cookie, origin: s.origin, "content-type": "application/json" },
-      body: JSON.stringify({ displayName: "Stake King", avatar: { kind: "preset", id: "crown" }, completeSetup: true }),
+      body: JSON.stringify({ coins: 500, pct: 2, username: "StakeKing", aiPrompt: "Scout NBA props with verified stats only. Play Coins only." }),
     });
     assert.equal(setup.status, 200);
-    assert.equal((await setup.json()).profileSetupComplete, true);
+    assert.equal((await setup.json()).saved.aiPrompt, "Scout NBA props with verified stats only. Play Coins only.");
 
     const capBefore = await (await fetch(s.origin + "/api/account/stake-cap", { headers: { cookie } })).json();
     assert.equal(capBefore.maxStakePct, 2);
-    assert.deepEqual(capBefore.allowed, [1, 2, 4, 5]);
+    assert.deepEqual(capBefore.allowed, [1, 2, 3, 4, 5]);
 
     const hubBefore = await (await fetch(s.origin + "/api/bot-hub", { headers: { cookie } })).json();
     assert.equal(hubBefore.yourBot.unitMode, "single");
@@ -135,8 +140,8 @@ test("stake and betting-mode selections save and load through existing APIs", as
     const settingsPage = await fetch(s.origin + "/settings", { headers: { cookie } });
     assert.equal(settingsPage.status, 200);
     const html = await settingsPage.text();
-    assert.match(html, /data-settings-stake-host/);
-    assert.ok(html.indexOf("data-settings-stake-host") < html.indexOf("settings-profile-card"));
+    assert.match(html, /data-testid="settings-stake-mode"/);
+    assert.ok(html.indexOf('data-testid="settings-stake-mode"') < html.indexOf('data-testid="settings-site-theme"'));
   } finally {
     await s.stop();
   }

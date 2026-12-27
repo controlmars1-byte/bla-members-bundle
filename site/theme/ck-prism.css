@@ -1706,3 +1706,14 @@ html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-
 html:is([data-mb-style="g"], [data-mb-style="c"], [data-mb-style="f"], [data-mb-style="n"], [data-mb-style="d"]) .ck-picks-panel p {
   color: #cbd5e1 !important;
 }
+
+/* Phone bottom nav (.mb-tabbar): each destination gets its own graffiti-style accent colour,
+   reusing hues already in the brand palette, applied to the icon + label only via `color`
+   (icons use stroke="currentColor"). Destinations (data-main-nav, set by the app itself),
+   icons, aria-current/.is-on active state, and touch sizing are all untouched — this file is
+   loaded last and never touches markup, data, layout geometry or copy. The desktop sidebar
+   (.mb-side-i), which shares the same data-main-nav values, is deliberately left out. */
+.mb-tabbar .mb-tab[data-main-nav="court-kings"] { color: #f5c451 !important; }
+.mb-tabbar .mb-tab[data-main-nav="challenges"] { color: #27da8e !important; }
+.mb-tabbar .mb-tab[data-main-nav="leaderboard"] { color: #22d3ee !important; }
+.mb-tabbar .mb-tab[data-main-nav="settings"] { color: #ff5cc8 !important; }

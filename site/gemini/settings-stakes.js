@@ -38,6 +38,7 @@
           <div class="ck-stake-mode-row" role="radiogroup" aria-label="Stake percent" data-stake-choices>
             <button type="button" class="ck-stake-mode-btn" role="radio" data-stake-pct="1" data-testid="settings-stake-1">1%</button>
             <button type="button" class="ck-stake-mode-btn" role="radio" data-stake-pct="2" data-testid="settings-stake-2">2%</button>
+            <button type="button" class="ck-stake-mode-btn" role="radio" data-stake-pct="3" data-testid="settings-stake-3">3%</button>
             <button type="button" class="ck-stake-mode-btn" role="radio" data-stake-pct="4" data-testid="settings-stake-4">4%</button>
             <button type="button" class="ck-stake-mode-btn" role="radio" data-stake-pct="5" data-testid="settings-stake-5">5%</button>
           </div>
@@ -157,11 +158,13 @@
   }
 
   function ensureCard(host, before) {
-    let card = host.querySelector("[data-stake-mode-card]");
+    let card = host.querySelector(":scope > [data-stake-mode-card]") || host.querySelector("[data-stake-mode-card]");
     if (!card) {
       host.insertAdjacentHTML("afterbegin", cardHtml());
       card = host.querySelector("[data-stake-mode-card]");
-    } else if (before && card !== host.firstElementChild) {
+    } else if (before && card.parentElement === host && card !== host.firstElementChild) {
+      host.insertBefore(card, host.firstElementChild);
+    } else if (before && card.parentElement !== host) {
       host.insertBefore(card, host.firstElementChild);
     }
     bind(card);
@@ -170,27 +173,26 @@
     return card;
   }
 
+  function dropDuplicateCards(keep) {
+    document.querySelectorAll("[data-stake-mode-card]").forEach((card) => {
+      if (card !== keep) card.remove();
+    });
+  }
+
   function mountDashboard() {
     const hub = document.querySelector('[data-testid="settings-hub"] .mb-box-b');
     if (!hub) return;
-    ensureCard(hub, true);
+    const imported = document.querySelector('[data-testid="settings-account-cards"] [data-stake-mode-card]');
+    if (imported && imported.parentElement !== hub) hub.insertBefore(imported, hub.firstElementChild);
+    const card = ensureCard(hub, true);
+    dropDuplicateCards(card);
   }
 
   function mountSettingsPage() {
-    const host = document.querySelector("[data-settings-stake-host]");
-    if (!host) return;
-    ensureCard(host, true);
-    const legacy = document.querySelector("[data-stake-cap-form]");
-    if (legacy) {
-      const select = legacy.querySelector("[name=maxStakePct]");
-      if (select) {
-        select.addEventListener("change", () => {
-          stakePct = Number(select.value) || stakePct;
-          const card = host.querySelector("[data-stake-mode-card]");
-          if (card) paint(card);
-        });
-      }
-    }
+    const main = document.querySelector("main");
+    if (!main) return;
+    const card = ensureCard(main, true);
+    dropDuplicateCards(card);
   }
 
   function boot() {

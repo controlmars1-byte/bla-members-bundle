@@ -38,6 +38,7 @@ test("Hub tab is hidden behind a restore flag while the Hub view stays wired", (
     "site/bot.html",
     "site/profile.html",
     "site/settings.html",
+    "site/info.html",
   ]) {
     const src = readFileSync(join(ROOT, page), "utf8");
     assert.match(src, /href="\/hub"[^>]*hidden[^>]*data-ck-hub-tab/, page);
@@ -76,19 +77,18 @@ async function startServer() {
   return { origin, stop };
 }
 
-test("direct /hub still serves the Hub page after the tab is hidden", async () => {
+test("direct /hub shows members-only lock after the tab is hidden", async () => {
   const s = await startServer();
   try {
     const hub = await fetch(s.origin + "/hub", { redirect: "manual" });
     assert.equal(hub.status, 200);
     const hubHtml = await hub.text();
-    assert.match(hubHtml, /\/assets\/index-e710ec1d32\.js/);
-    assert.match(hubHtml, /public-shell\.js/);
-    const landing = await (await fetch(s.origin + "/")).text();
-    assert.match(landing, /href="\/hub"[^>]*hidden/);
-    assert.match(landing, /href="\/challenge-center"/);
-    assert.match(landing, /href="\/leaderboard"/);
-    assert.match(landing, /href="\/bot"/);
+    assert.match(hubHtml, /data-testid="members-only"/);
+    assert.doesNotMatch(hubHtml, /\/assets\/index-e710ec1d32\.js/);
+    const landing = await (await fetch(s.origin + "/signup")).text();
+    assert.match(landing, /data-testid="home-join-cta"/);
+    assert.match(landing, /href="\/sign-in"/);
+    assert.doesNotMatch(landing, /href="\/hub"/);
   } finally {
     await s.stop();
   }

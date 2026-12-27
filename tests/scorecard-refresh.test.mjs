@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 import { renderPropScorecardHtml } from "../site/court-kings/scorecard.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -80,4 +81,57 @@ test("rendered scorecard keeps results visible unless loading is explicitly requ
     tab: "hits",
   });
   assert.match(firstPaint, /Loading frozen pregame snapshots &amp; official finals/);
+});
+
+
+test("a pending refresh does not restore stale scroll or navigation involving the scorecard", async () => {
+  const src = readFileSync(join(ROOT, "site/gemini/ck-live-refresh.js"), "utf8");
+  const board = "#/?member=court-kings";
+  const scorecard = board + "&view=scorecard";
+  const legacy = "#/?member=prop-scorecard";
+  for (const [start, next, userScroll] of [
+    [scorecard, scorecard, 1420],
+    [scorecard, board, 180],
+    [board, scorecard, 920],
+    [legacy, scorecard, 920],
+  ]) {
+    const historyRestores = [];
+    const location = { hash: start, pathname: "/dashboard", search: "" };
+    const document = {
+      activeElement: null,
+      visibilityState: "visible",
+      readyState: "complete",
+      addEventListener() {},
+      querySelectorAll() { return []; },
+    };
+    const window = {
+      scrollX: 0,
+      scrollY: 0,
+      scrollTo(_x, y) { this.scrollY = y; },
+      addEventListener() {},
+    };
+    vm.runInNewContext(src, {
+      window, document, location, URLSearchParams,
+      history: { replaceState(...args) { historyRestores.push(args); } },
+      fetch: async () => ({ ok: false, status: 304 }),
+      setInterval: () => 1,
+      clearInterval() {},
+    });
+    let resumed;
+    let started = false;
+    const network = new Promise(resolve => { resumed = resolve; });
+    window.CKLiveRefresh.register(async () => {
+      started = true;
+      await network;
+    });
+    const refresh = window.CKLiveRefresh.refresh();
+    assert.equal(started, true);
+    window.scrollY = userScroll;
+    location.hash = next;
+    resumed();
+    await refresh;
+    assert.equal(window.scrollY, userScroll, start + " → " + next);
+    assert.deepEqual(historyRestores, [], "a committed route change must not be undone");
+    window.CKLiveRefresh.stop();
+  }
 });
