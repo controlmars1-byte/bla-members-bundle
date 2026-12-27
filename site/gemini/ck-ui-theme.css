@@ -323,9 +323,6 @@ html[data-ck-ui-theme] .ck-nav-rail-top {
 html[data-ck-ui-theme] .ck-nav-rail-orb {
  display:inline-flex;align-items:center;gap:8px;min-width:0;
 }
-html[data-ck-ui-theme] .ck-nav-rail-tag {
- font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--ck-ui-muted);white-space:nowrap;
-}
 html[data-ck-ui-theme] .ck-nav-rail-close {
  color:var(--ck-ui-text);min-height:40px;align-self:auto;background:rgba(255,255,255,.04);
  border:1px solid var(--ck-ui-border);border-radius:11px;padding:7px 13px;font-weight:700;font-size:13px;cursor:pointer;

@@ -394,7 +394,7 @@ export async function getGradedScorecardFromKv({
   return result;
 }
 
-// The six boxes on Top Prop Results: the last 7 slates since the fresh start, counted from the same frozen, officially graded rows.
+// The boxes on Top Prop Results: every slate since the fresh start (owner, 27 Dec 2026: all time, not 7 days), counted from the same frozen, officially graded rows.
 const WEEK_DAY_CACHE = new Map(); // finished day -> its counts; an unfinished day is always recounted
 const tally = rows => {
   const hits = rows.filter(r => r.grade === 'hit').length, misses = rows.filter(r => r.grade === 'miss').length;
@@ -403,11 +403,11 @@ const tally = rows => {
 const zero = Object.freeze({ hits: 0, misses: 0 });
 const add = (a, b) => ({ hits: a.hits + b.hits, misses: a.misses + b.misses });
 export async function getWeekResults({ kv, fetchImpl = globalThis.fetch, nowMs = Date.now() } = {}) {
-  const today = formatEtSlateDate(nowMs), first = formatEtSlateDate(nowMs - 6 * 86400000);
+  const today = formatEtSlateDate(nowMs);
   const index = await kv.get(SCORECARD_INDEX_KEY);
-  const dates = listedDates(index).filter(d => d >= first && d <= today);
+  const dates = listedDates(index).filter(d => d <= today).sort();
   let pendingToday = 0;
-  const days = await Promise.all(dates.map(async date => {
+  const count = async date => {
     const doc = await kv.get(`${SCORECARD_KEY_PREFIX}${date}`);
     const key = `${date}|${doc?.updatedAt || ''}|${doc?.entries?.length || 0}`;
     if (WEEK_DAY_CACHE.has(key)) return WEEK_DAY_CACHE.get(key);
@@ -424,11 +424,14 @@ export async function getWeekResults({ kv, fetchImpl = globalThis.fetch, nowMs =
       signals: Object.fromEntries(Object.entries(graded.signalsBreakdown).map(([k, b]) => [k, tally(b.allResults)])),
     };
     if (date < today && rows.length && !graded.summary.pending) {
-      if (WEEK_DAY_CACHE.size > 30) WEEK_DAY_CACHE.clear();
+      if (WEEK_DAY_CACHE.size > 400) WEEK_DAY_CACHE.clear(); // more than a season
       WEEK_DAY_CACHE.set(key, out);
     }
     return out;
-  }));
+  };
+  // A few days at a time, so a fresh server never asks for a whole season of box scores at once.
+  const days = [];
+  for (let i = 0; i < dates.length; i += 6) days.push(...await Promise.all(dates.slice(i, i + 6).map(count)));
   const total = pick => days.reduce((sum, d) => add(sum, pick(d) || zero), zero);
   const signals = Object.fromEntries(['King', 'Queen', 'Rebound', 'Steal', 'Block'].map(k => [k, total(d => d.signals[k])]));
   return { ok: true, from: dates[0] || today, to: today, leftOut: total(d => d.leftOut), all: total(d => d.all), over70: total(d => d.over70), under70: total(d => d.under70), alt: total(d => d.alt), regular: total(d => d.regular), signals, pendingToday };
