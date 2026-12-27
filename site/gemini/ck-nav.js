@@ -3,8 +3,8 @@
   // Flip to true to restore The Hub tab after the Hub view is fixed.
   const CK_HUB_TAB_VISIBLE = false;
   const LINKS = [
-    { href: "/", label: "Home", match: (path) => path === "/" || path === "/home" || path === "/landing" },
-    { href: "/dashboard#/?member=court-kings", label: "Props", match: (path, hash) => (path === "/dashboard" || path === "/props") && (!hash || hash === "#" || /member=court-kings/.test(hash)) },
+    { href: "/dashboard#/?member=court-kings", label: "Props", match: (path, hash) => !/view=scorecard/.test(hash || "") && (path === "/dashboard" || path === "/props") && (!hash || hash === "#" || /member=court-kings/.test(hash)) },
+    { href: "/dashboard#/?member=court-kings&view=scorecard", label: "Top Prop Results", match: (path, hash) => (path === "/dashboard" || path === "/props") && /view=scorecard/.test(hash || "") },
     { href: "/challenge-center", label: "Challenge Center", match: (path) => path === "/challenge-center" },
     { href: "/leaderboard", label: "Leaderboard", match: (path) => path === "/leaderboard" },
     { href: "/bot", label: "Bot", match: (path) => path === "/bot" },
@@ -61,8 +61,11 @@
     });
   }
 
+  // Signed-out visitors read Props at /props; the member app at /dashboard needs sign-in.
+  const guestHref = (href) => (sessionReady ? String(href || "").replace(/^\/dashboard(?=#\/\?member=court-kings)/, "/props") : href);
+
   function visibleLinks() {
-    const links = memberSignedIn ? LINKS.filter((item) => item.label !== "Home") : LINKS;
+    const links = memberSignedIn ? LINKS : LINKS.map((item) => ({ ...item, href: guestHref(item.href) }));
     return CK_HUB_TAB_VISIBLE ? links : links.filter((item) => item.href !== "/hub");
   }
 
@@ -82,13 +85,13 @@
     document.documentElement.classList.toggle("ck-member-signed-in", memberSignedIn);
     headers().forEach((header) => {
       header.querySelectorAll("nav a").forEach((link) => {
+        if (!memberSignedIn && guestHref(link.getAttribute("href")) !== link.getAttribute("href")) link.setAttribute("href", guestHref(link.getAttribute("href")));
         if (!isHomeNavLink(link)) return;
-        setHomeLinkVisible(link, !memberSignedIn);
+        setHomeLinkVisible(link, false); // no Home tab for anyone (owner, 26 Dec 2026); the logo still leads home
       });
       const drawer = header.querySelector("[data-ck-nav-drawer]");
       if (!drawer) return;
-      const hasHome = [...drawer.querySelectorAll("a")].some(isHomeNavLink);
-      if (memberSignedIn === hasHome) drawer.innerHTML = drawerHtml();
+      if ([...drawer.querySelectorAll("a")].some(isHomeNavLink)) drawer.innerHTML = drawerHtml();
     });
   }
 
@@ -138,7 +141,12 @@
   function closeDrawer(header) {
     const drawer = header.querySelector("[data-ck-nav-drawer]");
     const toggle = header.querySelector("[data-ck-nav-toggle]");
-    if (drawer) drawer.classList.remove("is-open");
+    const wasOpen = drawer?.classList.contains("is-open");
+    if (drawer) { drawer.classList.remove("is-open"); drawer.inert=true; drawer.setAttribute("aria-hidden","true"); }
+    const scrim=header.querySelector("[data-ck-rail-scrim]"); if(scrim)scrim.hidden=true;
+    const railLayer=header.querySelector("[data-ck-rail-layer]");
+    if(railLayer?.open && typeof railLayer.close==="function")railLayer.close();
+    if(wasOpen && document.documentElement.hasAttribute("data-ck-ui-theme")) toggle?.focus();
     if (toggle) toggle.setAttribute("aria-expanded", "false");
     document.documentElement.classList.remove("ck-nav-open");
   }
@@ -147,7 +155,17 @@
     headers().forEach((other) => { if (other !== header) closeDrawer(other); });
     const drawer = header.querySelector("[data-ck-nav-drawer]");
     const toggle = header.querySelector("[data-ck-nav-toggle]");
-    if (drawer) drawer.classList.add("is-open");
+    if (drawer) {
+      if(document.documentElement.hasAttribute("data-ck-ui-theme")) drawer.innerHTML=drawerHtml();
+      drawer.classList.add("is-open"); drawer.inert=false; drawer.setAttribute("aria-hidden","false");
+    }
+    const scrim=header.querySelector("[data-ck-rail-scrim]"); if(scrim)scrim.hidden=false;
+    const railLayer=header.querySelector("[data-ck-rail-layer]");
+    if(railLayer && !railLayer.open && typeof railLayer.showModal==="function")railLayer.showModal();
+    if(document.documentElement.hasAttribute("data-ck-ui-theme")) {
+      drawer?.querySelector("button,a")?.focus();
+      window.CKNavBall3D?.mountAll?.();
+    }
     if (toggle) toggle.setAttribute("aria-expanded", "true");
     document.documentElement.classList.add("ck-nav-open");
   }
@@ -155,11 +173,41 @@
   function drawerHtml() {
     const path = pathOf();
     const hash = location.hash || "";
-    return visibleLinks().map((item) => {
-      const on = item.match(path, hash) ? " is-on" : "";
+    const rail = document.documentElement.hasAttribute("data-ck-ui-theme");
+    const links = [...visibleLinks()];
+    if(rail && memberSignedIn) links.push({href:"/settings",label:"Settings",match:(p,h)=>p==="/settings"||p==="/info"||p==="/profile"||(p==="/dashboard"&&/member=settings/.test(h))}); // Profile is a tab inside Settings (owner, 27 Dec 2026).
+    const logoColor=document.documentElement.getAttribute("data-ck-ui-theme")==="green-black"?"green":"red";
+    const itemsHtml = links.map((item, idx) => {
+      const settingsActive = document.documentElement.hasAttribute("data-ck-settings-route");
+      const on = (settingsActive ? item.href === "/settings" : item.match(path, hash)) ? " is-on" : "";
       const home = item.label === "Home" ? ' data-ck-home-tab=""' : "";
-      return `<a class="ck-nav-drawer-link${on}" href="${item.href}"${home}>${item.label}</a>`;
+      const anchor = `<a class="ck-nav-drawer-link${on}" href="${item.href.replace(/&/g, "&amp;")}"${home}${on ? ' aria-current="page"' : ""}>${item.label}</a>`;
+      return rail ? `<div class="ck-nav-drawer-item${on}" style="--ck-i:${idx}">${anchor}</div>` : anchor;
     }).join("");
+    if (!rail) return itemsHtml;
+    return `<div class="ck-nav-rail-top"><div class="ck-nav-rail-orb"><span class="ck-nav-ball3d ck-nav-ball3d-rail" data-ck-ball3d="rail" data-ball-style="classic" data-ball-speed="1.55" aria-hidden="true"></span></div><button type="button" class="ck-nav-rail-close" data-ck-rail-close aria-label="Close menu">Close ×</button></div><div class="ck-nav-rail-brand" aria-hidden="true"><img data-ck-ui-logo src="/gemini/design-art/ck-logo-${logoColor}-2k.webp" alt="" width="160" height="160"></div><div class="ck-nav-rail-links">${itemsHtml}</div>`;
+  }
+
+  function syncDesktopActive(header) {
+    const nav = header.querySelector("nav:not([data-ck-nav-drawer])");
+    if (!nav) return;
+    const path = pathOf();
+    const hash = location.hash || "";
+    const settingsActive = document.documentElement.hasAttribute("data-ck-settings-route");
+    nav.querySelectorAll("a").forEach((a) => {
+      const href = (a.getAttribute("href") || "").trim();
+      const hit = LINKS.find((item) => {
+        const base = item.href.split("#")[0];
+        const linkBase = href.split("#")[0];
+        if (base === "/dashboard") return (linkBase === "/dashboard" || linkBase === "/props") && (/view=scorecard/.test(item.href) === /view=scorecard/.test(href));
+        return base === linkBase;
+      });
+      if (!hit) return;
+      const on = !settingsActive && hit.match(path, hash);
+      a.classList.toggle("is-on", on);
+      if (on) a.setAttribute("aria-current", "page");
+      else if (a.getAttribute("aria-current") === "page") a.removeAttribute("aria-current");
+    });
   }
 
   function enhance(header) {
@@ -169,6 +217,7 @@
     const nav = bar.querySelector("nav") || header.querySelector("nav:not([data-ck-nav-drawer])");
     ensureLeaderboard(nav, header);
     ensureBot(nav, header);
+    syncDesktopActive(header);
     header.classList.add("ck-main-nav");
     header.dataset.ckNavReady = "1";
 
@@ -181,6 +230,8 @@
       bar.appendChild(actions);
     }
     actions.classList.add("ck-nav-actions");
+
+    const rail = document.documentElement.hasAttribute("data-ck-ui-theme");
 
     if (!header.querySelector("[data-ck-nav-toggle]")) {
       const toggle = document.createElement("button");
@@ -205,6 +256,24 @@
     const toggle = header.querySelector("[data-ck-nav-toggle]");
     const drawer = header.querySelector("[data-ck-nav-drawer]");
     if (!toggle || !drawer) return;
+    if(rail){
+      if(!drawer.id)drawer.id="ck-menu-"+headers().indexOf(header);
+      toggle.setAttribute("aria-controls",drawer.id);
+      drawer.inert=!drawer.classList.contains("is-open");
+      drawer.setAttribute("aria-hidden",String(drawer.inert));
+      if(!header.querySelector("[data-ck-rail-scrim]")){
+        const scrim=document.createElement("div");scrim.className="ck-nav-rail-scrim";scrim.setAttribute("data-ck-rail-scrim","");scrim.hidden=true;scrim.setAttribute("aria-hidden","true");
+        // A native modal top layer escapes app/header stacking contexts. Keep the drawer and
+        // scrim inside the same header DOM so existing navigation handlers and aria-controls stay valid.
+        const layer=document.createElement("dialog");
+        if(typeof layer.showModal==="function"){
+          layer.className="ck-nav-rail-layer";layer.setAttribute("data-ck-rail-layer","");layer.setAttribute("aria-label","Navigation menu");
+          layer.append(scrim,drawer);header.append(layer);
+          layer.addEventListener("cancel",event=>{event.preventDefault();closeDrawer(header);});
+        } else header.append(scrim);
+        scrim.addEventListener("click",()=>closeDrawer(header));
+      }
+    }
     toggle.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -212,23 +281,94 @@
       else openDrawer(header);
     });
     drawer.addEventListener("click", (event) => {
-      if (event.target.closest("a")) closeDrawer(header);
+      if (event.target.closest("a,[data-ck-rail-close]")) closeDrawer(header);
     });
+    bindMenu3dPhysics(header);
+  }
+
+  function bindMenu3dPhysics(header) {
+    const SEL = '.ck-nav-drawer-item, nav:not([data-ck-nav-drawer]) a[data-gfx^="nav-"], .ck-nav-toggle, .ck-nav-rail-close';
+    const reduced = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const setTilt = (el, ev) => {
+      if (reduced()) return;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const px = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+      const py = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height));
+      const rx = ((0.5 - py) * 16).toFixed(2) + "deg";
+      const ry = ((px - 0.5) * 18).toFixed(2) + "deg";
+      el.style.setProperty("--rx", rx);
+      el.style.setProperty("--ry", ry);
+      el.style.setProperty("--mx", (px * 100).toFixed(1) + "%");
+      el.style.setProperty("--my", (py * 100).toFixed(1) + "%");
+    };
+    const clearTilt = (el) => {
+      el.classList.remove("is-pressed");
+      el.style.setProperty("--rx", "0deg");
+      el.style.setProperty("--ry", "0deg");
+    };
+    const spawnRipple = (el, ev) => {
+      if (reduced() || el.tagName === "A") return;
+      const r = el.getBoundingClientRect();
+      const dot = document.createElement("span");
+      dot.className = "ck-nav-ripple";
+      dot.style.left = (ev.clientX - r.left) + "px";
+      dot.style.top = (ev.clientY - r.top) + "px";
+      el.appendChild(dot);
+      setTimeout(() => dot.remove(), 540);
+    };
+    let activeEl = null;
+    header.addEventListener("pointermove", (ev) => {
+      const el = ev.target.closest(SEL);
+      if (activeEl && activeEl !== el) clearTilt(activeEl);
+      activeEl = el;
+      if (el) setTilt(el, ev);
+    }, { passive: true });
+    header.addEventListener("pointerdown", (ev) => {
+      const el = ev.target.closest(SEL);
+      if (!el) return;
+      activeEl = el;
+      setTilt(el, ev);
+      el.classList.add("is-pressed");
+      spawnRipple(el, ev);
+    }, { passive: true });
+    for (const name of ["pointerup", "pointercancel", "pointerleave"]) {
+      header.addEventListener(name, () => {
+        if (activeEl) clearTilt(activeEl);
+        activeEl = null;
+      }, { passive: true });
+    }
   }
 
   function ensureTiffanyAlerts() {
-    if (document.querySelector('script[src="/gemini/ck-tiffany-alerts.js"]')) return;
+    if (document.querySelector('script[src^="/gemini/ck-tiffany-alerts.js"]')) return;
     const script = document.createElement("script");
-    script.src = "/gemini/ck-tiffany-alerts.js";
+    script.src = "/gemini/ck-tiffany-alerts.js?v=3d-bell-1";
     script.defer = true;
     document.head.appendChild(script);
   }
 
+  function ensureBall3d() {
+    if (window.CKNavBall3D) {
+      window.CKNavBall3D.mountAll();
+      return;
+    }
+    if (document.querySelector('script[src^="/gemini/ck-nav-ball3d.js"]')) return;
+    const script = document.createElement("script");
+    script.type = "module";
+    script.src = "/gemini/ck-nav-ball3d.js?v=4";
+    document.head.appendChild(script);
+  }
+
   function boot() {
-    headers().forEach(enhance);
+    headers().forEach((h) => {
+      enhance(h);
+      syncDesktopActive(h);
+    });
     syncHubTabs();
     if (sessionReady) syncHomeTabs();
     ensureTiffanyAlerts();
+    ensureBall3d();
   }
 
   document.addEventListener("click", (event) => {
@@ -241,11 +381,24 @@
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") headers().forEach(closeDrawer);
+    if(event.key==="Tab" && document.documentElement.hasAttribute("data-ck-ui-theme")){
+      const drawer= headers().map(h=>h.querySelector("[data-ck-nav-drawer].is-open")).find(Boolean);
+      if(!drawer)return;
+      const items=[...drawer.querySelectorAll("a[href],button:not([disabled])")];
+      if(!items.length)return;
+      const first=items[0],last=items[items.length-1];
+      if(!drawer.contains(document.activeElement)||(event.shiftKey&&document.activeElement===first)||(!event.shiftKey&&document.activeElement===last)){
+        event.preventDefault();(event.shiftKey?last:first).focus();
+      }
+    }
   });
   window.addEventListener("resize", () => {
     if (window.innerWidth > 900) headers().forEach(closeDrawer);
   });
 
+  window.addEventListener("hashchange",()=>{
+    headers().forEach(header=>{closeDrawer(header);syncDesktopActive(header);const drawer=header.querySelector("[data-ck-nav-drawer]");if(drawer)drawer.innerHTML=drawerHtml();});
+  });
   let bootTimer = 0;
   function scheduleBoot() {
     if (bootTimer) return;

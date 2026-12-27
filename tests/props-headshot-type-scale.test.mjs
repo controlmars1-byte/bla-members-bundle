@@ -24,7 +24,8 @@ test("member and user profile avatars keep their original 32px size", () => {
   const leaderboard = read("site/gemini/leaderboard.js");
   assert.match(leaderboard, /w-8 h-8 rounded-full/);
   const profile = read("site/profile.html");
-  assert.match(profile, /class="ck-avatar" data-hub-dp style="width:72px;height:72px/);
+  assert.match(profile, /class="ck-profile-dp" data-profile-dp/);
+  assert.doesNotMatch(profile, /data-hub-dp/);
 });
 
 test("Props player names and middle-bar stats sit at about 1.15×–1.20× original without widening the bar", () => {

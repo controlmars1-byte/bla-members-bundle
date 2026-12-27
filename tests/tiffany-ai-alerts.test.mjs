@@ -1,5 +1,6 @@
 // Tiffany AI bet alerts: public JSON endpoint, deterministic alertId, and in-site bell/prompt.
 // Run: node --test tests/tiffany-ai-alerts.test.mjs
+import { unsettledLadderView } from './helpers/unsettled-day6.mjs';
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -51,28 +52,29 @@ async function startServer() {
   return { origin, stop };
 }
 
-test("alert helpers map the live Day 5 Ladder Challenge wait and leave unpublished Unit Value empty", () => {
-  const official = ckOfficialLadderView();
+test("alert helpers post a published pending pick; Unit Value stays empty", () => {
+  assert.equal(ckTiffanyAlertLadderBet(ckOfficialLadderView()), null, "a settled Level 6 is no longer a waiting bet");
+  const official = unsettledLadderView();
+  assert.equal(official.level, 6);
   const ladder = ckTiffanyAlertLadderBet(official);
-  assert.equal(ladder.leg, 5);
-  assert.equal(ladder.level, 5);
-  assert.equal(ladder.player, "Dyson Daniels");
-  assert.equal(ladder.pick, "Dyson Daniels 8+ Rebounds");
-  assert.equal(ladder.market, "Rebounds");
-  assert.equal(ladder.line, "8+");
-  assert.equal(ladder.odds, 1.56);
-  assert.equal(ladder.bookmaker, null);
+  assert.equal(ladder.pick, "Shai Gilgeous-Alexander Over 29.5 Points");
+  assert.equal(ladder.odds, 1.9);
   assert.equal(ladder.status, "PENDING");
   assert.equal(CK_TIFFANY_UNIT_VALUE_PRO, null);
   assert.equal(ckTiffanyAlertUnitValueBet(null), null);
-  assert.equal(ckTiffanyAlertMessage(ladder, null), "Tiffany AI posted 1 bet waiting: Ladder Challenge");
-  assert.equal(ckTiffanyAlertMessage(ladder, { pick: "Example" }), "Tiffany AI posted 2 bets waiting: Ladder Challenge + Unit Value Pro");
+  assert.equal(ckTiffanyAlertMessage(null, null), "No Tiffany AI bets are waiting right now.");
+  const sample = { leg: 6, level: 6, player: "Example", pick: "Example 8+ Rebounds", status: "PENDING" };
+  assert.equal(ckTiffanyAlertMessage(sample, null), "Tiffany AI posted 1 bet waiting: Ladder Challenge");
+  assert.equal(ckTiffanyAlertMessage(sample, { pick: "Example" }), "Tiffany AI posted 2 bets waiting: Ladder Challenge + Unit Value Pro");
 });
 
-test("GET /api/tiffany-ai/alerts returns cache-busted live Tiffany JSON", async () => {
+test("GET /api/tiffany-ai/alerts needs sign-in and returns cache-busted live Tiffany JSON", async () => {
   const s = await startServer();
   try {
-    const res = await fetch(s.origin + "/api/tiffany-ai/alerts");
+    assert.equal((await fetch(s.origin + "/api/tiffany-ai/alerts")).status, 401);
+    const made = await fetch(s.origin + "/api/auth/signup", { method: "POST", headers: { origin: s.origin, "content-type": "application/json" }, body: JSON.stringify({ email: "alerts@example.com", displayName: "Alerts", password: "correct-horse" }) });
+    const headers = { cookie: made.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") };
+    const res = await fetch(s.origin + "/api/tiffany-ai/alerts", { headers });
     assert.equal(res.status, 200);
     assert.match(String(res.headers.get("cache-control") || ""), /no-store/);
     assert.match(String(res.headers.get("content-type") || ""), /application\/json/);
@@ -81,14 +83,11 @@ test("GET /api/tiffany-ai/alerts returns cache-busted live Tiffany JSON", async 
     assert.ok(json.alertId.length >= 16);
     assert.equal(typeof json.updatedAt, "string");
     assert.ok(Number.isFinite(Date.parse(json.updatedAt)));
-    assert.equal(json.ladderChallenge.player, "Dyson Daniels");
-    assert.equal(json.ladderChallenge.line, "8+");
-    assert.equal(json.ladderChallenge.odds, 1.56);
-    assert.equal(json.ladderChallenge.status, "PENDING");
+    assert.equal(json.ladderChallenge, null);
     assert.equal(json.unitValuePro, null);
-    assert.equal(json.activeCount, 1);
-    assert.equal(json.message, "Tiffany AI posted 1 bet waiting: Ladder Challenge");
-    const again = await (await fetch(s.origin + "/api/tiffany-ai/alerts")).json();
+    assert.equal(json.activeCount, 0);
+    assert.match(json.message, /No Tiffany AI bets are waiting/);
+    const again = await (await fetch(s.origin + "/api/tiffany-ai/alerts", { headers })).json();
     assert.equal(again.alertId, json.alertId);
     assert.equal(again.updatedAt, json.updatedAt);
   } finally {
@@ -103,8 +102,8 @@ test("alert bell, bot banner hooks, and Grok Bot 2-hour prompt are wired without
   const landing = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   assert.match(js, /\/api\/tiffany-ai\/alerts/);
   assert.match(js, /ck\.tiffany\.alert\.lastSeenId/);
-  assert.match(js, /Auto-Check with Grok Bot \(Every 2 Hours\)/);
-  assert.match(js, /https:\/\/court-kingz.com\/api\/tiffany-ai\/alerts every 2 hours/);
+  assert.match(js, /Auto-Check with Grok Bot \(Every 4 Hours\)/);
+  assert.match(js, /https:\/\/court-kingz.com\/api\/tiffany-ai\/alerts every 4 hours/);
   assert.match(js, /data-ck-tiffany-alert-bell/);
   assert.match(js, /Mark as read/);
   assert.match(nav, /ck-tiffany-alerts\.js/);

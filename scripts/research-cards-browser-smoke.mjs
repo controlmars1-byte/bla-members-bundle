@@ -56,6 +56,7 @@ try {
       page.setDefaultTimeout(12000); page.on("pageerror", error => errors.push(error.message));
       await context.route(url => url.origin !== origin, route => {
         const url = new URL(route.request().url());
+        if (url.hostname === "www.googletagmanager.com") return route.fulfill({ contentType: "text/javascript", body: "", headers: { "access-control-allow-origin": "*" } });
         return route.fulfill({ json: url.hostname === "open.er-api.com" ? { result: "success", rates: { USD: 1, AUD: 1.5 } } : { events: [], boxscore: { players: [], teams: [] } }, headers: { "access-control-allow-origin": "*" } });
       });
       await context.route(origin + "/api/nba*", route => route.fulfill({ json: { scoreboard: { games: [] }, game: null } }));
@@ -64,8 +65,8 @@ try {
         assert.equal(response.status(), 200);
         await page.goto(origin + "/dashboard", { waitUntil: "domcontentloaded" });
         const nav = page.locator(profile.isMobile ? ".mb-tabbar" : ".mb-side");
-        await nav.getByRole("button", { name: "Court Kings", exact: true }).click();
-        await page.getByTestId("ck-nested-tabs").getByRole("tab", { name: "AI Watching", exact: true }).click();
+        await nav.getByRole("button", { name: "Settings", exact: true }).click();
+        await page.getByTestId("settings-bot-ai-tabs").getByRole("tab", { name: "AI Watching", exact: true }).click();
         const area = page.locator('[data-box="live-alerts"]');
         const demo = area.getByTestId("rt-shot-chart-demo");
         assert.equal(await demo.locator("summary").innerText(), "Sample shot chart · Demo only");

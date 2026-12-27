@@ -49,3 +49,24 @@ test('next Ladder reveal needs exactly one explicitly published priced two-leg p
 });
 
 test('an explicitly published tracking-only two-leg card does not invent combined odds',()=>{const legs=[{player:'A Player',market:'Points',line:'20+'},{player:'A Rival',market:'Assists',line:'4+'}];const p=ckRocketPublishedPick({day:4,status:'pending',entry:{publishToMembers:true,trackingOnly:true,legs}});assert.equal(p.odds,null);assert.equal(p.legs.length,2);});
+
+test('the tab receipt preserves an explicitly displayed slot without crossing member, season or level',()=>{
+ const from=s.indexOf('const CK_ROCKET_VIEW_MARKER='),to=s.indexOf('function blaRkLadder(',from);
+ assert.ok(from>=0&&to>from);
+ const storage=new Map(), writes=[];
+ const {ckRocketViewMarker:marker,ckRocketViewWasShown:shown,ckRocketRememberView:remember}=vm.runInNewContext(
+  s.slice(from,to)+'\n({ckRocketViewMarker,ckRocketViewWasShown,ckRocketRememberView})',
+  {sessionStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>{writes.push(k);storage.set(k,v)}}});
+ const slot='example-season/10|verified-hit-3',same=marker('fixture-member-a',slot,4);
+ assert.equal(shown(same),false);
+ remember(marker(null,slot,4));remember(marker('guest',slot,4));
+ assert.equal(writes.length,0,'missing or guest identity has no receipt');
+ remember(same);
+ assert.equal(shown(same),true);
+ assert.equal(shown(marker('fixture-member-b',slot,4)),false);
+ assert.equal(shown(marker('fixture-member-a','different-season/10|verified-hit-3',4)),false);
+ assert.equal(shown(marker('fixture-member-a',slot,5)),false);
+ assert.equal(shown(null),false,'an unpublished slot has no view marker');
+ assert.deepEqual(writes,['ck.rocket.revealed-view.v1'],'restoring is read-only and never updates synced progress');
+ assert.match(s,/published\?ckRocketViewMarker\(memberId,displayKey,calendar.level\):null/);
+});

@@ -1,0 +1,91 @@
+/* These faceplates load only on /tv-connect. Pairing, selected states and TV
+   commands come from the existing remote; no drawing overlays its controls. */
+.ck-connect {
+  --shell:#161b26; --shell-end:#060911; --shell-rim:#887544;
+  --bay:#090d17; --bay-end:#141925; --panel-shadow:#070911;
+  --title:#ffda73; --edge:rgba(255,255,255,.16);
+  --face-top:#343b4e; --face-bottom:#171d2c; --face-edge:#060811;
+  --active-top:#ffe58a; --active-bottom:#efb840; --active-ink:#241800;
+  --accent-glow:#eeb34070; --key-radius:999px; --surface-radius:1.25rem;
+  --mark:#a593ff; --ck-gold:var(--title);
+  color-scheme:dark;
+  background:linear-gradient(160deg,#181a24,#080b12 48%,#05070c);
+}
+.ck-connect[data-remote-style="c"] {
+  --shell:#282628; --shell-end:#090909; --shell-rim:#7d3244;
+  --bay:#080808; --bay-end:#161516; --panel-shadow:#050405;
+  --title:#ff7182; --edge:rgba(255,255,255,.15);
+  --face-top:#474447; --face-bottom:#1e1c1e; --face-edge:#080708;
+  --active-top:#ee244a; --active-bottom:#a40929; --active-ink:#fff;
+  --accent-glow:#ed21494d; --key-radius:.48rem; --surface-radius:1.15rem;
+  --mark:#ff7182; --ck-gold:var(--title);
+  background:linear-gradient(160deg,#242022,#100f10 45%,#050505);
+}
+.ck-connect[data-remote-style="d"] {
+  --shell:#fff; --shell-end:#f3f8fd; --shell-rim:#abd2e6;
+  --bay:#dbe8f6; --bay-end:#edf4fb; --panel-shadow:#cad9e8;
+  --title:#086288; --edge:rgba(255,255,255,.95);
+  --face-top:#fff; --face-bottom:#f4f8fd; --face-edge:#97a9bb;
+  --active-top:#0d83bb; --active-bottom:#006399; --active-ink:#fff;
+  --accent-glow:#2798d34d; --key-radius:999px; --surface-radius:1.55rem;
+  --mark:#2582b8; --ck-gold:var(--title);
+  color-scheme:light;
+  background:linear-gradient(150deg,#f6faff,#d8e5f2 70%,#e8f1f9);
+}
+.ck-connect main {width:min(100%,28rem); padding-inline:max(.65rem,env(safe-area-inset-left)) max(.65rem,env(safe-area-inset-right))}
+.ck-connect #phone :is(.ck-watch-box,.ck-pair-pod,.ck-phone-picks,.ck-phone-remote) {
+  border:1px solid var(--shell-rim); border-radius:var(--surface-radius);
+  background:linear-gradient(164deg,var(--shell),var(--shell-end) 75%);
+  box-shadow:inset 0 1px 1px var(--edge),0 3px 0 var(--panel-shadow),0 6px 12px #0002;
+  padding:clamp(.65rem,3vw,1rem); margin-bottom:.85rem;
+}
+.ck-connect #phone .ck-remote-pod {
+  padding:.7rem .4rem .85rem;
+  background:linear-gradient(150deg,var(--bay),var(--bay-end));
+  box-shadow:inset 0 2px 5px #0002,0 1px 1px var(--edge);
+}
+.ck-connect #phone .ck-remote-pod:last-of-type {margin-bottom:0}
+.ck-connect #phone :is(.ck-watch-kicker,.ck-pod-label,.ck-remote-head h2,legend) {color:var(--title)}
+.ck-connect #phone :is(button,.ck-watch-btn) {
+  box-sizing:border-box;
+  min-height:44px; min-width:44px;
+  border-radius:var(--key-radius); color:var(--ck-ink);
+  background:linear-gradient(172deg,var(--face-top),var(--face-bottom) 85%);
+  box-shadow:inset 0 1px 1px var(--edge),0 3px 0 var(--face-edge),0 5px 9px #0003;
+  text-align:center; overflow-wrap:anywhere;
+}
+.ck-connect #phone :is(button[aria-pressed="true"],.ck-hero-slip,.ck-pair-connect) {
+  background:linear-gradient(165deg,var(--active-top),var(--active-bottom))!important;
+  color:var(--active-ink)!important;
+  box-shadow:inset 0 1px 1px var(--edge),0 3px 0 var(--face-edge),0 0 13px var(--accent-glow);
+}
+.ck-connect #phone .ck-style-key[aria-pressed="true"] {outline:2px solid var(--mark);outline-offset:1px}
+.ck-connect #phone .ck-hero-exit {background:linear-gradient(165deg,#ce3155,#960e35)!important}
+.ck-connect #phone :is(button,a,input):focus-visible {outline:3px solid var(--ck-ink);outline-offset:3px;z-index:1}
+.ck-connect #phone :is(button,.ck-watch-btn):active:not(:disabled) {transform:translateY(2px)}
+.ck-connect #phone .ck-watch-row {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.83fr) minmax(0,1.2fr);gap:.5rem}
+.ck-connect #phone .ck-watch-btn {padding:.7rem .3rem;letter-spacing:.02em;text-decoration:none}
+.ck-connect #phone [data-service="prime"] {background:linear-gradient(155deg,#3473cf,#183e9d);color:#fff}
+.ck-connect #phone [data-service="kayo"] {background:linear-gradient(155deg,#17844b,#08532b);color:#fff}
+.ck-connect #phone [data-service="lp"] {background:linear-gradient(155deg,#ffb12f,#dc7b06);color:#251600}
+.ck-connect #phone .ck-pair-status {margin:0;font-size:.9rem}
+.ck-connect #phone .ck-pair-row:not([hidden]) ~ .ck-pair-status:not(:empty) {margin-top:.65rem}
+.ck-connect #phone .ck-phone-picks:not([hidden]) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;align-items:end}
+.ck-connect #phone .ck-phone-picks fieldset {grid-column:1/-1;margin:0 0 .2rem}
+.ck-connect #phone .ck-phone-picks button {padding:.5rem .2rem;font-size:.78rem}
+.ck-connect #phone .ck-view-grid {grid-template-columns:repeat(3,minmax(44px,3.5rem));gap:.65rem}
+.ck-connect #phone .ck-view-key {width:100%;height:auto;aspect-ratio:1;padding:.2rem;border-radius:var(--key-radius)}
+.ck-connect #phone .ck-view-key span {font-size:.66rem;opacity:1}
+.ck-connect #phone .ck-sleep-key {min-width:clamp(44px,14vw,3.65rem)}
+.ck-connect #phone .ck-remote-hero {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;max-width:21rem;margin:auto}
+.ck-connect #phone .ck-remote-hero button {padding:.55rem .35rem;justify-self:stretch}
+.ck-connect #phone .ck-hero-slip {grid-column:1/-1;justify-self:center;min-width:7rem}
+@media (min-width:350px) {
+  .ck-connect[data-remote-style="c"] #phone .ck-remote-hero {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .ck-connect[data-remote-style="c"] #phone .ck-remote-hero button {grid-column:span 3}
+  .ck-connect[data-remote-style="c"] #phone .ck-remote-hero button:nth-last-child(-n+3) {grid-column:span 2;min-width:0}
+}
+@media (forced-colors:active) {
+  .ck-connect #phone :is(button,.ck-watch-btn) {border:1px solid ButtonText}
+  .ck-connect #phone button[aria-pressed="true"] {outline:3px double Highlight;outline-offset:-4px}
+}

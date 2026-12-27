@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
+<!-- Google tag (Analytics) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TBKPG534"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
@@ -11,8 +18,20 @@
       }
     })();
   </script>
-  <title>COURT KINGZ — Every Court Has A King</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <title>NBA Player Prop Stats, Hit Rates &amp; Free Ladder Challenge | COURT KINGZ</title>
+  <meta name="description" content="Free NBA player prop research with hit rates and last-10-game stats, plus a 10-level ladder challenge played with virtual coins. No real money." />
+  <meta name="google-site-verification" content="30RFjbQAI9PgR_WS5mSXnwDUyECygVU8tUnJ9jGnI9w" />
+  <link rel="canonical" href="https://court-kingz.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="COURT KINGZ" />
+  <meta property="og:title" content="NBA Player Prop Stats, Hit Rates &amp; Free Ladder Challenge | COURT KINGZ" />
+  <meta property="og:description" content="Free NBA player prop research with hit rates and last-10-game stats, plus a 10-level ladder challenge played with virtual coins. No real money." />
+  <meta property="og:url" content="https://court-kingz.com/" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"COURT KINGZ","url":"https://court-kingz.com/","description":"Free NBA player prop research: hit rates, last-10-game stats and a play-coin ladder challenge. Play coins have no cash value."}</script>
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -270,8 +289,11 @@
       -webkit-overflow-scrolling: touch;
       touch-action: pan-x;
       padding: 2px 2px 8px;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(52, 211, 153, 0.45) transparent;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .reviews-track::-webkit-scrollbar {
+      display: none;
     }
     .review-card {
       scroll-snap-align: start;
@@ -311,6 +333,8 @@
       border: 1px solid rgba(167, 243, 208, 0.45);
       box-shadow: 0 0 12px rgba(16, 185, 129, 0.22);
     }
+    .review-avatar--b { background: linear-gradient(135deg, #fde68a, #f59e0b 55%, #b45309); border-color: rgba(253, 230, 138, 0.45); box-shadow: 0 0 12px rgba(245, 158, 11, 0.22); }
+    .review-avatar--c { background: linear-gradient(135deg, #a5b4fc, #818cf8 55%, #4f46e5); border-color: rgba(199, 210, 254, 0.45); box-shadow: 0 0 12px rgba(99, 102, 241, 0.22); }
     .review-user {
       min-width: 0;
       flex: 1;
@@ -424,6 +448,8 @@
       border: 1px solid rgba(52, 211, 153, 0.2);
     }
 
+    .ck-acc-prompt { width: 100%; text-align: left; }
+    .ck-acc-prompt .ai-prep-prompt { max-height: 180px; }
     .ai-prep-prompt {
       width: 100%;
       min-height: 148px;
@@ -504,8 +530,35 @@
       font-weight: 700;
       line-height: 1.45;
     }
+    .ck-footer-cta-3d {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      text-decoration: none;
+      padding: 8px 16px;
+      border-radius: 10px;
+      color: #fff7e0;
+      background: linear-gradient(180deg, #fde68a 0%, #f59e0b 55%, #b45309 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.35),
+        0 2px 0 rgba(180, 83, 9, 0.6),
+        0 4px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .ck-footer-cta-3d:hover {
+      transform: translateY(-1px) scale(1.03);
+      filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.45));
+    }
+    /* Compact, public guide to existing Props icons. */
+
   </style>
   <link rel="stylesheet" href="/foundations/accounts.css" />
+<link rel="stylesheet" href="/gemini/graffiti-art.css?v=letters-1" />
 </head>
 <body class="antialiased selection:bg-emerald-400/30 selection:text-emerald-100">
 
@@ -591,6 +644,7 @@
               </a>
             </div>
 
+
             <!-- Live KPI Pills -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 items-stretch">
               <div class="glass-card rounded-xl px-3 py-3 text-left h-full min-h-[72px] flex flex-col justify-center">
@@ -607,7 +661,7 @@
               </div>
               <div class="glass-card rounded-xl px-3 py-3 text-left h-full min-h-[72px] flex flex-col justify-center">
                 <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Use Bot</div>
-                <div class="text-sm sm:text-base font-black text-gold-gradient mt-0.5 leading-tight">Turn 10,000 Coins into Dollars</div>
+                <div class="text-sm sm:text-base font-black text-gold-gradient mt-0.5 leading-tight">Climb to 10,000 Coins</div>
               </div>
             </div>
           </div>
@@ -624,7 +678,7 @@
                   <span class="text-[10px] font-extrabold uppercase tracking-widest text-white">Interactive 3D Arena</span>
                 </div>
                 <div class="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-amber-400/30 text-[10px] font-bold text-amber-300">
-                  $1.50 min odds
+                  $1.35 min odds
                 </div>
               </div>
 
@@ -683,9 +737,6 @@
           <p class="mt-4 text-sm sm:text-base text-slate-200 leading-relaxed max-w-4xl">
             Step away from pop-up sportsbook ads and promos designed to lure bettors into impulse bets and trap legs on players with shaky minutes. COURT KINGZ AI already filters out who to avoid and targets the right players and timing with disciplined two-leg alt-line picks — while you stay out of the bookie noise, get updates, and track your progress.
           </p>
-          <p class="mt-4 text-sm text-slate-300 leading-relaxed max-w-4xl rounded-xl border border-emerald-400/20 bg-slate-950/55 px-4 py-3">
-            Honest note: No system guarantees a win every bet — COURT KINGZ is built around smart filtering and disciplined bankroll management.
-          </p>
         </div>
       </div>
     </section>
@@ -707,17 +758,17 @@
               Grok, ChatGPT, Dot, and Claude can get your bets ready for you. They copy COURT KINGZ AI bets if you toggle auto-copy on, or you can supply your own bets. You stay in control and confirm every bet yourself.
             </p>
             <p class="mt-3 text-sm sm:text-[15px] text-slate-200 leading-relaxed rounded-xl border border-emerald-400/20 bg-slate-950/55 px-4 py-3" data-dot-recommendation>
-              We recommend using ChatGPT Dot — a free AI agent run by ChatGPT that can log into your browser, pull live odds, and build your bet slips ready for you to place manually (it never places bets itself). All you pay is your A$9.99/month COURT KINGZ membership — Dot is completely free.
+              We recommend using ChatGPT Dot — a free AI agent run by ChatGPT that can log into your browser, pull live odds, and build your bet slips ready for you to place manually (it never places bets itself). All you pay is your US$9.99/month COURT KINGZ membership — Dot is completely free.
             </p>
           </div>
 
           <div class="mt-5 ai-prep-step rounded-2xl p-4" data-ai-prep-one-step>
             <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">1-Step Setup</div>
-            <p class="text-sm sm:text-base font-black text-white mt-1 leading-relaxed">Copy &amp; paste the prompt below into <strong>ChatGPT Dot</strong> (free — all you pay is your A$9.99/mo COURT KINGZ membership) and turn notifications on.</p>
+            <p class="text-sm sm:text-base font-black text-white mt-1 leading-relaxed">Copy &amp; paste the prompt below into <strong>ChatGPT Dot</strong> (free — all you pay is your US$9.99/mo COURT KINGZ membership) and turn notifications on.</p>
             <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">Dot asks which sportsbook you use, sends your login link and keeps you signed in (alerting you with the browser login link in chat if you ever log out), and whenever COURT KINGZ AI posts its bets, Dot loads them into your bet slip and pings you so you just open your sportsbook and tap Accept (Dot never places bets itself).</p>
             <div class="mt-3 flex flex-col sm:flex-row gap-2">
               <a href="/membership/checkout/monthly" class="btn-emerald px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider text-center" data-whop-checkout="monthly">
-                Pay $9.99/mo
+                Pay US$9.99/mo
               </a>
               <a href="/signup" class="btn-gold-outline px-4 py-2.5 rounded-xl text-[11px] font-extrabold uppercase tracking-wider text-center">
                 Register
@@ -725,15 +776,108 @@
             </div>
           </div>
 
-          <div class="mt-5 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3.5 sm:p-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2.5">
-              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                Paste into Grok, ChatGPT, Dot, or Claude
-              </div>
-              <button type="button" class="btn-emerald px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider w-full sm:w-auto" data-copy-prompt>
-                Copy Prompt
-              </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. PAID MEMBERSHIP                                                  -->
+    <!-- =================================================================== -->
+    <section id="membership" class="py-8 sm:py-10 scroll-mt-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="trophy-banner rounded-3xl p-4 sm:p-6">
+          <div class="text-center max-w-3xl mx-auto">
+            <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">
+              Paid membership
             </div>
+            <h2 class="text-3xl sm:text-4xl font-black text-white mt-2 leading-tight">
+              Join <span class="text-gold-gradient">COURT KINGZ</span> membership
+            </h2>
+            <p class="text-sm sm:text-base text-slate-300 mt-3 leading-relaxed">
+              Paid membership unlocks the full Court Kingz experience.
+            </p>
+            <ul class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left" data-membership-benefits>
+              <li class="ck-acc-benefit-picks rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate</small>Picks</span> by Tiffany AI</li>
+              <li class="rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">Let AI Prep Your Bets While You Sleep</li>
+            </ul>
+            <div class="mt-6 text-left" data-control-modes>
+              <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Choose Your Control Mode</div>
+              <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-4">
+                  <h3 class="text-sm font-black text-white">AI Control</h3>
+                  <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">Hand control over to COURT KINGZ AI to filter out trap players, pick disciplined two-leg alt-lines, and prep your slips while you simply check updates and track your progress.</p>
+                </article>
+                <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-4">
+                  <h3 class="text-sm font-black text-white">Professional Mode (Your Own Control)</h3>
+                  <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">Keep full manual control — build your own singles, pick your own lines, and research your own stats directly inside the app.</p>
+                </article>
+              </div>
+            </div>
+          </div>
+          <div class="membership-plan-grid mt-4" data-membership-plan-row>
+            <article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="trial-24h">
+              <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">24-Hour Free Trial (No Card Required)</div>
+              <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="trial-24h">Free</div>
+              <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed" data-plan-detail="trial-24h">Free, 24 hours, no card required — limited to 1 day of AI's prop alert.</p>
+              <a href="/membership/checkout/trial-24h" class="membership-plan-cta btn-emerald rounded-xl text-sm font-black uppercase tracking-wider text-center" data-whop-checkout="trial-24h">
+                Start 24-hour free trial
+              </a>
+            </article>
+            <article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="monthly">
+              <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Monthly (Founder Price)</div>
+              <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="monthly">US$9.99 / month</div>
+              <div class="text-xs font-black uppercase tracking-wider text-amber-300 mt-1" data-plan-promo="monthly">Limited-time promotion · goes back to US$19.95 / month</div>
+              <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed" data-plan-detail="monthly">US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Promotion price: monthly goes back to US$19.95/mo when the offer ends. Renews monthly until cancelled.</p>
+              <a href="/membership/checkout/monthly" class="membership-plan-cta btn-emerald rounded-xl text-sm font-black uppercase tracking-wider text-center" data-whop-checkout="monthly">
+                Join monthly
+              </a>
+            </article>
+            <article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="season">
+              <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Yearly Season Pass (7-Day Free Trial)</div>
+              <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="season">US$149/year</div>
+              <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed" data-plan-detail="season">US$149/yr, card required, US$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged US$149/yr unless cancelled.</p>
+              <a href="/membership/checkout/season" class="membership-plan-cta btn-gold-outline rounded-xl text-sm font-extrabold uppercase tracking-wider text-center" data-whop-checkout="season">
+                Join yearly season pass
+              </a>
+            </article>
+          </div>
+          <div id="account" class="mt-6 scroll-mt-28" data-landing-account>
+            <p class="ck-auth-banner" data-auth-banner hidden></p>
+            <div id="ck-accounts" class="ck-acc ck-acc-inline">
+              <div class="ck-acc-card" data-testid="account-gate">
+                <div class="ck-acc-main">
+                  <div class="ck-acc-brand">
+                    <img src="/brand/ck-logo.png" alt="" width="34" height="35" />
+                    <div><strong>COURT KINGZ</strong><small>EVERY GAME HAS A KING</small></div>
+                  </div>
+                  <h1 data-acc-title>Sign In</h1>
+                  <a class="ck-acc-whop" href="/auth/whop" data-whop-connect data-testid="account-whop">Sign in with Whop</a>
+                  <div class="ck-acc-whop-alts" data-testid="whop-methods" hidden>
+                    <a class="ck-acc-whop-alt" href="/auth/whop">
+                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.7h5.2c-.2 1.2-1.5 3.6-5.2 3.6-3.1 0-5.7-2.6-5.7-5.7S8.9 6.1 12 6.1c1.8 0 3 .7 3.7 1.4l2.5-2.4C16.7 3.7 14.6 2.8 12 2.8 6.9 2.8 2.8 6.9 2.8 12S6.9 21.2 12 21.2c5.3 0 8.8-3.7 8.8-9 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#34A853" d="M3.9 7.4 6.8 9.5C7.6 7.5 9.6 6.1 12 6.1c1.8 0 3 .7 3.7 1.4l2.5-2.4C16.7 3.7 14.6 2.8 12 2.8 8.3 2.8 5.1 4.9 3.9 7.4z"/><path fill="#4A90E2" d="M12 21.2c2.5 0 4.6-.8 6.1-2.3l-3.1-2.4c-.8.6-1.9 1-3 1-2.3 0-4.3-1.6-5-3.7l-3 2.3C5.1 19.1 8.3 21.2 12 21.2z"/><path fill="#FBBC05" d="M7 13.8c-.2-.6-.3-1.2-.3-1.8s.1-1.2.3-1.8L3.9 7.4C3.3 8.8 2.8 10.3 2.8 12s.5 3.2 1.1 4.6L7 13.8z"/></svg>
+                      Sign in with Google
+                    </a>
+                    <a class="ck-acc-whop-alt" href="/auth/whop">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16.4 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7 2-1.1 2.8-2.2c.9-1.3 1.2-2.5 1.2-2.6-.1 0-2.4-.9-2.4-3.9zM14.7 6.3c.6-.8 1.1-1.9.9-3-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-.9 2.9 1 .1 2-.5 2.7-1.3z"/></svg>
+                      Sign in with Apple
+                    </a>
+                    <a class="ck-acc-whop-alt" href="/auth/whop">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/></svg>
+                      Sign in with Email
+                    </a>
+                  </div>
+                  <p class="ck-acc-whop-note" hidden>All sign-in options authenticate securely through Whop</p>
+                  <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
+                  <!-- AI bet-prep prompt moved under Sign in with Whop (owner request, 21 Dec 2026). -->
+                  <div class="ck-acc-prompt mt-4 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3" data-testid="account-ai-prompt">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2.5">
+                      <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                        Paste into Grok, ChatGPT, Dot, or Claude
+                      </div>
+                      <button type="button" class="btn-emerald px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider w-full sm:w-auto" data-copy-prompt>
+                        Copy Prompt
+                      </button>
+                    </div>
             <textarea id="ai-bet-prompt" class="ai-prep-prompt rounded-xl px-3 py-3" readonly spellcheck="false" aria-label="COURT KINGZ AI bet-prep prompt">You are my COURT KINGZ AI bet-prep assistant. Prepare my bets for any sportsbook worldwide. Do not place any bet.
 
 We recommend using Dot — a free AI agent run by ChatGPT that can log into your browser, check live odds, and get your bet slips ready for you to confirm and place manually (it can't place bets itself, and it's free to use).
@@ -764,107 +908,12 @@ Send me an alert notification right away so I only have to review and accept/pla
 STAKING
 Use my chosen stake. If I have not chosen a stake, follow the Light (Conservative) 2%–4% bankroll formula unless I tell you otherwise. Never raise the stake on your own.
 
-ROCKET LADDER
-If the pick is for the Rocket Ladder: one pick a day, 1-leg single or 2-leg combined altered-lines parlay max, minimum combined odds of $1.50. Virtual coins have no cash value.
+LADDER CHALLENGE
+If the pick is for the Ladder Challenge: one pick a day, 1-leg single or 2-leg combined altered-lines parlay max, minimum combined odds of $1.35. Virtual coins have no cash value.
 
 MANUAL CONFIRMATION
 Stop before placing the bet. Show me the full slip so I can review and confirm it myself. Never place, submit, or confirm a bet for me.</textarea>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- 4. PAID MEMBERSHIP                                                  -->
-    <!-- =================================================================== -->
-    <section id="membership" class="py-8 sm:py-10 scroll-mt-24">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="trophy-banner rounded-3xl p-4 sm:p-6">
-          <div class="text-center max-w-3xl mx-auto">
-            <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">
-              Paid membership
-            </div>
-            <h2 class="text-3xl sm:text-4xl font-black text-white mt-2 leading-tight">
-              Join <span class="text-gold-gradient">COURT KINGZ</span> membership
-            </h2>
-            <p class="text-sm sm:text-base text-slate-300 mt-3 leading-relaxed">
-              Paid membership unlocks the full Court Kingz experience. Checkout is handled on Whop.
-            </p>
-            <ul class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left" data-membership-benefits>
-              <li class="ck-acc-benefit-picks rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">Access to Tiffany_AI <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate</small>picks</span></li>
-              <li class="rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">Unlock NBA player NFT cards</li>
-              <li class="rounded-xl bg-slate-950/65 border border-emerald-400/20 px-4 py-3 text-sm font-black text-white">Turn virtual coins into real coin</li>
-            </ul>
-            <p class="text-[11px] text-slate-400 mt-3">Virtual coins have no cash value.</p>
-            <div class="mt-6 text-left" data-control-modes>
-              <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Choose Your Control Mode</div>
-              <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-4">
-                  <h3 class="text-sm font-black text-white">AI Control</h3>
-                  <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">Hand control over to COURT KINGZ AI to filter out trap players, pick disciplined two-leg alt-lines, and prep your slips while you simply check updates and track your progress.</p>
-                </article>
-                <article class="rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-4">
-                  <h3 class="text-sm font-black text-white">Professional Mode (Your Own Control)</h3>
-                  <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">Keep full manual control — build your own singles, pick your own lines, and research your own stats directly inside the app.</p>
-                </article>
-              </div>
-            </div>
-          </div>
-          <div class="membership-plan-grid mt-4" data-membership-plan-row>
-            <article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="trial-24h">
-              <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">24-Hour Free Trial (No Card Required)</div>
-              <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="trial-24h">Free</div>
-              <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed" data-plan-detail="trial-24h">Free, 24 hours, no card required — limited to 1 day of AI's prop alert.</p>
-              <a href="/membership/checkout/trial-24h" class="membership-plan-cta btn-emerald rounded-xl text-sm font-black uppercase tracking-wider text-center" data-whop-checkout="trial-24h">
-                Start 24-hour free trial
-              </a>
-            </article>
-            <article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="monthly">
-              <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Monthly (3-Day Free Trial)</div>
-              <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="monthly">A$9.99 / month</div>
-              <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed" data-plan-detail="monthly">A$9.99/mo, card required, A$0.00 due today — 3 days worth of AI Watching bets (Limited-time offer — first 100 clients only). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled.</p>
-              <a href="/membership/checkout/monthly" class="membership-plan-cta btn-emerald rounded-xl text-sm font-black uppercase tracking-wider text-center" data-whop-checkout="monthly">
-                Start monthly trial
-              </a>
-            </article>
-            <article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="season">
-              <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Yearly Season Pass (7-Day Free Trial)</div>
-              <div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1" data-plan-price="season">A$99/year</div>
-              <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed" data-plan-detail="season">A$99/yr, card required, A$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged A$99/yr unless cancelled.</p>
-              <a href="/membership/checkout/season" class="membership-plan-cta btn-gold-outline rounded-xl text-sm font-extrabold uppercase tracking-wider text-center" data-whop-checkout="season">
-                Join yearly season pass
-              </a>
-            </article>
-          </div>
-          <p class="text-xs text-slate-400 mt-4 text-center leading-relaxed">You will continue to Whop checkout to complete signup. After Whop confirms a paid or trialing membership, sign in with Whop.</p>
-          <div id="account" class="mt-6 scroll-mt-28" data-landing-account>
-            <p class="ck-auth-banner" data-auth-banner hidden></p>
-            <div id="ck-accounts" class="ck-acc ck-acc-inline">
-              <div class="ck-acc-card" data-testid="account-gate">
-                <div class="ck-acc-main">
-                  <div class="ck-acc-brand">
-                    <img src="/brand/ck-logo.png" alt="" width="34" height="35" />
-                    <div><strong>COURT KINGZ</strong><small>EVERY GAME HAS A KING</small></div>
                   </div>
-                  <h1 data-acc-title>Sign In</h1>
-                  <p class="ck-acc-lead" data-acc-lead>Paid Whop members sign in with Whop. This site never places bets.</p>
-                  <a class="ck-acc-whop" href="/auth/whop" data-whop-connect data-testid="account-whop">Sign in with Whop</a>
-                  <div class="ck-acc-whop-alts" data-testid="whop-methods" hidden>
-                    <a class="ck-acc-whop-alt" href="/auth/whop">
-                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.7h5.2c-.2 1.2-1.5 3.6-5.2 3.6-3.1 0-5.7-2.6-5.7-5.7S8.9 6.1 12 6.1c1.8 0 3 .7 3.7 1.4l2.5-2.4C16.7 3.7 14.6 2.8 12 2.8 6.9 2.8 2.8 6.9 2.8 12S6.9 21.2 12 21.2c5.3 0 8.8-3.7 8.8-9 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#34A853" d="M3.9 7.4 6.8 9.5C7.6 7.5 9.6 6.1 12 6.1c1.8 0 3 .7 3.7 1.4l2.5-2.4C16.7 3.7 14.6 2.8 12 2.8 8.3 2.8 5.1 4.9 3.9 7.4z"/><path fill="#4A90E2" d="M12 21.2c2.5 0 4.6-.8 6.1-2.3l-3.1-2.4c-.8.6-1.9 1-3 1-2.3 0-4.3-1.6-5-3.7l-3 2.3C5.1 19.1 8.3 21.2 12 21.2z"/><path fill="#FBBC05" d="M7 13.8c-.2-.6-.3-1.2-.3-1.8s.1-1.2.3-1.8L3.9 7.4C3.3 8.8 2.8 10.3 2.8 12s.5 3.2 1.1 4.6L7 13.8z"/></svg>
-                      Sign in with Google
-                    </a>
-                    <a class="ck-acc-whop-alt" href="/auth/whop">
-                      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16.4 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7 2-1.1 2.8-2.2c.9-1.3 1.2-2.5 1.2-2.6-.1 0-2.4-.9-2.4-3.9zM14.7 6.3c.6-.8 1.1-1.9.9-3-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-.9 2.9 1 .1 2-.5 2.7-1.3z"/></svg>
-                      Sign in with Apple
-                    </a>
-                    <a class="ck-acc-whop-alt" href="/auth/whop">
-                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/></svg>
-                      Sign in with Email
-                    </a>
-                  </div>
-                  <p class="ck-acc-whop-note" hidden>All sign-in options authenticate securely through Whop</p>
-                  <p class="ck-acc-err" data-acc-err hidden role="alert"></p>
                   <p class="ck-acc-checkout" data-acc-checkout hidden>
                     <a href="/membership/checkout/monthly" data-whop-checkout="monthly">Open monthly trial checkout</a>
                     <a href="/membership/checkout/season" data-whop-checkout="season">Open yearly season pass checkout</a>
@@ -875,9 +924,8 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
                   <h2>Join COURT KINGZ membership</h2>
                   <p class="ck-acc-member-lead">Paid membership includes:</p>
                   <ul class="ck-acc-member-benefits" data-membership-benefits>
-                    <li class="ck-acc-benefit-picks">Access to Tiffany_AI <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate</small>picks</span></li>
-                    <li>Unlock NBA player NFT cards</li>
-                    <li>Turn virtual coins into real coin</li>
+                    <li class="ck-acc-benefit-picks">2-Leg Alt <span class="ck-acc-picks-word"><small class="ck-acc-hit-rate">90% hit rate</small>Picks</span> by Tiffany AI</li>
+                    <li>Let AI Prep Your Bets While You Sleep</li>
                   </ul>
                   <div class="ck-acc-modes" data-control-modes>
                     <p class="ck-acc-member-kicker">Choose Your Control Mode</p>
@@ -891,12 +939,12 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
                     </article>
                   </div>
                   <div class="ck-acc-pay-methods" data-testid="whop-pay-methods">
-                    <span class="ck-acc-whop-methods-label">Pay via Whop with:</span>
+                    <span class="ck-acc-whop-methods-label">Pay:</span>
                     <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Apple Pay</a>
                     <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Google Pay</a>
                     <a class="ck-acc-whop-pill" href="/membership/checkout/monthly" data-whop-checkout="monthly">Card</a>
                   </div>
-                  <p class="ck-acc-member-note">Checkout opens on Whop. Virtual coins have no cash value. After you join, sign in with Whop.</p>
+                  <p class="ck-acc-member-note"><strong>No Cash Value. All the Edge.</strong><br>Build the discipline on play coins. Run it for real on your agency bankroll.</p>
                 </aside>
               </div>
             </div>
@@ -914,7 +962,7 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
           <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
             <div>
               <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">
-                10-Level Rocket Ladder Preview
+                10-Level Ladder Challenge Preview
               </div>
               <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">
                 Compound <span class="text-gold-gradient">100 Coins</span> to 10,000+
@@ -935,20 +983,15 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
             </p>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
             <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-3">
               <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Target Goal</div>
               <div class="text-sm sm:text-base font-black text-gold-gradient mt-0.5">Compound past 10,000+ Coins by Level 10</div>
             </div>
             <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-3">
               <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Odds Rule</div>
-              <div class="text-sm sm:text-base font-black text-emerald-300 mt-0.5">Minimum $1.50 odds every level</div>
+              <div class="text-sm sm:text-base font-black text-emerald-300 mt-0.5">Minimum $1.35 odds every level</div>
               <div class="text-[11px] text-slate-400 mt-1">1-leg single or 2-leg combined altered-lines parlay max.</div>
-            </div>
-            <div class="rounded-xl bg-slate-950/65 border border-emerald-400/20 p-3">
-              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Reward</div>
-              <div class="text-sm sm:text-base font-black text-white mt-0.5">NFT Card unlocked at every level</div>
-              <div class="text-[11px] text-slate-400 mt-1">Ladders started from Level 1. Virtual coins have no cash value.</div>
             </div>
           </div>
 
@@ -969,24 +1012,20 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
                   Level 1 Rollover
                 </div>
                 <div id="preview-effect-desc" class="text-xs text-slate-300 mt-0.5">
-                  Base level at the $1.50 minimum. Roll the full pot into the next climb.
+                  Base level. Roll the full pot into the next climb.
                 </div>
               </div>
             </div>
 
-            <div class="md:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="md:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3 min-w-0">
                 <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Min / Target Odds</div>
                 <div id="preview-odds" class="text-lg sm:text-xl font-black text-emerald-gradient tabular-nums mt-0.5">$1.50</div>
-                <div id="preview-odds-note" class="text-[10px] text-slate-400 mt-1">Minimum $1.50</div>
+                <div id="preview-odds-note" class="text-[10px] text-slate-400 mt-1">Minimum $1.35</div>
               </div>
               <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3 min-w-0">
                 <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Rollover Pot</div>
                 <div id="preview-pot" class="text-lg sm:text-xl font-black text-gold-gradient tabular-nums mt-0.5 break-words">150.00</div>
-              </div>
-              <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3 min-w-0">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Reward Unlocked</div>
-                <div id="preview-reward" class="text-sm sm:text-base font-black text-white mt-0.5">NFT Card</div>
               </div>
             </div>
 
@@ -997,8 +1036,6 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
             </div>
           </div>
 
-          <!-- All 10 compounding level cards -->
-          <div id="ladder-level-grid" class="mt-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3"></div>
         </div>
       </div>
     </section>
@@ -1011,9 +1048,9 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
         <div class="glass-card rounded-3xl p-5 sm:p-7">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
             <div>
-              <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">AI Tiffany Rocket Ladder</div>
+              <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">AI Tiffany Ladder Challenge</div>
               <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">Completed legs</h2>
-              <p class="text-sm text-slate-300 mt-2">Published HIT results from AI Tiffany’s official Rocket Ladder. Legs shown exactly as settled.</p>
+              <p class="text-sm text-slate-300 mt-2">Published HIT results from AI Tiffany’s official Ladder Challenge. Legs shown exactly as settled.</p>
             </div>
             <a href="/challenge-center" class="btn-gold-outline px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-center">Open Challenge Center</a>
           </div>
@@ -1147,6 +1184,7 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
       </div>
     </section>
 
+
     <!-- =================================================================== -->
     <!-- 4b. STAKING MODES                                                   -->
     <!-- =================================================================== -->
@@ -1195,10 +1233,10 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
               </div>
               <span class="preview-badge" data-lb-demo-badge>Demo / Preview Leaderboard Entries</span>
             </div>
-            <p class="text-xs sm:text-sm text-slate-300">Rankings combine Ladder Completions + COURT KINGZ Coins. Compact view shows the Top 5.</p>
+            <p class="text-xs sm:text-sm text-slate-300">Members are ranked by strike rate: 10-level ladders for Ladder Challenge, hit rate for Professional Bettors. Compact view shows the Top 5.</p>
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="lb-tabs" role="tablist" aria-label="Compact leaderboard boards">
-                <button type="button" class="lb-tab is-on" role="tab" aria-selected="true" data-lb-tab="rocket">Rocket Ladder</button>
+                <button type="button" class="lb-tab is-on" role="tab" aria-selected="true" data-lb-tab="rocket">Ladder Challenge</button>
                 <button type="button" class="lb-tab" role="tab" aria-selected="false" data-lb-tab="pro">Professional Bettors</button>
               </div>
               <a href="/leaderboard" class="btn-emerald px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider">View Full Leaderboard →</a>
@@ -1253,83 +1291,112 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
         <div class="reviews-shell">
           <div id="reviews-track" class="reviews-track" tabindex="0" aria-label="Member reviews">
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">CV</span><span class="review-user">@courtvision_au</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@courtvision_au</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">Clean board, no noise. I actually enjoy checking the slate now.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">HE</span><span class="review-user">@hoopsedge_melb</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@hoopsedge_melb</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">Two-leg alt lines finally make sense. I stick to the plan.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">LK</span><span class="review-user">@ladderking_23</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@ladderking_23</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
               <p class="review-quote">Ladder progress is easy to follow. Would love a couple more climb notes.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">PP</span><span class="review-user">@paintprotect</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@paintprotect</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">No more impulse taps from bookie pop-ups. That alone is worth it.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">QG</span><span class="review-user">@quickglance_syd</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@quickglance_syd</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">Open it between shifts, glance once, and I’m done in under a minute.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">RR</span><span class="review-user">@rimreader</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@rimreader</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
               <p class="review-quote">Layout is calm and readable. Live scores keep it feeling like a game.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">CC</span><span class="review-user">@coinclimb_au</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@coinclimb_au</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">The connected AI flow keeps me disciplined without extra homework.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">TL</span><span class="review-user">@twolegtheo</span><span class="review-stars" aria-label="3 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@twolegtheo</span><span class="review-stars" aria-label="3 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span></span></div>
               <p class="review-quote">Solid system. I’d like more alt-line options on busy slates.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">SW</span><span class="review-user">@slatewatch</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@slatewatch</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">Simple enough for a casual fan. I don’t need deep stats to follow it.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">BB</span><span class="review-user">@bankrollben</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@bankrollben</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
               <p class="review-quote">Staking modes are clear. Medium feels right for my bankroll.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">FF</span><span class="review-user">@formfirst_fay</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@formfirst_fay</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">Finally a setup that doesn’t push random parlays at me.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">NS</span><span class="review-user">@nightslate</span><span class="review-stars" aria-label="2 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@nightslate</span><span class="review-stars" aria-label="2 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span><span>★</span></span></div>
               <p class="review-quote">Useful board, but I want faster alerts when a line moves.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">PD</span><span class="review-user">@propdesk_mel</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@propdesk_mel</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
               <p class="review-quote">Phone layout is tidy. Easy to check without getting lost.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">CK</span><span class="review-user">@clutchclock</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@clutchclock</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">Zero stress. I check progress, then get back to my night.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">MM</span><span class="review-user">@midrangemia</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@midrangemia</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">Love seeing ladder progress without the sportsbook noise.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">AS</span><span class="review-user">@alertspeed</span><span class="review-stars" aria-label="3 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@alertspeed</span><span class="review-stars" aria-label="3 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span></span></div>
               <p class="review-quote">Good bones. Alerts could land a bit quicker on late scratches.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">MA</span><span class="review-user">@morealtlines</span><span class="review-stars" aria-label="2 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--b"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" transform="rotate(45 12 12)" fill="#042414"/></svg></span><span class="review-user">@morealtlines</span><span class="review-stars" aria-label="2 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span>★</span><span>★</span><span>★</span></span></div>
               <p class="review-quote">Works well, but I want more alt lines when the main number is gone.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">BV</span><span class="review-user">@boardboss_vic</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--c"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6L12 3z" fill="#042414"/></svg></span><span class="review-user">@boardboss_vic</span><span class="review-stars" aria-label="4 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span>★</span></span></div>
               <p class="review-quote">Clean, calm, and easy to check between work blocks.</p>
             </article>
             <article class="review-card">
-              <div class="review-top"><span class="review-avatar">AR</span><span class="review-user">@arc_reader</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
+              <div class="review-top"><span class="review-avatar review-avatar--a"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6" fill="#042414"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="#042414"/></svg></span><span class="review-user">@arc_reader</span><span class="review-stars" aria-label="5 out of 5 stars"><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span><span class="is-on">★</span></span></div>
               <p class="review-quote">The whole flow feels premium. I just follow the steps.</p>
             </article>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="faq" class="py-10 sm:py-14" aria-labelledby="faq-heading">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 id="faq-heading" class="text-2xl sm:text-3xl font-black text-white text-center mb-5">NBA player prop questions</h2>
+        <div class="grid gap-2.5">
+          <details class="glass-card rounded-xl px-4 py-3">
+            <summary class="cursor-pointer text-sm sm:text-base font-extrabold text-white">What is an NBA player prop?</summary>
+            <p class="text-sm text-slate-300 leading-relaxed mt-2">It is a question about one player’s stats in one game, such as whether he will have 8 or more rebounds. It does not depend on which team wins. <a class="text-emerald-300 underline" href="/what-is-an-nba-player-prop.html">Read the beginner’s guide</a>.</p>
+          </details>
+          <details class="glass-card rounded-xl px-4 py-3">
+            <summary class="cursor-pointer text-sm sm:text-base font-extrabold text-white">What is a player prop hit rate?</summary>
+            <p class="text-sm text-slate-300 leading-relaxed mt-2">It is how often a player reached a set number in past games. Seven times in ten games is a 70% hit rate. It describes the past and is not a prediction. <a class="text-emerald-300 underline" href="/nba-last-10-hit-rate-guide.html">How to read hit rates</a>.</p>
+          </details>
+          <details class="glass-card rounded-xl px-4 py-3">
+            <summary class="cursor-pointer text-sm sm:text-base font-extrabold text-white">How does the ladder challenge work?</summary>
+            <p class="text-sm text-slate-300 leading-relaxed mt-2">It has ten levels and is played with virtual coins. A win moves you up and a loss ends the run. <a class="text-emerald-300 underline" href="/nba-ladder-challenge-guide.html">See how the ladder works</a>.</p>
+          </details>
+          <details class="glass-card rounded-xl px-4 py-3">
+            <summary class="cursor-pointer text-sm sm:text-base font-extrabold text-white">Do play coins have any cash value?</summary>
+            <p class="text-sm text-slate-300 leading-relaxed mt-2">No. Play coins are virtual and have no cash value.</p>
+          </details>
+          <details class="glass-card rounded-xl px-4 py-3">
+            <summary class="cursor-pointer text-sm sm:text-base font-extrabold text-white">Does COURT KINGZ place bets?</summary>
+            <p class="text-sm text-slate-300 leading-relaxed mt-2">No. COURT KINGZ is a research site and never places bets.</p>
+          </details>
+        </div>
+        <p class="text-center mt-5"><a class="text-sm font-extrabold text-emerald-300 underline" href="/nba-props-guides-faq.html">All NBA prop guides and answers</a></p>
       </div>
     </section>
 
@@ -1344,7 +1411,7 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
               Start Your <span class="text-gold-gradient">NBA Ladder Challenge</span>
             </h2>
             <p class="text-sm sm:text-base text-slate-300 mt-3 leading-relaxed">
-              Choose a ladder, track your progress, compare your results with other members, and unlock NFT card rewards at each level.
+              Choose a ladder, track your progress and compare your results with other members.
             </p>
             <div class="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-3 mt-6">
               <a href="/challenge-center" class="btn-emerald w-full sm:w-auto px-7 py-3.5 rounded-xl text-sm font-black uppercase tracking-wider text-center">
@@ -1406,10 +1473,12 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
         <a href="/challenge-center" class="hover:text-emerald-300 transition">Challenge Center</a>
         <a href="/hub" class="hover:text-emerald-300 transition" hidden data-ck-hub-tab>The Hub</a>
         <a href="/leaderboard" class="hover:text-emerald-300 transition">Leaderboard</a>
+        <a href="/nba-props-guides-faq.html" class="hover:text-emerald-300 transition">Guides &amp; FAQ</a>
+        <a href="/nba/players" class="hover:text-emerald-300 transition">Player Stats</a>
       </div>
 
       <div class="flex items-center gap-2.5">
-        <a class="text-sm text-emerald-300" href="/dashboard#/?member=court-kings&amp;view=scorecard">Top Prop Results</a>
+        <a class="ck-footer-cta-3d" href="/dashboard#/?member=court-kings&amp;view=scorecard">Top Prop Results</a>
       </div>
     </div>
   </footer>
@@ -1422,21 +1491,21 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
 
     // -----------------------------------------------------------------------
     // A. INTERACTIVE 10-LEVEL ROCKET LADDER PREVIEW
-    // 100-coin start compounding to 10,000+ coins. Min odds $1.50 every level.
+    // 100-coin start compounding to 10,000+ coins. Min odds $1.35 every level.
     // -----------------------------------------------------------------------
     const START_COINS = 100;
-    const MIN_ODDS = 1.5;
+    const MIN_ODDS = 1.35;
     const LEVELS = [
-      { level: 1, odds: 1.50, climb: false, icon: '🚀', desc: 'Base level at the $1.50 minimum. Roll the full pot into the next climb.' },
-      { level: 2, odds: 1.50, climb: false, icon: '🚀', desc: 'Stay on the $1.50 floor and keep the 100-coin rollover compounding.' },
-      { level: 3, odds: 1.52, climb: true, icon: '🔥', desc: 'Target odds above $1.50 keep the 10-level path on pace for 10,000+ coins.' },
-      { level: 4, odds: 1.55, climb: true, icon: '🔥', desc: 'Target odds above $1.50 keep the 10-level path on pace for 10,000+ coins.' },
+      { level: 1, odds: 1.50, climb: false, icon: '🚀', desc: 'Base level. Roll the full pot into the next climb.' },
+      { level: 2, odds: 1.50, climb: false, icon: '🚀', desc: 'Stay steady and keep the 100-coin rollover compounding.' },
+      { level: 3, odds: 1.52, climb: true, icon: '🔥', desc: 'Target odds above $1.35 keep the 10-level path on pace for 10,000+ coins.' },
+      { level: 4, odds: 1.55, climb: true, icon: '🔥', desc: 'Target odds above $1.35 keep the 10-level path on pace for 10,000+ coins.' },
       { level: 5, odds: 1.60, climb: true, icon: '⭐', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
       { level: 6, odds: 1.62, climb: true, icon: '⭐', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
       { level: 7, odds: 1.65, climb: true, icon: '💫', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
       { level: 8, odds: 1.68, climb: true, icon: '💫', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
       { level: 9, odds: 1.72, climb: true, icon: '🥇', desc: 'Key climb level: higher target odds compound the rollover toward 10,000+ coins.' },
-      { level: 10, odds: 1.75, climb: true, icon: '🏆', desc: 'Final rollover clears 10,000+ coins from the 100-coin start and unlocks the Level 10 NFT Card.' },
+      { level: 10, odds: 1.75, climb: true, icon: '🏆', desc: 'Final rollover clears 10,000+ coins from the 100-coin start.' },
     ];
 
     const r2 = (n) => Math.round(Number(n) * 100) / 100;
@@ -1450,7 +1519,6 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
 
     let selectedLevelIndex = 0;
     const tierStrip = document.getElementById('tier-strip');
-    const levelGrid = document.getElementById('ladder-level-grid');
     const previewIcon = document.getElementById('preview-icon');
     const previewLevelBadge = document.getElementById('preview-level-badge');
     const previewTierName = document.getElementById('preview-tier-name');
@@ -1463,7 +1531,6 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
     function selectLevel(idx) {
       selectedLevelIndex = idx;
       renderTierStrip();
-      renderLevelGrid();
       updatePreviewCard();
     }
 
@@ -1495,48 +1562,6 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
       });
     }
 
-    function renderLevelGrid() {
-      levelGrid.innerHTML = LADDER.map((t, idx) => {
-        const active = idx === selectedLevelIndex;
-        const oddsNote = t.odds > MIN_ODDS
-          ? 'Target above $1.50 to stay on pace'
-          : 'Minimum $1.50 odds';
-        return `
-          <button
-            type="button"
-            data-idx="${idx}"
-            class="ladder-level-card text-left rounded-2xl bg-slate-950/65 border p-3.5 ${
-              active ? 'ladder-level-card-active border-amber-400/70' : 'border-white/10 hover:border-emerald-400/40'
-            }"
-          >
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-400">Level ${t.level}</div>
-              <div class="text-[10px] font-bold uppercase tracking-wider ${t.climb ? 'text-amber-300' : 'text-slate-400'}">${t.climb ? 'Climb odds' : 'Base odds'}</div>
-            </div>
-            <div class="mt-3 grid grid-cols-1 gap-2">
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Min / Target Odds</div>
-                <div class="text-base font-black text-emerald-gradient tabular-nums">${formatOdds(t.odds)}</div>
-                <div class="text-[10px] text-slate-400 mt-0.5">${oddsNote}</div>
-              </div>
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Rollover Pot</div>
-                <div class="text-base font-black text-gold-gradient tabular-nums">${formatCoins(t.pot)} coins</div>
-              </div>
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Reward Unlocked</div>
-                <div class="text-sm font-black text-white">${t.reward}</div>
-              </div>
-            </div>
-          </button>
-        `;
-      }).join('');
-
-      levelGrid.querySelectorAll('button').forEach((btn) => {
-        btn.addEventListener('click', () => selectLevel(Number(btn.dataset.idx)));
-      });
-    }
-
     function updatePreviewCard() {
       const t = LADDER[selectedLevelIndex];
       previewIcon.textContent = t.icon;
@@ -1545,14 +1570,13 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
       previewEffectDesc.textContent = t.desc;
       previewOdds.textContent = formatOdds(t.odds);
       previewOddsNote.textContent = t.odds > MIN_ODDS
-        ? 'Target above $1.50 to stay on pace for 10,000+ coins'
-        : 'Minimum $1.50 odds';
+        ? 'Target above $1.35 to stay on pace for 10,000+ coins'
+        : 'Minimum $1.35 odds';
       previewPot.textContent = `${formatCoins(t.pot)} coins`;
-      previewReward.textContent = t.reward;
+      if (previewReward) previewReward.textContent = t.reward;
     }
 
     renderTierStrip();
-    renderLevelGrid();
     updatePreviewCard();
 
     // -----------------------------------------------------------------------
@@ -2150,12 +2174,13 @@ Stop before placing the bet. Show me the full slip so I can review and confirm i
       animate();
     });
   </script>
-  <script src="/gemini/profile.js" defer></script>
-  <script src="/gemini/ck-tiffany-alerts.js" defer></script>
-  <script src="/gemini/ck-nav.js" defer></script>
-  <script src="/gemini/ck-leaderboard-preview.js" defer></script>
+  <script src="/gemini/profile.js?v=ball3d-1" defer></script>
+  <script src="/gemini/ck-tiffany-alerts.js?v=3d-bell-1" defer></script>
+  <script src="/gemini/ck-nav.js?v=menu-7" defer></script>
+  <script src="/gemini/ck-leaderboard-preview.js?v=strike-2" defer></script>
   <script src="/membership.js" defer></script>
   <script src="/foundations/accounts.js" defer></script>
   <script src="/landing.js" defer></script>
+<script src="/gemini/graffiti-art.js?v=menu-3" defer></script>
 </body>
 </html>
