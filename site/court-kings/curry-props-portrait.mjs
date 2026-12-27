@@ -1,7 +1,7 @@
 // Approved Curry decoration for the three opt-in Props Rankings surfaces only.
 const SURFACES = new Set(['beginner-card', 'pro-mobile-card', 'pro-desktop-row']);
 const HOODIE = Object.freeze({
-  path: '/court-kings/heads/201939-warriors-hoodie.ef085f89f4680ed9.webp',
+  path: '/court-kings/heads/201939-warriors-hoodie.644150d59c56a884.webp',
   pad: 0,
   shift: 0,
   clip: 0,
