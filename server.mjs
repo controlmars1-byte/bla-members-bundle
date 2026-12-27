@@ -10,10 +10,21 @@ function getPrivateTvStats() {
   return privateTvStatsLoad ??= import("./bdl-tv-tracker-feed.mjs").then(({createBdlTrackerFeed}) =>
     createBdlTrackerFeed(process.env.BALLDONTLIE_API_KEY));
 }
+let ckQuarterMinutesLoad;
+// Results-page context only. Nothing that settles a slip, ladder or balance calls this.
+function ckCachedQuarterMinutes(eventIds) {
+  // Never initialize the provider or start a request for a guest.
+  return ckQuarterMinutesLoad ? ckQuarterMinutesLoad.then(read => read.cached(eventIds)) : new Map();
+}
+function ckQuarterMinutes(eventIds) {
+  ckQuarterMinutesLoad ??= import("./bdl-quarter-minutes.mjs").then(({createBdlQuarterMinutes}) =>
+    createBdlQuarterMinutes(process.env.BALLDONTLIE_API_KEY));
+  return ckQuarterMinutesLoad.then(read => read(eventIds));
+}
 import { fileURLToPath } from "node:url";
 
 // render/blobs-shim.ts
-import { gunzipSync, gzipSync } from "node:zlib";
+import { brotliCompress, constants as zlibConstants, gunzipSync, gzip } from "node:zlib";
 import { readFileSync as blaReadFileSync, writeFileSync as blaWriteFileSync, renameSync as blaRenameSync, statSync as blaStatSync } from "node:fs";
 function loadSeed() {
   const raw = process.env.DATA_SEED;
@@ -216,7 +227,7 @@ function getStore(_o) {
 // parameterised queries through the extended protocol, so values are never pasted into SQL.
 import { connect as blaNetConnect } from "node:net";
 import { connect as blaTlsConnect } from "node:tls";
-import { createHash as blaHash, createHmac as blaHmac, pbkdf2Sync as blaPbkdf2, randomBytes as blaRand, scrypt as blaScrypt, timingSafeEqual } from "node:crypto";
+import { createHash as blaHash, createHmac as blaHmac, pbkdf2Sync as blaPbkdf2, randomBytes as blaRand, randomInt as blaRandInt, scrypt as blaScrypt, timingSafeEqual } from "node:crypto";
 class BlaPg {
   constructor(url) {
     const u = new URL(url);
@@ -782,6 +793,8 @@ var blaIdList = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string")
 var blaCleanText = (v, max) => typeof v === "string" ? v.replace(/[<>]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "";
 // Rocket Ladder Challenge (7 Dec 2026, test branch).
 var BLA_ROCKET_LEVELS = 10;
+// Saved ledger text keeps its original words; members see the current name.
+var ckShownName = (v) => typeof v === "string" ? v.replace(/Rocket Ladder(?: Challenge)?/g, "Ladder Challenge") : v;
 var blaLocks = /* @__PURE__ */ new Map();
 function blaLocked(key, fn) {
   const run = (blaLocks.get(key) || Promise.resolve()).then(fn, fn);
@@ -824,7 +837,7 @@ var BLA_REGIONS = ["au", "us", "uk", "ca", "nz", "global"];
 var BLA_PICKEM_BOOKS = ["PrizePicks", "Underdog", "Pick6", "Betr", "Other"];
 var BLA_VENUES = ["Kalshi", "Novig", "Polymarket", "ProphetX", "Other"];
 var BLA_NOTIFY_KINDS = ["steam", "sharp", "middling", "pickem", "ladder", "live", "rocket"];
-var BLA_MEMBER_NOTIFY_KINDS = ["ai-watching", "today-bets", "rocket-challenge"];
+var BLA_MEMBER_NOTIFY_KINDS = ["ai-watching", "today-bets", "rocket-challenge", "tiffany-picks"];
 var BLA_REPORT_REASONS = ["spam", "off-topic", "abuse", "illegal", "other"];
 var BLA_RESERVED_NAMES = /^(admin|administrator|mod|mods|moderator|support|staff|team|official|system|root|help|blacklabel|black_label|blacklabelai|masterbot|master_bot|grok|bot)$/i;
 var BLA_FORUM_MAX = 600, BLA_REPLY_MAX = 200;
@@ -1034,7 +1047,7 @@ async function blaNotifView(kv2, userId, memberTopics = false) {
   const p = await kv2.get(K.notify(userId)) ?? {};
   const on = p.on || {}, since = p.since || {}, prefs = {};
   for (const k of BLA_NOTIFY_KINDS) prefs[k] = !!on[k];
-  const doc = await kv2.get(K.forum) ?? { threads: [] };
+  const doc = memberTopics ? await kv2.get(K.forum) ?? { threads: [] } : { threads: [] };
   const items = [];
   for (const t of doc.threads) {
     if (t.removed || t.by === userId || f2Status(t) !== "approved") continue;
@@ -1042,11 +1055,17 @@ async function blaNotifView(kv2, userId, memberTopics = false) {
     if (!kinds.length) continue;
     items.push({ id: t.id, forum: t.forum, kind: kinds[0], title: t.title, at: t.at, unread: !p.seenAt || String(t.at) > p.seenAt, ...(t.tags || []).includes("steam") ? { priority: "high" } : {} });
   }
-  if (prefs.live && since.live) {
+  if (memberTopics && prefs.live && since.live) {
     const chat = await kv2.get(K.chat) ?? { msgs: [] };
     for (const c of chat.msgs) {
       if (c.removed || c.by === userId || String(c.at) < since.live || Date.now() - Date.parse(c.at) > 108e5) continue;
       items.push({ id: "c" + c.id, forum: "live", kind: "live", title: c.game.label + ": " + c.text.slice(0, 80), at: c.at, unread: !p.seenAt || String(c.at) > p.seenAt });
+    }
+  }
+  if (memberTopics) for (const w of await ckWatchedPicks(kv2, userId)) items.push({ ...w, forum: "ladder", kind: "rocket-challenge", unread: !p.seenAt || String(w.at) > p.seenAt });
+  if (memberTopics && on["tiffany-picks"] && since["tiffany-picks"]) {
+    for (const ping of await ckTiffanyPickPings(kv2, since["tiffany-picks"], new Date())) {
+      items.push({ ...ping, unread: !p.seenAt || String(ping.at) > p.seenAt });
     }
   }
   items.sort((x, y) => String(y.at).localeCompare(String(x.at)));
@@ -1148,6 +1167,48 @@ var BK = { cfg: "blt/config", members: "blt/members", open: "blt/open", acct: (u
 var BLT_LOCK = "blt";
 var BLT_MAX_LEGS = 8, BLT_LEG_MAX_ODDS = 50, BLT_MAX_ODDS = 1e3, BLT_MAX_START_C = 1e8, BLT_MAX_GRANT_C = 1e8;
 var BLT_SETTLER = "AI settler";
+// ---- Play rules (owner request, 20 Dec 2026). On when the Render env var BLA_PLAY_RULES=on, or when an admin sets
+// PUT blt/admin/config {playRules:true}; an admin's explicit true/false overrides the env var. ----
+// Coins are play-only: no real-world value, not purchasable, transferable or redeemable. For members (not Tiffany_AI):
+// each slip has 1 or 2 legs, on any listed line, and up to 2 slips a play day. Each member chooses a whole 1-5% size.
+// Owner decision, 24 Dec 2026: the stake is that % of the CURRENT balance, worked out again after every slip, so
+// winnings compound into the next stake. This replaced the balance brackets and the daily total on the opening balance.
+var PLAY_MAX_LEGS = 2, PLAY_MAX_SLIPS_PER_DAY = 2, PLAY_MAX_ENTRY_CAP = 7;
+var PLAY_DAY_TZ = process.env.BLA_PLAY_DAY_TZ || "Australia/Sydney";
+var playUnitC = (balanceC, pct) => pct ? Math.floor(Math.max(0, balanceC) * pct / 100) : 0;
+function playDayId(ms, tz = PLAY_DAY_TZ) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+}
+function playTzOffsetMs(ms, tz) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(ms / 1e3) * 1e3;
+}
+function playDayStartMs(ms, tz = PLAY_DAY_TZ) {
+  const base = Date.parse(playDayId(ms, tz) + "T00:00:00Z");
+  let guess = base;
+  for (let i = 0; i < 2; i++) guess = base - playTzOffsetMs(guess, tz);
+  return guess;
+}
+var playValidPct = (v) => Number.isInteger(v) && v >= 1 && v <= 5;
+function playChoiceFor(acct, day) {
+  if (acct.playPctNext && day >= acct.playPctNext.from) return acct.playPctNext.pct;
+  return playValidPct(acct.playPct) ? acct.playPct : null;
+}
+// The limits for one account right now: the next stake is a share of the current balance.
+async function playDayState(uow, uid, acct, slips, nowMs, gameCount) {
+  const startMs = playDayStartMs(nowMs), day = playDayId(nowMs);
+  // A bet the member cancelled before tip-off gives its place back.
+  const today = slips.filter((x) => Date.parse(x.createdAt) >= startMs && !(x.settlement && x.settlement.source === "cancelled"));
+  const choice = playChoiceFor(acct, day), unitC = playUnitC(acct.balanceC, choice);
+  const spentC = today.reduce((a, x) => a + x.stakeC, 0);
+  const maxSlips = Math.min(PLAY_MAX_SLIPS_PER_DAY, PLAY_MAX_ENTRY_CAP, Number.isInteger(gameCount) ? gameCount : PLAY_MAX_SLIPS_PER_DAY);
+  return { day, startMs, balanceC: acct.balanceC, choice, pct: choice, unitC, spentC, slips: today.length, maxSlips, slipsLeft: Math.max(0, maxSlips - today.length) };
+}
+var playRulesOut = (enabled, acct, ps) => ({
+  enabled, maxLegs: PLAY_MAX_LEGS, maxSlipsPerDay: PLAY_MAX_SLIPS_PER_DAY, dayTimeZone: PLAY_DAY_TZ,
+  choice: acct && playValidPct(acct.playPct) ? acct.playPct : null, nextChoice: acct && acct.playPctNext ? acct.playPctNext : null,
+  today: ps ? { day: ps.day, balance: bltTok(ps.balanceC), effectivePct: ps.pct, maxStake: bltTok(ps.unitC), used: bltTok(ps.spentC), slips: ps.slips, maxSlips: ps.maxSlips } : null
+});
 // Tiffany_AI (Prompts 2 and 4): as bookmaker she posts priced markets with a liability cap; as competitor she has her
 // own token account, placed through the same rules as members (tip-off lock, balance, settlement). Her bankroll is a
 // normal account; the book's results are reported from the slips, never mixed into her bankroll.
@@ -1193,7 +1254,7 @@ function bltUow(kv2) {
 }
 async function bltCfg(kv2) {
   const c = await kv2.get(BK.cfg);
-  return { enabled: !!(c && c.enabled), startBalanceC: c && Number.isInteger(c.startBalanceC) ? c.startBalanceC : 0, updatedAt: c && c.updatedAt || null, updatedBy: c && c.updatedBy || null };
+  return { enabled: !!(c && c.enabled), playRules: c && typeof c.playRules === "boolean" ? c.playRules : process.env.BLA_PLAY_RULES === "on", startBalanceC: c && Number.isInteger(c.startBalanceC) ? c.startBalanceC : 0, updatedAt: c && c.updatedAt || null, updatedBy: c && c.updatedBy || null };
 }
 // The only way a balance changes. Refuses anything that would take it below zero.
 async function bltPost(uow, uid, type, amountC, nowIso, info) {
@@ -1227,10 +1288,58 @@ async function bltGames(fetchJson, nowMs) {
   bltGamesCache = { at: nowMs, games };
   return games;
 }
+// The NBA scoreboard only lists today's games, but the props board already shows the next day's. ESPN, the source of those
+// props, fills in the rest. An ESPN game keeps a 10 digit id starting "04" (NBA ids start "00"), so it settles from ESPN's box.
+var espnGame = (id) => /^0[1-9]\d{8}$/.test(String(id));
+var espnGamesCache = { at: 0, games: null };
+async function espnGames(fetchJson, nowMs) {
+  const src = process.env.BLA_ESPN_SCOREBOARD_URL || (process.env.BLA_NBA_SCOREBOARD_URL ? "" : "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={dates}");
+  if (!src) return [];
+  if (espnGamesCache.games && nowMs - espnGamesCache.at < 3e4 && !process.env.BLA_BLT_NO_CACHE) return espnGamesCache.games;
+  const ymd = (ms) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/New_York" }).replace(/-/g, "");
+  const days = await Promise.all([nowMs, nowMs + 864e5].map((ms) => fetchJson(src.replace("{dates}", ymd(ms)))));
+  if (!days.every((j) => Array.isArray(j && j.events))) throw new Error("ESPN schedule unreadable");
+  const games = [...new Map(days.flatMap((j) => j.events).map((e) => [e.id, e])).values()].map((e) => {
+    const c = e.competitions && e.competitions[0], side = (h) => blaTri(((c && c.competitors || []).find((x) => x.homeAway === h) || {}).team?.abbreviation);
+    const t = e.status && e.status.type || {}, tip = new Date(e.date);
+    const status = t.state === "post" ? 3 : t.state === "in" ? 2 : t.name === "STATUS_SCHEDULED" ? 1 : 0;
+    return { gameId: String(e.id || "").padStart(10, "0"), away: side("away"), home: side("home"), status, tipUTC: isNaN(+tip) ? "" : tip.toISOString(), text: String(t.shortDetail || "").slice(0, 30) };
+  }).filter((g) => espnGame(g.gameId) && g.away && g.home && g.tipUTC);
+  espnGamesCache = { at: nowMs, games };
+  return games;
+}
+async function ckCoinGames(fetchJson, nowMs) {
+  const [nba, espn] = await Promise.allSettled([bltGames(fetchJson, nowMs), espnGames(fetchJson, nowMs)]);
+  if (nba.status === "rejected" && !(espn.value || []).length) throw nba.reason;
+  const list = nba.value || [], key = (g) => `${g.away}@${g.home}@${Date.parse(g.tipUTC)}`, have = new Set(list.map(key));
+  return [...list, ...(espn.value || []).filter((g) => !have.has(key(g)))];
+}
+// ESPN's box score in the shape the settler reads. A called-off game comes back final with no players, so its legs are void.
+function espnBox(j, gameId) {
+  const c = j && j.header && j.header.competitions && j.header.competitions[0], t = c && c.status && c.status.type;
+  if (!t || String(j.header.id || c.id) !== String(Number(gameId))) return null;
+  if (t.name === "STATUS_POSTPONED" || t.name === "STATUS_CANCELED") return { gameId, gameStatus: 3, source: "espn", awayTeam: { players: [] }, homeTeam: { players: [] } };
+  const team = (g) => ({ players: (g.statistics && g.statistics[0] && g.statistics[0].athletes || []).map((a) => {
+    const keys = g.statistics[0].keys || [], at = (k) => { const i = keys.indexOf(k); return i < 0 ? NaN : parseInt(String((a.stats || [])[i]).split("-")[0], 10); };
+    const played = !a.didNotPlay && Array.isArray(a.stats) && a.stats.length > 0;
+    const three = at("threePointFieldGoalsMade-threePointFieldGoalsAttempted"), fg = at("fieldGoalsMade-fieldGoalsAttempted");
+    return { espnId: String(a.athlete && a.athlete.id || ""), name: a.athlete && a.athlete.displayName || "", played: played ? "1" : "0", statistics: played ? { points: at("points"), reboundsTotal: at("rebounds"), assists: at("assists"), steals: at("steals"), blocks: at("blocks"), threePointersMade: three, fieldGoalsMade: fg, twoPointersMade: fg - three } : {} };
+  }) });
+  const teams = (j.boxscore && j.boxscore.players || []).map(team);
+  const full = teams.length === 2 && teams.every((x) => x.players.filter((p) => p.played === "1").length >= 5) && teams.every((x) => x.players.every((p) => p.played === "0" || Object.values(p.statistics).every(Number.isFinite)));
+  // "Final" with a half-loaded box is not final yet: wait for the next check rather than void a real pick.
+  return { gameId, gameStatus: t.state === "post" && t.completed && full ? 3 : t.state === "pre" ? 1 : 2, source: "espn", awayTeam: teams[0] || { players: [] }, homeTeam: teams[1] || { players: [] } };
+}
 var bltBoxCache = /* @__PURE__ */ new Map();
 async function bltBox(fetchJson, gameId, nowMs) {
   const c = bltBoxCache.get(gameId);
   if (c && nowMs - c.at < (Number(c.game.gameStatus) === 3 ? 6e5 : 45e3) && !process.env.BLA_BLT_NO_CACHE) return c.game;
+  if (espnGame(gameId)) {
+    const src = process.env.BLA_ESPN_BOX_URL || "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event={id}";
+    const box = espnBox(await fetchJson(src.replace("{id}", String(Number(gameId)))), gameId);
+    if (box) bltBoxCache.set(gameId, { at: nowMs, game: box });
+    return box;
+  }
   const tpl = process.env.BLA_NBA_BOX_URL;
   const j = await fetchJson(tpl ? tpl.replace("{id}", gameId) : nbaBox(gameId));
   const game = j && j.game && typeof j.game === "object" ? j.game : null;
@@ -1283,7 +1392,7 @@ function bltStat(market, st) {
 }
 function bltLegResult(leg, box) {
   if (!box || Number(box.gameStatus) !== 3) return null;
-  const p = bltPlayer(box, leg.player);
+  const p = leg.espnId && box.source === "espn" && [...box.awayTeam.players, ...box.homeTeam.players].find((x) => x.espnId === leg.espnId) || bltPlayer(box, leg.player);
   if (!p) return { result: "VOID", why: "Not in the final box score" };
   if (String(p.played) !== "1") return { result: "VOID", why: "Did not play" };
   const stat = bltStat(leg.market, p.statistics);
@@ -1505,8 +1614,319 @@ async function bltOpenAccount(uow, uid, cfg, nowIso, extra) {
   if (cfg.startBalanceC > 0) await bltPost(uow, uid, "start", cfg.startBalanceC, nowIso, { ref: "start:" + uid, audit: { by: "system", reason: "Starting balance" } });
   return a;
 }
+// Opens a member's ledger account with the Coins they already have on screen, so nothing is added or lost (owner rule,
+// 24 Dec 2026: members choose their own starting Coins). Members who track bets by hand keep their current setup.
+async function ckOpenChosenCoins(kv2, user, me, nowIso) {
+  if (!(await bltCfg(kv2)).enabled || me.entries.length || await kv2.get(BK.acct(user.id))) return false;
+  const startC = Math.round(sizingView(me).bankroll * 100);
+  if (!Number.isSafeInteger(startC) || startC < 0) return false;
+  const pct = ckMaxStakePctFor(user, me);
+  return blaLocked(BLT_LOCK, async () => {
+    const uow = bltUow(kv2);
+    if (await uow.get(BK.acct(user.id))) return false;
+    await bltOpenAccount(uow, user.id, { startBalanceC: startC }, nowIso, { linked: true, ...playValidPct(pct) ? { playPct: pct, playPctSetAt: nowIso } : {} });
+    await uow.commit();
+    return true;
+  });
+}
+// ---- Pro Bettor picks on the Coins ledger (owner decision, 24 Dec 2026) ----
+// One published prop per slip. The server reads the price, line and game from the current slate, takes the stake from
+// the balance, and the box-score settler pays it. The browser only names the prop, so it can't set a price or a result.
+var ckProOpen = async (kv2, me, acct) => (await bltCfg(kv2)).enabled && (acct ? !!acct.linked : !me.entries.length);
+var CK_PRO_RESULT = { won: "WON", lost: "LOST", void: "VOID" };
+function ckProPickOf(slip) {
+  const l = slip.legs[0], name = (x) => BLT_MARKET_NAMES[x.market] || x.market;
+  if (slip.legs.length > 1) return { id: slip.id, auto: true, kind: "parlay", player: slip.legs.map((x) => x.player).join(" + "), market: slip.legs.map(name).join(" + "), side: l.side, line: l.lineNum, game: [...new Set(slip.legs.map((x) => x.game))].join(" + "), legs: slip.legs.map((x) => ({ player: x.player, market: name(x), side: x.side, line: x.lineNum, odds: x.odds, game: x.game, result: x.result || null })), odds: slip.odds, stakeMode: "pct", stakeValue: slip.pro.pct, pct: slip.pro.pct, units: slip.pro.units, coins: bltTok(slip.stakeC), result: CK_PRO_RESULT[slip.status] || "PENDING", createdAt: slip.createdAt, settledAt: slip.settledAt || void 0 };
+  return { id: slip.id, auto: true, kind: "single", player: l.player, market: name(l), side: l.side, line: l.lineNum, game: l.game, odds: slip.odds, stakeMode: "pct", stakeValue: slip.pro.pct, pct: slip.pro.pct, units: slip.pro.units, coins: bltTok(slip.stakeC), result: CK_PRO_RESULT[slip.status] || "PENDING", createdAt: slip.createdAt, settledAt: slip.settledAt || void 0 };
+}
+// Every Pro Bettor pick a member has: the hand-tracked ones, then the ones the ledger settles itself.
+async function ckProPicks(kv2, id) {
+  return [...await kv2.get("props/picks/" + id) || [], ...(await kv2.get(BK.slips(id)) || []).filter((x) => x.pro).map(ckProPickOf)];
+}
+function ckProReceipt(slip, acct, pct, slipsLeft) {
+  return { receiptId: slip.id, idempotencyKey: slip.pro.key, acknowledgedDebitCoins: bltTok(slip.stakeC), acknowledgedVersion: 1, pick: ckProPickOf(slip), potential: bltTok(slip.potentialC), balance: bltTok(acct.balanceC), nextStake: bltTok(playUnitC(acct.balanceC, pct)), slipsLeft };
+}
+// Owner limits, 25 Dec 2026 (raised from 1.5): 2 units on a regular single, 2 units on a two-leg altered-line pair.
+var usDay = (iso) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+var CK_MAX_UNITS = { single: 2, parlay: 2 };
+async function ckProPick(kv2, user, now, b, fetchJson) {
+  // One regular line, or two altered lines together (owner, 25 Dec 2026).
+  const pair = Array.isArray(b && b.ids), ids = pair ? b.ids : [b && b.id], id = ids.join("|"), key = b && typeof b.idempotencyKey === "string" ? b.idempotencyKey : "";
+  const units = b && b.units === void 0 ? 1 : num(b && b.units), seen = num(b && b.odds);
+  if (ids.length < 1 || ids.length > 2 || new Set(ids).size !== ids.length || ids.some((x) => typeof x !== "string" || !x || x.length > 250)) return deny(400, "Choose one published prop, or two ALT lines");
+  const alts = ids.filter((x) => x.includes("::alt-")).length;
+  if (ids.length === 1 ? alts : alts !== 2) return deny(400, "Pick one regular line, or two ALT lines together.");
+  const maxUnits = CK_MAX_UNITS[ids.length > 1 ? "parlay" : "single"];
+  if (!/^[A-Za-z0-9_-]{8,80}$/.test(key)) return deny(400, "This pick needs a request key. Refresh the page and try again.");
+  if (units === null || !(units > 0)) return deny(400, "Enter how many units to stake");
+  if (units > maxUnits) return deny(400, `The most you can put on ${ids.length > 1 ? "two ALT lines" : "a single"} is ${maxUnits} units`);
+  let me = await memberOf(kv2, user, now);
+  if (!await ckProOpen(kv2, me, await kv2.get(BK.acct(user.id)))) return deny(409, "Your bets are tracked by hand, so this pick can't use your Coins balance");
+  if (await ckOpenChosenCoins(kv2, user, me, now.toISOString())) me = await memberOf(kv2, user, now);
+  const pct = ckMaxStakePctFor(user, me), unitPct = Math.min(me.settings.unitPct * 100 || pct, 5);
+  const saved = (await kv2.get(BK.slips(user.id)) || []).find((x) => x.pro && x.pro.key === key);
+  let legs = null, games = [];
+  if (!saved) {
+    const { slateLeg, samePick } = await ckGameRules(), svc = await getCkSlateService();
+    try {
+      const [slate, sched] = await Promise.all([svc.buildSlate({ kv: kv2, testerCards: await ckResearchCards(kv2, now), forceRefresh: false }), ckCoinGames(fetchJson, now.getTime())]);
+      games = sched;
+      legs = ids.map((one) => {
+        const s = slateLeg(one, slate.props || [], games, now, bltMarket), g = games.find((x) => x.gameId === s.gameId);
+        return { player: s.player, ...(s.espnId ? { espnId: s.espnId } : {}), market: s.market, side: s.side, lineNum: s.lineNum, odds: r22(s.odds), gameId: s.gameId, game: `${g.away} @ ${g.home}`, tipUTC: s.tipUTC, propId: one, result: null, stat: null };
+      });
+      if (legs.length > 1 && samePick(legs[0], legs[1])) return deny(409, "Choose different player markets");
+    } catch (e) {
+      return deny(409, e.message || "That prop can't be checked right now. Try again shortly.");
+    }
+    const price = r22(legs.reduce((p, l) => p * l.odds, 1));
+    if (seen !== null && Math.abs(r22(seen) - price) > 1e-6) return deny(409, `The price is now ${price.toFixed(2)}. Remove ${legs.length > 1 ? "these picks, add them" : "this pick, add it"} again and check the new price.`);
+  }
+  return blaLocked(BLT_LOCK, async () => {
+    const uow = bltUow(kv2), nowIso = now.toISOString();
+    const acct = await uow.get(BK.acct(user.id)), slips = await uow.get(BK.slips(user.id), () => []);
+    if (!acct) return deny(409, "Choose your starting Coins in Settings first");
+    const ps = await playDayState(uow, user.id, acct, slips, now.getTime(), legs ? games.filter((g) => usDay(g.tipUTC) === usDay(legs[0].tipUTC)).length || void 0 : void 0);
+    const again = slips.find((x) => x.pro && x.pro.key === key);
+    if (again) return again.legs.map((l) => l.propId).join("|") === id ? json2(200, { ...ckProReceipt(again, acct, unitPct, ps.slipsLeft), replay: true }) : deny(409, "That request was already used for another pick");
+    if (!legs) return deny(409, "Try that pick again");
+    if (acct.frozen) return deny(403, "Your Coins account is frozen" + (acct.frozenReason ? ": " + acct.frozenReason : ""));
+    const same = slips.find((x) => x.status === "open" && x.pro && x.legs.length === legs.length && legs.every((l) => x.legs.some((y) => bltName(y.player) === bltName(l.player) && y.market === l.market && Date.parse(y.tipUTC) === Date.parse(l.tipUTC))));
+    if (same) return deny(409, "You already have an open Pro Bettor pick on this player and market");
+    if (ps.slipsLeft < 1) return deny(409, `You've used your ${ps.maxSlips} slip${ps.maxSlips === 1 ? "" : "s"} for today`);
+    const stakeC = Math.floor(acct.balanceC * unitPct / 100 * units + 1e-6), capPct = r22(Math.min(5, pct * maxUnits)), capC = Math.floor(acct.balanceC * capPct / 100 + 1e-6);
+    // The unit is the member's own % from Settings, so 1.5 or 2 units may pass it. 5% of the balance is still the ceiling.
+    if (stakeC > capC) return deny(409, `Your max stake right now is ${bltTok(capC).toFixed(2)} Coins (${capPct}% of your balance of ${bltTok(acct.balanceC).toFixed(2)})`);
+    if (stakeC < 100) return deny(409, "That stake is under 1 Coin. Raise your bet size in Profile or stake more units.");
+    const slip = { ...bltNewSlip(user.id, legs, stakeC, now.getTime()), pro: { key, units: r22(units), pct: r22(unitPct * units) } };
+    await bltPost(uow, user.id, "stake", -stakeC, nowIso, { slipId: slip.id, ref: "stake:" + slip.id, audit: { by: bltWho(user), source: "Pro Bettor" } });
+    slips.push(slip);
+    const open = await uow.get(BK.open, () => []);
+    open.push({ uid: user.id, slipId: slip.id, games: [...new Set(legs.map((l) => l.gameId))], at: nowIso });
+    uow.put(BK.slips(user.id), slips);
+    uow.put(BK.open, open);
+    await uow.commit();
+    return json2(201, ckProReceipt(slip, acct, unitPct, ps.slipsLeft - 1));
+  });
+}
+// My Bets, Copy Bets and Results in My Progress. Only this member's own saved bets, plus the ladders they copy.
+async function ckMyBets(kv2, user, now) {
+  const { slipRow, handRow, entryRow, ownLadderRows, groupBets } = await import("./my-bets.mjs"), id = user.id;
+  await bltSettleSoon(kv2, bltFetch, now.getTime(), false).catch(() => null);
+  const run = await ckGameSettle(kv2, id, now).catch(() => kv2.get(ckGameKey(id)));
+  await ckLadderSweep(kv2, id, now).catch(() => null);
+  const [me, slips, hand, log, follows, kept] = await Promise.all([memberOf(kv2, user, now), kv2.get(BK.slips(id)), kv2.get("props/picks/" + id), kv2.get(ckGameResultsKey(id)), ckCopyTargets(kv2, id), kv2.get(ckCopyLogKey(id))]);
+  const mine = [...(slips || []).map((s) => slipRow(s, BLT_MARKET_NAMES)), ...(hand || []).map((p) => handRow(p, BLT_MARKET_NAMES)), ...(me.entries || []).map(entryRow), ...ownLadderRows(run, log || [], BLT_MARKET_NAMES)];
+  // What can still be cancelled: pending bets whose first game has not tipped off.
+  const clock = +ckLadderNow(now), early = (legs) => legs.length > 0 && legs.every((l) => Date.parse(l.tipUTC) > clock), can = new Set();
+  for (const s of slips || []) if (s.status === "open" && s.pro && early(s.legs)) can.add(s.id);
+  for (const x of hand || []) if (x.result === "PENDING") can.add(x.id);
+  if (run && !run.finished && run.pick && run.pick.status === "PENDING" && early(run.pick.legs)) can.add("own-" + run.pick.postedAt);
+  for (const r of mine) if (can.has(r.id)) r.canCancel = true;
+  const live = (await Promise.all(follows.map((f) => ckCopyRowsOf(kv2, f).catch(() => [])))).flat();
+  return groupBets({ mine, copy: [...live, ...kept || []] });
+}
+// Cancelling one of your own bets before tip-off (owner, 26 Dec 2026). A Pro Bettor stake comes straight back. A ladder
+// pick is taken off and the ladder stays at its level with its Coins, so another pick can be made. Never after tip-off.
+const ckCancelLogKey = uid => 'ladder/cancel-log/' + uid;
+async function ckCancelBet(kv2, user, now, b) {
+  const id = b && typeof b.id === "string" ? b.id : "", uid = user.id, clock = +ckLadderNow(now), nowIso = ckLadderNow(now).toISOString();
+  if (!id || id.length > 80 || Object.keys(b).some((k) => k !== "id")) return deny(400, "Choose one of your pending bets");
+  const late = "The game has started, so this bet can't be cancelled.", gone = "That bet is not pending any more.";
+  const legText = (l) => `${l.player} ${l.side === "under" ? "under" : "over"} ${l.lineNum ?? l.line} ${BLT_MARKET_NAMES[l.market] || l.market}`;
+  let what = null, ladder = false, refunded = 0;
+  if (id.startsWith("own-")) {
+    const key = ckGameKey(uid), bad = await blaLocked(key, async () => {
+      const run = await kv2.get(key), pick = run && run.pick;
+      if (!pick || run.finished || pick.status !== "PENDING" || "own-" + pick.postedAt !== id) return deny(409, gone);
+      if (!pick.legs.every((l) => Date.parse(l.tipUTC) > clock)) return deny(409, late);
+      const { alert, ...rest } = run, before = new Date(Date.parse(pick.day + "T00:00:00Z") - 864e5).toISOString().slice(0, 10);
+      await kv2.set(key, { ...rest, pick: null, lastPickDay: before });
+      what = pick.legs.map(legText).join(" + "); ladder = true;
+      return null;
+    });
+    if (bad) return bad;
+  } else {
+    const slip = (await kv2.get(BK.slips(uid)) || []).find((x) => x.id === id);
+    if (slip) {
+      const bad = await blaLocked(BLT_LOCK, async () => {
+        const uow = bltUow(kv2), slips = await uow.get(BK.slips(uid), () => []), s = slips.find((x) => x.id === id);
+        if (!s || s.status !== "open" || !s.pro) return deny(409, gone);
+        if (!s.legs.every((l) => Date.parse(l.tipUTC) > clock)) return deny(409, late);
+        await bltApplySettlement(uow, s, s.legs.map(() => ({ result: "VOID", why: "Cancelled by the member" })), "VOID", nowIso, { by: bltWho(user), source: "cancelled", reason: "Cancelled before tip-off" });
+        uow.put(BK.slips(uid), slips);
+        uow.put(BK.open, (await uow.get(BK.open, () => [])).filter((o) => o.slipId !== id));
+        await uow.commit();
+        what = s.legs.map(legText).join(" + "); refunded = bltTok(s.stakeC);
+        return null;
+      });
+      if (bad) return bad;
+    } else {
+      const key = "props/picks/" + uid, picks = await kv2.get(key) || [], x = picks.find((q) => q.id === id);
+      if (!x || x.result !== "PENDING") return deny(409, gone);
+      await kv2.set(key, picks.map((q) => q.id === id ? { ...q, result: "VOID", cancelled: true, settledAt: nowIso } : q));
+      what = (x.legs && x.legs.length ? x.legs : [x]).map(legText).join(" + ");
+    }
+  }
+  const title = `Bet cancelled: ${what}${refunded ? `. $${refunded.toFixed(2)} Play Coins returned` : ladder ? ". Your ladder stays at its level" : ""}`;
+  const entry = { id: "x" + blaHash("sha256").update(uid + id + nowIso).digest("hex").slice(0, 20), at: nowIso, what, ladder, title: title.slice(0, 200) };
+  await blaLocked(ckCancelLogKey(uid), async () => kv2.set(ckCancelLogKey(uid), [entry, ...await kv2.get(ckCancelLogKey(uid)) || []].slice(0, 20)));
+  return json2(200, { ok: true, message: entry.title, refunded });
+}
+// Hits, misses and Play Coin P&L for one member, this week (from Monday, Sydney time) and since they started.
+// Every settled bet counts once: singles, parlays, hand-tracked bets and their own Ladder Challenge picks.
+async function ckMemberStats(kv2, id, me, acct, nowMs, progress = null) {
+  const { ladderStrike } = await import("./site/leaderboard-rank.mjs");
+  const since = Date.parse(bltPeriodStart("week", nowMs)), sum = (xs) => r2(xs.reduce((n, x) => n + (Number(x) || 0), 0));
+  const [slips, hand, log] = await Promise.all([kv2.get(BK.slips(id)), kv2.get("props/picks/" + id), kv2.get(ckGameResultsKey(id))]);
+  const entries = (me && me.entries || []).filter((e) => e.result === "WON" || e.result === "LOST");
+  const bets = [
+    ...(slips || []).filter((x) => x.status === "won" || x.status === "lost").map((x) => ({ hit: x.status === "won", at: x.settledAt })),
+    ...[...(hand || []).filter((x) => x.result === "WON" || x.result === "LOST"), ...entries].map((x) => ({ hit: x.result === "WON", at: x.settledAt })),
+    ...(log || []).filter((x) => x.status === "HIT" || x.status === "MISS").map((x) => ({ hit: x.status === "HIT", at: x.tipUTC }))
+  ];
+  const week = bets.filter((x) => Date.parse(x.at) >= since), hits = bets.filter((x) => x.hit).length, weekHits = week.filter((x) => x.hit).length;
+  const p = progress || (acct && acct.linked ? await ckCoinProgress(kv2, id, acct, nowMs) : null);
+  return {
+    weekPnl: p ? p.weekPnl : sum(entries.filter((e) => Date.parse(e.settledAt) >= since).map((e) => e.pnl)), weekHits, weekMissed: week.length - weekHits,
+    totalPnl: p ? p.pnl : sum(entries.map((e) => e.pnl)), hits, missed: bets.length - hits, totalStrike: bets.length ? Math.round(1000 * hits / bets.length) / 10 : null,
+    ...ladderStrike(log || [])
+  };
+}
+// The stat card on a member's profile page. Members only. It never carries an email, a balance, an open bet or a stake.
+async function ckCopierCount(kv2, targetId, listed) {
+  let count = 0;
+  for (const uid of listed) {
+    if (!uid || uid === targetId) continue;
+    const targets = await ckCopyTargets(kv2, uid).catch(() => []);
+    if (targets.some((f) => f && f.target === targetId)) count++;
+  }
+  return count;
+}
+async function ckSpinContext(kv2, id, stats, run) {
+  const [log, follows] = await Promise.all([kv2.get(ckGameResultsKey(id)), ckFollows(kv2, id)]);
+  const ownLevel = run && !run.finished ? Math.max(1, Math.min(10, Number(run.level) || 1)) : 1;
+  const ownUps = run && !run.finished ? Math.max(0, ownLevel - 1) : 0;
+  const followUps = (follows || []).reduce((n, f) => n + Math.max(0, Number(f?.wins) || 0), 0);
+  const logHits = (log || []).filter((x) => x && x.status === "HIT").length;
+  return { hits: Math.max(0, Number(stats?.hits) || 0), levelUps: Math.max(ownUps + followUps, logHits), level: ownLevel };
+}
+async function ckMemberCard(kv2, user, rawId, now) {
+  const id = String(rawId || "").trim() || user.id;
+  const listed = new Set(await kv2.get(K.members) ?? []);
+  for (const raw of ckUsers.keys()) listed.add(CK_ACCOUNT_PREFIX + raw);
+  if (id !== user.id && !listed.has(id)) return deny(404, "That member was not found.");
+  if (id !== user.id && ckUserIsAdmin(ckUserFromPublicId(id), ckAccountFromPublic({ id }))) return deny(404, "That member was not found.");
+  const [ident, me, acct, copiers] = await Promise.all([ckIdentity(kv2, id), kv2.get(K.member(id)), kv2.get(BK.acct(id)), ckCopierCount(kv2, id, listed)]);
+  const run = await kv2.get(ckGameKey(id));
+  const stats = await ckMemberStats(kv2, id, me, acct, now.getTime());
+  const mine = id === user.id;
+  let spin;
+  if (mine) {
+    const T = await import("./game-tokens.mjs");
+    const [tokSaved, ctx] = await Promise.all([kv2.get(T.TOKEN_KEY(id)), ckSpinContext(kv2, id, stats, run)]);
+    spin = T.profileSpinView(tokSaved, ctx, now.getTime());
+  }
+  return json2(200, { id, mine, displayName: await ckPublicName(kv2, id), avatar: ident.avatar, level: run && !run.finished ? Math.max(1, Math.min(10, Number(run.level) || 1)) : null, copiers, stats, ...(mine ? { spin } : {}) });
+}
+async function ckProfileSpin(kv2, user, now, b) {
+  const which = String(b?.ball || "").trim().toLowerCase();
+  if (which !== "small" && which !== "big") return deny(400, "Choose small or big basketball.");
+  const T = await import("./game-tokens.mjs"), key = T.TOKEN_KEY(user.id);
+  const [me, acct, run] = await Promise.all([kv2.get(K.member(user.id)), kv2.get(BK.acct(user.id)), kv2.get(ckGameKey(user.id))]);
+  const stats = await ckMemberStats(kv2, user.id, me, acct, now.getTime());
+  const ctx = await ckSpinContext(kv2, user.id, stats, run);
+  const outcome = await blaLocked(key, async () => {
+    const res = T.claimProfileSpin(await kv2.get(key), ctx, which, now.getTime());
+    if (!res.ok) return res;
+    await kv2.set(key, res.state);
+    return res;
+  });
+  if (!outcome.ok) return deny(409, outcome.error || "Spin is not unlocked yet.");
+  ckTokenBoard = null;
+  return json2(200, { ok: true, ball: which, won: outcome.won, jackpot: outcome.jackpot, mult: outcome.mult, streak: outcome.streak, unlockedBigFromStreak: outcome.unlockedBigFromStreak, tokens: outcome.state.tokens, spin: outcome.view });
+}
+// Straight Shot tokens: the member's own count, and the Token Leaders. Members only. The admin is never ranked.
+let ckTokenBoard = null;
+async function ckTokens(kv2, user, now, b) {
+  const T = await import("./game-tokens.mjs"), key = T.TOKEN_KEY(user.id);
+  let saved = await kv2.get(key);
+  if (b) {
+    if (!Array.isArray(b.events) || b.events.length > 80) return deny(400, "Send up to 80 shots at a time.");
+    const [follows, own] = await Promise.all([ckFollows(kv2, user.id).then((all) => Promise.all(all.map(async (f) => ({ ...f, ...await ckCompoundFollowCoins(kv2, f) })))), kv2.get(ckGameKey(user.id))]);
+    saved = await blaLocked(key, async () => {
+      const next = T.playTokens(await kv2.get(key), b.events, T.seatsOf(follows, own), now.getTime());
+      await kv2.set(key, next);
+      return next;
+    });
+  }
+  if (!ckTokenBoard || Date.now() - ckTokenBoard.at > 10000) {
+    const ids = new Set(await kv2.get(K.members) ?? []), rows = [];
+    for (const raw of ckUsers.keys()) ids.add(CK_ACCOUNT_PREFIX + raw);
+    for (const id of ids) {
+      const t = await kv2.get(T.TOKEN_KEY(id));
+      if (!t || !(t.tokens > 0) || ckUserIsAdmin(ckUserFromPublicId(id), ckAccountFromPublic({ id }))) continue;
+      const ident = await ckIdentity(kv2, id), name = await ckPublicName(kv2, id);
+      if (name.toLowerCase().replace(/[^a-z]/g, "") === "courtkingz") continue;
+      rows.push({ id, name, avatar: ident.avatar, tokens: t.tokens, best: t.best });
+    }
+    ckTokenBoard = { at: Date.now(), rows };
+  }
+  // The member's own row is always up to date, even while the rest of the board is a few seconds old.
+  const mine = T.mineOf(saved), rows = ckTokenBoard.rows.filter((r) => r.id !== user.id);
+  if (mine.tokens > 0 && !isAdmin(user)) rows.push({ id: user.id, name: await ckPublicName(kv2, user.id), avatar: (await ckIdentity(kv2, user.id)).avatar, tokens: mine.tokens, best: mine.best });
+  const ranked = T.rankTokens(rows), at = ranked.find((r) => r.id === user.id);
+  return json2(200, { me: { ...mine, rank: at ? at.rank : null }, players: ranked.length, top: ranked.slice(0, 10).map((r) => ({ ...r, mine: r.id === user.id })) });
+}
+async function ckMyCoins(kv2, user, now) {
+  await ckLadderSweep(kv2, user.id, now);
+  const me = await memberOf(kv2, user, now);
+  const acct = await kv2.get(BK.acct(user.id));
+  const linked = !!(acct && acct.linked);
+  const slipsC = (await kv2.get(BK.slips(user.id)) || []).filter((x) => x.status === "open").reduce((n, x) => n + x.stakeC, 0);
+  const ladder = await ckFollowEntryC(kv2, user.id);
+  const chosen = !!(me.welcomeSetup && me.welcomeSetup.done) || me.settings.startBankroll !== MEMBER_START_BANKROLL;
+  const own = await kv2.get(ckGameKey(user.id)), ownIn = own?.paid && !own.finished ? Number(own.startCoins) || 0 : 0;
+  const balance = sizingView(me).bankroll, inPlay = r2(bltTok(slipsC) + ladder + ownIn);
+  const progress = linked ? await ckCoinProgress(kv2, user.id, acct, now.getTime()) : null;
+  return {
+    linked, chosen, pro: await ckProOpen(kv2, me, acct), balance, started: me.settings.startBankroll, inPlay,
+    maxCoins: await ckMaxStartCoins(user), ...await ckCoinOffers(kv2, user, balance, inPlay),
+    recent: linked ? (await bltWallet(kv2, acct)).recent : [],
+    stats: await ckMemberStats(kv2, user.id, me, acct, now.getTime(), progress),
+    progress
+  };
+}
+// My Progress, read straight from the Coins ledger. Display only: nothing here writes to a slip or a balance.
+// The next payout is what the open pick that finishes first pays back if it wins.
+async function ckCoinProgress(kv2, id, acct, nowMs = Date.now()) {
+  const slips = await kv2.get(BK.slips(id)) || [], open = slips.filter((x) => x.status === "open");
+  const ends = (x) => Math.max(...x.legs.map((l) => Date.parse(l.tipUTC) || 0));
+  const next = [...open].sort((a, b) => ends(a) - ends(b))[0] || null;
+  const won = slips.filter((x) => x.status === "won").length, lost = slips.filter((x) => x.status === "lost").length;
+  const pnlC = slips.filter((x) => x.status === "won" || x.status === "lost").reduce((n, x) => n + (x.payoutC || 0) - x.stakeC, 0);
+  const all = await bltAllTx(kv2, acct, 5e3), tx = all.slice(0, 60).reverse();
+  // Ladders count once they end: what came back, less the entry.
+  const runs = new Map();
+  for (const t of all) {
+    const m = /^(own-ladder-entry|own-ladder-end|ladder-entry|ladder-cashout|ladder-refund):(.+)$/.exec(t.ref || "");
+    if (!m) continue;
+    const r = runs.get(m[2]) || { inC: 0, outC: 0, ended: false };
+    if (m[1].endsWith("entry")) r.inC -= t.amountC; else { r.outC += t.amountC; r.ended = true; r.at = t.at; }
+    runs.set(m[2], r);
+  }
+  const ladderC = [...runs.values()].filter((r) => r.ended).reduce((n, r) => n + r.outC - r.inC, 0);
+  // Weekly P&L (owner, 26 Dec 2026): bets and ladders that finished since Monday, Sydney time.
+  const week = Date.parse(bltPeriodStart("week", nowMs)), inWeek = (at) => Date.parse(at) >= week;
+  const weekNets = [...slips.filter((x) => (x.status === "won" || x.status === "lost") && inWeek(x.settledAt)).map((x) => (x.payoutC || 0) - x.stakeC), ...[...runs.values()].filter((r) => r.ended && inWeek(r.at)).map((r) => r.outC - r.inC)];
+  return {
+    nextPayout: next ? bltTok(next.potentialC) : null, nextPick: next ? next.legs.map((l) => l.player).join(" + ") : null, open: open.length,
+    pnl: bltTok(pnlC + ladderC), weekPnl: bltTok(weekNets.reduce((n, x) => n + x, 0)), won, lost, strike: won + lost ? Math.round(100 * won / (won + lost)) : null,
+    points: tx.map((t) => ({ at: t.at, balance: bltTok(t.newC) }))
+  };
+}
 var bltAcctOut = (a) => a ? { balance: bltTok(a.balanceC), frozen: !!a.frozen, frozenReason: a.frozen ? a.frozenReason || null : null, promo: bltTok(a.promoC), adjust: bltTok(a.adjustC), createdAt: a.createdAt } : null;
-var bltCfgOut = (c) => ({ enabled: c.enabled, startBalance: bltTok(c.startBalanceC), updatedAt: c.updatedAt, updatedBy: c.updatedBy });
+var bltCfgOut = (c) => ({ enabled: c.enabled, playRules: !!c.playRules, startBalance: bltTok(c.startBalanceC), updatedAt: c.updatedAt, updatedBy: c.updatedBy });
 var bltWho = (user) => user.email || user.id;
 // Wallet totals for the member's own view. Earned = starting, promo, winning and positive adjustment credits;
 // spent = stakes, less stakes handed back by voids. Display only: the ledger itself is unchanged.
@@ -1532,7 +1952,13 @@ async function bltMemberView(kv2, user, cfg, nowMs, fetchJson) {
     games = null;
   }
   const mk = (await kv2.get(BK.markets) ?? []).filter((x) => x.status === "open" && Date.parse(x.tipUTC) > nowMs).map(bltMarketOut);
-  return { offers: mk, enabled: cfg.enabled, startBalance: bltTok(cfg.startBalanceC), account: bltAcctOut(acct), wallet: await bltWallet(kv2, acct), stats: bltStatsOut(st), rank: all && all.me ? all.me.rank : null, ranked: all ? all.total : 0, slips: [...slips].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 80).map(bltSlipOut), games, markets: BLT_MARKET_NAMES, settler: { at: bltLast.at, error: bltLast.error ? "The NBA feed could not be read on the last check" : null }, limits: { maxLegs: BLT_MAX_LEGS, legMaxOdds: BLT_LEG_MAX_ODDS, maxOdds: BLT_MAX_ODDS } };
+  let ps = null;
+  if (acct) {
+    let gameCount = null;
+    try { gameCount = (await bltGames(fetchJson, nowMs)).length; } catch (e) { gameCount = null; }
+    ps = await playDayState(bltUow(kv2), user.id, acct, slips, nowMs, gameCount);
+  }
+  return { rules: playRulesOut(cfg.playRules, acct, ps), offers: mk, enabled: cfg.enabled, startBalance: bltTok(cfg.startBalanceC), account: bltAcctOut(acct), wallet: await bltWallet(kv2, acct), stats: bltStatsOut(st), rank: all && all.me ? all.me.rank : null, ranked: all ? all.total : 0, slips: [...slips].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 80).map(bltSlipOut), games, markets: BLT_MARKET_NAMES, settler: { at: bltLast.at, error: bltLast.error ? "The NBA feed could not be read on the last check" : null }, limits: { maxLegs: cfg.playRules ? PLAY_MAX_LEGS : BLT_MAX_LEGS, legMaxOdds: BLT_LEG_MAX_ODDS, maxOdds: BLT_MAX_ODDS } };
 }
 var bltMarketOut = (x) => ({ id: x.id, player: x.player, market: x.market, marketName: BLT_MARKET_NAMES[x.market] || x.market, side: x.side, lineNum: x.lineNum, odds: x.odds, game: x.game, tipUTC: x.tipUTC, source: x.source });
 async function bltBook(kv2) {
@@ -1568,15 +1994,42 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
     if (route === "blt/open") {
       if (m !== "POST") return deny(405, "POST only");
       if (!cfg.enabled) return deny(409, "Coins hasn't opened yet");
+      const ob = await body(req).catch(() => ({}));
       const refused = await blaLocked(BLT_LOCK, async () => {
         const uow = bltUow(kv2);
         if (await uow.get(BK.acct(user.id))) return deny(409, "Your Coins account is already open");
-        await bltOpenAccount(uow, user.id, cfg, nowIso);
+        const pick = ob && ob.playPct !== void 0 && ob.playPct !== null ? Number(ob.playPct) : null;
+        if (pick !== null && !playValidPct(pick)) return deny(400, "Choose an entry size of 1, 2, 3, 4 or 5%");
+        const mine = await memberOf(kv2, user, now);
+        const shownC = Math.round(sizingView(mine).bankroll * 100);
+        const chose = !mine.entries.length && (mine.welcomeSetup && mine.welcomeSetup.done || mine.settings.startBankroll !== MEMBER_START_BANKROLL);
+        const openCfg = chose ? { ...cfg, startBalanceC: shownC } : cfg;
+        const linked = !mine.entries.length && openCfg.startBalanceC === shownC;
+        await bltOpenAccount(uow, user.id, openCfg, nowIso, { ...linked ? { linked: true } : {}, ...pick ? { playPct: pick, playPctSetAt: nowIso } : {} });
         await uow.commit();
         return null;
       });
       if (refused) return refused;
       return json2(201, { ...await bltMemberView(kv2, user, cfg, nowMs, fetchJson), admin });
+    }
+    if (route === "blt/play-pct") {
+      if (m !== "PUT") return deny(405, "PUT only");
+      const b = await body(req), pick = Number(b && b.pct);
+      if (!playValidPct(pick)) return deny(400, "Choose an entry size of 1, 2, 3, 4 or 5%");
+      return await blaLocked(BLT_LOCK, async () => {
+        const uow = bltUow(kv2);
+        const acct = await uow.get(BK.acct(user.id));
+        if (!acct) return deny(409, "Open your Coins account first");
+        const day = playDayId(nowMs), current = playChoiceFor(acct, day);
+        if (acct.playPctNext && day >= acct.playPctNext.from) { acct.playPct = acct.playPctNext.pct; delete acct.playPctNext; }
+        let starts;
+        if (!playValidPct(acct.playPct)) { acct.playPct = pick; acct.playPctSetAt = nowIso; starts = day; }
+        else if (pick === current) { delete acct.playPctNext; starts = day; }
+        else { starts = playDayId(playDayStartMs(nowMs) + 36 * 36e5); acct.playPctNext = { pct: pick, from: starts, at: nowIso }; }
+        uow.put(BK.acct(user.id), acct);
+        await uow.commit();
+        return json2(200, { choice: acct.playPct, nextChoice: acct.playPctNext || null, starts });
+      });
     }
     if (route === "blt/slips" || route === "blt/admin/ai-slip") {
       if (m !== "POST") return deny(405, "POST only");
@@ -1609,6 +2062,7 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
         if (bad) return deny(400, bad.error);
       }
       if (mode === "multi" && v.legs.length < 2) return deny(400, "A multi needs at least 2 legs");
+      if (cfg.playRules && !asAi && mode === "multi" && v.legs.length > PLAY_MAX_LEGS) return deny(400, `A slip can have 1 or ${PLAY_MAX_LEGS} legs, no more`);
       const groups = mode === "singles" ? v.legs.map((l) => [l]) : [v.legs];
       for (const g of groups) if (r22(g.reduce((p, l) => p * l.odds, 1)) > BLT_MAX_ODDS) return deny(400, `Combined odds can't be above ${BLT_MAX_ODDS}`);
       return await blaLocked(BLT_LOCK, async () => {
@@ -1616,6 +2070,19 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
         const acct = await uow.get(BK.acct(uid));
         if (!acct) return deny(409, asAi ? "Open Tiffany_AI's account first" : "Open your Coins account first");
         if (acct.frozen) return deny(403, "Your Coins account is frozen" + (acct.frozenReason ? ": " + acct.frozenReason : ""));
+        if (cfg.playRules && !asAi) {
+          const ps = await playDayState(uow, uid, acct, await uow.get(BK.slips(uid), () => []), nowMs, games.length);
+          if (!ps.choice) return deny(409, "Choose your bankroll % (1 to 5%) in Profile before placing a slip");
+          if (acct.playPctNext && ps.day >= acct.playPctNext.from) { acct.playPct = acct.playPctNext.pct; delete acct.playPctNext; uow.put(BK.acct(uid), acct); }
+          const slipsLeft = ps.slipsLeft;
+          if (groups.length > slipsLeft) return deny(409, `Daily limit: ${ps.maxSlips} slip${ps.maxSlips === 1 ? "" : "s"} per day. You have ${slipsLeft} left today.`);
+          if (ps.unitC < 100) return deny(409, "Your entry size is under 1 Coin today, so slips are paused until your balance grows");
+          // Several singles sent together are still separate slips: each one is measured after the stake before it.
+          for (let i = 0; i < groups.length; i++) {
+            const nowC = ps.balanceC - stakeC * i, maxC = playUnitC(nowC, ps.pct);
+            if (stakeC > maxC) return deny(409, `Your max stake ${i ? "on slip " + (i + 1) : "right now"} is ${bltTok(maxC).toFixed(2)} Coins (${ps.pct}% of your balance of ${bltTok(nowC).toFixed(2)})`);
+          }
+        }
         if (acct.balanceC < stakeC * groups.length) return deny(409, `Not enough Coins: ${groups.length > 1 ? groups.length + " singles at " : ""}${bltTok(stakeC).toFixed(2)} needs ${bltTok(stakeC * groups.length).toFixed(2)}, you have ${bltTok(acct.balanceC).toFixed(2)}`);
         const slips = await uow.get(BK.slips(uid), () => []), open = await uow.get(BK.open, () => []), made = [];
         const mkIds = [...new Set(groups.flat().map((l) => l.marketId).filter(Boolean))];
@@ -1662,6 +2129,7 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
       const b = await body(req);
       const next = { ...await kv2.get(BK.cfg) ?? {}, enabled: cfg.enabled, startBalanceC: cfg.startBalanceC };
       if (b.enabled !== void 0) next.enabled = b.enabled === true;
+      if (b.playRules !== void 0) next.playRules = b.playRules === true;
       if (b.startBalance !== void 0) {
         const v = num(b.startBalance), c = v === null ? NaN : Math.round(v * 100);
         if (!Number.isInteger(c) || c < 0 || c > BLT_MAX_START_C) return deny(400, "Starting balance must be between 0 and 1,000,000 tokens");
@@ -1670,7 +2138,7 @@ async function bltRoute(req, route, m, user, admin, kv2, deps, now, url) {
       next.updatedAt = nowIso;
       next.updatedBy = bltWho(user);
       await kv2.set(BK.cfg, next);
-      await blaAudit(kv2, user, "blt.config", `enabled ${next.enabled}, start ${bltTok(next.startBalanceC)}`);
+      await blaAudit(kv2, user, "blt.config", `enabled ${next.enabled}, start ${bltTok(next.startBalanceC)}, play rules ${!!next.playRules}`);
       return json2(200, { config: bltCfgOut(await bltCfg(kv2)) });
     }
     if (route === "blt/admin/book") {
@@ -1872,7 +2340,7 @@ function blaMemberCur(m) {
 function sizingView(m) {
   m = blaMemberCur(m);
   const cur = m.settings.currency === "AUD" ? "AUD" : "USD";
-  const s2 = sizingFor(m.settings.startBankroll, m.entries.map((e) => ({ stake: e.stake, result: e.result, pnl: e.pnl })), m.settings.unitPct);
+  const s2 = Number.isFinite(m.coinBalance) ? sizingFor(m.coinBalance, [], m.settings.unitPct) : sizingFor(m.settings.startBankroll, m.entries.map((e) => ({ stake: e.stake, result: e.result, pnl: e.pnl })), m.settings.unitPct);
   return { ...s2, currency: cur, label: `Next bet 1u = ${money(s2.unit, cur)} (${pctLabel(s2.pct)} of available ${money(s2.available, cur)})` };
 }
 function careerAsMember(bot, me) {
@@ -1920,14 +2388,18 @@ async function memberOf(kv2, u, now) {
     const base = m.settings ? m : { ...m, settings: { startBankroll: m.start ?? LEGACY_MEMBER_START_AUD, startDate: melbourneToday(new Date(m.createdAt)), unitPct: 0.02 } };
     const mm = blaMemberCur(base);
     if (mm !== base) await kv2.set(K.member(u.id), mm);
-    return mm;
+    // A linked ledger account is the member's real Coin balance. Read it fresh every time, never from the saved copy.
+    const { coinBalance, ...plain } = mm;
+    const acct = await kv2.get(BK.acct(u.id));
+    return acct && acct.linked ? { ...plain, coinBalance: bltTok(acct.balanceC) } : plain;
   }
   const capPct = ckMaxStakePctFor(u, null);
   const fresh = { id: u.id, email: u.email, settings: { startBankroll: MEMBER_START_BANKROLL, startDate: melbourneToday(now), unitPct: capPct / 100, maxStakePct: capPct, currency: "USD" }, entries: [], createdAt: now.toISOString() };
   await kv2.set(K.member(u.id), fresh);
   const idx = await kv2.get(K.members) ?? [];
   if (!idx.includes(u.id)) await kv2.set(K.members, [...idx, u.id]);
-  return fresh;
+  const opened = await kv2.get(BK.acct(u.id));
+  return opened && opened.linked ? { ...fresh, coinBalance: bltTok(opened.balanceC) } : fresh;
 }
 function pickExtras(b) {
   const out = {};
@@ -2142,9 +2614,40 @@ async function ckResearchCards(store, now, includeExpired = false) {
   return [...cards.values()].filter(row => includeExpired || Date.parse(row.tipAEDT) > now.getTime()).map(row => includeExpired ? row : ckWithBdlPilot(ckWithBdlBatch(row)));
 }
 let ckSlateServicePromise = null;
+// Finished-game stats, kept across restarts (public box-score data only).
+const CK_GAMES_KEY = "court-kings/finished-games";
+const ckGzip = (buf, level = 6) => new Promise((ok, no) => gzip(buf, { level }, (e, out) => e ? no(e) : ok(out)));
+// The built prop list is the same for everyone who may see it, so it is built once and shared for a few seconds.
+const ckSlateMemo = new Map();
+async function ckSharedSlate(kind, build) {
+  if (process.env.NODE_ENV === "test") return JSON.stringify(await build());
+  const hit = ckSlateMemo.get(kind), now = Date.now();
+  if (hit && hit.body && now - hit.at < 10_000) return hit.body;
+  const run = hit?.run || build().then((slate) => { const body = JSON.stringify(slate); ckSlateMemo.set(kind, { at: Date.now(), body }); return body; })
+    .catch((e) => { ckSlateMemo.delete(kind); throw e; });
+  ckSlateMemo.set(kind, { ...hit, run });
+  if (hit && hit.body && now - hit.at < 120_000) { run.catch(() => {}); return hit.body; }
+  return run;
+}
+const ckJsonBody = (body) => new Response(body, { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 async function getCkSlateService() {
   if (!ckSlateServicePromise) {
-    ckSlateServicePromise = import("./site/court-kings/pipeline.mjs").then(m => m.createCourtKingsSlateService());
+    ckSlateServicePromise = import("./site/court-kings/pipeline.mjs").then(m =>
+      m.createCourtKingsSlateService({
+        onAltLinesUpdated: () => {
+          ckSlateMemo.clear();
+          try { ckBumpLive("props"); } catch {}
+        },
+        async loadGames() {
+          const saved = await kv().get(CK_GAMES_KEY);
+          return saved?.gz ? JSON.parse(gunzipSync(Buffer.from(saved.gz, "base64")).toString("utf8")) : null;
+        },
+        async saveGames(games) {
+          const gz = await ckGzip(Buffer.from(JSON.stringify(games)));
+          await kv().set(CK_GAMES_KEY, { v: 1, count: games.length, at: new Date().toISOString(), gz: gz.toString("base64") });
+        },
+      })
+    );
   }
   return ckSlateServicePromise;
 }
@@ -2366,7 +2869,7 @@ async function bpHistory(kv2, uid, limit) {
   if (!a) return { balance: 0, earned: 0, spent: 0, tx: [] };
   const out = [];
   for (const mo of [...a.months].sort().reverse()) {
-    for (const t of [...await kv2.get(BPK.tx(uid, mo)) ?? []].reverse()) out.push({ id: t.id, amount: t.amount, type: t.type, reason: t.reason, prev: t.prev, next: t.next, at: t.at });
+    for (const t of [...await kv2.get(BPK.tx(uid, mo)) ?? []].reverse()) out.push({ id: t.id, amount: t.amount, type: t.type, reason: ckShownName(t.reason), prev: t.prev, next: t.next, at: t.at });
     if (out.length >= limit) break;
   }
   return { balance: a.balance, earned: a.earned, spent: a.spent, tx: out.slice(0, limit) };
@@ -2968,16 +3471,16 @@ if (!process.env.BLA_BLT_NO_TIMER) {
 // COURT KINGZ Launch Pad achievements. Existing Rocket Ladder remains the sole source of level completion.
 var LP_STATE_KEY = (uid) => "launchpad/" + uid;
 var LP_LEVELS = [
-  { name:"Starter", description:"Complete your first verified Rocket Ladder level.", badge:"🚀" },
+  { name:"Starter", description:"Complete your first verified Ladder Challenge level.", badge:"🚀" },
   { name:"Ignition", description:"Build momentum with your second verified level.", badge:"🔥" },
-  { name:"Blue Flame", description:"Reach the third stage of your Rocket Ladder journey.", badge:"💠" },
+  { name:"Blue Flame", description:"Reach the third stage of your Ladder Challenge journey.", badge:"💠" },
   { name:"Reinforced Hull", description:"Strengthen your run with a fourth completed level.", badge:"🛡️" },
   { name:"Twin Engines", description:"Unlock twin-engine flight at level five.", badge:"⚡" },
   { name:"Orbit", description:"Reach Orbit at level six and unlock the 5X eligible reward multiplier.", badge:"🪐" },
   { name:"Advanced Flight", description:"Push beyond Orbit with a seventh completed level.", badge:"🌌" },
   { name:"Hyperdrive", description:"Reach Hyperdrive at level eight.", badge:"💫" },
   { name:"Elite", description:"Enter the Elite tier at level nine.", badge:"👑" },
-  { name:"Victory", description:"Complete all ten existing Rocket Ladder levels.", badge:"🏆" }
+  { name:"Victory", description:"Complete all ten existing Ladder Challenge levels.", badge:"🏆" }
 ];
 var LP_BP_PER_LEVEL = typeof MH_ROCKET_BP === "number" ? MH_ROCKET_BP : 5;
 var LP_VICTORY_BONUS_C = 1000000; // 10,000 Coins, stored in hundredths.
@@ -2991,7 +3494,7 @@ function lpAchievementData(levels) {
       status: record ? "completed" : levelNo === done + 1 ? "next" : "locked",
       achievedAt: record ? record.at || (record.slip && record.slip.date) || null : null,
       boostPoints: LP_BP_PER_LEVEL,
-      boostPointsSource: "existing Rocket Ladder reward; do not post a second award"
+      boostPointsSource: "existing Ladder Challenge reward; do not post a second award"
     };
   });
 }
@@ -3176,7 +3679,7 @@ async function lpRoute(req, route, m, user, admin, kv2, deps, now, url) {
       return blaLocked("lp:"+uid,async()=>{
         const current = await kv2.get(LP_STATE_KEY(uid)) || {};
         const currentLevels = blaRocketLevelsOf(await kv2.get(K.rocket(uid)));
-        if (currentLevels.length < LP_LEVELS.length) return deny(409,"Complete all ten Rocket Ladder levels before claiming Victory.");
+        if (currentLevels.length < LP_LEVELS.length) return deny(409,"Complete all ten Ladder Challenge levels before claiming Victory.");
         if (!current.victoryClass50OptInAt) return deny(409,"Opt in to the virtual $50 classification first. No payment is required.");
         if (current.victoryClaimedAt) return deny(409,"The Victory bonus has already been claimed.");
         const cfg = await bltCfg(kv2);
@@ -3366,7 +3869,8 @@ function ckAiWatchingSource(value) {
   return /AI Watching/i.test(String(value || ""));
 }
 function ckPublicSlate(slate) {
-  const props = Array.isArray(slate && slate.props) ? slate.props.filter((row) => !ckAiWatchingSource(row && row.source)) : [];
+  const props = Array.isArray(slate && slate.props) ? slate.props.filter((row) => !ckAiWatchingSource(row && row.source) && !/tiffany/i.test(`${row?.source || ""} ${row?.bookmaker || ""}`))
+    .map((row) => ({ ...row, coinEligible: false })) : [];
   const counts = slate && slate.counts && typeof slate.counts === "object" ? { ...slate.counts, totalProps: props.length, coinEligibleProps: 0 } : { totalProps: props.length };
   return { ...slate, props, counts, public: true };
 }
@@ -3390,6 +3894,8 @@ async function ckTargetLadderLevel(kv2, target) {
     const official = await ckOfficialLadderState(kv2);
     return Math.max(1, Math.min(10, Number(official.level) || 1));
   }
+  const run = await kv2.get(ckGameKey(target));
+  if (run && !run.finished) return Math.max(1, Math.min(10, Number(run.level) || 1));
   const personal = await kv2.get("ladder/personal/" + target) || {};
   return Math.max(1, Math.min(10, Number(personal.level) || 1));
 }
@@ -3426,18 +3932,19 @@ async function ckMemberBetHistory(kv2, id) {
       odds: row.odds || null,
       stakeAud: row.stake || null,
       returnAud: row.balance || null,
-      note: "Personal Rocket Ladder result",
+      note: "Personal Ladder Challenge result",
       legs: Array.isArray(personal.picks) ? personal.picks : [],
       labels: [],
       source: "member-ladder",
     }));
-  const propPicks = await kv2.get("props/picks/" + id) || [];
+  const propPicks = await ckProPicks(kv2, id);
   const unitBets = propPicks
     .filter((pick) => pick && (pick.result === "WON" || pick.result === "LOST" || pick.result === "VOID"))
     .map(ckPickHistoryCard);
   return { ladderBets, unitBets, resultedBets: [...ladderBets, ...unitBets], personal };
 }
-async function ckBuildPublicLeaderboards(kv2) {
+async function ckBuildPublicLeaderboards(kv2, { guestReadOnly = false } = {}) {
+  const { ladderStrike, weeksUp } = await import("./site/leaderboard-rank.mjs");
   const ids = new Set(await kv2.get(K.members) ?? []);
   for (const raw of ckUsers.keys()) ids.add(CK_ACCOUNT_PREFIX + raw);
   const progress = [];
@@ -3447,12 +3954,15 @@ async function ckBuildPublicLeaderboards(kv2) {
   const allTimeFinishers = [];
   for (const id of ids) {
     const ident = await ckIdentity(kv2, id);
+    if (/@/.test(ident.displayName || "")) ident.displayName = "Member"; // never an email address on a public board
+    // Board rules (owner, 25 Dec 2026): the admin is never ranked, and a member needs at least one hit to be listed.
+    const acctUser = ckUserFromPublicId(id), staff = ckUserIsAdmin(acctUser, ckAccountFromPublic({ id })) || String(ident.displayName).toLowerCase().replace(/[^a-z]/g, "") === "courtkingz";
     const member = await kv2.get(K.member(id));
     const rec = recordOf(member && member.entries || []);
     const start = member && member.settings && member.settings.startBankroll || 500;
     const unitPct = member && member.settings && member.settings.unitPct || 0.02;
     const unit = Math.max(1, start * unitPct);
-    const propPicks = await kv2.get("props/picks/" + id) || [];
+    const propPicks = await ckProPicks(kv2, id);
     let units = 0;
     let won = 0;
     let lost = 0;
@@ -3466,6 +3976,8 @@ async function ckBuildPublicLeaderboards(kv2) {
       }
     }
     if (!propPicks.length) units = rec.pnl != null ? rec.pnl / unit : 0;
+    const settled = propPicks.length ? propPicks.filter((x) => x.result === "WON" || x.result === "LOST").map((x) => ({ at: x.settledAt, net: (x.units || 0) * (x.result === "WON" ? Math.max(0, (x.odds || 1.91) - 1) : -1) })) : (member && member.entries || []).filter((e) => e.result === "WON" || e.result === "LOST").map((e) => ({ at: e.settledAt, net: Number(e.pnl) }));
+    const weekStreak = weeksUp(settled, (ms) => bltPeriodStart("week", ms), Date.now());
     const decided = won + lost;
     const strike = decided ? Math.round((won / decided) * 1000) / 10 : rec.strike;
     const bankroll = start + units * unit;
@@ -3474,27 +3986,38 @@ async function ckBuildPublicLeaderboards(kv2) {
     const started = ckStakePctOf(personal.stakePct) === 1 || ckStakePctOf(personal.stakePct) === 2 || !!ckStartCoinsOf(personal.startCoins);
     const memberLevel = started ? Math.max(1, Math.min(10, Number(personal.level) || 1)) : 1;
     const names = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
+    const gameRun = await kv2.get(ckGameKey(id));
+    // Discovery order may include verified game progress; the separate legacy prize
+    // and financial standings below only ever read the original personal record.
+    const discoveryLevel = gameRun ? Math.max(1, Math.min(10, Number(gameRun.level) || 1)) : memberLevel;
     const completedRuns = Number(personal.completedLadders) || 0;
-    const coins = r2(typeof personal.balance === "number" ? personal.balance : 0);
-    if (started) {
+    // A ladder entered with Coins shows the Coins riding on it now.
+    const running = !!(gameRun && !gameRun.finished), gameLog = await kv2.get(ckGameResultsKey(id)) || [], settledHits = gameLog.filter((r) => r.status === "HIT").length;
+    const tenLevel = ladderStrike(gameLog);
+    const coins = r2(running && gameRun.paid ? Number(gameRun.stake) || 0 : typeof personal.balance === "number" ? personal.balance : 0);
+    const ladderHits = Math.max(discoveryLevel - 1, completedRuns, settledHits, (Array.isArray(personal.history) ? personal.history : []).filter((h) => h && h.result === "WON").length);
+    if (started || gameRun) {
       ladderLeaders.push({
         id,
+        staff, hits: ladderHits,
         displayName: ident.displayName,
         avatar: ident.avatar,
-        level: memberLevel,
-        tier: names[memberLevel - 1],
+        level: discoveryLevel,
+        tier: names[discoveryLevel - 1],
         ladderTotal: 10,
         coins,
-        completedLadders: completedRuns,
+        completedLadders: completedRuns + tenLevel.ladderWins,
+        ...tenLevel,
+        running,
         followable: true,
       });
-      if (memberLevel >= 7 && memberLevel <= 10) {
+      if (discoveryLevel >= 7 && discoveryLevel <= 10) {
         activeClimbers.push({
           id,
           displayName: ident.displayName,
           avatar: ident.avatar,
-          level: memberLevel,
-          tier: names[memberLevel - 1],
+          level: discoveryLevel,
+          tier: names[discoveryLevel - 1],
           ladderTotal: 10,
           completedLadders: completedRuns,
           coins,
@@ -3519,12 +4042,14 @@ async function ckBuildPublicLeaderboards(kv2) {
     }
     progress.push({
       id,
+      staff, hits: propPicks.length ? won : Number(rec.won) || 0,
       displayName: ident.displayName,
       avatar: ident.avatar,
       units: Math.round(units * 100) / 100,
       record: `${won}-${lost}`,
       bankrollProgress: `${units >= 0 ? "+" : ""}${units.toFixed(2)} U · $${bankroll.toFixed(0)}`,
       strike,
+      weekStreak,
       level: memberLevel,
       ladderTotal: 10,
       followable: true,
@@ -3558,12 +4083,16 @@ async function ckBuildPublicLeaderboards(kv2) {
       joinedAtLevel: 1,
     });
   }
-  progress.sort((a, b) => b.units - a.units || String(a.displayName).localeCompare(b.displayName));
+  // Pro Bettors: hit rate first, then weeks in a row in profit.
+  progress.sort((a, b) => (b.strike ?? -1) - (a.strike ?? -1) || b.weekStreak - a.weekStreak || b.units - a.units || String(a.displayName).localeCompare(b.displayName));
   ladder.sort((a, b) => b.amount - a.amount || b.completedLadders - a.completedLadders || String(a.displayName).localeCompare(b.displayName));
   activeClimbers.sort((a, b) => b.level - a.level || String(a.displayName).localeCompare(b.displayName));
   allTimeFinishers.sort((a, b) => b.completedLadders - a.completedLadders || b.level - a.level || b.coins - a.coins || String(a.displayName).localeCompare(b.displayName));
-  const official = await ckOfficialLadderState(kv2);
-  ladderLeaders.sort((a, b) => b.level - a.level || String(a.displayName).localeCompare(b.displayName));
+  // AI Tiffany sits on the Pro Bettor board too. She has no settled unit picks yet, so no units or strike are claimed.
+  progress.push({ id: "tiffany_ai", displayName: "AI Tiffany", units: 0, record: "0-0", strike: null, hits: 0, followable: true });
+  const official = guestReadOnly ? {} : await ckOfficialLadderState(kv2);
+  // Ladder Challenge: strike rate over finished 10-level ladders, then how many were completed, then the level now.
+  ladderLeaders.sort((a, b) => (b.ladderStrike ?? -1) - (a.ladderStrike ?? -1) || b.completedLadders - a.completedLadders || b.level - a.level || String(a.displayName).localeCompare(b.displayName));
   return {
     progress: progress.map((row, i) => ({ ...row, rank: i + 1 })),
     tiffany: { id: "tiffany_ai", displayName: "Tiffany_ai", sourceLabel: "Tiffany_ai (AI Ladders)", level: official.level, tier: official.tier, followable: true, allowCopy: true, ladderTotal: 10 },
@@ -3619,7 +4148,7 @@ async function ckPublicFollowCard(kv2, rawId) {
   const history = await ckMemberBetHistory(kv2, memberId);
   const personal = history.personal || {};
   const started = ckStakePctOf(personal.stakePct) === 1 || ckStakePctOf(personal.stakePct) === 2;
-  const level = started ? Math.max(1, Math.min(10, Number(personal.level) || 1)) : 1;
+  const level = boards.ladderLeaders.find(r=>r.id===memberId)?.level || (started ? Math.max(1, Math.min(10, Number(personal.level) || 1)) : 1);
   const names = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
   return {
     id: memberId,
@@ -3656,9 +4185,10 @@ function ckStakePctOf(value) {
 }
 function ckStartCoinsOf(value) {
   const n = Number(value);
-  return n === 50 || n === 100 || n === 150 ? n : 0;
+  return n === 50 || n === 100 || n === 150 || n === 200 ? n : 0; // 150 only for runs that started before 25 Dec 2026
 }
-var CK_MIN_LADDER_ODDS = 1.5;
+var CK_MIN_LADDER_ODDS = 1.35;
+var CK_MIN_PARLAY_ODDS = 1.27; // 2-leg parlays only; singles stay at CK_MIN_LADDER_ODDS
 function ckCombinedOdds(legs, fallback) {
   const published = Number(fallback);
   if (Number.isFinite(published) && published > 1) return Math.round(published * 100) / 100;
@@ -3666,8 +4196,12 @@ function ckCombinedOdds(legs, fallback) {
   if (!prices.length || (Array.isArray(legs) && prices.length !== legs.length)) return null;
   return Math.round(prices.reduce((prod, n) => prod * n, 1) * 100) / 100;
 }
-function ckMinLadderOddsError(odds) {
-  if (!(Number(odds) >= CK_MIN_LADDER_ODDS)) return "Rocket Ladder bets need minimum combined odds of $1.50.";
+function ckMinLadderOddsError(odds, legCount) {
+  if (Number(legCount) === 2) {
+    if (!(Number(odds) >= CK_MIN_PARLAY_ODDS)) return "Ladder Challenge 2-leg parlays need minimum combined odds of $1.27.";
+    return null;
+  }
+  if (!(Number(odds) >= CK_MIN_LADDER_ODDS)) return "Ladder Challenge bets need minimum combined odds of $1.35.";
   return null;
 }
 function ckFollowStakePctOf(value) {
@@ -3682,29 +4216,72 @@ function ckPrizeNotice(joinedAtLevel, prizeEligible) {
   if (prizeEligible) return "Started at Level 1 — eligible for Level 10 prizes and NFT cards.";
   return `Joined at Level ${joinedAtLevel} — Follow-only (no prizes). Only ladders started from Level 1 qualify for prizes. NFT cards unlock only when following from Level 1 through completion.`;
 }
-function ckFollowStartCoins(requested, bankroll, maxStake) {
-  const want = Number(requested);
-  const coins = Number.isFinite(want) && want > 0 ? want : 100;
-  const cap = Math.max(0, Number(maxStake) || 0);
-  const pot = Math.max(0, Number(bankroll) || 0);
-  return r2(Math.min(coins, cap || coins, pot || coins));
+var CK_CASHOUT_MIN_WINS = 4;
+// Crowns match the level you are on from Level 7 (7, 8, 9) and are only awarded, as 10, when the ladder
+// is won through Level 10, which pays CK_CROWNS_FOR_WIN. Cashing out or losing keeps none. Crowns are a badge count, not Coins.
+var CK_CROWNS_FROM_LEVEL = 7;
+var CK_CROWNS_FOR_WIN = 20;
+async function ckLadderCrowns(kv2, uid, follow, now) {
+  const key = "ladder/crowns/" + uid;
+  const saved = await kv2.get(key) || { total: 0, log: [] };
+  const out = { total: saved.total || 0, onLevel: null, pending: 0, awarded: false };
+  if (!follow || !follow.following || follow.lost) return out;
+  const joined = Math.max(1, Math.min(10, Number(follow.joinedAtLevel) || 1));
+  const wins = Number(follow.wins) || 0;
+  const done = wins >= 11 - joined;
+  const level = Math.min(10, joined + wins);
+  out.onLevel = level;
+  out.pending = level >= CK_CROWNS_FROM_LEVEL ? level : 0;
+  if (done) {
+    const ref = (follow.target || "") + ":" + (follow.joinedAt || "");
+    if (!(saved.log || []).some((r) => r.ref === ref)) {
+      await blaLocked(key, async () => {
+        const cur = await kv2.get(key) || { total: 0, log: [] };
+        if ((cur.log || []).some((r) => r.ref === ref)) return;
+        cur.total = (cur.total || 0) + CK_CROWNS_FOR_WIN;
+        cur.log = [{ ref, crowns: CK_CROWNS_FOR_WIN, target: follow.target, at: now.toISOString() }, ...(cur.log || [])].slice(0, 200);
+        await kv2.set(key, cur);
+        out.total = cur.total;
+      });
+    } else out.total = saved.total;
+    out.pending = CK_CROWNS_FOR_WIN;
+    out.awarded = true;
+  }
+  return out;
 }
+var CK_LADDER_HOUSE_KEY = "ladder/house";
 async function ckCompoundFollowCoins(kv2, follow) {
   const startCoins = r2(Number(follow && follow.startCoins) || 0);
   if (!(startCoins > 0) || !follow || !follow.target) return { startCoins: startCoins || null, coins: startCoins || null };
-  const joinedAt = Date.parse(follow.joinedAt || follow.updatedAt || "") || 0;
-  let coins = startCoins;
+  // After a swap the entry keeps the coins and hits it had, and only counts the new ladder from that moment.
+  const joinedAt = Date.parse(follow.since || follow.joinedAt || follow.updatedAt || "") || 0;
+  const joinedLevel = Math.max(1, Math.min(10, Number(follow.joinedAtLevel) || 1));
+  let coins = follow.base ? r2(follow.base.coins) : startCoins, wins = follow.base ? Number(follow.base.wins) || 0 : 0;
+  const full = () => joinedLevel + wins > 10;
   if (follow.target === "tiffany_ai") {
     const official = await ckOfficialLadderState(kv2);
     for (const day of official.days || []) {
+      if (full()) break;
       const dayMs = Date.parse(day.date || "") || 0;
-      if (joinedAt && dayMs && dayMs < joinedAt) continue;
-      if ((Number(day.day) || 0) < (Number(follow.joinedAtLevel) || 1)) continue;
+      // fromDay is the first day that had not tipped off when the entry was made. Older entries go by the date.
+      if (follow.fromDay ? (Number(day.day) || 0) < follow.fromDay : joinedAt && dayMs && dayMs < joinedAt) continue;
+      if (!follow.fromDay && (Number(day.day) || 0) < (Number(follow.joinedAtLevel) || 1)) continue;
       const won = day.result === "WON" || day.statResult === "HIT" || day.outcome === "HIT";
-      if (day.result === "LOST" || day.outcome === "LOST") return { startCoins, coins: 0 };
+      if (day.result === "LOST" || day.outcome === "LOST") return { startCoins, coins: 0, wins, lost: true };
+      if (won) wins++;
       if (won && Number(day.odds) > 1) coins = r2(coins * Number(day.odds));
     }
-    return { startCoins, coins };
+    return { startCoins, coins, wins };
+  }
+  if (follow.entryPaid) {
+    // Coins only move on results the site settled itself from a final box score, never on a result a member typed in.
+    for (const row of await kv2.get(ckGameResultsKey(follow.target)) || []) {
+      if (full()) break;
+      if (!(Date.parse(row.tipUTC) > joinedAt)) continue;
+      if (row.status === "MISS") return { startCoins, coins: 0, wins, lost: true };
+      if (row.status === "HIT") { wins++; coins = r2(coins * (Number(row.odds) > 1 ? Number(row.odds) : 1)); }
+    }
+    return { startCoins, coins, wins };
   }
   const personal = await kv2.get("ladder/personal/" + follow.target) || {};
   const history = Array.isArray(personal.history) ? personal.history : [];
@@ -3712,10 +4289,11 @@ async function ckCompoundFollowCoins(kv2, follow) {
     if (!row || row.action !== "record") continue;
     const at = Date.parse(row.at || "") || 0;
     if (joinedAt && at && at < joinedAt) continue;
-    if (row.result === "LOST") return { startCoins, coins: 0 };
+    if (row.result === "LOST") return { startCoins, coins: 0, wins, lost: true };
+    if (row.result === "WON") wins++;
     if (row.result === "WON" && Number(row.odds) > 1) coins = r2(coins * Number(row.odds));
   }
-  return { startCoins, coins };
+  return { startCoins, coins, wins };
 }
 function ckFollowView(follow, bankroll) {
   const following = !!(follow && follow.following && follow.target);
@@ -3724,9 +4302,14 @@ function ckFollowView(follow, bankroll) {
   const prizeEligible = following ? follow.prizeEligible === true || joinedAtLevel === 1 && follow.prizeEligible !== false : null;
   const startCoins = following && Number(follow.startCoins) > 0 ? r2(follow.startCoins) : null;
   const coins = following && follow.coins != null ? r2(follow.coins) : startCoins;
+  const wins = following ? Number(follow.wins) || 0 : 0;
   return {
     ...(follow || { following: false }),
     following,
+    wins,
+    cashoutMinWins: CK_CASHOUT_MIN_WINS,
+    canCashOut: following && startCoins > 0 && coins > 0 && !follow.lost && wins >= CK_CASHOUT_MIN_WINS,
+    cashoutAmount: following && startCoins > 0 && coins > 0 ? r2(follow.entryPaid ? coins : coins - startCoins) : null,
     stakePct,
     stake: startCoins != null ? coins : r2(Math.max(0, Number(bankroll) || 0) * (stakePct / 100)),
     startCoins,
@@ -3743,7 +4326,25 @@ function ckFollowView(follow, bankroll) {
 }
 function ckNormMaxStakePct(value) {
   const n = Number(value);
-  return n === 1 || n === 2 || n === 4 || n === 5 ? n : 0;
+  return n === 1 || n === 2 || n === 3 || n === 4 || n === 5 ? n : 0;
+}
+function ckNormAiPrompt(value) {
+  const text = String(value ?? "").replace(/\r\n/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim();
+  if (!text) return "";
+  if (text.length < 12 || text.length > 4000) return null;
+  return text;
+}
+async function ckMemberAiPrompt(kv2, user) {
+  const profile = await kv2.get(K.profile(user.id)) || {};
+  if (typeof profile.aiPrompt === "string" && profile.aiPrompt.trim()) return profile.aiPrompt;
+  const me = await kv2.get(K.member(user.id)) || {};
+  return (me.welcomeSetup && typeof me.welcomeSetup.aiPrompt === "string" && me.welcomeSetup.aiPrompt) || "";
+}
+async function ckWelcomeSetupDone(kv2, user, now) {
+  const rawId = String(user && user.id || "").replace(/^ck:/, "");
+  if (typeof TEST_MEMBER_SUB !== "undefined" && [TEST_MEMBER_SUB, TEST_MEMBER_SUB_2, TEST_MEMBER_SUB_3].includes(rawId)) return true;
+  const me = await memberOf(kv2, user, now);
+  return !!(me.welcomeSetup && me.welcomeSetup.done) || (me.entries || []).length > 0 || me.settings.startBankroll !== MEMBER_START_BANKROLL;
 }
 function ckMaxStakePctFor(user, member) {
   const rawId = user && user.id ? String(user.id).replace(/^ck:/, "") : "";
@@ -3763,13 +4364,54 @@ async function ckMemberBankroll(kv2, user, now) {
   const maxStakePct = ckMaxStakePctFor(user, me);
   return { me, bankroll: r2(Math.max(0, sizing.bankroll || MEMBER_START_BANKROLL)), currency: sizing.currency || "USD", unit: sizing.unit, maxStakePct, maxStake: ckStakeCapAmount(sizing.bankroll || MEMBER_START_BANKROLL, maxStakePct) };
 }
+function ckGuestLockTiffany(row) {
+  if (!row || typeof row !== "object") return row;
+  return {
+    ...row,
+    pendingPicks: [],
+    pendingSlot: null,
+    pendingBet: null,
+    twoLegParlay: null,
+    lastThreeProps: [],
+    resultedBets: [],
+    betHistory: [],
+    days: [],
+    locked: true
+  };
+}
 async function ckOfficialLadderState(kv2) {
   const mod = await ckLoadOfficialLadder();
-  const view = mod.ckOfficialLadderView();
+  const overrides = (await kv2.get("ladder/official-overrides")) || {};
+  const view = mod.ckOfficialLadderView(overrides);
   const saved = await kv2.get("ladder/official") || {};
   const next = { ...saved, level: view.level, done: view.done, source: "Ai_Tiffany", tier: view.tier, updatedAt: saved.updatedAt || new Date().toISOString() };
   if (saved.level !== view.level || saved.done !== view.done) await kv2.set("ladder/official", { ...next, updatedAt: new Date().toISOString() });
   return { ...view, startedFromLevel: 1, nftPrizeEligible: true, nftPrizeNote: mod.CK_NFT_LEVEL1_ONLY_NOTE, levelCards: mod.ckLevelCardsFor(view.level, { eligible: true }), levelCardSummary: mod.ckLevelCardSummary(view.level, { eligible: true }), persisted: true };
+}
+async function ckTiffanyPickPings(kv2, since, now) {
+  const alerts = await ckTiffanyAiAlerts(kv2, now);
+  const out = [];
+  const add = (card, type, link) => {
+    if (!card) return;
+    const at = card.postedAt || alerts.updatedAt;
+    if (!at || String(at) < String(since)) return;
+    const pick = card.pick || [card.player, card.line, card.market].filter(Boolean).join(" ");
+    const bits = [card.player, card.line, card.market, card.odds != null ? String(card.odds) : null].filter(Boolean);
+    const summary = (type === "ladder" ? "Ladder Challenge" : "Unit Value Pro") + " pick: " + (pick || bits.join(" ") || "new Tiffany_ai pick") + (card.odds != null ? " · odds " + card.odds : "") + ". Open " + link + " to prepare the Play Coins bet slip.";
+    out.push({
+      id: "tf" + blaHash("sha256").update(JSON.stringify([type, alerts.alertId, pick, at])).digest("hex").slice(0, 20),
+      forum: "bot",
+      kind: "tiffany-picks",
+      title: ("AI Tiffany posted a pick: " + (pick || bits.join(" ") || "new pick") + " · " + link).slice(0, 160),
+      summary,
+      link,
+      pick: { type, player: card.player || null, market: card.market || null, line: card.line || null, odds: card.odds ?? null, pick: pick || null, status: card.status || "PENDING", postedAt: at },
+      at
+    });
+  };
+  add(alerts.ladderChallenge, "ladder", "/challenge-center");
+  add(alerts.unitValuePro, "unit", "/bot");
+  return out;
 }
 async function ckTiffanyAiAlerts(kv2, now) {
   const official = await ckOfficialLadderState(kv2);
@@ -3887,7 +4529,7 @@ async function ckFollowSourcePicks(kv2, follow, official) {
       sourceLabel: "Tiffany_ai (AI Ladders)",
       legs: current ? current.legs : [],
       cards: pending,
-      note: current ? "Copied from Ai_Tiffany pending Rocket Ladder picks." : "No pending Ai_Tiffany ladder picks are published.",
+      note: current ? "Copied from Ai_Tiffany pending Ladder Challenge picks." : "No pending Ai_Tiffany ladder picks are published.",
     };
   }
   const memberId = String(follow.target);
@@ -3923,9 +4565,11 @@ async function ckFollowedLadderView(kv2, follow, official) {
   const memberId = String(follow.target);
   const ident = await ckIdentity(kv2, memberId);
   const personal = await kv2.get("ladder/personal/" + memberId) || {};
-  const level = Math.max(1, Math.min(10, Number(personal.level) || 1));
+  const run = await kv2.get(ckGameKey(memberId)), live = run && !run.finished ? run : null;
+  const level = Math.max(1, Math.min(10, Number((live || personal).level) || 1));
   const names = ["Rookie", "Prospect", "Rising Star", "Starter", "Sixth Man", "All-Star", "Franchise", "Superstar", "MVP", "Legend"];
-  const picks = Array.isArray(personal.picks) ? personal.picks : [];
+  const side = (l) => l.side ? l.side[0].toUpperCase() + l.side.slice(1) + " " : "";
+  const picks = live ? live.pick && live.pick.status === "PENDING" ? live.pick.legs.map((l) => ({ player: l.player, line: side(l) + l.lineNum, market: BLT_MARKET_NAMES[l.market] || l.market, odds: l.odds })) : [] : Array.isArray(personal.picks) ? personal.picks : [];
   const pendingBet = picks.length
     ? { day: level, outcome: "PENDING", result: "PENDING", pendingSlot: true, odds: ckCombinedOdds(picks), legs: picks, labels: picks.map((leg) => [leg.player, leg.line, leg.market].filter(Boolean).join(" ")), source: ident.displayName }
     : { day: level, outcome: "PENDING", result: "PENDING", pendingSlot: true, placeholder: true, note: `Level ${level} pending next pick`, legs: [], labels: [], source: ident.displayName };
@@ -3991,6 +4635,9 @@ async function ckLadderAutoSlipTick() {
     const ids = new Set(await kv().get(K.members) ?? []);
     for (const raw of ckUsers.keys()) ids.add(CK_ACCOUNT_PREFIX + raw);
     for (const id of ids) {
+      const run = await kv().get(ckGameKey(id));
+      if(run?.pick?.status==='PENDING') await ckGameSettle(kv(),id,now).catch((e)=>console.warn('[ladder] settle will be retried:',e?.message)); // one member never holds up the rest
+      await ckLadderSweep(kv(),id,now).catch((e)=>console.warn('[ladder] entry check will be retried:',e?.message));
       const follow = await kv().get("ladder/follow/" + id);
       if (!follow || follow.following === false || follow.autoPrepare === false) continue;
       await ckBuildAutoSlip(kv(), { id }, now, { persist: true });
@@ -3998,6 +4645,349 @@ async function ckLadderAutoSlipTick() {
   } catch {
   }
 }
+const ckGameKey = uid => 'ladder/member-game/' + uid;
+const ckGameResultsKey = uid => 'ladder/game-results/' + uid;
+const ckCopyKey = uid => 'ladder/member-copy/' + uid;
+const ckGameRules = () => import('./member-ladder-game.mjs');
+async function ckGameSchedule(now) {
+  return ckCoinGames(bltFetch,+now).catch(()=>[]);
+}
+// ---- A member's own ladder on the Coins ledger (owner, 25 Dec 2026: "get the coin system live and working") ----
+// Entering takes 50, 100 or 200 Coins. A miss ends the run and the entry is gone. Finishing Level 10, or cashing out
+// after CK_CASHOUT_MIN_WINS hits (the rule for followed ladders), pays the whole run back. The run and the balance are
+// saved in one step under the ledger lock, and each payment has its own reference, so nothing is taken or paid twice.
+async function ckOwnLadderLive(kv2,uid) {
+  const [cfg,acct]=await Promise.all([bltCfg(kv2),kv2.get(BK.acct(uid))]);
+  return cfg.enabled && acct?.linked===true;
+}
+async function ckOwnLadderPost(kv2,uid,run,kind,amountC,nowIso) {
+  return blaLocked(BLT_LOCK,async()=>{
+    const uow=bltUow(kv2), acct=await uow.get(BK.acct(uid));
+    if(!acct) throw new BltErr(409,'Open a Coins account first.');
+    // A frozen account can't spend, but a result it already earned is still recorded.
+    if(acct.frozen && kind!=='settle') throw new BltErr(403,'Your Coins account is frozen');
+    const type=kind==='entry'?'stake':amountC>0?'win':'loss';
+    await bltPost(uow,uid,type,amountC,nowIso,{ref:`own-ladder-${kind==='entry'?'entry':'end'}:${uid}:${run.entryId}`,audit:{by:'system',reason:kind==='entry'?'Own ladder entry':kind==='cashout'?'Own ladder cash out':'Own ladder result',level:run.level,wins:run.wins||0}});
+    const house=await uow.get(CK_LADDER_HOUSE_KEY,()=>({paidOutC:0,entriesC:0,cashouts:0,log:[]}));
+    if(kind==='entry') house.entriesC-=amountC; else { house.paidOutC+=amountC; if(kind==='cashout') house.cashouts+=1; }
+    if(kind!=='entry') house.log=[{uid,target:'own',investedC:Math.round(run.startCoins*100),paidC:amountC,wins:run.wins||0,joinedAtLevel:1,at:nowIso},...(house.log||[])].slice(0,500);
+    uow.put(CK_LADDER_HOUSE_KEY,house);
+    uow.put(ckGameKey(uid),run);
+    await uow.commit();
+    return run;
+  });
+}
+// ---- Every ladder a member is in (owner, 25 Dec 2026: several at once, one basketball each, and swap at any level) ----
+// The first joined ladder stays where it always was; the others sit in a list beside it. The member's own ladder counts too.
+const CK_MAX_LADDERS = 7, ckFollowKey = uid => 'ladder/follow/' + uid, ckMoreKey = uid => 'ladder/follow-more/' + uid;
+const ckEntryLock = uid => 'ladder/entry-ops/' + uid;
+const ckActiveFollow = f => !!(f && f.following && f.target);
+async function ckFollows(kv2,uid) {
+  const first=await kv2.get(ckFollowKey(uid)), more=await kv2.get(ckMoreKey(uid))||[];
+  return [...(ckActiveFollow(first)?[first]:[]),...more];
+}
+const ckFollowEntryC = async (kv2,uid) => (await ckFollows(kv2,uid)).reduce((n,f)=>n+(f.entryPaid?Number(f.startCoins)||0:0),0);
+// Changes one saved entry (or removes it with next=null) inside a ledger write, so Coins and entry always move together.
+async function ckPutFollow(uow,uid,old,next) {
+  const same=f=>f&&f.target===old.target&&f.joinedAt===old.joinedAt, first=await uow.get(ckFollowKey(uid));
+  if(ckActiveFollow(first)&&same(first)) { uow.put(ckFollowKey(uid),next||{following:false,target:null,updatedAt:new Date().toISOString()}); return; }
+  const more=await uow.get(ckMoreKey(uid),()=>[]), i=more.findIndex(same);
+  if(i<0) throw new BltErr(409,'That ladder has changed. Refresh and try again.');
+  uow.put(ckMoreKey(uid),next?more.map((f,n)=>n===i?next:f):more.filter((f,n)=>n!==i));
+}
+// Where a ladder is right now: the first day that still counts for someone joining, and whether its pick has tipped off.
+async function ckLadderNowState(kv2,target,now) {
+  if(target==='tiffany_ai') {
+    const o=await ckOfficialLadderState(kv2), slot=o.pendingSlot, day=Number(slot?.day)||Number(o.level)||1;
+    if(!slot || slot.placeholder) return {fromDay:day,playing:false};
+    const tips=[slot,...(Array.isArray(slot.slipLegs)?slot.slipLegs:[]),...(Array.isArray(slot.legs)?slot.legs:[])].map(l=>Date.parse(l&&(l.tipUTC||l.tipISO))).filter(Number.isFinite);
+    // With no tip-off time saved, the pick counts as started from the beginning of its Melbourne day.
+    const start=tips.length?Math.min(...tips):Date.parse(`${slot.date}T00:00:00+11:00`), playing=!(start>+now);
+    return {fromDay:playing?day+1:day,playing};
+  }
+  const run=await kv2.get(ckGameKey(target));
+  return {playing:run?.pick?.status==='PENDING' && run.pick.legs.some(l=>!(Date.parse(l.tipUTC)>+now))};
+}
+// Ladders that are over close themselves: a miss ends the entry, and a finished Level 10 is paid into the balance.
+async function ckLadderSweep(kv2,uid,now) {
+  return blaLocked(ckEntryLock(uid),async()=>{
+    for(const f of await ckFollows(kv2,uid)) {
+      if(!f.entryPaid) continue;
+      const c=await ckCompoundFollowCoins(kv2,f), done=!c.lost&&(Number(f.joinedAtLevel)||1)+c.wins>10;
+      if(!c.lost&&!done) continue;
+      if(done) await ckLadderCrowns(kv2,uid,{...f,...c},now);
+      await ckEndFollow(kv2,uid,f,c,now,c.lost?'loss':'win',c.lost?'Ladder miss':'Ladder finished').catch(e=>{if(!(e instanceof BltErr))throw e;});
+    }
+  });
+}
+// The copied picks that already have a result are kept when an entry ends or moves, so Results still shows them later.
+const ckCopyLogKey = uid => 'ladder/copy-log/' + uid;
+async function ckCopyRowsOf(kv2,f) {
+  const {copyRows}=await import('./my-bets.mjs');
+  if(f.target==='tiffany_ai') return copyRows(f,await ckOfficialLadderState(kv2),BLT_MARKET_NAMES);
+  return copyRows(f,{run:await kv2.get(ckGameKey(f.target)),log:await kv2.get(ckGameResultsKey(f.target))||[]},BLT_MARKET_NAMES);
+}
+const ckCopyDone = (kv2,f) => ckCopyRowsOf(kv2,f).then(rows=>rows.filter(r=>r.status!=='PENDING')).catch(()=>[]);
+async function ckKeepCopies(uow,uid,rows) {
+  if(!rows.length) return;
+  const old=await uow.get(ckCopyLogKey(uid),()=>[]), ids=new Set(rows.map(r=>r.id));
+  uow.put(ckCopyLogKey(uid),[...old.filter(r=>!ids.has(r.id)),...rows].slice(-300));
+}
+async function ckEndFollow(kv2,uid,f,c,now,type,reason) {
+  const kept=await ckCopyDone(kv2,f);
+  return blaLocked(BLT_LOCK,async()=>{
+    const uow=bltUow(kv2), nowIso=now.toISOString(), payC=type==='loss'?0:type==='void'?Math.round(f.startCoins*100):Math.round((f.entryPaid?c.coins:c.coins-c.startCoins)*100);
+    const acct=await uow.get(BK.acct(uid));
+    if(!acct) throw new BltErr(409,'Open a Coins account to cash out a ladder entry.');
+    if(acct.frozen&&type==='win'&&reason==='Ladder cash out') throw new BltErr(403,'Your Coins account is frozen');
+    await bltPost(uow,uid,type,payC,nowIso,{ref:(type==='void'?'ladder-refund:':'ladder-cashout:')+uid+':'+(f.joinedAt||''),audit:{by:'system',reason,target:f.target,wins:c.wins}});
+    const house=await uow.get(CK_LADDER_HOUSE_KEY,()=>({paidOutC:0,entriesC:0,cashouts:0,log:[]}));
+    if(type==='void') house.entriesC-=payC; else {
+      house.paidOutC+=payC; if(type==='win') house.cashouts+=1;
+      house.log=[{uid,target:f.target,investedC:Math.round(c.startCoins*100),paidC:payC,wins:c.wins,joinedAtLevel:f.joinedAtLevel,at:nowIso},...(house.log||[])].slice(0,500);
+    }
+    uow.put(CK_LADDER_HOUSE_KEY,house);
+    await ckKeepCopies(uow,uid,kept);
+    await ckPutFollow(uow,uid,f,null);
+    await uow.commit();
+    return payC;
+  });
+}
+// Swap keeps the member's level, hits and riding Coins, and moves them on to someone else's picks, or their own.
+async function ckSwapLadder(kv2,uid,now,b) {
+  const {from,to}=b;
+  if(Object.keys(b).some(k=>!['action','from','to'].includes(k)) || typeof from!=='string' || typeof to!=='string' || !from || !to) return deny(400,'Choose the ladder to swap and who to swap to');
+  if(from===to) return deny(400,'You are already on that ladder');
+  if(to===uid || from===uid) return deny(400,'Use "own" for your own ladder');
+  if(to!=='own' && to!=='tiffany_ai') {
+    const allowed=new Set(await kv2.get(K.members)||[]);for(const raw of ckUsers.keys())allowed.add(CK_ACCOUNT_PREFIX+raw);
+    if(!allowed.has(to)) return deny(404,'That member is not on the leaderboard.');
+    const run=await kv2.get(ckGameKey(to));
+    if(!run || run.finished) return deny(409,'That member has no ladder running right now.');
+  }
+  await ckLadderSweep(kv2,uid,now); await ckGameSettle(kv2,uid,now);
+  return blaLocked(ckEntryLock(uid),()=>blaLocked(ckGameKey(uid),async()=>{
+    const all=await ckFollows(kv2,uid), run=await kv2.get(ckGameKey(uid)), nowIso=now.toISOString();
+    const entry=from==='own'?null:all.find(f=>f.target===from);
+    if(from==='own' ? !run||run.finished : !entry) return deny(409,'You are not in that ladder any more. Refresh and try again.');
+    if(from==='own' ? !run.paid : !entry.entryPaid) return deny(409,'Only a ladder you entered with Coins can be swapped.');
+    if(to==='own' ? run&&!run.finished : all.some(f=>f.target===to)) return deny(409,'You are already in that ladder.');
+    if((await ckLadderNowState(kv2,from==='own'?uid:from,now)).playing) return deny(409,"This ladder's game has started. You can swap after the result.");
+    let who='My own ladder', view;
+    const kept=entry?await ckCopyDone(kv2,entry):[];
+    const done=await blaLocked(BLT_LOCK,async()=>{
+      const uow=bltUow(kv2);
+      if(!(await uow.get(BK.acct(uid)))) throw new BltErr(409,'Open a Coins account first.');
+      const c=entry?await ckCompoundFollowCoins(kv2,entry):{startCoins:run.startCoins,coins:run.stake,wins:run.wins||0};
+      if(c.lost || !(c.coins>0)) throw new BltErr(409,'That ladder is over.');
+      await ckKeepCopies(uow,uid,kept);
+      const joinedAtLevel=entry?Number(entry.joinedAtLevel)||1:Math.max(1,run.level-(run.wins||0)), level=Math.min(10,joinedAtLevel+c.wins);
+      if(to==='own') {
+        uow.put(ckGameKey(uid),{level,startCoins:c.startCoins,stake:c.coins,finished:false,lastPickDay:run?.lastPickDay||null,pick:null,paid:true,wins:c.wins,entryId:entry.joinedAt});
+        await ckPutFollow(uow,uid,entry,null);
+      } else {
+        who=to==='tiffany_ai'?'Tiffany_ai (AI Ladders)':(await ckIdentity(kv2,to)).displayName;
+        const st=await ckLadderNowState(kv2,to,now);
+        view={...(entry||{following:true,stakePct:1,autoPrepare:true,entryPaid:true,startCoins:run.startCoins,joinedAt:run.entryId,joinedAtLevel,prizeEligible:joinedAtLevel===1,nftEligible:joinedAtLevel===1}),target:to,targetName:who,base:{coins:c.coins,wins:c.wins},coins:c.coins,wins:c.wins,since:nowIso,fromDay:st.fromDay||null,updatedAt:nowIso};
+        if(entry) await ckPutFollow(uow,uid,entry,view);
+        else {
+          const first=await uow.get(ckFollowKey(uid));
+          if(ckActiveFollow(first)) uow.put(ckMoreKey(uid),[...await uow.get(ckMoreKey(uid),()=>[]),view]); else uow.put(ckFollowKey(uid),view);
+          uow.put(ckGameKey(uid),{...run,finished:true,swapped:true,pick:run.pick?.status==='PENDING'?null:run.pick,endedAt:nowIso});
+        }
+      }
+      await uow.commit();
+      return {swapped:true,to,name:who,level,coins:c.coins};
+    }).catch(e=>e instanceof BltErr?e:Promise.reject(e));
+    return done instanceof BltErr?deny(done.status||409,done.message):json2(200,{...done,neverPlacesBets:true});
+  }));
+}
+const ckGameOut = run => run && {...run,canCashOut:!!run.paid&&!run.finished&&run.pick?.status!=='PENDING'&&(run.wins||0)>=CK_CASHOUT_MIN_WINS,cashOutAfter:CK_CASHOUT_MIN_WINS};
+async function ckGameSettle(kv2,uid,now) {
+  const key=ckGameKey(uid);
+  return blaLocked(key,async()=>{
+    const run=await kv2.get(key);
+    if(run?.pick?.status!=='PENDING' || run.pick.legs.some(l=>Date.parse(l.tipUTC)>+now)) return run || null;
+    const {grade}=await ckGameRules();
+    let next=await grade(run,id=>bltBox(bltFetch,id,+now).catch(()=>null),bltLegResult);
+    if(next===run) return run;
+    // Members who joined this ladder are paid from this list. It is saved first, once per pick.
+    const log=await kv2.get(ckGameResultsKey(uid))||[];
+    if(!log.some(r=>r.postedAt===run.pick.postedAt)) await kv2.set(ckGameResultsKey(uid),[...log,{postedAt:run.pick.postedAt,tipUTC:new Date(Math.min(...run.pick.legs.map(l=>Date.parse(l.tipUTC)))).toISOString(),day:run.pick.day,level:run.pick.level,status:next.pick.status,odds:next.pick.status==='HIT'?next.stake/run.stake:null,pickOdds:run.pick.odds,stake:run.pick.stake??run.stake,legs:run.pick.legs.map(l=>({player:l.player,market:l.market,side:l.side,lineNum:l.lineNum}))}].slice(-300));
+    if(run.paid) {
+      if(next.pick.status==='HIT') next={...next,wins:(run.wins||0)+1};
+      if(next.pick.status==='MISS') next={...next,finished:true,lost:true,endedAt:now.toISOString()};
+      if(next.finished) return ckOwnLadderPost(kv2,uid,next.lost?next:{...next,endedAt:now.toISOString()},'settle',next.lost?0:Math.round(next.stake*100),now.toISOString());
+    }
+    await kv2.set(key,next);
+    return next;
+  });
+}
+async function ckGamePersonal(kv2,uid,now,b) {
+  if(!b || b.action==='record') {
+    if(b && Object.keys(b).some(k=>!['mode','action'].includes(k))) return deny(400,'Results are verified by the site');
+    return json2(200,{run:ckGameOut(await ckGameSettle(kv2,uid,now))});
+  }
+  const key=ckGameKey(uid);
+  return blaLocked(key,async()=>{
+    const current=await kv2.get(key);
+    if(b.action==='start' || b.action==='reset') {
+      if(b.action==='start' && current) return deny(409,'Your ladder is already started');
+      if(b.action==='reset' && !current?.finished) return deny(409,'Finish this run first');
+      const startCoins=[50,100,200].includes(Number(b.startCoins))?Number(b.startCoins):0;
+      if(!startCoins) return deny(400,'Choose 50, 100 or 200 Coins');
+      if((await ckFollows(kv2,uid)).length>=CK_MAX_LADDERS) return deny(409,`You can be in ${CK_MAX_LADDERS} ladders at once. Cash out or leave one first.`);
+      const run={level:1,startCoins,stake:startCoins,finished:false,lastPickDay:current?.lastPickDay||null,pick:null};
+      if(await ckOwnLadderLive(kv2,uid)) {
+        Object.assign(run,{paid:true,wins:0,entryId:now.toISOString()});
+        try { await ckOwnLadderPost(kv2,uid,run,'entry',-startCoins*100,now.toISOString()); } catch(e) { if(e instanceof BltErr) return deny(e.status||409,e.message==='Not enough Coins for that stake'?`You need ${startCoins} Coins to enter.`:e.message); throw e; }
+      } else await kv2.set(key,run);
+      return json2(200,{run:ckGameOut(run)});
+    }
+    if(b.action==='cashout') {
+      if(!ckGameOut(current)?.canCashOut) return deny(409,`Cash out opens after ${CK_CASHOUT_MIN_WINS} hits, while no pick is waiting.`);
+      const done={...current,finished:true,cashedOut:true,endedAt:now.toISOString()};
+      try { await ckOwnLadderPost(kv2,uid,done,'cashout',Math.round(current.stake*100),now.toISOString()); } catch(e) { if(e instanceof BltErr) return deny(e.status||409,e.message); throw e; }
+      return json2(200,{run:ckGameOut(done),paid:current.stake});
+    }
+    if(b.action!=='picks') return deny(400,'Unknown ladder action');
+    if(Object.keys(b).some(k=>!['action','mode','ids','shared'].includes(k))) return deny(400,'Select published props, not prices or results');
+    const {lockPick,memberAlert}=await ckGameRules();
+    const svc=await getCkSlateService();
+    const [slate,games]=await Promise.all([svc.buildSlate({kv:kv2,testerCards:await ckResearchCards(kv2,now),forceRefresh:false}),ckGameSchedule(now)]);
+    const clock=ckLadderNow(new Date());
+    // Owner rule, 25 Dec 2026: every new ladder pick is shared with all members.
+    let run;try {run=lockPick(current,b.ids,slate.props||[],games,clock,bltMarket,true);}catch(e){return deny(409,e.message);}
+    // Save the review alert with the publication, not when a follower first opens Bot.
+    run.alert=memberAlert(run.pick,uid);
+    // A ladder opened before entries cost Coins, with no pick on it yet, pays its entry with its first pick.
+    if(!run.paid && !current.lastPickDay && await ckOwnLadderLive(kv2,uid)) {
+      Object.assign(run,{paid:true,wins:0,entryId:now.toISOString()});
+      try { await ckOwnLadderPost(kv2,uid,run,'entry',-Math.round(run.startCoins*100),now.toISOString()); } catch(e) { if(e instanceof BltErr) return deny(e.status||409,e.message==='Not enough Coins for that stake'?`You need ${run.startCoins} Coins to enter.`:e.message); throw e; }
+    } else await kv2.set(key,run);
+    return json2(200,{run:ckGameOut(run)});
+  });
+}
+async function ckCopyState(kv2,uid,now) {
+  const explicit=await kv2.get(ckCopyKey(uid));
+  const old=await kv2.get('ladder/follow/'+uid);
+  const {copyWindow,dayOf}=await ckGameRules();
+  const schedule=await ckGameSchedule(now);
+  const date=dayOf(now),key='ladder/copy-cutoff/'+date;
+  const state=await blaLocked(key,async()=>{
+    const fresh=copyWindow(schedule,now),saved=await kv2.get(key);
+    if(!fresh.tip && !saved)return fresh;
+    const tip=Math.min(Date.parse(fresh.tip)||Infinity,Date.parse(saved?.tip)||Infinity);
+    const locked=saved?.closed || +now>=tip || (fresh.tip && fresh.locked);
+    const memo={tip:new Date(tip).toISOString(),closed:!!locked};
+    if(saved?.tip!==memo.tip || saved?.closed!==memo.closed)await kv2.set(key,memo);
+    return {tip:memo.tip,locked:!!locked||!fresh.tip,reason:locked?'Locked until tomorrow':fresh.reason};
+  });
+  return {target:explicit ? explicit.target : (old?.following?old.target:null) || null,viewer:uid,watching:Object.keys(await kv2.get(ckWatchKey(uid))||{}),...state};
+}
+// The bell on a leaderboard row: that member's shared picks land in this member's notifications. It copies nothing.
+const ckWatchKey = uid => 'ladder/watch/' + uid;
+async function ckWatchMember(kv2,uid,now,b) {
+  if(Object.keys(b).some(k=>!['action','target','on'].includes(k)) || typeof b.on!=='boolean') return deny(400,'Choose a member and on or off');
+  return blaLocked(ckWatchKey(uid),async()=>{
+    const list={...await kv2.get(ckWatchKey(uid))||{}};
+    if(b.on) {
+      const allowed=new Set(await kv2.get(K.members)||[]);for(const raw of ckUsers.keys())allowed.add(CK_ACCOUNT_PREFIX+raw);
+      if(typeof b.target!=='string' || (b.target!=='tiffany_ai'&&!allowed.has(b.target)) || b.target===uid) return deny(400,'Choose another listed member');
+      if(!list[b.target] && Object.keys(list).length>=50) return deny(409,'You can have 50 bells on. Turn one off first.');
+      list[b.target]=list[b.target]||now.toISOString();
+    } else delete list[b.target];
+    await kv2.set(ckWatchKey(uid),list);
+    return json2(200,{watching:Object.keys(list)});
+  });
+}
+// Everyone this member copies: each ladder they joined, and the member picked with the Copy button.
+async function ckCopyTargets(kv2,uid) {
+  const [follows,copy]=await Promise.all([ckFollows(kv2,uid),kv2.get(ckCopyKey(uid))]), out=[...follows];
+  if(copy?.target && copy.target!==uid && !out.some(f=>f.target===copy.target)) {
+    const pref=copy.target==='tiffany_ai'?null:await kv2.get('ladder/copy/'+copy.target);
+    if(pref?.allowCopy!==false) out.push({target:copy.target,targetName:copy.target==='tiffany_ai'?'Tiffany_ai (AI Ladders)':await ckPublicName(kv2,copy.target),since:copy.since,joinedAt:copy.since});
+  }
+  return out;
+}
+async function ckWatchedPicks(kv2,uid) {
+  // Copying someone sends their new picks here too, the same as turning their bell on.
+  const list={}, out=[], copied=new Set();
+  for(const f of await ckCopyTargets(kv2,uid)) { list[f.target]=f.since||f.joinedAt||f.updatedAt||new Date().toISOString(); copied.add(f.target); }
+  // A copied member's new bet says so, and points to Copy Bets. A bell alone keeps the short title.
+  const say=(id,who,item)=>({title:`${who}${copied.has(id)?' placed a bet. Check your Copy Bets':''}: ${item.player} ${item.line} ${item.prop}`.slice(0,160),...(copied.has(id)?{copied:true}:{})});
+  // Your own cancelled bets, and a cancelled ladder pick from anyone you copy.
+  for(const x of await kv2.get(ckCancelLogKey(uid))||[]) out.push({at:x.at,id:x.id,title:x.title});
+  for(const id of copied) if(id!=='tiffany_ai') for(const x of await kv2.get(ckCancelLogKey(id))||[]) if(x.ladder && String(x.at)>=String(list[id])) out.push({at:x.at,id:x.id,copied:true,title:`${await ckPublicName(kv2,id)} cancelled a bet: ${x.what}`.slice(0,160)});
+  Object.assign(list,await kv2.get(ckWatchKey(uid))||{});
+  if(!Object.keys(list).length) return out;
+  const {memberAlert}=await ckGameRules();
+  for(const [id,since] of Object.entries(list)) {
+    if(id==='tiffany_ai') {
+      const now=ckLadderNow(new Date());
+      for(const item of await ckTiffanyReviewRecords(kv2,await ckGameSchedule(now),now)) if(String(item.postedAt)>=String(since)) out.push({at:item.postedAt,id:'w'+item.id.slice(0,20),...say(id,'AI Tiffany',item)});
+      continue;
+    }
+    const run=await kv2.get(ckGameKey(id)), pref=await kv2.get('ladder/copy/'+id), item=memberAlert(run?.pick,id);
+    if(!item || run.alert?.id!==item.id || String(item.postedAt)<String(since) || (pref?.allowCopy===false && !(Date.parse(pref.updatedAt)<Date.parse(item.postedAt)))) continue;
+    const name=await ckPublicName(kv2,id); // never show an email address as a name
+    out.push({at:item.postedAt,id:'w'+blaHash('sha256').update(item.id).digest('hex').slice(0,20),...say(id,/@/.test(name)?'A member':name,item)});
+  }
+  return out;
+}
+async function ckCopyMember(kv2,uid,now,b) {
+  if(b.action==='stop-copy' && Object.keys(b).length===1) return blaLocked(ckCopyKey(uid),async()=>{
+    await kv2.set(ckCopyKey(uid),{target:null,since:now.toISOString()});return json2(200,{target:null});
+  });
+  if(Object.keys(b).some(k=>!['action','target'].includes(k))) return deny(400,'Only a member is required');
+  return blaLocked(ckCopyKey(uid),async()=>{
+    const allowed=new Set(await kv2.get(K.members)||[]);for(const raw of ckUsers.keys())allowed.add(CK_ACCOUNT_PREFIX+raw);
+    if(typeof b.target!=='string' || (b.target!=='tiffany_ai'&&!allowed.has(b.target)) || b.target===uid) return deny(400,'Choose another listed member');
+    const state=await ckCopyState(kv2,uid,now);
+    const posted=ckLadderNow(new Date());
+    if(state.locked || Date.parse(state.tip)<=+posted) return deny(409,state.reason||'Locked until tomorrow');
+    if(state.target!==b.target) await kv2.set(ckCopyKey(uid),{target:b.target,since:posted.toISOString()});
+    return json2(200,{...state,target:b.target});
+  });
+}
+// Tiffany's own published, still-open picks.
+async function ckTiffanyReviewRecords(kv2,games,clock) {
+  const {tiffanyReviewAlert}=await ckGameRules(), records=[];
+  const official=await ckOfficialLadderState(kv2), rules=await ckLoadOfficialLadder();
+  const slot=rules.CK_OFFICIAL_LADDER.days.find(day=>day.day===official.pendingSlot?.day);
+  const value=await kv2.get('tiffany/unit-value-pro') || rules.CK_TIFFANY_UNIT_VALUE_PRO;
+  const published=rules.ckTiffanyAlertLadderBet(official), unit=rules.ckTiffanyAlertUnitValueBet(value);
+  for(const [type,card,origin] of [['ladder',published,slot],['unit',unit,value]]) {
+    const fields=tiffanyReviewAlert(type,card,origin,games,clock);
+    if(!fields)continue;
+    const postedAt=new Date(origin.postedAt).toISOString();
+    const id=blaHash('sha256').update(JSON.stringify([type,postedAt,card.level,fields])).digest('hex').slice(0,32);
+    records.push({id,source:'tiffany_ai',postedAt,...fields});
+  }
+  return records;
+}
+async function ckBotPickAlerts(kv2,uid,now) {
+  const {openAlertPublication,memberAlert}=await ckGameRules();
+  const games=await ckGameSchedule(now);
+  const clock=ckLadderNow(new Date());
+  const copy=await kv2.get(ckCopyKey(uid)), legacy=await kv2.get('ladder/follow/'+uid);
+  const target=copy ? copy.target : (legacy?.following?legacy.target:null);
+  const records=[];
+  if(target && target!=='tiffany_ai') {
+    const run=await kv2.get(ckGameKey(target));
+    const pref=await kv2.get('ladder/copy/'+target);
+    const pick=run?.pick;
+    const item=memberAlert(pick,target);
+    const withdrawn=pref?.allowCopy===false && !(Date.parse(pref.updatedAt)<Date.parse(item?.postedAt));
+    if(item && run.alert?.id===item.id && !withdrawn && openAlertPublication(pick.postedAt,pick.legs,games,clock)) records.push(item);
+    // Legacy personal picks have no verified publication/locked pick stake.
+    // Never expose a member's balance as the stake of a shared pick.
+  }
+  records.push(...await ckTiffanyReviewRecords(kv2,games,clock));
+  const seen=await kv2.get('bot/accepted/'+uid)||[];
+  return records.map(r=>({...r,accepted:seen.includes(r.id)}));
+}
+
 async function handleLadderApi(req, route, m, user, kv2, now) {
   now = ckLadderNow(now);
   const guest = !user || !user.id || user.id === "guest" || (user.roles && user.roles.includes("guest"));
@@ -4007,6 +4997,7 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
   }
   if (guest) return deny(401, "Sign in required");
   if (route === "ladder/personal") {
+    if (m === 'GET' && new URL(req.url).searchParams.get('mode') === 'member-game') return ckGamePersonal(kv2,user.id,now,null);
     const key = "ladder/personal/" + user.id;
     const official = await ckLoadOfficialLadder();
     const { bankroll, currency } = await ckMemberBankroll(kv2, user, now);
@@ -4016,11 +5007,12 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     if (m !== "POST") return deny(405, "GET or POST only");
     const b = await body(req);
     const action = b && b.action;
+    if (b?.mode === 'member-game') return ckGamePersonal(kv2,user.id,now,b);
     let row = await kv2.get(key) || {};
     if (action === "start") {
       if (b && b.startCoins != null && b.startCoins !== "") {
         const startCoins = ckStartCoinsOf(b.startCoins);
-        if (!startCoins) return deny(400, "Choose 50, 100, or 150 starting coins. 150 is the maximum.");
+        if (!startCoins || startCoins === 150) return deny(400, "Choose 50, 100 or 200 starting coins. 200 is the maximum.");
         row = {
           startCoins,
           startingStake: startCoins,
@@ -4066,19 +5058,20 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
       return json2(200, ckPersonalLadderView(row, bankroll, currency, official));
     }
     if (action === "allow-copy") {
-      row = { ...row, allowCopy: b.allowCopy !== false && b.allow !== false };
+      if (b.allowCopy === false || b.allow === false) return deny(409, "Everyone in the Ladder Challenge shares their ladder picks.");
+      row = { ...row, allowCopy: true };
       await kv2.set(key, row);
       await kv2.set("ladder/copy/" + user.id, { allowCopy: !!row.allowCopy, updatedAt: now.toISOString() });
       return json2(200, ckPersonalLadderView(row, bankroll, currency, official));
     }
-    if (!ckStakePctOf(row.stakePct) && !ckStartCoinsOf(row.startCoins)) return deny(409, "Start your personal ladder with 50, 100, or 150 coins first.");
+    if (!ckStakePctOf(row.stakePct) && !ckStartCoinsOf(row.startCoins)) return deny(409, "Start your personal ladder with 50, 100 or 200 coins first.");
     if (action === "record") {
       const result = String(b.result || "").toUpperCase();
       if (!["WON", "LOST", "VOID"].includes(result)) return deny(400, "Mark the ladder slip WON, LOST, or VOID.");
       const odds = Number(b.odds);
       const publishedOdds = Number.isFinite(odds) && odds > 1 ? odds : null;
       if (result === "WON" || result === "LOST") {
-        const oddsError = ckMinLadderOddsError(publishedOdds);
+        const oddsError = ckMinLadderOddsError(publishedOdds, Array.isArray(row.picks) ? row.picks.length : 0);
         if (oddsError) return deny(400, oddsError);
       }
       const stake = r2(row.balance || row.startingStake);
@@ -4122,8 +5115,8 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
         odds: Number.isFinite(Number(leg && leg.odds)) ? Number(leg.odds) : null,
       })).filter((leg) => leg.player) : [];
       if (picks.length) {
-        if (picks.length > 2) return deny(400, "Rocket Ladder bets allow one single or one 2-leg parlay.");
-        const oddsError = ckMinLadderOddsError(ckCombinedOdds(picks, b.odds));
+        if (picks.length > 2) return deny(400, "Ladder Challenge bets allow one single or one 2-leg parlay.");
+        const oddsError = ckMinLadderOddsError(ckCombinedOdds(picks, b.odds), picks.length);
         if (oddsError) return deny(400, oddsError);
       }
       row = { ...row, picks };
@@ -4132,9 +5125,22 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     }
     return deny(400, "Unknown ladder action.");
   }
+  if (route === "ladder/house") {
+    if (m !== "GET") return deny(405, "GET only");
+    if (!isAdmin(user)) return deny(403, "Owner only.");
+    const house = await kv2.get(CK_LADDER_HOUSE_KEY) || { paidOutC: 0, entriesC: 0, cashouts: 0, log: [] };
+    return json2(200, { unlimited: true, entriesIn: r2(house.entriesC / 100), paidOut: r2(house.paidOutC / 100), net: r2((house.entriesC - house.paidOutC) / 100), cashouts: house.cashouts, log: (house.log || []).slice(0, 100).map((r) => ({ ...r, invested: r2(r.investedC / 100), paid: r2(r.paidC / 100) })) });
+  }
+  if (route === "ladder/tokens") {
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    if (m !== "GET" && m !== "POST") return deny(405, "GET or POST only");
+    return ckTokens(kv2, user, now, m === "POST" ? await body(req) : null);
+  }
   if (route === "ladder/follow") {
     const key = "ladder/follow/" + user.id;
+    if (m === 'GET' && new URL(req.url).searchParams.get('mode')==='member-copy') return json2(200,await ckCopyState(kv2,user.id,now));
     if (m === "GET") {
+      await ckLadderSweep(kv2, user.id, now);
       const follow = await kv2.get(key) || { following: false };
       const { bankroll } = await ckMemberBankroll(kv2, user, now);
       if (follow.following && follow.target) {
@@ -4142,22 +5148,86 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
       }
       const official = await ckOfficialLadderState(kv2);
       const compounded = follow.following ? await ckCompoundFollowCoins(kv2, follow) : {};
-      return json2(200, { ...ckFollowView({ ...follow, ...compounded }, bankroll), followedLadder: await ckFollowedLadderView(kv2, { ...follow, ...compounded }, official) });
+      const crowns = await ckLadderCrowns(kv2, user.id, { ...follow, ...compounded }, now);
+      return json2(200, { ...ckFollowView({ ...follow, ...compounded }, bankroll), crowns, followedLadder: await ckFollowedLadderView(kv2, { ...follow, ...compounded }, official), viewer: user.id, maxLadders: CK_MAX_LADDERS, ladders: await Promise.all((await ckFollows(kv2, user.id)).map(async (f) => {
+        const full = { ...f, currentLevel: await ckTargetLadderLevel(kv2, f.target), ...await ckCompoundFollowCoins(kv2, f) };
+        const { playing } = await ckLadderNowState(kv2, f.target, now), view = ckFollowView(full, bankroll);
+        return { ...view, canCashOut: view.canCashOut && !playing, canSwap: !!f.entryPaid && !full.lost && !playing, myLevel: Math.min(10, (Number(full.joinedAtLevel) || 1) + (full.wins || 0)), playing, followedLadder: await ckFollowedLadderView(kv2, full, official) };
+      })) });
     }
     if (m !== "POST") return deny(405, "GET or POST only");
     const b = await body(req);
-    if (b.action === "unfollow" || b.following === false) {
-      const cleared = { following: false, target: null, updatedAt: now.toISOString() };
-      await kv2.set(key, cleared);
-      return json2(200, { ...cleared, label: "Not following", prizeEligible: null, joinedAtLevel: null, neverPlacesBets: true });
+    if (b.action === 'copy-member' || b.action==='stop-copy') return ckCopyMember(kv2,user.id,now,b);
+    if (b.action === 'swap') return ckSwapLadder(kv2,user.id,now,b);
+    if (b.action === 'watch-member') return ckWatchMember(kv2,user.id,now,b);
+    if (b.action === 'accept-alert') {
+      if (typeof b.id !== 'string' || b.id.length > 500) return deny(400,'Choose a current alert');
+      const key='bot/accepted/'+user.id;
+      return blaLocked(key,async()=>{
+        const records=await ckBotPickAlerts(kv2,user.id,now);
+        if(!records.some(r=>r.id===b.id)) return deny(404,'Alert unavailable');
+        const ids=await kv2.get(key)||[];
+        if(!ids.includes(b.id)) await kv2.set(key,[b.id,...ids].slice(0,150));
+        return json2(200,{accepted:true,neverPlacesBets:true});
+      });
     }
-    const cap = await ckMemberBankroll(kv2, user, now);
+    if (b.action === "disable-auto-prepare") {
+      if (Object.keys(b).length !== 1 || new URL(req.url).search) {
+        return deny(400, "Disabling auto-preparation does not accept additional parameters.");
+      }
+      // Share the write lock with follow selection and opt-out so a simultaneous request
+      // cannot cause this preference-only update to restore a replaced or removed follow.
+      return blaLocked(key, async () => {
+        const follow = await kv2.get(key);
+        if (follow?.following !== true || typeof follow.target !== "string" || !follow.target.trim()) {
+          return deny(409, "There is no active ladder follow.");
+        }
+        if (follow.autoPrepare !== false) await kv2.set(key, { ...follow, autoPrepare: false });
+        return json2(200, { following: true, autoPrepare: false });
+      });
+    }
+    // Cash out and leave act on the ladder named in "target", or on the first one when none is named.
+    const pickFollow = async () => { const all = await ckFollows(kv2, user.id); return b.target ? all.find((f) => f.target === b.target) : all[0]; };
+    if (b.action === "cashout") {
+      await ckLadderSweep(kv2, user.id, now);
+      return blaLocked(ckEntryLock(user.id), async () => {
+        const follow = await pickFollow();
+        if (!follow || !(Number(follow.startCoins) > 0)) return deny(409, "There is no ladder entry with coins to cash out.");
+        const c = await ckCompoundFollowCoins(kv2, follow);
+        if (c.lost || !(c.coins > 0)) return deny(409, "This ladder entry has lost, so there is nothing to cash out.");
+        if ((c.wins || 0) < CK_CASHOUT_MIN_WINS) return deny(409, `Cash out opens after ${CK_CASHOUT_MIN_WINS} wins since you joined. You have ${c.wins || 0}.`);
+        if (follow.entryPaid && (await ckLadderNowState(kv2, follow.target, now)).playing) return deny(409, "This ladder's game has started. You can cash out after the result.");
+        // A paid entry gets the full total back; an entry from before entries were paid gets the growth only.
+        const paid = await ckEndFollow(kv2, user.id, follow, c, now, "win", "Ladder cash out").catch((e) => e instanceof BltErr ? e : Promise.reject(e));
+        if (paid instanceof BltErr) return deny(paid.status || 409, paid.message);
+        return json2(200, { following: false, target: null, updatedAt: now.toISOString(), lastCashout: { target: follow.target, invested: c.startCoins, total: c.coins, paid: r2(paid / 100), wins: c.wins, at: now.toISOString() }, cashedOut: true, paid: r2(paid / 100), neverPlacesBets: true });
+      });
+    }
+    if (b.action === "unfollow" || b.following === false) {
+      await ckLadderSweep(kv2, user.id, now);
+      return blaLocked(ckEntryLock(user.id), async () => {
+        const prior = await pickFollow();
+        if (prior) {
+          if (prior.entryPaid && Number(prior.startCoins) > 0) {
+            if ((await ckLadderNowState(kv2, prior.target, now)).playing) return deny(409, "This ladder's game has started. You can leave after the result.");
+            // Leaving before any result hands the entry back; once a day has settled the entry stays in the ladder.
+            const c = await ckCompoundFollowCoins(kv2, prior);
+            const out = await ckEndFollow(kv2, user.id, prior, c, now, (c.wins || 0) === 0 ? "void" : "loss", (c.wins || 0) === 0 ? "Left ladder before any result" : "Left ladder").catch((e) => e instanceof BltErr ? e : Promise.reject(e));
+            if (out instanceof BltErr) return deny(out.status || 409, out.message);
+          } else await blaLocked(BLT_LOCK, async () => { const uow = bltUow(kv2); await ckPutFollow(uow, user.id, prior, null); await uow.commit(); });
+        }
+        return json2(200, { following: false, target: null, updatedAt: now.toISOString(), label: "Not following", prizeEligible: null, joinedAtLevel: null, neverPlacesBets: true });
+      });
+    }
+    let cap = await ckMemberBankroll(kv2, user, now);
+    if (Number(b.coins ?? b.startCoins) > 0 && await ckOpenChosenCoins(kv2, user, cap.me, now.toISOString())) cap = await ckMemberBankroll(kv2, user, now);
     const requestedCoins = Number(b.coins ?? b.startCoins);
     const useCoins = Number.isFinite(requestedCoins) && requestedCoins > 0;
     const stakePct = ckFollowStakePctOf(b.stakePct ?? b.pct) || 1;
     if (!useCoins && stakePct > cap.maxStakePct) return deny(400, `Follow Bet stake cannot exceed your ${cap.maxStakePct}% port cap.`);
-    const startCoins = useCoins ? ckFollowStartCoins(requestedCoins, cap.bankroll, cap.maxStake) : null;
-    if (useCoins && !(startCoins > 0)) return deny(400, "Follow entry needs available coins within your stake cap.");
+    // Owner rule, 25 Dec 2026: a ladder is entered with exactly 50, 100 or 200 Coins, never a cut-down amount.
+    const startCoins = useCoins ? requestedCoins : null;
+    if (useCoins && ![50, 100, 200].includes(startCoins)) return deny(400, "Choose 50, 100 or 200 Coins.");
     const autoPrepare = b.autoPrepare !== false;
     let target = String(b.target || "").trim();
     let targetName = "Tiffany_ai (AI Ladders)";
@@ -4175,24 +5245,86 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
       target = found.id;
       targetName = found.ident.displayName;
     }
-    const existing = await kv2.get(key) || {};
+    await ckLadderSweep(kv2, user.id, now);
+    return blaLocked(ckEntryLock(user.id), async () => {
+    const active = await ckFollows(kv2, user.id), first = await kv2.get(key) || {};
+    const known = active.find((f) => f.target === target);
+    // A free entry in the first place is replaced, as before. A paid one is kept, and the new ladder joins beside it.
+    const extra = !known && first.following && first.entryPaid;
+    const existing = known || first;
     const currentLevel = await ckTargetLadderLevel(kv2, target);
     const sameTarget = existing.following && existing.target === target;
     const joinedAtLevel = sameTarget && existing.joinedAtLevel ? Math.max(1, Math.min(10, Number(existing.joinedAtLevel) || currentLevel)) : currentLevel;
     const prizeEligible = joinedAtLevel === 1;
-    const joinedAt = sameTarget && existing.joinedAt ? existing.joinedAt : now.toISOString();
-    const follow = { following: true, target, targetName, stakePct, startCoins, coins: startCoins, autoPrepare, joinedAtLevel, prizeEligible, nftEligible: prizeEligible, currentLevel, joinedAt, updatedAt: now.toISOString() };
+    // Each entry's payment is named by its joining time, so two entries can never share one.
+    const freeAt = () => { let at = +now; while (active.some((f) => Date.parse(f.joinedAt) === at)) at++; return new Date(at).toISOString(); };
+    const joinedAt = sameTarget && existing.joinedAt ? existing.joinedAt : freeAt();
+    const state = await ckLadderNowState(kv2, target, now);
+    if (extra) {
+      if (!useCoins) return deny(409, "Choose how many Coins to enter this ladder with.");
+      const own = await kv2.get(ckGameKey(user.id));
+      if (active.length + (own && !own.finished ? 1 : 0) >= CK_MAX_LADDERS) return deny(409, `You can be in ${CK_MAX_LADDERS} ladders at once. Cash out or leave one first.`);
+    }
+    let entryPaid = sameTarget && existing.entryPaid === true;
+    let keptStart = startCoins;
+    if (entryPaid) keptStart = Number(existing.startCoins) || startCoins;
+    else if (useCoins && startCoins > 0) {
+      const took = await blaLocked(BLT_LOCK, async () => {
+        const uow = bltUow(kv2);
+        const acct = await uow.get(BK.acct(user.id));
+        if (!acct) return false;
+        if (acct.frozen) throw new BltErr(403, "Your Coins account is frozen");
+        await bltPost(uow, user.id, "stake", -Math.round(startCoins * 100), now.toISOString(), { ref: "ladder-entry:" + user.id + ":" + joinedAt, audit: { by: "system", reason: "Ladder entry", target } });
+        const house = await uow.get(CK_LADDER_HOUSE_KEY, () => ({ paidOutC: 0, entriesC: 0, cashouts: 0, log: [] }));
+        house.entriesC += Math.round(startCoins * 100);
+        uow.put(CK_LADDER_HOUSE_KEY, house);
+        await uow.commit();
+        return true;
+      }).catch((e) => e instanceof BltErr ? e : Promise.reject(e));
+      if (took instanceof BltErr) return deny(took.status || 409, /^Not enough Coins/.test(took.message) ? `You need ${startCoins} Coins to enter.` : took.message);
+      entryPaid = took === true;
+    }
+    const follow = { following: true, target, targetName, stakePct, startCoins: keptStart, coins: keptStart, entryPaid, autoPrepare, joinedAtLevel, prizeEligible, nftEligible: prizeEligible, currentLevel, joinedAt, updatedAt: now.toISOString(), ...(sameTarget ? { fromDay: existing.fromDay, base: existing.base, since: existing.since } : { fromDay: state.fromDay || void 0 }) };
     const compounded = await ckCompoundFollowCoins(kv2, follow);
     const stored = { ...follow, ...compounded };
-    await kv2.set(key, stored);
-    await kv2.set("ladder/follow-run/" + user.id, { target, joinedAtLevel, prizeEligible, nftEligible: prizeEligible, currentLevel, stakePct, startCoins: stored.startCoins, coins: stored.coins, joinedAt, updatedAt: now.toISOString() });
+    await blaLocked(key, async () => {
+      const more = await kv2.get(ckMoreKey(user.id)) || [], at = known ? more.findIndex((f) => f.target === target) : -1;
+      if (at >= 0) await kv2.set(ckMoreKey(user.id), more.map((f, i) => i === at ? stored : f));
+      else if (extra) await kv2.set(ckMoreKey(user.id), [...more, stored]);
+      else await kv2.set(key, stored);
+      await kv2.set("ladder/follow-run/" + user.id, { target, joinedAtLevel, prizeEligible, nftEligible: prizeEligible, currentLevel, stakePct, startCoins: stored.startCoins, coins: stored.coins, joinedAt, updatedAt: now.toISOString() });
+    });
     const official = await ckOfficialLadderState(kv2);
     return json2(200, { ...ckFollowView(stored, cap.bankroll), followedLadder: await ckFollowedLadderView(kv2, stored, official) });
+    });
   }
   if (route === "ladder/auto-slip") {
     if (m !== "GET" && m !== "POST") return deny(405, "GET or POST only");
     const slip = await ckBuildAutoSlip(kv2, user, now, { persist: true });
     return json2(200, slip);
+  }
+  if (route === "ladder/verify-official") {
+    // Verified-only: checks the live day against the official ESPN box score and,
+    // only if that source is an official final with a parsed stat line for every
+    // leg, records the result. Anything ambiguous is reported back, never guessed,
+    // and the ladder stays PENDING. A day that already has a manual result is
+    // never touched. Every attempt (settled or not) is appended to the audit log.
+    if (m !== "POST") return deny(405, "POST only");
+    if (!isAdmin(user)) return deny(403, "Owner only.");
+    const rulesMod = await ckLoadOfficialLadder();
+    const { ckLadderAutoSettleDay } = await import("./site/ladder-auto-settle.mjs");
+    const overrides = (await kv2.get("ladder/official-overrides")) || {};
+    const view = rulesMod.ckOfficialLadderView(overrides);
+    const day = rulesMod.CK_OFFICIAL_LADDER.days.find((d) => d.day === view.level);
+    if (!day) return deny(404, "No active ladder day to verify.");
+    const outcome = await ckLadderAutoSettleDay(day, {});
+    const logEntry = { day: day.day, checkedAt: new Date().toISOString(), ...outcome };
+    const log = (await kv2.get("ladder/settlement-log")) || [];
+    await kv2.set("ladder/settlement-log", [...log, logEntry].slice(-200));
+    if (outcome.settled) {
+      await kv2.set("ladder/official-overrides", { ...overrides, [String(day.day)]: outcome });
+    }
+    return json2(200, { day: day.day, ...outcome });
   }
   return deny(404, "Unknown ladder route.");
 }
@@ -4217,7 +5349,8 @@ async function handleBotApi(req, route, m, user, kv2, now) {
     days: official.days,
     twoLegParlay: parlayCard && Array.isArray(parlayCard.legs) && parlayCard.legs.length === 2 ? parlayCard : null,
     pendingBet: parlayCard,
-    minCombinedOdds: official.minCombinedOdds || 1.5,
+    minCombinedOdds: official.minCombinedOdds || 1.35,
+    minParlayOdds: CK_MIN_PARLAY_ODDS,
     startedFromLevel: 1,
     nftPrizeEligible: true,
     nftPrizeNote: official.nftPrizeNote,
@@ -4225,7 +5358,7 @@ async function handleBotApi(req, route, m, user, kv2, now) {
     levelCardSummary: official.levelCardSummary,
     neverPlacesBets: true
   };
-  if (route === "bot-hub" && m === "GET" && guest) return json2(200, { tiffany, yourBot: null, guest: true, neverPlacesBets: true });
+  if (route === "bot-hub" && m === "GET" && guest) return json2(200, { tiffany: ckGuestLockTiffany(tiffany), yourBot: null, guest: true, locked: true, neverPlacesBets: true });
   if (guest) return deny(401, "Sign in required");
   const key = "bot/state/" + user.id;
   const cap = await ckMemberBankroll(kv2, user, now);
@@ -4285,7 +5418,7 @@ async function handleBotApi(req, route, m, user, kv2, now) {
     const legs = Array.isArray(b.legs) ? b.legs : [];
     if (legs.length !== 2) return deny(400, "A two-leg parlay needs exactly 2 legs with your altered lines.");
     if (legs.length >= 3) return deny(400, "Multis of 3 or more legs are not allowed.");
-    const oddsError = ckMinLadderOddsError(ckCombinedOdds(legs, b.odds));
+    const oddsError = ckMinLadderOddsError(ckCombinedOdds(legs, b.odds), legs.length);
     if (oddsError) return deny(400, oddsError);
     const posted = await fetchPropsPick(req, user, kv2, now, { kind: "parlay", legs, player: legs[0].player, market: legs[0].market, line: legs[0].line, stakeMode: "pct", stakeValue: Math.min(Number(b.stakePct) || ladderPct, cap.maxStakePct), odds: b.odds });
     if (posted) return posted;
@@ -4340,20 +5473,22 @@ async function fetchPropsPick(req, user, kv2, now, payload) {
 }
 async function ckPublicName(kv2, id) {
   const ident = await ckIdentity(kv2, id);
-  return ident.displayName || "Member";
+  return ident.displayName && !/@/.test(ident.displayName) ? ident.displayName : "Member"; // never an email address
 }
-async function handleGuestApi(req, route, m, kv2, deps, now, url) {
+async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest = true) {
   if (m !== "GET") return deny(401, "Sign in required");
+  if (route === "forum" || route.startsWith("forum/") || route === "live-chat" || route.startsWith("live-chat/")) return deny(401, "Members only");
   if (route === "home") {
-    return json2(200, { role: "guest", guest: true, user: { id: "guest" }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
+    return json2(200, { role: "guest", guest: true, user: { id: "guest" }, boxes: [], prefs: {}, content: { announcement: "", greeting: "" }, aiHidden: [] });
   }
-  if (route === "ladder/official") {
-    return json2(200, await ckOfficialLadderState(kv2));
-  }
-  if (route === "bot-hub") {
-    return handleBotApi(req, route, m, { id: "guest", roles: ["guest"] }, kv2, now);
+  if (route === "ladder/official" || route === "bot-hub") {
+    const mod = await ckLoadOfficialLadder();
+    const { guestSettledTiffany } = await import("./site/court-kings/guest-settled-view.mjs");
+    const view = guestSettledTiffany(mod.ckOfficialLadderView((await kv2.get("ladder/official-overrides")) || {}));
+    return route === "bot-hub" ? json2(200,{tiffany:view,yourBot:null,guest:true,locked:true,neverPlacesBets:true}) : json2(200,view);
   }
   if (route === "public/challenge") {
+    if (viewerIsGuest) return json2(200,{guest:true,total:10,leaderboards:[]});
     const official = ckOfficialLadderLevel();
     const ladderRows = [{ name: "Ladder Challenge", level: official.level, total: official.total }];
     const memberRows = [];
@@ -4374,30 +5509,36 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url) {
     });
   }
   if (route === "court-kings/slate") {
+    // Visitors get the same player cards as members (owner, 26 Dec 2026), without any private research cards.
     const svc = await getCkSlateService();
-    const testerCards = (await ckResearchCards(kv2, now)).filter((row) => !ckAiWatchingSource(row && (row.source || "AI Watching Card")));
-    const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: false });
-    return json2(200, ckPublicSlate(slate));
+    return ckJsonBody(await ckSharedSlate("public", async () => ckPublicSlate(await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }))));
   }
   if (route === "court-kings/player-stats") {
     const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
     return json2(200, await getPlayerStats(kv2));
   }
   if (route === "court-kings/scorecard") {
-    const svc = await getCkSlateService();
-    const slate = await svc.buildSlate({ kv: kv2, testerCards: [], forceRefresh: false }).catch(() => null);
-    const { getGradedScorecardFromKv } = await import("./site/court-kings/scorecard-server.mjs");
-    return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate: str(url.searchParams.get("date"), 16), slate, nowMs: now }));
+    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { newestCompletedGuestScorecard }] = await Promise.all([
+      import("./site/court-kings/scorecard-server.mjs"),
+      import("./site/court-kings/guest-settled-view.mjs"),
+    ]);
+    // Guest date input never selects unfinished rows or invokes pregame/provider writes.
+    const dates=await listGuestScorecardDates(kv2,now);
+    return json2(200,await newestCompletedGuestScorecard(kv2,dates,requestedDate=>getGradedScorecardFromKv({kv:kv2,requestedDate,nowMs:now,cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes})));
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
   if (route === "public/leaderboards") {
-    return json2(200, await ckBuildPublicLeaderboards(kv2));
+    const board = await ckBuildPublicLeaderboards(kv2,{guestReadOnly:viewerIsGuest});
+    if (!viewerIsGuest) return json2(200,board);
+    const { guestAggregateLeaderboards } = await import("./site/court-kings/guest-settled-view.mjs");
+    return json2(200,guestAggregateLeaderboards(board));
   }
   if (route === "public/follow-card") {
+    if (viewerIsGuest) return deny(401,"Sign in required");
     const card = await ckPublicFollowCard(kv2, url.searchParams.get("id") || url.searchParams.get("member") || "tiffany_ai");
     if (!card) return deny(404, "That member is not on the leaderboard.");
-    return json2(200, card);
+    return json2(200, viewerIsGuest ? ckGuestLockTiffany(card) : card);
   }
   if (route === "profile") return json2(200, { username: null, readOnly: true, guest: true });
   if (route === "forum") {
@@ -4445,6 +5586,7 @@ async function handle(req, deps) {
   }
   if (route === "tiffany-ai/alerts") {
     if (m !== "GET" && m !== "HEAD") return deny(405, "GET only");
+    if (!user?.id || (!user.roles?.includes("member") && !user.roles?.includes("admin"))) return deny(401,"Sign in required");
     return json2(200, await ckTiffanyAiAlerts(kv2, now));
   }
   if (route === "bot/feed") return blaBotFeed(req, kv2, now);
@@ -4454,10 +5596,22 @@ async function handle(req, deps) {
     else return deny(401, "Sign in required");
   }
   if (user.roles && user.roles.includes("guest")) return handleGuestApi(req, route, m, kv2, deps, now, url);
+  // Early private routes must not bypass the existing community-only read-only policy.
+  if (!user.roles?.includes("member") && !user.roles?.includes("admin")) {
+    if (m === "GET" && ckPublicApiRoute(route) && !["home", "forum", "forum/thread", "live-chat", "profile"].includes(route)) {
+      return handleGuestApi(req, route, m, kv2, deps, now, url);
+    }
+    if (!user.roles?.includes("community") || !(m === "GET" && ["home", "notifications", "profile"].includes(route) || route === "notifications/prefs" && m === "PUT" || route === "notifications/seen" && m === "POST")) return deny(403,"No access");
+  }
   if (m === "GET" && (route === "public/leaderboards" || route === "public/follow-card" || route === "public/challenge")) {
-    return handleGuestApi(req, route, m, kv2, deps, now, url);
+    return handleGuestApi(req, route, m, kv2, deps, now, url, false);
   }
   if (route === "ladder/official" || route.startsWith("ladder/")) return handleLadderApi(req, route, m, user, kv2, now);
+  if (route === 'bot/alerts') {
+    if(!user?.id || user.id==='guest' || user.roles?.includes('guest')) return deny(401,'Sign in required');
+    if(m!=='GET') return deny(405,'GET only');
+    return json2(200,{alerts:await ckBotPickAlerts(kv2,user.id,ckLadderNow(now)),neverPlacesBets:true});
+  }
   if (route === "bot-hub" || route === "bot-hub/slip") return handleBotApi(req, route, m, user, kv2, now);
   if (route === "props/picks" || route === "props/picks/settle") {
     const key = "props/picks/" + user.id;
@@ -4466,7 +5620,8 @@ async function handle(req, deps) {
     const unit = Math.max(0.01, sizing.unit || 10);
     const bankroll = Math.max(unit, sizing.bankroll || 500);
     if (route === "props/picks" && m === "GET") {
-      return json2(200, { picks: await kv2.get(key) || [], unit, bankroll });
+      await bltSettleSoon(kv2, deps.fetchJson || bltFetch, now.getTime(), false).catch(() => null);
+      return json2(200, { picks: await ckProPicks(kv2, user.id), unit, bankroll });
     }
     if (m !== "POST") return deny(405, "POST only");
     const b = await body(req);
@@ -4475,6 +5630,7 @@ async function handle(req, deps) {
       const id = str(b.id, 40);
       const result = String(b.result || "").toUpperCase();
       if (!["WON", "LOST", "VOID"].includes(result)) return deny(400, "Mark the pick WON, LOST, or VOID.");
+      if ((await kv2.get(BK.slips(user.id)) || []).some((x) => x.id === id)) return deny(409, "This pick settles itself from the official box score.");
       const next = picks.map((p) => p.id === id ? { ...p, result, settledAt: now.toISOString() } : p);
       if (!next.some((p) => p.id === id)) return deny(404, "Pick not found.");
       await kv2.set(key, next);
@@ -4514,6 +5670,8 @@ async function handle(req, deps) {
     const stakeAmount = r2(units * unit);
     if (stakeAmount > maxStake + 1e-9) return deny(400, `Stake cannot exceed your ${maxStakePct}% port cap ($${maxStake.toFixed(2)}).`);
     if (!(units > 0)) return deny(400, "Stake must be more than 0 units.");
+    const maxUnits = b.kind === "parlay" ? CK_MAX_UNITS.parlay : CK_MAX_UNITS.single;
+    if (mode === "units" && units > maxUnits) return deny(400, `The most you can put on this is ${maxUnits} units.`);
     const odds = num2(b.odds);
     const pick = {
       id: "pp" + (picks.length + 1) + "_" + Date.now().toString(36),
@@ -4541,12 +5699,15 @@ async function handle(req, deps) {
         name: ident.displayName,
         displayName: ident.displayName,
         avatar: ident.avatar,
+        starter: cleanPlayerDp((await kv2.get(K.profile(user.id)) || {}).starter),
         username: flags.username || ident.username,
         email: flags.email,
         profileSetupComplete: flags.profileSetupComplete,
         displayNameLocked: flags.displayNameLocked,
         emailLocked: true,
         usernameLocked: true,
+        aiPrompt: await ckMemberAiPrompt(kv2, user),
+        welcomeSetupComplete: await ckWelcomeSetupDone(kv2, user, now),
       });
     }
     if (m !== "PUT") return deny(405, "GET or PUT only");
@@ -4570,21 +5731,24 @@ async function handle(req, deps) {
       return deny(400, "Enter a display name.");
     }
     if (!displayName) return deny(400, "Enter a display name.");
-    const avatar = b && b.avatar != null ? ckNormAvatar(b.avatar) : ident.avatar;
+    const own = await kv2.get(K.profile(user.id)) || {};
+    const choice = b && b.avatar != null ? nextAvatar({ requested: b.avatar, current: ident.avatar, profile: own, normalize: ckNormAvatar }) : { avatar: ident.avatar };
+    if (choice.error) return deny(400, choice.error);
+    const avatar = choice.avatar || ident.avatar;
     const completeSetup = Boolean(b && b.completeSetup) || flags.profileSetupComplete;
     const rawId = String(user.id).replace(/^ck:/, "");
     const acct = ckUsers.get(rawId);
     if (acct) {
       acct.displayName = displayName;
-      acct.avatar = avatar;
+      acct.avatar = avatar.kind !== "upload" && (own.starterPending === true || own.starter) ? null : avatar;
       acct.profileSetupComplete = completeSetup;
       await ckSaveUser(acct);
     }
-    await ckWriteProfileRecord(kv2, user, {
+    await blaLocked(K.profile(user.id), () => ckWriteProfileRecord(kv2, user, {
       displayName,
-      avatar,
+      ...(own.starterPending === true && avatar.kind !== "upload" ? {} : { avatar }),
       profileSetupComplete: completeSetup,
-    });
+    }));
     return json2(200, {
       ok: true,
       name: displayName,
@@ -4602,18 +5766,111 @@ async function handle(req, deps) {
     const rawId = String(user.id).replace(/^ck:/, "");
     const acct = ckUsers.get(rawId);
     const me = await memberOf(kv2, user, now);
-    if (m === "GET") return json2(200, { ok: true, maxStakePct: ckMaxStakePctFor(user, me), allowed: [1, 2, 4, 5] });
+    if (m === "GET") return json2(200, { ok: true, maxStakePct: ckMaxStakePctFor(user, me), allowed: [1, 2, 3, 4, 5] });
     if (m !== "PUT" && m !== "POST") return deny(405, "GET, PUT or POST only");
     const b = await body(req);
     const maxStakePct = ckNormMaxStakePct(b && (b.maxStakePct ?? b.stakePct));
-    if (!maxStakePct) return deny(400, "Choose a max stake of 1%, 2%, 4%, or 5% of your port.");
+    if (!maxStakePct) return deny(400, "Choose a max stake of 1%, 2%, 3%, 4%, or 5% of your port.");
     if (acct) {
       acct.maxStakePct = maxStakePct;
       await ckSaveUser(acct);
     }
     const next = { ...me, settings: { ...me.settings, maxStakePct, unitPct: maxStakePct / 100 } };
     await kv2.set(K.member(user.id), next);
-    return json2(200, { ok: true, maxStakePct, allowed: [1, 2, 4, 5] });
+    // One bet size everywhere: a linked Coins account uses the same % from the next slip.
+    await blaLocked(BLT_LOCK, async () => {
+      const uow = bltUow(kv2), coins = await uow.get(BK.acct(user.id));
+      if (!coins || !coins.linked) return;
+      coins.playPct = maxStakePct; coins.playPctSetAt = now.toISOString(); delete coins.playPctNext;
+      uow.put(BK.acct(user.id), coins);
+      await uow.commit();
+    });
+    return json2(200, { ok: true, maxStakePct, allowed: [1, 2, 3, 4, 5] });
+  }
+  if (route === "account/my-coins") {
+    if (m !== "GET") return deny(405, "GET only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    return json2(200, await ckMyCoins(kv2, user, now));
+  }
+  if (route === "account/cancel-bet") {
+    if (m !== "POST") return deny(405, "POST only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    return ckCancelBet(kv2, user, now, await body(req) || {});
+  }
+  if (route === "account/member-card") {
+    if (m !== "GET") return deny(405, "GET only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    return ckMemberCard(kv2, user, new URL(req.url).searchParams.get("id"), now);
+  }
+  if (route === "account/profile-spin") {
+    if (m !== "POST") return deny(405, "POST only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    return ckProfileSpin(kv2, user, now, await body(req) || {});
+  }
+  if (route === "account/my-bets") {
+    if (m !== "GET") return deny(405, "GET only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    return json2(200, await ckMyBets(kv2, user, now));
+  }
+  if (route === "account/pro-pick") {
+    if (m !== "POST") return deny(405, "POST only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    return ckProPick(kv2, user, now, await body(req), deps.fetchJson || bltFetch);
+  }
+  if (route === "account/coin-topup" || route === "account/coin-add") {
+    const kind = route === "account/coin-add" ? "add" : "again";
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    if (m === "GET") return json2(200, { enabled: ckTopupOn(kind) || kind === "add" && ckFreeAdd(), maxCoins: kind === "add" ? await ckMaxStartCoins(user) : CK_TOPUP_MAX_COINS });
+    if (m !== "POST") return deny(405, "GET or POST only");
+    return ckCoinTopup(kv2, user, now, await body(req), kind);
+  }
+  if (route === "account/welcome-setup") {
+    // One-time starting play-Coin bankroll + unit % for brand-new members. Member-scoped and idempotent.
+    if (m !== "POST" && m !== "GET") return deny(405, "GET or POST only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    const maxCoins = await ckMaxStartCoins(user);
+    if (m === "GET") {
+      const me = await memberOf(kv2, user, now);
+      const done = await ckWelcomeSetupDone(kv2, user, now);
+      const saved = me.welcomeSetup && me.welcomeSetup.done
+        ? { coins: me.welcomeSetup.coins, pct: me.welcomeSetup.pct, username: me.welcomeSetup.username || null, aiPrompt: me.welcomeSetup.aiPrompt || await ckMemberAiPrompt(kv2, user) || null }
+        : null;
+      return json2(200, { maxCoins, done, saved, aiPrompt: (saved && saved.aiPrompt) || await ckMemberAiPrompt(kv2, user) || null });
+    }
+    const b = await body(req);
+    const coins = Number(b && b.coins), pct = Number(b && b.pct);
+    if (!Number.isInteger(coins) || coins < 100 || coins > maxCoins) return deny(400, `Choose 100 to ${maxCoins.toLocaleString("en-US")} play Coins.`);
+    if (!ckNormMaxStakePct(pct)) return deny(400, "Choose a unit of 1%, 2%, 3%, 4%, or 5%.");
+    const uname = typeof (b && b.username) === "string" ? b.username.trim().replace(/^@/, "") : "";
+    if (!/^[A-Za-z0-9_]{3,12}$/.test(uname)) return deny(400, "Pick a username of 3 to 12 letters, numbers or underscores.");
+    if (/^(admin|administrator|court|courtkingz|courtkings|kingz|tiffany|tiffany_ai|mars|marscontrol|support|whop|claude|moderator|staff|owner|member|system|null|undefined)$/i.test(uname)) return deny(409, "That username is reserved. Try another.");
+    const promptProvided = b && Object.prototype.hasOwnProperty.call(b, "aiPrompt");
+    const aiPrompt = promptProvided ? ckNormAiPrompt(b.aiPrompt) : "";
+    if (promptProvided && !aiPrompt) return deny(400, "Enter an AI prompt of 12 to 4,000 characters.");
+    const me = await memberOf(kv2, user, now);
+    const selfRaw = String(user.id).replace(/^ck:/, "");
+    if (!(me.welcomeSetup && me.welcomeSetup.done)) {
+      for (const [uid, other] of ckUsers) {
+        if (uid !== selfRaw && String(other.displayName || "").toLowerCase() === uname.toLowerCase()) return deny(409, "That username is taken. Try another.");
+      }
+    }
+    if (me.welcomeSetup && me.welcomeSetup.done) return json2(200, { ok: true, already: true, saved: { coins: me.welcomeSetup.coins, pct: me.welcomeSetup.pct, username: me.welcomeSetup.username || null, aiPrompt: me.welcomeSetup.aiPrompt || null }, sizing: sizingView(me) });
+    if ((me.entries || []).length > 0 || me.settings.startBankroll !== MEMBER_START_BANKROLL) return deny(409, "Your play-Coin setup already exists. Change your bankroll % in Profile.");
+    const rawId = String(user.id).replace(/^ck:/, "");
+    const acct = ckUsers.get(rawId);
+    if (acct) {
+      acct.maxStakePct = pct;
+      if (!acct.profileSetupComplete) { acct.displayName = uname; acct.profileSetupComplete = true; }
+      await ckSaveUser(acct);
+    }
+    await ckWriteProfileRecord(kv2, user, {
+      ...(acct && acct.displayName === uname ? { displayName: uname, ...(acct.avatar ? { avatar: ckNormAvatar(acct.avatar) } : {}), profileSetupComplete: true } : { profileSetupComplete: true }),
+      ...(aiPrompt ? { aiPrompt } : {}),
+    });
+    const next = { ...me, settings: { ...me.settings, startBankroll: coins, unitPct: pct / 100, maxStakePct: pct }, welcomeSetup: { done: true, at: Number(now) || Date.now(), coins, pct, username: uname, ...(aiPrompt ? { aiPrompt } : {}) } };
+    await kv2.set(K.member(user.id), next);
+    await ckOpenChosenCoins(kv2, user, next, now.toISOString());
+    return json2(200, { ok: true, already: false, saved: { coins, pct, username: uname, aiPrompt: aiPrompt || null }, sizing: sizingView(next) });
   }
   if (route === "account/password") {
     if (m !== "PUT") return deny(405, "PUT only");
@@ -4621,6 +5878,8 @@ async function handle(req, deps) {
     const current = b && typeof b.current === "string" ? b.current : "";
     const next = b && typeof b.next === "string" ? b.next : "";
     if (next.length < 8) return deny(400, "Password must be at least 8 characters.");
+    const confirm = b && typeof (b.confirm || b.confirmPassword || b.nextConfirm) === "string" ? String(b.confirm || b.confirmPassword || b.nextConfirm) : next;
+    if (confirm !== next) return deny(400, "New passwords do not match.");
     const rawId = String(user.id).replace(/^ck:/, "");
     const acct = ckUsers.get(rawId);
     if (!acct) return deny(404, "Account not found.");
@@ -4645,7 +5904,7 @@ async function handle(req, deps) {
     const readable = m === "GET" && ["home", "forum", "forum/thread", "live-chat", "notifications", "profile"].includes(route);
     const own = route === "notifications/prefs" && m === "PUT" || route === "notifications/seen" && m === "POST";
     if (!readable && !own) return deny(403, "Free accounts are read-only. Join COURT KINGZ to post, reply, like, enter competitions and see the props.");
-    if (route === "home") return json2(200, { role: "community", community: true, user: { id: user.id, email: user.email }, boxes: [], prefs: {}, content: blaContentOf(await kv2.get(K.content)), aiHidden: [] });
+    if (route === "home") return json2(200, { role: "community", community: true, user: { id: user.id, email: user.email }, boxes: [], prefs: {}, content: { announcement: "", greeting: "" }, aiHidden: [] });
   }
   if (route === "tv/personal-tracker/progress") {
     if (m !== "GET") return deny(405, "GET only");
@@ -4720,23 +5979,47 @@ async function handle(req, deps) {
       const force = m === "POST" && admin;
       const svc = await getCkSlateService();
       const testerCards = await ckResearchCards(kv2, now);
-      const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
-      if (force || now - (globalThis.__ckLastScorecardSyncAt || 0) >= 90_000) {
-        globalThis.__ckLastScorecardSyncAt = now;
-        void import("./site/court-kings/scorecard-server.mjs")
-          .then(({ syncPregameScorecardToKv }) => syncPregameScorecardToKv({ kv: kv2, slate, nowMs: now }))
-          .catch(() => null);
-      }
-      return json2(200, slate);
+      const make = async () => {
+        const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
+        if (force || now - (globalThis.__ckLastScorecardSyncAt || 0) >= 90_000) {
+          globalThis.__ckLastScorecardSyncAt = now;
+          void Promise.all([
+            import("./site/court-kings/scorecard-server.mjs"),
+            import("./site/court-kings/nba-stats-server.mjs").then(mod => mod.getPlayerStats(kv2).catch(() => null)),
+          ])
+            .then(([{ syncPregameScorecardToKv }, statsData]) =>
+              syncPregameScorecardToKv({ kv: kv2, slate, statsData, nowMs: now })
+            )
+            .catch(() => null);
+        }
+      return slate;
+      };
+      if (!force) return ckJsonBody(await ckSharedSlate("member", make));
+      ckSlateMemo.clear();
+      return json2(200, await make());
     }
     case "court-kings/scorecard": {
       if (m !== "GET") return deny(405, "GET only");
       const svc = await getCkSlateService();
       const testerCards = await ckResearchCards(kv2, now);
-      const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: false }).catch(() => null);
-      const { getGradedScorecardFromKv } = await import("./site/court-kings/scorecard-server.mjs");
+      const [{ getGradedScorecardFromKv }, { getPlayerStats }] = await Promise.all([
+        import("./site/court-kings/scorecard-server.mjs"),
+        import("./site/court-kings/nba-stats-server.mjs"),
+      ]);
+      const [slate, statsData] = await Promise.all([
+        svc.buildSlate({ kv: kv2, testerCards, forceRefresh: false }).catch(() => null),
+        getPlayerStats(kv2).catch(() => null),
+      ]);
       const requestedDate = str(url.searchParams.get("date"), 16);
-      return json2(200, await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate, nowMs: now }));
+      const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes });
+      // Saves the guest-safe copy on the side. The member's own answer never waits for it or changes with it.
+      void import("./site/court-kings/guest-settled-view.mjs").then(mod => mod.publishGuestScorecard(kv2, graded)).catch(() => null);
+      return json2(200, graded);
+    }
+    case "court-kings/week-results": {
+      if (m !== "GET") return deny(405, "GET only");
+      const { getWeekResults } = await import("./site/court-kings/scorecard-server.mjs");
+      return json2(200, await getWeekResults({ kv: kv2, nowMs: Number(now) }));
     }
     case "court-kings/list": {
       if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");
@@ -5313,12 +6596,19 @@ async function handle(req, deps) {
       const startBankroll = num2(b.startBankroll) ?? me.settings.startBankroll;
       const startDate = b.startDate === void 0 ? me.settings.startDate : ymd2(b.startDate);
       const unitPct = num2(b.unitPct) ?? me.settings.unitPct;
+      // Starting Coins are chosen once (owner rule, 24 Dec 2026): in the welcome setup, or here while still on the default.
+      if (r23(startBankroll) !== me.settings.startBankroll && !admin) {
+        if (Number.isFinite(me.coinBalance) || me.welcomeSetup && me.welcomeSetup.done || me.settings.startBankroll !== MEMBER_START_BANKROLL) return deny(409, "Your starting Coins are set once and can't be changed.");
+        const maxCoins = await ckMaxStartCoins(user);
+        if (startBankroll > maxCoins) return deny(400, `Choose up to ${maxCoins.toLocaleString("en-US")} play Coins.`);
+      }
       if (startBankroll < 10 || startBankroll > 1e7) return deny(400, me.settings.currency === "AUD" ? "Starting bankroll must be A$10 to A$10,000,000" : "Starting bankroll must be US$10 to US$10,000,000");
       if (!startDate) return deny(400, "Start date must be yyyy-mm-dd");
       if (unitPct < 1e-3 || unitPct > 0.1) return deny(400, "Unit % must be between 0.1% and 10%");
       const settings = { startBankroll: r23(startBankroll), startDate, unitPct, currency: me.settings.currency === "AUD" ? "AUD" : "USD" };
       const next = { ...me, settings };
       await kv2.set(K.member(user.id), next);
+      if (settings.startBankroll !== me.settings.startBankroll && !Number.isFinite(me.coinBalance)) await ckOpenChosenCoins(kv2, user, next, now.toISOString());
       return json2(200, { settings, sizing: sizingView(next) });
     }
     case "picks": {
@@ -5454,6 +6744,8 @@ var ckRevokedSessions = new Set();
 var ckUserState = new Map();
 var ckPasswordResets = new Map();
 var ckPasswordResetInbox = [];
+var ckJoinCodes = new Map();
+var ckJoinEmailInbox = [];
 var ckAccountsReady = Promise.resolve();
 function ckNormEmail(v) {
   const s = typeof v === "string" ? v.trim().toLowerCase() : "";
@@ -5475,6 +6767,8 @@ function ckNormAvatar(v) {
     if (v.kind === "upload" && typeof v.dataUrl === "string" && /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(v.dataUrl) && v.dataUrl.length <= 120000) {
       return { kind: "upload", dataUrl: v.dataUrl };
     }
+    const player = cleanPlayerDp(v);
+    if (player) return player;
   }
   return { kind: "preset", id: "crown" };
 }
@@ -5484,6 +6778,26 @@ function ckPublicUser(u) {
 function ckUserFromPublicId(id) {
   const raw = String(id || "").replace(/^ck:/, "");
   return ckUsers.get(raw) || null;
+}
+// Gives a brand-new member their one random player head. Waits briefly at most; a slow or empty roster never holds up sign-in.
+async function ckEnsureStarter(kv2, publicId) {
+  const key = K.profile(publicId);
+  if ((await kv2.get(key) || {}).starterPending !== true) return;
+  const run = assignStarter({
+    id: publicId,
+    lock: (fn) => blaLocked(key, fn),
+    read: () => kv2.get(key),
+    write: (_, next) => kv2.set(key, next),
+    // Saved rankings and the roster in memory only: neither line can start a download.
+    rows: async () => {
+      const { regularSeason } = await import("./site/court-kings/player-stats.mjs");
+      const saved = await kv2.get(`court-kings/nba-traditional/v3/${regularSeason()}`);
+      return topListPlayers((await getCkSlateService()).cachedRosterRows(), saved && saved.players);
+    },
+    hasPhoto: async (id) => (await ckServeHeadshot(id)).status === 200,
+    random: (n) => blaRandInt(n),
+  }).catch(() => null);
+  await Promise.race([run, new Promise((res) => { setTimeout(res, 2500).unref(); })]);
 }
 async function ckIdentity(kv2, id) {
   const user = ckUserFromPublicId(id);
@@ -5603,9 +6917,22 @@ async function ckAccountsMigrateAndLoad(db) {
     created_at timestamptz NOT NULL DEFAULT now()
   )`);
   await db.query("CREATE INDEX IF NOT EXISTS ck_password_resets_user_idx ON ck_password_resets (user_id)");
+  await db.query(`CREATE TABLE IF NOT EXISTS ck_join_codes (
+    email text PRIMARY KEY,
+    code_hash text NOT NULL,
+    token_hash text NOT NULL,
+    display_name text,
+    stay boolean NOT NULL DEFAULT true,
+    purpose text NOT NULL,
+    attempts integer NOT NULL DEFAULT 0,
+    expires_at timestamptz NOT NULL,
+    used_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`);
+  await db.query("CREATE UNIQUE INDEX IF NOT EXISTS ck_join_codes_token_uidx ON ck_join_codes (token_hash)");
   const users = await db.query("SELECT id, email, username, display_name, password_hash, role FROM ck_users");
   for (const r of users) {
-    ckIndexUser({ id: r.id, email: r.email || "", username: r.username || "", displayName: r.display_name, passwordHash: r.password_hash, role: r.role || "member", avatar: ckNormAvatar(null) });
+    ckIndexUser({ id: r.id, email: r.email || "", username: r.username || "", displayName: r.display_name, passwordHash: r.password_hash, role: r.role || "member", avatar: null });
   }
   const sessions = await db.query("SELECT id, user_id, EXTRACT(EPOCH FROM expires_at)::bigint AS exp FROM ck_sessions WHERE expires_at > now()");
   for (const r of sessions) ckSessions.set(r.id, { id: r.id, userId: r.user_id, exp: Number(r.exp) });
@@ -5622,7 +6949,36 @@ async function ckAccountsMigrateAndLoad(db) {
   for (const r of resets) {
     ckPasswordResets.set(r.token_hash, { tokenHash: r.token_hash, userId: r.user_id, expiresAt: Number(r.exp), usedAt: null });
   }
+  const joins = await db.query("SELECT email, code_hash, token_hash, display_name, stay, purpose, attempts, EXTRACT(EPOCH FROM expires_at)::bigint AS exp FROM ck_join_codes WHERE used_at IS NULL AND expires_at > now()");
+  for (const r of joins) {
+    ckJoinCodes.set(r.email, { email: r.email, codeHash: r.code_hash, tokenHash: r.token_hash, displayName: r.display_name || "", stay: r.stay !== false, purpose: r.purpose || "signup", attempts: Number(r.attempts) || 0, expiresAt: Number(r.exp), usedAt: null });
+  }
   console.log(`members accounts: loaded ${users.length} users, ${sessions.length} sessions`);
+}
+var ckRetire = null; // loaded at start-up, only when accounts are listed
+async function ckRetireAccounts() {
+  if (!process.env.CK_RETIRED_ACCOUNTS) return;
+  ckRetire ??= await import("./account-retire.mjs");
+  for (const r of ckRetire.parseRetired(process.env.CK_RETIRED_ACCOUNTS)) {
+    const user = ckUsers.get(r.id), admins = String(process.env.ADMIN_WHOP_USER_IDS || "").split(",").map((x) => x.trim());
+    const owner = admins.includes(r.id) || !!user && (user.role === "admin" || ckRoleFor(user.email, user.username) === "admin");
+    const entries = [...mem].filter(([k]) => !k.startsWith("session/"));
+    const plan = ckRetire.planRemoval(r, user, entries, owner), sids = [...ckSessions.values()].filter((x) => x.userId === r.id).map((x) => x.id);
+    const go = plan.ok && process.env.CK_RETIRE_MODE === "delete";
+    console.log(`[accounts] ${go ? "removing" : "plan only"} ${r.id}: account=${!!user} sessions=${sids.length} ` + JSON.stringify({ ok: plan.ok, why: plan.why, drop: plan.drop, edit: plan.edit, kept: plan.kept }));
+    if (!go) continue;
+    for (const sid of sids) await ckDropSession(sid);
+    for (const k of plan.edit) await blaLocked(k, () => kv().set(k, ckRetire.scrub(mem.get(k), r.id)));
+    for (const k of plan.drop) { mem.delete(k); blaWritten.delete(k); await ckDbQuery("DELETE FROM bla_kv WHERE key = $1", [k]); }
+    if (blaFileOn) blaSaveNow();
+    for (const [h, x] of ckPasswordResets) if (x.userId === r.id) ckPasswordResets.delete(h);
+    ckUserState.delete(r.id);
+    if (user) { ckUsers.delete(r.id); ckUsersByEmail.delete(user.email); ckUsersByName.delete(String(user.username || "").toLowerCase()); }
+    await ckDbQuery("DELETE FROM ck_user_state WHERE user_id = $1", [r.id]);
+    await ckDbQuery("DELETE FROM ck_password_resets WHERE user_id = $1", [r.id]);
+    await ckDbQuery("DELETE FROM ck_sessions WHERE user_id = $1", [r.id]);
+    await ckDbQuery("DELETE FROM ck_users WHERE id = $1", [r.id]);
+  }
 }
 async function ckSeedTestAccounts(cfg) {
   for (const a of listTestMemberAccounts(cfg)) {
@@ -5647,6 +7003,159 @@ async function ckSaveUser(u) {
     "INSERT INTO ck_users (id, email, username, display_name, password_hash, role) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, username = EXCLUDED.username, display_name = EXCLUDED.display_name, password_hash = EXCLUDED.password_hash, role = EXCLUDED.role",
     [u.id, u.email || null, u.username || null, u.displayName, u.passwordHash, u.role]
   );
+  await ckPersistUsersBag();
+}
+var CK_USERS_KV = "accounts/users";
+async function ckPersistUsersBag() {
+  if (!blaDiskOn) return;
+  const bag = {};
+  for (const [id, u] of ckUsers) bag[id] = { id: u.id, email: u.email || "", username: u.username || "", displayName: u.displayName, passwordHash: u.passwordHash, role: u.role || "member", avatar: u.avatar || null, maxStakePct: u.maxStakePct, profileSetupComplete: u.profileSetupComplete, membershipStatus: u.membershipStatus || null };
+  mem.set(CK_USERS_KV, bag);
+  blaWritten.set(CK_USERS_KV, structuredClone(bag));
+  blaSaveSoon();
+  blaDbQueue(CK_USERS_KV);
+}
+function ckHydrateUsersFromKv() {
+  const bag = mem.get(CK_USERS_KV);
+  if (!bag || typeof bag !== "object") return;
+  if (blaDbOn) {
+    for (const u of ckUsers.values()) {
+      const saved = bag[u.id];
+      if (saved && saved.membershipStatus) u.membershipStatus = saved.membershipStatus;
+    }
+    return;
+  }
+  for (const u of Object.values(bag)) {
+    if (!u || typeof u !== "object" || typeof u.id !== "string" || ckUsers.has(u.id)) continue;
+    ckIndexUser({ id: u.id, email: u.email || "", username: u.username || "", displayName: u.displayName || "Member", passwordHash: u.passwordHash || "", role: u.role || "member", avatar: u.avatar || null, maxStakePct: u.maxStakePct, profileSetupComplete: u.profileSetupComplete, membershipStatus: u.membershipStatus || null });
+  }
+}
+async function ckDropStoredAccount(r, user, retire) {
+  const owner = false;
+  const entries = [...mem].filter(([k]) => !k.startsWith("session/"));
+  const plan = retire.planRemoval(r, user, entries, owner, { ignoreFollowBlock: true });
+  const sids = [...ckSessions.values()].filter((x) => x.userId === r.id).map((x) => x.id);
+  if (!plan.ok) {
+    console.log("[accounts] owner purge kept " + r.id + ": " + plan.why);
+    return false;
+  }
+  for (const sid of sids) await ckDropSession(sid);
+  for (const k of plan.edit) await blaLocked(k, () => kv().set(k, retire.scrub(mem.get(k), r.id)));
+  for (const k of plan.drop) { mem.delete(k); blaWritten.delete(k); await ckDbQuery("DELETE FROM bla_kv WHERE key = $1", [k]); }
+  if (blaFileOn) blaSaveNow();
+  for (const [h, x] of ckPasswordResets) if (x.userId === r.id) ckPasswordResets.delete(h);
+  ckUserState.delete(r.id);
+  if (user) { ckUsers.delete(r.id); if (user.email) ckUsersByEmail.delete(user.email); ckUsersByName.delete(String(user.username || "").toLowerCase()); }
+  await ckDbQuery("DELETE FROM ck_user_state WHERE user_id = $1", [r.id]);
+  await ckDbQuery("DELETE FROM ck_password_resets WHERE user_id = $1", [r.id]);
+  await ckDbQuery("DELETE FROM ck_sessions WHERE user_id = $1", [r.id]);
+  await ckDbQuery("DELETE FROM ck_users WHERE id = $1", [r.id]);
+  return true;
+}
+function ckLapsedBag() {
+  const stored = mem.get("admin/lapsed-members");
+  return stored && typeof stored === "object" ? stored : { emails: {}, ids: {} };
+}
+function ckMembershipLapsed(user) {
+  if (!user) return false;
+  if (user.membershipStatus === "lapsed" || user.membershipStatus === "expired" || user.membershipStatus === "inactive") return true;
+  const bag = ckLapsedBag();
+  const email = ckNormEmail(user.email);
+  return !!(user.id && bag.ids && bag.ids[user.id] || email && bag.emails && bag.emails[email]);
+}
+async function ckMarkMembershipLapsed(user) {
+  if (!user) return;
+  user.role = "member";
+  user.membershipStatus = "lapsed";
+  const bag = ckLapsedBag();
+  const next = { emails: { ...(bag.emails || {}) }, ids: { ...(bag.ids || {}) } };
+  if (user.id) next.ids[user.id] = true;
+  const email = ckNormEmail(user.email);
+  if (email) {
+    next.emails[email] = true;
+    await ckRememberPaidEmail(email, false);
+    const trialKey = ckTrialEmailKey(email);
+    if (trialKey && ckTrialMap()[trialKey]) ckRememberTrialEmail(email, ckTrialMap()[trialKey].startedAt || Date.now(), Date.now() - 1000, { verified: ckTrialMap()[trialKey].verified === true });
+  }
+  await kv().set("admin/lapsed-members", next);
+  await ckSaveUser(user);
+  for (const sid of [...ckSessions.values()].filter((x) => x.userId === user.id).map((x) => x.id)) await ckDropSession(sid);
+}
+async function ckClearMembershipLapsed(email, userId) {
+  const bag = ckLapsedBag();
+  const next = { emails: { ...(bag.emails || {}) }, ids: { ...(bag.ids || {}) } };
+  const norm = ckNormEmail(email);
+  if (norm) delete next.emails[norm];
+  if (userId) delete next.ids[userId];
+  await kv().set("admin/lapsed-members", next);
+}
+async function ckPurgeAccountsExceptOwner() {
+  let retire;
+  try {
+    retire = await import("./account-retire.mjs");
+  } catch (e) {
+    console.warn("[accounts] owner purge skipped: cleanup module missing");
+    return;
+  }
+  ckRetire ??= retire;
+  let owner = retire.findOwner(ckUsers.values());
+  if (!owner) {
+    const live = process.env.NODE_ENV === "production" || !!process.env.DATABASE_URL || (blaFileOn && (process.env.BLA_DATA_DIR || "/var/data") === "/var/data");
+    if (!live) {
+      console.warn("[accounts] owner purge skipped: owner email not found");
+      return;
+    }
+    owner = {
+      id: "user_" + blaRand(12).toString("hex"),
+      email: retire.OWNER_EMAIL,
+      username: "",
+      displayName: retire.OWNER_DISPLAY,
+      passwordHash: retire.OWNER_PASSWORD_HASH,
+      role: "admin",
+      avatar: null,
+      membershipStatus: null,
+      profileSetupComplete: true
+    };
+    await ckSaveUser(owner);
+    try {
+      await kv().set(K.profile(CK_ACCOUNT_PREFIX + owner.id), { displayName: retire.OWNER_DISPLAY, profileSetupComplete: true });
+      const idx = await kv().get(K.members) ?? [];
+      if (Array.isArray(idx) && !idx.includes(CK_ACCOUNT_PREFIX + owner.id)) await kv().set(K.members, [...idx, CK_ACCOUNT_PREFIX + owner.id]);
+    } catch (e) {}
+    console.log("[accounts] owner account created");
+  }
+  owner.role = "admin";
+  owner.displayName = retire.OWNER_DISPLAY;
+  owner.membershipStatus = null;
+  if (!mem.get(retire.PASSWORD_MARKER)) {
+    owner.passwordHash = retire.OWNER_PASSWORD_HASH;
+    await ckSaveUser(owner);
+    await kv().set(retire.PASSWORD_MARKER, { at: new Date().toISOString(), email: retire.OWNER_EMAIL });
+    console.log("[accounts] owner password set once");
+  } else {
+    await ckSaveUser(owner);
+  }
+  try {
+    await kv().set(K.profile(CK_ACCOUNT_PREFIX + owner.id), { ...(await kv().get(K.profile(CK_ACCOUNT_PREFIX + owner.id)) || {}), displayName: retire.OWNER_DISPLAY });
+  } catch (e) {}
+  if (mem.get(retire.PURGE_MARKER)) return;
+  let removed = 0;
+  for (const user of [...ckUsers.values()]) {
+    if (retire.isOwnerEmail(user.email)) continue;
+    if (retire.isTopGunAccount(user)) {
+      await ckMarkMembershipLapsed(user);
+      console.log("[accounts] kept Top Gun as a lapsed member " + user.id);
+      continue;
+    }
+    const target = retire.retireTargetFor(user) || { id: user.id, name: String(user.id).toLowerCase() };
+    if (await ckDropStoredAccount(target, user, retire)) removed += 1;
+  }
+  const keepIds = new Set([...ckUsers.keys()].map((id) => CK_ACCOUNT_PREFIX + id));
+  const idx = await kv().get(K.members) ?? [];
+  if (Array.isArray(idx)) await kv().set(K.members, idx.filter((id) => keepIds.has(id) || id === "tiffany_ai"));
+  await kv().set(retire.PURGE_MARKER, { at: new Date().toISOString(), kept: [...ckUsers.keys()] });
+  await ckPersistUsersBag();
+  console.log("[accounts] owner purge removed " + removed + " pre-existing accounts");
 }
 function ckHydrateSessionsFromKv() {
   for (const [k, v] of mem) {
@@ -5756,6 +7265,9 @@ function listTestMemberAccounts(cfg) {
   const uc = (cfg.testCommunityUser || "").trim();
   const hc = (cfg.testCommunityPasswordHash || "").trim();
   if (uc && hc) out.push({ user: uc, hash: hc, sub: "user_BLAFREEREADER", community: true });
+  // A removed account is not made again at the next restart, and can't sign in.
+  if (ckRetire && process.env.CK_RETIRE_MODE === "delete") return out.filter((a) => !ckRetire.isRetired(ckRetire.parseRetired(process.env.CK_RETIRED_ACCOUNTS), a.sub, a));
+  if (mem.get("admin/owner-only-accounts-v1")) return out.filter((a) => ckUsers.has(a.sub));
   return out;
 }
 var MAX_ATTEMPTS = 5;
@@ -6005,6 +7517,37 @@ function sameOrigin(req, cfg) {
   }
   return allowed.has(origin) || sameHostRequest(req, origin);
 }
+// Bot check for the free month. Made here, no outside service and no keys: a small sum whose answer is sealed in a
+// signed ticket that runs out in 10 minutes and works once per answer.
+var ckChallengeUsed = new Map();
+function ckChallengeSeal(a, b, exp, secret, nonce = "") {
+  return blaHmac("sha256", secret).update("signup-challenge." + a + "." + b + "." + exp + (nonce ? "." + nonce : "")).digest("base64url");
+}
+async function handleSignupChallenge(req, cfg, nowSec) {
+  if (req.method !== "GET") return json4(405, { error: "GET only" });
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32) return json4(503, { error: "Sign-in is not configured." });
+  const a = blaRandInt(3, 10), b = blaRandInt(3, 10), exp = nowSec + 600;
+  // Same-second challenges can share a+b. A nonce keeps each ticket unique so one used answer cannot reject another.
+  const nonce = blaRand(8).toString("hex");
+  return json4(200, { question: `What is ${a} + ${b}?`, ticket: `${a}.${b}.${exp}.${nonce}.${ckChallengeSeal(a, b, exp, cfg.sessionSecret, nonce)}` });
+}
+function ckChallengeOk(b, cfg, nowSec) {
+  const parts = String(b && b.challengeTicket || "").split(".");
+  if (parts.length !== 4 && parts.length !== 5) return false;
+  const a = parts[0], c = parts[1], exp = parts[2];
+  const nonce = parts.length === 5 ? parts[3] : "";
+  const seal = parts.length === 5 ? parts[4] : parts[3];
+  if (!(Number(exp) > nowSec) || !/^\d+$/.test(a) || !/^\d+$/.test(c)) return false;
+  if (nonce && !/^[0-9a-f]{16}$/.test(nonce)) return false;
+  const want = ckChallengeSeal(a, c, exp, cfg.sessionSecret, nonce);
+  if (seal.length !== want.length || !timingSafeEqual(Buffer.from(seal), Buffer.from(want))) return false;
+  if (Number(String(b.challengeAnswer || "").trim()) !== Number(a) + Number(c)) return false;
+  for (const [k, e] of ckChallengeUsed) if (e < nowSec) ckChallengeUsed.delete(k);
+  const usedKey = nonce ? seal + "." + nonce : seal;
+  if (ckChallengeUsed.has(usedKey)) return false;
+  ckChallengeUsed.set(usedKey, Number(exp));
+  return true;
+}
 async function handleSignup(req, cfg, nowSec) {
   if (req.method !== "POST") return json4(405, { error: "POST only" });
   if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
@@ -6015,7 +7558,7 @@ async function handleSignup(req, cfg, nowSec) {
   const email = ckNormEmail(b && b.email);
   const username = ckNormUsername(b && b.username);
   const displayName = ckNormDisplay(b && (b.displayName || b.name));
-  const avatar = ckNormAvatar(b && b.avatar);
+  const avatar = b && b.avatar != null ? ckNormAvatar(b.avatar) : null;
   const password = b && typeof b.password === "string" ? b.password : "";
   if (!email && !username) return json4(400, { error: "Enter an email or a username." });
   if (b && b.email && !email) return json4(400, { error: "Enter a valid email address." });
@@ -6026,9 +7569,16 @@ async function handleSignup(req, cfg, nowSec) {
   if (password.length > 200) return json4(400, { error: "Password is too long." });
   if (email && ckUsersByEmail.has(email)) return json4(409, { error: "That email is already registered." });
   if (username && ckUsersByName.has(username.toLowerCase())) return json4(409, { error: "That username is already taken." });
+  let trialEndsAt = 0;
   if (ckMembershipGateOn()) {
-    if (!email) return json4(400, { error: "Enter the email used for your Whop membership." });
-    if (!await ckHasPaidMembership({ email, role: ckRoleFor(email, username) })) return ckMembershipDenied();
+    if (!email) return json4(400, { error: "Enter your email address." });
+    if (!await ckHasPaidMembership({ email, role: ckRoleFor(email, username) }, { skipTrial: true })) {
+      if (!ckFreeTrialOn()) return ckMembershipDenied();
+      if (ckTrialMap()[ckTrialEmailKey(email)]) return json4(409, { error: "That email has already used its free month. Sign in with Whop to continue as a paid member." });
+      if (process.env.CK_SIGNUP_CHALLENGE !== "off" && !ckChallengeOk(b, cfg, nowSec)) return json4(400, { error: "Please answer the quick check to show you're not a bot.", challenge: true });
+      if (b && typeof b.website === "string" && b.website.trim()) return json4(400, { error: "Something went wrong. Please try again." });
+      trialEndsAt = Date.now() + CK_TRIAL_DAYS * 24 * 3600 * 1000;
+    }
   }
   const user = {
     id: "user_" + blaRand(12).toString("hex"),
@@ -6042,15 +7592,16 @@ async function handleSignup(req, cfg, nowSec) {
     profileSetupComplete: false,
   };
   await ckSaveUser(user);
+  if (trialEndsAt) ckRememberTrialEmail(email, Date.now(), trialEndsAt, { verified: false });
   try {
     await kv().set(K.profile(CK_ACCOUNT_PREFIX + user.id), {
       displayName: user.displayName,
-      avatar: user.avatar,
+      ...(user.avatar ? { avatar: user.avatar } : { starterPending: true }),
       profileSetupComplete: false,
     });
   } catch (e) {}
   clear(ip);
-  const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
+  const ttl = b && b.stay === false ? 12 * 3600 : cfg.sessionTtlSec ?? DEFAULT_TTL;
   const pub = ckPublicUser(user);
   const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
   return json4(201, { ok: true, user: pub, roles: pub.roles }, setCookie(token, ttl, req));
@@ -6110,7 +7661,8 @@ async function handleLogin(req, cfg, nowSec) {
     return ckMembershipDenied();
   }
   clear(ip);
-  const ttl = cfg.sessionTtlSec ?? DEFAULT_TTL;
+  // "Stay signed in" ticked (or a client that sends no choice) keeps the normal long session; unticked = 12 hours.
+  const ttl = b && ckFormLoginRequest(req) && !b.stay ? 12 * 3600 : cfg.sessionTtlSec ?? DEFAULT_TTL;
   const pub = ckPublicUser(user);
   const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
   return ckLoginResult(req, 200, { ok: true, user: pub, roles: pub.roles }, setCookie(token, ttl, req));
@@ -6248,12 +7800,16 @@ async function ckPostJson(url, headers, body) {
   const res = await send(url, { method: "POST", headers, body: JSON.stringify(body) });
   return res;
 }
-async function ckSendPasswordResetEmail(message) {
-  if (String(process.env.PASSWORD_RESET_TEST_CAPTURE || "") === "1") {
-    ckPasswordResetInbox.push({ ...message, at: Date.now() });
+function ckJoinEmailCaptureOn() {
+  return String(process.env.JOIN_EMAIL_TEST_CAPTURE || process.env.PASSWORD_RESET_TEST_CAPTURE || "") === "1";
+}
+async function ckSendAuthEmail(message, kind) {
+  const label = kind === "join" ? "Join verification" : "Password reset";
+  if (kind === "join" ? ckJoinEmailCaptureOn() : String(process.env.PASSWORD_RESET_TEST_CAPTURE || "") === "1") {
+    (kind === "join" ? ckJoinEmailInbox : ckPasswordResetInbox).push({ ...message, at: Date.now() });
     return { ok: true, transport: "capture" };
   }
-  if (typeof globalThis.__ckPasswordResetSend === "function") {
+  if (kind !== "join" && typeof globalThis.__ckPasswordResetSend === "function") {
     return globalThis.__ckPasswordResetSend(message);
   }
   const from = ckPasswordResetFrom();
@@ -6268,7 +7824,7 @@ async function ckSendPasswordResetEmail(message) {
       html: message.html,
       text: message.text
     });
-    if (!res.ok) console.error("[auth] Password reset email failed: Cloudflare Email Sending HTTP " + res.status);
+    if (!res.ok) console.error("[auth] " + label + " email failed: Cloudflare Email Sending HTTP " + res.status);
     return { ok: res.ok, transport: "cloudflare" };
   }
   const webhook = String(process.env.CLOUDFLARE_EMAIL_WEBHOOK_URL || "").trim();
@@ -6283,7 +7839,7 @@ async function ckSendPasswordResetEmail(message) {
       text: message.text,
       from: from.header
     });
-    if (!res.ok) console.error("[auth] Password reset email failed: Cloudflare email webhook HTTP " + res.status);
+    if (!res.ok) console.error("[auth] " + label + " email failed: Cloudflare email webhook HTTP " + res.status);
     return { ok: res.ok, transport: "cloudflare-webhook" };
   }
   const resend = String(process.env.RESEND_API_KEY || "").trim();
@@ -6296,11 +7852,14 @@ async function ckSendPasswordResetEmail(message) {
       html: message.html,
       text: message.text
     });
-    if (!res.ok) console.error("[auth] Password reset email failed: Resend HTTP " + res.status);
+    if (!res.ok) console.error("[auth] " + label + " email failed: Resend HTTP " + res.status);
     return { ok: res.ok, transport: "resend" };
   }
-  console.warn("[auth] Password reset email skipped: RESEND_API_KEY not configured");
+  console.warn("[auth] " + label + " email skipped: RESEND_API_KEY not configured");
   return { ok: false, skipped: true };
+}
+async function ckSendPasswordResetEmail(message) {
+  return ckSendAuthEmail(message, "reset");
 }
 async function ckStorePasswordReset(userId, tokenHash, expiresAt) {
   for (const [hash, row] of ckPasswordResets) {
@@ -6349,7 +7908,7 @@ async function handleForgotPassword(req, cfg, nowSec) {
         const tokenHash = ckPasswordResetHash(rawToken);
         const expiresAt = nowSec + ckPasswordResetTtlSec();
         await ckStorePasswordReset(user.id, tokenHash, expiresAt);
-        const resetUrl = `${ckPasswordResetOrigin(req, cfg)}/sign-in?reset_token=${rawToken}`;
+        const resetUrl = `${ckPasswordResetOrigin(req, cfg)}/reset-password?token=${encodeURIComponent(rawToken)}`;
         const content = ckPasswordResetEmailContent({ resetUrl, username: user.username || user.displayName, email: user.email });
         await ckSendPasswordResetEmail({ to: user.email, resetUrl, rawToken, ...content });
       }
@@ -6405,6 +7964,279 @@ function handlePasswordResetTestInbox(req) {
     ok: true,
     emails: ckPasswordResetInbox.map((row) => ({ to: row.to, subject: row.subject, text: row.text, html: row.html, resetUrl: row.resetUrl, rawToken: row.rawToken })),
     tokens: [...ckPasswordResets.values()].map((row) => ({ tokenHash: row.tokenHash, userId: row.userId, expiresAt: row.expiresAt, usedAt: row.usedAt }))
+  });
+}
+var CK_JOIN_OK = "We've sent a 6-digit code and a sign-in link to that email. Check your inbox and spam folder.";
+var CK_EMAIL_JOIN_KEY = "auth/email-join";
+function ckJoinTtlSec() {
+  const n = Number(process.env.JOIN_CODE_TTL_SEC);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 15 * 60;
+}
+function ckEmailJoinMap() {
+  const stored = mem.get(CK_EMAIL_JOIN_KEY);
+  return stored && typeof stored === "object" ? stored : {};
+}
+function ckIsEmailJoinAccount(email) {
+  const key = ckNormEmail(email);
+  return Boolean(key && ckEmailJoinMap()[key]);
+}
+function ckRememberEmailJoin(email) {
+  const key = ckNormEmail(email);
+  if (!key) return;
+  const map = { ...ckEmailJoinMap(), [key]: true };
+  mem.set(CK_EMAIL_JOIN_KEY, map);
+  if (blaDiskOn) {
+    blaWritten.set(CK_EMAIL_JOIN_KEY, structuredClone(map));
+    blaSaveSoon();
+    blaDbQueue(CK_EMAIL_JOIN_KEY);
+  }
+}
+function ckJoinEmailContent({ code, magicUrl, email, purpose }) {
+  const safeUrl = ckHtmlEsc(magicUrl);
+  const safeEmail = ckHtmlEsc(email || "");
+  const safeCode = ckHtmlEsc(code);
+  const signingIn = purpose === "signin";
+  const subject = signingIn ? "Your COURT KINGZ sign-in code" : "Your COURT KINGZ free-account code";
+  const heading = signingIn ? "Sign in to COURT KINGZ" : "Confirm your free COURT KINGZ account";
+  const lead = signingIn
+    ? "Use this one-time code, or tap the button, to sign in. Play Coins only, no cash value."
+    : "Use this one-time code, or tap the button, to confirm your email and start your free month. Play Coins only, no cash value.";
+  const text = [
+    "COURT KINGZ",
+    "EVERY GAME HAS A KING",
+    "",
+    heading,
+    "",
+    lead,
+    "",
+    `Email: ${email || ""}`,
+    `Code: ${code}`,
+    "",
+    magicUrl,
+    "",
+    "This code and link expire in 15 minutes and can be used once.",
+    "If you did not ask for this, you can ignore this email."
+  ].join("\n");
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:0;background:#06090e;color:#f8fafc;font-family:Inter,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#06090e;padding:28px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#0d131c;border:1px solid rgba(245,197,66,0.28);border-radius:22px;overflow:hidden;">
+        <tr><td style="padding:26px 28px 8px;text-align:center;">
+          <div style="font-size:28px;line-height:1;color:#f5c542;">♛</div>
+          <div style="margin-top:10px;letter-spacing:0.18em;font-weight:800;color:#f5c542;font-size:13px;">COURT KINGZ</div>
+          <div style="margin-top:4px;letter-spacing:0.16em;color:#c6c0ea;font-size:10px;">EVERY GAME HAS A KING</div>
+        </td></tr>
+        <tr><td style="padding:8px 28px 28px;">
+          <h1 style="margin:12px 0 10px;font-size:26px;line-height:1.2;color:#ffffff;">${ckHtmlEsc(heading)}</h1>
+          <p style="margin:0 0 14px;color:#d6d3f0;font-size:15px;line-height:1.55;">${ckHtmlEsc(lead)}</p>
+          <p style="margin:0 0 6px;color:#f5c542;font-size:12px;letter-spacing:0.12em;font-weight:800;">ONE-TIME CODE</p>
+          <p style="margin:0 0 16px;color:#f8fafc;font-size:28px;letter-spacing:0.28em;font-weight:800;">${safeCode}</p>
+          <p style="margin:0 0 16px;color:#f8fafc;font-size:14px;line-height:1.5;">Email: <strong>${safeEmail}</strong></p>
+          <p style="margin:0 0 22px;text-align:center;">
+            <a href="${safeUrl}" style="display:inline-block;background:#10b981;color:#042414;text-decoration:none;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;padding:14px 22px;border-radius:12px;">${signingIn ? "Sign in" : "Confirm email"}</a>
+          </p>
+          <p style="margin:0;color:#9d96cb;font-size:12px;line-height:1.5;">This code and link expire in 15 minutes and can be used once. If you did not ask for this email, you can ignore it. Play Coins only, no cash value.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+  return { subject, text, html };
+}
+async function ckStoreJoinCode(rec) {
+  ckJoinCodes.set(rec.email, rec);
+  await ckDbQuery(
+    `INSERT INTO ck_join_codes (email, code_hash, token_hash, display_name, stay, purpose, attempts, expires_at, used_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,to_timestamp($8),NULL)
+     ON CONFLICT (email) DO UPDATE SET code_hash = EXCLUDED.code_hash, token_hash = EXCLUDED.token_hash, display_name = EXCLUDED.display_name, stay = EXCLUDED.stay, purpose = EXCLUDED.purpose, attempts = 0, expires_at = EXCLUDED.expires_at, used_at = NULL`,
+    [rec.email, rec.codeHash, rec.tokenHash, rec.displayName || null, rec.stay !== false, rec.purpose, rec.attempts || 0, rec.expiresAt]
+  );
+}
+async function ckLoadJoinByEmail(email) {
+  const local = ckJoinCodes.get(email);
+  if (local) return local;
+  const rows = await ckDbQuery("SELECT email, code_hash, token_hash, display_name, stay, purpose, attempts, EXTRACT(EPOCH FROM expires_at)::bigint AS exp, EXTRACT(EPOCH FROM used_at)::bigint AS used FROM ck_join_codes WHERE email = $1", [email]);
+  const r = rows && rows[0];
+  if (!r) return null;
+  const rec = { email: r.email, codeHash: r.code_hash, tokenHash: r.token_hash, displayName: r.display_name || "", stay: r.stay !== false, purpose: r.purpose || "signup", attempts: Number(r.attempts) || 0, expiresAt: Number(r.exp), usedAt: r.used ? Number(r.used) : null };
+  ckJoinCodes.set(email, rec);
+  return rec;
+}
+async function ckLoadJoinByToken(tokenHash) {
+  for (const rec of ckJoinCodes.values()) if (rec.tokenHash === tokenHash) return rec;
+  const rows = await ckDbQuery("SELECT email, code_hash, token_hash, display_name, stay, purpose, attempts, EXTRACT(EPOCH FROM expires_at)::bigint AS exp, EXTRACT(EPOCH FROM used_at)::bigint AS used FROM ck_join_codes WHERE token_hash = $1", [tokenHash]);
+  const r = rows && rows[0];
+  if (!r) return null;
+  const rec = { email: r.email, codeHash: r.code_hash, tokenHash: r.token_hash, displayName: r.display_name || "", stay: r.stay !== false, purpose: r.purpose || "signup", attempts: Number(r.attempts) || 0, expiresAt: Number(r.exp), usedAt: r.used ? Number(r.used) : null };
+  ckJoinCodes.set(rec.email, rec);
+  return rec;
+}
+function ckJoinUsable(rec, nowSec) {
+  return !!(rec && !rec.usedAt && rec.expiresAt > nowSec && (rec.attempts || 0) < 5);
+}
+async function ckMarkJoinUsed(rec, nowSec) {
+  rec.usedAt = nowSec;
+  ckJoinCodes.set(rec.email, rec);
+  await ckDbQuery("UPDATE ck_join_codes SET used_at = to_timestamp($2) WHERE email = $1", [rec.email, nowSec]);
+}
+async function ckIssueJoinSession(user, stay, cfg, nowSec, req) {
+  const ttl = stay === false ? 12 * 3600 : cfg.sessionTtlSec ?? DEFAULT_TTL;
+  const pub = ckPublicUser(user);
+  const token = await ckIssueSession({ sub: user.id, username: user.username || user.email, name: user.displayName, email: user.email || null, roles: pub.roles }, cfg.sessionSecret, ttl, nowSec);
+  return { ttl, pub, cookie: setCookie(token, ttl, req) };
+}
+async function ckFinishJoin(rec, cfg, nowSec, req) {
+  const email = rec.email;
+  let user = ckFindUser(email);
+  if (rec.purpose === "signin") {
+    if (!user || !ckIsEmailJoinAccount(email)) return { error: "That code is invalid or has expired.", status: 400 };
+  } else {
+    if (user && !ckIsEmailJoinAccount(email)) return { error: "That email is already registered. Sign in with your password or Whop.", status: 409 };
+    if (!user) {
+      if (ckMembershipGateOn()) {
+        if (!await ckHasPaidMembership({ email, role: ckRoleFor(email, "") }, { skipTrial: true })) {
+          if (!ckFreeTrialOn()) return { error: "A paid membership is required.", status: 403, denied: true };
+          if (ckTrialMap()[ckTrialEmailKey(email)]) return { error: "That email has already used its free month. Sign in with Whop to continue as a paid member.", status: 409 };
+        }
+      }
+      const username = ckUsernameFromEmail(email);
+      const displayName = ckNormDisplay(rec.displayName) || username;
+      user = {
+        id: "user_" + blaRand(12).toString("hex"),
+        email,
+        username,
+        displayName,
+        avatar: null,
+        passwordHash: await ckHashPassword(blaRand(24).toString("hex")),
+        role: ckRoleFor(email, username),
+        maxStakePct: 2,
+        profileSetupComplete: false
+      };
+      await ckSaveUser(user);
+      ckRememberEmailJoin(email);
+      if (ckMembershipGateOn() && !await ckHasPaidMembership({ email, role: user.role }, { skipTrial: true })) {
+        const startedAt = Date.now();
+        ckRememberTrialEmail(email, startedAt, startedAt + CK_TRIAL_DAYS * 24 * 3600 * 1000, { verified: true, emailJoin: true });
+      }
+      try {
+        await kv().set(K.profile(CK_ACCOUNT_PREFIX + user.id), {
+          displayName: user.displayName,
+          starterPending: true,
+          profileSetupComplete: false
+        });
+      } catch (e) {}
+    }
+  }
+  if (!await ckHasPaidMembership(user)) return { error: "This account is paused. Sign in with Whop to continue as a paid member.", status: 403, denied: true };
+  await ckMarkJoinUsed(rec, nowSec);
+  const session = await ckIssueJoinSession(user, rec.stay, cfg, nowSec, req);
+  return { ok: true, user: session.pub, cookie: session.cookie };
+}
+async function handleJoinStart(req, cfg, nowSec) {
+  if (req.method !== "POST") return json4(405, { error: "POST only" });
+  if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32) return json4(503, { error: "Sign-in is not configured." });
+  const ip = clientKey(req);
+  if (limited(ip, nowSec) || ckPasswordResetLimited("join:" + ip, nowSec)) return json4(429, { error: "Too many attempts. Try again later." });
+  const b = await req.json().catch(() => null);
+  const email = ckNormEmail(b && b.email);
+  if (!email) return json4(400, { error: "Enter a valid email address." });
+  if (ckPasswordResetLimited("join-email:" + email, nowSec)) return json4(429, { error: "Too many attempts. Try again later." });
+  ckPasswordResetHit("join:" + ip, nowSec);
+  ckPasswordResetHit("join-email:" + email, nowSec);
+  if (b && typeof b.website === "string" && b.website.trim()) return json4(400, { error: "Something went wrong. Please try again." });
+  const existing = ckFindUser(email);
+  const emailJoin = existing && ckIsEmailJoinAccount(email);
+  if (existing && !emailJoin) return json4(409, { error: "That email is already registered. Sign in with your password or Whop." });
+  if (!emailJoin && ckMembershipGateOn()) {
+    if (!await ckHasPaidMembership({ email, role: ckRoleFor(email, "") }, { skipTrial: true })) {
+      if (!ckFreeTrialOn()) return ckMembershipDenied();
+      if (ckTrialMap()[ckTrialEmailKey(email)]) return json4(409, { error: "That email has already used its free month. Sign in with Whop to continue as a paid member." });
+    }
+  }
+  // No quick check here: the emailed code proves the inbox (limits per IP and per email still apply).
+  const displayName = ckNormDisplay(b && (b.displayName || b.name)) || (email.split("@")[0].replace(/[^A-Za-z0-9 _.-]/g, "").slice(0, 24) || "Member");
+  const stay = !(b && b.stay === false);
+  const code = String(blaRandInt(0, 1000000)).padStart(6, "0");
+  const rawToken = blaRand(32).toString("hex");
+  const rec = {
+    email,
+    codeHash: ckPasswordResetHash(code),
+    tokenHash: ckPasswordResetHash(rawToken),
+    displayName,
+    stay,
+    purpose: emailJoin ? "signin" : "signup",
+    attempts: 0,
+    expiresAt: nowSec + ckJoinTtlSec(),
+    usedAt: null
+  };
+  await ckStoreJoinCode(rec);
+  const magicUrl = `${ckPasswordResetOrigin(req, cfg)}/join/verify?token=${rawToken}`;
+  const content = ckJoinEmailContent({ code, magicUrl, email, purpose: rec.purpose });
+  let sent;
+  try {
+    sent = await ckSendAuthEmail({ to: email, magicUrl, rawToken, code, ...content }, "join");
+  } catch (e) {
+    console.error("[auth] Join verification email failed:", e && e.message);
+    sent = { ok: false };
+  }
+  if (!sent || !sent.ok) {
+    rec.usedAt = nowSec;
+    ckJoinCodes.set(email, rec);
+    await ckDbQuery("UPDATE ck_join_codes SET used_at = to_timestamp($2) WHERE email = $1", [email, nowSec]);
+    return json4(503, { error: "We couldn't send the verification email. Please try again later." });
+  }
+  return json4(200, { ok: true, pending: true, message: CK_JOIN_OK });
+}
+async function handleJoinVerify(req, cfg, nowSec) {
+  if (req.method !== "POST") return json4(405, { error: "POST only" });
+  if (!sameOrigin(req, cfg)) return json4(403, { error: "bad origin" });
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32) return json4(503, { error: "Sign-in is not configured." });
+  const ip = clientKey(req);
+  if (limited(ip, nowSec)) return json4(429, { error: "Too many attempts. Try again later." });
+  const b = await req.json().catch(() => null);
+  const email = ckNormEmail(b && b.email);
+  const code = String(b && b.code || "").replace(/\s+/g, "");
+  if (!email || !/^\d{6}$/.test(code)) return json4(400, { error: "Enter the 6-digit code from your email." });
+  const rec = await ckLoadJoinByEmail(email);
+  if (!ckJoinUsable(rec, nowSec)) return json4(400, { error: "That code is invalid or has expired." });
+  const want = Buffer.from(rec.codeHash);
+  const got = Buffer.from(ckPasswordResetHash(code));
+  if (want.length !== got.length || !timingSafeEqual(want, got)) {
+    rec.attempts = (rec.attempts || 0) + 1;
+    ckJoinCodes.set(email, rec);
+    await ckDbQuery("UPDATE ck_join_codes SET attempts = $2 WHERE email = $1", [email, rec.attempts]);
+    fail2(ip, nowSec);
+    return json4(400, { error: "That code is invalid or has expired." });
+  }
+  if (b && b.stay === false) rec.stay = false;
+  if (b && b.stay === true) rec.stay = true;
+  const done = await ckFinishJoin(rec, cfg, nowSec, req);
+  if (!done.ok) return done.denied ? ckMembershipDenied() : json4(done.status || 400, { error: done.error });
+  clear(ip);
+  return json4(201, { ok: true, user: done.user, roles: done.user.roles }, done.cookie);
+}
+async function handleJoinMagic(req, cfg, nowSec) {
+  if (req.method !== "GET") return json4(405, { error: "GET only" });
+  const token = String(new URL(req.url).searchParams.get("token") || "").trim();
+  const rec = token ? await ckLoadJoinByToken(ckPasswordResetHash(token)) : null;
+  if (!ckJoinUsable(rec, nowSec) || !cfg.sessionSecret || cfg.sessionSecret.length < 32) {
+    return new Response(null, { status: 302, headers: { location: "/join?reason=verify", "cache-control": "no-store" } });
+  }
+  const done = await ckFinishJoin(rec, cfg, nowSec, req);
+  if (!done.ok) return new Response(null, { status: 302, headers: { location: "/join?reason=verify", "cache-control": "no-store" } });
+  return new Response(null, { status: 302, headers: { location: "/dashboard", "cache-control": "no-store", "set-cookie": done.cookie } });
+}
+function handleJoinTestInbox(req) {
+  if (!ckJoinEmailCaptureOn()) return json4(404, { error: "not found" });
+  if (req.method !== "GET") return json4(405, { error: "GET only" });
+  return json4(200, {
+    ok: true,
+    emails: ckJoinEmailInbox.map((row) => ({ to: row.to, subject: row.subject, text: row.text, html: row.html, magicUrl: row.magicUrl, rawToken: row.rawToken, code: row.code })),
+    pending: [...ckJoinCodes.values()].map((row) => ({ email: row.email, codeHash: row.codeHash, tokenHash: row.tokenHash, purpose: row.purpose, expiresAt: row.expiresAt, usedAt: row.usedAt, attempts: row.attempts }))
   });
 }
 var CK_WHOP_OAUTH_COOKIE = "ck_whop_oauth";
@@ -6475,7 +8307,18 @@ async function ckEnsureWhopMemberUser({ email, username, name }) {
   const normEmail = ckNormEmail(email);
   if (!normEmail) return null;
   const existingId = ckUsersByEmail.get(normEmail);
-  if (existingId) return ckUsers.get(existingId) || null;
+  if (existingId) {
+    const found = ckUsers.get(existingId) || null;
+    // Whop has checked this email. If the account was made on the website with an unchecked email, the password it was
+    // made with may belong to someone else: replace it and sign out every session, so only the real owner gets in.
+    if (found && ckTrialUnverified(found)) {
+      found.passwordHash = await ckHashPassword(blaRand(24).toString("hex"));
+      await ckSaveUser(found);
+      for (const [sid, s] of [...ckSessions]) if (s && s.userId === found.id) await ckDropSession(sid);
+      ckRememberTrialEmail(normEmail, ckTrialMap()[ckTrialEmailKey(normEmail)].startedAt, ckTrialMap()[ckTrialEmailKey(normEmail)].endsAt, { verified: true });
+    }
+    return found;
+  }
   let nextUsername = ckNormUsername(username) || ckUsernameFromEmail(normEmail);
   if (ckUsersByName.has(nextUsername.toLowerCase())) nextUsername = ckUsernameFromEmail(normEmail);
   const displayName = ckNormDisplay(name) || nextUsername;
@@ -6484,13 +8327,14 @@ async function ckEnsureWhopMemberUser({ email, username, name }) {
     email: normEmail,
     username: nextUsername,
     displayName,
-    avatar: ckNormAvatar(null),
+    avatar: null,
     passwordHash: await ckHashPassword(blaRand(24).toString("hex")),
     role: ckRoleFor(normEmail, nextUsername),
     maxStakePct: 2,
     profileSetupComplete: false
   };
   await ckSaveUser(user);
+  try { await ckWriteProfileRecord(kv(), { id: CK_ACCOUNT_PREFIX + user.id }, { displayName, profileSetupComplete: false, starterPending: true }); } catch (e) {}
   return user;
 }
 async function handleWhopOAuthStart(req, cfg, nowSec) {
@@ -6518,7 +8362,32 @@ async function handleWhopOAuthStart(req, cfg, nowSec) {
   });
   return ckRedirectWithCookies(ckWhopAuthorizeUrl() + "?" + params.toString(), [ckWhopOauthCookie(packed, 600, req)]);
 }
-async function ckExchangeWhopCode(req, cfg, code, verifier) {
+function ckWhopSafeDiagText(value) {
+  let s = String(value ?? "").trim();
+  if (!s) return null;
+  s = s.replace(/\b(?:access_token|refresh_token|id_token|client_secret|code|state|authorization)\b\s*[:=]\s*\S+/gi, "[redacted]");
+  s = s.replace(/\bBearer\s+\S+/gi, "Bearer [redacted]");
+  s = s.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[redacted]");
+  s = s.replace(/\b[A-Za-z0-9_\-+/=]{24,}\b/g, "[redacted]");
+  s = s.replace(/[\r\n\t]+/g, " ").trim();
+  return s ? s.slice(0, 80) : null;
+}
+function ckWhopSafeErrorCode(payload) {
+  if (payload == null) return null;
+  if (typeof payload === "string" || typeof payload === "number") return ckWhopSafeDiagText(payload);
+  if (typeof payload !== "object") return null;
+  const pick = (v) => (typeof v === "string" || typeof v === "number") ? ckWhopSafeDiagText(v) : null;
+  const err = pick(payload.error);
+  const desc = pick(payload.error_description);
+  if (err && desc && err !== desc) return (err + ": " + desc).slice(0, 80);
+  return err || desc || null;
+}
+function ckWhopNoteHttpFail(diag, status, payload) {
+  if (!diag) return;
+  diag.status = typeof status === "number" ? status : null;
+  diag.errorCode = ckWhopSafeErrorCode(payload);
+}
+async function ckExchangeWhopCode(req, cfg, code, verifier, diag) {
   const body = {
     grant_type: "authorization_code",
     code,
@@ -6533,16 +8402,23 @@ async function ckExchangeWhopCode(req, cfg, code, verifier) {
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(body)
   });
-  if (!res.ok) return null;
   const json = await res.json().catch(() => null);
-  return json && typeof json.access_token === "string" && json.access_token.length > 10 ? json : null;
+  if (!res.ok || !(json && typeof json.access_token === "string" && json.access_token.length > 10)) {
+    ckWhopNoteHttpFail(diag, res.status, json);
+    return null;
+  }
+  return json;
 }
-async function ckWhopUserInfo(accessToken) {
+async function ckWhopUserInfo(accessToken, diag) {
   const res = await fetch(ckWhopUserinfoUrl(), {
     headers: { authorization: "Bearer " + accessToken, accept: "application/json" }
   });
-  if (!res.ok) return null;
-  return await res.json().catch(() => null);
+  const json = await res.json().catch(() => null);
+  if (!res.ok) {
+    ckWhopNoteHttpFail(diag, res.status, json);
+    return null;
+  }
+  return json;
 }
 async function ckWhopBridgeAccess(accessToken) {
   const bridge = String(process.env.WHOP_BRIDGE_URL || "").trim();
@@ -6561,19 +8437,34 @@ async function ckWhopBridgeAccess(accessToken) {
 async function handleWhopOAuthCallback(req, cfg, nowSec) {
   if (req.method !== "GET" && req.method !== "HEAD") return json4(405, { error: "GET only" });
   const clearOauth = ckWhopOauthCookie("", 0, req);
-  const fail = (reason) => ckRedirectWithCookies("/sign-in?reason=" + encodeURIComponent(reason || "whop"), [clearOauth]);
-  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32 || !ckWhopClientId()) return fail("whop");
+  const fail = (reason, step, status, errorCode) => {
+    if (!reason || reason === "whop") {
+      console.warn("[whop-oauth] callback_fail", {
+        step: step || "unknown",
+        status: typeof status === "number" ? status : null,
+        errorCode: errorCode || null
+      });
+    }
+    return ckRedirectWithCookies("/sign-in?reason=" + encodeURIComponent(reason || "whop"), [clearOauth]);
+  };
+  if (!cfg.sessionSecret || cfg.sessionSecret.length < 32 || !ckWhopClientId()) return fail("whop", "missing_config");
   const url = new URL(req.url);
-  if (url.searchParams.get("error")) return fail("whop");
+  const oauthError = url.searchParams.get("error");
+  if (oauthError) return fail("whop", "whop_error", null, ckWhopSafeDiagText(oauthError));
   const code = String(url.searchParams.get("code") || "");
   const state = String(url.searchParams.get("state") || "");
   const stored = await ckReadOauthState(readCookie(req, CK_WHOP_OAUTH_COOKIE), cfg.sessionSecret, nowSec);
-  if (!code || !state || !stored || stored.state !== state) return fail("whop");
-  const tokens = await ckExchangeWhopCode(req, cfg, code, stored.verifier);
-  if (!tokens) return fail("whop");
-  const info = await ckWhopUserInfo(tokens.access_token);
+  if (!code || !state) return fail("whop", "missing_code_or_state");
+  if (!stored) return fail("whop", "missing_or_invalid_cookie");
+  if (stored.state !== state) return fail("whop", "state_mismatch");
+  const tokenDiag = {};
+  const tokens = await ckExchangeWhopCode(req, cfg, code, stored.verifier, tokenDiag);
+  if (!tokens) return fail("whop", "token_exchange_failed", tokenDiag.status, tokenDiag.errorCode);
+  const infoDiag = {};
+  const info = await ckWhopUserInfo(tokens.access_token, infoDiag);
+  if (!info) return fail("whop", "userinfo_failed", infoDiag.status, infoDiag.errorCode);
   const email = ckNormEmail(info && (info.email || info.email_address));
-  if (!email) return fail("whop");
+  if (!email) return fail("whop", "missing_email");
   const whopUserId = String(info && (info.sub || info.id) || "").trim();
   const adminIds = String(process.env.ADMIN_WHOP_USER_IDS || "").split(",").map((s) => s.trim()).filter(Boolean);
   const bridge = await ckWhopBridgeAccess(tokens.access_token);
@@ -6584,7 +8475,7 @@ async function handleWhopOAuthCallback(req, cfg, nowSec) {
     username: info && (info.preferred_username || info.username),
     name: info && (info.name || info.preferred_username)
   });
-  if (!user) return fail("whop");
+  if (!user) return fail("whop", "member_upsert_failed");
   const paid = ckApprovedAccount(user) || adminIds.includes(whopUserId) || bridgeOk || productOk || await ckHasPaidMembership(user);
   if (!paid) return fail("membership");
   await ckRememberPaidEmail(email, true, { source: "whop-oauth", userId: whopUserId });
@@ -6632,7 +8523,9 @@ async function authRoute(req, route, cfg, f, nowSec) {
     const publicUser = { id: CK_ACCOUNT_PREFIX + s2.sub, email: s2.email, roles: s2.roles };
     let flags = { profileSetupComplete: true, displayNameLocked: !(s2.roles || []).includes("admin"), email: s2.email, username: (live && live.username) || s2.username };
     try { flags = await ckProfileFlags(kv(), publicUser); } catch (e) {}
-    return json4(200, { id: publicUser.id, username: (live && live.username) || s2.username, name: (live && live.displayName) || s2.name, avatar: ckNormAvatar(live && live.avatar), email: s2.email, roles: s2.roles, exp: nowSec + ttl, profileSetupComplete: flags.profileSetupComplete, displayNameLocked: flags.displayNameLocked, emailLocked: true, usernameLocked: true }, setCookie(token, ttl, req));
+    let avatar = ckNormAvatar(live && live.avatar);
+    try { await ckEnsureStarter(kv(), publicUser.id); avatar = (await ckIdentity(kv(), publicUser.id)).avatar; } catch (e) {}
+    return json4(200, { id: publicUser.id, username: (live && live.username) || s2.username, name: (live && live.displayName) || s2.name, avatar, email: s2.email, roles: s2.roles, exp: nowSec + ttl, profileSetupComplete: flags.profileSetupComplete, displayNameLocked: flags.displayNameLocked, emailLocked: true, usernameLocked: true }, setCookie(token, ttl, req));
   }
   if (route === "auth/logout") {
     if (req.method !== "POST") return json4(405, { error: "POST only" });
@@ -6641,7 +8534,11 @@ async function authRoute(req, route, cfg, f, nowSec) {
     if (s2) await ckDropSession(s2.sid);
     return json4(200, { ok: true }, clearCookie(req));
   }
+  if (route === "auth/challenge") return handleSignupChallenge(req, cfg, nowSec);
   if (route === "auth/signup") return handleSignup(req, cfg, nowSec);
+  if (route === "auth/join/start") return handleJoinStart(req, cfg, nowSec);
+  if (route === "auth/join/verify") return handleJoinVerify(req, cfg, nowSec);
+  if (route === "auth/join/test-inbox") return handleJoinTestInbox(req);
   if (route === "auth/login") return handleLogin(req, cfg, nowSec);
   if (route === "auth/test-login") return handleTestLogin(req, cfg, nowSec);
   if (route === "auth/forgot-password") return handleForgotPassword(req, cfg, nowSec);
@@ -6659,25 +8556,28 @@ async function userFrom(req, cfg, nowSec) {
 }
 // Paid membership checkout. Swap the three live Whop plans in this one server config:
 // WHOP_TRIAL_CHECKOUT_URL (default https://whop.com/checkout/plan_D5sWx7m44aqTI)
-// WHOP_MONTHLY_CHECKOUT_URL (default https://whop.com/checkout/plan_eqnD51i2LEK8T)
-// WHOP_SEASON_CHECKOUT_URL (default https://whop.com/checkout/plan_gb2hOfVGp2CgH)
+// WHOP_MONTHLY_CHECKOUT_URL (default https://whop.com/checkout/plan_jKZMb0qknNC6N)
+// WHOP_SEASON_CHECKOUT_URL (default https://whop.com/checkout/plan_xMdXNopVjP0Wc)
 // WHOP_PRODUCT_ID (default prod_ixtITiNH8FzLG)
-// WHOP_TRIAL_PRICE (default Free), WHOP_MONTHLY_PRICE (default A$9.99 / month) and WHOP_SEASON_PRICE (default A$99/year)
+// WHOP_TRIAL_PRICE (default Free), WHOP_MONTHLY_PRICE (default US$9.99 / month) and WHOP_SEASON_PRICE (default US$149/year)
 // Verification also accepts the previous monthly plan_HZ4SCbTGa16Ci if a test member already holds it.
 var CK_WHOP_PRODUCT_ID_DEFAULT = "prod_ixtITiNH8FzLG";
-var CK_WHOP_TRIAL_PLAN_ID_DEFAULT = "plan_D5sWx7m44aqTI";
-var CK_WHOP_MONTHLY_PLAN_ID_DEFAULT = "plan_eqnD51i2LEK8T";
-var CK_WHOP_SEASON_PLAN_ID_DEFAULT = "plan_gb2hOfVGp2CgH";
+// New COURT-KINGZ Whop store plans (set by the owner, 25 Dec 2026). The earlier store's plans stay accepted below so existing members keep access.
+var CK_WHOP_TRIAL_PLAN_ID_DEFAULT = "plan_uuDafwEap311V";
+var CK_WHOP_MONTHLY_PLAN_ID_DEFAULT = "plan_prd0NULF05CV0";
+var CK_WHOP_SEASON_PLAN_ID_DEFAULT = "plan_mf4OfqPB3FNgB";
+var CK_WHOP_PREV_STORE_PLAN_IDS = ["plan_D5sWx7m44aqTI", "plan_jKZMb0qknNC6N", "plan_xMdXNopVjP0Wc"];
 var CK_WHOP_LEGACY_MONTHLY_PLAN_ID_DEFAULT = "plan_HZ4SCbTGa16Ci";
-var CK_WHOP_TRIAL_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_D5sWx7m44aqTI";
-var CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_eqnD51i2LEK8T";
-var CK_WHOP_SEASON_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_gb2hOfVGp2CgH";
+var CK_WHOP_OLD_MONTHLY_PLAN_ID = "plan_eqnD51i2LEK8T", CK_WHOP_OLD_SEASON_PLAN_ID = "plan_gb2hOfVGp2CgH";
+var CK_WHOP_TRIAL_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_uuDafwEap311V/";
+var CK_WHOP_MONTHLY_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_prd0NULF05CV0/";
+var CK_WHOP_SEASON_CHECKOUT_URL_DEFAULT = "https://whop.com/checkout/plan_mf4OfqPB3FNgB/";
 var CK_WHOP_TRIAL_PRICE_DEFAULT = "Free";
-var CK_WHOP_MONTHLY_PRICE_DEFAULT = "A$9.99 / month";
-var CK_WHOP_SEASON_PRICE_DEFAULT = "A$99/year";
-var CK_WHOP_TRIAL_DETAIL_DEFAULT = "Free, 24 hours, no card required — limited to 1 day of AI's prop alert.";
-var CK_WHOP_MONTHLY_DETAIL_DEFAULT = "A$9.99/mo, card required, A$0.00 due today — 3 days worth of AI Watching bets (Limited-time offer — first 100 clients only). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled.";
-var CK_WHOP_SEASON_DETAIL_DEFAULT = "A$99/yr, card required, A$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged A$99/yr unless cancelled.";
+var CK_WHOP_MONTHLY_PRICE_DEFAULT = "US$9.99 / month";
+var CK_WHOP_SEASON_PRICE_DEFAULT = "US$99.99 once";
+var CK_WHOP_TRIAL_DETAIL_DEFAULT = "Free for 30 days. On Whop a card is needed; to start with no card, sign up on the website with email only.";
+var CK_WHOP_MONTHLY_DETAIL_DEFAULT = "US$9.99/month. Renews monthly until cancelled. Use the same email as your Court Kingz account to keep your account.";
+var CK_WHOP_SEASON_DETAIL_DEFAULT = "US$99.99 one-time payment, no renewal or expiry. Use the same email as your Court Kingz account to keep your account.";
 var CK_MEMBERSHIP_BENEFITS = ["AI's picks", "Access to the ladder challenge", "Coins"];
 function ckHttpsUrl(raw, fallback) {
   try {
@@ -6702,7 +8602,7 @@ function ckMembershipPlans() {
   return [
     {
       id: "trial-24h",
-      name: "24-Hour Free Trial (No Card Required)",
+      name: "30 Day Free Month",
       planId: String(process.env.WHOP_TRIAL_PLAN_ID || "").trim() || ckPlanIdFromUrl(trialUrl, CK_WHOP_TRIAL_PLAN_ID_DEFAULT),
       checkoutUrl: trialUrl,
       checkoutPath: "/membership/checkout/trial-24h",
@@ -6711,7 +8611,7 @@ function ckMembershipPlans() {
     },
     {
       id: "monthly",
-      name: "Monthly (3-Day Free Trial)",
+      name: "Monthly",
       planId: String(process.env.WHOP_MONTHLY_PLAN_ID || "").trim() || ckPlanIdFromUrl(monthlyUrl, CK_WHOP_MONTHLY_PLAN_ID_DEFAULT),
       checkoutUrl: monthlyUrl,
       checkoutPath: "/membership/checkout/monthly",
@@ -6720,7 +8620,7 @@ function ckMembershipPlans() {
     },
     {
       id: "season",
-      name: "Yearly Season Pass (7-Day Free Trial)",
+      name: "Lifetime (All-Access)",
       planId: String(process.env.WHOP_SEASON_PLAN_ID || "").trim() || ckPlanIdFromUrl(seasonUrl, CK_WHOP_SEASON_PLAN_ID_DEFAULT),
       checkoutUrl: seasonUrl,
       checkoutPath: "/membership/checkout/season",
@@ -6732,6 +8632,8 @@ function ckMembershipPlans() {
 function ckWhopAllowedPlanIds() {
   const ids = ckMembershipPlans().map((plan) => plan.planId);
   ids.push(String(process.env.WHOP_LEGACY_MONTHLY_PLAN_ID || "").trim() || CK_WHOP_LEGACY_MONTHLY_PLAN_ID_DEFAULT);
+  // Members who joined on the earlier A$ plans keep their access.
+  ids.push(CK_WHOP_OLD_MONTHLY_PLAN_ID, CK_WHOP_OLD_SEASON_PLAN_ID, ...CK_WHOP_PREV_STORE_PLAN_IDS);
   return new Set(ids.filter(Boolean));
 }
 function ckWhopPlanIdFromRow(row) {
@@ -6742,14 +8644,17 @@ function ckWhopPlanIdFromRow(row) {
     row.plan_id || (typeof plan === "string" ? plan : plan && plan.id) || row.membership && (row.membership.plan_id || (typeof membershipPlan === "string" ? membershipPlan : membershipPlan && membershipPlan.id)) || ""
   ).trim();
 }
+// Public marketing/checkout hold only. Legacy auth plan mapping above stays unchanged.
+const CK_PUBLIC_CHECKOUT_HOLD="/signup";
+function ckPublicHeldPlans(){
+  return [
+    {id:"trial-30d",name:"30 Day Free Ladder Trial",priceLabel:"Free",detail:"Full member access for one 30-day trial, with virtual Play Coins. Sign up on the website with email only: no password, no card, no automatic charge. (On Whop the free month asks for a card.) To keep your account after the month, pay on Whop with the same email.",checkoutPath:"/join",altPath:"/membership/checkout/trial-24h"},
+    {id:"monthly",name:"Monthly",priceLabel:"US$9.99 / month",detail:"Renews monthly until cancelled. Virtual Play Coins. Pay on Whop with the same email as your account to keep it.",checkoutPath:"/membership/checkout/monthly"},
+    {id:"lifetime",name:"Lifetime",priceLabel:"US$99.99 once",detail:"One payment, no renewal or expiry. Virtual Play Coins. Pay on Whop with the same email as your account to keep it.",checkoutPath:"/membership/checkout/lifetime"},
+  ].map(t=>({...t,available:true}));
+}
 function ckMembershipOffer() {
-  const plans = ckMembershipPlans();
-  return {
-    productId: String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT,
-    checkoutPath: "/membership/checkout/monthly",
-    benefits: CK_MEMBERSHIP_BENEFITS.slice(),
-    plans
-  };
+  return {checkoutOpen:true,checkoutPath:"/signup",benefits:CK_MEMBERSHIP_BENEFITS.slice(),plans:ckPublicHeldPlans()};
 }
 function ckMembershipCheckoutUrl(plan) {
   const plans = ckMembershipPlans();
@@ -6764,10 +8669,10 @@ function ckMembershipGateOn() {
 }
 function ckMembershipDenied() {
   return json4(403, {
-    error: "Paid Court Kingz membership is required before you can sign in. Join the 24-Hour Free Trial, Monthly, or Yearly Season Pass on Whop first, then return here with the same email.",
+    error: "Paid Court Kingz membership is required before you can sign in. Start your free 30 days on the website, or sign in with your Whop account.",
     membershipRequired: true,
-    checkoutPath: "/membership/checkout/monthly",
-    plans: ckMembershipPlans().map((plan) => ({ id: plan.id, name: plan.name, checkoutPath: plan.checkoutPath, priceLabel: plan.priceLabel }))
+    checkoutPath: CK_PUBLIC_CHECKOUT_HOLD,
+    plans: ckPublicHeldPlans()
   });
 }
 function ckTestPaidEmail(email) {
@@ -6775,6 +8680,48 @@ function ckTestPaidEmail(email) {
   if (!email || !listed.length) return false;
   if (listed.includes(email) || listed.includes("*")) return true;
   return listed.some((row) => row.startsWith("*@") && email.endsWith(row.slice(1)));
+}
+// ---- Free 30-day trial: one per email, no card, no Whop needed. After it ends the account is kept but paused. ----
+// A free-trial account is made with an email nobody has checked. Only the trial counts for it until the owner proves the
+// email (signing in with Whop does that, since Whop checked it). This stops a stranger from signing up with someone
+// else's email and then inheriting that person's paid membership.
+function ckTrialUnverified(user) {
+  const rec = user && user.email ? ckTrialMap()[ckTrialEmailKey(user.email)] : null;
+  return Boolean(rec && rec.verified === false);
+}
+var CK_TRIAL_KEY = "whop/trial-emails";
+var CK_TRIAL_DAYS = Number(process.env.CK_TRIAL_DAYS) > 0 ? Number(process.env.CK_TRIAL_DAYS) : 30;
+function ckFreeTrialOn() {
+  return String(process.env.CK_FREE_TRIAL || "on").trim().toLowerCase() !== "off";
+}
+// Same person, same key: lower-case, drop +tags, ignore dots on Gmail, so aliases can't restart the month.
+function ckTrialEmailKey(email) {
+  const e = ckNormEmail(email);
+  if (!e) return "";
+  let [local, domain] = e.split("@");
+  local = local.split("+")[0];
+  if (domain === "gmail.com" || domain === "googlemail.com") { local = local.replace(/\./g, ""); domain = "gmail.com"; }
+  return local + "@" + domain;
+}
+function ckTrialMap() {
+  const stored = mem.get(CK_TRIAL_KEY);
+  return stored && typeof stored === "object" ? stored : {};
+}
+function ckRememberTrialEmail(email, startedAt, endsAt, extra = {}) {
+  const key = ckTrialEmailKey(email);
+  if (!key) return;
+  const map = { ...ckTrialMap(), [key]: { ...ckTrialMap()[key], startedAt, endsAt, ...extra } };
+  mem.set(CK_TRIAL_KEY, map);
+  if (blaDiskOn) {
+    blaWritten.set(CK_TRIAL_KEY, structuredClone(map));
+    blaSaveSoon();
+    blaDbQueue(CK_TRIAL_KEY);
+  }
+}
+// The trial lives in the saved trial list (keyed by email), so it survives restarts.
+function ckTrialActive(user, nowMs = Date.now()) {
+  const rec = user && user.email ? ckTrialMap()[ckTrialEmailKey(user.email)] : null;
+  return Boolean(rec && Number(rec.endsAt) > nowMs);
 }
 function ckPaidMemberMap() {
   const stored = mem.get(CK_WHOP_PAID_KEY);
@@ -6784,8 +8731,12 @@ async function ckRememberPaidEmail(email, active, extra = {}) {
   const nextEmail = ckNormEmail(email);
   if (!nextEmail) return;
   const map = { ...ckPaidMemberMap() };
-  if (active) map[nextEmail] = { active: true, at: Date.now(), ...extra };
-  else delete map[nextEmail];
+  // Signing in with Whop does not say which plan it is, so keep a plan we already know.
+  const known = map[nextEmail] && map[nextEmail].planId;
+  if (active) {
+    map[nextEmail] = { active: true, at: Date.now(), ...known ? { planId: known } : {}, ...extra, ...known && !extra.planId ? { planId: known } : {} };
+    void ckClearMembershipLapsed(nextEmail);
+  } else delete map[nextEmail];
   mem.set(CK_WHOP_PAID_KEY, map);
   if (blaDiskOn) {
     blaWritten.set(CK_WHOP_PAID_KEY, structuredClone(map));
@@ -6860,11 +8811,14 @@ async function ckWhopApiEmailHasAccess(email) {
   }
   return false;
 }
-async function ckHasPaidMembership(user) {
+async function ckHasPaidMembership(user, opts = {}) {
   if (!ckMembershipGateOn()) return true;
   if (ckApprovedAccount(user)) return true;
+  if (ckMembershipLapsed(user)) return false;
+  if (!opts.skipTrial && ckTrialActive(user)) return true;
   const email = ckNormEmail(user && user.email);
   if (!email) return false;
+  if (!opts.skipTrial && ckTrialUnverified(user)) return false;
   if (ckTestPaidEmail(email)) return true;
   const stored = ckPaidMemberMap()[email];
   if (stored && stored.active) return true;
@@ -6876,6 +8830,120 @@ async function ckHasPaidMembership(user) {
   } catch {
   }
   return false;
+}
+// ---- Starting Coins and top-ups (owner rules, 24 Dec 2026) ----
+// Monthly and trial members start with up to 10,000 Coins, yearly members with as many as they like. Unknown plans get the lower limit.
+// 10,000,000 is only the largest number the site stores, not a plan limit.
+var CK_START_COINS_MONTHLY = 1e4, CK_START_COINS_YEARLY = 1e7;
+async function ckIsYearlyMember(user) {
+  const email = ckNormEmail(user && user.email);
+  if (!email) return false;
+  const yearly = ckMembershipPlans().find((plan) => plan.id === "season").planId;
+  const stored = ckPaidMemberMap()[email];
+  if (stored && stored.active && stored.planId) return stored.planId === yearly || stored.planId === CK_WHOP_OLD_SEASON_PLAN_ID;
+  try {
+    const accountId = String(process.env.WHOP_ACCOUNT_ID || "").trim() || CK_WHOP_ACCOUNT_ID_DEFAULT;
+    const productId = String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT;
+    for (const planId of [yearly, CK_WHOP_OLD_SEASON_PLAN_ID]) for (const row of await ckWhopListAll("/memberships?plan_id=" + encodeURIComponent(planId) + "&account_id=" + encodeURIComponent(accountId))) {
+      if (ckWhopPlanIdFromRow(row) === planId && await ckWhopMembershipEmailMatches(row, email, productId)) {
+        await ckRememberPaidEmail(email, true, { source: "api", planId });
+        return true;
+      }
+    }
+  } catch {
+  }
+  return false;
+}
+async function ckMaxStartCoins(user) {
+  return isAdmin(user) || await ckIsYearlyMember(user) ? CK_START_COINS_YEARLY : CK_START_COINS_MONTHLY;
+}
+// Paid Coins: two separate one-off purchases, each OFF until its own switch and Whop plan are both set in Render.
+// Owner decision, 24 Dec 2026: both stay hidden until a lawyer and Whop have checked them.
+//  again = "Opt in again", only after losing every Coin (CK_COIN_TOPUP=on, WHOP_TOPUP_PLAN_ID)
+//  add   = "Add to bankroll", while the member still has Coins (CK_COIN_ADD=on, WHOP_ADD_COINS_PLAN_ID). A monthly
+//          member's balance plus Coins in play can never be taken above 10,000 by adding.
+// Each verified Whop payment can be used once, and only for the purchase it paid for.
+var CK_TOPUP_MAX_COINS = 1e4, CK_TOPUP_BELOW_COINS = 1, CK_TOPUP_KEY = "whop/topup-payments";
+function ckTopupPlanId(kind = "again") {
+  return String((kind === "add" ? process.env.WHOP_ADD_COINS_PLAN_ID : process.env.WHOP_TOPUP_PLAN_ID) || "").trim();
+}
+function ckTopupOn(kind = "again") {
+  if (kind === "add") return process.env.CK_COIN_ADD === "on" && !!ckTopupPlanId("add") && ckTopupPlanId("add") !== ckTopupPlanId();
+  return process.env.CK_COIN_TOPUP === "on" && !!ckTopupPlanId();
+}
+// Owner decision, 25 Dec 2026: "Add to bankroll" is open to every member as free play Coins, up to the plan limit.
+// If the paid add switch is ever turned on, it takes over. CK_FREE_TOPUP=off closes the free one.
+function ckFreeAdd() {
+  return !ckTopupOn("add") && process.env.CK_FREE_TOPUP !== "off";
+}
+function ckTopupKindOfPlan(planId) {
+  return !planId ? null : planId === ckTopupPlanId() ? "again" : planId === ckTopupPlanId("add") ? "add" : null;
+}
+async function ckRecordTopupPayment(kv2, email, type, data) {
+  const paymentId = String(data && data.id || ""), kind = ckTopupKindOfPlan(ckWhopEventPlanId(data));
+  if (!kind || !ckTopupOn(kind) || !email || !paymentId || type !== "payment.succeeded") return;
+  await blaLocked(CK_TOPUP_KEY, async () => {
+    const all = await kv2.get(CK_TOPUP_KEY) || {};
+    if (Object.values(all).some((rows) => rows.some((row) => row.id === paymentId))) return;
+    await kv2.set(CK_TOPUP_KEY, { ...all, [email]: [...all[email] || [], { id: paymentId, kind, at: new Date().toISOString(), usedAt: null }] });
+  });
+}
+var ckUnusedPayment = (all, email, kind) => (all && all[email] || []).find((row) => !row.usedAt && (row.kind || "again") === kind);
+// What this member may buy or use right now. Switched-off purchases say only that they are off.
+async function ckCoinOffers(kv2, user, balance, inPlay) {
+  const free = ckFreeAdd(), out = { optIn: { enabled: ckTopupOn() }, add: { enabled: free || ckTopupOn("add") } };
+  if (!out.optIn.enabled && !out.add.enabled) return out;
+  const all = await kv2.get(CK_TOPUP_KEY), email = ckNormEmail(user.email), lost = balance < CK_TOPUP_BELOW_COINS && !(inPlay > 0);
+  if (out.optIn.enabled) Object.assign(out.optIn, { can: lost, max: CK_TOPUP_MAX_COINS, paid: !!ckUnusedPayment(all, email, "again") });
+  if (out.add.enabled) {
+    const max = Math.max(0, Math.floor(await ckMaxStartCoins(user) - balance - inPlay));
+    Object.assign(out.add, free ? { free: true, can: max >= 100, max, paid: true } : { can: !lost && max >= 100, max, paid: !!ckUnusedPayment(all, email, "add") });
+  }
+  return out;
+}
+async function ckCoinTopup(kv2, user, now, b, kind = "again") {
+  const add = kind === "add", free = add && ckFreeAdd();
+  if (!free && !ckTopupOn(kind)) return deny(409, add ? "Adding to your bankroll isn't available yet." : "Opting in again isn't available yet.");
+  const coins = Number(b && b.coins);
+  if (!Number.isInteger(coins) || coins < 100 || !add && coins > CK_TOPUP_MAX_COINS) return deny(400, add ? "Choose 100 play Coins or more." : "Choose 100 to 10,000 play Coins.");
+  const email = ckNormEmail(user.email), top = add ? await ckMaxStartCoins(user) : 0;
+  return blaLocked(CK_TOPUP_KEY, async () => {
+    const all = await kv2.get(CK_TOPUP_KEY) || {}, at = now.toISOString();
+    // The Coins lock covers the check, the payment and the credit, so a slip settling now can't slip past the limit.
+    return blaLocked(BLT_LOCK, async () => {
+      const me = await memberOf(kv2, user, now), acct = await kv2.get(BK.acct(user.id));
+      if (acct && acct.frozen) return deny(403, "Your Coins account is frozen");
+      const ladder = await ckFollowEntryC(kv2, user.id);
+      const open = (await kv2.get(BK.open) || []).some((row) => row.uid === user.id) || me.entries.some((e) => e.result === "PENDING");
+      const balance = acct ? bltTok(acct.balanceC) : sizingView(me).bankroll;
+      if (add) {
+        const inPlay = bltTok((await kv2.get(BK.slips(user.id)) || []).filter((x) => x.status === "open").reduce((n, x) => n + x.stakeC, 0)) + ladder;
+        if (!free && balance + inPlay < CK_TOPUP_BELOW_COINS) return deny(409, "You have no Coins left, so opt in again instead.");
+        const room = Math.max(0, Math.floor(top - balance - inPlay));
+        if (coins > room) return deny(409, room >= 100 ? `You can add up to ${room.toLocaleString("en-US")} play Coins right now.` : `Your plan's limit is ${top.toLocaleString("en-US")} play Coins, so you can't add more right now.`);
+      } else {
+        if (open || ladder) return deny(409, "You still have Coins in play. Wait for those results first.");
+        if (balance >= CK_TOPUP_BELOW_COINS) return deny(409, "You can opt in again once you've lost all your Coins.");
+      }
+      const payment = free ? { id: "free-" + user.id + "-" + now.getTime() } : ckUnusedPayment(all, email, kind);
+      if (!payment) return deny(402, add ? "No unused payment for adding to your bankroll was found." : "No unused opt-in payment was found.");
+      // Mark the payment used first, so a failure can never credit it twice.
+      if (!free) {
+        payment.usedAt = at; payment.coins = coins;
+        await kv2.set(CK_TOPUP_KEY, all);
+      }
+      if (acct) {
+        const uow = bltUow(kv2);
+        await bltPost(uow, user.id, "promo", coins * 100, at, { ref: "topup:" + payment.id, audit: { by: "system", reason: add ? "Added to bankroll" : "Opted in again" } });
+        await uow.commit();
+      }
+      // "You started with" keeps the first choice when Coins are added; a linked balance already comes from the ledger.
+      const startBankroll = add && acct && acct.linked ? me.settings.startBankroll : r23(me.settings.startBankroll + coins);
+      const { coinBalance, ...plain } = me;
+      await kv2.set(K.member(user.id), { ...plain, settings: { ...me.settings, startBankroll }, coinTopups: [...(me.coinTopups || []).slice(-99), { paymentId: payment.id, kind, coins, at }] });
+      return json2(200, { ok: true, coins, sizing: sizingView(await memberOf(kv2, user, now)) });
+    });
+  });
 }
 function ckWhopHeader(req, name) {
   const headers = req.headers || {};
@@ -6955,7 +9023,10 @@ async function ckHandleWhopWebhook(req, res) {
   }
   const data = event && event.data || {};
   const email = ckWhopEventEmail(data);
-  if (email && ckWhopEventAllowed(data)) {
+  if (ckTopupKindOfPlan(ckWhopEventPlanId(data))) {
+    // Paid Coins are never a membership.
+    await ckRecordTopupPayment(kv(), email, event.type, data);
+  } else if (email && ckWhopEventAllowed(data)) {
     await ckRememberPaidEmail(email, ckWhopEventActive(event.type, data), { source: "webhook", type: event.type || "", planId: ckWhopEventPlanId(data) });
   }
   res.writeHead(200, { "content-type": "application/json", ...SEC });
@@ -7005,8 +9076,15 @@ var api_default = async (req, _ctx) => {
   const auth = await authRoute(req, route, cfg, fetch, now);
   if (auth) return auth;
   if (!sameOrigin(req, cfg)) return new Response(JSON.stringify({ error: "bad origin" }), { status: 403, headers: { "content-type": "application/json" } });
+  let user = await userFrom(req, cfg, now);
+  if (user?.roles?.includes("member") || user?.roles?.includes("admin")) {
+    const sub = String(user.id).startsWith(CK_ACCOUNT_PREFIX) ? String(user.id).slice(CK_ACCOUNT_PREFIX.length) : String(user.id);
+    const live = ckUsers.get(sub);
+    // Same existing membership validation as auth/session and page gates.
+    if (live && !await ckHasPaidMembership(live)) user = null;
+  }
   return handle(req, {
-    user: await userFrom(req, cfg, now),
+    user,
     kv: kv(),
     bot: BOT,
     fetchJson: async (url) => {
@@ -7021,7 +9099,7 @@ var api_default = async (req, _ctx) => {
 // render/server.ts
 globalThis.Netlify = { env: { get: (k) => process.env[k] } };
 var ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), process.env.SITE_DIR || "site");
-var TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4", ".txt": "text/plain" };
+var TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml; charset=utf-8" };
 var SEC = { "x-frame-options": "DENY", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" };
 async function api(req, res) {
   if (!seedLoaded()) {
@@ -7053,7 +9131,7 @@ async function api(req, res) {
   const ct = String(h["content-type"] || "");
   const acceptsGzip = /\bgzip\b/i.test(String(req.headers["accept-encoding"] || ""));
   if (acceptsGzip && !h["content-encoding"] && rawBuf.length > 1024 && /^(application\/json|text\/)/i.test(ct)) {
-    const gz = gzipSync(rawBuf, { level: 5 });
+    const gz = await ckGzip(rawBuf, 5);
     h["content-encoding"] = "gzip";
     h["vary"] = h["vary"] ? `${h["vary"]}, Accept-Encoding` : "Accept-Encoding";
     delete h["content-length"];
@@ -7098,6 +9176,11 @@ async function pageMemberAccess(req) {
 async function signedInMember(req) {
   return (await pageMemberAccess(req)).ok;
 }
+// Pages a signed-out visitor may look at, read-only. An account without membership still goes to sign-in.
+async function guestPageView(req) {
+  const access = await pageMemberAccess(req);
+  return access.ok ? "member" : access.reason === "membership" ? "locked" : "guest";
+}
 function dashboardDeniedLocation(access) {
   return access && access.reason === "membership" ? "/sign-in?reason=membership" : "/sign-in";
 }
@@ -7141,7 +9224,8 @@ async function servePublicPage(req, res, head) {
   const u = new URL(req.url || "/", "http://x");
   const clean = (u.pathname.replace(/\/+$/, "") || "/");
   if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
-    return serveStatic("/landing.html", req, res, head);
+    if (await signedInMember(req)) return redirectPublic(res, "/dashboard" + u.search);
+    return serveStatic("/redblack-landing.html", req, res, head);
   }
   if (clean === "/login") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
@@ -7149,15 +9233,35 @@ async function servePublicPage(req, res, head) {
   }
   if (clean === "/auth/whop" || clean === "/api/auth/whop") return serveWhopOauthPage(req, res, "start");
   if (clean === "/auth/callback" || clean === "/api/auth/whop/callback") return serveWhopOauthPage(req, res, "callback");
-  if (clean === "/membership/checkout" || clean === "/membership/checkout/monthly") return redirectPublic(res, ckMembershipCheckoutUrl("monthly"));
-  if (clean === "/membership/checkout/trial-24h" || clean === "/membership/checkout/trial") return redirectPublic(res, ckMembershipCheckoutUrl("trial-24h"));
-  if (clean === "/membership/checkout/season") return redirectPublic(res, ckMembershipCheckoutUrl("season"));
+  if (/^\/membership\/checkout(?:\/|$)/.test(clean)&&!["/membership/checkout/coins-add","/membership/checkout/coins-again"].includes(clean)) {
+    const which = clean.slice("/membership/checkout".length).replace(/^\/+|\/+$/g, "");
+    if (which === "free-stats") return redirectPublic(res, "/signup");
+    const planId = { trial: "trial-24h", "trial-24h": "trial-24h", "trial-30d": "trial-24h", free: "trial-24h", lifetime: "season", season: "season", monthly: "monthly" }[which] || "monthly";
+    return redirectPublic(res, ckMembershipCheckoutUrl(planId));
+  }
+  if (clean === "/membership/checkout/coins-again" || clean === "/membership/checkout/coins-add") {
+    const kind = clean.endsWith("add") ? "add" : "again";
+    return redirectPublic(res, ckTopupOn(kind) ? "https://whop.com/checkout/" + encodeURIComponent(ckTopupPlanId(kind)) + "/" : "/settings");
+  }
+  if (clean === "/join") {
+    if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
+    return serveStatic("/join.html", req, res, head);
+  }
+  if (clean === "/join/verify") {
+    const cfg = configFromEnv((k) => process.env[k]);
+    const result = await handleJoinMagic(pageFetchRequest(req), cfg, Math.floor(Date.now() / 1000));
+    return writePageFetchResponse(res, result);
+  }
   if (clean === "/sign-in" || clean === "/signup") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
-    return serveStatic("/landing.html", req, res, head);
+    return serveStatic(clean === "/sign-in" ? "/sign-in.html" : "/home.html", req, res, head);
+  }
+  if (clean === "/forgot-password") {
+    if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
+    return serveStatic("/forgot-password.html", req, res, head);
   }
   if (clean === "/reset-password") {
-    return serveStatic("/landing.html", req, res, head);
+    return serveStatic("/reset-password.html", req, res, head);
   }
   if (clean === "/dashboard" || clean.startsWith("/dashboard/") || clean === "/index.html") {
     if (!(await requireDashboardMember(req, res))) return;
@@ -7168,19 +9272,24 @@ async function servePublicPage(req, res, head) {
     return serveStatic("/index.html", req, res, head);
   }
   if (clean === "/props") {
-    if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
-    return redirectPublic(res, "/dashboard#/?member=court-kings");
+    const view = await guestPageView(req);
+    if (view === "guest") return serveStatic("/index.html", req, res, head);
+    return redirectPublic(res, view === "member" ? "/dashboard#/?member=court-kings" : "/sign-in");
   }
   if (clean === "/challenge-center") {
+    if ((await guestPageView(req)) === "locked") return serveStatic("/members-only.html", req, res, head);
     return serveStatic("/challenge-center.html", req, res, head);
   }
   if (clean === "/leaderboard") {
+    if ((await guestPageView(req)) === "locked") return serveStatic("/members-only.html", req, res, head);
     return serveStatic("/leaderboard.html", req, res, head);
   }
   if (clean === "/bot") {
+    if (!(await signedInMember(req))) return serveStatic("/members-only.html", req, res, head);
     return serveStatic("/bot.html", req, res, head);
   }
   if (clean === "/hub") {
+    if (!(await signedInMember(req))) return serveStatic("/members-only.html", req, res, head);
     return serveStatic("/index.html", req, res, head);
   }
   if (clean === "/profile") {
@@ -7191,10 +9300,18 @@ async function servePublicPage(req, res, head) {
     if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
     return serveStatic("/settings.html", req, res, head);
   }
+  if (clean === "/info") {
+    if (!(await signedInMember(req))) return redirectPublic(res, "/sign-in");
+    return serveStatic("/info.html", req, res, head);
+  }
+  if (clean === "/stats/free") return redirectPublic(res, "/signup");
+  if (clean === "/sitemap.xml" || clean === "/stats/free" || clean === "/nba/players" || clean.startsWith("/nba/player/")) {
+    if (await serveSeoPage(clean, req, res, head)) return;
+  }
   return serveStatic(u.pathname, req, res, head);
 }
-const AI_PROMPT_CARD_RE = /<div class="mt-5 rounded-2xl bg-slate-950\/65 border border-emerald-400\/20 p-3\.5 sm:p-4">\s*<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2\.5 mb-2\.5">[\s\S]*?Paste into Grok, ChatGPT, Dot, or Claude[\s\S]*?<textarea id="ai-bet-prompt"[\s\S]*?<\/textarea>\s*<\/div>/;
-const AI_PROMPT_GUEST_LOCK = `<div class="mt-5 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3.5 sm:p-4" data-ai-prompt-lock>
+const AI_PROMPT_CARD_RE = /<div class="ck-acc-prompt[^"]*"[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<textarea id="ai-bet-prompt"[\s\S]*?<\/textarea>\s*<\/div>/;
+const AI_PROMPT_GUEST_LOCK = `<div class="ck-acc-prompt mt-4 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3" data-ai-prompt-lock>
             <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Members only</div>
             <p class="mt-2 text-sm text-slate-200 leading-relaxed">Register or sign in to unlock the AI bet-prep prompt.</p>
           </div>`;
@@ -7205,12 +9322,91 @@ function gateLandingAiPrompt(html, member) {
   next = next.replace(/<textarea\b[^>]*\bid="ai-bet-prompt"[^>]*>[\s\S]*?<\/textarea>/gi, "");
   return next;
 }
+// Public, crawlable NBA player pages + a sitemap that updates with the stats cache.
+// Returns true when the response was sent; false lets the static file answer (sitemap fallback).
+async function serveSeoPage(clean, req, res, head) {
+  if (req.method !== "GET" && req.method !== "HEAD") return false;
+  let stats = null;
+  try {
+    const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+    stats = await getPlayerStats(kv());
+  } catch {
+    stats = null;
+  }
+  const seo = await import("./seo-pages.mjs");
+  const players = seo.eligiblePlayers(stats);
+  const send = (status, ctype, body, cache) => {
+    res.writeHead(status, { "content-type": ctype, "cache-control": cache, ...SEC });
+    res.end(head ? undefined : body);
+    return true;
+  };
+  if (clean === "/stats/free") {
+    return send(players.length ? 200 : 503, "text/html; charset=utf-8", seo.renderFreeStatsPage(players, stats), players.length ? "public, max-age=600" : "no-store");
+  }
+  if (!players.length) {
+    if (clean === "/sitemap.xml") return false;
+    res.writeHead(503, { "content-type": "text/plain; charset=utf-8", "retry-after": "300", ...SEC });
+    res.end(head ? undefined : "NBA stats are updating. Please try again shortly.");
+    return true;
+  }
+  if (clean === "/sitemap.xml") return send(200, "application/xml; charset=utf-8", seo.renderSitemap(players, stats), "public, max-age=3600");
+  if (clean === "/nba/players") return send(200, "text/html; charset=utf-8", seo.renderIndexPage(players, stats), "public, max-age=600");
+  const id = seo.playerIdFromSlug(clean.slice("/nba/player/".length));
+  const idx = players.findIndex((x) => x.id === id);
+  if (idx < 0) return send(404, "text/html; charset=utf-8", "<!doctype html><title>Player not found</title><meta name=\"robots\" content=\"noindex\"><p>Player not found. <a href=\"/nba/players\">See all NBA player stats</a>.</p>", "public, max-age=300");
+  const player = players[idx];
+  const canonical = seo.playerPath(player);
+  if (clean !== canonical) {
+    res.writeHead(301, { location: canonical, "cache-control": "public, max-age=3600", ...SEC });
+    res.end();
+    return true;
+  }
+  const neighbours = [...players.slice(Math.max(0, idx - 4), idx), ...players.slice(idx + 1, idx + 5)];
+  return send(200, "text/html; charset=utf-8", seo.renderPlayerPage(player, stats, neighbours), "public, max-age=600");
+}
+function ckPublicHoldCopy(html,kind,keepPrompt){
+  let out=html;
+  if(kind==="home"){
+    out=out.replace(/href="\/membership\/checkout\/monthly"\s+class="ck-cta-primary"\s+data-whop-checkout="monthly"/,'href="#membership" class="ck-cta-primary"')
+      .replace("See monthly and yearly plans","See All Plans")
+      .replace("Verified Whop checkout · Plan pricing, renewal &amp; cancellation terms confirmed at checkout.","30-day free trial with no card: sign up on the website. To keep your account, pay on Whop with the same email.");
+    const cards=ckPublicHeldPlans().map(t=>`<article class="ck-plan-card" data-membership-plan="${t.id}"><div class="ck-plan-name">${t.name}</div><div class="ck-plan-price">${t.priceLabel}</div><p>${t.detail}</p><a class="ck-cta-primary" href="${t.checkoutPath}">${t.id==="trial-30d"?"Start free, no card":"Pay on Whop"}</a>${t.altPath?`<p class="ck-plan-alt"><a href="${t.altPath}">Prefer Whop? The free month there needs a card.</a></p>`:""}</article>`).join("");
+    if(!out.includes('data-membership-plan-row')){
+      out=out.replace('<section class="ck-features"', `<section class="ck-plans" id="membership" aria-labelledby="plans-heading"><h2 id="plans-heading">Choose a plan</h2><p>Start free on the website with email + password, no card. To keep your account later, pay on Whop with the same email.</p><div class="ck-plan-grid" data-membership-plan-row>${cards}</div></section><section class="ck-features"`);
+    }
+  }
+  if(kind==="landing"){
+    const cards=ckPublicHeldPlans().map(t=>`<article class="membership-plan-card glass-card rounded-3xl p-4 text-center" data-membership-plan="${t.id}"><div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">${t.name}</div><div class="text-2xl sm:text-3xl font-black text-gold-gradient mt-1">${t.priceLabel}</div><p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">${t.detail}</p><a class="membership-plan-cta" href="${t.checkoutPath}">${t.id==="trial-30d"?"Start free, no card":"Pay on Whop"}</a>${t.altPath?`<p class="text-[11px] text-slate-400 mt-2"><a href="${t.altPath}">Prefer Whop? The free month there needs a card.</a></p>`:""}</article>`).join("");
+    out=out.replace(/(<div class="membership-plan-grid mt-4" data-membership-plan-row>)[\s\S]*?(?=\s*<div id="account")/,'<p role="status" class="text-sm text-slate-200 text-center">Start free on the website with email only, no password, no card. To keep your account later, pay on Whop with the same email.</p>$1'+cards+"</div>");
+    // Admin asked public prompt and setup copy removed before new landing assets arrive.
+    // Signed-in members keep the original prompt card; guests never receive the prompt text.
+    if (!keepPrompt) out=out.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"").replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/textarea>\s*<\/div>/g,"");
+  }
+  if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: US$9.99 / month. Lifetime: US$99.99 once. Free month: sign up with email only, no password. To keep your account, pay on Whop with the same email.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
+  return out.replace(/data-whop-checkout="[^"]*"/g,"").replace(/Open monthly trial checkout/g,"Pay on Whop (monthly)").replace(/Open yearly season pass checkout/g,"Pay on Whop (lifetime)").replace(/Pay US\$9\.99\/mo/g,"Pay on Whop");
+}
 async function serveStatic(pathname, req, res, head) {
+  const publicHeldKinds={"/home.html":"home","/landing.html":"landing","/public-shell.js":"public-shell","/foundations/accounts.js":"accounts"};
+  if(publicHeldKinds[pathname]){
+    const file=path.join(ROOT,pathname);
+    const member=pathname==="/landing.html"?await signedInMember(req):false;
+    let html=ckPublicHoldCopy(await readFile(file,"utf8"),publicHeldKinds[pathname],member);
+    if(pathname==="/landing.html") html=gateLandingAiPrompt(html, member);
+    res.writeHead(200,{...SEC,"content-type":pathname.endsWith(".js")?"text/javascript; charset=utf-8":"text/html; charset=utf-8","cache-control":"no-store","vary":pathname==="/landing.html"?"Cookie":"Accept-Encoding"});
+    return res.end(head?undefined:html);
+  }
   let p = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
   if (blockLolnbaInternals(p) || /^court-kings\/(nba-stats-server|pipeline|scorecard-server)\.mjs$/i.test(p.replace(/^\/+/, ""))) {
     res.writeHead(404, { "content-type": "text/plain", ...SEC });
     res.end("not found");
     return;
+  }
+  const noIndexShell = /^(?:challenge-center|leaderboard)\.html$/i.test(p.replace(/^\/+/, ""));
+  const guestNoIndex = noIndexShell && !(await signedInMember(req));
+  const privateSource = /^(?:ladder-official\.mjs|ladder-auto-settle\.mjs)$/i.test(p.replace(/^\/+/, ""));
+  if (privateSource && !(await signedInMember(req))) {
+    res.writeHead(404, { "content-type": "text/plain", "cache-control": "no-store", ...SEC });
+    return res.end(head ? undefined : "not found");
   }
   let file = path.join(ROOT, p);
   if (!file.startsWith(ROOT)) {
@@ -7234,29 +9430,72 @@ async function serveStatic(pathname, req, res, head) {
     file = path.join(ROOT, "index.html");
   }
   const ext = path.extname(file).toLowerCase();
-  let cache = p.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache";
-  let body2 = await readFile(file);
-  let varyCookie = false;
   if (path.basename(file) === "landing.html") {
-    body2 = Buffer.from(gateLandingAiPrompt(body2.toString("utf8"), await signedInMember(req)), "utf8");
-    cache = "private, no-cache";
-    varyCookie = true;
-  }
-  const ctype = TYPES[ext] || "application/octet-stream";
-  const acceptsGzip = /\bgzip\b/i.test(String(req?.headers?.["accept-encoding"] || ""));
-  const compressible = [".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt", ".webmanifest"].includes(ext);
-  if (!head && acceptsGzip && compressible && body2.length > 1024) {
-    const gz = gzipSync(body2, { level: 5 });
-    res.writeHead(200, { "content-type": ctype, "content-encoding": "gzip", "vary": varyCookie ? "Accept-Encoding, Cookie" : "Accept-Encoding", "cache-control": cache, ...SEC });
-    res.end(gz);
+    const member = await signedInMember(req);
+    let body2 = Buffer.from(gateLandingAiPrompt(await readFile(file, "utf8"), member), "utf8");
+    const cache = "private, no-cache";
+    const ctype = TYPES[ext] || "application/octet-stream";
+    const acceptsGzip = /\bgzip\b/i.test(String(req?.headers?.["accept-encoding"] || ""));
+    if (!head && acceptsGzip && body2.length > 1024) {
+      const gz = await ckGzip(body2, 5);
+      res.writeHead(200, { "content-type": ctype, "content-encoding": "gzip", "vary": "Accept-Encoding, Cookie", "cache-control": cache, ...SEC });
+      res.end(gz);
+      return;
+    }
+    res.writeHead(200, { "content-type": ctype, "cache-control": cache, "vary": "Cookie", ...SEC });
+    res.end(head ? void 0 : body2);
     return;
   }
-  const headers = { "content-type": ctype, "cache-control": cache, ...SEC };
-  if (varyCookie) headers.vary = "Cookie";
-  res.writeHead(200, headers);
-  res.end(head ? void 0 : body2);
+  const image = [".webp", ".png", ".jpg", ".jpeg", ".svg", ".woff2", ".woff", ".gif", ".ico"].includes(ext);
+  // Files whose name carries a fingerprint never change. Other pictures and fonts are re-checked every 10 minutes;
+  // code and pages are checked each time, and an unchanged one costs a tiny "not modified" instead of a download.
+  const cache = privateSource || noIndexShell ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
+    : image ? "public, max-age=600, stale-while-revalidate=86400" : "no-cache";
+  const ctype = TYPES[ext] || "application/octet-stream";
+  const info = await stat(file);
+  const etag = await ckFileTag(file, info);
+  const base = { "content-type": ctype, "cache-control": cache, etag, ...SEC, ...(guestNoIndex ? {"x-robots-tag":"noindex, follow"} : {}) };
+  if (String(req?.headers?.["if-none-match"] || "").split(",").some((t) => t.trim() === etag)) {
+    res.writeHead(304, base);
+    res.end();
+    return;
+  }
+  const compressible = [".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt", ".xml", ".webmanifest"].includes(ext);
+  const accepts = String(req?.headers?.["accept-encoding"] || "");
+  const enc = /\bbr\b/i.test(accepts) ? "br" : /\bgzip\b/i.test(accepts) ? "gzip" : "";
+  if (!head && enc && compressible && info.size > 1024) {
+    const out = await ckPacked(file, etag, enc);
+    res.writeHead(200, { ...base, "content-encoding": enc, "vary": "Accept-Encoding" });
+    res.end(out);
+    return;
+  }
+  res.writeHead(200, base);
+  res.end(head ? void 0 : await readFile(file));
+}
+// The tag is a fingerprint of the file's own bytes, so an update only re-downloads what really changed.
+const ckFileTags = new Map();
+function ckFileTag(file, info) {
+  const stamp = info.size + ":" + info.mtimeMs, hit = ckFileTags.get(file);
+  if (hit && hit.stamp === stamp) return hit.tag;
+  const tag = readFile(file).then((raw) => `W/"${blaHash("sha256").update(raw).digest("hex").slice(0, 20)}"`);
+  tag.catch(() => ckFileTags.delete(file));
+  ckFileTags.set(file, { stamp, tag });
+  return tag;
+}
+// Each file is squeezed once, then served from memory until it changes.
+const ckPackedFiles = new Map();
+function ckPacked(file, etag, enc) {
+  const key = enc + ":" + file, hit = ckPackedFiles.get(key);
+  if (hit && hit.etag === etag) return hit.body;
+  const body = readFile(file).then((raw) => enc === "gzip" ? ckGzip(raw) : new Promise((ok, no) =>
+    brotliCompress(raw, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 6, [zlibConstants.BROTLI_PARAM_SIZE_HINT]: raw.length } }, (e, out) => e ? no(e) : ok(out))));
+  body.catch(() => ckPackedFiles.delete(key));
+  if (ckPackedFiles.size > 600) ckPackedFiles.clear();
+  ckPackedFiles.set(key, { etag, body });
+  return body;
 }
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
+import { assignStarter, cleanPlayerDp, nextAvatar, topListPlayers } from "./site/member-starter-dp.mjs";
 const gameOnline = createLolnbaRoute({
   origin: () => configFromEnv(key => process.env[key]).origin,
   async verifyMember(req) {
@@ -7318,6 +9557,15 @@ var blaServer = http.createServer((req, res) => {
     ckHandleWhopWebhook(req, res).catch(done);
     return;
   }
+  // Render does not mount the old Netlify API path. Explicitly fail closed,
+  // rather than fall through to the HTML sign-in/dashboard handler.
+  let legacyApiPath=u.pathname;
+  try { legacyApiPath=path.normalize(decodeURIComponent(legacyApiPath)); } catch {}
+  if (/^\/\.netlify\/functions\/api(?:\/|$)/i.test(legacyApiPath)) {
+    res.writeHead(404,{"content-type":"application/json","cache-control":"no-store",...SEC});
+    res.end('{"error":"not_found"}');
+    return;
+  }
   if (u.pathname === "/api" || u.pathname.startsWith("/api/")) {
     api(req, res).catch(done);
     return;
@@ -7350,8 +9598,13 @@ async function blaBoot() {
   console.error("members storage: DATABASE NOT REACHABLE, running from memory only");
 }
 blaBoot().then(async () => {
+  ckHydrateUsersFromKv();
   ckHydrateSessionsFromKv();
+  await ckRetireAccounts();
+  // The outgoing copy of the site can still save for a moment during a deploy, so look once more after it has gone.
+  if (process.env.CK_RETIRE_MODE === "delete") setTimeout(() => { void ckRetireAccounts().catch((e) => console.error("[accounts]", e?.message)); }, 180000).unref?.();
   await ckSeedTestAccounts(configFromEnv((k) => process.env[k]));
+  await ckPurgeAccountsExceptOwner();
   if (seedLoaded()) await ckImportCardBatch(kv());
   if (process.env.BALLDONTLIE_API_KEY && process.env.NODE_ENV !== "test") {
     void import("./bdl-feed-probe.mjs")

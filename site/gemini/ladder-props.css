@@ -1,0 +1,61 @@
+/* AI Ladder Challenge Props: approved graffiti cards (owner's Gemini art, 24 Dec 2026). Presentation only; every word,
+   number and result on a card is live text. */
+.lp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
+.lp-head h2 { margin: 0; min-width: 0; line-height: 0; }
+.lp-head h2 img { height: clamp(34px, 4.4vw, 58px); width: auto; max-width: 100%; object-fit: contain; object-position: left; }
+.lp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; margin-top: 14px; }
+.lp-card { --c: #94a3b8; min-width: 0; }
+.lp-card.is-hit { --c: #39ff7a; } .lp-card.is-pending { --c: #ffb020; } .lp-card.is-miss, .lp-card.is-reference { --c: #ff6b77; } .lp-row > .lp-missed, .lp-wait.lp-missed { color: #ffa3ab; }
+.lp-face { box-sizing: border-box; position: relative; display: grid; grid-template-rows: 32px 1fr 17px; gap: 5px; height: 194px; padding: 8px 11px 13px; border: 17px solid transparent;
+  border-image: url("/art/ladder-props/frame-neutral.webp") 62 62 62 62 fill / 30px stretch; color: #f8fafc; list-style: none; }
+.is-hit > .lp-face { border-image-source: url("/art/ladder-props/frame-hit.webp"); }
+.is-pending > .lp-face::after, .is-miss > .lp-face::after, .is-reference > .lp-face::after, .is-void > .lp-face::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--c); border-radius: 9px; box-shadow: 0 0 9px color-mix(in srgb, var(--c) 60%, transparent), inset 0 0 12px color-mix(in srgb, var(--c) 28%, transparent); pointer-events: none; }
+summary.lp-face { cursor: pointer; } summary.lp-face::-webkit-details-marker { display: none; }
+summary.lp-face:hover { filter: brightness(1.12); }
+.lp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.lp-day { font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: .03em; color: var(--c); white-space: nowrap; }
+.lp-day small { margin-left: 4px; font-size: 12px; font-weight: 600; text-transform: none; color: #c4cdd6; }
+.lp-badge { height: 30px; width: auto; border-radius: 16px; } .is-hit .lp-badge { border-radius: 9px; } .lp-wait { font-size: 12px; font-weight: 700; color: #c4cdd6; }
+.lp-rows { display: grid; gap: 4px; align-content: center; min-width: 0; }
+.lp-row { box-sizing: border-box; display: grid; align-content: center; height: 40px; min-width: 0; padding: 0 34px 0 11px; border-image: url("/art/ladder-props/prop-row.webp") 0 190 0 40 fill / 0 41px 0 9px stretch; white-space: nowrap; }
+.lp-row b { overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 16px; }
+.lp-row > span { overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 15px; font-weight: 600; color: #a7f3d0; }
+.lp-none { text-align: center; color: #c4cdd6; }
+.lp-meta { display: flex; gap: 8px; justify-content: space-between; min-width: 0; white-space: nowrap; font-size: 12px; line-height: 17px; color: #c4cdd6; } .lp-meta span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lp-card[open] > div, .lp-card[open] > .lp-more { margin-top: 6px; }
+.lp-more > .lp-more-summary { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 10px 12px; border: 1px solid rgba(52,211,153,.35); border-radius: 12px; background: rgba(6,42,28,.78); color: #fde68a; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; list-style: none; }
+.lp-more > .lp-more-summary::-webkit-details-marker { display: none; }
+.lp-more > .lp-more-summary::after { content: "▾"; color: #a7f3d0; }
+.lp-more[open] > .lp-more-summary { border-radius: 12px 12px 0 0; }
+.lp-more[open] > .lp-more-summary::after { content: "▴"; }
+.lp-more[open] > div { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.lp-note { grid-column: 1 / -1; margin: 0; color: #c4cdd6; }
+@media (max-width: 1024px) { .lp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .lp-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; } .lp-head h2 img { height: auto; width: 100%; }
+}
+
+/* History: one pile per Ladder run. The cards are unchanged; older days peek out behind the top one. */
+.lp-stack { min-width: 0; }
+.lp-deck { position: relative; isolation: isolate; padding-bottom: calc(var(--depth) * 3px); }
+.lp-deck > .lp-card > .lp-face { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.lp-under { box-sizing: border-box; position: absolute; z-index: -1; top: calc(var(--i) * 3px); left: calc(var(--i) * 1px); right: calc(var(--i) * 1px); height: 194px; border: 17px solid transparent; border-image: url("/art/ladder-props/frame-neutral.webp") 62 62 62 62 fill / 30px stretch; filter: brightness(.75); pointer-events: none; }
+.lp-under:nth-child(1) { z-index: -1; } .lp-under:nth-child(2) { z-index: -2; } .lp-under:nth-child(3) { z-index: -3; } .lp-under:nth-child(4) { z-index: -4; } .lp-under:nth-child(5) { z-index: -5; }
+.lp-under:nth-child(6) { z-index: -6; } .lp-under:nth-child(7) { z-index: -7; } .lp-under:nth-child(8) { z-index: -8; } .lp-under:nth-child(9) { z-index: -9; }
+.lp-under.is-hit { border-image-source: url("/art/ladder-props/frame-hit.webp"); }
+.lp-deck > .lp-card[open] > div, .lp-deck > .lp-card[open] > .lp-more { margin-top: calc(6px + var(--depth) * 3px); }
+.lp-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px; font-weight: 700; color: #c4cdd6; }
+.lp-nav button { min-height: 40px; min-width: 72px; border: 1px solid rgba(255,181,46,.55); border-radius: 10px; background: #14151a; color: #f8fafc; font-weight: 800; cursor: pointer; }
+.lp-nav button:disabled { opacity: .35; cursor: default; }
+.lp-wait.lp-slam { color: #ffd36b; font-weight: 900; }
+.lp-archive { grid-column: 1 / -1; display: grid; gap: 14px; max-height: 70vh; overflow-y: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; padding-right: 4px; }
+@media (max-width: 1024px) { .lp-archive { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .lp-archive { grid-template-columns: minmax(0, 1fr); } }
+
+/* Phones: no Back / Next row (it stays for screen readers); the card behind tips out so people see they can flick. */
+@media (max-width: 760px) {
+  .lp-nav { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .lp-stack { position: relative; }
+  .lp-deck:has(> .lp-under) { padding-top: 24px; padding-bottom: calc(var(--depth) * 3px + 8px); }
+  .lp-deck > .lp-under:nth-child(1) { top: 14px; left: 8px; right: 8px; transform: rotate(4deg); filter: brightness(1.25); }
+  .lp-deck > .lp-under:nth-child(2) { top: 16px; left: 10px; right: 10px; transform: rotate(-3deg); filter: brightness(1); }
+}

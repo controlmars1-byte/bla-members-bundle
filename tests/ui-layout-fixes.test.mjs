@@ -11,6 +11,18 @@ import { gzipSync } from "node:zlib";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 
+let ckTestCookieSeq = 0;
+async function ckTestCookie(origin) {
+  const email = "viewer" + Date.now() + "x" + (ckTestCookieSeq++) + "@example.com";
+  const created = await fetch(origin + "/api/auth/signup", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email, displayName: "Viewer " + ckTestCookieSeq, password: "correct-horse" }),
+  });
+  return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
 const work = mkdtempSync(join(tmpdir(), "bla-ui-fixes-"));
@@ -20,6 +32,7 @@ symlinkSync(join(ROOT, "lolnba-route.mjs"), join(work, "lolnba-route.mjs"));
 const env0 = {
   DATA_SEED: gzipSync(Buffer.from(JSON.stringify(seed))).toString("base64"),
   SESSION_SECRET: randomBytes(36).toString("base64url"),
+  WHOP_TEST_PAID_EMAILS: "*@example.com",
 };
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 
@@ -56,7 +69,7 @@ test("landing arena keeps the 3D canvas and hides overlay labels", async () => {
   assert.match(html, /Gold COURT KINGZ crown sitting on the basketball/);
   assert.match(html, /SphereGeometry\(0\.62, 32, 32\)/);
   assert.match(html, /Click court to trigger bounce/);
-  assert.match(html, /\$1\.50 min odds/);
+  assert.match(html, /\$1\.35 min odds/);
   assert.doesNotMatch(html, /x1\.1 → x5\.0/);
   assert.match(html, /READY/);
 });
@@ -77,6 +90,7 @@ test("mobile hamburger assets are wired on every listed Court Kingz page", async
     "site/leaderboard.html",
     "site/bot.html",
     "site/settings.html",
+    "site/info.html",
     "site/index.html",
   ];
   for (const page of pages) {
@@ -93,7 +107,7 @@ test("dashboard accepts Emerald & Gold Glass and defaults to style g", () => {
   assert.match(html, /\^\[cdfng\]\$/);
   assert.match(bundle, /fu=\[\{id:"g",label:"Emerald & Gold Glass"\},\{id:"f",label:"Arena"\},\{id:"c",label:"Pro"\},\{id:"d",label:"Glass"\},\{id:"n",label:"Neon"\}\]/);
   assert.match(bundle, /catch\{\}return"g"\}function \$w/);
-  assert.match(bundle, /Ya\(st\|\|"g",mobile\)/);
+  assert.match(bundle, /function ei\(\)\{[^}]*\$w\("g"\)/, "every member page is fixed to style g");
   assert.doesNotMatch(bundle, /fu=\[\{id:"f",label:"Arena"\},\{id:"c",label:"Pro"\},\{id:"d",label:"Glass"\},\{id:"n",label:"Neon"\}\]/);
 });
 
@@ -234,19 +248,19 @@ test("dashboard challenge hashes open the Gemini 3D ladder Challenge Center", as
     const dashGuest = await fetch(s.origin + "/dashboard", { redirect: "manual" });
     assert.equal(dashGuest.status, 302);
     assert.equal(dashGuest.headers.get("location"), "/sign-in");
-    const landing = await (await fetch(s.origin + "/")).text();
+    const landing = await (await fetch(s.origin + "/signup")).text();
     assert.doesNotMatch(landing, /title="Click or hover to bounce the 3D basketball!"/);
-    assert.match(landing, /id="hero-canvas"/);
-    assert.match(landing, /\/gemini\/ck-nav\.js/);
+    assert.match(landing, /data-testid="home-join-cta"/);
+    assert.match(landing, /id="membership"/);
 
     const dash = readFileSync(join(ROOT, "site/index.html"), "utf8");
     assert.match(dash, /\/challenge-center/);
     assert.match(dash, /Emerald|data-mb-style|npb\.mb\.style/);
     assert.match(dash, /ck-emerald-glass\.css/);
 
-    const challenge = await (await fetch(s.origin + "/challenge-center")).text();
+    const challenge = await (await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } })).text();
     assert.match(challenge, /ladder-canvas/);
-    assert.match(challenge, /NBA .*LADDER.* CHALLENGE|LADDER/);
+    assert.match(challenge, /Ladder Challenge/);
     assert.match(challenge, /\/gemini\/ck-nav\.js/);
 
     const settings = await fetch(s.origin + "/settings", { redirect: "manual" });

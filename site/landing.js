@@ -6,7 +6,7 @@
     document.querySelectorAll("[data-wallet-pill]").forEach((el) => { el.hidden = !on; });
   };
 
-  const AI_PROMPT_GUEST_LOCK = `<div class="mt-5 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3.5 sm:p-4" data-ai-prompt-lock>
+  const AI_PROMPT_GUEST_LOCK = `<div class="ck-acc-prompt mt-4 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3" data-ai-prompt-lock>
             <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Members only</div>
             <p class="mt-2 text-sm text-slate-200 leading-relaxed">Register or sign in to unlock the AI bet-prep prompt.</p>
           </div>`;
@@ -14,7 +14,7 @@
   const lockAiBetPrompt = () => {
     const promptBox = document.getElementById("ai-bet-prompt");
     const copyBtn = document.querySelector("[data-copy-prompt]");
-    const card = (promptBox && promptBox.closest("div.rounded-2xl")) || (copyBtn && copyBtn.closest("div.rounded-2xl"));
+    const card = document.querySelector('[data-testid="account-ai-prompt"]') || (promptBox && promptBox.closest("div.rounded-2xl")) || (copyBtn && copyBtn.closest("div.rounded-2xl"));
     if (card) card.outerHTML = AI_PROMPT_GUEST_LOCK;
     else {
       promptBox?.remove();

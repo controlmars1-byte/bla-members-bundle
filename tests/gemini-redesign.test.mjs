@@ -90,7 +90,7 @@ test("personal ladder accepts 1% or 2% of bankroll and publishes current level t
     assert.equal(done.level, 10);
     assert.equal(done.streak, 9);
 
-    boards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
+    boards = await (await fetch(s.origin + "/api/public/leaderboards", { headers: { cookie } })).json();
     assert.equal(boards.ladder.length, 1);
     assert.equal(boards.ladder[0].displayName, "Ladder King");
     assert.equal(boards.ladder[0].level, 10);
@@ -102,8 +102,10 @@ test("personal ladder accepts 1% or 2% of bankroll and publishes current level t
       body: JSON.stringify({ displayName: "Court Ace", avatar: { kind: "preset", id: "crown" } }),
     });
     assert.equal(renamed.status, 200);
-    boards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
+    boards = await (await fetch(s.origin + "/api/public/leaderboards", { headers: { cookie } })).json();
     assert.equal(boards.ladder[0].displayName, "Court Ace");
+    const guest = await (await fetch(s.origin + "/api/public/leaderboards")).json();
+    assert.doesNotMatch(JSON.stringify(guest), /"(id|level|coins|avatar)":/, "guests never get account details or live levels");
   } finally {
     await s.stop();
   }

@@ -222,12 +222,60 @@
 }
 .ck-setup-status.is-err,
 .ck-profile-save-status.is-err { color: #fda4af; }
+.ck-setup-saved { margin-top: 16px; }
+.ck-setup-saved textarea {
+  width: 100%;
+  min-height: 110px;
+  box-sizing: border-box;
+  border-radius: 11px;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  background: rgba(8, 15, 12, 0.72);
+  color: #f8fafc;
+  padding: 8px 11px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  resize: vertical;
+}
 .ck-profile-page-wrap {
   width: min(720px, calc(100% - 24px));
   margin: 0 auto;
   padding: 18px 0 28px;
 }
-.ck-profile-hub-card { margin-top: 12px; }
+.ck-profile-page-wrap .ck-profile-edit-card + .ck-profile-edit-card { margin-top: 14px; }
+.ck-profile-page-links {
+  margin: 16px auto 0;
+  width: min(480px, 100%);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+}
+.ck-profile-page-links a { color: #6ee7b7; text-decoration: none; }
+.ck-profile-page-links a:hover { text-decoration: underline; }
+.ck-bankroll-pcts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.ck-bankroll-pcts button {
+  min-height: 42px;
+  border-radius: 11px;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  background: rgba(8, 15, 12, 0.86);
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ck-bankroll-pcts button.is-on {
+  border-color: rgba(52, 211, 153, 0.85);
+  background: rgba(16, 185, 129, 0.2);
+  color: #fff;
+}
+.ck-bankroll-pcts button:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+#profile-bankroll .ck-profile-save-dp { margin-top: 4px; }
 @media (max-width: 420px) {
   .ck-setup-card { width: min(360px, 100%); padding: 14px 12px 12px; }
   .ck-avatar-grid-compact { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -236,3 +284,11 @@
 @media (min-width: 900px) {
   .ck-setup-card { width: 372px; }
 }
+
+/* Log Out, on the profile page only. */
+.ck-profile-logout { margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(52, 211, 153, 0.18); }
+.ck-profile-logout button { width: 100%; min-height: 48px; border: 1px solid #ff8f95; border-radius: 12px; background: transparent; color: #ffc4c8; font: inherit; font-weight: 800; cursor: pointer; }
+.ck-profile-logout button:hover { background: rgba(255, 100, 104, 0.12); }
+.ck-profile-logout button:focus-visible { outline: 2px solid #ffc4c8; outline-offset: 3px; }
+.ck-profile-logout button:disabled { opacity: 0.6; cursor: default; }
+.ck-profile-logout p { margin: 10px 0 0; color: #ffc4c8; font-size: 14px; }
