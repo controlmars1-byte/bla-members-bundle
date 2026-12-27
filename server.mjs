@@ -1803,6 +1803,14 @@ async function ckCopierCount(kv2, targetId, listed) {
   }
   return count;
 }
+async function ckSpinContext(kv2, id, stats, run) {
+  const [log, follows] = await Promise.all([kv2.get(ckGameResultsKey(id)), ckFollows(kv2, id)]);
+  const ownLevel = run && !run.finished ? Math.max(1, Math.min(10, Number(run.level) || 1)) : 1;
+  const ownUps = run && !run.finished ? Math.max(0, ownLevel - 1) : 0;
+  const followUps = (follows || []).reduce((n, f) => n + Math.max(0, Number(f?.wins) || 0), 0);
+  const logHits = (log || []).filter((x) => x && x.status === "HIT").length;
+  return { hits: Math.max(0, Number(stats?.hits) || 0), levelUps: Math.max(ownUps + followUps, logHits), level: ownLevel };
+}
 async function ckMemberCard(kv2, user, rawId, now) {
   const id = String(rawId || "").trim() || user.id;
   const listed = new Set(await kv2.get(K.members) ?? []);
@@ -1811,7 +1819,32 @@ async function ckMemberCard(kv2, user, rawId, now) {
   if (id !== user.id && ckUserIsAdmin(ckUserFromPublicId(id), ckAccountFromPublic({ id }))) return deny(404, "That member was not found.");
   const [ident, me, acct, copiers] = await Promise.all([ckIdentity(kv2, id), kv2.get(K.member(id)), kv2.get(BK.acct(id)), ckCopierCount(kv2, id, listed)]);
   const run = await kv2.get(ckGameKey(id));
-  return json2(200, { id, mine: id === user.id, displayName: await ckPublicName(kv2, id), avatar: ident.avatar, level: run && !run.finished ? Math.max(1, Math.min(10, Number(run.level) || 1)) : null, copiers, stats: await ckMemberStats(kv2, id, me, acct, now.getTime()) });
+  const stats = await ckMemberStats(kv2, id, me, acct, now.getTime());
+  const mine = id === user.id;
+  let spin;
+  if (mine) {
+    const T = await import("./game-tokens.mjs");
+    const [tokSaved, ctx] = await Promise.all([kv2.get(T.TOKEN_KEY(id)), ckSpinContext(kv2, id, stats, run)]);
+    spin = T.profileSpinView(tokSaved, ctx, now.getTime());
+  }
+  return json2(200, { id, mine, displayName: await ckPublicName(kv2, id), avatar: ident.avatar, level: run && !run.finished ? Math.max(1, Math.min(10, Number(run.level) || 1)) : null, copiers, stats, ...(mine ? { spin } : {}) });
+}
+async function ckProfileSpin(kv2, user, now, b) {
+  const which = String(b?.ball || "").trim().toLowerCase();
+  if (which !== "small" && which !== "big") return deny(400, "Choose small or big basketball.");
+  const T = await import("./game-tokens.mjs"), key = T.TOKEN_KEY(user.id);
+  const [me, acct, run] = await Promise.all([kv2.get(K.member(user.id)), kv2.get(BK.acct(user.id)), kv2.get(ckGameKey(user.id))]);
+  const stats = await ckMemberStats(kv2, user.id, me, acct, now.getTime());
+  const ctx = await ckSpinContext(kv2, user.id, stats, run);
+  const outcome = await blaLocked(key, async () => {
+    const res = T.claimProfileSpin(await kv2.get(key), ctx, which, now.getTime());
+    if (!res.ok) return res;
+    await kv2.set(key, res.state);
+    return res;
+  });
+  if (!outcome.ok) return deny(409, outcome.error || "Spin is not unlocked yet.");
+  ckTokenBoard = null;
+  return json2(200, { ok: true, ball: which, won: outcome.won, jackpot: outcome.jackpot, mult: outcome.mult, streak: outcome.streak, unlockedBigFromStreak: outcome.unlockedBigFromStreak, tokens: outcome.state.tokens, spin: outcome.view });
 }
 // Straight Shot tokens: the member's own count, and the Token Leaders. Members only. The admin is never ranked.
 let ckTokenBoard = null;
@@ -5768,6 +5801,11 @@ async function handle(req, deps) {
     if (m !== "GET") return deny(405, "GET only");
     if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
     return ckMemberCard(kv2, user, new URL(req.url).searchParams.get("id"), now);
+  }
+  if (route === "account/profile-spin") {
+    if (m !== "POST") return deny(405, "POST only");
+    if (!user.roles.includes("member") && !isAdmin(user)) return deny(403, "Members only");
+    return ckProfileSpin(kv2, user, now, await body(req) || {});
   }
   if (route === "account/my-bets") {
     if (m !== "GET") return deny(405, "GET only");
