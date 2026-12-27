@@ -9280,9 +9280,6 @@ async function servePublicPage(req, res, head) {
     res.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "public, max-age=600", ...SEC });
     return res.end(head ? undefined : svg);
   }
-  if (clean === "/m") {
-    return redirectPublic(res, (await signedInMember(req)) ? "/dashboard#/?member=court-kings" : "/sign-in");
-  }
   if (clean === "/dashboard" || clean.startsWith("/dashboard/") || clean === "/index.html") {
     if (!(await requireDashboardMember(req, res))) return;
     return serveStatic("/index.html", req, res, head);
