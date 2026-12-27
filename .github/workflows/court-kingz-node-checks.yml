@@ -36,6 +36,13 @@ jobs:
             test -f "$f" || continue
             node --check "$f"
           done
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright three@0.170.0
+          npx playwright install --with-deps chromium
+          chrome="$(node -p 'require("playwright").chromium.executablePath()')"
+          test -x "$chrome"
+          echo "CHROME_BIN=$chrome" >> "$GITHUB_ENV"
       - name: Run every server regression suite separately
         shell: bash
         run: |
@@ -44,10 +51,6 @@ jobs:
             echo "== $f =="
             node --test "$f"
           done
-      - name: Install Playwright Chromium
-        run: |
-          npm install --no-save playwright three@0.170.0
-          npx playwright install --with-deps chromium
       - name: Run authenticated browser smoke
         env:
           ARTIFACT_DIR: artifacts/foundations

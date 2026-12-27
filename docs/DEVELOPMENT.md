@@ -1,13 +1,77 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 20 Dec 2026 (Sign-in Top 15 Rocket Ladder and Professional Bettors boards). Keep this file current: update it in the same PR as your change.
+Last updated: 26 Dec 2026 (Settings: Add to bankroll, Saved Setup, and AI Mode). Keep this file current: update it in the same PR as your change.
 
-## Sign-in Top 15 leaderboards — 20 Dec 2026
+## Settings: Add to bankroll, Saved Setup, and AI Mode — 26 Dec 2026
 
-- `/sign-in` still serves `site/landing.html`. The `ck-auth-focus` view hides every landing section except `#membership`, then moves the Sign In card above the membership plans.
-- The empty space under **Sign in with Whop** now shows live **Rocket Ladder** and **Professional Bettors** Top 15 previews. Rows come from `GET /api/public/leaderboards` (`ladderLeaders` and `progress`) with no demo padding.
-- The existing landing compact boards now show Top 15 instead of Top 5. `/bot` keeps its compact Top 5 preview. `/challenge-center` compact boards are Top 15 from `main`.
-- Signed-out visitors can read the public boards. The Sign in with Whop button, membership card, Days 1–4 HIT Rocket Ladder legs, and Whop checkout links stay in place.
+- Settings > My Coins no longer shows the **Add to bankroll** box, its copy, the **How many Coins?** field, or the add button.
+- The starting-Coins line under **You started with** uses the existing **CK Matchup Plain** graffiti font in glowing green. The wording is unchanged.
+- The **Saved Setup — AI prompt and Play Coins** card is gone from Settings. The post-sign-in setup overlay and `POST /api/account/welcome-setup` stay in place. Saved username, prompt, Coins, and bankroll % still appear on Profile and the AI hub.
+- Settings **AI Mode** is one ON/OFF button. The heading is **AI Autopilot**. Turning it on saves `tiffany-picks` in the member notification prefs. Each new Tiffany_ai pick then lands in the notification bell with the pick title, summary, and a link so an AI can check the ping and prepare the Play Coins bet slip. Off stops those pings. The note still says Play Coins only and that Court Kingz never places a real bet.
+- Balance, In play, You started with, Change Password, and the rest of Settings stay in place.
+- Profile still has its Add Coin card. `POST /api/account/coin-add` and admin `POST /api/blt/admin/adjust` stay on the server.
+- Play Coins stay play-only. Rank table, results, receipt ledger, member records, and the Pro layout are unchanged.
+
+Last updated: 26 Dec 2026 (Challenge Center combined ladder and Top 10 preview). Keep this file current: update it in the same PR as your change.
+
+## Challenge Center combined ladder and Top 10 preview — 26 Dec 2026
+
+- `/challenge-center` puts the active ladder summary and the compact leaderboard in **one box** directly under the 3D court.
+- The **Swap this ladder to** dropdown is gone from that summary. Members swap from the leaderboard row **Swap** buttons.
+- The compact preview shows the **first 10** Ladder Challenge and Professional Bettors rows. The heading reads `Top 10 preview`. **View Full Leaderboard** stays.
+- **Settled progress**, **Pending**, **Active Climbers · Levels 7–10**, and **Top 10 All-Time Finishers** stay in place. Landing `/` and `/bot` keep their compact **Top 5** previews. `/leaderboard` stays the full page.
+- The Day 7 reference detail card is a collapsed **More info** dropdown. All published legs, scores, links, and disclaimers stay inside it.
+- Compact preview row controls (**Copying**, **Swap**, and the bell) use the graffiti text font and stay in visible boxes on a 390px phone. The bell icon is gold on its own bordered pill.
+- The preview tabs use graffiti text: **Ladder Challenge** glows green and **Professional Bettors** glows blue, with a clear active highlight.
+- Play Coins stay play-only. AI Tiffany's official Rocket Ladder, completed legs, past results, receipt ledger, member records, the locked rank table, and the Pro layout stay unchanged.
+
+Last updated: 25 Dec 2026 (Email-only /join with inbox verification). Keep this file current: update it in the same PR as your change.
+
+## Email-only free sign-up on /join — 25 Dec 2026
+
+- `/join` asks for an email only. There is no password field. After the math + honeypot bot check, the site emails a one-time 6-digit code and a magic link. The free account is created only after that inbox check.
+- Delivery reuses the existing auth mail transport: Cloudflare Email Sending (`CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_EMAIL_API_TOKEN`), then `CLOUDFLARE_EMAIL_WEBHOOK_URL`, then Resend (`RESEND_API_KEY`, optional `RESEND_API_URL`). From address stays `PASSWORD_RESET_FROM_EMAIL` (default `COURT KINGZ <noreply@court-kingz.com>`). If no transport is configured, `/join` does not create the account.
+- One free month per email, the bot check, **Stay signed in**, and Play Coins-only copy stay in place. Existing password sign-in and Whop sign-in are unchanged. Members who joined with email only can request another code on `/join`.
+- `/join` keeps the **Forgot password?** link and the already-registered recovery block from the password-reset flow, so an existing password account can reset or sign in.
+- Each math-check ticket now includes a nonce, so two people who get the same sum in the same second cannot cancel each other's correct answer.
+
+Last updated: 25 Dec 2026 (transparent post-sign-in setup overlay). Keep this file current: update it in the same PR as your change.
+
+## Transparent post-sign-in setup overlay — 25 Dec 2026
+
+- After a member signs in, Props shows one frosted-glass setup overlay until the account save is complete. It asks for username, a personal AI prompt, starting Play Coins bankroll, and a 1–5% bankroll allocation.
+- The overlay saves through `POST /api/account/welcome-setup` and `PUT /api/account/stake-cap`. Saved values appear on Profile, Settings, and the AI hub. Play Coins only, no cash value.
+- The older first-run profile-setup modal stays in the repo for locked identity fields, and it does not open while welcome setup is still pending, so members do not get two stacked modals.
+- Rank table, past results, receipt ledger, and Pro layout stay unchanged.
+
+Last updated: 25 Dec 2026 (Red and black COURT KINGZ landing page). Keep this file current: update it in the same PR as your change.
+
+## Red and black COURT KINGZ landing page — 25 Dec 2026
+
+- Guests now get the red and black COURT KINGZ landing page at `/`, `/home`, and `/landing`. Signed-in members still go to `/dashboard`.
+- The previous short home page moved to `/signup`. That page now carries the live plans: **Start free, no card** → `/join`, Monthly and Lifetime **Pay on Whop** checkout links.
+- Main landing CTAs go to `/signup`. The free CTA goes to `/join`. **Sign in** stays `/sign-in`.
+- Landing art is the finished Gemini red-and-black `.webp` set under `site/assets/landing-redblack/`. CTA labels, box titles, and the live Top 20 are real HTML over the empty backplate and hero plates.
+- Play Coins stay play-only. Rank table, results, receipt ledger, member records, Pro layout, and `/sign-in` are unchanged.
+
+Last updated: 25 Dec 2026 (Bankroll % on Profile, Settings redo, Info page). Keep this file current: update it in the same PR as your change.
+
+## Bankroll %, Settings redo, and Info page — 25 Dec 2026
+
+- The play-Coin **bankroll %** (1–5% unit size) now lives on `/profile`. It still loads and saves through `GET`/`PUT /api/account/stake-cap`. Settings no longer shows Max Stake % of Port.
+- `/settings` is a shorter account page: My Coins, password, TV pairing, and links to Profile and Info. The duplicate DP editor and the Info dump are gone from Settings.
+- `/info` is the member Info page. It keeps the Ladder Challenge, Props & Signals, and Signal Results tabs, including `#signal-results-info`. Old `/settings#signal-results-info` links redirect to `/info`. Top Prop Results now opens Info for grading details.
+- Play Coins stay play-only. Rank table, results, receipt ledger, member records, and the Pro layout are unchanged.
+
+Last updated: 20 Dec 2026 (TV Mode phone remote 3D UI and live Arena/Pro/Glass sync). Keep this file current: update it in the same PR as your change.
+
+## TV Mode phone remote 3D UI — 20 Dec 2026
+
+- `/tv-connect` is a Court Kingz 3D phone remote. The top **Watch** box opens Prime Video, Kayo Sports, and NBA League Pass on the phone and still sends the matching stream command to the paired TV.
+- Unpaired pairing is a compact code field and **Connect** button. Descriptive helper paragraphs are removed from the phone remote.
+- Remote keys are centered, raised 3D controls with press-down feedback. Arena, Pro, and Glass restyle the remote chassis.
+- TV Mode publishes `style` / view / size through `POST /api/tv-pairing/tv-sync` when those values change on the TV. The phone applies the matching 3D theme from `phone-state` polling and the `/api/tv-pairing/phone-socket` push, including the first paired load.
+- Pairing, phone-only Disconnect, Views 1–6, size, Refresh, Fullscreen, Exit TV Mode, sleep timer, HIT Sound, and Quick-slip stay in place. The View 2 Ladder Split watch box from main and AI Tiffany Days 1–4 HIT legs stay unchanged.
 
 Last updated: 20 Dec 2026 (TV Mode View 2 Ladder Split watch box). Keep this file current: update it in the same PR as your change.
 
@@ -23,7 +87,7 @@ Last updated: 20 Dec 2026 (Challenge Center compact leaderboards show Top 15). K
 ## Challenge Center Top 15 preview — 20 Dec 2026
 
 - `/challenge-center` compact Rocket Ladder and Professional Bettors leaderboard previews show **Top 15** rows. The heading reads `Top 15 preview`.
-- `/bot` keeps its compact **Top 5** preview. `/leaderboard` stays the full scrollable page.
+- Landing `/` and `/bot` keep their compact **Top 5** previews. `/leaderboard` stays the full scrollable page.
 - AI Tiffany Days 1–4 HIT legs, the signed-in Challenge Center coin balance from the account bankroll, Whop sign-in, TV Mode pairing, and nav stay unchanged.
 
 Last updated: 20 Dec 2026 (TV Mode phone remote, View 2 Ladder Split, auto-confirm pairing). Keep this file current: update it in the same PR as your change.
@@ -245,7 +309,7 @@ Last updated: 20 Dec 2026 (Landing-page sign-in and register, control modes, Mon
 - `/bot` originally used four tabs: **AI Tiffany**, **Resulted Bets**, **Your Bot**, and **Leaderboard**. The later Bot tab cleanup keeps **AI Tiffany** and **Resulted Bets**. AI Tiffany’s Rocket Ladder is on Level 5. Her Rocket Ladder Props box always shows the active **PENDING** card first: Day 5 single Dyson Daniels 8+ Rebounds at 1.50, then every completed day. Settled winning badges say **HIT**, never **WON**. Challenge Center reads the same official ladder data.
 - Followers see the followed leader’s current ladder level and active pending bet on `/bot` and `/challenge-center`. Mid-ladder joins keep `prizeEligible: false`.
 - Your Bot includes a **Ladder Leaderboard** of active Rocket Ladder levels. Names open resulted-bet history and Follow Bet, which reflects the leader’s pending bet and progress onto the follower’s ladder.
-- Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of **$1.50**. `/bot` and `/challenge-center` show the rule, and the server rejects ladder submissions under 1.50.
+- Hard rule: every Rocket Ladder bet, single or 2-leg parlay, needs minimum combined odds of **$1.35** (was $1.50 until 25 Dec 2026). `/bot` and `/challenge-center` show the rule, and the server rejects ladder submissions under 1.35.
 - The Leaderboard tab includes the Unit Leaderboard for all members and Level 10 Ladder Rankings. Ranked member names, including AI Tiffany, open a detail drawer with full resulted-bet history, current level, and a **Follow Bet** button.
 - Follow Bet asks for a pot percentage of 1/2/4/5% capped by the account max stake and shows the exact dollar stake. Users can join mid-ladder. `joinedAtLevel` and `prizeEligible` are stored on follow state: Level 1 joins stay prize-eligible; joins after Level 1 are follow-only with the notice `Joined at Level X — Follow-only (no prizes). Only ladders started from Level 1 qualify for prizes.`
 - Your Bot still has 3 ladder paths and 3 unit modes, 1/2/4/5% hard stake caps, one single or one two-leg altered-lines parlay, and `neverPlacesBets: true`. The removed bell icon and `#step-pills` stay off the page.
@@ -319,6 +383,13 @@ The Challenge Centre card titled exactly `3PM Challenge` (`three-pm`) is removed
 
 - Glass stays in the mobile Visual style row. A saved Glass style, or `?style=d`, still applies Glass on a phone.
 - In Glass only (`data-mb-style="d"`), Settings cards use the same translucent light frosted surface as the mobile player cards. Odds, currency, display-name, Live Viewing, Tools and Help copy is dark on that surface. The display-name field matches the card instead of the near-black input fill. Arena, Pro, Neon and Black & Gold are unchanged.
+
+## Coins play rules (owner request) — 20 Dec 2026
+
+- `server.mjs`: owner-approved Coins play rules for member slips (`POST /api/blt/slips`; Tiffany_AI admin slips unaffected), switched on by the Render env var `BLA_PLAY_RULES=on` (no admin step needed) or by an admin with `PUT /api/blt/admin/config {"playRules": true}` (audited; an admin's explicit true/false overrides the env var). Off when neither is set. While off, all existing Coins behaviour is unchanged.
+- When on: 1 or 2 legs per slip on any listed line; each member chooses a whole 1–5% entry size (`playPct` on `POST /api/blt/open`, or `PUT /api/blt/play-pct`; no default, first choice applies at once, later changes start the next play day). The opening balance's bracket caps it (≤500: 1%, ≤1,000: 2%, ≤10,000: 3%, above: 5%; exact boundaries take the lower bracket). Max stake = opening × min(choice, bracket); up to 2 slips and never more than 5% of the opening balance per play day; wins settled during the day don't refill the limit. Play day = midnight to midnight in `BLA_PLAY_DAY_TZ` (default `Australia/Sydney`, not final). `GET /api/blt` adds `rules`, and `limits.maxLegs` becomes 2.
+- `site/foundations/settings.js`: "Your entry size" section, shown only when the rules are on and the member has a Coins account.
+- `tests/play-rules.test.mjs`: new.
 
 ## Compact progress contrast and Settings home — 18 Dec 2026
 

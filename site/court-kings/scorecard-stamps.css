@@ -1,0 +1,82 @@
+/* BLOWOUT and FOURTH-QUARTER GHOSTED stamps, Top Prop Results / Signal Results only.
+   The artwork is already tilted. It sits under the card's text so every word and result stays readable. */
+.cks-neon-scorecard .cks-sc-card { position: relative; isolation: isolate; }
+.cks-stamps { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; display: flex; align-items: center; justify-content: center; gap: 4%; pointer-events: none; }
+.cks-stamps img { height: 96%; width: auto; max-width: 62%; object-fit: contain; opacity: .5; }
+.cks-stamps.is-both img { max-width: 46%; }
+.cks-neon-scorecard .cks-sc-card:has(.cks-stamps) :is(.cks-sc-info, .cks-sc-card-right, .cks-sc-rank) { text-shadow: 0 1px 2px #000, 0 0 5px #000; }
+.cks-neon-scorecard .cks-sc-card:has(.cks-stamps) :is(.cks-neu, .cks-sc-saved-line, .cks-sc-final-game, small) { color: #e6efe9; }
+.cks-neon-scorecard .cks-sc-card:has(.cks-stamps) :is(.cks-sc-check-pill, .cks-sc-final-game, .cks-sc-grade) { background-color: #0b1713e0; }
+.cks-stamp-notes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.cks-stamp-notes span { padding: 2px 8px; border-radius: 6px; border: 1px solid #ff7d86; background: #1c080be6; color: #ffc4c8; font-size: .76rem; font-weight: 700; }
+.cks-adjusted { margin: 0 0 16px; padding: 12px; border: 2px solid #37685c; border-radius: 14px; background: #0b231d; color: #dcebe3; text-align: center; }
+.cks-adjusted dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.cks-adjusted dl > div { padding: 8px 4px; border-radius: 9px; background: #12342b; }
+.cks-adjusted dt { color: #bfd7cb; font-size: .78rem; }
+.cks-adjusted dd { margin: 0; font-size: .78rem; }
+.cks-adjusted dt + dd { color: #fff; font-size: 1.3rem; font-weight: 800; }
+/* HIT stamp: pops out of the card's top right corner and ends above the saved line. The word HIT stays for screen readers. */
+.cks-neon-scorecard .cks-stamps.is-hit { display: block; padding: 0; overflow: visible; z-index: 2; pointer-events: none; }
+.cks-neon-scorecard .cks-stamps.is-hit .cks-neon-hit { position: absolute; top: -24px; right: -9px; width: 108px; max-width: none; height: auto; margin: 0; opacity: 1; transform: rotate(6deg); filter: drop-shadow(0 2px 4px #000a); z-index: 2; pointer-events: none; }
+.cks-neon-scorecard .cks-sc-list { gap: 26px; padding-top: 26px; }
+.cks-neon-scorecard .cks-sc-grade.is-hit { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 641px) {
+  .cks-stamps { justify-content: flex-end; padding-right: 180px; }
+  .cks-stamps.is-both { gap: 0; }
+  .cks-stamps.is-both img { height: 80%; max-width: 34%; }
+}
+@media (max-width: 640px) {
+  .cks-stamps img { height: auto; max-width: 88%; }
+  .cks-stamps.is-both { flex-direction: column; gap: 2%; }
+  .cks-stamps.is-both img { height: 49%; max-width: 74%; }
+}
+
+/* Top Prop Results only: six results boxes stand where My Progress sits on Props. Props keeps My Progress. */
+html:has([data-testid="prop-scorecard-page"]) [data-testid="ck-compact-progress"] { display: none !important; }
+.cks-week { margin: 0 0 14px; padding: 12px; border: 2px solid #bd9e66; border-radius: 14px; background: #0b231d; }
+.cks-week h3 { margin: 0 0 10px; text-align: center; color: #ffdda0; font-size: .95rem; letter-spacing: .04em; }
+.cks-week-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cks-week-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 9px 5px; border: 1px solid #37685c; border-radius: 10px; background: #12342b; text-align: center; }
+.cks-week-box span { color: #dcebe3; font-size: .76rem; font-weight: 700; }
+.cks-week-box b { color: #fff; font-size: 1.25rem; line-height: 1.2; overflow-wrap: anywhere; }
+.cks-week-box b i { font-style: normal; }
+.cks-week-box[data-week="over70"] b { color: #4dffa6; }
+.cks-week-box[data-week="best"] b { font-size: 1rem; color: #ffdda0; }
+.cks-week-box small { color: #bfd7cb; font-size: .72rem; }
+.cks-week h3 small { display: block; margin-top: 2px; color: #bfd7cb; font-size: .72rem; font-weight: 500; letter-spacing: 0; }
+/* King Signal is always the top box, glowing green (owner, 27 Dec 2026). */
+.cks-week-box[data-week="signal-king"] { grid-column: 1 / -1; padding: 12px 5px; border: 2px solid #39ff8c; background: radial-gradient(90% 140% at 50% 0%, #0f6a42, #0c3326 70%); box-shadow: 0 0 10px rgba(57,255,140,.75), 0 0 26px rgba(57,255,140,.4), inset 0 0 14px rgba(57,255,140,.25); animation: cks-king-glow 1.8s ease-in-out infinite alternate; }
+.cks-week-box[data-week="signal-king"] span { color: #ffdda0; font-size: .95rem; font-weight: 800; }
+.cks-week-box[data-week="signal-king"] b { color: #4dffa6; font-size: 1.75rem; text-shadow: 0 0 12px rgba(77,255,166,.7); }
+@keyframes cks-king-glow { to { box-shadow: 0 0 16px rgba(57,255,140,.95), 0 0 40px rgba(57,255,140,.6), inset 0 0 18px rgba(57,255,140,.35); } }
+@media (prefers-reduced-motion: reduce) { .cks-week-box[data-week="signal-king"] { animation: none; } }
+@media (min-width: 641px) { .cks-week-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); } .cks-week-box { grid-column: span 4; } .cks-week-box[data-week^="signal-"]:not([data-week="signal-king"]) { grid-column: span 3; } }
+@media (min-width: 1000px) { .cks-week-box:not([data-week^="signal-"]) { grid-column: span 2; } }
+/* Overs by market: the prop name on each box is green graffiti lettering (owner request, 26 Dec 2026). */
+.cks-neon-scorecard .cks-sc-market > summary > span > small:first-child { margin-bottom: 4px; font: 400 1.5rem/1.15 var(--ck-mu-plain, "CK Street", Inter, sans-serif); letter-spacing: .03em; color: #4dffa6; text-shadow: 1px 1px 0 #06462a, 1px 2px 0 #06462a, 0 0 7px rgba(0, 255, 136, .45); }
+/* Results day picker: months, then weeks, then days. */
+.cks-dates { min-width: 190px; text-align: left; }
+@media (max-width: 640px) { .cks-dates { order: -1; flex: 1 1 100%; } }
+.cks-dates summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; cursor: pointer; font-weight: 700; color: #fff; }
+.cks-dates > summary { border: 1px solid #bd9e66; border-radius: 11px; background: #0b231d; }
+.cks-dates summary::after { content: '▾'; color: #ffdda0; }
+.cks-dates summary::-webkit-details-marker { display: none; }
+.cks-dates details[open] > summary::after, .cks-dates[open] > summary::after { content: '▴'; }
+.cks-dates summary small { margin-left: auto; color: #bfd7cb; font-weight: 400; }
+.cks-dates-panel { margin-top: 6px; padding: 6px; border: 1px solid #bd9e66; border-radius: 12px; background: #0b231d; }
+.cks-dates-month + .cks-dates-month { border-top: 1px solid #37685c; }
+.cks-dates-month > summary { color: #ffdda0; }
+.cks-dates-week { margin: 0 0 4px 8px; border-left: 2px solid #37685c; }
+.cks-dates-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; padding: 4px 8px 10px; }
+.cks-dates-days button { min-height: 44px; border: 1px solid #37685c; border-radius: 9px; background: #12342b; color: #fff; font: inherit; font-size: .84rem; cursor: pointer; }
+.cks-dates-days button[aria-current] { border-color: #4dffa6; color: #4dffa6; font-weight: 700; }
+.cks-removed-note { margin: 6px 0 0; font-size: .75rem; color: #a9beb4; text-align: center; }
+/* Visitors: results only, no signal boxes. */
+html.ck-guest .cks-neon-signals { display: none !important; }
+/* Live record: hits green, misses red. */
+.cks-adjusted.cks-live dd:is(.cks-live-hit, .cks-live-miss) { font-size: 1rem; font-weight: 800; line-height: 1.4; white-space: nowrap; }
+.cks-adjusted.cks-live .cks-live-hit { color: #4dffa0; }
+.cks-adjusted.cks-live .cks-live-miss { color: #ff7a7a; }
+.cks-live-dot { display: inline-block; width: .55em; height: .55em; margin-right: .4em; border-radius: 50%; background: #4dffa0; vertical-align: .08em; animation: cks-live 1.6s ease-in-out infinite; }
+@keyframes cks-live { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .cks-live-dot { animation: none; } }

@@ -89,7 +89,7 @@ function assertSignInForm(html, path) {
 test("GET /dashboard with no session cookie returns 302 to /sign-in", async () => {
   const s = await startServer();
   try {
-    for (const path of ["/dashboard", "/dashboard/", "/index.html", "/props"]) {
+    for (const path of ["/dashboard", "/dashboard/", "/index.html", "/app"]) {
       const res = await fetch(s.origin + path, { redirect: "manual" });
       assert.equal(res.status, 302, path);
       assert.equal(res.headers.get("location"), "/sign-in", path);
@@ -103,21 +103,31 @@ test("GET /dashboard with no session cookie returns 302 to /sign-in", async () =
 test("GET /sign-in with no session cookie returns 200 and renders the Whop-only Sign In card", async () => {
   const s = await startServer();
   try {
-    for (const path of ["/sign-in", "/signup", "/sign-in?receipt_id=rcpt_test_123"]) {
+    for (const path of ["/sign-in", "/sign-in?receipt_id=rcpt_test_123"]) {
+      const res = await fetch(s.origin + path, { redirect: "manual" }), html = await res.text();
+      assert.equal(res.status, 200, path);
+      assert.match(html, /href="\/auth\/whop"/, path);
+      assert.match(html, /href="\/signup"/, path);
+      // Whop button plus the one email/username sign-in box; no other inputs.
+      assert.match(html, /<input[^>]*name="login"/, path);
+      assert.equal((html.match(/<input/g) || []).length, 3, path);
+    }
+    for (const path of ["/signup"]) {
       const res = await fetch(s.origin + path, { redirect: "manual" });
       const html = await res.text();
       assert.equal(res.status, 200, path);
       assert.equal(res.headers.get("location"), null, path);
-      assertSignInForm(html, path);
-      assert.match(html, /ck-auth-focus/, path);
-      assert.match(html, /24-Hour Free Trial \(No Card Required\)/, path);
-      assert.match(html, /A\$9\.99 \/ month/, path);
-      assert.match(html, /A\$99\/year/, path);
+      assert.match(html, /data-testid="home-join-cta"/, path);
+      assert.match(html, /30 Day Free Ladder Trial/, path);
+      assert.match(html, /US\$9\.99 \/ month/, path);
+      assert.match(html, /US\$99\.99 once/, path);
+      assert.match(html, /Start free, no card/, path);
+      assert.match(html, /href="\/join"/, path);
     }
-    const landing = await (await fetch(s.origin + "/")).text();
+    const landing = await (await fetch(s.origin + "/signup")).text();
     assert.match(landing, /href="\/sign-in"/);
-    assert.match(landing, />Sign In</);
-    assert.match(landing, /href="\/dashboard#\/\?member=court-kings"/);
+    assert.match(landing, /Sign In/);
+    assert.match(landing, /KNOW THE GAME/);
   } finally {
     await s.stop();
   }
@@ -166,6 +176,10 @@ test("authenticated member with active or trialing Whop membership can open GET 
     const blocked = await fetch(s.origin + "/dashboard", { headers: { cookie }, redirect: "manual" });
     assert.equal(blocked.status, 302);
     assert.equal(blocked.headers.get("location"), "/sign-in?reason=membership");
+    // An account whose membership ended is not a guest: it is asked to renew, as before.
+    const props = await fetch(s.origin + "/props", { headers: { cookie }, redirect: "manual" });
+    assert.equal(props.headers.get("location"), "/sign-in");
+    assert.match(await (await fetch(s.origin + "/leaderboard", { headers: { cookie } })).text(), /data-testid="members-only"/);
   } finally {
     await s.stop();
   }

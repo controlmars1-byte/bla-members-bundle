@@ -1,0 +1,25 @@
+/* Challenge Center in red and black with paint splashes (owner, 27 Dec 2026). Loaded last, on this page only.
+   Green is kept for a hit and nothing else, so a win still stands out. */
+.sa-page .glass-card,.sa-page .sa-card,.sa-page .lb-combined{background:url(/art/ladder/paint-red.webp) center/100% 100% no-repeat,linear-gradient(180deg,#17060a,#070304)!important;border-color:#a3172a!important}
+.sa-page .glass-card.sa-arena{background:linear-gradient(180deg,#1a0508,#070304 45%)!important}
+/* the words always sit on a dark layer above the paint */
+.sa-page :is(.ladder-picker,.ladder-last-three,.ladder-board-panel,.sa-card,.lb-combined){box-shadow:inset 0 0 0 100vmax rgba(9,3,5,.6),0 0 18px rgba(229,25,45,.16)!important}
+body>header.ck-page-nav{background:linear-gradient(rgba(10,3,5,.62),rgba(10,3,5,.72)),url(/art/ladder/paint-red.webp) center 30%/100% auto no-repeat,#0c0406!important;border-color:#a3172a!important}
+body>header.ck-page-nav :is(.ck-profile-chip,.ck-nav-toggle,button){border-color:#c81e36!important;background-color:#12060a!important;box-shadow:0 0 12px rgba(229,25,45,.28)!important}
+html body .ladder-picker h2.ladder-copy-ai{color:#ff4a5b!important}
+.ladder-picker .ck-arena-coins{background:#0d0406!important;border-color:#a3172a!important}
+.ladder-picker .ck-arena-coins-label{color:#ff9aa4!important}
+html:not(#ck-a):not(#ck-b) body .ladder-picker .ladder-picker-options label>span{border-color:#a3172a!important;background:linear-gradient(rgba(12,4,6,.45),rgba(12,4,6,.6)),url(/art/ladder/paint-red.webp) center/130% 170% no-repeat,#14070a!important}
+html:not(#ck-a):not(#ck-b) body .ladder-picker .ladder-picker-options input:checked+span{border-color:#ff3b4d!important;color:#fff!important;background:linear-gradient(rgba(150,14,34,.72),rgba(90,6,20,.8)),url(/art/ladder/paint-red.webp) center/130% 170% no-repeat,#5a0614!important;box-shadow:0 0 0 2px #000,0 5px 0 #000,0 0 16px rgba(255,59,77,.8)!important}
+html:not(#ck-a):not(#ck-b) body .ladder-picker #ladder-start{border-color:#ff5a69!important;text-shadow:0 2px 0 #2b0208!important;background:linear-gradient(rgba(190,16,40,.7),rgba(110,6,24,.82)),url(/art/ladder/paint-red.webp) center/110% 260% no-repeat,#8f1022!important;box-shadow:0 0 0 2px #000,0 6px 0 #000,0 0 16px rgba(255,40,64,.6)!important}
+.sa-page .lp-face,.sa-page .lp-under{border-image-source:url(/art/ladder-props/frame-red.webp)}
+.sa-page :is(.is-hit>.lp-face,.lp-under.is-hit){border-image-source:url(/art/ladder-props/frame-hit.webp)}
+.sa-page .lp-row{border-image-source:url(/art/ladder-props/prop-row-red.webp)}
+.sa-page .lp-nav button,.sa-page .lp-more>.lp-more-summary{border-color:#a3172a;background:#14070a}
+.sa-page .ladder-board-panel :is(.text-emerald-300,.text-amber-200){color:#ff9aa4}
+.sa-page [data-compact-leaderboard] .lb-preview-tab[data-lb-tab]{border-color:#a3172a;color:#ffc2c8;text-shadow:none;box-shadow:none;background:linear-gradient(rgba(12,4,6,.5),rgba(12,4,6,.6)),url(/art/ladder/paint-red.webp) center/130% 200% no-repeat,#14070a}
+.sa-page [data-compact-leaderboard] .lb-preview-tab[data-lb-tab]:is(.is-on,[aria-selected="true"]){border-color:#ff3b4d;color:#fff;background:linear-gradient(rgba(150,14,34,.75),rgba(90,6,20,.8)),url(/art/ladder/paint-red.webp) center/130% 200% no-repeat,#5a0614;box-shadow:0 0 12px rgba(255,59,77,.55)}
+.sa-page [data-compact-leaderboard] .lb-act:not(.is-bell){border-color:#c81e36;background:#3a0a14;color:#fff;box-shadow:0 1px 0 #1c0409}
+.sa-page a.bg-emerald-500{background:#b3152b;color:#fff}
+html body .sa-page .ladder-board-panel h2.ck-mu-title{color:#ff4a5b!important;background:none!important;-webkit-text-fill-color:#ff4a5b!important;text-shadow:0 2px 0 #000!important}
+.sa-page .rocket-board-half{border-color:#6d1320!important}

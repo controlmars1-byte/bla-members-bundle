@@ -89,7 +89,7 @@ async function startServer(extra = {}) {
   });
   const cookieOf = (r) => r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
   const stop = () => new Promise((res) => { child.once("exit", res); child.kill("SIGTERM"); });
-  return { origin, cookieOf, stop };
+  return { origin, cookieOf, stop, output: () => output };
 }
 
 function cookieNamed(res, name) {
@@ -119,7 +119,38 @@ test("signed-in members visiting /sign-in are redirected to /dashboard", async (
   }
 });
 
-test("sign-in page is Whop-only with no email or password inputs", async () => {
+test("email/username form sign-in: Stay signed in keeps 90 days, unticked is short, wrong password is refused", async () => {
+  const s = await startServer();
+  try {
+    const created = await fetch(s.origin + "/api/auth/signup", {
+      method: "POST",
+      headers: { origin: s.origin, "content-type": "application/json" },
+      body: JSON.stringify({ email: "formuser@example.com", displayName: "Form User", password: "correct-horse" }),
+    });
+    assert.equal(created.status, 201, await created.clone().text());
+    const post = (fields) => fetch(s.origin + "/api/auth/login", {
+      method: "POST", redirect: "manual",
+      headers: { origin: s.origin, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(fields).toString(),
+    });
+    const maxAge = (res) => Number((res.headers.getSetCookie().join(";").match(/Max-Age=(\d+)/i) || [])[1]);
+    const stay = await post({ login: "formuser@example.com", password: "correct-horse", stay: "1" });
+    assert.equal(stay.status, 302);
+    assert.equal(stay.headers.get("location"), "/dashboard");
+    assert.equal(maxAge(stay), NINETY_DAYS);
+    const brief = await post({ login: "formuser@example.com", password: "correct-horse" });
+    assert.equal(brief.headers.get("location"), "/dashboard");
+    assert.equal(maxAge(brief), 12 * 3600);
+    const bad = await post({ login: "formuser@example.com", password: "wrong-password", stay: "1" });
+    assert.equal(bad.status, 302);
+    assert.equal(bad.headers.get("location"), "/sign-in?reason=login");
+    assert.equal(bad.headers.getSetCookie().length, 0);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("sign-in page keeps the Whop button and adds an email/username box; /signup has none", async () => {
   const s = await startServer();
   try {
     for (const path of ["/sign-in", "/signup", "/login"]) {
@@ -131,22 +162,36 @@ test("sign-in page is Whop-only with no email or password inputs", async () => {
       } else {
         assert.equal(res.status, 200, path);
       }
-      assert.match(html, /Sign in with Whop/, path);
-      assert.match(html, /href="\/auth\/whop"/, path);
-      assert.match(html, /Sign in with Google/, path);
-      assert.match(html, /Sign in with Apple/, path);
-      assert.match(html, /Sign in with Email/, path);
-      assert.match(html, /All sign-in options authenticate securely through Whop/, path);
-      assert.match(html, /data-testid="whop-methods" hidden/, path);
-      assert.match(html, /class="ck-acc-whop-note" hidden/, path);
-      assert.match(html, /Pay via Whop with:/, path);
-      assert.match(html, />Apple Pay</, path);
-      assert.match(html, />Google Pay</, path);
-      assert.match(html, />Card</, path);
-      assert.match(html, /Join COURT KINGZ membership/, path);
-      assert.doesNotMatch(html, /<input[^>]*name="username"/, path);
-      assert.doesNotMatch(html, /<input[^>]*name="password"/, path);
-      assert.doesNotMatch(html, /Forgot password\?/, path);
+      if (path === "/signup") {
+        assert.match(html, /data-testid="home-join-cta"/, path);
+        assert.match(html, /Start free, no card/, path);
+        assert.match(html, /href="\/join"/, path);
+        assert.match(html, /Pay on Whop/, path);
+        assert.match(html, /href="\/sign-in"/, path);
+      } else {
+        assert.match(html, /Sign in with Whop/, path);
+        assert.match(html, /href="\/auth\/whop"/, path);
+        assert.match(html, /Sign in with Google/, path);
+        assert.match(html, /Sign in with Apple/, path);
+        assert.match(html, /Sign in with Email/, path);
+        // The street sign-in page: every button goes through the one real Whop route.
+        const links = html.match(/<a [^>]*Sign in with (?:Google|Apple|Email)"/g);
+        assert.equal(links.length, 3);
+        for (const a of links) assert.match(a, /href="\/auth\/whop"/);
+        assert.match(html, /All sign-in options open Whop/);
+      }
+      if (path === "/signup") {
+        assert.doesNotMatch(html, /<input[^>]*name="username"/, path);
+        assert.doesNotMatch(html, /<input[^>]*name="password"/, path);
+      } else {
+        // The street sign-in page keeps its Whop button and adds one email/username sign-in box.
+        assert.match(html, /<form[^>]*action="\/api\/auth\/login"[^>]*method="post"|<form[^>]*method="post"[^>]*action="\/api\/auth\/login"/, path);
+        assert.match(html, /<input[^>]*name="login"/, path);
+        assert.match(html, /<input[^>]*name="password"[^>]*type="password"|<input[^>]*type="password"[^>]*name="password"/, path);
+        assert.match(html, /Stay signed in/, path);
+      }
+      if (path === "/signup") assert.doesNotMatch(html, /Forgot password\?/, path);
+      else assert.match(html, /Forgot password\?/, path);
       assert.doesNotMatch(html, /Create Account/, path);
     }
     const accounts = readFileSync(join(ROOT, "site/foundations/accounts.js"), "utf8");
@@ -201,6 +246,61 @@ test("Continue with Whop reconnects a paid member and sets the 90-day session co
     const again = await fetch(s.origin + "/sign-in", { headers: { cookie: sessionCookie.split(";")[0] }, redirect: "manual" });
     assert.equal(again.status, 302);
     assert.equal(again.headers.get("location"), "/dashboard");
+  } finally {
+    await s.stop();
+    await mock.stop();
+  }
+});
+
+async function waitForOutput(s, needle) {
+  for (let i = 0; i < 40; i++) {
+    if (s.output().includes(needle)) return s.output();
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return s.output();
+}
+
+function assertNoOauthSecrets(logs, secrets) {
+  for (const secret of secrets) {
+    if (secret) assert.equal(logs.includes(secret), false, "log leaked a secret or PII value");
+  }
+}
+
+test("Whop OAuth callback failures log a safe step and never leak secrets", async () => {
+  const mock = await startMockWhop();
+  const s = await startServer({
+    WHOP_OAUTH_AUTHORIZE_URL: mock.origin + "/oauth/authorize",
+    WHOP_OAUTH_TOKEN_URL: mock.origin + "/oauth/token",
+    WHOP_OAUTH_USERINFO_URL: mock.origin + "/oauth/userinfo",
+    WHOP_CLIENT_SECRET: "whop_client_secret_must_not_log",
+  });
+  try {
+    const start = await fetch(s.origin + "/auth/whop", { redirect: "manual" });
+    const loc = new URL(start.headers.get("location"));
+    const state = loc.searchParams.get("state");
+    const oauthCookie = cookieNamed(start, "ck_whop_oauth").split(";")[0];
+    const cookieValue = oauthCookie.slice("ck_whop_oauth=".length);
+
+    const missingCookie = await fetch(s.origin + "/auth/callback?code=whop-code-ok&state=" + encodeURIComponent(state), { redirect: "manual" });
+    assert.equal(missingCookie.status, 302);
+    assert.equal(missingCookie.headers.get("location"), "/sign-in?reason=whop");
+    let logs = await waitForOutput(s, "missing_or_invalid_cookie");
+    assert.match(logs, /\[whop-oauth\] callback_fail/);
+    assert.match(logs, /missing_or_invalid_cookie/);
+    assertNoOauthSecrets(logs, [state, "whop-code-ok", cookieValue, "whop_client_secret_must_not_log", "whop-return@example.com"]);
+
+    const badCode = "whop-code-bad-secret-value";
+    const tokenFail = await fetch(s.origin + "/auth/callback?code=" + badCode + "&state=" + encodeURIComponent(state), {
+      headers: { cookie: oauthCookie },
+      redirect: "manual",
+    });
+    assert.equal(tokenFail.status, 302);
+    assert.equal(tokenFail.headers.get("location"), "/sign-in?reason=whop");
+    logs = await waitForOutput(s, "token_exchange_failed");
+    assert.match(logs, /token_exchange_failed/);
+    assert.match(logs, /invalid_grant/);
+    assert.match(logs, /\b400\b/);
+    assertNoOauthSecrets(logs, [state, badCode, cookieValue, "whop_client_secret_must_not_log", "whop_access_token_ok"]);
   } finally {
     await s.stop();
     await mock.stop();

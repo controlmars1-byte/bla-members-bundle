@@ -1,4 +1,4 @@
-// Rocket Ladder Challenge Center: official Level 5, Ai_Tiffany props, personal 1%/2%
+// Ladder Challenge Center: official Level 5, Ai_Tiffany props, personal 1%/2%
 // bankroll ladders, Follow / Copy Bet, and 1-hour-before-slate auto-slip prep.
 // Run: node --test tests/ladder-challenge-center.test.mjs
 import { test } from "node:test";
@@ -11,6 +11,18 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
+
+let ckTestCookieSeq = 0;
+async function ckTestCookie(origin) {
+  const email = "viewer" + Date.now() + "x" + (ckTestCookieSeq++) + "@example.com";
+  const created = await fetch(origin + "/api/auth/signup", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email, displayName: "Viewer " + ckTestCookieSeq, password: "correct-horse" }),
+  });
+  return created.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const seed = { career: { startDate: "2026-12-01", startBankroll: 100, bets: [] }, kv: {} };
@@ -66,57 +78,86 @@ test("challenge center HTML has no bell icon and shows Level 5 plus Tiffany pane
   assert.doesNotMatch(html, /sound-toggle/);
   assert.doesNotMatch(html, /M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9/);
   assert.doesNotMatch(html, /Toggle Effects/);
-  assert.match(html, /Level 5 \/ 10/);
-  assert.match(html, /LEVEL 5 • SIXTH MAN/);
-  assert.match(html, /Start Your Own Ladder Challenge/);
-  assert.match(html, /50 Coins/);
-  assert.match(html, /100 Coins/);
-  assert.match(html, /150 Coins/);
-  assert.match(html, /Max 150/);
-  assert.match(html, /AI Tiffany Rocket Ladder Props/);
+  assert.match(html, /id="hud-level-status"[^>]*>LEVEL —</);
+  const picker = html.match(/<aside[^>]*data-ladder-picker[^>]*>([\s\S]*?)<\/aside>/)?.[1];
+  assert.ok(picker);
+  assert.doesNotMatch(picker, /Top 10 ladder leaderboard|<legend>Choose a source/);
+  assert.match(picker, /Start Ladder Challenge/);
+  assert.match(picker, /<span>\$50<\/span>/);
+  assert.match(picker, /<h2 class="ladder-copy-ai">Copy AI<\/h2>/);
+  assert.match(picker, /<div hidden>\s*<input type="radio" name="ladder-view-source" value="tiffany_ai"[^>]* checked>/);
+  assert.doesNotMatch(picker, /AI Picks/);
+  assert.doesNotMatch(picker, /Tiffany_Ai/);
+  assert.match(picker, /value="member"/);
+  assert.deepEqual([...picker.matchAll(/name="ladder-view-coins" value="(\d+)"/g)].map((match) => Number(match[1])), [50, 100, 200]);
+  assert.doesNotMatch(picker, /Start Your Own Ladder Challenge|Start Personal Ladder|Ladder Status|Multiplier|Est\. Payout|Total Prize Pool|btn-climb/);
+  assert.match(html, /AI LADDER CHALLENGE PROPS/);
   assert.doesNotMatch(html, /Last 3 Props/);
   assert.doesNotMatch(html, /Current Pending Picks/);
   assert.doesNotMatch(html, /tiffany-pending/);
-  assert.match(html, /Rocket Ladder Leaderboard/);
+  assert.match(html, /Ladder Challenge Leaderboard/);
   assert.match(html, /Active Climbers/);
   assert.match(html, /Top 10 All-Time Finishers/);
-  assert.match(html, /Top 15 preview/);
-  assert.doesNotMatch(html, /Top 5 preview/);
+  assert.match(html, /data-rocket-heading="Top 10 preview" data-pro-heading="Top 10 preview"/);
+  assert.doesNotMatch(html, /Top 5 preview|Top 20 preview/);
+  assert.match(html, /data-ladder-combined/);
+  assert.equal((html.match(/<div class="lb-combined-board" data-compact-leaderboard>/g) || []).length, 1);
+  assert.ok(html.indexOf('id="ladder-canvas"') < html.indexOf("data-ladder-combined") && html.indexOf("data-ladder-combined") < html.indexOf("Settled progress"));
+  assert.ok(html.indexOf("data-ladder-combined") < html.indexOf('id="challenge-rocket-lb"') && html.indexOf('id="challenge-rocket-lb"') < html.indexOf("Settled progress"));
+  assert.doesNotMatch(html, /Swap this ladder to|data-swap-to|data-swap-go/);
+  const boardPanel = html.match(/<article class="glass-card rounded-2xl p-4 ladder-board-panel"[\s\S]*?<\/article>/)?.[0];
+  assert.ok(boardPanel);
+  assert.match(boardPanel, /Active Climbers/);
+  assert.match(boardPanel, /Top 10 All-Time Finishers/);
+  assert.doesNotMatch(boardPanel, /data-compact-leaderboard|Top 10 preview|View Full Leaderboard/);
   assert.match(html, /data-lb-tab="rocket"/);
   assert.match(html, /data-lb-tab="pro"/);
+  assert.match(html, /class="lb-preview-tab is-on" data-lb-tab="rocket"/);
   assert.match(html, /Professional Bettors/);
   assert.match(html, /id="challenge-rocket-lb"/);
   assert.match(html, /id="challenge-pro-lb"/);
   assert.match(html, /member-drawer/);
   assert.doesNotMatch(html, /Next Auto-Prepared Ladder Slip/);
   assert.doesNotMatch(html, /auto-slip-card/);
-  assert.match(html, /Follow \/ Copy Bet/);
-  assert.match(html, /Rocket Ladder NFT Card Prizes/);
+  assert.doesNotMatch(html, /Follow \/ Copy Bet|id="btn-follow-member"|id="follow-member"|Open Live NBA Leaderboard/);
+  // Owner, 25 Dec 2026: no preferences box. Everyone in the Ladder Challenge shares, and people are told before they start.
+  assert.doesNotMatch(html, /Manage ladder preferences|Turn off sharing|stop-sharing-ladder/);
+  assert.doesNotMatch(html, /Everyone in the Ladder Challenge can see each other's ladder picks/); // moved to the Info page
+  assert.match(html, /View Full Leaderboard/);
+  assert.match(html, /id="level-cards"/);
   assert.match(html, /\/gemini\/challenge-ladder\.js/);
 });
 
-test("challenge center compact leaderboards preview Top 15 while Bot stays Top 5", () => {
+test("challenge center compact previews show the first 10 entries while Bot stays Top 5", () => {
   const preview = readFileSync(join(ROOT, "site/gemini/ck-leaderboard-preview.js"), "utf8");
   const bot = readFileSync(join(ROOT, "site/bot.html"), "utf8");
   const landingJs = readFileSync(join(ROOT, "site/landing.js"), "utf8");
-  assert.match(preview, /rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 15/);
+  assert.match(preview, /rocket: "challenge-rocket-lb", pro: "challenge-pro-lb", limit: 10, rocketLimit: 10/);
+  assert.match(preview, /class="lb-act is-bell"[\s\S]*fill="currentColor"/);
+  const arenaCss = readFileSync(join(ROOT, "site/gemini/street-arena.css"), "utf8");
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \.lb-act\{[^}]*var\(--ck-mu-plain\)/);
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \.lb-act\.is-bell svg\{[^}]*fill:#ffe48a/);
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \.lb-act\.is-bell\{[^}]*border-color:#ffd36b/);
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \[data-lb-tab="rocket"\]\{[^}]*color:#5dffb0/);
+  assert.match(arenaCss, /\[data-compact-leaderboard\] \[data-lb-tab="pro"\]\{[^}]*color:#7cc4ff/);
+  assert.match(arenaCss, /lb-preview-tab\{[^}]*var\(--ck-mu-plain\)/);
   assert.match(preview, /rocket: "bot-rocket-lb", pro: "bot-pro-lb", limit: 5/);
   assert.match(preview, /limit: job\.limit/);
   assert.match(bot, /Top 5 preview/);
   assert.doesNotMatch(bot, /Top 15 preview/);
-  assert.match(landingJs, /limit: 15/);
+  assert.match(landingJs, /limit: 5/);
 });
 
-test("official Rocket Ladder is Level 5 with last 3 Ai_Tiffany props and pending picks", async () => {
+test("official Ladder Challenge is Level 7 with last 3 Ai_Tiffany props and pending picks", async () => {
   const s = await startServer();
   try {
-    const res = await fetch(s.origin + "/api/ladder/official");
+    const res = await fetch(s.origin + "/api/ladder/official", { headers: { cookie: await ckTestCookie(s.origin) } });
     assert.equal(res.status, 200);
     const official = await res.json();
-    assert.equal(official.level, 5);
-    assert.equal(official.tier, "Sixth Man");
-    assert.equal(official.done, 4);
-    assert.equal(official.progressPct, 50);
+    assert.equal(official.level, 7);
+    assert.equal(official.tier, "Franchise");
+    assert.equal(official.done, 6);
+    assert.equal(official.progressPct, 70);
     assert.equal(official.source, "Ai_Tiffany");
     assert.equal(official.days[2].result, "WON");
     assert.equal(official.days[2].statResult, "HIT");
@@ -124,38 +165,36 @@ test("official Rocket Ladder is Level 5 with last 3 Ai_Tiffany props and pending
     assert.equal(official.days[3].result, "WON");
     assert.equal(official.days[3].statResult, "HIT");
     assert.equal(official.days[3].trackingOnly, false);
+    assert.equal(official.days[4].statResult, "HIT");
+    assert.equal(official.days[4].odds, 1.56);
+    assert.equal(official.compound.multiplier, 7.8);
+    assert.deepEqual(official.compound.pricedDays, [1, 2, 5, 6]);
+    assert.deepEqual(official.compound.missingDays, [3, 4]);
+    assert.equal(official.compound.stakeNow, 390.06);
     assert.equal(official.lastThreeProps[0].outcome, "PENDING");
-    assert.equal(official.lastThreeProps[0].day, 5);
-    assert.equal(official.lastThreeProps[0].legs.length, 1);
-    assert.equal(official.lastThreeProps[0].legs[0].player, "Dyson Daniels");
-    assert.equal(official.lastThreeProps[0].legs[0].line, "8+");
-    assert.equal(official.lastThreeProps[0].legs[0].market, "Rebounds");
-    assert.equal(official.lastThreeProps[0].legs[0].odds, 1.56);
-    assert.equal(official.lastThreeProps[0].odds, 1.56);
-    assert.ok(official.lastThreeProps[0].odds >= official.minCombinedOdds);
-    assert.equal(official.minCombinedOdds, 1.5);
+    assert.equal(official.lastThreeProps[0].day, 7);
+    assert.equal(official.lastThreeProps[0].legs.length, 0);
+    assert.equal(official.minCombinedOdds, 1.35);
     assert.equal(official.lastThreeProps.length, 4);
-    assert.deepEqual(official.lastThreeProps.map((card) => card.day), [5, 4, 3, 2]);
+    assert.deepEqual(official.lastThreeProps.map((card) => card.day), [7, 6, 5, 4]);
     assert.ok(official.lastThreeProps.slice(1).every((card) => card.outcome === "HIT" && card.result === "HIT"));
     assert.doesNotMatch(JSON.stringify(official.lastThreeProps), /"WON"/);
-    assert.equal(official.lastThreeProps[3].legs[0].player, "Nikola Jokić");
-    assert.equal(official.lastThreeProps[3].legs[1].player, "Domantas Sabonis");
-    assert.equal(official.lastThreeProps[2].legs[0].player, "Victor Wembanyama");
-    assert.equal(official.lastThreeProps[2].legs[1].player, "Stephon Castle");
-    assert.equal(official.lastThreeProps[1].legs[0].player, "Walker Kessler");
-    assert.equal(official.lastThreeProps[1].legs[1].player, "Victor Wembanyama");
-    assert.equal(official.betHistory.length, 5);
+    assert.equal(official.lastThreeProps[1].legs[0].player, "Shai Gilgeous-Alexander");
+    assert.equal(official.lastThreeProps[2].legs[0].player, "Dyson Daniels");
+    assert.equal(official.lastThreeProps[2].legs.length, 1);
+    assert.equal(official.lastThreeProps[3].legs[0].player, "Walker Kessler");
+    assert.equal(official.lastThreeProps[3].legs[1].player, "Victor Wembanyama");
+    assert.equal(official.betHistory.length, 7);
     assert.equal(official.pendingPicks.length, 1);
     assert.equal(official.pendingPicks[0].outcome, "PENDING");
-    assert.equal(official.pendingPicks[0].legs.length, 1);
-    assert.equal(official.pendingPicks[0].legs[0].player, "Dyson Daniels");
+    assert.equal(official.pendingPicks[0].day, 7);
     assert.ok(official.resultedBets.every((card) => card.outcome === "HIT"));
-    assert.equal(official.rolloverBalance, 131.6);
+    assert.equal(official.rolloverBalance, 390.07);
     assert.equal(official.neverPlacesBets, true);
 
-    const page = await (await fetch(s.origin + "/challenge-center")).text();
+    const page = await (await fetch(s.origin + "/challenge-center", { headers: { cookie: await ckTestCookie(s.origin) } })).text();
     assert.doesNotMatch(page, /sound-toggle/);
-    assert.match(page, /LEVEL 5 • SIXTH MAN/);
+    assert.match(page, /id="hud-level-status"[^>]*>LEVEL —</);
   } finally {
     await s.stop();
   }
@@ -206,9 +245,11 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
       }),
     });
 
-    const boards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
+    const guestBoards = await (await fetch(s.origin + "/api/public/leaderboards")).json();
+    assert.equal(guestBoards.tiffany, null, "guests do not see a live level");
+    const boards = await (await fetch(s.origin + "/api/public/leaderboards", { headers: { cookie: one } })).json();
     assert.equal(boards.tiffany.id, "tiffany_ai");
-    assert.equal(boards.tiffany.level, 5);
+    assert.equal(boards.tiffany.level, 7);
     assert.equal(boards.ladder.length, 0);
     assert.ok(boards.progress.some((row) => row.displayName === "One Pct"));
     assert.ok(boards.progress.some((row) => row.displayName === "Two Pct"));
@@ -255,23 +296,18 @@ test("personal 1% vs 2% port stakes, follow copy-bet, leaderboard, and auto-slip
       body: JSON.stringify({ target: "tiffany_ai", stakePct: 1, autoPrepare: true }),
     });
     const slip = await (await fetch(late.origin + "/api/ladder/auto-slip", { headers: { cookie } })).json();
-    assert.equal(slip.withinWindow, true);
-    assert.equal(slip.source, "tiffany_ai");
-    assert.equal(slip.stake, 5);
-    assert.equal(slip.prepared, true);
-    assert.equal(slip.legs.length, 1);
-    assert.equal(slip.legs[0].player, "Dyson Daniels");
-    assert.equal(slip.legs[0].odds, 1.56);
-    assert.match(slip.message, /never places real bets automatically/);
+    // Level 7 is not in the official record yet, so there is nothing to prepare. The slip is review-only and only "prepared" inside the pre-tip window.
+    assert.equal(slip.neverPlacesBets, true);
+    assert.equal((slip.legs || []).length, 0);
   } finally {
     await late.stop();
   }
 });
 
-test("personal ladder coin pull accepts 50, 100, and 150 starting coins and rejects amounts above 150", async () => {
+test("personal ladder coin pull accepts 50, 100 and 200 starting coins and rejects anything else", async () => {
   const s = await startServer();
   try {
-    for (const startCoins of [50, 100, 150]) {
+    for (const startCoins of [50, 100, 200]) {
       const cookie = await signup(s.origin, `coins${startCoins}@example.com`, `Coins ${startCoins}`);
       const started = await fetch(s.origin + "/api/ladder/personal", {
         method: "POST",
@@ -286,14 +322,14 @@ test("personal ladder coin pull accepts 50, 100, and 150 starting coins and reje
       assert.equal(state.balance, startCoins);
     }
 
-    const cookie = await signup(s.origin, "coins200@example.com", "Coins 200");
+    const cookie = await signup(s.origin, "coins300@example.com", "Coins 300");
     const rejected = await fetch(s.origin + "/api/ladder/personal", {
       method: "POST",
       headers: { cookie, origin: s.origin, "content-type": "application/json" },
-      body: JSON.stringify({ action: "start", startCoins: 200 }),
+      body: JSON.stringify({ action: "start", startCoins: 150 }),
     });
     assert.equal(rejected.status, 400);
-    assert.match((await rejected.json()).error, /150 is the maximum/);
+    assert.match((await rejected.json()).error, /200 is the maximum/);
   } finally {
     await s.stop();
   }

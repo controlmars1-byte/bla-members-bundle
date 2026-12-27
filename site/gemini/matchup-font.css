@@ -1,0 +1,106 @@
+/* Concept 1 MATCHUP graffiti font (owner-approved 24 Dec 2026). Real, selectable text: letters traced from the approved artwork.
+   "CK Matchup" carries its own gold-to-teal face, dark edge and purple 3D side. "CK Matchup Plain" is the same shapes in one colour for small text.
+   Only the places listed here use it. Prices, odds, scores, averages and all other text keep their normal font. */
+@font-face { font-family: "CK Matchup"; src: url("/fonts/CKMatchup.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "CK Matchup Plain"; src: url("/fonts/CKMatchupPlain.woff2") format("woff2"); font-display: swap; }
+:root {
+  --ck-mu: "CK Matchup", "CK Street", Inter, sans-serif; --ck-mu-plain: "CK Matchup Plain", "CK Street", Inter, sans-serif;
+  /* the emerald rim, drawn behind the whole word so it never cuts through a letter */
+  --ck-mu-rim: .028em 0 #35cd95, -.028em 0 #35cd95, 0 .028em #35cd95, 0 -.028em #35cd95, .02em .02em #35cd95, -.02em .02em #35cd95, .02em -.02em #35cd95, -.02em -.02em #35cd95;
+  --ck-mu-edge: 0 1px 0 #1b0c24, 1px 1px 0 #1b0c24, 1px 2px 0 #62245a;
+}
+
+/* Props: player names on the cards and in Player Details (team, opponent and badges beside them stay normal) */
+html body :is(.cks-root, .cks-filters-portal) :is(.cks-mcard, .cks-bcard, .cks-drawer) .cks-player-name > span:first-child:not(.cks-q-badge):not(.cks-coin-tag):not(.cks-top-pin-tag) { font-family: var(--ck-mu) !important; font-weight: 400 !important; font-style: normal !important; letter-spacing: .01em !important; text-transform: none !important; text-shadow: var(--ck-mu-rim) !important; }
+/* Props: Over/Under, threshold and market. The price is the <b> (or the second <strong> in Player Details) and stays normal. */
+html body .cks-root :is(.cks-mcard, .cks-table) .cks-prop-line, .cks-root .cks-bcard-stat-label, .cks-root .cks-bcard-target-val,
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-quote > strong:first-child,
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-quote > strong:first-child :is(.cks-side-o, .cks-side-u) { font-family: var(--ck-mu-plain) !important; font-weight: 400 !important; font-style: normal !important; letter-spacing: .02em; text-shadow: var(--ck-mu-edge) !important; }
+html body .cks-root :is(.cks-mcard, .cks-table) .cks-prop-line b { font-family: Inter, system-ui, sans-serif !important; font-weight: 700 !important; letter-spacing: normal; text-shadow: none !important; }
+
+/* Desktop rows are small: same letters in one gold colour. The single O / U keeps its normal font so it can't be read as a zero. */
+html body .cks-root .cks-table .cks-player-name .cks-pro-name-link { font-family: var(--ck-mu-plain) !important; font-size: 1.1em; color: #ffd36b !important; text-shadow: var(--ck-mu-edge) !important; letter-spacing: .03em !important; }
+html body .cks-root .cks-table .cks-prop-line :is(.cks-side-o, .cks-side-u) { font-family: Inter, system-ui, sans-serif !important; font-weight: 800; text-shadow: none; }
+/* Props: the signed minutes change and the existing role label. The sign and the words carry the meaning; colour only repeats it. */
+.cks-root .cks-min-delta { font: 400 1.4em/1 var(--ck-mu-plain); letter-spacing: .03em; white-space: nowrap; vertical-align: -.08em; padding: 0 .15em; }
+.cks-root .cks-min-delta.is-up { color: #6dffab; text-shadow: 1px 1px 0 #06462a, 1px 2px 0 #06462a, 0 0 7px rgba(0, 255, 136, .95); }
+.cks-root .cks-min-delta.is-down { color: #ff8d93; text-shadow: 1px 1px 0 #5c0710, 1px 2px 0 #5c0710, 0 0 7px rgba(255, 50, 60, 1); }
+.cks-root :is(.cks-mcard, .cks-table, .cks-drawer) .cks-warn-tag:is(.cks-warn-rising, .cks-warn-inc, .cks-warn-falling) { --t: #0b5c38; --e: #04301c; --g: rgba(0, 255, 136, .5); display: inline-block; margin: 3px 2px 5px; padding: 4px 9px 3px; border: 1px solid #2fe695 !important; border-radius: 5px 9px 5px 9px; background: linear-gradient(180deg, color-mix(in srgb, var(--t) 78%, #fff 22%), var(--t) 45%, var(--e)) !important; box-shadow: 0 3px 0 var(--e), 0 0 10px var(--g) !important; color: #eafff3 !important; font: 400 12px/1.1 var(--ck-mu-plain); letter-spacing: .05em; text-shadow: 1px 1px 0 var(--e), 1px 2px 0 var(--e); white-space: nowrap; transform: skewX(-6deg); }
+.cks-root :is(.cks-mcard, .cks-table, .cks-drawer) .cks-warn-tag.cks-warn-falling { --t: #8c1420; --e: #44060d; --g: rgba(255, 60, 70, .55); border-color: #ff6d76 !important; color: #fff0f0 !important; }
+
+/* Approved painted badges. The words stay in the page for screen readers and copying; other labels keep the text badge above. */
+html.ck-art-role-falling .cks-root :is(.cks-mcard, .cks-table, .cks-drawer) .cks-warn-tag.cks-warn-falling, html.ck-art-minutes-increasing .cks-root :is(.cks-mcard, .cks-table, .cks-drawer) .cks-warn-tag.cks-warn-inc { box-sizing: border-box; height: 30px; margin: 0 0 2px; padding: 0; border: 0 !important; border-radius: 0; box-shadow: none !important; transform: none; font-size: 0 !important; line-height: 0; color: transparent !important; text-shadow: none; vertical-align: middle; background: url("/art/graffiti/role-falling.webp") center / contain no-repeat !important; width: 124px; }
+html.ck-art-minutes-increasing .cks-root :is(.cks-mcard, .cks-table, .cks-drawer) .cks-warn-tag.cks-warn-inc { background-image: url("/art/graffiti/minutes-increasing.webp") !important; width: 190px; }
+
+/* Prop Breakdown: the SCORE heading beside the painted Matchup and Shot Zones, and the words on the slip buttons. Numbers and odds stay normal. */
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-score-tile > span { display: inline-block; font: 400 19px/1.1 var(--ck-mu) !important; text-transform: uppercase; letter-spacing: .01em !important; text-align: center; white-space: nowrap; text-shadow: var(--ck-mu-rim) !important; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-gfx-word { font: 400 1.25em/1.15 var(--ck-mu-plain); letter-spacing: .03em; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-slip-row .cks-btn { display: inline-block; line-height: 1.35; white-space: normal; max-width: 100%; }
+
+/* Player Details, Beginner on desktop: the three moved stats. Labels only; the values stay in the normal font. */
+html body .cks-filters-portal .cks-drawer.cks-breakdown-royal .cks-bcard-stats { margin: 8px 0; }
+html body .cks-filters-portal .cks-drawer.cks-breakdown-royal .cks-bcard-stat-lbl { font: 400 .95rem/1.15 var(--ck-mu-plain); letter-spacing: .03em; color: #ffd36b !important; text-shadow: var(--ck-mu-edge); }
+
+/* Desktop Beginner cards: rank and score, team. The colour comes from the score; prices and stats stay in the normal font. */
+html body .cks-root .cks-b3 .cks-b3-score { font-family: var(--ck-mu-plain); font-weight: 400; letter-spacing: .02em; text-shadow: var(--ck-mu-edge); }
+html body .cks-root .cks-b3 .cks-b3-team { font-family: var(--ck-mu-plain); font-weight: 400; letter-spacing: .03em; color: #d9efe4; }
+
+/* Under the Last Ten chart: the line picked on the chart, then one 3D Add button. */
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-chart-slip-row { display: grid; justify-items: center; gap: 8px; margin: 12px 0 8px; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-slip-pick { margin: 0; padding: 6px 16px 5px; border: 2px solid #4dffa6; border-radius: 9px; background: rgba(0, 0, 0, .3); box-shadow: 0 0 12px rgba(77, 255, 166, .45); color: #fff !important; font: 400 1.25rem/1.1 var(--ck-mu-plain); letter-spacing: .03em; text-shadow: var(--ck-mu-edge); text-align: center; }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-chart-slip-row > .cks-btn.cks-slip-3d { width: min(100%, 210px) !important; min-height: 46px; border: 2px solid #9dffd0 !important; border-radius: 9px 15px 9px 15px; background: linear-gradient(180deg, #6ff0b0, #1fae6a 45%, #0c5f39) !important; box-shadow: 0 6px 0 #063a22, 0 9px 14px rgba(0, 0, 0, .5), inset 0 2px 0 rgba(255, 255, 255, .45) !important; color: #fff !important; font: 400 1.5rem/1 var(--ck-mu-plain) !important; letter-spacing: .06em; text-shadow: 1px 1px 0 #04190f, 2px 3px 0 #063a22; text-align: center; transform: skewX(-5deg); }
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-chart-slip-row > .cks-btn.cks-slip-3d:active { transform: skewX(-5deg) translateY(5px); box-shadow: 0 1px 0 #063a22 !important; }
+
+/* Rank, score and team name on the prop cards: phone, Beginner and Pro. Sizes and row heights do not change. */
+html body .cks-root .cks-mcard :is(.cks-card-teamhead > strong, .cks-rank-pill, .cks-mobile-heat-row > b), html body .cks-root .cks-table tr.cks-row :is(.cks-score-val, td:first-child > .cks-neu, .cks-player-name > small) { font-family: var(--ck-mu-plain) !important; font-weight: 400 !important; font-style: normal !important; letter-spacing: .03em; text-shadow: var(--ck-mu-edge); }
+
+/* Challenge Center: prop cards */
+.lp-row b { font-family: var(--ck-mu-plain); font-weight: 400; letter-spacing: .02em; color: #ffd36b; text-shadow: var(--ck-mu-edge); }
+.lp-card:not(.is-reference) .lp-row > span { font-family: var(--ck-mu-plain); font-weight: 400; letter-spacing: .03em; }
+/* Challenge Center: the picks painted on their courts. Position, slope and size come from street-arena.js. */
+.sa-prop { position: absolute; z-index: 2; font: 400 1cqw/1 var(--ck-mu); white-space: nowrap; pointer-events: none; text-shadow: 0 0 .1em #02130b, 0 0 .1em #02130b, 0 0 .22em #02130b, 0 0 .35em rgba(2, 19, 11, .9); color: #ffd36b; }
+
+/* Ladder and leaderboard: member names, ladder completion, Coins and the board headings */
+:is(#full-rocket-lb, #full-pro-lb, #dash-rocket-lb, #dash-pro-lb, #challenge-rocket-lb, #challenge-pro-lb) td:nth-child(2) .font-bold { font-family: var(--ck-mu-plain); font-weight: 400; font-size: 1.15em; line-height: 1.2; color: #ffd36b !important; text-shadow: var(--ck-mu-edge); letter-spacing: .03em; }
+:is(#full-rocket-lb, #challenge-rocket-lb) td:nth-child(3), :is(#full-rocket-lb, #full-pro-lb, #dash-rocket-lb, #dash-pro-lb, #challenge-rocket-lb, #challenge-pro-lb) td:last-child { font-family: var(--ck-mu-plain); font-weight: 400; letter-spacing: .02em; text-shadow: var(--ck-mu-edge); }
+.ck-mu-title { font-family: var(--ck-mu) !important; font-weight: 400 !important; font-size: 24px !important; line-height: 1.15 !important; letter-spacing: .01em !important; text-shadow: var(--ck-mu-rim); }
+
+/* Prop breakdown: the picked-game line under Last Ten uses the graffiti font. */
+html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-last10 > .cks-sub:not(.cks-breakdown-alt-note), html body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal .cks-breakdown-last10 > .cks-sub:not(.cks-breakdown-alt-note) b { font-family: var(--ck-mu-plain) !important; font-weight: 400 !important; font-style: normal !important; font-size: 16px; letter-spacing: .03em; color: #fff; text-align: center; text-shadow: 0 2px 0 #000; }
+
+/* Shot Zones: see-through street-court box (25 Dec 2026). Orange key and arcs, spray paint, painted border. */
+html:not(#ck-a):not(#ck-b) body :is(.cks-root, .cks-filters-portal) .cks-card-box.cks-graffiti-shotzones { border: 3px solid transparent !important; border-radius: 20px 12px 22px 14px !important; background:
+  radial-gradient(circle at 50% 100%, transparent 0 88px, rgba(255,255,255,.16) 89px 91px, transparent 92px 150px, rgba(255,150,40,.2) 151px 153px, transparent 154px) padding-box,
+  radial-gradient(34% 22% at 0% 0%, rgba(255,62,170,.26), transparent 70%) padding-box, radial-gradient(36% 24% at 100% 18%, rgba(40,150,255,.24), transparent 70%) padding-box,
+  radial-gradient(40% 24% at 4% 78%, rgba(20,224,160,.22), transparent 70%) padding-box, radial-gradient(34% 22% at 100% 96%, rgba(255,150,40,.28), transparent 70%) padding-box,
+  repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 1px, transparent 1px 16px) padding-box, repeating-linear-gradient(-45deg, rgba(255,255,255,.045) 0 1px, transparent 1px 16px) padding-box,
+  linear-gradient(rgba(4,8,8,.22), rgba(4,8,8,.22)) padding-box,
+  linear-gradient(135deg, #ff8a1f, #ff3eaa 30%, #2896ff 55%, #14e0a0 75%, #ffb52e) border-box !important;
+  box-shadow: 0 0 16px rgba(255,138,31,.35), 0 4px 0 rgba(0,0,0,.45) !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones :is(.cks-zone-readout.cks-graffiti-readout, .cks-graffiti-topnote, .cks-graffiti-zones-table-wrap) { background: rgba(6,10,12,.28) !important; border: 2px dashed rgba(255,181,46,.6) !important; box-shadow: none !important; }
+html:not(#ck-a):not(#ck-b) body :is(.cks-root, .cks-filters-portal) .cks-graffiti-shotzones .cks-graffiti-zones-table :is(th, td) { background: transparent !important; }
+
+/* Last Ten hit count: bigger, painted letters. */
+html:not(#ck-a):not(#ck-b) body :is(.cks-root, .cks-filters-portal) .cks-drawer.cks-breakdown-royal [data-testid="ck-l10-active-hitrate"] { font: 400 24px/1.15 var(--ck-mu-plain) !important; font-style: normal !important; letter-spacing: .03em; color: #6dffab !important; text-shadow: 0 2px 0 #06462a, 0 3px 0 #000, 0 0 10px rgba(0,255,136,.6) !important; }
+
+/* Prop card Zones button: painted badge to sit beside + Add. */
+html:not(#ck-a):not(#ck-b) body .cks-root .cks-btn.cks-zones-action { font: 400 24px/1 var(--ck-mu-plain) !important; font-style: normal !important; text-transform: uppercase; letter-spacing: .05em; color: #ffd36b !important; text-shadow: 0 2px 0 #3a1d5c, 0 3px 0 #000, 0 0 8px rgba(255,62,170,.55) !important; border: 3px solid #35cd95 !important; border-radius: 7px 16px 8px 14px !important; background:
+  radial-gradient(45% 80% at 0% 0%, rgba(255,62,170,.55), transparent 70%), radial-gradient(45% 80% at 100% 100%, rgba(40,150,255,.55), transparent 70%),
+  repeating-linear-gradient(0deg, rgba(0,0,0,.3) 0 2px, transparent 2px 13px), linear-gradient(180deg, #33383b, #14171a) !important; box-shadow: 0 0 0 2px #000, 0 5px 0 #000, 0 0 12px rgba(53,205,149,.45) !important; transform: rotate(-1.5deg); }
+
+/* Challenge Center ladder picker: centred graffiti boxes. */
+html body .ladder-picker { text-align: center; }
+html body .ladder-picker h2, html body .ladder-picker legend { font: 400 20px/1.25 var(--ck-mu-plain) !important; letter-spacing: .03em; color: #ffd36b !important; text-align: center; width: 100%; }
+html body .ladder-picker .ladder-picker-options label[hidden] { display: none !important; }
+html body .ladder-picker .ladder-picker-options { justify-content: center; }
+html body .ladder-picker .ladder-picker-options:not(.ladder-picker-coins) { grid-template-columns: minmax(0, 260px) !important; }
+html:not(#ck-a):not(#ck-b) body .ladder-picker .ladder-picker-options label > span { font: 400 19px/1.2 var(--ck-mu-plain) !important; letter-spacing: .04em; text-align: center; justify-content: center; color: #fff !important; text-shadow: 0 2px 0 #000; border: 3px solid #35cd95 !important; border-radius: 8px 16px 9px 14px !important; box-shadow: 0 0 0 2px #000, 0 5px 0 #000 !important; background:
+  radial-gradient(45% 80% at 0% 0%, rgba(255,62,170,.45), transparent 70%), radial-gradient(45% 80% at 100% 100%, rgba(40,150,255,.45), transparent 70%),
+  repeating-linear-gradient(0deg, rgba(0,0,0,.3) 0 2px, transparent 2px 13px), linear-gradient(180deg, #2c3134, #101316) !important; }
+html:not(#ck-a):not(#ck-b) body .ladder-picker .ladder-picker-options input:checked + span { border-color: #ffb52e !important; color: #ffd36b !important; box-shadow: 0 0 0 2px #000, 0 5px 0 #000, 0 0 16px rgba(255,181,46,.8) !important; }
+html:not(#ck-a):not(#ck-b) body .ladder-picker #ladder-start { font: 400 21px/1.2 var(--ck-mu-plain) !important; letter-spacing: .04em; text-shadow: 0 2px 0 #5a1000 !important; border: 3px solid #ffd36b !important; border-radius: 9px 18px 10px 16px !important; box-shadow: 0 0 0 2px #000, 0 6px 0 #000, 0 0 16px rgba(255,90,30,.6) !important; background:
+  radial-gradient(30% 90% at 0% 0%, rgba(255,62,170,.6), transparent 70%), radial-gradient(30% 90% at 100% 100%, rgba(255,181,46,.6), transparent 70%), linear-gradient(180deg, #ff6a2a, #b72c0c) !important; }
+
+/* Phone cards: the alt line sits inside the line box (owner request, 25 Dec). The alt line itself is heavy green graffiti, its hit rates thin graffiti. */
+html body .cks-root .cks-mcard .cks-prop-line .cks-queen-research { display: block; margin: 4px 0 0; padding-top: 4px; border-top: 1px solid rgba(110,216,250,.3); font: 400 .9rem/1.45 var(--ck-mu-plain) !important; letter-spacing: .03em; color: #4dffa0; -webkit-text-stroke: .5px #4dffa0; text-shadow: var(--ck-mu-edge) !important; }
+html body .cks-root .cks-mcard .cks-prop-line .cks-queen-research .cks-alt-rate { display: inline-block; margin: 0 .3em; color: #eafff4; -webkit-text-stroke: 0; }
