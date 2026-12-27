@@ -1,4 +1,4 @@
-/* Slingshot basketball on the street arena (owner, 27 Dec 2026). Hold the ball, pull back, let go.
+/* STRAIGHT SHOT: slingshot basketball on the street arena (owner, 27 Dec 2026). Hold the ball, pull back, let go.
    Just for fun. Players collect TOKENS, a game-only count that starts at zero. Tokens have no value and are not the website's Play Coins:
    the game never reads or changes coins, picks, levels or results, and never talks to the server. The count is kept in this browser only.
    Every shot is decided only by the pull, the wind on the compass and the level the ball is on. The wind is picked at random
@@ -29,19 +29,47 @@
 
   // The painted square on the backboard. It lights up on every third shot, and only then is it generous.
   const SQUARE = { x: 65, half: 1.05, y: 5.2, tight: 0.4 };
-  const TOKENS = { swish: 10, roll: 10, glass: 15, bank: 25, wall: 100, chest: 100 };
+  const TOKENS = { swish: 10, roll: 10, glass: 15, bank: 25, wall: 100, chest: 100, step: 50, rebound: 50 };
   // One part of the game opens with each ladder level (owner, 27 Dec 2026).
-  const UNLOCKS = [[2, "blitz", "24-second Blitz"], [3, "trick", "Trick shot"], [4, "glass", "Bank shots"], [5, "fire", "On fire streaks"], [6, "wall", "Wall shots"], [7, "chest", "Chest jackpot"]];
+  const UNLOCKS = [
+    [1, "play", "Straight Shot", "Hold the ball, pull back, let go. Check the wind first. A basket pays 10 tokens."],
+    [2, "blitz", "24-second Blitz", "One go on each level. Every basket in 24 seconds pays 10X."],
+    [3, "trick", "Trick shot", "Bounce the ball off the glowing step and into the hoop. One try on each level, 20X. The step changes every day."],
+    [4, "glass", "Bank shots", "Hit the square on the backboard. When it lights up it is bigger and pays more."],
+    [5, "fire", "On fire", "Three clean baskets in a row light the ball: 2X, then 3X. After five the hoop starts to slide and the wind gets strong. One miss puts it out."],
+    [6, "wall", "Wall shots", "Bounce the ball off the fence wall and in for 100 tokens."],
+    [7, "chest", "Chest jackpot", "Every third basket in a row opens the chest for 10 seconds. Drop the ball in off the rim for 100 tokens."],
+    [8, "rebound", "Rebound shot", "Missed off the rim? Tap the court when the ball is at the top of its bounce to tip it in for 50 tokens. One tap only."],
+    [9, "ghost", "Beat AI Tiffany", "Follow the ghost line and make her shot of the day. One try a day, 10X."],
+    [10, "money", "Money Ball", "The crowned ball. One try, 100X."],
+  ];
   const opened = (level) => Object.fromEntries(UNLOCKS.map(([at, id]) => [id, level >= at]));
   const nextUnlock = (level) => UNLOCKS.find(([at]) => at > level) || null;
-  const BLITZ = { seconds: 24, times: 10 }, TRICK = { times: 20 };
+  const BLITZ = { seconds: 24, times: 10 }, TRICK = { times: 20 }, GHOST = { times: 10 }, STREET = { after: 5, slide: 2.6 }, TIP = { up: 22, g: 44, near: 3.4 }, MONEY = { times: 100 };
+  // The step that glows today, never the one the ball is on. The same for everyone all day.
+  const dayNumber = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+  const STEPS = { 3: [6, 5], 4: [6, 7], 5: [6, 7], 6: [7, 8], 7: [8, 6], 8: [7, 9], 9: [8, 7], 10: [8, 9] }; // only steps the ball can really come off from there
+  const glowing = (day, own) => (STEPS[own] || STEPS[3])[day % 2];
+  const dayWind = (day) => ({ deg: day * 5 % 16 * 22.5, speed: 3 + day * 7 % 10 });
   // The wall with the chain-link fence on it: a ball going left can bounce off it, between its foot and its top, and come back to the hoop.
   const WALL = { x: 52, foot: (x) => 23.8 - 0.31 * x, top: (x) => 5.2 - 0.125 * (x - 42), back: 0.85, up: 0.95, open: 1 };
   // During a jackpot the chest is a target too, but only for a ball that has come off the right side of the rim.
   const CHEST = { x: 71, half: 3, y: 39.5 };
   const offRim = (s) => { const off = Math.abs(s.off); return { vx: Math.sign(s.off) * (3 + 3.2 * off), vy: -(20 - 3 * off) }; };
   // What happens to a shot, worked out in full before it is drawn: { kind, make, at } with the time it reaches the hoop or fence.
-  function result(x, y, pull, level, wind, { lit = false, jackpot = false, glass = false, wall: walls = false } = {}) {
+  function result(x, y, pull, level, wind, { lit = false, jackpot = false, glass = false, wall: walls = false, step = null } = {}) {
+    // A trick shot comes down on the glowing step first and has to bounce from there into the hoop. No help from the level here.
+    if (step) {
+      const s = shot(x, y, pull, 1, wind), drop = s.up * s.up - 2 * s.g * (y - step.y), t = s.up > 0 && drop > 0 ? (s.up + Math.sqrt(drop)) / s.g : 0;
+      const [px] = at(x, y, s, t);
+      if (t && Math.abs(px - step.x) <= step.half) {
+        const bx = (s.vx + s.ax * t) * 0.82, up = (s.g * t - s.up) * 0.8, path = (now) => { const u = now - t; return [px + bx * u + s.ax * u * u / 2, step.y - up * u + s.g * u * u / 2]; };
+        const under = up * up - 2 * s.g * (step.y - RIM.y + 1.2), u = under > 0 ? (up + Math.sqrt(up * up - 2 * s.g * (step.y - RIM.y))) / s.g : 0, wall = { t, path };
+        const wide = u ? path(t + u)[0] - RIM.x : 99;
+        if (Math.abs(wide) <= 2.4 + 1.6 * help(level)) return { s, kind: "step", make: true, t: t + u, wall: { t, path: (now) => { const [a, b] = path(now); return [a - wide * (now - t) / u, b]; } } };
+        return { s, kind: "brick", make: false, t: t + Math.max(0.3, u), wall };
+      }
+    }
     const s = shot(x, y, pull, level, wind);
     if (s.land) {
       const off = Math.abs(s.off);
@@ -74,14 +102,14 @@
   function count(run, kind, { fire = true, fixed = 0 } = {}) {
     const worth = TOKENS[kind];
     if (!worth) return { ...run, makes: 0, clean: 0, times: 1, won: 0, lit: false };
-    const makes = run.makes + 1, clean = kind === "swish" || kind === "bank" || kind === "wall" ? run.clean + 1 : 0;
+    const makes = run.makes + 1, clean = kind === "swish" || kind === "bank" || kind === "wall" || kind === "step" ? run.clean + 1 : 0;
     const times = !fire ? 1 : run.times > 1 ? (makes >= 6 ? 3 : 2) : clean >= 3 || makes >= 4 ? 2 : 1;
     const won = worth * (fixed || times);
     return { tokens: run.tokens + won, best: Math.max(run.best, makes), makes, clean, times, won, lit: times > run.times };
   }
-  const WORDS = { swish: "Swish", bank: "Bank!", glass: "Off glass", roll: "Shooter's roll", brick: "Brick", air: "Airball", fence: "Fence clang", wall: "Off the wall!", chest: "Jackpot!" };
-  const BUZZ = { swish: 18, bank: [14, 30, 14], glass: 16, roll: [8, 40, 8, 40, 16], brick: [30], air: 0, fence: [12, 20, 12, 20, 12], wall: [14, 30, 14, 30, 14], chest: [20, 30, 20, 30, 40] };
-  const api = { UNLOCKS, BLITZ, TRICK, opened, nextUnlock, newWind, push, help, RIM, SQUARE, TOKENS, WALL, CHEST, WORDS, MAX, POWER, G, clampPull, shot, at, result, newRun, count };
+  const WORDS = { swish: "Swish", bank: "Bank!", glass: "Off glass", roll: "Shooter's roll", brick: "Brick", air: "Airball", fence: "Fence clang", wall: "Off the wall!", chest: "Jackpot!", step: "Trick shot!", rebound: "Tipped in!" };
+  const BUZZ = { swish: 18, bank: [14, 30, 14], glass: 16, roll: [8, 40, 8, 40, 16], brick: [30], air: 0, fence: [12, 20, 12, 20, 12], wall: [14, 30, 14, 30, 14], chest: [20, 30, 20, 30, 40], step: [14, 30, 14, 30, 30], rebound: [14, 30, 14] };
+  const api = { UNLOCKS, BLITZ, TRICK, GHOST, STREET, TIP, MONEY, dayNumber, glowing, dayWind, opened, nextUnlock, newWind, push, help, RIM, SQUARE, TOKENS, WALL, CHEST, WORDS, MAX, POWER, G, clampPull, shot, at, result, newRun, count };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
   function attach(stage, ball) {
@@ -90,6 +118,10 @@
     const back = layer("sa-hoop sa-hoop-back"), front = layer("sa-hoop sa-hoop-front"), square = layer("sa-lit"), call = layer("sa-call", "b"), sling = document.createElementNS(NS, "svg");
     sling.setAttribute("class", "sa-sling"); sling.setAttribute("viewBox", `0 0 100 ${TALL}`); sling.setAttribute("aria-hidden", "true");
     const first = stage.querySelector(".sa-tag"); stage.insertBefore(back, first); stage.insertBefore(square, first); stage.append(front, sling); shell.append(call); // the words stay in the middle of the window when the court slides
+    // AI Tiffany's shot of the day is drawn as a ghost line, and the net throws sparks when the ball drops in.
+    const haunt = document.createElementNS(NS, "svg"); haunt.setAttribute("class", "sa-ghost"); haunt.setAttribute("viewBox", `0 0 100 ${TALL}`); haunt.setAttribute("aria-hidden", "true"); stage.append(haunt);
+    const sparks = layer("sa-sparks"); sparks.innerHTML = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return `<i style="--x:${(Math.cos(a) * (3 + i % 3)).toFixed(2)}cqw;--y:${(Math.sin(a) * (3 + i % 3) + 1.5).toFixed(2)}cqw"></i>`; }).join(""); stage.append(sparks);
+    const clock24 = layer("sa-clock", "b"); stage.append(clock24);
     const toss = ball.querySelector(".sa-toss"), hint = document.createElement("i");
     hint.className = "sa-hint"; hint.textContent = "Hold, pull back, let go"; ball.append(hint);
     toss.prepend(layer("sa-flame", "i"));
@@ -101,9 +133,27 @@
     const bar = layer("sa-score"); bar.removeAttribute("aria-hidden"); shell.before(bar);
     const KEY = "ck.hoop.v1", whole = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0);
     let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { /* private window: starts from zero */ }
-    let run = newRun(whole(kept.tokens), whole(kept.best)), wind = null, turn = 0, shots = 0, jackpot = 0, clock = 0, blitz = null, trick = null;
+    let run = newRun(whole(kept.tokens), whole(kept.best)), wind = null, turn = 0, shots = 0, jackpot = 0, clock = 0, blitz = null, one = null, slide = 0, mute = kept.mute === true;
+    const seen = kept.seen && typeof kept.seen === "object" ? kept.seen : {};
     const used = kept.used && typeof kept.used === "object" ? kept.used : {};
     const rank = () => Number(ball.dataset.own) || 1, can = () => opened(rank()), rung = () => `${ball.dataset.ladder || "none"}:${rank()}`;
+    const today = () => "day:" + dayNumber(), street = () => can().fire && !blitz && !one && run.makes >= STREET.after;
+    // Sounds are made here, not downloaded: a net, a rim, a chain-link fence and a jackpot.
+    let ears = null;
+    function hear(kind) {
+      if (mute) return;
+      try {
+        ears = ears || new (root.AudioContext || root.webkitAudioContext)(); if (ears.state === "suspended") ears.resume();
+        const now = ears.currentTime, fade = (from, loud, long) => { const g = ears.createGain(); g.gain.setValueAtTime(loud, from); g.gain.exponentialRampToValueAtTime(0.0001, from + long); g.connect(ears.destination); return g; };
+        const tone = (hz, long, loud, type = "sine", wait = 0) => { const o = ears.createOscillator(); o.type = type; o.frequency.value = hz; o.connect(fade(now + wait, loud, long)); o.start(now + wait); o.stop(now + wait + long); };
+        const hiss = (hz, long, loud) => { const b = ears.createBuffer(1, Math.ceil(ears.sampleRate * long), ears.sampleRate), d = b.getChannelData(0); let n = 7; for (let i = 0; i < d.length; i++) { n = n * 16807 % 2147483647; d[i] = n / 1073741824 - 1; } const s = ears.createBufferSource(), f = ears.createBiquadFilter(); s.buffer = b; f.type = "bandpass"; f.frequency.value = hz; f.Q.value = 0.8; s.connect(f); f.connect(fade(now, loud, long)); s.start(now); };
+        if (kind === "bounce") tone(95, 0.16, 0.3);
+        else if (kind === "brick") { tone(210, 0.22, 0.2, "triangle"); tone(530, 0.12, 0.06, "square"); }
+        else if (kind === "fence") { [820, 1230, 1710, 2380].forEach((hz, i) => tone(hz, 0.5 - i * 0.07, 0.05, "square", i * 0.018)); hiss(3200, 0.3, 0.12); }
+        else if (kind === "prize") [523, 659, 784, 1047].forEach((hz, i) => tone(hz, 0.3, 0.12, "triangle", i * 0.08));
+        else if (kind === "make") hiss(1900, 0.32, 0.35);
+      } catch { /* no sound on this device */ }
+    }
     const badge = layer("sa-jackpot", "b"); stage.append(badge);
     // Three makes in a row open the chest for ten seconds.
     function open() {
@@ -111,44 +161,99 @@
       const tick = () => { const left = Math.ceil((jackpot - performance.now()) / 1000); badge.textContent = `Jackpot ${Math.max(0, left)}`; if (left <= 0 && !busy) { clearInterval(clock); stage.classList.remove("is-jackpot"); } };
       tick(); clock = setInterval(tick, 250);
     }
+    const DEALS = [["blitz", "b", "24s Blitz", BLITZ.times], ["trick", "t", "Trick shot", TRICK.times], ["ghost", "g", "Beat Tiffany", GHOST.times], ["money", "m", "Money Ball", MONEY.times]];
+    const spent = (id, mark) => !!(used[id === "ghost" ? today() : rung()] || {})[mark];
     function tally() {
-      const go = used[rung()] || {}, free = can(), ahead = nextUnlock(rank()), mine = ball.dataset.own;
-      bar.innerHTML = `<div class="sa-line">${blitz ? `<strong>Blitz ${Math.max(0, Math.ceil((blitz.end - performance.now()) / 1000))}s</strong><em>10X</em><span>Won <b>${blitz.won.toLocaleString("en-US")}</b></span></div>` : trick ? `<strong>One shot: ${trick === "wall" ? "off the wall" : "off the lit square"}</strong><em>20X</em></div>` : `<span>In a row <b>${run.makes}</b></span><em>${run.times}X</em><span>Best <b>${run.best}</b></span></div>${mine && ((free.blitz && !go.b) || (free.trick && !go.t)) ? `<div class="sa-line">${free.blitz && !go.b ? '<button type="button" data-hoop="blitz">24s Blitz \u00b7 10X</button>' : ""}${free.trick && !go.t ? '<button type="button" data-hoop="trick">Trick shot \u00b7 20X</button>' : ""}</div>` : ""}${ahead ? `<small>${mine ? "" : "Join a ladder. "}Level ${ahead[0]} unlocks ${ahead[2]}</small>` : ""}`}`;
+      const free = can(), ahead = nextUnlock(rank()), mine = ball.dataset.own, deals = mine ? DEALS.filter(([id, mark]) => free[id] && !spent(id, mark)) : [];
+      const left = blitz ? Math.max(0, Math.ceil((blitz.end - performance.now()) / 1000)) : 0;
+      const line = blitz ? `<strong>Blitz ${left}s</strong><em>${BLITZ.times}X</em><span>Won <b>${blitz.won.toLocaleString("en-US")}</b></span>`
+        : one ? `<strong>One shot: ${one.say}</strong><em>${one.times}X</em>`
+          : `<span>In a row <b>${run.makes}</b></span><em>${run.times}X</em><span>Best <b>${run.best}</b></span>`;
+      const html = `<strong class="sa-name">Straight Shot</strong><div class="sa-line">${line}</div>${street() ? "<small>Five in a row: the hoop is moving</small>" : ""}${blitz || one ? "" : `<div class="sa-line sa-deals">${deals.map(([id, , name, times]) => `<button type="button" data-hoop="${id}">${name} \u00b7 ${times}X</button>`).join("")}<button type="button" class="is-quiet" data-hoop="sound" aria-pressed="${!mute}">Sound ${mute ? "off" : "on"}</button></div>${ahead ? `<small>${mine ? "" : "Join a ladder. "}Level ${ahead[0]} unlocks ${ahead[2]}</small>` : ""}`}`;
+      if (bar.dataset.html !== html) { bar.dataset.html = html; bar.innerHTML = html; }
+      clock24.textContent = left; stage.classList.toggle("is-blitz", !!blitz);
       root.CKStreetArena?.tokens?.(run.tokens);
-      try { localStorage.setItem(KEY, JSON.stringify({ tokens: run.tokens, best: run.best, used: Object.fromEntries(Object.entries(used).slice(-30)) })); } catch { /* not kept */ }
+      const few = (o) => Object.fromEntries(Object.entries(o).slice(-30));
+      try { localStorage.setItem(KEY, JSON.stringify({ tokens: run.tokens, best: run.best, used: few(used), seen: few(seen), mute })); } catch { /* not kept */ }
       bar.dataset.times = ball.dataset.fire = run.times;
     }
     function next() {
-      wind = newWind();
+      wind = one?.wind || (one?.step ? fair() : newWind()); if (street()) { wind.speed = Math.max(15, wind.speed); sway(); }
       turn += ((wind.deg - turn) % 360 + 540) % 360 - 180; // the short way round
       dial.querySelector(".sa-needle").style.transform = `rotate(${turn}deg)`;
       dial.querySelector("b").textContent = "Wind " + wind.speed;
       dial.dataset.force = wind.speed > 14 ? "strong" : wind.speed > 8 ? "fresh" : "light";
-      square.classList.toggle("is-lit", trick === "bank" || (can().glass && !blitz && !trick && shots % 3 === 2));
+      square.classList.toggle("is-lit", can().glass && !blitz && !one && shots % 3 === 2);
     }
     // Each rung of the ladder gives one Blitz and one trick shot. Starting one uses it up.
     bar.addEventListener("click", (e) => {
       const what = e.target.closest("[data-hoop]")?.dataset.hoop;
-      if (!what || busy || held || blitz || trick) return;
-      const key = rung(); used[key] = { ...used[key], [what === "blitz" ? "b" : "t"]: 1 };
-      if (what === "trick") { trick = opened(rank()).wall && new Date().getDate() % 2 ? "wall" : "bank"; tally(); next(); return; }
+      if (what === "sound") { mute = !mute; tally(); hear("make"); return; }
+      if (!what || busy || held || blitz || one) return;
+      const deal = DEALS.find(([id]) => id === what); if (!deal || !can()[what] || spent(what, deal[1])) return;
+      const key = what === "ghost" ? today() : rung(); used[key] = { ...used[key], [deal[1]]: 1 };
+      if (what !== "blitz") {
+        one = { id: what, times: deal[3], say: { trick: "off the glowing step", ghost: "follow the ghost line", money: "sink the crowned ball" }[what] };
+        if (what === "trick") { const n = glowing(dayNumber(), rank()), [x, y] = root.CKStreetArena.spot(n); one.step = { x, y: y - 2, half: 3 }; stage.querySelector(`[data-court="${n}"]`)?.classList.add("is-glow"); }
+        if (what === "ghost") { one.wind = dayWind(dayNumber()); trace(); }
+        if (what === "money") ball.classList.add("is-money");
+        tally(); next(); return;
+      }
       blitz = { end: performance.now() + BLITZ.seconds * 1000, won: 0 }; ball.classList.add("is-blitz"); hop(); tally(); next();
       blitz.timer = setInterval(() => { if (!blitz) return; tally(); if (performance.now() >= blitz.end && !busy && !held) finish(); }, 250);
     });
+    // A trick shot gets a wind it can really be made in. Every other shot takes the wind as it comes.
+    function fair() {
+      const [x, y] = spot(), list = [];
+      for (const speed of [3, 6, 10]) for (let i = 0; i < 16; i++) {
+        const w = { deg: i * 22.5, speed }; let ways = 0;
+        for (let a = 2; a < 14; a += 0.4) for (let b = -10; b < 10; b += 0.2) if (Math.hypot(a, b) <= MAX && result(x + b, y + a, [b, a], level(), w, { step: one.step }).kind === "step") ways++;
+        list.push([ways, w]);
+      }
+      return list.sort((p, q) => q[0] - p[0])[Math.floor(Math.random() * 6)][1];
+    }
+    // One real scoring shot from where the ball is, in today's wind.
+    function trace() {
+      const [x, y] = spot(), hits = [], strong = 8 + dayNumber() % 3 * 0.8;
+      for (let a = strong; a < 13 && hits.length < 1; a += 0.4) { const row = []; for (let b = -9; b < 9; b += 0.05) if (Math.hypot(a, b) <= MAX && result(x + b, y + a, [b, a], level(), one.wind).kind === "swish") row.push(b); if (row.length) hits.push([row[row.length >> 1], a]); }
+      if (!hits.length) return;
+      const [b, a] = hits[0], s = shot(x + b, y + a, [b, a], level(), one.wind), line = document.createElementNS(NS, "path");
+      line.setAttribute("d", "M" + Array.from({ length: 40 }, (_, i) => at(x + b, y + a, s, s.land * i / 39).map((n) => n.toFixed(2)).join(" ")).join("L")); haunt.replaceChildren(line);
+    }
+    // On a long streak the hoop slides from side to side. It stops the moment the ball is let go, so the shot is decided by what the player saw.
+    let swaying = false;
+    const still = root.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const slideTo = (n) => { slide = n; for (const part of [back, front, square, sparks]) part.style.translate = n ? `${n.toFixed(2)}cqw 0` : ""; };
+    function sway() {
+      if (swaying || still) return;
+      swaying = true; const begin = performance.now();
+      const move = (now) => {
+        if (busy) { requestAnimationFrame(move); return; }
+        if (!street()) { swaying = false; slideTo(0); return; }
+        slideTo(Math.sin((now - begin) / 1100) * STREET.slide); requestAnimationFrame(move);
+      };
+      requestAnimationFrame(move);
+    }
     const hop = () => root.CKStreetArena?.hop?.(1 + Math.floor(Math.random() * rank()));
     function finish() {
       const won = blitz.won; clearInterval(blitz.timer); blitz = null; ball.classList.remove("is-blitz");
       say(`Time! +${won}`, "fire"); ball.dispatchEvent(new Event("ck:ball-rest")); root.CKStreetArena?.settle?.(); tally(); next();
     }
     // The ladder moved the ball: a new level means new parts of the game.
-    ball.addEventListener("ck:seat", () => { if (!blitz && !trick) { tally(); next(); } });
+    ball.addEventListener("ck:seat", () => {
+      const own = Number(ball.dataset.own) || 0, id = ball.dataset.ladder;
+      const fresh = own > 1 && own > (seen[id] || 0); if (own) seen[id] = own;
+      if (!blitz && !one) { tally(); next(); }
+      if (fresh) { say(`Unlocked: ${UNLOCKS[own - 1][2]}`, "roll"); }
+    });
     tally(); next();
     let held = null, busy = false, pull = [0, 0], home = [0, 0], timer = 0;
     const level = () => Number(ball.dataset.court) || 1;
     const unit = () => stage.offsetWidth / 100;
+    const spot = () => [ball.offsetLeft / unit(), ball.offsetTop / unit() - 0.46 * ball.offsetHeight / unit()];
     const show = (x, y, size) => { toss.style.transform = `translate(${((x - home[0]) * unit()).toFixed(2)}px,${((y - home[1]) * unit()).toFixed(2)}px) scale(${size.toFixed(3)})`; };
     const again = (el, name) => { el.classList.remove(name); void el.getBoundingClientRect(); el.classList.add(name); };
-    const say = (text, kind) => { call.textContent = text; call.dataset.kind = kind; again(call, "is-on"); };
+    const say = (text, kind) => { call.textContent = text; call.dataset.kind = kind; call.classList.toggle("is-long", text.length > 15); again(call, "is-on"); };
     function draw() {
       const [x, y] = [home[0] + pull[0], home[1] + pull[1]];
       show(x, y, 1);
@@ -158,36 +263,48 @@
       }));
     }
     function rest() {
-      busy = false; clearTimeout(timer); sling.replaceChildren(); toss.style.transform = ""; ball.classList.remove("is-held", "is-flying", "in-net");
+      busy = false; clearTimeout(timer); sling.replaceChildren(); toss.style.transform = ""; ball.classList.remove("is-held", "is-flying", "in-net"); if (!one) ball.classList.remove("is-money");
       ball.dispatchEvent(new Event("ck:ball-rest")); // a level won during the shot moves the ball now
     }
+    let chance = null; // a missed ball in the air that can still be tipped in
+    shell.addEventListener("pointerdown", (e) => { if (chance && !e.target.closest("button")) { e.preventDefault(); chance(); } }, true);
     const trail = [];
     function smoke(x, y, size) {
       trail.unshift([x, y, size]); trail.length = Math.min(trail.length, 14);
       sling.replaceChildren(...trail.map(([a, b, z], i) => { const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", a); c.setAttribute("cy", b); c.setAttribute("r", (3 * z * (1 - i / 15)).toFixed(2)); c.setAttribute("opacity", (0.5 * (1 - i / 14)).toFixed(2)); return c; }).reverse());
     }
     function fly() {
-      const x0 = home[0] + pull[0], y0 = home[1] + pull[1], lit = square.classList.contains("is-lit"), r = result(x0, y0, pull, level(), wind, { lit, jackpot: jackpot > performance.now(), glass: can().glass, wall: can().wall || trick === "wall" }), s = r.s, begin = performance.now(), hot = run.times > 1;
+      const push0 = slide, x0 = home[0] + pull[0] - push0, y0 = home[1] + pull[1], lit = square.classList.contains("is-lit"), r = { ...result(x0, y0, pull, level(), wind, { lit, jackpot: jackpot > performance.now(), glass: can().glass, wall: can().wall, step: one?.step }) }, s = r.s, begin = performance.now(), tip = can().rebound && !one && !blitz && r.kind === "brick" && !r.wall, hot = run.times > 1;
       busy = true; shots++; trail.length = 0; sling.replaceChildren(); ball.classList.remove("is-held"); ball.classList.add("is-flying");
       let after = null, last = 0, due = false; // the ball once it has met the rim, the glass or the fence
       function meet() {
         const [x, y] = r.wall ? r.wall.path(r.t) : at(x0, y0, s, r.t);
         after = r.kind === "chest" || (r.kind === "brick" && !r.wall) ? { x, y, ...offRim(s) } : r.kind === "fence" ? { x, y, vx: 5, vy: 3 } : { x, y, vx: r.wall ? 6 : 0, vy: 0 };
-        after.floor = r.kind === "fence" ? WALL.foot(x) + 6 : 13.6; after.hops = 0;
-        if (r.kind !== "chest") settle();
+        after.floor = r.kind === "fence" ? WALL.foot(x) + 6 : Math.max(13.6, r.wall ? y + 4 : 0); after.hops = 0;
+        if (tip) {
+          Object.assign(after, { vx: Math.sign(after.vx) * 3.4, vy: -TIP.up }); say("Tap it in!", "roll"); hear("brick"); ball.classList.add("is-loose");
+          chance = () => {
+            chance = null; ball.classList.remove("is-loose");
+            if (Math.abs(after.vy) > TIP.near) { say(after.vy < 0 ? "Too soon" : "Too late", "miss"); return; }
+            r.kind = "rebound"; r.make = true; r.t = last; after.vx = after.vy = 0; settle();
+          };
+        } else if (r.kind !== "chest") settle();
         else say("Off the rim…", "roll");
       }
       function settle() {
-        const special = trick ? (r.kind === trick ? TRICK.times : 0) : blitz ? BLITZ.times : 0;
-        if (trick && !special) run = { ...run, won: 0, lit: false }; // the one shot was not the one asked for
+        const lost = one && r.make && one.id === "trick" && r.kind !== "step"; // the trick shot has to come off the glowing step
+        const special = one ? one.times : blitz ? BLITZ.times : 0, deal = one;
+        if (lost) run = { ...run, won: 0, lit: false };
         else run = count(run, r.kind, { fire: can().fire, fixed: special });
         if (blitz) blitz.won += run.won;
-        trick = null; tally();
+        if (one) { one = null; haunt.replaceChildren(); stage.querySelector(".is-glow")?.classList.remove("is-glow"); }
+        tally();
         if (can().chest && !blitz && r.make && r.kind !== "chest" && run.makes > 0 && run.makes % 3 === 0) due = true;
         const fire = run.lit && !special ? (run.times === 3 ? "King fire! 3X" : "On fire! 2X") : "";
-        say((fire || WORDS[r.kind]) + (run.won ? ` +${run.won}` : ""), fire ? "fire" : r.make ? (r.kind === "roll" || r.kind === "chest" ? "roll" : "make") : "miss");
+        say((lost ? "Not off the step" : fire || (deal && r.make ? { ghost: "Beat Tiffany!", money: "Money Ball!" }[deal.id] : "") || WORDS[r.kind]) + (run.won ? ` +${run.won}` : ""), lost ? "miss" : fire || (deal && r.make) ? "fire" : r.make ? (r.kind === "roll" || r.kind === "chest" ? "roll" : "make") : "miss");
         if (r.kind === "chest") { jackpot = 0; again(stage, "is-payout"); }
-        else if (r.make) { ball.classList.add("in-net"); again(back, "is-swish"); again(front, "is-swish"); }
+        else if (r.make) { ball.classList.add("in-net"); again(back, "is-swish"); again(front, "is-swish"); again(sparks, "is-on"); }
+        hear(deal && run.won || r.kind === "chest" ? "prize" : r.make ? "make" : r.kind === "fence" ? "fence" : r.kind === "brick" ? "brick" : "");
         if (r.kind === "fence") again(stage, "is-clang");
         try { if (BUZZ[r.kind]) navigator.vibrate?.(BUZZ[r.kind]); } catch { /* not allowed here */ }
       }
@@ -196,8 +313,8 @@
         const t = (now - begin) / 1000;
         let x, y, size = 1 - (1 - SMALL) * Math.min(1, t / s.reach), over = false;
         if (t < r.t) {
-          if (r.wall && t >= r.wall.t) { if (!r.wall.met) { r.wall.met = true; again(stage, "is-clang"); try { navigator.vibrate?.(12); } catch { /* not allowed here */ } } [x, y] = r.wall.path(t); } else [x, y] = at(x0, y0, s, t);
-          if (hot) smoke(x, y, size); last = t;
+          if (r.wall && t >= r.wall.t) { if (!r.wall.met) { r.wall.met = true; if (!one?.step) again(stage, "is-clang"); hear(one?.step ? "bounce" : "fence"); try { navigator.vibrate?.(12); } catch { /* not allowed here */ } } [x, y] = r.wall.path(t); } else [x, y] = at(x0, y0, s, t);
+          if (hot) smoke(x + push0, y, size); last = t;
         }
         else {
           if (!after) { sling.replaceChildren(); meet(); }
@@ -220,13 +337,14 @@
             }
             size = SMALL;
           } else {
+            if (tip && after.vy > 14 && !after.done) { after.done = true; chance = null; ball.classList.remove("is-loose"); settle(); }
             // Misses bounce down the steps twice, each hop one step lower and a little nearer.
-            after.vy += G * dt; after.x += after.vx * dt; after.y += after.vy * dt;
+            after.vy += (tip && !after.done ? TIP.g : G) * dt; after.x += after.vx * dt; after.y += after.vy * dt;
             if (after.y > after.floor && after.vy > 0) { after.y = after.floor; after.vy *= -0.5; after.vx = after.vx * 0.8 + 2; after.hops++; after.floor += 4; }
-            x = after.x; y = after.y; size = SMALL + 0.06 * after.hops; over = after.hops > 2 || u > 1.6;
+            x = after.x; y = after.y; size = SMALL + 0.06 * after.hops; over = after.hops > 2 || u > (tip ? 2.4 : 1.6);
           }
         }
-        show(x, y, size);
+        show(x + push0, y, size);
         if (!over) { requestAnimationFrame(step); return; }
         ball.classList.add("is-back"); timer = setTimeout(() => { rest(); if (blitz && performance.now() >= blitz.end) finish(); else { if (blitz) hop(); next(); } if (due) open(); setTimeout(() => ball.classList.remove("is-back"), 40); }, 170);
       };
@@ -236,7 +354,7 @@
       if (busy || held || e.button > 0 || (blitz && performance.now() >= blitz.end)) return;
       e.preventDefault();
       // The ball rests a little above its court, on the spot where it bounces.
-      home = [(ball.offsetLeft) / unit(), ball.offsetTop / unit() - 0.46 * ball.offsetHeight / unit()];
+      home = spot();
       held = { id: e.pointerId, x: e.clientX, y: e.clientY }; pull = [0, 0]; hint.remove();
       ball.setPointerCapture(e.pointerId); ball.classList.add("is-held"); draw();
     });
