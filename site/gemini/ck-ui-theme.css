@@ -391,3 +391,21 @@ html[data-ck-page-look="green-black"] {
 }
 html[data-ck-page-look="green-black"] :is(header.ck-page-nav,header.ck-main-nav) {background:rgba(12,16,19,.94);border-color:rgba(34,255,122,.34)}
 html[data-ck-page-look="green-black"] :is(header.ck-page-nav,header.ck-main-nav) .ck-nav-toggle {border-color:rgba(34,255,122,.34)}
+
+/* The menu words are already painted in each theme's colours, so no colour filter: white stays white. */
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) [data-gfx^="nav-"] {filter:none!important;opacity:1!important}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) [data-gfx^="nav-"]:is(:hover,.is-on,[aria-current="page"]) {filter:drop-shadow(0 0 7px var(--ck-ui-accent))!important}
+/* One letter size for every word in the menu: the longest one just fits. */
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) .ck-nav-drawer-item > .ck-nav-drawer-link[data-gfx] {
+ padding:12px 32px 12px 14px!important;background-size:auto min(28px,calc((min(100vw,var(--ck-rail-w,320px)) - 76px) / 11.4))!important;opacity:1;
+}
+@media (min-width:901px) {
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) a[data-gfx^="nav-"] {height:clamp(14px,1.65vw,26px)!important}
+}
+/* Small windows: the wider words need the room of the little spinning ball, so the profile and bell stay on screen. */
+@media (min-width:901px) and (max-width:1180px) {
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav) nav:not(.ck-nav-drawer) {gap:0!important;padding:4px 6px!important}
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav) nav:not(.ck-nav-drawer) a[data-gfx^="nav-"] {margin:0!important}
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav) nav:not(.ck-nav-drawer) a[data-gfx^="nav-"] {height:clamp(12px,1.38vw,18px)!important;padding:6px 6px!important}
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav) [data-ck-ball3d="bar"] {display:none!important}
+}
