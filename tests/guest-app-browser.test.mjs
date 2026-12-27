@@ -128,8 +128,10 @@ assert.equal(await p.locator('.cks-neon-signals, [data-testid="ck-week-results"]
     const app = await seen(m); for (const k of ['bell', 'profile', 'slip', 'progress']) assert.ok(app[k] > 0, `member keeps ${k} at ${width}`);
     // Paid member filters remain the original responsive layout: modal on phone,
     // the actual inline Filters & sorting rail on desktop (top button intentionally hidden).
-    for(const mode of ['beginner','pro']){
-      await m.locator('[data-act="set-mode"][data-mode="'+mode+'"]').click();
+    // Phones intentionally hide the Beginner/Pro switch and render the compact Pro filters.
+    // Exercise both selectable modes at desktop, and the actual phone filter UI at 320/390.
+    for(const mode of (width<=760?['pro']:['beginner','pro'])){
+      if(width>760)await m.locator('[data-act="set-mode"][data-mode="'+mode+'"]').click();
       if(width<=1160){await m.getByTestId('ck-top-filters-btn').click();await m.locator('.cks-filters-dialog').waitFor();}
       else await m.locator('.cks-rail-filters').waitFor();
       const pace=m.locator('[data-act="toggle-pace"]').filter({visible:true});
