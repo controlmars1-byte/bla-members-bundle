@@ -1,0 +1,7 @@
+node_modules/
+ios/
+android/
+resources/
+www/assets/
+*.log
+.DS_Store
