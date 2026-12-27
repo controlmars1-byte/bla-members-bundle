@@ -136,7 +136,8 @@
     const KEY = "ck.hoop.v1", whole = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0);
     let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { /* private window: starts from zero */ }
     let run = newRun(whole(kept.tokens), whole(kept.best)), wind = null, turn = 0, shots = 0, jackpot = 0, clock = 0, blitz = null, one = null, slide = 0, mute = kept.mute === true;
-    const seen = kept.seen && typeof kept.seen === "object" ? kept.seen : {};
+    // Levels whose card the member has swiped away. Those never come back.
+    const seen = new Set(Array.isArray(kept.cards) ? kept.cards.filter((n) => n >= 1 && n <= 10) : []);
     const used = kept.used && typeof kept.used === "object" ? kept.used : {};
     let game = Number(ball.dataset.own) || 1, sat = ""; // the game being played: the member's own level, or an earlier one they picked
     const rank = () => Number(ball.dataset.own) || 1, kind = () => UNLOCKS[game - 1][1], can = () => ({ [kind()]: true }), rung = () => `${ball.dataset.ladder || "none"}:${rank()}`;
@@ -186,17 +187,38 @@
       clock24.textContent = left; stage.classList.toggle("is-blitz", !!blitz);
       root.CKStreetArena?.tokens?.(run.tokens);
       const few = (o) => Object.fromEntries(Object.entries(o).slice(-30));
-      try { localStorage.setItem(KEY, JSON.stringify({ tokens: run.tokens, best: run.best, used: few(used), seen: few(seen), mute })); } catch { /* not kept */ }
+      try { localStorage.setItem(KEY, JSON.stringify({ tokens: run.tokens, best: run.best, used: few(used), cards: [...seen], mute })); } catch { /* not kept */ }
       bar.dataset.times = ball.dataset.fire = run.times;
     }
     // The rules pop up when a level is reached, and from the Rules button. All games lists the ten, with the locked ones greyed out.
     const arena = shell.closest(".sa-arena") || shell, popup = document.createElement("div");
     popup.className = "sa-pop"; popup.hidden = true; popup.setAttribute("role", "dialog"); popup.setAttribute("aria-modal", "true"); popup.setAttribute("aria-labelledby", "sa-pop-title"); arena.append(popup);
-    function show10(level, fresh) {
+    // One small see-through card for each new level. Swipe it left or right (or press the cross) and it is gone for good.
+    let card = null;
+    function levelCard(level) {
+      card?.remove(); card = null;
+      if (!level || seen.has(level)) return;
+      const [, , name, how, pays] = UNLOCKS[level - 1], c = card = document.createElement("div");
+      c.className = "sa-level"; c.setAttribute("role", "region"); c.setAttribute("aria-label", `Level ${level} unlocked`);
+      c.innerHTML = `<button type="button" aria-label="Remove this card">\u2715</button><small>Level ${level} unlocked</small><h2>${name}</h2><p>${how}</p><p class="sa-level-pays">${pays}</p><i aria-hidden="true">\u2190 Swipe to remove \u2192</i>`;
+      shell.append(c);
+      const gone = (way) => {
+        if (card !== c) return;
+        card = null; seen.add(level); tally(); c.classList.add("is-gone"); c.style.transform = `translate(calc(-50% + ${way * 130}%),-50%) rotate(${way * 24}deg)`; setTimeout(() => c.remove(), 320);
+      };
+      let from = null, move = 0;
+      const place = () => { c.style.transform = move ? `translate(calc(-50% + ${move}px),-50%) rotate(${(move / 14).toFixed(1)}deg)` : ""; };
+      c.querySelector("button").addEventListener("click", () => gone(1));
+      c.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; from = [e.pointerId, e.clientX, e.clientY]; try { c.setPointerCapture(e.pointerId); } catch { /* already let go */ } c.classList.add("is-held"); });
+      c.addEventListener("pointermove", (e) => { if (!from || e.pointerId !== from[0]) return; const d = [e.clientX - from[1], e.clientY - from[2]]; move = (root.CKStreetArena?.local?.(...d) || d)[0]; place(); });
+      const end = (e) => { if (!from || e.pointerId !== from[0]) return; from = null; c.classList.remove("is-held"); if (e.type === "pointerup" && Math.abs(move) > 70) gone(Math.sign(move)); else { move = 0; place(); } };
+      c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
+    }
+    function show10(level) {
       if (blitz || busy || held) return;
       const list = !level, [n, , name, how, pays] = UNLOCKS[(level || 1) - 1];
       popup.innerHTML = `<div class="sa-pop-card">${list ? `<h2 id="sa-pop-title">All games</h2><ol>${UNLOCKS.map(([at, , title]) => `<li><button type="button" data-pop="${at}" ${at > rank() ? "disabled" : ""}><b>${at}</b><span>${title}</span><i>${at > rank() ? `Unlocks at Level ${at}` : at === game ? "Playing" : "Play"}</i></button></li>`).join("")}</ol><button type="button" class="is-quiet" data-pop="close">Close</button>`
-        : `<small>${fresh ? `Level ${n} unlocked` : `Level ${n} game`}</small><h2 id="sa-pop-title">${name}</h2><h3>How to play</h3><p>${how}</p><h3>What it pays</h3><p>${pays}</p><button type="button" data-pop="play" data-level="${n}">Play</button><button type="button" class="is-quiet" data-pop="games">All games</button>`}</div>`;
+        : `<small>Level ${n} game</small><h2 id="sa-pop-title">${name}</h2><h3>How to play</h3><p>${how}</p><h3>What it pays</h3><p>${pays}</p><button type="button" data-pop="play" data-level="${n}">Play</button><button type="button" class="is-quiet" data-pop="games">All games</button>`}</div>`;
       popup.hidden = false; popup.querySelector("button:not([disabled])").focus({ preventScroll: true });
     }
     function play(level) {
@@ -276,9 +298,8 @@
       const own = Number(ball.dataset.own) || 0, id = ball.dataset.ladder, now = id + ":" + own;
       if (blitz || now === sat) return;
       sat = now;
-      const fresh = own > (seen[id] || 0); if (own) seen[id] = own;
       play(own || 1); // a new level starts on its own game
-      if (own && fresh) show10(own, true);
+      levelCard(own);
     });
     let held = null, busy = false, pull = [0, 0], home = [0, 0], timer = 0;
     const level = () => Number(ball.dataset.court) || 1;
