@@ -9225,7 +9225,7 @@ async function servePublicPage(req, res, head) {
   const clean = (u.pathname.replace(/\/+$/, "") || "/");
   if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard" + u.search);
-    return serveStatic("/redblack-landing.html", req, res, head);
+    return serveStatic("/install.html", req, res, head);
   }
   if (clean === "/login") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
@@ -9270,18 +9270,7 @@ async function servePublicPage(req, res, head) {
     return serveStatic("/install.html", req, res, head);
   }
   if (clean === "/install/qr.svg") {
-    const cfg = configFromEnv((k) => process.env[k]);
-    const targetUrl = String(cfg?.origin || "https://court-kingz.com").replace(/\/+$/, "") + "/install";
-    const { default: QRCode } = await import("qrcode");
-    const svg = await QRCode.toString(targetUrl, {
-      type: "svg",
-      margin: 1,
-      width: 220,
-      errorCorrectionLevel: "M",
-      color: { dark: "#00E89A", light: "#040B09" },
-    });
-    res.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "public, max-age=600", ...SEC });
-    return res.end(head ? undefined : svg);
+    return serveStatic("/install-qr.svg", req, res, head);
   }
   if (clean === "/dashboard" || clean.startsWith("/dashboard/") || clean === "/index.html") {
     if (!(await requireDashboardMember(req, res))) return;

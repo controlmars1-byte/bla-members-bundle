@@ -50,7 +50,7 @@ async function startTestServer() {
   return { origin, stop: () => proc.kill("SIGKILL") };
 }
 
-test("standalone /install page uses exact approved layout baselines without touching existing site pages", () => {
+test("standalone /install landing page uses red-and-black theme, AI Agent Prep pitch, 5 real showcases, and never touches member pages", () => {
   const html = read("site/install.html");
   const css = read("site/install.css");
   const js = read("site/install.js");
@@ -58,25 +58,92 @@ test("standalone /install page uses exact approved layout baselines without touc
   assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
   assert.match(html, /rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png"/);
   assert.match(html, /data-testid="approved-app-preview"/);
-  assert.match(html, /\/art\/install\/approved-props-baseline\.webp/);
-  assert.match(html, /\/art\/install\/approved-arena-baseline\.webp/);
+  assert.match(html, /PROMPT AI TO PREPARE YOUR SLIPS/);
+  assert.match(html, /Then you decide, not AI\./);
+  assert.match(html, /Download the App/);
+  assert.match(html, /Connect Your AI Agent/);
+  assert.match(html, /ChatGPT/);
+  assert.match(html, /Claude/);
+  assert.match(html, /MiniMax/);
+  assert.match(html, /Grok/);
+  assert.match(html, /Daily Bet Preparation/);
+  assert.match(html, /Game-Start Alerts/);
+  assert.match(html, /Hands-Off Option/);
+  assert.match(html, /Safe Queen Signals/);
+  assert.match(html, /90% hit rate/);
+  assert.match(html, /King Signals/);
+  assert.match(html, /100% hit rate/);
+  assert.match(html, /data-testid="free-ladder-section"/);
+  assert.match(html, /data-testid="tv-3d-showcase"/);
   assert.match(html, /\/install\/qr\.svg/);
-  assert.match(css, /--inst-bg:\s*#040B09/);
+  assert.match(css, /--inst-bg:\s*#070707/);
+  assert.match(css, /--inst-red:\s*#e10600/);
+  assert.match(css, /--inst-red-hot:\s*#ff2a2a/);
   assert.match(js, /beforeinstallprompt/);
   assert.match(js, /display-mode:\s*standalone/);
+  assert.match(js, /ck_guest_free_tokens_v1/);
+  assert.equal(existsSync(join(ROOT, "site/redblack-landing.html")), false, "old landing page removed");
 
-  for (const img of [
+  const showcaseImages = [
+    "site/art/install/approved-shot-charts-baseline.webp",
     "site/art/install/approved-props-baseline.webp",
-    "site/art/install/approved-arena-baseline.webp",
-  ]) {
+    "site/art/install/approved-queen-results-baseline.webp",
+    "site/art/install/approved-my-progress-baseline.webp",
+    "site/art/install/approved-tv-mode-wide.webp",
+  ];
+  for (const img of showcaseImages) {
     assert.ok(existsSync(join(ROOT, img)), img);
     const size = statSync(join(ROOT, img)).size;
-    assert.ok(size > 10_000 && size < 300_000, `${img} size ${size}`);
+    assert.ok(size > 10_000 && size < 350_000, `${img} size ${size}`);
+    const webPath = "/" + img.replace(/^site\//, "");
+    assert.ok(html.includes(webPath), `install.html should reference ${webPath}`);
   }
 
   // Existing dashboard & guest shell never import /install assets
   assert.doesNotMatch(read("site/index.html"), /install\.(css|js)/);
   assert.doesNotMatch(read("site/public-shell.js"), /install\.(css|js)/);
+});
+
+test("My Progress neon boxes, Free Guest Token carry-over, and 3D Neon TV Mode Ladder Court are wired cleanly", () => {
+  const progJs = read("site/gemini/progress-coins.js");
+  const progCss = read("site/gemini/progress-coins.css");
+  const tokenJs = read("site/gemini/token-board.js");
+  const publicShell = read("site/public-shell.js");
+  const tvJs = read("site/gemini/tv-3d-court.js");
+  const tvCss = read("site/gemini/tv-3d-court.css");
+  const indexHtml = read("site/index.html");
+
+  for (const jsFile of [
+    "site/gemini/progress-coins.js",
+    "site/gemini/token-board.js",
+    "site/gemini/tv-3d-court.js",
+    "site/public-shell.js",
+    "site/install.js",
+  ]) {
+    execFileSync(process.execPath, ["--check", jsFile], { cwd: ROOT });
+  }
+
+  // My Progress 4 neon quick-boxes
+  assert.match(progJs, /ck-prog3d-extras/);
+  assert.match(progJs, /Shot Charts/);
+  assert.match(progJs, /Queen Alt/);
+  assert.match(progJs, /3D TV Mode/);
+  assert.match(progJs, /Free Tokens/);
+  assert.match(progCss, /\.ck-prog3d-extras/);
+  assert.match(progCss, /grid-column:\s*auto\s*!important/);
+
+  // Free guest Straight Shot token carry-over
+  assert.match(tokenJs, /ck_guest_free_tokens_v1/);
+  assert.match(publicShell, /ck_guest_free_tokens_v1/);
+
+  // 3D Neon TV Mode & 3D Ladder Challenge Court View (with Swoosh + Coin alerts)
+  assert.match(tvJs, /tv3d-ladder-court/);
+  assert.match(tvJs, /triggerStatSwoop/);
+  assert.match(tvJs, /swoosh/i);
+  assert.match(tvJs, /coin/i);
+  assert.match(tvCss, /ck-tv-neon-3d/);
+  assert.match(indexHtml, /\/gemini\/tv-3d-court\.css/);
+  assert.match(indexHtml, /\/gemini\/tv-3d-court\.js/);
 });
 
 test("Capacitor native mobile-app shell points strictly to https://court-kingz.com and passes verification", () => {
@@ -100,29 +167,32 @@ test("Capacitor native mobile-app shell points strictly to https://court-kingz.c
   assert.match(privacy, /NSPrivacyTracking/);
 });
 
-test("live /install, /install/qr.svg, and /m PWA start_url routes work for both guests and signed-in members", async (t) => {
+test("live /, /install, /install/qr.svg, and /m PWA start_url routes work for both guests and signed-in members", async (t) => {
   const s = await startTestServer();
   t.after(s.stop);
 
-  // 1. Guest can open /install and fetch /install/qr.svg
-  const guestInstall = await fetch(s.origin + "/install", { redirect: "manual" });
-  assert.equal(guestInstall.status, 200);
-  assert.match(guestInstall.headers.get("content-type") || "", /text\/html/);
-  const guestHtml = await guestInstall.text();
-  assert.match(guestHtml, /INSTALL <span>COURT KINGZ\.<\/span>/);
+  // 1. Guest gets the red-and-black app install landing page at both / and /install
+  for (const path of ["/", "/install"]) {
+    const guestInstall = await fetch(s.origin + path, { redirect: "manual" });
+    assert.equal(guestInstall.status, 200, path);
+    assert.match(guestInstall.headers.get("content-type") || "", /text\/html/);
+    const guestHtml = await guestInstall.text();
+    assert.match(guestHtml, /PROMPT AI TO PREPARE YOUR SLIPS/);
+  }
 
   const qrRes = await fetch(s.origin + "/install/qr.svg");
   assert.equal(qrRes.status, 200);
   assert.match(qrRes.headers.get("content-type") || "", /image\/svg\+xml/);
   const qrSvg = await qrRes.text();
   assert.match(qrSvg, /<svg[\s>]/);
+  assert.match(qrSvg, /#ff2a2a/i);
 
   // 2. Guest hitting /m (manifest start_url) redirects cleanly to /sign-in
   const guestM = await fetch(s.origin + "/m", { redirect: "manual" });
   assert.equal(guestM.status, 302);
   assert.equal(guestM.headers.get("location"), "/sign-in");
 
-  // 3. Signed-in member can STILL open /install directly (no forced redirect away from installer!)
+  // 3. Signed-in member can STILL open /install directly while / redirects to /dashboard
   const signup = await fetch(s.origin + "/api/auth/signup", {
     method: "POST",
     headers: { origin: s.origin, "content-type": "application/json" },
@@ -137,6 +207,10 @@ test("live /install, /install/qr.svg, and /m PWA start_url routes work for both 
     .getSetCookie()
     .map((c) => c.split(";")[0])
     .join("; ");
+
+  const memberRoot = await fetch(s.origin + "/", { headers: { cookie }, redirect: "manual" });
+  assert.equal(memberRoot.status, 302);
+  assert.equal(memberRoot.headers.get("location"), "/dashboard");
 
   const memberInstall = await fetch(s.origin + "/install", {
     headers: { cookie },
