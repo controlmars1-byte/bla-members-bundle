@@ -329,7 +329,9 @@ html.sa-lock,html.sa-lock body{overflow:hidden}
 .sa-pop li button{min-height:52px;padding:4px 12px 4px 6px}.sa-pop li img{flex:none}.sa-pop li button:disabled img{filter:grayscale(1) brightness(.6)}
 
 /* Token Leaders, inside Antigravity's frame */
-.tb{position:relative;isolation:isolate;box-sizing:border-box;width:100%;max-width:560px;margin:10px auto 2px;border:solid transparent;border-width:92px 44px 48px;border-image:url(/art/ladder/token-frame.webp) 262 150 170 156/92px 44px 48px 46px stretch;background:linear-gradient(#1c060b,#080304) no-repeat 26px 46px/calc(100% - 52px) calc(100% - 74px) border-box;color:#fff;font:600 15px/1.3 Inter,sans-serif}
+/* Every edge of the frame is a share of its width (the picture is 965 wide), so the lettering and corners keep their shape on any screen. */
+.tb{container-type:inline-size;box-sizing:border-box;width:100%;max-width:480px;margin:10px auto 2px}
+.tb-frame{box-sizing:border-box;display:grid;align-content:center;min-height:86cqw;border:solid transparent;border-width:27.15cqw 16.4cqw 17.6cqw 17cqw;border-image:url(/art/ladder/token-frame.webp) 262 150 170 156/27.15cqw 15.55cqw 17.6cqw 16.15cqw stretch;background:linear-gradient(#1c060b,#080304) no-repeat 8.5cqw 14cqw/83cqw calc(100% - 24cqw) border-box;color:#fff;font:600 15px/1.3 Inter,sans-serif}
 .tb ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
 .tb li{display:flex;align-items:center;gap:8px;min-height:44px;padding:2px 8px 2px 4px;border-radius:10px;background:rgba(60,10,20,.42)}
 .tb li.is-me{outline:2px solid #ff3b4d;background:rgba(150,16,36,.5)}
@@ -338,5 +340,6 @@ html.sa-lock,html.sa-lock body{overflow:hidden}
 .tb li>a,.tb li>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
 .tb li>a{text-decoration:underline;text-decoration-color:rgba(255,90,105,.6);text-underline-offset:3px}
 .tb li>strong{flex:none;color:#ffd36b;font-weight:800;font-variant-numeric:tabular-nums}
-.tb p{margin:6px 4px;text-align:center;color:#f0d6d9;text-wrap:balance}
+.tb p{margin:6px 4px;font-size:clamp(15px,4.4cqw,20px);text-align:center;color:#f0d6d9;text-wrap:balance}
 .is-full>.tb{display:none}
+@container (max-width:380px){.tb li{gap:6px;padding:2px 6px 2px 2px;font-size:14px}.tb li>b:first-child{width:32px}.tb li>img{width:32px;height:32px}}
