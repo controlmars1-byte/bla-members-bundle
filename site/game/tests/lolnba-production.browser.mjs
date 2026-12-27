@@ -1,10 +1,12 @@
 // Opt-in actual Render entry point smoke, using only isolated loopback and
 // generated credentials that are valid solely in this child process.
 import assert from "node:assert/strict";
-import { createHmac, randomBytes } from "node:crypto";
+import { pbkdf2Sync, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import net from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -17,22 +19,27 @@ const port = reservation.address().port;
 await new Promise(resolve => reservation.close(resolve));
 const origin = "http://127.0.0.1:" + port;
 const secret = randomBytes(32).toString("base64url");
+const disk = await mkdtemp(join(tmpdir(), "ck-local-race-members-"));
+const pass = randomBytes(24).toString("base64url");
+const salt = randomBytes(16);
+const hash = ["pbkdf2-sha256", 100000, salt.toString("base64url"),
+  pbkdf2Sync(pass, salt, 100000, 32, "sha256").toString("base64url")].join("$");
+const racerEmails = ["desktop-racer@example.com", "mobile-racer@example.com"];
+const deniedAccounts = [{ email:"community-reader@example.com", role:"community" }, { email:"demo-racer@example.com", role:"member" }];
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const child = spawn(process.execPath, ["server.mjs"], { cwd: root, stdio: ["ignore","pipe","pipe"],
   env: { PATH: process.env.PATH, SITE_ORIGIN: origin, PORT: String(port), SESSION_SECRET: secret,
     DATA_SEED: gzipSync(JSON.stringify({kv:{},career:{bets:[]}})).toString("base64"),
-    BLA_DATA_DIR: fileURLToPath(new URL("./missing-data-dir", import.meta.url)),
+    NODE_ENV:"test", BLA_DATA_DIR:disk,
+    WHOP_TEST_PAID_EMAILS:racerEmails.join(","),
+    TEST_COMMUNITY_USER:deniedAccounts[0].email, TEST_COMMUNITY_PASSWORD_HASH:hash,
+    TEST_MEMBER_USER:deniedAccounts[1].email, TEST_MEMBER_PASSWORD_HASH:hash,
   } });
 let output = "";
 for (const stream of [child.stdout, child.stderr]) stream.on("data", part => { output += part; });
-const sign = (sub, roles = ["member"]) => {
-  const payload = Buffer.from(JSON.stringify({sub, roles, username:"PrivateTester",
-    email:"private@example.invalid", exp:Math.floor(Date.now()/1000)+120})).toString("base64url");
-  return payload + "." + createHmac("sha256", secret).update(payload).digest("base64url");
-};
 const api = (path, {cookie, token, data} = {}) => fetch(origin + "/game/online/api/" + path, {
   method: data ? "POST" : "GET",
-  headers: {...(cookie ? {Cookie:"bl_session="+cookie} : {}), ...(token ? {Authorization:"Bearer "+token} : {}),
+  headers: {...(cookie ? {Cookie:cookie} : {}), ...(token ? {Authorization:"Bearer "+token} : {}),
     ...(data ? {Origin:origin,"Content-Type":"application/json"} : {})},
   ...(data ? {body:JSON.stringify(data)} : {}),
 });
@@ -45,9 +52,16 @@ try {
   for (let i = 0; i < 80 && !output.includes("members server up"); i++) await delay(125);
   assert.match(output,/members server up/);
   assert.equal((await api("join",{data:{alias:"Guest"}})).status,401);
-  assert.equal((await api("join",{cookie:sign("user_QACommunity",["community"]),data:{alias:"Guest"}})).status,401);
-  assert.equal((await api("join",{cookie:sign("user_BLATESTER1"),data:{alias:"Tester"}})).status,401);
-  assert.equal((await api("join",{cookie:"invalid",data:{alias:"Guest"}})).status,401);
+  for (const {email,role} of deniedAccounts) {
+    const login = await fetch(origin+"/api/auth/test-login", {method:"POST", headers:{origin,"Content-Type":"application/json"},
+      body:JSON.stringify({username:email,password:pass})});
+    assert.equal(login.status,200);
+    const cookie = login.headers.getSetCookie().map(c=>c.split(";")[0]).join("; ");
+    const session = await fetch(origin+"/api/session",{headers:{cookie}});
+    assert.equal(session.status,200);assert.deepEqual((await session.json()).roles,[role]);
+    assert.equal((await api("join",{cookie,data:{alias:"Cannot join"}})).status,401,role+" fixture cannot occupy a race seat");
+  }
+  assert.equal((await api("join",{cookie:"bl_session=invalid",data:{alias:"Guest"}})).status,401);
   for (const p of ["pilot-3d.html","pilot.js","serve-pilot.mjs","rooms.js","%70ilot.js"])
     assert.equal((await fetch(origin+"/game/tournament/"+p)).status,404,p);
   assert.equal((await fetch(origin+"/game/tests/lolnba-production.browser.mjs")).status,404);
@@ -56,9 +70,14 @@ try {
   browser = await chromium.launch({executablePath:process.env.PILOT_CHROMIUM_PATH||undefined,
     headless:true,args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
   for (const mobile of [false,true]) {
-    const cookie = sign(mobile?"user_QAMobile02":"user_QADesktop01");
     const context = await browser.newContext({viewport:mobile?{width:390,height:750}:{width:1100,height:830},isMobile:mobile,hasTouch:mobile});
-    await context.addCookies([{name:"bl_session",value:cookie,url:origin,httpOnly:true}]);
+    // Use the real member sign-up/session path against isolated disk and two
+    // exact test-only entitlements. No production Whop credentials or members.
+    const member = await context.request.post(origin+"/api/auth/signup",{headers:{origin},data:{
+      email:racerEmails[mobile?1:0], displayName:mobile?"QA Mobile":"QA Desktop",password:pass}});
+    assert.equal(member.status(),201);
+    const session = await context.request.get(origin+"/api/session");
+    assert.equal(session.status(),200);assert.ok((await session.json()).roles.includes("member"));
     if(vendor) await context.route("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
       r=>r.fulfill({status:200,contentType:"text/javascript",body:vendor}));
     const p = await context.newPage();
@@ -103,10 +122,10 @@ try {
     assert.match(await p.locator('#population-host').innerText(), mobile ? /Desktop racer.*Lobby host/ : /You are the lobby host/);
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'population controls fit the viewport');
     assert.doesNotMatch(await p.locator("#roster").innerText(),/PrivateTester|private@example/);
-    pages.push({p,cookie,token:await p.evaluate(()=>sessionStorage.getItem("lolnba-member-race-token"))});
+    pages.push({p,request:context.request,token:await p.evaluate(()=>sessionStorage.getItem("lolnba-member-race-token"))});
   }
   const [desktop,mobile] = pages;
-  assert.equal((await api("state",{cookie:mobile.cookie,token:desktop.token})).status,401);
+  assert.equal((await mobile.request.get(origin+"/game/online/api/state",{headers:{Authorization:"Bearer "+desktop.token}})).status(),401);
   assert.equal((await api("state",{token:desktop.token})).status,401);
   for (const {p} of pages) {
     await p.waitForFunction(()=>window.raceQA?.room?.phase==="race"&&window.raceQA?.room?.tick>=5,undefined,{timeout:22_000});
@@ -130,4 +149,5 @@ try {
 } finally {
   await browser?.close();
   if (child.exitCode === null) {child.kill();await once(child,"exit");}
+  await rm(disk,{recursive:true,force:true});
 }

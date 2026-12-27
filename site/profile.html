@@ -1,14 +1,33 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google tag (Analytics) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TBKPG534"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>COURT KINGZ — Profile Hub</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=crown-ball-1" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="stylesheet" href="/gemini/ck-emerald.css" />
   <link rel="stylesheet" href="/gemini/profile-setup.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/gemini/graffiti-art.css?v=letters-1" />
+<link rel="stylesheet" href="/gemini/matchup-font.css?v=alt-2" />
+<link rel="stylesheet" href="/gemini/member-card.css?v=3d-3" />
+<style>
+  /* Add Coin card: graffiti heading and button (owner, 25 Dec 2026) */
+  html body #profile-topup h2 { font: 400 40px/1.15 var(--ck-mu) !important; letter-spacing: .03em; text-transform: uppercase; }
+  html body #profile-topup button { font: 400 24px/1.2 var(--ck-mu) !important; letter-spacing: .04em; white-space: nowrap; }
+</style>
+  <script src="/gemini/ck-ui-theme.js"></script>
+  <link rel="stylesheet" href="/gemini/ck-ui-theme.css?v=menu-7" />
 </head>
 <body class="ck-site-shell">
   <header class="ck-page-nav">
@@ -30,16 +49,16 @@
     <section class="ck-profile-edit-card" data-testid="profile-edit-card">
       <p class="ck-profile-edit-kicker">Profile</p>
       <h1>Your Court Kingz DP</h1>
-      <p class="ck-profile-edit-lead">Update your photo or emoji anytime. Email, username, and display name stay locked.</p>
+      <p class="ck-profile-edit-lead">Upload your own photo anytime. Email, username, and display name stay locked.</p>
       <form data-profile-form>
         <label class="ck-profile-lock-field"><span class="ck-lock-label">Email <span class="ck-lock-badge">Locked</span></span>
           <input name="email" readonly data-testid="profile-email" />
         </label>
-        <p class="ck-lock-note">Synced from Whop — manage in Whop</p>
+        <p class="ck-lock-note">Synced automatically — managed via your membership account</p>
         <label class="ck-profile-lock-field"><span class="ck-lock-label">Username <span class="ck-lock-badge">Locked</span></span>
           <input name="username" readonly data-testid="profile-username" />
         </label>
-        <p class="ck-lock-note">Synced from Whop — manage in Whop</p>
+        <p class="ck-lock-note">Synced automatically — managed via your membership account</p>
         <label class="ck-profile-lock-field"><span class="ck-lock-label">Display Name <span class="ck-lock-badge" data-display-lock-badge>Locked</span></span>
           <input name="displayName" maxlength="40" readonly data-testid="profile-display-name" />
         </label>
@@ -50,40 +69,57 @@
         <button class="ck-profile-save-dp" type="submit">Save DP</button>
         <p class="ck-profile-save-status" data-profile-status hidden></p>
       </form>
-    </section>
-    <section class="ck-glass rounded-3xl p-6 sm:p-8 ck-profile-hub-card">
-      <p class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">Profile Hub</p>
-      <div class="mt-5 flex items-center gap-4">
-        <span class="ck-avatar" data-hub-dp style="width:72px;height:72px;font-size:32px"></span>
-        <div>
-          <h1 class="text-3xl font-black text-white" data-hub-name>Member</h1>
-          <p class="text-sm text-slate-300 mt-1" data-hub-meta>Court Kingz member</p>
-        </div>
-      </div>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6">
-        <div class="rounded-2xl bg-slate-950/60 border border-white/5 p-4">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Ladder Level</div>
-          <div class="text-xl font-black text-emerald-300 mt-1" data-hub-level>1 / 10</div>
-        </div>
-        <div class="rounded-2xl bg-slate-950/60 border border-white/5 p-4">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Units</div>
-          <div class="text-xl font-black text-amber-300 mt-1" data-hub-units>0.00 U</div>
-        </div>
-        <div class="rounded-2xl bg-slate-950/60 border border-white/5 p-4">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Strike Rate</div>
-          <div class="text-xl font-black text-white mt-1" data-hub-strike>—</div>
-        </div>
-      </div>
-      <div class="mt-7 flex flex-wrap gap-3">
-        <a href="/settings" class="ck-btn-emerald px-5 py-3 rounded-xl text-sm uppercase tracking-wider">Open Settings</a>
-        <a href="/leaderboard" class="ck-btn-gold px-5 py-3 rounded-xl text-sm uppercase tracking-wider">View Leaderboards</a>
+      <section class="ck-setup-saved" data-testid="profile-setup-saved" hidden>
+        <p class="ck-profile-edit-kicker">Saved setup</p>
+        <p class="ck-profile-edit-lead">Username, AI prompt, starting Play Coins, and bankroll percentage from your first sign-in. Play Coins only, no cash value.</p>
+        <p class="ck-lock-note">Username: <strong data-testid="profile-saved-username"></strong></p>
+        <p class="ck-lock-note">Starting Play Coins: <strong data-testid="profile-saved-coins"></strong></p>
+        <p class="ck-lock-note">Bankroll allocation: <strong data-testid="profile-saved-pct"></strong></p>
+        <label class="ck-profile-lock-field">AI prompt
+          <textarea readonly rows="5" data-testid="profile-saved-prompt"></textarea>
+        </label>
+      </section>
+      <section class="ck-setup-saved" data-testid="profile-ai-mode">
+        <p class="ck-profile-edit-kicker">AI mode</p>
+        <div data-ck-ai-mode></div>
+      </section>
+      <div class="ck-profile-logout">
+        <button type="button" data-log-out data-testid="profile-log-out">Log Out</button>
+        <p role="alert" data-log-out-status hidden>Could not log you out. Check your connection and try again.</p>
       </div>
     </section>
+    <section class="ck-profile-edit-card" id="profile-bankroll" data-testid="profile-bankroll" hidden>
+      <p class="ck-profile-edit-kicker">Play Coins</p>
+      <h2>Bankroll %</h2>
+      <p class="ck-profile-edit-lead">Each unit is this share of your play-Coin bankroll right now. It is worked out again after every slip. Play Coins are play-only and have no cash value.</p>
+      <div class="ck-bankroll-pcts" role="group" aria-label="Bankroll percentage">
+        <button type="button" data-bankroll-pct="1" aria-pressed="false">1%</button>
+        <button type="button" data-bankroll-pct="2" aria-pressed="false">2%</button>
+        <button type="button" data-bankroll-pct="3" aria-pressed="false">3%</button>
+        <button type="button" data-bankroll-pct="4" aria-pressed="false">4%</button>
+        <button type="button" data-bankroll-pct="5" aria-pressed="false">5%</button>
+      </div>
+      <p class="ck-lock-note">2% is the usual starting choice. Your balance can still cap a slip.</p>
+      <button class="ck-profile-save-dp" type="button" data-bankroll-save data-testid="profile-bankroll-save">Save bankroll %</button>
+      <p class="ck-profile-save-status" role="status" data-bankroll-status hidden></p>
+    </section>
+    <section class="ck-profile-edit-card" id="profile-topup" data-testid="profile-topup" hidden>
+      <h2>Add Coin</h2>
+      <p class="ck-profile-edit-lead">Add more Coins to your bankroll. Max 10,000 on monthly.</p>
+      <div data-topup-offers></div>
+      <p class="ck-profile-save-status" role="status" data-topup-status hidden></p>
+    </section>
+    <p class="ck-profile-page-links"><a href="/settings">Settings</a> · <a href="/info">Info</a></p>
   </main>
   <script src="/gemini/ck-live-refresh.js" defer></script>
-  <script src="/gemini/profile.js" defer></script>
-  <script src="/gemini/ck-tiffany-alerts.js" defer></script>
-  <script src="/gemini/ck-nav.js" defer></script>
+  <script src="/gemini/profile.js?v=ball3d-1" defer></script>
+  <script src="/gemini/ck-tiffany-alerts.js?v=3d-bell-1" defer></script>
+  <script src="/gemini/ck-nav.js?v=menu-7" defer></script>
+  <script src="/gemini/member-card.js?v=3d-3" defer></script>
   <script src="/gemini/profile-hub.js" defer></script>
+  <script src="/gemini/profile-bankroll.js" defer></script>
+  <script src="/gemini/ck-ai-mode.js" defer></script>
+  <script src="/gemini/profile-topup.js" defer></script>
+<script src="/gemini/graffiti-art.js?v=menu-3" defer></script>
 </body>
 </html>

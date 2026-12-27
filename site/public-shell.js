@@ -25,18 +25,13 @@
     if (!link) return;
     const href = link.getAttribute("href") || "";
     const label = (link.textContent || "").trim();
-    if (PATH === "/dashboard" && (/member=(ladder|challenges)/.test(href) || /^Challenge Center$/i.test(label))) {
+    if ((PATH === "/dashboard" || PATH === "/props") && (/member=(ladder|challenges)/.test(href) || /^Challenge Center$/i.test(label))) {
       event.preventDefault();
       event.stopPropagation();
       location.assign("/challenge-center");
     }
   }, true);
   if (!PUBLIC[PATH] && PATH !== "/settings" && !AUTH) return;
-  if (PATH === "/props") {
-    location.replace("/dashboard#/?member=court-kings");
-    return;
-  }
-
   if (AUTH) {
     document.documentElement.classList.add("ck-ground", "ck-public-page");
     const bootAuth = async () => {
@@ -100,8 +95,7 @@
         COURT KINGZ
       </a>
       <nav aria-label="Primary">
-        ${signedIn ? "" : `<a href="/" data-nav="home" data-ck-home-tab>HOME</a>`}
-        <a href="/dashboard#/?member=court-kings" data-nav="props">PROPS</a>
+        <a href="${signedIn ? "/dashboard" : "/props"}#/?member=court-kings" data-nav="props">PROPS</a>
         <a href="/challenge-center" data-nav="challenge">CHALLENGE CENTER</a>
         <a href="/leaderboard" data-nav="leaderboard">LEADERBOARD</a>
         <a href="/bot" data-nav="bot">BOT</a>
@@ -116,7 +110,7 @@
       </div>`;
     document.body.prepend(nav);
     const hash = location.hash || "";
-    const current = PATH === "/challenge-center" ? "challenge" : PATH === "/leaderboard" ? "leaderboard" : PATH === "/bot" ? "bot" : PATH === "/hub" ? "hub" : PATH === "/dashboard" && /member=court-kings/.test(hash) ? "props" : AUTH ? "" : PATH === "/dashboard" ? "props" : "home";
+    const current = PATH === "/challenge-center" ? "challenge" : PATH === "/leaderboard" ? "leaderboard" : PATH === "/bot" ? "bot" : PATH === "/hub" ? "hub" : PATH === "/dashboard" && /member=court-kings/.test(hash) ? "props" : AUTH ? "" : PATH === "/dashboard" || PATH === "/props" ? "props" : "home";
     nav.querySelector(`[data-nav="${current}"]`)?.classList.add("is-on");
     document.querySelectorAll("[data-public-signed-out]").forEach((el) => { el.hidden = signedIn; });
     document.querySelectorAll("[data-public-signed-in]").forEach((el) => { el.hidden = !signedIn; });
@@ -241,10 +235,10 @@
         <li>Access to the ladder challenge</li>
         <li>Coins</li>
       </ul>
-      <p class="ck-member-lock-offer">24-Hour Free Trial: Free, 24 hours, no card required — limited to 1 day of AI's prop alert. Monthly: A$9.99/mo, card required, A$0.00 due today — 3 days worth of AI Watching bets (Limited-time offer — first 100 clients only). After 3 days, trial expires and card is charged A$9.99/mo unless cancelled. Yearly Season Pass: A$99/yr, card required, A$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged A$99/yr unless cancelled.</p>
+      <p class="ck-member-lock-offer">24-Hour Free Trial: Free, 24 hours, no card required — limited to 1 day of AI's prop alert. Monthly: US$9.99/mo, card required, charged today (Limited-time offer — first 100 clients only). Promotion price: monthly goes back to US$19.95/mo when the offer ends. Renews monthly until cancelled. Yearly Season Pass: US$149/yr, card required, US$0.00 due today — 7 days worth of AI Watching bets. After 7 days, trial expires and card is charged US$149/yr unless cancelled.</p>
       <a class="ck-member-lock-cta is-trial" href="/membership/checkout/trial-24h">Start 24-hour free trial · Free</a>
-      <a class="ck-member-lock-cta" href="/membership/checkout/monthly">Start monthly trial · A$9.99 / month</a>
-      <a class="ck-member-lock-cta is-season" href="/membership/checkout/season">Join yearly season pass · A$99/year</a>
+      <a class="ck-member-lock-cta" href="/membership/checkout/monthly">Join monthly · US$9.99 / month (limited time)</a>
+      <a class="ck-member-lock-cta is-season" href="/membership/checkout/season">Join yearly season pass · US$149/year</a>
       <a class="ck-member-lock-signin" href="/sign-in">Already a paid member? Sign in</a>
       <button type="button" class="ck-member-lock-close" data-lock-close>Keep browsing</button>
     </div>`;
@@ -270,14 +264,19 @@
         showMembershipLock(label || "this members feature");
         return;
       }
-      if (PATH === "/dashboard" && ((act === "set-view" && view && view !== "rankings") || (act === "quick-start" && qs && qs !== "today"))) {
+      if ((PATH === "/dashboard" || PATH === "/props") && ((act === "set-view" && view && view !== "rankings") || (act === "quick-start" && qs && qs !== "today"))) {
         event.preventDefault();
         event.stopPropagation();
       }
     }, true);
     if (memberOnly.test(location.hash || "")) showMembershipLock("this members page");
     const keepGuestBoardHash = () => {
-      if (PATH !== "/dashboard") return;
+      if (PATH !== "/dashboard" && PATH !== "/props") return;
+      // Guests get the Props page only: any other part of the member app goes back to Props.
+      if (PATH === "/props" && !/(?:^|[?#&])member=court-kings(?:&|$)/.test(location.hash || "")) {
+        location.replace("#/?member=court-kings");
+        return;
+      }
       try {
         const hash = location.hash || "";
         const qIdx = hash.indexOf("?");
@@ -308,7 +307,7 @@
     try {
       signedIn = (await fetch("/api/session", { credentials: "same-origin" })).ok;
     } catch (e) {}
-    if (!signedIn && (PATH === "/dashboard" || PATH === "/props" || (PATH === "/hub" && /(?:^|[?#&])member=court-kings(?:&|$)/.test(location.hash || "")))) {
+    if (!signedIn && (PATH === "/dashboard" || (PATH === "/hub" && /(?:^|[?#&])member=court-kings(?:&|$)/.test(location.hash || "")))) {
       location.replace("/sign-in");
       return;
     }

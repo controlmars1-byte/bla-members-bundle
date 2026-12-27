@@ -14,14 +14,13 @@ import {
   DEFAULT_PLAYER_STATS_FILTERS,
   LEADERBOARD_MARKETS,
   buildPlayerStatsFilterContext,
+  seasonRankLabel,
 } from '../site/court-kings/player-stats.mjs';
 import {
-  BEGINNER_LEADERBOARD_NAMES,
   BEGINNER_MARKET_LABELS,
   CK_GLOSSARY,
   EXPERIENCE_MODE_KEY,
   ONBOARDING_DONE_KEY,
-  beginnerLeaderboardLabel,
   beginnerMarketLabel,
   buildBeginnerConsiderations,
   buildUnderstandingThisPlayer,
@@ -91,8 +90,7 @@ test('Simple-English vocabulary & glossary cover all 10 markets, 10 leaderboards
   // Confirm zero duplicate 3PM presets
   assert.equal(LEADERBOARD_MARKETS.filter(m => m.code === '3PM').length, 1);
   for (const lb of LEADERBOARD_MARKETS) {
-    assert.ok(BEGINNER_LEADERBOARD_NAMES[lb.code], `missing beginner leaderboard label for ${lb.code}`);
-    assert.match(beginnerLeaderboardLabel(lb.code, 2027), /\(2027\)$/);
+    assert.notEqual(seasonRankLabel(lb.code), lb.code, `missing season label for ${lb.code}`);
   }
   assert.ok(CK_GLOSSARY.ranks_distinction.body.includes('#1 allows the fewest'));
   assert.ok(CK_GLOSSARY.score.body.includes('NOT a percentage chance of winning'));
@@ -436,13 +434,13 @@ test('Court Kings Prop breakdown header drops Back and the flick hint while keep
   assert.doesNotMatch(boardCss, /\.cks-drawer-close \{/);
 });
 
-test('Court Kings top-prop results button stays exact lowercase and keeps matching labels', () => {
+test('Court Kings Top Prop Results button uses the approved capitals and keeps matching labels', () => {
   const boardJs = readFileSync(join(ROOT, 'site/court-kings/board.js'), 'utf8');
   const scorecardJs = readFileSync(join(ROOT, 'site/court-kings/scorecard.js'), 'utf8');
   const boardCss = readFileSync(join(ROOT, 'site/court-kings/board.css'), 'utf8');
   const helpJs = readFileSync(join(ROOT, 'site/foundations/experience-shell.js'), 'utf8');
 
-  assert.match(boardJs, /data-testid="ck-open-scorecard-btn"[\s\S]*?>top-prop results<\/button>/);
+  assert.match(boardJs, /data-testid="ck-open-scorecard-btn"[\s\S]*?>Top Prop Results<\/button>/);
   assert.match(boardJs, /title="View top-prop results"/);
   assert.match(boardJs, /aria-label="top-prop results"/);
   assert.doesNotMatch(boardJs, />Prop Scorecard<\/button>/);
