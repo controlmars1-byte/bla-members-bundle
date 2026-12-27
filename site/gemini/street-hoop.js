@@ -1,6 +1,6 @@
 /* STRAIGHT SHOT: slingshot basketball on the street arena (owner, 27 Dec 2026). Hold the ball, pull back, let go.
    Just for fun. Players collect TOKENS, a game-only count that starts at zero. Tokens have no value and are not the website's Play Coins:
-   the game never reads or changes coins, picks, levels or results, and never talks to the server. The count is kept in this browser only.
+   the game never reads or changes coins, picks, levels or results. token-board.js tells the site which shots were made, and the site adds up the tokens.
    Every shot is decided only by the pull, the wind on the compass and the level the ball is on. The wind is picked at random
    between shots and is always shown before the player shoots. Level 1 is very hard and it gets easier up to Level 10.
    All distances are in hundredths of the picture's width, so a shot plays the same on every screen. */
@@ -56,7 +56,7 @@
   // The wall with the chain-link fence on it: a ball going left can bounce off it, between its foot and its top, and come back to the hoop.
   const WALL = { x: 52, foot: (x) => 23.8 - 0.31 * x, top: (x) => 5.2 - 0.125 * (x - 42), back: 0.85, up: 0.95, open: 1 };
   // During a jackpot the chest is a target too, but only for a ball that has come off the right side of the rim.
-  const CHEST = { x: 71, half: 3, y: 39.5 };
+  const CHEST = { x: 71, half: 3, y: 39.5 }; // the open lid in the picture
   const offRim = (s) => { const off = Math.abs(s.off); return { vx: Math.sign(s.off) * (3 + 3.2 * off), vy: -(20 - 3 * off) }; };
   // What happens to a shot, worked out in full before it is drawn: { kind, make, at } with the time it reaches the hoop or fence.
   function result(x, y, pull, level, wind, { lit = false, jackpot = false, glass = false, wall: walls = false, step = null } = {}) {
@@ -122,11 +122,11 @@
     const first = stage.querySelector(".sa-tag"); stage.insertBefore(back, first); stage.insertBefore(square, first); stage.append(front, sling); shell.append(call); // the words stay in the middle of the window when the court slides
     // AI Tiffany's shot of the day is drawn as a ghost line, and the net throws sparks when the ball drops in.
     const haunt = document.createElementNS(NS, "svg"); haunt.setAttribute("class", "sa-ghost"); haunt.setAttribute("viewBox", `0 0 100 ${TALL}`); haunt.setAttribute("aria-hidden", "true"); stage.append(haunt);
-    const sparks = layer("sa-sparks"); sparks.innerHTML = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return `<i style="--x:${(Math.cos(a) * (3 + i % 3)).toFixed(2)}cqw;--y:${(Math.sin(a) * (3 + i % 3) + 1.5).toFixed(2)}cqw"></i>`; }).join(""); stage.append(sparks);
+    const sparks = layer("sa-sparks"); stage.append(sparks);
     const clock24 = layer("sa-clock", "b"); stage.append(clock24);
     const toss = ball.querySelector(".sa-toss"), hint = document.createElement("i");
     hint.className = "sa-hint"; hint.textContent = "Hold, pull back, let go"; ball.append(hint);
-    toss.prepend(layer("sa-flame", "i"));
+    ball.querySelector(".sa-hop").prepend(layer("sa-flame", "i"));
     // The compass sits in the corner of the window, not on the picture, so it stays put when the court slides.
     const dial = layer("sa-wind");
     dial.innerHTML = '<div class="sa-dial"><s>N</s><s>E</s><s>S</s><s>W</s><i class="sa-needle"></i></div><b></b>';
@@ -167,6 +167,7 @@
     }
     const DEALS = { blitz: ["b", BLITZ.times], trick: ["t", TRICK.times], ghost: ["g", GHOST.times], money: ["m", MONEY.times] };
     const book = (id) => (id === "ghost" ? today() : rung()), spent = (id) => !!(used[book(id)] || {})[DEALS[id][0]];
+    const note = (...e) => root.CKTokenBoard?.note?.(e); // tells the site what happened, never how many tokens
     const spend = (id) => { used[book(id)] = { ...used[book(id)], [DEALS[id][0]]: 1 }; };
     // Gets the next ball ready for the game being played.
     function arm() {
@@ -200,11 +201,11 @@
       if (!level || seen.has(level)) return;
       const [, , name, how, pays] = UNLOCKS[level - 1], c = card = document.createElement("div");
       c.className = "sa-level"; c.setAttribute("role", "region"); c.setAttribute("aria-label", `Level ${level} unlocked`);
-      c.innerHTML = `<button type="button" aria-label="Remove this card">\u2715</button><small>Level ${level} unlocked</small><h2>${name}</h2><p>${how}</p><p class="sa-level-pays">${pays}</p><i aria-hidden="true">\u2190 Swipe to remove \u2192</i>`;
+      c.innerHTML = `<button type="button" aria-label="Remove this card">\u2715</button><img class="sa-badge" src="/art/ladder/badge-${level}.webp" alt="" width="84" height="84" draggable="false"><small>Level ${level} unlocked</small><h2>${name}</h2><p>${how}</p><p class="sa-level-pays">${pays}</p><i aria-hidden="true">\u2190 Swipe to remove \u2192</i>`;
       shell.append(c);
       const gone = (way) => {
         if (card !== c) return;
-        card = null; seen.add(level); tally(); c.classList.add("is-gone"); c.style.transform = `translate(calc(-50% + ${way * 130}%),-50%) rotate(${way * 24}deg)`; setTimeout(() => c.remove(), 320);
+        card = null; seen.add(level); note("c", level); tally(); c.classList.add("is-gone"); c.style.transform = `translate(calc(-50% + ${way * 130}%),-50%) rotate(${way * 24}deg)`; setTimeout(() => c.remove(), 320);
       };
       let from = null, move = 0;
       const place = () => { c.style.transform = move ? `translate(calc(-50% + ${move}px),-50%) rotate(${(move / 14).toFixed(1)}deg)` : ""; };
@@ -217,12 +218,12 @@
     function show10(level) {
       if (blitz || busy || held) return;
       const list = !level, [n, , name, how, pays] = UNLOCKS[(level || 1) - 1];
-      popup.innerHTML = `<div class="sa-pop-card">${list ? `<h2 id="sa-pop-title">All games</h2><ol>${UNLOCKS.map(([at, , title]) => `<li><button type="button" data-pop="${at}" ${at > rank() ? "disabled" : ""}><b>${at}</b><span>${title}</span><i>${at > rank() ? `Unlocks at Level ${at}` : at === game ? "Playing" : "Play"}</i></button></li>`).join("")}</ol><button type="button" class="is-quiet" data-pop="close">Close</button>`
-        : `<small>Level ${n} game</small><h2 id="sa-pop-title">${name}</h2><h3>How to play</h3><p>${how}</p><h3>What it pays</h3><p>${pays}</p><button type="button" data-pop="play" data-level="${n}">Play</button><button type="button" class="is-quiet" data-pop="games">All games</button>`}</div>`;
+      popup.innerHTML = `<div class="sa-pop-card">${list ? `<h2 id="sa-pop-title">All games</h2><ol>${UNLOCKS.map(([at, , title]) => `<li><button type="button" data-pop="${at}" ${at > rank() ? "disabled" : ""}><img src="/art/ladder/badge-${at}.webp" alt="" width="44" height="44"><b>${at}</b><span>${title}</span><i>${at > rank() ? `Unlocks at Level ${at}` : at === game ? "Playing" : "Play"}</i></button></li>`).join("")}</ol><button type="button" class="is-quiet" data-pop="close">Close</button>`
+        : `<img class="sa-badge" src="/art/ladder/badge-${n}.webp" alt="" width="112" height="112"><small>Level ${n} game</small><h2 id="sa-pop-title">${name}</h2><h3>How to play</h3><p>${how}</p><h3>What it pays</h3><p>${pays}</p><button type="button" data-pop="play" data-level="${n}">Play</button><button type="button" class="is-quiet" data-pop="games">All games</button>`}</div>`;
       popup.hidden = false; popup.querySelector("button:not([disabled])").focus({ preventScroll: true });
     }
     function play(level) {
-      game = Math.max(1, Math.min(rank(), level)); jackpot = 0; run = { ...run, makes: 0, clean: 0, times: 1 }; shots = 0; arm(); tally(); next();
+      game = Math.max(1, Math.min(rank(), level)); jackpot = 0; run = { ...run, makes: 0, clean: 0, times: 1 }; shots = 0; note("g", game, ball.dataset.ladder || ""); arm(); tally(); next();
     }
     const shut = () => { popup.hidden = true; bar.querySelector('[data-hoop="rules"]')?.focus({ preventScroll: true }); };
     popup.addEventListener("click", (e) => {
@@ -252,7 +253,7 @@
       if (!what || busy || held || blitz) return;
       if (what === "rules") { show10(game); return; }
       if (what === "games") { show10(0); return; }
-      const times = spent("blitz") ? 1 : BLITZ.times; spend("blitz");
+      const times = spent("blitz") ? 1 : BLITZ.times; spend("blitz"); note("b");
       blitz = { end: performance.now() + BLITZ.seconds * 1000, won: 0, times }; ball.classList.add("is-blitz"); hop(); tally(); next();
       blitz.timer = setInterval(() => { if (!blitz) return; tally(); if (performance.now() >= blitz.end && !busy && !held) finish(); }, 250);
     });
@@ -290,9 +291,20 @@
     }
     const hop = () => root.CKStreetArena?.hop?.(1 + Math.floor(Math.random() * rank()));
     function finish() {
-      const won = blitz.won; clearInterval(blitz.timer); blitz = null; ball.classList.remove("is-blitz");
+      const won = blitz.won; note("e"); clearInterval(blitz.timer); blitz = null; ball.classList.remove("is-blitz");
       say(`Time! +${won}`, "fire"); ball.dispatchEvent(new Event("ck:ball-rest")); root.CKStreetArena?.settle?.(); tally(); next();
     }
+    // The site's own count is the real one. It follows the member to any phone or computer.
+    api.adopt = (me) => {
+      if (busy || held || blitz) return false;
+      const same = (x) => JSON.stringify(Object.entries(x || {}).sort()); // nothing new: leave the court as it is
+      if (run.tokens === whole(me.tokens) && run.best === whole(me.best) && same(used) === same(me.used) && (me.cards || []).every((n) => seen.has(n))) return true;
+      run = { ...run, tokens: whole(me.tokens), best: whole(me.best) };
+      for (const k of Object.keys(used)) delete used[k];
+      Object.assign(used, me.used || {}); for (const n of me.cards || []) seen.add(n);
+      if (card && seen.has(rank())) { card.remove(); card = null; }
+      arm(); tally(); return true;
+    };
     // The ladder moved the ball: a new level means new parts of the game.
     ball.addEventListener("ck:seat", () => {
       const own = Number(ball.dataset.own) || 0, id = ball.dataset.ladder, now = id + ":" + own;
@@ -348,7 +360,7 @@
       function settle() {
         const need = NEED[can0], lost = need && r.make && !need[0].includes(r.kind); // in some games only one kind of basket counts
         const deal = one, special = blitz ? blitz.times : one && one.times > 1 ? one.times : 0;
-        if (deal?.big) spend(deal.id);
+        note("s", r.kind, dayNumber()); if (deal?.big) spend(deal.id);
         if (lost) run = { ...run, won: 0, lit: false };
         else run = count(run, r.kind, { fire: can0 === "fire", fixed: special });
         if (blitz) blitz.won += run.won;
@@ -424,6 +436,7 @@
     };
     ball.addEventListener("pointerup", drop(true)); ball.addEventListener("pointercancel", drop(false));
     ball.addEventListener("contextmenu", (e) => e.preventDefault());
+    const saved = root.CKTokenBoard?.saved?.(); if (saved) api.adopt(saved); // the site answered before the court was ready
   }
   root.CKStreetHoop = Object.assign(api, { attach });
 })(typeof window !== "undefined" ? window : globalThis);

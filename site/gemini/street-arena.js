@@ -76,15 +76,15 @@
     const size = Math.min(deep * (lines.length > 1 ? 0.6 : 0.95), (to - from) * long * 0.96 / need), at = project(level, (from + to) / 2, 0.5);
     return { lines, size, slope: [dx / long, dy / long], rows: lines.map((_, i) => [at[0], at[1] + (i - (lines.length - 1) / 2) * size * 0.8]) };
   }
-  // The painted digits (the sheet starts with a $ that tokens never use), their order in the sheet and how much width each takes, in percent of the treasure picture.
-  const DIGITS = "$0123456789,", WIDE = [8.31, 8.85, 6.35, 8.85, 8.67, 9.12, 8.49, 9.03, 7.42, 9.56, 9.3, 4.83], RISE = -0.294;
-  // Centres an amount on the gold. Each next digit steps right and up, along the same 3D angle as the word Coins.
+  // The neon digits, in the order of their sheet, and how much width each takes, in percent of the chest picture.
+  const DIGITS = "0123456789,", WIDE = [5.2, 4.6, 4.7, 4.8, 5.2, 4.9, 5.05, 4.8, 5, 5.1, 2.6], CELL = [7.44, 15.4], PLATE = [58.14, 77.2, 30], RISE = -0.189;
+  // Centres an amount on the chest's black plate, along the plate's slope. Long numbers shrink to fit.
   function coinDigits(text) {
     const chars = [...text].map((ch) => DIGITS.indexOf(ch));
     if (!/^\d[\d,]*$/.test(text)) return [];
-    const total = chars.reduce((n, i) => n + WIDE[i], 0), fit = Math.min(1, 62 / total);
+    const total = chars.reduce((n, i) => n + WIDE[i], 0), fit = Math.min(1, PLATE[2] / total);
     let x = -total / 2;
-    return chars.map((i) => { const at = { i, dx: x * fit, dy: x * fit * RISE, fit }; x += WIDE[i]; return at; });
+    return chars.map((i) => { const mid = (x + WIDE[i] / 2) * fit; x += WIDE[i]; return { i, dx: mid, dy: mid * RISE, fit }; });
   }
   // The ball changes as the member climbs (owner, 27 Dec 2026): black paint splatter first, then the classic orange, green from the middle, gold on the last level.
   const skin = (level) => (level >= 10 ? "gold" : level >= 5 ? "green" : level >= 3 ? "classic" : "black");
@@ -132,7 +132,7 @@
       treasure.dataset.amount = text;
       treasure.replaceChildren(...digits.map(({ i, dx, dy, fit }) => {
         const d = document.createElement("i");
-        d.style.cssText = `left:${(50.18 + dx).toFixed(2)}%;top:${(52.71 + 31.18 * (1 - fit) + dy).toFixed(2)}%;width:${(11.717 * fit).toFixed(3)}%;height:${(31.176 * fit).toFixed(3)}%;background-position:${(i / 11 * 100).toFixed(3)}% 0`;
+        d.style.cssText = `left:${(PLATE[0] + dx - CELL[0] * fit / 2).toFixed(2)}%;top:${(PLATE[1] + dy - CELL[1] * fit / 2).toFixed(2)}%;width:${(CELL[0] * fit).toFixed(3)}%;height:${(CELL[1] * fit).toFixed(3)}%;background-position:${(i / 10 * 100).toFixed(3)}% 0`;
         return d;
       }));
     }

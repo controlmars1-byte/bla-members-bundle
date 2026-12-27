@@ -181,6 +181,14 @@ test('signed-in personal, copy/swap, ranking, private assistant records and no-s
   assert.doesNotMatch(JSON.stringify(card),/@example|balance|bankroll|startCoins|stake/i,'no email, balance or stake');
   assert.equal((await (await api('account/member-card',a)).json()).mine,true);
   board=await(await api('public/leaderboards',c)).json();assert.equal(board.ladderLeaders.find(r=>r.id===author).level,2);
+  // Straight Shot tokens: members only, counted by the site, saved to the account.
+  assert.equal((await api('ladder/tokens')).status,401);
+  const seat='own@'+(final.entryId||''),shot=(cookie,events)=>api('ladder/tokens',cookie,{events}).then(r=>r.json());
+  assert.deepEqual((await (await api('ladder/tokens',a)).json()).top,[]);
+  let tk=await shot(a,[['g',2,seat],['b'],['s','swish'],['s','swish'],['e']]);assert.equal(tk.me.tokens,200);assert.equal(tk.me.rank,1);
+  tk=await shot(b,[['g',6,'own@'],['s','wall'],['s','swish']]);assert.equal(tk.me.tokens,10,'a locked game falls back to the first one');
+  tk=await (await api('ladder/tokens',a)).json();assert.equal(tk.me.tokens,200,'still there on the next visit');assert.equal(tk.top[0].mine,true);assert.doesNotMatch(JSON.stringify(tk),/@example/);
+  assert.equal((await api('ladder/tokens',a,{events:'x'})).status,400);assert.equal((await api('ladder/tokens',a,{tokens:99999})).status,400);
   assert.ok(!board.ladder.some(r=>r.id===author));assert.deepEqual(await alerts(b),[],'past-tip posts disappear even after restart');
   const legacy=await(await api('ladder/personal',a)).json();assert.equal(legacy.started,false);
   assert.equal((await api('ladder/personal',a,{action:'start',startCoins:50})).status,200);
