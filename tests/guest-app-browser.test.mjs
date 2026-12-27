@@ -80,6 +80,7 @@ test('guest pages show stats and finished results only; the member app keeps eve
     // Same cards and breakdown as a member; no filters, no signal coins.
     const filters = () => p.evaluate(() => [...document.querySelectorAll('.cks-rail, .cks-rail-filters, .cks-filters-dialog, [data-act="open-filters"], [data-act="toggle-filter"], [data-act="ps-leaderboard"], [data-act="pick-market"], .cks-coin-tag, [data-role="top-leaders-btn"]')].filter(x => x.checkVisibility()).length);
     assert.equal(await filters(), 0, 'no filters for visitors');
+    assert.equal(await p.locator('[data-role="top-shortcuts"] [data-act="quick-start"]').count(),0,'guest never mounts moved shortcuts');
     assert.equal(await p.locator('[data-act="toggle-filter"]').count(), 0, 'filter choices are not in the page');
     const card = p.locator('.cks-bcard[data-act="view-details"], .cks-mcard [data-act="view-details"], .cks-mcard[data-act="view-details"], [data-act="open-mobile-breakdown"], [data-act="view-details"]').filter({ visible: true }).first();
     await card.click(); const sheet = p.locator('.cks-breakdown-royal.is-mobile-open'); await sheet.waitFor();
@@ -116,11 +117,29 @@ assert.equal(await p.locator('.cks-neon-signals, [data-testid="ck-week-results"]
     const mine = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height: 900 } }); await mine.addCookies(cookies);
     const m = await mine.newPage(); await m.route('**/api/court-kings/slate*', r => r.fulfill({ json: slate }));
     await m.goto(origin + '/dashboard#/?member=court-kings'); await m.locator('[data-act="view-details"]').first().waitFor({ state: 'attached' }); await m.waitForTimeout(1500);
+    const shortcuts = m.locator('[data-role="top-shortcuts"] .cks-qs-chip');
+    assert.deepEqual(await shortcuts.evaluateAll(all=>all.map(x=>x.dataset.qs)),['today','minutes_up','threes','form','defense','saved']);
+    assert.equal(await m.locator('.cks-rail [data-act="quick-start"]:not([data-qs="cushion"])').count(),0);
+    assert.equal(await m.locator('[data-act="set-view"][data-view="movers"]').count(),0);
+    const order=await m.evaluate(()=>{const g=document.querySelector('[data-role="top-games-list"]').getBoundingClientRect(),s=document.querySelector('[data-role="top-shortcuts"]').getBoundingClientRect(),b=document.querySelector('.cks-board-body').getBoundingClientRect();return {g:g.bottom,s:s.top,z:s.bottom,b:b.top,overflow:document.documentElement.scrollWidth-innerWidth}});
+    assert.ok(order.s>=order.g-1&&order.z<=order.b+1&&order.overflow<=0,JSON.stringify(order));
+    for(const id of ['minutes_up','threes','form','defense','saved','today']){const chip=m.locator('[data-role="top-shortcuts"] [data-qs="'+id+'"]');await chip.click();await chip.waitFor();assert.equal(await chip.getAttribute('aria-pressed'),'true',id+' active');}
+    if(process.env.SHOTS)await m.screenshot({path:`${process.env.SHOTS}/member-shortcuts-${width}.png`});
     const app = await seen(m); for (const k of ['bell', 'profile', 'slip', 'progress']) assert.ok(app[k] > 0, `member keeps ${k} at ${width}`);
     // Paid member filters remain the original responsive layout: modal on phone,
     // the actual inline Filters & sorting rail on desktop (top button intentionally hidden).
-    if(width<=1160){await m.getByTestId('ck-top-filters-btn').click();await m.locator('.cks-filters-dialog').waitFor();await m.keyboard.press('Escape');}
-    else{const rail=m.locator('.cks-rail-filters');await rail.waitFor();assert.ok(await rail.locator('[data-act="reset-filters"]').last().isEnabled());await rail.locator('[data-act="reset-filters"]').last().click();assert.equal(await m.getByTestId('ck-top-filters-btn').isVisible(),false);}
+    for(const mode of ['beginner','pro']){
+      await m.locator('[data-act="set-mode"][data-mode="'+mode+'"]').click();
+      if(width<=1160){await m.getByTestId('ck-top-filters-btn').click();await m.locator('.cks-filters-dialog').waitFor();}
+      else await m.locator('.cks-rail-filters').waitFor();
+      const pace=m.locator('[data-act="toggle-pace"]').filter({visible:true});
+      await pace.waitFor(); assert.equal(await pace.count(),1,'one Pace toggle in '+mode);
+      await pace.click();assert.equal(await pace.getAttribute('aria-pressed'),'false');assert.match(await pace.innerText(),/Pace off/i);
+      await pace.click();assert.equal(await pace.getAttribute('aria-pressed'),'true');assert.match(await pace.innerText(),/Pace on/i);
+      if(mode==='pro')assert.equal(await m.locator('[data-act="pace-window"]').filter({visible:true}).count(),1,'Pro keeps pace window');
+      if(width<=1160)await m.keyboard.press('Escape');
+    }
+    if(width>1160){const rail=m.locator('.cks-rail-filters');assert.ok(await rail.locator('[data-act="reset-filters"]').last().isEnabled());await rail.locator('[data-act="reset-filters"]').last().click();assert.equal(await m.getByTestId('ck-top-filters-btn').isVisible(),false);}
     console.log('Guest and member privacy/filter browser verified at width',width);
     if (width < 1000) assert.deepEqual(await m.evaluate(() => Object.fromEntries([...document.querySelectorAll('.mb-tabbar .mb-tab')].map(x => [x.dataset.mainNav, getComputedStyle(x).color]))), NAV, 'member nav');
     else assert.ok(await m.locator('.mb-side .mb-side-i').count() >= 4, 'member sidebar');
