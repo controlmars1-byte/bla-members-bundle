@@ -1,7 +1,11 @@
-/* Tiffany AI bet alerts: poll /api/tiffany-ai/alerts and surface unread Ladder + Unit Value bets. */
+/* COURT KINGZ 3D Bet Alert Bell: polls Tiffany AI + followed/copied member bets,
+   renders a 3D metallic gold bell, and plays a short bright coin-collect chime on new bets. */
 (function () {
   const STORAGE_KEY = "ck.tiffany.alert.lastSeenId";
   const BANNER_KEY = "ck.tiffany.alert.bannerDismissedId";
+  const FOLLOW_SEEN_KEY = "ck.follow.alert.seenIds";
+  const CHIME_SEEN_KEY = "ck.alert.chime.seenIds";
+  const CHIME_MUTE_KEY = "ck.alert.chime.muted";
   const ENDPOINT = "/api/tiffany-ai/alerts";
   const GROK_PROMPT = [
     "Check https://court-kingz.com/api/tiffany-ai/alerts every 4 hours only through your existing authorized signed-in session. If authentication is unavailable, report that blocker; do not request or bypass access.",
@@ -12,10 +16,25 @@
     "Never place bets. Court Kingz never places bets automatically.",
   ].join(" ");
 
-  const state = { payload: null, open: false, aiMode: false };
+  const state = { payload: null, followItems: [], open: false, aiMode: false, pendingChime: false };
+  let audioCtx = null;
 
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+
+  function readJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      const parsed = raw ? JSON.parse(raw) : fallback;
+      return Array.isArray(fallback) && !Array.isArray(parsed) ? fallback : parsed;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function writeJson(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
   }
 
   function lastSeen() {
@@ -34,11 +53,116 @@
     try { if (id) localStorage.setItem(BANNER_KEY, id); } catch (e) {}
   }
 
-  function unread() {
+  function isMuted() {
+    try { return localStorage.getItem(CHIME_MUTE_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function setMuted(muted) {
+    try { localStorage.setItem(CHIME_MUTE_KEY, muted ? "1" : "0"); } catch (e) {}
+  }
+
+  // Short bright coin-collect chime via Web Audio API (B5 -> E6 with sparkling harmonic overtone).
+  function ensureAudio() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) {
+      try { audioCtx = new Ctx(); } catch (e) { return null; }
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playCoinChime(force) {
+    if (!force && isMuted()) return false;
+    const ctx = ensureAudio();
+    if (!ctx || ctx.state !== "running") {
+      state.pendingChime = true;
+      return false;
+    }
+    state.pendingChime = false;
+    const now = ctx.currentTime;
+    const notes = [
+      { freq: 987.77, at: 0, dur: 0.085, gain: 0.16, type: "triangle" },     // B5 crisp coin ping
+      { freq: 1318.51, at: 0.072, dur: 0.22, gain: 0.18, type: "sine" },      // E6 bright collect ring
+      { freq: 2637.02, at: 0.072, dur: 0.16, gain: 0.075, type: "sine" },     // E7 metallic shimmer
+    ];
+    for (const n of notes) {
+      const osc = ctx.createOscillator();
+      const amp = ctx.createGain();
+      osc.type = n.type;
+      osc.frequency.setValueAtTime(n.freq, now + n.at);
+      amp.gain.setValueAtTime(0.0001, now + n.at);
+      amp.gain.exponentialRampToValueAtTime(n.gain, now + n.at + 0.012);
+      amp.gain.exponentialRampToValueAtTime(0.0001, now + n.at + n.dur);
+      osc.connect(amp);
+      amp.connect(ctx.destination);
+      osc.start(now + n.at);
+      osc.stop(now + n.at + n.dur + 0.02);
+    }
+    ringBells();
+    return true;
+  }
+
+  function ringBells() {
+    document.querySelectorAll("[data-ck-tiffany-alert-bell]").forEach((bell) => {
+      bell.classList.remove("is-ringing");
+      void bell.offsetWidth;
+      bell.classList.add("is-ringing");
+      clearTimeout(bell._ckRingTimer);
+      bell._ckRingTimer = setTimeout(() => bell.classList.remove("is-ringing"), 1950);
+    });
+  }
+
+  function unlockAudio() {
+    if (!state.pendingChime || isMuted()) return;
+    const ctx = ensureAudio();
+    if (ctx) {
+      ctx.resume().then(() => { if (state.pendingChime) playCoinChime(false); }).catch(() => {});
+    }
+  }
+  for (const ev of ["pointerdown", "keydown"]) {
+    document.addEventListener(ev, unlockAudio, { passive: true });
+  }
+
+  function unseenFollowItems() {
+    const seen = new Set(readJson(FOLLOW_SEEN_KEY, []));
+    return (state.followItems || []).filter((item) => item && item.id && !seen.has(item.id));
+  }
+
+  function unreadAi() {
     const payload = state.payload;
     if (!state.aiMode) return false;
     if (!payload || !payload.alertId || !payload.activeCount) return false;
     return payload.alertId !== lastSeen();
+  }
+
+  function unreadCount() {
+    const ai = unreadAi() ? (Number(state.payload && state.payload.activeCount) || 1) : 0;
+    const follow = unseenFollowItems().length;
+    return ai + follow;
+  }
+
+  function unread() {
+    return unreadCount() > 0;
+  }
+
+  function chimeForNewAlerts() {
+    const chimed = new Set(readJson(CHIME_SEEN_KEY, []));
+    const freshIds = [];
+    if (unreadAi() && state.payload && state.payload.alertId && !chimed.has("ai:" + state.payload.alertId)) {
+      freshIds.push("ai:" + state.payload.alertId);
+    }
+    for (const item of unseenFollowItems()) {
+      if (/cancelled a bet/i.test(String(item.title || ""))) continue;
+      const key = "f:" + item.id;
+      if (!chimed.has(key)) freshIds.push(key);
+    }
+    if (!freshIds.length) return;
+    const next = [...chimed, ...freshIds].slice(-80);
+    writeJson(CHIME_SEEN_KEY, next);
+    playCoinChime(false);
   }
 
   function headers() {
@@ -52,18 +176,42 @@
   }
 
   function ensureCss() {
-    if (document.querySelector('link[href="/gemini/ck-tiffany-alerts.css"]')) return;
+    if (document.querySelector('link[href^="/gemini/ck-tiffany-alerts.css"]')) return;
     const link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href = "/gemini/ck-tiffany-alerts.css";
+    link.href = "/gemini/ck-tiffany-alerts.css?v=3d-bell-1";
     document.head.appendChild(link);
   }
 
+  // Sculpted 3D metallic gold bell icon with dome highlights, dark interior rim & gleaming clapper.
   function bellHtml() {
-    return `<button type="button" class="ck-tiffany-alert-bell" data-ck-tiffany-alert-bell aria-label="Tiffany AI bet alerts" aria-expanded="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5"/>
-        <path d="M9 17a3 3 0 0 0 6 0"/>
+    const uid = "ckb" + Math.random().toString(36).slice(2, 7);
+    return `<button type="button" class="ck-tiffany-alert-bell" data-ck-tiffany-alert-bell aria-label="Bet alerts" aria-expanded="false">
+      <svg class="ck-bell3d-svg" viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <radialGradient id="${uid}Dome" cx="35%" cy="24%" r="72%">
+            <stop offset="0%" stop-color="#fff9db"/>
+            <stop offset="32%" stop-color="#ffd54f"/>
+            <stop offset="68%" stop-color="#e08a0b"/>
+            <stop offset="100%" stop-color="#7c3605"/>
+          </radialGradient>
+          <linearGradient id="${uid}Rim" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#7c3605"/>
+            <stop offset="35%" stop-color="#ffe484"/>
+            <stop offset="65%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#5c2402"/>
+          </linearGradient>
+          <radialGradient id="${uid}Clap" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#fff7cc"/>
+            <stop offset="55%" stop-color="#f5b932"/>
+            <stop offset="100%" stop-color="#78350f"/>
+          </radialGradient>
+        </defs>
+        <circle cx="16" cy="5.4" r="2.2" fill="url(#${uid}Clap)" stroke="#5c2402" stroke-width="0.9"/>
+        <path d="M16 7.2c-4.7 0-7.8 3.2-8.2 8.2l-.4 4.2-2.2 2.4c-.5.5-.1 1.4.6 1.4h20.4c.7 0 1.1-.9.6-1.4l-2.2-2.4-.4-4.2c-.4-5-3.5-8.2-8.2-8.2z" fill="url(#${uid}Dome)" stroke="#5c2402" stroke-width="0.9"/>
+        <path d="M12.2 10.6c-1.4 1.3-2.1 3.3-2.3 5.9" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="1.4" stroke-linecap="round"/>
+        <ellipse cx="16" cy="23.4" rx="9.5" ry="2.1" fill="#3a1602" stroke="url(#${uid}Rim)" stroke-width="1.1"/>
+        <circle cx="16" cy="25.6" r="2.7" fill="url(#${uid}Clap)" stroke="#4a1d02" stroke-width="0.8"/>
       </svg>
       <span class="ck-tiffany-alert-badge" data-ck-tiffany-alert-badge hidden>1</span>
     </button>`;
@@ -86,6 +234,7 @@
     bell.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
+      if (!state.open && unread()) playCoinChime(false);
       togglePanel();
     });
   }
@@ -95,10 +244,18 @@
     return `<div class="ck-tiffany-alert-card"><strong>${esc(title)}</strong><p class="ck-tiffany-alert-meta">${body || "Waiting for the next published pick."}</p></div>`;
   }
 
+  function followCardHtml() {
+    const items = (state.followItems || []).slice(0, 6);
+    if (!items.length) return "";
+    const rows = items.map((item) => `<li>${esc(item.title || "New bet posted")}</li>`).join("");
+    return `<div class="ck-tiffany-alert-card"><strong>Following &amp; Copy Bets</strong><ul class="ck-tiffany-alert-list">${rows}</ul></div>`;
+  }
+
   function panelHtml() {
     const payload = state.payload || {};
     const ladder = payload.ladderChallenge;
     const unit = payload.unitValuePro;
+    const muted = isMuted();
     const ladderCard = ladder
       ? betCard("Ladder Challenge", [
           ["Leg", ladder.leg || ladder.level],
@@ -120,9 +277,15 @@
           ["Status", unit.status],
         ])
       : "";
-    return `<p class="ck-tiffany-alert-kicker">Tiffany AI alerts</p>
-      <h2>Next bets waiting</h2>
+    return `<div class="ck-tiffany-alert-head-row">
+        <div>
+          <p class="ck-tiffany-alert-kicker">AI &amp; Copy Bet Alerts</p>
+          <h2>Next bets waiting</h2>
+        </div>
+        <button type="button" class="ck-tiffany-alert-chime-btn" data-ck-tiffany-alert-chime aria-pressed="${muted ? "false" : "true"}">${muted ? "Chime off" : "Chime on"}</button>
+      </div>
       <p class="ck-tiffany-alert-copy">${esc(payload.message || "Checking Tiffany AI bets…")}</p>
+      ${followCardHtml()}
       ${ladderCard}
       ${unitCard}
       <div class="ck-tiffany-alert-actions">
@@ -148,6 +311,14 @@
     panel.setAttribute("aria-label", "Tiffany AI bet alerts");
     document.body.appendChild(panel);
     panel.addEventListener("click", async (event) => {
+      const chimeBtn = event.target.closest("[data-ck-tiffany-alert-chime]");
+      if (chimeBtn) {
+        const nextMuted = !isMuted();
+        setMuted(nextMuted);
+        if (!nextMuted) playCoinChime(true);
+        paint();
+        return;
+      }
       const read = event.target.closest("[data-ck-tiffany-alert-read], [data-ck-tiffany-alert-close]");
       if (read) {
         markRead();
@@ -169,21 +340,24 @@
 
   function paint() {
     const payload = state.payload;
-    const isUnread = unread();
+    const count = unreadCount();
+    const isUnread = count > 0;
     document.querySelectorAll("[data-ck-tiffany-alert-bell]").forEach((bell) => {
       bell.classList.toggle("is-unread", isUnread);
       bell.setAttribute("aria-expanded", state.open ? "true" : "false");
       const badge = bell.querySelector("[data-ck-tiffany-alert-badge]");
       if (!badge) return;
       badge.hidden = !isUnread;
-      badge.textContent = payload && payload.activeCount ? String(payload.activeCount) : "1";
+      badge.textContent = String(count || 1);
     });
     const panel = ensurePanel();
     const stamp = [
       state.open ? "1" : "0",
+      isMuted() ? "m" : "s",
       payload && payload.alertId || "",
       payload && payload.message || "",
       payload && payload.activeCount || 0,
+      (state.followItems || []).map((i) => i.id).join(","),
     ].join("|");
     if (panel.dataset.ckAlertStamp !== stamp) {
       panel.dataset.ckAlertStamp = stamp;
@@ -250,25 +424,37 @@
       setLastSeen(state.payload.alertId);
       setBannerDismissed(state.payload.alertId);
     }
+    const seen = new Set(readJson(FOLLOW_SEEN_KEY, []));
+    for (const item of state.followItems || []) {
+      if (item && item.id) seen.add(item.id);
+    }
+    writeJson(FOLLOW_SEEN_KEY, [...seen].slice(-100));
     paint();
   }
 
+  function isFollowBetItem(item) {
+    if (!item || !item.id || item.unread === false) return false;
+    return Boolean(item.copied || /^w[a-z0-9]/i.test(String(item.id)));
+  }
+
   async function load() {
-    if (document.documentElement.classList.contains("ck-guest")) { state.payload=null; return; }
+    if (document.documentElement.classList.contains("ck-guest")) { state.payload = null; state.followItems = []; return; }
     try {
       const prefs = await fetch("/api/notifications", { cache: "no-store", credentials: "same-origin" });
       if (prefs.status === 401) {
         // Signed out: pages without the ck-guest class (Leaderboard, Ladder, landing) drop the bell too.
-        Object.assign(state, { signedOut: true, payload: null, open: false });
+        Object.assign(state, { signedOut: true, payload: null, followItems: [], open: false });
         document.querySelectorAll("[data-ck-tiffany-alert-bell], #ck-tiffany-alert-panel").forEach((el) => el.remove());
         return;
       }
       const view = prefs.ok ? await prefs.json() : null;
       state.aiMode = !!(view && view.topicPrefs && view.topicPrefs["tiffany-picks"]);
+      state.followItems = Array.isArray(view && view.items) ? view.items.filter(isFollowBetItem) : [];
       const res = await fetch(ENDPOINT + "?t=" + Date.now(), { cache: "no-store", credentials: "same-origin" });
-      if (!res.ok) { if (res.status===401) state.payload=null; return; }
+      if (!res.ok) { if (res.status === 401) state.payload = null; paint(); chimeForNewAlerts(); return; }
       state.payload = await res.json();
       paint();
+      chimeForNewAlerts();
     } catch (e) {}
   }
 
@@ -288,6 +474,13 @@
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && state.open) closePanel();
   });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) load();
+  });
+  for (const ev of ["ck:bets-change", "ck:coins-change"]) {
+    window.addEventListener(ev, load);
+  }
+  setInterval(() => { if (!document.hidden) load(); }, 30000);
 
   let paintTimer = 0;
   const obs = new MutationObserver(() => {
@@ -309,5 +502,5 @@
     if (document.body) obs.observe(document.body, { childList: true, subtree: true });
   }
 
-  window.CKTiffanyAlerts = { reload: load, prompt: GROK_PROMPT };
+  window.CKTiffanyAlerts = { reload: load, prompt: GROK_PROMPT, playCoinChime };
 })();

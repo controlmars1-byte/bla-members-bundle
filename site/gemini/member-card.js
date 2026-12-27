@@ -52,10 +52,12 @@
 
   function html(d) {
     const s = d.stats;
+    const copiers = Math.max(0, Number(d.copiers) || 0);
+    const copyText = copiers === 1 ? "1 member copying bets" : `${copiers.toLocaleString("en-US")} members copying bets`;
     return `<article class="ckmc" data-testid="member-card"><div class="ckmc-face">
       <i class="ckmc-holo" aria-hidden="true"></i>
       <i class="ckmc-shine" aria-hidden="true"></i>
-      <header class="ckmc-head"><span class="ck-avatar ckmc-dp" data-ckmc-dp></span><div><span class="ckmc-edition">3D COLLECTOR CARD</span><h1>${esc(d.displayName)}</h1><p>${d.level ? `On Ladder Level ${d.level}` : "Court Kingz member"}</p></div></header>
+      <header class="ckmc-head"><span class="ck-avatar ckmc-dp" data-ckmc-dp></span><div><span class="ckmc-edition">3D COLLECTOR CARD</span><h1>${esc(d.displayName)}</h1><p>${d.level ? `On Ladder Level ${d.level}` : "Court Kingz member"}</p><span class="ckmc-copiers" data-testid="member-card-copiers">${esc(copyText)}</span></div></header>
       <h2>This week</h2><div class="ckmc-row">${tile("Weekly P&amp;L", money(s.weekPnl), tone(s.weekPnl))}${tile("Weekly hits", s.weekHits, s.weekHits ? " is-up" : "")}${tile("Weekly missed", s.weekMissed, s.weekMissed ? " is-down" : "")}</div>
       <h2>Since the beginning</h2><div class="ckmc-balls">${ball("Total strike", s.totalStrike, `${s.hits} hit, ${s.missed} missed`, 0)}${ball("10-level ladders", s.ladderStrike, `${s.ladderWins} of ${s.ladderRuns} completed`, 1)}</div>
       <div class="ckmc-total${tone(s.totalPnl)}"><span>Total P&amp;L</span><b>${money(s.totalPnl)}</b></div>

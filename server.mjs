@@ -1794,15 +1794,24 @@ async function ckMemberStats(kv2, id, me, acct, nowMs, progress = null) {
   };
 }
 // The stat card on a member's profile page. Members only. It never carries an email, a balance, an open bet or a stake.
+async function ckCopierCount(kv2, targetId, listed) {
+  let count = 0;
+  for (const uid of listed) {
+    if (!uid || uid === targetId) continue;
+    const targets = await ckCopyTargets(kv2, uid).catch(() => []);
+    if (targets.some((f) => f && f.target === targetId)) count++;
+  }
+  return count;
+}
 async function ckMemberCard(kv2, user, rawId, now) {
   const id = String(rawId || "").trim() || user.id;
   const listed = new Set(await kv2.get(K.members) ?? []);
   for (const raw of ckUsers.keys()) listed.add(CK_ACCOUNT_PREFIX + raw);
   if (id !== user.id && !listed.has(id)) return deny(404, "That member was not found.");
   if (id !== user.id && ckUserIsAdmin(ckUserFromPublicId(id), ckAccountFromPublic({ id }))) return deny(404, "That member was not found.");
-  const [ident, me, acct] = await Promise.all([ckIdentity(kv2, id), kv2.get(K.member(id)), kv2.get(BK.acct(id))]);
+  const [ident, me, acct, copiers] = await Promise.all([ckIdentity(kv2, id), kv2.get(K.member(id)), kv2.get(BK.acct(id)), ckCopierCount(kv2, id, listed)]);
   const run = await kv2.get(ckGameKey(id));
-  return json2(200, { id, mine: id === user.id, displayName: await ckPublicName(kv2, id), avatar: ident.avatar, level: run && !run.finished ? Math.max(1, Math.min(10, Number(run.level) || 1)) : null, stats: await ckMemberStats(kv2, id, me, acct, now.getTime()) });
+  return json2(200, { id, mine: id === user.id, displayName: await ckPublicName(kv2, id), avatar: ident.avatar, level: run && !run.finished ? Math.max(1, Math.min(10, Number(run.level) || 1)) : null, copiers, stats: await ckMemberStats(kv2, id, me, acct, now.getTime()) });
 }
 // Straight Shot tokens: the member's own count, and the Token Leaders. Members only. The admin is never ranked.
 let ckTokenBoard = null;
