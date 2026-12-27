@@ -162,7 +162,7 @@
     document.addEventListener("keydown", (e) => { if (full && e.key === "Escape" && !document.querySelector(".sa-pop:not([hidden])")) set(false); });
     root.addEventListener("resize", () => arena.classList.toggle("is-turned", turned()));
     let from = null;
-    arena.addEventListener("pointerdown", (e) => { from = full && !e.target.closest("button,.sa-ball,.sa-pop") ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
+    arena.addEventListener("pointerdown", (e) => { from = full && !e.target.closest("button,.sa-ball,.sa-pop,.sa-level") ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
     const end = (e) => {
       if (!from || e.pointerId !== from.id) return;
       const [x, y] = local(e.clientX - from.x, e.clientY - from.y); from = null;

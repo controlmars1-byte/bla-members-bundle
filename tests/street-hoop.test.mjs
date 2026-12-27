@@ -89,5 +89,8 @@ test('the level list lives in Settings, Game Info, word for word the same as the
 });
 test('each level is its own game: only its own kind of shot counts, and a new level pops up its rules', () => {
   assert.deepEqual(H.NEED.glass[0], ['bank', 'glass']); assert.deepEqual(H.NEED.wall[0], ['wall']); assert.deepEqual(H.NEED.trick[0], ['step']);
-  assert.match(js, /can = \(\) => \(\{ \[kind\(\)\]: true \}\)/); assert.match(js, /if \(own && fresh\) show10\(own, true\)/); assert.match(js, /"role", "dialog"/);
+  assert.match(js, /can = \(\) => \(\{ \[kind\(\)\]: true \}\)/); assert.match(js, /levelCard\(own\)/); assert.match(js, /if \(!level \|\| seen\.has\(level\)\) return;/, 'a swiped card never comes back'); assert.match(js, /"role", "dialog"/);
+});
+test('Settled progress and Pending are drop-down boxes that start closed', () => {
+  const html = page('challenge-center.html'); for (const c of ['sa-settled', 'sa-pending']) { const tag = html.match(new RegExp(`<details class="sa-card ${c}"[^>]*>`)); assert.ok(tag, c); assert.doesNotMatch(tag[0], / open/); }
 });

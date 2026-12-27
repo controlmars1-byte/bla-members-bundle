@@ -248,7 +248,7 @@
     }
     [data-lb-board][hidden] { display: none !important; }
   </style>
-  <link rel="stylesheet" href="/gemini/street-arena.css?v=games-1" />
+  <link rel="stylesheet" href="/gemini/street-arena.css?v=card-1" />
   <link rel="stylesheet" href="/gemini/ladder-props.css?v=flick-2" />
 <link rel="stylesheet" href="/gemini/graffiti-art.css?v=menu-4" />
 <link rel="stylesheet" href="/gemini/matchup-font.css" />
@@ -361,24 +361,22 @@
 
       <!-- Settled money is green and pending is orange. A projection is never added to settled Coins. -->
       <section class="sa-stats" aria-label="Ladder progress">
-        <article class="sa-card sa-settled" data-hud-money>
-          <h2>Settled progress</h2>
-          <span class="sa-chip" id="sa-settled-level">Level —</span>
+        <details class="sa-card sa-settled" data-hud-money>
+          <summary><h2>Settled progress</h2><span class="sa-chip" id="sa-settled-level">Level —</span></summary>
           <div class="sa-row"><span>Invested</span><b id="hud-invested">—</b></div>
           <div class="sa-row"><span>Settled balance</span><b id="hud-balance">—</b></div>
           <div class="sa-row"><span>Profit</span><b id="hud-profit" class="sa-up">—</b></div>
           <div class="sa-row"><span>Earned multiplier</span><b id="hud-main-mult">—</b></div>
           <div id="hud-mult-detail" class="sa-note"></div>
           <button type="button" id="hud-cashout" hidden class="mt-2 w-full px-3 py-2 rounded-xl text-[11px] font-black uppercase bg-amber-400 text-slate-950 disabled:opacity-50 disabled:cursor-not-allowed">Cash out</button>
-        </article>
-        <article class="sa-card sa-pending">
-          <h2>Pending</h2>
-          <span class="sa-chip" id="hud-badge"><span id="hud-level-status">LEVEL —</span></span>
+        </details>
+        <details class="sa-card sa-pending">
+          <summary><h2>Pending</h2><span class="sa-chip" id="hud-badge"><span id="hud-level-status">LEVEL —</span></span></summary>
           <div class="sa-row"><span>Projected balance</span><b data-sa-projected>Unavailable</b></div>
           <div class="sa-row"><span>Projected profit</span><b data-sa-projected>Unavailable</b></div>
           <div class="sa-row"><span>Next multiplier</span><b data-sa-projected>Unavailable</b></div>
           <p class="sa-note">Shown only when a confirmed combined price is available. Pending is not earned.</p>
-        </article>
+        </details>
       </section>
 
       <!-- Pick a source and an amount, then Start Ladder Challenge joins at the ladder's current level. -->
@@ -467,8 +465,8 @@
 
   <!-- THREE.JS r170 3D APPLICATION LOGIC -->
   <script src="/gemini/ladder-hud.js" defer></script>
-  <script src="/gemini/street-hoop.js?v=games-1" defer></script>
-  <script src="/gemini/street-arena.js?v=games-1" defer></script>
+  <script src="/gemini/street-hoop.js?v=card-1" defer></script>
+  <script src="/gemini/street-arena.js?v=card-1" defer></script>
   <script src="/gemini/ladder-balls.js?v=8" defer></script>
   <script type="module">
     import * as THREE from 'three';
