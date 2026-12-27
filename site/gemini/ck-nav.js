@@ -177,15 +177,15 @@
     const links = [...visibleLinks()];
     if(rail && memberSignedIn) links.push({href:"/settings",label:"Settings",match:(p,h)=>p==="/settings"||p==="/info"||p==="/profile"||(p==="/dashboard"&&/member=settings/.test(h))}); // Profile is a tab inside Settings (owner, 27 Dec 2026).
     const logoColor=document.documentElement.getAttribute("data-ck-ui-theme")==="green-black"?"green":"red";
-    const itemsHtml = links.map((item) => {
+    const itemsHtml = links.map((item, idx) => {
       const settingsActive = document.documentElement.hasAttribute("data-ck-settings-route");
       const on = (settingsActive ? item.href === "/settings" : item.match(path, hash)) ? " is-on" : "";
       const home = item.label === "Home" ? ' data-ck-home-tab=""' : "";
       const anchor = `<a class="ck-nav-drawer-link${on}" href="${item.href.replace(/&/g, "&amp;")}"${home}${on ? ' aria-current="page"' : ""}>${item.label}</a>`;
-      return rail ? `<div class="ck-nav-drawer-item${on}">${anchor}</div>` : anchor;
+      return rail ? `<div class="ck-nav-drawer-item${on}" style="--ck-i:${idx}">${anchor}</div>` : anchor;
     }).join("");
     if (!rail) return itemsHtml;
-    return `<div class="ck-nav-rail-top"><div class="ck-nav-rail-orb"><span class="ck-nav-ball3d ck-nav-ball3d-rail" data-ck-ball3d="rail" aria-hidden="true"></span></div><button type="button" class="ck-nav-rail-close" data-ck-rail-close aria-label="Close menu">Close ×</button></div><div class="ck-nav-rail-brand" aria-hidden="true"><img data-ck-ui-logo src="/gemini/design-art/ck-logo-${logoColor}-2k.webp" alt="" width="160" height="160"></div><div class="ck-nav-rail-links">${itemsHtml}</div>`;
+    return `<div class="ck-nav-rail-top"><div class="ck-nav-rail-orb"><span class="ck-nav-ball3d ck-nav-ball3d-rail" data-ck-ball3d="rail" data-ball-style="classic" aria-hidden="true"></span></div><button type="button" class="ck-nav-rail-close" data-ck-rail-close aria-label="Close menu">Close ×</button></div><div class="ck-nav-rail-brand" aria-hidden="true"><img data-ck-ui-logo src="/gemini/design-art/ck-logo-${logoColor}-2k.webp" alt="" width="160" height="160"></div><div class="ck-nav-rail-links">${itemsHtml}</div>`;
   }
 
   function syncDesktopActive(header) {
@@ -232,14 +232,6 @@
     actions.classList.add("ck-nav-actions");
 
     const rail = document.documentElement.hasAttribute("data-ck-ui-theme");
-    const brand = bar.querySelector(":scope > a.ck-page-brand, :scope > a.ck-public-brand, :scope > a.ck-site-brand, :scope > a.ck-brand-word");
-    if (rail && brand && !bar.querySelector("[data-ck-ball3d='bar']")) {
-      const ball = document.createElement("span");
-      ball.className = "ck-nav-ball3d ck-nav-ball3d-bar";
-      ball.setAttribute("data-ck-ball3d", "bar");
-      ball.setAttribute("aria-hidden", "true");
-      brand.insertAdjacentElement("afterend", ball);
-    }
 
     if (!header.querySelector("[data-ck-nav-toggle]")) {
       const toggle = document.createElement("button");
@@ -291,18 +283,72 @@
     drawer.addEventListener("click", (event) => {
       if (event.target.closest("a,[data-ck-rail-close]")) closeDrawer(header);
     });
+    bindMenu3dPhysics(header);
+  }
+
+  function bindMenu3dPhysics(header) {
+    const SEL = '.ck-nav-drawer-item, nav:not([data-ck-nav-drawer]) a[data-gfx^="nav-"], .ck-nav-toggle, .ck-nav-rail-close';
+    const reduced = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const setTilt = (el, ev) => {
+      if (reduced()) return;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const px = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+      const py = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height));
+      const rx = ((0.5 - py) * 16).toFixed(2) + "deg";
+      const ry = ((px - 0.5) * 18).toFixed(2) + "deg";
+      el.style.setProperty("--rx", rx);
+      el.style.setProperty("--ry", ry);
+      el.style.setProperty("--mx", (px * 100).toFixed(1) + "%");
+      el.style.setProperty("--my", (py * 100).toFixed(1) + "%");
+    };
+    const clearTilt = (el) => {
+      el.classList.remove("is-pressed");
+      el.style.setProperty("--rx", "0deg");
+      el.style.setProperty("--ry", "0deg");
+    };
+    const spawnRipple = (el, ev) => {
+      if (reduced()) return;
+      const r = el.getBoundingClientRect();
+      const dot = document.createElement("span");
+      dot.className = "ck-nav-ripple";
+      dot.style.left = (ev.clientX - r.left) + "px";
+      dot.style.top = (ev.clientY - r.top) + "px";
+      el.appendChild(dot);
+      setTimeout(() => dot.remove(), 540);
+    };
+    let activeEl = null;
+    header.addEventListener("pointermove", (ev) => {
+      const el = ev.target.closest(SEL);
+      if (activeEl && activeEl !== el) clearTilt(activeEl);
+      activeEl = el;
+      if (el) setTilt(el, ev);
+    }, { passive: true });
+    header.addEventListener("pointerdown", (ev) => {
+      const el = ev.target.closest(SEL);
+      if (!el) return;
+      activeEl = el;
+      setTilt(el, ev);
+      el.classList.add("is-pressed");
+      spawnRipple(el, ev);
+    }, { passive: true });
+    for (const name of ["pointerup", "pointercancel", "pointerleave"]) {
+      header.addEventListener(name, () => {
+        if (activeEl) clearTilt(activeEl);
+        activeEl = null;
+      }, { passive: true });
+    }
   }
 
   function ensureTiffanyAlerts() {
-    if (document.querySelector('script[src="/gemini/ck-tiffany-alerts.js"]')) return;
+    if (document.querySelector('script[src^="/gemini/ck-tiffany-alerts.js"]')) return;
     const script = document.createElement("script");
-    script.src = "/gemini/ck-tiffany-alerts.js";
+    script.src = "/gemini/ck-tiffany-alerts.js?v=3d-bell-1";
     script.defer = true;
     document.head.appendChild(script);
   }
 
   function ensureBall3d() {
-    if (!document.documentElement.hasAttribute("data-ck-ui-theme")) return;
     if (window.CKNavBall3D) {
       window.CKNavBall3D.mountAll();
       return;
@@ -310,7 +356,7 @@
     if (document.querySelector('script[src^="/gemini/ck-nav-ball3d.js"]')) return;
     const script = document.createElement("script");
     script.type = "module";
-    script.src = "/gemini/ck-nav-ball3d.js?v=1";
+    script.src = "/gemini/ck-nav-ball3d.js?v=3";
     document.head.appendChild(script);
   }
 

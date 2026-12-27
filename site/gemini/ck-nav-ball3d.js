@@ -575,6 +575,14 @@ async function mountHost(host) {
   ensureLoop();
 }
 
+function decorateProfileChips() {
+  document.querySelectorAll("[data-profile-chip] [data-profile-dp]").forEach((dp) => {
+    dp.classList.add("is-ball3d");
+    if (dp.querySelector("[data-ck-ball3d='profile']")) return;
+    dp.innerHTML = '<span class="ck-nav-ball3d ck-profile-ball3d" data-ck-ball3d="profile" data-ball-style="classic" data-ball-speed="1.35" aria-hidden="true"></span>';
+  });
+}
+
 function decorateBetSlipTitle() {
   document.querySelectorAll(".cks-slip-drawer .cks-slip-title").forEach((title) => {
     if (title.querySelector("[data-ck-ball3d='slip']")) return;
@@ -589,6 +597,7 @@ function decorateBetSlipTitle() {
 }
 
 function mountAll() {
+  decorateProfileChips();
   decorateBetSlipTitle();
   for (const [host, widget] of [...widgets.entries()]) {
     if (!host.isConnected) {

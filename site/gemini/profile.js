@@ -74,7 +74,20 @@
     }
   }
 
+  function ensureBall3d() {
+    if (window.CKNavBall3D) {
+      window.CKNavBall3D.mountAll();
+      return;
+    }
+    if (document.querySelector('script[src^="/gemini/ck-nav-ball3d.js"]')) return;
+    const script = document.createElement("script");
+    script.type = "module";
+    script.src = "/gemini/ck-nav-ball3d.js?v=3";
+    document.head.appendChild(script);
+  }
+
   function applyChip(session) {
+    let mounted = false;
     document.querySelectorAll("[data-profile-chip]").forEach((chip) => {
       chip.hidden = !session;
       if (!session) return;
@@ -82,8 +95,17 @@
       const name = session.name || session.username || "Member";
       const nameEl = chip.querySelector("[data-profile-name]");
       if (nameEl) nameEl.textContent = name;
-      paintAvatar(chip.querySelector("[data-profile-dp]"), session.avatar, name);
+      // Owner rule: header chip shows a spinning 3D basketball + username only; profile pictures appear on Leaderboard & Profile Card.
+      const dp = chip.querySelector("[data-profile-dp]");
+      if (dp) {
+        dp.classList.add("is-ball3d");
+        if (!dp.querySelector("[data-ck-ball3d='profile']")) {
+          dp.innerHTML = '<span class="ck-nav-ball3d ck-profile-ball3d" data-ck-ball3d="profile" data-ball-style="classic" data-ball-speed="1.35" aria-hidden="true"></span>';
+        }
+        mounted = true;
+      }
     });
+    if (mounted) ensureBall3d();
     document.querySelectorAll("[data-signed-in]").forEach((el) => { el.hidden = !session; });
     document.querySelectorAll("[data-signed-out]").forEach((el) => { el.hidden = !!session; });
     document.querySelectorAll("[data-notify]").forEach((el) => { el.hidden = !session; });

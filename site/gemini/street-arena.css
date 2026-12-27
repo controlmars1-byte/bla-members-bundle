@@ -232,12 +232,113 @@ body{background:#050506}
 /* the game and the boxes under it are black and red (owner, 27 Dec 2026). Green and red still mean hit and miss on a pick. */
 .sa-page .sa-arena.glass-card{background:linear-gradient(180deg,#1a0508,#070304 45%);border-color:#a3172a}
 .sa-arena .canvas-shell{border-color:#a3172a;box-shadow:0 0 22px rgba(229,25,45,.22)}
-.sa-arena .sa-score{background:#120507;border-color:#6d1320;color:#e6cfd2}
+.sa-arena .sa-score{
+  background:linear-gradient(160deg,#25080d 0%,#120507 52%,#090204 100%);
+  border:1.5px solid #a61c2e;
+  border-radius:16px;
+  color:#e6cfd2;
+  padding:10px 12px 12px;
+  box-shadow:0 6px 0 #38060d,0 14px 28px rgba(0,0,0,.64),0 0 22px rgba(255,59,77,.26),inset 0 1px 0 rgba(255,175,182,.26);
+  transform-style:preserve-3d;
+}
 .sa-arena .sa-score small{color:#d3b3b7}
-.sa-arena .sa-score button{border-color:#ff3b4d;background:#8f1022;color:#fff}
-.canvas-shell .sa-wind{background:rgba(16,4,6,.85);border-color:rgba(255,59,77,.6)}
-.sa-arena .sa-dial{border-color:#ff3b4d;background:radial-gradient(circle,#2c0a10,#0b0304 72%)}
-.sa-arena .sa-dial s{color:#f0d6d9}
+.sa-arena .sa-score .sa-name{
+  text-shadow:0 2px 0 #3d060e,0 0 14px rgba(255,59,77,.65);
+}
+.sa-arena .sa-score button{
+  position:relative;
+  border:1.5px solid #ff4a5b;
+  background:linear-gradient(165deg,#bf1930 0%,#860e20 55%,#560814 100%);
+  color:#fff;
+  border-radius:13px;
+  box-shadow:0 4px 0 #3c050d,0 8px 16px rgba(0,0,0,.58),0 0 16px rgba(255,59,77,.32),inset 0 1px 0 rgba(255,210,214,.38);
+  transform:perspective(500px) translateY(0);
+  transition:transform .18s cubic-bezier(.22,1.45,.36,1),box-shadow .16s ease,border-color .16s ease,filter .16s ease;
+}
+.sa-arena .sa-score button:hover{
+  transform:perspective(500px) translateY(-2px) scale(1.03);
+  border-color:#ff7a86;
+  box-shadow:0 6px 0 #3c050d,0 11px 20px rgba(0,0,0,.64),0 0 22px rgba(255,59,77,.56),inset 0 1px 0 rgba(255,228,230,.48);
+}
+.sa-arena .sa-score button:active{
+  transform:perspective(500px) translateY(3px) scale(.96);
+  box-shadow:0 1px 0 #3c050d,0 2px 6px rgba(0,0,0,.62),0 0 26px rgba(255,59,77,.78),inset 0 2px 4px rgba(0,0,0,.45);
+}
+.sa-arena .sa-score button.is-quiet{
+  border-color:#a31d30;
+  background:linear-gradient(165deg,#320b12 0%,#1a060a 56%,#0e0305 100%);
+  color:#ffecef;
+  box-shadow:0 4px 0 #2e060c,0 7px 14px rgba(0,0,0,.58),0 0 14px rgba(255,59,77,.24),inset 0 1px 0 rgba(255,175,184,.28);
+}
+.sa-arena .sa-score button.is-quiet:hover{
+  border-color:#ff4a5b;
+  box-shadow:0 6px 0 #2e060c,0 10px 18px rgba(0,0,0,.65),0 0 22px rgba(255,59,77,.52),inset 0 1px 0 rgba(255,205,212,.4);
+}
+.sa-arena .sa-score button.is-quiet:active{
+  transform:perspective(500px) translateY(3px) scale(.96);
+  box-shadow:0 1px 0 #2e060c,0 2px 6px rgba(0,0,0,.65),0 0 26px rgba(255,59,77,.75);
+}
+/* Sculpted interactive 3D Wind Gyro-Compass */
+.canvas-shell .sa-wind{
+  pointer-events:auto;
+  cursor:pointer;
+  touch-action:manipulation;
+  width:68px;
+  padding:6px 5px 6px;
+  border-radius:15px;
+  background:linear-gradient(155deg,rgba(46,11,18,.94) 0%,rgba(16,4,7,.97) 62%,rgba(8,2,4,.99) 100%);
+  border:1.5px solid rgba(255,74,91,.78);
+  box-shadow:0 5px 0 #3a060e,0 10px 22px rgba(0,0,0,.7),0 0 20px rgba(255,59,77,.38),inset 0 1px 0 rgba(255,195,200,.34);
+  transform-style:preserve-3d;
+  transform:perspective(420px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(0);
+  transition:transform .22s cubic-bezier(.22,1.45,.36,1),box-shadow .18s ease,border-color .18s ease;
+}
+.canvas-shell .sa-wind:hover{
+  border-color:#ff7a86;
+  box-shadow:0 6px 0 #3a060e,0 13px 26px rgba(0,0,0,.75),0 0 26px rgba(255,59,77,.62),inset 0 1px 0 rgba(255,220,224,.45);
+  transform:perspective(420px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-2px) scale(1.04);
+}
+.canvas-shell .sa-wind:is(.is-pressed,:active){
+  transform:perspective(420px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(3px) scale(.94);
+  box-shadow:0 1px 0 #3a060e,0 3px 8px rgba(0,0,0,.72),0 0 32px var(--w,#ffd36b),inset 0 1px 3px rgba(0,0,0,.5);
+}
+.canvas-shell .sa-wind:focus-visible{outline:2px solid #ffd36b;outline-offset:2px}
+.canvas-shell .sa-wind.is-ping{border-color:var(--w,#ffd36b);box-shadow:0 5px 0 #3a060e,0 10px 22px rgba(0,0,0,.72),0 0 30px var(--w,#ffd36b),inset 0 1px 0 rgba(255,245,215,.5)}
+.sa-arena .sa-dial{
+  width:54px;height:54px;
+  border:2px solid #ff4a5b;
+  background:radial-gradient(circle at 36% 28%,#4b121c 0%,#22070c 52%,#090203 100%);
+  box-shadow:inset 0 3px 8px rgba(0,0,0,.85),inset 0 -2px 5px rgba(255,120,130,.28),0 2px 6px rgba(0,0,0,.65),0 0 12px rgba(255,59,77,.42);
+  overflow:hidden;
+}
+.sa-arena .sa-dial::before{
+  content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;z-index:3;
+  background:radial-gradient(circle at 35% 30%,#fff7d6,#ffb800 58%,#6e3800 100%);
+  box-shadow:0 1px 3px rgba(0,0,0,.85);
+}
+.sa-arena .sa-dial::after{
+  content:"";position:absolute;inset:2px;border-radius:50%;pointer-events:none;z-index:4;
+  background:linear-gradient(140deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,.06) 36%,transparent 52%);
+}
+.sa-arena .sa-dial s{color:#ffe2e5;text-shadow:0 1px 2px rgba(0,0,0,.9);z-index:1}
+.sa-arena .sa-dial .sa-needle{
+  z-index:2;left:13px;width:28px;height:13px;margin-top:-6.5px;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.85)) drop-shadow(0 0 6px var(--w));
+}
+.sa-arena .sa-wind b{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px var(--w)}
+.sa-gust{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;overflow:hidden}
+.sa-gust.is-on{animation:sa-gust-fade .9s ease-out forwards}
+.sa-gust i{
+  position:absolute;left:50%;top:50%;width:44%;height:2px;border-radius:999px;
+  background:linear-gradient(90deg,transparent,var(--w,#ffd36b),#fff,transparent);
+  box-shadow:0 0 10px var(--w,#ffd36b);
+  transform-origin:center;
+}
+@keyframes sa-gust-fade{
+  0%{opacity:0;transform:scale(.82)}
+  22%{opacity:.92;transform:scale(1)}
+  100%{opacity:0;transform:scale(1.12)}
+}
 .sa-arena .lb-combined{border-color:#a3172a;background:linear-gradient(180deg,#16060a,#080304)}
 .sa-arena .lb-live,.sa-arena .lb-panel{border-color:#6d1320;background:#0d0406}
 .sa-arena .lb-live li{color:#f3e6e8}
@@ -247,7 +348,22 @@ body{background:#050506}
 .sa-page .sa-stats .sa-card{background:linear-gradient(180deg,#1c070b,#080304 60%);border-color:#a3172a}
 
 /* full screen */
-.sa-full{min-width:44px;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid #ff3b4d;background:rgba(16,4,6,.88);color:#fff;font:800 12px/1.1 Montserrat,Inter,sans-serif;cursor:pointer}
+.sa-full{
+  min-width:44px;min-height:44px;padding:7px 14px;border-radius:13px;
+  border:1.5px solid #ff4a5b;
+  background:linear-gradient(165deg,#340b12 0%,#180509 58%,#0d0204 100%);
+  color:#fff;font:800 12px/1.1 Montserrat,Inter,sans-serif;cursor:pointer;
+  box-shadow:0 4px 0 #38060d,0 8px 16px rgba(0,0,0,.6),0 0 16px rgba(255,59,77,.28),inset 0 1px 0 rgba(255,190,196,.3);
+  transition:transform .18s cubic-bezier(.22,1.45,.36,1),box-shadow .16s ease,border-color .16s ease;
+}
+.sa-full:hover{
+  transform:translateY(-2px);border-color:#ff7a86;
+  box-shadow:0 6px 0 #38060d,0 11px 20px rgba(0,0,0,.66),0 0 22px rgba(255,59,77,.52),inset 0 1px 0 rgba(255,215,220,.4);
+}
+.sa-full:active{
+  transform:translateY(3px) scale(.97);
+  box-shadow:0 1px 0 #38060d,0 2px 6px rgba(0,0,0,.64),0 0 24px rgba(255,59,77,.75);
+}
 .sa-full:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .is-full .sa-full{position:absolute;z-index:11;right:10px;top:10px}
 .sa-ball[data-court="1"] .sa-hint{left:-40%;transform:none}
@@ -264,13 +380,12 @@ html.sa-lock,html.sa-lock body{overflow:hidden}
 .is-full .sa-score .sa-line{flex-direction:column;gap:8px}
 .is-full .sa-score small{line-height:1.35}
 @media (min-width:1024px){.sa-page .sa-arena.is-full:not(.is-turned){--side:190px}}
-.sa-page .sa-arena.is-full :not(button){touch-action:none}
+.sa-page .sa-arena.is-full :not(button,.sa-wind){touch-action:none}
 
 .sa-ball.is-loose .sa-toss::before{content:"";position:absolute;inset:-45%;border-radius:50%;border:3px solid #ffd36b;box-shadow:0 0 14px #ffb800}
 /* Straight Shot: name, unlock list, sparks, shot clock, ghost line, glowing step, crown */
 .sa-score .sa-name{font:400 20px/1 var(--ck-mu-plain,Bangers,Montserrat,sans-serif);letter-spacing:.05em;text-transform:uppercase;color:#ff4a5b}
-.sa-arena .sa-deals{gap:6px}.sa-arena .sa-deals button{padding:6px 11px;font-size:12px}
-.sa-arena .sa-score button.is-quiet{border-color:#6d1320;background:#1c070b;color:#f0d6d9}
+.sa-arena .sa-deals{gap:8px}.sa-arena .sa-deals button{padding:6px 12px;font-size:12px}
 .sa-ghost{z-index:5;pointer-events:none}
 .sa-ghost path{fill:none;stroke:#fff;stroke-width:.55;stroke-dasharray:1.4 1.3;stroke-linecap:round;opacity:.8}
 .sa-court.is-glow{--c:#fff;--f:rgba(255,59,77,.62);filter:drop-shadow(0 0 5px #ff3b4d) drop-shadow(0 0 14px #ff3b4d);animation:sa-lit .7s ease-in-out infinite alternate}
