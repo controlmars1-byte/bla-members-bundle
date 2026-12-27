@@ -159,10 +159,10 @@
       paint(); follow(false); button.focus({ preventScroll: true });
     };
     button.addEventListener("click", () => set(!full));
-    document.addEventListener("keydown", (e) => { if (full && e.key === "Escape") set(false); });
+    document.addEventListener("keydown", (e) => { if (full && e.key === "Escape" && !document.querySelector(".sa-pop:not([hidden])")) set(false); });
     root.addEventListener("resize", () => arena.classList.toggle("is-turned", turned()));
     let from = null;
-    arena.addEventListener("pointerdown", (e) => { from = full && !e.target.closest("button,.sa-ball") ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
+    arena.addEventListener("pointerdown", (e) => { from = full && !e.target.closest("button,.sa-ball,.sa-pop") ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
     const end = (e) => {
       if (!from || e.pointerId !== from.id) return;
       const [x, y] = local(e.clientX - from.x, e.clientY - from.y); from = null;
@@ -170,9 +170,6 @@
     };
     arena.addEventListener("pointerup", end); arena.addEventListener("pointercancel", () => { from = null; });
     paint(); shell.after(button);
-    const list = document.createElement("details"); list.className = "sa-unlocks";
-    list.innerHTML = `<summary>What each level unlocks</summary><ol>${(root.CKStreetHoop?.UNLOCKS || []).map(([, , name, how]) => `<li><b>${name}</b> ${how}</li>`).join("")}</ol>`;
-    button.after(list); shell.append(tip);
   }
   // A finger's movement on the screen, seen from the court.
   const local = (x, y) => (turned() ? [y, -x] : [x, y]);
