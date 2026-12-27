@@ -51,7 +51,7 @@ import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stat
 import { averageMinutes, formatEtSlateDate, MIN_SEASON_MPG, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=two-greens-1';
 import { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-4';
 import { getCourtKingsSlipController } from './slip-drawer.js';
-import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-3';
+import { renderPropScorecardHtml } from './scorecard.js?v=guest-kq-1';
 import { renderStarCrown } from './star-crown.mjs';
 import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 import { nativePortraitFor } from './approved-native-portraits.mjs?v=1';
@@ -653,7 +653,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
 
   // Visitors see the same cards and breakdown as members; filters, slip and saving stay members-only.
   const PUBLIC_PAGE = location.pathname.replace(/\/+$/, '') === '/props';
-  const GUEST_BLOCKED_ACTS = new Set(['toggle-list','star','toggle-dock','toggle-slip','open-filters','toggle-filter','reset-filters','toggle-pro-alt','quick-start','ps-leaderboard','pick-market','sort-select','sort-col','scorecard-signal']);
+  const GUEST_BLOCKED_ACTS = new Set(['toggle-list','star','toggle-dock','toggle-slip','open-filters','toggle-filter','reset-filters','toggle-pro-alt','quick-start','ps-leaderboard','pick-market','sort-select','sort-col']);
   const GUEST_BLOCKED_VIEWS = new Set(['movers', 'mylist', 'watchlist']);
   const GUEST_BLOCKED_QS = new Set(['leaders', 'cushion', 'minutes_up', 'threes', 'form', 'defense', 'saved']);
 
@@ -4644,6 +4644,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     if (act === 'scorecard-signal') {
       const sig = String(el.dataset.signal || '');
+      if (state.scorecardData?.guest && sig && sig !== 'King' && sig !== 'Queen') return;
       state.scorecardSignal = !sig || state.scorecardSignal === sig ? '' : sig;
       render();
       return;

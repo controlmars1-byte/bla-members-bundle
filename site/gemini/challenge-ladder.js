@@ -166,16 +166,33 @@
     badge.textContent = "Tiffany verified results: Level 7 · 6/10 complete. Results only; no Coins settled.";
   }
 
+  function paintPendingCard(off) {
+    const host = document.querySelector("[data-sa-pending-picks]");
+    if (!host) return;
+    const slot = off?.pendingSlot || (Array.isArray(off?.pendingPicks) ? off.pendingPicks[0] : null);
+    const legs = Array.isArray(slot?.legs) ? slot.legs.filter((l) => l && (l.player || l.market)) : [];
+    if (!legs.length) {
+      host.innerHTML = `<p class="sa-note">AI pending pick for Level ${esc(off?.level || "—")} will appear here once published.</p>`;
+      return;
+    }
+    const odds = Number.isFinite(Number(slot?.odds)) ? ` · Odds ${Number(slot.odds).toFixed(2)}` : "";
+    host.innerHTML = `<div class="sa-row"><span>AI Pending · Level ${esc(slot?.day || off?.level || "—")}</span><b>${esc(slot?.game || "Pending" )}${esc(odds)}</b></div>`
+      + legs.map((l) => `<div class="sa-row"><span>${esc(l.player || "")}</span><b>${esc([l.line, l.market].filter(Boolean).join(" "))}</b></div>`).join("");
+  }
+
   let lastOfficial = null;
   async function paintDaysBox(official) {
     if (official) lastOfficial = official;
     const off = lastOfficial;
     const verified = off?.guest ? false : verifiedDaySix(off);
     paintVerifiedHud(verified);
-    // Guests see finished results only: no money, live level or pending panels.
-    if (off?.guest) document.querySelectorAll(".sa-card").forEach((card) => { card.hidden = true; card.style.display = "none"; });
-    if (off?.guest) renderCards(lastThreeEl, off.days || [], "No settled Ladder results yet.");
-    else if (off?.locked) renderCards(lastThreeEl, [], "Sign in to see Tiffany's published Ladder picks.");
+    paintPendingCard(off);
+    // Guests can play Straight Shot and see the orange AI pending level; settled coin balance stays member-only.
+    if (off?.guest) {
+      document.querySelectorAll(".sa-card.sa-settled").forEach((card) => { card.hidden = true; card.style.display = "none"; });
+      document.querySelectorAll(".sa-card.sa-pending").forEach((card) => { card.hidden = false; card.style.display = ""; });
+    }
+    if (off?.locked) renderCards(lastThreeEl, [], "Sign in to see Tiffany's published Ladder picks.");
     else if (off) renderStacks(lastThreeEl, tiffanyPropsCards(off, verified), off.completedRuns, "No published Ladder picks yet.");
   }
   // Member history shows open picks plus the 30 newest finished ones in each section. Display only.

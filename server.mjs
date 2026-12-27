@@ -5483,9 +5483,12 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
   }
   if (route === "ladder/official" || route === "bot-hub") {
     const mod = await ckLoadOfficialLadder();
-    const { guestSettledTiffany } = await import("./site/court-kings/guest-settled-view.mjs");
-    const view = guestSettledTiffany(mod.ckOfficialLadderView((await kv2.get("ladder/official-overrides")) || {}));
-    return route === "bot-hub" ? json2(200,{tiffany:view,yourBot:null,guest:true,locked:true,neverPlacesBets:true}) : json2(200,view);
+    const { guestSettledTiffany, guestLadderOfficial } = await import("./site/court-kings/guest-settled-view.mjs");
+    const official = mod.ckOfficialLadderView((await kv2.get("ladder/official-overrides")) || {});
+    if (route === "bot-hub") {
+      return json2(200, { tiffany: guestSettledTiffany(official), yourBot: null, guest: true, locked: true, neverPlacesBets: true });
+    }
+    return json2(200, guestLadderOfficial(official));
   }
   if (route === "public/challenge") {
     if (viewerIsGuest) return json2(200,{guest:true,total:10,leaderboards:[]});

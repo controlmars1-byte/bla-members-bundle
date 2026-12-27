@@ -212,8 +212,10 @@ test('player-card presentation is CSS-only except independently approved score a
     approvedBoard = approvedBoard.replace(next, () => prior);
   }
   for (const [next, prior] of [
-  // Visitors: same cards and breakdown, filters and slip members-only (owner, 26 Dec 2026).
-  ["  // Visitors see the same cards and breakdown as members; filters, slip and saving stay members-only.\n  const PUBLIC_PAGE = location.pathname.replace(/\\/+$/, '') === '/props';\n  const GUEST_BLOCKED_ACTS = new Set(['toggle-list','star','toggle-dock','toggle-slip','open-filters','toggle-filter','reset-filters','toggle-pro-alt','quick-start','ps-leaderboard','pick-market','sort-select','sort-col','scorecard-signal']);\n  const GUEST_BLOCKED_VIEWS = new Set(", "  const GUEST_BLOCKED_VIEWS = new Set("],
+  // Visitors: same cards and breakdown, filters and slip members-only (owner, 26 Dec 2026); King & Queen Alt results clickable for guests (owner, 28 Dec 2026).
+  ["  // Visitors see the same cards and breakdown as members; filters, slip and saving stay members-only.\n  const PUBLIC_PAGE = location.pathname.replace(/\\/+$/, '') === '/props';\n  const GUEST_BLOCKED_ACTS = new Set(['toggle-list','star','toggle-dock','toggle-slip','open-filters','toggle-filter','reset-filters','toggle-pro-alt','quick-start','ps-leaderboard','pick-market','sort-select','sort-col']);\n  const GUEST_BLOCKED_VIEWS = new Set(", "  const GUEST_BLOCKED_VIEWS = new Set("],
+  ["      if (state.scorecardData?.guest && sig && sig !== 'King' && sig !== 'Queen') return;\n", ""],
+  ["import { renderPropScorecardHtml } from './scorecard.js?v=guest-kq-1';\n", "import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-3';\n"],
   ["    if (guestVisitor() && GUEST_BLOCKED_ACTS.has(act)) {\n      ev.preventDefault();\n      return;\n    }\n", ""],
   ["        const hadCompactSheet = !!el", "        const hadCompactSheet = !guestVisitor() && !!el"],
   ["          ${PUBLIC_PAGE ? '' : renderInlineRailFilters(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}\n", "          ${renderInlineRailFilters(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}\n"],
