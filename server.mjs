@@ -9225,7 +9225,7 @@ async function servePublicPage(req, res, head) {
   const clean = (u.pathname.replace(/\/+$/, "") || "/");
   if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard" + u.search);
-    return serveStatic("/redblack-landing.html", req, res, head);
+    return serveStatic("/install.html", req, res, head);
   }
   if (clean === "/login") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
@@ -9262,6 +9262,15 @@ async function servePublicPage(req, res, head) {
   }
   if (clean === "/reset-password") {
     return serveStatic("/reset-password.html", req, res, head);
+  }
+  if (clean === "/get-the-app") {
+    return serveStatic("/get-the-app.html", req, res, head);
+  }
+  if (clean === "/install" || clean === "/install.html") {
+    return serveStatic("/install.html", req, res, head);
+  }
+  if (clean === "/install/qr.svg") {
+    return serveStatic("/install-qr.svg", req, res, head);
   }
   if (clean === "/dashboard" || clean.startsWith("/dashboard/") || clean === "/index.html") {
     if (!(await requireDashboardMember(req, res))) return;

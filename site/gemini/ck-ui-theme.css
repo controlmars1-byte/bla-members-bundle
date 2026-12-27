@@ -343,6 +343,13 @@ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public
  }
 }
 
+/* Phone logo 1.3x (owner request, 28 Dec 2026): 54px becomes 70px. The negative margins keep the bar the same height. */
+@media(min-width:350px) and (max-width:700px){
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav,#rocket-leaderboard-header) :is(.ck-page-brand,.ck-public-brand,.ck-site-brand,.ck-brand-word) img[data-ck-ui-logo] {
+  height:70px!important;width:70px!important;max-width:70px!important;margin-block:-8px!important;
+ }
+}
+
 /* Three.js 3D spinning basketball ornament in header profile chip and mobile drawer. */
 .ck-nav-ball3d {
  position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;

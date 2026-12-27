@@ -4,7 +4,7 @@ Last updated: 27 Dec 2026 (Landing leftover Level 1–10 card styles removed). K
 
 ## Landing leftover Level 1–10 card styles removed — 27 Dec 2026
 
-- Guests still get the red and black landing page at `/`, `/home`, and `/landing`. That page does not show the old Level 1–10 compounding cards.
+- Guests get the current public landing at `/`, `/home`, and `/landing`. That page does not show the old Level 1–10 compounding cards.
 - Unused `.ladder-level-card` styles are removed from `site/landing.html`. Official ladder data and AI Tiffany’s published completed Days 1–4 HIT legs are unchanged.
 
 Last updated: 26 Dec 2026 (Settings: Add to bankroll, Saved Setup, and AI Mode). Keep this file current: update it in the same PR as your change.

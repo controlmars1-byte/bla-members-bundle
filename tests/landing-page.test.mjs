@@ -182,7 +182,7 @@ test("the moved home page with plans is served at /signup, and /sign-in is the s
   }
 });
 
-test("guests get the red and black landing page at /, with search tags, plans and sign-in", async () => {
+test("guests get the red and black app install landing page at /, with search tags, plans and sign-in", async () => {
   const s = await startServer();
   try {
     for (const path of ["/", "/home", "/landing"]) {
@@ -199,8 +199,8 @@ test("guests get the red and black landing page at /, with search tags, plans an
       assert.equal((html.match(/id=GTM-TBKPG534/g) || []).length, 1);
       assert.doesNotMatch(html, /noindex|landing-preview|coins into dollars|guaranteed|sure win|proven/i);
       assert.match(html, /Play Coins only/);
-      assert.match(html, /ck-signup-hero-redblack-16x9\.webp/);
-      for (const [, url] of html.matchAll(/(?:src|href)="(\/assets\/landing-redblack\/[^"]+|\/redblack-landing\.(?:css|js)|\/nba-props-guides-faq\.html)"/g)) assert.equal((await fetch(s.origin + url)).status, 200, url);
+      assert.match(html, /\/art\/install\/approved-props-baseline\.webp/);
+      for (const [, url] of html.matchAll(/(?:src|href)="(\/install\.(?:css|js)(?:\?[^"]*)?|\/install\/qr\.svg|\/art\/install\/[^"]+|\/nba-props-guides-faq\.html)"/g)) assert.equal((await fetch(s.origin + url)).status, 200, url);
     }
     const moved = await (await fetch(s.origin + "/signup")).text();
     assert.match(moved, /data-testid="home-join-cta"/);
