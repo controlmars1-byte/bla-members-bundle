@@ -123,11 +123,11 @@ test("My Progress neon boxes, Free Guest Token carry-over, and 3D Neon TV Mode L
     execFileSync(process.execPath, ["--check", jsFile], { cwd: ROOT });
   }
 
-  // My Progress 4 neon quick-boxes
+  // My Progress neon quick-boxes: Shot Charts and 3D TV Mode were taken out (owner, 28 Dec 2026)
   assert.match(progJs, /ck-prog3d-extras/);
-  assert.match(progJs, /Shot Charts/);
+  assert.doesNotMatch(progJs, /Shot Charts/);
   assert.match(progJs, /Queen Alt/);
-  assert.match(progJs, /3D TV Mode/);
+  assert.doesNotMatch(progJs, /3D TV Mode/);
   assert.match(progJs, /Free Tokens/);
   assert.match(progCss, /\.ck-prog3d-extras/);
   assert.match(progCss, /grid-column:\s*auto\s*!important/);

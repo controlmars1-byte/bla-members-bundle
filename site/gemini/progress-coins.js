@@ -32,9 +32,7 @@
     next.dataset.key = key;
     next.setAttribute("aria-label", "Court Kingz neon feature boxes");
     next.append(
-      extraBox("Shot Charts", "3D ZONES", "/dashboard#/?member=court-kings", "#22d3ee", "prog-box-shot-charts"),
       extraBox("Queen Alt", qText, "/dashboard#/?member=court-kings&view=scorecard", "#ff4fb0", "prog-box-queen-alt"),
-      extraBox("3D TV Mode", "LADDER 3D", "/live?tv=1&layout=2&style=f#/live?tv=1", "#2bff8d", "prog-box-tv-3d"),
       extraBox("Free Tokens", tText, "/challenge-center", "#ffb52e", "prog-box-free-tokens")
     );
     if (strip) strip.replaceWith(next); else anchor.after(next);
