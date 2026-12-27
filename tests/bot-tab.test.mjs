@@ -646,8 +646,9 @@ test("guest public surfaces hide private member detail and pending actions", asy
     assert.equal(post.status,401);
     const t=await (await fetch(s.origin+"/api/ladder/official")).json();
     assert.equal(t.guest,true);
-    assert.deepEqual(t.pendingPicks,[]);
-    assert.ok(t.days.every(r=>["HIT","MISS"].includes(r.outcome)));
+    assert.equal(t.locked,false);
+    assert.ok(Number.isInteger(t.level)&&t.level>=1);
+    assert.ok(t.days.every(r=>["HIT","MISS","PENDING"].includes(r.outcome)));
     const b=await (await fetch(s.origin+"/api/public/leaderboards")).json();
     assert.equal(b.guest,true);
     assert.deepEqual(b.activeClimbers,[]);

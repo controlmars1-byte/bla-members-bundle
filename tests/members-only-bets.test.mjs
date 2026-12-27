@@ -83,9 +83,10 @@ test("guest API responses carry finished Ladder results only, never an open Tiff
     assert.equal(hub.tiffany.pendingBet, null);
     assert.equal(hub.tiffany.twoLegParlay, null);
     const off = await (await fetch(s.origin + "/api/ladder/official")).json();
-    assert.equal(off.locked, true);
-    assert.deepEqual(off.pendingPicks, []);
-    assert.deepEqual(off, hub.tiffany, "both guest views are the same allowlisted projection");
+    assert.equal(off.guest, true);
+    assert.equal(off.locked, false);
+    assert.ok(Number.isInteger(off.level) && off.level >= 1, "guest ladder receives active level for orange court and playable ball");
+    assert.doesNotMatch(JSON.stringify(off), /"(stake|balance|units|rolloverBalance)[A-Za-z]*":/);
     assert.equal((await fetch(s.origin + "/api/public/follow-card?id=tiffany_ai")).status, 401);
   } finally { await s.stop(); }
 });

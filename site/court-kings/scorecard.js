@@ -105,30 +105,30 @@ export function renderPropScorecardHtml({
     summary: { total: 0, hits: 0, misses: 0, pushes: 0, voids: 0, pending: 0, decided: 0, hitRatePct: null },
   };
 
-  const overallAllEntries = (Array.isArray(data.allResults) ? data.allResults : []).filter(
-    e => String(e?.side || '').toLowerCase() !== 'under'
-  );
-  const overallHitEntries = (Array.isArray(data.hits) ? data.hits : overallAllEntries.filter(e => e.grade === 'hit')).filter(
-    e => String(e?.side || '').toLowerCase() !== 'under'
-  );
+  const isGuest = data.guest === true;
+  const visibleSignalCodes = isGuest ? ['King', 'Queen'] : SIGNAL_CODES;
+  const isAllowedRow = e => {
+    if (String(e?.side || '').toLowerCase() === 'under') return false;
+    if (isGuest && e?.grade !== 'hit' && e?.grade !== 'miss') return false;
+    return true;
+  };
+
+  const overallAllEntries = (Array.isArray(data.allResults) ? data.allResults : []).filter(isAllowedRow);
+  const overallHitEntries = (Array.isArray(data.hits) ? data.hits : overallAllEntries.filter(e => e.grade === 'hit')).filter(isAllowedRow);
   const overallSummary = summarizeScorecard(overallAllEntries);
 
   const activeSignal =
-    SIGNAL_CODES.includes(selectedSignal) && data.signalsBreakdown?.[selectedSignal]?.available
+    visibleSignalCodes.includes(selectedSignal) && data.signalsBreakdown?.[selectedSignal]?.available
       ? selectedSignal
       : '';
   const activeSignalLabel = activeSignal ? SIGNAL_DISPLAY_NAMES[activeSignal] : '';
   const activeBucket = activeSignal ? data.signalsBreakdown[activeSignal] : null;
 
   const allEntries = activeBucket
-    ? (Array.isArray(activeBucket.allResults) ? activeBucket.allResults : []).filter(
-        e => String(e?.side || '').toLowerCase() !== 'under'
-      )
+    ? (Array.isArray(activeBucket.allResults) ? activeBucket.allResults : []).filter(isAllowedRow)
     : overallAllEntries;
   const hitEntries = activeBucket
-    ? (Array.isArray(activeBucket.hits) ? activeBucket.hits : allEntries.filter(e => e.grade === 'hit')).filter(
-        e => String(e?.side || '').toLowerCase() !== 'under'
-      )
+    ? (Array.isArray(activeBucket.hits) ? activeBucket.hits : allEntries.filter(e => e.grade === 'hit')).filter(isAllowedRow)
     : overallHitEntries;
 
   const summary = summarizeScorecard(allEntries);
@@ -226,7 +226,7 @@ export function renderPropScorecardHtml({
   const view = `${tab}|${gradeFilter}|${activeSignal}|`;
   const signalCards = `
       <section class="cks-neon-signals" aria-label="Individual signal results" data-testid="ck-scorecard-signals">
-        ${SIGNAL_CODES.map(signal => {
+        ${visibleSignalCodes.map(signal => {
           const dispName = SIGNAL_DISPLAY_NAMES[signal];
           const bucket = data.signalsBreakdown?.[signal];
           const isAvail = Boolean(bucket?.available);
@@ -329,7 +329,7 @@ export function renderPropScorecardHtml({
 `;
   return `
     <section class="cks-scorecard cks-neon-scorecard" data-testid="prop-scorecard-page" aria-labelledby="cks-sc-heading">
-      ${renderWeekBoxes(week)}
+      ${isGuest ? '' : renderWeekBoxes(week)}
       <header class="cks-sc-top">
         <div class="cks-sc-top-left">
           <button type="button" class="cks-btn cks-btn-sm" data-act="close-scorecard" data-testid="ck-back-to-board">
@@ -381,14 +381,20 @@ export function renderPropScorecardHtml({
 
         ${tab === 'all' ? `
           <div class="cks-sc-filters" role="group" aria-label="Filter scorecard grades">
-            ${[
-              ['all', `All (${summary.total})`],
-              ['hit', `Hits (${summary.hits})`],
-              ['miss', `Misses (${summary.misses})`],
-              ['push', `Pushes (${summary.pushes})`],
-              ['void', `Voids (${summary.voids})`],
-              ['pending', `Pending (${summary.pending})`],
-            ]
+            ${(isGuest
+              ? [
+                  ['all', `All (${summary.total})`],
+                  ['hit', `Hits (${summary.hits})`],
+                  ['miss', `Misses (${summary.misses})`],
+                ]
+              : [
+                  ['all', `All (${summary.total})`],
+                  ['hit', `Hits (${summary.hits})`],
+                  ['miss', `Misses (${summary.misses})`],
+                  ['push', `Pushes (${summary.pushes})`],
+                  ['void', `Voids (${summary.voids})`],
+                  ['pending', `Pending (${summary.pending})`],
+                ])
               .map(
                 ([g, lbl]) => `
                 <button
