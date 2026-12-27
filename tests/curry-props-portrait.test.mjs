@@ -6,7 +6,7 @@ import { curryPropsPortraitFor } from '../site/court-kings/curry-props-portrait.
 import { austinPropsPortraitFor } from '../site/court-kings/austin-props-portrait.mjs';
 
 const curry = { team: 'GSW', nbaPlayerId: '201939', nbaStats: {nbaPlayerId: 201939}, espnPlayerId: '3975' };
-const asset = '/court-kings/heads/201939-warriors-hoodie.ef085f89f4680ed9.webp';
+const asset = '/court-kings/heads/201939-warriors-hoodie.644150d59c56a884.webp';
 const targets = ['beginner-card', 'pro-mobile-card', 'pro-desktop-row'];
 
 test('Curry uses exact normalized NBA identity in the three existing rankings surfaces', () => {
@@ -42,9 +42,9 @@ test('leaves Austin, legacy portraits and all out-of-scope surfaces alone', () =
   assert.equal((board.match(/locallyQualifiedKing && r.isKingSignal === true \? CK_QUALIFIED_KING_MURAL/g)||[]).length,3);
 });
 
-test('the exact approved source WebP and alpha encoding are unmodified', () => {
+test('the new approved portrait WebP and fingerprint are unmodified', () => {
   const image=readFileSync(new URL(`../site${asset}`,import.meta.url));
-  assert.equal(image.length,905756);
+  assert.equal(image.length,705534);
   assert.equal(image.subarray(8,12).toString(),'WEBP');
-  assert.equal(createHash('sha256').update(image).digest('hex'),'ef085f89f4680ed940e0df783b9411f4d2d93785efe8053cb778b6711ed5eef0');
+  assert.equal(createHash('sha256').update(image).digest('hex'),'644150d59c56a8845896a32a670ddedbbb0681beb213e1a30f33c02f4de5cd61');
 });
