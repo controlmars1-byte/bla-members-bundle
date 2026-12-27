@@ -42,7 +42,7 @@ test('boxes: plain values, a dash when there is nothing, and no best signal on a
   const html = renderWeekBoxes(week);
   assert.match(box(html, 'over70'), /81%.*29 of 36 hit/); assert.match(box(html, 'under70'), /35%.*12 of 34 hit/);
   assert.match(box(html, 'total'), /41.*29/); assert.match(box(html, 'lines'), /56% \/ 40%/);
-  assert.match(box(html, 'best'), /Queen Alt Lines.*56%/, 'two lucky King results do not win'); assert.match(box(html, 'pending'), /15/);
+  assert.match(box(html, 'best'), /Queen Alt(?! Lines).*56%/, 'two lucky King results do not win'); assert.match(box(html, 'pending'), /15/);
   assert.equal(renderWeekBoxes(null).split('<b>—').length - 1, 6); assert.doesNotMatch(renderWeekBoxes(null), /NaN|undefined/);
   assert.equal(renderPropScorecardHtml({}).split('data-week=').length - 1, 6);
 });
