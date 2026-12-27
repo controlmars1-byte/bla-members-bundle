@@ -155,6 +155,7 @@
     }
     .ladder-picker { min-width: 0; align-self: start; border-radius: 1rem; padding: 1rem; }
     .ladder-picker h2 { margin: 0 0 .875rem; font-size: 1.05rem; font-weight: 800; }
+    .ladder-picker .ck-arena-coins:not([hidden]) { justify-content: center; margin: -4px auto 12px; width: max-content; max-width: 100%; }
     html body .ladder-picker h2.ladder-copy-ai { font-size: 26px !important; text-shadow: 0 2px 0 #000; }
     .ladder-picker fieldset { margin: 0 0 .875rem; padding: 0; min-width: 0; border: 0; }
     .ladder-picker legend, .ladder-picker-member > label {
@@ -247,7 +248,7 @@
     }
     [data-lb-board][hidden] { display: none !important; }
   </style>
-  <link rel="stylesheet" href="/gemini/street-arena.css?v=wind-1" />
+  <link rel="stylesheet" href="/gemini/street-arena.css?v=fire-2" />
   <link rel="stylesheet" href="/gemini/ladder-props.css?v=flick-2" />
 <link rel="stylesheet" href="/gemini/graffiti-art.css?v=menu-3" />
 <link rel="stylesheet" href="/gemini/matchup-font.css" />
@@ -301,10 +302,6 @@
       <section class="sa-arena glass-card rounded-2xl p-3 flex flex-col gap-2.5" aria-labelledby="ladder-arena-title">
         <div class="ck-arena-heading">
           <h1 id="ladder-arena-title" class="sr-only">NBA Ladder Challenge 10 Levels</h1>
-          <div class="ck-arena-coins" data-ladder-total-coins hidden role="status">
-            <span class="ck-arena-coins-label">Coins</span> <span class="tabular-nums" aria-hidden="true">$<span id="header-balance" data-ladder-total-coins-value>—</span></span>
-            <span class="sr-only" data-ladder-total-coins-exact></span>
-          </div>
         </div>
 
         <!-- 3D Canvas Container -->
@@ -385,6 +382,10 @@
       <aside class="glass-card ladder-picker" aria-label="Ladder leaderboard source and amount" data-ladder-picker>
         <!-- One source, so it is a heading, not a button (owner, 27 Dec 2026). The hidden inputs keep the source for the scripts. -->
         <h2 class="ladder-copy-ai">Copy AI</h2>
+        <div class="ck-arena-coins" data-ladder-total-coins hidden role="status">
+            <span class="ck-arena-coins-label">Your Coins</span> <span class="tabular-nums" aria-hidden="true">$<span id="header-balance" data-ladder-total-coins-value>—</span></span>
+            <span class="sr-only" data-ladder-total-coins-exact></span>
+          </div>
         <div hidden>
           <input type="radio" name="ladder-view-source" value="tiffany_ai" aria-label="AI" checked>
           <input type="radio" name="ladder-view-source" value="member" aria-label="Member">
@@ -463,9 +464,9 @@
 
   <!-- THREE.JS r170 3D APPLICATION LOGIC -->
   <script src="/gemini/ladder-hud.js" defer></script>
-  <script src="/gemini/street-hoop.js?v=wind-1" defer></script>
-  <script src="/gemini/street-arena.js?v=level-1" defer></script>
-  <script src="/gemini/ladder-balls.js?v=5" defer></script>
+  <script src="/gemini/street-hoop.js?v=fire-2" defer></script>
+  <script src="/gemini/street-arena.js?v=fire-2" defer></script>
+  <script src="/gemini/ladder-balls.js?v=7" defer></script>
   <script type="module">
     import * as THREE from 'three';
 

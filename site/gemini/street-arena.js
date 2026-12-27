@@ -76,21 +76,24 @@
     const size = Math.min(deep * (lines.length > 1 ? 0.6 : 0.95), (to - from) * long * 0.96 / need), at = project(level, (from + to) / 2, 0.5);
     return { lines, size, slope: [dx / long, dy / long], rows: lines.map((_, i) => [at[0], at[1] + (i - (lines.length - 1) / 2) * size * 0.8]) };
   }
-  // The painted digits, their order in the sheet and how much width each takes, in percent of the treasure picture.
+  // The painted digits (the sheet starts with a $ that tokens never use), their order in the sheet and how much width each takes, in percent of the treasure picture.
   const DIGITS = "$0123456789,", WIDE = [8.31, 8.85, 6.35, 8.85, 8.67, 9.12, 8.49, 9.03, 7.42, 9.56, 9.3, 4.83], RISE = -0.294;
   // Centres an amount on the gold. Each next digit steps right and up, along the same 3D angle as the word Coins.
   function coinDigits(text) {
-    const chars = [..."$" + text].map((ch) => DIGITS.indexOf(ch));
+    const chars = [...text].map((ch) => DIGITS.indexOf(ch));
     if (!/^\d[\d,]*$/.test(text)) return [];
     const total = chars.reduce((n, i) => n + WIDE[i], 0), fit = Math.min(1, 62 / total);
     let x = -total / 2;
     return chars.map((i) => { const at = { i, dx: x * fit, dy: x * fit * RISE, fit }; x += WIDE[i]; return at; });
   }
-  const api = { coinDigits, COURTS, project, courtState, courtLabel, summary, courtProps, wordLayout };
+  // The ball changes as the member climbs (owner, 27 Dec 2026): black paint splatter first, then the classic orange, green from the middle, gold on the last level.
+  const skin = (level) => (level >= 10 ? "gold" : level >= 5 ? "green" : level >= 3 ? "classic" : "black");
+  const api = { skin, coinDigits, COURTS, project, courtState, courtLabel, summary, courtProps, wordLayout };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
   const el = (name, attrs) => { const n = document.createElementNS(NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
   let own = 0; // the member's level on the ladder they are looking at, 0 when they are in none
+  let ladder = ""; // which ladder that is
   const seatOf = (state) => own || state.done;
   let stage, svg, ball, scroller, treasure, shown = null;
   function build(shell) {
@@ -113,17 +116,18 @@
     ball = document.createElement("div"); ball.className = "sa-ball"; ball.hidden = true;
     ball.innerHTML = '<i class="sa-ripple"></i><i class="sa-shadow"></i><i class="sa-toss"><i class="sa-hop"><i class="sa-spin"></i></i></i>';
     stage.append(ball); scroller.append(stage); shell.prepend(scroller);
-    treasure = document.createElement("div"); treasure.className = "sa-coins"; treasure.hidden = true; treasure.setAttribute("aria-hidden", "true");
+    treasure = document.createElement("div"); treasure.className = "sa-coins"; treasure.hidden = true; treasure.dataset.amount = ""; treasure.setAttribute("aria-hidden", "true");
     stage.append(treasure);
     root.CKStreetHoop?.attach(stage, ball);
-    const pill = document.querySelector("[data-ladder-total-coins]");
-    if (pill) { new MutationObserver(paintCoins).observe(pill, { attributes: true, attributeFilter: ["hidden"], childList: true, characterData: true, subtree: true }); paintCoins(); }
+    paintTokens();
+    fullScreen(shell);
     img.src = "/art/ladder/street-steps-3.webp";
   }
-  // The member's live balance on the treasure. It copies the balance the page already shows and never works one out.
-  function paintCoins() {
-    const pill = document.querySelector("[data-ladder-total-coins]"), value = document.querySelector("[data-ladder-total-coins-value]");
-    const text = pill && !pill.hidden && value ? value.textContent.trim() : "", digits = coinDigits(text);
+  // The treasure shows the game's own tokens. It has nothing to do with the website's Play Coins.
+  let held = 0;
+  function tokens(n) { held = Number.isSafeInteger(n) && n >= 0 ? n : 0; if (treasure) paintTokens(); }
+  function paintTokens() {
+    const text = held.toLocaleString("en-US"), digits = coinDigits(text);
     if (treasure.dataset.amount !== text) {
       treasure.dataset.amount = text;
       treasure.replaceChildren(...digits.map(({ i, dx, dy, fit }) => {
@@ -132,21 +136,57 @@
         return d;
       }));
     }
-    treasure.hidden = !digits.length;
-    document.querySelector(".sa-arena")?.classList.toggle("has-treasure", !!digits.length);
-    follow(false);
   }
   function place(node, [x, y]) {
     node.style.left = ((x - VIEW[0]) / VIEW[2] * 100).toFixed(2) + "%"; node.style.top = ((y - VIEW[1]) / VIEW[3] * 100).toFixed(2) + "%";
   }
+  // Full screen: the court fills the phone (turned sideways when the phone is upright). A swipe up, the X or Escape goes back to the page with the boxes underneath.
+  // Swiping up is safe: every shot is pulled down, so a missed grab at the ball never closes the game.
+  let full = false;
+  const turned = () => full && root.innerHeight > root.innerWidth;
+  function fullScreen(shell) {
+    const arena = shell.closest(".sa-arena"), button = document.createElement("button"), tip = document.createElement("span");
+    button.type = "button"; button.className = "sa-full"; tip.className = "sa-tip"; tip.textContent = "Swipe up to go back";
+    const paint = () => { button.textContent = full ? "\u2715" : "Play full screen"; button.setAttribute("aria-label", full ? "Close full screen" : "Play full screen"); };
+    const set = (on) => {
+      if (on === full) return;
+      full = on;
+      // The browser's top layer keeps the game above the menu and every other box.
+      if (on) { if (arena.showPopover) { arena.setAttribute("popover", "manual"); arena.showPopover(); } arena.classList.add("is-full"); tip.classList.remove("is-on"); void tip.offsetWidth; tip.classList.add("is-on"); }
+      else { arena.classList.remove("is-full"); if (arena.hasAttribute("popover")) { arena.hidePopover(); arena.removeAttribute("popover"); } }
+      document.documentElement.classList.toggle("sa-lock", on);
+      arena.classList.toggle("is-turned", turned());
+      paint(); follow(false); button.focus({ preventScroll: true });
+    };
+    button.addEventListener("click", () => set(!full));
+    document.addEventListener("keydown", (e) => { if (full && e.key === "Escape") set(false); });
+    root.addEventListener("resize", () => arena.classList.toggle("is-turned", turned()));
+    let from = null;
+    arena.addEventListener("pointerdown", (e) => { from = full && !e.target.closest("button,.sa-ball") ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
+    const end = (e) => {
+      if (!from || e.pointerId !== from.id) return;
+      const [x, y] = local(e.clientX - from.x, e.clientY - from.y); from = null;
+      if (y < -70 && Math.abs(y) > Math.abs(x) * 1.3) set(false);
+    };
+    arena.addEventListener("pointerup", end); arena.addEventListener("pointercancel", () => { from = null; });
+    paint(); shell.after(button); shell.append(tip);
+  }
+  // A finger's movement on the screen, seen from the court.
+  const local = (x, y) => (turned() ? [y, -x] : [x, y]);
   // On a phone the arena is wider than the screen, so keep the ball's court in view.
   function follow(smooth) {
     if (!scroller || !shown) return;
     const x = (centre(Math.max(1, seatOf(shown) || shown.level || 1))[0] - VIEW[0]) / VIEW[2];
     let left = x * stage.offsetWidth - scroller.clientWidth / 2;
-    // Low levels sit far left: slide over as far as the ball allows, so the balance is in view too.
+    // Low levels sit far left: slide over as far as the ball allows, so the treasure is in view too.
     if (treasure && !treasure.hidden) left = Math.max(left, Math.min(0.84 * stage.offsetWidth - scroller.clientWidth, x * stage.offsetWidth - 48));
     scroller.scrollTo({ left, behavior: smooth ? "smooth" : "auto" });
+  }
+  function news(text, state) {
+    const shell = stage.closest(".canvas-shell"), n = document.createElement("div");
+    shell.querySelector(".sa-news")?.remove();
+    n.className = "sa-news"; n.dataset.state = state; n.setAttribute("role", "status"); n.textContent = text;
+    shell.append(n); setTimeout(() => n.remove(), 4300);
   }
   function paintProps(state) {
     stage.querySelectorAll(".sa-prop").forEach((n) => n.remove());
@@ -170,6 +210,12 @@
     const words = JSON.stringify(state.props);
     if (shown && shown.done === state.done && shown.level === state.level && shown.status === state.status && shown.words === words) return;
     const moved = shown && shown.level && state.done > shown.done && shown.done > 0;
+    // A result that lands while the page is open slides in at the foot of the court and never stops a shot.
+    if (shown && shown.level) {
+      const said = (level) => (state.props[level] || shown.props[level] || { full: "" }).full;
+      if (state.done > shown.done) news(`Level ${state.done} hit${said(state.done) ? ": " + said(state.done) : ""}`, "hit");
+      else if (state.status === "MISS" && shown.status !== "MISS") news(`Level ${state.level} missed${said(state.level) ? ": " + said(state.level) : ""}`, "miss");
+    }
     shown = { ...state, words };
     paintProps(state);
     for (let level = 1; level <= 10; level++) {
@@ -182,22 +228,29 @@
   }
   // The ball waits on the member's own level in the ladder they are looking at. In no ladder, it rests on the last court that has really been won.
   function sitBall(state, moved) {
+    // Never pull the ball out of a member's hand: a new level waits until the shot is over.
+    if (ball.matches(".is-held,.is-flying,.is-blitz")) { ball.addEventListener("ck:ball-rest", () => sitBall(shown, false), { once: true }); return; }
     const seat = seatOf(state);
     ball.hidden = seat < 1;
+    treasure.hidden = ball.hidden;
     if (seat) {
-      ball.dataset.court = seat;
+      ball.dataset.court = seat; ball.dataset.own = own || ""; ball.dataset.skin = skin(seat); ball.dataset.ladder = ladder;
       ball.classList.toggle("sa-travel", moved);
       place(ball, centre(seat));
       if (moved) setTimeout(() => ball.classList.remove("sa-travel"), 1100);
     }
     follow(moved);
+    ball.dispatchEvent(new Event("ck:seat"));
   }
-  function seat(level) {
+  // The Blitz sends the ball to other steps, and settle brings it home.
+  function hop(level) { ball.dataset.court = level; place(ball, centre(level)); }
+  const settle = () => { if (shown) sitBall(shown, false); };
+  function seat(level, id = "") {
     const next = Math.max(0, Math.min(10, Math.floor(Number(level)) || 0));
-    if (next === own) return;
-    own = next;
+    if (next === own && id === ladder) return;
+    own = next; ladder = next ? id : "";
     if (shown && stage) { paintProps(shown); sitBall(shown, !ball.hidden); }
   }
-  root.CKStreetArena = Object.assign(api, { render, seat, isActive: () => active });
+  root.CKStreetArena = Object.assign(api, { render, seat, hop, settle, tokens, local, isActive: () => active });
   root.addEventListener("resize", () => follow(false));
 })(typeof window !== "undefined" ? window : globalThis);
