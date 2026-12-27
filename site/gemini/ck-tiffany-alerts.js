@@ -116,8 +116,9 @@
   }
 
   function unlockAudio() {
+    if (!state.pendingChime || isMuted()) return;
     const ctx = ensureAudio();
-    if (ctx && state.pendingChime && !isMuted()) {
+    if (ctx) {
       ctx.resume().then(() => { if (state.pendingChime) playCoinChime(false); }).catch(() => {});
     }
   }
