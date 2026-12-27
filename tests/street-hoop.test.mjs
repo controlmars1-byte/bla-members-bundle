@@ -49,7 +49,7 @@ function reach(level, opts, wind = null) {
 }
 test('every level from 1 to 10 unlocks its own part of the game, with words that explain it', () => {
   assert.deepEqual(H.UNLOCKS.map(([level, id]) => [level, id]), [[1, 'play'], [2, 'blitz'], [3, 'trick'], [4, 'glass'], [5, 'fire'], [6, 'wall'], [7, 'chest'], [8, 'rebound'], [9, 'ghost'], [10, 'money']]);
-  assert.ok(H.UNLOCKS.every(([, , name, how]) => name && how.length > 20));
+  assert.ok(H.UNLOCKS.every(([, , name, how, pays]) => name && how.length > 20 && /token|X/.test(pays)));
   assert.equal(Object.values(H.opened(1)).filter(Boolean).length, 1); assert.ok(Object.values(H.opened(10)).every(Boolean));
   assert.equal(H.nextUnlock(1)[1], 'blitz'); assert.equal(H.nextUnlock(7)[1], 'rebound'); assert.equal(H.nextUnlock(10), null);
   assert.deepEqual([H.GHOST.times, H.MONEY.times], [10, 100]);
@@ -81,3 +81,13 @@ test('the trick shot only counts off the glowing step, and can be made from ever
   }
 });
 test('a rebound is tipped in only near the top of its bounce', () => { assert.ok(H.TIP.near * 2 / H.TIP.g < 0.2, 'the window is under a fifth of a second'); assert.equal(H.TOKENS.rebound, 50); });
+const page = (p) => readFileSync(new URL('../site/' + p, import.meta.url), 'utf8');
+test('the level list lives in Settings, Game Info, word for word the same as the rules in the game', () => {
+  const info = page('info.html');
+  for (const [, , name, how, pays] of H.UNLOCKS) assert.ok(info.includes(`<li><strong>${name}</strong>: ${how} ${pays}</li>`), name);
+  assert.match(info, /id="info-tab-game"[^>]*aria-controls="info-panel-game"/); assert.doesNotMatch(page('gemini/street-arena.js'), /What each level unlocks/);
+});
+test('each level is its own game: only its own kind of shot counts, and a new level pops up its rules', () => {
+  assert.deepEqual(H.NEED.glass[0], ['bank', 'glass']); assert.deepEqual(H.NEED.wall[0], ['wall']); assert.deepEqual(H.NEED.trick[0], ['step']);
+  assert.match(js, /can = \(\) => \(\{ \[kind\(\)\]: true \}\)/); assert.match(js, /if \(own && fresh\) show10\(own, true\)/); assert.match(js, /"role", "dialog"/);
+});

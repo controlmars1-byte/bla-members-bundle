@@ -68,9 +68,10 @@
     <section class="ck-glass rounded-3xl p-6" data-testid="settings-nba-guides" id="settings-info">
       <p class="text-xs font-black uppercase tracking-widest text-emerald-300">Info</p>
       <h1 class="text-2xl font-black mt-1">How COURT KINGZ works</h1>
-      <p class="text-sm text-slate-300 mt-2">Short answers for Ladder Challenge, Props, Coins, and Signal Results. Play Coins are play-only and have no cash value.</p>
+      <p class="text-sm text-slate-300 mt-2">Short answers for Ladder Challenge, Straight Shot, Props, Coins, and Signal Results. Play Coins are play-only and have no cash value.</p>
       <div class="ck-info-tabs" role="tablist" aria-label="Settings info topics">
         <button type="button" class="ck-info-tab" role="tab" id="info-tab-ladder" aria-selected="true" aria-controls="info-panel-ladder" tabindex="0" data-info-tab="ladder">Ladder Challenge</button>
+        <button type="button" class="ck-info-tab" role="tab" id="info-tab-game" aria-selected="false" aria-controls="info-panel-game" tabindex="-1" data-info-tab="game">Straight Shot Game</button>
         <button type="button" class="ck-info-tab" role="tab" id="info-tab-props" aria-selected="false" aria-controls="info-panel-props" tabindex="-1" data-info-tab="props">Props &amp; Signals</button>
         <button type="button" class="ck-info-tab" role="tab" id="info-tab-results" aria-selected="false" aria-controls="info-panel-results" tabindex="-1" data-info-tab="results">Signal Results</button>
       </div>
@@ -100,6 +101,33 @@
         <details class="ck-info-item">
           <summary>Cash out &amp; Crowns</summary>
           <p>Cash out opens after 4 wins and pays your full total in Coins. From Level 7 you hold Crowns equal to your level (7, 8, 9). Finish Level 10 to win 20 Crowns. Cashing out or losing keeps none.</p>
+        </details>
+      </div>
+      <div class="ck-info-panel" role="tabpanel" id="info-panel-game" aria-labelledby="info-tab-game" data-info-panel="game" hidden>
+        <details class="ck-info-item" open>
+          <summary>What each level unlocks</summary>
+          <p>Every Ladder level you reach unlocks a new game. You can go back to any game you have unlocked. Tokens are only for the game: they have no cash value and are not Coins.</p>
+          <ol style="list-style:decimal;padding-left:1.6em;font-size:.8rem;line-height:1.5">
+            <li><strong>Straight Shot</strong>: Hold the ball, pull back and let go. Check the wind first. 10 tokens a basket.</li>
+            <li><strong>24-second Blitz</strong>: Tap Start. You have 24 seconds, and the ball jumps to a new step after every shot. Your first go on each level pays 10X. After that it is 10 tokens a basket.</li>
+            <li><strong>Trick shot</strong>: Bounce the ball off the glowing step and into the hoop. The step changes every day. 50 tokens. Your first try on each level pays 20X.</li>
+            <li><strong>Bank shots</strong>: Only shots off the lit square on the backboard count. 25 tokens a basket.</li>
+            <li><strong>On fire</strong>: Three clean baskets in a row light the ball. After five the hoop slides and the wind gets strong. One miss puts it out. 10 tokens, then 2X, then 3X.</li>
+            <li><strong>Wall shots</strong>: Only shots that bounce off the fence wall first count. 100 tokens a basket.</li>
+            <li><strong>Chest jackpot</strong>: Every basket opens the chest for 10 seconds. Then drop the ball in off the right side of the rim. 10 tokens a basket, 100 for the chest.</li>
+            <li><strong>Rebound shot</strong>: When the ball comes off the rim, tap the court as it reaches the top of its bounce. One tap only. 50 tokens a tip-in, 10 for a normal basket.</li>
+            <li><strong>Beat AI Tiffany</strong>: Follow the ghost line and make her shot of the day. Your first try each day pays 10X. After that it is 10 tokens a basket.</li>
+            <li><strong>Money Ball</strong>: Sink the crowned ball. Your first ball is crowned, then every fifth one. 100X for the first one on each ladder, 10X for the others.</li>
+          </ol>
+        </details>
+        <details class="ck-info-item">
+          <summary>Balls, wind and tokens</summary>
+          <ul>
+            <li><strong>Balls</strong>: black paint splatter on Levels 1 and 2, orange on 3 and 4, green on 5 to 9, and gold on Level 10.</li>
+            <li><strong>Wind</strong>: the compass at the top left shows which way it blows and how strong it is. It changes after every shot.</li>
+            <li><strong>Tokens</strong>: saved on the phone or computer you play on.</li>
+            <li><strong>Full screen</strong>: tap Play full screen, and swipe up to go back.</li>
+          </ul>
         </details>
       </div>
       <div class="ck-info-panel" role="tabpanel" id="info-panel-props" aria-labelledby="info-tab-props" data-info-panel="props" hidden>
