@@ -47,7 +47,7 @@ export function confirmedPicks(slate, games, lineups, players, cfg, nowMs) {
   const today = formatEtSlateDate(nowMs);
   const picks = [];
   for (const row of slate.props) {
-    if (!regularPoints(row,nowMs) || row.side !== 'over' || !row.espnPlayerId ||
+    if (!regularPoints(row,nowMs) || !row.espnPlayerId ||
         formatEtSlateDate(Date.parse(row.tipISO)) !== today || !inWindow(players[row.espnPlayerId], today, cfg)) continue;
     const matches = games.filter(g => g.date === today && matchup(g) === row.gameKey &&
       !g.postponed && !['final','live','in_progress'].includes(g.status_state) && Date.parse(g.datetime) > nowMs);
