@@ -1163,6 +1163,27 @@ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-public-brand:has(.ck-bra
   font-size:7.5px!important;
  }
 }
+/* Desktop spinning logo 1.5x (owner request, 29 Dec 2026): 46x48 becomes 69x72. Narrower windows have no room beside the tabs. */
+@media (min-width:1000px) {
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-public-brand:has(.ck-brand-spin3d),
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d {
+  width:69px!important;
+  height:72px!important;
+ }
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d-crown {
+  width:33px!important;
+  height:19.5px!important;
+ }
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d-canvas {
+  top:12px!important;
+  width:57px!important;
+  height:57px!important;
+ }
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d-word {
+  margin-top:13.5px!important;
+  font-size:11.25px!important;
+ }
+}
 
 /* NON-GRAFFITI FUTURISTIC EMERALD PROPS FILTERING (MENU & FILTERS ONLY) */
 @media (min-width:1161px) {

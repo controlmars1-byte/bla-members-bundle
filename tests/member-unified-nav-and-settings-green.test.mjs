@@ -30,6 +30,7 @@ test("unified single desktop top nav, widened layout, translucent deep-green Set
   assert.match(uiCss, /settings-hub/);
   assert.match(uiCss, /rgba\(3,9,6,\.30\)/);
   assert.match(uiCss, /\.ck-brand-spin3d/);
+  assert.match(uiCss, /@media \(min-width:1000px\) \{[^}]*\.ck-brand-spin3d \{\s*width:69px!important;\s*height:72px!important/, "desktop spinning logo is 1.5x (owner, 29 Dec 2026)");
   assert.match(uiCss, /overflow-x:\s*clip/);
   assert.match(uiCss, /\.cks-rail\s*\{\s*border-image:\s*none!important/);
   assert.match(uiCss, /\[data-filter="kingSignal"\]/);
