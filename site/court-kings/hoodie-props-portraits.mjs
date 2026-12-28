@@ -282,6 +282,37 @@ export const HOODIE_ROWS = Object.freeze([
   ['1642278', '4433225', 'NYK', '8c0c52caa748c60a'], // Tyler Kolek
   ['1641767', '4433076', 'IND', '16c555048f39ce36'], // Ben Sheppard
   ['203903', '2528426', 'NYK', '731ce75d9eaf5dca'], // Jordan Clarkson
+  ['1641761','4702670','BKN','21adadb325af09d0'], // Grant Nelson
+  ['1641711','5106258','LAC','8f2837f6f2b4eb5a'], // Gradey Dick
+  ['1631121','4576086','NOP','3106986a6128d027'], // Bryce McGowens
+  ['1628370','4066262','SAC','a0d4b587f3f7b961'], // Malik Monk
+  ['202696','6478','ORL','5efd883b2867f2e0'], // Nikola Vučević
+  ['1629111','3146557','ATL','1e909932c89a2985'], // Jock Landale
+  ['1642383','4896372','DAL','718d3d7fc041786f'], // Walter Clayton Jr.
+  ['1631255','4997538','NOP','c13e3aab2d70a8ee'], // Karlo Matković
+  ['1629006','4065663','UTA','8e2d2eeadefc2bfe'], // Josh Okogie
+  ['1630314','4397040','GSW','793e2273004a133e'], // Brandon Williams
+  ['1630543','4432170','LAC','7ef6cbbe6a4953b5'], // Isaiah Jackson
+  ['1643544','5106262','ATL','99fde8ad3a78fabb'], // Zuby Ejiofor
+  ['1642868','5061568','SAS','8719a584089bf74f'], // Carter Bryant
+  ['1641778','4395650','SAC','8a593da7d010d403'], // Leaky Black
+  ['1642875','4898371','SAC','0667a1441d86f30a'], // Maxime Raynaud
+  ['1630590','4431785','MEM','19d37aef1c074a02'], // Scotty Pippen Jr.
+  ['1630560','4432174','UTA','26a3fd735737535b'], // Cam Thomas
+  ['201143','3213','GSW','aba72d38f4647cbe'], // Al Horford
+  ['1628379','3913174','PHX','72fa4f05b1d57ec0'], // Luke Kennard
+  ['1643515','5060701','CHA','af2afd3f0521be03'], // Christian Anderson
+  ['1630557','4280151','ATL','d0dc120b03e5429e'], // Corey Kispert
+  ['1642877','4432185','OKC','14365bfd2cc740bb'], // Micah Peavy
+  ['1631108','4432582','DAL','ebd68b7a4868b008'], // Max Christie
+  ['1643567','5106058','SAC','cec5a614cd1818a2'], // Emanuel Sharp
+  ['1626209','2995706','CLE','7a94301050ff8d0c'], // Mario Hezonja
+  ['1642857','5214640','MIL','6f5929174b8fe580'], // Kasparas Jakučionis
+  ['1631260','4397475','MIL','19683beec9fbcbf5'], // AJ Green
+  ['1641707','4684806','MEM','e433d39b290eee46'], // Taylor Hendricks
+  ['1629012','4277811','LAL','5e980752e5ffeecd'], // Collin Sexton
+  ['1630583','4593125','DAL','71731fff3e076c10'], // Santi Aldama
+  ['2544','1966','PHI','050035419a98da9f'], // LeBron James
 ]);
 const BY_NBA = new Map(HOODIE_ROWS.map(r => [r[0], r]));
 const BY_ESPN = new Map(HOODIE_ROWS.map(r => [r[1], r]));
