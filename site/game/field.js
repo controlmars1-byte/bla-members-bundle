@@ -1,17 +1,13 @@
 import * as THREE from 'three';
-import { buildHead } from './heads.js';
-import { characterById } from './shared/characters.js';
+import { raceGrid } from './graphics/race-grid.js';
 
 // Reuse geometry across levels. Distant markers share a single draw call.
 export function fieldView(scene) {
-  const layer = new THREE.Group(), models = new Map(), pool = [], points = new Map();
-  const markers = new THREE.InstancedMesh(new THREE.SphereGeometry(.48,6,4),
-    new THREE.MeshBasicMaterial({color:0xeaffff}),100);
-  markers.frustumCulled = false;
-  markers.count = 0;
-  layer.add(markers);
+  const layer = new THREE.Group(), points = new Map();
+  const racers = raceGrid(layer);
+  layer.visible=false;
   scene.add(layer);
-  const pos = new THREE.Object3D(), objects = new THREE.Group();
+  const objects = new THREE.Group();
   const box = new THREE.BoxGeometry(1.5,1.5,1.5);
   const globe = new THREE.SphereGeometry(.75,10,6);
   const coin = new THREE.TorusGeometry(.75,.2,6,14);
@@ -44,6 +40,7 @@ export function fieldView(scene) {
   }
   layer.add(objects);
   return {
+    installRacer:racers.install,
     theme(index) {
       level=index;
       if (index===1) return;
@@ -61,8 +58,7 @@ export function fieldView(scene) {
       objects.clear();
       shots=[];
       for (const m of effects) m.visible=false;
-      for (const m of pool) m.visible=false;
-      markers.count=0;
+      racers.clear();
     },
     start(start) {
       this.reset();
@@ -110,25 +106,7 @@ export function fieldView(scene) {
         r.distance = Math.hypot(r.at.z-player.z,r.at.x-player.x);
       }
       rows.sort((a,b)=>a.distance-b.distance);
-      for (const m of pool) m.visible=false;
-      let k=0, n=0;
-      for (const r of rows) {
-        if (k < (light ? 3 : 12) && r.distance < (light ? 45 : 100)) {
-          const avatar=roster.get(r.id);
-          if (!models.has(avatar)) models.set(avatar,buildHead(characterById(avatar)));
-          if (!pool[k]) { pool[k]=new THREE.Group(); layer.add(pool[k]); }
-          const m=pool[k++];
-          if (m.name !== avatar) {
-            m.name=avatar; m.clear(); m.add(models.get(avatar).clone());
-          }
-          m.position.copy(r.at); m.visible=true;
-        } else {
-          pos.position.copy(r.at); pos.position.y+=1.1; pos.updateMatrix();
-          markers.setMatrixAt(n++,pos.matrix);
-        }
-      }
-      markers.count=n;
-      markers.instanceMatrix.needsUpdate=true;
+      racers.draw(rows,roster,player,light);
       for (const {m,k,i} of pads) {
         m.visible=Math.abs(m.position.z-player.z)<140 && !(k===1?used:k===3?collected:out).has(i);
         if (m.visible) m.rotation.y=now*.002;
