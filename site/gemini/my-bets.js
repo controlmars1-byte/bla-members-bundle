@@ -174,7 +174,7 @@
     const mine = byHand ? bets.mine.filter((r) => !r.manual) : bets.mine;
     put(host, "ckmb-mine", mine.length || !byHand ? headHtml("My Bets", mine.length) + boxHtml(mine, "No pending bets. Your singles, 2-leg parlays and Ladder Challenge picks show here.", "/art/hiw-illustrated-dribble.webp") : "");
     put(host, "ckmb-copy", `${headHtml("Copy Bets", bets.copy.length)}${copyingHtml(bets.copying)}${boxHtml(bets.copy, "No pending copy bets. Copy a member and their singles, 2-leg parlays and Ladder Challenge picks show here.", "/art/hiw-neon-hoop-ball.webp")}`);
-    put(host, "ckmb-done", `<h3 class="mb-subhead">Results</h3>${boxHtml(bets.done, "Hits and misses show here after the game.", "")}<p class="ckmb-empty">Play Coins only. This site never places bets.</p>`);
+    put(host, "ckmb-done", `<h3 class="mb-subhead">Results</h3>${boxHtml(bets.done, "Hits and misses show here after the game.", "")}`);
     const drawer = host.parentElement, charts = drawer && coins && coins.linked ? chartsHtml(coins, bets) : "";
     if (!drawer) return;
     drawer.classList.toggle("ckmb-has-charts", !!charts);

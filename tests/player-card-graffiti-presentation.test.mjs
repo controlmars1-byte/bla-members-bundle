@@ -422,6 +422,10 @@ test('player-card presentation is CSS-only except independently approved score a
     [
       "renderPlayerAvatar(selected, 'cks-avatar-lg', 'props-drawer')",
       "renderPlayerAvatar(selected, 'cks-avatar-lg')"
+    ],
+    [
+      "renderPlayerAvatar(item, 'cks-avatar-sm', 'props-drawer')",
+      "renderPlayerAvatar(item, 'cks-avatar-sm')"
     ]
   ]) {
     assert.equal(approvedBoard.split(next).length, 2, 'approved Jokić portrait hunk must occur once: ' + next);
@@ -549,6 +553,10 @@ test('player-card presentation is CSS-only except independently approved score a
   for (const surface of ['beginner-card','pro-desktop-row','pro-mobile-card']) {
     const cls = surface === 'beginner-card' ? 'cks-avatar-lg' : '';
     const baseCall = "renderPlayerAvatar(r, '" + cls + "', state.view === 'rankings' ? '" + surface + "' : '')";
+    // Owner approved the new hoodie portraits in every Props list, not only the rankings list.
+    const everyList = "renderPlayerAvatar(r, '" + cls + "', '" + surface + "')";
+    assert.equal(beforeKingPlacement.split(everyList).length, 2, 'every-list portrait call must occur once in ' + surface);
+    beforeKingPlacement = beforeKingPlacement.replace(everyList, baseCall);
     const gate = "locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : ''";
     const next = '${withQualifiedKingPortrait(' + baseCall + ', ' + gate + ')}\n            <div>\n              <div class="cks-player-name">';
     const prior = '${' + baseCall + '}\n            <div>\n              <div class="cks-player-name">\n                ${' + gate + '}';
