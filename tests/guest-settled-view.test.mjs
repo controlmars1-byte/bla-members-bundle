@@ -141,6 +141,10 @@ test('guestSignalRecords sums settled King and Queen records across completed sl
  assert.equal(agg.to,d2);
  assert.deepEqual(agg.king,{hits:2,misses:0,decided:2,hitRatePct:100});
  assert.deepEqual(agg.queen,{hits:1,misses:1,decided:2,hitRatePct:50});
+ const scorecard = await newestCompletedGuestScorecard(kv, [d3, d2, d1], async d => d === d3 ? unfinished : null, 'all');
+ assert.deepEqual(scorecard.settledRecord.queen, agg.queen);
+ assert.match(renderPropScorecardHtml({scorecardData:scorecard,selectedSignal:'Queen',gradeFilter:'miss'}), /data-grade="miss"/);
+ assert.doesNotMatch(JSON.stringify(scorecard), /Unfinished King|must not disclose/);
  const empty=await guestSignalRecords({get:async()=>null},[d3],async()=>unfinished);
  assert.equal(empty.slatesCounted,0);
  assert.deepEqual(empty.king,{hits:0,misses:0,decided:0,hitRatePct:null});

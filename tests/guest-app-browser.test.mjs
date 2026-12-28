@@ -62,7 +62,7 @@ test('guest pages show stats and finished results only; the member app keeps eve
     const n = sel => [...document.querySelectorAll(sel)].filter(x => x.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && x.getBoundingClientRect().width > 1).length;
     return { overflow: document.documentElement.scrollWidth - innerWidth, bell: n('[data-ck-tiffany-alert-bell]'), profile: n('a[href^="/profile"]'), copy: n('[data-ck-copy], [data-ck-watch]'),
       slip: n('.cks-dock, .cks-slip-fab, [data-act="toggle-slip"], [data-act="toggle-list"], [data-act="stake-coins-single"], [data-testid="ck-board-slip-btn"]'),
-      progress: n('[data-testid="ck-compact-progress"], [data-box="progress"], [data-box="mybets"], [data-box="slip"], [data-box="bankroll"], .ck-prog3d'), money: n('.sa-card.sa-settled'), week: n('.cks-week') };
+      progress: n('[data-testid="ck-compact-progress"], [data-box="progress"], [data-box="mybets"], [data-box="slip"], [data-box="bankroll"], .ck-prog3d'), money: n('.sa-card.sa-settled'), week: n('[data-testid="ck-week-results"]') };
   });
   const none = { bell: 0, profile: 0, copy: 0, slip: 0, progress: 0, money: 0, week: 0 };
 
@@ -100,6 +100,19 @@ test('guest pages show stats and finished results only; the member app keeps eve
     assert.equal(await p.locator('[data-testid="ck-scorecard-row"]').count(),2);
     assert.equal(await p.locator('[data-testid="ck-scorecard-signal-king"], [data-testid="ck-scorecard-signal-queen"]').filter({ visible: true }).count(), 2, 'guests see King Signal and Queen Alt cards only');
     assert.equal(await p.locator('[data-testid="ck-scorecard-signal-rebound"], [data-testid="ck-scorecard-signal-steal"], [data-testid="ck-scorecard-signal-block"], [data-grade="pending"], [data-testid="ck-week-results"]').filter({ visible: true }).count(), 0);
+    const record = p.getByTestId('ck-guest-settled-record');
+    assert.ok(await record.isVisible());
+    assert.match(await record.innerText(), /King Props\s+100%\s+1 hits · 0 misses/);
+    assert.match(await record.innerText(), /Queen Alt\s+0%\s+0 hits · 1 misses/);
+    assert.equal(await p.locator('.cks-neon-mast, .cks-neon-signals img').count(), 0);
+    await p.getByTestId('ck-scorecard-tab-hits').click();
+    await p.getByTestId('ck-scorecard-signal-queen').click();
+    assert.equal(await p.getByTestId('ck-sc-count-misses').innerText(), '1');
+    assert.equal(await p.locator('[data-testid="ck-scorecard-row"][data-grade="miss"]').count(), 1);
+    await p.getByTestId('ck-scorecard-tab-hits').click();
+    await p.getByTestId('ck-scorecard-tab-all').click();
+    assert.equal(await p.getByTestId('ck-scorecard-signal-queen').getAttribute('aria-pressed'), 'true');
+    assert.equal(await p.locator('[data-testid="ck-scorecard-row"][data-grade="miss"]').count(), 1);
     if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/results-${width}.png` });
 
     const navToggle=p.locator('[data-ck-nav-toggle]').first();

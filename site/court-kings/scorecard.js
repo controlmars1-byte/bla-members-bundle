@@ -78,6 +78,24 @@ export function renderWeekBoxes(week) {
   </section>`;
 }
 
+// This uses the public aggregate, never the member dashboard or the capped result list.
+function renderGuestRecord(record) {
+  return `
+    <section class="cks-week cks-guest-history" data-testid="ck-guest-settled-record" aria-label="All-time settled results">
+      <h3>All-time results</h3>
+      <div class="cks-week-grid">
+        ${SIGNAL_CODES.map(signal => {
+          const stats = record?.[signal.toLowerCase()];
+          const rate = stats?.hitRatePct == null ? '—' : `${stats.hitRatePct}%`;
+          return `<div class="cks-week-box" data-week="signal-${signal.toLowerCase()}">
+            <span>${SIGNAL_DISPLAY_NAMES[signal]}</span><b>${rate}</b>
+            <small>${stats ? `${stats.hits} hits · ${stats.misses} misses` : 'No settled results'}</small>
+          </div>`;
+        }).join('')}
+      </div>
+    </section>`;
+}
+
 export function renderPropScorecardHtml({
   scorecardData,
   loading = false,
@@ -88,6 +106,7 @@ export function renderPropScorecardHtml({
   selectedSignal = '', // '' | 'King' | 'Queen' | 'Rebound' | 'Steal' | 'Block'
   isBeginner = false,
   week = null,
+  guest = false,
 } = {}) {
   const data = scorecardData || {
     slateDate: selectedDate || '',
@@ -100,9 +119,9 @@ export function renderPropScorecardHtml({
     summary: { total: 0, hits: 0, misses: 0, pushes: 0, voids: 0, pending: 0, decided: 0, hitRatePct: null },
   };
 
-  const isGuest = data.guest === true;
+  const isGuest = guest || data.guest === true;
   // The King card opens the same all-time pool counted in the King box.
-  // Other filters and guest results retain their date-scoped behavior.
+  // Guest filters use the selected date or the latest results across dates.
   const allDates = (selectedDate || data.slateDate) === ALL_DATES;
   const everyKing = !isGuest && Array.isArray(week?.kingHistory) ? week.kingHistory : null;
   const kingHistory = everyKing && allDates ? everyKing.filter(r => r.grade === 'hit' || r.grade === 'miss').slice(0, ALL_DATES_MAX) : everyKing;
@@ -113,9 +132,8 @@ export function renderPropScorecardHtml({
   }
   const visibleSignalCodes = SIGNAL_CODES;
   const isAllowedRow = e => {
-    if (String(e?.side || '').toLowerCase() === 'under') return false;
-    if (isGuest && e?.grade !== 'hit' && e?.grade !== 'miss') return false;
-    return true;
+    if (isGuest) return e?.grade === 'hit' || e?.grade === 'miss';
+    return String(e?.side || '').toLowerCase() !== 'under';
   };
 
   const overallAllEntries = (Array.isArray(data.allResults) ? data.allResults : []).filter(isAllowedRow);
@@ -123,11 +141,11 @@ export function renderPropScorecardHtml({
   const overallSummary = summarizeScorecard(overallAllEntries);
 
   const activeSignal =
-    visibleSignalCodes.includes(selectedSignal) && buckets?.[selectedSignal]?.available
+    visibleSignalCodes.includes(selectedSignal) && (isGuest || buckets?.[selectedSignal]?.available)
       ? selectedSignal
       : '';
   const activeSignalLabel = activeSignal ? SIGNAL_DISPLAY_NAMES[activeSignal] : '';
-  const activeBucket = activeSignal ? buckets[activeSignal] : null;
+  const activeBucket = activeSignal ? buckets[activeSignal] || {} : null;
 
   const keepInBucket = e => activeSignal === 'King' && !isGuest
     ? ['hit', 'miss', 'pending'].includes(e?.grade) : isAllowedRow(e);
@@ -239,6 +257,14 @@ export function renderPropScorecardHtml({
           const isAvail = Boolean(bucket?.available);
           const s = bucket?.summary || { total: 0, hits: 0, misses: 0, pending: 0, decided: 0, hitRatePct: null };
           const isOn = activeSignal === signal;
+          if (isGuest) {
+            return `<button type="button" class="cks-btn cks-btn-sm cks-guest-signal ${isOn ? 'is-active' : ''}"
+              data-act="scorecard-signal" data-signal="${signal}" aria-pressed="${isOn}"
+              data-testid="ck-scorecard-signal-${signal.toLowerCase()}">
+              <strong>${dispName}</strong>
+              <small>${s.hits} hits · ${s.misses} misses</small>
+            </button>`;
+          }
           if (!isAvail) {
             return `
               <div class="cks-neon-signal is-unavailable" data-signal="${esc(signal)}" data-testid="ck-scorecard-signal-${esc(signal.toLowerCase())}">
@@ -299,7 +325,7 @@ export function renderPropScorecardHtml({
           <p style="margin:0 0 6px;font-weight:700;">
             ${
               activeSignal && summary.total === 0
-                ? `No props matched ${esc(activeSignalLabel)} on this slate.`
+                ? `No ${isGuest ? 'settled ' : ''}props matched ${esc(activeSignalLabel)} ${isGuest ? 'for these dates' : 'on this slate'}.`
                 : tab === 'hits' && summary.total > 0
                   ? 'No official final Hits recorded yet for this frozen pregame group.'
                   : summary.total > 0
@@ -310,16 +336,18 @@ export function renderPropScorecardHtml({
           <p class="cks-sub" style="margin:0;">
             ${
               activeSignal && summary.total === 0
-                ? `Tap "Show All Elite (${overallSummary.total})" above or choose another Signal tab.`
+                ? `Tap "${isGuest ? 'Show all signals' : 'Show All Elite'} (${overallSummary.total})" above or choose another Signal tab.`
                 : tab === 'hits' && summary.total > 0
-                  ? `Switch to All Results (${summary.total}) to inspect pending games, misses, pushes, and voids with their preserved pregame scores.`
-                  : 'Qualifying Top-Group props are frozen automatically before tip-off as upcoming NBA slates post. Past games without a pre-tip snapshot are never backfilled.'
+                  ? isGuest ? `Switch to All Results (${summary.total}) to see settled misses.`
+                    : `Switch to All Results (${summary.total}) to inspect pending games, misses, pushes, and voids with their preserved pregame scores.`
+                  : isGuest ? 'Results appear here once the slate is verified as complete.'
+                    : 'Qualifying Top-Group props are frozen automatically before tip-off as upcoming NBA slates post. Past games without a pre-tip snapshot are never backfilled.'
             }
           </p>
         </div>
       ` : `
         <section class="cks-card-box cks-sc-markets" data-testid="ck-scorecard-rows">
-          <p class="cks-sc-markets-head">${activeSignal ? `<strong><span data-gfx-label="overs-by-market">Overs by market</span> · ${esc(activeSignalLabel)}</strong>` : `<strong class="cks-sc-slate-head">${allDates ? `Latest ${overallSummary.total} results` : 'Full slate / 60+'}</strong>`}</p>
+          <p class="cks-sc-markets-head">${activeSignal ? `<strong>${isGuest ? 'Props by market' : '<span data-gfx-label="overs-by-market">Overs by market</span>'} · ${esc(activeSignalLabel)}</strong>` : `<strong class="cks-sc-slate-head">${allDates ? `Latest ${overallSummary.total} results` : isGuest ? 'Full slate' : 'Full slate / 60+'}</strong>`}</p>
           <p>Tap a market to see its players.</p>
           <div class="cks-sc-market-list">
             ${markets.map(m => ({ ...m, rows: visibleRows.map((row, idx) => ({ row, idx })).filter(x => (x.row.marketLabel || x.row.market || 'Other') === m.label) })).filter(m => m.rows.length).map(m => `<details class="cks-sc-market" data-market="${esc(m.label)}" data-testid="ck-scorecard-market" ${filtered ? `data-auto="${esc(view + m.label)}" ${shutMarkets.has(view + m.label) ? '' : 'open'}` : openMarkets.has(m.label) ? 'open' : ''}>
@@ -337,11 +365,12 @@ export function renderPropScorecardHtml({
 `;
   return `
     <section class="cks-scorecard cks-neon-scorecard" data-testid="prop-scorecard-page" aria-labelledby="cks-sc-heading">
-      <div class="cks-top-prop-results-heading cks-neon-mast">
+      ${isGuest ? `<h2 id="cks-sc-heading" class="cks-guest-results-heading">Top Prop Results</h2>
+      ${renderGuestRecord(data.settledRecord)}` : `<div class="cks-top-prop-results-heading cks-neon-mast">
         <h2 id="cks-sc-heading" class="cks-neon-sr">top-prop results</h2>
         <img src="/court-kings/scorecard-art/Top-Prop-Results-Masthead.webp?v=signal-results-2" alt="" width="1344" height="756" fetchpriority="high">
       </div>
-      ${isGuest ? '' : renderWeekBoxes(week)}
+      ${renderWeekBoxes(week)}`}
       <header class="cks-sc-top">
         <div class="cks-sc-top-left">
           <button type="button" class="cks-btn cks-btn-sm" data-act="close-scorecard" data-testid="ck-back-to-board">
@@ -383,7 +412,7 @@ export function renderPropScorecardHtml({
             data-tab="all"
             data-testid="ck-scorecard-tab-all"
           >
-            All Results (${overallSummary.total})
+            All Results (${isGuest ? summary.total : overallSummary.total})
           </button>
         </div>
 
@@ -422,14 +451,14 @@ export function renderPropScorecardHtml({
       ${signalCards(SIGNAL_CODES)}
       <!-- Actual Hit Rate & Complete Grade Counts Summary -->
       <section class="cks-neon-summary" style="padding-top:14px" aria-label="${activeSignal ? `Results: ${esc(activeSignalLabel)}` : 'All Results Summary'}">
-        ${activeSignal ? `<p class="cks-neon-summary-sub"><button type="button" class="cks-btn cks-btn-sm cks-sc-clear-signal" data-act="scorecard-signal" data-signal="" data-testid="ck-scorecard-clear-signal">Show All Elite (${overallSummary.total}) ✕</button></p>` : ''}
+        ${activeSignal ? `<p class="cks-neon-summary-sub"><button type="button" class="cks-btn cks-btn-sm cks-sc-clear-signal" data-act="scorecard-signal" data-signal="" data-testid="ck-scorecard-clear-signal">${isGuest ? 'Show all signals' : 'Show All Elite'} (${overallSummary.total}) ✕</button></p>` : ''}
         <div class="cks-sc-kpis" data-testid="ck-scorecard-summary">
           <div class="cks-sc-kpi"><small>Total Props</small><strong data-testid="ck-sc-count-total">${summary.total}</strong></div>
           <div class="cks-sc-kpi is-green"><small>Wins</small><strong data-testid="ck-sc-count-hits">${summary.hits}</strong></div>
           <div class="cks-sc-kpi is-red"><small>Losses</small><strong data-testid="ck-sc-count-misses">${summary.misses}</strong></div>
           <div class="cks-sc-kpi is-gold"><small>Hit Rate</small><strong data-testid="ck-scorecard-hitrate" aria-label="${esc(hitRateText)}">${summary.hitRatePct == null ? '—' : summary.hitRatePct.toFixed(1) + '%'}</strong></div>
         </div>
-        <p class="cks-results-info"><span>${activeSignal === 'King' && kingHistory ? 'All time · Includes historical opening-line replay' : 'Frozen Pre-Tip'}</span> · <a href="/info?slate=${encodeURIComponent(selectedDateKey || '')}&amp;signal=${encodeURIComponent(activeSignal)}#signal-results-info" aria-label="How Signal Results work: Actual Hit Rate (Hits / Decided) and grading details">How Signal Results work</a></p>
+        <p class="cks-results-info"><span>${activeSignal === 'King' && kingHistory ? 'All time · Includes historical opening-line replay' : 'Frozen Pre-Tip'}</span>${isGuest ? '' : ` · <a href="/info?slate=${encodeURIComponent(selectedDateKey || '')}&amp;signal=${encodeURIComponent(activeSignal)}#signal-results-info" aria-label="How Signal Results work: Actual Hit Rate (Hits / Decided) and grading details">How Signal Results work</a>`}</p>
         ${loading || error ? '' : renderRemovedNote(data.removedAfter)}
       </section>
 

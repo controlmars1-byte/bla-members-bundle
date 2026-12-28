@@ -83,21 +83,22 @@ function guestSignalBreakdown(doc, cached=false) {
   return out;
 }
 function combineKingQueen(signalsBreakdown) {
-  const seen = new Set();
-  const combined = [];
+  const combined = new Map();
   for (const sig of GUEST_SIGNALS) {
     for (const row of rows(signalsBreakdown?.[sig]?.allResults)) {
-      const k = `${row.player}|${row.market}|${row.side}|${row.line}|${row.grade}`;
-      if (seen.has(k)) {
-        const prev = combined.find(x => `${x.player}|${x.market}|${x.side}|${x.line}|${x.grade}` === k);
-        if (prev && Array.isArray(prev.signals) && !prev.signals.includes(sig)) prev.signals.push(sig);
+      const key = JSON.stringify([
+        row.espnGameId || row.gameKey || row.game, row.espnPlayerId || row.player,
+        row.market, row.side, row.line, row.grade,
+      ]);
+      const previous = combined.get(key);
+      if (previous) {
+        if (!previous.signals.includes(sig)) previous.signals.push(sig);
         continue;
       }
-      seen.add(k);
-      combined.push({ ...row, signals: Array.isArray(row.signals) ? [...row.signals] : [sig] });
+      combined.set(key, { ...row, signals: [...(row.signals || [sig])] });
     }
   }
-  return summarizeRows(combined);
+  return summarizeRows([...combined.values()]);
 }
 const removed = r => Number.isSafeInteger(r?.count) && r.count > 0 && Number.isSafeInteger(r.hits) && Number.isSafeInteger(r.decided) ? {removedAfter:{count:r.count,hits:r.hits,decided:r.decided}} : {};
 
@@ -169,8 +170,12 @@ export async function newestCompletedGuestScorecard(kv,dates,readGraded,requeste
   for(const date of rows(dates)){const day=await newestCompletedGuestScorecard(kv,[date],readGraded);if(day.slateDate===date&&(!days.length||day.allResults.length))days.push(day);}
   if(days.length){
    const availableDates=days.map(d=>d.slateDate);
-   if(requested==='all'){const {latestResults}=await import('./all-dates.mjs');return {...latestResults(days,availableDates),guest:true};}
-   return {...(days.find(d=>d.slateDate===requested)||days[0]),availableDates,archivedDates:[]};
+   const settledRecord = summarizeGuestRecords(days);
+   if (requested === 'all') {
+     const { latestResults } = await import('./all-dates.mjs');
+     return { ...latestResults(days, availableDates), guest: true, settledRecord };
+   }
+   return { ...(days.find(d => d.slateDate === requested) || days[0]), availableDates, archivedDates: [], settledRecord };
   }
  }
  for(const date of dates){
@@ -181,38 +186,35 @@ export async function newestCompletedGuestScorecard(kv,dates,readGraded,requeste
  }
  return {...guestSettledScorecard({slateDate:null,allResults:[]}),slateDate:null,unavailable:true,availableDates:[],archivedDates:[]};
 }
-export async function guestSignalRecords(kv,dates,readGraded){
- const totals={King:{hits:0,misses:0},Queen:{hits:0,misses:0}};
- const counted=[];
- for(const date of rows(dates)){
-  let sc=await readPublishedGuestScorecard(kv,{slateDate:date});
-  if(!sc && typeof readGraded==='function'){
-   const graded=await readGraded(date);
-   if(isSettledSlate(graded))sc=guestSettledScorecard(graded);
+function summarizeGuestRecords(days) {
+  const dates = days.map(day => day.slateDate).sort();
+  const count = signal => {
+    let hits = 0;
+    let misses = 0;
+    for (const day of days) {
+      const summary = day.signalsBreakdown?.[signal]?.summary;
+      hits += summary?.hits || 0;
+      misses += summary?.misses || 0;
+    }
+    const decided = hits + misses;
+    return { hits, misses, decided, hitRatePct: decided ? Math.round(100 * hits / decided) : null };
+  };
+  return { slatesCounted: dates.length, from: dates[0] || null, to: dates.at(-1) || null,
+    king: count('King'), queen: count('Queen') };
+}
+
+export async function guestSignalRecords(kv, dates, readGraded) {
+  const days = [];
+  for (const date of rows(dates)) {
+    const published = await readPublishedGuestScorecard(kv, { slateDate: date });
+    if (published) {
+      days.push(published);
+    } else if (typeof readGraded === 'function') {
+      const graded = await readGraded(date);
+      if (isSettledSlate(graded)) days.push(guestSettledScorecard(graded));
+    }
   }
-  if(!sc)continue;
-  counted.push(date);
-  for(const sig of GUEST_SIGNALS){
-   const b=sc.signalsBreakdown?.[sig];
-   if(!b)continue;
-   totals[sig].hits+=Number(b.summary?.hits)||0;
-   totals[sig].misses+=Number(b.summary?.misses)||0;
-  }
- }
- const pack=t=>{
-  const decided=t.hits+t.misses;
-  return {hits:t.hits,misses:t.misses,decided,hitRatePct:decided?Math.round((100*t.hits)/decided):null};
- };
- const sorted=[...counted].sort();
- return {
-  ok:true,
-  guest:true,
-  slatesCounted:sorted.length,
-  from:sorted[0]||null,
-  to:sorted[sorted.length-1]||null,
-  king:pack(totals.King),
-  queen:pack(totals.Queen),
- };
+  return { ok: true, guest: true, ...summarizeGuestRecords(days) };
 }
 const done = r => {
  const values=[r?.outcome,r?.statResult,r?.result].map(v=>String(v||'').toUpperCase());

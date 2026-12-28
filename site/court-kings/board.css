@@ -8631,6 +8631,15 @@ html:not(#ck-a):not(#ck-b) body :is(.cks-rail-filters,.cks-filters-dialog) [data
 html.ck-guest .cks-root :is(.cks-dock,.cks-coin-tag,.cks-rail,.cks-active-chips,.cks-top-filters-btn,[data-role="top-leaders-btn"],[data-act="toggle-list"],[data-act="star"],[data-act="toggle-slip"]),
 html.ck-guest .cks-week,
 html.ck-guest [data-testid="ck-compact-progress"] { display:none !important; }
+html.ck-guest .cks-neon-scorecard .cks-guest-history { display: block !important; }
+.cks-guest-results-heading { margin: 0 0 12px; color: #f5c85b; text-align: center; }
+.cks-guest-history .cks-week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cks-guest-history .cks-week-grid .cks-week-box { grid-column: auto; }
+html.ck-guest .cks-neon-scorecard .cks-neon-signals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cks-guest-signal { min-width: 0; white-space: normal; }
+.cks-guest-signal small { display: block; }
+.cks-guest-signal.is-active { border-color: #f2cf7c; }
+
 @media (min-width: 1161px) { html.ck-guest .cks-root .cks-grid { grid-template-columns: minmax(0, 1fr); } html.ck-guest .cks-grid > .cks-drawer { display: none; } }
 
 /* Court Kings player cards: LAST 5 MPG and role-trend pills sit in the centre of the card. */
