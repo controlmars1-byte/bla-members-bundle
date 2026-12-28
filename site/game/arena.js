@@ -76,7 +76,7 @@ export class Arena {
       spring: COURSE.find((def) => def.type === "spring-pads"),
       finishZ: FINISH_Z, checkpointZ: HALFWAY_CHECKPOINT.ribbonZ,
     });
-    s.add(makeTrackside({ segments, marks: art.marks, from: -60, to: L, width: W, half: SIM.laneHalfWidth, finishZ: FINISH_Z }));
+    s.add(this.trackside = makeTrackside({ segments, marks: art.marks, from: -60, to: L, width: W, half: SIM.laneHalfWidth, finishZ: FINISH_Z }));
     const crowns = new THREE.Mesh(paintGeometry(THREE, { marks: [], crowns: art.crowns }), M.paint);
     crowns.name = "Gold crowns";
     s.add(crowns);
@@ -396,7 +396,11 @@ export class Arena {
     this.suns ??= this.scene.children.filter((o) => o.isDirectionalLight);
     lookFrom(playerZ, this.suns);
     this.voidPlane.position.set(0, -40, playerZ); bendPoint(this.voidPlane.position);
-    const nearby = (def) => def.z < playerZ + 200 && def.z + def.length > playerZ - 35;
+    for (const m of this.trackside.children) {
+      const {lo,hi,decoration}=m.userData;
+      m.visible=!(decoration && this.light) && hi>playerZ-45 && lo<playerZ+(this.light?130:210);
+    }
+    const nearby = (def) => def.z < playerZ + (this.light ? 120 : 200) && def.z + def.length > playerZ - 35;
     for (const { def, group } of this.obstacleGroups) group.visible = nearby(def);
     for (const d of this.dynamic) if (nearby(d.def)) d.update(obstacleState(d.def, raceTime, padSeed), raceTime);
   }
