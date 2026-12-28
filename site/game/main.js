@@ -237,7 +237,7 @@ function frame(now) {
 
   // obstacles animate from raceTime (frozen at 0 before the gun; visible so players can read the course)
   const worldTime = Math.max(0, raceTime);
-  arena.update(worldTime, p.z, p.padSeed);
+  arena.update(worldTime, p.z, p.padSeed, p);
   rocketRunway.visible = Math.abs(p.z - ROCKET_PLATFORM.z) < 150;
   const rocketDeck = rocketRunway.visible ? obstacleState(ROCKET_PLATFORM, worldTime).platform : null;
   if (rocketDeck) rocketRunway.position.y = rocketDeck.yOffset;
