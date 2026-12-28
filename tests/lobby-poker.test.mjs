@@ -65,7 +65,8 @@ test('the race clock: idle plays on, unknown pauses new hands without unseating,
   const on = { a: { state: 'idle', msToRace: null }, b: { state: 'idle', msToRace: null } }; let clock = 0;
   const raceIn = raceInFrom({ forMember: u => on[u] }), t = new PokerTable(1, { now: () => clock, raceIn });
   t.sit('a', 'a'); t.sit('b', 'b'); assert.ok(t.start()); t.act(t.seats[t.turn].uid, 'fold');
-  on.b = { state: 'queued', msToRace: null }; assert.equal(raceIn('b'), RACE_HOLD_MS); clock = t.nextAt; t.tick(); assert.equal(t.playing, false); assert.equal(t.seatOf('b'), 1);
+  assert.equal(raceInFrom({ forMember: () => ({ state: 'queued', msToRace: null }) })('b'), Infinity, 'waiting for a race that is not close yet still plays');
+  on.b = { state: 'something new', msToRace: null }; assert.equal(raceIn('b'), RACE_HOLD_MS); clock = t.nextAt; t.tick(); assert.equal(t.playing, false); assert.equal(t.seatOf('b'), 1);
   on.b = { state: 'queued', msToRace: 120000 }; assert.equal(t.start(), false); on.b.msToRace = 120001; assert.ok(t.start());
   on.b = { state: 'racing', msToRace: null }; t.tick(); assert.equal(t.seatOf('b'), -1); assert.equal(t.playing, false);
   assert.equal(raceInFrom({ forMember() { throw new Error('down'); } })('a'), RACE_HOLD_MS);

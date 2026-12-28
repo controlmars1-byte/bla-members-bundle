@@ -9671,6 +9671,19 @@ const ladderCourt = !ladderCourtPresent ? null : (await import("./ladder-court.m
   },
   load: key => kv().get(key), save: (key, value) => kv().set(key, value), locked: blaLocked,
 });
+// Texas Hold'em in the race lobby, for game tokens only. It never reads or writes Play Coins.
+let lobbyPokerPresent = false;
+try { lobbyPokerPresent = blaStatSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "lobby-poker.mjs")).isFile(); } catch {}
+const lobbyPoker = !lobbyPokerPresent ? null : (await import("./lobby-poker.mjs")).createPoker({
+  origin: () => configFromEnv(k => process.env[k]).origin,
+  async verifyMember(req) { const uid = await raceMember(req); return uid && !await gameOnline.blocked(uid) ? uid : null; },
+  async name(id) {
+    const who = await ckIdentity(kv(), id);
+    return [who.displayName, who.username].find((x) => x && !/@/.test(x)) || "Member"; // never an email address
+  },
+  load: key => kv().get(key), save: (key, value) => kv().set(key, value), locked: blaLocked,
+  tokenKey: (await import("./game-tokens.mjs")).TOKEN_KEY, raceClock: (await import("./lolnba-race.mjs")).raceClock,
+});
 const tvPairingModule = path.join(path.dirname(fileURLToPath(import.meta.url)), "tv-pairing-route.mjs");
 let tvPairingModulePresent = false;
 try { tvPairingModulePresent = blaStatSync(tvPairingModule).isFile(); } catch {}
@@ -9678,7 +9691,7 @@ try { tvPairingModulePresent = blaStatSync(tvPairingModule).isFile(); } catch {}
 const tvPairingEnabled = process.env.CK_TV_PAIRING !== "0" && tvPairingModulePresent;
 const tvPairing = tvPairingEnabled
   ? (await import("./tv-pairing-route.mjs")).createTvPairing({
-      otherSocket: url => gameOnline.matches(url) || !!ladderCourt?.matches(url),
+      otherSocket: url => gameOnline.matches(url) || !!ladderCourt?.matches(url) || !!lobbyPoker?.matches(url),
       origin: () => configFromEnv(k => process.env[k]).origin,
       async verifyMember(req) { const access = await pageMemberAccess(req); return access.ok ? access.user.id : null; },
       async readList(id) { return (await kv().get(`court-kings/list:${id}`))?.items ?? []; },
@@ -9740,6 +9753,7 @@ var blaServer = http.createServer((req, res) => {
 });
 tvPairing?.install(blaServer);
 ladderCourt?.install(blaServer);
+lobbyPoker?.install(blaServer);
 gameOnline.install(blaServer);
 async function blaBoot() {
   const url = process.env.DATABASE_URL;

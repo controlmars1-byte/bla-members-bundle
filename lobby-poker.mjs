@@ -158,7 +158,8 @@ export function raceInFrom(raceClock) {
     let r; try { r = raceClock.forMember(uid); } catch { return RACE_HOLD_MS; }
     if (r?.state === 'racing') return 0;
     if (Number.isFinite(r?.msToRace)) return r.msToRace;
-    return r?.state === 'idle' ? Infinity : RACE_HOLD_MS;
+    // Queued with no start time means another race is still on, so there is time to play. The clock gives a time once theirs is near.
+    return r?.state === 'idle' || r?.state === 'queued' ? Infinity : RACE_HOLD_MS;
   };
 }
 

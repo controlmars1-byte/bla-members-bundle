@@ -23,3 +23,10 @@ test('actual server turtle hit reaches both packets without a bench or second aw
  h.advance(17);assert.equal(h.self(shooter).held,'turtle');assert.ok(h.control('one',{seq:1,t:'fire'}));h.advance(34);
  assert.equal(h.self(target).impactUntil,h.tick+120);assert.equal(h.frame().pos.find(r=>r[0]===2)[5],h.self(target).impactUntil);assert.equal(shooter.hits,1);assert.equal(target.sim.falling,false);assert.ok(target.sim.z>=pad.z);assert.ok(!h.control('one',{seq:1,t:'fire'}));assert.equal(shooter.hits,1);
 });
+
+test('a hit in mid-air slows the jump down but never drops a racer short, at any moment of the jump',()=>{
+ const c={x:0,forward:1,jump:true,dive:false},go={...c,jump:false};
+ const land=(hitAt)=>{const p={...makePlayerState('bloop'),x:0,z:3,vz:13,grounded:true};let n=0,t=0;stepPlayer(p,c,0);while(!p.grounded&&t<900){t++;const impact=hitAt!==null&&t>=hitAt&&t<hitAt+HIT_TICKS;stepPlayer(p,go,t/60,impact);n++;}return {z:p.z,falls:p.falls,falling:p.falling,n};};
+ const free=land(null);assert.equal(free.falls,0);
+ for(let k=1;k<free.n;k+=3){const hit=land(k);assert.equal(hit.falls,0);assert.equal(hit.falling,false);assert.ok(Math.abs(hit.z-free.z)<.6,`hit at ${k}: ${hit.z} vs ${free.z}`);assert.ok(hit.n>free.n);}
+});

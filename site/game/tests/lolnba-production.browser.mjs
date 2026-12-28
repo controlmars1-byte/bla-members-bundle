@@ -122,6 +122,13 @@ try {
   await b.locator("#messages").getByText(/Good game/).waitFor({state:"attached"});
   console.log("Chat toggle");
   await a.locator("#game-chat summary").click();
+  console.log("Poker opens for a member and asks for 100 tokens");
+  await b.locator("#lobby-poker").click();
+  await b.locator(".pk").getByText(/You need 100 tokens/).waitFor({timeout:15000});
+  if (process.env.SHOT_DIR) await b.screenshot({path:join(process.env.SHOT_DIR,"rel-poker.png")});
+  await b.keyboard.press("Escape");
+  await b.locator(".pk").waitFor({state:"hidden"});
+  if (process.env.SHOT_DIR) await b.screenshot({path:join(process.env.SHOT_DIR,"rel-lobby.png")});
   console.log("Join race");
   await Promise.all(pages.map(p=>p.locator("#btn-race").click()));
   await Promise.all(pages.map(p=>p.waitForFunction(()=>window.__LOLNBA?.state.phase==="running" &&
@@ -142,6 +149,7 @@ try {
   assert.ok(measuredFPS.light>0);
   assert.ok(fields.every(x=>x>2));
   assert.deepEqual(failures,[]);
+  if (process.env.SHOT_DIR) await b.screenshot({path:join(process.env.SHOT_DIR,"rel-race.png")});
   console.log("Member field",JSON.stringify({count,fields,measuredFPS,viewport:await b.viewportSize(),
     rttMs:await Promise.all(pages.map(p=>p.getAttribute("#queue","data-rtt"))),
     auto:await b.getAttribute("#app","data-graphics")}));
