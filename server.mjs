@@ -3896,7 +3896,7 @@ var CK_PUBLIC_LADDER_DAYS = [
   { day: 5, result: "PENDING" }
 ];
 function ckPublicApiRoute(route) {
-  return route === "home" || route === "public/challenge" || route === "public/leaderboards" || route === "public/follow-card" || route === "ladder/official" || route === "bot-hub" || route === "forum" || route === "forum/thread" || route === "live-chat" || route === "profile" || route === "court-kings/slate" || route === "court-kings/player-stats" || route === "court-kings/scorecard" || route === "court-kings/headshot" || route === "court-kings/list";
+  return route === "home" || route === "public/challenge" || route === "public/leaderboards" || route === "public/signal-records" || route === "public/follow-card" || route === "ladder/official" || route === "bot-hub" || route === "forum" || route === "forum/thread" || route === "live-chat" || route === "profile" || route === "court-kings/slate" || route === "court-kings/player-stats" || route === "court-kings/scorecard" || route === "court-kings/headshot" || route === "court-kings/list";
 }
 function ckAiWatchingSource(value) {
   return /AI Watching/i.test(String(value || ""));
@@ -5598,6 +5598,14 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
+  if (route === "public/signal-records") {
+    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { guestSignalRecords }] = await Promise.all([
+      import("./site/court-kings/scorecard-server.mjs"),
+      import("./site/court-kings/guest-settled-view.mjs"),
+    ]);
+    const dates = await listGuestScorecardDates(kv2, now);
+    return json2(200, await guestSignalRecords(kv2, dates, requestedDate => getGradedScorecardFromKv({ kv: kv2, requestedDate, nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes })));
+  }
   if (route === "public/leaderboards") {
     const board = await ckBuildPublicLeaderboards(kv2,{guestReadOnly:viewerIsGuest});
     if (!viewerIsGuest) return json2(200,board);
@@ -5673,7 +5681,7 @@ async function handle(req, deps) {
     }
     if (!user.roles?.includes("community") || !(m === "GET" && ["home", "notifications", "profile"].includes(route) || route === "notifications/prefs" && m === "PUT" || route === "notifications/seen" && m === "POST")) return deny(403,"No access");
   }
-  if (m === "GET" && (route === "public/leaderboards" || route === "public/follow-card" || route === "public/challenge")) {
+  if (m === "GET" && (route === "public/leaderboards" || route === "public/signal-records" || route === "public/follow-card" || route === "public/challenge")) {
     return handleGuestApi(req, route, m, kv2, deps, now, url, false);
   }
   if (route === "ladder/official" || route.startsWith("ladder/")) return handleLadderApi(req, route, m, user, kv2, now);
