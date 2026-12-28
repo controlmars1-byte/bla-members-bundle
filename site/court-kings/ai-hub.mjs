@@ -188,6 +188,7 @@ export function buildGrokAssistantPrompt(rawProfile, { memberName = 'Member', to
     `   - Unit sizing & hard-budget check`,
     `   - Ladder Challenge milestone updates`,
     `   - Official final confirmation (Hit / Miss / Push / Void)`,
+    `4. Every hour, through my own signed-in session, check https://court-kingz.com/api/bot/alerts for new bets from the member I copy. Alert me straight away, get the same bet ready in my ${p.sportsbookName} bet slip, then tell me it is ready to check. Never press Place Bet or confirm it. I do that myself.`,
     ``,
     `MANDATORY SAFETY & COMPLIANCE GUARDRAILS`,
     `- NEVER ask for, accept, or store my sportsbook password or login credentials.`,

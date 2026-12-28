@@ -8,12 +8,14 @@
   const CHIME_MUTE_KEY = "ck.alert.chime.muted";
   const ENDPOINT = "/api/tiffany-ai/alerts";
   const GROK_PROMPT = [
-    "Check https://court-kingz.com/api/tiffany-ai/alerts every 4 hours only through your existing authorized signed-in session. If authentication is unavailable, report that blocker; do not request or bypass access.",
+    "Check https://court-kingz.com/api/tiffany-ai/alerts and https://court-kingz.com/api/bot/alerts every hour, only through your existing authorized signed-in session. If authentication is unavailable, report that blocker; do not request or bypass access.",
     "Read the JSON and compare alertId with the last alertId you saved.",
     "If alertId is new and activeCount is greater than 0, alert me that Tiffany AI has new bets waiting to be accepted.",
     "Include the Ladder Challenge bet and the Unit Value Professional bet from the JSON: pick, player, market, line, units, odds, bookmaker, status, and postedAt.",
     "If alertId is unchanged or activeCount is 0, stay quiet.",
-    "Never place bets. Court Kingz never places bets automatically.",
+    "The bot/alerts JSON lists the open bets of the member I copy: who, kind (ladder, single or parlay), player, line, legs, odds and postedAt. Remember each id. For every new id, alert me straight away so I see it before the game starts.",
+    "For each new bet, get the same bet ready in the bet slip of the sportsbook I already use and am signed in to, with my own stake. If the line or odds have changed, tell me. Then alert me that the slip is ready to check.",
+    "Never press Place Bet, submit or confirm a bet. I do that myself. Never ask for or store a password. Court Kingz never places bets automatically.",
   ].join(" ");
 
   const state = { payload: null, followItems: [], open: false, aiMode: false, pendingChime: false };
@@ -294,7 +296,7 @@
         <a href="/bot" class="ck-tiffany-alert-copy-btn" style="display:inline-flex;align-items:center;text-decoration:none;">Open Bot</a>
       </div>
       <details class="ck-tiffany-alert-grok">
-        <summary>Auto-Check with Grok Bot (Every 4 Hours)</summary>
+        <summary>Auto-Check with Grok Bot (Every Hour)</summary>
         <pre data-ck-tiffany-alert-prompt>${esc(GROK_PROMPT)}</pre>
         <button type="button" class="ck-tiffany-alert-copy-btn" data-ck-tiffany-alert-copy>Copy prompt</button>
       </details>`;

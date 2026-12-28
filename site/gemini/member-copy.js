@@ -70,6 +70,26 @@
     const no=document.createElement('button');no.type='button';no.className='lb-act';no.textContent='Cancel';no.addEventListener('click',()=>box.close());
     box.append(no,note);box.addEventListener('close',()=>box.remove());document.body.append(box);box.showModal();
   }
+  // What to copy (owner, 28 Dec 2026). Nothing is copied until one is chosen.
+  const WHAT=[['ladder','Ladder only','Their Ladder Challenge picks'],['pro','Pro Bettor only','Their singles and 2-leg parlays'],['both','Copy both','Every bet they place']];
+  function chooseWhat(name){
+    return new Promise(done=>{
+      let picked=null;
+      const box=document.createElement('dialog');box.className='lb-swap-box ck-copy-what';box.setAttribute('aria-label','What to copy from '+name);
+      box.style.cssText='width:min(92vw,380px);padding:18px;border:2px solid #35cd95;border-radius:14px;background:#0a0f14;color:#fff;font:600 15px/1.4 Inter,system-ui,sans-serif;text-align:center';
+      const h=document.createElement('strong');h.textContent='What do you want to copy from '+name+'?';h.style.fontSize='18px';
+      const p=document.createElement('p');p.textContent='You get an alert for each new bet. No Coins are spent.';p.style.margin='8px 0 0';box.append(h,p);
+      for(const [what,label,help] of WHAT){
+        const b=document.createElement('button');b.type='button';b.dataset.what=what;
+        b.style.cssText='display:block;width:100%;min-height:56px;margin-top:10px;padding:8px 12px;border:2px solid #35cd95;border-radius:12px;background:#0f3a28;color:#fff;cursor:pointer;font:800 16px/1.3 Inter,system-ui,sans-serif';
+        const small=document.createElement('small');small.textContent=help;small.style.cssText='display:block;font-weight:500;font-size:13px;color:#d9ffee';b.append(label,small);
+        b.addEventListener('click',()=>{picked=what;box.close();});box.append(b);
+      }
+      const no=document.createElement('button');no.type='button';no.textContent='Cancel';no.style.cssText='min-height:44px;margin-top:10px;padding:4px 18px;border:1px solid #6b6b75;border-radius:10px;background:transparent;color:#fff;cursor:pointer;font:700 14px Inter,system-ui,sans-serif';
+      no.addEventListener('click',()=>box.close());box.append(no);
+      box.addEventListener('close',()=>{box.remove();done(picked);});document.body.append(box);box.showModal();
+    });
+  }
   document.addEventListener('click',async e=>{
     const w=e.target.closest('[data-ck-watch]');
     if(w&&!w.disabled&&!pending){
@@ -86,10 +106,12 @@
     const leaving=b.dataset.act==='copy'&&b.classList.contains('is-on');
     if(leaving&&!b.dataset.armed){b.dataset.armed='1';b.textContent='Stop?';message('Tap again to stop copying.');setTimeout(()=>{delete b.dataset.armed;paint();},5000);return;}
     const stop=leaving||b.hasAttribute('data-stop-copy');
+    const what=stop?null:await chooseWhat(b.parentElement?.querySelector('[data-ck-watch]')?.dataset.name||'this member');
+    if(!stop&&!what)return;
     pending=true;paint();
     try{
-      const r=await fetch('/api/ladder/follow',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(stop?{action:'stop-copy'}:{action:'copy-member',target:b.dataset.ckCopy})});
-      const d=await r.json();const kept=r.ok&&leaving?await leaveLadder(b.dataset.ckCopy):'';message(r.ok?(stop?'Stopped copying picks.'+kept:'Following shared picks. No Coins spent.'):d.error||'Could not copy');
+      const r=await fetch('/api/ladder/follow',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(stop?{action:'stop-copy'}:{action:'copy-member',target:b.dataset.ckCopy,what})});
+      const d=await r.json();const kept=r.ok&&leaving?await leaveLadder(b.dataset.ckCopy):'';message(r.ok?(stop?'Stopped copying picks.'+kept:'Copying: '+WHAT.find(w=>w[0]===what)[1]+'. You get an alert for each new bet. No Coins spent.'):d.error||'Could not copy');
     }catch{message('Could not copy');}finally{pending=false;await refresh();}
   });
   document.addEventListener('ck:copy-rows',paint);window.addEventListener('focus',refresh);
