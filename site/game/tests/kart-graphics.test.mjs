@@ -7,7 +7,7 @@ import { courtKartStyle, rearJerseyStrokes } from "../graphics/kart-style.js";
 
 test("each existing character keeps a distinct stable kart paint and jersey", () => {
   const styles = CHARACTERS.map(courtKartStyle);
-  assert.equal(new Set(styles.map((s) => s.key)).size, 8);
+  assert.equal(new Set(styles.map((s) => s.key)).size, 12);
   for (let i = 0; i < CHARACTERS.length; i++) {
     assert.equal(styles[i].paint, CHARACTERS[i].accent);
     assert.equal(styles[i].jersey, CHARACTERS[i].number);

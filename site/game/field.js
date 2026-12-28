@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { impactPose } from './shared/item-impact.js';
+import { loadItems } from './graphics/race-models.js';
 import { raceGrid } from './graphics/race-grid.js';
 
 // Reuse geometry across levels. Distant markers share a single draw call.
@@ -33,8 +34,20 @@ export function fieldView(scene) {
     landmarks.add(m);
   }
   let track, roster, self, updateAt, updateTick=0, pads, shots = [], used, out, collected;
+  // Real models take over from the plain shapes as soon as they arrive, even mid-race.
+  let models = [];
+  function wear(mesh, kind) {
+    mesh.geometry = models[kind]?.geometry ?? shapes[kind];
+    mesh.material = models[kind]?.material ?? paints[kind];
+  }
+  function dress() {
+    if (models.length) return;
+    models = [null];
+    void loadItems().then(list => { models = list; for (const { m, k } of pads ?? []) wear(m, k); });
+  }
   function piece(type, parent) {
     const mesh = new THREE.Mesh(shapes[type],paints[type === 4 ? 2 : type]);
+    if (type < 4) wear(mesh, type);
     mesh.frustumCulled = false;
     parent.add(mesh);
     return mesh;
@@ -62,7 +75,7 @@ export function fieldView(scene) {
       racers.clear();
     },
     start(start) {
-      this.reset();
+      this.reset(); dress();
       track = start.track;
       roster = new Map(start.roster);
       self = start.seat;
@@ -118,13 +131,15 @@ export function fieldView(scene) {
         const type=kind===2?4:kind;
         if (!effects[i]) effects[i]=piece(type,layer);
         const m=effects[i];
-        m.geometry=shapes[type]; m.material=paints[kind]; m.visible=true;
+        if (type===4) { m.geometry=beam; m.material=paints[2]; } else wear(m,kind);
+        m.visible=true;
         m.position.set(x/100,1,z/100); m.scale.set(1,1,1); m.rotation.set(0,0,0);
         if (type===4) {
           m.position.set((x+x1)/200,1,(z+z1)/200);
           m.scale.z=Math.hypot(x1-x,z1-z)/100;
           m.rotation.y=Math.atan2(x1-x,z1-z);
         } else if (type===1) { m.position.y=x1/100; m.rotation.x=z1/100; }
+        else if (!reducedMotion) m.rotation.y=now*.012;
       });
     },
   };

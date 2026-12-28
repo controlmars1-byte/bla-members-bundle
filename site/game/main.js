@@ -7,6 +7,7 @@ import { SPRING_SHORTCUT_TICKS } from "./shared/spring-shortcut.js";
 import { PLAYER, SIM } from "./shared/constants.js";
 import { CHARACTERS, characterById } from "./shared/characters.js";
 import { paintSky } from './graphics/sky.js';
+import { dressField, dressRacer } from './graphics/race-models.js';
 import { impactPose } from './shared/item-impact.js';
 import { COURSE_RECORD_KEY, FINISH_Z, districtLabelAt, obstacleLabelAt, ROCKET_PLATFORM, obstacleState } from "./shared/course.js";
 import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
@@ -66,6 +67,7 @@ function spawnHead() {
   headMesh.add(rocketFlames);
   scene.add(headMesh);
   void attachHeadAsset(selected.id, headMesh, (rig) => rig === headMesh);
+  void dressRacer(selected.id, headMesh, (rig) => rig === headMesh, arena.light);
 }
 spawnHead();
 
@@ -105,10 +107,12 @@ quality.onchange = () => {
   try { localStorage.setItem("lolnba.graphics", quality.value); } catch {}
 };
 
+setTimeout(() => dressField(field.installRacer, () => arena.light), 1500);
+
 CHARACTERS.forEach((c, i) => {
   const b = document.createElement("button");
   b.type = "button"; b.className = "character" + (i === 0 ? " selected" : "");
-  b.innerHTML = `<span class="avatar" style="background:${c.skin}">${c.name[0]}</span><b>${c.name}</b><small>#${c.number}</small>`;
+  b.innerHTML = `<span class="avatar" style="background:${c.skin}">${c.face ? `<img src="/art/race/face/${c.id}.webp" alt="" width="88" height="88">` : c.name[0]}</span><b>${c.name}</b><small>#${c.number}</small>`;
   b.addEventListener("click", () => {
     selected = c;
     ui.chars.querySelectorAll(".character").forEach((n) => n.classList.remove("selected"));
