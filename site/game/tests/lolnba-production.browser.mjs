@@ -57,7 +57,10 @@ try {
       body:JSON.stringify({username:email,password:pass})});
     assert.equal(login.status,200);
     const cookie = login.headers.getSetCookie().map(c=>c.split(";")[0]).join("; ");
-    assert.equal((await fetch(game,{headers:{cookie},redirect:"manual"})).status,302);
+    // Signed in but not a paid member: sent to sign in or shown a notice, never the game itself.
+    const page = await fetch(game,{headers:{cookie},redirect:"manual"});
+    assert.ok([200,302].includes(page.status));
+    assert.ok(!(await page.text()).includes('id="btn-race"'));
   }
   browser = await chromium.launch({executablePath:process.env.PILOT_CHROMIUM_PATH||undefined,
     headless:true,args:["--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-timer-throttling"]});
