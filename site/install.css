@@ -1891,3 +1891,34 @@ a.ck-way-card {
   content-visibility: auto;
   contain-intrinsic-size: auto 600px;
 }
+
+.ck-hero-video {
+  margin-top: 24px;
+}
+
+.ck-hero-video .ck-pitch-video {
+  margin-bottom: 0;
+}
+
+@media (min-width: 900px) {
+  .ck-hero-open {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+    align-items: start;
+    column-gap: clamp(24px, 5vw, 70px);
+    padding-top: 20px;
+    padding-right: 32px;
+  }
+
+  .ck-hero-content {
+    padding-top: 38px;
+  }
+
+  .ck-hero-video {
+    margin-top: 0;
+  }
+
+  .ck-hero-video .ck-pitch-video {
+    left: var(--ck-menu-center-offset, 0px);
+  }
+}
