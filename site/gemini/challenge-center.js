@@ -20,14 +20,15 @@
   }
 
   function applyChallengeGuestTheme(isGuest) {
-    const root = document.documentElement;
+    const root = typeof document !== "undefined" ? document.documentElement : null;
+    if (!root || !root.classList) return;
     root.classList.toggle("ck-guest", isGuest);
     root.classList.toggle("ck-auth-on", !isGuest);
     const look = isGuest ? "green-black" : "red-black";
     root.setAttribute("data-ck-ui-theme", look);
     root.setAttribute("data-ck-page-look", look);
     const logo = isGuest ? "/gemini/design-art/ck-logo-green-2k.webp" : "/gemini/design-art/ck-logo-red-2k.webp";
-    document.querySelectorAll("header .ck-page-brand img").forEach((img) => {
+    document.querySelectorAll?.("header .ck-page-brand img")?.forEach((img) => {
       if (img.getAttribute("src") !== logo) img.setAttribute("src", logo);
     });
   }
