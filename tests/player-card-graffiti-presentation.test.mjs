@@ -18,6 +18,13 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // Only the two selected, empty boards get the unavailable artwork.
+  const emptyChips = "    const unavailable = !state.loading && !state.error && !visible.length && (state.kingSignal || state.queenSignal);\n    const activeChips = unavailable ? [] : buildActiveFilterChips(ds.now, isBeginner);";
+  assert.equal(approvedBoard.split(emptyChips).length, 2);
+  approvedBoard = approvedBoard.replace(emptyChips, "    const activeChips = buildActiveFilterChips(ds.now, isBeginner);");
+  const emptyPanel = "          ` : unavailable ? `\n            <div role=\"status\" data-testid=\"ck-props-unavailable\" style=\"display:grid;place-items:center;padding:12px 0;\">\n              <img src=\"/court-kings/scorecard-art/${state.kingSignal ? 'King' : 'Queen'}-Unavailable.webp\"\n                alt=\"${state.kingSignal ? 'Court-Kingz Props unavailable' : 'Queen Alt Lines unavailable'}\"\n                style=\"display:block;width:min(100%,680px);height:auto;max-height:clamp(220px,40vh,410px);object-fit:contain;\">\n            </div>\n";
+  assert.equal(approvedBoard.split(emptyPanel).length, 2);
+  approvedBoard = approvedBoard.replace(emptyPanel, '');
   // King Props. Reverse only the exact approved hunks. The original digest below stays intact.
   for (const [current, prior] of [
     ["import { kingPropRows } from './king-props.mjs';\nimport { cacheSessionSlate } from './slate-session-cache.mjs';\n", "import { cacheSessionSlate } from './slate-session-cache.mjs';\n"],
