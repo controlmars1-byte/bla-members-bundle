@@ -5,6 +5,7 @@
 
 import { beginnerMarketLabel } from '../foundations/experience-mode.js';
 import { summarizeScorecard } from './top-group.mjs';
+import { ALL_DATES, ALL_DATES_MAX } from './all-dates.mjs';
 import { analyzeStamps, renderHitStamp, renderLiveRecord, renderStampArt, renderStampNotes } from './scorecard-stamps.mjs?v=4';
 
 const esc = val =>
@@ -40,17 +41,15 @@ function gradeBadgeMeta(grade, isBeginner) {
 }
 
 const dayText = (d, options) => new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', ...options }).format(new Date(d + 'T00:00:00Z'));
-const weekStart = d => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t.toISOString().slice(0, 10); };
-/** Saved days stacked as months, then weeks (Monday first), then days. The chosen day's month and week start open. */
+/** An All dates button, then saved days by month and date (owner, 28 Dec 2026: no weeks). The chosen day's month starts open. */
 export function renderDatePicker(dates, selected) {
   const list = [...new Set(dates)].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().reverse();
-  const by = (items, key) => items.reduce((m, d) => m.set(key(d), [...(m.get(key(d)) || []), d]), new Map());
-  const group = (cls, items, title, body) => `<details class="${cls}" ${items.includes(selected) ? 'open' : ''}><summary>${title}<small>${items.length} day${items.length === 1 ? '' : 's'}</small></summary>${body}</details>`;
+  const months = list.reduce((m, d) => m.set(d.slice(0, 7), [...(m.get(d.slice(0, 7)) || []), d]), new Map());
+  const all = selected === ALL_DATES, open = all ? list[0] : selected;
   return `<details class="cks-dates" data-testid="ck-scorecard-date">
-    <summary aria-label="Choose a results day">${list.includes(selected) ? dayText(selected, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'Choose a day'}</summary>
-    <div class="cks-dates-panel">${[...by(list, d => d.slice(0, 7))].map(([, month]) => group('cks-dates-month', month, dayText(month[0], { month: 'long', year: 'numeric' }),
-      [...by(month, weekStart)].map(([start, week]) => group('cks-dates-week', week, `Week of ${dayText(start, { day: 'numeric', month: 'short' })}`,
-        `<div class="cks-dates-days">${week.map(d => `<button type="button" data-act="scorecard-step-date" data-date="${esc(d)}" ${d === selected ? 'aria-current="date"' : ''}>${dayText(d, { weekday: 'short', day: 'numeric', month: 'short' })}</button>`).join('')}</div>`)).join(''))).join('')}</div>
+    <summary aria-label="Choose a results day">${all ? 'All dates' : list.includes(selected) ? dayText(selected, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'Choose a day'}</summary>
+    <div class="cks-dates-panel"><button type="button" class="cks-dates-all" data-act="scorecard-step-date" data-date="${ALL_DATES}" ${all ? 'aria-current="date"' : ''}>All dates<small>Latest ${ALL_DATES_MAX} results</small></button>
+      ${[...months].map(([, month]) => `<details class="cks-dates-month" ${month.includes(open) ? 'open' : ''}><summary>${dayText(month[0], { month: 'long', year: 'numeric' })}<small>${month.length} day${month.length === 1 ? '' : 's'}</small></summary><div class="cks-dates-days">${month.map(d => `<button type="button" data-act="scorecard-step-date" data-date="${esc(d)}" ${d === selected ? 'aria-current="date"' : ''}>${dayText(d, { weekday: 'short', day: 'numeric', month: 'short' })}</button>`).join('')}</div></details>`).join('')}</div>
   </details>`;
 }
 
@@ -104,7 +103,9 @@ export function renderPropScorecardHtml({
   const isGuest = data.guest === true;
   // The King card opens the same all-time pool counted in the King box.
   // Other filters and guest results retain their date-scoped behavior.
-  const kingHistory = !isGuest && Array.isArray(week?.kingHistory) ? week.kingHistory : null;
+  const allDates = (selectedDate || data.slateDate) === ALL_DATES;
+  const everyKing = !isGuest && Array.isArray(week?.kingHistory) ? week.kingHistory : null;
+  const kingHistory = everyKing && allDates ? everyKing.filter(r => r.grade === 'hit' || r.grade === 'miss').slice(0, ALL_DATES_MAX) : everyKing;
   const buckets = { ...data.signalsBreakdown };
   if (kingHistory) {
     buckets.King = { available: true, summary: summarizeScorecard(kingHistory),
@@ -149,14 +150,14 @@ export function renderPropScorecardHtml({
     .sort((a, b) => b.hits - a.hits || b.decided - a.decided);
   const dates = Array.isArray(data.availableDates) && data.availableDates.length
     ? data.availableDates
-    : data.slateDate
+    : data.slateDate && data.slateDate !== ALL_DATES
       ? [data.slateDate]
       : [];
 
   const selectedDateKey = selectedDate || data.slateDate;
   const chron = [...new Set(dates)].sort();
   const index = chron.indexOf(selectedDateKey);
-  const previous = index > 0 ? chron[index - 1] : '';
+  const previous = allDates ? chron.at(-1) || '' : index > 0 ? chron[index - 1] : '';
   const next = index >= 0 && index + 1 < chron.length ? chron[index + 1] : '';
 
   const visibleRows =
@@ -250,7 +251,7 @@ export function renderPropScorecardHtml({
           }
           const rateTxt = s.hitRatePct != null ? `${s.hitRatePct.toFixed(1)}%` : s.pending > 0 ? `${s.pending} pending` : '—';
           const subLine = signal === 'King'
-            ? `King Props${kingHistory ? ' · All time' : ''}${isGuest ? '' : ' · ' + s.pending + ' pending'} · ${isOn ? 'Active filter' : 'Tap to view'}`
+            ? `King Props${kingHistory ? (allDates ? ` · Latest ${ALL_DATES_MAX}` : ' · All time') : ''}${isGuest ? '' : ' · ' + s.pending + ' pending'} · ${isOn ? 'Active filter' : 'Tap to view'}`
             : signal === 'Queen'
               ? `Elite Props + ~30% Alt Lines (${s.total} frozen)${isOn ? ' · Active filter' : ' · Tap to view'}`
               : `Elite Props + ${dispName} (${s.total} frozen)${isOn ? ' · Active filter' : ' · Tap to view'}`;
@@ -318,7 +319,7 @@ export function renderPropScorecardHtml({
         </div>
       ` : `
         <section class="cks-card-box cks-sc-markets" data-testid="ck-scorecard-rows">
-          <p class="cks-sc-markets-head">${activeSignal ? `<strong><span data-gfx-label="overs-by-market">Overs by market</span> · ${esc(activeSignalLabel)}</strong>` : '<strong class="cks-sc-slate-head">Full slate / 60+</strong>'}</p>
+          <p class="cks-sc-markets-head">${activeSignal ? `<strong><span data-gfx-label="overs-by-market">Overs by market</span> · ${esc(activeSignalLabel)}</strong>` : `<strong class="cks-sc-slate-head">${allDates ? `Latest ${overallSummary.total} results` : 'Full slate / 60+'}</strong>`}</p>
           <p>Tap a market to see its players.</p>
           <div class="cks-sc-market-list">
             ${markets.map(m => ({ ...m, rows: visibleRows.map((row, idx) => ({ row, idx })).filter(x => (x.row.marketLabel || x.row.market || 'Other') === m.label) })).filter(m => m.rows.length).map(m => `<details class="cks-sc-market" data-market="${esc(m.label)}" data-testid="ck-scorecard-market" ${filtered ? `data-auto="${esc(view + m.label)}" ${shutMarkets.has(view + m.label) ? '' : 'open'}` : openMarkets.has(m.label) ? 'open' : ''}>

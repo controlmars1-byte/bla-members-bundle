@@ -111,6 +111,15 @@ test('latest fully completed slate only; partial current, missing proof and old 
  out=await newestCompletedGuestScorecard({get:async()=>null},[today],async()=>({slateDate:today,allResults:[hit]}));assert.equal(out.unavailable,true);assert.equal(out.slateDate,null);assert.deepEqual(out.availableDates,[]);
 });
 
+test('a guest can go back to any finished day or all of them, and still never sees an unfinished one',async()=>{
+ const complete=date=>({complete:true,slateDate:date,source:'espn_scoreboard_and_boxscore',scheduledGames:2,terminalGames:2,checkedAt:'2026-12-28T06:00:00Z'});
+ const map=new Map(),kv={get:async k=>map.get(k),set:async(k,v)=>map.set(k,v)},d=['2026-12-27','2026-12-26','2026-12-25'];
+ for(const date of d.slice(1))await publishGuestScorecard(kv,{slateDate:date,allResults:[{...hit,player:'Day '+date},miss],slateCompletion:complete(date)});
+ const read=async date=>({slateDate:date,allResults:[{...hit,player:'UNFINISHED_SLATE'},pending],slateCompletion:null}),ask=q=>newestCompletedGuestScorecard(kv,d,read,q);
+ for(const [q,want] of [['',d[1]],[d[2],d[2]],[d[0],d[1]],['2020-01-01',d[1]]]){const out=await ask(q);assert.equal(out.slateDate,want,q);assert.deepEqual(out.availableDates,d.slice(1));assert.doesNotMatch(JSON.stringify(out),/UNFINISHED/);}
+ const all=await ask('all');assert.deepEqual([all.guest,all.slateDate,all.allResults.length,all.summary.pending],[true,'all',4,0]);assert.deepEqual(all.availableDates,d.slice(1));assert.doesNotMatch(JSON.stringify(all),/UNFINISHED|must not disclose/);
+});
+
 test('guestSignalRecords sums settled King and Queen records across completed slates only and never invents numbers',async()=>{
  const d1='2026-12-24',d2='2026-12-25',d3='2026-12-26';
  const complete=date=>({complete:true,slateDate:date,source:'espn_scoreboard_and_boxscore',scheduledGames:2,terminalGames:2,checkedAt:'2026-12-27T06:00:00Z'});

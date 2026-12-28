@@ -5594,7 +5594,7 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     ]);
     // Guest date input never selects unfinished rows or invokes pregame/provider writes.
     const dates=await listGuestScorecardDates(kv2,now);
-    return json2(200,await newestCompletedGuestScorecard(kv2,dates,requestedDate=>getGradedScorecardFromKv({kv:kv2,requestedDate,nowMs:now,cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes})));
+    return json2(200,await newestCompletedGuestScorecard(kv2,dates,requestedDate=>getGradedScorecardFromKv({kv:kv2,requestedDate,nowMs:now,cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes}),str(url.searchParams.get("date"),16)||""));
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
@@ -6085,6 +6085,10 @@ async function handle(req, deps) {
     }
     case "court-kings/scorecard": {
       if (m !== "GET") return deny(405, "GET only");
+      if (url.searchParams.get("date") === "all") {
+        const { getAllDatesFromKv } = await import("./site/court-kings/scorecard-server.mjs");
+        return json2(200, await getAllDatesFromKv({ kv: kv2, nowMs: Number(now) }));
+      }
       const svc = await getCkSlateService();
       const testerCards = await ckResearchCards(kv2, now);
       const [{ getGradedScorecardFromKv }, { getPlayerStats }] = await Promise.all([
