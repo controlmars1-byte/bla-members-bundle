@@ -71,7 +71,7 @@
     box.append(no,note);box.addEventListener('close',()=>box.remove());document.body.append(box);box.showModal();
   }
   // What to copy (owner, 28 Dec 2026). Nothing is copied until one is chosen.
-  const WHAT=[['ladder','Ladder only','Their Ladder Challenge picks'],['pro','Pro Bettor only','Their singles and 2-leg parlays'],['both','Copy both','Every bet they place']];
+  const WHAT=[['pro','Pro Bettor','Singles and 2-leg parlays'],['both','Both','Every bet they place'],['ladder','Ladder','Ladder Challenge picks']];
   function chooseWhat(name){
     return new Promise(done=>{
       let picked=null;
@@ -79,11 +79,12 @@
       box.style.cssText='width:min(92vw,380px);padding:18px;border:2px solid #35cd95;border-radius:14px;background:#0a0f14;color:#fff;font:600 15px/1.4 Inter,system-ui,sans-serif;text-align:center';
       const h=document.createElement('strong');h.textContent='What do you want to copy from '+name+'?';h.style.fontSize='18px';
       const p=document.createElement('p');p.textContent='You get an alert for each new bet. No Coins are spent.';p.style.margin='8px 0 0';box.append(h,p);
+      const tabs=document.createElement('div');tabs.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px';box.append(tabs);
       for(const [what,label,help] of WHAT){
         const b=document.createElement('button');b.type='button';b.dataset.what=what;
-        b.style.cssText='display:block;width:100%;min-height:56px;margin-top:10px;padding:8px 12px;border:2px solid #35cd95;border-radius:12px;background:#0f3a28;color:#fff;cursor:pointer;font:800 16px/1.3 Inter,system-ui,sans-serif';
-        const small=document.createElement('small');small.textContent=help;small.style.cssText='display:block;font-weight:500;font-size:13px;color:#d9ffee';b.append(label,small);
-        b.addEventListener('click',()=>{picked=what;box.close();});box.append(b);
+        b.style.cssText='display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:96px;margin:0;padding:8px 6px;border:2px solid #35cd95;border-radius:12px;background:#0f3a28;color:#fff;cursor:pointer;font:800 15px/1.2 Inter,system-ui,sans-serif';
+        const small=document.createElement('small');small.textContent=help;small.style.cssText='display:block;font-weight:500;font-size:12px;color:#d9ffee';b.append(label,small);
+        b.addEventListener('click',()=>{picked=what;box.close();});tabs.append(b);
       }
       const no=document.createElement('button');no.type='button';no.textContent='Cancel';no.style.cssText='min-height:44px;margin-top:10px;padding:4px 18px;border:1px solid #6b6b75;border-radius:10px;background:transparent;color:#fff;cursor:pointer;font:700 14px Inter,system-ui,sans-serif';
       no.addEventListener('click',()=>box.close());box.append(no);

@@ -19,7 +19,7 @@
   }
   const headHtml = (title, n) => `<h3 class="mb-subhead ckmb-head">${title}${n ? `<i>${n} pending</i>` : ""}</h3>`;
   // The member being copied, and which of their bets come through.
-  const COPY_WHAT = [["ladder", "Ladder only"], ["pro", "Pro Bettor only"], ["both", "Both"]];
+  const COPY_WHAT = [["pro", "Pro Bettor"], ["both", "Both"], ["ladder", "Ladder"]];
   const copyingHtml = (c) => c ? `<div class="ckmb-what" role="group" aria-label="What to copy from ${esc(c.name)}"><p>Copying <b>${esc(c.name)}</b></p><div>${COPY_WHAT.map(([k, label]) => `<button type="button" data-ckmb-what="${k}" aria-pressed="${c.what === k}">${label}</button>`).join("")}</div></div>` : "";
   const amt = (n) => { const v = Math.abs(Number(n) || 0); return Number(v).toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }); };
   const usd = (n) => (Number(n) < 0 ? "\u2212" : "") + "$" + amt(n);

@@ -4919,9 +4919,9 @@ async function ckCopyTargets(kv2,uid) {
 }
 async function ckWatchedPicks(kv2,uid) {
   // Copying someone sends their new picks here too, the same as turning their bell on.
-  const {wants,copyOpenBets,SHARED_SINCE}=await import('./my-bets.mjs'), clock=+ckLadderNow(new Date());
+  const targets=await ckCopyTargets(kv2,uid), {wants,copyOpenBets,SHARED_SINCE}=targets.length?await import('./my-bets.mjs'):{}, clock=+ckLadderNow(new Date());
   const list={}, out=[], copied=new Set(), pros=new Map();
-  for(const f of await ckCopyTargets(kv2,uid)) { if(wants(f.what,'pro')) pros.set(f.target,ckProFollow(f)); if(wants(f.what,'ladder')) list[f.target]=f.since||f.joinedAt||f.updatedAt||new Date().toISOString(), copied.add(f.target); }
+  for(const f of targets) { if(wants(f.what,'pro')) pros.set(f.target,ckProFollow(f)); if(wants(f.what,'ladder')) list[f.target]=f.since||f.joinedAt||f.updatedAt||new Date().toISOString(), copied.add(f.target); }
   // A copied member's new bet says so, and points to Copy Bets. A bell alone keeps the short title.
   const belled=new Set(Object.keys(await kv2.get(ckWatchKey(uid))||{}));
   const say=(id,who,item,mine=copied.has(id)&&item.kind!=='unit')=>({title:`${who}${mine?' placed a bet. Check your Copy Bets':''}: ${item.player} ${item.line} ${item.prop}`.slice(0,160),...(mine?{copied:true}:{})});

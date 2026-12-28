@@ -14,7 +14,6 @@
     "Include the Ladder Challenge bet and the Unit Value Professional bet from the JSON: pick, player, market, line, units, odds, bookmaker, status, and postedAt.",
     "If alertId is unchanged or activeCount is 0, stay quiet.",
     "The bot/alerts JSON lists the open bets of the member I copy: who, kind (ladder, single or parlay), player, line, legs, odds and postedAt. Remember each id. For every new id, alert me straight away so I see it before the game starts.",
-    "For each new bet, get the same bet ready in the bet slip of the sportsbook I already use and am signed in to, with my own stake. If the line or odds have changed, tell me. Then alert me that the slip is ready to check.",
     "Never press Place Bet, submit or confirm a bet. I do that myself. Never ask for or store a password. Court Kingz never places bets automatically.",
   ].join(" ");
 
