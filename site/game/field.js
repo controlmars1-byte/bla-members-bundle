@@ -103,7 +103,7 @@ export function fieldView(scene) {
       }
       const rows = [...points.values()];
       for (const r of rows) {
-        r.pose=reducedMotion?null:impactPose(r.impactUntil,updateTick+Math.min(6,(now-updateAt)*.06));
+        r.pose=reducedMotion||!r.impactUntil?null:impactPose(r.impactUntil,updateTick+Math.min(6,(now-updateAt)*.06));
         r.at.lerpVectors(r.from,r.next,t);
         r.distance = Math.hypot(r.at.z-player.z,r.at.x-player.x);
       }
