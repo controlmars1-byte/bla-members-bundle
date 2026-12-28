@@ -95,3 +95,11 @@ test('live: members only, real tokens, hidden cards, dropped players and the rac
   a.say({ t: 'leave' }); await until(() => !kv.get('k/a').poker && !kv.get('k/b').poker, 'stacks returned'); assert.equal(kv.get('k/a').tokens + kv.get('k/b').tokens, 400);
   for (const w of [a, b, c, d]) w.close(); await new Promise(r => srv.close(r));
 });
+test('the screen offers only legal moves and never puts names in as HTML', async () => {
+  await import('../site/gemini/lobby-poker.js'); const { choices, face } = globalThis.CKPoker, seat = (bet, chips) => ({ bet, chips });
+  assert.equal(choices({ me: 0, turn: 1, seats: [seat(0, 100)] }), null);
+  assert.deepEqual(choices({ me: 0, turn: 0, bet: 10, minRaise: 20, pot: 14, seats: [seat(2, 98)] }), { owed: 8, check: false, raise: true, least: 20, most: 100, pot: 32, half: 21 });
+  const short = choices({ me: 0, turn: 0, bet: 50, minRaise: 90, pot: 60, seats: [seat(0, 30)] }); assert.deepEqual([short.owed, short.raise], [30, false]);
+  assert.deepEqual(face('Th'), { rank: '10', suit: '\u2665', red: true, say: '10 of hearts' });
+  const { readFileSync } = await import('node:fs'); assert.doesNotMatch(readFileSync(new URL('../site/gemini/lobby-poker.js', import.meta.url), 'utf8'), /innerHTML|insertAdjacentHTML/);
+});
