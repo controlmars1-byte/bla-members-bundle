@@ -185,14 +185,32 @@
     if (!ctx) return;
 
     const reduceMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    let inView = true;
     let width = 0;
     let height = 0;
     let phase = 0.65;
+    let rafId = 0;
     let lastTs = 0;
+
+    function shouldRun() {
+      return !reduceMotion && inView && !document.hidden;
+    }
+
+    function syncLoop() {
+      if (shouldRun()) {
+        if (!rafId) {
+          lastTs = 0;
+          rafId = window.requestAnimationFrame(tick);
+        }
+      } else if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
 
     function resize() {
       const rect = host.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       width = Math.max(1, Math.floor(rect.width));
       height = Math.max(1, Math.floor(rect.height));
       canvas.width = Math.floor(width * dpr);
@@ -206,8 +224,8 @@
       ctx.clearRect(0, 0, width, height);
 
       const narrow = width < 640;
-      const rows = narrow ? 24 : 36;
-      const cols = narrow ? 54 : 104;
+      const rows = narrow ? 16 : 22;
+      const cols = narrow ? 42 : 72;
       const bandTop = Math.min(height * 0.24, narrow ? 250 : 395);
       const bandSpan = Math.min(height * 0.36, narrow ? 340 : 490);
 
@@ -232,11 +250,11 @@
           const alpha = (0.12 + 0.74 * Math.pow(crest, 1.15)) * (0.25 + 0.75 * edgeFade) * Math.max(0.18, depthFade);
           if (alpha < 0.04) continue;
 
-          const radius = (0.95 + crest * 1.85 + depth * 0.55) * (narrow ? 0.85 : 1);
+          const radius = (1.05 + crest * 1.9 + depth * 0.55) * (narrow ? 0.88 : 1);
           if (crest > 0.76) {
-            ctx.fillStyle = `rgba(182, 255, 46, ${(alpha * 0.28).toFixed(3)})`;
+            ctx.fillStyle = `rgba(182, 255, 46, ${(alpha * 0.26).toFixed(3)})`;
             ctx.beginPath();
-            ctx.arc(x, y, radius * 2.55, 0, Math.PI * 2);
+            ctx.arc(x, y, radius * 2.4, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = `rgba(216, 255, 118, ${Math.min(0.95, alpha).toFixed(3)})`;
           } else if (crest > 0.4) {
@@ -252,12 +270,16 @@
     }
 
     function tick(now) {
+      if (!shouldRun()) {
+        rafId = 0;
+        return;
+      }
       if (now - lastTs >= 33) {
         phase += 0.017;
         draw(phase);
         lastTs = now;
       }
-      window.requestAnimationFrame(tick);
+      rafId = window.requestAnimationFrame(tick);
     }
 
     resize();
@@ -266,9 +288,14 @@
     } else {
       window.addEventListener("resize", resize);
     }
-
-    // Always moving, with no button (owner, 28 Dec 2026). It only holds still when the visitor's own device asks for less motion.
-    if (!reduceMotion) window.requestAnimationFrame(tick);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting;
+        syncLoop();
+      }, { threshold: 0.02 }).observe(host);
+    }
+    document.addEventListener("visibilitychange", syncLoop);
+    syncLoop();
   }
 
   function setupWayCards() {
