@@ -5,7 +5,7 @@ import { advance, inWindow, openingPoints, dayNumber } from './king-prop-rule.mj
 import { normalizeTeamTri } from './site/court-kings/pipeline.mjs';
 import { formatEtSlateDate } from './site/court-kings/top-group.mjs';
 import { combineKingProps, regularPoints } from './site/court-kings/king-props.mjs';
-import { evaluatePreTipSignalSets } from './king-signal.mjs';
+import { crownPointsKings, evaluatePreTipSignalSets } from './king-signal.mjs';
 
 const espn = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/';
 const bdl = 'https://api.balldontlie.io';
@@ -170,7 +170,9 @@ export function createKingFeed({env = process.env, fetchImpl = globalThis.fetch}
     const original = slate.props.filter(r => legacy?.has(r?.id) && regularPoints(r,nowMs));
     const feed = background ? await get(kv,nowMs) : await Promise.race([get(kv,nowMs), new Promise(resolve=>setTimeout(resolve,800,null).unref())]);
     const additional = feed ? confirmedPicks(slate,feed.games,feed.lineups,feed.players,feed.cfg,nowMs) : [];
-    const ids = combineKingProps(original,additional).map(r=>r.id);
+    // A missing season feed does not prevent scoring posted points lines.
+    const crown = legacy ? [] : crownPointsKings(slate.props, nowMs);
+    const ids = combineKingProps(original, additional, crown).map(r => r.id);
     return { ...slate, kingProps: {ids,until:nowMs+16*60000} };
   };
 }

@@ -7,7 +7,7 @@ import { guestSettledScorecard } from '../site/court-kings/guest-settled-view.mj
 import { renderPropScorecardHtml } from '../site/court-kings/scorecard.js';
 import { replayAdditions } from '../king-prop-replay.mjs';
 import { advance, dayNumber, openingPoints } from '../king-prop-rule.mjs';
-import { confirmedPicks } from '../king-prop-feed.mjs';
+import { confirmedPicks, createKingFeed } from '../king-prop-feed.mjs';
 
 const nowMs=Date.parse('2026-12-28T21:00:00Z');
 const row={ id:'one',espnGameId:'1',espnPlayerId:'2',gameKey:'DEN-BOS',market:'pts',side:'over',
@@ -69,4 +69,19 @@ test('The dated replay is displayed with losses, never counted twice or copied t
   assert.equal((html.match(/data-king-result/g)||[]).length,12);
   assert.ok(html.indexOf('data-signal="King"')<html.indexOf('data-signal="Queen"'));
   assert.doesNotMatch(renderPropScorecardHtml({selectedSignal:'King',scorecardData:{guest:true},week}),/Devin Booker|Replay opening line/);
+});
+
+test('Crown 75 includes each distinct full Points Over even without season data', async () => {
+  const exact = { ...row, dvpRank: 22, hits: 10, misses: 0, zones: { rim: { fga: 34, oppRank: 30 } } };
+  const invalid = [
+    { zones: { rim: { fga: 33, oppRank: 30 } } }, { side: 'under' }, { market: 'reb' },
+    { isAltLine: true }, { oddsStale: true }, { gameState: 'in' }, { status: 'Out' }
+  ].map((change, i) => ({ ...exact, id: 'reject' + i, line: 30 + i, ...change }));
+  const props = [exact, { ...exact, id: 'duplicate' }, { ...exact, id: 'two', line: 13.5, dvpRank: 25 }, ...invalid];
+  const feed = createKingFeed({ env: {} });
+  const member = await feed(null, { props }, null, nowMs);
+  assert.deepEqual(member.kingProps.ids, ['one', 'two']);
+  const frozen = freezePregameQualifyingProps({ slate: member, nowMs });
+  assert.deepEqual(frozen.kingEntries.map(r => r.line), [12.5, 13.5]);
+  assert.deepEqual(kingPropRows(member, Date.parse(row.tipISO)), []);
 });

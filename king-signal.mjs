@@ -14,6 +14,12 @@ import {
 } from './site/court-kings/top-group.mjs';
 import { queenPicks, queenLeaders, QUEEN_RULE_VERSION } from './site/court-kings/queen-signal.mjs';
 
+import { regularPoints } from './site/court-kings/king-props.mjs';
+
+export function crownPointsKings(rows, nowMs) {
+  return rows.filter(row => regularPoints(row, nowMs) && scorePropRow(row).score >= 75);
+}
+
 const kingScore = r => Number.isFinite(r.rawScore) ? r.rawScore : r.score;
 export function selectKingSignal(rows, { scorerIds = new Set(), includePace = true, slateStale = false, nowMs = Date.now() } = {}) {
   if (!includePace || slateStale || !scorerIds.size) return [];
@@ -130,7 +136,7 @@ export function evaluatePreTipSignalSets({
   };
 
   const idsBySignal = new Map([
-    ['King', keySet(kings)],
+    ['King', keySet([...kings, ...crownPointsKings(activeProps, nowMs)])],
     ['Queen', keySet(queens)],
     ['Rebound', keySet(rebounds)],
     ['Steal', keySet(steals)],
