@@ -64,7 +64,7 @@ export function buildHead(ch) {
   // nose + mouth
   const nose = new THREE.Mesh(geo.nose, mat(shade(ch.skin, -20))); nose.position.set(0, H - 0.1, 0.98); placeholder.add(nose);
   const mouth = new THREE.Mesh(geo.mouth, BLACK());
-  mouth.position.set(0, H - 0.35, 0.86); mouth.rotation.x = Math.PI; mouth.rotation.z = Math.PI;
+  mouth.position.set(0, H - 0.35, 0.86); mouth.rotation.x = Math.PI; // the lower half of the ring: a smile
   if (ch.feature === "giant-grin") mouth.scale.set(1.5, 1.3, 1);
   placeholder.add(mouth);
   if (ch.feature === "chubby-cheeks") for (const sgn of [-1, 1]) { const c = new THREE.Mesh(geo.cheek, mat(shade(ch.skin, -12))); c.position.set(sgn * 0.75, H - 0.3, 0.55); placeholder.add(c); }

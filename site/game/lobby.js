@@ -90,6 +90,7 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
       Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
     const inRace=role==='racing', locked=role!=='idle';
     enter.disabled=socket?.readyState!==1;
+    enter.dataset.role=role;
     enter.textContent=locked?(inRace?'LEAVE TOURNAMENT':'LEAVE QUEUE'):'JOIN RACE';
     for (const b of document.querySelectorAll('.character,#btn-start,#ghost-practice')) b.disabled=locked;
     if (inRace) queue.textContent='Level '+level+' · '+theme+' · '+n+' racers'+(phase==='lounge'?' · '+clock:'');

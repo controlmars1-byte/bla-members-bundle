@@ -12,6 +12,7 @@
   <script defer src="/gemini/street-arena.js"></script>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="/theme/ck-prism.css">
+  <link rel="stylesheet" href="./race-lobby.css">
   <link rel="stylesheet" href="/gemini/lobby-poker.css">
   <script defer src="/gemini/lobby-poker.js"></script>
   <script type="importmap">
@@ -63,11 +64,16 @@
     <span id="benched-status" class="benched-sr" role="status" aria-live="polite" aria-atomic="true"></span>
 
     <!-- Start / results overlay -->
-    <div id="overlay" class="overlay">
+    <div id="overlay" class="overlay rl">
+      <div class="rl-hero" id="racer-stage">
+        <p class="eyebrow" id="ov-kicker">COURT KINGZ</p>
+        <h1 id="ov-title">LOL NBA</h1>
+        <p class="copy" id="ov-copy">100 racers. Four rounds. One king.</p>
+        <button id="racer-prev" class="rl-turn" type="button" aria-label="Previous racer"></button>
+        <button id="racer-next" class="rl-turn" type="button" aria-label="Next racer"></button>
+        <p class="rl-name" role="status"><b id="racer-name"></b><span id="racer-team"></span></p>
+      </div>
       <div class="card">
-        <p class="eyebrow" id="ov-kicker">LEVEL 1 · STREETBALL CITY · 3.84 KM</p>
-        <h1 id="ov-title">Race lobby</h1>
-        <p class="copy" id="ov-copy">You run automatically. One thumb: tap to jump, slide left/right to steer, flick down to dive.</p>
         <div id="characters" class="characters"></div>
         <ol id="results" class="results" hidden></ol>
         <p id="queue" role="status">Connecting to the race…</p>

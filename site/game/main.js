@@ -8,6 +8,7 @@ import { PLAYER, SIM } from "./shared/constants.js";
 import { CHARACTERS, characterById } from "./shared/characters.js";
 import { paintSky } from './graphics/sky.js';
 import { dressField, dressRacer } from './graphics/race-models.js';
+import { makeShowroom } from './graphics/showroom.js';
 import { impactPose } from './shared/item-impact.js';
 import { COURSE_RECORD_KEY, FINISH_Z, districtLabelAt, obstacleLabelAt, ROCKET_PLATFORM, obstacleState } from "./shared/course.js";
 import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
@@ -56,7 +57,9 @@ rocketRunway.visible = false;
 scene.add(rocketRunway);
 
 // ---------- player ----------
+// The racer asked for in the link, then the last one used here, then the first.
 let selected = CHARACTERS[0];
+try { selected = characterById(new URLSearchParams(location.search).get("racer") || localStorage.getItem("lolnba.racer")); } catch { /* the first one is fine */ }
 let headMesh = null;
 const rocketFlames = makeRocketFlames();
 const attachHeadAsset = createHeadAssets({ THREE });
@@ -111,16 +114,41 @@ setTimeout(() => dressField(field.installRacer, () => arena.light), 1500);
 
 CHARACTERS.forEach((c, i) => {
   const b = document.createElement("button");
-  b.type = "button"; b.className = "character" + (i === 0 ? " selected" : "");
-  b.innerHTML = `<span class="avatar" style="background:${c.skin}">${c.face ? `<img src="/art/race/face/${c.id}.webp" alt="" width="88" height="88">` : c.name[0]}</span><b>${c.name}</b><small>#${c.number}</small>`;
+  b.type = "button"; b.className = "character"; b.dataset.id = c.id;
+  b.innerHTML = `<span class="avatar" style="background:${c.skin}"><img src="/art/race/face/${c.id}.webp" alt="" width="88" height="88"></span><b>${c.name}</b><small>#${c.number}</small>`;
   b.addEventListener("click", () => {
-    selected = c;
-    ui.chars.querySelectorAll(".character").forEach((n) => n.classList.remove("selected"));
-    b.classList.add("selected");
-    spawnHead();
+    chooseRacer(c, i >= CHARACTERS.indexOf(selected) ? 1 : -1);
   });
   ui.chars.append(b);
 });
+
+// ---------- the 3D lobby ----------
+const showroom = makeShowroom(scene), idle = { x: 0, y: 0, z: 3, finished: true };
+function showChoice(way) {
+  for (const n of ui.chars.children) { const on = n.dataset.id === selected.id; n.classList.toggle("selected", on); n.setAttribute("aria-pressed", String(on)); if (on) ui.chars.scrollTo?.({ left: n.offsetLeft - (ui.chars.clientWidth - n.offsetWidth) / 2, behavior: way ? "smooth" : "auto" }); }
+  $("#racer-name").textContent = selected.name; $("#racer-team").textContent = `#${selected.number} \u00b7 ${selected.team}`;
+  showroom.choose(selected.id, way);
+}
+function chooseRacer(c, way = 1) {
+  if (c === selected || ui.chars.firstElementChild.disabled) return;
+  selected = c; spawnHead(); showChoice(way);
+  try { localStorage.setItem("lolnba.racer", c.id); } catch { /* not remembered, still chosen */ }
+}
+const turnRacer = (way) => chooseRacer(CHARACTERS[(CHARACTERS.indexOf(selected) + way + CHARACTERS.length) % CHARACTERS.length], way);
+$("#racer-prev").onclick = () => turnRacer(-1); $("#racer-next").onclick = () => turnRacer(1);
+{ let from = null; const stage = $("#racer-stage");
+  stage.addEventListener("pointerdown", (e) => { from = e.target.closest("button") ? null : e.clientX; });
+  window.addEventListener("pointerup", (e) => { if (from !== null && Math.abs(e.clientX - from) > 40) turnRacer(e.clientX < from ? 1 : -1); from = null; }); }
+showChoice(0);
+let lastShow = 0;
+function drawLobby(now) {
+  // Nothing to draw behind an open table, the hoops, or a panel scrolled over the stage.
+  if (now - lastShow < (arena.light ? 48 : 30) || document.querySelector("dialog[open]") || !$("#hoops").hidden || ui.overlay.scrollTop > window.innerHeight * 0.45 && window.innerWidth < 900) return;
+  lastShow = now;
+  arena.update(reducedMotion.matches ? 0 : (now / 1000) % 600, idle.z, null, idle);
+  showroom.draw(now, headMesh, camera, window.innerWidth, window.innerHeight, { light: arena.light, calm: reducedMotion.matches });
+  renderer.render(scene, camera);
+}
 
 // ---------- race state ----------
 let phase = "ready"; // ready | countdown | running | finished
@@ -183,9 +211,9 @@ let slowUntil = 0, impactUntil = 0;
 function returnToLobby() {
   phase = "ready"; field.reset();
   ui.overlay.classList.remove("hidden");
-  ui.kicker.textContent = "COURT KINGZ · LOL NBA";
-  ui.title.textContent = "Race lobby";
-  ui.copy.textContent = "Steer left or right, tap to jump and double tap to fire.";
+  ui.kicker.textContent = "COURT KINGZ";
+  ui.title.textContent = "LOL NBA";
+  ui.copy.textContent = "100 racers. Four rounds. One king.";
   ui.chars.hidden = false; ui.results.hidden = true;
   $("#end-practice").hidden = true;
   setStatus("READY"); countdown.reset();
@@ -204,7 +232,7 @@ const lobby = connectLobby({
   },
   start(m, state) {
     const id = m.roster.find(([seat])=>seat===m.seat)[1];
-    if (selected.id !== id) { selected=characterById(id); spawnHead(); }
+    if (selected.id !== id) { selected=characterById(id); spawnHead(); showChoice(0); }
     p=makePlayerState(id,m.seed);
     field.start(m);
     phase="running"; raceTime=accumulator=slowUntil=impactUntil=0;
@@ -282,8 +310,10 @@ function frame(now) {
   if (document.hidden || phase==="ready" || phase==="finished") {
     meter.sample(0,false);
     lastFrame=now;
+    if (!document.hidden) drawLobby(now);
     return;
   }
+  if (showroom.on) { showroom.hide(camera); resize(); headMesh.scale.setScalar(1); }
   meter.sample(now-lastFrame,!document.hidden && phase==="running");
   const dtMs = Math.min(100, now - lastFrame); lastFrame = now;
   const dt = dtMs / 1000;
