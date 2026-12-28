@@ -57,6 +57,18 @@ function farRig(ch) {
   return rig;
 }
 
+// Everyone past the detailed limit: a tiny kart and head, still a single draw for the whole field.
+function miniKart() {
+  const rig=new THREE.Group();
+  const add=(geometry,color,y,z=0)=>{
+    const m=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color}));
+    m.position.set(0,y,z); rig.add(m);
+  };
+  add(new THREE.BoxGeometry(1.7,.6,2.3),'#ffffff',.55);
+  add(new THREE.SphereGeometry(.72,6,4),'#c9c9d6',1.6,-.1);
+  return bake(rig);
+}
+
 function instances(parent,name,geometry,material,max) {
   const mesh=new THREE.InstancedMesh(geometry,material,max);
   mesh.name=name;
@@ -83,8 +95,9 @@ export function raceGrid(parent) {
   const trail=new THREE.PlaneGeometry(.17,1).rotateX(-Math.PI/2);
   const streaks=instances(group,'Race trails',trail,new THREE.MeshBasicMaterial({
     color:0x80fff8,transparent:true,opacity:.65,depthWrite:false,toneMapped:false}),24);
-  const dots=instances(group,'Field markers',new THREE.SphereGeometry(.48,6,4),
-    new THREE.MeshBasicMaterial({color:0xeaffff}),100);
+  const dots=instances(group,'Field markers',miniKart(),
+    new THREE.MeshBasicMaterial({vertexColors:true}),100);
+  const tints=new Map(CHARACTERS.map(ch=>[ch.id,new THREE.Color(ch.accent)])), plain=new THREE.Color('#eaffff');
   const matrix=new THREE.Matrix4();
   function put(mesh,x,y,z,sx=1,sy=1,sz=1) {
     matrix.makeScale(sx,sy,sz).setPosition(x,y,z);
@@ -120,11 +133,12 @@ export function raceGrid(parent) {
           far++;
           for (const part of model.far) racer(part,x,y,z,r.pose);
           if(!light) shadow(r.at);
-        } else put(dots,x,y+1.1,z);
+        } else { put(dots,x,y,z); dots.setColorAt(dots.count-1,tints.get(roster.get(r.id))??plain); }
       }
       for(const mesh of group.children) {
         mesh.visible=mesh.count>0;
         if(mesh.visible) mesh.instanceMatrix.needsUpdate=true;
+        if(mesh.visible && mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
       }
     },
     // Lobby-only handoff for a reviewed static kart, centred and scaled
