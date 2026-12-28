@@ -172,7 +172,8 @@ export function createKingFeed({env = process.env, fetchImpl = globalThis.fetch}
     const additional = feed ? confirmedPicks(slate,feed.games,feed.lineups,feed.players,feed.cfg,nowMs) : [];
     // A missing season feed does not prevent scoring posted points lines.
     const crown = legacy ? [] : crownPointsKings(slate.props, nowMs);
-    const ids = combineKingProps(original, additional, crown).map(r => r.id);
+    // Emit only unique identifiers in a stable order independent of rule membership.
+    const ids = [...new Set(combineKingProps(original, additional, crown).map(r => r.id))].sort();
     return { ...slate, kingProps: {ids,until:nowMs+16*60000} };
   };
 }

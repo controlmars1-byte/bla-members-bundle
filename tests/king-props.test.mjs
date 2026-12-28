@@ -80,7 +80,10 @@ test('Crown 75 includes each distinct full Points Over even without season data'
   const props = [exact, { ...exact, id: 'duplicate' }, { ...exact, id: 'two', line: 13.5, dvpRank: 25 }, ...invalid];
   const feed = createKingFeed({ env: {} });
   const member = await feed(null, { props }, null, nowMs);
-  assert.deepEqual(member.kingProps.ids, ['one', 'two']);
+  assert.deepEqual(member.kingProps, { ids: ['one', 'two'], until: nowMs + 16 * 60000 });
+  const reordered = await feed(null, { props: [props[2], props[0]] }, null, nowMs);
+  assert.deepEqual(reordered.kingProps, member.kingProps);
+  assert.deepEqual(member.props, props);
   const frozen = freezePregameQualifyingProps({ slate: member, nowMs });
   assert.deepEqual(frozen.kingEntries.map(r => r.line), [12.5, 13.5]);
   assert.deepEqual(kingPropRows(member, Date.parse(row.tipISO)), []);
