@@ -2,25 +2,26 @@
 // If a phone can't draw it, the flat table underneath stays.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-const DEALERS = ["pip-pop", "nix-orbit", "hex-drift", "zest-puffer"], HEAD_ROOM = 104;
+const DEALERS = ["pip-pop", "nix-orbit", "hex-drift", "zest-puffer"];
 const loader = new GLTFLoader(), kept = new Map();
-const get = (name) => { if (!kept.has(name)) kept.set(name, loader.loadAsync(`/art/poker/${name}.glb`).then((g) => { g.scene.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshLambertMaterial({ map: o.material.map, side: o.material.side }); }); return g.scene; })); return kept.get(name); };
+const get = (name) => { if (!kept.has(name)) { const job = loader.loadAsync(`/art/poker/${name}.glb`).then((g) => { g.scene.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshLambertMaterial({ map: o.material.map, side: o.material.side }); }); return g.scene; }); job.catch(() => kept.delete(name)); kept.set(name, job); } return kept.get(name); }; // one that failed is asked for again next time
 
 export async function makeStage(tableId = 0) {
+  const parts = await Promise.all([get("table"), get(`dealer-${DEALERS[Math.abs(tableId) % DEALERS.length]}`), get("chips")]);
   const canvas = document.createElement("canvas"); canvas.className = "pk-stage"; canvas.setAttribute("aria-hidden", "true");
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" }); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100), still = matchMedia("(prefers-reduced-motion: reduce)");
   scene.add(new THREE.HemisphereLight("#fff4e0", "#4a1520", 2.1)); const lamp = new THREE.DirectionalLight("#fff1cf", 2.2); lamp.position.set(-3, 12, 5); scene.add(lamp);
   camera.position.set(0, 19, 14); camera.lookAt(0, 0, 0);
-  const [table, dealer, chips] = (await Promise.all([get("table"), get(`dealer-${DEALERS[Math.abs(tableId) % DEALERS.length]}`), get("chips")])).map((m) => m.clone());
+  const [table, dealer, chips] = parts.map((m) => m.clone());
   // The table is made wide. On a phone its long side runs away from the player.
   const turn = new THREE.Group(); turn.add(table); table.rotation.y = Math.PI / 2; scene.add(turn, dealer, chips);
   const v = new THREE.Vector3(), TOP = 2.18, down = (y) => { v.set(0, TOP, y).project(camera); return v.y; };
   const tall = new THREE.Box3().setFromObject(dealer).max.y;
-  let size = "", raf = 0, dealt = -9, last = 0;
+  let size = "", raf = 0, dealt = -9, last = 0, shown = null;
   // Stretch the table until its edges meet the box the seats are laid out in.
   function fit(w, h) {
-    const box = h - HEAD_ROOM, top = 1 - 2 * (HEAD_ROOM + box * 0.03) / h, bottom = -1 + 2 * (box * 0.05) / h;
+    const box = Math.min(h, canvas.parentNode?.clientHeight || h), room = h - box, top = 1 - 2 * (room + box * 0.03) / h, bottom = -1 + 2 * (box * 0.05) / h;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); // measured below, before anything has been drawn
     const at = (y) => { let a = -30, b = 12; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (down(m) > y) a = m; else b = m; } return (a + b) / 2; };
     const far = at(top), near = at(bottom), mid = (far + near) / 2, wide = v.set(1, TOP, mid).project(camera).x;
@@ -36,7 +37,7 @@ export async function makeStage(tableId = 0) {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; if (size !== `${w}x${h}`) { size = `${w}x${h}`; fit(w, h); }
     const t = now / 1000, reach = still.matches ? 0 : Math.max(0, 1 - Math.abs(t - dealt - 0.5) / 0.5);
     dealer.rotation.set(reach * 0.16, still.matches ? 0 : Math.sin(t * 0.7) * 0.14 + Math.sin(t * 13) * reach * 0.1, still.matches ? 0 : Math.sin(t * 1.3) * 0.02);
-    renderer.render(scene, camera);
+    renderer.render(scene, camera); if (shown) { const tell = shown; shown = null; tell(); }
   }
-  return { canvas, wake() { if (!raf) raf = requestAnimationFrame(draw); }, deal() { dealt = performance.now() / 1000; }, free() { cancelAnimationFrame(raf); raf = 0; renderer.dispose(); renderer.forceContextLoss(); } };
+  return { canvas, first(fn) { shown = fn; }, wake() { if (!raf) raf = requestAnimationFrame(draw); }, deal() { dealt = performance.now() / 1000; }, free() { cancelAnimationFrame(raf); raf = 0; renderer.dispose(); renderer.forceContextLoss(); } };
 }

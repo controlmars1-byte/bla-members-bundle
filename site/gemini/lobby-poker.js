@@ -45,14 +45,17 @@
     if (!turnAt) turnAt = Date.now() + 4500;
   }
   // The 3D table and dealer arrive after the first draw. One stage per table, and none at all if the phone can't draw it.
-  let stage = null, stageFor = null;
+  let stage = null, stageFor = null, stageUp = false;
   function putStage(t) {
     const felt = body.querySelector('.pk-felt'); if (!felt) return;
-    if (stage && stageFor === t.id) { felt.classList.add('has-stage'); felt.prepend(stage.canvas); stage.wake(); return; }
+    if (stage && stageFor === t.id) { felt.classList.toggle('has-stage', stageUp); felt.prepend(stage.canvas); stage.wake(); return; }
     if (stageFor === t.id) return; dropStage(); stageFor = t.id;
-    import('/gemini/poker-stage.js').then((m) => m.makeStage(t.id)).then((made) => { if (!open || stageFor !== t.id || table?.id !== t.id) return made.free(); stage = made; putStage(table); }).catch(() => {});
+    import('/gemini/poker-stage.js').then((m) => m.makeStage(t.id)).then((made) => { if (!open || stageFor !== t.id || table?.id !== t.id) return made.free(); stage = made; stageUp = false;
+      // The flat table stays until the 3D one has really been drawn, and comes back if the phone drops it.
+      made.first(() => { stageUp = true; body.querySelector('.pk-felt')?.classList.add('has-stage'); }); made.canvas.addEventListener('webglcontextlost', () => { if (stage === made) { stageUp = false; body.querySelector('.pk-felt')?.classList.remove('has-stage'); } });
+      putStage(table); }).catch(() => {});
   }
-  function dropStage() { stage?.free(); stage?.canvas.remove(); stage = null; stageFor = null; }
+  function dropStage() { stage?.free(); stage?.canvas.remove(); stage = null; stageFor = null; stageUp = false; }
   function turnOver() { if (table && turned !== table.hand && table.seats[table.me]?.cards.length) { turned = table.hand; paintTable(); } }
   // Swipe your cards up to turn them over. A tap or the keyboard does the same, and they turn by themselves after a few seconds.
   function mine(me, t) {
@@ -85,6 +88,7 @@
     s.onclose = (e) => { if (s !== sock || !open) return; if (e.code === 4001 || ++tries > 6) { say('Sign in again to play.'); foot.replaceChildren(); return; } say('Reconnecting\u2026'); wait = setTimeout(connect, Math.min(15000, 800 * 2 ** tries)); };
   }
   function paintLobby() {
+    if (!stage) stageFor = null; // a table that couldn't load its 3D gets another go next time
     const poor = tokens !== null && tokens < lobby.buyIn;
     const rows = lobby.tables.map((t) => { const b = button(t.players >= t.seats ? 'Full' : 'Sit', 'pk-go', () => send({ t: 'sit', table: t.id })); b.disabled = poor || t.players >= t.seats; b.setAttribute('aria-label', `Sit at table ${t.id}`); return el('li', '', el('strong', '', `Table ${t.id}`), el('span', '', `${t.players} of ${t.seats} players`), b); });
     body.className = 'pk-body is-lobby'; body.replaceChildren(el('p', 'pk-lead', `Texas Hold'em. ${lobby.buyIn} tokens to sit down. Stand up and your chips go back to your tokens.`), rows.length ? el('ul', 'pk-tables', ...rows) : el('p', 'pk-empty', 'No tables open yet. Start the first one.'));
