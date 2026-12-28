@@ -232,16 +232,6 @@ html body .ckmc h2 {
   background: radial-gradient(circle at 50% 32%, rgba(255, 198, 62, .22), rgba(14, 10, 4, .66) 74%);
   box-shadow: inset 0 1px 0 rgba(255, 238, 175, .28), 0 8px 20px rgba(0, 0, 0, .54), 0 0 22px rgba(255, 196, 56, .20);
 }
-.ckmc-ball-crown {
-  position: absolute;
-  top: -11px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 19px;
-  line-height: 1;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .85)) drop-shadow(0 0 10px rgba(255, 206, 68, .75));
-  pointer-events: none;
-}
 .ckmc-ball.is-spin-ready {
   border-color: rgba(43, 255, 141, .68);
   box-shadow: inset 0 1px 0 rgba(190, 255, 220, .3), 0 8px 18px rgba(0, 0, 0, .54), 0 0 22px rgba(43, 255, 141, .34);
@@ -345,7 +335,7 @@ html body .ckmc h2 {
   opacity: 1;
   transform: translate(-50%, -115%) scale(1.04);
 }
-.ckmc-ball > span:not(.ckmc-spin-lock):not(.ckmc-ball-crown) {
+.ckmc-ball > span:not(.ckmc-spin-lock) {
   display: block;
   margin-top: 8px;
   font: 400 15.5px/1.2 var(--ck-mu-plain, "CK Matchup Plain"), Inter, sans-serif;

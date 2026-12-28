@@ -466,3 +466,52 @@ html.sa-lock,html.sa-lock body{overflow:hidden}
 .tb p{margin:6px 4px;font-size:clamp(15px,4.4cqw,20px);text-align:center;color:#f0d6d9;text-wrap:balance}
 .is-full>.tb{display:none}
 @container (max-width:380px){.tb li{gap:6px;padding:2px 6px 2px 2px;font-size:14px}.tb li>b:first-child{width:32px}.tb li>img{width:32px;height:32px}}
+
+/* the shared court (owner, 28 Dec 2026): everyone else in this ladder has their own ball, a little smaller than yours, with their name under it */
+.sa-rival{position:absolute;z-index:3;width:5.2cqw;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;transition:left .6s ease,top .6s ease}
+.sa-rival i{position:absolute;display:block}
+.sa-rival .sa-toss{inset:0;transform-origin:50% 4%;transition:opacity .16s}
+.sa-rival .sa-spin{filter:none}
+.sa-rival .sa-hop{animation-delay:-.3s}
+.sa-rival[data-skin=black] .sa-spin{background-image:url(/art/ladder/ball-spin-black.webp)}
+.sa-rival[data-skin=green] .sa-spin{background-image:url(/art/ladder/ball-spin-green.webp)}
+.sa-rival[data-skin=gold] .sa-spin{background-image:url(/art/ladder/ball-spin-gold.webp)}
+.sa-rival>b{position:absolute;left:50%;top:84%;transform:translateX(-50%);max-width:11cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.12em .5em;border-radius:99px;background:rgba(5,2,3,.86);color:#fff;font:700 max(10px,1.35cqw)/1.3 Inter,sans-serif}
+.sa-rival:is(.is-held,.is-flying) .sa-hop{animation:none;transform:none}
+.sa-rival:is(.is-held,.is-flying) .sa-shadow{visibility:hidden}
+.sa-rival.is-flying{z-index:6}.sa-rival.is-flying.in-net{z-index:4}.sa-rival.is-back .sa-toss{opacity:0}
+.lc-clash{position:absolute;z-index:7;width:9cqw;aspect-ratio:1;border-radius:50%;pointer-events:none;border:.4cqw solid #ffd36b;transform:translate(-50%,-50%);animation:lc-clash .45s ease-out both}
+@keyframes lc-clash{from{opacity:1;transform:translate(-50%,-50%) scale(.25)}to{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+.lc-count{position:absolute;z-index:9;left:90px;top:12px;padding:5px 11px;border-radius:99px;background:rgba(20,5,8,.92);border:1px solid #ff4a5b;color:#fff;font:700 12px/1.2 Inter,sans-serif;pointer-events:none}
+.lc-count[hidden]{display:none}
+
+/* the ladder chat */
+.lc-chat{display:grid;gap:8px;min-width:0;margin:12px 0;padding:12px;border-radius:14px;border:1.5px solid #a61c2e;background:#12060a;color:#f4e9ea;text-align:left;font:500 15px/1.4 Inter,sans-serif}
+.lc-chat p{margin:0}.lc-shut{text-align:center;color:#d3b3b7}
+.lc-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.lc-top h3{margin:0;min-width:0;overflow-wrap:anywhere;color:#fff;font:800 16px/1.25 Inter,sans-serif}
+.lc-online{flex:none;color:#9dffb0;font-weight:700;font-size:13px}
+.lc-list{list-style:none;margin:0;padding:4px 2px;max-height:320px;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:12px;align-content:start}
+.lc-list:focus-visible,.lc-chat button:focus-visible,.lc-chat input:focus-visible,.lc-chat summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.lc-list li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px}
+.lc-list .lc-none{display:block;color:#d3b3b7;text-align:center;padding:14px 0}
+.lc-face{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#14060a;font:800 16px/1 Inter,sans-serif}
+.lc-list header{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.lc-list header b{font-weight:800;overflow-wrap:anywhere}
+.lc-list em{padding:1px 7px;border-radius:99px;background:#bf1930;color:#fff;font:800 11px/1.4 Inter,sans-serif}
+.lc-list time{color:#b99a9e;font-size:12px}
+.lc-list p{overflow-wrap:anywhere;color:#f4e9ea}
+.lc-tools{display:flex;flex-wrap:wrap;gap:0 14px}
+.lc-tools button{min-height:32px;padding:4px 0;border:0;background:none;color:#c9a5aa;font:600 12px/1.2 Inter,sans-serif;cursor:pointer}
+.lc-tools button:hover{color:#fff;text-decoration:underline}
+.lc-more{border-top:1px solid #3a1118;padding-top:6px}
+.lc-more summary{min-height:32px;cursor:pointer;color:#ffd36b;font-weight:700;font-size:14px}
+.lc-more p{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:4px 0}.lc-more span{flex:1 1 140px;overflow-wrap:anywhere}
+.lc-more button{min-height:36px;padding:4px 12px;border:1px solid #a31d30;border-radius:9px;background:#320b12;color:#fff;font:700 13px/1.2 Inter,sans-serif;cursor:pointer}
+.lc-note{min-height:0;color:#9dffb0;font-size:13px}.lc-note:empty{display:none}.lc-note[data-bad="1"]{color:#ff9aa5}
+.lc-chat form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.lc-chat input{min-width:0;min-height:46px;padding:8px 13px;border:1.5px solid #5d1a26;border-radius:12px;background:#050203;color:#fff;font:500 16px/1.3 Inter,sans-serif}
+.lc-chat input::placeholder{color:#a98a8e}
+.lc-chat form button{min-height:46px;padding:0 20px;border:0;border-radius:12px;background:#d11f38;color:#fff;font:800 15px/1 Inter,sans-serif;cursor:pointer}
+.lc-chat form button:disabled{opacity:.5}
+@media (prefers-reduced-motion:reduce){.sa-rival i,.lc-clash{animation:none!important}.sa-rival{transition:none}}
