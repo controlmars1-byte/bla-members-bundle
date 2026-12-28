@@ -150,8 +150,21 @@
     if (!el) { el = document.createElement("section"); el.className = "ckmb " + cls; host.append(el); }
     if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
   }
+  // The app leaves its own bets section out for some accounts (the owner's admin login, or a hidden box).
+  // The Bets panel must never open empty, so it gets a section here when the app gives it none.
+  function hostOf() {
+    const all = [...document.querySelectorAll("#bla-mybets")], own = all.find((h) => h.dataset.ckmbOwn), app = all.find((h) => !h.dataset.ckmbOwn);
+    if (app) { if (own) own.remove(); return app; }
+    if (own) return own;
+    const drawer = document.querySelector(".ck-prog3d-drawer");
+    if (!drawer) return null;
+    const host = document.createElement("div");
+    host.className = "bla-pmy"; host.id = "bla-mybets"; host.dataset.ckmbOwn = "1";
+    drawer.append(host);
+    return host;
+  }
   function paint() {
-    const host = document.getElementById("bla-mybets");
+    const host = hostOf();
     if (!host || !bets) return;
     host.classList.add("ckmb-on");
     // Bets typed in by hand keep their Won / Lost / Void buttons in the older table, so they are not listed twice.
@@ -170,11 +183,12 @@
     if (c && c.dataset.html !== charts) { c.dataset.html = charts; c.innerHTML = charts; }
   }
   async function load() {
-    if (busy || !document.getElementById("bla-mybets")) return;
+    if (busy || !hostOf()) return;
     busy = true; last = Date.now();
     const [b, c] = await Promise.all([get("my-bets"), get("my-coins")]);
     busy = false;
     if (b && Array.isArray(b.mine)) bets = b;
+    else if (!bets) { const host = hostOf(); if (host) { host.classList.add("ckmb-on"); put(host, "ckmb-mine", `${headHtml("My Bets", 0)}<p class="ckmb-empty">Your bets could not load. Trying again shortly.</p>`); } }
     if (c) coins = c;
     paint();
   }
@@ -186,7 +200,7 @@
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      if (!document.getElementById("bla-mybets")) return;
+      if (!hostOf()) return;
       if (bets) paint();
       if (Date.now() - last > (bets ? 30000 : 5000)) load();
     });

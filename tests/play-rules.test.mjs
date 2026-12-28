@@ -219,6 +219,10 @@ test("Pro Bettor takes Coins, uses the server's price, settles itself and compou
     for (const [id, more, code] of [["nope", {}, 409], ["old", {}, 409], ["late", {}, 409], ["zion", { odds: 5 }, 409], ["zion", { units: 1.1 }, 409], ["zion", { units: -1 }, 400]]) assert.equal((await pro(id, "key-refused", more)).status, code, id + JSON.stringify(more));
     assert.equal((await coins()).balance, 1000, "refused picks change nothing");
 
+    await s.api(boss, "settings", "PUT", { startBankroll: 1000 });
+    const own = await s.api(boss, "account/pro-pick", "POST", { id: "pod", idempotencyKey: "key-owner-01", units: 1 });
+    assert.equal(own.status, 201, JSON.stringify(own.json));
+    assert.deepEqual((await s.api(boss, "account/my-bets")).json.mine.map((r) => [r.id, r.type, r.status]), [[own.json.receiptId, "Single", "PENDING"]], "the owner's admin login sees its own bets");
     const x = await pro("gia", "key-cancel1");
     assert.deepEqual([x.status, x.json.balance, x.json.slipsLeft], [201, 950, 1]);
     assert.deepEqual((await s.api(me, "account/my-bets")).json.mine.map((r) => [r.id, r.canCancel]), [[x.json.receiptId, true]]);
