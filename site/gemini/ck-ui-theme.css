@@ -536,3 +536,244 @@ html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav)
  html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav) nav:not(.ck-nav-drawer) {gap:4px!important;padding:4px 8px 7px!important}
  html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav) nav:not(.ck-nav-drawer) a[data-gfx^="nav-"] {margin:0!important;height:clamp(12px,1.38vw,18px)!important;padding:6px 8px!important}
 }
+
+/* =========================================================================
+   3D NEON EMERALD PROPS TOOLBAR (Search Players + Top Prop Results / Top 50
+   Scorers / Filters) — matches the 3D glowing emerald menu cards pixel-for-
+   pixel across all themes, with uniform height and zero mobile clipping.
+   ========================================================================= */
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap {
+ position:relative!important;
+ left:auto!important;
+ transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(0)!important;
+ width:100%!important;
+ max-width:none!important;
+ height:48px!important;
+ min-height:48px!important;
+ aspect-ratio:auto!important;
+ padding:0 12px 0 42px!important;
+ border-radius:15px!important;
+ border:1.5px solid var(--ck-menu-border)!important;
+ border-image:none!important;
+ background:var(--ck-menu-surface)!important;
+ box-shadow:0 4px 0 var(--ck-menu-depth),0 7px 0 var(--ck-menu-depth-deep),0 11px 22px rgba(0,0,0,.64),0 0 18px var(--ck-menu-glow),inset 0 1px 0 rgba(165,255,204,.34),inset 0 -1px 0 rgba(34,255,122,.22)!important;
+ overflow:hidden!important;
+ box-sizing:border-box!important;
+ display:flex!important;
+ align-items:center!important;
+ transition:transform .22s cubic-bezier(.22,1.45,.36,1),box-shadow .18s ease,border-color .18s ease,background .18s ease!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap::before {
+ content:""!important;
+ position:absolute!important;
+ left:14px!important;
+ top:50%!important;
+ transform:translateY(-50%)!important;
+ width:18px!important;
+ height:18px!important;
+ pointer-events:none!important;
+ z-index:2!important;
+ background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322ff7a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")!important;
+ filter:drop-shadow(0 0 7px rgba(34,255,122,.82))!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap::after {
+ content:""!important;
+ position:absolute!important;
+ inset:0!important;
+ pointer-events:none!important;
+ z-index:0!important;
+ opacity:0;
+ background:radial-gradient(180px circle at var(--mx,50%) var(--my,50%),rgba(125,255,178,.28),rgba(34,255,122,.08) 48%,transparent 75%)!important;
+ transition:opacity .2s ease!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap:is(:hover,:focus-within)::after {
+ opacity:1!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap:hover {
+ border-color:var(--ck-menu-neon)!important;
+ box-shadow:0 5px 0 var(--ck-menu-depth),0 8px 0 var(--ck-menu-depth-deep),0 14px 26px rgba(0,0,0,.7),0 0 26px var(--ck-menu-glow-strong),inset 0 1px 0 rgba(200,255,222,.46)!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap:focus-within {
+ outline:none!important;
+ border-color:var(--ck-menu-neon)!important;
+ background:linear-gradient(96deg,rgba(34,255,122,.26) 0%,rgba(12,32,21,.96) 54%,rgba(4,12,8,.98) 100%)!important;
+ box-shadow:0 4px 0 var(--ck-menu-depth),0 7px 0 var(--ck-menu-depth-deep),0 12px 24px rgba(0,0,0,.68),0 0 28px rgba(34,255,122,.62),inset 4px 0 0 var(--ck-menu-neon),inset 0 1px 0 rgba(205,255,226,.48)!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap > .cks-search {
+ position:relative!important;
+ z-index:1!important;
+ width:100%!important;
+ height:100%!important;
+ min-height:0!important;
+ margin:0!important;
+ padding:0!important;
+ border:0!important;
+ border-radius:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
+ color:#f2fff8!important;
+ -webkit-text-fill-color:#f2fff8!important;
+ caret-color:var(--ck-menu-neon)!important;
+ font-family:"Orbitron","Oswald","Inter",sans-serif!important;
+ font-size:clamp(12px,1.15vw,14px)!important;
+ font-weight:800!important;
+ letter-spacing:.07em!important;
+ text-shadow:0 0 8px rgba(34,255,122,.42),0 1.5px 0 #031a0d!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap > .cks-search::placeholder,
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap > .cks-search:placeholder-shown:not(:focus)::placeholder {
+ color:rgba(232,255,242,.92)!important;
+ -webkit-text-fill-color:rgba(232,255,242,.92)!important;
+ opacity:1!important;
+ text-transform:uppercase!important;
+ letter-spacing:.08em!important;
+ text-shadow:0 0 9px rgba(34,255,122,.6),0 1.5px 0 #031a0d,-1px -1px 0 #042c16,1px -1px 0 #042c16,-1px 1px 0 #042c16,1px 1px 0 #042c16!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap > .cks-search:is(:focus,:not(:placeholder-shown)) {
+ background:transparent!important;
+ color:#ffffff!important;
+ -webkit-text-fill-color:#ffffff!important;
+}
+
+/* 3D Neon Emerald Toolbar Buttons: Top Prop Results, Top 50 Scorers, Filters */
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button,
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button[data-gfx]:not(#_),
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn {
+ position:relative!important;
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:6px!important;
+ height:48px!important;
+ min-height:48px!important;
+ aspect-ratio:auto!important;
+ width:auto;
+ padding:0 16px!important;
+ margin:0!important;
+ border-radius:15px!important;
+ border:1.5px solid var(--ck-menu-border)!important;
+ background:var(--ck-menu-surface)!important;
+ box-shadow:0 4px 0 var(--ck-menu-depth),0 7px 0 var(--ck-menu-depth-deep),0 11px 22px rgba(0,0,0,.64),0 0 18px var(--ck-menu-glow),inset 0 1px 0 rgba(165,255,204,.34),inset 0 -1px 0 rgba(34,255,122,.22)!important;
+ color:#ffffff!important;
+ -webkit-text-fill-color:#ffffff!important;
+ text-indent:0!important;
+ font-family:"Orbitron","Oswald","Inter",sans-serif!important;
+ font-size:12px!important;
+ font-weight:900!important;
+ line-height:1.12!important;
+ letter-spacing:.06em!important;
+ text-transform:uppercase!important;
+ text-align:center!important;
+ white-space:nowrap!important;
+ text-shadow:0 0 9px rgba(34,255,122,.65),0 1.5px 0 #031a0d,-1px -1px 0 #042c16,1px -1px 0 #042c16,-1px 1px 0 #042c16,1px 1px 0 #042c16!important;
+ overflow:hidden!important;
+ filter:none!important;
+ opacity:1!important;
+ will-change:transform;
+ transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(0)!important;
+ transition:transform .22s cubic-bezier(.22,1.45,.36,1),box-shadow .18s ease,border-color .18s ease,background .18s ease!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button::before {
+ content:""!important;
+ position:absolute!important;
+ inset:0!important;
+ pointer-events:none!important;
+ z-index:0!important;
+ opacity:0;
+ background:radial-gradient(140px circle at var(--mx,50%) var(--my,50%),rgba(125,255,178,.34),rgba(34,255,122,.10) 48%,transparent 75%)!important;
+ transition:opacity .2s ease!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button:is(:hover,.is-pressed,.is-active)::before {
+ opacity:1!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button:hover {
+ border-color:var(--ck-menu-neon)!important;
+ box-shadow:0 6px 0 var(--ck-menu-depth),0 9px 0 var(--ck-menu-depth-deep),0 14px 26px rgba(0,0,0,.7),0 0 26px var(--ck-menu-glow-strong),inset 0 1px 0 rgba(200,255,222,.48)!important;
+ transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-2px)!important;
+ filter:none!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button.is-active,
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button[aria-pressed="true"] {
+ border-color:var(--ck-menu-neon)!important;
+ background:linear-gradient(96deg,rgba(34,255,122,.32) 0%,rgba(14,36,24,.95) 54%,rgba(5,14,10,.98) 100%)!important;
+ box-shadow:0 4px 0 var(--ck-menu-depth),0 7px 0 var(--ck-menu-depth-deep),0 12px 24px rgba(0,0,0,.68),0 0 26px rgba(34,255,122,.56),inset 4px 0 0 var(--ck-menu-neon),inset 0 1px 0 rgba(195,255,220,.46)!important;
+ filter:none!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button:is(.is-pressed,:active) {
+ border-color:var(--ck-menu-neon-bright)!important;
+ transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(3px) scale(.97)!important;
+ box-shadow:0 1px 0 var(--ck-menu-depth),0 2px 0 var(--ck-menu-depth-deep),0 4px 10px rgba(0,0,0,.7),0 0 32px rgba(34,255,122,.85),inset 0 2px 6px rgba(0,0,0,.45)!important;
+}
+html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button:focus-visible {
+ outline:2px solid var(--ck-menu-neon)!important;
+ outline-offset:2px!important;
+}
+
+/* Mobile (<=760px): sleek emerald-black bar shells + uniform 3-column 3D emerald buttons with zero clipping */
+@media (max-width:760px) {
+ html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row {
+  display:block!important;
+  padding:8px 10px 12px!important;
+  background:rgba(5,13,9,.94)!important;
+  border:1px solid rgba(34,255,122,.24)!important;
+  box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 18px rgba(34,255,122,.1)!important;
+ }
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools {
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:8px!important;
+  align-items:stretch!important;
+  padding:8px 10px 13px!important;
+  background:rgba(5,13,9,.94)!important;
+  border:1px solid rgba(34,255,122,.24)!important;
+  box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 18px rgba(34,255,122,.1)!important;
+ }
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button,
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button[data-gfx]:not(#_),
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn {
+  width:100%!important;
+  height:46px!important;
+  min-height:46px!important;
+  padding:4px 6px!important;
+  border-radius:13px!important;
+  font-size:clamp(9.2px,2.55vw,11.5px)!important;
+  letter-spacing:.04em!important;
+  white-space:normal!important;
+  line-height:1.12!important;
+ }
+}
+@media (min-width:761px) {
+ html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row {
+  display:block!important;
+  min-height:48px!important;
+  padding-bottom:6px;
+ }
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools {
+  gap:10px!important;
+  padding-bottom:6px;
+ }
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn {
+  margin-left:0!important;
+ }
+}
+/* Preserve wide-screen Filters sidebar rule (>=1161px) and signed-out guest hides. */
+@media (min-width:1161px) {
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn {
+  display:none!important;
+ }
+}
+html[data-ck-ui-theme].ck-guest body .cks-topbar .cks-top-right-tools > :is(.cks-top-filters-btn,[data-role="top-leaders-btn"]) {
+ display:none!important;
+}
+@media (max-width:760px) {
+ html[data-ck-ui-theme].ck-guest body .cks-topbar .cks-top-right-tools {
+  grid-template-columns:minmax(0,1fr)!important;
+ }
+}
+@media (prefers-reduced-motion:reduce) {
+ html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap,
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button {
+  transition:none!important;
+  transform:none!important;
+ }
+}

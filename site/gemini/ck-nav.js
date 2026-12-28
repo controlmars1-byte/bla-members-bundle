@@ -338,6 +338,33 @@
         activeEl = null;
       }, { passive: true });
     }
+    if (!document.documentElement.dataset.ckToolbar3dBound) {
+      document.documentElement.dataset.ckToolbar3dBound = "1";
+      const TB_SEL = ".cks-topbar .cks-top-right-tools > button, .cks-topbar .cks-search-filter-row > .cks-search-wrap";
+      let activeTb = null;
+      document.addEventListener("pointermove", (ev) => {
+        const el = ev.target && ev.target.closest ? ev.target.closest(TB_SEL) : null;
+        if (activeTb && activeTb !== el) clearTilt(activeTb);
+        activeTb = el;
+        if (el) setTilt(el, ev);
+      }, { passive: true });
+      document.addEventListener("pointerdown", (ev) => {
+        const el = ev.target && ev.target.closest ? ev.target.closest(TB_SEL) : null;
+        if (!el) return;
+        activeTb = el;
+        setTilt(el, ev);
+        if (el.tagName === "BUTTON") {
+          el.classList.add("is-pressed");
+          spawnRipple(el, ev);
+        }
+      }, { passive: true });
+      for (const name of ["pointerup", "pointercancel"]) {
+        document.addEventListener(name, () => {
+          if (activeTb) clearTilt(activeTb);
+          activeTb = null;
+        }, { passive: true });
+      }
+    }
   }
 
   function ensureTiffanyAlerts() {
