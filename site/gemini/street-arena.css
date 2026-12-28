@@ -33,8 +33,8 @@ body{background:#050506}
 .sa-tag[data-state=pending]{color:#ffc182;border-color:var(--sa-orange);background:rgba(58,24,3,.92);box-shadow:0 0 14px rgba(255,119,28,.5)}
 .sa-tag[data-state=miss]{color:#ffb4b4;border-color:#ef4444;background:rgba(60,8,8,.92)}
 
-/* the game's tokens: a treasure chest on the concrete, bottom right (owner, 27 Dec 2026) */
-.sa-coins{position:absolute;z-index:2;left:52.6%;top:54.3%;width:38%;aspect-ratio:1118/757;pointer-events:none}
+/* the game's tokens: a treasure chest at the very top, on the back of level 10, clear of every shot (owner, 29 Dec 2026) */
+.sa-coins{position:absolute;z-index:2;left:81.4%;top:7%;width:19.6%;aspect-ratio:1118/757;pointer-events:none}
 .sa-coins::after{content:"";position:absolute;z-index:-1;inset:0;background:url(/art/ladder/token-chest.webp) 0 0/100% 100% no-repeat}
 .sa-coins[hidden]{display:none}
 .sa-coins::before{content:"";position:absolute;z-index:-2;inset:14% -4% -8%;background:radial-gradient(closest-side,rgba(255,40,64,.75),rgba(229,25,45,.3) 62%,transparent);animation:sa-pulse 2s ease-in-out infinite alternate}

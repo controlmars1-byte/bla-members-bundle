@@ -56,7 +56,7 @@
   // The wall with the chain-link fence on it: a ball going left can bounce off it, between its foot and its top, and come back to the hoop.
   const WALL = { x: 52, foot: (x) => 23.8 - 0.31 * x, top: (x) => 5.2 - 0.125 * (x - 42), back: 0.85, up: 0.95, open: 1 };
   // During a jackpot the chest is a target too, but only for a ball that has come off the right side of the rim.
-  const CHEST = { x: 71, half: 3, y: 39.5 }; // the open lid in the picture
+  const CHEST = { x: 71, half: 3, y: 39.5, lid: [91.2, 9.2] }; // lid: where the open chest is in the picture. The rest only decides how hard the bounce is to make.
   const offRim = (s) => { const off = Math.abs(s.off); return { vx: Math.sign(s.off) * (3 + 3.2 * off), vy: -(20 - 3 * off) }; };
   // What happens to a shot, worked out in full before it is drawn: { kind, make, at } with the time it reaches the hoop or fence.
   function result(x, y, pull, level, wind, { lit = false, jackpot = false, glass = false, wall: walls = false, step = null } = {}) {
@@ -447,8 +447,8 @@
           const u = t - r.t, dt = Math.min(0.05, t - last); last = t;
           if (r.kind === "air") { [x, y] = r.wall ? r.wall.path(t) : at(x0, y0, s, t); over = u > 0.25 || y > TALL + 4; }
           else if (r.kind === "chest") {
-            after.vy += G * dt; after.x += after.vx * dt; after.y += after.vy * dt; x = after.x; y = Math.min(after.y, CHEST.y); size = SMALL + 0.36 * Math.min(1, u / r.fall);
-            if (after.y >= CHEST.y) { settle(); over = true; }
+            const p = Math.min(1, u / r.fall); x = after.x + (CHEST.lid[0] - after.x) * p; y = after.y + (CHEST.lid[1] - after.y) * p - 24 * p * (1 - p); size = SMALL * (1 - 0.25 * p);
+            if (p >= 1) { settle(); over = true; }
           } else if (r.make) {
             // Off the glass the ball first drops to the rim; a roll goes round the iron before it falls.
             const wait = r.kind === "roll" ? 0.42 : r.kind === "swish" || r.kind === "wall" ? 0 : 0.12, v = u - wait;

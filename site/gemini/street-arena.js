@@ -121,7 +121,7 @@
     root.CKStreetHoop?.attach(stage, ball);
     paintTokens();
     fullScreen(shell);
-    img.src = "/art/ladder/street-steps-3.webp";
+    img.src = "/art/ladder/street-steps-4.webp";
   }
   // The treasure shows the game's own tokens. It has nothing to do with the website's Play Coins.
   let held = 0;
@@ -211,7 +211,7 @@
     const x = (centre(Math.max(1, seatOf(shown) || shown.level || 1))[0] - VIEW[0]) / VIEW[2];
     let left = x * stage.offsetWidth - scroller.clientWidth / 2;
     // Low levels sit far left: slide over as far as the ball allows, so the treasure is in view too.
-    if (treasure && !treasure.hidden) left = Math.max(left, Math.min(0.84 * stage.offsetWidth - scroller.clientWidth, x * stage.offsetWidth - 48));
+    if (treasure && !treasure.hidden) left = Math.max(left, Math.min(stage.offsetWidth - scroller.clientWidth, x * stage.offsetWidth - 34));
     scroller.scrollTo({ left, behavior: smooth ? "smooth" : "auto" });
   }
   function news(text, state) {
