@@ -179,6 +179,8 @@ a {
   z-index: 0;
   pointer-events: none;
   display: block;
+  will-change: transform;
+  contain: layout paint;
 }
 
 /* ===========================
@@ -200,16 +202,14 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 60px;
-  padding: 6px 12px 6px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(130, 255, 148, 0.26);
-  background: linear-gradient(180deg var(--in-oklab), rgba(14, 28, 21, 0.66), rgba(6, 12, 9, 0.72));
-  backdrop-filter: blur(18px) saturate(145%);
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
-  box-shadow:
-    0 18px 44px rgba(0, 0, 0, 0.56),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  min-height: 56px;
+  padding: 6px 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
 }
 
 .ck-inst-brand {
@@ -264,6 +264,7 @@ a {
   font-size: 13px;
   font-weight: 700;
   color: #cfe0d6;
+  white-space: nowrap;
   transition: color 0.16s ease, background-color 0.16s ease;
 }
 
@@ -580,8 +581,8 @@ a {
       rgba(6, 14, 11, 0.62) 64%,
       var(--ck-glass-bot) 100%
     );
-  backdrop-filter: blur(22px) saturate(148%);
-  -webkit-backdrop-filter: blur(22px) saturate(148%);
+  backdrop-filter: blur(10px) saturate(125%);
+  -webkit-backdrop-filter: blur(10px) saturate(125%);
   box-shadow:
     0 36px 96px rgba(0, 0, 0, 0.78),
     0 0 90px -28px rgba(0, 255, 136, 0.34),
@@ -627,8 +628,6 @@ a {
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(5, 11, 8, 0.5);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .ck-live-rec-chip {
@@ -691,8 +690,6 @@ a {
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(8, 17, 13, 0.48);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -781,8 +778,6 @@ a {
   color: #f5f0dc;
   font-size: 13.5px;
   line-height: 1.5;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .ck-not-ai-banner strong {
@@ -802,13 +797,15 @@ a {
 /* Pitch Video — keeps required aspect-ratio and cover rules */
 .ck-pitch-video {
   position: relative;
-  margin: 0 0 14px;
-  border-radius: 18px;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto 14px;
+  border-radius: 22px;
   overflow: hidden;
-  border: 1px solid rgba(0, 255, 136, 0.36);
+  border: 1px solid rgba(0, 255, 136, 0.42);
   background: #040708;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.68), 0 0 28px rgba(0, 255, 136, 0.14);
-  aspect-ratio: 1276 / 588;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.72), 0 0 30px rgba(0, 255, 136, 0.16);
+  aspect-ratio: 9 / 16;
 }
 
 .ck-pitch-video video {
@@ -882,8 +879,6 @@ a {
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(5, 12, 9, 0.56);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .ck-mini-stat strong {
@@ -1018,8 +1013,6 @@ a {
   border-radius: 18px;
   border: 1px solid rgba(0, 255, 136, 0.28);
   background: linear-gradient(90deg var(--in-oklab), rgba(0, 255, 136, 0.14), rgba(8, 17, 13, 0.56) 55%, rgba(182, 255, 46, 0.12));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .ck-promo-title {
@@ -1087,8 +1080,6 @@ a {
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: linear-gradient(165deg var(--in-oklab), rgba(16, 30, 24, 0.62), rgba(7, 13, 10, 0.78));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 36px rgba(0, 0, 0, 0.42);
 }
 
@@ -1127,8 +1118,6 @@ a {
   border-radius: 24px;
   border: 1px solid rgba(0, 255, 136, 0.22);
   background: linear-gradient(160deg var(--in-oklab), rgba(14, 30, 22, 0.56), rgba(6, 11, 9, 0.84));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 24px 58px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
@@ -1793,7 +1782,7 @@ a {
     grid-column: auto;
   }
   .ck-stage-showcase {
-    grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.85fr);
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 0.95fr);
     gap: 28px;
   }
   .ck-split-sec {
@@ -1842,4 +1831,54 @@ a {
   .ck-3d-line {
     transform: none;
   }
+}
+
+/* Clean splatter-free static crest logo + linkable Way cards + scroll smoothness */
+.ck-inst-brand-logo.is-clean-crest {
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 18px rgba(0, 255, 136, 0.24));
+}
+@media (max-width: 420px) {
+  .ck-inst-brand-logo.is-clean-crest {
+    width: 54px;
+    height: 54px;
+  }
+}
+.ck-inst-brand-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+.ck-header-kicker {
+  margin: 0;
+  white-space: nowrap;
+  background: rgba(6, 18, 12, 0.78);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@media (max-width: 480px) {
+  .ck-inst-brand-group {
+    gap: 8px;
+  }
+  .ck-header-kicker {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    padding: 5px 10px;
+  }
+}
+a.ck-way-card {
+  text-decoration: none;
+  color: inherit;
+}
+.ck-sec {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
 }

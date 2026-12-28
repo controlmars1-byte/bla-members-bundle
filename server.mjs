@@ -9363,6 +9363,16 @@ async function servePublicPage(req, res, head) {
   if (clean === "/install/qr.svg") {
     return serveStatic("/install-qr.svg", req, res, head);
   }
+  const guidePages = {
+    "/guide/follow-the-kings-props": "/guide/follow-the-kings-props.html",
+    "/guide/do-your-own-research": "/guide/do-your-own-research.html",
+    "/guide/short-on-time": "/guide/short-on-time.html",
+    "/guide/copy-other-members": "/guide/copy-other-members.html",
+    "/guide/ladder-challenge": "/guide/ladder-challenge.html",
+  };
+  if (guidePages[clean]) {
+    return serveStatic(guidePages[clean], req, res, head);
+  }
   if (clean === "/dashboard" || clean.startsWith("/dashboard/") || clean === "/index.html") {
     if (!(await requireDashboardMember(req, res))) return;
     return serveStatic("/index.html", req, res, head);
@@ -9515,10 +9525,14 @@ async function serveStatic(pathname, req, res, head) {
   }
   const ext = path.extname(file).toLowerCase();
   const image = [".webp", ".png", ".jpg", ".jpeg", ".svg", ".woff2", ".woff", ".gif", ".ico"].includes(ext);
-  // Files whose name carries a fingerprint never change. Other pictures and fonts are re-checked every 10 minutes;
-  // code and pages are checked each time, and an unchanged one costs a tiny "not modified" instead of a download.
+  const codeAsset = [".css", ".js", ".mjs"].includes(ext);
+  const hasVersion = String(req?.url || "").includes("?v=");
+  // Files whose name carries a fingerprint never change. Images/videos and versioned CSS/JS cache at the CDN edge;
+  // unversioned CSS/JS cache briefly with stale-while-revalidate; HTML pages re-check each visit.
   const cache = privateSource || noIndexShell ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
-    : image ? "public, max-age=600, stale-while-revalidate=86400" : "no-cache";
+    : image || ext === ".mp4" ? "public, max-age=3600, stale-while-revalidate=86400"
+    : codeAsset ? (hasVersion ? "public, max-age=0, s-maxage=300, stale-while-revalidate=86400" : "public, max-age=0, s-maxage=60, stale-while-revalidate=86400")
+    : "no-cache";
   const ctype = TYPES[ext] || "application/octet-stream";
   const info = await stat(file);
   const etag = await ckFileTag(file, info);
