@@ -78,7 +78,7 @@ test("all 5 /guide/* single-screen pages exist with required guidance and zero r
   }
 
   const shortOnTime = read("site/guide/short-on-time.html");
-  assert.match(shortOnTime, /This is the prompt/i);
+  assert.match(shortOnTime, /<ck-provider-picker>/);
   assert.match(shortOnTime, /Chrome Extension/i);
   assert.match(shortOnTime, /Built-In AI Browser|own built-in browser/i);
   assert.match(shortOnTime, /ChatGPT/);
@@ -95,6 +95,6 @@ test("all 5 /guide/* single-screen pages exist with required guidance and zero r
   assert.match(ladderPage, /Token-Only System/i);
   assert.match(ladderPage, /Grok Integration/i);
   assert.match(ladderPage, /Compounding/i);
-  assert.match(ladderPage, /VIP Browser-Extension Prompt/i);
+  assert.match(ladderPage, /<ck-provider-picker>/);
   assert.match(ladderPage, /\$1\.35/);
 });

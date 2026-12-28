@@ -6,8 +6,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#040907" />
-  <title>Short on Time? Prep Bets With ChatGPT or Claude | COURT KINGZ</title>
-  <meta name="description" content="How to use ChatGPT or Claude via Chrome extension or built-in browser agent to prepare your COURT KINGZ slips for manual review." />
+  <title>Short on Time? Set Up Alerts With ChatGPT or Claude | COURT KINGZ</title>
+  <meta name="description" content="How to use ChatGPT or Claude via Chrome extension or built-in browser agent to set up COURT KINGZ research, reminders and optional draft slips." />
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=crown-ball-1" />
   <link rel="stylesheet" href="/guide/guide.css" />
 </head>
@@ -27,49 +27,29 @@
     <main class="g-card">
       <div>
         <p class="g-kicker">03 · TWO EASY AI WORKFLOWS · CHATGPT OR CLAUDE</p>
-        <h1 class="g-title">Short on Time? <span>Let AI Prep Your Slip</span></h1>
-        <p class="g-lead">Busy all day? Connect <strong>ChatGPT</strong> or <strong>Claude</strong> so it reads your picks, checks live odds, and loads your bet slip ready for you to review and confirm manually.</p>
+        <h1 class="g-title">Short on Time? <span>Set Up Your Alerts</span></h1>
+        <p class="g-lead">Use one setup prompt with <strong>ChatGPT</strong>, <strong>Claude</strong> or Grok to choose research sources, offers and alerts.</p>
       </div>
 
       <section class="g-grid-2" aria-label="Two ways to connect AI">
         <article class="g-box is-lime">
           <span class="g-num">Option 1 · Chrome Extension</span>
           <h2>Use the Chrome Extension</h2>
-          <p>Install the official ChatGPT or Claude Chrome extension while signed in to COURT KINGZ and your sportsbook tab. Paste the prompt below and it preps the slip right inside your browser.</p>
+          <p>If you already use a supported browser extension, paste the setup prompt into its chat. Keep passwords out of chat.</p>
         </article>
         <article class="g-box is-gold">
           <span class="g-num">Option 2 · Built-In AI Browser</span>
           <h2>Use Their Own Built-In Browser</h2>
-          <p>Open ChatGPT’s or Claude’s built-in browser agent, paste the same prompt below, sign in once when asked, and let it watch alerts and build slips while you stay in full control.</p>
+          <p>Paste the same prompt into your browser assistant. Check which alerts it supports before relying on them.</p>
         </article>
       </section>
 
-      <section class="g-prompt-box" aria-label="Copy-ready prompt">
-        <div class="g-prompt-head">
-          <span class="g-prompt-label">This is the prompt — paste into ChatGPT or Claude</span>
-          <button type="button" class="g-copy-btn" data-copy-target="ck-ai-prompt">Copy Prompt</button>
-        </div>
-        <textarea id="ck-ai-prompt" class="g-prompt-text" readonly spellcheck="false" aria-label="COURT KINGZ ChatGPT or Claude bet-prep prompt">You are my COURT KINGZ AI bet-prep assistant. I am using either the Chrome extension or your built-in browser. Prepare my bets for any sportsbook worldwide. NEVER click Place Bet.
-
-Ask me to turn notifications on.
-
-ONBOARDING & LOGIN
-Ask me: "What sportsbook / betting company do you use?"
-After I answer, open its login page and ask me to sign in myself.
-Keep me signed in and alert me immediately with the login link if my session ever logs out.
-
-COURT KINGZ CHECK
-When I ask (or when alerts arrive), read the latest King Props, Queen Alts, or the picks I give you at https://court-kingz.com/props#/?member=court-kings (non-members) or https://court-kingz.com/dashboard#/?member=court-kings (members).
-
-BET PREP & STAKING
-Load those picks into my bet slip with my chosen stake (default: Light 2%–4% bankroll sizing unless I tell you otherwise). Never raise stakes on your own.
-
-MANUAL CONFIRMATION ONLY
-Stop before placing the bet. Show me the complete slip and send an alert so I review and confirm every bet myself. Virtual Play Coins have no cash value.</textarea>
+      <section class="g-prompt-box" aria-label="Four-step AI setup">
+        <ck-provider-picker></ck-provider-picker>
       </section>
 
       <div class="g-note">
-        <strong>Always in your hands:</strong> AI only <b>prepares</b> slips and sends alerts — it never places, submits, or confirms a bet. You always tap Accept yourself.
+        <strong>Stay in control.</strong> Copying the prompt does not grant access, create alerts or place bets.
       </div>
 
       <div class="g-actions">
@@ -80,20 +60,6 @@ Stop before placing the bet. Show me the complete slip and send an alert so I re
 
     <footer class="g-foot">Play Coins only · no cash value · 18+ · COURT KINGZ never places bets or holds betting money · Past results do not promise future results.</footer>
   </div>
-  <script>
-    document.querySelectorAll("[data-copy-target]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var el = document.getElementById(btn.getAttribute("data-copy-target"));
-        if (!el) return;
-        navigator.clipboard.writeText(el.value).then(function () {
-          btn.textContent = "Copied ✓";
-          setTimeout(function () { btn.textContent = "Copy Prompt"; }, 2000);
-        }).catch(function () {
-          el.select();
-          btn.textContent = "Selected — press Ctrl+C";
-        });
-      });
-    });
-  </script>
+  <script type="module" src="/court-kings/provider-picker.js"></script>
 </body>
 </html>

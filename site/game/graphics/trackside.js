@@ -50,16 +50,15 @@ function boardMaterial() {
   return new THREE.MeshBasicMaterial({ map, toneMapped: false });
 }
 
-const CROWD = ["#e0453f", "#f3a93b", "#3f8fe0", "#45c08a", "#9a63dd", "#e8e4da", "#db5f9f"], SKIN = ["#7a4a2e", "#a86a44", "#d79c74", "#53321f"];
+// People and ball characters move, so track-life.js draws them. This file only says where they are.
+export const crowd = [], guests = [];
 function stand({ solid }, side, z, seed) {
   for (let row = 0; row < 3; row++) {
     const a = side * (17 + row * 1.7), b = side * (18.7 + row * 1.7), y = 0.9 + row * 0.95;
     for (let j = 0; j < 4; j++) solid.box(Math.min(a, b), Math.max(a, b), 0, y, z + j * 4, z + j * 4 + 4, tone(row % 2 ? "#33415f" : "#3d4d70"));
     for (let i = 0; i < 9; i++) {
       const n = (seed * 7 + row * 5 + i * 3) % 11; if (n === 4) continue; // some empty seats
-      const x = side * (17.75 + row * 1.7), pz = z + 0.9 + i * 1.72 + (n % 3) * 0.12, tall = 0.85 + (n % 4) * 0.1;
-      solid.box(x - 0.32, x + 0.32, y, y + tall, pz - 0.36, pz + 0.36, tone(CROWD[(n + i) % CROWD.length]));
-      solid.box(x - 0.22, x + 0.22, y + tall, y + tall + 0.46, pz - 0.22, pz + 0.22, tone(SKIN[(n + row) % SKIN.length]));
+      crowd.push({ x: side * (17.75 + row * 1.7), y, z: z + 0.9 + i * 1.72 + (n % 3) * 0.12, seed: n + i * 3 + seed });
     }
   }
 }
@@ -106,18 +105,17 @@ function billboard({ solid, boards }, side, z) {
   solid.box(x0, x1, 3.6, 7.6, z + 0.05, z + 0.5, tone("#5b1420"));
   boards.front(x0 + 0.2, x1 - 0.2, 3.8, 7.4, z, tone("#ffffff"));
 }
-// A giant ball on a plinth: basketball with a crown, soccer ball or tennis ball in turn.
-function bigBall({ solid, glow }, side, z, seed) {
-  const x = side * 20.5, y = 4.4, r = 2.9, kind = seed % 3;
-  solid.box(x - 1.5, x + 1.5, 0, 1.7, z - 1.5, z + 1.5, tone("#3a2230"));
-  solid.ball(x, y, z, r, 12, 8, kind === 0 ? (i, j) => tone(i % 6 === 0 || j === 4 ? "#2a1512" : "#e8792c")
-    : kind === 1 ? (i, j) => tone((i % 4 === 0 && j % 3 === 1) || ((i + 2) % 4 === 0 && j % 3 === 2) ? "#15171d" : "#f1f4f7")
-      : (i, j) => tone(Math.abs(j - 3.5 - 2.2 * Math.sin(TAU * i / 6)) < 0.8 ? "#ffffff" : "#c9e23a"));
-  if (kind) return;
-  const gold = tone("#ffc94a"), at = (k, h) => [x + 1.35 * Math.cos(TAU * k / 6), y + r - 0.35 + h, z + 1.35 * Math.sin(TAU * k / 6)];
-  for (let i = 0; i < 6; i++) { glow.quad(at(i, 0), at(i + 1, 0), at(i + 1, 0.55), at(i, 0.55), gold); glow.quad(at(i, 0.5), at(i + 1, 0.5), at(i + 0.5, 1.7), at(i + 0.5, 1.7), gold); }
+// A round stage for a ball character.
+function stage({ solid, glow }, side, z, seed) {
+  const x = side * 18.6, at = (k, r, y) => [x + r * Math.cos(TAU * k / 12), y, z + r * Math.sin(TAU * k / 12)];
+  for (let i = 0; i < 12; i++) {
+    solid.quad(at(i + 1, 3.6, 0), at(i, 3.6, 0), at(i, 3.6, 0.55), at(i + 1, 3.6, 0.55), tone(i % 2 ? "#a3172a" : "#e9e2d2"));
+    solid.quad(at(i + 1, 3.6, 0.55), at(i, 3.6, 0.55), [x, 0.55, z], [x, 0.55, z], tone("#33203a"));
+    glow.quad(at(i + 1, 3.62, 0.5), at(i, 3.62, 0.5), at(i, 3.62, 0.6), at(i + 1, 3.62, 0.6), tone("#ffc94a"));
+  }
+  guests.push({ x, z, seed });
 }
-const EXTRAS = [stand, sideCourt, billboard, bigBall, floodlight, stand, soccerPitch];
+const EXTRAS = [stand, sideCourt, billboard, stage, floodlight, stand, soccerPitch];
 // Arrow boards on the outside of a real bend, pointing the way it goes.
 function arrows({ solid, glow }, z, bend) {
   const way = Math.sign(bend), x = -way * 14.9, c = tone(way > 0 ? "#ffb02e" : "#4fe3ff");
@@ -146,7 +144,7 @@ const HOUSES = ["#a2acc8", "#d8deed", "#93aad0", "#c7d6f1"];
 function skyline({ solid, glow }, from, to, step) {
   for (let i = Math.ceil(from / step); i * step < to; i++) for (const side of [-1, 1]) {
     const n = i * 2 + (side > 0 ? 1 : 0) + 400, z = i * step, h = 11 + (n * 37) % 25, w = 9 + (n * 11) % 7, x = side * (36 + (n * 5) % 9);
-    solid.box(x - w / 2, x + w / 2, 0, h, z - w / 2, z + w / 2, tone("#202c42").clone().multiply(tone(HOUSES[n % 4])).multiplyScalar(1.5));
+    solid.box(x - w / 2, x + w / 2, 0, h, z - w / 2, z + w / 2, tone("#202c42").clone().multiply(tone(HOUSES[n % 4])).multiplyScalar(2.6));
     for (let k = 0; k < 9; k++) {
       const wy = 2 + ((k * 7 + n) % Math.max(1, Math.floor(h - 3))), off = ((k * 3 + n) % Math.floor(w - 1)) - w / 2 + 0.7, c = tone((n + k) % 5 === 0 ? "#64789a" : "#c79a50", 0.8);
       if (k % 3) glow.facing(side, x - side * (w / 2 + 0.06), z + off, z + off + 0.7, wy, wy + 0.8, c);
@@ -171,6 +169,7 @@ export function makeTrackside({ segments, marks, from, to, width, half, finishZ 
     for (let k = Math.ceil(lo / 24); k * 24 < hi; k++) {
       const make = EXTRAS[((k * 3 + Math.floor(k / 7)) % 7 + 7) % 7], long = make === stand || make === sideCourt || make === soccerPitch;
       if (k * 24 + 17 < to) make(out, k % 2 ? 1 : -1, k * 24 + (long ? 0 : 8), Math.abs(k));
+      if (k % 2 && make !== stage && k * 24 + 17 < to) stage(out, -1, k * 24 + 9, Math.abs(k) + 2); // and one across the court from every second piece
     }
     for (let z = Math.ceil(lo / 20) * 20; z < hi; z += 20) if (z > 20 && z < finishZ - 20 && Math.abs(loopBend(z)) > 1 / 330) arrows(out, z, loopBend(z));
     for (const [shape, material, uv] of [[out.solid, solidMaterial], [out.glow, glowMaterial], [out.boards, boards, true]]) {

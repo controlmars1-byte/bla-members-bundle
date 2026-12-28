@@ -10,7 +10,8 @@ import { SIM } from "./shared/constants.js";
 import { COURSE, FINISH_Z, HALFWAY_CHECKPOINT, obstacleState } from "./shared/course.js";
 import { NIGHT, coursePaint, heatRimGeometry, paintGeometry } from "./graphics/night-court-art.js";
 import { bendPoint, installLoop, lookFrom } from "./graphics/loop-track.js";
-import { makeTrackside } from "./graphics/trackside.js";
+import { crowd, guests, makeTrackside } from "./graphics/trackside.js";
+import { makeTrackLife } from "./graphics/track-life.js";
 
 installLoop(THREE); // before any material is made
 
@@ -77,6 +78,8 @@ export class Arena {
       finishZ: FINISH_Z, checkpointZ: HALFWAY_CHECKPOINT.ribbonZ,
     });
     s.add(makeTrackside({ segments, marks: art.marks, from: -60, to: L, width: W, half: SIM.laneHalfWidth, finishZ: FINISH_Z }));
+    this.life = makeTrackLife({ segments, course: COURSE, half: SIM.laneHalfWidth, finishZ: FINISH_Z, fans: crowd, guests });
+    s.add(this.life.root);
     const crowns = new THREE.Mesh(paintGeometry(THREE, { marks: [], crowns: art.crowns }), M.paint);
     crowns.name = "Gold crowns";
     s.add(crowns);
@@ -392,12 +395,13 @@ export class Arena {
   }
 
   // Called once per rendered frame with the authoritative race time.
-  update(raceTime, playerZ = 0, padSeed = null) {
+  update(raceTime, playerZ = 0, padSeed = null, player = null) {
     this.suns ??= this.scene.children.filter((o) => o.isDirectionalLight);
     lookFrom(playerZ, this.suns);
     this.voidPlane.position.set(0, -40, playerZ); bendPoint(this.voidPlane.position);
     const nearby = (def) => def.z < playerZ + 200 && def.z + def.length > playerZ - 35;
     for (const { def, group } of this.obstacleGroups) group.visible = nearby(def);
+    if (player) this.life.update(raceTime, player, this.light);
     for (const d of this.dynamic) if (nearby(d.def)) d.update(obstacleState(d.def, raceTime, padSeed), raceTime);
   }
 }

@@ -10,6 +10,7 @@ import { gzipSync } from 'node:zlib';
 import { pbkdf2Sync, randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
 import { chromium } from 'playwright';
+import { PROVIDER_PROMPT } from '../site/court-kings/provider-prompts.mjs';
 
 const TESTER='foundation-tester@example.com';
 const PASSWORD='foundation-browser-smoke-only';
@@ -327,8 +328,8 @@ try {
       await page.locator('#virtual-unit-size').fill('10');
       await page.locator('#virtual-unit-count').fill('2');
       assert.equal(await page.locator('[data-unit-result]').textContent(),'20 virtual Coins planned','virtual-unit planning calculation');
-      assert.ok((await page.locator('#challenge-guide-prompt').inputValue()).includes('read-only explanation'),'copyable explanation prompt is present');
-      assert.equal(await page.getByRole('button',{name:'Copy explanation prompt'}).isVisible(),true);
+      assert.equal(await page.locator('#challenge-guide-prompt').inputValue(),PROVIDER_PROMPT,'Settings displays the complete shared NBA setup prompt');
+      assert.equal(await page.getByRole('button',{name:'Copy setup prompt',exact:true}).isVisible(),true);
       await assertNoOverflow(page,`${profile.name} Settings`);await capture(page,`${profile.name}-settings`);
 
       // Exercise the feed's unavailable-session state from inside the member shell.
