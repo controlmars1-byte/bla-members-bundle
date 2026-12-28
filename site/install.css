@@ -1834,9 +1834,12 @@ a {
 }
 
 /* Clean splatter-free static crest logo + linkable Way cards + scroll smoothness */
+/* Logo 1.5x (owner request, 29 Dec 2026): 64px to 96px, phones 54px to 81px. The art has empty space above and below it,
+   so the negative margins keep the bar the same height. */
 .ck-inst-brand-logo.is-clean-crest {
-  width: 64px;
-  height: 64px;
+  width: 96px;
+  height: 96px;
+  margin-block: -16px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -1846,8 +1849,14 @@ a {
 }
 @media (max-width: 420px) {
   .ck-inst-brand-logo.is-clean-crest {
-    width: 54px;
-    height: 54px;
+    width: 81px;
+    height: 81px;
+    margin-block: -13.5px;
+  }
+}
+@media (max-width: 350px) {
+  .ck-inst-brand-logo.is-clean-crest {
+    margin-inline: -12px -5px;
   }
 }
 .ck-inst-brand-group {

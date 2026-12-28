@@ -91,7 +91,7 @@ test("bot page, nav, and tabbed layout are published", async () => {
   assert.doesNotMatch(html, /Copy a Top Leaderboard Member/);
   assert.doesNotMatch(html, /Run Your Own Personal Ladder/);
   assert.doesNotMatch(html, /Build a Two-Leg Altered-Lines Parlay/);
-  assert.match(html, /It never places a pick or uses your Coins/);
+  assert.match(html, /<h1 class="sr-only">AI Tiffany/);
   assert.match(html, /Full Resulted Bets History/);
   assert.doesNotMatch(html, /your-bot-ladder-board/);
   assert.match(html, /Ladder Challenge Leaderboard/);
@@ -155,7 +155,7 @@ test("bot page, nav, and tabbed layout are published", async () => {
     assert.equal(api.tiffany.twoLegParlay, null);
     assert.equal(api.tiffany.minCombinedOdds, 1.35);
     assert.doesNotMatch(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /Slips are prepared for review|follow-banner|data-min-odds-rule/);
-    assert.match(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /It never places a pick or uses your Coins/);
+    assert.match(readFileSync(join(ROOT, "site/bot.html"), "utf8"), /<h1 class="sr-only">AI Tiffany/);
     assert.match(readFileSync(join(ROOT, "site/info.html"), "utf8"), /single at odds of \$1\.35 or more, or a 2-leg parlay at combined odds of \$1\.27 or more/);
     assert.doesNotMatch(readFileSync(join(ROOT, "site/challenge-center.html"), "utf8"), /Hard rule: a single needs the regular line|data-min-odds-rule|2-leg parlay needs minimum combined odds of \$1\.27/);
     assert.match(readFileSync(join(ROOT, "site/court-kings/slip-drawer.js"), "utf8"), /Hard rule: a single needs the regular line at minimum odds of \$1\.35, and a 2-leg parlay needs minimum combined odds of \$1\.27\./);

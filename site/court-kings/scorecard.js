@@ -294,13 +294,13 @@ export function renderPropScorecardHtml({
         <div class="cks-card-box"><p role="status" style="margin:0;">Loading frozen pregame snapshots &amp; official finals…</p></div>
       ` : error ? `
         <div class="cks-card-box"><p role="alert" style="margin:0;color:var(--cks-red);">${esc(error)}</p></div>
+      ` : activeSignal && summary.total === 0 ? `
+        <div class="cks-card-box cks-sc-loading" data-testid="ck-scorecard-empty"><p role="status">Loading.....</p></div>
       ` : !visibleRows.length ? `
         <div class="cks-card-box" data-testid="ck-scorecard-empty">
           <p style="margin:0 0 6px;font-weight:700;">
             ${
-              activeSignal && summary.total === 0
-                ? `No props matched ${esc(activeSignalLabel)} on this slate.`
-                : tab === 'hits' && summary.total > 0
+              tab === 'hits' && summary.total > 0
                   ? 'No official final Hits recorded yet for this frozen pregame group.'
                   : summary.total > 0
                     ? `None of these ${summary.total} props is a ${esc({ miss: 'miss', hit: 'hit', push: 'push', void: 'void', pending: 'pending result' }[gradeFilter] || 'match')}.`
@@ -309,9 +309,7 @@ export function renderPropScorecardHtml({
           </p>
           <p class="cks-sub" style="margin:0;">
             ${
-              activeSignal && summary.total === 0
-                ? `Tap "Show All Elite (${overallSummary.total})" above or choose another Signal tab.`
-                : tab === 'hits' && summary.total > 0
+              tab === 'hits' && summary.total > 0
                   ? `Switch to All Results (${summary.total}) to inspect pending games, misses, pushes, and voids with their preserved pregame scores.`
                   : 'Qualifying Top-Group props are frozen automatically before tip-off as upcoming NBA slates post. Past games without a pre-tip snapshot are never backfilled.'
             }

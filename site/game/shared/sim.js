@@ -57,7 +57,11 @@ export function stepPlayer(p, input, t, impact = false) {
     return events;
   }
 
-  if (impact && (p.purpleFlight || p.springShortcut) && Math.round(t / dt) % 4 !== 0) return events;
+  // A hit in the air slows the whole jump down, so the racer still lands where they were going to.
+  // On the ground the speed is cut instead, further down.
+  const flying = !p.falling && (!!p.purpleFlight || !!p.springShortcut || !p.grounded);
+  if (impact && flying && Math.round(t / dt) % 4 !== 0) return events;
+  const slow = impact && !flying && !p.falling ? 0.25 : 1;
   if (p.purpleFlight) {
     const e = advancePurpleFlight(p, input);
     return e ? [e] : [];
@@ -112,8 +116,8 @@ export function stepPlayer(p, input, t, impact = false) {
 
   // ----- vertical -----
   p.vy += PLAYER.gravity * dt;
-  p.x = clamp(p.x + p.vx * dt * (impact ? .25 : 1), -SIM.laneHalfWidth, SIM.laneHalfWidth);
-  p.z = Math.max(0, p.z + p.vz * dt * (impact ? .25 : 1));
+  p.x = clamp(p.x + p.vx * dt * slow, -SIM.laneHalfWidth, SIM.laneHalfWidth);
+  p.z = Math.max(0, p.z + p.vz * dt * slow);
   p.y += p.vy * dt;
 
   if (Math.abs(p.vx) > 0.2 || Math.abs(p.vz) > 0.2) p.facing = Math.atan2(p.vx, p.vz);

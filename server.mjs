@@ -1804,14 +1804,31 @@ async function ckCopierCount(kv2, targetId, listed) {
   }
   return count;
 }
-async function ckSpinContext(kv2, id, stats, run) {
-  const [log, follows] = await Promise.all([kv2.get(ckGameResultsKey(id)), ckFollows(kv2, id)]);
-  const ownLevel = run && !run.finished ? Math.max(1, Math.min(10, Number(run.level) || 1)) : 1;
-  const ownUps = run && !run.finished ? Math.max(0, ownLevel - 1) : 0;
-  const followUps = (follows || []).reduce((n, f) => n + Math.max(0, Number(f?.wins) || 0), 0);
-  const logHits = (log || []).filter((x) => x && x.status === "HIT").length;
-  return { hits: Math.max(0, Number(stats?.hits) || 0), levelUps: Math.max(ownUps + followUps, logHits), level: ownLevel };
+// Works out which profile basketball spins a member has earned and saves them. Runs when their card opens, when they spin and when a ladder they are in ends.
+const ckSpinFollow = (f, c) => ({ key: String(f.joinedAt || f.target), joinedAt: f.joinedAt, joined: f.joinedAtLevel, wins: c.wins, base: f.base && f.base.wins });
+async function ckSpinFacts(kv2, id) {
+  const [me, slips, hand, log, follows] = await Promise.all([kv2.get(K.member(id)), kv2.get(BK.slips(id)), kv2.get("props/picks/" + id), kv2.get(ckGameResultsKey(id)), ckFollows(kv2, id)]);
+  const settled = [...hand || [], ...me && me.entries || []].filter((x) => x.result === "WON" || x.result === "LOST");
+  return {
+    bets: [...(slips || []).filter((x) => x.status === "won" || x.status === "lost").map((x) => ({ id: x.id, hit: x.status === "won", at: x.settledAt })), ...settled.map((x) => ({ id: x.id || x.settledAt, hit: x.result === "WON", at: x.settledAt }))],
+    log: log || [], follows: await Promise.all((follows || []).map(async (f) => ckSpinFollow(f, await ckCompoundFollowCoins(kv2, f))))
+  };
 }
+async function ckSpinEarn(kv2, uid, facts, then) {
+  const T = await import("./game-tokens.mjs"), key = T.TOKEN_KEY(uid), all = facts || await ckSpinFacts(kv2, uid);
+  return blaLocked(key, async () => {
+    const was = await kv2.get(key), next = T.earnSpins(was, all), out = then ? await then(T, next) : { state: next };
+    if (JSON.stringify(was) !== JSON.stringify(out.state || next)) await kv2.set(key, out.state || next);
+    return { ...out, state: out.state || next };
+  });
+}
+// At most two of the rare top spins a week across the whole site (weeks start Monday, Sydney).
+const ckRareSpin = (kv2, nowMs) => blaLocked("ladder/spin-rare", async () => {
+  const week = bltPeriodStart("week", nowMs), was = await kv2.get("ladder/spin-rare"), n = was && was.week === week ? was.n : 0;
+  if (n >= 2) return false;
+  await kv2.set("ladder/spin-rare", { week, n: n + 1 });
+  return true;
+});
 async function ckMemberCard(kv2, user, rawId, now) {
   const id = String(rawId || "").trim() || user.id;
   const listed = new Set(await kv2.get(K.members) ?? []);
@@ -1822,30 +1839,16 @@ async function ckMemberCard(kv2, user, rawId, now) {
   const run = await kv2.get(ckGameKey(id));
   const stats = await ckMemberStats(kv2, id, me, acct, now.getTime());
   const mine = id === user.id;
-  let spin;
-  if (mine) {
-    const T = await import("./game-tokens.mjs");
-    const [tokSaved, ctx] = await Promise.all([kv2.get(T.TOKEN_KEY(id)), ckSpinContext(kv2, id, stats, run)]);
-    spin = T.profileSpinView(tokSaved, ctx, now.getTime());
-  }
+  const spin = mine ? (await import("./game-tokens.mjs")).spinView((await ckSpinEarn(kv2, id)).state, now.getTime()) : null;
   return json2(200, { id, mine, displayName: await ckPublicName(kv2, id), avatar: ident.avatar, level: run && !run.finished ? Math.max(1, Math.min(10, Number(run.level) || 1)) : null, copiers, stats, ...(mine ? { spin } : {}) });
 }
 async function ckProfileSpin(kv2, user, now, b) {
   const which = String(b?.ball || "").trim().toLowerCase();
   if (which !== "small" && which !== "big") return deny(400, "Choose small or big basketball.");
-  const T = await import("./game-tokens.mjs"), key = T.TOKEN_KEY(user.id);
-  const [me, acct, run] = await Promise.all([kv2.get(K.member(user.id)), kv2.get(BK.acct(user.id)), kv2.get(ckGameKey(user.id))]);
-  const stats = await ckMemberStats(kv2, user.id, me, acct, now.getTime());
-  const ctx = await ckSpinContext(kv2, user.id, stats, run);
-  const outcome = await blaLocked(key, async () => {
-    const res = T.claimProfileSpin(await kv2.get(key), ctx, which, now.getTime());
-    if (!res.ok) return res;
-    await kv2.set(key, res.state);
-    return res;
-  });
-  if (!outcome.ok) return deny(409, outcome.error || "Spin is not unlocked yet.");
+  const out = await ckSpinEarn(kv2, user.id, null, (T, state) => T.claimSpin(state, which, T.swipeForce(b.swipe, b.mouse), now.getTime(), Math.random, () => ckRareSpin(kv2, now.getTime())));
+  if (!out.ok) return deny(409, out.error);
   ckTokenBoard = null;
-  return json2(200, { ok: true, ball: which, won: outcome.won, jackpot: outcome.jackpot, mult: outcome.mult, streak: outcome.streak, unlockedBigFromStreak: outcome.unlockedBigFromStreak, tokens: outcome.state.tokens, spin: outcome.view });
+  return json2(200, { ok: true, ball: which, won: out.won, tokens: out.state.tokens, spin: (await import("./game-tokens.mjs")).spinView(out.state, now.getTime()) });
 }
 // Straight Shot tokens: the member's own count, and the Token Leaders. Members only. The admin is never ranked.
 let ckTokenBoard = null;
@@ -4772,6 +4775,7 @@ async function ckKeepCopies(uow,uid,rows) {
 }
 async function ckEndFollow(kv2,uid,f,c,now,type,reason) {
   const kept=await ckCopyDone(kv2,f);
+  if(type!=='void') await ckSpinEarn(kv2,uid).catch(e=>console.warn('[spin] could not count a finished ladder:',e?.message));
   return blaLocked(BLT_LOCK,async()=>{
     const uow=bltUow(kv2), nowIso=now.toISOString(), payC=type==='loss'?0:type==='void'?Math.round(f.startCoins*100):Math.round((f.entryPaid?c.coins:c.coins-c.startCoins)*100);
     const acct=await uow.get(BK.acct(uid));
