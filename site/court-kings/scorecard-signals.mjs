@@ -2,24 +2,14 @@
 // Pairs Elite Props exclusively with one Signal at a time:
 // King Signal, Queen Alt Lines, Rebound Signal, Steal Signal, Block Signal.
 
-import { normalizeCkMarket, rankCourtKingsBoard, scorePropRow } from './scoring.mjs';
-import {
-  DEFAULT_PLAYER_STATS_FILTERS,
-  buildPlayerStatsFilterContext,
-  topPerGameScorerIds,
-} from './player-stats.mjs';
-import {
-  formatEtSlateDate,
-  partitionPregameTopGroup,
-  selectKingSignal,
-  buildScorecardSnapshotKey,
-} from './top-group.mjs';
-import { queenPicks, queenLeaders, QUEEN_RULE_VERSION } from './queen-signal.mjs';
+import { normalizeCkMarket } from './scoring.mjs';
+import { formatEtSlateDate, partitionPregameTopGroup } from './top-group.mjs';
+import { queenLeaders } from './queen-signal.mjs';
 
 export const SCORECARD_SIGNALS = Object.freeze(['King', 'Queen', 'Rebound', 'Steal', 'Block']);
 
 export const SCORECARD_SIGNAL_LABELS = Object.freeze({
-  King: 'King Signal',
+  King: 'King Props',
   Queen: 'Queen Alt Lines',
   Rebound: 'Rebound Signal',
   Steal: 'Steal Signal',
@@ -69,119 +59,4 @@ export function selectStatLeaderSignal(rows, players, options, market) {
   }
   const ids = new Set([...best.values()].map(row => row.id));
   return (Array.isArray(rows) ? rows : []).filter(row => ids.has(row.id));
-}
-
-/**
- * Evaluates pre-tip membership across all 5 Signals on a slate using verified NBA season stats.
- * Returns `{ evaluated: false }` when official NBA player stats are missing/stale so missing
- * evidence never masquerades as zero picks.
- */
-export function evaluatePreTipSignalSets({
-  slate = null,
-  statsData = null,
-  includePace = true,
-  nowMs = Date.now(),
-} = {}) {
-  const slateProps = Array.isArray(slate?.props) ? slate.props : [];
-  const slateStale = Boolean(slate?.stale);
-  if (
-    !includePace ||
-    slateStale ||
-    statsData?.status !== 'fresh' ||
-    !Array.isArray(statsData.players) ||
-    !statsData.players.length
-  ) {
-    return { evaluated: false, idsBySignal: null, queenAltByPropId: null };
-  }
-
-  const now = new Date(nowMs);
-  const psContext = buildPlayerStatsFilterContext({
-    statsData,
-    slate,
-    filters: { ...DEFAULT_PLAYER_STATS_FILTERS },
-    now,
-  });
-  if (!psContext.statsAvailable) {
-    return { evaluated: false, idsBySignal: null, queenAltByPropId: null };
-  }
-
-  const activeProps = slateProps.filter(r => r && r.status !== 'Out');
-  const preScored = activeProps.map(r =>
-    psContext.enrichRow(scorePropRow(r, { paceWindow: 10, includePace: true }))
-  );
-  const byId = new Map(preScored.map(r => [r.id, r]));
-
-  const validPtsIds = new Set(
-    activeProps
-      .filter(r => normalizeCkMarket(r?.market) === 'pts' && r.side === 'over' && Number.isFinite(Number(r.line)))
-      .map(r => r.id)
-  );
-  const kings = selectKingSignal(
-    preScored.filter(r => validPtsIds.has(r.id)),
-    {
-      scorerIds: topPerGameScorerIds(statsData.players, 40),
-      includePace: true,
-      slateStale: false,
-      nowMs,
-    }
-  );
-
-  const overRanked = rankCourtKingsBoard(activeProps, {
-    includePace: true,
-    paceWindow: 10,
-    side: 'Over',
-    market: 'all',
-  }).map(r => {
-    const rich = byId.get(r.id);
-    return rich
-      ? { ...r, nbaStats: rich.nbaStats, toughEval: rich.toughEval, queenAltLine: r.queenAltLine || rich.queenAltLine || null }
-      : r;
-  });
-
-  const hasVerifiedAltLines = overRanked.some(r => r?.queenAltLine && Number.isFinite(r.queenAltLine.line));
-  const queens = queenPicks(overRanked, {
-    postedRows: activeProps,
-    includePace: true,
-    slateStale: false,
-    nowMs,
-    leaders: queenLeaders({ status: 'fresh', players: statsData.players }),
-  });
-
-  const rebounds = selectStatLeaderSignal(overRanked, statsData.players, { includePace: true, slateStale: false }, 'REB');
-  const steals = selectStatLeaderSignal(overRanked, statsData.players, { includePace: true, slateStale: false }, 'STL');
-  const blocks = selectStatLeaderSignal(overRanked, statsData.players, { includePace: true, slateStale: false }, 'BLK');
-
-  const queenAltByPropId = new Map();
-  for (const r of overRanked) {
-    if (r?.queenAltLine && Number.isFinite(r.queenAltLine.line)) {
-      if (r.id) queenAltByPropId.set(r.id, r.queenAltLine);
-      queenAltByPropId.set(buildScorecardSnapshotKey(r), r.queenAltLine);
-    }
-  }
-
-  const keySet = list => {
-    const out = new Set();
-    for (const r of list) {
-      if (r?.id) out.add(r.id);
-      out.add(buildScorecardSnapshotKey(r));
-    }
-    return out;
-  };
-
-  const idsBySignal = new Map([
-    ['King', keySet(kings)],
-    ['Queen', keySet(queens)],
-    ['Rebound', keySet(rebounds)],
-    ['Steal', keySet(steals)],
-    ['Block', keySet(blocks)],
-  ]);
-
-  return {
-    evaluated: true,
-    hasVerifiedAltLines,
-    idsBySignal,
-    queenAltByPropId,
-    queenRule: QUEEN_RULE_VERSION,
-    mpgById: new Map(preScored.filter(r => Number.isFinite(r.nbaStats?.seasonMpg)).map(r => [r.id, r.nbaStats.seasonMpg])),
-  };
 }

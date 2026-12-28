@@ -50,7 +50,7 @@ async function startTestServer() {
   return { origin, stop: () => proc.kill("SIGKILL") };
 }
 
-test("standalone /install landing page uses red-and-black theme, AI Agent Prep pitch, 5 real showcases, and never touches member pages", () => {
+test("public / and /install landing page follows King & Queen rules, black-and-green theme, 5 real showcases, and never touches member pages", () => {
   const html = read("site/install.html");
   const css = read("site/install.css");
   const js = read("site/install.js");
@@ -58,27 +58,29 @@ test("standalone /install landing page uses red-and-black theme, AI Agent Prep p
   assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
   assert.match(html, /rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png"/);
   assert.match(html, /data-testid="approved-app-preview"/);
-  assert.match(html, /PROMPT AI TO PREPARE YOUR SLIPS/);
-  assert.match(html, /Then you decide, not AI\./);
-  assert.match(html, /Download the App/);
-  assert.match(html, /Connect Your AI Agent/);
-  assert.match(html, /ChatGPT/);
-  assert.match(html, /Claude/);
-  assert.match(html, /MiniMax/);
-  assert.match(html, /Grok/);
-  assert.match(html, /Daily Bet Preparation/);
-  assert.match(html, /Game-Start Alerts/);
-  assert.match(html, /Hands-Off Option/);
-  assert.match(html, /Safe Queen Signals/);
-  assert.match(html, /90% hit rate/);
-  assert.match(html, /King Signals/);
-  assert.match(html, /100% hit rate/);
+  assert.match(html, /FOLLOW THE <span>KING’S SIGNALS\.<\/span>/);
+  assert.match(html, /We are NOT selling AI picks\./);
+  assert.doesNotMatch(html, /id="king-and-queen"|data-testid="king-queen-section"/);
+  assert.match(html, /He Does the Research and <span>Gets the Props Ready for You<\/span>/);
+  assert.match(html, /5 Ways to Use <span>COURT KINGZ<\/span>/);
+  assert.match(html, /The Exact Tools <span>the Owner Uses<\/span>/);
+  assert.match(html, /Search the Leaderboard\. <span>Copy What Fits You\.<\/span>/);
+  assert.match(html, /Your AI Helper: <span>Alerts, Odds &amp; Tracking<\/span>/);
+  assert.match(html, /Play Your Own Ladder, <span>or Follow the AI’s<\/span>/);
+  assert.match(html, /Track It All <span>in One Place<\/span>/);
+  assert.match(html, /owner’s own formula/);
+  assert.match(html, /Play Coins have no cash value/);
+  assert.match(html, /COURT KINGZ never places bets or holds betting money/);
+  assert.match(html, /Past results do not promise future results\./);
   assert.match(html, /data-testid="free-ladder-section"/);
   assert.match(html, /data-testid="tv-3d-showcase"/);
   assert.match(html, /\/install\/qr\.svg/);
-  assert.match(css, /--inst-bg:\s*#070707/);
-  assert.match(css, /--inst-red:\s*#e10600/);
-  assert.match(css, /--inst-red-hot:\s*#ff2a2a/);
+  // Strict rules: never use "filter/filters", never invent hit-rate percentages, never say AI places bets
+  assert.doesNotMatch(html, /\bfilters?\b/i);
+  assert.doesNotMatch(html, /90% hit rate|100% hit rate|never lose|guaranteed|sure win|proven|Hands-Off Option|can do it for you/i);
+  assert.match(css, /--ck-bg:\s*#06090b/);
+  assert.match(css, /--ck-green:\s*#00ff88/);
+  assert.match(js, /\/api\/public\/signal-records/);
   assert.match(js, /beforeinstallprompt/);
   assert.match(js, /display-mode:\s*standalone/);
   assert.match(js, /ck_guest_free_tokens_v1/);
@@ -123,11 +125,11 @@ test("My Progress neon boxes, Free Guest Token carry-over, and 3D Neon TV Mode L
     execFileSync(process.execPath, ["--check", jsFile], { cwd: ROOT });
   }
 
-  // My Progress 4 neon quick-boxes
+  // My Progress neon quick-boxes: Shot Charts and 3D TV Mode were taken out (owner, 28 Dec 2026)
   assert.match(progJs, /ck-prog3d-extras/);
-  assert.match(progJs, /Shot Charts/);
+  assert.doesNotMatch(progJs, /Shot Charts/);
   assert.match(progJs, /Queen Alt/);
-  assert.match(progJs, /3D TV Mode/);
+  assert.doesNotMatch(progJs, /3D TV Mode/);
   assert.match(progJs, /Free Tokens/);
   assert.match(progCss, /\.ck-prog3d-extras/);
   assert.match(progCss, /grid-column:\s*auto\s*!important/);
@@ -171,13 +173,13 @@ test("live /, /install, /install/qr.svg, and /m PWA start_url routes work for bo
   const s = await startTestServer();
   t.after(s.stop);
 
-  // 1. Guest gets the red-and-black app install landing page at both / and /install
+  // 1. Guest gets the King & Queen black-and-green landing page at both / and /install
   for (const path of ["/", "/install"]) {
     const guestInstall = await fetch(s.origin + path, { redirect: "manual" });
     assert.equal(guestInstall.status, 200, path);
     assert.match(guestInstall.headers.get("content-type") || "", /text\/html/);
     const guestHtml = await guestInstall.text();
-    assert.match(guestHtml, /PROMPT AI TO PREPARE YOUR SLIPS/);
+    assert.match(guestHtml, /FOLLOW THE <span>KING’S SIGNALS\.<\/span>/);
   }
 
   const qrRes = await fetch(s.origin + "/install/qr.svg");
@@ -185,7 +187,14 @@ test("live /, /install, /install/qr.svg, and /m PWA start_url routes work for bo
   assert.match(qrRes.headers.get("content-type") || "", /image\/svg\+xml/);
   const qrSvg = await qrRes.text();
   assert.match(qrSvg, /<svg[\s>]/);
-  assert.match(qrSvg, /#ff2a2a/i);
+  assert.match(qrSvg, /#00ff88/i);
+
+  const recRes = await fetch(s.origin + "/api/public/signal-records");
+  assert.equal(recRes.status, 200);
+  const recJson = await recRes.json();
+  assert.equal(recJson.guest, true);
+  assert.equal(typeof recJson.king?.decided, "number");
+  assert.equal(typeof recJson.queen?.decided, "number");
 
   // 2. Guest hitting /m (manifest start_url) redirects cleanly to /sign-in
   const guestM = await fetch(s.origin + "/m", { redirect: "manual" });
@@ -224,4 +233,33 @@ test("live /, /install, /install/qr.svg, and /m PWA start_url routes work for bo
     redirect: "manual",
   });
   assert.equal(memberM.status, 200);
+});
+
+test("landing pitch video has a fixed box, starts muted inline, and is served in byte ranges for iPhone", async (t) => {
+  const html = read("site/install.html");
+  const css = read("site/install.css");
+  const tag = html.match(/<video[\s\S]*?>/)[0];
+  assert.match(tag, /\bmuted\b[\s\S]*\bplaysinline\b/);
+  assert.match(css, /\.ck-pitch-video \{[^}]*aspect-ratio: 1276 \/ 588/);
+  assert.match(css, /\.ck-pitch-video video \{[^}]*object-fit: cover/);
+  const src = tag.match(/src="([^"]+\.mp4)"/)[1];
+  const size = statSync(join(ROOT, "site", src)).size;
+  assert.ok(size < 5_000_000, `video size ${size}`);
+
+  const s = await startTestServer();
+  t.after(s.stop);
+  const get = (range) => fetch(s.origin + src, { headers: range ? { range } : {} });
+  const probe = await get("bytes=0-1");
+  assert.equal(probe.status, 206);
+  assert.equal(probe.headers.get("content-range"), `bytes 0-1/${size}`);
+  assert.equal((await probe.arrayBuffer()).byteLength, 2);
+  const tail = await get("bytes=-10");
+  assert.equal(tail.status, 206);
+  assert.equal((await tail.arrayBuffer()).byteLength, 10);
+  assert.equal((await get(`bytes=${size}-`)).status, 416);
+  const whole = await get();
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers.get("accept-ranges"), "bytes");
+  assert.equal((await whole.arrayBuffer()).byteLength, size);
+  assert.match((await fetch(s.origin + "/art/install/landing-pitch.vtt")).headers.get("content-type"), /text\/vtt/);
 });

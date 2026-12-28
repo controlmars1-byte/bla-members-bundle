@@ -372,6 +372,7 @@
         </details>
         <details class="sa-card sa-pending">
           <summary><h2>Pending</h2><span class="sa-chip" id="hud-badge"><span id="hud-level-status">LEVEL —</span></span></summary>
+          <div class="sa-pending-picks" data-sa-pending-picks></div>
           <div class="sa-row"><span>Projected balance</span><b data-sa-projected>Unavailable</b></div>
           <div class="sa-row"><span>Projected profit</span><b data-sa-projected>Unavailable</b></div>
           <div class="sa-row"><span>Next multiplier</span><b data-sa-projected>Unavailable</b></div>
@@ -1205,6 +1206,7 @@
         }
         const p = pedestals[currentLevel - 1];
         if (p) ball.position.set(p.x, p.topY + ballRadius, 0);
+        if (official.guest && lastGreenCourt === 0) window.CKStreetArena?.seat?.(1, 'guest');
         updatePedestalStates();
         updateUI();
       }
@@ -1390,13 +1392,13 @@
   <script src="/gemini/ck-live-refresh.js" defer></script>
   <script src="/gemini/level-cards.js" defer></script>
   <p data-copy-status role="status" class="text-center text-sm"></p>
-  <script src="/gemini/member-copy.js?v=2" defer></script>
+  <script src="/gemini/member-copy.js?v=3" defer></script>
   <script src="/gemini/ck-leaderboard-preview.js?v=bell-1" defer></script>
   <script src="/gemini/day7-reference.js" defer></script>
-  <script src="/gemini/challenge-ladder.js?v=arena-coins-5" defer></script>
+  <script src="/gemini/challenge-ladder.js?v=arena-coins-6" defer></script>
   <script src="/gemini/challenge-center.js?v=arena-coins-1" defer></script>
   <script src="/gemini/profile.js?v=ball3d-1" defer></script>
-  <script src="/gemini/ck-tiffany-alerts.js?v=3d-bell-1" defer></script>
+  <script src="/gemini/ck-tiffany-alerts.js?v=3d-bell-2" defer></script>
   <script src="/gemini/ck-nav.js?v=menu-7" defer></script>
 <script src="/gemini/graffiti-art.js?v=menu-3" defer></script>
 </body>

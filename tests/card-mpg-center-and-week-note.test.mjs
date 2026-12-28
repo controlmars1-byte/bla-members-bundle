@@ -28,7 +28,7 @@ test('the all-time results card never renders the 27+ minutes footnote', () => {
     leftOut: { hits: 14, misses: 21 },
   });
   assert.match(html, /ALL TIME RESULTS/);
-  assert.equal(html.split('data-week=').length - 1, 11);
+  assert.equal(html.split('data-week=').length - 1, 7);
   assert.doesNotMatch(html, /Players averaging 27\+ minutes only/);
   assert.doesNotMatch(html, /35 earlier results \(14 hits, 21 misses\) were taken out after the games/);
   assert.doesNotMatch(read('site/court-kings/scorecard.js'), /Players averaging 27\+ minutes only/);

@@ -40,7 +40,6 @@ html:has([data-testid="prop-scorecard-page"]) [data-testid="ck-compact-progress"
 .cks-week-box span { color: #dcebe3; font-size: .76rem; font-weight: 700; }
 .cks-week-box b { color: #fff; font-size: 1.25rem; line-height: 1.2; overflow-wrap: anywhere; }
 .cks-week-box b i { font-style: normal; }
-.cks-week-box[data-week="over70"] b { color: #4dffa6; }
 .cks-week-box[data-week="best"] b { font-size: 1rem; color: #ffdda0; }
 .cks-week-box small { color: #bfd7cb; font-size: .72rem; }
 .cks-week h3 small { display: block; margin-top: 2px; color: #bfd7cb; font-size: .72rem; font-weight: 500; letter-spacing: 0; }
@@ -50,8 +49,7 @@ html:has([data-testid="prop-scorecard-page"]) [data-testid="ck-compact-progress"
 .cks-week-box[data-week="signal-king"] b { color: #4dffa6; font-size: 1.75rem; text-shadow: 0 0 12px rgba(77,255,166,.7); }
 @keyframes cks-king-glow { to { box-shadow: 0 0 16px rgba(57,255,140,.95), 0 0 40px rgba(57,255,140,.6), inset 0 0 18px rgba(57,255,140,.35); } }
 @media (prefers-reduced-motion: reduce) { .cks-week-box[data-week="signal-king"] { animation: none; } }
-@media (min-width: 641px) { .cks-week-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); } .cks-week-box { grid-column: span 4; } .cks-week-box[data-week^="signal-"]:not([data-week="signal-king"]) { grid-column: span 3; } }
-@media (min-width: 1000px) { .cks-week-box:not([data-week^="signal-"]) { grid-column: span 2; } }
+@media (min-width: 641px) { .cks-week-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); } .cks-week-box { grid-column: span 6; } .cks-week-box[data-week^="signal-"]:not([data-week="signal-king"]) { grid-column: span 3; } }
 /* Overs by market: the prop name on each box is green graffiti lettering (owner request, 26 Dec 2026). */
 .cks-neon-scorecard .cks-sc-market > summary > span > small:first-child { margin-bottom: 4px; font: 400 1.5rem/1.15 var(--ck-mu-plain, "CK Street", Inter, sans-serif); letter-spacing: .03em; color: #4dffa6; text-shadow: 1px 1px 0 #06462a, 1px 2px 0 #06462a, 0 0 7px rgba(0, 255, 136, .45); }
 /* Results day picker: months, then weeks, then days. */
@@ -71,8 +69,8 @@ html:has([data-testid="prop-scorecard-page"]) [data-testid="ck-compact-progress"
 .cks-dates-days button { min-height: 44px; border: 1px solid #37685c; border-radius: 9px; background: #12342b; color: #fff; font: inherit; font-size: .84rem; cursor: pointer; }
 .cks-dates-days button[aria-current] { border-color: #4dffa6; color: #4dffa6; font-weight: 700; }
 .cks-removed-note { margin: 6px 0 0; font-size: .75rem; color: #a9beb4; text-align: center; }
-/* Visitors: results only, no signal boxes. */
-html.ck-guest .cks-neon-signals { display: none !important; }
+/* Visitors: King Signal & Queen Alt settled results only; hide all other signal boxes. */
+html.ck-guest .cks-neon-signal:not([data-signal="King"]):not([data-signal="Queen"]) { display: none !important; }
 /* Live record: hits green, misses red. */
 .cks-adjusted.cks-live dd:is(.cks-live-hit, .cks-live-miss) { font-size: 1rem; font-weight: 800; line-height: 1.4; white-space: nowrap; }
 .cks-adjusted.cks-live .cks-live-hit { color: #4dffa0; }
@@ -80,3 +78,9 @@ html.ck-guest .cks-neon-signals { display: none !important; }
 .cks-live-dot { display: inline-block; width: .55em; height: .55em; margin-right: .4em; border-radius: 50%; background: #4dffa0; vertical-align: .08em; animation: cks-live 1.6s ease-in-out infinite; }
 @keyframes cks-live { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .cks-live-dot { animation: none; } }
+
+/* Give the existing stamp its own space on the dated King result cards. */
+.cks-neon-scorecard [data-king-result].is-grade-hit .cks-sc-card-main { padding-right: 66px; }
+.cks-neon-scorecard [data-king-result] .cks-stamps.is-hit .cks-neon-hit { width: 82px; top: -13px; right: -4px; }
+.cks-neon-scorecard [data-king-result] .cks-sc-player { flex-wrap: wrap; }
+.cks-neon-scorecard [data-king-result] .cks-sc-saved-line { white-space: normal; }

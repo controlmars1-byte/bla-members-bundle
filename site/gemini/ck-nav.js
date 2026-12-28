@@ -343,7 +343,7 @@
   function ensureTiffanyAlerts() {
     if (document.querySelector('script[src^="/gemini/ck-tiffany-alerts.js"]')) return;
     const script = document.createElement("script");
-    script.src = "/gemini/ck-tiffany-alerts.js?v=3d-bell-1";
+    script.src = "/gemini/ck-tiffany-alerts.js?v=3d-bell-2";
     script.defer = true;
     document.head.appendChild(script);
   }
