@@ -1,7 +1,7 @@
 // COURT KINGZ — Separate Postgame Prop Scorecard Page (Reachable from Court Kings without adding a main nav tab)
 // Displays pre-tip frozen qualifying props graded after the official final.
 // Supports exclusive single-select dual filtering: Elite Props + ONE Signal at a time
-// (King Signal, Queen Alt Lines, Rebound Signal, Steal Signal, Block Signal).
+// (King Signal, Queen Alt Lines).
 
 import { beginnerMarketLabel } from '../foundations/experience-mode.js';
 import { summarizeScorecard } from './top-group.mjs';
@@ -17,13 +17,11 @@ if (typeof document !== 'undefined') document.addEventListener('toggle', e => {
   const d = e.target;
   if (d?.classList?.contains('cks-sc-market') && d.isConnected) { if (d.dataset.auto) shutMarkets[d.open ? 'delete' : 'add'](d.dataset.auto); else openMarkets[d.open ? 'add' : 'delete'](d.dataset.market); }
 }, true);
-const SIGNAL_CODES = Object.freeze(['King', 'Queen', 'Rebound', 'Steal', 'Block']);
+// Rebound, Steal, Block, 3PM and A+R Signals were taken off the site (owner, 28 Dec 2026). Saved results keep their old tags; only King and Queen are shown.
+const SIGNAL_CODES = Object.freeze(['King', 'Queen']);
 const SIGNAL_DISPLAY_NAMES = Object.freeze({
   King: 'King Props',
   Queen: 'Queen Alt',
-  Rebound: 'Rebound Signal',
-  Steal: 'Steal Signal',
-  Block: 'Block Signal',
 });
 
 function gradeBadgeMeta(grade, isBeginner) {
@@ -66,7 +64,7 @@ export function renderWeekBoxes(week) {
   const rate = t => (t && t.hits + t.misses ? `${Math.round((100 * t.hits) / (t.hits + t.misses))}%` : '—');
   const of = t => (t && t.hits + t.misses ? `${t.hits} of ${t.hits + t.misses} hit` : 'No results yet');
   const best = Object.entries(week?.signals || {})
-    .filter(([, t]) => t.hits + t.misses >= MIN_SIGNAL_RESULTS)
+    .filter(([k, t]) => SIGNAL_CODES.includes(k) && t.hits + t.misses >= MIN_SIGNAL_RESULTS)
     .sort(([, a], [, b]) => b.hits / (b.hits + b.misses) - a.hits / (a.hits + a.misses) || b.hits - a.hits)[0];
   const boxes = [
     ...SIGNAL_CODES.map(k => [`signal-${k.toLowerCase()}`, esc(k === 'King' ? 'Court-Kingz Props' : SIGNAL_DISPLAY_NAMES[k]),
@@ -112,7 +110,7 @@ export function renderPropScorecardHtml({
     buckets.King = { available: true, summary: summarizeScorecard(kingHistory),
       allResults: kingHistory, hits: kingHistory.filter(r => r.grade === 'hit') };
   }
-  const visibleSignalCodes = isGuest ? ['King', 'Queen'] : SIGNAL_CODES;
+  const visibleSignalCodes = SIGNAL_CODES;
   const isAllowedRow = e => {
     if (String(e?.side || '').toLowerCase() === 'under') return false;
     if (isGuest && e?.grade !== 'hit' && e?.grade !== 'miss') return false;
@@ -188,7 +186,7 @@ export function renderPropScorecardHtml({
                     ? 'Final: Void / DNP'
                     : 'Final: Pending';
               const checks = Array.isArray(row.passedChecks) ? row.passedChecks : [];
-              const rowSignals = Array.isArray(row.signals) ? row.signals : [];
+              const rowSignals = (Array.isArray(row.signals) ? row.signals : []).filter(sig => SIGNAL_CODES.includes(sig));
 
               return `
                 <article
@@ -232,8 +230,8 @@ export function renderPropScorecardHtml({
   // With no filter on, the signal cards come first, as before.
   const filtered = tab === 'hits' || gradeFilter !== 'all' || Boolean(activeSignal);
   const view = `${tab}|${gradeFilter}|${activeSignal}|`;
-  const signalCards = (codes, primary) => `
-      <section class="cks-neon-signals" aria-label="${primary ? 'King and Queen results' : 'Other signal results'}" data-testid="${primary ? 'ck-scorecard-signals' : 'ck-scorecard-more-signals'}" >
+  const signalCards = codes => `
+      <section class="cks-neon-signals" aria-label="King and Queen results" data-testid="ck-scorecard-signals">
         ${codes.map(signal => {
           const dispName = SIGNAL_DISPLAY_NAMES[signal];
           const bucket = buckets?.[signal];
@@ -420,7 +418,7 @@ export function renderPropScorecardHtml({
         ` : ''}
       </div>
 
-      ${signalCards(visibleSignalCodes.slice(0, 2), true)}
+      ${signalCards(SIGNAL_CODES)}
       <!-- Actual Hit Rate & Complete Grade Counts Summary -->
       <section class="cks-neon-summary" style="padding-top:14px" aria-label="${activeSignal ? `Results: ${esc(activeSignalLabel)}` : 'All Results Summary'}">
         ${activeSignal ? `<p class="cks-neon-summary-sub"><button type="button" class="cks-btn cks-btn-sm cks-sc-clear-signal" data-act="scorecard-signal" data-signal="" data-testid="ck-scorecard-clear-signal">Show All Elite (${overallSummary.total}) ✕</button></p>` : ''}
@@ -436,7 +434,6 @@ export function renderPropScorecardHtml({
 
       ${loading || error ? '' : renderLiveRecord(summary)}
       ${resultRows}
-      ${isGuest ? '' : signalCards(visibleSignalCodes.slice(2), false)}
     </section>
   `;
 }
