@@ -28,7 +28,7 @@ test('the arena only displays: no requests, no storage, and the ball needs a won
   assert.match(js, /ball\.hidden = seat < 1/);
   assert.match(read('site/gemini/ladder-balls.js'), /CKStreetArena\?\.seat\?\.\(at && at\.level/);
   assert.match(read('site/gemini/street-arena.css'), /prefers-reduced-motion:reduce/);
-  for (const f of ['street-steps-3.webp', 'hoop-back.webp', 'hoop-front.webp', 'ball-spin.webp', 'token-chest.webp', 'token-digits.webp', 'token-frame.webp', 'flame-red.webp', 'flame-gold.webp', 'net-sparks.webp', 'money-ball.webp', 'lit-square.webp', 'token-rank-1.webp', 'badge-10.webp']) assert.ok(statSync(new URL('../site/art/ladder/' + f, import.meta.url)).size < 400000);
+  for (const f of ['street-steps-4.webp', 'hoop-back.webp', 'hoop-front.webp', 'ball-spin.webp', 'token-chest.webp', 'token-digits.webp', 'token-frame.webp', 'flame-red.webp', 'flame-gold.webp', 'net-sparks.webp', 'money-ball.webp', 'lit-square.webp', 'token-rank-1.webp', 'badge-10.webp']) assert.ok(statSync(new URL('../site/art/ladder/' + f, import.meta.url)).size < 400000);
 });
 test('settled balance is real or unavailable, and no projection is made up', () => {
   const m = hud.hudModel({ official: { level: 7, compound: { complete: true, multiplier: 2, startStake: 50, stakeNow: 100, missingDays: [] } } });

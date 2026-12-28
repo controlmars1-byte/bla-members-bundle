@@ -56,7 +56,7 @@
   // The wall with the chain-link fence on it: a ball going left can bounce off it, between its foot and its top, and come back to the hoop.
   const WALL = { x: 52, foot: (x) => 23.8 - 0.31 * x, top: (x) => 5.2 - 0.125 * (x - 42), back: 0.85, up: 0.95, open: 1 };
   // During a jackpot the chest is a target too, but only for a ball that has come off the right side of the rim.
-  const CHEST = { x: 71, half: 3, y: 39.5 }; // the open lid in the picture
+  const CHEST = { x: 71, half: 3, y: 39.5, lid: [91.2, 9.2] }; // lid: where the open chest is in the picture. The rest only decides how hard the bounce is to make.
   const offRim = (s) => { const off = Math.abs(s.off); return { vx: Math.sign(s.off) * (3 + 3.2 * off), vy: -(20 - 3 * off) }; };
   // What happens to a shot, worked out in full before it is drawn: { kind, make, at } with the time it reaches the hoop or fence.
   function result(x, y, pull, level, wind, { lit = false, jackpot = false, glass = false, wall: walls = false, step = null } = {}) {
@@ -185,13 +185,15 @@
       if (id === "ghost") { one = { id, times: big ? GHOST.times : 1, big, wind: dayWind(dayNumber()) }; trace(); }
       if (id === "money" && (big || shots % MONEY.every === MONEY.every - 1)) { one = { id, times: big ? MONEY.times : MONEY.later, big }; ball.classList.add("is-money"); }
     }
+    const pic = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, horn = '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>';
+    const ICON = { ball: pic('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c4 3.6 4 9.2 0 12.8M18.4 5.600c-4 3.6-4 9.2 0 12.8"/>'), list: pic('<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>'), on: pic(horn + '<path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>'), off: pic(horn + '<path d="m16 9.500 5 5m0-5-5 5"/>') };
     function tally() {
       const left = blitz ? Math.max(0, Math.ceil((blitz.end - performance.now()) / 1000)) : 0, id = kind();
       const pays = blitz ? blitz.times : one ? one.times : run.times;
       const line = blitz ? `<strong>${left}s left</strong><em>${pays}X</em><span>Won <b>${blitz.won.toLocaleString("en-US")}</b></span>`
         : `${one?.big ? "<strong>First try</strong>" : one?.id === "money" ? "<strong>Crowned ball</strong>" : `<span>In a row <b>${run.makes}</b></span>`}<em>${pays}X</em><span>Best <b>${run.best}</b></span>`;
       const start = id === "blitz" && !blitz ? `<button type="button" data-hoop="blitz">Start ${spent("blitz") ? "again" : `\u00b7 ${BLITZ.times}X`}</button>` : "";
-      const html = `<strong class="sa-name">${UNLOCKS[game - 1][2]}</strong><small>${ball.dataset.own ? `Level ${game} game` : "Join a ladder to unlock a new game on every level"}</small><div class="sa-line">${line}</div>${street() ? "<small>Five in a row: the hoop is moving</small>" : ""}${blitz ? "" : `<div class="sa-line sa-deals">${start}<button type="button" class="is-quiet" data-hoop="rules">Rules</button><button type="button" class="is-quiet" data-hoop="games">All games</button><button type="button" class="is-quiet" data-hoop="sound" aria-pressed="${!mute}">Sound ${mute ? "off" : "on"}</button></div>`}`;
+      const html = `<strong class="sa-name">${UNLOCKS[game - 1][2]}</strong><small>${ball.dataset.own ? `Level ${game} game` : "Join a ladder to unlock a new game on every level"}</small><div class="sa-line">${line}</div>${street() ? "<small>Five in a row: the hoop is moving</small>" : ""}${blitz ? "" : `<div class="sa-line sa-deals">${start}<a class="sa-lol" href="/game/index.html">${ICON.ball}<span>LOL NBA</span></a><button type="button" class="is-quiet" data-hoop="games">${ICON.list}<span>All games</span></button><button type="button" class="is-quiet" data-hoop="sound" aria-pressed="${!mute}">${mute ? ICON.off : ICON.on}<span>Sound ${mute ? "off" : "on"}</span></button></div>`}`;
       if (bar.dataset.html !== html) { bar.dataset.html = html; bar.innerHTML = html; }
       clock24.textContent = left; stage.classList.toggle("is-blitz", !!blitz);
       root.CKStreetArena?.tokens?.(run.tokens);
@@ -199,7 +201,7 @@
       try { localStorage.setItem(KEY, JSON.stringify({ tokens: run.tokens, best: run.best, used: few(used), cards: [...seen], mute })); } catch { /* not kept */ }
       bar.dataset.times = ball.dataset.fire = run.times;
     }
-    // The rules pop up when a level is reached, and from the Rules button. All games lists the ten, with the locked ones greyed out.
+    // The rules pop up when a level is reached, and are listed with every game under All games, with the locked ones greyed out.
     const arena = shell.closest(".sa-arena") || shell, popup = document.createElement("div");
     popup.className = "sa-pop"; popup.hidden = true; popup.setAttribute("role", "dialog"); popup.setAttribute("aria-modal", "true"); popup.setAttribute("aria-labelledby", "sa-pop-title"); arena.append(popup);
     // One small see-through card for each new level. Swipe it left or right (or press the cross) and it is gone for good.
@@ -226,14 +228,14 @@
     function show10(level) {
       if (blitz || busy || held) return;
       const list = !level, [n, , name, how, pays] = UNLOCKS[(level || 1) - 1];
-      popup.innerHTML = `<div class="sa-pop-card">${list ? `<h2 id="sa-pop-title">All games</h2><ol>${UNLOCKS.map(([at, , title]) => `<li><button type="button" data-pop="${at}" ${at > rank() ? "disabled" : ""}><img src="/art/ladder/badge-${at}.webp" alt="" width="44" height="44"><b>${at}</b><span>${title}</span><i>${at > rank() ? `Unlocks at Level ${at}` : at === game ? "Playing" : "Play"}</i></button></li>`).join("")}</ol><button type="button" class="is-quiet" data-pop="close">Close</button>`
+      popup.innerHTML = `<div class="sa-pop-card">${list ? `<h2 id="sa-pop-title">All games</h2><p>Tap a game to play it. The rules are under each name. Locked games open at the level shown.</p><ol class="sa-all">${UNLOCKS.map(([at, , title, rules, pay]) => `<li><button type="button" data-pop="${at}" ${at > rank() ? "disabled" : ""}><img src="/art/ladder/badge-${at}.webp" alt="" width="44" height="44"><b>${at}</b><span>${title}<small>${rules} ${pay}</small></span><i>${at > rank() ? `Level ${at}` : at === game ? "Playing" : "Play"}</i></button></li>`).join("")}</ol><button type="button" class="is-quiet" data-pop="close">Close</button>`
         : `<img class="sa-badge" src="/art/ladder/badge-${n}.webp" alt="" width="112" height="112"><small>Level ${n} game</small><h2 id="sa-pop-title">${name}</h2><h3>How to play</h3><p>${how}</p><h3>What it pays</h3><p>${pays}</p><button type="button" data-pop="play" data-level="${n}">Play</button><button type="button" class="is-quiet" data-pop="games">All games</button>`}</div>`;
       popup.hidden = false; popup.querySelector("button:not([disabled])").focus({ preventScroll: true });
     }
     function play(level) {
       game = Math.max(1, Math.min(rank(), level)); jackpot = 0; run = { ...run, makes: 0, clean: 0, times: 1 }; shots = 0; note("g", game, ball.dataset.ladder || ""); arm(); tally(); next();
     }
-    const shut = () => { popup.hidden = true; bar.querySelector('[data-hoop="rules"]')?.focus({ preventScroll: true }); };
+    const shut = () => { popup.hidden = true; bar.querySelector('[data-hoop="games"]')?.focus({ preventScroll: true }); };
     popup.addEventListener("click", (e) => {
       const b = e.target.closest("[data-pop]"); if (!b) { if (e.target === popup) shut(); return; }
       if (b.dataset.pop === "close") shut();
@@ -447,8 +449,8 @@
           const u = t - r.t, dt = Math.min(0.05, t - last); last = t;
           if (r.kind === "air") { [x, y] = r.wall ? r.wall.path(t) : at(x0, y0, s, t); over = u > 0.25 || y > TALL + 4; }
           else if (r.kind === "chest") {
-            after.vy += G * dt; after.x += after.vx * dt; after.y += after.vy * dt; x = after.x; y = Math.min(after.y, CHEST.y); size = SMALL + 0.36 * Math.min(1, u / r.fall);
-            if (after.y >= CHEST.y) { settle(); over = true; }
+            const p = Math.min(1, u / r.fall); x = after.x + (CHEST.lid[0] - after.x) * p; y = after.y + (CHEST.lid[1] - after.y) * p - 24 * p * (1 - p); size = SMALL * (1 - 0.25 * p);
+            if (p >= 1) { settle(); over = true; }
           } else if (r.make) {
             // Off the glass the ball first drops to the rim; a roll goes round the iron before it falls.
             const wait = r.kind === "roll" ? 0.42 : r.kind === "swish" || r.kind === "wall" ? 0 : 0.12, v = u - wait;
