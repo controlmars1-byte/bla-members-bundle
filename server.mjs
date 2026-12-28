@@ -5686,7 +5686,7 @@ async function handle(req, deps) {
   }
   if (route === "ladder/official" || route.startsWith("ladder/")) {
     const answer = await handleLadderApi(req, route, m, user, kv2, now);
-    if (m !== "GET" && route !== "ladder/tokens") void ladderCourt.recheck(user.id).catch(() => {}); // a swap or cash-out shuts that ladder's chat at once
+    if (m !== "GET" && route !== "ladder/tokens") void ladderCourt?.recheck(user.id).catch(() => {}); // a swap or cash-out shuts that ladder's chat at once
     return answer;
   }
   if (route === 'bot/alerts') {
@@ -9609,7 +9609,9 @@ async function ckCourtSeat(uid, ladder) {
   const run = ladder === "tiffany_ai" ? null : await kv2.get(ckGameKey(ladder));
   return { room: ladder, level: Math.max(1, joined + wins), wins: Math.max(0, wins - (Number(f.base?.wins) || 0)), owner: false, since: run && !run.finished ? Date.parse(run.entryId) || 0 : 0 };
 }
-const ladderCourt = (await import("./ladder-court.mjs")).createLadderCourt({
+let ladderCourtPresent = false;
+try { ladderCourtPresent = blaStatSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "ladder-court.mjs")).isFile(); } catch {}
+const ladderCourt = !ladderCourtPresent ? null : (await import("./ladder-court.mjs")).createLadderCourt({
   origin: () => configFromEnv(k => process.env[k]).origin,
   async verifyMember(req) { const access = await pageMemberAccess(req); return access.ok ? access.user.id : null; },
   async siteAdmin(req) { const access = await pageMemberAccess(req); return access.ok && ckUserIsAdmin(access.user, access.account); },
@@ -9628,7 +9630,7 @@ try { tvPairingModulePresent = blaStatSync(tvPairingModule).isFile(); } catch {}
 const tvPairingEnabled = process.env.CK_TV_PAIRING !== "0" && tvPairingModulePresent;
 const tvPairing = tvPairingEnabled
   ? (await import("./tv-pairing-route.mjs")).createTvPairing({
-      otherSocket: url => ladderCourt.matches(url),
+      otherSocket: url => !!ladderCourt?.matches(url),
       origin: () => configFromEnv(k => process.env[k]).origin,
       async verifyMember(req) { const access = await pageMemberAccess(req); return access.ok ? access.user.id : null; },
       async readList(id) { return (await kv().get(`court-kings/list:${id}`))?.items ?? []; },
@@ -9690,7 +9692,7 @@ var blaServer = http.createServer((req, res) => {
   servePublicPage(req, res, req.method === "HEAD").catch(done);
 });
 tvPairing?.install(blaServer);
-ladderCourt.install(blaServer);
+ladderCourt?.install(blaServer);
 async function blaBoot() {
   const url = process.env.DATABASE_URL;
   if (!url || !seed) return;
