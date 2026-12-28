@@ -408,6 +408,19 @@ html.sa-lock,html.sa-lock body{overflow:hidden}
 .is-full .sa-score button{width:100%;padding:4px}
 @media (prefers-reduced-motion:reduce){.sa-court.is-glow,.sa-sparks.is-on{animation:none!important}}
 
+/* the three buttons above the court: LOL NBA, All games, Sound (owner, 29 Dec 2026) */
+.sa-arena .sa-score .sa-deals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:100%;margin-top:6px}
+.sa-arena .sa-deals>[data-hoop=blitz]{grid-column:1/-1}
+.sa-arena .sa-score .sa-deals>:is(a,button:not([data-hoop=blitz])){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;padding:8px 4px;border-radius:15px;font:400 17px/1 var(--ck-mu-plain,Bangers,Montserrat,sans-serif);letter-spacing:.05em;text-transform:uppercase;text-align:center}
+.sa-arena .sa-deals svg{flex:none;color:#ff5a69}.sa-arena .sa-deals [aria-pressed=false] svg{color:#b49ca0}
+.sa-arena .sa-score .sa-lol{border:1.5px solid #ffd36b;background:linear-gradient(165deg,#ffb52e,#ff6a1c 55%,#c22a12);color:#1b0502;text-decoration:none;box-shadow:0 4px 0 #6d1c08,0 8px 16px rgba(0,0,0,.58),0 0 18px rgba(255,140,40,.5),inset 0 1px 0 rgba(255,244,214,.6);transition:transform .18s,box-shadow .16s,filter .16s}
+.sa-arena .sa-lol svg{color:inherit}
+.sa-arena .sa-lol:hover{transform:translateY(-2px);filter:brightness(1.08)}.sa-arena .sa-lol:active{transform:translateY(3px);box-shadow:0 1px 0 #6d1c08}
+.sa-arena .sa-lol:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.is-full .sa-score .sa-deals{grid-template-columns:minmax(0,1fr);gap:7px;margin-top:0}
+.sa-arena.is-full .sa-score .sa-deals>:is(a,button:not([data-hoop=blitz])){flex-direction:row;gap:6px;min-height:42px;padding:4px;font-size:14px}
+.is-full .sa-deals svg{width:16px;height:16px}
+
 /* rules and games pop-up, over the whole game box */
 .sa-page .sa-arena:not(.is-full){position:relative}
 .sa-pop{position:absolute;z-index:60;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:14px;border-radius:inherit;background:rgba(6,2,3,.82);touch-action:auto}
@@ -423,6 +436,7 @@ html.sa-lock,html.sa-lock body{overflow:hidden}
 .sa-pop button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .sa-pop ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .sa-pop li button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 12px;border:1px solid #a3172a;border-radius:12px;background:rgba(40,8,14,.9);color:#fff;font:700 15px/1.2 Inter,sans-serif;text-align:left;cursor:pointer}
+.sa-pop .sa-all+button{margin-top:14px}.sa-pop h2+p{margin-bottom:12px}.sa-pop li small{margin-top:3px;color:#e3c3c7;font:500 13px/1.35 Inter,sans-serif;letter-spacing:0;text-transform:none}.sa-pop li button:disabled small{color:#a08a8e}
 .sa-pop li b{min-width:1.4em;color:#ff7a86}.sa-pop li span{flex:1}.sa-pop li i{font-style:normal;font-size:12px;color:#ffd36b}
 .sa-pop li button:disabled{border-color:#3a1218;background:#12070a;color:#b49ca0;cursor:default}.sa-pop li button:disabled i{color:#b49ca0}
 

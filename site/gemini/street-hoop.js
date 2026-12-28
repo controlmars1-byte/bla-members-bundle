@@ -185,13 +185,15 @@
       if (id === "ghost") { one = { id, times: big ? GHOST.times : 1, big, wind: dayWind(dayNumber()) }; trace(); }
       if (id === "money" && (big || shots % MONEY.every === MONEY.every - 1)) { one = { id, times: big ? MONEY.times : MONEY.later, big }; ball.classList.add("is-money"); }
     }
+    const pic = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, horn = '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>';
+    const ICON = { ball: pic('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c4 3.6 4 9.2 0 12.8M18.4 5.600c-4 3.6-4 9.2 0 12.8"/>'), list: pic('<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>'), on: pic(horn + '<path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>'), off: pic(horn + '<path d="m16 9.500 5 5m0-5-5 5"/>') };
     function tally() {
       const left = blitz ? Math.max(0, Math.ceil((blitz.end - performance.now()) / 1000)) : 0, id = kind();
       const pays = blitz ? blitz.times : one ? one.times : run.times;
       const line = blitz ? `<strong>${left}s left</strong><em>${pays}X</em><span>Won <b>${blitz.won.toLocaleString("en-US")}</b></span>`
         : `${one?.big ? "<strong>First try</strong>" : one?.id === "money" ? "<strong>Crowned ball</strong>" : `<span>In a row <b>${run.makes}</b></span>`}<em>${pays}X</em><span>Best <b>${run.best}</b></span>`;
       const start = id === "blitz" && !blitz ? `<button type="button" data-hoop="blitz">Start ${spent("blitz") ? "again" : `\u00b7 ${BLITZ.times}X`}</button>` : "";
-      const html = `<strong class="sa-name">${UNLOCKS[game - 1][2]}</strong><small>${ball.dataset.own ? `Level ${game} game` : "Join a ladder to unlock a new game on every level"}</small><div class="sa-line">${line}</div>${street() ? "<small>Five in a row: the hoop is moving</small>" : ""}${blitz ? "" : `<div class="sa-line sa-deals">${start}<button type="button" class="is-quiet" data-hoop="rules">Rules</button><button type="button" class="is-quiet" data-hoop="games">All games</button><button type="button" class="is-quiet" data-hoop="sound" aria-pressed="${!mute}">Sound ${mute ? "off" : "on"}</button></div>`}`;
+      const html = `<strong class="sa-name">${UNLOCKS[game - 1][2]}</strong><small>${ball.dataset.own ? `Level ${game} game` : "Join a ladder to unlock a new game on every level"}</small><div class="sa-line">${line}</div>${street() ? "<small>Five in a row: the hoop is moving</small>" : ""}${blitz ? "" : `<div class="sa-line sa-deals">${start}<a class="sa-lol" href="/game/index.html">${ICON.ball}<span>LOL NBA</span></a><button type="button" class="is-quiet" data-hoop="games">${ICON.list}<span>All games</span></button><button type="button" class="is-quiet" data-hoop="sound" aria-pressed="${!mute}">${mute ? ICON.off : ICON.on}<span>Sound ${mute ? "off" : "on"}</span></button></div>`}`;
       if (bar.dataset.html !== html) { bar.dataset.html = html; bar.innerHTML = html; }
       clock24.textContent = left; stage.classList.toggle("is-blitz", !!blitz);
       root.CKStreetArena?.tokens?.(run.tokens);
@@ -199,7 +201,7 @@
       try { localStorage.setItem(KEY, JSON.stringify({ tokens: run.tokens, best: run.best, used: few(used), cards: [...seen], mute })); } catch { /* not kept */ }
       bar.dataset.times = ball.dataset.fire = run.times;
     }
-    // The rules pop up when a level is reached, and from the Rules button. All games lists the ten, with the locked ones greyed out.
+    // The rules pop up when a level is reached, and are listed with every game under All games, with the locked ones greyed out.
     const arena = shell.closest(".sa-arena") || shell, popup = document.createElement("div");
     popup.className = "sa-pop"; popup.hidden = true; popup.setAttribute("role", "dialog"); popup.setAttribute("aria-modal", "true"); popup.setAttribute("aria-labelledby", "sa-pop-title"); arena.append(popup);
     // One small see-through card for each new level. Swipe it left or right (or press the cross) and it is gone for good.
@@ -226,14 +228,14 @@
     function show10(level) {
       if (blitz || busy || held) return;
       const list = !level, [n, , name, how, pays] = UNLOCKS[(level || 1) - 1];
-      popup.innerHTML = `<div class="sa-pop-card">${list ? `<h2 id="sa-pop-title">All games</h2><ol>${UNLOCKS.map(([at, , title]) => `<li><button type="button" data-pop="${at}" ${at > rank() ? "disabled" : ""}><img src="/art/ladder/badge-${at}.webp" alt="" width="44" height="44"><b>${at}</b><span>${title}</span><i>${at > rank() ? `Unlocks at Level ${at}` : at === game ? "Playing" : "Play"}</i></button></li>`).join("")}</ol><button type="button" class="is-quiet" data-pop="close">Close</button>`
+      popup.innerHTML = `<div class="sa-pop-card">${list ? `<h2 id="sa-pop-title">All games</h2><p>Tap a game to play it. The rules are under each name. Locked games open at the level shown.</p><ol class="sa-all">${UNLOCKS.map(([at, , title, rules, pay]) => `<li><button type="button" data-pop="${at}" ${at > rank() ? "disabled" : ""}><img src="/art/ladder/badge-${at}.webp" alt="" width="44" height="44"><b>${at}</b><span>${title}<small>${rules} ${pay}</small></span><i>${at > rank() ? `Level ${at}` : at === game ? "Playing" : "Play"}</i></button></li>`).join("")}</ol><button type="button" class="is-quiet" data-pop="close">Close</button>`
         : `<img class="sa-badge" src="/art/ladder/badge-${n}.webp" alt="" width="112" height="112"><small>Level ${n} game</small><h2 id="sa-pop-title">${name}</h2><h3>How to play</h3><p>${how}</p><h3>What it pays</h3><p>${pays}</p><button type="button" data-pop="play" data-level="${n}">Play</button><button type="button" class="is-quiet" data-pop="games">All games</button>`}</div>`;
       popup.hidden = false; popup.querySelector("button:not([disabled])").focus({ preventScroll: true });
     }
     function play(level) {
       game = Math.max(1, Math.min(rank(), level)); jackpot = 0; run = { ...run, makes: 0, clean: 0, times: 1 }; shots = 0; note("g", game, ball.dataset.ladder || ""); arm(); tally(); next();
     }
-    const shut = () => { popup.hidden = true; bar.querySelector('[data-hoop="rules"]')?.focus({ preventScroll: true }); };
+    const shut = () => { popup.hidden = true; bar.querySelector('[data-hoop="games"]')?.focus({ preventScroll: true }); };
     popup.addEventListener("click", (e) => {
       const b = e.target.closest("[data-pop]"); if (!b) { if (e.target === popup) shut(); return; }
       if (b.dataset.pop === "close") shut();
