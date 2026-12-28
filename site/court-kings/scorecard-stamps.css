@@ -87,3 +87,191 @@ html.ck-guest .cks-neon-signal:not([data-signal="King"]):not([data-signal="Queen
 .cks-neon-scorecard [data-king-result] .cks-stamps.is-hit .cks-neon-hit { width: 82px; top: -13px; right: -4px; }
 .cks-neon-scorecard [data-king-result] .cks-sc-player { flex-wrap: wrap; }
 .cks-neon-scorecard [data-king-result] .cks-sc-saved-line { white-space: normal; }
+
+/* Non-member guest Top Prop Results: obsidian glass + electric Neon Lime (#c6ff00). Member view stays unchanged. */
+html.ck-guest .cks-neon-scorecard {
+  --cks-guest-lime: #c6ff00;
+  --cks-guest-lime-bright: #e4ff7a;
+  --cks-guest-lime-soft: rgba(198, 255, 0, 0.16);
+  --cks-guest-lime-border: rgba(198, 255, 0, 0.42);
+  --cks-guest-obsidian: rgba(6, 9, 11, 0.9);
+  background: radial-gradient(95% 45% at 50% 0%, rgba(198, 255, 0, 0.1), transparent 62%), #06090b;
+  color: #f4f7f2;
+  border-color: var(--cks-guest-lime-border);
+}
+html.ck-guest .cks-neon-scorecard .cks-sc-slate-head {
+  color: #f5ffd0;
+  text-shadow: 0 1px 0 #1f2e00, 0 0 14px rgba(198, 255, 0, 0.58) !important;
+}
+html.ck-guest .cks-week {
+  background: var(--cks-guest-obsidian);
+  border: 1.5px solid rgba(198, 255, 0, 0.48);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.62), 0 0 24px rgba(198, 255, 0, 0.14), inset 0 1px 0 rgba(228, 255, 122, 0.18);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+html.ck-guest .cks-week h3 {
+  color: #dfff6b;
+}
+html.ck-guest .cks-week h3 small {
+  color: #c9d8c2;
+}
+html.ck-guest .cks-week-box {
+  background: rgba(12, 18, 15, 0.86);
+  border-color: rgba(198, 255, 0, 0.28);
+  box-shadow: inset 0 1px 0 rgba(228, 255, 122, 0.08);
+}
+html.ck-guest .cks-week-box span {
+  color: #e4eedd;
+}
+html.ck-guest .cks-week-box small {
+  color: #b8c9b0;
+}
+html.ck-guest .cks-week-box[data-week="signal-king"] {
+  border: 2px solid #c6ff00;
+  background: radial-gradient(90% 140% at 50% 0%, rgba(198, 255, 0, 0.26), rgba(8, 14, 11, 0.94) 72%);
+  box-shadow: 0 0 12px rgba(198, 255, 0, 0.72), 0 0 28px rgba(198, 255, 0, 0.36), inset 0 0 16px rgba(198, 255, 0, 0.2);
+  animation: cks-guest-lime-glow 2s ease-in-out infinite alternate;
+}
+html.ck-guest .cks-week-box[data-week="signal-king"] span {
+  color: #f2ffb3;
+}
+html.ck-guest .cks-week-box[data-week="signal-king"] b {
+  color: #d8ff3d;
+  text-shadow: 0 0 14px rgba(198, 255, 0, 0.75);
+}
+@keyframes cks-guest-lime-glow {
+  to { box-shadow: 0 0 18px rgba(198, 255, 0, 0.92), 0 0 42px rgba(198, 255, 0, 0.5), inset 0 0 20px rgba(198, 255, 0, 0.28); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.ck-guest .cks-week-box[data-week="signal-king"],
+  html.ck-guest .cks-live-dot { animation: none; }
+}
+html.ck-guest .cks-adjusted {
+  background: rgba(6, 9, 11, 0.88);
+  border: 1.5px solid rgba(198, 255, 0, 0.42);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), 0 0 18px rgba(198, 255, 0, 0.12);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
+}
+html.ck-guest .cks-adjusted dl > div {
+  background: rgba(12, 18, 15, 0.88);
+  border: 1px solid rgba(198, 255, 0, 0.22);
+}
+html.ck-guest .cks-adjusted dt {
+  color: #c9d8c2;
+}
+html.ck-guest .cks-adjusted.cks-live .cks-live-hit {
+  color: #d4ff33;
+}
+html.ck-guest .cks-live-dot {
+  background: #c6ff00;
+  box-shadow: 0 0 8px rgba(198, 255, 0, 0.8);
+}
+html.ck-guest .cks-neon-scorecard .cks-neon-signal[data-signal="King"],
+html.ck-guest .cks-neon-scorecard .cks-neon-signal[data-signal="Queen"] {
+  background: linear-gradient(165deg, rgba(16, 24, 14, 0.92), rgba(6, 9, 11, 0.94));
+  border: 1.5px solid rgba(198, 255, 0, 0.46);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.56), 0 0 22px rgba(198, 255, 0, 0.16), inset 0 1px 0 rgba(228, 255, 122, 0.2);
+}
+html.ck-guest .cks-neon-scorecard .cks-neon-signal[data-signal="Queen"] {
+  border-color: rgba(198, 255, 0, 0.36);
+}
+html.ck-guest .cks-neon-scorecard .cks-sc-card {
+  background: rgba(7, 12, 10, 0.9);
+  border-color: rgba(198, 255, 0, 0.26);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(228, 255, 122, 0.1);
+}
+html.ck-guest .cks-neon-scorecard .cks-sc-card.is-grade-hit {
+  border-color: rgba(198, 255, 0, 0.62);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52), 0 0 18px rgba(198, 255, 0, 0.18), inset 0 1px 0 rgba(228, 255, 122, 0.22);
+}
+html.ck-guest .cks-neon-scorecard .cks-sc-market > summary > span > small:first-child {
+  color: #d4ff33;
+  text-shadow: 1px 1px 0 #1f3300, 0 0 9px rgba(198, 255, 0, 0.52);
+}
+html.ck-guest .cks-dates > summary,
+html.ck-guest .cks-dates-panel {
+  background: rgba(6, 9, 11, 0.92);
+  border-color: rgba(198, 255, 0, 0.42);
+}
+html.ck-guest .cks-dates summary::after,
+html.ck-guest .cks-dates-month > summary {
+  color: #dfff6b;
+}
+html.ck-guest .cks-dates-month + .cks-dates-month,
+html.ck-guest .cks-dates-week {
+  border-color: rgba(198, 255, 0, 0.24);
+}
+html.ck-guest .cks-dates-days button {
+  background: rgba(12, 18, 15, 0.9);
+  border-color: rgba(198, 255, 0, 0.26);
+}
+html.ck-guest .cks-dates-days button[aria-current] {
+  border-color: #c6ff00;
+  color: #d8ff3d;
+  box-shadow: 0 0 12px rgba(198, 255, 0, 0.25);
+}
+html.ck-guest .cks-removed-note {
+  color: #b7c6b0;
+}
+@supports (background: color-mix(in oklab, #c6ff00 18%, #06090b)) {
+  html.ck-guest .cks-week-box[data-week="signal-king"] {
+    background: radial-gradient(90% 140% at 50% 0%, color-mix(in oklab, #c6ff00 28%, #06090b), #06090b 74%);
+  }
+  html.ck-guest .cks-neon-scorecard .cks-neon-signal[data-signal="King"] {
+    background: linear-gradient(165deg, color-mix(in oklab, #c6ff00 14%, #06090b), rgba(6, 9, 11, 0.95));
+  }
+}
+html.ck-guest .cks-neon-scorecard .cks-neon-summary {
+  background: rgba(6, 9, 11, 0.9);
+  border: 1.5px solid rgba(198, 255, 0, 0.5);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), 0 0 24px rgba(198, 255, 0, 0.14), inset 0 1px 0 rgba(228, 255, 122, 0.18);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+html.ck-guest .cks-neon-scorecard .cks-sc-kpi {
+  background: rgba(11, 17, 13, 0.9);
+  border-color: rgba(198, 255, 0, 0.28);
+}
+html.ck-guest .cks-neon-scorecard .cks-sc-kpi.is-green strong,
+html.ck-guest .cks-neon-scorecard .cks-sc-kpi.is-gold strong {
+  color: #d8ff3d;
+  text-shadow: 0 0 10px rgba(198, 255, 0, 0.45);
+}
+html.ck-guest .cks-neon-scorecard .cks-btn,
+html.ck-guest .cks-neon-scorecard .cks-seg {
+  background: rgba(9, 15, 11, 0.92) !important;
+  border-color: rgba(198, 255, 0, 0.34) !important;
+  color: #eef8e6 !important;
+}
+html.ck-guest .cks-neon-scorecard .cks-btn.is-active,
+html.ck-guest .cks-neon-scorecard .cks-seg button.is-active {
+  background: linear-gradient(135deg, #c6ff00, #9be000) !important;
+  border-color: #c6ff00 !important;
+  color: #050a03 !important;
+  font-weight: 800;
+  box-shadow: 0 0 14px rgba(198, 255, 0, 0.35);
+}
+html.ck-guest .cks-neon-scorecard .cks-results-info {
+  color: #cbd8c2;
+}
+html.ck-guest .cks-neon-scorecard .cks-results-info a {
+  color: #d8ff3d;
+}
+@media (max-width: 640px) {
+  html.ck-guest .cks-adjusted.cks-live dd.cks-live-hit,
+  html.ck-guest .cks-adjusted.cks-live dd.cks-live-miss {
+    font-size: 0.84rem;
+    white-space: normal;
+  }
+  html.ck-guest .cks-neon-scorecard .cks-sc-kpi strong {
+    font-size: 1.05rem;
+  }
+  html.ck-guest .cks-adjusted dt + dd {
+    font-size: 1.05rem;
+  }
+}
+
+
