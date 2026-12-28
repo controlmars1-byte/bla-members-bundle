@@ -20,7 +20,7 @@
   const headHtml = (title, n) => `<h3 class="mb-subhead ckmb-head">${title}${n ? `<i>${n} pending</i>` : ""}</h3>`;
   // The member being copied, and which of their bets come through.
   const COPY_WHAT = [["pro", "Pro Bettor"], ["both", "Both"], ["ladder", "Ladder"]];
-  const copyingHtml = (c) => c ? `<div class="ckmb-what" role="group" aria-label="What to copy from ${esc(c.name)}"><p>Copying <b>${esc(c.name)}</b></p><div>${COPY_WHAT.map(([k, label]) => `<button type="button" data-ckmb-what="${k}" aria-pressed="${c.what === k}">${label}</button>`).join("")}</div></div>` : "";
+  const copyingHtml = (c) => c ? `<p class="ckmb-what">Copying <b>${esc(c.name)}</b> \u00b7 ${(COPY_WHAT.find(([k]) => k === c.what) || COPY_WHAT[1])[1]} <a href="/profile#profile-copying">Change or cancel</a></p>` : "";
   const amt = (n) => { const v = Math.abs(Number(n) || 0); return Number(v).toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }); };
   const usd = (n) => (Number(n) < 0 ? "\u2212" : "") + "$" + amt(n);
   const signedUsd = (n) => (Number(n) > 0 ? "+" : Number(n) < 0 ? "\u2212" : "") + "$" + amt(n);
@@ -221,16 +221,6 @@
     btn.disabled = false; delete btn.dataset.sure; btn.textContent = "Cancel bet";
     toast([{ title }], true);
     window.dispatchEvent(new Event("ck:coins-change"));
-  });
-  document.addEventListener("click", async (e) => {
-    const btn = e.target.closest && e.target.closest("[data-ckmb-what]");
-    if (!btn || btn.disabled || btn.getAttribute("aria-pressed") === "true") return;
-    const all = btn.parentElement.querySelectorAll("button");
-    all.forEach((b) => { b.disabled = true; });
-    const r = await fetch("/api/ladder/follow", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "copy-what", what: btn.dataset.ckmbWhat }) }).catch(() => null);
-    all.forEach((b) => { b.disabled = false; });
-    if (!r || !r.ok) { toast([{ title: "Could not change what you copy. Please try again." }], true); return; }
-    window.dispatchEvent(new Event("ck:bets-change"));
   });
   async function alertsOn() {
     try {

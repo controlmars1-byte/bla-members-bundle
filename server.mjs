@@ -5170,7 +5170,10 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
   }
   if (route === "ladder/follow") {
     const key = "ladder/follow/" + user.id;
-    if (m === 'GET' && new URL(req.url).searchParams.get('mode')==='member-copy') return json2(200,await ckCopyState(kv2,user.id,now));
+    if (m === 'GET' && new URL(req.url).searchParams.get('mode')==='member-copy') {
+      const state=await ckCopyState(kv2,user.id,now);
+      return json2(200,{...state,targetName:state.target?state.target==='tiffany_ai'?'Tiffany AI':await ckPublicName(kv2,state.target):null});
+    }
     if (m === "GET") {
       await ckLadderSweep(kv2, user.id, now);
       const follow = await kv2.get(key) || { following: false };

@@ -284,6 +284,8 @@ test("tomorrow's live board: a regular line, and two ALT lines on Pro and on the
     const choose = (what) => s.api(pal, "ladder/follow", "POST", { action: "copy-what", what });
     assert.equal((await pings()).length, 1, "a copied parlay sends one alert"); assert.equal((await pings())[0].unread, true); assert.doesNotMatch((await pings())[0].title, /@/);
     assert.deepEqual((await grok()).map((x) => [x.kind, x.legs.length, x.stake]), [["parlay", 2, null]], "the member's AI sees the same bet, never the stake");
+    const state = async () => (await s.api(pal, "ladder/follow?mode=member-copy")).json;
+    assert.deepEqual([(await state()).target, (await state()).what, typeof (await state()).targetName], [meId, "both", "string"]); assert.doesNotMatch((await state()).targetName, /@/);
     assert.equal((await choose("everything")).status, 400); assert.equal((await choose("ladder")).status, 200);
     assert.deepEqual([(await palBets()).copy.length, (await pings()).length, (await grok()).length], [0, 0, 0], "Ladder only: no singles or parlays, and no alerts for them");
     assert.equal((await choose("pro")).status, 200); assert.equal((await palBets()).copy.length, 1); assert.equal((await pings()).length, 1);
@@ -311,6 +313,9 @@ test("tomorrow's live board: a regular line, and two ALT lines on Pro and on the
     await s.api(boss, "blt/admin/settle", "POST", {}); await s.api(boss, "blt/admin/settle", "POST", {});
     const later = await palBets();
     assert.ok(!later.copy.some((r) => r.kind === "Parlay") && later.done.some((r) => r.kind === "Parlay" && r.status === "HIT" && r.pnl === null), "it moves to Results once settled");
+    assert.equal((await s.api(pal, "ladder/follow", "POST", { action: "stop-copy" })).status, 200);
+    assert.deepEqual([(await state()).target, (await kinds()).length, (await pings()).length], [null, 0, 0], "cancelling stops the bets and the alerts");
+    assert.equal((await choose("both")).status, 409, "nothing to change once cancelled");
     assert.equal(await coins(), 916, "one leg hit at 1.40 and one did not play: 40 pays 56, once");
   } finally { await s.stop(); }
 });
