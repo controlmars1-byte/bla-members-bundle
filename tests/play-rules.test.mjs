@@ -268,9 +268,17 @@ test("tomorrow's live board: a regular line, and two ALT lines on Pro and on the
     const pair = ["e1::alt-15.5", "e2::alt-5.5"];
     for (const [more, code] of [[{ id: "e1::alt-15.5" }, 400], [{ ids: ["e1", "e2::alt-5.5"] }, 400], [{ ids: ["e1::alt-15.5", "e1::alt-15.5"] }, 400], [{ ids: ["e1::alt-14.5", "e2::alt-5.5"] }, 409], [{ ids: ["e1::alt-", "e2::alt-5.5"] }, 409], [{ id: "e4" }, 409], [{ ids: pair, units: 2.5 }, 400], [{ id: "e1", units: 2.1 }, 400], [{ ids: pair, odds: 9 }, 409]]) { const r = await pro(more); assert.equal(r.status, code, JSON.stringify([more, r.json])); }
     assert.equal(await coins(), 1000, "refused picks change nothing");
+    const pal = await s.login("pilot@example.com"), meId = (await s.api(me, "me")).json.id;
+    const copying = await s.api(pal, "ladder/follow", "POST", { action: "copy-member", target: meId });
+    assert.equal(copying.status, 200, JSON.stringify(copying.json));
     const a = await pro({ ids: pair, units: 2, odds: 2.1 });
     assert.equal(a.status, 201, JSON.stringify(a.json));
     assert.deepEqual([a.json.acknowledgedDebitCoins, a.json.balance, a.json.pick.odds, a.json.pick.kind, a.json.pick.legs.map((l) => l.line)], [40, 960, 2.1, "parlay", [15.5, 5.5]]);
+    const palBets = async () => (await s.api(pal, "account/my-bets")).json;
+    const seen = await palBets();
+    assert.deepEqual(seen.copy.map((r) => [r.kind, r.status, r.legs.length, r.stake, r.pnl, !!r.canCancel]), [["Parlay", "PENDING", 2, null, null, false]], "a copied member's parlay lands in Copy Bets without their stake");
+    assert.equal(seen.mine.length, 0, "it never mixes into My Bets");
+    assert.deepEqual((await s.api(me, "account/my-bets")).json.mine.map((r) => r.type), ["Parlay"]);
     const lad = (b) => s.api(me, "ladder/personal", "POST", { mode: "member-game", ...b });
     assert.equal((await lad({ action: "start", startCoins: 100 })).status, 200);
     assert.equal((await lad({ action: "picks", ids: ["e1::alt-15.5"], shared: true })).status, 409, "a lone ALT is refused");
@@ -288,6 +296,8 @@ test("tomorrow's live board: a regular line, and two ALT lines on Pro and on the
     assert.equal(await coins(), 860, "an empty final box settles nothing");
     feed.espnBox = summary("post", true, [...fill("8"), at("11", "Example One", 16, 1, 1), at("12", "Example Two", 0, 0, 0, true)]);
     await s.api(boss, "blt/admin/settle", "POST", {}); await s.api(boss, "blt/admin/settle", "POST", {});
+    const later = await palBets();
+    assert.ok(!later.copy.some((r) => r.kind === "Parlay") && later.done.some((r) => r.kind === "Parlay" && r.status === "HIT" && r.pnl === null), "it moves to Results once settled");
     assert.equal(await coins(), 916, "one leg hit at 1.40 and one did not play: 40 pays 56, once");
   } finally { await s.stop(); }
 });

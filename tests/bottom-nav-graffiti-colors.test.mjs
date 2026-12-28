@@ -30,6 +30,9 @@ test('bottom nav colour patch: four distinct destinations only, desktop sidebar 
   assert.equal(bundle.includes(note), false, 'the note stays out');
   assert.equal(bundle.split(spot).length, 2, 'the note had one place');
   bundle = bundle.replace(spot, () => note + spot);
+  // Owner renamed the My Progress button from Charts & Bets to Bets, 28 Dec 2026. Only those words changed.
+  assert.equal(bundle.split('"Hide ▴":"Bets ▾"').length, 2, 'the Bets button appears once');
+  bundle = bundle.replace('"Hide ▴":"Bets ▾"', '"Hide ▴":"Charts & Bets ▾"');
   assert.equal(createHash('sha256').update(bundle).digest('hex'), '7889d06e981dfcab3d09f34ac0fe1d0a349bb4707bccec5be7edf3a6fb987a2b');
 
   const patchStart = css.indexOf('/* Phone bottom nav (.mb-tabbar)');

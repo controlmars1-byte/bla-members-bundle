@@ -1709,7 +1709,7 @@ async function ckProPick(kv2, user, now, b, fetchJson) {
     return json2(201, ckProReceipt(slip, acct, unitPct, ps.slipsLeft - 1));
   });
 }
-// My Bets, Copy Bets and Results in My Progress. Only this member's own saved bets, plus the ladders they copy.
+// My Bets, Copy Bets and Results in My Progress. Only this member's own saved bets, plus the bets of the members they copy.
 async function ckMyBets(kv2, user, now) {
   const { slipRow, handRow, entryRow, ownLadderRows, groupBets } = await import("./my-bets.mjs"), id = user.id;
   await bltSettleSoon(kv2, bltFetch, now.getTime(), false).catch(() => null);
@@ -4723,9 +4723,11 @@ async function ckLadderSweep(kv2,uid,now) {
 // The copied picks that already have a result are kept when an entry ends or moves, so Results still shows them later.
 const ckCopyLogKey = uid => 'ladder/copy-log/' + uid;
 async function ckCopyRowsOf(kv2,f) {
-  const {copyRows}=await import('./my-bets.mjs');
-  if(f.target==='tiffany_ai') return copyRows(f,await ckOfficialLadderState(kv2),BLT_MARKET_NAMES);
-  return copyRows(f,{run:await kv2.get(ckGameKey(f.target)),log:await kv2.get(ckGameResultsKey(f.target))||[]},BLT_MARKET_NAMES);
+  const {copyRows,copySlipRows,copyUnitRow}=await import('./my-bets.mjs');
+  if(f.target==='tiffany_ai') return [...copyRows(f,await ckOfficialLadderState(kv2),BLT_MARKET_NAMES),...copyUnitRow(f,await kv2.get('tiffany/unit-value-pro'),BLT_MARKET_NAMES)];
+  // Everything the copied member plays: ladder picks, singles and two-leg parlays (owner, 28 Dec 2026).
+  const [run,log,slips,hand]=await Promise.all([kv2.get(ckGameKey(f.target)),kv2.get(ckGameResultsKey(f.target)),kv2.get(BK.slips(f.target)),kv2.get('props/picks/'+f.target)]);
+  return [...copyRows(f,{run,log:log||[]},BLT_MARKET_NAMES),...copySlipRows(f,{slips,hand},BLT_MARKET_NAMES)];
 }
 const ckCopyDone = (kv2,f) => ckCopyRowsOf(kv2,f).then(rows=>rows.filter(r=>r.status!=='PENDING')).catch(()=>[]);
 async function ckKeepCopies(uow,uid,rows) {
