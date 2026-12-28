@@ -7,16 +7,16 @@ const row = (player, grade, market = 'points') => ({ player, grade, market, mark
 const rows = [row('Hit One', 'hit'), row('Miss One', 'miss'), row('Miss Two', 'miss', 'assists')];
 const data = { slateDate: '2026-12-25', availableDates: ['2026-12-25'], allResults: rows, hits: rows.filter((r) => r.grade === 'hit'), signalsBreakdown: { King: { available: true, allResults: rows, hits: [rows[0]], summary: { total: 3, hits: 1, misses: 2, decided: 3, hitRatePct: 33.3 } } } };
 const show = (over = {}) => renderPropScorecardHtml({ scorecardData: data, tab: 'all', gradeFilter: 'all', selectedDate: '2026-12-25', selectedSignal: '', ...over });
-const at = (html) => ({ cards: html.indexOf('data-testid="ck-scorecard-rows"'), signals: html.indexOf('data-testid="ck-scorecard-signals"') });
-test('a chosen filter puts its cards first and already open', () => {
+const at = (html) => ({ cards: html.indexOf('data-testid="ck-scorecard-rows"'), more: html.indexOf('data-testid="ck-scorecard-more-signals"'), signals: html.indexOf('data-testid="ck-scorecard-signals"') });
+test('chosen results open between the King and Queen controls and the other signals', () => {
   for (const over of [{ gradeFilter: 'miss' }, { gradeFilter: 'hit' }, { tab: 'hits' }, { selectedSignal: 'King' }]) {
-    const html = show(over), p = at(html); assert.ok(p.cards > 0 && p.cards < p.signals);
+    const html = show(over), p = at(html); assert.ok(p.signals > 0 && p.signals < p.cards && p.cards < p.more);
     const boxes = html.match(/<details class="cks-sc-market"[^>]*>/g); assert.ok(boxes.length && boxes.every((b) => / open>$/.test(b)));
   }
   const miss = show({ gradeFilter: 'miss' }); assert.match(miss, /Miss One/); assert.match(miss, /Miss Two/); assert.doesNotMatch(miss, /Hit One/);
 });
 test('with no filter the signal cards come first and the boxes start closed', () => {
-  const html = show(), p = at(html); assert.ok(p.signals < p.cards); assert.doesNotMatch(html, /<details class="cks-sc-market"[^>]* open>/);
+  const html = show(), p = at(html); assert.ok(p.signals > 0 && p.signals < p.cards && p.cards < p.more); assert.doesNotMatch(html, /<details class="cks-sc-market"[^>]* open>/);
 });
 test('a filter with no cards says so plainly', () => assert.match(show({ gradeFilter: 'void' }), /None of these 3 props is a void\./));
 test('every list links a member name to the stat card', () => {

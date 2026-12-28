@@ -11,6 +11,33 @@
     t.append(el("span", "", label), el("b", "kpi" + (tone ? " is-" + tone : ""), value));
     return t;
   }
+  let tokenCount = null, queenRate = null, extrasLoaded = false;
+
+  function extraBox(label, value, href, accent, testid) {
+    const a = el("a", "ck-prog3d-tile ck-prog3d-extra");
+    a.href = href;
+    a.style.setProperty("--pt", accent);
+    if (testid) a.setAttribute("data-testid", testid);
+    a.append(el("span", "", label), el("b", "kpi", value));
+    return a;
+  }
+
+  function paintExtras(box, anchor) {
+    let strip = box.querySelector(".ck-prog3d-extras");
+    const qText = queenRate != null ? queenRate + "% HIT" : "90% ALT";
+    const tText = tokenCount != null ? Number(tokenCount).toLocaleString("en-US") : "PLAY";
+    const key = qText + "|" + tText;
+    if (strip && strip.dataset.key === key) return;
+    const next = el("div", "ck-prog3d-extras");
+    next.dataset.key = key;
+    next.setAttribute("aria-label", "Court Kingz neon feature boxes");
+    next.append(
+      extraBox("Queen Alt", qText, "/dashboard#/?member=court-kings&view=scorecard", "#ff4fb0", "prog-box-queen-alt"),
+      extraBox("Free Tokens", tText, "/challenge-center", "#ffb52e", "prog-box-free-tokens")
+    );
+    if (strip) strip.replaceWith(next); else anchor.after(next);
+  }
+
   function paint() {
     const box = document.querySelector(".ck-prog3d"), linked = data && data.progress;
     if (!box || !data) return;
@@ -40,13 +67,36 @@
       if (grid) grid.replaceWith(next); else head.after(next);
       grid = next;
     }
+    paintExtras(box, grid);
+  }
+  async function loadExtras() {
+    if (extrasLoaded) return;
+    extrasLoaded = true;
+    try {
+      const [tr, wr] = await Promise.all([
+        fetch("/api/ladder/tokens", { credentials: "same-origin", cache: "no-store" }).catch(() => null),
+        fetch("/api/court-kings/week-results", { credentials: "same-origin", cache: "no-store" }).catch(() => null),
+      ]);
+      if (tr && tr.ok) {
+        const td = await tr.json().catch(() => null);
+        if (td && td.me && Number.isFinite(Number(td.me.tokens))) tokenCount = Number(td.me.tokens);
+      }
+      if (wr && wr.ok) {
+        const wd = await wr.json().catch(() => null);
+        const q = wd && wd.signals && wd.signals.Queen;
+        if (q && (Number(q.hits) + Number(q.misses)) > 0) {
+          queenRate = Math.round((100 * Number(q.hits)) / (Number(q.hits) + Number(q.misses)));
+        }
+      }
+      paint();
+    } catch (_) {}
   }
   async function load() {
     if (busy || !document.querySelector(".ck-prog3d")) return;
     busy = true; last = Date.now();
     try {
       const r = await fetch("/api/account/my-coins", { credentials: "same-origin", cache: "no-store" });
-      if (r.ok) { data = await r.json(); paint(); }
+      if (r.ok) { data = await r.json(); paint(); loadExtras(); }
     } catch (_) { /* the old figures stay on screen */ }
     finally { busy = false; }
   }

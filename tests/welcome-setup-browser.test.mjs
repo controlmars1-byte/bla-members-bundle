@@ -131,7 +131,7 @@ test("browser: transparent setup overlay appears after sign-in, saves 4 fields, 
     assert.equal(await page.getByTestId("settings-change-password").isVisible(), false);
     if (process.env.ARTIFACT_DIR) await page.screenshot({ path: process.env.ARTIFACT_DIR + "/one-info.png", fullPage: true });
     await page.goto(s.origin + "/info?slate=2026-12-26&signal=King#signal-results-info", { waitUntil: "domcontentloaded" });
-    await page.locator("#signal-results-audit").filter({ hasText: /2026-12-26 · King Signal/ }).waitFor({ timeout: 20000 });
+    await page.locator("#signal-results-audit").filter({ hasText: /2026-12-26 · King Props/ }).waitFor({ timeout: 20000 });
     assert.match(page.url(), /\/dashboard#\/\?member=settings/);
 
     await page.goto(s.origin + "/profile", { waitUntil: "domcontentloaded" });

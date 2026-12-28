@@ -6809,7 +6809,7 @@ html body .cks-root .cks-row.is-king-signal > td:last-child { border-right:2px s
   .cks-root article.cks-mcard .cks-mcard-metrics > span:has(.cks-pos) {border-color:#45b78e;}
   .cks-root article.cks-mcard .cks-mcard-metrics > span:has(.cks-neg) {border-color:#d57679;}
   .cks-root article.cks-mcard .cks-mobile-heat {
-    --heat:#28d898; --lip:#b7fce1; --shade:#08794b; gap:7px; padding:2px 3px 17px;
+    --heat:#28d898; --lip:#b7fce1; --shade:#08794b; gap:7px; padding:2px 3px 4px;
   }
   .cks-root article.cks-mcard [data-heat-tone="amber"] {--heat:#ffae3d;--lip:#ffdb9a;--shade:#925012;}
   .cks-root article.cks-mcard [data-heat-tone="red"] {--heat:#ff7379;--lip:#ffc3bf;--shade:#912f40;}
@@ -7279,8 +7279,8 @@ html body :is(.cks-root,.cks-filters-portal) .cks-drawer.cks-breakdown-royal .ck
 }
 
 
-/* The mobile Score Heat ruler keeps its single halfway reference. */
-.cks-root article.cks-mcard .cks-mobile-heat-bar > .cks-heat-tick[style="--tick:60%"][aria-hidden="true"] {
+/* The Score Heat bar is plain: no 50 or 60 markers (owner, 27 Dec 2026). */
+.cks-root article.cks-mcard .cks-mobile-heat-bar > .cks-heat-tick[aria-hidden="true"] {
   display: none;
 }
 
@@ -8486,6 +8486,14 @@ html:not(#ck-a) body .ckmb .ckmb-row small { font-size: 11px; opacity: .85; }
 .ckmb-done .ckmb-list { max-height: 420px; overflow-y: auto; }
 .ckmb-art { display: block; width: min(100%, 280px); height: 140px; object-fit: cover; border-radius: 14px; margin: 6px auto 0; }
 .ckmb-empty { margin: 8px 0 0; }
+/* Bets first, charts underneath. The older plain heading is replaced by My Bets with its pending count (owner, 28 Dec 2026). */
+.ck-prog3d-drawer:has(> #bla-mybets.ckmb-on) { display: flex; flex-direction: column; gap: 12px; }
+html:not(#ck-a) body .ck-prog3d-drawer > #bla-mybets.ckmb-on { order: -1; margin-top: 0 !important; padding-top: 0 !important; border-top: 0 !important; }
+#bla-mybets.ckmb-on:has(> .ckmb-mine .ckmb-head) > h3.mb-subhead { display: none; }
+html:not(#ck-a) body #bla-mybets.ckmb-on > .ckmb-mine > .ckmb-head { margin-top: 0 !important; padding-top: 0 !important; border-top: 0 !important; }
+html:not(#ck-a) body .ckmb p.ckmb-what { margin: 6px 0 8px; color: #fff !important; font-size: 13px; line-height: 1.5; } html:not(#ck-a) body .ckmb .ckmb-what a { display: inline-block; padding: 8px 4px; color: #4ff0a4 !important; font-weight: 800; text-decoration: underline; }
+.ckmb-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+html:not(#ck-a):not(#ck-b) body .ckmb-head i { padding: 3px 10px; border-radius: 999px; border: 1px solid #ffb52e; background: rgba(255,181,46,.16); color: #ffd36b; font: 800 12px/1.3 Inter, system-ui, sans-serif; letter-spacing: 0; text-shadow: none; text-transform: none; }
 .ckmb-has-charts > [data-testid="my-progress"] { display: none; }
 .ckmb-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
 .ckmb-chart { margin: 0; padding: 10px; border: 1px solid rgba(255,255,255,.18); border-radius: 12px; background: rgba(0,0,0,.28); color: #fff; font-size: 12px; }

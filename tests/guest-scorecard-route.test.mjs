@@ -104,13 +104,14 @@ test('guest scorecard: settled public hits and misses only, no writes or lookups
   assert.equal(member.summary.hits, 3);
   assert.equal((await card(PARTIAL, cookie)).summary.pending, 1);
   await settle(700);
-  assert.equal(h.kv()[PUBLIC_KEY + DATE]?.schema,2,'official complete slate saves trusted guest-safe copy');
+  assert.equal(h.kv()[PUBLIC_KEY + DATE]?.schema,3,'official complete slate saves trusted guest-safe copy');
   assert.equal(h.kv()[PUBLIC_KEY + PARTIAL], undefined, 'an unfinished day is never saved');
 
   const check = guest => {
     assert.deepEqual(guest.allResults.map(r => [r.player, r.grade, r.finalStat]).sort(), [['Hit Man', 'hit', 20], ['Miss Man', 'miss', 9]]);
     assert.deepEqual([guest.summary.hits, guest.summary.misses, guest.summary.pending, guest.summary.hitRatePct], [1, 1, 0, 50]);
-    assert.deepEqual(guest.signalsBreakdown, {});
+    assert.deepEqual(Object.keys(guest.signalsBreakdown).sort(), ['King', 'Queen']);
+    assert.equal(guest.signalsBreakdown.King.allResults.length, 2);
     assert.equal(guest.allResults[0].verifiedScore.finalMargin, 46, 'blowout is context');
     assert.doesNotMatch(JSON.stringify(guest), /Private Card|Unknown History|publicSettledEligible|bookmaker|frozenAt/);
   };

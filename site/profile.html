@@ -23,11 +23,21 @@
 <link rel="stylesheet" href="/gemini/member-card.css?v=3d-3" />
 <style>
   /* Add Coin card: graffiti heading and button (owner, 25 Dec 2026) */
-  html body #profile-topup h2 { font: 400 40px/1.15 var(--ck-mu) !important; letter-spacing: .03em; text-transform: uppercase; }
+  html body :is(#profile-topup, #profile-copying) h2 { font: 400 40px/1.15 var(--ck-mu) !important; letter-spacing: .03em; text-transform: uppercase; }
+  html body #profile-copying h2 { font-size: 27px !important; white-space: nowrap; }
   html body #profile-topup button { font: 400 24px/1.2 var(--ck-mu) !important; letter-spacing: .04em; white-space: nowrap; }
+  .ckpc-row { margin-top: 10px; padding: 12px; border: 1px solid rgba(52,211,153,.4); border-radius: 14px; background: rgba(0,0,0,.35); color: #fff; }
+  .ckpc-row > p { margin: 0 0 10px; font: 600 14px/1.4 Inter, system-ui, sans-serif; color: #fff; } .ckpc-row > p b { font-size: 17px; }
+  .ckpc-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  html body #profile-copying .ckpc-tabs button { min-height: 48px; padding: 6px; border: 2px solid rgba(53,205,149,.6); border-radius: 12px; background: #0f2a20; color: #fff; font: 800 14px/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
+  html body #profile-copying .ckpc-tabs button[aria-pressed="true"] { border-color: #ffe9b0; background: linear-gradient(180deg, #ffe48a, #ffb52e 55%, #f08a00); color: #1d1000; }
+  html body #profile-copying .ckpc-cancel { width: 100%; min-height: 48px; margin-top: 10px; border: 2px solid #ff6b77; border-radius: 12px; background: rgba(255,107,119,.14); color: #fff; font: 800 15px/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
+  html body #profile-copying .ckpc-cancel[data-sure] { background: #c62839; }
+  html body #profile-copying button:disabled { opacity: .55; }
+  #profile-copying a { color: #4ff0a4; font-weight: 800; }
 </style>
   <script src="/gemini/ck-ui-theme.js"></script>
-  <link rel="stylesheet" href="/gemini/ck-ui-theme.css?v=menu-7" />
+  <link rel="stylesheet" href="/gemini/ck-ui-theme.css?v=menu-8" />
 </head>
 <body class="ck-site-shell">
   <header class="ck-page-nav">
@@ -81,7 +91,7 @@
       </section>
       <section class="ck-setup-saved" data-testid="profile-ai-mode">
         <p class="ck-profile-edit-kicker">AI mode</p>
-        <div data-ck-ai-mode></div>
+        <div data-ck-ai-mode data-ck-ai-note="off"></div>
       </section>
       <div class="ck-profile-logout">
         <button type="button" data-log-out data-testid="profile-log-out">Log Out</button>
@@ -99,7 +109,6 @@
         <button type="button" data-bankroll-pct="4" aria-pressed="false">4%</button>
         <button type="button" data-bankroll-pct="5" aria-pressed="false">5%</button>
       </div>
-      <p class="ck-lock-note">2% is the usual starting choice. Your balance can still cap a slip.</p>
       <button class="ck-profile-save-dp" type="button" data-bankroll-save data-testid="profile-bankroll-save">Save bankroll %</button>
       <p class="ck-profile-save-status" role="status" data-bankroll-status hidden></p>
     </section>
@@ -109,17 +118,24 @@
       <div data-topup-offers></div>
       <p class="ck-profile-save-status" role="status" data-topup-status hidden></p>
     </section>
+    <section class="ck-profile-edit-card" id="profile-copying" data-testid="profile-copying" hidden>
+      <h2>Members you copy</h2>
+      <p class="ck-profile-edit-lead">Choose what to copy, or cancel. Copying never spends your Coins.</p>
+      <div data-copying-list></div>
+      <p class="ck-profile-save-status" role="status" data-copying-status hidden></p>
+    </section>
     <p class="ck-profile-page-links"><a href="/settings">Settings</a> · <a href="/info">Info</a></p>
   </main>
   <script src="/gemini/ck-live-refresh.js" defer></script>
   <script src="/gemini/profile.js?v=ball3d-1" defer></script>
-  <script src="/gemini/ck-tiffany-alerts.js?v=3d-bell-1" defer></script>
+  <script src="/gemini/ck-tiffany-alerts.js?v=3d-bell-2" defer></script>
   <script src="/gemini/ck-nav.js?v=menu-7" defer></script>
   <script src="/gemini/member-card.js?v=3d-3" defer></script>
   <script src="/gemini/profile-hub.js" defer></script>
   <script src="/gemini/profile-bankroll.js" defer></script>
   <script src="/gemini/ck-ai-mode.js" defer></script>
   <script src="/gemini/profile-topup.js" defer></script>
+  <script src="/gemini/profile-copying.js?v=1" defer></script>
 <script src="/gemini/graffiti-art.js?v=menu-3" defer></script>
 </body>
 </html>

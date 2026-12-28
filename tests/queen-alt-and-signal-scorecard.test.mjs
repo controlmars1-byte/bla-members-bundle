@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { findClosestQueenAltLine, queenPicks, queenLeaders, queenResearchLabel, QUEEN_RULE_VERSION } from '../site/court-kings/queen-signal.mjs';
 import { createCourtKingsSlateService } from '../site/court-kings/pipeline.mjs';
 import { freezePregameQualifyingProps, gradeScorecardSnapshot } from '../site/court-kings/top-group.mjs';
-import { evaluatePreTipSignalSets } from '../site/court-kings/scorecard-signals.mjs';
+import { evaluatePreTipSignalSets } from '../king-signal.mjs';
 import { renderPropScorecardHtml } from '../site/court-kings/scorecard.js';
 import { rankCourtKingsBoard } from '../site/court-kings/scoring.mjs';
 

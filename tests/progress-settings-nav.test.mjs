@@ -42,3 +42,7 @@ test("violet page paints performance fields and the progress dock in purple glas
   assert.match(html, /href="\/theme\/ck-prism\.css"/);
   assert.doesNotMatch(html, /ck-prism\.css\?/);
 });
+
+test("the admin eye note under My Progress is gone (owner, 28 Dec 2026)", () => {
+  assert.doesNotMatch(bundle, /Admin: use the eye on each box/);
+});
