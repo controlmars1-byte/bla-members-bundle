@@ -111,7 +111,7 @@
   }
   const WORDS = { swish: "Swish", bank: "Bank!", glass: "Off glass", roll: "Shooter's roll", brick: "Brick", air: "Airball", fence: "Fence clang", wall: "Off the wall!", chest: "Jackpot!", step: "Trick shot!", rebound: "Tipped in!" };
   const BUZZ = { swish: 18, bank: [14, 30, 14], glass: 16, roll: [8, 40, 8, 40, 16], brick: [30], air: 0, fence: [12, 20, 12, 20, 12], wall: [14, 30, 14, 30, 14], chest: [20, 30, 20, 30, 40], step: [14, 30, 14, 30, 30], rebound: [14, 30, 14] };
-  const api = { UNLOCKS, BLITZ, TRICK, GHOST, STREET, TIP, MONEY, dayNumber, glowing, dayWind, opened, nextUnlock, NEED, newWind, push, help, RIM, SQUARE, TOKENS, WALL, CHEST, WORDS, MAX, POWER, G, clampPull, shot, at, result, newRun, count };
+  const api = { offRim, UNLOCKS, BLITZ, TRICK, GHOST, STREET, TIP, MONEY, dayNumber, glowing, dayWind, opened, nextUnlock, NEED, newWind, push, help, RIM, SQUARE, TOKENS, WALL, CHEST, WORDS, MAX, POWER, G, clampPull, shot, at, result, newRun, count };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
   function attach(stage, ball) {
@@ -372,7 +372,7 @@
     const say = (text, kind) => { call.textContent = text; call.dataset.kind = kind; call.classList.toggle("is-long", text.length > 15); again(call, "is-on"); };
     function draw() {
       const [x, y] = [home[0] + pull[0], home[1] + pull[1]];
-      show(x, y, 1);
+      show(x, y, 1); root.CKLadderCourt?.pull?.(...pull);
       if (Math.hypot(...pull) < 1.5) { sling.replaceChildren(); return; }
       sling.replaceChildren(...[-3.4, 3.4].map((side) => {
         const l = document.createElementNS(NS, "line"); l.setAttribute("x1", home[0] + side); l.setAttribute("y1", home[1] - 1); l.setAttribute("x2", x + side * 0.7); l.setAttribute("y2", y); return l;
@@ -390,9 +390,19 @@
       sling.replaceChildren(...trail.map(([a, b, z], i) => { const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", a); c.setAttribute("cy", b); c.setAttribute("r", (3 * z * (1 - i / 15)).toFixed(2)); c.setAttribute("opacity", (0.5 * (1 - i / 14)).toFixed(2)); return c; }).reverse());
     }
     function fly() {
-      const push0 = slide, x0 = home[0] + pull[0] - push0, y0 = home[1] + pull[1], lit = square.classList.contains("is-lit"), r = { ...result(x0, y0, pull, level(), wind, { lit, jackpot: jackpot > performance.now(), glass: !!can().glass, wall: !!can().wall, step: one?.step }) }, s = r.s, begin = performance.now(), can0 = kind(), tip = can().rebound && r.kind === "brick" && !r.wall, hot = run.times > 1;
+      const push0 = slide, x0 = home[0] + pull[0] - push0, y0 = home[1] + pull[1], lit = square.classList.contains("is-lit"), r = { ...result(x0, y0, pull, level(), wind, { lit, jackpot: jackpot > performance.now(), glass: !!can().glass, wall: !!can().wall, step: one?.step }) }, s = r.s, begin = performance.now(), can0 = kind(), hot = run.times > 1;
       busy = true; shots++; trail.length = 0; sling.replaceChildren(); ball.classList.remove("is-held"); ball.classList.add("is-flying");
-      let after = null, last = 0, due = false; // the ball once it has met the rim, the glass or the fence
+      let after = null, last = 0, due = false, tip = can().rebound && r.kind === "brick" && !r.wall; // the ball once it has met the rim, the glass or the fence
+      root.CKLadderCourt?.shot?.({ x: x0, y: y0, px: pull[0], py: pull[1], level: level(), wind, o: { lit, jackpot: jackpot > performance.now(), glass: !!can().glass, wall: !!can().wall, step: one?.step || null } });
+      // Another player's ball knocked this one in the air. The site worked out where both go from here.
+      api.knock = (b) => {
+        if (!busy || after || (performance.now() - begin) / 1000 > r.t - 0.02) return false;
+        const was = r.wall, before = (now) => (was && now >= was.t ? was.path(now) : at(x0, y0, s, now));
+        r.wall = { t: was ? Math.min(was.t, b.t) : b.t, met: !!was?.met || !was, path: (now) => (now < b.t ? before(now) : root.CKLadderCourt.fall(b, now)) };
+        Object.assign(r, { kind: b.kind, make: b.make, t: b.land, knocked: true }); tip = false;
+        setTimeout(() => { hear("brick"); try { navigator.vibrate?.(20); } catch { /* not allowed here */ } }, Math.max(0, b.t * 1000 - (performance.now() - begin)));
+        return true;
+      };
       function meet() {
         const [x, y] = r.wall ? r.wall.path(r.t) : at(x0, y0, s, r.t);
         after = r.kind === "chest" || (r.kind === "brick" && !r.wall) ? { x, y, ...offRim(s) } : r.kind === "fence" ? { x, y, vx: 5, vy: 3 } : { x, y, vx: r.wall ? 6 : 0, vy: 0 };
@@ -417,7 +427,7 @@
         tally();
         if (can0 === "chest" && r.make && r.kind !== "chest") due = true;
         const fire = run.lit && !special ? (run.times === 3 ? "King fire! 3X" : "On fire! 2X") : "";
-        say((lost ? need[1] : fire || (deal && r.make ? { ghost: "Beat Tiffany!", money: "Money Ball!" }[deal.id] : "") || WORDS[r.kind]) + (run.won ? ` +${run.won}` : ""), lost ? "miss" : fire || (deal && r.make) ? "fire" : r.make ? (r.kind === "roll" || r.kind === "chest" ? "roll" : "make") : "miss");
+        say((lost ? need[1] : fire || (deal && r.make ? { ghost: "Beat Tiffany!", money: "Money Ball!" }[deal.id] : "") || (r.knocked ? (r.make ? "Knocked in!" : "Knocked away!") : WORDS[r.kind])) + (run.won ? ` +${run.won}` : ""), lost ? "miss" : fire || (deal && r.make) ? "fire" : r.make ? (r.kind === "roll" || r.kind === "chest" ? "roll" : "make") : "miss");
         if (r.kind === "chest") { jackpot = 0; again(stage, "is-payout"); }
         else if (r.make) { ball.classList.add("in-net"); again(back, "is-swish"); again(front, "is-swish"); again(sparks, "is-on"); }
         hear(deal && run.won || r.kind === "chest" ? "prize" : r.make ? "make" : r.kind === "fence" ? "fence" : r.kind === "brick" ? "brick" : "");
@@ -435,7 +445,7 @@
         else {
           if (!after) { sling.replaceChildren(); meet(); }
           const u = t - r.t, dt = Math.min(0.05, t - last); last = t;
-          if (r.kind === "air") { [x, y] = at(x0, y0, s, t); over = u > 0.25 || y > TALL + 4; }
+          if (r.kind === "air") { [x, y] = r.wall ? r.wall.path(t) : at(x0, y0, s, t); over = u > 0.25 || y > TALL + 4; }
           else if (r.kind === "chest") {
             after.vy += G * dt; after.x += after.vx * dt; after.y += after.vy * dt; x = after.x; y = Math.min(after.y, CHEST.y); size = SMALL + 0.36 * Math.min(1, u / r.fall);
             if (after.y >= CHEST.y) { settle(); over = true; }
@@ -482,11 +492,12 @@
     const drop = (go) => (e) => {
       if (!held || e.pointerId !== held.id) return;
       held = null;
-      if (go && Math.hypot(...pull) >= 1.5) fly(); else rest();
+      if (go && Math.hypot(...pull) >= 1.5) fly(); else { rest(); root.CKLadderCourt?.pull?.(0, 0); }
     };
     ball.addEventListener("pointerup", drop(true)); ball.addEventListener("pointercancel", drop(false));
     ball.addEventListener("contextmenu", (e) => e.preventDefault());
     const saved = root.CKTokenBoard?.saved?.(); if (saved) api.adopt(saved); // the site answered before the court was ready
+    root.CKLadderCourt?.attach?.(stage, ball); // everyone else in this ladder
   }
   root.CKStreetHoop = Object.assign(api, { attach });
 })(typeof window !== "undefined" ? window : globalThis);

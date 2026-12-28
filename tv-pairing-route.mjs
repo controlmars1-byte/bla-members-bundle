@@ -79,7 +79,7 @@ function fitRequest(req, origin) {
 function allowSocketError(ws) { ws.on('error', () => ws.terminate()); }
 const tokenOk = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
 
-export function createTvPairing({verifyMember,readList,origin,now=Date.now,codegen=()=>String(randomInt(0,1e8)).padStart(8,'0'),loadPairings,savePairings}={}) {
+export function createTvPairing({otherSocket=()=>false,verifyMember,readList,origin,now=Date.now,codegen=()=>String(randomInt(0,1e8)).padStart(8,'0'),loadPairings,savePairings}={}) {
   const rooms = new Map(), invites = new Map(), reservations = new Map(), phoneRooms = new Map(), rates = new Map();
   let socketServer, timer, restored = false, persistQueue = Promise.resolve();
   function snapshot() {
@@ -259,6 +259,7 @@ export function createTvPairing({verifyMember,readList,origin,now=Date.now,codeg
     socketServer=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
     const onUpgrade=async(req,raw,head)=>{
       const phoneUpgrade = req.url===PREFIX+'phone-socket';
+      if(otherSocket(req.url))return; // another part of the site answers this one
       if(req.url!==PREFIX+'socket' && !phoneUpgrade){raw.destroy();return;}
       try {
         if(!fitRequest(req,origin?.()))fail(403,'BAD_ORIGIN');
