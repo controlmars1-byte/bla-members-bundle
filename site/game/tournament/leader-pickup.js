@@ -31,7 +31,7 @@ export function makeLeaderPickupRound({ bench, showLock = () => {} }) {
         incoming.delete(id);
         const target = racers.find(r => r.id===id);
         if (target && !target.dnf && !target.sim.finished && !target.sim.falling) {
-          bench(target, "leader-rocket");
+          bench(target, "leader-rocket", hit.shooter);
         }
       }
     },

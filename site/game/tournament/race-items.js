@@ -28,7 +28,7 @@ export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites }
         r.sim.z > z && r.sim.z-z <= 26 && Math.abs(r.sim.x-x) < 2 &&
         Math.abs(r.sim.y-y) < 1.4).sort((a,b) => a.sim.z-b.sim.z || a.id.localeCompare(b.id))[0];
       if (!target) return false;
-      slow(target, tick+LASER_TICKS);
+      slow(target, tick+LASER_TICKS, shooter.id);
       beams.push({ x,z,toX:target.sim.x,toZ:target.sim.z,expires:tick+7 });
     } else {
       turtles.push({ owner: shooter.id, x: shooter.sim.x, z: shooter.sim.z+0.5,
@@ -72,7 +72,7 @@ export function makeRaceItems({ bench, slow, halfWidth = WIDTH, finishZ, sites }
         p.dx=-p.dx;p.bounces++;
       }
       hit ||= traceHit(from,to,p.owner,racers);
-      if (hit) { turtles.splice(i,1);bench(hit,"turtle");continue; }
+      if (hit) { turtles.splice(i,1);bench(hit,"turtle",p.owner);continue; }
       Object.assign(p,to);
     }
   }
