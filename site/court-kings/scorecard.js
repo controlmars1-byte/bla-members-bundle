@@ -61,7 +61,7 @@ export function renderRemovedNote(r) {
   return r?.count > 0 && r.decided > 0 ? `<p class="cks-removed-note" data-testid="ck-removed-note">${Number(r.count)} picks were taken out after the games. Before that: ${Number(r.hits)} of ${Number(r.decided)} hit.</p>` : '';
 }
 const MIN_SIGNAL_RESULTS = 5;
-// All-time boxes in place of My Progress: one for each signal with King Signal on top, then the six totals. A box with no finished results shows a dash.
+// All-time boxes in place of My Progress: one for each signal with King Signal on top, then best signal and pending. Score, hits/misses and alt-line boxes were taken out (owner, 28 Dec 2026). A box with no finished results shows a dash.
 export function renderWeekBoxes(week) {
   const rate = t => (t && t.hits + t.misses ? `${Math.round((100 * t.hits) / (t.hits + t.misses))}%` : '—');
   const of = t => (t && t.hits + t.misses ? `${t.hits} of ${t.hits + t.misses} hit` : 'No results yet');
@@ -72,10 +72,6 @@ export function renderWeekBoxes(week) {
     ...SIGNAL_CODES.map(k => [`signal-${k.toLowerCase()}`, esc(k === 'King' ? 'Court-Kingz Props' : SIGNAL_DISPLAY_NAMES[k]),
       k === 'King' && week?.kingReplay ? summarizeScorecard(week.kingHistory).hitRatePct.toFixed(1) + '%' : rate(week?.signals?.[k]),
       k === 'King' && week?.kingReplay ? `${week.signals.King.hits} hits · ${week.signals.King.misses} misses · Includes Dec 20–26 replay` : of(week?.signals?.[k])]),
-    ['over70', 'Score 70 and over', rate(week?.over70), of(week?.over70)],
-    ['under70', 'Score under 70', rate(week?.under70), of(week?.under70)],
-    ['total', 'Hits and misses', week ? `<i class="cks-pos">${Number(week.all?.hits) || 0}</i> / <i class="cks-neg">${Number(week.all?.misses) || 0}</i>` : '—', 'Hits / misses'],
-    ['lines', 'Alt line vs regular', `${rate(week?.alt)} / ${rate(week?.regular)}`, 'Same Queen props'],
     ['best', 'Best signal', best ? esc(SIGNAL_DISPLAY_NAMES[best[0]] || best[0]) : '—', best ? `${rate(best[1])} · ${of(best[1])}` : 'Needs 5 results'],
     ['pending', 'Pending today', week ? String(Number(week.pendingToday) || 0) : '—', 'Waiting for finals'],
   ];
