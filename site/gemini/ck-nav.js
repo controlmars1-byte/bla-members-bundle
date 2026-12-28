@@ -5,8 +5,8 @@
   const LINKS = [
     { href: "/dashboard#/?member=court-kings", label: "Props", match: (path, hash) => !/view=scorecard/.test(hash || "") && (path === "/dashboard" || path === "/props") && (!hash || hash === "#" || /member=court-kings/.test(hash)) },
     { href: "/dashboard#/?member=court-kings&view=scorecard", label: "Top Prop Results", match: (path, hash) => (path === "/dashboard" || path === "/props") && /view=scorecard/.test(hash || "") },
-    { href: "/challenge-center", label: "Challenge Center", match: (path) => path === "/challenge-center" },
-    { href: "/leaderboard", label: "Leaderboard", match: (path) => path === "/leaderboard" },
+    { href: "/challenge-center", label: "Challenge Center", match: (path, hash) => path === "/challenge-center" || ((path === "/dashboard" || path === "/index.html") && /member=challenges/.test(hash || "")) },
+    { href: "/leaderboard", label: "Leaderboard", match: (path, hash) => path === "/leaderboard" || ((path === "/dashboard" || path === "/index.html") && /member=leaderboard/.test(hash || "")) },
     { href: "/bot", label: "Bot", match: (path) => path === "/bot" },
     { href: "/hub", label: "The Hub", match: (path) => path === "/hub" },
   ];
@@ -81,11 +81,30 @@
     }
   }
 
+  function syncSettingsTabs() {
+    document.querySelectorAll("[data-ck-member-settings-tab]").forEach((link) => {
+      link.hidden = !memberSignedIn;
+      if (memberSignedIn) {
+        link.removeAttribute("aria-hidden");
+        link.style.removeProperty("display");
+      } else {
+        link.setAttribute("aria-hidden", "true");
+        link.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+
   function syncHomeTabs() {
     document.documentElement.classList.toggle("ck-member-signed-in", memberSignedIn);
     headers().forEach((header) => {
       header.querySelectorAll("nav a").forEach((link) => {
-        if (!memberSignedIn && guestHref(link.getAttribute("href")) !== link.getAttribute("href")) link.setAttribute("href", guestHref(link.getAttribute("href")));
+        const rawHref = link.getAttribute("href") || "";
+        if (!memberSignedIn) {
+          const g = guestHref(rawHref);
+          if (g !== rawHref) link.setAttribute("href", g);
+        } else if (/^\/props(?=#\/\?member=court-kings)/.test(rawHref)) {
+          link.setAttribute("href", rawHref.replace(/^\/props/, "/dashboard"));
+        }
         if (!isHomeNavLink(link)) return;
         setHomeLinkVisible(link, false); // no Home tab for anyone (owner, 26 Dec 2026); the logo still leads home
       });
@@ -93,6 +112,7 @@
       if (!drawer) return;
       if ([...drawer.querySelectorAll("a")].some(isHomeNavLink)) drawer.innerHTML = drawerHtml();
     });
+    syncSettingsTabs();
   }
 
   async function detectMember() {
@@ -106,6 +126,43 @@
     } catch (e) {
       return false;
     }
+  }
+
+  function ensureResults(nav, header) {
+    if (!nav) return;
+    if ([...nav.querySelectorAll("a")].some((a) => /view=scorecard/.test(a.getAttribute("href") || "") || a.hasAttribute("data-ck-results-tab"))) return;
+    const link = document.createElement("a");
+    const target = memberSignedIn ? "/dashboard#/?member=court-kings&view=scorecard" : guestHref("/dashboard#/?member=court-kings&view=scorecard");
+    link.href = target;
+    link.setAttribute("data-ck-results-tab", "");
+    const publicNav = header.id === "ck-public-nav";
+    link.textContent = publicNav ? "ALL RESULTS" : "All Results";
+    if (!publicNav && header.classList.contains("ck-main-nav") && !header.classList.contains("ck-page-nav")) {
+      link.className = "hover:text-emerald-300 transition";
+    }
+    const propsLink = [...nav.querySelectorAll("a")].find((a) => {
+      const h = a.getAttribute("href") || "";
+      return /^\/(dashboard|props)#\/\?member=court-kings/.test(h) && !/view=scorecard/.test(h);
+    });
+    if (propsLink && propsLink.nextSibling) nav.insertBefore(link, propsLink.nextSibling);
+    else if (propsLink) nav.appendChild(link);
+    else nav.insertBefore(link, nav.firstChild);
+  }
+
+  function ensureSettings(nav, header) {
+    if (!nav) return;
+    if ([...nav.querySelectorAll("a")].some((a) => (a.getAttribute("href") || "").split("#")[0].split("?")[0] === "/settings" || a.hasAttribute("data-ck-member-settings-tab"))) return;
+    const hub = CK_HUB_TAB_VISIBLE ? [...nav.querySelectorAll("a")].find((a) => /hub/i.test(a.textContent || "") || (a.getAttribute("href") || "") === "/hub") : null;
+    const link = document.createElement("a");
+    link.href = "/settings";
+    link.setAttribute("data-ck-member-settings-tab", "");
+    const publicNav = header.id === "ck-public-nav";
+    link.textContent = publicNav ? "SETTINGS" : "Settings";
+    if (!publicNav && header.classList.contains("ck-main-nav") && !header.classList.contains("ck-page-nav")) {
+      link.className = "hover:text-emerald-300 transition";
+    }
+    if (hub) nav.insertBefore(link, hub);
+    else nav.appendChild(link);
   }
 
   function ensureLeaderboard(nav, header) {
@@ -193,12 +250,18 @@
     if (!nav) return;
     const path = pathOf();
     const hash = location.hash || "";
-    const settingsActive = document.documentElement.hasAttribute("data-ck-settings-route");
+    const settingsActive = document.documentElement.hasAttribute("data-ck-settings-route") || path === "/settings" || path === "/info" || path === "/profile" || (path === "/dashboard" && /member=settings/.test(hash));
     nav.querySelectorAll("a").forEach((a) => {
       const href = (a.getAttribute("href") || "").trim();
+      const linkBase = href.split("#")[0].split("?")[0];
+      if (linkBase === "/settings" || a.hasAttribute("data-ck-member-settings-tab")) {
+        a.classList.toggle("is-on", settingsActive);
+        if (settingsActive) a.setAttribute("aria-current", "page");
+        else if (a.getAttribute("aria-current") === "page") a.removeAttribute("aria-current");
+        return;
+      }
       const hit = LINKS.find((item) => {
         const base = item.href.split("#")[0];
-        const linkBase = href.split("#")[0];
         if (base === "/dashboard") return (linkBase === "/dashboard" || linkBase === "/props") && (/view=scorecard/.test(item.href) === /view=scorecard/.test(href));
         return base === linkBase;
       });
@@ -215,8 +278,11 @@
     header.dataset.ckNavBound = "1";
     const bar = barOf(header);
     const nav = bar.querySelector("nav") || header.querySelector("nav:not([data-ck-nav-drawer])");
+    ensureResults(nav, header);
     ensureLeaderboard(nav, header);
     ensureBot(nav, header);
+    ensureSettings(nav, header);
+    syncSettingsTabs();
     syncDesktopActive(header);
     header.classList.add("ck-main-nav");
     header.dataset.ckNavReady = "1";
@@ -287,7 +353,7 @@
   }
 
   function bindMenu3dPhysics(header) {
-    const SEL = '.ck-nav-drawer-item, nav:not([data-ck-nav-drawer]) a[data-gfx^="nav-"], .ck-nav-toggle, .ck-nav-rail-close';
+    const SEL = '.ck-nav-drawer-item, nav:not([data-ck-nav-drawer]) a[data-gfx^="nav-"], nav:not([data-ck-nav-drawer]) a[data-ck-results-tab], .ck-nav-toggle, .ck-nav-rail-close';
     const reduced = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     const setTilt = (el, ev) => {
       if (reduced()) return;
@@ -338,6 +404,37 @@
         activeEl = null;
       }, { passive: true });
     }
+    if (!document.documentElement.dataset.ckToolbar3dBound) {
+      document.documentElement.dataset.ckToolbar3dBound = "1";
+      const TB_SEL = [
+        ".cks-topbar .cks-top-right-tools > button",
+        ".cks-topbar .cks-search-filter-row > .cks-search-wrap",
+        ":is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-btn,.cks-nav-btn,.cks-qs-chip,.cks-seg button,.cks-seg-btn,.cks-preset-btn):not([data-filter$='Signal'])",
+      ].join(", ");
+      let activeTb = null;
+      document.addEventListener("pointermove", (ev) => {
+        const el = ev.target && ev.target.closest ? ev.target.closest(TB_SEL) : null;
+        if (activeTb && activeTb !== el) clearTilt(activeTb);
+        activeTb = el;
+        if (el) setTilt(el, ev);
+      }, { passive: true });
+      document.addEventListener("pointerdown", (ev) => {
+        const el = ev.target && ev.target.closest ? ev.target.closest(TB_SEL) : null;
+        if (!el) return;
+        activeTb = el;
+        setTilt(el, ev);
+        if (el.tagName === "BUTTON") {
+          el.classList.add("is-pressed");
+          spawnRipple(el, ev);
+        }
+      }, { passive: true });
+      for (const name of ["pointerup", "pointercancel"]) {
+        document.addEventListener(name, () => {
+          if (activeTb) clearTilt(activeTb);
+          activeTb = null;
+        }, { passive: true });
+      }
+    }
   }
 
   function ensureTiffanyAlerts() {
@@ -360,9 +457,93 @@
     document.head.appendChild(script);
   }
 
+  function mountMemberBrandSpin3d(header) {
+    if (!header || header.id !== "ck-public-nav") return;
+    if (!document.documentElement.classList.contains("ck-member-nav")) return;
+    const brand = header.querySelector(".ck-public-brand");
+    if (!brand || brand.querySelector("[data-ck-brand-spin3d]")) return;
+    const wrap = document.createElement("span");
+    wrap.className = "ck-brand-spin3d";
+    wrap.setAttribute("data-ck-brand-spin3d", "1");
+    wrap.setAttribute("aria-hidden", "true");
+    wrap.innerHTML =
+      '<svg class="ck-brand-spin3d-crown" viewBox="0 0 100 58" aria-hidden="true">' +
+      '<defs><linearGradient id="ckNavGold" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#ffe794"/><stop offset="48%" stop-color="#d4a02d"/><stop offset="100%" stop-color="#7c540b"/>' +
+      '</linearGradient></defs>' +
+      '<path d="M12 44 L6 16 L28 31 L50 5 L72 31 L94 16 L88 44 Z" fill="url(#ckNavGold)" stroke="#ffefaa" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<rect x="13" y="42" width="74" height="10" rx="4" fill="url(#ckNavGold)" stroke="#624107" stroke-width="2"/>' +
+      '<circle cx="50" cy="4" r="4" fill="#fff3be"/></svg>' +
+      '<canvas class="ck-brand-spin3d-canvas" width="180" height="180" aria-hidden="true"></canvas>' +
+      '<span class="ck-brand-spin3d-word">COURT<br>KINGZ</span>';
+    brand.appendChild(wrap);
+
+    const canvas = wrap.querySelector("canvas");
+    const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+    if (!ctx) return;
+    const size = 180, cx = 90, cy = 90, r = 68, tilt = 0.24, cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+    const proj = (lat, lon, rot) => {
+      const a = lon + rot, x0 = Math.cos(lat) * Math.sin(a), y0 = Math.sin(lat), z0 = Math.cos(lat) * Math.cos(a);
+      return { x: cx + x0 * r, y: cy - (y0 * cosT - z0 * sinT) * r, z: y0 * sinT + z0 * cosT };
+    };
+    const drawCurve = (pts, front) => {
+      ctx.beginPath();
+      let started = false;
+      for (const p of pts) {
+        if ((front && p.z >= 0) || (!front && p.z < 0)) {
+          if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+        } else started = false;
+      }
+      ctx.stroke();
+    };
+    const draw = (rot) => {
+      ctx.clearRect(0, 0, size, size);
+      const aura = ctx.createRadialGradient(cx, cy, r * 0.72, cx, cy, r * 1.28);
+      aura.addColorStop(0, "rgba(0,255,136,0.34)");
+      aura.addColorStop(1, "rgba(0,255,136,0)");
+      ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(cx, cy, r * 1.28, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+      const body = ctx.createRadialGradient(cx - r * 0.34, cy - r * 0.36, 4, cx, cy, r * 1.05);
+      body.addColorStop(0, "#243b30"); body.addColorStop(0.35, "#0d1b14"); body.addColorStop(1, "#020503");
+      ctx.fillStyle = body; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      const curves = [];
+      for (const b of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
+        const pts = []; for (let i = 0; i <= 36; i++) pts.push(proj(-Math.PI / 2 + (i / 36) * Math.PI, b, rot)); curves.push(pts);
+      }
+      const eq = []; for (let i = 0; i <= 48; i++) eq.push(proj(0, (i / 48) * Math.PI * 2, rot)); curves.push(eq);
+      for (const latOff of [0.46, -0.46]) {
+        const rib = []; for (let i = 0; i <= 48; i++) rib.push(proj(latOff, (i / 48) * Math.PI * 2, rot)); curves.push(rib);
+      }
+      ctx.lineWidth = 2; ctx.strokeStyle = "rgba(0,255,136,0.16)"; curves.forEach((c) => drawCurve(c, false));
+      ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,255,136,0.28)"; curves.forEach((c) => drawCurve(c, true));
+      ctx.lineWidth = 2.2; ctx.strokeStyle = "#2bff99"; curves.forEach((c) => drawCurve(c, true));
+      const shade = ctx.createRadialGradient(cx, cy + 3, 2, cx, cy + 3, r * 0.62);
+      shade.addColorStop(0, "rgba(2,7,5,0.58)"); shade.addColorStop(1, "rgba(2,7,5,0)");
+      ctx.fillStyle = shade; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      ctx.restore();
+      ctx.lineWidth = 2.2; ctx.strokeStyle = "rgba(52,245,161,0.75)";
+      ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, Math.PI * 2); ctx.stroke();
+    };
+    const reduce = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    let angle = 0.42, raf = 0, last = 0;
+    const tick = (now) => {
+      if (reduce || document.hidden || !wrap.isConnected) { raf = 0; return; }
+      if (now - last >= 33) { angle += 0.02; draw(angle); last = now; }
+      raf = window.requestAnimationFrame(tick);
+    };
+    draw(angle);
+    if (!reduce) {
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && !raf && wrap.isConnected) { last = 0; raf = window.requestAnimationFrame(tick); }
+      });
+      raf = window.requestAnimationFrame(tick);
+    }
+  }
+
   function boot() {
     headers().forEach((h) => {
       enhance(h);
+      mountMemberBrandSpin3d(h);
       syncDesktopActive(h);
     });
     syncHubTabs();

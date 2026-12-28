@@ -1,10 +1,11 @@
 // COURT KINGZ — Separate Postgame Prop Scorecard Page (Reachable from Court Kings without adding a main nav tab)
 // Displays pre-tip frozen qualifying props graded after the official final.
 // Supports exclusive single-select dual filtering: Elite Props + ONE Signal at a time
-// (King Signal, Queen Alt Lines, Rebound Signal, Steal Signal, Block Signal).
+// (King Signal, Queen Alt Lines).
 
 import { beginnerMarketLabel } from '../foundations/experience-mode.js';
 import { summarizeScorecard } from './top-group.mjs';
+import { ALL_DATES, ALL_DATES_MAX } from './all-dates.mjs';
 import { analyzeStamps, renderHitStamp, renderLiveRecord, renderStampArt, renderStampNotes } from './scorecard-stamps.mjs?v=4';
 
 const esc = val =>
@@ -17,13 +18,11 @@ if (typeof document !== 'undefined') document.addEventListener('toggle', e => {
   const d = e.target;
   if (d?.classList?.contains('cks-sc-market') && d.isConnected) { if (d.dataset.auto) shutMarkets[d.open ? 'delete' : 'add'](d.dataset.auto); else openMarkets[d.open ? 'add' : 'delete'](d.dataset.market); }
 }, true);
-const SIGNAL_CODES = Object.freeze(['King', 'Queen', 'Rebound', 'Steal', 'Block']);
+// Rebound, Steal, Block, 3PM and A+R Signals were taken off the site (owner, 28 Dec 2026). Saved results keep their old tags; only King and Queen are shown.
+const SIGNAL_CODES = Object.freeze(['King', 'Queen']);
 const SIGNAL_DISPLAY_NAMES = Object.freeze({
   King: 'King Props',
   Queen: 'Queen Alt',
-  Rebound: 'Rebound Signal',
-  Steal: 'Steal Signal',
-  Block: 'Block Signal',
 });
 
 function gradeBadgeMeta(grade, isBeginner) {
@@ -42,17 +41,15 @@ function gradeBadgeMeta(grade, isBeginner) {
 }
 
 const dayText = (d, options) => new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', ...options }).format(new Date(d + 'T00:00:00Z'));
-const weekStart = d => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t.toISOString().slice(0, 10); };
-/** Saved days stacked as months, then weeks (Monday first), then days. The chosen day's month and week start open. */
+/** An All dates button, then saved days by month and date (owner, 28 Dec 2026: no weeks). The chosen day's month starts open. */
 export function renderDatePicker(dates, selected) {
   const list = [...new Set(dates)].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().reverse();
-  const by = (items, key) => items.reduce((m, d) => m.set(key(d), [...(m.get(key(d)) || []), d]), new Map());
-  const group = (cls, items, title, body) => `<details class="${cls}" ${items.includes(selected) ? 'open' : ''}><summary>${title}<small>${items.length} day${items.length === 1 ? '' : 's'}</small></summary>${body}</details>`;
+  const months = list.reduce((m, d) => m.set(d.slice(0, 7), [...(m.get(d.slice(0, 7)) || []), d]), new Map());
+  const all = selected === ALL_DATES, open = all ? list[0] : selected;
   return `<details class="cks-dates" data-testid="ck-scorecard-date">
-    <summary aria-label="Choose a results day">${list.includes(selected) ? dayText(selected, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'Choose a day'}</summary>
-    <div class="cks-dates-panel">${[...by(list, d => d.slice(0, 7))].map(([, month]) => group('cks-dates-month', month, dayText(month[0], { month: 'long', year: 'numeric' }),
-      [...by(month, weekStart)].map(([start, week]) => group('cks-dates-week', week, `Week of ${dayText(start, { day: 'numeric', month: 'short' })}`,
-        `<div class="cks-dates-days">${week.map(d => `<button type="button" data-act="scorecard-step-date" data-date="${esc(d)}" ${d === selected ? 'aria-current="date"' : ''}>${dayText(d, { weekday: 'short', day: 'numeric', month: 'short' })}</button>`).join('')}</div>`)).join(''))).join('')}</div>
+    <summary aria-label="Choose a results day">${all ? 'All dates' : list.includes(selected) ? dayText(selected, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'Choose a day'}</summary>
+    <div class="cks-dates-panel"><button type="button" class="cks-dates-all" data-act="scorecard-step-date" data-date="${ALL_DATES}" ${all ? 'aria-current="date"' : ''}>All dates<small>Latest ${ALL_DATES_MAX} results</small></button>
+      ${[...months].map(([, month]) => `<details class="cks-dates-month" ${month.includes(open) ? 'open' : ''}><summary>${dayText(month[0], { month: 'long', year: 'numeric' })}<small>${month.length} day${month.length === 1 ? '' : 's'}</small></summary><div class="cks-dates-days">${month.map(d => `<button type="button" data-act="scorecard-step-date" data-date="${esc(d)}" ${d === selected ? 'aria-current="date"' : ''}>${dayText(d, { weekday: 'short', day: 'numeric', month: 'short' })}</button>`).join('')}</div></details>`).join('')}</div>
   </details>`;
 }
 
@@ -61,21 +58,17 @@ export function renderRemovedNote(r) {
   return r?.count > 0 && r.decided > 0 ? `<p class="cks-removed-note" data-testid="ck-removed-note">${Number(r.count)} picks were taken out after the games. Before that: ${Number(r.hits)} of ${Number(r.decided)} hit.</p>` : '';
 }
 const MIN_SIGNAL_RESULTS = 5;
-// All-time boxes in place of My Progress: one for each signal with King Signal on top, then the six totals. A box with no finished results shows a dash.
+// All-time boxes in place of My Progress: one for each signal with King Signal on top, then best signal and pending. Score, hits/misses and alt-line boxes were taken out (owner, 28 Dec 2026). A box with no finished results shows a dash.
 export function renderWeekBoxes(week) {
   const rate = t => (t && t.hits + t.misses ? `${Math.round((100 * t.hits) / (t.hits + t.misses))}%` : '—');
   const of = t => (t && t.hits + t.misses ? `${t.hits} of ${t.hits + t.misses} hit` : 'No results yet');
   const best = Object.entries(week?.signals || {})
-    .filter(([, t]) => t.hits + t.misses >= MIN_SIGNAL_RESULTS)
+    .filter(([k, t]) => SIGNAL_CODES.includes(k) && t.hits + t.misses >= MIN_SIGNAL_RESULTS)
     .sort(([, a], [, b]) => b.hits / (b.hits + b.misses) - a.hits / (a.hits + a.misses) || b.hits - a.hits)[0];
   const boxes = [
-    ...SIGNAL_CODES.map(k => [`signal-${k.toLowerCase()}`, esc(SIGNAL_DISPLAY_NAMES[k]),
+    ...SIGNAL_CODES.map(k => [`signal-${k.toLowerCase()}`, esc(k === 'King' ? 'Court-Kingz Props' : SIGNAL_DISPLAY_NAMES[k]),
       k === 'King' && week?.kingReplay ? summarizeScorecard(week.kingHistory).hitRatePct.toFixed(1) + '%' : rate(week?.signals?.[k]),
       k === 'King' && week?.kingReplay ? `${week.signals.King.hits} hits · ${week.signals.King.misses} misses · Includes Dec 20–26 replay` : of(week?.signals?.[k])]),
-    ['over70', 'Score 70 and over', rate(week?.over70), of(week?.over70)],
-    ['under70', 'Score under 70', rate(week?.under70), of(week?.under70)],
-    ['total', 'Hits and misses', week ? `<i class="cks-pos">${Number(week.all?.hits) || 0}</i> / <i class="cks-neg">${Number(week.all?.misses) || 0}</i>` : '—', 'Hits / misses'],
-    ['lines', 'Alt line vs regular', `${rate(week?.alt)} / ${rate(week?.regular)}`, 'Same Queen props'],
     ['best', 'Best signal', best ? esc(SIGNAL_DISPLAY_NAMES[best[0]] || best[0]) : '—', best ? `${rate(best[1])} · ${of(best[1])}` : 'Needs 5 results'],
     ['pending', 'Pending today', week ? String(Number(week.pendingToday) || 0) : '—', 'Waiting for finals'],
   ];
@@ -110,13 +103,15 @@ export function renderPropScorecardHtml({
   const isGuest = data.guest === true;
   // The King card opens the same all-time pool counted in the King box.
   // Other filters and guest results retain their date-scoped behavior.
-  const kingHistory = !isGuest && Array.isArray(week?.kingHistory) ? week.kingHistory : null;
+  const allDates = (selectedDate || data.slateDate) === ALL_DATES;
+  const everyKing = !isGuest && Array.isArray(week?.kingHistory) ? week.kingHistory : null;
+  const kingHistory = everyKing && allDates ? everyKing.filter(r => r.grade === 'hit' || r.grade === 'miss').slice(0, ALL_DATES_MAX) : everyKing;
   const buckets = { ...data.signalsBreakdown };
   if (kingHistory) {
     buckets.King = { available: true, summary: summarizeScorecard(kingHistory),
       allResults: kingHistory, hits: kingHistory.filter(r => r.grade === 'hit') };
   }
-  const visibleSignalCodes = isGuest ? ['King', 'Queen'] : SIGNAL_CODES;
+  const visibleSignalCodes = SIGNAL_CODES;
   const isAllowedRow = e => {
     if (String(e?.side || '').toLowerCase() === 'under') return false;
     if (isGuest && e?.grade !== 'hit' && e?.grade !== 'miss') return false;
@@ -155,14 +150,14 @@ export function renderPropScorecardHtml({
     .sort((a, b) => b.hits - a.hits || b.decided - a.decided);
   const dates = Array.isArray(data.availableDates) && data.availableDates.length
     ? data.availableDates
-    : data.slateDate
+    : data.slateDate && data.slateDate !== ALL_DATES
       ? [data.slateDate]
       : [];
 
   const selectedDateKey = selectedDate || data.slateDate;
   const chron = [...new Set(dates)].sort();
   const index = chron.indexOf(selectedDateKey);
-  const previous = index > 0 ? chron[index - 1] : '';
+  const previous = allDates ? chron.at(-1) || '' : index > 0 ? chron[index - 1] : '';
   const next = index >= 0 && index + 1 < chron.length ? chron[index + 1] : '';
 
   const visibleRows =
@@ -192,7 +187,7 @@ export function renderPropScorecardHtml({
                     ? 'Final: Void / DNP'
                     : 'Final: Pending';
               const checks = Array.isArray(row.passedChecks) ? row.passedChecks : [];
-              const rowSignals = Array.isArray(row.signals) ? row.signals : [];
+              const rowSignals = (Array.isArray(row.signals) ? row.signals : []).filter(sig => SIGNAL_CODES.includes(sig));
 
               return `
                 <article
@@ -236,8 +231,8 @@ export function renderPropScorecardHtml({
   // With no filter on, the signal cards come first, as before.
   const filtered = tab === 'hits' || gradeFilter !== 'all' || Boolean(activeSignal);
   const view = `${tab}|${gradeFilter}|${activeSignal}|`;
-  const signalCards = (codes, primary) => `
-      <section class="cks-neon-signals" aria-label="${primary ? 'King and Queen results' : 'Other signal results'}" data-testid="${primary ? 'ck-scorecard-signals' : 'ck-scorecard-more-signals'}" >
+  const signalCards = codes => `
+      <section class="cks-neon-signals" aria-label="King and Queen results" data-testid="ck-scorecard-signals">
         ${codes.map(signal => {
           const dispName = SIGNAL_DISPLAY_NAMES[signal];
           const bucket = buckets?.[signal];
@@ -256,7 +251,7 @@ export function renderPropScorecardHtml({
           }
           const rateTxt = s.hitRatePct != null ? `${s.hitRatePct.toFixed(1)}%` : s.pending > 0 ? `${s.pending} pending` : '—';
           const subLine = signal === 'King'
-            ? `King Props${kingHistory ? ' · All time' : ''}${isGuest ? '' : ' · ' + s.pending + ' pending'} · ${isOn ? 'Active filter' : 'Tap to view'}`
+            ? `King Props${kingHistory ? (allDates ? ` · Latest ${ALL_DATES_MAX}` : ' · All time') : ''}${isGuest ? '' : ' · ' + s.pending + ' pending'} · ${isOn ? 'Active filter' : 'Tap to view'}`
             : signal === 'Queen'
               ? `Elite Props + ~30% Alt Lines (${s.total} frozen)${isOn ? ' · Active filter' : ' · Tap to view'}`
               : `Elite Props + ${dispName} (${s.total} frozen)${isOn ? ' · Active filter' : ' · Tap to view'}`;
@@ -324,7 +319,7 @@ export function renderPropScorecardHtml({
         </div>
       ` : `
         <section class="cks-card-box cks-sc-markets" data-testid="ck-scorecard-rows">
-          <p class="cks-sc-markets-head"><strong><span data-gfx-label="overs-by-market">Overs by market</span> · ${activeSignal ? esc(activeSignalLabel) : 'full slate'}</strong></p>
+          <p class="cks-sc-markets-head">${activeSignal ? `<strong><span data-gfx-label="overs-by-market">Overs by market</span> · ${esc(activeSignalLabel)}</strong>` : `<strong class="cks-sc-slate-head">${allDates ? `Latest ${overallSummary.total} results` : 'Full slate / 60+'}</strong>`}</p>
           <p>Tap a market to see its players.</p>
           <div class="cks-sc-market-list">
             ${markets.map(m => ({ ...m, rows: visibleRows.map((row, idx) => ({ row, idx })).filter(x => (x.row.marketLabel || x.row.market || 'Other') === m.label) })).filter(m => m.rows.length).map(m => `<details class="cks-sc-market" data-market="${esc(m.label)}" data-testid="ck-scorecard-market" ${filtered ? `data-auto="${esc(view + m.label)}" ${shutMarkets.has(view + m.label) ? '' : 'open'}` : openMarkets.has(m.label) ? 'open' : ''}>
@@ -342,16 +337,16 @@ export function renderPropScorecardHtml({
 `;
   return `
     <section class="cks-scorecard cks-neon-scorecard" data-testid="prop-scorecard-page" aria-labelledby="cks-sc-heading">
+      <div class="cks-top-prop-results-heading cks-neon-mast">
+        <h2 id="cks-sc-heading" class="cks-neon-sr">top-prop results</h2>
+        <img src="/court-kings/scorecard-art/Top-Prop-Results-Masthead.webp?v=signal-results-2" alt="" width="1344" height="756" fetchpriority="high">
+      </div>
       ${isGuest ? '' : renderWeekBoxes(week)}
       <header class="cks-sc-top">
         <div class="cks-sc-top-left">
           <button type="button" class="cks-btn cks-btn-sm" data-act="close-scorecard" data-testid="ck-back-to-board">
             ← Back to Court Kings
           </button>
-        </div>
-        <div class="cks-top-prop-results-heading cks-neon-mast">
-          <h2 id="cks-sc-heading" class="cks-neon-sr">top-prop results</h2>
-          <img src="/court-kings/scorecard-art/Top-Prop-Results-Masthead.webp?v=signal-results-2" alt="" width="1344" height="756" fetchpriority="high">
         </div>
         <div class="cks-sc-top-right">
           ${dates.length ? `
@@ -424,7 +419,7 @@ export function renderPropScorecardHtml({
         ` : ''}
       </div>
 
-      ${signalCards(visibleSignalCodes.slice(0, 2), true)}
+      ${signalCards(SIGNAL_CODES)}
       <!-- Actual Hit Rate & Complete Grade Counts Summary -->
       <section class="cks-neon-summary" style="padding-top:14px" aria-label="${activeSignal ? `Results: ${esc(activeSignalLabel)}` : 'All Results Summary'}">
         ${activeSignal ? `<p class="cks-neon-summary-sub"><button type="button" class="cks-btn cks-btn-sm cks-sc-clear-signal" data-act="scorecard-signal" data-signal="" data-testid="ck-scorecard-clear-signal">Show All Elite (${overallSummary.total}) ✕</button></p>` : ''}
@@ -440,7 +435,6 @@ export function renderPropScorecardHtml({
 
       ${loading || error ? '' : renderLiveRecord(summary)}
       ${resultRows}
-      ${isGuest ? '' : signalCards(visibleSignalCodes.slice(2), false)}
     </section>
   `;
 }

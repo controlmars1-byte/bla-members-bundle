@@ -161,7 +161,18 @@ export async function publishGuestScorecard(kv,graded) {
 }
 // Never read arbitrary requested current rows; choose newest independently verified
 // complete slate (even honest empty), with no guest provider calls or writes.
-export async function newestCompletedGuestScorecard(kv,dates,readGraded){
+// With a request (owner, 28 Dec 2026) a guest may also open an earlier day or "all", but only among days that passed that same check;
+// anything else still gets the newest complete day.
+export async function newestCompletedGuestScorecard(kv,dates,readGraded,requested=null){
+ if(typeof requested==='string'){
+  const days=[];
+  for(const date of rows(dates)){const day=await newestCompletedGuestScorecard(kv,[date],readGraded);if(day.slateDate===date&&(!days.length||day.allResults.length))days.push(day);}
+  if(days.length){
+   const availableDates=days.map(d=>d.slateDate);
+   if(requested==='all'){const {latestResults}=await import('./all-dates.mjs');return {...latestResults(days,availableDates),guest:true};}
+   return {...(days.find(d=>d.slateDate===requested)||days[0]),availableDates,archivedDates:[]};
+  }
+ }
  for(const date of dates){
   const durable=await readPublishedGuestScorecard(kv,{slateDate:date});
   if(durable)return durable;
@@ -169,6 +180,39 @@ export async function newestCompletedGuestScorecard(kv,dates,readGraded){
   if(isSettledSlate(graded))return {...guestSettledScorecard(graded),availableDates:[date],archivedDates:[]};
  }
  return {...guestSettledScorecard({slateDate:null,allResults:[]}),slateDate:null,unavailable:true,availableDates:[],archivedDates:[]};
+}
+export async function guestSignalRecords(kv,dates,readGraded){
+ const totals={King:{hits:0,misses:0},Queen:{hits:0,misses:0}};
+ const counted=[];
+ for(const date of rows(dates)){
+  let sc=await readPublishedGuestScorecard(kv,{slateDate:date});
+  if(!sc && typeof readGraded==='function'){
+   const graded=await readGraded(date);
+   if(isSettledSlate(graded))sc=guestSettledScorecard(graded);
+  }
+  if(!sc)continue;
+  counted.push(date);
+  for(const sig of GUEST_SIGNALS){
+   const b=sc.signalsBreakdown?.[sig];
+   if(!b)continue;
+   totals[sig].hits+=Number(b.summary?.hits)||0;
+   totals[sig].misses+=Number(b.summary?.misses)||0;
+  }
+ }
+ const pack=t=>{
+  const decided=t.hits+t.misses;
+  return {hits:t.hits,misses:t.misses,decided,hitRatePct:decided?Math.round((100*t.hits)/decided):null};
+ };
+ const sorted=[...counted].sort();
+ return {
+  ok:true,
+  guest:true,
+  slatesCounted:sorted.length,
+  from:sorted[0]||null,
+  to:sorted[sorted.length-1]||null,
+  king:pack(totals.King),
+  queen:pack(totals.Queen),
+ };
 }
 const done = r => {
  const values=[r?.outcome,r?.statResult,r?.result].map(v=>String(v||'').toUpperCase());

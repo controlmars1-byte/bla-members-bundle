@@ -3896,7 +3896,7 @@ var CK_PUBLIC_LADDER_DAYS = [
   { day: 5, result: "PENDING" }
 ];
 function ckPublicApiRoute(route) {
-  return route === "home" || route === "public/challenge" || route === "public/leaderboards" || route === "public/follow-card" || route === "ladder/official" || route === "bot-hub" || route === "forum" || route === "forum/thread" || route === "live-chat" || route === "profile" || route === "court-kings/slate" || route === "court-kings/player-stats" || route === "court-kings/scorecard" || route === "court-kings/headshot" || route === "court-kings/list";
+  return route === "home" || route === "public/challenge" || route === "public/leaderboards" || route === "public/signal-records" || route === "public/follow-card" || route === "ladder/official" || route === "bot-hub" || route === "forum" || route === "forum/thread" || route === "live-chat" || route === "profile" || route === "court-kings/slate" || route === "court-kings/player-stats" || route === "court-kings/scorecard" || route === "court-kings/headshot" || route === "court-kings/list";
 }
 function ckAiWatchingSource(value) {
   return /AI Watching/i.test(String(value || ""));
@@ -4831,7 +4831,7 @@ async function ckSwapLadder(kv2,uid,now,b) {
       await ckKeepCopies(uow,uid,kept);
       const joinedAtLevel=entry?Number(entry.joinedAtLevel)||1:Math.max(1,run.level-(run.wins||0)), level=Math.min(10,joinedAtLevel+c.wins);
       if(to==='own') {
-        uow.put(ckGameKey(uid),{level,startCoins:c.startCoins,stake:c.coins,finished:false,lastPickDay:run?.lastPickDay||null,pick:null,paid:true,wins:c.wins,entryId:entry.joinedAt});
+        uow.put(ckGameKey(uid),{level,startCoins:c.startCoins,stake:c.coins,finished:false,lastPickDay:run?.lastPickDay||null,pick:null,paid:true,wins:c.wins,baseWins:c.wins,entryId:entry.joinedAt});
         await ckPutFollow(uow,uid,entry,null);
       } else {
         who=to==='tiffany_ai'?'Tiffany_ai (AI Ladders)':(await ckIdentity(kv2,to)).displayName;
@@ -5605,10 +5605,18 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     ]);
     // Guest date input never selects unfinished rows or invokes pregame/provider writes.
     const dates=await listGuestScorecardDates(kv2,now);
-    return json2(200,await newestCompletedGuestScorecard(kv2,dates,requestedDate=>getGradedScorecardFromKv({kv:kv2,requestedDate,nowMs:now,cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes})));
+    return json2(200,await newestCompletedGuestScorecard(kv2,dates,requestedDate=>getGradedScorecardFromKv({kv:kv2,requestedDate,nowMs:now,cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes}),str(url.searchParams.get("date"),16)||""));
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
+  if (route === "public/signal-records") {
+    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { guestSignalRecords }] = await Promise.all([
+      import("./site/court-kings/scorecard-server.mjs"),
+      import("./site/court-kings/guest-settled-view.mjs"),
+    ]);
+    const dates = await listGuestScorecardDates(kv2, now);
+    return json2(200, await guestSignalRecords(kv2, dates, requestedDate => getGradedScorecardFromKv({ kv: kv2, requestedDate, nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes })));
+  }
   if (route === "public/leaderboards") {
     const board = await ckBuildPublicLeaderboards(kv2,{guestReadOnly:viewerIsGuest});
     if (!viewerIsGuest) return json2(200,board);
@@ -5684,10 +5692,14 @@ async function handle(req, deps) {
     }
     if (!user.roles?.includes("community") || !(m === "GET" && ["home", "notifications", "profile"].includes(route) || route === "notifications/prefs" && m === "PUT" || route === "notifications/seen" && m === "POST")) return deny(403,"No access");
   }
-  if (m === "GET" && (route === "public/leaderboards" || route === "public/follow-card" || route === "public/challenge")) {
+  if (m === "GET" && (route === "public/leaderboards" || route === "public/signal-records" || route === "public/follow-card" || route === "public/challenge")) {
     return handleGuestApi(req, route, m, kv2, deps, now, url, false);
   }
-  if (route === "ladder/official" || route.startsWith("ladder/")) return handleLadderApi(req, route, m, user, kv2, now);
+  if (route === "ladder/official" || route.startsWith("ladder/")) {
+    const answer = await handleLadderApi(req, route, m, user, kv2, now);
+    if (m !== "GET" && route !== "ladder/tokens") void ladderCourt?.recheck(user.id).catch(() => {}); // a swap or cash-out shuts that ladder's chat at once
+    return answer;
+  }
   if (route === 'bot/alerts') {
     if(!user?.id || user.id==='guest' || user.roles?.includes('guest')) return deny(401,'Sign in required');
     if(m!=='GET') return deny(405,'GET only');
@@ -6084,6 +6096,10 @@ async function handle(req, deps) {
     }
     case "court-kings/scorecard": {
       if (m !== "GET") return deny(405, "GET only");
+      if (url.searchParams.get("date") === "all") {
+        const { getAllDatesFromKv } = await import("./site/court-kings/scorecard-server.mjs");
+        return json2(200, await getAllDatesFromKv({ kv: kv2, nowMs: Number(now) }));
+      }
       const svc = await getCkSlateService();
       const testerCards = await ckResearchCards(kv2, now);
       const [{ getGradedScorecardFromKv }, { getPlayerStats }] = await Promise.all([
@@ -9358,6 +9374,16 @@ async function servePublicPage(req, res, head) {
   if (clean === "/install/qr.svg") {
     return serveStatic("/install-qr.svg", req, res, head);
   }
+  const guidePages = {
+    "/guide/follow-the-kings-props": "/guide/follow-the-kings-props.html",
+    "/guide/do-your-own-research": "/guide/do-your-own-research.html",
+    "/guide/short-on-time": "/guide/short-on-time.html",
+    "/guide/copy-other-members": "/guide/copy-other-members.html",
+    "/guide/ladder-challenge": "/guide/ladder-challenge.html",
+  };
+  if (guidePages[clean]) {
+    return serveStatic(guidePages[clean], req, res, head);
+  }
   if (clean === "/dashboard" || clean.startsWith("/dashboard/") || clean === "/index.html") {
     if (!(await requireDashboardMember(req, res))) return;
     return serveStatic("/index.html", req, res, head);
@@ -9510,10 +9536,14 @@ async function serveStatic(pathname, req, res, head) {
   }
   const ext = path.extname(file).toLowerCase();
   const image = [".webp", ".png", ".jpg", ".jpeg", ".svg", ".woff2", ".woff", ".gif", ".ico"].includes(ext);
-  // Files whose name carries a fingerprint never change. Other pictures and fonts are re-checked every 10 minutes;
-  // code and pages are checked each time, and an unchanged one costs a tiny "not modified" instead of a download.
+  const codeAsset = [".css", ".js", ".mjs"].includes(ext);
+  const hasVersion = String(req?.url || "").includes("?v=");
+  // Files whose name carries a fingerprint never change. Images/videos and versioned CSS/JS cache at the CDN edge;
+  // unversioned CSS/JS cache briefly with stale-while-revalidate; HTML pages re-check each visit.
   const cache = privateSource || noIndexShell ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
-    : image ? "public, max-age=600, stale-while-revalidate=86400" : "no-cache";
+    : image || ext === ".mp4" ? "public, max-age=3600, stale-while-revalidate=86400"
+    : codeAsset ? (hasVersion ? "public, max-age=0, s-maxage=300, stale-while-revalidate=86400" : "public, max-age=0, s-maxage=60, stale-while-revalidate=86400")
+    : "no-cache";
   const ctype = TYPES[ext] || "application/octet-stream";
   const info = await stat(file);
   const etag = await ckFileTag(file, info);
@@ -9592,6 +9622,36 @@ const gameOnline = createLolnbaRoute({
     return member.id;
   },
 });
+// The ladder a member is in right now, for the shared court and its chat. Levels passed count from when they came into this ladder.
+async function ckCourtSeat(uid, ladder) {
+  const kv2 = kv();
+  if (ladder === "own" || ladder === uid) {
+    const run = await kv2.get(ckGameKey(uid));
+    if (!run || run.finished) return null;
+    const level = Math.max(1, Math.min(10, Number(run.level) || 1));
+    return { room: uid, level, wins: Math.max(0, (Number(run.wins ?? level - 1) || 0) - (Number(run.baseWins) || 0)), owner: true, since: Date.parse(run.entryId) || 0 };
+  }
+  const f = (await ckFollows(kv2, uid)).find((x) => x.target === ladder);
+  if (!f) return null;
+  const c = await ckCompoundFollowCoins(kv2, f), wins = Number(c.wins) || 0, joined = Number(f.joinedAtLevel) || 1;
+  if (c.lost || joined + wins > 10) return null;
+  const run = ladder === "tiffany_ai" ? null : await kv2.get(ckGameKey(ladder));
+  return { room: ladder, level: Math.max(1, joined + wins), wins: Math.max(0, wins - (Number(f.base?.wins) || 0)), owner: false, since: run && !run.finished ? Date.parse(run.entryId) || 0 : 0 };
+}
+let ladderCourtPresent = false;
+try { ladderCourtPresent = blaStatSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "ladder-court.mjs")).isFile(); } catch {}
+const ladderCourt = !ladderCourtPresent ? null : (await import("./ladder-court.mjs")).createLadderCourt({
+  origin: () => configFromEnv(k => process.env[k]).origin,
+  async verifyMember(req) { const access = await pageMemberAccess(req); return access.ok ? access.user.id : null; },
+  async siteAdmin(req) { const access = await pageMemberAccess(req); return access.ok && ckUserIsAdmin(access.user, access.account); },
+  seat: ckCourtSeat,
+  async name(id) {
+    if (id === "tiffany_ai") return "Tiffany AI";
+    const who = await ckIdentity(kv(), id);
+    return [who.displayName, who.username].find((x) => x && x !== "Member" && !/@/.test(x)) || "Member"; // never an email address
+  },
+  load: key => kv().get(key), save: (key, value) => kv().set(key, value), locked: blaLocked,
+});
 const tvPairingModule = path.join(path.dirname(fileURLToPath(import.meta.url)), "tv-pairing-route.mjs");
 let tvPairingModulePresent = false;
 try { tvPairingModulePresent = blaStatSync(tvPairingModule).isFile(); } catch {}
@@ -9599,6 +9659,7 @@ try { tvPairingModulePresent = blaStatSync(tvPairingModule).isFile(); } catch {}
 const tvPairingEnabled = process.env.CK_TV_PAIRING !== "0" && tvPairingModulePresent;
 const tvPairing = tvPairingEnabled
   ? (await import("./tv-pairing-route.mjs")).createTvPairing({
+      otherSocket: url => !!ladderCourt?.matches(url),
       origin: () => configFromEnv(k => process.env[k]).origin,
       async verifyMember(req) { const access = await pageMemberAccess(req); return access.ok ? access.user.id : null; },
       async readList(id) { return (await kv().get(`court-kings/list:${id}`))?.items ?? []; },
@@ -9660,6 +9721,7 @@ var blaServer = http.createServer((req, res) => {
   servePublicPage(req, res, req.method === "HEAD").catch(done);
 });
 tvPairing?.install(blaServer);
+ladderCourt?.install(blaServer);
 async function blaBoot() {
   const url = process.env.DATABASE_URL;
   if (!url || !seed) return;

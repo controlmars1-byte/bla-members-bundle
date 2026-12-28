@@ -1750,7 +1750,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </div>
         <div class="cks-bcard-head">
           <div class="cks-player-cell">
-            ${withQualifiedKingPortrait(renderPlayerAvatar(r, 'cks-avatar-lg', state.view === 'rankings' ? 'beginner-card' : ''), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
+            ${withQualifiedKingPortrait(renderPlayerAvatar(r, 'cks-avatar-lg', 'beginner-card'), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
             <div>
               <div class="cks-player-name">
                 <span><button type="button" class="cks-b3-name" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button></span>
@@ -1995,7 +1995,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     const heroTeamColor = NBA_TEAM_COLORS[String(selected.team || '').toUpperCase()] || '#7c3aed';
     return `
       <div class="cks-drawer-topbar">
-        <strong style="font-size:0.95rem;">${isBeginner ? 'Player details' : 'Prop breakdown'}</strong>
+        <strong style="font-size:0.95rem;">${isBeginner ? 'Player details' : 'Players cards'}</strong>
         <div style="display:flex;gap:6px;align-items:center;">
           <button type="button" aria-pressed="${isStarred}" class="cks-star ${isStarred ? 'is-on' : ''}" data-act="star" data-id="${esc(selected.id)}" aria-label="Save to Watchlist">${isStarred ? '★' : '☆'}</button>
           <button type="button" class="cks-btn cks-btn-sm cks-drawer-close-desktop" data-act="close-drawer" aria-label="Close prop breakdown"><span aria-hidden="true">×</span></button>
@@ -2253,7 +2253,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
                         <li class="cks-tray-item">
                           <label style="display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer;">
                             <input type="checkbox" data-act="tick-leg" data-id="${esc(item.id)}" ${state.tickedIds.has(item.id) ? 'checked' : ''}>
-                            ${renderPlayerAvatar(item, 'cks-avatar-sm')}
+                            ${renderPlayerAvatar(item, 'cks-avatar-sm', 'props-drawer')}
                             <span>
                               <b>${esc(item.player)}</b> · <span class="${item.side === 'under' ? 'cks-side-u' : 'cks-side-o'}">${item.side === 'under' ? 'Under' : 'Over'} ${item.line}</span> ${esc(isBeginner ? beginnerMarketLabel(item.market, item.marketLabel) : item.marketLabel)}
                               <small class="cks-neu">(${esc(item.game)}${item.score != null ? ` · Score ${item.score}` : ''})</small>
@@ -2689,35 +2689,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ` : `
           <div class="cks-side-pace-row">${renderWhatButton('score', 'What does Matchup Score mean?')}</div>
         `}
-        <button type="button" class="cks-btn cks-btn-sm" data-act="quick-filter" data-filter="blockSignal"
-          aria-pressed="${state.blockSignal}" title="Block Signal"
-          style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #c3a6ff;background:${state.blockSignal ? '#c3a6ff' : '#201538'};color:${state.blockSignal ? '#041624' : '#dac6ff'};">
-          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 22 7v10l-10 5-10-5V7L12 2Zm0 20V12L2 7m10 5 10-5" stroke-linejoin="round"/></svg>
-          Block Signal${state.blockSignal ? ' ✓' : ''}
-        </button>
-        <button type="button" class="cks-btn cks-btn-sm" data-act="quick-filter" data-filter="stealSignal"
-          aria-pressed="${state.stealSignal}" title="Steal Signal"
-          style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #ffc467;background:${state.stealSignal ? '#ffc467' : '#301f0b'};color:${state.stealSignal ? '#041624' : '#ffda93'};">
-          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 12V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-7a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v6l2-2c2-1 3 1 2 2l-5 7c-2 3-9 3-11-1l-4-7c-1-2 1-3 2-2l2 2Z" stroke-linejoin="round"/></svg>
-          Steal Signal${state.stealSignal ? ' ✓' : ''}
-        </button>
-        <button type="button" class="cks-btn cks-btn-sm cks-threePm-filter" data-act="quick-filter" data-filter="threePmSignal"
-          aria-pressed="${state.threePmSignal}" title="3PM Signal"
-          style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #81c784;background:${state.threePmSignal ? 'linear-gradient(180deg,#43a047,#2e7d32)' : '#0a2e0c'};color:${state.threePmSignal ? '#fff' : '#a5d6a7'};">
-          🏀 3PM Signal${state.threePmSignal ? ' ✓' : ''}
-        </button>
-        <button type="button" class="cks-btn cks-btn-sm cks-ar-filter" data-act="quick-filter" data-filter="arSignal"
-          aria-pressed="${state.arSignal}" title="A+R Signal"
-          style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #ef9a9a;background:${state.arSignal ? 'linear-gradient(180deg,#e53935,#b71c1c)' : '#2e0a0a'};color:${state.arSignal ? '#fff' : '#ef9a9a'};">
-          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14 2 9.27l6.91-1.01L12 2z" stroke-linejoin="round"/></svg>
-          A+R Signal${state.arSignal ? ' ✓' : ''}
-        </button>
-        <button type="button" class="cks-btn cks-btn-sm" data-act="quick-filter" data-filter="reboundSignal"
-          aria-pressed="${state.reboundSignal}" title="Rebound Signal"
-          style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #42dcfa;background:${state.reboundSignal ? '#42dcfa' : '#072333'};color:${state.reboundSignal ? '#041624' : '#72eaff'};">
-          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 12 19 5"/><circle cx="8" cy="15" r="1" fill="currentColor"/></svg>
-          Rebound Signal${state.reboundSignal ? ' ✓' : ''}
-        </button>
       </div>
     `;
     return renderCollapsibleSection('s00', '00', 'Over / Under & pace', state.queenSignal || state.reboundSignal || state.blockSignal || state.stealSignal || state.kingSignal || state.threePmSignal || state.arSignal || state.side !== 'Both' || !state.includePace || state.paceWindow !== 10, '', html);
@@ -3325,9 +3296,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   function renderInlineRailFilters(ds, ranked, diagnostics, totalActiveFilters, isBeginner) {
     if (state.filtersModalOpen && typeof window !== 'undefined' && window.innerWidth <= 1160) return '';
     return `
-      <div class="cks-rail-filters" aria-label="Filters and sorting">
+      <div class="cks-rail-filters" aria-label="Filters">
         <div class="cks-rail-head">
-          <span>Filters &amp; sorting${totalActiveFilters ? ` (${totalActiveFilters})` : ''}</span>
+          <span>Filters${totalActiveFilters ? ` (${totalActiveFilters})` : ''}</span>
           ${totalActiveFilters || state.q || state.market !== 'all' ? `<button type="button" class="cks-th-btn" style="color:var(--cks-gold);" data-act="reset-filters">${isBeginner ? 'Clear filters' : 'Reset all'}</button>` : ''}
         </div>
         ${altSwitchOrCount(ranked.length, isBeginner)}
@@ -3346,10 +3317,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (!state.filtersModalOpen) return '';
     return `
       <div class="cks-modal-backdrop cks-filters-backdrop" data-act="backdrop-close" data-testid="ck-filters-backdrop">
-        <div class="cks-modal cks-filters-dialog" role="dialog" aria-modal="true" aria-label="Filters and sorting" data-testid="ck-filters-dialog">
+        <div class="cks-modal cks-filters-dialog" role="dialog" aria-modal="true" aria-label="Filters" data-testid="ck-filters-dialog">
           <div class="cks-filters-dialog-head">
             <div>
-              <strong>Filters &amp; sorting${totalActiveFilters ? ` (${totalActiveFilters} active)` : ''}</strong>
+              <strong>Filters${totalActiveFilters ? ` (${totalActiveFilters} active)` : ''}</strong>
               ${altSwitchOrCount(ranked.length, isBeginner)}
             </div>
             <button type="button" class="cks-btn cks-btn-sm" data-act="close-modals" data-testid="ck-filters-close">Close</button>
@@ -3495,7 +3466,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         </td>
         <td>
           <div class="cks-player-cell">
-            ${withQualifiedKingPortrait(renderPlayerAvatar(r, '', state.view === 'rankings' ? 'pro-desktop-row' : ''), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
+            ${withQualifiedKingPortrait(renderPlayerAvatar(r, '', 'pro-desktop-row'), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
             <div>
               <div class="cks-player-name">
                 <span>${`<button type="button" class="cks-pro-name-link" data-act="view-details" data-id="${esc(r.id)}" aria-label="View details for ${esc(r.player)}">${esc(r.player)}</button>`}</span>
@@ -3554,7 +3525,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         ` : ''}
         <div class="cks-mcard-top">
           <div class="cks-player-cell">
-            ${withQualifiedKingPortrait(renderPlayerAvatar(r, '', state.view === 'rankings' ? 'pro-mobile-card' : ''), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
+            ${withQualifiedKingPortrait(renderPlayerAvatar(r, '', 'pro-mobile-card'), locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : '')}
             <div>
               <div class="cks-player-name">
                 <span>${esc(r.player)}</span>
@@ -3766,7 +3737,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         : `<div class="cks-sub" style="padding:4px 0;text-align:center;width:100%;">Upcoming NBA games appear here automatically as schedules post.</div>`;
     }
 
-    const activeChips = buildActiveFilterChips(ds.now, isBeginner);
+    const unavailable = !state.loading && !state.error && !visible.length && (state.kingSignal || state.queenSignal);
+    const activeChips = unavailable ? [] : buildActiveFilterChips(ds.now, isBeginner);
     const conflicts = collectConflictExplanations(diagnostics, orderedRows.length, ds, isBeginner);
 
     stableBody.render(`
@@ -3817,6 +3789,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <div class="cks-card-box"><p role="status" style="margin:0;">Loading Court Kings player statistics…</p></div>
           ` : state.error ? `
             <div class="cks-card-box"><p role="alert" style="margin:0;color:var(--cks-red);">${esc(state.error)}</p></div>
+          ` : unavailable ? `
+            <div role="status" data-testid="ck-props-unavailable" style="display:grid;place-items:center;padding:12px 0;">
+              <img src="/court-kings/scorecard-art/${state.kingSignal ? 'King' : 'Queen'}-Unavailable.webp"
+                alt="${state.kingSignal ? 'Court-Kingz Props unavailable' : 'Queen Alt Lines unavailable'}"
+                style="display:block;width:min(100%,680px);height:auto;max-height:clamp(220px,40vh,410px);object-fit:contain;">
+            </div>
           ` : !visible.length ? `
             <div class="cks-card-box">
               <p style="margin:0 0 8px;font-weight:600;">${isBeginner ? 'No players match your selected filters right now.' : 'No props match your active filters right now.'}</p>
@@ -4631,7 +4609,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     if (act === 'scorecard-step-date') {
       const date = String(el.dataset.date || '');
-      if (!date || !state.scorecardData?.availableDates?.includes(date)) return;
+      if (date !== 'all' && !state.scorecardData?.availableDates?.includes(date)) return;
       state.scorecardDate = date;
       void loadScorecardData(date);
       return;

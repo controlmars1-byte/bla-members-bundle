@@ -18,6 +18,28 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // PR #708 renamed the panel heading from "Filters & sorting" to "Filters". Put exactly those four words back before the older checks.
+  for (const [next, prior] of [
+    ["if (date !== 'all' && !state.scorecardData?.availableDates?.includes(date)) return;", "if (!date || !state.scorecardData?.availableDates?.includes(date)) return;"], // the All dates button (owner, 28 Dec 2026)
+    ['<div class="cks-rail-filters" aria-label="Filters">', '<div class="cks-rail-filters" aria-label="Filters and sorting">'],
+    ["<span>Filters${totalActiveFilters ? ", "<span>Filters &amp; sorting${totalActiveFilters ? "],
+    ['aria-modal="true" aria-label="Filters" data-testid="ck-filters-dialog"', 'aria-modal="true" aria-label="Filters and sorting" data-testid="ck-filters-dialog"'],
+    ["<strong>Filters${totalActiveFilters ? ", "<strong>Filters &amp; sorting${totalActiveFilters ? "],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'renamed heading must occur once: ' + next);
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
+  // Owner, 28 Dec 2026: the Block, Steal, 3PM, A+R and Rebound Signal buttons are gone. Put exactly those back before the older checks.
+  const noFive = "        `}\n      </div>\n    `;\n    return renderCollapsibleSection('s00'";
+  assert.equal(approvedBoard.split(noFive).length, 2);
+  approvedBoard = approvedBoard.replace(noFive, () => noFive.replace("`}\n", () => "`}\n" + readFileSync(new URL('./fixtures/removed-five-signal-buttons.txt', import.meta.url), 'utf8')));
+  // Only the two selected, empty boards get the unavailable artwork.
+  const emptyChips = "    const unavailable = !state.loading && !state.error && !visible.length && (state.kingSignal || state.queenSignal);\n    const activeChips = unavailable ? [] : buildActiveFilterChips(ds.now, isBeginner);";
+  assert.equal(approvedBoard.split(emptyChips).length, 2);
+  approvedBoard = approvedBoard.replace(emptyChips, "    const activeChips = buildActiveFilterChips(ds.now, isBeginner);");
+  const emptyPanel = "          ` : unavailable ? `\n            <div role=\"status\" data-testid=\"ck-props-unavailable\" style=\"display:grid;place-items:center;padding:12px 0;\">\n              <img src=\"/court-kings/scorecard-art/${state.kingSignal ? 'King' : 'Queen'}-Unavailable.webp\"\n                alt=\"${state.kingSignal ? 'Court-Kingz Props unavailable' : 'Queen Alt Lines unavailable'}\"\n                style=\"display:block;width:min(100%,680px);height:auto;max-height:clamp(220px,40vh,410px);object-fit:contain;\">\n            </div>\n";
+  assert.equal(approvedBoard.split(emptyPanel).length, 2);
+  approvedBoard = approvedBoard.replace(emptyPanel, '');
   // King Props. Reverse only the exact approved hunks. The original digest below stays intact.
   for (const [current, prior] of [
     ["import { kingPropRows } from './king-props.mjs';\nimport { cacheSessionSlate } from './slate-session-cache.mjs';\n", "import { cacheSessionSlate } from './slate-session-cache.mjs';\n"],
@@ -415,6 +437,10 @@ test('player-card presentation is CSS-only except independently approved score a
     [
       "renderPlayerAvatar(selected, 'cks-avatar-lg', 'props-drawer')",
       "renderPlayerAvatar(selected, 'cks-avatar-lg')"
+    ],
+    [
+      "renderPlayerAvatar(item, 'cks-avatar-sm', 'props-drawer')",
+      "renderPlayerAvatar(item, 'cks-avatar-sm')"
     ]
   ]) {
     assert.equal(approvedBoard.split(next).length, 2, 'approved Jokić portrait hunk must occur once: ' + next);
@@ -507,6 +533,8 @@ test('player-card presentation is CSS-only except independently approved score a
   ["`${minutesDeltaHtml(ns.deltaMpg)} min`", "`${fmtSigned(ns.deltaMpg, 1)} min`"],
   // All Results shows the whole day: it clears a signal or grade filter.
   ["      if (state.scorecardTab === 'all') { state.scorecardSignal = ''; state.scorecardGrade = 'all'; }\n", ""],
+  // Owner renamed the opened card heading (28 Dec 2026).
+  ["'Player details' : 'Players cards'}", "'Player details' : 'Prop breakdown'}"],
   // Prop Breakdown flicker fix: the same HTML, applied without rebuilding the open panel.
   ["import { createStableRenderer } from './stable-render.mjs';\n", ""],
   ["  // Same prop: change only what differs. New prop, page or list: a normal fresh render.\n  const stablePortal = createStableRenderer(filtersPortalEl);\n  const stableBody = createStableRenderer(bodyEl);\n", ""],
@@ -542,6 +570,10 @@ test('player-card presentation is CSS-only except independently approved score a
   for (const surface of ['beginner-card','pro-desktop-row','pro-mobile-card']) {
     const cls = surface === 'beginner-card' ? 'cks-avatar-lg' : '';
     const baseCall = "renderPlayerAvatar(r, '" + cls + "', state.view === 'rankings' ? '" + surface + "' : '')";
+    // Owner approved the new hoodie portraits in every Props list, not only the rankings list.
+    const everyList = "renderPlayerAvatar(r, '" + cls + "', '" + surface + "')";
+    assert.equal(beforeKingPlacement.split(everyList).length, 2, 'every-list portrait call must occur once in ' + surface);
+    beforeKingPlacement = beforeKingPlacement.replace(everyList, baseCall);
     const gate = "locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : ''";
     const next = '${withQualifiedKingPortrait(' + baseCall + ', ' + gate + ')}\n            <div>\n              <div class="cks-player-name">';
     const prior = '${' + baseCall + '}\n            <div>\n              <div class="cks-player-name">\n                ${' + gate + '}';

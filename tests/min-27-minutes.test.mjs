@@ -50,7 +50,7 @@ test('25 Dec: under-27 players come out, hits as well as misses, and the page sa
   const html = renderPropScorecardHtml({ scorecardData: g, week: w });
   assert.match(html, /2 picks were taken out after the games\. Before that: 2 of 3 hit\./); assert.doesNotMatch(html, /27\+? ?min|minutes rule|under 27/i);
   assert.doesNotMatch(html, /Players averaging 27\+ minutes only/); assert.doesNotMatch(html, /earlier results \(.*\) were taken out after the games/);
-  assert.equal(html.split('data-week=').length - 1, 11);
+  assert.equal(html.split('data-week=').length - 1, 4);
 });
 
 test('days saved under the rule need no note', () => {

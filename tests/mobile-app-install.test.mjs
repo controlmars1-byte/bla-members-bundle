@@ -50,7 +50,7 @@ async function startTestServer() {
   return { origin, stop: () => proc.kill("SIGKILL") };
 }
 
-test("standalone /install landing page uses red-and-black theme, AI Agent Prep pitch, 5 real showcases, and never touches member pages", () => {
+test("public / and /install landing page follows King & Queen rules, black-and-green theme, 5 real showcases, and never touches member pages", () => {
   const html = read("site/install.html");
   const css = read("site/install.css");
   const js = read("site/install.js");
@@ -58,29 +58,55 @@ test("standalone /install landing page uses red-and-black theme, AI Agent Prep p
   assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
   assert.match(html, /rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png"/);
   assert.match(html, /data-testid="approved-app-preview"/);
-  assert.match(html, /PROMPT AI TO PREPARE YOUR SLIPS/);
-  assert.match(html, /Then you decide, not AI\./);
-  assert.match(html, /Download the App/);
-  assert.match(html, /Connect Your AI Agent/);
-  assert.match(html, /ChatGPT/);
-  assert.match(html, /Claude/);
-  assert.match(html, /MiniMax/);
-  assert.match(html, /Grok/);
-  assert.match(html, /Daily Bet Preparation/);
-  assert.match(html, /Game-Start Alerts/);
-  assert.match(html, /Hands-Off Option/);
-  assert.match(html, /Safe Queen Signals/);
-  assert.match(html, /90% hit rate/);
-  assert.match(html, /King Signals/);
-  assert.match(html, /100% hit rate/);
+  assert.match(html, /class="ck-3d-line ck-3d-white"[^>]*>Our Court\.<\/span>/);
+  assert.match(html, /class="ck-3d-line ck-3d-green"[^>]*>Your Ladder\.<\/span>/);
+  assert.match(html, /id="ck-wave-canvas"/);
+  assert.doesNotMatch(html, /id="ck-wave-toggle"|Pause wave/i);
+  assert.match(html, /class="ck-glass-stage"/);
+  assert.match(html, /We are NOT selling AI picks\./);
+  assert.doesNotMatch(html, /id="king-and-queen"|data-testid="king-queen-section"/);
+  assert.match(html, /He Does the Research and <span>Gets the Props Ready for You<\/span>/);
+  assert.match(html, /5 Ways to Use <span>COURT KINGZ<\/span>/);
+  assert.match(html, /The Exact Tools <span>the Owner Uses<\/span>/);
+  assert.match(html, /Search the Leaderboard\. <span>Copy What Fits You\.<\/span>/);
+  assert.match(html, /Your AI Helper: <span>Alerts, Odds &amp; Tracking<\/span>/);
+  assert.match(html, /Play Your Own Ladder, <span>or Follow the AI’s<\/span>/);
+  assert.match(html, /Track It All <span>in One Place<\/span>/);
+  assert.match(html, /owner’s own formula/);
+  assert.match(html, /Play Coins have no cash value/);
+  assert.match(html, /COURT KINGZ never places bets or holds betting money/);
+  assert.match(html, /Past results do not promise future results\./);
   assert.match(html, /data-testid="free-ladder-section"/);
   assert.match(html, /data-testid="tv-3d-showcase"/);
   assert.match(html, /\/install\/qr\.svg/);
-  assert.match(css, /--inst-bg:\s*#070707/);
-  assert.match(css, /--inst-red:\s*#e10600/);
-  assert.match(css, /--inst-red-hot:\s*#ff2a2a/);
+  // Strict rules: never use "filter/filters", never invent hit-rate percentages, never say AI places bets
+  assert.doesNotMatch(html, /\bfilters?\b/i);
+  assert.doesNotMatch(html, /90% hit rate|100% hit rate|never lose|guaranteed|sure win|proven|Hands-Off Option|can do it for you/i);
+  assert.match(html, /\/art\/install\/ck-logo-clean\.webp/);
+  assert.ok(existsSync(join(ROOT, "site/art/install/ck-logo-clean.webp")), "clean static logo exists");
+  assert.match(html, /class="ck-inst-brand-group"/);
+  assert.match(html, /class="ck-kicker ck-hero-kicker ck-header-kicker"/);
+  assert.match(css, /\.ck-inst-brand-group/);
+  assert.match(css, /\.ck-header-kicker/);
+  assert.doesNotMatch(html, /ck-inst-signin-pill|data-auth-cta/);
+  assert.doesNotMatch(html, /king[’']s signals/i);
+  assert.match(html, /\/props#\/\?member=court-kings&amp;view=scorecard/);
+  for (const slug of [
+    "follow-the-kings-props",
+    "do-your-own-research",
+    "short-on-time",
+    "copy-other-members",
+    "ladder-challenge",
+  ]) {
+    assert.ok(html.includes(`/guide/${slug}`), `install.html links to /guide/${slug}`);
+  }
+  assert.match(css, /--ck-bg:\s*#06090b/);
+  assert.match(css, /--ck-green:\s*#00ff88/);
+  assert.match(css, /content-visibility:\s*auto/);
+  assert.match(js, /\/api\/public\/signal-records/);
   assert.match(js, /beforeinstallprompt/);
   assert.match(js, /display-mode:\s*standalone/);
+  assert.match(js, /IntersectionObserver/);
   assert.match(js, /ck_guest_free_tokens_v1/);
   assert.equal(existsSync(join(ROOT, "site/redblack-landing.html")), false, "old landing page removed");
 
@@ -128,7 +154,10 @@ test("My Progress neon boxes, Free Guest Token carry-over, and 3D Neon TV Mode L
   assert.doesNotMatch(progJs, /Shot Charts/);
   assert.match(progJs, /Queen Alt/);
   assert.doesNotMatch(progJs, /3D TV Mode/);
-  assert.match(progJs, /Free Tokens/);
+  assert.match(progJs, /"King Props"/); // in place of Free Tokens (owner, 28 Dec 2026)
+  assert.match(progJs, /is-hit[\s\S]*is-miss/);
+  assert.match(progCss, /\.is-hit \{ color: #4dffa0; \}[\s\S]*\.is-miss \{ color: #ff6b6b; \}/);
+  assert.doesNotMatch(progJs, /ladder\/tokens|prog-box-free-tokens/);
   assert.match(progCss, /\.ck-prog3d-extras/);
   assert.match(progCss, /grid-column:\s*auto\s*!important/);
 
@@ -171,13 +200,13 @@ test("live /, /install, /install/qr.svg, and /m PWA start_url routes work for bo
   const s = await startTestServer();
   t.after(s.stop);
 
-  // 1. Guest gets the red-and-black app install landing page at both / and /install
+  // 1. Guest gets the King & Queen black-and-green landing page at both / and /install
   for (const path of ["/", "/install"]) {
     const guestInstall = await fetch(s.origin + path, { redirect: "manual" });
     assert.equal(guestInstall.status, 200, path);
     assert.match(guestInstall.headers.get("content-type") || "", /text\/html/);
     const guestHtml = await guestInstall.text();
-    assert.match(guestHtml, /PROMPT AI TO PREPARE YOUR SLIPS/);
+    assert.match(guestHtml, /Our Court\.<\/span>[\s\S]*Your Ladder\.<\/span>/);
   }
 
   const qrRes = await fetch(s.origin + "/install/qr.svg");
@@ -185,7 +214,26 @@ test("live /, /install, /install/qr.svg, and /m PWA start_url routes work for bo
   assert.match(qrRes.headers.get("content-type") || "", /image\/svg\+xml/);
   const qrSvg = await qrRes.text();
   assert.match(qrSvg, /<svg[\s>]/);
-  assert.match(qrSvg, /#ff2a2a/i);
+  assert.match(qrSvg, /#00ff88/i);
+
+  const recRes = await fetch(s.origin + "/api/public/signal-records");
+  assert.equal(recRes.status, 200);
+  const recJson = await recRes.json();
+  assert.equal(recJson.guest, true);
+  assert.equal(typeof recJson.king?.decided, "number");
+  assert.equal(typeof recJson.queen?.decided, "number");
+
+  for (const slug of [
+    "follow-the-kings-props",
+    "do-your-own-research",
+    "short-on-time",
+    "copy-other-members",
+    "ladder-challenge",
+  ]) {
+    const gRes = await fetch(s.origin + `/guide/${slug}`, { redirect: "manual" });
+    assert.equal(gRes.status, 200, `/guide/${slug}`);
+    assert.match(gRes.headers.get("content-type") || "", /text\/html/, `/guide/${slug}`);
+  }
 
   // 2. Guest hitting /m (manifest start_url) redirects cleanly to /sign-in
   const guestM = await fetch(s.origin + "/m", { redirect: "manual" });
@@ -231,8 +279,9 @@ test("landing pitch video has a fixed box, starts muted inline, and is served in
   const css = read("site/install.css");
   const tag = html.match(/<video[\s\S]*?>/)[0];
   assert.match(tag, /\bmuted\b[\s\S]*\bplaysinline\b/);
-  assert.match(css, /\.ck-pitch-video \{[^}]*aspect-ratio: 1276 \/ 588/);
+  assert.match(css, /\.ck-pitch-video \{[^}]*aspect-ratio: 9 \/ 16/);
   assert.match(css, /\.ck-pitch-video video \{[^}]*object-fit: cover/);
+  assert.match(tag, /\/art\/install\/the-tracking-game\.[0-9a-f]{12}\.mp4/);
   const src = tag.match(/src="([^"]+\.mp4)"/)[1];
   const size = statSync(join(ROOT, "site", src)).size;
   assert.ok(size < 5_000_000, `video size ${size}`);

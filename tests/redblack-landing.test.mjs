@@ -92,23 +92,23 @@ test("the finished Gemini webp set is committed and served", async () => {
   }
 });
 
-test("guest / uses the red and black app install landing page and removes the old landing page", async () => {
+test("guest / uses the King & Queen black-and-green landing page and removes the old landing page", async () => {
   const html = readFileSync(join(ROOT, "site/install.html"), "utf8");
   const css = readFileSync(join(ROOT, "site/install.css"), "utf8");
-  assert.match(css, /--inst-bg:\s*#070707/);
-  assert.match(css, /--inst-red:\s*#e10600/);
-  assert.match(css, /--inst-red-hot:\s*#ff2a2a/);
-  assert.match(html, /PROMPT AI TO PREPARE YOUR SLIPS/);
+  assert.match(css, /--ck-bg:\s*#06090b/);
+  assert.match(css, /--ck-green:\s*#00ff88/);
+  assert.match(html, /Our Court\.<\/span>[\s\S]*Your Ladder\.<\/span>/);
+  assert.match(html, /We are NOT selling AI picks\./);
   assert.match(html, /data-testid="approved-app-preview"/);
   assert.match(html, /href="\/signup"[^>]*data-testid="landing-main-cta"/);
   assert.match(html, /href="\/join"[^>]*data-testid="landing-free-cta"/);
   assert.match(html, /href="\/sign-in"/);
-  assert.doesNotMatch(html, /guaranteed|sure win|proven/i);
+  assert.doesNotMatch(html, /guaranteed|sure win|proven|\bfilters?\b/i);
 
   const s = await startServer();
   try {
     const landing = await (await fetch(s.origin + "/")).text();
-    assert.match(landing, /PROMPT AI TO PREPARE YOUR SLIPS/);
+    assert.match(landing, /Our Court\.<\/span>[\s\S]*Your Ladder\.<\/span>/);
     assert.match(landing, /See All Plans/i);
     assert.match(landing, /Start Free, No Card/i);
     assert.match(landing, /Already a member\? <a href="\/sign-in">Sign in<\/a>/);
@@ -122,6 +122,12 @@ test("guest / uses the red and black app install landing page and removes the ol
     assert.match(signup, /href="\/membership\/checkout\/lifetime"/);
     const boards = await fetch(s.origin + "/api/public/leaderboards");
     assert.equal(boards.status, 200);
+    const sigRes = await fetch(s.origin + "/api/public/signal-records");
+    assert.equal(sigRes.status, 200);
+    const sig = await sigRes.json();
+    assert.equal(sig.guest, true);
+    assert.ok(sig.king && typeof sig.king.decided === "number");
+    assert.ok(sig.queen && typeof sig.queen.decided === "number");
   } finally {
     await s.stop();
   }

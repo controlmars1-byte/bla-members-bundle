@@ -98,7 +98,7 @@ try {
     if (r.url().includes("/api/ps/pending")) psPendingRequests.push(r.url());
   });
   await page.goto(origin + "/dashboard#/?member=court-kings", { waitUntil: "domcontentloaded" });
-  await page.locator('.mb-side button[data-main-nav="court-kings"], .mb-tabbar button[data-main-nav="court-kings"]').first().waitFor();
+  await page.locator('#ck-public-nav nav:not(.ck-nav-drawer) a[href*="member=court-kings"]:visible, .mb-tabbar button[data-main-nav="court-kings"]:visible, .mb-side button[data-main-nav="court-kings"]:visible').first().waitFor();
   assert.equal(await page.locator('[data-main-nav="forums"]').count(), 0, "Hub tab stays hidden in the member nav");
   await page.goto(origin + "/hub", { waitUntil: "domcontentloaded" });
   await page.getByTestId("forums").waitFor().catch(async error => {
@@ -127,7 +127,7 @@ try {
   await page.getByTestId("forum-reply-send").click();
   await page.getByText("EXAMPLE browser approved reply", { exact: true }).waitFor();
 
-  await page.locator(".mb-side-i").filter({ hasText: "Settings" }).click();
+  await page.locator('#ck-public-nav nav:not(.ck-nav-drawer) a[data-ck-member-settings-tab]:visible, .mb-tabbar button[data-main-nav="settings"]:visible, .mb-side-i:visible').filter({ hasText: /Settings/i }).first().click();
   await page.getByTestId("settings-tab-tools").click();
   await page.locator('[data-set="calc-middle"]').click();
   await page.getByTestId("tool-middle").waitFor();

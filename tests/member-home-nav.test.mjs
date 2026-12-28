@@ -184,8 +184,11 @@ async function openPage(cdp, url, cookieHeader) {
     const ready = await cdp.send("Runtime.evaluate", {
       expression: `document.readyState === "complete" && !!document.querySelector("[data-ck-nav-drawer]")`,
       returnByValue: true,
-    }, sessionId);
-    if (ready.result?.value) break;
+    }, sessionId).catch((err) => {
+      if (/navigated or closed|context was destroyed|Cannot find context/i.test(err.message)) return null;
+      throw err;
+    });
+    if (ready?.result?.value) break;
     await new Promise((r) => setTimeout(r, 100));
   }
   return { sessionId, targetId };
@@ -234,7 +237,14 @@ async function navState(cdp, sessionId, signedIn) {
         };
       })()`,
       returnByValue: true,
-    }, sessionId);
+    }, sessionId).catch((err) => {
+      if (/navigated or closed|context was destroyed|Cannot find context/i.test(err.message)) return null;
+      throw err;
+    });
+    if (!result) {
+      await new Promise((r) => setTimeout(r, 120));
+      continue;
+    }
     last = result.result?.value;
     if (last?.ready && (last.desktop.length || last.drawer.length)) {
       if (!last.desktopHome && !last.drawerHome) return last;

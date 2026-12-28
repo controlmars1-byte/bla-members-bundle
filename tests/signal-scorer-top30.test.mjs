@@ -36,7 +36,7 @@ test('only current, confirmed Elite points lines from qualified top scorers with
   assert.equal(selectKingSignal([a], opts).length, 1);
   
   for(const override of [
-    {market:'pra'}, {market:'3pm'}, {line:null}, {side:null}, {dvpRank:null},
+    {market:'pra'}, {market:'3pm'}, {line:null}, {side:null}, {side:'under'}, {dvpRank:null},
     {stale:true}, {oddsStale:true}, {matchupStale:true}, {paceStale:true}, {zonesStale:true},
     {rawScore:60}, {tipISO:null}, {tipISO:'2026-12-16T12:30:00Z'}, {gameState:'post'},
     {nbaStats:{nbaPlayerId:1,seasonMpg:27.99}}, {nbaStats:{nbaPlayerId:4,seasonMpg:32}}, {nbaStats:{}},
@@ -47,7 +47,7 @@ test('only current, confirmed Elite points lines from qualified top scorers with
   assert.deepEqual(selectKingSignal([a], {...opts, slateStale:true}),[]);
 });
 test('one highest pregame score per player/ET slate, lower alternate Over then stable id on ties',()=>{
-  const rows = [fixture('w',78),fixture('z',88,{line:25.5}),fixture('b',88),fixture('a',88),
+  const rows = [fixture('w',78),fixture('z',88,{line:25.5}),fixture('b',88),fixture('a',88),fixture('under',99,{side:'under'}),
     fixture('next',79,{tipISO:'2026-12-19T00:00:00Z'}),fixture('other',91,{nbaStats:{nbaPlayerId:2,seasonMpg:36}})];
   const expected=['other','a','next'];
   for (const r of [rows,[...rows].reverse()]) assert.deepEqual(selectKingSignal(r,opts).map(x=>x.id),expected);
@@ -72,7 +72,7 @@ test('one exact replacement control, chip, three responsive badge paths; pin bef
   assert.equal((b.match(/queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false/g)||[]).length,3);
   assert.match(b,/state\.queenSignal, state\.reboundSignal, state\.blockSignal, state\.stealSignal, state\.kingSignal, state\.aligned/);
   assert.ok(b.indexOf('data-filter="kingSignal"') < b.indexOf('data-filter="queenSignal"'));
-  assert.ok(b.indexOf('data-filter="queenSignal"') < b.indexOf('data-filter="blockSignal"'));
+  assert.doesNotMatch(b, /data-filter="(?:block|steal|rebound|threePm|ar)Signal"/, 'taken off by the owner, 28 Dec 2026');
 
   assert.match(b,/const CK_KING_CROWN_SVG = '<svg class="cks-king-crown"[^>]+aria-hidden="true" focusable="false">/);
   assert.match(b,/CK_KING_CROWN_SVG} King Props/);
