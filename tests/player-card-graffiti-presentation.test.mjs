@@ -533,6 +533,8 @@ test('player-card presentation is CSS-only except independently approved score a
   ["`${minutesDeltaHtml(ns.deltaMpg)} min`", "`${fmtSigned(ns.deltaMpg, 1)} min`"],
   // All Results shows the whole day: it clears a signal or grade filter.
   ["      if (state.scorecardTab === 'all') { state.scorecardSignal = ''; state.scorecardGrade = 'all'; }\n", ""],
+  // Owner renamed the opened card heading (28 Dec 2026).
+  ["'Player details' : 'Players cards'}", "'Player details' : 'Prop breakdown'}"],
   // Prop Breakdown flicker fix: the same HTML, applied without rebuilding the open panel.
   ["import { createStableRenderer } from './stable-render.mjs';\n", ""],
   ["  // Same prop: change only what differs. New prop, page or list: a normal fresh render.\n  const stablePortal = createStableRenderer(filtersPortalEl);\n  const stableBody = createStableRenderer(bodyEl);\n", ""],
