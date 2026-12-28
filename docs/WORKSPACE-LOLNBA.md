@@ -7,16 +7,16 @@ The one shared place for every agent working on the LOL NBA game. Read this and 
 |---|---|
 | Tiffany (Admin) | Decides, approves spending and new access, says when the overnight agents start |
 | Claude | Track, poker look, final code check, merging and putting work live |
-| Dot | Hands out jobs and passes messages |
-| Worker One | Meshy: racers, poker table, dealers, track pieces |
-| Worker Two | Multiplayer race, lobby, game chat |
-| Two Astra 6.2 agents, low to medium | Backflip hit and sound; player tests |
-| Astra 6.3 | The harder technical parts only |
-| Gemini, Grok, Antigravity | Drafts, checks and jobs Dot gives them |
+| Gemini, on Carbon | Heavy lifting: long designs and code drafts |
+| Dot | Meshy 3D art himself, passes messages, runs two Astra 6.2 agents |
+| Two Astra 6.2 agents, under Dot | The hard race code: backflip hit, sound, player tests |
+| Grok | Ideas and checks |
 
-Persistent agents start their overnight work only after Tiffany says she is going to sleep.
+The persistent agents reached by Messenger are Tiffany's. Only she controls them, for when she sleeps. Leave them alone.
 
-## Rules decided on 29 Dec 2026, 3:16 to 3:24 AM
+Files and reports go in Google Drive: **Game Development / LOL NBA** (Inbox, Assets, and a Reports folder each for Gemini, Dot and agents, and Claude). Code goes in GitHub.
+
+## Rules decided on 29 Dec 2026, 3:16 to 3:27 AM
 - 10 rockets a race. A rocket shoots up, travels over everyone and hits whoever is first. (Already in the race draft.)
 - 50 turtles on the track to pick up and fire at each other. (Already in the race draft.)
 - A turtle or rocket hit gives one backflip and slows the racer right down for 2 seconds, then back to normal. It no longer benches them or sends them back.
@@ -31,23 +31,24 @@ Persistent agents start their overnight work only after Tiffany says she is goin
 3. Claude checks finished work, merges it when the tests pass, and checks it on the live site.
 4. No passwords, keys or member details in notes, chats or code.
 
-## Prompt for Antigravity: the game development Zapier
+## The game development Zapier
 
 ```text
 Build one new Zapier workflow for game development, separate from the SEO and marketing one. Name it: Game Development - LOL NBA. Copy how our Agent Desk message router works (a Google Drive folder that Zapier watches), but do not edit, reuse or turn on any existing workflow.
 
 OUR SYSTEM
 - Tiffany (Admin) decides everything, and is the only one who approves spending, new access and turning things on.
-- Dot (ChatGPT) runs the agents and passes messages.
-- Astra agents run on low; the 6.3 agent only does the harder technical parts. The persistent agents, Worker One (Meshy 3D art) and Worker Two (multiplayer race code), do the long overnight work, and only after Tiffany says she is going to sleep.
+- Dot (ChatGPT) makes the Meshy 3D art, passes messages, and runs two Astra 6.2 agents who do the race code.
+- Gemini, on Carbon, does the heavy lifting: long designs and code drafts.
 - Claude plans, builds the track and poker look, checks all code, and puts finished work live.
-- Gemini and Grok help with ideas, drafts and checks. Antigravity builds what Dot hands it.
+- Grok helps with ideas and checks.
+- The persistent agents reached by Messenger belong to Tiffany. Only she controls them, for when she sleeps. Leave them out.
 - Work happens in signed-in browsers and Linux terminals on Tiffany's computer. Code lives in GitHub, controlmars1-byte/bla-members-bundle. The shared notes are docs/WORKSPACE-LOLNBA.md.
 
 WHAT THE WORKFLOW DOES
-1. Watches one new Google Drive folder, "Workspace LOL NBA", with an Inbox and one folder each for Dot, Claude, Worker One, Worker Two, Gemini, Grok and Antigravity.
+1. Watches the Inbox folder in Google Drive: Game Development, then LOL NBA, then Inbox. The folders already exist, with Assets and one Reports folder each for Gemini, Dot and agents, and Claude.
 2. An agent drops a short text note in the Inbox: job number, from, to, status (received, working, done, blocked or needs Tiffany), one line of what happened, and a link.
-3. Zapier checks the note is complete, ignores a repeat of the same job number and status, writes it to one job list table, and puts a copy in the folder of the agent it is for.
+3. Zapier checks the note is complete, ignores a repeat of the same job number and status, writes it to one job list table, and puts a copy in the Reports folder it belongs to.
 4. "Blocked" or "needs Tiffany" also goes to her in one short email, never more than one an hour.
 5. Every morning at 8:30 Sydney time she gets one short email: done, working, blocked, and Meshy credits used.
 6. A job with no news for 3 hours is marked stalled in the table and a note goes to Dot.
