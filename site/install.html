@@ -104,7 +104,7 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="preload" as="image" href="/art/install/ck-logo-clean.webp?v=alpha1" fetchpriority="high" />
   <link rel="preload" as="image" href="/art/install/approved-shot-charts-baseline.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="/install.css?v=kq-glass-3d-clean5" />
+  <link rel="stylesheet" href="/install.css?v=tracking-60s" />
   <script type="module" src="/court-kings/provider-picker.js"></script>
 </head>
 <body>
@@ -172,6 +172,33 @@
           </p>
           <p class="ck-inst-status" id="ck-install-status" role="status" aria-live="polite" hidden></p>
         </div>
+        <div class="ck-hero-video">
+          <!-- PITCH VIDEO: starts muted, sound is one tap away -->
+            <div class="ck-pitch-video" data-pitch-video data-testid="landing-pitch-video">
+              <video
+                src="/art/install/the-tracking-game-60s.mp4"
+                poster="/art/install/the-tracking-game-poster.b7cb902eb7f7.webp"
+                width="1080"
+                height="1920"
+                muted
+                loop
+                playsinline
+                preload="metadata"
+                aria-label="The Tracking Game video about betting limits and tracking results"
+              >
+                <track kind="captions" src="/art/install/landing-pitch.vtt" srclang="en" label="English" />
+              </video>
+              <div class="ck-pitch-video-controls">
+                <button type="button" data-video-play aria-label="Play video">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="ck-ico-play" d="M7 4.5v15l12-7.5z"/><path class="ck-ico-pause" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+                </button>
+                <button type="button" class="ck-pitch-video-sound" data-video-sound aria-pressed="false">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  <span data-video-sound-label>Sound</span>
+                </button>
+              </div>
+            </div>
+        </div>
       </section>
 
       <!-- 2. OVERLAPPING TRANSLUCENT FROSTED-GLASS STAGE -->
@@ -232,32 +259,6 @@
 
         <div class="ck-stage-showcase">
           <div class="ck-stage-video-col">
-            <!-- PITCH VIDEO: starts muted, sound is one tap away -->
-            <div class="ck-pitch-video" data-pitch-video data-testid="landing-pitch-video">
-              <video
-                src="/art/install/the-tracking-game.38db9683bb05.mp4"
-                poster="/art/install/the-tracking-game-poster.b7cb902eb7f7.webp"
-                width="720"
-                height="1280"
-                muted
-                loop
-                playsinline
-                preload="metadata"
-                aria-label="The Tracking Game video about betting limits and tracking results"
-              >
-                <track kind="captions" src="/art/install/landing-pitch.vtt" srclang="en" label="English" />
-              </video>
-              <div class="ck-pitch-video-controls">
-                <button type="button" data-video-play aria-label="Play video">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="ck-ico-play" d="M7 4.5v15l12-7.5z"/><path class="ck-ico-pause" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-                </button>
-                <button type="button" class="ck-pitch-video-sound" data-video-sound aria-pressed="false">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                  <span data-video-sound-label>Sound</span>
-                </button>
-              </div>
-            </div>
-
             <div class="ck-stage-highlights">
               <div class="ck-mini-stat">
                 <strong>Real Human</strong>
