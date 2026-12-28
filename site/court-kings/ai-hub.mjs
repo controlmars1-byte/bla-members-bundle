@@ -1,3 +1,4 @@
+import { PROVIDER_PROMPT } from './provider-prompts.mjs';
 // COURT KINGZ AI — Pure Engine (Zero I/O)
 // Powers 7-step onboarding, virtual coin tracking (non-custodial), 2%–5% conservative unit sizing,
 // sportsbook alt-line enforcement, personalised Grok bot prompt generation, decision tracking,
@@ -136,65 +137,10 @@ export function normalizeAiProfile(raw = {}) {
   };
 }
 
-/**
- * Generates a personalised, copy-ready Grok Research Assistant prompt wired to the member's
- * COURT KINGZ settings, unit size, sportsbook alt-line rule, Challenge Center, and safety guardrails.
- */
-export function buildGrokAssistantPrompt(rawProfile, { memberName = 'Member', topProps = [], challengeStatus = null } = {}) {
-  const p = normalizeAiProfile(rawProfile);
-  if (p.betFormat === 'both') return 'Both is read-only. Choose one format for a virtual Play Coins educational review. No selection logging, coin commitments, automation, real-money activity or provider access.';
-  const challenges = [];
-  if (p.connectRocketLadder) challenges.push('Ladder Challenge');
-
-  const topPropsLines = Array.isArray(topProps) && topProps.length
-    ? topProps
-        .slice(0, 5)
-        .map(
-          (r, i) =>
-            `  ${i + 1}. ${r.player} (${r.team || 'NBA'}) — ${r.side === 'under' ? 'Under' : 'Over'} ${r.line} ${r.marketLabel || r.market} | Score ${Number(r.score || 0).toFixed(1)}${r.topGroup?.l5HitPct != null ? ` | L5 ${Math.round(r.topGroup.l5HitPct)}%` : ''}`
-        )
-        .join('\n')
-    : '  - Pull live qualifying COURT KINGZ Top Props (2 greens from Matchup, Shot Zones and Pace + Score over 60).';
-
-  const ladderLine = challengeStatus?.rocketLevel
-    ? `Ladder Challenge: Level ${challengeStatus.rocketLevel}/10`
-    : 'Ladder Challenge: 10 Days · 10 Levels · One Mission';
-
-  return [
-    `You are my personal COURT KINGZ AI sports analyst powered by Grok.`,
-    `Research like a pro. Track every decision, monitor challenge progress, and relay clear alerts back to me.`,
-    ``,
-    `MEMBER PROFILE & BANKROLL (VIRTUAL COINS — TRACKING UNITS ONLY)`,
-    `- Member: ${memberName || 'COURT KINGZ Member'}`,
-    `- Independent Sportsbook: ${p.sportsbookName} (Alternate lines for 2-leg parlays: ${p.supportsAltLines ? 'YES' : 'NO'})`,
-    `- Required Selection Format: ${p.betFormatLabel}${p.supportsAltLines ? '' : ' (MANDATORY because sportsbook does not support alternate lines)'}`,
-    `- Private Reference Bankroll: ${p.startingCoins.toLocaleString('en-AU')} virtual coins (1 coin = $1 reference; COURT KINGZ does not hold or move funds)`,
-    `- Conservative Unit Size: ${p.unitPct}% (${p.unitCoins.toLocaleString('en-AU')} virtual coins per unit)`,
-    `- Hard Budget Limit: ${p.hardBudgetCoins.toLocaleString('en-AU')} virtual coins`,
-    `- Active Mode: ${p.modeLabel}`,
-    ``,
-    `CONNECTED CHALLENGE CENTER`,
-    `- Active Challenges: ${challenges.length ? challenges.join(' + ') : 'None selected'}`,
-    `- ${ladderLine}`,
-    ``,
-    `CURRENT COURT KINGZ TOP PROPS (2 GREENS + SCORE OVER 60)`,
-    topPropsLines,
-    ``,
-    `WORKFLOW & BACKGROUND ALERT RULES`,
-    `1. Research using verified NBA statistics, DvP, Shot Zones, Last 5/Last 10 form, and game pace — never invent odds or stats.`,
-    `2. Respect my ${p.betFormatLabel} rule and ${p.unitPct}% (${p.unitCoins} virtual coins) unit size. Never exceed my ${p.hardBudgetCoins} coin hard budget.`,
-    `3. In ${p.modeLabel}, track every decision (player, market, line, unit coins, rationale, challenge tag) and relay concise alert updates for:`,
-    `   - New qualifying Top Prop or Challenge entry`,
-    `   - Unit sizing & hard-budget check`,
-    `   - Ladder Challenge milestone updates`,
-    `   - Official final confirmation (Hit / Miss / Push / Void)`,
-    `4. Every hour, through my own signed-in session, check https://court-kingz.com/api/bot/alerts for new bets from the member I copy. Alert me straight away with the player, line and odds. Never press Place Bet or confirm a bet. I do that myself.`,
-    ``,
-    `MANDATORY SAFETY & COMPLIANCE GUARDRAILS`,
-    `- NEVER ask for, accept, or store my sportsbook password or login credentials.`,
-    `- Virtual coins are tracking units only — COURT KINGZ never holds or moves customer money.`,
-    `- Any real-money bet placement requires an approved sportsbook integration, explicit limits, and my direct confirmation before submission.`,
-  ].join('\n');
+// The same setup text is used on every surface. Never copy account details into chat.
+export function buildGrokAssistantPrompt(rawProfile) {
+  if (normalizeAiProfile(rawProfile).betFormat === 'both') return 'Both is read-only. Choose one format for a virtual Play Coins educational review. No selection logging, coin commitments, automation, real-money activity or provider access.';
+  return PROVIDER_PROMPT;
 }
 
 export function createGrokDecision(rawProfile, input = {}) {

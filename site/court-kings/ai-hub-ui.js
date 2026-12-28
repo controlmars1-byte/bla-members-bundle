@@ -162,18 +162,6 @@ function fmtTime(iso) {
   }
 }
 
-function readCachedTopProps() {
-  try {
-    const raw = sessionStorage.getItem('ck.board.slateCache.v1');
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    const props = Array.isArray(parsed?.data?.props) ? parsed.data.props : [];
-    return props.slice(0, 5);
-  } catch {
-    return [];
-  }
-}
-
 export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member', defaultTab = 'onboarding' } = {}) {
   if (!container) return () => {};
   let activeTab = defaultTab === 'alerts' ? 'alerts' : 'onboarding';
@@ -182,8 +170,7 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
   let draftChallenge = 'Ladder Challenge';
   let draftOdds = '1.90';
   let reviewFormat = '';
-  let savedSetup = { username: '', coins: '', pct: '', aiPrompt: '' };
-  try { savedSetup.aiPrompt = localStorage.getItem('ck.ai.personalPrompt.v1') || ''; } catch {}
+  let savedSetup = { username: '', coins: '', pct: '' };
   if (typeof fetch === 'function') {
     fetch('/api/account/profile', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(async profile => {
       const setup = await fetch('/api/account/welcome-setup', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -192,7 +179,6 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
         username: (saved && saved.username) || (profile && profile.username) || '',
         coins: saved && saved.coins != null ? String(saved.coins) : '',
         pct: saved && saved.pct != null ? String(saved.pct) : '',
-        aiPrompt: (profile && profile.aiPrompt) || (saved && saved.aiPrompt) || savedSetup.aiPrompt || '',
       };
       render();
     }).catch(() => {});
@@ -207,8 +193,7 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
     const notifs = loadAiNotifications();
     const unread = notifs.filter(n => !n.read).length;
     const perf = summarizeAiPerformance(p, decisions);
-    const topProps = readCachedTopProps();
-    const grokPrompt = buildGrokAssistantPrompt(p, { memberName, topProps });
+    const grokPrompt = buildGrokAssistantPrompt(p);
 
     const liveExampleRows = [
       { setting: 'Your private sportsbook reference', amount: `$${p.referenceBankroll.toLocaleString('en-AU')}` },
@@ -237,9 +222,8 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
               ? `
           <section class="ckai-card" data-testid="ckai-saved-setup">
             <p class="ckai-kicker">SAVED AT SIGN-IN</p>
-            <h3>Your AI prompt and Play Coins setup</h3>
+            <h3>Your Play Coins setup</h3>
             <p class="ckai-muted">Username <b data-testid="ckai-saved-username">${esc(savedSetup.username || '—')}</b> · Starting bankroll <b data-testid="ckai-saved-coins">${esc(savedSetup.coins ? savedSetup.coins + ' Play Coins' : '—')}</b> · Allocation <b data-testid="ckai-saved-pct">${esc(savedSetup.pct ? savedSetup.pct + '%' : '—')}</b>. Play Coins only, no cash value.</p>
-            <textarea class="ckai-prompt-area" rows="6" readonly spellcheck="false" data-testid="ckai-saved-prompt">${esc(savedSetup.aiPrompt || '')}</textarea>
           </section>
           <!-- 6-STEP ONBOARDING & HOW IT WORKS -->
           <section class="ckai-card" data-testid="ckai-onboarding-wizard">
@@ -355,14 +339,14 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
               <div class="ckai-card-head">
                 <div>
                   <span class="ckai-step-num">Step 6</span>
-                  <h4 style="margin:4px 0 0;">Connect Grok — Your Personalised AI Research Prompt</h4>
+                  <h4 style="margin:4px 0 0;">Four-step AI setup</h4>
                 </div>
                 <div class="ckai-row-btns">
-                  <button type="button" class="ckai-btn ckai-btn-gold" data-ckai-copy-prompt data-testid="ckai-copy-grok" ${both ? 'disabled' : ''}>Copy Grok Prompt</button>
+                  <button type="button" class="ckai-btn ckai-btn-gold" data-ckai-copy-prompt data-testid="ckai-copy-grok" ${both ? 'disabled' : ''}>Copy setup prompt</button>
                   <button type="button" class="ckai-btn ckai-btn-ghost" data-ckai-test-alert ${both ? 'disabled' : ''}>Send Test AI Alert</button>
                 </div>
               </div>
-              ${both ? `<p class="ckai-muted">Both is read-only; no agent connection or automated tracking is available.</p>` : `<p class="ckai-muted">Copy and paste this personalised prompt into your Grok bot. It connects your ${esc(p.sportsbookName)} format (${esc(p.betFormatLabel)}), ${p.unitPct}% unit (${esc(fmtCoins(p.unitCoins))}), hard budget (${esc(fmtCoins(p.hardBudgetCoins))}), Ladder Challenge, and live Court Kings Top Props.</p>`}
+              ${both ? `<p class="ckai-muted">Both is read-only; no agent connection or automated tracking is available.</p>` : `<p class="ckai-muted">Copy the four-step prompt into your assistant. Copying does not connect an account or start a schedule.</p>`}
               ${copyFeedback ? `<p class="ckai-feedback" role="status">${esc(copyFeedback)}</p>` : ''}
               <textarea class="ckai-prompt-area" rows="13" readonly spellcheck="false" data-testid="ckai-grok-textarea">${esc(grokPrompt)}</textarea>
             </div>
@@ -461,23 +445,17 @@ export function mountCourtKingzAiHub(container, { navigate, memberName = 'Member
 
     if (ev.target.closest('[data-ckai-copy-prompt]')) {
       if (loadAiProfile().betFormat === 'both') return;
-      const p = saveAiProfile({ grokConnected: true, onboardingCompleted: true });
-      const prompt = buildGrokAssistantPrompt(p, { memberName, topProps: readCachedTopProps() });
+      const ta = container.querySelector('[data-testid="ckai-grok-textarea"]');
+      if (!ta) return;
       try {
-        await navigator.clipboard.writeText(prompt);
-        copyFeedback = 'Personalised Grok prompt copied! Paste it into your Grok bot — Grok Connected status is now active.';
+        await navigator.clipboard.writeText(ta.value);
+        copyFeedback = 'Setup prompt copied. Paste it into your assistant.';
+        render();
       } catch {
-        const ta = container.querySelector('[data-testid="ckai-grok-textarea"]');
-        if (ta) { ta.focus(); ta.select(); }
-        copyFeedback = 'Prompt selected — press Copy and paste into your Grok bot.';
+        ta.focus();
+        ta.select();
+        ev.target.closest('[data-ckai-copy-prompt]').textContent = 'Copy selected text';
       }
-      pushAiNotification({
-        title: 'Grok Bot Prompt Synced',
-        body: `Connected in ${p.modeLabel} · ${p.unitPct}% unit (${fmtCoins(p.unitCoins)}) · ${p.betFormatLabel}.`,
-        challenge: 'Court Kings AI',
-        severity: 'success',
-      });
-      render();
     }
   };
 
@@ -552,7 +530,7 @@ export function renderChallengeGrokBannerHtml(challengeLabel) {
   return `
     <div class="ckai-challenge-strip" data-testid="ckai-challenge-grok-banner">
       <div>
-        <span class="ckai-eyebrow">♛ COURT KINGZ AI · GROK BOT LINKED</span>
+        <span class="ckai-eyebrow">♛ COURT KINGZ AI · ALERT SETUP</span>
         <strong>${esc(challengeLabel)} · ${esc(p.modeLabel)}</strong>
         <span class="ckai-muted">Unit: <b>${p.unitPct}% (${esc(fmtCoins(p.unitCoins))})</b> · Format: <b>${esc(p.betFormatLabel)}</b> · ${unread} AI alert${unread === 1 ? '' : 's'}</span>
       </div>
