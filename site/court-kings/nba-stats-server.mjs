@@ -416,3 +416,13 @@ export function createPlayerStatsService({ fetchFn = fetch, clock = Date.now } =
 }
 
 export const getPlayerStats = createPlayerStatsService();
+
+// A page request must not start or wait for an upstream NBA refresh.
+export async function cachedPlayerStats(kv) {
+  const now = Date.now();
+  const season = regularSeason(new Date(now));
+  const saved = await kv.get(`court-kings/nba-traditional/v3/${season}`);
+  if (saved?.source !== NBA_TRADITIONAL_ENDPOINT || saved.season !== season ||
+      !Number.isFinite(saved.updated) || saved.updated > now || now - saved.updated >= SNAPSHOT_TTL_MS) return null;
+  return saved;
+}

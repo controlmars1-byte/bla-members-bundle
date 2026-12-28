@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { eligiblePlayers, renderPlayerPage, renderIndexPage, renderSitemap, playerPath, playerIdFromSlug, slugify } from "../seo-pages.mjs";
+import { renderGuestProps, eligiblePlayers, renderPlayerPage, renderIndexPage, renderSitemap, playerPath, playerIdFromSlug, slugify } from "../seo-pages.mjs";
 
 const stats = {
   season: "2026-27", updated: Date.parse("2026-12-21T10:00:00Z"),
@@ -9,6 +9,29 @@ const stats = {
     { id: 5, name: "Bench <script>", team: "BOS", GP: 3, MIN: 20, PTS: 5, REB: 1, AST: 1, FG3M: 0, FG3A: 1, STL: 0, BLK: 0 },
   ],
 };
+
+test("Props emits only escaped public season fields from the current verified cache", async () => {
+  const { cachedPlayerStats, NBA_TRADITIONAL_ENDPOINT } = await import("../site/court-kings/nba-stats-server.mjs");
+  const { regularSeason } = await import("../site/court-kings/player-stats.mjs");
+  const season = regularSeason();
+  const privateMarker = "PRIVATE-SENTINEL";
+  const snapshot = {
+    season, source: NBA_TRADITIONAL_ENDPOINT, updated: Date.now(),
+    players: [{ ...stats.players[0], name: "A <Test>", picks: [privateMarker], logs: [privateMarker] }],
+    pending: privateMarker, frozen: privateMarker, formula: privateMarker,
+  };
+  const read = patch => cachedPlayerStats({ get: async key => {
+    assert.equal(key, "court-kings/nba-traditional/v3/" + season);
+    return { ...snapshot, ...patch };
+  } });
+  const html = renderGuestProps('<div id="root"></div>', await read({}));
+  assert.match(html, /A &lt;Test&gt;/);
+  assert.match(html, /12.0 points, 6.0 rebounds, 4.0 assists/);
+  assert.doesNotMatch(html, /PRIVATE-SENTINEL|<Test>|<button|<input|\/api\//);
+  for (const invalid of [{ source: "unknown" }, { season: "old" }, { updated: 0 }, { updated: Date.now() + 60000 }]) {
+    assert.equal(await read(invalid), null);
+  }
+});
 
 test("only rotation players get pages", () => {
   const list = eligiblePlayers(stats);
@@ -38,6 +61,7 @@ test("index and sitemap list pages", () => {
   const list = eligiblePlayers(stats);
   assert.match(renderIndexPage(list, stats), /href="\/nba\/player\/1630700-dyson-daniels"/);
   const xml = renderSitemap(list, stats);
+  assert.equal(xml.split("<loc>https://court-kingz.com/props</loc>").length, 2);
   assert.match(xml, /<loc>https:\/\/court-kingz\.com\/nba\/player\/1630700-dyson-daniels<\/loc><lastmod>2026-12-21<\/lastmod>/);
   assert.match(xml, /<loc>https:\/\/court-kingz\.com\/<\/loc>/);
 });

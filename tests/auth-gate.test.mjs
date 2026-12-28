@@ -197,7 +197,14 @@ test("approved admin can open /dashboard without a Whop membership", async () =>
     const cookie = s.cookieOf(created);
     const dash = await fetch(s.origin + "/dashboard", { headers: { cookie }, redirect: "manual" });
     assert.equal(dash.status, 200);
-    assert.match(await dash.text(), /public-shell\.js/);
+    const html = await dash.text();
+    assert.match(html, /public-shell\.js/);
+    assert.match(html, /name="robots" content="noindex"/);
+    assert.doesNotMatch(html, /data-props-src|rel="canonical"/);
+    const props = await fetch(s.origin + "/props", { headers: { cookie }, redirect: "manual" });
+    assert.equal(props.status, 302);
+    assert.equal(props.headers.get("location"), "/dashboard#/?member=court-kings");
+    assert.equal(props.headers.get("cache-control"), "no-store");
   } finally {
     await s.stop();
   }

@@ -192,10 +192,35 @@ ${listed.length ? `<section class="free-stats__panel" aria-labelledby="free-stat
 </main><script src="/free-nba-stats.js" defer></script></body></html>`;
 }
 
+// The guest board replaces this initial content on mount. Never serialize a
+// slate or the full cache: only use the same season fields as /nba/players.
+export function renderGuestProps(shell, stats) {
+  const players = eligiblePlayers(stats).slice(0, 5);
+  const rows = players.map(p => `<li><a href="${playerPath(p)}">${esc(p.name)}</a> — ${fmt(perGame(p.PTS, p.GP))} points, ${fmt(perGame(p.REB, p.GP))} rebounds, ${fmt(perGame(p.AST, p.GP))} assists</li>`).join("");
+  const content = `<main style="max-width:48rem;margin:auto;padding:1rem">
+    <h1>NBA player prop stats</h1>
+    <p>Compare player averages for points, rebounds and assists. Check minutes and games played to put recent results in context. The public scorecard shows only settled results.</p>
+    ${rows ? `<h2>${esc(seasonLabel(stats))} season averages per game</h2><ul>${rows}</ul>` : ""}
+    <p><a href="/nba/players">NBA player stats</a> · <a href="/nba-props-guides-faq.html">How to read NBA prop stats</a> · <a href="/nba-last-10-hit-rate-guide.html">Last 10 games explained</a></p>
+  </main>`;
+  return shell
+    .replace('class="ck-ground"', 'class="ck-ground ck-guest"')
+    // Defer the app until public-shell confirms the signed-out session. An
+    // unavailable API would otherwise replace the stats with a login form.
+    .replace('<script type="module" crossorigin src="/assets/index-', '<script type="module" crossorigin data-props-src="/assets/index-')
+    .replace(/<script src="\/(?:gemini\/(?:ck-tiffany-alerts|my-bets|progress-coins|props-picks|profile-setup)\.js[^"]*|membership\.js)" defer><\/script>/g, "")
+    .replace('<meta name="robots" content="noindex" />', `<meta name="robots" content="index, follow" />
+    <link rel="canonical" href="${SITE_ORIGIN}/props" />`)
+    .replace(/<title>.*?<\/title>/, "<title>NBA Player Prop Stats and Settled Results | COURT KINGZ</title>")
+    .replace(/<meta name="description" [^>]*>/, '<meta name="description" content="Explore NBA player prop stats, compare scoring, rebounds and assists, and review settled results on the COURT KINGZ public board." />')
+    .replace('<div id="root"></div>', () => `<div id="root">${content}</div>`);
+}
+
 // Only pages guests can read. /challenge-center and /leaderboard serve a noindex
 // members-only page to guests (and to Google), so they stay out of the sitemap.
 const STATIC_URLS = [
   ["/", "daily", "1.0"],
+  ["/props", "daily", "0.8"],
   ["/nba/players", "daily", "0.8"],
   ["/nba-props-guides-faq.html", "monthly", "0.7"],
   ["/what-is-an-nba-player-prop.html", "monthly", "0.5"],
