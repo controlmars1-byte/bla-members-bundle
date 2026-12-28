@@ -8830,8 +8830,10 @@ async function ckRememberPaidEmail(email, active, extra = {}) {
   const map = { ...ckPaidMemberMap() };
   // Signing in with Whop does not say which plan it is, so keep a plan we already know.
   const known = map[nextEmail] && map[nextEmail].planId;
+  // Whop's own word on the membership (active, trialing, past_due...), kept until Whop says otherwise. Only the game asks for it.
+  const word = map[nextEmail] && map[nextEmail].status;
   if (active) {
-    map[nextEmail] = { active: true, at: Date.now(), ...known ? { planId: known } : {}, ...extra, ...known && !extra.planId ? { planId: known } : {} };
+    map[nextEmail] = { active: true, at: Date.now(), ...known ? { planId: known } : {}, ...word ? { status: word } : {}, ...extra, ...known && !extra.planId ? { planId: known } : {} };
     void ckClearMembershipLapsed(nextEmail);
   } else delete map[nextEmail];
   mem.set(CK_WHOP_PAID_KEY, map);
@@ -9124,7 +9126,9 @@ async function ckHandleWhopWebhook(req, res) {
     // Paid Coins are never a membership.
     await ckRecordTopupPayment(kv(), email, event.type, data);
   } else if (email && ckWhopEventAllowed(data)) {
-    await ckRememberPaidEmail(email, ckWhopEventActive(event.type, data), { source: "webhook", type: event.type || "", planId: ckWhopEventPlanId(data) });
+    const about = /^membership/.test(String(event.type || "")) ? String(data.status || "").toLowerCase() : "";
+    await ckRememberPaidEmail(email, ckWhopEventActive(event.type, data), { source: "webhook", type: event.type || "", planId: ckWhopEventPlanId(data), ...about ? { status: about } : {} });
+    ckGameForget(email);
   }
   res.writeHead(200, { "content-type": "application/json", ...SEC });
   res.end('{"ok":true}');
@@ -9505,9 +9509,9 @@ async function serveStatic(pathname, req, res, head) {
   if (memberRace) {
     const uid = await raceMember(req);
     if (!uid) {
-      // Signed in on a free trial: say it is for paid members, rather than sending them round the sign-in page.
+      // Signed in but not paid (a free trial, a failed payment): say it is for paid members, rather than sending them round the sign-in page.
       const access = await pageMemberAccess(req);
-      return access.ok && ckTrialActive(access.account) ? serveStatic("/members-only.html", req, res, head) : redirectPublic(res, "/sign-in");
+      return access.ok ? serveStatic("/members-only.html", req, res, head) : redirectPublic(res, "/sign-in");
     }
     if (await gameOnline.blocked(uid)) {
       res.writeHead(403, { ...SEC, "cache-control": "private, no-store" });
@@ -9618,13 +9622,52 @@ function ckPacked(file, etag, enc) {
 }
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
 import { assignStarter, cleanPlayerDp, nextAvatar, topListPlayers } from "./site/member-starter-dp.mjs";
-// LOL NBA is for paid members only (owner, 29 Dec 2026). A free trial keeps the rest of the site, but not the game.
+// ---- LOL NBA and its poker: paid members only (owner, 29 Dec 2026) ----
+// "Paid" needs proof: a Whop membership on a paid plan whose status is active (monthly) or completed (lifetime). Anyone on a free
+// trial, here or on Whop, or whose payment has failed, keeps what the rest of the site gives them but not the game. No proof, no entry.
+var CK_GAME_PAID_STATUSES = new Set(["active", "completed"]), CK_GAME_OLD_FREE_PLAN_IDS = ["plan_D5sWx7m44aqTI"]; // the earlier store's free month
+var CK_GAME_PAID_MS = 10 * 60 * 1000, CK_GAME_UNPAID_MS = 60 * 1000, CK_GAME_STALE_MS = 6 * 3600 * 1000;
+var ckGameSeen = new Map(), ckGameRows = { at: 0, rows: null, busy: null };
+function ckGamePaidRow(status, planId) {
+  const free = [...CK_GAME_OLD_FREE_PLAN_IDS, ckMembershipPlans().find((plan) => plan.id === "trial-24h").planId];
+  return CK_GAME_PAID_STATUSES.has(String(status || "").toLowerCase()) && ckWhopAllowedPlanIds().has(planId) && !free.includes(planId);
+}
+function ckGameForget(email) { ckGameSeen.delete(email); ckGameRows.at = 0; }
+// Every membership Whop lists for our product and plans, or null when Whop could not be asked. Shared for a minute.
+async function ckGameWhopRows() {
+  if (ckGameRows.rows && Date.now() - ckGameRows.at < CK_GAME_UNPAID_MS) return ckGameRows.rows;
+  return ckGameRows.busy ??= (async () => {
+    const id = encodeURIComponent, account = id(String(process.env.WHOP_ACCOUNT_ID || "").trim() || CK_WHOP_ACCOUNT_ID_DEFAULT), product = id(String(process.env.WHOP_PRODUCT_ID || "").trim() || CK_WHOP_PRODUCT_ID_DEFAULT);
+    const rows = new Map();
+    for (const which of [`product_id=${product}`, ...[...ckWhopAllowedPlanIds()].map((plan) => `plan_id=${id(plan)}`)]) for (let page = 0, after = ""; page < 10; page++) {
+      const got = await ckWhopFetch(`/memberships?${which}&account_id=${account}&first=100${after ? `&after=${id(after)}` : ""}`);
+      if (!Array.isArray(got && got.data)) return null; // half a list is no proof either way
+      for (const row of got.data) rows.set(row.id || JSON.stringify(row), row);
+      if (!got.page_info || !got.page_info.has_next_page || !got.page_info.end_cursor) break; after = String(got.page_info.end_cursor);
+    }
+    ckGameRows.rows = [...rows.values()]; ckGameRows.at = Date.now(); return ckGameRows.rows;
+  })().catch(() => null).finally(() => { ckGameRows.busy = null; });
+}
+async function ckGameWhopPaid(email, userId) {
+  const rows = await ckGameWhopRows(); if (!rows) return null;
+  const paying = rows.filter((row) => ckGamePaidRow(row.status, ckWhopPlanIdFromRow(row))), who = (row) => String(row.user_id || row.user && row.user.id || ""), mail = (row) => ckNormEmail(row.email || row.user && row.user.email || row.member && row.member.email);
+  if (paying.some((row) => mail(row) === email || userId && who(row) === userId)) return true;
+  for (const row of paying) if (!mail(row) && who(row)) { const user = await ckWhopFetch("/users/" + encodeURIComponent(who(row))); if (!user) return null; if (ckNormEmail(user.email) === email) return true; }
+  return false;
+}
 async function ckPaidForGame(account) {
-  if (!ckMembershipGateOn() || ckApprovedAccount(account)) return true;
-  if (ckTrialUnverified(account)) return false; // nobody has shown that this email is theirs, so a paid member's email opens nothing
-  if (!await ckHasPaidMembership(account, { skipTrial: true })) return false;
-  const paid = ckPaidMemberMap()[ckNormEmail(account && account.email)], trial = ckMembershipPlans().find((plan) => plan.id === "trial-24h");
-  return !(paid && paid.planId && trial && paid.planId === trial.planId);
+  if (ckApprovedAccount(account)) return true; // the site's own membership switch does not open the game
+  if (ckMembershipLapsed(account) || ckTrialUnverified(account)) return false; // an email nobody has checked opens nothing, even a paid member's
+  const email = ckNormEmail(account && account.email); if (!email) return false;
+  if (ckTestPaidEmail(email)) return true;
+  const seen = ckGameSeen.get(email), age = seen ? Date.now() - seen.at : Infinity;
+  if (seen && age < (seen.paid ? CK_GAME_PAID_MS : CK_GAME_UNPAID_MS)) return seen.paid;
+  const stored = ckPaidMemberMap()[email], told = await ckGameWhopPaid(email, stored && stored.userId);
+  // Whop could not be asked: go by its last word on this membership, or by our own check in the last few hours.
+  const paid = told ?? (stored && stored.active && stored.status ? ckGamePaidRow(stored.status, stored.planId) : !!(seen && seen.paid && age < CK_GAME_STALE_MS));
+  if (ckGameSeen.size > 5000) ckGameSeen.clear();
+  if (told !== null) ckGameSeen.set(email, { paid, at: Date.now() });
+  return paid;
 }
 async function raceMember(req) {
   const access = await pageMemberAccess(req);
