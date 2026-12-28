@@ -61,6 +61,7 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(html, /class="ck-3d-line ck-3d-white"[^>]*>Our Court\.<\/span>/);
   assert.match(html, /class="ck-3d-line ck-3d-green"[^>]*>Your Ladder\.<\/span>/);
   assert.match(html, /id="ck-wave-canvas"/);
+  assert.doesNotMatch(html, /id="ck-wave-toggle"|Pause wave/i);
   assert.match(html, /class="ck-glass-stage"/);
   assert.match(html, /We are NOT selling AI picks\./);
   assert.doesNotMatch(html, /id="king-and-queen"|data-testid="king-queen-section"/);
@@ -87,7 +88,6 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(html, /class="ck-kicker ck-hero-kicker ck-header-kicker"/);
   assert.match(css, /\.ck-inst-brand-group/);
   assert.match(css, /\.ck-header-kicker/);
-  assert.doesNotMatch(html, /id="ck-wave-toggle"|Pause wave/i);
   assert.doesNotMatch(html, /ck-inst-signin-pill|data-auth-cta/);
   assert.doesNotMatch(html, /king[’']s signals/i);
   assert.match(html, /\/props#\/\?member=court-kings&amp;view=scorecard/);

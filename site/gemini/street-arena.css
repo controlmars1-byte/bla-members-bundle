@@ -514,4 +514,23 @@ html.sa-lock,html.sa-lock body{overflow:hidden}
 .lc-chat input::placeholder{color:#a98a8e}
 .lc-chat form button{min-height:46px;padding:0 20px;border:0;border-radius:12px;background:#d11f38;color:#fff;font:800 15px/1 Inter,sans-serif;cursor:pointer}
 .lc-chat form button:disabled{opacity:.5}
+/* full screen: a Chat tab at the top of the side column. Open, it takes the place of the game's buttons */
+.lc-tab{display:none}
+.is-full>.lc-chat{display:none}
+.sa-page .sa-arena.is-full:has(>.lc-tab:not([hidden])){display:grid;grid-template-columns:var(--side) auto;grid-template-rows:auto minmax(0,1fr);align-items:start;padding:6px 0}
+.sa-page .sa-arena.is-full.is-chat{--side:clamp(200px,calc(var(--long)*.3),340px)}
+.is-full>.lc-tab:not([hidden]){display:block;grid-area:1/1;box-sizing:border-box;width:100%;min-height:40px;padding:4px 8px;border:1.5px solid #ff4a5b;border-radius:12px;background:#2a0910;color:#fff;font:800 14px/1.1 Montserrat,Inter,sans-serif;cursor:pointer;touch-action:manipulation}
+.is-full>.lc-tab::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.is-full>.lc-tab[aria-expanded=true]{background:#c01c34}.is-full>.lc-tab[aria-expanded=true]::after{margin-bottom:-1px;transform:rotate(225deg)}
+.is-full>.lc-tab[data-new="1"]{border-color:#ffd36b;color:#ffd36b}
+.is-full>.lc-tab:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.is-full:has(>.lc-tab:not([hidden]))>.canvas-shell.sa-on{grid-area:1/2/-1/3;align-self:center}
+.is-full:has(>.lc-tab:not([hidden]))>.sa-score{grid-area:2/1;margin-top:6px;max-height:calc(100% - 6px);overflow-y:auto}
+.is-full.is-chat>.sa-score{display:none!important}
+.is-full.is-chat>.lc-chat{display:flex;flex-direction:column;grid-area:2/1;box-sizing:border-box;width:100%;height:calc(100% - 6px);margin:6px 0 0;padding:8px;gap:6px;font-size:14px;overflow:hidden}
+.is-full .lc-top h3{font-size:14px}.is-full .lc-list{flex:1 1 0;min-height:0;max-height:none}
+.is-full .lc-chat>:not(.lc-list){flex:none}.is-full .lc-more{max-height:40%;overflow-y:auto}
+.is-full .lc-list li{grid-template-columns:26px minmax(0,1fr);gap:7px}.is-full .lc-face{width:26px;height:26px;font-size:13px}
+.is-full .lc-chat form{gap:6px}.is-full .lc-chat input{min-height:42px;padding:6px 9px}.is-full .lc-chat form button{min-height:42px;padding:0 12px}
+.sa-page .sa-arena.is-full .lc-chat,.sa-page .sa-arena.is-full .lc-chat *{touch-action:auto}
 @media (prefers-reduced-motion:reduce){.sa-rival i,.lc-clash{animation:none!important}.sa-rival{transition:none}}
