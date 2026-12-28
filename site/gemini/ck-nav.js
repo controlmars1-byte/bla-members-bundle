@@ -340,7 +340,11 @@
     }
     if (!document.documentElement.dataset.ckToolbar3dBound) {
       document.documentElement.dataset.ckToolbar3dBound = "1";
-      const TB_SEL = ".cks-topbar .cks-top-right-tools > button, .cks-topbar .cks-search-filter-row > .cks-search-wrap";
+      const TB_SEL = [
+        ".cks-topbar .cks-top-right-tools > button",
+        ".cks-topbar .cks-search-filter-row > .cks-search-wrap",
+        ":is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-btn,.cks-nav-btn,.cks-qs-chip,.cks-seg button,.cks-seg-btn,.cks-preset-btn):not([data-filter$='Signal'])",
+      ].join(", ");
       let activeTb = null;
       document.addEventListener("pointermove", (ev) => {
         const el = ev.target && ev.target.closest ? ev.target.closest(TB_SEL) : null;
