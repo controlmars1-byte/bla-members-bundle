@@ -1,5 +1,9 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
+## Landing video — 29 Dec 2026
+
+The guest landing page uses the 70-second Tracking Game upload from 29 December (source SHA-256 begins `1dc5525947a9`). Its 720 × 1280 H.264/AAC web copy is `/art/install/the-tracking-game.2e72a7716242.mp4`. Keep the metadata at the front of the MP4, the file below 5 MB and the filename tied to the first 12 characters of its SHA-256. The prior file remains available for cached pages and rollback. Test playback and byte ranges with `node --test tests/mobile-app-install.test.mjs` and a browser.
+
 Last updated: 26 Dec 2026 (Settings: Add to bankroll, Saved Setup, and AI Mode). Keep this file current: update it in the same PR as your change.
 
 ## Settings: Add to bankroll, Saved Setup, and AI Mode — 26 Dec 2026
