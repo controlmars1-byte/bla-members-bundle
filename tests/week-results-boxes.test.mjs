@@ -40,20 +40,19 @@ test('boxes: plain values, a dash when there is nothing, and no best signal on a
   const t = (hits, misses) => ({ hits, misses }), week = { all: t(41, 29), over70: t(29, 7), under70: t(12, 22), alt: t(14, 11), regular: t(10, 15), signals: { Queen: t(14, 11), King: t(2, 0) }, pendingToday: 15 };
   const box = (html, id) => html.split(`data-week="${id}"`)[1].split('</div>')[0].replace(/<[^>]+>/g, '|');
   const html = renderWeekBoxes(week);
-  assert.match(box(html, 'over70'), /81%.*29 of 36 hit/); assert.match(box(html, 'under70'), /35%.*12 of 34 hit/);
-  assert.match(box(html, 'total'), /41.*29/); assert.match(box(html, 'lines'), /56% \/ 40%/);
+  for (const gone of ['over70', 'under70', 'total', 'lines']) assert.doesNotMatch(html, new RegExp(`data-week="${gone}"`));
   assert.match(box(html, 'best'), /Queen Alt(?! Lines).*56%/, 'two lucky King results do not win'); assert.match(box(html, 'pending'), /15/);
-  assert.equal(renderWeekBoxes(null).split('<b>—').length - 1, 11); assert.doesNotMatch(renderWeekBoxes(null), /NaN|undefined/);
-  assert.equal(renderPropScorecardHtml({}).split('data-week=').length - 1, 11);
+  assert.equal(renderWeekBoxes(null).split('<b>—').length - 1, 7); assert.doesNotMatch(renderWeekBoxes(null), /NaN|undefined/);
+  assert.equal(renderPropScorecardHtml({}).split('data-week=').length - 1, 7);
 });
 
-test('the all-time card has a box for each signal plus its six totals and drops the 27+ minutes footnote', () => {
+test('the all-time card has a box for each signal plus best signal and pending and drops the 27+ minutes footnote', () => {
   const t = (hits, misses) => ({ hits, misses });
   const week = { all: t(41, 29), over70: t(29, 7), under70: t(12, 22), alt: t(14, 11), regular: t(10, 15), signals: { Queen: t(14, 11) }, pendingToday: 15, leftOut: t(14, 21) };
   const html = renderWeekBoxes(week);
-  assert.equal(html.split('data-week=').length - 1, 11);
-  for (const label of ['Score 70 and over', 'Score under 70', 'Hits and misses', 'Alt line vs regular', 'Best signal', 'Pending today']) assert.match(html, new RegExp(label));
-  assert.match(html, /81%/); assert.match(html, /41/); assert.match(html, /29/); assert.match(html, /15/);
+  assert.equal(html.split('data-week=').length - 1, 7);
+  for (const label of ['Best signal', 'Pending today']) assert.match(html, new RegExp(label));
+  assert.match(html, /56%/); assert.match(html, /15/); assert.doesNotMatch(html, /Score 70|Score under|Hits and misses|Alt line vs/);
   assert.doesNotMatch(html, /Players averaging 27\+ minutes only/);
   assert.doesNotMatch(html, /earlier results/);
   assert.doesNotMatch(html, /taken out after the games/);
@@ -73,5 +72,5 @@ test('all time: every slate since the fresh start counts, however old, and King 
   const html = renderWeekBoxes({ ...w, signals: { King: { hits: 1, misses: 3 }, Queen: { hits: 9, misses: 1 } } });
   assert.match(html, /ALL TIME RESULTS<small>Since 26 December 2026/);
   assert.deepEqual([...html.matchAll(/data-week="signal-(\w+)"/g)].map(m => m[1]), ['king', 'queen', 'rebound', 'steal', 'block']);
-  assert.ok(html.indexOf('signal-king') < html.indexOf('over70')); assert.match(html, /King Props<\/span><b>25%<\/b><small>1 of 4 hit/, 'the glow never changes the number');
+  assert.ok(html.indexOf('signal-king') < html.indexOf('data-week="best"')); assert.match(html, /King Props<\/span><b>25%<\/b><small>1 of 4 hit/, 'the glow never changes the number');
 });
