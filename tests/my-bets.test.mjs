@@ -81,3 +81,8 @@ test('the menu lists Top Prop Results right under Props, in the menu lettering',
   assert.deepEqual([...read('ck-nav.js').matchAll(/href: "[^"]+", label: "([^"]+)"/g)].map((m) => m[1]).slice(0, 4), ['Props', 'Top Prop Results', 'Challenge Center', 'Leaderboard']);
   assert.match(read('graffiti-art.js'), /"top prop results": "nav-top-prop-results"/); assert.match(read('graffiti-art.css'), /nav-top-prop-results-green\.webp/);
 });
+
+test('the Bets panel makes its own section when the app leaves it out, so it never opens empty', () => {
+  const js = readFileSync(new URL('../site/gemini/my-bets.js', import.meta.url), 'utf8');
+  assert.match(js, /function hostOf\(\)/); assert.match(js, /drawer\.append\(host\)/); assert.doesNotMatch(js, /getElementById\("bla-mybets"\)/);
+});
