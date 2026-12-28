@@ -75,6 +75,16 @@ html:not(#ck-a) body .cks-neon-scorecard .cks-sc-slate-head { font: 400 30px/1.2
 .cks-dates-days button { min-height: 44px; border: 1px solid #37685c; border-radius: 9px; background: #12342b; color: #fff; font: inherit; font-size: .84rem; cursor: pointer; }
 .cks-dates-days button[aria-current] { border-color: #4dffa6; color: #4dffa6; font-weight: 700; }
 .cks-removed-note { margin: 6px 0 0; font-size: .75rem; color: #a9beb4; text-align: center; }
+/* Big glowing green "Loading....." for a signal with no props yet (owner request, 29 Dec 2026). */
+html body .cks-root .cks-card-box.cks-sc-loading { display: grid; place-items: center; min-height: 120px; text-align: center; }
+html body .cks-root .cks-card-box.cks-sc-loading > p {
+  margin: 0; font-size: clamp(34px, 10vw, 56px) !important; font-weight: 900; line-height: 1.1; letter-spacing: .02em; color: #39ff8c !important;
+  text-shadow: 0 0 8px rgba(57, 255, 140, .9), 0 0 24px rgba(57, 255, 140, .65), 0 0 48px rgba(57, 255, 140, .4) !important;
+  animation: cksLoadingGlow 1.6s ease-in-out infinite alternate;
+}
+@keyframes cksLoadingGlow { from { opacity: .72; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html body .cks-root .cks-card-box.cks-sc-loading > p { animation: none; } }
+
 /* Visitors: King Signal & Queen Alt settled results only; hide all other signal boxes. */
 html.ck-guest .cks-neon-signal:not([data-signal="King"]):not([data-signal="Queen"]) { display: none !important; }
 /* Live record: hits green, misses red. */
@@ -298,16 +308,3 @@ html.ck-guest .cks-neon-scorecard .cks-results-info {
 html.ck-guest .cks-neon-scorecard .cks-results-info a {
   color: #d8ff3d;
 }
-
-
-
-
-/* Big glowing green "Loading....." for a signal with no props yet (owner request, 29 Dec 2026). */
-html body .cks-root .cks-card-box.cks-sc-loading { display: grid; place-items: center; min-height: 120px; text-align: center; }
-html body .cks-root .cks-card-box.cks-sc-loading > p {
-  margin: 0; font-size: clamp(34px, 10vw, 56px) !important; font-weight: 900; line-height: 1.1; letter-spacing: .02em; color: #39ff8c !important;
-  text-shadow: 0 0 8px rgba(57, 255, 140, .9), 0 0 24px rgba(57, 255, 140, .65), 0 0 48px rgba(57, 255, 140, .4) !important;
-  animation: cksLoadingGlow 1.6s ease-in-out infinite alternate;
-}
-@keyframes cksLoadingGlow { from { opacity: .72; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { html body .cks-root .cks-card-box.cks-sc-loading > p { animation: none; } }
