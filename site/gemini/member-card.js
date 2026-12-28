@@ -84,7 +84,6 @@
     const speed = isBig ? "0.88" : "1.05";
     const pctHtml = pct == null ? "" : `<b>${pct}%</b>`;
     const readyCls = mine && info ? (ready > 0 ? " is-spin-ready" : " is-spin-locked") : "";
-    const crownHtml = isBig ? `<span class="ckmc-ball-crown" aria-hidden="true">\uD83D\uDC51</span>` : "";
     let spinCtlHtml = "";
     if (mine && info) {
       if (ready > 0) {
@@ -100,7 +99,6 @@
       }
     }
     return `<div class="ckmc-ball ${isBig ? "ckmc-ball-big" : "ckmc-ball-small"}${readyCls}" data-ckmc-ball-wrap="${which}" role="region" aria-label="${esc(label)}: ${pct == null ? "no results yet" : pct + " percent"}, ${esc(sub)}">
-      ${crownHtml}
       <div class="ckmc-ball-stage"${mine && ready > 0 ? ` data-ckmc-spin="${which}" role="button" tabindex="0" aria-label="Spin ${isBig ? "Mega Crown" : "Daily"} basketball for tokens"` : ""}>
         <span class="ckmc-ball-3d" data-ck-ball3d="card-${idx}" data-ball-style="classic" data-ball-accent="${accent}" data-ball-dir="${dir}" data-ball-speed="${speed}" aria-hidden="true"></span>
         <svg class="ckmc-ball-ring" viewBox="0 0 110 110" aria-hidden="true">
