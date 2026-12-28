@@ -20,8 +20,6 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--white);overflow:
 .progress{height:6px;border-radius:4px;background:#ffffff22;overflow:hidden}
 #progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--gold));transition:width .12s linear}
 .obstacle-label{font-size:10px;letter-spacing:1.3px;color:#e9eef8;font-weight:800;min-height:14px;text-shadow:0 1px 4px #000c}
-.perf{position:absolute;left:14px;bottom:calc(130px + env(safe-area-inset-bottom));font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#c7ffef;background:#0b1220cc;border:1px solid #1f8f74;border-radius:8px;padding:8px 10px;white-space:pre;pointer-events:none}
-.perf[hidden]{display:none}
 
 /* Touch */
 .touch{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px calc(18px + env(safe-area-inset-bottom));pointer-events:none}
