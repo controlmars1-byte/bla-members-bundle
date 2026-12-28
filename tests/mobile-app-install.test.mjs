@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:net";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -285,6 +285,11 @@ test("landing pitch video has a fixed box, starts muted inline, and is served in
   const src = tag.match(/src="([^"]+\.mp4)"/)[1];
   const size = statSync(join(ROOT, "site", src)).size;
   assert.ok(size < 5_000_000, `video size ${size}`);
+  const mp4 = readFileSync(join(ROOT, "site", src));
+  const digest = createHash("sha256").update(mp4).digest("hex").slice(0, 12);
+  assert.ok(src.endsWith(`.${digest}.mp4`), "the video URL must change when the bytes change");
+  assert.ok(mp4.indexOf("moov") >= 0 && mp4.indexOf("moov") < mp4.indexOf("mdat"),
+    "MP4 metadata must precede media data for fast startup");
 
   const s = await startTestServer();
   t.after(s.stop);
