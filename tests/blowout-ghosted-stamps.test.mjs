@@ -151,7 +151,15 @@ test('scope: only the results page uses the stamps; settlement, Ladder and Coins
   }
   const server = read('server.mjs');
   assert.equal(server.split('quarterMinutes: ckQuarterMinutes').length - 1, 1);
-  assert.equal(server.split('cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes').length - 1, 2, 'the guest results page and the public King and Queen records, both read only');
+  // Both public results views must stay cache-only. A third reader, a missing
+  // reader, or a live lookup in either view must fail this scope check.
+  const readers = server.split('\n').filter(line => line.includes('quarterMinutes: ckCachedQuarterMinutes'));
+  assert.equal(readers.length, 2);
+  for (const reader of ['newestCompletedGuestScorecard', 'guestSignalRecords']) {
+    const calls = readers.filter(line => line.includes('await ' + reader + '('));
+    assert.equal(calls.length, 1, reader);
+    assert.match(calls[0], /getGradedScorecardFromKv\(\{[^}]*cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes\s*\}\)/);
+  }
   assert.doesNotMatch(server, /blowout/i);
 });
 

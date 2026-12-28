@@ -69,7 +69,7 @@ export function renderWeekBoxes(week) {
     .filter(([, t]) => t.hits + t.misses >= MIN_SIGNAL_RESULTS)
     .sort(([, a], [, b]) => b.hits / (b.hits + b.misses) - a.hits / (a.hits + a.misses) || b.hits - a.hits)[0];
   const boxes = [
-    ...SIGNAL_CODES.map(k => [`signal-${k.toLowerCase()}`, esc(SIGNAL_DISPLAY_NAMES[k]),
+    ...SIGNAL_CODES.map(k => [`signal-${k.toLowerCase()}`, esc(k === 'King' ? 'Court-Kingz Props' : SIGNAL_DISPLAY_NAMES[k]),
       k === 'King' && week?.kingReplay ? summarizeScorecard(week.kingHistory).hitRatePct.toFixed(1) + '%' : rate(week?.signals?.[k]),
       k === 'King' && week?.kingReplay ? `${week.signals.King.hits} hits · ${week.signals.King.misses} misses · Includes Dec 20–26 replay` : of(week?.signals?.[k])]),
     ['best', 'Best signal', best ? esc(SIGNAL_DISPLAY_NAMES[best[0]] || best[0]) : '—', best ? `${rate(best[1])} · ${of(best[1])}` : 'Needs 5 results'],
@@ -338,16 +338,16 @@ export function renderPropScorecardHtml({
 `;
   return `
     <section class="cks-scorecard cks-neon-scorecard" data-testid="prop-scorecard-page" aria-labelledby="cks-sc-heading">
+      <div class="cks-top-prop-results-heading cks-neon-mast">
+        <h2 id="cks-sc-heading" class="cks-neon-sr">top-prop results</h2>
+        <img src="/court-kings/scorecard-art/Top-Prop-Results-Masthead.webp?v=signal-results-2" alt="" width="1344" height="756" fetchpriority="high">
+      </div>
       ${isGuest ? '' : renderWeekBoxes(week)}
       <header class="cks-sc-top">
         <div class="cks-sc-top-left">
           <button type="button" class="cks-btn cks-btn-sm" data-act="close-scorecard" data-testid="ck-back-to-board">
             ← Back to Court Kings
           </button>
-        </div>
-        <div class="cks-top-prop-results-heading cks-neon-mast">
-          <h2 id="cks-sc-heading" class="cks-neon-sr">top-prop results</h2>
-          <img src="/court-kings/scorecard-art/Top-Prop-Results-Masthead.webp?v=signal-results-2" alt="" width="1344" height="756" fetchpriority="high">
         </div>
         <div class="cks-sc-top-right">
           ${dates.length ? `

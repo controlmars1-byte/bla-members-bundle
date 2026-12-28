@@ -3766,7 +3766,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         : `<div class="cks-sub" style="padding:4px 0;text-align:center;width:100%;">Upcoming NBA games appear here automatically as schedules post.</div>`;
     }
 
-    const activeChips = buildActiveFilterChips(ds.now, isBeginner);
+    const unavailable = !state.loading && !state.error && !visible.length && (state.kingSignal || state.queenSignal);
+    const activeChips = unavailable ? [] : buildActiveFilterChips(ds.now, isBeginner);
     const conflicts = collectConflictExplanations(diagnostics, orderedRows.length, ds, isBeginner);
 
     stableBody.render(`
@@ -3817,6 +3818,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <div class="cks-card-box"><p role="status" style="margin:0;">Loading Court Kings player statistics…</p></div>
           ` : state.error ? `
             <div class="cks-card-box"><p role="alert" style="margin:0;color:var(--cks-red);">${esc(state.error)}</p></div>
+          ` : unavailable ? `
+            <div role="status" data-testid="ck-props-unavailable" style="display:grid;place-items:center;padding:12px 0;">
+              <img src="/court-kings/scorecard-art/${state.kingSignal ? 'King' : 'Queen'}-Unavailable.webp"
+                alt="${state.kingSignal ? 'Court-Kingz Props unavailable' : 'Queen Alt Lines unavailable'}"
+                style="display:block;width:min(100%,680px);height:auto;max-height:clamp(220px,40vh,410px);object-fit:contain;">
+            </div>
           ` : !visible.length ? `
             <div class="cks-card-box">
               <p style="margin:0 0 8px;font-weight:600;">${isBeginner ? 'No players match your selected filters right now.' : 'No props match your active filters right now.'}</p>
