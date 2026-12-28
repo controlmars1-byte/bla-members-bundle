@@ -42,3 +42,9 @@ test('every hit gets one HIT stamp, even in a blowout; loss stamps go on misses 
   assert.match(css, /\.cks-neon-scorecard \.cks-stamps\.is-hit \{[^}]*z-index: 2;[^}]*pointer-events: none;/);
   assert.match(css, /\.cks-neon-scorecard \.cks-stamps\.is-hit \.cks-neon-hit \{[^}]*width: 108px;[^}]*z-index: 2;[^}]*pointer-events: none;/);
 });
+
+test('the full page is headed Full slate / 60+, and a signal view keeps its own name', () => {
+  const full = renderPropScorecardHtml({ scorecardData: data }), queen = renderPropScorecardHtml({ scorecardData: data, selectedSignal: 'Queen' });
+  assert.match(full, /cks-sc-slate-head">Full slate \/ 60\+</); assert.doesNotMatch(full, /Overs by market|· full slate/);
+  assert.match(queen, /Overs by market<\/span> · Queen/);
+});

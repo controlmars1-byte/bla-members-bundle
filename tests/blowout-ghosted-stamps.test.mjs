@@ -151,7 +151,7 @@ test('scope: only the results page uses the stamps; settlement, Ladder and Coins
   }
   const server = read('server.mjs');
   assert.equal(server.split('quarterMinutes: ckQuarterMinutes').length - 1, 1);
-  assert.equal(server.split('cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes').length - 1, 1);
+  assert.equal(server.split('cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes').length - 1, 2, 'the guest results page and the public King and Queen records, both read only');
   assert.doesNotMatch(server, /blowout/i);
 });
 
