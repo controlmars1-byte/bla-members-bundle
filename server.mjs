@@ -75,8 +75,10 @@ function blaSaveNow() {
     blaWriteFileSync(tmp, JSON.stringify({ v: 1, savedAt: at, kv: Object.fromEntries(blaWritten) }));
     blaRenameSync(tmp, BLA_DATA_FILE);
     blaSavedAt = at;
+    return true;
   } catch (e) {
     console.error("members storage: save failed:", e && e.message);
+    return false;
   }
 }
 function blaSaveSoon() {
@@ -9629,7 +9631,16 @@ const gameOnline = createLolnbaRoute({
     return { name: who.displayName || who.username || "Member", staff: !!ckUserIsAdmin(access.user, access.account) };
   },
   load: key => kv().get(key), save: (key,value) => kv().set(key,value), locked: blaLocked,
+  // The normal KV writer is deferred. Confirm a whole heat once, before
+  // emitting token receipts. Replays use the same per-member award ID.
+  async confirmAwards() {
+    if (blaDbOn) {
+      await blaDbFlush();
+      if (blaDbError) throw Error("Game token transaction pending");
+    } else if (!blaSaveNow()) throw Error("Game storage unavailable");
+  },
   async award({ uid, raceId, tokens }) {
+    if (!blaDiskOn) throw Error("Game storage unavailable");
     const T = await import("./game-tokens.mjs");
     const key = T.TOKEN_KEY(uid);
     await blaLocked(key, async () => {
