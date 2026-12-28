@@ -47,7 +47,7 @@ export function fieldView(scene) {
     theme(index) {
       level=index;
       if (index===1) return;
-      const [shape,primary,secondary]=motifs[index];
+      const [shape,primary,secondary]=motifs[index-1];
       landmarks.children.forEach((m,i)=>{
         m.geometry=shape;
         m.material.color.set(i%2 ? primary : secondary);
