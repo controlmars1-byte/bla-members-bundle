@@ -1,5 +1,6 @@
 /* COURT KINGZ — Landing Page & App Installer Controller (/ and /install)
    Loads live real settled records for King Props & Queen Alts (never invented numbers),
+   renders the volumetric 3D dotted wave ribbon behind the frosted-glass stage,
    controls the pitch video, 4-screen mobile preview, guest Free Token carry-over pill,
    and smart PWA/QR app install tabs. */
 (function () {
@@ -175,6 +176,138 @@
     paint();
   }
 
+  // Volumetric 3D perspective dotted wave ribbon spanning behind both the hero and frosted-glass stage.
+  function setupWaveCanvas() {
+    const canvas = document.getElementById("ck-wave-canvas");
+    const host = canvas?.closest(".ck-top-atmosphere");
+    const toggleBtn = document.getElementById("ck-wave-toggle");
+    if (!canvas || !host) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const reduceMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    let paused = reduceMotion;
+    let width = 0;
+    let height = 0;
+    let phase = 0.65;
+    let rafId = 0;
+    let lastTs = 0;
+
+    function syncToggleLabel() {
+      if (toggleBtn) toggleBtn.textContent = paused ? "Play wave" : "Pause wave";
+    }
+
+    function resize() {
+      const rect = host.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(1, Math.floor(rect.width));
+      height = Math.max(1, Math.floor(rect.height));
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw(phase);
+    }
+
+    function draw(t) {
+      if (!width || !height) return;
+      ctx.clearRect(0, 0, width, height);
+
+      const narrow = width < 640;
+      const rows = narrow ? 24 : 36;
+      const cols = narrow ? 54 : 104;
+      const bandTop = Math.min(height * 0.24, narrow ? 250 : 395);
+      const bandSpan = Math.min(height * 0.36, narrow ? 340 : 490);
+
+      for (let r = 0; r < rows; r++) {
+        const depth = r / (rows - 1);
+        const perspective = 0.78 + depth * 0.48;
+        for (let c = 0; c < cols; c++) {
+          const u = c / (cols - 1);
+          const centered = u - 0.5;
+          const x = width * 0.5 + centered * (width + 180) * perspective;
+          if (x < -12 || x > width + 12) continue;
+
+          const ridge1 = Math.sin(u * 5.2 + depth * 2.5 + t) * (bandSpan * 0.24);
+          const ridge2 = Math.cos(u * 3.1 - depth * 3.6 + t * 0.72) * (bandSpan * 0.13);
+          const tilt = -centered * (bandSpan * 0.18);
+          const ribbonDepth = (depth - 0.42) * (bandSpan * 0.62);
+          const y = bandTop + ridge1 + ridge2 + tilt + ribbonDepth;
+
+          const edgeFade = Math.sin(Math.min(1, Math.max(0, u)) * Math.PI);
+          const depthFade = 1 - Math.abs(depth - 0.5) * 1.45;
+          const crest = Math.max(0, Math.sin(u * 4.8 + depth * 2.3 + t + 0.35));
+          const alpha = (0.12 + 0.74 * Math.pow(crest, 1.15)) * (0.25 + 0.75 * edgeFade) * Math.max(0.18, depthFade);
+          if (alpha < 0.04) continue;
+
+          const radius = (0.95 + crest * 1.85 + depth * 0.55) * (narrow ? 0.85 : 1);
+          if (crest > 0.76) {
+            ctx.fillStyle = `rgba(182, 255, 46, ${(alpha * 0.28).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(x, y, radius * 2.55, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = `rgba(216, 255, 118, ${Math.min(0.95, alpha).toFixed(3)})`;
+          } else if (crest > 0.4) {
+            ctx.fillStyle = `rgba(0, 255, 136, ${alpha.toFixed(3)})`;
+          } else {
+            ctx.fillStyle = `rgba(14, 128, 76, ${(alpha * 0.9).toFixed(3)})`;
+          }
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function tick(now) {
+      if (paused) {
+        rafId = 0;
+        return;
+      }
+      if (now - lastTs >= 33) {
+        phase += 0.017;
+        draw(phase);
+        lastTs = now;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    if (toggleBtn) {
+      syncToggleLabel();
+      toggleBtn.addEventListener("click", () => {
+        paused = !paused;
+        syncToggleLabel();
+        if (!paused && !rafId) {
+          lastTs = 0;
+          rafId = window.requestAnimationFrame(tick);
+        }
+      });
+    }
+
+    resize();
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(resize).observe(host);
+    } else {
+      window.addEventListener("resize", resize);
+    }
+
+    if (!paused) {
+      rafId = window.requestAnimationFrame(tick);
+    }
+  }
+
+  function setupWayCards() {
+    const cards = document.querySelectorAll("[data-way-card]");
+    cards.forEach((card) => {
+      card.addEventListener("click", () => {
+        cards.forEach((other) => {
+          const on = other === card;
+          other.classList.toggle("is-selected", on);
+          other.setAttribute("aria-pressed", String(on));
+        });
+      });
+    });
+  }
+
   async function syncMemberSession() {
     try {
       const res = await fetch("/api/session", { credentials: "same-origin" });
@@ -269,6 +402,8 @@
     }
   });
 
+  setupWaveCanvas();
+  setupWayCards();
   setupPitchVideo();
   renderGuestFreeTokens();
   void loadLiveSignalRecords();
