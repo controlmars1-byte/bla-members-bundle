@@ -18,6 +18,20 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // PR #708 renamed the panel heading from "Filters & sorting" to "Filters". Put exactly those four words back before the older checks.
+  for (const [next, prior] of [
+    ['<div class="cks-rail-filters" aria-label="Filters">', '<div class="cks-rail-filters" aria-label="Filters and sorting">'],
+    ["<span>Filters${totalActiveFilters ? ", "<span>Filters &amp; sorting${totalActiveFilters ? "],
+    ['aria-modal="true" aria-label="Filters" data-testid="ck-filters-dialog"', 'aria-modal="true" aria-label="Filters and sorting" data-testid="ck-filters-dialog"'],
+    ["<strong>Filters${totalActiveFilters ? ", "<strong>Filters &amp; sorting${totalActiveFilters ? "],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'renamed heading must occur once: ' + next);
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
+  // Owner, 28 Dec 2026: the Block, Steal, 3PM, A+R and Rebound Signal buttons are gone. Put exactly those back before the older checks.
+  const noFive = "        `}\n      </div>\n    `;\n    return renderCollapsibleSection('s00'";
+  assert.equal(approvedBoard.split(noFive).length, 2);
+  approvedBoard = approvedBoard.replace(noFive, () => noFive.replace("`}\n", () => "`}\n" + readFileSync(new URL('./fixtures/removed-five-signal-buttons.txt', import.meta.url), 'utf8')));
   // Only the two selected, empty boards get the unavailable artwork.
   const emptyChips = "    const unavailable = !state.loading && !state.error && !visible.length && (state.kingSignal || state.queenSignal);\n    const activeChips = unavailable ? [] : buildActiveFilterChips(ds.now, isBeginner);";
   assert.equal(approvedBoard.split(emptyChips).length, 2);

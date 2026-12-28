@@ -8,9 +8,9 @@ const data = { slateDate:'2026-12-22', availableDates:['2026-12-22'], allResults
   {...base, grade:'hit', finalStat:14},
   {...base, id:'two', snapshotKey:'two', grade:'miss', finalStat:7},
 ] };
-test('art is local; all five unavailable breakdowns do not masquerade as scores', ()=>{
+test('art is local; both unavailable breakdowns do not masquerade as scores', ()=>{
   const html = renderPropScorecardHtml({scorecardData:data, tab:'all'});
-  assert.equal((html.match(/No saved breakdown/g)||[]).length,5);
+  assert.equal((html.match(/No saved breakdown/g)||[]).length,2);
   assert.equal((html.match(/class="cks-neon-hit"/g)||[]).length,1);
   assert.doesNotMatch(html,/73\.4/, "the pregame score was removed from result cards");
   assert.match(html,/Final: 14/);
