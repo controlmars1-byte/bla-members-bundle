@@ -117,8 +117,7 @@ test('panels work for guests and members, by keyboard, on phone and desktop', { 
         assert.match(text, /Sign in to see your own picks/); assert.doesNotMatch(text, /Test (Three|Four)/);
         assert.equal(calls.some(c => /personal|picks/.test(c)), false, 'guests trigger no member requests');
       }
-      const before = calls.length; await page.locator('[name=follow][value=both]').check({ force: true }); await page.waitForTimeout(150);
-      assert.equal(calls.length, before, 'follow choice sends nothing');
+      assert.equal(await page.getByText('Whose picks do you want marked?').count(), 0); // owner removed the box, 29 Dec
       assert.ok(calls.every(c => c.startsWith('GET ')));
       assert.deepEqual(errors, []);
       await page.close();
