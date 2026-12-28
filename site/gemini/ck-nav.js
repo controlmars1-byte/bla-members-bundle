@@ -220,6 +220,8 @@
     const railLayer=header.querySelector("[data-ck-rail-layer]");
     if(railLayer && !railLayer.open && typeof railLayer.showModal==="function")railLayer.showModal();
     if(document.documentElement.hasAttribute("data-ck-ui-theme")) {
+      const railBrand = drawer?.querySelector(".ck-nav-rail-brand");
+      if (railBrand) mountBrandSpin3d(railBrand, true);
       drawer?.querySelector("button,a")?.focus();
       window.CKNavBall3D?.mountAll?.();
     }
@@ -233,7 +235,6 @@
     const rail = document.documentElement.hasAttribute("data-ck-ui-theme");
     const links = [...visibleLinks()];
     if(rail && memberSignedIn) links.push({href:"/settings",label:"Settings",match:(p,h)=>p==="/settings"||p==="/info"||p==="/profile"||(p==="/dashboard"&&/member=settings/.test(h))}); // Profile is a tab inside Settings (owner, 27 Dec 2026).
-    const logoColor=document.documentElement.getAttribute("data-ck-ui-theme")==="green-black"?"green":"red";
     const itemsHtml = links.map((item, idx) => {
       const settingsActive = document.documentElement.hasAttribute("data-ck-settings-route");
       const on = (settingsActive ? item.href === "/settings" : item.match(path, hash)) ? " is-on" : "";
@@ -242,7 +243,7 @@
       return rail ? `<div class="ck-nav-drawer-item${on}" style="--ck-i:${idx}">${anchor}</div>` : anchor;
     }).join("");
     if (!rail) return itemsHtml;
-    return `<div class="ck-nav-rail-top"><div class="ck-nav-rail-orb"><span class="ck-nav-ball3d ck-nav-ball3d-rail" data-ck-ball3d="rail" data-ball-style="classic" data-ball-speed="1.55" aria-hidden="true"></span></div><button type="button" class="ck-nav-rail-close" data-ck-rail-close aria-label="Close menu">Close ×</button></div><div class="ck-nav-rail-brand" aria-hidden="true"><img data-ck-ui-logo src="/gemini/design-art/ck-logo-${logoColor}-2k.webp" alt="" width="160" height="160"></div><div class="ck-nav-rail-links">${itemsHtml}</div>`;
+    return `<div class="ck-nav-rail-top"><span class="ck-nav-rail-pill"><span class="ck-nav-rail-dot" aria-hidden="true"></span>COURT KINGZ</span><button type="button" class="ck-nav-rail-close" data-ck-rail-close aria-label="Close menu">Close ×</button></div><div class="ck-nav-rail-brand" aria-hidden="true"></div><div class="ck-nav-rail-links">${itemsHtml}</div>`;
   }
 
   function syncDesktopActive(header) {
@@ -457,31 +458,30 @@
     document.head.appendChild(script);
   }
 
-  function mountMemberBrandSpin3d(header) {
-    if (!header || header.id !== "ck-public-nav") return;
-    if (!document.documentElement.classList.contains("ck-member-nav")) return;
-    const brand = header.querySelector(".ck-public-brand");
-    if (!brand || brand.querySelector("[data-ck-brand-spin3d]")) return;
+  let brandSpinSeq = 0;
+  function mountBrandSpin3d(host, isDrawer) {
+    if (!host || host.querySelector("[data-ck-brand-spin3d]")) return;
+    const gradId = "ckNavGold" + (++brandSpinSeq);
     const wrap = document.createElement("span");
-    wrap.className = "ck-brand-spin3d";
+    wrap.className = "ck-brand-spin3d" + (isDrawer ? " is-drawer" : "");
     wrap.setAttribute("data-ck-brand-spin3d", "1");
     wrap.setAttribute("aria-hidden", "true");
     wrap.innerHTML =
       '<svg class="ck-brand-spin3d-crown" viewBox="0 0 100 58" aria-hidden="true">' +
-      '<defs><linearGradient id="ckNavGold" x1="0" y1="0" x2="0" y2="1">' +
+      '<defs><linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0%" stop-color="#ffe794"/><stop offset="48%" stop-color="#d4a02d"/><stop offset="100%" stop-color="#7c540b"/>' +
       '</linearGradient></defs>' +
-      '<path d="M12 44 L6 16 L28 31 L50 5 L72 31 L94 16 L88 44 Z" fill="url(#ckNavGold)" stroke="#ffefaa" stroke-width="2.5" stroke-linejoin="round"/>' +
-      '<rect x="13" y="42" width="74" height="10" rx="4" fill="url(#ckNavGold)" stroke="#624107" stroke-width="2"/>' +
+      '<path d="M12 44 L6 16 L28 31 L50 5 L72 31 L94 16 L88 44 Z" fill="url(#' + gradId + ')" stroke="#ffefaa" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<rect x="13" y="42" width="74" height="10" rx="4" fill="url(#' + gradId + ')" stroke="#624107" stroke-width="2"/>' +
       '<circle cx="50" cy="4" r="4" fill="#fff3be"/></svg>' +
-      '<canvas class="ck-brand-spin3d-canvas" width="180" height="180" aria-hidden="true"></canvas>' +
+      '<canvas class="ck-brand-spin3d-canvas" width="220" height="220" aria-hidden="true"></canvas>' +
       '<span class="ck-brand-spin3d-word">COURT<br>KINGZ</span>';
-    brand.appendChild(wrap);
+    host.appendChild(wrap);
 
     const canvas = wrap.querySelector("canvas");
     const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
     if (!ctx) return;
-    const size = 180, cx = 90, cy = 90, r = 68, tilt = 0.24, cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+    const size = 220, cx = 110, cy = 110, r = 82, tilt = 0.24, cosT = Math.cos(tilt), sinT = Math.sin(tilt);
     const proj = (lat, lon, rot) => {
       const a = lon + rot, x0 = Math.cos(lat) * Math.sin(a), y0 = Math.sin(lat), z0 = Math.cos(lat) * Math.cos(a);
       return { x: cx + x0 * r, y: cy - (y0 * cosT - z0 * sinT) * r, z: y0 * sinT + z0 * cosT };
@@ -538,6 +538,13 @@
       });
       raf = window.requestAnimationFrame(tick);
     }
+  }
+
+  function mountMemberBrandSpin3d(header) {
+    if (!header || header.id !== "ck-public-nav") return;
+    if (!document.documentElement.classList.contains("ck-member-nav")) return;
+    const brand = header.querySelector(".ck-public-brand");
+    if (brand) mountBrandSpin3d(brand, false);
   }
 
   function boot() {
