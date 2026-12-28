@@ -3296,9 +3296,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   function renderInlineRailFilters(ds, ranked, diagnostics, totalActiveFilters, isBeginner) {
     if (state.filtersModalOpen && typeof window !== 'undefined' && window.innerWidth <= 1160) return '';
     return `
-      <div class="cks-rail-filters" aria-label="Filters and sorting">
+      <div class="cks-rail-filters" aria-label="Filters">
         <div class="cks-rail-head">
-          <span>Filters &amp; sorting${totalActiveFilters ? ` (${totalActiveFilters})` : ''}</span>
+          <span>Filters${totalActiveFilters ? ` (${totalActiveFilters})` : ''}</span>
           ${totalActiveFilters || state.q || state.market !== 'all' ? `<button type="button" class="cks-th-btn" style="color:var(--cks-gold);" data-act="reset-filters">${isBeginner ? 'Clear filters' : 'Reset all'}</button>` : ''}
         </div>
         ${altSwitchOrCount(ranked.length, isBeginner)}
@@ -3317,10 +3317,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (!state.filtersModalOpen) return '';
     return `
       <div class="cks-modal-backdrop cks-filters-backdrop" data-act="backdrop-close" data-testid="ck-filters-backdrop">
-        <div class="cks-modal cks-filters-dialog" role="dialog" aria-modal="true" aria-label="Filters and sorting" data-testid="ck-filters-dialog">
+        <div class="cks-modal cks-filters-dialog" role="dialog" aria-modal="true" aria-label="Filters" data-testid="ck-filters-dialog">
           <div class="cks-filters-dialog-head">
             <div>
-              <strong>Filters &amp; sorting${totalActiveFilters ? ` (${totalActiveFilters} active)` : ''}</strong>
+              <strong>Filters${totalActiveFilters ? ` (${totalActiveFilters} active)` : ''}</strong>
               ${altSwitchOrCount(ranked.length, isBeginner)}
             </div>
             <button type="button" class="cks-btn cks-btn-sm" data-act="close-modals" data-testid="ck-filters-close">Close</button>
