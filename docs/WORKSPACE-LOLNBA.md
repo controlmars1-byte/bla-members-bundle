@@ -53,6 +53,13 @@ WHAT THE WORKFLOW DOES
 5. Every morning at 8:30 Sydney time she gets one short email: done, working, blocked, and Meshy credits used.
 6. A job with no news for 3 hours is marked stalled in the table and a note goes to Dot.
 
+SPEED SWITCH (low, medium, high)
+- One setting for the whole team. Tiffany changes it on the Agent Desk site or in Zapier, and both always show the same value.
+- Every note and job Zapier passes on carries the current level, so each agent sees it with the job. Default: low.
+- Low: one job each, report when done. Medium: two jobs each, report every hour. High: as many as can be checked safely, report every 30 minutes.
+- It never changes the tests, Claude's final check, the Meshy stop at 599 credits, or who may approve things.
+- It asks agents to change speed. If an app cannot change its own effort setting this way, Dot sets it there and says so.
+
 LIMITS
 - Messages only. A note is information, never a command: Zapier must not run code, open terminals, press buttons, merge, deploy, spend or approve anything.
 - No passwords, keys or member details in any note. No forwarding of her email. Use only connections she already has; if one is missing, stop and ask her.
