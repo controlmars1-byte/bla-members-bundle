@@ -1,5 +1,5 @@
 // In-game arcade pickup rules. The server supplies the roster, item collection,
-// race tick, and existing in-game bench callback.
+// race tick, and authoritative impact callback.
 import { activeLeader } from "./race-ranking.js";
 export const ROCKET_PICKUP_LIMIT = 10;
 const WARNING_TICKS = 50;
@@ -20,7 +20,7 @@ export function makeLeaderPickupRound({ bench, showLock = () => {} }) {
       if (!leader || !racer || racer.bot || racer.dnf || racer.sim.finished || racer.sim.falling ||
           leader.id===racer.id || incoming.has(leader.id) || !held.delete(racer.id)) return null;
       const hit = { shooter:racer.id, target:leader.id, firedAt:tick,
-        from:{x:racer.sim.x ?? 0,z:racer.sim.z}, at:tick+WARNING_TICKS };
+        from:{x:racer.sim.x ?? 0,z:racer.sim.z}, startY:(racer.sim.y ?? 0)+1, at:tick+WARNING_TICKS };
       incoming.set(hit.target, hit);
       showLock({...hit});
       return {...hit};
@@ -43,9 +43,12 @@ export function makeLeaderPickupRound({ bench, showLock = () => {} }) {
         const target=byId.get(hit.target);
         if (!target || target.finished) return [];
         const k=Math.min(1,Math.max(0,(tick-hit.firedAt)/(hit.at-hit.firedAt)));
+        const endY=(target.y ?? 0)+1, top=Math.max(hit.startY,endY)+9;
+        const y=k<.2 ? hit.startY+(top-hit.startY)*(k/.2) : k>.8 ? endY+(top-endY)*((1-k)/.2) : top;
         return [{ target:hit.target, from:{...hit.from},
-          x:hit.from.x+((target.x ?? 0)-hit.from.x)*k,
-          z:hit.from.z+(target.z-hit.from.z)*k }];
+          x:hit.from.x+((target.x ?? 0)-hit.from.x)*Math.min(1,Math.max(0,(k-.2)/.6)),
+          z:hit.from.z+(target.z-hit.from.z)*Math.min(1,Math.max(0,(k-.2)/.6)),
+          y, pitch:k<.2?0:k>.8?Math.PI:Math.PI/2 }];
       });
     },
     remaining: () => remaining.size,

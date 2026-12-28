@@ -38,7 +38,7 @@ export function jumpVelocityAt(z) {
 
 // Advances p by one SIM.dt using `input`. `t` is raceTime at the START of the step.
 // Returns an array of events for feedback (sfx/camera shake/HUD).
-export function stepPlayer(p, input, t) {
+export function stepPlayer(p, input, t, impact = false) {
   if (p.finished) return [];
   const dt = SIM.dt;
   const events = [];
@@ -57,6 +57,7 @@ export function stepPlayer(p, input, t) {
     return events;
   }
 
+  if (impact && (p.purpleFlight || p.springShortcut) && Math.round(t / dt) % 4 !== 0) return events;
   if (p.purpleFlight) {
     const e = advancePurpleFlight(p, input);
     return e ? [e] : [];
@@ -111,8 +112,8 @@ export function stepPlayer(p, input, t) {
 
   // ----- vertical -----
   p.vy += PLAYER.gravity * dt;
-  p.x = clamp(p.x + p.vx * dt, -SIM.laneHalfWidth, SIM.laneHalfWidth);
-  p.z = Math.max(0, p.z + p.vz * dt);
+  p.x = clamp(p.x + p.vx * dt * (impact ? .25 : 1), -SIM.laneHalfWidth, SIM.laneHalfWidth);
+  p.z = Math.max(0, p.z + p.vz * dt * (impact ? .25 : 1));
   p.y += p.vy * dt;
 
   if (Math.abs(p.vx) > 0.2 || Math.abs(p.vz) > 0.2) p.facing = Math.atan2(p.vx, p.vz);

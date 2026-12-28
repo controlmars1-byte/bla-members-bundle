@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { impactPose } from './shared/item-impact.js';
 import { raceGrid } from './graphics/race-grid.js';
 
 // Reuse geometry across levels. Distant markers share a single draw call.
@@ -31,7 +32,7 @@ export function fieldView(scene) {
     const m=new THREE.Mesh(motifs[2][0],new THREE.MeshBasicMaterial());
     landmarks.add(m);
   }
-  let track, roster, self, updateAt, pads, shots = [], used, out, collected;
+  let track, roster, self, updateAt, updateTick=0, pads, shots = [], used, out, collected;
   function piece(type, parent) {
     const mesh = new THREE.Mesh(shapes[type],paints[type === 4 ? 2 : type]);
     mesh.frustumCulled = false;
@@ -76,20 +77,20 @@ export function fieldView(scene) {
       layer.visible=true;
     },
     receive(frame) {
-      updateAt = performance.now();
+      updateAt = performance.now(); updateTick=frame.tick;
       const gone = new Set(points.keys());
-      for (const [id,x,y,z,finished] of frame.pos) {
+      for (const [id,x,y,z,finished,impactUntil=0] of frame.pos) {
         if (id===self || finished) continue;
         gone.delete(id);
         const next = new THREE.Vector3(x/100,y/100,z/100);
         const old = points.get(id)?.at ?? next;
-        points.set(id,{ id, from:old.distanceTo(next)>20 ? next : old, next, at:old.clone() });
+        points.set(id,{ id, impactUntil, from:old.distanceTo(next)>20 ? next : old, next, at:old.clone() });
       }
       for (const id of gone) points.delete(id);
       used = new Set(frame.used); out = new Set(frame.out); shots = frame.shots;
     },
     marks(list) { collected = new Set(list); },
-    draw(player, now, light) {
+    draw(player, now, light, reducedMotion=false) {
       if (!layer.visible || !pads) return;
       const t=Math.min(1,Math.max(0,(now-updateAt)/100));
       landmarks.visible=level>1 && !light;
@@ -102,6 +103,7 @@ export function fieldView(scene) {
       }
       const rows = [...points.values()];
       for (const r of rows) {
+        r.pose=reducedMotion||!r.impactUntil?null:impactPose(r.impactUntil,updateTick+Math.min(6,(now-updateAt)*.06));
         r.at.lerpVectors(r.from,r.next,t);
         r.distance = Math.hypot(r.at.z-player.z,r.at.x-player.x);
       }
@@ -122,7 +124,7 @@ export function fieldView(scene) {
           m.position.set((x+x1)/200,1,(z+z1)/200);
           m.scale.z=Math.hypot(x1-x,z1-z)/100;
           m.rotation.y=Math.atan2(x1-x,z1-z);
-        } else if (type===1) m.rotation.x=Math.PI/2;
+        } else if (type===1) { m.position.y=x1/100; m.rotation.x=z1/100; }
       });
     },
   };

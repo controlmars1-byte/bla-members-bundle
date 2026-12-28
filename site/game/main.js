@@ -6,6 +6,7 @@ import { makeRaceAudio, pickRaceCue } from "./graphics/race-audio.js";
 import { SPRING_SHORTCUT_TICKS } from "./shared/spring-shortcut.js";
 import { PLAYER, SIM } from "./shared/constants.js";
 import { CHARACTERS, characterById } from "./shared/characters.js";
+import { impactPose } from './shared/item-impact.js';
 import { COURSE_RECORD_KEY, FINISH_Z, districtLabelAt, obstacleLabelAt, ROCKET_PLATFORM, obstacleState } from "./shared/course.js";
 import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
 import { Arena } from "./arena.js";
@@ -172,7 +173,8 @@ function finishRun(dnf = false) {
 
 ui.start.addEventListener("click", startRun);
 
-let slowUntil = 0;
+let slowUntil = 0, impactUntil = 0;
+
 function returnToLobby() {
   phase = "ready"; field.reset();
   ui.overlay.classList.remove("hidden");
@@ -200,7 +202,7 @@ const lobby = connectLobby({
     if (selected.id !== id) { selected=characterById(id); spawnHead(); }
     p=makePlayerState(id,m.seed);
     field.start(m);
-    phase="running"; raceTime=accumulator=slowUntil=0;
+    phase="running"; raceTime=accumulator=slowUntil=impactUntil=0;
     ui.overlay.classList.add("hidden");
     presentation=makeRacePresentation();
     const [sky,sunlight,edge]=[
@@ -216,6 +218,9 @@ const lobby = connectLobby({
   self(m) {
     field.marks(m.marks);
     slowUntil=m.slowUntil;
+    const until=m.impactUntil ?? 0;
+    if (until>impactUntil && m.tick<until) raceAudio.play('kart-hit');
+    impactUntil=until;
     // Reconcile the local projection without rewinding a smooth short lead.
     const gap = Math.hypot(p.x-m.sim.x,p.y-m.sim.y,p.z-m.sim.z);
     if (gap>1.8 || p.finished!==m.sim.finished || p.falling!==m.sim.falling ||
@@ -297,7 +302,7 @@ function frame(now) {
       } else {
         if (lobby.active && raceTime/SIM.dt<slowUntil && p.grounded && !p.rocketTicks && !p.purpleDashTicks)
           p.vz = Math.min(p.vz, PLAYER.baseSpeed*.56);
-        const events = stepPlayer(p, inp, raceTime);
+        const events = stepPlayer(p, inp, raceTime, lobby.active && Math.round(raceTime/SIM.dt)<impactUntil);
         frameAudioEvents.push(...events);
         raceTime += SIM.dt;
         if (!lobby.active && ghostPractice.active) ghostPractice.sample(Math.round(raceTime / SIM.dt), p, events.includes("respawn"));
@@ -334,6 +339,12 @@ function frame(now) {
   headMesh.scale.set(1 + (1 - squash) * 0.5, squash, 1 + (1 - squash) * 0.5);
   if (p.purpleFlight?.banked) headMesh.scale.multiplyScalar(0.45);
   headMesh.rotation.x = p.dive > 0 ? 0.9 : 0;
+  if (lobby.active && phase==="running" && !reducedMotion.matches) {
+    const pose=impactPose(impactUntil,raceTime/SIM.dt);
+    headMesh.rotation.x+=pose.angle;
+    headMesh.position.y+=pose.lift+1-Math.cos(pose.angle);
+    headMesh.position.z-=Math.sin(pose.angle);
+  }
   if (p.stun > 0) headMesh.rotation.z = Math.sin(now / 40) * 0.25; else headMesh.rotation.z = 0;
 
   updateCamera(dt, snapCamera);
@@ -364,7 +375,7 @@ function frame(now) {
   ui.obstacle.textContent = p.courtLiftId ? "COURT LIFT · WAIT" : releaseOpen ? "RELEASE NOW · JUMP" : p.purpleFlight ? "AIM · TAP JUMP ON GREEN" : perfect ? "PERFECT RELEASE" : purpleTicks ? "BANK SHOT · BONUS BOOST" : p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z);
 
   ghostPractice.render(worldTime / SIM.dt, p, !lobby.active && phase === "running");
-  if (lobby.active) field.draw(p,now,arena.light);
+  if (lobby.active) field.draw(p,now,arena.light,reducedMotion.matches);
   renderer.render(scene, camera);
 
 }
