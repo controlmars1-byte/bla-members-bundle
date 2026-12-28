@@ -16,15 +16,19 @@ export async function makeStage(tableId = 0) {
   // The table is made wide. On a phone its long side runs away from the player.
   const turn = new THREE.Group(); turn.add(table); table.rotation.y = Math.PI / 2; scene.add(turn, dealer, chips);
   const v = new THREE.Vector3(), TOP = 2.18, down = (y) => { v.set(0, TOP, y).project(camera); return v.y; };
+  const tall = new THREE.Box3().setFromObject(dealer).max.y;
   let size = "", raf = 0, dealt = -9, last = 0;
   // Stretch the table until its edges meet the box the seats are laid out in.
   function fit(w, h) {
     const box = h - HEAD_ROOM, top = 1 - 2 * (HEAD_ROOM + box * 0.03) / h, bottom = -1 + 2 * (box * 0.05) / h;
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); // measured below, before anything has been drawn
     const at = (y) => { let a = -30, b = 12; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (down(m) > y) a = m; else b = m; } return (a + b) / 2; };
     const far = at(top), near = at(bottom), mid = (far + near) / 2, wide = v.set(1, TOP, mid).project(camera).x;
     turn.scale.set(0.97 / wide / 3, 1, (near - far) / 10); turn.position.set(0, 0, mid);
-    const s = Math.min(1.5, 0.41 / wide); dealer.scale.setScalar(s); dealer.position.set(0, TOP - 0.9 * s, far - 0.35 * s);
+    let s = Math.min(1.5, 0.41 / wide);
+    // Hats, hair and antennae all differ, so shrink each dealer until the whole head shows.
+    const head = () => { dealer.scale.setScalar(s); dealer.position.set(0, TOP - 0.9 * s, far - 0.35 * s); return v.set(0, dealer.position.y + tall * s, dealer.position.z).project(camera).y; };
+    while (head() > 0.94 && s > 0.4) s *= 0.96;
     chips.scale.setScalar(s * 0.62); chips.position.set(0.6 / wide * 0.62, TOP - 0.05, far + (near - far) * 0.16);
   }
   function draw(now) {
