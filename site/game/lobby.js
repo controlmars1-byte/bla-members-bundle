@@ -124,7 +124,7 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
       case 'result':
         results.hidden=false;
         results.textContent='Level '+m.level+' · '+(m.place?'Place '+m.place:'Did not finish')+
-          ' · '+m.tokens+' tokens'+(m.advanced?' · Qualified':'')+
+          ' · '+(m.tokens==null?'Token save pending':m.tokens+' tokens')+(m.advanced?' · Qualified':'')+
           (m.podium.length?' · Podium '+m.podium.map(s=>'#'+s).join(' / '):'');
         break;
       case 'chat':showChat(m); break;

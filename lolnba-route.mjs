@@ -9,7 +9,7 @@ export function blockLolnbaInternals(path) {
 }
 
 export function createLolnbaRoute({ origin, verifyMember, identify, load, save, locked, award,
-  race = siteRace, now = Date.now, checkEvery = 15000 }) {
+  confirmAwards = async () => {}, race = siteRace, now = Date.now, checkEvery = 15000 }) {
   const peers = new Map(), grace = new Map(), pending = new Map();
   const chat = createGameChat({load,save,locked,now});
   const tell = (p, obj) => {
@@ -121,28 +121,53 @@ export function createLolnbaRoute({ origin, verifyMember, identify, load, save, 
       });
     } catch { if (!raw.destroyed) reject(403); }
   }
-  function credit(key, job) {
+  // A successful in-memory write can still be waiting for a disk or DB
+  // commit. Batch one flush per heat and keep retrying the same award IDs.
+  function receipt({uid,...row}, delayed = false) {
+    const p=peers.get(uid);
+    if (!p || p.lastResult !== row.raceId) return;
+    tell(p,{t:'result',...row,tokens:delayed ? null : row.tokens});
+  }
+  async function credit(key, job) {
     if (job.busy || now() < job.retry) return;
     job.busy = true;
-    Promise.resolve().then(()=>award(job.row)).then(()=>pending.delete(key),()=>{
-      job.busy = false;
+    try {
+      await Promise.all(job.rows.map(row=>award(row)));
+      await confirmAwards();
+      pending.delete(key);
+      for (const row of job.rows) receipt(row);
+    } catch {
+      if (!job.retry) {
+        for (const row of job.rows) receipt(row,true);
+        console.error('Game token save deferred');
+      }
       job.retry = now()+5000;
-      console.error('Game token save deferred');
-    });
+    } finally {
+      job.busy = false;
+    }
   }
 
   let lastView = 0, nextFrame = 0, previousRound = null, wss;
   function tick() {
     const at = now();
-    for (const [uid, expiry] of grace) if (at >= expiry) { race.leave(uid); grace.delete(uid); }
+    for (const [uid, expiry] of grace) {
+      if (at < expiry) continue;
+      // Preserve completed places until settlement. If still offline in the
+      // lounge, release the seat before the next level.
+      if (race.heat?.seats.get(uid)?.sim.finished) continue;
+      race.leave(uid);
+      grace.delete(uid);
+    }
     race.advance(at);
     const results = race.drain();
-    for (const {uid,...row} of results) {
-      const p = peers.get(uid);
-      if (p) tell(p,{t:'result',...row});
-      if (row.tokens) pending.set(row.raceId + ':' + uid,{row:{uid,...row},retry:0});
+    for (const row of results) {
+      const p = peers.get(row.uid);
+      if (p) p.lastResult=row.raceId;
+      if (!row.tokens) { receipt(row); continue; }
+      if (!pending.has(row.raceId)) pending.set(row.raceId,{rows:[],retry:0});
+      pending.get(row.raceId).rows.push(row);
     }
-    for (const [key,job] of pending) credit(key,job);
+    for (const [key,job] of pending) void credit(key,job);
     if (results.length || at-lastView >= 1000 || previousRound !== race.heat) {
       lastView = at;
       if (previousRound !== race.heat) nextFrame = at;
@@ -160,6 +185,7 @@ export function createLolnbaRoute({ origin, verifyMember, identify, load, save, 
       if (p.ws.bufferedAmount > 32768) continue;
       if (p.round !== race.id) {
         p.round = race.id;
+        p.lastResult = null;
         p.hoops = false;
         tell(p,{ t:'start',raceId:race.id,seat:r.seat,seed:h.seed,track,
           roster:h.racers.map(x=>[x.seat,x.avatar]) });
