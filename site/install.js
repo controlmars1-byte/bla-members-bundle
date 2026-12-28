@@ -133,36 +133,268 @@
     } catch {}
   }
 
+  const motionPausedState = {
+    paused: Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches),
+    listeners: [],
+    setPaused(next) {
+      this.paused = Boolean(next);
+      this.listeners.forEach((fn) => fn(this.paused));
+    },
+  };
+
+  function fmtVideoTime(sec) {
+    const v = Math.max(0, Math.floor(Number(sec) || 0));
+    return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0");
+  }
+
+  // Real-time 3D spinning obsidian-black basketball with rotating neon emerald seams
+  function setupSpinCrestCanvas() {
+    const canvas = document.getElementById("ck-spin-ball-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const size = 220;
+    canvas.width = size;
+    canvas.height = size;
+    const cx = size / 2;
+    const cy = size / 2;
+    const r = 84;
+    const tilt = 0.24;
+    const cosT = Math.cos(tilt);
+    const sinT = Math.sin(tilt);
+
+    // Deterministic pebble grain positions so there is zero shimmer between frames
+    const pebbles = [];
+    let seed = 4219;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let i = 0; i < 64; i++) {
+      pebbles.push({ lat: (rand() - 0.5) * 2.5, lon: rand() * Math.PI * 2, s: 1.4 + rand() * 1.6 });
+    }
+
+    function proj(lat, lon, rot) {
+      const a = lon + rot;
+      const x0 = Math.cos(lat) * Math.sin(a);
+      const y0 = Math.sin(lat);
+      const z0 = Math.cos(lat) * Math.cos(a);
+      const y1 = y0 * cosT - z0 * sinT;
+      const z1 = y0 * sinT + z0 * cosT;
+      return { x: cx + x0 * r, y: cy - y1 * r, z: z1 };
+    }
+
+    function drawCurve(pts, front) {
+      ctx.beginPath();
+      let started = false;
+      for (const p of pts) {
+        if ((front && p.z >= 0) || (!front && p.z < 0)) {
+          if (!started) {
+            ctx.moveTo(p.x, p.y);
+            started = true;
+          } else {
+            ctx.lineTo(p.x, p.y);
+          }
+        } else {
+          started = false;
+        }
+      }
+      ctx.stroke();
+    }
+
+    function drawBall(rot) {
+      ctx.clearRect(0, 0, size, size);
+
+      // Outer emerald rim aura
+      const aura = ctx.createRadialGradient(cx, cy, r * 0.72, cx, cy, r * 1.28);
+      aura.addColorStop(0, "rgba(0, 255, 136, 0.36)");
+      aura.addColorStop(0.55, "rgba(0, 255, 136, 0.14)");
+      aura.addColorStop(1, "rgba(0, 255, 136, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.28, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Matte obsidian sphere body
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+
+      const body = ctx.createRadialGradient(cx - r * 0.34, cy - r * 0.36, r * 0.08, cx, cy, r * 1.05);
+      body.addColorStop(0, "#243b30");
+      body.addColorStop(0.32, "#0d1b14");
+      body.addColorStop(0.75, "#050b08");
+      body.addColorStop(1, "#010302");
+      ctx.fillStyle = body;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+      // Subtle pebbled texture
+      for (const pb of pebbles) {
+        const p = proj(pb.lat, pb.lon, rot);
+        if (p.z > 0.08) {
+          ctx.fillStyle = `rgba(120, 255, 185, ${(0.06 + p.z * 0.1).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, pb.s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Great-circle seams (vertical meridians + equator + side curved ribs)
+      const curves = [];
+      for (const baseLon of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
+        const pts = [];
+        for (let i = 0; i <= 48; i++) pts.push(proj(-Math.PI / 2 + (i / 48) * Math.PI, baseLon, rot));
+        curves.push(pts);
+      }
+      const eq = [];
+      for (let i = 0; i <= 64; i++) eq.push(proj(0, (i / 64) * Math.PI * 2, rot));
+      curves.push(eq);
+
+      for (const latOff of [0.46, -0.46]) {
+        const rib = [];
+        for (let i = 0; i <= 64; i++) rib.push(proj(latOff, (i / 64) * Math.PI * 2, rot));
+        curves.push(rib);
+      }
+
+      // Back seams (faint)
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = "rgba(0, 255, 136, 0.16)";
+      for (const c of curves) drawCurve(c, false);
+
+      // Front seams (glow + crisp neon core)
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "rgba(0, 255, 136, 0.28)";
+      for (const c of curves) drawCurve(c, true);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#2bff99";
+      for (const c of curves) drawCurve(c, true);
+
+      // Specular glass highlight + inner readability scrim behind wordmark
+      const spec = ctx.createRadialGradient(cx - r * 0.36, cy - r * 0.4, 2, cx - r * 0.36, cy - r * 0.4, r * 0.56);
+      spec.addColorStop(0, "rgba(215, 255, 232, 0.32)");
+      spec.addColorStop(1, "rgba(215, 255, 232, 0)");
+      ctx.fillStyle = spec;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+      const centerShade = ctx.createRadialGradient(cx, cy + 4, 4, cx, cy + 4, r * 0.62);
+      centerShade.addColorStop(0, "rgba(2, 7, 5, 0.56)");
+      centerShade.addColorStop(1, "rgba(2, 7, 5, 0)");
+      ctx.fillStyle = centerShade;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+      ctx.restore();
+
+      // Thin emerald rim stroke
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = "rgba(52, 245, 161, 0.72)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 1, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    let angle = 0.42;
+    let rafId = 0;
+    let lastTs = 0;
+
+    function tick(now) {
+      if (motionPausedState.paused) {
+        rafId = 0;
+        return;
+      }
+      if (now - lastTs >= 30) {
+        angle += 0.018;
+        drawBall(angle);
+        lastTs = now;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    drawBall(angle);
+    motionPausedState.listeners.push((paused) => {
+      if (!paused && !rafId) {
+        lastTs = 0;
+        rafId = window.requestAnimationFrame(tick);
+      }
+    });
+    if (!motionPausedState.paused) {
+      rafId = window.requestAnimationFrame(tick);
+    }
+  }
+
   // Browsers only allow autoplay without sound, so the clip starts muted. Turning sound on restarts it from the first word.
   function setupPitchVideo() {
     const box = document.querySelector("[data-pitch-video]");
     const video = box?.querySelector("video");
     if (!video) return;
     const playBtn = box.querySelector("[data-video-play]");
+    const playLabel = box.querySelector("[data-video-play-label]");
     const soundBtn = box.querySelector("[data-video-sound]");
     const soundLabel = box.querySelector("[data-video-sound-label]");
+    const scrub = box.querySelector("[data-video-scrub]");
+    const timeEl = box.querySelector("[data-video-time]");
+    const fullBtn = box.querySelector("[data-video-full]");
     let userPaused = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    let dragging = false;
 
+    const getDuration = () => (Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 20);
     const play = () => video.play().catch(() => {});
+    const paintTime = () => {
+      const dur = getDuration();
+      const cur = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+      if (scrub && !dragging) {
+        scrub.max = String(dur.toFixed(1));
+        scrub.value = String(Math.min(dur, cur).toFixed(1));
+      }
+      if (timeEl) {
+        timeEl.textContent = `${fmtVideoTime(cur)} / ${fmtVideoTime(dur)}`;
+      }
+    };
     const paint = () => {
       box.classList.toggle("is-playing", !video.paused);
-      playBtn.setAttribute("aria-label", video.paused ? "Play video" : "Pause video");
-      soundBtn.setAttribute("aria-pressed", String(!video.muted));
-      soundLabel.textContent = video.muted ? "Sound" : "Mute";
+      if (playBtn) playBtn.setAttribute("aria-label", video.paused ? "Play video" : "Pause video");
+      if (playLabel) playLabel.textContent = video.paused ? "Play" : "Pause";
+      if (soundBtn) soundBtn.setAttribute("aria-pressed", String(!video.muted));
+      if (soundLabel) soundLabel.textContent = video.muted ? "Sound" : "Mute";
+      paintTime();
     };
-    ["play", "pause", "volumechange"].forEach((name) => video.addEventListener(name, paint));
+    ["play", "pause", "volumechange", "loadedmetadata", "timeupdate"].forEach((name) =>
+      video.addEventListener(name, paint)
+    );
 
-    playBtn.addEventListener("click", () => {
+    playBtn?.addEventListener("click", () => {
       userPaused = !video.paused;
       if (video.paused) play();
       else video.pause();
     });
-    soundBtn.addEventListener("click", () => {
+    soundBtn?.addEventListener("click", () => {
       video.muted = !video.muted;
       if (!video.muted) {
         video.currentTime = 0;
         userPaused = false;
         play();
+      }
+    });
+    if (scrub) {
+      scrub.addEventListener("pointerdown", () => { dragging = true; });
+      scrub.addEventListener("pointerup", () => { dragging = false; });
+      scrub.addEventListener("change", () => { dragging = false; });
+      scrub.addEventListener("input", () => {
+        const next = Number(scrub.value);
+        if (Number.isFinite(next)) video.currentTime = next;
+        if (timeEl) timeEl.textContent = `${fmtVideoTime(next)} / ${fmtVideoTime(getDuration())}`;
+      });
+    }
+    fullBtn?.addEventListener("click", () => {
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      } else if (box.requestFullscreen) {
+        box.requestFullscreen().catch(() => {});
+      } else if (video.requestFullscreen) {
+        video.requestFullscreen().catch(() => {});
+      } else if (video.webkitEnterFullscreen) {
+        video.webkitEnterFullscreen();
       }
     });
 
@@ -185,8 +417,7 @@
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const reduceMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-    let paused = reduceMotion;
+    let paused = motionPausedState.paused;
     let width = 0;
     let height = 0;
     let phase = 0.65;
@@ -275,6 +506,7 @@
       syncToggleLabel();
       toggleBtn.addEventListener("click", () => {
         paused = !paused;
+        motionPausedState.setPaused(paused);
         syncToggleLabel();
         if (!paused && !rafId) {
           lastTs = 0;
@@ -403,6 +635,7 @@
   });
 
   setupWaveCanvas();
+  setupSpinCrestCanvas();
   setupWayCards();
   setupPitchVideo();
   renderGuestFreeTokens();

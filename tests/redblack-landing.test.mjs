@@ -97,18 +97,20 @@ test("guest / uses the King & Queen black-and-green landing page and removes the
   const css = readFileSync(join(ROOT, "site/install.css"), "utf8");
   assert.match(css, /--ck-bg:\s*#06090b/);
   assert.match(css, /--ck-green:\s*#00ff88/);
-  assert.match(html, /Our Court\.<\/span>[\s\S]*Your Ladder\.<\/span>/);
+  assert.match(html, /Every Game Has A King · Live NBA Props/);
+  assert.match(html, /mars-control-20s\.mp4/);
   assert.match(html, /We are NOT selling AI picks\./);
   assert.match(html, /data-testid="approved-app-preview"/);
   assert.match(html, /href="\/signup"[^>]*data-testid="landing-main-cta"/);
   assert.match(html, /href="\/join"[^>]*data-testid="landing-free-cta"/);
   assert.match(html, /href="\/sign-in"/);
-  assert.doesNotMatch(html, /guaranteed|sure win|proven|\bfilters?\b/i);
+  assert.doesNotMatch(html, /guaranteed|sure win|proven|\bfilters?\b|King[’']s Signals/i);
 
   const s = await startServer();
   try {
     const landing = await (await fetch(s.origin + "/")).text();
-    assert.match(landing, /Our Court\.<\/span>[\s\S]*Your Ladder\.<\/span>/);
+    assert.match(landing, /Every Game Has A King · Live NBA Props/);
+    assert.match(landing, /mars-control-20s\.mp4/);
     assert.match(landing, /See All Plans/i);
     assert.match(landing, /Start Free, No Card/i);
     assert.match(landing, /Already a member\? <a href="\/sign-in">Sign in<\/a>/);

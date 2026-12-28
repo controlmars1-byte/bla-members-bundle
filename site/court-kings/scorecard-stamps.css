@@ -264,16 +264,36 @@ html.ck-guest .cks-neon-scorecard .cks-results-info a {
   color: #d8ff3d;
 }
 @media (max-width: 640px) {
+  html.ck-guest .cks-adjusted {
+    padding: 10px 6px;
+  }
+  html.ck-guest .cks-adjusted dl {
+    gap: 4px;
+  }
+  html.ck-guest .cks-adjusted dl > div {
+    min-width: 0;
+    padding: 7px 2px;
+  }
   html.ck-guest .cks-adjusted.cks-live dd.cks-live-hit,
   html.ck-guest .cks-adjusted.cks-live dd.cks-live-miss {
-    font-size: 0.84rem;
-    white-space: normal;
+    font-size: clamp(0.70rem, 3.0vw, 0.84rem);
+    white-space: nowrap;
+  }
+  html.ck-guest .cks-neon-scorecard .cks-neon-summary .cks-sc-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  html.ck-guest .cks-neon-scorecard .cks-sc-kpi {
+    min-width: 0;
+    padding: 8px 6px;
   }
   html.ck-guest .cks-neon-scorecard .cks-sc-kpi strong {
-    font-size: 1.05rem;
+    font-size: clamp(0.95rem, 4.1vw, 1.15rem);
+    white-space: nowrap;
   }
   html.ck-guest .cks-adjusted dt + dd {
-    font-size: 1.05rem;
+    font-size: clamp(0.84rem, 3.3vw, 1.02rem);
+    white-space: nowrap;
   }
 }
 

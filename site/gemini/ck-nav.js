@@ -81,11 +81,30 @@
     }
   }
 
+  function syncSettingsTabs() {
+    document.querySelectorAll("[data-ck-member-settings-tab]").forEach((link) => {
+      link.hidden = !memberSignedIn;
+      if (memberSignedIn) {
+        link.removeAttribute("aria-hidden");
+        link.style.removeProperty("display");
+      } else {
+        link.setAttribute("aria-hidden", "true");
+        link.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+
   function syncHomeTabs() {
     document.documentElement.classList.toggle("ck-member-signed-in", memberSignedIn);
     headers().forEach((header) => {
       header.querySelectorAll("nav a").forEach((link) => {
-        if (!memberSignedIn && guestHref(link.getAttribute("href")) !== link.getAttribute("href")) link.setAttribute("href", guestHref(link.getAttribute("href")));
+        const rawHref = link.getAttribute("href") || "";
+        if (!memberSignedIn) {
+          const g = guestHref(rawHref);
+          if (g !== rawHref) link.setAttribute("href", g);
+        } else if (/^\/props(?=#\/\?member=court-kings)/.test(rawHref)) {
+          link.setAttribute("href", rawHref.replace(/^\/props/, "/dashboard"));
+        }
         if (!isHomeNavLink(link)) return;
         setHomeLinkVisible(link, false); // no Home tab for anyone (owner, 26 Dec 2026); the logo still leads home
       });
@@ -93,6 +112,7 @@
       if (!drawer) return;
       if ([...drawer.querySelectorAll("a")].some(isHomeNavLink)) drawer.innerHTML = drawerHtml();
     });
+    syncSettingsTabs();
   }
 
   async function detectMember() {
@@ -106,6 +126,43 @@
     } catch (e) {
       return false;
     }
+  }
+
+  function ensureResults(nav, header) {
+    if (!nav) return;
+    if ([...nav.querySelectorAll("a")].some((a) => /view=scorecard/.test(a.getAttribute("href") || "") || a.hasAttribute("data-ck-results-tab"))) return;
+    const link = document.createElement("a");
+    const target = memberSignedIn ? "/dashboard#/?member=court-kings&view=scorecard" : guestHref("/dashboard#/?member=court-kings&view=scorecard");
+    link.href = target;
+    link.setAttribute("data-ck-results-tab", "");
+    const publicNav = header.id === "ck-public-nav";
+    link.textContent = publicNav ? "ALL RESULTS" : "All Results";
+    if (!publicNav && header.classList.contains("ck-main-nav") && !header.classList.contains("ck-page-nav")) {
+      link.className = "hover:text-emerald-300 transition";
+    }
+    const propsLink = [...nav.querySelectorAll("a")].find((a) => {
+      const h = a.getAttribute("href") || "";
+      return /^\/(dashboard|props)#\/\?member=court-kings/.test(h) && !/view=scorecard/.test(h);
+    });
+    if (propsLink && propsLink.nextSibling) nav.insertBefore(link, propsLink.nextSibling);
+    else if (propsLink) nav.appendChild(link);
+    else nav.insertBefore(link, nav.firstChild);
+  }
+
+  function ensureSettings(nav, header) {
+    if (!nav) return;
+    if ([...nav.querySelectorAll("a")].some((a) => (a.getAttribute("href") || "").split("#")[0].split("?")[0] === "/settings" || a.hasAttribute("data-ck-member-settings-tab"))) return;
+    const hub = CK_HUB_TAB_VISIBLE ? [...nav.querySelectorAll("a")].find((a) => /hub/i.test(a.textContent || "") || (a.getAttribute("href") || "") === "/hub") : null;
+    const link = document.createElement("a");
+    link.href = "/settings";
+    link.setAttribute("data-ck-member-settings-tab", "");
+    const publicNav = header.id === "ck-public-nav";
+    link.textContent = publicNav ? "SETTINGS" : "Settings";
+    if (!publicNav && header.classList.contains("ck-main-nav") && !header.classList.contains("ck-page-nav")) {
+      link.className = "hover:text-emerald-300 transition";
+    }
+    if (hub) nav.insertBefore(link, hub);
+    else nav.appendChild(link);
   }
 
   function ensureLeaderboard(nav, header) {
@@ -193,12 +250,18 @@
     if (!nav) return;
     const path = pathOf();
     const hash = location.hash || "";
-    const settingsActive = document.documentElement.hasAttribute("data-ck-settings-route");
+    const settingsActive = document.documentElement.hasAttribute("data-ck-settings-route") || path === "/settings" || path === "/info" || path === "/profile" || (path === "/dashboard" && /member=settings/.test(hash));
     nav.querySelectorAll("a").forEach((a) => {
       const href = (a.getAttribute("href") || "").trim();
+      const linkBase = href.split("#")[0].split("?")[0];
+      if (linkBase === "/settings" || a.hasAttribute("data-ck-member-settings-tab")) {
+        a.classList.toggle("is-on", settingsActive);
+        if (settingsActive) a.setAttribute("aria-current", "page");
+        else if (a.getAttribute("aria-current") === "page") a.removeAttribute("aria-current");
+        return;
+      }
       const hit = LINKS.find((item) => {
         const base = item.href.split("#")[0];
-        const linkBase = href.split("#")[0];
         if (base === "/dashboard") return (linkBase === "/dashboard" || linkBase === "/props") && (/view=scorecard/.test(item.href) === /view=scorecard/.test(href));
         return base === linkBase;
       });
@@ -215,8 +278,11 @@
     header.dataset.ckNavBound = "1";
     const bar = barOf(header);
     const nav = bar.querySelector("nav") || header.querySelector("nav:not([data-ck-nav-drawer])");
+    ensureResults(nav, header);
     ensureLeaderboard(nav, header);
     ensureBot(nav, header);
+    ensureSettings(nav, header);
+    syncSettingsTabs();
     syncDesktopActive(header);
     header.classList.add("ck-main-nav");
     header.dataset.ckNavReady = "1";
@@ -287,7 +353,7 @@
   }
 
   function bindMenu3dPhysics(header) {
-    const SEL = '.ck-nav-drawer-item, nav:not([data-ck-nav-drawer]) a[data-gfx^="nav-"], .ck-nav-toggle, .ck-nav-rail-close';
+    const SEL = '.ck-nav-drawer-item, nav:not([data-ck-nav-drawer]) a[data-gfx^="nav-"], nav:not([data-ck-nav-drawer]) a[data-ck-results-tab], .ck-nav-toggle, .ck-nav-rail-close';
     const reduced = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     const setTilt = (el, ev) => {
       if (reduced()) return;

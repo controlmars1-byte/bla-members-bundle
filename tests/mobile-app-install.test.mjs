@@ -58,8 +58,10 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
   assert.match(html, /rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png"/);
   assert.match(html, /data-testid="approved-app-preview"/);
-  assert.match(html, /class="ck-3d-line ck-3d-white"[^>]*>Our Court\.<\/span>/);
-  assert.match(html, /class="ck-3d-line ck-3d-green"[^>]*>Your Ladder\.<\/span>/);
+  assert.match(html, /Every Game Has A King · Live NBA Props/);
+  assert.match(html, /mars-control-20s\.mp4/);
+  assert.match(html, /Follow the King’s Props/);
+  assert.doesNotMatch(html, /King[’']s Signals|Open Non-Members/i);
   assert.match(html, /id="ck-wave-canvas"/);
   assert.match(html, /class="ck-glass-stage"/);
   assert.match(html, /We are NOT selling AI picks\./);
@@ -185,7 +187,20 @@ test("live /, /install, /install/qr.svg, and /m PWA start_url routes work for bo
     assert.equal(guestInstall.status, 200, path);
     assert.match(guestInstall.headers.get("content-type") || "", /text\/html/);
     const guestHtml = await guestInstall.text();
-    assert.match(guestHtml, /Our Court\.<\/span>[\s\S]*Your Ladder\.<\/span>/);
+    assert.match(guestHtml, /Every Game Has A King · Live NBA Props/);
+    assert.match(guestHtml, /mars-control-20s\.mp4/);
+  }
+
+  for (const slug of [
+    "follow-the-kings-props",
+    "do-your-own-research",
+    "short-on-time",
+    "copy-other-members",
+    "ladder-challenge",
+  ]) {
+    const gRes = await fetch(`${s.origin}/guide/${slug}`, { redirect: "manual" });
+    assert.equal(gRes.status, 200, `/guide/${slug}`);
+    assert.match(gRes.headers.get("content-type") || "", /text\/html/);
   }
 
   const qrRes = await fetch(s.origin + "/install/qr.svg");

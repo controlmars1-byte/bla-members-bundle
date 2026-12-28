@@ -9363,6 +9363,16 @@ async function servePublicPage(req, res, head) {
   if (clean === "/install/qr.svg") {
     return serveStatic("/install-qr.svg", req, res, head);
   }
+  const guidePages = {
+    "/guide/follow-the-kings-props": "/guide/follow-the-kings-props.html",
+    "/guide/do-your-own-research": "/guide/do-your-own-research.html",
+    "/guide/short-on-time": "/guide/short-on-time.html",
+    "/guide/copy-other-members": "/guide/copy-other-members.html",
+    "/guide/ladder-challenge": "/guide/ladder-challenge.html",
+  };
+  if (guidePages[clean]) {
+    return serveStatic(guidePages[clean], req, res, head);
+  }
   if (clean === "/dashboard" || clean.startsWith("/dashboard/") || clean === "/index.html") {
     if (!(await requireDashboardMember(req, res))) return;
     return serveStatic("/index.html", req, res, head);
