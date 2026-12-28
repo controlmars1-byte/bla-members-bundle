@@ -90,6 +90,13 @@ export function raceGrid(parent) {
     matrix.makeScale(sx,sy,sz).setPosition(x,y,z);
     mesh.setMatrixAt(mesh.count++,matrix);
   }
+  function racer(mesh,x,y,z,pose) {
+    if (!pose?.angle) { put(mesh,x,y,z); return; }
+    // Rotate the model about its centre, rather than around the track surface.
+    const a=pose.angle;
+    matrix.makeRotationX(a).setPosition(x,y+pose.lift+1-Math.cos(a),z-Math.sin(a));
+    mesh.setMatrixAt(mesh.count++,matrix);
+  }
   function shadow(p) {
     if (p.y>=0 && p.y<.4) put(shadows,p.x,.085,p.z,1.1,1,1.43);
   }
@@ -103,7 +110,7 @@ export function raceGrid(parent) {
         const {x,y,z}=r.at, model=models.get(roster.get(r.id));
         if (model && full<(light?3:8) && r.distance<(light?45:95)) {
           full++;
-          for (const part of model.full) put(part,x,y,z);
+          for (const part of model.full) racer(part,x,y,z,r.pose);
           shadow(r.at);
           if(!light && y>=0 && y<.4 && r.next.z-r.from.z>1.6) {
             const len=Math.min(3,(r.next.z-r.from.z)*.6);
@@ -111,7 +118,7 @@ export function raceGrid(parent) {
           }
         } else if(model && far<(light?6:12) && r.distance<(light?95:140)) {
           far++;
-          for (const part of model.far) put(part,x,y,z);
+          for (const part of model.far) racer(part,x,y,z,r.pose);
           if(!light) shadow(r.at);
         } else put(dots,x,y+1.1,z);
       }

@@ -1,4 +1,5 @@
 // Original game cues. Create one audio context from a Start gesture and reuse it.
+import {playHitSound} from './hit-sound.js';
 export const RACE_AUDIO_CUES = Object.freeze({
   go: { wave:"triangle", from:620, to:990, volume:.11, time:.27 },
   bench: { wave:"triangle", from:265, to:83, volume:.13, time:.36 },
@@ -25,6 +26,7 @@ export function makeRaceAudio() {
       }catch{/* audio unavailable; the race still starts */}
     },
     play(name){
+      if(name==='kart-hit'){try{playHitSound(context,context?.destination,.12);}catch{} return;}
       const cue=RACE_AUDIO_CUES[name];
       if(!cue)return;
       try{

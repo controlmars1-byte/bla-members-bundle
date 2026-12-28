@@ -44,8 +44,9 @@ export function makeLeaderPickupRound({ bench, showLock = () => {} }) {
         if (!target || target.finished) return [];
         const k=Math.min(1,Math.max(0,(tick-hit.firedAt)/(hit.at-hit.firedAt)));
         return [{ target:hit.target, from:{...hit.from},
-          x:hit.from.x+((target.x ?? 0)-hit.from.x)*k,
-          z:hit.from.z+(target.z-hit.from.z)*k }];
+          x:hit.from.x+((target.x ?? 0)-hit.from.x)*Math.min(1,Math.max(0,(k-.2)/.6)),
+          z:hit.from.z+(target.z-hit.from.z)*Math.min(1,Math.max(0,(k-.2)/.6)),
+          y:1+(k<.2?k/.2:k>.8?(1-k)/.2:1)*9, pitch:k<.2?0:k>.8?Math.PI:Math.PI/2 }];
       });
     },
     remaining: () => remaining.size,
