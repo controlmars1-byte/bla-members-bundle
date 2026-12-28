@@ -30,7 +30,7 @@ test('header profile chip replaces avatar picture with spinning 3D basketball an
   const navJs = read('site/gemini/ck-nav.js');
   const profileJs = read('site/gemini/profile.js');
   const themeCss = read('site/gemini/ck-ui-theme.css');
-  assert.match(navJs, /data-ck-ball3d="rail"/);
+  assert.match(navJs, /mountBrandSpin3d\(railBrand, true\)/); // the menu shows the spinning crest since #722
   assert.doesNotMatch(navJs, /setAttribute\("data-ck-ball3d", "bar"\)/);
   assert.match(navJs, /ck-nav-drawer-item/);
   assert.match(navJs, /bindMenu3dPhysics/);

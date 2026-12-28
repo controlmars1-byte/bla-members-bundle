@@ -47,7 +47,9 @@ export function makeHoopFlameMaterial(THREE, time) {
   // Hard alpha-cut surface (no blending); soft inner banding comes from the
   // shader. Depth testing lets the original metal rim and scene occlude it.
   const material = new THREE.MeshBasicMaterial({ alphaTest: 0.34, toneMapped: false, side: THREE.DoubleSide });
+  const place = THREE.Material?.prototype.onBeforeCompile; // the loop bend, shared by every material
   material.onBeforeCompile = (shader) => {
+    place?.call(material, shader);
     shader.uniforms.hoopFireTime = time;
     shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>
       attribute vec2 flameCoord;
