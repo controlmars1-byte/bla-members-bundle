@@ -1,6 +1,6 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { createPilot } from "./site/game/tournament/pilot.js";
-import { TournamentError } from "./site/game/tournament/rooms.js";
+import { createPilot } from "../tournament/pilot.js";
+import { TournamentError } from "../tournament/rooms.js";
 
 export const GAME_GUEST = "/game/guest";
 const PREFIX = GAME_GUEST + "/api/";

@@ -9495,6 +9495,17 @@ async function serveStatic(pathname, req, res, head) {
     res.end("not found");
     return;
   }
+  const memberRace = /^game(?:\/|$)/i.test(p.replace(/^\/+/, ""));
+  if (memberRace) {
+    const uid = await raceMember(req);
+    if (!uid) return redirectPublic(res, "/sign-in");
+    if (await gameOnline.blocked(uid)) {
+      res.writeHead(403, { ...SEC, "cache-control": "private, no-store" });
+      res.end();
+      return;
+    }
+    if (/^\/?game\/?$/i.test(p)) return redirectPublic(res, "/game/index.html");
+  }
   const noIndexShell = /^(?:challenge-center|leaderboard)\.html$/i.test(p.replace(/^\/+/, ""));
   const guestNoIndex = noIndexShell && !(await signedInMember(req));
   const privateSource = /^(?:ladder-official\.mjs|ladder-auto-settle\.mjs)$/i.test(p.replace(/^\/+/, ""));
@@ -9529,14 +9540,14 @@ async function serveStatic(pathname, req, res, head) {
   const hasVersion = String(req?.url || "").includes("?v=");
   // Files whose name carries a fingerprint never change. Images/videos and versioned CSS/JS cache at the CDN edge;
   // unversioned CSS/JS cache briefly with stale-while-revalidate; HTML pages re-check each visit.
-  const cache = privateSource || noIndexShell ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
+  const cache = memberRace || privateSource || noIndexShell ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
     : image || ext === ".mp4" ? "public, max-age=3600, stale-while-revalidate=86400"
     : codeAsset ? (hasVersion ? "public, max-age=0, s-maxage=300, stale-while-revalidate=86400" : "public, max-age=0, s-maxage=60, stale-while-revalidate=86400")
     : "no-cache";
   const ctype = TYPES[ext] || "application/octet-stream";
   const info = await stat(file);
   const etag = await ckFileTag(file, info);
-  const base = { "content-type": ctype, "cache-control": cache, etag, ...SEC, ...(guestNoIndex ? {"x-robots-tag":"noindex, follow"} : {}) };
+  const base = { "content-type": ctype, "cache-control": cache, etag, ...SEC, ...(memberRace ? {"x-robots-tag":"noindex, nofollow"} : guestNoIndex ? {"x-robots-tag":"noindex, follow"} : {}) };
   if (String(req?.headers?.["if-none-match"] || "").split(",").some((t) => t.trim() === etag)) {
     res.writeHead(304, base);
     res.end();
@@ -9597,18 +9608,33 @@ function ckPacked(file, etag, enc) {
 }
 import { blockLolnbaInternals, createLolnbaRoute } from "./lolnba-route.mjs";
 import { assignStarter, cleanPlayerDp, nextAvatar, topListPlayers } from "./site/member-starter-dp.mjs";
+async function raceMember(req) {
+  const access = await pageMemberAccess(req);
+  if (!access.ok || !access.user.roles.includes("member")) return null;
+  const uid = access.user.id;
+  if ([TEST_MEMBER_SUB, TEST_MEMBER_SUB_2, TEST_MEMBER_SUB_3].some(id => uid === CK_ACCOUNT_PREFIX + id)) return null;
+  return uid;
+}
 const gameOnline = createLolnbaRoute({
   origin: () => configFromEnv(key => process.env[key]).origin,
-  async verifyMember(req) {
-    const cfg = configFromEnv(key => process.env[key]);
-    let member;
-    try {
-      member = await userFrom({ headers: new Headers(req.headers) }, cfg, Math.floor(Date.now() / 1000));
-    } catch { return null; }
-    if (!member?.roles?.includes("member")) return null;
-    // Existing test accounts do not occupy production multiplayer seats.
-    if ([TEST_MEMBER_SUB, TEST_MEMBER_SUB_2, TEST_MEMBER_SUB_3].some(id => member.id === CK_ACCOUNT_PREFIX + id)) return null;
-    return member.id;
+  verifyMember: raceMember,
+  async identify(uid, req) {
+    const access = await pageMemberAccess(req);
+    if (!access.ok || access.user.id !== uid) throw new Error("Sign in required");
+    const who = await ckIdentity(kv(), uid);
+    return { name: who.displayName || who.username || "Member", staff: !!ckUserIsAdmin(access.user, access.account) };
+  },
+  load: key => kv().get(key), save: (key,value) => kv().set(key,value), locked: blaLocked,
+  async award({ uid, raceId, tokens }) {
+    const T = await import("./game-tokens.mjs");
+    const key = T.TOKEN_KEY(uid);
+    await blaLocked(key, async () => {
+      const row = await kv().get(key) || T.emptyTokens();
+      const ids = row.raceAwards || [];
+      if (ids.includes(raceId)) return;
+      await kv().set(key, { ...row, tokens: row.tokens + tokens, raceAwards: [...ids.slice(-99), raceId] });
+      ckTokenBoard = null;
+    });
   },
 });
 // The ladder a member is in right now, for the shared court and its chat. Levels passed count from when they came into this ladder.
@@ -9648,7 +9674,7 @@ try { tvPairingModulePresent = blaStatSync(tvPairingModule).isFile(); } catch {}
 const tvPairingEnabled = process.env.CK_TV_PAIRING !== "0" && tvPairingModulePresent;
 const tvPairing = tvPairingEnabled
   ? (await import("./tv-pairing-route.mjs")).createTvPairing({
-      otherSocket: url => !!ladderCourt?.matches(url),
+      otherSocket: url => gameOnline.matches(url) || !!ladderCourt?.matches(url),
       origin: () => configFromEnv(k => process.env[k]).origin,
       async verifyMember(req) { const access = await pageMemberAccess(req); return access.ok ? access.user.id : null; },
       async readList(id) { return (await kv().get(`court-kings/list:${id}`))?.items ?? []; },
@@ -9673,9 +9699,8 @@ var blaServer = http.createServer((req, res) => {
     serveStatic("/tv-pairing/connect.html", req, res, req.method === "HEAD").catch(done);
     return;
   }
-  if (gameOnline.matches(u.pathname)) {
-    gameOnline.handle(req, res, u).catch(done);
-    return;
+  if (gameOnline.matches(u.pathname) || blockLolnbaInternals(u.pathname)) {
+    res.writeHead(404, { ...SEC, "cache-control": "no-store" }); res.end(); return;
   }
   if (u.pathname === "/api/live-version" || u.pathname === "/api/live-version/") {
     try { ckHandleLiveVersion(req, res); } catch (e) { done(e); }
@@ -9711,6 +9736,7 @@ var blaServer = http.createServer((req, res) => {
 });
 tvPairing?.install(blaServer);
 ladderCourt?.install(blaServer);
+gameOnline.install(blaServer);
 async function blaBoot() {
   const url = process.env.DATABASE_URL;
   if (!url || !seed) return;

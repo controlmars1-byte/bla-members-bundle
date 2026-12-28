@@ -1,4 +1,4 @@
-// LOLNBA 3D — M1 solo time trial. Three.js 0.170.0 pinned via import map in index.html.
+// LOLNBA 3D — Member knockout and local ghost practice. Three.js 0.170.0 pinned via import map in index.html.
 
 import * as THREE from "three";
 import { createCountdownPresenter } from "./shared/race-countdown.js";
@@ -18,7 +18,9 @@ import { createHeadAssets } from "./graphics/head-assets.js";
 import { Input } from "./input.js";
 import { makeGhostPractice } from "./ghost-practice.js";
 import { loadSteeringPreference, saveSteeringPreference } from "./steering.js";
-import { PerfLogger } from "./perf.js";
+import { connectLobby } from "./lobby.js";
+import { qualityMeter } from "./quality.js";
+import { fieldView } from "./field.js";
 import { makeRacePresentation, recordRacePresentationEvent, ribbonPose, deathPose } from "./presentation.js";
 
 import { purpleReleaseIsOpen } from "./shared/purple-bank.js";
@@ -71,7 +73,7 @@ const ui = {
   rocket: $("#rocket-mode"), rocketStatus: $("#rocket-status"),
   timer: $("#timer"), status: $("#status"), fill: $("#progress-fill"), obstacle: $("#obstacle-label"),
   overlay: $("#overlay"), kicker: $("#ov-kicker"), title: $("#ov-title"), copy: $("#ov-copy"),
-  chars: $("#characters"), results: $("#results"), start: $("#btn-start"), perfBtn: $("#btn-perf"), perf: $("#perf"),
+  chars: $("#characters"), results: $("#results"), start: $("#btn-start"),
 };
 const showOnMap = makeLoopMap($("#hud"));
 const raceAudio = makeRaceAudio();
@@ -83,8 +85,23 @@ steeringControl.addEventListener("change", () => {
   steeringControl.value = saveSteeringPreference(steeringControl.value);
   input.setSteeringMode(steeringControl.value);
 });
-const perf = new PerfLogger(renderer, ui.perf);
-ui.perfBtn.addEventListener("click", () => perf.toggle());
+const field = fieldView(scene);
+const quality = $("#quality");
+const meter = qualityMeter(light => {
+  arena.light = light;
+  renderer.setPixelRatio(light ? .75 : Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+  camera.far = light ? 155 : 260;
+  camera.updateProjectionMatrix();
+  scene.fog.far = light ? 120 : 170;
+  ui.app.dataset.graphics = light ? "light" : "full";
+});
+let preference = "auto";
+try { preference = localStorage.getItem("lolnba.graphics"); } catch {}
+quality.value = meter.select(preference);
+quality.onchange = () => {
+  meter.select(quality.value);
+  try { localStorage.setItem("lolnba.graphics", quality.value); } catch {}
+};
 
 CHARACTERS.forEach((c, i) => {
   const b = document.createElement("button");
@@ -120,6 +137,8 @@ function setStatus(t) { ui.status.textContent = t; }
 const ghostPractice = makeGhostPractice({ THREE, scene, settings: steeringControl.closest(".control-settings"), formatTime });
 
 function startRun() {
+  if (lobby.active || ui.start.disabled) return;
+  $("#end-practice").hidden = false;
   raceAudio.unlock(); countdown.reset();
   p = makePlayerState(selected.id, ghostPractice.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]);
   ghostPractice.begin(p);
@@ -129,9 +148,10 @@ function startRun() {
   ui.results.hidden = true; ui.chars.hidden = false;
   setStatus("3");
 }
-function restart() { if (phase !== "ready") startRun(); }
+function restart() { if (!lobby.active && phase !== "ready") startRun(); }
 
 function finishRun(dnf = false) {
+  $("#end-practice").hidden = true;
   phase = "finished";
   recordRacePresentationEvent(presentation, "finish", raceTime);
   setStatus(dnf ? "DNF" : "FINISHED");
@@ -146,11 +166,65 @@ function finishRun(dnf = false) {
   ui.results.hidden = dnf;
   const shownBest = practice ? practice.time : bestTime;
   ui.results.innerHTML = `<li>Your time <span>${formatTime(t)}</span></li><li>${practice ? "Local ghost best" : "Best time"} <span>${shownBest == null ? "—" : formatTime(shownBest)}</span></li>`;
-  ui.start.textContent = "RUN IT BACK →";
+  ui.start.textContent = "PRACTICE AGAIN";
   ui.overlay.classList.remove("hidden");
 }
 
 ui.start.addEventListener("click", startRun);
+
+let slowUntil = 0;
+function returnToLobby() {
+  phase = "ready"; field.reset();
+  ui.overlay.classList.remove("hidden");
+  ui.kicker.textContent = "COURT KINGZ · LOL NBA";
+  ui.title.textContent = "Race lobby";
+  ui.copy.textContent = "Steer left or right, tap to jump and double tap to fire.";
+  ui.chars.hidden = false; ui.results.hidden = true;
+  $("#end-practice").hidden = true;
+  setStatus("READY"); countdown.reset();
+}
+$("#end-practice").onclick = returnToLobby;
+const lobby = connectLobby({
+  avatar: () => selected.id,
+  ready: () => { raceAudio.unlock(); countdown.reset(); },
+  countdown(time) {
+    if (phase !== "starting") {
+      phase = "starting";
+      ui.overlay.classList.add("hidden");
+      countdown.reset();
+    }
+    raceTime=time;
+  },
+  start(m, state) {
+    const id = m.roster.find(([seat])=>seat===m.seat)[1];
+    if (selected.id !== id) { selected=characterById(id); spawnHead(); }
+    p=makePlayerState(id,m.seed);
+    field.start(m);
+    phase="running"; raceTime=accumulator=slowUntil=0;
+    ui.overlay.classList.add("hidden");
+    presentation=makeRacePresentation();
+    const [sky,sunlight,edge]=[
+      ["#0b1326","#ffe7b8","#65e6c1"],["#15114b","#87cdff","#ef7af5"],
+      ["#391021","#ffbf6f","#ff5532"],["#0b303e","#aafffa","#bed7ff"]
+    ][state.level-1];
+    scene.background.set(sky); scene.fog.color.set(sky); sun.color.set(sunlight); rim.color.set(edge);
+    field.theme(state.level);
+    ui.app.style.setProperty("--race-accent", edge);
+    $(".brand small").textContent=state.theme+" · #"+m.seat;
+  },
+  field: m=>field.receive(m),
+  self(m) {
+    field.marks(m.marks);
+    slowUntil=m.slowUntil;
+    // Reconcile the local projection without rewinding a smooth short lead.
+    const gap = Math.hypot(p.x-m.sim.x,p.y-m.sim.y,p.z-m.sim.z);
+    if (gap>1.8 || p.finished!==m.sim.finished || p.falling!==m.sim.falling ||
+        p.stun!==m.sim.stun || Math.abs(raceTime-m.tick*SIM.dt)>.1) {
+      p=m.sim; raceTime=m.tick*SIM.dt; accumulator=0;
+    }
+  },
+  end:returnToLobby,
+});
 
 // ---------- resize ----------
 function resize() {
@@ -199,11 +273,18 @@ function renderRacePresentation() {
 // ---------- main loop ----------
 function frame(now) {
   requestAnimationFrame(frame);
+  if (document.hidden || phase==="ready" || phase==="finished") {
+    meter.sample(0,false);
+    lastFrame=now;
+    return;
+  }
+  meter.sample(now-lastFrame,!document.hidden && phase==="running");
   const dtMs = Math.min(100, now - lastFrame); lastFrame = now;
   const dt = dtMs / 1000;
   const inp = sanitiseInput(input.poll(dt));
   let snapCamera = false;
   const frameAudioEvents = [];
+  lobby.controls(inp,now);
 
   if (phase === "countdown" || phase === "running") {
     accumulator += dt;
@@ -214,17 +295,19 @@ function frame(now) {
         if (raceTime >= 0) { raceTime = 0; phase = "running"; setStatus("GO!"); }
         else setStatus(String(Math.ceil(-raceTime)));
       } else {
+        if (lobby.active && raceTime/SIM.dt<slowUntil && p.grounded && !p.rocketTicks && !p.purpleDashTicks)
+          p.vz = Math.min(p.vz, PLAYER.baseSpeed*.56);
         const events = stepPlayer(p, inp, raceTime);
         frameAudioEvents.push(...events);
         raceTime += SIM.dt;
-        if (ghostPractice.active) ghostPractice.sample(Math.round(raceTime / SIM.dt), p, events.includes("respawn"));
+        if (!lobby.active && ghostPractice.active) ghostPractice.sample(Math.round(raceTime / SIM.dt), p, events.includes("respawn"));
         for (const e of events) {
           if (recordRacePresentationEvent(presentation, e, raceTime)) { snapCamera = true; shake = 0; }
           if (e.startsWith("hit:")) shake = reducedMotion.matches ? 0 : 0.5;
           if (e === "fall") shake = reducedMotion.matches ? 0 : 0.25;
-          if (e === "finish") finishRun();
+          if (e === "finish" && !lobby.active) finishRun();
         }
-        if (raceTime >= SIM.raceLimit && !p.finished) {
+        if (!lobby.active && raceTime >= SIM.raceLimit && !p.finished) {
           p.finished = true;
           finishRun(true);
         }
@@ -268,10 +351,10 @@ function frame(now) {
 
   const raceCue = pickRaceCue(frameAudioEvents);
   if (raceCue) raceAudio.play(raceCue);
-  countdown.update(phase, raceTime);
+  countdown.update(phase==="starting"?"countdown":phase, raceTime);
 
   // HUD
-  if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
+  if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(p.finished ? "FINISHED" : deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
   else if (phase === "finished") ui.timer.textContent = formatTime(p.finishTime ?? SIM.raceLimit);
   ui.fill.style.width = `${Math.min(100, (p.z / FINISH_Z) * 100).toFixed(1)}%`;
   showOnMap(p.z);
@@ -280,9 +363,10 @@ function frame(now) {
   ui.obstacle.classList.toggle("perfect-release",releaseOpen||perfect);
   ui.obstacle.textContent = p.courtLiftId ? "COURT LIFT · WAIT" : releaseOpen ? "RELEASE NOW · JUMP" : p.purpleFlight ? "AIM · TAP JUMP ON GREEN" : perfect ? "PERFECT RELEASE" : purpleTicks ? "BANK SHOT · BONUS BOOST" : p.springShortcut ? "GREEN SHORTCUT · AIRBORNE" : obstacleLabelAt(p.z) || districtLabelAt(p.z);
 
-  ghostPractice.render(worldTime / SIM.dt, p, phase === "running");
+  ghostPractice.render(worldTime / SIM.dt, p, !lobby.active && phase === "running");
+  if (lobby.active) field.draw(p,now,arena.light);
   renderer.render(scene, camera);
-  perf.tick(dtMs, now);
+
 }
 requestAnimationFrame(frame);
 

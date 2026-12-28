@@ -1,5 +1,5 @@
 // The court deck, city and trackside scenery, built in short pieces so only what is near gets drawn.
-// Three draws per piece: solid things, glowing things and the painted boards. Original art, no real marks.
+// Split the road from optional stands, skyline and painted boards. Original art, no real marks.
 import * as THREE from "three";
 import { NIGHT } from "./night-court-art.js";
 import { loopBend } from "./loop-track.js";
@@ -167,15 +167,20 @@ export function makeTrackside({ segments, marks, from, to, width, half, finishZ 
     const lo = Math.max(a, from), hi = Math.min(a + PIECE, to), out = { solid: new Shape(), glow: new Shape(), boards: new Shape() };
     deck(out, segments, lo, hi, width, half);
     for (const m of cut) if (m.z0 >= lo && m.z0 < hi) out.glow.top(m.x0, m.x1, m.z0, m.z1, m.y, tone(m.color));
-    skyline(out, lo, hi, 24);
+    // Keep the road and markings in every graphics mode. Only decorative
+    // geometry is skipped when the device needs a lighter scene.
+    const decor = {solid:new Shape(), glow:new Shape(), boards:out.boards};
+    skyline(decor, lo, hi, 24);
     for (let k = Math.ceil(lo / 24); k * 24 < hi; k++) {
       const make = EXTRAS[((k * 3 + Math.floor(k / 7)) % 7 + 7) % 7], long = make === stand || make === sideCourt || make === soccerPitch;
-      if (k * 24 + 17 < to) make(out, k % 2 ? 1 : -1, k * 24 + (long ? 0 : 8), Math.abs(k));
+      if (k * 24 + 17 < to) make(decor, k % 2 ? 1 : -1, k * 24 + (long ? 0 : 8), Math.abs(k));
     }
     for (let z = Math.ceil(lo / 20) * 20; z < hi; z += 20) if (z > 20 && z < finishZ - 20 && Math.abs(loopBend(z)) > 1 / 330) arrows(out, z, loopBend(z));
-    for (const [shape, material, uv] of [[out.solid, solidMaterial], [out.glow, glowMaterial], [out.boards, boards, true]]) {
+    for (const [shape, material, uv] of [[out.solid, solidMaterial], [out.glow, glowMaterial], [out.boards, boards, true], [decor.solid, solidMaterial], [decor.glow, glowMaterial]]) {
       if (!shape.p.length) continue;
-      const mesh = new THREE.Mesh(shape.geometry(uv), material); mesh.matrixAutoUpdate = false; root.add(mesh);
+      const mesh = new THREE.Mesh(shape.geometry(uv), material); mesh.matrixAutoUpdate = false; mesh.userData.decoration = shape !== out.solid && shape !== out.glow;
+      mesh.userData.lo=lo; mesh.userData.hi=hi;
+      root.add(mesh);
     }
   }
   return root;
