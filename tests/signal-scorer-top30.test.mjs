@@ -72,7 +72,7 @@ test('one exact replacement control, chip, three responsive badge paths; pin bef
   assert.equal((b.match(/queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false/g)||[]).length,3);
   assert.match(b,/state\.queenSignal, state\.reboundSignal, state\.blockSignal, state\.stealSignal, state\.kingSignal, state\.aligned/);
   assert.ok(b.indexOf('data-filter="kingSignal"') < b.indexOf('data-filter="queenSignal"'));
-  assert.ok(b.indexOf('data-filter="queenSignal"') < b.indexOf('data-filter="blockSignal"'));
+  assert.doesNotMatch(b, /data-filter="(?:block|steal|rebound|threePm|ar)Signal"/, 'taken off by the owner, 28 Dec 2026');
 
   assert.match(b,/const CK_KING_CROWN_SVG = '<svg class="cks-king-crown"[^>]+aria-hidden="true" focusable="false">/);
   assert.match(b,/CK_KING_CROWN_SVG} King Props/);

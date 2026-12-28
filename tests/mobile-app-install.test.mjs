@@ -133,7 +133,10 @@ test("My Progress neon boxes, Free Guest Token carry-over, and 3D Neon TV Mode L
   assert.doesNotMatch(progJs, /Shot Charts/);
   assert.match(progJs, /Queen Alt/);
   assert.doesNotMatch(progJs, /3D TV Mode/);
-  assert.match(progJs, /Free Tokens/);
+  assert.match(progJs, /"King Props"/); // in place of Free Tokens (owner, 28 Dec 2026)
+  assert.match(progJs, /is-hit[\s\S]*is-miss/);
+  assert.match(progCss, /\.is-hit \{ color: #4dffa0; \}[\s\S]*\.is-miss \{ color: #ff6b6b; \}/);
+  assert.doesNotMatch(progJs, /ladder\/tokens|prog-box-free-tokens/);
   assert.match(progCss, /\.ck-prog3d-extras/);
   assert.match(progCss, /grid-column:\s*auto\s*!important/);
 

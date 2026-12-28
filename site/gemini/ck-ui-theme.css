@@ -758,11 +758,11 @@ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button:focus-visi
 }
 /* Preserve wide-screen Filters sidebar rule (>=1161px) and signed-out guest hides. */
 @media (min-width:1161px) {
- html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn {
+ html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > .cks-top-filters-btn:not(#_):not(#_) {
   display:none!important;
  }
 }
-html[data-ck-ui-theme].ck-guest body .cks-topbar .cks-top-right-tools > :is(.cks-top-filters-btn,[data-role="top-leaders-btn"]) {
+html[data-ck-ui-theme].ck-guest body .cks-topbar .cks-top-right-tools > :is(.cks-top-filters-btn,[data-role="top-leaders-btn"]):not(#_):not(#_) {
  display:none!important;
 }
 @media (max-width:760px) {
@@ -773,6 +773,184 @@ html[data-ck-ui-theme].ck-guest body .cks-topbar .cks-top-right-tools > :is(.cks
 @media (prefers-reduced-motion:reduce) {
  html[data-ck-ui-theme] body .cks-topbar .cks-search-filter-row > .cks-search-wrap,
  html[data-ck-ui-theme] body .cks-topbar .cks-top-right-tools > button {
+  transition:none!important;
+  transform:none!important;
+ }
+}
+
+/* =========================================================================
+   3D NEON EMERALD FILTERS PANEL (Mobile Filters Dialog & Desktop Rail)
+   Matches the 3D glowing neon emerald menu & toolbar across all themes.
+   ========================================================================= */
+html[data-ck-ui-theme] body :is(.cks-modal.cks-filters-dialog,.cks-rail-filters) {
+ color:#ecfff5;
+}
+html[data-ck-ui-theme] body .cks-modal.cks-filters-dialog {
+ background:linear-gradient(168deg,rgba(9,22,16,.98) 0%,rgba(4,10,7,.99) 100%)!important;
+ border:1.5px solid var(--ck-menu-border)!important;
+ border-radius:20px!important;
+ box-shadow:0 24px 56px rgba(0,0,0,.85),0 0 34px var(--ck-menu-glow),inset 0 1px 0 rgba(165,255,204,.28)!important;
+}
+html[data-ck-ui-theme] body .cks-filters-dialog-head,
+html[data-ck-ui-theme] body .cks-filters-dialog-foot {
+ background:rgba(5,14,10,.96)!important;
+ border-color:rgba(34,255,122,.24)!important;
+}
+/* 3D Neon Emerald "FILTERS" heading (replaces old graffiti "Filters & sorting" bitmap) */
+html[data-ck-ui-theme] body :is(.cks-rail-head > span,.cks-filters-dialog-head strong),
+html[data-ck-ui-theme] body :is(.cks-rail-head > span,.cks-filters-dialog-head strong)[data-gfx] {
+ display:inline-flex!important;
+ align-items:center!important;
+ gap:8px!important;
+ height:auto!important;
+ min-height:0!important;
+ aspect-ratio:auto!important;
+ padding:2px 0!important;
+ margin:0!important;
+ background:none!important;
+ border:0!important;
+ box-shadow:none!important;
+ text-indent:0!important;
+ overflow:visible!important;
+ color:#ffffff!important;
+ -webkit-text-fill-color:#ffffff!important;
+ font-family:"Orbitron","Oswald","Inter",sans-serif!important;
+ font-size:clamp(19px,4.8vw,24px)!important;
+ font-weight:900!important;
+ letter-spacing:.08em!important;
+ text-transform:uppercase!important;
+ line-height:1.1!important;
+ text-shadow:0 0 14px rgba(34,255,122,.82),0 2px 0 #031a0d,-1px -1px 0 #042c16,1px -1px 0 #042c16,-1px 1px 0 #042c16,1px 1px 0 #042c16!important;
+}
+html[data-ck-ui-theme] body :is(.cks-rail-head > span,.cks-filters-dialog-head strong)[data-gfx]::after {
+ content:none!important;
+}
+
+/* Collapsible filter section containers */
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-fsec {
+ background:rgba(5,14,10,.88)!important;
+ border:1px solid rgba(34,255,122,.26)!important;
+ border-radius:16px!important;
+ box-shadow:0 8px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(165,255,204,.16)!important;
+ overflow:hidden;
+}
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-fsec-toggle {
+ background:linear-gradient(180deg,rgba(34,255,122,.10) 0%,rgba(6,16,11,.94) 100%)!important;
+ border-bottom:1px solid rgba(34,255,122,.18)!important;
+ color:#ebfff4!important;
+ font-family:"Orbitron","Oswald","Inter",sans-serif!important;
+ font-size:12.5px!important;
+ font-weight:800!important;
+ letter-spacing:.06em!important;
+ text-transform:uppercase!important;
+ text-shadow:0 0 8px rgba(34,255,122,.4)!important;
+}
+
+/* 3D Neon Emerald Buttons, Pills, Toggles & Presets inside Filters (excluding painted Signal badges) */
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-btn,.cks-nav-btn,.cks-qs-chip,.cks-seg button,.cks-seg-btn,.cks-preset-btn):not([data-filter$="Signal"]) {
+ position:relative!important;
+ border-radius:13px!important;
+ border:1.5px solid var(--ck-menu-border)!important;
+ background:var(--ck-menu-surface)!important;
+ box-shadow:0 3px 0 var(--ck-menu-depth),0 5px 0 var(--ck-menu-depth-deep),0 8px 16px rgba(0,0,0,.55),0 0 14px rgba(34,255,122,.24),inset 0 1px 0 rgba(165,255,204,.30)!important;
+ color:#f2fff8!important;
+ -webkit-text-fill-color:#f2fff8!important;
+ font-family:"Orbitron","Oswald","Inter",sans-serif!important;
+ font-weight:800!important;
+ letter-spacing:.04em!important;
+ text-shadow:0 0 7px rgba(34,255,122,.45),0 1px 0 #031a0d!important;
+ overflow:hidden;
+ transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(0);
+ transition:transform .2s cubic-bezier(.22,1.45,.36,1),box-shadow .18s ease,border-color .18s ease,background .18s ease!important;
+}
+/* Prevent horizontal-scroll view & shortcut pills from shrinking or clipping labels */
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-qs-chip,
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body .cks-filters-dialog .cks-nav-list .cks-nav-btn {
+ flex:0 0 auto!important;
+ width:auto!important;
+ min-width:max-content!important;
+ white-space:nowrap!important;
+ padding-inline:12px!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-nav-list,.cks-qs-bar,.cks-quickstart) {
+ padding-bottom:8px!important;
+ gap:8px!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-btn,.cks-nav-btn,.cks-qs-chip,.cks-seg button,.cks-seg-btn,.cks-preset-btn):not([data-filter$="Signal"]):hover {
+ border-color:var(--ck-menu-neon)!important;
+ box-shadow:0 4px 0 var(--ck-menu-depth),0 7px 0 var(--ck-menu-depth-deep),0 11px 20px rgba(0,0,0,.64),0 0 22px var(--ck-menu-glow-strong),inset 0 1px 0 rgba(200,255,222,.46)!important;
+ transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-1.5px);
+}
+/* Active / Selected pills & primary Show Results CTA — pure 3D neon emerald glow (replaces blue/purple) */
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-btn,.cks-nav-btn,.cks-qs-chip,.cks-seg button,.cks-seg-btn,.cks-preset-btn):not([data-filter$="Signal"]):not([data-market]):not([data-code]):is(.is-active,[aria-pressed="true"],[aria-selected="true"],.cks-btn-gold,.cks-btn-green) {
+ border-color:var(--ck-menu-neon)!important;
+ background:linear-gradient(96deg,rgba(34,255,122,.36) 0%,rgba(16,44,28,.96) 56%,rgba(6,18,12,.99) 100%)!important;
+ box-shadow:0 3px 0 var(--ck-menu-depth),0 5px 0 var(--ck-menu-depth-deep),0 10px 22px rgba(0,0,0,.65),0 0 24px rgba(34,255,122,.62),inset 3px 0 0 var(--ck-menu-neon),inset 0 1px 0 rgba(210,255,228,.52)!important;
+ color:#ffffff!important;
+ -webkit-text-fill-color:#ffffff!important;
+ text-shadow:0 0 10px rgba(34,255,122,.82),0 1.5px 0 #031a0d!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-btn,.cks-nav-btn,.cks-qs-chip,.cks-seg button,.cks-seg-btn,.cks-preset-btn):not([data-filter$="Signal"]):is(.is-pressed,:active) {
+ border-color:var(--ck-menu-neon-bright)!important;
+ transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(2.5px) scale(.97)!important;
+ box-shadow:0 1px 0 var(--ck-menu-depth),0 2px 0 var(--ck-menu-depth-deep),0 4px 10px rgba(0,0,0,.68),0 0 28px rgba(34,255,122,.85),inset 0 2px 5px rgba(0,0,0,.45)!important;
+}
+/* Count badges & segmented tracks inside Filters */
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-seg {
+ background:rgba(3,10,7,.92)!important;
+ border:1px solid rgba(34,255,122,.28)!important;
+ border-radius:14px!important;
+ padding:5px 5px 9px!important;
+ gap:6px!important;
+}
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-badge {
+ background:rgba(3,16,9,.9)!important;
+ border:1px solid rgba(34,255,122,.46)!important;
+ color:var(--ck-menu-neon-bright)!important;
+ -webkit-text-fill-color:var(--ck-menu-neon-bright)!important;
+}
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-check-item {
+ border-radius:12px!important;
+ border:1px solid rgba(34,255,122,.26)!important;
+ background:rgba(6,17,12,.86)!important;
+ color:#ebfff4!important;
+ transition:border-color .16s ease,box-shadow .16s ease,background .16s ease!important;
+}
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-check-item.is-checked {
+ border-color:var(--ck-menu-neon)!important;
+ background:linear-gradient(96deg,rgba(34,255,122,.24) 0%,rgba(10,28,18,.95) 100%)!important;
+ box-shadow:0 0 16px rgba(34,255,122,.34),inset 3px 0 0 var(--ck-menu-neon)!important;
+}
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-check-item input[type="checkbox"] {
+ accent-color:var(--ck-menu-neon)!important;
+}
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) .cks-select,
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) input[type="number"] {
+ border-radius:12px!important;
+ border:1.5px solid var(--ck-menu-border)!important;
+ background:rgba(6,17,12,.94)!important;
+ color:#f2fff8!important;
+ box-shadow:0 3px 0 var(--ck-menu-depth),0 0 12px rgba(34,255,122,.18)!important;
+ font-weight:700!important;
+}
+html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-select,input[type="number"]):focus {
+ outline:none!important;
+ border-color:var(--ck-menu-neon)!important;
+ box-shadow:0 3px 0 var(--ck-menu-depth),0 0 20px rgba(34,255,122,.46)!important;
+}
+/* Keep approved painted Signal badges intact, adding crisp 3D emerald lift on hover/active */
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) [data-act="quick-filter"][data-filter$="Signal"] {
+ transition:transform .2s cubic-bezier(.22,1.45,.36,1),filter .18s ease!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) [data-act="quick-filter"][data-filter$="Signal"]:hover {
+ transform:translateY(-2px) scale(1.015)!important;
+ filter:brightness(1.12) drop-shadow(0 0 12px rgba(34,255,122,.52))!important;
+}
+html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) [data-act="quick-filter"][data-filter$="Signal"]:is(.is-active,[aria-pressed="true"]) {
+ filter:brightness(1.14) drop-shadow(0 0 14px rgba(34,255,122,.82))!important;
+}
+@media (prefers-reduced-motion:reduce) {
+ html[data-ck-ui-theme] body :is(.cks-filters-dialog,.cks-rail-filters) :is(.cks-btn,.cks-nav-btn,.cks-qs-chip,.cks-seg button,.cks-seg-btn,.cks-preset-btn,[data-filter$="Signal"]) {
   transition:none!important;
   transform:none!important;
  }

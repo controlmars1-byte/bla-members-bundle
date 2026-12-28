@@ -103,7 +103,7 @@ test('member dashboard Signal Results panel: CSS-only, scoped strictly to five n
 });
 
 test(
-  'Signal Results panel renders via the real renderPropScorecardHtml + real board.css + real webp art: all five logos measure ~2.0x (double) with no duplicate heading or overlap; selection and accessible name survive a click, on phone and desktop widths',
+  'Signal Results panel renders via the real renderPropScorecardHtml + real board.css + real webp art: both logos measure ~2.0x (double) with no duplicate heading or overlap; selection and accessible name survive a click, on phone and desktop widths',
   { skip: !chromium && 'Playwright required for browser geometry checks' },
   async () => {
     const fixturePath = join(ROOT, 'site', '__ci_test_signal_panel_fixture.html');
@@ -178,7 +178,8 @@ test(
         const { byLabel, docOverflowX } = await measureAll();
 
         assert.equal(docOverflowX, false, `page should not overflow horizontally at ${vp.width}px`);
-        for (const signal of ['King', 'Queen', 'Rebound', 'Steal', 'Block']) {
+        assert.deepEqual(Object.keys(byLabel), ['King', 'Queen'], 'the other signals were taken off (owner, 28 Dec 2026)');
+        for (const signal of ['King', 'Queen']) {
           assert.ok(byLabel[signal], `expected a measured tile for ${signal} at ${vp.width}px`);
           assert.ok(byLabel[signal].naturalW > 0 && byLabel[signal].naturalH > 0, `${signal} artwork must actually load (real webp, not a broken placeholder) at ${vp.width}px`);
           assert.equal(byLabel[signal].overlapsTile, false, `${signal} artwork must not overlap/overflow its own tile at ${vp.width}px`);
@@ -212,19 +213,19 @@ test(
         }
 
         // Selection still works and the accessible name (computed from all text content, sr-only
-        // included) still carries "Rebound Signal" after clicking the tile.
-        await page.locator('.cks-neon-signal-btn[data-signal="Rebound"]').click();
+        // included) still carries "Queen Alt" after clicking the tile.
+        await page.locator('.cks-neon-signal-btn[data-signal="Queen"]').click();
         const afterClick = await page.evaluate(() => {
-          const btn = document.querySelector('.cks-neon-signal-btn[data-signal="Rebound"]');
+          const btn = document.querySelector('.cks-neon-signal-btn[data-signal="Queen"]');
           return {
             pressed: btn.getAttribute('aria-pressed'),
             active: btn.classList.contains('is-active'),
             accessibleText: btn.textContent.replace(/\s+/g, ' ').trim(),
           };
         });
-        assert.equal(afterClick.pressed, 'true', `clicking Rebound should set aria-pressed=true at ${vp.width}px`);
-        assert.equal(afterClick.active, true, `clicking Rebound should mark it is-active at ${vp.width}px`);
-        assert.match(afterClick.accessibleText, /^Rebound Signal/, `accessible name must still start with "Rebound Signal" after click at ${vp.width}px`);
+        assert.equal(afterClick.pressed, 'true', `clicking Queen should set aria-pressed=true at ${vp.width}px`);
+        assert.equal(afterClick.active, true, `clicking Queen should mark it is-active at ${vp.width}px`);
+        assert.match(afterClick.accessibleText, /^Queen Alt/, `accessible name must still start with "Queen Alt" after click at ${vp.width}px`);
 
         await page.close();
       }
