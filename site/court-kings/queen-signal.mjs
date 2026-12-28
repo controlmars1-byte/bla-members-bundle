@@ -147,7 +147,7 @@ export function findClosestQueenAltLine(mainLine, candidates = [], context = {})
 }
 
 // Saved with each new frozen Queen result. Entries without it were frozen under the earlier Queen rule.
-export const QUEEN_RULE_VERSION = 'elite-alt-3-2026-12-25';
+export const QUEEN_RULE_VERSION = 'elite-alt-4';
 
 /** A real posted Over quote below the regular line, with a real price. Never an estimate. */
 export function genuineQueenAlt(row) {
@@ -169,7 +169,7 @@ export function queenLeaders(stats) {
 }
 
 /**
- * Queen Alt Lines = Elite Overs that have a genuine posted alternate Over quote (owner decision, 25 Dec 2026).
+ * Queen Alt Lines require an Elite Over and a glowing posted alternate quote.
  * Elite (score over 60, any two greens, last 5 at 70%+), 28+ minutes, and the player ranks in the locked season table for the prop's own stat. No games-played rule.
  */
 export const QUEEN_MIN_MPG = 28;
@@ -182,10 +182,14 @@ export function queenPicks(rows, {postedRows = rows, includePace = true, slateSt
     // General board scoring has legacy defaults to points/over. Don't inherit those for Queen.
     if (!original || original.side !== 'over' || normalizeCkMarket(original.market) !== r.market ||
         original.line == null || Number(original.line) !== r.line) return false;
+    // Drop a ranked card if its posted alternate moved or expired during refresh.
+    if (!genuineQueenAlt(original) || original.queenAltLine.line !== r.queenAltLine?.line ||
+        original.oddsStale === true || original.queenAltLine.side && original.queenAltLine.side !== 'over') return false;
+    // Use the same unfiltered game window as the card glow. Ranked logs can omit voids.
     const tip = Date.parse(r?.tipISO);
     if (!r?.id || (r.gameState && r.gameState !== 'pre') || !Number.isFinite(tip) || tip <= nowMs ||
         r.side !== 'over' || !Number.isFinite(r.line) || r.line <= 0 || r.oddsStale === true ||
-        !genuineQueenAlt(r)) return false;
+        !altAllGreen(r, original.logs ?? r.logs, includePace)) return false;
     // Owner rule, 25 Dec 2026: 28+ minutes, a top-ranked player for this prop's own stat (locked table), no games-played rule.
     const ns = r.nbaStats;
     if (!Number.isFinite(ns?.seasonMpg) || ns.seasonMpg < QUEEN_MIN_MPG || !leaders.get(r.market)?.has(ns?.nbaPlayerId)) return false;
@@ -221,8 +225,7 @@ export function exactLineHitRate(logs, line, side, games) {
 }
 
 /** Pro alternate row: the line, then its own last 5 and last 10 hit rates. The price is beside the regular one; the book is in the breakdown. */
-// The Alt price lights up only when matchup, shot zones and pace are all green and all of the last 5 decided games cleared the Alt line.
-// Markets with no shot zones never qualify. It describes past games; it is not a prediction.
+// Both the price glow and Queen selection require five hits in the latest five slots.
 export function altAllGreen(row, logs, includePace = true) {
   const b = row && row.breakdown;
   if (!b || !genuineQueenAlt(row)) return false;
