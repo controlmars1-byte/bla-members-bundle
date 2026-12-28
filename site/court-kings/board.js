@@ -840,6 +840,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       </div>
     </div>
     <div class="cks-top-games" data-role="top-games-list" aria-label="Upcoming NBA slate games"></div>
+    <div data-role="top-shortcuts" hidden></div>
   `;
   const bodyEl = document.createElement('div');
   bodyEl.className = 'cks-board-body';
@@ -849,6 +850,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
   // Same prop: change only what differs. New prop, page or list: a normal fresh render.
   const stablePortal = createStableRenderer(filtersPortalEl);
   const stableBody = createStableRenderer(bodyEl);
+  const topShortcutsEl = headerEl.querySelector('[data-role="top-shortcuts"]');
+  const stableTopShortcuts = createStableRenderer(topShortcutsEl);
   try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'props_board_open', guest: guestVisitor() }); } catch {}
   const welcomePopupEl = document.createElement('div');
   welcomePopupEl.className = 'cks-root cks-wp-host';
@@ -1504,7 +1507,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     `;
   }
 
-  function renderQuickStartBar(isBeginner) {
+  function renderQuickStartBar(isBeginner, location = 'rail') {
     const shortcuts = [
       {
         id: 'today',
@@ -1556,9 +1559,9 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       },
     ];
     return `
-      <div class="cks-quickstart" role="region" aria-label="Quick start research shortcuts">
+      <div class="cks-quickstart${location === 'top' ? ' cks-quickstart-top' : ''}" role="region" aria-label="Quick start research shortcuts">
         ${shortcuts
-          .filter(s => s.id !== 'leaders')
+          .filter(s => location === 'top' ? ['today','minutes_up','threes','form','defense','saved'].includes(s.id) : s.id === 'cushion')
           .map(
             s => `
             <button type="button" class="cks-qs-chip ${s.active ? 'is-active' : ''}" data-act="quick-start" data-qs="${s.id}" aria-pressed="${s.active}"${s.tip ? ` title="${esc(s.tip)}"` : ''}>
@@ -2665,9 +2668,6 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         <span class="cks-count-line" data-testid="ck-result-count">${ranked.length} ${isBeginner ? 'results' : 'props'} · ${uniquePlayers} players</span>
         ${!isBeginner ? `
           <div class="cks-side-pace-row">
-            <button type="button" class="cks-btn cks-btn-sm ${state.includePace ? 'is-active' : ''}" data-act="toggle-pace" aria-pressed="${state.includePace}">
-              ⚡ ${state.includePace ? 'Pace on' : 'Pace off'}
-            </button>
             <select class="cks-select" aria-label="Pace sample window" data-act="pace-window">
               <option value="10" ${state.paceWindow === 10 ? 'selected' : ''}>L10 Pace</option>
               <option value="5" ${state.paceWindow === 5 ? 'selected' : ''}>L5 Pace</option>
@@ -3296,8 +3296,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             <button type="button" class="cks-nav-btn ${state.view === 'rankings' ? 'is-active' : ''}" data-act="set-view" data-view="rankings">
               <span>${isBeginner ? 'All Players' : 'Rankings'}</span><span class="cks-badge">${state.slate.props.length}</span>
             </button>
-            <button type="button" class="cks-nav-btn ${state.view === 'movers' ? 'is-active' : ''}" data-act="set-view" data-view="movers">
-              <span>${isBeginner ? 'Fast-Game Boosts' : 'Pace movers'}</span><span class="cks-badge">Δ</span>
+            <button type="button" class="cks-nav-btn ${state.includePace ? 'is-active' : ''}" data-act="toggle-pace" aria-pressed="${state.includePace}">
+              <span>⚡ ${state.includePace ? 'Pace on' : 'Pace off'}</span>
             </button>
             <button type="button" class="cks-nav-btn ${state.view === 'mylist' ? 'is-active' : ''}" data-act="set-view" data-view="mylist">
               <span>${isBeginner ? 'Saved Players' : 'My Universal List'}</span><span class="cks-badge">${state.universalList.length}</span>
@@ -3759,6 +3759,12 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
             })
             .join('')
         : `<div class="cks-sub" style="padding:4px 0;text-align:center;width:100%;">Upcoming NBA games appear here automatically as schedules post.</div>`;
+    }
+
+    if (topShortcutsEl) {
+      const showShortcuts = !PUBLIC_PAGE && !guestVisitor();
+      topShortcutsEl.hidden = !showShortcuts;
+      stableTopShortcuts.render(showShortcuts ? renderQuickStartBar(isBeginner, 'top') : '');
     }
 
     const activeChips = buildActiveFilterChips(ds.now, isBeginner);

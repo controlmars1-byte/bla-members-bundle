@@ -18,6 +18,44 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // Owner-approved #683: reverse only exact shortcut placement and Pace-toggle markup hunks.
+  for (const [next, prior] of [
+  [
+    "    <div data-role=\"top-shortcuts\" hidden></div>\n",
+    ""
+  ],
+  [
+    "  const topShortcutsEl = headerEl.querySelector('[data-role=\"top-shortcuts\"]');\n  const stableTopShortcuts = createStableRenderer(topShortcutsEl);\n",
+    ""
+  ],
+  [
+    "  function renderQuickStartBar(isBeginner, location = 'rail') {",
+    "  function renderQuickStartBar(isBeginner) {"
+  ],
+  [
+    "      <div class=\"cks-quickstart${location === 'top' ? ' cks-quickstart-top' : ''}\" role=\"region\" aria-label=\"Quick start research shortcuts\">",
+    "      <div class=\"cks-quickstart\" role=\"region\" aria-label=\"Quick start research shortcuts\">"
+  ],
+  [
+    "          .filter(s => location === 'top' ? ['today','minutes_up','threes','form','defense','saved'].includes(s.id) : s.id === 'cushion')",
+    "          .filter(s => s.id !== 'leaders')"
+  ],
+  [
+    "          <div class=\"cks-side-pace-row\">\n            <select class=\"cks-select\" aria-label=\"Pace sample window\" data-act=\"pace-window\">",
+    "          <div class=\"cks-side-pace-row\">\n            <button type=\"button\" class=\"cks-btn cks-btn-sm ${state.includePace ? 'is-active' : ''}\" data-act=\"toggle-pace\" aria-pressed=\"${state.includePace}\">\n              ⚡ ${state.includePace ? 'Pace on' : 'Pace off'}\n            </button>\n            <select class=\"cks-select\" aria-label=\"Pace sample window\" data-act=\"pace-window\">"
+  ],
+  [
+    "            <button type=\"button\" class=\"cks-nav-btn ${state.includePace ? 'is-active' : ''}\" data-act=\"toggle-pace\" aria-pressed=\"${state.includePace}\">\n              <span>⚡ ${state.includePace ? 'Pace on' : 'Pace off'}</span>\n            </button>",
+    "            <button type=\"button\" class=\"cks-nav-btn ${state.view === 'movers' ? 'is-active' : ''}\" data-act=\"set-view\" data-view=\"movers\">\n              <span>${isBeginner ? 'Fast-Game Boosts' : 'Pace movers'}</span><span class=\"cks-badge\">Δ</span>\n            </button>"
+  ],
+  [
+    "    if (topShortcutsEl) {\n      const showShortcuts = !PUBLIC_PAGE && !guestVisitor();\n      topShortcutsEl.hidden = !showShortcuts;\n      stableTopShortcuts.render(showShortcuts ? renderQuickStartBar(isBeginner, 'top') : '');\n    }\n\n",
+    ""
+  ]
+]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'exact approved shortcut layout hunk');
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
   // ALT LINE label on player-card odds (owner request, 26 Dec 2026)
   {
     const next = '    return `<span class="cks-sr-only">Regular line price </span><span class="cks-regular-odds">${esc(regular)}</span><span class="cks-alt-odds"><span class="cks-alt-odds-label">ALT LINE</span><span class="cks-sr-only">Over ${esc(r.queenAltLine.line)} price </span>${altPrice}</span>`;\n';

@@ -9262,3 +9262,12 @@ html[data-mb-style="d"] .cks-prop-line .cks-alt-odds .cks-alt-hot {
 }
 
 
+
+/* Existing six research shortcuts move from the rail to the full-width strip under the game cards. */
+.cks-topbar [data-role="top-shortcuts"] { min-width: 0; }
+.cks-topbar [data-role="top-shortcuts"][hidden] { display: none !important; }
+.cks-topbar .cks-quickstart-top { justify-content: space-between; flex-wrap: wrap; overflow: visible; gap: 7px; }
+.cks-topbar .cks-quickstart-top .cks-qs-chip { flex: 1 1 auto; justify-content: center; min-width: 0; }
+@media (max-width: 760px) {
+  .cks-topbar .cks-quickstart-top .cks-qs-chip { flex: 1 1 42%; white-space: normal; min-height: 44px; text-align: center; }
+}

@@ -47,17 +47,23 @@ test("board.js keeps guests on Rankings and ignores member-only strip actions", 
   assert.match(board, /if \(guestVisitor\(\) && GUEST_BLOCKED_QS.has\(el.dataset.qs\)\) return;/);
   assert.match(board, /if \(guestVisitor\(\) && GUEST_BLOCKED_VIEWS.has\(el.dataset.view\)\) return;/);
   assert.match(board, /data-view="rankings"/);
-  assert.match(board, /data-view="movers"/);
+  assert.doesNotMatch(board, /data-view="movers"/);
+  assert.match(board, /data-act="toggle-pace" aria-pressed=/);
+  assert.match(board, /const showShortcuts = !PUBLIC_PAGE && !guestVisitor\(\)/);
   assert.match(board, /data-qs="leaders"|id: 'leaders'/);
   assert.match(board, /All upcoming games/);
   assert.match(board, /Top 50 scorers/);
-  assert.match(board, /Pace movers/);
+  assert.doesNotMatch(board, /Fast-Game Boosts|Pace movers/);
+  assert.match(board, /Pace on\x27 : \x27Pace off/);
 });
 
 test("signed-in members still get the preset strip and board view tabs in markup", () => {
   const board = read("site/court-kings/board.js");
   const css = read("site/court-kings/board.css");
-  assert.match(board, /class="cks-quickstart"/);
+  assert.match(board, /class="cks-quickstart\$\{/);
+  assert.match(board, /data-role="top-games-list"[^>]*><\/div>\s*<div data-role="top-shortcuts"/);
+  assert.match(board, /stableTopShortcuts\.render\(showShortcuts \? renderQuickStartBar\(isBeginner, \x27top\x27\)/);
+  assert.equal((board.match(/data-act="toggle-pace"/g) || []).length, 1);
   assert.match(board, /class="cks-nav-list"/);
   assert.match(board, /data-act="quick-start"/);
   assert.match(board, /data-act="set-view"/);
