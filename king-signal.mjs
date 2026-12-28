@@ -17,7 +17,7 @@ import { queenPicks, queenLeaders, QUEEN_RULE_VERSION } from './site/court-kings
 import { regularPoints } from './site/court-kings/king-props.mjs';
 
 export function crownPointsKings(rows, nowMs, env = process.env) {
-  const minimum = Number(env.CK_KP_CROWN_MIN);
+  const minimum = Number(env.CK_KP_CROWN_MIN ?? 75);
   if (!Number.isFinite(minimum) || minimum <= 0 || minimum > 100) return [];
   return rows.filter(row => regularPoints(row, nowMs) && scorePropRow(row).score >= minimum);
 }

@@ -78,7 +78,7 @@ test('The configured minimum includes each distinct full Points Over even withou
     { isAltLine: true }, { oddsStale: true }, { gameState: 'in' }, { status: 'Out' }
   ].map((change, i) => ({ ...exact, id: 'reject' + i, line: 30 + i, ...change }));
   const props = [exact, { ...exact, id: 'duplicate' }, { ...exact, id: 'two', line: 13.5, dvpRank: 25 }, ...invalid];
-  const disabled = createKingFeed({ env: {} });
+  const disabled = createKingFeed({ env: { CK_KP_CROWN_MIN: 'invalid' } });
   assert.deepEqual((await disabled(null, { props }, null, nowMs)).kingProps.ids, []);
   const { scorePropRow } = await import('../site/court-kings/scoring.mjs');
   const feed = createKingFeed({ env: { CK_KP_CROWN_MIN: String(scorePropRow(exact).score) } });
