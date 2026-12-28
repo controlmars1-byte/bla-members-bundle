@@ -161,7 +161,18 @@ export async function publishGuestScorecard(kv,graded) {
 }
 // Never read arbitrary requested current rows; choose newest independently verified
 // complete slate (even honest empty), with no guest provider calls or writes.
-export async function newestCompletedGuestScorecard(kv,dates,readGraded){
+// With a request (owner, 28 Dec 2026) a guest may also open an earlier day or "all", but only among days that passed that same check;
+// anything else still gets the newest complete day.
+export async function newestCompletedGuestScorecard(kv,dates,readGraded,requested=null){
+ if(typeof requested==='string'){
+  const days=[];
+  for(const date of rows(dates)){const day=await newestCompletedGuestScorecard(kv,[date],readGraded);if(day.slateDate===date&&(!days.length||day.allResults.length))days.push(day);}
+  if(days.length){
+   const availableDates=days.map(d=>d.slateDate);
+   if(requested==='all'){const {latestResults}=await import('./all-dates.mjs');return {...latestResults(days,availableDates),guest:true};}
+   return {...(days.find(d=>d.slateDate===requested)||days[0]),availableDates,archivedDates:[]};
+  }
+ }
  for(const date of dates){
   const durable=await readPublishedGuestScorecard(kv,{slateDate:date});
   if(durable)return durable;

@@ -20,6 +20,7 @@ test('player-card presentation is CSS-only except independently approved score a
   let approvedBoard = boardJs;
   // PR #708 renamed the panel heading from "Filters & sorting" to "Filters". Put exactly those four words back before the older checks.
   for (const [next, prior] of [
+    ["if (date !== 'all' && !state.scorecardData?.availableDates?.includes(date)) return;", "if (!date || !state.scorecardData?.availableDates?.includes(date)) return;"], // the All dates button (owner, 28 Dec 2026)
     ['<div class="cks-rail-filters" aria-label="Filters">', '<div class="cks-rail-filters" aria-label="Filters and sorting">'],
     ["<span>Filters${totalActiveFilters ? ", "<span>Filters &amp; sorting${totalActiveFilters ? "],
     ['aria-modal="true" aria-label="Filters" data-testid="ck-filters-dialog"', 'aria-modal="true" aria-label="Filters and sorting" data-testid="ck-filters-dialog"'],

@@ -4609,7 +4609,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     if (act === 'scorecard-step-date') {
       const date = String(el.dataset.date || '');
-      if (!date || !state.scorecardData?.availableDates?.includes(date)) return;
+      if (date !== 'all' && !state.scorecardData?.availableDates?.includes(date)) return;
       state.scorecardDate = date;
       void loadScorecardData(date);
       return;

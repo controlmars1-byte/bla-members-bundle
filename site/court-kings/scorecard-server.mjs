@@ -414,6 +414,13 @@ export async function getGradedScorecardFromKv({
   return result;
 }
 
+// Members' "All dates": the newest finished results from every saved day, read the same way as each day on its own.
+export async function getAllDatesFromKv({ kv, fetchImpl = globalThis.fetch, nowMs = Date.now(), quarterMinutes = null } = {}) {
+  const today = formatEtSlateDate(nowMs), dates = listedDates(await kv.get(SCORECARD_INDEX_KEY)).filter(d => d <= today).sort().reverse();
+  const { readLatestResults } = await import('./all-dates.mjs');
+  return readLatestResults(dates, requestedDate => getGradedScorecardFromKv({ kv, requestedDate, fetchImpl, nowMs, quarterMinutes }));
+}
+
 // The boxes on Top Prop Results: every slate since the fresh start (owner, 27 Dec 2026: all time, not 7 days), counted from the same frozen, officially graded rows.
 const WEEK_DAY_CACHE = new Map(); // finished day -> its counts; an unfinished day is always recounted
 const tally = rows => {
