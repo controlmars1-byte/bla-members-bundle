@@ -11,7 +11,7 @@ export const SOCKET = '/api/ladder-court/socket';
 export const chatKey = (room) => 'ladder/chat/' + room;
 export const REPORTS = 'ladder/chat-reports';
 export const COURT_SIZE = 24, KEEP = 200, TEXT = 300;
-const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|au|io|bet|gg|ly|me|co|xyz|app)\b)/i;
+export const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|au|io|bet|gg|ly|me|co|xyz|app)\b)/i;
 const tag = (uid) => createHash('sha256').update('ladder-chat:' + uid).digest('hex').slice(0, 12); // stands in for a member's id
 const num = (v, low, high) => (typeof v === 'number' && Number.isFinite(v) && v >= low && v <= high ? v : null);
 // Only numbers a real shot can have are passed on to the other players.
