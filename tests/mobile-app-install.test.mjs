@@ -58,7 +58,10 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
   assert.match(html, /rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png"/);
   assert.match(html, /data-testid="approved-app-preview"/);
-  assert.match(html, /FOLLOW THE <span>KING’S SIGNALS\.<\/span>/);
+  assert.match(html, /class="ck-3d-line ck-3d-white"[^>]*>Our Court\.<\/span>/);
+  assert.match(html, /class="ck-3d-line ck-3d-green"[^>]*>Your Ladder\.<\/span>/);
+  assert.match(html, /id="ck-wave-canvas"/);
+  assert.match(html, /class="ck-glass-stage"/);
   assert.match(html, /We are NOT selling AI picks\./);
   assert.doesNotMatch(html, /id="king-and-queen"|data-testid="king-queen-section"/);
   assert.match(html, /He Does the Research and <span>Gets the Props Ready for You<\/span>/);
@@ -179,7 +182,7 @@ test("live /, /install, /install/qr.svg, and /m PWA start_url routes work for bo
     assert.equal(guestInstall.status, 200, path);
     assert.match(guestInstall.headers.get("content-type") || "", /text\/html/);
     const guestHtml = await guestInstall.text();
-    assert.match(guestHtml, /FOLLOW THE <span>KING’S SIGNALS\.<\/span>/);
+    assert.match(guestHtml, /Our Court\.<\/span>[\s\S]*Your Ladder\.<\/span>/);
   }
 
   const qrRes = await fetch(s.origin + "/install/qr.svg");

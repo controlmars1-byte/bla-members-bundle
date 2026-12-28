@@ -19,16 +19,31 @@
     } catch (e) {}
   }
 
+  function applyChallengeGuestTheme(isGuest) {
+    const root = typeof document !== "undefined" ? document.documentElement : null;
+    if (!root || !root.classList) return;
+    root.classList.toggle("ck-guest", isGuest);
+    root.classList.toggle("ck-auth-on", !isGuest);
+    const look = isGuest ? "green-black" : "red-black";
+    root.setAttribute("data-ck-ui-theme", look);
+    root.setAttribute("data-ck-page-look", look);
+    const logo = isGuest ? "/gemini/design-art/ck-logo-green-2k.webp" : "/gemini/design-art/ck-logo-red-2k.webp";
+    document.querySelectorAll?.("header .ck-page-brand img")?.forEach((img) => {
+      if (img.getAttribute("src") !== logo) img.setAttribute("src", logo);
+    });
+  }
+
   let coinRefresh = 0;
   async function refreshAccountCoins() {
     const pill = document.querySelector("[data-ladder-total-coins]");
     const el = document.getElementById("header-balance");
-    if (!pill || !el) return;
     const current = ++coinRefresh;
     let bankroll;
+    let isGuest = true;
     try {
       const session = await fetch("/api/session", { credentials: "same-origin", cache: "no-store" });
       if (session.ok) {
+        isGuest = false;
         const roles = (await session.json()).roles;
         if (Array.isArray(roles) && (roles.includes("member") || roles.includes("admin"))) {
           const personal = await fetch("/api/ladder/personal", { credentials: "same-origin", cache: "no-store" });
@@ -37,6 +52,8 @@
       }
     } catch (e) {}
     if (current !== coinRefresh) return;
+    applyChallengeGuestTheme(isGuest);
+    if (!pill || !el) return;
     const show = Number.isFinite(bankroll) && bankroll >= 0;
     // Shown as a whole number only. The exact balance stays in the account and in the screen-reader and hover text.
     el.textContent = show ? Math.round(bankroll).toLocaleString("en-US") : "—";
