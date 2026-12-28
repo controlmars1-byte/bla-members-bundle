@@ -126,7 +126,7 @@ test(
           let selectedSignal = '';
           function paint() {
             const html = renderPropScorecardHtml({ scorecardData: baseData, loading: false, error: '', selectedSignal });
-            wrap.innerHTML = html.match(/<section class="cks-neon-signals"[\\s\\S]*?<\\/section>/)[0];
+            wrap.innerHTML = html.match(/<section class="cks-neon-signals"[\\s\\S]*?<\\/section>/g).join('');
           }
           wrap.addEventListener('click', e => {
             const btn = e.target.closest('.cks-neon-signal-btn[data-act="scorecard-signal"]');

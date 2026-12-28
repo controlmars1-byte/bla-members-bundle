@@ -80,3 +80,9 @@ html.ck-guest .cks-neon-signal:not([data-signal="King"]):not([data-signal="Queen
 .cks-live-dot { display: inline-block; width: .55em; height: .55em; margin-right: .4em; border-radius: 50%; background: #4dffa0; vertical-align: .08em; animation: cks-live 1.6s ease-in-out infinite; }
 @keyframes cks-live { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .cks-live-dot { animation: none; } }
+
+/* Give the existing stamp its own space on the dated King result cards. */
+.cks-neon-scorecard [data-king-result].is-grade-hit .cks-sc-card-main { padding-right: 66px; }
+.cks-neon-scorecard [data-king-result] .cks-stamps.is-hit .cks-neon-hit { width: 82px; top: -13px; right: -4px; }
+.cks-neon-scorecard [data-king-result] .cks-sc-player { flex-wrap: wrap; }
+.cks-neon-scorecard [data-king-result] .cks-sc-saved-line { white-space: normal; }
