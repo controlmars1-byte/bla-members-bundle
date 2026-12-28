@@ -131,11 +131,25 @@
   function hideGuestUi() {
     document.documentElement.classList.add("ck-guest");
     document.documentElement.classList.remove("ck-auth-on");
+    if (PATH === "/challenge-center") {
+      document.documentElement.setAttribute("data-ck-ui-theme", "green-black");
+      document.documentElement.setAttribute("data-ck-page-look", "green-black");
+      document.querySelectorAll("header .ck-page-brand img").forEach((img) => {
+        img.setAttribute("src", "/gemini/design-art/ck-logo-green-2k.webp");
+      });
+    }
   }
 
   function showMemberUi() {
     document.documentElement.classList.remove("ck-guest");
     document.documentElement.classList.add("ck-auth-on");
+    if (PATH === "/challenge-center") {
+      document.documentElement.setAttribute("data-ck-ui-theme", "red-black");
+      document.documentElement.setAttribute("data-ck-page-look", "red-black");
+      document.querySelectorAll("header .ck-page-brand img").forEach((img) => {
+        img.setAttribute("src", "/gemini/design-art/ck-logo-red-2k.webp");
+      });
+    }
   }
 
   function hideGuestNode(el) {
