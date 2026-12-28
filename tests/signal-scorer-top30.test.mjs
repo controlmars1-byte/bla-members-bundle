@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { selectKingSignal, pinKingSignal } from '../site/court-kings/top-group.mjs';
+import { selectKingSignal } from '../king-signal.mjs';
+import { pinKingSignal } from '../site/court-kings/top-group.mjs';
 
 const mk = (id, rawScore, over = {}) => ({
   id: String(id), market: 'pts', player: 'P' + id, rawScore, score: rawScore, dvpRank: 5, l5HitPct: 80,
@@ -61,21 +62,24 @@ test('pin only visible qualifying IDs, preserve other filters and relative order
 test('one exact replacement control, chip, three responsive badge paths; pin before pagination on or off',()=>{
   const b=fs.readFileSync('site/court-kings/board.js','utf8');
   assert.doesNotMatch(b,/scorerTop30|Signal Scorer/);
-  assert.ok(b.includes("state.statsData?.status === 'fresh' ? topPerGameScorerIds(state.statsData.players, 40)"),'reject stale PPG/MPG leaderboard data');
+  assert.doesNotMatch(b, /selectKingSignal|topPerGameScorerIds/);
+  const server = fs.readFileSync('king-signal.mjs','utf8');
+  assert.ok(server.includes("statsData?.status !== 'fresh'") && server.includes('topPerGameScorerIds(statsData.players, 40)'));
   assert.equal((b.match(/data-filter="kingSignal"/g)||[]).length,1);
   assert.match(b,/flag:kingSignal/);
   assert.ok(b.includes("signalKeys = ['queenSignal', 'reboundSignal', 'blockSignal', 'stealSignal', 'kingSignal', 'threePmSignal', 'arSignal']"));
   assert.match(b,/if \(val && signalKeys.includes\(key\)\) \{\s*for \(const other of signalKeys\) state\[other\] = other === key;/);
   assert.equal((b.match(/queenSignal: false, reboundSignal: false, blockSignal: false, stealSignal: false, kingSignal: false/g)||[]).length,3);
   assert.match(b,/state\.queenSignal, state\.reboundSignal, state\.blockSignal, state\.stealSignal, state\.kingSignal, state\.aligned/);
-  assert.ok(b.indexOf('data-filter="stealSignal"') < b.indexOf('data-filter="kingSignal"'));
+  assert.ok(b.indexOf('data-filter="kingSignal"') < b.indexOf('data-filter="queenSignal"'));
+  assert.ok(b.indexOf('data-filter="queenSignal"') < b.indexOf('data-filter="blockSignal"'));
 
   assert.match(b,/const CK_KING_CROWN_SVG = '<svg class="cks-king-crown"[^>]+aria-hidden="true" focusable="false">/);
-  assert.match(b,/CK_KING_CROWN_SVG} King Signal/);
+  assert.match(b,/CK_KING_CROWN_SVG} King Props/);
   assert.match(b,/CK_CROWN_SVG = '<svg class="cks-crown-ico"/);
   assert.match(b,/class="cks-card-crown" title="Elite Props"/);
   assert.match(b,/class="cks-check-pill"/);
-  assert.match(b,/const CK_QUALIFIED_KING_MURAL = `<img class="cks-qualified-king-mural"[^>]+alt="King Signal"/);
+  assert.match(b,/const CK_QUALIFIED_KING_MURAL = `<img class="cks-qualified-king-mural"[^>]+alt="King Props"/);
   assert.equal((b.match(/locallyQualifiedKing && r\.isKingSignal === true \? CK_QUALIFIED_KING_MURAL/g)||[]).length,3);
   for (const renderer of ['renderBeginnerCard','renderProTableRow','renderProMobileCard']) {
     assert.equal(b.split(renderer + '(r, selected, ds.kingIds.has(r.id))').length-1,2);

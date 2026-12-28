@@ -2614,6 +2614,38 @@ async function ckResearchCards(store, now, includeExpired = false) {
   }
   return [...cards.values()].filter(row => includeExpired || Date.parse(row.tipAEDT) > now.getTime()).map(row => includeExpired ? row : ckWithBdlPilot(ckWithBdlBatch(row)));
 }
+async function ckMemberKingSlate(store, slate, now, stats, background = false) {
+  if (!slate?.props?.length || slate.stale) return slate;
+  const { memberKingSlate } = await import("./king-prop-feed.mjs");
+  return memberKingSlate(store, slate, stats, Number(now), background);
+}
+
+// Freeze confirmed picks even if nobody has opened the board. Only read the
+// cached slate near a tip. Keep background work off the guest request path.
+let kingTickRunning = false, lastKingSignature = "[]";
+async function ckKingTick() {
+  if (kingTickRunning || !process.env.CK_KP_SCHEMA_V1) return;
+  kingTickRunning = true;
+  try {
+    const store = kv(), svc = await getCkSlateService(), now = new Date();
+    const ext = await svc.getExternalSlate(Number(now), false);
+    if (!ext.games?.some(g => Date.parse(g.tipISO) > now && Date.parse(g.tipISO)-now <= 120*60000)) return;
+    const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+    const stats = await getPlayerStats(store).catch(() => null);
+    const slate = await svc.buildSlate({kv:store, testerCards:await ckResearchCards(store,now),forceRefresh:false});
+    const member = await ckMemberKingSlate(store, slate, now, stats, true);
+    const signature = JSON.stringify(member?.kingProps?.ids || []);
+    if (signature !== lastKingSignature) {
+      lastKingSignature = signature;
+      ckSlateMemo.delete("member");
+      ckBumpLive("props");
+    }
+    if (!member?.kingProps?.ids?.length) return;
+    const { syncPregameScorecardToKv } = await import("./site/court-kings/scorecard-server.mjs");
+    await syncPregameScorecardToKv({kv:store,slate:member,statsData:stats,nowMs:Date.now(),kingOnly:true});
+  } finally { kingTickRunning = false; }
+}
+
 let ckSlateServicePromise = null;
 // Finished-game stats, kept across restarts (public box-score data only).
 const CK_GAMES_KEY = "court-kings/finished-games";
@@ -6018,12 +6050,15 @@ async function handle(req, deps) {
       const svc = await getCkSlateService();
       const testerCards = await ckResearchCards(kv2, now);
       const make = async () => {
-        const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
+        const base = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
+        const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+        const stats = await getPlayerStats(kv2).catch(() => null);
+        const slate = await ckMemberKingSlate(kv2,base,now,stats).catch(() => base);
         if (force || now - (globalThis.__ckLastScorecardSyncAt || 0) >= 90_000) {
           globalThis.__ckLastScorecardSyncAt = now;
           void Promise.all([
             import("./site/court-kings/scorecard-server.mjs"),
-            import("./site/court-kings/nba-stats-server.mjs").then(mod => mod.getPlayerStats(kv2).catch(() => null)),
+            stats,
           ])
             .then(([{ syncPregameScorecardToKv }, statsData]) =>
               syncPregameScorecardToKv({ kv: kv2, slate, statsData, nowMs: now })
@@ -6049,7 +6084,8 @@ async function handle(req, deps) {
         getPlayerStats(kv2).catch(() => null),
       ]);
       const requestedDate = str(url.searchParams.get("date"), 16);
-      const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes });
+      const memberSlate = await ckMemberKingSlate(kv2,slate,now,statsData).catch(() => slate);
+      const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate: memberSlate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes });
       // Saves the guest-safe copy on the side. The member's own answer never waits for it or changes with it.
       void import("./site/court-kings/guest-settled-view.mjs").then(mod => mod.publishGuestScorecard(kv2, graded)).catch(() => null);
       return json2(200, graded);
@@ -6057,7 +6093,8 @@ async function handle(req, deps) {
     case "court-kings/week-results": {
       if (m !== "GET") return deny(405, "GET only");
       const { getWeekResults } = await import("./site/court-kings/scorecard-server.mjs");
-      return json2(200, await getWeekResults({ kv: kv2, nowMs: Number(now) }));
+      const { replayAdditions } = await import("./king-prop-replay.mjs");
+      return json2(200, await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) }));
     }
     case "court-kings/list": {
       if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");
@@ -9664,6 +9701,7 @@ blaBoot().then(async () => {
       .catch(() => {});
     setTimeout(() => { void warmCkSlate(); void warmCkPlayerStats(); }, 1000).unref?.();
     setInterval(warmCkSlate, 15 * 60 * 1000).unref?.();
+    setInterval(() => { void ckKingTick().catch(() => {}); }, 90_000).unref?.();
     setInterval(warmCkPlayerStats, 60 * 60 * 1000).unref?.();
   }
   if (seedLoaded() && !process.env.BLA_LADDER_NO_TIMER && (process.env.BLA_LADDER_TIMER === "1" || process.env.NODE_ENV === "production")) {
