@@ -272,30 +272,6 @@ a {
   background: rgba(0, 255, 136, 0.12);
 }
 
-.ck-wave-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.06);
-  color: #cfe3d8;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.ck-wave-toggle:hover {
-  background: rgba(0, 255, 136, 0.14);
-  border-color: rgba(0, 255, 136, 0.44);
-  color: #ffffff;
-}
-
 .ck-inst-signin-pill {
   display: inline-flex;
   align-items: center;
@@ -1849,10 +1825,6 @@ a {
 @media (max-width: 420px) {
   .ck-inst-brand-logo {
     width: 50px;
-  }
-  .ck-wave-toggle {
-    padding: 0 9px;
-    font-size: 10.5px;
   }
   .ck-inst-signin-pill {
     padding: 0 12px;

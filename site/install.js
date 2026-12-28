@@ -180,22 +180,15 @@
   function setupWaveCanvas() {
     const canvas = document.getElementById("ck-wave-canvas");
     const host = canvas?.closest(".ck-top-atmosphere");
-    const toggleBtn = document.getElementById("ck-wave-toggle");
     if (!canvas || !host) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     const reduceMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-    let paused = reduceMotion;
     let width = 0;
     let height = 0;
     let phase = 0.65;
-    let rafId = 0;
     let lastTs = 0;
-
-    function syncToggleLabel() {
-      if (toggleBtn) toggleBtn.textContent = paused ? "Play wave" : "Pause wave";
-    }
 
     function resize() {
       const rect = host.getBoundingClientRect();
@@ -259,28 +252,12 @@
     }
 
     function tick(now) {
-      if (paused) {
-        rafId = 0;
-        return;
-      }
       if (now - lastTs >= 33) {
         phase += 0.017;
         draw(phase);
         lastTs = now;
       }
-      rafId = window.requestAnimationFrame(tick);
-    }
-
-    if (toggleBtn) {
-      syncToggleLabel();
-      toggleBtn.addEventListener("click", () => {
-        paused = !paused;
-        syncToggleLabel();
-        if (!paused && !rafId) {
-          lastTs = 0;
-          rafId = window.requestAnimationFrame(tick);
-        }
-      });
+      window.requestAnimationFrame(tick);
     }
 
     resize();
@@ -290,9 +267,8 @@
       window.addEventListener("resize", resize);
     }
 
-    if (!paused) {
-      rafId = window.requestAnimationFrame(tick);
-    }
+    // Always moving, with no button (owner, 28 Dec 2026). It only holds still when the visitor's own device asks for less motion.
+    if (!reduceMotion) window.requestAnimationFrame(tick);
   }
 
   function setupWayCards() {
