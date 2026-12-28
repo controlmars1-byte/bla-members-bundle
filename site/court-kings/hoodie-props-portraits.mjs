@@ -210,6 +210,78 @@ export const HOODIE_ROWS = Object.freeze([
   ['1642863', '5203685', 'PHX', '0f698814129dd11e'], // Khaman Maluach
   ['1626171', '3064482', 'MIA', '058eef1345225d18'], // Bobby Portis Jr.
   ['1631250', '4397233', 'MIL', 'fe352a9816e9c2d6'], // Pete Nance
+  ['1643512', '5149115', 'TOR', '6af99f2772a72320'], // Allen Graves
+  ['1630191', '4432810', 'MEM', 'ca3cb3d7721a79a4'], // Isaiah Stewart
+  ['1630692', '4278402', 'PHX', '1a832233713c16e3'], // Jordan Goodwin
+  ['1628991', '4277961', 'UTA', '8c73fbbbb2bebaee'], // Jaren Jackson Jr.
+  ['1629684', '4066218', 'CHA', '3c0b33a049a30d3f'], // Grant Williams
+  ['1631245', '4592829', 'IND', '8a74109a872817c9'], // Quenton Jackson
+  ['203994', '3102530', 'UTA', '3b223162eee3b74d'], // Jusuf Nurkić
+  ['1626168', '3136196', 'MIN', '3afc276619e63f04'], // Trey Lyles
+  ['1630573', '4065804', 'BOS', 'e13ab1a2dc135561'], // Sam Hauser
+  ['201942', '3978', 'DEN', '745ec2fb03056a7b'], // DeMar DeRozan
+  ['1641729', '5105839', 'UTA', '392c07d98dfa157e'], // Brice Sensabaugh
+  ['1642883', '4602025', 'CHA', '102f922bf7bba1cd'], // Sion James
+  ['1629004', '3133602', 'UTA', 'dcb82f2dc059868f'], // Svi Mykhailiuk
+  ['1630611', '4997536', 'GSW', '1aa5c7f6f76f580c'], // Gui Santos
+  ['1641744', '4600663', 'MEM', 'ef03708cdeca490a'], // Zach Edey
+  ['1642419', '4431893', 'TOR', '7a9942dcb1e50cbf'], // Jamison Battle
+  ['1630200', '4395626', 'CHI', '4c5e854ae79a66ed'], // Tre Jones
+  ['1642274', '5061589', 'NOP', '80ea0a97210214b5'], // Yves Missi
+  ['1630167', '4278355', 'IND', '3adc4e71507743d5'], // Obi Toppin
+  ['1631200', '4594326', 'MEM', '4d57255fd44fb05c'], // Kris Murray
+  ['1630172', '4431687', 'CHI', '3d0bea39284e53b4'], // Patrick Williams
+  ['1643516', '4873153', 'DAL', '448678af52af8a6d'], // Morez Johnson Jr.
+  ['1643553', '5107157', 'MIA', '26e0ed5052c34314'], // Ryan Conwell
+  ['1630182', '4432811', 'UTA', '3c67af4114119628'], // Josh Green
+  ['1630572', '4278580', 'LAL', '75cc78bfa1db34c3'], // Sandro Mamukelashvili
+  ['1631248', '4593841', 'BOS', '44339e2f37746639'], // Baylor Scheierman
+  ['1642920', '4702352', 'LAC', 'a8999ae0f415d260'], // Kobe Sanders
+  ['1642263', '4711272', 'HOU', '07c7b84369da548d'], // Reed Sheppard
+  ['1627741', '2990984', 'CHI', 'ba7d2f3679ab502e'], // Buddy Hield
+  ['1629673', '4277956', 'BKN', 'f0189f8dd4a957c1'], // Jordan Poole
+  ['1629011', '4351852', 'BOS', '1b57eb3d9a3a87f4'], // Mitchell Robinson
+  ['1643417', '5164559', 'MIL', '196b3bfb42957340'], // Nate Ament
+  ['1641750', '4576060', 'CHA', '352a2c17e47ea46b'], // Ryan Kalkbrenner
+  ['1629048', '4348700', 'ORL', '6fd287c264364823'], // Goga Bitadze
+  ['1642848', '5238230', 'WAS', 'e26d90b059a69459'], // Tre Johnson
+  ['1631165', '4702177', 'BKN', '2c2fdbb3adc4636d'], // Keon Ellis
+  ['1631230', '4870562', 'PHI', '7c04f145f8c6a7c8'], // Dominick Barlow
+  ['1631105', '4433621', 'DET', '16b099297207524b'], // Jalen Duren
+  ['1626220', '2583632', 'CHA', '5ea8fa27f7f5c394'], // Royce O'Neale
+  ['1630551', '4432907', 'WAS', 'f0a2f54ea5353246'], // Justin Champagnie
+  ['1642350', '4698719', 'DEN', 'edf9834a9ecc2247'], // Trevon Brazile
+  ['1630540', '4431823', 'NYK', 'c6f86e44ce1685cb'], // Miles McBride
+  ['1642878', '5023693', 'CLE', '65175c6ca7aaa9f3'], // Tyrese Proctor
+  ['1631172', '4997526', 'MIL', 'f7e0d7da3a2b3b67'], // Ousmane Dieng
+  ['1630538', '4592492', 'MIN', '7712c1f09694cd2e'], // Bones Hyland
+  ['1642954', '4897262', 'GSW', '80c8796e623029c5'], // Will Richard
+  ['1642914', '4781746', 'MEM', 'f1f89b3e56b7186d'], // Javon Small
+  ['1629646', '4397886', 'GSW', '2c2d908942ced070'], // Charles Bassey
+  ['1629645', '4397140', 'ORL', '85af3782c0c16c3c'], // Kevin Porter Jr.
+  ['1627777', '2990969', 'GSW', '0a0c2cfb1f0e4909'], // Georges Niang
+  ['1642866', '5279133', 'MIN', 'f1de91b582258c62'], // Joan Beringer
+  ['1631119', '4432823', 'OKC', 'efafb65ad9c5045e'], // Jaylin Williams
+  ['1630570', '4431675', 'NOP', 'e3d9d71682a7959f'], // Trendon Watford
+  ['1628964', '4277919', 'UTA', '984ffd8e4195a771'], // Mo Bamba
+  ['1629750', '2596112', 'DET', '9a3eef9dc004c159'], // Javonte Green
+  ['1641842', '4683771', 'DET', '05574c26356eabd5'], // Ronald Holland II
+  ['1642346', '4888725', 'PHX', 'fcf5edc1a836721e'], // Ryan Dunn
+  ['1642461', '4592427', 'DEN', '045fdee1baf01295'], // Spencer Jones
+  ['1629057', '4066211', 'POR', '0122208cccb33a19'], // Robert Williams III
+  ['1641717', '4683692', 'OKC', '737bc8ee14bca336'], // Cason Wallace
+  ['1641716', '5106060', 'IND', '71722ee6d560783c'], // Jarace Walker
+  ['1641775', '4683689', 'BOS', 'a3c4b091d8d76cea'], // Jordan Walsh
+  ['1642615', '4279143', 'TOR', '21c012c0050f7602'], // Tyreke Key
+  ['1642268', '4683766', 'UTA', 'f0efa0eabc3f5f56'], // Isaiah Collier
+  ['1641713', '5105550', 'MEM', '6f26d50033da8a93'], // GG Jackson
+  ['203084', '6578', 'SAS', 'edf7588be84bbbd7'], // Harrison Barnes
+  ['1641740', '4432247', 'MIN', '6ea31aa29c79b350'], // Jaylen Clark
+  ['1630643', '4065731', 'IND', '58cecebe672d6f29'], // Jay Huff
+  ['1641854', '4701233', 'CLE', '9099040aa610fb6a'], // Craig Porter Jr.
+  ['1642278', '4433225', 'NYK', '8c0c52caa748c60a'], // Tyler Kolek
+  ['1641767', '4433076', 'IND', '16c555048f39ce36'], // Ben Sheppard
+  ['203903', '2528426', 'NYK', '731ce75d9eaf5dca'], // Jordan Clarkson
 ]);
 const BY_NBA = new Map(HOODIE_ROWS.map(r => [r[0], r]));
 const BY_ESPN = new Map(HOODIE_ROWS.map(r => [r[1], r]));

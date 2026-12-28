@@ -35,9 +35,9 @@ test('does not replace the portrait in global, expanded, list or other surfaces'
 
 test('native renderer opts in once per ranking presentation and retains original drawer and scoring routes', () => {
   const board = readFileSync(new URL('../site/court-kings/board.js', import.meta.url), 'utf8');
-  for (const surface of targets) assert.equal((board.match(new RegExp(`state\\.view === 'rankings' \\? '${surface}' : ''`, 'g')) || []).length, 1);
+  for (const surface of targets) assert.equal((board.match(new RegExp(`renderPlayerAvatar\\(r, '(?:cks-avatar-lg)?', '${surface}'\\)`, 'g')) || []).length, 1);
   assert.match(board, /renderPlayerAvatar\(selected, 'cks-avatar-lg', 'props-drawer'\)/);
-  assert.match(board, /renderPlayerAvatar\(item, 'cks-avatar-sm'\)/);
+  assert.match(board, /renderPlayerAvatar\(item, 'cks-avatar-sm', 'props-drawer'\)/);
   assert.equal((board.match(/locallyQualifiedKing && r.isKingSignal === true \? CK_QUALIFIED_KING_MURAL/g) || []).length, 3);
 });
 
