@@ -32,7 +32,7 @@
 .pk-seat.is-out{opacity:.62}.pk-seat.is-turn{border-color:#ffd36b;box-shadow:0 0 14px rgba(255,211,107,.7)}.pk-seat.is-won{border-color:#5dffb0;box-shadow:0 0 16px rgba(93,255,176,.7)}
 .pk-seat.is-turn::after{content:"";position:absolute;left:6px;right:6px;bottom:-7px;height:4px;border-radius:4px;background:#ffd36b;transform:scaleX(var(--left,1));transform-origin:0 50%;transition:transform .5s linear}
 .pk-dealer{position:absolute;right:-9px;top:-9px;width:20px;height:20px;border-radius:50%;background:#fff;color:#15171c;font:900 12px/20px Inter,sans-serif}
-.pk-seat[data-spot="0"]{left:50%;top:97%}.pk-seat[data-spot="1"]{left:15%;top:87%}.pk-seat[data-spot="2"]{left:12.5%;top:61%}.pk-seat[data-spot="3"]{left:14%;top:21%}.pk-seat[data-spot="4"]{left:50%;top:9%}.pk-seat[data-spot="5"]{left:86%;top:21%}.pk-seat[data-spot="6"]{left:87.5%;top:61%}.pk-seat[data-spot="7"]{left:85%;top:87%}
+.pk-seat[data-spot="0"]{left:50%;top:95%}.pk-seat[data-spot="1"]{left:14%;top:86%}.pk-seat[data-spot="2"]{left:11.5%;top:57%}.pk-seat[data-spot="3"]{left:12%;top:27%}.pk-seat[data-spot="4"]{left:29%;top:3%}.pk-seat[data-spot="5"]{left:71%;top:3%}.pk-seat[data-spot="6"]{left:88%;top:31%}.pk-seat[data-spot="7"]{left:87%;top:72%}
 .pk-mine{flex:none;display:flex;justify-content:center;align-items:center;gap:8px;min-height:102px;padding-top:12px;box-sizing:content-box;color:#c9aeb2}
 .pk-mine .pk-card{width:54px;height:76px}.pk-mine .pk-side{border-radius:9px}.pk-mine .pk-side b{font-size:27px}.pk-mine .pk-side em{font-size:26px}
 .pk .pk-peek{display:grid;justify-items:center;gap:5px;min-width:170px;padding:0;border:0;background:none;color:#ffd36b;touch-action:none}.pk-pair{display:flex;gap:8px;perspective:600px}.pk-peek small{font-size:12px;font-weight:700}
@@ -48,11 +48,16 @@
 @media (prefers-reduced-motion:reduce){.pk *{transition:none!important}}
 
 /* --head is the room above the felt for the dealer. It and the felt shrink with the screen, so your own cards always show. */
-.pk{--head:clamp(46px,calc(22dvh - 62px),104px)}
+.pk{--head:clamp(38px,calc(22dvh - 62px),104px)}
 .pk-stage{position:absolute;left:0;right:0;bottom:0;top:calc(var(--head)*-1);width:100%;height:calc(100% + var(--head));pointer-events:none;opacity:0}
 .pk-felt.has-stage{margin-top:var(--head)}.has-stage .pk-stage{opacity:1}.has-stage .pk-top3d{display:none}
-.pk-felt{min-height:clamp(190px,34dvh,330px)}
-@media (max-height:780px){.pk-body{padding:6px 10px;gap:4px}.pk-top{padding-block:2px}.pk-mine{min-height:62px;padding-top:4px}.pk-mine .pk-card{width:42px;height:59px}.pk-mine .pk-side b{font-size:21px}.pk-mine .pk-side em{font-size:20px}
+.pk-felt{min-height:clamp(158px,34dvh,330px)}
+@media (max-height:820px){.pk-body{padding:6px 10px;gap:4px}.pk-top{padding-block:2px}.pk-mine{min-height:62px;padding-top:9px}.pk-mine .pk-card{width:42px;height:59px}.pk-mine .pk-side b{font-size:21px}.pk-mine .pk-side em{font-size:20px}
 .pk .pk-peek{display:flex;align-items:center;gap:10px}.pk-foot{gap:6px;padding-block:4px calc(8px + env(safe-area-inset-bottom))}.pk-acts button{min-height:46px}
-.pk-card:not(.is-small,.pk-mine *),.pk-slot{width:31px;height:44px}.pk-board{gap:3px}.pk-board .pk-side b{font-size:17px}.pk-board .pk-side em{font-size:15px}.pk-middle{gap:3px;top:43%}
-.pk-seat{width:68px;min-height:36px;padding:2px 3px}.pk-hand{margin-top:-19px}.pk-card.is-small{width:21px;height:29px}.pk-seat[data-spot="3"],.pk-seat[data-spot="5"]{top:15%}.pk-seat[data-spot="2"],.pk-seat[data-spot="6"]{top:58%}.pk-seat[data-spot="3"]{left:11%}.pk-seat[data-spot="5"]{left:89%}.pk-seat[data-spot="2"]{left:10.4%}.pk-seat[data-spot="6"]{left:89.6%}}
+.pk-card:not(.is-small,.pk-mine *),.pk-slot{width:31px;height:44px}.pk-board{gap:3px}.pk-board .pk-side b{font-size:17px}.pk-board .pk-side em{font-size:15px}.pk-middle{gap:3px;top:45%}
+.pk-seat{width:68px;min-height:36px;padding:2px 3px;line-height:1.22}.pk-hand{margin-top:-17px}.pk-card.is-small{width:20px;height:27px}.pk-seat[data-spot="0"]{top:91%}.pk-seat[data-spot="2"]{left:10.4%}}
+@media (max-height:600px){.pk-seat{width:62px;font-size:11px}.pk-seat small{font-size:11px}.pk-hand{margin-top:-13px}.pk-card.is-small{width:17px;height:23px}.is-small .pk-side b{font-size:11px}.is-small .pk-side em{font-size:10px}.pk-seat[data-spot="0"]{top:89%}.pk-seat[data-spot="1"]{top:88%;left:12%}.pk-seat[data-spot="2"]{top:58%}.pk-seat[data-spot="7"]{left:89%}
+.pk-mine .pk-card{width:36px;height:50px}.pk-mine{min-height:52px;padding-top:7px}.pk-chip{min-height:40px}.pk-size input{height:26px}.pk-x{height:40px}}
+/* A phone on its side: the table on the left, your buttons on the right. */
+@media (max-height:450px) and (min-width:500px){.pk{--head:26px;width:100vw;height:100dvh;border-radius:0}.pk[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 214px}.pk-top{grid-column:1/-1}.pk-body{grid-row:2}.pk-foot{grid-row:2;grid-column:2;align-content:center}.pk-note{grid-column:1/-1}
+.pk-felt{min-height:120px}.pk-acts{flex-wrap:wrap}.pk-acts button{flex:1 0 40%}.pk-mine{min-height:44px;padding-top:4px}.pk-mine .pk-card{width:30px;height:42px}.pk-mine .pk-side b{font-size:16px}.pk-mine .pk-side em{font-size:15px}.pk-seat{min-height:28px}.pk-seat[data-spot="1"]{left:27%;top:93%}.pk-seat[data-spot="2"]{left:9%;top:70%}.pk-seat[data-spot="3"]{left:9%;top:26%}.pk-seat[data-spot="6"]{left:91%;top:26%}.pk-seat[data-spot="7"]{left:89%;top:72%}}
