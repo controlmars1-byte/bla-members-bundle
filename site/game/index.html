@@ -73,6 +73,14 @@
         <button id="racer-next" class="rl-turn" type="button" aria-label="Next racer"></button>
         <p class="rl-name" role="status"><b id="racer-name"></b><span id="racer-team"></span></p>
       </div>
+      <section id="race-result" class="rl-result" hidden aria-labelledby="res-title">
+        <p id="res-level" class="rl-res-level"></p>
+        <h2 id="res-title"></h2>
+        <p class="rl-res-line"><b id="res-place"></b><span id="res-time"></span><span id="res-tokens" role="status"></span></p>
+        <ol id="res-top" class="rl-res-top"></ol>
+        <p id="res-note" class="rl-res-note"></p>
+        <div class="rl-res-go"><button id="res-go" class="primary" type="button"></button><button id="res-lobby" class="secondary" type="button">LOBBY</button></div>
+      </section>
       <div class="card">
         <div id="characters" class="characters"></div>
         <ol id="results" class="results" hidden></ol>
@@ -117,6 +125,8 @@
   </div>
   <div id="race-countdown" role="status" aria-live="polite" aria-atomic="true" hidden></div>
   <button id="hud-full" class="hud-full" type="button" hidden aria-label="Full screen">⛶</button>
+  <p id="race-pos" class="race-pos" hidden aria-hidden="true"><b></b><span></span></p>
+  <p id="finish-note" class="finish-note" role="status" hidden><b></b><span></span></p>
   <button type="button" id="fire" hidden>FIRE</button>
   <button type="button" id="end-practice" hidden>LOBBY</button>
   <dialog id="spam-warning"><p>Please stop sending repeated messages. Further spam will block game access pending review.</p>

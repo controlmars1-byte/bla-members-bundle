@@ -1,13 +1,16 @@
 // The Meshy racers and pick-ups. Drawing only: where things are and who gets hit always comes from the race.
 // Every model is one shape and one picture, fetched once. If one can't load, the simple shape it replaces stays.
 import * as THREE from "three";
+import { ARRIVED } from "./arrived.js";
+import { glowCapPaint, glowCapShape } from "./glow-cap.js";
 
 export const HOME = "/art/race/";
-export const MODEL_RACERS = Object.freeze(["pip-pop", "nix-orbit", "hex-drift", "zest-puffer"]);
+export const MODEL_RACERS = Object.freeze(["glow-cap", "nix-orbit", "zest-puffer", "hex-drift", "pip-pop"]);
 const kept = new Map();
 let loader;
 export function loadShape(file, home = HOME, glow = 0.38) {
   const key = home + file;
+  if (!kept.has(key) && file.endsWith("/glow-cap") && !ARRIVED["glow-cap"]) kept.set(key, Promise.resolve({ geometry: glowCapShape(file.startsWith("far")), material: glowCapPaint() }));
   if (!kept.has(key)) {
     loader ??= import("three/addons/loaders/GLTFLoader.js").then(({ GLTFLoader }) => new GLTFLoader());
     const job = loader.then((l) => l.loadAsync(`${key}.glb`)).then(({ scene }) => {

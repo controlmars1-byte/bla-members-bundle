@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { box, orb, part, rod } from "./track-life.js";
+import { ARRIVED } from "./arrived.js";
 import { loadShape } from "./race-models.js";
 
 const TAU = Math.PI * 2, cone = (r, h, n = 8) => new THREE.ConeGeometry(r, h, n), ring = (r, t, arc = TAU, a = 6, b = 16) => new THREE.TorusGeometry(r, t, a, b, arc);
@@ -34,8 +35,6 @@ const WORLDS = {
   4: { big: ["ice-castle", "iceberg", "pine", "iceberg"], small: ["penguin", "pine", "snowman", "penguin"], ground: ["#cfeefc", "#ffffff", "#9fd4ee"], deck: [2.1, 2.7, 3.1] },
 };
 const CITY = { ground: ["#2b1f49", "#372a5c", "#4a3a78"], deck: [1.6, 1.6, 1.6] };
-// Meshy models that have arrived take the place of the shapes above. Add a line here when a file lands in art/race/track/.
-export const ARRIVED = {};
 
 const POOL = 12, NEAR = 11, FAR = 26, hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 function groundPicture([base, mid, light], water) {
@@ -64,12 +63,13 @@ export function makeWorlds(trackside) {
   let level = 0, world = CITY;
   const pool = (kind) => {
     if (!pools.has(kind)) {
-      const mesh = new THREE.InstancedMesh(mergeGeometries(BUILD[kind]()), paint, POOL); mesh.name = `World ${kind}`; mesh.count = 0; mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(mesh); pools.set(kind, mesh);
-      if (ARRIVED[kind]) loadShape(ARRIVED[kind]).then((s) => { mesh.geometry.dispose(); mesh.geometry = s.geometry; mesh.material = s.material; }).catch(() => {});
+      const mesh = new THREE.InstancedMesh(BUILD[kind] ? mergeGeometries(BUILD[kind]()) : new THREE.BufferGeometry(), paint, POOL); mesh.name = `World ${kind}`; mesh.count = 0; mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(mesh); pools.set(kind, mesh);
+      if (ARRIVED[kind]) loadShape(ARRIVED[kind]).then((s) => { mesh.geometry.dispose(); mesh.geometry = s.geometry; mesh.material = s.material; mesh.userData.turn = Math.PI; mesh.userData.ready = true; }).catch(() => {}); // finished models face the other way
+      mesh.userData.ready = !!BUILD[kind];
     }
     return pools.get(kind);
   };
-  function put(kind, x, y, z, turn, scale, tilt = 0) { const mesh = pool(kind); if (mesh.count < POOL) mesh.setMatrixAt(mesh.count++, m4.compose(at.set(x, y, z), q.setFromEuler(e.set(tilt, turn, 0, "YXZ")), size.setScalar(scale))); }
+  function put(kind, x, y, z, turn, scale, tilt = 0) { const mesh = pool(kind); if (mesh.count < POOL) mesh.setMatrixAt(mesh.count++, m4.compose(at.set(x, y, z), q.setFromEuler(e.set(tilt, turn + (mesh.userData.turn ?? 0), 0, "YXZ")), size.setScalar(scale))); }
   return {
     root,
     get level() { return level; },
@@ -96,7 +96,10 @@ export function makeWorlds(trackside) {
           else put(kind, x, -0.6 + (kind === "penguin" && !calm ? Math.abs(Math.sin(now * 4 + k)) * 0.5 : 0), zz, s * -0.45, 1.15 + hash(k + 33) * 0.4);
         }
       }
-      for (const m of pools.values()) { m.visible = m.count > 0; if (m.visible) m.instanceMatrix.needsUpdate = true; }
+      // Fans along the rail and a popcorn cart now and then, on every level.
+      if (ARRIVED["cheering-fan-a"] && !light) for (let k = Math.ceil((z - 5) / 11); k * 11 < z + 64; k++) { const s = hash(k + 5) > 0.5 ? 1 : -1; put(hash(k + 8) > 0.5 ? "cheering-fan-a" : "cheering-fan-b", s * 15.4, -0.4 + (calm ? 0 : Math.abs(Math.sin(now * 5 + k * 1.7)) * 0.45), k * 11 + hash(k) * 4, s * -0.5, 1.15); }
+      if (ARRIVED["popcorn-cart"] && !light) for (let k = Math.ceil((z - 8) / 150); k * 150 < z + 110; k++) put("popcorn-cart", (k % 2 ? 1 : -1) * 15.8, -0.4, k * 150 + 74, (k % 2 ? 1 : -1) * -0.6, 1.05);
+      for (const m of pools.values()) { m.visible = m.count > 0 && m.userData.ready; if (m.visible) m.instanceMatrix.needsUpdate = true; }
     },
   };
 }

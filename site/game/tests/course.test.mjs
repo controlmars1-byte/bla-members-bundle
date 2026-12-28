@@ -93,9 +93,9 @@ test("obstacle collision mutates the plain player state, server-safe", () => {
   assert.ok(p.hits > 0);
 });
 
-test("character roster has 12 original ids", () => {
-  assert.equal(CHARACTERS.length, 12);
-  assert.equal(new Set(CHARACTERS.map((c) => c.id)).size, 12);
+test("character roster has 13 original ids", () => {
+  assert.equal(CHARACTERS.length, 13);
+  assert.equal(new Set(CHARACTERS.map((c) => c.id)).size, 13);
   for (const c of CHARACTERS) {
     assert.match(c.id, /^[a-z-]+$/);
     assert.ok(c.team);

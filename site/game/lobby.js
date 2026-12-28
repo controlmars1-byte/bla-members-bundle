@@ -5,7 +5,7 @@ const btn = (text,fn)=>{
   return b;
 };
 
-export function connectLobby({ avatar, ready, start, field, self, end, countdown }) {
+export function connectLobby({ avatar, ready, start, field, self, end, countdown, result }) {
   const enter=$('#btn-race'), queue=$('#queue'), touch=$('#btn-hoops'), hoop=$('#hoops');
   const chat=$('#game-chat'), info=$('#chat-status'), results=$('#classification'), fire=$('#fire');
   let socket, state, active, channel, seq=0, last=0, lastInput='', closed=false, latest=0, sentAt=0;
@@ -91,11 +91,13 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
     const inRace=role==='racing', locked=role!=='idle';
     enter.disabled=socket?.readyState!==1;
     enter.dataset.role=role;
-    enter.textContent=locked?(inRace?'LEAVE TOURNAMENT':'LEAVE QUEUE'):'JOIN RACE';
+    // One shared race: start it alone, or join whoever is already waiting.
+    enter.textContent=locked?(inRace?'LEAVE TOURNAMENT':'LEAVE QUEUE'):(waiting||n?'JOIN RACE':'START RACE');
     for (const b of document.querySelectorAll('.character,#btn-start,#ghost-practice')) b.disabled=locked;
     if (inRace) queue.textContent='Level '+level+' · '+theme+' · '+n+' racers'+(phase==='lounge'?' · '+clock:'');
-    else if (locked) queue.textContent='Queue #'+place+' · '+waiting+' waiting · '+clock;
-    else queue.textContent=n?n+' racing · '+waiting+' waiting':waiting+' waiting · Up to 100 racers';
+    else if (locked) queue.textContent=phase==='countdown' && secs!=null?'Race starts in '+clock+' · '+waiting+(waiting===1?' racer':' racers')+' in':
+      'You are number '+place+' in line · '+clock;
+    else queue.textContent=n?n+' racing now · '+waiting+' waiting':waiting?waiting+' waiting · join them':'Start now. Other members can join you.';
     const due=locked && (phase==='lounge'||phase==='countdown') && secs!=null && secs<=3 && msToRace!=null;
     if (due && !active) {
       if (!hoop.hidden) hoops(false);
@@ -120,10 +122,10 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
         if(m.raceId!==active) break;
         seq=Math.max(seq,m.seq);
         fire.hidden=!m.held || m.sim.finished;
-        fire.textContent=(m.held||'').toUpperCase()+' · FIRE';
+        fire.textContent='FIRE'; fire.dataset.item=m.held||''; fire.setAttribute('aria-label','Fire '+(m.held||''));
         self(m); break;
       case 'result':
-        results.hidden=false;
+        results.hidden=false; result?.(m);
         results.textContent='Level '+m.level+' · '+(m.place?'Place '+m.place:'Did not finish')+
           ' · '+(m.tokens==null?'Token save pending':m.tokens+' tokens')+(m.advanced?' · Qualified':'')+
           (m.podium.length?' · Podium '+m.podium.map(s=>'#'+s).join(' / '):'');
