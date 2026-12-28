@@ -1265,3 +1265,108 @@ html:not(#ck-a):not(#ck-b):not(#ck-c)[data-ck-ui-theme] body :is(.cks-rail,.cks-
  }
 }
 
+/* =========================================================================
+   MOBILE SIDE MENU DRAWER — 3D GLOWING NEON EMERALD CARDS + SPINNING 3D LOGO
+   Matches Preview #2 across all themes: clean bold white-with-emerald-glow
+   uppercase lettering (no old graffiti bitmap words), 3D beveled emerald
+   glass cards, glowing active indicator dot + right 3D chevron orb, and a
+   hero live spinning 3D crowned obsidian & emerald basketball crest.
+   ========================================================================= */
+html[data-ck-ui-theme] .ck-nav-rail-pill {
+ display:inline-flex;
+ align-items:center;
+ gap:7px;
+ padding:6px 12px;
+ border-radius:999px;
+ border:1px solid rgba(34,255,122,.42);
+ background:rgba(34,255,122,.10);
+ color:#eafff3;
+ font-family:"Orbitron","Oswald","Inter",sans-serif;
+ font-size:11px;
+ font-weight:800;
+ letter-spacing:.09em;
+ text-shadow:0 0 8px rgba(34,255,122,.55);
+}
+html[data-ck-ui-theme] .ck-nav-rail-dot {
+ width:7px;
+ height:7px;
+ border-radius:999px;
+ background:#22ff7a;
+ box-shadow:0 0 10px #22ff7a;
+}
+html[data-ck-ui-theme] .ck-nav-rail-brand {
+ padding:8px 0 16px!important;
+ margin:0 0 14px!important;
+ border-bottom:1px solid rgba(34,255,122,.32)!important;
+ background:radial-gradient(150px 80px at 50% 62%,rgba(34,255,122,.18),transparent 72%);
+}
+html[data-ck-ui-theme] .ck-nav-rail-brand .ck-brand-spin3d.is-drawer {
+ width:112px;
+ height:118px;
+}
+html[data-ck-ui-theme] .ck-nav-rail-brand .ck-brand-spin3d.is-drawer .ck-brand-spin3d-crown {
+ width:50px;
+ height:29px;
+ top:0;
+ filter:drop-shadow(0 0 12px rgba(245,196,81,.65));
+}
+html[data-ck-ui-theme] .ck-nav-rail-brand .ck-brand-spin3d.is-drawer .ck-brand-spin3d-canvas {
+ top:18px;
+ width:96px;
+ height:96px;
+}
+html[data-ck-ui-theme] .ck-nav-rail-brand .ck-brand-spin3d.is-drawer .ck-brand-spin3d-word {
+ margin-top:22px;
+ font-family:"Orbitron","Oswald","Inter",sans-serif;
+ font-size:13px;
+ font-weight:900;
+ line-height:1;
+ letter-spacing:.08em;
+ color:#ffffff;
+ -webkit-text-fill-color:#ffffff;
+ text-shadow:0 0 12px rgba(34,255,122,.82),0 2px 4px rgba(0,0,0,.95),-1px -1px 0 #042c16,1px -1px 0 #042c16,-1px 1px 0 #042c16,1px 1px 0 #042c16;
+}
+/* Clean crisp 3D neon emerald uppercase block lettering inside every mobile side menu card */
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) .ck-nav-drawer-item > .ck-nav-drawer-link,
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) .ck-nav-drawer-item > .ck-nav-drawer-link[data-gfx] {
+ display:flex!important;
+ align-items:center!important;
+ gap:10px!important;
+ width:100%!important;
+ max-width:100%!important;
+ height:56px!important;
+ min-height:56px!important;
+ aspect-ratio:auto!important;
+ margin:0!important;
+ padding:0 50px 0 18px!important;
+ background:none!important;
+ background-image:none!important;
+ border:0!important;
+ box-shadow:none!important;
+ text-indent:0!important;
+ overflow:visible!important;
+ color:#ffffff!important;
+ -webkit-text-fill-color:#ffffff!important;
+ font-family:"Orbitron","Oswald","Inter",sans-serif!important;
+ font-size:15px!important;
+ font-weight:900!important;
+ letter-spacing:.07em!important;
+ text-transform:uppercase!important;
+ text-decoration:none!important;
+ white-space:nowrap!important;
+ text-shadow:0 0 10px rgba(34,255,122,.72),0 2px 0 #031a0d,-1px -1px 0 #042c16,1px -1px 0 #042c16,-1px 1px 0 #042c16,1px 1px 0 #042c16!important;
+ filter:none!important;
+ opacity:1!important;
+}
+html[data-ck-ui-theme] :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) .ck-nav-drawer-item.is-on > .ck-nav-drawer-link::before {
+ content:""!important;
+ display:inline-block!important;
+ width:8px!important;
+ height:8px!important;
+ border-radius:999px!important;
+ background:#22ff7a!important;
+ box-shadow:0 0 10px #22ff7a!important;
+ flex-shrink:0!important;
+}
+
+
