@@ -94,3 +94,11 @@ test('each level is its own game: only its own kind of shot counts, and a new le
 test('Settled progress and Pending are drop-down boxes that start closed', () => {
   const html = page('challenge-center.html'); for (const c of ['sa-settled', 'sa-pending']) { const tag = html.match(new RegExp(`<details class="sa-card ${c}"[^>]*>`)); assert.ok(tag, c); assert.doesNotMatch(tag[0], / open/); }
 });
+
+test('the panel has LOL NBA, All games with the rules inside, and Sound; the solo game has full screen', async () => {
+  const { readFileSync } = await import('node:fs'), read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const js = read('site/gemini/street-hoop.js'), game = read('site/game/index.html');
+  assert.match(js, /class="sa-lol" href="\/game\/index\.html"/); assert.doesNotMatch(js, /data-hoop="rules"/);
+  assert.match(js, /<small>\$\{rules\} \$\{pay\}<\/small>/);
+  assert.match(game, /id="btn-full"/); assert.match(game, /full-screen\.js/);
+});
