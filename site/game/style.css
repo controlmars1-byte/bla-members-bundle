@@ -96,3 +96,10 @@ button:focus-visible,select:focus-visible{outline:2px solid white;outline-offset
 #race-countdown.race-go{color:#a7ffb7}
 
 .obstacle-label.perfect-release{color:#b5ffba;text-shadow:0 1px 3px #0c1629,0 0 14px #158143}
+
+/* small map of the lap */
+.hud{--map:64px}
+.loop-map{position:absolute;right:12px;top:calc(78px + env(safe-area-inset-top));width:var(--map);height:var(--map);overflow:visible}
+.loop-map path{fill:none;stroke-linejoin:round}
+.loop-map-edge{stroke:#05080fcc;stroke-width:6.5}.loop-map-road{stroke:#cfe0ff;stroke-width:2.4}
+.loop-map-start{fill:#fff}.loop-map-me{fill:#ff7a2e;stroke:#fff;stroke-width:1.4}

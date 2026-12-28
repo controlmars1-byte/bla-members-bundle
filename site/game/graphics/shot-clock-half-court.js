@@ -39,7 +39,7 @@ export function makeShotClockHalfCourt(THREE, def, laneHalfWidth) {
   const put=(g,geo,m,x,y,z,name)=>{
     const obj=new THREE.Mesh(geo,m);obj.position.set(x,y,z);obj.name=name;g.add(obj);return obj;
   };
-  const wood=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.008,1),walnut,12);
+  const wood=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.008,1,1,1,8),walnut,12);
   const m=new THREE.Matrix4(), color=new THREE.Color();
   for(let i=0;i<12;i++){
     const w=def.platformHalf/6;wood.setMatrixAt(i,m.makeScale(w-.018,1,def.length-.04).setPosition(-def.platformHalf+w*(i+.5),.004,def.length/2));
@@ -47,7 +47,10 @@ export function makeShotClockHalfCourt(THREE, def, laneHalfWidth) {
   }
   wood.name="Half-court wood grain strips";floor.add(wood);
   const positions=[];
-  for(const [x,z,xx,zz] of plan.lines){
+  // Long lines are cut into short ones so they follow the bends of the loop.
+  const short=plan.lines.flatMap(([x,z,xx,zz])=>{const n=Math.max(1,Math.ceil(Math.abs(zz-z)/4)),at=(a,b,i)=>a+(b-a)*i/n;
+    return Array.from({length:n},(_,i)=>[at(x,xx,i),at(z,zz,i),at(x,xx,i+1),at(z,zz,i+1)]);});
+  for(const [x,z,xx,zz] of short){
     const mag=Math.hypot(xx-x,zz-z), a=.08*(zz-z)/mag,b=-.08*(xx-x)/mag;
     const A=[x+a,.016,z+b],B=[x-a,.016,z-b],C=[xx-a,.016,zz-b],D=[xx+a,.016,zz+b];
     positions.push(...A,...B,...C,...A,...C,...D);
