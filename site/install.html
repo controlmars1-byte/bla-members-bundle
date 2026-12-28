@@ -35,7 +35,7 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=crown-ball-1" />
   <link rel="preload" as="image" href="/icons/icon-192.png" fetchpriority="high" />
   <link rel="preload" as="image" href="/art/install/approved-shot-charts-baseline.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="/install.css?v=redblack-2" />
+  <link rel="stylesheet" href="/install.css?v=redblack-3" />
 </head>
 <body>
   <a class="ck-inst-skip" href="#main-content">Skip to content</a>
@@ -79,6 +79,32 @@
           <strong>Then you decide, not AI.</strong> You choose the signals. Your AI agent handles the prep.
         </p>
 
+        <!-- PITCH VIDEO: starts muted, sound is one tap away -->
+        <div class="ck-pitch-video" data-pitch-video data-testid="landing-pitch-video">
+          <video
+            src="/art/install/landing-pitch.03dafd1e23e7.mp4"
+            poster="/art/install/landing-pitch-poster.08b63293a00d.webp"
+            width="1276"
+            height="588"
+            muted
+            loop
+            playsinline
+            preload="metadata"
+            aria-label="A Court Kingz player on a Las Vegas court explains how AI can prepare your slips"
+          >
+            <track kind="captions" src="/art/install/landing-pitch.vtt" srclang="en" label="English" default />
+          </video>
+          <div class="ck-pitch-video-controls">
+            <button type="button" data-video-play aria-label="Play video">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="ck-ico-play" d="M7 4.5v15l12-7.5z"/><path class="ck-ico-pause" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+            </button>
+            <button type="button" class="ck-pitch-video-sound" data-video-sound aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span data-video-sound-label>Sound</span>
+            </button>
+          </div>
+        </div>
+
         <div class="ck-inst-cta-row">
           <button type="button" id="ck-install-btn" class="ck-inst-btn-primary" data-testid="install-primary-btn">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -96,6 +122,8 @@
           <a class="ck-inst-plan-link is-free" href="/join" data-testid="landing-free-cta">Start Free, No Card</a>
           <span class="ck-inst-signin-inline">Already a member? <a href="/sign-in">Sign in</a></span>
         </div>
+
+        <p class="ck-inst-signin-inline">Browse <a href="/nba/players">NBA player stats</a> or read the <a href="/nba-props-guides-faq.html">NBA prop guides</a>.</p>
 
         <p class="ck-inst-status" id="ck-install-status" role="status" aria-live="polite" hidden></p>
 
@@ -418,6 +446,6 @@
       });
     }
   </script>
-  <script src="/install.js?v=redblack-2" defer></script>
+  <script src="/install.js?v=redblack-3" defer></script>
 </body>
 </html>

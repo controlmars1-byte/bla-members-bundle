@@ -3,6 +3,7 @@
 // Never changes the 0–100 scoring formula, never invents a score cutoff or win probability,
 // never recalculates scores after tip-off, never duplicates entries on refresh, and never backfills missing snapshots.
 
+import { combineKingProps, kingPropRows } from './king-props.mjs';
 import { ckMarketMeta, normalizeCkMarket, rankCourtKingsBoard } from './scoring.mjs';
 
 export const POINTS_BASED_MARKETS = Object.freeze(
@@ -283,28 +284,11 @@ export function partitionPregameTopGroup(rankedRows, { includePace = true, slate
 
 // The best qualifying line is chosen before view/search filters so hiding it cannot promote an alternate.
 const kingScore = r => Number.isFinite(r.rawScore) ? r.rawScore : r.score;
-function compareKing(a, b) {
+export function compareKing(a, b) {
   return kingScore(b) - kingScore(a)
     || String(a.side).localeCompare(String(b.side))
     || (a.side === 'under' ? b.line - a.line : a.line - b.line)
     || stableTieBreak(a, b);
-}
-export function selectKingSignal(rows, { scorerIds = new Set(), includePace = true, slateStale = false, nowMs = Date.now() } = {}) {
-  if (!includePace || slateStale || !scorerIds.size) return [];
-  const best = new Map();
-  for (const row of rows || []) {
-    if (!row?.id || (row.gameState && row.gameState !== 'pre') || row.market !== 'pts' || !['over','under'].includes(row.side) || !Number.isFinite(row.line)
-      || !Number.isFinite(kingScore(row)) || row.oddsStale === true) continue;
-    const id = row.nbaStats?.nbaPlayerId;
-    const tip = Date.parse(row.tipISO);
-    if (!Number.isFinite(tip) || tip <= nowMs || !scorerIds.has(id)
-      || !Number.isFinite(row.nbaStats?.seasonMpg) || row.nbaStats.seasonMpg < 28) continue;
-    const q = evaluateTopGroupQualification(row, { includePace, slateStale });
-    if (!q.qualifies || !q.matchupGreen || !q.shotZonesGreen || !q.paceGreen) continue;
-    const key = id + ':' + formatEtSlateDate(tip);
-    if (!best.has(key) || compareKing(row, best.get(key)) < 0) best.set(key, row);
-  }
-  return [...best.values()].sort(compareKing);
 }
 export function pinKingSignal(rows, ids) {
   const kings = [], rest = [];
@@ -347,7 +331,7 @@ export function formatEtSlateDate(ms = Date.now()) {
  */
 const SIGNAL_ORDER = Object.freeze(['King', 'Queen', 'Rebound', 'Steal', 'Block']);
 const SIGNAL_TITLE = Object.freeze({
-  King: 'King Signal',
+  King: 'King Props',
   Queen: 'Queen Alt Lines',
   Rebound: 'Rebound Signal',
   Steal: 'Steal Signal',
@@ -365,6 +349,9 @@ export function freezePregameQualifyingProps({
   nowMs = Date.now(),
   gameStatesByKey = null, // optional Map<gameKey, 'pre' | 'in' | 'post'>
 } = {}) {
+  // Independent King snapshots never enter the Elite denominator. Carry frozen
+  // picks across outages, never synthesize a historical pick from a box score.
+  const savedKings = Array.isArray(existingStore?.kingEntries) ? existingStore.kingEntries : [];
   const prevEntries = Array.isArray(existingStore?.entries) ? existingStore.entries : [];
   const entriesByKey = new Map();
   for (const entry of prevEntries) {
@@ -380,9 +367,33 @@ export function freezePregameQualifyingProps({
       slateDate: existingStore?.slateDate || formatEtSlateDate(nowMs),
       updatedAt: existingStore?.updatedAt || new Date(nowMs).toISOString(),
       signalsEvaluated: Boolean(existingStore?.signalsEvaluated),
+      ...(savedKings.length ? { kingEntries: savedKings } : {}),
       entries: sortScorecardEntries([...entriesByKey.values()]),
       missingSnapshotGames: [...missingSnapshotGames],
     };
+  }
+
+  const legacy = signalEvaluation?.idsBySignal?.get('King');
+  const legacyKings = legacy ? slate.props.filter(r => r && (legacy.has(r.id) || legacy.has(buildScorecardSnapshotKey(r)))) : [];
+  const chosen = combineKingProps(legacyKings, kingPropRows(slate, nowMs));
+  const extra = new Map(savedKings.map(r => [r.snapshotKey, r]));
+  for (const r of chosen) {
+    if (r.market !== 'pts' || !['over','under'].includes(r.side) || !Number.isFinite(r.line) ||
+        r.status === 'Out' || r.stale || r.oddsStale || r.isAltLine || r.isQueenAltLine || r.selectionKind === 'alt' ||
+        !(Date.parse(r.tipISO) > nowMs)) continue;
+    const gameKey = String(r.gameKey || r.game || '').trim().toUpperCase();
+    const phase = gameStatesByKey?.get(gameKey) || r.gameState;
+    if (!gameKey || (phase && phase !== 'pre')) continue;
+    const key = buildScorecardSnapshotKey(r);
+    if (extra.has(key)) continue;
+    extra.set(key, {
+      snapshotKey: key, id: r.id || key, frozenAt: new Date(nowMs).toISOString(), tipISO: r.tipISO,
+      gameKey, game: r.game || gameKey, espnGameId: r.espnGameId || null,
+      espnPlayerId: r.espnPlayerId || null, player: r.player, playerKey: r.playerKey || cleanPlayerKey(r.player),
+      team: r.team, opp: r.opp, market: 'pts', marketLabel: 'Points', side: r.side, line: r.line,
+      signalsEvaluated: true, signals: ['King'], publicSettledEligible: false,
+      originalScore: r.score ?? null, originalRawScore: r.rawScore ?? null,
+    });
   }
 
   // Freeze Over qualifying props only (Unders are excluded from frozen pre-tip snapshots)
@@ -395,7 +406,7 @@ export function freezePregameQualifyingProps({
   const allRanked = overRanked.filter(row => String(row?.side || '').toLowerCase() !== 'under');
 
   // Track which games already have at least one pre-tip frozen entry
-  const frozenGames = new Set();
+  const frozenGames = new Set([...extra.values()].map(r => r.gameKey));
   for (const e of entriesByKey.values()) {
     if (e.gameKey) frozenGames.add(e.gameKey);
   }
@@ -533,6 +544,7 @@ export function freezePregameQualifyingProps({
   return {
     slateDate: existingStore?.slateDate || formatEtSlateDate(nowMs),
     updatedAt: new Date(nowMs).toISOString(),
+    ...(extra.size ? { kingEntries: [...extra.values()] } : {}),
     signalsEvaluated: sawPreTipSignalEval,
     entries: sortScorecardEntries([...entriesByKey.values()]),
     missingSnapshotGames: [...missingSnapshotGames],
@@ -715,12 +727,14 @@ export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
   const hitsOnly = orderedAll.filter(e => e.grade === 'hit');
   const summary = summarizeScorecard(orderedAll);
 
+  const independent = (storeDoc?.kingEntries || []).filter(e => e?.market === 'pts' &&
+    e.signalsEvaluated === true && e.signals?.includes('King') && Date.parse(e.frozenAt) < Date.parse(e.tipISO));
   const evaluatedRaw = rawEntries.filter(e => e?.signalsEvaluated === true);
   const signalsAvailable = rawEntries.length > 0 ? evaluatedRaw.length > 0 : Boolean(storeDoc?.signalsEvaluated === true);
   const signalsBreakdown = {};
 
   for (const sig of SIGNAL_ORDER) {
-    if (!signalsAvailable) {
+    if (!signalsAvailable && !(sig === 'King' && independent.length)) {
       signalsBreakdown[sig] = {
         available: false,
         signal: sig,
@@ -733,12 +747,13 @@ export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
     }
     const requiredMkt =
       sig === 'King' ? 'pts' : sig === 'Rebound' ? 'reb' : sig === 'Steal' ? 'stl' : sig === 'Block' ? 'blk' : null;
-    const matchedRaw = evaluatedRaw.filter(
+    const matchedElite = evaluatedRaw.filter(
       e =>
         Array.isArray(e.signals) &&
         e.signals.includes(sig) &&
         (!requiredMkt || normalizeCkMarket(e.market) === requiredMkt)
     );
+    const matchedRaw = sig === 'King' ? combineKingProps(matchedElite, independent) : matchedElite;
     const gradedSig = sortScorecardEntries(
       matchedRaw.map(e => gradeOneScorecardEntry(e, finalsByGame, { useQueenAlt: sig === 'Queen' }))
     );
@@ -764,7 +779,7 @@ export function gradeScorecardSnapshot(storeDoc, finalsByGame = new Map()) {
     slateDate: storeDoc?.slateDate || null,
     updatedAt: storeDoc?.updatedAt || null,
     missingSnapshotGames: Array.isArray(storeDoc?.missingSnapshotGames) ? storeDoc.missingSnapshotGames : [],
-    signalsAvailable,
+    signalsAvailable: signalsAvailable || independent.length > 0,
     signalsBreakdown,
     hits: hitsOnly,
     allResults: orderedAll,

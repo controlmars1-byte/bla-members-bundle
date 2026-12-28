@@ -71,8 +71,8 @@ html:has([data-testid="prop-scorecard-page"]) [data-testid="ck-compact-progress"
 .cks-dates-days button { min-height: 44px; border: 1px solid #37685c; border-radius: 9px; background: #12342b; color: #fff; font: inherit; font-size: .84rem; cursor: pointer; }
 .cks-dates-days button[aria-current] { border-color: #4dffa6; color: #4dffa6; font-weight: 700; }
 .cks-removed-note { margin: 6px 0 0; font-size: .75rem; color: #a9beb4; text-align: center; }
-/* Visitors: results only, no signal boxes. */
-html.ck-guest .cks-neon-signals { display: none !important; }
+/* Visitors: King Signal & Queen Alt settled results only; hide all other signal boxes. */
+html.ck-guest .cks-neon-signal:not([data-signal="King"]):not([data-signal="Queen"]) { display: none !important; }
 /* Live record: hits green, misses red. */
 .cks-adjusted.cks-live dd:is(.cks-live-hit, .cks-live-miss) { font-size: 1rem; font-weight: 800; line-height: 1.4; white-space: nowrap; }
 .cks-adjusted.cks-live .cks-live-hit { color: #4dffa0; }
@@ -80,3 +80,9 @@ html.ck-guest .cks-neon-signals { display: none !important; }
 .cks-live-dot { display: inline-block; width: .55em; height: .55em; margin-right: .4em; border-radius: 50%; background: #4dffa0; vertical-align: .08em; animation: cks-live 1.6s ease-in-out infinite; }
 @keyframes cks-live { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .cks-live-dot { animation: none; } }
+
+/* Give the existing stamp its own space on the dated King result cards. */
+.cks-neon-scorecard [data-king-result].is-grade-hit .cks-sc-card-main { padding-right: 66px; }
+.cks-neon-scorecard [data-king-result] .cks-stamps.is-hit .cks-neon-hit { width: 82px; top: -13px; right: -4px; }
+.cks-neon-scorecard [data-king-result] .cks-sc-player { flex-wrap: wrap; }
+.cks-neon-scorecard [data-king-result] .cks-sc-saved-line { white-space: normal; }

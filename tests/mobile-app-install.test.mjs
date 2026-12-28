@@ -123,11 +123,11 @@ test("My Progress neon boxes, Free Guest Token carry-over, and 3D Neon TV Mode L
     execFileSync(process.execPath, ["--check", jsFile], { cwd: ROOT });
   }
 
-  // My Progress 4 neon quick-boxes
+  // My Progress neon quick-boxes: Shot Charts and 3D TV Mode were taken out (owner, 28 Dec 2026)
   assert.match(progJs, /ck-prog3d-extras/);
-  assert.match(progJs, /Shot Charts/);
+  assert.doesNotMatch(progJs, /Shot Charts/);
   assert.match(progJs, /Queen Alt/);
-  assert.match(progJs, /3D TV Mode/);
+  assert.doesNotMatch(progJs, /3D TV Mode/);
   assert.match(progJs, /Free Tokens/);
   assert.match(progCss, /\.ck-prog3d-extras/);
   assert.match(progCss, /grid-column:\s*auto\s*!important/);
@@ -224,4 +224,33 @@ test("live /, /install, /install/qr.svg, and /m PWA start_url routes work for bo
     redirect: "manual",
   });
   assert.equal(memberM.status, 200);
+});
+
+test("landing pitch video has a fixed box, starts muted inline, and is served in byte ranges for iPhone", async (t) => {
+  const html = read("site/install.html");
+  const css = read("site/install.css");
+  const tag = html.match(/<video[\s\S]*?>/)[0];
+  assert.match(tag, /\bmuted\b[\s\S]*\bplaysinline\b/);
+  assert.match(css, /\.ck-pitch-video \{[^}]*aspect-ratio: 1276 \/ 588/);
+  assert.match(css, /\.ck-pitch-video video \{[^}]*object-fit: cover/);
+  const src = tag.match(/src="([^"]+\.mp4)"/)[1];
+  const size = statSync(join(ROOT, "site", src)).size;
+  assert.ok(size < 5_000_000, `video size ${size}`);
+
+  const s = await startTestServer();
+  t.after(s.stop);
+  const get = (range) => fetch(s.origin + src, { headers: range ? { range } : {} });
+  const probe = await get("bytes=0-1");
+  assert.equal(probe.status, 206);
+  assert.equal(probe.headers.get("content-range"), `bytes 0-1/${size}`);
+  assert.equal((await probe.arrayBuffer()).byteLength, 2);
+  const tail = await get("bytes=-10");
+  assert.equal(tail.status, 206);
+  assert.equal((await tail.arrayBuffer()).byteLength, 10);
+  assert.equal((await get(`bytes=${size}-`)).status, 416);
+  const whole = await get();
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers.get("accept-ranges"), "bytes");
+  assert.equal((await whole.arrayBuffer()).byteLength, size);
+  assert.match((await fetch(s.origin + "/art/install/landing-pitch.vtt")).headers.get("content-type"), /text\/vtt/);
 });
