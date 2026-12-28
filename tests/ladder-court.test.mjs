@@ -1,6 +1,7 @@
 // The shared court and the ladder chat (owner, 28 Dec 2026), through the real server with three signed-in members.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -142,4 +143,14 @@ test('a full ladder opens another court, and the page loads the court before the
   assert.equal(COURT_SIZE, 24); assert.equal(typeof createLadderCourt, 'function');
   const html = await readFile(join(root, 'site/challenge-center.html'), 'utf8'), order = ['street-hoop.js', 'ladder-court.js', 'street-arena.js'].map((f) => html.indexOf('/gemini/' + f)); assert.deepEqual(order, [...order].sort((x, y) => x - y)); assert.ok(order[0] > 0);
   const js = await readFile(join(root, 'site/gemini/ladder-court.js'), 'utf8'); assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML/, 'chat text is only ever put on the page as text');
+});
+
+test('the chat sits under Play full screen, and in full screen a Chat tab swaps it with the game buttons', () => {
+  const read = f => readFileSync(new URL('../site/gemini/' + f, import.meta.url), 'utf8');
+  const js = read('ladder-court.js'), css = read('street-arena.css');
+  assert.match(js, /querySelector\("\.sa-full"\); \(full \|\| shell\)\.after\(tab, box\)/);
+  assert.match(js, /tab\.addEventListener\("click", \(\) => open\(!opened\(\)\)\)/);
+  assert.match(css, /\.is-full\.is-chat>\.sa-score\{display:none!important\}/);
+  assert.match(css, /\.is-full>\.lc-chat\{display:none\}/);
+  assert.match(read('street-arena.js'), /\.sa-level,\.lc-chat/); // scrolling the chat never closes full screen
 });

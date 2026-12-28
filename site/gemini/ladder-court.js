@@ -130,7 +130,7 @@
     else if (m.t === "in") { if (m.ladder !== wanted) return; joined = m.ladder; clear(); for (const p of m.peers) meet(p); line(true); if (ladderOf()) sit(); }
     else if (m.t === "out") { joined = wanted = null; clear(); chat(null); root.CKLadderBalls?.refresh?.(); }
     else if (m.t === "chat") chat(m.open ? m : null, m.blocked);
-    else if (m.t === "msg") add(m.m, true);
+    else if (m.t === "msg") { add(m.m, true); if (!m.m.mine && !opened() && arena()?.classList.contains("is-full")) { unread++; paintTab(); } }
     else if (m.t === "del") box?.querySelector(`[data-id="${Number(m.id)}"]`)?.remove();
     else if (m.t === "no") note(m.error, true);
     else if (m.t === "ok") note(m.text);
@@ -152,7 +152,13 @@
   }
 
   /* ---- the chat ---- */
-  let box = null, tint = {};
+  let box = null, tint = {}, unread = 0;
+  // Full screen has a Chat tab at the side. It opens the chat in place of the game's buttons; pressing it again brings them back.
+  const tab = make("button", "lc-tab"); tab.type = "button"; tab.hidden = true;
+  const arena = () => shell?.closest(".sa-arena"), opened = () => !!arena()?.classList.contains("is-chat");
+  function paintTab() { const on = opened(); tab.textContent = unread && !on ? `Chat (${unread > 9 ? "9+" : unread})` : "Chat"; tab.setAttribute("aria-expanded", on); tab.dataset.new = unread && !on ? "1" : ""; }
+  function open(on) { arena()?.classList.toggle("is-chat", on); if (on) unread = 0; paintTab(); const l = box?.querySelector(".lc-list"); if (on && l) l.scrollTop = l.scrollHeight; }
+  tab.addEventListener("click", () => open(!opened()));
   const COLOURS = ["#ff8a96", "#ffd36b", "#7ee0ff", "#9dffb0", "#d9a8ff", "#ffb07a"];
   const colour = (n) => { let h = 0; for (const c of String(n)) h = (h * 31 + c.codePointAt(0)) >>> 0; return tint[n] ||= COLOURS[h % COLOURS.length]; };
   function line(on) { if (!box) return; box.classList.toggle("is-off", !on); box.querySelector("form button").disabled = !on; if (!on) note("Reconnecting\u2026"); else note(""); }
@@ -175,7 +181,7 @@
   }
   function chat(state, blocked) {
     const draft = box?.querySelector("input")?.value || "", typing = box?.contains(document.activeElement) && document.activeElement.tagName === "INPUT";
-    if (!state) { box?.remove(); box = null; if (blocked && shell) { box = make("section", "lc-chat lc-shut", make("p", "", text("The ladder admin removed you from this chat."))); place(); } return; }
+    if (!state) { box?.remove(); box = null; unread = 0; open(false); tab.hidden = true; if (blocked && shell) { box = make("section", "lc-chat lc-shut", make("p", "", text("The ladder admin removed you from this chat."))); place(); } return; }
     box?.remove(); tint = {};
     const title = state.name === "Tiffany AI" ? "Tiffany AI ladder chat" : `${state.name}'s ladder chat`, h = make("h3", "", text(title)); h.id = "lc-title";
     const list = make("ol", "lc-list"); list.setAttribute("role", "log"); list.setAttribute("aria-live", "polite"); list.setAttribute("aria-label", "Messages"); list.tabIndex = 0;
@@ -185,7 +191,7 @@
     if (state.admin) box.dataset.admin = "1";
     if (state.admin && state.blocked?.length) box.append(make("details", "lc-more", make("summary", "", text(`Removed members (${state.blocked.length})`)), ...state.blocked.map((b) => make("p", "", make("span", "", text(b.name)), button("Let back in", "unblock", b.who)))));
     if (state.reports?.length) box.append(make("details", "lc-more", make("summary", "", text(`Reported messages (${state.reports.length})`)), ...state.reports.map((r) => make("p", "", make("span", "", text(`${r.name}: ${r.text}`)), button("Delete", "seen-del", r.id), button("Keep", "seen", r.id)))));
-    const status = make("p", "lc-note"); status.setAttribute("role", "status"); box.append(status, make("form", "", input, go)); place();
+    const status = make("p", "lc-note"); status.setAttribute("role", "status"); box.append(status, make("form", "", input, go)); place(); tab.hidden = false; paintTab();
     if (state.messages.length) state.messages.forEach((m) => add(m)); else list.append(make("li", "lc-none", text("You're in. Say hello to your ladder.")));
     list.scrollTop = list.scrollHeight; if (typing) input.focus({ preventScroll: true });
     box.addEventListener("submit", (e) => { e.preventDefault(); const words = input.value.trim(); if (!words || socket?.readyState !== 1) return; note(""); send({ t: "say", text: words }); input.value = ""; });
@@ -196,5 +202,6 @@
       send(act === "unblock" ? { t: act, who: id } : act === "seen" || act === "seen-del" ? { t: "seen", id, remove: act === "seen-del" } : { t: act, id: Number(id) });
     });
   }
-  function place() { const balls = document.getElementById("ladder-balls"); if (balls) balls.after(box); else shell.after(box); }
+  // Straight under the Play full screen button, inside the game box, so the same chat is there in full screen too.
+  function place() { const full = arena()?.querySelector(".sa-full"); (full || shell).after(tab, box); }
 })(typeof window !== "undefined" ? window : globalThis);
