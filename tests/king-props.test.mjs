@@ -15,11 +15,15 @@ const row={ id:'one',espnGameId:'1',espnPlayerId:'2',gameKey:'DEN-BOS',market:'p
 const slate={props:[row],kingProps:{ids:['one'],until:nowMs+60000}};
 test('King sources are independent, full-line only, frozen before tip, and graded once outside Elite',()=>{
   assert.equal(combineKingProps([row],[{...row,id:'other'}]).length,1);
-  for (const invalid of [{market:'ast'},{gameState:'in'},{isQueenAltLine:true},{isAltLine:true},{oddsStale:true}])
+  for (const invalid of [{market:'ast'},{side:'under'},{gameState:'in'},{isQueenAltLine:true},{isAltLine:true},{oddsStale:true}])
     assert.deepEqual(kingPropRows({...slate,props:[{...row,...invalid}]},nowMs),[]);
   assert.deepEqual(kingPropRows(slate,nowMs+60000),[]);
   assert.deepEqual(kingPropRows({...slate,stale:true},nowMs),[]);
   const legacy={idsBySignal:new Map([['King', new Set(['one'])]])};
+  const under = {...row, side:'under'};
+  assert.deepEqual(freezePregameQualifyingProps({
+    slate:{...slate,props:[under]}, nowMs, signalEvaluation:legacy,
+  }).kingEntries ?? [], []);
   for (const [input,signalEvaluation] of [[slate,null],[{props:[row]},legacy],[slate,legacy]]) {
     const frozen=freezePregameQualifyingProps({slate:input,nowMs,signalEvaluation});
     assert.equal(frozen.kingEntries.length,1);

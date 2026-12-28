@@ -378,7 +378,7 @@ export function freezePregameQualifyingProps({
   const chosen = combineKingProps(legacyKings, kingPropRows(slate, nowMs));
   const extra = new Map(savedKings.map(r => [r.snapshotKey, r]));
   for (const r of chosen) {
-    if (r.market !== 'pts' || !['over','under'].includes(r.side) || !Number.isFinite(r.line) ||
+    if (r.market !== 'pts' || r.side !== 'over' || !Number.isFinite(r.line) ||
         r.status === 'Out' || r.stale || r.oddsStale || r.isAltLine || r.isQueenAltLine || r.selectionKind === 'alt' ||
         !(Date.parse(r.tipISO) > nowMs)) continue;
     const gameKey = String(r.gameKey || r.game || '').trim().toUpperCase();
