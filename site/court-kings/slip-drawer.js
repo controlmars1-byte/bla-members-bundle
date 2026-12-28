@@ -346,7 +346,7 @@ export async function saveProPick({ get, post, items, payload, units, onStake })
   try { window.dispatchEvent(new Event('ck:coins-change')); } catch { /* not in a browser */ }
   proTry = null;
   onStake?.(r.nextStake);
-  return `Saved to Pro Bettor: ${r.acknowledgedDebitCoins} Coins at ${r.pick.odds}. Balance ${r.balance} Coins. It settles itself after the game.`;
+  return `Saved to Pro Bettor: ${r.acknowledgedDebitCoins} Coins at ${r.pick.odds}. Balance ${r.balance} Coins.`;
 }
 
 // Saves to each chosen place and reports exactly what was and was not saved.
@@ -367,7 +367,7 @@ export async function saveSlip({ get, post, items, destination, units, startCoin
     }
   }
   try { window.dispatchEvent(new Event('ck:bets-change')); } catch { /* not in a browser */ } // My Progress shows it straight away
-  return { proFailed: false, message: `${done.join(' ')} Play Coins only, no real-money wager.` };
+  return { proFailed: false, message: done.join(' ') };
 }
 
 function readStoredSlip() {
@@ -685,8 +685,7 @@ export function mountGlobalCourtKingsSlip() {
         <div class="cks-slip-body">
           ${!items.length ? `
             <div class="cks-slip-empty" data-testid="ck-slip-empty">
-              ${acceptMessage ? `<p class="cks-slip-done" role="status" data-testid="ck-slip-accept-message">✓ ${esc(acceptMessage)} See it in My Bets.</p>` : ''}
-              <p style="margin:0 0 4px;font-weight:700;color:var(--cks-text, #f5f7fc);">Your Court Kings slip is empty.</p>
+              ${acceptMessage ? `<p class="cks-slip-done" role="status" data-testid="ck-slip-accept-message">✓ ${esc(acceptMessage)}</p>` : ''}
               <p style="margin:0;font-size:0.82rem;color:var(--cks-muted, #9da5ba);">Select <b>+ Add to Slip</b> on any player row or card to review lines and verified odds side-by-side while browsing.</p>
             </div>
           ` : `
@@ -739,7 +738,7 @@ export function mountGlobalCourtKingsSlip() {
           `}
         </div>
 
-        <footer class="cks-slip-foot">
+        <footer class="cks-slip-foot"${items.length ? '' : ' style="display:none"'}>
           ${items.length ? `
             <div class="cks-slip-summary">
               <div class="cks-slip-sum-row">
@@ -815,9 +814,6 @@ export function mountGlobalCourtKingsSlip() {
               ${acceptMessage ? `<p class="cks-slip-disclaimer" data-testid="ck-slip-accept-message">${esc(acceptMessage)}</p>` : ''}
             </div>
           ` : ''}
-          <p class="cks-slip-disclaimer" data-testid="ck-slip-disclaimer">
-            Review only · Play Coins only, no cash value · No bookmaker connection, login, deposits, or real-money wager.
-          </p>
         </footer>
       </section>
     `;
