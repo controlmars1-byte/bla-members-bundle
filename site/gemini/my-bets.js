@@ -1,4 +1,4 @@
-/* My Progress > Charts & Bets: My Bets, Copy Bets and Results, read from /api/account/my-bets.
+/* My Progress > Bets: My Bets, Copy Bets and Results, read from /api/account/my-bets.
    Shows saved bets only. It never places, settles or changes one. The pictures show only when a box has no pending bets. */
 (function (root) {
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -6,7 +6,9 @@
   const day = (at) => { const d = new Date(at); return isNaN(d) ? "" : d.toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Sydney" }); };
   const SAY = { HIT: "Hit", MISS: "Missed", VOID: "Void", PENDING: "Pending" };
   function rowHtml(r) {
-    const kind = r.type === "Copy" ? `Copy · ${r.who || "Member"}${r.level ? ` · Day ${r.level}` : ""}` : r.type === "Ladder" ? `Ladder Challenge${r.level ? ` · Level ${r.level}` : ""}` : r.type;
+    const play = r.type === "Copy" ? r.kind : r.type;
+    const what = play === "Ladder" ? `Ladder Challenge${r.level ? ` · Level ${r.level}` : ""}` : play === "Parlay" ? `${(r.legs || []).length || 2}-leg parlay` : play || "Bet";
+    const kind = r.type === "Copy" ? `${r.who || "Member"} · ${what}` : what;
     const legs = r.legs && r.legs.length ? r.legs.map((l) => `<b>${esc(l.player)}</b>${l.pick ? " " + esc(l.pick) : ""}`).join("<br>") : "Pick details were not saved";
     const facts = [r.odds ? `${r.odds.toFixed(2)}x` : "", r.stake ? `Stake ${num(r.stake)}${r.unit ? " " + r.unit : ""}` : "", r.pnl != null && r.status !== "PENDING" ? `${r.pnl > 0 ? "+" : r.pnl < 0 ? "\u2212" : ""}${num(Math.abs(r.pnl))}${r.unit ? " " + r.unit : ""}` : "", day(r.at)].filter(Boolean).join(" · ");
     return `<li class="ckmb-row" data-status="${esc(r.status)}"><span class="ckmb-main"><small>${esc(kind)}</small><span>${legs}</span><small>${esc(facts)}</small></span><span class="ckmb-side"><em>${r.cancelled ? "Cancelled" : SAY[r.status] || "Pending"}</em>${r.canCancel ? `<button type="button" class="ckmb-cancel" data-ckmb-cancel="${esc(r.id)}">Cancel bet</button>` : ""}</span></li>`;
@@ -15,6 +17,7 @@
     if (rows.length) return `<ul class="ckmb-list">${rows.map(rowHtml).join("")}</ul>`;
     return `${art ? `<img class="ckmb-art" src="${art}" alt="" loading="lazy" decoding="async">` : ""}<p class="ckmb-empty">${esc(empty)}</p>`;
   }
+  const headHtml = (title, n) => `<h3 class="mb-subhead ckmb-head">${title}${n ? `<i>${n} pending</i>` : ""}</h3>`;
   const amt = (n) => { const v = Math.abs(Number(n) || 0); return Number(v).toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }); };
   const usd = (n) => (Number(n) < 0 ? "\u2212" : "") + "$" + amt(n);
   const signedUsd = (n) => (Number(n) > 0 ? "+" : Number(n) < 0 ? "\u2212" : "") + "$" + amt(n);
@@ -153,8 +156,8 @@
     host.classList.toggle("ckmb-hand", byHand);
     host.classList.toggle("ckmb-multis", !!host.querySelector(".mm-list"));
     const mine = byHand ? bets.mine.filter((r) => !r.manual) : bets.mine;
-    put(host, "ckmb-mine", mine.length || !byHand ? boxHtml(mine, "No pending bets.", "/art/hiw-illustrated-dribble.webp") : "");
-    put(host, "ckmb-copy", `<h3 class="mb-subhead">Copy bets</h3>${boxHtml(bets.copy, "No pending copy bets.", "/art/hiw-neon-hoop-ball.webp")}`);
+    put(host, "ckmb-mine", mine.length || !byHand ? headHtml("My Bets", mine.length) + boxHtml(mine, "No pending bets. Your singles, 2-leg parlays and Ladder Challenge picks show here.", "/art/hiw-illustrated-dribble.webp") : "");
+    put(host, "ckmb-copy", `${headHtml("Copy Bets", bets.copy.length)}${boxHtml(bets.copy, "No pending copy bets. Copy a member and their singles, 2-leg parlays and Ladder Challenge picks show here.", "/art/hiw-neon-hoop-ball.webp")}`);
     put(host, "ckmb-done", `<h3 class="mb-subhead">Results</h3>${boxHtml(bets.done, "Hits and misses show here after the game.", "")}<p class="ckmb-empty">Play Coins only. This site never places bets.</p>`);
     const drawer = host.parentElement, charts = drawer && coins && coins.linked ? chartsHtml(coins, bets) : "";
     if (!drawer) return;
