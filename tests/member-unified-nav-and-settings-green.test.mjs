@@ -22,6 +22,10 @@ test("unified single desktop top nav, widened layout, translucent deep-green Set
   assert.match(navJs, /data-ck-brand-spin3d/);
 
   const uiCss = read("site/gemini/ck-ui-theme.css");
+  assert.match(uiCss, /Sample 4 — Compact Segmented Command Dock/);
+  assert.match(uiCss, /#070d0b/);
+  assert.match(uiCss, /#0c1713/);
+  assert.match(uiCss, /inset 0 -2px 0 #34f5a1/);
   assert.match(uiCss, /a\[data-ck-results-tab\]/);
   assert.match(uiCss, /settings-hub/);
   assert.match(uiCss, /rgba\(3,9,6,\.30\)/);
@@ -34,6 +38,7 @@ test("unified single desktop top nav, widened layout, translucent deep-green Set
   assert.doesNotMatch(uiCss, /\.cks-bcard|\.cks-mcard|\.cks-drawer/);
 
   const server = read("server.mjs");
+  assert.match(server, /max-age=0, s-maxage=300, stale-while-revalidate=86400/);
   assert.match(server, /stale-while-revalidate=86400/);
   assert.match(server, /hasVersion/);
 

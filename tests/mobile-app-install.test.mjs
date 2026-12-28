@@ -83,7 +83,12 @@ test("public / and /install landing page follows King & Queen rules, black-and-g
   assert.doesNotMatch(html, /90% hit rate|100% hit rate|never lose|guaranteed|sure win|proven|Hands-Off Option|can do it for you/i);
   assert.match(html, /\/art\/install\/ck-logo-clean\.webp/);
   assert.ok(existsSync(join(ROOT, "site/art/install/ck-logo-clean.webp")), "clean static logo exists");
+  assert.match(html, /class="ck-inst-brand-group"/);
+  assert.match(html, /class="ck-kicker ck-hero-kicker ck-header-kicker"/);
+  assert.match(css, /\.ck-inst-brand-group/);
+  assert.match(css, /\.ck-header-kicker/);
   assert.doesNotMatch(html, /id="ck-wave-toggle"|Pause wave/i);
+  assert.doesNotMatch(html, /ck-inst-signin-pill|data-auth-cta/);
   assert.doesNotMatch(html, /king[’']s signals/i);
   assert.match(html, /\/props#\/\?member=court-kings&amp;view=scorecard/);
   for (const slug of [

@@ -973,91 +973,111 @@ html[data-ck-ui-theme] section[data-testid="settings-hub"] {
  backdrop-filter:blur(8px);
  -webkit-backdrop-filter:blur(8px);
 }
+/* Sample 4 — Compact Segmented Command Dock (desktop >=901px only; mobile drawer untouched) */
 @media (min-width:901px) {
  html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) {
+  min-height:56px!important;
   max-width:100%!important;
   overflow-x:clip;
-  padding-inline:clamp(10px,1.2vw,20px)!important;
-  gap:clamp(6px,0.8vw,12px)!important;
+  padding:5px clamp(12px,1.4vw,20px)!important;
+  gap:clamp(8px,1vw,14px)!important;
+  background:#070d0b!important;
+  border-bottom:1px solid rgba(52,245,161,.18)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.46)!important;
  }
  html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) {
+  display:inline-flex!important;
+  align-items:center!important;
   flex-wrap:nowrap!important;
   white-space:nowrap!important;
   max-width:100%;
   min-width:0;
-  gap:clamp(4px,0.55vw,9px)!important;
-  padding:4px clamp(7px,0.7vw,11px) 7px!important;
+  margin-inline:auto!important;
+  gap:0!important;
+  padding:0!important;
+  border-radius:10px!important;
+  background:#0c1713!important;
+  border:1px solid rgba(255,255,255,.11)!important;
+  box-shadow:0 4px 16px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.05)!important;
+  overflow:hidden!important;
  }
- html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) a[data-gfx^="nav-"] {
-  margin:0!important;
-  height:clamp(13px,1.25vw,20px)!important;
-  padding:5px clamp(6px,0.6vw,10px)!important;
- }
- html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) a[data-ck-results-tab] {
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab],a) {
   position:relative;
+  background:transparent!important;
+  aspect-ratio:auto!important;
+  width:auto!important;
+  height:auto!important;
+  min-height:36px!important;
+  text-indent:0!important;
+  overflow:visible!important;
+  filter:none!important;
+  transform:none!important;
+  box-shadow:none!important;
+  border:0!important;
+  border-right:1px solid rgba(255,255,255,.08)!important;
+  border-radius:0!important;
+  margin:0!important;
+  padding:8px clamp(9px,1vw,14px)!important;
   display:inline-flex!important;
   align-items:center!important;
   justify-content:center!important;
-  box-sizing:content-box!important;
-  height:clamp(13px,1.25vw,20px)!important;
-  padding:5px clamp(7px,0.65vw,10px)!important;
-  border-radius:999px;
-  border:1px solid rgba(34,255,122,.42)!important;
-  background-color:rgba(8,24,16,.88)!important;
-  box-shadow:0 4px 0 var(--ck-menu-depth),0 6px 14px rgba(0,0,0,.55),0 0 12px rgba(34,255,122,.22),inset 0 1px 0 rgba(165,255,204,.28)!important;
-  color:#f2fff8!important;
-  -webkit-text-fill-color:#f2fff8!important;
-  font-family:"Orbitron","Oswald","Inter",sans-serif!important;
-  font-size:clamp(10px,0.78vw,11.5px)!important;
-  font-weight:900!important;
-  line-height:1!important;
+  gap:6px!important;
+  box-sizing:border-box!important;
+  color:#9cb5aa!important;
+  -webkit-text-fill-color:#9cb5aa!important;
+  font-family:"Inter",system-ui,sans-serif!important;
+  font-size:clamp(11px,0.82vw,12px)!important;
+  font-weight:700!important;
+  line-height:1.1!important;
   letter-spacing:.04em!important;
   text-transform:uppercase!important;
+  text-shadow:none!important;
   text-decoration:none!important;
   white-space:nowrap!important;
-  text-shadow:0 0 8px rgba(34,255,122,.62),0 1.5px 0 #031a0d!important;
-  transform:perspective(620px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(0);
-  transition:transform .22s cubic-bezier(.22,1.45,.36,1),box-shadow .18s ease,border-color .18s ease,filter .18s ease,background-color .18s ease;
+  opacity:1!important;
+  transition:background-color .15s ease,color .15s ease!important;
  }
- html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) a[data-ck-results-tab]:hover {
-  border-color:var(--ck-menu-neon)!important;
-  background-color:rgba(16,44,29,.94)!important;
-  box-shadow:0 6px 0 var(--ck-menu-depth),0 10px 20px rgba(0,0,0,.64),0 0 22px var(--ck-menu-glow-strong),inset 0 1px 0 rgba(195,255,220,.42)!important;
-  transform:perspective(620px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-2px) scale(1.03);
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[hidden],a[aria-hidden="true"]) {
+  display:none!important;
  }
- html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) a[data-ck-results-tab]:is(.is-on,[aria-current="page"]) {
-  border-color:#c6ff00!important;
-  background-color:rgba(20,56,36,.95)!important;
-  box-shadow:0 4px 0 var(--ck-menu-depth),0 8px 18px rgba(0,0,0,.62),0 0 24px rgba(198,255,0,.52),inset 0 -2px 0 #c6ff00,inset 0 1px 0 rgba(235,255,190,.5)!important;
-  color:#f4ffbd!important;
-  -webkit-text-fill-color:#f4ffbd!important;
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-ck-member-settings-tab],a:last-of-type) {
+  border-right:0!important;
  }
- html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab])[aria-current="page"]::after {
-  content:"";
-  position:absolute;
-  left:22%;
-  right:22%;
-  bottom:2px;
-  height:2px;
-  border-radius:999px;
-  background:currentColor;
-  pointer-events:none;
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab],a)::before {
+  content:""!important;
+  display:none!important;
  }
- html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) a[data-ck-results-tab]:focus-visible {
-  outline:2px solid var(--ck-menu-neon,#22ff7a)!important;
-  outline-offset:2px!important;
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab],a)::after {
+  content:none!important;
  }
-}
-@media (min-width:901px) and (max-width:1180px) {
- html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) a[data-gfx^="nav-"] {
-  height:clamp(11px,1.1vw,14px)!important;
-  padding:4px 6px!important;
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab],a):hover {
+  background:rgba(255,255,255,.05)!important;
+  color:#eefbf4!important;
+  -webkit-text-fill-color:#eefbf4!important;
+  filter:none!important;
+  transform:none!important;
  }
- html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) a[data-ck-results-tab] {
-  height:clamp(11px,1.1vw,14px)!important;
-  padding:4px 7px!important;
-  font-size:9.5px!important;
-  letter-spacing:.02em!important;
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab],a):is(.is-on,[aria-current="page"]) {
+  background:rgba(52,245,161,.14)!important;
+  color:#ecfff5!important;
+  -webkit-text-fill-color:#ecfff5!important;
+  box-shadow:inset 0 1px 0 rgba(165,255,204,.25),inset 0 -2px 0 #34f5a1!important;
+  filter:none!important;
+  transform:none!important;
+ }
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab],a):is(.is-on,[aria-current="page"])::before {
+  content:""!important;
+  display:inline-block!important;
+  width:6px!important;
+  height:6px!important;
+  border-radius:999px!important;
+  background:#34f5a1!important;
+  box-shadow:0 0 8px #34f5a1!important;
+  flex-shrink:0!important;
+ }
+ html[data-ck-ui-theme] body :is(header.ck-page-nav,header.ck-main-nav,#ck-public-nav) nav:not(.ck-nav-drawer) :is(a[data-gfx^="nav-"],a[data-ck-results-tab],a):focus-visible {
+  outline:2px solid #34f5a1!important;
+  outline-offset:-2px!important;
  }
 }
 /* Member dashboard header live spinning 3D crest (unboxed crowned obsidian & emerald basketball) */
@@ -1122,6 +1142,26 @@ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-public-brand:has(.ck-bra
  color:#f7fff9;
  -webkit-text-fill-color:#f7fff9;
  text-shadow:0 1.5px 4px rgba(0,0,0,.95),0 0 8px rgba(34,255,122,.5);
+}
+@media (min-width:901px) {
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-public-brand:has(.ck-brand-spin3d),
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d {
+  width:46px!important;
+  height:48px!important;
+ }
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d-crown {
+  width:22px!important;
+  height:13px!important;
+ }
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d-canvas {
+  top:8px!important;
+  width:38px!important;
+  height:38px!important;
+ }
+ html.ck-member-nav[data-ck-ui-theme] #ck-public-nav .ck-brand-spin3d-word {
+  margin-top:9px!important;
+  font-size:7.5px!important;
+ }
 }
 
 /* NON-GRAFFITI FUTURISTIC EMERALD PROPS FILTERING (MENU & FILTERS ONLY) */

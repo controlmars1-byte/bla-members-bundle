@@ -9531,7 +9531,7 @@ async function serveStatic(pathname, req, res, head) {
   // unversioned CSS/JS cache briefly with stale-while-revalidate; HTML pages re-check each visit.
   const cache = privateSource || noIndexShell ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
     : image || ext === ".mp4" ? "public, max-age=3600, stale-while-revalidate=86400"
-    : codeAsset ? (hasVersion ? "public, max-age=3600, stale-while-revalidate=86400" : "public, max-age=60, stale-while-revalidate=86400")
+    : codeAsset ? (hasVersion ? "public, max-age=0, s-maxage=300, stale-while-revalidate=86400" : "public, max-age=0, s-maxage=60, stale-while-revalidate=86400")
     : "no-cache";
   const ctype = TYPES[ext] || "application/octet-stream";
   const info = await stat(file);
