@@ -1917,4 +1917,8 @@ a.ck-way-card {
   .ck-hero-video {
     margin-top: 0;
   }
+
+  .ck-hero-video .ck-pitch-video {
+    left: var(--ck-menu-center-offset, 0px);
+  }
 }

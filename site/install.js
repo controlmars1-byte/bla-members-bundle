@@ -138,6 +138,24 @@
     const box = document.querySelector("[data-pitch-video]");
     const video = box?.querySelector("video");
     if (!video) return;
+    const heroVideo = box.closest(".ck-hero-video");
+    const menu = document.querySelector(".ck-inst-header-actions");
+    if (heroVideo && menu && typeof ResizeObserver !== "undefined") {
+      const alignVideo = () => {
+        const menuRect = menu.getBoundingClientRect();
+        const columnRect = heroVideo.getBoundingClientRect();
+        const offset = menuRect.width
+          ? menuRect.left + menuRect.width / 2 - columnRect.left - columnRect.width / 2
+          : 0;
+        heroVideo.style.setProperty("--ck-menu-center-offset", `${offset}px`);
+      };
+      const observer = new ResizeObserver(alignVideo);
+      observer.observe(menu);
+      observer.observe(heroVideo);
+      observer.observe(document.documentElement);
+      alignVideo();
+    }
+
     const playBtn = box.querySelector("[data-video-play]");
     const soundBtn = box.querySelector("[data-video-sound]");
     const soundLabel = box.querySelector("[data-video-sound-label]");
