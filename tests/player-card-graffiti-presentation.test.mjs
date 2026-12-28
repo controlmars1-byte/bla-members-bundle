@@ -18,6 +18,49 @@ test('player-card presentation is CSS-only except independently approved score a
   // Preserve the original full-board checksum and reject all other changes.
   // Approved #492/#495/#499: normalize only each exact tested hunk before the original checksum.
   let approvedBoard = boardJs;
+  // PR #708 renamed the panel heading from "Filters & sorting" to "Filters". Put exactly those four words back before the older checks.
+  for (const [next, prior] of [
+    ["if (date !== 'all' && !state.scorecardData?.availableDates?.includes(date)) return;", "if (!date || !state.scorecardData?.availableDates?.includes(date)) return;"], // the All dates button (owner, 28 Dec 2026)
+    ['<div class="cks-rail-filters" aria-label="Filters">', '<div class="cks-rail-filters" aria-label="Filters and sorting">'],
+    ["<span>Filters${totalActiveFilters ? ", "<span>Filters &amp; sorting${totalActiveFilters ? "],
+    ['aria-modal="true" aria-label="Filters" data-testid="ck-filters-dialog"', 'aria-modal="true" aria-label="Filters and sorting" data-testid="ck-filters-dialog"'],
+    ["<strong>Filters${totalActiveFilters ? ", "<strong>Filters &amp; sorting${totalActiveFilters ? "],
+  ]) {
+    assert.equal(approvedBoard.split(next).length, 2, 'renamed heading must occur once: ' + next);
+    approvedBoard = approvedBoard.replace(next, () => prior);
+  }
+  // Owner, 28 Dec 2026: the Block, Steal, 3PM, A+R and Rebound Signal buttons are gone. Put exactly those back before the older checks.
+  const noFive = "        `}\n      </div>\n    `;\n    return renderCollapsibleSection('s00'";
+  assert.equal(approvedBoard.split(noFive).length, 2);
+  approvedBoard = approvedBoard.replace(noFive, () => noFive.replace("`}\n", () => "`}\n" + readFileSync(new URL('./fixtures/removed-five-signal-buttons.txt', import.meta.url), 'utf8')));
+  // Only the two selected, empty boards get the unavailable artwork.
+  const emptyChips = "    const unavailable = !state.loading && !state.error && !visible.length && (state.kingSignal || state.queenSignal);\n    const activeChips = unavailable ? [] : buildActiveFilterChips(ds.now, isBeginner);";
+  assert.equal(approvedBoard.split(emptyChips).length, 2);
+  approvedBoard = approvedBoard.replace(emptyChips, "    const activeChips = buildActiveFilterChips(ds.now, isBeginner);");
+  const emptyPanel = "          ` : unavailable ? `\n            <div role=\"status\" data-testid=\"ck-props-unavailable\" style=\"display:grid;place-items:center;padding:12px 0;\">\n              <img src=\"/court-kings/scorecard-art/${state.kingSignal ? 'King' : 'Queen'}-Unavailable.webp\"\n                alt=\"${state.kingSignal ? 'Court-Kingz Props unavailable' : 'Queen Alt Lines unavailable'}\"\n                style=\"display:block;width:min(100%,680px);height:auto;max-height:clamp(220px,40vh,410px);object-fit:contain;\">\n            </div>\n";
+  assert.equal(approvedBoard.split(emptyPanel).length, 2);
+  approvedBoard = approvedBoard.replace(emptyPanel, '');
+  // King Props. Reverse only the exact approved hunks. The original digest below stays intact.
+  for (const [current, prior] of [
+    ["import { kingPropRows } from './king-props.mjs';\nimport { cacheSessionSlate } from './slate-session-cache.mjs';\n", "import { cacheSessionSlate } from './slate-session-cache.mjs';\n"],
+    ["  buildPlayerStatsFilterContext,\n  countActivePlayerStatsFilters,\n", "  buildPlayerStatsFilterContext,\n  topPerGameScorerIds,\n  countActivePlayerStatsFilters,\n"],
+    ["import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';\nimport { averageMinutes, formatEtSlateDate, MIN_SEASON_MPG, partitionPregameTopGroup, pinKingSignal } from './top-group.mjs?v=two-greens-1';\nimport { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-4';\nimport { getCourtKingsSlipController } from './slip-drawer.js';\nimport { renderPropScorecardHtml } from './scorecard.js?v=king-props-1';\nimport { renderStarCrown } from './star-crown.mjs';\n", "import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stats.mjs';\nimport { averageMinutes, formatEtSlateDate, MIN_SEASON_MPG, partitionPregameTopGroup, selectKingSignal, pinKingSignal } from './top-group.mjs?v=two-greens-1';\nimport { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-4';\nimport { getCourtKingsSlipController } from './slip-drawer.js';\nimport { renderPropScorecardHtml } from './scorecard.js?v=guest-kq-1';\nimport { renderStarCrown } from './star-crown.mjs';\n"],
+    ["const CK_KING_CROWN_SVG = '<svg class=\"cks-king-crown\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path fill=\"currentColor\" d=\"M11 2h2v2h2v2h-2v2.6l3.4 4L22 9l-2.6 9H4.6L2 9l5.6 3.6 3.4-4V6H9V4h2V2zM5 20h14v2H5v-2z\"/></svg>';\nconst CK_KING_SIGNAL_BADGE = `<span class=\"cks-king-badge\">${CK_KING_CROWN_SVG} King Props</span>`;\nconst CK_QUALIFIED_KING_MURAL = `<img class=\"cks-qualified-king-mural\" src=\"/court-kings/king-props-badge.webp\" alt=\"King Props\" width=\"256\" height=\"256\" loading=\"lazy\" decoding=\"async\">`;\nfunction withQualifiedKingPortrait(avatar, mural) {\n", "const CK_KING_CROWN_SVG = '<svg class=\"cks-king-crown\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path fill=\"currentColor\" d=\"M11 2h2v2h2v2h-2v2.6l3.4 4L22 9l-2.6 9H4.6L2 9l5.6 3.6 3.4-4V6H9V4h2V2zM5 20h14v2H5v-2z\"/></svg>';\nconst CK_KING_SIGNAL_BADGE = `<span class=\"cks-king-badge\">${CK_KING_CROWN_SVG} King Signal</span>`;\nconst CK_QUALIFIED_KING_MURAL = `<img class=\"cks-qualified-king-mural\" src=\"/court-kings/luka-king-signal.458ff037.webp\" alt=\"King Signal\" width=\"1024\" height=\"1024\" loading=\"lazy\" decoding=\"async\">`;\nfunction withQualifiedKingPortrait(avatar, mural) {\n"],
+    ["    const val = Boolean(nextVal);\n    if (key === 'kingSignal' && val) {\n      // Remove the last signal's automatic subfilters before opening the combined list.\n      if (state.threePmSignal) setFilterFlag('threePmSignal', false);\n      if (state.arSignal) setFilterFlag('arSignal', false);\n      state.market = 'all';\n      state.side = 'Both';\n    }\n    state[key] = val;\n", "    const val = Boolean(nextVal);\n    state[key] = val;\n"],
+    ["      .map(r => psContext.enrichRow(scorePropRow(r, { paceWindow: state.paceWindow, includePace: state.includePace })));\n    const combined = guestVisitor() ? [] : kingPropRows(state.slate, nowMs);\n    return { now, psContext, preScored, kingIds: new Set(combined.map(r => r.id)) };\n  }\n", "      .map(r => psContext.enrichRow(scorePropRow(r, { paceWindow: state.paceWindow, includePace: state.includePace })));\n    // scorePropRow defaults unknown markets/sides for legacy display: never infer these for a signal.\n    const validInputs = new Set((state.slate.props || []).filter(r =>\n      r?.market === 'pts' && ['over', 'under'].includes(r.side) && Number.isFinite(r.line)\n    ).map(r => r.id));\n    const kings = selectKingSignal(preScored.filter(r => validInputs.has(r.id)), {\n      scorerIds: psContext.statsAvailable && state.statsData?.status === 'fresh' ? topPerGameScorerIds(state.statsData.players, 40) : new Set(),\n      includePace: state.includePace, slateStale: Boolean(state.slate?.stale), nowMs: now.getTime(),\n    });\n    return { now, psContext, preScored, kingIds: new Set(kings.map(r => r.id)) };\n  }\n"],
+    ["  // BEGINNER MODE FILTERS: 3D Category Tabs + Smart Paired Related Groups + Plain Everyday English\n  function renderKingQueenFilters() {\n    return `<div class=\"cks-side-pace\">\n        <button type=\"button\" class=\"cks-btn cks-btn-sm cks-king-filter\" data-act=\"quick-filter\" data-filter=\"kingSignal\"\n          aria-pressed=\"${state.kingSignal}\" title=\"King Props\">\n          ${CK_KING_CROWN_SVG} King Props${state.kingSignal ? ' ✓' : ''}\n        </button>\n        <button type=\"button\" class=\"cks-btn cks-btn-sm cks-queen-filter\" data-act=\"quick-filter\" data-filter=\"queenSignal\"\n          aria-pressed=\"${state.queenSignal}\" title=\"Queen Alt Lines\">\n          ${QUEEN_CROWN} Queen Alt Lines${state.queenSignal ? ' ✓' : ''}\n        </button>\n      </div>`;\n  }\n\n  function renderSideAndPaceSection(ranked, isBeginner) {\n", "  // BEGINNER MODE FILTERS: 3D Category Tabs + Smart Paired Related Groups + Plain Everyday English\n  function renderSideAndPaceSection(ranked, isBeginner) {\n"],
+    ["        `}\n        <button type=\"button\" class=\"cks-btn cks-btn-sm\" data-act=\"quick-filter\" data-filter=\"blockSignal\"\n", "        `}\n        <button type=\"button\" class=\"cks-btn cks-btn-sm cks-queen-filter\" data-act=\"quick-filter\" data-filter=\"queenSignal\"\n          aria-pressed=\"${state.queenSignal}\" title=\"Queen Alt Lines\">\n          ${QUEEN_CROWN} Queen Alt Lines${state.queenSignal ? ' ✓' : ''}\n        </button>\n        <button type=\"button\" class=\"cks-btn cks-btn-sm\" data-act=\"quick-filter\" data-filter=\"reboundSignal\"\n          aria-pressed=\"${state.reboundSignal}\" title=\"Rebound Signal\"\n          style=\"display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #42dcfa;background:${state.reboundSignal ? '#42dcfa' : '#072333'};color:${state.reboundSignal ? '#041624' : '#72eaff'};\">\n          <svg aria-hidden=\"true\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><path d=\"M12 12 19 5\"/><circle cx=\"8\" cy=\"15\" r=\"1\" fill=\"currentColor\"/></svg>\n          Rebound Signal${state.reboundSignal ? ' ✓' : ''}\n        </button>\n        <button type=\"button\" class=\"cks-btn cks-btn-sm\" data-act=\"quick-filter\" data-filter=\"blockSignal\"\n"],
+    ["        </button>\n        <button type=\"button\" class=\"cks-btn cks-btn-sm cks-threePm-filter\" data-act=\"quick-filter\" data-filter=\"threePmSignal\"\n", "        </button>\n        <button type=\"button\" class=\"cks-btn cks-btn-sm cks-king-filter\" data-act=\"quick-filter\" data-filter=\"kingSignal\"\n          aria-pressed=\"${state.kingSignal}\" title=\"King Signal\">\n          ${CK_KING_CROWN_SVG} King Signal${state.kingSignal ? ' ✓' : ''}\n        </button>\n        <button type=\"button\" class=\"cks-btn cks-btn-sm cks-threePm-filter\" data-act=\"quick-filter\" data-filter=\"threePmSignal\"\n"],
+    ["          A+R Signal${state.arSignal ? ' ✓' : ''}\n        </button>\n        <button type=\"button\" class=\"cks-btn cks-btn-sm\" data-act=\"quick-filter\" data-filter=\"reboundSignal\"\n          aria-pressed=\"${state.reboundSignal}\" title=\"Rebound Signal\"\n          style=\"display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #42dcfa;background:${state.reboundSignal ? '#42dcfa' : '#072333'};color:${state.reboundSignal ? '#041624' : '#72eaff'};\">\n          <svg aria-hidden=\"true\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><path d=\"M12 12 19 5\"/><circle cx=\"8\" cy=\"15\" r=\"1\" fill=\"currentColor\"/></svg>\n          Rebound Signal${state.reboundSignal ? ' ✓' : ''}\n        </button>\n", "          A+R Signal${state.arSignal ? ' ✓' : ''}\n        </button>\n"],
+    ["  function renderFiltersSectionsHtml(ds, ranked, diagnostics, isBeginner) {\n    return renderKingQueenFilters() + renderViewsShortcutsSection(isBeginner) + (isBeginner\n      ? renderBeginnerFiltersHtml(ds, ranked, diagnostics)\n", "  function renderFiltersSectionsHtml(ds, ranked, diagnostics, isBeginner) {\n    return renderViewsShortcutsSection(isBeginner) + (isBeginner\n      ? renderBeginnerFiltersHtml(ds, ranked, diagnostics)\n"],
+    ["    if (state.stealSignal) chips.push({ kind: 'flag:stealSignal', label: 'Steal Signal' });\n    if (state.kingSignal) chips.push({ kind: 'flag:kingSignal', label: 'King Props' });\n    if (state.threePmSignal) chips.push({ kind: 'flag:threePmSignal', label: '🏀 3PM Signal' });\n", "    if (state.stealSignal) chips.push({ kind: 'flag:stealSignal', label: 'Steal Signal' });\n    if (state.kingSignal) chips.push({ kind: 'flag:kingSignal', label: 'King Signal' });\n    if (state.threePmSignal) chips.push({ kind: 'flag:threePmSignal', label: '🏀 3PM Signal' });\n"],
+    ["        isBeginner,\n        week: guestVisitor() ? null : state.scorecardWeek,\n      });\n", "        isBeginner,\n        week: state.scorecardWeek,\n      });\n"],
+    ["          state.error = '';\n          cacheSessionSlate(() => sessionStorage, SLATE_SESSION_KEY, { ...slateRes, kingProps: undefined });\n        }\n", "          state.error = '';\n          cacheSessionSlate(() => sessionStorage, SLATE_SESSION_KEY, slateRes);\n        }\n"],
+    ["      if (state.scorecardData?.guest && sig && sig !== 'King' && sig !== 'Queen') return;\n      if (sig === 'King') { state.scorecardTab = 'all'; state.scorecardGrade = 'all'; }\n      state.scorecardSignal = !sig || state.scorecardSignal === sig ? '' : sig;\n", "      if (state.scorecardData?.guest && sig && sig !== 'King' && sig !== 'Queen') return;\n      state.scorecardSignal = !sig || state.scorecardSignal === sig ? '' : sig;\n"],
+  ]) {
+    assert.equal(approvedBoard.split(current).length, 2, 'King Props approved board hunk');
+    approvedBoard = approvedBoard.replace(current, () => prior);
+  }
   // ALT LINE label on player-card odds (owner request, 26 Dec 2026)
   {
     const next = '    return `<span class="cks-sr-only">Regular line price </span><span class="cks-regular-odds">${esc(regular)}</span><span class="cks-alt-odds"><span class="cks-alt-odds-label">ALT LINE</span><span class="cks-sr-only">Over ${esc(r.queenAltLine.line)} price </span>${altPrice}</span>`;\n';
@@ -212,8 +255,10 @@ test('player-card presentation is CSS-only except independently approved score a
     approvedBoard = approvedBoard.replace(next, () => prior);
   }
   for (const [next, prior] of [
-  // Visitors: same cards and breakdown, filters and slip members-only (owner, 26 Dec 2026).
-  ["  // Visitors see the same cards and breakdown as members; filters, slip and saving stay members-only.\n  const PUBLIC_PAGE = location.pathname.replace(/\\/+$/, '') === '/props';\n  const GUEST_BLOCKED_ACTS = new Set(['toggle-list','star','toggle-dock','toggle-slip','open-filters','toggle-filter','reset-filters','toggle-pro-alt','quick-start','ps-leaderboard','pick-market','sort-select','sort-col','scorecard-signal']);\n  const GUEST_BLOCKED_VIEWS = new Set(", "  const GUEST_BLOCKED_VIEWS = new Set("],
+  // Visitors: same cards and breakdown, filters and slip members-only (owner, 26 Dec 2026); King & Queen Alt results clickable for guests (owner, 28 Dec 2026).
+  ["  // Visitors see the same cards and breakdown as members; filters, slip and saving stay members-only.\n  const PUBLIC_PAGE = location.pathname.replace(/\\/+$/, '') === '/props';\n  const GUEST_BLOCKED_ACTS = new Set(['toggle-list','star','toggle-dock','toggle-slip','open-filters','toggle-filter','reset-filters','toggle-pro-alt','quick-start','ps-leaderboard','pick-market','sort-select','sort-col']);\n  const GUEST_BLOCKED_VIEWS = new Set(", "  const GUEST_BLOCKED_VIEWS = new Set("],
+  ["      if (state.scorecardData?.guest && sig && sig !== 'King' && sig !== 'Queen') return;\n", ""],
+  ["import { renderPropScorecardHtml } from './scorecard.js?v=guest-kq-1';\n", "import { renderPropScorecardHtml } from './scorecard.js?v=signal-results-2-queen-elite-3';\n"],
   ["    if (guestVisitor() && GUEST_BLOCKED_ACTS.has(act)) {\n      ev.preventDefault();\n      return;\n    }\n", ""],
   ["        const hadCompactSheet = !!el", "        const hadCompactSheet = !guestVisitor() && !!el"],
   ["          ${PUBLIC_PAGE ? '' : renderInlineRailFilters(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}\n", "          ${renderInlineRailFilters(ds, orderedRows, diagnostics, activeFilterCount, isBeginner)}\n"],
@@ -392,6 +437,10 @@ test('player-card presentation is CSS-only except independently approved score a
     [
       "renderPlayerAvatar(selected, 'cks-avatar-lg', 'props-drawer')",
       "renderPlayerAvatar(selected, 'cks-avatar-lg')"
+    ],
+    [
+      "renderPlayerAvatar(item, 'cks-avatar-sm', 'props-drawer')",
+      "renderPlayerAvatar(item, 'cks-avatar-sm')"
     ]
   ]) {
     assert.equal(approvedBoard.split(next).length, 2, 'approved Jokić portrait hunk must occur once: ' + next);
@@ -484,6 +533,8 @@ test('player-card presentation is CSS-only except independently approved score a
   ["`${minutesDeltaHtml(ns.deltaMpg)} min`", "`${fmtSigned(ns.deltaMpg, 1)} min`"],
   // All Results shows the whole day: it clears a signal or grade filter.
   ["      if (state.scorecardTab === 'all') { state.scorecardSignal = ''; state.scorecardGrade = 'all'; }\n", ""],
+  // Owner renamed the opened card heading (28 Dec 2026).
+  ["'Player details' : 'Players cards'}", "'Player details' : 'Prop breakdown'}"],
   // Prop Breakdown flicker fix: the same HTML, applied without rebuilding the open panel.
   ["import { createStableRenderer } from './stable-render.mjs';\n", ""],
   ["  // Same prop: change only what differs. New prop, page or list: a normal fresh render.\n  const stablePortal = createStableRenderer(filtersPortalEl);\n  const stableBody = createStableRenderer(bodyEl);\n", ""],
@@ -519,6 +570,10 @@ test('player-card presentation is CSS-only except independently approved score a
   for (const surface of ['beginner-card','pro-desktop-row','pro-mobile-card']) {
     const cls = surface === 'beginner-card' ? 'cks-avatar-lg' : '';
     const baseCall = "renderPlayerAvatar(r, '" + cls + "', state.view === 'rankings' ? '" + surface + "' : '')";
+    // Owner approved the new hoodie portraits in every Props list, not only the rankings list.
+    const everyList = "renderPlayerAvatar(r, '" + cls + "', '" + surface + "')";
+    assert.equal(beforeKingPlacement.split(everyList).length, 2, 'every-list portrait call must occur once in ' + surface);
+    beforeKingPlacement = beforeKingPlacement.replace(everyList, baseCall);
     const gate = "locallyQualifiedKing && r.isKingSignal === true ? CK_QUALIFIED_KING_MURAL : ''";
     const next = '${withQualifiedKingPortrait(' + baseCall + ', ' + gate + ')}\n            <div>\n              <div class="cks-player-name">';
     const prior = '${' + baseCall + '}\n            <div>\n              <div class="cks-player-name">\n                ${' + gate + '}';

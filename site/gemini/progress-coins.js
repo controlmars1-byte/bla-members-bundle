@@ -11,6 +11,42 @@
     t.append(el("span", "", label), el("b", "kpi" + (tone ? " is-" + tone : ""), value));
     return t;
   }
+  let king = null, queen = null, extrasLoaded = false;
+
+  function extraBox(label, value, href, accent, testid) {
+    const a = el("a", "ck-prog3d-tile ck-prog3d-extra");
+    a.href = href;
+    a.style.setProperty("--pt", accent);
+    if (testid) a.setAttribute("data-testid", testid);
+    a.append(el("span", "", label), el("b", "kpi", value));
+    return a;
+  }
+
+  // Queen Alt and King Props (owner, 28 Dec 2026): the rate, then hits in green and misses in red. The same all-time figures as Top Prop Results.
+  function recordBox(label, r, accent, testid) {
+    const a = extraBox(label, r ? r.rate : "\u2014", "/dashboard#/?member=court-kings&view=scorecard", accent, testid);
+    if (!r) return a;
+    const line = el("small", "ck-prog3d-record");
+    line.append(el("em", "is-hit", `${r.hits} ${r.hits === 1 ? "hit" : "hits"}`), " ", el("em", "is-miss", `${r.misses} ${r.misses === 1 ? "miss" : "misses"}`));
+    a.append(line);
+    return a;
+  }
+  const recordOf = (t, digits) => { const hits = Number(t && t.hits) || 0, misses = Number(t && t.misses) || 0; return hits + misses ? { rate: `${Number(((100 * hits) / (hits + misses)).toFixed(digits))}%`, hits, misses } : null; };
+
+  function paintExtras(box, anchor) {
+    let strip = box.querySelector(".ck-prog3d-extras");
+    const key = JSON.stringify([queen, king]);
+    if (strip && strip.dataset.key === key) return;
+    const next = el("div", "ck-prog3d-extras");
+    next.dataset.key = key;
+    next.setAttribute("aria-label", "Court Kingz neon feature boxes");
+    next.append(
+      recordBox("Queen Alt", queen, "#ff4fb0", "prog-box-queen-alt"),
+      recordBox("King Props", king, "#ffb52e", "prog-box-king-props")
+    );
+    if (strip) strip.replaceWith(next); else anchor.after(next);
+  }
+
   function paint() {
     const box = document.querySelector(".ck-prog3d"), linked = data && data.progress;
     if (!box || !data) return;
@@ -40,13 +76,27 @@
       if (grid) grid.replaceWith(next); else head.after(next);
       grid = next;
     }
+    paintExtras(box, grid);
+  }
+  async function loadExtras() {
+    if (extrasLoaded) return;
+    extrasLoaded = true;
+    try {
+      const wr = await fetch("/api/court-kings/week-results", { credentials: "same-origin", cache: "no-store" }).catch(() => null);
+      if (wr && wr.ok) {
+        const wd = await wr.json().catch(() => null);
+        const s = (wd && wd.signals) || {};
+        queen = recordOf(s.Queen, 0); king = recordOf(s.King, 1);
+      }
+      paint();
+    } catch (_) {}
   }
   async function load() {
     if (busy || !document.querySelector(".ck-prog3d")) return;
     busy = true; last = Date.now();
     try {
       const r = await fetch("/api/account/my-coins", { credentials: "same-origin", cache: "no-store" });
-      if (r.ok) { data = await r.json(); paint(); }
+      if (r.ok) { data = await r.json(); paint(); loadExtras(); }
     } catch (_) { /* the old figures stay on screen */ }
     finally { busy = false; }
   }

@@ -10,6 +10,7 @@ import { gzipSync } from 'node:zlib';
 import { pbkdf2Sync, randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
 import { chromium } from 'playwright';
+import { PROVIDER_PROMPT } from '../site/court-kings/provider-prompts.mjs';
 
 const TESTER='foundation-tester@example.com';
 const PASSWORD='foundation-browser-smoke-only';
@@ -193,17 +194,23 @@ try {
       await page.locator('[data-rocket-ladder-board]').waitFor();
       await page.locator('#ladder-canvas').waitFor();
       await page.goto(origin+'/dashboard#/?member=court-kings',{waitUntil:'domcontentloaded'});
-      const navigation=page.locator(profile.isMobile ? '.mb-tabbar' : '.mb-side');
-      await navigation.getByRole('button',{name:'Settings',exact:true}).waitFor();
-      const mainTabTexts=(await navigation.getByRole('button').allInnerTexts()).map(t=>t.replace(/\s+/g,' ').trim());
-      assert.deepEqual(mainTabTexts,['Court Kings','Challenge Center','Leaders','Settings'],'exact 4-tab main navigation order with Hub hidden');
+      const navigation=page.locator(profile.isMobile ? '.mb-tabbar' : '#ck-public-nav nav:not(.ck-nav-drawer)');
+      const settingsNav=profile.isMobile ? navigation.getByRole('button',{name:'Settings',exact:true}) : navigation.getByRole('link',{name:/^Settings$/i});
+      await settingsNav.waitFor();
+      if(profile.isMobile){
+        const mainTabTexts=(await navigation.getByRole('button').allInnerTexts()).map(t=>t.replace(/\s+/g,' ').trim());
+        assert.deepEqual(mainTabTexts,['Court Kings','Challenge Center','Leaders','Settings'],'exact 4-tab main navigation order with Hub hidden');
+      } else {
+        const mainTabTexts=(await navigation.locator('a:visible').allInnerTexts()).map(t=>t.replace(/\s+/g,' ').trim().toUpperCase());
+        assert.deepEqual(mainTabTexts,['PROPS','ALL RESULTS','CHALLENGE CENTER','LEADERBOARD','BOT','SETTINGS'],'exact unified desktop top bar order with Hub hidden');
+      }
       assert.equal(await page.locator('.mb-top .mb-email').count(),0,'username removed from global header only');
       assert.equal(await page.getByTestId('top-tv-mode').count(),0,'TV mode moved out of global header into Settings');
       await context.route(origin+'/api/watchlist',route=>route.fulfill({json:{rows:[{
         id:'example-watch-list-row',player:'EXAMPLE Test Player',team:'EXH',game:'EXA at EXH',
         tip:'Upcoming',tipAEDT:scheduledTip,market:'Points',line:'Over 20.5'
       }]}}));
-      await navigation.getByRole('button',{name:'Settings',exact:true}).click();
+      await settingsNav.click();
       await page.getByTestId('settings-bot-ai-tabs').getByRole('tab',{name:'AI Watching',exact:true}).click();
       await page.getByTestId('watch-list-row').filter({hasText:'EXAMPLE Test Player'}).waitFor();
       const activeWatch=page.locator('[data-box="live-alerts"]');
@@ -220,7 +227,7 @@ try {
       assert.equal(await activeWatch.getByTestId('daily-props').innerText(),propsBefore,'start only removes the active research card');
       assert.ok(await page.evaluate(()=>fetch('/api/watchlist').then(r=>r.json()).then(j=>j.rows.some(row=>row.id==='example-watch-list-row'))),'the research record remains in its read-only source');
       assert.equal(await page.locator('.ck-shell,.ck-new-nav').count(),0);
-      await navigation.getByRole('button',{name:'Settings',exact:true}).click();
+      await settingsNav.click();
       await page.getByTestId('settings-tab-tools').click();
       await page.getByTestId('currency-select').waitFor();
       assert.equal(await page.getByTestId('lolnba-nav').count(),0,'3D Game tile is hidden from members until it is finished');
@@ -239,7 +246,7 @@ try {
       // An old saved style, or one in the address, no longer changes the member site and is not erased.
       await page.evaluate(()=>{localStorage.setItem('npb.mb.style','n');localStorage.setItem('npb.ck.theme','legacy');localStorage.setItem('npb.mb.palette','blue');localStorage.setItem('npb.tv.style','c')});
       await page.goto(origin+'/dashboard?style=c&palette=blue#/?member=court-kings',{waitUntil:'domcontentloaded'});
-      await navigation.getByRole('button',{name:'Settings',exact:true}).waitFor();
+      await settingsNav.waitFor();
       assert.deepEqual(await page.evaluate(()=>{const d=document.documentElement;return [d.dataset.mbStyle,d.dataset.mbPalette,d.dataset.ckTheme??null,localStorage.getItem('npb.mb.style'),localStorage.getItem('npb.tv.style')]}),['g','gold',null,'n','c']);
       if(profile.isMobile){
         await page.goto(origin+'/live?tv=1&layout=5&style=f#/live?tv=1',{waitUntil:'domcontentloaded'});
@@ -283,8 +290,13 @@ try {
       assert.equal(await page.getByTestId('trophy-nested-tabs').count(),0,'Trophies and Leaderboard nested tabs are gone');
       assert.equal(await page.getByRole('tab',{name:'Trophies',exact:true}).count(),0);
       assert.equal(await page.getByRole('button',{name:'Trophy Room',exact:true}).count(),0);
-      assert.equal(await navigation.getByRole('button',{name:'Leaders',exact:true}).getAttribute('aria-current'),'true');
-      assert.equal(await navigation.getByRole('button',{name:'Hub',exact:true}).count(),0,'Hub tab stays hidden');
+      if(profile.isMobile){
+        assert.equal(await navigation.getByRole('button',{name:'Leaders',exact:true}).getAttribute('aria-current'),'true');
+        assert.equal(await navigation.getByRole('button',{name:'Hub',exact:true}).count(),0,'Hub tab stays hidden');
+      } else {
+        assert.equal(await navigation.getByRole('link',{name:/^Leaderboard$/i}).getAttribute('aria-current'),'page');
+        assert.equal(await navigation.locator('a[href="/hub"]:visible').count(),0,'Hub tab stays hidden');
+      }
       await assertNoOverflow(page,`${profile.name} Leaders`);await capture(page,`${profile.name}-leaders`);
 
       await openRoute(page,'creator-studio','.ck-creator-form');
@@ -316,8 +328,8 @@ try {
       await page.locator('#virtual-unit-size').fill('10');
       await page.locator('#virtual-unit-count').fill('2');
       assert.equal(await page.locator('[data-unit-result]').textContent(),'20 virtual Coins planned','virtual-unit planning calculation');
-      assert.ok((await page.locator('#challenge-guide-prompt').inputValue()).includes('read-only explanation'),'copyable explanation prompt is present');
-      assert.equal(await page.getByRole('button',{name:'Copy explanation prompt'}).isVisible(),true);
+      assert.equal(await page.locator('#challenge-guide-prompt').inputValue(),PROVIDER_PROMPT,'Settings displays the complete shared NBA setup prompt');
+      assert.equal(await page.getByRole('button',{name:'Copy setup prompt',exact:true}).isVisible(),true);
       await assertNoOverflow(page,`${profile.name} Settings`);await capture(page,`${profile.name}-settings`);
 
       // Exercise the feed's unavailable-session state from inside the member shell.

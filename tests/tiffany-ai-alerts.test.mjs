@@ -95,15 +95,15 @@ test("GET /api/tiffany-ai/alerts needs sign-in and returns cache-busted live Tif
   }
 });
 
-test("alert bell, bot banner hooks, and Grok Bot 2-hour prompt are wired without restoring the old BELL control", () => {
+test("alert bell, bot banner hooks, and shared setup link are wired without restoring the old BELL control", () => {
   const js = readFileSync(join(ROOT, "site/gemini/ck-tiffany-alerts.js"), "utf8");
   const nav = readFileSync(join(ROOT, "site/gemini/ck-nav.js"), "utf8");
   const bot = readFileSync(join(ROOT, "site/bot.html"), "utf8");
   const landing = readFileSync(join(ROOT, "site/landing.html"), "utf8");
   assert.match(js, /\/api\/tiffany-ai\/alerts/);
   assert.match(js, /ck\.tiffany\.alert\.lastSeenId/);
-  assert.match(js, /Auto-Check with Grok Bot \(Every 4 Hours\)/);
-  assert.match(js, /https:\/\/court-kingz.com\/api\/tiffany-ai\/alerts every 4 hours/);
+  assert.match(js, /AI setup in Settings/);
+  assert.doesNotMatch(js, /GROK_PROMPT|Every Hour|data-ck-tiffany-alert-copy>/);
   assert.match(js, /data-ck-tiffany-alert-bell/);
   assert.match(js, /Mark as read/);
   assert.match(nav, /ck-tiffany-alerts\.js/);

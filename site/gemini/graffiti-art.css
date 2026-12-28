@@ -30,7 +30,7 @@ html:is([data-ck-page-look="black-white"],[data-ck-ui-theme="black-white"]:not([
 [data-gfx="enter"] { --ga: 328/150; --gi: url("/art/graffiti/enter.webp"); }
 [data-gfx="filters-sorting"] { --ga: 640/147; --gi: url("/art/graffiti/filters-sorting.webp"); }
 [data-gfx="player-details"] { --ga: 568/120; --gi: url("/art/graffiti/player-details.webp"); }
-[data-gfx="prop-breakdown"] { --ga: 659/120; --gi: url("/art/graffiti/prop-breakdown.webp"); }
+[data-gfx="players-cards"] { --ga: 628/120; --gi: url("/art/graffiti/players-cards.webp"); }
 [data-gfx="matchup"] { --ga: 402/120; --gi: url("/art/graffiti/matchup.webp"); }
 [data-gfx="shot-zones"] { --ga: 508/120; --gi: url("/art/graffiti/shot-zones.webp"); }
 [data-gfx="score-heat"] { --ga: 443/120; --gi: url("/art/graffiti/score-heat.webp"); }
@@ -58,7 +58,7 @@ html:is([data-ck-page-look="black-white"],[data-ck-ui-theme="black-white"]:not([
 .cks-rail-head:has([data-gfx]) { flex-wrap: wrap; }
 [data-gfx="filters-sorting"][data-gfx-count]:not([data-gfx-count=""]) { overflow: visible; text-indent: 0; font-size: 0 !important; margin-right: 46px; }
 [data-gfx="filters-sorting"][data-gfx-count]:not([data-gfx-count=""])::after { content: attr(data-gfx-count); position: absolute; left: calc(100% + 5px); top: 50%; transform: translateY(-50%); font: 800 .8rem Inter, sans-serif; color: #ffd45a; -webkit-text-fill-color: #ffd45a; }
-[data-gfx="player-details"], [data-gfx="prop-breakdown"] { --gh: 34px; }
+[data-gfx="player-details"], [data-gfx="players-cards"] { --gh: 34px; }
 [data-gfx="my-progress"] { --gh: 30px; }
 [data-gfx="overs-by-market"] { --gh: 30px; }
 [data-gfx="score-heat"] { --gh: 21px; }

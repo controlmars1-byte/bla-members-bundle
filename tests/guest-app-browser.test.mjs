@@ -21,13 +21,13 @@ const NAV = { 'court-kings': 'rgb(245, 196, 81)', challenges: 'rgb(39, 218, 142)
 function fixtures() {
   const settled = (id, player, grade, finalStat) => ({ publicSettledEligible: true, player, grade, finalStat, line: 15.5, side: 'over', game: 'DEN @ LAL', gameKey: 'DEN-LAL', market: 'pts', marketLabel: 'Points', originalScore: 70, espnGameId: '401000001', espnPlayerId: String(id),
     signals: ['King'], passedChecks: ['Green Matchup'], verifiedScore: { source: 'espn_scoreboard_and_boxscore', eventId: '401000001', gameKey: 'DEN-LAL', awayScore: 85, homeScore: 131, finalMargin: 46 } });
-  const allResults = [settled(1, 'Sample Hit', 'hit', 20), settled(2, 'Sample Miss', 'miss', 9)];
-  const projection = guestSettledScorecard({ slateDate: DATE, allResults, signalsBreakdown: {} });
+  const allResults = [settled(1, 'Sample Hit', 'hit', 20), { ...settled(2, 'Sample Miss', 'miss', 9), signals: ['Queen'], isQueenAltLine: true, openingLine: 21.5 }];
+  const projection = guestSettledScorecard({ slateDate: DATE, allResults, signalsBreakdown: { King: { available: true, allResults: [allResults[0]] }, Queen: { available: true, allResults: [allResults[1]] } } });
   const tipISO = new Date(Date.now() + 6 * 3600e3).toISOString();
   const zones = Object.fromEntries(['rim', 'paint', 'mid', 'leftCorner', 'rightCorner', 'atb3'].map(z => [z, { fga: 20, fgm: 10, oppFgPct: 50, oppRank: 25 }]));
   const prop = { id: 'a', player: 'Sample Player', playerKey: 'sample player', team: 'DEN', opp: 'LAL', position: 'PG', verifiedPosition: 'PG', game: 'DEN @ LAL', gameKey: 'DEN-LAL', away: 'DEN', home: 'LAL', tipISO, market: 'pts', side: 'over', line: 15.5, decimalOdds: 1.9, americanOdds: '-111', bookmaker: 'Sample',
     source: 'DraftKings Live Slate', score: 72, rawScore: 72, zones, dvpRank: 25, hits: 7, misses: 3, sampleSize: 10, l10Pct: 70, logs: Array.from({ length: 10 }, (_, i) => ({ date: `2026-12-${20 - i}`, opp: 'LAL', stat: 12 + i, min: 34 })) };
-  return { kv: { 'members/index': [], 'court-kings/scorecard/v1/index': { dates: [DATE, INCOMPLETE] }, ['court-kings/public-settled-v1:' + DATE]: { schema: 2, completion: { complete:true, slateDate:DATE, source:'espn_scoreboard_and_boxscore', scheduledGames:2, terminalGames:2, checkedAt:'2026-12-26T06:00:00Z' }, projection }, ['court-kings/public-settled-v1:' + INCOMPLETE]: { schema:1, projection:{...projection,slateDate:INCOMPLETE} } },
+  return { kv: { 'members/index': [], 'court-kings/scorecard/v1/index': { dates: [DATE, INCOMPLETE] }, ['court-kings/public-settled-v1:' + DATE]: { schema: 3, completion: { complete:true, slateDate:DATE, source:'espn_scoreboard_and_boxscore', scheduledGames:2, terminalGames:2, checkedAt:'2026-12-26T06:00:00Z' }, projection }, ['court-kings/public-settled-v1:' + INCOMPLETE]: { schema:1, projection:{...projection,slateDate:INCOMPLETE} } },
     slate: { props: [prop], games: [{ gameKey: 'DEN-LAL', label: 'DEN @ LAL', away: 'DEN', home: 'LAL', tipISO, state: 'pre' }], counts: { totalProps: 1 }, public: true } };
 }
 
@@ -62,7 +62,7 @@ test('guest pages show stats and finished results only; the member app keeps eve
     const n = sel => [...document.querySelectorAll(sel)].filter(x => x.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && x.getBoundingClientRect().width > 1).length;
     return { overflow: document.documentElement.scrollWidth - innerWidth, bell: n('[data-ck-tiffany-alert-bell]'), profile: n('a[href^="/profile"]'), copy: n('[data-ck-copy], [data-ck-watch]'),
       slip: n('.cks-dock, .cks-slip-fab, [data-act="toggle-slip"], [data-act="toggle-list"], [data-act="stake-coins-single"], [data-testid="ck-board-slip-btn"]'),
-      progress: n('[data-testid="ck-compact-progress"], [data-box="progress"], [data-box="mybets"], [data-box="slip"], [data-box="bankroll"], .ck-prog3d'), money: n('.sa-card'), week: n('.cks-week') };
+      progress: n('[data-testid="ck-compact-progress"], [data-box="progress"], [data-box="mybets"], [data-box="slip"], [data-box="bankroll"], .ck-prog3d'), money: n('.sa-card.sa-settled'), week: n('.cks-week') };
   });
   const none = { bell: 0, profile: 0, copy: 0, slip: 0, progress: 0, money: 0, week: 0 };
 
@@ -98,7 +98,8 @@ test('guest pages show stats and finished results only; the member app keeps eve
     assert.deepEqual(await p.locator('[data-testid="ck-scorecard-row"]').evaluateAll(all => all.map(x => [x.dataset.grade, [...x.querySelectorAll('[data-stamp]')].map(i => i.dataset.stamp).join()])), [['hit', 'hit'], ['miss', 'blowout']]);
     await guest('results');
     assert.equal(await p.locator('[data-testid="ck-scorecard-row"]').count(),2);
-assert.equal(await p.locator('.cks-neon-signals, [data-testid="ck-week-results"]').filter({ visible: true }).count(),0);
+    assert.equal(await p.locator('[data-testid="ck-scorecard-signal-king"], [data-testid="ck-scorecard-signal-queen"]').filter({ visible: true }).count(), 2, 'guests see King Signal and Queen Alt cards only');
+    assert.equal(await p.locator('[data-testid="ck-scorecard-signal-rebound"], [data-testid="ck-scorecard-signal-steal"], [data-testid="ck-scorecard-signal-block"], [data-grade="pending"], [data-testid="ck-week-results"]').filter({ visible: true }).count(), 0);
     if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/results-${width}.png` });
 
     const navToggle=p.locator('[data-ck-nav-toggle]').first();
@@ -109,7 +110,9 @@ assert.equal(await p.locator('.cks-neon-signals, [data-testid="ck-week-results"]
     assert.deepEqual(await p.evaluate(() => [...new Set([...document.querySelectorAll('a[href*="member=court-kings"]')].map(a => a.getAttribute('href').split('#')[0]))]), ['/props'], 'guest menus lead to the guest Props page');
     await p.goto(origin + '/challenge-center'); await p.waitForTimeout(2000); await guest('ladder');
     const ladder = await p.locator('body').innerText();
-    assert.match(ladder, /DAY 6/i); assert.doesNotMatch(ladder, /DAY 7|AWAITING PUBLICATION|No members are on Levels|No completed Level 10/i);
+    assert.match(ladder, /DAY [67]/i); assert.doesNotMatch(ladder, /No members are on Levels|No completed Level 10/i);
+    assert.equal(await p.locator('.sa-ball:not([hidden])').count(), 1, 'guest can play Straight Shot on Challenge Center');
+    assert.equal(await p.locator('.sa-card.sa-pending').filter({ visible: true }).count(), 1, 'guest can see orange pending AI card');
     await p.locator('[data-ladder-start]').click(); await p.waitForURL(/\/sign-in/);
     assert.deepEqual(errors, []); await context.close();
 
@@ -125,7 +128,7 @@ assert.equal(await p.locator('.cks-neon-signals, [data-testid="ck-week-results"]
     if (width < 1000) assert.deepEqual(await m.evaluate(() => Object.fromEntries([...document.querySelectorAll('.mb-tabbar .mb-tab')].map(x => [x.dataset.mainNav, getComputedStyle(x).color]))), NAV, 'member nav');
     else assert.ok(await m.locator('.mb-side .mb-side-i').count() >= 4, 'member sidebar');
     await m.goto(origin + '/challenge-center'); await m.waitForTimeout(2000);
-    const page = await seen(m); assert.ok(page.money === 2 && page.copy > 0 && page.bell > 0, 'member ladder page keeps its panels, actions and bell');
+    const page = await seen(m); assert.ok(page.money === 1 && (await m.locator('.sa-card').filter({ visible: true }).count()) === 2 && page.copy > 0 && page.bell > 0, 'member ladder page keeps its panels, actions and bell');
     await mine.close();
   }
 });

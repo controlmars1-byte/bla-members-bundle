@@ -78,7 +78,7 @@ test(
             </details>
           </section>
           <aside class="cks-drawer cks-breakdown-royal is-mobile-open">
-            <div class="cks-drawer-topbar"><strong>Prop breakdown</strong></div>
+            <div class="cks-drawer-topbar"><strong>Players cards</strong></div>
             <div class="cks-drawer-hero">
               <div class="cks-drawer-hero-top">
                 <span class="cks-king-badge">King Signal</span>

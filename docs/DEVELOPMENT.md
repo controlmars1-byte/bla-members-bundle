@@ -1,14 +1,13 @@
 # COURT KINGZ members site — team handover (Fable 5.2 specifications, DeepCode implementation and release)
 
-Last updated: 27 Dec 2026 (AI Bet Prep prompt stays members-only). Keep this file current: update it in the same PR as your change.
+Last updated: 28 Dec 2026 (AI setup prompt stays members-only on the legacy landing). Keep this file current: update it in the same PR as your change.
 
-## AI Bet Prep prompt members-only — 27 Dec 2026
+## AI setup prompt members-only on the legacy landing — 28 Dec 2026
 
-- The **Paste into Grok, ChatGPT, Dot, or Claude** card now lives in `site/landing.html` under **Sign in with Whop**. It is not on the AI Tiffany `/bot` page, and the public red-and-black `/` page does not include it.
-- Guests and logged-out visitors never receive the prompt text or a working **Copy Prompt** button. If `landing.html` is served to a guest, the card is replaced with a compact **Members only** notice: `Register or sign in to unlock the AI bet-prep prompt.`
-- The server uses the same signed-in paid-member check as `/api/session` (`signedInMember` / `bl_session`). Signed-in registered members still get the exact existing prompt card, **Copy Prompt** button, and full prompt text when that landing HTML is served to them.
-- Public `/`, `/home`, `/landing`, and `/landing.html` stay on the red-and-black guest page, and signed-in members still go to `/dashboard`. `/sign-in`, `/signup`, `/bot`, paid membership, and the rest of those pages stay unchanged.
-- A landing response that depends on the session varies on `Cookie` and is not stored as a shared public page. `landing.js` also locks the card if a cached guest/member mismatch appears after `/api/session`.
+- Main replaced the old **Paste into Grok, ChatGPT, Dot, or Claude** card with the shared four-step AI setup prompt under **Sign in with Whop** in `site/landing.html`. The same picker also ships on the public install landing, guides, Settings, and the AI hub.
+- If `landing.html` is served to a guest, that sign-in prompt card is replaced with a compact **Members only** notice: `Register or sign in to unlock the AI bet-prep prompt.` Signed-in members still get the shared picker unchanged.
+- The server uses the same signed-in paid-member check as `/api/session` (`signedInMember` / `bl_session`). Public `/`, `/home`, `/landing`, and `/landing.html` stay on the current install landing, and signed-in members still go to `/dashboard`.
+- A landing response that depends on the session varies on `Cookie`. `landing.js` also locks the legacy sign-in card if a cached guest/member mismatch appears after `/api/session`.
 
 Last updated: 26 Dec 2026 (Settings: Add to bankroll, Saved Setup, and AI Mode). Keep this file current: update it in the same PR as your change.
 

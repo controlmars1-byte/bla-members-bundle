@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { slipRow, handRow, entryRow, ownLadderRows, copyRows, groupBets } from '../my-bets.mjs';
+import { slipRow, handRow, entryRow, ownLadderRows, copyRows, copySlipRows, copyUnitRow, groupBets } from '../my-bets.mjs';
 
 const names = { PTS: 'Points' }, leg = (player, lineNum = 20.5) => ({ player, market: 'PTS', side: 'over', lineNum, tipUTC: '2026-12-26T01:00:00Z' });
 const slip = (id, legs, status, payoutC = null) => ({ id, legs, odds: 1.5, stakeC: 1000, payoutC, status, createdAt: '2026-12-25T00:00:00Z', settledAt: status === 'open' ? null : '2026-12-26T04:00:00Z' });
@@ -30,6 +30,20 @@ test('Copy Bets count only from when the member joined', () => {
   const rows = copyRows({ target: 'm1', targetName: 'Sam', joinedAt: '2026-12-25T00:00:00Z' }, { run, log }, names);
   assert.deepEqual(rows.map((r) => [r.type, r.who, r.status, r.stake]), [['Copy', 'Sam', 'PENDING', null]], "another member's stake is never shown");
   assert.equal(copyRows({ target: 'm1', joinedAt: '2026-12-26T02:00:00Z' }, { run, log }, names).length, 0, 'a game already started is not copied');
+});
+
+test('Copy Bets take the singles and two-leg parlays of a copied member, from when copying starts', () => {
+  const at = (iso, x) => ({ ...x, createdAt: iso }), f = { target: 'm1', targetName: 'Sam', since: '2026-12-29T00:00:00Z' };
+  const slips = [at('2026-12-29T01:00:00Z', slip('a', [leg('One')], 'open')), at('2026-12-29T02:00:00Z', slip('b', [leg('One'), leg('Two')], 'open')), at('2026-12-28T23:00:00Z', slip('c', [leg('Before')], 'open')), at('2026-12-29T03:00:00Z', slip('d', [leg('Won')], 'won', 1500))];
+  const rows = copySlipRows(f, { slips }, names);
+  assert.deepEqual(rows.map((r) => [r.kind, r.who, r.status, r.stake, r.pnl, r.legs.length]), [['Single', 'Sam', 'PENDING', null, null, 1], ['Parlay', 'Sam', 'PENDING', null, null, 2], ['Single', 'Sam', 'HIT', null, null, 1]], 'no stake or winnings are passed on');
+  assert.equal(copySlipRows({ target: 'm1', since: '2026-12-01T00:00:00Z' }, { slips: [at('2026-12-27T00:00:00Z', slip('old', [leg('Old')], 'open'))] }, names).length, 0, 'bets placed before sharing began stay private');
+  const g = groupBets({ copy: rows }); assert.equal(g.copy.length, 2); assert.equal(g.done.length, 1);
+  const unit = { publishToMembers: true, postedAt: '2026-12-29T01:00:00Z', legs: [leg('Tee')], odds: 1.8 };
+  assert.deepEqual(copyUnitRow({ target: 'tiffany_ai', since: '2026-12-29T00:00:00Z' }, unit, names).map((r) => [r.kind, r.status]), [['Single', 'PENDING']]);
+  assert.deepEqual([copyUnitRow({ since: '2026-12-29T00:00:00Z' }, { ...unit, publishToMembers: false }, names), copyUnitRow({}, null, names)], [[], []]);
+  const box = { }; vm.runInNewContext(readFileSync(new URL('../site/gemini/my-bets.js', import.meta.url), 'utf8'), Object.assign(box, { globalThis: box }));
+  assert.match(box.CKMyBets.rowHtml(rows[0]), /<small>Sam · Single<\/small>/); assert.match(box.CKMyBets.rowHtml(rows[1]), /Sam · 2-leg parlay/);
 });
 
 test('the pictures only show in a box with no pending bets, and text is escaped', () => {
@@ -66,4 +80,9 @@ test('the menu lists Top Prop Results right under Props, in the menu lettering',
   const read = (f) => readFileSync(new URL('../site/gemini/' + f, import.meta.url), 'utf8');
   assert.deepEqual([...read('ck-nav.js').matchAll(/href: "[^"]+", label: "([^"]+)"/g)].map((m) => m[1]).slice(0, 4), ['Props', 'Top Prop Results', 'Challenge Center', 'Leaderboard']);
   assert.match(read('graffiti-art.js'), /"top prop results": "nav-top-prop-results"/); assert.match(read('graffiti-art.css'), /nav-top-prop-results-green\.webp/);
+});
+
+test('the Bets panel makes its own section when the app leaves it out, so it never opens empty', () => {
+  const js = readFileSync(new URL('../site/gemini/my-bets.js', import.meta.url), 'utf8');
+  assert.match(js, /function hostOf\(\)/); assert.match(js, /drawer\.append\(host\)/); assert.doesNotMatch(js, /getElementById\("bla-mybets"\)/);
 });

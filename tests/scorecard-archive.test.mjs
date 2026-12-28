@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { splitByMinutesRule } from '../site/court-kings/minutes-rule.mjs';
-import { renderDatePicker } from '../site/court-kings/scorecard.js';
+import { renderDatePicker, renderPropScorecardHtml } from '../site/court-kings/scorecard.js';
+import { readLatestResults } from '../site/court-kings/all-dates.mjs';
 import { getGradedScorecardFromKv, getWeekResults, SCORECARD_FRESH_START } from '../site/court-kings/scorecard-server.mjs';
 const mem = seed => { const m = new Map(Object.entries(seed)); return { get: async k => m.get(k) ?? null, set: async (k, v) => { m.set(k, v); }, m }; };
 const doc = d => ({ slateDate: d, updatedAt: null, entries: [], missingSnapshotGames: [] });
@@ -36,9 +37,24 @@ test('older days run through the current Elite rules; anything not saved or not 
   assert.equal(live.doc.entries.length, 1, 'days saved under the rules are left alone');
 });
 
-test('day picker: months, then weeks from Monday, then days; the chosen one is open', () => {
-  const html = renderDatePicker(['2026-12-20', '2026-12-21', '2026-12-26', '2027-01-02'], '2026-12-21');
-  assert.deepEqual([...html.matchAll(/<summary>([^<]+)<small>([^<]+)/g)].map(m => [m[1], m[2]]), [['January 2027', '1 day'], ['Week of 28 Dec', '1 day'], ['December 2026', '3 days'], ['Week of 21 Dec', '2 days'], ['Week of 14 Dec', '1 day']]);
-  assert.equal(html.match(/ open>/g).length, 2);
+test('day picker: an All dates button, then months, then dates, with no weeks; the chosen month is open', () => {
+  const days = ['2026-12-20', '2026-12-21', '2026-12-26', '2027-01-02'], html = renderDatePicker(days, '2026-12-21');
+  assert.deepEqual([...html.matchAll(/<summary>([^<]+)<small>([^<]+)/g)].map(m => [m[1], m[2]]), [['January 2027', '1 day'], ['December 2026', '3 days']]);
+  assert.doesNotMatch(html, /Week/); assert.equal(html.match(/ open>/g).length, 1);
+  assert.match(html, /data-act="scorecard-step-date" data-date="all" >All dates<small>Latest 20 results/);
   assert.match(html, /data-act="scorecard-step-date" data-date="2026-12-21" aria-current="date">Mon,? 21 Dec</);
+  const all = renderDatePicker(days, 'all'); assert.match(all, /a results day">All dates</); assert.match(all, /data-date="all" aria-current="date"/); assert.match(all, /month" open><summary>January/);
+});
+
+test('All dates: the newest 20 finished results, each with its own day, and it stops reading once it has them', async () => {
+  const day = n => `2026-12-${String(n).padStart(2, '0')}`, row = (d, i, grade) => ({ player: `P${d}-${i}`, market: 'pts', marketLabel: 'Points', side: 'over', line: 1, grade, finalStat: 2, snapshotKey: 'k' + i, signals: ['King', 'Queen'], passedChecks: [] });
+  const read = [], graded = d => { read.push(d); const n = +d.slice(8), allResults = [row(n, 0, 'pending'), row(n, 1, 'hit'), row(n, 2, 'miss'), row(n, 3, 'void'), row(n, 4, 'hit')], b = { available: true, allResults }; return { slateDate: d, allResults, signalsBreakdown: { King: b, Queen: b, Steal: b } }; };
+  const dates = Array.from({ length: 26 }, (_, i) => day(26 - i)), out = await readLatestResults(dates, async d => graded(d));
+  assert.equal(out.allResults.length, 20); assert.deepEqual([out.summary.hits, out.summary.misses, out.summary.pending], [13, 7, 0]);
+  assert.deepEqual([out.allResults[0].date, out.allResults.at(-1).date], [day(26), day(20)]); assert.equal(new Set(out.allResults.map(r => r.snapshotKey)).size, 20);
+  assert.deepEqual(Object.keys(out.signalsBreakdown), ['King', 'Queen']); assert.equal(out.signalsBreakdown.Queen.allResults.length, 20);
+  assert.equal(read.length, 8, 'older days are not read when they are not needed'); assert.deepEqual(out.availableDates, dates);
+  const html = renderPropScorecardHtml({ scorecardData: out, tab: 'all', selectedDate: 'all' });
+  assert.match(html, /Latest 20 results<\/strong>/); assert.match(html, /Dec 26, 2026|26 Dec 2026/); assert.match(html, new RegExp(`data-date="${day(26)}" aria-label="Previous slate"`));
+  assert.equal(html.split('data-testid="ck-scorecard-row"').length - 1, 20);
 });

@@ -1709,7 +1709,7 @@ async function ckProPick(kv2, user, now, b, fetchJson) {
     return json2(201, ckProReceipt(slip, acct, unitPct, ps.slipsLeft - 1));
   });
 }
-// My Bets, Copy Bets and Results in My Progress. Only this member's own saved bets, plus the ladders they copy.
+// My Bets, Copy Bets and Results in My Progress. Only this member's own saved bets, plus the bets of the members they copy.
 async function ckMyBets(kv2, user, now) {
   const { slipRow, handRow, entryRow, ownLadderRows, groupBets } = await import("./my-bets.mjs"), id = user.id;
   await bltSettleSoon(kv2, bltFetch, now.getTime(), false).catch(() => null);
@@ -1724,7 +1724,8 @@ async function ckMyBets(kv2, user, now) {
   if (run && !run.finished && run.pick && run.pick.status === "PENDING" && early(run.pick.legs)) can.add("own-" + run.pick.postedAt);
   for (const r of mine) if (can.has(r.id)) r.canCancel = true;
   const live = (await Promise.all(follows.map((f) => ckCopyRowsOf(kv2, f).catch(() => [])))).flat();
-  return groupBets({ mine, copy: [...live, ...kept || []] });
+  const copying = await kv2.get(ckCopyKey(id)), copied = copying && copying.target && follows.find((f) => f.target === copying.target);
+  return { ...groupBets({ mine, copy: [...live, ...kept || []] }), copying: copied ? { name: copying.target === "tiffany_ai" ? "Tiffany AI" : await ckPublicName(kv2, copying.target), what: copying.what || "both" } : null };
 }
 // Cancelling one of your own bets before tip-off (owner, 26 Dec 2026). A Pro Bettor stake comes straight back. A ladder
 // pick is taken off and the ladder stays at its level with its Coins, so another pick can be made. Never after tip-off.
@@ -1734,7 +1735,7 @@ async function ckCancelBet(kv2, user, now, b) {
   if (!id || id.length > 80 || Object.keys(b).some((k) => k !== "id")) return deny(400, "Choose one of your pending bets");
   const late = "The game has started, so this bet can't be cancelled.", gone = "That bet is not pending any more.";
   const legText = (l) => `${l.player} ${l.side === "under" ? "under" : "over"} ${l.lineNum ?? l.line} ${BLT_MARKET_NAMES[l.market] || l.market}`;
-  let what = null, ladder = false, refunded = 0;
+  let what = null, ladder = false, refunded = 0, placedAt = null;
   if (id.startsWith("own-")) {
     const key = ckGameKey(uid), bad = await blaLocked(key, async () => {
       const run = await kv2.get(key), pick = run && run.pick;
@@ -1757,7 +1758,7 @@ async function ckCancelBet(kv2, user, now, b) {
         uow.put(BK.slips(uid), slips);
         uow.put(BK.open, (await uow.get(BK.open, () => [])).filter((o) => o.slipId !== id));
         await uow.commit();
-        what = s.legs.map(legText).join(" + "); refunded = bltTok(s.stakeC);
+        what = s.legs.map(legText).join(" + "); refunded = bltTok(s.stakeC); placedAt = s.createdAt;
         return null;
       });
       if (bad) return bad;
@@ -1765,11 +1766,11 @@ async function ckCancelBet(kv2, user, now, b) {
       const key = "props/picks/" + uid, picks = await kv2.get(key) || [], x = picks.find((q) => q.id === id);
       if (!x || x.result !== "PENDING") return deny(409, gone);
       await kv2.set(key, picks.map((q) => q.id === id ? { ...q, result: "VOID", cancelled: true, settledAt: nowIso } : q));
-      what = (x.legs && x.legs.length ? x.legs : [x]).map(legText).join(" + ");
+      what = (x.legs && x.legs.length ? x.legs : [x]).map(legText).join(" + "); placedAt = x.createdAt;
     }
   }
   const title = `Bet cancelled: ${what}${refunded ? `. $${refunded.toFixed(2)} Play Coins returned` : ladder ? ". Your ladder stays at its level" : ""}`;
-  const entry = { id: "x" + blaHash("sha256").update(uid + id + nowIso).digest("hex").slice(0, 20), at: nowIso, what, ladder, title: title.slice(0, 200) };
+  const entry = { id: "x" + blaHash("sha256").update(uid + id + nowIso).digest("hex").slice(0, 20), at: nowIso, what, ladder, placedAt, title: title.slice(0, 200) };
   await blaLocked(ckCancelLogKey(uid), async () => kv2.set(ckCancelLogKey(uid), [entry, ...await kv2.get(ckCancelLogKey(uid)) || []].slice(0, 20)));
   return json2(200, { ok: true, message: entry.title, refunded });
 }
@@ -1803,14 +1804,31 @@ async function ckCopierCount(kv2, targetId, listed) {
   }
   return count;
 }
-async function ckSpinContext(kv2, id, stats, run) {
-  const [log, follows] = await Promise.all([kv2.get(ckGameResultsKey(id)), ckFollows(kv2, id)]);
-  const ownLevel = run && !run.finished ? Math.max(1, Math.min(10, Number(run.level) || 1)) : 1;
-  const ownUps = run && !run.finished ? Math.max(0, ownLevel - 1) : 0;
-  const followUps = (follows || []).reduce((n, f) => n + Math.max(0, Number(f?.wins) || 0), 0);
-  const logHits = (log || []).filter((x) => x && x.status === "HIT").length;
-  return { hits: Math.max(0, Number(stats?.hits) || 0), levelUps: Math.max(ownUps + followUps, logHits), level: ownLevel };
+// Works out which profile basketball spins a member has earned and saves them. Runs when their card opens, when they spin and when a ladder they are in ends.
+const ckSpinFollow = (f, c) => ({ key: String(f.joinedAt || f.target), joinedAt: f.joinedAt, joined: f.joinedAtLevel, wins: c.wins, base: f.base && f.base.wins });
+async function ckSpinFacts(kv2, id) {
+  const [me, slips, hand, log, follows] = await Promise.all([kv2.get(K.member(id)), kv2.get(BK.slips(id)), kv2.get("props/picks/" + id), kv2.get(ckGameResultsKey(id)), ckFollows(kv2, id)]);
+  const settled = [...hand || [], ...me && me.entries || []].filter((x) => x.result === "WON" || x.result === "LOST");
+  return {
+    bets: [...(slips || []).filter((x) => x.status === "won" || x.status === "lost").map((x) => ({ id: x.id, hit: x.status === "won", at: x.settledAt })), ...settled.map((x) => ({ id: x.id || x.settledAt, hit: x.result === "WON", at: x.settledAt }))],
+    log: log || [], follows: await Promise.all((follows || []).map(async (f) => ckSpinFollow(f, await ckCompoundFollowCoins(kv2, f))))
+  };
 }
+async function ckSpinEarn(kv2, uid, facts, then) {
+  const T = await import("./game-tokens.mjs"), key = T.TOKEN_KEY(uid), all = facts || await ckSpinFacts(kv2, uid);
+  return blaLocked(key, async () => {
+    const was = await kv2.get(key), next = T.earnSpins(was, all), out = then ? await then(T, next) : { state: next };
+    if (JSON.stringify(was) !== JSON.stringify(out.state || next)) await kv2.set(key, out.state || next);
+    return { ...out, state: out.state || next };
+  });
+}
+// At most two of the rare top spins a week across the whole site (weeks start Monday, Sydney).
+const ckRareSpin = (kv2, nowMs) => blaLocked("ladder/spin-rare", async () => {
+  const week = bltPeriodStart("week", nowMs), was = await kv2.get("ladder/spin-rare"), n = was && was.week === week ? was.n : 0;
+  if (n >= 2) return false;
+  await kv2.set("ladder/spin-rare", { week, n: n + 1 });
+  return true;
+});
 async function ckMemberCard(kv2, user, rawId, now) {
   const id = String(rawId || "").trim() || user.id;
   const listed = new Set(await kv2.get(K.members) ?? []);
@@ -1821,30 +1839,16 @@ async function ckMemberCard(kv2, user, rawId, now) {
   const run = await kv2.get(ckGameKey(id));
   const stats = await ckMemberStats(kv2, id, me, acct, now.getTime());
   const mine = id === user.id;
-  let spin;
-  if (mine) {
-    const T = await import("./game-tokens.mjs");
-    const [tokSaved, ctx] = await Promise.all([kv2.get(T.TOKEN_KEY(id)), ckSpinContext(kv2, id, stats, run)]);
-    spin = T.profileSpinView(tokSaved, ctx, now.getTime());
-  }
+  const spin = mine ? (await import("./game-tokens.mjs")).spinView((await ckSpinEarn(kv2, id)).state, now.getTime()) : null;
   return json2(200, { id, mine, displayName: await ckPublicName(kv2, id), avatar: ident.avatar, level: run && !run.finished ? Math.max(1, Math.min(10, Number(run.level) || 1)) : null, copiers, stats, ...(mine ? { spin } : {}) });
 }
 async function ckProfileSpin(kv2, user, now, b) {
   const which = String(b?.ball || "").trim().toLowerCase();
   if (which !== "small" && which !== "big") return deny(400, "Choose small or big basketball.");
-  const T = await import("./game-tokens.mjs"), key = T.TOKEN_KEY(user.id);
-  const [me, acct, run] = await Promise.all([kv2.get(K.member(user.id)), kv2.get(BK.acct(user.id)), kv2.get(ckGameKey(user.id))]);
-  const stats = await ckMemberStats(kv2, user.id, me, acct, now.getTime());
-  const ctx = await ckSpinContext(kv2, user.id, stats, run);
-  const outcome = await blaLocked(key, async () => {
-    const res = T.claimProfileSpin(await kv2.get(key), ctx, which, now.getTime());
-    if (!res.ok) return res;
-    await kv2.set(key, res.state);
-    return res;
-  });
-  if (!outcome.ok) return deny(409, outcome.error || "Spin is not unlocked yet.");
+  const out = await ckSpinEarn(kv2, user.id, null, (T, state) => T.claimSpin(state, which, T.swipeForce(b.swipe, b.mouse), now.getTime(), Math.random, () => ckRareSpin(kv2, now.getTime())));
+  if (!out.ok) return deny(409, out.error);
   ckTokenBoard = null;
-  return json2(200, { ok: true, ball: which, won: outcome.won, jackpot: outcome.jackpot, mult: outcome.mult, streak: outcome.streak, unlockedBigFromStreak: outcome.unlockedBigFromStreak, tokens: outcome.state.tokens, spin: outcome.view });
+  return json2(200, { ok: true, ball: which, won: out.won, tokens: out.state.tokens, spin: (await import("./game-tokens.mjs")).spinView(out.state, now.getTime()) });
 }
 // Straight Shot tokens: the member's own count, and the Token Leaders. Members only. The admin is never ranked.
 let ckTokenBoard = null;
@@ -2613,6 +2617,38 @@ async function ckResearchCards(store, now, includeExpired = false) {
   }
   return [...cards.values()].filter(row => includeExpired || Date.parse(row.tipAEDT) > now.getTime()).map(row => includeExpired ? row : ckWithBdlPilot(ckWithBdlBatch(row)));
 }
+async function ckMemberKingSlate(store, slate, now, stats, background = false) {
+  if (!slate?.props?.length || slate.stale) return slate;
+  const { memberKingSlate } = await import("./king-prop-feed.mjs");
+  return memberKingSlate(store, slate, stats, Number(now), background);
+}
+
+// Freeze confirmed picks even if nobody has opened the board. Only read the
+// cached slate near a tip. Keep background work off the guest request path.
+let kingTickRunning = false, lastKingSignature = "[]";
+async function ckKingTick() {
+  if (kingTickRunning || !process.env.CK_KP_SCHEMA_V1) return;
+  kingTickRunning = true;
+  try {
+    const store = kv(), svc = await getCkSlateService(), now = new Date();
+    const ext = await svc.getExternalSlate(Number(now), false);
+    if (!ext.games?.some(g => Date.parse(g.tipISO) > now && Date.parse(g.tipISO)-now <= 120*60000)) return;
+    const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+    const stats = await getPlayerStats(store).catch(() => null);
+    const slate = await svc.buildSlate({kv:store, testerCards:await ckResearchCards(store,now),forceRefresh:false});
+    const member = await ckMemberKingSlate(store, slate, now, stats, true);
+    const signature = JSON.stringify(member?.kingProps?.ids || []);
+    if (signature !== lastKingSignature) {
+      lastKingSignature = signature;
+      ckSlateMemo.delete("member");
+      ckBumpLive("props");
+    }
+    if (!member?.kingProps?.ids?.length) return;
+    const { syncPregameScorecardToKv } = await import("./site/court-kings/scorecard-server.mjs");
+    await syncPregameScorecardToKv({kv:store,slate:member,statsData:stats,nowMs:Date.now(),kingOnly:true});
+  } finally { kingTickRunning = false; }
+}
+
 let ckSlateServicePromise = null;
 // Finished-game stats, kept across restarts (public box-score data only).
 const CK_GAMES_KEY = "court-kings/finished-games";
@@ -3863,7 +3899,7 @@ var CK_PUBLIC_LADDER_DAYS = [
   { day: 5, result: "PENDING" }
 ];
 function ckPublicApiRoute(route) {
-  return route === "home" || route === "public/challenge" || route === "public/leaderboards" || route === "public/follow-card" || route === "ladder/official" || route === "bot-hub" || route === "forum" || route === "forum/thread" || route === "live-chat" || route === "profile" || route === "court-kings/slate" || route === "court-kings/player-stats" || route === "court-kings/scorecard" || route === "court-kings/headshot" || route === "court-kings/list";
+  return route === "home" || route === "public/challenge" || route === "public/leaderboards" || route === "public/signal-records" || route === "public/follow-card" || route === "ladder/official" || route === "bot-hub" || route === "forum" || route === "forum/thread" || route === "live-chat" || route === "profile" || route === "court-kings/slate" || route === "court-kings/player-stats" || route === "court-kings/scorecard" || route === "court-kings/headshot" || route === "court-kings/list";
 }
 function ckAiWatchingSource(value) {
   return /AI Watching/i.test(String(value || ""));
@@ -4722,10 +4758,14 @@ async function ckLadderSweep(kv2,uid,now) {
 }
 // The copied picks that already have a result are kept when an entry ends or moves, so Results still shows them later.
 const ckCopyLogKey = uid => 'ladder/copy-log/' + uid;
+// Singles and parlays count from when the Copy button was tapped, which can be later than joining the ladder.
+const ckProFollow = f => ({...f,since:f.proSince||f.since});
 async function ckCopyRowsOf(kv2,f) {
-  const {copyRows}=await import('./my-bets.mjs');
-  if(f.target==='tiffany_ai') return copyRows(f,await ckOfficialLadderState(kv2),BLT_MARKET_NAMES);
-  return copyRows(f,{run:await kv2.get(ckGameKey(f.target)),log:await kv2.get(ckGameResultsKey(f.target))||[]},BLT_MARKET_NAMES);
+  const {copyRows,copySlipRows,copyUnitRow,wants}=await import('./my-bets.mjs'), what=f.what||'ladder', pro=ckProFollow(f);
+  if(f.target==='tiffany_ai') return [...(wants(what,'ladder')?copyRows(f,await ckOfficialLadderState(kv2),BLT_MARKET_NAMES):[]),...(wants(what,'pro')?copyUnitRow(pro,await kv2.get('tiffany/unit-value-pro'),BLT_MARKET_NAMES):[])];
+  // What this member chose to copy: ladder picks, singles and two-leg parlays, or both (owner, 28 Dec 2026).
+  const [run,log,slips,hand]=await Promise.all([kv2.get(ckGameKey(f.target)),kv2.get(ckGameResultsKey(f.target)),kv2.get(BK.slips(f.target)),kv2.get('props/picks/'+f.target)]);
+  return [...(wants(what,'ladder')?copyRows(f,{run,log:log||[]},BLT_MARKET_NAMES):[]),...(wants(what,'pro')?copySlipRows(pro,{slips,hand},BLT_MARKET_NAMES):[])];
 }
 const ckCopyDone = (kv2,f) => ckCopyRowsOf(kv2,f).then(rows=>rows.filter(r=>r.status!=='PENDING')).catch(()=>[]);
 async function ckKeepCopies(uow,uid,rows) {
@@ -4735,6 +4775,7 @@ async function ckKeepCopies(uow,uid,rows) {
 }
 async function ckEndFollow(kv2,uid,f,c,now,type,reason) {
   const kept=await ckCopyDone(kv2,f);
+  if(type!=='void') await ckSpinEarn(kv2,uid).catch(e=>console.warn('[spin] could not count a finished ladder:',e?.message));
   return blaLocked(BLT_LOCK,async()=>{
     const uow=bltUow(kv2), nowIso=now.toISOString(), payC=type==='loss'?0:type==='void'?Math.round(f.startCoins*100):Math.round((f.entryPaid?c.coins:c.coins-c.startCoins)*100);
     const acct=await uow.get(BK.acct(uid));
@@ -4783,7 +4824,7 @@ async function ckSwapLadder(kv2,uid,now,b) {
       await ckKeepCopies(uow,uid,kept);
       const joinedAtLevel=entry?Number(entry.joinedAtLevel)||1:Math.max(1,run.level-(run.wins||0)), level=Math.min(10,joinedAtLevel+c.wins);
       if(to==='own') {
-        uow.put(ckGameKey(uid),{level,startCoins:c.startCoins,stake:c.coins,finished:false,lastPickDay:run?.lastPickDay||null,pick:null,paid:true,wins:c.wins,entryId:entry.joinedAt});
+        uow.put(ckGameKey(uid),{level,startCoins:c.startCoins,stake:c.coins,finished:false,lastPickDay:run?.lastPickDay||null,pick:null,paid:true,wins:c.wins,baseWins:c.wins,entryId:entry.joinedAt});
         await ckPutFollow(uow,uid,entry,null);
       } else {
         who=to==='tiffany_ai'?'Tiffany_ai (AI Ladders)':(await ckIdentity(kv2,to)).displayName;
@@ -4883,7 +4924,7 @@ async function ckCopyState(kv2,uid,now) {
     if(saved?.tip!==memo.tip || saved?.closed!==memo.closed)await kv2.set(key,memo);
     return {tip:memo.tip,locked:!!locked||!fresh.tip,reason:locked?'Locked until tomorrow':fresh.reason};
   });
-  return {target:explicit ? explicit.target : (old?.following?old.target:null) || null,viewer:uid,watching:Object.keys(await kv2.get(ckWatchKey(uid))||{}),...state};
+  return {target:explicit ? explicit.target : (old?.following?old.target:null) || null,viewer:uid,what:explicit?.target?explicit.what||'both':null,watching:Object.keys(await kv2.get(ckWatchKey(uid))||{}),...state};
 }
 // The bell on a leaderboard row: that member's shared picks land in this member's notifications. It copies nothing.
 const ckWatchKey = uid => 'ladder/watch/' + uid;
@@ -4903,29 +4944,40 @@ async function ckWatchMember(kv2,uid,now,b) {
 }
 // Everyone this member copies: each ladder they joined, and the member picked with the Copy button.
 async function ckCopyTargets(kv2,uid) {
-  const [follows,copy]=await Promise.all([ckFollows(kv2,uid),kv2.get(ckCopyKey(uid))]), out=[...follows];
+  const [follows,copy]=await Promise.all([ckFollows(kv2,uid),kv2.get(ckCopyKey(uid))]), what=copy?.what||'both';
+  // A ladder that was joined always shows its ladder picks. The Copy button adds that member's Pro Bettor bets.
+  const out=follows.map(f=>f.target===copy?.target&&what!=='ladder'?{...f,what:'both',proSince:copy.since}:{...f,what:'ladder'});
   if(copy?.target && copy.target!==uid && !out.some(f=>f.target===copy.target)) {
     const pref=copy.target==='tiffany_ai'?null:await kv2.get('ladder/copy/'+copy.target);
-    if(pref?.allowCopy!==false) out.push({target:copy.target,targetName:copy.target==='tiffany_ai'?'Tiffany_ai (AI Ladders)':await ckPublicName(kv2,copy.target),since:copy.since,joinedAt:copy.since});
+    if(pref?.allowCopy!==false) out.push({target:copy.target,targetName:copy.target==='tiffany_ai'?'Tiffany_ai (AI Ladders)':await ckPublicName(kv2,copy.target),since:copy.since,joinedAt:copy.since,what});
   }
   return out;
 }
 async function ckWatchedPicks(kv2,uid) {
   // Copying someone sends their new picks here too, the same as turning their bell on.
-  const list={}, out=[], copied=new Set();
-  for(const f of await ckCopyTargets(kv2,uid)) { list[f.target]=f.since||f.joinedAt||f.updatedAt||new Date().toISOString(); copied.add(f.target); }
+  const targets=await ckCopyTargets(kv2,uid), {wants,copyOpenBets,SHARED_SINCE}=targets.length?await import('./my-bets.mjs'):{}, clock=+ckLadderNow(new Date());
+  const list={}, out=[], copied=new Set(), pros=new Map();
+  for(const f of targets) { if(wants(f.what,'pro')) pros.set(f.target,ckProFollow(f)); if(wants(f.what,'ladder')) list[f.target]=f.since||f.joinedAt||f.updatedAt||new Date().toISOString(), copied.add(f.target); }
   // A copied member's new bet says so, and points to Copy Bets. A bell alone keeps the short title.
-  const say=(id,who,item)=>({title:`${who}${copied.has(id)?' placed a bet. Check your Copy Bets':''}: ${item.player} ${item.line} ${item.prop}`.slice(0,160),...(copied.has(id)?{copied:true}:{})});
+  const belled=new Set(Object.keys(await kv2.get(ckWatchKey(uid))||{}));
+  const say=(id,who,item,mine=copied.has(id)&&item.kind!=='unit')=>({title:`${who}${mine?' placed a bet. Check your Copy Bets':''}: ${item.player} ${item.line} ${item.prop}`.slice(0,160),...(mine?{copied:true}:{})});
   // Your own cancelled bets, and a cancelled ladder pick from anyone you copy.
   for(const x of await kv2.get(ckCancelLogKey(uid))||[]) out.push({at:x.at,id:x.id,title:x.title});
   for(const id of copied) if(id!=='tiffany_ai') for(const x of await kv2.get(ckCancelLogKey(id))||[]) if(x.ladder && String(x.at)>=String(list[id])) out.push({at:x.at,id:x.id,copied:true,title:`${await ckPublicName(kv2,id)} cancelled a bet: ${x.what}`.slice(0,160)});
+  // Singles and two-leg parlays of a copied member: an alert while there is still time before the game (owner, 28 Dec 2026).
+  for(const [id,f] of pros) if(id!=='tiffany_ai') {
+    const [slips,hand,log,name]=await Promise.all([kv2.get(BK.slips(id)),kv2.get('props/picks/'+id),kv2.get(ckCancelLogKey(id)),ckPublicName(kv2,id)]), who=/@/.test(name)?'A member':name;
+    for(const r of copyOpenBets(f,{slips,hand},BLT_MARKET_NAMES,clock)) out.push({at:r.at,id:'w'+blaHash('sha256').update(r.id).digest('hex').slice(0,20),copied:true,title:`${who} placed a bet. Check your Copy Bets: ${r.legs.map(l=>`${l.player} ${l.pick}`).join(' + ')}`.slice(0,160)});
+    for(const x of log||[]) if(!x.ladder && x.placedAt && Date.parse(x.placedAt)>Math.max(Date.parse(SHARED_SINCE),Date.parse(f.since)||0)) out.push({at:x.at,id:x.id,copied:true,title:`${who} cancelled a bet: ${x.what}`.slice(0,160)});
+  }
   Object.assign(list,await kv2.get(ckWatchKey(uid))||{});
+  if(pros.has('tiffany_ai')) list.tiffany_ai??=pros.get('tiffany_ai').since;
   if(!Object.keys(list).length) return out;
   const {memberAlert}=await ckGameRules();
   for(const [id,since] of Object.entries(list)) {
     if(id==='tiffany_ai') {
       const now=ckLadderNow(new Date());
-      for(const item of await ckTiffanyReviewRecords(kv2,await ckGameSchedule(now),now)) if(String(item.postedAt)>=String(since)) out.push({at:item.postedAt,id:'w'+item.id.slice(0,20),...say(id,'AI Tiffany',item)});
+      for(const item of await ckTiffanyReviewRecords(kv2,await ckGameSchedule(now),now)) if(String(item.postedAt)>=String(since) && (belled.has(id) || (item.kind==='unit'?pros.has(id):copied.has(id)))) out.push({at:item.postedAt,id:'w'+item.id.slice(0,20),...say(id,'AI Tiffany',item,item.kind==='unit'&&pros.has(id))});
       continue;
     }
     const run=await kv2.get(ckGameKey(id)), pref=await kv2.get('ladder/copy/'+id), item=memberAlert(run?.pick,id);
@@ -4939,15 +4991,26 @@ async function ckCopyMember(kv2,uid,now,b) {
   if(b.action==='stop-copy' && Object.keys(b).length===1) return blaLocked(ckCopyKey(uid),async()=>{
     await kv2.set(ckCopyKey(uid),{target:null,since:now.toISOString()});return json2(200,{target:null});
   });
-  if(Object.keys(b).some(k=>!['action','target'].includes(k))) return deny(400,'Only a member is required');
+  const {COPY_WHAT}=await import('./my-bets.mjs');
+  if(b.what!==undefined && !COPY_WHAT.includes(b.what)) return deny(400,'Choose ladder, pro or both');
+  // Changing what is copied keeps the same member, so it works at any time of day.
+  if(b.action==='copy-what') return blaLocked(ckCopyKey(uid),async()=>{
+    const cur=await kv2.get(ckCopyKey(uid));
+    if(!b.what || Object.keys(b).some(k=>!['action','what'].includes(k))) return deny(400,'Choose ladder, pro or both');
+    if(!cur?.target) return deny(409,'Copy a member first');
+    await kv2.set(ckCopyKey(uid),{...cur,what:b.what});return json2(200,{target:cur.target,what:b.what});
+  });
+  if(Object.keys(b).some(k=>!['action','target','what'].includes(k))) return deny(400,'Only a member is required');
   return blaLocked(ckCopyKey(uid),async()=>{
     const allowed=new Set(await kv2.get(K.members)||[]);for(const raw of ckUsers.keys())allowed.add(CK_ACCOUNT_PREFIX+raw);
     if(typeof b.target!=='string' || (b.target!=='tiffany_ai'&&!allowed.has(b.target)) || b.target===uid) return deny(400,'Choose another listed member');
     const state=await ckCopyState(kv2,uid,now);
     const posted=ckLadderNow(new Date());
     if(state.locked || Date.parse(state.tip)<=+posted) return deny(409,state.reason||'Locked until tomorrow');
-    if(state.target!==b.target) await kv2.set(ckCopyKey(uid),{target:b.target,since:posted.toISOString()});
-    return json2(200,{...state,target:b.target});
+    const what=b.what||(state.target===b.target&&state.what)||'both';
+    if(state.target!==b.target) await kv2.set(ckCopyKey(uid),{target:b.target,since:posted.toISOString(),what});
+    else if(b.what) await kv2.set(ckCopyKey(uid),{since:posted.toISOString(),...await kv2.get(ckCopyKey(uid)),target:b.target,what});
+    return json2(200,{...state,target:b.target,what});
   });
 }
 // Tiffany's own published, still-open picks.
@@ -4962,7 +5025,7 @@ async function ckTiffanyReviewRecords(kv2,games,clock) {
     if(!fields)continue;
     const postedAt=new Date(origin.postedAt).toISOString();
     const id=blaHash('sha256').update(JSON.stringify([type,postedAt,card.level,fields])).digest('hex').slice(0,32);
-    records.push({id,source:'tiffany_ai',postedAt,...fields});
+    records.push({id,source:'tiffany_ai',who:'Tiffany AI',kind:type,postedAt,...fields});
   }
   return records;
 }
@@ -4972,14 +5035,19 @@ async function ckBotPickAlerts(kv2,uid,now) {
   const clock=ckLadderNow(new Date());
   const copy=await kv2.get(ckCopyKey(uid)), legacy=await kv2.get('ladder/follow/'+uid);
   const target=copy ? copy.target : (legacy?.following?legacy.target:null);
-  const records=[];
-  if(target && target!=='tiffany_ai') {
+  const records=[], {wants,copyOpenBets}=await import('./my-bets.mjs'), what=copy?copy.what||'both':'ladder';
+  const named=target&&target!=='tiffany_ai'?await ckPublicName(kv2,target):'', who=/@/.test(named)?'A member':named;
+  if(target && target!=='tiffany_ai' && wants(what,'pro')) {
+    const [slips,hand]=await Promise.all([kv2.get(BK.slips(target)),kv2.get('props/picks/'+target)]);
+    for(const r of copyOpenBets({target,since:copy.since},{slips,hand},BLT_MARKET_NAMES,+clock)) records.push({id:r.id,source:target,who,kind:r.legs.length>1?'parlay':'single',postedAt:r.at,player:r.legs.map(l=>l.player).join(' + '),prop:'',line:r.legs.map(l=>l.pick).join(' + '),legs:r.legs,odds:r.odds,stake:null,stakeUnit:null});
+  }
+  if(target && target!=='tiffany_ai' && wants(what,'ladder')) {
     const run=await kv2.get(ckGameKey(target));
     const pref=await kv2.get('ladder/copy/'+target);
     const pick=run?.pick;
     const item=memberAlert(pick,target);
     const withdrawn=pref?.allowCopy===false && !(Date.parse(pref.updatedAt)<Date.parse(item?.postedAt));
-    if(item && run.alert?.id===item.id && !withdrawn && openAlertPublication(pick.postedAt,pick.legs,games,clock)) records.push(item);
+    if(item && run.alert?.id===item.id && !withdrawn && openAlertPublication(pick.postedAt,pick.legs,games,clock)) records.push({...item,who,kind:'ladder'});
     // Legacy personal picks have no verified publication/locked pick stake.
     // Never expose a member's balance as the stake of a shared pick.
   }
@@ -5138,7 +5206,10 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
   }
   if (route === "ladder/follow") {
     const key = "ladder/follow/" + user.id;
-    if (m === 'GET' && new URL(req.url).searchParams.get('mode')==='member-copy') return json2(200,await ckCopyState(kv2,user.id,now));
+    if (m === 'GET' && new URL(req.url).searchParams.get('mode')==='member-copy') {
+      const state=await ckCopyState(kv2,user.id,now);
+      return json2(200,{...state,targetName:state.target?state.target==='tiffany_ai'?'Tiffany AI':await ckPublicName(kv2,state.target):null});
+    }
     if (m === "GET") {
       await ckLadderSweep(kv2, user.id, now);
       const follow = await kv2.get(key) || { following: false };
@@ -5157,7 +5228,7 @@ async function handleLadderApi(req, route, m, user, kv2, now) {
     }
     if (m !== "POST") return deny(405, "GET or POST only");
     const b = await body(req);
-    if (b.action === 'copy-member' || b.action==='stop-copy') return ckCopyMember(kv2,user.id,now,b);
+    if (b.action === 'copy-member' || b.action==='stop-copy' || b.action==='copy-what') return ckCopyMember(kv2,user.id,now,b);
     if (b.action === 'swap') return ckSwapLadder(kv2,user.id,now,b);
     if (b.action === 'watch-member') return ckWatchMember(kv2,user.id,now,b);
     if (b.action === 'accept-alert') {
@@ -5483,9 +5554,12 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
   }
   if (route === "ladder/official" || route === "bot-hub") {
     const mod = await ckLoadOfficialLadder();
-    const { guestSettledTiffany } = await import("./site/court-kings/guest-settled-view.mjs");
-    const view = guestSettledTiffany(mod.ckOfficialLadderView((await kv2.get("ladder/official-overrides")) || {}));
-    return route === "bot-hub" ? json2(200,{tiffany:view,yourBot:null,guest:true,locked:true,neverPlacesBets:true}) : json2(200,view);
+    const { guestSettledTiffany, guestLadderOfficial } = await import("./site/court-kings/guest-settled-view.mjs");
+    const official = mod.ckOfficialLadderView((await kv2.get("ladder/official-overrides")) || {});
+    if (route === "bot-hub") {
+      return json2(200, { tiffany: guestSettledTiffany(official), yourBot: null, guest: true, locked: true, neverPlacesBets: true });
+    }
+    return json2(200, guestLadderOfficial(official));
   }
   if (route === "public/challenge") {
     if (viewerIsGuest) return json2(200,{guest:true,total:10,leaderboards:[]});
@@ -5524,10 +5598,18 @@ async function handleGuestApi(req, route, m, kv2, deps, now, url, viewerIsGuest 
     ]);
     // Guest date input never selects unfinished rows or invokes pregame/provider writes.
     const dates=await listGuestScorecardDates(kv2,now);
-    return json2(200,await newestCompletedGuestScorecard(kv2,dates,requestedDate=>getGradedScorecardFromKv({kv:kv2,requestedDate,nowMs:now,cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes})));
+    return json2(200,await newestCompletedGuestScorecard(kv2,dates,requestedDate=>getGradedScorecardFromKv({kv:kv2,requestedDate,nowMs:now,cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes}),str(url.searchParams.get("date"),16)||""));
   }
   if (route === "court-kings/headshot") return ckServeHeadshot(url.searchParams.get("id"));
   if (route === "court-kings/list") return json2(200, { ok: true, items: [] });
+  if (route === "public/signal-records") {
+    const [{ getGradedScorecardFromKv, listGuestScorecardDates }, { guestSignalRecords }] = await Promise.all([
+      import("./site/court-kings/scorecard-server.mjs"),
+      import("./site/court-kings/guest-settled-view.mjs"),
+    ]);
+    const dates = await listGuestScorecardDates(kv2, now);
+    return json2(200, await guestSignalRecords(kv2, dates, requestedDate => getGradedScorecardFromKv({ kv: kv2, requestedDate, nowMs: now, cachedOnly: true, quarterMinutes: ckCachedQuarterMinutes })));
+  }
   if (route === "public/leaderboards") {
     const board = await ckBuildPublicLeaderboards(kv2,{guestReadOnly:viewerIsGuest});
     if (!viewerIsGuest) return json2(200,board);
@@ -5603,10 +5685,14 @@ async function handle(req, deps) {
     }
     if (!user.roles?.includes("community") || !(m === "GET" && ["home", "notifications", "profile"].includes(route) || route === "notifications/prefs" && m === "PUT" || route === "notifications/seen" && m === "POST")) return deny(403,"No access");
   }
-  if (m === "GET" && (route === "public/leaderboards" || route === "public/follow-card" || route === "public/challenge")) {
+  if (m === "GET" && (route === "public/leaderboards" || route === "public/signal-records" || route === "public/follow-card" || route === "public/challenge")) {
     return handleGuestApi(req, route, m, kv2, deps, now, url, false);
   }
-  if (route === "ladder/official" || route.startsWith("ladder/")) return handleLadderApi(req, route, m, user, kv2, now);
+  if (route === "ladder/official" || route.startsWith("ladder/")) {
+    const answer = await handleLadderApi(req, route, m, user, kv2, now);
+    if (m !== "GET" && route !== "ladder/tokens") void ladderCourt?.recheck(user.id).catch(() => {}); // a swap or cash-out shuts that ladder's chat at once
+    return answer;
+  }
   if (route === 'bot/alerts') {
     if(!user?.id || user.id==='guest' || user.roles?.includes('guest')) return deny(401,'Sign in required');
     if(m!=='GET') return deny(405,'GET only');
@@ -5980,12 +6066,15 @@ async function handle(req, deps) {
       const svc = await getCkSlateService();
       const testerCards = await ckResearchCards(kv2, now);
       const make = async () => {
-        const slate = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
+        const base = await svc.buildSlate({ kv: kv2, testerCards, forceRefresh: force });
+        const { getPlayerStats } = await import("./site/court-kings/nba-stats-server.mjs");
+        const stats = await getPlayerStats(kv2).catch(() => null);
+        const slate = await ckMemberKingSlate(kv2,base,now,stats).catch(() => base);
         if (force || now - (globalThis.__ckLastScorecardSyncAt || 0) >= 90_000) {
           globalThis.__ckLastScorecardSyncAt = now;
           void Promise.all([
             import("./site/court-kings/scorecard-server.mjs"),
-            import("./site/court-kings/nba-stats-server.mjs").then(mod => mod.getPlayerStats(kv2).catch(() => null)),
+            stats,
           ])
             .then(([{ syncPregameScorecardToKv }, statsData]) =>
               syncPregameScorecardToKv({ kv: kv2, slate, statsData, nowMs: now })
@@ -6000,6 +6089,10 @@ async function handle(req, deps) {
     }
     case "court-kings/scorecard": {
       if (m !== "GET") return deny(405, "GET only");
+      if (url.searchParams.get("date") === "all") {
+        const { getAllDatesFromKv } = await import("./site/court-kings/scorecard-server.mjs");
+        return json2(200, await getAllDatesFromKv({ kv: kv2, nowMs: Number(now) }));
+      }
       const svc = await getCkSlateService();
       const testerCards = await ckResearchCards(kv2, now);
       const [{ getGradedScorecardFromKv }, { getPlayerStats }] = await Promise.all([
@@ -6011,7 +6104,8 @@ async function handle(req, deps) {
         getPlayerStats(kv2).catch(() => null),
       ]);
       const requestedDate = str(url.searchParams.get("date"), 16);
-      const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes });
+      const memberSlate = await ckMemberKingSlate(kv2,slate,now,statsData).catch(() => slate);
+      const graded = await getGradedScorecardFromKv({ kv: kv2, requestedDate, slate: memberSlate, statsData, nowMs: now, quarterMinutes: ckQuarterMinutes });
       // Saves the guest-safe copy on the side. The member's own answer never waits for it or changes with it.
       void import("./site/court-kings/guest-settled-view.mjs").then(mod => mod.publishGuestScorecard(kv2, graded)).catch(() => null);
       return json2(200, graded);
@@ -6019,7 +6113,8 @@ async function handle(req, deps) {
     case "court-kings/week-results": {
       if (m !== "GET") return deny(405, "GET only");
       const { getWeekResults } = await import("./site/court-kings/scorecard-server.mjs");
-      return json2(200, await getWeekResults({ kv: kv2, nowMs: Number(now) }));
+      const { replayAdditions } = await import("./king-prop-replay.mjs");
+      return json2(200, await getWeekResults({ kv: kv2, replayAdditions, nowMs: Number(now) }));
     }
     case "court-kings/list": {
       if (!["GET", "POST", "DELETE"].includes(m)) return deny(405, "GET, POST or DELETE only");
@@ -9099,7 +9194,7 @@ var api_default = async (req, _ctx) => {
 // render/server.ts
 globalThis.Netlify = { env: { get: (k) => process.env[k] } };
 var ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), process.env.SITE_DIR || "site");
-var TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml; charset=utf-8" };
+var TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4", ".vtt": "text/vtt; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml; charset=utf-8" };
 var SEC = { "x-frame-options": "DENY", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" };
 async function api(req, res) {
   if (!seedLoaded()) {
@@ -9225,7 +9320,7 @@ async function servePublicPage(req, res, head) {
   const clean = (u.pathname.replace(/\/+$/, "") || "/");
   if (clean === "/" || clean === "/home" || clean === "/landing" || clean === "/landing.html") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard" + u.search);
-    return serveStatic("/redblack-landing.html", req, res, head);
+    return serveStatic("/install.html", req, res, head);
   }
   if (clean === "/login") {
     if (await signedInMember(req)) return redirectPublic(res, "/dashboard");
@@ -9262,6 +9357,25 @@ async function servePublicPage(req, res, head) {
   }
   if (clean === "/reset-password") {
     return serveStatic("/reset-password.html", req, res, head);
+  }
+  if (clean === "/get-the-app") {
+    return serveStatic("/get-the-app.html", req, res, head);
+  }
+  if (clean === "/install" || clean === "/install.html") {
+    return serveStatic("/install.html", req, res, head);
+  }
+  if (clean === "/install/qr.svg") {
+    return serveStatic("/install-qr.svg", req, res, head);
+  }
+  const guidePages = {
+    "/guide/follow-the-kings-props": "/guide/follow-the-kings-props.html",
+    "/guide/do-your-own-research": "/guide/do-your-own-research.html",
+    "/guide/short-on-time": "/guide/short-on-time.html",
+    "/guide/copy-other-members": "/guide/copy-other-members.html",
+    "/guide/ladder-challenge": "/guide/ladder-challenge.html",
+  };
+  if (guidePages[clean]) {
+    return serveStatic(guidePages[clean], req, res, head);
   }
   if (clean === "/dashboard" || clean.startsWith("/dashboard/") || clean === "/index.html") {
     if (!(await requireDashboardMember(req, res))) return;
@@ -9310,7 +9424,7 @@ async function servePublicPage(req, res, head) {
   }
   return serveStatic(u.pathname, req, res, head);
 }
-const AI_PROMPT_CARD_RE = /<div class="ck-acc-prompt[^"]*"[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<textarea id="ai-bet-prompt"[\s\S]*?<\/textarea>\s*<\/div>/;
+const AI_PROMPT_CARD_RE = /<div class="ck-acc-prompt[^"]*"[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/div>/;
 const AI_PROMPT_GUEST_LOCK = `<div class="ck-acc-prompt mt-4 rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3" data-ai-prompt-lock>
             <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Members only</div>
             <p class="mt-2 text-sm text-slate-200 leading-relaxed">Register or sign in to unlock the AI bet-prep prompt.</p>
@@ -9380,7 +9494,7 @@ function ckPublicHoldCopy(html,kind,keepPrompt){
     out=out.replace(/(<div class="membership-plan-grid mt-4" data-membership-plan-row>)[\s\S]*?(?=\s*<div id="account")/,'<p role="status" class="text-sm text-slate-200 text-center">Start free on the website with email only, no password, no card. To keep your account later, pay on Whop with the same email.</p>$1'+cards+"</div>");
     // Admin asked public prompt and setup copy removed before new landing assets arrive.
     // Signed-in members keep the original prompt card; guests never receive the prompt text.
-    if (!keepPrompt) out=out.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"").replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/textarea>\s*<\/div>/g,"");
+    if (!keepPrompt) out=out.replace(/<section id="ai-bet-prep"[^>]*>[\s\S]*?<\/section>/g,"").replace(/<div class="ck-acc-prompt[^>]*data-testid="account-ai-prompt"[^>]*>[\s\S]*?<\/div>/g,"");
   }
   if(kind==="public-shell")out=out.replace(/<p class="ck-member-lock-offer">[\s\S]*?<a class="ck-member-lock-signin"/,'<p class="ck-member-lock-offer">30 Day Free Ladder Trial: Free, one per member, no card or renewal. Monthly: US$9.99 / month. Lifetime: US$99.99 once. Free month: sign up with email only, no password. To keep your account, pay on Whop with the same email.</p><a class="ck-member-lock-cta" href="/signup">See All Plans</a><a class="ck-member-lock-signin"');
   return out.replace(/data-whop-checkout="[^"]*"/g,"").replace(/Open monthly trial checkout/g,"Pay on Whop (monthly)").replace(/Open yearly season pass checkout/g,"Pay on Whop (lifetime)").replace(/Pay US\$9\.99\/mo/g,"Pay on Whop");
@@ -9447,10 +9561,14 @@ async function serveStatic(pathname, req, res, head) {
     return;
   }
   const image = [".webp", ".png", ".jpg", ".jpeg", ".svg", ".woff2", ".woff", ".gif", ".ico"].includes(ext);
-  // Files whose name carries a fingerprint never change. Other pictures and fonts are re-checked every 10 minutes;
-  // code and pages are checked each time, and an unchanged one costs a tiny "not modified" instead of a download.
+  const codeAsset = [".css", ".js", ".mjs"].includes(ext);
+  const hasVersion = String(req?.url || "").includes("?v=");
+  // Files whose name carries a fingerprint never change. Images/videos and versioned CSS/JS cache at the CDN edge;
+  // unversioned CSS/JS cache briefly with stale-while-revalidate; HTML pages re-check each visit.
   const cache = privateSource || noIndexShell ? "private, no-store" : p.startsWith("/assets/") || /\.[0-9a-f]{10,}\.[a-z0-9]+$/i.test(p) ? "public, max-age=31536000, immutable"
-    : image ? "public, max-age=600, stale-while-revalidate=86400" : "no-cache";
+    : image || ext === ".mp4" ? "public, max-age=3600, stale-while-revalidate=86400"
+    : codeAsset ? (hasVersion ? "public, max-age=0, s-maxage=300, stale-while-revalidate=86400" : "public, max-age=0, s-maxage=60, stale-while-revalidate=86400")
+    : "no-cache";
   const ctype = TYPES[ext] || "application/octet-stream";
   const info = await stat(file);
   const etag = await ckFileTag(file, info);
@@ -9468,6 +9586,25 @@ async function serveStatic(pathname, req, res, head) {
     res.writeHead(200, { ...base, "content-encoding": enc, "vary": "Accept-Encoding" });
     res.end(out);
     return;
+  }
+  // iPhones and iPads only play a video when the server can send it in pieces (byte ranges).
+  if (ext === ".mp4") {
+    base["accept-ranges"] = "bytes";
+    const ifRange = req?.headers?.["if-range"];
+    const m = !ifRange || ifRange === etag ? /^bytes=(\d*)-(\d*)$/.exec(String(req?.headers?.range || "").trim()) : null;
+    if (m && (m[1] || m[2])) {
+      const start = m[1] ? Number(m[1]) : Math.max(0, info.size - Number(m[2]));
+      const end = m[1] && m[2] ? Math.min(Number(m[2]), info.size - 1) : info.size - 1;
+      if (start >= info.size || start > end) {
+        res.writeHead(416, { ...base, "content-range": `bytes */${info.size}` });
+        res.end();
+        return;
+      }
+      res.writeHead(206, { ...base, "content-range": `bytes ${start}-${end}/${info.size}`, "content-length": end - start + 1 });
+      res.end(head ? void 0 : (await readFile(file)).subarray(start, end + 1));
+      return;
+    }
+    base["content-length"] = info.size;
   }
   res.writeHead(200, base);
   res.end(head ? void 0 : await readFile(file));
@@ -9510,6 +9647,36 @@ const gameOnline = createLolnbaRoute({
     return member.id;
   },
 });
+// The ladder a member is in right now, for the shared court and its chat. Levels passed count from when they came into this ladder.
+async function ckCourtSeat(uid, ladder) {
+  const kv2 = kv();
+  if (ladder === "own" || ladder === uid) {
+    const run = await kv2.get(ckGameKey(uid));
+    if (!run || run.finished) return null;
+    const level = Math.max(1, Math.min(10, Number(run.level) || 1));
+    return { room: uid, level, wins: Math.max(0, (Number(run.wins ?? level - 1) || 0) - (Number(run.baseWins) || 0)), owner: true, since: Date.parse(run.entryId) || 0 };
+  }
+  const f = (await ckFollows(kv2, uid)).find((x) => x.target === ladder);
+  if (!f) return null;
+  const c = await ckCompoundFollowCoins(kv2, f), wins = Number(c.wins) || 0, joined = Number(f.joinedAtLevel) || 1;
+  if (c.lost || joined + wins > 10) return null;
+  const run = ladder === "tiffany_ai" ? null : await kv2.get(ckGameKey(ladder));
+  return { room: ladder, level: Math.max(1, joined + wins), wins: Math.max(0, wins - (Number(f.base?.wins) || 0)), owner: false, since: run && !run.finished ? Date.parse(run.entryId) || 0 : 0 };
+}
+let ladderCourtPresent = false;
+try { ladderCourtPresent = blaStatSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "ladder-court.mjs")).isFile(); } catch {}
+const ladderCourt = !ladderCourtPresent ? null : (await import("./ladder-court.mjs")).createLadderCourt({
+  origin: () => configFromEnv(k => process.env[k]).origin,
+  async verifyMember(req) { const access = await pageMemberAccess(req); return access.ok ? access.user.id : null; },
+  async siteAdmin(req) { const access = await pageMemberAccess(req); return access.ok && ckUserIsAdmin(access.user, access.account); },
+  seat: ckCourtSeat,
+  async name(id) {
+    if (id === "tiffany_ai") return "Tiffany AI";
+    const who = await ckIdentity(kv(), id);
+    return [who.displayName, who.username].find((x) => x && x !== "Member" && !/@/.test(x)) || "Member"; // never an email address
+  },
+  load: key => kv().get(key), save: (key, value) => kv().set(key, value), locked: blaLocked,
+});
 const tvPairingModule = path.join(path.dirname(fileURLToPath(import.meta.url)), "tv-pairing-route.mjs");
 let tvPairingModulePresent = false;
 try { tvPairingModulePresent = blaStatSync(tvPairingModule).isFile(); } catch {}
@@ -9517,6 +9684,7 @@ try { tvPairingModulePresent = blaStatSync(tvPairingModule).isFile(); } catch {}
 const tvPairingEnabled = process.env.CK_TV_PAIRING !== "0" && tvPairingModulePresent;
 const tvPairing = tvPairingEnabled
   ? (await import("./tv-pairing-route.mjs")).createTvPairing({
+      otherSocket: url => !!ladderCourt?.matches(url),
       origin: () => configFromEnv(k => process.env[k]).origin,
       async verifyMember(req) { const access = await pageMemberAccess(req); return access.ok ? access.user.id : null; },
       async readList(id) { return (await kv().get(`court-kings/list:${id}`))?.items ?? []; },
@@ -9578,6 +9746,7 @@ var blaServer = http.createServer((req, res) => {
   servePublicPage(req, res, req.method === "HEAD").catch(done);
 });
 tvPairing?.install(blaServer);
+ladderCourt?.install(blaServer);
 async function blaBoot() {
   const url = process.env.DATABASE_URL;
   if (!url || !seed) return;
@@ -9630,6 +9799,7 @@ blaBoot().then(async () => {
       .catch(() => {});
     setTimeout(() => { void warmCkSlate(); void warmCkPlayerStats(); }, 1000).unref?.();
     setInterval(warmCkSlate, 15 * 60 * 1000).unref?.();
+    setInterval(() => { void ckKingTick().catch(() => {}); }, 90_000).unref?.();
     setInterval(warmCkPlayerStats, 60 * 60 * 1000).unref?.();
   }
   if (seedLoaded() && !process.env.BLA_LADDER_NO_TIMER && (process.env.BLA_LADDER_TIMER === "1" || process.env.NODE_ENV === "production")) {

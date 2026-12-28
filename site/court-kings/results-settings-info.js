@@ -1,6 +1,6 @@
 import { summarizeScorecard } from './top-group.mjs';
 
-const names = new Map([['King','King Signal'],['Queen','Queen Alt Lines'],['Rebound','Rebound Signal'],['Steal','Steal Signal'],['Block','Block Signal']]);
+const names = new Map([['King','King Props'],['Queen','Queen Alt Lines']]);
 
 export function describeSignalAudit(data, date, signal) {
   const label = names.get(signal) || 'All Elite';

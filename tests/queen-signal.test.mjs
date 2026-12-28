@@ -116,7 +116,8 @@ test('separate accessible Queen control, resets and plain research text in all t
   assert.equal([...s.matchAll(/queenSignal: false/g)].length,3);
   assert.doesNotMatch(s,/state\.queenSignal \? '<span class="cks-sub">/);
   assert.doesNotMatch(s,/(rebound|block|steal|king)Signal \? '<span class="cks-sub">/);
-  for(const n of ['Rebound','Block','Steal','King'])assert.match(s,new RegExp(n.toLowerCase()+'Signal\\}" title="'+n+' Signal"'));
+  for(const n of ['rebound','block','steal','threePm','ar'])assert.doesNotMatch(s,new RegExp('data-filter="'+n+'Signal"')); // taken off by the owner, 28 Dec 2026
+  assert.match(s,/kingSignal\}" title="King Props"/);
   assert.doesNotMatch(s,/removeAltLines|Top 50 per game in exact stat|30\+ season MPG/);
 });
 

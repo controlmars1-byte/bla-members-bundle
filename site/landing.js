@@ -12,19 +12,14 @@
           </div>`;
 
   const lockAiBetPrompt = () => {
-    const promptBox = document.getElementById("ai-bet-prompt");
-    const copyBtn = document.querySelector("[data-copy-prompt]");
-    const card = document.querySelector('[data-testid="account-ai-prompt"]') || (promptBox && promptBox.closest("div.rounded-2xl")) || (copyBtn && copyBtn.closest("div.rounded-2xl"));
+    const card = document.querySelector('[data-testid="account-ai-prompt"]');
     if (card) card.outerHTML = AI_PROMPT_GUEST_LOCK;
-    else {
-      promptBox?.remove();
-      copyBtn?.remove();
-    }
+    else document.querySelector("ck-provider-picker")?.remove();
   };
 
   const gateAiBetPrompt = (signedIn) => {
     if (signedIn) {
-      if (document.querySelector("[data-ai-prompt-lock]") && !document.getElementById("ai-bet-prompt")) {
+      if (document.querySelector("[data-ai-prompt-lock]") && !document.querySelector("ck-provider-picker")) {
         try {
           if (!sessionStorage.getItem("ck-ai-prompt-reload")) {
             sessionStorage.setItem("ck-ai-prompt-reload", "1");
@@ -57,7 +52,6 @@
     if (signedIn && /^#\//.test(location.hash || "")) {
       location.replace("/dashboard" + location.search + location.hash);
     }
-    if (signedIn) bindAiBetPromptCopy();
   }).catch(() => {
     setSignedIn(false);
     gateAiBetPrompt(false);
@@ -114,35 +108,4 @@
   };
   document.querySelector("[data-reviews-prev]")?.addEventListener("click", () => scrollReviews(-1));
   document.querySelector("[data-reviews-next]")?.addEventListener("click", () => scrollReviews(1));
-
-  function bindAiBetPromptCopy() {
-    const copyBtn = document.querySelector("[data-copy-prompt]");
-    const promptBox = document.getElementById("ai-bet-prompt");
-    if (!copyBtn || !promptBox || copyBtn.dataset.copyBound === "1") return;
-    copyBtn.dataset.copyBound = "1";
-    const originalLabel = copyBtn.textContent.trim();
-    let resetTimer = 0;
-    const setCopied = (ok) => {
-      copyBtn.textContent = ok ? "Copied!" : originalLabel;
-      window.clearTimeout(resetTimer);
-      resetTimer = window.setTimeout(() => {
-        copyBtn.textContent = originalLabel;
-      }, 1600);
-    };
-    copyBtn.addEventListener("click", async () => {
-      const text = promptBox.value;
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(text);
-          setCopied(true);
-          return;
-        }
-      } catch (e) {}
-      promptBox.focus();
-      promptBox.select();
-      let copied = false;
-      try { copied = document.execCommand("copy"); } catch (e) {}
-      setCopied(copied);
-    });
-  }
 })();

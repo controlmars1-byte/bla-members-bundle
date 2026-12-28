@@ -131,11 +131,25 @@
   function hideGuestUi() {
     document.documentElement.classList.add("ck-guest");
     document.documentElement.classList.remove("ck-auth-on");
+    if (PATH === "/challenge-center") {
+      document.documentElement.setAttribute("data-ck-ui-theme", "green-black");
+      document.documentElement.setAttribute("data-ck-page-look", "green-black");
+      document.querySelectorAll("header .ck-page-brand img").forEach((img) => {
+        img.setAttribute("src", "/gemini/design-art/ck-logo-green-2k.webp");
+      });
+    }
   }
 
   function showMemberUi() {
     document.documentElement.classList.remove("ck-guest");
     document.documentElement.classList.add("ck-auth-on");
+    if (PATH === "/challenge-center") {
+      document.documentElement.setAttribute("data-ck-ui-theme", "red-black");
+      document.documentElement.setAttribute("data-ck-page-look", "red-black");
+      document.querySelectorAll("header .ck-page-brand img").forEach((img) => {
+        img.setAttribute("src", "/gemini/design-art/ck-logo-red-2k.webp");
+      });
+    }
   }
 
   function hideGuestNode(el) {
@@ -319,6 +333,22 @@
       showMemberUi();
       document.documentElement.classList.add("ck-member-nav");
       document.documentElement.classList.remove("ck-public-page");
+      try {
+        const rawGuest = localStorage.getItem("ck_guest_free_tokens_v1");
+        if (rawGuest) {
+          const parsed = JSON.parse(rawGuest);
+          const events = Array.isArray(parsed && parsed.events) ? parsed.events.slice(-80) : [];
+          if (events.length) {
+            localStorage.removeItem("ck_guest_free_tokens_v1");
+            fetch("/api/ladder/tokens", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ events }),
+            }).catch(() => {});
+          }
+        }
+      } catch (e) {}
     } else {
       document.documentElement.classList.add("ck-public-page");
       hideGuestUi();

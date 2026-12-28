@@ -1,0 +1,40 @@
+<!-- Merge these keys into ios/App/App/Info.plist after running `npm run cap:add:ios` -->
+<dict>
+  <!-- Face ID member session unlock -->
+  <key>NSFaceIDUsageDescription</key>
+  <string>Use Face ID to quickly unlock your COURT KINGZ member dashboard.</string>
+
+  <!-- Custom deep-link URL scheme: courtkingz://dashboard -->
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>com.courtkingz.app</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>courtkingz</string>
+      </array>
+    </dict>
+  </array>
+
+  <!-- Dark status bar & edge-to-edge court theme -->
+  <key>UIStatusBarStyle</key>
+  <string>UIStatusBarStyleLightContent</string>
+  <key>UIViewControllerBasedStatusBarAppearance</key>
+  <true/>
+
+  <!-- Background remote notifications for AI Watching & copied-bet alerts -->
+  <key>UIBackgroundModes</key>
+  <array>
+    <string>remote-notification</string>
+  </array>
+</dict>
+
+<!-- Entitlements (ios/App/App/App.entitlements):
+  <key>aps-environment</key>
+  <string>production</string>
+  <key>com.apple.developer.associated-domains</key>
+  <array>
+    <string>applinks:court-kingz.com</string>
+  </array>
+-->

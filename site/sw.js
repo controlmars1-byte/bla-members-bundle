@@ -1,6 +1,6 @@
 /* Black Label Ai app shell cache. API responses and user data are never cached. */
 const CACHE_PREFIX = "bla-app-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v9";
+const CACHE_NAME = CACHE_PREFIX + "v10";
 const SHELL = ["/landing.css", "/landing.js"];
 
 self.addEventListener("install", (event) => {

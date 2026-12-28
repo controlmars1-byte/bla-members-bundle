@@ -9,6 +9,8 @@ import { CHARACTERS, characterById } from "./shared/characters.js";
 import { COURSE_RECORD_KEY, FINISH_Z, districtLabelAt, obstacleLabelAt, ROCKET_PLATFORM, obstacleState } from "./shared/course.js";
 import { makePlayerState, stepPlayer, sanitiseInput } from "./shared/sim.js";
 import { Arena } from "./arena.js";
+import { aimCamera, bendPoint } from "./graphics/loop-track.js";
+import { makeLoopMap } from "./graphics/loop-map.js";
 import { buildHead } from "./heads.js";
 import { makeRocketFlames, makeRocketRunway, presentRocketFlames } from "./graphics/rocket-visuals.js";
 import { rocketRampRise } from "./shared/rocket-mode.js";
@@ -71,6 +73,7 @@ const ui = {
   overlay: $("#overlay"), kicker: $("#ov-kicker"), title: $("#ov-title"), copy: $("#ov-copy"),
   chars: $("#characters"), results: $("#results"), start: $("#btn-start"), perfBtn: $("#btn-perf"), perf: $("#perf"),
 };
+const showOnMap = makeLoopMap($("#hud"));
 const raceAudio = makeRaceAudio();
 const countdown = createCountdownPresenter($("#race-countdown"), () => raceAudio.play("go"));
 const steeringControl = $("#steering-mode");
@@ -159,16 +162,19 @@ function resize() {
 window.addEventListener("resize", resize); resize();
 
 // ---------- camera ----------
-const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3();
+// `rig` is where the camera sits on the straight court; aimCamera then puts it on the loop.
+const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), rig = new THREE.Vector3(), jolt = new THREE.Vector3();
 function updateCamera(dt, snap = false) {
   const behind = window.innerWidth < window.innerHeight ? 14 : 12;
   const up = window.innerWidth < window.innerHeight ? 9 : 7.5;
   camPos.set(p.x * 0.65, Math.max(p.y, 0) + up, p.z - behind);
   camTarget.set(p.x * 0.78, Math.max(p.y, 0) + 2.2, p.z + 15);
-  if (snap) camera.position.copy(camPos);
-  else camera.position.lerp(camPos, 1 - Math.pow(0.001, dt));
-  if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; shake = Math.max(0, shake - dt * 1.4); }
-  camera.lookAt(camTarget);
+  if (snap) rig.copy(camPos);
+  else rig.lerp(camPos, 1 - Math.pow(0.001, dt));
+  jolt.set(0, 0, 0);
+  if (shake > 0) { jolt.set((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0); shake = Math.max(0, shake - dt * 1.4); }
+  rig.add(jolt);
+  aimCamera(camera, rig, camTarget, reducedMotion.matches ? 0 : 7);
 }
 
 function renderRacePresentation() {
@@ -231,7 +237,7 @@ function frame(now) {
 
   // obstacles animate from raceTime (frozen at 0 before the gun; visible so players can read the course)
   const worldTime = Math.max(0, raceTime);
-  arena.update(worldTime, p.z, p.padSeed);
+  arena.update(worldTime, p.z, p.padSeed, p);
   rocketRunway.visible = Math.abs(p.z - ROCKET_PLATFORM.z) < 150;
   const rocketDeck = rocketRunway.visible ? obstacleState(ROCKET_PLATFORM, worldTime).platform : null;
   if (rocketDeck) rocketRunway.position.y = rocketDeck.yOffset;
@@ -268,6 +274,7 @@ function frame(now) {
   if (phase === "running") { ui.timer.textContent = formatTime(raceTime); setStatus(deathStage !== "hidden" ? "BENCHED" : p.stun > 0 ? "OUCH" : p.falling ? "FALLING" : p.dive > 0 ? "DIVE" : "RACING"); }
   else if (phase === "finished") ui.timer.textContent = formatTime(p.finishTime ?? SIM.raceLimit);
   ui.fill.style.width = `${Math.min(100, (p.z / FINISH_Z) * 100).toFixed(1)}%`;
+  showOnMap(p.z);
   const releaseOpen=purpleReleaseIsOpen(p.purpleFlight);
   const perfect=Boolean(purpleTicks&&p.purplePerfect);
   ui.obstacle.classList.toggle("perfect-release",releaseOpen||perfect);
@@ -284,7 +291,7 @@ const debugProjection = new THREE.Vector3();
 window.__LOLNBA = {
   get state() {
     // Project the rendered avatar's centre using the same camera as the frame.
-    const screenX = (debugProjection.set(0, PLAYER.radius, 0).applyMatrix4(headMesh.matrixWorld).project(camera).x + 1) * canvas.clientWidth / 2;
+    const screenX = (bendPoint(debugProjection.set(0, PLAYER.radius, 0).applyMatrix4(headMesh.matrixWorld)).project(camera).x + 1) * canvas.clientWidth / 2;
     return { phase, raceTime, x: p.x, y: p.y, z: p.z, screenX, finished: p.finished, finishTime: p.finishTime,
       rocketTicks: p.rocketTicks, purpleFlight: !!p.purpleFlight, purpleDash: p.purpleDashTicks, springShortcutTicks: p.springShortcut ? SPRING_SHORTCUT_TICKS - p.springShortcut.tick : 0, rocketFlameVisible: rocketFlames.visible,
       checkpointReached: p.checkpointReached, ribbonVisible: arena.checkpointRibbons.some(({ mesh }) => mesh.visible), deathStage };

@@ -134,3 +134,10 @@ test('the slip heading shows only the basketball, with no crown beside it (owner
   const { readFileSync } = await import('node:fs'); const js = readFileSync(new URL('../site/court-kings/slip-drawer.js', import.meta.url), 'utf8'), at = js.indexOf('<strong>Court Kings Slip</strong>');
   assert.ok(at > 0); assert.doesNotMatch(js.slice(at - 260, at), /♛/);
 });
+
+test('the slip keeps only the saved amount and balance, with no extra lines (owner, 28 Dec 2026)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const js = readFileSync(new URL('../site/court-kings/slip-drawer.js', import.meta.url), 'utf8');
+  assert.match(js, /Saved to Pro Bettor: \$\{r\.acknowledgedDebitCoins\} Coins at \$\{r\.pick\.odds\}\. Balance \$\{r\.balance\} Coins\.`/);
+  assert.doesNotMatch(js, /It settles itself|See it in My Bets|slip is empty\.<|No bookmaker connection|no real-money wager/);
+});
