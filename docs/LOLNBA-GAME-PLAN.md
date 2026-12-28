@@ -10,3 +10,10 @@ Next, one release each:
 5. **Tokens** on the track and for hitting other racers: game tokens only, decided by the server, never Play Coins.
 
 Open to every member, not tied to a ladder. Sports objects: basketballs, hoops, soccer balls and nets, American footballs, hockey sticks. No real player likenesses, league marks or car brands.
+
+## Owner's update (29 Dec 2026, 1:07 to 1:15 AM)
+- The solo race is the one to keep and becomes the multiplayer race, for signed-in members only. Remove the old Online Race, Free Casual Race, their bots and leftover pages.
+- One race at a time for the whole site, up to 100 members. Nobody joins once it starts; late members wait in the lobby with a countdown.
+- Lobby: shoot hoops, play Texas Hold'em (8 a table, up to 10 tables, swap tables freely, leave when the race countdown ends, no new hand in the last 2 minutes) or wait for the race. Poker uses free play chips with no value.
+- Every game has its own chat. Spam: one pop-up warning, then removal. The rule sits in Settings information and the site terms.
+- Light mode for slower phones. Test with 3 and 4 real players for lag, then 100 simulated.
