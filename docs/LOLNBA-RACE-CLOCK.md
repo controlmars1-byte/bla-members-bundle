@@ -19,3 +19,11 @@ This is a proposed integration for review. No membership or payment action is pa
 ## Starting and joining (owner, 29 December 2026)
 
 One member can start the race alone. The first person in starts the 15-second countdown and others can join during it. Until somebody has been knocked out, anyone who arrives mid-round comes in at the next round. A knockout closes the field until the race ends. Someone racing alone waits 20 seconds between rounds instead of 60. The game is for paid members only: a free trial, a free account and a visitor are refused at the page and at both sockets.
+
+## Saving has to work (29 December 2026)
+
+The server saves something for real when a member joins and again as each countdown ends. If that save fails, or takes longer than a few seconds, nobody starts. A new race sends everyone back to the lobby with a message. A race already under way waits 15 seconds and asks again, and stops after two minutes. Starts open again only after a save has worked. While the server waits for the answer `msToRace` is 0 and the state stays `queued` or `racing`.
+
+## Paid members only (29 December 2026)
+
+Paid means a Whop membership on a paid plan with the status `active` or `completed`, or an owner or admin account. Trials on any plan, a missing plan and a failed payment are refused at the page and both sockets. A page that is already open is closed the next time it does something, or at the next check.

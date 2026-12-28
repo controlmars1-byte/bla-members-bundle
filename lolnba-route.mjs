@@ -9,9 +9,12 @@ export function blockLolnbaInternals(path) {
 }
 
 export function createLolnbaRoute({ origin, verifyMember, identify, load, save, locked, award,
-  confirmAwards = async () => {}, canSave = () => true, race = siteRace, now = Date.now, checkEvery = 15000 }) {
+  confirmAwards = async () => {}, canSave = async () => true, race = siteRace, now = Date.now, checkEvery = 15000 }) {
   const peers = new Map(), grace = new Map(), pending = new Map();
   const chat = createGameChat({load,save,locked,now});
+  const PAUSED = {t:'notice',join:true,error:'New races are paused while we fix saving. Please try again in a few minutes.'};
+  // Checked again as each round is about to start, not only when somebody joins.
+  race.startWhen?.(()=>canSave({fresh:true}));
   const tell = (p, obj) => {
     if (p.ws.readyState === 1 && p.ws.bufferedAmount < 65536) p.ws.send(typeof obj === 'string' ? obj : JSON.stringify(obj));
   };
@@ -56,7 +59,8 @@ export function createLolnbaRoute({ origin, verifyMember, identify, load, save, 
   async function command(p,m) {
     if (!await check(p)) return;
     if (m.t === 'join') {
-      if (!canSave()) return tell(p,{t:'notice',join:true,error:'New races are paused while we fix saving. Please try again in a few minutes.'});
+      if (await canSave() !== true) return tell(p,PAUSED);
+      if (peers.get(p.uid) !== p) return;
       if (!race.join(p.uid,m.avatar)) return tell(p,{t:'notice',join:true,error:'That did not work. Please try again.'});
       p.hoops = false;
     } else if (m.t === 'leave') race.leave(p.uid);
@@ -160,6 +164,10 @@ export function createLolnbaRoute({ origin, verifyMember, identify, load, save, 
       grace.delete(uid);
     }
     race.advance(at);
+    for (const uid of race.refused?.() ?? []) {
+      const p = peers.get(uid);
+      if (p) { lobby(p); tell(p,PAUSED); }
+    }
     const results = race.drain();
     for (const row of results) {
       const p = peers.get(row.uid);

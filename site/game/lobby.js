@@ -94,7 +94,8 @@ export function connectLobby({ avatar, ready, start, field, self, end, countdown
     // One shared race: start it alone, or join whoever is already waiting.
     enter.textContent=locked?(inRace?'LEAVE TOURNAMENT':'LEAVE QUEUE'):(waiting||n?'JOIN RACE':'START RACE');
     for (const b of document.querySelectorAll('.character,#btn-start,#ghost-practice')) b.disabled=locked;
-    if (inRace) queue.textContent='Level '+level+' · '+theme+' · '+n+' racers'+(phase==='lounge'?' · '+clock:'');
+    if (inRace && state.held) queue.textContent='We are fixing saving. The next round starts as soon as it works.';
+    else if (inRace) queue.textContent='Level '+level+' · '+theme+' · '+n+' racers'+(phase==='lounge'?' · '+clock:'');
     else if (locked) queue.textContent=phase==='countdown' && secs!=null?'Race starts in '+clock+' · '+waiting+(waiting===1?' racer':' racers')+' in':
       state.joinsNext?'You are in the next round. It starts when this one ends.':'You are number '+place+' in line · '+clock;
     else queue.textContent=n?n+' racing now · '+waiting+' waiting':waiting?waiting+' waiting · join them':'Start now. Other members can join you.';

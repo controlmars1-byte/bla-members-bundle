@@ -17,10 +17,12 @@ const worker = process.env.TEST_RACE_RESTART_CHILD;
 if (worker && process.send) {
   const {siteRace, COUNTDOWN_MS}=await import('../lolnba-race.mjs');
   await import('../server.mjs');
-  process.on('message',cmd=>{
+  process.on('message',async cmd=>{
     if (cmd==='state') process.send(siteRace.view('test').active);
     if (cmd!=='settle') return;
-    siteRace.advance(Date.now()+COUNTDOWN_MS+100);
+    // The round starts once the server has confirmed that saving works.
+    const due=Date.now()+COUNTDOWN_MS+100;
+    for (let i=0;i<200 && !siteRace.heat;i++) { siteRace.advance(due); await wait(5); }
     assert.equal(siteRace.heat.racers.length,2);
     for (const p of siteRace.heat.racers) {
       p.collected.add(0);

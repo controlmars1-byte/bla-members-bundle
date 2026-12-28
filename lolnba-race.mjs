@@ -5,6 +5,8 @@ import { HEAT_MS, makeHeat } from './lolnba-heat.mjs';
 export const CAPACITY = 100, LOUNGE_MS = 60000, COUNTDOWN_MS = 15000;
 // Someone racing alone does not need the full minute between rounds.
 export const SOLO_LOUNGE_MS = 20000;
+// A round that is due waits this long for the save check. Between rounds it asks again, this many times, before the race is stopped.
+export const SAVE_WAIT_MS = 5000, SAVE_TRIES = 8;
 export const CUTS = Object.freeze([50, 30, 20, 3]);
 const themes = ['Streetball City', 'Midnight Marina', 'Solar Circuit', 'Polar Crown'];
 const avatars = new Set(CHARACTERS.map(c => c.id));
@@ -14,6 +16,9 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
   let members = new Map(), round = null, level = 0, deadline = null, raceId = null, seats = 0;
   // One shared race. Until somebody has been knocked out, newcomers come in at the next round instead of waiting for the end.
   let open = true;
+  // The site's own check that results can be saved right now, asked as each countdown ends. No yes, no start.
+  let gate = null, asked = null, tries = 0;
+  const refused = [];
   const canJoinNext = () => open && level > 0 && (level < CUTS.length || !round);
   const result = [];
   const stateOf = uid => members.has(uid) ? 'racing' : waiting.has(uid) ? 'queued' : 'idle';
@@ -73,6 +78,23 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
       }
     }
   }
+  function due(at) {
+    if (!gate) return begin(at);
+    if (asked?.deadline !== deadline) {
+      const mine = asked = { deadline, at, ok: null };
+      Promise.resolve().then(gate).then(ok => { mine.ok = ok === true; }, () => { mine.ok = false; });
+    }
+    if (asked.ok === null && at - asked.at < SAVE_WAIT_MS) return; // the clock waits at zero
+    const ok = asked.ok;
+    asked = null;
+    if (ok) { tries = 0; begin(at); return; }
+    // Nobody starts a round whose tokens could be lost. A race under way waits and asks again; a new one goes back to the lobby.
+    if (level && ++tries < SAVE_TRIES) { deadline = at + COUNTDOWN_MS; return; }
+    refused.push(...members.keys(), ...waiting.keys());
+    members.clear(); waiting.clear();
+    level = tries = 0;
+    deadline = raceId = null;
+  }
   function listenerError() { console.error('Race start subscriber failed'); }
 
   function settle(at) {
@@ -108,7 +130,7 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
       level = 0;
       deadline = raceId = null;
       schedule(at);
-    } else if (deadline != null && at >= deadline) begin(at);
+    } else if (deadline != null && at >= deadline) due(at);
   }
 
   return {
@@ -116,6 +138,8 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
     get heat() { return round; },
     get id() { return raceId; },
     drain() { return result.splice(0); },
+    startWhen(fn) { gate = fn; },
+    refused() { return refused.splice(0); },
     join(uid, avatar) {
       if (!uid || !avatars.has(avatar)) return false;
       advance();
@@ -140,7 +164,7 @@ export function createRace({ now = Date.now, heatFactory = makeHeat } = {}) {
       const info = clock.forMember(uid);
       return { ...info, t: 'lobby', level, theme: themes[Math.max(0, level-1)],
         active: members.size, waiting: waiting.size, queue: [...waiting.keys()].indexOf(uid) + 1,
-        phase: round ? 'race' : level ? 'lounge' : deadline ? 'countdown' : 'waiting',
+        held: tries > 0, phase: round ? 'race' : level ? 'lounge' : deadline ? 'countdown' : 'waiting',
         next: estimatedNext(), joinsNext: canJoinNext() && waiting.has(uid) && members.size < CAPACITY, deadline, seat: members.get(uid)?.seat ?? null };
     },
   };

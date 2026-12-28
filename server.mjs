@@ -9677,6 +9677,23 @@ async function raceMember(req) {
   if (!await ckPaidForGame(access.account)) return null;
   return uid;
 }
+// Can a race result be saved right now? This really saves something: the last save having worked says nothing about the next one.
+// People joining within the same three seconds share a check; a round about to start always gets its own. No answer in time is a no.
+let ckGameSaveAsk = null, ckGameSaveAt = 0;
+async function ckGameCanSave({ fresh = false } = {}) {
+  if (!blaDiskOn) return false;
+  if (!fresh && ckGameSaveAsk && Date.now() - ckGameSaveAt < 3000) return ckGameSaveAsk;
+  ckGameSaveAt = Date.now();
+  const save = async () => {
+    // Straight to the saved copy: this is not news for anybody's open page.
+    const key = "lolnba/save-check", row = { at: Date.now() };
+    mem.set(key, row); blaWritten.set(key, row); blaDbQueue(key);
+    if (!blaDbOn) return blaSaveNow() === true;
+    await blaDbFlush();
+    return !blaDbError;
+  };
+  return ckGameSaveAsk = Promise.race([save().catch(() => false), new Promise((done) => setTimeout(done, 4000, false).unref())]);
+}
 const gameOnline = createLolnbaRoute({
   origin: () => configFromEnv(key => process.env[key]).origin,
   verifyMember: raceMember,
@@ -9689,7 +9706,7 @@ const gameOnline = createLolnbaRoute({
   load: key => kv().get(key), save: (key,value) => kv().set(key,value), locked: blaLocked,
   // The normal KV writer is deferred. Confirm a whole heat once, before
   // emitting token receipts. Replays use the same per-member award ID.
-  canSave: () => blaDiskOn && !(blaDbOn && blaDbError),
+  canSave: ckGameCanSave,
   async confirmAwards() {
     if (blaDbOn) {
       await blaDbFlush();
