@@ -1,7 +1,7 @@
-/* COURT KINGZ — Standalone App Installer & Red/Black Landing Controller (/ and /install)
-   Handles native PWA beforeinstallprompt, iOS/Android/Desktop auto-detection,
-   installed standalone state, QR link copy, 4-screen mobile preview switcher,
-   and live guest Free Token carry-over banner. */
+/* COURT KINGZ — Landing Page & App Installer Controller (/ and /install)
+   Loads live real settled records for King Props & Queen Alts (never invented numbers),
+   controls the pitch video, 4-screen mobile preview, guest Free Token carry-over pill,
+   and smart PWA/QR app install tabs. */
 (function () {
   let deferredPrompt = null;
   let liveDestination = "/props#/?member=court-kings";
@@ -15,10 +15,10 @@
   const captionEl = document.querySelector("[data-preview-caption]");
 
   const PREVIEW_CAPTIONS = {
-    "shot-charts": "3D Graffiti Shot Zones — instant hot-zone edge & opponent defence matchup table.",
-    points: "Player Points Cards — real lines, matchup grades, and instant slip prep.",
-    queen: "Safe Queen Alt Signals — recorded 90.0% hit rate with frozen pre-tip HIT stamps.",
-    progress: "My Progress Neon Box — quick access to Shot Charts, Queen Alt 90%, 3D TV Mode & Free Tokens.",
+    "shot-charts": "3D Shot Charts — see where a player shoots and how the opponent defends those zones.",
+    points: "Player Props — clear match-up, pace, minutes, and recent form details on every card.",
+    queen: "Queen Alts — real settled results on safer alternate lines.",
+    progress: "My Progress — Play Coins balance, weekly profit or loss, hits, misses, and strike rate.",
   };
 
   function detectEnvironment() {
@@ -69,6 +69,53 @@
     }
   }
 
+  // Always show real settled records beside the percentage, like "83% (10 of 12)". Never invent numbers.
+  function formatRecord(stat) {
+    const hits = Number(stat?.hits) || 0;
+    const misses = Number(stat?.misses) || 0;
+    const decided = Number(stat?.decided ?? (hits + misses)) || 0;
+    if (decided <= 0) return "No settled picks yet";
+    const pct = Math.round((100 * hits) / decided);
+    return `${pct}% (${hits} of ${decided})`;
+  }
+
+  async function loadLiveSignalRecords() {
+    const kingEl = document.querySelector('[data-live-record="king"]');
+    const queenEl = document.querySelector('[data-live-record="queen"]');
+    const metaEl = document.querySelector("[data-live-record-meta]");
+    if (!kingEl && !queenEl) return;
+
+    const paint = (king, queen, note) => {
+      if (kingEl) kingEl.textContent = formatRecord(king);
+      if (queenEl) queenEl.textContent = formatRecord(queen);
+      if (metaEl && note) metaEl.textContent = note;
+    };
+
+    try {
+      const res = await fetch("/api/public/signal-records", { credentials: "same-origin", cache: "no-store" });
+      if (res.ok) {
+        const d = await res.json();
+        const hasAny = (d?.king?.decided || 0) > 0 || (d?.queen?.decided || 0) > 0;
+        if (hasAny) {
+          const span = d.from && d.to && d.from !== d.to ? `Settled slates ${d.from} to ${d.to}. ` : d.to ? `Settled slate ${d.to}. ` : "";
+          paint(d.king, d.queen, `${span}Past results do not promise future results.`);
+          return;
+        }
+      }
+      // Fallback to newest completed public scorecard if aggregate returned empty
+      const scRes = await fetch("/api/court-kings/scorecard", { credentials: "same-origin", cache: "no-store" });
+      if (scRes.ok) {
+        const sc = await scRes.json();
+        const k = sc?.signalsBreakdown?.King?.summary;
+        const q = sc?.signalsBreakdown?.Queen?.summary;
+        const span = sc?.slateDate ? `Latest completed slate (${sc.slateDate}). ` : "";
+        paint(k, q, `${span}Past results do not promise future results.`);
+        return;
+      }
+    } catch {}
+    paint(null, null, "Live settled results appear automatically once a slate finishes. Past results do not promise future results.");
+  }
+
   function renderGuestFreeTokens() {
     const pill = document.getElementById("ck-guest-token-pill");
     const txt = document.getElementById("ck-guest-token-text");
@@ -79,7 +126,7 @@
       const parsed = JSON.parse(raw);
       const count = Number(parsed && parsed.tokens) || 0;
       if (count > 0) {
-        txt.textContent = `You have ${count.toLocaleString("en-US")} Free Tokens banked — sign up to carry them straight into your account!`;
+        txt.textContent = `You have ${count.toLocaleString("en-US")} Free Tokens saved — sign up to carry them straight into your account!`;
         pill.hidden = false;
       }
     } catch {}
@@ -119,7 +166,6 @@
     });
 
     video.muted = true;
-    // Play only while the box is on screen.
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(([entry]) => {
         if (!entry.isIntersecting) video.pause();
@@ -128,7 +174,6 @@
     } else if (!userPaused) play();
     paint();
   }
-  setupPitchVideo();
 
   async function syncMemberSession() {
     try {
@@ -150,18 +195,13 @@
 
   if (env.isStandalone) {
     if (detectedEl) detectedEl.textContent = "✓ INSTALLED · RUNNING IN APP MODE";
-    if (installBtnLabel) installBtnLabel.textContent = "Launch COURT KINGZ App";
-    showStatus("COURT KINGZ is installed on your device. Tap above to jump straight into the live board.");
+    if (installBtnLabel) installBtnLabel.textContent = "Open App";
   } else if (env.isIOS) {
-    if (detectedEl) detectedEl.textContent = "IPHONE / IPAD · AI PREP + MOBILE APP";
-    if (installBtnLabel) installBtnLabel.textContent = "Add to Home Screen (3 Steps Below)";
     activateTab("ios");
     if (!env.isSafari && iosNonSafariEl) iosNonSafariEl.hidden = false;
   } else if (env.isAndroid) {
-    if (detectedEl) detectedEl.textContent = "ANDROID · AI PREP + MOBILE APP";
     activateTab("android");
   } else {
-    if (detectedEl) detectedEl.textContent = "YOU CHOOSE THE SIGNALS · YOUR AI HANDLES THE PREP";
     activateTab("qr");
   }
 
@@ -169,15 +209,14 @@
     event.preventDefault();
     deferredPrompt = event;
     if (installBtnLabel && !env.isStandalone) {
-      installBtnLabel.textContent = "Download COURT KINGZ App (1-Tap)";
+      installBtnLabel.textContent = "Install App (1-Tap)";
     }
   });
 
   window.addEventListener("appinstalled", () => {
     deferredPrompt = null;
-    if (detectedEl) detectedEl.textContent = "✓ INSTALLED · READY ON HOME SCREEN";
-    if (installBtnLabel) installBtnLabel.textContent = "Open COURT KINGZ App";
-    showStatus("COURT KINGZ was added to your device! Launch it anytime from your Home Screen.");
+    if (installBtnLabel) installBtnLabel.textContent = "Open App";
+    showStatus("COURT KINGZ was added to your Home Screen.");
   });
 
   installBtn?.addEventListener("click", async () => {
@@ -192,29 +231,21 @@
         deferredPrompt = null;
         if (choice && choice.outcome === "accepted") {
           showStatus("Installing COURT KINGZ to your Home Screen…");
-        } else {
-          showStatus("No worries — you can install anytime using the steps below.");
         }
-      } catch {
-        showStatus("Follow the highlighted steps below for your device to add COURT KINGZ.");
-      }
+      } catch {}
       return;
     }
     if (env.isIOS) {
       activateTab("ios");
-      showStatus(
-        env.isSafari
-          ? "Tap Safari's Share icon ↑ below, then choose 'Add to Home Screen'."
-          : "Open https://court-kingz.com/install in Safari, then tap Share ↑ → 'Add to Home Screen'."
-      );
+      showStatus(env.isSafari ? "Tap Share ↑ in Safari, then choose 'Add to Home Screen'." : "Open court-kingz.com in Safari, then tap Share ↑ → 'Add to Home Screen'.");
     } else if (env.isAndroid) {
       activateTab("android");
-      showStatus("Tap Chrome's ⋮ menu in the top-right corner and choose 'Install app'.");
+      showStatus("Tap Chrome's ⋮ menu and choose 'Install app'.");
     } else {
       activateTab("qr");
-      showStatus("Scan the QR code below with your phone camera, or click the install icon in your desktop browser's address bar.");
+      showStatus("Scan the QR code below with your phone camera to add COURT KINGZ.");
     }
-    document.getElementById("ck-install-steps")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    document.getElementById("ck-install-steps")?.scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
   document.querySelectorAll("[data-platform-tab]").forEach((tab) => {
@@ -238,6 +269,8 @@
     }
   });
 
+  setupPitchVideo();
   renderGuestFreeTokens();
+  void loadLiveSignalRecords();
   void syncMemberSession();
 })();

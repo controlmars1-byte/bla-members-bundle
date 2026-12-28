@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guestSettledScorecard, publishGuestScorecard, readPublishedGuestScorecard, newestCompletedGuestScorecard, guestSettledTiffany, guestLadderOfficial, guestAggregateLeaderboards } from '../site/court-kings/guest-settled-view.mjs';
+import { guestSettledScorecard, publishGuestScorecard, readPublishedGuestScorecard, newestCompletedGuestScorecard, guestSignalRecords, guestSettledTiffany, guestLadderOfficial, guestAggregateLeaderboards } from '../site/court-kings/guest-settled-view.mjs';
 import { renderPropScorecardHtml } from '../site/court-kings/scorecard.js';
 const hit={publicSettledEligible:true,grade:'hit',player:'Public example',market:'pts',marketLabel:'Points',line:17.5,finalStat:18,secret:'no'};
 const miss={publicSettledEligible:true,grade:'miss',player:'Public example 2',market:'pts',marketLabel:'Points',line:19.5,finalStat:17,isQueenAltLine:true,openingLine:26.5};
@@ -109,4 +109,31 @@ test('latest fully completed slate only; partial current, missing proof and old 
  out=await newestCompletedGuestScorecard(kv,[today,past],read);assert.equal(out.slateDate,today);assert.equal(out.allResults.length,1);assert.match(JSON.stringify(out),/COMPLETED_SLATE/);assert.doesNotMatch(JSON.stringify(out),/must not disclose/);
  row={slateDate:today,allResults:[],slateCompletion:complete(today)};out=await newestCompletedGuestScorecard(kv,[today,past],read);assert.equal(out.slateDate,today);assert.deepEqual(out.allResults,[]);assert.equal(out.unavailable,undefined);
  out=await newestCompletedGuestScorecard({get:async()=>null},[today],async()=>({slateDate:today,allResults:[hit]}));assert.equal(out.unavailable,true);assert.equal(out.slateDate,null);assert.deepEqual(out.availableDates,[]);
+});
+
+test('guestSignalRecords sums settled King and Queen records across completed slates only and never invents numbers',async()=>{
+ const d1='2026-12-24',d2='2026-12-25',d3='2026-12-26';
+ const complete=date=>({complete:true,slateDate:date,source:'espn_scoreboard_and_boxscore',scheduledGames:2,terminalGames:2,checkedAt:'2026-12-27T06:00:00Z'});
+ const map=new Map(),kv={get:async k=>map.get(k),set:async(k,v)=>map.set(k,v)};
+ await publishGuestScorecard(kv,{
+  slateDate:d1,slateCompletion:complete(d1),allResults:[hit,miss],
+  signalsBreakdown:{King:{available:true,allResults:[hit]},Queen:{available:true,allResults:[miss]},Rebound:{available:true,allResults:[other]}}
+ });
+ const queenHit={...miss,grade:'hit',finalStat:22,player:'Queen 2'};
+ await publishGuestScorecard(kv,{
+  slateDate:d2,slateCompletion:complete(d2),allResults:[{...hit,player:'King 2'},queenHit,other],
+  signalsBreakdown:{King:{available:true,allResults:[{...hit,player:'King 2'}]},Queen:{available:true,allResults:[queenHit]},Rebound:{available:true,allResults:[other]}}
+ });
+ const unfinished={slateDate:d3,slateCompletion:null,allResults:[{...hit,player:'Unfinished King'},pending],signalsBreakdown:{King:{available:true,allResults:[{...hit,player:'Unfinished King'}]}}};
+ const agg=await guestSignalRecords(kv,[d3,d2,d1],async d=>d===d3?unfinished:null);
+ assert.equal(agg.guest,true);
+ assert.equal(agg.slatesCounted,2);
+ assert.equal(agg.from,d1);
+ assert.equal(agg.to,d2);
+ assert.deepEqual(agg.king,{hits:2,misses:0,decided:2,hitRatePct:100});
+ assert.deepEqual(agg.queen,{hits:1,misses:1,decided:2,hitRatePct:50});
+ const empty=await guestSignalRecords({get:async()=>null},[d3],async()=>unfinished);
+ assert.equal(empty.slatesCounted,0);
+ assert.deepEqual(empty.king,{hits:0,misses:0,decided:0,hitRatePct:null});
+ assert.deepEqual(empty.queen,{hits:0,misses:0,decided:0,hitRatePct:null});
 });
