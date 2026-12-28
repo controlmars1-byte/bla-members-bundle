@@ -3821,7 +3821,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
           ` : unavailable ? `
             <div role="status" data-testid="ck-props-unavailable" style="display:grid;place-items:center;padding:12px 0;">
               <img src="/court-kings/scorecard-art/${state.kingSignal ? 'King' : 'Queen'}-Unavailable.webp"
-                alt="${state.kingSignal ? 'Court Kingz Props unavailable' : 'Court Queens Signals unavailable'}"
+                alt="${state.kingSignal ? 'Court-Kingz Props unavailable' : 'Queen Alt Lines unavailable'}"
                 style="display:block;width:min(100%,680px);height:auto;max-height:clamp(220px,40vh,410px);object-fit:contain;">
             </div>
           ` : !visible.length ? `
