@@ -51,7 +51,7 @@ import { espnTrackerPlayers, normalizePersonalTvEntry } from '../tv-tracker/stat
 import { averageMinutes, formatEtSlateDate, MIN_SEASON_MPG, partitionPregameTopGroup, pinKingSignal } from './top-group.mjs?v=two-greens-1';
 import { selectStatLeaderSignal } from './scorecard-signals.mjs?v=signal-results-4';
 import { getCourtKingsSlipController } from './slip-drawer.js';
-import { renderPropScorecardHtml } from './scorecard.js?v=king-props-1';
+import { renderPropScorecardHtml } from './scorecard.js?v=guest-results-1';
 import { renderStarCrown } from './star-crown.mjs';
 import { meshyHeadFor } from './meshy-heads.mjs?v=2';
 import { nativePortraitFor } from './approved-native-portraits.mjs?v=1';
@@ -996,6 +996,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         hits: Array.isArray(data.hits) ? data.hits : [],
         allResults: Array.isArray(data.allResults) ? data.allResults : [],
         summary: data.summary || null,
+        signalsBreakdown: data.signalsBreakdown || null,
+        settledRecord: data.settledRecord || null,
       });
     } catch {
       return '';
@@ -1015,6 +1017,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
   }
   async function loadScorecardData(dateParam = state.scorecardDate) {
+    dateParam ||= guestVisitor() ? 'all' : '';
     void loadWeekResults();
     const request = ++scorecardRequest;
     const dateMismatch = Boolean(
@@ -1041,8 +1044,8 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
       if (!unchanged) {
         state.scorecardData = res;
         lastScorecardPayload = payload;
-        if (!dateParam && res?.slateDate) state.scorecardDate = res.slateDate;
-      } else if (!dateParam && res?.slateDate) {
+        if (res?.slateDate && (!dateParam || res.guest)) state.scorecardDate = res.slateDate;
+      } else if (res?.slateDate && (!dateParam || res.guest)) {
         state.scorecardDate = res.slateDate;
       }
       state.scorecardError = '';
@@ -3595,6 +3598,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
         selectedSignal: state.scorecardSignal,
         isBeginner,
         week: guestVisitor() ? null : state.scorecardWeek,
+        guest: guestVisitor(),
       });
       if (html !== lastScorecardHtml) {
         lastScorecardHtml = html;
@@ -4616,7 +4620,10 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     }
     if (act === 'scorecard-tab') {
       state.scorecardTab = el.dataset.tab === 'all' ? 'all' : 'hits';
-      if (state.scorecardTab === 'all') { state.scorecardSignal = ''; state.scorecardGrade = 'all'; }
+      if (state.scorecardTab === 'all') {
+        if (!guestVisitor()) state.scorecardSignal = '';
+        state.scorecardGrade = 'all';
+      }
       render();
       return;
     }
@@ -4628,7 +4635,7 @@ export function mountCourtKings(container, { notify = () => {}, navigate = () =>
     if (act === 'scorecard-signal') {
       const sig = String(el.dataset.signal || '');
       if (state.scorecardData?.guest && sig && sig !== 'King' && sig !== 'Queen') return;
-      if (sig === 'King') { state.scorecardTab = 'all'; state.scorecardGrade = 'all'; }
+      if (sig === 'King' || guestVisitor()) { state.scorecardTab = 'all'; state.scorecardGrade = 'all'; }
       state.scorecardSignal = !sig || state.scorecardSignal === sig ? '' : sig;
       render();
       return;
