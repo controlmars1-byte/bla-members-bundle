@@ -209,7 +209,7 @@ ui.start.addEventListener("click", startRun);
 let slowUntil = 0, impactUntil = 0;
 
 function returnToLobby() {
-  phase = "ready"; field.reset();
+  phase = "ready"; field.reset(); arena.setWorld(1); paintLevel(1);
   ui.overlay.classList.remove("hidden");
   ui.kicker.textContent = "COURT KINGZ";
   ui.title.textContent = "LOL NBA";
@@ -239,7 +239,7 @@ const lobby = connectLobby({
     ui.overlay.classList.add("hidden");
     presentation=makeRacePresentation();
     const edge=paintLevel(state.level);
-    field.theme(state.level);
+    arena.setWorld(state.level);
     ui.app.style.setProperty("--race-accent", edge);
     $(".brand small").textContent=state.theme+" · #"+m.seat;
   },

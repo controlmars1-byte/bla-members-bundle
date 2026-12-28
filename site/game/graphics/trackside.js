@@ -122,7 +122,8 @@ function deck({ solid }, segments, from, to, width, half) {
     const lo = Math.max(a, from), hi = Math.min(b, to); if (hi <= lo) continue;
     if (lo === a) solid.front(-width / 2, width / 2, -0.5, 0, lo, tone(NIGHT.foundation));
     const n = Math.max(1, Math.ceil((hi - lo) / CUT)), d = (hi - lo) / n;
-    for (let i = 0; i < n; i++) for (const [x0, x1, color] of STRIPS) solid.top(width * x0, width * x1, lo + i * d, lo + (i + 1) * d, 0, tone(color));
+    for (let i = 0; i < n; i++) STRIPS.forEach(([x0, x1, color], k) => { // two shades taking turns, so you can feel the speed
+      for (const [p, q, m] of k === 2 ? [[x0, 0, 0], [0, x1, 1]] : [[x0, x1, k]]) solid.top(width * p, width * q, lo + i * d, lo + (i + 1) * d, 0, tone(color, (Math.floor((lo + i * d) / CUT + 0.01) + m) % 2 ? 1 : 0.84)); });
   }
   const rail = tone("#27354e");
   for (let z = from; z < to; z += CUT) for (const side of [-1, 1]) {
@@ -134,7 +135,7 @@ const HOUSES = ["#a2acc8", "#d8deed", "#93aad0", "#c7d6f1"];
 function skyline({ solid, glow }, from, to, step) {
   for (let i = Math.ceil(from / step); i * step < to; i++) for (const side of [-1, 1]) {
     const n = i * 2 + (side > 0 ? 1 : 0) + 400, z = i * step, h = 11 + (n * 37) % 25, w = 9 + (n * 11) % 7, x = side * (36 + (n * 5) % 9);
-    solid.box(x - w / 2, x + w / 2, 0, h, z - w / 2, z + w / 2, tone("#202c42").clone().multiply(tone(HOUSES[n % 4])).multiplyScalar(2.6));
+    solid.box(x - w / 2, x + w / 2, -1, h, z - w / 2, z + w / 2, tone("#202c42").clone().multiply(tone(HOUSES[n % 4])).multiplyScalar(2.6));
     for (let k = 0; k < 9; k++) {
       const wy = 2 + ((k * 7 + n) % Math.max(1, Math.floor(h - 3))), off = ((k * 3 + n) % Math.floor(w - 1)) - w / 2 + 0.7, c = tone((n + k) % 5 === 0 ? "#64789a" : "#c79a50", 0.8);
       if (k % 3) glow.facing(side, x - side * (w / 2 + 0.06), z + off, z + off + 0.7, wy, wy + 0.8, c);
@@ -148,6 +149,7 @@ export function makeTrackside({ segments, marks, from, to, width, half, finishZ 
   const solidMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
   const glowMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide });
   solidMaterial.color.setScalar(1.6); // the night city stays readable on a phone in daylight
+  const deckMaterial = solidMaterial.clone(); root.userData.deck = deckMaterial; // each level gives the court its own colour
   const boards = boardMaterial();
   // Long painted stripes are cut into short ones so they follow the court.
   const cut = marks.flatMap((m) => { const n = Math.max(1, Math.ceil((m.z1 - m.z0) / CUT)), d = (m.z1 - m.z0) / n; return Array.from({ length: n }, (_, i) => ({ ...m, z0: m.z0 + i * d, z1: m.z0 + (i + 1) * d })); });
@@ -158,16 +160,17 @@ export function makeTrackside({ segments, marks, from, to, width, half, finishZ 
     // Keep the road and markings in every graphics mode. Only decorative
     // geometry is skipped when the device needs a lighter scene.
     const decor = {solid:new Shape(), glow:new Shape(), boards:out.boards};
-    skyline(decor, lo, hi, 24);
+    const city = {solid:new Shape(), glow:new Shape()}; // on its own, so other worlds can take its place
+    skyline(city, lo, hi, 24);
     for (let k = Math.ceil(lo / 24); k * 24 < hi; k++) {
       const make = EXTRAS[((k * 3 + Math.floor(k / 7)) % 7 + 7) % 7], long = make === stand || make === sideCourt || make === pitch;
       if (k * 24 + 17 < to) make(decor, k % 2 ? 1 : -1, k * 24 + (long ? 0 : 8), Math.abs(k));
       if (k % 2 && make !== stage && k * 24 + 17 < to) stage(decor, -1, k * 24 + 9, Math.abs(k) + 2); // and one across the court from every second piece
     }
     for (let z = Math.ceil(lo / 20) * 20; z < hi; z += 20) if (z > 20 && z < finishZ - 20 && Math.abs(loopBend(z)) > 1 / 330) arrows(out, z, loopBend(z));
-    for (const [shape, material, uv] of [[out.solid, solidMaterial], [out.glow, glowMaterial], [out.boards, boards, true], [decor.solid, solidMaterial], [decor.glow, glowMaterial]]) {
+    for (const [shape, material, uv] of [[out.solid, deckMaterial], [out.glow, glowMaterial], [out.boards, boards, true], [decor.solid, solidMaterial], [decor.glow, glowMaterial], [city.solid, solidMaterial], [city.glow, glowMaterial]]) {
       if (!shape.p.length) continue;
-      const mesh = new THREE.Mesh(shape.geometry(uv), material); mesh.matrixAutoUpdate = false; mesh.userData.decoration = shape !== out.solid && shape !== out.glow;
+      const mesh = new THREE.Mesh(shape.geometry(uv), material); mesh.matrixAutoUpdate = false; mesh.userData.decoration = shape !== out.solid && shape !== out.glow; mesh.userData.city = shape === city.solid || shape === city.glow;
       mesh.userData.lo=lo; mesh.userData.hi=hi;
       root.add(mesh);
     }

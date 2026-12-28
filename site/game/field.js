@@ -18,21 +18,6 @@ export function fieldView(scene) {
   const paints = [0x62ff8a,0xff6a43,0xf78cff,0xffd040].map(color=>new THREE.MeshBasicMaterial({color}));
   const shapes = [globe,bolt,box,coin,beam];
   const effects = [];
-  // Four reusable pairs of trackside landmarks. Streetball keeps the original
-  // court. Later levels use sails, sun rings and ice spires outside the lanes.
-  const motifs = [
-    null,
-    [new THREE.ConeGeometry(4,12,3),0x9879fc,0x51e3ff],
-    [new THREE.TorusGeometry(4,.55,6,24),0xffc354,0xfa5735],
-    [new THREE.OctahedronGeometry(4),0x92fbf1,0x999bff]
-  ];
-  const landmarks = new THREE.Group();
-  layer.add(landmarks);
-  let level=1;
-  for (let i=0;i<8;i++) {
-    const m=new THREE.Mesh(motifs[2][0],new THREE.MeshBasicMaterial());
-    landmarks.add(m);
-  }
   let track, roster, self, updateAt, updateTick=0, pads, shots = [], used, out, collected;
   // Real models take over from the plain shapes as soon as they arrive, even mid-race.
   let models = [];
@@ -55,17 +40,6 @@ export function fieldView(scene) {
   layer.add(objects);
   return {
     installRacer:racers.install,
-    theme(index) {
-      level=index;
-      if (index===1) return;
-      const [shape,primary,secondary]=motifs[index-1];
-      landmarks.children.forEach((m,i)=>{
-        m.geometry=shape;
-        m.material.color.set(i%2 ? primary : secondary);
-        m.scale.set(1,index===4?2.2:1,1);
-        m.rotation.z=index===4 ? (i%2?-.3:.3) : 0;
-      });
-    },
     reset() {
       layer.visible=false;
       points.clear();
@@ -106,14 +80,6 @@ export function fieldView(scene) {
     draw(player, now, light, reducedMotion=false) {
       if (!layer.visible || !pads) return;
       const t=Math.min(1,Math.max(0,(now-updateAt)/100));
-      landmarks.visible=level>1 && !light;
-      if (landmarks.visible) {
-        const base=Math.floor(player.z/42);
-        landmarks.children.forEach((m,i)=>{
-          const z=(Math.floor(i/2)+base)*42;
-          m.position.set(i%2?-16:16,10,z);
-        });
-      }
       const rows = [...points.values()];
       for (const r of rows) {
         r.pose=reducedMotion||!r.impactUntil?null:impactPose(r.impactUntil,updateTick+Math.min(6,(now-updateAt)*.06));

@@ -22,13 +22,13 @@ function skin(kind) {
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = THREE.RepeatWrapping; return map;
 }
 // Paint a simple shape one colour and move it, ready to be merged with the others.
-function part(geometry, color, x = 0, y = 0, z = 0, turn = [0, 0, 0], size = [1, 1, 1]) {
+export function part(geometry, color, x = 0, y = 0, z = 0, turn = [0, 0, 0], size = [1, 1, 1]) {
   const g = geometry.index ? geometry.toNonIndexed() : geometry; g.deleteAttribute("uv");
   g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(...size)));
   const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
   g.setAttribute("color", new THREE.BufferAttribute(a, 3)); return g;
 }
-const orb = (r, a = 10, b = 7) => new THREE.SphereGeometry(r, a, b), rod = (r0, r1, h, n = 8) => new THREE.CylinderGeometry(r0, r1, h, n), box = (...s) => new THREE.BoxGeometry(...s);
+export const orb = (r, a = 10, b = 7) => new THREE.SphereGeometry(r, a, b), rod = (r0, r1, h, n = 8) => new THREE.CylinderGeometry(r0, r1, h, n), box = (...s) => new THREE.BoxGeometry(...s);
 // The ball sits at y 3.4 with a radius of 2. Everything else is drawn around it, facing the racer (towards -z).
 function outfit(kind) {
   const shoe = { basketball: "#c9152b", tennis: "#ffffff", baseball: "#1c3f94", golf: "#6b3d22", soccer: "#19c46b" }[kind], g = [];
